@@ -1,0 +1,12 @@
+[package]
+name = "lasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lasm-ir.workspace = true
+lasm-riscv.workspace = true
+lasm-codegen.workspace = true
+anyhow.workspace = true
+clap.workspace = true

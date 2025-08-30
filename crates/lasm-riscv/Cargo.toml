@@ -1,0 +1,9 @@
+[package]
+name = "lasm-riscv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lasm-ir.workspace = true
+thiserror.workspace = true

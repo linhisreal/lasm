@@ -1,0 +1,358 @@
+use lasm_ir::Diagnostic;
+
+use crate::lexer::{Tok, Token, lex};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    pub line: u32,
+    pub col: u32,
+    pub kind: ItemKind,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ItemKind {
+    Label(String),
+    Directive {
+        name: String,
+        args: Vec<Operand>,
+    },
+    Instr {
+        mnemonic: String,
+        operands: Vec<Operand>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Operand {
+    Reg(u8),
+    Imm(i64),
+    Sym(String),
+    Hi(String),
+    Lo(String),
+    Mem { offset: Box<Operand>, base: u8 },
+    Str(Vec<u8>),
+}
+
+pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
+    let tokens = lex(src)?;
+    let mut parser = Parser {
+        tokens: &tokens,
+        pos: 0,
+    };
+    let mut items = Vec::new();
+    while parser.pos < tokens.len() {
+        parser.statement(&mut items)?;
+    }
+    Ok(items)
+}
+
+fn register(name: &str) -> Option<u8> {
+    const ABI: [&str; 32] = [
+        "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4",
+        "a5", "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4",
+        "t5", "t6",
+    ];
+    if name == "fp" {
+        return Some(8);
+    }
+    if let Some(index) = ABI.iter().position(|abi| *abi == name) {
+        return Some(index as u8);
+    }
+    let number: u8 = name.strip_prefix('x')?.parse().ok()?;
+    (number < 32).then_some(number)
+}
+
+// Anything shaped like a register but out of range (a9, x40) is almost always a typo,
+// so report it here instead of treating it as an undefined symbol later.
+fn looks_like_register(name: &str) -> bool {
+    let mut chars = name.chars();
+    matches!(chars.next(), Some('x' | 'a' | 't' | 's'))
+        && !chars.as_str().is_empty()
+        && chars.all(|c| c.is_ascii_digit())
+}
+
+struct Parser<'a> {
+    tokens: &'a [Token],
+    pos: usize,
+}
+
+impl Parser<'_> {
+    fn peek(&self) -> &Token {
+        &self.tokens[self.pos]
+    }
+
+    fn peek_at(&self, offset: usize) -> Option<&Tok> {
+        self.tokens.get(self.pos + offset).map(|t| &t.tok)
+    }
+
+    fn next(&mut self) -> &Token {
+        let token = &self.tokens[self.pos];
+        self.pos += 1;
+        token
+    }
+
+    fn error(&self, message: impl Into<String>) -> Diagnostic {
+        let token = self.peek();
+        Diagnostic::new(token.line, token.col, message)
+    }
+
+    fn expect(&mut self, tok: Tok, what: &str) -> Result<(), Diagnostic> {
+        if self.peek().tok == tok {
+            self.pos += 1;
+            Ok(())
+        } else {
+            Err(self.error(format!("expected {what}")))
+        }
+    }
+
+    fn statement(&mut self, items: &mut Vec<Item>) -> Result<(), Diagnostic> {
+        while let (Tok::Ident(name), Some(Tok::Colon)) = (&self.peek().tok, self.peek_at(1)) {
+            let token = self.peek();
+            items.push(Item {
+                line: token.line,
+                col: token.col,
+                kind: ItemKind::Label(name.clone()),
+            });
+            self.pos += 2;
+        }
+        let token = self.next().clone();
+        let name = match token.tok {
+            Tok::End => return Ok(()),
+            Tok::Ident(name) => name,
+            _ => {
+                return Err(Diagnostic::new(
+                    token.line,
+                    token.col,
+                    "expected an instruction or directive",
+                ));
+            }
+        };
+        let operands = self.operands()?;
+        let kind = match name.strip_prefix('.') {
+            Some(directive) => ItemKind::Directive {
+                name: directive.to_string(),
+                args: operands,
+            },
+            None => ItemKind::Instr {
+                mnemonic: name.to_ascii_lowercase(),
+                operands,
+            },
+        };
+        items.push(Item {
+            line: token.line,
+            col: token.col,
+            kind,
+        });
+        Ok(())
+    }
+
+    fn operands(&mut self) -> Result<Vec<Operand>, Diagnostic> {
+        let mut operands = Vec::new();
+        if self.peek().tok == Tok::End {
+            self.pos += 1;
+            return Ok(operands);
+        }
+        loop {
+            operands.push(self.operand()?);
+            match self.next().tok {
+                Tok::Comma => continue,
+                Tok::End => return Ok(operands),
+                _ => {
+                    self.pos -= 1;
+                    return Err(self.error("expected `,` or end of line"));
+                }
+            }
+        }
+    }
+
+    fn operand(&mut self) -> Result<Operand, Diagnostic> {
+        let token = self.next().clone();
+        let offset = match token.tok {
+            Tok::Str(bytes) => return Ok(Operand::Str(bytes)),
+            Tok::Ident(name) => {
+                if let Some(reg) = register(&name) {
+                    return Ok(Operand::Reg(reg));
+                }
+                if looks_like_register(&name) {
+                    return Err(Diagnostic::new(
+                        token.line,
+                        token.col,
+                        format!("unknown register `{name}`"),
+                    ));
+                }
+                Operand::Sym(name)
+            }
+            Tok::Int(value) => Operand::Imm(value),
+            Tok::Minus => match self.next().tok {
+                Tok::Int(value) => Operand::Imm(-value),
+                _ => {
+                    return Err(Diagnostic::new(
+                        token.line,
+                        token.col,
+                        "expected a number after `-`",
+                    ));
+                }
+            },
+            Tok::Percent => self.relocation()?,
+            Tok::LParen => {
+                self.pos -= 1;
+                Operand::Imm(0)
+            }
+            _ => {
+                return Err(Diagnostic::new(
+                    token.line,
+                    token.col,
+                    "expected an operand",
+                ));
+            }
+        };
+        if self.peek().tok != Tok::LParen {
+            return Ok(offset);
+        }
+        self.pos += 1;
+        let base = match &self.peek().tok {
+            Tok::Ident(name) => register(name),
+            _ => None,
+        }
+        .ok_or_else(|| self.error("expected a base register"))?;
+        self.pos += 1;
+        self.expect(Tok::RParen, "`)`")?;
+        Ok(Operand::Mem {
+            offset: Box::new(offset),
+            base,
+        })
+    }
+
+    fn relocation(&mut self) -> Result<Operand, Diagnostic> {
+        let kind = match &self.peek().tok {
+            Tok::Ident(kind) if kind == "hi" || kind == "lo" => kind.clone(),
+            _ => return Err(self.error("expected `hi` or `lo` after `%`")),
+        };
+        self.pos += 1;
+        self.expect(Tok::LParen, "`(`")?;
+        let Tok::Ident(symbol) = self.peek().tok.clone() else {
+            return Err(self.error("expected a symbol"));
+        };
+        self.pos += 1;
+        self.expect(Tok::RParen, "`)`")?;
+        Ok(if kind == "hi" {
+            Operand::Hi(symbol)
+        } else {
+            Operand::Lo(symbol)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn instr(src: &str) -> Vec<Operand> {
+        let items = parse(src).unwrap();
+        match &items.last().unwrap().kind {
+            ItemKind::Instr { operands, .. } => operands.clone(),
+            other => panic!("expected an instruction, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parses_label_and_instr() {
+        let items = parse("main: addi a0, zero, 5").unwrap();
+        assert_eq!(
+            items,
+            vec![
+                Item {
+                    line: 1,
+                    col: 1,
+                    kind: ItemKind::Label("main".into())
+                },
+                Item {
+                    line: 1,
+                    col: 7,
+                    kind: ItemKind::Instr {
+                        mnemonic: "addi".into(),
+                        operands: vec![Operand::Reg(10), Operand::Reg(0), Operand::Imm(5)],
+                    },
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn parses_mem_operand() {
+        assert_eq!(
+            instr("lw t0, -4(sp)"),
+            vec![
+                Operand::Reg(5),
+                Operand::Mem {
+                    offset: Box::new(Operand::Imm(-4)),
+                    base: 2
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn parses_hi_lo() {
+        let items = parse("lui a0, %hi(msg)\naddi a0, a0, %lo(msg)").unwrap();
+        let ItemKind::Instr {
+            operands: first, ..
+        } = &items[0].kind
+        else {
+            panic!()
+        };
+        let ItemKind::Instr {
+            operands: second, ..
+        } = &items[1].kind
+        else {
+            panic!()
+        };
+        assert_eq!(first[1], Operand::Hi("msg".into()));
+        assert_eq!(second[2], Operand::Lo("msg".into()));
+        assert_eq!(items[1].line, 2);
+    }
+
+    #[test]
+    fn parses_directive_string() {
+        let items = parse(".asciz \"hi\\n\"").unwrap();
+        assert_eq!(
+            items[0].kind,
+            ItemKind::Directive {
+                name: "asciz".into(),
+                args: vec![Operand::Str(b"hi\n".to_vec())]
+            }
+        );
+    }
+
+    #[test]
+    fn parses_char_and_hex() {
+        let items = parse("li a0, 'A'; li a1, 0xff").unwrap();
+        let ItemKind::Instr {
+            operands: first, ..
+        } = &items[0].kind
+        else {
+            panic!()
+        };
+        let ItemKind::Instr {
+            operands: second, ..
+        } = &items[1].kind
+        else {
+            panic!()
+        };
+        assert_eq!(first[1], Operand::Imm(65));
+        assert_eq!(second[1], Operand::Imm(255));
+    }
+
+    #[test]
+    fn rejects_bad_register() {
+        let err = parse("add a0, a9, a1").unwrap_err();
+        assert_eq!((err.line, err.col), (1, 9));
+        assert!(err.message.contains("a9"), "{}", err.message);
+    }
+
+    #[test]
+    fn rejects_unterminated_string() {
+        let err = parse(".ascii \"abc").unwrap_err();
+        assert_eq!(err.line, 1);
+    }
+}

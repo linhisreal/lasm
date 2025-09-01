@@ -7,6 +7,7 @@ pub struct Item {
     pub line: u32,
     pub col: u32,
     pub kind: ItemKind,
+    pub operand_cols: Vec<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -112,6 +113,7 @@ impl Parser<'_> {
                 line: token.line,
                 col: token.col,
                 kind: ItemKind::Label(name.clone()),
+                operand_cols: Vec::new(),
             });
             self.pos += 2;
         }
@@ -127,7 +129,7 @@ impl Parser<'_> {
                 ));
             }
         };
-        let operands = self.operands()?;
+        let (operands, operand_cols) = self.operands()?;
         let kind = match name.strip_prefix('.') {
             Some(directive) => ItemKind::Directive {
                 name: directive.to_string(),
@@ -142,21 +144,24 @@ impl Parser<'_> {
             line: token.line,
             col: token.col,
             kind,
+            operand_cols,
         });
         Ok(())
     }
 
-    fn operands(&mut self) -> Result<Vec<Operand>, Diagnostic> {
+    fn operands(&mut self) -> Result<(Vec<Operand>, Vec<u32>), Diagnostic> {
         let mut operands = Vec::new();
+        let mut cols = Vec::new();
         if self.peek().tok == Tok::End {
             self.pos += 1;
-            return Ok(operands);
+            return Ok((operands, cols));
         }
         loop {
+            cols.push(self.peek().col);
             operands.push(self.operand()?);
             match self.next().tok {
                 Tok::Comma => continue,
-                Tok::End => return Ok(operands),
+                Tok::End => return Ok((operands, cols)),
                 _ => {
                     self.pos -= 1;
                     return Err(self.error("expected `,` or end of line"));
@@ -264,7 +269,8 @@ mod tests {
                 Item {
                     line: 1,
                     col: 1,
-                    kind: ItemKind::Label("main".into())
+                    kind: ItemKind::Label("main".into()),
+                    operand_cols: vec![],
                 },
                 Item {
                     line: 1,
@@ -273,6 +279,7 @@ mod tests {
                         mnemonic: "addi".into(),
                         operands: vec![Operand::Reg(10), Operand::Reg(0), Operand::Imm(5)],
                     },
+                    operand_cols: vec![12, 16, 22],
                 },
             ]
         );

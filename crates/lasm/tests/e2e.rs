@@ -96,3 +96,21 @@ fn reports_errors_with_location() {
         "{stderr}"
     );
 }
+
+#[test]
+fn examples_compile() {
+    let root = root();
+    let out_dir = std::env::temp_dir().join("lasm-e2e-examples");
+    fs::create_dir_all(&out_dir).unwrap();
+    for entry in fs::read_dir(root.join("examples/riscv")).unwrap() {
+        let input = entry.unwrap().path();
+        let output = out_dir.join(input.with_extension("luau").file_name().unwrap());
+        let built = build(&input, &output);
+        assert!(
+            built.status.success(),
+            "{}: {}",
+            input.display(),
+            String::from_utf8_lossy(&built.stderr)
+        );
+    }
+}

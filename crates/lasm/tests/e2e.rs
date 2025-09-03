@@ -1,0 +1,98 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap()
+}
+
+fn build(input: &Path, output: &Path) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_lasm"))
+        .arg("build")
+        .arg(input)
+        .args(["--arch", "riscv", "-o"])
+        .arg(output)
+        .output()
+        .unwrap()
+}
+
+fn expected_exit_code(source: &str) -> i32 {
+    source
+        .lines()
+        .next()
+        .and_then(|line| line.strip_prefix("# exit:"))
+        .map_or(0, |code| code.trim().parse().unwrap())
+}
+
+#[test]
+fn programs_produce_expected_output() {
+    let root = root();
+    let out_dir = std::env::temp_dir().join("lasm-e2e");
+    fs::create_dir_all(&out_dir).unwrap();
+    let mut failures = Vec::new();
+    let mut count = 0;
+
+    let mut inputs: Vec<_> = fs::read_dir(root.join("tests/programs"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "s"))
+        .collect();
+    inputs.sort();
+
+    for input in inputs {
+        count += 1;
+        let name = input.file_stem().unwrap().to_string_lossy().into_owned();
+        let output = out_dir.join(format!("{name}.luau"));
+        let built = build(&input, &output);
+        if !built.status.success() {
+            failures.push(format!(
+                "{name}: build failed: {}",
+                String::from_utf8_lossy(&built.stderr)
+            ));
+            continue;
+        }
+
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(&root)
+            .output()
+            .expect("could not start `lune`; install the tools with `rokit install`");
+        let stdout = String::from_utf8_lossy(&ran.stdout);
+        let expected = fs::read_to_string(input.with_extension("out")).unwrap_or_default();
+        if stdout != expected {
+            failures.push(format!(
+                "{name}: stdout {stdout:?}, expected {expected:?}; stderr: {}",
+                String::from_utf8_lossy(&ran.stderr)
+            ));
+        }
+        let want = expected_exit_code(&fs::read_to_string(&input).unwrap());
+        if ran.status.code() != Some(want) {
+            failures.push(format!(
+                "{name}: exit code {:?}, expected {want}",
+                ran.status.code()
+            ));
+        }
+    }
+
+    assert!(count > 0, "no programs found in tests/programs");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn reports_errors_with_location() {
+    let dir = std::env::temp_dir().join("lasm-e2e-errors");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("bad.s");
+    fs::write(&input, "main:\n    addi a0, a0, 5000\n").unwrap();
+    let built = build(&input, &dir.join("bad.luau"));
+    assert!(!built.status.success());
+    let stderr = String::from_utf8_lossy(&built.stderr);
+    assert!(
+        stderr.contains("bad.s:2:18: error: immediate 5000"),
+        "{stderr}"
+    );
+}

@@ -62,6 +62,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 	local opts: RunOptions = options or {}
 	local memorySize = opts.memorySize or DEFAULT_MEMORY
 	local yieldEvery = opts.yieldEvery or DEFAULT_YIELD_EVERY
+	if yieldEvery < 1 then
+		error("lasm: yieldEvery must be at least 1", 2)
+	end
 	local yield = opts.yield or function() end
 	local stdout, flush = opts.stdout, function() end
 	if not stdout then

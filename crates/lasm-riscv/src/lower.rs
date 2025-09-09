@@ -249,12 +249,12 @@ fn data_directive(
             }
         }
         "zero" | "space" | "skip" => {
-            let count = ctx.count(args)?;
-            data.resize(data.len() + count as usize, 0);
+            let size = section_size(ctx, data.len() as u64 + ctx.count(args)? as u64)?;
+            data.resize(size as usize, 0);
         }
         "align" | "p2align" | "balign" => {
-            let aligned = align(data.len() as u32, alignment(ctx, name, args)?);
-            data.resize(aligned as usize, 0);
+            let aligned = align(data.len() as u64, alignment(ctx, name, args)?);
+            data.resize(section_size(ctx, aligned)? as usize, 0);
         }
         _ if IGNORED_DIRECTIVES.contains(&name) => {}
         _ => return Err(ctx.error_at_item(format!("unknown directive `.{name}`"))),
@@ -264,8 +264,10 @@ fn data_directive(
 
 fn bss_directive(ctx: &Ctx, name: &str, args: &[Operand], size: u32) -> Result<u32, Diagnostic> {
     match name {
-        "zero" | "space" | "skip" => Ok(size + ctx.count(args)?),
-        "align" | "p2align" | "balign" => Ok(align(size, alignment(ctx, name, args)?)),
+        "zero" | "space" | "skip" => section_size(ctx, size as u64 + ctx.count(args)? as u64),
+        "align" | "p2align" | "balign" => {
+            section_size(ctx, align(size as u64, alignment(ctx, name, args)?))
+        }
         _ if IGNORED_DIRECTIVES.contains(&name) => Ok(size),
         _ => Err(ctx.error_at_item(format!("`.{name}` is not supported in .bss"))),
     }
@@ -282,8 +284,21 @@ fn alignment(ctx: &Ctx, name: &str, args: &[Operand]) -> Result<u32, Diagnostic>
     Ok(1 << n)
 }
 
-fn align(value: u32, to: u32) -> u32 {
-    value.div_ceil(to) * to
+// A Luau buffer tops out at 1 GiB, so anything near this could never load anyway.
+const MAX_SECTION_SIZE: u64 = 0x1000_0000;
+
+fn section_size(ctx: &Ctx, size: u64) -> Result<u32, Diagnostic> {
+    if size > MAX_SECTION_SIZE {
+        return Err(ctx.error_at(
+            0,
+            format!("section too large (over {MAX_SECTION_SIZE} bytes)"),
+        ));
+    }
+    Ok(size as u32)
+}
+
+fn align(value: u64, to: u32) -> u64 {
+    value.div_ceil(to as u64) * to as u64
 }
 
 struct Ctx<'a> {
@@ -871,6 +886,13 @@ mod tests {
     fn wrong_operand_count_errors() {
         let err = compile("add a0, a1").unwrap_err();
         assert_eq!((err.line, err.col), (1, 1));
+    }
+
+    #[test]
+    fn oversized_bss_errors() {
+        let src = ".bss\n".to_string() + &".zero 0x10000000\n".repeat(16);
+        let err = compile(&src).unwrap_err();
+        assert!(err.message.contains("too large"), "{}", err.message);
     }
 
     #[test]

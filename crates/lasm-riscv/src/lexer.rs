@@ -29,7 +29,7 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
         tokens.push(Token {
             tok: Tok::End,
             line,
-            col: text.len() as u32 + 1,
+            col: text.chars().count() as u32 + 1,
         });
     }
     Ok(tokens)

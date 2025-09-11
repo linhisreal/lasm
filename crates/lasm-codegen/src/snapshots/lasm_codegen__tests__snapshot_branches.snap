@@ -1,6 +1,6 @@
 ---
 source: crates/lasm-codegen/src/lib.rs
-assertion_line: 284
+assertion_line: 361
 expression: "emit(&program, \"branches.s\")"
 ---
 --!strict
@@ -39,9 +39,12 @@ return {
 				return 0x8000001C
 			end,
 			[0x8000001C] = function(): number?
-				local target = r[1]
+				local target = bit32.band(r[1], 4294967294)
 				r[1] = 0x80000020
 				return target
+			end,
+			[0x80000020] = function(): number?
+				error("lasm: execution ran past the end of .text", 0)
 			end,
 		}
 	end,

@@ -358,6 +358,12 @@ mod tests {
     }
 
     #[test]
+    fn end_of_line_column_counts_characters() {
+        let err = parse(".ascii \"é\",").unwrap_err();
+        assert_eq!((err.line, err.col), (1, 12));
+    }
+
+    #[test]
     fn rejects_unterminated_string() {
         let err = parse(".ascii \"abc").unwrap_err();
         assert_eq!(err.line, 1);

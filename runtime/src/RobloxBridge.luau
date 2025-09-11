@@ -61,8 +61,11 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 		[0x1004] = function(regs, mem)
 			local inst, name = property(regs, mem)
 			local at = regs[13]
-			inst[name] =
-				env.vector3(buffer.readf64(mem, at), buffer.readf64(mem, at + 8), buffer.readf64(mem, at + 16))
+			inst[name] = env.vector3(
+				buffer.readf64(mem, at),
+				buffer.readf64(mem, at + 8),
+				buffer.readf64(mem, at + 16)
+			)
 			return true
 		end,
 	}

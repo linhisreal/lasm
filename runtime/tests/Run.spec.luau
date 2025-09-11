@@ -124,9 +124,12 @@ return {
 
 	zero_yield_every_errors = function()
 		expect.errors(function()
-			Runtime.run(program(function()
-				return {}
-			end), { yieldEvery = 0 })
+			Runtime.run(
+				program(function()
+					return {}
+				end),
+				{ yieldEvery = 0 }
+			)
 		end, "yieldEvery must be at least 1")
 	end,
 

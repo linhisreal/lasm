@@ -14,6 +14,7 @@ local RobloxBridge = {}
 
 function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 	local handles: { any } = {}
+	local handleOf: { [any]: number } = {}
 
 	local function instance(handle: number): any
 		local inst = handles[handle]
@@ -42,8 +43,11 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 			end
 			if node == nil then
 				regs[10] = 0
+			elseif handleOf[node] then
+				regs[10] = handleOf[node]
 			else
 				table.insert(handles, node)
+				handleOf[node] = #handles
 				regs[10] = #handles
 			end
 			return true

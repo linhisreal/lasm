@@ -50,6 +50,13 @@ return {
 		expect.eq(find(bridge, mem, regs, "Workspace.Missing"), 0)
 	end,
 
+	find_reuses_handles = function()
+		local _, bridge, mem, regs = setup()
+		local first = find(bridge, mem, regs, "Workspace.Part")
+		expect.eq(find(bridge, mem, regs, "Workspace.Part"), first)
+		expect.eq(find(bridge, mem, regs, "Workspace"), first + 1)
+	end,
+
 	setnum_sets_property = function()
 		local part, bridge, mem, regs = setup()
 		local handle = find(bridge, mem, regs, "Workspace.Part")

@@ -20,6 +20,7 @@ struct Layout {
 }
 
 pub fn lower(items: &[Item]) -> Result<Program, Diagnostic> {
+    let items = &resolve_local_labels(items)?;
     let layout = layout(items)?;
     let mut data = Vec::new();
     let mut bss_size = 0;
@@ -81,6 +82,66 @@ pub fn lower(items: &[Item]) -> Result<Program, Diagnostic> {
         bss_size,
         blocks: builder.blocks,
     })
+}
+
+// Numeric labels (`1:`) can repeat, so each definition gets a unique name and every `1b`/`1f`
+// is rewritten to the definition it points at. `#` can't appear in a real symbol.
+fn resolve_local_labels(items: &[Item]) -> Result<Vec<Item>, Diagnostic> {
+    let is_numeric = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_ascii_digit());
+    let mut definitions: HashMap<String, Vec<usize>> = HashMap::new();
+    for (index, item) in items.iter().enumerate() {
+        if let ItemKind::Label(name) = &item.kind
+            && is_numeric(name)
+        {
+            definitions.entry(name.clone()).or_default().push(index);
+        }
+    }
+    if definitions.is_empty() {
+        return Ok(items.to_vec());
+    }
+    let unique = |name: &str, position: usize| format!("{name}#{position}");
+
+    let mut out = items.to_vec();
+    for (index, item) in out.iter_mut().enumerate() {
+        let operands = match &mut item.kind {
+            ItemKind::Label(name) if is_numeric(name) => {
+                *name = unique(name, index);
+                continue;
+            }
+            ItemKind::Label(_) => continue,
+            ItemKind::Directive { args, .. } => args,
+            ItemKind::Instr { operands, .. } => operands,
+        };
+        for (position, operand) in operands.iter_mut().enumerate() {
+            let name = match operand {
+                Operand::Sym(name, _) | Operand::Hi(name, _) | Operand::Lo(name, _) => name,
+                Operand::Mem { offset, .. } => match offset.as_mut() {
+                    Operand::Lo(name, _) | Operand::Sym(name, _) => name,
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            let (label, direction) = name.split_at(name.len().saturating_sub(1));
+            if !is_numeric(label) || !matches!(direction, "b" | "f") {
+                continue;
+            }
+            let found = definitions.get(label).and_then(|defs| match direction {
+                "b" => defs.iter().rev().find(|&&d| d < index),
+                _ => defs.iter().find(|&&d| d > index),
+            });
+            let Some(&definition) = found else {
+                let col = item.operand_cols.get(position).copied().unwrap_or(item.col);
+                let side = if direction == "b" { "before" } else { "after" };
+                return Err(Diagnostic::new(
+                    item.line,
+                    col,
+                    format!("no `{label}:` label {side} `{name}`"),
+                ));
+            };
+            *name = unique(label, definition);
+        }
+    }
+    Ok(out)
 }
 
 fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
@@ -181,7 +242,7 @@ fn ends_block(mnemonic: &str) -> bool {
 fn section_switch(name: &str, args: &[Operand]) -> Option<Section> {
     let target = match name {
         "section" => match args.first() {
-            Some(Operand::Sym(s)) => s.as_str(),
+            Some(Operand::Sym(s, _)) => s.as_str(),
             _ => return None,
         },
         "text" => ".text",
@@ -328,12 +389,12 @@ impl Ctx<'_> {
     }
 
     // During layout symbols are not known yet; any address works because only sizes matter.
-    fn symbol(&self, index: usize, name: &str) -> Result<Addr, Diagnostic> {
+    fn symbol(&self, index: usize, name: &str, offset: i64) -> Result<Addr, Diagnostic> {
         match self.symbols {
             None => Ok(0),
             Some(symbols) => symbols
                 .get(name)
-                .copied()
+                .map(|addr| addr.wrapping_add(offset as u32))
                 .ok_or_else(|| self.error_at(index, format!("undefined symbol `{name}`"))),
         }
     }
@@ -341,7 +402,7 @@ impl Ctx<'_> {
     fn data_value(&self, index: usize, arg: &Operand) -> Result<i64, Diagnostic> {
         match arg {
             Operand::Imm(v) => Ok(*v),
-            Operand::Sym(name) => Ok(self.symbol(index, name)? as i64),
+            Operand::Sym(name, offset) => Ok(self.symbol(index, name, *offset)? as i64),
             _ => Err(self.error_at(index, "expected a number or symbol")),
         }
     }
@@ -394,8 +455,8 @@ impl Ctx<'_> {
     ) -> Result<i64, Diagnostic> {
         let value = match &operands[index] {
             Operand::Imm(v) => *v,
-            Operand::Lo(sym) => lo(self.symbol(index, sym)?),
-            Operand::Hi(sym) => hi(self.symbol(index, sym)?),
+            Operand::Lo(sym, offset) => lo(self.symbol(index, sym, *offset)?),
+            Operand::Hi(sym, offset) => hi(self.symbol(index, sym, *offset)?),
             _ => return Err(self.error_at(index, "expected an immediate")),
         };
         if (min..=max).contains(&value) {
@@ -407,7 +468,7 @@ impl Ctx<'_> {
 
     fn target(&self, operands: &[Operand], index: usize) -> Result<Addr, Diagnostic> {
         match &operands[index] {
-            Operand::Sym(name) => self.symbol(index, name),
+            Operand::Sym(name, offset) => self.symbol(index, name, *offset),
             _ => Err(self.error_at(index, "expected a label")),
         }
     }
@@ -936,6 +997,48 @@ mod tests {
         assert!(compile(".data\n.word 0x100000000").is_err());
         let p = compile(".data\n.byte -1, 255\n.half -32768, 65535").unwrap();
         assert_eq!(p.data, [0xFF, 0xFF, 0x00, 0x80, 0xFF, 0xFF]);
+    }
+
+    #[test]
+    fn symbol_offsets_resolve() {
+        let src = ".data\nmsg: .ascii \"hello\"\n.word msg+4\n.text\nla a0, msg+1\n\
+                   lui a1, %hi(msg+2)\naddi a1, a1, %lo(msg-1)";
+        let p = compile(src).unwrap();
+        assert_eq!(&p.data[5..], &0x1004u32.to_le_bytes());
+        assert_eq!(
+            p.blocks[0].ops[0],
+            Op::Mov {
+                dst: Reg(10),
+                src: Value::Imm(0x1001)
+            }
+        );
+        assert_eq!(
+            p.blocks[0].ops[1],
+            Op::Mov {
+                dst: Reg(11),
+                src: Value::Imm(0x1000)
+            }
+        );
+        let Op::Bin { b, .. } = p.blocks[0].ops[2] else {
+            panic!()
+        };
+        assert_eq!(b, Value::Imm(0xFFFF_FFFF));
+    }
+
+    #[test]
+    fn numeric_local_labels_resolve() {
+        let p = compile("1: addi t0, t0, -1\nbnez t0, 1b\nj 1f\n1: ret").unwrap();
+        let Terminator::Branch { target, .. } = p.blocks[0].term else {
+            panic!()
+        };
+        assert_eq!(target, 0x8000_0000);
+        assert_eq!(p.blocks[1].term, Terminator::Jump(0x8000_000C));
+    }
+
+    #[test]
+    fn missing_local_label_errors() {
+        let err = compile("1: nop\nj 1f").unwrap_err();
+        assert_eq!((err.line, err.col), (2, 3));
     }
 
     #[test]

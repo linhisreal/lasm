@@ -78,6 +78,31 @@ return {
 		end, "0x80000000")
 	end,
 
+	null_access_names_address = function()
+		expect.errors(function()
+			Runtime.run(program(function(_, m, _, rt)
+				return {
+					[ENTRY] = function()
+						return buffer.readu32(m, rt.at(0, 4))
+					end,
+				}
+			end))
+		end, "memory access at 0x00000000 is out of bounds")
+	end,
+
+	high_access_names_address = function()
+		expect.errors(function()
+			Runtime.run(program(function(_, m, _, rt)
+				return {
+					[ENTRY] = function()
+						buffer.writeu32(m, rt.at(0xFFFFE, 4), 1)
+						return 0
+					end,
+				}
+			end))
+		end, "memory access at 0x000ffffe is out of bounds")
+	end,
+
 	yields_every_n = function()
 		local count, yields = 0, 0
 		Runtime.run(

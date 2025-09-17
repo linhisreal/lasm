@@ -35,7 +35,7 @@ Errors point at the source: `bad.s:2:18: error: immediate 5000 is outside -2048.
 Each block of straight-line code becomes a Luau function keyed by its address. The runtime calls the block for the current address, and the block returns the next address. Luau has no `goto`, so this loop replaces it.
 
 - Registers hold unsigned 32-bit numbers. Multiply and divide go through `Int32`, because products past 2^53 lose precision in doubles.
-- Memory is one `buffer`, 1 MiB by default. Data starts at `0x1000`, and `sp` starts at the top.
+- Memory is one `buffer`, 1 MiB by default. Data starts at `0x1000`, and `sp` starts at the top. A load or store below `0x1000` (so a null pointer) or past the end of memory stops the program with the faulting address.
 - Code addresses start at `0x80000000` and aren't backed by memory. Labels have real addresses, so `ret`, function pointers and jump tables work.
 - `ra` starts at 0, so returning from `main` ends the program with `a0` as the exit code.
 - The runtime yields every 10,000 blocks so a long loop doesn't trip Roblox's script timeout.
@@ -58,7 +58,7 @@ Paths are dot-separated and start from `game`, for example `Workspace.LasmPart`.
 
 ## Supported RISC-V
 
-All of RV32I and RV32M except `fence`, `ebreak` and CSR instructions, plus the common pseudo-instructions (`li`, `la`, `mv`, `call`, `ret`, `j`, `beqz` and friends). `%hi`/`%lo` relocations work. Directives: `.text .data .rodata .bss .section .byte .half .word .ascii .asciz .string .zero .space .align .p2align .balign`.
+All of RV32I and RV32M except `fence`, `ebreak` and CSR instructions, plus the common pseudo-instructions (`li`, `la`, `mv`, `call`, `ret`, `j`, `beqz` and friends). `%hi`/`%lo` relocations work. Symbols take a constant offset (`msg+4`, `%lo(table-8)`), and numeric local labels work the GNU way (`1:` defined as often as you like, referenced as `1b` or `1f`). Directives: `.text .data .rodata .bss .section .byte .half .word .ascii .asciz .string .zero .space .align .p2align .balign`.
 
 Each source instruction takes one 4-byte slot, pseudo-instructions included. Code that computes offsets between instructions by hand can come out wrong.
 

@@ -44,6 +44,15 @@ jobs:
       - name: Luau format
         run: stylua --check runtime studio
 
+      - name: Luau type check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo luau-lang/luau --pattern luau-ubuntu.zip --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/luau-ubuntu.zip" -d "$RUNNER_TEMP/luau"
+          cargo run -q -- build tests/programs/*.s examples/riscv/*.s --arch riscv --out-dir build
+          "$RUNNER_TEMP/luau/luau-analyze" runtime/src build
+
       - name: Luau lint
         run: |
           selene runtime

@@ -193,6 +193,7 @@ dependencies = [
  "lasm-codegen",
  "lasm-ir",
  "lasm-riscv",
+ "lasm-x86",
 ]
 
 [[package]]
@@ -217,6 +218,13 @@ version = "0.1.0"
 dependencies = [
  "lasm-ir",
  "thiserror",
+]
+
+[[package]]
+name = "lasm-x86"
+version = "0.1.0"
+dependencies = [
+ "lasm-ir",
 ]
 
 [[package]]

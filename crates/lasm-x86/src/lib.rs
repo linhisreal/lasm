@@ -1,0 +1,12 @@
+#[cfg(test)]
+mod interp;
+mod lexer;
+mod lower;
+pub mod parser;
+#[cfg(test)]
+mod tests;
+
+/// Compiles x86-64 assembly, in AT&T or Intel syntax, to lasm IR.
+pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
+    lower::lower(parser::parse(src)?)
+}

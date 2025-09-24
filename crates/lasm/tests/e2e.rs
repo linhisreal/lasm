@@ -10,10 +10,14 @@ fn root() -> PathBuf {
 }
 
 fn build(input: &Path, output: &Path) -> std::process::Output {
+    build_for("riscv", input, output)
+}
+
+fn build_for(arch: &str, input: &Path, output: &Path) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_lasm"))
         .arg("build")
         .arg(input)
-        .args(["--arch", "riscv", "-o"])
+        .args(["--arch", arch, "-o"])
         .arg(output)
         .output()
         .unwrap()
@@ -35,18 +39,25 @@ fn programs_produce_expected_output() {
     let mut failures = Vec::new();
     let mut count = 0;
 
-    let mut inputs: Vec<_> = fs::read_dir(root.join("tests/programs"))
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "s"))
-        .collect();
+    let mut inputs: Vec<_> = [
+        ("tests/programs", "riscv"),
+        ("tests/programs/x86_64", "x86-64"),
+    ]
+    .into_iter()
+    .flat_map(|(dir, arch)| {
+        fs::read_dir(root.join(dir))
+            .unwrap()
+            .map(move |entry| (entry.unwrap().path(), arch))
+    })
+    .filter(|(path, _)| path.extension().is_some_and(|ext| ext == "s"))
+    .collect();
     inputs.sort();
 
-    for input in inputs {
+    for (input, arch) in inputs {
         count += 1;
-        let name = input.file_stem().unwrap().to_string_lossy().into_owned();
+        let name = format!("{arch}-{}", input.file_stem().unwrap().to_string_lossy());
         let output = out_dir.join(format!("{name}.luau"));
-        let built = build(&input, &output);
+        let built = build_for(arch, &input, &output);
         if !built.status.success() {
             failures.push(format!(
                 "{name}: build failed: {}",

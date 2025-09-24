@@ -1,0 +1,1174 @@
+use std::collections::{HashMap, HashSet};
+
+use lasm_ir::{
+    Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator, Value,
+};
+
+use crate::parser::{Arg, Expr, Item, ItemKind, Mem, Operand, RegRef};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Section {
+    Text,
+    Data,
+    Rodata,
+    Bss,
+    Drop,
+}
+
+pub const RSP: u8 = 8;
+const RBP: u8 = 10;
+const FIRST_TEMP: u8 = 96;
+const LAST_TEMP: u8 = 111;
+const TLS_SIZE: u32 = 64;
+const MAX_SECTION_SIZE: u64 = 0x1000_0000;
+
+pub fn lower(items: Vec<Item>) -> Result<Program, Diagnostic> {
+    let items = drop_ignored_sections(items)?;
+    let items = resolve_local_labels(items)?;
+    let layout = layout(&items)?;
+    emit(&items, &layout)
+}
+
+fn section_of(name: &str) -> Option<Section> {
+    let matches = |prefix: &str| name == prefix || name.starts_with(&format!("{prefix}."));
+    if matches(".text") {
+        Some(Section::Text)
+    } else if matches(".data") {
+        Some(Section::Data)
+    } else if matches(".rodata") {
+        Some(Section::Rodata)
+    } else if matches(".bss") {
+        Some(Section::Bss)
+    } else if [".note", ".comment", ".eh_frame", ".debug"]
+        .iter()
+        .any(|p| matches(p) || name.starts_with(p))
+    {
+        Some(Section::Drop)
+    } else {
+        None
+    }
+}
+
+fn section_switch(item: &Item) -> Result<Option<Section>, Diagnostic> {
+    let ItemKind::Directive { name, args } = &item.kind else {
+        return Ok(None);
+    };
+    match name.as_str() {
+        ".text" => Ok(Some(Section::Text)),
+        ".data" => Ok(Some(Section::Data)),
+        ".bss" => Ok(Some(Section::Bss)),
+        ".section" | ".pushsection" => {
+            let section = match args.first() {
+                Some(Arg::Expr(Expr { sym: Some(s), .. })) => s.clone(),
+                Some(Arg::Str(bytes)) => String::from_utf8_lossy(bytes).into_owned(),
+                _ => return Err(err(item, "expected a section name")),
+            };
+            section_of(&section)
+                .map(Some)
+                .ok_or_else(|| err(item, format!("section `{section}` is not supported")))
+        }
+        _ => Ok(None),
+    }
+}
+
+fn err(item: &Item, message: impl Into<String>) -> Diagnostic {
+    Diagnostic::new(item.line, item.col, message)
+}
+
+fn drop_ignored_sections(items: Vec<Item>) -> Result<Vec<Item>, Diagnostic> {
+    let mut section = Section::Text;
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        if let Some(next) = section_switch(&item)? {
+            section = next;
+        } else if section == Section::Drop {
+            continue;
+        }
+        out.push(item);
+    }
+    Ok(out)
+}
+
+// Numeric labels (`1:`) can repeat, so each definition gets a unique name and every `1b`/`1f`
+// is rewritten to the definition it points at. `#` can't appear in a real symbol.
+fn resolve_local_labels(mut items: Vec<Item>) -> Result<Vec<Item>, Diagnostic> {
+    let is_numeric = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_ascii_digit());
+    let mut definitions: HashMap<String, Vec<usize>> = HashMap::new();
+    for (index, item) in items.iter().enumerate() {
+        if let ItemKind::Label(name) = &item.kind
+            && is_numeric(name)
+        {
+            definitions.entry(name.clone()).or_default().push(index);
+        }
+    }
+    if definitions.is_empty() {
+        return Ok(items);
+    }
+    let unique = |name: &str, position: usize| format!("{name}#{position}");
+    for (index, item) in items.iter_mut().enumerate() {
+        let mut names: Vec<&mut String> = Vec::new();
+        match &mut item.kind {
+            ItemKind::Label(name) if is_numeric(name) => {
+                *name = unique(name, index);
+                continue;
+            }
+            ItemKind::Label(_) => continue,
+            ItemKind::Directive { args, .. } => {
+                for arg in args {
+                    if let Arg::Expr(e) = arg {
+                        names.extend(e.sym.as_mut());
+                        names.extend(e.minus.as_mut());
+                    }
+                }
+            }
+            ItemKind::Instr { operands, .. } => {
+                for operand in operands {
+                    names.extend(operand_symbols(operand));
+                }
+            }
+        }
+        for name in names {
+            let (label, direction) = name.split_at(name.len().saturating_sub(1));
+            if !is_numeric(label) || !matches!(direction, "b" | "f") {
+                continue;
+            }
+            let found = definitions.get(label).and_then(|defs| match direction {
+                "b" => defs.iter().rev().find(|&&d| d < index),
+                _ => defs.iter().find(|&&d| d > index),
+            });
+            let Some(&definition) = found else {
+                let side = if direction == "b" { "before" } else { "after" };
+                return Err(Diagnostic::new(
+                    item.line,
+                    item.col,
+                    format!("no `{label}:` label {side} `{name}`"),
+                ));
+            };
+            *name = unique(label, definition);
+        }
+    }
+    Ok(items)
+}
+
+fn operand_symbols(operand: &mut Operand) -> Vec<&mut String> {
+    let expr = match operand {
+        Operand::Imm(e) | Operand::Target(e) => e,
+        Operand::Mem(m) => &mut m.disp,
+        Operand::Indirect(inner) => return operand_symbols(inner),
+        Operand::Reg(_) => return Vec::new(),
+    };
+    expr.sym.iter_mut().chain(expr.minus.iter_mut()).collect()
+}
+
+fn ends_block(mnemonic: &str) -> bool {
+    mnemonic == "call" || mnemonic == "ret" || mnemonic.starts_with('j')
+}
+
+struct Layout {
+    symbols: HashMap<String, Addr>,
+    block_starts: HashSet<Addr>,
+    rodata_base: Addr,
+    tls_base: Addr,
+    image_len: usize,
+    bss_size: u32,
+}
+
+fn align_up(value: u64, to: u64) -> u64 {
+    value.div_ceil(to) * to
+}
+
+fn section_size(item: &Item, size: u64) -> Result<u64, Diagnostic> {
+    if size > MAX_SECTION_SIZE {
+        return Err(err(
+            item,
+            format!("section grows past {MAX_SECTION_SIZE:#x} bytes"),
+        ));
+    }
+    Ok(size)
+}
+
+fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
+    let mut section = Section::Text;
+    let mut pc = TEXT_BASE;
+    let mut sizes: HashMap<&str, u64> = HashMap::new();
+    let mut scratch = Vec::new();
+    let mut placed: Vec<(String, Section, u64)> = Vec::new();
+    let mut block_starts = HashSet::new();
+    let mut bss_len: u64 = 0;
+    let zero = |_: &Expr| Ok(0);
+
+    for item in items {
+        if let Some(next) = section_switch(item)? {
+            section = next;
+            continue;
+        }
+        let offset = match section {
+            Section::Text => (pc - TEXT_BASE) as u64,
+            Section::Data => sizes.get("data").copied().unwrap_or(0),
+            Section::Rodata => sizes.get("rodata").copied().unwrap_or(0),
+            Section::Bss => bss_len,
+            Section::Drop => 0,
+        };
+        match &item.kind {
+            ItemKind::Label(name) => {
+                if placed.iter().any(|(n, ..)| n == name) {
+                    return Err(err(item, format!("`{name}` is defined twice")));
+                }
+                placed.push((name.clone(), section, offset));
+                if section == Section::Text {
+                    block_starts.insert(pc);
+                }
+            }
+            ItemKind::Instr { mnemonic, .. } => {
+                if section != Section::Text {
+                    return Err(err(item, "instructions belong in .text"));
+                }
+                pc += 4;
+                if ends_block(mnemonic) {
+                    block_starts.insert(pc);
+                }
+            }
+            ItemKind::Directive { name, args } => {
+                if let Some((symbol, size, align)) = common(item, name, args)? {
+                    bss_len = section_size(item, align_up(bss_len, align) + size)?;
+                    placed.push((symbol, Section::Bss, bss_len - size));
+                    continue;
+                }
+                let key = match section {
+                    Section::Data => "data",
+                    Section::Rodata => "rodata",
+                    _ => "",
+                };
+                if key.is_empty() {
+                    if section == Section::Bss {
+                        bss_len = section_size(item, bss_directive(item, name, args, bss_len)?)?;
+                    } else {
+                        text_directive(item, name)?;
+                    }
+                    continue;
+                }
+                scratch.clear();
+                scratch.resize(offset as usize, 0);
+                data_directive(item, name, args, &mut scratch, &zero)?;
+                sizes.insert(key, section_size(item, scratch.len() as u64)?);
+            }
+        }
+    }
+
+    let data_len = sizes.get("data").copied().unwrap_or(0);
+    let rodata_offset = align_up(data_len, 16);
+    let image_len = rodata_offset + sizes.get("rodata").copied().unwrap_or(0);
+    let bss_offset = align_up(image_len, 16);
+    let tls_offset = align_up(bss_offset + bss_len, 16);
+    let base = DATA_BASE as u64;
+    let symbols = placed
+        .into_iter()
+        .filter_map(|(name, section, offset)| {
+            let addr = match section {
+                Section::Text => TEXT_BASE as u64 + offset,
+                Section::Data => base + offset,
+                Section::Rodata => base + rodata_offset + offset,
+                Section::Bss => base + bss_offset + offset,
+                Section::Drop => return None,
+            };
+            Some((name, addr as Addr))
+        })
+        .collect();
+    Ok(Layout {
+        symbols,
+        block_starts,
+        rodata_base: (base + rodata_offset) as Addr,
+        tls_base: (base + tls_offset) as Addr,
+        image_len: image_len as usize,
+        bss_size: (tls_offset - image_len) as u32 + TLS_SIZE,
+    })
+}
+
+fn common(item: &Item, name: &str, args: &[Arg]) -> Result<Option<(String, u64, u64)>, Diagnostic> {
+    if name != ".comm" && name != ".lcomm" {
+        return Ok(None);
+    }
+    let (
+        Some(Arg::Expr(Expr {
+            sym: Some(symbol), ..
+        })),
+        Some(Arg::Expr(size)),
+    ) = (args.first(), args.get(1))
+    else {
+        return Err(err(item, format!("`{name}` takes a symbol and a size")));
+    };
+    let align = match args.get(2) {
+        Some(Arg::Expr(a)) if a.offset > 0 => a.offset as u64,
+        _ => 1,
+    };
+    Ok(Some((symbol.clone(), size.offset.max(0) as u64, align)))
+}
+
+const IGNORED: &[&str] = &[
+    ".globl",
+    ".global",
+    ".local",
+    ".weak",
+    ".hidden",
+    ".protected",
+    ".type",
+    ".size",
+    ".file",
+    ".ident",
+    ".loc",
+    ".addrsig",
+    ".addrsig_sym",
+    ".popsection",
+    ".previous",
+];
+
+fn ignored(name: &str) -> bool {
+    IGNORED.contains(&name) || name.starts_with(".cfi_")
+}
+
+fn text_directive(item: &Item, name: &str) -> Result<(), Diagnostic> {
+    if ignored(name) || matches!(name, ".align" | ".balign" | ".p2align") {
+        return Ok(());
+    }
+    Err(err(item, format!("`{name}` is not supported in .text")))
+}
+
+fn count(item: &Item, args: &[Arg], index: usize) -> Result<u64, Diagnostic> {
+    match args.get(index) {
+        Some(Arg::Expr(Expr {
+            sym: None,
+            minus: None,
+            offset,
+        })) if *offset >= 0 => Ok(*offset as u64),
+        _ => Err(err(item, "expected a non-negative number")),
+    }
+}
+
+fn alignment(item: &Item, name: &str, args: &[Arg]) -> Result<Option<u64>, Diagnostic> {
+    let to = match name {
+        ".align" | ".balign" => count(item, args, 0)?,
+        ".p2align" => 1 << count(item, args, 0)?.min(16),
+        _ => return Ok(None),
+    };
+    Ok(Some(to.max(1)))
+}
+
+fn bss_directive(item: &Item, name: &str, args: &[Arg], size: u64) -> Result<u64, Diagnostic> {
+    if ignored(name) {
+        return Ok(size);
+    }
+    if let Some(to) = alignment(item, name, args)? {
+        return Ok(align_up(size, to));
+    }
+    match name {
+        ".zero" | ".skip" | ".space" => Ok(size + count(item, args, 0)?),
+        _ => Err(err(item, format!("`{name}` is not supported in .bss"))),
+    }
+}
+
+type Resolver<'a> = dyn Fn(&Expr) -> Result<i64, String> + 'a;
+
+fn data_directive(
+    item: &Item,
+    name: &str,
+    args: &[Arg],
+    out: &mut Vec<u8>,
+    resolve: &Resolver,
+) -> Result<(), Diagnostic> {
+    if ignored(name) {
+        return Ok(());
+    }
+    if let Some(to) = alignment(item, name, args)? {
+        out.resize(align_up(out.len() as u64, to) as usize, 0);
+        return Ok(());
+    }
+    let width = match name {
+        ".byte" => 1,
+        ".value" | ".short" | ".word" | ".hword" | ".2byte" => 2,
+        ".long" | ".int" | ".4byte" => 4,
+        ".quad" | ".8byte" => 8,
+        ".ascii" | ".asciz" | ".string" => {
+            for arg in args {
+                let Arg::Str(bytes) = arg else {
+                    return Err(err(item, format!("`{name}` takes strings")));
+                };
+                out.extend_from_slice(bytes);
+                if name != ".ascii" {
+                    out.push(0);
+                }
+            }
+            return Ok(());
+        }
+        ".zero" | ".skip" | ".space" => {
+            let fill = match args.get(1) {
+                Some(Arg::Expr(e)) => e.offset as u8,
+                _ => 0,
+            };
+            let n = count(item, args, 0)? as usize;
+            out.resize(out.len() + n, fill);
+            return Ok(());
+        }
+        _ => return Err(err(item, format!("unknown directive `{name}`"))),
+    };
+    for arg in args {
+        let Arg::Expr(expr) = arg else {
+            return Err(err(item, format!("`{name}` takes numbers or symbols")));
+        };
+        let value = resolve(expr).map_err(|m| err(item, m))?;
+        if width < 8 {
+            let bits = width * 8;
+            let (min, max) = (-(1i64 << (bits - 1)), (1i64 << bits) - 1);
+            if value < min || value > max {
+                return Err(err(
+                    item,
+                    format!("{value} does not fit in {bits} bits for `{name}`"),
+                ));
+            }
+        }
+        out.extend_from_slice(&value.to_le_bytes()[..width]);
+    }
+    Ok(())
+}
+
+fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
+    let mut section = Section::Text;
+    let mut pc = TEXT_BASE;
+    let mut data = Vec::new();
+    let mut rodata = Vec::new();
+    let mut builder = BlockBuilder::default();
+    let symbols = &layout.symbols;
+
+    for item in items {
+        if let Some(next) = section_switch(item)? {
+            section = next;
+            continue;
+        }
+        match &item.kind {
+            ItemKind::Label(_) => {}
+            ItemKind::Directive { name, args } => {
+                let out = match section {
+                    Section::Data => &mut data,
+                    Section::Rodata => &mut rodata,
+                    _ => continue,
+                };
+                let here = match section {
+                    Section::Data => DATA_BASE as i64 + out.len() as i64,
+                    _ => layout.rodata_base as i64 + out.len() as i64,
+                };
+                let resolve = |e: &Expr| resolve(symbols, e, here);
+                data_directive(item, name, args, out, &resolve)?;
+            }
+            ItemKind::Instr {
+                mnemonic,
+                size,
+                src_size,
+                operands,
+            } => {
+                if layout.block_starts.contains(&pc) {
+                    builder.split(pc);
+                }
+                let mut lowerer = Lowerer {
+                    item,
+                    pc,
+                    symbols,
+                    tls_base: layout.tls_base,
+                    ops: Vec::new(),
+                    next_temp: FIRST_TEMP,
+                };
+                let instr = Instr {
+                    mnemonic,
+                    size: *size,
+                    src_size: *src_size,
+                    operands,
+                };
+                let term = lowerer.instr(&instr)?;
+                builder.push(pc, lowerer.ops, term);
+                pc += 4;
+            }
+        }
+    }
+    builder.finish(pc);
+
+    let mut image = data;
+    image.resize(image.len().next_multiple_of(16), 0);
+    image.extend(rodata);
+    debug_assert_eq!(image.len(), layout.image_len);
+    let entry = ["_start", "main"]
+        .iter()
+        .find_map(|name| symbols.get(*name).copied())
+        .unwrap_or(TEXT_BASE);
+    Ok(Program {
+        arch: Arch::X86_64,
+        entry,
+        data: image,
+        bss_size: layout.bss_size,
+        blocks: builder.blocks,
+    })
+}
+
+fn resolve(symbols: &HashMap<String, Addr>, expr: &Expr, here: i64) -> Result<i64, String> {
+    let lookup = |name: &String| -> Result<i64, String> {
+        if name == "." {
+            return Ok(here);
+        }
+        symbols
+            .get(name)
+            .map(|&a| a as i64)
+            .ok_or_else(|| format!("undefined symbol `{name}` (lasm links no libc)"))
+    };
+    let mut value = expr.offset;
+    if let Some(sym) = &expr.sym {
+        value = value.wrapping_add(lookup(sym)?);
+    }
+    if let Some(minus) = &expr.minus {
+        value = value.wrapping_sub(lookup(minus)?);
+    }
+    Ok(value)
+}
+
+pub struct Instr<'a> {
+    pub mnemonic: &'a str,
+    pub size: Option<u8>,
+    pub src_size: Option<u8>,
+    pub operands: &'a [Operand],
+}
+
+pub struct Lowerer<'a> {
+    item: &'a Item,
+    pc: Addr,
+    symbols: &'a HashMap<String, Addr>,
+    tls_base: Addr,
+    pub ops: Vec<Op>,
+    next_temp: u8,
+}
+
+fn reg(slot: u8) -> Value {
+    Value::Reg(Reg(slot))
+}
+
+fn split(value: u64) -> [Value; 2] {
+    [Value::Imm(value as u32), Value::Imm((value >> 32) as u32)]
+}
+
+fn mask(size: u8) -> u32 {
+    match size {
+        1 => 0xFF,
+        2 => 0xFFFF,
+        _ => u32::MAX,
+    }
+}
+
+impl Lowerer<'_> {
+    pub fn error(&self, message: impl Into<String>) -> Diagnostic {
+        err(self.item, message)
+    }
+
+    pub fn error_at(&self, operand: usize, message: impl Into<String>) -> Diagnostic {
+        let col = self
+            .item
+            .operand_cols
+            .get(operand)
+            .copied()
+            .unwrap_or(self.item.col);
+        Diagnostic::new(self.item.line, col, message)
+    }
+
+    pub fn temp(&mut self) -> Reg {
+        let t = Reg(self.next_temp);
+        assert!(self.next_temp <= LAST_TEMP, "x86 lowering ran out of temps");
+        self.next_temp += 1;
+        t
+    }
+
+    pub fn push(&mut self, op: Op) {
+        self.ops.push(op);
+    }
+
+    pub fn bin(&mut self, op: BinOp, a: Value, b: Value) -> Value {
+        let dst = self.temp();
+        self.push(Op::Bin { op, dst, a, b });
+        Value::Reg(dst)
+    }
+
+    fn mov(&mut self, dst: u8, src: Value) {
+        self.push(Op::Mov { dst: Reg(dst), src });
+    }
+
+    pub fn value(&self, expr: &Expr) -> Result<i64, Diagnostic> {
+        resolve(self.symbols, expr, self.pc as i64).map_err(|m| self.error(m))
+    }
+
+    pub fn expect_operands(
+        &self,
+        operands: &[Operand],
+        counts: &[usize],
+    ) -> Result<(), Diagnostic> {
+        if counts.contains(&operands.len()) {
+            return Ok(());
+        }
+        let wanted: Vec<String> = counts.iter().map(|c| c.to_string()).collect();
+        Err(self.error(format!(
+            "expected {} operands, found {}",
+            wanted.join(" or "),
+            operands.len()
+        )))
+    }
+
+    /// The operand size: the suffix or `PTR` size, else the first general register's size.
+    pub fn size(&self, instr: &Instr) -> Result<u8, Diagnostic> {
+        if let Some(size) = instr.size {
+            return Ok(size);
+        }
+        for operand in instr.operands {
+            match operand {
+                Operand::Reg(r) if r.size <= 8 => return Ok(r.size),
+                Operand::Mem(Mem { size: Some(s), .. }) => return Ok(*s),
+                _ => {}
+            }
+        }
+        Err(self.error("operand size is ambiguous; add a size suffix"))
+    }
+
+    /// Low 32 bits of the effective address, as a base register and offset for a load or store.
+    pub fn address(&mut self, mem: &Mem) -> Result<(Reg, i32), Diagnostic> {
+        let mut disp = self.value(&mem.disp)?;
+        if mem.rip && mem.disp.sym.is_none() {
+            disp = disp.wrapping_add(self.pc as i64 + 4);
+        }
+        if mem.fs {
+            disp = disp.wrapping_add(self.tls_base as i64);
+        }
+        let offset = disp as u32 as i32;
+        let base = match (mem.base, mem.index) {
+            (Some(base), None) => return Ok((Reg(base.slot), offset)),
+            (base, Some(index)) => {
+                let shift = mem.scale.trailing_zeros();
+                let scaled = if shift == 0 {
+                    reg(index.slot)
+                } else {
+                    self.bin(BinOp::Sll, reg(index.slot), Value::Imm(shift))
+                };
+                match base {
+                    Some(base) => self.bin(BinOp::Add, scaled, reg(base.slot)),
+                    None => scaled,
+                }
+            }
+            (None, None) => {
+                let t = self.temp();
+                self.mov(t.0, Value::Imm(offset as u32));
+                return Ok((t, 0));
+            }
+        };
+        let Value::Reg(base) = base else {
+            unreachable!("address math lands in a temp")
+        };
+        Ok((base, offset))
+    }
+
+    /// Reads an operand as 32-bit words, low first: one word up to 4 bytes, two for 8, four for 16.
+    /// Values narrower than 4 bytes come back zero-extended.
+    pub fn read(&mut self, operand: &Operand, size: u8) -> Result<Vec<Value>, Diagnostic> {
+        match operand {
+            Operand::Reg(r) => Ok(self.read_reg(*r, size)),
+            Operand::Imm(expr) => {
+                let value = self.value(expr)? as u64;
+                Ok(match size {
+                    8 => split(value).to_vec(),
+                    _ => vec![Value::Imm(value as u32 & mask(size))],
+                })
+            }
+            Operand::Mem(mem) => {
+                let (base, offset) = self.address(mem)?;
+                if size < 4 {
+                    let dst = self.temp();
+                    self.push(Op::Load {
+                        dst,
+                        base,
+                        offset,
+                        size,
+                        signed: false,
+                    });
+                    return Ok(vec![Value::Reg(dst)]);
+                }
+                Ok((0..size as i32 / 4)
+                    .map(|word| {
+                        let dst = self.temp();
+                        self.push(Op::Load {
+                            dst,
+                            base,
+                            offset: offset.wrapping_add(4 * word),
+                            size: 4,
+                            signed: false,
+                        });
+                        Value::Reg(dst)
+                    })
+                    .collect())
+            }
+            Operand::Indirect(_) | Operand::Target(_) => {
+                Err(self.error("a jump target can't be used as a value"))
+            }
+        }
+    }
+
+    fn read_reg(&mut self, r: RegRef, size: u8) -> Vec<Value> {
+        let size = size.min(r.size);
+        let low = reg(r.slot);
+        match size {
+            16 => (0..4).map(|i| reg(r.slot + i)).collect(),
+            8 => vec![low, reg(r.slot + 1)],
+            4 => vec![low],
+            _ if r.high8 => {
+                let shifted = self.bin(BinOp::Srl, low, Value::Imm(8));
+                vec![self.bin(BinOp::And, shifted, Value::Imm(0xFF))]
+            }
+            _ => vec![self.bin(BinOp::And, low, Value::Imm(mask(size)))],
+        }
+    }
+
+    /// Writes words to an operand. A 4-byte register write clears the high half;
+    /// 1- and 2-byte writes keep the rest of the register.
+    pub fn write(
+        &mut self,
+        operand: &Operand,
+        size: u8,
+        words: &[Value],
+    ) -> Result<(), Diagnostic> {
+        match operand {
+            Operand::Reg(r) => {
+                self.write_reg(*r, size, words);
+                Ok(())
+            }
+            Operand::Mem(mem) => {
+                let (base, offset) = self.address(mem)?;
+                if size < 4 {
+                    self.push(Op::Store {
+                        src: words[0],
+                        base,
+                        offset,
+                        size,
+                    });
+                    return Ok(());
+                }
+                for (i, &word) in words.iter().enumerate().take(size as usize / 4) {
+                    self.push(Op::Store {
+                        src: word,
+                        base,
+                        offset: offset.wrapping_add(4 * i as i32),
+                        size: 4,
+                    });
+                }
+                Ok(())
+            }
+            _ => Err(self.error("the destination must be a register or memory")),
+        }
+    }
+
+    fn write_reg(&mut self, r: RegRef, size: u8, words: &[Value]) {
+        let slot = r.slot;
+        if r.size == 16 {
+            for i in 0..4u8 {
+                let word = words.get(i as usize).copied().unwrap_or(Value::Imm(0));
+                if (i as usize) < (size as usize / 4).max(1) {
+                    self.mov(slot + i, word);
+                } else {
+                    self.mov(slot + i, Value::Imm(0));
+                }
+            }
+            return;
+        }
+        match size {
+            8 => {
+                self.mov(slot, words[0]);
+                self.mov(slot + 1, words[1]);
+            }
+            4 => {
+                self.mov(slot, words[0]);
+                self.mov(slot + 1, Value::Imm(0));
+            }
+            _ => {
+                let (keep, shift) = match (size, r.high8) {
+                    (1, true) => (0xFFFF_00FF, 8),
+                    (1, false) => (0xFFFF_FF00, 0),
+                    _ => (0xFFFF_0000, 0),
+                };
+                let mut value = self.bin(BinOp::And, words[0], Value::Imm(mask(size)));
+                if shift > 0 {
+                    value = self.bin(BinOp::Sll, value, Value::Imm(shift));
+                }
+                let kept = self.bin(BinOp::And, reg(slot), Value::Imm(keep));
+                self.push(Op::Bin {
+                    op: BinOp::Or,
+                    dst: Reg(slot),
+                    a: kept,
+                    b: value,
+                });
+            }
+        }
+    }
+
+    /// Copies register words into temps, for instructions that write before they finish reading.
+    pub fn stash(&mut self, words: Vec<Value>) -> Vec<Value> {
+        words
+            .into_iter()
+            .map(|w| match w {
+                Value::Reg(r) if r.0 < FIRST_TEMP => {
+                    let t = self.temp();
+                    self.mov(t.0, w);
+                    Value::Reg(t)
+                }
+                _ => w,
+            })
+            .collect()
+    }
+
+    pub fn add(&mut self, a: &[Value], b: &[Value]) -> Vec<Value> {
+        let lo = self.bin(BinOp::Add, a[0], b[0]);
+        if a.len() == 1 {
+            return vec![lo];
+        }
+        let carry = self.temp();
+        self.push(Op::Set {
+            dst: carry,
+            cond: lasm_ir::Cond::Ltu,
+            a: lo,
+            b: a[0],
+        });
+        let hi = self.bin(BinOp::Add, a[1], b[1]);
+        let hi = self.bin(BinOp::Add, hi, Value::Reg(carry));
+        vec![lo, hi]
+    }
+
+    pub fn sub(&mut self, a: &[Value], b: &[Value]) -> Vec<Value> {
+        let lo = self.bin(BinOp::Sub, a[0], b[0]);
+        if a.len() == 1 {
+            return vec![lo];
+        }
+        let borrow = self.temp();
+        self.push(Op::Set {
+            dst: borrow,
+            cond: lasm_ir::Cond::Ltu,
+            a: a[0],
+            b: b[0],
+        });
+        let hi = self.bin(BinOp::Sub, a[1], b[1]);
+        let hi = self.bin(BinOp::Sub, hi, Value::Reg(borrow));
+        vec![lo, hi]
+    }
+
+    pub fn logic(&mut self, op: BinOp, a: &[Value], b: &[Value]) -> Vec<Value> {
+        a.iter().zip(b).map(|(&x, &y)| self.bin(op, x, y)).collect()
+    }
+
+    /// Sign-extends the low `from` bytes of a zero-extended word to `to` bytes.
+    pub fn sign_extend(&mut self, word: Value, from: u8, to: u8) -> Vec<Value> {
+        let lo = if from < 4 {
+            let shift = Value::Imm(32 - 8 * from as u32);
+            let up = self.bin(BinOp::Sll, word, shift);
+            self.bin(BinOp::Sra, up, shift)
+        } else {
+            word
+        };
+        if to < 8 {
+            return vec![lo];
+        }
+        let hi = self.bin(BinOp::Sra, lo, Value::Imm(31));
+        vec![lo, hi]
+    }
+
+    fn adjust_rsp(&mut self, delta: i64) {
+        let op = if delta < 0 { BinOp::Sub } else { BinOp::Add };
+        self.push(Op::Bin {
+            op,
+            dst: Reg(RSP),
+            a: reg(RSP),
+            b: Value::Imm(delta.unsigned_abs() as u32),
+        });
+    }
+
+    pub fn push_words(&mut self, words: &[Value]) {
+        self.adjust_rsp(-8);
+        for (i, &word) in words.iter().enumerate() {
+            self.push(Op::Store {
+                src: word,
+                base: Reg(RSP),
+                offset: 4 * i as i32,
+                size: 4,
+            });
+        }
+    }
+
+    pub fn pop_words(&mut self) -> Vec<Value> {
+        let words = (0..2)
+            .map(|i| {
+                let dst = self.temp();
+                self.push(Op::Load {
+                    dst,
+                    base: Reg(RSP),
+                    offset: 4 * i,
+                    size: 4,
+                    signed: false,
+                });
+                Value::Reg(dst)
+            })
+            .collect();
+        self.adjust_rsp(8);
+        words
+    }
+
+    fn target(&mut self, operand: &Operand) -> Result<Result<Addr, Reg>, Diagnostic> {
+        match operand {
+            Operand::Target(expr) => Ok(Ok(self.value(expr)? as Addr)),
+            Operand::Indirect(inner) => {
+                let word = self.read(inner, 8)?[0];
+                let t = self.temp();
+                self.mov(t.0, word);
+                Ok(Err(t))
+            }
+            _ => Err(self.error_at(0, "expected a jump target")),
+        }
+    }
+
+    fn instr(&mut self, instr: &Instr) -> Result<Option<Terminator>, Diagnostic> {
+        let ops = instr.operands;
+        let mnemonic = instr.mnemonic;
+        match mnemonic {
+            "nop" | "endbr64" => {}
+            "syscall" => self.push(Op::Syscall),
+            "ud2" | "hlt" => self.push(Op::Trap(format!("illegal instruction `{mnemonic}`"))),
+            "mov" | "movabs" => {
+                self.expect_operands(ops, &[2])?;
+                let size = self.size(instr)?;
+                let words = self.read(&ops[1], size)?;
+                self.write(&ops[0], size, &words)?;
+            }
+            "movzx" | "movsx" | "movsxd" => {
+                self.expect_operands(ops, &[2])?;
+                let to = self.size(instr)?;
+                let from = match (instr.src_size, &ops[1]) {
+                    (Some(s), _) => s,
+                    (None, Operand::Reg(r)) => r.size,
+                    (None, Operand::Mem(Mem { size: Some(s), .. })) => *s,
+                    _ if mnemonic == "movsxd" => 4,
+                    _ => return Err(self.error("source size is ambiguous; add a size suffix")),
+                };
+                let word = self.read(&ops[1], from)?[0];
+                let words = if mnemonic == "movzx" {
+                    vec![word, Value::Imm(0)]
+                } else {
+                    self.sign_extend(word, from, to)
+                };
+                self.write(&ops[0], to, &words)?;
+            }
+            "lea" => {
+                self.expect_operands(ops, &[2])?;
+                let Operand::Mem(mem) = &ops[1] else {
+                    return Err(self.error_at(1, "`lea` needs a memory operand"));
+                };
+                let size = self.size(instr)?;
+                let words = self.effective_address(mem, size)?;
+                self.write(&ops[0], size, &words)?;
+            }
+            "add" | "sub" | "and" | "or" | "xor" => {
+                self.expect_operands(ops, &[2])?;
+                let size = self.size(instr)?;
+                let a = self.read(&ops[0], size)?;
+                let b = self.read(&ops[1], size)?;
+                let result = match mnemonic {
+                    "add" => self.add(&a, &b),
+                    "sub" => self.sub(&a, &b),
+                    "and" => self.logic(BinOp::And, &a, &b),
+                    "or" => self.logic(BinOp::Or, &a, &b),
+                    _ => self.logic(BinOp::Xor, &a, &b),
+                };
+                self.write(&ops[0], size, &result)?;
+            }
+            "not" | "neg" | "inc" | "dec" => {
+                self.expect_operands(ops, &[1])?;
+                let size = self.size(instr)?;
+                let a = self.read(&ops[0], size)?;
+                let words = if size == 8 { 2 } else { 1 };
+                let result = match mnemonic {
+                    "not" => self.logic(BinOp::Xor, &a, &[Value::Imm(u32::MAX); 2]),
+                    "neg" => self.sub(&[Value::Imm(0); 2][..words], &a),
+                    "inc" => self.add(&a, &split(1)[..words]),
+                    _ => self.sub(&a, &split(1)[..words]),
+                };
+                self.write(&ops[0], size, &result)?;
+            }
+            "xchg" => {
+                self.expect_operands(ops, &[2])?;
+                let size = self.size(instr)?;
+                let a = self.read(&ops[0], size)?;
+                let a = self.stash(a);
+                let b = self.read(&ops[1], size)?;
+                let b = self.stash(b);
+                self.write(&ops[0], size, &b)?;
+                self.write(&ops[1], size, &a)?;
+            }
+            "push" => {
+                self.expect_operands(ops, &[1])?;
+                let words = match &ops[0] {
+                    Operand::Imm(expr) => split(self.value(expr)? as u64).to_vec(),
+                    other => self.read(other, 8)?,
+                };
+                let words = self.stash(words);
+                self.push_words(&words);
+            }
+            "pop" => {
+                self.expect_operands(ops, &[1])?;
+                let words = self.pop_words();
+                self.write(&ops[0], 8, &words)?;
+            }
+            "leave" => {
+                self.mov(RSP, reg(RBP));
+                self.mov(RSP + 1, reg(RBP + 1));
+                let words = self.pop_words();
+                self.mov(RBP, words[0]);
+                self.mov(RBP + 1, words[1]);
+            }
+            "call" => {
+                self.expect_operands(ops, &[1])?;
+                let target = self.target(&ops[0])?;
+                self.push_words(&split(self.pc as u64 + 4));
+                return Ok(Some(match target {
+                    Ok(addr) => Terminator::Jump(addr),
+                    Err(base) => Terminator::JumpIndirect {
+                        base,
+                        offset: 0,
+                        link: None,
+                    },
+                }));
+            }
+            "jmp" => {
+                self.expect_operands(ops, &[1])?;
+                return Ok(Some(match self.target(&ops[0])? {
+                    Ok(addr) => Terminator::Jump(addr),
+                    Err(base) => Terminator::JumpIndirect {
+                        base,
+                        offset: 0,
+                        link: None,
+                    },
+                }));
+            }
+            "ret" => {
+                self.expect_operands(ops, &[0, 1])?;
+                let words = self.pop_words();
+                if let Some(Operand::Imm(expr)) = ops.first() {
+                    let extra = self.value(expr)?;
+                    self.adjust_rsp(extra);
+                }
+                let Value::Reg(base) = words[0] else {
+                    unreachable!("popped words are temps")
+                };
+                return Ok(Some(Terminator::JumpIndirect {
+                    base,
+                    offset: 0,
+                    link: None,
+                }));
+            }
+            _ if mnemonic.starts_with("rep") => {
+                return Err(self.error(format!("string instruction `{mnemonic}` is not supported")));
+            }
+            _ => return Err(self.error(format!("unknown instruction `{mnemonic}`"))),
+        }
+        Ok(None)
+    }
+
+    /// The full effective address of `lea`, at the destination's width.
+    fn effective_address(&mut self, mem: &Mem, size: u8) -> Result<Vec<Value>, Diagnostic> {
+        let mut disp = self.value(&mem.disp)?;
+        if mem.rip && mem.disp.sym.is_none() {
+            disp = disp.wrapping_add(self.pc as i64 + 4);
+        }
+        if mem.fs {
+            disp = disp.wrapping_add(self.tls_base as i64);
+        }
+        let words = if size == 8 { 2 } else { 1 };
+        let mut acc: Vec<Value> = split(disp as u64)[..words].to_vec();
+        if let Some(base) = mem.base {
+            let b = self.read_reg(RegRef { size: 8, ..base }, size.max(4));
+            acc = self.add(&acc, &b);
+        }
+        if let Some(index) = mem.index {
+            let i = self.read_reg(RegRef { size: 8, ..index }, size.max(4));
+            let shift = mem.scale.trailing_zeros();
+            let scaled = if shift == 0 {
+                i
+            } else if words == 1 {
+                vec![self.bin(BinOp::Sll, i[0], Value::Imm(shift))]
+            } else {
+                let lo = self.bin(BinOp::Sll, i[0], Value::Imm(shift));
+                let up = self.bin(BinOp::Sll, i[1], Value::Imm(shift));
+                let carry = self.bin(BinOp::Srl, i[0], Value::Imm(32 - shift));
+                vec![lo, self.bin(BinOp::Or, up, carry)]
+            };
+            acc = self.add(&acc, &scaled);
+        }
+        Ok(acc)
+    }
+}
+
+#[derive(Default)]
+struct BlockBuilder {
+    blocks: Vec<Block>,
+    current: Option<(Addr, Vec<Op>)>,
+}
+
+impl BlockBuilder {
+    fn split(&mut self, addr: Addr) {
+        if let Some((start, ops)) = self.current.take() {
+            self.blocks.push(Block {
+                addr: start,
+                ops,
+                term: Terminator::Next(addr),
+            });
+        }
+    }
+
+    fn push(&mut self, pc: Addr, ops: Vec<Op>, term: Option<Terminator>) {
+        let (_, current) = self.current.get_or_insert_with(|| (pc, Vec::new()));
+        current.extend(ops);
+        if let Some(term) = term {
+            let (start, ops) = self.current.take().expect("block is open");
+            self.blocks.push(Block {
+                addr: start,
+                ops,
+                term,
+            });
+        }
+    }
+
+    // A branch or call at the very end can still fall through to `end`, so that address gets a
+    // block too; otherwise it would report "not an instruction" instead of running off .text.
+    fn finish(&mut self, end: Addr) {
+        let (addr, ops) = match self.current.take() {
+            Some(open) => open,
+            None if self.reaches(end) => (end, Vec::new()),
+            None => return,
+        };
+        self.blocks.push(Block {
+            addr,
+            ops,
+            term: Terminator::EndOfText,
+        });
+    }
+
+    fn reaches(&self, end: Addr) -> bool {
+        self.blocks.iter().any(|block| {
+            let pushes_end = block
+                .ops
+                .iter()
+                .any(|op| matches!(op, Op::Store { src: Value::Imm(a), .. } if *a == end));
+            pushes_end
+                || match block.term {
+                    Terminator::Next(a) | Terminator::Jump(a) => a == end,
+                    Terminator::Branch {
+                        target,
+                        fallthrough,
+                        ..
+                    } => target == end || fallthrough == end,
+                    Terminator::JumpIndirect { .. } | Terminator::EndOfText => false,
+                }
+        })
+    }
+}

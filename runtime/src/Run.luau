@@ -7,7 +7,7 @@ local Syscalls = require("./Syscalls")
 export type Handler = Syscalls.Handler
 
 export type Program = {
-	arch: "riscv32",
+	arch: "riscv32" | "x86_64",
 	entry: number,
 	dataBase: number,
 	data: string,
@@ -34,7 +34,13 @@ export type RunResult = {
 
 local DEFAULT_MEMORY = 0x100000
 local DEFAULT_YIELD_EVERY = 10000
-local SP, RA, A0 = 2, 1, 10
+type Setup = { slots: number, sp: number, ra: number?, exit: number }
+
+-- x86-64 has no link register: main's return address 0 is the qword at the top of the stack.
+local SETUPS: { [string]: Setup } = {
+	riscv32 = { slots = 32, sp = 2, ra = 1, exit = 10 },
+	x86_64 = { slots = 96, sp = 8, exit = 0 },
+}
 
 -- print() always ends the line, so hold partial writes until a newline arrives.
 local function linePrinter(): ((text: string) -> (), () -> ())
@@ -73,12 +79,15 @@ local function run(program: Program, options: RunOptions?): RunResult
 	end
 
 	local mem = Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
+	local setup = SETUPS[program.arch]
+	if not setup then
+		error(`lasm: unsupported arch {program.arch}`, 2)
+	end
 	local regs: { [number]: number } = {}
-	for i = 0, 31 do
+	for i = 0, setup.slots - 1 do
 		regs[i] = 0
 	end
-	regs[SP] = memorySize
-	regs[RA] = 0
+	regs[setup.sp] = if setup.ra then memorySize else memorySize - 8
 
 	local exitCode: number? = nil
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
@@ -116,8 +125,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 				yield()
 			end
 		end
-		-- Returning from main lands on address 0, which ra starts at.
-		exitCode = Int32.signed(regs[A0])
+		-- Returning from main lands on address 0, the initial return address.
+		exitCode = Int32.signed(regs[setup.exit])
 	end)
 	flush()
 	if not ok then

@@ -15,7 +15,91 @@ local function program(blocks: any, data: string?): Runtime.Program
 	}
 end
 
+local function x86(blocks: any, data: string?): Runtime.Program
+	local p = program(blocks, data)
+	p.arch = "x86_64"
+	return p
+end
+
+local function capture(): ({ string }, (string) -> ())
+	local out = {}
+	return out, function(text)
+		table.insert(out, text)
+	end
+end
+
 return {
+	x86_write_and_exit = function()
+		local out, stdout = capture()
+		local result = Runtime.run(
+			x86(function(r, _, sys)
+				return {
+					[ENTRY] = function(): number?
+						r[0], r[14], r[12], r[4] = 1, 1, 0x1000, 3
+						sys()
+						r[0], r[14] = 60, 7
+						if not sys() then
+							return nil
+						end
+						return ENTRY
+					end,
+				}
+			end, "hi\n"),
+			{ stdout = stdout }
+		)
+		expect.eq(table.concat(out), "hi\n")
+		expect.eq(result.exitCode, 7)
+	end,
+
+	x86_ret_to_zero_exits_with_rax = function()
+		local result = Runtime.run(x86(function(r, m)
+			return {
+				[ENTRY] = function()
+					r[0], r[1] = 0xFFFFFFFF, 0xFFFFFFFF
+					return buffer.readu32(m, r[8])
+				end,
+			}
+		end))
+		expect.eq(result.exitCode, -1)
+	end,
+
+	x86_stack_starts_below_memory_top = function()
+		local seen = {}
+		Runtime.run(
+			x86(function(r, m)
+				return {
+					[ENTRY] = function()
+						seen.rsp, seen.high = r[8], r[9]
+						seen.ret = buffer.readu32(m, r[8]) + buffer.readu32(m, r[8] + 4)
+						seen.xmm = r[95]
+						return 0
+					end,
+				}
+			end),
+			{ memorySize = 0x10000 }
+		)
+		expect.eq(seen.rsp, 0x10000 - 8)
+		expect.eq(seen.high, 0)
+		expect.eq(seen.ret, 0)
+		expect.eq(seen.xmm, 0)
+	end,
+
+	x86_write_result_sign_extends = function()
+		local seen = {}
+		Runtime.run(x86(function(r, _, sys)
+			return {
+				[ENTRY] = function()
+					r[0], r[14], r[12], r[4] = 1, 5, 0x1000, 0
+					sys()
+					seen.lo, seen.hi = r[0], r[1]
+					return 0
+				end,
+			}
+		end))
+		expect.eq(seen.lo, 4294967287)
+		expect.eq(seen.hi, 0xFFFFFFFF)
+	end,
+
 	ret_from_main_exits_with_a0 = function()
 		local result = Runtime.run(program(function(r)
 			return {
@@ -137,9 +221,8 @@ return {
 			end),
 			{
 				bridge = {
-					[0x1000] = function(regs)
-						regs[10] = 42
-						return true
+					[0x1000] = function()
+						return true, 42
 					end,
 				},
 			}

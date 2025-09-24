@@ -1,7 +1,9 @@
 --!strict
 local Int32 = require("./Int32")
 
-export type Handler = (regs: { [number]: number }, mem: buffer) -> boolean
+--- A syscall implementation. `args` holds the six argument registers as 32-bit values.
+--- Returns whether the program keeps running, and the result to write back (nil leaves it).
+export type Handler = (args: { number }, mem: buffer) -> (boolean, number?)
 
 export type SyscallOptions = {
 	stdout: (text: string) -> (),
@@ -9,27 +11,56 @@ export type SyscallOptions = {
 	bridge: { [number]: Handler }?,
 }
 
+type Abi = {
+	number: number,
+	args: { number },
+	result: number,
+	resultHigh: number?,
+	write: number,
+	exits: { number },
+}
+
 local EBADF = 9
+
+-- Register slots per arch. x86-64 registers are two slots, low then high.
+local ABIS: { [string]: Abi } = {
+	riscv32 = {
+		number = 17,
+		args = { 10, 11, 12, 13, 14, 15 },
+		result = 10,
+		write = 64,
+		exits = { 93 },
+	},
+	x86_64 = {
+		number = 0,
+		args = { 14, 12, 4, 20, 16, 18 },
+		result = 0,
+		resultHigh = 1,
+		write = 1,
+		exits = { 60, 231 },
+	},
+}
 
 local Syscalls = {}
 
-local function linuxRiscv(options: SyscallOptions): { [number]: Handler }
-	return {
-		[64] = function(regs, mem)
-			local fd, ptr, len = regs[10], regs[11], regs[12]
+local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
+	local handlers: { [number]: Handler } = {
+		[abi.write] = function(args, mem)
+			local fd, ptr, len = args[1], args[2], args[3]
 			if fd ~= 1 and fd ~= 2 then
-				regs[10] = -EBADF % 4294967296
-				return true
+				return true, -EBADF % 4294967296
 			end
 			options.stdout(buffer.readstring(mem, ptr, len))
-			regs[10] = len
-			return true
-		end,
-		[93] = function(regs)
-			options.onExit(Int32.signed(regs[10]))
-			return false
+			return true, len
 		end,
 	}
+	for _, number in abi.exits do
+		handlers[number] = function(args)
+			options.onExit(Int32.signed(args[1]))
+			return false
+		end
+	end
+	return handlers
 end
 
 function Syscalls.dispatcher(
@@ -38,16 +69,31 @@ function Syscalls.dispatcher(
 	mem: buffer,
 	options: SyscallOptions
 ): () -> boolean
-	assert(arch == "riscv32", `lasm: unsupported arch {arch}`)
-	local linux = linuxRiscv(options)
+	local abi = ABIS[arch]
+	assert(abi, `lasm: unsupported arch {arch}`)
+	local handlers = linux(abi, options)
 	local bridge = options.bridge or {}
+	local args = table.create(6, 0)
 	return function()
-		local number = regs[17]
-		local handler: Handler? = linux[number] or bridge[number]
+		local number = regs[abi.number]
+		if abi.resultHigh and regs[abi.number + 1] ~= 0 then
+			error(`lasm: unknown syscall {number + regs[abi.number + 1] * 4294967296}`, 0)
+		end
+		local handler: Handler? = handlers[number] or bridge[number]
 		if not handler then
 			error(`lasm: unknown syscall {number}`, 0)
 		end
-		return handler(regs, mem)
+		for i, slot in abi.args do
+			args[i] = regs[slot]
+		end
+		local keepGoing, result = handler(args, mem)
+		if result then
+			regs[abi.result] = result
+			if abi.resultHigh then
+				regs[abi.resultHigh] = if result >= 0x80000000 then 0xFFFFFFFF else 0
+			end
+		end
+		return keepGoing
 	end
 end
 

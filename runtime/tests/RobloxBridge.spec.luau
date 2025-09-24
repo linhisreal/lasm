@@ -25,11 +25,7 @@ local function setup()
 		end,
 	})
 	local mem = buffer.create(256)
-	local regs: { [number]: number } = {}
-	for i = 0, 31 do
-		regs[i] = 0
-	end
-	return part, bridge, mem, regs, waited
+	return part, bridge, mem, waited
 end
 
 local function writeString(mem: buffer, at: number, text: string): (number, number)
@@ -37,74 +33,71 @@ local function writeString(mem: buffer, at: number, text: string): (number, numb
 	return at, #text
 end
 
-local function find(bridge: any, mem: buffer, regs: { [number]: number }, path: string): number
-	regs[10], regs[11] = writeString(mem, 0, path)
-	bridge[0x1001](regs, mem)
-	return regs[10]
+local function find(bridge: any, mem: buffer, path: string): number
+	local at, len = writeString(mem, 0, path)
+	local _, handle = bridge[0x1001]({ at, len }, mem)
+	return handle
+end
+
+local function property(mem: buffer, handle: number, name: string): { number }
+	local at, len = writeString(mem, 64, name)
+	return { handle, at, len, 128 }
 end
 
 return {
 	find_walks_path = function()
-		local _, bridge, mem, regs = setup()
-		expect.eq(find(bridge, mem, regs, "Workspace.Part"), 1)
-		expect.eq(find(bridge, mem, regs, "Workspace.Missing"), 0)
+		local _, bridge, mem = setup()
+		expect.eq(find(bridge, mem, "Workspace.Part"), 1)
+		expect.eq(find(bridge, mem, "Workspace.Missing"), 0)
 	end,
 
 	find_reuses_handles = function()
-		local _, bridge, mem, regs = setup()
-		local first = find(bridge, mem, regs, "Workspace.Part")
-		expect.eq(find(bridge, mem, regs, "Workspace.Part"), first)
-		expect.eq(find(bridge, mem, regs, "Workspace"), first + 1)
+		local _, bridge, mem = setup()
+		local first = find(bridge, mem, "Workspace.Part")
+		expect.eq(find(bridge, mem, "Workspace.Part"), first)
+		expect.eq(find(bridge, mem, "Workspace"), first + 1)
 	end,
 
 	setnum_sets_property = function()
-		local part, bridge, mem, regs = setup()
-		local handle = find(bridge, mem, regs, "Workspace.Part")
+		local part, bridge, mem = setup()
+		local handle = find(bridge, mem, "Workspace.Part")
 		buffer.writef64(mem, 128, 0.5)
-		regs[10] = handle
-		regs[11], regs[12] = writeString(mem, 64, "Transparency")
-		regs[13] = 128
-		bridge[0x1003](regs, mem)
+		local keepGoing, result = bridge[0x1003](property(mem, handle, "Transparency"), mem)
+		expect.eq(keepGoing, true)
+		expect.eq(result, nil)
 		expect.eq(part.Transparency, 0.5)
 	end,
 
 	getnum_writes_f64 = function()
-		local part, bridge, mem, regs = setup()
+		local part, bridge, mem = setup()
 		part.Transparency = 0.25
-		regs[10] = find(bridge, mem, regs, "Workspace.Part")
-		regs[11], regs[12] = writeString(mem, 64, "Transparency")
-		regs[13] = 128
-		bridge[0x1002](regs, mem)
+		local handle = find(bridge, mem, "Workspace.Part")
+		bridge[0x1002](property(mem, handle, "Transparency"), mem)
 		expect.eq(buffer.readf64(mem, 128), 0.25)
 	end,
 
 	setvec3_uses_env_constructor = function()
-		local part, bridge, mem, regs = setup()
-		regs[10] = find(bridge, mem, regs, "Workspace.Part")
-		regs[11], regs[12] = writeString(mem, 64, "Position")
+		local part, bridge, mem = setup()
+		local handle = find(bridge, mem, "Workspace.Part")
 		buffer.writef64(mem, 128, 1)
 		buffer.writef64(mem, 136, 2)
 		buffer.writef64(mem, 144, 3)
-		regs[13] = 128
-		bridge[0x1004](regs, mem)
+		bridge[0x1004](property(mem, handle, "Position"), mem)
 		expect.eq(part.Position.x, 1)
 		expect.eq(part.Position.y, 2)
 		expect.eq(part.Position.z, 3)
 	end,
 
 	wait_takes_milliseconds = function()
-		local _, bridge, mem, regs, waited = setup()
-		regs[10] = 250
-		bridge[0x1000](regs, mem)
+		local _, bridge, mem, waited = setup()
+		bridge[0x1000]({ 250 }, mem)
 		expect.eq(waited[1], 0.25)
 	end,
 
 	bad_handle_errors = function()
-		local _, bridge, mem, regs = setup()
-		regs[10] = 7
-		regs[11], regs[12] = writeString(mem, 64, "Transparency")
+		local _, bridge, mem = setup()
 		expect.errors(function()
-			bridge[0x1003](regs, mem)
+			bridge[0x1003](property(mem, 7, "Transparency"), mem)
 		end, "lasm: invalid instance handle 7")
 	end,
 }

@@ -147,3 +147,26 @@ fn null_pointer_reports_address() {
         "{stderr}"
     );
 }
+
+#[test]
+fn x86_divide_by_zero_traps() {
+    let dir = std::env::temp_dir().join("lasm-e2e-divide");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("div.s");
+    fs::write(
+        &input,
+        "main:\n    xorl %ecx, %ecx\n    cqto\n    idivq %rcx\n    ret\n",
+    )
+    .unwrap();
+    let output = dir.join("div.luau");
+    assert!(build_for("x86-64", &input, &output).status.success());
+    let ran = Command::new("lune")
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert!(!ran.status.success());
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert!(stderr.contains("lasm: divide error"), "{stderr}");
+}

@@ -5,7 +5,7 @@ use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value};
 use crate::lower::Lowerer;
 use crate::parser::{Item, ItemKind};
 
-const SLOTS: u8 = 112;
+const SLOTS: u8 = 96;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {

@@ -1,7 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use lasm_ir::{
-    Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator, Value,
+    Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator,
+    Value, WideOp,
 };
 
 use crate::flags::{self, Flags, Test};
@@ -16,10 +17,13 @@ enum Section {
     Drop,
 }
 
+const RAX: u8 = 0;
+const RCX: u8 = 2;
+const RDX: u8 = 4;
 pub const RSP: u8 = 8;
 const RBP: u8 = 10;
-const FIRST_TEMP: u8 = 96;
-const LAST_TEMP: u8 = 111;
+const FIRST_TEMP: u8 = 104;
+const LAST_TEMP: u8 = 255;
 const TLS_SIZE: u32 = 64;
 const MAX_SECTION_SIZE: u64 = 0x1000_0000;
 
@@ -550,6 +554,14 @@ pub struct Lowerer<'a> {
     pub snapshot: bool,
 }
 
+fn gpr(slot: u8, size: u8) -> RegRef {
+    RegRef {
+        slot,
+        size,
+        high8: false,
+    }
+}
+
 fn reg(slot: u8) -> Value {
     Value::Reg(Reg(slot))
 }
@@ -583,7 +595,7 @@ impl Lowerer<'_> {
 
     pub fn temp(&mut self) -> Reg {
         let t = Reg(self.next_temp);
-        assert!(self.next_temp <= LAST_TEMP, "x86 lowering ran out of temps");
+        assert!(self.next_temp < LAST_TEMP, "x86 lowering ran out of temps");
         self.next_temp += 1;
         t
     }
@@ -967,6 +979,56 @@ impl Lowerer<'_> {
                 };
                 self.write(&ops[0], to, &words)?;
             }
+            "imul" if ops.len() > 1 => {
+                self.expect_operands(ops, &[2, 3])?;
+                let size = self.size(instr)?;
+                let (x, y) = if ops.len() == 3 {
+                    (&ops[1], &ops[2])
+                } else {
+                    (&ops[0], &ops[1])
+                };
+                let a = self.read(x, size)?;
+                let b = self.read(y, size)?;
+                let product = self.mul_low(&a, &b);
+                self.write(&ops[0], size, &product)?;
+            }
+            "mul" | "imul" => {
+                self.expect_operands(ops, &[1])?;
+                let size = self.size(instr)?;
+                self.widening_mul(mnemonic == "imul", &ops[0], size)?;
+            }
+            "div" | "idiv" => {
+                self.expect_operands(ops, &[1])?;
+                let size = self.size(instr)?;
+                self.divide(mnemonic == "idiv", &ops[0], size)?;
+            }
+            "shl" | "sal" | "shr" | "sar" | "rol" | "ror" => {
+                self.expect_operands(ops, &[1, 2])?;
+                let size = self.size(instr)?;
+                self.shift(mnemonic, ops, size)?;
+            }
+            "cbw" | "cwde" | "cdqe" | "cwd" | "cdq" | "cqo" => {
+                let (from, to) = match mnemonic {
+                    "cbw" => (1, 2),
+                    "cwde" | "cwd" => (2, 4),
+                    _ => (4, 8),
+                };
+                if mnemonic == "cqo" {
+                    let sign = self.bin(BinOp::Sra, reg(RAX + 1), Value::Imm(31));
+                    self.write_reg(gpr(RDX, 8), 8, &[sign, sign]);
+                    return Ok(None);
+                }
+                let source = self.read_reg(gpr(RAX, from), from)[0];
+                let wide = self.sign_extend(source, from, to.max(4));
+                if matches!(mnemonic, "cbw" | "cwde" | "cdqe") {
+                    self.write_reg(gpr(RAX, to), to, &wide);
+                } else {
+                    let size = if mnemonic == "cwd" { 2 } else { from };
+                    let sign =
+                        self.bin(BinOp::Sra, *wide.last().unwrap_or(&source), Value::Imm(31));
+                    self.write_reg(gpr(RDX, size), size, &[sign, sign]);
+                }
+            }
             "lea" => {
                 self.expect_operands(ops, &[2])?;
                 let Operand::Mem(mem) = &ops[1] else {
@@ -1208,6 +1270,236 @@ impl Lowerer<'_> {
             .collect();
         self.write(&ops[0], size, &picked)?;
         Ok(None)
+    }
+
+    fn mul_low(&mut self, a: &[Value], b: &[Value]) -> Vec<Value> {
+        let lo = self.bin(BinOp::Mul, a[0], b[0]);
+        if a.len() == 1 {
+            return vec![lo];
+        }
+        let carry = self.bin(BinOp::Mulhu, a[0], b[0]);
+        let cross = self.bin(BinOp::Mul, a[0], b[1]);
+        let hi = self.bin(BinOp::Add, carry, cross);
+        let cross = self.bin(BinOp::Mul, a[1], b[0]);
+        vec![lo, self.bin(BinOp::Add, hi, cross)]
+    }
+
+    fn wide(&mut self, op: WideOp, args: Vec<Value>, results: usize) -> Vec<Value> {
+        let dst: Vec<Reg> = (0..results).map(|_| self.temp()).collect();
+        let values = dst.iter().map(|&r| Value::Reg(r)).collect();
+        self.push(Op::Wide { op, dst, args });
+        values
+    }
+
+    /// Widens a value to a signed or unsigned 64-bit pair.
+    fn extend64(&mut self, word: Value, size: u8, signed: bool) -> [Value; 2] {
+        if !signed {
+            return [word, Value::Imm(0)];
+        }
+        let wide = self.sign_extend(word, size, 8);
+        [wide[0], wide[1]]
+    }
+
+    // One-operand mul and imul multiply the accumulator and spread the product over rdx:rax,
+    // except at byte width, where it lands in ax.
+    fn widening_mul(&mut self, signed: bool, src: &Operand, size: u8) -> Result<(), Diagnostic> {
+        let b = self.read(src, size)?;
+        let a = self.read_reg(gpr(RAX, size), size);
+        if size <= 2 {
+            let (a, b) = if signed {
+                (
+                    self.sign_extend(a[0], size, 4)[0],
+                    self.sign_extend(b[0], size, 4)[0],
+                )
+            } else {
+                (a[0], b[0])
+            };
+            let product = self.bin(BinOp::Mul, a, b);
+            if size == 1 {
+                self.write_reg(gpr(RAX, 2), 2, &[product]);
+            } else {
+                let high = self.bin(BinOp::Srl, product, Value::Imm(16));
+                self.write_reg(gpr(RAX, 2), 2, &[product]);
+                self.write_reg(gpr(RDX, 2), 2, &[high]);
+            }
+            return Ok(());
+        }
+        let op = if signed { WideOp::MulS } else { WideOp::MulU };
+        let (a, b) = if size == 8 {
+            ([a[0], a[1]], [b[0], b[1]])
+        } else {
+            (
+                self.extend64(a[0], 4, signed),
+                self.extend64(b[0], 4, signed),
+            )
+        };
+        let p = self.wide(op, vec![a[0], a[1], b[0], b[1]], 4);
+        if size == 8 {
+            self.write_reg(gpr(RAX, 8), 8, &p[..2]);
+            self.write_reg(gpr(RDX, 8), 8, &p[2..]);
+        } else {
+            self.write_reg(gpr(RAX, 4), 4, &p[..1]);
+            self.write_reg(gpr(RDX, 4), 4, &p[1..2]);
+        }
+        Ok(())
+    }
+
+    // div and idiv divide rdx:rax (ax at byte width) and leave the quotient and remainder in
+    // the halves they came from. A quotient that doesn't fit the width traps, as #DE does.
+    fn divide(&mut self, signed: bool, src: &Operand, size: u8) -> Result<(), Diagnostic> {
+        let d = self.read(src, size)?;
+        let d = if size == 8 {
+            [d[0], d[1]]
+        } else {
+            self.extend64(d[0], size, signed)
+        };
+        let n = match size {
+            8 => vec![reg(RAX), reg(RAX + 1), reg(RDX), reg(RDX + 1)],
+            _ => {
+                let low = match size {
+                    4 => vec![reg(RAX), reg(RDX)],
+                    2 => {
+                        let ax = self.bin(BinOp::And, reg(RAX), Value::Imm(0xFFFF));
+                        let dx = self.bin(BinOp::Sll, reg(RDX), Value::Imm(16));
+                        vec![self.bin(BinOp::Or, dx, ax)]
+                    }
+                    _ => vec![self.bin(BinOp::And, reg(RAX), Value::Imm(0xFFFF))],
+                };
+                let top = match low.len() {
+                    1 => self.sign_extend(low[0], if size == 1 { 2 } else { 4 }, 4)[0],
+                    _ => low[1],
+                };
+                let fill = if signed {
+                    self.bin(BinOp::Sra, top, Value::Imm(31))
+                } else {
+                    Value::Imm(0)
+                };
+                let first = if signed && size == 1 { top } else { low[0] };
+                let mut words = vec![first];
+                words.extend(low.get(1).copied());
+                words.resize(4, fill);
+                words
+            }
+        };
+        let op = if signed { WideOp::DivS } else { WideOp::DivU };
+        let mut args = n;
+        args.extend([d[0], d[1], Value::Imm(8 * size as u32)]);
+        let out = self.wide(op, args, 4);
+        match size {
+            8 => {
+                self.write_reg(gpr(RAX, 8), 8, &out[..2]);
+                self.write_reg(gpr(RDX, 8), 8, &out[2..]);
+            }
+            1 => {
+                self.write_reg(gpr(RAX, 1), 1, &out[..1]);
+                let ah = RegRef {
+                    high8: true,
+                    ..gpr(RAX, 1)
+                };
+                self.write_reg(ah, 1, &out[2..3]);
+            }
+            _ => {
+                self.write_reg(gpr(RAX, size), size, &out[..1]);
+                self.write_reg(gpr(RDX, size), size, &out[2..3]);
+            }
+        }
+        Ok(())
+    }
+
+    fn shift(&mut self, mnemonic: &str, ops: &[Operand], size: u8) -> Result<(), Diagnostic> {
+        let a = self.read(&ops[0], size)?;
+        let bits = 8 * size as u32;
+        let count = match ops.get(1) {
+            None => Ok(1),
+            Some(Operand::Imm(expr)) => {
+                Ok(self.value(expr)? as u32 & if size == 8 { 63 } else { 31 })
+            }
+            Some(Operand::Reg(r)) if r.slot == RCX && r.size == 1 && !r.high8 => {
+                Err(self.read_reg(*r, 1)[0])
+            }
+            Some(_) => return Err(self.error_at(1, "a shift count must be an immediate or `%cl`")),
+        };
+        if count == Ok(0) {
+            return Ok(());
+        }
+        let op = match mnemonic {
+            "shl" | "sal" => WideOp::Shl,
+            "shr" => WideOp::Shr,
+            "sar" => WideOp::Sar,
+            "rol" => WideOp::Rol,
+            _ => WideOp::Ror,
+        };
+        let inline = matches!(op, WideOp::Shl | WideOp::Shr | WideOp::Sar);
+        let result = match count {
+            Ok(n) if inline && size == 8 => self.shift64(op, &a, n),
+            Ok(n) if inline => {
+                let (binop, value) = match op {
+                    WideOp::Shl => (BinOp::Sll, a[0]),
+                    WideOp::Shr => (BinOp::Srl, a[0]),
+                    _ => (BinOp::Sra, self.sign_extend(a[0], size, 4)[0]),
+                };
+                vec![self.bin(binop, value, Value::Imm(n))]
+            }
+            _ => {
+                let amount = match count {
+                    Ok(n) => Value::Imm(n),
+                    Err(cl) => cl,
+                };
+                let hi = a.get(1).copied().unwrap_or(Value::Imm(0));
+                let out = self.wide(op, vec![a[0], hi, amount, Value::Imm(bits)], 2);
+                out[..a.len()].to_vec()
+            }
+        };
+        let result = self.stash(result);
+        if self.snapshot && inline {
+            let r = self.narrow(result.clone(), size);
+            self.record(&a, &a, &r);
+        }
+        self.write(&ops[0], size, &result)
+    }
+
+    fn shift64(&mut self, op: WideOp, a: &[Value], n: u32) -> Vec<Value> {
+        let (lo, hi) = (a[0], a[1]);
+        let imm = Value::Imm;
+        match (op, n) {
+            (WideOp::Shl, 32) => vec![imm(0), lo],
+            (WideOp::Shl, n) if n > 32 => vec![imm(0), self.bin(BinOp::Sll, lo, imm(n - 32))],
+            (WideOp::Shl, n) => {
+                let up = self.bin(BinOp::Sll, hi, imm(n));
+                let carried = self.bin(BinOp::Srl, lo, imm(32 - n));
+                let hi = self.bin(BinOp::Or, up, carried);
+                vec![self.bin(BinOp::Sll, lo, imm(n)), hi]
+            }
+            (_, n) if n >= 32 => {
+                let fill = if op == WideOp::Sar {
+                    self.bin(BinOp::Sra, hi, imm(31))
+                } else {
+                    imm(0)
+                };
+                let shift = if op == WideOp::Sar {
+                    BinOp::Sra
+                } else {
+                    BinOp::Srl
+                };
+                let lo = if n == 32 {
+                    hi
+                } else {
+                    self.bin(shift, hi, imm(n - 32))
+                };
+                vec![lo, fill]
+            }
+            (_, n) => {
+                let down = self.bin(BinOp::Srl, lo, imm(n));
+                let carried = self.bin(BinOp::Sll, hi, imm(32 - n));
+                let lo = self.bin(BinOp::Or, down, carried);
+                let shift = if op == WideOp::Sar {
+                    BinOp::Sra
+                } else {
+                    BinOp::Srl
+                };
+                vec![lo, self.bin(shift, hi, imm(n))]
+            }
+        }
     }
 
     /// The full effective address of `lea`, at the destination's width.

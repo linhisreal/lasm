@@ -27,24 +27,45 @@ return {
 		)
 	end,
 	divu = function()
-		words("10/3", { 3, 0, 1, 0 }, Int64.divu(10, 0, 0, 0, 3, 0))
-		words("2^64/3", { 0x55555555, 0x55555555, 1, 0 }, Int64.divu(0, 0, 1, 0, 3, 0))
-		words("max/max", { 1, 0, 0, 0 }, Int64.divu(MAX, MAX, 0, 0, MAX, MAX))
+		words("10/3", { 3, 0, 1, 0 }, Int64.divu(10, 0, 0, 0, 3, 0, 64))
+		words("2^64/3", { 0x55555555, 0x55555555, 1, 0 }, Int64.divu(0, 0, 1, 0, 3, 0, 64))
+		words("max/max", { 1, 0, 0, 0 }, Int64.divu(MAX, MAX, 0, 0, MAX, MAX, 64))
 	end,
 	divs = function()
-		words("-7/2", { 0xFFFFFFFD, MAX, MAX, MAX }, Int64.divs(0xFFFFFFF9, MAX, MAX, MAX, 2, 0))
-		words("7/-2", { 0xFFFFFFFD, MAX, 1, 0 }, Int64.divs(7, 0, 0, 0, 0xFFFFFFFE, MAX))
-		words("-2^64/3", { 0xAAAAAAAB, 0xAAAAAAAA, MAX, MAX }, Int64.divs(0, 0, MAX, MAX, 3, 0))
+		words(
+			"-7/2",
+			{ 0xFFFFFFFD, MAX, MAX, MAX },
+			Int64.divs(0xFFFFFFF9, MAX, MAX, MAX, 2, 0, 64)
+		)
+		words("7/-2", { 0xFFFFFFFD, MAX, 1, 0 }, Int64.divs(7, 0, 0, 0, 0xFFFFFFFE, MAX, 64))
+		words("-2^64/3", { 0xAAAAAAAB, 0xAAAAAAAA, MAX, MAX }, Int64.divs(0, 0, MAX, MAX, 3, 0, 64))
+	end,
+	narrowQuotients = function()
+		words("255/1 fits 8", { 255, 0, 0, 0 }, Int64.divu(255, 0, 0, 0, 1, 0, 8))
+		expect.errors(function()
+			Int64.divu(256, 0, 0, 0, 1, 0, 8)
+		end, "lasm: divide error")
+		words(
+			"-128 fits 8",
+			{ 0xFFFFFF80, MAX, 0, 0 },
+			Int64.divs(0xFFFFFF80, MAX, MAX, MAX, 1, 0, 8)
+		)
+		expect.errors(function()
+			Int64.divs(128, 0, 0, 0, 1, 0, 8)
+		end, "lasm: divide error")
+		expect.errors(function()
+			Int64.divu(0, 1, 0, 0, 1, 0, 32)
+		end, "lasm: divide error")
 	end,
 	divideErrors = function()
 		expect.errors(function()
-			Int64.divu(1, 0, 0, 0, 0, 0)
+			Int64.divu(1, 0, 0, 0, 0, 0, 64)
 		end, "lasm: divide error")
 		expect.errors(function()
-			Int64.divu(0, 0, 1, 0, 1, 0)
+			Int64.divu(0, 0, 1, 0, 1, 0, 64)
 		end, "lasm: divide error")
 		expect.errors(function()
-			Int64.divs(0, 0x80000000, MAX, MAX, MAX, MAX)
+			Int64.divs(0, 0x80000000, MAX, MAX, MAX, MAX, 64)
 		end, "lasm: divide error")
 	end,
 	shifts64 = function()

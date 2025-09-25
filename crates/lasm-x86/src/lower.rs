@@ -4,6 +4,7 @@ use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator, Value,
 };
 
+use crate::flags::{self, Flags, Test};
 use crate::parser::{Arg, Expr, Item, ItemKind, Mem, Operand, RegRef};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -437,8 +438,9 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
     let mut rodata = Vec::new();
     let mut builder = BlockBuilder::default();
     let symbols = &layout.symbols;
+    let plan = flags::analyze(items)?;
 
-    for item in items {
+    for (index, item) in items.iter().enumerate() {
         if let Some(next) = section_switch(item)? {
             section = next;
             continue;
@@ -474,6 +476,9 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
                     tls_base: layout.tls_base,
                     ops: Vec::new(),
                     next_temp: FIRST_TEMP,
+                    items,
+                    reads: plan.readers.get(&index).copied(),
+                    snapshot: plan.snapshot.contains(&index),
                 };
                 let instr = Instr {
                     mnemonic,
@@ -540,6 +545,9 @@ pub struct Lowerer<'a> {
     tls_base: Addr,
     pub ops: Vec<Op>,
     next_temp: u8,
+    items: &'a [Item],
+    reads: Option<(usize, bool)>,
+    pub snapshot: bool,
 }
 
 fn reg(slot: u8) -> Value {
@@ -968,32 +976,67 @@ impl Lowerer<'_> {
                 let words = self.effective_address(mem, size)?;
                 self.write(&ops[0], size, &words)?;
             }
-            "add" | "sub" | "and" | "or" | "xor" => {
+            "add" | "sub" | "and" | "or" | "xor" | "cmp" | "test" | "adc" | "sbb" => {
                 self.expect_operands(ops, &[2])?;
                 let size = self.size(instr)?;
                 let a = self.read(&ops[0], size)?;
                 let b = self.read(&ops[1], size)?;
+                let carry = if matches!(mnemonic, "adc" | "sbb") {
+                    let flags = self.flags()?;
+                    let test = self.test("b", &flags)?;
+                    let bit = self.set(test);
+                    Some([bit, Value::Imm(0)])
+                } else {
+                    None
+                };
                 let result = match mnemonic {
-                    "add" => self.add(&a, &b),
-                    "sub" => self.sub(&a, &b),
-                    "and" => self.logic(BinOp::And, &a, &b),
+                    "add" | "adc" => self.add(&a, &b),
+                    "sub" | "cmp" | "sbb" => self.sub(&a, &b),
+                    "and" | "test" => self.logic(BinOp::And, &a, &b),
                     "or" => self.logic(BinOp::Or, &a, &b),
                     _ => self.logic(BinOp::Xor, &a, &b),
                 };
-                self.write(&ops[0], size, &result)?;
+                let result = match carry {
+                    Some(bit) if mnemonic == "adc" => self.add(&result, &bit[..a.len()]),
+                    Some(bit) => self.sub(&result, &bit[..a.len()]),
+                    None => result,
+                };
+                if self.snapshot {
+                    let r = self.narrow(result.clone(), size);
+                    self.record(&a, &b, &r);
+                }
+                if !matches!(mnemonic, "cmp" | "test") {
+                    self.write(&ops[0], size, &result)?;
+                }
             }
             "not" | "neg" | "inc" | "dec" => {
                 self.expect_operands(ops, &[1])?;
                 let size = self.size(instr)?;
                 let a = self.read(&ops[0], size)?;
                 let words = if size == 8 { 2 } else { 1 };
-                let result = match mnemonic {
-                    "not" => self.logic(BinOp::Xor, &a, &[Value::Imm(u32::MAX); 2]),
-                    "neg" => self.sub(&[Value::Imm(0); 2][..words], &a),
-                    "inc" => self.add(&a, &split(1)[..words]),
-                    _ => self.sub(&a, &split(1)[..words]),
+                let zero = [Value::Imm(0); 2];
+                let one = split(1);
+                let (x, y): (&[Value], &[Value]) = match mnemonic {
+                    "neg" => (&zero[..words], &a),
+                    "not" => (&a, &[Value::Imm(u32::MAX); 2][..words]),
+                    _ => (&a, &one[..words]),
                 };
+                let result = match mnemonic {
+                    "not" => self.logic(BinOp::Xor, x, y),
+                    "inc" => self.add(x, y),
+                    _ => self.sub(x, y),
+                };
+                if self.snapshot {
+                    let r = self.narrow(result.clone(), size);
+                    self.record(x, y, &r);
+                }
                 self.write(&ops[0], size, &result)?;
+            }
+            _ if flags::condition(mnemonic).is_some() => {
+                let name = flags::condition(mnemonic).unwrap_or_default();
+                let flags = self.flags()?;
+                let test = self.test(name, &flags)?;
+                return self.conditional(mnemonic, test, instr);
             }
             "xchg" => {
                 self.expect_operands(ops, &[2])?;
@@ -1071,6 +1114,99 @@ impl Lowerer<'_> {
             }
             _ => return Err(self.error(format!("unknown instruction `{mnemonic}`"))),
         }
+        Ok(None)
+    }
+
+    /// The flags this reader sees: re-read from a fused `cmp`/`test`, else from the flag slots.
+    fn flags(&mut self) -> Result<Flags, Diagnostic> {
+        let Some((producer, fused)) = self.reads else {
+            return Err(self.error("flags read here have no producer"));
+        };
+        let ItemKind::Instr {
+            mnemonic,
+            size,
+            src_size,
+            operands,
+        } = &self.items[producer].kind
+        else {
+            unreachable!("flag producers are instructions")
+        };
+        let instr = Instr {
+            mnemonic,
+            size: *size,
+            src_size: *src_size,
+            operands,
+        };
+        let size = self.size(&instr)?;
+        let kind = flags::kind_of(mnemonic);
+        if !fused {
+            return Ok(self.recorded(kind, mnemonic, size));
+        }
+        let a = self.read(&operands[0], size)?;
+        let b = self.read(&operands[1], size)?;
+        let r = if mnemonic == "test" {
+            self.logic(BinOp::And, &a, &b)
+        } else {
+            self.sub(&a, &b)
+        };
+        let r = self.narrow(r, size);
+        Ok(Flags {
+            kind,
+            mnemonic: mnemonic.to_string(),
+            size,
+            a,
+            b,
+            r,
+        })
+    }
+
+    fn conditional(
+        &mut self,
+        mnemonic: &str,
+        test: Test,
+        instr: &Instr,
+    ) -> Result<Option<Terminator>, Diagnostic> {
+        let ops = instr.operands;
+        if mnemonic.starts_with('j') {
+            self.expect_operands(ops, &[1])?;
+            let Operand::Target(expr) = &ops[0] else {
+                return Err(self.error_at(0, "a conditional jump needs a label"));
+            };
+            return Ok(Some(Terminator::Branch {
+                cond: test.cond,
+                a: test.a,
+                b: test.b,
+                target: self.value(expr)? as Addr,
+                fallthrough: self.pc + 4,
+            }));
+        }
+        if mnemonic.starts_with("set") {
+            self.expect_operands(ops, &[1])?;
+            let bit = self.set(test);
+            self.write(&ops[0], 1, &[bit])?;
+            return Ok(None);
+        }
+        self.expect_operands(ops, &[2])?;
+        let size = self.size(instr)?;
+        let src = self.read(&ops[1], size)?;
+        let dst = self.read(&ops[0], size)?;
+        let picked: Vec<Value> = src
+            .iter()
+            .zip(&dst)
+            .map(|(&then, &otherwise)| {
+                let t = self.temp();
+                self.push(Op::Select {
+                    dst: t,
+                    cond: test.cond,
+                    a: test.a,
+                    b: test.b,
+                    then,
+                    otherwise,
+                });
+                Value::Reg(t)
+            })
+            .collect();
+        self.write(&ops[0], size, &picked)?;
         Ok(None)
     }
 

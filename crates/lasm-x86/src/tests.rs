@@ -171,3 +171,188 @@ fn ud2_traps() {
             .contains("illegal instruction")
     );
 }
+
+const CONDS: [&str; 14] = [
+    "o", "no", "b", "ae", "e", "ne", "be", "a", "s", "ns", "l", "ge", "le", "g",
+];
+
+fn reference(op: &str, a: u64, b: u64, bits: u32) -> [bool; 14] {
+    let mask = if bits == 64 {
+        u64::MAX
+    } else {
+        (1 << bits) - 1
+    };
+    let (a, b) = (a & mask, b & mask);
+    let sign = |v: u64| (v >> (bits - 1)) & 1 == 1;
+    let (r, cf, of) = match op {
+        "cmp" | "sub" => {
+            let r = a.wrapping_sub(b) & mask;
+            (r, a < b, sign((a ^ b) & (a ^ r)))
+        }
+        "add" => {
+            let r = a.wrapping_add(b) & mask;
+            (r, r < a, sign(!(a ^ b) & (a ^ r)))
+        }
+        _ => (a & b, false, false),
+    };
+    let (zf, sf) = (r == 0, sign(r));
+    [
+        of,
+        !of,
+        cf,
+        !cf,
+        zf,
+        !zf,
+        cf || zf,
+        !cf && !zf,
+        sf,
+        !sf,
+        sf != of,
+        sf == of,
+        zf || sf != of,
+        !zf && sf == of,
+    ]
+}
+
+#[test]
+fn conditions_match_x86() {
+    const VALUES: [u64; 13] = [
+        0,
+        1,
+        5,
+        0x7F,
+        0x80,
+        0xFF,
+        0x8000,
+        0x7FFF_FFFF,
+        0x8000_0000,
+        0xFFFF_FFFF,
+        0x1_0000_0000,
+        0x8000_0000_0000_0000,
+        u64::MAX,
+    ];
+    let widths = [
+        (1, "b", "cl", "al"),
+        (2, "w", "cx", "ax"),
+        (4, "l", "ecx", "eax"),
+        (8, "q", "rcx", "rax"),
+    ];
+    for op in ["cmp", "sub", "add", "test", "and"] {
+        for (bytes, suffix, src, dst) in widths {
+            for fused in [true, false] {
+                for a in VALUES {
+                    for b in VALUES {
+                        let mut src_text = format!(
+                            "main:\nmovabsq ${a}, %rax\nmovabsq ${b}, %rcx\n{op}{suffix} %{src}, %{dst}\n"
+                        );
+                        if !fused {
+                            src_text.push_str("nop\n");
+                        }
+                        for (i, cond) in CONDS.iter().enumerate() {
+                            src_text.push_str(&format!("set{cond} -{}(%rsp)\n", i + 1));
+                        }
+                        src_text.push_str("ret\n");
+                        let m = run(&src_text).unwrap_or_else(|e| panic!("{e}\n{src_text}"));
+                        let want = reference(op, a, b, bytes * 8);
+                        for (i, cond) in CONDS.iter().enumerate() {
+                            let got = m.mem[MEMORY - 8 - (i + 1)];
+                            assert_eq!(
+                                got, want[i] as u8,
+                                "{op}{suffix} a={a:#x} b={b:#x} set{cond} fused={fused}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn writes_flag_slots(src: &str) -> bool {
+    compile(src)
+        .unwrap()
+        .blocks
+        .iter()
+        .flat_map(|b| &b.ops)
+        .any(|op| match op {
+            lasm_ir::Op::Mov { dst, .. }
+            | lasm_ir::Op::Bin { dst, .. }
+            | lasm_ir::Op::Set { dst, .. } => (112..120).contains(&dst.0),
+            _ => false,
+        })
+}
+
+#[test]
+fn cmp_jcc_fuses() {
+    assert!(!writes_flag_slots("main:\ncmpq %rsi, %rdi\njl x\nx: ret"));
+}
+
+#[test]
+fn dead_flags_dropped() {
+    assert!(!writes_flag_slots(
+        "main:\naddq $1, %rax\nsubq %rcx, %rax\nret"
+    ));
+}
+
+#[test]
+fn cmp_read_twice() {
+    let program = |rdi: i32| {
+        format!(
+            "main:\nmovl ${rdi}, %edi\nmovl $7, %esi\ncmpl %esi, %edi\nje a\njl b\nmovl $1, %eax\nret\n\
+             a: movl $2, %eax\nret\nb: movl $3, %eax\nret"
+        )
+    };
+    assert_eq!(run(&program(5)).unwrap().reg64(RAX), 3);
+    assert_eq!(run(&program(7)).unwrap().reg64(RAX), 2);
+    assert_eq!(run(&program(9)).unwrap().reg64(RAX), 1);
+}
+
+#[test]
+fn loop_counts_down() {
+    let m = ok("movl $10, %ecx\nxorl %eax, %eax\nagain: addq %rcx, %rax\nsubq $1, %rcx\njne again");
+    assert_eq!(m.reg64(RAX), 55);
+}
+
+#[test]
+fn flags_across_label_error() {
+    assert!(error("main:\ncmpq %rsi, %rdi\nx: jl x").contains("set before a label"));
+}
+
+#[test]
+fn flags_after_call_error() {
+    assert!(error("main:\ncmpq %rsi, %rdi\ncall f\njl f\nf: ret").contains("set before a label"));
+}
+
+#[test]
+fn parity_errors() {
+    assert!(error("main:\ncmpl %eax, %ebx\njp main").contains("parity flag is not supported"));
+}
+
+#[test]
+fn carry_after_inc_errors() {
+    assert!(error("main:\nincq %rax\njb main").contains("after `inc` is not supported"));
+}
+
+#[test]
+fn cmov_and_setcc() {
+    let m = ok(
+        "movq $-1, %rax\nmovl $5, %ecx\nmovl $9, %edx\ncmpl %edx, %ecx\n\
+         cmovll %edx, %eax\nsetg %bl\nmovq $-1, %rsi\ncmovgq %rcx, %rsi\ncmovgel %ecx, %edi",
+    );
+    assert_eq!(m.reg64(RAX), 9);
+    assert_eq!(m.r[RBX] & 0xFF, 0);
+    assert_eq!(m.reg64(12), u64::MAX);
+    assert_eq!(m.reg64(14), 0);
+}
+
+#[test]
+fn adc_uses_carry() {
+    let src = "movq $5, %rdi\nmovq $3, %rsi\nmovq $10, %rdx\nmovq $1, %rcx\n\
+         cmpq %rdi, %rsi\nmovq %rcx, %rax\nadcq %rdx, %rax";
+    assert_eq!(ok(src).reg64(RAX), 12);
+    let src =
+        "movl $0xFFFFFFFF, %eax\nmovl $0, %edx\naddl $1, %eax\nadcl $0, %edx\nsbbq %rcx, %rcx";
+    let m = ok(src);
+    assert_eq!(m.reg64(4), 1);
+    assert_eq!(m.reg64(RCX), 0);
+}

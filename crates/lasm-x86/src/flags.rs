@@ -1,0 +1,443 @@
+use std::collections::{HashMap, HashSet};
+
+use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value};
+
+use crate::lower::Lowerer;
+use crate::parser::{Item, ItemKind};
+
+const SLOTS: u8 = 112;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kind {
+    /// `a - b`. `carry` is false for `dec`, which leaves CF alone.
+    Sub {
+        carry: bool,
+    },
+    /// `a + b`. `carry` is false for `inc`.
+    Add {
+        carry: bool,
+    },
+    Logic,
+    /// Only ZF and SF are modeled after a shift.
+    Shift,
+    Opaque,
+}
+
+fn producer(mnemonic: &str) -> Option<Kind> {
+    Some(match mnemonic {
+        "cmp" | "sub" | "sbb" | "neg" => Kind::Sub { carry: true },
+        "dec" => Kind::Sub { carry: false },
+        "add" | "adc" => Kind::Add { carry: true },
+        "inc" => Kind::Add { carry: false },
+        "and" | "or" | "xor" | "test" => Kind::Logic,
+        "shl" | "sal" | "shr" | "sar" => Kind::Shift,
+        "imul" | "mul" | "div" | "idiv" | "rol" | "ror" => Kind::Opaque,
+        _ => return None,
+    })
+}
+
+pub fn condition(mnemonic: &str) -> Option<&str> {
+    ["j", "set", "cmov"]
+        .iter()
+        .find_map(|prefix| mnemonic.strip_prefix(prefix))
+        .filter(|cond| *cond != "mp")
+}
+
+fn reads_flags(mnemonic: &str) -> bool {
+    condition(mnemonic).is_some() || matches!(mnemonic, "adc" | "sbb")
+}
+
+#[derive(Default)]
+pub struct Plan {
+    /// Reader item index to (producer item index, fused).
+    pub readers: HashMap<usize, (usize, bool)>,
+    pub live: HashSet<usize>,
+    pub snapshot: HashSet<usize>,
+}
+
+// Flags are tracked along straight-line code, which may run through the fall-through of a
+// conditional jump. A label or a call starts a path with unknown flags.
+pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
+    let mut plan = Plan::default();
+    let mut current: Option<(usize, bool)> = None;
+    for (index, item) in items.iter().enumerate() {
+        let mnemonic = match &item.kind {
+            ItemKind::Label(_) => {
+                current = None;
+                continue;
+            }
+            ItemKind::Directive { .. } => continue,
+            ItemKind::Instr { mnemonic, .. } => mnemonic.as_str(),
+        };
+        if reads_flags(mnemonic) {
+            let Some((producer, clean)) = current else {
+                return Err(Diagnostic::new(
+                    item.line,
+                    item.col,
+                    "flags read here were set before a label; lasm tracks flags only within \
+                     straight-line code",
+                ));
+            };
+            let fusable = clean && matches!(producer_mnemonic(items, producer), "cmp" | "test");
+            plan.readers.insert(index, (producer, fusable));
+            plan.live.insert(producer);
+            if !fusable {
+                plan.snapshot.insert(producer);
+            }
+        }
+        if let Some((_, clean)) = &mut current
+            && !mnemonic.starts_with('j')
+        {
+            *clean = false;
+        }
+        if producer(mnemonic).is_some() {
+            current = Some((index, true));
+        }
+        if matches!(mnemonic, "call" | "ret" | "jmp") {
+            current = None;
+        }
+    }
+    Ok(plan)
+}
+
+fn producer_mnemonic(items: &[Item], index: usize) -> &str {
+    match &items[index].kind {
+        ItemKind::Instr { mnemonic, .. } => mnemonic,
+        _ => "",
+    }
+}
+
+/// What a reader needs to evaluate a condition: the producer's inputs and result, as words.
+pub struct Flags {
+    pub kind: Kind,
+    pub mnemonic: String,
+    pub size: u8,
+    pub a: Vec<Value>,
+    pub b: Vec<Value>,
+    pub r: Vec<Value>,
+}
+
+/// A condition as one IR compare.
+#[derive(Clone, Copy)]
+pub struct Test {
+    pub cond: Cond,
+    pub a: Value,
+    pub b: Value,
+}
+
+fn negate(cond: Cond) -> Cond {
+    match cond {
+        Cond::Eq => Cond::Ne,
+        Cond::Ne => Cond::Eq,
+        Cond::Lt => Cond::Ge,
+        Cond::Ge => Cond::Lt,
+        Cond::Gt => Cond::Le,
+        Cond::Le => Cond::Gt,
+        Cond::Ltu => Cond::Geu,
+        Cond::Geu => Cond::Ltu,
+        Cond::Gtu => Cond::Leu,
+        Cond::Leu => Cond::Gtu,
+    }
+}
+
+impl Test {
+    fn not(self) -> Test {
+        Test {
+            cond: negate(self.cond),
+            ..self
+        }
+    }
+
+    fn always(value: bool) -> Test {
+        let cond = if value { Cond::Eq } else { Cond::Ne };
+        Test {
+            cond,
+            a: Value::Imm(0),
+            b: Value::Imm(0),
+        }
+    }
+}
+
+/// Maps every x86 condition name to a base condition and whether it is negated.
+fn base(name: &str) -> Option<(&'static str, bool)> {
+    Some(match name {
+        "o" => ("o", false),
+        "no" => ("o", true),
+        "b" | "c" | "nae" => ("b", false),
+        "ae" | "nb" | "nc" => ("b", true),
+        "e" | "z" => ("e", false),
+        "ne" | "nz" => ("e", true),
+        "be" | "na" => ("be", false),
+        "a" | "nbe" => ("be", true),
+        "s" => ("s", false),
+        "ns" => ("s", true),
+        "p" | "pe" | "np" | "po" => ("p", false),
+        "l" | "nge" => ("l", false),
+        "ge" | "nl" => ("l", true),
+        "le" | "ng" => ("le", false),
+        "g" | "nle" => ("le", true),
+        _ => return None,
+    })
+}
+
+impl Lowerer<'_> {
+    pub fn set(&mut self, test: Test) -> Value {
+        let dst = self.temp();
+        self.push(Op::Set {
+            dst,
+            cond: test.cond,
+            a: test.a,
+            b: test.b,
+        });
+        Value::Reg(dst)
+    }
+
+    fn truthy(&self, value: Value) -> Test {
+        Test {
+            cond: Cond::Ne,
+            a: value,
+            b: Value::Imm(0),
+        }
+    }
+
+    /// Sign-extends narrow words so signed compares see the right sign.
+    fn signed_words(&mut self, words: &[Value], size: u8) -> Vec<Value> {
+        if size >= 4 {
+            return words.to_vec();
+        }
+        self.sign_extend(words[0], size, 4)
+    }
+
+    fn equal(&mut self, a: &[Value], b: &[Value]) -> Test {
+        if a.len() == 1 {
+            return Test {
+                cond: Cond::Eq,
+                a: a[0],
+                b: b[0],
+            };
+        }
+        let lo = self.bin(BinOp::Xor, a[0], b[0]);
+        let hi = self.bin(BinOp::Xor, a[1], b[1]);
+        let any = self.bin(BinOp::Or, lo, hi);
+        Test {
+            cond: Cond::Eq,
+            a: any,
+            b: Value::Imm(0),
+        }
+    }
+
+    fn less(&mut self, a: &[Value], b: &[Value], signed: bool) -> Test {
+        let high = if signed { Cond::Lt } else { Cond::Ltu };
+        if a.len() == 1 {
+            return Test {
+                cond: high,
+                a: a[0],
+                b: b[0],
+            };
+        }
+        let above = self.set(Test {
+            cond: high,
+            a: a[1],
+            b: b[1],
+        });
+        let same = self.set(Test {
+            cond: Cond::Eq,
+            a: a[1],
+            b: b[1],
+        });
+        let low = self.set(Test {
+            cond: Cond::Ltu,
+            a: a[0],
+            b: b[0],
+        });
+        let both = self.bin(BinOp::And, same, low);
+        let result = self.bin(BinOp::Or, above, both);
+        self.truthy(result)
+    }
+
+    fn top_word(words: &[Value]) -> Value {
+        words[words.len() - 1]
+    }
+
+    /// Tests the sign bit of a value of `size` bytes.
+    fn negative(&mut self, words: &[Value], size: u8) -> Test {
+        let top = Self::top_word(words);
+        if size >= 4 {
+            return Test {
+                cond: Cond::Lt,
+                a: top,
+                b: Value::Imm(0),
+            };
+        }
+        let bit = self.bin(BinOp::And, top, Value::Imm(1 << (8 * size - 1)));
+        self.truthy(bit)
+    }
+
+    fn zero(&mut self, words: &[Value]) -> Test {
+        let zeros = vec![Value::Imm(0); words.len()];
+        self.equal(words, &zeros)
+    }
+
+    fn either(&mut self, x: Test, y: Test) -> Test {
+        let (x, y) = (self.set(x), self.set(y));
+        let any = self.bin(BinOp::Or, x, y);
+        self.truthy(any)
+    }
+
+    fn differ(&mut self, x: Test, y: Test) -> Test {
+        let (x, y) = (self.set(x), self.set(y));
+        let diff = self.bin(BinOp::Xor, x, y);
+        self.truthy(diff)
+    }
+
+    fn masked(&mut self, words: Vec<Value>, size: u8) -> Vec<Value> {
+        if size >= 4 {
+            return words;
+        }
+        vec![self.bin(BinOp::And, words[0], Value::Imm((1 << (8 * size)) - 1))]
+    }
+
+    fn overflow(&mut self, f: &Flags) -> Test {
+        let (a, b, r) = (
+            Self::top_word(&f.a),
+            Self::top_word(&f.b),
+            Self::top_word(&f.r),
+        );
+        let ar = self.bin(BinOp::Xor, a, r);
+        let other = match f.kind {
+            Kind::Add { .. } => {
+                let br = self.bin(BinOp::Xor, b, r);
+                self.bin(BinOp::And, ar, br)
+            }
+            _ => {
+                let ab = self.bin(BinOp::Xor, a, b);
+                self.bin(BinOp::And, ar, ab)
+            }
+        };
+        self.negative(&[other], f.size)
+    }
+
+    /// Evaluates an x86 condition from the flags a producer left.
+    pub fn test(&mut self, name: &str, f: &Flags) -> Result<Test, Diagnostic> {
+        let Some((base, negated)) = base(name) else {
+            return Err(self.error(format!("unknown condition `{name}`")));
+        };
+        if base == "p" {
+            return Err(self.error("the parity flag is not supported"));
+        }
+        let unsupported = || format!("`{name}` after `{}` is not supported", f.mnemonic);
+        let reads_carry = matches!(base, "b" | "be");
+        let test = match f.kind {
+            Kind::Opaque => return Err(self.error(unsupported())),
+            Kind::Shift if !matches!(base, "e" | "s") => return Err(self.error(unsupported())),
+            Kind::Sub { carry: false } | Kind::Add { carry: false } if reads_carry => {
+                return Err(self.error(unsupported()));
+            }
+            Kind::Sub { .. } => match base {
+                "e" => self.equal(&f.a.clone(), &f.b.clone()),
+                "b" => self.less(&f.a.clone(), &f.b.clone(), false),
+                "be" => self.less(&f.b.clone(), &f.a.clone(), false).not(),
+                "l" | "le" => {
+                    let a = self.signed_words(&f.a, f.size);
+                    let b = self.signed_words(&f.b, f.size);
+                    if base == "l" {
+                        self.less(&a, &b, true)
+                    } else {
+                        self.less(&b, &a, true).not()
+                    }
+                }
+                "s" => self.negative(&f.r.clone(), f.size),
+                _ => {
+                    let a = self.signed_words(&f.a, f.size);
+                    let b = self.signed_words(&f.b, f.size);
+                    let lt = self.less(&a, &b, true);
+                    let sign = self.negative(&f.r.clone(), f.size);
+                    self.differ(lt, sign)
+                }
+            },
+            Kind::Add { .. } => {
+                let r = f.r.clone();
+                match base {
+                    "e" => self.zero(&r),
+                    "b" => self.less(&r, &f.a.clone(), false),
+                    "be" => {
+                        let carry = self.less(&r, &f.a.clone(), false);
+                        let zero = self.zero(&r);
+                        self.either(carry, zero)
+                    }
+                    "s" => self.negative(&r, f.size),
+                    "o" => self.overflow(f),
+                    "l" | "le" => {
+                        let sign = self.negative(&r, f.size);
+                        let over = self.overflow(f);
+                        let less = self.differ(sign, over);
+                        if base == "l" {
+                            less
+                        } else {
+                            let zero = self.zero(&r);
+                            self.either(less, zero)
+                        }
+                    }
+                    _ => unreachable!("base conditions are listed above"),
+                }
+            }
+            Kind::Logic | Kind::Shift => {
+                let r = f.r.clone();
+                match base {
+                    "o" | "b" => Test::always(false),
+                    "e" | "be" => self.zero(&r),
+                    "s" | "l" => self.negative(&r, f.size),
+                    _ => {
+                        let sign = self.negative(&r, f.size);
+                        let zero = self.zero(&r);
+                        self.either(sign, zero)
+                    }
+                }
+            }
+        };
+        Ok(if negated { test.not() } else { test })
+    }
+
+    /// Records a producer's flags into the flag slots when a later reader can't re-read them.
+    pub fn record(&mut self, a: &[Value], b: &[Value], r: &[Value]) {
+        if !self.snapshot {
+            return;
+        }
+        let words = [(0u8, a), (2, b), (4, r)];
+        for (offset, values) in words {
+            for (i, &value) in values.iter().enumerate() {
+                self.push(Op::Mov {
+                    dst: Reg(SLOTS + offset + i as u8),
+                    src: value,
+                });
+            }
+        }
+    }
+
+    /// The flags as the flag slots hold them.
+    pub fn recorded(&self, kind: Kind, mnemonic: &str, size: u8) -> Flags {
+        let words = if size == 8 { 2 } else { 1 };
+        let slots = |offset: u8| -> Vec<Value> {
+            (0..words)
+                .map(|i| Value::Reg(Reg(SLOTS + offset + i)))
+                .collect()
+        };
+        Flags {
+            kind,
+            mnemonic: mnemonic.to_string(),
+            size,
+            a: slots(0),
+            b: slots(2),
+            r: slots(4),
+        }
+    }
+
+    /// Masks a narrow result so the flags see only its `size` bytes.
+    pub fn narrow(&mut self, words: Vec<Value>, size: u8) -> Vec<Value> {
+        self.masked(words, size)
+    }
+}
+
+pub fn kind_of(mnemonic: &str) -> Kind {
+    producer(mnemonic).unwrap_or(Kind::Opaque)
+}

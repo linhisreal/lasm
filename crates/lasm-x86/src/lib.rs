@@ -1,3 +1,4 @@
+mod flags;
 #[cfg(test)]
 mod interp;
 mod lexer;

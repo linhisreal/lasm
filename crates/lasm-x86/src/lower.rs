@@ -29,6 +29,7 @@ const MAX_SECTION_SIZE: u64 = 0x1000_0000;
 
 pub fn lower(items: Vec<Item>) -> Result<Program, Diagnostic> {
     let items = drop_ignored_sections(items)?;
+    let items = link_prelude(items);
     let items = resolve_local_labels(items)?;
     let layout = layout(&items)?;
     emit(&items, &layout)
@@ -74,6 +75,60 @@ fn section_switch(item: &Item) -> Result<Option<Section>, Diagnostic> {
         }
         _ => Ok(None),
     }
+}
+
+const PRELUDE: &str = include_str!("prelude.s");
+
+// Appends the prelude functions that are called or jumped to but not defined.
+fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
+    let defined: HashSet<&str> = items
+        .iter()
+        .filter_map(|item| match &item.kind {
+            ItemKind::Label(name) => Some(name.as_str()),
+            _ => None,
+        })
+        .collect();
+    let wanted: HashSet<String> = items
+        .iter()
+        .filter_map(|item| match &item.kind {
+            ItemKind::Instr {
+                mnemonic, operands, ..
+            } if mnemonic == "call" || mnemonic == "jmp" => match operands.first() {
+                Some(Operand::Target(Expr { sym: Some(sym), .. })) => Some(sym),
+                _ => None,
+            },
+            _ => None,
+        })
+        .filter(|sym| !defined.contains(sym.as_str()))
+        .cloned()
+        .collect();
+    if wanted.is_empty() {
+        return items;
+    }
+    let prelude = crate::parser::parse(PRELUDE).expect("the prelude parses");
+    let text = Item {
+        line: 0,
+        col: 0,
+        kind: ItemKind::Directive {
+            name: ".text".into(),
+            args: Vec::new(),
+        },
+        operand_cols: Vec::new(),
+    };
+    items.push(text);
+    let mut keep = false;
+    for item in prelude {
+        if let ItemKind::Label(name) = &item.kind
+            && !name.starts_with('.')
+            && !name.starts_with(|c: char| c.is_ascii_digit())
+        {
+            keep = wanted.contains(name);
+        }
+        if keep {
+            items.push(item);
+        }
+    }
+    items
 }
 
 fn err(item: &Item, message: impl Into<String>) -> Diagnostic {
@@ -163,6 +218,10 @@ fn operand_symbols(operand: &mut Operand) -> Vec<&mut String> {
         Operand::Reg(_) => return Vec::new(),
     };
     expr.sym.iter_mut().chain(expr.minus.iter_mut()).collect()
+}
+
+fn is_xmm(operand: &Operand) -> bool {
+    matches!(operand, Operand::Reg(r) if r.size == 16)
 }
 
 fn ends_block(mnemonic: &str) -> bool {
@@ -961,6 +1020,23 @@ impl Lowerer<'_> {
                 let words = self.read(&ops[1], size)?;
                 self.write(&ops[0], size, &words)?;
             }
+            "movq" | "movd" => {
+                self.expect_operands(ops, &[2])?;
+                let size = if mnemonic == "movq" { 8 } else { 4 };
+                let words = self.read(&ops[1], size)?;
+                self.write(&ops[0], size, &words)?;
+            }
+            "movdqu" | "movdqa" | "movups" | "movaps" => {
+                self.expect_operands(ops, &[2])?;
+                if !ops.iter().any(is_xmm) {
+                    return Err(self.error(format!("`{mnemonic}` needs an xmm register")));
+                }
+                let words = self.read(&ops[1], 16)?;
+                self.write(&ops[0], 16, &words)?;
+            }
+            "pxor" | "xorps" | "xorpd" if ops.len() == 2 && is_xmm(&ops[0]) && ops[0] == ops[1] => {
+                self.write(&ops[0], 16, &[Value::Imm(0); 4])?;
+            }
             "movzx" | "movsx" | "movsxd" => {
                 self.expect_operands(ops, &[2])?;
                 let to = self.size(instr)?;
@@ -1173,6 +1249,9 @@ impl Lowerer<'_> {
             }
             _ if mnemonic.starts_with("rep") => {
                 return Err(self.error(format!("string instruction `{mnemonic}` is not supported")));
+            }
+            _ if ops.iter().any(is_xmm) => {
+                return Err(self.error(format!("SSE instruction `{mnemonic}` is not supported")));
             }
             _ => return Err(self.error(format!("unknown instruction `{mnemonic}`"))),
         }

@@ -75,6 +75,7 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
         tokens: &tokens,
         pos: 0,
         intel: false,
+        got: false,
     };
     let mut items = Vec::new();
     while parser.pos < tokens.len() {
@@ -252,6 +253,7 @@ struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
     intel: bool,
+    got: bool,
 }
 
 impl Parser<'_> {
@@ -474,7 +476,10 @@ impl Parser<'_> {
         let name = name.clone();
         self.pos += 1;
         // `@PLT` and `@GOTPCREL` say how to reach the symbol, and lasm has one way.
-        if self.peek().tok == Tok::At && matches!(self.peek_at(1), Some(Tok::Ident(_))) {
+        if self.peek().tok == Tok::At
+            && let Some(Tok::Ident(suffix)) = self.peek_at(1)
+        {
+            self.got |= suffix.eq_ignore_ascii_case("gotpcrel");
             self.pos += 2;
         }
         Ok(name)
@@ -533,8 +538,12 @@ impl Parser<'_> {
 
     fn att_operand(&mut self, jump: bool) -> Result<Operand, Diagnostic> {
         if self.eat(&Tok::Star) {
-            return Ok(Operand::Indirect(Box::new(self.att_operand(false)?)));
+            return Ok(match self.att_operand(false)? {
+                Operand::Imm(target) => Operand::Target(target),
+                operand => Operand::Indirect(Box::new(operand)),
+            });
         }
+        self.got = false;
         if self.eat(&Tok::Dollar) {
             return Ok(Operand::Imm(self.expr()?));
         }
@@ -586,7 +595,7 @@ impl Parser<'_> {
             }
         }
         self.expect(Tok::RParen, "`)`")?;
-        Ok(Operand::Mem(Mem::new(fs, base, index, scale, disp)))
+        Ok(self.got_load(Mem::new(fs, base, index, scale, disp)))
     }
 
     fn intel_register(&mut self) -> Option<RegRef> {
@@ -639,6 +648,7 @@ impl Parser<'_> {
                 operand
             }
         };
+        self.got = false;
         let size = self.ptr_size();
         if let Some(reg) = self.intel_register() {
             return Ok(wrap(Operand::Reg(reg)));
@@ -743,7 +753,19 @@ impl Parser<'_> {
             size,
             ..Mem::new(fs, base, index, scale, disp)
         };
-        Ok(wrap(Operand::Mem(mem)))
+        Ok(match self.got_load(mem) {
+            Operand::Imm(target) if jump => Operand::Target(target),
+            operand => wrap(operand),
+        })
+    }
+
+    // There is no GOT: loading a symbol's GOT slot gives the symbol's address.
+    fn got_load(&self, mem: Mem) -> Operand {
+        if self.got && mem.rip && mem.index.is_none() {
+            Operand::Imm(mem.disp)
+        } else {
+            Operand::Mem(mem)
+        }
     }
 
     fn scale(&mut self) -> Result<u8, Diagnostic> {

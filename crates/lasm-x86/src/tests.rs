@@ -151,6 +151,8 @@ fn movzx_and_movsx() {
 #[test]
 fn ambiguous_size_errors() {
     assert!(error("main: mov $1, (%rax)").contains("operand size is ambiguous"));
+    let intel = error(".intel_syntax noprefix\nmain: mov [rax], 1");
+    assert!(intel.contains("PTR"), "{intel}");
 }
 
 #[test]
@@ -647,4 +649,63 @@ fn sign_extensions() {
 fn shift_sets_zero_flag() {
     let m = ok("movl $16, %edi\nxorl %eax, %eax\nagain: incl %eax\nshrl $1, %edi\njne again");
     assert_eq!(m.reg64(RAX), 5);
+}
+
+#[test]
+fn att_and_intel_lower_identically() {
+    let pairs = [
+        ("movl $5, %eax", "mov eax, 5"),
+        ("movq %rsp, %rbp", "mov rbp, rsp"),
+        ("movl $7, -4(%rbp)", "mov DWORD PTR -4[rbp], 7"),
+        ("movl $7, -4(%rbp)", "mov DWORD PTR [rbp-4], 7"),
+        ("movq -16(%rbp), %rax", "mov rax, QWORD PTR -16[rbp]"),
+        ("movb %al, (%rbx,%rcx)", "mov BYTE PTR [rbx+rcx], al"),
+        ("movw 2(%rbx,%rcx,2), %dx", "mov dx, WORD PTR [rbx+rcx*2+2]"),
+        (
+            "movl table(,%rax,4), %eax",
+            "mov eax, DWORD PTR table[0+rax*4]",
+        ),
+        ("leaq table(%rip), %rax", "lea rax, table[rip]"),
+        ("leaq table(%rip), %rax", "lea rax, [rip+table]"),
+        ("movl $table, %eax", "mov eax, OFFSET FLAT:table"),
+        ("movl table, %eax", "mov eax, DWORD PTR table"),
+        ("movabsq $0x123456789, %rax", "movabs rax, 0x123456789"),
+        ("movzbl (%rbx), %eax", "movzx eax, BYTE PTR [rbx]"),
+        ("movswq %ax, %rcx", "movsx rcx, ax"),
+        ("movslq -4(%rbp), %rax", "movsxd rax, DWORD PTR -4[rbp]"),
+        ("addq $8, %rsp", "add rsp, 8"),
+        ("subl %ebx, %eax", "sub eax, ebx"),
+        ("cmpl $3, -4(%rbp)", "cmp DWORD PTR -4[rbp], 3"),
+        ("imull $3, %ebx, %eax", "imul eax, ebx, 3"),
+        ("idivl %ecx", "idiv ecx"),
+        ("shlq $2, %rax", "shl rax, 2"),
+        ("sarl %cl, %eax", "sar eax, cl"),
+        ("cltq", "cdqe"),
+        ("cqto", "cqo"),
+        ("pushq %rbp", "push rbp"),
+        ("pushq $1", "push 1"),
+        ("popq %rbp", "pop rbp"),
+        ("call *%rax", "call rax"),
+        ("jmp *8(%rax)", "jmp QWORD PTR 8[rax]"),
+        ("movq %fs:40, %rax", "mov rax, QWORD PTR fs:40"),
+        ("movq %fs:40, %rax", "mov rax, QWORD PTR fs:[40]"),
+        ("xorl %eax, %eax\nsete %al", "xor eax, eax\nsete al"),
+    ];
+    let wrap = |body: &str| format!("main:\n{body}\nret\n.data\ntable: .long 1, 2, 3, 4\n");
+    for (att, intel) in pairs {
+        let att_program = compile(&wrap(att)).unwrap_or_else(|e| panic!("{att}: {e}"));
+        let intel_src = wrap(&format!(".intel_syntax noprefix\n{intel}\n.att_syntax"));
+        let intel_program = compile(&intel_src).unwrap_or_else(|e| panic!("{intel}: {e}"));
+        assert_eq!(att_program, intel_program, "{att} vs {intel}");
+    }
+}
+
+#[test]
+fn intel_prefix_errors() {
+    for src in [".intel_syntax prefix\n", ".intel_syntax\n"] {
+        assert!(
+            error(src).contains("only `.intel_syntax noprefix` is supported"),
+            "{src}"
+        );
+    }
 }

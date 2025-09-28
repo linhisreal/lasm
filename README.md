@@ -2,7 +2,7 @@
 
 lasm compiles assembly into Luau so it runs inside Roblox. The compiler is written in Rust. It turns a `.s` file into a Luau ModuleScript, and a small Luau runtime provides memory, registers, syscalls and calls into the game.
 
-RISC-V (RV32IM) works today. x86-64 (AT&T and Intel syntax) and AArch64 are planned.
+RISC-V (RV32IM) and x86-64 (AT&T and Intel syntax, including `gcc -S` output) work today. AArch64 is planned.
 
 ## Try it
 
@@ -13,6 +13,8 @@ rokit install
 cargo build --release
 ./target/release/lasm build examples/riscv/*.s --arch riscv --out-dir build
 ```
+
+The same examples exist for x86-64: build `examples/x86_64/*.s` with `--arch x86-64` instead.
 
 Run a program locally with Lune:
 
@@ -25,7 +27,7 @@ Run it in Roblox Studio: start `rojo serve`, connect from the Rojo plugin and pr
 ## CLI
 
 ```
-lasm build <INPUT>... --arch riscv (-o <FILE> | --out-dir <DIR>)
+lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>)
 ```
 
 Errors point at the source: `bad.s:2:18: error: immediate 5000 is outside -2048..=2047`.
@@ -34,25 +36,28 @@ Errors point at the source: `bad.s:2:18: error: immediate 5000 is outside -2048.
 
 Each block of straight-line code becomes a Luau function keyed by its address. The runtime calls the block for the current address, and the block returns the next address. Luau has no `goto`, so this loop replaces it.
 
-- Registers hold unsigned 32-bit numbers. Multiply and divide go through `Int32`, because products past 2^53 lose precision in doubles.
+- Registers hold unsigned 32-bit numbers. An x86-64 register is two of them, low word first. Multiply, divide and 64-bit shifts go through `Int32` and `Int64`, because products past 2^53 lose precision in doubles.
 - Memory is one `buffer`, 1 MiB by default. Data starts at `0x1000`, and `sp` starts at the top. A load or store below `0x1000` (so a null pointer) or past the end of memory stops the program with the faulting address.
 - Code addresses start at `0x80000000` and aren't backed by memory. Labels have real addresses, so `ret`, function pointers and jump tables work.
-- `ra` starts at 0, so returning from `main` ends the program with `a0` as the exit code.
+- RISC-V: `ra` starts at 0, so returning from `main` ends the program with `a0` as the exit code.
+- x86-64: `rsp` starts 8 bytes below the top, pointing at a zero return address, so `ret` from `main` ends the program with the low 32 bits of `rax` as a signed exit code.
 - The runtime yields every 10,000 blocks so a long loop doesn't trip Roblox's script timeout.
 
 ## Syscalls
 
-Put the number in `a7` and the arguments in `a0`–`a3`, then `ecall`. Results come back in `a0`.
+RISC-V: put the number in `a7` and the arguments in `a0`–`a3`, then `ecall`. Results come back in `a0`.
 
-| Number | Call | Arguments |
-|---|---|---|
-| 64 | `write` | fd (1 or 2), pointer, length |
-| 93 | `exit` | code |
-| 0x1000 | `wait` | milliseconds |
-| 0x1001 | `find` | path pointer, path length; returns a handle, or 0 if missing |
-| 0x1002 | `getnum` | handle, name pointer, name length, pointer to write an f64 |
-| 0x1003 | `setnum` | handle, name pointer, name length, pointer to an f64 |
-| 0x1004 | `setvec3` | handle, name pointer, name length, pointer to three f64s |
+x86-64: put the number in `rax` and the arguments in `rdi`, `rsi`, `rdx`, `r10`, then `syscall`. Results come back in `rax`.
+
+| RISC-V | x86-64 | Call | Arguments |
+|---|---|---|---|
+| 64 | 1 | `write` | fd (1 or 2), pointer, length |
+| 93 | 60, 231 | `exit` | code |
+| 0x1000 | 0x1000 | `wait` | milliseconds |
+| 0x1001 | 0x1001 | `find` | path pointer, path length; returns a handle, or 0 if missing |
+| 0x1002 | 0x1002 | `getnum` | handle, name pointer, name length, pointer to write an f64 |
+| 0x1003 | 0x1003 | `setnum` | handle, name pointer, name length, pointer to an f64 |
+| 0x1004 | 0x1004 | `setvec3` | handle, name pointer, name length, pointer to three f64s |
 
 Paths are dot-separated and start from `game`, for example `Workspace.LasmPart`.
 
@@ -62,16 +67,27 @@ All of RV32I and RV32M except `fence`, `ebreak` and CSR instructions, plus the c
 
 Each source instruction takes one 4-byte slot, pseudo-instructions included. Code that computes offsets between instructions by hand can come out wrong.
 
+## Supported x86-64
+
+AT&T syntax by default; `.intel_syntax noprefix` switches to Intel and `.att_syntax` switches back. The output of `gcc -S` at `-O0` and `-O2` builds as is, in either syntax.
+
+- Integer instructions: `mov` and its sign and zero extensions, `lea`, `add sub adc sbb and or xor not neg inc dec cmp test`, `imul mul div idiv`, the shifts and rotates, `cbw` to `cqo`, `push pop xchg leave`, `call jmp ret`, and every `jcc`, `setcc` and `cmovcc` except the parity ones. Dividing by zero, or a quotient that doesn't fit, stops the program with "divide error".
+- SSE: `movdqu movdqa movups movaps movq movd` and zeroing a register with `pxor`/`xorps`. Other SSE, AVX and `rep` string instructions are reported as unsupported.
+- Calls to `memcpy memmove memset memcmp strlen __stack_chk_fail` link a small built-in version. Any other undefined symbol is an error; lasm links no libc.
+- `%fs:N` addresses a 64-byte block, so GCC's stack protector works. `@PLT` is ignored and `@GOTPCREL` loads give the symbol's address.
+- Flags are computed only where something reads them. Reading flags after a label, `call`, or an instruction lasm doesn't track (`mul`, `div`, rotates) is a compile error.
+
 ## Layout
 
 ```
 crates/lasm-ir       shared IR and error type
 crates/lasm-riscv    RISC-V parser and lowering
+crates/lasm-x86      x86-64 parser (AT&T and Intel) and lowering
 crates/lasm-codegen  IR to Luau
 crates/lasm          the CLI
 runtime/             Luau runtime, used by generated modules
 studio/              Studio script that runs the programs
-tests/programs/      end-to-end programs and their expected output
+tests/programs/      end-to-end programs and their expected output; x86_64/c holds C sources and their gcc output
 ```
 
 ## Tests

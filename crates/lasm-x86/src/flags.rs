@@ -25,13 +25,13 @@ pub enum Kind {
 
 fn producer(mnemonic: &str) -> Option<Kind> {
     Some(match mnemonic {
-        "cmp" | "sub" | "sbb" | "neg" => Kind::Sub { carry: true },
+        "cmp" | "sub" | "neg" => Kind::Sub { carry: true },
         "dec" => Kind::Sub { carry: false },
-        "add" | "adc" => Kind::Add { carry: true },
+        "add" => Kind::Add { carry: true },
         "inc" => Kind::Add { carry: false },
         "and" | "or" | "xor" | "test" => Kind::Logic,
         "shl" | "sal" | "shr" | "sar" => Kind::Shift,
-        "imul" | "mul" | "div" | "idiv" | "rol" | "ror" => Kind::Opaque,
+        "adc" | "sbb" | "imul" | "mul" | "div" | "idiv" | "rol" | "ror" => Kind::Opaque,
         _ => return None,
     })
 }

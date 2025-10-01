@@ -87,3 +87,32 @@ __stack_chk_fail:
 .Llasm_smashed:
     .ascii "stack smashing detected\n"
     .text
+
+__memcpy_chk:
+    cmpq %rcx, %rdx
+    ja __chk_fail
+    jmp memcpy
+
+__memmove_chk:
+    cmpq %rcx, %rdx
+    ja __chk_fail
+    jmp memmove
+
+__memset_chk:
+    cmpq %rcx, %rdx
+    ja __chk_fail
+    jmp memset
+
+__chk_fail:
+    movl $1, %eax
+    movl $2, %edi
+    leaq .Llasm_overflow(%rip), %rsi
+    movl $25, %edx
+    syscall
+    movl $60, %eax
+    movl $134, %edi
+    syscall
+    .section .rodata
+.Llasm_overflow:
+    .ascii "buffer overflow detected\n"
+    .text

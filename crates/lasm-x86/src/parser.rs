@@ -648,6 +648,15 @@ impl Parser<'_> {
                 operand
             }
         };
+        // GCC writes indirect jumps and calls through memory as `[QWORD PTR disp[base]]`.
+        if self.peek().tok == Tok::LBracket
+            && matches!(self.peek_at(2), Some(Tok::Ident(ptr)) if ptr.eq_ignore_ascii_case("ptr"))
+        {
+            self.pos += 1;
+            let operand = self.intel_operand(jump)?;
+            self.expect(Tok::RBracket, "`]`")?;
+            return Ok(operand);
+        }
         self.got = false;
         let size = self.ptr_size();
         if let Some(reg) = self.intel_register() {

@@ -69,13 +69,14 @@ Each source instruction takes one 4-byte slot, pseudo-instructions included. Cod
 
 ## Supported x86-64
 
-AT&T syntax by default; `.intel_syntax noprefix` switches to Intel and `.att_syntax` switches back. The output of `gcc -S` at `-O0` and `-O2` builds as is, in either syntax.
+AT&T syntax by default; `.intel_syntax noprefix` switches to Intel and `.att_syntax` switches back. The output of `gcc -S` at `-O0`, `-O2` and `-Os` builds as is, in either syntax.
 
-- Integer instructions: `mov` and its sign and zero extensions, `lea`, `add sub adc sbb and or xor not neg inc dec cmp test`, `imul mul div idiv`, the shifts and rotates, `cbw` to `cqo`, `push pop xchg leave`, `call jmp ret`, and every `jcc`, `setcc` and `cmovcc` except the parity ones. Dividing by zero, or a quotient that doesn't fit, stops the program with "divide error".
-- SSE: `movdqu movdqa movups movaps movq movd` and zeroing a register with `pxor`/`xorps`. Other SSE, AVX and `rep` string instructions are reported as unsupported.
+- Integer instructions: `mov` and its sign and zero extensions, `lea`, `add sub adc sbb and or xor not neg inc dec cmp test`, `imul mul div idiv`, the shifts and rotates, `cbw` to `cqo`, `push pop xchg leave`, `call jmp ret`, and every `jcc`, `setcc` and `cmovcc`. Dividing by zero, or a quotient that doesn't fit, stops the program with "divide error".
+- String instructions `movs stos lods cmps scas`, alone or with `rep`, `repe` and `repne`. The direction flag is assumed clear.
+- SSE: `movdqu movdqa movups movaps movq movd` and zeroing a register with `pxor`/`xorps`. Other SSE and AVX are reported as unsupported.
 - Calls to `memcpy memmove memset memcmp strlen __stack_chk_fail` link a small built-in version. Any other undefined symbol is an error; lasm links no libc.
 - `%fs:N` addresses a 64-byte block, so GCC's stack protector works. `@PLT` is ignored and `@GOTPCREL` loads give the symbol's address.
-- Flags are computed only where something reads them. Reading flags after a label, `call`, or an instruction lasm doesn't track (`mul`, `div`, rotates) is a compile error.
+- Flags are computed only where something reads them. Reading flags after a label or `call`, or after `mul`, `div` and rotates (whose flags lasm doesn't model), is a compile error.
 
 ## Layout
 

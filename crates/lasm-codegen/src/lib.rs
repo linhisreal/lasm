@@ -306,7 +306,10 @@ impl Emitter {
                     format!("{dst} = {call}")
                 }
             }
-            Op::Trap(ref message) => format!("error(\"lasm: {message}\", 0)"),
+            Op::Trap(ref message) => {
+                let message = escape(format!("lasm: {message}").as_bytes());
+                format!("error(\"{message}\", 0)")
+            }
         }
     }
 
@@ -506,6 +509,22 @@ done:
             }],
         };
         assert!(emit(&program, "t.s").contains("error(\"lasm: illegal instruction\", 0)"));
+    }
+
+    #[test]
+    fn trap_message_is_escaped() {
+        let program = Program {
+            arch: Arch::X86_64,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops: vec![Op::Trap("bad \"x\" \\ y".into())],
+                term: Terminator::EndOfText,
+            }],
+        };
+        assert!(emit(&program, "t.s").contains(r#"error("lasm: bad \"x\" \\ y", 0)"#));
     }
 
     #[test]

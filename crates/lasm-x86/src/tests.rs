@@ -1015,3 +1015,60 @@ fn intel_rep_stosq() {
     .unwrap();
     assert_eq!(m.reg64(RAX), u64::MAX);
 }
+
+#[test]
+fn running_off_text_stops_before_prelude() {
+    let e = run("_start:\nxorl %edx, %edx\ncall memset\nmovl $7, %eax\n").unwrap_err();
+    assert!(e.contains("ran past the end of .text"), "{e}");
+}
+
+#[test]
+fn prelude_linked_by_address() {
+    let m = run(".data\ns: .asciz \"four\"\nf: .quad strlen\n.text\nmain:\n\
+        leaq s(%rip), %rdi\ncall *f(%rip)\nmovq %rax, %rbx\nleaq s(%rip), %rdi\n\
+        leaq memset(%rip), %rcx\nmovl $'x', %esi\nmovl $1, %edx\ncall *%rcx\nmovzbl s(%rip), %eax\nret\n")
+    .unwrap();
+    assert_eq!(m.reg64(RBX), 4);
+    assert_eq!(m.reg64(RAX), u64::from(b'x'));
+}
+
+#[test]
+fn set_and_equ_define_symbols() {
+    let m = run(".set N, 5\n.equ M, N+2\n.data\nv: .long 1, 2\n.set second, v+4\n.text\n\
+        .set f.localalias, f\nmain:\ncall f.localalias\nmovl second(%rip), %ebx\naddl $M, %ebx\nret\n\
+        f:\nmovl $N, %eax\nret\n")
+    .unwrap();
+    assert_eq!(m.reg64(RAX), 5);
+    assert_eq!(m.reg64(RBX), 9);
+}
+
+#[test]
+fn popsection_and_previous_restore() {
+    let m = run(
+        "main:\n.pushsection .data\nv: .long 9\n.popsection\nmovl v(%rip), %eax\n\
+        .section .rodata\nw: .long 3\n.previous\naddl w(%rip), %eax\nret\n",
+    )
+    .unwrap();
+    assert_eq!(m.reg64(RAX), 12);
+}
+
+#[test]
+fn fused_reader_uses_producer_address() {
+    let m = ok("movl $main, %eax\ncmpl $.-4, %eax\nsete %bl");
+    assert_eq!(m.reg64(RBX) & 0xFF, 1);
+}
+
+#[test]
+fn start_is_16_byte_aligned() {
+    let exit = |src: &str| run(src).unwrap().exit;
+    assert_eq!(
+        exit(
+            "_start:\nmovq %rsp, %rdi\nandl $15, %edi\naddl (%rsp), %edi\nmovl $60, %eax\nsyscall\n"
+        ),
+        Some(0)
+    );
+    assert_eq!(
+        exit("main:\nmovq %rsp, %rax\nandl $15, %eax\nret\n"),
+        Some(8)
+    );
+}

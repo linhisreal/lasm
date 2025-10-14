@@ -40,7 +40,7 @@ Each block of straight-line code becomes a Luau function keyed by its address. T
 - Memory is one `buffer`, 1 MiB by default. Data starts at `0x1000`, and `sp` starts at the top. A load or store below `0x1000` (so a null pointer) or past the end of memory stops the program with the faulting address.
 - Code addresses start at `0x80000000` and aren't backed by memory. Labels have real addresses, so `ret`, function pointers and jump tables work.
 - RISC-V: `ra` starts at 0, so returning from `main` ends the program with `a0` as the exit code.
-- x86-64: `rsp` starts 8 bytes below the top, pointing at a zero return address, so `ret` from `main` ends the program with the low 32 bits of `rax` as a signed exit code.
+- x86-64: `rsp` starts 8 bytes below the top, pointing at a zero return address, so `ret` from `main` ends the program with the low 32 bits of `rax` as a signed exit code. A program with `_start` begins 8 bytes lower, 16-byte aligned, at a zero `argc`, as on Linux.
 - The runtime yields every 10,000 blocks so a long loop doesn't trip Roblox's script timeout.
 
 ## Syscalls
@@ -74,7 +74,7 @@ AT&T syntax by default; `.intel_syntax noprefix` switches to Intel and `.att_syn
 - Integer instructions: `mov` and its sign and zero extensions, `lea`, `add sub adc sbb and or xor not neg inc dec cmp test`, `imul mul div idiv`, the shifts and rotates, `cbw` to `cqo`, `push pop xchg leave`, `call jmp ret`, and every `jcc`, `setcc` and `cmovcc`. Dividing by zero, or a quotient that doesn't fit, stops the program with "divide error".
 - String instructions `movs stos lods cmps scas`, alone or with `rep`, `repe` and `repne`. The direction flag is assumed clear.
 - SSE: `movdqu movdqa movups movaps movq movd` and zeroing a register with `pxor`/`xorps`. Other SSE and AVX are reported as unsupported.
-- Calls to `memcpy memmove memset memcmp strlen __stack_chk_fail` link a small built-in version. Any other undefined symbol is an error; lasm links no libc.
+- `memcpy memmove memset memcmp strlen __stack_chk_fail` and the `__*_chk` variants link a small built-in version when called or referenced. Any other undefined symbol is an error; lasm links no libc.
 - `%fs:N` addresses a 64-byte block, so GCC's stack protector works. `@PLT` is ignored and `@GOTPCREL` loads give the symbol's address.
 - Flags are computed only where something reads them. Reading flags after a label or `call`, or after `mul`, `div` and rotates (whose flags lasm doesn't model), is a compile error.
 

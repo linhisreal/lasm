@@ -4,6 +4,7 @@ mod interp;
 mod lexer;
 mod lower;
 pub mod parser;
+mod sse;
 #[cfg(test)]
 mod tests;
 

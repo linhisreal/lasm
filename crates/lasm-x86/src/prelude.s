@@ -116,3 +116,73 @@ __chk_fail:
 .Llasm_overflow:
     .ascii "buffer overflow detected\n"
     .text
+
+sqrt:
+    sqrtsd %xmm0, %xmm0
+    ret
+
+sqrtf:
+    sqrtss %xmm0, %xmm0
+    ret
+
+fabs:
+    movq %xmm0, %rax
+    shlq $1, %rax
+    shrq $1, %rax
+    movq %rax, %xmm0
+    ret
+
+fabsf:
+    movd %xmm0, %eax
+    andl $0x7fffffff, %eax
+    movd %eax, %xmm0
+    ret
+
+# A NaN argument loses to the other one, as C requires.
+fmin:
+    ucomisd %xmm0, %xmm0
+    jp .Llasm_fmin_y
+    ucomisd %xmm1, %xmm1
+    jp .Llasm_fmin_x
+    minsd %xmm1, %xmm0
+.Llasm_fmin_x:
+    ret
+.Llasm_fmin_y:
+    movapd %xmm1, %xmm0
+    ret
+
+fmax:
+    ucomisd %xmm0, %xmm0
+    jp .Llasm_fmax_y
+    ucomisd %xmm1, %xmm1
+    jp .Llasm_fmax_x
+    maxsd %xmm1, %xmm0
+.Llasm_fmax_x:
+    ret
+.Llasm_fmax_y:
+    movapd %xmm1, %xmm0
+    ret
+
+fminf:
+    ucomiss %xmm0, %xmm0
+    jp .Llasm_fminf_y
+    ucomiss %xmm1, %xmm1
+    jp .Llasm_fminf_x
+    minss %xmm1, %xmm0
+.Llasm_fminf_x:
+    ret
+.Llasm_fminf_y:
+    movaps %xmm1, %xmm0
+    ret
+
+fmaxf:
+    ucomiss %xmm0, %xmm0
+    jp .Llasm_fmaxf_y
+    ucomiss %xmm1, %xmm1
+    jp .Llasm_fmaxf_x
+    maxss %xmm1, %xmm0
+.Llasm_fmaxf_x:
+    ret
+.Llasm_fmaxf_y:
+    movaps %xmm1, %xmm0
+    ret

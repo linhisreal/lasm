@@ -5,8 +5,9 @@ use lasm_ir::{
     Value, WideOp,
 };
 
-use crate::flags::{self, Flags, Test};
+use crate::flags::{self, Flags, Kind, Test};
 use crate::parser::{Arg, Expr, Item, ItemKind, Mem, Operand, RegRef};
+use crate::sse;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Section {
@@ -325,7 +326,7 @@ fn operand_symbols(operand: &mut Operand) -> Vec<&mut String> {
     expr.sym.iter_mut().chain(expr.minus.iter_mut()).collect()
 }
 
-fn is_xmm(operand: &Operand) -> bool {
+pub fn is_xmm(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.size == 16)
 }
 
@@ -1253,7 +1254,7 @@ impl Lowerer<'_> {
                 let words = self.read(&ops[1], size)?;
                 self.write(&ops[0], size, &words)?;
             }
-            "movdqu" | "movdqa" | "movups" | "movaps" => {
+            "movdqu" | "movdqa" | "movups" | "movaps" | "movupd" | "movapd" => {
                 self.expect_operands(ops, &[2])?;
                 if !ops.iter().any(is_xmm) {
                     return Err(self.error(format!("`{mnemonic}` needs an xmm register")));
@@ -1474,6 +1475,7 @@ impl Lowerer<'_> {
                     link: None,
                 }));
             }
+            _ if !ops.is_empty() && sse::handles(mnemonic) => self.sse(instr)?,
             _ if ops.is_empty() && string_op(mnemonic).is_some() => {
                 let op = string_op(mnemonic).expect("checked above");
                 return self.string(op);
@@ -1513,11 +1515,12 @@ impl Lowerer<'_> {
             src_size: *src_size,
             operands,
         };
+        let kind = flags::kind_of(mnemonic);
         let size = match string_op(mnemonic) {
             Some(op) => op.size,
+            None if kind == Kind::Compare => 4,
             None => self.size(&instr)?,
         };
-        let kind = flags::kind_of(mnemonic);
         if !fused {
             return Ok(self.recorded(kind, mnemonic, size));
         }

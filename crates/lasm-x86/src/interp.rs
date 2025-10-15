@@ -244,7 +244,7 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
         }
     };
     let w = if bits == 64 { 2 } else { 1 };
-    let (x, y) = (get(0), if a.len() > w { get(w) } else { 0.0 });
+    let (x, y) = (get(0), if a.len() >= 2 * w { get(w) } else { 0.0 });
     let int = |x: f64, intbits: u32| -> Vec<u32> {
         let limit = 2f64.powi(intbits as i32 - 1);
         let v = if x.is_nan() || x < -limit || x >= limit {
@@ -264,8 +264,9 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
         FloatOp::Sub => put(x - y, bits),
         FloatOp::Mul => put(x * y, bits),
         FloatOp::Div => put(x / y, bits),
-        FloatOp::Min => put(if x < y { x } else { y }, bits),
-        FloatOp::Max => put(if x > y { x } else { y }, bits),
+        FloatOp::Min if x < y => a[..w].to_vec(),
+        FloatOp::Max if x > y => a[..w].to_vec(),
+        FloatOp::Min | FloatOp::Max => a[w..2 * w].to_vec(),
         FloatOp::Sqrt => put(x.sqrt(), bits),
         FloatOp::Compare => vec![match x.partial_cmp(&y) {
             Some(std::cmp::Ordering::Greater) => 0,

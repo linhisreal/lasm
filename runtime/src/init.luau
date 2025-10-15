@@ -1,4 +1,5 @@
 --!strict
+local Float = require("@self/Float")
 local Int32 = require("@self/Int32")
 local Int64 = require("@self/Int64")
 local Memory = require("@self/Memory")
@@ -13,6 +14,7 @@ export type RunOptions = Run.RunOptions
 export type RunResult = Run.RunResult
 
 return {
+	Float = Float,
 	Int32 = Int32,
 	Int64 = Int64,
 	Memory = Memory,

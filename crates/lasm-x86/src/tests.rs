@@ -1072,3 +1072,9 @@ fn start_is_16_byte_aligned() {
         Some(8)
     );
 }
+
+#[test]
+fn cld_is_accepted_and_std_errors() {
+    ok("cld");
+    assert!(error("main:\nstd\nret").contains("direction flag"));
+}

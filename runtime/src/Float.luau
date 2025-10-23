@@ -7,7 +7,7 @@ local Float = {}
 local function decode64(lo: number, hi: number): number
 	local exp = bit32.extract(hi, 20, 11)
 	local mant = bit32.band(hi, 0xFFFFF) * TWO_32 + lo
-	local x
+	local x: number
 	if exp == 0x7FF then
 		x = if mant == 0 then math.huge else 0 / 0
 	elseif exp == 0 then
@@ -21,7 +21,7 @@ end
 local function decode32(w: number): number
 	local exp = bit32.extract(w, 23, 8)
 	local mant = bit32.band(w, 0x7FFFFF)
-	local x
+	local x: number
 	if exp == 0xFF then
 		x = if mant == 0 then math.huge else 0 / 0
 	elseif exp == 0 then

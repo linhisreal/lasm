@@ -55,7 +55,7 @@ return {
 		words("tie rounds to even", { 0x3F800000 }, Float.narrow64(0x10000000, 0x3FF00000))
 		words("above tie rounds up", { 0x3F800002 }, Float.narrow64(0x30000000, 0x3FF00000))
 		words("overflow", { 0x7F800000 }, Float.narrow64(0x8800759C, 0x7E37E43C))
-		words("NaN", { 0xFFC00000 }, Float.narrow64(0, 0x7FF80000))
+		words("NaN keeps its sign", { 0x7FC00000 }, Float.narrow64(0, 0x7FF80000))
 		words("widen 0.1f", { 0xA0000000, 0x3FB99999 }, Float.widen32(0x3DCCCCCD))
 		words("widen subnormal", { 0, 0x36A00000 }, Float.widen32(1))
 		words("widen -inf", { 0, 0xFFF00000 }, Float.widen32(0xFF800000))
@@ -79,5 +79,42 @@ return {
 		words("2^31 to 32", { 0x80000000, 0 }, Float.truncate64(0, 0x41E00000, 32))
 		words("-2^31 to 32", { 0x80000000, 0 }, Float.truncate64(0, 0xC1E00000, 32))
 		words("2^62 to 64", { 0, 0x40000000 }, Float.truncate64(0, 0x43D00000, 64))
+	end,
+	nanPayloads = function()
+		words("first NaN wins", { 1, 0x7FF80000 }, Float.add64(1, 0x7FF00000, 2, 0x7FF80000))
+		words("second NaN quieted", { 5, 0xFFF80000 }, Float.mul64(0, 0x3FF00000, 5, 0xFFF00000))
+		words("f32 NaN quieted", { 0x7FC00001 }, Float.sub32(0x3F800000, 0x7F800001))
+		words("sqrt keeps payload", { 0x7FC00002 }, Float.sqrt32(0x7F800002))
+		words("widen keeps payload", { 0x20000000, 0x7FF80000 }, Float.widen32(0x7F800001))
+		words("narrow keeps payload", { 0xFFC00001 }, Float.narrow64(0x20000000, 0xFFF00000))
+		words("invalid gives default", { 0, 0xFFF80000 }, Float.sub64(0, 0x7FF00000, 0, 0x7FF00000))
+	end,
+	roundingModes = function()
+		words("1/3 down", { 0x55555555, 0x3FD55555 }, Float.div64(0, 0x3FF00000, 0, 0x40080000, 1))
+		words("1/3 up", { 0x55555556, 0x3FD55555 }, Float.div64(0, 0x3FF00000, 0, 0x40080000, 2))
+		words(
+			"-1/3 toward zero",
+			{ 0x55555555, 0xBFD55555 },
+			Float.div64(0, 0xBFF00000, 0, 0x40080000, 3)
+		)
+		words("f32 1/3 down", { 0x3EAAAAAA }, Float.div32(0x3F800000, 0x40400000, 1))
+		words("1-1 down is -0", { 0, 0x80000000 }, Float.sub64(0, 0x3FF00000, 0, 0x3FF00000, 1))
+		words("overflow down", { MAX, 0x7FEFFFFF }, Float.mul64(MAX, 0x7FEFFFFF, 0, 0x40000000, 1))
+		words("overflow up", { 0, 0x7FF00000 }, Float.mul64(MAX, 0x7FEFFFFF, 0, 0x40000000, 2))
+		words("sqrt 2 up", { 0x667F3BCD, 0x3FF6A09E }, Float.sqrt64(0, 0x40000000, 2))
+		words("1+tiny up", { 1, 0x3FF00000 }, Float.add64(0, 0x3FF00000, 1, 0, 2))
+		words("narrow down", { 0x3DCCCCCC }, Float.narrow64(0x9999999A, 0x3FB99999, 1))
+		words("2^53+1 up", { 1, 0x43400000 }, Float.fromInt64(1, 0x00200000, 64, 2))
+		words("round 2.5 up", { 3, 0 }, Float.round64(0, 0x40040000, 64, 2))
+	end,
+	integral = function()
+		words("floor -2.5", { 0, 0xC0080000 }, Float.integral64(0, 0xC0040000, 1))
+		words("ceil -0.5 is -0", { 0, 0x80000000 }, Float.integral64(0, 0xBFE00000, 2))
+		words("nearest 2.5f", { 0x40000000 }, Float.integral32(0x40200000, 0))
+		words(
+			"trunc 1e300",
+			{ 0x8800759C, 0x7E37E43C },
+			Float.integral64(0x8800759C, 0x7E37E43C, 3)
+		)
 	end,
 }

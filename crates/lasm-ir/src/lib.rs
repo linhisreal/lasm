@@ -98,9 +98,15 @@ pub enum WideOp {
 /// `Min` is `a < b ? a : b` and `Max` is `a > b ? a : b`, so an unordered pair gives `b`.
 /// `Compare` takes `[a.., b..]` and writes one word: 0 greater, 1 less, 2 equal, 3 unordered.
 /// `FromInt` takes `[lo, hi, intbits]`, a signed integer of that width, and writes a float.
-/// `Truncate` and `Round` (to nearest even) take `[a.., intbits]` and write `[lo, hi]`, a signed
-/// integer of that width, zero-extended; NaN or a result out of range gives its most negative value.
+/// `Truncate` and `Round` take `[a.., intbits]` and write `[lo, hi]`, a signed integer of that
+/// width, zero-extended; NaN or a result out of range gives its most negative value.
+/// `Integral` takes `[a.., mode]` and writes `a` rounded to an integral float.
 /// `Widen` turns a 32-bit float into a 64-bit one and `Narrow` a 64-bit float into a 32-bit one.
+///
+/// `Add`, `Sub`, `Mul`, `Div`, `Sqrt`, `FromInt`, `Round` and `Narrow` take an optional last
+/// argument, the rounding mode: 0 to nearest even (the default), 1 down, 2 up, 3 toward zero.
+/// A NaN operand comes back quieted with its payload, the first one if both are NaN; an invalid
+/// operation gives the default NaN (sign set, quiet bit only).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FloatOp {
     Add,
@@ -114,6 +120,7 @@ pub enum FloatOp {
     FromInt,
     Truncate,
     Round,
+    Integral,
     Widen,
     Narrow,
 }

@@ -1377,3 +1377,22 @@ fn unsupported_sse_errors() {
         );
     }
 }
+
+#[test]
+fn bit_complement_set_and_reset() {
+    let m = ok("movq $5, %rax\nbtcq $63, %rax\nbtsl $4, %ebx\nmovq $-1, %rcx\nbtrq $33, %rcx");
+    assert_eq!(m.reg64(RAX), 0x8000_0000_0000_0005);
+    assert_eq!(m.reg64(RBX), 0x10);
+    assert_eq!(m.reg64(RCX), !(1u64 << 33));
+    let m =
+        run(".data\nx: .quad 0\n.text\nmain:\nbtsq $40, x(%rip)\nmovq x(%rip), %rax\nret").unwrap();
+    assert_eq!(m.reg64(RAX), 1 << 40);
+    assert!(error("main:\nbtcq $1, %rax\njc main\nret").contains("not supported"));
+    assert!(error("main:\nbtcq %rcx, %rax\nret").contains("immediate"));
+}
+
+#[test]
+fn intel_movsd_string_form_is_rejected() {
+    let src = "main:\n.intel_syntax noprefix\nmovsd DWORD PTR [rdi], DWORD PTR [rsi]\nret";
+    assert!(error(src).contains("xmm"), "{}", error(src));
+}

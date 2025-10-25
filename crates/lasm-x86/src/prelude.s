@@ -186,3 +186,46 @@ fmaxf:
 .Llasm_fmaxf_y:
     movaps %xmm1, %xmm0
     ret
+
+fesetround:
+    testl $-3073, %edi
+    jne .Llasm_fesetround_bad
+    stmxcsr -4(%rsp)
+    movl -4(%rsp), %eax
+    andl $-24577, %eax
+    shll $3, %edi
+    orl %edi, %eax
+    movl %eax, -4(%rsp)
+    ldmxcsr -4(%rsp)
+    xorl %eax, %eax
+    ret
+.Llasm_fesetround_bad:
+    movl $1, %eax
+    ret
+
+fegetround:
+    stmxcsr -4(%rsp)
+    movl -4(%rsp), %eax
+    andl $0x6000, %eax
+    shrl $3, %eax
+    ret
+
+rint:
+    roundsd $4, %xmm0, %xmm0
+    ret
+
+floor:
+    roundsd $9, %xmm0, %xmm0
+    ret
+
+ceil:
+    roundsd $10, %xmm0, %xmm0
+    ret
+
+trunc:
+    roundsd $11, %xmm0, %xmm0
+    ret
+
+lrint:
+    cvtsd2si %xmm0, %rax
+    ret

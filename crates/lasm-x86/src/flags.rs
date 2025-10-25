@@ -42,7 +42,8 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         "inc" => Kind::Add { carry: false },
         "and" | "or" | "xor" | "test" => Kind::Logic,
         "shl" | "sal" | "shr" | "sar" => Kind::Shift,
-        "ucomisd" | "comisd" | "ucomiss" | "comiss" => Kind::Compare,
+        "ucomisd" | "comisd" | "ucomiss" | "comiss" | "vucomisd" | "vcomisd" | "vucomiss"
+        | "vcomiss" => Kind::Compare,
         "imul" | "mul" | "div" | "idiv" | "rol" | "ror" | "bts" | "btr" | "btc" => Kind::Opaque,
         _ => return None,
     })

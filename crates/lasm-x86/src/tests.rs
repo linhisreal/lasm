@@ -1366,8 +1366,8 @@ fn float_prelude() {
 #[test]
 fn unsupported_sse_errors() {
     for src in [
-        "cmpltsd %xmm1, %xmm0",
-        "cvtps2pd %xmm1, %xmm0",
+        "vfmadd231sd %xmm1, %xmm2, %xmm0",
+        "paddd %xmm1, %xmm0",
         "addsd %xmm0, %rax",
     ] {
         let message = error(&format!("main:\n{src}\nret"));
@@ -1416,4 +1416,366 @@ fn nan_operands_keep_their_payload() {
         0xFFF8_0000_0000_0000,
         "invalid gives the default NaN"
     );
+}
+
+fn ymm(m: &Machine, n: usize) -> [u32; 8] {
+    let (lo, hi) = (32 + 4 * n, 104 + 4 * n);
+    [
+        m.r[lo],
+        m.r[lo + 1],
+        m.r[lo + 2],
+        m.r[lo + 3],
+        m.r[hi],
+        m.r[hi + 1],
+        m.r[hi + 2],
+        m.r[hi + 3],
+    ]
+}
+
+const VECTORS: &str = ".data\n.p2align 5\n\
+    v1: .quad 0x3ff8000000000000, 0xc004000000000000, 0x400a000000000000, 0x7e37e43c8800759c\n\
+    v2: .quad 0x3fe0000000000000, 0xc004000000000000, 0xc020000000000000, 0x7e37e43c8800759c\n\
+    f1: .long 0x3fc00000, 0xc0200000, 0x40500000, 0x7149f2ca, 0x40000000, 0x80000000, 0x40e00000, 0x3e800000\n\
+    i1: .long 7, -3, 2147483647, -2147483648, 1, 2, 3, 4\n\
+    .text\n";
+
+#[test]
+fn compare_predicates_write_masks() {
+    let nan = f64::NAN;
+    let pairs = [(1.0, 2.0), (2.0, 1.0), (3.0, 3.0), (nan, 1.0), (1.0, nan)];
+    type Predicate = fn(f64, f64) -> bool;
+    let named: [(&str, u8, Predicate); 8] = [
+        ("eq", 0, |a, b| a == b),
+        ("lt", 1, |a, b| a < b),
+        ("le", 2, |a, b| a <= b),
+        ("unord", 3, |a, b| a.is_nan() || b.is_nan()),
+        ("neq", 4, |a, b| a != b),
+        ("nlt", 5, |a, b| a >= b || a.is_nan() || b.is_nan()),
+        ("nle", 6, |a, b| a > b || a.is_nan() || b.is_nan()),
+        ("ord", 7, |a, b| !a.is_nan() && !b.is_nan()),
+    ];
+    for (a, b) in pairs {
+        for (pred, imm, f) in named {
+            let want = if f(a, b) { u64::MAX } else { 0 };
+            let setup = format!(
+                "{UPPER}main:\nmovdqu up(%rip), %xmm0\n{}movsd %xmm2, %xmm0\n{}",
+                set_sd(2, a),
+                set_sd(1, b)
+            );
+            for src in [
+                format!("{setup}cmp{pred}sd %xmm1, %xmm0\nret"),
+                format!("{setup}cmpsd ${imm}, %xmm1, %xmm0\nret"),
+            ] {
+                let m = run(&src).unwrap();
+                assert_eq!(sd(&m, 0), want, "{a} {pred} {b}");
+                assert_eq!(xmm(&m, 0)[2..], [0x1111_1111, 0x2222_2222]);
+            }
+        }
+    }
+}
+
+#[test]
+fn vex_compare_predicates() {
+    let cases: [(u8, f64, f64, bool); 6] = [
+        (0x1e, 2.0, 1.0, true),
+        (0x1e, 1.0, 2.0, false),
+        (0x0d, 1.0, 1.0, true),
+        (0x0b, 1.0, 1.0, false),
+        (0x0f, 1.0, 2.0, true),
+        (0x18, f64::NAN, 1.0, true),
+    ];
+    for (imm, a, b, hit) in cases {
+        let m = ok(&format!(
+            "{}{}vcmpsd ${imm}, %xmm1, %xmm0, %xmm2",
+            set_sd(0, a),
+            set_sd(1, b)
+        ));
+        assert_eq!(
+            sd(&m, 2),
+            if hit { u64::MAX } else { 0 },
+            "{imm:#x} {a} {b}"
+        );
+    }
+    let m = run(&format!(
+        "{VECTORS}main:\nvmovupd v1(%rip), %ymm0\nvcmpltpd v2(%rip), %ymm0, %ymm1\nret"
+    ))
+    .unwrap();
+    assert_eq!(ymm(&m, 1), [0, 0, 0, 0, 0, 0, 0, 0]);
+    let m = run(&format!(
+        "{VECTORS}main:\nvmovupd v2(%rip), %ymm0\nvcmplepd v1(%rip), %ymm0, %ymm1\nret"
+    ))
+    .unwrap();
+    assert_eq!(ymm(&m, 1), [!0, !0, !0, !0, !0, !0, !0, !0]);
+}
+
+#[test]
+fn packed_conversions() {
+    let m = run(&format!(
+        "{VECTORS}main:\nmovdqu i1(%rip), %xmm0\ncvtdq2pd %xmm0, %xmm1\ncvtdq2ps %xmm0, %xmm2\n\
+         movups f1(%rip), %xmm3\ncvtps2pd %xmm3, %xmm4\ncvttps2dq %xmm3, %xmm5\ncvtps2dq %xmm3, %xmm6\n\
+         movupd v1(%rip), %xmm7\ncvtpd2ps %xmm7, %xmm8\ncvttpd2dq %xmm7, %xmm9\ncvtpd2dq %xmm7, %xmm10\nret"
+    ))
+    .unwrap();
+    let d = |n: usize, i: usize| f64::from_bits(m.reg64(32 + 4 * n + 2 * i));
+    assert_eq!((d(1, 0), d(1, 1)), (7.0, -3.0));
+    assert_eq!(
+        xmm(&m, 2).map(f32::from_bits),
+        [7.0, -3.0, 2147483647.0, -2147483648.0]
+    );
+    assert_eq!((d(4, 0), d(4, 1)), (1.5, -2.5));
+    assert_eq!(xmm(&m, 5).map(|v| v as i32), [1, -2, 3, i32::MIN]);
+    assert_eq!(xmm(&m, 6).map(|v| v as i32), [2, -2, 3, i32::MIN]);
+    assert_eq!(xmm(&m, 8), [1.5f32.to_bits(), (-2.5f32).to_bits(), 0, 0]);
+    assert_eq!(xmm(&m, 9).map(|v| v as i32), [1, -2, 0, 0]);
+    assert_eq!(xmm(&m, 10).map(|v| v as i32), [2, -2, 0, 0]);
+    let m = run(&format!(
+        "{VECTORS}main:\nvcvtdq2pd i1(%rip), %ymm0\nvmovupd v1(%rip), %ymm1\nvcvtpd2psy %ymm1, %xmm2\nret"
+    ))
+    .unwrap();
+    let want: Vec<u32> = [7.0f64, -3.0, 2147483647.0, -2147483648.0]
+        .iter()
+        .flat_map(|v| [v.to_bits() as u32, (v.to_bits() >> 32) as u32])
+        .collect();
+    assert_eq!(ymm(&m, 0).to_vec(), want);
+    assert_eq!(
+        ymm(&m, 2),
+        [
+            1.5f32.to_bits(),
+            (-2.5f32).to_bits(),
+            3.25f32.to_bits(),
+            f32::INFINITY.to_bits(),
+            0,
+            0,
+            0,
+            0
+        ]
+    );
+}
+
+#[test]
+fn round_immediates() {
+    for (v, want) in [
+        (2.5, [2.0, 2.0, 3.0, 2.0]),
+        (-2.5, [-2.0, -3.0, -2.0, -2.0]),
+        (1.75, [2.0, 1.0, 2.0, 1.0]),
+    ] {
+        for (imm, w) in want.iter().enumerate() {
+            let m = ok(&format!("{}roundsd ${imm}, %xmm0, %xmm1", set_sd(0, v)));
+            assert_eq!(f64::from_bits(sd(&m, 1)), *w, "roundsd {imm} {v}");
+            let m = ok(&format!(
+                "{}roundss ${imm}, %xmm0, %xmm1",
+                set_ss(0, v as f32)
+            ));
+            assert_eq!(
+                f32::from_bits(xmm(&m, 1)[0]),
+                *w as f32,
+                "roundss {imm} {v}"
+            );
+        }
+    }
+    let m = run(&format!(
+        "{VECTORS}main:\nmovupd v1(%rip), %xmm0\nroundpd $1, %xmm0, %xmm1\nvroundps $2, f1(%rip), %ymm2\nret"
+    ))
+    .unwrap();
+    assert_eq!(f64::from_bits(sd(&m, 1)), 1.0);
+    assert_eq!(f64::from_bits(m.reg64(32 + 4 + 2)), -3.0);
+    assert_eq!(
+        ymm(&m, 2).map(f32::from_bits),
+        [2.0, -2.0, 4.0, 1e30, 2.0, -0.0, 7.0, 1.0]
+    );
+}
+
+fn with_mxcsr(rc: u32, body: &str) -> Machine {
+    let mxcsr = 0x1F80 | (rc << 13);
+    ok(&format!(
+        "subq $8, %rsp\nmovl ${mxcsr}, (%rsp)\nldmxcsr (%rsp)\n{body}stmxcsr 4(%rsp)\nmovl 4(%rsp), %ebx\naddq $8, %rsp"
+    ))
+}
+
+#[test]
+fn mxcsr_rounding_modes() {
+    let tiny = 2f64.powi(-60);
+    let one = 1f64.to_bits();
+    for (rc, sum, conv, narrow) in [
+        (0, one, 2i64, 0x3F80_0000u32),
+        (1, one, 2, 0x3F80_0000),
+        (2, one + 1, 3, 0x3F80_0001),
+        (3, one, 2, 0x3F80_0000),
+    ] {
+        let m = with_mxcsr(
+            rc,
+            &format!(
+                "{}{}addsd %xmm1, %xmm0\n{}cvtsd2si %xmm2, %rcx\ncvtsd2ss %xmm0, %xmm3\n",
+                set_sd(0, 1.0),
+                set_sd(1, tiny),
+                set_sd(2, 2.1)
+            ),
+        );
+        assert_eq!(sd(&m, 0), sum, "rc {rc}");
+        assert_eq!(m.reg64(RCX) as i64, conv, "rc {rc}");
+        assert_eq!(xmm(&m, 3)[0], narrow, "rc {rc}");
+        assert_eq!(m.reg64(RBX), 0x1F80 | (rc as u64) << 13);
+        let m = with_mxcsr(
+            rc,
+            &format!("{}roundsd $4, %xmm0, %xmm1\n", set_sd(0, -2.5)),
+        );
+        assert_eq!(
+            f64::from_bits(sd(&m, 1)),
+            [-2.0, -3.0, -2.0, -2.0][rc as usize]
+        );
+    }
+    let m = ok("stmxcsr -4(%rsp)\nmovl -4(%rsp), %eax");
+    assert_eq!(m.reg64(RAX), 0x1F80);
+}
+
+#[test]
+fn vex_scalar_and_ymm_ops() {
+    let m = run(&format!(
+        "{VECTORS}main:\nvmovupd v1(%rip), %ymm1\nvmovupd v2(%rip), %ymm2\n\
+         vaddsd %xmm2, %xmm1, %xmm0\nvaddpd %ymm2, %ymm1, %ymm3\nvmulpd v1(%rip), %ymm1, %ymm4\nret"
+    ))
+    .unwrap();
+    let d = |words: &[u32]| f64::from_bits(words[0] as u64 | (words[1] as u64) << 32);
+    let y0 = ymm(&m, 0);
+    assert_eq!(d(&y0[0..2]), 2.0);
+    assert_eq!(d(&y0[2..4]), -2.5, "upper lane comes from the first source");
+    assert_eq!(y0[4..], [0, 0, 0, 0], "VEX zeroes the ymm upper half");
+    let y3 = ymm(&m, 3);
+    let sums: Vec<f64> = (0..4).map(|i| d(&y3[2 * i..])).collect();
+    assert_eq!(sums, [2.0, -5.0, -4.75, 2e300]);
+    let y4 = ymm(&m, 4);
+    assert_eq!(d(&y4[6..8]), f64::INFINITY);
+}
+
+#[test]
+fn legacy_sse_keeps_ymm_upper() {
+    let m = run(&format!(
+        "{VECTORS}main:\nvmovupd v1(%rip), %ymm0\naddpd %xmm0, %xmm0\nvmovupd v1(%rip), %ymm1\n\
+         vaddpd %xmm1, %xmm1, %xmm1\nret"
+    ))
+    .unwrap();
+    assert_ne!(ymm(&m, 0)[4..], [0, 0, 0, 0]);
+    assert_eq!(ymm(&m, 1)[4..], [0, 0, 0, 0]);
+    let m = run(&format!(
+        "{VECTORS}main:\nvmovupd v1(%rip), %ymm2\nvzeroupper\nret"
+    ))
+    .unwrap();
+    assert_eq!(ymm(&m, 2)[4..], [0, 0, 0, 0]);
+    assert_ne!(ymm(&m, 2)[..4], [0, 0, 0, 0]);
+}
+
+#[test]
+fn avx_lane_moves() {
+    let m = run(&format!(
+        "{VECTORS}main:\nvbroadcastsd v1+8(%rip), %ymm0\nvbroadcastss f1+4(%rip), %xmm1\n\
+         vmovupd v1(%rip), %ymm2\nvextractf128 $1, %ymm2, %xmm3\nvinsertf128 $1, %xmm2, %ymm2, %ymm4\n\
+         vperm2f128 $0x01, %ymm2, %ymm2, %ymm5\nvpermilpd $5, %ymm2, %ymm6\nvpermpd $0x1b, %ymm2, %ymm7\nret"
+    ))
+    .unwrap();
+    let neg = (-2.5f64).to_bits();
+    let pair = [neg as u32, (neg >> 32) as u32];
+    assert_eq!(ymm(&m, 0).to_vec(), pair.repeat(4));
+    assert_eq!(
+        ymm(&m, 1),
+        [
+            (-2.5f32).to_bits(),
+            (-2.5f32).to_bits(),
+            (-2.5f32).to_bits(),
+            (-2.5f32).to_bits(),
+            0,
+            0,
+            0,
+            0
+        ]
+    );
+    let y2 = ymm(&m, 2);
+    assert_eq!(xmm(&m, 3), [y2[4], y2[5], y2[6], y2[7]]);
+    assert_eq!(ymm(&m, 3)[4..], [0, 0, 0, 0]);
+    assert_eq!(ymm(&m, 4)[4..], y2[..4]);
+    assert_eq!(ymm(&m, 5)[..4], y2[4..]);
+    assert_eq!(ymm(&m, 5)[4..], y2[..4]);
+    assert_eq!(
+        ymm(&m, 6),
+        [y2[2], y2[3], y2[0], y2[1], y2[6], y2[7], y2[4], y2[5]]
+    );
+    assert_eq!(
+        ymm(&m, 7),
+        [y2[6], y2[7], y2[4], y2[5], y2[2], y2[3], y2[0], y2[1]]
+    );
+}
+
+#[test]
+fn intel_ymmword_operands() {
+    let att = compile(&format!(
+        "{VECTORS}main:\nvmovupd v1(%rip), %ymm0\nvaddpd %ymm0, %ymm0, %ymm1\nret"
+    ))
+    .unwrap();
+    let intel = compile(&format!(
+        ".intel_syntax noprefix\n{VECTORS}main:\nvmovupd ymm0, YMMWORD PTR v1[rip]\nvaddpd ymm1, ymm0, ymm0\nret"
+    ))
+    .unwrap();
+    assert_eq!(format!("{att:?}"), format!("{intel:?}"));
+}
+
+#[test]
+fn fesetround_changes_float_results() {
+    let tiny = 2f64.powi(-60);
+    for (mode, up) in [(0, false), (0x400, false), (0x800, true), (0xc00, false)] {
+        let m = ok(&format!(
+            "movl ${mode}, %edi\ncall fesetround\nmovq %rax, %rbx\ncall fegetround\nmovq %rax, %rcx\n{}{}addsd %xmm1, %xmm0",
+            set_sd(0, 1.0),
+            set_sd(1, tiny)
+        ));
+        assert_eq!(m.reg64(RBX), 0, "fesetround({mode:#x})");
+        assert_eq!(m.reg64(RCX), mode, "fegetround after {mode:#x}");
+        assert_eq!(sd(&m, 0), 1f64.to_bits() + up as u64, "{mode:#x}");
+    }
+    let m = ok(
+        "movl $0x400, %edi\ncall fesetround\nmovl $1, %edi\ncall fesetround\nmovq %rax, %rbx\ncall fegetround",
+    );
+    assert_ne!(m.reg64(RBX), 0, "an unknown mode fails");
+    assert_eq!(m.reg64(RAX), 0x400, "and leaves the mode alone");
+}
+
+#[test]
+fn comm_inside_data_goes_to_bss() {
+    let m = run(".data\nx: .long 7\n.local a\n.comm a,64,32\n.text\nmain:\n\
+        leaq a(%rip), %rax\nmovl x(%rip), %ecx\nmovl %ecx, 60(%rax)\nret")
+    .unwrap();
+    assert_eq!(m.reg64(RAX) % 32, 0);
+    assert!(m.reg64(RAX) >= 0x1004);
+    assert_eq!(m.reg64(RCX), 7);
+}
+
+#[test]
+fn rounding_prelude() {
+    for v in [2.5, -2.5, 1.25, -0.75] {
+        let call = |func: &str| sd(&ok(&format!("{}call {func}", set_sd(0, v))), 0);
+        assert_eq!(call("rint"), v.round_ties_even().to_bits(), "rint {v}");
+        assert_eq!(call("floor"), v.floor().to_bits(), "floor {v}");
+        assert_eq!(call("ceil"), v.ceil().to_bits(), "ceil {v}");
+        assert_eq!(call("trunc"), v.trunc().to_bits(), "trunc {v}");
+        let m = ok(&format!("{}call lrint", set_sd(0, v)));
+        assert_eq!(m.reg64(RAX) as i64, v.round_ties_even() as i64, "lrint {v}");
+    }
+    let m = ok(&format!(
+        "movl $0x800, %edi\ncall fesetround\n{}call rint",
+        set_sd(0, 1.25)
+    ));
+    assert_eq!(
+        f64::from_bits(sd(&m, 0)),
+        2.0,
+        "rint follows the rounding mode"
+    );
+}
+
+#[test]
+fn sse3_duplicates() {
+    let m = run(".data\nx: .long 1, 2, 3, 4\n.text\nmain:\nmovdqu x(%rip), %xmm1\n\
+        movddup %xmm1, %xmm0\nmovshdup %xmm1, %xmm2\nmovsldup %xmm1, %xmm3\nmovddup x+8(%rip), %xmm4\nret")
+    .unwrap();
+    assert_eq!(xmm(&m, 0), [1, 2, 1, 2]);
+    assert_eq!(xmm(&m, 2), [2, 2, 4, 4]);
+    assert_eq!(xmm(&m, 3), [1, 1, 3, 3]);
+    assert_eq!(xmm(&m, 4), [3, 4, 3, 4]);
 }

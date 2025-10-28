@@ -117,4 +117,28 @@ return {
 			Float.integral64(0x8800759C, 0x7E37E43C, 3)
 		)
 	end,
+	fma = function()
+		local tenth, ten, one = 0x9999999A, 0x40240000, 0x3FF00000
+		words(
+			"0.1*10-1 rounds once",
+			{ 0, 0x3C900000 },
+			Float.fma64(tenth, 0x3FB99999, 0, ten, 0, one, 2)
+		)
+		words("f32 0.1*10-1", { 0x32800000 }, Float.fma32(0x3DCCCCCD, 0x41200000, 0x3F800000, 2))
+		words("-(2*3)+1", { 0, 0xC0140000 }, Float.fma64(0, 0x40000000, 0, 0x40080000, 0, one, 1))
+		words("inf*0+1", { 0, 0xFFF80000 }, Float.fma64(0, 0x7FF00000, 0, 0, 0, one, 0))
+		words(
+			"NaN in c kept unnegated",
+			{ 3, 0x7FF80000 },
+			Float.fma64(0, one, 0, one, 3, 0x7FF00000, 3)
+		)
+		words("1*1+2^-60 up", { 1, one }, Float.fma64(0, one, 0, one, 0, 0x3C300000, 0, 2))
+		words("tiny*tiny up", { 1, 0 }, Float.fma64(1, 0, 1, 0, 0, 0, 0, 2))
+		words("1*1-1 down is -0", { 0, 0x80000000 }, Float.fma64(0, one, 0, one, 0, one, 2, 1))
+		words(
+			"MAX*2 toward zero",
+			{ MAX, 0x7FEFFFFF },
+			Float.fma64(MAX, 0x7FEFFFFF, 0, 0x40000000, 0, 0, 0, 3)
+		)
+	end,
 }

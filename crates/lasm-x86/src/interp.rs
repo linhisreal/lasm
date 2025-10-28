@@ -377,6 +377,122 @@ fn integral(x: f64, mode: u32) -> f64 {
     }
 }
 
+/// Rounds `x * y + z` once. `p` is the precision in bits, `emin` the exponent of the smallest
+/// subnormal's unit and `emax` the largest exponent a `p`-bit integer significand can have.
+fn fma(bits: u8, x: u64, y: u64, z: u64, neg: u32, mode: u32) -> u64 {
+    use std::cmp::Ordering;
+    let (p, emin, emax): (u32, i32, i32) = if bits == 64 {
+        (53, -1074, 971)
+    } else {
+        (24, -149, 104)
+    };
+    let sign_bit = 1u64 << (bits - 1);
+    let exp_mask = (1u64 << (bits as u32 - p)) - 1;
+    let frac = (1u64 << (p - 1)) - 1;
+    let decode = |b: u64| -> (bool, u128, i32, u64) {
+        let e = (b >> (p - 1)) & exp_mask;
+        let f = b & frac;
+        let m = if e == 0 { f } else { f | 1 << (p - 1) };
+        (b & sign_bit != 0, m as u128, emin + e.max(1) as i32 - 1, e)
+    };
+    for b in [x, y, z] {
+        if (b >> (p - 1)) & exp_mask == exp_mask && b & frac != 0 {
+            return b | 1 << (p - 2);
+        }
+    }
+    let default_nan = sign_bit | exp_mask << (p - 1) | 1 << (p - 2);
+    let inf = exp_mask << (p - 1);
+    let (sx, mx, ex, kx) = decode(x);
+    let (sy, my, ey, ky) = decode(y);
+    let (sz, mz, ez, kz) = decode(z);
+    let sp = sx ^ sy ^ (neg & 1 != 0);
+    let sz = sz ^ (neg & 2 != 0);
+    let signed = |s: bool, b: u64| if s { b | sign_bit } else { b };
+    let (ix, iy, iz) = (kx == exp_mask, ky == exp_mask, kz == exp_mask);
+    if ix || iy {
+        if mx == 0 || my == 0 || (iz && sz != sp) {
+            return default_nan;
+        }
+        return signed(sp, inf);
+    }
+    if iz {
+        return signed(sz, inf);
+    }
+    if mx == 0 || my == 0 {
+        return if mz != 0 {
+            signed(sz, z & !sign_bit)
+        } else {
+            signed(if sp == sz { sp } else { mode == 1 }, 0)
+        };
+    }
+    let product = mx * my;
+    let ep = ex + ey;
+    let top = |m: u128, e: i32| e + (128 - m.leading_zeros()) as i32;
+    let base = if mz == 0 {
+        top(product, ep)
+    } else {
+        top(product, ep).max(top(mz, ez))
+    } - 116;
+    let align = |m: u128, e: i32| -> u128 {
+        let d = e - base;
+        if m == 0 {
+            0
+        } else if d >= 0 {
+            m << d
+        } else if -d >= 128 {
+            (m != 0) as u128
+        } else {
+            m >> -d | (m & ((1 << -d) - 1) != 0) as u128
+        }
+    };
+    let (a, b) = (align(product, ep), align(mz, ez));
+    let (sum, negative) = if sp == sz {
+        (a + b, sp)
+    } else if a >= b {
+        (a - b, sp)
+    } else {
+        (b - a, sz)
+    };
+    if sum == 0 {
+        return signed(mode == 1, 0);
+    }
+    let len = (128 - sum.leading_zeros()) as i32;
+    let mut qe = (base + len - p as i32).max(emin);
+    let shift = qe - base;
+    let (mut q, order, inexact) = if shift <= 0 {
+        (sum << -shift, Ordering::Less, false)
+    } else if shift > 128 {
+        (0, Ordering::Less, true)
+    } else {
+        let q = if shift == 128 { 0 } else { sum >> shift };
+        let rem = sum & (u128::MAX >> (128 - shift));
+        (q, rem.cmp(&(1 << (shift - 1))), rem != 0)
+    };
+    let up = match mode {
+        1 => inexact && negative,
+        2 => inexact && !negative,
+        3 => false,
+        _ => order == Ordering::Greater || order == Ordering::Equal && q & 1 == 1,
+    };
+    if up {
+        q += 1;
+        if q == 1 << p {
+            q >>= 1;
+            qe += 1;
+        }
+    }
+    if qe > emax {
+        let to_inf = match mode {
+            1 => negative,
+            2 => !negative,
+            3 => false,
+            _ => true,
+        };
+        return signed(negative, if to_inf { inf } else { inf - 1 });
+    }
+    signed(negative, (((qe - emin) as u64) << (p - 1)) + q as u64)
+}
+
 fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
     let w = if bits == 64 { 2 } else { 1 };
     let word = |i: usize| -> u64 {
@@ -408,6 +524,13 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
             f32::from_bits(a[i]) as f64
         }
     };
+    if op == FloatOp::Fma {
+        let mode = a.get(3 * w + 1).copied().unwrap_or(0);
+        return out(
+            fma(bits, word(0), word(w), word(2 * w), a[3 * w], mode),
+            bits,
+        );
+    }
     let binary = matches!(
         op,
         FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Div
@@ -508,6 +631,7 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
         }
         FloatOp::Widen => out(x.to_bits(), 64),
         FloatOp::Narrow => vec![narrow(x, mode).to_bits()],
+        FloatOp::Fma => unreachable!("handled above"),
     }
 }
 

@@ -102,8 +102,10 @@ pub enum WideOp {
 /// width, zero-extended; NaN or a result out of range gives its most negative value.
 /// `Integral` takes `[a.., mode]` and writes `a` rounded to an integral float.
 /// `Widen` turns a 32-bit float into a 64-bit one and `Narrow` a 64-bit float into a 32-bit one.
+/// `Fma` takes `[a.., b.., c.., neg]` and writes `a * b + c` rounded once; bit 0 of `neg` negates
+/// the product and bit 1 negates `c`. A NaN result keeps the first NaN of `a`, `b`, `c` unnegated.
 ///
-/// `Add`, `Sub`, `Mul`, `Div`, `Sqrt`, `FromInt`, `Round` and `Narrow` take an optional last
+/// `Add`, `Sub`, `Mul`, `Div`, `Sqrt`, `Fma`, `FromInt`, `Round` and `Narrow` take an optional last
 /// argument, the rounding mode: 0 to nearest even (the default), 1 down, 2 up, 3 toward zero.
 /// A NaN operand comes back quieted with its payload, the first one if both are NaN; an invalid
 /// operation gives the default NaN (sign set, quiet bit only).
@@ -123,6 +125,7 @@ pub enum FloatOp {
     Integral,
     Widen,
     Narrow,
+    Fma,
 }
 
 /// Integer operations on a 128-bit vector held in four words, low word first, split into

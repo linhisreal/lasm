@@ -1,6 +1,6 @@
 ---
 source: crates/lasm-codegen/src/lib.rs
-assertion_line: 371
+assertion_line: 622
 expression: "emit(&program, \"branches.s\")"
 ---
 --!strict
@@ -23,7 +23,7 @@ return {
 			end,
 			[0x80000008] = function(): number?
 				r[5] = (r[5] - 1) % M
-				if i32.signed(r[6]) < i32.signed(r[5]) then
+				if (i32.signed(r[6]) :: number) < i32.signed(r[5]) :: number then
 					return 0x80000008
 				end
 				return 0x80000010
@@ -36,11 +36,11 @@ return {
 			end,
 			[0x80000014] = function(): number?
 				buffer.writeu32(m, at((r[2] - 4) % M, 4), r[5])
-				r[10] = buffer.readi8(m, at((r[2] - 4) % M, 1)) % M
+				r[10] = buffer.readi8(m, at((r[2] - 4) % M, 1)) :: number % M
 				return 0x8000001C
 			end,
 			[0x8000001C] = function(): number?
-				local target = bit32.band(r[1], 4294967294)
+				local target = bit32.band(r[1], 4294967294) :: number
 				r[1] = 0x80000020
 				return target
 			end,

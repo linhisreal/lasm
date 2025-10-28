@@ -5,6 +5,7 @@ local Int64 = require("@self/Int64")
 local Memory = require("@self/Memory")
 local RobloxBridge = require("@self/RobloxBridge")
 local Run = require("@self/Run")
+local Simd = require("@self/Simd")
 local Syscalls = require("@self/Syscalls")
 
 export type BridgeEnv = RobloxBridge.BridgeEnv
@@ -19,6 +20,7 @@ return {
 	Int64 = Int64,
 	Memory = Memory,
 	RobloxBridge = RobloxBridge,
+	Simd = Simd,
 	Syscalls = Syscalls,
 	run = Run,
 }

@@ -3,7 +3,10 @@ use lasm_ir::{BinOp, Diagnostic, FloatOp, Op, Reg, Value};
 use crate::lower::{Instr, Lowerer, MXCSR, ROUNDING, is_vector, vector_slot};
 use crate::parser::{Mem, Operand, RegRef};
 
-const MOVES: [&str; 6] = ["movaps", "movups", "movapd", "movupd", "movdqa", "movdqu"];
+const MOVES: [&str; 11] = [
+    "movaps", "movups", "movapd", "movupd", "movdqa", "movdqu", "movntps", "movntpd", "movntdq",
+    "movntdqa", "lddqu",
+];
 
 const NAMED: [&str; 44] = [
     "movddup",
@@ -192,6 +195,7 @@ fn known(name: &str) -> bool {
         || NAMED.contains(&name)
         || MOVES.contains(&name)
         || PACKED_CONVERSIONS.contains(&name)
+        || crate::simd::entry(name).is_some_and(|e| !e.vex_only)
 }
 
 /// The legacy name of an SSE or AVX mnemonic, whether it is VEX encoded, and the source size
@@ -211,7 +215,8 @@ fn base(mnemonic: &str) -> Option<(&str, bool, Option<u8>)> {
         return Some((name, false, src));
     }
     let rest = name.strip_prefix('v')?;
-    (known(rest) || VEX_ONLY.contains(&rest)).then_some((rest, true, src))
+    (known(rest) || VEX_ONLY.contains(&rest) || crate::simd::entry(rest).is_some())
+        .then_some((rest, true, src))
 }
 
 /// Whether `mnemonic` is an SSE or AVX instruction that `Lowerer::sse` lowers.
@@ -219,7 +224,7 @@ pub fn handles(mnemonic: &str) -> bool {
     base(mnemonic).is_some()
 }
 
-fn width(ops: &[Operand]) -> u8 {
+pub fn width(ops: &[Operand]) -> u8 {
     if ops
         .iter()
         .any(|o| matches!(o, Operand::Reg(r) if r.size == 32))
@@ -233,7 +238,7 @@ fn width(ops: &[Operand]) -> u8 {
 type Operands<'o> = (RegRef, &'o Operand, &'o Operand, Option<&'o Operand>);
 
 impl Lowerer<'_> {
-    fn vector_dst(&self, dst: &Operand, mnemonic: &str) -> Result<RegRef, Diagnostic> {
+    pub fn vector_dst(&self, dst: &Operand, mnemonic: &str) -> Result<RegRef, Diagnostic> {
         match dst {
             Operand::Reg(r) if r.size >= 16 => Ok(*r),
             _ => Err(self.error_at(
@@ -243,14 +248,14 @@ impl Lowerer<'_> {
         }
     }
 
-    fn imm(&self, op: Option<&Operand>, index: usize) -> Result<usize, Diagnostic> {
+    pub fn imm(&self, op: Option<&Operand>, index: usize) -> Result<usize, Diagnostic> {
         match op {
             Some(Operand::Imm(expr)) => Ok(self.value(expr)? as usize),
             _ => Err(self.error_at(index, "expected an immediate")),
         }
     }
 
-    fn mode(&self) -> Vec<Value> {
+    pub fn mode(&self) -> Vec<Value> {
         if self.rounding {
             vec![Value::Reg(Reg(ROUNDING))]
         } else {
@@ -287,7 +292,7 @@ impl Lowerer<'_> {
     }
 
     /// Writes a result; a VEX write to an xmm register clears the ymm upper half.
-    fn finish(&mut self, dst: RegRef, words: &[Value], vex: bool) {
+    pub fn finish(&mut self, dst: RegRef, words: &[Value], vex: bool) {
         self.put(dst, 0, words);
         if vex && words.len() <= 4 {
             self.put(dst, 4, &[Value::Imm(0); 4]);
@@ -300,7 +305,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn float(&mut self, op: FloatOp, bits: u8, results: usize, args: Vec<Value>) -> Vec<Value> {
+    pub fn float(&mut self, op: FloatOp, bits: u8, results: usize, args: Vec<Value>) -> Vec<Value> {
         let dst: Vec<Reg> = (0..results).map(|_| self.temp()).collect();
         self.push(Op::Float {
             op,
@@ -404,6 +409,14 @@ impl Lowerer<'_> {
         };
         let ops = instr.operands;
         let mnemonic = instr.mnemonic;
+
+        let immediate_permute =
+            matches!(name, "permilps" | "permilpd") && matches!(ops.last(), Some(Operand::Imm(_)));
+        if let Some(e) = crate::simd::entry(name)
+            && !immediate_permute
+        {
+            return self.simd(instr, e, vex);
+        }
 
         if let Some((op, bits, packed)) = arithmetic(name) {
             let w = bits as usize / 32;

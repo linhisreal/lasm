@@ -1,7 +1,8 @@
 use std::fmt::Write;
 
 use lasm_ir::{
-    Arch, BinOp, Block, Cond, DATA_BASE, FloatOp, Op, Program, Reg, Terminator, Value, WideOp,
+    Arch, BinOp, Block, Cond, DATA_BASE, FloatOp, Op, Program, Reg, SimdOp, Terminator, Value,
+    WideOp,
 };
 
 /// Renders a program as a Luau module that `Runtime.run` from `runtime/` can execute.
@@ -42,7 +43,10 @@ pub fn emit(program: &Program, source_name: &str) -> String {
         param("r", uses.regs),
         param("m", uses.mem),
         param("sys", uses.sys),
-        param("rt", uses.int32 || uses.int64 || uses.float || uses.at),
+        param(
+            "rt",
+            uses.int32 || uses.int64 || uses.float || uses.simd || uses.at,
+        ),
     );
     if uses.int32 {
         let _ = writeln!(out, "\t\tlocal i32 = rt.Int32");
@@ -55,6 +59,9 @@ pub fn emit(program: &Program, source_name: &str) -> String {
     }
     if uses.float {
         let _ = writeln!(out, "\t\tlocal fp = rt.Float");
+    }
+    if uses.simd {
+        let _ = writeln!(out, "\t\tlocal simd = rt.Simd");
     }
     let _ = writeln!(out, "\t\treturn {{");
     out.push_str(&body);
@@ -96,6 +103,7 @@ struct Uses {
     int32: bool,
     int64: bool,
     float: bool,
+    simd: bool,
     at: bool,
     modulo: bool,
 }
@@ -329,6 +337,72 @@ impl Emitter {
                 };
                 self.call(dst, &format!("fp.{name}{bits}"), args)
             }
+            Op::Simd {
+                op,
+                bits,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.simd = true;
+                let name = match op {
+                    SimdOp::Add => "add",
+                    SimdOp::Sub => "sub",
+                    SimdOp::AddS => "adds",
+                    SimdOp::SubS => "subs",
+                    SimdOp::AddU => "addu",
+                    SimdOp::SubU => "subu",
+                    SimdOp::MulLo => "mullo",
+                    SimdOp::MulHi => "mulhi",
+                    SimdOp::MulHiU => "mulhiu",
+                    SimdOp::MulHrs => "mulhrs",
+                    SimdOp::MulWide => "mulwide",
+                    SimdOp::MulWideS => "mulwides",
+                    SimdOp::MaddWd => "maddwd",
+                    SimdOp::MaddUbs => "maddubs",
+                    SimdOp::Eq => "eq",
+                    SimdOp::Gt => "gt",
+                    SimdOp::Min => "min",
+                    SimdOp::Max => "max",
+                    SimdOp::MinU => "minu",
+                    SimdOp::MaxU => "maxu",
+                    SimdOp::Abs => "abs",
+                    SimdOp::Sign => "sign",
+                    SimdOp::Avg => "avg",
+                    SimdOp::Sad => "sad",
+                    SimdOp::Shl => "shl",
+                    SimdOp::Shr => "shr",
+                    SimdOp::Sar => "sar",
+                    SimdOp::ShlV => "shlv",
+                    SimdOp::ShrV => "shrv",
+                    SimdOp::SarV => "sarv",
+                    SimdOp::ShlBytes => "shlbytes",
+                    SimdOp::ShrBytes => "shrbytes",
+                    SimdOp::PackS => "packs",
+                    SimdOp::PackU => "packu",
+                    SimdOp::UnpackLo => "unpacklo",
+                    SimdOp::UnpackHi => "unpackhi",
+                    SimdOp::ShuffleBytes => "shufflebytes",
+                    SimdOp::AlignRight => "alignright",
+                    SimdOp::ShuffleLow => "shufflelow",
+                    SimdOp::ShuffleHigh => "shufflehigh",
+                    SimdOp::HAdd => "hadd",
+                    SimdOp::HSub => "hsub",
+                    SimdOp::HAddS => "hadds",
+                    SimdOp::HSubS => "hsubs",
+                    SimdOp::MoveMask => "movemask",
+                    SimdOp::ExtendS => "extends",
+                    SimdOp::ExtendU => "extendu",
+                    SimdOp::Blend => "blend",
+                    SimdOp::BlendV => "blendv",
+                    SimdOp::PermuteV => "permutev",
+                    SimdOp::Permute8 => "permute8",
+                    SimdOp::Insert => "insert",
+                    SimdOp::Extract => "extract",
+                    SimdOp::Test => "test",
+                    SimdOp::MinPos => "minpos",
+                };
+                self.call(dst, &format!("simd.{name}{bits}"), args)
+            }
             Op::Trap(ref message) => {
                 let message = escape(format!("lasm: {message}").as_bytes());
                 format!("error(\"{message}\", 0)")
@@ -550,6 +624,42 @@ done:
             }],
         };
         insta::assert_snapshot!(emit(&program, "float.s"));
+    }
+
+    #[test]
+    fn snapshot_simd_ops() {
+        let (r, imm) = (|n| Value::Reg(Reg(n)), Value::Imm);
+        let program = Program {
+            arch: Arch::X86_64,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops: vec![
+                    Op::Simd {
+                        op: SimdOp::AddS,
+                        bits: 16,
+                        dst: vec![Reg(168), Reg(169), Reg(170), Reg(171)],
+                        args: (32..40).map(r).collect(),
+                    },
+                    Op::Simd {
+                        op: SimdOp::MoveMask,
+                        bits: 8,
+                        dst: vec![Reg(0)],
+                        args: (32..36).map(r).collect(),
+                    },
+                    Op::Simd {
+                        op: SimdOp::Extract,
+                        bits: 8,
+                        dst: vec![Reg(0), Reg(1)],
+                        args: vec![r(32), r(33), r(34), r(35), imm(3)],
+                    },
+                ],
+                term: Terminator::Next(0x8000_0004),
+            }],
+        };
+        insta::assert_snapshot!(emit(&program, "simd.s"));
     }
 
     #[test]

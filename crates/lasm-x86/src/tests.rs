@@ -1366,8 +1366,8 @@ fn float_prelude() {
 #[test]
 fn unsupported_sse_errors() {
     for src in [
-        "vfmadd231sd %xmm1, %xmm2, %xmm0",
-        "paddd %xmm1, %xmm0",
+        "aesenc %xmm1, %xmm0",
+        "pcmpistri $0, %xmm1, %xmm0",
         "addsd %xmm0, %rax",
     ] {
         let message = error(&format!("main:\n{src}\nret"));
@@ -1778,4 +1778,95 @@ fn sse3_duplicates() {
     assert_eq!(xmm(&m, 2), [2, 2, 4, 4]);
     assert_eq!(xmm(&m, 3), [1, 1, 3, 3]);
     assert_eq!(xmm(&m, 4), [3, 4, 3, 4]);
+}
+
+const INTS: &str = ".data\n.p2align 5\n\
+    p: .long 0x04030201, 0x08070605, 0x0c0b0a09, 0x100f0e0d, 0x80, 0xff, 0x7fff, 0x8000\n\
+    q: .long 0x7f7f7f7f, 0x80808080, 3, 0xffffffff, 1, 2, 3, 4\n\
+    .text\n";
+
+#[test]
+fn integer_simd_ops() {
+    let m = run(&format!(
+        "{INTS}main:\nmovdqu p(%rip), %xmm0\nmovdqu q(%rip), %xmm1\nmovdqa %xmm0, %xmm2\n\
+         paddsb %xmm1, %xmm2\nmovdqa %xmm0, %xmm3\npslldq $1, %xmm3\nmovdqa %xmm0, %xmm4\n\
+         pshufb %xmm1, %xmm4\npmovmskb %xmm1, %eax\npextrb $5, %xmm0, %ecx\nret"
+    ))
+    .unwrap();
+    assert_eq!(xmm(&m, 2), [0x7f7f7f7f, 0x88878685, 0x0c0b0a0c, 0x0f0e0d0c]);
+    assert_eq!(xmm(&m, 3), [0x03020100, 0x07060504, 0x0b0a0908, 0x0f0e0d0c]);
+    assert_eq!(xmm(&m, 4), [0x10101010, 0, 0x01010104, 0]);
+    assert_eq!(m.reg64(RAX), 0xf0f0);
+    assert_eq!(m.reg64(RCX), 6);
+}
+
+#[test]
+fn avx2_integer_lanes() {
+    let m = run(&format!(
+        "{INTS}main:\nvmovdqu p(%rip), %ymm0\nvmovdqu q(%rip), %ymm1\n\
+         vpaddd %ymm1, %ymm0, %ymm2\nvpermd %ymm0, %ymm1, %ymm3\nvpmovsxbd p+16(%rip), %ymm4\n\
+         vpmovmskb %ymm1, %eax\nvpbroadcastw p(%rip), %ymm5\nret"
+    ))
+    .unwrap();
+    assert_eq!(
+        ymm(&m, 2),
+        [
+            0x83828180, 0x88878685, 0x0c0b0a0c, 0x100f0e0c, 0x81, 0x101, 0x8002, 0x8004
+        ]
+    );
+    let p = ymm(&m, 0);
+    assert_eq!(ymm(&m, 3), [p[7], p[0], p[3], p[7], p[1], p[2], p[3], p[4]]);
+    assert_eq!(ymm(&m, 4), [0xffff_ff80, 0, 0, 0, u32::MAX, 0, 0, 0]);
+    assert_eq!(m.reg64(RAX), 0xf0f0);
+    assert_eq!(ymm(&m, 5), [0x0201_0201; 8]);
+}
+
+#[test]
+fn ptest_sets_zero_and_carry() {
+    for (a, b, zf, cf) in [(1, 2, 1, 0), (3, 1, 0, 1), (0, 0, 1, 1), (1, 3, 0, 0)] {
+        let m = ok(&format!(
+            "movl ${a}, %eax\nmovd %eax, %xmm0\nmovl ${b}, %eax\nmovd %eax, %xmm1\n\
+             movl $0, %ebx\nmovl $0, %ecx\nmovl $0, %edx\nptest %xmm1, %xmm0\n\
+             setz %bl\nsetc %cl\nsetp %dl"
+        ));
+        assert_eq!(
+            (m.reg64(RBX), m.reg64(RCX), m.reg64(2 * 2)),
+            (zf, cf, 0),
+            "{a} {b}"
+        );
+    }
+}
+
+#[test]
+fn variable_permutes_and_blends() {
+    let m = run(&format!(
+        "{INTS}main:\nmovdqu p(%rip), %xmm1\nmovdqu q+16(%rip), %xmm2\n\
+         vpermilps %xmm2, %xmm1, %xmm3\nmovdqu q(%rip), %xmm0\nmovdqa %xmm1, %xmm4\n\
+         blendvps %xmm2, %xmm4\nmovdqa %xmm1, %xmm5\npblendvb %xmm0, %xmm2, %xmm5\nret"
+    ))
+    .unwrap();
+    let p = xmm(&m, 1);
+    assert_eq!(xmm(&m, 3), [p[1], p[2], p[3], p[0]]);
+    assert_eq!(xmm(&m, 4), [p[0], 2, p[2], 4]);
+    assert_eq!(xmm(&m, 5), [0x04030201, 2, 0x0c0b0a09, 4]);
+}
+
+#[test]
+fn dpps_lanes_pick_their_own_nan() {
+    let m = run(
+        ".data\na: .long 0x7fc00001, 0x7fc00002, 0x7fc00003, 0x7fc00004\n\
+        b: .long 0x3f800000, 0x3f800000, 0x3f800000, 0x3f800000\n.text\nmain:\n\
+        movdqu a(%rip), %xmm0\nmovdqu b(%rip), %xmm1\ndpps $0xff, %xmm1, %xmm0\nret",
+    )
+    .unwrap();
+    assert_eq!(xmm(&m, 0).map(|w| w & 0xf), [2, 1, 4, 3]);
+}
+
+#[test]
+fn intel_symbol_named_like_a_register() {
+    let m = run(".intel_syntax noprefix\n.data\nsi: .long 7\ncl: .long 9\n.text\nmain:\n\
+        lea rax, si[rip]\nmov ecx, DWORD PTR si[rip]\nmov edx, DWORD PTR cl[rip+0]\nadd ecx, edx\nret")
+    .unwrap();
+    assert_eq!(m.reg64(RAX), 0x1000);
+    assert_eq!(m.reg64(RCX), 16);
 }

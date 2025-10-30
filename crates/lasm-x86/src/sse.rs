@@ -1,6 +1,6 @@
 use lasm_ir::{BinOp, Diagnostic, FloatOp, Op, Reg, Value};
 
-use crate::lower::{Instr, Lowerer, MXCSR, ROUNDING, is_vector, vector_slot};
+use crate::lower::{CONTROL, Instr, Lowerer, MXCSR, is_vector, vector_slot};
 use crate::parser::{Mem, Operand, RegRef};
 
 const MOVES: [&str; 11] = [
@@ -169,24 +169,23 @@ fn shape(kind: &str) -> Option<(u8, bool)> {
 }
 
 /// `cmpltsd` and friends: the predicate mask if the name carries one, the width and packing.
-fn compare(name: &str) -> Option<(Option<u32>, u8, bool)> {
+fn compare(name: &str) -> Option<(Option<usize>, u8, bool)> {
     let rest = name.strip_prefix("cmp")?;
     let (predicate, kind) = rest.split_at(rest.len().checked_sub(2)?);
     let (bits, packed) = shape(kind)?;
     if predicate.is_empty() {
         return Some((None, bits, packed));
     }
-    let mask = PREDICATES
+    let index = PREDICATES
         .iter()
-        .find(|(n, _)| *n == predicate)
-        .map(|(_, m)| *m)
+        .position(|(n, _)| *n == predicate)
         .or_else(|| {
             PREDICATE_ALIASES
                 .iter()
                 .find(|(n, _)| *n == predicate)
-                .map(|(_, i)| PREDICATES[*i].1)
+                .map(|(_, i)| *i)
         })?;
-    Some((Some(mask), bits, packed))
+    Some((Some(index), bits, packed))
 }
 
 fn known(name: &str) -> bool {
@@ -283,8 +282,8 @@ impl Lowerer<'_> {
     }
 
     pub fn mode(&self) -> Vec<Value> {
-        if self.rounding {
-            vec![Value::Reg(Reg(ROUNDING))]
+        if self.mxcsr {
+            vec![Value::Reg(Reg(CONTROL))]
         } else {
             Vec::new()
         }
@@ -334,13 +333,47 @@ impl Lowerer<'_> {
 
     pub fn float(&mut self, op: FloatOp, bits: u8, results: usize, args: Vec<Value>) -> Vec<Value> {
         let dst: Vec<Reg> = (0..results).map(|_| self.temp()).collect();
+        self.push_float(op, bits, dst.clone(), args);
+        dst.into_iter().map(Value::Reg).collect()
+    }
+
+    /// The control word with `bits` set, when the program tracks MXCSR.
+    fn control(&mut self, bits: u32) -> Vec<Value> {
+        match self.mode().first() {
+            Some(&word) if bits != 0 => vec![self.bin(BinOp::Or, word, Value::Imm(bits))],
+            other => other.copied().into_iter().collect(),
+        }
+    }
+
+    /// Pushes a float op; with MXCSR tracked it takes the control word unless `args` has one,
+    /// and its exceptions are added to MXCSR.
+    fn push_float(&mut self, op: FloatOp, bits: u8, mut dst: Vec<Reg>, mut args: Vec<Value>) {
+        if !self.mxcsr {
+            self.push(Op::Float {
+                op,
+                bits,
+                dst,
+                args,
+            });
+            return;
+        }
+        if args.len() == op.operands(bits) {
+            args.push(Value::Reg(Reg(CONTROL)));
+        }
+        let raised = self.temp();
+        dst.push(raised);
         self.push(Op::Float {
             op,
             bits,
-            dst: dst.clone(),
+            dst,
             args,
         });
-        dst.into_iter().map(Value::Reg).collect()
+        self.push(Op::Bin {
+            op: BinOp::Or,
+            dst: Reg(MXCSR),
+            a: Value::Reg(Reg(MXCSR)),
+            b: Value::Reg(raised),
+        });
     }
 
     /// Runs `op` on each lane, writing the lane's words straight into `dst`: lane `i` reads
@@ -354,14 +387,10 @@ impl Lowerer<'_> {
                 .flat_map(|s| s[words.clone()].to_vec())
                 .collect();
             args.extend_from_slice(extra);
-            self.push(Op::Float {
-                op,
-                bits,
-                dst: (0..w)
-                    .map(|i| Reg(vector_slot(dst, (lane * w + i) as u8)))
-                    .collect(),
-                args,
-            });
+            let dst = (0..w)
+                .map(|i| Reg(vector_slot(dst, (lane * w + i) as u8)))
+                .collect();
+            self.push_float(op, bits, dst, args);
         }
     }
 
@@ -404,14 +433,25 @@ impl Lowerer<'_> {
         self.finish(dst, &words, vex);
     }
 
-    fn rounding_imm(&self, imm: Option<&Operand>, index: usize) -> Result<Value, Diagnostic> {
-        let imm = self.imm(imm, index)?;
-        Ok(if imm & 4 == 0 {
-            Value::Imm(imm as u32 & 3)
-        } else if self.rounding {
-            Value::Reg(Reg(ROUNDING))
+    /// The control word for a `round*` immediate: bits 0-1 the mode unless bit 2 picks MXCSR's,
+    /// and bit 3 keeps inexact from being raised.
+    fn rounding_imm(&mut self, imm: Option<&Operand>, index: usize) -> Result<Value, Diagnostic> {
+        let imm = self.imm(imm, index)? as u32;
+        let quiet = if imm & 8 != 0 { 32 } else { 0 };
+        if !self.mxcsr {
+            return Ok(Value::Imm(if imm & 4 == 0 { imm & 3 } else { 0 }));
+        }
+        let word = Value::Reg(Reg(CONTROL));
+        let word = if imm & 4 == 0 {
+            let kept = self.bin(BinOp::And, word, Value::Imm(!3));
+            self.bin(BinOp::Or, kept, Value::Imm(imm & 3))
         } else {
-            Value::Imm(0)
+            word
+        };
+        Ok(if quiet == 0 {
+            word
+        } else {
+            self.bin(BinOp::Or, word, Value::Imm(quiet))
         })
     }
 
@@ -513,8 +553,8 @@ impl Lowerer<'_> {
             return Ok(());
         }
 
-        if let Some((mask, bits, packed)) = compare(name) {
-            return self.compare(instr, vex, mask, bits, packed);
+        if let Some((predicate, bits, packed)) = compare(name) {
+            return self.compare(instr, vex, predicate, bits, packed);
         }
 
         match name {
@@ -544,12 +584,19 @@ impl Lowerer<'_> {
                     a: value,
                     b: Value::Imm(0x1F80),
                 });
-                let field = self.bin(BinOp::Srl, value, Value::Imm(13));
+                let high = self.bin(BinOp::Srl, value, Value::Imm(13));
+                let rounding_ftz = self.bin(BinOp::And, high, Value::Imm(7));
+                let low = self.bin(BinOp::Srl, value, Value::Imm(3));
+                let daz = self.bin(BinOp::And, low, Value::Imm(8));
+                let masks = self.bin(BinOp::Sll, value, Value::Imm(1));
+                let masks = self.bin(BinOp::And, masks, Value::Imm(0x3F00));
+                let unmasked = self.bin(BinOp::Xor, masks, Value::Imm(0x3F00));
+                let word = self.bin(BinOp::Or, rounding_ftz, daz);
                 self.push(Op::Bin {
-                    op: BinOp::And,
-                    dst: Reg(ROUNDING),
-                    a: field,
-                    b: Value::Imm(3),
+                    op: BinOp::Or,
+                    dst: Reg(CONTROL),
+                    a: word,
+                    b: unmasked,
                 });
             }
             "stmxcsr" => {
@@ -609,7 +656,9 @@ impl Lowerer<'_> {
                 let bits = if name.ends_with('d') { 64 } else { 32 };
                 let a = self.read(a, bits / 8)?;
                 let b = self.read(b, bits / 8)?;
-                let code = self.float(FloatOp::Compare, bits, 1, [a, b].concat());
+                let mut args = [a, b].concat();
+                args.extend(self.control(if name.starts_with('u') { 0 } else { 16 }));
+                let code = self.float(FloatOp::Compare, bits, 1, args);
                 self.record(&code, &code, &code);
             }
             "cvtsi2sd" | "cvtsi2ss" => {
@@ -687,22 +736,25 @@ impl Lowerer<'_> {
         &mut self,
         instr: &Instr,
         vex: bool,
-        mask: Option<u32>,
+        predicate: Option<usize>,
         bits: u8,
         packed: bool,
     ) -> Result<(), Diagnostic> {
         let ops = instr.operands;
-        let (dst, a, b, imm) = self.binary(instr, vex, mask.is_none())?;
-        let mask = match mask {
-            Some(mask) => mask,
+        let (dst, a, b, imm) = self.binary(instr, vex, predicate.is_none())?;
+        let n = match predicate {
+            Some(n) => n,
             None => {
                 let n = self.imm(imm, ops.len() - 1)?;
                 if n >= if vex { 32 } else { 8 } {
                     return Err(self.error_at(ops.len() - 1, "unknown compare predicate"));
                 }
-                PREDICATES[n].1
+                n
             }
         };
+        let mask = PREDICATES[n].1;
+        let signaling = matches!(n & 3, 1 | 2) != (n & 16 != 0);
+        let control = self.control(if signaling { 16 } else { 0 });
         let w = bits as usize / 32;
         let size = if packed { width(ops) } else { 16 };
         let a = self.read(a, size)?;
@@ -711,7 +763,8 @@ impl Lowerer<'_> {
         let mut words = Vec::new();
         for lane in 0..count {
             let range = lane * w..(lane + 1) * w;
-            let args = [&a[range.clone()], &b[range]].concat();
+            let mut args = [&a[range.clone()], &b[range]].concat();
+            args.extend_from_slice(&control);
             let code = self.float(FloatOp::Compare, bits, 1, args)[0];
             let shifted = self.bin(BinOp::Srl, Value::Imm(mask), code);
             let bit = self.bin(BinOp::And, shifted, Value::Imm(1));

@@ -100,13 +100,20 @@ pub enum WideOp {
 /// `FromInt` takes `[lo, hi, intbits]`, a signed integer of that width, and writes a float.
 /// `Truncate` and `Round` take `[a.., intbits]` and write `[lo, hi]`, a signed integer of that
 /// width, zero-extended; NaN or a result out of range gives its most negative value.
-/// `Integral` takes `[a.., mode]` and writes `a` rounded to an integral float.
+/// `Integral` takes `[a..]` and writes `a` rounded to an integral float.
 /// `Widen` turns a 32-bit float into a 64-bit one and `Narrow` a 64-bit float into a 32-bit one.
 /// `Fma` takes `[a.., b.., c.., neg]` and writes `a * b + c` rounded once; bit 0 of `neg` negates
 /// the product and bit 1 negates `c`. A NaN result keeps the first NaN of `a`, `b`, `c` unnegated.
 ///
-/// `Add`, `Sub`, `Mul`, `Div`, `Sqrt`, `Fma`, `FromInt`, `Round` and `Narrow` take an optional last
-/// argument, the rounding mode: 0 to nearest even (the default), 1 down, 2 up, 3 toward zero.
+/// Every operation takes an optional last argument, the control word, which `Integral` needs:
+/// bits 0-1 the rounding mode (0 to nearest even, 1 down, 2 up, 3 toward zero), bit 2 flushes
+/// tiny results to zero, bit 3 reads subnormal operands as zero, bit 4 makes `Compare` signal on
+/// any NaN, bit 5 keeps `Integral` from raising inexact, and bits 8-13 unmask the invalid,
+/// denormal, divide-by-zero, overflow, underflow and inexact exceptions. With it, an operation
+/// writes one more word, the exceptions it raised in bits 0-5 in that order, and stops the
+/// program with "lasm: floating-point exception" if one of them is unmasked. Without it, it
+/// rounds to nearest even with everything masked.
+///
 /// A NaN operand comes back quieted with its payload, the first one if both are NaN; an invalid
 /// operation gives the default NaN (sign set, quiet bit only).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,6 +133,20 @@ pub enum FloatOp {
     Widen,
     Narrow,
     Fma,
+}
+
+impl FloatOp {
+    /// How many argument words come before the optional control word, for operands `bits` wide.
+    pub fn operands(self, bits: u8) -> usize {
+        let w = if bits == 64 { 2 } else { 1 };
+        match self {
+            FloatOp::Sqrt | FloatOp::Widen | FloatOp::Narrow | FloatOp::Integral => w,
+            FloatOp::FromInt => 3,
+            FloatOp::Truncate | FloatOp::Round => w + 1,
+            FloatOp::Fma => 3 * w + 1,
+            _ => 2 * w,
+        }
+    }
 }
 
 /// Integer operations on a 128-bit vector held in four words, low word first, split into

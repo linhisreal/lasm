@@ -210,6 +210,22 @@ fegetround:
     shrl $3, %eax
     ret
 
+fetestexcept:
+    stmxcsr -4(%rsp)
+    movl -4(%rsp), %eax
+    andl %edi, %eax
+    andl $0x3d, %eax
+    ret
+
+feclearexcept:
+    andl $0x3d, %edi
+    notl %edi
+    stmxcsr -4(%rsp)
+    andl %edi, -4(%rsp)
+    ldmxcsr -4(%rsp)
+    xorl %eax, %eax
+    ret
+
 rint:
     roundsd $4, %xmm0, %xmm0
     ret

@@ -1586,10 +1586,13 @@ fn round_immediates() {
 }
 
 fn with_mxcsr(rc: u32, body: &str) -> Machine {
-    let mxcsr = 0x1F80 | (rc << 13);
-    ok(&format!(
+    ok(&mxcsr_program(0x1F80 | (rc << 13), body))
+}
+
+fn mxcsr_program(mxcsr: u32, body: &str) -> String {
+    format!(
         "subq $8, %rsp\nmovl ${mxcsr}, (%rsp)\nldmxcsr (%rsp)\n{body}stmxcsr 4(%rsp)\nmovl 4(%rsp), %ebx\naddq $8, %rsp"
-    ))
+    )
 }
 
 #[test]
@@ -1614,7 +1617,11 @@ fn mxcsr_rounding_modes() {
         assert_eq!(sd(&m, 0), sum, "rc {rc}");
         assert_eq!(m.reg64(RCX) as i64, conv, "rc {rc}");
         assert_eq!(xmm(&m, 3)[0], narrow, "rc {rc}");
-        assert_eq!(m.reg64(RBX), 0x1F80 | (rc as u64) << 13);
+        assert_eq!(
+            m.reg64(RBX),
+            0x1FA0 | (rc as u64) << 13,
+            "inexact is raised"
+        );
         let m = with_mxcsr(
             rc,
             &format!("{}roundsd $4, %xmm0, %xmm1\n", set_sd(0, -2.5)),
@@ -1715,6 +1722,99 @@ fn intel_ymmword_operands() {
     ))
     .unwrap();
     assert_eq!(format!("{att:?}"), format!("{intel:?}"));
+}
+
+#[test]
+fn mxcsr_records_exceptions() {
+    let tiny = f64::from_bits(1);
+    for (body, flags) in [
+        (
+            format!("{}{}divsd %xmm1, %xmm0\n", set_sd(0, 1.0), set_sd(1, 0.0)),
+            0x4,
+        ),
+        (format!("{}sqrtsd %xmm0, %xmm0\n", set_sd(0, -1.0)), 0x1),
+        (
+            format!(
+                "{}{}mulsd %xmm1, %xmm0\n",
+                set_sd(0, f64::MAX),
+                set_sd(1, 2.0)
+            ),
+            0x28,
+        ),
+        (
+            format!(
+                "{}{}mulsd %xmm1, %xmm0\n",
+                set_sd(0, 1e-300),
+                set_sd(1, 1e-20)
+            ),
+            0x30,
+        ),
+        (
+            format!("{}{}addsd %xmm1, %xmm0\n", set_sd(0, tiny), set_sd(1, 0.0)),
+            0x2,
+        ),
+        (
+            format!(
+                "{}{}ucomisd %xmm1, %xmm0\n",
+                set_sd(0, f64::NAN),
+                set_sd(1, 0.0)
+            ),
+            0,
+        ),
+        (
+            format!(
+                "{}{}comisd %xmm1, %xmm0\n",
+                set_sd(0, f64::NAN),
+                set_sd(1, 0.0)
+            ),
+            0x1,
+        ),
+    ] {
+        let m = with_mxcsr(0, &body);
+        assert_eq!(m.reg64(RBX) & 0x3F, flags, "{body}");
+    }
+}
+
+#[test]
+fn flush_to_zero_and_denormals_are_zero() {
+    let body = format!(
+        "{}{}mulsd %xmm1, %xmm0\n",
+        set_sd(0, 1e-300),
+        set_sd(1, 1e-20)
+    );
+    let m = ok(&mxcsr_program(0x9F80, &body));
+    assert_eq!(sd(&m, 0), 0, "flushed");
+    assert_eq!(m.reg64(RBX) & 0x3F, 0x30);
+    let tiny = f64::from_bits(1);
+    let body = format!("{}{}addsd %xmm1, %xmm0\n", set_sd(0, tiny), set_sd(1, 0.0));
+    let m = ok(&mxcsr_program(0x1FC0, &body));
+    assert_eq!(sd(&m, 0), 0, "denormal read as zero");
+    assert_eq!(m.reg64(RBX) & 0x3F, 0, "and raises nothing");
+}
+
+#[test]
+fn unmasked_exception_stops_the_program() {
+    let body = format!("{}{}divsd %xmm1, %xmm0\n", set_sd(0, 1.0), set_sd(1, 0.0));
+    let err = run(&format!("main:\n{}\nret", mxcsr_program(0x1D80, &body)))
+        .expect_err("divide by zero traps");
+    assert!(err.contains("floating-point exception"), "{err}");
+    assert_eq!(
+        ok(&mxcsr_program(0x1D80, &set_sd(0, 1.0))).reg64(RBX) & 0x3F,
+        0
+    );
+}
+
+#[test]
+fn fetestexcept_and_feclearexcept() {
+    let m = ok(&format!(
+        "{}{}divsd %xmm1, %xmm0\nmovl $0x3d, %edi\ncall fetestexcept\nmovq %rax, %rbx\n\
+         movl $4, %edi\ncall feclearexcept\nmovq %rax, %rcx\nmovl $0x3d, %edi\ncall fetestexcept",
+        set_sd(0, 1.0),
+        set_sd(1, 0.0)
+    ));
+    assert_eq!(m.reg64(RBX), 4, "divide by zero raised");
+    assert_eq!(m.reg64(RCX), 0);
+    assert_eq!(m.reg64(RAX), 0, "and cleared");
 }
 
 #[test]

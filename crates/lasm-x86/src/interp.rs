@@ -1,3 +1,4 @@
+use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use lasm_ir::{BinOp, Cond, DATA_BASE, FloatOp, Op, Program, SimdOp, Terminator, Value, WideOp};
@@ -222,216 +223,228 @@ fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
     }
 }
 
-fn sign(x: f64) -> i32 {
-    if x > 0.0 {
-        1
-    } else if x < 0.0 {
-        -1
-    } else {
-        0
+const IE: u32 = 1;
+const DE: u32 = 2;
+const ZE: u32 = 4;
+const OE: u32 = 8;
+const UE: u32 = 16;
+const PE: u32 = 32;
+
+/// A float format: `p` bits of precision, `emin` the exponent of the smallest subnormal's unit,
+/// `emax` the largest exponent a `p`-bit integer significand can have.
+#[derive(Clone, Copy)]
+struct Format {
+    bits: u8,
+    p: u32,
+    emin: i32,
+    emax: i32,
+}
+
+const F64: Format = Format {
+    bits: 64,
+    p: 53,
+    emin: -1074,
+    emax: 971,
+};
+const F32: Format = Format {
+    bits: 32,
+    p: 24,
+    emin: -149,
+    emax: 104,
+};
+
+impl Format {
+    fn of(bits: u8) -> Format {
+        if bits == 64 { F64 } else { F32 }
+    }
+    fn sign(self) -> u64 {
+        1 << (self.bits - 1)
+    }
+    fn exp_mask(self) -> u64 {
+        (1 << (self.bits as u32 - self.p)) - 1
+    }
+    fn inf(self) -> u64 {
+        self.exp_mask() << (self.p - 1)
+    }
+    fn quiet(self) -> u64 {
+        1 << (self.p - 2)
+    }
+    fn default_nan(self) -> u64 {
+        self.sign() | self.inf() | self.quiet()
     }
 }
 
-fn frexp(x: f64) -> (f64, i32) {
-    let (x, adjust) = if x.abs() < f64::MIN_POSITIVE {
-        (x * 2f64.powi(64), -64)
-    } else {
-        (x, 0)
-    };
-    let bits = x.to_bits();
-    let e = ((bits >> 52) & 0x7FF) as i32 - 1022;
-    (
-        f64::from_bits(bits & !(0x7FF << 52) | (1022 << 52)),
-        e + adjust,
-    )
+/// The control word: rounding mode, flush to zero, denormals are zero, a signaling compare, no
+/// inexact exception, and the unmasked exceptions.
+#[derive(Clone, Copy)]
+struct Control {
+    mode: u32,
+    ftz: bool,
+    daz: bool,
+    signaling: bool,
+    exact: bool,
+    unmasked: u32,
 }
 
-fn ldexp(mut x: f64, mut k: i32) -> f64 {
-    while k != 0 {
-        let s = k.clamp(-1000, 1000);
-        x *= 2f64.powi(s);
-        k -= s;
-    }
-    x
-}
-
-fn two_product(a: f64, b: f64) -> (f64, f64) {
-    let split = |x: f64| {
-        let c = 134_217_729.0 * x;
-        let hi = c - (c - x);
-        (hi, x - hi)
-    };
-    let p = a * b;
-    let ((ah, al), (bh, bl)) = (split(a), split(b));
-    (p, ((ah * bh - p) + ah * bl + al * bh) + al * bl)
-}
-
-fn step64(x: f64, up: bool) -> f64 {
-    if x == 0.0 {
-        let tiny = f64::from_bits(1);
-        return if up { tiny } else { -tiny };
-    }
-    let b = x.to_bits();
-    f64::from_bits(if (x > 0.0) == up { b + 1 } else { b - 1 })
-}
-
-fn step32(x: f32, up: bool) -> f32 {
-    if x == 0.0 {
-        let tiny = f32::from_bits(1);
-        return if up { tiny } else { -tiny };
-    }
-    let b = x.to_bits();
-    f32::from_bits(if (x > 0.0) == up { b + 1 } else { b - 1 })
-}
-
-fn should_step(r: f64, err: i32, mode: u32) -> Option<bool> {
-    match mode {
-        1 if err < 0 => Some(false),
-        2 if err > 0 => Some(true),
-        3 if r > 0.0 && err < 0 => Some(false),
-        3 if r < 0.0 && err > 0 => Some(true),
-        _ => None,
+impl Control {
+    fn new(word: u32) -> Control {
+        Control {
+            mode: word & 3,
+            ftz: word & 4 != 0,
+            daz: word & 8 != 0,
+            signaling: word & 16 != 0,
+            exact: word & 32 != 0,
+            unmasked: (word >> 8) & 0x3F,
+        }
     }
 }
 
-fn directed64(r: f64, err: i32, mode: u32) -> f64 {
-    should_step(r, err, mode).map_or(r, |up| step64(r, up))
+/// A decoded operand worth `m * 2^e`, after denormals-are-zero.
+#[derive(Clone, Copy)]
+struct Num {
+    raw: u64,
+    neg: bool,
+    m: u128,
+    e: i32,
+    inf: bool,
+    nan: bool,
+    snan: bool,
+    denormal: bool,
 }
 
-fn narrow(x: f64, mode: u32) -> f32 {
-    let r = x as f32;
-    if x.is_nan() || x.is_infinite() {
-        return r;
-    }
-    let err = sign(x - r as f64);
-    should_step(r as f64, err, mode).map_or(r, |up| step32(r, up))
-}
-
-fn arithmetic(op: FloatOp, a: f64, b: f64, mode: u32) -> f64 {
-    let r = match op {
-        FloatOp::Add => a + b,
-        FloatOp::Sub => a - b,
-        FloatOp::Mul => a * b,
-        _ => a / b,
-    };
-    if mode == 0 || r.is_nan() {
-        return r;
-    }
-    let neg_b = if op == FloatOp::Sub { -b } else { b };
-    if a.is_infinite() || b.is_infinite() || a == 0.0 || b == 0.0 {
-        let cancels = matches!(op, FloatOp::Add | FloatOp::Sub)
-            && a.is_sign_negative() != neg_b.is_sign_negative();
-        return if r == 0.0 && cancels && mode == 1 {
-            -0.0
+fn decode(f: Format, raw: u64, daz: bool) -> Num {
+    let field = (raw >> (f.p - 1)) & f.exp_mask();
+    let frac = raw & ((1 << (f.p - 1)) - 1);
+    let special = field == f.exp_mask();
+    let subnormal = field == 0 && frac != 0;
+    let flush = subnormal && daz;
+    Num {
+        raw: if flush { raw & f.sign() } else { raw },
+        neg: raw & f.sign() != 0,
+        m: if flush {
+            0
+        } else if field == 0 {
+            frac as u128
         } else {
-            r
-        };
+            (frac | 1 << (f.p - 1)) as u128
+        },
+        e: f.emin + field.max(1) as i32 - 1,
+        inf: special && frac == 0,
+        nan: special && frac != 0,
+        snan: special && frac != 0 && frac & f.quiet() == 0,
+        denormal: subnormal && !daz,
     }
-    let err = if r.is_infinite() {
-        -sign(r)
+}
+
+fn with_sign(f: Format, neg: bool, b: u64) -> u64 {
+    if neg { b | f.sign() } else { b }
+}
+
+/// `sum >> shift` and where the dropped bits sit against half a unit.
+fn cut(sum: u128, shift: i32) -> (u128, Ordering, bool) {
+    if shift <= 0 {
+        (sum << -shift, Ordering::Less, false)
+    } else if shift > 128 {
+        (0, Ordering::Less, sum != 0)
     } else {
-        let (ma, ea) = frexp(a);
-        let (mb, eb) = frexp(b);
-        match op {
-            FloatOp::Add | FloatOp::Sub => {
-                let bb = r - a;
-                sign((a - (r - bb)) + (neg_b - bb))
-            }
-            FloatOp::Mul => {
-                let (p, e) = two_product(ma, mb);
-                sign((p - ldexp(r, -(ea + eb))) + e)
-            }
-            _ => {
-                let (p, e) = two_product(ldexp(r, eb - ea), mb);
-                sign((ma - p) - e) * sign(mb)
-            }
-        }
-    };
-    if r == 0.0 && err == 0 && mode == 1 {
-        return -0.0;
+        let q = if shift == 128 { 0 } else { sum >> shift };
+        let rem = sum & (u128::MAX >> (128 - shift));
+        (q, rem.cmp(&(1 << (shift - 1))), rem != 0)
     }
-    directed64(r, err, mode)
 }
 
-fn root(a: f64, mode: u32) -> f64 {
-    let r = a.sqrt();
-    if mode == 0 || r.is_nan() || a == 0.0 || a.is_infinite() {
-        return r;
-    }
-    let (mut m, mut e) = frexp(a);
-    if e.rem_euclid(2) == 1 {
-        m *= 2.0;
-        e -= 1;
-    }
-    let rr = ldexp(r, -e / 2);
-    let (p, err) = two_product(rr, rr);
-    directed64(r, sign((m - p) - err), mode)
-}
-
-fn integral(x: f64, mode: u32) -> f64 {
+fn rounds_up(mode: u32, neg: bool, q: u128, order: Ordering, inexact: bool) -> bool {
     match mode {
-        1 => x.floor(),
-        2 => x.ceil(),
-        3 => x.trunc(),
-        _ => x.round_ties_even(),
+        1 => inexact && neg,
+        2 => inexact && !neg,
+        3 => false,
+        _ => order == Ordering::Greater || order == Ordering::Equal && q & 1 == 1,
     }
 }
 
-/// Rounds `x * y + z` once. `p` is the precision in bits, `emin` the exponent of the smallest
-/// subnormal's unit and `emax` the largest exponent a `p`-bit integer significand can have.
-fn fma(bits: u8, x: u64, y: u64, z: u64, neg: u32, mode: u32) -> u64 {
-    use std::cmp::Ordering;
-    let (p, emin, emax): (u32, i32, i32) = if bits == 64 {
-        (53, -1074, 971)
-    } else {
-        (24, -149, 104)
+/// Rounds `sum * 2^base` (nonzero) into `f`, raising overflow, underflow and inexact.
+fn round(f: Format, neg: bool, sum: u128, base: i32, c: Control, flags: &mut u32) -> u64 {
+    let len = (128 - sum.leading_zeros()) as i32;
+    let top = base + len - f.p as i32;
+    let tiny = top < f.emin && {
+        let (q, order, inexact) = cut(sum, top - base);
+        !(top == f.emin - 1 && rounds_up(c.mode, neg, q, order, inexact) && q + 1 == 1 << f.p)
     };
-    let sign_bit = 1u64 << (bits - 1);
-    let exp_mask = (1u64 << (bits as u32 - p)) - 1;
-    let frac = (1u64 << (p - 1)) - 1;
-    let decode = |b: u64| -> (bool, u128, i32, u64) {
-        let e = (b >> (p - 1)) & exp_mask;
-        let f = b & frac;
-        let m = if e == 0 { f } else { f | 1 << (p - 1) };
-        (b & sign_bit != 0, m as u128, emin + e.max(1) as i32 - 1, e)
-    };
-    for b in [x, y, z] {
-        if (b >> (p - 1)) & exp_mask == exp_mask && b & frac != 0 {
-            return b | 1 << (p - 2);
+    let mut qe = top.max(f.emin);
+    let (mut q, order, inexact) = cut(sum, qe - base);
+    if rounds_up(c.mode, neg, q, order, inexact) {
+        q += 1;
+        if q == 1 << f.p {
+            q >>= 1;
+            qe += 1;
         }
     }
-    let default_nan = sign_bit | exp_mask << (p - 1) | 1 << (p - 2);
-    let inf = exp_mask << (p - 1);
-    let (sx, mx, ex, kx) = decode(x);
-    let (sy, my, ey, ky) = decode(y);
-    let (sz, mz, ez, kz) = decode(z);
-    let sp = sx ^ sy ^ (neg & 1 != 0);
-    let sz = sz ^ (neg & 2 != 0);
-    let signed = |s: bool, b: u64| if s { b | sign_bit } else { b };
-    let (ix, iy, iz) = (kx == exp_mask, ky == exp_mask, kz == exp_mask);
-    if ix || iy {
-        if mx == 0 || my == 0 || (iz && sz != sp) {
-            return default_nan;
-        }
-        return signed(sp, inf);
-    }
-    if iz {
-        return signed(sz, inf);
-    }
-    if mx == 0 || my == 0 {
-        return if mz != 0 {
-            signed(sz, z & !sign_bit)
-        } else {
-            signed(if sp == sz { sp } else { mode == 1 }, 0)
+    if qe > f.emax {
+        *flags |= OE | PE;
+        let to_inf = match c.mode {
+            1 => neg,
+            2 => !neg,
+            3 => false,
+            _ => true,
         };
+        return with_sign(f, neg, if to_inf { f.inf() } else { f.inf() - 1 });
     }
-    let product = mx * my;
-    let ep = ex + ey;
+    if tiny {
+        if c.ftz && c.unmasked & UE == 0 {
+            *flags |= UE | PE;
+            return with_sign(f, neg, 0);
+        }
+        if inexact || c.unmasked & UE != 0 {
+            *flags |= UE;
+        }
+    }
+    if inexact {
+        *flags |= PE;
+    }
+    with_sign(f, neg, (((qe - f.emin) as u64) << (f.p - 1)) + q as u64)
+}
+
+/// The quieted first NaN, raising invalid if any operand is signaling.
+fn nan_of(f: Format, ops: &[Num], flags: &mut u32) -> Option<u64> {
+    if ops.iter().any(|n| n.snan) {
+        *flags |= IE;
+    }
+    ops.iter().find(|n| n.nan).map(|n| n.raw | f.quiet())
+}
+
+fn denormals(ops: &[Num], flags: &mut u32) {
+    if ops.iter().any(|n| n.denormal) {
+        *flags |= DE;
+    }
+}
+
+/// Rounds `x * y + z` once; bit 0 of `neg` negates the product and bit 1 negates `z`.
+fn fused(f: Format, x: Num, y: Num, z: Num, neg: u32, c: Control, flags: &mut u32) -> u64 {
+    let sp = x.neg ^ y.neg ^ (neg & 1 != 0);
+    let sz = z.neg ^ (neg & 2 != 0);
+    if x.inf || y.inf {
+        if (!x.inf && x.m == 0) || (!y.inf && y.m == 0) || (z.inf && sz != sp) {
+            *flags |= IE;
+            return f.default_nan();
+        }
+        return with_sign(f, sp, f.inf());
+    }
+    if z.inf {
+        return with_sign(f, sz, f.inf());
+    }
+    if x.m == 0 || y.m == 0 {
+        if z.m != 0 {
+            return round(f, sz, z.m, z.e, c, flags);
+        }
+        return with_sign(f, if sp == sz { sp } else { c.mode == 1 }, 0);
+    }
+    let product = x.m * y.m;
+    let ep = x.e + y.e;
     let top = |m: u128, e: i32| e + (128 - m.leading_zeros()) as i32;
-    let base = if mz == 0 {
+    let base = if z.m == 0 {
         top(product, ep)
     } else {
-        top(product, ep).max(top(mz, ez))
+        top(product, ep).max(top(z.m, z.e))
     } - 116;
     let align = |m: u128, e: i32| -> u128 {
         let d = e - base;
@@ -440,12 +453,12 @@ fn fma(bits: u8, x: u64, y: u64, z: u64, neg: u32, mode: u32) -> u64 {
         } else if d >= 0 {
             m << d
         } else if -d >= 128 {
-            (m != 0) as u128
+            1
         } else {
             m >> -d | (m & ((1 << -d) - 1) != 0) as u128
         }
     };
-    let (a, b) = (align(product, ep), align(mz, ez));
+    let (a, b) = (align(product, ep), align(z.m, z.e));
     let (sum, negative) = if sp == sz {
         (a + b, sp)
     } else if a >= b {
@@ -454,62 +467,89 @@ fn fma(bits: u8, x: u64, y: u64, z: u64, neg: u32, mode: u32) -> u64 {
         (b - a, sz)
     };
     if sum == 0 {
-        return signed(mode == 1, 0);
+        return with_sign(f, c.mode == 1, 0);
     }
-    let len = (128 - sum.leading_zeros()) as i32;
-    let mut qe = (base + len - p as i32).max(emin);
-    let shift = qe - base;
-    let (mut q, order, inexact) = if shift <= 0 {
-        (sum << -shift, Ordering::Less, false)
-    } else if shift > 128 {
-        (0, Ordering::Less, true)
-    } else {
-        let q = if shift == 128 { 0 } else { sum >> shift };
-        let rem = sum & (u128::MAX >> (128 - shift));
-        (q, rem.cmp(&(1 << (shift - 1))), rem != 0)
-    };
-    let up = match mode {
-        1 => inexact && negative,
-        2 => inexact && !negative,
-        3 => false,
-        _ => order == Ordering::Greater || order == Ordering::Equal && q & 1 == 1,
-    };
-    if up {
-        q += 1;
-        if q == 1 << p {
-            q >>= 1;
-            qe += 1;
-        }
-    }
-    if qe > emax {
-        let to_inf = match mode {
-            1 => negative,
-            2 => !negative,
-            3 => false,
-            _ => true,
-        };
-        return signed(negative, if to_inf { inf } else { inf - 1 });
-    }
-    signed(negative, (((qe - emin) as u64) << (p - 1)) + q as u64)
+    round(f, negative, sum, base, c, flags)
 }
 
-fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
+fn normalized(n: Num) -> (u128, i32) {
+    let shift = n.m.leading_zeros() as i32 - 64;
+    (n.m << shift, n.e - shift)
+}
+
+fn divide(f: Format, a: Num, b: Num, c: Control, flags: &mut u32) -> u64 {
+    let neg = a.neg ^ b.neg;
+    if (a.inf && b.inf) || (a.m == 0 && !a.inf && b.m == 0 && !b.inf) {
+        *flags |= IE;
+        return f.default_nan();
+    }
+    if a.inf || (b.m == 0 && !b.inf) {
+        if !a.inf {
+            *flags |= ZE;
+        }
+        return with_sign(f, neg, f.inf());
+    }
+    if b.inf || a.m == 0 {
+        return with_sign(f, neg, 0);
+    }
+    let ((ma, ea), (mb, eb)) = (normalized(a), normalized(b));
+    let q = (ma << 63) / mb;
+    let sticky = (ma << 63) % mb != 0;
+    round(f, neg, q << 1 | sticky as u128, ea - eb - 64, c, flags)
+}
+
+fn square_root(f: Format, a: Num, c: Control, flags: &mut u32) -> u64 {
+    if a.m == 0 && !a.inf {
+        return with_sign(f, a.neg, 0);
+    }
+    if a.neg {
+        *flags |= IE;
+        return f.default_nan();
+    }
+    if a.inf {
+        return f.inf();
+    }
+    let (m, e) = normalized(a);
+    let (m, e) = if e % 2 != 0 { (m << 1, e - 1) } else { (m, e) };
+    let v = m << 62;
+    let r = v.isqrt();
+    let sticky = r * r != v;
+    round(
+        f,
+        false,
+        r << 1 | sticky as u128,
+        (e - 62) / 2 - 1,
+        c,
+        flags,
+    )
+}
+
+/// `n` rounded to an integer by `mode`: sign, magnitude and whether it was inexact.
+fn integer(n: Num, mode: u32) -> (bool, u128, bool) {
+    if n.e >= 0 {
+        return (n.neg, if n.e >= 64 { u128::MAX } else { n.m << n.e }, false);
+    }
+    let (mut q, order, inexact) = cut(n.m, -n.e);
+    if rounds_up(mode, n.neg, q, order, inexact) {
+        q += 1;
+    }
+    (n.neg, q, inexact)
+}
+
+/// Runs a float op whose last argument is the control word; the result ends with the
+/// exceptions it raised.
+fn exact(op: FloatOp, bits: u8, a: &[u32]) -> Result<Vec<u32>, String> {
+    let f = Format::of(bits);
     let w = if bits == 64 { 2 } else { 1 };
-    let word = |i: usize| -> u64 {
+    let c = Control::new(*a.last().expect("a control word"));
+    let raw = |i: usize| -> u64 {
         if bits == 64 {
             ((a[i + 1] as u64) << 32) | a[i] as u64
         } else {
             a[i] as u64
         }
     };
-    let nan = |b: u64| {
-        if bits == 64 {
-            f64::from_bits(b).is_nan()
-        } else {
-            f32::from_bits(b as u32).is_nan()
-        }
-    };
-    let quiet = |b: u64| if bits == 64 { b | 1 << 51 } else { b | 1 << 22 };
+    let num = |i: usize| decode(f, raw(i * w), c.daz);
     let out = |b: u64, bits: u8| -> Vec<u32> {
         if bits == 64 {
             vec![b as u32, (b >> 32) as u32]
@@ -517,121 +557,214 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
             vec![b as u32]
         }
     };
-    let get = |i: usize| -> f64 {
-        if bits == 64 {
-            f64::from_bits(word(i))
-        } else {
-            f32::from_bits(a[i]) as f64
-        }
-    };
-    if op == FloatOp::Fma {
-        let mode = a.get(3 * w + 1).copied().unwrap_or(0);
-        return out(
-            fma(bits, word(0), word(w), word(2 * w), a[3 * w], mode),
-            bits,
-        );
-    }
-    let binary = matches!(
-        op,
-        FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Div
-    );
-    let arity = match op {
-        _ if binary => 2,
-        FloatOp::Sqrt | FloatOp::Narrow => 1,
-        _ => 0,
-    };
-    let mode = if arity > 0 && a.len() > arity * w {
-        a[arity * w]
-    } else {
-        0
-    };
-    if arity > 0 {
-        for i in 0..arity {
-            if nan(word(i * w)) {
-                return if op == FloatOp::Narrow {
-                    let b = word(0);
-                    let mant = ((b >> 29) & 0x7F_FFFF) as u32 | 1 << 22;
-                    vec![(b >> 32) as u32 & 0x8000_0000 | 0x7F80_0000 | mant]
-                } else {
-                    out(quiet(word(i * w)), bits)
-                };
+    let mut flags = 0;
+    let fl = &mut flags;
+    let words = match op {
+        FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Fma => {
+            let constant = |neg: bool, m: u128, e: i32| Num {
+                raw: 0,
+                neg,
+                m,
+                e,
+                inf: false,
+                nan: false,
+                snan: false,
+                denormal: false,
+            };
+            let one = constant(false, 1 << (f.p - 1), 1 - f.p as i32);
+            let (x, y, z, neg) = match op {
+                FloatOp::Add => (num(0), one, num(1), 0),
+                FloatOp::Sub => (num(0), one, num(1), 2),
+                FloatOp::Mul => {
+                    let (x, y) = (num(0), num(1));
+                    let zero = constant(x.neg ^ y.neg, 0, f.emin);
+                    (x, y, zero, 0)
+                }
+                _ => (num(0), num(1), num(2), a[3 * w]),
+            };
+            let ops: &[Num] = match op {
+                FloatOp::Add | FloatOp::Sub => &[x, z],
+                FloatOp::Mul => &[x, y],
+                _ => &[x, y, z],
+            };
+            match nan_of(f, ops, fl) {
+                Some(n) => out(n, bits),
+                None => {
+                    denormals(ops, fl);
+                    out(fused(f, x, y, z, neg, c, fl), bits)
+                }
             }
         }
-    }
-    let put = |x: f64, mode: u32| -> Vec<u32> {
-        if bits == 64 {
-            let b = if x.is_nan() {
-                0xFFF8_0000_0000_0000
+        FloatOp::Div | FloatOp::Sqrt => {
+            let ops = if op == FloatOp::Div {
+                vec![num(0), num(1)]
             } else {
-                x.to_bits()
+                vec![num(0)]
             };
-            out(b, 64)
-        } else {
-            let x = narrow(x, mode);
-            vec![if x.is_nan() { 0xFFC0_0000 } else { x.to_bits() }]
+            match nan_of(f, &ops, fl) {
+                Some(n) => out(n, bits),
+                None => {
+                    denormals(&ops, fl);
+                    let r = if op == FloatOp::Div {
+                        divide(f, ops[0], ops[1], c, fl)
+                    } else {
+                        square_root(f, ops[0], c, fl)
+                    };
+                    out(r, bits)
+                }
+            }
         }
-    };
-    let (x, y) = (get(0), if a.len() >= 2 * w { get(w) } else { 0.0 });
-    let int = |x: f64, intbits: u32| -> Vec<u32> {
-        let limit = 2f64.powi(intbits as i32 - 1);
-        let v = if x.is_nan() || x < -limit || x >= limit {
-            i64::MIN >> (64 - intbits)
-        } else {
-            x as i64
-        };
-        let v = if intbits == 32 {
-            v as u32 as u64
-        } else {
-            v as u64
-        };
-        vec![v as u32, (v >> 32) as u32]
-    };
-    match op {
-        FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Div => {
-            put(arithmetic(op, x, y, mode), mode)
+        FloatOp::Min | FloatOp::Max => {
+            let (x, y) = (num(0), num(1));
+            if x.nan || y.nan {
+                *fl |= IE;
+                out(y.raw, bits)
+            } else {
+                denormals(&[x, y], fl);
+                let value = |n: Num| {
+                    if bits == 64 {
+                        f64::from_bits(n.raw)
+                    } else {
+                        f32::from_bits(n.raw as u32) as f64
+                    }
+                };
+                let pick_x = if op == FloatOp::Min {
+                    value(x) < value(y)
+                } else {
+                    value(x) > value(y)
+                };
+                out(if pick_x { x.raw } else { y.raw }, bits)
+            }
         }
-        FloatOp::Min if x < y => a[..w].to_vec(),
-        FloatOp::Max if x > y => a[..w].to_vec(),
-        FloatOp::Min | FloatOp::Max => a[w..2 * w].to_vec(),
-        FloatOp::Sqrt => put(root(x, mode), mode),
-        FloatOp::Compare => vec![match x.partial_cmp(&y) {
-            Some(std::cmp::Ordering::Greater) => 0,
-            Some(std::cmp::Ordering::Less) => 1,
-            Some(std::cmp::Ordering::Equal) => 2,
-            None => 3,
-        }],
+        FloatOp::Compare => {
+            let (x, y) = (num(0), num(1));
+            if x.nan || y.nan {
+                if x.snan || y.snan || c.signaling {
+                    *fl |= IE;
+                }
+                vec![3]
+            } else {
+                denormals(&[x, y], fl);
+                let value = |n: Num| {
+                    if bits == 64 {
+                        f64::from_bits(n.raw)
+                    } else {
+                        f32::from_bits(n.raw as u32) as f64
+                    }
+                };
+                vec![match value(x).partial_cmp(&value(y)) {
+                    Some(Ordering::Greater) => 0,
+                    Some(Ordering::Less) => 1,
+                    _ => 2,
+                }]
+            }
+        }
         FloatOp::FromInt => {
             let v = if a[2] == 64 {
                 ((a[1] as u64) << 32 | a[0] as u64) as i64
             } else {
                 a[0] as i32 as i64
             };
-            let mode = a.get(3).copied().unwrap_or(0);
-            if bits == 64 {
-                let r = v as f64;
-                let err = (v as i128 - r as i128).signum() as i32;
-                out(directed64(r, err, mode).to_bits(), 64)
+            if v == 0 {
+                out(0, bits)
             } else {
-                let r = v as f32;
-                let err = (v as i128 - r as i128).signum() as i32;
-                let r = should_step(r as f64, err, mode).map_or(r, |up| step32(r, up));
-                vec![r.to_bits()]
+                out(round(f, v < 0, v.unsigned_abs() as u128, 0, c, fl), bits)
             }
         }
-        FloatOp::Truncate => int(x.trunc(), a[w]),
-        FloatOp::Round => int(integral(x, a.get(w + 1).copied().unwrap_or(0)), a[w]),
-        FloatOp::Integral if nan(word(0)) => out(quiet(word(0)), bits),
-        FloatOp::Integral => put(integral(x, a[w]), 0),
-        FloatOp::Widen if nan(word(0)) => {
-            let mant = (a[0] | 1 << 22) as u64 & 0x7F_FFFF;
-            out(
-                ((a[0] as u64 & 0x8000_0000) << 32) | 0x7FF0_0000_0000_0000 | mant << 29,
-                64,
-            )
+        FloatOp::Truncate | FloatOp::Round => {
+            let n = num(0);
+            let intbits = a[w];
+            let mode = if op == FloatOp::Truncate { 3 } else { c.mode };
+            let (neg, q, inexact) = integer(n, mode);
+            let limit = 1u128 << (intbits - 1);
+            let v = if n.nan || n.inf || q > limit || (q == limit && !neg) {
+                *fl |= IE;
+                i64::MIN >> (64 - intbits)
+            } else {
+                if inexact {
+                    *fl |= PE;
+                }
+                if neg {
+                    (q as i64).wrapping_neg()
+                } else {
+                    q as i64
+                }
+            };
+            let v = if intbits == 32 {
+                v as u32 as u64
+            } else {
+                v as u64
+            };
+            vec![v as u32, (v >> 32) as u32]
         }
-        FloatOp::Widen => out(x.to_bits(), 64),
-        FloatOp::Narrow => vec![narrow(x, mode).to_bits()],
-        FloatOp::Fma => unreachable!("handled above"),
+        FloatOp::Integral => {
+            let n = num(0);
+            if n.nan {
+                if n.snan {
+                    *fl |= IE;
+                }
+                out(n.raw | f.quiet(), bits)
+            } else if n.inf || n.m == 0 || n.e >= 0 {
+                out(n.raw, bits)
+            } else {
+                let (neg, q, inexact) = integer(n, c.mode);
+                if inexact && !c.exact {
+                    *fl |= PE;
+                }
+                let r = if q == 0 {
+                    with_sign(f, neg, 0)
+                } else {
+                    round(f, neg, q, 0, c, &mut 0)
+                };
+                out(r, bits)
+            }
+        }
+        FloatOp::Widen | FloatOp::Narrow => {
+            let (to, to_bits) = if op == FloatOp::Widen {
+                (F64, 64)
+            } else {
+                (F32, 32)
+            };
+            let n = num(0);
+            if n.nan {
+                if n.snan {
+                    *fl |= IE;
+                }
+                let payload = (n.raw | f.quiet()) & (f.quiet() * 2 - 1);
+                let payload = if to.p > f.p {
+                    payload << (to.p - f.p)
+                } else {
+                    payload >> (f.p - to.p)
+                };
+                out(with_sign(to, n.neg, to.inf() | payload), to_bits)
+            } else if n.inf {
+                out(with_sign(to, n.neg, to.inf()), to_bits)
+            } else if n.m == 0 {
+                out(with_sign(to, n.neg, 0), to_bits)
+            } else {
+                denormals(&[n], fl);
+                out(round(to, n.neg, n.m, n.e, c, fl), to_bits)
+            }
+        }
+    };
+    let flags = if flags & (IE | ZE) != 0 {
+        flags & !DE
+    } else {
+        flags
+    };
+    if flags & c.unmasked != 0 {
+        return Err("lasm: floating-point exception".to_string());
+    }
+    let mut words = words;
+    words.push(flags);
+    Ok(words)
+}
+
+fn float(op: FloatOp, bits: u8, a: &[u32]) -> Result<Vec<u32>, String> {
+    if a.len() > op.operands(bits) {
+        exact(op, bits, a)
+    } else {
+        exact(op, bits, &[a, &[0]].concat())
     }
 }
 
@@ -716,7 +849,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
             args,
         } => {
             let args: Vec<u32> = args.iter().map(|&v| val(m, v)).collect();
-            for (d, v) in dst.iter().zip(float(*op, *bits, &args)) {
+            for (d, v) in dst.iter().zip(float(*op, *bits, &args)?) {
                 m.r[d.0 as usize] = v;
             }
         }

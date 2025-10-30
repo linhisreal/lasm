@@ -26,7 +26,7 @@ const RDX: u8 = 4;
 pub const RSP: u8 = 8;
 const RBP: u8 = 10;
 pub const MXCSR: u8 = 102;
-pub const ROUNDING: u8 = 103;
+pub const CONTROL: u8 = 103;
 const YMM_UPPER: u8 = 104;
 const FIRST_TEMP: u8 = 168;
 const LAST_TEMP: u8 = 255;
@@ -711,8 +711,8 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
     let mut builder = BlockBuilder::default();
     let symbols = &layout.symbols;
     let plan = flags::analyze(items)?;
-    let rounding = items.iter().any(|item| {
-        matches!(&item.kind, ItemKind::Instr { mnemonic, .. } if mnemonic.ends_with("ldmxcsr"))
+    let mxcsr = items.iter().any(|item| {
+        matches!(&item.kind, ItemKind::Instr { mnemonic, .. } if mnemonic.ends_with("mxcsr"))
     });
     let mut next_pc = TEXT_BASE;
     let pcs: Vec<Addr> = items
@@ -768,7 +768,7 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
                     items,
                     reads: plan.readers.get(&index).copied(),
                     snapshot: plan.snapshot.contains(&index),
-                    rounding,
+                    mxcsr,
                     previous: plan.previous.get(&index).copied().flatten(),
                     extra: None,
                     pcs: &pcs,
@@ -858,8 +858,9 @@ pub struct Lowerer<'a> {
     items: &'a [Item],
     reads: Option<(usize, bool)>,
     pub snapshot: bool,
-    /// Whether the program loads MXCSR, so float ops read the rounding mode from its slot.
-    pub rounding: bool,
+    /// Whether the program touches MXCSR, so float ops take the control word and record the
+    /// exceptions they raise.
+    pub mxcsr: bool,
     previous: Option<usize>,
     extra: Option<Block>,
     pcs: &'a [Addr],

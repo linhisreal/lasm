@@ -1,11 +1,11 @@
 use std::collections::{HashMap, HashSet};
 
 use lasm_ir::{
-    Addr, Arch, BinOp, Block, Cond, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator,
-    Value,
+    Addr, Arch, BinOp, Block, Cond, DATA_BASE, Diagnostic, Op, Program, Reg, Slot, SlotKind,
+    Source, TEXT_BASE, Terminator, Value, source_text,
 };
 
-use crate::parser::{Item, ItemKind, Operand};
+use crate::parser::{ABI, Item, ItemKind, Operand};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Section {
@@ -19,7 +19,7 @@ struct Layout {
     block_starts: HashSet<Addr>,
 }
 
-pub fn lower(items: &[Item]) -> Result<Program, Diagnostic> {
+pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
     let items = &resolve_local_labels(items)?;
     let layout = layout(items)?;
     let mut data = Vec::new();
@@ -27,6 +27,8 @@ pub fn lower(items: &[Item]) -> Result<Program, Diagnostic> {
     let mut section = Section::Text;
     let mut pc = TEXT_BASE;
     let mut builder = BlockBuilder::default();
+    let lines: Vec<&str> = src.lines().collect();
+    let mut sources = Vec::new();
 
     for item in items {
         match &item.kind {
@@ -63,7 +65,14 @@ pub fn lower(items: &[Item]) -> Result<Program, Diagnostic> {
                     symbols: Some(&layout.symbols),
                     pc,
                 };
-                let (ops, term) = lower_instr(&ctx, mnemonic, operands)?;
+                let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
+                ops.insert(0, Op::Source(sources.len() as u32));
+                sources.push(Source {
+                    addr: pc,
+                    line: item.line,
+                    text: source_text(lines.get(item.line as usize - 1).copied().unwrap_or("")),
+                    note: None,
+                });
                 builder.push(pc, ops, term);
                 pc += 4;
             }
@@ -81,6 +90,15 @@ pub fn lower(items: &[Item]) -> Result<Program, Diagnostic> {
         data,
         bss_size,
         blocks: builder.blocks,
+        slots: ABI
+            .iter()
+            .map(|name| Slot {
+                name: name.to_string(),
+                kind: SlotKind::Register,
+            })
+            .collect(),
+        sources,
+        exit: Reg(10),
     })
 }
 
@@ -678,7 +696,10 @@ fn lower_instr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Di
         }
         "ecall" => {
             ctx.expect_count(ops, &[0])?;
-            none(vec![Op::Syscall])
+            none(vec![Op::Syscall {
+                reads: [10, 11, 12, 13, 14, 15, 17].map(Reg).to_vec(),
+                writes: vec![Reg(10)],
+            }])
         }
         "lui" => {
             ctx.expect_count(ops, &[2])?;
@@ -863,9 +884,17 @@ mod tests {
 
     use crate::compile;
 
+    fn code(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
+        let mut p = compile(src)?;
+        for b in &mut p.blocks {
+            b.ops.retain(|o| !matches!(o, Op::Source(_)));
+        }
+        Ok(p)
+    }
+
     #[test]
     fn straight_line_is_one_block() {
-        let p = compile("main: li a0, 1\naddi a0, a0, 2\nret").unwrap();
+        let p = code("main: li a0, 1\naddi a0, a0, 2\nret").unwrap();
         assert_eq!(p.blocks.len(), 1);
         assert_eq!(p.blocks[0].addr, 0x8000_0000);
         assert_eq!(p.blocks[0].ops.len(), 2);
@@ -881,7 +910,7 @@ mod tests {
 
     #[test]
     fn x0_writes_dropped() {
-        let p = compile("addi x0, x0, 5\nmv a0, x0").unwrap();
+        let p = code("addi x0, x0, 5\nmv a0, x0").unwrap();
         assert_eq!(
             p.blocks[0].ops,
             vec![Op::Mov {
@@ -893,7 +922,7 @@ mod tests {
 
     #[test]
     fn branch_splits_blocks() {
-        let p = compile("loop: addi t0, t0, -1\nbnez t0, loop\nret").unwrap();
+        let p = code("loop: addi t0, t0, -1\nbnez t0, loop\nret").unwrap();
         assert_eq!(p.blocks.len(), 2);
         assert_eq!(
             p.blocks[0].term,
@@ -910,7 +939,7 @@ mod tests {
 
     #[test]
     fn call_sets_return_address() {
-        let p = compile("main: call f\nret\nf: ret").unwrap();
+        let p = code("main: call f\nret\nf: ret").unwrap();
         assert_eq!(
             p.blocks[0],
             Block {
@@ -926,7 +955,7 @@ mod tests {
 
     #[test]
     fn la_and_data() {
-        let p = compile(".data\nmsg: .asciz \"hi\"\n.text\nmain: la a0, msg").unwrap();
+        let p = code(".data\nmsg: .asciz \"hi\"\n.text\nmain: la a0, msg").unwrap();
         assert_eq!(p.data, b"hi\0");
         assert_eq!(
             p.blocks[0].ops,
@@ -940,7 +969,7 @@ mod tests {
     #[test]
     fn hi_lo_resolve() {
         let src = ".data\n.zero 0x800\nx: .word 1\n.text\nlui a0, %hi(x)\naddi a0, a0, %lo(x)";
-        let p = compile(src).unwrap();
+        let p = code(src).unwrap();
         assert_eq!(
             p.blocks[0].ops[0],
             Op::Mov {
@@ -956,32 +985,32 @@ mod tests {
 
     #[test]
     fn undefined_label_errors() {
-        let err = compile("j nowhere").unwrap_err();
+        let err = code("j nowhere").unwrap_err();
         assert_eq!((err.line, err.col), (1, 3));
     }
 
     #[test]
     fn unknown_mnemonic_errors() {
-        let err = compile("frob a0").unwrap_err();
+        let err = code("frob a0").unwrap_err();
         assert_eq!((err.line, err.col), (1, 1));
         assert!(err.message.contains("frob"), "{}", err.message);
     }
 
     #[test]
     fn addi_range_errors() {
-        let err = compile("addi a0, a0, 2048").unwrap_err();
+        let err = code("addi a0, a0, 2048").unwrap_err();
         assert_eq!((err.line, err.col), (1, 14));
     }
 
     #[test]
     fn wrong_operand_count_errors() {
-        let err = compile("add a0, a1").unwrap_err();
+        let err = code("add a0, a1").unwrap_err();
         assert_eq!((err.line, err.col), (1, 1));
     }
 
     #[test]
     fn final_branch_falls_into_end_of_text() {
-        let p = compile("main: bnez zero, main").unwrap();
+        let p = code("main: bnez zero, main").unwrap();
         let last = p.blocks.last().unwrap();
         assert_eq!(
             (last.addr, &last.term),
@@ -991,11 +1020,11 @@ mod tests {
 
     #[test]
     fn data_values_must_fit() {
-        let err = compile(".data\n.byte 1, 300").unwrap_err();
+        let err = code(".data\n.byte 1, 300").unwrap_err();
         assert_eq!((err.line, err.col), (2, 10));
-        assert!(compile(".data\n.half 70000").is_err());
-        assert!(compile(".data\n.word 0x100000000").is_err());
-        let p = compile(".data\n.byte -1, 255\n.half -32768, 65535").unwrap();
+        assert!(code(".data\n.half 70000").is_err());
+        assert!(code(".data\n.word 0x100000000").is_err());
+        let p = code(".data\n.byte -1, 255\n.half -32768, 65535").unwrap();
         assert_eq!(p.data, [0xFF, 0xFF, 0x00, 0x80, 0xFF, 0xFF]);
     }
 
@@ -1003,7 +1032,7 @@ mod tests {
     fn symbol_offsets_resolve() {
         let src = ".data\nmsg: .ascii \"hello\"\n.word msg+4\n.text\nla a0, msg+1\n\
                    lui a1, %hi(msg+2)\naddi a1, a1, %lo(msg-1)";
-        let p = compile(src).unwrap();
+        let p = code(src).unwrap();
         assert_eq!(&p.data[5..], &0x1004u32.to_le_bytes());
         assert_eq!(
             p.blocks[0].ops[0],
@@ -1027,7 +1056,7 @@ mod tests {
 
     #[test]
     fn numeric_local_labels_resolve() {
-        let p = compile("1: addi t0, t0, -1\nbnez t0, 1b\nj 1f\n1: ret").unwrap();
+        let p = code("1: addi t0, t0, -1\nbnez t0, 1b\nj 1f\n1: ret").unwrap();
         let Terminator::Branch { target, .. } = p.blocks[0].term else {
             panic!()
         };
@@ -1037,20 +1066,20 @@ mod tests {
 
     #[test]
     fn missing_local_label_errors() {
-        let err = compile("1: nop\nj 1f").unwrap_err();
+        let err = code("1: nop\nj 1f").unwrap_err();
         assert_eq!((err.line, err.col), (2, 3));
     }
 
     #[test]
     fn oversized_bss_errors() {
         let src = ".bss\n".to_string() + &".zero 0x10000000\n".repeat(16);
-        let err = compile(&src).unwrap_err();
+        let err = code(&src).unwrap_err();
         assert!(err.message.contains("too large"), "{}", err.message);
     }
 
     #[test]
     fn jalr_links_after_reading_target() {
-        let p = compile("jalr ra, 0(ra)").unwrap();
+        let p = code("jalr ra, 0(ra)").unwrap();
         assert_eq!(
             p.blocks[0].term,
             Terminator::JumpIndirect {
@@ -1059,5 +1088,39 @@ mod tests {
                 link: Some((Reg(1), 0x8000_0004))
             }
         );
+    }
+
+    #[test]
+    fn syscall_lists_abi_registers() {
+        let p = compile("main: li a7, 64\necall\nret").unwrap();
+        let call = p.blocks[0].ops.iter().find_map(|o| match o {
+            Op::Syscall { reads, writes } => Some((reads.clone(), writes.clone())),
+            _ => None,
+        });
+        let regs = |s: &[u8]| s.iter().map(|&r| Reg(r)).collect::<Vec<_>>();
+        assert_eq!(
+            call,
+            Some((regs(&[10, 11, 12, 13, 14, 15, 17]), regs(&[10])))
+        );
+    }
+
+    #[test]
+    fn slots_are_named() {
+        let p = compile("main: ret").unwrap();
+        let names: Vec<&str> = p.slots.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names[..3], ["zero", "ra", "sp"]);
+        assert_eq!(names[10], "a0");
+        assert_eq!(names[31], "t6");
+        assert_eq!(p.slots.len(), 32);
+        assert_eq!(p.exit, Reg(10));
+    }
+
+    #[test]
+    fn sources_mark_each_instruction() {
+        let p = compile("main:\n\taddi\ta0, a0, 1\n  ret").unwrap();
+        let first = p.sources.first().unwrap();
+        assert_eq!((first.addr, first.line), (0x8000_0000, 2));
+        assert_eq!(first.text, "addi a0, a0, 1");
+        assert_eq!(p.blocks[0].ops[0], Op::Source(0));
     }
 }

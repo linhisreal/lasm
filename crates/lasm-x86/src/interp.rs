@@ -801,7 +801,8 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
             let bytes = val(m, *src).to_le_bytes();
             m.mem[at..at + size].copy_from_slice(&bytes[..size]);
         }
-        Op::Syscall => {
+        Op::Source(_) => {}
+        Op::Syscall { .. } => {
             let arg = |i: usize| m.r[[14, 12, 4][i]];
             match m.r[0] {
                 1 => {

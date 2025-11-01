@@ -261,7 +261,11 @@ pub enum Op {
         offset: i32,
         size: u8,
     },
-    Syscall,
+    /// The runtime's syscall, which reads the `reads` slots and writes the `writes` slots.
+    Syscall {
+        reads: Vec<Reg>,
+        writes: Vec<Reg>,
+    },
     Set {
         dst: Reg,
         cond: Cond,
@@ -295,6 +299,8 @@ pub enum Op {
         args: Vec<Value>,
     },
     Trap(String),
+    /// Marks where the ops of `Program::sources[n]` begin; does nothing when run.
+    Source(u32),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -324,6 +330,29 @@ pub struct Block {
     pub term: Terminator,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotKind {
+    /// Kept across blocks.
+    Register,
+    /// Written and read within one block.
+    Temp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Slot {
+    pub name: String,
+    pub kind: SlotKind,
+}
+
+/// A source instruction: its address, line (0 for built-in code), text and what it does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Source {
+    pub addr: Addr,
+    pub line: u32,
+    pub text: String,
+    pub note: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Program {
     pub arch: Arch,
@@ -331,4 +360,14 @@ pub struct Program {
     pub data: Vec<u8>,
     pub bss_size: u32,
     pub blocks: Vec<Block>,
+    /// Every slot the program may use, indexed by `Reg`.
+    pub slots: Vec<Slot>,
+    pub sources: Vec<Source>,
+    /// The slot holding the exit code when the program returns to address 0.
+    pub exit: Reg,
+}
+
+/// A source line as a comment shows it: trimmed, with runs of whitespace as one space.
+pub fn source_text(line: &str) -> String {
+    line.split_whitespace().collect::<Vec<_>>().join(" ")
 }

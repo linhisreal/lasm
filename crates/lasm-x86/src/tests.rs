@@ -2120,3 +2120,31 @@ fn sources_mark_each_instruction() {
     assert_eq!(first.text, "movl $1, %eax # one");
     assert_eq!(p.sources[marks[1] as usize].text, "ret");
 }
+
+fn corpus() -> Vec<(String, String)> {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/programs/x86_64");
+    let mut files: Vec<_> = [root.to_string(), format!("{root}/c")]
+        .iter()
+        .flat_map(|dir| std::fs::read_dir(dir).unwrap())
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "s"))
+        .collect();
+    files.sort();
+    files
+        .into_iter()
+        .map(|p| {
+            (
+                p.display().to_string(),
+                std::fs::read_to_string(&p).unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn every_program_passes_the_checker() {
+    for (name, src) in corpus() {
+        let p = compile(&src).unwrap_or_else(|e| panic!("{name}: {e}"));
+        lasm_ir::check::check(&p).unwrap_or_else(|e| panic!("{name}: {e}"));
+    }
+}

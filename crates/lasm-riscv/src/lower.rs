@@ -1123,4 +1123,20 @@ mod tests {
         assert_eq!(first.text, "addi a0, a0, 1");
         assert_eq!(p.blocks[0].ops[0], Op::Source(0));
     }
+
+    #[test]
+    fn every_program_passes_the_checker() {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/programs");
+        let mut count = 0;
+        for entry in std::fs::read_dir(root).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|x| x != "s") {
+                continue;
+            }
+            let p = compile(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            lasm_ir::check::check(&p).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            count += 1;
+        }
+        assert!(count > 0);
+    }
 }

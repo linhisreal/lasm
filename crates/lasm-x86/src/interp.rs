@@ -21,6 +21,7 @@ impl Machine {
 
 pub fn run(src: &str) -> Result<Machine, String> {
     let program = crate::compile(src).map_err(|d| d.to_string())?;
+    lasm_ir::check::check(&program)?;
     execute(&program)
 }
 

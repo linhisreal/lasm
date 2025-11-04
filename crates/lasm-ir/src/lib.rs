@@ -1,4 +1,5 @@
 pub mod check;
+pub mod opt;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{line}:{col}: {message}")]

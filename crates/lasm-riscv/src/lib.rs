@@ -1,3 +1,4 @@
+mod describe;
 mod lexer;
 mod lower;
 pub mod parser;

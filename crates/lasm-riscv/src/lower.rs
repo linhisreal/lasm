@@ -71,7 +71,7 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
                     addr: pc,
                     line: item.line,
                     text: source_text(lines.get(item.line as usize - 1).copied().unwrap_or("")),
-                    note: None,
+                    note: crate::describe::describe(mnemonic, operands),
                 });
                 builder.push(pc, ops, term);
                 pc += 4;
@@ -1138,5 +1138,34 @@ mod tests {
             count += 1;
         }
         assert!(count > 0);
+    }
+
+    #[test]
+    fn instructions_are_described() {
+        let note = |instr: &str| {
+            let p = compile(&format!("main:\n{instr}\nl: ret\n.data\nx: .word 0")).unwrap();
+            p.sources[0].note.clone()
+        };
+        for (instr, want) in [
+            ("addi a0, a0, 1", "a0 = a0 + 1"),
+            ("add a0, a1, a2", "a0 = a1 + a2"),
+            ("sub t0, t1, t2", "t0 = t1 - t2"),
+            ("mul a0, a0, a1", "a0 = a0 * a1"),
+            ("slli a0, a1, 2", "a0 = a1 << 2"),
+            ("srai a0, a1, 2", "a0 = a1 >> 2 (signed)"),
+            ("li a7, 64", "a7 = 64"),
+            ("mv a0, s1", "a0 = s1"),
+            ("la a1, x", "a1 = &x"),
+            ("lw a0, 8(sp)", "a0 = [sp + 8]"),
+            ("sw a0, -4(sp)", "[sp - 4] = a0"),
+            ("beq a0, zero, l", "if a0 == zero goto l"),
+            ("bltu a0, a1, l", "if a0 < a1 (unsigned) goto l"),
+            ("j l", "goto l"),
+            ("call l", "call l"),
+            ("ret", "return"),
+            ("ecall", "syscall a7"),
+        ] {
+            assert_eq!(note(instr).as_deref(), Some(want), "{instr}");
+        }
     }
 }

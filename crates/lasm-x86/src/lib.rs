@@ -1,3 +1,4 @@
+mod describe;
 mod flags;
 #[cfg(test)]
 mod interp;

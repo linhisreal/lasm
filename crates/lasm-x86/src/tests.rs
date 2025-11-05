@@ -2178,3 +2178,14 @@ fn instructions_are_described() {
     }
     assert_eq!(note("pshufb %xmm1, %xmm0"), None);
 }
+
+#[test]
+fn optimized_programs_behave_the_same() {
+    for (name, src) in corpus() {
+        if let Err(e) = run(&src)
+            && e.contains("optimized run differs")
+        {
+            panic!("{name}: {e}");
+        }
+    }
+}

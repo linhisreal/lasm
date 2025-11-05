@@ -423,6 +423,8 @@ pub struct Program {
     /// Every slot the program may use, indexed by `Reg`.
     pub slots: Vec<Slot>,
     pub sources: Vec<Source>,
+    /// Text labels in source order, numeric labels by their number.
+    pub labels: Vec<(Addr, String)>,
     /// The slot holding the exit code when the program returns to address 0.
     pub exit: Reg,
 }

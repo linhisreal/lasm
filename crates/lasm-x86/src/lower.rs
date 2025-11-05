@@ -759,6 +759,7 @@ fn emit(
     text: &dyn Fn(usize, u32) -> String,
 ) -> Result<Program, Diagnostic> {
     let mut sources = Vec::new();
+    let mut labels = Vec::new();
     let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
     let mut data = Vec::new();
@@ -787,7 +788,16 @@ fn emit(
         }
         let section = sections.current;
         match &item.kind {
-            ItemKind::Label(_) => {}
+            ItemKind::Label(name) => {
+                if section == Section::Text {
+                    labels.push((
+                        pc,
+                        name.split_once('#')
+                            .map_or(name.as_str(), |(n, _)| n)
+                            .to_string(),
+                    ));
+                }
+            }
             ItemKind::Directive { name, args } => {
                 if common(item, name, args)?.is_some() {
                     continue;
@@ -883,6 +893,7 @@ fn emit(
         blocks: builder.blocks,
         slots: slots(),
         sources,
+        labels,
         exit: Reg(0),
     })
 }

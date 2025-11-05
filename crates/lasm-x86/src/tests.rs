@@ -2121,6 +2121,19 @@ fn sources_mark_each_instruction() {
     assert_eq!(p.sources[marks[1] as usize].text, "ret");
 }
 
+#[test]
+fn text_labels_are_recorded() {
+    let p = compile(".data\nx: .long 1\n.text\nmain:\n1: decl %eax\n  jnz 1b\nret").unwrap();
+    let user: Vec<_> = p.labels.iter().take(2).cloned().collect();
+    assert_eq!(
+        user,
+        [
+            (0x8000_0000, "main".to_string()),
+            (0x8000_0000, "1".to_string())
+        ]
+    );
+}
+
 fn corpus() -> Vec<(String, String)> {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/programs/x86_64");
     let mut files: Vec<_> = [root.to_string(), format!("{root}/c")]

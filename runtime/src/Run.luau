@@ -132,7 +132,12 @@ local function run(program: Program, options: RunOptions?): RunResult
 				yield()
 			end
 		end
-		-- Returning from main lands on address 0, the initial return address.
+		-- Returning from main lands on address 0, the initial return address. Block 0, when the
+		-- program has one, stores registers held in locals back into regs.
+		local exit = blocks[0]
+		if exit then
+			exit()
+		end
 		exitCode = Int32.signed(regs[setup.exit])
 	end)
 	flush()

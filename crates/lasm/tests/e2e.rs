@@ -68,40 +68,119 @@ fn programs_produce_expected_output() {
         count += 1;
         let name = format!("{arch}-{}", input.file_stem().unwrap().to_string_lossy());
         let output = out_dir.join(format!("{name}.luau"));
-        let built = build_for(arch, &input, &output);
-        if !built.status.success() {
-            failures.push(format!(
-                "{name}: build failed: {}",
-                String::from_utf8_lossy(&built.stderr)
-            ));
-            continue;
-        }
+        for flags in [&[][..], &["--no-opt"]] {
+            let name = format!("{name}{}", flags.join(""));
+            let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+                .arg("build")
+                .arg(&input)
+                .args(["--arch", arch, "--quiet", "-o"])
+                .arg(&output)
+                .args(flags)
+                .output()
+                .unwrap();
+            if !built.status.success() {
+                failures.push(format!(
+                    "{name}: build failed: {}",
+                    String::from_utf8_lossy(&built.stderr)
+                ));
+                continue;
+            }
 
-        let ran = Command::new("lune")
-            .args(["run", "runtime/tests/run-program"])
-            .arg(&output)
-            .current_dir(&root)
-            .output()
-            .expect("could not start `lune`; install the tools with `rokit install`");
-        let stdout = String::from_utf8_lossy(&ran.stdout);
-        let expected = fs::read_to_string(expected_output(&input)).unwrap_or_default();
-        if stdout != expected {
-            failures.push(format!(
-                "{name}: stdout {stdout:?}, expected {expected:?}; stderr: {}",
-                String::from_utf8_lossy(&ran.stderr)
-            ));
-        }
-        let want = expected_exit_code(&fs::read_to_string(&input).unwrap());
-        if ran.status.code() != Some(want) {
-            failures.push(format!(
-                "{name}: exit code {:?}, expected {want}",
-                ran.status.code()
-            ));
+            let ran = Command::new("lune")
+                .args(["run", "runtime/tests/run-program"])
+                .arg(&output)
+                .current_dir(&root)
+                .output()
+                .expect("could not start `lune`; install the tools with `rokit install`");
+            let stdout = String::from_utf8_lossy(&ran.stdout);
+            let expected = fs::read_to_string(expected_output(&input)).unwrap_or_default();
+            if stdout != expected {
+                failures.push(format!(
+                    "{name}: stdout {stdout:?}, expected {expected:?}; stderr: {}",
+                    String::from_utf8_lossy(&ran.stderr)
+                ));
+            }
+            let want = expected_exit_code(&fs::read_to_string(&input).unwrap());
+            if ran.status.code() != Some(want) {
+                failures.push(format!(
+                    "{name}: exit code {:?}, expected {want}",
+                    ran.status.code()
+                ));
+            }
         }
     }
 
     assert!(count > 0, "no programs found in tests/programs");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn build_with(input: &Path, output: &Path, flags: &[&str]) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_lasm"))
+        .arg("build")
+        .arg(input)
+        .args(["--arch", "riscv", "-o"])
+        .arg(output)
+        .args(flags)
+        .output()
+        .unwrap()
+}
+
+fn sample(dir: &str) -> (PathBuf, PathBuf) {
+    let dir = std::env::temp_dir().join(dir);
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("x.s");
+    fs::write(&input, "main:\n    li t0, 3\n    addi a0, t0, 4\n    ret\n").unwrap();
+    (input, dir.join("y.luau"))
+}
+
+#[test]
+fn build_reports_stats() {
+    let (input, output) = sample("lasm-e2e-report");
+    let built = build_with(&input, &output, &[]);
+    assert!(built.status.success());
+    let stderr = String::from_utf8_lossy(&built.stderr);
+    let line = stderr.strip_suffix(" ms\n").expect(&stderr);
+    let (head, rest) = line.split_once(": ").expect(&stderr);
+    assert!(
+        head.contains("x.s -> ") && head.ends_with("y.luau"),
+        "{stderr}"
+    );
+    assert!(
+        rest.starts_with("3 instructions, 1 block, 31 lines, "),
+        "{stderr}"
+    );
+    assert!(
+        rest.contains(" lines, ") && rest.contains(" KB before cleanup), "),
+        "{stderr}"
+    );
+    let plain = build_with(&input, &output, &["--no-opt"]);
+    assert!(!String::from_utf8_lossy(&plain.stderr).contains("before cleanup"));
+}
+
+#[test]
+fn quiet_build_prints_nothing() {
+    let (input, output) = sample("lasm-e2e-quiet");
+    let built = build_with(&input, &output, &["--quiet"]);
+    assert!(built.status.success());
+    assert!(
+        built.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+}
+
+#[test]
+fn switches_change_the_output() {
+    let (input, output) = sample("lasm-e2e-switches");
+    let read = |flags: &[&str]| {
+        assert!(build_with(&input, &output, flags).status.success());
+        fs::read_to_string(&output).unwrap()
+    };
+    let (full, plain, bare) = (read(&[]), read(&["--no-opt"]), read(&["--no-comments"]));
+    assert!(plain.contains("t0 = 3"), "{plain}");
+    assert_ne!(full, plain);
+    assert!(full.contains("-- 0x80000000 x.s:2  li t0, 3"), "{full}");
+    assert!(!bare.contains("-- 0x8"), "{bare}");
 }
 
 #[test]

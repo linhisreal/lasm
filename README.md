@@ -27,8 +27,12 @@ Run it in Roblox Studio: start `rojo serve`, connect from the Rojo plugin and pr
 ## CLI
 
 ```
-lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>)
+lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>) [--quiet] [--no-opt] [--no-comments]
 ```
+
+Each build prints one line to stderr, such as `sum-O2.s -> sum-O2.luau: 51 instructions, 9 blocks, 292 lines, 10 KB (13 KB before cleanup), 4 ms`. `--quiet` turns it off.
+
+The compiler cleans up the generated code: it folds constants, forwards copies and drops writes nothing reads. `--no-opt` skips that. The output is commented with each block's labels and each source instruction, with its address, line and a short note on what it does (`-- 0x80000000 hello.s:7  li a0, 1  a0 = 1`); `--no-comments` leaves those out.
 
 Errors point at the source: `bad.s:2:18: error: immediate 5000 is outside -2048..=2047`.
 

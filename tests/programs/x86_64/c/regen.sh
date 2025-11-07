@@ -6,7 +6,7 @@ for src in *.c; do
     name=${src%.c}
     exit_line=$(head -n 1 "$src" | sed -n 's|^// exit: |# exit: |p')
     flags=$(sed -n 's|^// flags: ||p' "$src")
-    for opt in O0 O2; do
+    for opt in O0 O1 O2 O3 Os; do
         for syntax in att intel; do
             suffix=""
             [ "$syntax" = intel ] && suffix="-intel"

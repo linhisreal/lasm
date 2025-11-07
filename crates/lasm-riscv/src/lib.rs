@@ -7,7 +7,7 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
     lower::lower(&parser::parse(src)?, src)
 }
 
-/// Cleans a compiled program: the generic IR passes, after anything only RISC-V knows.
+/// Cleans a compiled program with the IR passes in `lasm_ir::opt`.
 pub fn optimize(program: &mut lasm_ir::Program) {
     lasm_ir::opt::run(program);
 }

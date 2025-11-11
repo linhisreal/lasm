@@ -398,6 +398,7 @@ letters:
 	movdqa	xmm0, XMMWORD PTR -16[rbp]
 	movd	eax, xmm0
 	movzx	eax, ax
+	popcnt	eax, eax
 	leave
 	.cfi_def_cfa 7, 8
 	ret

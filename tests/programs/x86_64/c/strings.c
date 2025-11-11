@@ -51,7 +51,7 @@ static int letters(const char *s, int len)
 {
     __m128i range = load("azAZ\0\0\0\0\0\0\0\0\0\0\0\0");
     __m128i mask = _mm_cmpestrm(range, 4, load(s), len, _SIDD_CMP_RANGES | _SIDD_BIT_MASK);
-    return _mm_cvtsi128_si32(mask) & 0xFFFF;
+    return __builtin_popcount(_mm_cvtsi128_si32(mask) & 0xFFFF);
 }
 
 static int differ(const char *a, const char *b)

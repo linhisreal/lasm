@@ -304,6 +304,7 @@ main:
 	mov	esi, 22
 	movabs	r10, -3689348814741910323
 	movd	ecx, xmm0
+	popcnt	cx, cx
 	movzx	ecx, cx
 	.p2align 4,,10
 	.p2align 3

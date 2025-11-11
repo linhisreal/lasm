@@ -44,7 +44,7 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         "adc" => Kind::Carried { sub: false },
         "sbb" => Kind::Carried { sub: true },
         "inc" => Kind::Add { carry: false },
-        "and" | "or" | "xor" | "test" => Kind::Logic,
+        "and" | "or" | "xor" | "test" | "popcnt" => Kind::Logic,
         "shl" | "sal" | "shr" | "sar" => Kind::Shift,
         "ucomisd" | "comisd" | "ucomiss" | "comiss" | "vucomisd" | "vcomisd" | "vucomiss"
         | "vcomiss" => Kind::Compare,
@@ -458,6 +458,7 @@ impl Lowerer<'_> {
                     _ => Test::always(false),
                 }
             }
+            Kind::Logic if base == "p" && f.mnemonic == "popcnt" => Test::always(false),
             _ if base == "p" => self.parity(f.r[0]),
             Kind::Shift if !matches!(base, "e" | "s") => return Err(self.error(unsupported())),
             Kind::Sub { carry: false } | Kind::Add { carry: false } if reads_carry => {

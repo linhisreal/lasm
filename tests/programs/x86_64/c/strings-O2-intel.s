@@ -180,6 +180,7 @@ main:
 	movdqa	xmm0, XMMWORD PTR .LC1[rip]
 	pcmpestrm	xmm0, XMMWORD PTR .LC2[rip], 4
 	movd	edi, xmm0
+	popcnt	di, di
 	movzx	edi, di
 	call	print_num
 	mov	eax, ebx

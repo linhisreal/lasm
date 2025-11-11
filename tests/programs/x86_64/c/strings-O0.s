@@ -397,6 +397,7 @@ letters:
 	movdqa	-16(%rbp), %xmm0
 	movd	%xmm0, %eax
 	movzwl	%ax, %eax
+	popcntl	%eax, %eax
 	leave
 	.cfi_def_cfa 7, 8
 	ret

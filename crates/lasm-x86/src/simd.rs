@@ -200,6 +200,13 @@ const TABLE: &[(&str, Entry)] = &[
     ("dpps", e(S::Add, 32, Dot)),
     ("dppd", e(S::Add, 64, Dot)),
     ("insertps", e(S::Insert, 32, InsertFloat)),
+    ("aesenc", e(S::AesEnc, 8, Binary)),
+    ("aesenclast", e(S::AesEncLast, 8, Binary)),
+    ("aesdec", e(S::AesDec, 8, Binary)),
+    ("aesdeclast", e(S::AesDecLast, 8, Binary)),
+    ("aesimc", e(S::AesImc, 8, Unary)),
+    ("aeskeygenassist", e(S::AesKeyGen, 8, UnaryImm)),
+    ("pclmulqdq", e(S::ClMul, 64, BinaryImm)),
     (
         "pcmpestri",
         e(
@@ -252,7 +259,13 @@ pub fn entry(name: &str) -> Option<Entry> {
 }
 
 impl Lowerer<'_> {
-    fn simd_call(&mut self, op: SimdOp, bits: u8, results: usize, args: Vec<Value>) -> Vec<Value> {
+    pub fn simd_call(
+        &mut self,
+        op: SimdOp,
+        bits: u8,
+        results: usize,
+        args: Vec<Value>,
+    ) -> Vec<Value> {
         let dst: Vec<_> = (0..results).map(|_| self.temp()).collect();
         self.push(Op::Simd {
             op,

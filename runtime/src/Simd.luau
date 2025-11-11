@@ -655,4 +655,132 @@ end
 Simd.cmpstr8 = compareStrings(8)
 Simd.cmpstr16 = compareStrings(16)
 
+local function gmul(a: number, b: number): number
+	local p = 0
+	while b ~= 0 do
+		if bit32.btest(b, 1) then
+			p = bit32.bxor(p, a)
+		end
+		a = bit32.band(bit32.bxor(a * 2, if a >= 0x80 then 0x1B else 0), 0xFF)
+		b //= 2
+	end
+	return p
+end
+
+local SBOX, INV_SBOX = {}, {}
+for x = 0, 255 do
+	local inv = 0
+	for y = 1, 255 do
+		if gmul(x, y) == 1 then
+			inv = y
+		end
+	end
+	local s = inv
+	for k = 1, 4 do
+		s = bit32.bxor(s, bit32.band(bit32.lrotate(inv * 0x1010101, k), 0xFF))
+	end
+	s = bit32.bxor(s, 0x63)
+	SBOX[x] = s
+	INV_SBOX[s] = x
+end
+
+local function mix(s: { number }, m: { number }): { number }
+	local out = {}
+	for c = 0, 3 do
+		for r = 0, 3 do
+			local v = 0
+			for k = 0, 3 do
+				v = bit32.bxor(v, gmul(m[(k - r) % 4 + 1], s[4 * c + k + 1]))
+			end
+			out[4 * c + r + 1] = v
+		end
+	end
+	return out
+end
+
+local function aes(decrypt: boolean, last: boolean): Op
+	return function(...: number): ...number
+		local _, a, key = args(...)
+		local state, s = split(a, 8), {}
+		for c = 0, 3 do
+			for r = 0, 3 do
+				local from = if decrypt then (c - r) % 4 else (c + r) % 4
+				local x = state[4 * from + r + 1]
+				s[4 * c + r + 1] = if decrypt then INV_SBOX[x] else SBOX[x]
+			end
+		end
+		if not last then
+			s = mix(s, if decrypt then { 14, 11, 13, 9 } else { 2, 3, 1, 1 })
+		end
+		local k0, k1, k2, k3 = join(s, 8)
+		return bit32.bxor(k0, key[1]),
+			bit32.bxor(k1, key[2]),
+			bit32.bxor(k2, key[3]),
+			bit32.bxor(k3, key[4])
+	end
+end
+
+Simd.aesenc8 = aes(false, false)
+Simd.aesenclast8 = aes(false, true)
+Simd.aesdec8 = aes(true, false)
+Simd.aesdeclast8 = aes(true, true)
+
+Simd.aesimc8 = function(...: number): ...number
+	return join(mix(bytes(...), { 14, 11, 13, 9 }), 8)
+end
+
+Simd.aeskeygen8 = function(...: number): ...number
+	local all = { ... }
+	local function sub(w: number): number
+		local e = split({ w, 0, 0, 0 }, 8)
+		return SBOX[e[1]] + SBOX[e[2]] * 0x100 + SBOX[e[3]] * 0x10000 + SBOX[e[4]] * 0x1000000
+	end
+	local x1, x3 = sub(all[2]), sub(all[4])
+	return x1,
+		bit32.bxor(bit32.rrotate(x1, 8), all[5]),
+		x3,
+		bit32.bxor(bit32.rrotate(x3, 8), all[5])
+end
+
+local function clmul32(a: number, b: number): (number, number)
+	local lo, hi = 0, 0
+	for i = 0, 31 do
+		if bit32.btest(b, 2 ^ i) then
+			lo = bit32.bxor(lo, bit32.lshift(a, i))
+			if i > 0 then
+				hi = bit32.bxor(hi, bit32.rshift(a, 32 - i))
+			end
+		end
+	end
+	return lo, hi
+end
+
+Simd.clmul64 = function(...: number): ...number
+	local all, a, b = args(...)
+	local i = if bit32.btest(all[9], 1) then 3 else 1
+	local j = if bit32.btest(all[9], 0x10) then 3 else 1
+	local x0, x1, y0, y1 = a[i], a[i + 1], b[j], b[j + 1]
+	local w0, w1 = clmul32(x0, y0)
+	local p0, p1 = clmul32(x0, y1)
+	local q0, q1 = clmul32(x1, y0)
+	local w2, w3 = clmul32(x1, y1)
+	return w0, bit32.bxor(w1, p0, q0), bit32.bxor(w2, p1, q1), w3
+end
+
+local function crc(bits: number): Op
+	return function(value: number, lo: number, hi: number): ...number
+		for i = 0, bits - 1 do
+			local word = if i < 32 then lo else hi
+			local bit = bit32.band(bit32.bxor(value, bit32.rshift(word, i % 32)), 1)
+			value = bit32.bxor(bit32.rshift(value, 1), if bit == 1 then 0x82F63B78 else 0)
+		end
+		return value
+	end
+end
+
+Simd.crc8 = crc(8)
+Simd.crc16 = crc(16)
+Simd.crc32 = crc(32)
+Simd.crc64 = crc(64)
+
 return Simd

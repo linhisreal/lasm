@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use lasm_ir::{
-    Addr, Arch, BinOp, Block, Cond, DATA_BASE, Diagnostic, Op, Program, Reg, Slot, SlotKind,
-    Source, TEXT_BASE, Terminator, Value, WideOp, source_text,
+    Addr, Arch, BinOp, Block, Cond, DATA_BASE, Diagnostic, Op, Program, Reg, SimdOp, Slot,
+    SlotKind, Source, TEXT_BASE, Terminator, Value, WideOp, source_text,
 };
 
 use crate::flags::{self, Flags, Kind, Test};
@@ -1519,6 +1519,29 @@ impl Lowerer<'_> {
                 if !matches!(mnemonic, "cmp" | "test") {
                     self.write(&ops[0], size, &result)?;
                 }
+            }
+            "crc32" => {
+                self.expect_operands(ops, &[2])?;
+                let width = match &ops[0] {
+                    Operand::Reg(r) if matches!(r.size, 4 | 8) => r.size,
+                    _ => return Err(self.error_at(0, "`crc32` writes a 32- or 64-bit register")),
+                };
+                let size = match (instr.size, &ops[1]) {
+                    (Some(size), _) => size,
+                    (None, Operand::Reg(r)) => r.size,
+                    (None, Operand::Mem(Mem { size: Some(s), .. })) => *s,
+                    _ => {
+                        return Err(
+                            self.error("operand size is ambiguous; add a size suffix or `PTR`")
+                        );
+                    }
+                };
+                let crc = self.read(&ops[0], 4)?[0];
+                let mut data = self.read(&ops[1], size)?;
+                data.resize(2, Value::Imm(0));
+                let out = self.simd_call(SimdOp::Crc, size * 8, 1, [vec![crc], data].concat());
+                let words = [out[0], Value::Imm(0)];
+                self.write(&ops[0], width, &words[..width as usize / 4])?;
             }
             "popcnt" => {
                 self.expect_operands(ops, &[2])?;

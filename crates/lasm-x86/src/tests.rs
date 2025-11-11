@@ -1391,7 +1391,7 @@ fn float_prelude() {
 
 #[test]
 fn unsupported_sse_errors() {
-    for src in ["aesenc %xmm1, %xmm0", "addsd %xmm0, %rax"] {
+    for src in ["sha256rnds2 %xmm1, %xmm0", "addsd %xmm0, %rax"] {
         let message = error(&format!("main:\n{src}\nret"));
         assert!(
             message.contains("not supported") || message.contains("xmm"),
@@ -2035,6 +2035,78 @@ fn pcmpistri_flags_drive_jumps() {
          ja 1f\njc 2f\nmovl $1, %eax\njmp 3f\n1:\nmovl $2, %eax\njmp 3f\n2:\nmovl $5, %eax\n3:\n",
     );
     assert_eq!(m.reg64(RAX), 5);
+}
+
+const BYTES: &str = ".data\n.p2align 5\nbytes: .byte 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15\n\
+    .byte 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n.text\n";
+
+fn crypto(body: &str) -> Machine {
+    ok_with(
+        BYTES,
+        &format!("movdqa bytes(%rip), %xmm0\nmovdqa bytes+16(%rip), %xmm1\n{body}"),
+    )
+}
+
+#[test]
+fn aes_rounds_match_the_cpu() {
+    for (mnemonic, want) in [
+        ("aesenc", [0x564E7B7A, 0x46257838, 0x7A47C0A8, 0x433F813B]),
+        (
+            "aesenclast",
+            [0x65757A73, 0x6CBD14E6, 0xDE6DCE28, 0x347161E2],
+        ),
+        ("aesdec", [0x0F84B203, 0x793F0C3A, 0xA9E8560F, 0x4E85A0DA]),
+        (
+            "aesdeclast",
+            [0x2BB1E242, 0x89C11C24, 0xE0702FA7, 0xCABB5D9D],
+        ),
+    ] {
+        let m = crypto(&format!(
+            "{mnemonic} %xmm1, %xmm0\nv{mnemonic} %xmm1, %xmm2, %xmm3\n"
+        ));
+        assert_eq!(xmm(&m, 0), want, "{mnemonic}");
+        let m = crypto(&format!(
+            "movdqa %xmm0, %xmm2\nv{mnemonic} %xmm1, %xmm2, %xmm3\n"
+        ));
+        assert_eq!(xmm(&m, 3), want, "v{mnemonic}");
+    }
+}
+
+#[test]
+fn aes_key_helpers_match_the_cpu() {
+    let m = crypto("aesimc %xmm0, %xmm2\naeskeygenassist $0x36, %xmm0, %xmm3\n");
+    assert_eq!(xmm(&m, 2), [0x0D080F0A, 0x090C0B0E, 0x05000702, 0x01040306]);
+    assert_eq!(xmm(&m, 3), [0xC56F6BF2, 0xF2C56F5D, 0x76ABD7FE, 0xFE76ABE1]);
+}
+
+#[test]
+fn pclmulqdq_picks_halves_by_immediate() {
+    for (imm, want) in [
+        (0x00, [0x00311000, 0x00751044, 0x00211010, 0x00651054]),
+        (0x01, [0x00A91880, 0x00CD18E4, 0x00B91890, 0x00DD18F4]),
+        (0x10, [0x00291800, 0x004D1864, 0x00391810, 0x005D1874]),
+        (0x11, [0x00F110C0, 0x00B51084, 0x00E110D0, 0x00A51094]),
+    ] {
+        let m = crypto(&format!(
+            "vpclmulqdq ${imm}, %xmm1, %xmm0, %xmm2\npclmulqdq ${imm}, %xmm1, %xmm0\n"
+        ));
+        assert_eq!((xmm(&m, 0), xmm(&m, 2)), (want, want), "{imm:#x}");
+    }
+    let m = crypto("pcmpeqd %xmm0, %xmm0\npclmulqdq $0, %xmm0, %xmm0\n");
+    assert_eq!(xmm(&m, 0), [0x55555555; 4]);
+}
+
+#[test]
+fn crc32_uses_the_castagnoli_polynomial() {
+    let m = ok(
+        "movl $-1, %eax\nmovb $0x61, %bl\ncrc32b %bl, %eax\nmovl $1, %ecx\nmovw $0x6261, %dx\n\
+         crc32w %dx, %ecx\nmovq $-1, %rsi\nmovl $0x12345678, %esi\nmovl $0x64636261, %edi\n\
+         crc32l %edi, %esi\nmovl $-1, %edi\nmovabsq $0x3837363534333231, %r8\ncrc32q %r8, %rdi",
+    );
+    assert_eq!(
+        (m.reg64(RAX), m.reg64(RCX), m.reg64(12), m.reg64(14)),
+        (0x3E2FBCCF, 0x0061C693, 0x20DB17C2, 0x9F787F65)
+    );
 }
 
 #[test]

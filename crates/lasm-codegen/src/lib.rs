@@ -646,6 +646,14 @@ impl Emitter {
                     SimdOp::Test => "test",
                     SimdOp::MinPos => "minpos",
                     SimdOp::CmpStr => "cmpstr",
+                    SimdOp::AesEnc => "aesenc",
+                    SimdOp::AesEncLast => "aesenclast",
+                    SimdOp::AesDec => "aesdec",
+                    SimdOp::AesDecLast => "aesdeclast",
+                    SimdOp::AesImc => "aesimc",
+                    SimdOp::AesKeyGen => "aeskeygen",
+                    SimdOp::ClMul => "clmul",
+                    SimdOp::Crc => "crc",
                 };
                 self.call(dst, &format!("simd.{name}{bits}"), args)
             }

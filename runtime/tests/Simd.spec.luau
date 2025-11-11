@@ -91,4 +91,55 @@ return {
 			cmpstr(16, { 0x00620061, 0, 0, 0 }, { 0x00630061, 0, 0, 0 }, 0, 0, 0x179)
 		)
 	end,
+	crypto = function()
+		local state = { 0x03020100, 0x07060504, 0x0B0A0908, 0x0F0E0D0C }
+		local key = { 0x13121110, 0x17161514, 0x1B1A1918, 0x1F1E1D1C }
+		local function round(name: string): ...number
+			return Simd[name](
+				state[1],
+				state[2],
+				state[3],
+				state[4],
+				key[1],
+				key[2],
+				key[3],
+				key[4]
+			)
+		end
+		words("aesenc", { 0x564E7B7A, 0x46257838, 0x7A47C0A8, 0x433F813B }, round("aesenc8"))
+		words(
+			"aesenclast",
+			{ 0x65757A73, 0x6CBD14E6, 0xDE6DCE28, 0x347161E2 },
+			round("aesenclast8")
+		)
+		words("aesdec", { 0x0F84B203, 0x793F0C3A, 0xA9E8560F, 0x4E85A0DA }, round("aesdec8"))
+		words(
+			"aesdeclast",
+			{ 0x2BB1E242, 0x89C11C24, 0xE0702FA7, 0xCABB5D9D },
+			round("aesdeclast8")
+		)
+		words(
+			"aesimc",
+			{ 0x0D080F0A, 0x090C0B0E, 0x05000702, 0x01040306 },
+			Simd.aesimc8(state[1], state[2], state[3], state[4])
+		)
+		words(
+			"aeskeygenassist",
+			{ 0xC56F6BF2, 0xF2C56F5D, 0x76ABD7FE, 0xFE76ABE1 },
+			Simd.aeskeygen8(state[1], state[2], state[3], state[4], 0x36)
+		)
+		words(
+			"pclmulqdq high by low",
+			{ 0x00A91880, 0x00CD18E4, 0x00B91890, 0x00DD18F4 },
+			Simd.clmul64(state[1], state[2], state[3], state[4], key[1], key[2], key[3], key[4], 1)
+		)
+		local ones = 0xFFFFFFFF
+		words(
+			"pclmulqdq all ones",
+			{ 0x55555555, 0x55555555, 0x55555555, 0x55555555 },
+			Simd.clmul64(ones, ones, ones, ones, ones, ones, ones, ones, 0)
+		)
+		words("crc32b", { 0x3E2FBCCF }, Simd.crc8(0xFFFFFFFF, 0x61, 0))
+		words("crc32q", { 0x9F787F65 }, Simd.crc64(0xFFFFFFFF, 0x34333231, 0x38373635))
+	end,
 }

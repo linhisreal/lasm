@@ -645,6 +645,7 @@ impl Emitter {
                     SimdOp::Extract => "extract",
                     SimdOp::Test => "test",
                     SimdOp::MinPos => "minpos",
+                    SimdOp::CmpStr => "cmpstr",
                 };
                 self.call(dst, &format!("simd.{name}{bits}"), args)
             }

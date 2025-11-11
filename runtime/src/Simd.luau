@@ -567,4 +567,92 @@ Simd.minpos16 = function(...: number): ...number
 	return e[best] + (best - 1) * 65536, 0, 0, 0
 end
 
+local function compareStrings(bits: number): Op
+	local n = 128 // bits
+	return function(...: number): ...number
+		local all, a, b = args(...)
+		local imm = all[11]
+		local x, y = split(a, bits), split(b, bits)
+		local function length(e: { number }, explicit: number): number
+			if bit32.btest(imm, 0x100) then
+				local at = table.find(e, 0)
+				return if at then at - 1 else n
+			end
+			return math.min(math.abs(signed(explicit, 32)), n)
+		end
+		local la, lb = length(x, all[9]), length(y, all[10])
+		local function value(v: number): number
+			return if bit32.btest(imm, 2) then signed(v, bits) else v
+		end
+		local aggregation = bit32.extract(imm, 2, 2)
+		local function pair(i: number, j: number): boolean
+			local va, vb = i < la, j < lb
+			if va and vb then
+				if aggregation == 1 then
+					return if i % 2 == 0
+						then value(y[j + 1]) >= value(x[i + 1])
+						else value(y[j + 1]) <= value(x[i + 1])
+				end
+				return x[i + 1] == y[j + 1]
+			elseif not va and not vb then
+				return aggregation >= 2
+			elseif not va then
+				return aggregation == 3
+			end
+			return false
+		end
+		local res = 0
+		for j = 0, n - 1 do
+			local hit
+			if aggregation == 0 then
+				hit = false
+				for i = 0, n - 1 do
+					hit = hit or pair(i, j)
+				end
+			elseif aggregation == 1 then
+				hit = false
+				for i = 0, n - 1, 2 do
+					hit = hit or (pair(i, j) and pair(i + 1, j))
+				end
+			elseif aggregation == 2 then
+				hit = pair(j, j)
+			else
+				hit = true
+				for i = 0, n - 1 - j do
+					hit = hit and pair(i, j + i)
+				end
+			end
+			if hit then
+				res += 2 ^ j
+			end
+		end
+		local polarity = bit32.extract(imm, 4, 2)
+		if polarity == 1 then
+			res = bit32.bxor(res, 2 ^ n - 1)
+		elseif polarity == 3 then
+			res = bit32.bxor(res, 2 ^ lb - 1)
+		end
+		local index = n
+		if res ~= 0 then
+			index = if bit32.btest(imm, 0x40) then 31 - bit32.countlz(res) else bit32.countrz(res)
+		end
+		local m0, m1, m2, m3 = res, 0, 0, 0
+		if bit32.btest(imm, 0x40) then
+			local e = {}
+			for j = 0, n - 1 do
+				e[j + 1] = if bit32.btest(res, 2 ^ j) then 2 ^ bits - 1 else 0
+			end
+			m0, m1, m2, m3 = join(e, bits)
+		end
+		local flags = (if res ~= 0 then 1 else 0)
+			+ (if lb < n then 2 else 0)
+			+ (if la < n then 4 else 0)
+			+ 8 * bit32.band(res, 1)
+		return m0, m1, m2, m3, index, flags
+	end
+end
+
+Simd.cmpstr8 = compareStrings(8)
+Simd.cmpstr16 = compareStrings(16)
+
 return Simd

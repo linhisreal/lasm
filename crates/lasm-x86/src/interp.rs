@@ -953,6 +953,9 @@ fn saturate(x: i64, bits: u32, unsigned: bool) -> u64 {
 }
 
 fn simd(op: SimdOp, bits: u32, a: &[u32]) -> Vec<u32> {
+    if op == SimdOp::CmpStr {
+        return compare_strings(bits, a);
+    }
     if op == SimdOp::Permute8 {
         return (0..8).map(|i| a[(a[8 + i] & 7) as usize]).collect();
     }
@@ -1171,8 +1174,68 @@ fn simd(op: SimdOp, bits: u32, a: &[u32]) -> Vec<u32> {
             let (i, v) = ea.iter().enumerate().min_by_key(|&(i, v)| (*v, i)).unwrap();
             vec![(*v as u32) | (i as u32) << 16, 0, 0, 0]
         }
-        SimdOp::Permute8 | SimdOp::Test => unreachable!(),
+        SimdOp::Permute8 | SimdOp::Test | SimdOp::CmpStr => unreachable!(),
     }
+}
+
+fn compare_strings(bits: u32, a: &[u32]) -> Vec<u32> {
+    let n = 128 / bits as usize;
+    let imm = a[10];
+    let x = elements(vector(&a[..4]), bits);
+    let y = elements(vector(&a[4..8]), bits);
+    let length = |e: &[u64], explicit: u32| {
+        if imm & 0x100 != 0 {
+            e.iter().position(|&v| v == 0).unwrap_or(n)
+        } else {
+            ((explicit as i32).unsigned_abs() as usize).min(n)
+        }
+    };
+    let (la, lb) = (length(&x, a[8]), length(&y, a[9]));
+    let value = |v: u64| {
+        if imm & 2 != 0 {
+            signed(v, bits)
+        } else {
+            v as i64
+        }
+    };
+    let aggregation = imm >> 2 & 3;
+    let pair = |i: usize, j: usize| match (i < la, j < lb) {
+        (true, true) if aggregation == 1 && i.is_multiple_of(2) => value(y[j]) >= value(x[i]),
+        (true, true) if aggregation == 1 => value(y[j]) <= value(x[i]),
+        (true, true) => x[i] == y[j],
+        (false, false) => aggregation >= 2,
+        (false, true) => aggregation == 3,
+        (true, false) => false,
+    };
+    let mut res = 0u32;
+    for j in 0..n {
+        let bit = match aggregation {
+            0 => (0..n).any(|i| pair(i, j)),
+            1 => (0..n).step_by(2).any(|i| pair(i, j) && pair(i + 1, j)),
+            2 => pair(j, j),
+            _ => (0..n - j).all(|i| pair(i, j + i)),
+        };
+        res |= (bit as u32) << j;
+    }
+    res = match imm >> 4 & 3 {
+        1 => !res & ((1 << n) - 1),
+        3 => res ^ ((1 << lb) - 1),
+        _ => res,
+    };
+    let index = match res {
+        0 => n as u32,
+        _ if imm & 0x40 != 0 => 31 - res.leading_zeros(),
+        _ => res.trailing_zeros(),
+    };
+    let mask = if imm & 0x40 == 0 {
+        vec![res, 0, 0, 0]
+    } else {
+        let e: Vec<u64> = (0..n).map(|j| mask(bits) * (res >> j & 1) as u64).collect();
+        words(join(&e, bits))
+    };
+    let flags =
+        (res != 0) as u32 | ((lb < n) as u32) << 1 | ((la < n) as u32) << 2 | (res & 1) << 3;
+    [mask, vec![index, flags]].concat()
 }
 
 fn pairwise_index(ea: &[u64], _eb: &[u64], f: impl Fn(usize) -> u64) -> Vec<u32> {

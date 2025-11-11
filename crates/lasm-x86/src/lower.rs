@@ -1646,7 +1646,7 @@ impl Lowerer<'_> {
         let kind = flags::kind_of(mnemonic);
         let size = match string_op(mnemonic) {
             Some(op) => op.size,
-            None if matches!(kind, Kind::Compare | Kind::Test) => 4,
+            None if matches!(kind, Kind::Compare | Kind::Test | Kind::Bits) => 4,
             None => self.size(&instr)?,
         };
         if !fused {

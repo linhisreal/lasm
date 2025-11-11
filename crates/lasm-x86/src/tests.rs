@@ -1366,11 +1366,7 @@ fn float_prelude() {
 
 #[test]
 fn unsupported_sse_errors() {
-    for src in [
-        "aesenc %xmm1, %xmm0",
-        "pcmpistri $0, %xmm1, %xmm0",
-        "addsd %xmm0, %rax",
-    ] {
+    for src in ["aesenc %xmm1, %xmm0", "addsd %xmm0, %rax"] {
         let message = error(&format!("main:\n{src}\nret"));
         assert!(
             message.contains("not supported") || message.contains("xmm"),
@@ -1936,6 +1932,84 @@ fn ptest_sets_zero_and_carry() {
             "{a} {b}"
         );
     }
+}
+
+const STRINGS: &str = ".data\n.p2align 4\n\
+    text: .asciz \"hello, world\"\n.p2align 4\n\
+    set: .asciz \",o\"\n.p2align 4\n\
+    lo: .asciz \"lo\"\n.p2align 4\n\
+    az: .ascii \"az\"\n.p2align 4\n\
+    one: .asciz \"abcX\"\n.p2align 4\n\
+    two: .asciz \"abcY\"\n.p2align 4\n\
+    .text\n";
+
+// Flags as bits: CF 1, ZF 2, SF 4, OF 8.
+const FLAGS: &str = "setc %r8b\nsetz %r9b\nsets %r10b\nseto %r11b\nmovzbl %r8b, %ebx\n\
+    movzbl %r9b, %r9d\nmovzbl %r10b, %r10d\nmovzbl %r11b, %r11d\nleal (%rbx,%r9,2), %ebx\n\
+    leal (%rbx,%r10,4), %ebx\nleal (%rbx,%r11,8), %ebx\n";
+
+fn ok_with(data: &str, body: &str) -> Machine {
+    run(&format!("{data}main:\n{body}ret\n")).unwrap_or_else(|e| panic!("{e}\n{body}"))
+}
+
+fn strings(body: &str) -> Machine {
+    run(&format!("{STRINGS}main:\n{body}{FLAGS}ret\n")).unwrap_or_else(|e| panic!("{e}\n{body}"))
+}
+
+#[test]
+fn pcmpistri_finds_any_of_a_set() {
+    let m = strings(
+        "movdqa set(%rip), %xmm0\nmovdqa text(%rip), %xmm1\npcmpistri $0x00, %xmm1, %xmm0\n",
+    );
+    assert_eq!((m.reg64(RCX), m.reg64(RBX)), (4, 0b0111));
+}
+
+#[test]
+fn pcmpistri_finds_a_substring() {
+    let m = strings("movdqa lo(%rip), %xmm0\npcmpistri $0x0c, text(%rip), %xmm0\n");
+    assert_eq!((m.reg64(RCX), m.reg64(RBX)), (3, 0b0111));
+}
+
+#[test]
+fn pcmpistri_finds_where_strings_differ() {
+    for imm in [0x18, 0x38] {
+        let m = strings(&format!(
+            "movdqa one(%rip), %xmm0\nmovdqa two(%rip), %xmm1\npcmpistri ${imm}, %xmm1, %xmm0\n"
+        ));
+        assert_eq!((m.reg64(RCX), m.reg64(RBX)), (3, 0b0111), "{imm:#x}");
+    }
+}
+
+#[test]
+fn pcmpistri_without_a_match_gives_the_element_count() {
+    let m = strings("movq $-1, %rcx\nmovdqa set(%rip), %xmm0\npcmpistri $0x01, two(%rip), %xmm0\n");
+    assert_eq!((m.reg64(RCX), m.reg64(RBX)), (8, 0b0110));
+}
+
+#[test]
+fn pcmpestrm_marks_a_range_with_explicit_lengths() {
+    let m = strings(
+        "movdqa az(%rip), %xmm1\nmovl $2, %eax\nmovl $-5, %edx\n\
+         pcmpestrm $0x44, text(%rip), %xmm1\n",
+    );
+    assert_eq!(xmm(&m, 0), [0xFFFF_FFFF, 0x0000_00FF, 0, 0]);
+    assert_eq!(m.reg64(RBX), 0b1111);
+    let m = strings(
+        "movdqa az(%rip), %xmm1\nmovl $2, %eax\nmovl $40, %edx\n\
+         vpcmpestrm $0x04, text(%rip), %xmm1\n",
+    );
+    assert_eq!(xmm(&m, 0), [0x0F9F, 0, 0, 0]);
+    assert_eq!(m.reg64(RBX), 0b1101);
+}
+
+#[test]
+fn pcmpistri_flags_drive_jumps() {
+    let m = ok_with(
+        STRINGS,
+        "movl $0, %eax\nmovdqa set(%rip), %xmm0\npcmpistri $0x00, text(%rip), %xmm0\n\
+         ja 1f\njc 2f\nmovl $1, %eax\njmp 3f\n1:\nmovl $2, %eax\njmp 3f\n2:\nmovl $5, %eax\n3:\n",
+    );
+    assert_eq!(m.reg64(RAX), 5);
 }
 
 #[test]

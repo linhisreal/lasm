@@ -24,6 +24,7 @@ pub enum Shape {
     AddSub,
     Dot,
     InsertFloat,
+    Strings { explicit: bool, mask: bool },
 }
 
 #[derive(Clone, Copy)]
@@ -199,6 +200,50 @@ const TABLE: &[(&str, Entry)] = &[
     ("dpps", e(S::Add, 32, Dot)),
     ("dppd", e(S::Add, 64, Dot)),
     ("insertps", e(S::Insert, 32, InsertFloat)),
+    (
+        "pcmpestri",
+        e(
+            S::CmpStr,
+            8,
+            Strings {
+                explicit: true,
+                mask: false,
+            },
+        ),
+    ),
+    (
+        "pcmpestrm",
+        e(
+            S::CmpStr,
+            8,
+            Strings {
+                explicit: true,
+                mask: true,
+            },
+        ),
+    ),
+    (
+        "pcmpistri",
+        e(
+            S::CmpStr,
+            8,
+            Strings {
+                explicit: false,
+                mask: false,
+            },
+        ),
+    ),
+    (
+        "pcmpistrm",
+        e(
+            S::CmpStr,
+            8,
+            Strings {
+                explicit: false,
+                mask: true,
+            },
+        ),
+    ),
 ];
 
 /// The table entry for a legacy-named integer SIMD or packed float instruction.
@@ -473,6 +518,39 @@ impl Lowerer<'_> {
                 let b = self.read(&ops[1], size)?;
                 let code = self.simd_call(e.op, e.bits, 1, [a, b].concat());
                 self.record(&code, &code, &code);
+            }
+            Strings { explicit, mask } => {
+                self.expect_operands(ops, &[3])?;
+                let gpr = |slot: u8| {
+                    Operand::Reg(RegRef {
+                        slot,
+                        size: 4,
+                        high8: false,
+                    })
+                };
+                let a = self.read(&ops[0], 16)?;
+                let b = self.read(&ops[1], 16)?;
+                let imm = self.imm(Some(&ops[2]), 2)? as u32 & 0xFF;
+                let lengths = if explicit {
+                    vec![self.read(&gpr(0), 4)?[0], self.read(&gpr(4), 4)?[0]]
+                } else {
+                    vec![Value::Imm(0), Value::Imm(0)]
+                };
+                let control = Value::Imm(imm | if explicit { 0 } else { 0x100 });
+                let bits = if imm & 1 == 0 { 8 } else { 16 };
+                let out = self.simd_call(e.op, bits, 6, [a, b, lengths, vec![control]].concat());
+                if mask {
+                    let xmm0 = Operand::Reg(RegRef {
+                        slot: 32,
+                        size: 16,
+                        high8: false,
+                    });
+                    let dst = self.vector_dst(&xmm0, mnemonic)?;
+                    self.finish(dst, &out[..4], vex);
+                } else {
+                    self.write(&gpr(2), 4, &out[4..5])?;
+                }
+                self.record(&out[5..], &out[5..], &out[5..]);
             }
             Permute8 => {
                 self.expect_operands(ops, &[3])?;

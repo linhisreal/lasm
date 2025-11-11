@@ -203,13 +203,13 @@ fn escape(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len());
     for &b in bytes {
         match b {
-            b'"' => out.push_str("\\\""),
             b'\\' => out.push_str("\\\\"),
             b'\n' => out.push_str("\\n"),
             b'\t' => out.push_str("\\t"),
             b'\r' => out.push_str("\\r"),
-            0x20..=0x7E => out.push(b as char),
-            // Always three digits, so a following digit can't extend the escape.
+            0x20..=0x7E if b != b'"' => out.push(b as char),
+            // Always three digits, so a following digit can't extend the escape. A quote is
+            // escaped this way too, or StyLua would switch the string to single quotes.
             _ => {
                 let _ = write!(out, "\\{b:03}");
             }
@@ -1110,7 +1110,7 @@ done:
                 term: Terminator::EndOfText,
             }],
         };
-        assert!(emit(&program, "t.s", &PLAIN).contains(r#"error("lasm: bad \"x\" \\ y", 0)"#));
+        assert!(emit(&program, "t.s", &PLAIN).contains(r#"error("lasm: bad \034x\034 \\ y", 0)"#));
     }
 
     fn named(registers: usize, temps: std::ops::Range<usize>, ops: Vec<Op>) -> Program {
@@ -1312,6 +1312,6 @@ done:
     #[test]
     fn escapes_data() {
         let program = lasm_riscv::compile(".data\n.byte 97, 34, 92, 10, 255, 0, 49").unwrap();
-        assert!(emit(&program, "x.s", &PLAIN).contains(r#"data = "a\"\\\n\255\0001","#));
+        assert!(emit(&program, "x.s", &PLAIN).contains(r#"data = "a\034\\\n\255\0001","#));
     }
 }

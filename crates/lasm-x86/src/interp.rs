@@ -1089,6 +1089,17 @@ fn simd(op: SimdOp, bits: u32, a: &[u32]) -> Vec<u32> {
                 ea[(eb[i] & 15) as usize]
             }
         }),
+        SimdOp::MpSad => {
+            let (from, block) = (4 * (a[8] as usize >> 2 & 1), 4 * (a[8] as usize & 3));
+            let sums: Vec<u64> = (0..8)
+                .map(|i| {
+                    (0..4)
+                        .map(|j| ea[from + i + j].abs_diff(eb[block + j]))
+                        .sum()
+                })
+                .collect();
+            words(join(&sums, 16))
+        }
         SimdOp::AlignRight => {
             let k = a[8] as usize;
             let both = [eb.clone(), ea.clone()].concat();

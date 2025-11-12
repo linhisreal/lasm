@@ -645,6 +645,7 @@ impl Emitter {
                     SimdOp::Extract => "extract",
                     SimdOp::Test => "test",
                     SimdOp::MinPos => "minpos",
+                    SimdOp::MpSad => "mpsad",
                     SimdOp::CmpStr => "cmpstr",
                     SimdOp::AesEnc => "aesenc",
                     SimdOp::AesEncLast => "aesenclast",

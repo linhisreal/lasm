@@ -567,6 +567,21 @@ Simd.minpos16 = function(...: number): ...number
 	return e[best] + (best - 1) * 65536, 0, 0, 0
 end
 
+Simd.mpsad8 = function(...: number): ...number
+	local all, a, b = args(...)
+	local x, y = split(a, 8), split(b, 8)
+	local from, block = 4 * bit32.extract(all[9], 2), 4 * bit32.extract(all[9], 0, 2)
+	local sums = {}
+	for i = 1, 8 do
+		local sum = 0
+		for j = 0, 3 do
+			sum += math.abs(x[from + i + j] - y[block + j + 1])
+		end
+		sums[i] = sum
+	end
+	return join(sums, 16)
+end
+
 local function compareStrings(bits: number): Op
 	local n = 128 // bits
 	return function(...: number): ...number

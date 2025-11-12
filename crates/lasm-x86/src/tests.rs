@@ -2373,3 +2373,37 @@ fn optimized_programs_behave_the_same() {
         }
     }
 }
+
+#[test]
+fn mpsadbw_slides_blocks_by_immediate() {
+    let data = ".data\n.p2align 5\na: .byte 200,3,77,9,140,255,0,18,99,61,250,4,33,128,7,190\n\
+        .byte 5,66,210,13,90,1,170,44,251,8,120,36,77,188,2,99\n\
+        b: .byte 10,250,33,140,0,99,201,17,64,7,180,222,15,128,49,3\n\
+        .byte 77,6,199,58,241,120,9,33,160,2,88,213,40,11,177,95\n.text\n";
+    for (imm, want) in [
+        (0, [0x00CC0264, 0x01D90212, 0x02270122, 0x01290183]),
+        (5, [0x026B01F2, 0x018700E3, 0x01A900C7, 0x00990270]),
+        (7, [0x01EF013C, 0x012300E9, 0x00F30161, 0x00BD01F4]),
+    ] {
+        let m = ok_with(
+            data,
+            &format!(
+                "movdqa a(%rip), %xmm0\nmovdqa a(%rip), %xmm2\nmpsadbw ${imm}, b(%rip), %xmm0\n\
+                 vmpsadbw ${imm}, b(%rip), %xmm2, %xmm3\n"
+            ),
+        );
+        assert_eq!(xmm(&m, 0), want, "mpsadbw {imm}");
+        assert_eq!(xmm(&m, 3), want, "vmpsadbw {imm}");
+    }
+    let m = ok_with(
+        data,
+        "vmovdqa a(%rip), %ymm1\nvmovdqa b(%rip), %ymm2\nvmpsadbw $0x2E, %ymm2, %ymm1, %ymm0\n",
+    );
+    assert_eq!(
+        ymm(&m, 0),
+        [
+            0x01E302C4, 0x011D013D, 0x02630179, 0x016101AE, 0x021F01BA, 0x01A0019E, 0x013000EC,
+            0x01CA01AC
+        ]
+    );
+}

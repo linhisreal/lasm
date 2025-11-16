@@ -21,7 +21,7 @@ enum Section {
 const RAX: u8 = 0;
 const RCX: u8 = 2;
 const RSI: u8 = 12;
-const RDI: u8 = 14;
+pub const RDI: u8 = 14;
 const RDX: u8 = 4;
 pub const RSP: u8 = 8;
 const RBP: u8 = 10;
@@ -1040,6 +1040,9 @@ impl Lowerer<'_> {
 
     /// Low 32 bits of the effective address, as a base register and offset for a load or store.
     pub fn address(&mut self, mem: &Mem) -> Result<(Reg, i32), Diagnostic> {
+        if mem.index.is_some_and(|i| i.size >= 16) {
+            return Err(self.error("a vector index works only in a gather"));
+        }
         let mut disp = self.value(&mem.disp)?;
         if mem.rip && mem.disp.sym.is_none() {
             disp = disp.wrapping_add(self.pc as i64 + 4);
@@ -2106,7 +2109,7 @@ impl Lowerer<'_> {
             .collect())
     }
 
-    fn select(&mut self, flag: Value, then: Value, otherwise: Value) -> Value {
+    pub fn select(&mut self, flag: Value, then: Value, otherwise: Value) -> Value {
         let dst = self.temp();
         self.push(Op::Select {
             dst,

@@ -2439,3 +2439,145 @@ fn rcp_and_rsqrt_match_the_cpu() {
     assert_eq!(xmm(&m, 0), [0x3EAAA000, 0xBDCCCCCD, 1, 0x7F800000]);
     assert_eq!(xmm(&m, 2), [0x3F13C800, 0xBDCCCCCD, 1, 0x7F800000]);
 }
+
+const MASKED_DATA: &str = ".data\n\
+    .p2align 5\n\
+    v: .long 1, 2, 3, 4, 5, 6, 7, 8\n\
+    m: .long -1, 0, 0x80000000, 1, 0, -1, 0x7fffffff, 0xF0000000\n\
+    q: .quad -1, 0, 0, -1\n\
+    out: .long 11, 12, 13, 14, 15, 16, 17, 18\n\
+    out2: .long 21, 22, 23, 24, 25, 26, 27, 28\n\
+    bytes: .byte 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16\n\
+    bmask: .byte 0x80,0,0xFF,0x7F,0,0x81,0,0,0xC0,0,0,0,0x80,0x80,1,0\n\
+    out3: .byte 0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA\n\
+    t: .long 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115\n\
+    .long 116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131\n\
+    di: .long 0, -5, 7, 2, -16, 9, 1, 15\n\
+    qi: .quad -3, 4, 10, -8\n\
+    gm: .long -1, -1, 0, -1, 0x80000000, 0, -1, -1\n\
+    fill: .long 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE\n\
+    .text\n\
+    ";
+
+#[test]
+fn masked_moves_skip_cleared_elements() {
+    let m = ok_with(
+        MASKED_DATA,
+        "vmovdqu m(%rip), %ymm1\n\
+         vmovdqu fill(%rip), %ymm0\n\
+         vmaskmovps v(%rip), %xmm1, %xmm0\n\
+         vmaskmovps v(%rip), %ymm1, %ymm2\n\
+         vmovdqu q(%rip), %ymm3\n\
+         vpmaskmovq v(%rip), %ymm3, %ymm4\n\
+         vpmaskmovd v(%rip), %xmm1, %xmm8\n\
+         vmaskmovpd v(%rip), %xmm3, %xmm9\n\
+         vmovdqu v(%rip), %ymm5\n\
+         vmaskmovps %ymm5, %ymm1, out(%rip)\n\
+         vmaskmovpd %xmm5, %xmm3, out2(%rip)\n\
+         vpmaskmovq %ymm5, %ymm3, out2+0(%rip)\n\
+         vmovdqu out(%rip), %ymm6\n\
+         vmovdqu out2(%rip), %ymm7\n\
+         leaq out3(%rip), %rdi\n\
+         movdqu bytes(%rip), %xmm10\n\
+         movdqu bmask(%rip), %xmm11\n\
+         maskmovdqu %xmm11, %xmm10\n\
+         vmovdqu out3(%rip), %xmm12\n",
+    );
+    assert_eq!(ymm(&m, 0), [1, 0, 3, 0, 0, 0, 0, 0], "ymm0");
+    assert_eq!(ymm(&m, 2), [1, 0, 3, 0, 0, 6, 0, 8], "ymm2");
+    assert_eq!(ymm(&m, 4), [1, 2, 0, 0, 0, 0, 7, 8], "ymm4");
+    assert_eq!(ymm(&m, 6), [1, 0xC, 3, 0xE, 0xF, 6, 0x11, 8], "ymm6");
+    assert_eq!(ymm(&m, 7), [1, 2, 0x17, 0x18, 0x19, 0x1A, 7, 8], "ymm7");
+    assert_eq!(ymm(&m, 8), [1, 0, 3, 0, 0, 0, 0, 0], "ymm8");
+    assert_eq!(ymm(&m, 9), [1, 2, 0, 0, 0, 0, 0, 0], "ymm9");
+    assert_eq!(
+        ymm(&m, 12),
+        [0xAA03AA01, 0xAAAA06AA, 0xAAAAAA09, 0xAAAA0E0D, 0, 0, 0, 0],
+        "ymm12"
+    );
+}
+
+#[test]
+fn gathers_match_the_cpu() {
+    let m = ok_with(
+        MASKED_DATA,
+        "leaq t+64(%rip), %rax\n\
+         vmovdqu di(%rip), %ymm2\n\
+         vmovdqu qi(%rip), %ymm3\n\
+         vmovdqu gm(%rip), %ymm4\n\
+         vmovdqu fill(%rip), %ymm0\n\
+         vgatherdps %ymm4, 8(%rax,%ymm2,4), %ymm0\n\
+         vmovdqu gm(%rip), %ymm5\n\
+         vmovdqu fill(%rip), %ymm1\n\
+         vpgatherdd %xmm5, (%rax,%xmm2,4), %xmm1\n\
+         vmovdqu gm(%rip), %ymm6\n\
+         vmovdqu fill(%rip), %ymm7\n\
+         vgatherdpd %ymm6, (%rax,%xmm2,8), %ymm7\n\
+         vmovdqu gm(%rip), %ymm8\n\
+         vmovdqu fill(%rip), %ymm9\n\
+         vpgatherqd %xmm8, -4(%rax,%ymm3,4), %xmm9\n\
+         vmovdqu gm(%rip), %ymm10\n\
+         vmovdqu fill(%rip), %ymm11\n\
+         vpgatherqq %xmm10, (%rax,%xmm3,8), %xmm11\n\
+         vmovdqu gm(%rip), %ymm12\n\
+         vmovdqu fill(%rip), %ymm13\n\
+         vgatherqps %xmm12, (%rax,%xmm3,4), %xmm13\n\
+         vmovdqu gm(%rip), %ymm14\n\
+         vmovdqu fill(%rip), %ymm15\n\
+         vpgatherdq %ymm14, (%rax,%xmm2,4), %ymm15\n",
+    );
+    assert_eq!(
+        ymm(&m, 0),
+        [0x76, 0x71, 0xEE, 0x78, 0x66, 0xEE, 0x77, 0xFFFFFFFB],
+        "ymm0"
+    );
+    assert_eq!(ymm(&m, 1), [0x74, 0x6F, 0xEE, 0x76, 0, 0, 0, 0], "ymm1");
+    assert_eq!(ymm(&m, 4), [0, 0, 0, 0, 0, 0, 0, 0], "ymm4");
+    assert_eq!(ymm(&m, 5), [0, 0, 0, 0, 0, 0, 0, 0], "ymm5");
+    assert_eq!(ymm(&m, 6), [0, 0, 0, 0, 0, 0, 0, 0], "ymm6");
+    assert_eq!(
+        ymm(&m, 7),
+        [0x74, 0x75, 0x6A, 0x6B, 0xEE, 0xEE, 0x78, 0x79],
+        "ymm7"
+    );
+    assert_eq!(ymm(&m, 8), [0, 0, 0, 0, 0, 0, 0, 0], "ymm8");
+    assert_eq!(ymm(&m, 9), [0x70, 0x77, 0xEE, 0x6B, 0, 0, 0, 0], "ymm9");
+    assert_eq!(ymm(&m, 10), [0, 0, 0, 0, 0, 0, 0, 0], "ymm10");
+    assert_eq!(ymm(&m, 11), [0x6E, 0x6F, 0x7C, 0x7D, 0, 0, 0, 0], "ymm11");
+    assert_eq!(ymm(&m, 12), [0, 0, 0, 0, 0, 0, 0, 0], "ymm12");
+    assert_eq!(ymm(&m, 13), [0x71, 0x78, 0, 0, 0, 0, 0, 0], "ymm13");
+    assert_eq!(ymm(&m, 14), [0, 0, 0, 0, 0, 0, 0, 0], "ymm14");
+    assert_eq!(
+        ymm(&m, 15),
+        [0x74, 0x75, 0x6F, 0x70, 0xEE, 0xEE, 0x76, 0x77],
+        "ymm15"
+    );
+}
+#[test]
+fn masked_out_elements_never_touch_memory() {
+    let m = ok_with(
+        ".data\nmask: .long -1, 0, 0, 0, 0, 0, 0, 0\nidx: .long 0, 1, 2, 3, 4, 5, 6, 7\n.text\n",
+        "movl $7, 4(%rsp)\nvmovdqu mask(%rip), %ymm1\nvmaskmovps 4(%rsp), %ymm1, %ymm0\n\
+         vmaskmovps %ymm1, %ymm1, 4(%rsp)\nleaq 4(%rsp), %rax\nvmovdqu idx(%rip), %ymm3\n\
+         vpxor %xmm2, %xmm2, %xmm2\nvpgatherdd %ymm1, (%rax,%ymm3,4), %ymm2\nmovl $0, 4(%rsp)\n",
+    );
+    assert_eq!(ymm(&m, 0), [7, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(ymm(&m, 2), [0xFFFFFFFF, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(ymm(&m, 1), [0; 8]);
+}
+
+#[test]
+fn vector_index_needs_a_gather() {
+    assert!(error("main:\nmovl (%rax,%xmm1,4), %eax\nret").contains("gather"));
+}
+
+#[test]
+fn masked_moves_take_negative_displacements() {
+    let m = ok_with(
+        ".data\nv: .long 5, 6, 7, 8\nmask: .long -1, 0, -1, 0\n.text\n",
+        "leaq v+4(%rip), %rax\nmovdqu mask(%rip), %xmm1\nvmaskmovps -4(%rax), %xmm1, %xmm0\n\
+         vmaskmovps %xmm1, %xmm1, -4(%rax)\nmovdqu v(%rip), %xmm2\n",
+    );
+    assert_eq!(xmm(&m, 0), [5, 0, 7, 0]);
+    assert_eq!(xmm(&m, 2), [0xFFFFFFFF, 6, 0xFFFFFFFF, 8]);
+}

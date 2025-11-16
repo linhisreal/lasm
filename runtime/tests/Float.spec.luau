@@ -162,4 +162,31 @@ return {
 			Float.div64(0, one, 0, 0, 0x400)
 		end, "lasm: floating-point exception")
 	end,
+	approximate = function()
+		local inputs = {
+			0x40400000,
+			0xBDCCCCCD,
+			1,
+			0x7F800000,
+			0x7F800001,
+			0x7E967699,
+			0x40800000,
+			0xBF800000,
+		}
+		local rcp = { 0x3EAAA000, 0xC1200000, 0x7F800000, 0, 0x7FC00001, 0, 0x3E7FF000, 0xBF7FF000 }
+		local rsqrt = {
+			0x3F13C800,
+			0xFFC00000,
+			0x7F800000,
+			0,
+			0x7FC00001,
+			0x1FEC2000,
+			0x3EFFF000,
+			0xFFC00000,
+		}
+		for i, x in inputs do
+			words(`rcp {i}`, { rcp[i], 0 }, Float.rcp32(x, 0x3F80))
+			words(`rsqrt {i}`, { rsqrt[i], 0 }, Float.rsqrt32(x))
+		end
+	end,
 }

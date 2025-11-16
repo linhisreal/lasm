@@ -152,9 +152,14 @@ fn arithmetic(name: &str) -> Option<(FloatOp, u8, bool)> {
         "min" => FloatOp::Min,
         "max" => FloatOp::Max,
         "sqrt" => FloatOp::Sqrt,
+        "rcp" => FloatOp::Recip,
+        "rsqrt" => FloatOp::RecipSqrt,
         _ => return None,
     };
     let (bits, packed) = shape(kind)?;
+    if bits == 64 && matches!(op, FloatOp::Recip | FloatOp::RecipSqrt) {
+        return None;
+    }
     Some((op, bits, packed))
 }
 
@@ -517,14 +522,18 @@ impl Lowerer<'_> {
 
         if let Some((op, bits, packed)) = arithmetic(name) {
             let w = bits as usize / 32;
-            let mode = if matches!(op, FloatOp::Min | FloatOp::Max) {
+            let unary = matches!(op, FloatOp::Sqrt | FloatOp::Recip | FloatOp::RecipSqrt);
+            let mode = if matches!(
+                op,
+                FloatOp::Min | FloatOp::Max | FloatOp::Recip | FloatOp::RecipSqrt
+            ) {
                 Vec::new()
             } else {
                 self.mode()
             };
             if packed {
                 let size = width(ops);
-                if op == FloatOp::Sqrt {
+                if unary {
                     let (dst, src, _) = self.unary(instr, false)?;
                     let dst = self.vector_dst(dst, mnemonic)?;
                     let b = self.read(src, size)?;
@@ -542,7 +551,7 @@ impl Lowerer<'_> {
             let (dst, a, b, _) = self.binary(instr, vex, false)?;
             let a = self.read(a, 16)?;
             let b = self.read(b, bits / 8)?;
-            let mut args = if op == FloatOp::Sqrt {
+            let mut args = if unary {
                 b[..w].to_vec()
             } else {
                 [&a[..w], &b[..w]].concat()

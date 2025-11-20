@@ -665,6 +665,11 @@ impl Emitter {
                 let message = escape(format!("lasm: {message}").as_bytes());
                 format!("error(\"{message}\", 0)")
             }
+            Op::Exit { cond, a, b, target } => format!(
+                "if {} then\n\t\t\t\t\treturn {}\n\t\t\t\tend",
+                self.cond(cond, a, b),
+                addr(target)
+            ),
             Op::Source(_) => String::new(),
         }
     }

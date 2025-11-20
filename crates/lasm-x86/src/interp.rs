@@ -87,10 +87,20 @@ pub fn execute(program: &Program) -> Result<Machine, String> {
         let block = &program.blocks[*blocks
             .get(&pc)
             .ok_or(format!("jump to {pc:#x}, which is not an instruction"))?];
+        let mut exit = None;
         for op in &block.ops {
-            if !step(&mut m, op)? {
+            if let Op::Exit { cond, a, b, target } = *op {
+                if test(cond, val(&m, a), val(&m, b)) {
+                    exit = Some(target);
+                    break;
+                }
+            } else if !step(&mut m, op)? {
                 return Ok(m);
             }
+        }
+        if let Some(target) = exit {
+            pc = target;
+            continue;
         }
         pc = match block.term {
             Terminator::Jump(a) | Terminator::Next(a) => a,
@@ -942,6 +952,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
             }
         }
         Op::Trap(message) => return Err(format!("lasm: {message}")),
+        Op::Exit { .. } => {}
     }
     Ok(true)
 }

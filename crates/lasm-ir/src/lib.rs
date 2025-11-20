@@ -335,6 +335,14 @@ pub enum Op {
         args: Vec<Value>,
     },
     Trap(String),
+    /// Leaves the block for `target` when `cond(a, b)` holds; the optimizer joins a fallthrough
+    /// block into its predecessor this way.
+    Exit {
+        cond: Cond,
+        a: Value,
+        b: Value,
+        target: Addr,
+    },
     /// Marks where the ops of `Program::sources[n]` begin; does nothing when run.
     Source(u32),
 }
@@ -381,7 +389,7 @@ impl Op {
     pub fn reads(&self) -> Vec<Reg> {
         match self {
             Op::Mov { src, .. } => regs(&[*src]),
-            Op::Bin { a, b, .. } | Op::Set { a, b, .. } => regs(&[*a, *b]),
+            Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => regs(&[*a, *b]),
             Op::Load { base, .. } => vec![*base],
             Op::Store { src, base, .. } => [regs(&[*src]), vec![*base]].concat(),
             Op::Syscall { reads, .. } => reads.clone(),
@@ -407,7 +415,7 @@ impl Op {
             | Op::Select { dst, .. } => vec![*dst],
             Op::Syscall { writes, .. } => writes.clone(),
             Op::Wide { dst, .. } | Op::Float { dst, .. } | Op::Simd { dst, .. } => dst.clone(),
-            Op::Store { .. } | Op::Trap(_) | Op::Source(_) => Vec::new(),
+            Op::Store { .. } | Op::Trap(_) | Op::Exit { .. } | Op::Source(_) => Vec::new(),
         }
     }
 }

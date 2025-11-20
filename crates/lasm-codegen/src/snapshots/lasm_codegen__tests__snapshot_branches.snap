@@ -44,8 +44,8 @@ return {
 				return 0x80000014
 			end,
 			[0x80000014] = function(): number?
-				buffer.writeu32(m, at((r[2] - 4) % M, 4), t0)
-				a0 = buffer.readi8(m, at((r[2] - 4) % M, 1)) :: number % M
+				buffer.writeu32(m, at(r[2], -4, 4), t0)
+				a0 = buffer.readi8(m, at(r[2], -4, 1)) :: number % M
 				return 0x8000001C
 			end,
 			[0x8000001C] = function(): number?

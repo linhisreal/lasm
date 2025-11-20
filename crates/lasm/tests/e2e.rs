@@ -265,3 +265,31 @@ fn x86_divide_by_zero_traps() {
     let stderr = String::from_utf8_lossy(&ran.stderr);
     assert!(stderr.contains("lasm: divide error"), "{stderr}");
 }
+
+// Each build is its own process, so hash-map seeds differ between the two runs.
+#[test]
+fn output_is_deterministic() {
+    let root = root();
+    let dir = std::env::temp_dir().join("lasm-e2e-determinism");
+    fs::create_dir_all(&dir).unwrap();
+    for (sub, arch) in [
+        ("tests/programs", "riscv"),
+        ("tests/programs/x86_64", "x86-64"),
+        ("tests/programs/x86_64/c", "x86-64"),
+    ] {
+        for entry in fs::read_dir(root.join(sub)).unwrap() {
+            let input = entry.unwrap().path();
+            if input.extension() != Some("s".as_ref()) {
+                continue;
+            }
+            let (a, b) = (dir.join("a.luau"), dir.join("b.luau"));
+            assert!(build_for(arch, &input, &a).status.success());
+            assert!(build_for(arch, &input, &b).status.success());
+            assert!(
+                fs::read(&a).unwrap() == fs::read(&b).unwrap(),
+                "{}",
+                input.display()
+            );
+        }
+    }
+}

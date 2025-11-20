@@ -356,16 +356,12 @@ impl Emitter {
         format!("i32.{name}({}, {}) :: number", self.value(a), self.value(b))
     }
 
-    // Every load and store goes through the runtime's `at`, which traps with the faulting address.
+    // Every load and store goes through the runtime's `at`, which wraps base + offset and traps
+    // with the faulting address.
     fn address(&mut self, base: Reg, offset: i32, size: u8) -> String {
         let base = self.reg(base);
-        let addr = match offset {
-            0 => base,
-            o if o < 0 => self.wrap(format!("{base} - {}", o.unsigned_abs())),
-            o => self.wrap(format!("{base} + {o}")),
-        };
         self.uses.at = true;
-        format!("at({addr}, {size})")
+        format!("at({base}, {offset}, {size})")
     }
 
     // jalr clears bit 0 of the target, so `jalr x0, 1(t0)` lands on t0.
@@ -497,12 +493,10 @@ impl Emitter {
                     2 => ("writeu16", Some(0xFFFF)),
                     _ => ("writeu32", None),
                 };
+                // buffer.writeu8 and writeu16 keep only the low bits themselves.
                 let v = match (src, mask) {
                     (Value::Imm(i), Some(mask)) => (i & mask).to_string(),
-                    (Value::Reg(_), Some(mask)) => {
-                        format!("bit32.band({}, {mask})", self.value(src))
-                    }
-                    (_, None) => self.value(src),
+                    _ => self.value(src),
                 };
                 format!(
                     "buffer.{write}(m, {}, {v})",
@@ -878,6 +872,33 @@ done:
     }
 
     #[test]
+    fn loads_pass_base_and_offset_to_at() {
+        let src = "main:\n    lw a0, 8(sp)\n    lw a1, -4(sp)\n    lw a2, 0(sp)\n    add a0, a0, a1\n    add a0, a0, a2\n    ret\n";
+        let out = emit(&lasm_riscv::compile(src).unwrap(), "x.s", &PLAIN);
+        for want in ["at(r[2], 8, 4)", "at(r[2], -4, 4)", "at(r[2], 0, 4)"] {
+            assert!(out.contains(want), "{want}\n{out}");
+        }
+    }
+
+    #[test]
+    fn narrow_stores_skip_the_mask() {
+        let src = "main:\n    sb a0, 0(sp)\n    sh a1, 2(sp)\n    ret\n";
+        let out = emit(&lasm_riscv::compile(src).unwrap(), "x.s", &PLAIN);
+        assert!(
+            out.contains("buffer.writeu8(m, at(r[2], 0, 1), r[10])"),
+            "{out}"
+        );
+        assert!(
+            out.contains("buffer.writeu16(m, at(r[2], 2, 2), r[11])"),
+            "{out}"
+        );
+        assert!(
+            !out.contains(", 255)") && !out.contains(", 65535)"),
+            "{out}"
+        );
+    }
+
+    #[test]
     fn snapshot_branches() {
         let program = lasm_riscv::compile(BRANCHES).unwrap();
         insta::assert_snapshot!(emit(&program, "branches.s", &PLAIN));
@@ -1091,7 +1112,7 @@ done:
         };
         let out = emit(&program, "t.s", &PLAIN);
         assert!(
-            out.contains("r[5] = buffer.readu32(m, at(r[4], 4)) :: number"),
+            out.contains("r[5] = buffer.readu32(m, at(r[4], 0, 4)) :: number"),
             "{out}"
         );
         assert!(

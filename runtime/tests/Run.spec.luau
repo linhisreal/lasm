@@ -235,6 +235,26 @@ return {
 		end, "memory access at 0x00000010 is out of bounds")
 	end,
 
+	budget_returns_count_as_loop_budget = function()
+		local count, yields = 0, 0
+		local p = program(function()
+			return {
+				[ENTRY] = function(): number?
+					count += 1
+					return if count > 10 then nil else ENTRY
+				end,
+			}
+		end)
+		p.loopBudget = 64
+		Runtime.run(p, {
+			yieldEvery = 128,
+			yield = function()
+				yields += 1
+			end,
+		})
+		expect.eq(yields, 5)
+	end,
+
 	yields_every_n = function()
 		local count, yields = 0, 0
 		Runtime.run(

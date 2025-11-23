@@ -14,14 +14,12 @@ export type Program = {
 	dataBase: number,
 	data: string,
 	bssSize: number,
-	-- A looping block's return to itself counts as this many dispatches.
-	loopBudget: number?,
 	blocks: (
 		regs: { [number]: number },
 		mem: buffer,
 		sys: () -> boolean,
 		rt: any
-	) -> { [number]: () -> number? },
+	) -> { [number]: () -> (number?, number?) },
 }
 
 export type RunOptions = {
@@ -120,17 +118,17 @@ local function run(program: Program, options: RunOptions?): RunResult
 	local pc = program.entry
 	local ok, err = pcall(function()
 		local left = yieldEvery
-		local loopBudget = program.loopBudget or 1
 		while pc ~= 0 do
 			local block = blocks[pc]
 			if not block then
 				error(string.format("lasm: jump to 0x%08x, which is not an instruction", pc), 0)
 			end
-			local nextPc = block()
+			-- A block that loops in its function says how many turns it ran.
+			local nextPc, turns = block()
 			if nextPc == nil then
 				return
 			end
-			left -= if nextPc == pc then loopBudget else 1
+			left -= turns or 1
 			pc = nextPc
 			if left <= 0 then
 				yield()

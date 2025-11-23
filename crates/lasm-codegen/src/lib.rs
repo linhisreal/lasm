@@ -107,9 +107,6 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     let _ = writeln!(out, "\tdataBase = {},", addr(DATA_BASE));
     let _ = writeln!(out, "\tdata = \"{}\",", escape(&program.data));
     let _ = writeln!(out, "\tbssSize = {},", program.bss_size);
-    if program.blocks.iter().any(loops) {
-        let _ = writeln!(out, "\tloopBudget = {LOOP_BUDGET},");
-    }
     let _ = writeln!(
         out,
         "\tblocks = function({}: {{ [number]: number }}, {}: buffer, {}: () -> boolean, {}: any)",
@@ -246,8 +243,7 @@ struct Uses {
 /// the runtime helpers bound next to the registers.
 const MAX_LOCALS: usize = 180;
 
-// A block that jumps to itself repeats this many times before going back to the runtime, which
-// counts that return as this many dispatches.
+// A block that jumps to itself turns at most this many times per call and returns its turns.
 const LOOP_BUDGET: u32 = 64;
 
 fn loops(b: &Block) -> bool {
@@ -275,7 +271,7 @@ struct Emitter {
     read: [bool; 256],
     order: Vec<usize>,
     source: Option<String>,
-    /// Columns left for a line, less one tab inside a loop.
+    // Columns left for a line, one tab fewer inside a loop.
     limit: usize,
 }
 
@@ -871,20 +867,27 @@ impl Emitter {
         for line in self.terminator(&b.term, home) {
             let _ = writeln!(out, "\t\t\t\t{line}");
         }
-        let head = format!("\t\t\t[{}] = function(): number?\n", addr(b.addr));
-        match home {
-            None => format!("{head}{out}\t\t\tend,\n"),
-            Some(at) => {
-                let body = out.lines().fold(String::new(), |mut body, line| {
-                    let _ = writeln!(body, "\t{line}");
-                    body
-                });
-                format!(
-                    "{head}\t\t\t\tfor _ = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n\t\t\t\treturn {}\n\t\t\tend,\n",
-                    addr(at)
-                )
+        let Some(at) = home else {
+            return format!(
+                "\t\t\t[{}] = function(): number?\n{out}\t\t\tend,\n",
+                addr(b.addr)
+            );
+        };
+        let mut body = String::new();
+        let mut leaves = false;
+        for line in out.lines() {
+            if line.trim_start().starts_with("return ") {
+                leaves = true;
+                let _ = writeln!(body, "\t{line}, turn");
+            } else {
+                let _ = writeln!(body, "\t{line}");
             }
         }
+        let turn = if leaves { "turn" } else { "_" };
+        format!(
+            "\t\t\t[{0}] = function(): (number?, number)\n\t\t\t\tfor {turn} = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n\t\t\t\treturn {0}, {LOOP_BUDGET}\n\t\t\tend,\n",
+            addr(at)
+        )
     }
 }
 
@@ -976,10 +979,12 @@ done:
         let out = emit(&lasm_riscv::compile(BRANCHES).unwrap(), "b.s", &PLAIN);
         let start = out.find("[0x80000008] = function").expect(&out);
         let body = &out[start..start + out[start..].find("\t\t\tend,").unwrap()];
-        assert!(body.contains("for _ = 1, 64 do"), "{body}");
+        assert!(body.contains("function(): (number?, number)"), "{body}");
+        assert!(body.contains("for turn = 1, 64 do"), "{body}");
         assert!(body.contains("continue"), "{body}");
-        assert_eq!(body.matches("return 0x80000008").count(), 1, "{body}");
-        assert!(out.contains("loopBudget = 64,"), "{out}");
+        assert!(body.contains("return 0x80000010, turn"), "{body}");
+        assert!(body.contains("return 0x80000008, 64"), "{body}");
+        assert!(!out.contains("loopBudget"), "{out}");
     }
 
     #[test]

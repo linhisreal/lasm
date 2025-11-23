@@ -224,13 +224,46 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
 fn forward(block: &mut Block) -> bool {
     let before = (block.ops.clone(), block.term.clone());
     let mut known: HashMap<Reg, Value> = HashMap::new();
+    // What earlier loads left in a slot. A repeat of one can't trap, since the same address
+    // already passed, so it becomes a copy until something may have written memory.
+    let mut loaded: Vec<(Reg, i32, u8, bool, Reg)> = Vec::new();
     for op in &mut block.ops {
         substitute(op, &known);
         fold(op);
+        let mut fresh = None;
+        if let Op::Load {
+            dst,
+            base,
+            offset,
+            size,
+            signed,
+        } = *op
+        {
+            let key = (base, offset, size, signed);
+            if let Some(&(.., held)) = loaded.iter().find(|l| (l.0, l.1, l.2, l.3) == key) {
+                *op = Op::Mov {
+                    dst,
+                    src: Value::Reg(held),
+                };
+            }
+            fresh = (dst != base).then_some((base, offset, size, signed, dst));
+        }
+        if matches!(
+            op,
+            Op::Store { .. }
+                | Op::Syscall { .. }
+                | Op::Wide { .. }
+                | Op::Float { .. }
+                | Op::Simd { .. }
+        ) {
+            loaded.clear();
+        }
         for w in op.writes() {
             known.remove(&w);
             known.retain(|_, v| *v != Value::Reg(w));
+            loaded.retain(|l| l.0 != w && l.4 != w);
         }
+        loaded.extend(fresh);
         if let Op::Mov { dst, src } = *op
             && src != Value::Reg(dst)
         {
@@ -937,6 +970,70 @@ mod tests {
         assert_eq!((taken.ops, taken.term), (vec![], Terminator::Jump(0x30)));
         let never = optimized(vec![exit(imm(2), imm(1), 0x30), mov(A, imm(5))], ret());
         assert_eq!(never.ops, vec![mov(A, imm(5))]);
+    }
+
+    fn load(dst: Reg) -> Op {
+        Op::Load {
+            dst,
+            base: C,
+            offset: 4,
+            size: 4,
+            signed: false,
+        }
+    }
+
+    #[test]
+    fn repeated_load_is_reused() {
+        let b = optimized(vec![load(A), load(B)], ret());
+        assert_eq!(b.ops, vec![load(A), mov(B, r(A))]);
+    }
+
+    #[test]
+    fn loads_reload_after_any_store_or_call() {
+        let b = optimized(
+            vec![
+                load(A),
+                Op::Store {
+                    src: imm(1),
+                    base: C,
+                    offset: 8,
+                    size: 4,
+                },
+                load(B),
+                Op::Syscall {
+                    reads: Vec::new(),
+                    writes: Vec::new(),
+                },
+                load(Reg(3)),
+                Op::Simd {
+                    op: crate::SimdOp::Add,
+                    bits: 32,
+                    dst: vec![A],
+                    args: vec![imm(0); 8],
+                },
+                load(Reg(4)),
+            ],
+            ret(),
+        );
+        let loads = b
+            .ops
+            .iter()
+            .filter(|op| matches!(op, Op::Load { .. }))
+            .count();
+        assert_eq!(loads, 4, "{:?}", b.ops);
+    }
+
+    #[test]
+    fn a_load_into_its_base_is_not_reused() {
+        let into_base = Op::Load {
+            dst: C,
+            base: C,
+            offset: 4,
+            size: 4,
+            signed: false,
+        };
+        let b = optimized(vec![into_base.clone(), into_base.clone()], ret());
+        assert_eq!(b.ops, vec![into_base.clone(), into_base]);
     }
 
     #[test]

@@ -144,7 +144,7 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
             input.display(),
             output.display(),
             count(program.sources.len(), "instruction"),
-            count(program.blocks.len(), "block"),
+            count(optimized.blocks.len(), "block"),
             count(text.lines().count(), "line"),
             kilobytes(text.len()),
             start.elapsed().as_millis(),

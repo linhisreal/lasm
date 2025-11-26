@@ -99,8 +99,7 @@ pub fn merge(program: &mut Program) -> bool {
     changed
 }
 
-// Luau allows 200 locals in a function; codegen declares one per temp, plus `local _` for each
-// single result nothing reads.
+// Codegen declares a local per temp and per unread single result; Luau allows 200 a function.
 const MAX_LOCALS: usize = 150;
 
 fn locals(ops: &[Op], term: &Terminator, slots: &[Slot]) -> usize {
@@ -224,8 +223,7 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
 fn forward(block: &mut Block) -> bool {
     let before = (block.ops.clone(), block.term.clone());
     let mut known: HashMap<Reg, Value> = HashMap::new();
-    // What earlier loads left in a slot. A repeat of one can't trap, since the same address
-    // already passed, so it becomes a copy until something may have written memory.
+    // A repeated load can't trap, since its address already passed, so it becomes a copy.
     let mut loaded: Vec<(Reg, i32, u8, bool, Reg)> = Vec::new();
     for op in &mut block.ops {
         substitute(op, &known);

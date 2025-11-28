@@ -7,6 +7,7 @@ use crate::{
 /// Folds constants, forwards copies and drops writes nothing reads, until nothing changes.
 /// Temps are dead at the end of their block; an indirect jump keeps every register alive.
 pub fn run(program: &mut Program) {
+    duplicate(program);
     merge(program);
     loop {
         let mut changed = false;
@@ -98,6 +99,49 @@ pub fn merge(program: &mut Program) -> bool {
     program.blocks = blocks.into_iter().flatten().collect();
     changed
 }
+
+/// Copies a small loop test into the block that falls or jumps into it, when the test branches
+/// back to that block, so the block jumps to itself and codegen runs it as a loop. The test
+/// block keeps its own entry.
+pub fn duplicate(program: &mut Program) -> bool {
+    let index: HashMap<Addr, usize> = program
+        .blocks
+        .iter()
+        .enumerate()
+        .map(|(i, b)| (b.addr, i))
+        .collect();
+    let mut changed = false;
+    for i in 0..program.blocks.len() {
+        let (Terminator::Jump(t) | Terminator::Next(t)) = program.blocks[i].term else {
+            continue;
+        };
+        let Some(&j) = index.get(&t) else {
+            continue;
+        };
+        let (head, test) = (&program.blocks[i], &program.blocks[j]);
+        let back = matches!(test.term, Terminator::Branch { target, fallthrough, .. }
+            if target == head.addr || fallthrough == head.addr);
+        let size = test
+            .ops
+            .iter()
+            .filter(|op| !matches!(op, Op::Source(_)))
+            .count();
+        if i == j || !back || size > MAX_COPIED {
+            continue;
+        }
+        let ops: Vec<Op> = head.ops.iter().chain(&test.ops).cloned().collect();
+        if locals(&ops, &test.term, &program.slots) > MAX_LOCALS {
+            continue;
+        }
+        let term = test.term.clone();
+        program.blocks[i].ops = ops;
+        program.blocks[i].term = term;
+        changed = true;
+    }
+    changed
+}
+
+const MAX_COPIED: usize = 24;
 
 // Codegen declares a local per temp and per unread single result; Luau allows 200 a function.
 const MAX_LOCALS: usize = 150;
@@ -1032,6 +1076,43 @@ mod tests {
         };
         let b = optimized(vec![into_base.clone(), into_base.clone()], ret());
         assert_eq!(b.ops, vec![into_base.clone(), into_base]);
+    }
+
+    fn test_loop(test_ops: Vec<Op>, back: u32) -> Program {
+        let mut p = program(vec![
+            block(0x10, vec![mov(A, imm(1))], Terminator::Next(0x20)),
+            block(0x20, test_ops, branch(r(A), r(B), back, 0x30)),
+            block(0x30, Vec::new(), ret()),
+        ]);
+        p.labels.push((0x20, "test".into()));
+        p
+    }
+
+    #[test]
+    fn loop_test_is_copied_into_its_body() {
+        let mut p = test_loop(vec![mov(B, imm(2))], 0x10);
+        assert!(duplicate(&mut p));
+        assert_eq!(
+            p.blocks[0],
+            block(
+                0x10,
+                vec![mov(A, imm(1)), mov(B, imm(2))],
+                branch(r(A), r(B), 0x10, 0x30)
+            )
+        );
+        assert_eq!(p.blocks.len(), 3);
+    }
+
+    #[test]
+    fn large_test_block_is_not_copied() {
+        let mut p = test_loop(vec![mov(B, imm(2)); 25], 0x10);
+        assert!(!duplicate(&mut p));
+    }
+
+    #[test]
+    fn copy_needs_a_branch_back() {
+        let mut p = test_loop(vec![mov(B, imm(2))], 0x30);
+        assert!(!duplicate(&mut p));
     }
 
     #[test]

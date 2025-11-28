@@ -270,7 +270,7 @@ fn x86_divide_by_zero_traps() {
 #[test]
 fn output_is_deterministic() {
     let root = root();
-    let dir = std::env::temp_dir().join("lasm-e2e-determinism");
+    let dir = std::env::temp_dir().join(format!("lasm-e2e-determinism-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     for (sub, arch) in [
         ("tests/programs", "riscv"),
@@ -307,4 +307,36 @@ fn stats_count_emitted_blocks() {
     let built = build_with(&input, &dir.join("y.luau"), &[]);
     let stderr = String::from_utf8_lossy(&built.stderr);
     assert!(stderr.contains("4 instructions, 2 blocks, "), "{stderr}");
+}
+
+#[test]
+fn trap_after_a_branch_keeps_output_and_names_the_merged_block() {
+    let dir = std::env::temp_dir().join("lasm-e2e-merged-trap");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("trap.s");
+    fs::write(
+        &input,
+        ".data\nmsg: .ascii \"hi\\n\"\n.text\nmain:\n    li a0, 1\n    la a1, msg\n    li a2, 3\n    li a7, 64\n    ecall\n    beqz a0, done\n    lw a0, 0(zero)\ndone:\n    ret\n",
+    )
+    .unwrap();
+    let mut runs = Vec::new();
+    for flags in [&[][..], &["--no-opt"]] {
+        let output = dir.join("trap.luau");
+        assert!(build_with(&input, &output, flags).status.success());
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        runs.push(ran);
+    }
+    for ran in &runs {
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), "hi\n");
+    }
+    let merged = String::from_utf8_lossy(&runs[0].stderr);
+    assert!(
+        merged.contains("memory access at 0x00000000 is out of bounds (in block 0x80000000)"),
+        "{merged}"
+    );
 }

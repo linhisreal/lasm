@@ -38,12 +38,19 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     for (at, name) in &program.labels {
         labels.entry(*at).or_default().push(name);
     }
+    let regions = regions(program);
     let mut body = String::new();
-    for b in &program.blocks {
+    for (i, b) in program.blocks.iter().enumerate() {
         if let Some(names) = labels.get(&b.addr).filter(|_| options.comments) {
             let _ = writeln!(body, "\t\t\t-- {}", names.join(", "));
         }
-        body.push_str(&emitter.block(b, &program.sources));
+        match regions.get(&i) {
+            Some(members) => {
+                let members: Vec<&Block> = members.iter().map(|&m| &program.blocks[m]).collect();
+                body.push_str(&emitter.region(&members, &program.sources));
+            }
+            None => body.push_str(&emitter.block(b, &program.sources)),
+        }
     }
     let exit = program.exit.0 as usize;
     if emitter.local[exit] {
@@ -160,10 +167,39 @@ fn wrap_if(line: String, limit: usize) -> String {
     match line.split_once(" then ") {
         Some((test, rest)) if test.contains(" = if ") => {
             let (then, otherwise) = rest.split_once(" else ").expect("if has an else");
+            let test = match comparison(test) {
+                Some(at) if 16 + test.len() + " then".len() > limit => {
+                    format!("{}\n\t\t\t\t\t\t{}", &test[..at], &test[at + 1..])
+                }
+                _ => test.to_string(),
+            };
             format!("{test}\n\t\t\t\t\tthen {then}\n\t\t\t\t\telse {otherwise}")
         }
         _ => line,
     }
+}
+
+// Where StyLua breaks a condition: before its comparison operator outside parentheses.
+fn comparison(test: &str) -> Option<usize> {
+    let mut depth = 0i32;
+    let bytes = test.as_bytes();
+    for (i, &c) in bytes.iter().enumerate() {
+        match c {
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            b' ' if depth == 0 => {
+                let rest = &test[i + 1..];
+                if ["== ", "~= ", "< ", "> ", "<= ", ">= "]
+                    .iter()
+                    .any(|op| rest.starts_with(op))
+                {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// `head call(args)tail` at `depth` tabs, wrapped the way StyLua wraps it at 100 columns: after
@@ -246,6 +282,110 @@ const MAX_LOCALS: usize = 180;
 // A block that jumps to itself turns at most this many times per call and returns its turns.
 const LOOP_BUDGET: u32 = 64;
 
+const REGION_BLOCKS: usize = 16;
+const REGION_OPS: usize = 600;
+
+// Blocks that branch back to each other become one loop region, keyed by its first block. The
+// other members keep their own functions, for jumps into the loop from outside.
+fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
+    let index: HashMap<Addr, usize> = program
+        .blocks
+        .iter()
+        .enumerate()
+        .map(|(i, b)| (b.addr, i))
+        .collect();
+    let edges: Vec<Vec<usize>> = program
+        .blocks
+        .iter()
+        .map(|b| {
+            let mut targets: Vec<Addr> = b
+                .ops
+                .iter()
+                .filter_map(|op| match *op {
+                    Op::Exit { target, .. } => Some(target),
+                    _ => None,
+                })
+                .collect();
+            match b.term {
+                Terminator::Jump(t) | Terminator::Next(t) => targets.push(t),
+                Terminator::Branch {
+                    target,
+                    fallthrough,
+                    ..
+                } => targets.extend([target, fallthrough]),
+                _ => {}
+            }
+            targets
+                .iter()
+                .filter_map(|t| index.get(t).copied())
+                .collect()
+        })
+        .collect();
+    let mut preds = vec![Vec::new(); edges.len()];
+    for (i, next) in edges.iter().enumerate() {
+        for &n in next {
+            preds[n].push(i);
+        }
+    }
+    let reach = |from: usize, graph: &[Vec<usize>]| {
+        let mut seen = vec![false; graph.len()];
+        let mut stack = vec![from];
+        while let Some(n) = stack.pop() {
+            for &m in &graph[n] {
+                if !seen[m] {
+                    seen[m] = true;
+                    stack.push(m);
+                }
+            }
+        }
+        seen
+    };
+    let mut taken = vec![false; edges.len()];
+    let mut regions = HashMap::new();
+    for head in 0..edges.len() {
+        if taken[head] {
+            continue;
+        }
+        let (ahead, behind) = (reach(head, &edges), reach(head, &preds));
+        let mut members: Vec<usize> = (0..edges.len())
+            .filter(|&m| m != head && ahead[m] && behind[m] && !taken[m])
+            .collect();
+        if members.is_empty() || members.len() >= REGION_BLOCKS {
+            continue;
+        }
+        members.insert(0, head);
+        let ops: usize = members
+            .iter()
+            .flat_map(|&m| &program.blocks[m].ops)
+            .filter(|op| !matches!(op, Op::Source(_)))
+            .count();
+        if ops > REGION_OPS {
+            continue;
+        }
+        for &m in &members {
+            taken[m] = true;
+        }
+        regions.insert(head, members);
+    }
+    regions
+}
+
+// Indents a loop body by `tabs` and makes every return also give the turns run.
+fn counted(out: &str, tabs: usize) -> (String, &'static str) {
+    let mut body = String::new();
+    let mut leaves = false;
+    let indent = "\t".repeat(tabs);
+    for line in out.lines() {
+        if line.trim_start().starts_with("return ") {
+            leaves = true;
+            let _ = writeln!(body, "{indent}{line}, turn");
+        } else {
+            let _ = writeln!(body, "{indent}{line}");
+        }
+    }
+    (body, if leaves { "turn" } else { "_" })
+}
+
 fn loops(b: &Block) -> bool {
     let to_self = |t: Addr| t == b.addr;
     b.ops
@@ -273,6 +413,8 @@ struct Emitter {
     source: Option<String>,
     // Columns left for a line, one tab fewer inside a loop.
     limit: usize,
+    inside: Vec<Addr>,
+    region: bool,
 }
 
 impl Emitter {
@@ -332,6 +474,8 @@ impl Emitter {
             order,
             source: None,
             limit: 100,
+            inside: Vec::new(),
+            region: false,
         }
     }
 
@@ -781,28 +925,33 @@ impl Emitter {
         }
     }
 
-    fn terminator(&mut self, t: &Terminator, home: Option<Addr>) -> Vec<String> {
-        let leave = |t: Addr| {
-            if Some(t) == home {
-                "continue".to_string()
-            } else {
-                format!("return {}", addr(t))
-            }
-        };
+    // A jump to a block this function runs itself stays in its loop.
+    fn jump(&self, t: Addr) -> Vec<String> {
+        if !self.inside.contains(&t) {
+            vec![format!("return {}", addr(t))]
+        } else if self.region {
+            vec![format!("pc = {}", addr(t)), "continue".to_string()]
+        } else {
+            vec!["continue".to_string()]
+        }
+    }
+
+    fn terminator(&mut self, t: &Terminator) -> Vec<String> {
         let mut lines = match *t {
-            Terminator::Jump(target) | Terminator::Next(target) => vec![leave(target)],
+            Terminator::Jump(target) | Terminator::Next(target) => self.jump(target),
             Terminator::Branch {
                 cond,
                 a,
                 b,
                 target,
                 fallthrough,
-            } => vec![
-                format!("if {} then", self.cond(cond, a, b)),
-                format!("\t{}", leave(target)),
-                "end".to_string(),
-                leave(fallthrough),
-            ],
+            } => {
+                let mut lines = vec![format!("if {} then", self.cond(cond, a, b))];
+                lines.extend(self.jump(target).into_iter().map(|l| format!("\t{l}")));
+                lines.push("end".to_string());
+                lines.extend(self.jump(fallthrough));
+                lines
+            }
             Terminator::JumpIndirect {
                 base,
                 offset,
@@ -829,14 +978,12 @@ impl Emitter {
         lines
     }
 
-    fn block(&mut self, b: &Block, sources: &[Source]) -> String {
+    fn body(&mut self, b: &Block, sources: &[Source]) -> String {
         self.declared = [false; 256];
         self.read = [false; 256];
         for r in b.ops.iter().flat_map(Op::reads).chain(b.term.reads()) {
             self.read[r.0 as usize] = true;
         }
-        let home = loops(b).then_some(b.addr);
-        self.limit = if home.is_some() { 96 } else { 100 };
         let mut out = String::new();
         for o in &b.ops {
             match (o, &self.source) {
@@ -855,38 +1002,58 @@ impl Emitter {
                     let _ = writeln!(out, "\t\t\t\t-- {} {at} {}{note}", addr(s.addr), s.text);
                 }
                 (Op::Source(_), None) => {}
-                (&Op::Exit { cond, a, b, target }, _) if Some(target) == home => {
-                    let c = self.cond(cond, a, b);
-                    let _ = writeln!(out, "\t\t\t\tif {c} then\n\t\t\t\t\tcontinue\n\t\t\t\tend");
+                (&Op::Exit { cond, a, b, target }, _) if self.inside.contains(&target) => {
+                    let _ = writeln!(out, "\t\t\t\tif {} then", self.cond(cond, a, b));
+                    for line in self.jump(target) {
+                        let _ = writeln!(out, "\t\t\t\t\t{line}");
+                    }
+                    let _ = writeln!(out, "\t\t\t\tend");
                 }
                 _ => {
                     let _ = writeln!(out, "\t\t\t\t{}", self.op(o));
                 }
             }
         }
-        for line in self.terminator(&b.term, home) {
+        for line in self.terminator(&b.term) {
             let _ = writeln!(out, "\t\t\t\t{line}");
         }
-        let Some(at) = home else {
+        out
+    }
+
+    fn block(&mut self, b: &Block, sources: &[Source]) -> String {
+        let looped = loops(b);
+        self.inside = if looped { vec![b.addr] } else { Vec::new() };
+        self.region = false;
+        self.limit = if looped { 96 } else { 100 };
+        let out = self.body(b, sources);
+        if !looped {
             return format!(
                 "\t\t\t[{}] = function(): number?\n{out}\t\t\tend,\n",
                 addr(b.addr)
             );
-        };
-        let mut body = String::new();
-        let mut leaves = false;
-        for line in out.lines() {
-            if line.trim_start().starts_with("return ") {
-                leaves = true;
-                let _ = writeln!(body, "\t{line}, turn");
-            } else {
-                let _ = writeln!(body, "\t{line}");
-            }
         }
-        let turn = if leaves { "turn" } else { "_" };
+        let (body, turn) = counted(&out, 1);
         format!(
             "\t\t\t[{0}] = function(): (number?, number)\n\t\t\t\tfor {turn} = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n\t\t\t\treturn {0}, {LOOP_BUDGET}\n\t\t\tend,\n",
-            addr(at)
+            addr(b.addr)
+        )
+    }
+
+    /// The blocks of a loop run in one function, picked by a local `pc`; each counts as a turn.
+    fn region(&mut self, members: &[&Block], sources: &[Source]) -> String {
+        self.inside = members.iter().map(|b| b.addr).collect();
+        self.region = true;
+        self.limit = 92;
+        let mut chain = String::new();
+        for (i, b) in members.iter().enumerate() {
+            let keyword = if i == 0 { "if" } else { "elseif" };
+            let _ = writeln!(chain, "\t\t\t\t\t{keyword} pc == {} then", addr(b.addr));
+            let out = self.body(b, sources);
+            chain.push_str(&counted(&out, 2).0);
+        }
+        format!(
+            "\t\t\t[{0}] = function(): (number?, number)\n\t\t\t\tlocal pc = {0}\n\t\t\t\tfor turn = 1, {LOOP_BUDGET} do\n{chain}\t\t\t\t\tend\n\t\t\t\tend\n\t\t\t\treturn pc, {LOOP_BUDGET}\n\t\t\tend,\n",
+            addr(members[0].addr)
         )
     }
 }
@@ -985,6 +1152,41 @@ done:
         assert!(body.contains("return 0x80000010, turn"), "{body}");
         assert!(body.contains("return 0x80000008, 64"), "{body}");
         assert!(!out.contains("loopBudget"), "{out}");
+    }
+
+    #[test]
+    fn loop_regions_run_their_blocks_in_one_function() {
+        let src = "main:\n    li t0, 10\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    addi a0, a0, 3\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+        let out = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &PLAIN);
+        let start = out.find("[0x80000004] = function").expect(&out);
+        let body = &out[start..start + out[start..].find("\n\t\t\tend,").unwrap()];
+        for want in [
+            "function(): (number?, number)",
+            "local pc = 0x80000004",
+            "for turn = 1, 64 do",
+            "if pc == 0x80000004 then",
+            "elseif pc == 0x8000000C then",
+            "pc = 0x80000018",
+            "return 0x80000020, turn",
+            "return pc, 64",
+        ] {
+            assert!(body.contains(want), "{want}\n{body}");
+        }
+        assert!(out.contains("[0x80000018] = function(): number?"), "{out}");
+    }
+
+    #[test]
+    fn long_if_conditions_split_like_stylua() {
+        let line = "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaaaa) :: number then rdx_lo else rax_lo";
+        assert_eq!(
+            wrap_if(line.to_string(), 92),
+            "t169 = if (i32.signed(rdx_lo) :: number)\n\t\t\t\t\t\t>= i32.signed(aaaaaa) :: number\n\t\t\t\t\tthen rdx_lo\n\t\t\t\t\telse rax_lo"
+        );
+        let fits = "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaa) :: number then rdx_lo else rax_lo";
+        assert_eq!(
+            wrap_if(fits.to_string(), 92),
+            "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaa) :: number\n\t\t\t\t\tthen rdx_lo\n\t\t\t\t\telse rax_lo"
+        );
     }
 
     #[test]

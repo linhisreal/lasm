@@ -269,9 +269,66 @@ fn forward(block: &mut Block) -> bool {
     let mut known: HashMap<Reg, Value> = HashMap::new();
     // A repeated load can't trap, since its address already passed, so it becomes a copy.
     let mut loaded: Vec<(Reg, i32, u8, bool, Reg)> = Vec::new();
+    // Bits a register may have set, and registers that hold another one with a mask applied.
+    let mut bits: HashMap<Reg, u32> = HashMap::new();
+    let mut masked: HashMap<Reg, (Reg, u32)> = HashMap::new();
     for op in &mut block.ops {
         substitute(op, &known);
         fold(op);
+        if let Op::Bin {
+            op: BinOp::And,
+            dst,
+            a: Value::Reg(a),
+            b: Value::Imm(m),
+        } = *op
+            && bits.get(&a).is_some_and(|b| b & !(m) == 0)
+        {
+            *op = Op::Mov {
+                dst,
+                src: Value::Reg(a),
+            };
+        }
+        if let Op::Store {
+            src: Value::Reg(t),
+            size: size @ (1 | 2),
+            base,
+            offset,
+        } = *op
+            && let Some(&(a, m)) = masked.get(&t)
+            && m | (u32::MAX << (size * 8)) == u32::MAX
+        {
+            *op = Op::Store {
+                src: Value::Reg(a),
+                base,
+                offset,
+                size,
+            };
+        }
+        let mask = match *op {
+            Op::Load {
+                size: size @ (1 | 2),
+                signed: false,
+                ..
+            } => Some((1u32 << (size * 8)) - 1),
+            Op::Bin {
+                op: BinOp::And,
+                a,
+                b: Value::Imm(m),
+                ..
+            } => Some(m & reach(a, &bits)),
+            Op::Set { .. } => Some(1),
+            Op::Mov { src, .. } => Some(reach(src, &bits)),
+            _ => None,
+        };
+        let pair = match *op {
+            Op::Bin {
+                op: BinOp::And,
+                dst,
+                a: Value::Reg(a),
+                b: Value::Imm(m),
+            } if dst != a => Some((a, m)),
+            _ => None,
+        };
         let mut fresh = None;
         if let Op::Load {
             dst,
@@ -301,6 +358,15 @@ fn forward(block: &mut Block) -> bool {
             loaded.clear();
         }
         for w in op.writes() {
+            bits.remove(&w);
+            masked.remove(&w);
+            masked.retain(|_, (a, _)| *a != w);
+            if let Some(m) = mask.filter(|&m| m != u32::MAX) {
+                bits.insert(w, m);
+            }
+            if let Some(p) = pair {
+                masked.insert(w, p);
+            }
             known.remove(&w);
             known.retain(|_, v| *v != Value::Reg(w));
             loaded.retain(|l| l.0 != w && l.4 != w);
@@ -349,6 +415,13 @@ fn forward(block: &mut Block) -> bool {
         block.term = Terminator::Jump(if taken { target } else { fallthrough });
     }
     (&block.ops, &block.term) != (&before.0, &before.1)
+}
+
+fn reach(v: Value, bits: &HashMap<Reg, u32>) -> u32 {
+    match v {
+        Value::Reg(r) => bits.get(&r).copied().unwrap_or(u32::MAX),
+        Value::Imm(i) => i,
+    }
 }
 
 fn value(v: Value, known: &HashMap<Reg, Value>) -> Value {
@@ -1113,6 +1186,43 @@ mod tests {
     fn copy_needs_a_branch_back() {
         let mut p = test_loop(vec![mov(B, imm(2))], 0x30);
         assert!(!duplicate(&mut p));
+    }
+
+    #[test]
+    fn mask_of_a_narrow_load_goes() {
+        let byte = Op::Load {
+            dst: A,
+            base: C,
+            offset: 0,
+            size: 1,
+            signed: false,
+        };
+        let b = optimized(
+            vec![byte.clone(), bin(BinOp::And, B, r(A), imm(0xFF))],
+            ret(),
+        );
+        assert_eq!(b.ops, vec![byte, mov(B, r(A))]);
+    }
+
+    #[test]
+    fn narrow_store_skips_its_mask() {
+        let store = |src| Op::Store {
+            src,
+            base: C,
+            offset: 0,
+            size: 1,
+        };
+        let b = optimized(
+            vec![bin(BinOp::And, T, r(A), imm(0xFF)), store(r(T))],
+            ret(),
+        );
+        assert_eq!(b.ops, vec![store(r(A))]);
+    }
+
+    #[test]
+    fn a_mask_that_clears_unknown_bits_stays() {
+        let b = optimized(vec![bin(BinOp::And, B, r(A), imm(0xFF))], ret());
+        assert_eq!(b.ops, vec![bin(BinOp::And, B, r(A), imm(0xFF))]);
     }
 
     #[test]

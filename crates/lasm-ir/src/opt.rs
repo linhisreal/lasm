@@ -11,9 +11,13 @@ pub fn run(program: &mut Program) {
     merge(program);
     loop {
         let mut changed = false;
+        let rom = Rom {
+            data: &program.data,
+            range: program.rodata.clone(),
+        };
         for block in &mut program.blocks {
             changed |= coalesce(block, &program.slots);
-            changed |= forward(block);
+            changed |= forward(block, &rom);
         }
         changed |= sweep(program);
         if !changed {
@@ -264,7 +268,31 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
     }
 }
 
-fn forward(block: &mut Block) -> bool {
+// The image and its read-only part, whose bytes a load can be folded from.
+struct Rom<'a> {
+    data: &'a [u8],
+    range: std::ops::Range<Addr>,
+}
+
+impl Rom<'_> {
+    fn read(&self, addr: Addr, size: u8, signed: bool) -> Option<u32> {
+        let end = u64::from(addr) + u64::from(size);
+        if addr < self.range.start || end > u64::from(self.range.end) {
+            return None;
+        }
+        let at = (addr - crate::DATA_BASE) as usize;
+        let mut bytes = [0u8; 4];
+        bytes[..size as usize].copy_from_slice(self.data.get(at..at + size as usize)?);
+        let v = u32::from_le_bytes(bytes);
+        Some(match (size, signed) {
+            (1, true) => v as u8 as i8 as u32,
+            (2, true) => v as u16 as i16 as u32,
+            _ => v,
+        })
+    }
+}
+
+fn forward(block: &mut Block, rom: &Rom) -> bool {
     let before = (block.ops.clone(), block.term.clone());
     let mut known: HashMap<Reg, Value> = HashMap::new();
     // A repeated load can't trap, since its address already passed, so it becomes a copy.
@@ -275,6 +303,21 @@ fn forward(block: &mut Block) -> bool {
     for op in &mut block.ops {
         substitute(op, &known);
         fold(op);
+        if let Op::Load {
+            dst,
+            base,
+            offset,
+            size,
+            signed,
+        } = *op
+            && let Some(&Value::Imm(a)) = known.get(&base)
+            && let Some(v) = rom.read(a.wrapping_add(offset as u32), size, signed)
+        {
+            *op = Op::Mov {
+                dst,
+                src: Value::Imm(v),
+            };
+        }
         if let Op::Bin {
             op: BinOp::And,
             dst,
@@ -1187,6 +1230,60 @@ mod tests {
     fn copy_needs_a_branch_back() {
         let mut p = test_loop(vec![mov(B, imm(2))], 0x30);
         assert!(!duplicate(&mut p));
+    }
+
+    fn rom(ops: Vec<Op>) -> Block {
+        let mut p = program(vec![block(0x10, ops, ret())]);
+        p.data = vec![1, 2, 3, 4, 0xF0, 0xFF, 0, 0];
+        p.rodata = 0x1004..0x1008;
+        run(&mut p);
+        p.blocks.remove(0)
+    }
+
+    fn rom_load(dst: Reg, offset: i32, size: u8, signed: bool) -> Op {
+        Op::Load {
+            dst,
+            base: T,
+            offset,
+            size,
+            signed,
+        }
+    }
+
+    #[test]
+    fn loads_from_rodata_fold() {
+        let b = rom(vec![
+            mov(T, imm(0x1000)),
+            rom_load(A, 4, 4, false),
+            rom_load(B, 4, 1, true),
+            rom_load(C, 5, 2, false),
+        ]);
+        assert_eq!(
+            b.ops,
+            vec![
+                mov(A, imm(0xFFF0)),
+                mov(B, imm(0xFFFF_FFF0)),
+                mov(C, imm(0xFF))
+            ]
+        );
+    }
+
+    #[test]
+    fn loads_from_data_or_across_rodata_stay() {
+        let b = rom(vec![
+            mov(T, imm(0x1000)),
+            rom_load(A, 0, 4, false),
+            rom_load(B, 6, 4, false),
+        ]);
+        assert_eq!(
+            b.ops
+                .iter()
+                .filter(|o| matches!(o, Op::Load { .. }))
+                .count(),
+            2,
+            "{:?}",
+            b.ops
+        );
     }
 
     #[test]

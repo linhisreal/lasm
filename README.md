@@ -43,7 +43,7 @@ Errors point at the source: `bad.s:2:18: error: immediate 5000 is outside -2048.
 Each block of straight-line code becomes a Luau function keyed by its address. The runtime calls the block for the current address, and the block returns the next address. Luau has no `goto`, so this loop replaces it. Registers live in Luau locals shared by every block, named after the ISA (`a0`, `rax_lo`); they are copied to the runtime's register table around each syscall, and block `0`, which the runtime calls when the program returns to address 0, copies back the exit register.
 
 - Registers hold unsigned 32-bit numbers. An x86-64 register is two of them, low word first. Multiply, divide and 64-bit shifts go through `Int32` and `Int64`, because products past 2^53 lose precision in doubles. Floats stay in registers as their IEEE bit patterns; `Float` decodes them, does the math in a double and rounds the result back, so `float` results match hardware. FMA multiplies and adds exactly on wide integers and rounds once. Integer vector lanes go through `Simd`. NaN payloads pass through as on x86. A program that touches MXCSR runs every float op exactly under its control word instead, so the rounding modes, flush-to-zero, denormals-are-zero and the exception flags match hardware, and an unmasked exception stops the program; that path is slower.
-- Memory is one `buffer`, 1 MiB by default. Data starts at `0x1000`, and `sp` starts at the top. A load or store below `0x1000` (so a null pointer) or past the end of memory stops the program with the faulting address. On x86-64, .rodata is read-only: a store into it stops the program, as it would segfault on hardware. RISC-V treats `.rodata` as data.
+- Memory is one `buffer`, 1 MiB by default. Data starts at `0x1000`, and `sp` starts at the top. A load or store below `0x1000` (so a null pointer) or past the end of memory stops the program with the faulting address. On x86-64, .rodata is read-only: a store into it stops the program, as it would segfault on hardware, and the optimizer folds loads from it into constants. RISC-V treats `.rodata` as data.
 - Code addresses start at `0x80000000` and aren't backed by memory. Labels have real addresses, so `ret`, function pointers and jump tables work.
 - RISC-V: `ra` starts at 0, so returning from `main` ends the program with `a0` as the exit code.
 - x86-64: `rsp` starts 8 bytes below the top, pointing at a zero return address, so `ret` from `main` ends the program with the low 32 bits of `rax` as a signed exit code. A program with `_start` begins 8 bytes lower, 16-byte aligned, at a zero `argc`, as on Linux.
@@ -65,7 +65,7 @@ x86-64: put the number in `rax` and the arguments in `rdi`, `rsi`, `rdx`, `r10`,
 | 0x1003 | 0x1003 | `setnum` | handle, name pointer, name length, pointer to an f64 |
 | 0x1004 | 0x1004 | `setvec3` | handle, name pointer, name length, pointer to three f64s |
 
-Paths are dot-separated and start from `game`, for example `Workspace.LasmPart`.
+Paths are dot-separated and start from `game`, for example `Workspace.LasmPart`. A handler in the `bridge` run option is called as `handler(args, mem, store)`; `store(addr, size)` checks that the program may write there and returns `addr`.
 
 ## Supported RISC-V
 

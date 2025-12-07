@@ -94,14 +94,6 @@ local function run(program: Program, options: RunOptions?): RunResult
 	end
 	regs[setup.sp] = if setup.ra then memorySize else memorySize - 8
 
-	local exitCode: number? = nil
-	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
-		stdout = stdout :: (string) -> (),
-		onExit = function(code)
-			exitCode = code
-		end,
-		bridge = opts.bridge,
-	})
 	-- Everything below the data base traps, so a null pointer fails instead of reading zeros.
 	local lowest = program.dataBase
 	local function at(base: number, offset: number, size: number): number
@@ -125,6 +117,17 @@ local function run(program: Program, options: RunOptions?): RunResult
 			return addr
 		end
 	end
+	local exitCode: number? = nil
+	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
+		stdout = stdout :: (string) -> (),
+		onExit = function(code)
+			exitCode = code
+		end,
+		bridge = opts.bridge,
+		store = function(addr: number, size: number): number
+			return atStore(addr, 0, size)
+		end,
+	})
 	local blocks = program.blocks(
 		regs,
 		mem,

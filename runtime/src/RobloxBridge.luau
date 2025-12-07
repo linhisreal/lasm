@@ -49,9 +49,9 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 			end
 			return true, handleOf[node]
 		end,
-		[0x1002] = function(args, mem)
+		[0x1002] = function(args, mem, store)
 			local inst, name = property(args, mem)
-			buffer.writef64(mem, args[4], inst[name])
+			buffer.writef64(mem, store(args[4], 8), inst[name])
 			return true, nil
 		end,
 		[0x1003] = function(args, mem)

@@ -2,13 +2,19 @@
 local Int32 = require("./Int32")
 
 --- A syscall implementation. `args` holds the six argument registers as 32-bit values.
---- Returns whether the program keeps running, and the result to write back (nil leaves it).
-export type Handler = (args: { number }, mem: buffer) -> (boolean, number?)
+--- `store(addr, size)` checks that the program may write there and returns `addr`. Returns
+--- whether the program keeps running, and the result to write back (nil leaves it).
+export type Handler = (
+	args: { number },
+	mem: buffer,
+	store: (addr: number, size: number) -> number
+) -> (boolean, number?)
 
 export type SyscallOptions = {
 	stdout: (text: string) -> (),
 	onExit: (code: number) -> (),
 	bridge: { [number]: Handler }?,
+	store: (addr: number, size: number) -> number,
 }
 
 type Abi = {
@@ -86,7 +92,7 @@ function Syscalls.dispatcher(
 		for i, slot in abi.args do
 			args[i] = regs[slot]
 		end
-		local keepGoing, result = handler(args, mem)
+		local keepGoing, result = handler(args, mem, options.store)
 		if result then
 			regs[abi.result] = result
 			if abi.resultHigh then

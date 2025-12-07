@@ -11,6 +11,7 @@ pub struct Machine {
     pub mem: Vec<u8>,
     pub out: Vec<u8>,
     pub exit: Option<i32>,
+    read_only: std::ops::Range<usize>,
 }
 
 impl Machine {
@@ -68,6 +69,7 @@ pub fn execute(program: &Program) -> Result<Machine, String> {
         mem: vec![0; MEMORY],
         out: Vec::new(),
         exit: None,
+        read_only: program.rodata.start as usize..program.rodata.end as usize,
     };
     let base = DATA_BASE as usize;
     m.mem[base..base + program.data.len()].copy_from_slice(&program.data);
@@ -884,6 +886,9 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
         } => {
             let size = *size as usize;
             let at = addr(m, base.0, *offset, size)?;
+            if at < m.read_only.end && at + size > m.read_only.start {
+                return Err(format!("write to read-only memory at {at:#010x}"));
+            }
             let bytes = val(m, *src).to_le_bytes();
             m.mem[at..at + size].copy_from_slice(&bytes[..size]);
         }

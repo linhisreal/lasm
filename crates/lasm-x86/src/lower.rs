@@ -888,6 +888,7 @@ fn emit(
     Ok(Program {
         arch: Arch::X86_64,
         entry,
+        rodata: layout.rodata_base..(DATA_BASE + layout.image_len as Addr),
         data: image,
         bss_size: layout.bss_size,
         blocks: builder.blocks,
@@ -929,7 +930,7 @@ pub struct Lowerer<'a> {
     item: &'a Item,
     pc: Addr,
     symbols: &'a HashMap<String, Addr>,
-    tls_base: Addr,
+    pub tls_base: Addr,
     pub ops: Vec<Op>,
     next_temp: u8,
     items: &'a [Item],

@@ -94,6 +94,7 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
         entry,
         data,
         bss_size,
+        rodata: 0..0,
         blocks: builder.blocks,
         slots: ABI
             .iter()

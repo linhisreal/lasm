@@ -2581,3 +2581,26 @@ fn masked_moves_take_negative_displacements() {
     assert_eq!(xmm(&m, 0), [5, 0, 7, 0]);
     assert_eq!(xmm(&m, 2), [0xFFFFFFFF, 6, 0xFFFFFFFF, 8]);
 }
+
+#[test]
+fn rodata_range_covers_the_rodata_section() {
+    let p =
+        compile(".data\nv: .long 1\n.section .rodata\nw: .long 3\n.text\nmain:\nret\n").unwrap();
+    assert_eq!(p.rodata, 0x1010..0x1014);
+}
+
+#[test]
+fn store_to_rodata_traps() {
+    let e = run("main:\nmovl $1, w+2(%rip)\nret\n.section .rodata\nw: .long 3, 4\n").unwrap_err();
+    assert!(e.contains("write to read-only memory at 0x00001002"), "{e}");
+}
+
+#[test]
+fn masked_store_with_rodata_first_does_not_touch_it() {
+    let m = run(
+        "main:\nvxorps %xmm1, %xmm1, %xmm1\nvmaskmovps %xmm5, %xmm1, out(%rip)\nmovl c(%rip), %eax\nret\n\
+         .section .rodata\nc: .long 7\n.bss\nout: .zero 16\n",
+    )
+    .unwrap();
+    assert_eq!(m.exit, Some(7));
+}

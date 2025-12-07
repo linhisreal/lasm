@@ -743,6 +743,7 @@ mod tests {
             entry: 0x10,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             blocks,
             slots: (0..8)
                 .map(|n| Slot {

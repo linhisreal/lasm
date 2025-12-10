@@ -149,6 +149,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     if uses.float {
         let _ = writeln!(out, "\t\tlocal fp = rt.Float");
     }
+    if uses.doubles {
+        let _ = writeln!(out, "\t\tlocal fb = buffer.create(8)");
+    }
     if uses.simd {
         let _ = writeln!(out, "\t\tlocal simd = rt.Simd");
     }
@@ -323,6 +326,7 @@ struct Uses {
     at: bool,
     at_store: bool,
     modulo: bool,
+    doubles: bool,
 }
 
 /// Luau allows 200 locals per function and 200 upvalues per closure; the rest is headroom for
@@ -469,7 +473,18 @@ struct Emitter {
     checked: Vec<(Reg, i32, u8, bool)>,
     rodata: bool,
     store_ahead: bool,
+    // Float results held as doubles in `d<slot>` locals; a dirty one's words aren't written yet.
+    doubles: Vec<Double>,
+    double_names: Vec<String>,
 }
+
+struct Double {
+    words: Vec<Reg>,
+    name: String,
+    dirty: bool,
+}
+
+const MAX_DOUBLES: usize = 12;
 
 impl Emitter {
     fn new(program: &Program) -> Self {
@@ -533,6 +548,8 @@ impl Emitter {
             checked: Vec::new(),
             rodata: !program.rodata.is_empty(),
             store_ahead: false,
+            doubles: Vec::new(),
+            double_names: Vec::new(),
         }
     }
 
@@ -823,25 +840,7 @@ impl Emitter {
                 ref args,
             } => {
                 self.uses.float = true;
-                let name = match op {
-                    FloatOp::Add => "add",
-                    FloatOp::Sub => "sub",
-                    FloatOp::Mul => "mul",
-                    FloatOp::Div => "div",
-                    FloatOp::Min => "min",
-                    FloatOp::Max => "max",
-                    FloatOp::Sqrt => "sqrt",
-                    FloatOp::Compare => "compare",
-                    FloatOp::FromInt => "fromInt",
-                    FloatOp::Truncate => "truncate",
-                    FloatOp::Round => "round",
-                    FloatOp::Integral => "integral",
-                    FloatOp::Widen => "widen",
-                    FloatOp::Narrow => "narrow",
-                    FloatOp::Fma => "fma",
-                    FloatOp::Recip => "rcp",
-                    FloatOp::RecipSqrt => "rsqrt",
-                };
+                let name = self.float_name(op);
                 self.call(dst, &format!("fp.{name}{bits}"), args)
             }
             Op::Simd {
@@ -1063,6 +1062,229 @@ impl Emitter {
         lines
     }
 
+    fn encode(&mut self, d: usize) -> Vec<String> {
+        let (name, words) = (self.doubles[d].name.clone(), self.doubles[d].words.clone());
+        self.doubles[d].dirty = false;
+        let lo = self.reg(words[0]);
+        let hi = self.reg(words[1]);
+        vec![
+            format!("buffer.writef64(fb, 0, {name})"),
+            format!("{lo} = buffer.readu32(fb, 0)"),
+            format!("{hi} = buffer.readu32(fb, 4)"),
+        ]
+    }
+
+    // Writes back the words an op is about to see, and forgets doubles whose words it changes.
+    fn settle(&mut self, reads: &[Reg], writes: &[Reg], all: bool) -> Vec<String> {
+        let mut lines = Vec::new();
+        for d in 0..self.doubles.len() {
+            let words = &self.doubles[d].words;
+            let touched = words
+                .iter()
+                .any(|w| reads.contains(w) || writes.contains(w));
+            if self.doubles[d].dirty && (all || touched) {
+                lines.extend(self.encode(d));
+            }
+        }
+        self.doubles
+            .retain(|d| !d.words.iter().any(|w| writes.contains(w)));
+        lines
+    }
+
+    fn double_name(&mut self, slot: Reg) -> Option<(String, bool)> {
+        let name = format!("d{}", slot.0);
+        if self.double_names.contains(&name) {
+            return Some((name, false));
+        }
+        if self.double_names.len() >= MAX_DOUBLES {
+            return None;
+        }
+        self.double_names.push(name.clone());
+        Some((name, true))
+    }
+
+    fn declare(&mut self, name: &str) -> String {
+        if self.double_names.iter().any(|n| n == name) {
+            return String::new();
+        }
+        self.double_names.push(name.to_string());
+        "local ".to_string()
+    }
+
+    // An operand as a double: a cached one, a literal, or words decoded into a new cached local.
+    fn operand(&mut self, words: &[Value], lines: &mut Vec<String>) -> Option<String> {
+        let regs: Vec<Reg> = words
+            .iter()
+            .filter_map(|w| match w {
+                Value::Reg(r) => Some(*r),
+                Value::Imm(_) => None,
+            })
+            .collect();
+        if regs.len() == words.len() {
+            if let Some(d) = self.doubles.iter().find(|d| d.words == regs) {
+                return Some(d.name.clone());
+            }
+            for line in self.settle(&regs, &[], false) {
+                lines.push(line);
+            }
+            self.doubles
+                .retain(|d| !d.words.iter().any(|w| regs.contains(w)));
+            let (name, new) = self.double_name(regs[0])?;
+            let local = if new { "local " } else { "" };
+            if let [lo, hi] = regs[..] {
+                let (lo, hi) = (self.reg(lo), self.reg(hi));
+                lines.push(format!("buffer.writeu32(fb, 0, {lo})"));
+                lines.push(format!("buffer.writeu32(fb, 4, {hi})"));
+                lines.push(format!("{local}{name} = buffer.readf64(fb, 0)"));
+            } else {
+                let w = self.reg(regs[0]);
+                lines.push(format!("buffer.writeu32(fb, 0, {w})"));
+                lines.push(format!("{local}{name} = buffer.readf32(fb, 0)"));
+            }
+            self.doubles.push(Double {
+                words: regs,
+                name: name.clone(),
+                dirty: false,
+            });
+            return Some(name);
+        }
+        let x = match *words {
+            [Value::Imm(lo), Value::Imm(hi)] => f64::from_bits(u64::from(hi) << 32 | u64::from(lo)),
+            [Value::Imm(w)] => f64::from(f32::from_bits(w)),
+            _ => return None,
+        };
+        x.is_finite().then(|| format!("{x:?}"))
+    }
+
+    // Add, subtract, multiply, divide and square root give the same bits computed in a double,
+    // rounded to f32 where needed; a NaN result goes to the runtime for x86's NaN rules.
+    fn inline_float(&mut self, o: &Op) -> Option<Vec<String>> {
+        let Op::Float {
+            op,
+            bits,
+            ref dst,
+            ref args,
+        } = *o
+        else {
+            return None;
+        };
+        let w = if bits == 64 { 2 } else { 1 };
+        let symbol = match op {
+            FloatOp::Add => "+",
+            FloatOp::Sub => "-",
+            FloatOp::Mul => "*",
+            FloatOp::Div => "/",
+            FloatOp::Sqrt => "sqrt",
+            _ => return None,
+        };
+        if args.len() != op.operands(bits)
+            || dst.len() != w
+            || dst.iter().any(|r| self.temp[r.0 as usize])
+            || (bits != 64 && bits != 32)
+        {
+            return None;
+        }
+        let usable = |words: &[Value]| match *words {
+            [Value::Imm(lo), Value::Imm(hi)] => {
+                f64::from_bits(u64::from(hi) << 32 | u64::from(lo)).is_finite()
+            }
+            [Value::Imm(w)] => f32::from_bits(w).is_finite(),
+            _ => words.iter().all(|v| matches!(v, Value::Reg(_))),
+        };
+        if !args.chunks(w).all(usable) || self.double_names.len() + 4 > MAX_DOUBLES {
+            return None;
+        }
+        let mut lines = Vec::new();
+        let names: Vec<String> = args
+            .chunks(w)
+            .map(|words| self.operand(words, &mut lines))
+            .collect::<Option<_>>()?;
+        let kept = if bits == 64 {
+            Some(self.double_name(dst[0])?)
+        } else {
+            None
+        };
+        self.uses.doubles = true;
+        self.uses.float = true;
+        let fx = self.declare("fx");
+        let mut fallback = Vec::new();
+        for d in 0..self.doubles.len() {
+            let words = self.doubles[d].words.clone();
+            let read = args
+                .iter()
+                .any(|a| matches!(a, Value::Reg(r) if words.contains(r)));
+            if self.doubles[d].dirty && read {
+                fallback.extend(self.encode(d));
+                self.doubles[d].dirty = true;
+            }
+        }
+        self.doubles.retain(|d| d.words != *dst);
+        lines.extend(self.settle(&[], dst, false));
+        lines.push(match names.as_slice() {
+            [a] => format!("{fx}fx = math.sqrt({a})"),
+            [a, b] => format!("{fx}fx = {a} {symbol} {b}"),
+            _ => unreachable!("one or two operands"),
+        });
+        let saved = self.limit;
+        self.limit -= 4;
+        let call = self.call(dst, &format!("fp.{}{bits}", self.float_name(op)), args);
+        self.limit = saved;
+        fallback.extend(call.split("\n\t\t\t\t").map(str::to_string));
+        let words: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
+        let mut rounded = Vec::new();
+        if bits == 64 {
+            fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
+            fallback.push(format!("buffer.writeu32(fb, 4, {})", words[1]));
+            fallback.push("fx = buffer.readf64(fb, 0)".to_string());
+        } else {
+            fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
+            fallback.push("fx = buffer.readf32(fb, 0)".to_string());
+            rounded.push("buffer.writef32(fb, 0, fx)".to_string());
+            rounded.push(format!("{} = buffer.readu32(fb, 0)", words[0]));
+            rounded.push("fx = buffer.readf32(fb, 0)".to_string());
+        }
+        lines.push("if fx ~= fx then".to_string());
+        lines.extend(fallback.into_iter().map(|l| format!("\t{l}")));
+        if !rounded.is_empty() {
+            lines.push("else".to_string());
+            lines.extend(rounded.into_iter().map(|l| format!("\t{l}")));
+        }
+        lines.push("end".to_string());
+        // An f32 result is written as its word at once, so only an f64 one is kept.
+        if let Some((name, new)) = kept {
+            let local = if new { "local " } else { "" };
+            lines.push(format!("{local}{name} = fx"));
+            self.doubles.push(Double {
+                words: dst.clone(),
+                name,
+                dirty: true,
+            });
+        }
+        Some(lines)
+    }
+
+    fn float_name(&self, op: FloatOp) -> &'static str {
+        match op {
+            FloatOp::Add => "add",
+            FloatOp::Sub => "sub",
+            FloatOp::Mul => "mul",
+            FloatOp::Div => "div",
+            FloatOp::Min => "min",
+            FloatOp::Max => "max",
+            FloatOp::Sqrt => "sqrt",
+            FloatOp::Compare => "compare",
+            FloatOp::FromInt => "fromInt",
+            FloatOp::Truncate => "truncate",
+            FloatOp::Round => "round",
+            FloatOp::Integral => "integral",
+            FloatOp::Widen => "widen",
+            FloatOp::Narrow => "narrow",
+            FloatOp::Fma => "fma",
+            FloatOp::Recip => "rcp",
+            FloatOp::RecipSqrt => "rsqrt",
+        }
+    }
+
     fn body(&mut self, b: &Block, sources: &[Source]) -> String {
         self.declared = [false; 256];
         self.read = [false; 256];
@@ -1070,9 +1292,21 @@ impl Emitter {
             self.read[r.0 as usize] = true;
         }
         self.checked.clear();
+        self.doubles.clear();
+        self.double_names.clear();
         let mut out = String::new();
         for (i, o) in b.ops.iter().enumerate() {
             self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
+            if let Some(lines) = self.inline_float(o) {
+                for line in lines {
+                    let _ = writeln!(out, "\t\t\t\t{line}");
+                }
+                continue;
+            }
+            let leaves = matches!(o, Op::Exit { .. } | Op::Syscall { .. } | Op::Trap(_));
+            for line in self.settle(&o.reads(), &o.writes(), leaves) {
+                let _ = writeln!(out, "\t\t\t\t{line}");
+            }
             match (o, &self.source) {
                 (&Op::Source(i), Some(file)) => {
                     let s = &sources[i as usize];
@@ -1102,6 +1336,9 @@ impl Emitter {
             }
             let writes = o.writes();
             self.checked.retain(|c| !writes.contains(&c.0));
+        }
+        for line in self.settle(&[], &[], true) {
+            let _ = writeln!(out, "\t\t\t\t{line}");
         }
         for line in self.terminator(&b.term) {
             let _ = writeln!(out, "\t\t\t\t{line}");
@@ -1701,6 +1938,48 @@ done:
             !out.contains("atStore") && !out.contains("rodata ="),
             "{out}"
         );
+    }
+
+    #[test]
+    fn float_results_stay_doubles_within_a_block() {
+        let r = |n| Value::Reg(Reg(n));
+        let f = |op, dst: u8, args: Vec<Value>| Op::Float {
+            op,
+            bits: 64,
+            dst: vec![Reg(dst), Reg(dst + 1)],
+            args,
+        };
+        let ops = vec![
+            f(FloatOp::Mul, 32, vec![r(32), r(33), r(36), r(37)]),
+            f(FloatOp::Add, 40, vec![r(40), r(41), r(32), r(33)]),
+        ];
+        let out = emit(&named(48, 0..0, ops), "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(out.contains("local fb = buffer.create(8)"), "{out}");
+        assert!(out.contains("fx = d32 * d36"), "{out}");
+        assert!(out.contains("fx = d40 + d32"), "{out}");
+        assert_eq!(
+            out.matches("d32 = buffer.readf64(fb, 0)").count(),
+            1,
+            "{out}"
+        );
+        assert!(out.contains("buffer.writef64(fb, 0, d40)\n\t\t\t\ts40 = buffer.readu32(fb, 0)\n\t\t\t\ts41 = buffer.readu32(fb, 4)"), "{out}");
+        assert!(out.contains("if fx ~= fx then"), "{out}");
+    }
+
+    #[test]
+    fn floats_with_a_control_word_still_call_the_runtime() {
+        let r = |n| Value::Reg(Reg(n));
+        let ops = vec![Op::Float {
+            op: FloatOp::Add,
+            bits: 64,
+            dst: vec![Reg(32), Reg(33)],
+            args: vec![r(32), r(33), r(36), r(37), r(40)],
+        }];
+        let out = emit(&named(48, 0..0, ops), "f.s", &PLAIN);
+        assert!(out.contains("fp.add64("), "{out}");
+        assert!(!out.contains("fx ="), "{out}");
     }
 
     #[test]

@@ -1,4 +1,4 @@
-# exit: 9
+# exit: 15
 # Each check that passes adds one to ebx.
 main:
     xorl %ebx, %ebx
@@ -64,6 +64,43 @@ main:
     cmpq one_point_two(%rip), %rax
     jne 1f
     incl %ebx
+1:  movsd one(%rip), %xmm0
+    movsd nan_payload(%rip), %xmm1
+    minsd %xmm1, %xmm0
+    movq %xmm0, %rax
+    cmpq nan_payload(%rip), %rax
+    jne 1f
+    incl %ebx
+1:  xorpd %xmm0, %xmm0
+    movsd minus_zero(%rip), %xmm1
+    minsd %xmm1, %xmm0
+    movq %xmm0, %rax
+    cmpq minus_zero(%rip), %rax
+    jne 1f
+    incl %ebx
+1:  movsd one(%rip), %xmm0
+    movsd minus_seven(%rip), %xmm1
+    maxsd %xmm1, %xmm0
+    movq %xmm0, %rax
+    cmpq one(%rip), %rax
+    jne 1f
+    incl %ebx
+1:  movabsq $0x7FFFFFFFFFFFFFFF, %rax
+    cvtsi2sdq %rax, %xmm0
+    movq %xmm0, %rax
+    cmpq two_63(%rip), %rax
+    jne 1f
+    incl %ebx
+1:  movl $16777217, %eax
+    cvtsi2ssl %eax, %xmm0
+    movd %xmm0, %eax
+    cmpl $0x4B800000, %eax
+    jne 1f
+    incl %ebx
+1:  movsd nan_payload(%rip), %xmm0
+    ucomisd one(%rip), %xmm0
+    jnp 1f
+    incl %ebx
 1:  movl %ebx, %eax
     ret
 .section .rodata
@@ -82,3 +119,5 @@ tenth: .quad 0x3FB999999999999A
 one_point_two: .quad 0x3FF3333333333334
 third: .long 0x3EAAAAAB
 three: .long 0x40400000
+.align 8
+two_63: .quad 0x43E0000000000000

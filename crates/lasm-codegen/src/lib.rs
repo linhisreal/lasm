@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 use lasm_ir::{
@@ -476,6 +476,8 @@ struct Emitter {
     // Float results held as doubles in `d<slot>` locals; a dirty one's words aren't written yet.
     doubles: Vec<Double>,
     double_names: Vec<String>,
+    // f64 pairs a self-looping block keeps as doubles across its turns.
+    carried: Vec<Vec<Reg>>,
 }
 
 struct Double {
@@ -486,6 +488,20 @@ struct Double {
 
 // Temps stay under 150 locals a block, which leaves room for these under Luau's 200.
 const MAX_DOUBLES: usize = 24;
+
+// Where control goes after an op: on in the block, to the next turn of its loop, or out.
+fn writes_any(b: &Block, words: &[Reg]) -> bool {
+    b.ops
+        .iter()
+        .any(|o| o.writes().iter().any(|r| words.contains(r)))
+}
+
+#[derive(Clone, Copy)]
+enum Leaves {
+    No,
+    Turn,
+    Block,
+}
 
 impl Emitter {
     fn new(program: &Program) -> Self {
@@ -551,6 +567,7 @@ impl Emitter {
             store_ahead: false,
             doubles: Vec::new(),
             double_names: Vec::new(),
+            carried: Vec::new(),
         }
     }
 
@@ -1076,14 +1093,19 @@ impl Emitter {
     }
 
     // Writes back the words an op is about to see, and forgets doubles whose words it changes.
-    fn settle(&mut self, reads: &[Reg], writes: &[Reg], all: bool) -> Vec<String> {
+    fn settle(&mut self, reads: &[Reg], writes: &[Reg], leaves: Leaves) -> Vec<String> {
         let mut lines = Vec::new();
         for d in 0..self.doubles.len() {
             let words = &self.doubles[d].words;
             let touched = words
                 .iter()
                 .any(|w| reads.contains(w) || writes.contains(w));
-            if self.doubles[d].dirty && (all || touched) {
+            let ends = match leaves {
+                Leaves::No => false,
+                Leaves::Turn => !self.carried.contains(words),
+                Leaves::Block => true,
+            };
+            if self.doubles[d].dirty && (ends || touched) {
                 lines.extend(self.encode(d));
             }
         }
@@ -1117,7 +1139,7 @@ impl Emitter {
             if let Some(d) = self.doubles.iter().find(|d| d.words == regs) {
                 return Some(d.name.clone());
             }
-            for line in self.settle(&regs, &[], false) {
+            for line in self.settle(&regs, &[], Leaves::No) {
                 lines.push(line);
             }
             self.doubles
@@ -1233,7 +1255,7 @@ impl Emitter {
 
     fn forget(&mut self, dst: &[Reg], lines: &mut Vec<String>) {
         self.doubles.retain(|d| d.words != dst);
-        lines.extend(self.settle(&[], dst, false));
+        lines.extend(self.settle(&[], dst, Leaves::No));
     }
 
     fn inline_arith(
@@ -1423,8 +1445,16 @@ impl Emitter {
             self.read[r.0 as usize] = true;
         }
         self.checked.clear();
-        self.doubles.clear();
-        self.double_names.clear();
+        self.doubles = self
+            .carried
+            .iter()
+            .map(|words| Double {
+                words: words.clone(),
+                name: format!("d{}", words[0].0),
+                dirty: writes_any(b, words),
+            })
+            .collect();
+        self.double_names = self.doubles.iter().map(|d| d.name.clone()).collect();
         let mut out = String::new();
         for (i, o) in b.ops.iter().enumerate() {
             self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
@@ -1434,7 +1464,11 @@ impl Emitter {
                 }
                 continue;
             }
-            let leaves = matches!(o, Op::Exit { .. } | Op::Syscall { .. } | Op::Trap(_));
+            let leaves = match *o {
+                Op::Exit { target, .. } if self.inside.contains(&target) => Leaves::Turn,
+                Op::Exit { .. } | Op::Syscall { .. } | Op::Trap(_) => Leaves::Block,
+                _ => Leaves::No,
+            };
             for line in self.settle(&o.reads(), &o.writes(), leaves) {
                 let _ = writeln!(out, "\t\t\t\t{line}");
             }
@@ -1468,10 +1502,21 @@ impl Emitter {
             let writes = o.writes();
             self.checked.retain(|c| !writes.contains(&c.0));
         }
-        for line in self.settle(&[], &[], true) {
+        for line in self.settle(&[], &[], Leaves::Turn) {
             let _ = writeln!(out, "\t\t\t\t{line}");
         }
         for line in self.terminator(&b.term) {
+            let code = line.trim_start();
+            if code.starts_with("return ") {
+                let dirty: Vec<bool> = self.doubles.iter().map(|d| d.dirty).collect();
+                let indent = &line[..line.len() - code.len()];
+                for flush in self.settle(&[], &[], Leaves::Block) {
+                    let _ = writeln!(out, "\t\t\t\t{indent}{flush}");
+                }
+                for (d, dirty) in self.doubles.iter_mut().zip(&dirty) {
+                    d.dirty = *dirty;
+                }
+            }
             let _ = writeln!(out, "\t\t\t\t{line}");
         }
         out
@@ -1482,6 +1527,19 @@ impl Emitter {
         self.inside = if looped { vec![b.addr] } else { Vec::new() };
         self.region = false;
         self.limit = if looped { 96 } else { 100 };
+        self.carried = if looped { self.carry(b) } else { Vec::new() };
+        let mut before = String::new();
+        for words in self.carried.clone() {
+            self.uses.doubles = true;
+            let (lo, hi) = (self.reg(words[0]), self.reg(words[1]));
+            let _ = writeln!(before, "\t\t\t\tbuffer.writeu32(fb, 0, {lo})");
+            let _ = writeln!(before, "\t\t\t\tbuffer.writeu32(fb, 4, {hi})");
+            let _ = writeln!(
+                before,
+                "\t\t\t\tlocal d{} = buffer.readf64(fb, 0)",
+                words[0].0
+            );
+        }
         let out = self.body(b, sources);
         if !looped {
             return format!(
@@ -1489,11 +1547,153 @@ impl Emitter {
                 addr(b.addr)
             );
         }
+        let mut after = String::new();
+        let carried = &self.carried;
+        self.doubles.retain(|d| carried.contains(&d.words));
+        self.doubles
+            .iter_mut()
+            .for_each(|d| d.dirty = writes_any(b, &d.words));
+        for line in self.settle(&[], &[], Leaves::Block) {
+            let _ = writeln!(after, "\t\t\t\t{line}");
+        }
+        self.carried.clear();
         let (body, turn) = counted(&out, 1);
         format!(
-            "\t\t\t[{0}] = function(): (number?, number)\n\t\t\t\tfor {turn} = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n\t\t\t\treturn {0}, {LOOP_BUDGET}\n\t\t\tend,\n",
+            "\t\t\t[{0}] = function(): (number?, number)\n{before}\t\t\t\tfor {turn} = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n{after}\t\t\t\treturn {0}, {LOOP_BUDGET}\n\t\t\tend,\n",
             addr(b.addr)
         )
+    }
+
+    // A pair stays a double across turns only if every op touching it is an inline f64 op that
+    // uses it whole, so nothing in the loop needs its words.
+    fn carry(&self, b: &Block) -> Vec<Vec<Reg>> {
+        let mut pairs: Vec<Vec<Reg>> = Vec::new();
+        let mut slots = HashSet::new();
+        for o in &b.ops {
+            let Op::Float {
+                op,
+                bits,
+                ref dst,
+                ref args,
+            } = *o
+            else {
+                continue;
+            };
+            let w = if bits == 64 { 2 } else { 1 };
+            if op != FloatOp::FromInt {
+                slots.extend(args.chunks(w).filter_map(|c| match c[0] {
+                    Value::Reg(r) => Some(r),
+                    Value::Imm(_) => None,
+                }));
+            }
+            slots.extend(dst.first().copied());
+            if bits != 64 || !self.inlines(o) {
+                continue;
+            }
+            let floats = if op == FloatOp::FromInt {
+                &[][..]
+            } else {
+                &args[..]
+            };
+            for c in floats.chunks(2) {
+                if let [Value::Reg(lo), Value::Reg(hi)] = *c {
+                    let pair = vec![lo, hi];
+                    if !pairs.contains(&pair) {
+                        pairs.push(pair);
+                    }
+                }
+            }
+            if dst.len() == 2 && !pairs.contains(dst) {
+                pairs.push(dst.clone());
+            }
+        }
+        if slots.len() + 2 > MAX_DOUBLES {
+            return Vec::new();
+        }
+        let term = b.term.reads();
+        pairs.retain(|pair| {
+            !(writes_any(b, pair) && pair.iter().any(|r| term.contains(r)))
+                && b.ops.iter().all(|o| {
+                    let touches = o
+                        .reads()
+                        .iter()
+                        .chain(&o.writes())
+                        .any(|r| pair.contains(r));
+                    !touches || self.uses_whole(o, pair)
+                })
+        });
+        pairs
+    }
+
+    fn inlines(&self, o: &Op) -> bool {
+        let Op::Float {
+            op,
+            bits,
+            ref dst,
+            ref args,
+        } = *o
+        else {
+            return false;
+        };
+        let w = if bits == 64 { 2 } else { 1 };
+        let finite = |words: &[Value]| match *words {
+            [Value::Imm(lo), Value::Imm(hi)] => {
+                f64::from_bits(u64::from(hi) << 32 | u64::from(lo)).is_finite()
+            }
+            [Value::Imm(w)] => f32::from_bits(w).is_finite(),
+            _ => words.iter().all(|v| matches!(v, Value::Reg(_))),
+        };
+        if (bits != 64 && bits != 32) || args.len() != op.operands(bits) {
+            return false;
+        }
+        match op {
+            FloatOp::Add
+            | FloatOp::Sub
+            | FloatOp::Mul
+            | FloatOp::Div
+            | FloatOp::Sqrt
+            | FloatOp::Min
+            | FloatOp::Max => self.words_out(dst, w) && args.chunks(w).all(finite),
+            FloatOp::Compare => dst.len() == 1 && args.chunks(w).all(finite),
+            FloatOp::FromInt => {
+                self.words_out(dst, w)
+                    && matches!(args[2], Value::Imm(n) if n == 32 || (n == 64 && bits == 64))
+            }
+            _ => false,
+        }
+    }
+
+    fn uses_whole(&self, o: &Op, pair: &[Reg]) -> bool {
+        let Op::Float {
+            op,
+            bits: 64,
+            ref dst,
+            ref args,
+        } = *o
+        else {
+            return false;
+        };
+        let part = |regs: &[Reg]| regs != pair && regs.iter().any(|r| pair.contains(r));
+        let floats = if op == FloatOp::FromInt {
+            &args[..0]
+        } else {
+            &args[..]
+        };
+        let split = floats.chunks(2).any(|c| {
+            let regs: Vec<Reg> = c
+                .iter()
+                .filter_map(|v| match v {
+                    Value::Reg(r) => Some(*r),
+                    Value::Imm(_) => None,
+                })
+                .collect();
+            part(&regs) || (regs.len() < c.len() && regs.iter().any(|r| pair.contains(r)))
+        });
+        let as_int = op == FloatOp::FromInt
+            && args
+                .iter()
+                .any(|v| matches!(v, Value::Reg(r) if pair.contains(r)));
+        self.inlines(o) && !split && !as_int && !part(dst)
     }
 
     /// The blocks of a loop run in one function, picked by a local `pc`; each counts as a turn.
@@ -2140,6 +2340,59 @@ done:
             "{out}"
         );
         assert!(has("end\ns4 = fx"), "{out}");
+    }
+
+    #[test]
+    fn a_loop_keeps_float_doubles_across_turns() {
+        let r = |n| Value::Reg(Reg(n));
+        let ops = vec![
+            Op::Float {
+                op: FloatOp::Add,
+                bits: 64,
+                dst: vec![Reg(32), Reg(33)],
+                args: vec![r(32), r(33), r(36), r(37)],
+            },
+            Op::Bin {
+                op: BinOp::Add,
+                dst: Reg(0),
+                a: r(0),
+                b: Value::Imm(1),
+            },
+        ];
+        let mut program = named(48, 0..0, ops);
+        program.blocks[0].term = Terminator::Branch {
+            cond: Cond::Ne,
+            a: r(0),
+            b: Value::Imm(10),
+            target: 0x8000_0000,
+            fallthrough: 0x8000_0004,
+        };
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
+        assert!(
+            has("local d32 = buffer.readf64(fb, 0)\nbuffer.writeu32(fb, 0, s36)"),
+            "{out}"
+        );
+        assert!(
+            has("local d36 = buffer.readf64(fb, 0)\nfor turn = 1, 64 do"),
+            "{out}"
+        );
+        assert!(
+            has("\td32 = fx\n\ts0 = (s0 + 1) % M\n\tif s0 ~= 10 then\n\t\tcontinue"),
+            "{out}"
+        );
+        assert!(
+            has("\tend\n\tbuffer.writef64(fb, 0, d32)\n\ts32 = buffer.readu32(fb, 0)"),
+            "{out}"
+        );
+        assert!(
+            has(
+                "end\nbuffer.writef64(fb, 0, d32)\ns32 = buffer.readu32(fb, 0)\ns33 = buffer.readu32(fb, 4)\nreturn 0x80000000, 64"
+            ),
+            "{out}"
+        );
     }
 
     #[test]

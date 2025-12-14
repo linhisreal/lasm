@@ -477,7 +477,7 @@ struct Emitter {
     doubles: Vec<Double>,
     double_names: Vec<String>,
     // f64 pairs a self-looping block keeps as doubles across its turns.
-    carried: Vec<Vec<Reg>>,
+    carried: Vec<(Vec<Reg>, bool)>,
 }
 
 struct Double {
@@ -1102,7 +1102,7 @@ impl Emitter {
                 .any(|w| reads.contains(w) || writes.contains(w));
             let ends = match leaves {
                 Leaves::No => false,
-                Leaves::Turn => !self.carried.contains(words),
+                Leaves::Turn => !self.carried.iter().any(|c| &c.0 == words),
                 Leaves::Block => true,
             };
             if self.doubles[d].dirty && (ends || touched) {
@@ -1448,10 +1448,10 @@ impl Emitter {
         self.doubles = self
             .carried
             .iter()
-            .map(|words| Double {
+            .map(|(words, written)| Double {
                 words: words.clone(),
                 name: format!("d{}", words[0].0),
-                dirty: writes_any(b, words),
+                dirty: *written,
             })
             .collect();
         self.double_names = self.doubles.iter().map(|d| d.name.clone()).collect();
@@ -1527,36 +1527,16 @@ impl Emitter {
         self.inside = if looped { vec![b.addr] } else { Vec::new() };
         self.region = false;
         self.limit = if looped { 96 } else { 100 };
-        self.carried = if looped { self.carry(b) } else { Vec::new() };
-        let mut before = String::new();
-        for words in self.carried.clone() {
-            self.uses.doubles = true;
-            let (lo, hi) = (self.reg(words[0]), self.reg(words[1]));
-            let _ = writeln!(before, "\t\t\t\tbuffer.writeu32(fb, 0, {lo})");
-            let _ = writeln!(before, "\t\t\t\tbuffer.writeu32(fb, 4, {hi})");
-            let _ = writeln!(
-                before,
-                "\t\t\t\tlocal d{} = buffer.readf64(fb, 0)",
-                words[0].0
-            );
-        }
-        let out = self.body(b, sources);
         if !looped {
+            let out = self.body(b, sources);
             return format!(
                 "\t\t\t[{}] = function(): number?\n{out}\t\t\tend,\n",
                 addr(b.addr)
             );
         }
-        let mut after = String::new();
-        let carried = &self.carried;
-        self.doubles.retain(|d| carried.contains(&d.words));
-        self.doubles
-            .iter_mut()
-            .for_each(|d| d.dirty = writes_any(b, &d.words));
-        for line in self.settle(&[], &[], Leaves::Block) {
-            let _ = writeln!(after, "\t\t\t\t{line}");
-        }
-        self.carried.clear();
+        let before = self.preload(&[b]);
+        let out = self.body(b, sources);
+        let after = self.unload();
         let (body, turn) = counted(&out, 1);
         format!(
             "\t\t\t[{0}] = function(): (number?, number)\n{before}\t\t\t\tfor {turn} = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n{after}\t\t\t\treturn {0}, {LOOP_BUDGET}\n\t\t\tend,\n",
@@ -1564,12 +1544,51 @@ impl Emitter {
         )
     }
 
+    fn preload(&mut self, members: &[&Block]) -> String {
+        self.carried = self.carry(members);
+        let mut lines = String::new();
+        for (words, _) in self.carried.clone() {
+            self.uses.doubles = true;
+            let (lo, hi) = (self.reg(words[0]), self.reg(words[1]));
+            let _ = writeln!(lines, "\t\t\t\tbuffer.writeu32(fb, 0, {lo})");
+            let _ = writeln!(lines, "\t\t\t\tbuffer.writeu32(fb, 4, {hi})");
+            let _ = writeln!(
+                lines,
+                "\t\t\t\tlocal d{} = buffer.readf64(fb, 0)",
+                words[0].0
+            );
+        }
+        lines
+    }
+
+    fn unload(&mut self) -> String {
+        self.doubles = self
+            .carried
+            .drain(..)
+            .filter(|(_, written)| *written)
+            .map(|(words, _)| Double {
+                name: format!("d{}", words[0].0),
+                words,
+                dirty: true,
+            })
+            .collect();
+        let mut lines = String::new();
+        for line in self.settle(&[], &[], Leaves::Block) {
+            let _ = writeln!(lines, "\t\t\t\t{line}");
+        }
+        lines
+    }
+
     // A pair stays a double across turns only if every op touching it is an inline f64 op that
     // uses it whole, so nothing in the loop needs its words.
-    fn carry(&self, b: &Block) -> Vec<Vec<Reg>> {
+    fn carry(&self, members: &[&Block]) -> Vec<(Vec<Reg>, bool)> {
         let mut pairs: Vec<Vec<Reg>> = Vec::new();
-        let mut slots = HashSet::new();
-        for o in &b.ops {
+        let mut slots = vec![HashSet::new(); members.len()];
+        for (m, o) in members
+            .iter()
+            .enumerate()
+            .flat_map(|(m, b)| b.ops.iter().map(move |o| (m, o)))
+        {
             let Op::Float {
                 op,
                 bits,
@@ -1581,12 +1600,12 @@ impl Emitter {
             };
             let w = if bits == 64 { 2 } else { 1 };
             if op != FloatOp::FromInt {
-                slots.extend(args.chunks(w).filter_map(|c| match c[0] {
+                slots[m].extend(args.chunks(w).filter_map(|c| match c[0] {
                     Value::Reg(r) => Some(r),
                     Value::Imm(_) => None,
                 }));
             }
-            slots.extend(dst.first().copied());
+            slots[m].extend(dst.first().copied());
             if bits != 64 || !self.inlines(o) {
                 continue;
             }
@@ -1607,22 +1626,35 @@ impl Emitter {
                 pairs.push(dst.clone());
             }
         }
-        if slots.len() + 2 > MAX_DOUBLES {
+        let written = |pair: &[Reg]| members.iter().any(|b| writes_any(b, pair));
+        pairs.retain(|pair| {
+            members.iter().all(|b| {
+                let term = b.term.reads();
+                !(written(pair) && pair.iter().any(|r| term.contains(r)))
+                    && b.ops.iter().all(|o| {
+                        let touches = o
+                            .reads()
+                            .iter()
+                            .chain(&o.writes())
+                            .any(|r| pair.contains(r));
+                        !touches || self.uses_whole(o, pair)
+                    })
+            })
+        });
+        let fits = slots.iter().all(|own| {
+            let extra = pairs.iter().filter(|p| !own.contains(&p[0])).count();
+            own.len() + extra + 2 <= MAX_DOUBLES
+        });
+        if !fits {
             return Vec::new();
         }
-        let term = b.term.reads();
-        pairs.retain(|pair| {
-            !(writes_any(b, pair) && pair.iter().any(|r| term.contains(r)))
-                && b.ops.iter().all(|o| {
-                    let touches = o
-                        .reads()
-                        .iter()
-                        .chain(&o.writes())
-                        .any(|r| pair.contains(r));
-                    !touches || self.uses_whole(o, pair)
-                })
-        });
         pairs
+            .into_iter()
+            .map(|pair| {
+                let w = written(&pair);
+                (pair, w)
+            })
+            .collect()
     }
 
     fn inlines(&self, o: &Op) -> bool {
@@ -1701,6 +1733,7 @@ impl Emitter {
         self.inside = members.iter().map(|b| b.addr).collect();
         self.region = true;
         self.limit = 92;
+        let before = self.preload(members);
         let mut chain = String::new();
         for (i, b) in members.iter().enumerate() {
             let keyword = if i == 0 { "if" } else { "elseif" };
@@ -1708,8 +1741,9 @@ impl Emitter {
             let out = self.body(b, sources);
             chain.push_str(&counted(&out, 2).0);
         }
+        let after = self.unload();
         format!(
-            "\t\t\t[{0}] = function(): (number?, number)\n\t\t\t\tlocal pc = {0}\n\t\t\t\tfor turn = 1, {LOOP_BUDGET} do\n{chain}\t\t\t\t\tend\n\t\t\t\tend\n\t\t\t\treturn pc, {LOOP_BUDGET}\n\t\t\tend,\n",
+            "\t\t\t[{0}] = function(): (number?, number)\n{before}\t\t\t\tlocal pc = {0}\n\t\t\t\tfor turn = 1, {LOOP_BUDGET} do\n{chain}\t\t\t\t\tend\n\t\t\t\tend\n{after}\t\t\t\treturn pc, {LOOP_BUDGET}\n\t\t\tend,\n",
             addr(members[0].addr)
         )
     }
@@ -2390,6 +2424,53 @@ done:
         assert!(
             has(
                 "end\nbuffer.writef64(fb, 0, d32)\ns32 = buffer.readu32(fb, 0)\ns33 = buffer.readu32(fb, 4)\nreturn 0x80000000, 64"
+            ),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_loop_region_keeps_float_doubles_across_turns() {
+        let r = |n| Value::Reg(Reg(n));
+        let mut program = named(
+            48,
+            0..0,
+            vec![Op::Float {
+                op: FloatOp::Add,
+                bits: 64,
+                dst: vec![Reg(32), Reg(33)],
+                args: vec![r(32), r(33), r(36), r(37)],
+            }],
+        );
+        program.blocks[0].term = Terminator::Jump(0x8000_0004);
+        program.blocks.push(Block {
+            addr: 0x8000_0004,
+            ops: vec![Op::Bin {
+                op: BinOp::Add,
+                dst: Reg(0),
+                a: r(0),
+                b: Value::Imm(1),
+            }],
+            term: Terminator::Branch {
+                cond: Cond::Ne,
+                a: r(0),
+                b: Value::Imm(10),
+                target: 0x8000_0000,
+                fallthrough: 0x8000_0008,
+            },
+        });
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
+        assert!(
+            has("local d36 = buffer.readf64(fb, 0)\nlocal pc = 0x80000000\nfor turn = 1, 64 do"),
+            "{out}"
+        );
+        assert!(has("\t\td32 = fx\n\t\tpc = 0x80000004\n\telseif"), "{out}");
+        assert!(
+            has(
+                "\tend\nend\nbuffer.writef64(fb, 0, d32)\ns32 = buffer.readu32(fb, 0)\ns33 = buffer.readu32(fb, 4)\nreturn pc, 64"
             ),
             "{out}"
         );

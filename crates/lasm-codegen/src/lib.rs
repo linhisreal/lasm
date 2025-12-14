@@ -490,6 +490,26 @@ struct Double {
 const MAX_DOUBLES: usize = 24;
 
 // Where control goes after an op: on in the block, to the next turn of its loop, or out.
+// Ops past this index run only on the way out of the loop, after its last chance to go around.
+fn stays(b: &Block, inside: &[Addr]) -> usize {
+    let leaves = match b.term {
+        Terminator::Jump(t) | Terminator::Next(t) => !inside.contains(&t),
+        Terminator::Branch {
+            target,
+            fallthrough,
+            ..
+        } => !inside.contains(&target) && !inside.contains(&fallthrough),
+        _ => true,
+    };
+    if !leaves {
+        return b.ops.len();
+    }
+    b.ops
+        .iter()
+        .rposition(|o| matches!(*o, Op::Exit { target, .. } if inside.contains(&target)))
+        .map_or(0, |i| i + 1)
+}
+
 fn writes_any(b: &Block, words: &[Reg]) -> bool {
     b.ops
         .iter()
@@ -1626,12 +1646,13 @@ impl Emitter {
                 pairs.push(dst.clone());
             }
         }
+        let inside: Vec<Addr> = members.iter().map(|b| b.addr).collect();
         let written = |pair: &[Reg]| members.iter().any(|b| writes_any(b, pair));
         pairs.retain(|pair| {
             members.iter().all(|b| {
                 let term = b.term.reads();
                 !(written(pair) && pair.iter().any(|r| term.contains(r)))
-                    && b.ops.iter().all(|o| {
+                    && b.ops[..stays(b, &inside)].iter().all(|o| {
                         let touches = o
                             .reads()
                             .iter()
@@ -2472,6 +2493,51 @@ done:
             has(
                 "\tend\nend\nbuffer.writef64(fb, 0, d32)\ns32 = buffer.readu32(fb, 0)\ns33 = buffer.readu32(fb, 4)\nreturn pc, 64"
             ),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_loop_keeps_doubles_its_exit_tail_reads_as_words() {
+        let r = |n| Value::Reg(Reg(n));
+        let ops = vec![
+            Op::Float {
+                op: FloatOp::Add,
+                bits: 64,
+                dst: vec![Reg(32), Reg(33)],
+                args: vec![r(32), r(33), r(36), r(37)],
+            },
+            Op::Bin {
+                op: BinOp::Add,
+                dst: Reg(0),
+                a: r(0),
+                b: Value::Imm(1),
+            },
+            Op::Exit {
+                cond: Cond::Ne,
+                a: r(0),
+                b: Value::Imm(10),
+                target: 0x8000_0000,
+            },
+            Op::Float {
+                op: FloatOp::Truncate,
+                bits: 64,
+                dst: vec![Reg(2), Reg(3)],
+                args: vec![r(32), r(33), Value::Imm(32)],
+            },
+        ];
+        let mut program = named(48, 0..0, ops);
+        program.blocks[0].term = Terminator::Jump(0x8000_0010);
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
+        assert!(
+            has("local d32 = buffer.readf64(fb, 0)\nbuffer.writeu32(fb, 0, s36)"),
+            "{out}"
+        );
+        assert!(
+            has("\tif s0 ~= 10 then\n\t\tcontinue\n\tend\n\tbuffer.writef64(fb, 0, d32)"),
             "{out}"
         );
     }

@@ -675,12 +675,21 @@ fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<b
 }
 
 fn sweep(program: &mut Program) -> bool {
+    // Code outside these blocks reads only what an op names, so a register nothing reads is dead.
+    let mut read = Live::default();
+    read.add(program.exit);
+    for b in &program.blocks {
+        for r in b.ops.iter().flat_map(Op::reads).chain(b.term.reads()) {
+            read.add(r);
+        }
+    }
     let mut registers = Live::default();
     for (n, s) in program.slots.iter().enumerate() {
         if s.kind == SlotKind::Register {
             registers.add(Reg(n as u8));
         }
     }
+    let registers = registers.intersect(read);
     let index: HashMap<Addr, usize> = program
         .blocks
         .iter()
@@ -780,7 +789,18 @@ mod tests {
         Op::Bin { op, dst, a, b }
     }
 
-    fn program(blocks: Vec<Block>) -> Program {
+    // Tests watch register writes, so an unreachable block reads every register.
+    fn program(mut blocks: Vec<Block>) -> Program {
+        let reads = (0..5).map(Reg).collect();
+        let watch = Op::Syscall {
+            reads,
+            writes: Vec::new(),
+        };
+        blocks.push(block(0xF000, vec![watch], ret()));
+        bare(blocks)
+    }
+
+    fn bare(blocks: Vec<Block>) -> Program {
         Program {
             arch: Arch::X86_64,
             entry: 0x10,
@@ -1024,9 +1044,24 @@ mod tests {
     }
 
     #[test]
-    fn indirect_jumps_keep_every_register() {
-        let b = optimized(vec![mov(A, imm(1)), mov(C, imm(2))], ret());
-        assert_eq!(b.ops.len(), 2);
+    fn indirect_jumps_keep_every_register_the_program_reads() {
+        let mut p = program(vec![
+            block(0x10, vec![mov(A, imm(1)), mov(C, imm(2))], ret()),
+            block(0x20, vec![mov(B, r(C))], ret()),
+        ]);
+        run(&mut p);
+        assert_eq!(p.blocks[0].ops.len(), 2);
+    }
+
+    #[test]
+    fn writes_to_a_register_nothing_reads_go() {
+        let mut p = bare(vec![block(
+            0x10,
+            vec![mov(A, imm(1)), mov(C, imm(2))],
+            ret(),
+        )]);
+        run(&mut p);
+        assert_eq!(p.blocks[0].ops, vec![mov(A, imm(1))]);
     }
 
     fn branch(a: Value, b: Value, target: u32, fallthrough: u32) -> Terminator {
@@ -1049,7 +1084,7 @@ mod tests {
     }
 
     fn chain(second: Vec<Op>) -> Program {
-        program(vec![
+        bare(vec![
             block(0x10, vec![mov(A, imm(1))], branch(r(A), r(B), 0x30, 0x20)),
             block(0x20, second, Terminator::Jump(0x30)),
             block(0x30, Vec::new(), ret()),
@@ -1196,7 +1231,7 @@ mod tests {
     }
 
     fn test_loop(test_ops: Vec<Op>, back: u32) -> Program {
-        let mut p = program(vec![
+        let mut p = bare(vec![
             block(0x10, vec![mov(A, imm(1))], Terminator::Next(0x20)),
             block(0x20, test_ops, branch(r(A), r(B), back, 0x30)),
             block(0x30, Vec::new(), ret()),

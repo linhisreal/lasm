@@ -1195,12 +1195,13 @@ mod tests {
     #[test]
     fn optimize_folds_upper_and_lower_halves() {
         let mut p =
-            compile("main:\nlui a0, 0x12345\naddi a0, a0, 0x678\naddi t0, a0, 1\nret").unwrap();
+            compile("main:\nlui a0, 0x12345\naddi a0, a0, 0x678\naddi a1, a0, 1\necall\nret")
+                .unwrap();
         crate::optimize(&mut p);
         let ops: Vec<&Op> = p.blocks[0]
             .ops
             .iter()
-            .filter(|o| !matches!(o, Op::Source(_)))
+            .filter(|o| matches!(o, Op::Mov { .. }))
             .collect();
         assert_eq!(
             ops,
@@ -1210,7 +1211,7 @@ mod tests {
                     src: Value::Imm(0x1234_5678)
                 },
                 &Op::Mov {
-                    dst: Reg(5),
+                    dst: Reg(11),
                     src: Value::Imm(0x1234_5679)
                 }
             ]

@@ -65,8 +65,7 @@ fn register(name: &str) -> Option<u8> {
     (number < 32).then_some(number)
 }
 
-// Anything shaped like a register but out of range (a9, x40) is almost always a typo,
-// so report it here instead of treating it as an undefined symbol later.
+// A register-shaped name out of range (a9, x40) is a typo, not an undefined symbol.
 fn looks_like_register(name: &str) -> bool {
     let mut chars = name.chars();
     matches!(chars.next(), Some('x' | 'a' | 't' | 's'))

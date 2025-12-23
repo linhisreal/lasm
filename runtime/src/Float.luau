@@ -150,8 +150,7 @@ local function toInt(t: number, bits: number): (number, number)
 	return lo, hi
 end
 
--- Exact arithmetic for programs that touch MXCSR: integers up to 144 bits in six 24-bit limbs,
--- low limb first, rounded once under the control word.
+-- MXCSR programs round once from exact values: up to 144 bits in six 24-bit limbs, low first.
 local LIMB = 16777216
 local LIMBS = 6
 
@@ -197,8 +196,7 @@ local function raised(c: Control): number
 	return flags
 end
 
--- An operand worth `m * 2^e` after denormals-are-zero, with its words `lo, hi` (one word in
--- `lo` for f32).
+-- Worth `m * 2^e` after denormals-are-zero; an f32 has one word, in `lo`.
 type Num = {
 	neg: boolean,
 	m: number,
@@ -437,8 +435,7 @@ local function round(
 	return pack(f, neg, qe - f.emin, q)
 end
 
--- `r * 4` plus the sign of `exact - r` as limbs and their exponent, for a nearest double `r`
--- of an exact value `r * 2^e`: rounding it to 53 bits or fewer gives what the exact value does.
+-- Limbs of `r * 4` plus the sign of the error: rounds to 53 bits or fewer as the exact value does.
 local function nearest(r: number, err: number, e: number): ({ number }, number)
 	local fr, ex = math.frexp(r)
 	local sum = shifted(limbs(fr * 2 ^ 53), 2)

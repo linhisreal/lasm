@@ -422,8 +422,7 @@ impl Parser<'_> {
         Ok(())
     }
 
-    // `notrack`, `ds` and `lock` change nothing for a single-threaded program without CET.
-    // `rep ret` is GCC's two-byte return; any other `rep` is a string instruction.
+    // `notrack`, `ds` and `lock` do nothing without threads or CET; `rep ret` is GCC's return.
     fn prefixed(&mut self, name: String) -> Result<String, Diagnostic> {
         let lower = name.to_ascii_lowercase();
         let is_prefix = matches!(

@@ -181,8 +181,7 @@ fn section_switch(item: &Item) -> Result<Option<Section>, Diagnostic> {
 
 const PRELUDE: &str = include_str!("prelude.s");
 
-// Appends the prelude functions that are called or jumped to but not defined, and the ones
-// they reach in turn.
+// Appends the prelude functions the program reaches but doesn't define.
 fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
     let mut chunks: Option<HashMap<String, Vec<Item>>> = None;
     let mut marked = false;
@@ -308,8 +307,7 @@ fn drop_ignored_sections(items: Vec<Item>) -> Result<Vec<Item>, Diagnostic> {
     Ok(out)
 }
 
-// Numeric labels (`1:`) can repeat, so each definition gets a unique name and every `1b`/`1f`
-// is rewritten to the definition it points at. `#` can't appear in a real symbol.
+// Numeric labels repeat, so each gets a unique name; `#` can't appear in a real symbol.
 fn resolve_local_labels(mut items: Vec<Item>) -> Result<Vec<Item>, Diagnostic> {
     let is_numeric = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_ascii_digit());
     let mut definitions: HashMap<String, Vec<usize>> = HashMap::new();
@@ -880,8 +878,7 @@ fn emit(
     image.resize(image.len().next_multiple_of(16), 0);
     image.extend(rodata);
     debug_assert_eq!(image.len(), layout.image_len);
-    // The runtime leaves rsp where `main` expects it; Linux starts `_start` 8 bytes lower,
-    // 16-byte aligned, at a zero argc.
+    // Linux starts `_start` 8 bytes below where `main` expects rsp, at a zero argc.
     let entry = match (symbols.get("_start"), symbols.get("main")) {
         (Some(&start), _) => {
             let stub = pc + 2;
@@ -1824,8 +1821,7 @@ impl Lowerer<'_> {
         [wide[0], wide[1]]
     }
 
-    // One-operand mul and imul multiply the accumulator and spread the product over rdx:rax,
-    // except at byte width, where it lands in ax.
+    // At byte width the product lands in ax, not rdx:rax.
     fn widening_mul(&mut self, signed: bool, src: &Operand, size: u8) -> Result<(), Diagnostic> {
         let b = self.read(src, size)?;
         let a = self.read_reg(gpr(RAX, size), size);
@@ -1868,8 +1864,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // div and idiv divide rdx:rax (ax at byte width) and leave the quotient and remainder in
-    // the halves they came from. A quotient that doesn't fit the width traps, as #DE does.
+    // A quotient that doesn't fit the width traps, as #DE does.
     fn divide(&mut self, signed: bool, src: &Operand, size: u8) -> Result<(), Diagnostic> {
         let d = self.read(src, size)?;
         let d = if size == 8 {
@@ -1985,8 +1980,7 @@ impl Lowerer<'_> {
         self.write(&ops[0], size, &result)
     }
 
-    // A repeated string instruction checks `rcx` at its own address and runs one step in a
-    // block at address + 2, which no instruction can have, then loops back.
+    // The step runs in a block at address + 2, which no instruction can have.
     fn string(&mut self, op: StringOp) -> Result<Option<Terminator>, Diagnostic> {
         let size = op.size;
         let at = |slot| {
@@ -2079,8 +2073,7 @@ impl Lowerer<'_> {
         self.write_reg(gpr(slot, 8), 8, &words);
     }
 
-    // A shift by a zero `%cl` leaves the flags alone. Shift readers see ZF, SF and PF of the
-    // result, so the previous producer's three flags are folded into a stand-in result.
+    // A shift by zero keeps the flags, so the old ZF, SF and PF are folded into a stand-in result.
     fn keep_flags_if_zero(
         &mut self,
         cl: Value,
@@ -2246,8 +2239,7 @@ impl BlockBuilder {
         }
     }
 
-    // A branch or call at the very end can still fall through to `end`, so that address gets a
-    // block too; otherwise it would report "not an instruction" instead of running off .text.
+    // A last branch or call can fall through to `end`, which must run off .text, not fail lookup.
     fn finish(&mut self, end: Addr) {
         let (addr, ops) = match self.current.take() {
             Some(open) => open,

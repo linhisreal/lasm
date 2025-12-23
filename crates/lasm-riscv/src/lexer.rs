@@ -158,8 +158,7 @@ fn float_end(chars: &[char], start: usize) -> Option<usize> {
     (float && ends).then_some(i)
 }
 
-// `1b` and `1f` refer to the nearest `1:` label before or after. `0b`/`0f` included,
-// so this must run before the `0b` binary prefix is tried.
+// `0b`/`0f` are label references too, so this runs before the `0b` binary prefix.
 fn is_local_label_ref(word: &str) -> bool {
     word.len() > 1
         && word.ends_with(['b', 'f'])

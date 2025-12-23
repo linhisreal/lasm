@@ -32,6 +32,7 @@ pub enum Operand {
     Lo(String, i64),
     Mem { offset: Box<Operand>, base: u8 },
     Str(Vec<u8>),
+    Float(f64),
 }
 
 pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
@@ -180,6 +181,7 @@ impl Parser<'_> {
         let token = self.next().clone();
         let offset = match token.tok {
             Tok::Str(bytes) => return Ok(Operand::Str(bytes)),
+            Tok::Float(value) => return Ok(Operand::Float(value)),
             Tok::Ident(name) => {
                 if let Some(reg) = register(&name) {
                     return Ok(Operand::Reg(reg));
@@ -196,6 +198,7 @@ impl Parser<'_> {
             Tok::Int(value) => Operand::Imm(value),
             Tok::Minus => match self.next().tok {
                 Tok::Int(value) => Operand::Imm(-value),
+                Tok::Float(value) => return Ok(Operand::Float(-value)),
                 _ => {
                     return Err(Diagnostic::new(
                         token.line,

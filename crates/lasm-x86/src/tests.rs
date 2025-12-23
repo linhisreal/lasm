@@ -135,6 +135,18 @@ fn memory_roundtrip_and_rip() {
 }
 
 #[test]
+fn float_data_directives() {
+    let m = ok(
+        ".data\nx: .double 1.5, -2\ny: .float 2.5e-1\nz: .single -1E3\n.text\n\
+         movq x(%rip), %rax\nmovq x+8(%rip), %rcx\nmovl y(%rip), %edx\nmovl z(%rip), %ebx",
+    );
+    assert_eq!(m.reg64(RAX), 1.5f64.to_bits());
+    assert_eq!(m.reg64(RCX), (-2.0f64).to_bits());
+    assert_eq!(m.reg64(RDX), u64::from(0.25f32.to_bits()));
+    assert_eq!(m.reg64(RBX), u64::from((-1000.0f32).to_bits()));
+}
+
+#[test]
 fn xchg_and_leave() {
     let m = ok(
         "pushq %rbp\nmovq %rsp, %rbp\nsubq $32, %rsp\nmovq $1, %rax\nmovq $2, %rcx\n\

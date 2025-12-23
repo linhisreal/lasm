@@ -31,6 +31,7 @@ pub enum Arg {
     Expr(Expr),
     Str(Vec<u8>),
     Word(String),
+    Float(f64),
     Empty,
 }
 
@@ -449,11 +450,23 @@ impl Parser<'_> {
             return Ok(args);
         }
         loop {
+            if let (Tok::Minus, Some(&Tok::Float(v))) = (&self.peek().tok, self.peek_at(1)) {
+                self.pos += 2;
+                args.push(Arg::Float(-v));
+                if !self.eat(&Tok::Comma) {
+                    return Ok(args);
+                }
+                continue;
+            }
             let arg = match self.peek().tok.clone() {
                 Tok::Comma | Tok::End => Arg::Empty,
                 Tok::Str(bytes) => {
                     self.pos += 1;
                     Arg::Str(bytes)
+                }
+                Tok::Float(v) => {
+                    self.pos += 1;
+                    Arg::Float(v)
                 }
                 Tok::At | Tok::Percent => {
                     self.pos += 1;

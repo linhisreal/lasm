@@ -230,6 +230,22 @@ fn stored_later(load: &Op, rest: &[Op]) -> bool {
 }
 
 // Splits an if-expression assignment over lines the way StyLua does past `limit` columns.
+// The f64 ops that run inline under a control word, given operands without it.
+fn controlled_inline(op: FloatOp, args: &[Value]) -> bool {
+    let in_range = |words: &[Value]| match *words {
+        [Value::Imm(lo), Value::Imm(hi)] => {
+            let x = f64::from_bits(u64::from(hi) << 32 | u64::from(lo)).abs();
+            (1e-290..=1e299).contains(&x)
+        }
+        _ => true,
+    };
+    matches!(
+        op,
+        FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Div | FloatOp::Sqrt
+    ) && args.len() == op.operands(64)
+        && args.chunks(2).all(in_range)
+}
+
 fn wrap_if(line: String, limit: usize) -> String {
     if 16 + line.len() <= limit {
         return line;
@@ -489,6 +505,8 @@ struct Emitter {
     checked: Vec<(Reg, i32, u8, bool)>,
     rodata: bool,
     store_ahead: bool,
+    // The control word whose default-mode test the `mode` local holds.
+    mode: Option<Value>,
     // Float results held as doubles in `d<slot>` locals; a dirty one's words aren't written yet.
     doubles: Vec<Double>,
     double_names: Vec<String>,
@@ -599,6 +617,7 @@ impl Emitter {
             checked: Vec::new(),
             rodata: !program.rodata.is_empty(),
             store_ahead: false,
+            mode: None,
             doubles: Vec::new(),
             double_names: Vec::new(),
             carried: Vec::new(),
@@ -1357,12 +1376,16 @@ impl Emitter {
             .collect()
     }
 
-    fn fx(&mut self) -> String {
-        if self.double_names.iter().any(|n| n == "fx") {
-            return "fx".to_string();
+    fn local_once(&mut self, name: &str) -> String {
+        if self.double_names.iter().any(|n| n == name) {
+            return name.to_string();
         }
-        self.double_names.push("fx".to_string());
-        "local fx".to_string()
+        self.double_names.push(name.to_string());
+        format!("local {name}")
+    }
+
+    fn fx(&mut self) -> String {
+        self.local_once("fx")
     }
 
     // Keeps an f64 result in `fx` as the cached double of `dst`; its words are written later.
@@ -1438,20 +1461,14 @@ impl Emitter {
             lines.push(format!("{raised} = 0"));
             return Some(lines);
         }
-        let in_range = |words: &[Value]| match *words {
-            [Value::Imm(lo), Value::Imm(hi)] => {
-                let x = f64::from_bits(u64::from(hi) << 32 | u64::from(lo)).abs();
-                (1e-290..=1e299).contains(&x)
-            }
-            _ => true,
-        };
-        let w = op.operands(64) / 2;
-        if !matches!(
-            op,
-            FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Div | FloatOp::Sqrt
-        ) || args.len() != 2 * w
-            || !args.chunks(2).all(in_range)
-        {
+        if !controlled_inline(op, args) {
+            return None;
+        }
+        let new = ["ok", "mode"]
+            .iter()
+            .filter(|n| !self.double_names.iter().any(|d| d == *n))
+            .count();
+        if self.double_names.len() + new + args.len() / 2 + 2 > MAX_DOUBLES {
             return None;
         }
         self.uses.doubles = true;
@@ -1469,14 +1486,14 @@ impl Emitter {
             FloatOp::Div => format!("{fx} = {a} / {b}"),
             _ => format!("{fx} = math.sqrt({a})"),
         });
-        let ok = if self.double_names.iter().any(|n| n == "ok") {
-            "ok"
-        } else {
-            self.double_names.push("ok".to_string());
-            "local ok"
-        };
-        let word = self.value(control);
-        lines.push(format!("{ok} = bit32.band({word}, 0xFFF3) == 0"));
+        if self.mode != Some(control) {
+            let mode = self.local_once("mode");
+            let word = self.value(control);
+            lines.push(format!("{mode} = bit32.band({word}, 0xFFF3) == 0"));
+            self.mode = Some(control);
+        }
+        let ok = self.local_once("ok");
+        lines.push(format!("{ok} = mode"));
         for v in names.iter().map(String::as_str).chain(["fx"]) {
             if v.parse::<f64>().is_err() {
                 lines.push(format!(
@@ -1793,6 +1810,7 @@ impl Emitter {
             self.read[r.0 as usize] = true;
         }
         self.checked.clear();
+        self.mode = None;
         self.doubles = self
             .carried
             .iter()
@@ -1852,6 +1870,9 @@ impl Emitter {
             }
             let writes = o.writes();
             self.checked.retain(|c| !writes.contains(&c.0));
+            if matches!(self.mode, Some(Value::Reg(r)) if writes.contains(&r)) {
+                self.mode = None;
+            }
         }
         for line in self.settle(&[], &[], Leaves::Turn) {
             let _ = writeln!(out, "\t\t\t\t{line}");
@@ -1972,8 +1993,9 @@ impl Emitter {
                     }
                 }
             }
-            if dst.len() == 2 && !pairs.contains(dst) {
-                pairs.push(dst.clone());
+            let out = &dst[..dst.len().min(2)];
+            if out.len() == 2 && !pairs.iter().any(|p| p == out) {
+                pairs.push(out.to_vec());
             }
         }
         let inside: Vec<Addr> = members.iter().map(|b| b.addr).collect();
@@ -2026,6 +2048,14 @@ impl Emitter {
             [Value::Imm(w)] => f32::from_bits(w).is_finite(),
             _ => words.iter().all(|v| matches!(v, Value::Reg(_))),
         };
+        if bits == 64 && args.len() == op.operands(bits) + 1 && dst.len() == 3 {
+            let args = &args[..args.len() - 1];
+            return self.words_out(&dst[..2], 2)
+                && match op {
+                    FloatOp::FromInt => args[2] == Value::Imm(32),
+                    _ => controlled_inline(op, args),
+                };
+        }
         if (bits != 64 && bits != 32) || args.len() != op.operands(bits) {
             return false;
         }
@@ -2078,7 +2108,7 @@ impl Emitter {
             && args
                 .iter()
                 .any(|v| matches!(v, Value::Reg(r) if pair.contains(r)));
-        self.inlines(o) && !split && !as_int && !part(dst)
+        self.inlines(o) && !split && !as_int && !part(&dst[..dst.len().min(2)])
     }
 
     /// The blocks of a loop run in one function, picked by a local `pc`; each counts as a turn.
@@ -2789,6 +2819,51 @@ done:
     }
 
     #[test]
+    fn a_loop_keeps_doubles_that_controlled_ops_use() {
+        let r = |n| Value::Reg(Reg(n));
+        let ops = vec![
+            Op::Float {
+                op: FloatOp::Mul,
+                bits: 64,
+                dst: vec![Reg(32), Reg(33), Reg(48)],
+                args: vec![r(32), r(33), r(36), r(37), r(40)],
+            },
+            Op::Bin {
+                op: BinOp::Or,
+                dst: Reg(41),
+                a: r(41),
+                b: r(48),
+            },
+            Op::Bin {
+                op: BinOp::Add,
+                dst: Reg(0),
+                a: r(0),
+                b: Value::Imm(1),
+            },
+        ];
+        let mut program = named(48, 48..49, ops);
+        program.blocks[0].term = Terminator::Branch {
+            cond: Cond::Ne,
+            a: r(0),
+            b: Value::Imm(10),
+            target: 0x8000_0000,
+            fallthrough: 0x8000_0004,
+        };
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
+        assert!(
+            has("local d36 = buffer.readf64(fb, 0)\nfor turn = 1, 64 do\n\tlocal fx = d32 * d36"),
+            "{out}"
+        );
+        assert!(
+            has("\td32 = fx\n\ts41 = bit32.bor(s41, t48) :: number"),
+            "{out}"
+        );
+    }
+
+    #[test]
     fn a_loop_region_keeps_float_doubles_across_turns() {
         let r = |n| Value::Reg(Reg(n));
         let mut program = named(
@@ -3083,14 +3158,20 @@ done:
                 vec![r(34), r(35), Value::Imm(32), r(40)],
             ),
             or(50),
+            Op::Mov {
+                dst: Reg(40),
+                src: Value::Imm(0),
+            },
+            float(FloatOp::Div, 51, vec![r(32), r(33), r(36), r(37), r(40)]),
+            or(51),
         ];
-        let out = emit(&named(48, 48..51, ops), "f.s", &PLAIN)
+        let out = emit(&named(48, 48..52, ops), "f.s", &PLAIN)
             .replace("r[", "s")
             .replace("]", "");
         let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
         assert!(
             has(
-                "local fx = d32 * d36\nlocal ok = bit32.band(s40, 0xFFF3) == 0\n\
+                "local fx = d32 * d36\nlocal mode = bit32.band(s40, 0xFFF3) == 0\nlocal ok = mode\n\
                  ok = ok and math.abs(d32) >= 1e-290 and math.abs(d32) <= 1e299\n\
                  ok = ok and math.abs(d36) >= 1e-290 and math.abs(d36) <= 1e299\n\
                  ok = ok and math.abs(fx) >= 1e-290 and math.abs(fx) <= 1e299\n\
@@ -3109,6 +3190,13 @@ done:
             "{out}"
         );
         assert!(has("local t50 = 0"), "{out}");
+        assert!(has("fx = d32 + d36\nok = mode\n"), "{out}");
+        assert!(has("s40 = 0\n"), "{out}");
+        assert!(
+            has("fx = d32 / d36\nmode = bit32.band(s40, 0xFFF3) == 0\nok = mode\n"),
+            "{out}"
+        );
+        assert_eq!(out.matches("bit32.band(s40").count(), 2, "{out}");
         assert!(!out.contains("fp.fromInt"), "{out}");
         assert!(
             out.contains("fp.mul64(") && out.contains("fp.add64("),

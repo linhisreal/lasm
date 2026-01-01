@@ -105,6 +105,7 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
             .collect(),
         sources,
         labels,
+        taken: taken(items, &layout.symbols),
         exit: Reg(10),
     })
 }
@@ -237,6 +238,38 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
         symbols,
         block_starts,
     })
+}
+
+// A label named other than as a jump or branch target may be reached through a register.
+fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
+    let mut taken: Vec<Addr> = Vec::new();
+    for item in items {
+        let (operands, jumps) = match &item.kind {
+            ItemKind::Directive { args, .. } => (args, false),
+            ItemKind::Instr { mnemonic, operands } => (operands, ends_block(mnemonic)),
+            ItemKind::Label(_) => continue,
+        };
+        for operand in operands {
+            let named = match operand {
+                Operand::Sym(name, offset) if !jumps => Some((name, offset)),
+                Operand::Hi(name, offset) | Operand::Lo(name, offset) => Some((name, offset)),
+                Operand::Mem { offset, .. } => match offset.as_ref() {
+                    Operand::Sym(name, offset) | Operand::Lo(name, offset) => Some((name, offset)),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some((name, offset)) = named
+                && let Some(at) = symbols.get(name)
+            {
+                taken.push(at.wrapping_add(*offset as u32));
+            }
+        }
+    }
+    taken.retain(|&at| at >= TEXT_BASE);
+    taken.sort_unstable();
+    taken.dedup();
+    taken
 }
 
 fn ends_block(mnemonic: &str) -> bool {
@@ -1156,6 +1189,15 @@ mod tests {
                 (0x8000_0004, "1".to_string())
             ]
         );
+    }
+
+    #[test]
+    fn labels_named_outside_jumps_are_taken() {
+        let p = compile(
+            ".data\nt: .word two\n.text\nmain:\nj one\none:\nlui t0, %hi(three)\ntwo:\nbeqz t0, one\nthree:\nret",
+        )
+        .unwrap();
+        assert_eq!(p.taken, [0x8000_0008, 0x8000_000C]);
     }
 
     #[test]

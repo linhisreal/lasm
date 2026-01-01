@@ -69,6 +69,7 @@ mod tests {
             ],
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(0),
         }
     }

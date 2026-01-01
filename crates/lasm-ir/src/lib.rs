@@ -468,6 +468,8 @@ pub struct Program {
     pub sources: Vec<Source>,
     /// Text labels in source order, numeric labels by their number.
     pub labels: Vec<(Addr, String)>,
+    /// Text addresses the source names other than as a direct jump target, as in a jump table.
+    pub taken: Vec<Addr>,
     /// The slot holding the exit code when the program returns to address 0.
     pub exit: Reg,
 }

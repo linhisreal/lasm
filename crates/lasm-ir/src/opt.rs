@@ -26,31 +26,38 @@ pub fn run(program: &mut Program) {
     }
 }
 
+/// Addresses reached other than by a direct jump or branch: the entry, taken labels, return
+/// addresses and any constant that may be a text address.
+pub fn landings(program: &Program) -> HashSet<Addr> {
+    let mut taken: HashSet<Addr> = program.taken.iter().copied().collect();
+    taken.insert(program.entry);
+    for b in &program.blocks {
+        match b.term {
+            Terminator::Branch { a, b, .. } => taken.extend(imms(&[a, b])),
+            Terminator::JumpIndirect { link, .. } => taken.extend(link.map(|(_, ret)| ret)),
+            _ => {}
+        }
+        for op in &b.ops {
+            taken.extend(imms(&values(op)));
+        }
+    }
+    taken
+}
+
 /// Joins a block reached only by the fallthrough of a conditional branch into the block
-/// before it, turning the branch into an `Exit`. A block that may be jumped to by address
-/// (the entry, a label, a return address) keeps its own entry.
+/// before it, turning the branch into an `Exit`. A block in `landings` keeps its own entry.
 pub fn merge(program: &mut Program) -> bool {
     let mut preds: HashMap<Addr, usize> = HashMap::new();
-    let mut taken: HashSet<Addr> = program.labels.iter().map(|(a, _)| *a).collect();
-    taken.insert(program.entry);
+    let taken = landings(program);
     for b in &program.blocks {
         let edges = match b.term {
             Terminator::Jump(t) | Terminator::Next(t) => vec![t],
             Terminator::Branch {
-                a,
-                b,
                 target,
                 fallthrough,
                 ..
-            } => {
-                taken.extend(imms(&[a, b]));
-                vec![target, fallthrough]
-            }
-            Terminator::JumpIndirect { link, .. } => {
-                taken.extend(link.map(|(_, ret)| ret));
-                Vec::new()
-            }
-            Terminator::EndOfText => Vec::new(),
+            } => vec![target, fallthrough],
+            Terminator::JumpIndirect { .. } | Terminator::EndOfText => Vec::new(),
         };
         let exits = b.ops.iter().filter_map(|op| match *op {
             Op::Exit { target, .. } => Some(target),
@@ -58,9 +65,6 @@ pub fn merge(program: &mut Program) -> bool {
         });
         for t in edges.into_iter().chain(exits) {
             *preds.entry(t).or_default() += 1;
-        }
-        for op in &b.ops {
-            taken.extend(imms(&values(op)));
         }
     }
     let index: HashMap<Addr, usize> = program
@@ -820,6 +824,7 @@ mod tests {
                 .collect(),
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: A,
         }
     }
@@ -1107,9 +1112,17 @@ mod tests {
     }
 
     #[test]
-    fn labeled_fallthrough_stays_separate() {
+    fn labeled_fallthrough_joins_its_block() {
         let mut p = chain(vec![mov(B, imm(2))]);
         p.labels.push((0x20, "x".into()));
+        assert!(merge(&mut p));
+        assert_eq!(p.blocks.len(), 2);
+    }
+
+    #[test]
+    fn taken_fallthrough_stays_separate() {
+        let mut p = chain(vec![mov(B, imm(2))]);
+        p.taken.push(0x20);
         assert!(!merge(&mut p));
         assert_eq!(p.blocks.len(), 3);
     }

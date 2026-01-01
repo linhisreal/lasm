@@ -41,17 +41,36 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     let regions = regions(program);
     let mut heads: Vec<usize> = regions.keys().copied().collect();
     heads.sort_unstable();
+    let landings = lasm_ir::opt::landings(program);
     let mut loop_of: HashMap<usize, usize> = HashMap::new();
+    let mut entered: HashSet<Addr> = HashSet::new();
     let mut loops = String::new();
     for (k, head) in heads.iter().enumerate() {
         let members: Vec<&Block> = regions[head].iter().map(|&m| &program.blocks[m]).collect();
-        loops.push_str(&emitter.region(&members, &program.sources));
+        let outside = program
+            .blocks
+            .iter()
+            .filter(|b| !members.iter().any(|m| m.addr == b.addr))
+            .flat_map(targets)
+            .collect::<HashSet<Addr>>();
+        let entries: Vec<Addr> = members
+            .iter()
+            .enumerate()
+            .filter(|(i, m)| *i == 0 || landings.contains(&m.addr) || outside.contains(&m.addr))
+            .map(|(_, m)| m.addr)
+            .collect();
+        let (region, arms) = emitter.region(&members, &entries, &program.sources);
+        loops.push_str(&region);
+        entered.extend(arms);
         for &m in &regions[head] {
             loop_of.insert(m, k + 1);
         }
     }
     let mut body = String::new();
     for (i, b) in program.blocks.iter().enumerate() {
+        if loop_of.contains_key(&i) && !entered.contains(&b.addr) {
+            continue;
+        }
         if let Some(names) = labels.get(&b.addr).filter(|_| options.comments) {
             let _ = writeln!(body, "\t\t\t-- {}", names.join(", "));
         }
@@ -373,6 +392,27 @@ const REGION_BLOCKS: usize = 16;
 const REGION_OPS: usize = 600;
 
 // Blocks that branch back to each other, keyed by the first; jumps from outside still need entries.
+fn targets(b: &Block) -> Vec<Addr> {
+    let mut targets: Vec<Addr> = b
+        .ops
+        .iter()
+        .filter_map(|op| match *op {
+            Op::Exit { target, .. } => Some(target),
+            _ => None,
+        })
+        .collect();
+    match b.term {
+        Terminator::Jump(t) | Terminator::Next(t) => targets.push(t),
+        Terminator::Branch {
+            target,
+            fallthrough,
+            ..
+        } => targets.extend([target, fallthrough]),
+        _ => {}
+    }
+    targets
+}
+
 fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
     let index: HashMap<Addr, usize> = program
         .blocks
@@ -384,24 +424,7 @@ fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
         .blocks
         .iter()
         .map(|b| {
-            let mut targets: Vec<Addr> = b
-                .ops
-                .iter()
-                .filter_map(|op| match *op {
-                    Op::Exit { target, .. } => Some(target),
-                    _ => None,
-                })
-                .collect();
-            match b.term {
-                Terminator::Jump(t) | Terminator::Next(t) => targets.push(t),
-                Terminator::Branch {
-                    target,
-                    fallthrough,
-                    ..
-                } => targets.extend([target, fallthrough]),
-                _ => {}
-            }
-            targets
+            targets(b)
                 .iter()
                 .filter_map(|t| index.get(t).copied())
                 .collect()
@@ -589,6 +612,8 @@ struct Emitter {
     mode: Option<Value>,
     // Registers the rest of a split block reads, kept alive in the piece before it.
     later: HashMap<Addr, Vec<Reg>>,
+    // Region members something enters or sets `pc` to, so each needs an arm.
+    arms: Vec<Addr>,
     // Float results held as doubles in `d<slot>` locals; a dirty one's words aren't written yet.
     doubles: Vec<Double>,
     double_names: Vec<String>,
@@ -701,6 +726,7 @@ impl Emitter {
             store_ahead: false,
             mode: None,
             later: HashMap::new(),
+            arms: Vec::new(),
             doubles: Vec::new(),
             double_names: Vec::new(),
             carried: Vec::new(),
@@ -1246,10 +1272,11 @@ impl Emitter {
     }
 
     // A jump to a block this function runs itself stays in its loop.
-    fn jump(&self, t: Addr) -> Vec<String> {
+    fn jump(&mut self, t: Addr) -> Vec<String> {
         if !self.inside.contains(&t) {
             vec![format!("return {}", addr(t))]
         } else if self.region {
+            self.arms.push(t);
             vec![format!("pc = {}", addr(t)), "continue".to_string()]
         } else {
             vec!["continue".to_string()]
@@ -2309,16 +2336,24 @@ impl Emitter {
     }
 
     /// The blocks of a loop run in one function, picked by a local `pc`; each counts as a turn.
-    fn region(&mut self, members: &[&Block], sources: &[Source]) -> String {
+    /// Also gives the members that got an arm: the loop returns with `pc` at one of them.
+    fn region(
+        &mut self,
+        members: &[&Block],
+        entries: &[Addr],
+        sources: &[Source],
+    ) -> (String, Vec<Addr>) {
         self.inside = members.iter().map(|b| b.addr).collect();
         self.region = true;
         self.limit = 92;
         let before = self.preload(members);
-        let mut chain = String::new();
         let small = members.iter().map(|b| b.ops.len()).sum::<usize>() <= REGION_OPS / 2;
-        for (i, b) in members.iter().enumerate() {
-            let keyword = if i == 0 { "if" } else { "elseif" };
-            let _ = writeln!(chain, "\t\t\t\t\t{keyword} pc == {} then", addr(b.addr));
+        self.arms = entries.to_vec();
+        let mut arms: Vec<Option<String>> = vec![None; members.len()];
+        while let Some(i) =
+            (0..members.len()).find(|&i| arms[i].is_none() && self.arms.contains(&members[i].addr))
+        {
+            let b = members[i];
             let out = if i == 0 && small {
                 let pieces = split_exits(members, &self.inside);
                 let refs: Vec<&Block> = pieces.iter().map(|(p, _)| p).collect();
@@ -2331,12 +2366,24 @@ impl Emitter {
             } else {
                 self.body(b, sources)
             };
-            chain.push_str(&counted(&out, 2).0);
+            arms[i] = Some(counted(&out, 2).0);
+        }
+        self.arms.clear();
+        let mut chain = String::new();
+        let mut armed = Vec::new();
+        for (b, arm) in members.iter().zip(&arms) {
+            if let Some(arm) = arm {
+                armed.push(b.addr);
+                let keyword = if chain.is_empty() { "if" } else { "elseif" };
+                let _ = writeln!(chain, "\t\t\t\t\t{keyword} pc == {} then", addr(b.addr));
+                chain.push_str(arm);
+            }
         }
         let after = self.unload();
-        format!(
+        let region = format!(
             "\t\t\tfunction(start: number): (number?, number)\n{before}\t\t\t\tlocal pc = start\n\t\t\t\tfor turn = 1, {LOOP_BUDGET} do\n{chain}\t\t\t\t\tend\n\t\t\t\tend\n{after}\t\t\t\treturn pc, {LOOP_BUDGET}\n\t\t\tend,\n"
-        )
+        );
+        (region, armed)
     }
 }
 
@@ -2454,7 +2501,7 @@ done:
                     continue\n\
                     end\n\
                     return 0x80000020, turn\n\
-                    elseif pc == 0x8000000C then";
+                    end\n";
         assert!(flat.contains(head), "{out}");
         let lines: Vec<&str> = out.lines().collect();
         let at = lines
@@ -2489,6 +2536,16 @@ done:
     }
 
     #[test]
+    fn loop_members_only_jumped_to_from_inside_get_no_entry() {
+        let src = "main:\n    li t0, 10\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    addi a0, a0, 3\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+        let mut program = lasm_riscv::compile(src).unwrap();
+        lasm_ir::opt::run(&mut program);
+        let out = emit(&program, "r.s", &PLAIN);
+        assert_eq!(out.matches("pc == ").count(), 1, "{out}");
+        assert_eq!(out.matches("return loops[1](").count(), 1, "{out}");
+    }
+
+    #[test]
     fn loop_regions_run_their_blocks_in_one_function() {
         let src = "main:\n    li t0, 10\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    addi a0, a0, 3\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
         let out = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &PLAIN);
@@ -2499,20 +2556,19 @@ done:
             "local pc = start",
             "for turn = 1, 64 do",
             "if pc == 0x80000004 then",
-            "elseif pc == 0x8000000C then",
-            "pc = 0x80000018",
             "return 0x80000020, turn",
             "return pc, 64",
         ] {
             assert!(body.contains(want), "{want}\n{body}");
         }
-        for member in ["0x80000004", "0x8000000C", "0x80000018"] {
-            assert!(
-                out.contains(&format!(
-                    "[{member}] = function(): (number?, number)\n\t\t\t\treturn loops[1]({member})"
-                )),
-                "{out}"
-            );
+        assert!(
+            out.contains(
+                "[0x80000004] = function(): (number?, number)\n\t\t\t\treturn loops[1](0x80000004)"
+            ),
+            "{out}"
+        );
+        for member in ["0x8000000C", "0x80000018"] {
+            assert!(!out.contains(&format!("[{member}]")), "{out}");
         }
     }
 
@@ -2548,6 +2604,7 @@ done:
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
@@ -2595,6 +2652,7 @@ done:
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
@@ -2654,6 +2712,7 @@ done:
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
@@ -2695,6 +2754,7 @@ done:
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
@@ -2730,6 +2790,7 @@ done:
                 slots: Vec::new(),
                 sources: Vec::new(),
                 labels: Vec::new(),
+                taken: Vec::new(),
                 exit: Reg(10),
                 blocks: vec![Block {
                     addr: 0x8000_0000,
@@ -2761,6 +2822,7 @@ done:
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
@@ -2805,6 +2867,7 @@ done:
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
@@ -2826,6 +2889,7 @@ done:
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
@@ -2856,6 +2920,7 @@ done:
             slots,
             sources: Vec::new(),
             labels: Vec::new(),
+            taken: Vec::new(),
             exit: Reg(0),
             blocks: vec![Block {
                 addr: 0x8000_0000,
@@ -3222,9 +3287,10 @@ done:
     }
 
     #[test]
-    fn every_loop_member_enters_the_one_loop_function() {
+    fn a_taken_loop_member_keeps_its_entry() {
         let r = |n| Value::Reg(Reg(n));
         let mut program = named(4, 0..0, Vec::new());
+        program.taken.push(0x8000_0004);
         program.blocks[0].term = Terminator::Jump(0x8000_0004);
         program.blocks.push(Block {
             addr: 0x8000_0004,

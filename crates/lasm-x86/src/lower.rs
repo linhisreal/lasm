@@ -195,7 +195,7 @@ fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
             .collect();
         let mut wanted: Vec<String> = items
             .iter()
-            .flat_map(referenced_symbols)
+            .flat_map(|item| referenced_symbols(item, true))
             .filter(|sym| !defined.contains(sym.as_str()))
             .cloned()
             .collect();
@@ -233,17 +233,34 @@ fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
     }
 }
 
-fn referenced_symbols(item: &Item) -> Vec<&String> {
-    fn of_operand(operand: &Operand) -> Option<&Expr> {
+// A label named other than as a jump or call target may be reached through a register.
+fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
+    let mut taken: Vec<Addr> = items
+        .iter()
+        .flat_map(|item| referenced_symbols(item, false))
+        .filter_map(|name| symbols.get(name).copied())
+        .filter(|&at| at >= TEXT_BASE)
+        .collect();
+    taken.sort_unstable();
+    taken.dedup();
+    taken
+}
+
+fn referenced_symbols(item: &Item, targets: bool) -> Vec<&String> {
+    fn of_operand(operand: &Operand, targets: bool) -> Option<&Expr> {
         match operand {
-            Operand::Imm(e) | Operand::Target(e) => Some(e),
+            Operand::Imm(e) => Some(e),
+            Operand::Target(e) => targets.then_some(e),
             Operand::Mem(m) => Some(&m.disp),
-            Operand::Indirect(inner) => of_operand(inner),
+            Operand::Indirect(inner) => of_operand(inner, targets),
             Operand::Reg(_) => None,
         }
     }
     let exprs: Vec<&Expr> = match &item.kind {
-        ItemKind::Instr { operands, .. } => operands.iter().filter_map(of_operand).collect(),
+        ItemKind::Instr { operands, .. } => operands
+            .iter()
+            .filter_map(|operand| of_operand(operand, targets))
+            .collect(),
         ItemKind::Directive { args, .. } => args
             .iter()
             .filter_map(|arg| match arg {
@@ -907,6 +924,7 @@ fn emit(
         slots: slots(),
         sources,
         labels,
+        taken: taken(items, symbols),
         exit: Reg(0),
     })
 }

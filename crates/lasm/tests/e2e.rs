@@ -146,7 +146,7 @@ fn build_reports_stats() {
         "{stderr}"
     );
     assert!(
-        rest.starts_with("3 instructions, 1 block, 32 lines, "),
+        rest.starts_with("3 instructions, 1 block, 31 lines, "),
         "{stderr}"
     );
     assert!(

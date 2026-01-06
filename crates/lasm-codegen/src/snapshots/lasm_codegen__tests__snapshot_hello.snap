@@ -9,6 +9,8 @@ expression: "emit(&program, \"hello.s\", &COMMENTED)"
 -- arch: riscv32
 -- lasm 0.1.0
 -- 8 instructions, 1 block, 4 registers in locals, 8 ops (12 before cleanup)
+-- Labels:
+--   _start  0x80000000-0x8000001F
 return {
 	arch = "riscv32",
 	entry = 0x80000000,

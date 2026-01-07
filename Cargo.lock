@@ -203,6 +203,7 @@ dependencies = [
  "insta",
  "lasm-ir",
  "lasm-riscv",
+ "lasm-x86",
 ]
 
 [[package]]

@@ -967,6 +967,26 @@ fn prelude_functions_match_libc() {
 }
 
 #[test]
+fn prelude_copies_and_fills_words_at_a_time() {
+    let src = ".data\na: .zero 1003\nb: .zero 1003\n.text\nmain:\n\
+        leaq a(%rip), %rdi\nmovl $7, %esi\nmovl $1003, %edx\ncall memset\n\
+        movb $9, a+1000(%rip)\n\
+        leaq b(%rip), %rdi\nleaq a(%rip), %rsi\nmovl $1003, %edx\ncall memcpy\n\
+        leaq b+1(%rip), %rdi\nleaq b(%rip), %rsi\nmovl $1001, %edx\ncall memmove\n\
+        leaq b(%rip), %rdi\nleaq b+2(%rip), %rsi\nmovl $1001, %edx\ncall memmove\n\
+        ret\n";
+    let m = run(src).unwrap();
+    let mut a = vec![7u8; 1003];
+    a[1000] = 9;
+    let mut b = a.clone();
+    b.copy_within(0..1001, 1);
+    b.copy_within(2..1003, 0);
+    assert_eq!(&m.mem[0x1000..0x1000 + 1003], &a[..]);
+    assert_eq!(&m.mem[0x1000 + 1003..0x1000 + 2006], &b[..]);
+    assert!(m.dispatches < 1200, "{} dispatches", m.dispatches);
+}
+
+#[test]
 fn sse_copies() {
     let m = run(".data\ns: .quad 1, 2\nd: .zero 16\n.text\nmain:\n\
         movdqu s(%rip), %xmm0\nmovaps %xmm0, %xmm1\nmovups %xmm1, d(%rip)\n\

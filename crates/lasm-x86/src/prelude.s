@@ -1,50 +1,74 @@
 memcpy:
     movq %rdi, %rax
-    testq %rdx, %rdx
-    je 2f
+    cmpq $8, %rdx
+    jb 2f
 1:
+    movq (%rsi), %rcx
+    movq %rcx, (%rdi)
+    addq $8, %rsi
+    addq $8, %rdi
+    subq $8, %rdx
+    cmpq $8, %rdx
+    jae 1b
+2:
+    testq %rdx, %rdx
+    je 4f
+3:
     movb (%rsi), %cl
     movb %cl, (%rdi)
     incq %rsi
     incq %rdi
     decq %rdx
-    jne 1b
-2:
+    jne 3b
+4:
     ret
 
 memmove:
-    movq %rdi, %rax
-    testq %rdx, %rdx
-    je 3f
     cmpq %rsi, %rdi
-    jbe 2f
+    jbe memcpy
+    movq %rdi, %rax
+    cmpq $8, %rdx
+    jb 2f
 1:
+    subq $8, %rdx
+    movq (%rsi,%rdx), %rcx
+    movq %rcx, (%rdi,%rdx)
+    cmpq $8, %rdx
+    jae 1b
+2:
+    testq %rdx, %rdx
+    je 4f
+3:
     decq %rdx
     movb (%rsi,%rdx), %cl
     movb %cl, (%rdi,%rdx)
     testq %rdx, %rdx
-    jne 1b
-    ret
-2:
-    movb (%rsi), %cl
-    movb %cl, (%rdi)
-    incq %rsi
-    incq %rdi
-    decq %rdx
-    jne 2b
-3:
+    jne 3b
+4:
     ret
 
 memset:
     movq %rdi, %rax
-    testq %rdx, %rdx
-    je 2f
+    movzbl %sil, %ecx
+    imull $0x01010101, %ecx, %ecx
+    cmpq $8, %rdx
+    jb 2f
 1:
-    movb %sil, (%rdi)
+    movl %ecx, (%rdi)
+    movl %ecx, 4(%rdi)
+    addq $8, %rdi
+    subq $8, %rdx
+    cmpq $8, %rdx
+    jae 1b
+2:
+    testq %rdx, %rdx
+    je 4f
+3:
+    movb %cl, (%rdi)
     incq %rdi
     decq %rdx
-    jne 1b
-2:
+    jne 3b
+4:
     ret
 
 memcmp:

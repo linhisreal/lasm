@@ -45,10 +45,13 @@ pub fn landings(program: &Program) -> HashSet<Addr> {
 }
 
 /// Joins a block reached only by the fallthrough of a conditional branch into the block
-/// before it, turning the branch into an `Exit`. A block in `landings` keeps its own entry.
+/// before it, turning the branch into an `Exit`. A block in `landings` keeps its own entry, and
+/// so does every joined block of a program that takes a label's address, since arithmetic on
+/// that address can land anywhere.
 pub fn merge(program: &mut Program) -> bool {
     let mut preds: HashMap<Addr, usize> = HashMap::new();
     let taken = landings(program);
+    let computed = !program.taken.is_empty();
     for b in &program.blocks {
         let edges = match b.term {
             Terminator::Jump(t) | Terminator::Next(t) => vec![t],
@@ -99,7 +102,10 @@ pub fn merge(program: &mut Program) -> bool {
                 break;
             }
             head.ops = ops;
-            head.term = blocks[j].take().unwrap().term;
+            head.term = next.term.clone();
+            if !computed {
+                blocks[j] = None;
+            }
             changed = true;
         }
         blocks[i] = Some(head);
@@ -1147,6 +1153,16 @@ mod tests {
         });
         assert!(!merge(&mut p));
         assert_eq!(p.blocks.len(), 3);
+    }
+
+    #[test]
+    fn joined_blocks_keep_their_entry_when_a_label_is_taken() {
+        let mut p = chain(vec![mov(B, imm(2))]);
+        p.taken = vec![0x30];
+        assert!(merge(&mut p));
+        let addrs: Vec<Addr> = p.blocks.iter().map(|b| b.addr).collect();
+        assert_eq!(addrs, [0x10, 0x20, 0x30]);
+        assert_eq!(p.blocks[0].ops.len(), 3);
     }
 
     #[test]

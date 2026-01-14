@@ -209,46 +209,45 @@ fn imms(values: &[Value]) -> impl Iterator<Item = Addr> + '_ {
 
 // `t = x op y; a = t` becomes `a = x op y` when the temp `t` is read nowhere else.
 fn coalesce(block: &mut Block, slots: &[Slot]) -> bool {
-    let mut changed = false;
-    let mut i = 0;
-    while i < block.ops.len() {
+    let mut dead = vec![false; block.ops.len()];
+    for i in 0..block.ops.len() {
         if let Op::Mov {
             dst,
             src: Value::Reg(t),
         } = block.ops[i]
             && dst != t
             && slots[t.0 as usize].kind == SlotKind::Temp
-            && let Some(j) = definition(block, i, t, dst)
+            && let Some(j) = definition(block, &dead, i, t, dst)
         {
             rename(&mut block.ops[j], t, dst);
-            block.ops.remove(i);
-            changed = true;
-            continue;
+            dead[i] = true;
         }
-        i += 1;
     }
-    changed
+    if !dead.contains(&true) {
+        return false;
+    }
+    let mut dead = dead.into_iter();
+    block.ops.retain(|_| !dead.next().unwrap_or(false));
+    true
 }
 
-/// The op before `i` that writes temp `t`, if `a` can take its place there.
-fn definition(block: &Block, i: usize, t: Reg, a: Reg) -> Option<usize> {
-    let j = (0..i).rev().find(|&j| block.ops[j].writes().contains(&t))?;
+/// The op before `i` that writes temp `t`, if `a` can take its place there. Ops marked `dead`
+/// are already gone.
+fn definition(block: &Block, dead: &[bool], i: usize, t: Reg, a: Reg) -> Option<usize> {
+    let live = |range: std::ops::Range<usize>| range.filter(|&k| !dead[k]).map(|k| &block.ops[k]);
+    let j = (0..i)
+        .rev()
+        .find(|&j| !dead[j] && block.ops[j].writes().contains(&t))?;
     let def = &block.ops[j];
     if def.writes().contains(&a) || matches!(def, Op::Syscall { .. }) {
         return None;
     }
     // An exit between them would see `a` already written.
-    if block.ops[j + 1..i]
-        .iter()
-        .any(|op| matches!(op, Op::Exit { .. }))
-    {
+    if live(j + 1..i).any(|op| matches!(op, Op::Exit { .. })) {
         return None;
     }
     let touches = |op: &Op, r: Reg| op.reads().contains(&r) || op.writes().contains(&r);
-    if block.ops[j + 1..i]
-        .iter()
-        .any(|op| touches(op, a) || op.reads().contains(&t))
-    {
+    if live(j + 1..i).any(|op| touches(op, a) || op.reads().contains(&t)) {
         return None;
     }
     for op in &block.ops[i + 1..] {

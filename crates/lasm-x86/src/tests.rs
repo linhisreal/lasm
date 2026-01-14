@@ -1061,6 +1061,42 @@ fn a_huge_block_builds_in_linear_time() {
 }
 
 #[test]
+fn checked_addresses_trap_past_4_gib() {
+    let checked = |body: &str| {
+        let src = format!(".data\nv: .long 7\n.text\nmain:\n{body}\nret\n");
+        let program = crate::compile_with(&src, true).unwrap();
+        crate::interp::execute(&program)
+    };
+    let high = "movl $1, %eax\nshlq $32, %rax\norq $0x1000, %rax\n";
+    assert_eq!(
+        run(&format!("main:\n{high}movl (%rax), %eax\nret"))
+            .unwrap()
+            .exit,
+        Some(0)
+    );
+    let e = checked(&format!("{high}movl (%rax), %eax")).unwrap_err();
+    assert_eq!(e, "lasm: memory address past 4 GiB at 0x8000000c");
+    let e = checked(&format!("{high}xorl %ebx, %ebx\nmovl %ebx, (%rbx,%rax)")).unwrap_err();
+    assert!(e.contains("past 4 GiB"), "{e}");
+    let wraps = "movq $-16, %rax\nmovl 0x1010(%rax), %eax";
+    assert_eq!(checked(wraps).unwrap().exit, Some(7));
+    let scaled = "movq $-2, %rcx\nleaq v+8(%rip), %rbx\nmovl (%rbx,%rcx,4), %eax";
+    assert_eq!(checked(scaled).unwrap().exit, Some(7));
+    assert_eq!(checked("movl v(%rip), %eax").unwrap().exit, Some(7));
+    let fused = "leaq v(%rip), %rax\nmovl $1, %ebx\ncmpl $7, (%rax)\nje 1f\nmovl $2, %ebx\n1:\nmovl %ebx, %eax";
+    let program = crate::compile_with(
+        &format!(".data\nv: .long 7\n.text\nmain:\n{fused}\nret\n"),
+        true,
+    )
+    .unwrap();
+    let mut addrs: Vec<_> = program.blocks.iter().map(|b| b.addr).collect();
+    addrs.sort();
+    addrs.dedup();
+    assert_eq!(addrs.len(), program.blocks.len());
+    assert_eq!(checked(fused).unwrap().exit, Some(1));
+}
+
+#[test]
 fn sse_copies() {
     let m = run(".data\ns: .quad 1, 2\nd: .zero 16\n.text\nmain:\n\
         movdqu s(%rip), %xmm0\nmovaps %xmm0, %xmm1\nmovups %xmm1, d(%rip)\n\

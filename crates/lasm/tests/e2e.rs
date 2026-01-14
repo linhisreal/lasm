@@ -266,6 +266,44 @@ fn x86_divide_by_zero_traps() {
     assert!(stderr.contains("lasm: divide error"), "{stderr}");
 }
 
+#[test]
+fn checked_addresses_trap_past_4_gib() {
+    let dir = std::env::temp_dir().join("lasm-e2e-check-addresses");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("far.s");
+    fs::write(
+        &input,
+        ".data\nv: .long 7\n.text\nmain:\n    movl $1, %eax\n    shlq $32, %rax\n    \
+         orq $0x1000, %rax\n    movl (%rax), %eax\n    ret\n",
+    )
+    .unwrap();
+    let run = |flags: &[&str]| {
+        let output = dir.join("far.luau");
+        let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .arg("build")
+            .arg(&input)
+            .args(["--arch", "x86-64", "-o"])
+            .arg(&output)
+            .args(flags)
+            .output()
+            .unwrap();
+        assert!(built.status.success(), "{built:?}");
+        Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap()
+    };
+    assert_eq!(run(&[]).status.code(), Some(7));
+    let checked = run(&["--check-addresses"]);
+    let stderr = String::from_utf8_lossy(&checked.stderr);
+    assert!(
+        stderr.contains("lasm: memory address past 4 GiB at 0x8000000c"),
+        "{stderr}"
+    );
+}
+
 // Each build is its own process, so hash-map seeds differ between the two runs.
 #[test]
 fn output_is_deterministic() {

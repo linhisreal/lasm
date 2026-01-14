@@ -28,7 +28,8 @@ const RBP: u8 = 10;
 pub const MXCSR: u8 = 102;
 pub const CONTROL: u8 = 103;
 const YMM_UPPER: u8 = 104;
-const FIRST_TEMP: u8 = 168;
+pub const SAVED_FLAGS: u8 = 168;
+const FIRST_TEMP: u8 = 169;
 const LAST_TEMP: u8 = 255;
 const TLS_SIZE: u32 = 64;
 const MAX_SECTION_SIZE: u64 = 0x1000_0000;
@@ -82,10 +83,11 @@ fn slots() -> Vec<Slot> {
                 96..102 => (format!("flag{}", n - 96), SlotKind::Register),
                 MXCSR => ("mxcsr".to_string(), SlotKind::Register),
                 103 => ("control".to_string(), SlotKind::Register),
-                YMM_UPPER..FIRST_TEMP => (
+                YMM_UPPER..SAVED_FLAGS => (
                     format!("ymm{}_{}", (n - YMM_UPPER) / 4, 4 + n % 4),
                     SlotKind::Register,
                 ),
+                SAVED_FLAGS => ("flags".to_string(), SlotKind::Register),
                 _ => (format!("t{n}"), SlotKind::Temp),
             };
             Slot { name, kind }
@@ -864,7 +866,10 @@ fn emit(
                     next_temp: FIRST_TEMP,
                     items,
                     reads: plan.readers.get(&index).copied(),
-                    snapshot: plan.snapshot.contains(&index),
+                    saved: plan.saved.contains(&index),
+                    save: plan.saves.contains(&index),
+                    stored: false,
+                    snapshot: plan.snapshot.contains(&index) || plan.saves.contains(&index),
                     mxcsr,
                     previous: plan.previous.get(&index).copied().flatten(),
                     extra: None,
@@ -878,6 +883,12 @@ fn emit(
                     operands,
                 };
                 let term = lowerer.instr(&instr)?;
+                if lowerer.save && !lowerer.stored {
+                    lowerer.ops.push(Op::Mov {
+                        dst: Reg(SAVED_FLAGS),
+                        src: Value::Imm(0),
+                    });
+                }
                 let adjacent = plan.readers.get(&index).is_some_and(|&(producer, _)| {
                     pcs[producer] + 4 == pc && !layout.block_starts.contains(&pc)
                 });
@@ -966,7 +977,7 @@ pub struct Instr<'a> {
 }
 
 pub struct Lowerer<'a> {
-    item: &'a Item,
+    pub(crate) item: &'a Item,
     pc: Addr,
     symbols: &'a HashMap<String, Addr>,
     pub tls_base: Addr,
@@ -974,6 +985,11 @@ pub struct Lowerer<'a> {
     next_temp: u8,
     items: &'a [Item],
     reads: Option<(usize, bool)>,
+    /// Whether this reader reads the saved flags, not a known producer's.
+    saved: bool,
+    /// Whether this producer saves its flags for readers that can't know it.
+    pub save: bool,
+    pub stored: bool,
     pub snapshot: bool,
     /// Whether the program touches MXCSR, so float ops take the control word and record the
     /// exceptions they raise.
@@ -1720,18 +1736,29 @@ impl Lowerer<'_> {
     /// The flags this reader sees: re-read from a fused `cmp`/`test`, else from the flag slots.
     fn flags(&mut self) -> Result<Flags, Diagnostic> {
         let Some((producer, fused)) = self.reads else {
+            if self.saved {
+                return Ok(Flags {
+                    kind: Kind::Saved,
+                    mnemonic: "a label or call".to_string(),
+                    size: 4,
+                    a: Vec::new(),
+                    b: Vec::new(),
+                    r: vec![Value::Reg(Reg(SAVED_FLAGS))],
+                });
+            }
             return Err(self.error("flags read here have no producer"));
         };
         self.producer_flags(producer, fused)
     }
 
-    fn producer_flags(&mut self, producer: usize, fused: bool) -> Result<Flags, Diagnostic> {
+    /// A producer's kind, mnemonic and the operand size its flags are read at.
+    pub fn producer_shape(&self, item: &Item) -> Result<(Kind, String, u8), Diagnostic> {
         let ItemKind::Instr {
             mnemonic,
             size,
             src_size,
             operands,
-        } = &self.items[producer].kind
+        } = &item.kind
         else {
             unreachable!("flag producers are instructions")
         };
@@ -1747,6 +1774,16 @@ impl Lowerer<'_> {
             None if matches!(kind, Kind::Compare | Kind::Test | Kind::Bits) => 4,
             None => self.size(&instr)?,
         };
+        Ok((kind, mnemonic.clone(), size))
+    }
+
+    fn producer_flags(&mut self, producer: usize, fused: bool) -> Result<Flags, Diagnostic> {
+        let item = &self.items[producer];
+        let (kind, mnemonic, size) = self.producer_shape(item)?;
+        let ItemKind::Instr { operands, .. } = &item.kind else {
+            unreachable!("flag producers are instructions")
+        };
+        let mnemonic = mnemonic.as_str();
         if !fused {
             return Ok(self.recorded(kind, mnemonic, size));
         }

@@ -39,7 +39,7 @@ fn same(a: &Result<Machine, String>, b: &Result<Machine, String>) -> Result<(), 
             a.out == b.out
                 && a.exit == b.exit
                 && a.mem == b.mem
-                && (a.exit.is_some() || a.r[..168] == b.r[..168])
+                && (a.exit.is_some() || a.r[..169] == b.r[..169])
         }
         (Err(a), Err(b)) => a == b,
         _ => false,

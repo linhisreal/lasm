@@ -86,7 +86,7 @@ AT&T syntax by default; `.intel_syntax noprefix` switches to Intel and `.att_syn
 - `memcpy memmove memset memcmp strlen __stack_chk_fail`, the `__*_chk` variants, `sqrt fabs fmin fmax` with their `f` forms, `floor ceil trunc rint lrint`, `fma fmaf` and `fesetround fegetround fetestexcept feclearexcept` link a small built-in version when called or referenced. Any other undefined symbol is an error; lasm links no libc.
 - Data: `.byte .short .long .quad` and their aliases, `.float .single .double` with decimal literals (`1.5`, `-2e-3`), `.ascii .asciz .string`, `.zero .skip .space` and the alignments.
 - `%fs:N` addresses a 64-byte block, so GCC's stack protector works. `@PLT` is ignored and `@GOTPCREL` loads give the symbol's address.
-- Flags are computed only where something reads them. Reading flags after a label or `call`, or after `mul`, `div` and rotates (whose flags lasm doesn't model), is a compile error.
+- Flags are computed only where something reads them. A read after a label or `call` sees flags saved for it: in a program with such a read, every instruction whose flags can reach a label, jump, `call` or `ret` packs CF, ZF, SF, OF and PF into a word. Flags lasm doesn't model (any after `mul`, `div` and rotates, CF after `inc` and `dec`, CF and OF after shifts) are saved clear; reading them in straight-line code is a compile error.
 
 ## Layout
 

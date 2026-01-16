@@ -1083,6 +1083,8 @@ fn checked_addresses_trap_past_4_gib() {
     let scaled = "movq $-2, %rcx\nleaq v+8(%rip), %rbx\nmovl (%rbx,%rcx,4), %eax";
     assert_eq!(checked(scaled).unwrap().exit, Some(7));
     assert_eq!(checked("movl v(%rip), %eax").unwrap().exit, Some(7));
+    let far = "movl $0x80001000, %eax\nmovl -0x80000000(%rax), %eax";
+    assert_eq!(checked(far).unwrap().exit, Some(7));
     let fused = "leaq v(%rip), %rax\nmovl $1, %ebx\ncmpl $7, (%rax)\nje 1f\nmovl $2, %ebx\n1:\nmovl %ebx, %eax";
     let program = crate::compile_with(
         &format!(".data\nv: .long 7\n.text\nmain:\n{fused}\nret\n"),
@@ -1094,6 +1096,25 @@ fn checked_addresses_trap_past_4_gib() {
     addrs.dedup();
     assert_eq!(addrs.len(), program.blocks.len());
     assert_eq!(checked(fused).unwrap().exit, Some(1));
+}
+
+#[test]
+fn a_checked_base_is_checked_once_until_it_changes() {
+    let src = ".data\nv: .long 7, 8\n.text\nmain:\nleaq v(%rip), %rbx\nmovl (%rbx), %eax\n\
+               addl 4(%rbx), %eax\nmovl %eax, 4(%rbx,%rcx)\naddq $4, %rbx\nmovl (%rbx), %ecx\nret\n";
+    let program = crate::compile_with(src, true).unwrap();
+    let main = program
+        .blocks
+        .iter()
+        .find(|b| b.addr == program.entry)
+        .unwrap();
+    let exits = main
+        .ops
+        .iter()
+        .filter(|o| matches!(o, Op::Exit { .. }))
+        .count();
+    assert_eq!(exits, 3, "{:?}", main.ops);
+    assert_eq!(crate::interp::execute(&program).unwrap().exit, Some(15));
 }
 
 #[test]

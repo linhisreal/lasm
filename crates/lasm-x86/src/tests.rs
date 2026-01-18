@@ -483,13 +483,69 @@ fn a_loop_head_reads_flags_from_either_way_in() {
 }
 
 #[test]
-fn parity_after_opaque_errors() {
-    assert!(error("main:\nimull %eax, %ebx\njp main").contains("is not supported"));
-}
-
-#[test]
-fn carry_after_inc_errors() {
-    assert!(error("main:\nincq %rax\njb main").contains("after `inc` is not supported"));
+fn every_flag_reads_in_line_after_mul_shifts_rotates_bit_ops_inc_and_dec() {
+    let cases = [
+        ("movl $0x10000, %eax\nmovl %eax, %ecx\nmull %ecx", "c", 1),
+        ("movl $0x10000, %eax\nmovl %eax, %ecx\nmull %ecx", "o", 1),
+        ("movl $3, %eax\nmovl $5, %ecx\nmull %ecx", "c", 0),
+        ("movq $0x100000000, %rax\nimulq %rax, %rax", "o", 1),
+        ("movl $0x80000000, %eax\nroll $1, %eax", "c", 1),
+        ("xorl %eax, %eax\nmovl $1, %ecx\nroll $1, %ecx", "e", 1),
+        ("movl $1, %eax\ncmpl $2, %eax\nincl %eax", "b", 1),
+        ("movl $1, %eax\ncmpl $2, %eax\nincl %eax", "a", 0),
+        ("movl $4, %eax\nbtsl $2, %eax", "c", 1),
+        ("movl $0, %eax\nbtrl $2, %eax", "c", 0),
+        ("movq $0, %rax\nbtcq $40, %rax\nbtcq $40, %rax", "c", 1),
+        ("xorl %ecx, %ecx\nmovl $0, %eax\nbtsl $3, %eax", "e", 1),
+        ("movl $0x80000001, %eax\nshll $1, %eax", "c", 1),
+        ("movl $0x80000001, %eax\nshll $1, %eax", "o", 1),
+        ("movl $0x40000000, %eax\nshll $1, %eax", "o", 1),
+        ("movl $0x40000000, %eax\nshll $1, %eax", "c", 0),
+        ("movl $3, %eax\nshrl $1, %eax", "c", 1),
+        ("movl $0x80000000, %eax\nshrl $1, %eax", "o", 1),
+        ("movl $6, %eax\nshrl $2, %eax", "c", 1),
+        ("movl $-1, %eax\nsarl $1, %eax", "c", 1),
+        ("movl $-1, %eax\nsarl $1, %eax", "o", 0),
+        ("movl $-4, %eax\nsarl $1, %eax", "l", 1),
+        ("movq $1, %rax\nshlq $63, %rax\nshlq $1, %rax", "c", 1),
+        ("movq $0x100000000, %rax\nshrq $33, %rax", "c", 1),
+        ("movb $0x81, %al\nshlb $1, %al", "c", 1),
+        ("movw $0x8000, %ax\nsarw $15, %ax", "c", 0),
+        ("movl $5, %eax\nmovb $1, %cl\nshrl %cl, %eax", "c", 1),
+        (
+            "movl $5, %eax\ncmpl $9, %eax\nmovb $0, %cl\nshrl %cl, %eax",
+            "b",
+            1,
+        ),
+        (
+            "movq $0x100000000, %rax\nmovb $33, %cl\nshrq %cl, %rax",
+            "c",
+            1,
+        ),
+        (
+            "movl $5, %eax\ncmpl $9, %eax\njmp 3f\n3:\nmovb $0, %cl\nshll %cl, %eax",
+            "b",
+            1,
+        ),
+        (
+            "movl $5, %eax\ncmpl $9, %eax\njmp 3f\n3:\nmovb $0, %cl\nshll %cl, %eax",
+            "e",
+            0,
+        ),
+        (
+            "movl $5, %eax\nmull %eax\nmovb $1, %cl\nshll %cl, %eax",
+            "e",
+            0,
+        ),
+    ];
+    for (body, cond, expected) in cases {
+        let src =
+            format!("main:\n{body}\nj{cond} 2f\nmovl $0, %eax\nret\n2:\nmovl $1, %eax\nret\n");
+        let exit = run(&src)
+            .unwrap_or_else(|e| panic!("{body} j{cond}: {e}"))
+            .exit;
+        assert_eq!(exit, Some(expected), "{body} j{cond}");
+    }
 }
 
 #[test]
@@ -1226,7 +1282,8 @@ fn zero_count_shift_keeps_flags() {
         );
         assert_eq!(run_bl(&src), 1, "{src}");
     }
-    assert!(error("main:\nshll %cl, %eax\nsete %bl\nret").contains("label"));
+    let m = ok("movl $0, %ecx\nmovl $2, %eax\nshll %cl, %eax\nsete %bl");
+    assert_eq!(m.r[RBX] & 0xFF, 0);
 }
 
 #[test]
@@ -1648,7 +1705,6 @@ fn bit_complement_set_and_reset() {
     let m =
         run(".data\nx: .quad 0\n.text\nmain:\nbtsq $40, x(%rip)\nmovq x(%rip), %rax\nret").unwrap();
     assert_eq!(m.reg64(RAX), 1 << 40);
-    assert!(error("main:\nbtcq $1, %rax\njc main\nret").contains("not supported"));
     assert!(error("main:\nbtcq %rcx, %rax\nret").contains("immediate"));
 }
 

@@ -1118,6 +1118,21 @@ fn a_checked_base_is_checked_once_until_it_changes() {
 }
 
 #[test]
+fn checked_gathers_trap_on_an_active_element_past_4_gib() {
+    let src = |mask_high: u32| {
+        format!(
+            ".data\nv: .long 7, 8\nidx: .quad 4, 0x100000000\nmask: .long 0xffffffff, 0xffffffff, 0, {mask_high}\n\
+             .text\nmain:\nleaq v(%rip), %rax\nmovdqu idx(%rip), %xmm3\nmovdqu mask(%rip), %xmm10\n\
+             vpgatherqq %xmm10, (%rax,%xmm3,1), %xmm11\nmovd %xmm11, %eax\nret\n"
+        )
+    };
+    let checked = |src: &str| crate::interp::execute(&crate::compile_with(src, true).unwrap());
+    assert_eq!(checked(&src(0)).unwrap().exit, Some(8));
+    let e = checked(&src(0x8000_0000)).unwrap_err();
+    assert!(e.contains("past 4 GiB"), "{e}");
+}
+
+#[test]
 fn sse_copies() {
     let m = run(".data\ns: .quad 1, 2\nd: .zero 16\n.text\nmain:\n\
         movdqu s(%rip), %xmm0\nmovaps %xmm0, %xmm1\nmovups %xmm1, d(%rip)\n\

@@ -130,6 +130,7 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     let mut plan = Plan::default();
     let mut current: Option<(usize, bool)> = None;
     let mut leaving = HashSet::new();
+    let mut before = HashMap::new();
     for (index, item) in items.iter().enumerate() {
         let mnemonic = match &item.kind {
             ItemKind::Label(_) => {
@@ -176,6 +177,9 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
             *clean = false;
         }
         if producer(mnemonic).is_some() {
+            if keeps(mnemonic) && !matches!(shift_count(item), Count::Zero) {
+                before.insert(index, current.map(|(p, _)| p));
+            }
             match shift_count(item) {
                 Count::Zero => {}
                 Count::Register => {
@@ -190,9 +194,22 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
         }
     }
     if !plan.saved.is_empty() {
+        let mut keepers: Vec<usize> = leaving.iter().copied().collect();
+        while let Some(p) = keepers.pop() {
+            if let Some(&Some(q)) = before.get(&p)
+                && leaving.insert(q)
+            {
+                keepers.push(q);
+            }
+        }
         plan.saves = leaving;
     }
     Ok(plan)
+}
+
+// These keep some flags from before them, so the producer before them saves too.
+fn keeps(mnemonic: &str) -> bool {
+    matches!(mnemonic, "inc" | "dec" | "rol" | "ror")
 }
 
 fn producer_mnemonic(items: &[Item], index: usize) -> &str {
@@ -627,10 +644,14 @@ impl Lowerer<'_> {
         }
     }
 
-    // Flags lasm doesn't model after this producer save as clear.
+    // Flags lasm doesn't model after this producer save as clear; inc and dec keep CF.
     fn save_flags(&mut self, a: &[Value], b: &[Value], r: &[Value]) {
         let Ok((kind, mnemonic, size)) = self.producer_shape(self.item) else {
             return;
+        };
+        let keep = match kind {
+            Kind::Add { carry: false } | Kind::Sub { carry: false } => 1,
+            _ => 0,
         };
         let f = Flags {
             kind,
@@ -642,6 +663,9 @@ impl Lowerer<'_> {
         };
         let mut saved = Value::Imm(0);
         for (bit, name) in ["b", "e", "s", "o", "p"].into_iter().enumerate() {
+            if keep & (1 << bit) != 0 {
+                continue;
+            }
             let Ok(test) = self.test(name, &f) else {
                 continue;
             };
@@ -649,11 +673,113 @@ impl Lowerer<'_> {
             let set = self.bin(BinOp::Sll, set, Value::Imm(bit as u32));
             saved = self.bin(BinOp::Or, saved, set);
         }
+        self.save_word(saved, keep);
+    }
+
+    /// Saves `word` as the flags for readers past a label, keeping the bits in `keep` from
+    /// the flags before.
+    pub fn save_word(&mut self, word: Value, keep: u32) {
+        if !self.save {
+            return;
+        }
+        let saved = Reg(crate::lower::SAVED_FLAGS);
+        let word = if keep == 0 {
+            word
+        } else {
+            let kept = self.bin(BinOp::And, Value::Reg(saved), Value::Imm(keep));
+            self.bin(BinOp::Or, kept, word)
+        };
         self.push(Op::Mov {
-            dst: Reg(crate::lower::SAVED_FLAGS),
-            src: saved,
+            dst: saved,
+            src: word,
         });
         self.stored = true;
+    }
+
+    /// Saves CF and OF of a multiply whose full product is `lo` then `hi`: set when `hi` isn't
+    /// the extension of `lo`.
+    pub fn save_mul(&mut self, signed: bool, lo: &[Value], hi: &[Value]) {
+        let expected = if signed {
+            self.bin(BinOp::Sra, Self::top_word(lo), Value::Imm(31))
+        } else {
+            Value::Imm(0)
+        };
+        let mut differ = Value::Imm(0);
+        for &word in hi {
+            let x = self.bin(BinOp::Xor, word, expected);
+            differ = self.bin(BinOp::Or, differ, x);
+        }
+        let wide = self.set(self.truthy(differ));
+        self.save_overflow(wide);
+    }
+
+    /// Saves CF and OF of an 8- or 16-bit multiply whose product fits one word.
+    pub fn save_short_mul(&mut self, signed: bool, product: Value, size: u8) {
+        let wide = if signed {
+            let narrow = self.sign_extend(product, size, 4)[0];
+            self.set(Test {
+                cond: Cond::Ne,
+                a: narrow,
+                b: product,
+            })
+        } else {
+            let high = self.bin(BinOp::Srl, product, Value::Imm(8 * size as u32));
+            self.set(self.truthy(high))
+        };
+        self.save_overflow(wide);
+    }
+
+    /// Saves CF and OF of a two- or three-operand `imul`.
+    pub fn save_imul(&mut self, a: &[Value], b: &[Value], size: u8) {
+        if size <= 2 {
+            let x = self.sign_extend(a[0], size, 4)[0];
+            let y = self.sign_extend(b[0], size, 4)[0];
+            let product = self.bin(BinOp::Mul, x, y);
+            return self.save_short_mul(true, product, size);
+        }
+        let (x, y) = if size == 8 {
+            ([a[0], a[1]], [b[0], b[1]])
+        } else {
+            (self.extend64(a[0], 4, true), self.extend64(b[0], 4, true))
+        };
+        let p = self.wide(lasm_ir::WideOp::MulS, vec![x[0], x[1], y[0], y[1]], 4);
+        let half = if size == 8 { 2 } else { 1 };
+        self.save_mul(true, &p[..half], &p[half..2 * half]);
+    }
+
+    fn save_overflow(&mut self, wide: Value) {
+        let both = self.bin(BinOp::Mul, wide, Value::Imm(0b1001));
+        self.save_word(both, 0);
+    }
+
+    /// Saves CF and OF of a rotate with result `r`, keeping ZF, SF and PF; a `%cl` count of 0
+    /// keeps every flag.
+    pub fn save_rotate(&mut self, left: bool, r: &[Value], size: u8, count: Result<u32, Value>) {
+        const UNTOUCHED: u32 = 0b10110;
+        let top = Self::top_word(r);
+        let sign = if size >= 4 { 31 } else { 8 * size as u32 - 1 };
+        let msb = self.bin(BinOp::Srl, top, Value::Imm(sign));
+        let msb = self.bin(BinOp::And, msb, Value::Imm(1));
+        let (carry, other) = if left {
+            let low = self.bin(BinOp::And, r[0], Value::Imm(1));
+            (low, low)
+        } else {
+            let next = self.bin(BinOp::Srl, top, Value::Imm(sign - 1));
+            (msb, self.bin(BinOp::And, next, Value::Imm(1)))
+        };
+        let over = self.bin(BinOp::Xor, msb, other);
+        let over = self.bin(BinOp::Sll, over, Value::Imm(3));
+        let word = self.bin(BinOp::Or, carry, over);
+        let Err(cl) = count else {
+            return self.save_word(word, UNTOUCHED);
+        };
+        let saved = Value::Reg(Reg(crate::lower::SAVED_FLAGS));
+        let kept = self.bin(BinOp::And, saved, Value::Imm(UNTOUCHED));
+        let rotated = self.bin(BinOp::Or, kept, word);
+        let mask = if size == 8 { 63 } else { 31 };
+        let moved = self.bin(BinOp::And, cl, Value::Imm(mask));
+        let word = self.select(moved, rotated, saved);
+        self.save_word(word, 0);
     }
 
     /// The flags as the flag slots hold them.

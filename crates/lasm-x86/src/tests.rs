@@ -428,6 +428,21 @@ fn flags_after_mul_rotates_inc_and_dec_survive_a_label() {
 }
 
 #[test]
+fn only_flags_a_later_read_can_see_are_saved() {
+    let src = "main:\nmovl $5, %edi\ncmpl $1, %edi\njmp 1f\n1:\njne 2f\nnop\n2:\n\
+               cmpl $100, %edi\njne 3f\norl $16, %ebx\n3:\nmovl %ebx, %eax\nret\n";
+    let program = crate::compile(src).unwrap();
+    let saves = program
+        .blocks
+        .iter()
+        .flat_map(|b| &b.ops)
+        .filter(|op| matches!(op, Op::Mov { dst, .. } if dst.0 == crate::lower::SAVED_FLAGS))
+        .count();
+    assert_eq!(saves, 1);
+    assert_eq!(run(src).unwrap().exit, Some(0));
+}
+
+#[test]
 fn flags_cross_a_call_and_return() {
     let src = |a: i32| {
         format!(

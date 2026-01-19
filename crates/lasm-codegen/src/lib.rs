@@ -2480,8 +2480,10 @@ impl Emitter {
     fn body(&mut self, b: &Block, sources: &[Source]) -> String {
         self.fresh_scope();
         let mut out = self.ops(b, sources);
-        let lines = self.terminator(&b.term);
-        out.push_str(&self.finish(lines));
+        if !matches!(b.ops.last(), Some(Op::Trap(_))) {
+            let lines = self.terminator(&b.term);
+            out.push_str(&self.finish(lines));
+        }
         out
     }
 
@@ -3258,7 +3260,9 @@ done:
                 term: Terminator::EndOfText,
             }],
         };
-        assert!(emit(&program, "t.s", &PLAIN).contains("error(\"lasm: illegal instruction\", 0)"));
+        let out = emit(&program, "t.s", &PLAIN);
+        assert!(out.contains("error(\"lasm: illegal instruction\", 0)"));
+        assert!(!out.contains("past the end of .text"), "{out}");
     }
 
     #[test]

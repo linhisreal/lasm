@@ -77,15 +77,12 @@ pub enum Cond {
 
 /// Operations on several 32-bit words at once, done by the runtime's `Int64` module.
 ///
-/// `MulU`/`MulS` take `[alo, ahi, blo, bhi]` and write the 128-bit product, low word first.
 /// `DivU`/`DivS` take a 128-bit dividend (low word first), `[dlo, dhi]` and the quotient width
 /// in bits, write `[qlo, qhi, rlo, rhi]`, and trap on a zero divisor or a quotient that doesn't
 /// fit that width.
 /// The shifts and rotates take `[lo, hi, amount, bits]` and write `[lo, hi]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WideOp {
-    MulU,
-    MulS,
     DivU,
     DivS,
     Shl,

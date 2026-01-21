@@ -196,14 +196,7 @@ fn bin(op: BinOp, a: u32, b: u32) -> u32 {
 
 fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
     let pair = |lo: u32, hi: u32| lo as u64 | (hi as u64) << 32;
-    let split128 = |v: u128| (0..4).map(|i| (v >> (32 * i)) as u32).collect::<Vec<_>>();
     match op {
-        WideOp::MulU => Ok(split128(
-            pair(a[0], a[1]) as u128 * pair(a[2], a[3]) as u128,
-        )),
-        WideOp::MulS => Ok(split128(
-            (pair(a[0], a[1]) as i64 as i128 * pair(a[2], a[3]) as i64 as i128) as u128,
-        )),
         WideOp::DivU | WideOp::DivS => {
             let n = pair(a[0], a[1]) as u128 | (pair(a[2], a[3]) as u128) << 64;
             let d = pair(a[4], a[5]);

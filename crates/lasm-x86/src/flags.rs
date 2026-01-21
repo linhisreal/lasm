@@ -840,14 +840,13 @@ impl Lowerer<'_> {
             let product = self.bin(BinOp::Mul, x, y);
             return self.save_short_mul(true, product, size);
         }
-        let (x, y) = if size == 8 {
-            ([a[0], a[1]], [b[0], b[1]])
-        } else {
-            (self.extend64(a[0], 4, true), self.extend64(b[0], 4, true))
-        };
-        let p = self.wide(WideOp::MulS, vec![x[0], x[1], y[0], y[1]], 4);
-        let half = if size == 8 { 2 } else { 1 };
-        self.save_mul(true, &p[..half], &p[half..2 * half]);
+        if size == 4 {
+            let lo = self.bin(BinOp::Mul, a[0], b[0]);
+            let hi = self.bin(BinOp::Mulh, a[0], b[0]);
+            return self.save_mul(true, &[lo], &[hi]);
+        }
+        let p = self.mul128(true, [a[0], a[1]], [b[0], b[1]]);
+        self.save_mul(true, &p[..2], &p[2..]);
     }
 
     fn save_overflow(&mut self, wide: Value) {

@@ -725,6 +725,13 @@ fn idiv_64_uses_wide() {
 }
 
 #[test]
+fn widening_multiply_runs_inline() {
+    for op in ["mull %ecx", "imull %ecx", "mulq %rcx", "imulq %rcx"] {
+        assert!(wide_ops(&format!("main:\n{op}\nret")).is_empty(), "{op}");
+    }
+}
+
+#[test]
 fn shl_by_cl_uses_wide() {
     assert_eq!(wide_ops("main:\nshlq %cl, %rax\nret").len(), 1);
     assert!(wide_ops("main:\nshlq $3, %rax\nret").is_empty());

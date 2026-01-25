@@ -29,7 +29,8 @@ pub const MXCSR: u8 = 102;
 pub const CONTROL: u8 = 103;
 const YMM_UPPER: u8 = 104;
 pub const SAVED_FLAGS: u8 = 168;
-const FIRST_TEMP: u8 = 169;
+const DIRECTION: u8 = 169;
+const FIRST_TEMP: u8 = 170;
 const LAST_TEMP: u8 = 255;
 const TLS_SIZE: u32 = 64;
 const MAX_SECTION_SIZE: u64 = 0x1000_0000;
@@ -88,6 +89,7 @@ fn slots() -> Vec<Slot> {
                     SlotKind::Register,
                 ),
                 SAVED_FLAGS => ("flags".to_string(), SlotKind::Register),
+                DIRECTION => ("df".to_string(), SlotKind::Register),
                 _ => (format!("t{n}"), SlotKind::Temp),
             };
             Slot { name, kind }
@@ -803,9 +805,12 @@ fn emit(
     let mut proven = HashSet::new();
     let symbols = &layout.symbols;
     let plan = flags::analyze(items)?;
-    let mxcsr = items.iter().any(|item| {
-        matches!(&item.kind, ItemKind::Instr { mnemonic, .. } if mnemonic.ends_with("mxcsr"))
-    });
+    let uses = |name: &dyn Fn(&str) -> bool| {
+        (items.iter())
+            .any(|item| matches!(&item.kind, ItemKind::Instr { mnemonic, .. } if name(mnemonic)))
+    };
+    let mxcsr = uses(&|m| m.ends_with("mxcsr"));
+    let direction = uses(&|m| m == "std");
     let mut next_pc = TEXT_BASE;
     let pcs: Vec<Addr> = items
         .iter()
@@ -878,6 +883,7 @@ fn emit(
                     extra: None,
                     trap: None,
                     check_addresses,
+                    direction,
                     proven: std::mem::take(&mut proven),
                     pcs: &pcs,
                     retest: 0,
@@ -1013,6 +1019,8 @@ pub struct Lowerer<'a> {
     // The block at address + 1 a checked memory operand exits to when its address is past 4 GiB.
     trap: Option<Block>,
     pub check_addresses: bool,
+    // Whether the program sets the direction flag, so string instructions must read it.
+    direction: bool,
     // Base registers this block has already shown to fit in 32 signed bits.
     proven: HashSet<u8>,
     pcs: &'a [Addr],
@@ -1518,8 +1526,15 @@ impl Lowerer<'_> {
         let ops = instr.operands;
         let mnemonic = instr.mnemonic;
         match mnemonic {
-            "nop" | "endbr64" | "cld" => {}
-            "std" => return Err(self.error("setting the direction flag is not supported")),
+            "nop" | "endbr64" => {}
+            "std" | "cld" => {
+                if self.direction {
+                    self.push(Op::Mov {
+                        dst: Reg(DIRECTION),
+                        src: Value::Imm((mnemonic == "std") as u32),
+                    });
+                }
+            }
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
             "syscall" => self.push(Op::Syscall {
                 reads: [0, 1, 14, 15, 12, 13, 4, 5, 20, 21, 16, 17, 18, 19]
@@ -2254,10 +2269,10 @@ impl Lowerer<'_> {
             }
         }
         if matches!(op.name, "movs" | "lods" | "cmps") {
-            self.advance(RSI, size as u32);
+            self.step(RSI, size);
         }
         if op.name != "lods" {
-            self.advance(RDI, size as u32);
+            self.step(RDI, size);
         }
         if op.repeat == Repeat::Once {
             return Ok(None);
@@ -2301,6 +2316,18 @@ impl Lowerer<'_> {
             target: next,
             fallthrough: pc + 2,
         }))
+    }
+
+    // Moves a string pointer by one element, backward when the direction flag is set.
+    fn step(&mut self, slot: u8, size: u8) {
+        if !self.direction {
+            return self.advance(slot, size as u32);
+        }
+        let down = self.bin(BinOp::Sub, Value::Imm(0), reg(DIRECTION));
+        let back = self.bin(BinOp::And, down, Value::Imm(!(2 * size as u32 - 1)));
+        let lo = self.bin(BinOp::Add, back, Value::Imm(size as u32));
+        let words = self.add(&[reg(slot), reg(slot + 1)], &[lo, down]);
+        self.write_reg(gpr(slot, 8), 8, &words);
     }
 
     fn advance(&mut self, slot: u8, by: u32) {

@@ -196,7 +196,9 @@ fn values(op: &Op) -> Vec<Value> {
             ..
         } => vec![*a, *b, *then, *otherwise],
         Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => args.clone(),
-        Op::Load { .. } | Op::Syscall { .. } | Op::Trap(_) | Op::Source(_) => Vec::new(),
+        Op::Load { .. } | Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => {
+            Vec::new()
+        }
     }
 }
 
@@ -268,7 +270,7 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
         | Op::Load { dst, .. }
         | Op::Set { dst, .. }
         | Op::Select { dst, .. } => *dst = to,
-        Op::Wide { dst, .. } | Op::Float { dst, .. } | Op::Simd { dst, .. } => {
+        Op::Wide { dst, .. } | Op::Float { dst, .. } | Op::Simd { dst, .. } | Op::Clock { dst } => {
             for d in dst.iter_mut().filter(|d| **d == from) {
                 *d = to;
             }
@@ -518,7 +520,7 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
         Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => {
             args.iter_mut().for_each(v);
         }
-        Op::Syscall { .. } | Op::Trap(_) | Op::Source(_) => {}
+        Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => {}
     }
 }
 

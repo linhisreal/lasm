@@ -5,7 +5,8 @@ use lasm_ir::{
     Source, TEXT_BASE, Terminator, Value, source_text,
 };
 
-use crate::parser::{ABI, Item, ItemKind, Operand};
+use crate::ext::FIRST_TEMP;
+use crate::parser::{ABI, FABI, Item, ItemKind, Operand};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Section {
@@ -20,7 +21,11 @@ struct Layout {
 }
 
 pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
-    let items = &resolve_local_labels(items)?;
+    let items: Vec<Item> = items
+        .iter()
+        .map(crate::ext::expand_compressed)
+        .collect::<Result<_, _>>()?;
+    let items = &resolve_local_labels(&items)?;
     let layout = layout(items)?;
     let mut data = Vec::new();
     let mut bss_size = 0;
@@ -96,18 +101,33 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
         bss_size,
         rodata: 0..0,
         blocks: builder.blocks,
-        slots: ABI
-            .iter()
-            .map(|name| Slot {
-                name: name.to_string(),
-                kind: SlotKind::Register,
-            })
-            .collect(),
+        slots: slots(),
         sources,
         labels,
         taken: taken(items, &layout.symbols),
         exit: Reg(10),
     })
+}
+
+// x0-x31, then f0-f31 as two words each, the float CSR state, and temps.
+fn slots() -> Vec<Slot> {
+    let register = |name: String| Slot {
+        name,
+        kind: SlotKind::Register,
+    };
+    let mut slots: Vec<Slot> = ABI.iter().map(|name| register(name.to_string())).collect();
+    for name in FABI {
+        slots.push(register(format!("{name}_0")));
+        slots.push(register(format!("{name}_1")));
+    }
+    for name in ["fflags", "frm", "control"] {
+        slots.push(register(name.to_string()));
+    }
+    slots.extend((FIRST_TEMP..=255).map(|n| Slot {
+        name: format!("t{n}"),
+        kind: SlotKind::Temp,
+    }));
+    slots
 }
 
 fn shown_label(name: &str) -> String {
@@ -276,6 +296,7 @@ fn ends_block(mnemonic: &str) -> bool {
     matches!(
         mnemonic,
         "j" | "jal"
+            | "jump"
             | "jalr"
             | "jr"
             | "call"
@@ -442,18 +463,18 @@ fn align(value: u64, to: u32) -> u64 {
     value.div_ceil(to as u64) * to as u64
 }
 
-struct Ctx<'a> {
+pub(crate) struct Ctx<'a> {
     item: &'a Item,
     symbols: Option<&'a HashMap<String, Addr>>,
     pc: Addr,
 }
 
 impl Ctx<'_> {
-    fn error_at_item(&self, message: impl Into<String>) -> Diagnostic {
+    pub(crate) fn error_at_item(&self, message: impl Into<String>) -> Diagnostic {
         Diagnostic::new(self.item.line, self.item.col, message)
     }
 
-    fn error_at(&self, index: usize, message: impl Into<String>) -> Diagnostic {
+    pub(crate) fn error_at(&self, index: usize, message: impl Into<String>) -> Diagnostic {
         let col = self
             .item
             .operand_cols
@@ -489,7 +510,11 @@ impl Ctx<'_> {
         }
     }
 
-    fn expect_count(&self, operands: &[Operand], counts: &[usize]) -> Result<(), Diagnostic> {
+    pub(crate) fn expect_count(
+        &self,
+        operands: &[Operand],
+        counts: &[usize],
+    ) -> Result<(), Diagnostic> {
         if counts.contains(&operands.len()) {
             return Ok(());
         }
@@ -507,21 +532,21 @@ impl Ctx<'_> {
         )))
     }
 
-    fn reg(&self, operands: &[Operand], index: usize) -> Result<Reg, Diagnostic> {
+    pub(crate) fn reg(&self, operands: &[Operand], index: usize) -> Result<Reg, Diagnostic> {
         match operands[index] {
             Operand::Reg(r) => Ok(Reg(r)),
             _ => Err(self.error_at(index, "expected a register")),
         }
     }
 
-    fn value(&self, operands: &[Operand], index: usize) -> Result<Value, Diagnostic> {
+    pub(crate) fn value(&self, operands: &[Operand], index: usize) -> Result<Value, Diagnostic> {
         Ok(match self.reg(operands, index)? {
             Reg(0) => Value::Imm(0),
             r => Value::Reg(r),
         })
     }
 
-    fn imm(
+    pub(crate) fn imm(
         &self,
         operands: &[Operand],
         index: usize,
@@ -541,14 +566,14 @@ impl Ctx<'_> {
         }
     }
 
-    fn target(&self, operands: &[Operand], index: usize) -> Result<Addr, Diagnostic> {
+    pub(crate) fn target(&self, operands: &[Operand], index: usize) -> Result<Addr, Diagnostic> {
         match &operands[index] {
             Operand::Sym(name, offset) => self.symbol(index, name, *offset),
             _ => Err(self.error_at(index, "expected a label")),
         }
     }
 
-    fn mem(&self, operands: &[Operand], index: usize) -> Result<(Reg, i32), Diagnostic> {
+    pub(crate) fn mem(&self, operands: &[Operand], index: usize) -> Result<(Reg, i32), Diagnostic> {
         let Operand::Mem { offset, base } = &operands[index] else {
             return Err(self.error_at(index, "expected a memory operand like `8(sp)`"));
         };
@@ -574,7 +599,7 @@ fn imm_value(v: i64) -> Value {
     Value::Imm(v as u32)
 }
 
-type Lowered = (Vec<Op>, Option<Terminator>);
+pub(crate) type Lowered = (Vec<Op>, Option<Terminator>);
 
 fn mov(dst: Reg, src: Value) -> Vec<Op> {
     if dst == Reg(0) {
@@ -695,6 +720,22 @@ fn lower_instr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Di
     if let Some((size, signed)) = load(mnemonic) {
         ctx.expect_count(ops, &[2])?;
         let dst = ctx.reg(ops, 0)?;
+        if let Operand::Sym(..) = ops[1] {
+            let addr = Value::Imm(ctx.target(ops, 1)?);
+            if dst == Reg(0) {
+                return none(vec![]);
+            }
+            return none(vec![
+                Op::Mov { dst, src: addr },
+                Op::Load {
+                    dst,
+                    base: dst,
+                    offset: 0,
+                    size,
+                    signed,
+                },
+            ]);
+        }
         let (base, offset) = ctx.mem(ops, 1)?;
         if dst == Reg(0) {
             return none(vec![]);
@@ -708,6 +749,21 @@ fn lower_instr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Di
         }]);
     }
     if let Some(size) = store(mnemonic) {
+        if let [_, Operand::Sym(..), _] = ops {
+            let scratch = ctx.reg(ops, 2)?;
+            return none(vec![
+                Op::Mov {
+                    dst: scratch,
+                    src: Value::Imm(ctx.target(ops, 1)?),
+                },
+                Op::Store {
+                    src: ctx.value(ops, 0)?,
+                    base: scratch,
+                    offset: 0,
+                    size,
+                },
+            ]);
+        }
         ctx.expect_count(ops, &[2])?;
         let (base, offset) = ctx.mem(ops, 1)?;
         return none(vec![Op::Store {
@@ -773,7 +829,7 @@ fn lower_instr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Di
             let imm = ctx.imm(ops, 1, i32::MIN as i64, u32::MAX as i64)?;
             none(mov(ctx.reg(ops, 0)?, imm_value(imm)))
         }
-        "la" => {
+        "la" | "lla" => {
             ctx.expect_count(ops, &[2])?;
             none(mov(ctx.reg(ops, 0)?, Value::Imm(ctx.target(ops, 1)?)))
         }
@@ -817,8 +873,8 @@ fn lower_instr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Di
                 ctx.value(ops, 1)?,
             ))
         }
-        "j" | "tail" => {
-            ctx.expect_count(ops, &[1])?;
+        "j" | "tail" | "jump" => {
+            ctx.expect_count(ops, &[if mnemonic == "jump" { 2 } else { 1 }])?;
             Ok((vec![], Some(Terminator::Jump(ctx.target(ops, 0)?))))
         }
         "call" => {
@@ -864,7 +920,8 @@ fn lower_instr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Di
                 Some(Terminator::JumpIndirect { base, offset, link }),
             ))
         }
-        _ => Err(ctx.error_at_item(format!("unknown instruction `{mnemonic}`"))),
+        _ => crate::ext::lower(ctx, mnemonic, ops)?
+            .ok_or_else(|| ctx.error_at_item(format!("unknown instruction `{mnemonic}`"))),
     }
 }
 
@@ -1175,7 +1232,10 @@ mod tests {
         assert_eq!(names[..3], ["zero", "ra", "sp"]);
         assert_eq!(names[10], "a0");
         assert_eq!(names[31], "t6");
-        assert_eq!(p.slots.len(), 32);
+        assert_eq!(names[32..34], ["ft0_0", "ft0_1"]);
+        assert_eq!(names[96..99], ["fflags", "frm", "control"]);
+        assert_eq!(p.slots[99].kind, lasm_ir::SlotKind::Temp);
+        assert_eq!(p.slots.len(), 256);
         assert_eq!(p.exit, Reg(10));
     }
 
@@ -1277,6 +1337,65 @@ mod tests {
                     src: Value::Imm(0x1234_5679)
                 }
             ]
+        );
+    }
+
+    #[test]
+    fn ebreak_and_unimp_trap() {
+        for (src, message) in [
+            ("ebreak", "ebreak"),
+            ("unimp", "illegal instruction `unimp`"),
+        ] {
+            let p = code(src).unwrap();
+            assert_eq!(p.blocks[0].ops, vec![Op::Trap(message.into())]);
+        }
+    }
+
+    #[test]
+    fn counters_read_the_clock() {
+        let p = code("rdtimeh a0").unwrap();
+        assert_eq!(
+            p.blocks[0].ops,
+            vec![
+                Op::Clock {
+                    dst: vec![Reg(99), Reg(100)]
+                },
+                Op::Mov {
+                    dst: Reg(10),
+                    src: Value::Reg(Reg(100))
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn csr_errors() {
+        for (src, needle) in [
+            ("csrw cycle, a0", "read-only"),
+            ("csrr a0, mstatus", "unknown CSR `mstatus`"),
+            ("csrr a0, 0x300", "not supported"),
+            ("amoadd.w a0, a1, 4(a2)", "no offset"),
+            ("c.frob a0", "unknown instruction `c.frob`"),
+        ] {
+            let err = code(src).unwrap_err();
+            assert!(err.message.contains(needle), "{src}: {}", err.message);
+        }
+        assert!(code("csrrs a0, cycle, zero").is_ok());
+    }
+
+    #[test]
+    fn compressed_expands_to_base() {
+        assert_eq!(
+            code("c.addi a0, 3").unwrap().blocks,
+            code("addi a0, a0, 3").unwrap().blocks
+        );
+        assert_eq!(
+            code("c.addi16sp sp, -16").unwrap().blocks,
+            code("addi sp, sp, -16").unwrap().blocks
+        );
+        assert_eq!(
+            code("c.lwsp a0, 4(sp)").unwrap().blocks,
+            code("lw a0, 4(sp)").unwrap().blocks
         );
     }
 }

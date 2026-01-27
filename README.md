@@ -71,7 +71,12 @@ Paths are dot-separated and start from `game`, for example `Workspace.LasmPart`.
 
 ## Supported RISC-V
 
-All of RV32I and RV32M except `fence`, `ebreak` and CSR instructions, plus the common pseudo-instructions (`li`, `la`, `mv`, `call`, `ret`, `j`, `beqz` and friends). `%hi`/`%lo` relocations work. Symbols take a constant offset (`msg+4`, `%lo(table-8)`), and numeric local labels work the GNU way (`1:` defined as often as you like, referenced as `1b` or `1f`). Directives: `.text .data .rodata .bss .section .byte .half .word .float .single .double .ascii .asciz .string .zero .space .align .p2align .balign`.
+All of RV32I and RV32M, plus the common pseudo-instructions (`li`, `la`, `lla`, `mv`, `call`, `tail`, `ret`, `j`, `jump`, `beqz` and friends, `sltz`, `sgtz`, and `lw`/`sw` with a symbol).
+- `fence`, `fence.i`, `fence.tso`, `pause` and `wfi` do nothing; `ebreak` and `unimp` stop the program with an error.
+- A: `lr.w`, `sc.w` (always succeeds) and every `amo*.w`, with or without `.aq`/`.rl`.
+- Zba, Zbb and Zbs: `sh1add sh2add sh3add`, `andn orn xnor clz ctz cpop min max minu maxu sext.b sext.h zext.b zext.h rol ror rori orc.b rev8`, `bset bclr binv bext` and their `i` forms.
+- Zicsr and Zicntr: the `csr*` instructions and `rdcycle`/`rdtime`/`rdinstret` (and their `h` forms). All three counters read microseconds since the program started.
+- C: the `c.` mnemonics, each expanded to the instruction it stands for. `%hi`/`%lo` relocations work. Symbols take a constant offset (`msg+4`, `%lo(table-8)`), and numeric local labels work the GNU way (`1:` defined as often as you like, referenced as `1b` or `1f`). Directives: `.text .data .rodata .bss .section .byte .half .word .float .single .double .ascii .asciz .string .zero .space .align .p2align .balign`.
 
 Each source instruction takes one 4-byte slot, pseudo-instructions included. Code that computes offsets between instructions by hand can come out wrong.
 

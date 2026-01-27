@@ -953,6 +953,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
             }
         }
         Op::Trap(message) => return Err(format!("lasm: {message}")),
+        Op::Clock { .. } => return Err("the x86 lowering emits no clock".into()),
         Op::Exit { .. } => {}
     }
     Ok(true)

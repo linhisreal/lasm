@@ -165,7 +165,13 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         param("sys", uses.sys),
         param(
             "rt",
-            uses.int32 || uses.int64 || uses.float || uses.simd || uses.at || uses.at_store,
+            uses.int32
+                || uses.int64
+                || uses.float
+                || uses.simd
+                || uses.clock
+                || uses.at
+                || uses.at_store,
         ),
     );
     if uses.int32 {
@@ -182,6 +188,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.float {
         let _ = writeln!(out, "\t\tlocal fp = rt.Float");
+    }
+    if uses.clock {
+        let _ = writeln!(out, "\t\tlocal clock = rt.clock");
     }
     if uses.doubles {
         let _ = writeln!(out, "\t\tlocal fb = buffer.create(8)");
@@ -434,6 +443,7 @@ struct Uses {
     int64: bool,
     float: bool,
     simd: bool,
+    clock: bool,
     at: bool,
     at_store: bool,
     modulo: bool,
@@ -1423,6 +1433,10 @@ impl Emitter {
                     SimdOp::Crc => "crc",
                 };
                 self.call(dst, &format!("simd.{name}{bits}"), args)
+            }
+            Op::Clock { ref dst } => {
+                self.uses.clock = true;
+                self.call(dst, "clock", &[])
             }
             Op::Trap(ref message) => {
                 let message = escape(format!("lasm: {message}").as_bytes());
@@ -3372,6 +3386,39 @@ done:
         let out = emit(&program, "t.s", &PLAIN);
         assert!(out.contains("error(\"lasm: illegal instruction\", 0)"));
         assert!(!out.contains("past the end of .text"), "{out}");
+    }
+
+    #[test]
+    fn clock_calls_the_runtime() {
+        let mut slots: Vec<Slot> = (0..12)
+            .map(|n| Slot {
+                name: format!("x{n}"),
+                kind: SlotKind::Register,
+            })
+            .collect();
+        slots[11].kind = SlotKind::Temp;
+        let program = Program {
+            arch: Arch::Riscv32,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            rodata: 0..0,
+            slots,
+            sources: Vec::new(),
+            labels: Vec::new(),
+            taken: Vec::new(),
+            exit: Reg(10),
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops: vec![Op::Clock {
+                    dst: vec![Reg(10), Reg(11)],
+                }],
+                term: Terminator::Jump(0),
+            }],
+        };
+        let out = emit(&program, "t.s", &PLAIN);
+        assert!(out.contains("local clock = rt.clock"), "{out}");
+        assert!(out.contains("= clock()"), "{out}");
     }
 
     #[test]

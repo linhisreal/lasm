@@ -1,4 +1,4 @@
-use crate::parser::{ABI, Operand};
+use crate::parser::{ABI, FABI, Operand};
 
 fn operand(o: &Operand) -> String {
     let symbol = |name: &str, offset: i64| match offset {
@@ -8,6 +8,7 @@ fn operand(o: &Operand) -> String {
     };
     match o {
         Operand::Reg(r) => ABI[*r as usize].to_string(),
+        Operand::FReg(r) => FABI[*r as usize].to_string(),
         Operand::Imm(n) => n.to_string(),
         Operand::Sym(name, offset) => symbol(name, *offset),
         Operand::Hi(name, offset) => format!("%hi({})", symbol(name, *offset)),

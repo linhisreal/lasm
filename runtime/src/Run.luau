@@ -43,7 +43,7 @@ type Setup = { slots: number, sp: number, ra: number?, exit: number }
 
 -- x86-64 has no link register: main's return address 0 is the qword at the top of the stack.
 local SETUPS: { [string]: Setup } = {
-	riscv32 = { slots = 32, sp = 2, ra = 1, exit = 10 },
+	riscv32 = { slots = 99, sp = 2, ra = 1, exit = 10 },
 	x86_64 = { slots = 170, sp = 8, exit = 0 },
 }
 
@@ -128,12 +128,20 @@ local function run(program: Program, options: RunOptions?): RunResult
 			return atStore(addr, 0, size)
 		end,
 	})
-	local blocks = program.blocks(
-		regs,
-		mem,
-		sys,
-		{ Float = Float, Int32 = Int32, Int64 = Int64, Simd = Simd, at = at, atStore = atStore }
-	)
+	local started = os.clock()
+	local function clock(): (number, number)
+		local us = math.floor((os.clock() - started) * 1e6)
+		return us % 4294967296, us // 4294967296
+	end
+	local blocks = program.blocks(regs, mem, sys, {
+		Float = Float,
+		Int32 = Int32,
+		Int64 = Int64,
+		Simd = Simd,
+		at = at,
+		atStore = atStore,
+		clock = clock,
+	})
 
 	local pc = program.entry
 	local ok, err = pcall(function()

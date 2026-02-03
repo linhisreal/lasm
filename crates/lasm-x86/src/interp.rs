@@ -335,7 +335,7 @@ struct Control {
 impl Control {
     fn new(word: u32) -> Control {
         Control {
-            mode: word & 3,
+            mode: if word & 128 != 0 { 4 } else { word & 3 },
             ftz: word & 4 != 0,
             daz: word & 8 != 0,
             signaling: word & 16 != 0,
@@ -404,6 +404,7 @@ fn rounds_up(mode: u32, neg: bool, q: u128, order: Ordering, inexact: bool) -> b
         1 => inexact && neg,
         2 => inexact && !neg,
         3 => false,
+        4 => order != Ordering::Less,
         _ => order == Ordering::Greater || order == Ordering::Equal && q & 1 == 1,
     }
 }
@@ -1450,5 +1451,19 @@ fn shift(op: SimdOp, v: u64, count: u64, bits: u32) -> u64 {
         SimdOp::Shr if big => 0,
         SimdOp::Shr => v >> count,
         _ => (signed(v, bits) >> count.min(bits as u64 - 1)) as u64,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn control_bit_7_rounds_ties_away() {
+        let half_ulp = [0, 0x3FF0_0000, 0, 0x3CA0_0000];
+        let away = float(FloatOp::Add, 64, &[&half_ulp[..], &[128]].concat()).unwrap();
+        assert_eq!(away, [1, 0x3FF0_0000, 32]);
+        let even = float(FloatOp::Add, 64, &[&half_ulp[..], &[0]].concat()).unwrap();
+        assert_eq!(even, [0, 0x3FF0_0000, 32]);
     }
 }

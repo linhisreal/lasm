@@ -29,6 +29,7 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
         .collect::<Result<_, _>>()?;
     let items = &resolve_local_labels(&items)?;
     let layout = layout(items)?;
+    let fcsr = items.iter().any(touches_fcsr);
     let mut data = Vec::new();
     let mut bss_size = 0;
     let mut section = Section::Text;
@@ -56,6 +57,7 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
                     symbols: Some(&layout.symbols),
                     pcrel: Some(&layout.pcrel),
                     pc,
+                    fcsr,
                 };
                 if name == "comm" || name == "lcomm" {
                     bss_size = common(&ctx, args, bss_size)?.1;
@@ -84,6 +86,7 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
                     symbols: Some(&layout.symbols),
                     pcrel: Some(&layout.pcrel),
                     pc,
+                    fcsr,
                 };
                 let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
                 ops.insert(0, Op::Source(sources.len() as u32));
@@ -138,6 +141,26 @@ fn slots() -> Vec<Slot> {
         kind: SlotKind::Temp,
     }));
     slots
+}
+
+// Programs that never read or set the float CSRs round to nearest and skip tracking exceptions.
+fn touches_fcsr(item: &Item) -> bool {
+    let ItemKind::Instr { mnemonic, operands } = &item.kind else {
+        return false;
+    };
+    if matches!(
+        mnemonic.as_str(),
+        "frflags" | "fsflags" | "fsflagsi" | "frrm" | "fsrm" | "fsrmi" | "frcsr" | "fscsr"
+    ) {
+        return true;
+    }
+    let at = usize::from(mnemonic.starts_with("csrr"));
+    mnemonic.starts_with("csr")
+        && match operands.get(at) {
+            Some(Operand::Sym(name, 0)) => matches!(name.as_str(), "fflags" | "frm" | "fcsr"),
+            Some(Operand::Imm(n)) => (1..=3).contains(n),
+            _ => false,
+        }
 }
 
 fn shown_label(name: &str) -> String {
@@ -251,6 +274,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                     symbols: None,
                     pcrel: None,
                     pc,
+                    fcsr: false,
                 };
                 if name == "comm" || name == "lcomm" {
                     let (label, size) = common(&ctx, args, bss_size)?;
@@ -571,6 +595,7 @@ pub(crate) struct Ctx<'a> {
     symbols: Option<&'a HashMap<String, Addr>>,
     pcrel: Option<&'a HashMap<Addr, Addr>>,
     pc: Addr,
+    pub(crate) fcsr: bool,
 }
 
 impl Ctx<'_> {
@@ -1549,6 +1574,75 @@ mod tests {
                 }
             ]
         );
+    }
+
+    #[test]
+    fn float_ops_track_flags_only_with_fcsr() {
+        let add = |dst: Vec<Reg>, args: Vec<Value>| Op::Float {
+            op: lasm_ir::FloatOp::Add,
+            bits: 64,
+            dst,
+            args,
+        };
+        let words = vec![
+            Value::Reg(Reg(52)),
+            Value::Reg(Reg(53)),
+            Value::Reg(Reg(54)),
+            Value::Reg(Reg(55)),
+        ];
+        let p = code("fadd.d fa0, fa0, fa1").unwrap();
+        assert_eq!(
+            p.blocks[0].ops,
+            vec![add(vec![Reg(52), Reg(53)], words.clone())]
+        );
+        let p = code("fadd.d fa0, fa0, fa1\nfrflags a0").unwrap();
+        let mut args = words;
+        args.push(Value::Reg(Reg(98)));
+        assert_eq!(
+            p.blocks[0].ops[0],
+            add(vec![Reg(52), Reg(53), Reg(99)], args)
+        );
+        assert_eq!(
+            p.blocks[0].ops[1],
+            Op::Bin {
+                op: lasm_ir::BinOp::Or,
+                dst: Reg(96),
+                a: Value::Reg(Reg(96)),
+                b: Value::Reg(Reg(99))
+            }
+        );
+    }
+
+    #[test]
+    fn f32_results_are_nan_boxed() {
+        let p = code("flw ft0, 4(a0)\nfmv.w.x ft1, a1").unwrap();
+        let ops = &p.blocks[0].ops;
+        assert_eq!(
+            ops[1],
+            Op::Mov {
+                dst: Reg(33),
+                src: Value::Imm(u32::MAX)
+            }
+        );
+        assert_eq!(
+            ops[3],
+            Op::Mov {
+                dst: Reg(35),
+                src: Value::Imm(u32::MAX)
+            }
+        );
+    }
+
+    #[test]
+    fn float_errors() {
+        for (src, needle) in [
+            ("fadd.d fa0, fa1, a2", "expected a float register"),
+            ("fadd.d fa0, fa1, fa2, up", "expected a rounding mode"),
+            ("fmin.d fa0, fa1", "takes 3 operands"),
+        ] {
+            let err = code(src).unwrap_err();
+            assert!(err.message.contains(needle), "{src}: {}", err.message);
+        }
     }
 
     #[test]

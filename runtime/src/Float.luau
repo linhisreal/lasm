@@ -170,7 +170,7 @@ type Control = {
 
 local function control(word: number): Control
 	return {
-		mode = bit32.band(word, 3),
+		mode = if bit32.btest(word, 128) then 4 else bit32.band(word, 3),
 		ftz = bit32.btest(word, 4),
 		daz = bit32.btest(word, 8),
 		signaling = bit32.btest(word, 16),
@@ -383,6 +383,7 @@ local function roundsUp(mode: number, neg: boolean, q: number, half: boolean, lo
 		then inexact and neg
 		elseif mode == 2 then inexact and not neg
 		elseif mode == 3 then false
+		elseif mode == 4 then half
 		else half and (low or q % 2 == 1)
 end
 
@@ -414,7 +415,7 @@ local function round(
 	if qe > f.emax then
 		raise(c, OE + PE)
 		local mode = c.mode
-		if mode == 0 or (mode == 1 and neg) or (mode == 2 and not neg) then
+		if mode == 0 or mode == 4 or (mode == 1 and neg) or (mode == 2 and not neg) then
 			return infinity(f, neg)
 		end
 		return pack(f, neg, f.emax - f.emin, 2 ^ p - 1)

@@ -111,7 +111,8 @@ pub enum WideOp {
 /// Every operation takes an optional last argument, the control word, which `Integral` needs:
 /// bits 0-1 the rounding mode (0 to nearest even, 1 down, 2 up, 3 toward zero), bit 2 flushes
 /// tiny results to zero, bit 3 reads subnormal operands as zero, bit 4 makes `Compare` signal on
-/// any NaN, bit 5 keeps `Integral` from raising inexact, and bits 8-13 unmask the invalid,
+/// any NaN, bit 5 keeps `Integral` from raising inexact, bit 7 rounds to nearest with ties away
+/// from zero in place of bits 0-1, and bits 8-13 unmask the invalid,
 /// denormal, divide-by-zero, overflow, underflow and inexact exceptions. With it, an operation
 /// writes one more word, the exceptions it raised in bits 0-5 in that order, and stops the
 /// program with "lasm: floating-point exception" if one of them is unmasked. Without it, it

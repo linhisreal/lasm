@@ -26,6 +26,20 @@ return {
 		words("0/0 is the default NaN", { 0, 0xFFF80000 }, Float.div64(0, 0, 0, 0))
 		words("sqrt -1", { 0, 0xFFF80000 }, Float.sqrt64(0, 0xBFF00000))
 	end,
+	tiesAway = function()
+		words(
+			"1 + half ulp away",
+			{ 1, 0x3FF00000, 32 },
+			Float.add64(0, 0x3FF00000, 0, 0x3CA00000, 128)
+		)
+		words(
+			"1 + half ulp even",
+			{ 0, 0x3FF00000, 32 },
+			Float.add64(0, 0x3FF00000, 0, 0x3CA00000, 0)
+		)
+		words("2.5 rounds to 3", { 3, 0, 32 }, Float.round64(0, 0x40040000, 32, 128))
+		words("-2.5 rounds to -3", { 0xFFFFFFFD, 0, 32 }, Float.round64(0, 0xC0040000, 32, 128))
+	end,
 	arithmetic32 = function()
 		words("0.1+0.2", { 0x3E99999A }, Float.add32(0x3DCCCCCD, 0x3E4CCCCD))
 		words("1/3", { 0x3EAAAAAB }, Float.div32(0x3F800000, 0x40400000))

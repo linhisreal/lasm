@@ -31,7 +31,13 @@ pub enum Operand {
     Sym(String, i64),
     Hi(String, i64),
     Lo(String, i64),
-    Mem { offset: Box<Operand>, base: u8 },
+    PcrelHi(String, i64),
+    /// `%pcrel_lo(label)`: the low part of what the `%pcrel_hi` at `label` addresses.
+    PcrelLo(String),
+    Mem {
+        offset: Box<Operand>,
+        base: u8,
+    },
     Str(Vec<u8>),
     Float(f64),
 }
@@ -87,6 +93,26 @@ fn looks_like_register(name: &str) -> bool {
         && !chars.as_str().is_empty()
         && chars.all(|c| c.is_ascii_digit())
 }
+
+// Directives that only describe symbols or debug info, whose operands lasm never reads.
+const SKIPPED: &[&str] = &[
+    "size",
+    "type",
+    "file",
+    "ident",
+    "addrsig",
+    "addrsig_sym",
+    "attribute",
+    "option",
+    "loc",
+    "globl",
+    "global",
+    "local",
+    "weak",
+    "hidden",
+    "protected",
+    "internal",
+];
 
 struct Parser<'a> {
     tokens: &'a [Token],
@@ -150,6 +176,21 @@ impl Parser<'_> {
                 ));
             }
         };
+        if let Some(directive) = name.strip_prefix('.')
+            && (SKIPPED.contains(&directive) || directive.starts_with("cfi_"))
+        {
+            while self.next().tok != Tok::End {}
+            items.push(Item {
+                line: token.line,
+                col: token.col,
+                kind: ItemKind::Directive {
+                    name: directive.to_string(),
+                    args: Vec::new(),
+                },
+                operand_cols: Vec::new(),
+            });
+            return Ok(());
+        }
         let (operands, operand_cols) = self.operands()?;
         let kind = match name.strip_prefix('.') {
             Some(directive) => ItemKind::Directive {
@@ -210,6 +251,9 @@ impl Parser<'_> {
                         format!("unknown register `{name}`"),
                     ));
                 }
+                let name = name
+                    .strip_suffix("@plt")
+                    .map_or(name.clone(), str::to_string);
                 Operand::Sym(name, self.symbol_offset()?)
             }
             Tok::Int(value) => Operand::Imm(value),
@@ -272,8 +316,12 @@ impl Parser<'_> {
 
     fn relocation(&mut self) -> Result<Operand, Diagnostic> {
         let kind = match &self.peek().tok {
-            Tok::Ident(kind) if kind == "hi" || kind == "lo" => kind.clone(),
-            _ => return Err(self.error("expected `hi` or `lo` after `%`")),
+            Tok::Ident(kind) if ["hi", "lo", "pcrel_hi", "pcrel_lo"].contains(&kind.as_str()) => {
+                kind.clone()
+            }
+            _ => {
+                return Err(self.error("expected `hi`, `lo`, `pcrel_hi` or `pcrel_lo` after `%`"));
+            }
         };
         self.pos += 1;
         self.expect(Tok::LParen, "`(`")?;
@@ -283,10 +331,11 @@ impl Parser<'_> {
         self.pos += 1;
         let offset = self.symbol_offset()?;
         self.expect(Tok::RParen, "`)`")?;
-        Ok(if kind == "hi" {
-            Operand::Hi(symbol, offset)
-        } else {
-            Operand::Lo(symbol, offset)
+        Ok(match kind.as_str() {
+            "hi" => Operand::Hi(symbol, offset),
+            "lo" => Operand::Lo(symbol, offset),
+            "pcrel_hi" => Operand::PcrelHi(symbol, offset),
+            _ => Operand::PcrelLo(symbol),
         })
     }
 }

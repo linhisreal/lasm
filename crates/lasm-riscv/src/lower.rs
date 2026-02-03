@@ -13,11 +13,13 @@ enum Section {
     Text,
     Data,
     Bss,
+    Drop,
 }
 
 struct Layout {
     symbols: HashMap<String, Addr>,
     block_starts: HashSet<Addr>,
+    pcrel: HashMap<Addr, Addr>,
 }
 
 pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
@@ -43,6 +45,7 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
                     labels.push((pc, shown_label(name)));
                 }
             }
+            _ if section == Section::Drop && !is_section_switch(item) => {}
             ItemKind::Directive { name, args } => {
                 if let Some(next) = section_switch(name, args) {
                     section = next;
@@ -51,12 +54,18 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
                 let ctx = Ctx {
                     item,
                     symbols: Some(&layout.symbols),
+                    pcrel: Some(&layout.pcrel),
                     pc,
                 };
+                if name == "comm" || name == "lcomm" {
+                    bss_size = common(&ctx, args, bss_size)?.1;
+                    continue;
+                }
                 match section {
                     Section::Text => text_directive(&ctx, name)?,
                     Section::Data => data_directive(&ctx, name, args, &mut data)?,
                     Section::Bss => bss_size = bss_directive(&ctx, name, args, bss_size)?,
+                    Section::Drop => {}
                 }
             }
             ItemKind::Instr { mnemonic, operands } => {
@@ -73,6 +82,7 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
                 let ctx = Ctx {
                     item,
                     symbols: Some(&layout.symbols),
+                    pcrel: Some(&layout.pcrel),
                     pc,
                 };
                 let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
@@ -163,9 +173,13 @@ fn resolve_local_labels(items: &[Item]) -> Result<Vec<Item>, Diagnostic> {
         };
         for (position, operand) in operands.iter_mut().enumerate() {
             let name = match operand {
-                Operand::Sym(name, _) | Operand::Hi(name, _) | Operand::Lo(name, _) => name,
+                Operand::Sym(name, _)
+                | Operand::Hi(name, _)
+                | Operand::Lo(name, _)
+                | Operand::PcrelHi(name, _)
+                | Operand::PcrelLo(name) => name,
                 Operand::Mem { offset, .. } => match offset.as_mut() {
-                    Operand::Lo(name, _) | Operand::Sym(name, _) => name,
+                    Operand::Lo(name, _) | Operand::Sym(name, _) | Operand::PcrelLo(name) => name,
                     _ => continue,
                 },
                 _ => continue,
@@ -198,6 +212,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
     let mut text_labels = Vec::new();
     let mut bss_labels = Vec::new();
     let mut block_starts = HashSet::new();
+    let mut auipcs = Vec::new();
     let mut data = Vec::new();
     let mut bss_size = 0;
     let mut section = Section::Text;
@@ -205,6 +220,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
 
     for item in items {
         match &item.kind {
+            _ if section == Section::Drop && !is_section_switch(item) => {}
             ItemKind::Label(name) => {
                 if symbols.contains_key(name) || bss_labels.iter().any(|(n, _)| n == name) {
                     return Err(Diagnostic::new(
@@ -222,6 +238,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                         symbols.insert(name.clone(), DATA_BASE + data.len() as Addr);
                     }
                     Section::Bss => bss_labels.push((name.clone(), bss_size)),
+                    Section::Drop => {}
                 }
             }
             ItemKind::Directive { name, args } => {
@@ -232,15 +249,29 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                 let ctx = Ctx {
                     item,
                     symbols: None,
+                    pcrel: None,
                     pc,
                 };
+                if name == "comm" || name == "lcomm" {
+                    let (label, size) = common(&ctx, args, bss_size)?;
+                    if symbols.contains_key(&label) || bss_labels.iter().any(|(n, _)| *n == label) {
+                        return Err(ctx.error_at(0, format!("`{label}` is defined twice")));
+                    }
+                    bss_labels.push((label, size - ctx.count(&args[1..])?));
+                    bss_size = size;
+                    continue;
+                }
                 match section {
                     Section::Text => text_directive(&ctx, name)?,
                     Section::Data => data_directive(&ctx, name, args, &mut data)?,
                     Section::Bss => bss_size = bss_directive(&ctx, name, args, bss_size)?,
+                    Section::Drop => {}
                 }
             }
-            ItemKind::Instr { mnemonic, .. } => {
+            ItemKind::Instr { mnemonic, operands } => {
+                if let [_, Operand::PcrelHi(name, offset)] = operands.as_slice() {
+                    auipcs.push((pc, name.clone(), *offset, item));
+                }
                 if ends_block(mnemonic) {
                     block_starts.insert(pc + 4);
                 }
@@ -254,9 +285,21 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
         symbols.insert(name, bss_base + offset);
     }
     block_starts.extend(text_labels);
+    let mut pcrel = HashMap::new();
+    for (pc, name, offset, item) in auipcs {
+        let Some(target) = symbols.get(&name) else {
+            return Err(Diagnostic::new(
+                item.line,
+                item.operand_cols.get(1).copied().unwrap_or(item.col),
+                format!("undefined symbol `{name}`"),
+            ));
+        };
+        pcrel.insert(pc, target.wrapping_add(offset as u32));
+    }
     Ok(Layout {
         symbols,
         block_starts,
+        pcrel,
     })
 }
 
@@ -272,7 +315,9 @@ fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
         for operand in operands {
             let named = match operand {
                 Operand::Sym(name, offset) if !jumps => Some((name, offset)),
-                Operand::Hi(name, offset) | Operand::Lo(name, offset) => Some((name, offset)),
+                Operand::Hi(name, offset)
+                | Operand::Lo(name, offset)
+                | Operand::PcrelHi(name, offset) => Some((name, offset)),
                 Operand::Mem { offset, .. } => match offset.as_ref() {
                     Operand::Sym(name, offset) | Operand::Lo(name, offset) => Some((name, offset)),
                     _ => None,
@@ -325,6 +370,7 @@ fn section_switch(name: &str, args: &[Operand]) -> Option<Section> {
     let target = match name {
         "section" => match args.first() {
             Some(Operand::Sym(s, _)) => s.as_str(),
+            Some(Operand::Str(s)) => std::str::from_utf8(s).unwrap_or(""),
             _ => return None,
         },
         "text" => ".text",
@@ -336,9 +382,33 @@ fn section_switch(name: &str, args: &[Operand]) -> Option<Section> {
     let base = target.split('.').nth(1).unwrap_or("");
     Some(match base {
         "text" => Section::Text,
-        "bss" | "sbss" => Section::Bss,
+        "bss" | "sbss" | "tbss" => Section::Bss,
+        "note" | "comment" | "debug_abbrev" | "debug_info" | "debug_line" | "debug_str"
+        | "eh_frame" | "riscv" | "llvm_addrsig" => Section::Drop,
+        _ if base.starts_with("debug") || base.starts_with("llvm") => Section::Drop,
         _ => Section::Data,
     })
+}
+
+fn is_section_switch(item: &Item) -> bool {
+    matches!(&item.kind, ItemKind::Directive { name, args } if section_switch(name, args).is_some())
+}
+
+// `.comm name, size[, align]` puts `name` in .bss wherever it appears; returns the name and the new bss size.
+fn common(ctx: &Ctx, args: &[Operand], bss_size: u32) -> Result<(String, u32), Diagnostic> {
+    let (Some(Operand::Sym(name, 0)), 2 | 3) = (args.first(), args.len()) else {
+        return Err(ctx.error_at_item("expected `.comm name, size[, align]`"));
+    };
+    let size = ctx.count(&args[1..])?;
+    let to = match args.get(2) {
+        Some(_) => ctx.count(&args[2..])?.max(1),
+        None => 1,
+    };
+    if !to.is_power_of_two() {
+        return Err(ctx.error_at(2, "alignment must be a power of two"));
+    }
+    let start = section_size(ctx, align(bss_size as u64, to))?;
+    Ok((name.clone(), section_size(ctx, start as u64 + size as u64)?))
 }
 
 const IGNORED_DIRECTIVES: &[&str] = &[
@@ -346,16 +416,26 @@ const IGNORED_DIRECTIVES: &[&str] = &[
     "global",
     "local",
     "weak",
+    "hidden",
+    "protected",
+    "internal",
     "type",
     "size",
     "file",
+    "loc",
     "option",
     "attribute",
     "ident",
+    "addrsig",
+    "addrsig_sym",
 ];
 
+fn ignored(name: &str) -> bool {
+    IGNORED_DIRECTIVES.contains(&name) || name.starts_with("cfi_")
+}
+
 fn text_directive(ctx: &Ctx, name: &str) -> Result<(), Diagnostic> {
-    if IGNORED_DIRECTIVES.contains(&name) || matches!(name, "align" | "p2align" | "balign") {
+    if ignored(name) || matches!(name, "align" | "p2align" | "balign") {
         Ok(())
     } else {
         Err(ctx.error_at_item(format!("`.{name}` is not supported in .text")))
@@ -369,10 +449,10 @@ fn data_directive(
     data: &mut Vec<u8>,
 ) -> Result<(), Diagnostic> {
     match name {
-        "byte" | "half" | "short" | "word" | "long" => {
+        "byte" | "half" | "short" | "2byte" | "word" | "long" | "4byte" => {
             let size = match name {
                 "byte" => 1,
-                "half" | "short" => 2,
+                "half" | "short" | "2byte" => 2,
                 _ => 4,
             };
             let bits = 8 * size as u32;
@@ -383,6 +463,16 @@ fn data_directive(
                     return Err(ctx.error_at(index, format!("{value} does not fit in .{name}")));
                 }
                 data.extend_from_slice(&(value as u32).to_le_bytes()[..size]);
+            }
+        }
+        "quad" | "dword" | "8byte" => {
+            for (index, arg) in args.iter().enumerate() {
+                let value = ctx.data_value(index, arg)?;
+                let value = match arg {
+                    Operand::Sym(..) => value as u32 as u64,
+                    _ => value as u64,
+                };
+                data.extend_from_slice(&value.to_le_bytes());
             }
         }
         "double" | "float" | "single" => {
@@ -418,7 +508,7 @@ fn data_directive(
             let aligned = align(data.len() as u64, alignment(ctx, name, args)?);
             data.resize(section_size(ctx, aligned)? as usize, 0);
         }
-        _ if IGNORED_DIRECTIVES.contains(&name) => {}
+        _ if ignored(name) => {}
         _ => return Err(ctx.error_at_item(format!("unknown directive `.{name}`"))),
     }
     Ok(())
@@ -427,10 +517,23 @@ fn data_directive(
 fn bss_directive(ctx: &Ctx, name: &str, args: &[Operand], size: u32) -> Result<u32, Diagnostic> {
     match name {
         "zero" | "space" | "skip" => section_size(ctx, size as u64 + ctx.count(args)? as u64),
+        "byte" | "half" | "short" | "2byte" | "word" | "long" | "4byte" | "quad" | "dword"
+        | "8byte" => {
+            if args.iter().any(|arg| !matches!(arg, Operand::Imm(0))) {
+                return Err(ctx.error_at_item("a .bss value must be zero"));
+            }
+            let each = match name {
+                "byte" => 1,
+                "half" | "short" | "2byte" => 2,
+                "quad" | "dword" | "8byte" => 8,
+                _ => 4,
+            };
+            section_size(ctx, size as u64 + each * args.len() as u64)
+        }
         "align" | "p2align" | "balign" => {
             section_size(ctx, align(size as u64, alignment(ctx, name, args)?))
         }
-        _ if IGNORED_DIRECTIVES.contains(&name) => Ok(size),
+        _ if ignored(name) => Ok(size),
         _ => Err(ctx.error_at_item(format!("`.{name}` is not supported in .bss"))),
     }
 }
@@ -466,6 +569,7 @@ fn align(value: u64, to: u32) -> u64 {
 pub(crate) struct Ctx<'a> {
     item: &'a Item,
     symbols: Option<&'a HashMap<String, Addr>>,
+    pcrel: Option<&'a HashMap<Addr, Addr>>,
     pc: Addr,
 }
 
@@ -493,6 +597,23 @@ impl Ctx<'_> {
                 .map(|addr| addr.wrapping_add(offset as u32))
                 .ok_or_else(|| self.error_at(index, format!("undefined symbol `{name}`"))),
         }
+    }
+
+    // `%pcrel_lo(L)` is the low part of what the `auipc` at L addressed, relative to L.
+    fn pcrel_lo(&self, index: usize, label: &str) -> Result<Addr, Diagnostic> {
+        let (Some(_), Some(pcrel)) = (self.symbols, self.pcrel) else {
+            return Ok(0);
+        };
+        let at = self.symbol(index, label, 0)?;
+        pcrel
+            .get(&at)
+            .map(|target| target.wrapping_sub(at))
+            .ok_or_else(|| {
+                self.error_at(
+                    index,
+                    format!("`{label}` does not label a `%pcrel_hi` auipc"),
+                )
+            })
     }
 
     fn data_value(&self, index: usize, arg: &Operand) -> Result<i64, Diagnostic> {
@@ -557,6 +678,10 @@ impl Ctx<'_> {
             Operand::Imm(v) => *v,
             Operand::Lo(sym, offset) => lo(self.symbol(index, sym, *offset)?),
             Operand::Hi(sym, offset) => hi(self.symbol(index, sym, *offset)?),
+            Operand::PcrelHi(sym, offset) => {
+                hi(self.symbol(index, sym, *offset)?.wrapping_sub(self.pc))
+            }
+            Operand::PcrelLo(label) => lo(self.pcrel_lo(index, label)?),
             _ => return Err(self.error_at(index, "expected an immediate")),
         };
         if (min..=max).contains(&value) {
@@ -1137,6 +1262,64 @@ mod tests {
         want.extend((-0.25f32).to_le_bytes());
         want.extend(3.0f32.to_le_bytes());
         assert_eq!(p.data, want);
+    }
+
+    #[test]
+    fn compiler_data_directives() {
+        let src = "\t.section \".note.GNU-stack\",\"\",@progbits\nignored: .word 9\n\
+            \t.section .rodata.str1.1,\"aMS\",@progbits,1\ns: .asciz \"\\001\\b\\0007\"\n\
+            .data\nq: .quad 0x8000000000000001, -2, s\n.4byte 3\n.2byte 4\n\
+            .section .sbss,\"aw\",@nobits\nz: .quad 0\n.comm c, 8, 8\n\
+            .text\nmain: la a0, c\nla a1, z";
+        let p = code(src).unwrap();
+        let mut want = vec![1, 8, 0, b'7', 0];
+        want.extend(0x8000_0000_0000_0001u64.to_le_bytes());
+        want.extend((-2i64).to_le_bytes());
+        want.extend(0x1000u64.to_le_bytes());
+        want.extend([3, 0, 0, 0, 4, 0]);
+        assert_eq!(p.data, want);
+        assert_eq!(p.bss_size, 16);
+        let bss = 0x1000 + want.len() as u32;
+        assert_eq!(
+            p.blocks[0].ops,
+            vec![
+                Op::Mov {
+                    dst: Reg(10),
+                    src: Value::Imm(bss + 8)
+                },
+                Op::Mov {
+                    dst: Reg(11),
+                    src: Value::Imm(bss)
+                },
+            ]
+        );
+        assert!(code(".comm c, 4\n.comm c, 4").is_err());
+    }
+
+    #[test]
+    fn pcrel_resolves_against_the_auipc() {
+        let src = ".data\n.zero 0x7F0\nx: .word 1\n.text\nmain: nop\n\
+            1: auipc a0, %pcrel_hi(x)\naddi a0, a0, %pcrel_lo(1b)\nlw a1, %pcrel_lo(1b)(a0)";
+        let p = code(src).unwrap();
+        let ops: Vec<_> = p.blocks.iter().flat_map(|b| &b.ops).collect();
+        let target = 0x17F0u32.wrapping_sub(0x8000_0004);
+        let hi = target.wrapping_add(0x800) & !0xFFF;
+        assert_eq!(
+            *ops[0],
+            Op::Mov {
+                dst: Reg(10),
+                src: Value::Imm(0x8000_0004u32.wrapping_add(hi))
+            }
+        );
+        let Op::Bin { b, .. } = ops[1] else { panic!() };
+        assert_eq!(
+            0x8000_0004u32.wrapping_add(hi).wrapping_add(match b {
+                Value::Imm(v) => *v,
+                _ => panic!(),
+            }),
+            0x17F0
+        );
+        assert!(code("main: addi a0, a0, %pcrel_lo(main)").is_err());
     }
 
     #[test]

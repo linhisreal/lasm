@@ -13,6 +13,8 @@ fn operand(o: &Operand) -> String {
         Operand::Sym(name, offset) => symbol(name, *offset),
         Operand::Hi(name, offset) => format!("%hi({})", symbol(name, *offset)),
         Operand::Lo(name, offset) => format!("%lo({})", symbol(name, *offset)),
+        Operand::PcrelHi(name, offset) => format!("%pcrel_hi({})", symbol(name, *offset)),
+        Operand::PcrelLo(label) => format!("%pcrel_lo({label})"),
         Operand::Mem { offset, base } => {
             let base = ABI[*base as usize];
             match offset.as_ref() {

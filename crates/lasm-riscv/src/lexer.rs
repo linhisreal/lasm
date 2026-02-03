@@ -38,11 +38,11 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
 }
 
 fn is_ident_start(c: char) -> bool {
-    c.is_ascii_alphabetic() || matches!(c, '_' | '.' | '$')
+    c.is_ascii_alphabetic() || matches!(c, '_' | '.' | '$' | '@')
 }
 
 fn is_ident_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '$')
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '$' | '@')
 }
 
 fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnostic> {
@@ -168,11 +168,14 @@ fn is_local_label_ref(word: &str) -> bool {
 fn parse_int(word: &str) -> Option<i64> {
     let lower = word.to_ascii_lowercase();
     if let Some(hex) = lower.strip_prefix("0x") {
-        i64::from_str_radix(hex, 16).ok()
+        u64::from_str_radix(hex, 16).ok().map(|v| v as i64)
     } else if let Some(bin) = lower.strip_prefix("0b") {
-        i64::from_str_radix(bin, 2).ok()
+        u64::from_str_radix(bin, 2).ok().map(|v| v as i64)
     } else {
-        lower.parse().ok()
+        lower
+            .parse()
+            .ok()
+            .or_else(|| lower.parse::<u64>().ok().map(|v| v as i64))
     }
 }
 
@@ -206,7 +209,18 @@ fn lex_quoted(
             'n' => b'\n',
             't' => b'\t',
             'r' => b'\r',
-            '0' => 0,
+            'b' => 8,
+            'f' => 12,
+            '0'..='7' => {
+                let digits = chars[i - 1..]
+                    .iter()
+                    .take(3)
+                    .take_while(|c| ('0'..='7').contains(c))
+                    .count();
+                let octal: String = chars[i - 1..i - 1 + digits].iter().collect();
+                i += digits - 1;
+                u32::from_str_radix(&octal, 8).unwrap() as u8
+            }
             '\\' => b'\\',
             '"' => b'"',
             '\'' => b'\'',

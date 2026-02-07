@@ -84,6 +84,7 @@ RiscvFloat.div64, RiscvFloat.div32 = wide(Float.div64), narrow(Float.div32)
 RiscvFloat.sqrt64, RiscvFloat.sqrt32 = wide(Float.sqrt64), narrow(Float.sqrt32)
 RiscvFloat.fma64, RiscvFloat.fma32 = wide(Float.fma64), narrow(Float.fma32)
 RiscvFloat.widen32, RiscvFloat.narrow64 = wide(Float.widen32), narrow(Float.narrow64)
+RiscvFloat.integral64, RiscvFloat.integral32 = wide(Float.integral64), narrow(Float.integral32)
 RiscvFloat.min64, RiscvFloat.max64 = pick64(true), pick64(false)
 RiscvFloat.min32, RiscvFloat.max32 = pick32(true), pick32(false)
 

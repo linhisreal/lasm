@@ -1,0 +1,685 @@
+memcpy:
+    mv t0, a0
+    li t1, 4
+    bltu a2, t1, 2f
+1:
+    lw t2, 0(a1)
+    sw t2, 0(t0)
+    addi a1, a1, 4
+    addi t0, t0, 4
+    addi a2, a2, -4
+    bgeu a2, t1, 1b
+2:
+    beqz a2, 4f
+3:
+    lbu t2, 0(a1)
+    sb t2, 0(t0)
+    addi a1, a1, 1
+    addi t0, t0, 1
+    addi a2, a2, -1
+    bnez a2, 3b
+4:
+    ret
+
+memmove:
+    bleu a0, a1, memcpy
+    add t0, a0, a2
+    add a1, a1, a2
+    li t1, 4
+    bltu a2, t1, 2f
+1:
+    addi a1, a1, -4
+    addi t0, t0, -4
+    lw t2, 0(a1)
+    sw t2, 0(t0)
+    addi a2, a2, -4
+    bgeu a2, t1, 1b
+2:
+    beqz a2, 4f
+3:
+    addi a1, a1, -1
+    addi t0, t0, -1
+    lbu t2, 0(a1)
+    sb t2, 0(t0)
+    addi a2, a2, -1
+    bnez a2, 3b
+4:
+    ret
+
+memset:
+    mv t0, a0
+    andi a1, a1, 255
+    slli t2, a1, 8
+    or a1, a1, t2
+    slli t2, a1, 16
+    or a1, a1, t2
+    li t1, 4
+    bltu a2, t1, 2f
+1:
+    sw a1, 0(t0)
+    addi t0, t0, 4
+    addi a2, a2, -4
+    bgeu a2, t1, 1b
+2:
+    beqz a2, 4f
+3:
+    sb a1, 0(t0)
+    addi t0, t0, 1
+    addi a2, a2, -1
+    bnez a2, 3b
+4:
+    ret
+
+memcmp:
+    beqz a2, 2f
+1:
+    lbu t0, 0(a0)
+    lbu t1, 0(a1)
+    bne t0, t1, 3f
+    addi a0, a0, 1
+    addi a1, a1, 1
+    addi a2, a2, -1
+    bnez a2, 1b
+2:
+    li a0, 0
+    ret
+3:
+    sub a0, t0, t1
+    ret
+
+strlen:
+    mv t0, a0
+1:
+    lbu t1, 0(t0)
+    beqz t1, 2f
+    addi t0, t0, 1
+    j 1b
+2:
+    sub a0, t0, a0
+    ret
+
+__stack_chk_fail:
+    li a0, 2
+    la a1, .Llasm_smashed
+    li a2, 24
+    li a7, 64
+    ecall
+    li a0, 134
+    li a7, 93
+    ecall
+    .section .rodata
+.Llasm_smashed:
+    .ascii "stack smashing detected\n"
+    .text
+
+__stack_chk_guard:
+    .word 0x2f8e4b71
+
+__udivdi3:
+    __lasm_divu64
+    ret
+
+__umoddi3:
+    __lasm_divu64
+    mv a0, a2
+    mv a1, a3
+    ret
+
+__divdi3:
+    __lasm_divs64
+    ret
+
+__moddi3:
+    __lasm_divs64
+    mv a0, a2
+    mv a1, a3
+    ret
+
+__addsf3:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    fadd.s ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    ret
+
+__subsf3:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    fsub.s ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    ret
+
+__mulsf3:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    fmul.s ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    ret
+
+__divsf3:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    fdiv.s ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    ret
+
+__adddf3:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    fadd.d ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__subdf3:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    fsub.d ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__muldf3:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    fmul.d ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__divdf3:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    fdiv.d ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__eqsf2:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    feq.s a0, ft0, ft1
+    xori a0, a0, 1
+    ret
+
+__nesf2:
+    j __eqsf2
+
+__ltsf2:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    flt.s t0, ft0, ft1
+    feq.s t1, ft0, ft1
+    slli t0, t0, 1
+    li a0, 1
+    sub a0, a0, t1
+    sub a0, a0, t0
+    ret
+
+__lesf2:
+    j __ltsf2
+
+__gtsf2:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    flt.s t0, ft1, ft0
+    feq.s t1, ft0, ft1
+    slli t0, t0, 1
+    add a0, t0, t1
+    addi a0, a0, -1
+    ret
+
+__gesf2:
+    j __gtsf2
+
+__unordsf2:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    feq.s t0, ft0, ft0
+    feq.s t1, ft1, ft1
+    and a0, t0, t1
+    xori a0, a0, 1
+    ret
+
+__eqdf2:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    feq.d a0, ft0, ft1
+    xori a0, a0, 1
+    ret
+
+__nedf2:
+    j __eqdf2
+
+__ltdf2:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    flt.d t0, ft0, ft1
+    feq.d t1, ft0, ft1
+    slli t0, t0, 1
+    li a0, 1
+    sub a0, a0, t1
+    sub a0, a0, t0
+    ret
+
+__ledf2:
+    j __ltdf2
+
+__gtdf2:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    flt.d t0, ft1, ft0
+    feq.d t1, ft0, ft1
+    slli t0, t0, 1
+    add a0, t0, t1
+    addi a0, a0, -1
+    ret
+
+__gedf2:
+    j __gtdf2
+
+__unorddf2:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    feq.d t0, ft0, ft0
+    feq.d t1, ft1, ft1
+    and a0, t0, t1
+    xori a0, a0, 1
+    ret
+
+__fixsfsi:
+    fmv.w.x ft0, a0
+    fcvt.w.s a0, ft0, rtz
+    ret
+
+__fixunssfsi:
+    fmv.w.x ft0, a0
+    fcvt.wu.s a0, ft0, rtz
+    ret
+
+__fixdfsi:
+    fmvp.d.x ft0, a0, a1
+    fcvt.w.d a0, ft0, rtz
+    ret
+
+__fixunsdfsi:
+    fmvp.d.x ft0, a0, a1
+    fcvt.wu.d a0, ft0, rtz
+    ret
+
+__floatsisf:
+    fcvt.s.w ft0, a0
+    fmv.x.w a0, ft0
+    ret
+
+__floatunsisf:
+    fcvt.s.wu ft0, a0
+    fmv.x.w a0, ft0
+    ret
+
+__floatsidf:
+    fcvt.d.w ft0, a0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__floatunsidf:
+    fcvt.d.wu ft0, a0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__extendsfdf2:
+    fmv.w.x ft0, a0
+    fcvt.d.s ft0, ft0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__truncdfsf2:
+    fmvp.d.x ft0, a0, a1
+    fcvt.s.d ft0, ft0
+    fmv.x.w a0, ft0
+    ret
+
+__fixsfdi:
+    __lasm_fcvt.l.s a0, fa0, rtz
+    ret
+
+__fixdfdi:
+    __lasm_fcvt.l.d a0, fa0, rtz
+    ret
+
+__fixunssfdi:
+    fcvt.d.s fa0, fa0
+    j __fixunsdfdi
+
+# At or past 2^63, convert x - 2^63 and set the top bit; a NaN or 2^64 and up saturate to all ones.
+__fixunsdfdi:
+    lui t0, 0x43e00
+    fmvp.d.x ft1, zero, t0
+    fle.d t1, ft1, fa0
+    beqz t1, 1f
+    fsub.d ft0, fa0, ft1
+    __lasm_fcvt.l.d a0, ft0, rtz
+    lui t0, 0x80000
+    or a1, a1, t0
+    ret
+1:
+    feq.d t1, fa0, fa0
+    beqz t1, 3f
+    __lasm_fcvt.l.d a0, fa0, rtz
+    bgez a1, 2f
+    fcvt.wu.d zero, fa0, rtz
+    li a0, 0
+    li a1, 0
+2:
+    ret
+3:
+    fcvt.wu.d zero, fa0, rtz
+    li a0, -1
+    li a1, -1
+    ret
+
+__floatdisf:
+    __lasm_fcvt.s.l fa0, a0
+    ret
+
+__floatdidf:
+    __lasm_fcvt.d.l fa0, a0
+    ret
+
+# Past 2^63, halve keeping the lost bit as a sticky bit, so doubling the result rounds once.
+__floatundisf:
+    bgez a1, __floatdisf
+    andi t0, a0, 1
+    srli a0, a0, 1
+    slli t1, a1, 31
+    or a0, a0, t1
+    or a0, a0, t0
+    srli a1, a1, 1
+    __lasm_fcvt.s.l fa0, a0
+    fadd.s fa0, fa0, fa0
+    ret
+
+__floatundidf:
+    bgez a1, __floatdidf
+    andi t0, a0, 1
+    srli a0, a0, 1
+    slli t1, a1, 31
+    or a0, a0, t1
+    or a0, a0, t0
+    srli a1, a1, 1
+    __lasm_fcvt.d.l fa0, a0
+    fadd.d fa0, fa0, fa0
+    ret
+
+__fixsfdi.ilp32:
+    fmv.w.x ft0, a0
+    __lasm_fcvt.l.s a0, ft0, rtz
+    ret
+
+__fixdfdi.ilp32:
+    fmvp.d.x ft0, a0, a1
+    __lasm_fcvt.l.d a0, ft0, rtz
+    ret
+
+__fixunssfdi.ilp32:
+    fmv.w.x ft0, a0
+    fcvt.d.s ft0, ft0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    j __fixunsdfdi
+
+__fixunsdfdi.ilp32:
+    fmvp.d.x fa0, a0, a1
+    lui t0, 0x43e00
+    fmvp.d.x ft1, zero, t0
+    fle.d t1, ft1, fa0
+    beqz t1, 1f
+    fsub.d ft0, fa0, ft1
+    __lasm_fcvt.l.d a0, ft0, rtz
+    lui t0, 0x80000
+    or a1, a1, t0
+    ret
+1:
+    feq.d t1, fa0, fa0
+    beqz t1, 3f
+    __lasm_fcvt.l.d a0, fa0, rtz
+    bgez a1, 2f
+    fcvt.wu.d zero, fa0, rtz
+    li a0, 0
+    li a1, 0
+2:
+    ret
+3:
+    fcvt.wu.d zero, fa0, rtz
+    li a0, -1
+    li a1, -1
+    ret
+
+__floatdisf.ilp32:
+    __lasm_fcvt.s.l ft0, a0
+    fmv.x.w a0, ft0
+    ret
+
+__floatdidf.ilp32:
+    __lasm_fcvt.d.l ft0, a0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__floatundisf.ilp32:
+    bgez a1, __floatdisf
+    andi t0, a0, 1
+    srli a0, a0, 1
+    slli t1, a1, 31
+    or a0, a0, t1
+    or a0, a0, t0
+    srli a1, a1, 1
+    __lasm_fcvt.s.l ft0, a0
+    fadd.s ft0, ft0, ft0
+    fmv.x.w a0, ft0
+    ret
+
+__floatundidf.ilp32:
+    bgez a1, __floatdidf
+    andi t0, a0, 1
+    srli a0, a0, 1
+    slli t1, a1, 31
+    or a0, a0, t1
+    or a0, a0, t0
+    srli a1, a1, 1
+    __lasm_fcvt.d.l ft0, a0
+    fadd.d ft0, ft0, ft0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+fesetround:
+    li t0, 3
+    bgtu a0, t0, 1f
+    fsrm a0
+    li a0, 0
+    ret
+1:
+    li a0, 1
+    ret
+
+fegetround:
+    frrm a0
+    ret
+
+fetestexcept:
+    frflags t0
+    and a0, a0, t0
+    ret
+
+feclearexcept:
+    andi a0, a0, 31
+    csrc fflags, a0
+    li a0, 0
+    ret
+
+sqrt:
+    fsqrt.d fa0, fa0
+    ret
+
+sqrtf:
+    fsqrt.s fa0, fa0
+    ret
+
+fabs:
+    fabs.d fa0, fa0
+    ret
+
+fabsf:
+    fabs.s fa0, fa0
+    ret
+
+fmin:
+    fmin.d fa0, fa0, fa1
+    ret
+
+fmax:
+    fmax.d fa0, fa0, fa1
+    ret
+
+fminf:
+    fmin.s fa0, fa0, fa1
+    ret
+
+fmaxf:
+    fmax.s fa0, fa0, fa1
+    ret
+
+floor:
+    fround.d fa0, fa0, rdn
+    ret
+
+ceil:
+    fround.d fa0, fa0, rup
+    ret
+
+trunc:
+    fround.d fa0, fa0, rtz
+    ret
+
+rint:
+    froundnx.d fa0, fa0
+    ret
+
+lrint:
+    fcvt.w.d a0, fa0
+    ret
+
+fma:
+    fmadd.d fa0, fa0, fa1, fa2
+    ret
+
+fmaf:
+    fmadd.s fa0, fa0, fa1, fa2
+    ret
+
+sqrt.ilp32:
+    fmvp.d.x ft0, a0, a1
+    fsqrt.d ft0, ft0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+sqrtf.ilp32:
+    fmv.w.x ft0, a0
+    fsqrt.s ft0, ft0
+    fmv.x.w a0, ft0
+    ret
+
+fabs.ilp32:
+    slli a1, a1, 1
+    srli a1, a1, 1
+    ret
+
+fabsf.ilp32:
+    slli a0, a0, 1
+    srli a0, a0, 1
+    ret
+
+fmin.ilp32:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    fmin.d ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+fmax.ilp32:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    fmax.d ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+fminf.ilp32:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    fmin.s ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    ret
+
+fmaxf.ilp32:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    fmax.s ft0, ft0, ft1
+    fmv.x.w a0, ft0
+    ret
+
+floor.ilp32:
+    fmvp.d.x ft0, a0, a1
+    fround.d ft0, ft0, rdn
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+ceil.ilp32:
+    fmvp.d.x ft0, a0, a1
+    fround.d ft0, ft0, rup
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+trunc.ilp32:
+    fmvp.d.x ft0, a0, a1
+    fround.d ft0, ft0, rtz
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+rint.ilp32:
+    fmvp.d.x ft0, a0, a1
+    froundnx.d ft0, ft0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+lrint.ilp32:
+    fmvp.d.x ft0, a0, a1
+    fcvt.w.d a0, ft0
+    ret
+
+fma.ilp32:
+    fmvp.d.x ft0, a0, a1
+    fmvp.d.x ft1, a2, a3
+    fmvp.d.x ft2, a4, a5
+    fmadd.d ft0, ft0, ft1, ft2
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+fmaf.ilp32:
+    fmv.w.x ft0, a0
+    fmv.w.x ft1, a1
+    fmv.w.x ft2, a2
+    fmadd.s ft0, ft0, ft1, ft2
+    fmv.x.w a0, ft0
+    ret

@@ -281,6 +281,9 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         }
         _ => {}
     }
+    if let Some(rest) = mnemonic.strip_prefix(".fcvt.") {
+        return convert_long(ctx, &mut e, rest, ops).map(|found| found.then_some((e.ops, None)));
+    }
     if let Some(rest) = mnemonic.strip_prefix("fcvt.") {
         return convert(ctx, &mut e, rest, ops).map(|found| found.then_some((e.ops, None)));
     }
@@ -432,6 +435,23 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             };
             e.set(rd, out);
         }
+        "fround" | "froundnx" => {
+            let (ops, frm) = rounding(ctx, ops, 2)?;
+            let f = freg(ctx, ops, 0)?;
+            let args = float_args(ctx, ops, 1, wide)?;
+            let quiet = if base == "fround" { 32 } else { 0 };
+            let word = match control(ctx, frm) {
+                Some(Value::Imm(word)) => Value::Imm(word | quiet),
+                Some(word) if quiet != 0 => e.bin(BinOp::Or, word, Value::Imm(quiet)),
+                Some(word) => word,
+                None => Value::Imm(quiet),
+            };
+            let dst = result(f);
+            e.float(ctx, FloatOp::Integral, bits, dst, args, Some(word));
+            if !wide {
+                e.box_f32(f);
+            }
+        }
         "fclass" => {
             ctx.expect_count(ops, &[2])?;
             let rd = ctx.reg(ops, 0)?;
@@ -577,6 +597,90 @@ fn convert(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool,
                 e.raise(flags);
             }
             e.set(rd, out);
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+// The prelude's 64-bit conversions on the register pair `r`, `r+1`, low word first:
+// `.fcvt.d.l fd, r` and `.fcvt.s.l`, and `.fcvt.l.d r, fs, rm` and `.fcvt.l.s`, which saturate.
+fn convert_long(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool, Diagnostic> {
+    let (ops, frm) = rounding(ctx, ops, 2)?;
+    let pair = |index: usize| -> Result<(Reg, Reg), Diagnostic> {
+        match ctx.reg(ops, index)? {
+            Reg(r) if (1..31).contains(&r) => Ok((Reg(r), Reg(r + 1))),
+            _ => Err(ctx.error_at(index, "expected the low register of a pair")),
+        }
+    };
+    match rest {
+        "d.l" | "s.l" => {
+            let wide = rest == "d.l";
+            let f = freg(ctx, ops, 0)?;
+            let (lo, hi) = pair(1)?;
+            let (dlo, dhi) = words(f);
+            let dst = if wide { vec![dlo, dhi] } else { vec![dlo] };
+            let args = vec![Value::Reg(lo), Value::Reg(hi), Value::Imm(64)];
+            e.float(
+                ctx,
+                FloatOp::FromInt,
+                if wide { 64 } else { 32 },
+                dst,
+                args,
+                control(ctx, frm),
+            );
+            if !wide {
+                e.box_f32(f);
+            }
+        }
+        "l.d" | "l.s" => {
+            let wide = rest == "l.d";
+            let bits = if wide { 64 } else { 32 };
+            let (rlo, rhi) = pair(0)?;
+            let x = float_args(ctx, ops, 1, wide)?;
+            let (lo, hi) = (e.temp(), e.temp());
+            let op = if frm == Some(1) {
+                FloatOp::Truncate
+            } else {
+                FloatOp::Round
+            };
+            let word = if op == FloatOp::Truncate && !ctx.fcsr {
+                None
+            } else {
+                control(ctx, frm)
+            };
+            let mut args = x.clone();
+            args.push(Value::Imm(64));
+            e.float(ctx, op, bits, vec![lo, hi], args, word);
+            let order = e.temp();
+            let zero = vec![Value::Imm(0); x.len()];
+            e.ops.push(Op::Float {
+                op: FloatOp::Compare,
+                bits,
+                dst: vec![order],
+                args: [x, zero].concat(),
+            });
+            let (lo, hi, order) = (Value::Reg(lo), Value::Reg(hi), Value::Reg(order));
+            let flipped = e.bin(BinOp::Xor, hi, Value::Imm(SIGN));
+            let indefinite = e.bin(BinOp::Or, flipped, lo);
+            let sat_lo = e.select(
+                Cond::Eq,
+                order,
+                Value::Imm(1),
+                Value::Imm(0),
+                Value::Imm(u32::MAX),
+            );
+            let sat_hi = e.select(
+                Cond::Eq,
+                order,
+                Value::Imm(1),
+                Value::Imm(SIGN),
+                Value::Imm(SIGN - 1),
+            );
+            let out_lo = e.select(Cond::Eq, indefinite, Value::Imm(0), sat_lo, lo);
+            let out_hi = e.select(Cond::Eq, indefinite, Value::Imm(0), sat_hi, hi);
+            e.set(rlo, out_lo);
+            e.set(rhi, out_hi);
         }
         _ => return Ok(false),
     }

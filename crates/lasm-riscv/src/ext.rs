@@ -1,4 +1,4 @@
-use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value};
+use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 
 use crate::lower::{Ctx, Lowered};
 use crate::parser::{Item, ItemKind, Operand};
@@ -537,6 +537,31 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         "fence" | "fence.i" | "fence.tso" | "pause" | "wfi" => {
             ctx.expect_count(ops, &[0, 2])?;
             return Ok(Some((Vec::new(), None)));
+        }
+        ".divu64" | ".divs64" => {
+            ctx.expect_count(ops, &[0])?;
+            let mut e = Emit::new();
+            let (a0, a1, a2, a3) = (Reg(10), Reg(11), Reg(12), Reg(13));
+            let (op, high) = if mnemonic == ".divs64" {
+                let sign = e.bin(BinOp::Sra, Value::Reg(a1), Value::Imm(31));
+                (WideOp::DivS, sign)
+            } else {
+                (WideOp::DivU, Value::Imm(0))
+            };
+            e.ops.push(Op::Wide {
+                op,
+                dst: vec![a0, a1, a2, a3],
+                args: vec![
+                    Value::Reg(a0),
+                    Value::Reg(a1),
+                    high,
+                    high,
+                    Value::Reg(a2),
+                    Value::Reg(a3),
+                    Value::Imm(64),
+                ],
+            });
+            return e.done().map(Some);
         }
         "ebreak" | "unimp" => {
             ctx.expect_count(ops, &[0])?;

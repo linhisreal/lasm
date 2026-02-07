@@ -102,7 +102,6 @@ const SKIPPED: &[&str] = &[
     "ident",
     "addrsig",
     "addrsig_sym",
-    "attribute",
     "option",
     "loc",
     "globl",

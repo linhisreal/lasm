@@ -157,7 +157,7 @@ fn slots() -> Vec<Slot> {
         slots.push(register(format!("{name}_0")));
         slots.push(register(format!("{name}_1")));
     }
-    for name in ["fflags", "frm", "control"] {
+    for name in ["fflags", "frm", "control", "reservation"] {
         slots.push(register(name.to_string()));
     }
     slots.extend((FIRST_TEMP..=255).map(|n| Slot {
@@ -1621,8 +1621,8 @@ mod tests {
         assert_eq!(names[10], "a0");
         assert_eq!(names[31], "t6");
         assert_eq!(names[32..34], ["ft0_0", "ft0_1"]);
-        assert_eq!(names[96..99], ["fflags", "frm", "control"]);
-        assert_eq!(p.slots[99].kind, lasm_ir::SlotKind::Temp);
+        assert_eq!(names[96..100], ["fflags", "frm", "control", "reservation"]);
+        assert_eq!(p.slots[100].kind, lasm_ir::SlotKind::Temp);
         assert_eq!(p.slots.len(), 256);
         assert_eq!(p.exit, Reg(10));
     }
@@ -1746,11 +1746,11 @@ mod tests {
             p.blocks[0].ops,
             vec![
                 Op::Clock {
-                    dst: vec![Reg(99), Reg(100)]
+                    dst: vec![Reg(100), Reg(101)]
                 },
                 Op::Mov {
                     dst: Reg(10),
-                    src: Value::Reg(Reg(100))
+                    src: Value::Reg(Reg(101))
                 }
             ]
         );
@@ -1780,7 +1780,7 @@ mod tests {
         args.push(Value::Reg(Reg(98)));
         assert_eq!(
             p.blocks[0].ops[0],
-            add(vec![Reg(52), Reg(53), Reg(99)], args)
+            add(vec![Reg(52), Reg(53), Reg(100)], args)
         );
         assert_eq!(
             p.blocks[0].ops[1],
@@ -1788,8 +1788,39 @@ mod tests {
                 op: lasm_ir::BinOp::Or,
                 dst: Reg(96),
                 a: Value::Reg(Reg(96)),
-                b: Value::Reg(Reg(99))
+                b: Value::Reg(Reg(100))
             }
+        );
+    }
+
+    #[test]
+    fn sc_stores_only_at_the_reserved_address() {
+        let p = code("lr.w a0, (a1)\nsc.w a2, a3, (a1)").unwrap();
+        let ops = &p.blocks[0].ops;
+        assert!(ops.contains(&Op::Mov {
+            dst: Reg(99),
+            src: Value::Reg(Reg(11))
+        }));
+        assert!(ops.contains(&Op::Select {
+            dst: Reg(102),
+            cond: Cond::Eq,
+            a: Value::Reg(Reg(99)),
+            b: Value::Reg(Reg(11)),
+            then: Value::Imm(0),
+            otherwise: Value::Imm(1),
+        }));
+        assert_eq!(
+            ops[ops.len() - 2..],
+            [
+                Op::Mov {
+                    dst: Reg(99),
+                    src: Value::Imm(0)
+                },
+                Op::Mov {
+                    dst: Reg(12),
+                    src: Value::Reg(Reg(102))
+                }
+            ]
         );
     }
 

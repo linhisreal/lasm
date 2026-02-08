@@ -4,7 +4,8 @@ use crate::lower::{Ctx, Lowered};
 use crate::parser::{Item, ItemKind, Operand};
 
 /// The first slot instructions use for intermediate values; each instruction starts over.
-pub const FIRST_TEMP: u8 = 99;
+pub const RESERVATION: Reg = Reg(99);
+pub const FIRST_TEMP: u8 = 100;
 
 pub struct Emit {
     pub ops: Vec<Op>,
@@ -476,7 +477,9 @@ fn atomic(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>,
     if name == "lr" {
         ctx.expect_count(ops, &[2])?;
         let rd = ctx.reg(ops, 0)?;
-        let old = word(&mut e, address(1)?);
+        let base = address(1)?;
+        let old = word(&mut e, base);
+        e.set(RESERVATION, Value::Reg(base));
         e.set(rd, old);
         return e.done().map(Some);
     }
@@ -493,14 +496,26 @@ fn atomic(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>,
     let rd = ctx.reg(ops, 0)?;
     let src = ctx.value(ops, 1)?;
     let base = address(2)?;
+    // A single hart's reservation holds until the next sc.w, so only the address can break it.
     if name == "sc" {
+        let reserved = Value::Reg(RESERVATION);
+        let old = word(&mut e, base);
+        let new = e.select(Cond::Eq, reserved, Value::Reg(base), src, old);
+        let failed = e.select(
+            Cond::Eq,
+            reserved,
+            Value::Reg(base),
+            Value::Imm(0),
+            Value::Imm(1),
+        );
         e.ops.push(Op::Store {
-            src,
+            src: new,
             base,
             offset: 0,
             size: 4,
         });
-        e.set(rd, Value::Imm(0));
+        e.set(RESERVATION, Value::Imm(0));
+        e.set(rd, failed);
         return e.done().map(Some);
     }
     let old = word(&mut e, base);

@@ -129,6 +129,20 @@ main:
     call print_hex
     amoadd.w a0, s6, (s6)
     call print_hex
+    li s8, 21
+    sc.w a0, s8, (s6)
+    call print_hex
+    la s7, value
+    lr.w a1, (s7)
+    sc.w a0, s8, (s6)
+    call print_hex
+    lr.w a1, (s6)
+    sc.w a0, s8, (s6)
+    call print_hex
+    sc.w a0, s0, (s6)
+    call print_hex
+    lw a0, 0(s6)
+    call print_hex
 
     lw a0, value
     call print_hex

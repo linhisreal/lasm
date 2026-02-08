@@ -44,7 +44,18 @@ enum Command {
         /// x86-64: trap on a memory address past 4 GiB instead of using its low 32 bits.
         #[arg(long)]
         check_addresses: bool,
+        /// RISC-V: how the prelude's float functions take floats; guessed from the program if unset.
+        #[arg(long, value_enum)]
+        float_abi: Option<FloatAbi>,
     },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum FloatAbi {
+    #[value(name = "ilp32")]
+    Soft,
+    #[value(name = "ilp32d")]
+    Double,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -74,12 +85,17 @@ fn run(cli: Cli) -> Result<()> {
         no_opt,
         no_comments,
         check_addresses,
+        float_abi,
     } = cli.command;
     let switches = Switches {
         quiet,
         optimize: !no_opt,
         comments: !no_comments,
         check_addresses,
+        float_abi: float_abi.map(|abi| match abi {
+            FloatAbi::Soft => lasm_riscv::FloatAbi::Soft,
+            FloatAbi::Double => lasm_riscv::FloatAbi::Double,
+        }),
     };
     if output.is_some() && inputs.len() > 1 {
         bail!("error: -o takes a single input; use --out-dir for several");
@@ -105,6 +121,7 @@ struct Switches {
     optimize: bool,
     comments: bool,
     check_addresses: bool,
+    float_abi: Option<lasm_riscv::FloatAbi>,
 }
 
 fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result<()> {
@@ -112,7 +129,7 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     let source =
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
-        Arch::Riscv => lasm_riscv::compile(&source),
+        Arch::Riscv => lasm_riscv::compile_with(&source, switches.float_abi),
         Arch::X86_64 => lasm_x86::compile_with(&source, switches.check_addresses),
     }
     .map_err(|d| {

@@ -305,6 +305,42 @@ fn checked_addresses_trap_past_4_gib() {
     );
 }
 
+#[test]
+fn float_abi_overrides_the_guess() {
+    let dir = std::env::temp_dir().join("lasm-e2e-float-abi");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("abi.s");
+    fs::write(
+        &input,
+        "main:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    li a0, 0\n    li a1, 0x40100000\n    \
+         call sqrt\n    fmvp.d.x fa0, a0, a1\n    fcvt.w.d a0, fa0\n    lw ra, 12(sp)\n    \
+         addi sp, sp, 16\n    ret\n",
+    )
+    .unwrap();
+    let run = |flags: &[&str]| {
+        let output = dir.join("abi.luau");
+        let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .arg("build")
+            .arg(&input)
+            .args(["--arch", "riscv", "-o"])
+            .arg(&output)
+            .args(flags)
+            .output()
+            .unwrap();
+        assert!(built.status.success(), "{built:?}");
+        Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap()
+            .status
+            .code()
+    };
+    assert_eq!(run(&[]), Some(4));
+    assert_eq!(run(&["--float-abi", "ilp32"]), Some(2));
+}
+
 // Each build is its own process, so hash-map seeds differ between the two runs.
 #[test]
 fn output_is_deterministic() {

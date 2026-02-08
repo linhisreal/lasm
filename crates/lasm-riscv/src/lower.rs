@@ -22,13 +22,17 @@ struct Layout {
     pcrel: HashMap<Addr, Addr>,
 }
 
-pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
+pub fn lower(
+    items: &[Item],
+    src: &str,
+    abi: Option<crate::FloatAbi>,
+) -> Result<Program, Diagnostic> {
     let items: Vec<Item> = items
         .iter()
         .map(crate::ext::expand_compressed)
         .collect::<Result<_, _>>()?;
     let user = items.len();
-    let items = link_prelude(items);
+    let items = link_prelude(items, abi);
     let items = &resolve_local_labels(&items)?;
     let layout = layout(items)?;
     let fcsr = items.iter().any(touches_fcsr);
@@ -163,8 +167,11 @@ const PRELUDE: &str = include_str!("prelude.s");
 const END_OF_TEXT: &str = ".end_of_text";
 
 // Appends the prelude functions the program reaches but doesn't define.
-fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
-    let hard_float = items.iter().any(uses_float_registers);
+fn link_prelude(mut items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Vec<Item> {
+    let hard_float = match abi {
+        Some(abi) => abi == crate::FloatAbi::Double,
+        None => items.iter().any(uses_float_registers),
+    };
     let mut chunks: Option<HashMap<String, Vec<Item>>> = None;
     let mut marked = false;
     loop {
@@ -1836,6 +1843,18 @@ mod tests {
         assert_eq!(sqrt(&hard), ["prelude: fsqrt.d fa0, fa0", "prelude: ret"]);
         assert_eq!(sqrt(&attribute), sqrt(&hard));
         assert_eq!(sqrt(&soft)[0], "prelude: fmvp.d.x ft0, a0, a1");
+        let forced = |src, abi| crate::compile_with(src, Some(abi)).unwrap();
+        assert_eq!(
+            sqrt(&forced("main: call sqrt\nret", crate::FloatAbi::Double)),
+            sqrt(&hard)
+        );
+        assert_eq!(
+            sqrt(&forced(
+                "main: fmv.d fa0, fa1\ncall sqrt\nret",
+                crate::FloatAbi::Soft
+            )),
+            sqrt(&soft)
+        );
     }
 
     #[test]

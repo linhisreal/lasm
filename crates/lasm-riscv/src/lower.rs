@@ -36,6 +36,10 @@ pub fn lower(
     let items = &resolve_local_labels(&items)?;
     let layout = layout(items)?;
     let fcsr = items.iter().any(touches_fcsr);
+    let doubles = items
+        .iter()
+        .filter_map(crate::float::double_written)
+        .fold(0, |mask, f| mask | 1 << f);
     let mut data = Vec::new();
     let mut bss_size = 0;
     let mut section = Section::Text;
@@ -65,6 +69,7 @@ pub fn lower(
                     pcrel: Some(&layout.pcrel),
                     pc,
                     fcsr,
+                    doubles,
                 };
                 if name == "comm" || name == "lcomm" {
                     bss_size = common(&ctx, args, bss_size)?.1;
@@ -94,6 +99,7 @@ pub fn lower(
                     pcrel: Some(&layout.pcrel),
                     pc,
                     fcsr,
+                    doubles,
                 };
                 let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
                 ops.insert(0, Op::Source(sources.len() as u32));
@@ -444,6 +450,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                     pcrel: None,
                     pc,
                     fcsr: false,
+                    doubles: 0,
                 };
                 if name == "comm" || name == "lcomm" {
                     let (label, size) = common(&ctx, args, bss_size)?;
@@ -767,6 +774,7 @@ pub(crate) struct Ctx<'a> {
     pcrel: Option<&'a HashMap<Addr, Addr>>,
     pc: Addr,
     pub(crate) fcsr: bool,
+    pub(crate) doubles: u32,
 }
 
 impl Ctx<'_> {
@@ -1803,6 +1811,21 @@ mod tests {
                 src: Value::Imm(u32::MAX)
             }
         );
+    }
+
+    #[test]
+    fn f32_inputs_check_nan_boxing_only_where_a_double_was_written() {
+        let selects = |src| {
+            code(src).unwrap().blocks[0]
+                .ops
+                .iter()
+                .filter(|o| matches!(o, Op::Select { .. }))
+                .count()
+        };
+        assert_eq!(selects("flw ft0, 0(a0)\nfadd.s ft1, ft0, ft2"), 0);
+        assert_eq!(selects("fadd.s ft1, ft0, ft2\nfld ft0, 0(a0)"), 1);
+        assert_eq!(selects("fadd.s ft1, ft0, ft0\nfcvt.d.w ft0, a0"), 1);
+        assert_eq!(selects("fmv.x.w a0, ft0\nfld ft0, 0(a0)"), 0);
     }
 
     #[test]

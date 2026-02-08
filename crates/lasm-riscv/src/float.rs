@@ -2,7 +2,7 @@ use lasm_ir::{BinOp, Cond, Diagnostic, FloatOp, Op, Reg, Value};
 
 use crate::ext::Emit;
 use crate::lower::{Ctx, Lowered};
-use crate::parser::Operand;
+use crate::parser::{Item, ItemKind, Operand};
 
 pub const FFLAGS: Reg = Reg(96);
 pub const FRM: Reg = Reg(97);
@@ -22,18 +22,61 @@ fn freg(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<u8, Diagnostic> {
     }
 }
 
+// The f register an instruction writes all 64 bits of, which can leave an f32 unboxed.
+pub fn double_written(item: &Item) -> Option<u8> {
+    let ItemKind::Instr { mnemonic, operands } = &item.kind else {
+        return None;
+    };
+    let Some(Operand::FReg(f)) = operands.first() else {
+        return None;
+    };
+    let name = mnemonic.trim_start_matches('.');
+    let double = match name.strip_prefix("fcvt.") {
+        Some(rest) => rest.starts_with("d."),
+        None => name == "fld" || name == "fmvp.d.x" || name.ends_with(".d") && name != "fsd",
+    };
+    double.then_some(*f)
+}
+
+// An f32 operand reads as the canonical NaN unless its high word is all ones; only registers
+// the program writes as doubles need the check.
+fn single(ctx: &Ctx, e: &mut Emit, f: u8) -> Value {
+    let (lo, hi) = words(f);
+    if ctx.doubles & 1 << f == 0 {
+        return Value::Reg(lo);
+    }
+    let earlier = e.ops.iter().find_map(|op| match op {
+        Op::Select { dst, a, then, .. } if *a == Value::Reg(hi) && *then == Value::Reg(lo) => {
+            Some(Value::Reg(*dst))
+        }
+        _ => None,
+    });
+    if let Some(earlier) = earlier {
+        return earlier;
+    }
+    e.select(
+        Cond::Eq,
+        Value::Reg(hi),
+        BOXED,
+        Value::Reg(lo),
+        Value::Imm(0x7FC0_0000),
+    )
+}
+
 // The words of a float operand: one for f32, low then high for f64.
 fn float_args(
     ctx: &Ctx,
+    e: &mut Emit,
     ops: &[Operand],
     index: usize,
     wide: bool,
 ) -> Result<Vec<Value>, Diagnostic> {
-    let (lo, hi) = words(freg(ctx, ops, index)?);
+    let f = freg(ctx, ops, index)?;
+    let (lo, hi) = words(f);
     Ok(if wide {
         vec![Value::Reg(lo), Value::Reg(hi)]
     } else {
-        vec![Value::Reg(lo)]
+        vec![single(ctx, e, f)]
     })
 }
 
@@ -300,9 +343,9 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             let unary = base == "fsqrt";
             let (ops, frm) = rounding(ctx, ops, if unary { 2 } else { 3 })?;
             let f = freg(ctx, ops, 0)?;
-            let mut args = float_args(ctx, ops, 1, wide)?;
+            let mut args = float_args(ctx, &mut e, ops, 1, wide)?;
             if !unary {
-                args.extend(float_args(ctx, ops, 2, wide)?);
+                args.extend(float_args(ctx, &mut e, ops, 2, wide)?);
             }
             let op = match base {
                 "fadd" => FloatOp::Add,
@@ -320,8 +363,8 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         "fmin" | "fmax" => {
             ctx.expect_count(ops, &[3])?;
             let f = freg(ctx, ops, 0)?;
-            let mut args = float_args(ctx, ops, 1, wide)?;
-            args.extend(float_args(ctx, ops, 2, wide)?);
+            let mut args = float_args(ctx, &mut e, ops, 1, wide)?;
+            args.extend(float_args(ctx, &mut e, ops, 2, wide)?);
             let op = if base == "fmin" {
                 FloatOp::Min
             } else {
@@ -340,7 +383,7 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             let f = freg(ctx, ops, 0)?;
             let mut args = Vec::new();
             for index in 1..4 {
-                args.extend(float_args(ctx, ops, index, wide)?);
+                args.extend(float_args(ctx, &mut e, ops, index, wide)?);
             }
             let neg = match base {
                 "fmadd" => 0,
@@ -373,20 +416,24 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             };
             let f = freg(ctx, ops, 0)?;
             let (top, low) = if wide {
-                (words(a).1, Some(words(a).0))
+                (Value::Reg(words(a).1), Some(words(a).0))
             } else {
-                (words(a).0, None)
+                (single(ctx, &mut e, a), None)
             };
-            let other = if wide { words(b).1 } else { words(b).0 };
+            let other = match (wide, a == b) {
+                (true, _) => Value::Reg(words(b).1),
+                (false, true) => top,
+                (false, false) => single(ctx, &mut e, b),
+            };
             let (dst_top, dst_low) = if wide {
                 (words(f).1, Some(words(f).0))
             } else {
                 (words(f).0, None)
             };
             let sign = if kind == "fsgnj" && a == b {
-                Value::Reg(top)
+                top
             } else {
-                let theirs = e.bin(BinOp::And, Value::Reg(other), Value::Imm(SIGN));
+                let theirs = e.bin(BinOp::And, other, Value::Imm(SIGN));
                 match kind {
                     "fsgnj" | "fsgnjn" => {
                         let theirs = if kind == "fsgnjn" {
@@ -394,10 +441,10 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
                         } else {
                             theirs
                         };
-                        let mine = e.bin(BinOp::And, Value::Reg(top), Value::Imm(!SIGN));
+                        let mine = e.bin(BinOp::And, top, Value::Imm(!SIGN));
                         e.bin(BinOp::Or, mine, theirs)
                     }
-                    _ => e.bin(BinOp::Xor, Value::Reg(top), theirs),
+                    _ => e.bin(BinOp::Xor, top, theirs),
                 }
             };
             e.set(dst_top, sign);
@@ -416,8 +463,8 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             } else {
                 (1, 2)
             };
-            let mut args = float_args(ctx, ops, x, wide)?;
-            args.extend(float_args(ctx, ops, y, wide)?);
+            let mut args = float_args(ctx, &mut e, ops, x, wide)?;
+            args.extend(float_args(ctx, &mut e, ops, y, wide)?);
             let word = match control(ctx, None) {
                 Some(word) if base != "feq" => Some(e.bin(BinOp::Or, word, Value::Imm(16))),
                 word => word,
@@ -438,7 +485,7 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         "fround" | "froundnx" => {
             let (ops, frm) = rounding(ctx, ops, 2)?;
             let f = freg(ctx, ops, 0)?;
-            let args = float_args(ctx, ops, 1, wide)?;
+            let args = float_args(ctx, &mut e, ops, 1, wide)?;
             let quiet = if base == "fround" { 32 } else { 0 };
             let word = match control(ctx, frm) {
                 Some(Value::Imm(word)) => Value::Imm(word | quiet),
@@ -455,13 +502,13 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         "fclass" => {
             ctx.expect_count(ops, &[2])?;
             let rd = ctx.reg(ops, 0)?;
-            let (lo, hi) = words(freg(ctx, ops, 1)?);
+            let x = freg(ctx, ops, 1)?;
+            let (lo, hi) = words(x);
             let (top, shift, max, frac_mask, quiet_bit) = if wide {
-                (hi, 20, 0x7FF, 0xF_FFFF, 0x8_0000)
+                (Value::Reg(hi), 20, 0x7FF, 0xF_FFFF, 0x8_0000)
             } else {
-                (lo, 23, 0xFF, 0x7F_FFFF, 0x40_0000)
+                (single(ctx, &mut e, x), 23, 0xFF, 0x7F_FFFF, 0x40_0000)
             };
-            let top = Value::Reg(top);
             let exp = e.bin(BinOp::Srl, top, Value::Imm(shift));
             let exp = e.bin(BinOp::And, exp, Value::Imm(max));
             let mut frac = e.bin(BinOp::And, top, Value::Imm(frac_mask));
@@ -506,7 +553,7 @@ fn convert(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool,
     match (float(to), float(from), int(to), int(from)) {
         (Some(wide_to), Some(wide_from), _, _) if wide_to != wide_from => {
             let f = freg(ctx, ops, 0)?;
-            let args = float_args(ctx, ops, 1, wide_from)?;
+            let args = float_args(ctx, e, ops, 1, wide_from)?;
             let (lo, hi) = words(f);
             if wide_to {
                 e.float(
@@ -540,7 +587,7 @@ fn convert(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool,
         }
         (None, Some(wide), Some(signed), _) => {
             let rd = ctx.reg(ops, 0)?;
-            let x = float_args(ctx, ops, 1, wide)?;
+            let x = float_args(ctx, e, ops, 1, wide)?;
             let bits = if wide { 64 } else { 32 };
             let (lo, hi) = (e.temp(), e.temp());
             let mut args = x.clone();
@@ -637,7 +684,7 @@ fn convert_long(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<
             let wide = rest == "l.d";
             let bits = if wide { 64 } else { 32 };
             let (rlo, rhi) = pair(0)?;
-            let x = float_args(ctx, ops, 1, wide)?;
+            let x = float_args(ctx, e, ops, 1, wide)?;
             let (lo, hi) = (e.temp(), e.temp());
             let op = if frm == Some(1) {
                 FloatOp::Truncate

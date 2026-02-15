@@ -109,7 +109,7 @@ pub fn lower(
                 };
                 let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
                 if counts {
-                    pending += 1;
+                    pending += crate::ext::hardware_size(&ctx, mnemonic, operands);
                     let before = if term.is_some() {
                         std::mem::take(&mut pending)
                     } else if crate::ext::reads_count(item) {
@@ -1895,6 +1895,9 @@ mod tests {
             dst: Reg(10),
             src: Value::Reg(Reg(100))
         }));
+        let sizes = code("main: rdinstret a0\nli a1, 5\nli a1, 0x12345\nli a1, 0x12000\nla a1, main\nlw a1, main\ncall main")
+            .unwrap();
+        assert_eq!(adds(&sizes.blocks[0]), [1 + 1 + 2 + 1 + 2 + 2 + 2]);
         let quiet = code("main: rdtime a0\nloop: addi a1, a1, 1\nbnez a1, loop").unwrap();
         assert!(quiet.blocks.iter().all(|b| adds(b).is_empty()));
     }

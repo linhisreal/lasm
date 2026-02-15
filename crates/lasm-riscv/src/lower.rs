@@ -40,6 +40,8 @@ pub fn lower(
         .iter()
         .filter_map(crate::float::double_written)
         .fold(0, |mask, f| mask | 1 << f);
+    let counts = items.iter().any(crate::ext::reads_count);
+    let mut pending = 0;
     let mut data = Vec::new();
     let mut bss_size = 0;
     let mut section = Section::Text;
@@ -91,6 +93,10 @@ pub fn lower(
                     ));
                 }
                 if layout.block_starts.contains(&pc) {
+                    if pending > 0 {
+                        builder.extend(crate::ext::count(pending));
+                        pending = 0;
+                    }
                     builder.split(pc);
                 }
                 let ctx = Ctx {
@@ -102,6 +108,19 @@ pub fn lower(
                     doubles,
                 };
                 let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
+                if counts {
+                    pending += 1;
+                    let before = if term.is_some() {
+                        std::mem::take(&mut pending)
+                    } else if crate::ext::reads_count(item) {
+                        std::mem::replace(&mut pending, 1) - 1
+                    } else {
+                        0
+                    };
+                    if before > 0 {
+                        ops.splice(0..0, crate::ext::count(before));
+                    }
+                }
                 ops.insert(0, Op::Source(sources.len() as u32));
                 let (line, text) = match (index < user, item.line) {
                     (_, 0) => (0, "prelude: end of .text".to_string()),
@@ -124,6 +143,9 @@ pub fn lower(
                 pc += 4;
             }
         }
+    }
+    if pending > 0 {
+        builder.extend(crate::ext::count(pending));
     }
     builder.finish(pc);
 
@@ -157,7 +179,14 @@ fn slots() -> Vec<Slot> {
         slots.push(register(format!("{name}_0")));
         slots.push(register(format!("{name}_1")));
     }
-    for name in ["fflags", "frm", "control", "reservation"] {
+    for name in [
+        "fflags",
+        "frm",
+        "control",
+        "reservation",
+        "instret",
+        "instreth",
+    ] {
         slots.push(register(name.to_string()));
     }
     slots.extend((FIRST_TEMP..=255).map(|n| Slot {
@@ -1272,6 +1301,12 @@ impl BlockBuilder {
         }
     }
 
+    fn extend(&mut self, ops: Vec<Op>) {
+        if let Some((_, current)) = &mut self.current {
+            current.extend(ops);
+        }
+    }
+
     fn push(&mut self, pc: Addr, ops: Vec<Op>, term: Option<Terminator>) {
         let (_, current) = self.current.get_or_insert_with(|| (pc, Vec::new()));
         current.extend(ops);
@@ -1621,8 +1656,18 @@ mod tests {
         assert_eq!(names[10], "a0");
         assert_eq!(names[31], "t6");
         assert_eq!(names[32..34], ["ft0_0", "ft0_1"]);
-        assert_eq!(names[96..100], ["fflags", "frm", "control", "reservation"]);
-        assert_eq!(p.slots[100].kind, lasm_ir::SlotKind::Temp);
+        assert_eq!(
+            names[96..102],
+            [
+                "fflags",
+                "frm",
+                "control",
+                "reservation",
+                "instret",
+                "instreth"
+            ]
+        );
+        assert_eq!(p.slots[102].kind, lasm_ir::SlotKind::Temp);
         assert_eq!(p.slots.len(), 256);
         assert_eq!(p.exit, Reg(10));
     }
@@ -1746,11 +1791,11 @@ mod tests {
             p.blocks[0].ops,
             vec![
                 Op::Clock {
-                    dst: vec![Reg(100), Reg(101)]
+                    dst: vec![Reg(102), Reg(103)]
                 },
                 Op::Mov {
                     dst: Reg(10),
-                    src: Value::Reg(Reg(101))
+                    src: Value::Reg(Reg(103))
                 }
             ]
         );
@@ -1780,7 +1825,7 @@ mod tests {
         args.push(Value::Reg(Reg(98)));
         assert_eq!(
             p.blocks[0].ops[0],
-            add(vec![Reg(52), Reg(53), Reg(100)], args)
+            add(vec![Reg(52), Reg(53), Reg(102)], args)
         );
         assert_eq!(
             p.blocks[0].ops[1],
@@ -1788,7 +1833,7 @@ mod tests {
                 op: lasm_ir::BinOp::Or,
                 dst: Reg(96),
                 a: Value::Reg(Reg(96)),
-                b: Value::Reg(Reg(100))
+                b: Value::Reg(Reg(102))
             }
         );
     }
@@ -1802,7 +1847,7 @@ mod tests {
             src: Value::Reg(Reg(11))
         }));
         assert!(ops.contains(&Op::Select {
-            dst: Reg(102),
+            dst: Reg(104),
             cond: Cond::Eq,
             a: Value::Reg(Reg(99)),
             b: Value::Reg(Reg(11)),
@@ -1818,10 +1863,40 @@ mod tests {
                 },
                 Op::Mov {
                     dst: Reg(12),
-                    src: Value::Reg(Reg(102))
+                    src: Value::Reg(Reg(104))
                 }
             ]
         );
+    }
+
+    #[test]
+    fn instret_counts_each_block_once() {
+        let p =
+            code("main: rdinstret a0\nloop: addi a0, a0, 1\naddi a1, a1, 1\nbnez a1, loop\nret")
+                .unwrap();
+        let adds = |b: &Block| {
+            b.ops
+                .iter()
+                .filter_map(|o| match o {
+                    Op::Bin {
+                        op: lasm_ir::BinOp::Add,
+                        dst: Reg(100),
+                        b: Value::Imm(n),
+                        ..
+                    } => Some(*n),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(adds(&p.blocks[0]), [1]);
+        assert_eq!(adds(&p.blocks[1]), [3]);
+        assert_eq!(adds(&p.blocks[2]), [1]);
+        assert!(p.blocks[0].ops.contains(&Op::Mov {
+            dst: Reg(10),
+            src: Value::Reg(Reg(100))
+        }));
+        let quiet = code("main: rdtime a0\nloop: addi a1, a1, 1\nbnez a1, loop").unwrap();
+        assert!(quiet.blocks.iter().all(|b| adds(b).is_empty()));
     }
 
     #[test]

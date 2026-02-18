@@ -104,6 +104,12 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 		return addr
 	end
+	-- Whether every byte of the range is in bounds; codegen checks a block's accesses off one
+	-- base with this, and repeats the exact checks in order only when it fails.
+	local function span(base: number, offset: number, size: number): boolean
+		local addr = (base + offset) % 4294967296
+		return addr >= lowest and addr + size <= memorySize
+	end
 	local atStore = at
 	local rodata = program.rodata
 	if rodata then
@@ -141,6 +147,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		Simd = Simd,
 		at = at,
 		atStore = atStore,
+		span = span,
 		clock = clock,
 	})
 

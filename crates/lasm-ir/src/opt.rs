@@ -400,7 +400,7 @@ fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value>) -> bool 
             substitute(&mut with, &held);
             fold(&mut with);
             let pays = match (&*op, &with) {
-                (Op::Bin { .. }, Op::Mov { .. }) => true,
+                (Op::Bin { .. } | Op::Set { .. } | Op::Select { .. }, Op::Mov { .. }) => true,
                 (Op::Bin { op: BinOp::Mul, .. }, Op::Bin { .. }) => true,
                 (Op::Exit { .. }, Op::Exit { cond, a, b, .. }) => test(*cond, *a, *b).is_some(),
                 _ => false,
@@ -1009,6 +1009,36 @@ mod tests {
             "{:?}",
             body.ops
         );
+    }
+
+    #[test]
+    fn a_select_a_held_constant_decides_folds() {
+        let select = Op::Select {
+            dst: B,
+            cond: Cond::Eq,
+            a: r(A),
+            b: imm(u32::MAX),
+            then: r(C),
+            otherwise: imm(0x7FC0_0000),
+        };
+        let mut p = program(vec![
+            block(0x10, vec![mov(A, imm(u32::MAX))], Terminator::Jump(0x14)),
+            block(
+                0x14,
+                vec![select, bin(BinOp::Add, C, r(B), imm(1))],
+                Terminator::Branch {
+                    cond: Cond::Ne,
+                    a: r(C),
+                    b: imm(0),
+                    target: 0x14,
+                    fallthrough: 0x18,
+                },
+            ),
+            block(0x18, Vec::new(), ret()),
+        ]);
+        run(&mut p);
+        let body = p.blocks.iter().find(|b| b.addr == 0x14).unwrap();
+        assert_eq!(body.ops[0], mov(B, r(C)));
     }
 
     #[test]

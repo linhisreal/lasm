@@ -285,6 +285,27 @@ fn left(operand: String) -> String {
 }
 
 // A load checked as a store traps at the same address, unless a syscall or exit comes between.
+// Whether a later float op reads the one-word result of `op` before anything rewrites it.
+fn reread_later(op: &Op, rest: &[Op], inline: impl Fn(&Op) -> bool) -> bool {
+    let Op::Float { bits: 32, dst, .. } = op else {
+        return false;
+    };
+    let [word] = dst[..] else {
+        return false;
+    };
+    for later in rest {
+        if let Op::Float { bits: 32, args, .. } = later
+            && args.contains(&Value::Reg(word))
+        {
+            return inline(later);
+        }
+        if later.writes().contains(&word) || later.reads().contains(&word) {
+            return false;
+        }
+    }
+    false
+}
+
 fn stored_later(load: &Op, rest: &[Op]) -> bool {
     let Op::Load {
         dst,
@@ -816,6 +837,7 @@ struct Emitter {
     checked: Vec<(Reg, i32, u32, bool)>,
     rodata: bool,
     store_ahead: bool,
+    reread: bool,
     // The comment of a codeless instruction whose test the block's closing branch carries.
     tail: Option<String>,
     // The control word whose default-mode test the `mode` local holds.
@@ -938,6 +960,7 @@ impl Emitter {
             checked: Vec::new(),
             rodata: !program.rodata.is_empty(),
             store_ahead: false,
+            reread: false,
             tail: None,
             mode: None,
             later: HashMap::new(),
@@ -1825,6 +1848,37 @@ impl Emitter {
         }
     }
 
+    // Whether `inline_float` takes a 32-bit op without a control word.
+    fn inlinable(&self, o: &Op) -> bool {
+        let Op::Float {
+            op,
+            bits: 32,
+            ref dst,
+            ref args,
+        } = *o
+        else {
+            return false;
+        };
+        if args.len() != op.operands(32) {
+            return false;
+        }
+        match op {
+            FloatOp::Add
+            | FloatOp::Sub
+            | FloatOp::Mul
+            | FloatOp::Div
+            | FloatOp::Sqrt
+            | FloatOp::Min
+            | FloatOp::Max
+            | FloatOp::Fma
+            | FloatOp::FromInt => self.words_out(dst, 1),
+            FloatOp::Widen => self.words_out(dst, 2),
+            FloatOp::Compare => dst.len() == 1,
+            FloatOp::Truncate => dst.len() == 2,
+            _ => false,
+        }
+    }
+
     fn words_out(&self, dst: &[Reg], w: usize) -> bool {
         dst.len() == w && dst.iter().all(|r| !self.temp[r.0 as usize])
     }
@@ -2214,6 +2268,9 @@ impl Emitter {
             fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
             fallback.push("fx = buffer.readf32(fb, 0)".to_string());
             rounded = self.round32(&words[0]);
+            if self.reread {
+                rounded.push("fx = buffer.readf32(fb, 0)".to_string());
+            }
         }
         lines.push(format!("if {condition} then"));
         lines.extend(fallback.into_iter().map(|l| format!("\t{l}")));
@@ -2224,6 +2281,11 @@ impl Emitter {
         lines.push("end".to_string());
         if dst.len() == 2 {
             self.keep(dst, lines);
+        } else if self.reread && self.double_names.len() < MAX_DOUBLES {
+            self.keep(dst, lines);
+            if let Some(d) = self.doubles.last_mut() {
+                d.dirty = false;
+            }
         }
     }
 
@@ -2516,6 +2578,7 @@ impl Emitter {
         let mut slot = (0, 0);
         for (i, o) in b.ops.iter().enumerate() {
             self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
+            self.reread = reread_later(o, &b.ops[i + 1..], |later| self.inlinable(later));
             let lines = match self.fused_compare(o, &b.ops[i + 1..], &b.term, &later) {
                 Some(lines) => Some(lines),
                 None => self.inline_float(o),
@@ -3708,6 +3771,58 @@ done:
         assert_eq!(out.matches("d32 = f64(s32, s33)").count(), 1, "{out}");
         assert!(out.contains("s40, s41 = words(d40)"), "{out}");
         assert!(out.contains("if fx ~= fx then"), "{out}");
+    }
+
+    #[test]
+    fn an_f32_result_read_again_stays_a_double() {
+        let r = |n| Value::Reg(Reg(n));
+        let f = |op, dst: u8, args: Vec<Value>| Op::Float {
+            op,
+            bits: 32,
+            dst: vec![Reg(dst)],
+            args,
+        };
+        let ops = vec![
+            f(FloatOp::Mul, 32, vec![r(34), r(36)]),
+            f(FloatOp::Add, 38, vec![r(38), r(32)]),
+            f(FloatOp::Add, 40, vec![r(40), r(36)]),
+        ];
+        let out = emit(&named(48, 0..0, ops), "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(
+            out.contains("buffer.writef32(fb, 0, fx)\n\t\t\t\t\ts32 = buffer.readu32(fb, 0)\n\t\t\t\t\tfx = buffer.readf32(fb, 0)\n\t\t\t\tend\n\t\t\t\tlocal d32 = fx\n"),
+            "{out}"
+        );
+        assert!(out.contains("fx = d38 + d32"), "{out}");
+        assert_eq!(
+            out.matches("buffer.writeu32(fb, 0, s32)").count(),
+            1,
+            "{out}"
+        );
+        assert_eq!(
+            out.matches("fx = buffer.readf32(fb, 0)\n\t\t\t\tend")
+                .count(),
+            1,
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn an_f32_result_only_a_runtime_call_reads_is_not_read_back() {
+        let r = |n| Value::Reg(Reg(n));
+        let f = |dst: u8, args: Vec<Value>| Op::Float {
+            op: FloatOp::Mul,
+            bits: 32,
+            dst: vec![Reg(dst)],
+            args,
+        };
+        let ops = vec![f(32, vec![r(34), r(36)]), f(48, vec![r(32), r(36)])];
+        let out = emit(&named(48, 48..50, ops), "f.s", &PLAIN);
+        assert!(
+            !out.contains("fx = buffer.readf32(fb, 0)\n\t\t\t\tend"),
+            "{out}"
+        );
     }
 
     #[test]

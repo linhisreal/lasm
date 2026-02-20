@@ -285,7 +285,8 @@ fn left(operand: String) -> String {
 }
 
 // A load checked as a store traps at the same address, unless a syscall or exit comes between.
-// Whether a later float op reads the one-word result of `op` before anything rewrites it.
+// Whether a later inline float op reads the one-word result of `op` before anything rewrites
+// it; other readers see the word, which is always written at once.
 fn reread_later(op: &Op, rest: &[Op], inline: impl Fn(&Op) -> bool) -> bool {
     let Op::Float { bits: 32, dst, .. } = op else {
         return false;
@@ -296,10 +297,11 @@ fn reread_later(op: &Op, rest: &[Op], inline: impl Fn(&Op) -> bool) -> bool {
     for later in rest {
         if let Op::Float { bits: 32, args, .. } = later
             && args.contains(&Value::Reg(word))
+            && inline(later)
         {
-            return inline(later);
+            return true;
         }
-        if later.writes().contains(&word) || later.reads().contains(&word) {
+        if later.writes().contains(&word) {
             return false;
         }
     }
@@ -3821,6 +3823,27 @@ done:
         let out = emit(&named(48, 48..50, ops), "f.s", &PLAIN);
         assert!(
             !out.contains("fx = buffer.readf32(fb, 0)\n\t\t\t\tend"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn an_f32_result_read_inline_after_a_runtime_call_stays_a_double() {
+        let r = |n| Value::Reg(Reg(n));
+        let f = |dst: u8, args: Vec<Value>| Op::Float {
+            op: FloatOp::Mul,
+            bits: 32,
+            dst: vec![Reg(dst)],
+            args,
+        };
+        let ops = vec![
+            f(32, vec![r(34), r(36)]),
+            f(48, vec![r(32), r(36)]),
+            f(38, vec![r(32), r(36)]),
+        ];
+        let out = emit(&named(48, 48..50, ops), "f.s", &PLAIN);
+        assert!(
+            out.contains("fx = buffer.readf32(fb, 0)\n\t\t\t\tend\n\t\t\t\tlocal d32 = fx"),
             "{out}"
         );
     }

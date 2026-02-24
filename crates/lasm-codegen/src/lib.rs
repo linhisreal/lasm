@@ -285,6 +285,22 @@ fn left(operand: String) -> String {
 }
 
 // A load checked as a store traps at the same address, unless a syscall or exit comes between.
+// How far `op` moves `base` when it adds a constant to it.
+fn step(op: &Op, base: Reg) -> Option<i64> {
+    match *op {
+        Op::Bin {
+            op: op @ (BinOp::Add | BinOp::Sub),
+            dst,
+            a: Value::Reg(a),
+            b: Value::Imm(c),
+        } if dst == base && a == base => {
+            let c = i64::from(c as i32);
+            Some(if op == BinOp::Add { c } else { -c })
+        }
+        _ => None,
+    }
+}
+
 // Whether a later inline float op reads the one-word result of `op` before anything rewrites
 // it; other readers see the word, which is always written at once.
 fn reread_later(op: &Op, rest: &[Op], inline: impl Fn(&Op) -> bool) -> bool {
@@ -1118,8 +1134,9 @@ impl Emitter {
         {
             return String::new();
         }
-        let mut accesses = vec![(base, offset, size)];
+        let mut accesses = vec![(base, i64::from(offset), size)];
         let mut written: Vec<Reg> = Vec::new();
+        let mut shift = 0;
         for op in rest {
             match *op {
                 Op::Source(_) => continue,
@@ -1138,10 +1155,15 @@ impl Emitter {
                     if written.contains(&b) || (self.rodata && matches!(op, Op::Store { .. })) {
                         break;
                     }
-                    accesses.push((b, offset, size));
+                    let moved = if b == base { shift } else { 0 };
+                    accesses.push((b, moved + i64::from(offset), size));
                 }
                 Op::Mov { .. } | Op::Bin { .. } | Op::Set { .. } | Op::Select { .. } => {}
                 _ => break,
+            }
+            if let Some(d) = step(op, base) {
+                shift += d;
+                continue;
             }
             let w = op.writes();
             if w.contains(&base) {
@@ -1153,13 +1175,11 @@ impl Emitter {
             accesses.pop();
         }
         let own = accesses.iter().filter(|a| a.0 == base);
-        let lo = own.clone().map(|a| i64::from(a.1)).min().unwrap_or(0);
-        let hi = own
-            .map(|a| i64::from(a.1) + i64::from(a.2))
-            .max()
-            .unwrap_or(0);
+        let lo = own.clone().map(|a| a.1).min().unwrap_or(0);
+        let hi = own.map(|a| a.1 + i64::from(a.2)).max().unwrap_or(0);
         let first = (i64::from(offset), i64::from(offset) + i64::from(size));
-        if (lo, hi) == first || hi - lo > i64::from(u32::MAX) {
+        let fits = |k: i64| i32::try_from(k).is_ok();
+        if (lo, hi) == first || !accesses.iter().all(|a| fits(a.1)) || !fits(hi - lo) {
             return String::new();
         }
         let mut seen = Vec::new();
@@ -2669,7 +2689,13 @@ impl Emitter {
                 }
             }
             let writes = o.writes();
-            self.checked.retain(|c| !writes.contains(&c.0));
+            self.checked.retain_mut(|c| match step(o, c.0) {
+                Some(d) => i32::try_from(i64::from(c.1) - d).is_ok_and(|k| {
+                    c.1 = k;
+                    true
+                }),
+                None => !writes.contains(&c.0),
+            });
             if matches!(self.mode, Some(Value::Reg(r)) if writes.contains(&r)) {
                 self.mode = None;
             }
@@ -3139,7 +3165,7 @@ done:
     fn accesses_off_one_base_share_a_span_check() {
         let src = "main:\n    sb a0, 28(sp)\n    sb a0, 27(sp)\n    sb a0, 22(sp)\n    lw a1, 24(sp)\n    addi sp, sp, 4\n    sw a1, 0(sp)\n    ret\n";
         let out = emit(&lasm_riscv::compile(src).unwrap(), "x.s", &PLAIN);
-        let guard = "if not span(sp, 22, 7) then\n\t\t\t\t\tat(sp, 28, 1)\n\t\t\t\t\tat(sp, 27, 1)\n\t\t\t\t\tat(sp, 22, 1)\n\t\t\t\t\tat(sp, 24, 4)\n\t\t\t\tend";
+        let guard = "if not span(sp, 4, 25) then\n\t\t\t\t\tat(sp, 28, 1)\n\t\t\t\t\tat(sp, 27, 1)\n\t\t\t\t\tat(sp, 22, 1)\n\t\t\t\t\tat(sp, 24, 4)\n\t\t\t\t\tat(sp, 4, 4)\n\t\t\t\tend";
         assert!(out.contains(guard), "{out}");
         assert!(out.contains("local span = rt.span"), "{out}");
         assert!(
@@ -3147,8 +3173,18 @@ done:
             "{out}"
         );
         assert!(out.contains("buffer.readu32(m, (sp + 24) % M)"), "{out}");
-        assert!(out.contains("at(sp, 0, 4)"), "{out}");
+        assert!(out.contains("buffer.writeu32(m, sp, a1)"), "{out}");
         assert_eq!(out.matches("span(").count(), 1, "{out}");
+    }
+
+    #[test]
+    fn a_span_follows_its_base_through_a_constant_step() {
+        let src = "main:\n    sw a0, 0(sp)\n    addi sp, sp, -4\n    sw a1, 0(sp)\n    ret\n";
+        let out = emit(&lasm_riscv::compile(src).unwrap(), "x.s", &PLAIN);
+        let guard = "if not span(sp, -4, 8) then\n\t\t\t\t\tat(sp, 0, 4)\n\t\t\t\t\tat(sp, -4, 4)\n\t\t\t\tend";
+        assert!(out.contains(guard), "{out}");
+        assert!(out.contains("buffer.writeu32(m, sp, r[11])"), "{out}");
+        assert_eq!(out.matches("at(").count(), 2, "{out}");
     }
 
     #[test]

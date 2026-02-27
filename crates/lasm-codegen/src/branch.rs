@@ -1,0 +1,234 @@
+use crate::emitter::Emitter;
+use lasm_ir::{BinOp, Cond, FloatOp, Op, Reg, Terminator, Value};
+
+/// A left comparison operand: `x :: number < y` would parse as a generic type.
+pub(crate) fn left(operand: String) -> String {
+    if operand.contains("::") {
+        format!("({operand})")
+    } else {
+        operand
+    }
+}
+
+// Where StyLua breaks a condition: before its comparison operator outside parentheses.
+pub(crate) fn comparison(test: &str) -> Option<usize> {
+    let mut depth = 0i32;
+    let bytes = test.as_bytes();
+    for (i, &c) in bytes.iter().enumerate() {
+        match c {
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            b' ' if depth == 0 => {
+                let rest = &test[i + 1..];
+                if ["== ", "~= ", "< ", "> ", "<= ", ">= "]
+                    .iter()
+                    .any(|op| rest.starts_with(op))
+                {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+// Reads of `r` until it is written again, the terminator and later pieces included if it isn't.
+pub(crate) fn reads_after(r: Reg, rest: &[Op], term: &Terminator, later: &[Reg]) -> usize {
+    let mut reads = 0;
+    for o in rest {
+        reads += o.reads().iter().filter(|&&x| x == r).count();
+        if o.writes().contains(&r) {
+            return reads;
+        }
+    }
+    reads
+        + term
+            .reads()
+            .iter()
+            .chain(later)
+            .filter(|&&x| x == r)
+            .count()
+}
+
+// Where the only read of `r` is, an op's index or None for the terminator, if no op before it
+// writes `r` or a register in `keep`.
+fn only_reader(
+    r: Reg,
+    keep: &[Reg],
+    rest: &[Op],
+    term: &Terminator,
+    later: &[Reg],
+) -> Option<Option<usize>> {
+    if reads_after(r, rest, term, later) != 1 {
+        return None;
+    }
+    for (k, o) in rest.iter().enumerate() {
+        if o.reads().contains(&r) {
+            return Some(Some(k));
+        }
+        if o.writes().iter().any(|w| *w == r || keep.contains(w)) {
+            return None;
+        }
+    }
+    term.reads().contains(&r).then_some(None)
+}
+
+fn branch_test(at: Option<usize>, rest: &[Op], term: &Terminator) -> Option<(Cond, Value, Value)> {
+    match (at, term) {
+        (Some(k), _) => match rest[k] {
+            Op::Exit { cond, a, b, .. } => Some((cond, a, b)),
+            _ => None,
+        },
+        (None, &Terminator::Branch { cond, a, b, .. }) => Some((cond, a, b)),
+        _ => None,
+    }
+}
+
+// A float compare only a branch reads: `code` is its result, `bit` the result's low bit if the
+// branch tests that, and the branch compares the doubles `x` and `y` itself.
+pub(crate) struct Fused {
+    pub(crate) code: Reg,
+    pub(crate) bit: Option<Reg>,
+    pub(crate) x: String,
+    pub(crate) y: String,
+}
+
+impl Fused {
+    // Codes are 0 greater, 1 less, 2 equal, 3 unordered, so each test is false for NaN where
+    // the flags say so.
+    fn test(&self, c: Cond, a: Value, b: Value) -> Option<String> {
+        let (x, y) = (&self.x, &self.y);
+        let Value::Reg(r) = a else { return None };
+        let test = match (Some(r) == self.bit, r == self.code, c, b) {
+            (true, _, Cond::Eq, Value::Imm(0)) => format!("{x} >= {y}"),
+            (true, _, Cond::Ne, Value::Imm(0)) => format!("not ({x} >= {y})"),
+            (false, true, Cond::Eq, Value::Imm(0)) => format!("{x} > {y}"),
+            (false, true, Cond::Ne, Value::Imm(0)) => format!("not ({x} > {y})"),
+            (false, true, Cond::Ltu, Value::Imm(2)) => format!("{x} < {y} or {x} > {y}"),
+            (false, true, Cond::Geu, Value::Imm(2)) => format!("not ({x} < {y} or {x} > {y})"),
+            _ => return None,
+        };
+        Some(test)
+    }
+}
+
+pub(crate) fn negate(test: &str) -> String {
+    let inner = test.strip_prefix("not (").and_then(|t| t.strip_suffix(')'));
+    let whole = inner.is_some_and(|t| {
+        t.chars()
+            .try_fold(0i32, |depth, c| match c {
+                '(' => Some(depth + 1),
+                ')' => (depth > 0).then(|| depth - 1),
+                _ => Some(depth),
+            })
+            .is_some()
+    });
+    match inner {
+        Some(t) if whole => t.to_string(),
+        _ => format!("not ({test})"),
+    }
+}
+
+impl Emitter {
+    pub(crate) fn cond(&mut self, c: Cond, a: Value, b: Value) -> String {
+        if let Some(test) = self.compare.as_ref().and_then(|f| f.test(c, a, b)) {
+            return test;
+        }
+        match c {
+            Cond::Eq => format!("{} == {}", self.value(a), self.value(b)),
+            Cond::Ne => format!("{} ~= {}", self.value(a), self.value(b)),
+            Cond::Lt => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("{} < {b}", left(a))
+            }
+            Cond::Ge => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("{} >= {b}", left(a))
+            }
+            Cond::Ltu => format!("{} < {}", self.value(a), self.value(b)),
+            Cond::Geu => format!("{} >= {}", self.value(a), self.value(b)),
+            Cond::Gt => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("{} > {b}", left(a))
+            }
+            Cond::Le => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("{} <= {b}", left(a))
+            }
+            Cond::Gtu => format!("{} > {}", self.value(a), self.value(b)),
+            Cond::Leu => format!("{} <= {}", self.value(a), self.value(b)),
+        }
+    }
+
+    // A compare whose code only a branch tests, alone or through its low bit, writes no code.
+    pub(crate) fn fused_compare(
+        &mut self,
+        o: &Op,
+        rest: &[Op],
+        term: &Terminator,
+        later: &[Reg],
+    ) -> Option<Vec<String>> {
+        let Op::Float {
+            op: FloatOp::Compare,
+            bits: bits @ (32 | 64),
+            ref dst,
+            ref args,
+        } = *o
+        else {
+            return None;
+        };
+        let [code] = dst[..] else { return None };
+        if args.len() != FloatOp::Compare.operands(bits) || !self.temp[code.0 as usize] {
+            return None;
+        }
+        let keep: Vec<Reg> = args
+            .iter()
+            .filter_map(|v| match v {
+                Value::Reg(r) => Some(*r),
+                Value::Imm(_) => None,
+            })
+            .collect();
+        let probe = Fused {
+            code,
+            bit: None,
+            x: String::new(),
+            y: String::new(),
+        };
+        let at = only_reader(code, &keep, rest, term, later)?;
+        let bit = match at.map(|k| &rest[k]) {
+            Some(&Op::Bin {
+                op: BinOp::And,
+                dst: bit,
+                a,
+                b: Value::Imm(1),
+            }) if a == Value::Reg(code) && self.temp[bit.0 as usize] && bit != code => {
+                let k = at.unwrap_or_default() + 1;
+                let at = only_reader(bit, &keep, &rest[k..], term, later)?;
+                let (c, a, b) = branch_test(at, &rest[k..], term)?;
+                let probe = Fused {
+                    bit: Some(bit),
+                    ..probe
+                };
+                probe.test(c, a, b)?;
+                Some(bit)
+            }
+            _ => {
+                let (c, a, b) = branch_test(at, rest, term)?;
+                probe.test(c, a, b)?;
+                None
+            }
+        };
+        let w = if bits == 64 { 2 } else { 1 };
+        let mut lines = Vec::new();
+        let names = self.operands(args, w, &mut lines)?;
+        self.forget(&[code], &mut lines);
+        self.compare = Some(Fused {
+            code,
+            bit,
+            x: names[0].clone(),
+            y: names[1].clone(),
+        });
+        Some(lines)
+    }
+}

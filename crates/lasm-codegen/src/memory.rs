@@ -1,0 +1,218 @@
+use std::fmt::Write;
+
+use crate::branch::reads_after;
+use crate::emitter::Emitter;
+use lasm_ir::{BinOp, Op, Reg, Terminator, Value};
+
+// How far `op` moves `base` when it adds a constant to it.
+pub(crate) fn step(op: &Op, base: Reg) -> Option<i64> {
+    match *op {
+        Op::Bin {
+            op: op @ (BinOp::Add | BinOp::Sub),
+            dst,
+            a: Value::Reg(a),
+            b: Value::Imm(c),
+        } if dst == base && a == base => {
+            let c = i64::from(c as i32);
+            Some(if op == BinOp::Add { c } else { -c })
+        }
+        _ => None,
+    }
+}
+
+// A load checked as a store traps at the same address, unless a syscall or exit comes between.
+pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
+    let Op::Load {
+        dst,
+        base,
+        offset,
+        size,
+        ..
+    } = *load
+    else {
+        return false;
+    };
+    if dst == base {
+        return false;
+    }
+    for op in rest {
+        match *op {
+            Op::Syscall { .. } | Op::Exit { .. } | Op::Trap(_) => return false,
+            Op::Store {
+                base: b,
+                offset: k,
+                size: n,
+                ..
+            } if b == base
+                && offset <= k
+                && i64::from(k) + i64::from(n) <= i64::from(offset) + i64::from(size) =>
+            {
+                return true;
+            }
+            _ if op.writes().contains(&base) => return false,
+            _ => {}
+        }
+    }
+    false
+}
+
+impl Emitter {
+    // `at` wraps base + offset itself, so a temp sum read only as the next address needs no
+    // `% M` and no local.
+    pub(crate) fn address_sum(
+        &mut self,
+        o: &Op,
+        rest: &[Op],
+        term: &Terminator,
+        later: &[Reg],
+    ) -> Option<(Reg, String)> {
+        let Op::Bin {
+            op: op @ (BinOp::Add | BinOp::Sub),
+            dst,
+            a,
+            b,
+        } = *o
+        else {
+            return None;
+        };
+        let next = rest.iter().find(|o| !matches!(o, Op::Source(_)))?;
+        let feeds = match *next {
+            Op::Load { base, .. } => base == dst,
+            Op::Store { base, src, .. } => base == dst && src != Value::Reg(dst),
+            _ => false,
+        };
+        if !self.temp[dst.0 as usize] || !feeds || reads_after(dst, rest, term, later) != 1 {
+            return None;
+        }
+        let modulo = self.uses.modulo;
+        let sum = self.bin(op, a, b);
+        self.uses.modulo = modulo;
+        let sum = sum.strip_prefix('(')?.strip_suffix(") % M")?;
+        Some((dst, sum.to_string()))
+    }
+
+    fn proven(&self, base: Reg, offset: i32, size: u8, store: bool) -> bool {
+        self.checked.iter().any(|&(b, k, s, w)| {
+            b == base
+                && (w || !store)
+                && k <= offset
+                && i64::from(offset) + i64::from(size) <= i64::from(k) + i64::from(s)
+        })
+    }
+
+    // The accesses off one base up to the next change of it, or anything else that can trap or
+    // leave, checked as one range; if that fails, every access's own check runs in order, those
+    // off other bases included, so the first to fault traps as it would have.
+    pub(crate) fn span_guard(&mut self, o: &Op, rest: &[Op]) -> String {
+        let (base, offset, size, store) = match *o {
+            Op::Load {
+                base, offset, size, ..
+            } => (base, offset, size, false),
+            Op::Store {
+                base, offset, size, ..
+            } => (base, offset, size, true),
+            _ => return String::new(),
+        };
+        if (store && self.rodata)
+            || self.fused.as_ref().is_some_and(|(r, _)| *r == base)
+            || self.proven(base, offset, size, store && self.rodata)
+        {
+            return String::new();
+        }
+        let mut accesses = vec![(base, i64::from(offset), size)];
+        let mut written: Vec<Reg> = Vec::new();
+        let mut shift = 0;
+        for op in rest {
+            match *op {
+                Op::Source(_) => continue,
+                Op::Load {
+                    base: b,
+                    offset,
+                    size,
+                    ..
+                }
+                | Op::Store {
+                    base: b,
+                    offset,
+                    size,
+                    ..
+                } => {
+                    if written.contains(&b) || (self.rodata && matches!(op, Op::Store { .. })) {
+                        break;
+                    }
+                    let moved = if b == base { shift } else { 0 };
+                    accesses.push((b, moved + i64::from(offset), size));
+                }
+                Op::Mov { .. } | Op::Bin { .. } | Op::Set { .. } | Op::Select { .. } => {}
+                _ => break,
+            }
+            if let Some(d) = step(op, base) {
+                shift += d;
+                continue;
+            }
+            let w = op.writes();
+            if w.contains(&base) {
+                break;
+            }
+            written.extend(w);
+        }
+        while accesses.last().is_some_and(|a| a.0 != base) {
+            accesses.pop();
+        }
+        let own = accesses.iter().filter(|a| a.0 == base);
+        let lo = own.clone().map(|a| a.1).min().unwrap_or(0);
+        let hi = own.map(|a| a.1 + i64::from(a.2)).max().unwrap_or(0);
+        let first = (i64::from(offset), i64::from(offset) + i64::from(size));
+        let fits = |k: i64| i32::try_from(k).is_ok();
+        if (lo, hi) == first || !accesses.iter().all(|a| fits(a.1)) || !fits(hi - lo) {
+            return String::new();
+        }
+        let mut seen = Vec::new();
+        accesses.retain(|a| {
+            let new = !seen.contains(a);
+            seen.push(*a);
+            new
+        });
+        let name = self.reg(base);
+        self.uses.span = true;
+        self.uses.at = true;
+        let mut guard = format!("if not span({name}, {lo}, {}) then", hi - lo);
+        for (b, k, n) in accesses {
+            let b = self.reg(b);
+            let _ = write!(guard, "\n\t\t\t\t\tat({b}, {k}, {n})");
+        }
+        guard.push_str("\n\t\t\t\tend\n\t\t\t\t");
+        self.checked
+            .push((base, lo as i32, (hi - lo) as u32, false));
+        guard
+    }
+
+    // A store into .rodata must trap, so a range checked for a load proves no store.
+    pub(crate) fn address(&mut self, base: Reg, offset: i32, size: u8, store: bool) -> String {
+        let store = store && self.rodata;
+        if let Some((_, sum)) = self.fused.take_if(|(r, _)| *r == base) {
+            if store {
+                self.uses.at_store = true;
+                return format!("atStore({sum}, {offset}, {size})");
+            }
+            self.uses.at = true;
+            return format!("at({sum}, {offset}, {size})");
+        }
+        let proven = self.proven(base, offset, size, store);
+        let name = self.reg(base);
+        if proven {
+            return match offset {
+                0 => name,
+                o if o < 0 => self.wrap(format!("{name} - {}", o.unsigned_abs())),
+                o => self.wrap(format!("{name} + {o}")),
+            };
+        }
+        self.checked.push((base, offset, size.into(), store));
+        if store {
+            self.uses.at_store = true;
+            return format!("atStore({name}, {offset}, {size})");
+        }
+        self.uses.at = true;
+        format!("at({name}, {offset}, {size})")
+    }
+}

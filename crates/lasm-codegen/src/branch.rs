@@ -1,5 +1,6 @@
-use crate::emitter::Emitter;
 use lasm_ir::{BinOp, Cond, FloatOp, Op, Reg, Terminator, Value};
+
+use crate::emitter::Emitter;
 
 /// A left comparison operand: `x :: number < y` would parse as a generic type.
 pub(crate) fn left(operand: String) -> String {

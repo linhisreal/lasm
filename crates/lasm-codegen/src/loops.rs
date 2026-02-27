@@ -1,16 +1,16 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
+use lasm_ir::{Addr, Block, FloatOp, Op, Program, Reg, Source, Terminator, Value};
+
 use crate::addr;
 use crate::emitter::Emitter;
 use crate::float::{Double, Leaves, MAX_DOUBLES, controlled_inline};
-use lasm_ir::{Addr, Block, FloatOp, Op, Program, Reg, Source, Terminator, Value};
 
 // A block that jumps to itself turns at most this many times per call and returns its turns.
 pub(crate) const LOOP_BUDGET: u32 = 64;
 
 const REGION_BLOCKS: usize = 16;
-
 const REGION_OPS: usize = 600;
 
 pub(crate) fn targets(b: &Block) -> Vec<Addr> {

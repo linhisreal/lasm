@@ -1,5 +1,6 @@
-use crate::emitter::Emitter;
 use lasm_ir::{FloatOp, Op, Reg, Value};
+
+use crate::emitter::Emitter;
 
 // Whether a later inline float op reads the one-word result of `op` before anything rewrites
 // it; other readers see the word, which is always written at once.

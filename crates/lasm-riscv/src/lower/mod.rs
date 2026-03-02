@@ -13,7 +13,7 @@ use lasm_ir::{
 };
 
 use crate::ext::FIRST_TEMP;
-use crate::parser::{ABI, FABI, Item, ItemKind, Operand};
+use crate::parser::{ABI, Arg, Expr, FABI, Instruction, Item, ItemKind, Operand};
 use blocks::BlockBuilder;
 use data::{bss_directive, data_directive, text_directive};
 use labels::{resolve_local_labels, taken};
@@ -72,7 +72,7 @@ pub fn lower(
                     fcsr,
                     doubles,
                 };
-                if name == "comm" || name == "lcomm" {
+                if name == ".comm" || name == ".lcomm" {
                     bss_size = common(&ctx, args, bss_size)?.1;
                     continue;
                 }
@@ -83,7 +83,7 @@ pub fn lower(
                     Section::Drop => {}
                 }
             }
-            ItemKind::Instr { mnemonic, operands } => {
+            ItemKind::Instr(Instruction { mnemonic, operands }) => {
                 if section != Section::Text {
                     return Err(Diagnostic::new(
                         item.line,
@@ -203,7 +203,7 @@ const END_OF_TEXT: &str = ".end_of_text";
 
 // Programs that never read or set the float CSRs round to nearest and skip tracking exceptions.
 fn touches_fcsr(item: &Item) -> bool {
-    let ItemKind::Instr { mnemonic, operands } = &item.kind else {
+    let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
         return false;
     };
     if matches!(
@@ -616,17 +616,29 @@ impl Ctx<'_> {
             })
     }
 
-    fn data_value(&self, index: usize, arg: &Operand) -> Result<i64, Diagnostic> {
+    fn data_value(&self, index: usize, arg: &Arg) -> Result<i64, Diagnostic> {
         match arg {
-            Operand::Imm(v) => Ok(*v),
-            Operand::Sym(name, offset) => Ok(self.symbol(index, name, *offset)? as i64),
+            Arg::Expr(Expr {
+                sym: None,
+                minus: None,
+                offset,
+            }) => Ok(*offset),
+            Arg::Expr(Expr {
+                sym: Some(name),
+                minus: None,
+                offset,
+            }) => Ok(self.symbol(index, name, *offset)? as i64),
             _ => Err(self.error_at(index, "expected a number or symbol")),
         }
     }
 
-    fn count(&self, args: &[Operand]) -> Result<u32, Diagnostic> {
+    fn count(&self, args: &[Arg]) -> Result<u32, Diagnostic> {
         match args.first() {
-            Some(Operand::Imm(v)) if (0..=0x1000_0000).contains(v) => Ok(*v as u32),
+            Some(Arg::Expr(Expr {
+                sym: None,
+                minus: None,
+                offset,
+            })) if (0..=0x1000_0000).contains(offset) => Ok(*offset as u32),
             _ => Err(self.error_at(0, "expected a non-negative size")),
         }
     }
@@ -639,7 +651,7 @@ impl Ctx<'_> {
         if counts.contains(&operands.len()) {
             return Ok(());
         }
-        let ItemKind::Instr { mnemonic, .. } = &self.item.kind else {
+        let ItemKind::Instr(Instruction { mnemonic, .. }) = &self.item.kind else {
             unreachable!()
         };
         let expected = counts

@@ -221,6 +221,7 @@ dependencies = [
 name = "lasm-riscv"
 version = "0.1.0"
 dependencies = [
+ "lasm-asm",
  "lasm-ir",
  "thiserror",
 ]

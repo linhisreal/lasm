@@ -104,6 +104,7 @@ AT&T syntax by default; `.intel_syntax noprefix` switches to Intel and `.att_syn
 
 ```
 crates/lasm-ir       shared IR and error type
+crates/lasm-asm      line type and assembler groundwork every ISA parses into
 crates/lasm-riscv    RISC-V parser and lowering
 crates/lasm-x86      x86-64 parser (AT&T and Intel) and lowering
 crates/lasm-codegen  IR to Luau

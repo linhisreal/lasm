@@ -5,7 +5,7 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 use super::data::{MAX_SECTION_SIZE, alignment, bss_directive, data_directive, text_directive};
 use super::string::{Repeat, string_op};
 use super::{END_OF_TEXT, err, resolve};
-use crate::parser::{Arg, Expr, Item, ItemKind};
+use crate::parser::{Arg, Expr, Instruction, Item, ItemKind};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Section {
@@ -201,7 +201,7 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                     block_starts.insert(pc);
                 }
             }
-            ItemKind::Instr { mnemonic, .. } => {
+            ItemKind::Instr(Instruction { mnemonic, .. }) => {
                 if section != Section::Text {
                     return Err(err(item, "instructions belong in .text"));
                 }

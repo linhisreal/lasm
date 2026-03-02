@@ -16,7 +16,7 @@ use lasm_ir::{
 };
 
 use crate::flags;
-use crate::parser::{Expr, Item, ItemKind, Mem, Operand, RegRef};
+use crate::parser::{Expr, Instruction, Item, ItemKind, Mem, Operand, RegRef};
 use crate::sse;
 use blocks::BlockBuilder;
 use data::data_directive;
@@ -141,7 +141,7 @@ fn emit(
     let plan = flags::analyze(items)?;
     let uses = |name: &dyn Fn(&str) -> bool| {
         (items.iter())
-            .any(|item| matches!(&item.kind, ItemKind::Instr { mnemonic, .. } if name(mnemonic)))
+            .any(|item| matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, .. }) if name(mnemonic)))
     };
     let mxcsr = uses(&|m| m.ends_with("mxcsr"));
     let direction = uses(&|m| m == "std");
@@ -150,7 +150,7 @@ fn emit(
         .iter()
         .map(|item| {
             let pc = next_pc;
-            if matches!(item.kind, ItemKind::Instr { .. }) {
+            if matches!(item.kind, ItemKind::Instr(Instruction { .. })) {
                 next_pc += 4;
             }
             pc
@@ -189,12 +189,12 @@ fn emit(
                 let resolve = |e: &Expr| resolve(symbols, e, here);
                 data_directive(item, name, args, out, &resolve)?;
             }
-            ItemKind::Instr {
+            ItemKind::Instr(Instruction {
                 mnemonic,
                 size,
                 src_size,
                 operands,
-            } => {
+            }) => {
                 if layout.block_starts.contains(&pc) {
                     builder.split(pc);
                     proven.clear();

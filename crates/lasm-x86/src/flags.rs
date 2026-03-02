@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 
 use crate::lower::{Lowerer, Repeat};
-use crate::parser::{Expr, Item, ItemKind, Operand};
+use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
 
 const SLOTS: u8 = 96;
 
@@ -91,12 +91,12 @@ enum Count {
 }
 
 fn shift_count(item: &Item) -> Count {
-    let ItemKind::Instr {
+    let ItemKind::Instr(Instruction {
         mnemonic,
         size,
         operands,
         ..
-    } = &item.kind
+    }) = &item.kind
     else {
         return Count::Other;
     };
@@ -136,7 +136,7 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
                 continue;
             }
             ItemKind::Directive { .. } => continue,
-            ItemKind::Instr { mnemonic, .. } => mnemonic.as_str(),
+            ItemKind::Instr(Instruction { mnemonic, .. }) => mnemonic.as_str(),
         };
         if reads_flags(mnemonic) && current.is_none() {
             plan.saved.insert(index);
@@ -256,9 +256,9 @@ fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
     let mut points = Vec::new();
     for (index, item) in items.iter().enumerate() {
         let mut next = vec![index + 1];
-        if let ItemKind::Instr {
+        if let ItemKind::Instr(Instruction {
             mnemonic, operands, ..
-        } = &item.kind
+        }) = &item.kind
         {
             let target = match operands.first() {
                 Some(Operand::Target(Expr {
@@ -295,7 +295,7 @@ fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
         preds[label].push(anywhere);
     }
     let passes = |index: usize| match items.get(index).map(|item| &item.kind) {
-        Some(ItemKind::Instr { mnemonic, .. }) if producer(mnemonic).is_some() => {
+        Some(ItemKind::Instr(Instruction { mnemonic, .. })) if producer(mnemonic).is_some() => {
             keeps(mnemonic)
                 || repeated(mnemonic)
                 || !matches!(shift_count(&items[index]), Count::Other)
@@ -320,7 +320,7 @@ fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
     (0..n)
         .filter(|&i| live_out[i])
         .filter(|&i| match &items[i].kind {
-            ItemKind::Instr { mnemonic, .. } => {
+            ItemKind::Instr(Instruction { mnemonic, .. }) => {
                 producer(mnemonic).is_some() && !matches!(shift_count(&items[i]), Count::Zero)
             }
             _ => false,
@@ -338,7 +338,7 @@ fn keeps(mnemonic: &str) -> bool {
 
 fn producer_mnemonic(items: &[Item], index: usize) -> &str {
     match &items[index].kind {
-        ItemKind::Instr { mnemonic, .. } => mnemonic,
+        ItemKind::Instr(Instruction { mnemonic, .. }) => mnemonic,
         _ => "",
     }
 }

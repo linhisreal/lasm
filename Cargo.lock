@@ -197,6 +197,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "lasm-asm"
+version = "0.1.0"
+
+[[package]]
 name = "lasm-codegen"
 version = "0.1.0"
 dependencies = [
@@ -225,6 +229,7 @@ dependencies = [
 name = "lasm-x86"
 version = "0.1.0"
 dependencies = [
+ "lasm-asm",
  "lasm-ir",
 ]
 

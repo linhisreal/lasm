@@ -1,0 +1,705 @@
+use lasm_ir::{Block, Cond, Op, Reg, Terminator, Value};
+
+use crate::compile;
+
+fn code(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
+    let mut p = compile(src)?;
+    for b in &mut p.blocks {
+        b.ops.retain(|o| !matches!(o, Op::Source(_)));
+    }
+    Ok(p)
+}
+
+#[test]
+fn straight_line_is_one_block() {
+    let p = code("main: li a0, 1\naddi a0, a0, 2\nret").unwrap();
+    assert_eq!(p.blocks.len(), 1);
+    assert_eq!(p.blocks[0].addr, 0x8000_0000);
+    assert_eq!(p.blocks[0].ops.len(), 2);
+    assert_eq!(
+        p.blocks[0].term,
+        Terminator::JumpIndirect {
+            base: Reg(1),
+            offset: 0,
+            link: None
+        }
+    );
+}
+
+#[test]
+fn x0_writes_dropped() {
+    let p = code("addi x0, x0, 5\nmv a0, x0").unwrap();
+    assert_eq!(
+        p.blocks[0].ops,
+        vec![Op::Mov {
+            dst: Reg(10),
+            src: Value::Imm(0)
+        }]
+    );
+}
+
+#[test]
+fn branch_splits_blocks() {
+    let p = code("loop: addi t0, t0, -1\nbnez t0, loop\nret").unwrap();
+    assert_eq!(p.blocks.len(), 2);
+    assert_eq!(
+        p.blocks[0].term,
+        Terminator::Branch {
+            cond: Cond::Ne,
+            a: Value::Reg(Reg(5)),
+            b: Value::Imm(0),
+            target: 0x8000_0000,
+            fallthrough: 0x8000_0008,
+        }
+    );
+    assert_eq!(p.blocks[1].addr, 0x8000_0008);
+}
+
+#[test]
+fn call_sets_return_address() {
+    let p = code("main: call f\nret\nf: ret").unwrap();
+    assert_eq!(
+        p.blocks[0],
+        Block {
+            addr: 0x8000_0000,
+            ops: vec![Op::Mov {
+                dst: Reg(1),
+                src: Value::Imm(0x8000_0004)
+            }],
+            term: Terminator::Jump(0x8000_0008),
+        }
+    );
+}
+
+#[test]
+fn la_and_data() {
+    let p = code(".data\nmsg: .asciz \"hi\"\n.text\nmain: la a0, msg").unwrap();
+    assert_eq!(p.data, b"hi\0");
+    assert_eq!(
+        p.blocks[0].ops,
+        vec![Op::Mov {
+            dst: Reg(10),
+            src: Value::Imm(0x1000)
+        }]
+    );
+}
+
+#[test]
+fn hi_lo_resolve() {
+    let src = ".data\n.zero 0x800\nx: .word 1\n.text\nlui a0, %hi(x)\naddi a0, a0, %lo(x)";
+    let p = code(src).unwrap();
+    assert_eq!(
+        p.blocks[0].ops[0],
+        Op::Mov {
+            dst: Reg(10),
+            src: Value::Imm(0x2000)
+        }
+    );
+    let Op::Bin { b, .. } = p.blocks[0].ops[1] else {
+        panic!()
+    };
+    assert_eq!(b, Value::Imm(0xFFFF_F800));
+}
+
+#[test]
+fn undefined_label_errors() {
+    let err = code("j nowhere").unwrap_err();
+    assert_eq!((err.line, err.col), (1, 3));
+}
+
+#[test]
+fn unknown_mnemonic_errors() {
+    let err = code("frob a0").unwrap_err();
+    assert_eq!((err.line, err.col), (1, 1));
+    assert!(err.message.contains("frob"), "{}", err.message);
+}
+
+#[test]
+fn addi_range_errors() {
+    let err = code("addi a0, a0, 2048").unwrap_err();
+    assert_eq!((err.line, err.col), (1, 14));
+}
+
+#[test]
+fn wrong_operand_count_errors() {
+    let err = code("add a0, a1").unwrap_err();
+    assert_eq!((err.line, err.col), (1, 1));
+}
+
+#[test]
+fn final_branch_falls_into_end_of_text() {
+    let p = code("main: bnez zero, main").unwrap();
+    let last = p.blocks.last().unwrap();
+    assert_eq!(
+        (last.addr, &last.term),
+        (0x8000_0004, &Terminator::EndOfText)
+    );
+}
+
+#[test]
+fn float_data_directives() {
+    let p = code(".data\nx: .double 1.5\ny: .float -0.25, 3\n.text\nmain:\nret").unwrap();
+    let mut want = 1.5f64.to_le_bytes().to_vec();
+    want.extend((-0.25f32).to_le_bytes());
+    want.extend(3.0f32.to_le_bytes());
+    assert_eq!(p.data, want);
+}
+
+#[test]
+fn compiler_data_directives() {
+    let src = "\t.section \".note.GNU-stack\",\"\",@progbits\nignored: .word 9\n\
+        \t.section .rodata.str1.1,\"aMS\",@progbits,1\ns: .asciz \"\\001\\b\\0007\"\n\
+        .data\nq: .quad 0x8000000000000001, -2, s\n.4byte 3\n.2byte 4\n\
+        .section .sbss,\"aw\",@nobits\nz: .quad 0\n.comm c, 8, 8\n\
+        .text\nmain: la a0, c\nla a1, z";
+    let p = code(src).unwrap();
+    let mut want = vec![1, 8, 0, b'7', 0];
+    want.extend(0x8000_0000_0000_0001u64.to_le_bytes());
+    want.extend((-2i64).to_le_bytes());
+    want.extend(0x1000u64.to_le_bytes());
+    want.extend([3, 0, 0, 0, 4, 0]);
+    assert_eq!(p.data, want);
+    assert_eq!(p.bss_size, 16);
+    let bss = 0x1000 + want.len() as u32;
+    assert_eq!(
+        p.blocks[0].ops,
+        vec![
+            Op::Mov {
+                dst: Reg(10),
+                src: Value::Imm(bss + 8)
+            },
+            Op::Mov {
+                dst: Reg(11),
+                src: Value::Imm(bss)
+            },
+        ]
+    );
+    assert!(code(".comm c, 4\n.comm c, 4").is_err());
+}
+
+#[test]
+fn pcrel_resolves_against_the_auipc() {
+    let src = ".data\n.zero 0x7F0\nx: .word 1\n.text\nmain: nop\n\
+        1: auipc a0, %pcrel_hi(x)\naddi a0, a0, %pcrel_lo(1b)\nlw a1, %pcrel_lo(1b)(a0)";
+    let p = code(src).unwrap();
+    let ops: Vec<_> = p.blocks.iter().flat_map(|b| &b.ops).collect();
+    let target = 0x17F0u32.wrapping_sub(0x8000_0004);
+    let hi = target.wrapping_add(0x800) & !0xFFF;
+    assert_eq!(
+        *ops[0],
+        Op::Mov {
+            dst: Reg(10),
+            src: Value::Imm(0x8000_0004u32.wrapping_add(hi))
+        }
+    );
+    let Op::Bin { b, .. } = ops[1] else { panic!() };
+    assert_eq!(
+        0x8000_0004u32.wrapping_add(hi).wrapping_add(match b {
+            Value::Imm(v) => *v,
+            _ => panic!(),
+        }),
+        0x17F0
+    );
+    assert!(code("main: addi a0, a0, %pcrel_lo(main)").is_err());
+}
+
+#[test]
+fn data_values_must_fit() {
+    let err = code(".data\n.byte 1, 300").unwrap_err();
+    assert_eq!((err.line, err.col), (2, 10));
+    assert!(code(".data\n.half 70000").is_err());
+    assert!(code(".data\n.word 0x100000000").is_err());
+    let p = code(".data\n.byte -1, 255\n.half -32768, 65535").unwrap();
+    assert_eq!(p.data, [0xFF, 0xFF, 0x00, 0x80, 0xFF, 0xFF]);
+}
+
+#[test]
+fn symbol_offsets_resolve() {
+    let src = ".data\nmsg: .ascii \"hello\"\n.word msg+4\n.text\nla a0, msg+1\n\
+               lui a1, %hi(msg+2)\naddi a1, a1, %lo(msg-1)";
+    let p = code(src).unwrap();
+    assert_eq!(&p.data[5..], &0x1004u32.to_le_bytes());
+    assert_eq!(
+        p.blocks[0].ops[0],
+        Op::Mov {
+            dst: Reg(10),
+            src: Value::Imm(0x1001)
+        }
+    );
+    assert_eq!(
+        p.blocks[0].ops[1],
+        Op::Mov {
+            dst: Reg(11),
+            src: Value::Imm(0x1000)
+        }
+    );
+    let Op::Bin { b, .. } = p.blocks[0].ops[2] else {
+        panic!()
+    };
+    assert_eq!(b, Value::Imm(0xFFFF_FFFF));
+}
+
+#[test]
+fn numeric_local_labels_resolve() {
+    let p = code("1: addi t0, t0, -1\nbnez t0, 1b\nj 1f\n1: ret").unwrap();
+    let Terminator::Branch { target, .. } = p.blocks[0].term else {
+        panic!()
+    };
+    assert_eq!(target, 0x8000_0000);
+    assert_eq!(p.blocks[1].term, Terminator::Jump(0x8000_000C));
+}
+
+#[test]
+fn missing_local_label_errors() {
+    let err = code("1: nop\nj 1f").unwrap_err();
+    assert_eq!((err.line, err.col), (2, 3));
+}
+
+#[test]
+fn oversized_bss_errors() {
+    let src = ".bss\n".to_string() + &".zero 0x10000000\n".repeat(16);
+    let err = code(&src).unwrap_err();
+    assert!(err.message.contains("too large"), "{}", err.message);
+}
+
+#[test]
+fn jalr_links_after_reading_target() {
+    let p = code("jalr ra, 0(ra)").unwrap();
+    assert_eq!(
+        p.blocks[0].term,
+        Terminator::JumpIndirect {
+            base: Reg(1),
+            offset: 0,
+            link: Some((Reg(1), 0x8000_0004))
+        }
+    );
+}
+
+#[test]
+fn syscall_lists_abi_registers() {
+    let p = compile("main: mv a7, a0\necall\nret").unwrap();
+    let call = p.blocks[0].ops.iter().find_map(|o| match o {
+        Op::Syscall { reads, writes } => Some((reads.clone(), writes.clone())),
+        _ => None,
+    });
+    let regs = |s: &[u8]| s.iter().map(|&r| Reg(r)).collect::<Vec<_>>();
+    assert_eq!(
+        call,
+        Some((regs(&[10, 11, 12, 13, 14, 15, 17]), regs(&[10])))
+    );
+}
+
+#[test]
+fn slots_are_named() {
+    let p = compile("main: ret").unwrap();
+    let names: Vec<&str> = p.slots.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names[..3], ["zero", "ra", "sp"]);
+    assert_eq!(names[10], "a0");
+    assert_eq!(names[31], "t6");
+    assert_eq!(names[32..34], ["ft0_0", "ft0_1"]);
+    assert_eq!(
+        names[96..102],
+        [
+            "fflags",
+            "frm",
+            "control",
+            "reservation",
+            "instret",
+            "instreth"
+        ]
+    );
+    assert_eq!(p.slots[102].kind, lasm_ir::SlotKind::Temp);
+    assert_eq!(p.slots.len(), 256);
+    assert_eq!(p.exit, Reg(10));
+}
+
+#[test]
+fn text_labels_are_recorded() {
+    let p = compile(".data\nx: .word 1\n.text\nmain:\nnop\n1: j 1b").unwrap();
+    assert_eq!(
+        p.labels,
+        [
+            (0x8000_0000, "main".to_string()),
+            (0x8000_0004, "1".to_string())
+        ]
+    );
+}
+
+#[test]
+fn labels_named_outside_jumps_are_taken() {
+    let p = compile(
+        ".data\nt: .word two\n.text\nmain:\nj one\none:\nlui t0, %hi(three)\ntwo:\nbeqz t0, one\nthree:\nret",
+    )
+    .unwrap();
+    assert_eq!(p.taken, [0x8000_0008, 0x8000_000C]);
+}
+
+#[test]
+fn sources_mark_each_instruction() {
+    let p = compile("main:\n\taddi\ta0, a0, 1\n  ret").unwrap();
+    let first = p.sources.first().unwrap();
+    assert_eq!((first.addr, first.line), (0x8000_0000, 2));
+    assert_eq!(first.text, "addi a0, a0, 1");
+    assert_eq!(p.blocks[0].ops[0], Op::Source(0));
+}
+
+#[test]
+fn every_program_passes_the_checker() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/programs");
+    let mut count = 0;
+    for entry in std::fs::read_dir(root).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|x| x != "s") {
+            continue;
+        }
+        let p = compile(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        lasm_ir::check::check(&p).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        count += 1;
+    }
+    assert!(count > 0);
+}
+
+#[test]
+fn instructions_are_described() {
+    let note = |instr: &str| {
+        let p = compile(&format!("main:\n{instr}\nl: ret\n.data\nx: .word 0")).unwrap();
+        p.sources[0].note.clone()
+    };
+    for (instr, want) in [
+        ("addi a0, a0, 1", "a0 = a0 + 1"),
+        ("add a0, a1, a2", "a0 = a1 + a2"),
+        ("sub t0, t1, t2", "t0 = t1 - t2"),
+        ("mul a0, a0, a1", "a0 = a0 * a1"),
+        ("slli a0, a1, 2", "a0 = a1 << 2"),
+        ("srai a0, a1, 2", "a0 = a1 >> 2 (signed)"),
+        ("li a7, 64", "a7 = 64"),
+        ("mv a0, s1", "a0 = s1"),
+        ("la a1, x", "a1 = &x"),
+        ("lw a0, 8(sp)", "a0 = [sp + 8]"),
+        ("sw a0, -4(sp)", "[sp - 4] = a0"),
+        ("beq a0, zero, l", "if a0 == zero goto l"),
+        ("bltu a0, a1, l", "if a0 < a1 (unsigned) goto l"),
+        ("j l", "goto l"),
+        ("call l", "call l"),
+        ("ret", "return"),
+        ("ecall", "syscall a7"),
+    ] {
+        assert_eq!(note(instr).as_deref(), Some(want), "{instr}");
+    }
+}
+
+#[test]
+fn optimize_folds_upper_and_lower_halves() {
+    let mut p =
+        compile("main:\nlui a0, 0x12345\naddi a0, a0, 0x678\naddi a1, a0, 1\necall\nret").unwrap();
+    crate::optimize(&mut p);
+    let ops: Vec<&Op> = p.blocks[0]
+        .ops
+        .iter()
+        .filter(|o| matches!(o, Op::Mov { .. }))
+        .collect();
+    assert_eq!(
+        ops,
+        [
+            &Op::Mov {
+                dst: Reg(10),
+                src: Value::Imm(0x1234_5678)
+            },
+            &Op::Mov {
+                dst: Reg(11),
+                src: Value::Imm(0x1234_5679)
+            }
+        ]
+    );
+}
+
+#[test]
+fn ebreak_and_unimp_trap() {
+    for (src, message) in [
+        ("ebreak", "ebreak"),
+        ("unimp", "illegal instruction `unimp`"),
+    ] {
+        let p = code(src).unwrap();
+        assert_eq!(p.blocks[0].ops, vec![Op::Trap(message.into())]);
+    }
+}
+
+#[test]
+fn counters_read_the_clock() {
+    let p = code("rdtimeh a0").unwrap();
+    assert_eq!(
+        p.blocks[0].ops,
+        vec![
+            Op::Clock {
+                dst: vec![Reg(102), Reg(103)]
+            },
+            Op::Mov {
+                dst: Reg(10),
+                src: Value::Reg(Reg(103))
+            }
+        ]
+    );
+}
+
+#[test]
+fn float_ops_track_flags_only_with_fcsr() {
+    let add = |dst: Vec<Reg>, args: Vec<Value>| Op::Float {
+        op: lasm_ir::FloatOp::Add,
+        bits: 64,
+        dst,
+        args,
+    };
+    let words = vec![
+        Value::Reg(Reg(52)),
+        Value::Reg(Reg(53)),
+        Value::Reg(Reg(54)),
+        Value::Reg(Reg(55)),
+    ];
+    let p = code("fadd.d fa0, fa0, fa1").unwrap();
+    assert_eq!(
+        p.blocks[0].ops,
+        vec![add(vec![Reg(52), Reg(53)], words.clone())]
+    );
+    let p = code("fadd.d fa0, fa0, fa1\nfrflags a0").unwrap();
+    let mut args = words;
+    args.push(Value::Reg(Reg(98)));
+    assert_eq!(
+        p.blocks[0].ops[0],
+        add(vec![Reg(52), Reg(53), Reg(102)], args)
+    );
+    assert_eq!(
+        p.blocks[0].ops[1],
+        Op::Bin {
+            op: lasm_ir::BinOp::Or,
+            dst: Reg(96),
+            a: Value::Reg(Reg(96)),
+            b: Value::Reg(Reg(102))
+        }
+    );
+}
+
+#[test]
+fn sc_stores_only_at_the_reserved_address() {
+    let p = code("lr.w a0, (a1)\nsc.w a2, a3, (a1)").unwrap();
+    let ops = &p.blocks[0].ops;
+    assert!(ops.contains(&Op::Mov {
+        dst: Reg(99),
+        src: Value::Reg(Reg(11))
+    }));
+    assert!(ops.contains(&Op::Select {
+        dst: Reg(104),
+        cond: Cond::Eq,
+        a: Value::Reg(Reg(99)),
+        b: Value::Reg(Reg(11)),
+        then: Value::Imm(0),
+        otherwise: Value::Imm(1),
+    }));
+    assert_eq!(
+        ops[ops.len() - 2..],
+        [
+            Op::Mov {
+                dst: Reg(99),
+                src: Value::Imm(0)
+            },
+            Op::Mov {
+                dst: Reg(12),
+                src: Value::Reg(Reg(104))
+            }
+        ]
+    );
+}
+
+#[test]
+fn instret_counts_each_block_once() {
+    let p = code("main: rdinstret a0\nloop: addi a0, a0, 1\naddi a1, a1, 1\nbnez a1, loop\nret")
+        .unwrap();
+    let adds = |b: &Block| {
+        b.ops
+            .iter()
+            .filter_map(|o| match o {
+                Op::Bin {
+                    op: lasm_ir::BinOp::Add,
+                    dst: Reg(100),
+                    b: Value::Imm(n),
+                    ..
+                } => Some(*n),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(adds(&p.blocks[0]), [1]);
+    assert_eq!(adds(&p.blocks[1]), [3]);
+    assert_eq!(adds(&p.blocks[2]), [1]);
+    assert!(p.blocks[0].ops.contains(&Op::Mov {
+        dst: Reg(10),
+        src: Value::Reg(Reg(100))
+    }));
+    let sizes = code("main: rdinstret a0\nli a1, 5\nli a1, 0x12345\nli a1, 0x12000\nla a1, main\nlw a1, main\ncall main")
+        .unwrap();
+    assert_eq!(adds(&sizes.blocks[0]), [1 + 1 + 2 + 1 + 2 + 2 + 2]);
+    let quiet = code("main: rdtime a0\nloop: addi a1, a1, 1\nbnez a1, loop").unwrap();
+    assert!(quiet.blocks.iter().all(|b| adds(b).is_empty()));
+}
+
+#[test]
+fn syscalls_read_only_their_arguments() {
+    let syscall = |src| {
+        code(src).unwrap().blocks[0]
+            .ops
+            .iter()
+            .find_map(|o| match o {
+                Op::Syscall { reads, writes } => Some((reads.clone(), writes.clone())),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let regs = |r: &[u8]| r.iter().map(|&n| Reg(n)).collect::<Vec<_>>();
+    assert_eq!(
+        syscall("li a7, 64\necall"),
+        (regs(&[10, 11, 12, 17]), regs(&[10]))
+    );
+    assert_eq!(syscall("li a7, 93\necall"), (regs(&[10, 17]), vec![]));
+    assert_eq!(
+        syscall("li a7, 0x1003\necall"),
+        (regs(&[10, 11, 12, 13, 17]), vec![])
+    );
+    let all = (regs(&[10, 11, 12, 13, 14, 15, 17]), regs(&[10]));
+    assert_eq!(syscall("ecall"), all);
+    assert_eq!(syscall("li a7, 64\nmv a7, a0\necall"), all);
+    assert_eq!(syscall("li a7, 500\necall"), all);
+}
+
+#[test]
+fn f32_results_are_nan_boxed() {
+    let p = code("flw ft0, 4(a0)\nfmv.w.x ft1, a1").unwrap();
+    let ops = &p.blocks[0].ops;
+    assert_eq!(
+        ops[1],
+        Op::Mov {
+            dst: Reg(33),
+            src: Value::Imm(u32::MAX)
+        }
+    );
+    assert_eq!(
+        ops[3],
+        Op::Mov {
+            dst: Reg(35),
+            src: Value::Imm(u32::MAX)
+        }
+    );
+}
+
+#[test]
+fn f32_inputs_check_nan_boxing_only_where_a_double_was_written() {
+    let selects = |src| {
+        code(src).unwrap().blocks[0]
+            .ops
+            .iter()
+            .filter(|o| matches!(o, Op::Select { .. }))
+            .count()
+    };
+    assert_eq!(selects("flw ft0, 0(a0)\nfadd.s ft1, ft0, ft2"), 0);
+    assert_eq!(selects("fadd.s ft1, ft0, ft2\nfld ft0, 0(a0)"), 1);
+    assert_eq!(selects("fadd.s ft1, ft0, ft0\nfcvt.d.w ft0, a0"), 1);
+    assert_eq!(selects("fmv.x.w a0, ft0\nfld ft0, 0(a0)"), 0);
+}
+
+#[test]
+fn float_errors() {
+    for (src, needle) in [
+        ("fadd.d fa0, fa1, a2", "expected a float register"),
+        ("fadd.d fa0, fa1, fa2, up", "expected a rounding mode"),
+        ("fmin.d fa0, fa1", "takes 3 operands"),
+    ] {
+        let err = code(src).unwrap_err();
+        assert!(err.message.contains(needle), "{src}: {}", err.message);
+    }
+}
+
+#[test]
+fn prelude_links_what_is_called() {
+    let p = code("main: call memset\nret").unwrap();
+    let labels: Vec<&str> = p.labels.iter().map(|(_, name)| name.as_str()).collect();
+    assert_eq!(labels[..2], ["main", "memset"]);
+    assert!(p.blocks.iter().any(|b| b.term == Terminator::EndOfText));
+    assert!(p.sources.iter().any(|s| s.text.starts_with("prelude: ")));
+    assert_eq!(code("main: ret").unwrap().labels.len(), 1);
+    assert!(code("main: call __lasm_divu64").is_err());
+}
+
+#[test]
+fn prelude_libm_follows_the_float_abi() {
+    let soft = code("main: call sqrt\nret").unwrap();
+    let hard = code("main: fmv.d fa0, fa1\ncall sqrt\nret").unwrap();
+    let attribute = code(".attribute 5, \"rv32i2p1_f2p2_d2p2\"\nmain: call sqrt\nret").unwrap();
+    let sqrt = |p: &lasm_ir::Program| {
+        p.sources
+            .iter()
+            .filter(|s| s.text.starts_with("prelude: ") && s.text != "prelude: end of .text")
+            .map(|s| s.text.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(sqrt(&hard), ["prelude: fsqrt.d fa0, fa0", "prelude: ret"]);
+    assert_eq!(sqrt(&attribute), sqrt(&hard));
+    assert_eq!(sqrt(&soft)[0], "prelude: fmvp.d.x ft0, a0, a1");
+    let forced = |src, abi| crate::compile_with(src, Some(abi)).unwrap();
+    assert_eq!(
+        sqrt(&forced("main: call sqrt\nret", crate::FloatAbi::Double)),
+        sqrt(&hard)
+    );
+    assert_eq!(
+        sqrt(&forced(
+            "main: fmv.d fa0, fa1\ncall sqrt\nret",
+            crate::FloatAbi::Soft
+        )),
+        sqrt(&soft)
+    );
+}
+
+#[test]
+fn prelude_divides_with_wide_ops() {
+    let p = code("main: call __divdi3\nret").unwrap();
+    let wide = p
+        .blocks
+        .iter()
+        .flat_map(|b| &b.ops)
+        .find_map(|op| match op {
+            Op::Wide { op, args, .. } => Some((*op, args.clone())),
+            _ => None,
+        });
+    let (op, args) = wide.unwrap();
+    assert_eq!(op, lasm_ir::WideOp::DivS);
+    assert_eq!(args[6], Value::Imm(64));
+    assert_eq!(args[2], args[3]);
+}
+
+#[test]
+fn csr_errors() {
+    for (src, needle) in [
+        ("csrw cycle, a0", "read-only"),
+        ("csrr a0, mstatus", "unknown CSR `mstatus`"),
+        ("csrr a0, 0x300", "not supported"),
+        ("amoadd.w a0, a1, 4(a2)", "no offset"),
+        ("c.frob a0", "unknown instruction `c.frob`"),
+    ] {
+        let err = code(src).unwrap_err();
+        assert!(err.message.contains(needle), "{src}: {}", err.message);
+    }
+    assert!(code("csrrs a0, cycle, zero").is_ok());
+}
+
+#[test]
+fn compressed_expands_to_base() {
+    assert_eq!(
+        code("c.addi a0, 3").unwrap().blocks,
+        code("addi a0, a0, 3").unwrap().blocks
+    );
+    assert_eq!(
+        code("c.addi16sp sp, -16").unwrap().blocks,
+        code("addi sp, sp, -16").unwrap().blocks
+    );
+    assert_eq!(
+        code("c.lwsp a0, 4(sp)").unwrap().blocks,
+        code("lw a0, 4(sp)").unwrap().blocks
+    );
+}

@@ -199,6 +199,9 @@ dependencies = [
 [[package]]
 name = "lasm-asm"
 version = "0.1.0"
+dependencies = [
+ "lasm-ir",
+]
 
 [[package]]
 name = "lasm-codegen"

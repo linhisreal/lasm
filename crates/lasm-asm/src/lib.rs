@@ -1,3 +1,5 @@
+pub mod blocks;
+
 /// One line of assembly: a label, a directive or an instruction of type `I`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item<I> {

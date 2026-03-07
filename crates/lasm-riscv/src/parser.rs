@@ -458,7 +458,10 @@ mod tests {
     #[test]
     fn a_relocation_is_no_directive_arg() {
         let err = parse(".word 1, %lo(msg)").unwrap_err();
-        assert_eq!((err.col, err.message.as_str()), (10, "expected a number or symbol"));
+        assert_eq!(
+            (err.col, err.message.as_str()),
+            (10, "expected a number or symbol")
+        );
     }
 
     #[test]

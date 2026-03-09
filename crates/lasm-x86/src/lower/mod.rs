@@ -10,6 +10,7 @@ mod string;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::blocks::BlockBuilder;
+use lasm_asm::labels::resolve_local_labels;
 use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, SimdOp, Slot, SlotKind,
     Source, TEXT_BASE, Terminator, Value, source_text,
@@ -19,7 +20,7 @@ use crate::flags;
 use crate::parser::{Expr, Instruction, Item, ItemKind, Mem, Operand, RegRef};
 use crate::sse;
 use data::data_directive;
-use labels::{resolve_local_labels, taken};
+use labels::{instruction_symbols, taken};
 use layout::{Layout, Section, Sections, common, drop_ignored_sections, layout};
 use prelude::{PRELUDE, link_prelude};
 pub use string::Repeat;
@@ -44,7 +45,7 @@ pub fn lower(items: Vec<Item>, src: &str, check_addresses: bool) -> Result<Progr
     let items = drop_ignored_sections(items)?;
     let user = items.len();
     let items = link_prelude(items);
-    let items = resolve_local_labels(items)?;
+    let items = resolve_local_labels(items, instruction_symbols)?;
     let layout = layout(&items)?;
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
         (src.lines().collect(), PRELUDE.lines().collect());

@@ -7,6 +7,7 @@ mod syscalls;
 use std::collections::HashMap;
 
 use lasm_asm::blocks::BlockBuilder;
+use lasm_asm::labels::resolve_local_labels;
 use lasm_ir::{
     Addr, Arch, BinOp, Cond, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE,
     Terminator, Value, source_text,
@@ -15,7 +16,7 @@ use lasm_ir::{
 use crate::ext::FIRST_TEMP;
 use crate::parser::{ABI, Arg, Expr, FABI, Instruction, Item, ItemKind, Operand};
 use data::{bss_directive, data_directive, text_directive};
-use labels::{resolve_local_labels, taken};
+use labels::{instruction_symbols, taken};
 use layout::{Section, common, is_section_switch, layout, section_switch};
 use prelude::{PRELUDE, link_prelude};
 use syscalls::narrow_syscalls;
@@ -31,7 +32,7 @@ pub fn lower(
         .collect::<Result<_, _>>()?;
     let user = items.len();
     let items = link_prelude(items, abi);
-    let items = &resolve_local_labels(&items)?;
+    let items = &resolve_local_labels(items, instruction_symbols)?;
     let layout = layout(items)?;
     let fcsr = items.iter().any(touches_fcsr);
     let doubles = items

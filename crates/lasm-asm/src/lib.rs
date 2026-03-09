@@ -1,4 +1,5 @@
 pub mod blocks;
+pub mod data;
 pub mod labels;
 
 /// One line of assembly: a label, a directive or an instruction of type `I`.

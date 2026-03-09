@@ -259,7 +259,7 @@ fn missing_local_label_errors() {
 fn oversized_bss_errors() {
     let src = ".bss\n".to_string() + &".zero 0x10000000\n".repeat(16);
     let err = code(&src).unwrap_err();
-    assert!(err.message.contains("too large"), "{}", err.message);
+    assert!(err.message.contains("grows past"), "{}", err.message);
 }
 
 #[test]

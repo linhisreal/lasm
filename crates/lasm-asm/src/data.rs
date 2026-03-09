@@ -1,0 +1,395 @@
+use lasm_ir::Diagnostic;
+
+use crate::{Arg, Expr, Item};
+
+// A Luau buffer tops out at 1 GiB, so anything near this could never load anyway.
+/// The most bytes a section may hold.
+pub const MAX_SECTION_SIZE: u64 = 0x1000_0000;
+
+/// What `.align` counts: bytes (x86) or a power of two (RISC-V). `.balign` counts bytes and
+/// `.p2align` a power of two in every dialect.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Align {
+    Bytes,
+    PowerOfTwo,
+}
+
+/// How one ISA's assembler reads the data directives.
+#[derive(Debug)]
+pub struct Dialect {
+    pub align: Align,
+    /// Each integer data directive with its width in bytes.
+    pub widths: &'static [(&'static str, usize)],
+    /// Directives that do nothing; `.cfi_*` is ignored in every dialect.
+    pub ignored: &'static [&'static str],
+    /// Whether .bss takes integer directives whose values are all zero.
+    pub bss_values: bool,
+}
+
+impl Dialect {
+    fn ignores(&self, name: &str) -> bool {
+        self.ignored.contains(&name) || name.starts_with(".cfi_")
+    }
+
+    fn width(&self, name: &str) -> Option<usize> {
+        self.widths
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|&(_, w)| w)
+    }
+}
+
+fn error_at<I>(item: &Item<I>, index: usize, message: impl Into<String>) -> Diagnostic {
+    let col = item.operand_cols.get(index).copied().unwrap_or(item.col);
+    Diagnostic::new(item.line, col, message)
+}
+
+fn section_size<I>(item: &Item<I>, size: u64) -> Result<u64, Diagnostic> {
+    if size > MAX_SECTION_SIZE {
+        return Err(error_at(
+            item,
+            0,
+            format!("section grows past {MAX_SECTION_SIZE:#x} bytes"),
+        ));
+    }
+    Ok(size)
+}
+
+fn number(arg: &Arg) -> Option<i64> {
+    match arg {
+        Arg::Expr(Expr {
+            sym: None,
+            minus: None,
+            offset,
+        }) => Some(*offset),
+        _ => None,
+    }
+}
+
+/// The non-negative size at `args[index]`.
+pub fn count<I>(item: &Item<I>, args: &[Arg], index: usize) -> Result<u64, Diagnostic> {
+    match args.get(index).and_then(number) {
+        Some(n) if n >= 0 => Ok(n as u64),
+        _ => Err(error_at(item, index, "expected a non-negative size")),
+    }
+}
+
+/// Rounds `value` up to a multiple of `to`.
+pub fn align_up(value: u64, to: u64) -> u64 {
+    value.div_ceil(to) * to
+}
+
+/// The byte alignment an alignment directive asks for, or `None` for any other directive.
+pub fn alignment<I>(
+    d: &Dialect,
+    item: &Item<I>,
+    name: &str,
+    args: &[Arg],
+) -> Result<Option<u64>, Diagnostic> {
+    let powers = match name {
+        ".balign" => false,
+        ".p2align" => true,
+        ".align" => d.align == Align::PowerOfTwo,
+        _ => return Ok(None),
+    };
+    let n = count(item, args, 0)?;
+    if !powers {
+        return Ok(Some(n.max(1)));
+    }
+    if n > 16 {
+        return Err(error_at(item, 0, "alignment too large"));
+    }
+    Ok(Some(1 << n))
+}
+
+/// Checks a directive in .text, where only alignment and ignored directives may appear.
+pub fn text_directive<I>(d: &Dialect, item: &Item<I>, name: &str) -> Result<(), Diagnostic> {
+    if d.ignores(name) || matches!(name, ".align" | ".balign" | ".p2align") {
+        return Ok(());
+    }
+    Err(Diagnostic::new(
+        item.line,
+        item.col,
+        format!("`{name}` is not supported in .text"),
+    ))
+}
+
+/// The size of .bss after a directive in it, given the size before.
+pub fn bss_directive<I>(
+    d: &Dialect,
+    item: &Item<I>,
+    name: &str,
+    args: &[Arg],
+    size: u64,
+) -> Result<u64, Diagnostic> {
+    if d.ignores(name) {
+        return Ok(size);
+    }
+    if let Some(to) = alignment(d, item, name, args)? {
+        return section_size(item, align_up(size, to));
+    }
+    if matches!(name, ".zero" | ".skip" | ".space") {
+        return section_size(item, size + count(item, args, 0)?);
+    }
+    match d.width(name) {
+        Some(width) if d.bss_values => {
+            if args.iter().any(|arg| number(arg) != Some(0)) {
+                return Err(Diagnostic::new(
+                    item.line,
+                    item.col,
+                    "a .bss value must be zero",
+                ));
+            }
+            section_size(item, size + (width * args.len()) as u64)
+        }
+        _ => Err(Diagnostic::new(
+            item.line,
+            item.col,
+            format!("`{name}` is not supported in .bss"),
+        )),
+    }
+}
+
+/// Appends what a directive in an initialized section puts there. `resolve` gives the value of
+/// an expression that names a symbol, or why it has none.
+pub fn data_directive<I>(
+    d: &Dialect,
+    item: &Item<I>,
+    name: &str,
+    args: &[Arg],
+    out: &mut Vec<u8>,
+    resolve: &dyn Fn(&Expr) -> Result<i64, String>,
+) -> Result<(), Diagnostic> {
+    if d.ignores(name) {
+        return Ok(());
+    }
+    if let Some(to) = alignment(d, item, name, args)? {
+        let size = section_size(item, align_up(out.len() as u64, to))?;
+        out.resize(size as usize, 0);
+        return Ok(());
+    }
+    match name {
+        ".ascii" | ".asciz" | ".string" => {
+            for (index, arg) in args.iter().enumerate() {
+                let Arg::Str(bytes) = arg else {
+                    return Err(error_at(item, index, "expected a string"));
+                };
+                out.extend_from_slice(bytes);
+                if name != ".ascii" {
+                    out.push(0);
+                }
+            }
+            return Ok(());
+        }
+        ".double" | ".float" | ".single" => {
+            for (index, arg) in args.iter().enumerate() {
+                let value = match (arg, number(arg)) {
+                    (Arg::Float(v), _) => *v,
+                    (_, Some(n)) => n as f64,
+                    _ => return Err(error_at(item, index, "expected a number")),
+                };
+                if name == ".double" {
+                    out.extend_from_slice(&value.to_le_bytes());
+                } else {
+                    out.extend_from_slice(&(value as f32).to_le_bytes());
+                }
+            }
+            return Ok(());
+        }
+        ".zero" | ".skip" | ".space" => {
+            let size = section_size(item, out.len() as u64 + count(item, args, 0)?)?;
+            let fill = match args.get(1) {
+                Some(Arg::Expr(e)) => e.offset as u8,
+                _ => 0,
+            };
+            out.resize(size as usize, fill);
+            return Ok(());
+        }
+        _ => {}
+    }
+    let Some(width) = d.width(name) else {
+        return Err(Diagnostic::new(
+            item.line,
+            item.col,
+            format!("unknown directive `{name}`"),
+        ));
+    };
+    for (index, arg) in args.iter().enumerate() {
+        let Arg::Expr(expr) = arg else {
+            return Err(error_at(item, index, "expected a number or symbol"));
+        };
+        let value = match number(arg) {
+            Some(n) => n,
+            None => resolve(expr).map_err(|m| error_at(item, index, m))?,
+        };
+        if width < 8 {
+            let bits = width * 8;
+            let (min, max) = (-(1i64 << (bits - 1)), (1i64 << bits) - 1);
+            if !(min..=max).contains(&value) {
+                return Err(error_at(
+                    item,
+                    index,
+                    format!("{value} does not fit in {name}"),
+                ));
+            }
+        }
+        let value = match expr {
+            Expr {
+                sym: Some(_),
+                minus: None,
+                ..
+            } => value as u32 as u64,
+            _ => value as u64,
+        };
+        out.extend_from_slice(&value.to_le_bytes()[..width]);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Expr, ItemKind};
+
+    const X86: Dialect = Dialect {
+        align: Align::Bytes,
+        widths: &[(".byte", 1), (".word", 2), (".long", 4), (".quad", 8)],
+        ignored: &[".globl"],
+        bss_values: false,
+    };
+
+    const RISCV: Dialect = Dialect {
+        align: Align::PowerOfTwo,
+        widths: &[
+            (".byte", 1),
+            (".half", 2),
+            (".word", 4),
+            (".long", 4),
+            (".quad", 8),
+        ],
+        ignored: &[".globl"],
+        bss_values: true,
+    };
+
+    fn item() -> Item<()> {
+        Item {
+            line: 1,
+            col: 1,
+            kind: ItemKind::Label(String::new()),
+            operand_cols: vec![7, 12],
+        }
+    }
+
+    fn num(offset: i64) -> Arg {
+        Arg::Expr(Expr {
+            offset,
+            ..Expr::default()
+        })
+    }
+
+    fn data(d: &Dialect, name: &str, args: &[Arg], out: &mut Vec<u8>) -> Result<(), Diagnostic> {
+        let symbols = |e: &Expr| {
+            let addr = |s: &Option<String>| match s.as_deref() {
+                Some("a") => 0x1010,
+                Some(_) => 0x1000,
+                None => 0,
+            };
+            Ok(addr(&e.sym) - addr(&e.minus) + e.offset)
+        };
+        data_directive(d, &item(), name, args, out, &symbols)
+    }
+
+    #[test]
+    fn align_counts_bytes_or_powers_of_two() {
+        let mut x86 = vec![0];
+        data(&X86, ".align", &[num(3)], &mut x86).unwrap();
+        let mut riscv = vec![0];
+        data(&RISCV, ".align", &[num(3)], &mut riscv).unwrap();
+        assert_eq!((x86.len(), riscv.len()), (3, 8));
+        let mut both = vec![0];
+        data(&X86, ".p2align", &[num(3)], &mut both).unwrap();
+        data(&RISCV, ".balign", &[num(16)], &mut both).unwrap();
+        assert_eq!(both.len(), 16);
+    }
+
+    #[test]
+    fn word_width_follows_the_dialect() {
+        let (mut x86, mut riscv) = (Vec::new(), Vec::new());
+        data(&X86, ".word", &[num(-2)], &mut x86).unwrap();
+        data(&RISCV, ".word", &[num(-2)], &mut riscv).unwrap();
+        assert_eq!(x86, [0xfe, 0xff]);
+        assert_eq!(riscv, [0xfe, 0xff, 0xff, 0xff]);
+    }
+
+    #[test]
+    fn a_symbol_difference_works_in_both_dialects() {
+        let diff = Arg::Expr(Expr {
+            sym: Some("a".into()),
+            minus: Some("b".into()),
+            offset: 1,
+        });
+        for d in [&X86, &RISCV] {
+            let mut out = Vec::new();
+            data(d, ".long", std::slice::from_ref(&diff), &mut out).unwrap();
+            assert_eq!(out, [0x11, 0, 0, 0]);
+        }
+    }
+
+    #[test]
+    fn a_quad_of_a_symbol_zero_extends_its_address() {
+        let sym = Arg::Expr(Expr {
+            sym: Some("a".into()),
+            minus: None,
+            offset: -0x1011,
+        });
+        let mut out = Vec::new();
+        data(&RISCV, ".quad", &[sym], &mut out).unwrap();
+        assert_eq!(out, [0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn a_value_too_wide_is_reported_at_its_argument() {
+        let err = data(&RISCV, ".byte", &[num(1), num(300)], &mut Vec::new()).unwrap_err();
+        assert_eq!(
+            (err.col, err.message.as_str()),
+            (12, "300 does not fit in .byte")
+        );
+    }
+
+    #[test]
+    fn zero_past_the_section_limit_errors() {
+        for d in [&X86, &RISCV] {
+            let err = data(d, ".zero", &[num(i64::MAX)], &mut vec![0]).unwrap_err();
+            assert_eq!(err.message, "section grows past 0x10000000 bytes");
+            let err = bss_directive(d, &item(), ".zero", &[num(1)], MAX_SECTION_SIZE).unwrap_err();
+            assert_eq!(err.message, "section grows past 0x10000000 bytes");
+        }
+    }
+
+    #[test]
+    fn zero_takes_a_fill_byte() {
+        let mut out = Vec::new();
+        data(&RISCV, ".zero", &[num(2), num(7)], &mut out).unwrap();
+        assert_eq!(out, [7, 7]);
+    }
+
+    #[test]
+    fn bss_values_must_be_zero_where_allowed() {
+        let bss = |d, args: &[Arg]| bss_directive(d, &item(), ".word", args, 4);
+        assert_eq!(bss(&RISCV, &[num(0), num(0)]).unwrap(), 12);
+        let err = bss(&RISCV, &[num(1)]).unwrap_err();
+        assert_eq!(err.message, "a .bss value must be zero");
+        let err = bss(&X86, &[num(0)]).unwrap_err();
+        assert_eq!(err.message, "`.word` is not supported in .bss");
+    }
+
+    #[test]
+    fn ignored_directives_do_nothing() {
+        let mut out = Vec::new();
+        data(&X86, ".globl", &[num(1)], &mut out).unwrap();
+        text_directive(&X86, &item(), ".globl").unwrap();
+        assert!(out.is_empty());
+        let err = text_directive(&X86, &item(), ".long").unwrap_err();
+        assert_eq!(err.message, "`.long` is not supported in .text");
+    }
+}

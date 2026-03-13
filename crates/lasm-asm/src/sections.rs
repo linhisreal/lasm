@@ -1,0 +1,166 @@
+use lasm_ir::Diagnostic;
+
+use crate::{Arg, Expr, Item, ItemKind};
+
+/// Where an item goes. `Drop` holds sections lasm does not load, such as debug info.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Section {
+    Text,
+    Data,
+    Rodata,
+    Bss,
+    Drop,
+}
+
+/// The section a `.section` name selects, by its first dotted part; an unknown one is data.
+pub fn section_named(name: &str) -> Section {
+    let base = name.split('.').nth(1).unwrap_or("");
+    match base {
+        "text" => Section::Text,
+        "rodata" | "srodata" => Section::Rodata,
+        "bss" | "sbss" | "tbss" => Section::Bss,
+        "note" | "comment" | "eh_frame" | "riscv" => Section::Drop,
+        _ if base.starts_with("debug") || base.starts_with("llvm") => Section::Drop,
+        _ => Section::Data,
+    }
+}
+
+/// The current section, with what `.previous` and `.popsection` go back to.
+pub struct Sections {
+    pub current: Section,
+    previous: Section,
+    stack: Vec<(Section, Section)>,
+}
+
+impl Default for Sections {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Sections {
+    pub fn new() -> Self {
+        Sections {
+            current: Section::Text,
+            previous: Section::Text,
+            stack: Vec::new(),
+        }
+    }
+
+    /// Applies a section directive and reports whether `item` was one.
+    pub fn apply<I>(&mut self, item: &Item<I>) -> Result<bool, Diagnostic> {
+        let ItemKind::Directive { name, args } = &item.kind else {
+            return Ok(false);
+        };
+        let err = |message: &str| Diagnostic::new(item.line, item.col, message);
+        let next = match name.as_str() {
+            ".previous" => {
+                std::mem::swap(&mut self.current, &mut self.previous);
+                return Ok(true);
+            }
+            ".popsection" => {
+                let (current, previous) = self
+                    .stack
+                    .pop()
+                    .ok_or_else(|| err("`.popsection` without `.pushsection`"))?;
+                self.current = current;
+                self.previous = previous;
+                return Ok(true);
+            }
+            ".text" => Section::Text,
+            ".data" => Section::Data,
+            ".rodata" => Section::Rodata,
+            ".bss" => Section::Bss,
+            ".section" | ".pushsection" => {
+                let section = match args.first() {
+                    Some(Arg::Expr(Expr { sym: Some(s), .. })) => s.clone(),
+                    Some(Arg::Str(bytes)) => String::from_utf8_lossy(bytes).into_owned(),
+                    _ => return Err(err("expected a section name")),
+                };
+                if name == ".pushsection" {
+                    self.stack.push((self.current, self.previous));
+                }
+                section_named(&section)
+            }
+            _ => return Ok(false),
+        };
+        self.previous = self.current;
+        self.current = next;
+        Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Arg, Expr};
+
+    fn directive(name: &str, args: Vec<Arg>) -> Item<()> {
+        Item {
+            line: 1,
+            col: 1,
+            kind: ItemKind::Directive {
+                name: name.into(),
+                args,
+            },
+            operand_cols: Vec::new(),
+        }
+    }
+
+    fn named(section: &str) -> Item<()> {
+        let sym = Expr {
+            sym: Some(section.into()),
+            ..Expr::default()
+        };
+        directive(".section", vec![Arg::Expr(sym)])
+    }
+
+    #[test]
+    fn sections_are_known_by_their_first_name() {
+        let cases = [
+            (".text.startup", Section::Text),
+            (".rodata.str1.1", Section::Rodata),
+            (".srodata", Section::Rodata),
+            (".sdata", Section::Data),
+            (".data.rel.ro", Section::Data),
+            (".init_array", Section::Data),
+            (".sbss", Section::Bss),
+            (".tbss", Section::Bss),
+            (".note.GNU-stack", Section::Drop),
+            (".debug_info", Section::Drop),
+            (".riscv.attributes", Section::Drop),
+            (".llvm_addrsig", Section::Drop),
+            (".eh_frame", Section::Drop),
+        ];
+        for (name, section) in cases {
+            assert_eq!(section_named(name), section, "{name}");
+        }
+    }
+
+    #[test]
+    fn previous_and_popsection_go_back() {
+        let mut s = Sections::new();
+        assert!(s.apply(&named(".data")).unwrap());
+        assert!(s.apply(&directive(".bss", Vec::new())).unwrap());
+        assert!(s.apply(&directive(".previous", Vec::new())).unwrap());
+        assert_eq!(s.current, Section::Data);
+        let push = directive(".pushsection", vec![Arg::Str(b".rodata".to_vec())]);
+        assert!(s.apply(&push).unwrap());
+        assert_eq!(s.current, Section::Rodata);
+        assert!(s.apply(&directive(".popsection", Vec::new())).unwrap());
+        assert_eq!(s.current, Section::Data);
+        assert!(!s.apply(&directive(".word", Vec::new())).unwrap());
+    }
+
+    #[test]
+    fn a_section_directive_needs_a_name() {
+        let err = Sections::new()
+            .apply(&directive(".section", Vec::new()))
+            .unwrap_err();
+        assert_eq!(err.message, "expected a section name");
+        let err = Sections::new()
+            .apply(&directive(".popsection", Vec::new()))
+            .unwrap_err();
+        assert_eq!(err.message, "`.popsection` without `.pushsection`");
+    }
+}

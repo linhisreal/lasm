@@ -1,6 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
-use lasm_asm::data::{MAX_SECTION_SIZE, alignment, bss_directive, data_directive, text_directive};
+use lasm_asm::data::{
+    alignment, bss_directive, common, data_directive, section_size, text_directive,
+};
+use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::data::DIALECT;
@@ -8,104 +11,7 @@ use super::string::{Repeat, string_op};
 use super::{END_OF_TEXT, err, resolve};
 use crate::parser::{Arg, Expr, Instruction, Item, ItemKind};
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Section {
-    Text,
-    Data,
-    Rodata,
-    Bss,
-    Drop,
-}
-
 const TLS_SIZE: u32 = 64;
-
-fn section_of(name: &str) -> Option<Section> {
-    let matches = |prefix: &str| name == prefix || name.starts_with(&format!("{prefix}."));
-    if matches(".text") {
-        Some(Section::Text)
-    } else if matches(".data") {
-        Some(Section::Data)
-    } else if matches(".rodata") {
-        Some(Section::Rodata)
-    } else if matches(".bss") {
-        Some(Section::Bss)
-    } else if [".note", ".comment", ".eh_frame", ".debug"]
-        .iter()
-        .any(|p| matches(p) || name.starts_with(p))
-    {
-        Some(Section::Drop)
-    } else {
-        None
-    }
-}
-
-/// The current section, with what `.previous` and `.popsection` go back to.
-pub(crate) struct Sections {
-    pub(crate) current: Section,
-    previous: Section,
-    stack: Vec<(Section, Section)>,
-}
-
-impl Sections {
-    pub(crate) fn new() -> Self {
-        Sections {
-            current: Section::Text,
-            previous: Section::Text,
-            stack: Vec::new(),
-        }
-    }
-
-    /// Applies a section directive and reports whether `item` was one.
-    pub(crate) fn apply(&mut self, item: &Item) -> Result<bool, Diagnostic> {
-        if let ItemKind::Directive { name, .. } = &item.kind {
-            match name.as_str() {
-                ".previous" => {
-                    std::mem::swap(&mut self.current, &mut self.previous);
-                    return Ok(true);
-                }
-                ".popsection" => {
-                    let (current, previous) = self
-                        .stack
-                        .pop()
-                        .ok_or_else(|| err(item, "`.popsection` without `.pushsection`"))?;
-                    self.current = current;
-                    self.previous = previous;
-                    return Ok(true);
-                }
-                ".pushsection" => self.stack.push((self.current, self.previous)),
-                _ => {}
-            }
-        }
-        let Some(next) = section_switch(item)? else {
-            return Ok(false);
-        };
-        self.previous = self.current;
-        self.current = next;
-        Ok(true)
-    }
-}
-
-fn section_switch(item: &Item) -> Result<Option<Section>, Diagnostic> {
-    let ItemKind::Directive { name, args } = &item.kind else {
-        return Ok(None);
-    };
-    match name.as_str() {
-        ".text" => Ok(Some(Section::Text)),
-        ".data" => Ok(Some(Section::Data)),
-        ".bss" => Ok(Some(Section::Bss)),
-        ".section" | ".pushsection" => {
-            let section = match args.first() {
-                Some(Arg::Expr(Expr { sym: Some(s), .. })) => s.clone(),
-                Some(Arg::Str(bytes)) => String::from_utf8_lossy(bytes).into_owned(),
-                _ => return Err(err(item, "expected a section name")),
-            };
-            section_of(&section)
-                .map(Some)
-                .ok_or_else(|| err(item, format!("section `{section}` is not supported")))
-        }
-        _ => Ok(None),
-    }
-}
 
 pub(crate) fn drop_ignored_sections(items: Vec<Item>) -> Result<Vec<Item>, Diagnostic> {
     let mut sections = Sections::new();
@@ -138,16 +44,6 @@ pub(crate) struct Layout {
 
 pub(crate) fn align_up(value: u64, to: u64) -> u64 {
     value.div_ceil(to) * to
-}
-
-fn section_size(item: &Item, size: u64) -> Result<u64, Diagnostic> {
-    if size > MAX_SECTION_SIZE {
-        return Err(err(
-            item,
-            format!("section grows past {MAX_SECTION_SIZE:#x} bytes"),
-        ));
-    }
-    Ok(size)
 }
 
 pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
@@ -292,28 +188,4 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
         image_len: image_len as usize,
         bss_size: (tls_offset - image_len) as u32 + TLS_SIZE,
     })
-}
-
-pub(crate) fn common(
-    item: &Item,
-    name: &str,
-    args: &[Arg],
-) -> Result<Option<(String, u64, u64)>, Diagnostic> {
-    if name != ".comm" && name != ".lcomm" {
-        return Ok(None);
-    }
-    let (
-        Some(Arg::Expr(Expr {
-            sym: Some(symbol), ..
-        })),
-        Some(Arg::Expr(size)),
-    ) = (args.first(), args.get(1))
-    else {
-        return Err(err(item, format!("`{name}` takes a symbol and a size")));
-    };
-    let align = match args.get(2) {
-        Some(Arg::Expr(a)) if a.offset > 0 => a.offset as u64,
-        _ => 1,
-    };
-    Ok(Some((symbol.clone(), size.offset.max(0) as u64, align)))
 }

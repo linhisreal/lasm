@@ -44,7 +44,8 @@ fn error_at<I>(item: &Item<I>, index: usize, message: impl Into<String>) -> Diag
     Diagnostic::new(item.line, col, message)
 }
 
-fn section_size<I>(item: &Item<I>, size: u64) -> Result<u64, Diagnostic> {
+/// `size`, or an error if a section would grow past [`MAX_SECTION_SIZE`].
+pub fn section_size<I>(item: &Item<I>, size: u64) -> Result<u64, Diagnostic> {
     if size > MAX_SECTION_SIZE {
         return Err(error_at(
             item,
@@ -100,6 +101,42 @@ pub fn alignment<I>(
         return Err(error_at(item, 0, "alignment too large"));
     }
     Ok(Some(1 << n))
+}
+
+/// For `.comm` and `.lcomm`, the symbol, its size and its alignment; `None` for any other
+/// directive.
+pub fn common<I>(
+    item: &Item<I>,
+    name: &str,
+    args: &[Arg],
+) -> Result<Option<(String, u64, u64)>, Diagnostic> {
+    if name != ".comm" && name != ".lcomm" {
+        return Ok(None);
+    }
+    let (
+        Some(Arg::Expr(Expr {
+            sym: Some(symbol),
+            minus: None,
+            offset: 0,
+        })),
+        2 | 3,
+    ) = (args.first(), args.len())
+    else {
+        return Err(Diagnostic::new(
+            item.line,
+            item.col,
+            "expected `.comm name, size[, align]`",
+        ));
+    };
+    let size = count(item, args, 1)?;
+    let align = match args.get(2) {
+        Some(_) => count(item, args, 2)?.max(1),
+        None => 1,
+    };
+    if !align.is_power_of_two() {
+        return Err(error_at(item, 2, "alignment must be a power of two"));
+    }
+    Ok(Some((symbol.clone(), size, align)))
 }
 
 /// Checks a directive in .text, where only alignment and ignored directives may appear.
@@ -381,6 +418,28 @@ mod tests {
         assert_eq!(err.message, "a .bss value must be zero");
         let err = bss(&X86, &[num(0)]).unwrap_err();
         assert_eq!(err.message, "`.word` is not supported in .bss");
+    }
+
+    #[test]
+    fn common_gives_name_size_and_alignment() {
+        let sym = Arg::Expr(Expr {
+            sym: Some("x".into()),
+            ..Expr::default()
+        });
+        let comm = |args: &[Arg]| common(&item(), ".comm", args);
+        assert_eq!(
+            comm(&[sym.clone(), num(8), num(4)]).unwrap(),
+            Some(("x".into(), 8, 4))
+        );
+        assert_eq!(
+            comm(&[sym.clone(), num(8)]).unwrap(),
+            Some(("x".into(), 8, 1))
+        );
+        let err = comm(&[sym.clone(), num(8), num(3)]).unwrap_err();
+        assert_eq!(err.message, "alignment must be a power of two");
+        let err = comm(&[sym]).unwrap_err();
+        assert_eq!(err.message, "expected `.comm name, size[, align]`");
+        assert_eq!(common(&item(), ".word", &[]).unwrap(), None);
     }
 
     #[test]

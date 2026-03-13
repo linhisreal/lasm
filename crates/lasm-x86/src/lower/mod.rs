@@ -10,8 +10,10 @@ mod string;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::blocks::BlockBuilder;
+use lasm_asm::data::common;
 use lasm_asm::data::data_directive;
 use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, SimdOp, Slot, SlotKind,
     Source, TEXT_BASE, Terminator, Value, source_text,
@@ -22,7 +24,7 @@ use crate::parser::{Expr, Instruction, Item, ItemKind, Mem, Operand, RegRef};
 use crate::sse;
 use data::DIALECT;
 use labels::{instruction_symbols, taken};
-use layout::{Layout, Section, Sections, common, drop_ignored_sections, layout};
+use layout::{Layout, drop_ignored_sections, layout};
 use prelude::{PRELUDE, link_prelude};
 pub use string::Repeat;
 pub use string::string_op;

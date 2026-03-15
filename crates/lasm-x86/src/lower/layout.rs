@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::data::{
-    alignment, bss_directive, common, data_directive, section_size, text_directive,
+    align_up, alignment, bss_directive, common, data_directive, section_size, text_directive,
 };
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
@@ -40,10 +40,6 @@ pub(crate) struct Layout {
     pub(crate) tls_base: Addr,
     pub(crate) image_len: usize,
     pub(crate) bss_size: u32,
-}
-
-pub(crate) fn align_up(value: u64, to: u64) -> u64 {
-    value.div_ceil(to) * to
 }
 
 pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {

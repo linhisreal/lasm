@@ -30,7 +30,6 @@ export type RunOptions = {
 	yieldEvery: number?,
 	yield: (() -> ())?,
 	bridge: { [number]: Handler }?,
-	-- Filled with the turns each block address ran.
 	profile: { [number]: number }?,
 }
 
@@ -104,8 +103,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 		return addr
 	end
-	-- Whether every byte of the range is in bounds; codegen checks a block's accesses off one
-	-- base with this, and repeats the exact checks in order only when it fails.
+	-- Codegen checks a block's accesses off one base at once and repeats the exact checks only on failure.
 	local function span(base: number, offset: number, size: number): boolean
 		local addr = (base + offset) % 4294967296
 		return addr >= lowest and addr + size <= memorySize

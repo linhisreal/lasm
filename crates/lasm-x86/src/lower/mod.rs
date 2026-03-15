@@ -117,7 +117,7 @@ pub fn is_vector(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.size >= 16)
 }
 
-/// The slot holding word `i` of an xmm or ymm register; words 4 to 7 are the ymm upper half.
+// Words 4 to 7 are the ymm upper half.
 pub fn vector_slot(r: RegRef, i: u8) -> u8 {
     if i < 4 {
         r.slot + i
@@ -342,23 +342,17 @@ pub struct Lowerer<'a> {
     next_temp: u8,
     items: &'a [Item],
     reads: Option<(usize, bool)>,
-    /// Whether this reader reads the saved flags, not a known producer's.
     saved: bool,
-    /// Whether this producer saves its flags for readers that can't know it.
     pub save: bool,
     pub stored: bool,
     pub snapshot: bool,
-    /// Whether the program touches MXCSR, so float ops take the control word and record the
-    /// exceptions they raise.
     pub mxcsr: bool,
     previous: Option<usize>,
     extra: Option<Block>,
     // The block at address + 1 a checked memory operand exits to when its address is past 4 GiB.
     trap: Option<Block>,
     pub check_addresses: bool,
-    // Whether the program sets the direction flag, so string instructions must read it.
     direction: bool,
-    // Base registers this block has already shown to fit in 32 signed bits.
     proven: HashSet<u8>,
     pcs: &'a [Addr],
     retest: usize,
@@ -444,7 +438,6 @@ impl Lowerer<'_> {
         )))
     }
 
-    /// The operand size: the suffix or `PTR` size, else the first general register's size.
     pub fn size(&self, instr: &Instr) -> Result<u8, Diagnostic> {
         if let Some(size) = instr.size {
             return Ok(size);

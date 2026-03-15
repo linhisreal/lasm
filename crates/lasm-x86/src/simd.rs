@@ -254,7 +254,6 @@ const TABLE: &[(&str, Entry)] = &[
     ),
 ];
 
-/// The table entry for a legacy-named integer SIMD or packed float instruction.
 pub fn entry(name: &str) -> Option<Entry> {
     TABLE.iter().find(|(n, _)| *n == name).map(|(_, e)| *e)
 }
@@ -291,7 +290,6 @@ impl Lowerer<'_> {
         out
     }
 
-    /// Lowers an integer SIMD or packed float instruction from the `simd` table.
     pub fn simd(&mut self, instr: &Instr, e: Entry, vex: bool) -> Result<(), Diagnostic> {
         let ops = instr.operands;
         let mnemonic = instr.mnemonic;

@@ -160,7 +160,6 @@ fn suffix_size(c: char) -> Option<u8> {
     }
 }
 
-/// Splits an AT&T mnemonic into its base name, operand size and, for extensions, source size.
 fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
     let name = name.to_ascii_lowercase();
     let renamed = match name.as_str() {

@@ -19,7 +19,6 @@ impl BlockBuilder {
         }
     }
 
-    /// Adds ops to the open block, if there is one.
     pub fn extend(&mut self, ops: Vec<Op>) {
         if let Some((_, current)) = &mut self.current {
             current.extend(ops);
@@ -40,8 +39,7 @@ impl BlockBuilder {
         }
     }
 
-    /// Closes the open block. With none open, a block at `end`, the address after the last
-    /// instruction, runs off .text when a last branch or call can reach it.
+    /// Closes the open block, or adds one at `end` when the last branch or call can run off .text.
     pub fn finish(&mut self, end: Addr) {
         let (addr, ops) = match self.current.take() {
             Some(open) => open,
@@ -55,7 +53,7 @@ impl BlockBuilder {
         });
     }
 
-    // A call links its return address in a register (RISC-V) or on the stack (x86).
+    // A call's link is a register write or a store, depending on the ISA.
     fn reaches(&self, end: Addr) -> bool {
         self.blocks.iter().any(|block| {
             let links_to_end = block.ops.iter().any(|op| {

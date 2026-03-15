@@ -276,8 +276,7 @@ const OE: u32 = 8;
 const UE: u32 = 16;
 const PE: u32 = 32;
 
-/// A float format: `p` bits of precision, `emin` the exponent of the smallest subnormal's unit,
-/// `emax` the largest exponent a `p`-bit integer significand can have.
+// `emin` is the smallest subnormal's unit exponent, `emax` the largest a `p`-bit significand has.
 #[derive(Clone, Copy)]
 struct Format {
     bits: u8,
@@ -320,8 +319,6 @@ impl Format {
     }
 }
 
-/// The control word: rounding mode, flush to zero, denormals are zero, a signaling compare, no
-/// inexact exception, and the unmasked exceptions.
 #[derive(Clone, Copy)]
 struct Control {
     mode: u32,
@@ -345,7 +342,6 @@ impl Control {
     }
 }
 
-/// A decoded operand worth `m * 2^e`, after denormals-are-zero.
 #[derive(Clone, Copy)]
 struct Num {
     raw: u64,
@@ -386,7 +382,6 @@ fn with_sign(f: Format, neg: bool, b: u64) -> u64 {
     if neg { b | f.sign() } else { b }
 }
 
-/// `sum >> shift` and where the dropped bits sit against half a unit.
 fn cut(sum: u128, shift: i32) -> (u128, Ordering, bool) {
     if shift <= 0 {
         (sum << -shift, Ordering::Less, false)
@@ -409,7 +404,6 @@ fn rounds_up(mode: u32, neg: bool, q: u128, order: Ordering, inexact: bool) -> b
     }
 }
 
-/// Rounds `sum * 2^base` (nonzero) into `f`, raising overflow, underflow and inexact.
 fn round(f: Format, neg: bool, sum: u128, base: i32, c: Control, flags: &mut u32) -> u64 {
     let len = (128 - sum.leading_zeros()) as i32;
     let top = base + len - f.p as i32;
@@ -451,7 +445,6 @@ fn round(f: Format, neg: bool, sum: u128, base: i32, c: Control, flags: &mut u32
     with_sign(f, neg, (((qe - f.emin) as u64) << (f.p - 1)) + q as u64)
 }
 
-/// The quieted first NaN, raising invalid if any operand is signaling.
 fn nan_of(f: Format, ops: &[Num], flags: &mut u32) -> Option<u64> {
     if ops.iter().any(|n| n.snan) {
         *flags |= IE;
@@ -465,7 +458,7 @@ fn denormals(ops: &[Num], flags: &mut u32) {
     }
 }
 
-/// Rounds `x * y + z` once; bit 0 of `neg` negates the product and bit 1 negates `z`.
+// Bit 0 of `neg` negates the product and bit 1 negates `z`.
 fn fused(f: Format, x: Num, y: Num, z: Num, neg: u32, c: Control, flags: &mut u32) -> u64 {
     let sp = x.neg ^ y.neg ^ (neg & 1 != 0);
     let sz = z.neg ^ (neg & 2 != 0);
@@ -571,7 +564,6 @@ fn square_root(f: Format, a: Num, c: Control, flags: &mut u32) -> u64 {
     )
 }
 
-/// `n` rounded to an integer by `mode`: sign, magnitude and whether it was inexact.
 fn integer(n: Num, mode: u32) -> (bool, u128, bool) {
     if n.e >= 0 {
         return (n.neg, if n.e >= 64 { u128::MAX } else { n.m << n.e }, false);
@@ -583,8 +575,6 @@ fn integer(n: Num, mode: u32) -> (bool, u128, bool) {
     (n.neg, q, inexact)
 }
 
-/// Runs a float op whose last argument is the control word; the result ends with the
-/// exceptions it raised.
 fn approximate(op: FloatOp, x: u32) -> u32 {
     let (sign, e, m) = (x & 0x8000_0000, x >> 23 & 0xFF, x & 0x7F_FFFF);
     let root = op == FloatOp::RecipSqrt;

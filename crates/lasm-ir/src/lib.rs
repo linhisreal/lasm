@@ -337,8 +337,7 @@ pub enum Op {
     Clock {
         dst: Vec<Reg>,
     },
-    /// Leaves the block for `target` when `cond(a, b)` holds; the optimizer joins a fallthrough
-    /// block into its predecessor this way.
+    /// Leaves the block for `target` when `cond(a, b)` holds; a joined fallthrough ends this way.
     Exit {
         cond: Cond,
         a: Value,

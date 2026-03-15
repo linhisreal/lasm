@@ -186,7 +186,6 @@ pub fn lower(
     })
 }
 
-// x0-x31, then f0-f31 as two words each, the float CSR state, and temps.
 fn slots() -> Vec<Slot> {
     let register = |name: String| Slot {
         name,

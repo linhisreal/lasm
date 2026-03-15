@@ -4,7 +4,6 @@ use super::{FIRST_TEMP, Lowerer, mask, reg, split, vector_slot};
 use crate::parser::{Mem, Operand, RegRef};
 
 impl Lowerer<'_> {
-    /// Low 32 bits of the effective address, as a base register and offset for a load or store.
     pub fn address(&mut self, mem: &Mem) -> Result<(Reg, i32), Diagnostic> {
         if mem.index.is_some_and(|i| i.size >= 16) {
             return Err(self.error("a vector index works only in a gather"));
@@ -57,10 +56,7 @@ impl Lowerer<'_> {
         self.check_sum(mem.base.map(|b| b.slot), index, shift, offset, None);
     }
 
-    // Memory is a buffer of at most 1 GiB, so with an offset in [-2^30, 2^31) the access is past
-    // 4 GiB only if base + index * scale doesn't fit in 32 signed bits; `at` catches the rest.
-    /// Exits to a trap block when base + (index << shift) + offset, in 64 bits, is past 4 GiB and
-    /// `active`, if given, is nonzero.
+    // Memory is at most 1 GiB, so only base + index * scale can put an access past 4 GiB.
     pub fn check_sum(
         &mut self,
         base: Option<u8>,
@@ -123,8 +119,7 @@ impl Lowerer<'_> {
         });
     }
 
-    /// Reads an operand as 32-bit words, low first: one word up to 4 bytes, two for 8, four for 16.
-    /// Values narrower than 4 bytes come back zero-extended.
+    // Values narrower than 4 bytes come back zero-extended.
     pub fn read(&mut self, operand: &Operand, size: u8) -> Result<Vec<Value>, Diagnostic> {
         match operand {
             Operand::Reg(r) => Ok(self.read_reg(*r, size)),
@@ -183,8 +178,7 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Writes words to an operand. A 4-byte register write clears the high half;
-    /// 1- and 2-byte writes keep the rest of the register.
+    // A 4-byte register write clears the high half; narrower writes keep the rest.
     pub fn write(
         &mut self,
         operand: &Operand,
@@ -264,7 +258,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Copies register words into temps, for instructions that write before they finish reading.
     pub fn stash(&mut self, words: Vec<Value>) -> Vec<Value> {
         words
             .into_iter()
@@ -292,7 +285,6 @@ impl Lowerer<'_> {
         Value::Reg(dst)
     }
 
-    /// The full effective address of `lea`, at the destination's width.
     pub(crate) fn effective_address(
         &mut self,
         mem: &Mem,

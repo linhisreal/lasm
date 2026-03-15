@@ -38,8 +38,7 @@ pub fn double_written(item: &Item) -> Option<u8> {
     double.then_some(*f)
 }
 
-// An f32 operand reads as the canonical NaN unless its high word is all ones; only registers
-// the program writes as doubles need the check.
+// NaN boxing: an f32 reads as the canonical NaN unless its high word is all ones.
 fn single(ctx: &Ctx, e: &mut Emit, f: u8) -> Value {
     let (lo, hi) = words(f);
     if ctx.doubles & 1 << f == 0 {
@@ -63,7 +62,6 @@ fn single(ctx: &Ctx, e: &mut Emit, f: u8) -> Value {
     )
 }
 
-// The words of a float operand: one for f32, low then high for f64.
 fn float_args(
     ctx: &Ctx,
     e: &mut Emit,
@@ -103,7 +101,6 @@ fn control_of(frm: u32) -> u32 {
     }
 }
 
-// Splits off a trailing rounding-mode operand, checking the count of the rest.
 fn rounding<'a>(
     ctx: &Ctx,
     ops: &'a [Operand],
@@ -119,7 +116,6 @@ fn rounding<'a>(
     }
 }
 
-// The control word an op takes, or None to round to nearest without tracking exceptions.
 fn control(ctx: &Ctx, frm: Option<u32>) -> Option<Value> {
     match frm {
         None | Some(7) if ctx.fcsr => Some(Value::Reg(CONTROL)),
@@ -130,7 +126,6 @@ fn control(ctx: &Ctx, frm: Option<u32>) -> Option<Value> {
 }
 
 impl Emit {
-    // Runs a float op; with a control word, the exceptions it raised go into fflags if tracked.
     fn float(
         &mut self,
         ctx: &Ctx,
@@ -211,7 +206,6 @@ impl Emit {
     }
 }
 
-/// The value of float CSR 1 (fflags), 2 (frm) or 3 (fcsr).
 pub fn read_csr(e: &mut Emit, number: u32) -> Value {
     if number == 2 {
         let old = e.temp();
@@ -226,7 +220,6 @@ pub fn read_csr(e: &mut Emit, number: u32) -> Value {
     e.bin(BinOp::Or, frm, flags)
 }
 
-/// Sets float CSR 1, 2 or 3, and with frm the control word it rounds by.
 pub fn write_csr(e: &mut Emit, number: u32, new: Value) {
     if number != 2 {
         let low = e.bin(BinOp::And, new, Value::Imm(31));
@@ -258,7 +251,6 @@ fn suffix(mnemonic: &str) -> Option<(&str, bool)> {
     }
 }
 
-/// Lowers an F, D or Zfa move instruction, or returns None for anything else.
 pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
     let mut e = Emit::new();
     match mnemonic {
@@ -534,7 +526,6 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
     e.done().map(Some)
 }
 
-// `fcvt.<to>.<from>`: between widths, from integers, and to integers saturating as RISC-V does.
 fn convert(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool, Diagnostic> {
     let Some((to, from)) = rest.split_once('.') else {
         return Ok(false);
@@ -650,8 +641,7 @@ fn convert(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool,
     Ok(true)
 }
 
-// The prelude's 64-bit conversions on the register pair `r`, `r+1`, low word first:
-// `.fcvt.d.l fd, r` and `.fcvt.s.l`, and `.fcvt.l.d r, fs, rm` and `.fcvt.l.s`, which saturate.
+// The prelude's 64-bit conversions work on the pair `r`, `r+1`, low word first.
 fn convert_long(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool, Diagnostic> {
     let (ops, frm) = rounding(ctx, ops, 2)?;
     let pair = |index: usize| -> Result<(Reg, Reg), Diagnostic> {

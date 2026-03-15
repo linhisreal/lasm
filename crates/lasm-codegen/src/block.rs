@@ -9,7 +9,7 @@ use crate::loops::{LOOP_BUDGET, counted, indent, loops};
 use crate::memory::{step, stored_later};
 use crate::{addr, escape};
 
-// Splits an if-expression assignment over lines the way StyLua does past `limit` columns.
+// StyLua splits an if-expression assignment this way past `limit` columns.
 pub(crate) fn wrap_if(line: String, limit: usize) -> String {
     if 16 + line.len() <= limit {
         return line;
@@ -29,8 +29,6 @@ pub(crate) fn wrap_if(line: String, limit: usize) -> String {
     }
 }
 
-// An instruction that became one line of code is commented at its end; any other gets its full
-// comment, address and note included, on a line of its own.
 fn place(out: &mut String, pending: Option<(usize, String, String)>) {
     let Some((at, full, short)) = pending else {
         return;
@@ -43,8 +41,7 @@ fn place(out: &mut String, pending: Option<(usize, String, String)>) {
     }
 }
 
-// A branch right after a codeless instruction carries that instruction's test, so its comment
-// goes at the end of the branch's first line.
+// The branch carries a codeless instruction's test, so its comment goes on the branch.
 fn closing(
     out: &mut String,
     pending: &mut Option<(usize, String, String)>,
@@ -62,7 +59,6 @@ fn closing(
         .unwrap_or_default()
 }
 
-// The first block both sides of a branch reach by plain jumps, where an if/else meets again.
 fn join(members: &[&Block], target: Addr, fallthrough: Addr) -> Option<Addr> {
     let straight = |mut x: Addr| {
         let mut path = Vec::new();
@@ -365,7 +361,6 @@ impl Emitter {
         }
     }
 
-    // A jump to a block this function runs itself stays in its loop.
     fn jump(&mut self, t: Addr) -> Vec<String> {
         if !self.inside.contains(&t) {
             vec![format!("return {}", addr(t))]
@@ -572,8 +567,7 @@ impl Emitter {
         out
     }
 
-    // Runs a loop member and the members after it as structured code: a branch whose sides meet
-    // again becomes if/else, a jump to the head `continue`, and anything else falls back to `pc`.
+    // Anything the structured walk can't place falls back to setting `pc`.
     pub(crate) fn walk(
         &mut self,
         members: &[&Block],
@@ -668,7 +662,6 @@ impl Emitter {
         out
     }
 
-    // Lines that leave the block, with carried doubles written back before each return.
     fn finish(&mut self, lines: Vec<String>) -> String {
         let mut out = String::new();
         for line in lines {

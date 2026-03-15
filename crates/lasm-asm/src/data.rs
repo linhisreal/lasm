@@ -6,8 +6,7 @@ use crate::{Arg, Expr, Item};
 /// The most bytes a section may hold.
 pub const MAX_SECTION_SIZE: u64 = 0x1000_0000;
 
-/// What `.align` counts: bytes (x86) or a power of two (RISC-V). `.balign` counts bytes and
-/// `.p2align` a power of two in every dialect.
+/// What `.align` counts; `.balign` always counts bytes and `.p2align` a power of two.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Align {
     Bytes,
@@ -75,7 +74,6 @@ pub fn count<I>(item: &Item<I>, args: &[Arg], index: usize) -> Result<u64, Diagn
     }
 }
 
-/// Rounds `value` up to a multiple of `to`.
 pub fn align_up(value: u64, to: u64) -> u64 {
     value.div_ceil(to) * to
 }
@@ -103,8 +101,7 @@ pub fn alignment<I>(
     Ok(Some(1 << n))
 }
 
-/// For `.comm` and `.lcomm`, the symbol, its size and its alignment; `None` for any other
-/// directive.
+/// The symbol, size and alignment of a `.comm` or `.lcomm`; `None` for other directives.
 pub fn common<I>(
     item: &Item<I>,
     name: &str,
@@ -187,8 +184,7 @@ pub fn bss_directive<I>(
     }
 }
 
-/// Appends what a directive in an initialized section puts there. `resolve` gives the value of
-/// an expression that names a symbol, or why it has none.
+/// Appends a directive's bytes; `resolve` evaluates an expression that names a symbol.
 pub fn data_directive<I>(
     d: &Dialect,
     item: &Item<I>,

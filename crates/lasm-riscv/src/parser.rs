@@ -103,7 +103,6 @@ fn looks_like_register(name: &str) -> bool {
         && chars.all(|c| c.is_ascii_digit())
 }
 
-// Directives that only describe symbols or debug info, whose operands lasm never reads.
 const SKIPPED: &[&str] = &[
     "size",
     "type",

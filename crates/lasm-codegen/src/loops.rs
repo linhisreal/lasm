@@ -7,7 +7,6 @@ use crate::addr;
 use crate::emitter::Emitter;
 use crate::float::{Double, Leaves, MAX_DOUBLES, controlled_inline};
 
-// A block that jumps to itself turns at most this many times per call and returns its turns.
 pub(crate) const LOOP_BUDGET: u32 = 64;
 
 const REGION_BLOCKS: usize = 16;
@@ -34,7 +33,6 @@ pub(crate) fn targets(b: &Block) -> Vec<Addr> {
     targets
 }
 
-// Blocks that branch back to each other, keyed by the first; jumps from outside still need entries.
 pub(crate) fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
     let index: HashMap<Addr, usize> = program
         .blocks
@@ -101,9 +99,7 @@ pub(crate) fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
     regions
 }
 
-// Indents a loop body by `tabs` and makes every return also give the turns run.
-// Splits each block at its side exits into the loop, so the walk sees them as branches. The
-// pieces after a split get addresses below the data, which no jump can name.
+// Pieces after a split get addresses below the data, which no jump can name.
 fn split_exits(members: &[&Block], inside: &[Addr]) -> Vec<(Block, Vec<Reg>)> {
     let mut pieces = Vec::new();
     let mut fresh: Addr = 2;
@@ -191,7 +187,6 @@ pub(crate) fn loops(b: &Block) -> bool {
         }
 }
 
-// Ops from this index on run only on the way out of the loop.
 fn stays(b: &Block, inside: &[Addr]) -> usize {
     let leaves = match b.term {
         Terminator::Jump(t) | Terminator::Next(t) => !inside.contains(&t),
@@ -249,7 +244,6 @@ impl Emitter {
         lines
     }
 
-    // Only pairs no op in the loop needs as words stay doubles across turns.
     fn carry(&self, members: &[&Block]) -> Vec<(Vec<Reg>, bool)> {
         let mut pairs: Vec<Vec<Reg>> = Vec::new();
         let mut slots = vec![HashSet::new(); members.len()];
@@ -409,8 +403,7 @@ impl Emitter {
         self.inlines(o) && !split && !as_int && !part(&dst[..dst.len().min(2)])
     }
 
-    /// The blocks of a loop run in one function, picked by a local `pc`; each counts as a turn.
-    /// Also gives the members that got an arm: the loop returns with `pc` at one of them.
+    // The loop can return with `pc` at any member that got an arm.
     pub(crate) fn region(
         &mut self,
         members: &[&Block],

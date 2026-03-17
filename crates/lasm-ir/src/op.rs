@@ -1,0 +1,211 @@
+use crate::{Addr, FloatOp, SimdOp, WideOp};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Reg(pub u8);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Value {
+    Reg(Reg),
+    Imm(u32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BinOp {
+    Add,
+    Sub,
+    And,
+    Or,
+    Xor,
+    Sll,
+    Srl,
+    Sra,
+    Slt,
+    Sltu,
+    Mul,
+    Mulh,
+    Mulhsu,
+    Mulhu,
+    Div,
+    Divu,
+    Rem,
+    Remu,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cond {
+    Eq,
+    Ne,
+    Lt,
+    Ge,
+    Ltu,
+    Geu,
+    Gt,
+    Le,
+    Gtu,
+    Leu,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Op {
+    Mov {
+        dst: Reg,
+        src: Value,
+    },
+    Bin {
+        op: BinOp,
+        dst: Reg,
+        a: Value,
+        b: Value,
+    },
+    Load {
+        dst: Reg,
+        base: Reg,
+        offset: i32,
+        size: u8,
+        signed: bool,
+    },
+    Store {
+        src: Value,
+        base: Reg,
+        offset: i32,
+        size: u8,
+    },
+    /// The runtime's syscall, which reads the `reads` slots and writes the `writes` slots.
+    Syscall {
+        reads: Vec<Reg>,
+        writes: Vec<Reg>,
+    },
+    Set {
+        dst: Reg,
+        cond: Cond,
+        a: Value,
+        b: Value,
+    },
+    Select {
+        dst: Reg,
+        cond: Cond,
+        a: Value,
+        b: Value,
+        then: Value,
+        otherwise: Value,
+    },
+    Wide {
+        op: WideOp,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
+    Float {
+        op: FloatOp,
+        bits: u8,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
+    /// Integer lanes, done by the runtime's `Simd` module. See [`SimdOp`].
+    Simd {
+        op: SimdOp,
+        bits: u8,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
+    Trap(String),
+    /// Microseconds since the program started, as `[lo, hi]`, from `rt.clock()`.
+    Clock {
+        dst: Vec<Reg>,
+    },
+    /// Leaves the block for `target` when `cond(a, b)` holds; a joined fallthrough ends this way.
+    Exit {
+        cond: Cond,
+        a: Value,
+        b: Value,
+        target: Addr,
+    },
+    /// Marks where the ops of `Program::sources[n]` begin; does nothing when run.
+    Source(u32),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Terminator {
+    Jump(Addr),
+    Branch {
+        cond: Cond,
+        a: Value,
+        b: Value,
+        target: Addr,
+        fallthrough: Addr,
+    },
+    /// `link` is written after the target is read, so `jalr ra, 0(ra)` still jumps to the old `ra`.
+    JumpIndirect {
+        base: Reg,
+        offset: i32,
+        link: Option<(Reg, Addr)>,
+    },
+    Next(Addr),
+    EndOfText,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Block {
+    pub addr: Addr,
+    pub ops: Vec<Op>,
+    pub term: Terminator,
+}
+
+fn regs(values: &[Value]) -> Vec<Reg> {
+    values
+        .iter()
+        .filter_map(|v| match v {
+            Value::Reg(r) => Some(*r),
+            Value::Imm(_) => None,
+        })
+        .collect()
+}
+
+impl Op {
+    /// The slots this op reads.
+    pub fn reads(&self) -> Vec<Reg> {
+        match self {
+            Op::Mov { src, .. } => regs(&[*src]),
+            Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => regs(&[*a, *b]),
+            Op::Load { base, .. } => vec![*base],
+            Op::Store { src, base, .. } => [regs(&[*src]), vec![*base]].concat(),
+            Op::Syscall { reads, .. } => reads.clone(),
+            Op::Select {
+                a,
+                b,
+                then,
+                otherwise,
+                ..
+            } => regs(&[*a, *b, *then, *otherwise]),
+            Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => regs(args),
+            Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => Vec::new(),
+        }
+    }
+
+    /// The slots this op writes.
+    pub fn writes(&self) -> Vec<Reg> {
+        match self {
+            Op::Mov { dst, .. }
+            | Op::Bin { dst, .. }
+            | Op::Load { dst, .. }
+            | Op::Set { dst, .. }
+            | Op::Select { dst, .. } => vec![*dst],
+            Op::Syscall { writes, .. } => writes.clone(),
+            Op::Wide { dst, .. }
+            | Op::Float { dst, .. }
+            | Op::Simd { dst, .. }
+            | Op::Clock { dst } => dst.clone(),
+            Op::Store { .. } | Op::Trap(_) | Op::Exit { .. } | Op::Source(_) => Vec::new(),
+        }
+    }
+}
+
+impl Terminator {
+    /// The slots this terminator reads; a link register it writes comes after.
+    pub fn reads(&self) -> Vec<Reg> {
+        match self {
+            Terminator::Branch { a, b, .. } => regs(&[*a, *b]),
+            Terminator::JumpIndirect { base, .. } => vec![*base],
+            Terminator::Jump(_) | Terminator::Next(_) | Terminator::EndOfText => Vec::new(),
+        }
+    }
+}

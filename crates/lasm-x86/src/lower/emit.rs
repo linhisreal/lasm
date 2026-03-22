@@ -1,0 +1,197 @@
+use std::collections::HashSet;
+
+use lasm_asm::blocks::BlockBuilder;
+use lasm_asm::data::common;
+use lasm_asm::data::data_directive;
+use lasm_asm::sections::{Section, Sections};
+use lasm_ir::{
+    Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Source, TEXT_BASE,
+    Terminator, Value,
+};
+
+use super::data::DIALECT;
+use super::labels::taken;
+use super::layout::Layout;
+use super::{FIRST_TEMP, Instr, Lowerer, RSP, SAVED_FLAGS, resolve, slots};
+use crate::flags;
+use crate::parser::{Expr, Instruction, Item, ItemKind};
+
+pub(crate) fn emit(
+    items: &[Item],
+    layout: &Layout,
+    text: &dyn Fn(usize, u32) -> String,
+    check_addresses: bool,
+) -> Result<Program, Diagnostic> {
+    let mut sources = Vec::new();
+    let mut labels = Vec::new();
+    let mut sections = Sections::new();
+    let mut pc = TEXT_BASE;
+    let mut data = Vec::new();
+    let mut rodata = Vec::new();
+    let mut builder = BlockBuilder::default();
+    let mut proven = HashSet::new();
+    let symbols = &layout.symbols;
+    let plan = flags::analyze(items)?;
+    let uses = |name: &dyn Fn(&str) -> bool| {
+        (items.iter())
+            .any(|item| matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, .. }) if name(mnemonic)))
+    };
+    let mxcsr = uses(&|m| m.ends_with("mxcsr"));
+    let direction = uses(&|m| m == "std");
+    let mut next_pc = TEXT_BASE;
+    let pcs: Vec<Addr> = items
+        .iter()
+        .map(|item| {
+            let pc = next_pc;
+            if matches!(item.kind, ItemKind::Instr(Instruction { .. })) {
+                next_pc += 4;
+            }
+            pc
+        })
+        .collect();
+
+    for (index, item) in items.iter().enumerate() {
+        if sections.apply(item)? {
+            continue;
+        }
+        let section = sections.current;
+        match &item.kind {
+            ItemKind::Label(name) => {
+                if section == Section::Text {
+                    labels.push((
+                        pc,
+                        name.split_once('#')
+                            .map_or(name.as_str(), |(n, _)| n)
+                            .to_string(),
+                    ));
+                }
+            }
+            ItemKind::Directive { name, args } => {
+                if common(item, name, args)?.is_some() {
+                    continue;
+                }
+                let out = match section {
+                    Section::Data => &mut data,
+                    Section::Rodata => &mut rodata,
+                    _ => continue,
+                };
+                let here = match section {
+                    Section::Data => DATA_BASE as i64 + out.len() as i64,
+                    _ => layout.rodata_base as i64 + out.len() as i64,
+                };
+                let resolve = |e: &Expr| resolve(symbols, e, here);
+                data_directive(&DIALECT, item, name, args, out, &resolve)?;
+            }
+            ItemKind::Instr(Instruction {
+                mnemonic,
+                size,
+                src_size,
+                operands,
+            }) => {
+                if layout.block_starts.contains(&pc) {
+                    builder.split(pc);
+                    proven.clear();
+                }
+                let mut lowerer = Lowerer {
+                    item,
+                    pc,
+                    symbols,
+                    tls_base: layout.tls_base,
+                    ops: Vec::new(),
+                    next_temp: FIRST_TEMP,
+                    items,
+                    reads: plan.readers.get(&index).copied(),
+                    saved: plan.saved.contains(&index),
+                    save: plan.saves.contains(&index),
+                    stored: false,
+                    snapshot: plan.snapshot.contains(&index) || plan.saves.contains(&index),
+                    mxcsr,
+                    previous: plan.previous.get(&index).copied().flatten(),
+                    extra: None,
+                    trap: None,
+                    check_addresses,
+                    direction,
+                    proven: std::mem::take(&mut proven),
+                    pcs: &pcs,
+                    retest: 0,
+                };
+                let instr = Instr {
+                    mnemonic,
+                    size: *size,
+                    src_size: *src_size,
+                    operands,
+                };
+                let term = lowerer.instr(&instr)?;
+                proven = std::mem::take(&mut lowerer.proven);
+                for w in lowerer.ops.iter().flat_map(Op::writes) {
+                    proven.retain(|&slot| w.0 & !1 != slot);
+                }
+                if term.is_some() {
+                    proven.clear();
+                }
+                if lowerer.save && !lowerer.stored {
+                    lowerer.ops.push(Op::Mov {
+                        dst: Reg(SAVED_FLAGS),
+                        src: Value::Imm(0),
+                    });
+                }
+                let adjacent = plan.readers.get(&index).is_some_and(|&(producer, _)| {
+                    pcs[producer] + 4 == pc && !layout.block_starts.contains(&pc)
+                });
+                let split = if adjacent { lowerer.retest } else { 0 };
+                let mut rest = lowerer.ops.split_off(split);
+                let mut ops = lowerer.ops;
+                ops.push(Op::Source(sources.len() as u32));
+                ops.append(&mut rest);
+                sources.push(Source {
+                    addr: pc,
+                    line: item.line,
+                    text: text(index, item.line),
+                    note: crate::describe::describe(mnemonic, operands),
+                });
+                builder.push(pc, ops, term);
+                builder.blocks.extend(lowerer.extra);
+                builder.blocks.extend(lowerer.trap);
+                pc += 4;
+            }
+        }
+    }
+    builder.finish(pc);
+
+    let mut image = data;
+    image.resize(image.len().next_multiple_of(16), 0);
+    image.extend(rodata);
+    debug_assert_eq!(image.len(), layout.image_len);
+    // Linux starts `_start` 8 bytes below where `main` expects rsp, at a zero argc.
+    let entry = match (symbols.get("_start"), symbols.get("main")) {
+        (Some(&start), _) => {
+            let stub = pc + 2;
+            builder.blocks.push(Block {
+                addr: stub,
+                ops: vec![Op::Bin {
+                    op: BinOp::Sub,
+                    dst: Reg(RSP),
+                    a: Value::Reg(Reg(RSP)),
+                    b: Value::Imm(8),
+                }],
+                term: Terminator::Jump(start),
+            });
+            stub
+        }
+        (None, Some(&main)) => main,
+        (None, None) => TEXT_BASE,
+    };
+    Ok(Program {
+        arch: Arch::X86_64,
+        entry,
+        rodata: layout.rodata_base..(DATA_BASE + layout.image_len as Addr),
+        data: image,
+        bss_size: layout.bss_size,
+        blocks: builder.blocks,
+        slots: slots(),
+        sources,
+        labels,
+        taken: taken(items, symbols),
+        exit: Reg(0),
+    })
+}

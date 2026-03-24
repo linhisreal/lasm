@@ -1,8 +1,14 @@
+mod convert;
+mod csr;
+
 use lasm_ir::{BinOp, Cond, Diagnostic, FloatOp, Op, Reg, Value};
 
 use crate::ext::Emit;
 use crate::lower::{Ctx, Lowered};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
+use convert::{convert, convert_long};
+pub use csr::read_csr;
+pub use csr::write_csr;
 
 pub const FFLAGS: Reg = Reg(96);
 pub const FRM: Reg = Reg(97);
@@ -122,124 +128,6 @@ fn control(ctx: &Ctx, frm: Option<u32>) -> Option<Value> {
         None | Some(7) | Some(0) if !ctx.fcsr => None,
         Some(frm) => Some(Value::Imm(control_of(frm))),
         None => unreachable!("handled above"),
-    }
-}
-
-impl Emit {
-    fn float(
-        &mut self,
-        ctx: &Ctx,
-        op: FloatOp,
-        bits: u8,
-        mut dst: Vec<Reg>,
-        mut args: Vec<Value>,
-        control: Option<Value>,
-    ) {
-        let mut raised = None;
-        if let Some(control) = control {
-            args.push(control);
-            let t = self.temp();
-            dst.push(t);
-            raised = Some(t);
-        }
-        self.ops.push(Op::Float {
-            op,
-            bits,
-            dst,
-            args,
-        });
-        if let Some(t) = raised
-            && ctx.fcsr
-        {
-            self.raise(Value::Reg(t));
-        }
-    }
-
-    fn raise(&mut self, flags: Value) {
-        self.ops.push(Op::Bin {
-            op: BinOp::Or,
-            dst: FFLAGS,
-            a: Value::Reg(FFLAGS),
-            b: flags,
-        });
-    }
-
-    fn box_f32(&mut self, f: u8) {
-        self.set(words(f).1, BOXED);
-    }
-
-    // fflags in RISC-V order (NV DZ OF UF NX) from the x86 order the runtime raises them in.
-    fn riscv_flags(&mut self, x86: Value) -> Value {
-        let mut out = Value::Imm(0);
-        for (bit, shift) in [(1u32, 4i32), (4, 1), (8, -1), (16, -3), (32, -5)] {
-            let b = self.bin(BinOp::And, x86, Value::Imm(bit));
-            let moved = if shift > 0 {
-                self.bin(BinOp::Sll, b, Value::Imm(shift as u32))
-            } else {
-                self.bin(BinOp::Srl, b, Value::Imm((-shift) as u32))
-            };
-            out = if out == Value::Imm(0) {
-                moved
-            } else {
-                self.bin(BinOp::Or, out, moved)
-            };
-        }
-        out
-    }
-
-    fn x86_flags(&mut self, riscv: Value) -> Value {
-        let mut out = Value::Imm(0);
-        for (bit, shift) in [(16u32, -4i32), (8, -1), (4, 1), (2, 3), (1, 5)] {
-            let b = self.bin(BinOp::And, riscv, Value::Imm(bit));
-            let moved = if shift > 0 {
-                self.bin(BinOp::Sll, b, Value::Imm(shift as u32))
-            } else {
-                self.bin(BinOp::Srl, b, Value::Imm((-shift) as u32))
-            };
-            out = if out == Value::Imm(0) {
-                moved
-            } else {
-                self.bin(BinOp::Or, out, moved)
-            };
-        }
-        out
-    }
-}
-
-pub fn read_csr(e: &mut Emit, number: u32) -> Value {
-    if number == 2 {
-        let old = e.temp();
-        e.set(old, Value::Reg(FRM));
-        return Value::Reg(old);
-    }
-    let flags = e.riscv_flags(Value::Reg(FFLAGS));
-    if number == 1 {
-        return flags;
-    }
-    let frm = e.bin(BinOp::Sll, Value::Reg(FRM), Value::Imm(5));
-    e.bin(BinOp::Or, frm, flags)
-}
-
-pub fn write_csr(e: &mut Emit, number: u32, new: Value) {
-    if number != 2 {
-        let low = e.bin(BinOp::And, new, Value::Imm(31));
-        let x86 = e.x86_flags(low);
-        e.set(FFLAGS, x86);
-    }
-    if number != 1 {
-        let frm = if number == 3 {
-            e.bin(BinOp::Srl, new, Value::Imm(5))
-        } else {
-            new
-        };
-        let frm = e.bin(BinOp::And, frm, Value::Imm(7));
-        // Two bits a mode: RNE 0, RTZ 3, RDN 1, RUP 2, packed as 0b10_01_11_00.
-        let pair = e.bin(BinOp::Sll, frm, Value::Imm(1));
-        let table = e.bin(BinOp::Srl, Value::Imm(0x9C), pair);
-        let mode = e.bin(BinOp::And, table, Value::Imm(3));
-        let word = e.select(Cond::Eq, frm, Value::Imm(4), Value::Imm(128), mode);
-        e.set(FRM, frm);
-        e.set(CONTROL, word);
     }
 }
 
@@ -526,200 +414,46 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
     e.done().map(Some)
 }
 
-fn convert(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool, Diagnostic> {
-    let Some((to, from)) = rest.split_once('.') else {
-        return Ok(false);
-    };
-    let float = |s: &str| match s {
-        "s" => Some(false),
-        "d" => Some(true),
-        _ => None,
-    };
-    let int = |s: &str| match s {
-        "w" => Some(true),
-        "wu" => Some(false),
-        _ => None,
-    };
-    let (ops, frm) = rounding(ctx, ops, 2)?;
-    match (float(to), float(from), int(to), int(from)) {
-        (Some(wide_to), Some(wide_from), _, _) if wide_to != wide_from => {
-            let f = freg(ctx, ops, 0)?;
-            let args = float_args(ctx, e, ops, 1, wide_from)?;
-            let (lo, hi) = words(f);
-            if wide_to {
-                e.float(
-                    ctx,
-                    FloatOp::Widen,
-                    32,
-                    vec![lo, hi],
-                    args,
-                    control(ctx, frm),
-                );
-            } else {
-                e.float(ctx, FloatOp::Narrow, 64, vec![lo], args, control(ctx, frm));
-                e.box_f32(f);
-            }
+impl Emit {
+    fn float(
+        &mut self,
+        ctx: &Ctx,
+        op: FloatOp,
+        bits: u8,
+        mut dst: Vec<Reg>,
+        mut args: Vec<Value>,
+        control: Option<Value>,
+    ) {
+        let mut raised = None;
+        if let Some(control) = control {
+            args.push(control);
+            let t = self.temp();
+            dst.push(t);
+            raised = Some(t);
         }
-        (Some(wide), None, _, Some(signed)) => {
-            let f = freg(ctx, ops, 0)?;
-            let x = ctx.value(ops, 1)?;
-            let args = if signed {
-                vec![x, Value::Imm(0), Value::Imm(32)]
-            } else {
-                vec![x, Value::Imm(0), Value::Imm(64)]
-            };
-            let (lo, hi) = words(f);
-            let bits = if wide { 64 } else { 32 };
-            let dst = if wide { vec![lo, hi] } else { vec![lo] };
-            e.float(ctx, FloatOp::FromInt, bits, dst, args, control(ctx, frm));
-            if !wide {
-                e.box_f32(f);
-            }
+        self.ops.push(Op::Float {
+            op,
+            bits,
+            dst,
+            args,
+        });
+        if let Some(t) = raised
+            && ctx.fcsr
+        {
+            self.raise(Value::Reg(t));
         }
-        (None, Some(wide), Some(signed), _) => {
-            let rd = ctx.reg(ops, 0)?;
-            let x = float_args(ctx, e, ops, 1, wide)?;
-            let bits = if wide { 64 } else { 32 };
-            let (lo, hi) = (e.temp(), e.temp());
-            let mut args = x.clone();
-            args.push(Value::Imm(64));
-            let word = control(ctx, frm);
-            let op = if frm == Some(1) {
-                FloatOp::Truncate
-            } else {
-                FloatOp::Round
-            };
-            let word = if op == FloatOp::Truncate && !ctx.fcsr {
-                None
-            } else {
-                word
-            };
-            let raised = word.map(|_| e.temp());
-            let mut dst = vec![lo, hi];
-            if let Some(word) = word {
-                args.push(word);
-                dst.extend(raised);
-            }
-            e.ops.push(Op::Float {
-                op,
-                bits,
-                dst,
-                args,
-            });
-            let order = e.temp();
-            let zero = vec![Value::Imm(0); x.len()];
-            e.ops.push(Op::Float {
-                op: FloatOp::Compare,
-                bits,
-                dst: vec![order],
-                args: [x, zero].concat(),
-            });
-            let (lo, hi, order) = (Value::Reg(lo), Value::Reg(hi), Value::Reg(order));
-            let (fits, low, high) = if signed {
-                (e.bin(BinOp::Sra, lo, Value::Imm(31)), SIGN, SIGN - 1)
-            } else {
-                (Value::Imm(0), 0, u32::MAX)
-            };
-            let saturated = e.select(
-                Cond::Eq,
-                order,
-                Value::Imm(1),
-                Value::Imm(low),
-                Value::Imm(high),
-            );
-            let out = e.select(Cond::Eq, hi, fits, lo, saturated);
-            if let Some(raised) = raised
-                && ctx.fcsr
-            {
-                let flags = e.select(Cond::Eq, hi, fits, Value::Reg(raised), Value::Imm(1));
-                e.raise(flags);
-            }
-            e.set(rd, out);
-        }
-        _ => return Ok(false),
     }
-    Ok(true)
-}
 
-// The prelude's 64-bit conversions work on the pair `r`, `r+1`, low word first.
-fn convert_long(ctx: &Ctx, e: &mut Emit, rest: &str, ops: &[Operand]) -> Result<bool, Diagnostic> {
-    let (ops, frm) = rounding(ctx, ops, 2)?;
-    let pair = |index: usize| -> Result<(Reg, Reg), Diagnostic> {
-        match ctx.reg(ops, index)? {
-            Reg(r) if (1..31).contains(&r) => Ok((Reg(r), Reg(r + 1))),
-            _ => Err(ctx.error_at(index, "expected the low register of a pair")),
-        }
-    };
-    match rest {
-        "d.l" | "s.l" => {
-            let wide = rest == "d.l";
-            let f = freg(ctx, ops, 0)?;
-            let (lo, hi) = pair(1)?;
-            let (dlo, dhi) = words(f);
-            let dst = if wide { vec![dlo, dhi] } else { vec![dlo] };
-            let args = vec![Value::Reg(lo), Value::Reg(hi), Value::Imm(64)];
-            e.float(
-                ctx,
-                FloatOp::FromInt,
-                if wide { 64 } else { 32 },
-                dst,
-                args,
-                control(ctx, frm),
-            );
-            if !wide {
-                e.box_f32(f);
-            }
-        }
-        "l.d" | "l.s" => {
-            let wide = rest == "l.d";
-            let bits = if wide { 64 } else { 32 };
-            let (rlo, rhi) = pair(0)?;
-            let x = float_args(ctx, e, ops, 1, wide)?;
-            let (lo, hi) = (e.temp(), e.temp());
-            let op = if frm == Some(1) {
-                FloatOp::Truncate
-            } else {
-                FloatOp::Round
-            };
-            let word = if op == FloatOp::Truncate && !ctx.fcsr {
-                None
-            } else {
-                control(ctx, frm)
-            };
-            let mut args = x.clone();
-            args.push(Value::Imm(64));
-            e.float(ctx, op, bits, vec![lo, hi], args, word);
-            let order = e.temp();
-            let zero = vec![Value::Imm(0); x.len()];
-            e.ops.push(Op::Float {
-                op: FloatOp::Compare,
-                bits,
-                dst: vec![order],
-                args: [x, zero].concat(),
-            });
-            let (lo, hi, order) = (Value::Reg(lo), Value::Reg(hi), Value::Reg(order));
-            let flipped = e.bin(BinOp::Xor, hi, Value::Imm(SIGN));
-            let indefinite = e.bin(BinOp::Or, flipped, lo);
-            let sat_lo = e.select(
-                Cond::Eq,
-                order,
-                Value::Imm(1),
-                Value::Imm(0),
-                Value::Imm(u32::MAX),
-            );
-            let sat_hi = e.select(
-                Cond::Eq,
-                order,
-                Value::Imm(1),
-                Value::Imm(SIGN),
-                Value::Imm(SIGN - 1),
-            );
-            let out_lo = e.select(Cond::Eq, indefinite, Value::Imm(0), sat_lo, lo);
-            let out_hi = e.select(Cond::Eq, indefinite, Value::Imm(0), sat_hi, hi);
-            e.set(rlo, out_lo);
-            e.set(rhi, out_hi);
-        }
-        _ => return Ok(false),
+    fn raise(&mut self, flags: Value) {
+        self.ops.push(Op::Bin {
+            op: BinOp::Or,
+            dst: FFLAGS,
+            a: Value::Reg(FFLAGS),
+            b: flags,
+        });
     }
-    Ok(true)
+
+    fn box_f32(&mut self, f: u8) {
+        self.set(words(f).1, BOXED);
+    }
 }

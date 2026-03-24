@@ -1,0 +1,287 @@
+use lasm_ir::{BinOp, Op, Reg, SimdOp, Value, WideOp};
+
+use super::wrap_if;
+use crate::emitter::Emitter;
+use crate::{addr, escape};
+
+impl Emitter {
+    // jalr clears bit 0 of the target, so `jalr x0, 1(t0)` lands on t0.
+    pub(crate) fn jump_target(&mut self, base: Reg, offset: i32) -> String {
+        let base = self.reg(base);
+        let sum = match offset {
+            0 => base,
+            o if o < 0 => format!("{base} - {}", o.unsigned_abs()),
+            o => format!("{base} + {o}"),
+        };
+        format!("bit32.band({sum}, 4294967294) :: number")
+    }
+
+    pub(crate) fn op(&mut self, o: &Op) -> String {
+        match *o {
+            Op::Mov { dst, src } => {
+                let dst = self.dst(dst);
+                format!("{dst} = {}", self.value(src))
+            }
+            Op::Bin {
+                op: op @ (BinOp::Mulh | BinOp::Mulhu | BinOp::Mulhsu),
+                dst,
+                a,
+                b,
+            } => self.mul_high(op, dst, a, b),
+            Op::Bin {
+                op: BinOp::Mul,
+                dst,
+                a,
+                b,
+            } if !matches!((a, b), (_, Value::Imm(c)) | (Value::Imm(c), _) if c < 1 << 21) => {
+                let dst = self.dst(dst);
+                let line = match (a, b) {
+                    (other, Value::Imm(c)) | (Value::Imm(c), other) => {
+                        let (x, low, high) = (self.value(other), c % 65536, c / 65536);
+                        if low == 0 {
+                            format!("{dst} = {x} * {high} % 65536 * 65536")
+                        } else {
+                            format!("{dst} = ({x} * {low} + {x} * {high} % 65536 * 65536) % M")
+                        }
+                    }
+                    _ => {
+                        let (x, y) = (self.value(a), self.value(b));
+                        format!(
+                            "{dst} = ({x} % 65536 * {y} + {x} // 65536 * {y} % 65536 * 65536) % M"
+                        )
+                    }
+                };
+                if 16 + line.len() <= self.limit {
+                    self.uses.modulo |= line.contains("% M");
+                    return line;
+                }
+                if matches!((a, b), (Value::Imm(_), _) | (_, Value::Imm(_))) {
+                    return format!("{dst} = {}", self.int32("mul", a, b));
+                }
+                self.uses.modulo = true;
+                let (x, y) = (self.value(a), self.value(b));
+                let (declare, name) = match dst.strip_prefix("local ") {
+                    Some("_") => return String::new(),
+                    Some(name) => (format!("local {name}: number\n\t\t\t\t"), name),
+                    None => (String::new(), dst.as_str()),
+                };
+                format!(
+                    "{declare}do\n\t\t\t\t\tlocal high = {x} // 65536 * {y} % 65536\n\t\t\t\t\t\
+                     {name} = ({x} % 65536 * {y} + high * 65536) % M\n\t\t\t\tend"
+                )
+            }
+            Op::Bin { op, dst, a, b } => {
+                let dst = self.dst(dst);
+                wrap_if(format!("{dst} = {}", self.bin(op, a, b)), self.limit)
+            }
+            Op::Load {
+                dst,
+                base,
+                offset,
+                size,
+                signed,
+            } => {
+                let n = dst.0 as usize;
+                if self.temp[n] && !self.read[n] {
+                    let at = self.address(base, offset, size, self.store_ahead);
+                    let checks = at.starts_with("at(") || at.starts_with("atStore(");
+                    return if checks { at } else { String::new() };
+                }
+                self.uses.mem = true;
+                let read = match (size, signed) {
+                    (1, false) => "readu8",
+                    (1, true) => "readi8",
+                    (2, false) => "readu16",
+                    (2, true) => "readi16",
+                    _ => "readu32",
+                };
+                let load = format!(
+                    "buffer.{read}(m, {}) :: number",
+                    self.address(base, offset, size, self.store_ahead)
+                );
+                let dst = self.dst(dst);
+                if signed {
+                    self.uses.modulo = true;
+                    format!("{dst} = {load} % M")
+                } else {
+                    format!("{dst} = {load}")
+                }
+            }
+            Op::Store {
+                src,
+                base,
+                offset,
+                size,
+            } => {
+                self.uses.mem = true;
+                let (write, mask) = match size {
+                    1 => ("writeu8", Some(0xFF)),
+                    2 => ("writeu16", Some(0xFFFF)),
+                    _ => ("writeu32", None),
+                };
+                // buffer.writeu8 and writeu16 keep only the low bits themselves.
+                let v = match (src, mask) {
+                    (Value::Imm(i), Some(mask)) => (i & mask).to_string(),
+                    _ => self.value(src),
+                };
+                format!(
+                    "buffer.{write}(m, {}, {v})",
+                    self.address(base, offset, size, true)
+                )
+            }
+            Op::Syscall {
+                ref reads,
+                ref writes,
+            } => {
+                self.uses.sys = true;
+                let mut lines = Vec::new();
+                for r in reads.iter().filter(|r| self.local[r.0 as usize]) {
+                    self.uses.regs = true;
+                    lines.push(format!("r[{}] = {}", r.0, self.names[r.0 as usize]));
+                }
+                lines.push("if not sys() then\n\t\t\t\t\treturn nil\n\t\t\t\tend".to_string());
+                for r in writes.iter().filter(|r| self.local[r.0 as usize]) {
+                    lines.push(format!("{} = r[{}]", self.names[r.0 as usize], r.0));
+                }
+                lines.join("\n\t\t\t\t")
+            }
+            Op::Set { dst, cond, a, b } => {
+                let test = self.cond(cond, a, b);
+                wrap_if(
+                    format!("{} = if {test} then 1 else 0", self.dst(dst)),
+                    self.limit,
+                )
+            }
+            Op::Select {
+                dst,
+                cond,
+                a,
+                b,
+                then,
+                otherwise,
+            } => {
+                let test = self.cond(cond, a, b);
+                let (then, otherwise) = (self.value(then), self.value(otherwise));
+                let line = format!("{} = if {test} then {then} else {otherwise}", self.dst(dst));
+                wrap_if(line, self.limit)
+            }
+            Op::Wide {
+                op,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.int64 = true;
+                let name = match op {
+                    WideOp::DivU => "divu",
+                    WideOp::DivS => "divs",
+                    WideOp::Shl => "shl",
+                    WideOp::Shr => "shr",
+                    WideOp::Sar => "sar",
+                    WideOp::Rol => "rol",
+                    WideOp::Ror => "ror",
+                };
+                self.call(dst, &format!("i64.{name}"), args)
+            }
+            Op::Float {
+                op,
+                bits,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.float = true;
+                let name = self.float_name(op);
+                self.call(dst, &format!("fp.{name}{bits}"), args)
+            }
+            Op::Simd {
+                op,
+                bits,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.simd = true;
+                let name = match op {
+                    SimdOp::Add => "add",
+                    SimdOp::Sub => "sub",
+                    SimdOp::AddS => "adds",
+                    SimdOp::SubS => "subs",
+                    SimdOp::AddU => "addu",
+                    SimdOp::SubU => "subu",
+                    SimdOp::MulLo => "mullo",
+                    SimdOp::MulHi => "mulhi",
+                    SimdOp::MulHiU => "mulhiu",
+                    SimdOp::MulHrs => "mulhrs",
+                    SimdOp::MulWide => "mulwide",
+                    SimdOp::MulWideS => "mulwides",
+                    SimdOp::MaddWd => "maddwd",
+                    SimdOp::MaddUbs => "maddubs",
+                    SimdOp::Eq => "eq",
+                    SimdOp::Gt => "gt",
+                    SimdOp::Min => "min",
+                    SimdOp::Max => "max",
+                    SimdOp::MinU => "minu",
+                    SimdOp::MaxU => "maxu",
+                    SimdOp::Abs => "abs",
+                    SimdOp::Sign => "sign",
+                    SimdOp::Avg => "avg",
+                    SimdOp::Sad => "sad",
+                    SimdOp::Shl => "shl",
+                    SimdOp::Shr => "shr",
+                    SimdOp::Sar => "sar",
+                    SimdOp::ShlV => "shlv",
+                    SimdOp::ShrV => "shrv",
+                    SimdOp::SarV => "sarv",
+                    SimdOp::ShlBytes => "shlbytes",
+                    SimdOp::ShrBytes => "shrbytes",
+                    SimdOp::PackS => "packs",
+                    SimdOp::PackU => "packu",
+                    SimdOp::UnpackLo => "unpacklo",
+                    SimdOp::UnpackHi => "unpackhi",
+                    SimdOp::ShuffleBytes => "shufflebytes",
+                    SimdOp::AlignRight => "alignright",
+                    SimdOp::ShuffleLow => "shufflelow",
+                    SimdOp::ShuffleHigh => "shufflehigh",
+                    SimdOp::HAdd => "hadd",
+                    SimdOp::HSub => "hsub",
+                    SimdOp::HAddS => "hadds",
+                    SimdOp::HSubS => "hsubs",
+                    SimdOp::MoveMask => "movemask",
+                    SimdOp::ExtendS => "extends",
+                    SimdOp::ExtendU => "extendu",
+                    SimdOp::Blend => "blend",
+                    SimdOp::BlendV => "blendv",
+                    SimdOp::PermuteV => "permutev",
+                    SimdOp::Permute8 => "permute8",
+                    SimdOp::Insert => "insert",
+                    SimdOp::Extract => "extract",
+                    SimdOp::Test => "test",
+                    SimdOp::MinPos => "minpos",
+                    SimdOp::MpSad => "mpsad",
+                    SimdOp::CmpStr => "cmpstr",
+                    SimdOp::AesEnc => "aesenc",
+                    SimdOp::AesEncLast => "aesenclast",
+                    SimdOp::AesDec => "aesdec",
+                    SimdOp::AesDecLast => "aesdeclast",
+                    SimdOp::AesImc => "aesimc",
+                    SimdOp::AesKeyGen => "aeskeygen",
+                    SimdOp::ClMul => "clmul",
+                    SimdOp::Crc => "crc",
+                };
+                self.call(dst, &format!("simd.{name}{bits}"), args)
+            }
+            Op::Clock { ref dst } => {
+                self.uses.clock = true;
+                self.call(dst, "clock", &[])
+            }
+            Op::Trap(ref message) => {
+                let message = escape(format!("lasm: {message}").as_bytes());
+                format!("error(\"{message}\", 0)")
+            }
+            Op::Exit { cond, a, b, target } => format!(
+                "if {} then\n\t\t\t\t\treturn {}\n\t\t\t\tend",
+                self.cond(cond, a, b),
+                addr(target)
+            ),
+            Op::Source(_) => String::new(),
+        }
+    }
+}

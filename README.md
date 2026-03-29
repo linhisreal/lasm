@@ -1,6 +1,6 @@
 # lasm
 
-Compiles RISC-V (RV32) and x86-64 assembly to Luau for Roblox. Rust compiler, Luau runtime.
+lasm turns RISC-V (RV32) and x86-64 assembly into Luau that runs in Roblox. The compiler is Rust and the runtime is Luau.
 
 ## Build
 
@@ -13,7 +13,7 @@ cargo build --release
 lune run runtime/tests/run-program build/hello.luau
 ```
 
-Studio: `rojo serve`, connect, Play. `ServerScriptService.RunPrograms` runs everything in `ReplicatedStorage.Lasm.Programs`.
+In Studio, run `rojo serve`, connect and press Play. `ServerScriptService.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
 
 ## CLI
 
@@ -25,22 +25,21 @@ lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>)
 - `--no-opt` skips the IR cleanup passes.
 - `--no-comments` drops source comments from the output.
 - `--check-addresses` (x86-64) traps on addresses past 4 GiB instead of using the low 32 bits.
-- `--float-abi` (RISC-V) picks how prelude float functions take arguments; guessed if unset.
+- `--float-abi` (RISC-V) sets how prelude float functions take arguments. Without it lasm guesses from the source.
 - `run-program --profile` prints the ten hottest blocks.
 
 ## Runtime model
 
-- Each block is a Luau function keyed by its address; it returns the next address.
+- Each block is a Luau function keyed by its address, and returns the address to run next.
 - Registers are unsigned 32-bit numbers in Luau locals. x86-64 registers are two words, low first.
 - Memory is one 1 MiB `buffer`. Data starts at `0x1000`, code at `0x80000000` (not in memory). Accesses below `0x1000` or past the end trap. x86-64 `.rodata` is read-only.
 - Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64.
-- Floats are IEEE bit patterns. Common ops run inline on doubles; the rest go through `Float`. Integer vectors go through `Simd`, 64-bit math through `Int64`.
-- The runtime yields every 10,000 blocks. Loops run up to 64 turns per call.
+- Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. Integer vector ops call `Simd` and 64-bit math calls `Int64`.
+- The runtime yields every 10,000 blocks, and a loop runs at most 64 turns per call.
 
 ## Syscalls
 
-RISC-V: number in `a7`, args `a0`–`a3`, `ecall`, result in `a0`.
-x86-64: number in `rax`, args `rdi rsi rdx r10`, `syscall`, result in `rax`.
+On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`.
 
 | RISC-V | x86-64 | Call | Arguments |
 |---|---|---|---|
@@ -56,13 +55,13 @@ Paths start from `game`, e.g. `Workspace.LasmPart`.
 
 ## Supported
 
-**RISC-V:** RV32IMAFDC, Zicsr, Zicntr, Zba, Zbb, Zbs, Zfa moves and rounding, common pseudos, `%hi`/`%lo`/`%pcrel_*`, numeric local labels. `clang -S` output builds as is (`ilp32` or `ilp32d`).
+RISC-V: RV32IMAFDC, Zicsr, Zicntr, Zba, Zbb, Zbs, Zfa moves and rounding, common pseudos, `%hi`/`%lo`/`%pcrel_*`, numeric local labels. `clang -S` output builds as is (`ilp32` or `ilp32d`).
 
-**x86-64:** AT&T and Intel syntax, `gcc -S` output from `-O0` to `-O3`. Integer, string, SSE to SSE4.2, AVX, AVX2, FMA3, AES-NI, PCLMULQDQ. MXCSR rounding and exceptions. Flags computed only where read.
+x86-64: AT&T and Intel syntax, and `gcc -S` output from `-O0` to `-O3`. Integer and string instructions, SSE to SSE4.2, AVX, AVX2, FMA3, AES-NI and PCLMULQDQ, with MXCSR rounding and exceptions. Flags are only computed where something reads them.
 
-**Prelude:** `memcpy memmove memset memcmp strlen`, stack protector, `sqrt fabs fmin fmax floor ceil trunc rint lrint fma`, `fe*` rounding and exception functions; RISC-V also libgcc's 64-bit divide and soft-float helpers. Linked only when referenced. No libc otherwise.
+There is no libc. A small prelude has `memcpy memmove memset memcmp strlen`, the stack protector, `sqrt fabs fmin fmax floor ceil trunc rint lrint fma` and the `fe*` rounding and exception functions. RISC-V also gets libgcc's 64-bit divide and soft-float helpers. A prelude function is only linked if the program calls it.
 
-Bookkeeping directives (`.globl .type .size .file .loc .cfi_*` and similar) are ignored. Each instruction takes one 4-byte slot, so hand-computed code offsets can be wrong.
+Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored. Every instruction takes 4 bytes, so code offsets you compute by hand can be off.
 
 ## Layout
 

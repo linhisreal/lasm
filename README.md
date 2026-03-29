@@ -15,3 +15,7 @@ Needs Rust and [Rokit](https://github.com/rojo-rbx/rokit).
 - [Runtime](docs/runtime.md): how programs run, and the syscalls
 - [Supported](docs/supported.md): instructions, syntax and prelude
 - [Development](docs/development.md): layout and tests
+
+## Credits
+
+thx to my buddy for providing an entire list of bs assembly programs, fuck you

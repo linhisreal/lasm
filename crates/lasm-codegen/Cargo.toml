@@ -1,0 +1,12 @@
+[package]
+name = "lasm-codegen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lasm-ir.workspace = true
+
+[dev-dependencies]
+lasm-riscv.workspace = true
+insta.workspace = true

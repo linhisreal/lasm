@@ -225,6 +225,48 @@ impl Lowerer<'_> {
                 self.record(&src, &src, &result);
                 self.write(&ops[0], size, &result)?;
             }
+            "bsr" | "bsf" | "rep bsf" | "tzcnt" => {
+                self.expect_operands(ops, &[2])?;
+                let size = self.size(instr)?;
+                let src = self.read(&ops[1], size)?;
+                let high = mnemonic == "bsr";
+                let lo = self.scan(high, src[0]);
+                let mut result = lo;
+                if let Some(&hi_word) = src.get(1) {
+                    let hi = self.scan(high, hi_word);
+                    let hi = self.bin(BinOp::Add, hi, Value::Imm(32));
+                    let pick_high = if high { hi_word } else { src[0] };
+                    result = if high {
+                        self.select(pick_high, hi, lo)
+                    } else {
+                        self.select(pick_high, lo, hi)
+                    };
+                }
+                let any = src[1..]
+                    .iter()
+                    .fold(src[0], |acc, &w| self.bin(BinOp::Or, acc, w));
+                let empty = if high || mnemonic == "bsf" {
+                    self.read(&ops[0], size)?
+                } else {
+                    vec![Value::Imm(size as u32 * 8), Value::Imm(0)]
+                };
+                let words: Vec<Value> = [result, Value::Imm(0)][..src.len()]
+                    .iter()
+                    .zip(&empty)
+                    .map(|(&w, &e)| self.select(any, w, e))
+                    .collect();
+                self.write(&ops[0], size, &words)?;
+            }
+            "bswap" => {
+                self.expect_operands(ops, &[1])?;
+                let size = self.size(instr)?;
+                let src = self.read(&ops[0], size)?;
+                let mut words: Vec<Value> = src.iter().rev().map(|&w| self.swap_bytes(w)).collect();
+                if size == 4 {
+                    words.push(Value::Imm(0));
+                }
+                self.write(&ops[0], 8, &words)?;
+            }
             "not" | "neg" | "inc" | "dec" => {
                 self.expect_operands(ops, &[1])?;
                 let size = self.size(instr)?;

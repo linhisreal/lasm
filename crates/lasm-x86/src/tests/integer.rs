@@ -522,5 +522,7 @@ fn bit_complement_set_and_reset() {
     let m =
         run(".data\nx: .quad 0\n.text\nmain:\nbtsq $40, x(%rip)\nmovq x(%rip), %rax\nret").unwrap();
     assert_eq!(m.reg64(RAX), 1 << 40);
-    assert!(error("main:\nbtcq %rcx, %rax\nret").contains("immediate"));
+    assert!(
+        error(".data\nx: .quad 0\n.text\nmain:\nbtcq %rcx, x(%rip)\nret").contains("immediate")
+    );
 }

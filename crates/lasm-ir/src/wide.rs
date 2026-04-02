@@ -11,4 +11,8 @@ pub enum WideOp {
     Sar,
     Rol,
     Ror,
+    /// `[lo, hi, mlo, mhi]` to `[lo, hi]`: x86 `pdep`, the low bits placed at the mask's set bits.
+    Deposit,
+    /// As `Deposit`: x86 `pext`, the bits at the mask's set bits gathered into the low bits.
+    Extract,
 }

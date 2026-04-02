@@ -179,6 +179,8 @@ impl Emitter {
                     WideOp::Sar => "sar",
                     WideOp::Rol => "rol",
                     WideOp::Ror => "ror",
+                    WideOp::Deposit => "pdep",
+                    WideOp::Extract => "pext",
                 };
                 self.call(dst, &format!("i64.{name}"), args)
             }

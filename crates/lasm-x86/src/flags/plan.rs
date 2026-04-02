@@ -261,7 +261,7 @@ fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
 fn keeps(mnemonic: &str) -> bool {
     matches!(
         mnemonic,
-        "inc" | "dec" | "rol" | "ror" | "bts" | "btr" | "btc"
+        "inc" | "dec" | "rol" | "ror" | "bt" | "bts" | "btr" | "btc" | "shld" | "shrd"
     )
 }
 

@@ -43,7 +43,7 @@ function Syscalls.dispatcher(
 	local bridge = options.bridge or {}
 	return function()
 		local number = regs[17]
-		local handler = linux[number] or bridge[number]
+		local handler: Handler? = linux[number] or bridge[number]
 		if not handler then
 			error(`lasm: unknown syscall {number}`, 0)
 		end

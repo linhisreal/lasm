@@ -10,6 +10,7 @@ pub enum Tok {
     LParen,
     RParen,
     Percent,
+    Plus,
     Minus,
     End,
 }
@@ -58,13 +59,14 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
                 push(out, Tok::End);
                 i += 1;
             }
-            ',' | ':' | '(' | ')' | '%' | '-' => {
+            ',' | ':' | '(' | ')' | '%' | '+' | '-' => {
                 let tok = match c {
                     ',' => Tok::Comma,
                     ':' => Tok::Colon,
                     '(' => Tok::LParen,
                     ')' => Tok::RParen,
                     '%' => Tok::Percent,
+                    '+' => Tok::Plus,
                     _ => Tok::Minus,
                 };
                 push(out, tok);
@@ -93,6 +95,10 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
                     i += 1;
                 }
                 let word: String = chars[start..i].iter().collect();
+                if is_local_label_ref(&word) {
+                    push(out, Tok::Ident(word));
+                    continue;
+                }
                 push(
                     out,
                     Tok::Int(parse_int(&word).ok_or_else(|| {
@@ -117,6 +123,14 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
         }
     }
     Ok(())
+}
+
+// `1b` and `1f` refer to the nearest `1:` label before or after. `0b`/`0f` included,
+// so this must run before the `0b` binary prefix is tried.
+fn is_local_label_ref(word: &str) -> bool {
+    word.len() > 1
+        && word.ends_with(['b', 'f'])
+        && word[..word.len() - 1].chars().all(|c| c.is_ascii_digit())
 }
 
 fn parse_int(word: &str) -> Option<i64> {

@@ -39,10 +39,13 @@ pub fn emit(program: &Program, source_name: &str) -> String {
         param("r", uses.regs),
         param("m", uses.mem),
         param("sys", uses.sys),
-        param("rt", uses.int32),
+        param("rt", uses.int32 || uses.at),
     );
     if uses.int32 {
         let _ = writeln!(out, "\t\tlocal i32 = rt.Int32");
+    }
+    if uses.at {
+        let _ = writeln!(out, "\t\tlocal at = rt.at");
     }
     let _ = writeln!(out, "\t\treturn {{");
     out.push_str(&body);
@@ -82,6 +85,7 @@ struct Uses {
     mem: bool,
     sys: bool,
     int32: bool,
+    at: bool,
     modulo: bool,
 }
 
@@ -123,13 +127,16 @@ impl Emitter {
         format!("i32.{name}({}, {})", self.value(a), self.value(b))
     }
 
-    fn address(&mut self, base: Reg, offset: i32) -> String {
+    // Every load and store goes through the runtime's `at`, which traps with the faulting address.
+    fn address(&mut self, base: Reg, offset: i32, size: u8) -> String {
         let base = self.reg(base);
-        match offset {
+        let addr = match offset {
             0 => base,
             o if o < 0 => self.wrap(format!("{base} - {}", o.unsigned_abs())),
             o => self.wrap(format!("{base} + {o}")),
-        }
+        };
+        self.uses.at = true;
+        format!("at({addr}, {size})")
     }
 
     // jalr clears bit 0 of the target, so `jalr x0, 1(t0)` lands on t0.
@@ -214,7 +221,7 @@ impl Emitter {
                     (2, true) => "readi16",
                     _ => "readu32",
                 };
-                let load = format!("buffer.{read}(m, {})", self.address(base, offset));
+                let load = format!("buffer.{read}(m, {})", self.address(base, offset, size));
                 let dst = self.reg(dst);
                 if signed {
                     self.uses.modulo = true;
@@ -242,7 +249,10 @@ impl Emitter {
                     }
                     (_, None) => self.value(src),
                 };
-                format!("buffer.{write}(m, {}, {v})", self.address(base, offset))
+                format!(
+                    "buffer.{write}(m, {}, {v})",
+                    self.address(base, offset, size)
+                )
             }
             Op::Syscall => {
                 self.uses.sys = true;

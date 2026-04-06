@@ -281,6 +281,9 @@ fn eval(op: BinOp, a: u32, b: u32) -> Option<u32> {
         BinOp::Slt => ((a as i32) < (b as i32)) as u32,
         BinOp::Sltu => (a < b) as u32,
         BinOp::Mul => a.wrapping_mul(b),
+        BinOp::Clz => a.leading_zeros(),
+        BinOp::Ctz => a.trailing_zeros(),
+        BinOp::Bswap => a.swap_bytes(),
         _ => return None,
     })
 }

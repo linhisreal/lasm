@@ -221,3 +221,43 @@ fn shrd_without_a_count_uses_cl() {
     let m = ok("movq $0x10, %rax\nmovq $0xF, %rdx\nmovl $4, %ecx\nshrdq %rdx, %rax");
     assert_eq!(m.reg64(RAX), 0xF000_0000_0000_0001);
 }
+
+#[test]
+fn mulx_multiplies_rdx_without_flags() {
+    let m = ok(
+        "movq $-1, %rdx\nmovq $3, %rax\nxorl %r11d, %r11d\nmulxq %rax, %rbx, %rcx\nsetz %r8b\n\
+                movl $0x80000000, %edx\nmovl $4, %eax\nmulxl %eax, %esi, %edi\nmovq $5, %rdx\n\
+                mulxq %rdx, %r9, %r9",
+    );
+    assert_eq!(
+        (
+            m.reg64(RBX),
+            m.reg64(RCX),
+            bit(&m, 16),
+            m.reg64(12),
+            m.reg64(14),
+            m.reg64(18)
+        ),
+        ((-3i64) as u64, 2, 1, 0, 2, 0)
+    );
+}
+
+#[test]
+fn adcx_and_adox_run_two_carry_chains() {
+    let m = ok(
+        "movq $-1, %rax\nmovq $1, %rbx\nmovq $-1, %rcx\nmovq $2, %rdx\nxorl %esi, %esi\n\
+                adcxq %rbx, %rax\nadoxq %rdx, %rcx\nmovq $0, %r8\nmovq $0, %r9\nadcxq %rsi, %r8\n\
+                adoxq %rsi, %r9\nmovl $-1, %r10d\nmovl $-1, %r12d\naddl $1, %r12d\nadcxl %esi, %r10d\nsetc %r11b",
+    );
+    assert_eq!(
+        (
+            m.reg64(RAX),
+            m.reg64(RCX),
+            m.reg64(16),
+            m.reg64(18),
+            m.reg64(20),
+            bit(&m, 22)
+        ),
+        (0, 1, 1, 1, 0, 1)
+    );
+}

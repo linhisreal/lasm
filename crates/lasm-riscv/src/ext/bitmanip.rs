@@ -87,21 +87,8 @@ pub(crate) fn bitmanip(
             let x = e.bin(BinOp::Xor, a, b);
             e.bin(BinOp::Xor, x, ones)
         }
-        "clz" => {
-            let mut smeared = a;
-            for shift in [1, 2, 4, 8, 16] {
-                let s = e.bin(BinOp::Srl, smeared, Value::Imm(shift));
-                smeared = e.bin(BinOp::Or, smeared, s);
-            }
-            let zeros = e.bin(BinOp::Xor, smeared, ones);
-            e.count_bits(zeros)
-        }
-        "ctz" => {
-            let negated = e.bin(BinOp::Sub, Value::Imm(0), a);
-            let lowest = e.bin(BinOp::And, a, negated);
-            let below = e.bin(BinOp::Sub, lowest, Value::Imm(1));
-            e.count_bits(below)
-        }
+        "clz" => e.bin(BinOp::Clz, a, Value::Imm(0)),
+        "ctz" => e.bin(BinOp::Ctz, a, Value::Imm(0)),
         "cpop" => e.count_bits(a),
         "min" | "max" | "minu" | "maxu" => {
             let cond = if mnemonic.ends_with('u') {
@@ -128,17 +115,7 @@ pub(crate) fn bitmanip(
             let rest = e.bin(BinOp::Sub, top, ones);
             e.bin(BinOp::Or, rest, top)
         }
-        "rev8" => {
-            let b0 = e.bin(BinOp::Sll, a, Value::Imm(24));
-            let m1 = e.bin(BinOp::And, a, Value::Imm(0xFF00));
-            let b1 = e.bin(BinOp::Sll, m1, Value::Imm(8));
-            let s2 = e.bin(BinOp::Srl, a, Value::Imm(8));
-            let b2 = e.bin(BinOp::And, s2, Value::Imm(0xFF00));
-            let b3 = e.bin(BinOp::Srl, a, Value::Imm(24));
-            let x = e.bin(BinOp::Or, b0, b1);
-            let y = e.bin(BinOp::Or, b2, b3);
-            e.bin(BinOp::Or, x, y)
-        }
+        "rev8" => e.bin(BinOp::Bswap, a, Value::Imm(0)),
         _ => {
             let bit = e.bin(BinOp::Sll, Value::Imm(1), b);
             match mnemonic.trim_end_matches('i') {

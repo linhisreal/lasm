@@ -76,7 +76,8 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
         if reads_flags(mnemonic)
             && let Some((producer, clean)) = current
         {
-            let read = condition(mnemonic).map_or(Some("b"), |c| base(c).map(|(b, _)| b));
+            let carry = if mnemonic == "adox" { "o" } else { "b" };
+            let read = condition(mnemonic).map_or(Some(carry), |c| base(c).map(|(b, _)| b));
             let kind = kind_of(producer_mnemonic(items, producer));
             if read.is_some_and(|b| !direct(kind, b)) || broken(&plan.previous, items, producer) {
                 plan.saved.insert(index);
@@ -261,7 +262,18 @@ fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
 fn keeps(mnemonic: &str) -> bool {
     matches!(
         mnemonic,
-        "inc" | "dec" | "rol" | "ror" | "bt" | "bts" | "btr" | "btc" | "shld" | "shrd"
+        "inc"
+            | "dec"
+            | "rol"
+            | "ror"
+            | "bt"
+            | "bts"
+            | "btr"
+            | "btc"
+            | "shld"
+            | "shrd"
+            | "adcx"
+            | "adox"
     )
 }
 

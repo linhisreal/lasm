@@ -1,5 +1,5 @@
 // exit: 0
-// flags: -mbmi -mbmi2 -mlzcnt -mpopcnt
+// flags: -mbmi -mbmi2 -mlzcnt -mpopcnt -madx
 #include "sys.h"
 
 static volatile unsigned long long values[] = {
@@ -50,6 +50,13 @@ int main(void)
             mix(7);
         mix(__builtin_bswap64(v));
         mix(__builtin_popcountll(v));
+        unsigned __int128 p = (unsigned __int128)v * w;
+        mix((unsigned long long)p);
+        mix((unsigned long long)(p >> 64));
+        unsigned long long sum;
+        unsigned char c = __builtin_ia32_addcarryx_u64(0, v, w, &sum);
+        c = __builtin_ia32_addcarryx_u64(c, sum, v, &sum);
+        mix(sum + c);
         print_num(h);
     }
     return 0;

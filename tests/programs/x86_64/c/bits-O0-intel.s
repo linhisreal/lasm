@@ -209,29 +209,32 @@ main:
 	mov	rbp, rsp
 	.cfi_def_cfa_register 6
 	push	rbx
-	sub	rsp, 40
+	sub	rsp, 88
 	.cfi_offset 3, -24
-	mov	DWORD PTR -44[rbp], 6
-	mov	DWORD PTR -48[rbp], 0
+	mov	rax, QWORD PTR fs:40
+	mov	QWORD PTR -24[rbp], rax
+	xor	eax, eax
+	mov	DWORD PTR -84[rbp], 6
+	mov	DWORD PTR -88[rbp], 0
 	jmp	.L11
 .L19:
-	mov	eax, DWORD PTR -48[rbp]
+	mov	eax, DWORD PTR -88[rbp]
 	cdqe
 	lea	rdx, 0[0+rax*8]
 	lea	rax, values[rip]
 	mov	rax, QWORD PTR [rdx+rax]
-	mov	QWORD PTR -32[rbp], rax
-	mov	eax, DWORD PTR -48[rbp]
+	mov	QWORD PTR -64[rbp], rax
+	mov	eax, DWORD PTR -88[rbp]
 	add	eax, 1
 	cdq
-	idiv	DWORD PTR -44[rbp]
+	idiv	DWORD PTR -84[rbp]
 	mov	eax, edx
 	cdqe
 	lea	rdx, 0[0+rax*8]
 	lea	rax, values[rip]
 	mov	rax, QWORD PTR [rdx+rax]
-	mov	QWORD PTR -24[rbp], rax
-	mov	ecx, DWORD PTR -48[rbp]
+	mov	QWORD PTR -56[rbp], rax
+	mov	ecx, DWORD PTR -88[rbp]
 	movsx	rax, ecx
 	imul	rax, rax, 1717986919
 	shr	rax, 32
@@ -249,14 +252,14 @@ main:
 	lea	rdx, 0[0+rax*4]
 	lea	rax, small[rip]
 	mov	eax, DWORD PTR [rdx+rax]
-	mov	DWORD PTR -40[rbp], eax
-	mov	rax, QWORD PTR -24[rbp]
+	mov	DWORD PTR -80[rbp], eax
+	mov	rax, QWORD PTR -56[rbp]
 	and	eax, 63
-	mov	DWORD PTR -36[rbp], eax
-	cmp	QWORD PTR -32[rbp], 0
+	mov	DWORD PTR -76[rbp], eax
+	cmp	QWORD PTR -64[rbp], 0
 	je	.L12
 	xor	eax, eax
-	lzcnt	rax, QWORD PTR -32[rbp]
+	lzcnt	rax, QWORD PTR -64[rbp]
 	cdqe
 	jmp	.L13
 .L12:
@@ -264,10 +267,10 @@ main:
 .L13:
 	mov	rdi, rax
 	call	mix
-	cmp	QWORD PTR -32[rbp], 0
+	cmp	QWORD PTR -64[rbp], 0
 	je	.L14
 	xor	eax, eax
-	tzcnt	rax, QWORD PTR -32[rbp]
+	tzcnt	rax, QWORD PTR -64[rbp]
 	cdqe
 	jmp	.L15
 .L14:
@@ -275,10 +278,10 @@ main:
 .L15:
 	mov	rdi, rax
 	call	mix
-	cmp	DWORD PTR -40[rbp], 0
+	cmp	DWORD PTR -80[rbp], 0
 	je	.L16
 	xor	eax, eax
-	lzcnt	eax, DWORD PTR -40[rbp]
+	lzcnt	eax, DWORD PTR -80[rbp]
 	cdqe
 	jmp	.L17
 .L16:
@@ -286,124 +289,124 @@ main:
 .L17:
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -32[rbp]
+	mov	rax, QWORD PTR -64[rbp]
 	not	rax
-	and	rax, QWORD PTR -24[rbp]
+	and	rax, QWORD PTR -56[rbp]
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -32[rbp]
+	mov	rax, QWORD PTR -64[rbp]
 	neg	rax
-	and	rax, QWORD PTR -32[rbp]
+	and	rax, QWORD PTR -64[rbp]
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -32[rbp]
+	mov	rax, QWORD PTR -64[rbp]
 	sub	rax, 1
-	xor	rax, QWORD PTR -32[rbp]
+	xor	rax, QWORD PTR -64[rbp]
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -32[rbp]
+	mov	rax, QWORD PTR -64[rbp]
 	sub	rax, 1
-	and	rax, QWORD PTR -32[rbp]
+	and	rax, QWORD PTR -64[rbp]
 	mov	rdi, rax
 	call	mix
-	mov	eax, DWORD PTR -36[rbp]
-	mov	rdx, QWORD PTR -32[rbp]
+	mov	eax, DWORD PTR -76[rbp]
+	mov	rdx, QWORD PTR -64[rbp]
 	shlx	rax, rdx, rax
 	mov	rdi, rax
 	call	mix
-	mov	eax, DWORD PTR -36[rbp]
-	mov	rdx, QWORD PTR -32[rbp]
+	mov	eax, DWORD PTR -76[rbp]
+	mov	rdx, QWORD PTR -64[rbp]
 	shrx	rax, rdx, rax
 	mov	rdi, rax
 	call	mix
-	mov	rdx, QWORD PTR -32[rbp]
-	mov	eax, DWORD PTR -36[rbp]
+	mov	rdx, QWORD PTR -64[rbp]
+	mov	eax, DWORD PTR -76[rbp]
 	sarx	rax, rdx, rax
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -32[rbp]
+	mov	rax, QWORD PTR -64[rbp]
 	mov	esi, 13
 	mov	rdi, rax
 	call	rotr
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -32[rbp]
-	mov	rdx, QWORD PTR -24[rbp]
+	mov	rax, QWORD PTR -64[rbp]
+	mov	rdx, QWORD PTR -56[rbp]
 	pdep	rax, rax, rdx
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -32[rbp]
-	mov	rdx, QWORD PTR -24[rbp]
+	mov	rax, QWORD PTR -64[rbp]
+	mov	rdx, QWORD PTR -56[rbp]
 	pext	rax, rax, rdx
 	mov	rdi, rax
 	call	mix
-	mov	eax, DWORD PTR -40[rbp]
+	mov	eax, DWORD PTR -80[rbp]
 	mov	edx, 267390960
 	pdep	eax, eax, edx
 	mov	eax, eax
 	mov	rdi, rax
 	call	mix
-	mov	eax, DWORD PTR -40[rbp]
+	mov	eax, DWORD PTR -80[rbp]
 	mov	edx, 267390960
 	pext	eax, eax, edx
 	mov	eax, eax
 	mov	rdi, rax
 	call	mix
-	mov	eax, DWORD PTR -36[rbp]
+	mov	eax, DWORD PTR -76[rbp]
 	add	eax, 3
 	mov	eax, eax
-	bzhi	rax, QWORD PTR -32[rbp], rax
+	bzhi	rax, QWORD PTR -64[rbp], rax
 	mov	rdi, rax
 	call	mix
-	mov	eax, DWORD PTR -36[rbp]
+	mov	eax, DWORD PTR -76[rbp]
 	or	ah, 16
 	mov	eax, eax
-	bextr	rax, QWORD PTR -32[rbp], rax
+	bextr	rax, QWORD PTR -64[rbp], rax
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -24[rbp]
+	mov	rax, QWORD PTR -56[rbp]
 	mov	edx, 0
 	mov	rdx, rax
 	xor	eax, eax
-	mov	rcx, QWORD PTR -32[rbp]
+	mov	rcx, QWORD PTR -64[rbp]
 	mov	ebx, 0
 	or	rax, rcx
 	or	rdx, rbx
-	mov	ecx, DWORD PTR -36[rbp]
+	mov	ecx, DWORD PTR -76[rbp]
 	or	ecx, 1
 	shrd	rax, rdx, cl
 	shrx	rdx, rdx, rcx
 	test	cl, 64
-	je	.L21
+	je	.L22
 	mov	rax, rdx
 	xor	edx, edx
-.L21:
+.L22:
 	mov	rdi, rax
 	call	mix
-	mov	rax, QWORD PTR -32[rbp]
+	mov	rax, QWORD PTR -64[rbp]
 	mov	edx, 0
 	mov	rdx, rax
 	xor	eax, eax
-	mov	rcx, QWORD PTR -24[rbp]
+	mov	rcx, QWORD PTR -56[rbp]
 	mov	ebx, 0
 	or	rax, rcx
 	or	rdx, rbx
-	mov	ecx, DWORD PTR -36[rbp]
+	mov	ecx, DWORD PTR -76[rbp]
 	or	ecx, 1
 	shld	rdx, rax, cl
 	shlx	rax, rax, rcx
 	test	cl, 64
-	je	.L22
+	je	.L23
 	mov	rdx, rax
 	xor	eax, eax
-.L22:
+.L23:
 	mov	rax, rdx
 	xor	edx, edx
 	mov	rdi, rax
 	call	mix
-	mov	eax, DWORD PTR -36[rbp]
+	mov	eax, DWORD PTR -76[rbp]
 	and	eax, 63
-	mov	rdx, QWORD PTR -32[rbp]
+	mov	rdx, QWORD PTR -64[rbp]
 	shrx	rax, rdx, rax
 	and	eax, 1
 	test	rax, rax
@@ -411,24 +414,74 @@ main:
 	mov	edi, 7
 	call	mix
 .L18:
-	mov	rax, QWORD PTR -32[rbp]
+	mov	rax, QWORD PTR -64[rbp]
 	bswap	rax
 	mov	rdi, rax
 	call	mix
 	xor	eax, eax
-	popcnt	rax, QWORD PTR -32[rbp]
+	popcnt	rax, QWORD PTR -64[rbp]
 	cdqe
+	mov	rdi, rax
+	call	mix
+	mov	rcx, QWORD PTR -64[rbp]
+	mov	ebx, 0
+	mov	rax, QWORD PTR -56[rbp]
+	mov	edx, 0
+	mov	rdi, rbx
+	imul	rdi, rax
+	mov	rsi, rdx
+	imul	rsi, rcx
+	add	rsi, rdi
+	mul	rcx
+	lea	rcx, [rsi+rdx]
+	mov	rdx, rcx
+	mov	QWORD PTR -48[rbp], rax
+	mov	QWORD PTR -40[rbp], rdx
+	mov	QWORD PTR -48[rbp], rax
+	mov	QWORD PTR -40[rbp], rdx
+	mov	rax, QWORD PTR -48[rbp]
+	mov	rdi, rax
+	call	mix
+	mov	rax, QWORD PTR -48[rbp]
+	mov	rdx, QWORD PTR -40[rbp]
+	mov	rax, rdx
+	xor	edx, edx
+	mov	rdi, rax
+	call	mix
+	mov	rax, QWORD PTR -64[rbp]
+	mov	rcx, QWORD PTR -56[rbp]
+	lea	rdx, -72[rbp]
+	add	rax, rcx
+	setc	BYTE PTR -89[rbp]
+	mov	QWORD PTR [rdx], rax
+	mov	rcx, QWORD PTR -72[rbp]
+	movzx	eax, BYTE PTR -89[rbp]
+	mov	esi, eax
+	mov	rax, QWORD PTR -64[rbp]
+	lea	rdx, -72[rbp]
+	add	sil, -1
+	adc	rax, rcx
+	setc	BYTE PTR -89[rbp]
+	mov	QWORD PTR [rdx], rax
+	movzx	edx, BYTE PTR -89[rbp]
+	mov	rax, QWORD PTR -72[rbp]
+	add	rax, rdx
 	mov	rdi, rax
 	call	mix
 	mov	rax, QWORD PTR h[rip]
 	mov	rdi, rax
 	call	print_num
-	add	DWORD PTR -48[rbp], 1
+	add	DWORD PTR -88[rbp], 1
 .L11:
-	mov	eax, DWORD PTR -48[rbp]
-	cmp	eax, DWORD PTR -44[rbp]
+	mov	eax, DWORD PTR -88[rbp]
+	cmp	eax, DWORD PTR -84[rbp]
 	jl	.L19
 	mov	eax, 0
+	mov	rdx, QWORD PTR -24[rbp]
+	sub	rdx, QWORD PTR fs:40
+	je	.L21
+	call	__stack_chk_fail@PLT
+.L21:
 	mov	rbx, QWORD PTR -8[rbp]
 	leave
 	.cfi_def_cfa 7, 8

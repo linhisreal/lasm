@@ -205,3 +205,20 @@ fn a_multiply_too_wide_for_one_line_splits_in_a_block() {
         "{out}"
     );
 }
+
+#[test]
+fn bit_counts_and_byte_swaps_use_bit32() {
+    let src = ".attribute arch, \"rv32i2p1_zbb1p0\"\n.globl _start\n_start:\nclz a1, a0\nctz a2, a0\nrev8 a3, a0\nli a7, 93\necall\n";
+    let out = emit(&lasm_riscv::compile(src).unwrap(), "t.s", &PLAIN);
+    for name in ["countlz", "countrz", "byteswap"] {
+        assert!(
+            out.contains(&format!("bit32.{name}(r[10])")),
+            "{name}\n{out}"
+        );
+    }
+    let src = "main:\nlzcntl %edi, %eax\ntzcntl %edi, %ecx\nbswapl %edi\nret\n";
+    let out = emit(&lasm_x86::compile(src).unwrap(), "t.s", &PLAIN);
+    for name in ["countlz", "countrz", "byteswap"] {
+        assert!(out.contains(&format!("bit32.{name}(")), "{name}\n{out}");
+    }
+}

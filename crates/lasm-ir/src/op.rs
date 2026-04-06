@@ -29,6 +29,12 @@ pub enum BinOp {
     Divu,
     Rem,
     Remu,
+    /// Leading zeros of `a`, 32 for zero; `b` is ignored, as for `Ctz` and `Bswap`.
+    Clz,
+    /// Trailing zeros of `a`, 32 for zero.
+    Ctz,
+    /// `a` with its four bytes reversed.
+    Bswap,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

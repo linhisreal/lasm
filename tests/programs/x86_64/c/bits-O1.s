@@ -37,24 +37,24 @@ main:
 	pushq	%rbx
 	.cfi_def_cfa_offset 56
 	.cfi_offset 3, -56
-	subq	$72, %rsp
-	.cfi_def_cfa_offset 128
+	subq	$88, %rsp
+	.cfi_def_cfa_offset 144
 	movq	%fs:40, %rax
-	movq	%rax, 56(%rsp)
+	movq	%rax, 72(%rsp)
 	xorl	%eax, %eax
-	movl	$0, %r13d
-	movabsq	$-3689348814741910323, %r12
+	movl	$0, %r14d
+	movabsq	$-3689348814741910323, %r13
 	jmp	.L7
 .L16:
 	movl	$7, %edi
 	call	mix
 	jmp	.L5
 .L17:
-	movq	56(%rsp), %rax
+	movq	72(%rsp), %rax
 	subq	%fs:40, %rax
 	jne	.L15
 	movl	$0, %eax
-	addq	$72, %rsp
+	addq	$88, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
 	popq	%rbx
@@ -77,13 +77,14 @@ main:
 	movl	$64, %edi
 .L8:
 	call	mix
+	movl	(%rsp), %eax
 	xorl	%edi, %edi
-	lzcntl	%r14d, %edi
-	testl	%r14d, %r14d
-	movl	$32, %eax
-	cmove	%rax, %rdi
+	lzcntl	%eax, %edi
+	testl	%eax, %eax
+	movl	$32, %esi
+	cmove	%rsi, %rdi
 	call	mix
-	andn	(%rsp), %rbx, %rdi
+	andn	%rbp, %rbx, %rdi
 	call	mix
 	blsi	%rbx, %rdi
 	call	mix
@@ -94,41 +95,43 @@ main:
 	movq	%r15, %rdi
 	andq	%rbx, %rdi
 	call	mix
-	shlx	%rbp, %rbx, %rdi
+	shlx	%r12, %rbx, %rdi
 	call	mix
-	shrx	%rbp, %rbx, %r15
+	shrx	%r12, %rbx, %r15
 	movq	%r15, %rdi
 	call	mix
-	sarx	%rbp, %rbx, %rdi
+	sarx	%r12, %rbx, %rdi
 	call	mix
 	rorx	$13, %rbx, %rdi
 	call	mix
-	pdep	(%rsp), %rbx, %rdi
+	pdep	%rbp, %rbx, %rdi
 	call	mix
-	pext	(%rsp), %rbx, %rdi
+	pext	%rbp, %rbx, %rdi
 	call	mix
+	movl	(%rsp), %eax
 	movl	$267390960, %ecx
-	pdep	%ecx, %r14d, %edi
+	pdep	%ecx, %eax, %edi
 	movl	%edi, %edi
 	call	mix
+	movl	(%rsp), %eax
 	movl	$267390960, %ecx
-	pext	%ecx, %r14d, %edi
+	pext	%ecx, %eax, %edi
 	movl	%edi, %edi
 	call	mix
-	leal	3(%rbp), %edi
+	leal	3(%r12), %edi
 	movl	%edi, %edi
 	bzhi	%rdi, %rbx, %rdi
 	call	mix
-	movl	%ebp, %edi
+	movl	%r12d, %edi
 	orl	$4096, %edi
 	movl	%edi, %edi
 	bextr	%rdi, %rbx, %rdi
 	call	mix
-	movq	(%rsp), %rax
+	movq	%rbp, %rax
 	movl	$0, %edx
 	movl	$0, %edi
-	orl	$1, %ebp
-	movq	%rax, 16(%rsp)
+	orl	$1, %r12d
+	movq	%rbp, 16(%rsp)
 	movq	%rdx, 24(%rsp)
 	movq	%rax, %rdx
 	xorl	%eax, %eax
@@ -136,7 +139,7 @@ main:
 	movq	%rdi, 8(%rsp)
 	orq	%rbx, %rax
 	orq	%rdi, %rdx
-	movl	%ebp, %ecx
+	movl	%r12d, %ecx
 	shrdq	%rdx, %rax
 	shrx	%rcx, %rdx, %rdx
 	testb	$64, %cl
@@ -154,7 +157,7 @@ main:
 	movq	%rdi, %rdx
 	orq	16(%rsp), %rax
 	orq	24(%rsp), %rdx
-	movl	%ebp, %ecx
+	movl	%r12d, %ecx
 	shldq	%rax, %rdx
 	shlx	%rcx, %rax, %rax
 	testb	$64, %cl
@@ -173,19 +176,32 @@ main:
 	xorl	%edi, %edi
 	popcntq	%rbx, %rdi
 	call	mix
+	movq	%rbp, %rdx
+	mulx	%rbx, %rax, %rdx
+	movq	%rdx, %r12
+	movq	%rax, %rdi
+	call	mix
+	movq	%r12, %rdi
+	call	mix
+	movq	%rbp, %rdi
+	addq	%rbx, %rdi
+	adcq	%rbx, %rdi
+	movq	%rdi, 40(%rsp)
+	adcq	$0, %rdi
+	call	mix
 	movq	h(%rip), %rsi
-	movb	$10, 55(%rsp)
+	movb	$10, 71(%rsp)
 	movl	$22, %ecx
 .L6:
 	movq	%rsi, %rax
-	mulq	%r12
+	mulq	%r13
 	shrq	$3, %rdx
 	leaq	(%rdx,%rdx,4), %rdi
 	addq	%rdi, %rdi
 	movq	%rsi, %rax
 	subq	%rdi, %rax
 	addl	$48, %eax
-	movb	%al, 32(%rsp,%rcx)
+	movb	%al, 48(%rsp,%rcx)
 	movq	%rsi, %rax
 	movq	%rdx, %rsi
 	movq	%rcx, %r8
@@ -194,7 +210,7 @@ main:
 	ja	.L6
 	movl	$1, %eax
 	movslq	%r8d, %rdx
-	leaq	32(%rsp,%rdx), %rsi
+	leaq	48(%rsp,%rdx), %rsi
 	movl	$24, %edx
 	subl	%r8d, %edx
 	movslq	%edx, %rdx
@@ -204,27 +220,26 @@ main:
 	syscall
 # 0 "" 2
 #NO_APP
-	cmpl	$6, %r13d
+	cmpl	$6, %r14d
 	je	.L17
 .L7:
-	movslq	%r13d, %rax
+	movslq	%r14d, %rax
 	leaq	values(%rip), %rsi
 	movq	(%rsi,%rax,8), %rbx
-	movl	%r13d, %edx
-	addl	$1, %r13d
-	movslq	%r13d, %rax
+	movl	%r14d, %edx
+	addl	$1, %r14d
+	movslq	%r14d, %rax
 	imulq	$715827883, %rax, %rax
 	shrq	$32, %rax
-	movl	%r13d, %ecx
+	movl	%r14d, %ecx
 	sarl	$31, %ecx
 	subl	%ecx, %eax
 	leal	(%rax,%rax,2), %ecx
 	addl	%ecx, %ecx
-	movl	%r13d, %eax
+	movl	%r14d, %eax
 	subl	%ecx, %eax
 	cltq
-	movq	(%rsi,%rax,8), %rsi
-	movq	%rsi, (%rsp)
+	movq	(%rsi,%rax,8), %rbp
 	movslq	%edx, %rax
 	imulq	$1717986919, %rax, %rax
 	sarq	$33, %rax
@@ -236,9 +251,10 @@ main:
 	subl	%ecx, %eax
 	cltq
 	leaq	small(%rip), %rcx
-	movl	(%rcx,%rax,4), %r14d
-	movl	%esi, %ebp
-	andl	$63, %ebp
+	movl	(%rcx,%rax,4), %eax
+	movl	%eax, (%rsp)
+	movl	%ebp, %r12d
+	andl	$63, %r12d
 	testq	%rbx, %rbx
 	je	.L3
 	xorl	%edi, %edi

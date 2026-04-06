@@ -20,37 +20,40 @@ main:
 .LFB5:
 	.cfi_startproc
 	endbr64
-	pushq	%rbp
+	pushq	%r13
 	.cfi_def_cfa_offset 16
-	.cfi_offset 6, -16
-	pushq	%rbx
+	.cfi_offset 13, -16
+	xorl	%r9d, %r9d
+	pushq	%r12
 	.cfi_def_cfa_offset 24
-	.cfi_offset 3, -24
-	xorl	%ebx, %ebx
-	subq	$40, %rsp
-	.cfi_def_cfa_offset 64
+	.cfi_offset 12, -24
+	pushq	%rbx
+	.cfi_def_cfa_offset 32
+	.cfi_offset 3, -32
+	subq	$48, %rsp
+	.cfi_def_cfa_offset 80
 	movq	%fs:40, %rax
-	movq	%rax, 24(%rsp)
+	movq	%rax, 40(%rsp)
 	xorl	%eax, %eax
 .L8:
 	leaq	values(%rip), %rdi
-	movslq	%ebx, %rax
-	movl	%ebx, %ecx
-	incl	%ebx
+	movslq	%r9d, %rax
+	movl	%r9d, %ecx
+	incl	%r9d
 	movq	(%rdi,%rax,8), %rsi
-	movl	%ebx, %eax
+	movl	%r9d, %eax
 	movl	$6, %r8d
 	cltd
 	idivl	%r8d
 	movl	%ecx, %eax
 	movslq	%edx, %rdx
-	movq	(%rdi,%rdx,8), %r10
+	movq	(%rdi,%rdx,8), %r8
 	movl	$5, %edi
 	cltd
 	idivl	%edi
 	lzcntq	%rsi, %rdi
 	leaq	small(%rip), %rax
-	movl	%r10d, %ecx
+	movl	%r8d, %ecx
 	andl	$63, %ecx
 	movslq	%edx, %rdx
 	movl	(%rax,%rdx,4), %edx
@@ -62,45 +65,45 @@ main:
 	je	.L5
 	lzcntl	%edx, %edi
 .L5:
-	leaq	-1(%rsi), %r8
-	shrx	%rcx, %rsi, %rbp
-	xorl	%r9d, %r9d
+	leaq	-1(%rsi), %r10
+	shrx	%rcx, %rsi, %rbx
 	xorl	%r11d, %r11d
+	xorl	%r13d, %r13d
 	call	mix
-	andn	%r10, %rsi, %rdi
+	andn	%r8, %rsi, %rdi
 	call	mix
 	blsi	%rsi, %rdi
 	call	mix
-	movq	%r8, %rdi
+	movq	%r10, %rdi
 	xorq	%rsi, %rdi
 	call	mix
-	movq	%r8, %rdi
-	movl	$267390960, %r8d
+	movq	%r10, %rdi
+	movl	$267390960, %r10d
 	andq	%rsi, %rdi
 	call	mix
 	shlx	%rcx, %rsi, %rdi
 	call	mix
-	movq	%rbp, %rdi
+	movq	%rbx, %rdi
 	call	mix
 	sarx	%rcx, %rsi, %rdi
 	call	mix
 	movq	%rsi, %rdi
 	rorq	$13, %rdi
 	call	mix
-	pdep	%r10, %rsi, %rdi
+	pdep	%r8, %rsi, %rdi
 	call	mix
-	pext	%r10, %rsi, %rdi
+	pext	%r8, %rsi, %rdi
 	call	mix
-	pdep	%r8d, %edx, %edi
+	pdep	%r10d, %edx, %edi
 	movl	%edi, %edi
 	call	mix
-	pext	%r8d, %edx, %edi
+	pext	%r10d, %edx, %edi
 	movl	%edi, %edi
-	movq	%r10, %rdx
+	movq	%r8, %rdx
 	call	mix
 	leal	3(%rcx), %edi
-	orq	%r9, %rdx
-	movq	%rsi, %r9
+	orq	%r11, %rdx
+	movq	%rsi, %r11
 	bzhi	%rdi, %rsi, %rdi
 	call	mix
 	movl	%ecx, %edi
@@ -115,39 +118,51 @@ main:
 	testb	$64, %cl
 	shrx	%rcx, %rdx, %rdx
 	cmovne	%rdx, %rax
-	xorl	%r8d, %r8d
-	orq	%r11, %r9
-	orq	%r10, %r8
+	xorl	%r10d, %r10d
+	orq	%r13, %r11
+	orq	%r8, %r10
 	movq	%rax, %rdi
-	shldq	%r8, %r9
-	shlx	%rcx, %r8, %r8
+	shldq	%r10, %r11
+	shlx	%rcx, %r10, %r10
 	call	mix
 	testb	$64, %cl
-	cmovne	%r8, %r9
-	movq	%r9, %rdi
+	cmovne	%r10, %r11
+	movq	%r11, %rdi
 	call	mix
-	andl	$1, %ebp
+	andb	$1, %bl
 	je	.L6
 	movl	$7, %edi
 	call	mix
 .L6:
+	movq	%r8, %rdx
 	movq	%rsi, %rdi
-	movl	$22, %ecx
-	movl	$10, %r9d
+	movl	$10, %r10d
+	mulx	%rsi, %rcx, %rbx
 	bswap	%rdi
 	call	mix
 	popcntq	%rsi, %rdi
 	call	mix
-	movb	$10, 23(%rsp)
+	movq	%rcx, %rdi
+	movl	$22, %ecx
+	call	mix
+	movq	%rbx, %rdi
+	call	mix
+	movq	%r8, %rdi
+	addq	%rsi, %rdi
+	adcq	%rsi, %rdi
+	movq	%rdi, 8(%rsp)
+	adcq	$0, %rdi
+	call	mix
+	movb	$10, 39(%rsp)
 	movq	h(%rip), %rdi
 .L7:
 	movq	%rdi, %rax
 	xorl	%edx, %edx
+	leaq	16(%rsp), %rsi
 	movq	%rcx, %r8
-	movq	%rsp, %rsi
-	divq	%r9
+	divq	%r10
 	addl	$48, %edx
-	movb	%dl, (%rsp,%rcx)
+	movb	%dl, 16(%rsp,%rcx)
 	movq	%rdi, %rdx
 	decq	%rcx
 	movq	%rax, %rdi
@@ -165,19 +180,21 @@ main:
 	syscall
 # 0 "" 2
 #NO_APP
-	cmpl	$6, %ebx
+	cmpl	$6, %r9d
 	jne	.L8
-	movq	24(%rsp), %rax
+	movq	40(%rsp), %rax
 	subq	%fs:40, %rax
 	je	.L9
 	call	__stack_chk_fail@PLT
 .L9:
-	addq	$40, %rsp
-	.cfi_def_cfa_offset 24
+	addq	$48, %rsp
+	.cfi_def_cfa_offset 32
 	xorl	%eax, %eax
 	popq	%rbx
+	.cfi_def_cfa_offset 24
+	popq	%r12
 	.cfi_def_cfa_offset 16
-	popq	%rbp
+	popq	%r13
 	.cfi_def_cfa_offset 8
 	ret
 	.cfi_endproc

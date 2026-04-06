@@ -31,138 +31,138 @@ main:
 	push	rbx
 	.cfi_def_cfa_offset 56
 	.cfi_offset 3, -56
-	sub	rsp, 88
-	.cfi_def_cfa_offset 144
+	sub	rsp, 104
+	.cfi_def_cfa_offset 160
 	mov	rax, QWORD PTR fs:40
-	mov	QWORD PTR 72[rsp], rax
+	mov	QWORD PTR 88[rsp], rax
 	xor	eax, eax
-	lea	r13, 48[rsp]
+	lea	rax, 56[rsp]
+	lea	rbp, 64[rsp]
+	mov	QWORD PTR 40[rsp], rax
 	.p2align 4,,10
 	.p2align 3
 .L7:
-	movsx	rcx, r12d
+	movsx	rax, r12d
 	mov	esi, r12d
 	add	r12d, 1
 	mov	edi, 2863311531
-	mov	eax, r12d
+	mov	ecx, r12d
 	lea	rbx, values[rip]
-	imul	rax, rdi
-	mov	rdx, QWORD PTR [rbx+rcx*8]
-	imul	rcx, rcx, 1717986919
-	shr	rax, 34
-	lea	edi, [rax+rax*2]
-	mov	eax, r12d
-	sar	rcx, 33
+	imul	rcx, rdi
+	mov	rdx, QWORD PTR [rbx+rax*8]
+	imul	rax, rax, 1717986919
+	shr	rcx, 34
+	lea	edi, [rcx+rcx*2]
+	mov	ecx, r12d
+	sar	rax, 33
 	add	edi, edi
-	sub	eax, edi
-	mov	edi, esi
-	sar	edi, 31
-	cdqe
 	sub	ecx, edi
-	mov	rax, QWORD PTR [rbx+rax*8]
-	lea	rbx, small[rip]
-	lea	edi, [rcx+rcx*4]
-	sub	esi, edi
-	mov	rdi, QWORD PTR h[rip]
-	movsx	rcx, esi
-	mov	esi, eax
-	mov	ecx, DWORD PTR [rbx+rcx*4]
-	and	esi, 63
+	lea	rdi, small[rip]
+	movsx	rcx, ecx
+	mov	rbx, QWORD PTR [rbx+rcx*8]
+	mov	ecx, esi
+	sar	ecx, 31
+	sub	eax, ecx
+	mov	r8d, ebx
+	lea	ecx, [rax+rax*4]
+	mov	eax, esi
+	and	r8d, 63
+	sub	eax, ecx
+	mov	rcx, QWORD PTR h[rip]
+	cdqe
+	mov	eax, DWORD PTR [rdi+rax*4]
 	test	rdx, rdx
 	je	.L2
-	xor	r8d, r8d
-	lzcnt	r8, rdx
-	xor	rdi, r8
-	xor	r8d, r8d
-	imul	rdi, r15
-	tzcnt	r8, rdx
+	xor	esi, esi
+	xor	r10d, r10d
+	lzcnt	rsi, rdx
+	xor	rcx, rsi
+	tzcnt	r10, rdx
+	imul	rcx, r15
 .L3:
-	xor	r8, rdi
-	xor	edi, edi
-	mov	QWORD PTR 16[rsp], rax
-	lea	r9, -1[rdx]
-	imul	r8, r15
-	lzcnt	edi, ecx
-	mov	ebx, 32
-	test	ecx, ecx
-	cmove	rdi, rbx
-	pdep	rbp, rdx, rax
-	shrx	rbx, rdx, rsi
-	mov	QWORD PTR 8[rsp], rbx
-	pext	rbx, rdx, rax
-	andn	rax, rdx, rax
-	mov	r11d, 267390960
-	mov	QWORD PTR 24[rsp], 0
-	xor	rdi, r8
-	mov	r10d, r11d
-	pdep	r11d, ecx, r11d
-	mov	r11d, r11d
-	imul	rdi, r15
-	pext	r10d, ecx, r10d
-	lea	ecx, 3[rsi]
-	bzhi	rcx, rdx, rcx
-	mov	QWORD PTR 32[rsp], rcx
-	mov	ecx, esi
+	xor	r10, rcx
+	xor	r9d, r9d
+	lea	r11, -1[rdx]
+	mov	edi, 32
+	lzcnt	r9d, eax
+	imul	r10, r15
+	test	eax, eax
+	mov	ecx, 267390960
+	cmove	r9, rdi
+	pdep	esi, eax, ecx
+	pext	eax, eax, ecx
+	mov	ecx, r8d
 	or	ch, 16
-	xor	rax, rdi
-	blsi	rdi, rdx
-	movsx	rcx, ecx
-	imul	rax, r15
-	bextr	rcx, rdx, rcx
-	mov	QWORD PTR 40[rsp], rcx
-	mov	ecx, esi
+	mov	DWORD PTR 20[rsp], eax
+	lea	eax, 3[r8]
+	shrx	rdi, rdx, r8
+	xor	r9, r10
+	bzhi	rax, rdx, rax
+	mov	QWORD PTR 24[rsp], rax
+	movsx	rax, ecx
+	imul	r9, r15
+	bextr	rcx, rdx, rax
+	andn	rax, rdx, rbx
+	mov	esi, esi
+	mov	QWORD PTR 8[rsp], rdi
+	pdep	rdi, rdx, rbx
+	pext	r13, rdx, rbx
+	mov	QWORD PTR 32[rsp], rcx
+	mov	ecx, r8d
+	xor	rax, r9
+	blsi	r9, rdx
 	or	ecx, 1
-	xor	rax, rdi
-	mov	rdi, r9
-	and	r9, rdx
-	imul	rax, r15
-	xor	rdi, rdx
-	xor	rax, rdi
-	shlx	rdi, rdx, rsi
-	sarx	rsi, rdx, rsi
 	imul	rax, r15
 	xor	rax, r9
+	mov	r9, r11
+	and	r11, rdx
 	imul	rax, r15
-	xor	rax, rdi
-	mov	rdi, QWORD PTR 8[rsp]
-	imul	rax, r15
-	xor	rax, rdi
-	imul	rax, r15
-	xor	rsi, rax
-	rorx	rax, rdx, 13
-	imul	rsi, r15
-	xor	rax, rsi
-	mov	esi, r10d
-	mov	r10, QWORD PTR 16[rsp]
-	imul	rax, r15
-	mov	r9, r10
-	xor	rax, rbp
-	imul	rax, r15
-	xor	rax, rbx
-	mov	rbx, QWORD PTR 32[rsp]
+	xor	r9, rdx
+	xor	rax, r9
+	shlx	r9, rdx, r8
+	sarx	r8, rdx, r8
 	imul	rax, r15
 	xor	rax, r11
-	mov	r11, QWORD PTR 24[rsp]
+	mov	r11, QWORD PTR 8[rsp]
 	imul	rax, r15
-	xor	rax, rsi
+	xor	rax, r9
+	mov	r9, rbx
+	imul	rax, r15
+	xor	rax, r11
+	imul	rax, r15
+	xor	rax, r8
+	rorx	r8, rdx, 13
+	imul	rax, r15
+	xor	rax, r8
+	imul	rax, r15
+	xor	rdi, rax
+	mov	eax, DWORD PTR 20[rsp]
+	imul	rdi, r15
+	xor	rdi, r13
+	imul	rdi, r15
+	xor	rsi, rdi
+	imul	rsi, r15
+	xor	rsi, rax
+	mov	rax, QWORD PTR 24[rsp]
 	xor	edi, edi
 	xor	r8d, r8d
-	imul	rax, r15
+	imul	rsi, r15
 	or	r9, rdi
 	or	r8, rdx
-	mov	rdi, rdx
+	xor	r11d, r11d
 	shrd	r8, r9, cl
 	shrx	r9, r9, rcx
-	xor	rax, rbx
-	mov	rbx, QWORD PTR 40[rsp]
+	mov	rdi, rdx
+	xor	rax, rsi
+	mov	rsi, QWORD PTR 32[rsp]
 	imul	rax, r15
-	xor	rax, rbx
+	xor	rax, rsi
 	imul	rax, r15
 	test	cl, 64
 	cmovne	r8, r9
 	xor	esi, esi
 	or	rdi, r11
-	or	rsi, r10
+	or	rsi, rbx
 	xor	rax, r8
 	shld	rdi, rsi, cl
 	shlx	rsi, rsi, rcx
@@ -171,44 +171,59 @@ main:
 	cmovne	rdi, rsi
 	xor	rax, rdi
 	imul	rax, r15
+	mov	rcx, rax
 	test	BYTE PTR 8[rsp], 1
 	je	.L5
-	xor	rax, 7
-	imul	rax, r15
-.L5:
-	mov	rcx, rdx
-	popcnt	rdx, rdx
-	mov	BYTE PTR 71[rsp], 10
-	mov	esi, 22
-	bswap	rcx
-	xor	rcx, rax
+	xor	rcx, 7
 	imul	rcx, r15
-	xor	rcx, rdx
+.L5:
+	mov	rax, rdx
+	mulx	rdi, rsi, rbx
+	bswap	rax
+	xor	rax, rcx
+	xor	ecx, ecx
+	imul	rax, r15
+	popcnt	rcx, rdx
+	xor	rax, rcx
+	imul	rax, r15
+	xor	rax, rsi
+	imul	rax, r15
+	xor	rax, rdi
+	mov	rdi, QWORD PTR 40[rsp]
+	imul	rax, r15
+	add	rbx, rdx
+	adc	rbx, rdx
+	mov	QWORD PTR [rdi], rbx
+	adc	rbx, 0
+	mov	edi, 22
+	mov	rcx, rbx
+	mov	BYTE PTR 87[rsp], 10
+	xor	rcx, rax
 	imul	rcx, r15
 	mov	QWORD PTR h[rip], rcx
 	.p2align 4,,10
 	.p2align 3
 .L6:
 	mov	rax, rcx
+	mov	r8, rdi
 	mul	r14
 	mov	rax, rcx
 	shr	rdx, 3
-	lea	rdi, [rdx+rdx*4]
-	add	rdi, rdi
-	sub	rax, rdi
-	mov	rdi, rsi
+	lea	rsi, [rdx+rdx*4]
+	add	rsi, rsi
+	sub	rax, rsi
 	add	eax, 48
-	mov	BYTE PTR 0[r13+rsi], al
+	mov	BYTE PTR 0[rbp+rdi], al
 	mov	rax, rcx
-	sub	rsi, 1
+	sub	rdi, 1
 	mov	rcx, rdx
 	cmp	rax, 9
 	ja	.L6
 	mov	edx, 24
-	movsx	rsi, edi
+	movsx	rsi, r8d
 	mov	eax, 1
-	sub	edx, edi
-	add	rsi, r13
+	sub	edx, r8d
+	add	rsi, rbp
 	mov	rdi, rax
 	movsx	rdx, edx
 #APP
@@ -218,10 +233,10 @@ main:
 #NO_APP
 	cmp	r12d, 6
 	jne	.L7
-	mov	rax, QWORD PTR 72[rsp]
+	mov	rax, QWORD PTR 88[rsp]
 	sub	rax, QWORD PTR fs:40
 	jne	.L17
-	add	rsp, 88
+	add	rsp, 104
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
 	xor	eax, eax
@@ -242,9 +257,9 @@ main:
 	.p2align 3
 .L2:
 	.cfi_restore_state
-	xor	rdi, 64
-	mov	r8d, 64
-	imul	rdi, r15
+	xor	rcx, 64
+	mov	r10d, 64
+	imul	rcx, r15
 	jmp	.L3
 .L17:
 	call	__stack_chk_fail@PLT

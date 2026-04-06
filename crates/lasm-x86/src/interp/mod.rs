@@ -191,6 +191,9 @@ fn bin(op: BinOp, a: u32, b: u32) -> u32 {
         BinOp::Rem => sa.wrapping_rem(sb) as u32,
         BinOp::Remu if b == 0 => a,
         BinOp::Remu => a % b,
+        BinOp::Clz => a.leading_zeros(),
+        BinOp::Ctz => a.trailing_zeros(),
+        BinOp::Bswap => a.swap_bytes(),
     }
 }
 

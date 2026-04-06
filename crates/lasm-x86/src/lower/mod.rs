@@ -41,12 +41,17 @@ const DIRECTION: u8 = 169;
 const FIRST_TEMP: u8 = 170;
 const LAST_TEMP: u8 = 255;
 
-pub fn lower(items: Vec<Item>, src: &str, check_addresses: bool) -> Result<Program, Diagnostic> {
-    let items = drop_ignored_sections(items)?;
+pub fn lower(
+    items: Vec<Item>,
+    src: &str,
+    check_addresses: bool,
+) -> Result<Program, Vec<Diagnostic>> {
+    let one = |d: Diagnostic| vec![d];
+    let items = drop_ignored_sections(items).map_err(one)?;
     let user = items.len();
     let items = link_prelude(items);
-    let items = resolve_local_labels(items, instruction_symbols)?;
-    let layout = layout(&items)?;
+    let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
+    let layout = layout(&items).map_err(one)?;
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
         (src.lines().collect(), PRELUDE.lines().collect());
     let text = |index: usize, line: u32| -> String {

@@ -21,7 +21,9 @@ pub(crate) fn emit(
     layout: &Layout,
     text: &dyn Fn(usize, u32) -> String,
     check_addresses: bool,
-) -> Result<Program, Diagnostic> {
+) -> Result<Program, Vec<Diagnostic>> {
+    let one = |d: Diagnostic| vec![d];
+    let mut problems = Vec::new();
     let mut sources = Vec::new();
     let mut labels = Vec::new();
     let mut sections = Sections::new();
@@ -31,7 +33,7 @@ pub(crate) fn emit(
     let mut builder = BlockBuilder::default();
     let mut proven = HashSet::new();
     let symbols = &layout.symbols;
-    let plan = flags::analyze(items)?;
+    let plan = flags::analyze(items).map_err(one)?;
     let uses = |name: &dyn Fn(&str) -> bool| {
         (items.iter())
             .any(|item| matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, .. }) if name(mnemonic)))
@@ -51,7 +53,7 @@ pub(crate) fn emit(
         .collect();
 
     for (index, item) in items.iter().enumerate() {
-        if sections.apply(item)? {
+        if sections.apply(item).map_err(one)? {
             continue;
         }
         let section = sections.current;
@@ -67,7 +69,7 @@ pub(crate) fn emit(
                 }
             }
             ItemKind::Directive { name, args } => {
-                if common(item, name, args)?.is_some() {
+                if common(item, name, args).map_err(one)?.is_some() {
                     continue;
                 }
                 let out = match section {
@@ -80,7 +82,7 @@ pub(crate) fn emit(
                     _ => layout.rodata_base as i64 + out.len() as i64,
                 };
                 let resolve = |e: &Expr| resolve(symbols, e, here);
-                data_directive(&DIALECT, item, name, args, out, &resolve)?;
+                data_directive(&DIALECT, item, name, args, out, &resolve).map_err(one)?;
             }
             ItemKind::Instr(Instruction {
                 mnemonic,
@@ -121,7 +123,15 @@ pub(crate) fn emit(
                     src_size: *src_size,
                     operands,
                 };
-                let term = lowerer.instr(&instr)?;
+                let term = match lowerer.instr(&instr) {
+                    Ok(term) => term,
+                    Err(d) => {
+                        problems.push(d);
+                        proven = HashSet::new();
+                        pc += 4;
+                        continue;
+                    }
+                };
                 proven = std::mem::take(&mut lowerer.proven);
                 for w in lowerer.ops.iter().flat_map(Op::writes) {
                     proven.retain(|&slot| w.0 & !1 != slot);
@@ -155,6 +165,10 @@ pub(crate) fn emit(
                 pc += 4;
             }
         }
+    }
+    if !problems.is_empty() {
+        problems.truncate(lasm_ir::MAX_PROBLEMS);
+        return Err(problems);
     }
     builder.finish(pc);
 

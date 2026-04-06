@@ -18,6 +18,8 @@ pub struct Diagnostic {
     pub line: u32,
     pub col: u32,
     pub message: String,
+    /// What to write instead, when the frontend knows.
+    pub help: Option<String>,
 }
 
 impl Diagnostic {
@@ -26,9 +28,18 @@ impl Diagnostic {
             line,
             col,
             message: message.into(),
+            help: None,
         }
     }
+
+    pub fn with_help(mut self, help: impl Into<String>) -> Self {
+        self.help = Some(help.into());
+        self
+    }
 }
+
+/// A build reports at most this many problems.
+pub const MAX_PROBLEMS: usize = 20;
 
 pub type Addr = u32;
 

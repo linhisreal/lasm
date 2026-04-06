@@ -703,3 +703,10 @@ fn compressed_expands_to_base() {
         code("lw a0, 4(sp)").unwrap().blocks
     );
 }
+
+#[test]
+fn riscv_reports_every_bad_instruction() {
+    let problems = crate::compile_report("main: frob a0\n j nowhere\n ret", None).unwrap_err();
+    let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
+    assert_eq!(lines, [1, 2]);
+}

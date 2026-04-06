@@ -30,15 +30,18 @@ pub fn lower(
     items: &[Item],
     src: &str,
     abi: Option<crate::FloatAbi>,
-) -> Result<Program, Diagnostic> {
+) -> Result<Program, Vec<Diagnostic>> {
+    let one = |d: Diagnostic| vec![d];
+    let mut problems = Vec::new();
     let items: Vec<Item> = items
         .iter()
         .map(crate::ext::expand_compressed)
-        .collect::<Result<_, _>>()?;
+        .collect::<Result<_, _>>()
+        .map_err(one)?;
     let user = items.len();
     let items = link_prelude(items, abi);
-    let items = &resolve_local_labels(items, instruction_symbols)?;
-    let layout = layout(items)?;
+    let items = &resolve_local_labels(items, instruction_symbols).map_err(one)?;
+    let layout = layout(items).map_err(one)?;
     let fcsr = items.iter().any(touches_fcsr);
     let doubles = items
         .iter()
@@ -74,7 +77,7 @@ pub fn lower(
     let mut labels = Vec::new();
 
     for (index, item) in items.iter().enumerate() {
-        if sections.apply(item)? {
+        if sections.apply(item).map_err(one)? {
             continue;
         }
         let section = sections.current;
@@ -86,29 +89,30 @@ pub fn lower(
             }
             _ if section == Section::Drop => {}
             ItemKind::Directive { name, args } => {
-                if let Some((_, _, end)) = common(item, name, args, bss_size)? {
+                if let Some((_, _, end)) = common(item, name, args, bss_size).map_err(one)? {
                     bss_size = end;
                     continue;
                 }
                 match section {
-                    Section::Text => text_directive(&DIALECT, item, name)?,
+                    Section::Text => text_directive(&DIALECT, item, name).map_err(one)?,
                     Section::Data | Section::Rodata => {
-                        data_directive(&DIALECT, item, name, args, &mut data, &resolve)?
+                        data_directive(&DIALECT, item, name, args, &mut data, &resolve)
+                            .map_err(one)?
                     }
                     Section::Bss => {
-                        bss_size =
-                            bss_directive(&DIALECT, item, name, args, bss_size as u64)? as u32
+                        bss_size = bss_directive(&DIALECT, item, name, args, bss_size as u64)
+                            .map_err(one)? as u32
                     }
                     Section::Drop => {}
                 }
             }
             ItemKind::Instr(Instruction { mnemonic, operands }) => {
                 if section != Section::Text {
-                    return Err(Diagnostic::new(
+                    return Err(one(Diagnostic::new(
                         item.line,
                         item.col,
                         "instructions belong in .text",
-                    ));
+                    )));
                 }
                 if layout.block_starts.contains(&pc) {
                     if pending > 0 {
@@ -125,7 +129,14 @@ pub fn lower(
                     fcsr,
                     doubles,
                 };
-                let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
+                let (mut ops, term) = match lower_instr(&ctx, mnemonic, operands) {
+                    Ok(lowered) => lowered,
+                    Err(d) => {
+                        problems.push(d);
+                        pc += 4;
+                        continue;
+                    }
+                };
                 if counts {
                     pending += crate::ext::hardware_size(&ctx, mnemonic, operands);
                     let before = if term.is_some() {
@@ -161,6 +172,10 @@ pub fn lower(
                 pc += 4;
             }
         }
+    }
+    if !problems.is_empty() {
+        problems.truncate(lasm_ir::MAX_PROBLEMS);
+        return Err(problems);
     }
     if pending > 0 {
         builder.extend(crate::ext::count(pending));

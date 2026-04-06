@@ -317,8 +317,26 @@ impl Lowerer<'_> {
             _ if ops.iter().any(is_vector) => {
                 return Err(self.error(format!("SSE instruction `{mnemonic}` is not supported")));
             }
-            _ => return Err(self.error(format!("unknown instruction `{mnemonic}`"))),
+            _ => {
+                let d = self.error(format!("unknown instruction `{mnemonic}`"));
+                return Err(match substitute(mnemonic) {
+                    Some(help) => d.with_help(help),
+                    None => d,
+                });
+            }
         }
         Ok(None)
+    }
+}
+
+fn substitute(mnemonic: &str) -> Option<&'static str> {
+    match mnemonic {
+        "stc" => Some(
+            "set the carry flag with an add that overflows, e.g. `movl $-1, %r11d` then `addl $1, %r11d`",
+        ),
+        "clc" => {
+            Some("clear the carry flag with `testl %eax, %eax`, which also sets ZF and SF from eax")
+        }
+        _ => None,
     }
 }

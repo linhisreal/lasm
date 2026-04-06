@@ -710,3 +710,12 @@ fn riscv_reports_every_bad_instruction() {
     let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
     assert_eq!(lines, [1, 2]);
 }
+
+#[test]
+fn an_unknown_target_suggests_the_closest_label() {
+    let problems = crate::compile_report("main: j lop\nloop: ret", None).unwrap_err();
+    assert_eq!(
+        problems[0].help.as_deref(),
+        Some("did you mean `loop` (line 2)?")
+    );
+}

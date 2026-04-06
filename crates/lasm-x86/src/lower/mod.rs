@@ -66,7 +66,13 @@ pub fn lower(
         let line = lines.get(line as usize - 1).copied().unwrap_or("");
         format!("{prefix}{}", source_text(line))
     };
-    let mut program = emit(&items, &layout, &text, check_addresses)?;
+    let mut program = emit(&items, &layout, &text, check_addresses).map_err(|problems| {
+        let labels = &items[..user.min(items.len())];
+        problems
+            .into_iter()
+            .map(|d| lasm_asm::near::suggest_label(d, labels))
+            .collect::<Vec<_>>()
+    })?;
     for source in &mut program.sources {
         if source.text.starts_with("prelude: ") {
             source.line = 0;

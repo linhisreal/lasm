@@ -13,6 +13,7 @@ mod string;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::prelude::PRELUDE_LINE;
 use lasm_ir::{
     Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value, source_text,
 };
@@ -51,6 +52,7 @@ pub fn lower(
     let user = items.len();
     let items = link_prelude(items);
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
+    let one = |d: Diagnostic| vec![lasm_asm::prelude::locate(d)];
     let layout = layout(&items).map_err(one)?;
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
         (src.lines().collect(), PRELUDE.lines().collect());
@@ -58,10 +60,10 @@ pub fn lower(
         if line == 0 {
             return "prelude: end of .text".to_string();
         }
-        let (lines, prefix) = if index < user {
-            (&user_lines, "")
+        let (lines, prefix, line) = if index < user {
+            (&user_lines, "", line)
         } else {
-            (&prelude_lines, "prelude: ")
+            (&prelude_lines, "prelude: ", line - PRELUDE_LINE)
         };
         let line = lines.get(line as usize - 1).copied().unwrap_or("");
         format!("{prefix}{}", source_text(line))
@@ -70,7 +72,7 @@ pub fn lower(
         let labels = &items[..user.min(items.len())];
         problems
             .into_iter()
-            .map(|d| lasm_asm::near::suggest_label(d, labels))
+            .map(|d| lasm_asm::near::suggest_label(lasm_asm::prelude::locate(d), labels))
             .collect::<Vec<_>>()
     })?;
     for source in &mut program.sources {

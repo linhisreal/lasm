@@ -41,6 +41,7 @@ pub fn lower(
     let user = items.len();
     let items = link_prelude(items, abi);
     let items = &resolve_local_labels(items, instruction_symbols).map_err(one)?;
+    let one = |d: Diagnostic| vec![lasm_asm::prelude::locate(d)];
     let layout = layout(items).map_err(one)?;
     let fcsr = items.iter().any(touches_fcsr);
     let doubles = items
@@ -133,6 +134,7 @@ pub fn lower(
                     Ok(lowered) => lowered,
                     Err(d) => {
                         let labels = &items[..user.min(items.len())];
+                        let d = lasm_asm::prelude::locate(d);
                         problems.push(lasm_asm::near::suggest_label(d, labels));
                         pc += 4;
                         continue;
@@ -159,6 +161,7 @@ pub fn lower(
                         (line, source_text(text))
                     }
                     (false, line) => {
+                        let line = line - lasm_asm::prelude::PRELUDE_LINE;
                         let text = prelude_lines.get(line as usize - 1).copied().unwrap_or("");
                         (0, format!("prelude: {}", source_text(text)))
                     }

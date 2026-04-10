@@ -329,3 +329,25 @@ fn stc_suggests_an_overflowing_add() {
         )
     );
 }
+
+#[test]
+fn a_failed_flag_producer_reports_once_without_panicking() {
+    for src in [
+        "main:\n cmpq %rax\n jne main\n ret\n",
+        "main:\n cmpq\n jne main\n ret\n",
+        "main:\n testq %rax\n sete %al\n ret\n",
+        "main:\n cmpq $1, nosuch(%rip)\n jne main\n ret\nnosuc:\n ret\n",
+    ] {
+        let problems = crate::compile_report(src, false).unwrap_err();
+        let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
+        assert_eq!(lines, [2], "{src}");
+    }
+}
+
+#[test]
+fn a_problem_in_the_prelude_has_no_user_line() {
+    let src = "main:\n call __stack_chk_fail\n ret\n.Llasm_smashed:\n ret\n".to_string()
+        + &" nop\n".repeat(120);
+    let problems = crate::compile_report(&src, false).unwrap_err();
+    assert_eq!(problems[0].line, 0, "{:?}", problems[0]);
+}

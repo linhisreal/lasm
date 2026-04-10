@@ -24,6 +24,8 @@ pub(crate) fn emit(
 ) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
     let mut problems = Vec::new();
+    // A reader of a failed flag producer would re-read its bad operands, so it is skipped too.
+    let mut failed = HashSet::new();
     let mut sources = Vec::new();
     let mut labels = Vec::new();
     let mut sections = Sections::new();
@@ -94,6 +96,12 @@ pub(crate) fn emit(
                     builder.split(pc);
                     proven.clear();
                 }
+                if (plan.readers.get(&index)).is_some_and(|(producer, _)| failed.contains(producer))
+                {
+                    failed.insert(index);
+                    pc += 4;
+                    continue;
+                }
                 let mut lowerer = Lowerer {
                     item,
                     pc,
@@ -127,6 +135,7 @@ pub(crate) fn emit(
                     Ok(term) => term,
                     Err(d) => {
                         problems.push(d);
+                        failed.insert(index);
                         proven = HashSet::new();
                         pc += 4;
                         continue;

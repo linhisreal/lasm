@@ -1,11 +1,19 @@
 use std::collections::{HashMap, HashSet};
 
+use lasm_ir::Diagnostic;
+
 use crate::{Item, ItemKind};
+
+/// Prelude lines are numbered from here, so they never look like a line of the user's file.
+pub const PRELUDE_LINE: u32 = 1 << 24;
 
 /// Splits a prelude at its global labels; lines before the first are dropped.
 pub fn chunks<I>(items: Vec<Item<I>>) -> Vec<(String, Vec<Item<I>>)> {
     let mut chunks: Vec<(String, Vec<Item<I>>)> = Vec::new();
-    for item in items {
+    for mut item in items {
+        if item.line > 0 {
+            item.line += PRELUDE_LINE;
+        }
         if let ItemKind::Label(name) = &item.kind
             && !name.starts_with('.')
             && !name.starts_with(|c: char| c.is_ascii_digit())
@@ -82,6 +90,15 @@ pub fn link<I>(
             }
         }
     }
+}
+
+/// Moves a diagnostic on a prelude line to line 0, which the report shows as the built-in prelude.
+pub fn locate(mut d: Diagnostic) -> Diagnostic {
+    if d.line >= PRELUDE_LINE {
+        d.line = 0;
+        d.col = 0;
+    }
+    d
 }
 
 #[cfg(test)]

@@ -1,10 +1,13 @@
 use std::fs;
+use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
+
+mod report;
 
 #[derive(Parser)]
 #[command(version, about = "Compile assembly into Luau modules for Roblox")]
@@ -47,6 +50,9 @@ enum Command {
         /// RISC-V: how the prelude's float functions take floats; guessed from the program if unset.
         #[arg(long, value_enum)]
         float_abi: Option<FloatAbi>,
+        /// Print build errors as JSON on stdout.
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -69,7 +75,9 @@ fn main() -> ExitCode {
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("{err:#}");
+            if err.downcast_ref::<Reported>().is_none() {
+                eprintln!("{err:#}");
+            }
             ExitCode::FAILURE
         }
     }
@@ -86,9 +94,11 @@ fn run(cli: Cli) -> Result<()> {
         no_comments,
         check_addresses,
         float_abi,
+        json,
     } = cli.command;
     let switches = Switches {
         quiet,
+        json,
         optimize: !no_opt,
         comments: !no_comments,
         check_addresses,
@@ -116,8 +126,21 @@ fn run(cli: Cli) -> Result<()> {
     Ok(())
 }
 
+// The problems were already printed, so main only sets the exit code.
+#[derive(Debug)]
+struct Reported;
+
+impl std::fmt::Display for Reported {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("build failed")
+    }
+}
+
+impl std::error::Error for Reported {}
+
 struct Switches {
     quiet: bool,
+    json: bool,
     optimize: bool,
     comments: bool,
     check_addresses: bool,
@@ -129,18 +152,30 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     let source =
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
-        Arch::Riscv => lasm_riscv::compile_with(&source, switches.float_abi),
-        Arch::X86_64 => lasm_x86::compile_with(&source, switches.check_addresses),
-    }
-    .map_err(|d| {
-        anyhow::anyhow!(
-            "{}:{}:{}: error: {}",
-            input.display(),
-            d.line,
-            d.col,
-            d.message
-        )
-    })?;
+        Arch::Riscv => lasm_riscv::compile_report(&source, switches.float_abi),
+        Arch::X86_64 => lasm_x86::compile_report(&source, switches.check_addresses),
+    };
+    let program = match program {
+        Ok(program) => program,
+        Err(problems) => {
+            let file = input.display().to_string();
+            let arch = match arch {
+                Arch::Riscv => "riscv32",
+                Arch::X86_64 => "x86-64",
+            };
+            if switches.json {
+                print!("{}", report::problems_json(&file, arch, &problems));
+            } else {
+                let color =
+                    std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+                eprint!(
+                    "{}",
+                    report::problems(&file, arch, &source, &problems, color)
+                );
+            }
+            return Err(Reported.into());
+        }
+    };
     let name = input.file_name().unwrap_or_default().to_string_lossy();
     let mut options = lasm_codegen::Options {
         comments: switches.comments,

@@ -1,0 +1,10 @@
+---
+source: crates/lasm/src/report.rs
+expression: "problems(\"a.s\", \"riscv32\", \"frob a0\\nret\\n\", &one, false)"
+---
+✕ a.s didn't build  riscv32 · 1 problem
+
+1. Problem on line 1
+  ▶ 1 │ frob a0
+    2 │ ret
+  Expected an instruction.

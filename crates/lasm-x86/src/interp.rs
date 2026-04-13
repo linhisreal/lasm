@@ -25,7 +25,7 @@ pub fn run(src: &str) -> Result<Machine, String> {
 
 pub fn execute(program: &Program) -> Result<Machine, String> {
     let mut m = Machine {
-        r: vec![0; 128],
+        r: vec![0; 256],
         mem: vec![0; MEMORY],
         out: Vec::new(),
         exit: None,
@@ -153,10 +153,11 @@ fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
         WideOp::DivU | WideOp::DivS => {
             let n = pair(a[0], a[1]) as u128 | (pair(a[2], a[3]) as u128) << 64;
             let d = pair(a[4], a[5]);
+            let bits = a[6];
             let err = || "lasm: divide error".to_string();
             let (q, r) = if op == WideOp::DivU {
                 let d = d as u128;
-                if d == 0 || n / d > u64::MAX as u128 {
+                if d == 0 || (n / d) >> bits != 0 {
                     return Err(err());
                 }
                 ((n / d) as u64, (n % d) as u64)
@@ -166,7 +167,8 @@ fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
                     return Err(err());
                 }
                 let q = n.checked_div(d).ok_or_else(err)?;
-                if q > i64::MAX as i128 || q < i64::MIN as i128 {
+                let limit = 1i128 << (bits - 1);
+                if q >= limit || q < -limit {
                     return Err(err());
                 }
                 (q as u64, (n % d) as u64)

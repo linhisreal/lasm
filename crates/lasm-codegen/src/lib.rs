@@ -298,7 +298,13 @@ impl Emitter {
                 };
                 let dst: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
                 let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
-                format!("{} = i64.{name}({})", dst.join(", "), args.join(", "))
+                let dst = dst.join(", ");
+                let call = format!("i64.{name}({})", args.join(", "));
+                if 16 + dst.len() + 3 + call.len() > 100 {
+                    format!("{dst} =\n\t\t\t\t\t{call}")
+                } else {
+                    format!("{dst} = {call}")
+                }
             }
             Op::Trap(ref message) => format!("error(\"lasm: {message}\", 0)"),
         }
@@ -458,6 +464,32 @@ done:
             }],
         };
         insta::assert_snapshot!(emit(&program, "wide.s"));
+    }
+
+    #[test]
+    fn long_wide_lines_wrap_like_stylua() {
+        let r = |n| Value::Reg(Reg(n));
+        let program = Program {
+            arch: Arch::X86_64,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops: vec![Op::Wide {
+                    op: WideOp::DivS,
+                    dst: vec![Reg(106), Reg(107), Reg(108), Reg(109)],
+                    args: vec![r(0), r(4), r(105), r(105), r(2), r(104), Value::Imm(32)],
+                }],
+                term: Terminator::EndOfText,
+            }],
+        };
+        let out = emit(&program, "w.s");
+        assert!(
+            out.contains("r[109] =\n\t\t\t\t\ti64.divs(r[0], r[4]"),
+            "{out}"
+        );
+        assert!(out.lines().all(|l| l.replace('\t', "    ").len() <= 100));
     }
 
     #[test]

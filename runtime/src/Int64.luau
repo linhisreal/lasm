@@ -110,16 +110,21 @@ local function divu128(
 end
 
 --- Unsigned 128/64 divide. Returns quotient then remainder, 64 bits each, as 32-bit words.
---- Raises "lasm: divide error" for a zero divisor or a quotient wider than 64 bits.
+--- Raises "lasm: divide error" for a zero divisor or a quotient wider than `bits`.
 function Int64.divu(
 	n0: number,
 	n1: number,
 	n2: number,
 	n3: number,
 	dlo: number,
-	dhi: number
+	dhi: number,
+	bits: number
 ): (number, number, number, number)
-	return divu128(n0, n1, n2, n3, dlo, dhi)
+	local qlo, qhi, rlo, rhi = divu128(n0, n1, n2, n3, dlo, dhi)
+	if bits < 64 and (qhi ~= 0 or (bits < 32 and qlo >= 2 ^ bits)) then
+		divideError()
+	end
+	return qlo, qhi, rlo, rhi
 end
 
 local function negate(...: number): ...number
@@ -134,14 +139,15 @@ local function negate(...: number): ...number
 end
 
 --- Signed 128/64 divide, truncating toward zero; the remainder takes the dividend's sign.
---- Raises "lasm: divide error" for a zero divisor or a quotient outside the int64 range.
+--- Raises "lasm: divide error" for a zero divisor or a quotient outside the signed `bits` range.
 function Int64.divs(
 	n0: number,
 	n1: number,
 	n2: number,
 	n3: number,
 	dlo: number,
-	dhi: number
+	dhi: number,
+	bits: number
 ): (number, number, number, number)
 	local nNeg, dNeg = n3 >= 0x80000000, dhi >= 0x80000000
 	if nNeg then
@@ -151,13 +157,17 @@ function Int64.divs(
 		dlo, dhi = negate(dlo, dhi)
 	end
 	local qlo, qhi, rlo, rhi = divu128(n0, n1, n2, n3, dlo, dhi)
-	if nNeg ~= dNeg then
-		if qhi > 0x80000000 or (qhi == 0x80000000 and qlo > 0) then
-			divideError()
-		end
-		qlo, qhi = negate(qlo, qhi)
-	elseif qhi >= 0x80000000 then
+	-- The quotient's magnitude may reach 2^(bits-1) only when the result is negative.
+	local limitLo, limitHi = 2 ^ (bits - 1), 0
+	if bits == 64 then
+		limitLo, limitHi = 0, 0x80000000
+	end
+	local atLimit = qlo == limitLo and qhi == limitHi
+	if not less64(qlo, qhi, limitLo, limitHi) and not (atLimit and nNeg ~= dNeg) then
 		divideError()
+	end
+	if nNeg ~= dNeg then
+		qlo, qhi = negate(qlo, qhi)
 	end
 	if nNeg then
 		rlo, rhi = negate(rlo, rhi)

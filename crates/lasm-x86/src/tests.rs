@@ -709,3 +709,108 @@ fn intel_prefix_errors() {
         );
     }
 }
+
+#[test]
+fn gcc_directives_ignored() {
+    let src = "\t.file\t\"hello.c\"\n\t.text\n\t.section\t.rodata\n.LC0:\n\t.string\t\"hi\"\n\
+        \t.text\n\t.globl\tmain\n\t.type\tmain, @function\nmain:\n.LFB0:\n\t.cfi_startproc\n\
+        \tendbr64\n\tpushq\t%rbp\n\t.cfi_def_cfa_offset 16\n\t.cfi_offset 6, -16\n\
+        \tmovq\t%rsp, %rbp\n\tmovl\t$7, %eax\n\tpopq\t%rbp\n\t.cfi_def_cfa 7, 8\n\tret\n\
+        \t.cfi_endproc\n.LFE0:\n\t.size\tmain, .-main\n\
+        \t.ident\t\"GCC: (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0\"\n\
+        \t.section\t.note.GNU-stack,\"\",@progbits\n\t.section\t.note.gnu.property,\"a\"\n\
+        \t.align 8\n\t.long\t1f - 0f\n\t.long\t4f - 1f\n\t.long\t5\n0:\n\t.string\t\"GNU\"\n1:\n\
+        \t.align 8\n\t.long\t0xc0000002\n\t.long\t3f - 2f\n2:\n\t.long\t0x3\n3:\n\t.align 8\n4:\n";
+    let m = run(src).unwrap();
+    assert_eq!(m.exit, Some(7));
+}
+
+#[test]
+fn jump_table_label_difference() {
+    let src = "main:\nmovl $1, %eax\nleaq .L4(%rip), %rdx\nmovslq (%rdx,%rax,4), %rax\n\
+        addq %rdx, %rax\njmp *%rax\n.L3:\nmovl $10, %eax\nret\n.L5:\nmovl $20, %eax\nret\n\
+        .section .rodata\n.align 4\n.L4:\n.long .L3-.L4\n.long .L5-.L4\n";
+    assert_eq!(run(src).unwrap().exit, Some(20));
+}
+
+#[test]
+fn plt_suffix_stripped() {
+    let src = "main:\ncall f@PLT\nmovq f@GOTPCREL(%rip), %rcx\ncall *f@GOTPCREL(%rip)\nret\n\
+        f:\naddl $3, %eax\nret\n";
+    let m = run(src).unwrap();
+    assert_eq!(m.exit, Some(6));
+    assert_eq!(m.reg64(RCX), 0x8000_0010);
+    let intel = ".intel_syntax noprefix\nmain:\nmov rcx, QWORD PTR f@GOTPCREL[rip]\nret\nf:\nret\n";
+    assert_eq!(run(intel).unwrap().reg64(RCX), 0x8000_0008);
+}
+
+#[test]
+fn undefined_symbol_mentions_libc() {
+    assert!(
+        error("main:\ncall puts@PLT\nret\n")
+            .contains("undefined symbol `puts` (lasm links no libc)")
+    );
+}
+
+#[test]
+fn fs_canary_reads_tls() {
+    let m = ok("movq $77, %fs:40\nmovq %fs:40, %rbx\nmovq %fs:40, %rax\nxorq %fs:40, %rax");
+    assert_eq!(m.reg64(RBX), 77);
+    assert_eq!(m.reg64(RAX), 0);
+    assert!(error("main: movq %gs:40, %rax").contains("segment `%gs` is not supported"));
+}
+
+#[test]
+fn prelude_linked_only_when_called() {
+    let plain = compile("main:\nret\n").unwrap();
+    assert_eq!(plain.blocks.len(), 1);
+
+    let src = ".data\nsrc: .asciz \"hello\"\ndst: .zero 8\n.text\nmain:\n\
+        leaq dst(%rip), %rdi\nleaq src(%rip), %rsi\nmovl $6, %edx\ncall memcpy@PLT\n\
+        leaq dst(%rip), %rdi\ncall strlen\nret\n";
+    let m = run(src).unwrap();
+    assert_eq!(m.exit, Some(5));
+    let program = compile(src).unwrap();
+    let with_memset = compile(&src.replace("call strlen", "call memset")).unwrap();
+    assert_ne!(program.blocks.len(), with_memset.blocks.len());
+
+    let m = run("main:\ncall __stack_chk_fail\nret\n").unwrap();
+    assert_eq!(m.out, b"stack smashing detected\n");
+    assert_eq!(m.exit, Some(134));
+}
+
+#[test]
+fn prelude_functions_match_libc() {
+    let src = ".data\na: .ascii \"abcdefgh\"\nb: .ascii \"abcxefgh\"\n.text\nmain:\n\
+        leaq a(%rip), %rdi\nleaq 2(%rdi), %rsi\nmovl $5, %edx\ncall memmove\n\
+        leaq a(%rip), %rdi\nmovl $'z', %esi\nmovl $2, %edx\ncall memset\n\
+        leaq a(%rip), %rdi\nleaq b(%rip), %rsi\nmovl $8, %edx\ncall memcmp\nret\n";
+    let m = run(src).unwrap();
+    let a = &m.mem[0x1000..0x1008];
+    let mut expected = *b"abcdefgh";
+    expected.copy_within(2..7, 0);
+    expected[..2].copy_from_slice(b"zz");
+    assert_eq!(a, expected);
+    assert!(m.r[0] as i32 > 0);
+}
+
+#[test]
+fn sse_copies() {
+    let m = run(".data\ns: .quad 1, 2\nd: .zero 16\n.text\nmain:\n\
+        movdqu s(%rip), %xmm0\nmovaps %xmm0, %xmm1\nmovups %xmm1, d(%rip)\n\
+        movq d+8(%rip), %rbx\nmovq %rbx, %xmm2\nmovq %xmm2, %rcx\nmovd %xmm2, %eax\n\
+        pxor %xmm1, %xmm1\nmovdqa %xmm1, s(%rip)\nmovq s(%rip), %rdx\nret\n")
+    .unwrap();
+    assert_eq!(m.reg64(RBX), 2);
+    assert_eq!(m.reg64(RCX), 2);
+    assert_eq!(m.reg64(RAX), 2);
+    assert_eq!(m.reg64(4), 0);
+}
+
+#[test]
+fn unsupported_sse_errors() {
+    for src in ["main: addps %xmm0, %xmm1", "main: pxor %xmm0, %xmm1"] {
+        let e = error(src);
+        assert!(e.contains("SSE instruction"), "{src}: {e}");
+    }
+}

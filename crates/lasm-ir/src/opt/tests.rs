@@ -52,6 +52,7 @@ fn bare(blocks: Vec<Block>) -> Program {
                 } else {
                     SlotKind::Temp
                 },
+                role: None,
             })
             .collect(),
         sources: Vec::new(),

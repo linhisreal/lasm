@@ -47,6 +47,9 @@ enum Command {
         /// x86-64: trap on a memory address past 4 GiB instead of using its low 32 bits.
         #[arg(long)]
         check_addresses: bool,
+        /// Build for crash dumps: exact crash lines, the cause, recent calls and registers. Slower.
+        #[arg(long)]
+        debug: bool,
         /// RISC-V: how the prelude's float functions take floats; guessed from the program if unset.
         #[arg(long, value_enum)]
         float_abi: Option<FloatAbi>,
@@ -93,6 +96,7 @@ fn run(cli: Cli) -> Result<()> {
         no_opt,
         no_comments,
         check_addresses,
+        debug,
         float_abi,
         json,
     } = cli.command;
@@ -102,6 +106,7 @@ fn run(cli: Cli) -> Result<()> {
         optimize: !no_opt,
         comments: !no_comments,
         check_addresses,
+        debug,
         float_abi: float_abi.map(|abi| match abi {
             FloatAbi::Soft => lasm_riscv::FloatAbi::Soft,
             FloatAbi::Double => lasm_riscv::FloatAbi::Double,
@@ -144,6 +149,7 @@ struct Switches {
     optimize: bool,
     comments: bool,
     check_addresses: bool,
+    debug: bool,
     float_abi: Option<lasm_riscv::FloatAbi>,
 }
 
@@ -180,10 +186,12 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     let mut options = lasm_codegen::Options {
         comments: switches.comments,
         ops_before: None,
+        debug: switches.debug,
     };
     let mut before = None;
     let mut optimized = program.clone();
-    if switches.optimize {
+    // The optimizer copies called blocks into their callers, which would hide calls from a debug build's ring.
+    if switches.optimize && !switches.debug {
         before = Some(lasm_codegen::emit(&program, &name, &options).len());
         options.ops_before = Some(lasm_codegen::op_count(&program));
         match arch {

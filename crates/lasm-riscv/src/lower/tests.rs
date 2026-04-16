@@ -727,3 +727,29 @@ fn a_problem_in_the_prelude_has_no_user_line() {
     let problems = crate::compile_report(&src, None).unwrap_err();
     assert_eq!(problems[0].line, 0, "{:?}", problems[0]);
 }
+
+#[test]
+fn riscv_slots_have_roles() {
+    let p = compile("main: ret").unwrap();
+    let role = |n: usize| p.slots[n].role;
+    assert_eq!(role(10), Some("return value / 1st argument"));
+    assert_eq!(role(11), Some("2nd argument"));
+    assert_eq!(role(15), Some("6th argument"));
+    assert_eq!(role(2), Some("stack"));
+    assert_eq!(role(1), Some("return address"));
+    assert_eq!(role(16), None);
+}
+
+#[test]
+fn riscv_memory_operand_records_access() {
+    let p = compile("main: sw a0, 8(sp)\nret").unwrap();
+    assert_eq!(
+        p.sources[0].access,
+        Some(lasm_ir::Access {
+            base: Some(Reg(2)),
+            index: None,
+            offset: 8
+        })
+    );
+    assert_eq!(p.sources[1].access, None);
+}

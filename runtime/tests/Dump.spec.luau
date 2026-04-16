@@ -36,7 +36,147 @@ local OUT_OF_BOUNDS: Dump.Trap = {
 	message = "lasm: memory access at 0x00201ff7 is out of bounds",
 }
 
+local function debugFib(): Runtime.Program
+	return {
+		arch = "x86_64",
+		entry = 0x80000000,
+		dataBase = 0x1000,
+		data = string.rep("\0", 32),
+		bssSize = 0,
+		debug = {
+			file = "fib.s",
+			build = "debug",
+			lines = {
+				[0x80000000] = { 9, 9 },
+				[0x80000010] = { 11, 11 },
+				[0x80000020] = { 14, 20 },
+				[0x80000054] = { 32, 35 },
+			},
+			text = {
+				[32] = "leaq digits+23(%rip), %rsi",
+				[33] = "movb $10, 0x200000(%rsi)",
+				[34] = "movq %rdi, %rax",
+				[35] = "movl $10, %ecx",
+			},
+			labels = { [0x80000000] = "main", [0x80000020] = "fib", [0x80000054] = "print_u64" },
+			source = { [0x80000054] = 32, [0x80000058] = 33, [0x8000005C] = 34, [0x80000060] = 35 },
+			roles = {
+				[0] = "return value",
+				[8] = "stack",
+				[12] = "2nd argument",
+				[14] = "1st argument",
+			},
+			names = {
+				[0] = "rax",
+				[8] = "rsp",
+				[12] = "rsi",
+				[14] = "rdi",
+				[32] = "xmm0",
+				[36] = "xmm1",
+			},
+			accesses = { [0x80000058] = { base = 12, offset = 0x200000, set = 32 } },
+		},
+		blocks = function()
+			return {}
+		end,
+	}
+end
+
+local function debugState(): Dump.State
+	local regs: { [number]: number } = {}
+	for i = 0, 169 do
+		regs[i] = 0
+	end
+	regs[0], regs[8], regs[12], regs[14], regs[33] = 6765, 0xffff0, 0x1ff7, 6765, 0x3FF80000
+	return {
+		pos = 0x80000058,
+		regs = regs,
+		ran = 41,
+		ring = {
+			{ label = "main", last = 0x80000000, turns = 1, arg = 0 },
+			{ label = "fib", last = 0x80000020, turns = 4922, arg = 10, ret = 6765 },
+			{ label = "main", last = 0x80000010, turns = 1, arg = 6765 },
+			{ label = "print_u64", last = 0x80000054, turns = 1, arg = 6765 },
+		},
+	}
+end
+
 return {
+	crash_debug_why_and_path = function()
+		local trap: Dump.Trap = {
+			kind = "outOfBounds",
+			addr = 0x201ff7,
+			size = 1,
+			store = true,
+			message = "lasm: memory access at 0x00201ff7 is out of bounds",
+		}
+		expect.eq(
+			Dump.crash(debugFib(), 0x80000054, trap, debugState(), 0x100000),
+			table.concat({
+				"✕ fib.s crashed  x86-64 · debug build",
+				"",
+				"What happened",
+				"  A byte was written outside memory.",
+				"",
+				"Where",
+				"  line 33, in print_u64",
+				"",
+				"     32 │ leaq digits+23(%rip), %rsi",
+				"  ▶  33 │ movb $10, 0x200000(%rsi)",
+				"     34 │ movq %rdi, %rax",
+				"",
+				"Why",
+				"  The address is 0x200000 + rsi:",
+				"",
+				"      0x200000     the offset written in the line",
+				"    + 0x001ff7     rsi, set on line 32",
+				"    ──────────",
+				"      0x201ff7     1 MiB past the end of memory",
+				"",
+				"  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201ff7",
+				"                   ^ data            ^ stack       ^ here",
+				"",
+				"How it got there",
+				"  main        line 9    calls fib(10)",
+				"  fib                   ran 4,922 times, returned 6765",
+				"  main        line 11   calls print_u64(6765)",
+				"  print_u64   line 33   crashed",
+				"",
+				"Registers  nonzero only",
+				"  rax  0x1a6d    6765   return value",
+				"  rsp  0xffff0          stack",
+				"  rsi  0x1ff7    8183   2nd argument",
+				"  rdi  0x1a6d    6765   1st argument",
+				"",
+				"Float registers",
+				"  xmm0  1.5",
+				"",
+				"41 blocks ran",
+				"",
+			}, "\n")
+		)
+	end,
+
+	crash_debug_without_matching_access_keeps_the_address = function()
+		local trap: Dump.Trap = {
+			kind = "outOfBounds",
+			addr = 0x300000,
+			size = 1,
+			store = true,
+			message = "lasm: memory access at 0x00300000 is out of bounds",
+		}
+		local text = Dump.crash(debugFib(), 0x80000054, trap, debugState(), 0x100000)
+		expect.eq(string.find(text, "\nWhy\n", 1, true), nil, text)
+		expect.eq(
+			string.find(text, "A byte was written outside memory, at 0x00300000", 1, true) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	where_uses_the_exact_line_in_debug_builds = function()
+		expect.eq(Dump.where(debugFib(), 0x80000054, 0x80000058), "fib.s:33, print_u64")
+	end,
 	crash_out_of_bounds_normal_build = function()
 		expect.eq(
 			Dump.crash(fib(true), 0x80000054, OUT_OF_BOUNDS, nil, 0x100000),

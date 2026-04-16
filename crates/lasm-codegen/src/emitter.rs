@@ -32,10 +32,11 @@ pub(crate) struct Emitter {
     pub(crate) doubles: Vec<Double>,
     pub(crate) double_names: Vec<String>,
     pub(crate) carried: Vec<(Vec<Reg>, bool)>,
+    pub(crate) debug: bool,
 }
 
 impl Emitter {
-    pub(crate) fn new(program: &Program) -> Self {
+    pub(crate) fn new(program: &Program, debug: bool) -> Self {
         let (mut count, mut written, mut read) = ([0usize; 256], [false; 256], [false; 256]);
         read[program.exit.0 as usize] = true;
         for b in &program.blocks {
@@ -75,7 +76,7 @@ impl Emitter {
             }
         }
         order.sort_by_key(|&n| std::cmp::Reverse(count[n]));
-        order.truncate(MAX_LOCALS);
+        order.truncate(if debug { 0 } else { MAX_LOCALS });
         for &n in &order {
             local[n] = true;
             names[n] = program.slots[n].name.clone();
@@ -94,7 +95,7 @@ impl Emitter {
             inside: Vec::new(),
             region: false,
             checked: Vec::new(),
-            rodata: !program.rodata.is_empty(),
+            rodata: !program.rodata.is_empty() || debug,
             store_ahead: false,
             reread: false,
             tail: None,
@@ -106,6 +107,7 @@ impl Emitter {
             doubles: Vec::new(),
             double_names: Vec::new(),
             carried: Vec::new(),
+            debug,
         }
     }
 

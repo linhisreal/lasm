@@ -11,8 +11,8 @@ use lasm_asm::data::{bss_directive, data_directive, text_directive};
 use lasm_asm::labels::resolve_local_labels;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
-    Addr, Arch, BinOp, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE, Terminator,
-    Value, source_text,
+    Access, Addr, Arch, BinOp, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE,
+    Terminator, Value, source_text,
 };
 
 use crate::ext::FIRST_TEMP;
@@ -130,6 +130,15 @@ pub fn lower(
                     fcsr,
                     doubles,
                 };
+                let access = operands
+                    .iter()
+                    .position(|o| matches!(o, Operand::Mem { .. }))
+                    .and_then(|i| ctx.mem(operands, i).ok())
+                    .map(|(base, offset)| Access {
+                        base: Some(base),
+                        index: None,
+                        offset: offset.into(),
+                    });
                 let (mut ops, term) = match lower_instr(&ctx, mnemonic, operands) {
                     Ok(lowered) => lowered,
                     Err(d) => {
@@ -171,6 +180,7 @@ pub fn lower(
                     line,
                     text,
                     note: crate::describe::describe(mnemonic, operands),
+                    access,
                 });
                 builder.push(pc, ops, term);
                 pc += 4;
@@ -212,8 +222,24 @@ fn slots() -> Vec<Slot> {
     let register = |name: String| Slot {
         name,
         kind: SlotKind::Register,
+        role: None,
     };
     let mut slots: Vec<Slot> = ABI.iter().map(|name| register(name.to_string())).collect();
+    slots[1].role = Some("return address");
+    slots[2].role = Some("stack");
+    for (n, role) in [
+        "return value / 1st argument",
+        "2nd argument",
+        "3rd argument",
+        "4th argument",
+        "5th argument",
+        "6th argument",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        slots[10 + n].role = Some(role);
+    }
     for name in FABI {
         slots.push(register(format!("{name}_0")));
         slots.push(register(format!("{name}_1")));
@@ -231,6 +257,7 @@ fn slots() -> Vec<Slot> {
     slots.extend((FIRST_TEMP..=255).map(|n| Slot {
         name: format!("t{n}"),
         kind: SlotKind::Temp,
+        role: None,
     }));
     slots
 }

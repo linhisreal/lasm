@@ -18,14 +18,33 @@ export type Trap = {
 	message: string,
 }
 
-type Debug = {
+export type Access = { base: number?, index: number?, scale: number?, offset: number, set: number? }
+
+-- Where each block's code came from; debug builds add the rest.
+export type Debug = {
 	file: string,
 	lines: { [number]: { number } },
 	text: { [number]: string }?,
 	labels: { [number]: string },
+	build: "debug"?,
+	source: { [number]: number }?,
+	roles: { [number]: string }?,
+	names: { [number]: string }?,
+	accesses: { [number]: Access }?,
 }
 
-type Program = { arch: "riscv32" | "x86_64", debug: Debug? }
+-- One run of a function: the label, its last block, how often it was entered, its 1st argument and return value.
+export type Call = { label: string, last: number, turns: number, arg: number, ret: number? }
+
+export type State = { pos: number?, regs: { [number]: number }, ring: { Call }, ran: number }
+
+type Program = {
+	arch: "riscv32" | "x86_64",
+	dataBase: number,
+	data: string,
+	bssSize: number,
+	debug: Debug?,
+}
 
 local ARCH: { [string]: string } = { riscv32 = "riscv32", x86_64 = "x86-64" }
 
@@ -51,17 +70,26 @@ local function verb(trap: Trap): string
 	return "accessed"
 end
 
-local function happened(trap: Trap, memorySize: number): string
+local function happened(trap: Trap, memorySize: number, short: boolean): string
 	local kind = trap.kind
 	if kind == "outOfBounds" then
+		if short then
+			return `A {noun(trap.size)} was {verb(trap)} outside memory.`
+		end
 		return `A {noun(trap.size)} was {verb(trap)} outside memory, at {hex(trap.addr or 0)} (memory ends at {hex(
 			memorySize
 		)}).`
 	elseif kind == "belowData" then
+		if short then
+			return `A {noun(trap.size)} was {verb(trap)} below the start of data.`
+		end
 		return `A {noun(trap.size)} was {verb(trap)} below the start of data, at {hex(
 			trap.addr or 0
 		)}.`
 	elseif kind == "readOnly" then
+		if short then
+			return `A {noun(trap.size)} was written to read-only data.`
+		end
 		return `A {noun(trap.size)} was written to read-only data, at {hex(trap.addr or 0)}.`
 	elseif kind == "badJump" then
 		return `The program jumped to {hex(trap.addr or 0)}, which isn't code.`
@@ -96,29 +124,337 @@ local function span(first: number, last: number): string
 	return `lines {first}–{last}`
 end
 
+local function pad(text: string, width: number): string
+	return text .. string.rep(" ", width - utf8.len(text) :: number)
+end
+
+local function widest(rows: { { string } }, column: number): number
+	local width = 0
+	for _, row in rows do
+		width = math.max(width, utf8.len(row[column]) :: number)
+	end
+	return width
+end
+
+-- Columns padded to the widest cell plus a gap (`first` after the first column), the last left as is.
+local function columns(rows: { { string } }, first: number, gap: number): { string }
+	local out = {}
+	for _, row in rows do
+		local line = "  "
+		for c, cell in row do
+			local space = if c == 1 then first else gap
+			line ..= if c == #row then cell else pad(cell, widest(rows, c) + space)
+		end
+		table.insert(out, (string.gsub(line, "%s+$", "")))
+	end
+	return out
+end
+
+local function thousands(n: number): string
+	local text = tostring(math.floor(n))
+	local out = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1,")))
+	return (string.gsub(out, "^,", ""))
+end
+
+local function bytes(n: number): string
+	if n == 1 then
+		return "1 byte"
+	elseif n < 1024 then
+		return `{n} bytes`
+	elseif n < 1048576 then
+		return `{n // 1024} KiB`
+	end
+	return `{n // 1048576} MiB`
+end
+
+local function plain(lo: number, hi: number?): string
+	if (hi or 0) == 0 then
+		return if lo < 1000000 then tostring(lo) else string.format("0x%x", lo)
+	end
+	return string.format("0x%x%08x", hi :: number, lo)
+end
+
+-- The function a block belongs to: the nearest label at or before it, skipping `.L` labels when another exists.
+local function owner(debug: Debug, block: number): (string?, number)
+	local best, name, any, anyName = -1, nil, -1, nil
+	for at, text in debug.labels do
+		if at <= block then
+			if at > any then
+				any, anyName = at, text
+			end
+			if at > best and string.sub(text, 1, 2) ~= ".L" then
+				best, name = at, text
+			end
+		end
+	end
+	if name then
+		return name, best
+	end
+	return anyName, any
+end
+
+local function words(program: Program, slot: number): number
+	if program.arch == "x86_64" then
+		return if slot < 32 then 2 else 4
+	end
+	return if slot < 32 then 1 else 2
+end
+
+local function sorted(map: { [number]: any }): { number }
+	local keys = {}
+	for key in map do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	return keys
+end
+
+local function source(debug: Debug, add: (string) -> (), first: number, last: number, mark: number?)
+	local text = debug.text
+	if not text then
+		return
+	end
+	local width = #tostring(last)
+	local shown = false
+	for at = first, last do
+		local code = text[at]
+		if code then
+			if not shown then
+				add("")
+				shown = true
+			end
+			local arrow = if at == mark then "▶" else " "
+			add(`  {arrow}  {string.rep(" ", width - #tostring(at))}{at} │ {code}`)
+		end
+	end
+end
+
+local function why(program: Program, trap: Trap, state: State, memorySize: number): { string }?
+	local debug = program.debug :: Debug
+	local kind = trap.kind
+	if kind ~= "outOfBounds" and kind ~= "belowData" and kind ~= "readOnly" then
+		return nil
+	end
+	local access = debug.accesses and state.pos and debug.accesses[state.pos]
+	if not access then
+		return nil
+	end
+	local names = debug.names or {}
+	local function name(slot: number): string
+		return names[slot] or `r{slot}`
+	end
+	local terms: { { sign: string, value: number, what: string, formula: string } } = {}
+	if access.offset > 0 then
+		table.insert(terms, {
+			sign = "+",
+			value = access.offset,
+			what = "the offset written in the line",
+			formula = string.format("0x%06x", access.offset),
+		})
+	end
+	if access.base then
+		local base = access.base
+		local what = if access.set then `{name(base)}, set on line {access.set}` else name(base)
+		table.insert(
+			terms,
+			{ sign = "+", value = state.regs[base], what = what, formula = name(base) }
+		)
+	end
+	if access.index then
+		local index, scale = access.index, access.scale or 1
+		local scaled = if scale == 1 then name(index) else `{name(index)} × {scale}`
+		table.insert(
+			terms,
+			{ sign = "+", value = state.regs[index] * scale, what = scaled, formula = scaled }
+		)
+	end
+	if access.offset < 0 then
+		table.insert(terms, {
+			sign = "-",
+			value = -access.offset,
+			what = "the offset written in the line",
+			formula = string.format("0x%06x", -access.offset),
+		})
+	end
+	local sum = 0
+	for _, term in terms do
+		sum += if term.sign == "-" then -term.value else term.value
+	end
+	local addr = trap.addr or -1
+	if #terms == 0 or sum % 4294967296 ~= addr then
+		return nil
+	end
+	local verdict
+	if kind == "readOnly" then
+		verdict = "inside read-only data"
+	elseif kind == "belowData" then
+		verdict = `{bytes(program.dataBase - addr)} below the start of data`
+	elseif addr >= memorySize then
+		verdict = `{bytes(addr - memorySize)} past the end of memory`
+	else
+		verdict = "runs past the end of memory"
+	end
+	local digits = 6
+	for _, term in terms do
+		digits = math.max(digits, #string.format("%x", term.value))
+	end
+	digits = math.max(digits, #string.format("%x", addr))
+	local function number(n: number): string
+		return string.format(`0x%0{digits}x`, n)
+	end
+	local formula = {}
+	for k, term in terms do
+		table.insert(formula, if k == 1 then term.formula else ` {term.sign} {term.formula}`)
+	end
+	local out = { `  The address is {table.concat(formula)}:`, "" }
+	for k, term in terms do
+		local sign = if k == 1 then " " else term.sign
+		table.insert(out, `    {sign} {number(term.value)}     {term.what}`)
+	end
+	table.insert(out, `    {string.rep("─", digits + 4)}`)
+	table.insert(out, `      {number(addr)}     {verdict}`)
+	table.insert(out, "")
+
+	local cells = 20
+	local dataEnd = program.dataBase + #program.data + program.bssSize
+	local stack = memorySize - 65536
+	local bar, dataCell, stackCell = {}, nil, nil
+	for c = 0, cells - 1 do
+		local lo, hi = c * memorySize / cells, (c + 1) * memorySize / cells
+		local data = lo < dataEnd and hi > program.dataBase
+		local top = hi > stack
+		if data and not dataCell then
+			dataCell = c
+		end
+		if top and not stackCell then
+			stackCell = c
+		end
+		table.insert(bar, if data or top then "█" else "░")
+	end
+	local start = `  memory  {string.format("0x%06x", 0)} `
+	local line = `{start}{table.concat(bar)} {string.format("0x%06x", memorySize)}`
+	local here = nil
+	if addr >= memorySize then
+		here = utf8.len(line) :: number + 3
+		line ..= `   ✕ {string.format("0x%06x", addr)}`
+	end
+	table.insert(out, line)
+	local caption = ""
+	local function mark(col: number?, text: string)
+		if col and col >= #caption + (if caption == "" then 0 else 1) then
+			caption ..= string.rep(" ", col - #caption) .. text
+		end
+	end
+	mark(dataCell and #start + dataCell, "^ data")
+	mark(stackCell and #start + stackCell, "^ stack")
+	mark(here, "^ here")
+	if caption ~= "" then
+		table.insert(out, caption)
+	end
+	return out
+end
+
+local function path(debug: Debug, state: State): { string }
+	local rows = {}
+	local ring = state.ring
+	for k, call in ring do
+		local nextCall, before = ring[k + 1], ring[k - 1]
+		local range = debug.lines[call.last]
+		local at = if range and range[2] > 0 then `line {range[2]}` else ""
+		local what
+		if not nextCall then
+			local line = state.pos and debug.source and debug.source[state.pos]
+			at = if line and line > 0 then `line {line}` else ""
+			what = "crashed"
+		elseif before and before.label == nextCall.label then
+			at = ""
+			local returned = `returned {plain(call.ret or 0)}`
+			what = if call.turns > 1
+				then `ran {thousands(call.turns)} times, {returned}`
+				else returned
+		else
+			what = `calls {nextCall.label}({plain(nextCall.arg)})`
+		end
+		table.insert(rows, { call.label, at, what })
+	end
+	return columns(rows, 3, 3)
+end
+
+local function registers(program: Program, state: State): ({ string }, { string })
+	local debug = program.debug :: Debug
+	local names, roles = debug.names or {}, debug.roles or {}
+	local ints, floats = {}, {}
+	for _, slot in sorted(names) do
+		local count = words(program, slot)
+		local values = {}
+		local any = false
+		for w = 0, count - 1 do
+			values[w + 1] = state.regs[slot + w] or 0
+			any = any or values[w + 1] ~= 0
+		end
+		if any and slot < 32 then
+			local lo, hi = values[1], values[2] or 0
+			local text = if hi == 0
+				then string.format("0x%x", lo)
+				else string.format("0x%x%08x", hi, lo)
+			local decimal = if hi == 0 and lo < 1000000 then tostring(lo) else ""
+			table.insert(ints, { names[slot], text, decimal, roles[slot] or "" })
+		elseif any then
+			local b = buffer.create(8)
+			buffer.writeu32(b, 0, values[1])
+			buffer.writeu32(b, 4, values[2])
+			local exponent = bit32.extract(values[2], 20, 11)
+			local view
+			if exponent > 0 and exponent < 2047 then
+				view = tostring(buffer.readf64(b, 0))
+			else
+				local hexes = {}
+				for _, v in values do
+					table.insert(hexes, string.format("0x%08x", v))
+				end
+				view = table.concat(hexes, " ")
+			end
+			table.insert(floats, { names[slot], view })
+		end
+	end
+	return columns(ints, 2, 3), columns(floats, 2, 3)
+end
+
 local Dump = {}
 
 --- The location to add to a short error: `fib.s:32-35, print_u64`, or nil without a debug table.
-function Dump.where(program: Program, block: number): string?
+--- A debug build passes `pos`, the running instruction, for the exact line.
+function Dump.where(program: Program, block: number, pos: number?): string?
 	local debug = program.debug
 	if not debug then
 		return nil
 	end
 	local range = debug.lines[block]
 	local name = label(debug, block)
-	local place = if not range or range[1] == 0
-		then "built-in prelude"
+	local line = pos and debug.source and debug.source[pos]
+	local place = if line and line > 0
+		then `{debug.file}:{line}`
+		elseif line == 0 or not range or range[1] == 0 then "built-in prelude"
 		elseif range[1] == range[2] then `{debug.file}:{range[1]}`
 		else `{debug.file}:{range[1]}-{range[2]}`
 	return if name then `{place}, {name}` else place
 end
 
---- The full crash text for a trap in `block`.
+--- The function a block belongs to and its address, for the debug call ring.
+function Dump.owner(program: Program, block: number): (string?, number)
+	local debug = program.debug
+	if not debug then
+		return nil, block
+	end
+	return owner(debug, block)
+end
+
+--- The full crash text for a trap in `block`. A debug build passes `state` for the exact line and the rest.
 function Dump.crash(
 	program: Program,
 	block: number,
 	trap: Trap,
-	_state: any,
+	state: State?,
 	memorySize: number
 ): string
 	local debug = program.debug
@@ -126,43 +462,58 @@ function Dump.crash(
 	local function add(line: string)
 		table.insert(out, line)
 	end
+	local detailed = debug and state and debug.build == "debug"
+	local build = if detailed then " · debug build" else ""
 	add(
-		`✕ {if debug then debug.file else "program"} crashed  {ARCH[program.arch] or program.arch}`
+		`✕ {if debug then debug.file else "program"} crashed  {ARCH[program.arch] or program.arch}{build}`
 	)
+	local because = if detailed then why(program, trap, state :: State, memorySize) else nil
 	add("")
 	add("What happened")
-	add(`  {happened(trap, memorySize)}`)
+	add(`  {happened(trap, memorySize, because ~= nil)}`)
 	if debug then
 		local range = debug.lines[block]
 		local name = label(debug, block)
+		local pos = state and state.pos
+		local line = detailed and pos and debug.source and debug.source[pos]
 		add("")
 		add("Where")
-		if not range or range[1] == 0 then
+		if line == 0 or not range or range[1] == 0 then
 			add(
 				if name then `  in {name}, in the built-in prelude` else "  in the built-in prelude"
 			)
+		elseif line then
+			add(`  line {line}{if name then `, in {name}` else ""}`)
+			source(debug, add, line - 1, line + 1, line)
 		else
 			local first, last = range[1], range[2]
 			add(`  somewhere in {span(first, last)}{if name then `, in {name}` else ""}`)
-			local text = debug.text
-			if text then
-				local width = #tostring(last)
-				local shown = false
-				for line = first, last do
-					local source = text[line]
-					if source then
-						if not shown then
-							add("")
-							shown = true
-						end
-						add(`  {string.rep(" ", 3 + width - #tostring(line))}{line} │ {source}`)
-					end
+			source(debug, add, first, last, nil)
+		end
+	end
+	if detailed then
+		local s = state :: State
+		local d = debug :: Debug
+		local function section(title: string, lines: { string }?)
+			if lines and #lines > 0 then
+				add("")
+				add(title)
+				for _, line in lines do
+					add(line)
 				end
 			end
 		end
+		section("Why", because)
+		section("How it got there", path(d, s))
+		local ints, floats = registers(program, s)
+		section("Registers  nonzero only", ints)
+		section("Float registers", floats)
+		add("")
+		add(`{thousands(s.ran)} blocks ran`)
+	else
+		add("")
+		add("For the exact line, the cause and the calls, run again with --debug.")
 	end
-	add("")
-	add("For the exact line, the cause and the calls, run again with --debug.")
 	add("")
 	return table.concat(out, "\n")
 end

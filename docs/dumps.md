@@ -31,6 +31,50 @@ Where
 
 A normal build knows which block failed, not which line in it, so it lists the block's lines.
 
+A `--debug` build knows the line, and adds why the address was bad, the calls that led there and the nonzero registers:
+
+```
+✕ crash.s crashed  x86-64 · debug build
+
+What happened
+  A byte was written outside memory.
+
+Where
+  line 28, in print_u64
+
+     27 │ leaq digits+23(%rip), %rsi
+  ▶  28 │ movb $10, 0x200000(%rsi)
+     29 │ movq %rdi, %rax
+
+Why
+  The address is 0x200000 + rsi:
+
+      0x200000     the offset written in the line
+    + 0x001017     rsi, set on line 27
+    ──────────
+      0x201017     1 MiB past the end of memory
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
+                   ^ data            ^ stack       ^ here
+
+How it got there
+  main        line 6    calls fib(10)
+  fib                   ran 177 times, returned 55
+  main        line 8    calls print_u64(55)
+  print_u64   line 28   crashed
+
+Registers  nonzero only
+  rax  0x37      55     return value
+  ...
+
+444 blocks ran
+```
+
+- Why appears only when the instruction's address arithmetic gives exactly the address that failed.
+- The memory bar has 20 cells: `█` for data and the top 64 KiB of stack, `░` for the rest.
+- How it got there keeps the last 64 functions entered. A function that calls itself is one line with a count, and only its first argument and return value are shown.
+- Float registers that aren't zero are shown as a double when the low two words make a normal one, else as hex words.
+
 ## Build errors as JSON
 
 `lasm build --json` prints:

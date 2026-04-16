@@ -52,6 +52,7 @@ fn clock_calls_the_runtime() {
         .map(|n| Slot {
             name: format!("x{n}"),
             kind: SlotKind::Register,
+            role: None,
         })
         .collect();
     slots[11].kind = SlotKind::Temp;

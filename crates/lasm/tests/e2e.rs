@@ -547,3 +547,27 @@ fn store_to_rodata_traps_in_both_modes() {
         );
     }
 }
+
+#[test]
+fn debug_crash_names_exact_line() {
+    for (dir, arch) in [("x86_64", "x86-64"), ("riscv", "riscv")] {
+        let input = root().join("tests/crashes").join(dir).join("crash.s");
+        let output = std::env::temp_dir().join(format!("lasm-debug-crash-{dir}.luau"));
+        let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .arg("build")
+            .arg(&input)
+            .args(["--arch", arch, "--debug", "-q", "-o"])
+            .arg(&output)
+            .output()
+            .unwrap();
+        assert!(built.status.success(), "{built:?}");
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        let want = fs::read_to_string(input.with_extension("err")).unwrap();
+        assert_eq!(String::from_utf8_lossy(&ran.stderr), want, "{dir}");
+    }
+}

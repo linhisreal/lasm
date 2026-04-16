@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 use lasm_asm::labels::resolve_local_labels;
 use lasm_asm::prelude::PRELUDE_LINE;
 use lasm_ir::{
-    Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value, source_text,
+    Access, Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value, source_text,
 };
 
 use crate::parser::{Expr, Item, Mem, Operand, RegRef};
@@ -111,7 +111,18 @@ fn slots() -> Vec<Slot> {
                 DIRECTION => ("df".to_string(), SlotKind::Register),
                 _ => (format!("t{n}"), SlotKind::Temp),
             };
-            Slot { name, kind }
+            let role = match n {
+                0 => Some("return value"),
+                14 => Some("1st argument"),
+                12 => Some("2nd argument"),
+                4 => Some("3rd argument"),
+                2 => Some("4th argument"),
+                16 => Some("5th argument"),
+                18 => Some("6th argument"),
+                8 => Some("stack"),
+                _ => None,
+            };
+            Slot { name, kind, role }
         })
         .collect()
 }
@@ -186,6 +197,7 @@ pub struct Lowerer<'a> {
     proven: HashSet<u8>,
     pcs: &'a [Addr],
     retest: usize,
+    pub access: Option<Access>,
 }
 
 fn gpr(slot: u8, size: u8) -> RegRef {

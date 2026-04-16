@@ -21,3 +21,17 @@ fn debug_table_without_comments_has_no_text() {
     assert!(t.contains("lines = {"), "{t}");
     assert!(!t.contains("text = {"), "{t}");
 }
+
+#[test]
+fn debug_build_keeps_registers_in_r_and_sets_pos() {
+    let program = lasm_x86::compile(TWO_BLOCKS).unwrap();
+    let out = emit(
+        &program,
+        "fib.s",
+        &Options {
+            debug: true,
+            ..PLAIN
+        },
+    );
+    insta::assert_snapshot!(out);
+}

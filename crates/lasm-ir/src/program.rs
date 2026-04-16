@@ -12,6 +12,16 @@ pub enum SlotKind {
 pub struct Slot {
     pub name: String,
     pub kind: SlotKind,
+    /// What the calling convention uses the register for, as a crash dump names it.
+    pub role: Option<&'static str>,
+}
+
+/// The parts of an instruction's memory operand: `offset + base + index * scale`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Access {
+    pub base: Option<Reg>,
+    pub index: Option<(Reg, u8)>,
+    pub offset: i64,
 }
 
 /// A source instruction: its address, line (0 for built-in code), text and what it does.
@@ -21,6 +31,8 @@ pub struct Source {
     pub line: u32,
     pub text: String,
     pub note: Option<String>,
+    /// The memory operand, if the instruction has one.
+    pub access: Option<Access>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

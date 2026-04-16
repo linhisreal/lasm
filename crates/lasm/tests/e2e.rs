@@ -508,7 +508,7 @@ fn trap_after_a_branch_keeps_output_and_names_the_merged_block() {
     }
     let merged = String::from_utf8_lossy(&runs[0].stderr);
     assert!(
-        merged.contains("memory access at 0x00000000 is out of bounds (in block 0x80000000)"),
+        merged.contains("memory access at 0x00000000 is out of bounds (trap.s:5-11, main)"),
         "{merged}"
     );
 }

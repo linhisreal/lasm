@@ -4,6 +4,7 @@ local Int32 = require("./Int32")
 local Int64 = require("./Int64")
 local RiscvFloat = require("./RiscvFloat")
 local Simd = require("./Simd")
+local Dump = require("./Dump")
 local Memory = require("./Memory")
 local Syscalls = require("./Syscalls")
 
@@ -40,6 +41,8 @@ export type RunOptions = {
 	yield: (() -> ())?,
 	bridge: { [number]: Handler }?,
 	profile: { [number]: number }?,
+	report: ((text: string) -> ())?,
+	maxTurns: number?,
 }
 
 export type RunResult = {
@@ -79,6 +82,19 @@ local function linePrinter(): ((text: string) -> (), () -> ())
 	return write, flush
 end
 
+local function classify(message: string): Dump.Trap
+	if string.find(message, "lasm: divide error", 1, true) then
+		return { kind = "divide", message = message }
+	elseif string.find(message, "lasm: floating-point exception", 1, true) then
+		return { kind = "float", message = message }
+	end
+	local number = string.match(message, "lasm: unknown syscall (%d+)")
+	if number then
+		return { kind = "syscall", number = tonumber(number), message = message }
+	end
+	return { kind = "other", message = message }
+end
+
 local function run(program: Program, options: RunOptions?): RunResult
 	local opts: RunOptions = options or {}
 	local memorySize = opts.memorySize or DEFAULT_MEMORY
@@ -105,10 +121,20 @@ local function run(program: Program, options: RunOptions?): RunResult
 
 	-- Everything below the data base traps, so a null pointer fails instead of reading zeros.
 	local lowest = program.dataBase
+	local fault: Dump.Trap? = nil
+	local rodata = program.rodata
+	-- With .rodata, stores go through atStore, so at only loads.
+	local loads = if rodata then false else nil
+	local function outside(addr: number, size: number, store: boolean?): never
+		local message = string.format("lasm: memory access at 0x%08x is out of bounds", addr)
+		local kind = if addr < lowest then "belowData" else "outOfBounds"
+		fault = { kind = kind, addr = addr, size = size, store = store, message = message }
+		error(message, 0)
+	end
 	local function at(base: number, offset: number, size: number): number
 		local addr = (base + offset) % 4294967296
 		if addr < lowest or addr + size > memorySize then
-			error(string.format("lasm: memory access at 0x%08x is out of bounds", addr), 0)
+			outside(addr, size, loads)
 		end
 		return addr
 	end
@@ -118,15 +144,17 @@ local function run(program: Program, options: RunOptions?): RunResult
 		return addr >= lowest and addr + size <= memorySize
 	end
 	local atStore = at
-	local rodata = program.rodata
 	if rodata then
 		local first, past = rodata.base, rodata.base + rodata.size
 		atStore = function(base: number, offset: number, size: number): number
 			local addr = (base + offset) % 4294967296
 			if addr < lowest or addr + size > memorySize then
-				error(string.format("lasm: memory access at 0x%08x is out of bounds", addr), 0)
+				outside(addr, size, true)
 			elseif addr < past and addr + size > first then
-				error(string.format("lasm: write to read-only memory at 0x%08x", addr), 0)
+				local message = string.format("lasm: write to read-only memory at 0x%08x", addr)
+				fault =
+					{ kind = "readOnly", addr = addr, size = size, store = true, message = message }
+				error(message, 0)
 			end
 			return addr
 		end
@@ -159,13 +187,23 @@ local function run(program: Program, options: RunOptions?): RunResult
 	})
 
 	local pc = program.entry
+	-- A bad jump is reported in the block that made it, not at its target.
+	local jumpedFrom: number? = nil
+	local maxTurns = opts.maxTurns
 	local ok, err = pcall(function()
 		local profile = opts.profile
-		local left = yieldEvery
+		-- maxTurns is checked where the yield countdown runs out, so the loop does no extra work for it.
+		local period = if maxTurns then math.min(yieldEvery, maxTurns) else yieldEvery
+		local left, used, sinceYield = period, 0, 0
+		local from = pc
 		while pc ~= 0 do
 			local block = blocks[pc]
 			if not block then
-				error(string.format("lasm: jump to 0x%08x, which is not an instruction", pc), 0)
+				local message =
+					string.format("lasm: jump to 0x%08x, which is not an instruction", pc)
+				fault = { kind = "badJump", addr = pc, message = message }
+				jumpedFrom = from
+				error(message, 0)
 			end
 			-- A block that loops in its function says how many turns it ran.
 			local nextPc, turns = block()
@@ -176,10 +214,21 @@ local function run(program: Program, options: RunOptions?): RunResult
 				return
 			end
 			left -= turns or 1
+			from = pc
 			pc = nextPc
 			if left <= 0 then
-				yield()
-				left = yieldEvery
+				used += period - left
+				sinceYield += period - left
+				if maxTurns and used >= maxTurns then
+					local message = `lasm: stopped after {maxTurns} blocks`
+					fault = { kind = "turns", number = maxTurns, message = message }
+					error(message, 0)
+				end
+				if sinceYield >= yieldEvery then
+					yield()
+					sinceYield = 0
+				end
+				left = period
 			end
 		end
 		-- Block 0 stores registers held in locals back into regs before the program ends.
@@ -192,7 +241,15 @@ local function run(program: Program, options: RunOptions?): RunResult
 	flush()
 	if not ok then
 		local message = tostring(err)
-		if not string.find(message, "lasm: jump to", 1, true) then
+		local block = jumpedFrom or pc
+		local where = Dump.where(program, block)
+		if where then
+			local report = opts.report
+			if report then
+				report(Dump.crash(program, block, fault or classify(message), nil, memorySize))
+			end
+			message ..= ` ({where})`
+		elseif not string.find(message, "lasm: jump to", 1, true) then
 			message ..= string.format(" (in block 0x%08x)", pc)
 		end
 		error(message, 0)

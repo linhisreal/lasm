@@ -427,4 +427,52 @@ return {
 			end))
 		end, "unknown syscall 999")
 	end,
+
+	report_receives_dump_and_error_is_short = function()
+		local p = program(function()
+			return {
+				[ENTRY] = function()
+					return 0x80000002
+				end,
+			}
+		end)
+		p.debug = { file = "a.s", lines = { [ENTRY] = { 3, 4 } }, labels = { [ENTRY] = "main" } }
+		local dump: string? = nil
+		expect.errors(function()
+			Runtime.run(p, {
+				report = function(text)
+					dump = text
+				end,
+			})
+		end, "lasm: jump to 0x80000002, which is not an instruction (a.s:3-4, main)")
+		expect.eq(dump ~= nil and string.find(dump, "✕ a.s crashed", 1, true) == 1, true, dump)
+	end,
+
+	no_debug_keeps_old_message = function()
+		expect.errors(function()
+			Runtime.run(program(function(_, m, _, rt)
+				return {
+					[ENTRY] = function()
+						buffer.writeu8(m, rt.at(0, 0, 1), 1)
+						return nil
+					end,
+				}
+			end))
+		end, "lasm: memory access at 0x00000000 is out of bounds (in block 0x80000000)")
+	end,
+
+	max_turns_stops = function()
+		expect.errors(function()
+			Runtime.run(
+				program(function()
+					return {
+						[ENTRY] = function()
+							return ENTRY
+						end,
+					}
+				end),
+				{ maxTurns = 500 }
+			)
+		end, "lasm: stopped after 500 blocks")
+	end,
 }

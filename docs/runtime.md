@@ -6,6 +6,7 @@
 - Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64.
 - Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. Integer vector ops call `Simd` and 64-bit math calls `Int64`.
 - The runtime yields every 10,000 blocks, and a loop runs at most 64 turns per call.
+- Each module carries a `debug` table: the file name, each block's first and last source line, the source text (left out with `--no-comments`) and the text labels. Generated code never reads it; crash dumps do.
 
 ## Syscalls
 

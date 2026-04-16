@@ -5,6 +5,7 @@ use crate::int::assign;
 use lasm_ir::{BinOp, Cond, FloatOp, Reg, SimdOp, Slot, SlotKind, Terminator, Value, WideOp};
 
 mod block;
+mod debug;
 mod float;
 mod int;
 mod loops;

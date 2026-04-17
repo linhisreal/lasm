@@ -174,11 +174,15 @@ fn ud2_traps() {
     );
 }
 
-const CONDS: [&str; 14] = [
-    "o", "no", "b", "ae", "e", "ne", "be", "a", "s", "ns", "l", "ge", "le", "g",
+const CONDS: [&str; 16] = [
+    "o", "no", "b", "ae", "e", "ne", "be", "a", "s", "ns", "l", "ge", "le", "g", "p", "np",
 ];
 
-fn reference(op: &str, a: u64, b: u64, bits: u32) -> [bool; 14] {
+fn parity(r: u64) -> bool {
+    (r & 0xFF).count_ones().is_multiple_of(2)
+}
+
+fn reference(op: &str, a: u64, b: u64, bits: u32) -> [bool; 16] {
     let mask = if bits == 64 {
         u64::MAX
     } else {
@@ -213,6 +217,8 @@ fn reference(op: &str, a: u64, b: u64, bits: u32) -> [bool; 14] {
         sf == of,
         zf || sf != of,
         !zf && sf == of,
+        parity(r),
+        !parity(r),
     ]
 }
 
@@ -326,8 +332,8 @@ fn flags_after_call_error() {
 }
 
 #[test]
-fn parity_errors() {
-    assert!(error("main:\ncmpl %eax, %ebx\njp main").contains("parity flag is not supported"));
+fn parity_after_opaque_errors() {
+    assert!(error("main:\nimull %eax, %ebx\njp main").contains("is not supported"));
 }
 
 #[test]
@@ -424,6 +430,8 @@ fn carried_conditions_match_x86() {
                             sf == of,
                             zf || sf != of,
                             !zf && sf == of,
+                            parity(r),
+                            !parity(r),
                         ];
                         let result = m.reg64(RAX) & mask;
                         assert_eq!(result, r, "{op}{suffix} a={a:#x} b={b:#x} cin={carry}");
@@ -945,6 +953,12 @@ fn zero_count_shift_keeps_flags() {
              shlb %cl, %al\nsets %bl"
         );
         assert_eq!(run_bl(&src), want, "{src}");
+    }
+    for (size, reg) in [("b", "al"), ("l", "eax"), ("q", "rax")] {
+        let src = format!(
+            "movl $0, %ecx\nmovl $3, %eax\ncmpl $0, %eax\nmovl $1, %eax\nshl{size} %cl, %{reg}\nsetp %bl"
+        );
+        assert_eq!(run_bl(&src), 1, "{src}");
     }
     assert!(error("main:\nshll %cl, %eax\nsete %bl\nret").contains("label"));
 }

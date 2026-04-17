@@ -352,17 +352,92 @@ fn adc_uses_carry() {
     let src = "movq $5, %rdi\nmovq $3, %rsi\nmovq $10, %rdx\nmovq $1, %rcx\n\
          cmpq %rdi, %rsi\nmovq %rcx, %rax\nadcq %rdx, %rax";
     assert_eq!(ok(src).reg64(RAX), 12);
-    let m = ok("movl $0xFFFFFFFF, %eax\nmovl $0, %edx\naddl $1, %eax\nadcl $0, %edx");
+    let src =
+        "movl $0xFFFFFFFF, %eax\nmovl $0, %edx\naddl $1, %eax\nadcl $0, %edx\nsbbq %rcx, %rcx";
+    let m = ok(src);
     assert_eq!(m.reg64(4), 1);
+    assert_eq!(m.reg64(RCX), 0);
 }
 
 #[test]
-fn flags_after_adc_or_sbb_error() {
-    for src in [
-        "main:\nmovq $1, %rax\nxorl %edx, %edx\ncmpq %rax, %rdx\nsbbl %edx, %eax\nsete %cl\nret",
-        "main:\naddl $1, %eax\nadcl $0, %edx\nsbbq %rcx, %rcx\nret",
-    ] {
-        assert!(error(src).contains("is not supported"), "{src}");
+fn carried_conditions_match_x86() {
+    const VALUES: [u64; 9] = [
+        0,
+        1,
+        0x7F,
+        0x80,
+        0xFF,
+        0x7FFF_FFFF,
+        0xFFFF_FFFF,
+        0x8000_0000_0000_0000,
+        u64::MAX,
+    ];
+    let widths = [
+        (1, "b", "cl", "al"),
+        (2, "w", "cx", "ax"),
+        (4, "l", "ecx", "eax"),
+        (8, "q", "rcx", "rax"),
+    ];
+    for op in ["adc", "sbb"] {
+        for (bytes, suffix, src, dst) in widths {
+            let bits = bytes * 8;
+            let mask = if bits == 64 {
+                u64::MAX
+            } else {
+                (1 << bits) - 1
+            };
+            let sign = |v: u64| (v >> (bits - 1)) & 1 == 1;
+            for carry in [0u64, 1] {
+                for a in VALUES {
+                    for b in VALUES {
+                        let mut text = format!(
+                            "main:\nmovabsq ${a}, %rax\nmovabsq ${b}, %rcx\nxorl %edx, %edx\n\
+                             cmpl ${carry}, %edx\n{op}{suffix} %{src}, %{dst}\n"
+                        );
+                        for (i, cond) in CONDS.iter().enumerate() {
+                            text.push_str(&format!("set{cond} -{}(%rsp)\n", i + 1));
+                        }
+                        text.push_str("ret\n");
+                        let m = run(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
+                        let (x, y) = ((a & mask) as u128, (b & mask) as u128);
+                        let (r, cf, of) = if op == "adc" {
+                            let full = x + y + carry as u128;
+                            let r = full as u64 & mask;
+                            (r, full > mask as u128, sign(!(a ^ b) & (a ^ r) & mask))
+                        } else {
+                            let r = (x as u64).wrapping_sub(y as u64).wrapping_sub(carry) & mask;
+                            (r, x < y + carry as u128, sign((a ^ b) & (a ^ r) & mask))
+                        };
+                        let (zf, sf) = (r == 0, sign(r));
+                        let want = [
+                            of,
+                            !of,
+                            cf,
+                            !cf,
+                            zf,
+                            !zf,
+                            cf || zf,
+                            !cf && !zf,
+                            sf,
+                            !sf,
+                            sf != of,
+                            sf == of,
+                            zf || sf != of,
+                            !zf && sf == of,
+                        ];
+                        let result = m.reg64(RAX) & mask;
+                        assert_eq!(result, r, "{op}{suffix} a={a:#x} b={b:#x} cin={carry}");
+                        for (i, cond) in CONDS.iter().enumerate() {
+                            assert_eq!(
+                                m.mem[MEMORY - 8 - (i + 1)],
+                                want[i] as u8,
+                                "{op}{suffix} a={a:#x} b={b:#x} cin={carry} set{cond}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -850,4 +925,26 @@ fn unsupported_sse_errors() {
         let e = error(src);
         assert!(e.contains("SSE instruction"), "{src}: {e}");
     }
+}
+
+#[test]
+fn zero_count_shift_keeps_flags() {
+    let run_bl = |body: &str| ok(body).reg64(RBX) & 0xFF;
+    assert_eq!(
+        run_bl("movl $5, %eax\ncmpl $4, %eax\nshll $0, %eax\nsete %bl"),
+        0
+    );
+    for (count, want) in [(0, 1), (1, 0)] {
+        let src =
+            format!("movl ${count}, %ecx\nmovl $5, %eax\ncmpl $5, %eax\nshll %cl, %eax\nsete %bl");
+        assert_eq!(run_bl(&src), want, "{src}");
+    }
+    for (count, want) in [(0, 0), (1, 1)] {
+        let src = format!(
+            "movl ${count}, %ecx\nmovq $1, %rax\ntestq %rax, %rax\nmovl $0xC0, %eax\n\
+             shlb %cl, %al\nsets %bl"
+        );
+        assert_eq!(run_bl(&src), want, "{src}");
+    }
+    assert!(error("main:\nshll %cl, %eax\nsete %bl\nret").contains("label"));
 }

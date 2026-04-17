@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use lasm_ir::{
-    Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator,
+    Addr, Arch, BinOp, Block, Cond, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator,
     Value, WideOp,
 };
 
@@ -561,6 +561,7 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
                     items,
                     reads: plan.readers.get(&index).copied(),
                     snapshot: plan.snapshot.contains(&index),
+                    previous: plan.previous.get(&index).copied().flatten(),
                 };
                 let instr = Instr {
                     mnemonic,
@@ -630,6 +631,7 @@ pub struct Lowerer<'a> {
     items: &'a [Item],
     reads: Option<(usize, bool)>,
     pub snapshot: bool,
+    previous: Option<usize>,
 }
 
 fn gpr(slot: u8, size: u8) -> RegRef {
@@ -1282,6 +1284,10 @@ impl Lowerer<'_> {
         let Some((producer, fused)) = self.reads else {
             return Err(self.error("flags read here have no producer"));
         };
+        self.producer_flags(producer, fused)
+    }
+
+    fn producer_flags(&mut self, producer: usize, fused: bool) -> Result<Flags, Diagnostic> {
         let ItemKind::Instr {
             mnemonic,
             size,
@@ -1550,10 +1556,67 @@ impl Lowerer<'_> {
         };
         let result = self.stash(result);
         if self.snapshot && inline {
-            let r = self.narrow(result.clone(), size);
+            let mut r = self.narrow(result.clone(), size);
+            if let (Err(cl), Some(previous)) = (count, self.previous) {
+                r = self.keep_flags_if_zero(cl, previous, &r, size)?;
+            }
             self.record(&a, &a, &r);
         }
         self.write(&ops[0], size, &result)
+    }
+
+    // A shift by a zero `%cl` leaves the flags alone. Shift readers only see ZF and SF, so the
+    // previous producer's ZF and SF are folded into a stand-in result.
+    fn keep_flags_if_zero(
+        &mut self,
+        cl: Value,
+        previous: usize,
+        r: &[Value],
+        size: u8,
+    ) -> Result<Vec<Value>, Diagnostic> {
+        let old = self.producer_flags(previous, false)?;
+        let zero = self.test("e", &old)?;
+        let zero = self.set(zero);
+        let sign = self.test("s", &old)?;
+        let sign = self.set(sign);
+        let nonzero = self.bin(BinOp::Xor, zero, Value::Imm(1));
+        let sign_bit = if size >= 4 {
+            0x8000_0000
+        } else {
+            1 << (8 * size - 1)
+        };
+        let stand_in = if size == 8 {
+            vec![
+                self.select(sign, Value::Imm(0), nonzero),
+                self.select(sign, Value::Imm(sign_bit), Value::Imm(0)),
+            ]
+        } else {
+            vec![self.select(sign, Value::Imm(sign_bit), nonzero)]
+        };
+        let mask = if size == 8 { 63 } else { 31 };
+        let count = self.bin(BinOp::And, cl, Value::Imm(mask));
+        let shifted = self.set(Test {
+            cond: Cond::Ne,
+            a: count,
+            b: Value::Imm(0),
+        });
+        Ok(r.iter()
+            .zip(stand_in)
+            .map(|(&new, old)| self.select(shifted, new, old))
+            .collect())
+    }
+
+    fn select(&mut self, flag: Value, then: Value, otherwise: Value) -> Value {
+        let dst = self.temp();
+        self.push(Op::Select {
+            dst,
+            cond: Cond::Ne,
+            a: flag,
+            b: Value::Imm(0),
+            then,
+            otherwise,
+        });
+        Value::Reg(dst)
     }
 
     fn shift64(&mut self, op: WideOp, a: &[Value], n: u32) -> Vec<Value> {

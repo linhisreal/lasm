@@ -16,6 +16,8 @@ export type SyscallOptions = {
 	onExit: (code: number) -> (),
 	bridge: { [number]: Handler }?,
 	store: (addr: number, size: number) -> number,
+	-- Called after each call with its number, argument words, result and whether lasm has it.
+	log: ((number: number, args: { number }, result: number?, handled: boolean) -> ())?,
 }
 
 type Abi = {
@@ -80,19 +82,26 @@ function Syscalls.dispatcher(
 	local handlers = linux(abi, options)
 	local bridge = options.bridge or {}
 	local args = table.create(6, 0)
+	local log = options.log
 	return function()
 		local number = regs[abi.number]
 		if abi.resultHigh and regs[abi.number + 1] ~= 0 then
 			error(`lasm: unknown syscall {number + regs[abi.number + 1] * 4294967296}`, 0)
 		end
 		local handler: Handler? = handlers[number] or bridge[number]
-		if not handler then
-			error(`lasm: unknown syscall {number}`, 0)
-		end
 		for i, slot in abi.args do
 			args[i] = regs[slot]
 		end
+		if not handler then
+			if log then
+				log(number, args, nil, false)
+			end
+			error(`lasm: unknown syscall {number}`, 0)
+		end
 		local keepGoing, result = handler(args, mem, options.store)
+		if log then
+			log(number, args, result, true)
+		end
 		if result then
 			regs[abi.result] = result
 			if abi.resultHigh then

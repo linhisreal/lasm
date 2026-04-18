@@ -38,10 +38,16 @@ export type RunOptions = {
 	profile: { [number]: number }?,
 	report: ((text: string) -> ())?,
 	maxTurns: number?,
+	syscalls: ((text: string) -> ())?,
 }
 
 export type RunResult = {
 	exitCode: number,
+	turns: number,
+	yields: number,
+	written: number,
+	-- The block the program ended in.
+	from: number?,
 }
 
 local DEFAULT_MEMORY = 0x100000
@@ -98,9 +104,15 @@ local function run(program: Program, options: RunOptions?): RunResult
 		error("lasm: yieldEvery must be at least 1", 2)
 	end
 	local yield = opts.yield or function() end
-	local stdout, flush = opts.stdout, function() end
-	if not stdout then
-		stdout, flush = linePrinter()
+	local out, flush = opts.stdout, function() end
+	if not out then
+		out, flush = linePrinter()
+	end
+	local write = out :: (string) -> ()
+	local written = 0
+	local function stdout(text: string)
+		written += #text
+		write(text)
 	end
 
 	local mem = Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
@@ -157,8 +169,19 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 	end
 	local exitCode: number? = nil
+	local pc = program.entry
+	local rt: any
+	local syscalls = opts.syscalls
+	local log = if syscalls
+		then function(number: number, args: { number }, result: number?, handled: boolean)
+			local position = rt.position :: (() -> number)?
+			local pos = if position then position() else nil
+			syscalls(Dump.syscall(program, pc, pos, number, args, result, handled, mem))
+		end
+		else nil
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
-		stdout = stdout :: (string) -> (),
+		log = log,
+		stdout = stdout,
 		onExit = function(code)
 			exitCode = code
 		end,
@@ -172,7 +195,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		local us = math.floor((os.clock() - started) * 1e6)
 		return us % 4294967296, us // 4294967296
 	end
-	local rt = {
+	rt = {
 		Float = if program.arch == "riscv32" then RiscvFloat else Float,
 		Int32 = Int32,
 		Int64 = Int64,
@@ -233,16 +256,15 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 	end
 
-	local pc = program.entry
 	-- A bad jump is reported in the block that made it, not at its target.
 	local jumpedFrom: number? = nil
 	local maxTurns = opts.maxTurns
+	local total, yields, from = 0, 0, pc
 	local ok, err = pcall(function()
 		local profile = opts.profile
 		-- maxTurns is checked where the yield countdown runs out, so the loop does no extra work for it.
 		local period = if maxTurns then math.min(yieldEvery, maxTurns) else yieldEvery
 		local left, used, sinceYield = period, 0, 0
-		local from = pc
 		while pc ~= 0 do
 			local block = blocks[pc]
 			if not block then
@@ -257,10 +279,13 @@ local function run(program: Program, options: RunOptions?): RunResult
 			if profile then
 				profile[pc] = (profile[pc] or 0) + (turns or 1)
 			end
-			if nextPc == nil then
-				return
-			end
 			left -= turns or 1
+			if nextPc == nil then
+				used += period - left
+				left = period
+				from = pc
+				break
+			end
 			from = pc
 			pc = nextPc
 			if left <= 0 then
@@ -273,10 +298,15 @@ local function run(program: Program, options: RunOptions?): RunResult
 				end
 				if sinceYield >= yieldEvery then
 					yield()
+					yields += 1
 					sinceYield = 0
 				end
 				left = period
 			end
+		end
+		total = used + period - left
+		if pc ~= 0 then
+			return
 		end
 		-- Block 0 stores registers held in locals back into regs before the program ends.
 		local exit = blocks[0]
@@ -306,7 +336,13 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 		error(message, 0)
 	end
-	return { exitCode = exitCode or 0 }
+	return {
+		exitCode = exitCode or 0,
+		turns = total,
+		yields = yields,
+		written = written,
+		from = from,
+	}
 end
 
 return run

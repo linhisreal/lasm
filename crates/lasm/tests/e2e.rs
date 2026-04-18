@@ -571,3 +571,24 @@ fn debug_crash_names_exact_line() {
         assert_eq!(String::from_utf8_lossy(&ran.stderr), want, "{dir}");
     }
 }
+
+#[test]
+fn syscall_log_reads_as_sentences() {
+    let input = root().join("tests/programs/hello.s");
+    let output = std::env::temp_dir().join("lasm-syscall-log.luau");
+    assert!(build(&input, &output).status.success());
+    let ran = Command::new("lune")
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .args(["--syscalls", "--stats"])
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "hello\n");
+    assert_eq!(
+        String::from_utf8_lossy(&ran.stderr),
+        "lines 7–14  write  \"hello\\n\" to stdout                     → 6 bytes\n\
+         lines 7–14  exit   with code 0\n\
+         ✓ hello.s finished  riscv32\n\n  exit code 0, ended in _start on line 14\n  printed 6 bytes · ran 1 block\n"
+    );
+}

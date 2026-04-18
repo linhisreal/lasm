@@ -4,18 +4,26 @@ local luau = require("@lune/luau")
 local process = require("@lune/process")
 local stdio = require("@lune/stdio")
 
+local Dump = require("../src/Dump")
 local Runtime = require("../src")
 
 local path: string?, profile: { [number]: number }? = nil, nil
+local stats, syscalls = false, false
 for _, arg in process.args do
 	if arg == "--profile" then
 		profile = {}
+	elseif arg == "--stats" then
+		stats = true
+	elseif arg == "--syscalls" then
+		syscalls = true
 	else
 		path = arg
 	end
 end
 if not path then
-	stdio.ewrite("usage: lune run runtime/tests/run-program <file.luau> [--profile]\n")
+	stdio.ewrite(
+		"usage: lune run runtime/tests/run-program <file.luau> [--profile] [--stats] [--syscalls]\n"
+	)
 	process.exit(2)
 	return
 end
@@ -27,11 +35,19 @@ local ok, result = pcall(Runtime.run, program, {
 	report = function(text: string)
 		stdio.ewrite(text .. "\n")
 	end,
+	syscalls = if syscalls
+		then function(text: string)
+			stdio.ewrite(text .. "\n")
+		end
+		else nil,
 })
 if not ok then
 	stdio.ewrite(`{result}\n`)
 	process.exit(1)
 	return
+end
+if stats then
+	stdio.ewrite(Dump.exit(program, result, result.from))
 end
 if profile then
 	local hot = {}

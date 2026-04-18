@@ -354,6 +354,72 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 	return out
 end
 
+-- Linux numbers of calls people expect and lasm doesn't have, by arch.
+local MISSING: { [string]: { [number]: string } } = {
+	x86_64 = {
+		[0] = "read",
+		[2] = "open",
+		[3] = "close",
+		[9] = "mmap",
+		[11] = "munmap",
+		[41] = "socket",
+		[56] = "clone",
+		[57] = "fork",
+		[257] = "openat",
+		[435] = "clone3",
+	},
+	riscv32 = {
+		[56] = "openat",
+		[57] = "close",
+		[63] = "read",
+		[198] = "socket",
+		[215] = "munmap",
+		[220] = "clone",
+		[222] = "mmap",
+		[435] = "clone3",
+	},
+}
+
+-- The "Likely fix" sentence for the first rule that matches, or nil; no hint beats a wrong one.
+local function hint(trap: Trap, state: State?, program: Program, memorySize: number): string?
+	local kind, addr = trap.kind, trap.addr or 0
+	local debug = program.debug
+	local access = debug and debug.accesses and state and state.pos and debug.accesses[state.pos]
+	local base = access and access.base
+	local names = debug and debug.names or {}
+	local baseName = base and (names[base] or `r{base}`)
+	local baseValue = base and state and state.regs[base]
+	if kind == "belowData" and baseValue == 0 then
+		return `a null pointer: {baseName} is 0.`
+	elseif kind == "outOfBounds" and addr >= memorySize and addr < memorySize + 64 then
+		return `one pop or ret too many; the stack ends at {hex(memorySize)}.`
+	elseif kind == "readOnly" then
+		return `{hex(addr)} is in .rodata; write to a copy in .data instead.`
+	elseif
+		kind == "outOfBounds"
+		and access
+		and baseValue
+		and baseValue >= program.dataBase
+		and baseValue < memorySize
+		and math.abs(access.offset) >= memorySize
+	then
+		local dataEnd = program.dataBase + #program.data + program.bssSize
+		local into = if baseValue < dataEnd
+			then "data"
+			elseif baseValue >= memorySize - 65536 then "the stack"
+			else "memory"
+		return `the offset. {baseName} already points into {into}.`
+	elseif kind == "badJump" and addr >= 0x400000 and addr < 0x80000000 then
+		return "this looks like a native ELF address; lasm's code starts at 0x80000000."
+	elseif kind == "syscall" then
+		local name = (MISSING[program.arch] or {})[trap.number or -1]
+		if name then
+			return `{name} isn't available in lasm; see docs/runtime.md for the calls it has.`
+		end
+	end
+	return nil
+end
+
 local function path(debug: Debug, state: State): { string }
 	local rows = {}
 	local ring = state.ring
@@ -468,9 +534,16 @@ function Dump.crash(
 		`✕ {if debug then debug.file else "program"} crashed  {ARCH[program.arch] or program.arch}{build}`
 	)
 	local because = if detailed then why(program, trap, state :: State, memorySize) else nil
+	local fix = hint(trap, state, program, memorySize)
 	add("")
 	add("What happened")
 	add(`  {happened(trap, memorySize, because ~= nil)}`)
+	if fix and because then
+		table.insert(because, "")
+		table.insert(because, `  Likely fix: {fix}`)
+	elseif fix then
+		add(`  Likely fix: {fix}`)
+	end
 	if debug then
 		local range = debug.lines[block]
 		local name = label(debug, block)

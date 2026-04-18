@@ -41,7 +41,7 @@ local function debugFib(): Runtime.Program
 		arch = "x86_64",
 		entry = 0x80000000,
 		dataBase = 0x1000,
-		data = string.rep("\0", 32),
+		data = string.rep("\0", 0x1000),
 		bssSize = 0,
 		debug = {
 			file = "fib.s",
@@ -136,6 +136,8 @@ return {
 				"  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201ff7",
 				"                   ^ data            ^ stack       ^ here",
 				"",
+				"  Likely fix: the offset. rsi already points into data.",
+				"",
 				"How it got there",
 				"  main        line 9    calls fib(10)",
 				"  fib                   ran 4,922 times, returned 6765",
@@ -172,6 +174,89 @@ return {
 			true,
 			text
 		)
+	end,
+
+	hint_null_pointer = function()
+		local program = debugFib()
+		local debug = program.debug :: Runtime.Debug
+		debug.accesses = { [0x80000058] = { base = 12, offset = 8, set = 32 } }
+		local state = debugState()
+		state.regs[12] = 0
+		local trap: Dump.Trap =
+			{ kind = "belowData", addr = 8, size = 1, store = true, message = "" }
+		local text = Dump.crash(program, 0x80000054, trap, state, 0x100000)
+		expect.eq(
+			string.find(text, "\n  Likely fix: a null pointer: rsi is 0.\n", 1, true) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	hint_one_pop_too_many = function()
+		local trap: Dump.Trap = { kind = "outOfBounds", addr = 0x100000, size = 8, message = "" }
+		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		expect.eq(
+			string.find(
+				text,
+				"\n  Likely fix: one pop or ret too many; the stack ends at 0x00100000.\n",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	hint_store_to_rodata = function()
+		local trap: Dump.Trap =
+			{ kind = "readOnly", addr = 0x1010, size = 4, store = true, message = "" }
+		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		expect.eq(
+			string.find(
+				text,
+				"\n  Likely fix: 0x00001010 is in .rodata; write to a copy in .data instead.\n",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	hint_native_address = function()
+		local trap: Dump.Trap = { kind = "badJump", addr = 0x401000, message = "" }
+		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		expect.eq(
+			string.find(
+				text,
+				"\n  Likely fix: this looks like a native ELF address; lasm's code starts at 0x80000000.\n",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	hint_unknown_syscall = function()
+		local trap: Dump.Trap = { kind = "syscall", number = 9, message = "" }
+		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		expect.eq(
+			string.find(
+				text,
+				"\n  Likely fix: mmap isn't available in lasm; see docs/runtime.md for the calls it has.\n",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	no_hint_when_nothing_matches = function()
+		local trap: Dump.Trap = { kind = "divide", message = "lasm: divide error" }
+		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		expect.eq(string.find(text, "Likely fix", 1, true), nil, text)
 	end,
 
 	where_uses_the_exact_line_in_debug_builds = function()

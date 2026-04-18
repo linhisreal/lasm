@@ -21,6 +21,8 @@ Why
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
                    ^ data            ^ stack       ^ here
 
+  Likely fix: the offset. rsi already points into data.
+
 How it got there
   main        line 6    calls fib(10)
   fib                   ran 177 times, returned 55

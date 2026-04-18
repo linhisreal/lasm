@@ -810,6 +810,20 @@ fn att_and_intel_lower_identically() {
         ("movq %fs:40, %rax", "mov rax, QWORD PTR fs:40"),
         ("movq %fs:40, %rax", "mov rax, QWORD PTR fs:[40]"),
         ("xorl %eax, %eax\nsete %al", "xor eax, eax\nsete al"),
+        ("addsd %xmm1, %xmm0", "addsd xmm0, xmm1"),
+        ("movsd 8(%rbp), %xmm0", "movsd xmm0, QWORD PTR 8[rbp]"),
+        ("movss %xmm2, -4(%rbp)", "movss DWORD PTR -4[rbp], xmm2"),
+        ("cvtsi2sdq %rax, %xmm0", "cvtsi2sd xmm0, rax"),
+        (
+            "cvtsi2ssl -4(%rbp), %xmm1",
+            "cvtsi2ss xmm1, DWORD PTR -4[rbp]",
+        ),
+        ("cvttsd2sil %xmm0, %eax", "cvttsd2si eax, xmm0"),
+        ("shufps $27, %xmm1, %xmm0", "shufps xmm0, xmm1, 27"),
+        (
+            "ucomisd %xmm1, %xmm0\nseta %al",
+            "ucomisd xmm0, xmm1\nseta al",
+        ),
     ];
     let wrap = |body: &str| format!("main:\n{body}\nret\n.data\ntable: .long 1, 2, 3, 4\n");
     for (att, intel) in pairs {
@@ -925,14 +939,6 @@ fn sse_copies() {
     assert_eq!(m.reg64(RCX), 2);
     assert_eq!(m.reg64(RAX), 2);
     assert_eq!(m.reg64(4), 0);
-}
-
-#[test]
-fn unsupported_sse_errors() {
-    for src in ["main: addps %xmm0, %xmm1", "main: pxor %xmm0, %xmm1"] {
-        let e = error(src);
-        assert!(e.contains("SSE instruction"), "{src}: {e}");
-    }
 }
 
 #[test]
@@ -1077,4 +1083,297 @@ fn start_is_16_byte_aligned() {
 fn cld_is_accepted_and_std_errors() {
     ok("cld");
     assert!(error("main:\nstd\nret").contains("direction flag"));
+}
+
+fn set_sd(n: usize, v: f64) -> String {
+    format!(
+        "movabsq ${}, %rax\nmovq %rax, %xmm{n}\n",
+        v.to_bits() as i64
+    )
+}
+
+fn set_ss(n: usize, v: f32) -> String {
+    format!("movl ${}, %eax\nmovd %eax, %xmm{n}\n", v.to_bits() as i32)
+}
+
+fn xmm(m: &Machine, n: usize) -> [u32; 4] {
+    let s = 32 + 4 * n;
+    [m.r[s], m.r[s + 1], m.r[s + 2], m.r[s + 3]]
+}
+
+fn sd(m: &Machine, n: usize) -> u64 {
+    m.reg64(32 + 4 * n)
+}
+
+const UPPER: &str = ".data\nup: .long 0, 0, 0x11111111, 0x22222222\n.text\n";
+
+#[test]
+fn scalar_double_ops() {
+    let pairs = [
+        (1.5, 2.25),
+        (0.1, 0.2),
+        (-3.0, 0.0),
+        (1e308, 10.0),
+        (-0.0, 0.0),
+        (0.0, 0.0),
+    ];
+    for (a, b) in pairs {
+        let cases: [(&str, f64); 6] = [
+            ("addsd", a + b),
+            ("subsd", a - b),
+            ("mulsd", a * b),
+            ("divsd", a / b),
+            ("minsd", if a < b { a } else { b }),
+            ("maxsd", if a > b { a } else { b }),
+        ];
+        for (op, want) in cases {
+            let src = format!(
+                "{UPPER}main:\nmovdqu up(%rip), %xmm0\n{}movsd %xmm2, %xmm0\n{}{op} %xmm1, %xmm0\nret",
+                set_sd(2, a),
+                set_sd(1, b)
+            );
+            let m = run(&src).unwrap_or_else(|e| panic!("{e}\n{src}"));
+            let want = if want.is_nan() {
+                0xFFF8_0000_0000_0000
+            } else {
+                want.to_bits()
+            };
+            assert_eq!(sd(&m, 0), want, "{op} {a} {b}");
+            assert_eq!(
+                xmm(&m, 0)[2..],
+                [0x1111_1111, 0x2222_2222],
+                "{op} keeps the upper lane"
+            );
+        }
+    }
+}
+
+#[test]
+fn scalar_float_ops() {
+    for (a, b) in [(0.1f32, 0.2f32), (1.0, 3.0), (-2.5, 1e-40), (3e38, 3e38)] {
+        let cases: [(&str, f32); 6] = [
+            ("addss", a + b),
+            ("subss", a - b),
+            ("mulss", a * b),
+            ("divss", a / b),
+            ("minss", if a < b { a } else { b }),
+            ("maxss", if a > b { a } else { b }),
+        ];
+        for (op, want) in cases {
+            let src = format!("{}{}{op} %xmm1, %xmm0", set_ss(0, a), set_ss(1, b));
+            assert_eq!(ok(&src).r[32], want.to_bits(), "{op} {a} {b}");
+        }
+    }
+    let m = ok(&format!(
+        "{}sqrtss %xmm1, %xmm0\n{}sqrtsd %xmm2, %xmm3",
+        set_ss(1, 2.0),
+        set_sd(2, 2.0)
+    ));
+    assert_eq!(m.r[32], 2f32.sqrt().to_bits());
+    assert_eq!(sd(&m, 3), 2f64.sqrt().to_bits());
+}
+
+#[test]
+fn sse_memory_operands() {
+    let m = run(&format!(
+        ".data\nx: .quad {}\ny: .long {}\nout: .zero 12\n.text\nmain:\n\
+         movdqu x(%rip), %xmm0\nmovsd x(%rip), %xmm0\naddsd x(%rip), %xmm0\n\
+         movss y(%rip), %xmm1\nmulss y(%rip), %xmm1\n\
+         movsd %xmm0, out(%rip)\nmovss %xmm1, out+8(%rip)\nret",
+        1.25f64.to_bits(),
+        3f32.to_bits()
+    ))
+    .unwrap();
+    assert_eq!(xmm(&m, 0)[2..], [0, 0], "a load clears the upper lane");
+    assert_eq!(sd(&m, 0), 2.5f64.to_bits());
+    assert_eq!(m.r[36], 9f32.to_bits());
+    let out = 0x1000 + 12;
+    assert_eq!(&m.mem[out..out + 8], &2.5f64.to_bits().to_le_bytes());
+    assert_eq!(&m.mem[out + 8..out + 12], &9f32.to_bits().to_le_bytes());
+}
+
+#[test]
+fn packed_ops_work_per_lane() {
+    let m = run(&format!(
+        ".data\na: .quad {}, {}\nb: .long {}, {}, {}, {}\n.text\nmain:\n\
+         movupd a(%rip), %xmm0\naddpd a(%rip), %xmm0\nmovaps b(%rip), %xmm1\nmulps %xmm1, %xmm1\nret",
+        1.5f64.to_bits(),
+        (-4.0f64).to_bits(),
+        1f32.to_bits(),
+        2f32.to_bits(),
+        3f32.to_bits(),
+        0.5f32.to_bits()
+    ))
+    .unwrap();
+    assert_eq!(m.reg64(32), 3f64.to_bits());
+    assert_eq!(m.reg64(34), (-8f64).to_bits());
+    let squares: Vec<u32> = [1f32, 4.0, 9.0, 0.25].iter().map(|f| f.to_bits()).collect();
+    assert_eq!(xmm(&m, 1).to_vec(), squares);
+}
+
+#[test]
+fn sse_bitwise_ops() {
+    let mask = ".data\nmask: .quad 0x7fffffffffffffff, -1\n.text\nmain:\n";
+    let m = run(&format!(
+        "{mask}{}andpd mask(%rip), %xmm0\nret",
+        set_sd(0, -2.5)
+    ))
+    .unwrap();
+    assert_eq!(sd(&m, 0), 2.5f64.to_bits());
+    let m = run(&format!(
+        "{mask}{}{}xorpd %xmm1, %xmm0\nmovapd %xmm0, %xmm2\nandnpd %xmm1, %xmm2\n\
+         movaps %xmm0, %xmm3\norps %xmm1, %xmm3\nmovdqa %xmm0, %xmm4\npand %xmm1, %xmm4\nret",
+        set_sd(0, 1.0),
+        set_sd(1, -0.0)
+    ))
+    .unwrap();
+    assert_eq!(sd(&m, 0), (-1f64).to_bits());
+    assert_eq!(sd(&m, 2), 0, "andn: ~a & b");
+    assert_eq!(sd(&m, 3), (-1f64).to_bits());
+    assert_eq!(sd(&m, 4), (-0f64).to_bits());
+}
+
+#[test]
+fn sse_conversions() {
+    let m =
+        ok("movq $-7, %rax\ncvtsi2sdq %rax, %xmm0\ncvtsi2ssl %eax, %xmm1\ncvtsi2sdl %eax, %xmm2");
+    assert_eq!(sd(&m, 0), (-7f64).to_bits());
+    assert_eq!(m.r[36], (-7f32).to_bits());
+    assert_eq!(sd(&m, 2), (-7f64).to_bits());
+    let m = ok(&format!(
+        "{}cvttsd2siq %xmm0, %rbx\ncvtsd2si %xmm0, %rcx\ncvttsd2si %xmm0, %edx\ncvtsd2ss %xmm0, %xmm1",
+        set_sd(0, -2.5)
+    ));
+    assert_eq!(m.reg64(RBX), -2i64 as u64);
+    assert_eq!(m.reg64(RCX), -2i64 as u64);
+    assert_eq!(m.reg64(4), -2i32 as u32 as u64);
+    assert_eq!(m.r[36], (-2.5f32).to_bits());
+    let m = ok(&format!(
+        "{}cvttss2si %xmm0, %ebx\ncvtss2si %xmm0, %rcx\ncvtss2sd %xmm0, %xmm2\n{}cvttsd2si %xmm3, %eax",
+        set_ss(0, 3.5),
+        set_sd(3, 1e10)
+    ));
+    assert_eq!(m.reg64(RBX), 3);
+    assert_eq!(m.reg64(RCX), 4);
+    assert_eq!(sd(&m, 2), 3.5f64.to_bits());
+    assert_eq!(
+        m.reg64(RAX),
+        0x8000_0000,
+        "out of range gives the integer indefinite"
+    );
+}
+
+#[test]
+fn float_compares_set_flags() {
+    let values = [1.0, 2.0, f64::NAN, -0.0, 0.0];
+    let conds = [
+        "a", "ae", "b", "be", "e", "ne", "p", "np", "g", "ge", "l", "le", "s", "o",
+    ];
+    for &x in &values {
+        for &y in &values {
+            let (zf, pf, cf) = if x.is_nan() || y.is_nan() {
+                (true, true, true)
+            } else {
+                (x == y, false, x < y)
+            };
+            for cond in conds {
+                let want = match cond {
+                    "a" => !cf && !zf,
+                    "ae" => !cf,
+                    "b" => cf,
+                    "be" => cf || zf,
+                    "e" => zf,
+                    "ne" => !zf,
+                    "p" => pf,
+                    "np" => !pf,
+                    "g" => !zf,
+                    "ge" => true,
+                    "l" => false,
+                    "le" => zf,
+                    _ => false,
+                };
+                for op in ["ucomisd", "comisd"] {
+                    let src = format!(
+                        "{}{}movl $0, %ebx\n{op} %xmm1, %xmm0\nset{cond} %bl",
+                        set_sd(0, x),
+                        set_sd(1, y)
+                    );
+                    assert_eq!(ok(&src).r[RBX] & 1, want as u32, "{x} {op} {y} set{cond}");
+                }
+            }
+            let src = format!(
+                "{}{}movl $0, %ebx\nucomiss %xmm1, %xmm0\nsetb %bl",
+                set_ss(0, x as f32),
+                set_ss(1, y as f32)
+            );
+            assert_eq!(ok(&src).r[RBX], cf as u32, "{x} ucomiss {y}");
+        }
+    }
+}
+
+#[test]
+fn float_compare_branches() {
+    let src = format!(
+        "{}{}movl $1, %eax\nucomisd %xmm1, %xmm0\njp done\njbe done\nmovl $2, %eax\ndone:",
+        set_sd(0, 3.0),
+        set_sd(1, 2.0)
+    );
+    assert_eq!(ok(&src).reg64(RAX), 2);
+}
+
+#[test]
+fn sse_shuffles() {
+    let setup = ".data\nx: .long 1, 2, 3, 4\ny: .long 5, 6, 7, 8\n.text\nmain:\n";
+    let cases: [(&str, [u32; 4]); 9] = [
+        ("unpcklpd %xmm1, %xmm0", [1, 2, 5, 6]),
+        ("unpckhpd %xmm1, %xmm0", [3, 4, 7, 8]),
+        ("unpcklps %xmm1, %xmm0", [1, 5, 2, 6]),
+        ("unpckhps %xmm1, %xmm0", [3, 7, 4, 8]),
+        ("movlhps %xmm1, %xmm0", [1, 2, 5, 6]),
+        ("movhlps %xmm1, %xmm0", [7, 8, 3, 4]),
+        ("shufps $0x1b, %xmm1, %xmm0", [4, 3, 6, 5]),
+        ("shufps $0x1b, %xmm0, %xmm0", [4, 3, 2, 1]),
+        ("pshufd $0x4e, %xmm1, %xmm0", [7, 8, 5, 6]),
+    ];
+    for (op, want) in cases {
+        let src = format!("{setup}movdqu x(%rip), %xmm0\nmovdqu y(%rip), %xmm1\n{op}\nret");
+        let m = run(&src).unwrap_or_else(|e| panic!("{e}\n{src}"));
+        assert_eq!(xmm(&m, 0), want, "{op}");
+    }
+}
+
+#[test]
+fn float_prelude() {
+    let call = |setup: String, func: &str| -> u64 {
+        let m = ok(&format!("{setup}call {func}"));
+        sd(&m, 0)
+    };
+    let two = |x: f64, y: f64| format!("{}{}", set_sd(0, x), set_sd(1, y));
+    assert_eq!(call(set_sd(0, 2.0), "sqrt"), 2f64.sqrt().to_bits());
+    assert_eq!(call(set_sd(0, -2.5), "fabs"), 2.5f64.to_bits());
+    assert_eq!(call(two(1.0, 2.0), "fmin"), 1f64.to_bits());
+    assert_eq!(call(two(f64::NAN, 2.0), "fmin"), 2f64.to_bits());
+    assert_eq!(call(two(1.0, f64::NAN), "fmax"), 1f64.to_bits());
+    assert_eq!(call(two(1.0, 2.0), "fmax"), 2f64.to_bits());
+    let calls = |setup: String, func: &str| ok(&format!("{setup}call {func}")).r[32];
+    let twof = |x: f32, y: f32| format!("{}{}", set_ss(0, x), set_ss(1, y));
+    assert_eq!(calls(set_ss(0, 2.0), "sqrtf"), 2f32.sqrt().to_bits());
+    assert_eq!(calls(set_ss(0, -2.5), "fabsf"), 2.5f32.to_bits());
+    assert_eq!(calls(twof(f32::NAN, 2.0), "fminf"), 2f32.to_bits());
+    assert_eq!(calls(twof(3.0, 2.0), "fmaxf"), 3f32.to_bits());
+}
+
+#[test]
+fn unsupported_sse_errors() {
+    for src in [
+        "cmpltsd %xmm1, %xmm0",
+        "cvtps2pd %xmm1, %xmm0",
+        "addsd %xmm0, %rax",
+    ] {
+        let message = error(&format!("main:\n{src}\nret"));
+        assert!(
+            message.contains("not supported") || message.contains("xmm"),
+            "{src}: {message}"
+        );
+    }
 }

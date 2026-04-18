@@ -36,7 +36,7 @@ Errors point at the source: `bad.s:2:18: error: immediate 5000 is outside -2048.
 
 Each block of straight-line code becomes a Luau function keyed by its address. The runtime calls the block for the current address, and the block returns the next address. Luau has no `goto`, so this loop replaces it.
 
-- Registers hold unsigned 32-bit numbers. An x86-64 register is two of them, low word first. Multiply, divide and 64-bit shifts go through `Int32` and `Int64`, because products past 2^53 lose precision in doubles.
+- Registers hold unsigned 32-bit numbers. An x86-64 register is two of them, low word first. Multiply, divide and 64-bit shifts go through `Int32` and `Int64`, because products past 2^53 lose precision in doubles. Floats stay in registers as their IEEE bit patterns; `Float` decodes them, does the math in a double and rounds the result back, so `float` results match hardware.
 - Memory is one `buffer`, 1 MiB by default. Data starts at `0x1000`, and `sp` starts at the top. A load or store below `0x1000` (so a null pointer) or past the end of memory stops the program with the faulting address.
 - Code addresses start at `0x80000000` and aren't backed by memory. Labels have real addresses, so `ret`, function pointers and jump tables work.
 - RISC-V: `ra` starts at 0, so returning from `main` ends the program with `a0` as the exit code.
@@ -69,12 +69,12 @@ Each source instruction takes one 4-byte slot, pseudo-instructions included. Cod
 
 ## Supported x86-64
 
-AT&T syntax by default; `.intel_syntax noprefix` switches to Intel and `.att_syntax` switches back. The output of `gcc -S` at `-O0`, `-O2` and `-Os` builds as is, in either syntax.
+AT&T syntax by default; `.intel_syntax noprefix` switches to Intel and `.att_syntax` switches back. The output of `gcc -S` at `-O0` to `-O3` and `-Os` builds as is, in either syntax.
 
 - Integer instructions: `mov` and its sign and zero extensions, `lea`, `add sub adc sbb and or xor not neg inc dec cmp test`, `imul mul div idiv`, the shifts and rotates, `cbw` to `cqo`, `push pop xchg leave`, `call jmp ret`, and every `jcc`, `setcc` and `cmovcc`. Dividing by zero, or a quotient that doesn't fit, stops the program with "divide error".
 - String instructions `movs stos lods cmps scas`, alone or with `rep`, `repe` and `repne`. The direction flag is assumed clear.
-- SSE: `movdqu movdqa movups movaps movq movd` and zeroing a register with `pxor`/`xorps`. Other SSE and AVX are reported as unsupported.
-- `memcpy memmove memset memcmp strlen __stack_chk_fail` and the `__*_chk` variants link a small built-in version when called or referenced. Any other undefined symbol is an error; lasm links no libc.
+- SSE floats: `add sub mul div min max sqrt` in their `sd ss pd ps` forms, `and andn or xor` in `pd ps` forms and `pand pandn por pxor`, the moves `movsd movss movapd movupd movaps movups movdqa movdqu movq movd`, the shuffles `unpcklpd unpckhpd unpcklps unpckhps movlhps movhlps shufps shufpd pshufd`, the conversions `cvtsi2sd cvtsi2ss cvttsd2si cvtsd2si cvttss2si cvtss2si cvtsd2ss cvtss2sd`, and `ucomisd ucomiss comisd comiss`. Rounding is always to nearest even, and a NaN result is the default NaN rather than an input's payload. Other SSE, packed conversions and AVX are reported as unsupported.
+- `memcpy memmove memset memcmp strlen __stack_chk_fail`, the `__*_chk` variants, and `sqrt fabs fmin fmax` with their `f` forms link a small built-in version when called or referenced. Any other undefined symbol is an error; lasm links no libc.
 - `%fs:N` addresses a 64-byte block, so GCC's stack protector works. `@PLT` is ignored and `@GOTPCREL` loads give the symbol's address.
 - Flags are computed only where something reads them. Reading flags after a label or `call`, or after `mul`, `div` and rotates (whose flags lasm doesn't model), is a compile error.
 

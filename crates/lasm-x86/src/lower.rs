@@ -1265,6 +1265,22 @@ impl Lowerer<'_> {
             "pxor" | "xorps" | "xorpd" if ops.len() == 2 && is_xmm(&ops[0]) && ops[0] == ops[1] => {
                 self.write(&ops[0], 16, &[Value::Imm(0); 4])?;
             }
+            "bts" | "btr" | "btc" => {
+                self.expect_operands(ops, &[2])?;
+                let size = self.size(instr)?;
+                let Operand::Imm(expr) = &ops[1] else {
+                    return Err(self.error_at(1, "the bit index must be an immediate"));
+                };
+                let bit = self.value(expr)? as u32 & (8 * size as u32 - 1);
+                let mut words = self.read(&ops[0], size)?;
+                let (word, mask) = ((bit / 32) as usize, 1u32 << (bit % 32));
+                words[word] = match mnemonic {
+                    "bts" => self.bin(BinOp::Or, words[word], Value::Imm(mask)),
+                    "btr" => self.bin(BinOp::And, words[word], Value::Imm(!mask)),
+                    _ => self.bin(BinOp::Xor, words[word], Value::Imm(mask)),
+                };
+                self.write(&ops[0], size, &words)?;
+            }
             "movzx" | "movsx" | "movsxd" => {
                 self.expect_operands(ops, &[2])?;
                 let to = self.size(instr)?;

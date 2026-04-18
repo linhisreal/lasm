@@ -962,3 +962,56 @@ fn zero_count_shift_keeps_flags() {
     }
     assert!(error("main:\nshll %cl, %eax\nsete %bl\nret").contains("label"));
 }
+
+#[test]
+fn rep_movs_and_stos() {
+    let m = run(".data\ns: .quad 1, 2, 3\nd: .zero 24\n.text\nmain:\n\
+        leaq s(%rip), %rsi\nleaq d(%rip), %rdi\nmovl $3, %ecx\nrep movsq\n\
+        movq %rcx, %rbx\nleaq d+8(%rip), %rdi\nmovl $0x41, %eax\nmovl $4, %ecx\nrep stosb\n\
+        xorl %ecx, %ecx\nrep stosb\nmovq d(%rip), %rax\nret\n")
+    .unwrap();
+    assert_eq!(m.reg64(RBX), 0);
+    assert_eq!(
+        &m.mem[0x1018..0x1030],
+        &[
+            1, 0, 0, 0, 0, 0, 0, 0, 0x41, 0x41, 0x41, 0x41, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0
+        ]
+    );
+    assert_eq!(m.reg64(14), 0x1018 + 12);
+}
+
+#[test]
+fn lods_and_scas() {
+    let m = run(".data\ns: .asciz \"abc\"\n.text\nmain:\n\
+        leaq s(%rip), %rsi\nlodsb\nlodsb\nmovzbl %al, %ebx\n\
+        leaq s(%rip), %rdi\nxorl %eax, %eax\nmovq $-1, %rcx\nrepne scasb\nnotq %rcx\ndecq %rcx\n\
+        movq %rcx, %rax\nret\n")
+    .unwrap();
+    assert_eq!(m.reg64(RBX), u64::from(b'b'));
+    assert_eq!(m.reg64(RAX), 3);
+}
+
+#[test]
+fn repe_cmps_sets_flags() {
+    for (b, above, below) in [("abcd", 0, 0), ("abce", 0, 1), ("abcc", 1, 0)] {
+        let src = format!(
+            ".data\nx: .ascii \"abcd\"\ny: .ascii \"{b}\"\n.text\nmain:\n\
+             leaq x(%rip), %rsi\nleaq y(%rip), %rdi\nmovl $4, %ecx\nrepz cmpsb\n\
+             seta %al\nsetb %bl\nret\n"
+        );
+        let m = run(&src).unwrap();
+        assert_eq!(
+            (m.reg64(RAX) & 0xFF, m.reg64(RBX) & 0xFF),
+            (above, below),
+            "{b}"
+        );
+    }
+}
+
+#[test]
+fn intel_rep_stosq() {
+    let m = run(".intel_syntax noprefix\n.bss\nd: .zero 16\n.text\nmain:\n\
+        lea rdi, d[rip]\nmov rax, -1\nmov ecx, 2\nrep stosq\nmov rax, QWORD PTR d[rip+8]\nret\n")
+    .unwrap();
+    assert_eq!(m.reg64(RAX), u64::MAX);
+}

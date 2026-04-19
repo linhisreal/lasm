@@ -36,3 +36,5 @@ A bad directive or section stops the build at that line. The format is described
 ## Studio
 
 In Studio, run `rojo serve`, connect and press Play. `ServerScriptService.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
+
+When a program crashes, Output shows what happened and where, each line starting with `[lasm]`. The full dump goes to the StringValue `ServerStorage.lasm.dumps.<module name>`, which replaces any earlier dump of that program.

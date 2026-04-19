@@ -25,7 +25,10 @@ const RDI: u8 = 14;
 const RDX: u8 = 4;
 pub const RSP: u8 = 8;
 const RBP: u8 = 10;
-const FIRST_TEMP: u8 = 104;
+pub const MXCSR: u8 = 102;
+pub const ROUNDING: u8 = 103;
+const YMM_UPPER: u8 = 104;
+const FIRST_TEMP: u8 = 168;
 const LAST_TEMP: u8 = 255;
 const TLS_SIZE: u32 = 64;
 const MAX_SECTION_SIZE: u64 = 0x1000_0000;
@@ -326,8 +329,17 @@ fn operand_symbols(operand: &mut Operand) -> Vec<&mut String> {
     expr.sym.iter_mut().chain(expr.minus.iter_mut()).collect()
 }
 
-pub fn is_xmm(operand: &Operand) -> bool {
-    matches!(operand, Operand::Reg(r) if r.size == 16)
+pub fn is_vector(operand: &Operand) -> bool {
+    matches!(operand, Operand::Reg(r) if r.size >= 16)
+}
+
+/// The slot holding word `i` of an xmm or ymm register; words 4 to 7 are the ymm upper half.
+pub fn vector_slot(r: RegRef, i: u8) -> u8 {
+    if i < 4 {
+        r.slot + i
+    } else {
+        YMM_UPPER + r.slot - 32 + i - 4
+    }
 }
 
 fn ends_block(mnemonic: &str) -> bool {
@@ -412,6 +424,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
     let mut placed: Vec<(String, Section, u64)> = Vec::new();
     let mut block_starts = HashSet::new();
     let mut bss_len: u64 = 0;
+    let mut bss_align: u64 = 16;
     let zero = |_: &Expr| Ok(0);
 
     for item in items {
@@ -468,6 +481,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
             }
             ItemKind::Directive { name, args } => {
                 if let Some((symbol, size, align)) = common(item, name, args)? {
+                    bss_align = bss_align.max(align);
                     bss_len = section_size(item, align_up(bss_len, align) + size)?;
                     placed.push((symbol, Section::Bss, bss_len - size));
                     continue;
@@ -479,6 +493,9 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                 };
                 if key.is_empty() {
                     if section == Section::Bss {
+                        if let Some(to) = alignment(item, name, args)? {
+                            bss_align = bss_align.max(to);
+                        }
                         bss_len = section_size(item, bss_directive(item, name, args, bss_len)?)?;
                     } else {
                         text_directive(item, name)?;
@@ -496,7 +513,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
     let data_len = sizes.get("data").copied().unwrap_or(0);
     let rodata_offset = align_up(data_len, 16);
     let image_len = rodata_offset + sizes.get("rodata").copied().unwrap_or(0);
-    let bss_offset = align_up(image_len, 16);
+    let bss_offset = align_up(DATA_BASE as u64 + image_len, bss_align) - DATA_BASE as u64;
     let tls_offset = align_up(bss_offset + bss_len, 16);
     let base = DATA_BASE as u64;
     let mut symbols: HashMap<String, Addr> = placed
@@ -694,6 +711,9 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
     let mut builder = BlockBuilder::default();
     let symbols = &layout.symbols;
     let plan = flags::analyze(items)?;
+    let rounding = items.iter().any(|item| {
+        matches!(&item.kind, ItemKind::Instr { mnemonic, .. } if mnemonic.ends_with("ldmxcsr"))
+    });
     let mut next_pc = TEXT_BASE;
     let pcs: Vec<Addr> = items
         .iter()
@@ -714,6 +734,9 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
         match &item.kind {
             ItemKind::Label(_) => {}
             ItemKind::Directive { name, args } => {
+                if common(item, name, args)?.is_some() {
+                    continue;
+                }
                 let out = match section {
                     Section::Data => &mut data,
                     Section::Rodata => &mut rodata,
@@ -745,6 +768,7 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
                     items,
                     reads: plan.readers.get(&index).copied(),
                     snapshot: plan.snapshot.contains(&index),
+                    rounding,
                     previous: plan.previous.get(&index).copied().flatten(),
                     extra: None,
                     pcs: &pcs,
@@ -834,6 +858,8 @@ pub struct Lowerer<'a> {
     items: &'a [Item],
     reads: Option<(usize, bool)>,
     pub snapshot: bool,
+    /// Whether the program loads MXCSR, so float ops read the rounding mode from its slot.
+    pub rounding: bool,
     previous: Option<usize>,
     extra: Option<Block>,
     pcs: &'a [Addr],
@@ -1019,7 +1045,7 @@ impl Lowerer<'_> {
         let size = size.min(r.size);
         let low = reg(r.slot);
         match size {
-            16 => (0..4).map(|i| reg(r.slot + i)).collect(),
+            16 | 32 => (0..size / 4).map(|i| reg(vector_slot(r, i))).collect(),
             8 => vec![low, reg(r.slot + 1)],
             4 => vec![low],
             _ if r.high8 => {
@@ -1070,14 +1096,14 @@ impl Lowerer<'_> {
 
     fn write_reg(&mut self, r: RegRef, size: u8, words: &[Value]) {
         let slot = r.slot;
-        if r.size == 16 {
-            for i in 0..4u8 {
-                let word = words.get(i as usize).copied().unwrap_or(Value::Imm(0));
-                if (i as usize) < (size as usize / 4).max(1) {
-                    self.mov(slot + i, word);
-                } else {
-                    self.mov(slot + i, Value::Imm(0));
-                }
+        if r.size >= 16 {
+            let given = (size as usize / 4).max(1);
+            for i in 0..size.clamp(16, r.size) / 4 {
+                let word = match words.get(i as usize) {
+                    Some(&word) if (i as usize) < given => word,
+                    _ => Value::Imm(0),
+                };
+                self.mov(vector_slot(r, i), word);
             }
             return;
         }
@@ -1256,13 +1282,15 @@ impl Lowerer<'_> {
             }
             "movdqu" | "movdqa" | "movups" | "movaps" | "movupd" | "movapd" => {
                 self.expect_operands(ops, &[2])?;
-                if !ops.iter().any(is_xmm) {
+                if !ops.iter().any(is_vector) {
                     return Err(self.error(format!("`{mnemonic}` needs an xmm register")));
                 }
                 let words = self.read(&ops[1], 16)?;
                 self.write(&ops[0], 16, &words)?;
             }
-            "pxor" | "xorps" | "xorpd" if ops.len() == 2 && is_xmm(&ops[0]) && ops[0] == ops[1] => {
+            "pxor" | "xorps" | "xorpd"
+                if ops.len() == 2 && is_vector(&ops[0]) && ops[0] == ops[1] =>
+            {
                 self.write(&ops[0], 16, &[Value::Imm(0); 4])?;
             }
             "bts" | "btr" | "btc" => {
@@ -1491,6 +1519,7 @@ impl Lowerer<'_> {
                     link: None,
                 }));
             }
+            "vzeroupper" | "vzeroall" => self.sse(instr)?,
             _ if !ops.is_empty() && sse::handles(mnemonic) => self.sse(instr)?,
             _ if ops.is_empty() && string_op(mnemonic).is_some() => {
                 let op = string_op(mnemonic).expect("checked above");
@@ -1499,7 +1528,7 @@ impl Lowerer<'_> {
             _ if mnemonic.starts_with("rep") => {
                 return Err(self.error(format!("string instruction `{mnemonic}` is not supported")));
             }
-            _ if ops.iter().any(is_xmm) => {
+            _ if ops.iter().any(is_vector) => {
                 return Err(self.error(format!("SSE instruction `{mnemonic}` is not supported")));
             }
             _ => return Err(self.error(format!("unknown instruction `{mnemonic}`"))),

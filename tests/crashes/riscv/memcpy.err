@@ -5,6 +5,11 @@ What happened
 
 Where
   in memcpy, in the built-in prelude
+  called from line 7, in main
+
+     6 │ li a2, 8
+  ▶  7 │ call memcpy
+     8 │ lw ra, 12(sp)
 
 Why
   The address is t0:

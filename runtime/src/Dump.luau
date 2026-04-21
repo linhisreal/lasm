@@ -259,7 +259,20 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 	local function name(slot: number): string
 		return names[slot] or `r{slot}`
 	end
-	local terms: { { sign: string, value: number, what: string, formula: string } } = {}
+	local terms: { { sign: string, value: number, what: string, formula: string, full: string? } } =
+		{}
+	local wide = false
+	-- The register's value times scale: its low 32 bits, and all 64 in hex when the high half isn't 0.
+	local function value(slot: number, scale: number): (number, string?)
+		local lo = state.regs[slot] * scale
+		local hi = if program.arch == "x86_64" and slot < 32 then state.regs[slot + 1] or 0 else 0
+		if hi == 0 then
+			return lo, nil
+		end
+		wide = true
+		local low = lo % 4294967296
+		return low, string.format("%x%08x", (hi * scale + lo // 4294967296) % 4294967296, low)
+	end
 	if access.offset > 0 then
 		table.insert(terms, {
 			sign = "+",
@@ -271,17 +284,19 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 	if access.base then
 		local base = access.base
 		local what = if access.set then `{name(base)}, set on line {access.set}` else name(base)
+		local low, full = value(base, 1)
 		table.insert(
 			terms,
-			{ sign = "+", value = state.regs[base], what = what, formula = name(base) }
+			{ sign = "+", value = low, what = what, formula = name(base), full = full }
 		)
 	end
 	if access.index then
 		local index, scale = access.index, access.scale or 1
 		local scaled = if scale == 1 then name(index) else `{name(index)} × {scale}`
+		local low, full = value(index, scale)
 		table.insert(
 			terms,
-			{ sign = "+", value = state.regs[index] * scale, what = scaled, formula = scaled }
+			{ sign = "+", value = low, what = scaled, formula = scaled, full = full }
 		)
 	end
 	if access.offset < 0 then
@@ -310,9 +325,14 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 	else
 		verdict = "runs past the end of memory"
 	end
+	if sum < 0 and not wide then
+		verdict = `{bytes(-sum)} below address 0, wrapped to the top`
+	elseif wide or sum >= 4294967296 then
+		verdict = `the low 32 bits; {verdict}`
+	end
 	local digits = 6
 	for _, term in terms do
-		digits = math.max(digits, #string.format("%x", term.value))
+		digits = math.max(digits, #(term.full or string.format("%x", term.value)))
 	end
 	digits = math.max(digits, #string.format("%x", addr))
 	local function number(n: number): string
@@ -325,7 +345,10 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 	local out = { `  The address is {table.concat(formula)}:`, "" }
 	for k, term in terms do
 		local sign = if k == 1 then " " else term.sign
-		table.insert(out, `    {sign} {number(term.value)}     {term.what}`)
+		local shown = if term.full
+			then `0x{string.rep("0", digits - #term.full)}{term.full}`
+			else number(term.value)
+		table.insert(out, `    {sign} {shown}     {term.what}`)
 	end
 	table.insert(out, `    {string.rep("─", digits + 4)}`)
 	table.insert(out, `      {number(addr)}     {verdict}`)
@@ -405,9 +428,15 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 	local names = debug and debug.names or {}
 	local baseName = base and (names[base] or `r{base}`)
 	local baseValue = base and state and state.regs[base]
-	if kind == "belowData" and baseValue == 0 then
+	local wide = base
+		and state
+		and program.arch == "x86_64"
+		and base < 32
+		and state.regs[base + 1] ~= 0
+	local stack = base and debug and debug.roles and debug.roles[base] == "stack"
+	if kind == "belowData" and baseValue == 0 and not wide then
 		return `a null pointer: {baseName} is 0.`
-	elseif kind == "outOfBounds" and addr >= memorySize and addr < memorySize + 64 then
+	elseif kind == "outOfBounds" and stack and addr >= memorySize and addr < memorySize + 64 then
 		return `one pop or ret too many; the stack ends at {hex(memorySize)}.`
 	elseif kind == "readOnly" then
 		return `{hex(addr)} is in .rodata; write to a copy in .data instead.`
@@ -415,6 +444,7 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 		kind == "outOfBounds"
 		and access
 		and baseValue
+		and not wide
 		and baseValue >= program.dataBase
 		and baseValue < memorySize
 		and math.abs(access.offset) >= memorySize
@@ -542,6 +572,8 @@ local function signed(n: number): number
 	return if n >= 0x80000000 then n - 4294967296 else n
 end
 
+local ESCAPES = { ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\t"] = "\\t", ["\r"] = "\\r" }
+
 -- Up to 24 characters of memory as a quoted string, or nil if it isn't all in memory.
 local function quoted(mem: buffer, ptr: number, len: number?): string?
 	local limit = len or 25
@@ -555,11 +587,9 @@ local function quoted(mem: buffer, ptr: number, len: number?): string?
 	end
 	local cut = #text > 24 or (len ~= nil and len > 24)
 	text = string.sub(text, 1, 24)
-	text = string.gsub(
-		text,
-		'[\\"\n\t]',
-		{ ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\t"] = "\\t" }
-	)
+	text = string.gsub(text, '[%c\\"]', function(c: string): string
+		return ESCAPES[c] or string.format("\\x%02x", string.byte(c))
+	end)
 	return `"{text}{if cut then "…" else ""}"`
 end
 
@@ -771,6 +801,15 @@ function Dump.crash(
 			add(
 				if name then `  in {name}, in the built-in prelude` else "  in the built-in prelude"
 			)
+			local ring = if detailed then (state :: State).ring else {}
+			for k = #ring, 1, -1 do
+				local call = ring[k]
+				if not call.returned and call.line > 0 then
+					add(`  called from line {call.line}, in {call.caller}`)
+					source(debug, add, call.line - 1, call.line + 1, call.line)
+					break
+				end
+			end
 		elseif line then
 			add(`  line {line}{if name then `, in {name}` else ""}`)
 			source(debug, add, line - 1, line + 1, line)

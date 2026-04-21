@@ -340,6 +340,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 				if maxTurns and used >= maxTurns then
 					local message = `lasm: stopped after {maxTurns} blocks`
 					fault = { kind = "turns", number = maxTurns, message = message }
+					pc = from
 					error(message, 0)
 				end
 				if sinceYield >= yieldEvery then
@@ -367,14 +368,18 @@ local function run(program: Program, options: RunOptions?): RunResult
 		local block = jumpedFrom or pc
 		local position = rt.position
 		local pos = if position and not jumpedFrom then position() else nil
-		local where = Dump.where(program, block, pos)
-		if where then
+		local found, where = pcall(Dump.where, program, block, pos)
+		if found and where then
 			local report = opts.report
 			if report then
 				local state: Dump.State? = if position
 					then { pos = pos, regs = regs, ring = ring, cut = cut, ran = ran }
 					else nil
-				report(Dump.crash(program, block, fault or classify(message), state, memorySize))
+				local made, dump =
+					pcall(Dump.crash, program, block, fault or classify(message), state, memorySize)
+				if made then
+					report(dump)
+				end
 			end
 			message ..= ` ({where})`
 		elseif not string.find(message, "lasm: jump to", 1, true) then

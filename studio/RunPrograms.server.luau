@@ -17,15 +17,24 @@ local function child(parent: Instance, name: string): Instance
 	return folder
 end
 
--- Output gets the dump up to the end of Where; the whole dump goes to a StringValue.
+-- Output gets the dump up to the end of Where and its last line; the whole dump goes to a StringValue.
 local function report(name: string, text: string)
 	local lines = string.split(text, "\n")
+	local shown = 0
 	for i, line in lines do
 		local heading = i > 1 and line ~= "" and string.sub(line, 1, 1) ~= " "
 		if heading and line ~= "What happened" and line ~= "Where" then
 			break
 		end
 		print(`[lasm] {line}`)
+		shown = i
+	end
+	local last = #lines
+	while last > shown and lines[last] == "" do
+		last -= 1
+	end
+	if last > shown then
+		print(`[lasm] {lines[last]}`)
 	end
 	local dumps = child(child(ServerStorage, "lasm"), "dumps")
 	local value = dumps:FindFirstChild(name)

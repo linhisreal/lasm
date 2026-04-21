@@ -5,6 +5,11 @@ What happened
 
 Where
   in memcpy, in the built-in prelude
+  called from line 6, in main
+
+     5 │ movq $8, %rdx
+  ▶  6 │ call memcpy
+     7 │ addq $8, %rsp
 
 Why
   The address is rdi:

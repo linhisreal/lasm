@@ -37,4 +37,4 @@ Bad directives and sections are listed with the rest. The format is described in
 
 In Studio, run `rojo serve`, connect and press Play. `ServerScriptService.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
 
-When a program crashes, Output shows what happened and where, each line starting with `[lasm]`. The full dump goes to the StringValue `ServerStorage.lasm.dumps.<module name>`, which replaces any earlier dump of that program.
+When a program crashes, Output shows what happened, where and the dump's last line, each line starting with `[lasm]`. The full dump goes to the StringValue `ServerStorage.lasm.dumps.<module name>`, which replaces any earlier dump of that program.

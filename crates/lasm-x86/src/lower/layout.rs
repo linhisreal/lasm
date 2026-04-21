@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use lasm_asm::data::{
     align_up, alignment, bss_directive, common, data_directive, section_size, text_directive,
 };
+use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
@@ -42,7 +43,8 @@ pub(crate) struct Layout {
     pub(crate) bss_size: u32,
 }
 
-pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
+pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
+    let mut problems = Vec::new();
     let mut sections = Sections::new();
     let mut aliases: Vec<(&Item, String, Expr)> = Vec::new();
     let mut pc = TEXT_BASE;
@@ -55,7 +57,7 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
     let zero = |_: &Expr| Ok(0);
 
     for item in items {
-        if sections.apply(item)? {
+        if or_next!(problems, sections.apply(item)) {
             continue;
         }
         let section = sections.current;
@@ -72,7 +74,8 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                 None,
             ) = (args.first(), args.get(1), args.get(2))
             else {
-                return Err(err(item, format!("`{name}` takes a symbol and a value")));
+                problems.push(err(item, format!("`{name}` takes a symbol and a value")));
+                continue;
             };
             aliases.push((item, alias.clone(), value.clone()));
             continue;
@@ -87,7 +90,8 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
         match &item.kind {
             ItemKind::Label(name) => {
                 if placed.iter().any(|(n, ..)| n == name) {
-                    return Err(err(item, format!("`{name}` is defined twice")));
+                    problems.push(err(item, format!("`{name}` is defined twice")));
+                    continue;
                 }
                 placed.push((name.clone(), section, offset));
                 if section == Section::Text {
@@ -96,7 +100,9 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
             }
             ItemKind::Instr(Instruction { mnemonic, .. }) => {
                 if section != Section::Text {
-                    return Err(err(item, "instructions belong in .text"));
+                    problems.push(err(item, "instructions belong in .text"));
+                    pc += 4;
+                    continue;
                 }
                 if ends_block(mnemonic) && string_op(mnemonic).is_some() {
                     block_starts.insert(pc);
@@ -107,9 +113,12 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                 }
             }
             ItemKind::Directive { name, args } => {
-                if let Some((symbol, size, align)) = common(item, name, args)? {
+                if let Some((symbol, size, align)) = or_next!(problems, common(item, name, args)) {
                     bss_align = bss_align.max(align);
-                    bss_len = section_size(item, align_up(bss_len, align) + size)?;
+                    bss_len = or_next!(
+                        problems,
+                        section_size(item, align_up(bss_len, align) + size)
+                    );
                     placed.push((symbol, Section::Bss, bss_len - size));
                     continue;
                 }
@@ -120,22 +129,28 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                 };
                 if key.is_empty() {
                     if section == Section::Bss {
-                        if let Some(to) = alignment(&DIALECT, item, name, args)? {
+                        if let Some(to) = or_next!(problems, alignment(&DIALECT, item, name, args))
+                        {
                             bss_align = bss_align.max(to);
                         }
-                        bss_len = section_size(
-                            item,
-                            bss_directive(&DIALECT, item, name, args, bss_len)?,
-                        )?;
+                        let end =
+                            or_next!(problems, bss_directive(&DIALECT, item, name, args, bss_len));
+                        bss_len = or_next!(problems, section_size(item, end));
                     } else {
-                        text_directive(&DIALECT, item, name)?;
+                        or_next!(problems, text_directive(&DIALECT, item, name));
                     }
                     continue;
                 }
                 scratch.clear();
                 scratch.resize(offset as usize, 0);
-                data_directive(&DIALECT, item, name, args, &mut scratch, &zero)?;
-                sizes.insert(key, section_size(item, scratch.len() as u64)?);
+                or_next!(
+                    problems,
+                    data_directive(&DIALECT, item, name, args, &mut scratch, &zero)
+                );
+                sizes.insert(
+                    key,
+                    or_next!(problems, section_size(item, scratch.len() as u64)),
+                );
             }
         }
     }
@@ -173,15 +188,17 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
             }
         });
         if aliases.len() == before {
-            return Err(failure.expect("an alias failed"));
+            problems.push(failure.expect("an alias failed"));
+            break;
         }
     }
-    Ok(Layout {
+    let layout = Layout {
         symbols,
         block_starts,
         rodata_base: (base + rodata_offset) as Addr,
         tls_base: (base + tls_offset) as Addr,
         image_len: image_len as usize,
         bss_size: (tls_offset - image_len) as u32 + TLS_SIZE,
-    })
+    };
+    (layout, problems)
 }

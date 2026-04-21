@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::data::{align_up, bss_directive, data_directive, section_size, text_directive};
+use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
@@ -14,7 +15,8 @@ pub(crate) struct Layout {
     pub(crate) pcrel: HashMap<Addr, Addr>,
 }
 
-pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
+pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
+    let mut problems = Vec::new();
     let mut symbols = HashMap::new();
     let mut text_labels = Vec::new();
     let mut bss_labels = Vec::new();
@@ -26,7 +28,7 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
     let mut pc = TEXT_BASE;
 
     for item in items {
-        if sections.apply(item)? {
+        if or_next!(problems, sections.apply(item)) {
             continue;
         }
         let section = sections.current;
@@ -34,11 +36,9 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
             _ if section == Section::Drop => {}
             ItemKind::Label(name) => {
                 if symbols.contains_key(name) || bss_labels.iter().any(|(n, _)| n == name) {
-                    return Err(Diagnostic::new(
-                        item.line,
-                        item.col,
-                        format!("`{name}` is defined twice"),
-                    ));
+                    let message = format!("`{name}` is defined twice");
+                    problems.push(Diagnostic::new(item.line, item.col, message));
+                    continue;
                 }
                 match section {
                     Section::Text => {
@@ -53,24 +53,31 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                 }
             }
             ItemKind::Directive { name, args } => {
-                if let Some((label, start, end)) = common(item, name, args, bss_size)? {
+                if let Some((label, start, end)) =
+                    or_next!(problems, common(item, name, args, bss_size))
+                {
                     if symbols.contains_key(&label) || bss_labels.iter().any(|(n, _)| *n == label) {
                         let col = item.operand_cols.first().copied().unwrap_or(item.col);
                         let message = format!("`{label}` is defined twice");
-                        return Err(Diagnostic::new(item.line, col, message));
+                        problems.push(Diagnostic::new(item.line, col, message));
+                        continue;
                     }
                     bss_labels.push((label, start));
                     bss_size = end;
                     continue;
                 }
                 match section {
-                    Section::Text => text_directive(&DIALECT, item, name)?,
+                    Section::Text => or_next!(problems, text_directive(&DIALECT, item, name)),
                     Section::Data | Section::Rodata => {
-                        data_directive(&DIALECT, item, name, args, &mut data, &|_| Ok(0))?
+                        let zero = &|_: &_| Ok(0);
+                        or_next!(
+                            problems,
+                            data_directive(&DIALECT, item, name, args, &mut data, zero)
+                        )
                     }
                     Section::Bss => {
-                        bss_size =
-                            bss_directive(&DIALECT, item, name, args, bss_size as u64)? as u32
+                        let end = bss_directive(&DIALECT, item, name, args, bss_size as u64);
+                        bss_size = or_next!(problems, end) as u32
                     }
                     Section::Drop => {}
                 }
@@ -95,19 +102,21 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
     let mut pcrel = HashMap::new();
     for (pc, name, offset, item) in auipcs {
         let Some(target) = symbols.get(&name) else {
-            return Err(Diagnostic::new(
+            problems.push(Diagnostic::new(
                 item.line,
                 item.operand_cols.get(1).copied().unwrap_or(item.col),
                 format!("undefined symbol `{name}`"),
             ));
+            continue;
         };
         pcrel.insert(pc, target.wrapping_add(offset as u32));
     }
-    Ok(Layout {
+    let layout = Layout {
         symbols,
         block_starts,
         pcrel,
-    })
+    };
+    (layout, problems)
 }
 
 pub(crate) fn ends_block(mnemonic: &str) -> bool {

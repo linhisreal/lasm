@@ -42,3 +42,31 @@ pub struct Expr {
     pub minus: Option<String>,
     pub offset: i64,
 }
+
+/// Unwraps `result`, or pushes its error onto `problems` and goes on to the next loop turn.
+#[macro_export]
+macro_rules! or_next {
+    ($problems:expr, $result:expr) => {
+        match $result {
+            Ok(value) => value,
+            Err(problem) => {
+                $problems.push(problem);
+                continue;
+            }
+        }
+    };
+}
+
+/// Puts `problems` in source order, prelude (line 0) last, drops repeats and keeps at most `MAX_PROBLEMS`.
+pub fn tidy(mut problems: Vec<lasm_ir::Diagnostic>) -> Vec<lasm_ir::Diagnostic> {
+    problems.sort_by(|a, b| {
+        (a.line.wrapping_sub(1), a.col, &a.message).cmp(&(
+            b.line.wrapping_sub(1),
+            b.col,
+            &b.message,
+        ))
+    });
+    problems.dedup();
+    problems.truncate(lasm_ir::MAX_PROBLEMS);
+    problems
+}

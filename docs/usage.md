@@ -31,7 +31,7 @@ A failed build lists every instruction that didn't compile, up to 20, each with 
   Instead: did you mean `print` (line 30)?
 ```
 
-A bad directive or section stops the build at that line. The format is described in [dumps.md](dumps.md).
+Bad directives and sections are listed with the rest. The format is described in [dumps.md](dumps.md).
 
 ## Studio
 

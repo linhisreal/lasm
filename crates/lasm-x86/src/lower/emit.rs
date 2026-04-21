@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::data::common;
 use lasm_asm::data::data_directive;
+use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Source, TEXT_BASE,
@@ -19,11 +20,11 @@ use crate::parser::{Expr, Instruction, Item, ItemKind};
 pub(crate) fn emit(
     items: &[Item],
     layout: &Layout,
+    early: Vec<Diagnostic>,
     text: &dyn Fn(usize, u32) -> String,
     check_addresses: bool,
 ) -> Result<Program, Vec<Diagnostic>> {
-    let one = |d: Diagnostic| vec![d];
-    let mut problems = Vec::new();
+    let mut problems = early;
     // A reader of a failed flag producer would re-read its bad operands, so it is skipped too.
     let mut failed = HashSet::new();
     let mut sources = Vec::new();
@@ -35,7 +36,13 @@ pub(crate) fn emit(
     let mut builder = BlockBuilder::default();
     let mut proven = HashSet::new();
     let symbols = &layout.symbols;
-    let plan = flags::analyze(items).map_err(one)?;
+    let plan = match flags::analyze(items) {
+        Ok(plan) => plan,
+        Err(d) => {
+            problems.push(d);
+            return Err(lasm_asm::tidy(problems));
+        }
+    };
     let uses = |name: &dyn Fn(&str) -> bool| {
         (items.iter())
             .any(|item| matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, .. }) if name(mnemonic)))
@@ -55,7 +62,7 @@ pub(crate) fn emit(
         .collect();
 
     for (index, item) in items.iter().enumerate() {
-        if sections.apply(item).map_err(one)? {
+        if or_next!(problems, sections.apply(item)) {
             continue;
         }
         let section = sections.current;
@@ -71,7 +78,7 @@ pub(crate) fn emit(
                 }
             }
             ItemKind::Directive { name, args } => {
-                if common(item, name, args).map_err(one)?.is_some() {
+                if or_next!(problems, common(item, name, args)).is_some() {
                     continue;
                 }
                 let out = match section {
@@ -84,7 +91,10 @@ pub(crate) fn emit(
                     _ => layout.rodata_base as i64 + out.len() as i64,
                 };
                 let resolve = |e: &Expr| resolve(symbols, e, here);
-                data_directive(&DIALECT, item, name, args, out, &resolve).map_err(one)?;
+                or_next!(
+                    problems,
+                    data_directive(&DIALECT, item, name, args, out, &resolve)
+                );
             }
             ItemKind::Instr(Instruction {
                 mnemonic,
@@ -179,8 +189,7 @@ pub(crate) fn emit(
         }
     }
     if !problems.is_empty() {
-        problems.truncate(lasm_ir::MAX_PROBLEMS);
-        return Err(problems);
+        return Err(lasm_asm::tidy(problems));
     }
     builder.finish(pc);
 

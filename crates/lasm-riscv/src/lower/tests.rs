@@ -753,3 +753,10 @@ fn riscv_memory_operand_records_access() {
     );
     assert_eq!(p.sources[1].access, None);
 }
+
+#[test]
+fn riscv_call_marks_its_source() {
+    let p = compile("main: call f\njal g\njal t0, g\nj g\njalr a1\nret\nf: ret\ng: ret").unwrap();
+    let calls: Vec<bool> = p.sources.iter().map(|s| s.call).collect();
+    assert_eq!(calls, [true, true, false, false, true, false, false, false]);
+}

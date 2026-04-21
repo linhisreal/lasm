@@ -24,6 +24,9 @@ return {
 			[0x80000010] = 7,
 			[0x80000014] = 8,
 		},
+		calls = {
+			[0x80000004] = true,
+		},
 		roles = {
 			[0] = "return value",
 			[2] = "4th argument",

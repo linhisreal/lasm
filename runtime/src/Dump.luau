@@ -31,12 +31,29 @@ export type Debug = {
 	roles: { [number]: string }?,
 	names: { [number]: string }?,
 	accesses: { [number]: Access }?,
+	calls: { [number]: boolean }?,
 }
 
--- One run of a function: the label, its last block, how often it was entered, its 1st argument and return value.
-export type Call = { label: string, last: number, turns: number, arg: number, ret: number? }
+-- Calls from one caller to one function in a row: the call's line, how many, the first call's
+-- 1st argument and the last return value.
+export type Call = {
+	label: string,
+	caller: string,
+	line: number,
+	turns: number,
+	arg: number,
+	ret: number?,
+	returned: boolean,
+}
 
-export type State = { pos: number?, regs: { [number]: number }, ring: { Call }, ran: number }
+-- `cut` says older calls fell out of the ring.
+export type State = {
+	pos: number?,
+	regs: { [number]: number },
+	ring: { Call },
+	cut: boolean,
+	ran: number,
+}
 
 type Program = {
 	arch: "riscv32" | "x86_64",
@@ -106,15 +123,28 @@ local function happened(trap: Trap, memorySize: number, short: boolean): string
 	return `The program raised an error: {message}`
 end
 
--- The nearest label at or before the block, or nil if none.
-local function label(debug: Debug, block: number): string?
-	local best, name = -1, nil
+local function local_(name: string): boolean
+	return string.sub(name, 1, 2) == ".L" or string.find(name, "^%d+$") ~= nil
+end
+
+-- The function a block belongs to and its address: the nearest label at or before it,
+-- skipping `.L` and numeric labels when another exists.
+local function label(debug: Debug, block: number): (string?, number)
+	local best, name, any, anyName = -1, nil, -1, nil
 	for at, text in debug.labels do
-		if at <= block and at > best then
-			best, name = at, text
+		if at <= block then
+			if at > any then
+				any, anyName = at, text
+			end
+			if at > best and not local_(text) then
+				best, name = at, text
+			end
 		end
 	end
-	return name
+	if name then
+		return name, best
+	end
+	return anyName, any
 end
 
 local function span(first: number, last: number): string
@@ -124,16 +154,21 @@ local function span(first: number, last: number): string
 	return `lines {first}–{last}`
 end
 
-local function pad(text: string, width: number): string
-	return text .. string.rep(" ", width - utf8.len(text) :: number)
+-- Width in characters, or in bytes for text that isn't valid UTF-8.
+local function width(text: string): number
+	return utf8.len(text) or #text
+end
+
+local function pad(text: string, size: number): string
+	return text .. string.rep(" ", size - width(text))
 end
 
 local function widest(rows: { { string } }, column: number): number
-	local width = 0
+	local most = 0
 	for _, row in rows do
-		width = math.max(width, utf8.len(row[column]) :: number)
+		most = math.max(most, width(row[column]))
 	end
-	return width
+	return most
 end
 
 -- Columns padded to the widest cell plus a gap (`first` after the first column), the last left as is.
@@ -174,25 +209,6 @@ local function plain(lo: number, hi: number?): string
 	return string.format("0x%x%08x", hi :: number, lo)
 end
 
--- The function a block belongs to: the nearest label at or before it, skipping `.L` labels when another exists.
-local function owner(debug: Debug, block: number): (string?, number)
-	local best, name, any, anyName = -1, nil, -1, nil
-	for at, text in debug.labels do
-		if at <= block then
-			if at > any then
-				any, anyName = at, text
-			end
-			if at > best and string.sub(text, 1, 2) ~= ".L" then
-				best, name = at, text
-			end
-		end
-	end
-	if name then
-		return name, best
-	end
-	return anyName, any
-end
-
 local function words(program: Program, slot: number): number
 	if program.arch == "x86_64" then
 		return if slot < 32 then 2 else 4
@@ -214,7 +230,7 @@ local function source(debug: Debug, add: (string) -> (), first: number, last: nu
 	if not text then
 		return
 	end
-	local width = #tostring(last)
+	local digits = #tostring(last)
 	local shown = false
 	for at = first, last do
 		local code = text[at]
@@ -224,7 +240,7 @@ local function source(debug: Debug, add: (string) -> (), first: number, last: nu
 				shown = true
 			end
 			local arrow = if at == mark then "▶" else " "
-			add(`  {arrow}  {string.rep(" ", width - #tostring(at))}{at} │ {code}`)
+			add(`  {arrow}  {string.rep(" ", digits - #tostring(at))}{at} │ {code}`)
 		end
 	end
 end
@@ -420,29 +436,25 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 	return nil
 end
 
-local function path(debug: Debug, state: State): { string }
+local function path(debug: Debug, block: number, state: State): { string }
 	local rows = {}
-	local ring = state.ring
-	for k, call in ring do
-		local nextCall, before = ring[k + 1], ring[k - 1]
-		local range = debug.lines[call.last]
-		local at = if range and range[2] > 0 then `line {range[2]}` else ""
-		local what
-		if not nextCall then
-			local line = state.pos and debug.source and debug.source[state.pos]
-			at = if line and line > 0 then `line {line}` else ""
-			what = "crashed"
-		elseif before and before.label == nextCall.label then
-			at = ""
+	if state.cut then
+		table.insert(rows, { "…", "", "earlier calls left out" })
+	end
+	for _, call in state.ring do
+		local at = if call.line > 0 then `line {call.line}` else ""
+		table.insert(rows, { call.caller, at, `calls {call.label}({plain(call.arg)})` })
+		if call.returned then
 			local returned = `returned {plain(call.ret or 0)}`
-			what = if call.turns > 1
+			local what = if call.turns > 1
 				then `ran {thousands(call.turns)} times, {returned}`
 				else returned
-		else
-			what = `calls {nextCall.label}({plain(nextCall.arg)})`
+			table.insert(rows, { call.label, "", what })
 		end
-		table.insert(rows, { call.label, at, what })
 	end
+	local line = state.pos and debug.source and debug.source[state.pos]
+	local name = label(debug, block)
+	table.insert(rows, { name or "?", if line and line > 0 then `line {line}` else "", "crashed" })
 	return columns(rows, 3, 3)
 end
 
@@ -639,7 +651,7 @@ function Dump.owner(program: Program, block: number): (string?, number)
 	if not debug then
 		return nil, block
 	end
-	return owner(debug, block)
+	return label(debug, block)
 end
 
 --- One line of the system call log: where it was made, the call as a sentence, and the result.
@@ -674,10 +686,9 @@ function Dump.syscall(
 		text = describe(name, args, mem)
 		arrow = if result then outcome(name, result) else nil
 	end
-	local line = pad(place, math.max(12, utf8.len(place) :: number + 1))
-		.. pad(name, math.max(7, #name + 1))
+	local line = pad(place, math.max(12, width(place) + 1)) .. pad(name, math.max(7, #name + 1))
 	if arrow then
-		line ..= pad(text, math.max(40, utf8.len(text) :: number + 1)) .. `→ {arrow}`
+		line ..= pad(text, math.max(40, width(text) + 1)) .. `→ {arrow}`
 	else
 		line ..= text
 	end
@@ -782,7 +793,7 @@ function Dump.crash(
 			end
 		end
 		section("Why", because)
-		section("How it got there", path(d, s))
+		section("How it got there", path(d, block, s))
 		local ints, floats = registers(program, s)
 		section("Registers  nonzero only", ints)
 		section("Float registers", floats)

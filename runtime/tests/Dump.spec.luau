@@ -92,11 +92,25 @@ local function debugState(): Dump.State
 		pos = 0x80000058,
 		regs = regs,
 		ran = 41,
+		cut = false,
 		ring = {
-			{ label = "main", last = 0x80000000, turns = 1, arg = 0 },
-			{ label = "fib", last = 0x80000020, turns = 4922, arg = 10, ret = 6765 },
-			{ label = "main", last = 0x80000010, turns = 1, arg = 6765 },
-			{ label = "print_u64", last = 0x80000054, turns = 1, arg = 6765 },
+			{
+				label = "fib",
+				caller = "main",
+				line = 9,
+				turns = 4922,
+				arg = 10,
+				ret = 6765,
+				returned = true,
+			},
+			{
+				label = "print_u64",
+				caller = "main",
+				line = 11,
+				turns = 1,
+				arg = 6765,
+				returned = false,
+			},
 		},
 	}
 end
@@ -309,6 +323,41 @@ return {
 				"",
 			}, "\n")
 		)
+	end,
+
+	path_says_when_earlier_calls_were_left_out = function()
+		local state = debugState()
+		state.cut = true
+		local text =
+			Dump.crash(debugFib(), 0x80000054, { kind = "other", message = "x" }, state, 0x100000)
+		expect.eq(
+			string.find(
+				text,
+				"How it got there\n  …" .. string.rep(" ", 21) .. "earlier calls left out\n  main",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	function_names_skip_local_and_numeric_labels = function()
+		local program = fib(true)
+		local debug = program.debug :: Runtime.Debug
+		debug.labels[0x80000058] = ".L2"
+		debug.labels[0x80000104] = "1"
+		debug.lines[0x80000058] = { 33, 33 }
+		debug.lines[0x80000104] = { 0, 0 }
+		expect.eq(Dump.where(program, 0x80000058), "fib.s:33, print_u64")
+		expect.eq(Dump.where(program, 0x80000104), "built-in prelude, memcpy")
+	end,
+
+	syscall_with_split_utf8_does_not_error = function()
+		local mem = buffer.create(0x2000)
+		buffer.writestring(mem, 0x1000, "abcdefghijklmnopqrstuvw\195\169!\n")
+		local line = Dump.syscall(fib(true), 0x80000054, nil, 1, { 1, 0x1000, 27 }, 27, true, mem)
+		expect.eq(string.find(line, "→ 27 bytes", 1, true) ~= nil, true, line)
 	end,
 
 	where_uses_the_exact_line_in_debug_builds = function()

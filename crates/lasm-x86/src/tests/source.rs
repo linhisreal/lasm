@@ -388,3 +388,10 @@ fn x86_memory_operand_records_access() {
     );
     assert_eq!(p.sources[2].access, None);
 }
+
+#[test]
+fn x86_call_marks_its_source() {
+    let p = compile("main:\ncall f\nret\nf:\njmp g\ng:\nret\n").unwrap();
+    let calls: Vec<bool> = p.sources.iter().map(|s| s.call).collect();
+    assert_eq!(calls, [true, false, false, false]);
+}

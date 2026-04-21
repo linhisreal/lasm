@@ -176,7 +176,10 @@ local function run(program: Program, options: RunOptions?): RunResult
 		then function(number: number, args: { number }, result: number?, handled: boolean)
 			local position = rt.position :: (() -> number)?
 			local pos = if position then position() else nil
-			syscalls(Dump.syscall(program, pc, pos, number, args, result, handled, mem))
+			-- The log must never turn into the program's own error.
+			local ok, line =
+				pcall(Dump.syscall, program, pc, pos, number, args, result, handled, mem)
+			syscalls(if ok then line else `syscall {number}`)
 		end
 		else nil
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
@@ -209,6 +212,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 	local blocks = program.blocks(regs, mem, sys, rt)
 	local ring: { Dump.Call } = {}
 	local ran = 0
+	local cut = false
 	-- Only debug builds pay for the call ring: each block is wrapped, so the run loop stays the same.
 	if tracking then
 		local arg, ret = 0, 0
@@ -220,28 +224,70 @@ local function run(program: Program, options: RunOptions?): RunResult
 				ret = slot
 			end
 		end
-		local owners: { [number]: { name: string, start: number } } = {}
-		local function enter(addr: number)
-			local found = owners[addr]
+		local debug = program.debug :: Dump.Debug
+		local calls, source = debug.calls or {}, debug.source or {}
+		local names: { [number]: string } = {}
+		local function name(addr: number): string
+			local found = names[addr]
 			if not found then
-				local name, start = Dump.owner(program, addr)
-				found = { name = name or string.format("0x%08x", addr), start = start }
-				owners[addr] = found
+				found = Dump.owner(program, addr) or string.format("0x%08x", addr)
+				names[addr] = found
 			end
-			local top = ring[#ring]
-			if top and top.label == found.name then
-				if addr == found.start then
-					top.turns += 1
+			return found
+		end
+		-- The call stack: each frame's function, where it returns to, and the ring row it counts in.
+		local frames: { { label: string, back: number, call: Dump.Call, outer: boolean } } = {}
+		local function enter(addr: number)
+			local top = frames[#frames]
+			if top and addr == top.back then
+				table.remove(frames)
+				if top.outer then
+					top.call.returned = true
+					top.call.ret = regs[ret]
 				end
-				top.last = addr
 				return
 			end
-			if top then
-				top.ret = regs[ret]
+			local position = rt.position :: (() -> number)?
+			local pos = if position then position() else nil
+			if not pos or not calls[pos] then
+				return
 			end
-			table.insert(ring, { label = found.name, last = addr, turns = 1, arg = regs[arg] })
-			if #ring > 64 then
-				table.remove(ring, 1)
+			local callee = name(addr)
+			for k = #frames, 1, -1 do
+				if frames[k].label == callee then
+					frames[k].call.turns += 1
+					table.insert(
+						frames,
+						{ label = callee, back = pos + 4, call = frames[k].call, outer = false }
+					)
+					return
+				end
+			end
+			local caller = name(pos)
+			local last = ring[#ring]
+			local call: Dump.Call
+			if last and last.returned and last.label == callee and last.caller == caller then
+				last.turns += 1
+				last.returned = false
+				call = last
+			else
+				call = {
+					label = callee,
+					caller = caller,
+					line = source[pos] or 0,
+					turns = 1,
+					arg = regs[arg],
+					returned = false,
+				} :: Dump.Call
+				table.insert(ring, call)
+				if #ring > 64 then
+					table.remove(ring, 1)
+					cut = true
+				end
+			end
+			table.insert(frames, { label = callee, back = pos + 4, call = call, outer = true })
+			if #frames > 4096 then
+				table.remove(frames, 1)
 			end
 		end
 		for addr, block in blocks do
@@ -326,7 +372,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			local report = opts.report
 			if report then
 				local state: Dump.State? = if position
-					then { pos = pos, regs = regs, ring = ring, ran = ran }
+					then { pos = pos, regs = regs, ring = ring, cut = cut, ran = ran }
 					else nil
 				report(Dump.crash(program, block, fault or classify(message), state, memorySize))
 			end

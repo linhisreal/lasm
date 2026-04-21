@@ -9,7 +9,7 @@
 - Each module carries a `debug` table: the file name, each block's first and last source line, the source text (left out with `--no-comments`) and the text labels. Generated code never reads it; crash dumps do.
 - When a program traps, `Runtime.run` passes a crash dump to `report(text)` if you gave one, then raises a short error that ends with the file, lines and label, such as `(fib.s:32-35, print_u64)`. `maxTurns` stops a program after that many blocks.
 - `syscalls(text)` in the run options gets one line per system call, and the result has `turns`, `yields`, `written` (bytes printed) and `from` (the block the program ended in) next to `exitCode`.
-- A `--debug` build keeps every register in `r`, sets `rt.position()` to the running instruction, and adds `build = "debug"`, `source` (address → line), `roles`, `names` (a register's first slot → its name) and `accesses` (address → `{ base, index, scale, offset, set }`) to `debug`. It skips the optimizer and loop regions, so the runtime sees every call. Its crash dump names the exact line and adds Why, How it got there and the registers.
+- A `--debug` build keeps every register in `r`, sets `rt.position()` to the running instruction, and adds `build = "debug"`, `source` (address → line), `calls` (addresses of call instructions), `roles`, `names` (a register's first slot → its name) and `accesses` (address → `{ base, index, scale, offset, set }`) to `debug`. It skips the optimizer and loop regions, so the runtime sees every call. Its crash dump names the exact line and adds Why, How it got there and the registers.
 
 ## Syscalls
 

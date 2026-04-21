@@ -33,6 +33,8 @@ pub struct Source {
     pub note: Option<String>,
     /// The memory operand, if the instruction has one.
     pub access: Option<Access>,
+    /// Whether the instruction calls a function, so a debug build can follow the calls.
+    pub call: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

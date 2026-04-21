@@ -169,6 +169,7 @@ pub(crate) fn emit(
                     text: text(index, item.line),
                     note: crate::describe::describe(mnemonic, operands),
                     access: lowerer.access,
+                    call: mnemonic == "call",
                 });
                 builder.push(pc, ops, term);
                 builder.blocks.extend(lowerer.extra);

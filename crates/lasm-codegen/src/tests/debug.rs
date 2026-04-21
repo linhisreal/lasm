@@ -63,3 +63,26 @@ fn loop_region_entries_cover_every_member_line() {
     assert!(out.contains("loops["), "{out}");
     assert!(t.contains("[0x8000000C] = { 6, 18 },"), "{t}");
 }
+
+#[test]
+fn emit_blocks_gives_the_same_code_tagged_by_source() {
+    let mut program = lasm_riscv::compile(BRANCHES).unwrap();
+    lasm_riscv::optimize(&mut program);
+    let out = emit(&program, "b.s", &PLAIN);
+    let blocks = emit_blocks(&program, &PLAIN);
+    assert_eq!(blocks[0].0, program.blocks[0].addr);
+    let mut tags = std::collections::BTreeSet::new();
+    for (_, lines) in &blocks {
+        let text: String = lines.iter().map(|(_, l)| format!("{l}\n")).collect();
+        assert!(out.contains(&text), "{text}\nnot in\n{out}");
+        tags.extend(lines.iter().filter_map(|(t, _)| *t));
+    }
+    let sources: std::collections::BTreeSet<u32> = (program.blocks.iter())
+        .flat_map(|b| &b.ops)
+        .filter_map(|o| match o {
+            Op::Source(i) => Some(*i),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(tags, sources);
+}

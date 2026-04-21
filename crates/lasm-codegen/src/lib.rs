@@ -54,33 +54,8 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     } else {
         regions(program)
     };
-    let mut heads: Vec<usize> = regions.keys().copied().collect();
-    heads.sort_unstable();
-    let landings = lasm_ir::opt::landings(program);
-    let mut loop_of: HashMap<usize, usize> = HashMap::new();
-    let mut entered: HashSet<Addr> = HashSet::new();
-    let mut loops = String::new();
-    for (k, head) in heads.iter().enumerate() {
-        let members: Vec<&Block> = regions[head].iter().map(|&m| &program.blocks[m]).collect();
-        let outside = program
-            .blocks
-            .iter()
-            .filter(|b| !members.iter().any(|m| m.addr == b.addr))
-            .flat_map(targets)
-            .collect::<HashSet<Addr>>();
-        let entries: Vec<Addr> = members
-            .iter()
-            .enumerate()
-            .filter(|(i, m)| *i == 0 || landings.contains(&m.addr) || outside.contains(&m.addr))
-            .map(|(_, m)| m.addr)
-            .collect();
-        let (region, arms) = emitter.region(&members, &entries, &program.sources);
-        loops.push_str(&region);
-        entered.extend(arms);
-        for &m in &regions[head] {
-            loop_of.insert(m, k + 1);
-        }
-    }
+    let (functions, loop_of, entered) = loop_functions(program, &mut emitter, &regions);
+    let loops: String = functions.into_iter().map(|(_, text)| text).collect();
     let mut body = String::new();
     for (i, b) in program.blocks.iter().enumerate() {
         if loop_of.contains_key(&i) && !entered.contains(&b.addr) {
@@ -250,6 +225,82 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     let _ = writeln!(out, "\tend,");
     let _ = writeln!(out, "}}");
     out
+}
+
+type LoopFunctions = (Vec<(Addr, String)>, HashMap<usize, usize>, HashSet<Addr>);
+
+// Emits each loop region as one function, heads in address order; also returns each member's
+// region number and the members that got an arm.
+fn loop_functions(
+    program: &Program,
+    emitter: &mut Emitter,
+    regions: &HashMap<usize, Vec<usize>>,
+) -> LoopFunctions {
+    let mut heads: Vec<usize> = regions.keys().copied().collect();
+    heads.sort_unstable();
+    let landings = lasm_ir::opt::landings(program);
+    let mut loop_of: HashMap<usize, usize> = HashMap::new();
+    let mut entered: HashSet<Addr> = HashSet::new();
+    let mut functions = Vec::new();
+    for (k, head) in heads.iter().enumerate() {
+        let members: Vec<&Block> = regions[head].iter().map(|&m| &program.blocks[m]).collect();
+        let outside = program
+            .blocks
+            .iter()
+            .filter(|b| !members.iter().any(|m| m.addr == b.addr))
+            .flat_map(targets)
+            .collect::<HashSet<Addr>>();
+        let entries: Vec<Addr> = members
+            .iter()
+            .enumerate()
+            .filter(|(i, m)| *i == 0 || landings.contains(&m.addr) || outside.contains(&m.addr))
+            .map(|(_, m)| m.addr)
+            .collect();
+        let (region, arms) = emitter.region(&members, &entries, &program.sources);
+        functions.push((members[0].addr, region));
+        entered.extend(arms);
+        for &m in &regions[head] {
+            loop_of.insert(m, k + 1);
+        }
+    }
+    (functions, loop_of, entered)
+}
+
+/// Lines of Luau, each with the `Program::sources` index whose ops it comes from.
+pub type Lines = Vec<(Option<u32>, String)>;
+
+/// Each function `emit` writes for the program, under its block's (or loop head's) address, as
+/// lines tagged with the `Program::sources` index whose ops they come from.
+pub fn emit_blocks(program: &Program, options: &Options) -> Vec<(Addr, Lines)> {
+    let mut emitter = Emitter::new(program, options.debug);
+    emitter.marks = true;
+    let regions = if options.debug {
+        HashMap::new()
+    } else {
+        regions(program)
+    };
+    let (functions, loop_of, _) = loop_functions(program, &mut emitter, &regions);
+    let mut code: Vec<(Addr, String)> = Vec::new();
+    for (i, b) in program.blocks.iter().enumerate() {
+        if !loop_of.contains_key(&i) {
+            code.push((b.addr, emitter.block(b, &program.sources)));
+        } else if let Some((_, text)) = functions.iter().find(|(head, _)| *head == b.addr) {
+            code.push((b.addr, text.clone()));
+        }
+    }
+    code.into_iter()
+        .map(|(at, text)| {
+            let mut tag = None;
+            let mut lines = Vec::new();
+            for line in text.lines() {
+                match line.trim_start().strip_prefix(emitter::MARK) {
+                    Some(n) => tag = n.parse().ok(),
+                    None => lines.push((tag, line.to_string())),
+                }
+            }
+            (at, lines)
+        })
+        .collect()
 }
 
 fn label_map(program: &Program, loop_of: &HashMap<usize, usize>) -> String {

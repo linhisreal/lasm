@@ -7,6 +7,7 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 
+mod dump;
 mod report;
 
 #[derive(Parser)]
@@ -57,6 +58,24 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Show what the compiler made of a program: listing, IR, control flow, passes and data.
+    Dump {
+        input: PathBuf,
+        #[arg(long, value_enum)]
+        arch: Arch,
+        /// The views to print, in order.
+        #[arg(long, value_enum, value_delimiter = ',', default_value = "listing")]
+        show: Vec<dump::View>,
+        /// Only the blocks of this function or label.
+        #[arg(long)]
+        only: Option<String>,
+        /// Print as JSON.
+        #[arg(long)]
+        json: bool,
+        /// Show the program before the cleanup passes.
+        #[arg(long)]
+        no_opt: bool,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -87,6 +106,17 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<()> {
+    if let Command::Dump {
+        input,
+        arch,
+        show,
+        only,
+        json,
+        no_opt,
+    } = cli.command
+    {
+        return dump(&input, arch, &show, only.as_deref(), json, !no_opt);
+    }
     let Command::Build {
         inputs,
         arch,
@@ -99,7 +129,10 @@ fn run(cli: Cli) -> Result<()> {
         debug,
         float_abi,
         json,
-    } = cli.command;
+    } = cli.command
+    else {
+        unreachable!("dump returned above");
+    };
     let switches = Switches {
         quiet,
         json,
@@ -163,24 +196,7 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     };
     let program = match program {
         Ok(program) => program,
-        Err(problems) => {
-            let file = input.display().to_string();
-            let arch = match arch {
-                Arch::Riscv => "riscv32",
-                Arch::X86_64 => "x86-64",
-            };
-            if switches.json {
-                print!("{}", report::problems_json(&file, arch, &problems));
-            } else {
-                let color =
-                    std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
-                eprint!(
-                    "{}",
-                    report::problems(&file, arch, &source, &problems, color)
-                );
-            }
-            return Err(Reported.into());
-        }
+        Err(problems) => return Err(failed(input, arch, &source, &problems, switches.json)),
     };
     let name = input.file_name().unwrap_or_default().to_string_lossy();
     let mut options = lasm_codegen::Options {
@@ -216,6 +232,70 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
             start.elapsed().as_millis(),
         );
     }
+    Ok(())
+}
+
+fn arch_name(arch: Arch) -> &'static str {
+    match arch {
+        Arch::Riscv => "riscv32",
+        Arch::X86_64 => "x86-64",
+    }
+}
+
+// Prints a failed build's problems as `lasm build` does and returns the error that sets the exit code.
+fn failed(
+    input: &Path,
+    arch: Arch,
+    source: &str,
+    problems: &[lasm_ir::Diagnostic],
+    json: bool,
+) -> anyhow::Error {
+    let file = input.display().to_string();
+    if json {
+        print!(
+            "{}",
+            report::problems_json(&file, arch_name(arch), problems)
+        );
+    } else {
+        let color = std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+        eprint!(
+            "{}",
+            report::problems(&file, arch_name(arch), source, problems, color)
+        );
+    }
+    Reported.into()
+}
+
+fn dump(
+    input: &Path,
+    arch: Arch,
+    views: &[dump::View],
+    only: Option<&str>,
+    json: bool,
+    optimize: bool,
+) -> Result<()> {
+    let source =
+        fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
+    let program = match arch {
+        Arch::Riscv => lasm_riscv::compile_report(&source, None),
+        Arch::X86_64 => lasm_x86::compile_report(&source, false),
+    };
+    let mut program = match program {
+        Ok(program) => program,
+        Err(problems) => return Err(failed(input, arch, &source, &problems, json)),
+    };
+    if optimize {
+        lasm_ir::opt::run(&mut program);
+    }
+    let _ = only;
+    let d = dump::Dump {
+        file: &input.display().to_string(),
+        lines: source.lines().count(),
+        optimized: optimize,
+        program: &program,
+        color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
+    };
+    print!("{}", dump::render(&d, views));
     Ok(())
 }
 

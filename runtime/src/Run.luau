@@ -2,6 +2,7 @@
 local Float = require("./Float")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
+local Simd = require("./Simd")
 local Memory = require("./Memory")
 local Syscalls = require("./Syscalls")
 
@@ -106,8 +107,12 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 		return addr
 	end
-	local blocks =
-		program.blocks(regs, mem, sys, { Float = Float, Int32 = Int32, Int64 = Int64, at = at })
+	local blocks = program.blocks(
+		regs,
+		mem,
+		sys,
+		{ Float = Float, Int32 = Int32, Int64 = Int64, Simd = Simd, at = at }
+	)
 
 	local pc = program.entry
 	local ok, err = pcall(function()

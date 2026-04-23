@@ -201,7 +201,7 @@ fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
     if let Some(base) = renamed {
         return (base.to_string(), None, None);
     }
-    if is_mnemonic(&name) {
+    if is_mnemonic(&name) || crate::sse::handles(&name) {
         return (name, None, None);
     }
     for (prefix, base) in [("movz", "movzx"), ("movs", "movsx")] {
@@ -662,7 +662,10 @@ impl Parser<'_> {
         }
         self.got = false;
         let size = self.ptr_size();
-        if let Some(reg) = self.intel_register() {
+        // `si[rip]` names a symbol: a register is never followed by `[`.
+        if self.peek_at(1) != Some(&Tok::LBracket)
+            && let Some(reg) = self.intel_register()
+        {
             return Ok(wrap(Operand::Reg(reg)));
         }
         if size.is_none() && self.keyword("offset") {

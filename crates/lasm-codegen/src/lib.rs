@@ -334,6 +334,7 @@ impl Emitter {
                     FloatOp::Integral => "integral",
                     FloatOp::Widen => "widen",
                     FloatOp::Narrow => "narrow",
+                    FloatOp::Fma => "fma",
                 };
                 self.call(dst, &format!("fp.{name}{bits}"), args)
             }
@@ -618,6 +619,12 @@ done:
                         bits: 32,
                         dst: vec![Reg(40)],
                         args: vec![r(0), r(1), imm(64)],
+                    },
+                    Op::Float {
+                        op: FloatOp::Fma,
+                        bits: 32,
+                        dst: vec![Reg(40)],
+                        args: vec![r(40), r(44), r(48), imm(2), r(103)],
                     },
                 ],
                 term: Terminator::Next(0x8000_0004),

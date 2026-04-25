@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
-use lasm_ir::{Addr, Op, Program, Terminator};
+use lasm_ir::{Addr, Block, Op, Program, Terminator};
 
 use super::{Dump, Names, prelude, sources};
 
@@ -127,18 +127,35 @@ fn body(lines: &[(Option<u32>, String)]) -> Vec<(Option<u32>, String)> {
 }
 
 pub(crate) fn listing(d: &Dump) -> String {
-    let program = d.program;
-    let names = Names::new(program);
-    let reasons = reasons(program, &names);
     let options = lasm_codegen::Options {
         comments: false,
         ops_before: None,
         debug: false,
     };
-    let functions: Vec<(Addr, lasm_codegen::Lines)> = lasm_codegen::emit_blocks(program, &options)
-        .into_iter()
-        .map(|(at, lines)| (at, body(&lines)))
-        .collect();
+    let functions: Vec<(Addr, lasm_codegen::Lines)> =
+        lasm_codegen::emit_blocks(d.program, &options)
+            .into_iter()
+            .map(|(at, lines)| (at, body(&lines)))
+            .collect();
+    columns(d, &|b| {
+        if let Some((_, lines)) = functions.iter().find(|(at, _)| *at == b.addr) {
+            return lines.clone();
+        }
+        let shown = sources(&b.ops);
+        let mine = |(t, _): &(Option<u32>, String)| t.is_some_and(|t| shown.contains(&t));
+        (functions.iter())
+            .find(|(_, lines)| lines.iter().any(mine))
+            .map(|(_, lines)| lines.iter().filter(|l| mine(l)).cloned().collect())
+            .unwrap_or_default()
+    })
+}
+
+/// Blocks in the listing layout: heading, each source line with `code`'s lines for it on the
+/// right (untagged ones first), and where the block goes next; lasm's own blocks come last.
+pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> String {
+    let program = d.program;
+    let names = Names::new(program);
+    let reasons = reasons(program, &names);
     let text = |i: u32| {
         let s = &program.sources[i as usize];
         s.text
@@ -151,21 +168,12 @@ pub(crate) fn listing(d: &Dump) -> String {
         .max()
         .unwrap_or(0)
         .min(TEXT);
+    let blank = " ".repeat(width);
     let mut user = String::new();
     let mut built_in = String::new();
     for b in &program.blocks {
         let shown = sources(&b.ops);
-        let lines = match functions.iter().find(|(at, _)| *at == b.addr) {
-            Some((_, lines)) => lines.as_slice(),
-            None => (functions.iter())
-                .find(|(_, lines)| {
-                    lines
-                        .iter()
-                        .any(|(t, _)| t.is_some_and(|t| shown.contains(&t)))
-                })
-                .map_or(&[][..], |(_, lines)| lines.as_slice()),
-        };
-        let own = functions.iter().any(|(at, _)| *at == b.addr);
+        let lines = code(b);
         let out = if prelude(program, &b.ops) {
             &mut built_in
         } else {
@@ -185,11 +193,8 @@ pub(crate) fn listing(d: &Dump) -> String {
             d.paint(super::BOLD, owner),
             d.paint(super::DIM, &why)
         );
-        let blank = " ".repeat(width);
-        if own {
-            for (_, code) in lines.iter().filter(|(t, _)| t.is_none()) {
-                let _ = writeln!(out, "        │ {blank} │ {code}");
-            }
+        for (_, line) in lines.iter().filter(|(t, _)| t.is_none()) {
+            let _ = writeln!(out, "        │ {blank} │ {line}");
         }
         for &i in &shown {
             let line = program.sources[i as usize].line;
@@ -198,24 +203,22 @@ pub(crate) fn listing(d: &Dump) -> String {
             } else {
                 line.to_string()
             };
-            let code: Vec<&str> = (lines.iter())
+            let right: Vec<&str> = (lines.iter())
                 .filter(|(t, _)| *t == Some(i))
                 .map(|(_, l)| l.as_str())
                 .collect();
             let source = format!("{:width$}", cut(&text(i), width));
-            let first = code.first().copied().unwrap_or("");
+            let first = right.first().copied().unwrap_or("");
             let _ = writeln!(out, "{number:>7} │ {source} │ {first}");
-            for more in code.iter().skip(1) {
+            for more in right.iter().skip(1) {
                 let _ = writeln!(out, "        │ {blank} │ {more}");
             }
         }
+        let next = next(program, &names, b.addr, &b.ops, &b.term);
         let _ = writeln!(
             out,
             "        {}",
-            d.paint(
-                super::DIM,
-                &format!("next: {}", next(program, &names, b.addr, &b.ops, &b.term))
-            )
+            d.paint(super::DIM, &format!("next: {next}"))
         );
         out.push('\n');
     }
@@ -228,7 +231,7 @@ pub(crate) fn listing(d: &Dump) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     pub(crate) const FIB: &str = "main:\n    movq $10, %rdi\n    call fib\n    ret\nfib:\n    cmpq $2, %rdi\n    jl 1f\n    pushq %rbx\n    movq %rdi, %rbx\n    leaq -1(%rdi), %rdi\n    call fib\n    popq %rbx\n    ret\n1:\n    movq %rdi, %rax\n    ret\n";

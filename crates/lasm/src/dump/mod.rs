@@ -3,6 +3,8 @@ use std::collections::HashMap;
 use clap::ValueEnum;
 use lasm_ir::{Addr, Arch, Op, Program};
 
+mod cfg;
+mod ir;
 mod listing;
 
 pub(crate) const DIM: &str = "\x1b[2m";
@@ -65,11 +67,19 @@ pub(crate) fn headline(d: &Dump) -> String {
 
 /// The views in the order given, after one headline, separated by a blank line.
 pub(crate) fn render(d: &Dump, views: &[View]) -> String {
-    let mut out = headline(d);
+    // Graphviz reads `//` lines as comments, so a dot-only dump stays valid input.
+    let mut out = if views == [View::CfgDot] {
+        format!("// {}", headline(d))
+    } else {
+        headline(d)
+    };
     for view in views {
         out.push('\n');
         out.push_str(&match view {
             View::Listing => listing::listing(d),
+            View::Ir | View::ListingIr => ir::ir(d),
+            View::Cfg => cfg::cfg(d),
+            View::CfgDot => cfg::dot(d),
             _ => String::new(),
         });
     }

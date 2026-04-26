@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use lasm_ir::{
-    Addr, Arch, BinOp, Block, Cond, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator,
-    Value, WideOp,
+    Addr, Arch, BinOp, Block, Cond, DATA_BASE, Diagnostic, Op, Program, Reg, Slot, SlotKind,
+    Source, TEXT_BASE, Terminator, Value, WideOp, source_text,
 };
 
 use crate::flags::{self, Flags, Kind, Test};
@@ -33,12 +33,62 @@ const LAST_TEMP: u8 = 255;
 const TLS_SIZE: u32 = 64;
 const MAX_SECTION_SIZE: u64 = 0x1000_0000;
 
-pub fn lower(items: Vec<Item>) -> Result<Program, Diagnostic> {
+pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Diagnostic> {
     let items = drop_ignored_sections(items)?;
+    let user = items.len();
     let items = link_prelude(items);
     let items = resolve_local_labels(items)?;
     let layout = layout(&items)?;
-    emit(&items, &layout)
+    let text = |index: usize, line: u32| -> String {
+        if line == 0 {
+            return "prelude: end of .text".to_string();
+        }
+        let (lines, prefix) = if index < user {
+            (src, "")
+        } else {
+            (PRELUDE, "prelude: ")
+        };
+        let line = lines.lines().nth(line as usize - 1).unwrap_or("");
+        format!("{prefix}{}", source_text(line))
+    };
+    let mut program = emit(&items, &layout, &text)?;
+    for source in &mut program.sources {
+        if source.text.starts_with("prelude: ") {
+            source.line = 0;
+        }
+    }
+    Ok(program)
+}
+
+const GPRS: [&str; 16] = [
+    "rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13",
+    "r14", "r15",
+];
+
+fn slots() -> Vec<Slot> {
+    (0..=255u8)
+        .map(|n| {
+            let (name, kind) = match n {
+                0..32 => {
+                    let half = if n % 2 == 0 { "lo" } else { "hi" };
+                    (
+                        format!("{}_{half}", GPRS[n as usize / 2]),
+                        SlotKind::Register,
+                    )
+                }
+                32..96 => (format!("xmm{}_{}", (n - 32) / 4, n % 4), SlotKind::Register),
+                96..102 => (format!("flag{}", n - 96), SlotKind::Register),
+                MXCSR => ("mxcsr".to_string(), SlotKind::Register),
+                103 => ("control".to_string(), SlotKind::Register),
+                YMM_UPPER..FIRST_TEMP => (
+                    format!("ymm{}_{}", (n - YMM_UPPER) / 4, 4 + n % 4),
+                    SlotKind::Register,
+                ),
+                _ => (format!("t{n}"), SlotKind::Temp),
+            };
+            Slot { name, kind }
+        })
+        .collect()
 }
 
 fn section_of(name: &str) -> Option<Section> {
@@ -703,7 +753,12 @@ fn data_directive(
     Ok(())
 }
 
-fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
+fn emit(
+    items: &[Item],
+    layout: &Layout,
+    text: &dyn Fn(usize, u32) -> String,
+) -> Result<Program, Diagnostic> {
+    let mut sources = Vec::new();
     let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
     let mut data = Vec::new();
@@ -780,7 +835,15 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
                     operands,
                 };
                 let term = lowerer.instr(&instr)?;
-                builder.push(pc, lowerer.ops, term);
+                let mut ops = vec![Op::Source(sources.len() as u32)];
+                ops.extend(lowerer.ops);
+                sources.push(Source {
+                    addr: pc,
+                    line: item.line,
+                    text: text(index, item.line),
+                    note: None,
+                });
+                builder.push(pc, ops, term);
                 builder.blocks.extend(lowerer.extra);
                 pc += 4;
             }
@@ -818,6 +881,9 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
         data: image,
         bss_size: layout.bss_size,
         blocks: builder.blocks,
+        slots: slots(),
+        sources,
+        exit: Reg(0),
     })
 }
 
@@ -1267,7 +1333,12 @@ impl Lowerer<'_> {
             "nop" | "endbr64" | "cld" => {}
             "std" => return Err(self.error("setting the direction flag is not supported")),
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
-            "syscall" => self.push(Op::Syscall),
+            "syscall" => self.push(Op::Syscall {
+                reads: [0, 1, 14, 15, 12, 13, 4, 5, 20, 21, 16, 17, 18, 19]
+                    .map(Reg)
+                    .to_vec(),
+                writes: vec![Reg(0), Reg(1)],
+            }),
             "ud2" | "hlt" => self.push(Op::Trap(format!("illegal instruction `{mnemonic}`"))),
             "mov" | "movabs" => {
                 self.expect_operands(ops, &[2])?;

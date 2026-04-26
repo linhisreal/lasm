@@ -242,6 +242,8 @@ pub(crate) mod tests {
             lines: 16,
             optimized: false,
             program,
+            lowered: program,
+            passes: &[],
             color: false,
         }
     }

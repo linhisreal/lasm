@@ -280,11 +280,17 @@ fn dump(
         Arch::Riscv => lasm_riscv::compile_report(&source, None),
         Arch::X86_64 => lasm_x86::compile_report(&source, false),
     };
-    let mut program = match program {
+    let lowered = match program {
         Ok(program) => program,
         Err(problems) => return Err(failed(input, arch, &source, &problems, json)),
     };
-    if optimize {
+    let mut program = lowered.clone();
+    let mut passes = Vec::new();
+    if optimize && views.contains(&dump::View::Passes) {
+        lasm_ir::opt::run_observed(&mut program, &mut |name, p| {
+            passes.push((name.to_string(), p.clone()))
+        });
+    } else if optimize {
         lasm_ir::opt::run(&mut program);
     }
     let _ = only;
@@ -293,6 +299,8 @@ fn dump(
         lines: source.lines().count(),
         optimized: optimize,
         program: &program,
+        lowered: &lowered,
+        passes: &passes,
         color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
     };
     print!("{}", dump::render(&d, views));

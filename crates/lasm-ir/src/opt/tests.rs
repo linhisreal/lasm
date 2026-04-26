@@ -748,3 +748,30 @@ fn link_is_written_after_the_target_is_read() {
     );
     assert_eq!(b.ops, vec![mov(Reg(4), imm(0x40))]);
 }
+
+#[test]
+fn observer_sees_every_pass_in_order() {
+    let blocks = vec![
+        block(
+            0x10,
+            vec![mov(A, imm(1)), mov(T, r(A)), mov(B, r(T))],
+            Terminator::Jump(0x14),
+        ),
+        block(0x14, vec![bin(BinOp::Add, C, r(B), imm(2))], ret()),
+    ];
+    let mut plain = program(blocks.clone());
+    run(&mut plain);
+    let mut seen = Vec::new();
+    let mut watched = program(blocks);
+    run_observed(&mut watched, &mut |name, p| {
+        seen.push((name.to_string(), p.clone()))
+    });
+    assert_eq!(watched, plain);
+    let names: Vec<&str> = seen.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(
+        &names[..5],
+        ["duplicate", "merge", "coalesce", "forward", "sweep"]
+    );
+    assert_eq!(names.len() % 3, 2);
+    assert_eq!(seen.last().unwrap().1, plain);
+}

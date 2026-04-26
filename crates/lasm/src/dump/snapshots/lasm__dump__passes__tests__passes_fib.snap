@@ -1,0 +1,117 @@
+---
+source: crates/lasm/src/dump/passes.rs
+expression: passes(&d)
+---
+Passes
+  lowered               50 ops      6 blocks
+  duplicate             63 ops      6 blocks  +13
+  coalesce              60 ops      6 blocks  −3
+  forward               60 ops      6 blocks
+  sweep                 36 ops      6 blocks  −24
+  forward, round 2      36 ops      6 blocks
+
+duplicate changed fib (block 0x80000014)
+  + t170 = sub rdi_lo, 2
+  + t171 = ltu rdi_lo, 2
+  + t172 = sub rdi_hi, 0
+  + t173 = sub t172, t171
+  + t170 = sub rdi_lo, 2
+  + t171 = ltu rdi_lo, 2
+  + t172 = sub rdi_hi, 0
+  + t173 = sub t172, t171
+  + t174 = lt rdi_hi, 0
+  + t175 = eq rdi_hi, 0
+  + t176 = ltu rdi_lo, 2
+  + t177 = and t175, t176
+  + t178 = or t174, t177
+
+coalesce changed fib (block 0x80000014)
+  − t173 = add t172, t171
+  + rdi_hi = add t172, t171
+  − rdi_hi = t173
+
+coalesce changed fib (block 0x80000024)
+  − t170 = load32 [rsp_lo]
+  − t171 = load32 [rsp_lo + 4]
+  + rbx_lo = load32 [rsp_lo]
+  + rbx_hi = load32 [rsp_lo + 4]
+  − rbx_lo = t170
+  − rbx_hi = t171
+
+forward changed fib (block 0x8000000c)
+  − t170 = sub rdi_lo, 2
+  − t171 = ltu rdi_lo, 2
+  − t172 = sub rdi_hi, 0
+  − t173 = sub t172, t171
+  − t170 = sub rdi_lo, 2
+  − t171 = ltu rdi_lo, 2
+  − t172 = sub rdi_hi, 0
+  − t173 = sub t172, t171
+  − t174 = lt rdi_hi, 0
+  − t175 = eq rdi_hi, 0
+  − t176 = ltu rdi_lo, 2
+  − t177 = and t175, t176
+  − t178 = or t174, t177
+  + t170 = 8
+  + t171 = 0
+  + t172 = rdi_hi
+  + t173 = rdi_hi
+  + t170 = 8
+  + t171 = 0
+  + t172 = rdi_hi
+  + t173 = rdi_hi
+  + t174 = 0
+  + t175 = 1
+  + t176 = 0
+  + t177 = 0
+  + t178 = 0
+
+forward changed fib (block 0x80000014)
+  − store32 [rsp_lo], t170
+  − store32 [rsp_lo + 4], t171
+  + store32 [rsp_lo], rbx_lo
+  + store32 [rsp_lo + 4], rbx_hi
+  − t170 = sub rdi_lo, 2
+  + t170 = sub t170, 2
+  − t172 = sub rdi_hi, 0
+  − t173 = sub t172, t171
+  + t172 = rdi_hi
+  + t173 = sub rdi_hi, t171
+  − t172 = sub rdi_hi, 0
+  − t173 = sub t172, t171
+  + t172 = rdi_hi
+  + t173 = sub rdi_hi, t171
+
+sweep changed fib (block 0x8000000c)
+  − t170 = 8
+  − t171 = 0
+  − t172 = rdi_hi
+  − t173 = rdi_hi
+  − t170 = 8
+  − t171 = 0
+  − t172 = rdi_hi
+  − t173 = rdi_hi
+  − t174 = 0
+  − t175 = 1
+  − t176 = 0
+  − t177 = 0
+  − t178 = 0
+
+sweep changed fib (block 0x80000014)
+  − t170 = rbx_lo
+  − t171 = rbx_hi
+  − t170 = sub t170, 2
+  − t171 = ltu rdi_lo, 2
+  − t172 = rdi_hi
+  − t173 = sub rdi_hi, t171
+  − t170 = sub rdi_lo, 2
+  − t171 = ltu rdi_lo, 2
+  − t172 = rdi_hi
+  − t173 = sub rdi_hi, t171
+
+sweep changed fib (block 0x8000002c)
+  − rax_hi = rdi_hi
+
+forward, round 2 changed fib (block 0x80000014)
+  − t176 = ltu rdi_lo, 2
+  + t176 = ltu t170, 2

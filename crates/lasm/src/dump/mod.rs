@@ -6,6 +6,7 @@ use lasm_ir::{Addr, Arch, Op, Program};
 mod cfg;
 mod ir;
 mod listing;
+mod passes;
 
 pub(crate) const DIM: &str = "\x1b[2m";
 pub(crate) const BOLD: &str = "\x1b[1m";
@@ -28,6 +29,10 @@ pub(crate) struct Dump<'a> {
     pub(crate) lines: usize,
     pub(crate) optimized: bool,
     pub(crate) program: &'a Program,
+    /// The program as the frontend lowered it, before any pass.
+    pub(crate) lowered: &'a Program,
+    /// Each optimizer pass's name and the program after it, in order.
+    pub(crate) passes: &'a [(String, Program)],
     pub(crate) color: bool,
 }
 
@@ -80,6 +85,7 @@ pub(crate) fn render(d: &Dump, views: &[View]) -> String {
             View::Ir | View::ListingIr => ir::ir(d),
             View::Cfg => cfg::cfg(d),
             View::CfgDot => cfg::dot(d),
+            View::Passes => passes::passes(d),
             _ => String::new(),
         });
     }

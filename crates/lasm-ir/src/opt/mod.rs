@@ -16,21 +16,33 @@ use std::collections::HashSet;
 
 /// Folds constants, forwards copies and drops writes nothing reads, until nothing changes.
 pub fn run(program: &mut Program) {
+    run_observed(program, &mut |_, _| {});
+}
+
+/// `run`, calling `observe` with each pass's name and the program after it, in order.
+pub fn run_observed(program: &mut Program, observe: &mut dyn FnMut(&str, &Program)) {
     duplicate(program);
+    observe("duplicate", program);
     merge(program);
+    observe("merge", program);
     loop {
         let mut changed = false;
+        let entry = constants(program);
+        for block in &mut program.blocks {
+            changed |= coalesce(block, &program.slots);
+        }
+        observe("coalesce", program);
         let rom = Rom {
             data: &program.data,
             range: program.rodata.clone(),
         };
-        let entry = constants(program);
         for block in &mut program.blocks {
-            changed |= coalesce(block, &program.slots);
             let held = entry.get(&block.addr).cloned().unwrap_or_default();
             changed |= forward(block, &rom, held);
         }
+        observe("forward", program);
         changed |= sweep(program);
+        observe("sweep", program);
         if !changed {
             break;
         }

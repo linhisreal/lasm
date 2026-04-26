@@ -1,9 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use clap::ValueEnum;
 use lasm_ir::{Addr, Arch, Op, Program};
 
 mod cfg;
+mod data;
 mod ir;
 mod listing;
 mod passes;
@@ -33,10 +34,16 @@ pub(crate) struct Dump<'a> {
     pub(crate) lowered: &'a Program,
     /// Each optimizer pass's name and the program after it, in order.
     pub(crate) passes: &'a [(String, Program)],
+    /// With `--only`, the blocks to show.
+    pub(crate) only: Option<HashSet<Addr>>,
     pub(crate) color: bool,
 }
 
 impl Dump<'_> {
+    pub(crate) fn shows(&self, at: Addr) -> bool {
+        self.only.as_ref().is_none_or(|only| only.contains(&at))
+    }
+
     pub(crate) fn paint(&self, code: &str, text: &str) -> String {
         if self.color {
             format!("{code}{text}{RESET}")
@@ -86,10 +93,38 @@ pub(crate) fn render(d: &Dump, views: &[View]) -> String {
             View::Cfg => cfg::cfg(d),
             View::CfgDot => cfg::dot(d),
             View::Passes => passes::passes(d),
-            _ => String::new(),
+            View::Data => data::data(d),
         });
     }
     out
+}
+
+/// The views as one JSON object, under keys named like the text sections.
+pub(crate) fn render_json(d: &Dump, views: &[View]) -> String {
+    let mut parts = Vec::new();
+    for view in views {
+        let (key, value) = match view {
+            View::Listing => (
+                "listing",
+                listing::columns_json(d, &listing::luau(d), "luau"),
+            ),
+            View::Ir | View::ListingIr => (
+                "ir",
+                listing::columns_json(d, &|b| ir::ops(d.program, b), "ir"),
+            ),
+            View::Cfg => ("cfg", cfg::json(d)),
+            View::CfgDot => ("cfg-dot", crate::json::quote(&cfg::dot(d))),
+            View::Passes => ("passes", passes::json(d)),
+            View::Data => ("data", data::json(d)),
+        };
+        parts.push(format!("\"{key}\":{value}"));
+    }
+    format!(
+        "{{\"file\":{},\"arch\":\"{}\",\"views\":{{{}}}}}\n",
+        crate::json::quote(d.file),
+        arch_name(d.program.arch),
+        parts.join(",")
+    )
 }
 
 fn local(name: &str) -> bool {
@@ -179,4 +214,68 @@ pub(crate) fn sources(ops: &[Op]) -> Vec<u32> {
 /// Whether a block is lasm's code (the prelude, or startup code with no source) rather than the user's.
 pub(crate) fn prelude(program: &Program, ops: &[Op]) -> bool {
     (sources(ops).iter()).all(|&i| program.sources[i as usize].line == 0)
+}
+
+/// The blocks from `label` up to the next label, and every block of a loop one of them is in.
+pub(crate) fn select(program: &Program, label: &str) -> Result<HashSet<Addr>, String> {
+    let Some(&(start, _)) = program.labels.iter().find(|(_, n)| n == label) else {
+        let names = program.labels.iter().map(|(_, n)| n.as_str());
+        let near = lasm_asm::near::nearest(label, names)
+            .map(|n| format!("; did you mean `{n}`?"))
+            .unwrap_or_default();
+        return Err(format!("error: no label `{label}` in the program{near}"));
+    };
+    let end = (program.labels.iter())
+        .map(|(at, _)| *at)
+        .filter(|&at| at > start)
+        .min()
+        .unwrap_or(Addr::MAX);
+    let mut chosen: HashSet<Addr> = (program.blocks.iter())
+        .map(|b| b.addr)
+        .filter(|at| (start..end).contains(at))
+        .collect();
+    for (_, members) in lasm_codegen::loop_regions(program) {
+        if members.iter().any(|m| chosen.contains(m)) {
+            chosen.extend(members);
+        }
+    }
+    Ok(chosen)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const REGION: &str = "main:\n    movl $5, %ecx\ntop:\n    decl %ecx\n    jz done\nmid:\n    incl %eax\n    jmp top\ndone:\n    ret\n";
+
+    #[test]
+    fn only_takes_a_label_up_to_the_next_one() {
+        let program = lasm_x86::compile(REGION).unwrap();
+        let done = select(&program, "done").unwrap();
+        assert_eq!(done.len(), 1);
+    }
+
+    #[test]
+    fn only_takes_the_whole_loop_a_label_is_in() {
+        let program = lasm_x86::compile(REGION).unwrap();
+        let mid = select(&program, "mid").unwrap();
+        let top = program.labels.iter().find(|(_, n)| n == "top").unwrap().0;
+        assert!(mid.contains(&top), "{mid:?}");
+    }
+
+    #[test]
+    fn only_an_unknown_label_suggests_the_closest() {
+        let program = lasm_x86::compile(REGION).unwrap();
+        let err = select(&program, "mud").unwrap_err();
+        assert_eq!(
+            err,
+            "error: no label `mud` in the program; did you mean `mid`?"
+        );
+    }
+
+    #[test]
+    fn only_can_pick_prelude_code() {
+        let program = lasm_x86::compile("main:\n    call memcpy\n    ret\n").unwrap();
+        assert!(!select(&program, "memcpy").unwrap().is_empty());
+    }
 }

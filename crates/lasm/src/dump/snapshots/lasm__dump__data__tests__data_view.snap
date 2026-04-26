@@ -1,0 +1,26 @@
+---
+source: crates/lasm/src/dump/data.rs
+expression: data(&dump(&program))
+---
+Memory
+  text    0x80000000–0x80000007   8 B  code; not in memory
+  data    0x00001000–0x0000101f  32 B
+  rodata  0x00001020–0x0000102f  16 B  read-only
+  bss     0x00001030–0x0000104f  32 B  zero when the program starts
+  tls     0x00001050–0x0000108f  64 B  what %fs:N reads
+  stack   0x00100000                   the stack pointer starts here, at the end of memory (1 MiB by default)
+
+data  32 B
+  0x00001000  68 65 6c 6c 6f 2c 20 77 6f 72 6c 64 0a 03 00 00  hello, world....
+              ^ msg                                  ^ count
+  0x00001010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+
+rodata  16 B
+  0x00001020  01 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00  ................
+              ^ table
+
+Symbols
+  0x00001000  data    msg    13 B
+  0x0000100d  data    count  19 B
+  0x00001020  rodata  table  16 B
+  0x00001030  bss     buf    32 B

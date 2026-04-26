@@ -48,8 +48,8 @@ fn delta(n: i64) -> String {
     }
 }
 
-/// Op and block counts after each pass that changed something, then what it changed per block.
-pub(crate) fn passes(d: &Dump) -> String {
+/// The lowered program, then each pass that changed it, with its name.
+fn steps<'a>(d: &Dump<'a>) -> Vec<(String, &'a Program)> {
     let mut steps: Vec<(String, &Program)> = vec![("lowered".to_string(), d.lowered)];
     let mut round = 0;
     for (name, program) in d.passes {
@@ -66,6 +66,27 @@ pub(crate) fn passes(d: &Dump) -> String {
         };
         steps.push((name, program));
     }
+    steps
+}
+
+/// Each step's name, op count and block count as a JSON array.
+pub(crate) fn json(d: &Dump) -> String {
+    let rows: Vec<String> = (steps(d).iter())
+        .map(|(name, p)| {
+            format!(
+                "{{\"pass\":{},\"ops\":{},\"blocks\":{}}}",
+                crate::json::quote(name),
+                lasm_codegen::op_count(p),
+                p.blocks.len()
+            )
+        })
+        .collect();
+    format!("[{}]", rows.join(","))
+}
+
+/// Op and block counts after each pass that changed something, then what it changed per block.
+pub(crate) fn passes(d: &Dump) -> String {
+    let steps = steps(d);
     let width = steps
         .iter()
         .map(|(n, _)| n.chars().count())
@@ -86,7 +107,7 @@ pub(crate) fn passes(d: &Dump) -> String {
     for pair in steps.windows(2) {
         let ((_, old), (name, new)) = (&pair[0], &pair[1]);
         let names = Names::new(new);
-        for b in &new.blocks {
+        for b in new.blocks.iter().filter(|b| d.shows(b.addr)) {
             let was = old.blocks.iter().find(|o| o.addr == b.addr);
             if was == Some(b) {
                 continue;
@@ -123,7 +144,7 @@ pub(crate) fn passes(d: &Dump) -> String {
                 }
             }
         }
-        for o in &old.blocks {
+        for o in old.blocks.iter().filter(|o| d.shows(o.addr)) {
             if !new.blocks.iter().any(|b| b.addr == o.addr) {
                 let _ = writeln!(
                     out,

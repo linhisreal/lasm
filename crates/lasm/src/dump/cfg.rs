@@ -47,32 +47,73 @@ fn owner(names: &Names, b: &Block) -> String {
     }
 }
 
+/// One cfg row: function, block, its lines, where it goes and why it was kept.
+pub(crate) struct Row {
+    pub(crate) owner: String,
+    pub(crate) at: Addr,
+    pub(crate) lines: String,
+    pub(crate) to: Vec<String>,
+    pub(crate) reason: String,
+}
+
+pub(crate) fn rows(d: &Dump) -> Vec<Row> {
+    let program = d.program;
+    let names = Names::new(program);
+    let reasons = reasons(program, &names);
+    (program.blocks.iter())
+        .filter(|b| d.shows(b.addr))
+        .map(|b| {
+            let mut to: Vec<String> = targets(b)
+                .iter()
+                .map(|&t| names.target(t, b.addr))
+                .collect();
+            if to.is_empty() {
+                to.push(next(program, &names, b.addr, &b.ops, &b.term));
+            }
+            Row {
+                owner: owner(&names, b),
+                at: b.addr,
+                lines: lines(program, b, "–"),
+                to,
+                reason: reasons[&b.addr].clone(),
+            }
+        })
+        .collect()
+}
+
+/// The cfg rows as a JSON array.
+pub(crate) fn json(d: &Dump) -> String {
+    use crate::json::{quote, strings};
+    let rows: Vec<String> = (rows(d).iter())
+        .map(|r| {
+            format!(
+                "{{\"block\":\"0x{:08x}\",\"label\":{},\"lines\":{},\"to\":{},\"kept\":{}}}",
+                r.at,
+                quote(&r.owner),
+                quote(&r.lines),
+                strings(&r.to),
+                quote(&r.reason)
+            )
+        })
+        .collect();
+    format!("[{}]", rows.join(","))
+}
+
 /// Blocks by function with where each goes and why it was kept, then the loop regions.
 pub(crate) fn cfg(d: &Dump) -> String {
     let program = d.program;
     let names = Names::new(program);
-    let reasons = reasons(program, &names);
     let mut groups: Vec<(String, Vec<[String; 4]>)> = Vec::new();
-    for b in &program.blocks {
-        let shown: Vec<String> = targets(b)
-            .iter()
-            .map(|&t| names.target(t, b.addr))
-            .collect();
-        let to = if shown.is_empty() {
-            next(program, &names, b.addr, &b.ops, &b.term)
-        } else {
-            shown.join(", ")
-        };
+    for r in rows(d) {
         let row = [
-            format!("0x{:08x}", b.addr),
-            lines(program, b, "–"),
-            format!("→ {to}"),
-            format!("kept: {}", reasons[&b.addr]),
+            format!("0x{:08x}", r.at),
+            r.lines,
+            format!("→ {}", r.to.join(", ")),
+            format!("kept: {}", r.reason),
         ];
-        let name = owner(&names, b);
         match groups.last_mut() {
-            Some((last, rows)) if *last == name => rows.push(row),
-            _ => groups.push((name, vec![row])),
+            Some((last, rows)) if *last == r.owner => rows.push(row),
+            _ => groups.push((r.owner, vec![row])),
         }
     }
     let width = |k: usize| {
@@ -96,7 +137,7 @@ pub(crate) fn cfg(d: &Dump) -> String {
     }
     let regions = lasm_codegen::loop_regions(program);
     let mut loops = Vec::new();
-    for (head, members) in &regions {
+    for (head, members) in regions.iter().filter(|(head, _)| d.shows(*head)) {
         let shown: Vec<String> = members.iter().map(|&m| names.target(m, *head)).collect();
         let (name, _) = names.owner(*head);
         loops.push(format!(
@@ -104,12 +145,12 @@ pub(crate) fn cfg(d: &Dump) -> String {
             shown.join(", ")
         ));
     }
-    for b in &program.blocks {
+    for b in program.blocks.iter().filter(|b| d.shows(b.addr)) {
         let inside = regions.iter().any(|(_, m)| m.contains(&b.addr));
         if !inside && targets(b).contains(&b.addr) {
             loops.push(format!(
                 "  {}: jumps back to itself",
-                names.target(b.addr, b.addr)
+                names.target(b.addr, 0)
             ));
         }
     }
@@ -127,13 +168,16 @@ pub(crate) fn cfg(d: &Dump) -> String {
 pub(crate) fn dot(d: &Dump) -> String {
     let program = d.program;
     let names = Names::new(program);
-    let known: Vec<Addr> = program.blocks.iter().map(|b| b.addr).collect();
+    let known: Vec<Addr> = (program.blocks.iter())
+        .map(|b| b.addr)
+        .filter(|&at| d.shows(at))
+        .collect();
     let mut out = String::from("digraph lasm {\n");
-    for b in &program.blocks {
+    for b in program.blocks.iter().filter(|b| d.shows(b.addr)) {
         let label = format!("{}\\n{}", owner(&names, b), lines(program, b, "-"));
         let _ = writeln!(out, "  \"0x{:08x}\" [label=\"{label}\"];", b.addr);
     }
-    for b in &program.blocks {
+    for b in program.blocks.iter().filter(|b| d.shows(b.addr)) {
         let mnemonic = (sources(&b.ops).last())
             .map(|&i| {
                 program.sources[i as usize]

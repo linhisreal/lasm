@@ -227,6 +227,7 @@ pub(crate) fn emit(
         sources,
         labels,
         taken: taken(items, symbols),
+        data_labels: lasm_asm::data::data_labels(symbols),
         exit: Reg(0),
     })
 }

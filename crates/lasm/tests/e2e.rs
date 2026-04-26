@@ -661,3 +661,61 @@ fn dump_prints_views_in_the_order_given() {
     assert!(cfg < ir, "{stdout}");
     assert_eq!(stdout.matches(" compiled ").count(), 1, "{stdout}");
 }
+
+#[test]
+fn dump_only_shows_one_function_or_names_the_closest() {
+    let dir = std::env::temp_dir().join("lasm-e2e-dump-only");
+    fs::create_dir_all(&dir).unwrap();
+    let src = "main:\n    call five\n    ret\nfive:\n    movq $5, %rax\n    ret\n";
+    fs::write(dir.join("t.s"), src).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .args(["dump", "t.s", "--arch", "x86-64", "--show", "listing,cfg"])
+            .args(args)
+            .current_dir(&dir)
+            .output()
+            .unwrap()
+    };
+    let ran = run(&["--only", "five"]);
+    let stdout = String::from_utf8_lossy(&ran.stdout);
+    assert!(stdout.contains("five  block 1 of 1"), "{stdout}");
+    assert!(!stdout.contains("main  block"), "{stdout}");
+    assert!(!stdout.contains("\nmain\n"), "{stdout}");
+    let ran = run(&["--only", "fiv"]);
+    assert_eq!(ran.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert_eq!(
+        stderr,
+        "error: no label `fiv` in the program; did you mean `five`?\n"
+    );
+}
+
+#[test]
+fn dump_json_mirrors_the_views() {
+    let dir = std::env::temp_dir().join("lasm-e2e-dump-json");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join("t.s"),
+        ".data\nn: .long 7\n.text\nmain:\n    movq $3, %rax\n    ret\n",
+    )
+    .unwrap();
+    let ran = Command::new(env!("CARGO_BIN_EXE_lasm"))
+        .args(["dump", "t.s", "--arch", "x86-64", "--json"])
+        .args(["--show", "listing,ir,cfg,passes,data"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert!(ran.status.success(), "{ran:?}");
+    let stdout = String::from_utf8_lossy(&ran.stdout);
+    assert!(stdout.starts_with(r#"{"file":"t.s","arch":"x86-64","views":{"listing":[{"block":"0x80000000","label":"main","reason":"the program starts here","lines":[{"line":5,"text":"movq $3, %rax","luau":["#), "{stdout}");
+    for key in [
+        r#""ir":["#,
+        r#""cfg":["#,
+        r#""passes":["#,
+        r#""data":{"memory":["#,
+        r#""name":"n""#,
+    ] {
+        assert!(stdout.contains(key), "{key} in {stdout}");
+    }
+    assert!(stdout.ends_with("}}\n"), "{stdout}");
+}

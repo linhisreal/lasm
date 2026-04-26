@@ -13,6 +13,7 @@ fn call_results_are_typed_for_the_luau_solver() {
         sources: Vec::new(),
         labels: Vec::new(),
         taken: Vec::new(),
+        data_labels: Vec::new(),
         exit: Reg(10),
         blocks: vec![Block {
             addr: 0x8000_0000,
@@ -66,6 +67,7 @@ fn clock_calls_the_runtime() {
         sources: Vec::new(),
         labels: Vec::new(),
         taken: Vec::new(),
+        data_labels: Vec::new(),
         exit: Reg(10),
         blocks: vec![Block {
             addr: 0x8000_0000,

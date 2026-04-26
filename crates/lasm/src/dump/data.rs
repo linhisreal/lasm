@@ -1,0 +1,215 @@
+use std::fmt::Write;
+
+use lasm_ir::{Addr, Arch, DATA_BASE, Program, TEXT_BASE};
+
+use super::Dump;
+
+// Rows of a section's hexdump shown before the rest is summed up.
+const ROWS: usize = 32;
+const MEMORY: Addr = 1 << 20;
+const TLS: Addr = 64;
+
+fn size(n: Addr) -> String {
+    if n < 1024 || !n.is_multiple_of(1024) {
+        format!("{n} B")
+    } else if n.is_multiple_of(1 << 20) {
+        format!("{} MiB", n >> 20)
+    } else {
+        format!("{} KiB", n / 1024)
+    }
+}
+
+/// Each part of the address space: name, start, end (exclusive) and a note.
+pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'static str)> {
+    let image = DATA_BASE + program.data.len() as Addr;
+    let ro = &program.rodata;
+    let (data_end, ro_range) = if ro.is_empty() {
+        (image, None)
+    } else {
+        (ro.start, Some(ro.clone()))
+    };
+    let tls = if program.arch == Arch::X86_64 {
+        TLS.min(program.bss_size)
+    } else {
+        0
+    };
+    let bss_end = image + program.bss_size - tls;
+    let mut out = vec![(
+        "text",
+        TEXT_BASE,
+        TEXT_BASE + 4 * program.sources.len() as Addr,
+        "code; not in memory",
+    )];
+    out.push(("data", DATA_BASE, data_end, ""));
+    if let Some(r) = ro_range {
+        out.push(("rodata", r.start, r.end, "read-only"));
+    }
+    out.push(("bss", image, bss_end, "zero when the program starts"));
+    if tls > 0 {
+        out.push(("tls", bss_end, bss_end + tls, "what %fs:N reads"));
+    }
+    out
+}
+
+fn section_of(sections: &[(&'static str, Addr, Addr, &'static str)], at: Addr) -> &'static str {
+    (sections.iter())
+        .find(|(_, start, end, _)| (*start..*end).contains(&at))
+        .map_or("?", |(name, ..)| name)
+}
+
+fn hexdump(d: &Dump, out: &mut String, start: Addr, bytes: &[u8]) {
+    let labels = &d.program.data_labels;
+    let rows = bytes.len().div_ceil(16);
+    for row in 0..rows.min(ROWS) {
+        let at = start + 16 * row as Addr;
+        let chunk = &bytes[16 * row..(16 * row + 16).min(bytes.len())];
+        let hex: Vec<String> = chunk.iter().map(|b| format!("{b:02x}")).collect();
+        let text: String = (chunk.iter())
+            .map(|&b| {
+                if (0x20..0x7f).contains(&b) {
+                    b as char
+                } else {
+                    '.'
+                }
+            })
+            .collect();
+        let _ = writeln!(out, "  0x{at:08x}  {:47}  {text}", hex.join(" "));
+        let mut marks = String::new();
+        for (label_at, name) in labels.iter().filter(|(l, _)| (at..at + 16).contains(l)) {
+            let col = 14 + 3 * (label_at - at) as usize;
+            let pad = if marks.chars().count() < col {
+                " ".repeat(col - marks.chars().count())
+            } else if marks.is_empty() {
+                String::new()
+            } else {
+                " ".to_string()
+            };
+            marks.push_str(&pad);
+            marks.push_str(&format!("^ {name}"));
+        }
+        if !marks.is_empty() {
+            let _ = writeln!(out, "{}", d.paint(super::DIM, &marks));
+        }
+    }
+    if rows > ROWS {
+        let _ = writeln!(out, "  … {} more bytes", bytes.len() - 16 * ROWS);
+    }
+}
+
+/// Each data label: address, section, name and bytes up to the next label or the section's end.
+fn symbols(program: &Program) -> Vec<(Addr, &'static str, &str, Addr)> {
+    let sections = sections(program);
+    let labels = &program.data_labels;
+    (labels.iter().enumerate())
+        .map(|(k, (at, name))| {
+            let section = section_of(&sections, *at);
+            let end = (sections.iter())
+                .find(|(n, ..)| *n == section)
+                .map_or(*at, |(_, _, end, _)| *end);
+            let next = (labels[k + 1..].iter())
+                .map(|(a, _)| *a)
+                .find(|a| a > at && *a < end)
+                .unwrap_or(end);
+            (*at, section, name.as_str(), next - at)
+        })
+        .collect()
+}
+
+/// The memory map and symbols as a JSON object.
+pub(crate) fn json(d: &Dump) -> String {
+    use crate::json::quote;
+    let memory: Vec<String> = (sections(d.program).iter())
+        .map(|(name, start, end, note)| {
+            format!(
+                "{{\"name\":\"{name}\",\"start\":\"0x{start:08x}\",\"bytes\":{},\"note\":{}}}",
+                end - start,
+                quote(note)
+            )
+        })
+        .collect();
+    let symbols: Vec<String> = (symbols(d.program).iter())
+        .map(|(at, section, name, bytes)| {
+            format!(
+                "{{\"addr\":\"0x{at:08x}\",\"section\":\"{section}\",\"name\":{},\"bytes\":{bytes}}}",
+                quote(name)
+            )
+        })
+        .collect();
+    format!(
+        "{{\"memory\":[{}],\"symbols\":[{}]}}",
+        memory.join(","),
+        symbols.join(",")
+    )
+}
+
+/// The memory map, a hexdump of each part of the data image with its labels, and the data symbols.
+pub(crate) fn data(d: &Dump) -> String {
+    let program = d.program;
+    let sections = sections(program);
+    let mut out = String::from("Memory\n");
+    let width = sections
+        .iter()
+        .map(|(_, s, e, _)| size(e - s).len())
+        .max()
+        .unwrap_or(0);
+    for (name, start, end, note) in &sections {
+        let span = if end > start {
+            format!("0x{start:08x}–0x{:08x}", end - 1)
+        } else {
+            format!("0x{start:08x}{}", " ".repeat(11))
+        };
+        let row = format!("  {name:6}  {span}  {:>width$}  {note}", size(end - start));
+        let _ = writeln!(out, "{}", row.trim_end());
+    }
+    let note = format!(
+        "the stack pointer starts here, at the end of memory ({} by default)",
+        size(MEMORY)
+    );
+    let _ = writeln!(
+        out,
+        "  {:6}  0x{MEMORY:08x}{}  {:>width$}  {note}",
+        "stack",
+        " ".repeat(11),
+        ""
+    );
+    for (name, start, end, _) in &sections {
+        if !matches!(*name, "data" | "rodata") || end == start {
+            continue;
+        }
+        let bytes = &program.data[(start - DATA_BASE) as usize..(end - DATA_BASE) as usize];
+        let _ = writeln!(
+            out,
+            "\n{}",
+            d.paint(super::BOLD, &format!("{name}  {}", size(end - start)))
+        );
+        hexdump(d, &mut out, *start, bytes);
+    }
+    let symbols = symbols(program);
+    if !symbols.is_empty() {
+        out.push_str("\nSymbols\n");
+        let width = symbols
+            .iter()
+            .map(|(_, _, n, _)| n.chars().count())
+            .max()
+            .unwrap_or(0);
+        for (at, section, name, bytes) in symbols {
+            let row = format!("  0x{at:08x}  {section:6}  {name:width$}  {}", size(bytes));
+            let _ = writeln!(out, "{}", row.trim_end());
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dump::listing::tests::dump;
+
+    const DATA: &str = ".data\nmsg: .ascii \"hello, world\\n\"\ncount: .long 3\n.section .rodata\ntable: .quad 1, 2\n.bss\nbuf: .zero 32\n.text\nmain:\n    leaq msg(%rip), %rsi\n    ret\n";
+
+    #[test]
+    fn data_view() {
+        let program = lasm_x86::compile(DATA).unwrap();
+        insta::assert_snapshot!(data(&dump(&program)));
+    }
+}

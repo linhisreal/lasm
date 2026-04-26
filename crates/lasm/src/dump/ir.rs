@@ -4,17 +4,20 @@ use super::{Dump, listing::columns};
 
 /// The listing with the block's IR ops on the right instead of its Luau.
 pub(crate) fn ir(d: &Dump) -> String {
-    columns(d, &|b| {
-        let mut tag = None;
-        let mut lines = Vec::new();
-        for o in &b.ops {
-            match o {
-                Op::Source(i) => tag = Some(*i),
-                _ => lines.extend(op(d.program, o).map(|text| (tag, text))),
-            }
+    columns(d, &|b| ops(d.program, b))
+}
+
+/// A block's IR ops as lines tagged with their source index.
+pub(crate) fn ops(program: &Program, b: &lasm_ir::Block) -> lasm_codegen::Lines {
+    let mut tag = None;
+    let mut lines = Vec::new();
+    for o in &b.ops {
+        match o {
+            Op::Source(i) => tag = Some(*i),
+            _ => lines.extend(op(program, o).map(|text| (tag, text))),
         }
-        lines
-    })
+    }
+    lines
 }
 
 fn value(program: &Program, v: Value) -> String {

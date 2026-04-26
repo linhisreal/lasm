@@ -191,6 +191,7 @@ dependencies = [
  "anyhow",
  "clap",
  "insta",
+ "lasm-asm",
  "lasm-codegen",
  "lasm-ir",
  "lasm-riscv",

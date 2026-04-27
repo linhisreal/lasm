@@ -72,6 +72,27 @@ pub(crate) fn next(
     ops: &[Op],
     term: &Terminator,
 ) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for op in ops {
+        if let Op::Exit { target, .. } = op {
+            let shown = names.target(*target, at);
+            if !out.contains(&shown) {
+                out.push(shown);
+            }
+        }
+    }
+    out.push(ending(program, names, at, ops, term));
+    out.join(" or ")
+}
+
+/// Where a block goes once it runs to its end, ignoring early exits.
+pub(crate) fn ending(
+    program: &Program,
+    names: &Names,
+    at: Addr,
+    ops: &[Op],
+    term: &Terminator,
+) -> String {
     let name = |t: Addr| names.target(t, at);
     match *term {
         Terminator::Jump(t) | Terminator::Next(t) => name(t),
@@ -106,7 +127,6 @@ fn cut(text: &str, width: usize) -> String {
     short
 }
 
-// Drops a function's first and last line and turns its indent past the body's into two spaces a level.
 fn body(lines: &[(Option<u32>, String)]) -> Vec<(Option<u32>, String)> {
     let inner = &lines[1.min(lines.len())..lines.len().saturating_sub(1)];
     let depth = |l: &str| l.len() - l.trim_start_matches('\t').len();
@@ -157,6 +177,8 @@ pub(crate) fn shown(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> V
         let (k, n) = names.place(b.addr);
         let (owner, place) = if shown.is_empty() {
             ("startup", "lasm's own code".to_string())
+        } else if super::guard(program, &b.ops) {
+            (super::GUARD, "lasm's own code".to_string())
         } else {
             (owner, format!("block {k} of {n}"))
         };
@@ -318,6 +340,35 @@ pub(crate) mod tests {
             only: None,
             color: false,
         }
+    }
+
+    #[test]
+    fn next_names_early_exits() {
+        let src = "main:\n    beqz a0, z\n    li a0, 1\n    ret\nz:\n    li a0, 2\n    ret\n";
+        let mut program = lasm_riscv::compile(src).unwrap();
+        lasm_ir::opt::run(&mut program);
+        let text = listing(&dump(&program));
+        assert!(text.contains("next: z or returns"), "{text}");
+    }
+
+    #[test]
+    fn the_end_of_text_guard_is_not_part_of_a_function() {
+        let src = "main:\n    jne 1f\n    ret\n1:\n    call __stack_chk_fail\n";
+        let mut program = lasm_x86::compile(src).unwrap();
+        lasm_ir::opt::run(&mut program);
+        let d = dump(&program);
+        let blocks = shown(&d, &|_| Vec::new());
+        let owners: Vec<(&str, &str)> = (blocks.iter())
+            .map(|b| (b.owner.as_str(), b.place.as_str()))
+            .collect();
+        assert_eq!(
+            owners[..3],
+            [
+                ("main", "block 1 of 2"),
+                ("main", "block 2 of 2"),
+                ("end of .text", "lasm's own code")
+            ]
+        );
     }
 
     #[test]

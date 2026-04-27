@@ -21,7 +21,7 @@ lasm dump <INPUT> --arch <riscv|x86-64> [--show <views>] [--only <label>] [--no-
 ```
 
 - `--show` takes a comma-separated list of `listing`, `ir`, `cfg`, `cfg-dot`, `passes` and `data`, printed in that order. The default is `listing`. `listing-ir` is the same as `ir`.
-- `--only` keeps the blocks from a label to the next label, and every block of a loop one of them is in. It doesn't change `data`.
+- `--only` keeps the blocks from a label to the next label (for a function, the next one that is not a local label like `.L2` or `1:`), and every block of a loop one of them is in. It doesn't change `data`.
 - `--no-opt` shows the program before the cleanup passes.
 - `--json` prints the views as one JSON object on stdout.
 - A program that doesn't build gets the same report as `lasm build`.

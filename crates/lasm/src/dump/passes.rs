@@ -11,7 +11,6 @@ fn lines(program: &Program, b: &Block) -> Vec<String> {
     b.ops.iter().filter_map(|o| ir::op(program, o)).collect()
 }
 
-// The lines of `a` and `b` marked `-`, `+` or ` ` along their longest common subsequence.
 fn diff(a: &[String], b: &[String]) -> Vec<(char, String)> {
     let (n, m) = (a.len(), b.len());
     let mut keep = vec![vec![0u32; m + 1]; n + 1];

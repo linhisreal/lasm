@@ -4,7 +4,6 @@ use lasm_ir::{Addr, Arch, DATA_BASE, Program, TEXT_BASE};
 
 use super::Dump;
 
-// Rows of a section's hexdump shown before the rest is summed up.
 const ROWS: usize = 32;
 const MEMORY: Addr = 1 << 20;
 const TLS: Addr = 64;
@@ -75,7 +74,10 @@ fn hexdump(d: &Dump, out: &mut String, start: Addr, bytes: &[u8]) {
             .collect();
         let _ = writeln!(out, "  0x{at:08x}  {:47}  {text}", hex.join(" "));
         let mut marks = String::new();
-        for (label_at, name) in labels.iter().filter(|(l, _)| (at..at + 16).contains(l)) {
+        for (label_at, name) in labels
+            .iter()
+            .filter(|(l, _)| (at..at + 16).contains(l) && *l < start + bytes.len() as Addr)
+        {
             let col = 14 + 3 * (label_at - at) as usize;
             let pad = if marks.chars().count() < col {
                 " ".repeat(col - marks.chars().count())
@@ -206,6 +208,21 @@ mod tests {
     use crate::dump::listing::tests::dump;
 
     const DATA: &str = ".data\nmsg: .ascii \"hello, world\\n\"\ncount: .long 3\n.section .rodata\ntable: .quad 1, 2\n.bss\nbuf: .zero 32\n.text\nmain:\n    leaq msg(%rip), %rsi\n    ret\n";
+
+    #[test]
+    fn hexdump_marks_only_labels_in_its_bytes() {
+        let program =
+            lasm_riscv::compile(".data\nx: .word 7\n.bss\ny: .space 4\n.text\nmain:\n    ret\n")
+                .unwrap();
+        let mut out = String::new();
+        hexdump(
+            &crate::dump::listing::tests::dump(&program),
+            &mut out,
+            0x1000,
+            &[7, 0, 0, 0],
+        );
+        assert!(!out.contains("^ y"), "{out}");
+    }
 
     #[test]
     fn data_view() {

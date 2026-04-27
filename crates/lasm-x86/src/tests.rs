@@ -2148,3 +2148,33 @@ fn every_program_passes_the_checker() {
         lasm_ir::check::check(&p).unwrap_or_else(|e| panic!("{name}: {e}"));
     }
 }
+
+fn note(instr: &str) -> Option<String> {
+    let p = compile(&format!("main:\n{instr}\nret\nf:\nret\n.data\nx: .quad 0")).unwrap();
+    p.sources[instr.lines().count() - 1].note.clone()
+}
+
+#[test]
+fn instructions_are_described() {
+    for (instr, want) in [
+        ("addq %rsi, %rax", "rax += rsi; sets CF ZF SF OF"),
+        ("movq %rdx, %rax", "rax = rdx"),
+        ("movl $1, %eax", "eax = 1"),
+        ("cmpl $3, %eax", "compare eax with 3"),
+        ("xorl %eax, %eax", "eax = 0"),
+        ("leaq -8(%rbp,%rcx,4), %rdi", "rdi = &[rbp + rcx*4 - 8]"),
+        ("movq x(%rip), %rax", "rax = [x]"),
+        ("movb %ah, (%rdi)", "[rdi] = ah"),
+        ("call f", "call f"),
+        ("cmpq %rcx, %rax\njle f", "if less or equal goto f"),
+        ("cmpq %rcx, %rax\nsete %al", "al = equal"),
+        ("pushq %rbp", "push rbp"),
+        ("ret", "return"),
+        ("addsd %xmm1, %xmm0", "xmm0 += xmm1 (f64)"),
+        ("mulss %xmm2, %xmm3", "xmm3 *= xmm2 (f32)"),
+        ("shrq $3, %r8", "r8 >>= 3"),
+    ] {
+        assert_eq!(note(instr).as_deref(), Some(want), "{instr}");
+    }
+    assert_eq!(note("pshufb %xmm1, %xmm0"), None);
+}

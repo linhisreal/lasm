@@ -29,10 +29,15 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
     let mut builder = BlockBuilder::default();
     let lines: Vec<&str> = src.lines().collect();
     let mut sources = Vec::new();
+    let mut labels = Vec::new();
 
     for item in items {
         match &item.kind {
-            ItemKind::Label(_) => {}
+            ItemKind::Label(name) => {
+                if section == Section::Text {
+                    labels.push((pc, shown_label(name)));
+                }
+            }
             ItemKind::Directive { name, args } => {
                 if let Some(next) = section_switch(name, args) {
                     section = next;
@@ -98,8 +103,13 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
             })
             .collect(),
         sources,
+        labels,
         exit: Reg(10),
     })
+}
+
+fn shown_label(name: &str) -> String {
+    name.split_once('#').map_or(name, |(n, _)| n).to_string()
 }
 
 // Numeric labels (`1:`) can repeat, so each definition gets a unique name and every `1b`/`1f`
@@ -1113,6 +1123,18 @@ mod tests {
         assert_eq!(names[31], "t6");
         assert_eq!(p.slots.len(), 32);
         assert_eq!(p.exit, Reg(10));
+    }
+
+    #[test]
+    fn text_labels_are_recorded() {
+        let p = compile(".data\nx: .word 1\n.text\nmain:\nnop\n1: j 1b").unwrap();
+        assert_eq!(
+            p.labels,
+            [
+                (0x8000_0000, "main".to_string()),
+                (0x8000_0004, "1".to_string())
+            ]
+        );
     }
 
     #[test]

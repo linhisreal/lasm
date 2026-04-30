@@ -115,7 +115,102 @@ local function debugState(): Dump.State
 	}
 end
 
+local function has(text: string, part: string)
+	expect.eq(string.find(text, part, 1, true) ~= nil, true, `{part}\n--- in ---\n{text}`)
+end
+
+local function divideProgram(): Runtime.Program
+	local program = debugFib()
+	local debug = program.debug :: Dump.Debug
+	local names = debug.names :: { [number]: string }
+	names[2], names[4] = "rcx", "rdx"
+	debug.divides = { [0x80000058] = { dividend = { 4, 0 }, divisor = 2, set = 32 } }
+	debug.floats = { [0x80000058] = { bits = 64, args = { 32, 36 } } }
+	return program
+end
+
 return {
+	divide_by_zero_why_names_the_divisor = function()
+		local trap: Dump.Trap = {
+			kind = "divide",
+			dividend = "0x7",
+			divisor = "0x0",
+			signed = false,
+			bits = 32,
+			message = "lasm: divide error: 0x7 / 0x0, unsigned 32-bit quotient",
+		}
+		local text = Dump.crash(divideProgram(), 0x80000054, trap, debugState(), 0x100000)
+		has(text, "What happened\n  Divided by zero.\n")
+		has(
+			text,
+			table.concat({
+				"Why",
+				"  The divisor is 0:",
+				"",
+				"      rdx:rax  0x7  the dividend",
+				"    ÷ rcx      0x0  the divisor, set on line 32",
+				"",
+			}, "\n")
+		)
+	end,
+
+	divide_overflow_says_how_to_clear_the_high_half = function()
+		local trap: Dump.Trap = {
+			kind = "divide",
+			dividend = "0x100000000",
+			divisor = "0x1",
+			signed = false,
+			bits = 32,
+			message = "lasm: divide error: 0x100000000 / 0x1, unsigned 32-bit quotient",
+		}
+		local text = Dump.crash(divideProgram(), 0x80000054, trap, debugState(), 0x100000)
+		has(text, "What happened\n  The quotient doesn't fit in 32 bits.\n")
+		has(text, "  The quotient of an unsigned divide doesn't fit in 32 bits:\n")
+		has(
+			text,
+			"  Likely fix: the dividend's high half, edx, isn't 0; clear it with xorl %edx, %edx before an unsigned divide.\n"
+		)
+		local signed: Dump.Trap = {
+			kind = "divide",
+			dividend = "0x500000000000000007",
+			divisor = "0x2",
+			signed = true,
+			bits = 64,
+			message = "",
+		}
+		has(
+			Dump.crash(fib(true), 0x80000054, signed, nil, 0x100000),
+			"  Likely fix: rdx isn't the sign of rax; set it with cqto before a signed divide.\n"
+		)
+	end,
+
+	float_exception_why_shows_mxcsr_and_operands = function()
+		local trap: Dump.Trap = {
+			kind = "float",
+			exceptions = { "ZE" },
+			message = "lasm: floating-point exception: ZE",
+		}
+		local state = debugState()
+		state.regs[102] = bit32.bxor(0x1D80, 0x1F80)
+		local text = Dump.crash(divideProgram(), 0x80000054, trap, state, 0x100000)
+		has(
+			text,
+			"What happened\n  A floating-point divide by zero (ZE) happened, and the program unmasked it.\n"
+		)
+		has(
+			text,
+			table.concat({
+				"Why",
+				"  MXCSR is 0x1d80, which unmasks ZE. The operands:",
+				"",
+				"    xmm0  1.5  0x3ff8000000000000",
+				"    xmm1  0    0x0000000000000000",
+				"",
+				"  Likely fix: check the divisor isn't 0 first, or mask ZE again by setting bit 9 of MXCSR.",
+			}, "\n")
+		)
+	end,
+
 	crash_debug_why_and_path = function()
 		local trap: Dump.Trap = {
 			kind = "outOfBounds",

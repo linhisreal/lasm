@@ -1,0 +1,32 @@
+✕ float.s crashed  x86-64 · debug build
+
+What happened
+  A floating-point divide by zero (ZE) happened, and the program unmasked it.
+
+Where
+  line 10, in main
+
+      9 │ xorpd %xmm1, %xmm1
+  ▶  10 │ divsd %xmm1, %xmm0
+     11 │ ret
+
+Why
+  MXCSR is 0x1d80, which unmasks ZE. The operands:
+
+    xmm0  1.5  0x3ff8000000000000
+    xmm1  0    0x0000000000000000
+
+  Likely fix: check the divisor isn't 0 first, or mask ZE again by setting bit 9 of MXCSR.
+
+How it got there
+  main   line 10   crashed
+
+Registers  nonzero only
+  rsp  0xffff8      stack
+
+Float registers
+  xmm0  1.5
+
+0 blocks ran
+
+lasm: floating-point exception: ZE (float.s:10, main)

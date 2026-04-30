@@ -75,6 +75,10 @@ return {
 			[0x8000000C] = { base = 14, offset = 23 },
 			[0x80000010] = { base = 12, offset = 0, set = 6 },
 		},
+		divides = {
+		},
+		floats = {
+		},
 		lines = {
 			[0x80000000] = { 2, 3 },
 			[0x80000008] = { 4, 4 },

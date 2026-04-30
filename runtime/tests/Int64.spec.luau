@@ -68,6 +68,20 @@ return {
 			Int64.divs(0, 0x80000000, MAX, MAX, MAX, MAX, 64)
 		end, "lasm: divide error")
 	end,
+	divideErrorsSayTheValues = function()
+		expect.errors(function()
+			Int64.divu(5, 0, 0, 0, 0, 0, 64)
+		end, "lasm: divide error: 0x5 / 0x0, unsigned 64-bit quotient")
+		expect.errors(function()
+			Int64.divs(0, 1, 0, 0, 1, 0, 32)
+		end, "lasm: divide error: 0x100000000 / 0x1, signed 32-bit quotient")
+		expect.errors(
+			function()
+				Int64.divs(0, 0x80000000, MAX, MAX, MAX, MAX, 64)
+			end,
+			"lasm: divide error: 0xffffffffffffffff8000000000000000 / 0xffffffffffffffff, signed 64-bit quotient"
+		)
+	end,
 	shifts64 = function()
 		words("shl 63", { 0, 0x80000000 }, Int64.shl(1, 0, 63, 64))
 		words("shl 4", { 0x10, 0xF }, Int64.shl(0xF0000001, 0, 4, 64))

@@ -652,7 +652,7 @@ fn unmasked_exception_stops_the_program() {
     let body = format!("{}{}divsd %xmm1, %xmm0\n", set_sd(0, 1.0), set_sd(1, 0.0));
     let err = run(&format!("main:\n{}\nret", mxcsr_program(0x1D80, &body)))
         .expect_err("divide by zero traps");
-    assert!(err.contains("floating-point exception"), "{err}");
+    assert!(err.ends_with("lasm: floating-point exception: ZE"), "{err}");
     assert_eq!(
         ok(&mxcsr_program(0x1D80, &set_sd(0, 1.0))).reg64(RBX) & 0x3F,
         0

@@ -2,6 +2,7 @@
 
 - Each block is a Luau function keyed by its address, and returns the address to run next.
 - Registers are unsigned 32-bit numbers in Luau locals. x86-64 registers are two words, low first.
+- A divide that traps raises `lasm: divide error: <dividend> / <divisor>, <signed|unsigned> <bits>-bit quotient`, in hex. An unmasked float exception raises `lasm: floating-point exception: <codes>`, from IE DE ZE OE UE PE.
 - Memory is one 1 MiB `buffer`. Data starts at `0x1000`, code at `0x80000000` (not in memory). Accesses below `0x1000` or past the end trap. x86-64 `.rodata` is read-only.
 - Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64.
 - Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. Integer vector ops call `Simd` and 64-bit math calls `Int64`.
@@ -9,7 +10,7 @@
 - Each module carries a `debug` table: the file name, each block's first and last source line, the source text (left out with `--no-comments`) and the text labels. Generated code never reads it; crash dumps do.
 - When a program traps, `Runtime.run` passes a crash dump to `report(text)` if you gave one, then raises a short error that ends with the file, lines and label, such as `(fib.s:32-35, print_u64)`. `maxTurns` stops a program after that many blocks.
 - `syscalls(text)` in the run options gets one line per system call, and the result has `turns`, `yields`, `written` (bytes printed) and `from` (the block the program ended in) next to `exitCode`.
-- A `--debug` build keeps every register in `r`, sets `rt.position()` to the running instruction, and adds `build = "debug"`, `source` (address → line), `calls` (addresses of call instructions), `roles`, `names` (a register's first slot → its name) and `accesses` (address → `{ base, index, scale, offset, set }`) to `debug`. It skips the optimizer and loop regions, so the runtime sees every call. Its crash dump names the exact line and adds Why, How it got there and the registers.
+- A `--debug` build keeps every register in `r`, sets `rt.position()` to the running instruction, and adds `build = "debug"`, `source` (address → line), `calls` (addresses of call instructions), `roles`, `names` (a register's first slot → its name) `accesses` (address → `{ base, index, scale, offset, set }`), `divides` (address → `{ dividend, divisor, set }`, register slots) and `floats` (address → `{ bits, args }`, the operand registers' first slots) to `debug`. It skips the optimizer and loop regions, so the runtime sees every call. Its crash dump names the exact line and adds Why, How it got there and the registers.
 
 ## Syscalls
 

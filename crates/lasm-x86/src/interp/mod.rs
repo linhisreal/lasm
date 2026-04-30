@@ -204,7 +204,12 @@ fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
             let n = pair(a[0], a[1]) as u128 | (pair(a[2], a[3]) as u128) << 64;
             let d = pair(a[4], a[5]);
             let bits = a[6];
-            let err = || "lasm: divide error".to_string();
+            let kind = if op == WideOp::DivU {
+                "unsigned"
+            } else {
+                "signed"
+            };
+            let err = || format!("lasm: divide error: {n:#x} / {d:#x}, {kind} {bits}-bit quotient");
             let (q, r) = if op == WideOp::DivU {
                 let d = d as u128;
                 if d == 0 || (n / d) >> bits != 0 {

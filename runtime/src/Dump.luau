@@ -15,6 +15,13 @@ export type Trap = {
 	size: number?,
 	store: boolean?,
 	number: number?,
+	-- A divide error's operands in hex, from its message.
+	dividend: string?,
+	divisor: string?,
+	signed: boolean?,
+	bits: number?,
+	-- The unmasked float exceptions raised, as IE DE ZE OE UE PE.
+	exceptions: { string }?,
 	message: string,
 }
 
@@ -32,6 +39,8 @@ export type Debug = {
 	names: { [number]: string }?,
 	accesses: { [number]: Access }?,
 	calls: { [number]: boolean }?,
+	divides: { [number]: { dividend: { number }, divisor: number?, set: number? } }?,
+	floats: { [number]: { bits: number, args: { number } } }?,
 }
 
 -- Calls from one caller to one function in a row: the call's line, how many, the first call's
@@ -87,6 +96,15 @@ local function verb(trap: Trap): string
 	return "accessed"
 end
 
+local EXCEPTIONS: { [string]: { name: string, bit: number } } = {
+	IE = { name = "invalid operation", bit = 7 },
+	DE = { name = "denormal operand", bit = 8 },
+	ZE = { name = "divide by zero", bit = 9 },
+	OE = { name = "overflow", bit = 10 },
+	UE = { name = "underflow", bit = 11 },
+	PE = { name = "inexact result", bit = 12 },
+}
+
 local function happened(trap: Trap, memorySize: number, short: boolean): string
 	local kind = trap.kind
 	if kind == "outOfBounds" then
@@ -111,8 +129,20 @@ local function happened(trap: Trap, memorySize: number, short: boolean): string
 	elseif kind == "badJump" then
 		return `The program jumped to {hex(trap.addr or 0)}, which isn't code.`
 	elseif kind == "divide" then
+		if trap.divisor == "0x0" then
+			return "Divided by zero."
+		elseif trap.bits then
+			return `The quotient doesn't fit in {trap.bits} bits.`
+		end
 		return "Divided by zero, or the result didn't fit."
 	elseif kind == "float" then
+		local raised = {}
+		for _, code in trap.exceptions or {} do
+			table.insert(raised, `{EXCEPTIONS[code].name} ({code})`)
+		end
+		if #raised > 0 then
+			return `A floating-point {table.concat(raised, " and ")} happened, and the program unmasked it.`
+		end
 		return "A floating-point exception the program unmasked happened."
 	elseif kind == "syscall" then
 		return `The program made system call {trap.number or 0}, which lasm doesn't have.`
@@ -245,9 +275,92 @@ local function source(debug: Debug, add: (string) -> (), first: number, last: nu
 	end
 end
 
+local function divideWhy(program: Program, trap: Trap, state: State): { string }?
+	local debug = program.debug :: Debug
+	local dividend, divisor = trap.dividend, trap.divisor
+	if not dividend or not divisor then
+		return nil
+	end
+	local names = debug.names or {}
+	local info = debug.divides and state.pos and debug.divides[state.pos]
+	local parts = {}
+	for _, slot in if info then info.dividend else {} do
+		table.insert(parts, names[slot] or `r{slot}`)
+	end
+	local top = if #parts > 0 then table.concat(parts, ":") else "dividend"
+	local below = if info and info.divisor
+		then names[info.divisor] or `r{info.divisor}`
+		else "divisor"
+	local what = "the divisor"
+	if info and info.divisor and info.set then
+		what ..= `, set on line {info.set}`
+	elseif not (info and info.divisor) then
+		what ..= ", from memory or an immediate"
+	end
+	local left = math.max(width(top), width(below))
+	local right = math.max(#dividend, #divisor)
+	local heading = if divisor == "0x0"
+		then "The divisor is 0:"
+		else `The quotient of an {if trap.signed then "signed" else "unsigned"} divide doesn't fit in {trap.bits or 0} bits:`
+	return {
+		`  {heading}`,
+		"",
+		`      {pad(top, left)}  {pad(dividend, right)}  the dividend`,
+		`    ÷ {pad(below, left)}  {pad(divisor, right)}  {what}`,
+	}
+end
+
+local function floatWhy(program: Program, trap: Trap, state: State): { string }?
+	local debug = program.debug :: Debug
+	local codes = trap.exceptions
+	if not codes or #codes == 0 then
+		return nil
+	end
+	local info = debug.floats and state.pos and debug.floats[state.pos]
+	local names: { [number]: string } = debug.names or {}
+	local size = if info then info.bits else 64
+	local rows: { { string } } = {}
+	for _, slot in if info then info.args else {} do
+		local lo, hi = state.regs[slot] or 0, state.regs[slot + 1] or 0
+		local b = buffer.create(8)
+		buffer.writeu32(b, 0, lo)
+		buffer.writeu32(b, 4, hi)
+		local value: number = if size == 32 then buffer.readf32(b, 0) else buffer.readf64(b, 0)
+		local bits: string = if size == 32
+			then string.format("0x%08x", lo)
+			else string.format("0x%08x%08x", hi, lo)
+		table.insert(rows, { names[slot] or `r{slot}`, tostring(value), bits })
+	end
+	local heading = ""
+	if program.arch == "x86_64" then
+		local mxcsr = bit32.bxor(state.regs[102] or 0, 0x1F80)
+		heading =
+			`MXCSR is {string.format("0x%04x", mxcsr)}, which unmasks {table.concat(codes, " ")}.`
+	end
+	if #rows > 0 then
+		heading = if heading == "" then "The operands:" else `{heading} The operands:`
+	end
+	if heading == "" then
+		return nil
+	end
+	local out = { `  {heading}` }
+	if #rows > 0 then
+		table.insert(out, "")
+		for _, line in columns(rows, 2, 2) do
+			table.insert(out, `  {line}`)
+		end
+	end
+	return out
+end
+
 local function why(program: Program, trap: Trap, state: State, memorySize: number): { string }?
 	local debug = program.debug :: Debug
 	local kind = trap.kind
+	if kind == "divide" then
+		return divideWhy(program, trap, state)
+	elseif kind == "float" then
+		return floatWhy(program, trap, state)
+	end
 	if kind ~= "outOfBounds" and kind ~= "belowData" and kind ~= "readOnly" then
 		return nil
 	end
@@ -457,6 +570,42 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 		return `the offset. {baseName} already points into {into}.`
 	elseif kind == "badJump" and addr >= 0x400000 and addr < 0x80000000 then
 		return "this looks like a native ELF address; lasm's code starts at 0x80000000."
+	elseif
+		kind == "divide"
+		and program.arch == "x86_64"
+		and trap.dividend
+		and trap.divisor ~= "0x0"
+	then
+		local bits = trap.bits or 0
+		if bits ~= 32 and bits ~= 64 then
+			return nil
+		end
+		local digits = string.rep("0", 32 - #trap.dividend + 2) .. string.sub(trap.dividend, 3)
+		local size = bits // 4
+		local high = string.sub(digits, 33 - 2 * size, 32 - size)
+		local low = string.sub(digits, 33 - size)
+		local hi, lo = if bits == 64 then "rdx" else "edx", if bits == 64 then "rax" else "eax"
+		if not trap.signed and string.find(high, "^0+$") == nil then
+			return `the dividend's high half, {hi}, isn't 0; clear it with xorl %edx, %edx before an unsigned divide.`
+		end
+		local negative = tonumber(string.sub(low, 1, 1), 16) :: number >= 8
+		local sign = string.rep(if negative then "f" else "0", size)
+		if trap.signed and high ~= sign then
+			local op = if bits == 64 then "cqto" else "cltd"
+			return `{hi} isn't the sign of {lo}; set it with {op} before a signed divide.`
+		end
+	elseif
+		kind == "float"
+		and program.arch == "x86_64"
+		and trap.exceptions
+		and #trap.exceptions > 0
+	then
+		local code = trap.exceptions[1]
+		local mask = `mask {code} again by setting bit {EXCEPTIONS[code].bit} of MXCSR.`
+		if code == "ZE" then
+			return `check the divisor isn't 0 first, or {mask}`
+		end
+		return `check the operands first, or {mask}`
 	elseif kind == "syscall" then
 		local name = (MISSING[program.arch] or {})[trap.number or -1]
 		if name then

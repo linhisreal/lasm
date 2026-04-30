@@ -477,6 +477,37 @@ return {
 		expect.eq(dump ~= nil and string.find(dump, "✕ a.s crashed", 1, true) == 1, true, dump)
 	end,
 
+	divide_and_float_errors_reach_the_dump_with_their_values = function()
+		local function crash(message: string): string
+			local p = x86(function()
+				return {
+					[ENTRY] = function()
+						error(message, 0)
+					end,
+				}
+			end)
+			p.debug =
+				{ file = "a.s", lines = { [ENTRY] = { 3, 4 } }, labels = { [ENTRY] = "main" } }
+			local dump = ""
+			pcall(Runtime.run, p, {
+				report = function(text)
+					dump = text
+				end,
+			})
+			return dump
+		end
+		local zero = crash("lasm: divide error: 0x7 / 0x0, unsigned 32-bit quotient")
+		expect.eq(string.find(zero, "\n  Divided by zero.\n", 1, true) ~= nil, true, zero)
+		local wide = crash("lasm: divide error: 0x100000000 / 0x1, unsigned 32-bit quotient")
+		expect.eq(string.find(wide, "edx, isn't 0", 1, true) ~= nil, true, wide)
+		local float = crash("lasm: floating-point exception: ZE OE")
+		expect.eq(
+			string.find(float, "divide by zero (ZE) and overflow (OE) happened", 1, true) ~= nil,
+			true,
+			float
+		)
+	end,
+
 	no_debug_keeps_old_message = function()
 		expect.errors(function()
 			Runtime.run(program(function(_, m, _, rt)

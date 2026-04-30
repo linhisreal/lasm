@@ -85,9 +85,22 @@ end
 
 local function classify(message: string): Dump.Trap
 	if string.find(message, "lasm: divide error", 1, true) then
-		return { kind = "divide", message = message }
+		local dividend, divisor, kind, bits =
+			string.match(message, "divide error: (0x%x+) / (0x%x+), (%a+) (%d+)%-bit quotient")
+		return {
+			kind = "divide",
+			dividend = dividend,
+			divisor = divisor,
+			signed = if kind then kind == "signed" else nil,
+			bits = tonumber(bits),
+			message = message,
+		}
 	elseif string.find(message, "lasm: floating-point exception", 1, true) then
-		return { kind = "float", message = message }
+		local exceptions = {}
+		for code in string.gmatch(string.match(message, "exception: ([%u ]+)") or "", "%u%u") do
+			table.insert(exceptions, code)
+		end
+		return { kind = "float", exceptions = exceptions, message = message }
 	end
 	local number = string.match(message, "lasm: unknown syscall (%d+)")
 	if number then

@@ -495,10 +495,16 @@ fn divide_matches_x86() {
 fn quotient_overflow_traps() {
     let err =
         run("main:\nmovl $0, %eax\nmovl $1, %edx\nmovl $1, %ecx\ndivl %ecx\nret").unwrap_err();
-    assert!(err.contains("divide error"), "{err}");
+    assert_eq!(
+        err,
+        "lasm: divide error: 0x100000000 / 0x1, unsigned 32-bit quotient"
+    );
     let err =
         run("main:\nxorl %edx, %edx\nmovq $5, %rax\nxorl %ecx, %ecx\ndivq %rcx\nret").unwrap_err();
-    assert!(err.contains("divide error"), "{err}");
+    assert_eq!(
+        err,
+        "lasm: divide error: 0x5 / 0x0, unsigned 64-bit quotient"
+    );
 }
 
 #[test]

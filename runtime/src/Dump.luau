@@ -281,16 +281,21 @@ local function divideWhy(program: Program, trap: Trap, state: State): { string }
 	if not dividend or not divisor then
 		return nil
 	end
-	local names = debug.names or {}
+	local names: { [number]: string } = debug.names or {}
 	local info = debug.divides and state.pos and debug.divides[state.pos]
+	local function name(slot: number): string
+		local full = names[slot] or `r{slot}`
+		if program.arch ~= "x86_64" or trap.bits ~= 32 or slot >= 32 then
+			return full
+		end
+		return if string.find(full, "^r%d") then `{full}d` else (string.gsub(full, "^r", "e"))
+	end
 	local parts = {}
 	for _, slot in if info then info.dividend else {} do
-		table.insert(parts, names[slot] or `r{slot}`)
+		table.insert(parts, name(slot))
 	end
 	local top = if #parts > 0 then table.concat(parts, ":") else "dividend"
-	local below = if info and info.divisor
-		then names[info.divisor] or `r{info.divisor}`
-		else "divisor"
+	local below = if info and info.divisor then name(info.divisor) else "divisor"
 	local what = "the divisor"
 	if info and info.divisor and info.set then
 		what ..= `, set on line {info.set}`

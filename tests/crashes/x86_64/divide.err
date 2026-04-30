@@ -13,8 +13,8 @@ Where
 Why
   The quotient of an unsigned divide doesn't fit in 32 bits:
 
-      rdx:rax  0x100000007  the dividend
-    ÷ rcx      0x1          the divisor, set on line 5
+      edx:eax  0x100000007  the dividend
+    ÷ ecx      0x1          the divisor, set on line 5
 
   Likely fix: the dividend's high half, edx, isn't 0; clear it with xorl %edx, %edx before an unsigned divide.
 

@@ -160,6 +160,8 @@ pub(crate) struct Shown {
     pub(crate) preamble: Vec<String>,
     /// Each source line: its number (0 for the prelude), text and code.
     pub(crate) rows: Vec<(u32, String, Vec<String>)>,
+    /// Code after the last source line that belongs to none, such as a loop's close.
+    pub(crate) closing: Vec<String>,
     pub(crate) next: String,
     pub(crate) built_in: bool,
 }
@@ -203,7 +205,16 @@ pub(crate) fn shown(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> V
             place,
             reason: reasons[&b.addr].clone(),
             preamble: (lines.iter())
-                .filter(|(t, _)| t.is_none())
+                .take_while(|(t, _)| t.is_none())
+                .map(|(_, l)| l.clone())
+                .collect(),
+            closing: (lines.iter())
+                .skip(
+                    lines
+                        .iter()
+                        .rposition(|(t, _)| t.is_some())
+                        .map_or(lines.len(), |i| i + 1),
+                )
                 .map(|(_, l)| l.clone())
                 .collect(),
             rows,
@@ -252,6 +263,9 @@ pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) ->
                 let _ = writeln!(out, "        │ {blank} │ {more}");
             }
         }
+        for line in &b.closing {
+            let _ = writeln!(out, "        │ {blank} │ {line}");
+        }
         let _ = writeln!(
             out,
             "        {}",
@@ -286,11 +300,13 @@ pub(crate) fn columns_json(
                 })
                 .collect();
             format!(
-                "{{\"block\":\"0x{:08x}\",\"label\":{},\"reason\":{},\"lines\":[{}],\"next\":{}}}",
+                "{{\"block\":\"0x{:08x}\",\"label\":{},\"reason\":{},\"preamble\":{},\"lines\":[{}],\"closing\":{},\"next\":{}}}",
                 b.at,
                 quote(&b.owner),
                 quote(&b.reason),
+                strings(&b.preamble),
                 rows.join(","),
+                strings(&b.closing),
                 quote(&b.next)
             )
         })
@@ -311,15 +327,27 @@ pub(crate) fn luau(d: &Dump) -> impl Fn(&Block) -> lasm_codegen::Lines {
             .map(|(at, lines)| (at, body(&lines)))
             .collect();
     move |b: &Block| {
-        if let Some((_, lines)) = functions.iter().find(|(at, _)| *at == b.addr) {
-            return lines.clone();
-        }
         let shown = sources(&b.ops);
         let mine = |(t, _): &(Option<u32>, String)| t.is_some_and(|t| shown.contains(&t));
-        (functions.iter())
-            .find(|(_, lines)| lines.iter().any(mine))
-            .map(|(_, lines)| lines.iter().filter(|l| mine(l)).cloned().collect())
-            .unwrap_or_default()
+        let Some((at, lines)) =
+            (functions.iter()).find(|(at, lines)| *at == b.addr || lines.iter().any(mine))
+        else {
+            return Vec::new();
+        };
+        let end = lines
+            .iter()
+            .rposition(|(t, _)| t.is_some())
+            .map_or(0, |i| i + 1);
+        let last = lines[..end].last().is_some_and(mine);
+        let mut out: Vec<_> = if *at == b.addr {
+            lines[..end].to_vec()
+        } else {
+            lines[..end].iter().filter(|l| mine(l)).cloned().collect()
+        };
+        if last || end == 0 {
+            out.extend_from_slice(&lines[end..]);
+        }
+        out
     }
 }
 
@@ -368,6 +396,23 @@ pub(crate) mod tests {
                 ("main", "block 2 of 2"),
                 ("end of .text", "lasm's own code")
             ]
+        );
+    }
+
+    #[test]
+    fn a_loop_region_closing_lines_belong_to_no_source_line() {
+        let src = "main:\n    li t0, 3\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+        let mut program = lasm_riscv::compile(src).unwrap();
+        lasm_ir::opt::run(&mut program);
+        let d = dump(&program);
+        let blocks = shown(&d, &luau(&d));
+        let last = blocks.iter().find(|b| b.owner == "next").unwrap();
+        let (_, _, code) = last.rows.last().unwrap();
+        assert!(!code.iter().any(|l| l.contains("return pc")), "{code:?}");
+        assert!(
+            last.closing.iter().any(|l| l.contains("return pc, 64")),
+            "{:?}",
+            last.closing
         );
     }
 

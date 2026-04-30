@@ -446,6 +446,9 @@ impl Emitter {
                 chain.push_str(arm);
             }
         }
+        if self.marks {
+            let _ = writeln!(chain, "{}-", crate::emitter::MARK);
+        }
         let after = self.unload();
         let region = format!(
             "\t\t\tfunction(start: number): (number?, number)\n{before}\t\t\t\tlocal pc = start\n\t\t\t\tfor turn = 1, {LOOP_BUDGET} do\n{chain}\t\t\t\t\tend\n\t\t\t\tend\n{after}\t\t\t\treturn pc, {LOOP_BUDGET}\n\t\t\tend,\n"

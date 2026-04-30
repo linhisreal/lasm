@@ -117,6 +117,16 @@ fn symbols(program: &Program) -> Vec<(Addr, &'static str, &str, Addr)> {
         .collect()
 }
 
+fn uses(program: &Program, name: &str) -> Vec<u32> {
+    let word = |c: char| c.is_alphanumeric() || "_.$".contains(c);
+    let mut lines: Vec<u32> = (program.sources.iter())
+        .filter(|s| s.line > 0 && s.text.split(|c| !word(c)).any(|w| w == name))
+        .map(|s| s.line)
+        .collect();
+    lines.dedup();
+    lines
+}
+
 /// The memory map and symbols as a JSON object.
 pub(crate) fn json(d: &Dump) -> String {
     use crate::json::quote;
@@ -132,8 +142,12 @@ pub(crate) fn json(d: &Dump) -> String {
     let symbols: Vec<String> = (symbols(d.program).iter())
         .map(|(at, section, name, bytes)| {
             format!(
-                "{{\"addr\":\"0x{at:08x}\",\"section\":\"{section}\",\"name\":{},\"bytes\":{bytes}}}",
-                quote(name)
+                "{{\"addr\":\"0x{at:08x}\",\"section\":\"{section}\",\"name\":{},\"bytes\":{bytes},\"lines\":[{}]}}",
+                quote(name),
+                (uses(d.program, name).iter())
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
             )
         })
         .collect();
@@ -195,7 +209,17 @@ pub(crate) fn data(d: &Dump) -> String {
             .max()
             .unwrap_or(0);
         for (at, section, name, bytes) in symbols {
-            let row = format!("  0x{at:08x}  {section:6}  {name:width$}  {}", size(bytes));
+            let lines: Vec<String> = (uses(d.program, name).iter()).map(u32::to_string).collect();
+            let used = match lines.len() {
+                0 => String::new(),
+                1 => format!("used on line {}", lines[0]),
+                n if n > 8 => format!("used on lines {}, …", lines[..8].join(", ")),
+                _ => format!("used on lines {}", lines.join(", ")),
+            };
+            let row = format!(
+                "  0x{at:08x}  {section:6}  {name:width$}  {:6}  {used}",
+                size(bytes)
+            );
             let _ = writeln!(out, "{}", row.trim_end());
         }
     }
@@ -222,6 +246,17 @@ mod tests {
             &[7, 0, 0, 0],
         );
         assert!(!out.contains("^ y"), "{out}");
+    }
+
+    #[test]
+    fn symbols_say_where_they_are_used() {
+        let program = lasm_x86::compile(DATA).unwrap();
+        let out = data(&dump(&program));
+        let msg = out.lines().find(|l| l.contains("data    msg")).unwrap();
+        assert!(msg.ends_with("used on line 10"), "{msg}");
+        let count = out.lines().find(|l| l.contains("data    count")).unwrap();
+        assert!(!count.contains("used"), "{count}");
+        assert!(json(&dump(&program)).contains("\"name\":\"msg\",\"bytes\":13,\"lines\":[10]"));
     }
 
     #[test]

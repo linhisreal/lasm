@@ -1264,6 +1264,24 @@ impl Lowerer<'_> {
         vec![lo, hi]
     }
 
+    fn count_bits(&mut self, w: Value) -> Value {
+        let half = self.bin(BinOp::Srl, w, Value::Imm(1));
+        let half = self.bin(BinOp::And, half, Value::Imm(0x5555_5555));
+        let pairs = self.bin(BinOp::Sub, w, half);
+        let low = self.bin(BinOp::And, pairs, Value::Imm(0x3333_3333));
+        let high = self.bin(BinOp::Srl, pairs, Value::Imm(2));
+        let high = self.bin(BinOp::And, high, Value::Imm(0x3333_3333));
+        let nibbles = self.bin(BinOp::Add, low, high);
+        let shifted = self.bin(BinOp::Srl, nibbles, Value::Imm(4));
+        let bytes = self.bin(BinOp::Add, nibbles, shifted);
+        let mut x = self.bin(BinOp::And, bytes, Value::Imm(0x0F0F_0F0F));
+        for shift in [8, 16] {
+            let y = self.bin(BinOp::Srl, x, Value::Imm(shift));
+            x = self.bin(BinOp::Add, x, y);
+        }
+        self.bin(BinOp::And, x, Value::Imm(0x3F))
+    }
+
     pub fn logic(&mut self, op: BinOp, a: &[Value], b: &[Value]) -> Vec<Value> {
         a.iter().zip(b).map(|(&x, &y)| self.bin(op, x, y)).collect()
     }
@@ -1501,6 +1519,19 @@ impl Lowerer<'_> {
                 if !matches!(mnemonic, "cmp" | "test") {
                     self.write(&ops[0], size, &result)?;
                 }
+            }
+            "popcnt" => {
+                self.expect_operands(ops, &[2])?;
+                let size = self.size(instr)?;
+                let src = self.read(&ops[1], size)?;
+                let counts: Vec<Value> = src.iter().map(|&w| self.count_bits(w)).collect();
+                let mut result = vec![counts[0]];
+                if let Some(&high) = counts.get(1) {
+                    result[0] = self.bin(BinOp::Add, counts[0], high);
+                    result.push(Value::Imm(0));
+                }
+                self.record(&src, &src, &result);
+                self.write(&ops[0], size, &result)?;
             }
             "not" | "neg" | "inc" | "dec" => {
                 self.expect_operands(ops, &[1])?;

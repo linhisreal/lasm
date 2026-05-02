@@ -180,6 +180,10 @@ impl FloatOp {
 /// - `Test` takes `[a.., b..]` (four or eight words each) and writes `2 * ZF + CF` as `ptest`
 ///   sets them; with `bits` 32 or 64 only sign bits count, as `vtestps`, `vtestpd`.
 /// - `MinPos` is `phminposuw`.
+/// - `CmpStr` is `pcmpestri`, `pcmpestrm`, `pcmpistri` and `pcmpistrm` with `bits` 8 or 16. It
+///   takes `[a.., b.., la, lb, imm]`: `la`, `lb` are the explicit lengths as signed words, unless
+///   bit 8 of `imm` asks for null-terminated ones. It writes `[mask0..mask3, index, flags]`, with
+///   CF in bit 0 of `flags`, ZF in bit 1, SF in bit 2 and OF in bit 3.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SimdOp {
     Add,
@@ -237,6 +241,7 @@ pub enum SimdOp {
     Extract,
     Test,
     MinPos,
+    CmpStr,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -259,9 +259,13 @@ fn failed(
         );
     } else {
         let color = std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+        let ignored = match arch {
+            Arch::Riscv => lasm_riscv::ignored_directives(source),
+            Arch::X86_64 => lasm_x86::ignored_directives(source),
+        };
         eprint!(
             "{}",
-            report::problems(&file, arch_name(arch), source, problems, color)
+            report::problems(&file, arch_name(arch), source, problems, ignored, color)
         );
     }
     Reported.into()

@@ -295,3 +295,7 @@ impl Lowerer<'_> {
         Err(self.error("operand size is ambiguous; add a size suffix or `PTR`"))
     }
 }
+
+pub(crate) fn ignored(items: &[Item]) -> usize {
+    data::DIALECT.ignored_in(items)
+}

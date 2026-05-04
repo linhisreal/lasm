@@ -413,3 +413,10 @@ fn a_bad_directive_keeps_earlier_problems() {
     let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
     assert_eq!(lines, [2, 5, 6]);
 }
+
+#[test]
+fn counts_directives_that_do_nothing() {
+    let src = "\t.file \"a.c\"\n\t.globl main\nmain:\n\t.cfi_startproc\n\tret\n\t.cfi_endproc\n\t.data\nx: .long 1\n";
+    assert_eq!(crate::ignored_directives(src), 4);
+    assert_eq!(crate::ignored_directives("main: ret )\n"), 0);
+}

@@ -30,6 +30,13 @@ impl Dialect {
         self.ignored.contains(&name) || name.starts_with(".cfi_")
     }
 
+    /// How many of `items` are directives that do nothing.
+    pub fn ignored_in<I>(&self, items: &[Item<I>]) -> usize {
+        (items.iter())
+            .filter(|item| matches!(&item.kind, crate::ItemKind::Directive { name, .. } if self.ignores(name)))
+            .count()
+    }
+
     fn width(&self, name: &str) -> Option<usize> {
         self.widths
             .iter()

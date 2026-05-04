@@ -510,3 +510,17 @@ fn a_flag_test_belongs_to_the_instruction_right_before_it() {
     let next = &p.blocks[1].ops;
     assert_eq!(next[0], Op::Source(2), "{next:?}");
 }
+
+#[test]
+fn debug_builds_save_every_producer_but_a_zero_shift() {
+    let src = "main:\nmovl $5, %edi\ncmpl $1, %edi\njmp 1f\n1:\njne 2f\nnop\n2:\n\
+               cmpl $100, %edi\njne 3f\norl $16, %ebx\nshll $0, %ebx\n3:\nmovl %ebx, %eax\nret\n";
+    let program = crate::compile_report(src, false, true).unwrap();
+    let saves = program
+        .blocks
+        .iter()
+        .flat_map(|b| &b.ops)
+        .filter(|op| matches!(op, Op::Mov { dst, .. } if dst.0 == crate::lower::SAVED_FLAGS))
+        .count();
+    assert_eq!(saves, 3);
+}

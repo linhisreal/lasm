@@ -478,6 +478,15 @@ fn debug_names(program: &Program) -> String {
     }
     roles.push_str("\t\t},\n");
     names.push_str("\t\t},\n");
+    if let Some((slot, bits)) = program.flags {
+        let bits: Vec<String> = bits.iter().map(|b| format!("\"{b}\"")).collect();
+        let _ = writeln!(
+            names,
+            "\t\tflags = {{ {}, {{ {} }} }},",
+            slot.0,
+            bits.join(", ")
+        );
+    }
     roles + &names
 }
 

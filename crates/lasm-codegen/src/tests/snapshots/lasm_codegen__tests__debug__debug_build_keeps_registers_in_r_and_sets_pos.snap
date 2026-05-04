@@ -71,6 +71,7 @@ return {
 			[88] = "xmm14",
 			[92] = "xmm15",
 		},
+		flags = { 168, { "carry", "zero", "sign", "overflow", "parity" } },
 		accesses = {
 			[0x8000000C] = { base = 14, offset = 23 },
 			[0x80000010] = { base = 12, offset = 0, set = 6 },

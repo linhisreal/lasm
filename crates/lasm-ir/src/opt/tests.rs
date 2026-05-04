@@ -60,6 +60,7 @@ fn bare(blocks: Vec<Block>) -> Program {
         taken: Vec::new(),
         data_labels: Vec::new(),
         exit: A,
+        flags: None,
     }
 }
 

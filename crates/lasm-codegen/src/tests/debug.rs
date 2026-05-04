@@ -132,3 +132,24 @@ fn emit_blocks_gives_the_same_code_tagged_by_source() {
         .collect();
     assert_eq!(tags, sources);
 }
+
+#[test]
+fn debug_build_names_the_flag_bits() {
+    let debug = Options {
+        debug: true,
+        ..PLAIN
+    };
+    let x86 = emit(&lasm_x86::compile(TWO_BLOCKS).unwrap(), "f.s", &debug);
+    assert!(
+        table(&x86).contains(
+            "flags = { 168, { \"carry\", \"zero\", \"sign\", \"overflow\", \"parity\" } },"
+        ),
+        "{x86}"
+    );
+    let riscv = emit(
+        &lasm_riscv::compile("main:\n ret\n").unwrap(),
+        "f.s",
+        &debug,
+    );
+    assert!(!table(&riscv).contains("flags ="), "{riscv}");
+}

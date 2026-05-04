@@ -193,7 +193,7 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
         Arch::Riscv => lasm_riscv::compile_report(&source, switches.float_abi),
-        Arch::X86_64 => lasm_x86::compile_report(&source, switches.check_addresses),
+        Arch::X86_64 => lasm_x86::compile_report(&source, switches.check_addresses, switches.debug),
     };
     let program = match program {
         Ok(program) => program,
@@ -279,7 +279,7 @@ fn dump(
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
         Arch::Riscv => lasm_riscv::compile_report(&source, None),
-        Arch::X86_64 => lasm_x86::compile_report(&source, false),
+        Arch::X86_64 => lasm_x86::compile_report(&source, false, false),
     };
     let lowered = match program {
         Ok(program) => program,

@@ -72,6 +72,7 @@ mod tests {
             taken: Vec::new(),
             data_labels: Vec::new(),
             exit: Reg(0),
+            flags: None,
         }
     }
 

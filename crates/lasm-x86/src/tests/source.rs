@@ -294,7 +294,8 @@ fn store_to_rodata_traps() {
 
 #[test]
 fn x86_reports_every_bad_instruction() {
-    let problems = crate::compile_report("main:\n call prnt\n stc\n ret\n", false).unwrap_err();
+    let problems =
+        crate::compile_report("main:\n call prnt\n stc\n ret\n", false, false).unwrap_err();
     let found: Vec<(u32, bool)> = problems
         .iter()
         .map(|d| (d.line, d.message.starts_with("undefined symbol `prnt`")))
@@ -306,13 +307,16 @@ fn x86_reports_every_bad_instruction() {
 #[test]
 fn reports_stop_at_twenty() {
     let src = "main:\n".to_string() + &" frob\n".repeat(25);
-    assert_eq!(crate::compile_report(&src, false).unwrap_err().len(), 20);
+    assert_eq!(
+        crate::compile_report(&src, false, false).unwrap_err().len(),
+        20
+    );
 }
 
 #[test]
 fn an_unknown_symbol_suggests_the_closest_label() {
     let problems =
-        crate::compile_report("main:\n call prnt\n ret\nprint:\n ret\n", false).unwrap_err();
+        crate::compile_report("main:\n call prnt\n ret\nprint:\n ret\n", false, false).unwrap_err();
     assert_eq!(
         problems[0].help.as_deref(),
         Some("did you mean `print` (line 4)?")
@@ -321,7 +325,7 @@ fn an_unknown_symbol_suggests_the_closest_label() {
 
 #[test]
 fn stc_suggests_an_overflowing_add() {
-    let problems = crate::compile_report("main:\n stc\n", false).unwrap_err();
+    let problems = crate::compile_report("main:\n stc\n", false, false).unwrap_err();
     assert_eq!(
         problems[0].help.as_deref(),
         Some(
@@ -338,7 +342,7 @@ fn a_failed_flag_producer_reports_once_without_panicking() {
         "main:\n testq %rax\n sete %al\n ret\n",
         "main:\n cmpq $1, nosuch(%rip)\n jne main\n ret\nnosuc:\n ret\n",
     ] {
-        let problems = crate::compile_report(src, false).unwrap_err();
+        let problems = crate::compile_report(src, false, false).unwrap_err();
         let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
         assert_eq!(lines, [2], "{src}");
     }
@@ -348,7 +352,7 @@ fn a_failed_flag_producer_reports_once_without_panicking() {
 fn a_problem_in_the_prelude_has_no_user_line() {
     let src = "main:\n call __stack_chk_fail\n ret\n.Llasm_smashed:\n ret\n".to_string()
         + &" nop\n".repeat(120);
-    let problems = crate::compile_report(&src, false).unwrap_err();
+    let problems = crate::compile_report(&src, false, false).unwrap_err();
     assert_eq!(problems[0].line, 0, "{:?}", problems[0]);
 }
 
@@ -405,7 +409,7 @@ fn a_bad_directive_keeps_earlier_problems() {
 .ascii 5
 .quad nowhere
 ";
-    let problems = crate::compile_report(src, false).unwrap_err();
+    let problems = crate::compile_report(src, false, false).unwrap_err();
     let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
     assert_eq!(lines, [2, 5, 6]);
 }

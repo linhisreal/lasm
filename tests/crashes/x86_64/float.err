@@ -23,6 +23,7 @@ How it got there
 
 Registers  nonzero only
   rsp  0xffff8      stack
+  flags  all clear
 
 Float registers
   xmm0  1.5

@@ -76,6 +76,30 @@ fn debug_build_names_the_registers_of_divides_and_float_ops() {
 }
 
 #[test]
+fn debug_build_lists_data_labels_and_float_writers() {
+    let src = ".data\nmsg: .long 1\nend: .long 2\n.text\nmain:\n    addss %xmm1, %xmm0\n    paddd %xmm2, %xmm0\n    addsd %xmm1, %xmm3\n    ret\n";
+    let out = emit(
+        &lasm_x86::compile(src).unwrap(),
+        "v.s",
+        &Options {
+            debug: true,
+            ..PLAIN
+        },
+    );
+    let t = table(&out);
+    assert!(
+        t.contains(
+            "dataLabels = {\n\t\t\t[0x00001000] = \"msg\",\n\t\t\t[0x00001004] = \"end\",\n\t\t},"
+        ),
+        "{t}"
+    );
+    assert!(
+        t.contains("floatViews = {\n\t\t\t[0x80000000] = { { 0x80000000, 32, \"f32\" }, { 0x80000004, 32, \"int\" }, { 0x80000008, 44, \"f64\" } },\n\t\t},"),
+        "{t}"
+    );
+}
+
+#[test]
 fn loop_region_entries_cover_every_member_line() {
     let src = "main:\n    li t0, 0\n    li t1, 100\n    li a1, 0x1000\nloop:\n    addi t0, t0, 1\n    andi t2, t0, 1\n    beqz t2, even\n    addi a1, a1, 4\n    j next\neven:\n    lw a2, 0(a1)\n    li t3, 0x40000\n    add a1, a1, t3\nnext:\n    blt t0, t1, loop\n    li a0, 0\n    ret\n";
     let mut program = lasm_riscv::compile(src).unwrap();

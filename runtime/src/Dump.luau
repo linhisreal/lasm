@@ -41,6 +41,9 @@ export type Debug = {
 	calls: { [number]: boolean }?,
 	divides: { [number]: { dividend: { number }, divisor: number?, set: number? } }?,
 	floats: { [number]: { bits: number, args: { number } } }?,
+	dataLabels: { [number]: string }?,
+	-- Per block: the instruction, float register and kind ("f64", "f32" or "int") of each write.
+	floatViews: { [number]: { { any } } }?,
 }
 
 -- Calls from one caller to one function in a row: the call's line, how many, the first call's
@@ -642,7 +645,52 @@ local function path(debug: Debug, block: number, state: State): { string }
 	return columns(rows, 3, 3)
 end
 
-local function registers(program: Program, state: State): ({ string }, { string })
+local function f32(word: number): string
+	local b = buffer.create(4)
+	buffer.writeu32(b, 0, word)
+	local value = buffer.readf32(b, 0)
+	for digits = 6, 9 do
+		local text = string.format(`%.{digits}g`, value)
+		buffer.writef32(b, 0, tonumber(text) :: number)
+		if buffer.readf32(b, 0) == value then
+			return text
+		end
+	end
+	return tostring(value)
+end
+
+local function pointer(program: Program, value: number): string?
+	local labels = (program.debug :: Debug).dataLabels
+	local dataEnd = program.dataBase + #program.data + program.bssSize
+	if not labels or value < program.dataBase or value >= dataEnd then
+		return nil
+	end
+	local best: number? = nil
+	for at in labels do
+		if at <= value and (not best or at > best) then
+			best = at
+		end
+	end
+	if not best then
+		return nil
+	end
+	local name = labels[best]
+	return if value == best then name else `{name}+{value - best}`
+end
+
+local function written(debug: Debug, block: number, pos: number?, slot: number): string
+	local kind = "f64"
+	local views = debug.floatViews
+	local entries: { { any } } = if views then views[block] or {} else {}
+	for _, entry in entries do
+		if entry[2] == slot and (not pos or entry[1] < pos) then
+			kind = entry[3]
+		end
+	end
+	return kind
+end
+
+local function registers(program: Program, state: State, block: number): ({ string }, { string })
 	local debug = program.debug :: Debug
 	local names, roles = debug.names or {}, debug.roles or {}
 	local ints, floats = {}, {}
@@ -659,8 +707,22 @@ local function registers(program: Program, state: State): ({ string }, { string 
 			local text = if hi == 0
 				then string.format("0x%x", lo)
 				else string.format("0x%x%08x", hi, lo)
-			local decimal = if hi == 0 and lo < 1000000 then tostring(lo) else ""
+			local decimal = if hi ~= 0
+				then ""
+				else pointer(program, lo) or (if lo < 1000000 then tostring(lo) else "")
 			table.insert(ints, { names[slot], text, decimal, roles[slot] or "" })
+		elseif any and written(debug, block, state.pos, slot) == "f32" then
+			local lanes = {}
+			for w = 1, if count == 2 then 1 else count do
+				table.insert(lanes, f32(values[w]))
+			end
+			table.insert(floats, { names[slot], table.concat(lanes, " ") })
+		elseif any and written(debug, block, state.pos, slot) == "int" then
+			local hexes = {}
+			for _, v in values do
+				table.insert(hexes, string.format("0x%08x", v))
+			end
+			table.insert(floats, { names[slot], table.concat(hexes, " ") })
 		elseif any then
 			local b = buffer.create(8)
 			buffer.writeu32(b, 0, values[1])
@@ -987,7 +1049,7 @@ function Dump.crash(
 		end
 		section("Why", because)
 		section("How it got there", path(d, block, s))
-		local ints, floats = registers(program, s)
+		local ints, floats = registers(program, s, block)
 		section("Registers  nonzero only", ints)
 		section("Float registers", floats)
 		add("")

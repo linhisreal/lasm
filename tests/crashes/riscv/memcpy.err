@@ -26,14 +26,14 @@ How it got there
   memcpy            crashed
 
 Registers  nonzero only
-  ra  0x80000018          return address
-  sp  0xffff0             stack
+  ra  0x80000018         return address
+  sp  0xffff0            stack
   t0  0x200000
   t1  0x4          4
   t2  0x1          1
-  a0  0x200000            return value / 1st argument
-  a1  0x1000       4096   2nd argument
-  a2  0x8          8      3rd argument
+  a0  0x200000           return value / 1st argument
+  a1  0x1000       src   2nd argument
+  a2  0x8          8     3rd argument
 
 2 blocks ran
 

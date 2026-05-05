@@ -579,6 +579,8 @@ impl Emitter {
                     FloatOp::Widen => "widen",
                     FloatOp::Narrow => "narrow",
                     FloatOp::Fma => "fma",
+                    FloatOp::Recip => "rcp",
+                    FloatOp::RecipSqrt => "rsqrt",
                 };
                 self.call(dst, &format!("fp.{name}{bits}"), args)
             }

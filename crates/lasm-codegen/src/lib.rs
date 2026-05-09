@@ -107,6 +107,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     let _ = writeln!(out, "\tdataBase = {},", addr(DATA_BASE));
     let _ = writeln!(out, "\tdata = \"{}\",", escape(&program.data));
     let _ = writeln!(out, "\tbssSize = {},", program.bss_size);
+    if program.blocks.iter().any(loops) {
+        let _ = writeln!(out, "\tloopBudget = {LOOP_BUDGET},");
+    }
     let _ = writeln!(
         out,
         "\tblocks = function({}: {{ [number]: number }}, {}: buffer, {}: () -> boolean, {}: any)",
@@ -151,10 +154,10 @@ fn left(operand: String) -> String {
     }
 }
 
-/// An assignment of an if-expression at block depth, split over lines as StyLua does past 100
-/// columns.
-fn wrap_if(line: String) -> String {
-    if 16 + line.len() <= 100 {
+/// An assignment of an if-expression at block depth, split over lines as StyLua does past
+/// `limit` columns.
+fn wrap_if(line: String, limit: usize) -> String {
+    if 16 + line.len() <= limit {
         return line;
     }
     match line.split_once(" then ") {
@@ -169,15 +172,22 @@ fn wrap_if(line: String) -> String {
 /// `head call(args)tail` at `depth` tabs, wrapped the way StyLua wraps it at 100 columns: after
 /// `=` when that fits, else one argument per line. A hanging call counts a type assertion tail as
 /// three columns, as StyLua does.
-fn assign(depth: usize, head: &str, function: &str, args: &[String], tail: &str) -> String {
+fn assign(
+    depth: usize,
+    limit: usize,
+    head: &str,
+    function: &str,
+    args: &[String],
+    tail: &str,
+) -> String {
     let call = format!("{function}({})", args.join(", "));
     let tabs = |n: usize| "\t".repeat(n);
-    if 4 * depth + head.len() + 1 + call.len() + tail.len() <= 100 {
+    if 4 * depth + head.len() + 1 + call.len() + tail.len() <= limit {
         format!("{head} {call}{tail}")
-    } else if 4 * (depth + 1) + call.len() + tail.len().min(3) <= 100 {
+    } else if 4 * (depth + 1) + call.len() + tail.len().min(3) <= limit {
         format!("{head}\n{}{call}{tail}", tabs(depth + 1))
     } else {
-        let inline = 4 * depth + head.len() + 1 + function.len() < 100;
+        let inline = 4 * depth + head.len() + 1 + function.len() < limit;
         let (start, at) = if inline {
             (format!("{head} "), depth)
         } else {
@@ -236,6 +246,26 @@ struct Uses {
 /// the runtime helpers bound next to the registers.
 const MAX_LOCALS: usize = 180;
 
+// A block that jumps to itself repeats this many times before going back to the runtime, which
+// counts that return as this many dispatches.
+const LOOP_BUDGET: u32 = 64;
+
+fn loops(b: &Block) -> bool {
+    let to_self = |t: Addr| t == b.addr;
+    b.ops
+        .iter()
+        .any(|op| matches!(*op, Op::Exit { target, .. } if to_self(target)))
+        || match b.term {
+            Terminator::Jump(t) | Terminator::Next(t) => to_self(t),
+            Terminator::Branch {
+                target,
+                fallthrough,
+                ..
+            } => to_self(target) || to_self(fallthrough),
+            _ => false,
+        }
+}
+
 struct Emitter {
     uses: Uses,
     names: Vec<String>,
@@ -245,6 +275,8 @@ struct Emitter {
     read: [bool; 256],
     order: Vec<usize>,
     source: Option<String>,
+    /// Columns left for a line, less one tab inside a loop.
+    limit: usize,
 }
 
 impl Emitter {
@@ -303,6 +335,7 @@ impl Emitter {
             read: [false; 256],
             order,
             source: None,
+            limit: 100,
         }
     }
 
@@ -452,7 +485,7 @@ impl Emitter {
             }
             Op::Bin { op, dst, a, b } => {
                 let dst = self.dst(dst);
-                wrap_if(format!("{dst} = {}", self.bin(op, a, b)))
+                wrap_if(format!("{dst} = {}", self.bin(op, a, b)), self.limit)
             }
             Op::Load {
                 dst,
@@ -521,7 +554,10 @@ impl Emitter {
             }
             Op::Set { dst, cond, a, b } => {
                 let test = self.cond(cond, a, b);
-                wrap_if(format!("{} = if {test} then 1 else 0", self.dst(dst)))
+                wrap_if(
+                    format!("{} = if {test} then 1 else 0", self.dst(dst)),
+                    self.limit,
+                )
             }
             Op::Select {
                 dst,
@@ -533,10 +569,8 @@ impl Emitter {
             } => {
                 let test = self.cond(cond, a, b);
                 let (then, otherwise) = (self.value(then), self.value(otherwise));
-                wrap_if(format!(
-                    "{} = if {test} then {then} else {otherwise}",
-                    self.dst(dst)
-                ))
+                let line = format!("{} = if {test} then {then} else {otherwise}", self.dst(dst));
+                wrap_if(line, self.limit)
             }
             Op::Wide {
                 op,
@@ -680,7 +714,14 @@ impl Emitter {
         let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
         if let [dst] = dst {
             let dst = self.dst(*dst);
-            return assign(4, &format!("{dst} ="), function, &args, " :: number");
+            return assign(
+                4,
+                self.limit,
+                &format!("{dst} ="),
+                function,
+                &args,
+                " :: number",
+            );
         }
         let mut declare = String::new();
         let (mut names, mut kept, mut locals) = (Vec::new(), Vec::new(), Vec::new());
@@ -700,6 +741,7 @@ impl Emitter {
         }
         let bind = assign(
             5,
+            self.limit,
             &format!("local {} =", locals.join(", ")),
             function,
             &args,
@@ -708,7 +750,7 @@ impl Emitter {
         let (dst, names) = (kept.join(", "), names.join(", "));
         let set = if dst.is_empty() {
             String::new()
-        } else if 20 + dst.len() + 3 + names.len() <= 100 {
+        } else if 20 + dst.len() + 3 + names.len() <= self.limit {
             format!("\n\t\t\t\t\t{dst} = {names}")
         } else {
             format!("\n\t\t\t\t\t{dst} =\n\t\t\t\t\t\t{names}")
@@ -743,11 +785,16 @@ impl Emitter {
         }
     }
 
-    fn terminator(&mut self, t: &Terminator) -> Vec<String> {
-        match *t {
-            Terminator::Jump(target) | Terminator::Next(target) => {
-                vec![format!("return {}", addr(target))]
+    fn terminator(&mut self, t: &Terminator, home: Option<Addr>) -> Vec<String> {
+        let leave = |t: Addr| {
+            if Some(t) == home {
+                "continue".to_string()
+            } else {
+                format!("return {}", addr(t))
             }
+        };
+        let mut lines = match *t {
+            Terminator::Jump(target) | Terminator::Next(target) => vec![leave(target)],
             Terminator::Branch {
                 cond,
                 a,
@@ -756,9 +803,9 @@ impl Emitter {
                 fallthrough,
             } => vec![
                 format!("if {} then", self.cond(cond, a, b)),
-                format!("\treturn {}", addr(target)),
+                format!("\t{}", leave(target)),
                 "end".to_string(),
-                format!("return {}", addr(fallthrough)),
+                leave(fallthrough),
             ],
             Terminator::JumpIndirect {
                 base,
@@ -779,7 +826,11 @@ impl Emitter {
             Terminator::EndOfText => {
                 vec!["error(\"lasm: execution ran past the end of .text\", 0)".to_string()]
             }
+        };
+        if lines.last().is_some_and(|l| l == "continue") {
+            lines.pop();
         }
+        lines
     }
 
     fn block(&mut self, b: &Block, sources: &[Source]) -> String {
@@ -788,8 +839,9 @@ impl Emitter {
         for r in b.ops.iter().flat_map(Op::reads).chain(b.term.reads()) {
             self.read[r.0 as usize] = true;
         }
+        let home = loops(b).then_some(b.addr);
+        self.limit = if home.is_some() { 96 } else { 100 };
         let mut out = String::new();
-        let _ = writeln!(out, "\t\t\t[{}] = function(): number?", addr(b.addr));
         for o in &b.ops {
             match (o, &self.source) {
                 (&Op::Source(i), Some(file)) => {
@@ -807,16 +859,32 @@ impl Emitter {
                     let _ = writeln!(out, "\t\t\t\t-- {} {at} {}{note}", addr(s.addr), s.text);
                 }
                 (Op::Source(_), None) => {}
+                (&Op::Exit { cond, a, b, target }, _) if Some(target) == home => {
+                    let c = self.cond(cond, a, b);
+                    let _ = writeln!(out, "\t\t\t\tif {c} then\n\t\t\t\t\tcontinue\n\t\t\t\tend");
+                }
                 _ => {
                     let _ = writeln!(out, "\t\t\t\t{}", self.op(o));
                 }
             }
         }
-        for line in self.terminator(&b.term) {
+        for line in self.terminator(&b.term, home) {
             let _ = writeln!(out, "\t\t\t\t{line}");
         }
-        let _ = writeln!(out, "\t\t\tend,");
-        out
+        let head = format!("\t\t\t[{}] = function(): number?\n", addr(b.addr));
+        match home {
+            None => format!("{head}{out}\t\t\tend,\n"),
+            Some(at) => {
+                let body = out.lines().fold(String::new(), |mut body, line| {
+                    let _ = writeln!(body, "\t{line}");
+                    body
+                });
+                format!(
+                    "{head}\t\t\t\tfor _ = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n\t\t\t\treturn {}\n\t\t\tend,\n",
+                    addr(at)
+                )
+            }
+        }
     }
 }
 
@@ -901,6 +969,17 @@ done:
             !out.contains(", 255)") && !out.contains(", 65535)"),
             "{out}"
         );
+    }
+
+    #[test]
+    fn self_loop_stays_in_its_function() {
+        let out = emit(&lasm_riscv::compile(BRANCHES).unwrap(), "b.s", &PLAIN);
+        let start = out.find("[0x80000008] = function").expect(&out);
+        let body = &out[start..start + out[start..].find("\t\t\tend,").unwrap()];
+        assert!(body.contains("for _ = 1, 64 do"), "{body}");
+        assert!(body.contains("continue"), "{body}");
+        assert_eq!(body.matches("return 0x80000008").count(), 1, "{body}");
+        assert!(out.contains("loopBudget = 64,"), "{out}");
     }
 
     #[test]
@@ -1081,6 +1160,40 @@ done:
             "{out}"
         );
         assert!(out.lines().all(|l| l.replace('\t', "    ").len() <= 100));
+    }
+
+    #[test]
+    fn looped_lines_stay_within_100_columns() {
+        for (dsts, k, n, term) in (2..=4u8)
+            .flat_map(|d| [0u8, 10, 100].map(move |k| (d, k)))
+            .flat_map(|(d, k)| (2..=8).map(move |n| (d, k, n)))
+            .flat_map(|(d, k, n)| [0, 0x8000_0000].map(move |t| (d, k, n, Terminator::Jump(t))))
+        {
+            let program = Program {
+                arch: Arch::X86_64,
+                entry: 0x8000_0000,
+                data: Vec::new(),
+                bss_size: 0,
+                slots: Vec::new(),
+                sources: Vec::new(),
+                labels: Vec::new(),
+                exit: Reg(10),
+                blocks: vec![Block {
+                    addr: 0x8000_0000,
+                    ops: vec![Op::Wide {
+                        op: WideOp::DivS,
+                        dst: (0..dsts).map(|i| Reg(200 + i)).collect(),
+                        args: vec![Value::Reg(Reg(k)); n],
+                    }],
+                    term,
+                }],
+            };
+            let out = emit(&program, "w.s", &PLAIN);
+            assert!(
+                out.lines().all(|l| l.replace('\t', "    ").len() <= 100),
+                "{out}"
+            );
+        }
     }
 
     #[test]
@@ -1310,7 +1423,7 @@ done:
     #[test]
     fn hanging_call_counts_its_type_assertion_as_three_columns() {
         let args: Vec<String> = (0..8).map(|i| format!("xmm{}_{}", i / 4, i % 4)).collect();
-        let line = assign(4, "t168 =", "simd.test8", &args, " :: number");
+        let line = assign(4, 100, "t168 =", "simd.test8", &args, " :: number");
         assert_eq!(
             line,
             "t168 =\n\t\t\t\t\tsimd.test8(xmm0_0, xmm0_1, xmm0_2, xmm0_3, xmm1_0, xmm1_1, xmm1_2, xmm1_3) :: number"

@@ -1,37 +1,32 @@
 ✕ tail.s crashed  riscv32 · debug build
 
-What happened
-  A word was read below the start of data.
-
-Where
-  line 17, in h
+error: 4-byte read at 0x00000000, below the start of data
+  --> line 17, in h
 
   ▶  17 │ lw a0, 0(zero)
      18 │ ret
 
-Why
-  The address is zero:
-
-      0x000000     zero
-    ──────────
-      0x000000     4 KiB below the start of data
+cause
+  address = zero = 0x000000, 4 KiB below the start of data
 
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000
                    ^ data            ^ stack
 
-  Likely fix: a null pointer: zero is 0.
+  hint: zero is 0, a null pointer
 
-How it got there
-  main   line 5    calls f(5)
+backtrace
+  main   line 5    f(5)
   f                returned 106
-  main   line 6    calls h(106)
+  main   line 6    h(106)
   h      line 17   crashed
 
-Registers  nonzero only
+registers (nonzero)
   ra  0x80000014         return address
   sp  0xffff0            stack
   a0  0x6a         106   return value / 1st argument
 
-4 blocks ran
-
-lasm: memory access at 0x00000000 is out of bounds (tail.s:17, h)
+stack
+  sp+0   0x0
+  sp+4   0x0
+  sp+8   0x0
+  sp+12  0x0

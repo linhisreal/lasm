@@ -1,39 +1,32 @@
 ✕ memcpy.s crashed  x86-64 · debug build
 
-What happened
-  A word was written outside memory.
-
-Where
-  in memcpy, in the built-in prelude
-  called from line 6, in main
+error: 4-byte write at 0x00200000, past the end of memory (0x00100000)
+  --> memcpy (prelude), called from line 6, in main
 
      5 │ movq $8, %rdx
   ▶  6 │ call memcpy
      7 │ addq $8, %rsp
 
-Why
-  The address is rdi:
-
-      0x200000     rdi
-    ──────────
-      0x200000     1 MiB past the end of memory
+cause
+  address = rdi = 0x200000, 1 MiB past the end of memory
 
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x200000
                    ^ data            ^ stack       ^ here
 
-How it got there
-  main     line 6   calls memcpy(0x200000)
+backtrace
+  main     line 6   memcpy(0x200000)
   memcpy            crashed
 
-Registers  nonzero only
+registers (nonzero)
   rax  0x200000         return value
   rcx  0x1        1     4th argument
   rdx  0x8        8     3rd argument
   rsp  0xfffe8          stack
   rsi  0x1000     src   2nd argument
   rdi  0x200000         1st argument
-  flags  zero, parity set · carry, sign, overflow clear
+  flags  ZF PF
 
-2 blocks ran
-
-lasm: memory access at 0x00200000 is out of bounds (built-in prelude, memcpy)
+stack
+  rsp+0   0x80000014   return to main after line 6
+  rsp+8   0x0
+  rsp+16  0x0

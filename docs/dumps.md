@@ -1,98 +1,118 @@
 # Dumps
 
-Everything lasm prints about a program, such as build errors, uses one format, so a dump reads from top to bottom.
+Everything lasm prints about a program, such as build errors and crashes, uses one format.
 
-- The first line is a mark, the file and a plain verb, then the arch and build: `✕ fib.s didn't build  x86-64 · 2 problems`.
-- Sections have plain headings and come in a fixed order. A section with nothing in it is left out.
-- Source lines print as `NN │ text`, and `▶` marks the line the problem is on.
-- Sentences describe what went wrong in terms of the program, not lasm's internals.
-- An `Instead:` line appears only when lasm knows a substitute.
+- The first line is a mark, the file and a verb, then the arch and build: `✕ fib.s didn't build  x86-64 · 2 problems`.
+- Each problem starts with `error:` and a `-->` line saying where. Source lines follow as `NN │ text`, with `▶` on the bad one.
+- A `hint:` line appears only when lasm knows what to change.
+- Sections have lowercase headings and come in a fixed order. An empty section is left out.
 - Addresses and raw values are lowercase hex with `0x`. Counts are decimal.
 - Color is used only on a terminal, and only when `NO_COLOR` is unset. The text reads the same without it.
-- Output is the same every time for the same input: it has no times and no paths other than the one you passed.
+- Output is the same every time for the same input: no times, and no paths but the one you passed.
+
+## Build errors
+
+```
+✕ fib.s didn't build  x86-64 · 2 problems
+
+error: undefined symbol `prnt` (lasm links no libc)
+  --> line 3
+    2 │ movq $10, %rdi
+  ▶ 3 │ call prnt
+    4 │ movq %rax, %rdi
+  hint: did you mean `print` (line 30)?
+
+error: unknown instruction `stc`
+  --> line 8
+  ...
+
+ignored 7 no-op directives
+```
+
+The last line counts directives such as `.cfi_*`, `.file` and `.globl` that lasm skips.
 
 ## Crashes
 
-When a program traps, `run-program` prints what happened and where:
+When a program traps, `run-program` prints:
 
 ```
 ✕ trap.s crashed  riscv32
 
-What happened
-  A word was accessed below the start of data, at 0x00000000.
-
-Where
-  somewhere in lines 5–11, in main
+error: 4-byte access at 0x00000000, below the start of data
+  --> lines 5–11, in main
 
       5 │ li a0, 1
       ...
      11 │ lw a0, 0(zero)
+
+note: build with --debug for the exact line, cause and backtrace
 ```
 
 A normal build knows which block failed, not which line in it, so it lists the block's lines.
 
-A `--debug` build knows the line, and adds why the address was bad, the calls that led there and the nonzero registers:
+A `--debug` build knows the line, and adds the cause, the backtrace, the registers and the stack:
 
 ```
 ✕ crash.s crashed  x86-64 · debug build
 
-What happened
-  A byte was written outside memory.
-
-Where
-  line 28, in print_u64
+error: 1-byte write at 0x00201017, past the end of memory (0x00100000)
+  --> line 28, in print_u64
 
      27 │ leaq digits+23(%rip), %rsi
   ▶  28 │ movb $10, 0x200000(%rsi)
      29 │ movq %rdi, %rax
 
-Why
-  The address is 0x200000 + rsi:
+cause
+  address = 0x200000 + rsi
 
-      0x200000     the offset written in the line
-    + 0x001017     rsi, set on line 27
+      0x200000     offset
+    + 0x001017     rsi (set on line 27)
     ──────────
       0x201017     1 MiB past the end of memory
 
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
                    ^ data            ^ stack       ^ here
 
-  Likely fix: the offset. rsi already points into data.
+  hint: check the offset; rsi already points into data
 
-How it got there
-  main        line 6    calls fib(10)
-  fib                   ran 177 times, returned 55
-  main        line 8    calls print_u64(55)
+backtrace
+  main        line 6    fib(10)
+  fib                   returned 55 (177 calls)
+  main        line 8    print_u64(55)
   print_u64   line 28   crashed
 
-Registers  nonzero only
-  rax  0x37      55     return value
+registers (nonzero)
+  rax  0x37      55          return value
+  rsi  0x1017    digits+23   2nd argument
   ...
-  flags  zero, parity set · carry, sign, overflow clear
+  flags  ZF PF
 
-532 blocks ran
+stack
+  rsp+0   0x80000024   return to main after line 8
+  rsp+8   0x0
 ```
 
-- For a bad address, Why appears only when the instruction's address arithmetic gives exactly the address that failed.
-- For a divide error, Why shows the dividend and divisor, the registers that held them and the line that set the divisor:
+- For a bad address, cause shows the address arithmetic only when it gives exactly the address that failed. With one register and no offset it is one line: `address = rdi = 0x200000, 1 MiB past the end of memory`.
+- For a divide error, cause shows the dividend and divisor and the registers that held them:
 
 ```
-Why
-  The quotient of an unsigned divide doesn't fit in 32 bits:
+cause
+  unsigned divide
 
-      edx:eax  0x100000007  the dividend
-    ÷ ecx      0x1          the divisor, set on line 5
+      edx:eax  0x100000007  dividend
+    ÷ ecx      0x1          divisor (set on line 5)
 
-  Likely fix: the dividend's high half, edx, isn't 0; clear it with xorl %edx, %edx before an unsigned divide.
+  hint: edx isn't 0; xorl %edx, %edx before divl
 ```
 
-- For a float exception, Why shows MXCSR and the operand registers as numbers and bits.
-- On x86-64 the last row is the flags the last flag-setting instruction left, set ones first. A debug build saves them after every such instruction; a normal build doesn't pay for that.
+- For a float exception, cause shows MXCSR and the operand registers as numbers and bits.
+- On x86-64, `flags` lists the flags set by the last flag-setting instruction (CF ZF SF OF PF). A debug build saves them after every such instruction; a normal build doesn't pay for that.
+- `stack` shows up to 8 words from the stack pointer up, naming return addresses and data labels.
 - An address that went below 0 or past 4 GiB says so; lasm keeps its low 32 bits. A 64-bit x86 register shows all 64 bits.
-- A crash in the prelude also shows the line of yours that called it.
+- A crash in the prelude names the prelude function and the line of yours that called it.
 - The memory bar has 20 cells: `█` for data and the top 64 KiB of stack, `░` for the rest.
-- How it got there follows real calls and returns, not label changes. Calls from one caller to one function in a row share a line with a count, and so do a function's calls to itself. Only the first argument and the last return value are shown. It keeps the last 64 lines and says when older ones were left out.
-- A Likely fix line appears only when one of a few rules matches: a null pointer, one pop too many (debug builds, off the stack pointer), a store into .rodata, an offset larger than memory, a native ELF jump target, a Linux call lasm doesn't have, an x86 divide whose rdx/edx wasn't cleared or sign-extended, or an x86 float exception (which MXCSR bit masks it). It sits under Why, or under What happened when there's no Why.
+- backtrace follows real calls and returns, not label changes. Calls from one caller to one function in a row share a line with a count, and so do a function's calls to itself. Only the first argument and the last return value are shown. It keeps the last 64 lines and says when older ones were dropped.
+- A `hint:` appears only when one of a few rules matches: a null pointer, one pop too many (debug builds, off the stack pointer), a store into .rodata, an offset larger than memory, a native ELF jump target, a Linux call lasm doesn't have, an x86 divide whose rdx/edx wasn't cleared or sign-extended, or an x86 float exception (which MXCSR bit masks it).
 - A register that points into data shows `label+N` in place of its decimal value.
 - A float register that isn't zero is read the way the last instruction before the crash in its block wrote it: f32 lanes after a single-precision op, hex words after a packed integer op, and otherwise a double when the low two words make a normal one, else hex words.
 

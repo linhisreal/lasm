@@ -1,33 +1,30 @@
 ✕ crash.s crashed  riscv32 · debug build
 
-What happened
-  A byte was written outside memory.
-
-Where
-  line 35, in print_u32
+error: 1-byte write at 0x00201017, past the end of memory (0x00100000)
+  --> line 35, in print_u32
 
      34 │ add a1, a1, t0
   ▶  35 │ sb a0, 23(a1)
      36 │ ret
 
-Why
-  The address is 0x000017 + a1:
+cause
+  address = 0x000017 + a1
 
-      0x000017     the offset written in the line
-    + 0x201000     a1, set on line 34
+      0x000017     offset
+    + 0x201000     a1 (set on line 34)
     ──────────
       0x201017     1 MiB past the end of memory
 
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
                    ^ data            ^ stack       ^ here
 
-How it got there
-  main        line 8    calls fib(10)
-  fib                   ran 177 times, returned 55
-  main        line 9    calls print_u32(55)
+backtrace
+  main        line 8    fib(10)
+  fib                   returned 55 (177 calls)
+  main        line 9    print_u32(55)
   print_u32   line 35   crashed
 
-Registers  nonzero only
+registers (nonzero)
   ra  0x80000014        return address
   sp  0xffff0           stack
   t0  0x200000
@@ -35,6 +32,8 @@ Registers  nonzero only
   a0  0x37         55   return value / 1st argument
   a1  0x201000          2nd argument
 
-620 blocks ran
-
-lasm: memory access at 0x00201017 is out of bounds (crash.s:35, print_u32)
+stack
+  sp+0   0x0
+  sp+4   0x0
+  sp+8   0x0
+  sp+12  0x0

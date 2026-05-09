@@ -67,6 +67,7 @@ export type State = {
 	ring: { Call },
 	cut: boolean,
 	ran: number,
+	memory: buffer?,
 }
 
 type Program = {
@@ -83,22 +84,13 @@ local function hex(n: number): string
 	return string.format("0x%08x", n)
 end
 
-local function noun(size: number?): string
-	if size == 1 then
-		return "byte"
-	elseif size == 4 then
-		return "word"
-	end
-	return `{size or 0}-byte value`
-end
-
 local function verb(trap: Trap): string
 	if trap.store == true then
-		return "written"
+		return "write"
 	elseif trap.store == false then
 		return "read"
 	end
-	return "accessed"
+	return "access"
 end
 
 local EXCEPTIONS: { [string]: { name: string, bit: number } } = {
@@ -110,52 +102,39 @@ local EXCEPTIONS: { [string]: { name: string, bit: number } } = {
 	PE = { name = "inexact result", bit = 12 },
 }
 
-local function happened(trap: Trap, memorySize: number, short: boolean): string
-	local kind = trap.kind
+local function happened(trap: Trap, memorySize: number): string
+	local kind, at = trap.kind, hex(trap.addr or 0)
+	local access = `{trap.size or 0}-byte {verb(trap)}`
 	if kind == "outOfBounds" then
-		if short then
-			return `A {noun(trap.size)} was {verb(trap)} outside memory.`
-		end
-		return `A {noun(trap.size)} was {verb(trap)} outside memory, at {hex(trap.addr or 0)} (memory ends at {hex(
-			memorySize
-		)}).`
+		return `{access} at {at}, past the end of memory ({hex(memorySize)})`
 	elseif kind == "belowData" then
-		if short then
-			return `A {noun(trap.size)} was {verb(trap)} below the start of data.`
-		end
-		return `A {noun(trap.size)} was {verb(trap)} below the start of data, at {hex(
-			trap.addr or 0
-		)}.`
+		return `{access} at {at}, below the start of data`
 	elseif kind == "readOnly" then
-		if short then
-			return `A {noun(trap.size)} was written to read-only data.`
-		end
-		return `A {noun(trap.size)} was written to read-only data, at {hex(trap.addr or 0)}.`
+		return `{access} at {at}, in read-only data`
 	elseif kind == "badJump" then
-		return `The program jumped to {hex(trap.addr or 0)}, which isn't code.`
+		return `jump to {at}, which isn't code`
 	elseif kind == "divide" then
 		if trap.divisor == "0x0" then
-			return "Divided by zero."
+			return "divide by zero"
 		elseif trap.bits then
-			return `The quotient doesn't fit in {trap.bits} bits.`
+			return `quotient doesn't fit in {trap.bits} bits`
 		end
-		return "Divided by zero, or the result didn't fit."
+		return "divide by zero, or the quotient doesn't fit"
 	elseif kind == "float" then
 		local raised = {}
 		for _, code in trap.exceptions or {} do
 			table.insert(raised, `{EXCEPTIONS[code].name} ({code})`)
 		end
 		if #raised > 0 then
-			return `A floating-point {table.concat(raised, " and ")} happened, and the program unmasked it.`
+			return `unmasked floating-point {table.concat(raised, " and ")}`
 		end
-		return "A floating-point exception the program unmasked happened."
+		return "unmasked floating-point exception"
 	elseif kind == "syscall" then
-		return `The program made system call {trap.number or 0}, which lasm doesn't have.`
+		return `unknown system call {trap.number or 0}`
 	elseif kind == "turns" then
-		return `Stopped after {trap.number or 0} blocks (maxTurns).`
+		return `stopped after {trap.number or 0} blocks (maxTurns)`
 	end
-	local message = string.gsub(trap.message, "^lasm: ", "")
-	return `The program raised an error: {message}`
+	return (string.gsub(trap.message, "^lasm: ", ""))
 end
 
 local function local_(name: string): boolean
@@ -301,21 +280,19 @@ local function divideWhy(program: Program, trap: Trap, state: State): { string }
 	end
 	local top = if #parts > 0 then table.concat(parts, ":") else "dividend"
 	local below = if info and info.divisor then name(info.divisor) else "divisor"
-	local what = "the divisor"
+	local what = "divisor"
 	if info and info.divisor and info.set then
-		what ..= `, set on line {info.set}`
+		what ..= ` (set on line {info.set})`
 	elseif not (info and info.divisor) then
-		what ..= ", from memory or an immediate"
+		what ..= " (memory or immediate)"
 	end
 	local left = math.max(width(top), width(below))
 	local right = math.max(#dividend, #divisor)
-	local heading = if divisor == "0x0"
-		then "The divisor is 0:"
-		else `The quotient of an {if trap.signed then "signed" else "unsigned"} divide doesn't fit in {trap.bits or 0} bits:`
+	local kind = if trap.signed then "signed" else "unsigned"
 	return {
-		`  {heading}`,
+		`  {kind} divide`,
 		"",
-		`      {pad(top, left)}  {pad(dividend, right)}  the dividend`,
+		`      {pad(top, left)}  {pad(dividend, right)}  dividend`,
 		`    ÷ {pad(below, left)}  {pad(divisor, right)}  {what}`,
 	}
 end
@@ -344,11 +321,9 @@ local function floatWhy(program: Program, trap: Trap, state: State): { string }?
 	local heading = ""
 	if program.arch == "x86_64" then
 		local mxcsr = bit32.bxor(state.regs[102] or 0, 0x1F80)
-		heading =
-			`MXCSR is {string.format("0x%04x", mxcsr)}, which unmasks {table.concat(codes, " ")}.`
-	end
-	if #rows > 0 then
-		heading = if heading == "" then "The operands:" else `{heading} The operands:`
+		heading = `MXCSR {string.format("0x%04x", mxcsr)} unmasks {table.concat(codes, " ")}`
+	elseif #rows > 0 then
+		heading = "operands"
 	end
 	if heading == "" then
 		return nil
@@ -400,13 +375,13 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 		table.insert(terms, {
 			sign = "+",
 			value = access.offset,
-			what = "the offset written in the line",
+			what = "offset",
 			formula = string.format("0x%06x", access.offset),
 		})
 	end
 	if access.base then
 		local base = access.base
-		local what = if access.set then `{name(base)}, set on line {access.set}` else name(base)
+		local what = if access.set then `{name(base)} (set on line {access.set})` else name(base)
 		local low, full = value(base, 1)
 		table.insert(
 			terms,
@@ -426,7 +401,7 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 		table.insert(terms, {
 			sign = "-",
 			value = -access.offset,
-			what = "the offset written in the line",
+			what = "offset",
 			formula = string.format("0x%06x", -access.offset),
 		})
 	end
@@ -465,17 +440,24 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 	for k, term in terms do
 		table.insert(formula, if k == 1 then term.formula else ` {term.sign} {term.formula}`)
 	end
-	local out = { `  The address is {table.concat(formula)}:`, "" }
-	for k, term in terms do
-		local sign = if k == 1 then " " else term.sign
-		local shown = if term.full
-			then `0x{string.rep("0", digits - #term.full)}{term.full}`
-			else number(term.value)
-		table.insert(out, `    {sign} {shown}     {term.what}`)
+	local out = {}
+	if #terms == 1 and terms[1].sign == "+" then
+		table.insert(out, `  address = {terms[1].formula} = {number(addr)}, {verdict}`)
+		table.insert(out, "")
+	else
+		table.insert(out, `  address = {table.concat(formula)}`)
+		table.insert(out, "")
+		for k, term in terms do
+			local sign = if k == 1 then " " else term.sign
+			local shown = if term.full
+				then `0x{string.rep("0", digits - #term.full)}{term.full}`
+				else number(term.value)
+			table.insert(out, `    {sign} {shown}     {term.what}`)
+		end
+		table.insert(out, `    {string.rep("─", digits + 4)}`)
+		table.insert(out, `      {number(addr)}     {verdict}`)
+		table.insert(out, "")
 	end
-	table.insert(out, `    {string.rep("─", digits + 4)}`)
-	table.insert(out, `      {number(addr)}     {verdict}`)
-	table.insert(out, "")
 
 	local cells = 20
 	local dataEnd = program.dataBase + #program.data + program.bssSize
@@ -542,7 +524,7 @@ local MISSING: { [string]: { [number]: string } } = {
 	},
 }
 
--- The "Likely fix" sentence for the first rule that matches, or nil; no hint beats a wrong one.
+-- The hint for the first rule that matches, or nil; no hint beats a wrong one.
 local function hint(trap: Trap, state: State?, program: Program, memorySize: number): string?
 	local kind, addr = trap.kind, trap.addr or 0
 	local debug = program.debug
@@ -558,11 +540,11 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 		and state.regs[base + 1] ~= 0
 	local stack = base and debug and debug.roles and debug.roles[base] == "stack"
 	if kind == "belowData" and baseValue == 0 and not wide then
-		return `a null pointer: {baseName} is 0.`
+		return `{baseName} is 0, a null pointer`
 	elseif kind == "outOfBounds" and stack and addr >= memorySize and addr < memorySize + 64 then
-		return `one pop or ret too many; the stack ends at {hex(memorySize)}.`
+		return `one pop or ret too many; the stack ends at {hex(memorySize)}`
 	elseif kind == "readOnly" then
-		return `{hex(addr)} is in .rodata; write to a copy in .data instead.`
+		return `{hex(addr)} is in .rodata; write to a copy in .data`
 	elseif
 		kind == "outOfBounds"
 		and access
@@ -577,9 +559,9 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 			then "data"
 			elseif baseValue >= memorySize - 65536 then "the stack"
 			else "memory"
-		return `the offset. {baseName} already points into {into}.`
+		return `check the offset; {baseName} already points into {into}`
 	elseif kind == "badJump" and addr >= 0x400000 and addr < 0x80000000 then
-		return "this looks like a native ELF address; lasm's code starts at 0x80000000."
+		return "a native ELF address; lasm code starts at 0x80000000"
 	elseif
 		kind == "divide"
 		and program.arch == "x86_64"
@@ -595,14 +577,15 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 		local high = string.sub(digits, 33 - 2 * size, 32 - size)
 		local low = string.sub(digits, 33 - size)
 		local hi, lo = if bits == 64 then "rdx" else "edx", if bits == 64 then "rax" else "eax"
+		local suffix = if bits == 64 then "q" else "l"
 		if not trap.signed and string.find(high, "^0+$") == nil then
-			return `the dividend's high half, {hi}, isn't 0; clear it with xorl %edx, %edx before an unsigned divide.`
+			return `{hi} isn't 0; xorl %edx, %edx before div{suffix}`
 		end
 		local negative = tonumber(string.sub(low, 1, 1), 16) :: number >= 8
 		local sign = string.rep(if negative then "f" else "0", size)
 		if trap.signed and high ~= sign then
 			local op = if bits == 64 then "cqto" else "cltd"
-			return `{hi} isn't the sign of {lo}; set it with {op} before a signed divide.`
+			return `{hi} isn't the sign of {lo}; {op} before idiv{suffix}`
 		end
 	elseif
 		kind == "float"
@@ -611,15 +594,15 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 		and #trap.exceptions > 0
 	then
 		local code = trap.exceptions[1]
-		local mask = `mask {code} again by setting bit {EXCEPTIONS[code].bit} of MXCSR.`
+		local mask = `set MXCSR bit {EXCEPTIONS[code].bit} to mask {code}`
 		if code == "ZE" then
-			return `check the divisor isn't 0 first, or {mask}`
+			return `test the divisor for 0 first, or {mask}`
 		end
-		return `check the operands first, or {mask}`
+		return `test the operands first, or {mask}`
 	elseif kind == "syscall" then
 		local name = (MISSING[program.arch] or {})[trap.number or -1]
 		if name then
-			return `{name} isn't available in lasm; see docs/runtime.md for the calls it has.`
+			return `{name} isn't in lasm; docs/runtime.md lists the calls it has`
 		end
 	end
 	return nil
@@ -628,15 +611,15 @@ end
 local function path(debug: Debug, block: number, state: State): { string }
 	local rows = {}
 	if state.cut then
-		table.insert(rows, { "…", "", "earlier calls left out" })
+		table.insert(rows, { "…", "", "older calls dropped" })
 	end
 	for _, call in state.ring do
 		local at = if call.line > 0 then `line {call.line}` else ""
-		table.insert(rows, { call.caller, at, `calls {call.label}({plain(call.arg)})` })
+		table.insert(rows, { call.caller, at, `{call.label}({plain(call.arg)})` })
 		if call.returned then
 			local returned = `returned {plain(call.ret or 0)}`
 			local what = if call.turns > 1
-				then `ran {thousands(call.turns)} times, {returned}`
+				then `{returned} ({thousands(call.turns)} calls)`
 				else returned
 			table.insert(rows, { call.label, "", what })
 		end
@@ -746,15 +729,13 @@ local function registers(program: Program, state: State, block: number): ({ stri
 	local rows = columns(ints, 2, 3)
 	local flags = debug.flags
 	if flags then
-		local word, set, clear = state.regs[flags[1]] or 0, {}, {}
+		local word, set = state.regs[flags[1]] or 0, {}
 		for bit, name in flags[2] do
-			table.insert(if bit32.btest(word, bit32.lshift(1, bit - 1)) then set else clear, name)
+			if bit32.btest(word, bit32.lshift(1, bit - 1)) then
+				table.insert(set, name)
+			end
 		end
-		local text = if #set == 0
-			then "all clear"
-			elseif #clear == 0 then "all set"
-			else `{table.concat(set, ", ")} set · {table.concat(clear, ", ")} clear`
-		table.insert(rows, `  flags  {text}`)
+		table.insert(rows, `  flags  {if #set == 0 then "none set" else table.concat(set, " ")}`)
 	end
 	return rows, columns(floats, 2, 3)
 end
@@ -993,6 +974,49 @@ function Dump.exit(
 end
 
 --- The full crash text for a trap in `block`. A debug build passes `state` for the exact line and the rest.
+-- Words from the stack pointer up, with return addresses and data labels named.
+local function stack(program: Program, state: State, memorySize: number): { string }?
+	local debug = program.debug :: Debug
+	local mem = state.memory
+	local sp: number? = nil
+	for slot, role in debug.roles or {} do
+		if role == "stack" then
+			sp = slot
+		end
+	end
+	if not mem or not sp then
+		return nil
+	end
+	local at = state.regs[sp] or 0
+	local size = if program.arch == "x86_64" then 8 else 4
+	if at < program.dataBase or at >= memorySize then
+		return nil
+	end
+	local names = debug.names or {}
+	local rows = {}
+	for k = 0, 7 do
+		local addr = at + k * size
+		if addr + size > memorySize then
+			break
+		end
+		local lo = buffer.readu32(mem, addr)
+		local hi = if size == 8 then buffer.readu32(mem, addr + 4) else 0
+		local note = ""
+		if hi == 0 and lo >= 0x80000000 and debug.source and debug.source[lo - 4] then
+			local name = label(debug, lo)
+			local line = debug.source[lo - 4]
+			note = `return to {name or "?"}{if line > 0 then ` after line {line}` else ""}`
+		elseif hi == 0 then
+			note = pointer(program, lo) or ""
+		end
+		local value = if hi == 0
+			then string.format("0x%x", lo)
+			else string.format("0x%x%08x", hi, lo)
+		table.insert(rows, { `{names[sp] or "sp"}+{k * size}`, value, note })
+	end
+	return columns(rows, 2, 3)
+end
+
 function Dump.crash(
 	program: Program,
 	block: number,
@@ -1013,65 +1037,67 @@ function Dump.crash(
 	local because = if detailed then why(program, trap, state :: State, memorySize) else nil
 	local fix = hint(trap, state, program, memorySize)
 	add("")
-	add("What happened")
-	add(`  {happened(trap, memorySize, because ~= nil)}`)
+	add(`error: {happened(trap, memorySize)}`)
 	if fix and because then
 		table.insert(because, "")
-		table.insert(because, `  Likely fix: {fix}`)
+		table.insert(because, `  hint: {fix}`)
 	elseif fix then
-		add(`  Likely fix: {fix}`)
+		because = { `  hint: {fix}` }
 	end
 	if debug then
 		local range = debug.lines[block]
 		local name = label(debug, block)
 		local pos = state and state.pos
 		local line = detailed and pos and debug.source and debug.source[pos]
-		add("")
-		add("Where")
+		local within = if name then `, in {name}` else ""
 		if line == 0 or not range or range[1] == 0 then
-			add(
-				if name then `  in {name}, in the built-in prelude` else "  in the built-in prelude"
-			)
 			local ring = if detailed then (state :: State).ring else {}
+			local caller = nil
 			for k = #ring, 1, -1 do
-				local call = ring[k]
-				if not call.returned and call.line > 0 then
-					add(`  called from line {call.line}, in {call.caller}`)
-					source(debug, add, call.line - 1, call.line + 1, call.line)
+				if not ring[k].returned and ring[k].line > 0 then
+					caller = ring[k]
 					break
 				end
 			end
+			local from = if caller
+				then `, called from line {caller.line}, in {caller.caller}`
+				else ""
+			add(`  --> {name or "?"} (prelude){from}`)
+			if caller then
+				source(debug, add, caller.line - 1, caller.line + 1, caller.line)
+			end
 		elseif line then
-			add(`  line {line}{if name then `, in {name}` else ""}`)
+			add(`  --> line {line}{within}`)
 			source(debug, add, line - 1, line + 1, line)
 		else
-			local first, last = range[1], range[2]
-			add(`  somewhere in {span(first, last)}{if name then `, in {name}` else ""}`)
-			source(debug, add, first, last, nil)
+			add(`  --> {span(range[1], range[2])}{within}`)
+			source(debug, add, range[1], range[2], nil)
+		end
+	end
+	local function section(title: string?, lines: { string }?)
+		if lines and #lines > 0 then
+			add("")
+			if title then
+				add(title)
+			end
+			for _, line in lines do
+				add(line)
+			end
 		end
 	end
 	if detailed then
 		local s = state :: State
 		local d = debug :: Debug
-		local function section(title: string, lines: { string }?)
-			if lines and #lines > 0 then
-				add("")
-				add(title)
-				for _, line in lines do
-					add(line)
-				end
-			end
-		end
-		section("Why", because)
-		section("How it got there", path(d, block, s))
+		section("cause", because)
+		section("backtrace", path(d, block, s))
 		local ints, floats = registers(program, s, block)
-		section("Registers  nonzero only", ints)
-		section("Float registers", floats)
-		add("")
-		add(`{thousands(s.ran)} blocks ran`)
+		section("registers (nonzero)", ints)
+		section("float registers", floats)
+		section("stack", stack(program, s, memorySize))
 	else
+		section(nil, because)
 		add("")
-		add("For the exact line, the cause and the calls, run again with --debug.")
+		add("note: build with --debug for the exact line, cause and backtrace")
 	end
 	add("")
 	return table.concat(out, "\n")

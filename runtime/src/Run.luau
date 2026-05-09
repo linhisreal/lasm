@@ -386,7 +386,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			local report = opts.report
 			if report then
 				local state: Dump.State? = if position
-					then { pos = pos, regs = regs, ring = ring, cut = cut, ran = ran }
+					then { pos = pos, regs = regs, ring = ring, cut = cut, ran = ran, memory = mem }
 					else nil
 				local made, dump =
 					pcall(Dump.crash, program, block, fault or classify(message), state, memorySize)

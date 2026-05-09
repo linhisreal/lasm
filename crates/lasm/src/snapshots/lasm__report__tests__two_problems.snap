@@ -1,19 +1,19 @@
 ---
 source: crates/lasm/src/report.rs
-expression: "problems(\"fib.s\", \"x86-64\", FIB, &two(), false)"
+expression: "problems(\"fib.s\", \"x86-64\", FIB, &two(), 0, false)"
 ---
 ✕ fib.s didn't build  x86-64 · 2 problems
 
-1. Unknown label on line 3
+error: undefined symbol `prnt` (lasm links no libc)
+  --> line 3
     2 │ movq $10, %rdi
   ▶ 3 │ call prnt
     4 │ movq %rax, %rdi
-  Undefined symbol `prnt` (lasm links no libc).
-  Instead: did you mean `print` (line 30)?
+  hint: did you mean `print` (line 30)?
 
-2. Unsupported instruction on line 8
+error: unknown instruction `stc`
+  --> line 8
     7 │ addq %rdx, %rax
   ▶ 8 │ stc
     9 │ adcq $0, %rbx
-  lasm doesn't support `stc` yet.
-  Instead: set the carry flag with an add that overflows
+  hint: set the carry flag with an add that overflows

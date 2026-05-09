@@ -1,33 +1,29 @@
 ✕ divide.s crashed  x86-64 · debug build
 
-What happened
-  The quotient doesn't fit in 32 bits.
-
-Where
-  line 6, in main
+error: quotient doesn't fit in 32 bits
+  --> line 6, in main
 
      5 │ movl $1, %ecx
   ▶  6 │ divl %ecx
      7 │ ret
 
-Why
-  The quotient of an unsigned divide doesn't fit in 32 bits:
+cause
+  unsigned divide
 
-      edx:eax  0x100000007  the dividend
-    ÷ ecx      0x1          the divisor, set on line 5
+      edx:eax  0x100000007  dividend
+    ÷ ecx      0x1          divisor (set on line 5)
 
-  Likely fix: the dividend's high half, edx, isn't 0; clear it with xorl %edx, %edx before an unsigned divide.
+  hint: edx isn't 0; xorl %edx, %edx before divl
 
-How it got there
+backtrace
   main   line 6   crashed
 
-Registers  nonzero only
+registers (nonzero)
   rax  0x7       7   return value
   rcx  0x1       1   4th argument
   rdx  0x1       1   3rd argument
   rsp  0xffff8       stack
-  flags  all clear
+  flags  none set
 
-0 blocks ran
-
-lasm: divide error: 0x100000007 / 0x1, unsigned 32-bit quotient (divide.s:6, main)
+stack
+  rsp+0  0x0

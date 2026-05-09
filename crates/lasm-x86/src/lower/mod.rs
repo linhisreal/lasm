@@ -262,7 +262,28 @@ impl Lowerer<'_> {
     }
 
     pub fn value(&self, expr: &Expr) -> Result<i64, Diagnostic> {
-        resolve(self.symbols, expr, self.pc as i64).map_err(|m| self.error(m))
+        resolve(self.symbols, expr, self.pc as i64).map_err(|m| {
+            let crate::parser::ItemKind::Instr(crate::parser::Instruction { operands, .. }) =
+                &self.item.kind
+            else {
+                return self.error(m);
+            };
+            let holds = |op: &Operand| -> bool {
+                let op = match op {
+                    Operand::Indirect(inner) => inner,
+                    op => op,
+                };
+                match op {
+                    Operand::Imm(e) | Operand::Target(e) => std::ptr::eq(e, expr),
+                    Operand::Mem(mem) => std::ptr::eq(&mem.disp, expr),
+                    _ => false,
+                }
+            };
+            match operands.iter().position(holds) {
+                Some(i) => self.error_at(i, m),
+                None => self.error(m),
+            }
+        })
     }
 
     pub fn expect_operands(

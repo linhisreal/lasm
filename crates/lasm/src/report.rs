@@ -39,9 +39,9 @@ pub(crate) fn problems(
     for d in problems {
         let _ = writeln!(out, "\n{} {}", paint(BOLD_RED, "error:"), d.message);
         if d.line == 0 || d.line as usize > lines.len() {
-            let _ = writeln!(out, "  --> built-in prelude");
+            let _ = writeln!(out, "  {} built-in prelude", paint(DIM, "-->"));
         } else {
-            let _ = writeln!(out, "  --> line {}", d.line);
+            let _ = writeln!(out, "  {} line {}", paint(DIM, "-->"), d.line);
             let at = d.line as usize;
             let shown = at.saturating_sub(1).max(1)..=(at + 1).min(lines.len());
             let width = shown.end().to_string().len();

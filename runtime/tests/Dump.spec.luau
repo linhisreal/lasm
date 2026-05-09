@@ -337,6 +337,49 @@ return {
 		)
 	end,
 
+	paint_colors_a_dump_like_build_errors = function()
+		local text = table.concat({
+			"✕ a.s crashed  x86-64 · debug build",
+			"",
+			"error: divide by zero",
+			"  --> line 6, in main",
+			"",
+			"  ▶  6 │ divl %ecx",
+			"",
+			"cause",
+			"  memory  0x000000 █░ 0x100000   ✕ 0x200000",
+			"  hint: test the divisor",
+			"",
+			"backtrace",
+			"  main   line 6   crashed",
+			"",
+			"note: build with --debug",
+			"",
+		}, "\n")
+		local R, B, Y, D, X = "\27[31m", "\27[1;31m", "\27[33m", "\27[2m", "\27[0m"
+		expect.eq(
+			Dump.paint(text),
+			table.concat({
+				`{B}✕ a.s crashed{X}{D}  x86-64 · debug build{X}`,
+				"",
+				`{B}error:{X} divide by zero`,
+				`  {D}-->{X} line 6, in main`,
+				"",
+				`  {R}▶{X}  6 │ divl %ecx`,
+				"",
+				"\27[1mcause\27[0m",
+				`  memory  0x000000 █░ 0x100000   {R}✕ 0x200000{X}`,
+				`  {Y}hint:{X} test the divisor`,
+				"",
+				"\27[1mbacktrace\27[0m",
+				`  main   line 6   {R}crashed{X}`,
+				"",
+				`{D}note: build with --debug{X}`,
+				"",
+			}, "\n")
+		)
+	end,
+
 	crash_debug_without_matching_access_keeps_the_address = function()
 		local trap: Dump.Trap = {
 			kind = "outOfBounds",

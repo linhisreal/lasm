@@ -484,7 +484,8 @@ struct Double {
     dirty: bool,
 }
 
-const MAX_DOUBLES: usize = 12;
+// Temps stay under 150 locals a block, which leaves room for these under Luau's 200.
+const MAX_DOUBLES: usize = 24;
 
 impl Emitter {
     fn new(program: &Program) -> Self {
@@ -1103,14 +1104,6 @@ impl Emitter {
         Some((name, true))
     }
 
-    fn declare(&mut self, name: &str) -> String {
-        if self.double_names.iter().any(|n| n == name) {
-            return String::new();
-        }
-        self.double_names.push(name.to_string());
-        "local ".to_string()
-    }
-
     // An operand as a double: a cached one, a literal, or words decoded into a new cached local.
     fn operand(&mut self, words: &[Value], lines: &mut Vec<String>) -> Option<String> {
         let regs: Vec<Reg> = words
@@ -1156,8 +1149,8 @@ impl Emitter {
         x.is_finite().then(|| format!("{x:?}"))
     }
 
-    // Add, subtract, multiply, divide and square root give the same bits computed in a double,
-    // rounded to f32 where needed; a NaN result goes to the runtime for x86's NaN rules.
+    // These ops give the same bits computed on doubles: arithmetic rounds once in a double, and to
+    // f32 after that where needed, and a NaN result goes to the runtime for x86's NaN rules.
     fn inline_float(&mut self, o: &Op) -> Option<Vec<String>> {
         let Op::Float {
             op,
@@ -1168,22 +1161,36 @@ impl Emitter {
         else {
             return None;
         };
-        let w = if bits == 64 { 2 } else { 1 };
-        let symbol = match op {
-            FloatOp::Add => "+",
-            FloatOp::Sub => "-",
-            FloatOp::Mul => "*",
-            FloatOp::Div => "/",
-            FloatOp::Sqrt => "sqrt",
-            _ => return None,
-        };
-        if args.len() != op.operands(bits)
-            || dst.len() != w
-            || dst.iter().any(|r| self.temp[r.0 as usize])
-            || (bits != 64 && bits != 32)
-        {
+        if (bits != 64 && bits != 32) || args.len() != op.operands(bits) {
             return None;
         }
+        let w = if bits == 64 { 2 } else { 1 };
+        match op {
+            FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Div | FloatOp::Sqrt
+                if self.words_out(dst, w) =>
+            {
+                self.inline_arith(op, bits, dst, args)
+            }
+            FloatOp::Min | FloatOp::Max if self.words_out(dst, w) => {
+                self.inline_pick(op == FloatOp::Min, bits, dst, args)
+            }
+            FloatOp::Compare if dst.len() == 1 => self.inline_compare(bits, dst[0], args),
+            FloatOp::FromInt if self.words_out(dst, w) => self.inline_from_int(bits, dst, args),
+            _ => None,
+        }
+    }
+
+    fn words_out(&self, dst: &[Reg], w: usize) -> bool {
+        dst.len() == w && dst.iter().all(|r| !self.temp[r.0 as usize])
+    }
+
+    // Checks every operand before touching the cache, so a refusal leaves nothing half done.
+    fn operands(
+        &mut self,
+        args: &[Value],
+        w: usize,
+        lines: &mut Vec<String>,
+    ) -> Option<Vec<String>> {
         let usable = |words: &[Value]| match *words {
             [Value::Imm(lo), Value::Imm(hi)] => {
                 f64::from_bits(u64::from(hi) << 32 | u64::from(lo)).is_finite()
@@ -1191,22 +1198,56 @@ impl Emitter {
             [Value::Imm(w)] => f32::from_bits(w).is_finite(),
             _ => words.iter().all(|v| matches!(v, Value::Reg(_))),
         };
-        if !args.chunks(w).all(usable) || self.double_names.len() + 4 > MAX_DOUBLES {
+        let named = |slot: &Value| matches!(slot, Value::Reg(r) if self.double_names.contains(&format!("d{}", r.0)));
+        let need = args.chunks(w).filter(|c| !named(&c[0])).count() + 2;
+        if !args.chunks(w).all(usable) || self.double_names.len() + need > MAX_DOUBLES {
             return None;
         }
-        let mut lines = Vec::new();
-        let names: Vec<String> = args
-            .chunks(w)
-            .map(|words| self.operand(words, &mut lines))
-            .collect::<Option<_>>()?;
-        let kept = if bits == 64 {
-            Some(self.double_name(dst[0])?)
-        } else {
-            None
-        };
         self.uses.doubles = true;
+        args.chunks(w)
+            .map(|words| self.operand(words, lines))
+            .collect()
+    }
+
+    fn fx(&mut self) -> String {
+        if self.double_names.iter().any(|n| n == "fx") {
+            return "fx".to_string();
+        }
+        self.double_names.push("fx".to_string());
+        "local fx".to_string()
+    }
+
+    // Keeps an f64 result in `fx` as the cached double of `dst`; its words are written later.
+    fn keep(&mut self, dst: &[Reg], lines: &mut Vec<String>) {
+        let Some((name, new)) = self.double_name(dst[0]) else {
+            unreachable!("operands reserved room for the result")
+        };
+        let local = if new { "local " } else { "" };
+        lines.push(format!("{local}{name} = fx"));
+        self.doubles.push(Double {
+            words: dst.to_vec(),
+            name,
+            dirty: true,
+        });
+    }
+
+    fn forget(&mut self, dst: &[Reg], lines: &mut Vec<String>) {
+        self.doubles.retain(|d| d.words != dst);
+        lines.extend(self.settle(&[], dst, false));
+    }
+
+    fn inline_arith(
+        &mut self,
+        op: FloatOp,
+        bits: u8,
+        dst: &[Reg],
+        args: &[Value],
+    ) -> Option<Vec<String>> {
+        let w = if bits == 64 { 2 } else { 1 };
+        let mut lines = Vec::new();
+        let names = self.operands(args, w, &mut lines)?;
         self.uses.float = true;
-        let fx = self.declare("fx");
+        let fx = self.fx();
         let mut fallback = Vec::new();
         for d in 0..self.doubles.len() {
             let words = self.doubles[d].words.clone();
@@ -1218,11 +1259,16 @@ impl Emitter {
                 self.doubles[d].dirty = true;
             }
         }
-        self.doubles.retain(|d| d.words != *dst);
-        lines.extend(self.settle(&[], dst, false));
+        self.forget(dst, &mut lines);
+        let symbol = match op {
+            FloatOp::Add => "+",
+            FloatOp::Sub => "-",
+            FloatOp::Mul => "*",
+            _ => "/",
+        };
         lines.push(match names.as_slice() {
-            [a] => format!("{fx}fx = math.sqrt({a})"),
-            [a, b] => format!("{fx}fx = {a} {symbol} {b}"),
+            [a] => format!("{fx} = math.sqrt({a})"),
+            [a, b] => format!("{fx} = {a} {symbol} {b}"),
             _ => unreachable!("one or two operands"),
         });
         let saved = self.limit;
@@ -1232,16 +1278,13 @@ impl Emitter {
         fallback.extend(call.split("\n\t\t\t\t").map(str::to_string));
         let words: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
         let mut rounded = Vec::new();
+        fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
         if bits == 64 {
-            fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
             fallback.push(format!("buffer.writeu32(fb, 4, {})", words[1]));
             fallback.push("fx = buffer.readf64(fb, 0)".to_string());
         } else {
-            fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
             fallback.push("fx = buffer.readf32(fb, 0)".to_string());
-            rounded.push("buffer.writef32(fb, 0, fx)".to_string());
-            rounded.push(format!("{} = buffer.readu32(fb, 0)", words[0]));
-            rounded.push("fx = buffer.readf32(fb, 0)".to_string());
+            rounded = self.round32(&words[0]);
         }
         lines.push("if fx ~= fx then".to_string());
         lines.extend(fallback.into_iter().map(|l| format!("\t{l}")));
@@ -1250,15 +1293,103 @@ impl Emitter {
             lines.extend(rounded.into_iter().map(|l| format!("\t{l}")));
         }
         lines.push("end".to_string());
-        // An f32 result is written as its word at once, so only an f64 one is kept.
-        if let Some((name, new)) = kept {
-            let local = if new { "local " } else { "" };
-            lines.push(format!("{local}{name} = fx"));
-            self.doubles.push(Double {
-                words: dst.clone(),
-                name,
-                dirty: true,
-            });
+        if bits == 64 {
+            self.keep(dst, &mut lines);
+        }
+        Some(lines)
+    }
+
+    fn round32(&self, word: &str) -> Vec<String> {
+        vec![
+            "buffer.writef32(fb, 0, fx)".to_string(),
+            format!("{word} = buffer.readu32(fb, 0)"),
+        ]
+    }
+
+    // minsd and maxsd give the second operand unless the first compares strictly smaller or
+    // larger, which covers a NaN on either side and two zeros.
+    fn inline_pick(
+        &mut self,
+        min: bool,
+        bits: u8,
+        dst: &[Reg],
+        args: &[Value],
+    ) -> Option<Vec<String>> {
+        let w = if bits == 64 { 2 } else { 1 };
+        let mut lines = Vec::new();
+        let names = self.operands(args, w, &mut lines)?;
+        let fx = self.fx();
+        self.forget(dst, &mut lines);
+        let (a, b) = (&names[0], &names[1]);
+        let test = if min {
+            format!("{a} < {b}")
+        } else {
+            format!("{a} > {b}")
+        };
+        if bits == 64 {
+            lines.push(format!("{fx} = {b}"));
+            lines.push(format!("if {test} then"));
+            lines.push(format!("\tfx = {a}"));
+            lines.push("end".to_string());
+            self.keep(dst, &mut lines);
+        } else {
+            let (aw, bw, word) = (self.value(args[0]), self.value(args[1]), self.reg(dst[0]));
+            lines.push(format!("{fx} = {bw}"));
+            lines.push(format!("if {test} then"));
+            lines.push(format!("\tfx = {aw}"));
+            lines.push("end".to_string());
+            lines.push(format!("{word} = fx"));
+        }
+        Some(lines)
+    }
+
+    fn inline_compare(&mut self, bits: u8, dst: Reg, args: &[Value]) -> Option<Vec<String>> {
+        let w = if bits == 64 { 2 } else { 1 };
+        let mut lines = Vec::new();
+        let names = self.operands(args, w, &mut lines)?;
+        let fx = self.fx();
+        self.forget(&[dst], &mut lines);
+        let (a, b) = (&names[0], &names[1]);
+        lines.push(format!("{fx} = 3"));
+        lines.push(format!("if {a} < {b} then"));
+        lines.push("\tfx = 1".to_string());
+        lines.push(format!("elseif {a} > {b} then"));
+        lines.push("\tfx = 0".to_string());
+        lines.push(format!("elseif {a} == {b} then"));
+        lines.push("\tfx = 2".to_string());
+        lines.push("end".to_string());
+        let dst = self.dst(dst);
+        lines.push(format!("{dst} = fx"));
+        Some(lines)
+    }
+
+    // A signed high word times 2^32 is exact, so adding the low word rounds once, as cvtsi2sd does.
+    fn inline_from_int(&mut self, bits: u8, dst: &[Reg], args: &[Value]) -> Option<Vec<String>> {
+        let intbits = match args[2] {
+            Value::Imm(n @ (32 | 64)) if bits == 64 || n == 32 => n,
+            _ => return None,
+        };
+        if self.double_names.len() + 2 > MAX_DOUBLES {
+            return None;
+        }
+        self.uses.doubles = true;
+        let mut lines = Vec::new();
+        let fx = self.fx();
+        self.forget(dst, &mut lines);
+        let signed = |v: &str| format!("if {v} >= 0x80000000 then {v} - 4294967296 else {v}");
+        let lo = self.value(args[0]);
+        if intbits == 32 {
+            lines.push(format!("{fx} = {}", signed(&lo)));
+        } else {
+            let hi = self.value(args[1]);
+            lines.push(format!("{fx} = {}", signed(&hi)));
+            lines.push(format!("fx = fx * 4294967296 + {lo}"));
+        }
+        if bits == 64 {
+            self.keep(dst, &mut lines);
+        } else {
+            let word = self.reg(dst[0]);
+            lines.extend(self.round32(&word));
         }
         Some(lines)
     }
@@ -1966,6 +2097,49 @@ done:
         );
         assert!(out.contains("buffer.writef64(fb, 0, d40)\n\t\t\t\ts40 = buffer.readu32(fb, 0)\n\t\t\t\ts41 = buffer.readu32(fb, 4)"), "{out}");
         assert!(out.contains("if fx ~= fx then"), "{out}");
+    }
+
+    #[test]
+    fn conversion_compare_and_min_run_on_doubles() {
+        let r = |n| Value::Reg(Reg(n));
+        let ops = vec![
+            Op::Float {
+                op: FloatOp::FromInt,
+                bits: 64,
+                dst: vec![Reg(32), Reg(33)],
+                args: vec![r(0), Value::Imm(0), Value::Imm(32)],
+            },
+            Op::Float {
+                op: FloatOp::Min,
+                bits: 64,
+                dst: vec![Reg(36), Reg(37)],
+                args: vec![r(32), r(33), r(40), r(41)],
+            },
+            Op::Float {
+                op: FloatOp::Compare,
+                bits: 64,
+                dst: vec![Reg(4)],
+                args: vec![r(36), r(37), r(32), r(33)],
+            },
+        ];
+        let out = emit(&named(48, 0..0, ops), "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(!out.contains("fp."), "{out}");
+        assert!(
+            out.contains("fx = if s0 >= 0x80000000 then s0 - 4294967296 else s0"),
+            "{out}"
+        );
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
+        assert!(
+            has("fx = d40\nif d32 < d40 then\n\tfx = d32\nend\nlocal d36 = fx"),
+            "{out}"
+        );
+        assert!(
+            has("elseif d36 > d32 then\n\tfx = 0\nelseif d36 == d32 then"),
+            "{out}"
+        );
+        assert!(has("end\ns4 = fx"), "{out}");
     }
 
     #[test]

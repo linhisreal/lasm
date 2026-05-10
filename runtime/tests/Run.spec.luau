@@ -191,6 +191,36 @@ return {
 		end, "memory access at 0x00000000 is out of bounds")
 	end,
 
+	store_to_rodata_traps = function()
+		local p = x86(function(_, m, _, rt)
+			return {
+				[ENTRY] = function()
+					buffer.writeu32(m, rt.atStore(0x1000, 4, 4), 1)
+					buffer.writeu8(m, rt.atStore(0x1000, 2, 1), 1)
+					return 0
+				end,
+			}
+		end, "abcdefgh")
+		p.rodata = { base = 0x1004, size = 4 }
+		expect.errors(function()
+			Runtime.run(p)
+		end, "write to read-only memory at 0x00001004")
+	end,
+
+	store_beside_rodata_passes = function()
+		local p = x86(function(_, m, _, rt)
+			return {
+				[ENTRY] = function()
+					buffer.writeu32(m, rt.atStore(0x1000, 0, 4), 1)
+					buffer.writeu8(m, rt.atStore(0x1008, 0, 1), 1)
+					return nil
+				end,
+			}
+		end, "abcdefghi")
+		p.rodata = { base = 0x1004, size = 4 }
+		Runtime.run(p)
+	end,
+
 	high_access_names_address = function()
 		expect.errors(function()
 			Runtime.run(program(function(_, m, _, rt)

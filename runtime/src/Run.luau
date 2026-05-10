@@ -14,6 +14,7 @@ export type Program = {
 	dataBase: number,
 	data: string,
 	bssSize: number,
+	rodata: { base: number, size: number }?,
 	blocks: (
 		regs: { [number]: number },
 		mem: buffer,
@@ -110,11 +111,25 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 		return addr
 	end
+	local atStore = at
+	local rodata = program.rodata
+	if rodata then
+		local first, past = rodata.base, rodata.base + rodata.size
+		atStore = function(base: number, offset: number, size: number): number
+			local addr = (base + offset) % 4294967296
+			if addr < lowest or addr + size > memorySize then
+				error(string.format("lasm: memory access at 0x%08x is out of bounds", addr), 0)
+			elseif addr < past and addr + size > first then
+				error(string.format("lasm: write to read-only memory at 0x%08x", addr), 0)
+			end
+			return addr
+		end
+	end
 	local blocks = program.blocks(
 		regs,
 		mem,
 		sys,
-		{ Float = Float, Int32 = Int32, Int64 = Int64, Simd = Simd, at = at }
+		{ Float = Float, Int32 = Int32, Int64 = Int64, Simd = Simd, at = at, atStore = atStore }
 	)
 
 	local pc = program.entry

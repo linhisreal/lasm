@@ -114,6 +114,15 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     let _ = writeln!(out, "\tdataBase = {},", addr(DATA_BASE));
     let _ = writeln!(out, "\tdata = \"{}\",", escape(&program.data));
     let _ = writeln!(out, "\tbssSize = {},", program.bss_size);
+    if !program.rodata.is_empty() {
+        let (base, end) = (program.rodata.start, program.rodata.end);
+        let _ = writeln!(
+            out,
+            "\trodata = {{ base = {}, size = {} }},",
+            addr(base),
+            end - base
+        );
+    }
     let _ = writeln!(
         out,
         "\tblocks = function({}: {{ [number]: number }}, {}: buffer, {}: () -> boolean, {}: any)",
@@ -122,7 +131,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         param("sys", uses.sys),
         param(
             "rt",
-            uses.int32 || uses.int64 || uses.float || uses.simd || uses.at,
+            uses.int32 || uses.int64 || uses.float || uses.simd || uses.at || uses.at_store,
         ),
     );
     if uses.int32 {
@@ -130,6 +139,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.at {
         let _ = writeln!(out, "\t\tlocal at = rt.at");
+    }
+    if uses.at_store {
+        let _ = writeln!(out, "\t\tlocal atStore = rt.atStore");
     }
     if uses.int64 {
         let _ = writeln!(out, "\t\tlocal i64 = rt.Int64");
@@ -160,6 +172,43 @@ fn left(operand: String) -> String {
 
 /// An assignment of an if-expression at block depth, split over lines as StyLua does past
 /// `limit` columns.
+// A load checked as a store traps at the same address as the store after it would, and only a
+// syscall or side exit in between could show the difference.
+fn stored_later(load: &Op, rest: &[Op]) -> bool {
+    let Op::Load {
+        dst,
+        base,
+        offset,
+        size,
+        ..
+    } = *load
+    else {
+        return false;
+    };
+    if dst == base {
+        return false;
+    }
+    for op in rest {
+        match *op {
+            Op::Syscall { .. } | Op::Exit { .. } | Op::Trap(_) => return false,
+            Op::Store {
+                base: b,
+                offset: k,
+                size: n,
+                ..
+            } if b == base
+                && offset <= k
+                && i64::from(k) + i64::from(n) <= i64::from(offset) + i64::from(size) =>
+            {
+                return true;
+            }
+            _ if op.writes().contains(&base) => return false,
+            _ => {}
+        }
+    }
+    false
+}
+
 fn wrap_if(line: String, limit: usize) -> String {
     if 16 + line.len() <= limit {
         return line;
@@ -272,6 +321,7 @@ struct Uses {
     float: bool,
     simd: bool,
     at: bool,
+    at_store: bool,
     modulo: bool,
 }
 
@@ -415,8 +465,10 @@ struct Emitter {
     limit: usize,
     inside: Vec<Addr>,
     region: bool,
-    // Ranges `at` has passed since their base was last written.
-    checked: Vec<(Reg, i32, u8)>,
+    // Ranges `at` or `atStore` has passed since their base was last written.
+    checked: Vec<(Reg, i32, u8, bool)>,
+    rodata: bool,
+    store_ahead: bool,
 }
 
 impl Emitter {
@@ -479,6 +531,8 @@ impl Emitter {
             inside: Vec::new(),
             region: false,
             checked: Vec::new(),
+            rodata: !program.rodata.is_empty(),
+            store_ahead: false,
         }
     }
 
@@ -534,9 +588,12 @@ impl Emitter {
 
     // Every load and store goes through the runtime's `at`, which wraps base + offset and traps
     // with the faulting address.
-    fn address(&mut self, base: Reg, offset: i32, size: u8) -> String {
-        let inside = |&(b, k, s): &(Reg, i32, u8)| {
+    // A store into .rodata must trap, so a range checked for a load proves no store.
+    fn address(&mut self, base: Reg, offset: i32, size: u8, store: bool) -> String {
+        let store = store && self.rodata;
+        let inside = |&(b, k, s, w): &(Reg, i32, u8, bool)| {
             b == base
+                && (w || !store)
                 && k <= offset
                 && i64::from(offset) + i64::from(size) <= i64::from(k) + i64::from(s)
         };
@@ -549,7 +606,11 @@ impl Emitter {
                 o => self.wrap(format!("{name} + {o}")),
             };
         }
-        self.checked.push((base, offset, size));
+        self.checked.push((base, offset, size, store));
+        if store {
+            self.uses.at_store = true;
+            return format!("atStore({name}, {offset}, {size})");
+        }
         self.uses.at = true;
         format!("at({name}, {offset}, {size})")
     }
@@ -668,7 +729,7 @@ impl Emitter {
                 };
                 let load = format!(
                     "buffer.{read}(m, {}) :: number",
-                    self.address(base, offset, size)
+                    self.address(base, offset, size, self.store_ahead)
                 );
                 let dst = self.dst(dst);
                 if signed {
@@ -697,7 +758,7 @@ impl Emitter {
                 };
                 format!(
                     "buffer.{write}(m, {}, {v})",
-                    self.address(base, offset, size)
+                    self.address(base, offset, size, true)
                 )
             }
             Op::Syscall {
@@ -1010,7 +1071,8 @@ impl Emitter {
         }
         self.checked.clear();
         let mut out = String::new();
-        for o in &b.ops {
+        for (i, o) in b.ops.iter().enumerate() {
+            self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
             match (o, &self.source) {
                 (&Op::Source(i), Some(file)) => {
                     let s = &sources[i as usize];
@@ -1230,6 +1292,7 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -1276,6 +1339,7 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -1334,6 +1398,7 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -1374,6 +1439,7 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -1408,6 +1474,7 @@ done:
                 entry: 0x8000_0000,
                 data: Vec::new(),
                 bss_size: 0,
+                rodata: 0..0,
                 slots: Vec::new(),
                 sources: Vec::new(),
                 labels: Vec::new(),
@@ -1438,6 +1505,7 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -1481,6 +1549,7 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -1501,6 +1570,7 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -1530,6 +1600,7 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             slots,
             sources: Vec::new(),
             labels: Vec::new(),
@@ -1550,6 +1621,86 @@ done:
             size,
             signed: false,
         }
+    }
+
+    #[test]
+    fn stores_check_rodata_and_a_load_check_proves_no_store() {
+        let store = |offset| Op::Store {
+            src: Value::Reg(Reg(1)),
+            base: Reg(2),
+            offset,
+            size: 4,
+        };
+        let mut program = named(
+            4,
+            0..0,
+            vec![word(1, 2, 0, 1), store(0), store(0), word(3, 2, 0, 4)],
+        );
+        program.rodata = 0x1010..0x1018;
+        let out = emit(&program, "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(
+            out.contains("\trodata = { base = 0x00001010, size = 8 },"),
+            "{out}"
+        );
+        assert!(out.contains("local atStore = rt.atStore"), "{out}");
+        assert_eq!(
+            out.matches("buffer.writeu32(m, atStore(s2, 0, 4), s1)")
+                .count(),
+            1,
+            "{out}"
+        );
+        assert!(out.contains("buffer.writeu32(m, s2, s1)"), "{out}");
+        assert!(out.contains("s1 = buffer.readu8(m, at(s2, 0, 1))"), "{out}");
+        assert!(out.contains("s3 = buffer.readu32(m, s2)"), "{out}");
+    }
+
+    #[test]
+    fn a_load_before_its_store_takes_the_store_check() {
+        let store = Op::Store {
+            src: Value::Reg(Reg(1)),
+            base: Reg(2),
+            offset: 0,
+            size: 4,
+        };
+        let mut program = named(4, 0..0, vec![word(1, 2, 0, 4), store.clone()]);
+        program.rodata = 0x1010..0x1018;
+        let out = emit(&program, "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(
+            out.contains("s1 = buffer.readu32(m, atStore(s2, 0, 4))"),
+            "{out}"
+        );
+        assert!(out.contains("buffer.writeu32(m, s2, s1)"), "{out}");
+        let sys = Op::Syscall {
+            reads: Vec::new(),
+            writes: Vec::new(),
+        };
+        program.blocks[0].ops = vec![word(1, 2, 0, 4), sys, store];
+        let out = emit(&program, "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(
+            out.contains("s1 = buffer.readu32(m, at(s2, 0, 4))"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn without_rodata_stores_use_at() {
+        let store = Op::Store {
+            src: Value::Reg(Reg(1)),
+            base: Reg(2),
+            offset: 0,
+            size: 4,
+        };
+        let out = emit(&named(4, 0..0, vec![store]), "c.s", &PLAIN);
+        assert!(
+            !out.contains("atStore") && !out.contains("rodata ="),
+            "{out}"
+        );
     }
 
     #[test]

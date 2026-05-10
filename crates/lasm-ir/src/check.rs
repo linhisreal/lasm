@@ -57,6 +57,7 @@ mod tests {
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            rodata: 0..0,
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops,

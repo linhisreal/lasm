@@ -14,13 +14,41 @@ return {
 	bssSize = 0,
 	blocks = function(r: { [number]: number }, _m: buffer, _sys: () -> boolean, rt: any)
 		local fp = rt.Float
+		local fb = buffer.create(8)
 		return {
 			[0x80000000] = function(): number?
-				do
-					local v1: number, v2: number = fp.add64(r[32], r[33], r[36], r[37])
-					r[32], r[33] = v1, v2
+				buffer.writeu32(fb, 0, r[32])
+				buffer.writeu32(fb, 4, r[33])
+				local d32 = buffer.readf64(fb, 0)
+				buffer.writeu32(fb, 0, r[36])
+				buffer.writeu32(fb, 4, r[37])
+				local d36 = buffer.readf64(fb, 0)
+				local fx = d32 + d36
+				if fx ~= fx then
+					do
+						local v1: number, v2: number = fp.add64(r[32], r[33], r[36], r[37])
+						r[32], r[33] = v1, v2
+					end
+					buffer.writeu32(fb, 0, r[32])
+					buffer.writeu32(fb, 4, r[33])
+					fx = buffer.readf64(fb, 0)
 				end
-				r[32] = fp.sqrt32(r[36]) :: number
+				d32 = fx
+				buffer.writeu32(fb, 0, r[36])
+				d36 = buffer.readf32(fb, 0)
+				buffer.writef64(fb, 0, d32)
+				r[32] = buffer.readu32(fb, 0)
+				r[33] = buffer.readu32(fb, 4)
+				fx = math.sqrt(d36)
+				if fx ~= fx then
+					r[32] = fp.sqrt32(r[36]) :: number
+					buffer.writeu32(fb, 0, r[32])
+					fx = buffer.readf32(fb, 0)
+				else
+					buffer.writef32(fb, 0, fx)
+					r[32] = buffer.readu32(fb, 0)
+					fx = buffer.readf32(fb, 0)
+				end
 				r[96] = fp.compare64(r[32], r[33], r[36], r[37]) :: number
 				do
 					local v1: number, v2: number = fp.truncate64(r[32], r[33], 32)

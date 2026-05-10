@@ -163,7 +163,7 @@ pub(crate) fn json(d: &Dump) -> String {
 pub(crate) fn data(d: &Dump) -> String {
     let program = d.program;
     let sections = sections(program);
-    let mut out = String::from("Memory\n");
+    let mut out = format!("{}\n", d.paint(super::BOLD, "Memory"));
     let width = sections
         .iter()
         .map(|(_, s, e, _)| size(e - s).len())
@@ -205,7 +205,7 @@ pub(crate) fn data(d: &Dump) -> String {
     }
     let symbols = symbols(program);
     if !symbols.is_empty() {
-        out.push_str("\nSymbols\n");
+        out.push_str(&format!("\n{}\n", d.paint(super::BOLD, "Symbols")));
         let width = symbols
             .iter()
             .map(|(_, _, n, _)| n.chars().count())

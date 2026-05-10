@@ -256,6 +256,30 @@ return {
 		expect.eq(yields, 2)
 	end,
 
+	profile_counts_turns_per_block = function()
+		local calls = 0
+		local profile: { [number]: number } = {}
+		Runtime.run(
+			program(function()
+				return {
+					[ENTRY] = function(): (number?, number?)
+						calls += 1
+						if calls == 3 then
+							return nil
+						end
+						return ENTRY + 4, 3
+					end,
+					[ENTRY + 4] = function(): number?
+						return ENTRY
+					end,
+				}
+			end),
+			{ profile = profile }
+		)
+		expect.eq(profile[ENTRY], 7)
+		expect.eq(profile[ENTRY + 4], 2)
+	end,
+
 	yields_every_n = function()
 		local count, yields = 0, 0
 		Runtime.run(

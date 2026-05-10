@@ -16,11 +16,11 @@ cause
   hint: test the divisor for 0 first, or set MXCSR bit 9 to mask ZE
 
 backtrace
-  main   line 10   crashed
+  main      crashed at line 10
 
 registers (nonzero)
   rsp  0xffff8      stack
-  flags  none set
+  flags  cf zf sf of pf
 
 float registers
   xmm0  1.5

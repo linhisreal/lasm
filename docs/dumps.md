@@ -7,7 +7,7 @@ Everything lasm prints about a program, such as build errors and crashes, uses o
 - A `hint:` line appears only when lasm knows what to change.
 - Sections have lowercase headings and come in a fixed order. An empty section is left out.
 - Addresses and raw values are lowercase hex with `0x`. Counts are decimal.
-- Color is used only on a terminal, and only when `NO_COLOR` is unset; `FORCE_COLOR` turns it on anywhere. `run-program` can only tell a terminal on Linux. Studio's Output gets plain text. The text reads the same without color.
+- Color is used only on a terminal, and only when `NO_COLOR` is unset; `FORCE_COLOR` turns it on anywhere. `run-program` can only tell a terminal on Linux. Studio's Output gets plain text. The text reads the same without color. In a crash dump the bad line is bold and the lines around it dim, addresses are cyan, labels green, registers named in the cause bold red, and in the memory bar data is blue and stack green. `lasm dump` dims the gutter, colors addresses cyan and targets and labels green, and in `passes` added lines green and removed ones red.
 - Output is the same every time for the same input: no times, and no paths but the one you passed.
 
 ## Build errors
@@ -70,26 +70,25 @@ cause
     ──────────
       0x201017     1 MiB past the end of memory
 
-  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
-                   ^ data            ^ stack       ^ here
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x201017
+                   ^ data            ^ stack         ^ here
 
   hint: check the offset; rsi already points into data
 
 backtrace
-  main        line 6    fib(10)
-  fib                   returned 55 (177 calls)
-  main        line 8    print_u64(55)
-  print_u64   line 28   crashed
+  main
+  ├─ fib(10)         line 6   returned 55 (177 calls)
+  └─ print_u64(55)   line 8   crashed at line 28
 
 registers (nonzero)
   rax  0x37      55          return value
   rsi  0x1017    digits+23   2nd argument
   ...
-  flags  ZF PF
+  flags  cf ZF sf of PF
 
 stack
-  rsp+0   0x80000024   return to main after line 8
-  rsp+8   0x0
+  rsp+0  0x80000010   return to main after line 8
+  rsp+8  0x0
 ```
 
 - For a bad address, cause shows the address arithmetic only when it gives exactly the address that failed. With one register and no offset it is one line: `address = rdi = 0x200000, 1 MiB past the end of memory`.
@@ -106,12 +105,12 @@ cause
 ```
 
 - For a float exception, cause shows MXCSR and the operand registers as numbers and bits.
-- On x86-64, `flags` lists the flags set by the last flag-setting instruction (CF ZF SF OF PF). A debug build saves them after every such instruction; a normal build doesn't pay for that.
-- `stack` shows up to 8 words from the stack pointer up, naming return addresses and data labels.
+- On x86-64, `flags` shows CF ZF SF OF PF as the last flag-setting instruction left them: upper case for set, lower case for clear. A debug build saves them after every such instruction; a normal build doesn't pay for that.
+- `stack` shows up to 8 words from the stack pointer up, naming return addresses and data labels. A run of zero words is one row.
 - An address that went below 0 or past 4 GiB says so; lasm keeps its low 32 bits. A 64-bit x86 register shows all 64 bits.
 - A crash in the prelude names the prelude function and the line of yours that called it.
-- The memory bar has 20 cells: `█` for data and the top 64 KiB of stack, `░` for the rest.
-- backtrace follows real calls and returns, not label changes. Calls from one caller to one function in a row share a line with a count, and so do a function's calls to itself. Only the first argument and the last return value are shown. It keeps the last 64 lines and says when older ones were dropped.
+- The memory bar has 20 cells: `█` for data and the top 64 KiB of stack, `░` for the rest. An address past the end shows after `┄┄┄`.
+- backtrace is a tree under the function the program started in, each call with the line it was made on. It follows real calls and returns, not label changes. Calls from one caller to one function in a row share a line with a count, and so do a function's calls to itself. Only the first argument and the last return value are shown. It keeps the last 64 lines and says when older ones were dropped.
 - A `hint:` appears only when one of a few rules matches: a null pointer, one pop too many (debug builds, off the stack pointer), a store into .rodata, an offset larger than memory, a native ELF jump target, a Linux call lasm doesn't have, an x86 divide whose rdx/edx wasn't cleared or sign-extended, or an x86 float exception (which MXCSR bit masks it).
 - A register that points into data shows `label+N` in place of its decimal value.
 - A float register that isn't zero is read the way the last instruction before the crash in its block wrote it: f32 lanes after a single-precision op, hex words after a packed integer op, and otherwise a double when the low two words make a normal one, else hex words.

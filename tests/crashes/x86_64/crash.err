@@ -15,16 +15,15 @@ cause
     ──────────
       0x201017     1 MiB past the end of memory
 
-  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
-                   ^ data            ^ stack       ^ here
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x201017
+                   ^ data            ^ stack         ^ here
 
   hint: check the offset; rsi already points into data
 
 backtrace
-  main        line 6    fib(10)
-  fib                   returned 55 (177 calls)
-  main        line 8    print_u64(55)
-  print_u64   line 28   crashed
+  main
+  ├─ fib(10)         line 6   returned 55 (177 calls)
+  └─ print_u64(55)   line 8   crashed at line 28
 
 registers (nonzero)
   rax  0x37      55          return value
@@ -32,7 +31,7 @@ registers (nonzero)
   rsp  0xffff0               stack
   rsi  0x1017    digits+23   2nd argument
   rdi  0x37      55          1st argument
-  flags  none set
+  flags  cf zf sf of pf
 
 stack
   rsp+0  0x80000010   return to main after line 8

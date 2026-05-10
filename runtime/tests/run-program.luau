@@ -43,13 +43,15 @@ end
 
 local program = luau.load(fs.readFile(path), { debugName = path })()
 local reported = false
+local color = colored()
 local ok, result = pcall(Runtime.run, program, {
 	stdout = stdio.write,
 	profile = profile,
 	report = function(text: string)
 		reported = true
-		stdio.ewrite(if colored() then Dump.paint(text) else text)
+		stdio.ewrite(text)
 	end,
+	color = color,
 	syscalls = if syscalls
 		then function(text: string)
 			stdio.ewrite(text .. "\n")

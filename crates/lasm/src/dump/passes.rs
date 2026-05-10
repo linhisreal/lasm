@@ -175,6 +175,11 @@ pub(crate) fn passes(d: &Dump) -> String {
     for (name, program) in &steps {
         let ops = lasm_codegen::op_count(program) as i64;
         let change = before.map(|b| delta(ops - b)).unwrap_or_default();
+        let change = match change.chars().next() {
+            Some('+') => d.paint(super::GREEN, &change),
+            Some(_) => d.paint(super::RED, &change),
+            None => change,
+        };
         let row = format!(
             "  {name:width$}  {ops:>6} {:3}  {:>5} {:6}  {change}",
             super::noun(ops as usize, "op"),
@@ -205,10 +210,11 @@ pub(crate) fn passes(d: &Dump) -> String {
                         ' ' => {}
                         '-' => {
                             let _ =
-                                writeln!(out, "  {}", d.paint(super::DIM, &format!("− {line}")));
+                                writeln!(out, "  {}", d.paint(super::RED, &format!("− {line}")));
                         }
                         _ => {
-                            let _ = writeln!(out, "  + {line}");
+                            let _ =
+                                writeln!(out, "  {}", d.paint(super::GREEN, &format!("+ {line}")));
                         }
                     }
                 }

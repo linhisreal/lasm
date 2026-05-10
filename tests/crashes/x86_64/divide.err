@@ -16,14 +16,14 @@ cause
   hint: edx isn't 0; xorl %edx, %edx before divl
 
 backtrace
-  main   line 6   crashed
+  main      crashed at line 6
 
 registers (nonzero)
   rax  0x7       7   return value
   rcx  0x1       1   4th argument
   rdx  0x1       1   3rd argument
   rsp  0xffff8       stack
-  flags  none set
+  flags  cf zf sf of pf
 
 stack
   rsp+0  0x0

@@ -261,16 +261,15 @@ return {
 				"    ──────────",
 				"      0x201ff7     1 MiB past the end of memory",
 				"",
-				"  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201ff7",
-				"                   ^ data            ^ stack       ^ here",
+				"  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x201ff7",
+				"                   ^ data            ^ stack         ^ here",
 				"",
 				"  hint: check the offset; rsi already points into data",
 				"",
 				"backtrace",
-				"  main        line 9    fib(10)",
-				"  fib                   returned 6765 (4,922 calls)",
-				"  main        line 11   print_u64(6765)",
-				"  print_u64   line 33   crashed",
+				"  main",
+				"  ├─ fib(10)           line 9    returned 6765 (4,922 calls)",
+				"  └─ print_u64(6765)   line 11   crashed at line 33",
 				"",
 				"registers (nonzero)",
 				"  rax  0x1a6d    6765   return value",
@@ -293,14 +292,18 @@ return {
 		state.regs[168] = 0b00110
 		local text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
 		expect.eq(
-			string.find(text, "  rdi  0x1a6d    6765   1st argument\n  flags  ZF SF\n", 1, true)
-				~= nil,
+			string.find(
+				text,
+				"  rdi  0x1a6d    6765   1st argument\n  flags  cf ZF SF of pf\n",
+				1,
+				true
+			) ~= nil,
 			true,
 			text
 		)
 		state.regs[168] = 0
 		text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
-		expect.eq(string.find(text, "\n  flags  none set\n", 1, true) ~= nil, true, text)
+		expect.eq(string.find(text, "\n  flags  cf zf sf of pf\n", 1, true) ~= nil, true, text)
 		expect.eq(
 			string.find(
 				Dump.crash(debugFib(), 0x80000054, OUT_OF_BOUNDS, state, 0x100000),
@@ -318,13 +321,14 @@ return {
 		debug.dataLabels = { [0x1000] = "digits" }
 		local state = debugState()
 		local mem = buffer.create(0x100000)
-		buffer.writeu32(mem, 0xffff0, 0x8000005C)
-		buffer.writeu32(mem, 0xffff8, 0x1004)
+		state.regs[8] = 0xfffc0
+		buffer.writeu32(mem, 0xfffc0, 0x8000005C)
+		buffer.writeu32(mem, 0xfffc8, 0x1004)
 		state.memory = mem
 		local text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
 		has(
 			text,
-			"\nstack\n  rsp+0  0x8000005c   return to print_u64 after line 33\n  rsp+8  0x1004       digits+4\n"
+			"\nstack\n  rsp+0   0x8000005c   return to print_u64 after line 33\n  rsp+8   0x1004       digits+4\n  rsp+16  … 6 zero words\n"
 		)
 		expect.eq(
 			string.find(
@@ -356,7 +360,7 @@ return {
 			"note: build with --debug",
 			"",
 		}, "\n")
-		local R, B, Y, D, X = "\27[31m", "\27[1;31m", "\27[33m", "\27[2m", "\27[0m"
+		local B, Y, D, X = "\27[1;31m", "\27[33m", "\27[2m", "\27[0m"
 		expect.eq(
 			Dump.paint(text),
 			table.concat({
@@ -365,19 +369,30 @@ return {
 				`{B}error:{X} divide by zero`,
 				`  {D}-->{X} line 6, in main`,
 				"",
-				`  {R}▶{X}  6 │ divl %ecx`,
+				"  ▶  6 │ divl %ecx",
 				"",
 				"\27[1mcause\27[0m",
-				`  memory  0x000000 █░ 0x100000   {R}✕ 0x200000{X}`,
+				"  memory  0x000000 █░ 0x100000   ✕ 0x200000",
 				`  {Y}hint:{X} test the divisor`,
 				"",
 				"\27[1mbacktrace\27[0m",
-				`  main   line 6   {R}crashed{X}`,
+				"  main   line 6   crashed",
 				"",
 				`{D}note: build with --debug{X}`,
 				"",
 			}, "\n")
 		)
+	end,
+
+	crash_colors_the_parts_inside_lines = function()
+		local plain = Dump.crash(debugFib(), 0x80000054, OUT_OF_BOUNDS, debugState(), 0x100000)
+		local text = Dump.crash(debugFib(), 0x80000054, OUT_OF_BOUNDS, debugState(), 0x100000, true)
+		expect.eq((string.gsub(text, "\27%[[%d;]*m", "")), plain)
+		expect.eq(string.find(text, "\27[31m▶\27[0m", 1, true) ~= nil, true)
+		expect.eq(string.find(text, "\27[36m0x", 1, true) ~= nil, true)
+		expect.eq(string.find(text, "\27[34m█", 1, true) ~= nil, true)
+		expect.eq(string.find(text, "\27[31mcrashed", 1, true) ~= nil, true)
+		expect.eq(string.find(text, "\27[2m└─", 1, true) ~= nil, true)
 	end,
 
 	crash_debug_without_matching_access_keeps_the_address = function()
@@ -541,12 +556,7 @@ return {
 		local text =
 			Dump.crash(debugFib(), 0x80000054, { kind = "other", message = "x" }, state, 0x100000)
 		expect.eq(
-			string.find(
-				text,
-				"backtrace\n  …" .. string.rep(" ", 21) .. "older calls dropped\n  main",
-				1,
-				true
-			) ~= nil,
+			string.find(text, "backtrace\n  … older calls dropped\n  main\n", 1, true) ~= nil,
 			true,
 			text
 		)

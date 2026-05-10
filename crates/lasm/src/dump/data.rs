@@ -72,7 +72,8 @@ fn hexdump(d: &Dump, out: &mut String, start: Addr, bytes: &[u8]) {
                 }
             })
             .collect();
-        let _ = writeln!(out, "  0x{at:08x}  {:47}  {text}", hex.join(" "));
+        let at_text = d.paint(super::CYAN, &format!("0x{at:08x}"));
+        let _ = writeln!(out, "  {at_text}  {:47}  {text}", hex.join(" "));
         let mut marks = String::new();
         for (label_at, name) in labels
             .iter()
@@ -174,6 +175,7 @@ pub(crate) fn data(d: &Dump) -> String {
         } else {
             format!("0x{start:08x}{}", " ".repeat(11))
         };
+        let span = d.paint(super::CYAN, &span);
         let row = format!("  {name:6}  {span}  {:>width$}  {note}", size(end - start));
         let _ = writeln!(out, "{}", row.trim_end());
     }
@@ -183,8 +185,9 @@ pub(crate) fn data(d: &Dump) -> String {
     );
     let _ = writeln!(
         out,
-        "  {:6}  0x{MEMORY:08x}{}  {:>width$}  {note}",
+        "  {:6}  {}{}  {:>width$}  {note}",
         "stack",
+        d.paint(super::CYAN, &format!("0x{MEMORY:08x}")),
         " ".repeat(11),
         ""
     );
@@ -217,7 +220,9 @@ pub(crate) fn data(d: &Dump) -> String {
                 _ => format!("used on lines {}", lines.join(", ")),
             };
             let row = format!(
-                "  0x{at:08x}  {section:6}  {name:width$}  {:6}  {used}",
+                "  {}  {section:6}  {}  {:6}  {used}",
+                d.paint(super::CYAN, &format!("0x{at:08x}")),
+                d.paint(super::GREEN, &format!("{name:width$}")),
                 size(bytes)
             );
             let _ = writeln!(out, "{}", row.trim_end());

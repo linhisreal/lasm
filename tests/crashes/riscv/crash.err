@@ -15,14 +15,13 @@ cause
     ──────────
       0x201017     1 MiB past the end of memory
 
-  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
-                   ^ data            ^ stack       ^ here
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x201017
+                   ^ data            ^ stack         ^ here
 
 backtrace
-  main        line 8    fib(10)
-  fib                   returned 55 (177 calls)
-  main        line 9    print_u32(55)
-  print_u32   line 35   crashed
+  main
+  ├─ fib(10)         line 8   returned 55 (177 calls)
+  └─ print_u32(55)   line 9   crashed at line 35
 
 registers (nonzero)
   ra  0x80000014        return address
@@ -33,7 +32,4 @@ registers (nonzero)
   a1  0x201000          2nd argument
 
 stack
-  sp+0   0x0
-  sp+4   0x0
-  sp+8   0x0
-  sp+12  0x0
+  sp+0  … 4 zero words

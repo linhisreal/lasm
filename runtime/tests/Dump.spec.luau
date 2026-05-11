@@ -284,6 +284,26 @@ return {
 		)
 	end,
 
+	crash_after_a_call_returned_comes_last = function()
+		local program = debugFib()
+		local debug = program.debug :: Dump.Debug
+		(debug.source :: { [number]: number })[0x80000010] = 11
+		local state = debugState()
+		state.pos = 0x80000010
+		table.remove(state.ring)
+		local text = Dump.crash(program, 0x80000010, OUT_OF_BOUNDS, state, 0x100000)
+		has(
+			text,
+			table.concat({
+				"backtrace",
+				"  main",
+				"  ├─ fib(10)   line 9   returned 6765 (4,922 calls)",
+				"  └─                    crashed at line 11",
+				"",
+			}, "\n")
+		)
+	end,
+
 	crash_debug_names_the_flags_set_first = function()
 		local program = debugFib()
 		local debug = program.debug :: Dump.Debug

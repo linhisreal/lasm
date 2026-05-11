@@ -115,15 +115,14 @@ impl Emitter {
         ));
         lines.push("end".to_string());
         self.forget(dst, &mut lines);
-        self.uses.modulo = true;
         let lo = self.dst(dst[0]);
-        lines.push(format!("{lo} = fx % M"));
+        lines.push(format!("{lo} = bit32.bor(fx, 0)"));
         let hi = self.dst(dst[1]);
         if hi != "local _" {
             let value = if high == "2147483648" {
                 "0"
             } else {
-                "(fx // 4294967296) % M"
+                "bit32.bor(fx // 4294967296, 0)"
             };
             lines.push(format!("{hi} = {value}"));
         }

@@ -56,10 +56,9 @@ impl Emitter {
             self.declared[n] = true;
             let _ = write!(declare, "local {}: number\n\t\t\t\t", self.names[n]);
         }
-        self.uses.modulo = true;
         let side = |name: &str, v: String, signed: bool| {
             if signed {
-                format!("local {name} = ({v} + 0x80000000) % M - 0x80000000")
+                format!("local {name} = bit32.bxor({v}, 0x80000000) - 0x80000000")
             } else {
                 format!("local {name} = {v}")
             }
@@ -71,7 +70,7 @@ impl Emitter {
             "{declare}do\n\t\t\t\t\t{x}\n\t\t\t\t\t{y}\n\t\t\t\t\t\
              local xl, xh, yl, yh = x % 65536, x // 65536, y % 65536, y // 65536\n\t\t\t\t\t\
              local mid = xl * yh + xh * yl + xl * yl // 65536\n\t\t\t\t\t\
-             {dst} = (xh * yh + mid // 65536) % M\n\t\t\t\tend"
+             {dst} = bit32.bor(xh * yh + mid // 65536, 0)\n\t\t\t\tend"
         )
     }
 

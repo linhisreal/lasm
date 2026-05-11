@@ -41,24 +41,24 @@ impl Emitter {
                         if low == 0 {
                             format!("{dst} = {x} * {high} % 65536 * 65536")
                         } else {
-                            format!("{dst} = ({x} * {low} + {x} * {high} % 65536 * 65536) % M")
+                            format!(
+                                "{dst} = bit32.bor({x} * {low} + {x} * {high} % 65536 * 65536, 0)"
+                            )
                         }
                     }
                     _ => {
                         let (x, y) = (self.value(a), self.value(b));
                         format!(
-                            "{dst} = ({x} % 65536 * {y} + {x} // 65536 * {y} % 65536 * 65536) % M"
+                            "{dst} = bit32.bor({x} % 65536 * {y} + {x} // 65536 * {y} % 65536 * 65536, 0)"
                         )
                     }
                 };
                 if 16 + line.len() <= self.limit {
-                    self.uses.modulo |= line.contains("% M");
                     return line;
                 }
                 if matches!((a, b), (Value::Imm(_), _) | (_, Value::Imm(_))) {
                     return format!("{dst} = {}", self.int32("mul", a, b));
                 }
-                self.uses.modulo = true;
                 let (x, y) = (self.value(a), self.value(b));
                 let (declare, name) = match dst.strip_prefix("local ") {
                     Some("_") => return String::new(),
@@ -67,7 +67,7 @@ impl Emitter {
                 };
                 format!(
                     "{declare}do\n\t\t\t\t\tlocal high = {x} // 65536 * {y} % 65536\n\t\t\t\t\t\
-                     {name} = ({x} % 65536 * {y} + high * 65536) % M\n\t\t\t\tend"
+                     {name} = bit32.bor({x} % 65536 * {y} + high * 65536, 0)\n\t\t\t\tend"
                 )
             }
             Op::Bin { op, dst, a, b } => {
@@ -101,8 +101,7 @@ impl Emitter {
                 );
                 let dst = self.dst(dst);
                 if signed {
-                    self.uses.modulo = true;
-                    format!("{dst} = {load} % M")
+                    format!("{dst} = bit32.bor({load}, 0)")
                 } else {
                     format!("{dst} = {load}")
                 }

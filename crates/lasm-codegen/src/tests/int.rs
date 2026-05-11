@@ -101,11 +101,11 @@ fn small_constant_multiply_is_inline() {
     let out = emit(&named(4, 0..0, ops), "c.s", &PLAIN)
         .replace("r[", "s")
         .replace("]", "");
-    assert!(out.contains("s2 = (s1 * 12) % M"), "{out}");
-    assert!(out.contains("s3 = (s1 * 0x001FFFFF) % M"), "{out}");
+    assert!(out.contains("s2 = bit32.bor(s1 * 12, 0)"), "{out}");
+    assert!(out.contains("s3 = bit32.bor(s1 * 0x001FFFFF, 0)"), "{out}");
     assert!(out.contains("s1 = s1 * 32 % 65536 * 65536"), "{out}");
     assert!(
-        out.contains("s2 = (s1 * 65534 + s1 * 65535 % 65536 * 65536) % M"),
+        out.contains("s2 = bit32.bor(s1 * 65534 + s1 * 65535 % 65536 * 65536, 0)"),
         "{out}"
     );
 }
@@ -130,22 +130,25 @@ fn multiplies_run_inline() {
     assert!(!out.contains("i32."), "{out}");
 
     assert!(
-        out.contains("s3 = (s1 % 65536 * s2 + s1 // 65536 * s2 % 65536 * 65536) % M"),
+        out.contains("s3 = bit32.bor(s1 % 65536 * s2 + s1 // 65536 * s2 % 65536 * 65536, 0)"),
         "{out}"
     );
     assert!(
-        out.contains("local x = (s1 + 0x80000000) % M - 0x80000000"),
+        out.contains("local x = bit32.bxor(s1, 0x80000000) - 0x80000000"),
         "{out}"
     );
     assert!(
-        out.contains("local y = (s2 + 0x80000000) % M - 0x80000000"),
+        out.contains("local y = bit32.bxor(s2, 0x80000000) - 0x80000000"),
         "{out}"
     );
     assert!(
         out.contains("local mid = xl * yh + xh * yl + xl * yl // 65536"),
         "{out}"
     );
-    assert!(out.contains("s4 = (xh * yh + mid // 65536) % M"), "{out}");
+    assert!(
+        out.contains("s4 = bit32.bor(xh * yh + mid // 65536, 0)"),
+        "{out}"
+    );
 }
 
 #[test]
@@ -162,11 +165,13 @@ fn signed_compares_flip_the_sign_bit_inline() {
         .replace("]", "");
     assert!(!out.contains("i32."), "{out}");
     assert!(
-        out.contains("s2 = if (s1 + 0x80000000) % M < (s3 + 0x80000000) % M then 1 else 0"),
+        out.contains(
+            "s2 = if bit32.bxor(s1, 0x80000000) < bit32.bxor(s3, 0x80000000) then 1 else 0"
+        ),
         "{out}"
     );
     assert!(
-        out.contains("s4 = if (s1 + 0x80000000) % M < 0x7FFFFFFF then 1 else 0"),
+        out.contains("s4 = if bit32.bxor(s1, 0x80000000) < 0x7FFFFFFF then 1 else 0"),
         "{out}"
     );
 }
@@ -205,7 +210,7 @@ fn a_multiply_too_wide_for_one_line_splits_in_a_block() {
     assert!(
         has(
             "do\n\tlocal high = a_long_register_name // 65536 * another_long_name % 65536\n\t\
-             s3 = (a_long_register_name % 65536 * another_long_name + high * 65536) % M\nend"
+             s3 = bit32.bor(a_long_register_name % 65536 * another_long_name + high * 65536, 0)\nend"
         ),
         "{out}"
     );

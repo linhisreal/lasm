@@ -329,7 +329,7 @@ fn truncation_runs_on_doubles() {
     assert!(!out.contains("fp.truncate"), "{out}");
     assert!(
         has(
-            "local fx = -2147483648\nif d32 > -2147483649 and d32 < 2147483648 then\n\tfx = if d32 < 0 then -math.floor(-d32) else math.floor(d32)\nend\ns0 = fx % M\ns1 = 0"
+            "local fx = -2147483648\nif d32 > -2147483649 and d32 < 2147483648 then\n\tfx = if d32 < 0 then -math.floor(-d32) else math.floor(d32)\nend\ns0 = bit32.bor(fx, 0)\ns1 = 0"
         ),
         "{out}"
     );
@@ -340,7 +340,7 @@ fn truncation_runs_on_doubles() {
         "{out}"
     );
     assert!(
-        has("end\ns2 = fx % M\ns3 = (fx // 4294967296) % M"),
+        has("end\ns2 = bit32.bor(fx, 0)\ns3 = bit32.bor(fx // 4294967296, 0)"),
         "{out}"
     );
 }

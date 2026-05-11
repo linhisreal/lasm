@@ -149,17 +149,14 @@ impl Emitter {
     // Flipping the sign bit orders signed words the way unsigned compares order them.
     pub(crate) fn signed(&mut self, v: Value) -> String {
         match v {
-            Value::Reg(r) => {
-                self.uses.modulo = true;
-                format!("({} + 0x80000000) % M", self.reg(r))
-            }
+            Value::Reg(r) => format!("bit32.bxor({}, 0x80000000)", self.reg(r)),
             Value::Imm(i) => self.value(Value::Imm(i ^ 0x8000_0000)),
         }
     }
 
+    // bit32 wraps any integer below 2^53 to 32 bits, and is faster than `% 2^32` in native code.
     pub(crate) fn wrap(&mut self, expr: String) -> String {
-        self.uses.modulo = true;
-        format!("({expr}) % M")
+        format!("bit32.bor({expr}, 0)")
     }
 
     pub(crate) fn fresh_scope(&mut self) {

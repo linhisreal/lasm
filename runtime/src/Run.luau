@@ -159,8 +159,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 				left = yieldEvery
 			end
 		end
-		-- Returning from main lands on address 0, the initial return address. Block 0, when the
-		-- program has one, stores registers held in locals back into regs.
+		-- Block 0 stores registers held in locals back into regs before the program ends.
 		local exit = blocks[0]
 		if exit then
 			exit()

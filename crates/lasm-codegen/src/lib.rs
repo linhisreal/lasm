@@ -193,10 +193,7 @@ fn left(operand: String) -> String {
     }
 }
 
-/// An assignment of an if-expression at block depth, split over lines as StyLua does past
-/// `limit` columns.
-// A load checked as a store traps at the same address as the store after it would, and only a
-// syscall or side exit in between could show the difference.
+// A load checked as a store traps at the same address, unless a syscall or exit comes between.
 fn stored_later(load: &Op, rest: &[Op]) -> bool {
     let Op::Load {
         dst,
@@ -232,6 +229,7 @@ fn stored_later(load: &Op, rest: &[Op]) -> bool {
     false
 }
 
+// Splits an if-expression assignment over lines the way StyLua does past `limit` columns.
 fn wrap_if(line: String, limit: usize) -> String {
     if 16 + line.len() <= limit {
         return line;
@@ -323,8 +321,7 @@ fn escape(bytes: &[u8]) -> String {
             b'\t' => out.push_str("\\t"),
             b'\r' => out.push_str("\\r"),
             0x20..=0x7E if b != b'"' => out.push(b as char),
-            // Always three digits, so a following digit can't extend the escape. A quote is
-            // escaped this way too, or StyLua would switch the string to single quotes.
+            // Three digits so a following digit can't extend it; quotes too, or StyLua re-quotes.
             _ => {
                 let _ = write!(out, "\\{b:03}");
             }
@@ -359,8 +356,7 @@ const LOOP_BUDGET: u32 = 64;
 const REGION_BLOCKS: usize = 16;
 const REGION_OPS: usize = 600;
 
-// Blocks that branch back to each other become one loop region, keyed by its first block. The
-// other members keep their own functions, for jumps into the loop from outside.
+// Blocks that branch back to each other, keyed by the first; jumps from outside still need entries.
 fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
     let index: HashMap<Addr, usize> = program
         .blocks
@@ -509,8 +505,7 @@ struct Double {
 // Temps stay under 150 locals a block, which leaves room for these under Luau's 200.
 const MAX_DOUBLES: usize = 24;
 
-// Where control goes after an op: on in the block, to the next turn of its loop, or out.
-// Ops past this index run only on the way out of the loop, after its last chance to go around.
+// Ops from this index on run only on the way out of the loop.
 fn stays(b: &Block, inside: &[Addr]) -> usize {
     let leaves = match b.term {
         Terminator::Jump(t) | Terminator::Next(t) => !inside.contains(&t),
@@ -578,8 +573,7 @@ impl Emitter {
                     temp[n] = true;
                     names[n] = slot.name.clone();
                 }
-                // A register nothing writes keeps its starting value in r and needs no syncing,
-                // and one nothing reads would be a local Selene calls unused.
+                // Unwritten registers keep their value in r; unread ones would be unused locals.
                 SlotKind::Register if written[n] && read[n] => order.push(n),
                 SlotKind::Register => {}
             }
@@ -661,8 +655,6 @@ impl Emitter {
         format!("i32.{name}({}, {}) :: number", self.value(a), self.value(b))
     }
 
-    // Every load and store goes through the runtime's `at`, which wraps base + offset and traps
-    // with the faulting address.
     // A store into .rodata must trap, so a range checked for a load proves no store.
     fn address(&mut self, base: Reg, offset: i32, size: u8, store: bool) -> String {
         let store = store && self.rodata;
@@ -996,8 +988,7 @@ impl Emitter {
         }
     }
 
-    // Results are typed through `::` or typed locals: Luau's type solver otherwise spends one of
-    // its limited per-module constraints on each call whose result lands in `r`.
+    // Typed results keep Luau's solver from spending a constraint on each call stored in `r`.
     fn call(&mut self, dst: &[Reg], function: &str, args: &[Value]) -> String {
         let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
         if let [dst] = dst {
@@ -1219,8 +1210,7 @@ impl Emitter {
         x.is_finite().then(|| format!("{x:?}"))
     }
 
-    // These ops give the same bits computed on doubles: arithmetic rounds once in a double, and to
-    // f32 after that where needed, and a NaN result goes to the runtime for x86's NaN rules.
+    // Each rounds once in a double, then to f32; a NaN result takes the runtime's x86 NaN rules.
     fn inline_float(&mut self, o: &Op) -> Option<Vec<String>> {
         let Op::Float {
             op,
@@ -1378,8 +1368,7 @@ impl Emitter {
         ]
     }
 
-    // minsd and maxsd give the second operand unless the first compares strictly smaller or
-    // larger, which covers a NaN on either side and two zeros.
+    // minsd/maxsd give the second operand unless the first is strictly smaller or larger: NaN, ±0.
     fn inline_pick(
         &mut self,
         min: bool,
@@ -1684,8 +1673,7 @@ impl Emitter {
         lines
     }
 
-    // A pair stays a double across turns only if every op touching it is an inline f64 op that
-    // uses it whole, so nothing in the loop needs its words.
+    // Only pairs no op in the loop needs as words stay doubles across turns.
     fn carry(&self, members: &[&Block]) -> Vec<(Vec<Reg>, bool)> {
         let mut pairs: Vec<Vec<Reg>> = Vec::new();
         let mut slots = vec![HashSet::new(); members.len()];

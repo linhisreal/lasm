@@ -116,8 +116,7 @@ fn shift_count(item: &Item) -> Count {
     }
 }
 
-// Flags are tracked along straight-line code, which may run through the fall-through of a
-// conditional jump. A label or a call starts a path with unknown flags.
+// A label or a call starts a path with unknown flags; a jump's fall-through doesn't.
 pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     let mut plan = Plan::default();
     let mut current: Option<(usize, bool)> = None;

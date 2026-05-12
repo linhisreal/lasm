@@ -635,13 +635,14 @@ impl Emitter {
         }
     }
 
+    // Flipping the sign bit orders signed words the way unsigned compares order them.
     fn signed(&mut self, v: Value) -> String {
         match v {
             Value::Reg(r) => {
-                self.uses.int32 = true;
-                format!("i32.signed({}) :: number", self.reg(r))
+                self.uses.modulo = true;
+                format!("({} + 0x80000000) % M", self.reg(r))
             }
-            Value::Imm(i) => (i as i32).to_string(),
+            Value::Imm(i) => self.value(Value::Imm(i ^ 0x8000_0000)),
         }
     }
 
@@ -653,6 +654,36 @@ impl Emitter {
     fn int32(&mut self, name: &str, a: Value, b: Value) -> String {
         self.uses.int32 = true;
         format!("i32.{name}({}, {}) :: number", self.value(a), self.value(b))
+    }
+
+    // The high word of a product, from 16-bit halves so no partial product passes 2^53.
+    fn mul_high(&mut self, op: BinOp, dst: Reg, a: Value, b: Value) -> String {
+        let n = dst.0 as usize;
+        if self.temp[n] && !self.read[n] {
+            return String::new();
+        }
+        let mut declare = String::new();
+        if self.temp[n] && !self.declared[n] {
+            self.declared[n] = true;
+            let _ = write!(declare, "local {}: number\n\t\t\t\t", self.names[n]);
+        }
+        self.uses.modulo = true;
+        let side = |name: &str, v: String, signed: bool| {
+            if signed {
+                format!("local {name} = ({v} + 0x80000000) % M - 0x80000000")
+            } else {
+                format!("local {name} = {v}")
+            }
+        };
+        let x = side("x", self.value(a), op != BinOp::Mulhu);
+        let y = side("y", self.value(b), op == BinOp::Mulh);
+        let dst = self.reg(dst);
+        format!(
+            "{declare}do\n\t\t\t\t\t{x}\n\t\t\t\t\t{y}\n\t\t\t\t\t\
+             local xl, xh, yl, yh = x % 65536, x // 65536, y % 65536, y // 65536\n\t\t\t\t\t\
+             local mid = xl * yh + xh * yl + xl * yl // 65536\n\t\t\t\t\t\
+             {dst} = (xh * yh + mid // 65536) % M\n\t\t\t\tend"
+        )
     }
 
     // A store into .rodata must trap, so a range checked for a load proves no store.
@@ -774,6 +805,54 @@ impl Emitter {
             Op::Mov { dst, src } => {
                 let dst = self.dst(dst);
                 format!("{dst} = {}", self.value(src))
+            }
+            Op::Bin {
+                op: op @ (BinOp::Mulh | BinOp::Mulhu | BinOp::Mulhsu),
+                dst,
+                a,
+                b,
+            } => self.mul_high(op, dst, a, b),
+            Op::Bin {
+                op: BinOp::Mul,
+                dst,
+                a,
+                b,
+            } if !matches!((a, b), (_, Value::Imm(c)) | (Value::Imm(c), _) if c < 1 << 21) => {
+                let dst = self.dst(dst);
+                let line = match (a, b) {
+                    (other, Value::Imm(c)) | (Value::Imm(c), other) => {
+                        let (x, low, high) = (self.value(other), c % 65536, c / 65536);
+                        if low == 0 {
+                            format!("{dst} = {x} * {high} % 65536 * 65536")
+                        } else {
+                            format!("{dst} = ({x} * {low} + {x} * {high} % 65536 * 65536) % M")
+                        }
+                    }
+                    _ => {
+                        let (x, y) = (self.value(a), self.value(b));
+                        format!(
+                            "{dst} = ({x} % 65536 * {y} + {x} // 65536 * {y} % 65536 * 65536) % M"
+                        )
+                    }
+                };
+                if 16 + line.len() <= self.limit {
+                    self.uses.modulo |= line.contains("% M");
+                    return line;
+                }
+                if matches!((a, b), (Value::Imm(_), _) | (_, Value::Imm(_))) {
+                    return format!("{dst} = {}", self.int32("mul", a, b));
+                }
+                self.uses.modulo = true;
+                let (x, y) = (self.value(a), self.value(b));
+                let (declare, name) = match dst.strip_prefix("local ") {
+                    Some("_") => return String::new(),
+                    Some(name) => (format!("local {name}: number\n\t\t\t\t"), name),
+                    None => (String::new(), dst.as_str()),
+                };
+                format!(
+                    "{declare}do\n\t\t\t\t\tlocal high = {x} // 65536 * {y} % 65536\n\t\t\t\t\t\
+                     {name} = ({x} % 65536 * {y} + high * 65536) % M\n\t\t\t\tend"
+                )
             }
             Op::Bin { op, dst, a, b } => {
                 let dst = self.dst(dst);
@@ -1237,6 +1316,12 @@ impl Emitter {
             FloatOp::Compare if dst.len() == 1 => self.inline_compare(bits, dst[0], args),
             FloatOp::FromInt if self.words_out(dst, w) => self.inline_from_int(bits, dst, args),
             FloatOp::Truncate if dst.len() == 2 => self.inline_truncate(bits, dst, args),
+            FloatOp::Widen if bits == 32 && self.words_out(dst, 2) => {
+                self.inline_convert(bits, dst, args)
+            }
+            FloatOp::Narrow if bits == 64 && self.words_out(dst, 1) => {
+                self.inline_convert(bits, dst, args)
+            }
             _ => None,
         }
     }
@@ -1309,17 +1394,7 @@ impl Emitter {
         let names = self.operands(args, w, &mut lines)?;
         self.uses.float = true;
         let fx = self.fx();
-        let mut fallback = Vec::new();
-        for d in 0..self.doubles.len() {
-            let words = self.doubles[d].words.clone();
-            let read = args
-                .iter()
-                .any(|a| matches!(a, Value::Reg(r) if words.contains(r)));
-            if self.doubles[d].dirty && read {
-                fallback.extend(self.encode(d));
-                self.doubles[d].dirty = true;
-            }
-        }
+        let fallback = self.dirty_args(args);
         self.forget(dst, &mut lines);
         let symbol = match op {
             FloatOp::Add => "+",
@@ -1332,16 +1407,65 @@ impl Emitter {
             [a, b] => format!("{fx} = {a} {symbol} {b}"),
             _ => unreachable!("one or two operands"),
         });
+        let function = format!("fp.{}{bits}", self.float_name(op));
+        self.nan_check(&function, fallback, dst, args, &mut lines);
+        Some(lines)
+    }
+
+    // f32 to f64 is exact and f64 to f32 rounds to nearest in `writef32`; NaNs keep x86's payload rules.
+    fn inline_convert(&mut self, bits: u8, dst: &[Reg], args: &[Value]) -> Option<Vec<String>> {
+        self.uses.doubles = true;
+        let mut lines = Vec::new();
+        let names = self.operands(args, args.len(), &mut lines)?;
+        self.uses.float = true;
+        let fx = self.fx();
+        let fallback = self.dirty_args(args);
+        self.forget(dst, &mut lines);
+        lines.push(format!("{fx} = {}", names[0]));
+        let function = if bits == 64 {
+            "fp.narrow64"
+        } else {
+            "fp.widen32"
+        };
+        self.nan_check(function, fallback, dst, args, &mut lines);
+        Some(lines)
+    }
+
+    // Writes back the cached doubles the runtime call on the NaN path reads as words.
+    fn dirty_args(&mut self, args: &[Value]) -> Vec<String> {
+        let mut fallback = Vec::new();
+        for d in 0..self.doubles.len() {
+            let words = self.doubles[d].words.clone();
+            let read = args
+                .iter()
+                .any(|a| matches!(a, Value::Reg(r) if words.contains(r)));
+            if self.doubles[d].dirty && read {
+                fallback.extend(self.encode(d));
+                self.doubles[d].dirty = true;
+            }
+        }
+        fallback
+    }
+
+    // A NaN in `fx` goes to the runtime for x86's NaN rules; the result lands in `dst` either way.
+    fn nan_check(
+        &mut self,
+        function: &str,
+        mut fallback: Vec<String>,
+        dst: &[Reg],
+        args: &[Value],
+        lines: &mut Vec<String>,
+    ) {
         let saved = self.limit;
         self.limit -= 4;
-        let call = self.call(dst, &format!("fp.{}{bits}", self.float_name(op)), args);
+        let call = self.call(dst, function, args);
         self.limit = saved;
         fallback.extend(call.split("\n\t\t\t\t").map(str::to_string));
         let words: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
         let mut rounded = Vec::new();
         fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
-        if bits == 64 {
-            fallback.push(format!("buffer.writeu32(fb, 4, {})", words[1]));
+        if let [_, hi] = &words[..] {
+            fallback.push(format!("buffer.writeu32(fb, 4, {hi})"));
             fallback.push("fx = buffer.readf64(fb, 0)".to_string());
         } else {
             fallback.push("fx = buffer.readf32(fb, 0)".to_string());
@@ -1354,10 +1478,9 @@ impl Emitter {
             lines.extend(rounded.into_iter().map(|l| format!("\t{l}")));
         }
         lines.push("end".to_string());
-        if bits == 64 {
-            self.keep(dst, &mut lines);
+        if dst.len() == 2 {
+            self.keep(dst, lines);
         }
-        Some(lines)
     }
 
     fn round32(&mut self, word: &str) -> Vec<String> {
@@ -1781,6 +1904,8 @@ impl Emitter {
             | FloatOp::Min
             | FloatOp::Max => self.words_out(dst, w) && args.chunks(w).all(finite),
             FloatOp::Compare => dst.len() == 1 && args.chunks(w).all(finite),
+            FloatOp::Widen => bits == 32 && self.words_out(dst, 2) && finite(args),
+            FloatOp::Narrow => bits == 64 && self.words_out(dst, 1) && finite(args),
             FloatOp::FromInt => {
                 self.words_out(dst, w)
                     && matches!(args[2], Value::Imm(n) if n == 32 || (n == 64 && bits == 64))
@@ -2679,6 +2804,44 @@ done:
     }
 
     #[test]
+    fn widening_and_narrowing_run_on_doubles() {
+        let r = |n| Value::Reg(Reg(n));
+        let program = named(
+            48,
+            0..0,
+            vec![
+                Op::Float {
+                    op: FloatOp::Widen,
+                    bits: 32,
+                    dst: vec![Reg(32), Reg(33)],
+                    args: vec![r(36)],
+                },
+                Op::Float {
+                    op: FloatOp::Narrow,
+                    bits: 64,
+                    dst: vec![Reg(40)],
+                    args: vec![r(32), r(33)],
+                },
+            ],
+        );
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
+        assert!(
+            has(
+                "buffer.writeu32(fb, 0, s36)\nlocal d36 = buffer.readf32(fb, 0)\nlocal fx = d36\nif fx ~= fx then"
+            ),
+            "{out}"
+        );
+        assert!(has("local d32 = fx\nfx = d32\nif fx ~= fx then"), "{out}");
+        assert!(
+            has("else\n\tbuffer.writef32(fb, 0, fx)\n\ts40 = buffer.readu32(fb, 0)\nend"),
+            "{out}"
+        );
+    }
+
+    #[test]
     fn truncation_runs_on_doubles() {
         let r = |n| Value::Reg(Reg(n));
         let truncate = |intbits, dst: Vec<Reg>| Op::Float {
@@ -2782,13 +2945,123 @@ done:
             a: Value::Reg(Reg(1)),
             b: Value::Imm(c),
         };
-        let ops = vec![mul(2, 12), mul(3, 0x1F_FFFF), mul(1, 0x20_0000)];
+        let ops = vec![
+            mul(2, 12),
+            mul(3, 0x1F_FFFF),
+            mul(1, 0x20_0000),
+            mul(2, 0xFFFF_FFFE),
+        ];
         let out = emit(&named(4, 0..0, ops), "c.s", &PLAIN)
             .replace("r[", "s")
             .replace("]", "");
         assert!(out.contains("s2 = (s1 * 12) % M"), "{out}");
         assert!(out.contains("s3 = (s1 * 0x001FFFFF) % M"), "{out}");
-        assert!(out.contains("s1 = i32.mul(s1, 0x00200000)"), "{out}");
+        assert!(out.contains("s1 = s1 * 32 % 65536 * 65536"), "{out}");
+        assert!(
+            out.contains("s2 = (s1 * 65534 + s1 * 65535 % 65536 * 65536) % M"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn multiplies_run_inline() {
+        let bin = |op, dst| Op::Bin {
+            op,
+            dst: Reg(dst),
+            a: Value::Reg(Reg(1)),
+            b: Value::Reg(Reg(2)),
+        };
+        let ops = vec![
+            bin(BinOp::Mul, 3),
+            bin(BinOp::Mulhu, 4),
+            bin(BinOp::Mulh, 5),
+            bin(BinOp::Mulhsu, 6),
+        ];
+        let out = emit(&named(7, 0..0, ops), "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(!out.contains("i32."), "{out}");
+
+        assert!(
+            out.contains("s3 = (s1 % 65536 * s2 + s1 // 65536 * s2 % 65536 * 65536) % M"),
+            "{out}"
+        );
+        assert!(
+            out.contains("local x = (s1 + 0x80000000) % M - 0x80000000"),
+            "{out}"
+        );
+        assert!(
+            out.contains("local y = (s2 + 0x80000000) % M - 0x80000000"),
+            "{out}"
+        );
+        assert!(
+            out.contains("local mid = xl * yh + xh * yl + xl * yl // 65536"),
+            "{out}"
+        );
+        assert!(out.contains("s4 = (xh * yh + mid // 65536) % M"), "{out}");
+    }
+
+    #[test]
+    fn signed_compares_flip_the_sign_bit_inline() {
+        let slt = |dst, b| Op::Bin {
+            op: BinOp::Slt,
+            dst: Reg(dst),
+            a: Value::Reg(Reg(1)),
+            b,
+        };
+        let ops = vec![slt(2, Value::Reg(Reg(3))), slt(4, Value::Imm(0xFFFF_FFFF))];
+        let out = emit(&named(5, 0..0, ops), "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(!out.contains("i32."), "{out}");
+        assert!(
+            out.contains("s2 = if (s1 + 0x80000000) % M < (s3 + 0x80000000) % M then 1 else 0"),
+            "{out}"
+        );
+        assert!(
+            out.contains("s4 = if (s1 + 0x80000000) % M < 0x7FFFFFFF then 1 else 0"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_multiply_too_wide_for_one_line_splits_in_a_block() {
+        let mut program = named(
+            4,
+            0..0,
+            vec![
+                Op::Mov {
+                    dst: Reg(1),
+                    src: Value::Imm(5),
+                },
+                Op::Mov {
+                    dst: Reg(2),
+                    src: Value::Imm(7),
+                },
+                Op::Bin {
+                    op: BinOp::Mul,
+                    dst: Reg(3),
+                    a: Value::Reg(Reg(1)),
+                    b: Value::Reg(Reg(2)),
+                },
+                Op::Mov {
+                    dst: Reg(0),
+                    src: Value::Reg(Reg(3)),
+                },
+            ],
+        );
+        program.slots[1].name = "a_long_register_name".to_string();
+        program.slots[2].name = "another_long_name".to_string();
+        let out = emit(&program, "c.s", &PLAIN);
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
+        assert!(!out.contains("i32."), "{out}");
+        assert!(
+            has(
+                "do\n\tlocal high = a_long_register_name // 65536 * another_long_name % 65536\n\t\
+                 s3 = (a_long_register_name % 65536 * another_long_name + high * 65536) % M\nend"
+            ),
+            "{out}"
+        );
     }
 
     #[test]

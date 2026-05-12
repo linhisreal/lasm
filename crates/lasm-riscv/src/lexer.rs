@@ -4,6 +4,7 @@ use lasm_ir::Diagnostic;
 pub enum Tok {
     Ident(String),
     Int(i64),
+    Float(f64),
     Str(Vec<u8>),
     Comma,
     Colon,
@@ -89,6 +90,12 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
                 push(out, Tok::Int(byte as i64));
                 i = next;
             }
+            c if c.is_ascii_digit() && float_end(&chars, i).is_some() => {
+                let end = float_end(&chars, i).unwrap_or(i);
+                let word: String = chars[i..end].iter().collect();
+                push(out, Tok::Float(word.parse().unwrap_or(f64::NAN)));
+                i = end;
+            }
             c if c.is_ascii_digit() => {
                 let start = i;
                 while i < chars.len() && chars[i].is_ascii_alphanumeric() {
@@ -123,6 +130,32 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
         }
     }
     Ok(())
+}
+
+// A decimal float with a fraction or an exponent, such as `1.5` or `2e-3`, for `.double`.
+fn float_end(chars: &[char], start: usize) -> Option<usize> {
+    let digits = |mut i: usize| {
+        while i < chars.len() && chars[i].is_ascii_digit() {
+            i += 1;
+        }
+        i
+    };
+    let at = |i: usize| chars.get(i).copied().unwrap_or(' ');
+    let mut i = digits(start);
+    let mut float = false;
+    if at(i) == '.' && at(i + 1).is_ascii_digit() {
+        i = digits(i + 1);
+        float = true;
+    }
+    if matches!(at(i), 'e' | 'E') {
+        let sign = usize::from(matches!(at(i + 1), '+' | '-'));
+        if at(i + 1 + sign).is_ascii_digit() {
+            i = digits(i + 1 + sign);
+            float = true;
+        }
+    }
+    let ends = !at(i).is_ascii_alphanumeric() && at(i) != '.' && at(i) != '_';
+    (float && ends).then_some(i)
 }
 
 // `1b` and `1f` refer to the nearest `1:` label before or after. `0b`/`0f` included,

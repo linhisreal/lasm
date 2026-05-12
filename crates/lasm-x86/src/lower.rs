@@ -722,6 +722,21 @@ fn data_directive(
             }
             return Ok(());
         }
+        ".double" | ".float" | ".single" => {
+            for arg in args {
+                let value = match arg {
+                    Arg::Float(v) => *v,
+                    Arg::Expr(e) if e.sym.is_none() && e.minus.is_none() => e.offset as f64,
+                    _ => return Err(err(item, format!("`{name}` takes numbers"))),
+                };
+                if name == ".double" {
+                    out.extend_from_slice(&value.to_le_bytes());
+                } else {
+                    out.extend_from_slice(&(value as f32).to_le_bytes());
+                }
+            }
+            return Ok(());
+        }
         ".zero" | ".skip" | ".space" => {
             let fill = match args.get(1) {
                 Some(Arg::Expr(e)) => e.offset as u8,

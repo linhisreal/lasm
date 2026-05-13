@@ -585,10 +585,7 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 	local names = debug and debug.names or {}
 	local baseName = base and (names[base] or `r{base}`)
 	local baseValue = base and state and state.regs[base]
-	local wide = base
-		and state
-		and base < (PAIRED[program.arch] or 0)
-		and state.regs[base + 1] ~= 0
+	local wide = base and state and base < (PAIRED[program.arch] or 0) and state.regs[base + 1] ~= 0
 	local stack = base and debug and debug.roles and debug.roles[base] == "stack"
 	if kind == "belowData" and baseValue == 0 and not wide then
 		return `{baseName} is 0, a null pointer`

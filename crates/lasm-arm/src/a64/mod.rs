@@ -1,0 +1,29 @@
+//! AArch64 (A64) assembly in GNU syntax, as `gcc -S` and `clang -S` write it.
+
+mod describe;
+mod lexer;
+mod lower;
+pub mod parser;
+
+/// Compiles AArch64 assembly to lasm IR.
+pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
+    compile_report(src).map_err(|mut problems| problems.swap_remove(0))
+}
+
+/// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
+pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
+    lower::lower(parser::parse(src).map_err(|d| vec![d])?, src)
+}
+
+/// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.
+pub fn ignored_directives(src: &str) -> usize {
+    parser::parse(src).map_or(0, |items| lower::ignored(&items))
+}
+
+/// Cleans a compiled program with the IR passes in `lasm_ir::opt`.
+pub fn optimize(program: &mut lasm_ir::Program) {
+    lasm_ir::opt::run(program);
+}
+
+#[cfg(test)]
+mod tests;

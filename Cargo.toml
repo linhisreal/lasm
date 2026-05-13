@@ -12,6 +12,7 @@ lasm-asm = { path = "crates/lasm-asm" }
 lasm-ir = { path = "crates/lasm-ir" }
 lasm-riscv = { path = "crates/lasm-riscv" }
 lasm-x86 = { path = "crates/lasm-x86" }
+lasm-arm = { path = "crates/lasm-arm" }
 lasm-codegen = { path = "crates/lasm-codegen" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

@@ -1,0 +1,698 @@
+//! Runs AArch64 programs through a small interpreter of the integer IR, plain and optimized,
+//! so lowering bugs show up without Lune.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use lasm_ir::{BinOp, Cond, DATA_BASE, Op, Program, Terminator, Value, WideOp};
+
+const MEMORY: usize = 1 << 20;
+
+#[derive(Debug, PartialEq)]
+struct Run {
+    out: Vec<u8>,
+    exit: i32,
+}
+
+fn val(r: &[u32], v: Value) -> u32 {
+    match v {
+        Value::Reg(reg) => r[reg.0 as usize],
+        Value::Imm(i) => i,
+    }
+}
+
+fn test(cond: Cond, a: u32, b: u32) -> bool {
+    let (sa, sb) = (a as i32, b as i32);
+    match cond {
+        Cond::Eq => a == b,
+        Cond::Ne => a != b,
+        Cond::Lt => sa < sb,
+        Cond::Ge => sa >= sb,
+        Cond::Gt => sa > sb,
+        Cond::Le => sa <= sb,
+        Cond::Ltu => a < b,
+        Cond::Geu => a >= b,
+        Cond::Gtu => a > b,
+        Cond::Leu => a <= b,
+    }
+}
+
+fn bin(op: BinOp, a: u32, b: u32) -> u32 {
+    let (sa, sb) = (a as i32, b as i32);
+    match op {
+        BinOp::Add => a.wrapping_add(b),
+        BinOp::Sub => a.wrapping_sub(b),
+        BinOp::And => a & b,
+        BinOp::Or => a | b,
+        BinOp::Xor => a ^ b,
+        BinOp::Sll => a << (b % 32),
+        BinOp::Srl => a >> (b % 32),
+        BinOp::Sra => (sa >> (b % 32)) as u32,
+        BinOp::Slt => (sa < sb) as u32,
+        BinOp::Sltu => (a < b) as u32,
+        BinOp::Mul => a.wrapping_mul(b),
+        BinOp::Mulh => ((sa as i64 * sb as i64) >> 32) as u32,
+        BinOp::Mulhsu => ((sa as i64 * b as i64) >> 32) as u32,
+        BinOp::Mulhu => ((a as u64 * b as u64) >> 32) as u32,
+        BinOp::Div if b == 0 => u32::MAX,
+        BinOp::Div => sa.wrapping_div(sb) as u32,
+        BinOp::Divu if b == 0 => u32::MAX,
+        BinOp::Divu => a / b,
+        BinOp::Rem if b == 0 => a,
+        BinOp::Rem => sa.wrapping_rem(sb) as u32,
+        BinOp::Remu if b == 0 => a,
+        BinOp::Remu => a % b,
+        BinOp::Clz => a.leading_zeros(),
+        BinOp::Ctz => a.trailing_zeros(),
+        BinOp::Bswap => a.swap_bytes(),
+    }
+}
+
+fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
+    let pair = |lo: u32, hi: u32| lo as u64 | (hi as u64) << 32;
+    let split = |v: u64| vec![v as u32, (v >> 32) as u32];
+    match op {
+        WideOp::DivU | WideOp::DivS => {
+            assert_eq!(a[6], 64, "AArch64 divides 64 by 64 bits");
+            let (n, d) = (pair(a[0], a[1]), pair(a[4], a[5]));
+            if d == 0 {
+                return Err("divide by zero reached the runtime".into());
+            }
+            let (q, r) = if op == WideOp::DivU {
+                (n / d, n % d)
+            } else {
+                let (n, d) = (n as i64, d as i64);
+                let q = n
+                    .checked_div(d)
+                    .ok_or("signed divide overflow reached the runtime")?;
+                (q as u64, (n % d) as u64)
+            };
+            Ok([split(q), split(r)].concat())
+        }
+        WideOp::Shl | WideOp::Shr | WideOp::Sar | WideOp::Ror => {
+            assert_eq!(a[3], 64);
+            let (v, n) = (pair(a[0], a[1]), a[2] & 63);
+            Ok(split(match op {
+                WideOp::Shl => v << n,
+                WideOp::Shr => v >> n,
+                WideOp::Sar => ((v as i64) >> n) as u64,
+                _ => v.rotate_right(n),
+            }))
+        }
+        other => Err(format!("{other:?} is not used by AArch64")),
+    }
+}
+
+fn execute(program: &Program) -> Result<Run, String> {
+    let mut r = vec![0u32; 256];
+    let mut mem = vec![0u8; MEMORY];
+    let mut out = Vec::new();
+    let base = DATA_BASE as usize;
+    mem[base..base + program.data.len()].copy_from_slice(&program.data);
+    r[super::lower::SP as usize] = MEMORY as u32;
+    let blocks: HashMap<u32, usize> = (program.blocks.iter().enumerate())
+        .map(|(i, b)| (b.addr, i))
+        .collect();
+    let addr = |r: &[u32], base: u8, offset: i32, size: usize| {
+        let a = r[base as usize].wrapping_add(offset as u32) as usize;
+        if a < DATA_BASE as usize || a + size > MEMORY {
+            return Err(format!("memory access at {a:#010x} is out of bounds"));
+        }
+        Ok(a)
+    };
+    let mut pc = program.entry;
+    for _ in 0..5_000_000 {
+        if pc == 0 {
+            return Ok(Run {
+                out,
+                exit: r[program.exit.0 as usize] as i32,
+            });
+        }
+        let block = &program.blocks[*blocks
+            .get(&pc)
+            .ok_or(format!("jump to {pc:#x}, which is not an instruction"))?];
+        let mut exit = None;
+        for op in &block.ops {
+            match op {
+                Op::Mov { dst, src } => r[dst.0 as usize] = val(&r, *src),
+                Op::Bin { op, dst, a, b } => r[dst.0 as usize] = bin(*op, val(&r, *a), val(&r, *b)),
+                Op::Set { dst, cond, a, b } => {
+                    r[dst.0 as usize] = test(*cond, val(&r, *a), val(&r, *b)) as u32
+                }
+                Op::Select {
+                    dst,
+                    cond,
+                    a,
+                    b,
+                    then,
+                    otherwise,
+                } => {
+                    let pick = if test(*cond, val(&r, *a), val(&r, *b)) {
+                        then
+                    } else {
+                        otherwise
+                    };
+                    r[dst.0 as usize] = val(&r, *pick);
+                }
+                Op::Load {
+                    dst,
+                    base,
+                    offset,
+                    size,
+                    signed,
+                } => {
+                    let size = *size as usize;
+                    let at = addr(&r, base.0, *offset, size)?;
+                    let mut bytes = [0u8; 4];
+                    bytes[..size].copy_from_slice(&mem[at..at + size]);
+                    let raw = u32::from_le_bytes(bytes);
+                    r[dst.0 as usize] = match (size, signed) {
+                        (1, true) => raw as u8 as i8 as u32,
+                        (2, true) => raw as u16 as i16 as u32,
+                        _ => raw,
+                    };
+                }
+                Op::Store {
+                    src,
+                    base,
+                    offset,
+                    size,
+                } => {
+                    let size = *size as usize;
+                    let at = addr(&r, base.0, *offset, size)?;
+                    mem[at..at + size].copy_from_slice(&val(&r, *src).to_le_bytes()[..size]);
+                }
+                Op::Wide { op, dst, args } => {
+                    let args: Vec<u32> = args.iter().map(|&v| val(&r, v)).collect();
+                    for (d, v) in dst.iter().zip(wide(*op, &args)?) {
+                        r[d.0 as usize] = v;
+                    }
+                }
+                Op::Syscall { .. } => {
+                    let arg = |i: usize| r[2 * i];
+                    match r[16] {
+                        64 => {
+                            let (ptr, len) = (arg(1) as usize, arg(2) as usize);
+                            out.extend_from_slice(&mem[ptr..ptr + len]);
+                            r[0] = len as u32;
+                            r[1] = 0;
+                        }
+                        93 | 94 => {
+                            return Ok(Run {
+                                out,
+                                exit: arg(0) as i32,
+                            });
+                        }
+                        n => return Err(format!("unknown syscall {n}")),
+                    }
+                }
+                Op::Exit { cond, a, b, target } => {
+                    if test(*cond, val(&r, *a), val(&r, *b)) {
+                        exit = Some(*target);
+                        break;
+                    }
+                }
+                Op::Trap(message) => return Err(message.clone()),
+                Op::Source(_) => {}
+                other => return Err(format!("unexpected op {other:?}")),
+            }
+        }
+        if let Some(target) = exit {
+            pc = target;
+            continue;
+        }
+        pc = match block.term {
+            Terminator::Jump(a) | Terminator::Next(a) => a,
+            Terminator::Branch {
+                cond,
+                a,
+                b,
+                target,
+                fallthrough,
+            } => {
+                if test(cond, val(&r, a), val(&r, b)) {
+                    target
+                } else {
+                    fallthrough
+                }
+            }
+            Terminator::JumpIndirect { base, offset, link } => {
+                let target = r[base.0 as usize].wrapping_add(offset as u32);
+                if let Some((reg, a)) = link {
+                    r[reg.0 as usize] = a;
+                }
+                target
+            }
+            Terminator::EndOfText => return Err("ran past the end of .text".into()),
+        };
+    }
+    Err("did not finish".into())
+}
+
+/// Compiles and runs `src` plain and optimized, and checks that both agree.
+fn run(src: &str) -> Result<Run, String> {
+    let program =
+        super::compile(src).map_err(|d| format!("{}:{}: {}", d.line, d.col, d.message))?;
+    lasm_ir::check::check(&program)?;
+    let mut optimized = program.clone();
+    super::optimize(&mut optimized);
+    lasm_ir::check::check(&optimized)?;
+    let plain = execute(&program)?;
+    let fast = execute(&optimized)?;
+    if plain != fast {
+        return Err(format!("optimized run differs: {plain:?} vs {fast:?}"));
+    }
+    Ok(plain)
+}
+
+fn output(src: &str) -> String {
+    let run = run(src).unwrap();
+    String::from_utf8(run.out).unwrap()
+}
+
+fn exit_code(src: &str) -> i32 {
+    run(src).unwrap().exit
+}
+
+// Runs a program that returns from `main` with the value of an expression in `x0`.
+fn returns(body: &str) -> u64 {
+    let src = format!("main:\n{body}\n    ret\n");
+    let program = super::compile(&src).unwrap();
+    let mut results = Vec::new();
+    for optimize in [false, true] {
+        // Read x0 in full: the exit code is only its low word, so the high word is a second run
+        // that names it as the exit slot, which also keeps the optimizer from dropping it.
+        let mut words = [0u64; 2];
+        for (w, word) in words.iter_mut().enumerate() {
+            let mut probe = program.clone();
+            probe.exit = lasm_ir::Reg(w as u8);
+            if optimize {
+                super::optimize(&mut probe);
+            }
+            *word = execute(&probe).unwrap().exit as u32 as u64;
+        }
+        results.push(words[0] | words[1] << 32);
+    }
+    assert_eq!(results[0], results[1], "optimized run differs for\n{src}");
+    results[0]
+}
+
+#[test]
+fn hello() {
+    let src = "
+    .data
+msg: .ascii \"hi\\n\"
+    .text
+_start:
+    mov x0, #1
+    adrp x1, msg
+    add x1, x1, :lo12:msg
+    mov x2, #3
+    mov x8, #64
+    svc #0
+    mov x0, #7
+    mov x8, #93
+    svc #0
+";
+    let run = run(src).unwrap();
+    assert_eq!((run.out.as_slice(), run.exit), (&b"hi\n"[..], 7));
+}
+
+#[test]
+fn moves_and_wide_arithmetic() {
+    assert_eq!(returns("    mov x0, #-1"), u64::MAX);
+    assert_eq!(returns("    mov w0, #-1"), 0xFFFF_FFFF);
+    assert_eq!(
+        returns("    movz x0, #0x1234, lsl #32\n    movk x0, #0x5678, lsl #16"),
+        0x1234_5678_0000
+    );
+    assert_eq!(returns("    movn x0, #0"), u64::MAX);
+    assert_eq!(returns("    mov x1, #-1\n    add x0, x1, #2"), 1);
+    assert_eq!(returns("    mov x1, #0\n    sub x0, x1, #1"), u64::MAX);
+    assert_eq!(returns("    mov x1, #3\n    sub w0, w1, #5"), 0xFFFF_FFFE);
+    assert_eq!(
+        returns("    mov x1, #1\n    add x0, x1, x1, lsl #40"),
+        (1 << 40) + 1
+    );
+    assert_eq!(
+        returns("    mov w1, #-2\n    mov x2, #10\n    add x0, x2, w1, sxtw"),
+        8
+    );
+    assert_eq!(
+        returns("    mov w1, #-2\n    mov x2, #10\n    add x0, x2, w1, uxtw #1"),
+        10 + 0x1_FFFF_FFFC
+    );
+    assert_eq!(
+        returns("    ldr x1, =0x123456789abcdef0\n    neg x0, x1"),
+        0x1234_5678_9abc_def0u64.wrapping_neg()
+    );
+    assert_eq!(returns("    mov x1, #0xff00\n    mvn x0, x1"), !0xff00);
+}
+
+#[test]
+fn shifts_and_bits() {
+    let v = "    ldr x1, =0xF0E0D0C0B0A09080\n";
+    for (k, op) in [
+        (0, "lsl"),
+        (4, "lsl"),
+        (32, "lsl"),
+        (36, "lsl"),
+        (63, "lsr"),
+        (8, "asr"),
+        (40, "asr"),
+        (12, "ror"),
+        (44, "ror"),
+    ] {
+        let expected = {
+            let x = 0xF0E0D0C0B0A09080u64;
+            match op {
+                "lsl" => x << k,
+                "lsr" => x >> k,
+                "asr" => ((x as i64) >> k) as u64,
+                _ => x.rotate_right(k),
+            }
+        };
+        assert_eq!(
+            returns(&format!("{v}    {op} x0, x1, #{k}")),
+            expected,
+            "{op} {k}"
+        );
+        assert_eq!(
+            returns(&format!("{v}    mov x2, #{}\n    {op} x0, x1, x2", k + 64)),
+            expected,
+            "{op} by register {k}"
+        );
+    }
+    assert_eq!(returns(&format!("{v}    ubfx x0, x1, #28, #12")), 0xC0B);
+    assert_eq!(returns(&format!("{v}    sbfx x0, x1, #60, #4")), u64::MAX);
+    assert_eq!(
+        returns(&format!("{v}    ubfiz x0, x1, #40, #8")),
+        0x80 << 40
+    );
+    assert_eq!(
+        returns(&format!("{v}    mov x0, #0\n    bfi x0, x1, #4, #8")),
+        0x800
+    );
+    assert_eq!(
+        returns(&format!("{v}    mov x0, #-1\n    bfxil x0, x1, #0, #16")),
+        0xFFFF_FFFF_FFFF_9080
+    );
+    assert_eq!(returns(&format!("{v}    clz x0, x1")), 0);
+    assert_eq!(returns("    mov x1, #1\n    clz x0, x1"), 63);
+    assert_eq!(returns(&format!("{v}    rev x0, x1")), 0x8090A0B0C0D0E0F0);
+    assert_eq!(
+        returns(&format!("{v}    rbit x0, x1")),
+        0xF0E0D0C0B0A09080u64.reverse_bits()
+    );
+    assert_eq!(
+        returns(&format!("{v}    sxtb x0, w1")),
+        0xFFFF_FFFF_FFFF_FF80
+    );
+    assert_eq!(returns(&format!("{v}    sxth w0, w1")), 0xFFFF_9080);
+    assert_eq!(
+        returns(&format!("{v}    extr x0, x1, x1, #8")),
+        0x80F0E0D0C0B0A090
+    );
+}
+
+#[test]
+fn multiply_and_divide() {
+    let pair = "    ldr x1, =0xFEDCBA9876543210\n    ldr x2, =0x0123456789ABCDEF\n";
+    let (a, b) = (0xFEDCBA9876543210u64, 0x0123456789ABCDEFu64);
+    assert_eq!(
+        returns(&format!("{pair}    mul x0, x1, x2")),
+        a.wrapping_mul(b)
+    );
+    assert_eq!(
+        returns(&format!("{pair}    umulh x0, x1, x2")),
+        ((a as u128 * b as u128) >> 64) as u64
+    );
+    assert_eq!(
+        returns(&format!("{pair}    smulh x0, x1, x2")),
+        ((a as i64 as i128 * b as i64 as i128) >> 64) as u64
+    );
+    assert_eq!(returns(&format!("{pair}    udiv x0, x1, x2")), a / b);
+    assert_eq!(
+        returns(&format!("{pair}    sdiv x0, x1, x2")),
+        (a as i64 / b as i64) as u64
+    );
+    assert_eq!(
+        returns(&format!(
+            "{pair}    udiv x3, x1, x2\n    msub x0, x3, x2, x1"
+        )),
+        a % b
+    );
+    assert_eq!(returns("    mov x1, #9\n    udiv x0, x1, xzr"), 0);
+    assert_eq!(returns("    mov w1, #9\n    sdiv w0, w1, wzr"), 0);
+    assert_eq!(
+        returns("    mov x1, #1\n    lsl x1, x1, #63\n    mov x2, #-1\n    sdiv x0, x1, x2"),
+        1 << 63
+    );
+    assert_eq!(
+        returns("    mov w1, #-3\n    mov w2, #5\n    smull x0, w1, w2"),
+        (-15i64) as u64
+    );
+    assert_eq!(
+        returns("    mov w1, #-3\n    mov w2, #5\n    umull x0, w1, w2"),
+        0xFFFF_FFFD * 5
+    );
+}
+
+#[test]
+fn flags_fused_and_not() {
+    // Each case sets x0 to 1 when the condition holds, through a fused branch, a `cset`
+    // and a reader in another block.
+    let cases: &[(&str, &str, &str, bool)] = &[
+        ("x", "-1", "1", true), // lt
+        ("w", "-1", "1", true),
+        ("x", "5", "5", false),
+    ];
+    for &(r, a, b, _) in cases {
+        for cond in [
+            "eq", "ne", "lt", "ge", "gt", "le", "lo", "hs", "hi", "ls", "mi", "pl", "vs", "vc",
+        ] {
+            let (x, y): (i64, i64) = (a.parse().unwrap(), b.parse().unwrap());
+            let (ux, uy) = if r == "w" {
+                (x as u32 as u64, y as u32 as u64)
+            } else {
+                (x as u64, y as u64)
+            };
+            let (sx, sy) = if r == "w" {
+                (x as i32 as i64, y as i32 as i64)
+            } else {
+                (x, y)
+            };
+            let diff = if r == "w" {
+                (sx as i32).wrapping_sub(sy as i32) as i64
+            } else {
+                sx.wrapping_sub(sy)
+            };
+            let overflow = if r == "w" {
+                (sx as i32).checked_sub(sy as i32).is_none()
+            } else {
+                sx.checked_sub(sy).is_none()
+            };
+            let expected = match cond {
+                "eq" => ux == uy,
+                "ne" => ux != uy,
+                "lt" => sx < sy,
+                "ge" => sx >= sy,
+                "gt" => sx > sy,
+                "le" => sx <= sy,
+                "lo" => ux < uy,
+                "hs" => ux >= uy,
+                "hi" => ux > uy,
+                "ls" => ux <= uy,
+                "mi" => diff < 0,
+                "pl" => diff >= 0,
+                "vs" => overflow,
+                _ => !overflow,
+            } as u64;
+            let setup = format!("    mov x1, #{a}\n    mov x2, #{b}\n    cmp {r}1, {r}2\n");
+            let fused =
+                format!("{setup}    mov x0, #0\n    b.{cond} 1f\n    b 2f\n1:\n    mov x0, #1\n2:");
+            let set = format!("{setup}    cset x0, {cond}");
+            let apart = format!("{setup}    b 1f\n1:\n    cset w0, {cond}");
+            for body in [&fused, &set, &apart] {
+                assert_eq!(returns(body), expected, "{cond} on {r} {a}, {b}:\n{body}");
+            }
+        }
+    }
+}
+
+#[test]
+fn conditional_select_and_compare() {
+    let src = "    mov x1, #3\n    mov x2, #4\n    cmp x1, x2\n    csel x0, x1, x2, lt";
+    assert_eq!(returns(src), 3);
+    let src = "    mov x1, #3\n    mov x2, #4\n    cmp x1, x2\n    csinc x0, x1, x2, gt";
+    assert_eq!(returns(src), 5);
+    let src = "    mov x1, #3\n    cmp x1, #3\n    csetm x0, eq";
+    assert_eq!(returns(src), u64::MAX);
+    // x1 == 3 && x2 == 5, the way compilers chain conditions.
+    let chain = |b: i32| {
+        format!(
+            "    mov x1, #3\n    mov x2, #{b}\n    cmp x1, #3\n    ccmp x2, #5, #0, eq\n    cset x0, eq"
+        )
+    };
+    assert_eq!(returns(&chain(5)), 1);
+    assert_eq!(returns(&chain(6)), 0);
+    let src = "    mov x1, #0\n    tst x1, #1\n    cinc x0, x1, eq";
+    assert_eq!(returns(src), 1);
+}
+
+#[test]
+fn memory_forms() {
+    let src = "
+    .data
+buf: .xword 0x1122334455667788, 2, 3
+    .text
+main:
+    adrp x1, buf
+    add x1, x1, :lo12:buf
+    ldr w0, [x1, #4]
+    ldrb w2, [x1], #1
+    ldrsb x3, [x1, #6]
+    ldp x4, x5, [x1, #7]!
+    add x0, x0, x2
+    add x0, x0, x3
+    add x0, x0, x4
+    add x0, x0, x5
+    mov x6, #2
+    ldr x7, [x1, x6, lsl #3]
+    add x0, x0, x7
+    stp x0, x7, [sp, #-16]!
+    ldr x0, [sp], #16
+    ret
+";
+    // The word at 4, the first byte, the signed byte at 7, the pair at 8, and 0 past the data.
+    let expected = 0x11223344u64 + 0x88 + 0x11 + 2 + 3;
+    let run = run(src).unwrap();
+    assert_eq!(run.exit as u32 as u64, expected as u32 as u64);
+}
+
+#[test]
+fn calls_and_returns() {
+    let src = "
+main:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov w0, #10
+    bl twice
+    adr x1, twice
+    blr x1
+    ldp x29, x30, [sp], #16
+    ret
+twice:
+    lsl w0, w0, #1
+    ret
+";
+    assert_eq!(exit_code(src), 40);
+}
+
+#[test]
+fn reports_unknown_and_missing() {
+    let err = super::compile("main:\n    frob x0\n").unwrap_err();
+    assert_eq!(
+        (err.line, err.message.as_str()),
+        (2, "`frob` is not supported yet")
+    );
+    let err = super::compile("main:\n    b nowhere\n").unwrap_err();
+    assert!(err.message.contains("nowhere"), "{}", err.message);
+    let err = super::compile("main:\n    fadd d0, d1, d2\n").unwrap_err();
+    assert!(err.message.contains("not supported yet"), "{}", err.message);
+}
+
+#[test]
+fn prelude_functions() {
+    let src = "
+    .data
+a: .ascii \"abcdefghijklmnopq\"
+b: .zero 24
+    .text
+main:
+    stp x29, x30, [sp, #-16]!
+    adrp x0, b
+    add x0, x0, :lo12:b
+    adrp x1, a
+    add x1, x1, :lo12:a
+    mov x2, #17
+    bl memcpy
+    mov w1, #0x7a
+    mov x2, #3
+    bl memset
+    bl strlen
+    mov x19, x0
+    adrp x0, b
+    add x0, x0, :lo12:b
+    mov x1, x0
+    add x0, x0, #2
+    mov x2, #9
+    bl memmove
+    adrp x0, b
+    add x0, x0, :lo12:b
+    mov x1, x0
+    mov x2, #17
+    mov x8, #64
+    mov x0, #1
+    svc #0
+    mov x0, x19
+    ldp x29, x30, [sp], #16
+    ret
+";
+    let run = run(src).unwrap();
+    assert_eq!(String::from_utf8(run.out).unwrap(), "zzzzzdefghilmnopq");
+    assert_eq!(run.exit, 17);
+}
+
+/// Every program in `tests/programs/aarch64`, with its `.out` and `# exit:` line.
+#[test]
+fn programs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/programs/aarch64");
+    let mut count = 0;
+    let mut failures = Vec::new();
+    for dir in [root.clone(), root.join("c")] {
+        let mut inputs: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "s"))
+            .collect();
+        inputs.sort();
+        for input in inputs {
+            count += 1;
+            let src = std::fs::read_to_string(&input).unwrap();
+            let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
+            let program = stem.split('-').next().unwrap();
+            let expected = std::fs::read_to_string(input.with_file_name(format!("{program}.out")))
+                .unwrap_or_default();
+            let exit = src
+                .lines()
+                .next()
+                .and_then(|l| l.strip_prefix("# exit:"))
+                .map_or(0, |c| c.trim().parse().unwrap());
+            match run(&src) {
+                Ok(run) if String::from_utf8_lossy(&run.out) == expected && run.exit == exit => {}
+                Ok(run) => failures.push(format!(
+                    "{stem}: printed {:?} and exited {}, expected {expected:?} and {exit}",
+                    String::from_utf8_lossy(&run.out),
+                    run.exit
+                )),
+                Err(e) => failures.push(format!("{stem}: {e}")),
+            }
+        }
+    }
+    assert!(count > 0);
+    assert!(
+        failures.is_empty(),
+        "{} of {count} failed:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+#[test]
+fn printing_works() {
+    assert_eq!(
+        output("_start:\n    mov x0, #1\n    mov x8, #93\n    svc #0\n"),
+        ""
+    );
+}

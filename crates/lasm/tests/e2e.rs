@@ -54,6 +54,8 @@ fn programs_produce_expected_output() {
         ("tests/programs/x86_64", "x86-64"),
         ("tests/programs/x86_64/c", "x86-64"),
         ("tests/programs/riscv/c", "riscv"),
+        ("tests/programs/aarch64", "aarch64"),
+        ("tests/programs/aarch64/c", "aarch64"),
     ]
     .into_iter()
     .flat_map(|(dir, arch)| {
@@ -218,7 +220,11 @@ fn examples_compile() {
     let root = root();
     let out_dir = std::env::temp_dir().join("lasm-e2e-examples");
     fs::create_dir_all(&out_dir).unwrap();
-    for (dir, arch) in [("examples/riscv", "riscv"), ("examples/x86_64", "x86-64")] {
+    for (dir, arch) in [
+        ("examples/riscv", "riscv"),
+        ("examples/x86_64", "x86-64"),
+        ("examples/aarch64", "aarch64"),
+    ] {
         let mut count = 0;
         for entry in fs::read_dir(root.join(dir)).unwrap() {
             let input = entry.unwrap().path();
@@ -448,6 +454,8 @@ fn output_is_deterministic() {
         ("tests/programs/x86_64", "x86-64"),
         ("tests/programs/x86_64/c", "x86-64"),
         ("tests/programs/riscv/c", "riscv"),
+        ("tests/programs/aarch64", "aarch64"),
+        ("tests/programs/aarch64/c", "aarch64"),
     ] {
         for entry in fs::read_dir(root.join(sub)).unwrap() {
             let input = entry.unwrap().path();

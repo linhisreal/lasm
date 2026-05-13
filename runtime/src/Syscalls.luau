@@ -47,6 +47,15 @@ local ABIS: { [string]: Abi } = {
 		write = 1,
 		exits = { 60, 231 },
 	},
+	-- AArch64 Linux uses the generic numbers, as RISC-V does: x8 holds it, x0 to x5 the arguments.
+	aarch64 = {
+		number = 16,
+		args = { 0, 2, 4, 6, 8, 10 },
+		result = 0,
+		resultHigh = 1,
+		write = 64,
+		exits = { 93, 94 },
+	},
 }
 
 local Syscalls = {}

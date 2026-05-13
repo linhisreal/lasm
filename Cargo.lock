@@ -191,11 +191,20 @@ dependencies = [
  "anyhow",
  "clap",
  "insta",
+ "lasm-arm",
  "lasm-asm",
  "lasm-codegen",
  "lasm-ir",
  "lasm-riscv",
  "lasm-x86",
+]
+
+[[package]]
+name = "lasm-arm"
+version = "0.1.0"
+dependencies = [
+ "lasm-asm",
+ "lasm-ir",
 ]
 
 [[package]]

@@ -1,10 +1,10 @@
 # Runtime
 
 - Each block is a Luau function keyed by its address, and returns the address to run next.
-- Registers are unsigned 32-bit numbers in Luau locals. x86-64 registers are two words, low first.
+- Registers are unsigned 32-bit numbers in Luau locals. x86-64 and AArch64 registers are two words, low first.
 - A divide that traps raises `lasm: divide error: <dividend> / <divisor>, <signed|unsigned> <bits>-bit quotient`, in hex. An unmasked float exception raises `lasm: floating-point exception: <codes>`, from IE DE ZE OE UE PE.
 - Memory is one 1 MiB `buffer`. Data starts at `0x1000`, code at `0x80000000` (not in memory). Accesses below `0x1000` or past the end trap. x86-64 `.rodata` is read-only.
-- Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64.
+- Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64, low 32 bits of `x0` on AArch64.
 - Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. Integer vector ops call `Simd` and 64-bit math calls `Int64`.
 - The runtime yields every 10,000 blocks, and a loop runs at most 64 turns per call.
 - Each module carries a `debug` table: the file name, each block's first and last source line, the source text (left out with `--no-comments`) and the text labels. Generated code never reads it; crash dumps do.
@@ -14,12 +14,12 @@
 
 ## Syscalls
 
-On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`.
+On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`. AArch64 uses the RISC-V numbers: the number goes in `x8` and arguments in `x0` to `x3`, then `svc #0`; the result comes back in `x0`.
 
-| RISC-V | x86-64 | Call | Arguments |
+| RISC-V, AArch64 | x86-64 | Call | Arguments |
 |---|---|---|---|
 | 64 | 1 | `write` | fd (1 or 2), pointer, length |
-| 93 | 60, 231 | `exit` | code |
+| 93 (and 94 on AArch64) | 60, 231 | `exit` | code |
 | 0x1000 | 0x1000 | `wait` | milliseconds |
 | 0x1001 | 0x1001 | `find` | path pointer, length; returns handle or 0 |
 | 0x1002 | 0x1002 | `getnum` | handle, name pointer, name length, f64 out pointer |

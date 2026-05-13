@@ -60,6 +60,7 @@ pub(crate) fn arch_name(arch: Arch) -> &'static str {
     match arch {
         Arch::Riscv32 => "riscv32",
         Arch::X86_64 => "x86-64",
+        Arch::Aarch64 => "aarch64",
     }
 }
 

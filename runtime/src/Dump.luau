@@ -71,14 +71,17 @@ export type State = {
 }
 
 type Program = {
-	arch: "riscv32" | "x86_64",
+	arch: "riscv32" | "x86_64" | "aarch64",
 	dataBase: number,
 	data: string,
 	bssSize: number,
 	debug: Debug?,
 }
 
-local ARCH: { [string]: string } = { riscv32 = "riscv32", x86_64 = "x86-64" }
+local ARCH: { [string]: string } = { riscv32 = "riscv32", x86_64 = "x86-64", aarch64 = "aarch64" }
+
+-- How many slots from 0 hold two-word general registers, low word first.
+local PAIRED: { [string]: number } = { x86_64 = 32, aarch64 = 64 }
 
 local RED, BOLD_RED, YELLOW, DIM, BOLD, RESET =
 	"\27[31m", "\27[1;31m", "\27[33m", "\27[2m", "\27[1m", "\27[0m"
@@ -243,6 +246,8 @@ end
 local function words(program: Program, slot: number): number
 	if program.arch == "x86_64" then
 		return if slot < 32 then 2 else 4
+	elseif program.arch == "aarch64" then
+		return if slot < 64 then 2 else 1
 	end
 	return if slot < 32 then 1 else 2
 end
@@ -399,7 +404,7 @@ local function why(
 	-- The register's value times scale: its low 32 bits, and all 64 in hex when the high half isn't 0.
 	local function value(slot: number, scale: number): (number, string?)
 		local lo = state.regs[slot] * scale
-		local hi = if program.arch == "x86_64" and slot < 32 then state.regs[slot + 1] or 0 else 0
+		local hi = if slot < (PAIRED[program.arch] or 0) then state.regs[slot + 1] or 0 else 0
 		if hi == 0 then
 			return lo, nil
 		end
@@ -569,6 +574,8 @@ local MISSING: { [string]: { [number]: string } } = {
 	},
 }
 
+MISSING.aarch64 = MISSING.riscv32
+
 -- The hint for the first rule that matches, or nil; no hint beats a wrong one.
 local function hint(trap: Trap, state: State?, program: Program, memorySize: number): string?
 	local kind, addr = trap.kind, trap.addr or 0
@@ -580,8 +587,7 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 	local baseValue = base and state and state.regs[base]
 	local wide = base
 		and state
-		and program.arch == "x86_64"
-		and base < 32
+		and base < (PAIRED[program.arch] or 0)
 		and state.regs[base + 1] ~= 0
 	local stack = base and debug and debug.roles and debug.roles[base] == "stack"
 	if kind == "belowData" and baseValue == 0 and not wide then
@@ -900,6 +906,8 @@ local CALLS: { [string]: { [number]: string } } = {
 	},
 }
 
+CALLS.aarch64 = CALLS.riscv32
+
 local BRIDGE: { [number]: string } = {
 	[0x1000] = "wait",
 	[0x1001] = "find",
@@ -1125,7 +1133,7 @@ local function stack(program: Program, state: State, memorySize: number, tint: T
 		return nil
 	end
 	local at = state.regs[sp] or 0
-	local size = if program.arch == "x86_64" then 8 else 4
+	local size = if PAIRED[program.arch] then 8 else 4
 	if at < program.dataBase or at >= memorySize then
 		return nil
 	end

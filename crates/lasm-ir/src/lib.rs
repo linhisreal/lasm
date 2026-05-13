@@ -50,4 +50,5 @@ pub const DATA_BASE: Addr = 0x1000;
 pub enum Arch {
     Riscv32,
     X86_64,
+    Aarch64,
 }

@@ -1,5 +1,6 @@
 mod data;
 mod flags;
+mod float;
 mod instr;
 mod labels;
 mod layout;

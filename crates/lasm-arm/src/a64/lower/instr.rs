@@ -240,7 +240,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn cond(&self, ops: &[Operand], i: usize) -> Result<Cond> {
+    pub(crate) fn cond(&self, ops: &[Operand], i: usize) -> Result<Cond> {
         match ops.get(i) {
             Some(Operand::Sym(name, 0)) => Cond::parse(&name.to_ascii_lowercase())
                 .ok_or_else(|| self.error_at(i, format!("unknown condition `{name}`"))),

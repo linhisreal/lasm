@@ -91,6 +91,47 @@ strlen:
     sub x0, x0, #1
     ret
 
+sqrt:
+    fsqrt d0, d0
+    ret
+
+fabs:
+    fabs d0, d0
+    ret
+
+fmin:
+    fminnm d0, d0, d1
+    ret
+
+fmax:
+    fmaxnm d0, d0, d1
+    ret
+
+floor:
+    frintm d0, d0
+    ret
+
+ceil:
+    frintp d0, d0
+    ret
+
+trunc:
+    frintz d0, d0
+    ret
+
+rint:
+    frintx d0, d0
+    ret
+
+lrint:
+    frintx d0, d0
+    fcvtzs x0, d0
+    ret
+
+fma:
+    fmadd d0, d0, d1, d2
+    ret
+
 __stack_chk_fail:
     mov x0, #2
     adrp x1, .Llasm_smashed

@@ -5,7 +5,7 @@
 - A divide that traps raises `lasm: divide error: <dividend> / <divisor>, <signed|unsigned> <bits>-bit quotient`, in hex. An unmasked float exception raises `lasm: floating-point exception: <codes>`, from IE DE ZE OE UE PE.
 - Memory is one 1 MiB `buffer`. Data starts at `0x1000`, code at `0x80000000` (not in memory). Accesses below `0x1000` or past the end trap. x86-64 `.rodata` is read-only.
 - Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64, low 32 bits of `x0` on AArch64.
-- Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. Integer vector ops call `Simd` and 64-bit math calls `Int64`.
+- Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. RISC-V programs get `RiscvFloat`, which gives the canonical NaN. AArch64 programs get `ArmFloat`: a NaN result is the first signaling NaN operand quieted, else the first quiet one, else the positive default NaN; `min` and `max` return a NaN operand, and with bit 6 of the control word a number beats a quiet NaN (`fminnm`, `fmaxnm`). Integer vector ops call `Simd` and 64-bit math calls `Int64`.
 - The runtime yields every 10,000 blocks, and a loop runs at most 64 turns per call.
 - Each module carries a `debug` table: the file name, each block's first and last source line, the source text (left out with `--no-comments`) and the text labels. Generated code never reads it; crash dumps do.
 - When a program traps, `Runtime.run` passes a crash dump to `report(text)` if you gave one, then raises a short error that ends with the file, lines and label, such as `(fib.s:32-35, print_u64)`. Set `color` to get it with terminal colors. `maxTurns` stops a program after that many blocks.

@@ -3,6 +3,7 @@ local Float = require("./Float")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
 local RiscvFloat = require("./RiscvFloat")
+local ArmFloat = require("./ArmFloat")
 local Simd = require("./Simd")
 local Dump = require("./Dump")
 local Memory = require("./Memory")
@@ -214,7 +215,10 @@ local function run(program: Program, options: RunOptions?): RunResult
 		return us % 4294967296, us // 4294967296
 	end
 	rt = {
-		Float = if program.arch == "riscv32" then RiscvFloat else Float,
+		Float = if program.arch == "riscv32"
+			then RiscvFloat
+			elseif program.arch == "aarch64" then ArmFloat
+			else Float,
 		Int32 = Int32,
 		Int64 = Int64,
 		Simd = Simd,

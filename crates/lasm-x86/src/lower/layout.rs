@@ -69,6 +69,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                     sym: Some(alias),
                     minus: None,
                     offset: 0,
+                    shift: 0,
                 })),
                 Some(Arg::Expr(value)),
                 None,

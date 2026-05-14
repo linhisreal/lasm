@@ -35,12 +35,13 @@ pub enum Arg {
     Empty,
 }
 
-/// `sym - minus + offset`, any part optional.
+/// `(sym - minus + offset) >> shift`, any part optional.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Expr {
     pub sym: Option<String>,
     pub minus: Option<String>,
     pub offset: i64,
+    pub shift: u32,
 }
 
 /// Unwraps `result`, or pushes its error onto `problems` and goes on to the next loop turn.

@@ -74,7 +74,7 @@ pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Vec<Diagnostic>> {
         if let Some(minus) = &e.minus {
             value = value.wrapping_sub(addr(minus)? as i64);
         }
-        Ok(value)
+        Ok(value >> e.shift)
     };
     let mut builder = BlockBuilder::default();
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =

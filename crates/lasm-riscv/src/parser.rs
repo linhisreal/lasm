@@ -55,6 +55,7 @@ fn arg(operand: Operand, line: u32, col: u32) -> Result<Arg, Diagnostic> {
             sym: Some(sym),
             minus: None,
             offset,
+            shift: 0,
         }),
         Operand::Str(bytes) => Arg::Str(bytes),
         Operand::Float(value) => Arg::Float(value),
@@ -440,6 +441,7 @@ mod tests {
             sym: Some("msg".into()),
             minus: None,
             offset: 4,
+            shift: 0,
         };
         let number = Expr {
             offset: -7,

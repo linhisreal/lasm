@@ -705,6 +705,8 @@ fn loops(b: &Block) -> bool {
 struct Emitter {
     uses: Uses,
     names: Vec<String>,
+    // Slot names, also for registers that stay in `r`.
+    slots: Vec<String>,
     local: [bool; 256],
     temp: [bool; 256],
     declared: [bool; 256],
@@ -825,6 +827,7 @@ impl Emitter {
         }
         Emitter {
             uses: Uses::default(),
+            slots: program.slots.iter().map(|s| s.name.clone()).collect(),
             names,
             local,
             temp,
@@ -1518,8 +1521,20 @@ impl Emitter {
         lines
     }
 
+    // The pair xmm0_0, xmm0_1 as a double is xmm0.
+    fn double_of(&self, word: Reg) -> String {
+        match self
+            .slots
+            .get(word.0 as usize)
+            .and_then(|n| n.strip_suffix("_0"))
+        {
+            Some(name) => name.to_string(),
+            None => format!("d{}", word.0),
+        }
+    }
+
     fn double_name(&mut self, slot: Reg) -> Option<(String, bool)> {
-        let name = format!("d{}", slot.0);
+        let name = self.double_of(slot);
         if self.double_names.contains(&name) {
             return Some((name, false));
         }
@@ -1633,7 +1648,7 @@ impl Emitter {
             [Value::Imm(w)] => f32::from_bits(w).is_finite(),
             _ => words.iter().all(|v| matches!(v, Value::Reg(_))),
         };
-        let named = |slot: &Value| matches!(slot, Value::Reg(r) if self.double_names.contains(&format!("d{}", r.0)));
+        let named = |slot: &Value| matches!(slot, Value::Reg(r) if self.double_names.contains(&self.double_of(*r)));
         let need = args.chunks(w).filter(|c| !named(&c[0])).count() + 2;
         if !args.chunks(w).all(usable) || self.double_names.len() + need > MAX_DOUBLES {
             return None;
@@ -2146,7 +2161,7 @@ impl Emitter {
         self.double_names = self
             .carried
             .iter()
-            .map(|(words, _)| format!("d{}", words[0].0))
+            .map(|(words, _)| self.double_of(words[0]))
             .collect();
     }
 
@@ -2170,7 +2185,7 @@ impl Emitter {
             .iter()
             .map(|(words, written)| Double {
                 words: words.clone(),
-                name: format!("d{}", words[0].0),
+                name: self.double_of(words[0]),
                 dirty: *written,
             })
             .collect();
@@ -2391,18 +2406,19 @@ impl Emitter {
             self.uses.doubles = true;
             let (lo, hi) = (self.reg(words[0]), self.reg(words[1]));
             self.uses.f64 = true;
-            let _ = writeln!(lines, "\t\t\t\tlocal d{} = f64({lo}, {hi})", words[0].0);
+            let name = self.double_of(words[0]);
+            let _ = writeln!(lines, "\t\t\t\tlocal {name} = f64({lo}, {hi})");
         }
         lines
     }
 
     fn unload(&mut self) -> String {
-        self.doubles = self
-            .carried
-            .drain(..)
+        let carried = std::mem::take(&mut self.carried);
+        self.doubles = carried
+            .into_iter()
             .filter(|(_, written)| *written)
             .map(|(words, _)| Double {
-                name: format!("d{}", words[0].0),
+                name: self.double_of(words[0]),
                 words,
                 dirty: true,
             })
@@ -3379,6 +3395,41 @@ done:
         };
         let out = shown(vec![compare, snapshot], branch(Cond::Ne, 48, 0));
         assert!(out.contains("local t48 = fx"), "{out}");
+    }
+
+    #[test]
+    fn a_cached_double_is_named_after_its_register() {
+        let r = |n| Value::Reg(Reg(n));
+        let ops = vec![
+            Op::Float {
+                op: FloatOp::Add,
+                bits: 64,
+                dst: vec![Reg(32), Reg(33)],
+                args: vec![r(32), r(33), r(36), r(37)],
+            },
+            Op::Mov {
+                dst: Reg(0),
+                src: r(33),
+            },
+        ];
+        let mut program = named(48, 0..0, ops);
+        for (n, name) in [
+            (32, "xmm0_0"),
+            (33, "xmm0_1"),
+            (36, "xmm1_0"),
+            (37, "xmm1_1"),
+        ] {
+            program.slots[n].name = name.to_string();
+        }
+        let out = emit(&program, "f.s", &PLAIN);
+        for want in [
+            "local xmm0 = f64(xmm0_0, xmm0_1)",
+            "local xmm1 = f64(r[36], r[37])",
+            "local fx = xmm0 + xmm1",
+            "xmm0_0, xmm0_1 = words(xmm0)",
+        ] {
+            assert!(out.contains(want), "{want}\n{out}");
+        }
     }
 
     #[test]

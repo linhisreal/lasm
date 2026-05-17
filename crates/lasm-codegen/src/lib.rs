@@ -486,6 +486,20 @@ impl Fused {
     }
 }
 
+// An instruction that became one line of code is commented at its end; any other gets its full
+// comment, address and note included, on a line of its own.
+fn place(out: &mut String, pending: Option<(usize, String, String)>) {
+    let Some((at, full, short)) = pending else {
+        return;
+    };
+    let body = &out[at..];
+    if body.matches('\n').count() == 1 && !body.contains("--") {
+        out.insert_str(out.len() - 1, &format!(" -- {short}"));
+    } else {
+        out.insert_str(at, &format!("\t\t\t\t-- {full}\n"));
+    }
+}
+
 fn negate(test: &str) -> String {
     let inner = test.strip_prefix("not (").and_then(|t| t.strip_suffix(')'));
     let whole = inner.is_some_and(|t| {
@@ -2190,6 +2204,7 @@ impl Emitter {
             })
             .collect();
         let mut out = String::new();
+        let mut pending = None;
         for (i, o) in b.ops.iter().enumerate() {
             self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
             let lines = match self.fused_compare(o, &b.ops[i + 1..], &b.term, &later) {
@@ -2212,6 +2227,7 @@ impl Emitter {
             }
             match (o, &self.source) {
                 (&Op::Source(i), Some(file)) => {
+                    place(&mut out, pending.take());
                     let s = &sources[i as usize];
                     let at = if s.line == 0 {
                         String::new()
@@ -2223,7 +2239,9 @@ impl Emitter {
                         .as_ref()
                         .map(|n| format!("  {n}"))
                         .unwrap_or_default();
-                    let _ = writeln!(out, "\t\t\t\t-- {} {at} {}{note}", addr(s.addr), s.text);
+                    let full = format!("{} {at} {}{note}", addr(s.addr), s.text);
+                    let short = format!("{at} {}", s.text);
+                    pending = Some((out.len(), full, short.trim_start().to_string()));
                 }
                 (Op::Source(_), None) => {}
                 (&Op::Exit { cond, a, b, target }, _) if self.inside.contains(&target) => {
@@ -2258,6 +2276,7 @@ impl Emitter {
                 self.mode = None;
             }
         }
+        place(&mut out, pending);
         for line in self.settle(&[], &[], Leaves::Turn) {
             let _ = writeln!(out, "\t\t\t\t{line}");
         }
@@ -4309,10 +4328,20 @@ done:
     }
 
     #[test]
-    fn instructions_are_commented_with_line_and_note() {
+    fn one_line_instructions_are_commented_at_the_end() {
         let out = emit(&lasm_riscv::compile(HELLO).unwrap(), "hello.s", &COMMENTED);
         assert!(
-            out.contains("\t\t\t\t-- 0x80000000 hello.s:7  li a0, 1  a0 = 1\n\t\t\t\ta0 = 1\n"),
+            out.contains("\t\t\t\ta0 = 1 -- hello.s:7  li a0, 1\n"),
+            "{out}"
+        );
+        assert!(
+            out.contains("\t\t\t\ta1 = 4096 -- hello.s:8  la a1, msg\n"),
+            "{out}"
+        );
+        assert!(
+            out.contains(
+                "\t\t\t\t-- 0x80000010 hello.s:11  ecall  syscall a7\n\t\t\t\tr[10] = a0\n"
+            ),
             "{out}"
         );
     }

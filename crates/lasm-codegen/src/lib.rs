@@ -392,6 +392,103 @@ const REGION_BLOCKS: usize = 16;
 const REGION_OPS: usize = 600;
 
 // Blocks that branch back to each other, keyed by the first; jumps from outside still need entries.
+// Reads of `r` until it is written again, the terminator and later pieces included if it isn't.
+fn reads_after(r: Reg, rest: &[Op], term: &Terminator, later: &[Reg]) -> usize {
+    let mut reads = 0;
+    for o in rest {
+        reads += o.reads().iter().filter(|&&x| x == r).count();
+        if o.writes().contains(&r) {
+            return reads;
+        }
+    }
+    reads
+        + term
+            .reads()
+            .iter()
+            .chain(later)
+            .filter(|&&x| x == r)
+            .count()
+}
+
+// Where the only read of `r` is, an op's index or None for the terminator, if no op before it
+// writes `r` or a register in `keep`.
+fn only_reader(
+    r: Reg,
+    keep: &[Reg],
+    rest: &[Op],
+    term: &Terminator,
+    later: &[Reg],
+) -> Option<Option<usize>> {
+    if reads_after(r, rest, term, later) != 1 {
+        return None;
+    }
+    for (k, o) in rest.iter().enumerate() {
+        if o.reads().contains(&r) {
+            return Some(Some(k));
+        }
+        if o.writes().iter().any(|w| *w == r || keep.contains(w)) {
+            return None;
+        }
+    }
+    term.reads().contains(&r).then_some(None)
+}
+
+fn branch_test(at: Option<usize>, rest: &[Op], term: &Terminator) -> Option<(Cond, Value, Value)> {
+    match (at, term) {
+        (Some(k), _) => match rest[k] {
+            Op::Exit { cond, a, b, .. } => Some((cond, a, b)),
+            _ => None,
+        },
+        (None, &Terminator::Branch { cond, a, b, .. }) => Some((cond, a, b)),
+        _ => None,
+    }
+}
+
+// A float compare only a branch reads: `code` is its result, `bit` the result's low bit if the
+// branch tests that, and the branch compares the doubles `x` and `y` itself.
+struct Fused {
+    code: Reg,
+    bit: Option<Reg>,
+    x: String,
+    y: String,
+}
+
+impl Fused {
+    // Codes are 0 greater, 1 less, 2 equal, 3 unordered, so each test is false for NaN where
+    // the flags say so.
+    fn test(&self, c: Cond, a: Value, b: Value) -> Option<String> {
+        let (x, y) = (&self.x, &self.y);
+        let Value::Reg(r) = a else { return None };
+        let test = match (Some(r) == self.bit, r == self.code, c, b) {
+            (true, _, Cond::Eq, Value::Imm(0)) => format!("{x} >= {y}"),
+            (true, _, Cond::Ne, Value::Imm(0)) => format!("not ({x} >= {y})"),
+            (false, true, Cond::Eq, Value::Imm(0)) => format!("{x} > {y}"),
+            (false, true, Cond::Ne, Value::Imm(0)) => format!("not ({x} > {y})"),
+            (false, true, Cond::Ltu, Value::Imm(2)) => format!("{x} < {y} or {x} > {y}"),
+            (false, true, Cond::Geu, Value::Imm(2)) => format!("not ({x} < {y} or {x} > {y})"),
+            _ => return None,
+        };
+        Some(test)
+    }
+}
+
+fn negate(test: &str) -> String {
+    let inner = test.strip_prefix("not (").and_then(|t| t.strip_suffix(')'));
+    let whole = inner.is_some_and(|t| {
+        t.chars()
+            .try_fold(0i32, |depth, c| match c {
+                '(' => Some(depth + 1),
+                ')' => (depth > 0).then(|| depth - 1),
+                _ => Some(depth),
+            })
+            .is_some()
+    });
+    match inner {
+        Some(t) if whole => t.to_string(),
+        _ => format!("not ({test})"),
+    }
+}
+
 fn targets(b: &Block) -> Vec<Addr> {
     let mut targets: Vec<Addr> = b
         .ops
@@ -614,6 +711,7 @@ struct Emitter {
     later: HashMap<Addr, Vec<Reg>>,
     // A sum the next load or store takes as its base instead of a temp.
     fused: Option<(Reg, String)>,
+    compare: Option<Fused>,
     // Region members something enters or sets `pc` to, so each needs an arm.
     arms: Vec<Addr>,
     // Float results held as doubles in `d<slot>` locals; a dirty one's words aren't written yet.
@@ -729,6 +827,7 @@ impl Emitter {
             mode: None,
             later: HashMap::new(),
             fused: None,
+            compare: None,
             arms: Vec::new(),
             doubles: Vec::new(),
             double_names: Vec::new(),
@@ -841,24 +940,7 @@ impl Emitter {
             Op::Store { base, src, .. } => base == dst && src != Value::Reg(dst),
             _ => false,
         };
-        let mut reads = 0;
-        let mut rewritten = false;
-        for o in rest {
-            reads += o.reads().iter().filter(|&&r| r == dst).count();
-            if o.writes().contains(&dst) {
-                rewritten = true;
-                break;
-            }
-        }
-        if !rewritten {
-            reads += term
-                .reads()
-                .iter()
-                .chain(later)
-                .filter(|&&r| r == dst)
-                .count();
-        }
-        if !self.temp[dst.0 as usize] || !feeds || reads != 1 {
+        if !self.temp[dst.0 as usize] || !feeds || reads_after(dst, rest, term, later) != 1 {
             return None;
         }
         let modulo = self.uses.modulo;
@@ -1307,6 +1389,9 @@ impl Emitter {
     }
 
     fn cond(&mut self, c: Cond, a: Value, b: Value) -> String {
+        if let Some(test) = self.compare.as_ref().and_then(|f| f.test(c, a, b)) {
+            return test;
+        }
         match c {
             Cond::Eq => format!("{} == {}", self.value(a), self.value(b)),
             Cond::Ne => format!("{} ~= {}", self.value(a), self.value(b)),
@@ -1850,6 +1935,77 @@ impl Emitter {
         Some(lines)
     }
 
+    // A compare whose code only a branch tests, alone or through its low bit, writes no code.
+    fn fused_compare(
+        &mut self,
+        o: &Op,
+        rest: &[Op],
+        term: &Terminator,
+        later: &[Reg],
+    ) -> Option<Vec<String>> {
+        let Op::Float {
+            op: FloatOp::Compare,
+            bits: bits @ (32 | 64),
+            ref dst,
+            ref args,
+        } = *o
+        else {
+            return None;
+        };
+        let [code] = dst[..] else { return None };
+        if args.len() != FloatOp::Compare.operands(bits) || !self.temp[code.0 as usize] {
+            return None;
+        }
+        let keep: Vec<Reg> = args
+            .iter()
+            .filter_map(|v| match v {
+                Value::Reg(r) => Some(*r),
+                Value::Imm(_) => None,
+            })
+            .collect();
+        let probe = Fused {
+            code,
+            bit: None,
+            x: String::new(),
+            y: String::new(),
+        };
+        let at = only_reader(code, &keep, rest, term, later)?;
+        let bit = match at.map(|k| &rest[k]) {
+            Some(&Op::Bin {
+                op: BinOp::And,
+                dst: bit,
+                a,
+                b: Value::Imm(1),
+            }) if a == Value::Reg(code) && self.temp[bit.0 as usize] && bit != code => {
+                let k = at.unwrap_or_default() + 1;
+                let at = only_reader(bit, &keep, &rest[k..], term, later)?;
+                let (c, a, b) = branch_test(at, &rest[k..], term)?;
+                let probe = Fused {
+                    bit: Some(bit),
+                    ..probe
+                };
+                probe.test(c, a, b)?;
+                Some(bit)
+            }
+            _ => {
+                let (c, a, b) = branch_test(at, rest, term)?;
+                probe.test(c, a, b)?;
+                None
+            }
+        };
+        let w = if bits == 64 { 2 } else { 1 };
+        let mut lines = Vec::new();
+        let names = self.operands(args, w, &mut lines)?;
+        self.forget(&[code], &mut lines);
+        self.compare = Some(Fused {
+            code,
+            bit,
+            x: names[0].clone(),
+            y: names[1].clone(),
+        });
+        Some(lines)
+    }
+
     fn inline_compare(&mut self, bits: u8, dst: Reg, args: &[Value]) -> Option<Vec<String>> {
         let w = if bits == 64 { 2 } else { 1 };
         let mut lines = Vec::new();
@@ -1999,6 +2155,7 @@ impl Emitter {
         }
         self.checked.clear();
         self.mode = None;
+        self.compare = None;
         self.doubles = self
             .carried
             .iter()
@@ -2011,7 +2168,11 @@ impl Emitter {
         let mut out = String::new();
         for (i, o) in b.ops.iter().enumerate() {
             self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
-            if let Some(lines) = self.inline_float(o) {
+            let lines = match self.fused_compare(o, &b.ops[i + 1..], &b.term, &later) {
+                Some(lines) => Some(lines),
+                None => self.inline_float(o),
+            };
+            if let Some(lines) = lines {
                 for line in lines {
                     let _ = writeln!(out, "\t\t\t\t{line}");
                 }
@@ -2049,9 +2210,15 @@ impl Emitter {
                     let _ = writeln!(out, "\t\t\t\tend");
                 }
                 _ => {
+                    let bit = self.compare.as_ref().and_then(|f| f.bit);
                     let line = match self.address_sum(o, &b.ops[i + 1..], &b.term, &later) {
                         Some(fused) => {
                             self.fused = Some(fused);
+                            String::new()
+                        }
+                        None if bit.is_some()
+                            && o.writes() == bit.into_iter().collect::<Vec<_>>() =>
+                        {
                             String::new()
                         }
                         None => self.op(o),
@@ -2110,7 +2277,7 @@ impl Emitter {
                 self.limit += 4;
                 let (then, otherwise) = (indent(&then), indent(&otherwise));
                 if then.is_empty() {
-                    let _ = writeln!(out, "\t\t\t\tif not ({test}) then");
+                    let _ = writeln!(out, "\t\t\t\tif {} then", negate(&test));
                     out.push_str(&otherwise);
                 } else {
                     let _ = writeln!(out, "\t\t\t\tif {test} then");
@@ -3157,6 +3324,61 @@ done:
             "{out}"
         );
         assert!(has("end\ns4 = fx"), "{out}");
+    }
+
+    #[test]
+    fn a_float_compare_read_only_by_a_branch_becomes_its_condition() {
+        let r = |n| Value::Reg(Reg(n));
+        let compare = Op::Float {
+            op: FloatOp::Compare,
+            bits: 64,
+            dst: vec![Reg(48)],
+            args: vec![r(32), r(33), Value::Imm(0), Value::Imm(0x3FF0_0000)],
+        };
+        let branch = |cond, a, k| Terminator::Branch {
+            cond,
+            a: r(a),
+            b: Value::Imm(k),
+            target: 0x8000_0010,
+            fallthrough: 0x8000_0004,
+        };
+        let shown = |ops: Vec<Op>, term| {
+            let mut program = named(48, 48..50, ops);
+            program.blocks[0].term = term;
+            emit(&program, "f.s", &PLAIN)
+                .replace("r[", "s")
+                .replace("]", "")
+        };
+        let odd = Op::Bin {
+            op: BinOp::And,
+            dst: Reg(49),
+            a: r(48),
+            b: Value::Imm(1),
+        };
+        let out = shown(vec![compare.clone(), odd], branch(Cond::Eq, 49, 0));
+        assert!(out.contains("if d32 >= 1.0 then"), "{out}");
+        assert!(!out.contains("fx") && !out.contains("bit32"), "{out}");
+        let exit = Op::Exit {
+            cond: Cond::Ne,
+            a: r(48),
+            b: Value::Imm(0),
+            target: 0x8000_0010,
+        };
+        let out = shown(vec![compare.clone(), exit], Terminator::Jump(0x8000_0004));
+        assert!(out.contains("if not (d32 > 1.0) then"), "{out}");
+        assert_eq!(negate("not (x > y)"), "x > y");
+        assert_eq!(negate("not (a) or (b)"), "not (not (a) or (b))");
+        let out = shown(vec![compare.clone()], branch(Cond::Geu, 48, 2));
+        assert!(
+            out.contains("if not (d32 < 1.0 or d32 > 1.0) then"),
+            "{out}"
+        );
+        let snapshot = Op::Mov {
+            dst: Reg(4),
+            src: r(48),
+        };
+        let out = shown(vec![compare, snapshot], branch(Cond::Ne, 48, 0));
+        assert!(out.contains("local t48 = fx"), "{out}");
     }
 
     #[test]

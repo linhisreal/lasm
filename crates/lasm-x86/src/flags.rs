@@ -30,6 +30,9 @@ pub enum Kind {
     Test,
     /// `pcmpistri` and friends: `r` holds CF, ZF, SF and OF in bits 0 to 3, and PF is clear.
     Bits,
+    /// The flags a producer saved for readers that can't know it: CF, ZF, SF, OF and PF in
+    /// bits 0 to 4 of `r`.
+    Saved,
     Opaque,
 }
 
@@ -73,6 +76,10 @@ pub struct Plan {
     pub readers: HashMap<usize, (usize, bool)>,
     pub live: HashSet<usize>,
     pub snapshot: HashSet<usize>,
+    /// Readers that may see flags from more than one producer, through a label or a call.
+    pub saved: HashSet<usize>,
+    /// Producers whose flags may reach such a reader, which save them for it.
+    pub saves: HashSet<usize>,
     /// For a shift by `%cl`: the producer whose flags it keeps when the count is 0.
     pub previous: HashMap<usize, Option<usize>>,
 }
@@ -116,28 +123,32 @@ fn shift_count(item: &Item) -> Count {
     }
 }
 
-// A label or a call starts a path with unknown flags; a jump's fall-through doesn't.
+// A label or a call starts a path with unknown flags; a jump's fall-through doesn't. A reader on
+// such a path reads the saved flags, which every producer whose flags can leave its straight
+// line saves.
 pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     let mut plan = Plan::default();
     let mut current: Option<(usize, bool)> = None;
+    let mut leaving = HashSet::new();
     for (index, item) in items.iter().enumerate() {
         let mnemonic = match &item.kind {
             ItemKind::Label(_) => {
+                leaving.extend(current.map(|(p, _)| p));
                 current = None;
                 continue;
             }
             ItemKind::Directive { .. } => continue,
             ItemKind::Instr { mnemonic, .. } => mnemonic.as_str(),
         };
-        if reads_flags(mnemonic) {
-            let Some((producer, clean)) = current else {
-                return Err(Diagnostic::new(
-                    item.line,
-                    item.col,
-                    "flags read here were set before a label; lasm tracks flags only within \
-                     straight-line code",
-                ));
-            };
+        if mnemonic.starts_with('j') || matches!(mnemonic, "call" | "ret") {
+            leaving.extend(current.map(|(p, _)| p));
+        }
+        if reads_flags(mnemonic) && current.is_none() {
+            plan.saved.insert(index);
+        }
+        if reads_flags(mnemonic)
+            && let Some((producer, clean)) = current
+        {
             let fusable = clean && matches!(producer_mnemonic(items, producer), "cmp" | "test");
             plan.readers.insert(index, (producer, fusable));
             plan.live.insert(producer);
@@ -177,6 +188,9 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
         if matches!(mnemonic, "call" | "ret" | "jmp") {
             current = None;
         }
+    }
+    if !plan.saved.is_empty() {
+        plan.saves = leaving;
     }
     Ok(plan)
 }
@@ -409,7 +423,12 @@ impl Lowerer<'_> {
         let test = match f.kind {
             Kind::Opaque => return Err(self.error(unsupported())),
             Kind::Test | Kind::Bits if base == "p" => Test::always(false),
-            Kind::Bits => {
+            Kind::Saved if base == "p" => {
+                let bit = self.bin(BinOp::Srl, f.r[0], Value::Imm(4));
+                let bit = self.bin(BinOp::And, bit, Value::Imm(1));
+                self.truthy(bit)
+            }
+            Kind::Bits | Kind::Saved => {
                 let code = f.r[0];
                 let bits = match base {
                     "b" => code,
@@ -594,6 +613,9 @@ impl Lowerer<'_> {
         if !self.snapshot {
             return;
         }
+        if self.save {
+            self.save_flags(a, b, r);
+        }
         let words = [(0u8, a), (2, b), (4, r)];
         for (offset, values) in words {
             for (i, &value) in values.iter().enumerate() {
@@ -603,6 +625,35 @@ impl Lowerer<'_> {
                 });
             }
         }
+    }
+
+    // Flags lasm doesn't model after this producer save as clear.
+    fn save_flags(&mut self, a: &[Value], b: &[Value], r: &[Value]) {
+        let Ok((kind, mnemonic, size)) = self.producer_shape(self.item) else {
+            return;
+        };
+        let f = Flags {
+            kind,
+            mnemonic,
+            size,
+            a: a.to_vec(),
+            b: b.to_vec(),
+            r: r.to_vec(),
+        };
+        let mut saved = Value::Imm(0);
+        for (bit, name) in ["b", "e", "s", "o", "p"].into_iter().enumerate() {
+            let Ok(test) = self.test(name, &f) else {
+                continue;
+            };
+            let set = self.set(test);
+            let set = self.bin(BinOp::Sll, set, Value::Imm(bit as u32));
+            saved = self.bin(BinOp::Or, saved, set);
+        }
+        self.push(Op::Mov {
+            dst: Reg(crate::lower::SAVED_FLAGS),
+            src: saved,
+        });
+        self.stored = true;
     }
 
     /// The flags as the flag slots hold them.

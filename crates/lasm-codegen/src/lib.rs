@@ -137,6 +137,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
             plural(emitter.order.len(), "register"),
             plural(op_count(program), "op"),
         );
+        out.push_str(&label_map(program, &loop_of));
     }
     if uses.modulo {
         let _ = writeln!(out, "local M = 4294967296");
@@ -212,6 +213,52 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     let _ = writeln!(out, "\t\t}}");
     let _ = writeln!(out, "\tend,");
     let _ = writeln!(out, "}}");
+    out
+}
+
+// Each text label with the addresses up to the next one, and the loop function it runs in.
+fn label_map(program: &Program, loop_of: &HashMap<usize, usize>) -> String {
+    let mut sorted: Vec<&(Addr, String)> = program.labels.iter().collect();
+    sorted.sort_by_key(|(at, _)| *at);
+    let mut map: Vec<(Addr, Vec<&str>)> = Vec::new();
+    for (at, name) in sorted {
+        match map.last_mut() {
+            Some((last, names)) if last == at => names.push(name),
+            _ => map.push((*at, vec![name])),
+        }
+    }
+    if map.is_empty() {
+        return String::new();
+    }
+    let end = program
+        .sources
+        .iter()
+        .map(|s| s.addr + 3)
+        .max()
+        .unwrap_or(0);
+    let names: Vec<String> = map.iter().map(|(_, names)| names.join(", ")).collect();
+    let width = names.iter().map(String::len).max().unwrap_or(0);
+    let mut out = String::from("-- Labels:\n");
+    for (k, ((at, _), name)) in map.iter().zip(&names).enumerate() {
+        let last = map.get(k + 1).map_or(end, |(next, _)| next - 1).max(*at);
+        let block = program
+            .blocks
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.addr <= *at)
+            .max_by_key(|(_, b)| b.addr)
+            .map(|(i, _)| i);
+        let tag = block
+            .and_then(|i| loop_of.get(&i))
+            .map(|n| format!("  loop {n}"))
+            .unwrap_or_default();
+        let _ = writeln!(
+            out,
+            "--   {name:<width$}  {}-{}{tag}",
+            addr(*at),
+            addr(last)
+        );
+    }
     out
 }
 
@@ -4344,6 +4391,21 @@ done:
             ),
             "{out}"
         );
+    }
+
+    #[test]
+    fn the_header_maps_labels_and_their_loops() {
+        let src = "main:\n    li t0, 10\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    addi a0, a0, 3\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+        let out = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &COMMENTED);
+        let map = "-- Labels:\n\
+                   --   main  0x80000000-0x80000003\n\
+                   --   loop  0x80000004-0x80000013  loop 1\n\
+                   --   even  0x80000014-0x80000017  loop 1\n\
+                   --   next  0x80000018-0x80000023  loop 1\n\
+                   local M";
+        assert!(out.contains(map), "{out}");
+        let plain = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &PLAIN);
+        assert!(!plain.contains("-- Labels"), "{plain}");
     }
 
     #[test]

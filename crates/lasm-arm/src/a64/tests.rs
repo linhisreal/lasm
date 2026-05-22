@@ -952,3 +952,107 @@ fn fixed_point_conversions_scale_by_a_power_of_two() {
     assert_eq!(returns("    fmov d0, #2.75\n    fcvtzs w0, d0, #3"), 22);
     assert_eq!(returns("    fmov s0, #1.5\n    fcvtzu x0, s0, #4"), 24);
 }
+
+#[test]
+fn lse_atomics_read_modify_write() {
+    // `x9` points at a stack slot holding `x3`; the result packs the old value and the new one.
+    let run = |setup: &str, op: &str, wide: bool| {
+        let new = if wide { "x4" } else { "w4" };
+        returns(&format!(
+            "    sub sp, sp, #16\n    mov x9, sp\n{setup}\n    str x3, [x9]\n    {op}\n    ldr {new}, [x9]\n    add sp, sp, #16\n    mov w2, w2\n    orr x0, x2, x4, lsl #32"
+        ))
+    };
+    let pack = |old: u64, new: u64| old | new << 32;
+    assert_eq!(
+        run("    mov x3, #5\n    mov x1, #3", "ldadd x1, x2, [x9]", true),
+        pack(5, 8)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #0xf5\n    mov w1, #0x0f",
+            "ldclrb w1, w2, [x9]",
+            false
+        ),
+        pack(0xf5, 0xf0)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #0x1f0\n    mov w1, #0x0f",
+            "ldsetalh w1, w2, [x9]",
+            false
+        ),
+        pack(0x1f0, 0x1ff)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #0xfffe\n    mov w1, #3",
+            "ldsmaxh w1, w2, [x9]",
+            false
+        ),
+        pack(0xfffe, 3)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #7\n    mov w1, #-1",
+            "ldumin w1, w2, [x9]",
+            false
+        ),
+        pack(7, 7)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #7\n    mov w1, #-1",
+            "ldsmina w1, w2, [x9]",
+            false
+        ),
+        pack(7, 0xffff_ffff)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #0x66\n    mov w1, #0x0f",
+            "ldeorlb w1, w2, [x9]",
+            false
+        ),
+        pack(0x66, 0x69)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #9\n    mov w1, #4",
+            "swpal w1, w2, [x9]",
+            false
+        ),
+        pack(9, 4)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #9\n    mov w2, #9\n    mov w1, #6",
+            "cas w2, w1, [x9]",
+            false
+        ),
+        pack(9, 6)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #9\n    mov w2, #8\n    mov w1, #6",
+            "casal w2, w1, [x9]",
+            false
+        ),
+        pack(9, 9)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #0x1ff\n    mov w2, #0xff\n    mov w1, #1",
+            "casb w2, w1, [x9]",
+            false
+        ),
+        pack(0xff, 0x101)
+    );
+    assert_eq!(
+        run(
+            "    mov x3, #10\n    mov w2, #0\n    mov w1, #5",
+            "staddl w1, [x9]",
+            false
+        ),
+        pack(0, 15)
+    );
+}

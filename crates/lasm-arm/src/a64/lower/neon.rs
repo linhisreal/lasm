@@ -1,0 +1,1521 @@
+//! NEON: vector instructions, lowered lane by lane with the scalar helpers. A lane under four
+//! bytes is held zero- or sign-extended in one word, an 8-byte lane in two. Each output lane gets
+//! fresh scratch temps that the next lane reuses, and the result is written only once every lane
+//! is built, so a destination may also be a source.
+
+use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
+
+use super::float::{AWAY, DOWN, NO_INEXACT, NUMBER, SIGN, UP, ZERO_WARD};
+use super::ops::{Lowerer, Words, ZERO};
+use super::vector::word;
+use crate::a64::parser::{Form, Gpr, Modifier, Operand, Shift, Vreg};
+
+type Result<T> = std::result::Result<T, Diagnostic>;
+
+type Test = (IrCond, Value, Value);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Shape {
+    count: u8,
+    lane: u8,
+}
+
+impl Shape {
+    fn bits(self) -> u32 {
+        8 * self.lane as u32
+    }
+
+    fn half(self) -> Shape {
+        Shape {
+            count: self.count,
+            lane: self.lane / 2,
+        }
+    }
+}
+
+fn mask(bits: u32) -> u32 {
+    if bits >= 32 {
+        u32::MAX
+    } else {
+        (1 << bits) - 1
+    }
+}
+
+fn whole(v: Vreg) -> Words {
+    (0..4).map(|w| Value::Reg(word(v, w))).collect()
+}
+
+fn inverse(c: IrCond) -> IrCond {
+    match c {
+        IrCond::Eq => IrCond::Ne,
+        IrCond::Ne => IrCond::Eq,
+        IrCond::Lt => IrCond::Ge,
+        IrCond::Ge => IrCond::Lt,
+        IrCond::Ltu => IrCond::Geu,
+        IrCond::Geu => IrCond::Ltu,
+        IrCond::Gt => IrCond::Le,
+        IrCond::Le => IrCond::Gt,
+        IrCond::Gtu => IrCond::Leu,
+        IrCond::Leu => IrCond::Gtu,
+    }
+}
+
+const LONG: &[&str] = &[
+    "saddl", "uaddl", "ssubl", "usubl", "smull", "umull", "smlal", "umlal", "smlsl", "umlsl",
+    "sabdl", "uabdl", "sabal", "uabal",
+];
+const WIDE: &[&str] = &["saddw", "uaddw", "ssubw", "usubw"];
+const WIDEN: &[&str] = &["sshll", "ushll", "sxtl", "uxtl"];
+const NARROW: &[&str] = &["xtn", "sqxtn", "uqxtn", "sqxtun", "shrn", "rshrn"];
+const FLOAT_LONG: &[&str] = &["fcvtl", "fcvtn"];
+
+impl Lowerer<'_> {
+    /// Lowers `mnemonic` if it is a NEON instruction; `Ok(false)` leaves it to the scalar code.
+    pub(crate) fn neon(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
+        if ops.iter().any(|o| matches!(o, Operand::List(_))) {
+            self.structure(mnemonic, ops)?;
+            return Ok(true);
+        }
+        let vector = ops.iter().any(|o| {
+            matches!(
+                o,
+                Operand::Vector(Vreg {
+                    form: Form::Lanes(..) | Form::Element(..),
+                    ..
+                })
+            )
+        });
+        let (base, high) = match mnemonic.strip_suffix('2') {
+            Some(b)
+                if [LONG, WIDE, WIDEN, NARROW, FLOAT_LONG]
+                    .iter()
+                    .any(|set| set.contains(&b)) =>
+            {
+                (b, true)
+            }
+            _ => (mnemonic, false),
+        };
+        let float = mnemonic.starts_with('f') || mnemonic.ends_with("cvtf");
+        if float && !vector {
+            return Ok(false);
+        }
+        match base {
+            "and" | "eor" | "bic" | "orn" | "bsl" | "bit" | "bif" | "orr"
+                if !matches!(ops.get(1), Some(Operand::Imm(_))) =>
+            {
+                self.bitwise(base, ops)?
+            }
+            "orr" | "bic" => self.immediate(base, ops)?,
+            "movi" if ops.len() == 3 => self.immediate(base, ops)?,
+            "mvni" => self.immediate(base, ops)?,
+            "fmov" => {
+                let Some(Operand::Float(x)) = ops.get(1) else {
+                    return Ok(false);
+                };
+                self.count(ops, &[2])?;
+                let (d, shape) = self.arranged(ops, 0)?;
+                let value = if shape.lane == 8 {
+                    let b = x.to_bits();
+                    vec![Value::Imm(b as u32), Value::Imm((b >> 32) as u32)]
+                } else {
+                    vec![Value::Imm((*x as f32).to_bits())]
+                };
+                let words = self.replicate(&value, shape.lane, d.bytes());
+                self.write_vector(d, &words);
+            }
+            "smov" => {
+                self.count(ops, &[2])?;
+                let Some(Operand::Reg(g)) = ops.first() else {
+                    return Err(self.error_at(0, "expected a general register"));
+                };
+                let Some(Operand::Vector(
+                    e @ Vreg {
+                        form: Form::Element(bytes, _),
+                        ..
+                    },
+                )) = ops.get(1)
+                else {
+                    return Err(self.error_at(1, "expected an element such as `v0.h[1]`"));
+                };
+                let value = self.read_vector(*e);
+                let words = self.extend(&value, *bytes, true, if g.wide { 2 } else { 1 });
+                self.write(*g, &words);
+            }
+            "add" | "sub" | "mul" | "mla" | "mls" | "smax" | "smin" | "umax" | "umin" | "sabd"
+            | "uabd" | "saba" | "uaba" | "cmeq" | "cmgt" | "cmge" | "cmhi" | "cmhs" | "cmtst"
+            | "cmle" | "cmlt" | "sqadd" | "uqadd" | "sqsub" | "uqsub" | "shadd" | "uhadd"
+            | "urhadd" | "srhadd" | "shsub" | "uhsub" | "sshl" | "ushl" => {
+                self.elementwise(base, ops)?
+            }
+            "addp" | "smaxp" | "umaxp" | "sminp" | "uminp" if ops.len() == 3 => {
+                self.pairwise(base, ops)?
+            }
+            "abs" | "neg" | "mvn" | "not" | "cnt" | "rev16" | "rev32" | "rev64" | "clz" | "cls" => {
+                self.unary(base, ops)?
+            }
+            "shl" | "ushr" | "sshr" | "usra" | "ssra" | "srshr" | "urshr" | "srsra" | "ursra"
+            | "sli" | "sri" => self.shift_lanes(base, ops)?,
+            b if LONG.contains(&b) || WIDE.contains(&b) || WIDEN.contains(&b) => {
+                self.long(b, high, ops)?
+            }
+            "saddlp" | "uaddlp" | "sadalp" | "uadalp" => self.pairwise_long(base, ops)?,
+            b if NARROW.contains(&b) => self.narrow(b, high, ops)?,
+            "uzp1" | "uzp2" | "zip1" | "zip2" | "trn1" | "trn2" | "ext" => {
+                self.permute(base, ops)?
+            }
+            "addv" | "smaxv" | "umaxv" | "sminv" | "uminv" | "saddlv" | "uaddlv" | "addp" => {
+                self.reduce(base, ops)?
+            }
+            _ if float => {
+                return self.float_vector(base, high, ops);
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    fn arranged(&self, ops: &[Operand], i: usize) -> Result<(Vreg, Shape)> {
+        match ops.get(i) {
+            Some(Operand::Vector(v @ Vreg { form, .. })) => match *form {
+                Form::Lanes(count, lane) => Ok((*v, Shape { count, lane })),
+                Form::Scalar(lane) => Ok((*v, Shape { count: 1, lane })),
+                Form::Element(..) => Err(self.error_at(i, "expected a whole register")),
+            },
+            _ => Err(self.error_at(i, "expected a SIMD register such as `v0.4s`")),
+        }
+    }
+
+    // An operand all lanes read: a register's words, an element repeated, or `#0`.
+    fn operand(&mut self, ops: &[Operand], i: usize, shape: Shape) -> Result<Source> {
+        match ops.get(i) {
+            Some(Operand::Vector(
+                e @ Vreg {
+                    form: Form::Element(..),
+                    ..
+                },
+            )) => Ok(Source::Each(self.read_vector(*e))),
+            Some(Operand::Vector(v)) => {
+                let (_, s) = self.arranged(ops, i)?;
+                if s.lane != shape.lane {
+                    return Err(self.error_at(i, "the lanes must be the same size"));
+                }
+                Ok(Source::Lanes(whole(*v)))
+            }
+            Some(Operand::Imm(0)) => Ok(Source::Each(vec![ZERO; (shape.lane as usize / 4).max(1)])),
+            Some(Operand::Float(x)) if *x == 0.0 => {
+                Ok(Source::Each(vec![ZERO; (shape.lane as usize / 4).max(1)]))
+            }
+            _ => Err(self.error_at(i, "expected a SIMD register")),
+        }
+    }
+
+    /// Lane `i` of `words` split into `lane`-byte lanes.
+    fn get(&mut self, words: &[Value], lane: u8, i: u8, signed: bool) -> Words {
+        match lane {
+            8 => vec![words[2 * i as usize], words[2 * i as usize + 1]],
+            4 => vec![words[i as usize]],
+            _ => {
+                let bits = 8 * lane as u32;
+                let per = 4 / lane;
+                let source = words[(i / per) as usize];
+                let at = bits * (i % per) as u32;
+                if signed {
+                    let up = if at + bits == 32 {
+                        source
+                    } else {
+                        self.bin(BinOp::Sll, source, Value::Imm(32 - bits - at))
+                    };
+                    vec![self.bin(BinOp::Sra, up, Value::Imm(32 - bits))]
+                } else {
+                    let down = if at == 0 {
+                        source
+                    } else {
+                        self.bin(BinOp::Srl, source, Value::Imm(at))
+                    };
+                    vec![if at + bits == 32 {
+                        down
+                    } else {
+                        self.bin(BinOp::And, down, Value::Imm(mask(bits)))
+                    }]
+                }
+            }
+        }
+    }
+
+    fn lane(&mut self, source: &Source, lane: u8, i: u8, signed: bool) -> Words {
+        match source {
+            Source::Lanes(words) => self.get(words, lane, i, signed),
+            Source::Each(value) if lane < 4 => {
+                let bits = 8 * lane as u32;
+                let v = value[0];
+                if signed {
+                    let up = self.bin(BinOp::Sll, v, Value::Imm(32 - bits));
+                    vec![self.bin(BinOp::Sra, up, Value::Imm(32 - bits))]
+                } else {
+                    vec![v]
+                }
+            }
+            Source::Each(value) => value.clone(),
+        }
+    }
+
+    /// The words of `out`, lane `k` given by `f`.
+    fn build(&mut self, out: Shape, mut f: impl FnMut(&mut Self, u8) -> Words) -> Words {
+        let per = (4 / out.lane).max(1);
+        let group = (out.lane as usize / 4).max(1);
+        let mut words = Vec::new();
+        for first in (0..out.count).step_by(per as usize) {
+            let staged: Vec<Reg> = (0..group).map(|_| self.temp()).collect();
+            for k in first..(first + per).min(out.count) {
+                let mark = self.mark();
+                let lane = f(self, k);
+                if out.lane >= 4 {
+                    for (&r, &v) in staged.iter().zip(&lane) {
+                        self.mov(r, v);
+                    }
+                } else {
+                    let bits = out.bits();
+                    let at = bits * (k - first) as u32;
+                    let mut v = lane[0];
+                    if at + bits < 32 {
+                        v = self.bin(BinOp::And, v, Value::Imm(mask(bits)));
+                    }
+                    if at > 0 {
+                        v = self.bin(BinOp::Sll, v, Value::Imm(at));
+                    }
+                    if k > first {
+                        v = self.bin(BinOp::Or, Value::Reg(staged[0]), v);
+                    }
+                    self.mov(staged[0], v);
+                }
+                self.release(mark);
+            }
+            words.extend(staged.into_iter().map(Value::Reg));
+        }
+        words
+    }
+
+    // Lane comparisons, as a test for `select` or `set`.
+
+    fn less(&mut self, a: &[Value], b: &[Value], signed: bool) -> Test {
+        let c = if signed { IrCond::Lt } else { IrCond::Ltu };
+        if a.len() == 1 {
+            return (c, a[0], b[0]);
+        }
+        let hi = self.set(c, a[1], b[1]);
+        let same = self.set(IrCond::Eq, a[1], b[1]);
+        let lo = self.set(IrCond::Ltu, a[0], b[0]);
+        let low = self.bin(BinOp::And, same, lo);
+        (IrCond::Ne, self.bin(BinOp::Or, hi, low), ZERO)
+    }
+
+    fn equal(&mut self, a: &[Value], b: &[Value]) -> Test {
+        if a.len() == 1 {
+            return (IrCond::Eq, a[0], b[0]);
+        }
+        let lo = self.bin(BinOp::Xor, a[0], b[0]);
+        let hi = self.bin(BinOp::Xor, a[1], b[1]);
+        (IrCond::Eq, self.bin(BinOp::Or, lo, hi), ZERO)
+    }
+
+    fn ones(&mut self, (c, a, b): Test, words: usize) -> Words {
+        let bit = self.set(c, a, b);
+        let all = self.bin(BinOp::Sub, ZERO, bit);
+        vec![all; words]
+    }
+
+    fn choose(&mut self, test: Test, then: &[Value], otherwise: &[Value]) -> Words {
+        then.iter()
+            .zip(otherwise)
+            .map(|(&t, &o)| self.select(test, t, o))
+            .collect()
+    }
+
+    fn negative(&mut self, a: &[Value]) -> Test {
+        (IrCond::Lt, a[a.len() - 1], ZERO)
+    }
+
+    fn difference(&mut self, a: &[Value], b: &[Value], signed: bool) -> Words {
+        let below = self.less(a, b, signed);
+        let down = self.sub(b, a);
+        let up = self.sub(a, b);
+        self.choose(below, &down, &up)
+    }
+
+    fn clamp(&mut self, v: Value, lo: i64, hi: i64) -> Value {
+        let lo = Value::Imm(lo as u32);
+        let hi = Value::Imm(hi as u32);
+        let floor = self.select((IrCond::Lt, v, lo), lo, v);
+        self.select((IrCond::Gt, floor, hi), hi, floor)
+    }
+
+    fn bitwise(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3])?;
+        let (d, _) = self.arranged(ops, 0)?;
+        let (n, _) = self.arranged(ops, 1)?;
+        let (m, _) = self.arranged(ops, 2)?;
+        let words = d.bytes() / 4;
+        let mut out = Vec::new();
+        for w in 0..words {
+            let (dv, a, b) = (
+                Value::Reg(word(d, w)),
+                Value::Reg(word(n, w)),
+                Value::Reg(word(m, w)),
+            );
+            let not = |s: &mut Self, x: Value| s.bin(BinOp::Xor, x, Value::Imm(u32::MAX));
+            let r = match mnemonic {
+                "and" => self.bin(BinOp::And, a, b),
+                "orr" => self.bin(BinOp::Or, a, b),
+                "eor" => self.bin(BinOp::Xor, a, b),
+                "bic" => {
+                    let nb = not(self, b);
+                    self.bin(BinOp::And, a, nb)
+                }
+                "orn" => {
+                    let nb = not(self, b);
+                    self.bin(BinOp::Or, a, nb)
+                }
+                // bsl picks n where d is set; bit inserts n where m is set, bif where it isn't.
+                _ => {
+                    let (sel, x, y) = match mnemonic {
+                        "bsl" => (dv, a, b),
+                        "bit" => (b, a, dv),
+                        _ => (b, dv, a),
+                    };
+                    let diff = self.bin(BinOp::Xor, x, y);
+                    let picked = self.bin(BinOp::And, diff, sel);
+                    self.bin(BinOp::Xor, y, picked)
+                }
+            };
+            let t = self.temp();
+            self.mov(t, r);
+            out.push(Value::Reg(t));
+        }
+        self.write_vector(d, &out);
+        Ok(())
+    }
+
+    // `movi`/`mvni` with a shift, and `orr`/`bic` with an immediate.
+    fn immediate(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2, 3])?;
+        let (d, shape) = self.arranged(ops, 0)?;
+        let imm = self.int(ops, 1, 0, 0xFF)? as u32;
+        let value = match ops.get(2) {
+            None => imm,
+            Some(Operand::Modifier(Modifier::Shift(Shift::Lsl, s))) => imm << s,
+            Some(Operand::Modifier(Modifier::Msl(s))) => imm << s | mask(*s as u32),
+            _ => return Err(self.error_at(2, "expected `lsl #n` or `msl #n`")),
+        };
+        let value = match mnemonic {
+            "mvni" | "bic" => !value & mask(shape.bits()),
+            _ => value,
+        };
+        let lane = vec![Value::Imm(value)];
+        let pattern = self.replicate(&lane, shape.lane, d.bytes());
+        let words = match mnemonic {
+            "orr" | "bic" => {
+                let current = self.read_vector(d);
+                let op = if mnemonic == "orr" {
+                    BinOp::Or
+                } else {
+                    BinOp::And
+                };
+                self.logic(op, &current, &pattern)
+            }
+            _ => pattern,
+        };
+        self.write_vector(d, &words);
+        Ok(())
+    }
+
+    fn elementwise(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3])?;
+        let (d, shape) = self.arranged(ops, 0)?;
+        let a = self.operand(ops, 1, shape)?;
+        let b = self.operand(ops, 2, shape)?;
+        let acc = Source::Lanes(whole(d));
+        let bits = shape.bits();
+        let words = (shape.lane as usize / 4).max(1);
+        let signed =
+            mnemonic.starts_with('s') || matches!(mnemonic, "cmgt" | "cmge" | "cmle" | "cmlt");
+        if matches!(mnemonic, "add" | "sub") && shape.lane < 4 {
+            let r = self.packed_add(mnemonic == "add", d, shape, &a, &b);
+            self.write_vector(d, &r);
+            return Ok(());
+        }
+        let r = self.build(shape, |s, k| {
+            let x = s.lane(&a, shape.lane, k, signed);
+            let y = s.lane(&b, shape.lane, k, signed);
+            match mnemonic {
+                "add" => s.add(&x, &y),
+                "sub" => s.sub(&x, &y),
+                "mul" => s.mul(&x, &y),
+                "mla" | "mls" => {
+                    let p = s.mul(&x, &y);
+                    let z = s.lane(&acc, shape.lane, k, false);
+                    if mnemonic == "mla" {
+                        s.add(&z, &p)
+                    } else {
+                        s.sub(&z, &p)
+                    }
+                }
+                "smax" | "umax" => {
+                    let t = s.less(&x, &y, signed);
+                    s.choose(t, &y, &x)
+                }
+                "smin" | "umin" => {
+                    let t = s.less(&x, &y, signed);
+                    s.choose(t, &x, &y)
+                }
+                "sabd" | "uabd" => s.difference(&x, &y, signed),
+                "saba" | "uaba" => {
+                    let diff = s.difference(&x, &y, signed);
+                    let z = s.lane(&acc, shape.lane, k, false);
+                    s.add(&z, &diff)
+                }
+                "cmeq" => {
+                    let t = s.equal(&x, &y);
+                    s.ones(t, words)
+                }
+                "cmgt" | "cmhi" => {
+                    let t = s.less(&y, &x, signed);
+                    s.ones(t, words)
+                }
+                "cmge" | "cmhs" => {
+                    let (c, p, q) = s.less(&x, &y, signed);
+                    s.ones((inverse(c), p, q), words)
+                }
+                "cmle" => {
+                    let (c, p, q) = s.less(&y, &x, signed);
+                    s.ones((inverse(c), p, q), words)
+                }
+                "cmlt" => {
+                    let t = s.less(&x, &y, signed);
+                    s.ones(t, words)
+                }
+                "cmtst" => {
+                    let both = s.logic(BinOp::And, &x, &y);
+                    let (c, p, q) = s.is_zero(&both);
+                    s.ones((inverse(c), p, q), words)
+                }
+                "sqadd" | "uqadd" | "sqsub" | "uqsub" if shape.lane < 4 => {
+                    let r = if mnemonic.ends_with("add") {
+                        s.add(&x, &y)
+                    } else {
+                        s.sub(&x, &y)
+                    };
+                    let half = 1i64 << (bits - 1);
+                    let (lo, hi) = if signed {
+                        (-half, half - 1)
+                    } else {
+                        (0, 2 * half - 1)
+                    };
+                    vec![s.clamp(r[0], lo, hi)]
+                }
+                "uqadd" => {
+                    let r = s.add(&x, &y);
+                    let t = s.less(&r, &x, false);
+                    let all = vec![Value::Imm(u32::MAX); words];
+                    s.choose(t, &all, &r)
+                }
+                "uqsub" => {
+                    let r = s.sub(&x, &y);
+                    let t = s.less(&x, &y, false);
+                    s.choose(t, &vec![ZERO; words], &r)
+                }
+                "sqadd" | "sqsub" => {
+                    let add = mnemonic == "sqadd";
+                    let r = if add { s.add(&x, &y) } else { s.sub(&x, &y) };
+                    let top = words - 1;
+                    // Overflow when the result's sign differs from what the operands allow.
+                    let from_x = s.bin(BinOp::Xor, x[top], r[top]);
+                    let from_other = if add {
+                        s.bin(BinOp::Xor, y[top], r[top])
+                    } else {
+                        s.bin(BinOp::Xor, x[top], y[top])
+                    };
+                    let both = s.bin(BinOp::And, from_x, from_other);
+                    let saturated = s.saturated(&x, words);
+                    s.choose((IrCond::Lt, both, ZERO), &saturated, &r)
+                }
+                "shadd" | "uhadd" | "urhadd" | "srhadd" | "shsub" | "uhsub" => {
+                    let op = if signed { BinOp::Sra } else { BinOp::Srl };
+                    if shape.lane < 4 {
+                        let mut r = if mnemonic.contains("sub") {
+                            s.sub(&x, &y)[0]
+                        } else {
+                            s.add(&x, &y)[0]
+                        };
+                        if mnemonic.contains('r') {
+                            r = s.bin(BinOp::Add, r, Value::Imm(1));
+                        }
+                        return vec![s.bin(BinOp::Sra, r, Value::Imm(1))];
+                    }
+                    let hx = s.bin(op, x[0], Value::Imm(1));
+                    let hy = s.bin(op, y[0], Value::Imm(1));
+                    let low = match mnemonic {
+                        "urhadd" | "srhadd" => s.bin(BinOp::Or, x[0], y[0]),
+                        "shsub" | "uhsub" => {
+                            let nx = s.bin(BinOp::Xor, x[0], Value::Imm(u32::MAX));
+                            s.bin(BinOp::And, nx, y[0])
+                        }
+                        _ => s.bin(BinOp::And, x[0], y[0]),
+                    };
+                    let low = s.bin(BinOp::And, low, Value::Imm(1));
+                    let r = if mnemonic.contains("sub") {
+                        s.bin(BinOp::Sub, hx, hy)
+                    } else {
+                        s.bin(BinOp::Add, hx, hy)
+                    };
+                    let r = if mnemonic.contains("sub") {
+                        s.bin(BinOp::Sub, r, low)
+                    } else {
+                        s.bin(BinOp::Add, r, low)
+                    };
+                    vec![r]
+                }
+                _ => {
+                    // sshl/ushl: the low byte of each `b` lane, signed, shifts left or right.
+                    let amount = s.extend(&y, 1, true, 1)[0];
+                    let left = s.shift_var(Shift::Lsl, &x, amount);
+                    let back = s.bin(BinOp::Sub, ZERO, amount);
+                    let kind = if signed { Shift::Asr } else { Shift::Lsr };
+                    let right = s.shift_var(kind, &x, back);
+                    let fill = if signed {
+                        let sign = s.bin(BinOp::Sra, x[words - 1], Value::Imm(31));
+                        vec![sign; words]
+                    } else {
+                        vec![ZERO; words]
+                    };
+                    let width = Value::Imm(bits);
+                    let big = (IrCond::Ge, amount, width);
+                    let left = s.choose(big, &vec![ZERO; words], &left);
+                    let far = s.bin(BinOp::Sub, ZERO, width);
+                    let gone = (IrCond::Le, amount, far);
+                    let right = s.choose(gone, &fill, &right);
+                    s.choose((IrCond::Lt, amount, ZERO), &right, &left)
+                }
+            }
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    // The value a signed saturating op gives on overflow: the far end on `x`'s side.
+    fn saturated(&mut self, x: &[Value], words: usize) -> Words {
+        let neg = self.negative(x);
+        let mut low = vec![ZERO; words];
+        low[words - 1] = Value::Imm(SIGN);
+        let mut high = vec![Value::Imm(u32::MAX); words];
+        high[words - 1] = Value::Imm(SIGN - 1);
+        self.choose(neg, &low, &high)
+    }
+
+    // Bytes and halfwords add a word at a time, keeping carries out of the top bit of each lane.
+    fn packed_add(&mut self, add: bool, d: Vreg, shape: Shape, a: &Source, b: &Source) -> Words {
+        let top = if shape.lane == 1 {
+            0x8080_8080
+        } else {
+            0x8000_8000
+        };
+        let low = Value::Imm(!top);
+        let top = Value::Imm(top);
+        let words = (d.bytes() as usize).div_ceil(4);
+        let spread = |s: &mut Self, source: &Source| -> Words {
+            match source {
+                Source::Lanes(w) => w[..words].to_vec(),
+                Source::Each(v) => s.replicate(v, shape.lane, d.bytes()),
+            }
+        };
+        let a = spread(self, a);
+        let b = spread(self, b);
+        (0..words)
+            .map(|w| {
+                let (x, y) = (a[w], b[w]);
+                let r = if add {
+                    let lx = self.bin(BinOp::And, x, low);
+                    let ly = self.bin(BinOp::And, y, low);
+                    let sum = self.bin(BinOp::Add, lx, ly);
+                    let tops = self.bin(BinOp::Xor, x, y);
+                    let tops = self.bin(BinOp::And, tops, top);
+                    self.bin(BinOp::Xor, sum, tops)
+                } else {
+                    let hx = self.bin(BinOp::Or, x, top);
+                    let ly = self.bin(BinOp::And, y, low);
+                    let diff = self.bin(BinOp::Sub, hx, ly);
+                    let ny = self.bin(BinOp::Xor, y, Value::Imm(u32::MAX));
+                    let tops = self.bin(BinOp::Xor, x, ny);
+                    let tops = self.bin(BinOp::And, tops, top);
+                    self.bin(BinOp::Xor, diff, tops)
+                };
+                let t = self.temp();
+                self.mov(t, r);
+                Value::Reg(t)
+            })
+            .collect()
+    }
+
+    fn pairwise(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        let (d, shape) = self.arranged(ops, 0)?;
+        let a = self.operand(ops, 1, shape)?;
+        let b = self.operand(ops, 2, shape)?;
+        let signed = mnemonic.starts_with('s');
+        let half = shape.count / 2;
+        let r = self.build(shape, |s, k| {
+            let (src, i) = if k < half {
+                (&a, 2 * k)
+            } else {
+                (&b, 2 * (k - half))
+            };
+            let x = s.lane(src, shape.lane, i, signed);
+            let y = s.lane(src, shape.lane, i + 1, signed);
+            s.combine(mnemonic, &x, &y, signed)
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn combine(&mut self, mnemonic: &str, x: &[Value], y: &[Value], signed: bool) -> Words {
+        if mnemonic.contains("max") {
+            let t = self.less(x, y, signed);
+            self.choose(t, y, x)
+        } else if mnemonic.contains("min") {
+            let t = self.less(x, y, signed);
+            self.choose(t, x, y)
+        } else {
+            self.add(x, y)
+        }
+    }
+
+    fn unary(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let (d, shape) = self.arranged(ops, 0)?;
+        let (n, _) = self.arranged(ops, 1)?;
+        let a = Source::Lanes(whole(n));
+        let bits = shape.bits();
+        let r = match mnemonic {
+            "mvn" | "not" => {
+                let src = self.read_vector(n);
+                self.not(&src)
+            }
+            "cnt" => {
+                let src = self.read_vector(n);
+                src.iter()
+                    .map(|&x| {
+                        let half = self.bin(BinOp::Srl, x, Value::Imm(1));
+                        let half = self.bin(BinOp::And, half, Value::Imm(0x5555_5555));
+                        let pairs = self.bin(BinOp::Sub, x, half);
+                        let lo = self.bin(BinOp::And, pairs, Value::Imm(0x3333_3333));
+                        let hi = self.bin(BinOp::Srl, pairs, Value::Imm(2));
+                        let hi = self.bin(BinOp::And, hi, Value::Imm(0x3333_3333));
+                        let nibbles = self.bin(BinOp::Add, lo, hi);
+                        let up = self.bin(BinOp::Srl, nibbles, Value::Imm(4));
+                        let sum = self.bin(BinOp::Add, nibbles, up);
+                        self.bin(BinOp::And, sum, Value::Imm(0x0F0F_0F0F))
+                    })
+                    .collect()
+            }
+            "rev16" | "rev32" | "rev64" => {
+                let container: u8 = mnemonic[3..].parse::<u8>().unwrap_or(64) / 8;
+                let group = container / shape.lane;
+                self.build(shape, |s, k| {
+                    let i = k / group * group + (group - 1 - k % group);
+                    s.lane(&a, shape.lane, i, false)
+                })
+            }
+            _ => {
+                let signed = matches!(mnemonic, "abs" | "neg" | "cls");
+                self.build(shape, |s, k| {
+                    let x = s.lane(&a, shape.lane, k, signed);
+                    match mnemonic {
+                        "abs" => {
+                            let neg = s.neg(&x);
+                            let t = s.negative(&x);
+                            s.choose(t, &neg, &x)
+                        }
+                        "neg" => s.neg(&x),
+                        "clz" | "cls" => {
+                            let mut v = x[0];
+                            if mnemonic == "cls" {
+                                let sign = s.bin(BinOp::Sra, v, Value::Imm(31));
+                                v = s.bin(BinOp::Xor, v, sign);
+                            }
+                            let zeros = s.bin(BinOp::Clz, v, ZERO);
+                            let fixed = 32 - bits + (mnemonic == "cls") as u32;
+                            vec![s.bin(BinOp::Sub, zeros, Value::Imm(fixed))]
+                        }
+                        _ => unreachable!(),
+                    }
+                })
+            }
+        };
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn shift_lanes(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3])?;
+        let (d, shape) = self.arranged(ops, 0)?;
+        let (n, _) = self.arranged(ops, 1)?;
+        let bits = shape.bits();
+        let left = matches!(mnemonic, "shl" | "sli");
+        let (lo, hi) = if left { (0, bits - 1) } else { (1, bits) };
+        let amount = self.int(ops, 2, lo as i64, hi as i64)? as u32;
+        let a = Source::Lanes(whole(n));
+        let acc = Source::Lanes(whole(d));
+        let signed = mnemonic.starts_with('s') && mnemonic != "sli" && mnemonic != "sri";
+        let words = (shape.lane as usize / 4).max(1);
+        let r = self.build(shape, |s, k| {
+            let x = s.lane(&a, shape.lane, k, signed);
+            let right = |s: &mut Self, x: &[Value], by: u32| -> Words {
+                if by >= bits {
+                    if signed {
+                        s.shift_const(Shift::Asr, x, bits - 1)
+                    } else {
+                        vec![ZERO; words]
+                    }
+                } else if signed {
+                    s.shift_const(Shift::Asr, x, by)
+                } else {
+                    s.shift_const(Shift::Lsr, x, by)
+                }
+            };
+            match mnemonic {
+                "shl" => s.shift_const(Shift::Lsl, &x, amount),
+                "ushr" | "sshr" => right(s, &x, amount),
+                "usra" | "ssra" => {
+                    let r = right(s, &x, amount);
+                    let z = s.lane(&acc, shape.lane, k, false);
+                    s.add(&z, &r)
+                }
+                "srshr" | "urshr" | "srsra" | "ursra" => {
+                    let r = right(s, &x, amount);
+                    let bit = right(s, &x, amount - 1);
+                    let mut one = vec![ZERO; words];
+                    one[0] = Value::Imm(1);
+                    let bit = s.logic(BinOp::And, &bit, &one);
+                    let r = s.add(&r, &bit);
+                    if mnemonic.ends_with("sra") {
+                        let z = s.lane(&acc, shape.lane, k, false);
+                        s.add(&z, &r)
+                    } else {
+                        r
+                    }
+                }
+                _ => {
+                    // sli keeps the destination's low `amount` bits; sri its high ones.
+                    let z = s.lane(&acc, shape.lane, k, false);
+                    let full = s.imm(if bits == 64 { -1 } else { mask(bits) as i64 }, words == 2);
+                    let moved = if mnemonic == "sli" {
+                        s.shift_const(Shift::Lsl, &x, amount)
+                    } else if amount >= bits {
+                        vec![ZERO; words]
+                    } else {
+                        s.shift_const(Shift::Lsr, &x, amount)
+                    };
+                    let field = if mnemonic == "sli" {
+                        s.shift_const(Shift::Lsl, &full, amount)
+                    } else if amount >= bits {
+                        vec![ZERO; words]
+                    } else {
+                        s.shift_const(Shift::Lsr, &full, amount)
+                    };
+                    let keep = s.not(&field);
+                    let kept = s.logic(BinOp::And, &z, &keep);
+                    s.logic(BinOp::Or, &kept, &moved)
+                }
+            }
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    // Widening ops: `out` lanes from half-width ones, the low or (with `2`) the high half.
+    fn long(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<()> {
+        let alias = matches!(mnemonic, "sxtl" | "uxtl");
+        let shifted = WIDEN.contains(&mnemonic);
+        self.count(ops, &[if alias { 2 } else { 3 }])?;
+        let (d, out) = self.arranged(ops, 0)?;
+        let narrow = out.half();
+        let wide = WIDE.contains(&mnemonic);
+        let signed = mnemonic.starts_with('s');
+        let offset = if high { out.count } else { 0 };
+        let (a, a_lane) = if wide {
+            (self.operand(ops, 1, out)?, out.lane)
+        } else {
+            (self.operand(ops, 1, narrow)?, narrow.lane)
+        };
+        let b = if shifted {
+            None
+        } else {
+            Some(self.operand(ops, 2, narrow)?)
+        };
+        let amount = if shifted && !alias {
+            self.int(ops, 2, 0, narrow.bits() as i64 - 1)? as u32
+        } else {
+            0
+        };
+        let acc = Source::Lanes(whole(d));
+        let words = (out.lane as usize / 4).max(1);
+        let r = self.build(out, |s, k| {
+            let ext = |s: &mut Self, src: &Source, lane: u8, i: u8| -> Words {
+                let v = s.lane(src, lane, i, signed);
+                if words == 2 && lane == 4 {
+                    s.extend(&v, 4, signed, 2)
+                } else {
+                    v
+                }
+            };
+            let x = if wide {
+                ext(s, &a, a_lane, k)
+            } else {
+                let i = if matches!(a, Source::Each(_)) {
+                    0
+                } else {
+                    offset + k
+                };
+                ext(s, &a, a_lane, i)
+            };
+            let Some(b) = &b else {
+                return s.shift_const(Shift::Lsl, &x, amount);
+            };
+            let i = if matches!(b, Source::Each(_)) {
+                0
+            } else {
+                offset + k
+            };
+            let y = ext(s, b, narrow.lane, i);
+            let z = |s: &mut Self| s.lane(&acc, out.lane, k, false);
+            match mnemonic {
+                "saddl" | "uaddl" | "saddw" | "uaddw" => s.add(&x, &y),
+                "ssubl" | "usubl" | "ssubw" | "usubw" => s.sub(&x, &y),
+                "smull" | "umull" => s.mul(&x, &y),
+                "smlal" | "umlal" => {
+                    let p = s.mul(&x, &y);
+                    let z = z(s);
+                    s.add(&z, &p)
+                }
+                "smlsl" | "umlsl" => {
+                    let p = s.mul(&x, &y);
+                    let z = z(s);
+                    s.sub(&z, &p)
+                }
+                "sabdl" | "uabdl" => s.difference(&x, &y, signed),
+                _ => {
+                    let diff = s.difference(&x, &y, signed);
+                    let z = z(s);
+                    s.add(&z, &diff)
+                }
+            }
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn pairwise_long(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let (d, out) = self.arranged(ops, 0)?;
+        let narrow = out.half();
+        let (n, _) = self.arranged(ops, 1)?;
+        let a = Source::Lanes(whole(n));
+        let acc = Source::Lanes(whole(d));
+        let signed = mnemonic.starts_with('s');
+        let words = (out.lane as usize / 4).max(1);
+        let r = self.build(out, |s, k| {
+            let mut pair = Vec::new();
+            for i in [2 * k, 2 * k + 1] {
+                let v = s.lane(&a, narrow.lane, i, signed);
+                pair.push(if words == 2 {
+                    s.extend(&v, 4, signed, 2)
+                } else {
+                    v
+                });
+            }
+            let sum = s.add(&pair[0], &pair[1]);
+            if mnemonic.contains("dal") {
+                let z = s.lane(&acc, out.lane, k, false);
+                s.add(&z, &sum)
+            } else {
+                sum
+            }
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    // Narrowing ops write the low half, or with `2` the high half and keep the low one.
+    fn narrow(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<()> {
+        let shifted = mnemonic.ends_with("shrn");
+        self.count(ops, &[if shifted { 3 } else { 2 }])?;
+        let (d, dshape) = self.arranged(ops, 0)?;
+        let (n, wide) = self.arranged(ops, 1)?;
+        let out = Shape {
+            count: wide.count,
+            lane: dshape.lane,
+        };
+        let amount = if shifted {
+            self.int(ops, 2, 1, out.bits() as i64)? as u32
+        } else {
+            0
+        };
+        let a = Source::Lanes(whole(n));
+        let bits = out.bits();
+        let signed_in = matches!(mnemonic, "sqxtn" | "sqxtun");
+        let r = self.build(out, |s, k| {
+            let x = s.lane(&a, wide.lane, k, signed_in);
+            match mnemonic {
+                "xtn" => vec![x[0]],
+                "shrn" => s.shift_const(Shift::Lsr, &x, amount),
+                "rshrn" => {
+                    let r = s.shift_const(Shift::Lsr, &x, amount);
+                    let bit = s.shift_const(Shift::Lsr, &x, amount - 1);
+                    let bit = s.bin(BinOp::And, bit[0], Value::Imm(1));
+                    vec![s.bin(BinOp::Add, r[0], bit)]
+                }
+                _ if wide.lane < 4 => {
+                    let (lo, hi) = match mnemonic {
+                        "sqxtn" => (-(1i64 << (bits - 1)), (1i64 << (bits - 1)) - 1),
+                        _ => (0, mask(bits) as i64),
+                    };
+                    vec![s.clamp(x[0], lo, hi)]
+                }
+                "uqxtn" if wide.lane == 4 => {
+                    let top = Value::Imm(mask(bits));
+                    vec![s.select((IrCond::Gtu, x[0], top), top, x[0])]
+                }
+                _ if wide.lane == 4 => {
+                    let (lo, hi) = match mnemonic {
+                        "sqxtn" => (-(1i64 << (bits - 1)), (1i64 << (bits - 1)) - 1),
+                        _ => (0, mask(bits) as i64),
+                    };
+                    vec![s.clamp(x[0], lo, hi)]
+                }
+                "sqxtn" => {
+                    let fits = s.bin(BinOp::Sra, x[0], Value::Imm(31));
+                    let sat = s.select(
+                        (IrCond::Lt, x[1], ZERO),
+                        Value::Imm(SIGN),
+                        Value::Imm(SIGN - 1),
+                    );
+                    vec![s.select((IrCond::Eq, x[1], fits), x[0], sat)]
+                }
+                "uqxtn" => vec![s.select((IrCond::Eq, x[1], ZERO), x[0], Value::Imm(u32::MAX))],
+                _ => {
+                    let big = s.select((IrCond::Eq, x[1], ZERO), x[0], Value::Imm(u32::MAX));
+                    vec![s.select((IrCond::Lt, x[1], ZERO), ZERO, big)]
+                }
+            }
+        });
+        self.write_half(d, high, &r);
+        Ok(())
+    }
+
+    // Writes a 64-bit result to the low half, clearing the high one, or to the high half.
+    fn write_half(&mut self, d: Vreg, high: bool, words: &[Value]) {
+        if high {
+            for (w, &v) in words.iter().enumerate() {
+                self.mov(word(d, 2 + w as u8), v);
+            }
+        } else {
+            let low = Vreg {
+                form: Form::Scalar(8),
+                ..d
+            };
+            self.write_vector(low, words);
+        }
+    }
+
+    fn permute(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[if mnemonic == "ext" { 4 } else { 3 }])?;
+        let (d, shape) = self.arranged(ops, 0)?;
+        let (n, _) = self.arranged(ops, 1)?;
+        let (m, _) = self.arranged(ops, 2)?;
+        let a = Source::Lanes(whole(n));
+        let b = Source::Lanes(whole(m));
+        let r = if mnemonic == "ext" {
+            let total = d.bytes();
+            let imm = self.int(ops, 3, 0, total as i64 - 1)? as u8;
+            let lane = [4u8, 2, 1]
+                .into_iter()
+                .find(|g| imm.is_multiple_of(*g))
+                .unwrap_or(1);
+            let count = total / lane;
+            let shape = Shape { count, lane };
+            self.build(shape, |s, k| {
+                let i = k + imm / lane;
+                if i < count {
+                    s.lane(&a, lane, i, false)
+                } else {
+                    s.lane(&b, lane, i - count, false)
+                }
+            })
+        } else {
+            let odd = mnemonic.ends_with('2') as u8;
+            let half = shape.count / 2;
+            self.build(shape, |s, k| {
+                let (src, i) = match &mnemonic[..3] {
+                    "uzp" if k < half => (&a, 2 * k + odd),
+                    "uzp" => (&b, 2 * (k - half) + odd),
+                    "zip" => (if k % 2 == 0 { &a } else { &b }, odd * half + k / 2),
+                    _ => (if k % 2 == 0 { &a } else { &b }, k - k % 2 + odd),
+                };
+                s.lane(src, shape.lane, i, false)
+            })
+        };
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    // Across-lane ops into a scalar, one lane at a time into an accumulator.
+    fn reduce(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let (d, out) = self.arranged(ops, 0)?;
+        let (n, shape) = self.arranged(ops, 1)?;
+        let long = mnemonic.ends_with("lv");
+        let expected = if long { shape.lane * 2 } else { shape.lane };
+        if out.lane != expected {
+            return Err(self.error_at(0, "the result has the wrong size for these lanes"));
+        }
+        let a = Source::Lanes(whole(n));
+        let signed = mnemonic.starts_with('s');
+        let words = (out.lane as usize / 4).max(1);
+        let acc: Vec<Reg> = (0..words).map(|_| self.temp()).collect();
+        let held: Words = acc.iter().map(|&r| Value::Reg(r)).collect();
+        for k in 0..shape.count {
+            let mark = self.mark();
+            let mut x = self.lane(&a, shape.lane, k, signed);
+            if words == 2 && shape.lane == 4 {
+                x = self.extend(&x, 4, signed, 2);
+            }
+            let next = if k == 0 {
+                x
+            } else {
+                self.combine(mnemonic, &held, &x, signed)
+            };
+            for (&r, &v) in acc.iter().zip(&next) {
+                self.mov(r, v);
+            }
+            self.release(mark);
+        }
+        self.write_vector(d, &held);
+        Ok(())
+    }
+
+    fn float_vector(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<bool> {
+        let (d, shape) = self.arranged(ops, 0)?;
+        let bits = shape.bits() as u8;
+        let words = shape.lane as usize / 4;
+        let float_lanes = |s: &Self, shape: Shape, i: usize| -> Result<()> {
+            if matches!(shape.lane, 4 | 8) {
+                Ok(())
+            } else {
+                Err(s.error_at(i, "half precision is not supported yet"))
+            }
+        };
+        let control = |m: &str| -> Option<u32> {
+            match m {
+                "fmax" | "fmin" | "fmaxp" | "fminp" | "fmaxv" | "fminv" => Some(0),
+                "fmaxnm" | "fminnm" | "fmaxnmp" | "fminnmp" | "fmaxnmv" | "fminnmv" => Some(NUMBER),
+                _ => None,
+            }
+        };
+        let op_of = |m: &str| -> FloatOp {
+            match m {
+                "fadd" | "faddp" => FloatOp::Add,
+                "fsub" | "fabd" => FloatOp::Sub,
+                "fmul" => FloatOp::Mul,
+                "fdiv" => FloatOp::Div,
+                m if m.starts_with("fmax") => FloatOp::Max,
+                _ => FloatOp::Min,
+            }
+        };
+        match mnemonic {
+            "fadd" | "fsub" | "fmul" | "fdiv" | "fmax" | "fmin" | "fmaxnm" | "fminnm" | "fabd"
+            | "fmla" | "fmls" | "fcmeq" | "fcmgt" | "fcmge" | "fcmle" | "fcmlt" | "facge"
+            | "facgt" => {
+                self.count(ops, &[3])?;
+                float_lanes(self, shape, 0)?;
+                let a = self.operand(ops, 1, shape)?;
+                let b = self.operand(ops, 2, shape)?;
+                let acc = Source::Lanes(whole(d));
+                let r = self.build(shape, |s, k| {
+                    let x = s.lane(&a, shape.lane, k, false);
+                    let y = s.lane(&b, shape.lane, k, false);
+                    match mnemonic {
+                        "fmla" | "fmls" => {
+                            let z = s.lane(&acc, shape.lane, k, false);
+                            let neg = Value::Imm((mnemonic == "fmls") as u32);
+                            let args = [x, y, z, vec![neg]].concat();
+                            s.fop(FloatOp::Fma, bits, args, None)
+                        }
+                        "fcmeq" | "fcmgt" | "fcmge" | "fcmle" | "fcmlt" | "facge" | "facgt" => {
+                            let (x, y) = if mnemonic.starts_with("fac") {
+                                (s.magnitude(&x), s.magnitude(&y))
+                            } else {
+                                (x, y)
+                            };
+                            let order = s.fop(FloatOp::Compare, bits, [x, y].concat(), None)[0];
+                            let test = match mnemonic {
+                                "fcmeq" => (IrCond::Eq, order, Value::Imm(2)),
+                                "fcmgt" | "facgt" => (IrCond::Eq, order, ZERO),
+                                "fcmlt" => (IrCond::Eq, order, Value::Imm(1)),
+                                "fcmle" => {
+                                    let o = s.bin(BinOp::Sub, order, Value::Imm(1));
+                                    (IrCond::Ltu, o, Value::Imm(2))
+                                }
+                                _ => {
+                                    let o = s.bin(BinOp::And, order, Value::Imm(1));
+                                    (IrCond::Eq, o, ZERO)
+                                }
+                            };
+                            s.ones(test, words)
+                        }
+                        _ => {
+                            let r =
+                                s.fop(op_of(mnemonic), bits, [x, y].concat(), control(mnemonic));
+                            if mnemonic == "fabd" {
+                                s.magnitude(&r)
+                            } else {
+                                r
+                            }
+                        }
+                    }
+                });
+                self.write_vector(d, &r);
+            }
+            "faddp" | "fmaxp" | "fminp" | "fmaxnmp" | "fminnmp" => {
+                if ops.len() == 2 {
+                    let (n, from) = self.arranged(ops, 1)?;
+                    let a = whole(n);
+                    let x = self.get(&a, from.lane, 0, false);
+                    let y = self.get(&a, from.lane, 1, false);
+                    let r = self.fop(op_of(mnemonic), bits, [x, y].concat(), control(mnemonic));
+                    self.write_vector(d, &r);
+                    return Ok(true);
+                }
+                self.count(ops, &[3])?;
+                float_lanes(self, shape, 0)?;
+                let a = self.operand(ops, 1, shape)?;
+                let b = self.operand(ops, 2, shape)?;
+                let half = shape.count / 2;
+                let r = self.build(shape, |s, k| {
+                    let (src, i) = if k < half {
+                        (&a, 2 * k)
+                    } else {
+                        (&b, 2 * (k - half))
+                    };
+                    let x = s.lane(src, shape.lane, i, false);
+                    let y = s.lane(src, shape.lane, i + 1, false);
+                    s.fop(op_of(mnemonic), bits, [x, y].concat(), control(mnemonic))
+                });
+                self.write_vector(d, &r);
+            }
+            "fmaxv" | "fminv" | "fmaxnmv" | "fminnmv" => {
+                self.count(ops, &[2])?;
+                let (n, from) = self.arranged(ops, 1)?;
+                if from.lane != 4 || from.count != 4 {
+                    return Err(self.error_at(1, "expected `.4s` lanes"));
+                }
+                let a = whole(n);
+                let op = op_of(mnemonic);
+                let c = control(mnemonic);
+                let lo = self.fop(op, 32, vec![a[0], a[1]], c);
+                let hi = self.fop(op, 32, vec![a[2], a[3]], c);
+                let r = self.fop(op, 32, [lo, hi].concat(), c);
+                self.write_vector(d, &r);
+            }
+            "fneg" | "fabs" => {
+                self.count(ops, &[2])?;
+                float_lanes(self, shape, 0)?;
+                let (n, _) = self.arranged(ops, 1)?;
+                let src = self.read_vector(n);
+                let r = src
+                    .iter()
+                    .enumerate()
+                    .map(|(w, &x)| {
+                        if words == 2 && w % 2 == 0 {
+                            x
+                        } else if mnemonic == "fneg" {
+                            self.bin(BinOp::Xor, x, Value::Imm(SIGN))
+                        } else {
+                            self.bin(BinOp::And, x, Value::Imm(!SIGN))
+                        }
+                    })
+                    .collect::<Words>();
+                self.write_vector(d, &r);
+            }
+            "fsqrt" | "frintn" | "frinta" | "frintm" | "frintp" | "frintz" | "frintx"
+            | "frinti" => {
+                self.count(ops, &[2])?;
+                float_lanes(self, shape, 0)?;
+                let a = self.operand(ops, 1, shape)?;
+                let rounding = match mnemonic {
+                    "frintn" | "frinti" => Some(NO_INEXACT),
+                    "frinta" => Some(AWAY | NO_INEXACT),
+                    "frintm" => Some(DOWN | NO_INEXACT),
+                    "frintp" => Some(UP | NO_INEXACT),
+                    "frintz" => Some(ZERO_WARD | NO_INEXACT),
+                    "frintx" => Some(0),
+                    _ => None,
+                };
+                let r = self.build(shape, |s, k| {
+                    let x = s.lane(&a, shape.lane, k, false);
+                    match rounding {
+                        Some(c) => s.fop(FloatOp::Integral, bits, x, Some(c)),
+                        None => s.fop(FloatOp::Sqrt, bits, x, None),
+                    }
+                });
+                self.write_vector(d, &r);
+            }
+            "scvtf" | "ucvtf" => {
+                self.count(ops, &[2, 3])?;
+                float_lanes(self, shape, 0)?;
+                let a = self.operand(ops, 1, shape)?;
+                let scale = self.fraction(ops, bits, -1)?;
+                let r = self.build(shape, |s, k| {
+                    let x = s.lane(&a, shape.lane, k, false);
+                    let f = s.int_to_float(&x, words == 2, bits, mnemonic == "scvtf");
+                    match &scale {
+                        Some(p) => s.fop(FloatOp::Mul, bits, [f, p.clone()].concat(), None),
+                        None => f,
+                    }
+                });
+                self.write_vector(d, &r);
+            }
+            "fcvtl" => {
+                self.count(ops, &[2])?;
+                let (n, _) = self.arranged(ops, 1)?;
+                let a = whole(n);
+                let offset = if high { 2 } else { 0 };
+                let r = self.build(shape, |s, k| {
+                    s.fop(FloatOp::Widen, 32, vec![a[(offset + k) as usize]], None)
+                });
+                self.write_vector(d, &r);
+            }
+            "fcvtn" => {
+                self.count(ops, &[2])?;
+                let (n, _) = self.arranged(ops, 1)?;
+                let a = whole(n);
+                let out = Shape { count: 2, lane: 4 };
+                let r = self.build(out, |s, k| {
+                    let x = vec![a[2 * k as usize], a[2 * k as usize + 1]];
+                    s.fop(FloatOp::Narrow, 64, x, None)
+                });
+                self.write_half(d, high, &r);
+            }
+            _ => {
+                let Some(rest) = mnemonic.strip_prefix("fcvt") else {
+                    return Ok(false);
+                };
+                let mut chars = rest.chars();
+                let (Some(mode), Some(sign), None) = (chars.next(), chars.next(), chars.next())
+                else {
+                    return Ok(false);
+                };
+                let rounding = match mode {
+                    'z' => None,
+                    'n' => Some(0),
+                    'a' => Some(AWAY),
+                    'm' => Some(DOWN),
+                    'p' => Some(UP),
+                    _ => return Ok(false),
+                };
+                let signed = match sign {
+                    's' => true,
+                    'u' => false,
+                    _ => return Ok(false),
+                };
+                self.count(ops, &[2, 3])?;
+                float_lanes(self, shape, 0)?;
+                let a = self.operand(ops, 1, shape)?;
+                let scale = self.fraction(ops, bits, 1)?;
+                let r = self.build(shape, |s, k| {
+                    let mut x = s.lane(&a, shape.lane, k, false);
+                    if let Some(p) = &scale {
+                        x = s.fop(FloatOp::Mul, bits, [x, p.clone()].concat(), None);
+                    }
+                    s.float_to_int(&x, bits, rounding, signed, words == 2)
+                });
+                self.write_vector(d, &r);
+            }
+        }
+        Ok(true)
+    }
+
+    fn magnitude(&mut self, x: &[Value]) -> Words {
+        let mut r = x.to_vec();
+        let top = r.len() - 1;
+        r[top] = self.bin(BinOp::And, x[top], Value::Imm(!SIGN));
+        r
+    }
+
+    // `ld1`-`ld4` and `st1`-`st4`, whole registers, single lanes and `ldNr` replicates.
+    fn structure(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        let Some(Operand::List(regs)) = ops.first() else {
+            return Err(self.error_at(0, "expected a register list such as `{ v0.4s }`"));
+        };
+        let regs = regs.clone();
+        let load = mnemonic.starts_with("ld");
+        let replicate = mnemonic.ends_with('r');
+        let n: u8 = mnemonic[2..3]
+            .parse()
+            .map_err(|_| self.error(format!("unknown instruction `{mnemonic}`")))?;
+        if !matches!(&mnemonic[..2], "ld" | "st")
+            || mnemonic.len() != 3 + replicate as usize
+            || !(1..=4).contains(&n)
+            || (replicate && !load)
+        {
+            return Err(self.error(format!("unknown instruction `{mnemonic}`")));
+        }
+        if n > 1 && regs.len() != n as usize || regs.is_empty() || regs.len() > 4 {
+            return Err(self.error_at(0, format!("`{mnemonic}` takes {n} registers")));
+        }
+        let post = match ops.get(2) {
+            Some(Operand::Reg(g)) => Some(*g),
+            _ => None,
+        };
+        let cut = if post.is_some() { 2 } else { ops.len() };
+        self.count(ops, &[2, 3])?;
+        let (base, offset, writeback) = self.address(&ops[..cut], 1)?;
+        let Some(Operand::Mem { base: base_reg, .. }) = ops.get(1) else {
+            unreachable!()
+        };
+        let base_reg = *base_reg;
+        let first = regs[0];
+        let lane = match first.form {
+            Form::Lanes(_, b) | Form::Element(b, _) => b,
+            Form::Scalar(_) => return Err(self.error_at(0, "expected lanes such as `v0.4s`")),
+        };
+        let at = |k: u32| offset.wrapping_add(k as i32);
+        match first.form {
+            Form::Element(_, index) => {
+                for (r, v) in regs.iter().enumerate() {
+                    let start = at(r as u32 * lane as u32);
+                    if load {
+                        let words = self.load_lane(base, start, lane);
+                        self.write_vector(*v, &words);
+                    } else {
+                        let e = Vreg {
+                            form: Form::Element(lane, index),
+                            ..*v
+                        };
+                        let words = self.read_vector(e);
+                        self.store_lane(base, start, lane, &words);
+                    }
+                }
+            }
+            _ if replicate => {
+                let mut values = Vec::new();
+                for r in 0..regs.len() as u32 {
+                    values.push(self.load_lane(base, at(r * lane as u32), lane));
+                }
+                for (v, value) in regs.iter().zip(values) {
+                    let words = self.replicate(&value, lane, v.bytes());
+                    self.write_vector(*v, &words);
+                }
+            }
+            _ => {
+                let bytes = first.bytes() as u32;
+                let count = first.bytes() / lane;
+                let total = bytes * regs.len() as u32;
+                let shape = Shape { count, lane };
+                if load {
+                    let loaded: Words = (0..total / 4)
+                        .map(|w| self.load_word(base, at(4 * w), 4))
+                        .collect();
+                    let memory = Source::Lanes(loaded);
+                    let per = bytes as usize / 4;
+                    let mut results = Vec::new();
+                    for r in 0..regs.len() as u8 {
+                        let words = if n == 1 {
+                            let Source::Lanes(w) = &memory else {
+                                unreachable!()
+                            };
+                            w[r as usize * per..(r as usize + 1) * per].to_vec()
+                        } else {
+                            self.build(shape, |s, k| s.lane(&memory, lane, k * n + r, false))
+                        };
+                        results.push(words);
+                    }
+                    for (v, words) in regs.iter().zip(results) {
+                        self.write_vector(*v, &words);
+                    }
+                } else {
+                    let sources: Vec<Source> =
+                        regs.iter().map(|v| Source::Lanes(whole(*v))).collect();
+                    let all = Shape {
+                        count: count * regs.len() as u8,
+                        lane,
+                    };
+                    let words = if n == 1 {
+                        sources
+                            .iter()
+                            .flat_map(|s| match s {
+                                Source::Lanes(w) => w[..bytes as usize / 4].to_vec(),
+                                Source::Each(_) => unreachable!(),
+                            })
+                            .collect()
+                    } else {
+                        self.build(all, |s, k| {
+                            s.lane(&sources[(k % n) as usize], lane, k / n, false)
+                        })
+                    };
+                    for (w, &src) in words.iter().enumerate() {
+                        self.push(Op::Store {
+                            src,
+                            base,
+                            offset: at(4 * w as u32),
+                            size: 4,
+                        });
+                    }
+                }
+            }
+        }
+        match post {
+            Some(g) => {
+                let old = self.read_as(base_reg, true);
+                let step = self.read_as(g, true);
+                let new = self.add(&old, &step);
+                self.write(
+                    Gpr {
+                        wide: true,
+                        ..base_reg
+                    },
+                    &new,
+                );
+            }
+            None => self.update_base(writeback),
+        }
+        Ok(())
+    }
+
+    fn load_lane(&mut self, base: Reg, offset: i32, lane: u8) -> Words {
+        if lane == 8 {
+            vec![
+                self.load_word(base, offset, 4),
+                self.load_word(base, offset.wrapping_add(4), 4),
+            ]
+        } else {
+            vec![self.load_word(base, offset, lane)]
+        }
+    }
+
+    fn store_lane(&mut self, base: Reg, offset: i32, lane: u8, words: &[Value]) {
+        let size = lane.min(4);
+        for (w, &src) in words.iter().enumerate() {
+            self.push(Op::Store {
+                src,
+                base,
+                offset: offset.wrapping_add(4 * w as i32),
+                size,
+            });
+        }
+    }
+}
+
+enum Source {
+    /// A whole register's four words.
+    Lanes(Words),
+    /// One element's value, read by every lane.
+    Each(Words),
+}

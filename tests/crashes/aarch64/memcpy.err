@@ -1,0 +1,30 @@
+✕ memcpy.s crashed  aarch64 · debug build
+
+error: 4-byte write at 0x00200000, past the end of memory (0x00100000)
+  --> memcpy (prelude), called from line 7, in main
+
+     6 │ mov x2, #8
+  ▶  7 │ bl memcpy
+     8 │ ldp x29, x30, [sp], #16
+
+cause
+  address = x3 = 0x200000, 1 MiB past the end of memory
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x200000
+                   ^ data            ^ stack         ^ here
+
+backtrace
+  main
+  └─ memcpy(0x200000)   line 7   crashed
+
+registers (nonzero)
+  x0   0x200000             return value / 1st argument
+  x1   0x1008        4104   2nd argument
+  x2   0x8           8      3rd argument
+  x3   0x200000             4th argument
+  x4   0x200000001          5th argument
+  x30  0x80000018           return address
+  sp   0xffff0              stack
+
+stack
+  sp+0  … 2 zero words

@@ -1,0 +1,34 @@
+✕ crash.s crashed  aarch64 · debug build
+
+error: 1-byte write at 0x00201017, past the end of memory (0x00100000)
+  --> line 34, in print_u32
+
+     33 │ add x1, x1, x2
+  ▶  34 │ strb w0, [x1, #23]
+     35 │ ret
+
+cause
+  address = 0x000017 + x1
+
+      0x000017     offset
+    + 0x201000     x1 (set on line 33)
+    ──────────
+      0x201017     1 MiB past the end of memory
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x201017
+                   ^ data            ^ stack         ^ here
+
+backtrace
+  main
+  ├─ fib(10)         line 7   returned 55 (177 calls)
+  └─ print_u32(55)   line 8   crashed at line 34
+
+registers (nonzero)
+  x0   0x37         55   return value / 1st argument
+  x1   0x201000          2nd argument
+  x2   0x200000          3rd argument
+  x30  0x80000010        return address
+  sp   0xffff0           stack
+
+stack
+  sp+0  … 2 zero words

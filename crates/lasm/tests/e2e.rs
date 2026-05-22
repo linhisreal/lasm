@@ -556,7 +556,11 @@ fn store_to_rodata_traps_in_both_modes() {
 #[test]
 fn debug_crash_names_exact_line() {
     let mut inputs = Vec::new();
-    for (dir, arch) in [("x86_64", "x86-64"), ("riscv", "riscv")] {
+    for (dir, arch) in [
+        ("x86_64", "x86-64"),
+        ("riscv", "riscv"),
+        ("aarch64", "aarch64"),
+    ] {
         for entry in fs::read_dir(root().join("tests/crashes").join(dir)).unwrap() {
             let path = entry.unwrap().path();
             if path.extension().is_some_and(|e| e == "s") {

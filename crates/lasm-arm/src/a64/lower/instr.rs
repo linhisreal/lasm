@@ -536,7 +536,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn bitfield(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+    pub(crate) fn bitfield(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         let fill = mnemonic == "bfc";
         self.count(ops, if fill { &[3] } else { &[4] })?;
         let d = self.reg(ops, 0)?;
@@ -588,7 +588,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn bits(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+    pub(crate) fn bits(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         let d = self.reg(ops, 0)?;
         let value = self.read_as(self.reg(ops, 1)?, d.wide);

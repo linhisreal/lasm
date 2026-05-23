@@ -28,8 +28,9 @@ fn returns(body: &str) -> i32 {
 #[test]
 fn programs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/programs/arm");
-    let mut inputs: Vec<_> = std::fs::read_dir(&root)
-        .unwrap()
+    let mut inputs: Vec<_> = [root.clone(), root.join("c")]
+        .iter()
+        .flat_map(|dir| std::fs::read_dir(dir).unwrap())
         .map(|e| e.unwrap().path())
         .filter(|p| p.extension().is_some_and(|e| e == "s"))
         .collect();
@@ -39,7 +40,9 @@ fn programs() {
     for input in &inputs {
         let src = std::fs::read_to_string(input).unwrap();
         let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
-        let expected = std::fs::read_to_string(input.with_extension("out")).unwrap_or_default();
+        let program = stem.split('-').next().unwrap();
+        let expected = std::fs::read_to_string(input.with_file_name(format!("{program}.out")))
+            .unwrap_or_default();
         let exit = src
             .lines()
             .next()
@@ -120,4 +123,57 @@ fn reports_unsupported() {
         (err.line, err.message.as_str()),
         (2, "`frob` is not supported yet")
     );
+}
+
+#[test]
+fn literal_pools_in_text_are_data() {
+    let src = "
+main:
+    mov r1, #2
+    ldr r0, .LCPI0_0
+.LPC0_0:
+    add r0, pc, r0
+    ldr r0, [r0, r1, lsl #2]
+    ldr r1, .Lnum
+    add r0, r0, r1
+    bx lr
+    .p2align 2
+.LCPI0_0:
+    .long .Ltable-(.LPC0_0+8)
+.Lnum:
+    .long 1000
+    .section .rodata
+.Ltable:
+    .long 5, 6, 7, 8
+";
+    assert_eq!(run(src).unwrap().exit, 1007);
+}
+
+#[test]
+fn add_pc_jumps_into_a_branch_table() {
+    let table = "    mov r1, #2
+    cmp r1, #3
+    addls pc, pc, r1, lsl #2
+    b 9f
+    b 1f
+    b 2f
+    b 3f
+    b 4f
+1:  mov r0, #10
+    bx lr
+2:  mov r0, #20
+    bx lr
+3:  mov r0, #30
+    bx lr
+4:  mov r0, #40
+    bx lr
+9:  mov r0, #99";
+    assert_eq!(returns(table), 30);
+}
+
+#[test]
+fn loads_based_on_pc_need_a_label() {
+    let err = super::compile("main:\n    ldr r0, [pc, #4]\n    bx lr\n").unwrap_err();
+    assert_eq!(err.line, 2);
+    assert!(err.message.contains("label"), "{}", err.message);
 }

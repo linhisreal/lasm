@@ -24,7 +24,14 @@ pub(crate) fn link_prelude(items: Vec<Item>, isa: Isa) -> Vec<Item> {
 }
 
 fn chunks(isa: Isa) -> HashMap<String, Vec<Item>> {
-    let items = crate::a64::parser::parse_as(text(isa), isa).expect("the prelude parses");
+    let mut items = crate::a64::parser::parse_as(text(isa), isa).expect("the prelude parses");
+    for item in &mut items {
+        if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind
+            && let Some(internal) = mnemonic.strip_prefix("__lasm_")
+        {
+            *mnemonic = format!(".{internal}");
+        }
+    }
     lasm_asm::prelude::chunks(items).into_iter().collect()
 }
 

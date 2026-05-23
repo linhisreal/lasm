@@ -574,6 +574,21 @@ impl Parser<'_> {
                         return Ok(expr);
                     }
                 }
+                Tok::LParen
+                    if sign == -1
+                        && expr.minus.is_none()
+                        && !matches!(self.peek_at(1), Some(Tok::Int(_) | Tok::LParen)) =>
+                {
+                    self.pos += 1;
+                    let inner = self.symbolic()?;
+                    self.expect(Tok::RParen, "`)`")?;
+                    if inner.shift != 0 || inner.minus.is_some() && expr.sym.is_some() {
+                        return Err(bad());
+                    }
+                    expr.minus = inner.sym;
+                    expr.sym = expr.sym.or(inner.minus);
+                    expr.offset = expr.offset.wrapping_sub(inner.offset);
+                }
                 Tok::Int(_) | Tok::LParen => {
                     expr.offset = expr.offset.wrapping_add(self.term()?.wrapping_mul(sign))
                 }

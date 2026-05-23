@@ -6,8 +6,11 @@
 mod decode;
 mod lower;
 
+use lasm_asm::sections::{Section, Sections};
+use lasm_asm::{Arg, Item, ItemKind};
 use lasm_ir::{Slot, SlotKind};
 
+use crate::a64::lower::data::DIALECT;
 use crate::a64::lower::{FIRST_TEMP, LAST_TEMP, NZCV};
 use crate::a64::parser::{self, Instruction, Operand, PC};
 use crate::common::Isa;
@@ -21,7 +24,88 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
 pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let items = parser::parse_as(src, Isa::A32).map_err(|d| vec![d])?;
-    crate::a64::lower::lower(items, src, Isa::A32)
+    crate::a64::lower::lower(pools(items), src, Isa::A32)
+}
+
+/// Moves data written in .text, such as literal pools, into .rodata with the labels and
+/// alignment just before it, since text addresses have no memory behind them.
+fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
+    let data = |name: &str| {
+        DIALECT.widths.iter().any(|(w, _)| *w == name)
+            || matches!(
+                name,
+                ".ascii"
+                    | ".asciz"
+                    | ".string"
+                    | ".space"
+                    | ".zero"
+                    | ".skip"
+                    | ".float"
+                    | ".single"
+                    | ".double"
+            )
+    };
+    let section = |name: &str, at: &parser::Item| Item {
+        line: at.line,
+        col: at.col,
+        kind: ItemKind::Directive {
+            name: name.into(),
+            args: if name == ".pushsection" {
+                vec![Arg::Str(b".rodata".to_vec())]
+            } else {
+                Vec::new()
+            },
+        },
+        operand_cols: Vec::new(),
+    };
+    let mut sections = Sections::new();
+    let mut out = Vec::with_capacity(items.len());
+    let mut pending = Vec::new();
+    let mut moved = false;
+    for item in items {
+        let in_text = sections.current == Section::Text;
+        if sections.apply(&item).unwrap_or(true) || !in_text {
+            if moved {
+                out.push(section(".popsection", &item));
+                moved = false;
+            }
+            out.append(&mut pending);
+            out.push(item);
+            continue;
+        }
+        match &item.kind {
+            ItemKind::Label(_) => pending.push(item),
+            ItemKind::Directive { name, .. }
+                if matches!(name.as_str(), ".align" | ".balign" | ".p2align") =>
+            {
+                pending.push(item)
+            }
+            ItemKind::Directive { name, .. } if data(name) => {
+                if !moved {
+                    out.push(section(".pushsection", &item));
+                    moved = true;
+                }
+                out.append(&mut pending);
+                out.push(item);
+            }
+            ItemKind::Directive { .. } => out.push(item),
+            ItemKind::Instr(_) => {
+                if moved {
+                    out.push(section(".popsection", &item));
+                    moved = false;
+                }
+                out.append(&mut pending);
+                out.push(item);
+            }
+        }
+    }
+    if let Some(last) = out.last().cloned()
+        && moved
+    {
+        out.push(section(".popsection", &last));
+    }
+    out.append(&mut pending);
+    out
 }
 
 /// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.

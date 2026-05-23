@@ -1,5 +1,5 @@
 mod atomic;
-mod data;
+pub(crate) mod data;
 pub(crate) mod flags;
 mod float;
 pub(crate) mod instr;

@@ -94,6 +94,8 @@ enum Arch {
     X86_64,
     #[value(name = "aarch64", alias = "arm64")]
     Aarch64,
+    #[value(name = "armv7", alias = "arm")]
+    Arm,
 }
 
 fn main() -> ExitCode {
@@ -197,6 +199,7 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
         Arch::Riscv => lasm_riscv::compile_report(&source, switches.float_abi),
         Arch::X86_64 => lasm_x86::compile_report(&source, switches.check_addresses, switches.debug),
         Arch::Aarch64 => lasm_arm::a64::compile_report(&source),
+        Arch::Arm => lasm_arm::a32::compile_report(&source),
     };
     let program = match program {
         Ok(program) => program,
@@ -218,6 +221,7 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
             Arch::Riscv => lasm_riscv::optimize(&mut optimized),
             Arch::X86_64 => lasm_x86::optimize(&mut optimized),
             Arch::Aarch64 => lasm_arm::a64::optimize(&mut optimized),
+            Arch::Arm => lasm_arm::a32::optimize(&mut optimized),
         }
     }
     let text = lasm_codegen::emit(&optimized, &name, &options);
@@ -245,6 +249,7 @@ fn arch_name(arch: Arch) -> &'static str {
         Arch::Riscv => "riscv32",
         Arch::X86_64 => "x86-64",
         Arch::Aarch64 => "aarch64",
+        Arch::Arm => "armv7",
     }
 }
 
@@ -268,6 +273,7 @@ fn failed(
             Arch::Riscv => lasm_riscv::ignored_directives(source),
             Arch::X86_64 => lasm_x86::ignored_directives(source),
             Arch::Aarch64 => lasm_arm::a64::ignored_directives(source),
+            Arch::Arm => lasm_arm::a32::ignored_directives(source),
         };
         eprint!(
             "{}",
@@ -291,6 +297,7 @@ fn dump(
         Arch::Riscv => lasm_riscv::compile_report(&source, None),
         Arch::X86_64 => lasm_x86::compile_report(&source, false, false),
         Arch::Aarch64 => lasm_arm::a64::compile_report(&source),
+        Arch::Arm => lasm_arm::a32::compile_report(&source),
     };
     let lowered = match program {
         Ok(program) => program,

@@ -56,6 +56,14 @@ local ABIS: { [string]: Abi } = {
 		write = 64,
 		exits = { 93, 94 },
 	},
+	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
+	arm = {
+		number = 14,
+		args = { 0, 2, 4, 6, 8, 10 },
+		result = 0,
+		write = 4,
+		exits = { 1, 248 },
+	},
 }
 
 local Syscalls = {}

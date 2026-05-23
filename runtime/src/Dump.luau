@@ -71,19 +71,20 @@ export type State = {
 }
 
 type Program = {
-	arch: "riscv32" | "x86_64" | "aarch64",
+	arch: "riscv32" | "x86_64" | "aarch64" | "arm",
 	dataBase: number,
 	data: string,
 	bssSize: number,
 	debug: Debug?,
 }
 
-local ARCH: { [string]: string } = { riscv32 = "riscv32", x86_64 = "x86-64", aarch64 = "aarch64" }
+local ARCH: { [string]: string } =
+	{ riscv32 = "riscv32", x86_64 = "x86-64", aarch64 = "aarch64", arm = "armv7" }
 
 -- How many slots from 0 hold two-word general registers, low word first.
 local PAIRED: { [string]: number } = { x86_64 = 32, aarch64 = 64 }
 -- The first slot past the integer registers; aarch64's NZCV slots in between are skipped, as fused flag readers leave them stale.
-local INTS: { [string]: number } = { aarch64 = 64 }
+local INTS: { [string]: number } = { aarch64 = 64, arm = 64 }
 
 local RED, BOLD_RED, YELLOW, DIM, BOLD, RESET =
 	"\27[31m", "\27[1;31m", "\27[33m", "\27[2m", "\27[1m", "\27[0m"
@@ -250,6 +251,8 @@ local function words(program: Program, slot: number): number
 		return if slot < 32 then 2 else 4
 	elseif program.arch == "aarch64" then
 		return if slot < 64 then 2 elseif slot >= 76 then 4 else 1
+	elseif program.arch == "arm" then
+		return 1
 	end
 	return if slot < 32 then 1 else 2
 end
@@ -577,6 +580,18 @@ local MISSING: { [string]: { [number]: string } } = {
 }
 
 MISSING.aarch64 = MISSING.riscv32
+MISSING.arm = {
+	[2] = "fork",
+	[3] = "read",
+	[5] = "open",
+	[6] = "close",
+	[91] = "munmap",
+	[120] = "clone",
+	[192] = "mmap2",
+	[281] = "socket",
+	[322] = "openat",
+	[435] = "clone3",
+}
 
 -- The hint for the first rule that matches, or nil; no hint beats a wrong one.
 local function hint(trap: Trap, state: State?, program: Program, memorySize: number): string?
@@ -807,7 +822,7 @@ local function registers(
 			any = any or values[w + 1] ~= 0
 		end
 		local limit = INTS[program.arch] or 32
-		if program.arch == "aarch64" and slot >= 64 and slot < 68 then
+		if (program.arch == "aarch64" or program.arch == "arm") and slot >= 64 and slot < 68 then
 			any = false
 		end
 		if any and slot < limit then
@@ -910,6 +925,16 @@ local CALLS: { [string]: { [number]: string } } = {
 }
 
 CALLS.aarch64 = CALLS.riscv32
+CALLS.arm = {
+	[1] = "exit",
+	[3] = "read",
+	[4] = "write",
+	[5] = "open",
+	[6] = "close",
+	[45] = "brk",
+	[248] = "exit_group",
+	[322] = "openat",
+}
 
 local BRIDGE: { [number]: string } = {
 	[0x1000] = "wait",

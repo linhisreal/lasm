@@ -1,12 +1,12 @@
 mod atomic;
 mod data;
-mod flags;
+pub(crate) mod flags;
 mod float;
-mod instr;
+pub(crate) mod instr;
 mod labels;
-mod layout;
+pub(crate) mod layout;
 mod neon;
-mod ops;
+pub(crate) mod ops;
 mod prelude;
 mod syscalls;
 mod vector;
@@ -22,12 +22,13 @@ use lasm_ir::{
 };
 
 use crate::a64::parser::{Expr, Instruction, Item, ItemKind};
+use crate::common::Isa;
 use data::DIALECT;
 use flags::Fusion;
 use labels::{instruction_symbols, taken};
 use layout::{common, is_alias, layout};
 use ops::Lowerer;
-use prelude::{PRELUDE, link_prelude};
+use prelude::link_prelude;
 use syscalls::narrow_syscalls;
 
 // Slot layout. It is fixed from the first phase so that adding SIMD later renumbers nothing.
@@ -50,13 +51,13 @@ pub(crate) const LAST_TEMP: u8 = 255;
 // The parser reads a name starting with `.` as a directive, so no source can write this.
 pub(crate) const END_OF_TEXT: &str = ".end_of_text";
 
-pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Vec<Diagnostic>> {
+pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
     let mut problems = Vec::new();
     let user = items.len();
-    let items = link_prelude(items);
+    let items = link_prelude(items, isa);
     let items = &resolve_local_labels(items, instruction_symbols).map_err(one)?;
-    let (layout, early) = layout(items);
+    let (layout, early) = layout(items, isa);
     problems.extend(early.into_iter().map(locate));
     let mut data = Vec::new();
     let mut bss_size = 0;
@@ -81,7 +82,7 @@ pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Vec<Diagnostic>> {
     };
     let mut builder = BlockBuilder::default();
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
-        (src.lines().collect(), PRELUDE.lines().collect());
+        (src.lines().collect(), prelude::text(isa).lines().collect());
     let mut sources = Vec::new();
     let mut labels = Vec::new();
     let mut fusion: Option<Fusion> = None;
@@ -134,7 +135,11 @@ pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Vec<Diagnostic>> {
                     fusion = None;
                 }
                 let mut lowerer = Lowerer::new(item, pc, &layout.symbols, fusion.take());
-                let lowered = lowerer.instr(mnemonic, operands);
+                lowerer.isa = isa;
+                let lowered = match isa {
+                    Isa::A64 => lowerer.instr(mnemonic, operands),
+                    Isa::A32 => lowerer.a32(mnemonic, operands),
+                };
                 let (mut ops, term) = match lowered {
                     Ok(term) => (std::mem::take(&mut lowerer.ops), term),
                     Err(d) => {
@@ -159,12 +164,18 @@ pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Vec<Diagnostic>> {
                         (0, format!("prelude: {}", source_text(text)))
                     }
                 };
-                let call = matches!(mnemonic.as_str(), "bl" | "blr");
+                let (call, note) = match isa {
+                    Isa::A64 => (
+                        matches!(mnemonic.as_str(), "bl" | "blr"),
+                        crate::a64::describe::describe(mnemonic, operands),
+                    ),
+                    Isa::A32 => (crate::a32::is_call(mnemonic), None),
+                };
                 sources.push(Source {
                     addr: pc,
                     line,
                     text,
-                    note: crate::a64::describe::describe(mnemonic, operands),
+                    note,
                     access,
                     call,
                 });
@@ -178,7 +189,7 @@ pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Vec<Diagnostic>> {
     }
     builder.finish(pc);
     for block in &mut builder.blocks {
-        narrow_syscalls(block);
+        narrow_syscalls(block, isa);
     }
 
     let entry = ["_start", "main"]
@@ -186,23 +197,29 @@ pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Vec<Diagnostic>> {
         .find_map(|name| layout.symbols.get(*name).copied())
         .unwrap_or(TEXT_BASE);
     Ok(Program {
-        arch: Arch::Aarch64,
+        arch: match isa {
+            Isa::A64 => Arch::Aarch64,
+            Isa::A32 => Arch::Arm,
+        },
         entry,
         data,
         bss_size,
         rodata: 0..0,
         blocks: builder.blocks,
-        slots: slots(),
+        slots: slots(isa),
         sources,
         labels,
-        taken: taken(items, &layout.symbols),
+        taken: taken(items, &layout.symbols, isa),
         data_labels: lasm_asm::data::data_labels(&layout.symbols),
         exit: xlo(0),
         flags: None,
     })
 }
 
-pub(crate) fn slots() -> Vec<Slot> {
+pub(crate) fn slots(isa: Isa) -> Vec<Slot> {
+    if isa == Isa::A32 {
+        return crate::a32::slots();
+    }
     let register = |name: String, role| Slot {
         name,
         kind: SlotKind::Register,

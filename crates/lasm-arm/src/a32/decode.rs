@@ -1,0 +1,188 @@
+use crate::common::cond::Cond;
+
+/// An A32 mnemonic split into its base, the `s` that sets flags, and its condition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Decoded {
+    pub(crate) base: &'static str,
+    pub(crate) s: bool,
+    pub(crate) cond: Cond,
+}
+
+// Each base, and whether it takes an `s`.
+const BASES: &[(&str, bool)] = &[
+    ("and", true),
+    ("eor", true),
+    ("sub", true),
+    ("rsb", true),
+    ("add", true),
+    ("adc", true),
+    ("sbc", true),
+    ("rsc", true),
+    ("orr", true),
+    ("orn", true),
+    ("bic", true),
+    ("mov", true),
+    ("mvn", true),
+    ("lsl", true),
+    ("lsr", true),
+    ("asr", true),
+    ("ror", true),
+    ("rrx", true),
+    ("neg", true),
+    ("tst", false),
+    ("teq", false),
+    ("cmp", false),
+    ("cmn", false),
+    ("mul", true),
+    ("mla", true),
+    ("mls", false),
+    ("umull", true),
+    ("smull", true),
+    ("umlal", true),
+    ("smlal", true),
+    ("sdiv", false),
+    ("udiv", false),
+    ("movw", false),
+    ("movt", false),
+    ("b", false),
+    ("bl", false),
+    ("bx", false),
+    ("blx", false),
+    ("ldr", false),
+    ("ldrb", false),
+    ("ldrh", false),
+    ("ldrsb", false),
+    ("ldrsh", false),
+    ("ldrd", false),
+    ("str", false),
+    ("strb", false),
+    ("strh", false),
+    ("strd", false),
+    ("ldm", false),
+    ("ldmia", false),
+    ("ldmfd", false),
+    ("ldmib", false),
+    ("ldmed", false),
+    ("ldmda", false),
+    ("ldmfa", false),
+    ("ldmdb", false),
+    ("ldmea", false),
+    ("stm", false),
+    ("stmia", false),
+    ("stmea", false),
+    ("stmib", false),
+    ("stmfa", false),
+    ("stmda", false),
+    ("stmed", false),
+    ("stmdb", false),
+    ("stmfd", false),
+    ("push", false),
+    ("pop", false),
+    ("mrs", false),
+    ("svc", false),
+    ("swi", false),
+    ("nop", false),
+    ("udf", false),
+    ("bkpt", false),
+];
+
+/// Splits `mnemonic`; the longest base that leaves a valid `s` and condition wins, so `bls` is
+/// `b` + `ls` and `bleq` is `bl` + `eq`.
+pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
+    let name = mnemonic
+        .strip_suffix(".w")
+        .or_else(|| mnemonic.strip_suffix(".n"))
+        .unwrap_or(mnemonic);
+    let mut best: Option<Decoded> = None;
+    for &(base, takes_s) in BASES {
+        let Some(rest) = name.strip_prefix(base) else {
+            continue;
+        };
+        let Some((s, cond)) = suffix(rest, takes_s) else {
+            continue;
+        };
+        if best.is_none_or(|b| b.base.len() < base.len()) {
+            best = Some(Decoded { base, s, cond });
+        }
+    }
+    best
+}
+
+// `s`, a condition, both in either order, or nothing.
+fn suffix(rest: &str, takes_s: bool) -> Option<(bool, Cond)> {
+    if rest.is_empty() {
+        return Some((false, Cond::Al));
+    }
+    if takes_s && rest == "s" {
+        return Some((true, Cond::Al));
+    }
+    if let Some(c) = Cond::parse(rest) {
+        return Some((false, c));
+    }
+    if !takes_s {
+        return None;
+    }
+    let cond = rest
+        .strip_prefix('s')
+        .or_else(|| rest.strip_suffix('s'))
+        .and_then(Cond::parse)?;
+    Some((true, cond))
+}
+
+/// Whether a conditional form of `base` can run as selects on its results, with no branch.
+pub(crate) fn selects(base: &str) -> bool {
+    !matches!(
+        base,
+        "b" | "bl"
+            | "bx"
+            | "blx"
+            | "svc"
+            | "swi"
+            | "udf"
+            | "bkpt"
+            | "push"
+            | "pop"
+            | "ldr"
+            | "ldrb"
+            | "ldrh"
+            | "ldrsb"
+            | "ldrsh"
+            | "ldrd"
+            | "str"
+            | "strb"
+            | "strh"
+            | "strd"
+    ) && !base.starts_with("ldm")
+        && !base.starts_with("stm")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn split(m: &str) -> (&'static str, bool, Cond) {
+        let d = decode(m).unwrap();
+        (d.base, d.s, d.cond)
+    }
+
+    #[test]
+    fn suffixes() {
+        assert_eq!(split("bls"), ("b", false, Cond::Ls));
+        assert_eq!(split("blt"), ("b", false, Cond::Lt));
+        assert_eq!(split("bleq"), ("bl", false, Cond::Eq));
+        assert_eq!(split("bl"), ("bl", false, Cond::Al));
+        assert_eq!(split("teq"), ("teq", false, Cond::Al));
+        assert_eq!(split("mls"), ("mls", false, Cond::Al));
+        assert_eq!(split("muls"), ("mul", true, Cond::Al));
+        assert_eq!(split("addseq"), ("add", true, Cond::Eq));
+        assert_eq!(split("addeqs"), ("add", true, Cond::Eq));
+        assert_eq!(split("ldrbeq"), ("ldrb", false, Cond::Eq));
+        assert_eq!(split("ldrsh"), ("ldrsh", false, Cond::Al));
+        assert_eq!(split("stmfd"), ("stmfd", false, Cond::Al));
+        assert_eq!(split("ldmhs"), ("ldm", false, Cond::Hs));
+        assert_eq!(split("movs.w"), ("mov", true, Cond::Al));
+        assert_eq!(split("popne"), ("pop", false, Cond::Ne));
+        assert_eq!(decode("frob"), None);
+        assert_eq!(decode("ldrs"), None);
+    }
+}

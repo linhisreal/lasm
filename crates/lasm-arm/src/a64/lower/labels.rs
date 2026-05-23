@@ -4,6 +4,7 @@ use lasm_ir::{Addr, TEXT_BASE};
 
 use super::layout::ends_block;
 use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind, Offset, Operand};
+use crate::common::Isa;
 
 fn operand_symbol(operand: &mut Operand) -> Option<&mut String> {
     match operand {
@@ -39,7 +40,7 @@ pub(crate) fn named(operand: &Operand) -> Option<(&String, i64)> {
 }
 
 // A label named other than as a branch target may be reached through a register.
-pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
+pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>, isa: Isa) -> Vec<Addr> {
     let mut taken: Vec<Addr> = Vec::new();
     for item in items {
         match &item.kind {
@@ -56,8 +57,8 @@ pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr
                     }
                 }
             }
-            ItemKind::Instr(Instruction { mnemonic, operands }) => {
-                let branch = ends_block(mnemonic);
+            ItemKind::Instr(instr @ Instruction { operands, .. }) => {
+                let branch = ends_block(instr, isa);
                 for operand in operands {
                     if branch && matches!(operand, Operand::Sym(..)) {
                         continue;

@@ -15,7 +15,7 @@ export type Handler = Syscalls.Handler
 export type Debug = Dump.Debug
 
 export type Program = {
-	arch: "riscv32" | "x86_64" | "aarch64",
+	arch: "riscv32" | "x86_64" | "aarch64" | "arm",
 	entry: number,
 	dataBase: number,
 	data: string,
@@ -61,6 +61,8 @@ local SETUPS: { [string]: Setup } = {
 	riscv32 = { slots = 102, sp = 2, ra = 1, exit = 10 },
 	x86_64 = { slots = 170, sp = 8, exit = 0 },
 	aarch64 = { slots = 204, sp = 62, ra = 60, exit = 0 },
+	-- A32 keeps rN in the slot A64 gives xN, and sp in A64's.
+	arm = { slots = 204, sp = 62, ra = 28, exit = 0 },
 }
 
 -- print() always ends the line, so hold partial writes until a newline arrives.
@@ -217,7 +219,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 	rt = {
 		Float = if program.arch == "riscv32"
 			then RiscvFloat
-			elseif program.arch == "aarch64" then ArmFloat
+			elseif program.arch == "aarch64" or program.arch == "arm" then ArmFloat
 			else Float,
 		Int32 = Int32,
 		Int64 = Int64,

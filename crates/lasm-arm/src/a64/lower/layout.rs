@@ -8,13 +8,14 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 use super::END_OF_TEXT;
 use super::data::DIALECT;
 use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
+use crate::common::Isa;
 
 pub(crate) struct Layout {
     pub(crate) symbols: HashMap<String, Addr>,
     pub(crate) block_starts: HashSet<Addr>,
 }
 
-pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
+pub(crate) fn layout(items: &[Item], isa: Isa) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
     let mut symbols = HashMap::new();
     let mut text_labels = Vec::new();
@@ -100,8 +101,8 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                     Section::Drop => {}
                 }
             }
-            ItemKind::Instr(Instruction { mnemonic, .. }) => {
-                if ends_block(mnemonic) {
+            ItemKind::Instr(instr) => {
+                if ends_block(instr, isa) {
                     block_starts.insert(pc + 4);
                 }
                 pc += 4;
@@ -158,7 +159,11 @@ pub(crate) fn is_alias(name: &str) -> bool {
     matches!(name, ".set" | ".equ")
 }
 
-pub(crate) fn ends_block(mnemonic: &str) -> bool {
+pub(crate) fn ends_block(instr: &Instruction, isa: Isa) -> bool {
+    let mnemonic = instr.mnemonic.as_str();
+    if isa == Isa::A32 {
+        return mnemonic == END_OF_TEXT || crate::a32::ends_block(instr);
+    }
     mnemonic == END_OF_TEXT
         || mnemonic.starts_with("b.")
         || matches!(

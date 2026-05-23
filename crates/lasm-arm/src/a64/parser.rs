@@ -1,6 +1,7 @@
 use lasm_ir::Diagnostic;
 
 use super::lexer::{Tok, Token, lex};
+use crate::common::Isa;
 
 pub use lasm_asm::{Arg, Expr};
 
@@ -16,6 +17,8 @@ pub struct Instruction {
 /// `xzr`/`wzr` and `sp`/`wsp` share encoding 31; lasm numbers them apart.
 pub const ZR: u8 = 31;
 pub const SP: u8 = 32;
+/// The A32 `pc`, which reads as the instruction's address plus 8.
+pub const PC: u8 = 33;
 
 /// A general register: `n` is 0 to 30, [`ZR`] or [`SP`]; `wide` for the `x` name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +72,10 @@ pub enum Reloc {
     Got,
     /// `:got_lo12:`, the GOT entry's low 12 bits.
     GotLo12,
+    /// `:lower16:`, the low half of the address, for A32 `movw`.
+    Lower16,
+    /// `:upper16:`, the high half, for A32 `movt`.
+    Upper16,
 }
 
 /// What follows the register in `add x0, x1, x2, lsl #3` or `[x1, w2, sxtw #2]`.
@@ -78,6 +85,10 @@ pub enum Modifier {
     Extend(Extend, u8),
     /// `msl #8`: a left shift that fills with ones, on vector immediates.
     Msl(u8),
+    /// A32 `lsl r3`: a shift by a register's low byte.
+    ShiftReg(Shift, Gpr),
+    /// A32 `rrx`: a right rotate by one through the carry flag.
+    Rrx,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -85,6 +96,8 @@ pub enum Offset {
     Imm(i64),
     Reloc(Reloc, String, i64),
     Reg(Gpr, Option<Modifier>),
+    /// A32 `[r0, -r1]`: a subtracted index register.
+    Sub(Gpr, Option<Modifier>),
 }
 
 /// How an instruction names a SIMD and floating-point register.
@@ -134,14 +147,25 @@ pub enum Operand {
     Literal(Box<Operand>),
     /// `{ v0.4s, v1.4s }`, or `{ v0.s, v1.s }[1]` with each register an element.
     List(Vec<Vreg>),
+    /// An A32 register list such as `{r4-r7, lr}`, in register order.
+    Regs(Vec<Gpr>),
+    /// An A32 base register with `!`, which `ldm` and `stm` update.
+    Writeback(Gpr),
+    /// An A32 subtracted post-index register, `-r1`.
+    Neg(Gpr),
     Str(Vec<u8>),
 }
 
 pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
-    let tokens = lex(src)?;
+    parse_as(src, Isa::A64)
+}
+
+pub(crate) fn parse_as(src: &str, isa: Isa) -> Result<Vec<Item>, Diagnostic> {
+    let tokens = lex(src, isa == Isa::A32)?;
     let mut parser = Parser {
         tokens: &tokens,
         pos: 0,
+        isa,
     };
     let mut items = Vec::new();
     while parser.pos < tokens.len() {
@@ -174,6 +198,34 @@ pub fn register(name: &str) -> Option<Gpr> {
     }
     let n: u8 = digits.parse().ok()?;
     (n <= 30).then_some(Gpr { n, wide })
+}
+
+/// An A32 core register; `sp` and `pc` get [`SP`] and [`PC`].
+pub fn a32_register(name: &str) -> Option<Gpr> {
+    let lower = name.to_ascii_lowercase();
+    let n = match lower.as_str() {
+        "sp" => SP,
+        "lr" => 14,
+        "pc" => PC,
+        "ip" => 12,
+        "fp" => 11,
+        "sl" => 10,
+        "sb" => 9,
+        _ => {
+            let digits = lower.strip_prefix('r')?;
+            if digits.is_empty() || digits.len() > 2 || !digits.chars().all(|c| c.is_ascii_digit())
+            {
+                return None;
+            }
+            match digits.parse::<u8>().ok()? {
+                13 => SP,
+                15 => PC,
+                n if n < 13 || n == 14 => n,
+                _ => return None,
+            }
+        }
+    };
+    Some(Gpr { n, wide: false })
 }
 
 fn lane_bytes(letter: &str) -> Option<u8> {
@@ -217,6 +269,13 @@ fn vector_register(name: &str) -> Option<(u8, Option<Form>)> {
     }
 }
 
+fn looks_like_a32_register(name: &str) -> bool {
+    let mut chars = name.chars();
+    matches!(chars.next(), Some('r' | 'R'))
+        && !chars.as_str().is_empty()
+        && chars.all(|c| c.is_ascii_digit())
+}
+
 // A register-shaped name out of range (x31, w40) is a typo, not an undefined symbol.
 fn looks_like_register(name: &str) -> bool {
     let mut chars = name.chars();
@@ -254,6 +313,8 @@ fn reloc_named(name: &str) -> Option<Reloc> {
         "lo12" => Reloc::Lo12,
         "got" => Reloc::Got,
         "got_lo12" => Reloc::GotLo12,
+        "lower16" => Reloc::Lower16,
+        "upper16" => Reloc::Upper16,
         _ => return None,
     })
 }
@@ -281,14 +342,49 @@ const SKIPPED: &[&str] = &[
     "build_version",
     "aeabi_subsection",
     "aeabi_attribute",
+    "syntax",
+    "arm",
+    "thumb",
+    "thumb_func",
+    "code",
+    "fpu",
+    "eabi_attribute",
+    "fnstart",
+    "fnend",
+    "save",
+    "vsave",
+    "setfp",
+    "pad",
+    "movsp",
+    "cantunwind",
+    "personality",
+    "personalityindex",
+    "handlerdata",
+    "object_arch",
+    "inst",
 ];
 
 struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
+    isa: Isa,
 }
 
 impl Parser<'_> {
+    fn register(&self, name: &str) -> Option<Gpr> {
+        match self.isa {
+            Isa::A64 => register(name),
+            Isa::A32 => a32_register(name),
+        }
+    }
+
+    fn register_at(&self, offset: usize) -> Option<Gpr> {
+        match self.peek_at(offset) {
+            Some(Tok::Ident(name)) => self.register(name),
+            _ => None,
+        }
+    }
+
     fn peek(&self) -> &Token {
         &self.tokens[self.pos]
     }
@@ -513,9 +609,18 @@ impl Parser<'_> {
                 self.pos += 1;
                 self.memory()
             }
+            Tok::LBrace if self.isa == Isa::A32 => {
+                self.pos += 1;
+                self.gpr_list()
+            }
             Tok::LBrace => {
                 self.pos += 1;
                 self.register_list()
+            }
+            Tok::Minus if self.isa == Isa::A32 && self.register_at(1).is_some() => {
+                let reg = self.register_at(1).unwrap_or(Gpr { n: 0, wide: false });
+                self.pos += 2;
+                Ok(Operand::Neg(reg))
             }
             Tok::Equals => {
                 self.pos += 1;
@@ -526,11 +631,18 @@ impl Parser<'_> {
                 Ok(Operand::Str(bytes))
             }
             Tok::Ident(name) => {
-                if let Some(reg) = register(&name) {
+                if let Some(reg) = self.register(&name) {
                     self.pos += 1;
+                    if self.isa == Isa::A32 && self.peek().tok == Tok::Bang {
+                        self.pos += 1;
+                        return Ok(Operand::Writeback(reg));
+                    }
                     return Ok(Operand::Reg(reg));
                 }
-                if let Some((n, form)) = vector_register(&name) {
+                if self.isa == Isa::A32 && looks_like_a32_register(&name) {
+                    return Err(err(&format!("unknown register `{name}`")));
+                }
+                if let Some((n, form)) = vector_register(&name).filter(|_| self.isa == Isa::A64) {
                     self.pos += 1;
                     let form = match form {
                         Some(form) => form,
@@ -562,6 +674,51 @@ impl Parser<'_> {
             }
             _ => self.value(),
         }
+    }
+
+    // `{r4-r7, lr}`, sorted by register number as `ldm` and `stm` use them.
+    fn gpr_list(&mut self) -> Result<Operand, Diagnostic> {
+        let number = |g: Gpr| match g.n {
+            SP => 13,
+            PC => 15,
+            n => n,
+        };
+        let from_number = |n: u8| match n {
+            13 => Gpr { n: SP, wide: false },
+            15 => Gpr { n: PC, wide: false },
+            n => Gpr { n, wide: false },
+        };
+        let mut regs: Vec<Gpr> = Vec::new();
+        loop {
+            let first = self
+                .register_at(0)
+                .ok_or_else(|| self.error("expected a register"))?;
+            self.pos += 1;
+            if self.peek().tok == Tok::Minus {
+                self.pos += 1;
+                let last = self
+                    .register_at(0)
+                    .ok_or_else(|| self.error("expected a register"))?;
+                self.pos += 1;
+                if number(last) < number(first) {
+                    return Err(self.error("a register range must go up"));
+                }
+                regs.extend((number(first)..=number(last)).map(from_number));
+            } else {
+                regs.push(first);
+            }
+            match self.next().tok {
+                Tok::Comma => {}
+                Tok::RBrace => break,
+                _ => {
+                    self.pos -= 1;
+                    return Err(self.error("expected `,` or `}`"));
+                }
+            }
+        }
+        regs.sort_by_key(|&g| number(g));
+        regs.dedup();
+        Ok(Operand::Regs(regs))
     }
 
     fn register_list(&mut self) -> Result<Operand, Diagnostic> {
@@ -631,6 +788,16 @@ impl Parser<'_> {
             return Ok(None);
         };
         let amount_follows = matches!(self.peek_at(1), Some(Tok::Hash | Tok::Int(_)));
+        if self.isa == Isa::A32 {
+            if name.eq_ignore_ascii_case("rrx") {
+                self.pos += 1;
+                return Ok(Some(Modifier::Rrx));
+            }
+            if let (Some(shift), Some(by)) = (shift_named(&name), self.register_at(1)) {
+                self.pos += 2;
+                return Ok(Some(Modifier::ShiftReg(shift, by)));
+            }
+        }
         if let Some(shift) = shift_named(&name)
             && amount_follows
         {
@@ -786,19 +953,21 @@ impl Parser<'_> {
     }
 
     fn memory(&mut self) -> Result<Operand, Diagnostic> {
-        let base = match &self.peek().tok {
-            Tok::Ident(name) => register(name),
-            _ => None,
-        }
-        .ok_or_else(|| self.error("expected a base register"))?;
+        let base = self
+            .register_at(0)
+            .ok_or_else(|| self.error("expected a base register"))?;
         self.pos += 1;
         let offset = if self.peek().tok == Tok::Comma {
             self.pos += 1;
-            let reg = match &self.peek().tok {
-                Tok::Ident(name) => register(name),
-                _ => None,
+            let sign = match self.peek().tok {
+                Tok::Minus | Tok::Plus if self.isa == Isa::A32 && self.register_at(1).is_some() => {
+                    let minus = self.peek().tok == Tok::Minus;
+                    self.pos += 1;
+                    minus
+                }
+                _ => false,
             };
-            match reg {
+            match self.register_at(0) {
                 Some(index) => {
                     self.pos += 1;
                     let modifier = if self.peek().tok == Tok::Comma {
@@ -810,7 +979,11 @@ impl Parser<'_> {
                     } else {
                         None
                     };
-                    Offset::Reg(index, modifier)
+                    if sign {
+                        Offset::Sub(index, modifier)
+                    } else {
+                        Offset::Reg(index, modifier)
+                    }
                 }
                 None => match self.value()? {
                     Operand::Imm(n) => Offset::Imm(n),
@@ -1019,6 +1192,71 @@ mod tests {
             operands("ld1 { v2.s }[3], [x1]")[0],
             Operand::List(vec![v(2, Form::Element(4, 3))])
         );
+    }
+
+    #[test]
+    fn a32_forms() {
+        let ops = |src: &str| match &parse_as(src, Isa::A32).unwrap().last().unwrap().kind {
+            ItemKind::Instr(Instruction { operands, .. }) => operands.clone(),
+            other => panic!("{other:?}"),
+        };
+        let r = |n| Gpr { n, wide: false };
+        assert_eq!(
+            ops("push {r7, r4-r6, lr} @ save"),
+            vec![Operand::Regs(vec![r(4), r(5), r(6), r(7), r(14)])]
+        );
+        assert_eq!(
+            ops("ldmia r0!, {r1, pc}"),
+            vec![Operand::Writeback(r(0)), Operand::Regs(vec![r(1), r(PC)])]
+        );
+        assert_eq!(
+            ops("add r0, r1, r2, lsl r3"),
+            vec![
+                Operand::Reg(r(0)),
+                Operand::Reg(r(1)),
+                Operand::Reg(r(2)),
+                Operand::Modifier(Modifier::ShiftReg(Shift::Lsl, r(3))),
+            ]
+        );
+        assert_eq!(
+            ops("mov r0, r1, rrx"),
+            vec![
+                Operand::Reg(r(0)),
+                Operand::Reg(r(1)),
+                Operand::Modifier(Modifier::Rrx)
+            ]
+        );
+        assert_eq!(
+            ops("ldr r0, [r13, -r1, asr #2]"),
+            vec![
+                Operand::Reg(r(0)),
+                Operand::Mem {
+                    base: r(SP),
+                    offset: Offset::Sub(r(1), Some(Modifier::Shift(Shift::Asr, 2))),
+                    pre: false
+                }
+            ]
+        );
+        assert_eq!(
+            ops("ldr r0, [r1], -r2"),
+            vec![
+                Operand::Reg(r(0)),
+                Operand::Mem {
+                    base: r(1),
+                    offset: Offset::Imm(0),
+                    pre: false
+                },
+                Operand::Neg(r(2))
+            ]
+        );
+        assert_eq!(
+            ops("movw r0, #:lower16:msg"),
+            vec![
+                Operand::Reg(r(0)),
+                Operand::Reloc(Reloc::Lower16, "msg".into(), 0)
+            ]
+        );
+        assert!(parse_as("mov r16, r0", Isa::A32).is_err());
     }
 
     #[test]

@@ -20,6 +20,8 @@ pub(crate) enum Kind {
     Logic,
     /// `fcmp`: `r` is the comparison's order, 0 greater, 1 less, 2 equal, 3 unordered.
     Float,
+    /// An A32 logical result: N and Z from it, C from the shifter or kept, V kept.
+    Nz,
 }
 
 /// A flag producer that a later reader in its block can compare directly.
@@ -67,7 +69,7 @@ impl Lowerer<'_> {
         let zero = self.is_zero(r);
         let z = self.set(zero.0, zero.1, zero.2);
         let (c, v) = match kind {
-            Kind::Logic | Kind::Float => (ZERO, ZERO),
+            Kind::Logic | Kind::Float | Kind::Nz => (ZERO, ZERO),
             Kind::Sub => {
                 // C is "no borrow": a >= b unsigned.
                 let c = if a.len() == 1 {
@@ -132,6 +134,36 @@ impl Lowerer<'_> {
             a: a_kept,
             b: b_kept,
             r: r_kept,
+        }));
+    }
+
+    /// Writes `r` to `dst`, N and Z of `r`, and C if the shifter gave one; V stays.
+    pub(crate) fn produce_nz(&mut self, dst: Gpr, r: Value, carry: Option<Value>) {
+        let n = self.set(IrCond::Lt, r, ZERO);
+        let z = self.set(IrCond::Eq, r, ZERO);
+        let kept = match (slot(dst), r) {
+            (Some(_), _) | (None, Value::Imm(_)) => None,
+            (None, v) => {
+                let saved = Reg(SAVED + 4);
+                self.mov(saved, v);
+                Some(Value::Reg(saved))
+            }
+        };
+        self.write(dst, &[r]);
+        let r_kept = kept.unwrap_or_else(|| match slot(dst) {
+            Some(_) => self.read(dst)[0],
+            None => r,
+        });
+        self.mov(Reg(NZCV), n);
+        self.mov(Reg(NZCV + 1), z);
+        if let Some(c) = carry {
+            self.mov(Reg(NZCV + 2), c);
+        }
+        self.produced = Some(Some(Fusion {
+            kind: Kind::Nz,
+            a: Vec::new(),
+            b: Vec::new(),
+            r: vec![r_kept],
         }));
     }
 
@@ -258,7 +290,7 @@ impl Lowerer<'_> {
                 }
                 Some(self.test64(ir, &f.a, &f.b))
             }
-            Kind::Add | Kind::Logic if matches!(c, Cond::Eq | Cond::Ne) => {
+            Kind::Add | Kind::Logic | Kind::Nz if matches!(c, Cond::Eq | Cond::Ne) => {
                 let (_, x, y) = self.is_zero(&f.r);
                 let ir = if c == Cond::Eq {
                     IrCond::Eq
@@ -268,6 +300,11 @@ impl Lowerer<'_> {
                 Some((ir, x, y))
             }
             Kind::Add => None,
+            Kind::Nz => match c {
+                Cond::Mi => Some((IrCond::Lt, f.r[0], ZERO)),
+                Cond::Pl => Some((IrCond::Ge, f.r[0], ZERO)),
+                _ => None,
+            },
             Kind::Logic => {
                 let top = f.r[f.r.len() - 1];
                 Some(match c {

@@ -56,6 +56,7 @@ fn programs_produce_expected_output() {
         ("tests/programs/riscv/c", "riscv"),
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
+        ("tests/programs/arm", "armv7"),
     ]
     .into_iter()
     .flat_map(|(dir, arch)| {

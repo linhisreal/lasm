@@ -1328,8 +1328,6 @@ impl Emitter {
             } => {
                 self.uses.int64 = true;
                 let name = match op {
-                    WideOp::MulU => "mulu",
-                    WideOp::MulS => "muls",
                     WideOp::DivU => "divu",
                     WideOp::DivS => "divs",
                     WideOp::Shl => "shl",
@@ -4369,7 +4367,7 @@ done:
                     src: r(1),
                 },
                 Op::Wide {
-                    op: WideOp::MulU,
+                    op: WideOp::Shl,
                     dst: vec![Reg(0), Reg(3)],
                     args: vec![r(0), r(1), r(0), r(1)],
                 },
@@ -4378,7 +4376,7 @@ done:
         let out = emit(&program, "t.s", &PLAIN);
         assert!(out.contains("\t\t\t\tlocal _ = r[1]\n"), "{out}");
         assert!(
-            out.contains("local v1: number, _v2: number = i64.mulu("),
+            out.contains("local v1: number, _v2: number = i64.shl("),
             "{out}"
         );
         assert!(out.contains("\t\t\t\t\ts0 = v1\n\t\t\t\tend"), "{out}");

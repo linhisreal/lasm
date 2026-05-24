@@ -129,22 +129,15 @@ fn shift_count(item: &Item) -> Count {
 pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     let mut plan = Plan::default();
     let mut current: Option<(usize, bool)> = None;
-    let mut leaving = HashSet::new();
-    let mut before = HashMap::new();
-    let mut wanted = HashSet::new();
     for (index, item) in items.iter().enumerate() {
         let mnemonic = match &item.kind {
             ItemKind::Label(_) => {
-                leaving.extend(current.map(|(p, _)| p));
                 current = None;
                 continue;
             }
             ItemKind::Directive { .. } => continue,
             ItemKind::Instr { mnemonic, .. } => mnemonic.as_str(),
         };
-        if mnemonic.starts_with('j') || matches!(mnemonic, "call" | "ret") {
-            leaving.extend(current.map(|(p, _)| p));
-        }
         if reads_flags(mnemonic) && current.is_none() {
             plan.saved.insert(index);
         }
@@ -155,7 +148,6 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
             let kind = kind_of(producer_mnemonic(items, producer));
             if read.is_some_and(|b| !direct(kind, b)) || broken(&plan.previous, items, producer) {
                 plan.saved.insert(index);
-                wanted.insert(producer);
             } else {
                 let fusable = clean && matches!(producer_mnemonic(items, producer), "cmp" | "test");
                 plan.readers.insert(index, (producer, fusable));
@@ -177,11 +169,6 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
             *clean = false;
         }
         if producer(mnemonic).is_some() {
-            let count = shift_count(item);
-            if keeps(mnemonic) && !matches!(count, Count::Zero) || matches!(count, Count::Register)
-            {
-                before.insert(index, current.map(|(p, _)| p));
-            }
             match shift_count(item) {
                 Count::Zero => {}
                 Count::Register => {
@@ -202,16 +189,7 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
         plan.previous.remove(&p);
     }
     if !plan.saved.is_empty() {
-        leaving.extend(wanted);
-        let mut keepers: Vec<usize> = leaving.iter().copied().collect();
-        while let Some(p) = keepers.pop() {
-            if let Some(&Some(q)) = before.get(&p)
-                && leaving.insert(q)
-            {
-                keepers.push(q);
-            }
-        }
-        plan.saves = leaving;
+        plan.saves = saving(items, &plan.saved);
     }
     Ok(plan)
 }
@@ -239,6 +217,91 @@ fn broken(previous: &HashMap<usize, Option<usize>>, items: &[Item], mut shift: u
         shift = before;
     }
     false
+}
+
+// A producer saves its flags when a read of the saved flags can see them: walking back from those
+// reads, a producer that keeps some flags passes the need on, any other stops it.
+fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
+    let n = items.len();
+    let (anywhere, returns) = (n, n + 1);
+    let labels: HashMap<&str, usize> = (items.iter().enumerate())
+        .filter_map(|(index, item)| match &item.kind {
+            ItemKind::Label(name) => Some((name.as_str(), index)),
+            _ => None,
+        })
+        .collect();
+    let mut preds = vec![Vec::new(); n + 2];
+    let mut points = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        let mut next = vec![index + 1];
+        if let ItemKind::Instr {
+            mnemonic, operands, ..
+        } = &item.kind
+        {
+            let target = match operands.first() {
+                Some(Operand::Target(Expr {
+                    sym: Some(name),
+                    minus: None,
+                    offset: 0,
+                })) => labels.get(name.as_str()).copied(),
+                _ => None,
+            };
+            if matches!(mnemonic.as_str(), "ret" | "jmp" | "call") {
+                next.clear();
+            }
+            if mnemonic == "ret" {
+                next.push(returns);
+            } else if mnemonic.starts_with('j')
+                || mnemonic.starts_with("loop")
+                || mnemonic == "call"
+            {
+                next.push(target.unwrap_or(anywhere));
+            }
+            if mnemonic == "call" {
+                points.push(index + 1);
+            }
+        }
+        for to in next.into_iter().filter(|&to| to < n || to >= anywhere) {
+            preds[to].push(index);
+        }
+    }
+    for &point in points.iter().filter(|&&p| p < n) {
+        preds[point].push(returns);
+        preds[point].push(anywhere);
+    }
+    for &label in labels.values() {
+        preds[label].push(anywhere);
+    }
+    let passes = |index: usize| match items.get(index).map(|item| &item.kind) {
+        Some(ItemKind::Instr { mnemonic, .. }) if producer(mnemonic).is_some() => {
+            keeps(mnemonic) || !matches!(shift_count(&items[index]), Count::Other)
+        }
+        _ => true,
+    };
+    let mut live_in = vec![false; n + 2];
+    let mut live_out = vec![false; n + 2];
+    let mut work: Vec<usize> = readers.iter().copied().collect();
+    for &r in &work {
+        live_in[r] = true;
+    }
+    while let Some(to) = work.pop() {
+        for &from in &preds[to] {
+            live_out[from] = true;
+            if !live_in[from] && passes(from) {
+                live_in[from] = true;
+                work.push(from);
+            }
+        }
+    }
+    (0..n)
+        .filter(|&i| live_out[i])
+        .filter(|&i| match &items[i].kind {
+            ItemKind::Instr { mnemonic, .. } => {
+                producer(mnemonic).is_some() && !matches!(shift_count(&items[i]), Count::Zero)
+            }
+            _ => false,
+        })
+        .collect()
 }
 
 // These keep some flags from before them, so the producer before them saves too.

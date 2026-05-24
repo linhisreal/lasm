@@ -1598,6 +1598,9 @@ impl Lowerer<'_> {
                 let a = self.read(x, size)?;
                 let b = self.read(y, size)?;
                 let product = self.mul_low(&a, &b);
+                if self.save {
+                    self.save_imul(&a, &b, size);
+                }
                 self.write(&ops[0], size, &product)?;
             }
             "mul" | "imul" => {
@@ -1974,7 +1977,7 @@ impl Lowerer<'_> {
         vec![lo, self.bin(BinOp::Add, hi, cross)]
     }
 
-    fn wide(&mut self, op: WideOp, args: Vec<Value>, results: usize) -> Vec<Value> {
+    pub(crate) fn wide(&mut self, op: WideOp, args: Vec<Value>, results: usize) -> Vec<Value> {
         let dst: Vec<Reg> = (0..results).map(|_| self.temp()).collect();
         let values = dst.iter().map(|&r| Value::Reg(r)).collect();
         self.push(Op::Wide { op, dst, args });
@@ -1982,7 +1985,7 @@ impl Lowerer<'_> {
     }
 
     /// Widens a value to a signed or unsigned 64-bit pair.
-    fn extend64(&mut self, word: Value, size: u8, signed: bool) -> [Value; 2] {
+    pub(crate) fn extend64(&mut self, word: Value, size: u8, signed: bool) -> [Value; 2] {
         if !signed {
             return [word, Value::Imm(0)];
         }
@@ -2004,6 +2007,9 @@ impl Lowerer<'_> {
                 (a[0], b[0])
             };
             let product = self.bin(BinOp::Mul, a, b);
+            if self.save {
+                self.save_short_mul(signed, product, size);
+            }
             if size == 1 {
                 self.write_reg(gpr(RAX, 2), 2, &[product]);
             } else {
@@ -2023,6 +2029,10 @@ impl Lowerer<'_> {
             )
         };
         let p = self.wide(op, vec![a[0], a[1], b[0], b[1]], 4);
+        if self.save {
+            let half = if size == 8 { 2 } else { 1 };
+            self.save_mul(signed, &p[..half], &p[half..2 * half]);
+        }
         if size == 8 {
             self.write_reg(gpr(RAX, 8), 8, &p[..2]);
             self.write_reg(gpr(RDX, 8), 8, &p[2..]);
@@ -2139,6 +2149,10 @@ impl Lowerer<'_> {
             }
         };
         let result = self.stash(result);
+        if self.save && !inline {
+            let r = self.narrow(result.clone(), size);
+            self.save_rotate(mnemonic == "rol", &r, size, count);
+        }
         if self.snapshot && inline {
             let mut r = self.narrow(result.clone(), size);
             if let (Err(cl), Some(previous)) = (count, self.previous) {

@@ -800,6 +800,7 @@ fn emit(
     let mut data = Vec::new();
     let mut rodata = Vec::new();
     let mut builder = BlockBuilder::default();
+    let mut proven = HashSet::new();
     let symbols = &layout.symbols;
     let plan = flags::analyze(items)?;
     let mxcsr = items.iter().any(|item| {
@@ -857,6 +858,7 @@ fn emit(
             } => {
                 if layout.block_starts.contains(&pc) {
                     builder.split(pc);
+                    proven.clear();
                 }
                 let mut lowerer = Lowerer {
                     item,
@@ -876,6 +878,7 @@ fn emit(
                     extra: None,
                     trap: None,
                     check_addresses,
+                    proven: std::mem::take(&mut proven),
                     pcs: &pcs,
                     retest: 0,
                 };
@@ -886,6 +889,13 @@ fn emit(
                     operands,
                 };
                 let term = lowerer.instr(&instr)?;
+                proven = std::mem::take(&mut lowerer.proven);
+                for w in lowerer.ops.iter().flat_map(Op::writes) {
+                    proven.retain(|&slot| w.0 & !1 != slot);
+                }
+                if term.is_some() {
+                    proven.clear();
+                }
                 if lowerer.save && !lowerer.stored {
                     lowerer.ops.push(Op::Mov {
                         dst: Reg(SAVED_FLAGS),
@@ -1003,6 +1013,8 @@ pub struct Lowerer<'a> {
     // The block at address + 1 a checked memory operand exits to when its address is past 4 GiB.
     trap: Option<Block>,
     check_addresses: bool,
+    // Base registers this block has already shown to fit in 32 signed bits.
+    proven: HashSet<u8>,
     pcs: &'a [Addr],
     retest: usize,
 }
@@ -1144,13 +1156,29 @@ impl Lowerer<'_> {
         Ok((base, offset))
     }
 
+    // Memory is a buffer of at most 1 GiB, so with an offset in [-2^30, 2^31) the access is past
+    // 4 GiB only if base + index * scale doesn't fit in 32 signed bits; `at` catches the rest.
     fn check_address(&mut self, mem: &Mem, offset: i32) {
-        let words = |slot: u8| [reg(slot), reg(slot + 1)];
-        let mut sum = [Value::Imm(offset as u32), Value::Imm((offset >> 31) as u32)];
-        if let Some(base) = mem.base {
-            let added = self.add(&sum, &words(base.slot));
-            sum = [added[0], added[1]];
+        let near = offset >= -(1 << 30);
+        if let (Some(base), None, true) = (mem.base, mem.index, near)
+            && !self.proven.insert(base.slot)
+        {
+            return;
         }
+        let words = |slot: u8| [reg(slot), reg(slot + 1)];
+        let mut sum = match (mem.base, near) {
+            (Some(base), true) => words(base.slot),
+            (base, _) => {
+                let disp = [Value::Imm(offset as u32), Value::Imm((offset >> 31) as u32)];
+                match base {
+                    Some(base) => {
+                        let added = self.add(&disp, &words(base.slot));
+                        [added[0], added[1]]
+                    }
+                    None => disp,
+                }
+            }
+        };
         if let Some(index) = mem.index {
             let [lo, hi] = words(index.slot);
             let shift = mem.scale.trailing_zeros();
@@ -1165,11 +1193,16 @@ impl Lowerer<'_> {
             let added = self.add(&sum, &scaled);
             sum = [added[0], added[1]];
         }
+        let expected = if near {
+            self.bin(BinOp::Sra, sum[0], Value::Imm(31))
+        } else {
+            Value::Imm(0)
+        };
         let trap = self.pc + 1;
         self.push(Op::Exit {
             cond: Cond::Ne,
             a: sum[1],
-            b: Value::Imm(0),
+            b: expected,
             target: trap,
         });
         let message = format!("memory address past 4 GiB at {:#010x}", self.pc);

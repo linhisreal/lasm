@@ -1164,6 +1164,11 @@ impl Lowerer<'_> {
         let Some(index) = mem.index.filter(|i| i.size >= 16 && !mem.rip && !mem.fs) else {
             return Err(self.error_at(1, "a gather needs an xmm or ymm index"));
         };
+        if dst.slot == index.slot || dst.slot == mask.slot || index.slot == mask.slot {
+            return Err(
+                self.error("a gather's destination, index and mask registers must all differ")
+            );
+        }
         let n = (dst.size as usize / 4 / w).min(index.size as usize / 4 / ix);
         let idx = self.read(&Operand::Reg(index), index.size)?;
         let m = self.read(&ops[2], dst.size)?;

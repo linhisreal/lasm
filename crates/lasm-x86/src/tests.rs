@@ -1337,6 +1337,43 @@ fn lods_and_scas() {
 }
 
 #[test]
+fn an_empty_repeated_compare_keeps_the_flags_before_it() {
+    let setups = [
+        "movl $5, %eax\ncmpl $9, %eax",
+        "movl $9, %eax\ncmpl $9, %eax",
+        "movl $-3, %eax\ncmpl $9, %eax",
+        "movl $9, %eax\ncmpl $-3, %eax",
+        "movl $0x7fffffff, %eax\naddl $1, %eax",
+        "movl $0x80000000, %eax\ncmpl $1, %eax",
+        "movl $6, %eax\ntestl %eax, %eax",
+        "movl $0xC0000000, %eax\nshll $1, %eax",
+        "movl $3, %eax\ncmpl $2, %eax\njmp 3f\n3:",
+        "pxor %xmm0, %xmm0\nptest %xmm0, %xmm0",
+        "pcmpeqd %xmm0, %xmm0\nucomisd %xmm0, %xmm0",
+    ];
+    let conds = [
+        "b", "ae", "e", "ne", "be", "a", "l", "ge", "le", "g", "s", "ns", "o", "p",
+    ];
+    let text = |setup: &str, rep: &str, cond: &str| {
+        format!(
+            ".data\nx: .byte 1\n.text\nmain:\nleaq x(%rip), %rsi\nleaq x(%rip), %rdi\n\
+             movl $0, %ecx\n{setup}\n{rep}\nset{cond} %al\nmovzbl %al, %eax\nret\n"
+        )
+    };
+    for setup in setups {
+        for cond in conds {
+            let want = run(&text(setup, "nop", cond)).unwrap().exit;
+            for rep in ["repe cmpsb", "repne scasb"] {
+                let got = run(&text(setup, rep, cond))
+                    .unwrap_or_else(|e| panic!("{setup} {rep} set{cond}: {e}"))
+                    .exit;
+                assert_eq!(got, want, "{setup} {rep} set{cond}");
+            }
+        }
+    }
+}
+
+#[test]
 fn repe_cmps_sets_flags() {
     for (b, above, below) in [("abcd", 0, 0), ("abce", 0, 1), ("abcc", 1, 0)] {
         let src = format!(

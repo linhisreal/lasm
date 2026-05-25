@@ -1884,7 +1884,11 @@ impl Lowerer<'_> {
         Ok((kind, mnemonic.clone(), size))
     }
 
-    fn producer_flags(&mut self, producer: usize, fused: bool) -> Result<Flags, Diagnostic> {
+    pub(crate) fn producer_flags(
+        &mut self,
+        producer: usize,
+        fused: bool,
+    ) -> Result<Flags, Diagnostic> {
         let item = &self.items[producer];
         let (kind, mnemonic, size) = self.producer_shape(item)?;
         let ItemKind::Instr { operands, .. } = &item.kind else {
@@ -2278,6 +2282,12 @@ impl Lowerer<'_> {
             _ => Terminator::Jump(pc),
         };
         let body = std::mem::take(&mut self.ops);
+        if self.snapshot
+            && let Some(previous) = self.previous
+            && equal.is_some()
+        {
+            self.keep_flags_if_empty(previous, size)?;
+        }
         self.extra = Some(Block {
             addr: pc + 2,
             ops: body,

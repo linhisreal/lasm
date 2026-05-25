@@ -307,7 +307,6 @@ fn stored_later(load: &Op, rest: &[Op]) -> bool {
     false
 }
 
-// Splits an if-expression assignment over lines the way StyLua does past `limit` columns.
 // The f64 ops that run inline under a control word, given operands without it.
 fn controlled_inline(op: FloatOp, args: &[Value]) -> bool {
     let in_range = |words: &[Value]| match *words {
@@ -324,6 +323,7 @@ fn controlled_inline(op: FloatOp, args: &[Value]) -> bool {
         && args.chunks(2).all(in_range)
 }
 
+// Splits an if-expression assignment over lines the way StyLua does past `limit` columns.
 fn wrap_if(line: String, limit: usize) -> String {
     if 16 + line.len() <= limit {
         return line;
@@ -1706,6 +1706,7 @@ impl Emitter {
             FloatOp::Min | FloatOp::Max if self.words_out(dst, w) => {
                 self.inline_pick(op == FloatOp::Min, bits, dst, args)
             }
+            FloatOp::Fma if self.words_out(dst, w) => self.inline_fma(bits, dst, args),
             FloatOp::Compare if dst.len() == 1 => self.inline_compare(bits, dst[0], args),
             FloatOp::FromInt if self.words_out(dst, w) => self.inline_from_int(bits, dst, args),
             FloatOp::Truncate if dst.len() == 2 => self.inline_truncate(bits, dst, args),
@@ -1933,6 +1934,103 @@ impl Emitter {
         Some(lines)
     }
 
+    // a*b+c rounds once. In f64 that is s + u, the double sum of the product, its exact error
+    // and c, when s and u hold that sum exactly; in f32 it is the double sum when that is exact.
+    // Anything else, or operands near subnormal or overflow, calls `fp`.
+    fn inline_fma(&mut self, bits: u8, dst: &[Reg], args: &[Value]) -> Option<Vec<String>> {
+        let w = if bits == 64 { 2 } else { 1 };
+        let (&Value::Imm(neg), terms) = args.split_last()? else {
+            return None;
+        };
+        self.uses.doubles = true;
+        let mut lines = Vec::new();
+        let names = self.operands(terms, w, &mut lines)?;
+        if names
+            .iter()
+            .any(|n| n.parse::<f64>().is_ok_and(|v| v.abs() > 1e299))
+        {
+            return None;
+        }
+        self.uses.float = true;
+        let fx = self.fx();
+        let ok = self.local_once("ok");
+        let fallback = self.dirty_args(args);
+        self.forget(dst, &mut lines);
+        let (a, b, c) = (&names[0], &names[1], &names[2]);
+        let (plus, t) = if neg & 2 == 0 {
+            ("+", format!("local t = (fx - (s - bb)) + ({c} - bb)"))
+        } else {
+            ("-", format!("local t = (fx - (s - bb)) - ({c} + bb)"))
+        };
+        let sum = [
+            format!("local s = fx {plus} {c}"),
+            "local bb = s - fx".to_string(),
+            t,
+        ];
+        lines.push(format!("{fx} = {a} * {b}"));
+        if bits == 32 {
+            if neg & 1 != 0 {
+                lines.push("fx = -fx".to_string());
+            }
+            if ok.starts_with("local") {
+                lines.push(format!("{ok} = false"));
+            }
+            lines.push("do".to_string());
+            lines.extend(sum.map(|l| format!("\t{l}")));
+            lines.push("\tok = t == 0".to_string());
+            lines.push("\tfx = s".to_string());
+            lines.push("end".to_string());
+        } else {
+            let checks: Vec<String> = [a.as_str(), b, c]
+                .into_iter()
+                .filter(|v| v.parse::<f64>().is_err())
+                .map(|v| format!("math.abs({v}) <= 1e299"))
+                .chain([
+                    "math.abs(fx) >= 1e-250".to_string(),
+                    "math.abs(fx) <= 1e299".to_string(),
+                ])
+                .collect();
+            let line = format!("{ok} = {}", checks.join(" and "));
+            if 16 + line.len() <= self.limit {
+                lines.push(line);
+            } else {
+                lines.push(format!("{ok} = {}", checks[0]));
+                lines.extend(checks[1..].iter().map(|c| format!("\tand {c}")));
+            }
+            lines.push("if ok then".to_string());
+            let mut exact = vec![
+                format!("local c = 134217729 * {a}"),
+                format!("local ah = c - (c - {a})"),
+                format!("c = 134217729 * {b}"),
+                format!("local bh = c - (c - {b})"),
+                format!("local al, bl = {a} - ah, {b} - bh"),
+                format!("local err = ah * bh - fx + ah * bl + al * bh + al * bl"),
+            ];
+            if neg & 1 != 0 {
+                exact.push("fx, err = -fx, -err".to_string());
+            }
+            exact.extend(sum);
+            exact.extend([
+                "local u = t + err".to_string(),
+                "local bv = u - t".to_string(),
+                "ok = (t - (u - bv)) + (err - bv) == 0".to_string(),
+                "fx = s + u".to_string(),
+            ]);
+            lines.extend(exact.into_iter().map(|l| format!("\t{l}")));
+            lines.push("end".to_string());
+        }
+        let function = format!("fp.fma{bits}");
+        self.fall_back(
+            "not ok or fx ~= fx",
+            &function,
+            fallback,
+            dst,
+            args,
+            &mut lines,
+        );
+        Some(lines)
+    }
+
     // f32 to f64 is exact and f64 to f32 rounds to nearest in `writef32`; NaNs keep x86's payload rules.
     fn inline_convert(&mut self, bits: u8, dst: &[Reg], args: &[Value]) -> Option<Vec<String>> {
         self.uses.doubles = true;
@@ -1972,6 +2070,19 @@ impl Emitter {
     fn nan_check(
         &mut self,
         function: &str,
+        fallback: Vec<String>,
+        dst: &[Reg],
+        args: &[Value],
+        lines: &mut Vec<String>,
+    ) {
+        self.fall_back("fx ~= fx", function, fallback, dst, args, lines);
+    }
+
+    // Calls `function` for the result when `condition` holds, else rounds `fx` into the words.
+    fn fall_back(
+        &mut self,
+        condition: &str,
+        function: &str,
         mut fallback: Vec<String>,
         dst: &[Reg],
         args: &[Value],
@@ -1992,7 +2103,7 @@ impl Emitter {
             fallback.push("fx = buffer.readf32(fb, 0)".to_string());
             rounded = self.round32(&words[0]);
         }
-        lines.push("if fx ~= fx then".to_string());
+        lines.push(format!("if {condition} then"));
         lines.extend(fallback.into_iter().map(|l| format!("\t{l}")));
         if !rounded.is_empty() {
             lines.push("else".to_string());
@@ -4353,6 +4464,30 @@ done:
         assert!(out.contains("t2, t3 = v1, v2"), "{out}");
         assert!(out.contains("\t\t\t\ts0 = t3\n"), "{out}");
         assert!(!out.contains("local t2: number = r[2]"), "{out}");
+    }
+
+    #[test]
+    fn fma_without_a_control_word_runs_inline() {
+        let r = |n| Value::Reg(Reg(n));
+        for (bits, dst, args) in [
+            (
+                64,
+                vec![Reg(0), Reg(1)],
+                vec![r(2), r(3), r(4), r(5), r(6), r(7), Value::Imm(1)],
+            ),
+            (32, vec![Reg(0)], vec![r(2), r(3), r(4), Value::Imm(2)]),
+        ] {
+            let op = Op::Float {
+                op: FloatOp::Fma,
+                bits,
+                dst,
+                args,
+            };
+            let out = emit(&named(8, 8..8, vec![op]), "t.s", &PLAIN);
+            assert!(out.contains("local s = fx "), "{out}");
+            assert!(out.contains("if not ok or fx ~= fx then"), "{out}");
+            assert!(out.contains(&format!("fp.fma{bits}(")), "{out}");
+        }
     }
 
     #[test]

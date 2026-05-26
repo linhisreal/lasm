@@ -177,3 +177,30 @@ fn loads_based_on_pc_need_a_label() {
     assert_eq!(err.line, 2);
     assert!(err.message.contains("label"), "{}", err.message);
 }
+
+#[test]
+fn every_memory_helper_name_links() {
+    for f in ["memcpy", "memmove", "memset", "memclr"] {
+        for size in ["", "4", "8"] {
+            let (r1, r2, expected) = match f {
+                "memset" => ("mov r1, #8", "mov r2, #7", 7),
+                "memclr" => ("mov r1, #8", "mov r2, #7", 0),
+                _ => ("ldr r1, =from", "mov r2, #8", 5),
+            };
+            let src = format!(
+                "    .data\nfrom: .byte 1, 2, 3, 4, 5, 6, 7, 8\nto: .word -1, -1\n    .text
+main:
+    push {{r4, lr}}
+    ldr r0, =to
+    {r1}
+    {r2}
+    bl __aeabi_{f}{size}
+    ldr r0, =to
+    ldrb r0, [r0, #4]
+    pop {{r4, pc}}\n"
+            );
+            let exit = run(&src).map(|r| r.exit);
+            assert_eq!(exit, Ok(expected), "__aeabi_{f}{size}");
+        }
+    }
+}

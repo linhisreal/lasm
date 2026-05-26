@@ -90,12 +90,18 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
     let mut sources = Vec::new();
     let mut labels = Vec::new();
     let mut fusion: Option<Fusion> = None;
+    let interworks = isa == Isa::A32
+        && (items[..user.min(items.len())].iter())
+            .any(|i| crate::a32::sets_thumb(&i.kind) == Some(true));
+    let mut thumb = false;
 
     for (index, item) in items.iter().enumerate() {
         if or_next!(problems, sections.apply(item).map_err(locate)) {
             continue;
         }
         let section = sections.current;
+        // The prelude is A32 code, whatever the program ends in.
+        thumb = index < user && crate::a32::sets_thumb(&item.kind).unwrap_or(thumb);
         match &item.kind {
             ItemKind::Label(name) => {
                 if section == Section::Text {
@@ -140,6 +146,8 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
                 }
                 let mut lowerer = Lowerer::new(item, pc, &layout.symbols, fusion.take());
                 lowerer.isa = isa;
+                lowerer.thumb = thumb;
+                lowerer.interworks = interworks;
                 let lowered = match isa {
                     Isa::A64 => lowerer.instr(mnemonic, operands),
                     Isa::A32 => lowerer.a32(mnemonic, operands),

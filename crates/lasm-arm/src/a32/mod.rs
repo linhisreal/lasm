@@ -8,12 +8,12 @@ mod lower;
 mod vfp;
 
 use lasm_asm::sections::{Section, Sections};
-use lasm_asm::{Arg, Item, ItemKind};
+use lasm_asm::{Arg, Expr, Item, ItemKind};
 use lasm_ir::{Slot, SlotKind};
 
 use crate::a64::lower::data::DIALECT;
 use crate::a64::lower::{FIRST_TEMP, LAST_TEMP, NZCV, VECTORS};
-use crate::a64::parser::{self, Instruction, Operand, PC};
+use crate::a64::parser::{self, Instruction, Offset, Operand, PC};
 use crate::common::Isa;
 use decode::{Decoded, decode};
 
@@ -25,7 +25,89 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
 pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let items = parser::parse_as(src, Isa::A32).map_err(|d| vec![d])?;
-    crate::a64::lower::lower(pools(items), src, Isa::A32)
+    crate::a64::lower::lower(pools(tables(items)), src, Isa::A32)
+}
+
+/// Whether a directive switches to Thumb code (`true`) or back to A32 (`false`).
+pub(crate) fn sets_thumb(kind: &parser::ItemKind) -> Option<bool> {
+    let ItemKind::Directive { name, args } = kind else {
+        return None;
+    };
+    match (name.as_str(), args.as_slice()) {
+        (".thumb" | ".thumb_func", _) => Some(true),
+        (".arm", _) => Some(false),
+        (".code", [Arg::Expr(bits)]) => Some(bits.offset == 16),
+        _ => None,
+    }
+}
+
+/// Turns the offset table after `tbb [pc, r0]` into one of addresses: lasm's instructions take
+/// 4 bytes each, so an offset that fits a byte in Thumb code may not fit here.
+fn tables(items: Vec<parser::Item>) -> Vec<parser::Item> {
+    let mut out: Vec<parser::Item> = Vec::with_capacity(items.len());
+    let mut in_table = false;
+    for mut item in items {
+        let table = format!(".Ltable_{}", item.line);
+        let (line, col) = (item.line, item.col);
+        let mut starts = false;
+        match &mut item.kind {
+            ItemKind::Instr(instr) => {
+                in_table = false;
+                if let Some(d) = decode(&instr.mnemonic)
+                    && matches!(d.base, "tbb" | "tbh")
+                    && let [Operand::Mem { base, offset, .. }] = instr.operands.as_slice()
+                    && base.n == PC
+                    && let Offset::Reg(index, _) = offset
+                {
+                    instr.operands = vec![Operand::Sym(table.clone(), 0), Operand::Reg(*index)];
+                    // Both operands come from the one that was written.
+                    item.operand_cols.resize(2, col);
+                    starts = true;
+                }
+            }
+            ItemKind::Directive { name, args }
+                if in_table
+                    && matches!(name.as_str(), ".byte" | ".2byte" | ".short" | ".hword") =>
+            {
+                // Padding and other plain numbers stay as they are.
+                let entry =
+                    |arg: &Arg| matches!(arg, Arg::Expr(e) if e.sym.is_some() && e.shift == 1);
+                if args.iter().all(entry) {
+                    *name = ".4byte".into();
+                    for arg in args {
+                        if let Arg::Expr(e) = arg {
+                            *e = Expr {
+                                sym: e.sym.take(),
+                                ..Expr::default()
+                            };
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        out.push(item);
+        if starts {
+            in_table = true;
+            let mut add = |kind| {
+                out.push(Item {
+                    line,
+                    col,
+                    kind,
+                    operand_cols: Vec::new(),
+                })
+            };
+            add(ItemKind::Directive {
+                name: ".p2align".into(),
+                args: vec![Arg::Expr(Expr {
+                    offset: 2,
+                    ..Expr::default()
+                })],
+            });
+            add(ItemKind::Label(table));
+        }
+    }
+    out
 }
 
 /// Moves data written in .text, such as literal pools, into .rodata with the labels and
@@ -154,7 +236,11 @@ pub(crate) fn ends_block(instr: &Instruction) -> bool {
     let Some(d) = decode(&instr.mnemonic) else {
         return false;
     };
-    matches!(d.base, "b" | "bl" | "bx" | "blx") || writes_pc(&d, &instr.operands) || skips(&d)
+    matches!(
+        d.base,
+        "b" | "bl" | "bx" | "blx" | "cbz" | "cbnz" | "tbb" | "tbh"
+    ) || writes_pc(&d, &instr.operands)
+        || skips(&d)
 }
 
 /// A conditional instruction that can't run as selects, so it leaves early when the test fails.

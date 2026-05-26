@@ -7,6 +7,8 @@
 	.eabi_attribute	7, 65	@ Tag_CPU_arch_profile
 	.eabi_attribute	8, 1	@ Tag_ARM_ISA_use
 	.eabi_attribute	9, 2	@ Tag_THUMB_ISA_use
+	.fpu	neon-vfpv4
+	.eabi_attribute	36, 1	@ Tag_FP_HP_extension
 	.eabi_attribute	42, 1	@ Tag_MPextension_use
 	.eabi_attribute	44, 2	@ Tag_DIV_use
 	.eabi_attribute	34, 1	@ Tag_CPU_unaligned_access
@@ -19,6 +21,7 @@
 	.eabi_attribute	23, 3	@ Tag_ABI_FP_number_model
 	.eabi_attribute	24, 1	@ Tag_ABI_align_needed
 	.eabi_attribute	25, 1	@ Tag_ABI_align_preserved
+	.eabi_attribute	28, 1	@ Tag_ABI_VFP_args
 	.eabi_attribute	38, 1	@ Tag_ABI_FP_16bit_format
 	.eabi_attribute	18, 4	@ Tag_ABI_PCS_wchar_t
 	.eabi_attribute	26, 2	@ Tag_ABI_enum_size
@@ -31,22 +34,22 @@
 main:
 	.fnstart
 @ %bb.0:
-	.save	{r4, r5, r6, r7, r8, r9, r10, lr}
-	push	{r4, r5, r6, r7, r8, r9, r10, lr}
+	.save	{r4, r5, r6, r7, r8, r9, r11, lr}
+	push	{r4, r5, r6, r7, r8, r9, r11, lr}
 	.pad	#96
 	sub	sp, sp, #96
 	ldr	r0, .LCPI0_0
 .LPC0_0:
 	add	r0, pc, r0
 	add	r0, r0, #32
+	vld1.64	{d16, d17}, [r0]!
+	vld1.64	{d18, d19}, [r0]
 	add	r5, sp, #40
-	mov	r1, r5
-	ldm	r0!, {r2, r3, r4, r6}
-	stm	r1!, {r2, r3, r4, r6}
-	ldm	r0, {r2, r3, r4, r6}
-	stm	r1, {r2, r3, r4, r6}
+	mov	r0, r5
+	vst1.64	{d16, d17}, [r0]!
 	ldr	r1, [sp, #40]
 	ldr	r2, [sp, #44]
+	vst1.64	{d18, d19}, [r0]
 	mov	r0, r5
 	bl	swap
 	mov	r0, #32
@@ -57,50 +60,50 @@ main:
 	mov	r1, r5
 	bl	copy
 	ldmib	sp, {r0, r1, r2, r3}
-	mov	r6, #10
-	strb	r6, [sp, #95]
 	mov	r6, #1000
 	mul	r0, r0, r6
 	mov	r6, #100
 	mla	r0, r1, r6, r0
 	add	r1, r2, r2, lsl #2
 	add	r0, r0, r1, lsl #1
-	add	r5, r0, r3
-	asr	r4, r5, #31
+	mov	r1, #10
+	strb	r1, [sp, #95]
+	add	r3, r0, r3
+	asr	r6, r3, #31
 	mov	r12, #0
-	movw	r10, #52429
-	movt	r10, #52428
-	add	lr, sp, #72
-	movw	r9, #52428
-	movt	r9, #52428
+	movw	r1, #52429
+	movt	r1, #52428
+	movw	lr, #52428
+	movt	lr, #52428
+	add	r9, sp, #72
 	mov	r2, #0
 .LBB0_1:                                @ =>This Inner Loop Header: Depth=1
-	lsr	r0, r5, #1
-	orr	r0, r0, r4, lsl #31
-	adds	r1, r0, r4, lsr #1
-	adc	r1, r1, #0
-	umull	r7, r6, r1, r10
-	bic	r7, r6, #3
-	add	r6, r7, r6, lsr #2
-	sub	r1, r1, r6
-	subs	r0, r0, r1
-	umull	r1, r6, r0, r10
-	add	r7, r1, r1, lsl #2
-	sub	r7, r5, r7, lsl #1
-	orr	r7, r7, #48
-	sub	r3, lr, r2
-	strb	r7, [r3, #22]
-	mla	r0, r0, r9, r6
-	rsc	r3, r12, r4, lsr #1
-	mla	r0, r3, r10, r0
+	lsr	r0, r3, #1
+	orr	r0, r0, r6, lsl #31
+	adds	r4, r0, r6, lsr #1
+	adc	r4, r4, #0
+	umull	r7, r5, r4, r1
+	bic	r7, r5, #3
+	add	r5, r7, r5, lsr #2
+	sub	r4, r4, r5
+	subs	r0, r0, r4
+	umull	r4, r5, r0, r1
+	rsc	r7, r12, r6, lsr #1
+	mla	r0, r0, lr, r5
+	add	r5, r4, r4, lsl #2
+	sub	r5, r3, r5, lsl #1
+	mla	r0, r7, r1, r0
+	orr	r5, r5, #48
+	sub	r7, r9, r2
+	strb	r5, [r7, #22]
 	add	r2, r2, #1
-	rsbs	r3, r5, #9
-	rscs	r3, r4, #0
-	mov	r5, r1
-	mov	r4, r0
+	rsbs	r3, r3, #9
+	rscs	r3, r6, #0
+	mov	r3, r4
+	mov	r6, r0
 	blo	.LBB0_1
 @ %bb.2:
-	sub	r0, lr, r2
+	sub	r0, r9, r2
 	add	r1, r0, #23
 	add	r2, r2, #1
 	mov	r7, #4
@@ -124,7 +127,7 @@ main:
 	@NO_APP
 	mov	r0, #0
 	add	sp, sp, #96
-	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+	pop	{r4, r5, r6, r7, r8, r9, r11, pc}
 	.p2align	2
 @ %bb.3:
 .LCPI0_0:

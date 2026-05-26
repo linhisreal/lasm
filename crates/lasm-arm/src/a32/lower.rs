@@ -12,7 +12,7 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 
 const LR: Gpr = Gpr { n: 14, wide: false };
 const NONE: Gpr = Gpr { n: ZR, wide: false };
-const STACK: Gpr = Gpr { n: SP, wide: false };
+pub(crate) const STACK: Gpr = Gpr { n: SP, wide: false };
 const CARRY: Value = Value::Reg(Reg(NZCV + 2));
 
 const NOTHING: &[&str] = &[
@@ -57,6 +57,9 @@ impl Lowerer<'_> {
         }
         if let ".divu64" | ".divs64" = mnemonic {
             self.divide64(mnemonic == ".divs64");
+            return Ok(None);
+        }
+        if self.convert64(mnemonic) {
             return Ok(None);
         }
         let plain = mnemonic.trim_end_matches(".w").trim_end_matches(".n");
@@ -263,15 +266,8 @@ impl Lowerer<'_> {
                         if matches!(name.to_ascii_lowercase().as_str(), "apsr" | "cpsr") => {}
                     _ => return Err(self.error_at(1, "expected `apsr`")),
                 }
-                let mut r = ZERO;
-                for n in 0..4u8 {
-                    let bit = self.bin(
-                        BinOp::Sll,
-                        Value::Reg(Reg(NZCV + n)),
-                        Value::Imm(31 - n as u32),
-                    );
-                    r = self.bin(BinOp::Or, r, bit);
-                }
+                let flags = self.nzcv();
+                let r = self.pack_nzcv(flags);
                 self.write(rd, &[r]);
                 Ok(None)
             }
@@ -293,12 +289,16 @@ impl Lowerer<'_> {
                 self.push(Op::Trap(format!("lasm: `{}{code}` reached", d.base)));
                 Ok(None)
             }
+            v if v.starts_with('v') => {
+                self.vfp(d, ops)?;
+                Ok(None)
+            }
             _ => Err(self.error(format!("`{}` is not supported yet", self.mnemonic()))),
         }
     }
 
     // A value as a register an op can name.
-    fn value_reg(&mut self, v: Value) -> Reg {
+    pub(crate) fn value_reg(&mut self, v: Value) -> Reg {
         match v {
             Value::Reg(r) => r,
             imm => {
@@ -744,7 +744,11 @@ impl Lowerer<'_> {
 
     /// Where a single load or store goes: a base register, an offset from it, and the base's
     /// new value when the access writes it back.
-    fn a32_address(&mut self, ops: &[Operand], at: usize) -> Result<(Reg, i32, Option<Value>)> {
+    pub(crate) fn a32_address(
+        &mut self,
+        ops: &[Operand],
+        at: usize,
+    ) -> Result<(Reg, i32, Option<Value>)> {
         let Some(Operand::Mem { base, offset, pre }) = ops.get(at) else {
             return Err(self.error_at(at, "expected a memory operand like `[r0, #4]`"));
         };

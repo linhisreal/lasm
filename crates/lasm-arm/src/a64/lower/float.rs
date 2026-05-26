@@ -312,7 +312,7 @@ impl Lowerer<'_> {
         }))
     }
 
-    fn negate(&mut self, a: &[Value]) -> Words {
+    pub(crate) fn negate(&mut self, a: &[Value]) -> Words {
         let mut r = a.to_vec();
         let top = r.len() - 1;
         r[top] = self.bin(BinOp::Xor, a[top], Value::Imm(SIGN));
@@ -320,7 +320,7 @@ impl Lowerer<'_> {
     }
 
     // NZCV from a comparison's order: greater 0010, less 1000, equal 0110, unordered 0011.
-    fn compared(&mut self, order: Value) -> [Value; 4] {
+    pub(crate) fn compared(&mut self, order: Value) -> [Value; 4] {
         let n = self.set(IrCond::Eq, order, Value::Imm(1));
         let z = self.set(IrCond::Eq, order, Value::Imm(2));
         let c = self.set(IrCond::Ne, order, Value::Imm(1));

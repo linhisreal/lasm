@@ -7,6 +7,8 @@
 	.eabi_attribute	7, 65	@ Tag_CPU_arch_profile
 	.eabi_attribute	8, 1	@ Tag_ARM_ISA_use
 	.eabi_attribute	9, 2	@ Tag_THUMB_ISA_use
+	.fpu	neon-vfpv4
+	.eabi_attribute	36, 1	@ Tag_FP_HP_extension
 	.eabi_attribute	42, 1	@ Tag_MPextension_use
 	.eabi_attribute	44, 2	@ Tag_DIV_use
 	.eabi_attribute	34, 1	@ Tag_CPU_unaligned_access
@@ -19,6 +21,7 @@
 	.eabi_attribute	23, 3	@ Tag_ABI_FP_number_model
 	.eabi_attribute	24, 1	@ Tag_ABI_align_needed
 	.eabi_attribute	25, 1	@ Tag_ABI_align_preserved
+	.eabi_attribute	28, 1	@ Tag_ABI_VFP_args
 	.eabi_attribute	38, 1	@ Tag_ABI_FP_16bit_format
 	.eabi_attribute	18, 4	@ Tag_ABI_PCS_wchar_t
 	.eabi_attribute	26, 2	@ Tag_ABI_enum_size
@@ -37,17 +40,17 @@ main:
 	sub	sp, sp, #96
 	ldr	r0, .LCPI0_0
 	add	r5, sp, #40
-	mov	r1, r5
+	mov	r1, #5
+	mov	r2, #6
 .LPC0_0:
 	add	r0, pc, r0
 	add	r0, r0, #32
-	ldm	r0!, {r2, r3, r6, r7}
-	stm	r1!, {r2, r3, r6, r7}
-	ldm	r0, {r2, r3, r6, r7}
+	vld1.64	{d16, d17}, [r0]!
+	vld1.64	{d18, d19}, [r0]
 	mov	r0, r5
-	stm	r1, {r2, r3, r6, r7}
-	mov	r1, #5
-	mov	r2, #6
+	vst1.64	{d16, d17}, [r0]!
+	vst1.64	{d18, d19}, [r0]
+	mov	r0, r5
 	bl	swap
 	mov	r0, #32
 	add	r8, sp, #4
@@ -57,16 +60,16 @@ main:
 	mov	r1, r5
 	bl	copy
 	ldmib	sp, {r0, r1, r2, r3}
-	mov	r7, #10
-	add	r4, sp, #72
-	strb	r7, [sp, #95]
 	mov	r7, #1000
+	add	r4, sp, #72
 	mul	r0, r0, r7
 	mov	r7, #100
 	mla	r0, r1, r7, r0
 	add	r1, r2, r2, lsl #2
 	mov	r7, #0
 	add	r0, r0, r1, lsl #1
+	mov	r1, #10
+	strb	r1, [sp, #95]
 	add	r5, r0, r3
 	asr	r6, r5, #31
 .LBB0_1:                                @ =>This Inner Loop Header: Depth=1

@@ -1,0 +1,33 @@
+✕ crash.s crashed  armv7 · debug build
+
+error: 1-byte write at 0x00201017, past the end of memory (0x00100000)
+  --> line 25, in print_u32
+
+     24 │ add r1, r1, #0x200000
+  ▶  25 │ strb r0, [r1, #23]
+     26 │ bx lr
+
+cause
+  address = 0x000017 + r1
+
+      0x000017     offset
+    + 0x201000     r1 (set on line 24)
+    ──────────
+      0x201017     1 MiB past the end of memory
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x201017
+                   ^ data            ^ stack         ^ here
+
+backtrace
+  main
+  ├─ fib(10)         line 7   returned 55 (177 calls)
+  └─ print_u32(55)   line 8   crashed at line 25
+
+registers (nonzero)
+  r0   0x37         55   return value / 1st argument
+  r1   0x201000          2nd argument
+  r14  0x80000010        return address
+  sp   0xffff8           stack
+
+stack
+  sp+0  … 2 zero words

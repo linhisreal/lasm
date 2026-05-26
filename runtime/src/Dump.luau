@@ -252,7 +252,7 @@ local function words(program: Program, slot: number): number
 	elseif program.arch == "aarch64" then
 		return if slot < 64 then 2 elseif slot >= 76 then 4 else 1
 	elseif program.arch == "arm" then
-		return 1
+		return if slot >= 76 then 2 else 1
 	end
 	return if slot < 32 then 1 else 2
 end

@@ -277,6 +277,14 @@ impl Lowerer<'_> {
                 self.multiply_high(d, ops)?;
                 Ok(None)
             }
+            "ssat" | "usat" => {
+                self.saturate(d.base == "ssat", ops)?;
+                Ok(None)
+            }
+            b if b.starts_with("smul") || b.starts_with("smla") => {
+                self.multiply_halves(b, ops)?;
+                Ok(None)
+            }
             "adr" => {
                 self.count(ops, &[2])?;
                 let rd = self.reg(ops, 0)?;
@@ -787,6 +795,77 @@ impl Lowerer<'_> {
             offset: 0,
             link: None,
         }))
+    }
+
+    // `smulbt` and its kind: each letter picks the bottom or top half of a source. `smulw` and
+    // `smlaw` take a whole first source and keep the product's top 32 of 48 bits.
+    fn multiply_halves(&mut self, base: &str, ops: &[Operand]) -> Result<()> {
+        let half = |s: &mut Self, x: Value, letter: u8| {
+            let up = if letter == b't' {
+                x
+            } else {
+                s.bin(BinOp::Sll, x, Value::Imm(16))
+            };
+            s.bin(BinOp::Sra, up, Value::Imm(16))
+        };
+        let letters = &base.as_bytes()[base.len() - 2..];
+        let long = base.starts_with("smlal");
+        let adds = base.starts_with("smla");
+        self.count(ops, if adds { &[4] } else { &[3] })?;
+        let from = if long { 2 } else { 1 };
+        let a = self.read(self.reg(ops, from)?)[0];
+        let b = self.read(self.reg(ops, from + 1)?)[0];
+        let b = half(self, b, letters[1]);
+        let product = if letters[0] == b'w' {
+            let b = self.bin(BinOp::Sll, b, Value::Imm(16));
+            self.bin(BinOp::Mulh, a, b)
+        } else {
+            let a = half(self, a, letters[0]);
+            self.bin(BinOp::Mul, a, b)
+        };
+        if long {
+            let (lo, hi) = (self.reg(ops, 0)?, self.reg(ops, 1)?);
+            let sign = self.bin(BinOp::Sra, product, Value::Imm(31));
+            let acc = [self.read(lo)[0], self.read(hi)[0]];
+            let r = self.add(&acc, &[product, sign]);
+            self.write(lo, &[r[0]]);
+            self.write(hi, &[r[1]]);
+            return Ok(());
+        }
+        let r = if adds {
+            let acc = self.read(self.reg(ops, 3)?)[0];
+            self.bin(BinOp::Add, product, acc)
+        } else {
+            product
+        };
+        self.write(self.reg(ops, 0)?, &[r]);
+        Ok(())
+    }
+
+    fn saturate(&mut self, signed: bool, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3, 4])?;
+        let rd = self.reg(ops, 0)?;
+        let bits = if signed {
+            self.int(ops, 1, 1, 32)?
+        } else {
+            self.int(ops, 1, 0, 31)?
+        };
+        let x = self.read(self.reg(ops, 2)?)[0];
+        let x = match ops.get(3) {
+            None => x,
+            Some(Operand::Modifier(m)) => self.shifted(x, *m, false, 3)?.0,
+            Some(_) => return Err(self.error_at(3, "expected `lsl` or `asr`")),
+        };
+        let (lo, hi) = if signed {
+            (-(1i64 << (bits - 1)), (1i64 << (bits - 1)) - 1)
+        } else {
+            (0, (1i64 << bits) - 1)
+        };
+        let (lo, hi) = (Value::Imm(lo as u32), Value::Imm(hi as u32));
+        let floor = self.select((IrCond::Lt, x, lo), lo, x);
+        let r = self.select((IrCond::Gt, floor, hi), hi, floor);
+        self.write(rd, &[r]);
+        Ok(())
     }
 
     // An index register with its optional shift, as a value.

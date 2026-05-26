@@ -5,7 +5,7 @@ pub(crate) mod float;
 pub(crate) mod instr;
 mod labels;
 pub(crate) mod layout;
-mod neon;
+pub(crate) mod neon;
 pub(crate) mod ops;
 mod prelude;
 mod syscalls;

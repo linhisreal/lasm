@@ -31,6 +31,7 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) thumb: bool,
     /// The program has Thumb code, so a branch through a register may carry the Thumb bit.
     pub(crate) interworks: bool,
+    pub(crate) float_mode: u32,
 }
 
 /// The slot of a general register's low word; `None` for the zero register.
@@ -62,6 +63,7 @@ impl<'a> Lowerer<'a> {
             guard: None,
             thumb: false,
             interworks: false,
+            float_mode: 0,
         }
     }
 

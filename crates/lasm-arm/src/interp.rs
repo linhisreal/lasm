@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use crate::a64::lower::float::NEON;
 use lasm_ir::{BinOp, Cond, DATA_BASE, FloatOp, Op, Program, Terminator, Value, WideOp};
 
 const MEMORY: usize = 1 << 20;
@@ -88,8 +89,65 @@ fn bin(op: BinOp, a: u32, b: u32) -> u32 {
     }
 }
 
+fn flush(w: u32) -> u32 {
+    if w & 0x7F80_0000 == 0 {
+        w & 0x8000_0000
+    } else {
+        w
+    }
+}
+
+// Rounded to f32, but kept under the smallest normal number when the exact value is.
+fn fused_before_rounding(a: f64, b: f64, c: f64) -> f64 {
+    let least = f64::from(f32::MIN_POSITIVE);
+    let r = f64::from((a as f32).mul_add(b as f32, c as f32));
+    let below = |sign: f64| sign * (sign * a).mul_add(b, sign * c - least) < 0.0;
+    if r.abs() == least && below(r.signum()) {
+        r / 2.0
+    } else {
+        r
+    }
+}
+
+// The architecture's 9-bit estimates of 1/x and 1/sqrt(x), from the top bits of `x`.
+fn estimate(x: f64, root: bool) -> f64 {
+    if x == 0.0 || x.is_infinite() || x.is_nan() {
+        return if root && x == 0.0 {
+            x.recip()
+        } else {
+            x.recip().copysign(x)
+        };
+    }
+    let (mut m, mut e) = (x.abs(), 0);
+    while m >= 1.0 {
+        (m, e) = (m / 2.0, e + 1);
+    }
+    while m < 0.5 {
+        (m, e) = (m * 2.0, e - 1);
+    }
+    if !root {
+        let b = (1 << 19) / ((m * 512.0) as u32 * 2 + 1);
+        return (f64::from(b.div_ceil(2)) * 2f64.powi(-e - 8)).copysign(x);
+    }
+    let a = (m * 256.0) as u32 * 2 + 1;
+    let a = if e % 2 == 0 { a * 2 } else { a };
+    let b = (512..1024).rev().find(|b| a * b * b < 1 << 28).unwrap();
+    f64::from(b.div_ceil(2)) * 2f64.powi((-e).div_euclid(2) - 8)
+}
+
 // Floats as Rust does them, with AArch64's NaNs: the first NaN operand quieted, else positive.
 fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
+    let neon = a.get(op.operands(bits)).is_some_and(|w| w & NEON == NEON);
+    let flushed: Vec<u32>;
+    let a = if neon {
+        let floats = op.operands(bits).min(3);
+        flushed = (a.iter().enumerate())
+            .map(|(i, &w)| if i < floats { flush(w) } else { w })
+            .collect();
+        &flushed
+    } else {
+        a
+    };
     let wide = bits == 64;
     let w = if wide { 2 } else { 1 };
     let get = |i: usize| -> f64 {
@@ -118,6 +176,14 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
         } else {
             x
         };
+        if neon {
+            let tiny = x.abs() < f64::from(f32::MIN_POSITIVE);
+            return vec![match x.is_nan() {
+                true => 0x7FC0_0000,
+                false if tiny => ((x as f32).to_bits()) & 0x8000_0000,
+                false => (x as f32).to_bits(),
+            }];
+        }
         if wide {
             let b = if x.is_nan() {
                 x.to_bits() | 1 << 51
@@ -204,12 +270,24 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
             let c = if neg & 2 != 0 { -get(2) } else { get(2) };
             let v = if wide {
                 p.mul_add(y, c)
+            } else if neon {
+                fused_before_rounding(p, y, c)
             } else {
                 f64::from((p as f32).mul_add(y as f32, c as f32))
             };
             put(v, &[(c, 2), (p, 0), (y, 1)])
         }
-        FloatOp::Recip | FloatOp::RecipSqrt => unreachable!("AArch64 has no x86 approximations"),
+        FloatOp::Recip | FloatOp::RecipSqrt => {
+            let root = op == FloatOp::RecipSqrt;
+            put(
+                if root && x < 0.0 {
+                    f64::NAN
+                } else {
+                    estimate(x, root)
+                },
+                &[(x, 0)],
+            )
+        }
     };
     if a.len() > op.operands(bits) {
         r.push(0);

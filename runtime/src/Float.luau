@@ -164,6 +164,7 @@ type Control = {
 	daz: boolean,
 	signaling: boolean,
 	exact: boolean,
+	before: boolean,
 	unmasked: number,
 	flags: number,
 }
@@ -175,6 +176,7 @@ local function control(word: number): Control
 		daz = bit32.btest(word, 8),
 		signaling = bit32.btest(word, 16),
 		exact = bit32.btest(word, 32),
+		before = bit32.btest(word, 0x4000),
 		unmasked = bit32.extract(word, 8, 6),
 		flags = 0,
 	}
@@ -402,7 +404,8 @@ local function round(
 	local tiny = false
 	if top < f.emin then
 		local q, half, low = cut(sum, top - base)
-		tiny = not (top == f.emin - 1 and roundsUp(c.mode, neg, q, half, low) and q + 1 == 2 ^ p)
+		tiny = c.before
+			or not (top == f.emin - 1 and roundsUp(c.mode, neg, q, half, low) and q + 1 == 2 ^ p)
 	end
 	local qe = math.max(top, f.emin)
 	local q, half, low = cut(sum, qe - base)

@@ -8,6 +8,7 @@ pub(crate) mod layout;
 pub(crate) mod neon;
 pub(crate) mod ops;
 mod prelude;
+mod saturate;
 mod syscalls;
 mod vector;
 

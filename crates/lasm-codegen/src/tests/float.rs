@@ -522,3 +522,28 @@ fn from_int_of_a_constant_folds() {
     assert!(out.contains("fx = -7.0"), "{out}");
     assert!(!out.contains(">= 0x80000000"), "{out}");
 }
+
+#[test]
+fn flushed_floats_run_inline_and_send_tiny_ones_to_the_runtime() {
+    let r = |n| Value::Reg(Reg(n));
+    let flush = Value::Imm(0x400C);
+    for (op, args, guard) in [
+        (FloatOp::Add, vec![r(2), r(3), flush], "math.abs(fx) >= 7.8"),
+        (FloatOp::Mul, vec![r(2), r(3), flush], "math.abs(d2) >= 1.1"),
+        (
+            FloatOp::Fma,
+            vec![r(2), r(3), r(4), Value::Imm(0), flush],
+            "math.abs(d4) >= 1.1",
+        ),
+    ] {
+        let op = Op::Float {
+            op,
+            bits: 32,
+            dst: vec![Reg(0)],
+            args,
+        };
+        let out = emit(&named(8, 8..8, vec![op]), "t.s", &PLAIN);
+        assert!(out.contains(guard), "{out}");
+        assert!(out.contains("16396) :: number"), "{out}");
+    }
+}

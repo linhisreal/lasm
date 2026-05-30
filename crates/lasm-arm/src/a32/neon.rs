@@ -4,6 +4,7 @@
 use lasm_ir::{Access, BinOp, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::decode::Decoded;
+use crate::a64::lower::float::NEON;
 use crate::a64::lower::neon::{Shape, Source, whole};
 use crate::a64::lower::ops::{Lowerer, Words, slot};
 use crate::a64::parser::{Form, Offset, Operand, UPPER, Vreg};
@@ -32,7 +33,10 @@ pub(crate) const BASES: &[&str] = &[
     "vmovn", "vqmovn", "vqmovun", "vaddl", "vsubl", "vaddw", "vsubw", "vmull", "vmlal", "vmlsl",
     "vpadd", "vpmax", "vpmin", "vpaddl", "vpadal", "vbsl", "vbit", "vbif", "vcnt", "vclz", "vcls",
     "vrev16", "vrev32", "vrev64", "vext", "vdup", "vswp", "vtrn", "vzip", "vuzp", "vtbl", "vtbx",
-    "vld1", "vld2", "vld3", "vld4", "vst1", "vst2", "vst3", "vst4",
+    "vqdmulh", "vqrdmulh", "vqdmull", "vqdmlal", "vqdmlsl", "vaddhn", "vsubhn", "vraddhn",
+    "vrsubhn", "vqshl", "vqshlu", "vrshl", "vqrshl", "vqshrn", "vqshrun", "vqrshrn", "vqrshrun",
+    "vqabs", "vqneg", "vrecpe", "vrsqrte", "vrecps", "vrsqrts", "vld1", "vld2", "vld3", "vld4",
+    "vst1", "vst2", "vst3", "vst4",
 ];
 
 /// `v` as a `d` or `q` register split into `lane`-byte lanes.
@@ -83,6 +87,13 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn vneon(&mut self, d: &Decoded, types: &[&str], ops: &[Operand]) -> Result<()> {
+        self.float_mode = NEON;
+        let lowered = self.neon_renamed(d, types, ops);
+        self.float_mode = 0;
+        lowered
+    }
+
+    fn neon_renamed(&mut self, d: &Decoded, types: &[&str], ops: &[Operand]) -> Result<()> {
         let base = d.base;
         let unsupported = |s: &Self| s.error(format!("`{}` is not supported yet", s.mnemonic()));
         if let Some(n) = (base.strip_prefix("vld")).or_else(|| base.strip_prefix("vst")) {
@@ -100,7 +111,9 @@ impl Lowerer<'_> {
             "64" => 8,
             _ => return Err(unsupported(self)),
         };
-        if class == "p" || class == "f" && lane != 4 {
+        if class == "p" && (lane != 1 || !matches!(base, "vmul" | "vmull"))
+            || class == "f" && lane != 4
+        {
             return Err(unsupported(self));
         }
         match base {
@@ -126,7 +139,17 @@ impl Lowerer<'_> {
         // `vadd.i32 q0, q1` is `vadd.i32 q0, q0, q1`.
         let two = matches!(
             base,
-            "vabs" | "vneg" | "vcnt" | "vclz" | "vcls" | "vmovl" | "vmovn"
+            "vabs"
+                | "vneg"
+                | "vqabs"
+                | "vqneg"
+                | "vrecpe"
+                | "vrsqrte"
+                | "vcnt"
+                | "vclz"
+                | "vcls"
+                | "vmovl"
+                | "vmovn"
         ) || base.starts_with("vqmov")
             || base.starts_with("vrev")
             || base.starts_with("vrint")
@@ -224,6 +247,23 @@ impl Lowerer<'_> {
             _ => None,
         };
         match base {
+            "vmul" if class == "p" => plain("pmul"),
+            "vmull" if class == "p" => Some(("pmull".into(), Long, false)),
+            "vqdmulh" | "vqrdmulh" | "vqabs" | "vqneg" if class == "s" => {
+                plain(&format!("s{}", &base[1..]))
+            }
+            "vqdmull" | "vqdmlal" | "vqdmlsl" if class == "s" => {
+                Some((format!("s{}", &base[1..]), Long, false))
+            }
+            "vaddhn" | "vsubhn" | "vraddhn" | "vrsubhn" => Some((base[1..].into(), Narrow, false)),
+            "vqshl" | "vrshl" | "vqrshl" => signed(&base[1..], Same),
+            "vqshlu" if class == "s" => plain("sqshlu"),
+            "vqshrn" | "vqrshrn" => signed(&base[1..], Narrow),
+            "vqshrun" | "vqrshrun" if class == "s" => {
+                Some((format!("s{}", &base[1..]), Narrow, false))
+            }
+            "vrecpe" | "vrsqrte" => typed(&base[1..]),
+            "vrecps" | "vrsqrts" if float => either(&base[1..]),
             "vadd" | "vsub" | "vmul" | "vmla" | "vmls" | "vabs" | "vneg" => either(&base[1..]),
             "vfma" if float => plain("fmla"),
             "vfms" if float => plain("fmls"),

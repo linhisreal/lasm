@@ -14,6 +14,16 @@ floats:
     .word 0x40200000, 0x3fc00000, 0xff800000, 0x0, 0x4b800001, 0x3dcccccd, 0xbf000000, 0x7fc00000
     .word 0xbfc00000, 0x40200000, 0x3f800000, 0xc2f60000, 0x5f000000, 0x4f800000, 0x7fc00000, 0x322bcc77
     .word 0x3fc00000, 0xc0200000, 0x7f800000, 0x80000000, 0x4f000000, 0xcf000001, 0x3f000000, 0x40490fdb
+tiny:
+    .word 0x1, 0x807fffff, 0x800000, 0x80800001, 0x7fc12345, 0xffa00001, 0x400000, 0x3f7fffff
+    .word 0x80000001, 0x7fffff, 0x800001, 0x3f7fffff, 0x7e800000, 0x7f7fffff, 0x3f800000, 0x80800000
+    .word 0x7f800000, 0x10, 0x3f000000, 0xffffff, 0x800000, 0xff800000, 0x807fffff, 0xd800000
+    .word 0x1, 0x807fffff, 0x800000, 0x80800001, 0x7fc12345, 0xffa00001, 0x400000, 0x3f7fffff
+shift:
+    .word 0x80007fff, 0x1ff00fe, 0xffffffff, 0x0, 0x7fffffff, 0x80000000, 0x1, 0x0
+    .word 0x1ff0708, 0xf9f8f7ff, 0x1f, 0x20, 0x40, 0x0, 0xffffffc0, 0xff
+    .word 0xfff10, 0xfff0ffef, 0xffffffe0, 0xffffffdf, 0x3f, 0x7f, 0xffffffbf, 0x80
+    .word 0x80007fff, 0x1ff00fe, 0xffffffff, 0x0, 0x7fffffff, 0x80000000, 0x1, 0x0
 scratch: .space 96
 hexbuf: .ascii "0000000000000000\n"
     .text
@@ -23,6 +33,10 @@ main:
     vpush {d8-d15}
     ldr r10, =ints
     ldr r11, =floats
+    add r12, r10, #0
+    bl load
+    vadd.i8 q0, q1, q2
+    bl show
     add r12, r10, #32
     bl load
     vadd.i8 q0, q1, q2
@@ -339,13 +353,13 @@ main:
     bl load
     vmin.u8 q0, q1, q2
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vmin.u8 q0, q1, q2
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #0
     bl load
     vmin.u16 q0, q1, q2
@@ -662,13 +676,13 @@ main:
     bl load
     vcge.u8 q0, q1, q2
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vcge.u8 q0, q1, q2
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vcge.u8 q0, q1, q2
@@ -985,13 +999,13 @@ main:
     bl load
     vqsub.s8 q0, q1, q2
     bl show
-    add r12, r10, #0
-    bl load
-    vqsub.s16 q0, q1, q2
-    bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #0
+    bl load
+    vqsub.s16 q0, q1, q2
+    bl show
     add r12, r10, #32
     bl load
     vqsub.s16 q0, q1, q2
@@ -1305,16 +1319,16 @@ main:
     vshl.s16 q0, q1, q2
     bl show
     add r12, r10, #32
-    bl load
-    vshl.s16 q0, q1, q2
-    bl show
-    add r12, r10, #64
     bl load
     vshl.s16 q0, q1, q2
     bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #64
+    bl load
+    vshl.s16 q0, q1, q2
+    bl show
     add r12, r10, #0
     bl load
     vshl.s32 q0, q1, q2
@@ -1495,6 +1509,18 @@ main:
     bl load
     vadd.f32 q0, q1, q2
     bl show
+    add r12, r11, #128
+    bl load
+    vadd.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vadd.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vadd.f32 q0, q1, q2
+    bl show
     add r12, r11, #0
     bl load
     vsub.f32 q0, q1, q2
@@ -1504,6 +1530,18 @@ main:
     vsub.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vsub.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vsub.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vsub.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vsub.f32 q0, q1, q2
     bl show
@@ -1516,6 +1554,18 @@ main:
     vmul.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vmul.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vmul.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vmul.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vmul.f32 q0, q1, q2
     bl show
@@ -1528,6 +1578,18 @@ main:
     vmla.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vmla.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vmla.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vmla.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vmla.f32 q0, q1, q2
     bl show
@@ -1540,6 +1602,18 @@ main:
     vmls.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vmls.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vmls.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vmls.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vmls.f32 q0, q1, q2
     bl show
@@ -1552,6 +1626,18 @@ main:
     vfma.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vfma.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vfma.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vfma.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vfma.f32 q0, q1, q2
     bl show
@@ -1559,6 +1645,33 @@ main:
     bl load
     vfms.f32 q0, q1, q2
     bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r11, #32
+    bl load
+    vfms.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vfms.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vfms.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vfms.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vfms.f32 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vmax.f32 q0, q1, q2
+    bl show
     add r12, r11, #32
     bl load
     vmax.f32 q0, q1, q2
@@ -1567,6 +1680,18 @@ main:
     bl load
     vmax.f32 q0, q1, q2
     bl show
+    add r12, r11, #128
+    bl load
+    vmax.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vmax.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vmax.f32 q0, q1, q2
+    bl show
     add r12, r11, #0
     bl load
     vmin.f32 q0, q1, q2
@@ -1579,6 +1704,18 @@ main:
     bl load
     vmin.f32 q0, q1, q2
     bl show
+    add r12, r11, #128
+    bl load
+    vmin.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vmin.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vmin.f32 q0, q1, q2
+    bl show
     add r12, r11, #0
     bl load
     vmaxnm.f32 q0, q1, q2
@@ -1588,6 +1725,18 @@ main:
     vmaxnm.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vmaxnm.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vmaxnm.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vmaxnm.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vmaxnm.f32 q0, q1, q2
     bl show
@@ -1600,6 +1749,18 @@ main:
     vminnm.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vminnm.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vminnm.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vminnm.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vminnm.f32 q0, q1, q2
     bl show
@@ -1612,6 +1773,18 @@ main:
     vabd.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vabd.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vabd.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vabd.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vabd.f32 q0, q1, q2
     bl show
@@ -1624,6 +1797,18 @@ main:
     vceq.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vceq.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vceq.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vceq.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vceq.f32 q0, q1, q2
     bl show
@@ -1634,83 +1819,167 @@ main:
     add r12, r11, #32
     bl load
     vcgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vcgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vcgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vcgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vcgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vcge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #32
+    bl load
+    vcge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vcge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vcge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vcge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vcge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #32
+    bl load
+    vclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vcle.f32 q0, q1, q2
+    bl show
+    add r12, r11, #32
+    bl load
+    vcle.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vcle.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vcle.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vcle.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vcle.f32 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vacge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #32
+    bl load
+    vacge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vacge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vacge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vacge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vacge.f32 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vacgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #32
+    bl load
+    vacgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vacgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vacgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vacgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vacgt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vacle.f32 q0, q1, q2
+    bl show
+    add r12, r11, #32
+    bl load
+    vacle.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vacle.f32 q0, q1, q2
     bl show
     b 2f
     .ltorg
 2:
-    add r12, r11, #64
-    bl load
-    vcgt.f32 q0, q1, q2
-    bl show
-    add r12, r11, #0
-    bl load
-    vcge.f32 q0, q1, q2
-    bl show
-    add r12, r11, #32
-    bl load
-    vcge.f32 q0, q1, q2
-    bl show
-    add r12, r11, #64
-    bl load
-    vcge.f32 q0, q1, q2
-    bl show
-    add r12, r11, #0
-    bl load
-    vclt.f32 q0, q1, q2
-    bl show
-    add r12, r11, #32
-    bl load
-    vclt.f32 q0, q1, q2
-    bl show
-    add r12, r11, #64
-    bl load
-    vclt.f32 q0, q1, q2
-    bl show
-    add r12, r11, #0
-    bl load
-    vcle.f32 q0, q1, q2
-    bl show
-    add r12, r11, #32
-    bl load
-    vcle.f32 q0, q1, q2
-    bl show
-    add r12, r11, #64
-    bl load
-    vcle.f32 q0, q1, q2
-    bl show
-    add r12, r11, #0
-    bl load
-    vacge.f32 q0, q1, q2
-    bl show
-    add r12, r11, #32
-    bl load
-    vacge.f32 q0, q1, q2
-    bl show
-    add r12, r11, #64
-    bl load
-    vacge.f32 q0, q1, q2
-    bl show
-    add r12, r11, #0
-    bl load
-    vacgt.f32 q0, q1, q2
-    bl show
-    add r12, r11, #32
-    bl load
-    vacgt.f32 q0, q1, q2
-    bl show
-    add r12, r11, #64
-    bl load
-    vacgt.f32 q0, q1, q2
-    bl show
-    add r12, r11, #0
+    add r12, r11, #128
     bl load
     vacle.f32 q0, q1, q2
     bl show
-    add r12, r11, #32
+    add r12, r11, #160
     bl load
     vacle.f32 q0, q1, q2
     bl show
-    add r12, r11, #64
+    add r12, r11, #192
     bl load
     vacle.f32 q0, q1, q2
     bl show
@@ -1723,6 +1992,18 @@ main:
     vaclt.f32 q0, q1, q2
     bl show
     add r12, r11, #64
+    bl load
+    vaclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vaclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vaclt.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
     bl load
     vaclt.f32 q0, q1, q2
     bl show
@@ -1958,9 +2239,6 @@ main:
     bl load
     vmls.i8 d1, d3, d4
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vmls.i8 d1, d3, d4
@@ -2013,6 +2291,9 @@ main:
     bl load
     vmax.s16 d1, d3, d4
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vmax.s16 d1, d3, d4
@@ -2281,9 +2562,6 @@ main:
     bl load
     vaba.u32 d1, d3, d4
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #0
     bl load
     vceq.i8 d1, d3, d4
@@ -2336,6 +2614,9 @@ main:
     bl load
     vcgt.s16 d1, d3, d4
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vcgt.s16 d1, d3, d4
@@ -2604,9 +2885,6 @@ main:
     bl load
     vcle.u32 d1, d3, d4
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vcle.u32 d1, d3, d4
@@ -2659,6 +2937,9 @@ main:
     bl load
     vqadd.s8 d1, d3, d4
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #0
     bl load
     vqadd.s16 d1, d3, d4
@@ -2926,62 +3207,62 @@ main:
     add r12, r10, #0
     bl load
     vrhadd.s16 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vrhadd.s16 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vrhadd.s16 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vrhadd.s32 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vrhadd.s32 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vrhadd.s32 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vrhadd.u8 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vrhadd.u8 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vrhadd.u8 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vrhadd.u16 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vrhadd.u16 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vrhadd.u16 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vrhadd.u32 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vrhadd.u32 d1, d3, d4
     bl show
     b 2f
     .ltorg
 2:
-    add r12, r10, #32
-    bl load
-    vrhadd.s16 d1, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vrhadd.s16 d1, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vrhadd.s32 d1, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vrhadd.s32 d1, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vrhadd.s32 d1, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vrhadd.u8 d1, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vrhadd.u8 d1, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vrhadd.u8 d1, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vrhadd.u16 d1, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vrhadd.u16 d1, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vrhadd.u16 d1, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vrhadd.u32 d1, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vrhadd.u32 d1, d3, d4
-    bl show
     add r12, r10, #64
     bl load
     vrhadd.u32 d1, d3, d4
@@ -3250,9 +3531,6 @@ main:
     bl load
     vbif d1, d3, d4
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r11, #0
     bl load
     vadd.f32 d1, d3, d4
@@ -3262,6 +3540,18 @@ main:
     vadd.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vadd.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vadd.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vadd.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vadd.f32 d1, d3, d4
     bl show
@@ -3274,6 +3564,18 @@ main:
     vsub.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vsub.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vsub.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vsub.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vsub.f32 d1, d3, d4
     bl show
@@ -3281,11 +3583,26 @@ main:
     bl load
     vmul.f32 d1, d3, d4
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r11, #32
     bl load
     vmul.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vmul.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vmul.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vmul.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vmul.f32 d1, d3, d4
     bl show
@@ -3298,6 +3615,18 @@ main:
     vmla.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vmla.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vmla.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vmla.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vmla.f32 d1, d3, d4
     bl show
@@ -3310,6 +3639,18 @@ main:
     vmls.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vmls.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vmls.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vmls.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vmls.f32 d1, d3, d4
     bl show
@@ -3322,6 +3663,18 @@ main:
     vfma.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vfma.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vfma.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vfma.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vfma.f32 d1, d3, d4
     bl show
@@ -3331,12 +3684,48 @@ main:
     bl show
     add r12, r11, #32
     bl load
+    vfms.f32 d1, d3, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vfms.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vfms.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vfms.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vfms.f32 d1, d3, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vmax.f32 d1, d3, d4
+    bl show
+    add r12, r11, #32
+    bl load
     vmax.f32 d1, d3, d4
     bl show
     add r12, r11, #64
     bl load
     vmax.f32 d1, d3, d4
     bl show
+    add r12, r11, #128
+    bl load
+    vmax.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vmax.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vmax.f32 d1, d3, d4
+    bl show
     add r12, r11, #0
     bl load
     vmin.f32 d1, d3, d4
@@ -3346,6 +3735,18 @@ main:
     vmin.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vmin.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vmin.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vmin.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vmin.f32 d1, d3, d4
     bl show
@@ -3361,6 +3762,18 @@ main:
     bl load
     vmaxnm.f32 d1, d3, d4
     bl show
+    add r12, r11, #128
+    bl load
+    vmaxnm.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vmaxnm.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vmaxnm.f32 d1, d3, d4
+    bl show
     add r12, r11, #0
     bl load
     vminnm.f32 d1, d3, d4
@@ -3370,6 +3783,18 @@ main:
     vminnm.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vminnm.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vminnm.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vminnm.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vminnm.f32 d1, d3, d4
     bl show
@@ -3385,6 +3810,18 @@ main:
     bl load
     vabd.f32 d1, d3, d4
     bl show
+    add r12, r11, #128
+    bl load
+    vabd.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vabd.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vabd.f32 d1, d3, d4
+    bl show
     add r12, r11, #0
     bl load
     vceq.f32 d1, d3, d4
@@ -3394,6 +3831,18 @@ main:
     vceq.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vceq.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vceq.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vceq.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vceq.f32 d1, d3, d4
     bl show
@@ -3409,6 +3858,18 @@ main:
     bl load
     vcgt.f32 d1, d3, d4
     bl show
+    add r12, r11, #128
+    bl load
+    vcgt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcgt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcgt.f32 d1, d3, d4
+    bl show
     add r12, r11, #0
     bl load
     vcge.f32 d1, d3, d4
@@ -3418,6 +3879,18 @@ main:
     vcge.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vcge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vcge.f32 d1, d3, d4
     bl show
@@ -3432,161 +3905,233 @@ main:
     add r12, r11, #64
     bl load
     vclt.f32 d1, d3, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcle.f32 d1, d3, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcle.f32 d1, d3, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcle.f32 d1, d3, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vacge.f32 d1, d3, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vacge.f32 d1, d3, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vacge.f32 d1, d3, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vacgt.f32 d1, d3, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vacgt.f32 d1, d3, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vacgt.f32 d1, d3, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vacle.f32 d1, d3, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vacle.f32 d1, d3, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vacle.f32 d1, d3, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vaclt.f32 d1, d3, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vaclt.f32 d1, d3, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vaclt.f32 d1, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vpadd.i8 d1, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vpadd.i8 d1, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vpadd.i8 d1, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vpadd.i16 d1, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vpadd.i16 d1, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vpadd.i16 d1, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vpadd.i32 d1, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vpadd.i32 d1, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vpadd.i32 d1, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vpmax.s8 d1, d3, d4
-    vpmin.s8 d2, d4, d3
-    bl show
-    add r12, r10, #32
-    bl load
-    vpmax.s8 d1, d3, d4
-    vpmin.s8 d2, d4, d3
-    bl show
-    add r12, r10, #64
-    bl load
-    vpmax.s8 d1, d3, d4
-    vpmin.s8 d2, d4, d3
-    bl show
-    add r12, r10, #0
-    bl load
-    vpmax.s16 d1, d3, d4
-    vpmin.s16 d2, d4, d3
-    bl show
-    add r12, r10, #32
-    bl load
-    vpmax.s16 d1, d3, d4
-    vpmin.s16 d2, d4, d3
-    bl show
-    add r12, r10, #64
-    bl load
-    vpmax.s16 d1, d3, d4
-    vpmin.s16 d2, d4, d3
-    bl show
-    add r12, r10, #0
-    bl load
-    vpmax.s32 d1, d3, d4
-    vpmin.s32 d2, d4, d3
-    bl show
-    add r12, r10, #32
-    bl load
-    vpmax.s32 d1, d3, d4
-    vpmin.s32 d2, d4, d3
-    bl show
-    add r12, r10, #64
-    bl load
-    vpmax.s32 d1, d3, d4
-    vpmin.s32 d2, d4, d3
-    bl show
-    add r12, r10, #0
-    bl load
-    vpmax.u8 d1, d3, d4
-    vpmin.u8 d2, d4, d3
-    bl show
-    add r12, r10, #32
-    bl load
-    vpmax.u8 d1, d3, d4
-    vpmin.u8 d2, d4, d3
     bl show
     b 2f
     .ltorg
 2:
+    add r12, r11, #128
+    bl load
+    vclt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vclt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vclt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vacge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vacge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vacge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vacge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vacge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vacge.f32 d1, d3, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vacgt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vacgt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vacgt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vacgt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vacgt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vacgt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vacle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vacle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vacle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vacle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vacle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vacle.f32 d1, d3, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vaclt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vaclt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vaclt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vaclt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vaclt.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vaclt.f32 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vpadd.i8 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vpadd.i8 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vpadd.i8 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vpadd.i16 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vpadd.i16 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vpadd.i16 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vpadd.i32 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vpadd.i32 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vpadd.i32 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vpmax.s8 d1, d3, d4
+    vpmin.s8 d2, d4, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vpmax.s8 d1, d3, d4
+    vpmin.s8 d2, d4, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vpmax.s8 d1, d3, d4
+    vpmin.s8 d2, d4, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vpmax.s16 d1, d3, d4
+    vpmin.s16 d2, d4, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vpmax.s16 d1, d3, d4
+    vpmin.s16 d2, d4, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vpmax.s16 d1, d3, d4
+    vpmin.s16 d2, d4, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vpmax.s32 d1, d3, d4
+    vpmin.s32 d2, d4, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vpmax.s32 d1, d3, d4
+    vpmin.s32 d2, d4, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vpmax.s32 d1, d3, d4
+    vpmin.s32 d2, d4, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vpmax.u8 d1, d3, d4
+    vpmin.u8 d2, d4, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vpmax.u8 d1, d3, d4
+    vpmin.u8 d2, d4, d3
+    bl show
     add r12, r10, #64
     bl load
     vpmax.u8 d1, d3, d4
@@ -3634,6 +4179,18 @@ main:
     bl load
     vpadd.f32 d1, d3, d4
     bl show
+    add r12, r11, #128
+    bl load
+    vpadd.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vpadd.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vpadd.f32 d1, d3, d4
+    bl show
     add r12, r11, #0
     bl load
     vpmax.f32 d1, d3, d4
@@ -3646,6 +4203,18 @@ main:
     bl load
     vpmax.f32 d1, d3, d4
     bl show
+    add r12, r11, #128
+    bl load
+    vpmax.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vpmax.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vpmax.f32 d1, d3, d4
+    bl show
     add r12, r11, #0
     bl load
     vpmin.f32 d1, d3, d4
@@ -3655,6 +4224,18 @@ main:
     vpmin.f32 d1, d3, d4
     bl show
     add r12, r11, #64
+    bl load
+    vpmin.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vpmin.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vpmin.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
     bl load
     vpmin.f32 d1, d3, d4
     bl show
@@ -3666,6 +4247,9 @@ main:
     bl load
     vext.8 d1, d3, d4, #1
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vext.8 d1, d3, d4, #1
@@ -3914,9 +4498,6 @@ main:
     bl load
     vmax.s8 q1, q1, q0
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vmax.s8 q1, q1, q0
@@ -3989,6 +4570,9 @@ main:
     bl load
     vmin.s8 q1, q1, q0
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vmin.s8 q1, q1, q0
@@ -4237,81 +4821,81 @@ main:
     bl load
     vceq.i32 q1, q1, q0
     bl show
+    add r12, r10, #0
+    bl load
+    vcgt.s8 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vcgt.s8 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vcgt.s8 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vcgt.s16 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vcgt.s16 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vcgt.s16 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vcgt.s32 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vcgt.s32 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vcgt.s32 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vcgt.u8 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vcgt.u8 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vcgt.u8 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vcgt.u16 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vcgt.u16 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vcgt.u16 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vcgt.u32 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vcgt.u32 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vcgt.u32 q1, q1, q0
+    bl show
     b 2f
     .ltorg
 2:
-    add r12, r10, #0
-    bl load
-    vcgt.s8 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vcgt.s8 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vcgt.s8 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vcgt.s16 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vcgt.s16 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vcgt.s16 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vcgt.s32 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vcgt.s32 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vcgt.s32 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vcgt.u8 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vcgt.u8 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vcgt.u8 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vcgt.u16 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vcgt.u16 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vcgt.u16 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vcgt.u32 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vcgt.u32 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vcgt.u32 q1, q1, q0
-    bl show
     add r12, r10, #0
     bl load
     vcge.s8 q1, q1, q0
@@ -4560,9 +5144,6 @@ main:
     bl load
     vtst.32 q1, q1, q0
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vtst.32 q1, q1, q0
@@ -4635,6 +5216,9 @@ main:
     bl load
     vqadd.u16 q1, q1, q0
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vqadd.u16 q1, q1, q0
@@ -4883,9 +5467,6 @@ main:
     bl load
     vrhadd.u16 q1, q1, q0
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vrhadd.u16 q1, q1, q0
@@ -4958,257 +5539,293 @@ main:
     bl load
     vhsub.u16 q1, q1, q0
     bl show
-    add r12, r10, #32
-    bl load
-    vhsub.u16 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vhsub.u16 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vhsub.u32 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vhsub.u32 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vhsub.u32 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.s8 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.s8 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.s8 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.s16 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.s16 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.s16 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.s32 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.s32 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.s32 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.s64 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.s64 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.s64 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.u8 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.u8 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.u8 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.u16 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.u16 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.u16 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.u32 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.u32 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.u32 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.u64 q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.u64 q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.u64 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vand q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vand q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vand q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vorr q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vorr q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vorr q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    veor q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    veor q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    veor q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vbic q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vbic q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vbic q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vorn q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vorn q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vorn q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vbsl q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vbsl q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vbsl q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vbit q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vbit q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vbit q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vbif q1, q1, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vbif q1, q1, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vbif q1, q1, q0
-    bl show
-    add r12, r11, #0
-    bl load
-    vadd.f32 q1, q1, q0
-    bl show
-    add r12, r11, #32
-    bl load
-    vadd.f32 q1, q1, q0
-    bl show
-    add r12, r11, #64
-    bl load
-    vadd.f32 q1, q1, q0
-    bl show
-    add r12, r11, #0
-    bl load
-    vsub.f32 q1, q1, q0
-    bl show
-    add r12, r11, #32
-    bl load
-    vsub.f32 q1, q1, q0
-    bl show
-    add r12, r11, #64
-    bl load
-    vsub.f32 q1, q1, q0
-    bl show
-    add r12, r11, #0
-    bl load
-    vmul.f32 q1, q1, q0
-    bl show
-    add r12, r11, #32
-    bl load
-    vmul.f32 q1, q1, q0
-    bl show
-    add r12, r11, #64
-    bl load
-    vmul.f32 q1, q1, q0
-    bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #32
+    bl load
+    vhsub.u16 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vhsub.u16 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vhsub.u32 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vhsub.u32 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vhsub.u32 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.s8 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.s8 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.s8 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.s16 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.s16 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.s16 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.s32 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.s32 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.s32 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.s64 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.s64 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.s64 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.u8 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.u8 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.u8 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.u16 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.u16 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.u16 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.u32 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.u32 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.u32 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.u64 q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.u64 q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.u64 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vand q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vand q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vand q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vorr q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vorr q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vorr q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    veor q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    veor q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    veor q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vbic q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vbic q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vbic q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vorn q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vorn q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vorn q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vbsl q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vbsl q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vbsl q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vbit q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vbit q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vbit q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vbif q1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vbif q1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vbif q1, q1, q0
+    bl show
+    add r12, r11, #0
+    bl load
+    vadd.f32 q1, q1, q0
+    bl show
+    add r12, r11, #32
+    bl load
+    vadd.f32 q1, q1, q0
+    bl show
+    add r12, r11, #64
+    bl load
+    vadd.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vadd.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vadd.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vadd.f32 q1, q1, q0
+    bl show
+    add r12, r11, #0
+    bl load
+    vsub.f32 q1, q1, q0
+    bl show
+    add r12, r11, #32
+    bl load
+    vsub.f32 q1, q1, q0
+    bl show
+    add r12, r11, #64
+    bl load
+    vsub.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vsub.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vsub.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vsub.f32 q1, q1, q0
+    bl show
+    add r12, r11, #0
+    bl load
+    vmul.f32 q1, q1, q0
+    bl show
+    add r12, r11, #32
+    bl load
+    vmul.f32 q1, q1, q0
+    bl show
+    add r12, r11, #64
+    bl load
+    vmul.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vmul.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vmul.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vmul.f32 q1, q1, q0
+    bl show
     add r12, r11, #0
     bl load
     vmla.f32 q1, q1, q0
@@ -5218,6 +5835,18 @@ main:
     vmla.f32 q1, q1, q0
     bl show
     add r12, r11, #64
+    bl load
+    vmla.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vmla.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vmla.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
     bl load
     vmla.f32 q1, q1, q0
     bl show
@@ -5230,6 +5859,21 @@ main:
     vmls.f32 q1, q1, q0
     bl show
     add r12, r11, #64
+    bl load
+    vmls.f32 q1, q1, q0
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r11, #128
+    bl load
+    vmls.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vmls.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
     bl load
     vmls.f32 q1, q1, q0
     bl show
@@ -5242,6 +5886,18 @@ main:
     vfma.f32 q1, q1, q0
     bl show
     add r12, r11, #64
+    bl load
+    vfma.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vfma.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vfma.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
     bl load
     vfma.f32 q1, q1, q0
     bl show
@@ -5251,12 +5907,48 @@ main:
     bl show
     add r12, r11, #32
     bl load
+    vfms.f32 q1, q1, q0
+    bl show
+    add r12, r11, #64
+    bl load
+    vfms.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vfms.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vfms.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vfms.f32 q1, q1, q0
+    bl show
+    add r12, r11, #0
+    bl load
+    vmax.f32 q1, q1, q0
+    bl show
+    add r12, r11, #32
+    bl load
     vmax.f32 q1, q1, q0
     bl show
     add r12, r11, #64
     bl load
     vmax.f32 q1, q1, q0
     bl show
+    add r12, r11, #128
+    bl load
+    vmax.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vmax.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vmax.f32 q1, q1, q0
+    bl show
     add r12, r11, #0
     bl load
     vmin.f32 q1, q1, q0
@@ -5266,6 +5958,18 @@ main:
     vmin.f32 q1, q1, q0
     bl show
     add r12, r11, #64
+    bl load
+    vmin.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vmin.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vmin.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
     bl load
     vmin.f32 q1, q1, q0
     bl show
@@ -5281,6 +5985,18 @@ main:
     bl load
     vmaxnm.f32 q1, q1, q0
     bl show
+    add r12, r11, #128
+    bl load
+    vmaxnm.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vmaxnm.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vmaxnm.f32 q1, q1, q0
+    bl show
     add r12, r11, #0
     bl load
     vminnm.f32 q1, q1, q0
@@ -5290,6 +6006,18 @@ main:
     vminnm.f32 q1, q1, q0
     bl show
     add r12, r11, #64
+    bl load
+    vminnm.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vminnm.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vminnm.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
     bl load
     vminnm.f32 q1, q1, q0
     bl show
@@ -5305,6 +6033,18 @@ main:
     bl load
     vabd.f32 q1, q1, q0
     bl show
+    add r12, r11, #128
+    bl load
+    vabd.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vabd.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vabd.f32 q1, q1, q0
+    bl show
     add r12, r11, #0
     bl load
     vceq.f32 q1, q1, q0
@@ -5314,6 +6054,18 @@ main:
     vceq.f32 q1, q1, q0
     bl show
     add r12, r11, #64
+    bl load
+    vceq.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vceq.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vceq.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
     bl load
     vceq.f32 q1, q1, q0
     bl show
@@ -5329,6 +6081,18 @@ main:
     bl load
     vcgt.f32 q1, q1, q0
     bl show
+    add r12, r11, #128
+    bl load
+    vcgt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcgt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vcgt.f32 q1, q1, q0
+    bl show
     add r12, r11, #0
     bl load
     vcge.f32 q1, q1, q0
@@ -5338,6 +6102,18 @@ main:
     vcge.f32 q1, q1, q0
     bl show
     add r12, r11, #64
+    bl load
+    vcge.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vcge.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcge.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
     bl load
     vcge.f32 q1, q1, q0
     bl show
@@ -5353,6 +6129,18 @@ main:
     bl load
     vclt.f32 q1, q1, q0
     bl show
+    add r12, r11, #128
+    bl load
+    vclt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vclt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vclt.f32 q1, q1, q0
+    bl show
     add r12, r11, #0
     bl load
     vcle.f32 q1, q1, q0
@@ -5362,6 +6150,18 @@ main:
     vcle.f32 q1, q1, q0
     bl show
     add r12, r11, #64
+    bl load
+    vcle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vcle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
     bl load
     vcle.f32 q1, q1, q0
     bl show
@@ -5377,161 +6177,209 @@ main:
     bl load
     vacge.f32 q1, q1, q0
     bl show
-    add r12, r11, #0
+    add r12, r11, #128
     bl load
-    vacgt.f32 q1, q1, q0
+    vacge.f32 q1, q1, q0
     bl show
-    add r12, r11, #32
+    add r12, r11, #160
     bl load
-    vacgt.f32 q1, q1, q0
-    bl show
-    add r12, r11, #64
-    bl load
-    vacgt.f32 q1, q1, q0
-    bl show
-    add r12, r11, #0
-    bl load
-    vacle.f32 q1, q1, q0
-    bl show
-    add r12, r11, #32
-    bl load
-    vacle.f32 q1, q1, q0
-    bl show
-    add r12, r11, #64
-    bl load
-    vacle.f32 q1, q1, q0
-    bl show
-    add r12, r11, #0
-    bl load
-    vaclt.f32 q1, q1, q0
-    bl show
-    add r12, r11, #32
-    bl load
-    vaclt.f32 q1, q1, q0
-    bl show
-    add r12, r11, #64
-    bl load
-    vaclt.f32 q1, q1, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vext.8 q1, q1, q0, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vext.8 q1, q1, q0, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vext.8 q1, q1, q0, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vext.16 q1, q1, q0, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vext.16 q1, q1, q0, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vext.16 q1, q1, q0, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vext.32 q1, q1, q0, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vext.32 q1, q1, q0, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vext.32 q1, q1, q0, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vext.8 q1, q1, q0, #11
-    bl show
-    add r12, r10, #32
-    bl load
-    vext.8 q1, q1, q0, #11
-    bl show
-    add r12, r10, #64
-    bl load
-    vext.8 q1, q1, q0, #11
-    bl show
-    add r12, r10, #0
-    bl load
-    vext.64 q1, q1, q0, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vext.64 q1, q1, q0, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vext.64 q1, q1, q0, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vabs.s8 q0, q1
-    bl show
-    add r12, r10, #32
-    bl load
-    vabs.s8 q0, q1
-    bl show
-    add r12, r10, #64
-    bl load
-    vabs.s8 q0, q1
-    bl show
-    add r12, r10, #0
-    bl load
-    vneg.s8 q0, q1
-    bl show
-    add r12, r10, #32
-    bl load
-    vneg.s8 q0, q1
-    bl show
-    add r12, r10, #64
-    bl load
-    vneg.s8 q0, q1
-    bl show
-    add r12, r10, #0
-    bl load
-    vcls.s8 q0, q1
-    bl show
-    add r12, r10, #32
-    bl load
-    vcls.s8 q0, q1
-    bl show
-    add r12, r10, #64
-    bl load
-    vcls.s8 q0, q1
-    bl show
-    add r12, r10, #0
-    bl load
-    vclz.i8 q0, q1
-    bl show
-    add r12, r10, #32
-    bl load
-    vclz.i8 q0, q1
-    bl show
-    add r12, r10, #64
-    bl load
-    vclz.i8 q0, q1
-    bl show
-    add r12, r10, #0
-    bl load
-    vabs.s16 q0, q1
-    bl show
-    add r12, r10, #32
-    bl load
-    vabs.s16 q0, q1
+    vacge.f32 q1, q1, q0
     bl show
     b 2f
     .ltorg
 2:
+    add r12, r11, #192
+    bl load
+    vacge.f32 q1, q1, q0
+    bl show
+    add r12, r11, #0
+    bl load
+    vacgt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #32
+    bl load
+    vacgt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #64
+    bl load
+    vacgt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vacgt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vacgt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vacgt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #0
+    bl load
+    vacle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #32
+    bl load
+    vacle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #64
+    bl load
+    vacle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vacle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vacle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vacle.f32 q1, q1, q0
+    bl show
+    add r12, r11, #0
+    bl load
+    vaclt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #32
+    bl load
+    vaclt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #64
+    bl load
+    vaclt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #128
+    bl load
+    vaclt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #160
+    bl load
+    vaclt.f32 q1, q1, q0
+    bl show
+    add r12, r11, #192
+    bl load
+    vaclt.f32 q1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vext.8 q1, q1, q0, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vext.8 q1, q1, q0, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vext.8 q1, q1, q0, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vext.16 q1, q1, q0, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vext.16 q1, q1, q0, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vext.16 q1, q1, q0, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vext.32 q1, q1, q0, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vext.32 q1, q1, q0, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vext.32 q1, q1, q0, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vext.8 q1, q1, q0, #11
+    bl show
+    add r12, r10, #32
+    bl load
+    vext.8 q1, q1, q0, #11
+    bl show
+    add r12, r10, #64
+    bl load
+    vext.8 q1, q1, q0, #11
+    bl show
+    add r12, r10, #0
+    bl load
+    vext.64 q1, q1, q0, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vext.64 q1, q1, q0, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vext.64 q1, q1, q0, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vabs.s8 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vabs.s8 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vabs.s8 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vneg.s8 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vneg.s8 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vneg.s8 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vcls.s8 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vcls.s8 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vcls.s8 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vclz.i8 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vclz.i8 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vclz.i8 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vabs.s16 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vabs.s16 q0, q1
+    bl show
     add r12, r10, #64
     bl load
     vabs.s16 q0, q1
@@ -5660,6 +6508,9 @@ main:
     bl load
     vrev32.8 q0, q1
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vrev32.8 q0, q1
@@ -5852,9 +6703,6 @@ main:
     bl load
     vpadal.u32 q0, q1
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vpadal.u32 q0, q1
@@ -5983,6 +6831,9 @@ main:
     bl load
     vclt.s8 q0, q1, #0
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #0
     bl load
     vclt.s16 q0, q1, #0
@@ -6055,6 +6906,18 @@ main:
     bl load
     vceq.f32 q0, q1, #0
     bl show
+    add r12, r11, #128
+    bl load
+    vceq.f32 q0, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vceq.f32 q0, q1, #0
+    bl show
+    add r12, r11, #192
+    bl load
+    vceq.f32 q0, q1, #0
+    bl show
     add r12, r11, #0
     bl load
     vcgt.f32 q0, q1, #0
@@ -6064,6 +6927,18 @@ main:
     vcgt.f32 q0, q1, #0
     bl show
     add r12, r11, #64
+    bl load
+    vcgt.f32 q0, q1, #0
+    bl show
+    add r12, r11, #128
+    bl load
+    vcgt.f32 q0, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcgt.f32 q0, q1, #0
+    bl show
+    add r12, r11, #192
     bl load
     vcgt.f32 q0, q1, #0
     bl show
@@ -6076,6 +6951,18 @@ main:
     vcge.f32 q0, q1, #0
     bl show
     add r12, r11, #64
+    bl load
+    vcge.f32 q0, q1, #0
+    bl show
+    add r12, r11, #128
+    bl load
+    vcge.f32 q0, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcge.f32 q0, q1, #0
+    bl show
+    add r12, r11, #192
     bl load
     vcge.f32 q0, q1, #0
     bl show
@@ -6088,6 +6975,18 @@ main:
     vclt.f32 q0, q1, #0
     bl show
     add r12, r11, #64
+    bl load
+    vclt.f32 q0, q1, #0
+    bl show
+    add r12, r11, #128
+    bl load
+    vclt.f32 q0, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vclt.f32 q0, q1, #0
+    bl show
+    add r12, r11, #192
     bl load
     vclt.f32 q0, q1, #0
     bl show
@@ -6100,6 +6999,18 @@ main:
     vcle.f32 q0, q1, #0
     bl show
     add r12, r11, #64
+    bl load
+    vcle.f32 q0, q1, #0
+    bl show
+    add r12, r11, #128
+    bl load
+    vcle.f32 q0, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcle.f32 q0, q1, #0
+    bl show
+    add r12, r11, #192
     bl load
     vcle.f32 q0, q1, #0
     bl show
@@ -6112,6 +7023,18 @@ main:
     vabs.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vabs.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vabs.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vabs.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vabs.f32 q0, q1
     bl show
@@ -6124,6 +7047,18 @@ main:
     vneg.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vneg.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vneg.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vneg.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vneg.f32 q0, q1
     bl show
@@ -6136,6 +7071,18 @@ main:
     vrintn.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vrintn.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintn.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintn.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vrintn.f32 q0, q1
     bl show
@@ -6148,6 +7095,18 @@ main:
     vrinta.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vrinta.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrinta.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrinta.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vrinta.f32 q0, q1
     bl show
@@ -6160,6 +7119,18 @@ main:
     vrintm.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vrintm.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintm.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintm.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vrintm.f32 q0, q1
     bl show
@@ -6172,12 +7143,24 @@ main:
     vrintp.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vrintp.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintp.f32 q0, q1
+    bl show
+    add r12, r11, #160
     bl load
     vrintp.f32 q0, q1
     bl show
     b 2f
     .ltorg
 2:
+    add r12, r11, #192
+    bl load
+    vrintp.f32 q0, q1
+    bl show
     add r12, r11, #0
     bl load
     vrintz.f32 q0, q1
@@ -6190,6 +7173,18 @@ main:
     bl load
     vrintz.f32 q0, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vrintz.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintz.f32 q0, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vrintz.f32 q0, q1
+    bl show
     add r12, r11, #0
     bl load
     vrintx.f32 q0, q1
@@ -6199,6 +7194,18 @@ main:
     vrintx.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vrintx.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintx.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintx.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vrintx.f32 q0, q1
     bl show
@@ -6211,6 +7218,18 @@ main:
     vcvt.s32.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvt.s32.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.s32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.s32.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvt.s32.f32 q0, q1
     bl show
@@ -6223,6 +7242,18 @@ main:
     vcvta.s32.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvta.s32.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvta.s32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvta.s32.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvta.s32.f32 q0, q1
     bl show
@@ -6235,6 +7266,18 @@ main:
     vcvtn.s32.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvtn.s32.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtn.s32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtn.s32.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvtn.s32.f32 q0, q1
     bl show
@@ -6247,6 +7290,18 @@ main:
     vcvtm.s32.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvtm.s32.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtm.s32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtm.s32.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvtm.s32.f32 q0, q1
     bl show
@@ -6259,6 +7314,18 @@ main:
     vcvtp.s32.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvtp.s32.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtp.s32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtp.s32.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvtp.s32.f32 q0, q1
     bl show
@@ -6271,6 +7338,18 @@ main:
     vcvt.s32.f32 q0, q1, #5
     bl show
     add r12, r11, #64
+    bl load
+    vcvt.s32.f32 q0, q1, #5
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.s32.f32 q0, q1, #5
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.s32.f32 q0, q1, #5
+    bl show
+    add r12, r11, #192
     bl load
     vcvt.s32.f32 q0, q1, #5
     bl show
@@ -6310,6 +7389,18 @@ main:
     bl load
     vcvt.u32.f32 q0, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vcvt.u32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.u32.f32 q0, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvt.u32.f32 q0, q1
+    bl show
     add r12, r11, #0
     bl load
     vcvta.u32.f32 q0, q1
@@ -6319,6 +7410,18 @@ main:
     vcvta.u32.f32 q0, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvta.u32.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvta.u32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvta.u32.f32 q0, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvta.u32.f32 q0, q1
     bl show
@@ -6334,6 +7437,18 @@ main:
     bl load
     vcvtn.u32.f32 q0, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vcvtn.u32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtn.u32.f32 q0, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtn.u32.f32 q0, q1
+    bl show
     add r12, r11, #0
     bl load
     vcvtm.u32.f32 q0, q1
@@ -6346,161 +7461,197 @@ main:
     bl load
     vcvtm.u32.f32 q0, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vcvtm.u32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtm.u32.f32 q0, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtm.u32.f32 q0, q1
+    bl show
     add r12, r11, #0
     bl load
     vcvtp.u32.f32 q0, q1
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvtp.u32.f32 q0, q1
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvtp.u32.f32 q0, q1
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvt.u32.f32 q0, q1, #5
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvt.u32.f32 q0, q1, #5
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvt.u32.f32 q0, q1, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vcvt.f32.u32 q0, q1
-    bl show
-    add r12, r10, #32
-    bl load
-    vcvt.f32.u32 q0, q1
-    bl show
-    add r12, r10, #64
-    bl load
-    vcvt.f32.u32 q0, q1
-    bl show
-    add r12, r10, #0
-    bl load
-    vcvt.f32.u32 q0, q1, #7
-    bl show
-    add r12, r10, #32
-    bl load
-    vcvt.f32.u32 q0, q1, #7
-    bl show
-    add r12, r10, #64
-    bl load
-    vcvt.f32.u32 q0, q1, #7
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.i8 q0, q1, #0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.i8 q0, q1, #0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.i8 q0, q1, #0
-    bl show
-    add r12, r10, #0
-    bl load
-    vsli.8 q0, q1, #0
-    bl show
-    add r12, r10, #32
-    bl load
-    vsli.8 q0, q1, #0
-    bl show
-    add r12, r10, #64
-    bl load
-    vsli.8 q0, q1, #0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.i8 q0, q1, #3
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.i8 q0, q1, #3
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.i8 q0, q1, #3
-    bl show
-    add r12, r10, #0
-    bl load
-    vsli.8 q0, q1, #3
-    bl show
-    add r12, r10, #32
-    bl load
-    vsli.8 q0, q1, #3
-    bl show
-    add r12, r10, #64
-    bl load
-    vsli.8 q0, q1, #3
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.i8 q0, q1, #7
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.i8 q0, q1, #7
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.i8 q0, q1, #7
-    bl show
-    add r12, r10, #0
-    bl load
-    vsli.8 q0, q1, #7
-    bl show
-    add r12, r10, #32
-    bl load
-    vsli.8 q0, q1, #7
-    bl show
-    add r12, r10, #64
-    bl load
-    vsli.8 q0, q1, #7
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.s8 q0, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.s8 q0, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.s8 q0, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.s8 q0, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.s8 q0, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.s8 q0, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vsra.s8 q0, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.s8 q0, q1, #1
     bl show
     b 2f
     .ltorg
 2:
+    add r12, r11, #32
+    bl load
+    vcvtp.u32.f32 q0, q1
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtp.u32.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtp.u32.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtp.u32.f32 q0, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtp.u32.f32 q0, q1
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvt.u32.f32 q0, q1, #5
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvt.u32.f32 q0, q1, #5
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvt.u32.f32 q0, q1, #5
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.u32.f32 q0, q1, #5
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.u32.f32 q0, q1, #5
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvt.u32.f32 q0, q1, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vcvt.f32.u32 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vcvt.f32.u32 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vcvt.f32.u32 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vcvt.f32.u32 q0, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vcvt.f32.u32 q0, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vcvt.f32.u32 q0, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.i8 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.i8 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.i8 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vsli.8 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vsli.8 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vsli.8 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.i8 q0, q1, #3
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.i8 q0, q1, #3
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.i8 q0, q1, #3
+    bl show
+    add r12, r10, #0
+    bl load
+    vsli.8 q0, q1, #3
+    bl show
+    add r12, r10, #32
+    bl load
+    vsli.8 q0, q1, #3
+    bl show
+    add r12, r10, #64
+    bl load
+    vsli.8 q0, q1, #3
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.i8 q0, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.i8 q0, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.i8 q0, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vsli.8 q0, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vsli.8 q0, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vsli.8 q0, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.s8 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.s8 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.s8 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.s8 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.s8 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.s8 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vsra.s8 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.s8 q0, q1, #1
+    bl show
     add r12, r10, #64
     bl load
     vsra.s8 q0, q1, #1
@@ -6649,6 +7800,9 @@ main:
     bl load
     vrshr.u8 q0, q1, #5
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #0
     bl load
     vsra.u8 q0, q1, #5
@@ -6821,9 +7975,6 @@ main:
     bl load
     vshl.i16 q0, q1, #3
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vshl.i16 q0, q1, #3
@@ -6972,6 +8123,9 @@ main:
     bl load
     vsri.16 q0, q1, #1
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vsri.16 q0, q1, #1
@@ -7144,9 +8298,6 @@ main:
     bl load
     vshr.u16 q0, q1, #16
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #0
     bl load
     vrshr.u16 q0, q1, #16
@@ -7295,6 +8446,9 @@ main:
     bl load
     vsra.s32 q0, q1, #1
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vsra.s32 q0, q1, #1
@@ -7467,9 +8621,6 @@ main:
     bl load
     vrsra.u32 q0, q1, #5
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vrsra.u32 q0, q1, #5
@@ -7618,6 +8769,9 @@ main:
     bl load
     vsli.64 q0, q1, #0
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #0
     bl load
     vshl.i64 q0, q1, #3
@@ -7790,9 +8944,6 @@ main:
     bl load
     vrshr.s64 q0, q1, #5
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vrshr.s64 q0, q1, #5
@@ -7941,6 +9092,9 @@ main:
     bl load
     vshr.u64 q0, q1, #64
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vshr.u64 q0, q1, #64
@@ -8113,9 +9267,6 @@ main:
     bl load
     vswp q0, q1
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #0
     bl load
     vdup.8 q0, r4
@@ -8264,6 +9415,9 @@ main:
     bl load
     vcls.s16 d1, d4
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vcls.s16 d1, d4
@@ -8436,9 +9590,6 @@ main:
     bl load
     vpaddl.s8 d1, d4
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vpaddl.s8 d1, d4
@@ -8587,6 +9738,9 @@ main:
     bl load
     vceq.i8 d1, d4, #0
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #0
     bl load
     vceq.i16 d1, d4, #0
@@ -8759,9 +9913,6 @@ main:
     bl load
     vceq.f32 d1, d4, #0
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r11, #32
     bl load
     vceq.f32 d1, d4, #0
@@ -8770,6 +9921,18 @@ main:
     bl load
     vceq.f32 d1, d4, #0
     bl show
+    add r12, r11, #128
+    bl load
+    vceq.f32 d1, d4, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vceq.f32 d1, d4, #0
+    bl show
+    add r12, r11, #192
+    bl load
+    vceq.f32 d1, d4, #0
+    bl show
     add r12, r11, #0
     bl load
     vcgt.f32 d1, d4, #0
@@ -8779,6 +9942,18 @@ main:
     vcgt.f32 d1, d4, #0
     bl show
     add r12, r11, #64
+    bl load
+    vcgt.f32 d1, d4, #0
+    bl show
+    add r12, r11, #128
+    bl load
+    vcgt.f32 d1, d4, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcgt.f32 d1, d4, #0
+    bl show
+    add r12, r11, #192
     bl load
     vcgt.f32 d1, d4, #0
     bl show
@@ -8794,6 +9969,18 @@ main:
     bl load
     vcge.f32 d1, d4, #0
     bl show
+    add r12, r11, #128
+    bl load
+    vcge.f32 d1, d4, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcge.f32 d1, d4, #0
+    bl show
+    add r12, r11, #192
+    bl load
+    vcge.f32 d1, d4, #0
+    bl show
     add r12, r11, #0
     bl load
     vclt.f32 d1, d4, #0
@@ -8803,6 +9990,18 @@ main:
     vclt.f32 d1, d4, #0
     bl show
     add r12, r11, #64
+    bl load
+    vclt.f32 d1, d4, #0
+    bl show
+    add r12, r11, #128
+    bl load
+    vclt.f32 d1, d4, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vclt.f32 d1, d4, #0
+    bl show
+    add r12, r11, #192
     bl load
     vclt.f32 d1, d4, #0
     bl show
@@ -8818,6 +10017,18 @@ main:
     bl load
     vcle.f32 d1, d4, #0
     bl show
+    add r12, r11, #128
+    bl load
+    vcle.f32 d1, d4, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcle.f32 d1, d4, #0
+    bl show
+    add r12, r11, #192
+    bl load
+    vcle.f32 d1, d4, #0
+    bl show
     add r12, r11, #0
     bl load
     vabs.f32 d1, d4
@@ -8830,6 +10041,18 @@ main:
     bl load
     vabs.f32 d1, d4
     bl show
+    add r12, r11, #128
+    bl load
+    vabs.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vabs.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vabs.f32 d1, d4
+    bl show
     add r12, r11, #0
     bl load
     vneg.f32 d1, d4
@@ -8837,254 +10060,485 @@ main:
     add r12, r11, #32
     bl load
     vneg.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vneg.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vrintn.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vrintn.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vrintn.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vrinta.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vrinta.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vrinta.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vrintm.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vrintm.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vrintm.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vrintp.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vrintp.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vrintp.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vrintz.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vrintz.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vrintz.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vrintx.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vrintx.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vrintx.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvt.s32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvt.s32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvt.s32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvta.s32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvta.s32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvta.s32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvtn.s32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvtn.s32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvtn.s32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvtm.s32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvtm.s32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvtm.s32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvtp.s32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvtp.s32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvtp.s32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvt.s32.f32 d1, d4, #5
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvt.s32.f32 d1, d4, #5
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvt.s32.f32 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vcvt.f32.s32 d1, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vcvt.f32.s32 d1, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vcvt.f32.s32 d1, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vcvt.f32.s32 d1, d4, #7
-    bl show
-    add r12, r10, #32
-    bl load
-    vcvt.f32.s32 d1, d4, #7
-    bl show
-    add r12, r10, #64
-    bl load
-    vcvt.f32.s32 d1, d4, #7
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvt.u32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvt.u32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvt.u32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvta.u32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvta.u32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvta.u32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvtn.u32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvtn.u32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvtn.u32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvtm.u32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvtm.u32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvtm.u32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvtp.u32.f32 d1, d4
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvtp.u32.f32 d1, d4
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvtp.u32.f32 d1, d4
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvt.u32.f32 d1, d4, #5
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvt.u32.f32 d1, d4, #5
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvt.u32.f32 d1, d4, #5
     bl show
     b 2f
     .ltorg
 2:
+    add r12, r11, #64
+    bl load
+    vneg.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vneg.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vneg.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vneg.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vrintn.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vrintn.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vrintn.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintn.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintn.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vrintn.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vrinta.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vrinta.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vrinta.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vrinta.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vrinta.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vrinta.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vrintm.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vrintm.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vrintm.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintm.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintm.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vrintm.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vrintp.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vrintp.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vrintp.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintp.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintp.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vrintp.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vrintz.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vrintz.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vrintz.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintz.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintz.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vrintz.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vrintx.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vrintx.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vrintx.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintx.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintx.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vrintx.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvt.s32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvt.s32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvt.s32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.s32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.s32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvt.s32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvta.s32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvta.s32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvta.s32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvta.s32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvta.s32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvta.s32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvtn.s32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvtn.s32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtn.s32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtn.s32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtn.s32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtn.s32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvtm.s32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvtm.s32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtm.s32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtm.s32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtm.s32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtm.s32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvtp.s32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvtp.s32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtp.s32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtp.s32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtp.s32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtp.s32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvt.s32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvt.s32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvt.s32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.s32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.s32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvt.s32.f32 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vcvt.f32.s32 d1, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vcvt.f32.s32 d1, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vcvt.f32.s32 d1, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vcvt.f32.s32 d1, d4, #7
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #32
+    bl load
+    vcvt.f32.s32 d1, d4, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vcvt.f32.s32 d1, d4, #7
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvt.u32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvt.u32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvt.u32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.u32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.u32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvt.u32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvta.u32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvta.u32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvta.u32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvta.u32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvta.u32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvta.u32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvtn.u32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvtn.u32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtn.u32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtn.u32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtn.u32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtn.u32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvtm.u32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvtm.u32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtm.u32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtm.u32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtm.u32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtm.u32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvtp.u32.f32 d1, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvtp.u32.f32 d1, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtp.u32.f32 d1, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtp.u32.f32 d1, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtp.u32.f32 d1, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtp.u32.f32 d1, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvt.u32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvt.u32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvt.u32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.u32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.u32.f32 d1, d4, #5
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvt.u32.f32 d1, d4, #5
+    bl show
     add r12, r10, #0
     bl load
     vcvt.f32.u32 d1, d4
@@ -9253,161 +10707,161 @@ main:
     bl load
     vrshr.u8 d1, d4, #1
     bl show
-    add r12, r10, #0
-    bl load
-    vsra.u8 d1, d4, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.u8 d1, d4, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.u8 d1, d4, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.u8 d1, d4, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.u8 d1, d4, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.u8 d1, d4, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vsri.8 d1, d4, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vsri.8 d1, d4, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vsri.8 d1, d4, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.s8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.s8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.s8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.s8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.s8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.s8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vsra.s8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.s8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.s8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.s8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.s8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.s8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.u8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.u8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.u8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.u8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.u8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.u8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vsra.u8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.u8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.u8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.u8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.u8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.u8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vsri.8 d1, d4, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vsri.8 d1, d4, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vsri.8 d1, d4, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.s8 d1, d4, #8
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.s8 d1, d4, #8
-    bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #0
+    bl load
+    vsra.u8 d1, d4, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.u8 d1, d4, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.u8 d1, d4, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.u8 d1, d4, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.u8 d1, d4, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.u8 d1, d4, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vsri.8 d1, d4, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vsri.8 d1, d4, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vsri.8 d1, d4, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.s8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.s8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.s8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.s8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.s8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.s8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vsra.s8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.s8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.s8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.s8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.s8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.s8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.u8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.u8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.u8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.u8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.u8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.u8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vsra.u8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.u8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.u8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.u8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.u8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.u8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vsri.8 d1, d4, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vsri.8 d1, d4, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vsri.8 d1, d4, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.s8 d1, d4, #8
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.s8 d1, d4, #8
+    bl show
     add r12, r10, #64
     bl load
     vshr.s8 d1, d4, #8
@@ -9576,6 +11030,9 @@ main:
     bl load
     vsli.16 d1, d4, #15
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vsli.16 d1, d4, #15
@@ -9728,9 +11185,6 @@ main:
     bl load
     vrsra.s16 d1, d4, #5
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vrsra.s16 d1, d4, #5
@@ -9899,6 +11353,9 @@ main:
     bl load
     vsri.16 d1, d4, #16
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vsri.16 d1, d4, #16
@@ -10051,9 +11508,6 @@ main:
     bl load
     vrshr.u32 d1, d4, #1
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #0
     bl load
     vsra.u32 d1, d4, #1
@@ -10222,161 +11676,161 @@ main:
     bl load
     vrshr.s32 d1, d4, #32
     bl show
-    add r12, r10, #0
-    bl load
-    vsra.s32 d1, d4, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.s32 d1, d4, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.s32 d1, d4, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.s32 d1, d4, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.s32 d1, d4, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.s32 d1, d4, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.u32 d1, d4, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.u32 d1, d4, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.u32 d1, d4, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.u32 d1, d4, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.u32 d1, d4, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.u32 d1, d4, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vsra.u32 d1, d4, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.u32 d1, d4, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.u32 d1, d4, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.u32 d1, d4, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.u32 d1, d4, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.u32 d1, d4, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vsri.32 d1, d4, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vsri.32 d1, d4, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vsri.32 d1, d4, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.i64 d1, d4, #0
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.i64 d1, d4, #0
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.i64 d1, d4, #0
-    bl show
-    add r12, r10, #0
-    bl load
-    vsli.64 d1, d4, #0
-    bl show
-    add r12, r10, #32
-    bl load
-    vsli.64 d1, d4, #0
-    bl show
-    add r12, r10, #64
-    bl load
-    vsli.64 d1, d4, #0
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.i64 d1, d4, #3
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.i64 d1, d4, #3
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.i64 d1, d4, #3
-    bl show
-    add r12, r10, #0
-    bl load
-    vsli.64 d1, d4, #3
-    bl show
-    add r12, r10, #32
-    bl load
-    vsli.64 d1, d4, #3
-    bl show
-    add r12, r10, #64
-    bl load
-    vsli.64 d1, d4, #3
-    bl show
-    add r12, r10, #0
-    bl load
-    vshl.i64 d1, d4, #63
-    bl show
-    add r12, r10, #32
-    bl load
-    vshl.i64 d1, d4, #63
-    bl show
-    add r12, r10, #64
-    bl load
-    vshl.i64 d1, d4, #63
-    bl show
-    add r12, r10, #0
-    bl load
-    vsli.64 d1, d4, #63
-    bl show
-    add r12, r10, #32
-    bl load
-    vsli.64 d1, d4, #63
-    bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #0
+    bl load
+    vsra.s32 d1, d4, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.s32 d1, d4, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.s32 d1, d4, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.s32 d1, d4, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.s32 d1, d4, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.s32 d1, d4, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.u32 d1, d4, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.u32 d1, d4, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.u32 d1, d4, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.u32 d1, d4, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.u32 d1, d4, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.u32 d1, d4, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vsra.u32 d1, d4, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.u32 d1, d4, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.u32 d1, d4, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.u32 d1, d4, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.u32 d1, d4, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.u32 d1, d4, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vsri.32 d1, d4, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vsri.32 d1, d4, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vsri.32 d1, d4, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.i64 d1, d4, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.i64 d1, d4, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.i64 d1, d4, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vsli.64 d1, d4, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vsli.64 d1, d4, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vsli.64 d1, d4, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.i64 d1, d4, #3
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.i64 d1, d4, #3
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.i64 d1, d4, #3
+    bl show
+    add r12, r10, #0
+    bl load
+    vsli.64 d1, d4, #3
+    bl show
+    add r12, r10, #32
+    bl load
+    vsli.64 d1, d4, #3
+    bl show
+    add r12, r10, #64
+    bl load
+    vsli.64 d1, d4, #3
+    bl show
+    add r12, r10, #0
+    bl load
+    vshl.i64 d1, d4, #63
+    bl show
+    add r12, r10, #32
+    bl load
+    vshl.i64 d1, d4, #63
+    bl show
+    add r12, r10, #64
+    bl load
+    vshl.i64 d1, d4, #63
+    bl show
+    add r12, r10, #0
+    bl load
+    vsli.64 d1, d4, #63
+    bl show
+    add r12, r10, #32
+    bl load
+    vsli.64 d1, d4, #63
+    bl show
     add r12, r10, #64
     bl load
     vsli.64 d1, d4, #63
@@ -10545,6 +11999,9 @@ main:
     bl load
     vshr.u64 d1, d4, #5
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vshr.u64 d1, d4, #5
@@ -10697,9 +12154,6 @@ main:
     bl load
     vsri.64 d1, d4, #64
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vsri.64 d1, d4, #64
@@ -10868,6 +12322,9 @@ main:
     bl load
     vdup.32 d1, d3[1]
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vdup.32 d1, d3[1]
@@ -11020,9 +12477,6 @@ main:
     bl load
     vclz.i32 q1, q1
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #0
     bl load
     vcnt.8 q1, q1
@@ -11191,6 +12645,9 @@ main:
     bl load
     vpadal.s32 q1, q1
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #0
     bl load
     vpaddl.u8 q1, q1
@@ -11343,9 +12800,6 @@ main:
     bl load
     vcge.s8 q1, q1, #0
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vcge.s8 q1, q1, #0
@@ -11458,6 +12912,18 @@ main:
     bl load
     vceq.f32 q1, q1, #0
     bl show
+    add r12, r11, #128
+    bl load
+    vceq.f32 q1, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vceq.f32 q1, q1, #0
+    bl show
+    add r12, r11, #192
+    bl load
+    vceq.f32 q1, q1, #0
+    bl show
     add r12, r11, #0
     bl load
     vcgt.f32 q1, q1, #0
@@ -11467,6 +12933,18 @@ main:
     vcgt.f32 q1, q1, #0
     bl show
     add r12, r11, #64
+    bl load
+    vcgt.f32 q1, q1, #0
+    bl show
+    add r12, r11, #128
+    bl load
+    vcgt.f32 q1, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcgt.f32 q1, q1, #0
+    bl show
+    add r12, r11, #192
     bl load
     vcgt.f32 q1, q1, #0
     bl show
@@ -11482,6 +12960,21 @@ main:
     bl load
     vcge.f32 q1, q1, #0
     bl show
+    add r12, r11, #128
+    bl load
+    vcge.f32 q1, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcge.f32 q1, q1, #0
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r11, #192
+    bl load
+    vcge.f32 q1, q1, #0
+    bl show
     add r12, r11, #0
     bl load
     vclt.f32 q1, q1, #0
@@ -11491,6 +12984,18 @@ main:
     vclt.f32 q1, q1, #0
     bl show
     add r12, r11, #64
+    bl load
+    vclt.f32 q1, q1, #0
+    bl show
+    add r12, r11, #128
+    bl load
+    vclt.f32 q1, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vclt.f32 q1, q1, #0
+    bl show
+    add r12, r11, #192
     bl load
     vclt.f32 q1, q1, #0
     bl show
@@ -11506,6 +13011,18 @@ main:
     bl load
     vcle.f32 q1, q1, #0
     bl show
+    add r12, r11, #128
+    bl load
+    vcle.f32 q1, q1, #0
+    bl show
+    add r12, r11, #160
+    bl load
+    vcle.f32 q1, q1, #0
+    bl show
+    add r12, r11, #192
+    bl load
+    vcle.f32 q1, q1, #0
+    bl show
     add r12, r11, #0
     bl load
     vabs.f32 q1, q1
@@ -11515,6 +13032,18 @@ main:
     vabs.f32 q1, q1
     bl show
     add r12, r11, #64
+    bl load
+    vabs.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vabs.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vabs.f32 q1, q1
+    bl show
+    add r12, r11, #192
     bl load
     vabs.f32 q1, q1
     bl show
@@ -11530,6 +13059,18 @@ main:
     bl load
     vneg.f32 q1, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vneg.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vneg.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vneg.f32 q1, q1
+    bl show
     add r12, r11, #0
     bl load
     vrintn.f32 q1, q1
@@ -11539,6 +13080,18 @@ main:
     vrintn.f32 q1, q1
     bl show
     add r12, r11, #64
+    bl load
+    vrintn.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintn.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintn.f32 q1, q1
+    bl show
+    add r12, r11, #192
     bl load
     vrintn.f32 q1, q1
     bl show
@@ -11554,6 +13107,18 @@ main:
     bl load
     vrinta.f32 q1, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vrinta.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrinta.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vrinta.f32 q1, q1
+    bl show
     add r12, r11, #0
     bl load
     vrintm.f32 q1, q1
@@ -11563,6 +13128,18 @@ main:
     vrintm.f32 q1, q1
     bl show
     add r12, r11, #64
+    bl load
+    vrintm.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintm.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintm.f32 q1, q1
+    bl show
+    add r12, r11, #192
     bl load
     vrintm.f32 q1, q1
     bl show
@@ -11578,6 +13155,18 @@ main:
     bl load
     vrintp.f32 q1, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vrintp.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintp.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vrintp.f32 q1, q1
+    bl show
     add r12, r11, #0
     bl load
     vrintz.f32 q1, q1
@@ -11587,6 +13176,18 @@ main:
     vrintz.f32 q1, q1
     bl show
     add r12, r11, #64
+    bl load
+    vrintz.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrintz.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintz.f32 q1, q1
+    bl show
+    add r12, r11, #192
     bl load
     vrintz.f32 q1, q1
     bl show
@@ -11602,6 +13203,18 @@ main:
     bl load
     vrintx.f32 q1, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vrintx.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrintx.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vrintx.f32 q1, q1
+    bl show
     add r12, r11, #0
     bl load
     vcvt.s32.f32 q1, q1
@@ -11611,6 +13224,18 @@ main:
     vcvt.s32.f32 q1, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvt.s32.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.s32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.s32.f32 q1, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvt.s32.f32 q1, q1
     bl show
@@ -11626,6 +13251,18 @@ main:
     bl load
     vcvta.s32.f32 q1, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vcvta.s32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvta.s32.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvta.s32.f32 q1, q1
+    bl show
     add r12, r11, #0
     bl load
     vcvtn.s32.f32 q1, q1
@@ -11638,45 +13275,93 @@ main:
     bl load
     vcvtn.s32.f32 q1, q1
     bl show
-    add r12, r11, #0
+    add r12, r11, #128
     bl load
-    vcvtm.s32.f32 q1, q1
+    vcvtn.s32.f32 q1, q1
     bl show
-    add r12, r11, #32
+    add r12, r11, #160
     bl load
-    vcvtm.s32.f32 q1, q1
+    vcvtn.s32.f32 q1, q1
     bl show
-    add r12, r11, #64
+    add r12, r11, #192
     bl load
-    vcvtm.s32.f32 q1, q1
-    bl show
-    add r12, r11, #0
-    bl load
-    vcvtp.s32.f32 q1, q1
-    bl show
-    add r12, r11, #32
-    bl load
-    vcvtp.s32.f32 q1, q1
-    bl show
-    add r12, r11, #64
-    bl load
-    vcvtp.s32.f32 q1, q1
+    vcvtn.s32.f32 q1, q1
     bl show
     add r12, r11, #0
     bl load
-    vcvt.s32.f32 q1, q1, #5
+    vcvtm.s32.f32 q1, q1
     bl show
     b 2f
     .ltorg
 2:
     add r12, r11, #32
     bl load
+    vcvtm.s32.f32 q1, q1
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtm.s32.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtm.s32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtm.s32.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtm.s32.f32 q1, q1
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvtp.s32.f32 q1, q1
+    bl show
+    add r12, r11, #32
+    bl load
+    vcvtp.s32.f32 q1, q1
+    bl show
+    add r12, r11, #64
+    bl load
+    vcvtp.s32.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtp.s32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtp.s32.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvtp.s32.f32 q1, q1
+    bl show
+    add r12, r11, #0
+    bl load
+    vcvt.s32.f32 q1, q1, #5
+    bl show
+    add r12, r11, #32
+    bl load
     vcvt.s32.f32 q1, q1, #5
     bl show
     add r12, r11, #64
     bl load
     vcvt.s32.f32 q1, q1, #5
     bl show
+    add r12, r11, #128
+    bl load
+    vcvt.s32.f32 q1, q1, #5
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.s32.f32 q1, q1, #5
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvt.s32.f32 q1, q1, #5
+    bl show
     add r12, r10, #0
     bl load
     vcvt.f32.s32 q1, q1
@@ -11713,6 +13398,18 @@ main:
     bl load
     vcvt.u32.f32 q1, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vcvt.u32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.u32.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvt.u32.f32 q1, q1
+    bl show
     add r12, r11, #0
     bl load
     vcvta.u32.f32 q1, q1
@@ -11725,6 +13422,18 @@ main:
     bl load
     vcvta.u32.f32 q1, q1
     bl show
+    add r12, r11, #128
+    bl load
+    vcvta.u32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvta.u32.f32 q1, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vcvta.u32.f32 q1, q1
+    bl show
     add r12, r11, #0
     bl load
     vcvtn.u32.f32 q1, q1
@@ -11734,6 +13443,18 @@ main:
     vcvtn.u32.f32 q1, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvtn.u32.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtn.u32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtn.u32.f32 q1, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvtn.u32.f32 q1, q1
     bl show
@@ -11746,6 +13467,18 @@ main:
     vcvtm.u32.f32 q1, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvtm.u32.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtm.u32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtm.u32.f32 q1, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvtm.u32.f32 q1, q1
     bl show
@@ -11758,6 +13491,18 @@ main:
     vcvtp.u32.f32 q1, q1
     bl show
     add r12, r11, #64
+    bl load
+    vcvtp.u32.f32 q1, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvtp.u32.f32 q1, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvtp.u32.f32 q1, q1
+    bl show
+    add r12, r11, #192
     bl load
     vcvtp.u32.f32 q1, q1
     bl show
@@ -11770,6 +13515,18 @@ main:
     vcvt.u32.f32 q1, q1, #5
     bl show
     add r12, r11, #64
+    bl load
+    vcvt.u32.f32 q1, q1, #5
+    bl show
+    add r12, r11, #128
+    bl load
+    vcvt.u32.f32 q1, q1, #5
+    bl show
+    add r12, r11, #160
+    bl load
+    vcvt.u32.f32 q1, q1, #5
+    bl show
+    add r12, r11, #192
     bl load
     vcvt.u32.f32 q1, q1, #5
     bl show
@@ -11856,142 +13613,142 @@ main:
     add r12, r10, #64
     bl load
     vshl.i8 q1, q1, #7
-    bl show
-    add r12, r10, #0
-    bl load
-    vsli.8 q1, q1, #7
-    bl show
-    add r12, r10, #32
-    bl load
-    vsli.8 q1, q1, #7
-    bl show
-    add r12, r10, #64
-    bl load
-    vsli.8 q1, q1, #7
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.s8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.s8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.s8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.s8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.s8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.s8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vsra.s8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.s8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.s8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.s8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.s8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.s8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.u8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.u8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.u8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.u8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.u8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.u8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vsra.u8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.u8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.u8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.u8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.u8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.u8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vsri.8 q1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vsri.8 q1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vsri.8 q1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.s8 q1, q1, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.s8 q1, q1, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.s8 q1, q1, #5
     bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #0
+    bl load
+    vsli.8 q1, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vsli.8 q1, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vsli.8 q1, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.s8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.s8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.s8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.s8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.s8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.s8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vsra.s8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.s8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.s8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.s8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.s8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.s8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.u8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.u8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.u8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.u8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.u8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.u8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vsra.u8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.u8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.u8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.u8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.u8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.u8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vsri.8 q1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vsri.8 q1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vsri.8 q1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.s8 q1, q1, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.s8 q1, q1, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.s8 q1, q1, #5
+    bl show
     add r12, r10, #0
     bl load
     vrshr.s8 q1, q1, #5
@@ -12180,6 +13937,9 @@ main:
     bl load
     vrsra.u8 q1, q1, #8
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vrsra.u8 q1, q1, #8
@@ -12312,9 +14072,6 @@ main:
     bl load
     vrsra.s16 q1, q1, #1
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vrsra.s16 q1, q1, #1
@@ -12503,6 +14260,9 @@ main:
     bl load
     vrshr.s16 q1, q1, #16
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vrshr.s16 q1, q1, #16
@@ -12635,9 +14395,6 @@ main:
     bl load
     vsli.32 q1, q1, #3
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vsli.32 q1, q1, #3
@@ -12826,141 +14583,141 @@ main:
     bl load
     vrsra.s32 q1, q1, #5
     bl show
-    add r12, r10, #0
-    bl load
-    vshr.u32 q1, q1, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.u32 q1, q1, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.u32 q1, q1, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.u32 q1, q1, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.u32 q1, q1, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.u32 q1, q1, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vsra.u32 q1, q1, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.u32 q1, q1, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.u32 q1, q1, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.u32 q1, q1, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.u32 q1, q1, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.u32 q1, q1, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vsri.32 q1, q1, #5
-    bl show
-    add r12, r10, #32
-    bl load
-    vsri.32 q1, q1, #5
-    bl show
-    add r12, r10, #64
-    bl load
-    vsri.32 q1, q1, #5
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.s32 q1, q1, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.s32 q1, q1, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.s32 q1, q1, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.s32 q1, q1, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.s32 q1, q1, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.s32 q1, q1, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vsra.s32 q1, q1, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vsra.s32 q1, q1, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vsra.s32 q1, q1, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vrsra.s32 q1, q1, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vrsra.s32 q1, q1, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vrsra.s32 q1, q1, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vshr.u32 q1, q1, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vshr.u32 q1, q1, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vshr.u32 q1, q1, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshr.u32 q1, q1, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshr.u32 q1, q1, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshr.u32 q1, q1, #32
-    bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #0
+    bl load
+    vshr.u32 q1, q1, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.u32 q1, q1, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.u32 q1, q1, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.u32 q1, q1, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.u32 q1, q1, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.u32 q1, q1, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vsra.u32 q1, q1, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.u32 q1, q1, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.u32 q1, q1, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.u32 q1, q1, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.u32 q1, q1, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.u32 q1, q1, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vsri.32 q1, q1, #5
+    bl show
+    add r12, r10, #32
+    bl load
+    vsri.32 q1, q1, #5
+    bl show
+    add r12, r10, #64
+    bl load
+    vsri.32 q1, q1, #5
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.s32 q1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.s32 q1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.s32 q1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.s32 q1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.s32 q1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.s32 q1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vsra.s32 q1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vsra.s32 q1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vsra.s32 q1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsra.s32 q1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsra.s32 q1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsra.s32 q1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vshr.u32 q1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vshr.u32 q1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vshr.u32 q1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshr.u32 q1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshr.u32 q1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshr.u32 q1, q1, #32
+    bl show
     add r12, r10, #0
     bl load
     vsra.u32 q1, q1, #32
@@ -13149,6 +14906,9 @@ main:
     bl load
     vsra.u64 q1, q1, #1
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vsra.u64 q1, q1, #1
@@ -13281,9 +15041,6 @@ main:
     bl load
     vsri.64 q1, q1, #5
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vsri.64 q1, q1, #5
@@ -13472,6 +15229,9 @@ main:
     bl load
     vtrn.32 q0, q1
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vtrn.32 q0, q1
@@ -13604,9 +15364,6 @@ main:
     bl load
     vsubl.s8 q0, d3, d4
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vsubl.s8 q0, d3, d4
@@ -13795,141 +15552,141 @@ main:
     bl load
     vmlsl.s16 q0, d3, d4
     bl show
-    add r12, r10, #0
-    bl load
-    vabdl.s16 q0, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vabdl.s16 q0, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vabdl.s16 q0, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vabal.s16 q0, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vabal.s16 q0, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vabal.s16 q0, d3, d4
-    bl show
-    add r12, r10, #0
-    bl load
-    vaddw.s16 q1, q0, d5
-    bl show
-    add r12, r10, #32
-    bl load
-    vaddw.s16 q1, q0, d5
-    bl show
-    add r12, r10, #64
-    bl load
-    vaddw.s16 q1, q0, d5
-    bl show
-    add r12, r10, #0
-    bl load
-    vsubw.s16 q1, q0, d5
-    bl show
-    add r12, r10, #32
-    bl load
-    vsubw.s16 q1, q0, d5
-    bl show
-    add r12, r10, #64
-    bl load
-    vsubw.s16 q1, q0, d5
-    bl show
-    add r12, r10, #0
-    bl load
-    vmovl.s16 q0, d3
-    bl show
-    add r12, r10, #32
-    bl load
-    vmovl.s16 q0, d3
-    bl show
-    add r12, r10, #64
-    bl load
-    vmovl.s16 q0, d3
-    bl show
-    add r12, r10, #0
-    bl load
-    vshll.s16 q1, d2, #3
-    bl show
-    add r12, r10, #32
-    bl load
-    vshll.s16 q1, d2, #3
-    bl show
-    add r12, r10, #64
-    bl load
-    vshll.s16 q1, d2, #3
-    bl show
-    add r12, r10, #0
-    bl load
-    vqmovn.s32 d1, q1
-    bl show
-    add r12, r10, #32
-    bl load
-    vqmovn.s32 d1, q1
-    bl show
-    add r12, r10, #64
-    bl load
-    vqmovn.s32 d1, q1
-    bl show
-    add r12, r10, #0
-    bl load
-    vmull.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #32
-    bl load
-    vmull.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #64
-    bl load
-    vmull.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #0
-    bl load
-    vmlal.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #32
-    bl load
-    vmlal.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #64
-    bl load
-    vmlal.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #0
-    bl load
-    vmlsl.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #32
-    bl load
-    vmlsl.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #64
-    bl load
-    vmlsl.s16 q0, d5, d3[1]
-    bl show
-    add r12, r10, #0
-    bl load
-    vaddl.s32 q0, d3, d4
-    bl show
-    add r12, r10, #32
-    bl load
-    vaddl.s32 q0, d3, d4
-    bl show
-    add r12, r10, #64
-    bl load
-    vaddl.s32 q0, d3, d4
-    bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #0
+    bl load
+    vabdl.s16 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vabdl.s16 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vabdl.s16 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vabal.s16 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vabal.s16 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vabal.s16 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vaddw.s16 q1, q0, d5
+    bl show
+    add r12, r10, #32
+    bl load
+    vaddw.s16 q1, q0, d5
+    bl show
+    add r12, r10, #64
+    bl load
+    vaddw.s16 q1, q0, d5
+    bl show
+    add r12, r10, #0
+    bl load
+    vsubw.s16 q1, q0, d5
+    bl show
+    add r12, r10, #32
+    bl load
+    vsubw.s16 q1, q0, d5
+    bl show
+    add r12, r10, #64
+    bl load
+    vsubw.s16 q1, q0, d5
+    bl show
+    add r12, r10, #0
+    bl load
+    vmovl.s16 q0, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vmovl.s16 q0, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vmovl.s16 q0, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vshll.s16 q1, d2, #3
+    bl show
+    add r12, r10, #32
+    bl load
+    vshll.s16 q1, d2, #3
+    bl show
+    add r12, r10, #64
+    bl load
+    vshll.s16 q1, d2, #3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqmovn.s32 d1, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqmovn.s32 d1, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqmovn.s32 d1, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vmull.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vmull.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vmull.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vmlal.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vmlal.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vmlal.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vmlsl.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vmlsl.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vmlsl.s16 q0, d5, d3[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vaddl.s32 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vaddl.s32 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vaddl.s32 q0, d3, d4
+    bl show
     add r12, r10, #0
     bl load
     vsubl.s32 q0, d3, d4
@@ -14118,6 +15875,9 @@ main:
     bl load
     vsubl.u8 q0, d3, d4
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vsubl.u8 q0, d3, d4
@@ -14250,9 +16010,6 @@ main:
     bl load
     vaddl.u16 q0, d3, d4
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vaddl.u16 q0, d3, d4
@@ -14441,6 +16198,9 @@ main:
     bl load
     vsubl.u32 q0, d3, d4
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vsubl.u32 q0, d3, d4
@@ -14573,9 +16333,6 @@ main:
     bl load
     vmull.u32 q0, d5, d3[1]
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #32
     bl load
     vmull.u32 q0, d5, d3[1]
@@ -14764,141 +16521,141 @@ main:
     bl load
     vshrn.i32 d1, q1, #16
     bl show
-    add r12, r10, #0
-    bl load
-    vrshrn.i32 d1, q1, #16
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshrn.i32 d1, q1, #16
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshrn.i32 d1, q1, #16
-    bl show
-    add r12, r10, #0
-    bl load
-    vshll.i32 q1, d2, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vshll.i32 q1, d2, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vshll.i32 q1, d2, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vmovn.i64 d3, q0
-    bl show
-    add r12, r10, #32
-    bl load
-    vmovn.i64 d3, q0
-    bl show
-    add r12, r10, #64
-    bl load
-    vmovn.i64 d3, q0
-    bl show
-    add r12, r10, #0
-    bl load
-    vqmovun.s64 d0, q1
-    bl show
-    add r12, r10, #32
-    bl load
-    vqmovun.s64 d0, q1
-    bl show
-    add r12, r10, #64
-    bl load
-    vqmovun.s64 d0, q1
-    bl show
-    add r12, r10, #0
-    bl load
-    vshrn.i64 d1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vshrn.i64 d1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vshrn.i64 d1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshrn.i64 d1, q1, #1
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshrn.i64 d1, q1, #1
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshrn.i64 d1, q1, #1
-    bl show
-    add r12, r10, #0
-    bl load
-    vshrn.i64 d1, q1, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vshrn.i64 d1, q1, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vshrn.i64 d1, q1, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vrshrn.i64 d1, q1, #32
-    bl show
-    add r12, r10, #32
-    bl load
-    vrshrn.i64 d1, q1, #32
-    bl show
-    add r12, r10, #64
-    bl load
-    vrshrn.i64 d1, q1, #32
-    bl show
-    add r12, r10, #0
-    bl load
-    vmul.i16 q0, q1, d4[1]
-    bl show
-    add r12, r10, #32
-    bl load
-    vmul.i16 q0, q1, d4[1]
-    bl show
-    add r12, r10, #64
-    bl load
-    vmul.i16 q0, q1, d4[1]
-    bl show
-    add r12, r10, #0
-    bl load
-    vmul.i16 d1, d3, d0[0]
-    bl show
-    add r12, r10, #32
-    bl load
-    vmul.i16 d1, d3, d0[0]
-    bl show
-    add r12, r10, #64
-    bl load
-    vmul.i16 d1, d3, d0[0]
-    bl show
-    add r12, r10, #0
-    bl load
-    vmla.i16 q0, q1, d4[1]
-    bl show
-    add r12, r10, #32
-    bl load
-    vmla.i16 q0, q1, d4[1]
-    bl show
-    add r12, r10, #64
-    bl load
-    vmla.i16 q0, q1, d4[1]
-    bl show
     b 2f
     .ltorg
 2:
+    add r12, r10, #0
+    bl load
+    vrshrn.i32 d1, q1, #16
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshrn.i32 d1, q1, #16
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshrn.i32 d1, q1, #16
+    bl show
+    add r12, r10, #0
+    bl load
+    vshll.i32 q1, d2, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vshll.i32 q1, d2, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vshll.i32 q1, d2, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vmovn.i64 d3, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vmovn.i64 d3, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vmovn.i64 d3, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqmovun.s64 d0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqmovun.s64 d0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqmovun.s64 d0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vshrn.i64 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vshrn.i64 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vshrn.i64 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshrn.i64 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshrn.i64 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshrn.i64 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vshrn.i64 d1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vshrn.i64 d1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vshrn.i64 d1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vrshrn.i64 d1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vrshrn.i64 d1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vrshrn.i64 d1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vmul.i16 q0, q1, d4[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vmul.i16 q0, q1, d4[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vmul.i16 q0, q1, d4[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vmul.i16 d1, d3, d0[0]
+    bl show
+    add r12, r10, #32
+    bl load
+    vmul.i16 d1, d3, d0[0]
+    bl show
+    add r12, r10, #64
+    bl load
+    vmul.i16 d1, d3, d0[0]
+    bl show
+    add r12, r10, #0
+    bl load
+    vmla.i16 q0, q1, d4[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vmla.i16 q0, q1, d4[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vmla.i16 q0, q1, d4[1]
+    bl show
     add r12, r10, #0
     bl load
     vmla.i16 d1, d3, d0[0]
@@ -15016,6 +16773,18 @@ main:
     vmul.f32 q0, q1, d4[1]
     bl show
     add r12, r11, #64
+    bl load
+    vmul.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #128
+    bl load
+    vmul.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #160
+    bl load
+    vmul.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #192
     bl load
     vmul.f32 q0, q1, d4[1]
     bl show
@@ -15028,6 +16797,18 @@ main:
     vmul.f32 d1, d3, d0[0]
     bl show
     add r12, r11, #64
+    bl load
+    vmul.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #128
+    bl load
+    vmul.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #160
+    bl load
+    vmul.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #192
     bl load
     vmul.f32 d1, d3, d0[0]
     bl show
@@ -15040,6 +16821,18 @@ main:
     vmla.f32 q0, q1, d4[1]
     bl show
     add r12, r11, #64
+    bl load
+    vmla.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #128
+    bl load
+    vmla.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #160
+    bl load
+    vmla.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #192
     bl load
     vmla.f32 q0, q1, d4[1]
     bl show
@@ -15051,7 +16844,22 @@ main:
     bl load
     vmla.f32 d1, d3, d0[0]
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r11, #64
+    bl load
+    vmla.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #128
+    bl load
+    vmla.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #160
+    bl load
+    vmla.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #192
     bl load
     vmla.f32 d1, d3, d0[0]
     bl show
@@ -15064,6 +16872,18 @@ main:
     vmls.f32 q0, q1, d4[1]
     bl show
     add r12, r11, #64
+    bl load
+    vmls.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #128
+    bl load
+    vmls.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #160
+    bl load
+    vmls.f32 q0, q1, d4[1]
+    bl show
+    add r12, r11, #192
     bl load
     vmls.f32 q0, q1, d4[1]
     bl show
@@ -15076,6 +16896,18 @@ main:
     vmls.f32 d1, d3, d0[0]
     bl show
     add r12, r11, #64
+    bl load
+    vmls.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #128
+    bl load
+    vmls.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #160
+    bl load
+    vmls.f32 d1, d3, d0[0]
+    bl show
+    add r12, r11, #192
     bl load
     vmls.f32 d1, d3, d0[0]
     bl show
@@ -15277,9 +17109,6 @@ main:
     vand d6, d6, d4
     vtbx.8 d1, {d2-d5}, d6
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vmov.i8 d6, #15
@@ -15394,15 +17223,18 @@ main:
     bl load
     vadd.i32 q0, q1
     bl show
-    add r12, r11, #0
+    add r12, r10, #0
     bl load
     vmul.f32 d1, d2
     bl show
-    add r12, r11, #32
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #32
     bl load
     vmul.f32 d1, d2
     bl show
-    add r12, r11, #64
+    add r12, r10, #64
     bl load
     vmul.f32 d1, d2
     bl show
@@ -15643,171 +17475,171 @@ main:
     sub r6, r5, r7
     vmov.32 d3[1], r6
     bl show
+    add r12, r10, #32
+    bl load
+    vld1.8 {d0[5]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld1.8 {d0[5]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld1.8 {d0[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld1.8 {d0[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld1.8 {d0[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld1.16 {d1}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld1.16 {d1}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld1.16 {d1}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vst1.16 {d1}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst1.16 {d1}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst1.16 {d1}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld1.16 {d0, d1}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld1.16 {d0, d1}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld1.16 {d0, d1}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vst1.16 {d0, d1}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst1.16 {d0, d1}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst1.16 {d0, d1}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld1.16 {d1-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #32
+    bl load
+    vld1.16 {d1-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #64
+    bl load
+    vld1.16 {d1-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #0
+    bl load
+    vst1.16 {d1-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst1.16 {d1-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst1.16 {d1-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld1.16 {d0-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #32
+    bl load
+    vld1.16 {d0-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #64
+    bl load
+    vld1.16 {d0-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #0
+    bl load
+    vst1.16 {d0-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst1.16 {d0-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst1.16 {d0-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
     b 2f
     .ltorg
 2:
-    add r12, r10, #32
-    bl load
-    vld1.8 {d0[5]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld1.8 {d0[5]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld1.8 {d0[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld1.8 {d0[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld1.8 {d0[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld1.16 {d1}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld1.16 {d1}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld1.16 {d1}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vst1.16 {d1}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst1.16 {d1}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst1.16 {d1}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld1.16 {d0, d1}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld1.16 {d0, d1}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld1.16 {d0, d1}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vst1.16 {d0, d1}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst1.16 {d0, d1}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst1.16 {d0, d1}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld1.16 {d1-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #32
-    bl load
-    vld1.16 {d1-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #64
-    bl load
-    vld1.16 {d1-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #0
-    bl load
-    vst1.16 {d1-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst1.16 {d1-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst1.16 {d1-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld1.16 {d0-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #32
-    bl load
-    vld1.16 {d0-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #64
-    bl load
-    vld1.16 {d0-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #0
-    bl load
-    vst1.16 {d0-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst1.16 {d0-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst1.16 {d0-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
     add r12, r10, #0
     bl load
     vld1.16 {d0[3]}, [r5]
@@ -16075,9 +17907,6 @@ main:
     vst1.32 {d0[1]}, [r8]
     vldm r8, {d0-d3}
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #0
     bl load
     vld1.32 {d0[1]}, [r5], r9
@@ -16237,6 +18066,9 @@ main:
     sub r6, r5, r7
     nop
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #64
     bl load
     vld1.64 {d1-d3}, [r5]!
@@ -16504,9 +18336,6 @@ main:
     sub r6, r5, r7
     eor r4, r4, r6
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #64
     bl load
     vld2.8 {d0[], d1[]}, [r5]!
@@ -16662,6 +18491,9 @@ main:
     vst2.16 {d0[3], d1[3]}, [r8]
     vldm r8, {d0-d3}
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vst2.16 {d0[3], d1[3]}, [r8]
@@ -16934,161 +18766,161 @@ main:
     bl load
     vld2.32 {d0[1], d2[1]}, [r5]
     bl show
+    add r12, r10, #32
+    bl load
+    vld2.32 {d0[1], d2[1]}, [r5]
+    bl show
+    add r12, r10, #64
+    bl load
+    vld2.32 {d0[1], d2[1]}, [r5]
+    bl show
+    add r12, r10, #0
+    bl load
+    vst2.32 {d0[1], d2[1]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst2.32 {d0[1], d2[1]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst2.32 {d0[1], d2[1]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld2.32 {d0[1], d2[1]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld2.32 {d0[1], d2[1]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld2.32 {d0[1], d2[1]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld2.32 {d0[], d1[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld2.32 {d0[], d1[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld2.32 {d0[], d1[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld3.8 {d0-d2}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #32
+    bl load
+    vld3.8 {d0-d2}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #64
+    bl load
+    vld3.8 {d0-d2}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #0
+    bl load
+    vst3.8 {d0-d2}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst3.8 {d0-d2}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst3.8 {d0-d2}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld3.8 {d0, d2, d4}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld3.8 {d0, d2, d4}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld3.8 {d0, d2, d4}, [r5]!
+    sub r6, r5, r7
+    vmov.32 d3[0], r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vst3.8 {d0, d2, d4}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst3.8 {d0, d2, d4}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst3.8 {d0, d2, d4}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld3.8 {d0[5], d1[5], d2[5]}, [r5]
+    bl show
+    add r12, r10, #32
+    bl load
+    vld3.8 {d0[5], d1[5], d2[5]}, [r5]
+    bl show
+    add r12, r10, #64
+    bl load
+    vld3.8 {d0[5], d1[5], d2[5]}, [r5]
+    bl show
+    add r12, r10, #0
+    bl load
+    vst3.8 {d0[5], d1[5], d2[5]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst3.8 {d0[5], d1[5], d2[5]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst3.8 {d0[5], d1[5], d2[5]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
     b 2f
     .ltorg
 2:
-    add r12, r10, #32
-    bl load
-    vld2.32 {d0[1], d2[1]}, [r5]
-    bl show
-    add r12, r10, #64
-    bl load
-    vld2.32 {d0[1], d2[1]}, [r5]
-    bl show
-    add r12, r10, #0
-    bl load
-    vst2.32 {d0[1], d2[1]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst2.32 {d0[1], d2[1]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst2.32 {d0[1], d2[1]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld2.32 {d0[1], d2[1]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld2.32 {d0[1], d2[1]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld2.32 {d0[1], d2[1]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld2.32 {d0[], d1[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld2.32 {d0[], d1[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld2.32 {d0[], d1[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld3.8 {d0-d2}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #32
-    bl load
-    vld3.8 {d0-d2}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #64
-    bl load
-    vld3.8 {d0-d2}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #0
-    bl load
-    vst3.8 {d0-d2}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst3.8 {d0-d2}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst3.8 {d0-d2}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld3.8 {d0, d2, d4}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld3.8 {d0, d2, d4}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld3.8 {d0, d2, d4}, [r5]!
-    sub r6, r5, r7
-    vmov.32 d3[0], r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vst3.8 {d0, d2, d4}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst3.8 {d0, d2, d4}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst3.8 {d0, d2, d4}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld3.8 {d0[5], d1[5], d2[5]}, [r5]
-    bl show
-    add r12, r10, #32
-    bl load
-    vld3.8 {d0[5], d1[5], d2[5]}, [r5]
-    bl show
-    add r12, r10, #64
-    bl load
-    vld3.8 {d0[5], d1[5], d2[5]}, [r5]
-    bl show
-    add r12, r10, #0
-    bl load
-    vst3.8 {d0[5], d1[5], d2[5]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst3.8 {d0[5], d1[5], d2[5]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst3.8 {d0[5], d1[5], d2[5]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
     add r12, r10, #0
     bl load
     vld3.8 {d0[5], d1[5], d2[5]}, [r5], r9
@@ -17365,9 +19197,6 @@ main:
     vst3.32 {d0, d2, d4}, [r8]!
     vldmdb r8!, {d0-d2}
     bl show
-    b 2f
-    .ltorg
-2:
     add r12, r10, #0
     bl load
     vld3.32 {d0[1], d1[1], d2[1]}, [r5]
@@ -17518,276 +19347,6 @@ main:
     add r12, r10, #32
     bl load
     vld4.8 {d1, d3, d5, d7}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.8 {d1, d3, d5, d7}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #0
-    bl load
-    vst4.8 {d1, d3, d5, d7}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst4.8 {d1, d3, d5, d7}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst4.8 {d1, d3, d5, d7}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5]
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5]
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5]
-    bl show
-    add r12, r10, #0
-    bl load
-    vst4.8 {d0[5], d1[5], d2[5], d3[5]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst4.8 {d0[5], d1[5], d2[5], d3[5]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst4.8 {d0[5], d1[5], d2[5], d3[5]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.8 {d0[], d1[], d2[], d3[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.8 {d0[], d1[], d2[], d3[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.8 {d0[], d1[], d2[], d3[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.16 {d0-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.16 {d0-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.16 {d0-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #0
-    bl load
-    vst4.16 {d0-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst4.16 {d0-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst4.16 {d0-d3}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.16 {d1, d3, d5, d7}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.16 {d1, d3, d5, d7}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.16 {d1, d3, d5, d7}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #0
-    bl load
-    vst4.16 {d1, d3, d5, d7}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst4.16 {d1, d3, d5, d7}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst4.16 {d1, d3, d5, d7}, [r8]!
-    vldmdb r8!, {d0-d2}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5]
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5]
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5]
-    bl show
-    add r12, r10, #0
-    bl load
-    vst4.16 {d0[3], d1[3], d2[3], d3[3]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst4.16 {d0[3], d1[3], d2[3], d3[3]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst4.16 {d0[3], d1[3], d2[3], d3[3]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5]
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5]
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5]
-    bl show
-    add r12, r10, #0
-    bl load
-    vst4.16 {d0[3], d2[3], d4[3], d6[3]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #32
-    bl load
-    vst4.16 {d0[3], d2[3], d4[3], d6[3]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #64
-    bl load
-    vst4.16 {d0[3], d2[3], d4[3], d6[3]}, [r8]
-    vldm r8, {d0-d3}
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5], r9
-    sub r6, r5, r7
-    vmov.32 d3[1], r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.16 {d0[], d1[], d2[], d3[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.16 {d0[], d1[], d2[], d3[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #64
-    bl load
-    vld4.16 {d0[], d1[], d2[], d3[]}, [r5]!
-    sub r6, r5, r7
-    eor r4, r4, r6
-    bl show
-    add r12, r10, #0
-    bl load
-    vld4.32 {d0-d3}, [r5]!
-    sub r6, r5, r7
-    nop
-    bl show
-    add r12, r10, #32
-    bl load
-    vld4.32 {d0-d3}, [r5]!
     sub r6, r5, r7
     nop
     bl show
@@ -17796,6 +19355,276 @@ main:
 2:
     add r12, r10, #64
     bl load
+    vld4.8 {d1, d3, d5, d7}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #0
+    bl load
+    vst4.8 {d1, d3, d5, d7}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst4.8 {d1, d3, d5, d7}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst4.8 {d1, d3, d5, d7}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5]
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5]
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5]
+    bl show
+    add r12, r10, #0
+    bl load
+    vst4.8 {d0[5], d1[5], d2[5], d3[5]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst4.8 {d0[5], d1[5], d2[5], d3[5]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst4.8 {d0[5], d1[5], d2[5], d3[5]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.8 {d0[5], d1[5], d2[5], d3[5]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.8 {d0[], d1[], d2[], d3[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.8 {d0[], d1[], d2[], d3[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.8 {d0[], d1[], d2[], d3[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.16 {d0-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.16 {d0-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.16 {d0-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #0
+    bl load
+    vst4.16 {d0-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst4.16 {d0-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst4.16 {d0-d3}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.16 {d1, d3, d5, d7}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.16 {d1, d3, d5, d7}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.16 {d1, d3, d5, d7}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #0
+    bl load
+    vst4.16 {d1, d3, d5, d7}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst4.16 {d1, d3, d5, d7}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst4.16 {d1, d3, d5, d7}, [r8]!
+    vldmdb r8!, {d0-d2}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5]
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5]
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5]
+    bl show
+    add r12, r10, #0
+    bl load
+    vst4.16 {d0[3], d1[3], d2[3], d3[3]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst4.16 {d0[3], d1[3], d2[3], d3[3]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst4.16 {d0[3], d1[3], d2[3], d3[3]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.16 {d0[3], d1[3], d2[3], d3[3]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5]
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5]
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5]
+    bl show
+    add r12, r10, #0
+    bl load
+    vst4.16 {d0[3], d2[3], d4[3], d6[3]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #32
+    bl load
+    vst4.16 {d0[3], d2[3], d4[3], d6[3]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #64
+    bl load
+    vst4.16 {d0[3], d2[3], d4[3], d6[3]}, [r8]
+    vldm r8, {d0-d3}
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.16 {d0[3], d2[3], d4[3], d6[3]}, [r5], r9
+    sub r6, r5, r7
+    vmov.32 d3[1], r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.16 {d0[], d1[], d2[], d3[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.16 {d0[], d1[], d2[], d3[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #64
+    bl load
+    vld4.16 {d0[], d1[], d2[], d3[]}, [r5]!
+    sub r6, r5, r7
+    eor r4, r4, r6
+    bl show
+    add r12, r10, #0
+    bl load
+    vld4.32 {d0-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #32
+    bl load
+    vld4.32 {d0-d3}, [r5]!
+    sub r6, r5, r7
+    nop
+    bl show
+    add r12, r10, #64
+    bl load
     vld4.32 {d0-d3}, [r5]!
     sub r6, r5, r7
     nop
@@ -17944,6 +19773,9 @@ main:
     sub r6, r5, r7
     eor r4, r4, r6
     bl show
+    b 2f
+    .ltorg
+2:
     add r12, r10, #32
     bl load
     vld4.32 {d0[], d1[], d2[], d3[]}, [r5]!
@@ -17955,6 +19787,3189 @@ main:
     vld4.32 {d0[], d1[], d2[], d3[]}, [r5]!
     sub r6, r5, r7
     eor r4, r4, r6
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.u64 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.u64 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.u64 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.u64 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.u64 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.u64 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.s8 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.s16 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.s32 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.s64 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.u8 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.u16 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.u32 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.u64 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.u64 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.u64 q0, q1, q2
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqdmulh.s16 q0, q1, q2
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #0
+    bl load
+    vqdmulh.s16 q0, q1, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmulh.s16 q0, q1, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmulh.s16 q0, q1, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmulh.s32 q0, q1, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmulh.s32 q0, q1, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmulh.s32 q0, q1, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrdmulh.s16 q0, q1, q2
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrdmulh.s16 q0, q1, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrdmulh.s16 q0, q1, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrdmulh.s16 q0, q1, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrdmulh.s32 q0, q1, q2
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrdmulh.s32 q0, q1, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrdmulh.s32 q0, q1, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrdmulh.s32 q0, q1, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vmul.p8 q0, q1, q2
+    bl show
+    add r12, r10, #32
+    bl load
+    vmul.p8 q0, q1, q2
+    bl show
+    add r12, r10, #64
+    bl load
+    vmul.p8 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vrecps.f32 q0, q1, q2
+    bl show
+    add r12, r11, #32
+    bl load
+    vrecps.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vrecps.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vrecps.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vrecps.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vrecps.f32 q0, q1, q2
+    bl show
+    add r12, r11, #0
+    bl load
+    vrsqrts.f32 q0, q1, q2
+    bl show
+    add r12, r11, #32
+    bl load
+    vrsqrts.f32 q0, q1, q2
+    bl show
+    add r12, r11, #64
+    bl load
+    vrsqrts.f32 q0, q1, q2
+    bl show
+    add r12, r11, #128
+    bl load
+    vrsqrts.f32 q0, q1, q2
+    bl show
+    add r12, r11, #160
+    bl load
+    vrsqrts.f32 q0, q1, q2
+    bl show
+    add r12, r11, #192
+    bl load
+    vrsqrts.f32 q0, q1, q2
+    bl show
+    add r12, r10, #0
+    bl load
+    vqabs.s8 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqabs.s8 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqabs.s8 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqneg.s8 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqneg.s8 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqneg.s8 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqabs.s16 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqabs.s16 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqabs.s16 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqneg.s16 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqneg.s16 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqneg.s16 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqabs.s32 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqabs.s32 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqabs.s32 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqneg.s32 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqneg.s32 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqneg.s32 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrecpe.u32 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrecpe.u32 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrecpe.u32 q0, q1
+    bl show
+    add r12, r11, #0
+    bl load
+    vrecpe.f32 q0, q1
+    bl show
+    add r12, r11, #32
+    bl load
+    vrecpe.f32 q0, q1
+    bl show
+    add r12, r11, #64
+    bl load
+    vrecpe.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrecpe.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrecpe.f32 q0, q1
+    bl show
+    add r12, r11, #192
+    bl load
+    vrecpe.f32 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsqrte.u32 q0, q1
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsqrte.u32 q0, q1
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsqrte.u32 q0, q1
+    bl show
+    add r12, r11, #0
+    bl load
+    vrsqrte.f32 q0, q1
+    bl show
+    add r12, r11, #32
+    bl load
+    vrsqrte.f32 q0, q1
+    bl show
+    add r12, r11, #64
+    bl load
+    vrsqrte.f32 q0, q1
+    bl show
+    add r12, r11, #128
+    bl load
+    vrsqrte.f32 q0, q1
+    bl show
+    add r12, r11, #160
+    bl load
+    vrsqrte.f32 q0, q1
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r11, #192
+    bl load
+    vrsqrte.f32 q0, q1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s8 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s8 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s8 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u8 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u8 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u8 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s8 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s8 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s8 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s8 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s8 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s8 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u8 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u8 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u8 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s8 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s8 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s8 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s8 q0, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s8 q0, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s8 q0, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u8 q0, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u8 q0, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u8 q0, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s8 q0, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s8 q0, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s8 q0, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s16 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s16 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s16 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u16 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u16 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u16 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s16 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s16 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s16 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s16 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s16 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s16 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u16 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u16 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u16 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s16 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s16 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s16 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s16 q0, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s16 q0, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s16 q0, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u16 q0, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u16 q0, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u16 q0, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s16 q0, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s16 q0, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s16 q0, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s32 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s32 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s32 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u32 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u32 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u32 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s32 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s32 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s32 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s32 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s32 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s32 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u32 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u32 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u32 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s32 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s32 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s32 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s32 q0, q1, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s32 q0, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s32 q0, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u32 q0, q1, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u32 q0, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u32 q0, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s32 q0, q1, #31
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #32
+    bl load
+    vqshlu.s32 q0, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s32 q0, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s64 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s64 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s64 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u64 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u64 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u64 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s64 q0, q1, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s64 q0, q1, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s64 q0, q1, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s64 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s64 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s64 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u64 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u64 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u64 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s64 q0, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s64 q0, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s64 q0, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s64 q0, q1, #63
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s64 q0, q1, #63
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s64 q0, q1, #63
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u64 q0, q1, #63
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u64 q0, q1, #63
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u64 q0, q1, #63
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s64 q0, q1, #63
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s64 q0, q1, #63
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s64 q0, q1, #63
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.s8 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.s8 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.s8 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vrshl.u64 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vrshl.u64 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vrshl.u64 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.s8 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.s8 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.s8 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqshl.u64 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqshl.u64 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqshl.u64 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.s8 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.s8 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.s8 d1, d3, d4
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r11, #256
+    bl load
+    vqrshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.s16 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.s32 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.s64 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.u8 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.u16 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.u32 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrshl.u64 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrshl.u64 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrshl.u64 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmulh.s16 d1, d3, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmulh.s16 d1, d3, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmulh.s16 d1, d3, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmulh.s32 d1, d3, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmulh.s32 d1, d3, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmulh.s32 d1, d3, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrdmulh.s16 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrdmulh.s16 d1, d3, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrdmulh.s16 d1, d3, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrdmulh.s16 d1, d3, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r11, #256
+    bl load
+    vqrdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r11, #288
+    bl load
+    vqrdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r11, #320
+    bl load
+    vqrdmulh.s32 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrdmulh.s32 d1, d3, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrdmulh.s32 d1, d3, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrdmulh.s32 d1, d3, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vmul.p8 d1, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vmul.p8 d1, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vmul.p8 d1, d3, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vrecps.f32 d1, d3, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vrecps.f32 d1, d3, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vrecps.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vrecps.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vrecps.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vrecps.f32 d1, d3, d4
+    bl show
+    add r12, r11, #0
+    bl load
+    vrsqrts.f32 d1, d3, d4
+    bl show
+    add r12, r11, #32
+    bl load
+    vrsqrts.f32 d1, d3, d4
+    bl show
+    add r12, r11, #64
+    bl load
+    vrsqrts.f32 d1, d3, d4
+    bl show
+    add r12, r11, #128
+    bl load
+    vrsqrts.f32 d1, d3, d4
+    bl show
+    add r12, r11, #160
+    bl load
+    vrsqrts.f32 d1, d3, d4
+    bl show
+    add r12, r11, #192
+    bl load
+    vrsqrts.f32 d1, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqabs.s8 d1, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqabs.s8 d1, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqabs.s8 d1, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqneg.s8 d1, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqneg.s8 d1, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqneg.s8 d1, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqabs.s16 d1, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqabs.s16 d1, d3
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #64
+    bl load
+    vqabs.s16 d1, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqneg.s16 d1, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqneg.s16 d1, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqneg.s16 d1, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqabs.s32 d1, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqabs.s32 d1, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqabs.s32 d1, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqneg.s32 d1, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqneg.s32 d1, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqneg.s32 d1, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vrecpe.u32 d1, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vrecpe.u32 d1, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vrecpe.u32 d1, d3
+    bl show
+    add r12, r11, #0
+    bl load
+    vrecpe.f32 d1, d3
+    bl show
+    add r12, r11, #32
+    bl load
+    vrecpe.f32 d1, d3
+    bl show
+    add r12, r11, #64
+    bl load
+    vrecpe.f32 d1, d3
+    bl show
+    add r12, r11, #128
+    bl load
+    vrecpe.f32 d1, d3
+    bl show
+    add r12, r11, #160
+    bl load
+    vrecpe.f32 d1, d3
+    bl show
+    add r12, r11, #192
+    bl load
+    vrecpe.f32 d1, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsqrte.u32 d1, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsqrte.u32 d1, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsqrte.u32 d1, d3
+    bl show
+    add r12, r11, #0
+    bl load
+    vrsqrte.f32 d1, d3
+    bl show
+    add r12, r11, #32
+    bl load
+    vrsqrte.f32 d1, d3
+    bl show
+    add r12, r11, #64
+    bl load
+    vrsqrte.f32 d1, d3
+    bl show
+    add r12, r11, #128
+    bl load
+    vrsqrte.f32 d1, d3
+    bl show
+    add r12, r11, #160
+    bl load
+    vrsqrte.f32 d1, d3
+    bl show
+    add r12, r11, #192
+    bl load
+    vrsqrte.f32 d1, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s8 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s8 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s8 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u8 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u8 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u8 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s8 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s8 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s8 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s8 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s8 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s8 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u8 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u8 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u8 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s8 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s8 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s8 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s8 d1, d3, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s8 d1, d3, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s8 d1, d3, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u8 d1, d3, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u8 d1, d3, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u8 d1, d3, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s8 d1, d3, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s8 d1, d3, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s8 d1, d3, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s16 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s16 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s16 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u16 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u16 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u16 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s16 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s16 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s16 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s16 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s16 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s16 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u16 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u16 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u16 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s16 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s16 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s16 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s16 d1, d3, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s16 d1, d3, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s16 d1, d3, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u16 d1, d3, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u16 d1, d3, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u16 d1, d3, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s16 d1, d3, #15
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #32
+    bl load
+    vqshlu.s16 d1, d3, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s16 d1, d3, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s32 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s32 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s32 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u32 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u32 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u32 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s32 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s32 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s32 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s32 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s32 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s32 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u32 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u32 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u32 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s32 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s32 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s32 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s32 d1, d3, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s32 d1, d3, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s32 d1, d3, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u32 d1, d3, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u32 d1, d3, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u32 d1, d3, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s32 d1, d3, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s32 d1, d3, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s32 d1, d3, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s64 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s64 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s64 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u64 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u64 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u64 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s64 d1, d3, #0
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s64 d1, d3, #0
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s64 d1, d3, #0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s64 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s64 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s64 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u64 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u64 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u64 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s64 d1, d3, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s64 d1, d3, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s64 d1, d3, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.s64 d1, d3, #63
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.s64 d1, d3, #63
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.s64 d1, d3, #63
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshl.u64 d1, d3, #63
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshl.u64 d1, d3, #63
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshl.u64 d1, d3, #63
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshlu.s64 d1, d3, #63
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshlu.s64 d1, d3, #63
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshlu.s64 d1, d3, #63
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmull.s16 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmull.s16 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmull.s16 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmull.s16 q0, d3, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmull.s16 q0, d3, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmull.s16 q0, d3, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmull.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmull.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmull.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlal.s16 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlal.s16 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlal.s16 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlal.s16 q0, d3, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlal.s16 q0, d3, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlal.s16 q0, d3, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlal.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlal.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlal.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlsl.s16 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlsl.s16 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlsl.s16 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlsl.s16 q0, d3, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlsl.s16 q0, d3, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlsl.s16 q0, d3, d3
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #0
+    bl load
+    vqdmlsl.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlsl.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlsl.s16 q1, d5, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmull.s32 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmull.s32 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmull.s32 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmull.s32 q0, d3, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmull.s32 q0, d3, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmull.s32 q0, d3, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmull.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmull.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmull.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlal.s32 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlal.s32 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlal.s32 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlal.s32 q0, d3, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlal.s32 q0, d3, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlal.s32 q0, d3, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlal.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlal.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlal.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlsl.s32 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlsl.s32 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlsl.s32 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlsl.s32 q0, d3, d3
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlsl.s32 q0, d3, d3
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlsl.s32 q0, d3, d3
+    bl show
+    add r12, r10, #0
+    bl load
+    vqdmlsl.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #32
+    bl load
+    vqdmlsl.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #64
+    bl load
+    vqdmlsl.s32 q1, d5, d2[1]
+    bl show
+    add r12, r10, #0
+    bl load
+    vmull.p8 q0, d3, d4
+    bl show
+    add r12, r10, #32
+    bl load
+    vmull.p8 q0, d3, d4
+    bl show
+    add r12, r10, #64
+    bl load
+    vmull.p8 q0, d3, d4
+    bl show
+    add r12, r10, #0
+    bl load
+    vaddhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vaddhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vaddhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vsubhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vsubhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vsubhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vraddhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vraddhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vraddhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsubhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsubhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsubhn.i16 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s16 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s16 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s16 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u16 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u16 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u16 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s16 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s16 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s16 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u16 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u16 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u16 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s16 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrun.s16 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s16 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s16 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s16 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrun.s16 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s16 d1, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s16 d1, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s16 d1, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u16 d1, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u16 d1, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u16 d1, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s16 d1, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s16 d1, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s16 d1, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u16 d1, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u16 d1, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u16 d1, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s16 d1, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrun.s16 d1, q1, #7
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s16 d1, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s16 d1, q1, #7
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s16 d1, q1, #7
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #64
+    bl load
+    vqrshrun.s16 d1, q1, #7
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s16 d1, q1, #8
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s16 d1, q1, #8
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s16 d1, q1, #8
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u16 d1, q1, #8
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u16 d1, q1, #8
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u16 d1, q1, #8
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s16 d1, q1, #8
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s16 d1, q1, #8
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s16 d1, q1, #8
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u16 d1, q1, #8
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u16 d1, q1, #8
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u16 d1, q1, #8
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s16 d1, q1, #8
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrun.s16 d1, q1, #8
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s16 d1, q1, #8
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s16 d1, q1, #8
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s16 d1, q1, #8
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrun.s16 d1, q1, #8
+    bl show
+    add r12, r10, #0
+    bl load
+    vaddhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vaddhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vaddhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vsubhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vsubhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vsubhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vraddhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vraddhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vraddhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsubhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsubhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsubhn.i32 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s32 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s32 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s32 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u32 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u32 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u32 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s32 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s32 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s32 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u32 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u32 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u32 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s32 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrun.s32 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s32 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s32 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s32 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrun.s32 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s32 d1, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s32 d1, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s32 d1, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u32 d1, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u32 d1, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u32 d1, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s32 d1, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s32 d1, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s32 d1, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u32 d1, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u32 d1, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u32 d1, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s32 d1, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrun.s32 d1, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s32 d1, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s32 d1, q1, #15
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s32 d1, q1, #15
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrun.s32 d1, q1, #15
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s32 d1, q1, #16
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s32 d1, q1, #16
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s32 d1, q1, #16
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u32 d1, q1, #16
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u32 d1, q1, #16
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u32 d1, q1, #16
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s32 d1, q1, #16
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s32 d1, q1, #16
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s32 d1, q1, #16
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u32 d1, q1, #16
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u32 d1, q1, #16
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u32 d1, q1, #16
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s32 d1, q1, #16
+    bl show
+    b 2f
+    .ltorg
+2:
+    add r12, r10, #32
+    bl load
+    vqshrun.s32 d1, q1, #16
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s32 d1, q1, #16
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s32 d1, q1, #16
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s32 d1, q1, #16
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrun.s32 d1, q1, #16
+    bl show
+    add r12, r10, #0
+    bl load
+    vaddhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vaddhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vaddhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vsubhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vsubhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vsubhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vraddhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vraddhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vraddhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vrsubhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #32
+    bl load
+    vrsubhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #64
+    bl load
+    vrsubhn.i64 d1, q1, q0
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s64 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s64 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s64 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u64 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u64 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u64 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s64 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s64 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s64 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u64 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u64 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u64 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s64 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrun.s64 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s64 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s64 d1, q1, #1
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s64 d1, q1, #1
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrun.s64 d1, q1, #1
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s64 d1, q1, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s64 d1, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s64 d1, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u64 d1, q1, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u64 d1, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u64 d1, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s64 d1, q1, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s64 d1, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s64 d1, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u64 d1, q1, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u64 d1, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u64 d1, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s64 d1, q1, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrun.s64 d1, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s64 d1, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s64 d1, q1, #31
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s64 d1, q1, #31
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrun.s64 d1, q1, #31
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.s64 d1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.s64 d1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.s64 d1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrn.u64 d1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrn.u64 d1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrn.u64 d1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.s64 d1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.s64 d1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.s64 d1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrn.u64 d1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrn.u64 d1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrn.u64 d1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vqshrun.s64 d1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vqshrun.s64 d1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vqshrun.s64 d1, q1, #32
+    bl show
+    add r12, r10, #0
+    bl load
+    vqrshrun.s64 d1, q1, #32
+    bl show
+    add r12, r10, #32
+    bl load
+    vqrshrun.s64 d1, q1, #32
+    bl show
+    add r12, r10, #64
+    bl load
+    vqrshrun.s64 d1, q1, #32
     bl show
     mov r0, #0
     vpop {d8-d15}

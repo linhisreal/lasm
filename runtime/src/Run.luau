@@ -2,6 +2,7 @@
 local Float = require("./Float")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
+local RiscvFloat = require("./RiscvFloat")
 local Simd = require("./Simd")
 local Memory = require("./Memory")
 local Syscalls = require("./Syscalls")
@@ -134,7 +135,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		return us % 4294967296, us // 4294967296
 	end
 	local blocks = program.blocks(regs, mem, sys, {
-		Float = Float,
+		Float = if program.arch == "riscv32" then RiscvFloat else Float,
 		Int32 = Int32,
 		Int64 = Int64,
 		Simd = Simd,

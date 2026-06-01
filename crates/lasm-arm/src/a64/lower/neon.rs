@@ -159,6 +159,7 @@ impl Lowerer<'_> {
                 self.elementwise(base, ops)?
             }
             "sqshl" | "uqshl" | "sqshlu" => self.saturating_shift(base, ops)?,
+            "sqrdmlah" | "sqrdmlsh" => self.doubled_high_add(base, ops)?,
             "pmul" | "pmull" => self.polynomial(base, high, ops)?,
             "urecpe" | "ursqrte" => self.integer_estimate(base, ops)?,
             b if ESTIMATES.contains(&b) => self.estimate(b, ops)?,

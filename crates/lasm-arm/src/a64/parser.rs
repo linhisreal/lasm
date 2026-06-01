@@ -2,6 +2,7 @@ use lasm_ir::Diagnostic;
 
 use super::lexer::{Tok, Token, lex};
 use crate::common::Isa;
+use crate::common::cond::Cond;
 
 pub use lasm_asm::{Arg, Expr};
 
@@ -504,7 +505,7 @@ impl Parser<'_> {
             let (operands, cols) = self.list(Self::operand)?;
             (
                 ItemKind::Instr(Instruction {
-                    mnemonic: name.to_ascii_lowercase(),
+                    mnemonic: self.mnemonic(&name),
                     operands,
                 }),
                 cols,
@@ -717,6 +718,17 @@ impl Parser<'_> {
         match &self.tokens.get(colon.checked_sub(1)?)?.tok {
             Tok::Ident(name) => Some(name),
             _ => None,
+        }
+    }
+
+    // GNU `as` also takes A64's `b.ne` as `bne`; `bic` and the rest are not conditions.
+    fn mnemonic(&self, name: &str) -> String {
+        let name = name.to_ascii_lowercase();
+        match name.strip_prefix('b') {
+            Some(cond) if self.isa == Isa::A64 && Cond::parse(cond).is_some() => {
+                format!("b.{cond}")
+            }
+            _ => name,
         }
     }
 

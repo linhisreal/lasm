@@ -360,7 +360,7 @@ fn reports_unknown_and_missing() {
     );
     let err = super::compile("main:\n    b nowhere\n").unwrap_err();
     assert!(err.message.contains("nowhere"), "{}", err.message);
-    let err = super::compile("main:\n    sqrdmlah v0.4s, v1.4s, v2.4s\n").unwrap_err();
+    let err = super::compile("main:\n    sm3partw1 v0.4s, v1.4s, v2.4s\n").unwrap_err();
     assert!(err.message.contains("not supported yet"), "{}", err.message);
 }
 
@@ -685,4 +685,19 @@ fn lse_atomics_read_modify_write() {
         ),
         pack(0, 15)
     );
+}
+
+#[test]
+fn a_branch_takes_its_condition_without_a_dot() {
+    let src = "
+main:
+    mov w0, #3
+    mov w1, #0
+1:  add w1, w1, #2
+    subs w0, w0, #1
+    bne 1b
+    mov w0, w1
+    ret
+";
+    assert_eq!(run(src).unwrap().exit, 6);
 }

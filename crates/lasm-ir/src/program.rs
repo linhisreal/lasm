@@ -1,4 +1,4 @@
-use crate::{Addr, Arch, Block, Reg};
+use crate::{Addr, Arch, Block, DATA_BASE, Reg, TEXT_BASE};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SlotKind {
@@ -59,6 +59,18 @@ pub struct Program {
     pub exit: Reg,
     /// The slot a debug build keeps the flags in, and each bit's name from bit 0.
     pub flags: Option<(Reg, &'static [&'static str])>,
+}
+
+impl Program {
+    /// Where the code is: past [`TEXT_BASE`], or inside the data image if its layout is a real one.
+    pub fn text(&self) -> std::ops::Range<Addr> {
+        match self.sources.first() {
+            Some(first) if first.addr < TEXT_BASE => {
+                first.addr..DATA_BASE + self.data.len() as Addr
+            }
+            _ => TEXT_BASE..TEXT_BASE + 4 * self.sources.len() as Addr,
+        }
+    }
 }
 
 /// A source line as a comment shows it: trimmed, with runs of whitespace as one space.

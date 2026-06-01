@@ -33,13 +33,15 @@ pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'st
         0
     };
     let bss_end = image + program.bss_size - tls;
-    let mut out = vec![(
-        "text",
-        TEXT_BASE,
-        TEXT_BASE + 4 * program.sources.len() as Addr,
-        "code; not in memory",
-    )];
-    out.push(("data", DATA_BASE, data_end, ""));
+    let text = program.text();
+    let mut out = Vec::new();
+    if text.start < TEXT_BASE {
+        out.push(("data", DATA_BASE, text.start, ""));
+        out.push(("text", text.start, text.end, "code and its literals"));
+    } else {
+        out.push(("text", text.start, text.end, "code; not in memory"));
+        out.push(("data", DATA_BASE, data_end, ""));
+    }
     if let Some(r) = ro_range {
         out.push(("rodata", r.start, r.end, "read-only"));
     }
@@ -251,6 +253,19 @@ mod tests {
             &[7, 0, 0, 0],
         );
         assert!(!out.contains("^ y"), "{out}");
+    }
+
+    #[test]
+    fn native_text_is_shown_inside_the_data_image() {
+        let program = lasm_arm::a32::compile(
+            ".thumb\nmain:\n ldr r0, [pc, #0]\n bx lr\n .word 7\n.data\nx: .word 1\n",
+        )
+        .unwrap();
+        let out = data(&dump(&program));
+        assert!(
+            out.contains("text    0x00001004\u{2013}0x0000100b"),
+            "{out}"
+        );
     }
 
     #[test]

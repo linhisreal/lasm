@@ -13,12 +13,18 @@ use crate::common::Isa;
 pub(crate) struct Layout {
     pub(crate) symbols: HashMap<String, Addr>,
     pub(crate) block_starts: HashSet<Addr>,
+    /// Each item's address in .text; for an item elsewhere, where .text had got to.
+    pub(crate) addresses: Vec<Addr>,
 }
 
-pub(crate) fn layout(items: &[Item], isa: Isa) -> (Layout, Vec<Diagnostic>) {
+/// `sizes` holds each .text item's length when .text is part of the data image.
+pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
     let mut symbols = HashMap::new();
     let mut text_labels = Vec::new();
+    // Labels whose code hasn't come yet; the ones before data in .text are dropped.
+    let mut named = Vec::new();
+    let mut addresses = Vec::with_capacity(items.len());
     let mut bss_labels: Vec<(String, u32)> = Vec::new();
     let mut block_starts = HashSet::new();
     let mut data = Vec::new();
@@ -27,11 +33,16 @@ pub(crate) fn layout(items: &[Item], isa: Isa) -> (Layout, Vec<Diagnostic>) {
     let mut pc = TEXT_BASE;
     let mut aliases: Vec<(&Item, String, Expr)> = Vec::new();
 
-    for item in items {
+    for (index, item) in items.iter().enumerate() {
         if or_next!(problems, sections.apply(item)) {
             continue;
         }
         let section = sections.current;
+        if sizes.is_some() && section == Section::Text {
+            pc = DATA_BASE + data.len() as Addr;
+        }
+        addresses.resize(index, pc);
+        addresses.push(pc);
         let defined = |name: &str, symbols: &HashMap<String, Addr>, bss: &[(String, u32)]| {
             symbols.contains_key(name) || bss.iter().any(|(n, _)| n == name)
         };
@@ -46,7 +57,7 @@ pub(crate) fn layout(items: &[Item], isa: Isa) -> (Layout, Vec<Diagnostic>) {
                 match section {
                     Section::Text => {
                         symbols.insert(name.clone(), pc);
-                        text_labels.push(pc);
+                        named.push(pc);
                     }
                     Section::Data | Section::Rodata => {
                         symbols.insert(name.clone(), DATA_BASE + data.len() as Addr);
@@ -86,6 +97,17 @@ pub(crate) fn layout(items: &[Item], isa: Isa) -> (Layout, Vec<Diagnostic>) {
                     continue;
                 }
                 match section {
+                    Section::Text if sizes.is_some() => {
+                        if crate::a32::native::is_data(name) {
+                            named.clear();
+                        }
+                        let bytes = sizes.map_or(0, |s| s[index]);
+                        let zero = &|_: &_| Ok(0);
+                        or_next!(
+                            problems,
+                            native_directive(item, name, args, &mut data, bytes, zero)
+                        )
+                    }
                     Section::Text => or_next!(problems, text_directive(&DIALECT, item, name)),
                     Section::Data | Section::Rodata => {
                         let zero = &|_: &_| Ok(0);
@@ -102,10 +124,15 @@ pub(crate) fn layout(items: &[Item], isa: Isa) -> (Layout, Vec<Diagnostic>) {
                 }
             }
             ItemKind::Instr(instr) => {
+                text_labels.append(&mut named);
+                let bytes = sizes.map_or(4, |s| s[index]);
                 if ends_block(instr, isa) {
-                    block_starts.insert(pc + 4);
+                    block_starts.insert(pc + bytes);
                 }
-                pc += 4;
+                pc += bytes;
+                if sizes.is_some() && section == Section::Text {
+                    data.resize(data.len() + bytes as usize, 0);
+                }
             }
         }
     }
@@ -145,14 +172,32 @@ pub(crate) fn layout(items: &[Item], isa: Isa) -> (Layout, Vec<Diagnostic>) {
             break;
         }
     }
+    text_labels.append(&mut named);
     block_starts.extend(text_labels);
     (
         Layout {
             symbols,
             block_starts,
+            addresses,
         },
         problems,
     )
+}
+
+/// A directive in a .text that is part of the data image.
+pub(crate) fn native_directive(
+    item: &Item,
+    name: &str,
+    args: &[Arg],
+    data: &mut Vec<u8>,
+    bytes: u32,
+    resolve: &dyn Fn(&Expr) -> Result<i64, String>,
+) -> Result<(), Diagnostic> {
+    if matches!(name, ".align" | ".balign" | ".p2align") {
+        data.resize(data.len() + bytes as usize, 0);
+        return Ok(());
+    }
+    data_directive(&DIALECT, item, name, args, data, resolve)
 }
 
 pub(crate) fn is_alias(name: &str) -> bool {

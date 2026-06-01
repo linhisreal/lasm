@@ -19,6 +19,10 @@ pub const ZR: u8 = 31;
 pub const SP: u8 = 32;
 /// The A32 `pc`, which reads as the instruction's address plus 8.
 pub const PC: u8 = 33;
+/// The label of the global offset table, which A32's PIC code measures from.
+pub(crate) const GOT: &str = "_GLOBAL_OFFSET_TABLE_";
+/// What a symbol's name ends in when it stands for its slot in the GOT.
+pub(crate) const GOT_SLOT: &str = "(GOT)";
 
 /// A general register: `n` is 0 to 30, [`ZR`] or [`SP`]; `wide` for the `x` name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -313,7 +317,7 @@ fn looks_like_register(name: &str) -> bool {
 
 fn shift_named(name: &str) -> Option<Shift> {
     Some(match name.to_ascii_lowercase().as_str() {
-        "lsl" => Shift::Lsl,
+        "lsl" | "asl" => Shift::Lsl,
         "lsr" => Shift::Lsr,
         "asr" => Shift::Asr,
         "ror" => Shift::Ror,
@@ -469,14 +473,20 @@ impl Parser<'_> {
         if let Some(directive) = name.strip_prefix('.')
             && (SKIPPED.contains(&directive) || directive.starts_with("cfi_"))
         {
-            while self.next().tok != Tok::End {}
+            // Only the names matter: a branch to a global symbol is always long, for one.
+            let named = matches!(directive, "globl" | "global" | "weak" | "arch" | "cpu");
+            let mut args = Vec::new();
+            loop {
+                match &self.next().tok {
+                    Tok::End => break,
+                    Tok::Ident(word) if named => args.push(Arg::Word(word.clone())),
+                    _ => {}
+                }
+            }
             items.push(Item {
                 line: token.line,
                 col: token.col,
-                kind: ItemKind::Directive {
-                    name,
-                    args: Vec::new(),
-                },
+                kind: ItemKind::Directive { name, args },
                 operand_cols: Vec::new(),
             });
             return Ok(());
@@ -637,6 +647,9 @@ impl Parser<'_> {
                         return Err(bad());
                     }
                     *slot = Some(name);
+                    if sign == 1 && self.isa == Isa::A32 && self.peek().tok == Tok::LParen {
+                        self.relocated(&mut expr)?;
+                    }
                 }
                 _ => return Err(bad()),
             }
@@ -648,6 +661,63 @@ impl Parser<'_> {
             self.pos += 1;
         }
         Ok(expr)
+    }
+
+    // What follows `name` in `name(GOT)`: an A32 relocation, as an expression on the GOT's labels.
+    fn relocated(&mut self, expr: &mut Expr) -> Result<(), Diagnostic> {
+        let (at, name) = (self.pos + 1, expr.sym.clone().unwrap_or_default());
+        let kind = match self.peek_at(1) {
+            Some(Tok::Ident(kind)) => kind.to_ascii_uppercase(),
+            _ => String::new(),
+        };
+        self.pos += 2;
+        self.expect(Tok::RParen, "`)`")?;
+        let slot = Some(format!("{name}{GOT_SLOT}"));
+        let table = Some(GOT.to_string());
+        (expr.sym, expr.minus) = match kind.as_str() {
+            "PLT" | "TARGET1" => return Ok(()),
+            "GOT" => (slot, table),
+            "GOTOFF" => (expr.sym.take(), table),
+            "GOT_PREL" => {
+                let tokens = self.tokens[self.pos..].iter().map(|t| &t.tok);
+                // Clang's `-((.LPC0+8)-.Ltmp0)`, where `.Ltmp0` is this very line.
+                let addend: Vec<&Tok> = tokens.take(11).collect();
+                match addend.as_slice() {
+                    [
+                        Tok::Minus,
+                        Tok::LParen,
+                        Tok::LParen,
+                        Tok::Ident(pc),
+                        Tok::Plus,
+                        Tok::Int(ahead),
+                        Tok::RParen,
+                        Tok::Minus,
+                        Tok::Ident(here),
+                        Tok::RParen,
+                        Tok::End,
+                    ] if self.last_label() == Some(here) => {
+                        expr.offset = expr.offset.wrapping_sub(*ahead);
+                        let pc = pc.clone();
+                        self.pos += 10;
+                        (slot, Some(pc))
+                    }
+                    _ => (slot, Some(".".into())),
+                }
+            }
+            _ => {
+                self.pos = at;
+                return Err(self.error(format!("relocation `({kind})` is not supported")));
+            }
+        };
+        Ok(())
+    }
+
+    fn last_label(&self) -> Option<&String> {
+        let colon = (self.tokens[..self.pos].iter()).rposition(|t| t.tok == Tok::Colon)?;
+        match &self.tokens.get(colon.checked_sub(1)?)?.tok {
+            Tok::Ident(name) => Some(name),
+            _ => None,
+        }
     }
 
     fn operand(&mut self) -> Result<Operand, Diagnostic> {
@@ -999,6 +1069,14 @@ impl Parser<'_> {
             }
             Tok::Ident(name) => {
                 self.pos += 1;
+                // Calls through the PLT reach the function itself: there is no dynamic linker.
+                if self.isa == Isa::A32
+                    && self.peek().tok == Tok::LParen
+                    && matches!(self.peek_at(1), Some(Tok::Ident(s)) if s.eq_ignore_ascii_case("plt"))
+                {
+                    self.pos += 2;
+                    self.expect(Tok::RParen, "`)`")?;
+                }
                 let offset = self.offset()?;
                 Ok(Operand::Sym(name, offset))
             }

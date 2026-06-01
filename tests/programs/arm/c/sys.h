@@ -24,3 +24,14 @@ static inline void print_num(unsigned long long v)
     } while (v);
     print(buf + i, 24 - i);
 }
+
+#ifndef __clang__
+static inline unsigned reverse_bits(unsigned x)
+{
+    unsigned r = 0;
+    for (int i = 0; i < 32; i++)
+        r = r << 1 | (x >> i & 1);
+    return r;
+}
+#define __builtin_bitreverse32 reverse_bits
+#endif

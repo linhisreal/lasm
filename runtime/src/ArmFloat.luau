@@ -11,7 +11,7 @@ local SIGN = 0x80000000
 local QUIET64, QUIET32 = 0x80000, 0x400000
 local DEFAULT_NAN32, DEFAULT_NAN = 0x7FC00000, 0x4000
 local IE, DE, ZE, OE, UE, PE = 1, 2, 4, 8, 16, 32
-local FTZ, DAZ, NUMBER = 4, 8, 64
+local FTZ, DAZ, NO_INEXACT, NUMBER = 4, 8, 32, 64
 
 local function isNan64(lo: number, hi: number): boolean
 	local top = bit32.band(hi, 0x7FFFFFFF)
@@ -442,9 +442,200 @@ local function estimate64(root: boolean)
 	end
 end
 
+-- Half precision. The value of an f16 fits an f32, so whatever rounds to a value the operands
+-- already had, or to an integer, goes through the f32 function.
+local FZ16, ALTERNATIVE = 0x10000, 0x8000
+
+-- FZ16 alone flushes f16 operands and results.
+local function word16(word: number?): number?
+	if not word then
+		return nil
+	end
+	local w = bit32.band(word, bit32.bnot(FTZ + DAZ))
+	return if bit32.btest(word, FZ16) then w + FTZ + DAZ else w
+end
+
+local function isNan16(w: number): boolean
+	return bit32.band(w, 0x7FFF) > 0x7C00
+end
+
+local function tiny16(w: number): boolean
+	return bit32.band(w, 0x7C00) == 0 and bit32.band(w, 0x3FF) ~= 0
+end
+
+local function flushed16(w: number, word: number?): number
+	return if word and bit32.btest(word, DAZ) and tiny16(w) then bit32.band(w, 0x8000) else w
+end
+
+-- The f32 of the same value; a NaN keeps its payload and stays signaling.
+local function lifted(w: number): number
+	local size = bit32.band(w, 0x7FFF)
+	local sign = (w - size) * 0x10000
+	if size >= 0x7C00 then
+		return sign + 0x7F800000 + (size - 0x7C00) * 0x2000
+	elseif size >= 0x400 then
+		return sign + (size + 0x1C000) * 0x2000
+	end
+	buffer.writef32(scratch, 0, size * 2 ^ -24)
+	return sign + buffer.readu32(scratch, 0)
+end
+
+-- The f16 of an f32 that has one.
+local function lowered(w: number): number
+	local size = bit32.band(w, 0x7FFFFFFF)
+	local sign = (w - size) / 0x10000
+	if size >= 0x7F800000 then
+		return sign + 0x7C00 + (size - 0x7F800000) // 0x2000
+	elseif size >= 0x38800000 then
+		return sign + size // 0x2000 - 0x1C000
+	end
+	buffer.writeu32(scratch, 0, size)
+	return sign + buffer.readf32(scratch, 0) * 2 ^ 24
+end
+
+local function chosen16(ws: { number }, word: number?): number
+	local up: { number } = {}
+	for i, w in ws do
+		up[i] = lifted(w)
+	end
+	return lowered(chosen32(up, word))
+end
+
+-- Unlike the wider formats, an operand that FZ16 flushes raises nothing.
+local function raised16(flags: number, word: number?): number
+	return raised(flags, word, false)
+end
+
+local function binary16(
+	f: (number, number, number?) -> (number, number)
+): (number, number, number?) -> (number, number)
+	return function(a, b, given)
+		local word = if quick(given) then nil else word16(given)
+		local w, flags = f(a, b, before(word))
+		if isNan16(w) then
+			w = chosen16({ a, b }, given)
+		end
+		return w, raised16(flags, word)
+	end
+end
+
+local function sqrt16(a: number, given: number?): (number, number)
+	local word = if quick(given) then nil else word16(given)
+	local w, flags = Float.sqrt16(a, before(word))
+	if isNan16(w) then
+		w = chosen16({ a }, given)
+	end
+	return w, raised16(flags, word)
+end
+
+local function fma16(a: number, b: number, c: number, neg: number, given: number?): (number, number)
+	local word = if quick(given) then nil else word16(given)
+	a, b, c = flushed16(a, word), flushed16(b, word), flushed16(c, word)
+	local w, flags = Float.fma16(a, b, c, neg, before(word))
+	if isNan16(w) then
+		-- An f32 can hold everything the choice of NaN and invalid depends on.
+		local nan, invalid = fma32(lifted(a), lifted(b), lifted(c), neg, word)
+		w, flags = lowered(nan), invalid
+	end
+	return w, raised16(flags, word)
+end
+
+-- Runs `f` on the operands as f32, flushed first if FZ16 says so.
+local function lifting(
+	f: (number, number, number?) -> (number, number),
+	back: boolean
+): (number, number, number?) -> (number, number)
+	return function(a, b, given)
+		local word = word16(given)
+		a, b = flushed16(a, word), flushed16(b, word)
+		local r, found = f(lifted(a), lifted(b), word)
+		return if back then lowered(r) else r, found
+	end
+end
+
+local function unary16(
+	f: (number, number?) -> (number, number)
+): (number, number?) -> (number, number)
+	local lift = lifting(function(a: number, _: number, word: number?)
+		return f(a, word)
+	end, true)
+	return function(w, word)
+		return lift(w, 0, word)
+	end
+end
+
+-- Bit 5 marks the first step of a conversion to an integer: FZ16 counts and AHP doesn't.
+local function widen16(w: number, word: number?): (number, number)
+	local size = bit32.band(w, 0x7FFF)
+	if word and bit32.btest(word, NO_INEXACT) then
+		if tiny16(w) and bit32.btest(word, FZ16) then
+			w = bit32.band(w, 0x8000)
+		end
+		word = bit32.band(word, bit32.bnot(ALTERNATIVE))
+	end
+	if size <= 0x7C00 or not isNan16(w) then
+		if size == 0x7C00 and word and bit32.btest(word, ALTERNATIVE) then
+			return (w - size) * 0x10000 + 0x47800000, 0
+		end
+		return lifted(w), 0
+	elseif word and bit32.btest(word, ALTERNATIVE) then
+		return (w - size) * 0x10000 + (size + 0x1C000) * 0x2000, 0
+	end
+	return chosen32({ lifted(w) }, word), if word and not bit32.btest(w, 0x200) then IE else 0
+end
+
+-- A conversion flushes its operand by FZ and never its result.
+local function halving(word: number?): number?
+	return word and bit32.band(word, bit32.bnot(FTZ))
+end
+
+local function halve32(w: number, given: number?): (number, number)
+	local word = halving(given)
+	local r, flags = Float.halve32(w, before(word))
+	if isNan16(r) and isNan32(w) and word and bit32.btest(word, DEFAULT_NAN) then
+		r = 0x7E00
+	end
+	return r, raised(flags, word, tiny32(w))
+end
+
+local function halve64(lo: number, hi: number, given: number?): (number, number)
+	local word = halving(given)
+	local r, flags = Float.halve64(lo, hi, before(word))
+	if isNan16(r) and isNan64(lo, hi) and word and bit32.btest(word, DEFAULT_NAN) then
+		r = 0x7E00
+	end
+	return r, raised(flags, word, tiny64(lo, hi))
+end
+
+local function estimate16(root: boolean)
+	local lift = unary16(estimate32(root))
+	return function(w: number, given: number?): (number, number)
+		local word = word16(given)
+		local size, sign = bit32.band(w, 0x7FFF), bit32.band(w, 0x8000)
+		if not root and size ~= 0 and size < 0x7C00 then
+			if tiny16(w) and word and bit32.btest(word, DAZ) then
+				return sign + 0x7C00, ZE
+			elseif size < 0x100 then
+				return sign + (if toInfinity(word, sign ~= 0) then 0x7C00 else 0x7BFF),
+					if word then OE + PE else 0
+			elseif size >= 0x7400 and word and bit32.btest(word, FTZ) then
+				return sign, UE
+			end
+		end
+		return lift(w, given)
+	end
+end
+
 local ArmFloat = table.clone(Float) :: typeof(Float) & {
 	rcp64: (number, number, number?) -> (number, number, number),
 	rsqrt64: (number, number, number?) -> (number, number, number),
+	min16: (number, number, number?) -> (number, number),
+	max16: (number, number, number?) -> (number, number),
+	compare16: (number, number, number?) -> (number, number),
+	integral16: (number, number?) -> (number, number),
+	widen16: (number, number?) -> (number, number),
+	rcp16: (number, number?) -> (number, number),
+	rsqrt16: (number, number?) -> (number, number),
 }
 ArmFloat.rcp32, ArmFloat.rsqrt32 = estimate32(false), estimate32(true)
 ArmFloat.rcp64, ArmFloat.rsqrt64 = estimate64(false), estimate64(true)
@@ -461,5 +652,22 @@ ArmFloat.round64, ArmFloat.round32 = toInt64(Float.round64), toInt32(Float.round
 ArmFloat.widen32, ArmFloat.narrow64 = widen32, narrow64
 ArmFloat.min64, ArmFloat.max64 = pick64(true), pick64(false)
 ArmFloat.min32, ArmFloat.max32 = pick32(true), pick32(false)
+ArmFloat.add16 = binary16(Float.add16)
+ArmFloat.sub16 = binary16(Float.sub16)
+ArmFloat.mul16 = binary16(Float.mul16)
+ArmFloat.div16 = binary16(Float.div16)
+ArmFloat.sqrt16, ArmFloat.fma16 = sqrt16, fma16
+ArmFloat.min16 = lifting(pick32(true), true)
+ArmFloat.max16 = lifting(pick32(false), true)
+function ArmFloat.fromInt16(lo: number, hi: number, bits: number, given: number?): (number, number)
+	local word = word16(given)
+	local w, flags = Float.fromInt16(lo, hi, bits, before(word))
+	return w, raised16(flags, word)
+end
+ArmFloat.compare16 = lifting(compare32, false)
+ArmFloat.integral16 = unary16(unary32(Float.integral32))
+ArmFloat.widen16, ArmFloat.halve32, ArmFloat.halve64 = widen16, halve32, halve64
+ArmFloat.rcp16 = estimate16(false)
+ArmFloat.rsqrt16 = estimate16(true)
 
 return ArmFloat

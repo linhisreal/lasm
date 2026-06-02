@@ -36,5 +36,5 @@ void *memset(void *d, int c, unsigned long n)
 }
 void start(void) { long code = main(); sys3(93, code, 0, 0); }
 C
-    qemu-aarch64 "$native/$name" > "$name.out" || true
+    qemu-aarch64 -cpu max "$native/$name" > "$name.out" || true
 done

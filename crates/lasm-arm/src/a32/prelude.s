@@ -663,6 +663,42 @@ __aeabi_d2f:
     vmov r0, s0
     bx lr
 
+__gnu_h2f_ieee:
+    vmov s0, r0
+    vcvtb.f32.f16 s0, s0
+    vmov r0, s0
+    bx lr
+
+__aeabi_h2f:
+    vmov s0, r0
+    vcvtb.f32.f16 s0, s0
+    vmov r0, s0
+    bx lr
+
+__gnu_f2h_ieee:
+    vmov s0, r0
+    vcvtb.f16.f32 s0, s0
+    vmov.f16 r0, s0
+    bx lr
+
+__aeabi_f2h:
+    vmov s0, r0
+    vcvtb.f16.f32 s0, s0
+    vmov.f16 r0, s0
+    bx lr
+
+__gnu_d2h_ieee:
+    vmov d0, r0, r1
+    vcvtb.f16.f64 s0, d0
+    vmov.f16 r0, s0
+    bx lr
+
+__aeabi_d2h:
+    vmov d0, r0, r1
+    vcvtb.f16.f64 s0, d0
+    vmov.f16 r0, s0
+    bx lr
+
 @ The math functions, in s0/d0 and up; a `.soft` one takes and returns core registers.
 
 sqrt:

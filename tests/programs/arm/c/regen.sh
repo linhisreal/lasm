@@ -32,8 +32,23 @@ __aeabi_ldivmod:
     add sp, sp, #16
     pop {r11, pc}
 S
+half() {
+    arm-linux-gnueabihf-gcc -S -ffreestanding -fno-builtin -fno-stack-protector \
+        -fomit-frame-pointer -ffp-contract=off -mfp16-format=ieee $2 -o "halves-$1.s" halves.c
+}
+half gcc-O0 "-O0 -march=armv8.2-a+fp16+simd -marm"
+half gcc-O2 "-O2 -march=armv8.2-a+fp16+simd -marm"
+half gcc-O3 "-O3 -march=armv8.2-a+fp16+simd -marm"
+half gcc-thumb-Os "-Os -march=armv8.2-a+fp16+simd -mthumb"
+half gcc-v7-O2 "-O2 -march=armv7-a -mfpu=neon-fp16 -marm"
+half gcc-helpers-O2 "-O2 -march=armv7-a -mfpu=neon -marm"
+arm-linux-gnueabihf-gcc -O1 -static -ffreestanding -fno-builtin -fomit-frame-pointer \
+    -march=armv8.2-a+fp16+simd -marm -ffp-contract=off \
+    -o "$native/halves" halves.c
+qemu-arm -cpu max "$native/halves" > halves.out
 for src in *.c; do
     name=${src%.c}
+    [ "$name" = halves ] && continue
     exit_line=$(head -n 1 "$src" | sed -n 's|^// exit: |# exit: |p')
     flags=$(sed -n 's|^// flags: ||p' "$src")
     emit() {

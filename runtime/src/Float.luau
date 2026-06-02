@@ -63,6 +63,33 @@ local function encode32(x: number): number
 	return buffer.readu32(scratch, 0)
 end
 
+local function decode16(w: number): number
+	local field, frac = bit32.extract(w, 10, 5), bit32.band(w, 0x3FF)
+	local x = if field == 0
+		then frac * 2 ^ -24
+		elseif field < 31 then (1024 + frac) * 2 ^ (field - 25)
+		else if frac == 0 then math.huge else 0 / 0
+	return if w >= 0x8000 then -x else x
+end
+
+-- Rounds once to 11 bits, ties to even.
+local function encode16(x: number): number
+	if x ~= x then
+		return 0xFE00
+	end
+	local a = math.abs(x)
+	local w
+	if a >= 65520 then
+		w = 0x7C00
+	elseif a < 2 ^ -14 then
+		w = roundEven(a * 2 ^ 24)
+	else
+		local m, e = math.frexp(a)
+		w = (e + 13) * 1024 + roundEven(m * 2048)
+	end
+	return if negative(x) then w + 0x8000 else w
+end
+
 local function quiet64(lo: number, hi: number): (number, number)
 	return lo, bit32.bor(hi, 0x80000)
 end
@@ -157,6 +184,9 @@ local LIMBS = 6
 type Format = { bits: number, p: number, emin: number, emax: number }
 local F64: Format = { bits = 64, p = 53, emin = -1074, emax = 971 }
 local F32: Format = { bits = 32, p = 24, emin = -149, emax = 104 }
+local F16: Format = { bits = 16, p = 11, emin = -24, emax = 5 }
+-- ARM's alternative half has numbers where IEEE's has infinities and NaNs.
+local ALTERNATIVE: Format = { bits = 16, p = 11, emin = -24, emax = 6 }
 
 type Control = {
 	mode: number,
@@ -217,29 +247,34 @@ type Num = {
 }
 
 local function decode(f: Format, lo: number, hi: number, daz: boolean): Num
-	local wide = f.bits == 64
-	local top = if wide then hi else lo
-	local field = if wide then bit32.extract(hi, 20, 11) else bit32.extract(lo, 23, 8)
-	local frac = if wide then bit32.band(hi, 0xFFFFF) * TWO_32 + lo else bit32.band(lo, 0x7FFFFF)
+	local top, field, frac = lo, 0, 0
+	if f.bits == 64 then
+		top, field, frac = hi, bit32.extract(hi, 20, 11), bit32.band(hi, 0xFFFFF) * TWO_32 + lo
+	elseif f.bits == 32 then
+		field, frac = bit32.extract(lo, 23, 8), bit32.band(lo, 0x7FFFFF)
+	else
+		field, frac = bit32.extract(lo, 10, 5), bit32.band(lo, 0x3FF)
+	end
+	local sign = if f.bits == 16 then 0x8000 else SIGN
 	local special = field == f.emax - f.emin + 2
 	local subnormal = field == 0 and frac ~= 0
 	if subnormal and daz then
 		frac = 0
-		if wide then
+		if f.bits == 64 then
 			lo, hi = 0, bit32.band(hi, SIGN)
 		else
-			lo = bit32.band(lo, SIGN)
+			lo = bit32.band(lo, sign)
 		end
 	end
 	return {
-		neg = top >= SIGN,
+		neg = top >= sign,
 		m = if field == 0 then frac else frac + 2 ^ (f.p - 1),
 		e = f.emin + math.max(field, 1) - 1,
 		inf = special and frac == 0,
 		nan = special and frac ~= 0,
 		snan = special
 			and frac ~= 0
-			and not bit32.btest(top, 2 ^ (f.p - 2 + (if wide then -32 else 0))),
+			and not bit32.btest(top, 2 ^ (f.p - 2 + (if f.bits == 64 then -32 else 0))),
 		denormal = subnormal and not daz,
 		lo = lo,
 		hi = hi,
@@ -251,6 +286,9 @@ local function pack(f: Format, neg: boolean, field: number, q: number): (number,
 	if f.bits == 32 then
 		local w = field * 0x800000 + q
 		return if neg then w + SIGN else w, 0
+	elseif f.bits == 16 then
+		local w = field * 0x400 + q
+		return if neg then w + 0x8000 else w, 0
 	end
 	local hi = field * 0x100000 + q // TWO_32
 	return q % TWO_32, if neg then hi + SIGN else hi
@@ -263,6 +301,8 @@ end
 local function defaultNan(f: Format): (number, number)
 	if f.bits == 32 then
 		return 0xFFC00000, 0
+	elseif f.bits == 16 then
+		return 0xFE00, 0
 	end
 	return 0, 0xFFF80000
 end
@@ -270,6 +310,8 @@ end
 local function quieted(f: Format, n: Num): (number, number)
 	if f.bits == 32 then
 		return quiet32(n.lo), 0
+	elseif f.bits == 16 then
+		return bit32.bor(n.lo, 0x200), 0
 	end
 	return quiet64(n.lo, n.hi)
 end
@@ -1058,6 +1100,106 @@ function Float.fma32(a: number, b: number, z: number, neg: number, word: number?
 	local c = control(word or 0)
 	local x, y = decode(F32, a, 0, c.daz), decode(F32, b, 0, c.daz)
 	return (fma(F32, x, y, decode(F32, z, 0, c.daz), neg, c)), raised(c)
+end
+
+--- Arithmetic on f16, held in the low half of a word. A double keeps every sum, product, quotient
+--- and root exact enough to round once.
+local function binary16(kind: number)
+	return function(a: number, b: number, word: number?): (number, number)
+		local c = control(word or 0)
+		if not word then
+			local r = arithmetic(kind, decode16(a), decode16(b))
+			if r == r then
+				return encode16(r), 0
+			end
+		end
+		return (arith(kind, F16, decode(F16, a, 0, c.daz), decode(F16, b, 0, c.daz), c)), raised(c)
+	end
+end
+
+Float.add16 = binary16(ADD)
+Float.sub16 = binary16(SUB)
+Float.mul16 = binary16(MUL)
+Float.div16 = binary16(DIV)
+
+function Float.sqrt16(w: number, word: number?): (number, number)
+	local r = math.sqrt(decode16(w))
+	if not word and r == r then
+		return encode16(r), 0
+	end
+	local c = control(word or 0)
+	local x = decode(F16, w, 0, c.daz)
+	local nan = nanOf(F16, { x }, c)
+	if nan then
+		return nan, raised(c)
+	end
+	denormals({ x }, c)
+	return (squareRoot(F16, x, c)), raised(c)
+end
+
+function Float.fma16(a: number, b: number, z: number, neg: number, word: number?): (number, number)
+	if not word then
+		local p, q = decode16(a) * decode16(b), decode16(z)
+		p = if bit32.btest(neg, 1) then -p else p
+		q = if bit32.btest(neg, 2) then -q else q
+		local r = p + q
+		-- The product is exact; the sum is too unless the two are far apart.
+		if r - p == q and r - q == p then
+			return encode16(r), 0
+		end
+	end
+	local c = control(word or 0)
+	local x, y = decode(F16, a, 0, c.daz), decode(F16, b, 0, c.daz)
+	return (fma(F16, x, y, decode(F16, z, 0, c.daz), neg, c)), raised(c)
+end
+
+--- `bits` also holds 256 times the number of fraction bits, as one rounding has to do both.
+function Float.fromInt16(lo: number, hi: number, bits: number, word: number?): (number, number)
+	local c = control(word or 0)
+	local neg, mlo, mhi = magnitude(lo, hi, bits % 256)
+	if mlo == 0 and mhi == 0 then
+		return 0, 0
+	end
+	local sum = table.create(LIMBS, 0)
+	sum[1] = mlo % LIMB
+	sum[2] = mlo // LIMB + (mhi % 2 ^ 16) * 256
+	sum[3] = mhi // 2 ^ 16
+	return (round(F16, neg, sum, -(bits // 256), c)), raised(c)
+end
+
+-- With bit 15 of the word the result is ARM's alternative half, where what doesn't fit is invalid.
+local function halve(from: Format, n: Num, c: Control, alternative: boolean): number
+	if not alternative then
+		return (convert(from, F16, n, c))
+	end
+	local top = if n.neg then 0x8000 else 0
+	if n.nan or n.inf then
+		raise(c, IE)
+		return if n.nan then top else top + 0x7FFF
+	end
+	local w = convert(from, ALTERNATIVE, n, c)
+	if bit32.btest(c.flags, OE) then
+		c.flags = IE
+		return top + 0x7FFF
+	end
+	return w
+end
+
+--- Converts an f32 or f64 to f16.
+function Float.halve32(w: number, word: number?): (number, number)
+	if not word and not isNan32(w) then
+		return encode16(decode32(w)), 0
+	end
+	local c = control(word or 0)
+	return halve(F32, decode(F32, w, 0, c.daz), c, bit32.btest(word or 0, 0x8000)), raised(c)
+end
+
+function Float.halve64(lo: number, hi: number, word: number?): (number, number)
+	if not word and not isNan64(lo, hi) then
+		return encode16(decode64(lo, hi)), 0
+	end
+	local c = control(word or 0)
+	return halve(F64, decode(F64, lo, hi, c.daz), c, bit32.btest(word or 0, 0x8000)), raised(c)
 end
 
 return Float

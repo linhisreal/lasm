@@ -547,8 +547,8 @@ local function lifting(
 ): (number, number, number?) -> (number, number)
 	return function(a, b, given)
 		local word = word16(given)
-		a, b = flushed16(a, word), flushed16(b, word)
-		local r, found = f(lifted(a), lifted(b), word)
+		local x, y = lifted(flushed16(a, word)), lifted(flushed16(b, word))
+		local r, found = f(x, y, word)
 		return if back then lowered(r) else r, found
 	end
 end

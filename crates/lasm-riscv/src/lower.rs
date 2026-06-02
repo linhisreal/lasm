@@ -27,6 +27,8 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
         .iter()
         .map(crate::ext::expand_compressed)
         .collect::<Result<_, _>>()?;
+    let user = items.len();
+    let items = link_prelude(items);
     let items = &resolve_local_labels(&items)?;
     let layout = layout(items)?;
     let fcsr = items.iter().any(touches_fcsr);
@@ -35,11 +37,12 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
     let mut section = Section::Text;
     let mut pc = TEXT_BASE;
     let mut builder = BlockBuilder::default();
-    let lines: Vec<&str> = src.lines().collect();
+    let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
+        (src.lines().collect(), PRELUDE.lines().collect());
     let mut sources = Vec::new();
     let mut labels = Vec::new();
 
-    for item in items {
+    for (index, item) in items.iter().enumerate() {
         match &item.kind {
             ItemKind::Label(name) => {
                 if section == Section::Text {
@@ -90,10 +93,21 @@ pub fn lower(items: &[Item], src: &str) -> Result<Program, Diagnostic> {
                 };
                 let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
                 ops.insert(0, Op::Source(sources.len() as u32));
+                let (line, text) = match (index < user, item.line) {
+                    (_, 0) => (0, "prelude: end of .text".to_string()),
+                    (true, line) => {
+                        let text = user_lines.get(line as usize - 1).copied().unwrap_or("");
+                        (line, source_text(text))
+                    }
+                    (false, line) => {
+                        let text = prelude_lines.get(line as usize - 1).copied().unwrap_or("");
+                        (0, format!("prelude: {}", source_text(text)))
+                    }
+                };
                 sources.push(Source {
                     addr: pc,
-                    line: item.line,
-                    text: source_text(lines.get(item.line as usize - 1).copied().unwrap_or("")),
+                    line,
+                    text,
                     note: crate::describe::describe(mnemonic, operands),
                 });
                 builder.push(pc, ops, term);
@@ -141,6 +155,154 @@ fn slots() -> Vec<Slot> {
         kind: SlotKind::Temp,
     }));
     slots
+}
+
+const PRELUDE: &str = include_str!("prelude.s");
+
+// The parser reads a name starting with `.` as a directive, so no source can write this.
+const END_OF_TEXT: &str = ".end_of_text";
+
+// Appends the prelude functions the program reaches but doesn't define.
+fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
+    let hard_float = items.iter().any(uses_float_registers);
+    let mut chunks: Option<HashMap<String, Vec<Item>>> = None;
+    let mut marked = false;
+    loop {
+        let defined: HashSet<&str> = items
+            .iter()
+            .filter_map(|item| match &item.kind {
+                ItemKind::Label(name) => Some(name.as_str()),
+                _ => None,
+            })
+            .collect();
+        let mut wanted: Vec<String> = items
+            .iter()
+            .flat_map(referenced_symbols)
+            .filter(|sym| !defined.contains(sym.as_str()))
+            .cloned()
+            .collect();
+        let chunks = chunks.get_or_insert_with(|| prelude_chunks(hard_float));
+        wanted.retain(|name| chunks.contains_key(name));
+        if wanted.is_empty() {
+            return items;
+        }
+        wanted.sort();
+        wanted.dedup();
+        if !marked {
+            marked = true;
+            items.push(directive_item("text"));
+            items.push(Item {
+                line: 0,
+                col: 0,
+                kind: ItemKind::Instr {
+                    mnemonic: END_OF_TEXT.into(),
+                    operands: Vec::new(),
+                },
+                operand_cols: Vec::new(),
+            });
+        }
+        for name in wanted {
+            if let Some(chunk) = chunks.remove(&name) {
+                let code = chunk
+                    .iter()
+                    .any(|i| matches!(i.kind, ItemKind::Instr { .. }));
+                items.push(directive_item(if code { "text" } else { "data" }));
+                items.extend(chunk);
+            }
+        }
+    }
+}
+
+fn directive_item(name: &str) -> Item {
+    Item {
+        line: 0,
+        col: 0,
+        kind: ItemKind::Directive {
+            name: name.into(),
+            args: Vec::new(),
+        },
+        operand_cols: Vec::new(),
+    }
+}
+
+// A program passes floats in float registers (ilp32d) if it names one or its `.attribute arch`
+// has F or D; the libm functions come in that ABI's form.
+fn uses_float_registers(item: &Item) -> bool {
+    match &item.kind {
+        ItemKind::Instr { operands, .. } => operands.iter().any(|o| matches!(o, Operand::FReg(_))),
+        ItemKind::Directive { name, args } if name == "attribute" => match args.as_slice() {
+            [Operand::Imm(5) | Operand::Sym(..), Operand::Str(arch)] => {
+                let arch = String::from_utf8_lossy(arch).to_ascii_lowercase();
+                let mut parts = arch.split('_');
+                let base = parts.next().unwrap_or("");
+                let letters = base.get(4..).unwrap_or("");
+                let named =
+                    |p: &str| p.starts_with(['f', 'd']) && p[1..].starts_with(char::is_numeric);
+                letters.contains(['f', 'd', 'g']) || parts.any(named)
+            }
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+// Each chunk runs from a global label to the next; `name.ilp32` replaces `name` for programs
+// that pass floats in integer registers.
+fn prelude_chunks(hard_float: bool) -> HashMap<String, Vec<Item>> {
+    let mut chunks: Vec<(String, Vec<Item>)> = Vec::new();
+    for mut item in crate::parser::parse(PRELUDE).expect("the prelude parses") {
+        if let ItemKind::Label(name) = &item.kind
+            && !name.starts_with('.')
+            && !name.starts_with(|c: char| c.is_ascii_digit())
+        {
+            chunks.push((name.clone(), Vec::new()));
+        }
+        if let ItemKind::Instr { mnemonic, .. } = &mut item.kind
+            && let Some(internal) = mnemonic.strip_prefix("__lasm_")
+        {
+            *mnemonic = format!(".{internal}");
+        }
+        if let Some((_, chunk)) = chunks.last_mut() {
+            chunk.push(item);
+        }
+    }
+    chunks.sort_by_key(|(name, _)| name.ends_with(".ilp32"));
+    let mut map = HashMap::new();
+    for (name, mut chunk) in chunks {
+        match name.strip_suffix(".ilp32") {
+            Some(_) if hard_float => {}
+            Some(base) => {
+                chunk[0].kind = ItemKind::Label(base.to_string());
+                map.insert(base.to_string(), chunk);
+            }
+            None => {
+                map.insert(name, chunk);
+            }
+        }
+    }
+    map
+}
+
+fn referenced_symbols(item: &Item) -> Vec<&String> {
+    let operands = match &item.kind {
+        ItemKind::Instr { operands, .. } => operands,
+        ItemKind::Directive { args, .. } => args,
+        ItemKind::Label(_) => return Vec::new(),
+    };
+    operands
+        .iter()
+        .filter_map(|operand| match operand {
+            Operand::Sym(name, _)
+            | Operand::Hi(name, _)
+            | Operand::Lo(name, _)
+            | Operand::PcrelHi(name, _) => Some(name),
+            Operand::Mem { offset, .. } => match offset.as_ref() {
+                Operand::Sym(name, _) | Operand::Lo(name, _) => Some(name),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
 }
 
 // Programs that never read or set the float CSRs round to nearest and skip tracking exceptions.
@@ -364,7 +526,9 @@ fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
 fn ends_block(mnemonic: &str) -> bool {
     matches!(
         mnemonic,
-        "j" | "jal"
+        END_OF_TEXT
+            | "j"
+            | "jal"
             | "jump"
             | "jalr"
             | "jr"
@@ -1023,6 +1187,7 @@ fn lower_instr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Di
                 ctx.value(ops, 1)?,
             ))
         }
+        END_OF_TEXT => Ok((Vec::new(), Some(Terminator::EndOfText))),
         "j" | "tail" | "jump" => {
             ctx.expect_count(ops, &[if mnemonic == "jump" { 2 } else { 1 }])?;
             Ok((vec![], Some(Terminator::Jump(ctx.target(ops, 0)?))))
@@ -1643,6 +1808,51 @@ mod tests {
             let err = code(src).unwrap_err();
             assert!(err.message.contains(needle), "{src}: {}", err.message);
         }
+    }
+
+    #[test]
+    fn prelude_links_what_is_called() {
+        let p = code("main: call memset\nret").unwrap();
+        let labels: Vec<&str> = p.labels.iter().map(|(_, name)| name.as_str()).collect();
+        assert_eq!(labels[..2], ["main", "memset"]);
+        assert!(p.blocks.iter().any(|b| b.term == Terminator::EndOfText));
+        assert!(p.sources.iter().any(|s| s.text.starts_with("prelude: ")));
+        assert_eq!(code("main: ret").unwrap().labels.len(), 1);
+        assert!(code("main: call __lasm_divu64").is_err());
+    }
+
+    #[test]
+    fn prelude_libm_follows_the_float_abi() {
+        let soft = code("main: call sqrt\nret").unwrap();
+        let hard = code("main: fmv.d fa0, fa1\ncall sqrt\nret").unwrap();
+        let attribute = code(".attribute 5, \"rv32i2p1_f2p2_d2p2\"\nmain: call sqrt\nret").unwrap();
+        let sqrt = |p: &lasm_ir::Program| {
+            p.sources
+                .iter()
+                .filter(|s| s.text.starts_with("prelude: ") && s.text != "prelude: end of .text")
+                .map(|s| s.text.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(sqrt(&hard), ["prelude: fsqrt.d fa0, fa0", "prelude: ret"]);
+        assert_eq!(sqrt(&attribute), sqrt(&hard));
+        assert_eq!(sqrt(&soft)[0], "prelude: fmvp.d.x ft0, a0, a1");
+    }
+
+    #[test]
+    fn prelude_divides_with_wide_ops() {
+        let p = code("main: call __divdi3\nret").unwrap();
+        let wide = p
+            .blocks
+            .iter()
+            .flat_map(|b| &b.ops)
+            .find_map(|op| match op {
+                Op::Wide { op, args, .. } => Some((*op, args.clone())),
+                _ => None,
+            });
+        let (op, args) = wide.unwrap();
+        assert_eq!(op, lasm_ir::WideOp::DivS);
+        assert_eq!(args[6], Value::Imm(64));
+        assert_eq!(args[2], args[3]);
     }
 
     #[test]

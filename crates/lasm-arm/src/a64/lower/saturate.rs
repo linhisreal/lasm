@@ -1,9 +1,10 @@
 //! NEON's saturating, rounding, high-half, polynomial and estimate instructions.
 
-use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, SimdOp, Value};
+use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, SimdOp, Value};
 
-use super::float::SIGN;
-use super::neon::{Shape, Source, mask, whole};
+use super::FPCR;
+use super::float::{DE, SIGN};
+use super::neon::{Shape, Source, inverse, mask, whole};
 use super::ops::{Lowerer, Words, ZERO};
 use crate::a64::parser::{Operand, Shift};
 
@@ -11,7 +12,7 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 
 pub(crate) const DOUBLED: &[&str] = &["sqdmull", "sqdmlal", "sqdmlsl"];
 pub(crate) const HIGH_HALF: &[&str] = &["addhn", "subhn", "raddhn", "rsubhn"];
-pub(crate) const ESTIMATES: &[&str] = &["frecpe", "frsqrte", "frecps", "frsqrts"];
+pub(crate) const ESTIMATES: &[&str] = &["frecpe", "frsqrte", "frecpx", "frecps", "frsqrts"];
 
 /// How a shift by a register treats what it drops.
 #[derive(Clone, Copy)]
@@ -30,7 +31,7 @@ fn range(bits: u32, signed: bool) -> (i64, i64) {
 }
 
 impl Lowerer<'_> {
-    /// `x` saturated to a `bits`-wide lane narrower than it is.
+    /// `x` saturated to a `bits`-wide lane narrower than it is, setting QC if it had to be.
     pub(crate) fn saturate_to(
         &mut self,
         x: &[Value],
@@ -38,6 +39,22 @@ impl Lowerer<'_> {
         from_signed: bool,
         to_signed: bool,
     ) -> Value {
+        let r = self.kept_within(x, bits, from_signed, to_signed);
+        if self.tracks {
+            let changed = match *x {
+                [v] => (IrCond::Ne, r, v),
+                _ if to_signed => {
+                    let fits = self.bin(BinOp::Sra, x[0], Value::Imm(31));
+                    (IrCond::Ne, x[1], fits)
+                }
+                _ => (IrCond::Ne, x[1], ZERO),
+            };
+            self.saturates(changed);
+        }
+        r
+    }
+
+    fn kept_within(&mut self, x: &[Value], bits: u32, from_signed: bool, to_signed: bool) -> Value {
         if let [v] = *x {
             if from_signed {
                 let (lo, hi) = range(bits, to_signed);
@@ -77,7 +94,83 @@ impl Lowerer<'_> {
         };
         let both = self.bin(BinOp::And, from_x, from_other);
         let saturated = self.saturated(x, x.len());
+        self.saturates((IrCond::Lt, both, ZERO));
         self.choose((IrCond::Lt, both, ZERO), &saturated, &r)
+    }
+
+    /// `suqadd` and `usqadd`: `x` plus a `y` of the other signedness, saturated as `x` is.
+    pub(crate) fn mixed_add(
+        &mut self,
+        x: &[Value],
+        y: &[Value],
+        bits: u32,
+        y_signed: bool,
+    ) -> Words {
+        if bits < 32 {
+            let sum = self.add(x, y);
+            return vec![self.saturate_to(&sum, bits, true, !y_signed)];
+        }
+        let words = x.len();
+        if y_signed {
+            let r = self.add(x, y);
+            let up = self.less(&r, x, false);
+            let up = self.set(up.0, up.1, up.2);
+            let down = self.less(x, &r, false);
+            let down = self.set(down.0, down.1, down.2);
+            let below = self.negative(y);
+            let wrapped = self.select(below, down, up);
+            let far = self.select(below, ZERO, Value::Imm(u32::MAX));
+            let test = (IrCond::Ne, wrapped, ZERO);
+            self.saturates(test);
+            return self.choose(test, &vec![far; words], &r);
+        }
+        // With the sign bit flipped the sum saturates as an unsigned one.
+        let mut biased = x.to_vec();
+        biased[words - 1] = self.bin(BinOp::Xor, x[words - 1], Value::Imm(SIGN));
+        let mut r = self.add(&biased, y);
+        let over = self.less(&r, &biased, false);
+        self.saturates(over);
+        r = self.choose(over, &vec![Value::Imm(u32::MAX); words], &r);
+        r[words - 1] = self.bin(BinOp::Xor, r[words - 1], Value::Imm(SIGN));
+        r
+    }
+
+    /// `fmulx`: a product where infinity times zero is 2.
+    pub(crate) fn multiply_extended(&mut self, x: &[Value], y: &[Value], bits: u8) -> Words {
+        let words = x.len();
+        let x = self.settled(words, |s| s.flushed(x, bits));
+        let y = self.settled(words, |s| s.flushed(y, bits));
+        let undefined = self.infinity_by_zero(&x, &y, bits);
+        let top = x.len() - 1;
+        let sign = self.bin(BinOp::Xor, x[top], y[top]);
+        let sign = self.bin(BinOp::And, sign, Value::Imm(SIGN));
+        let mut two = vec![ZERO; x.len()];
+        two[top] = self.bin(BinOp::Or, sign, Value::Imm(0x4000_0000));
+        let r = self.fop_unless(undefined, FloatOp::Mul, bits, [x, y].concat());
+        self.choose(undefined, &two, &r)
+    }
+
+    // `frecpx`: 2 to minus the exponent, roughly, with the sign.
+    fn reciprocal_exponent(&mut self, x: &[Value], bits: u8) -> Words {
+        let top = x.len() - 1;
+        let (exponent, unit) = if bits == 64 {
+            (0x7FF0_0000, 0x0010_0000)
+        } else {
+            (0x7F80_0000, 0x0080_0000)
+        };
+        let same = self.fop(FloatOp::Max, bits, [x, x].concat(), Some(0));
+        let sign = self.bin(BinOp::And, x[top], Value::Imm(SIGN));
+        let field = self.bin(BinOp::And, x[top], Value::Imm(exponent));
+        let turned = self.bin(BinOp::Xor, field, Value::Imm(exponent));
+        let least = (IrCond::Eq, field, ZERO);
+        let turned = self.select(least, Value::Imm(exponent - unit), turned);
+        let mut r = vec![ZERO; x.len()];
+        r[top] = self.bin(BinOp::Or, sign, turned);
+        let size = self.bin(BinOp::And, x[top], Value::Imm(!SIGN));
+        let size = [x[..top].to_vec(), vec![size]].concat();
+        let infinity = [vec![ZERO; top], vec![Value::Imm(exponent)]].concat();
+        let nan = self.less(&infinity, &size, false);
+        self.choose(nan, &same, &r)
     }
 
     // Keeps what `f` gives in `words` temps and frees the rest it took.
@@ -99,6 +192,20 @@ impl Lowerer<'_> {
             _ => Some(self.settled(x.len(), |s| s.shift_right_by(x, amount, bits, keep))),
         };
         let left = self.settled(x.len(), |s| s.shift_left_by(x, amount, bits, keep));
+        if self.tracks && keep.saturates {
+            // Saturated exactly when shifting back doesn't give `x`; past the width, unless zero.
+            let kind = if keep.signed { Shift::Asr } else { Shift::Lsr };
+            let changed = self.settled(1, |s| {
+                let back = s.shift_var(kind, &left, amount);
+                let same = s.equal(&back, x);
+                let near = s.set(inverse(same.0), same.1, same.2);
+                let none = s.is_zero(x);
+                let far = s.set(inverse(none.0), none.1, none.2);
+                let left = s.select((IrCond::Geu, amount, Value::Imm(bits)), far, near);
+                vec![s.select((IrCond::Lt, amount, ZERO), ZERO, left)]
+            });
+            self.saturates((IrCond::Ne, changed[0], ZERO));
+        }
         match right {
             Some(right) => self.choose((IrCond::Lt, amount, ZERO), &right, &left),
             None => left,
@@ -158,7 +265,7 @@ impl Lowerer<'_> {
         };
         let near = self.settled(words, |s| {
             if bits < 32 {
-                return vec![s.saturate_to(&left, bits, keep.signed, keep.signed)];
+                return vec![s.kept_within(&left, bits, keep.signed, keep.signed)];
             }
             let again = s.shift_var(kind, &left, amount);
             let same = s.equal(&again, x);
@@ -184,6 +291,7 @@ impl Lowerer<'_> {
             let mut x = s.lane(&a, shape.lane, k, mnemonic != "uqshl");
             if mnemonic == "sqshlu" {
                 let below = s.negative(&x);
+                s.saturates(below);
                 x = s.choose(below, &vec![ZERO; x.len()], &x);
             }
             s.shift_by(&x, amount, shape.bits(), keep)
@@ -203,6 +311,7 @@ impl Lowerer<'_> {
             };
             let r = self.bin(BinOp::Sra, p, Value::Imm(15));
             let top = Value::Imm(0x7FFF);
+            self.saturates((IrCond::Gt, r, top));
             return self.select((IrCond::Gt, r, top), top, r);
         }
         let mut p = vec![lo, self.bin(BinOp::Mulh, x, y)];
@@ -212,6 +321,7 @@ impl Lowerer<'_> {
             p = self.add(&p, &[Value::Imm(0x4000_0000), ZERO]);
         }
         let r = self.shift_const(Shift::Lsr, &p, 31)[0];
+        self.saturates(over);
         self.select(over, Value::Imm(SIGN - 1), r)
     }
 
@@ -246,6 +356,7 @@ impl Lowerer<'_> {
             let mut most = vec![Value::Imm(u32::MAX); p.len()];
             most[p.len() - 1] = Value::Imm(SIGN - 1);
             let over = (IrCond::Eq, top, Value::Imm(0x4000_0000));
+            s.saturates(over);
             let doubled = s.choose(over, &most, &doubled);
             if mnemonic == "sqdmull" {
                 return doubled;
@@ -440,7 +551,7 @@ impl Lowerer<'_> {
             } else {
                 FloatOp::Recip
             };
-            let estimate = s.fop(op, 32, vec![float], None)[0];
+            let estimate = s.quietly(|s| s.fop(op, 32, vec![float], None))[0];
             let r = s.bin(BinOp::Sll, estimate, Value::Imm(8));
             let r = s.bin(BinOp::Or, r, Value::Imm(SIGN));
             let least = Value::Imm(if root { 0x4000_0000 } else { SIGN });
@@ -476,6 +587,9 @@ impl Lowerer<'_> {
         let root = mnemonic.starts_with("frsqrt");
         let r = self.build(shape, |s, k| {
             let x = s.lane(&a, shape.lane, k, false);
+            if mnemonic == "frecpx" {
+                return s.reciprocal_exponent(&x, bits);
+            }
             let Some(b) = &b else {
                 let op = if root {
                     FloatOp::RecipSqrt
@@ -484,16 +598,21 @@ impl Lowerer<'_> {
                 };
                 return s.fop(op, bits, x, None);
             };
-            let y = s.lane(b, shape.lane, k, false);
+            let words = x.len();
+            let x = s.settled(words, |s| s.flushed(&x, bits));
+            let y = s.settled(words, |s| {
+                let y = s.lane(b, shape.lane, k, false);
+                s.flushed(&y, bits)
+            });
             let undefined = s.infinity_by_zero(&x, &y, bits);
             let least = float(if root { 1.5 } else { 2.0 });
             let r = if s.float_mode != 0 {
                 // A32 rounds the product first.
-                let p = s.fop(FloatOp::Mul, bits, [x, y].concat(), None);
+                let p = s.fop_unless(undefined, FloatOp::Mul, bits, [x, y].concat());
                 let from = float(if root { 3.0 } else { 2.0 });
-                let r = s.fop(FloatOp::Sub, bits, [from, p].concat(), None);
+                let r = s.fop_unless(undefined, FloatOp::Sub, bits, [from, p].concat());
                 if root {
-                    s.fop(FloatOp::Mul, bits, [r, float(0.5)].concat(), None)
+                    s.fop_unless(undefined, FloatOp::Mul, bits, [r, float(0.5)].concat())
                 } else {
                     r
                 }
@@ -501,17 +620,21 @@ impl Lowerer<'_> {
                 let (mut x, mut y) = (x, y);
                 if root {
                     // Halving the larger one is exact whenever the product matters.
-                    let top = x.len() - 1;
-                    let size_x = s.bin(BinOp::And, x[top], Value::Imm(!SIGN));
-                    let size_y = s.bin(BinOp::And, y[top], Value::Imm(!SIGN));
-                    let smaller = (IrCond::Ltu, size_x, size_y);
-                    let half_x = s.fop(FloatOp::Mul, bits, [&x[..], &float(0.5)].concat(), None);
-                    let half_y = s.fop(FloatOp::Mul, bits, [&y[..], &float(0.5)].concat(), None);
-                    x = s.choose(smaller, &x, &half_x);
-                    y = s.choose(smaller, &half_y, &y);
+                    let top = words - 1;
+                    let halves = s.settled(2, |s| {
+                        let size_x = s.bin(BinOp::And, x[top], Value::Imm(!SIGN));
+                        let size_y = s.bin(BinOp::And, y[top], Value::Imm(!SIGN));
+                        let smaller = (IrCond::Ltu, size_x, size_y);
+                        let (half_x, half_y) = (s.halved(&x, bits), s.halved(&y, bits));
+                        vec![
+                            s.select(smaller, x[top], half_x),
+                            s.select(smaller, half_y, y[top]),
+                        ]
+                    });
+                    (x[top], y[top]) = (halves[0], halves[1]);
                 }
                 let args = [x, y, least.clone(), vec![Value::Imm(1)]].concat();
-                s.fop(FloatOp::Fma, bits, args, None)
+                s.fop_unless(undefined, FloatOp::Fma, bits, args)
             };
             s.choose(undefined, &least, &r)
         });
@@ -519,25 +642,93 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    // A denormal as the zero it counts as, where flushing can be on and its flag is wanted.
+    pub(crate) fn flushed(&mut self, x: &[Value], bits: u8) -> Words {
+        if !self.tracks {
+            return x.to_vec();
+        }
+        let top = x.len() - 1;
+        let exponent = Value::Imm(if bits == 64 { 0x7FF0_0000 } else { 0x7F80_0000 });
+        let field = self.bin(BinOp::And, x[top], exponent);
+        let small = self.set(IrCond::Eq, field, ZERO);
+        let on = if self.float_mode != 0 {
+            Value::Imm(1)
+        } else {
+            let bit = self.bin(BinOp::Srl, Value::Reg(Reg(FPCR)), Value::Imm(3));
+            self.bin(BinOp::And, bit, Value::Imm(1))
+        };
+        let flushes = self.bin(BinOp::And, small, on);
+        let mut rest = self.bin(BinOp::And, x[top], Value::Imm(!SIGN));
+        if top == 1 {
+            rest = self.bin(BinOp::Or, rest, x[0]);
+        }
+        let denormal = self.select((IrCond::Ne, rest, ZERO), Value::Imm(DE), ZERO);
+        let raised = self.select((IrCond::Ne, flushes, ZERO), denormal, ZERO);
+        self.raise(raised);
+        let sign = self.bin(BinOp::And, x[top], Value::Imm(SIGN));
+        let mut zero = vec![ZERO; x.len()];
+        zero[top] = sign;
+        self.choose((IrCond::Ne, flushes, ZERO), &zero, x)
+    }
+
+    // The top word of `x / 2`, unless that isn't a normal number.
+    fn halved(&mut self, x: &[Value], bits: u8) -> Value {
+        let top = x[x.len() - 1];
+        let (exponent, unit) = if bits == 64 {
+            (0x7FF0_0000, 0x0010_0000)
+        } else {
+            (0x7F80_0000, 0x0080_0000)
+        };
+        let field = self.bin(BinOp::And, top, Value::Imm(exponent));
+        let above = self.bin(BinOp::Sub, field, Value::Imm(2 * unit));
+        let less = self.bin(BinOp::Sub, top, Value::Imm(unit));
+        let normal = (IrCond::Ltu, above, Value::Imm(exponent - 2 * unit));
+        self.select(normal, less, top)
+    }
+
+    // `op`, raising nothing where `never` holds.
+    pub(crate) fn fop_unless(
+        &mut self,
+        never: (IrCond, Value, Value),
+        op: FloatOp,
+        bits: u8,
+        args: Vec<Value>,
+    ) -> Words {
+        let (r, raised) = self.fop_raised(op, bits, args, None);
+        if let Some(raised) = raised.filter(|_| self.tracks) {
+            let raised = self.select(never, ZERO, raised);
+            self.raise(raised);
+        }
+        r
+    }
+
     // Whether one is an infinity and the other a zero, or a denormal where those count as zero.
-    fn infinity_by_zero(&mut self, x: &[Value], y: &[Value], bits: u8) -> (IrCond, Value, Value) {
+    pub(crate) fn infinity_by_zero(
+        &mut self,
+        x: &[Value],
+        y: &[Value],
+        bits: u8,
+    ) -> (IrCond, Value, Value) {
         let top = x.len() - 1;
         let exponent = if bits == 64 { 0x7FF0_0000 } else { 0x7F80_0000 };
         let flushes = self.float_mode != 0;
-        let mut found = ZERO;
-        for (a, b) in [(x, y), (y, x)] {
-            let mut size = self.bin(BinOp::And, a[top], Value::Imm(!SIGN));
-            size = self.bin(BinOp::Xor, size, Value::Imm(exponent));
-            let zero = if flushes { exponent } else { !SIGN };
-            let mut rest = self.bin(BinOp::And, b[top], Value::Imm(zero));
-            for w in 0..top {
-                size = self.bin(BinOp::Or, size, a[w]);
-                rest = self.bin(BinOp::Or, rest, b[w]);
+        let found = self.settled(1, |s| {
+            let mut found = ZERO;
+            for (a, b) in [(x, y), (y, x)] {
+                let mut size = s.bin(BinOp::And, a[top], Value::Imm(!SIGN));
+                size = s.bin(BinOp::Xor, size, Value::Imm(exponent));
+                let zero = if flushes { exponent } else { !SIGN };
+                let mut rest = s.bin(BinOp::And, b[top], Value::Imm(zero));
+                for w in 0..top {
+                    size = s.bin(BinOp::Or, size, a[w]);
+                    rest = s.bin(BinOp::Or, rest, b[w]);
+                }
+                let both = s.bin(BinOp::Or, size, rest);
+                let hit = s.set(IrCond::Eq, both, ZERO);
+                found = s.bin(BinOp::Or, found, hit);
             }
-            let both = self.bin(BinOp::Or, size, rest);
-            let hit = self.set(IrCond::Eq, both, ZERO);
-            found = self.bin(BinOp::Or, found, hit);
-        }
-        (IrCond::Ne, found, ZERO)
+            vec![found]
+        });
+        (IrCond::Ne, found[0], ZERO)
     }
 }

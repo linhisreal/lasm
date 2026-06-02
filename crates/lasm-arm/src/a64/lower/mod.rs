@@ -9,6 +9,7 @@ pub(crate) mod neon;
 pub(crate) mod ops;
 mod prelude;
 mod saturate;
+pub(crate) mod status;
 mod syscalls;
 mod vector;
 
@@ -47,7 +48,9 @@ pub(crate) const SP: u8 = 62;
 pub(crate) const NZCV: u8 = 64;
 /// Copies of a flag producer's operands and result that a later reader in the block compares.
 pub(crate) const SAVED: u8 = 68;
+/// The runtime's float control word, and the exceptions raised so far in its order with QC.
 pub(crate) const FPCR: u8 = 74;
+pub(crate) const FPSR: u8 = 75;
 pub(crate) const VECTORS: u8 = 76;
 pub(crate) const FIRST_TEMP: u8 = VECTORS + 32 * 4;
 pub(crate) const LAST_TEMP: u8 = 255;
@@ -126,6 +129,7 @@ pub fn lower(
     let interworks = isa == Isa::A32
         && (items[..user.min(items.len())].iter())
             .any(|i| crate::a32::sets_thumb(&i.kind) == Some(true));
+    let tracks = status::tracks(items);
     let odd_links = !plan.inline_data.is_empty() && interworks;
     let mut thumb = false;
 
@@ -212,6 +216,7 @@ pub fn lower(
                     lowerer.thumb = thumb;
                     lowerer.interworks = interworks;
                     lowerer.odd_links = odd_links;
+                    lowerer.tracks = tracks;
                     lowerer.next = pc + bytes;
                     // The data after such a call starts at `lr`, with the Thumb bit as on hardware.
                     let odd = thumb && plan.inline_data.contains(&index);

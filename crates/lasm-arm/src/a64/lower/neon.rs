@@ -5,7 +5,7 @@
 
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
 
-use super::float::{AWAY, DOWN, NO_INEXACT, NUMBER, SIGN, UP, ZERO_WARD};
+use super::float::{AWAY, CURRENT, DOWN, NO_INEXACT, NUMBER, SIGN, SIGNALING, UP, ZERO_WARD};
 use super::ops::{Lowerer, Words, ZERO};
 use super::saturate::{DOUBLED, ESTIMATES, HIGH_HALF, Keep};
 use super::vector::word;
@@ -46,7 +46,7 @@ pub(crate) fn whole(v: Vreg) -> Words {
     (0..4).map(|w| Value::Reg(word(v, w))).collect()
 }
 
-fn inverse(c: IrCond) -> IrCond {
+pub(crate) fn inverse(c: IrCond) -> IrCond {
     match c {
         IrCond::Eq => IrCond::Ne,
         IrCond::Ne => IrCond::Eq,
@@ -71,7 +71,11 @@ const NARROW: &[&str] = &[
     "xtn", "sqxtn", "uqxtn", "sqxtun", "shrn", "rshrn", "sqshrn", "uqshrn", "sqshrun", "sqrshrn",
     "uqrshrn", "sqrshrun",
 ];
-const FLOAT_LONG: &[&str] = &["fcvtl", "fcvtn"];
+/// Float instructions whose scalar forms work as one lane.
+const ONE_LANE: &[&str] = &[
+    "fabd", "fmulx", "fcmeq", "fcmgt", "fcmge", "fcmle", "fcmlt", "facge", "facgt",
+];
+const FLOAT_LONG: &[&str] = &["fcvtl", "fcvtn", "fcvtxn"];
 
 impl Lowerer<'_> {
     /// Lowers `mnemonic` if it is a NEON instruction; `Ok(false)` leaves it to the scalar code.
@@ -105,7 +109,7 @@ impl Lowerer<'_> {
             _ => (mnemonic, false),
         };
         let float = mnemonic.starts_with('f') || mnemonic.ends_with("cvtf");
-        if float && !vector && !ESTIMATES.contains(&base) {
+        if float && !vector && !ESTIMATES.contains(&base) && !ONE_LANE.contains(&base) {
             return Ok(false);
         }
         match base {
@@ -168,8 +172,8 @@ impl Lowerer<'_> {
             "addp" | "smaxp" | "umaxp" | "sminp" | "uminp" if ops.len() == 3 => {
                 self.pairwise(base, ops)?
             }
-            "abs" | "neg" | "sqabs" | "sqneg" | "mvn" | "not" | "cnt" | "rev16" | "rev32"
-            | "rev64" | "clz" | "cls" => self.unary(base, ops)?,
+            "abs" | "neg" | "sqabs" | "sqneg" | "suqadd" | "usqadd" | "mvn" | "not" | "cnt"
+            | "rev16" | "rev32" | "rev64" | "clz" | "cls" => self.unary(base, ops)?,
             "shl" | "ushr" | "sshr" | "usra" | "ssra" | "srshr" | "urshr" | "srsra" | "ursra"
             | "sli" | "sri" => self.shift_lanes(base, ops)?,
             b if LONG.contains(&b) || WIDE.contains(&b) || WIDEN.contains(&b) => {
@@ -314,7 +318,7 @@ impl Lowerer<'_> {
 
     // Lane comparisons, as a test for `select` or `set`.
 
-    fn less(&mut self, a: &[Value], b: &[Value], signed: bool) -> Test {
+    pub(crate) fn less(&mut self, a: &[Value], b: &[Value], signed: bool) -> Test {
         let c = if signed { IrCond::Lt } else { IrCond::Ltu };
         if a.len() == 1 {
             return (c, a[0], b[0]);
@@ -530,17 +534,21 @@ impl Lowerer<'_> {
                     } else {
                         (0, 2 * half - 1)
                     };
-                    vec![s.clamp(r[0], lo, hi)]
+                    let kept = s.clamp(r[0], lo, hi);
+                    s.saturates((IrCond::Ne, kept, r[0]));
+                    vec![kept]
                 }
                 "uqadd" => {
                     let r = s.add(&x, &y);
                     let t = s.less(&r, &x, false);
+                    s.saturates(t);
                     let all = vec![Value::Imm(u32::MAX); words];
                     s.choose(t, &all, &r)
                 }
                 "uqsub" => {
                     let r = s.sub(&x, &y);
                     let t = s.less(&x, &y, false);
+                    s.saturates(t);
                     s.choose(t, &vec![ZERO; words], &r)
                 }
                 "sqadd" | "sqsub" => s.saturating_add(mnemonic == "sqadd", &x, &y),
@@ -722,7 +730,11 @@ impl Lowerer<'_> {
                 })
             }
             _ => {
-                let signed = matches!(mnemonic, "abs" | "neg" | "cls" | "sqabs" | "sqneg");
+                let signed = matches!(
+                    mnemonic,
+                    "abs" | "neg" | "cls" | "sqabs" | "sqneg" | "usqadd"
+                );
+                let acc = Source::Lanes(whole(d));
                 self.build(shape, |s, k| {
                     let x = s.lane(&a, shape.lane, k, signed);
                     match mnemonic {
@@ -732,11 +744,17 @@ impl Lowerer<'_> {
                             s.choose(t, &neg, &x)
                         }
                         "neg" => s.neg(&x),
+                        "suqadd" | "usqadd" => {
+                            let z = s.lane(&acc, shape.lane, k, !signed);
+                            s.mixed_add(&z, &x, bits, signed)
+                        }
                         "sqabs" | "sqneg" => {
                             let zero = vec![ZERO; x.len()];
                             let neg = if shape.lane < 4 {
                                 let r = s.neg(&x);
-                                vec![s.clamp(r[0], -(1 << 31), (1 << (bits - 1)) - 1)]
+                                let kept = s.clamp(r[0], -(1 << 31), (1 << (bits - 1)) - 1);
+                                s.saturates((IrCond::Ne, kept, r[0]));
+                                vec![kept]
                             } else {
                                 s.saturating_add(false, &zero, &x)
                             };
@@ -1003,6 +1021,8 @@ impl Lowerer<'_> {
             for (w, &v) in words.iter().enumerate() {
                 self.mov(word(d, 2 + w as u8), v);
             }
+        } else if matches!(d.form, Form::Scalar(_)) {
+            self.write_vector(d, words);
         } else {
             let low = Vreg {
                 form: Form::Scalar(8),
@@ -1118,8 +1138,8 @@ impl Lowerer<'_> {
         };
         match mnemonic {
             "fadd" | "fsub" | "fmul" | "fdiv" | "fmax" | "fmin" | "fmaxnm" | "fminnm" | "fabd"
-            | "fmla" | "fmls" | "fcmeq" | "fcmgt" | "fcmge" | "fcmle" | "fcmlt" | "facge"
-            | "facgt" => {
+            | "fmulx" | "fmla" | "fmls" | "fcmeq" | "fcmgt" | "fcmge" | "fcmle" | "fcmlt"
+            | "facge" | "facgt" => {
                 self.count(ops, &[3])?;
                 float_lanes(self, shape, 0)?;
                 let a = self.operand(ops, 1, shape)?;
@@ -1141,7 +1161,8 @@ impl Lowerer<'_> {
                             } else {
                                 (x, y)
                             };
-                            let order = s.fop(FloatOp::Compare, bits, [x, y].concat(), None)[0];
+                            let control = (mnemonic != "fcmeq").then_some(SIGNALING);
+                            let order = s.fop(FloatOp::Compare, bits, [x, y].concat(), control)[0];
                             let test = match mnemonic {
                                 "fcmeq" => (IrCond::Eq, order, Value::Imm(2)),
                                 "fcmgt" | "facgt" => (IrCond::Eq, order, ZERO),
@@ -1157,6 +1178,7 @@ impl Lowerer<'_> {
                             };
                             s.ones(test, words)
                         }
+                        "fmulx" => s.multiply_extended(&x, &y, bits),
                         _ => {
                             let r =
                                 s.fop(op_of(mnemonic), bits, [x, y].concat(), control(mnemonic));
@@ -1237,12 +1259,13 @@ impl Lowerer<'_> {
                 float_lanes(self, shape, 0)?;
                 let a = self.operand(ops, 1, shape)?;
                 let rounding = match mnemonic {
-                    "frintn" | "frinti" => Some(NO_INEXACT),
+                    "frintn" => Some(NO_INEXACT),
+                    "frinti" => Some(NO_INEXACT | CURRENT),
                     "frinta" => Some(AWAY | NO_INEXACT),
                     "frintm" => Some(DOWN | NO_INEXACT),
                     "frintp" => Some(UP | NO_INEXACT),
                     "frintz" => Some(ZERO_WARD | NO_INEXACT),
-                    "frintx" => Some(0),
+                    "frintx" => Some(CURRENT),
                     _ => None,
                 };
                 let r = self.build(shape, |s, k| {
@@ -1258,14 +1281,11 @@ impl Lowerer<'_> {
                 self.count(ops, &[2, 3])?;
                 float_lanes(self, shape, 0)?;
                 let a = self.operand(ops, 1, shape)?;
-                let scale = self.fraction(ops, bits, -1)?;
+                let scale = self.fraction(ops, bits, bits, -1)?;
                 let r = self.build(shape, |s, k| {
                     let x = s.lane(&a, shape.lane, k, false);
-                    let f = s.int_to_float(&x, words == 2, bits, mnemonic == "scvtf");
-                    match &scale {
-                        Some(p) => s.fop(FloatOp::Mul, bits, [f, p.clone()].concat(), None),
-                        None => f,
-                    }
+                    let f = s.int_to_float(&x, words == 2, bits, mnemonic == "scvtf", None);
+                    s.scaled(f, bits, scale.clone())
                 });
                 self.write_vector(d, &r);
             }
@@ -1279,14 +1299,18 @@ impl Lowerer<'_> {
                 });
                 self.write_vector(d, &r);
             }
-            "fcvtn" => {
+            "fcvtn" | "fcvtxn" => {
                 self.count(ops, &[2])?;
                 let (n, _) = self.arranged(ops, 1)?;
                 let a = whole(n);
                 let out = Shape { count: 2, lane: 4 };
                 let r = self.build(out, |s, k| {
                     let x = vec![a[2 * k as usize], a[2 * k as usize + 1]];
-                    s.fop(FloatOp::Narrow, 64, x, None)
+                    if mnemonic == "fcvtxn" {
+                        s.narrow_to_odd(x)
+                    } else {
+                        s.fop(FloatOp::Narrow, 64, x, None)
+                    }
                 });
                 self.write_half(d, high, &r);
             }
@@ -1315,11 +1339,11 @@ impl Lowerer<'_> {
                 self.count(ops, &[2, 3])?;
                 float_lanes(self, shape, 0)?;
                 let a = self.operand(ops, 1, shape)?;
-                let scale = self.fraction(ops, bits, 1)?;
+                let scale = self.fraction(ops, bits, bits, 1)?;
                 let r = self.build(shape, |s, k| {
                     let mut x = s.lane(&a, shape.lane, k, false);
                     if let Some(p) = &scale {
-                        x = s.fop(FloatOp::Mul, bits, [x, p.clone()].concat(), None);
+                        x = s.scaled_up(x, bits, p.clone());
                     }
                     s.float_to_int(&x, bits, rounding, signed, words == 2)
                 });

@@ -38,6 +38,8 @@ pub(crate) struct Lowerer<'a> {
     /// What a call leaves in `lr`.
     pub(crate) link: Addr,
     pub(crate) float_mode: u32,
+    /// The program reads or writes the floating-point control or status register.
+    pub(crate) tracks: bool,
 }
 
 /// The slot of a general register's low word; `None` for the zero register.
@@ -73,6 +75,7 @@ impl<'a> Lowerer<'a> {
             next: pc + 4,
             link: pc + 4,
             float_mode: 0,
+            tracks: false,
         }
     }
 

@@ -6,7 +6,24 @@ mod lower;
 pub mod parser;
 
 pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
-    lower::lower(&parser::parse(src)?, src)
+    compile_with(src, None)
+}
+
+/// How the prelude's float functions take and return floats.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FloatAbi {
+    /// ilp32: in integer registers.
+    Soft,
+    /// ilp32d: in float registers.
+    Double,
+}
+
+/// Compiles with the given float ABI, or one guessed from the program when `None`.
+pub fn compile_with(
+    src: &str,
+    abi: Option<FloatAbi>,
+) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
+    lower::lower(&parser::parse(src)?, src, abi)
 }
 
 /// Cleans a compiled program with the IR passes in `lasm_ir::opt`.

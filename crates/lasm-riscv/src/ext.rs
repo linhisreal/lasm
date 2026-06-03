@@ -5,7 +5,8 @@ use crate::parser::{Item, ItemKind, Operand};
 
 /// The first slot instructions use for intermediate values; each instruction starts over.
 pub const RESERVATION: Reg = Reg(99);
-pub const FIRST_TEMP: u8 = 100;
+pub const INSTRET: (Reg, Reg) = (Reg(100), Reg(101));
+pub const FIRST_TEMP: u8 = 102;
 
 pub struct Emit {
     pub ops: Vec<Op>,
@@ -258,6 +259,56 @@ fn csr_parts(
     }))
 }
 
+// A program that reads cycle or instret counts the instructions it runs; others skip it.
+pub fn reads_count(item: &Item) -> bool {
+    let ItemKind::Instr { mnemonic, operands } = &item.kind else {
+        return false;
+    };
+    if matches!(
+        mnemonic.as_str(),
+        "rdcycle" | "rdcycleh" | "rdinstret" | "rdinstreth"
+    ) {
+        return true;
+    }
+    let at = usize::from(mnemonic.starts_with("csrr"));
+    mnemonic.starts_with("csr")
+        && match operands.get(at) {
+            Some(Operand::Sym(name, 0)) => {
+                matches!(name.as_str(), "cycle" | "cycleh" | "instret" | "instreth")
+            }
+            Some(Operand::Imm(n)) => matches!(n, 0xC00 | 0xC02 | 0xC80 | 0xC82),
+            _ => false,
+        }
+}
+
+// Adds `n` retired instructions to the 64-bit count.
+pub fn count(n: u32) -> Vec<Op> {
+    let (lo, hi) = INSTRET;
+    let carry = Reg(FIRST_TEMP);
+    vec![
+        Op::Bin {
+            op: BinOp::Add,
+            dst: lo,
+            a: Value::Reg(lo),
+            b: Value::Imm(n),
+        },
+        Op::Select {
+            dst: carry,
+            cond: Cond::Ltu,
+            a: Value::Reg(lo),
+            b: Value::Imm(n),
+            then: Value::Imm(1),
+            otherwise: Value::Imm(0),
+        },
+        Op::Bin {
+            op: BinOp::Add,
+            dst: hi,
+            a: Value::Reg(hi),
+            b: Value::Reg(carry),
+        },
+    ]
+}
+
 fn csr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
     let Some((rd, number, op, src)) = csr_parts(ctx, mnemonic, ops)? else {
         return Ok(None);
@@ -270,8 +321,13 @@ fn csr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Di
                 return Err(ctx.error_at_item(format!("CSR {number:#x} is read-only")));
             }
             if rd != Reg(0) {
-                let (lo, hi) = (e.temp(), e.temp());
-                e.ops.push(Op::Clock { dst: vec![lo, hi] });
+                let (lo, hi) = if number & 0xF == 1 {
+                    let (lo, hi) = (e.temp(), e.temp());
+                    e.ops.push(Op::Clock { dst: vec![lo, hi] });
+                    (lo, hi)
+                } else {
+                    INSTRET
+                };
                 let word = if number >= 0xC80 { hi } else { lo };
                 e.set(rd, Value::Reg(word));
             }

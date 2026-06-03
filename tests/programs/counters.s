@@ -21,10 +21,27 @@ loop:
     call print_hex
     sub a0, s3, s2
     call print_hex
+    rdinstret s0
+    li t0, 5
+    li t1, 0x12345
+    li t2, 0x12000
+    li t3, -2048
+    la t3, buf
+    lw t4, buf
+    sw t4, buf, t5
+    call nothing
+    tail after
+after:
+    rdinstret s1
+    sub a0, s1, s0
+    call print_hex
     lw ra, 12(sp)
     addi sp, sp, 16
     li a0, 0
     ret
+nothing:
+    ret
+
 print_hex:
     la t0, buf
     li t1, 8

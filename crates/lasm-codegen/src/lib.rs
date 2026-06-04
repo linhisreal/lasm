@@ -171,7 +171,8 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.simd
                 || uses.clock
                 || uses.at
-                || uses.at_store,
+                || uses.at_store
+                || uses.span,
         ),
     );
     if uses.int32 {
@@ -182,6 +183,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.at_store {
         let _ = writeln!(out, "\t\tlocal atStore = rt.atStore");
+    }
+    if uses.span {
+        let _ = writeln!(out, "\t\tlocal span = rt.span");
     }
     if uses.int64 {
         let _ = writeln!(out, "\t\tlocal i64 = rt.Int64");
@@ -446,6 +450,7 @@ struct Uses {
     clock: bool,
     at: bool,
     at_store: bool,
+    span: bool,
     modulo: bool,
     doubles: bool,
     f64: bool,
@@ -808,7 +813,7 @@ struct Emitter {
     inside: Vec<Addr>,
     region: bool,
     // Ranges `at` or `atStore` has passed since their base was last written.
-    checked: Vec<(Reg, i32, u8, bool)>,
+    checked: Vec<(Reg, i32, u32, bool)>,
     rodata: bool,
     store_ahead: bool,
     // The comment of a codeless instruction whose test the block's closing branch carries.
@@ -1060,6 +1065,98 @@ impl Emitter {
         Some((dst, sum.to_string()))
     }
 
+    fn proven(&self, base: Reg, offset: i32, size: u8, store: bool) -> bool {
+        self.checked.iter().any(|&(b, k, s, w)| {
+            b == base
+                && (w || !store)
+                && k <= offset
+                && i64::from(offset) + i64::from(size) <= i64::from(k) + i64::from(s)
+        })
+    }
+
+    // The accesses off one base up to the next change of it, or anything else that can trap or
+    // leave, checked as one range; if that fails, every access's own check runs in order, those
+    // off other bases included, so the first to fault traps as it would have.
+    fn span_guard(&mut self, o: &Op, rest: &[Op]) -> String {
+        let (base, offset, size, store) = match *o {
+            Op::Load {
+                base, offset, size, ..
+            } => (base, offset, size, false),
+            Op::Store {
+                base, offset, size, ..
+            } => (base, offset, size, true),
+            _ => return String::new(),
+        };
+        if (store && self.rodata)
+            || self.fused.as_ref().is_some_and(|(r, _)| *r == base)
+            || self.proven(base, offset, size, store && self.rodata)
+        {
+            return String::new();
+        }
+        let mut accesses = vec![(base, offset, size)];
+        let mut written: Vec<Reg> = Vec::new();
+        for op in rest {
+            match *op {
+                Op::Source(_) => continue,
+                Op::Load {
+                    base: b,
+                    offset,
+                    size,
+                    ..
+                }
+                | Op::Store {
+                    base: b,
+                    offset,
+                    size,
+                    ..
+                } => {
+                    if written.contains(&b) || (self.rodata && matches!(op, Op::Store { .. })) {
+                        break;
+                    }
+                    accesses.push((b, offset, size));
+                }
+                Op::Mov { .. } | Op::Bin { .. } | Op::Set { .. } | Op::Select { .. } => {}
+                _ => break,
+            }
+            let w = op.writes();
+            if w.contains(&base) {
+                break;
+            }
+            written.extend(w);
+        }
+        while accesses.last().is_some_and(|a| a.0 != base) {
+            accesses.pop();
+        }
+        let own = accesses.iter().filter(|a| a.0 == base);
+        let lo = own.clone().map(|a| i64::from(a.1)).min().unwrap_or(0);
+        let hi = own
+            .map(|a| i64::from(a.1) + i64::from(a.2))
+            .max()
+            .unwrap_or(0);
+        let first = (i64::from(offset), i64::from(offset) + i64::from(size));
+        if (lo, hi) == first || hi - lo > i64::from(u32::MAX) {
+            return String::new();
+        }
+        let mut seen = Vec::new();
+        accesses.retain(|a| {
+            let new = !seen.contains(a);
+            seen.push(*a);
+            new
+        });
+        let name = self.reg(base);
+        self.uses.span = true;
+        self.uses.at = true;
+        let mut guard = format!("if not span({name}, {lo}, {}) then", hi - lo);
+        for (b, k, n) in accesses {
+            let b = self.reg(b);
+            let _ = write!(guard, "\n\t\t\t\t\tat({b}, {k}, {n})");
+        }
+        guard.push_str("\n\t\t\t\tend\n\t\t\t\t");
+        self.checked
+            .push((base, lo as i32, (hi - lo) as u32, false));
+        guard
+    }
+
     // A store into .rodata must trap, so a range checked for a load proves no store.
     fn address(&mut self, base: Reg, offset: i32, size: u8, store: bool) -> String {
         let store = store && self.rodata;
@@ -1071,13 +1168,7 @@ impl Emitter {
             self.uses.at = true;
             return format!("at({sum}, {offset}, {size})");
         }
-        let inside = |&(b, k, s, w): &(Reg, i32, u8, bool)| {
-            b == base
-                && (w || !store)
-                && k <= offset
-                && i64::from(offset) + i64::from(size) <= i64::from(k) + i64::from(s)
-        };
-        let proven = self.checked.iter().any(inside);
+        let proven = self.proven(base, offset, size, store);
         let name = self.reg(base);
         if proven {
             return match offset {
@@ -1086,7 +1177,7 @@ impl Emitter {
                 o => self.wrap(format!("{name} + {o}")),
             };
         }
-        self.checked.push((base, offset, size, store));
+        self.checked.push((base, offset, size.into(), store));
         if store {
             self.uses.at_store = true;
             return format!("atStore({name}, {offset}, {size})");
@@ -2495,7 +2586,10 @@ impl Emitter {
                         {
                             String::new()
                         }
-                        None => self.op(o),
+                        None => {
+                            let guard = self.span_guard(o, &b.ops[i + 1..]);
+                            guard + &self.op(o)
+                        }
                     };
                     let line = match o {
                         Op::Exit { .. } => {
@@ -2977,15 +3071,28 @@ done:
     }
 
     #[test]
+    fn accesses_off_one_base_share_a_span_check() {
+        let src = "main:\n    sb a0, 28(sp)\n    sb a0, 27(sp)\n    sb a0, 22(sp)\n    lw a1, 24(sp)\n    addi sp, sp, 4\n    sw a1, 0(sp)\n    ret\n";
+        let out = emit(&lasm_riscv::compile(src).unwrap(), "x.s", &PLAIN);
+        let guard = "if not span(sp, 22, 7) then\n\t\t\t\t\tat(sp, 28, 1)\n\t\t\t\t\tat(sp, 27, 1)\n\t\t\t\t\tat(sp, 22, 1)\n\t\t\t\t\tat(sp, 24, 4)\n\t\t\t\tend";
+        assert!(out.contains(guard), "{out}");
+        assert!(out.contains("local span = rt.span"), "{out}");
+        assert!(
+            out.contains("buffer.writeu8(m, (sp + 28) % M, r[10])"),
+            "{out}"
+        );
+        assert!(out.contains("buffer.readu32(m, (sp + 24) % M)"), "{out}");
+        assert!(out.contains("at(sp, 0, 4)"), "{out}");
+        assert_eq!(out.matches("span(").count(), 1, "{out}");
+    }
+
+    #[test]
     fn narrow_stores_skip_the_mask() {
         let src = "main:\n    sb a0, 0(sp)\n    sh a1, 2(sp)\n    ret\n";
         let out = emit(&lasm_riscv::compile(src).unwrap(), "x.s", &PLAIN);
+        assert!(out.contains("buffer.writeu8(m, r[2], r[10])"), "{out}");
         assert!(
-            out.contains("buffer.writeu8(m, at(r[2], 0, 1), r[10])"),
-            "{out}"
-        );
-        assert!(
-            out.contains("buffer.writeu16(m, at(r[2], 2, 2), r[11])"),
+            out.contains("buffer.writeu16(m, (r[2] + 2) % M, r[11])"),
             "{out}"
         );
         assert!(
@@ -4414,7 +4521,7 @@ done:
             .replace("r[", "s")
             .replace("]", "");
         assert!(
-            out.contains("s1 = buffer.readu32(m, at(s2, 4, 4))"),
+            out.contains("s1 = buffer.readu32(m, (s2 + 4) % M)"),
             "{out}"
         );
         assert!(
@@ -4425,9 +4532,9 @@ done:
             out.contains("buffer.writeu16(m, (s2 + 6) % M, s1)"),
             "{out}"
         );
-        assert!(out.contains("buffer.writeu8(m, at(s2, 0, 1), s1)"), "{out}");
+        assert!(out.contains("buffer.writeu8(m, s2, s1)"), "{out}");
         assert!(
-            out.contains("s3 = buffer.readu32(m, at(s2, 8, 4))"),
+            out.contains("s3 = buffer.readu32(m, (s2 + 8) % M)"),
             "{out}"
         );
     }

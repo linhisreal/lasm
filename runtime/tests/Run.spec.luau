@@ -29,6 +29,32 @@ local function capture(): ({ string }, (string) -> ())
 end
 
 return {
+	span_checks_a_whole_range = function()
+		local seen: { boolean } = {}
+		Runtime.run(
+			program(function(_, _, _, rt)
+				return {
+					[ENTRY] = function(): number?
+						seen = {
+							rt.span(0x1000, 0, 16),
+							rt.span(0x1000, -1, 4),
+							rt.span(1024 * 1024 - 8, 0, 8),
+							rt.span(1024 * 1024 - 8, 4, 8),
+							rt.span(0xFFFFFFF0, 0x10, 0x1010),
+						}
+						return nil
+					end,
+				}
+			end),
+			{ stdout = function() end }
+		)
+		expect.eq(seen[1], true)
+		expect.eq(seen[2], false)
+		expect.eq(seen[3], true)
+		expect.eq(seen[4], false)
+		expect.eq(seen[5], false)
+	end,
+
 	x86_write_and_exit = function()
 		local out, stdout = capture()
 		local result = Runtime.run(

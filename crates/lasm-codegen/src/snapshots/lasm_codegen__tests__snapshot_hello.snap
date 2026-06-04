@@ -47,13 +47,10 @@ return {
 				a7 = 93 -- hello.s:13  li a7, 93
 				-- 0x8000001C hello.s:14  ecall  syscall a7
 				r[10] = a0
-				r[11] = a1
-				r[12] = a2
 				r[17] = a7
 				if not sys() then
 					return nil
 				end
-				a0 = r[10]
 				error("lasm: execution ran past the end of .text", 0)
 			end,
 		}

@@ -271,6 +271,34 @@ fn a_fault_off_another_base_inside_a_span_is_reported_first() {
 }
 
 #[test]
+fn a_span_across_a_base_step_reports_the_access_that_faults() {
+    let dir = std::env::temp_dir().join("lasm-e2e-span-step");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("span.s");
+    fs::write(
+        &input,
+        "main:\n    addi t0, sp, 4\n    sw a0, -8(t0)\n    addi t0, t0, 4\n    sw a0, -8(t0)\n    ret\n",
+    )
+    .unwrap();
+    let output = dir.join("span.luau");
+    assert!(build(&input, &output).status.success());
+    let luau = fs::read_to_string(&output).unwrap();
+    assert_eq!(luau.matches("span(").count(), 1, "{luau}");
+    let ran = Command::new("lune")
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert!(!ran.status.success());
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert!(
+        stderr.contains("memory access at 0x00100000 is out of bounds"),
+        "{stderr}"
+    );
+}
+
+#[test]
 fn a_spanned_check_reports_the_access_that_faults() {
     let dir = std::env::temp_dir().join("lasm-e2e-span");
     fs::create_dir_all(&dir).unwrap();

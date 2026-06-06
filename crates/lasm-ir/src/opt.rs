@@ -751,9 +751,12 @@ fn removable(op: &Op) -> bool {
     }
 }
 
-/// The slots live on entry to `block` given those live on exit, and which ops are dead.
-/// `at` gives the slots live where an `Exit` goes.
-fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<bool>) {
+// Each syscall's index in its block, with the results it writes that nothing reads.
+type Unread = Vec<(usize, Vec<Reg>)>;
+
+/// The slots live on entry to `block` given those live on exit, which ops are dead, and the
+/// results of each syscall that nothing reads. `at` gives the slots live where an `Exit` goes.
+fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<bool>, Unread) {
     let mut live = out;
     if let Terminator::JumpIndirect {
         link: Some((link, _)),
@@ -766,6 +769,7 @@ fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<b
         live.add(r);
     }
     let mut dead = vec![false; block.ops.len()];
+    let mut unread = Vec::new();
     for (i, op) in block.ops.iter().enumerate().rev() {
         if let Op::Exit { target, .. } = *op {
             live.union(at(target));
@@ -775,6 +779,12 @@ fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<b
             dead[i] = true;
             continue;
         }
+        if let Op::Syscall { .. } = op {
+            let skip: Vec<Reg> = writes.iter().copied().filter(|w| !live.has(*w)).collect();
+            if !skip.is_empty() {
+                unread.push((i, skip));
+            }
+        }
         for w in writes {
             live.remove(w);
         }
@@ -782,7 +792,7 @@ fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<b
             live.add(r);
         }
     }
-    (live, dead)
+    (live, dead, unread)
 }
 
 fn sweep(program: &mut Program) -> bool {
@@ -842,7 +852,7 @@ fn sweep(program: &mut Program) -> bool {
     loop {
         let mut changed = false;
         for i in (0..program.blocks.len()).rev() {
-            let (live, _) = backward(&program.blocks[i], live_out(&live_in, i), &|t| {
+            let (live, ..) = backward(&program.blocks[i], live_out(&live_in, i), &|t| {
                 at(&live_in, t)
             });
             if live != live_in[i] {
@@ -856,9 +866,15 @@ fn sweep(program: &mut Program) -> bool {
     }
     let mut removed = false;
     for i in 0..program.blocks.len() {
-        let (_, dead) = backward(&program.blocks[i], live_out(&live_in, i), &|t| {
+        let (_, dead, unread) = backward(&program.blocks[i], live_out(&live_in, i), &|t| {
             at(&live_in, t)
         });
+        for (j, skip) in unread {
+            if let Op::Syscall { writes, .. } = &mut program.blocks[i].ops[j] {
+                writes.retain(|w| !skip.contains(w));
+                removed = true;
+            }
+        }
         if dead.contains(&true) {
             removed = true;
             let mut flags = dead.into_iter();
@@ -1066,6 +1082,35 @@ mod tests {
         run(&mut p);
         let join = p.blocks.iter().find(|b| b.addr == 0x18).unwrap();
         assert_eq!(join.ops, vec![bin(BinOp::Mul, B, r(B), r(A))]);
+    }
+
+    #[test]
+    fn a_syscall_result_overwritten_before_any_read_is_not_written() {
+        let mut p = program(vec![block(
+            0x10,
+            vec![
+                Op::Syscall {
+                    reads: vec![A, B],
+                    writes: vec![A],
+                },
+                mov(A, imm(0)),
+                Op::Syscall {
+                    reads: vec![A, B],
+                    writes: vec![A],
+                },
+            ],
+            ret(),
+        )]);
+        run(&mut p);
+        let writes: Vec<Vec<Reg>> = p.blocks[0]
+            .ops
+            .iter()
+            .filter_map(|op| match op {
+                Op::Syscall { writes, .. } => Some(writes.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(writes, vec![vec![], vec![A]]);
     }
 
     #[test]

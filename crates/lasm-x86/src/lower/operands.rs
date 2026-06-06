@@ -1,0 +1,331 @@
+use lasm_ir::{BinOp, Block, Cond, Diagnostic, Op, Reg, Terminator, Value};
+
+use super::{FIRST_TEMP, Lowerer, mask, reg, split, vector_slot};
+use crate::parser::{Mem, Operand, RegRef};
+
+impl Lowerer<'_> {
+    /// Low 32 bits of the effective address, as a base register and offset for a load or store.
+    pub fn address(&mut self, mem: &Mem) -> Result<(Reg, i32), Diagnostic> {
+        if mem.index.is_some_and(|i| i.size >= 16) {
+            return Err(self.error("a vector index works only in a gather"));
+        }
+        let mut disp = self.value(&mem.disp)?;
+        if mem.rip && mem.disp.sym.is_none() {
+            disp = disp.wrapping_add(self.pc as i64 + 4);
+        }
+        if mem.fs {
+            disp = disp.wrapping_add(self.tls_base as i64);
+        }
+        let offset = disp as u32 as i32;
+        if self.check_addresses && (mem.base.is_some() || mem.index.is_some()) {
+            self.check_address(mem, offset);
+        }
+        let base = match (mem.base, mem.index) {
+            (Some(base), None) => return Ok((Reg(base.slot), offset)),
+            (base, Some(index)) => {
+                let shift = mem.scale.trailing_zeros();
+                let scaled = if shift == 0 {
+                    reg(index.slot)
+                } else {
+                    self.bin(BinOp::Sll, reg(index.slot), Value::Imm(shift))
+                };
+                match base {
+                    Some(base) => self.bin(BinOp::Add, scaled, reg(base.slot)),
+                    None => scaled,
+                }
+            }
+            (None, None) => {
+                let t = self.temp();
+                self.mov(t.0, Value::Imm(offset as u32));
+                return Ok((t, 0));
+            }
+        };
+        let Value::Reg(base) = base else {
+            unreachable!("address math lands in a temp")
+        };
+        Ok((base, offset))
+    }
+
+    fn check_address(&mut self, mem: &Mem, offset: i32) {
+        if let (Some(base), None, true) = (mem.base, mem.index, offset >= -(1 << 30))
+            && !self.proven.insert(base.slot)
+        {
+            return;
+        }
+        let index = mem.index.map(|i| [reg(i.slot), reg(i.slot + 1)]);
+        let shift = mem.scale.trailing_zeros();
+        self.check_sum(mem.base.map(|b| b.slot), index, shift, offset, None);
+    }
+
+    // Memory is a buffer of at most 1 GiB, so with an offset in [-2^30, 2^31) the access is past
+    // 4 GiB only if base + index * scale doesn't fit in 32 signed bits; `at` catches the rest.
+    /// Exits to a trap block when base + (index << shift) + offset, in 64 bits, is past 4 GiB and
+    /// `active`, if given, is nonzero.
+    pub fn check_sum(
+        &mut self,
+        base: Option<u8>,
+        index: Option<[Value; 2]>,
+        shift: u32,
+        offset: i32,
+        active: Option<Value>,
+    ) {
+        let near = offset >= -(1 << 30);
+        let words = |slot: u8| [reg(slot), reg(slot + 1)];
+        let mut sum = match (base, near) {
+            (Some(base), true) => words(base),
+            (base, _) => {
+                let disp = [Value::Imm(offset as u32), Value::Imm((offset >> 31) as u32)];
+                match base {
+                    Some(base) => {
+                        let added = self.add(&disp, &words(base));
+                        [added[0], added[1]]
+                    }
+                    None => disp,
+                }
+            }
+        };
+        if let Some([lo, hi]) = index {
+            let scaled = if shift == 0 {
+                [lo, hi]
+            } else {
+                let up = self.bin(BinOp::Sll, hi, Value::Imm(shift));
+                let carried = self.bin(BinOp::Srl, lo, Value::Imm(32 - shift));
+                let hi = self.bin(BinOp::Or, up, carried);
+                [self.bin(BinOp::Sll, lo, Value::Imm(shift)), hi]
+            };
+            let added = self.add(&sum, &scaled);
+            sum = [added[0], added[1]];
+        }
+        let expected = if near {
+            self.bin(BinOp::Sra, sum[0], Value::Imm(31))
+        } else {
+            Value::Imm(0)
+        };
+        let (a, b) = match active {
+            Some(active) => {
+                let wrong = self.bin(BinOp::Xor, sum[1], expected);
+                (self.bin(BinOp::And, wrong, active), Value::Imm(0))
+            }
+            None => (sum[1], expected),
+        };
+        let trap = self.pc + 1;
+        self.push(Op::Exit {
+            cond: Cond::Ne,
+            a,
+            b,
+            target: trap,
+        });
+        let message = format!("memory address past 4 GiB at {:#010x}", self.pc);
+        self.trap.get_or_insert_with(|| Block {
+            addr: trap,
+            ops: vec![Op::Trap(message)],
+            term: Terminator::EndOfText,
+        });
+    }
+
+    /// Reads an operand as 32-bit words, low first: one word up to 4 bytes, two for 8, four for 16.
+    /// Values narrower than 4 bytes come back zero-extended.
+    pub fn read(&mut self, operand: &Operand, size: u8) -> Result<Vec<Value>, Diagnostic> {
+        match operand {
+            Operand::Reg(r) => Ok(self.read_reg(*r, size)),
+            Operand::Imm(expr) => {
+                let value = self.value(expr)? as u64;
+                Ok(match size {
+                    8 => split(value).to_vec(),
+                    _ => vec![Value::Imm(value as u32 & mask(size))],
+                })
+            }
+            Operand::Mem(mem) => {
+                let (base, offset) = self.address(mem)?;
+                if size < 4 {
+                    let dst = self.temp();
+                    self.push(Op::Load {
+                        dst,
+                        base,
+                        offset,
+                        size,
+                        signed: false,
+                    });
+                    return Ok(vec![Value::Reg(dst)]);
+                }
+                Ok((0..size as i32 / 4)
+                    .map(|word| {
+                        let dst = self.temp();
+                        self.push(Op::Load {
+                            dst,
+                            base,
+                            offset: offset.wrapping_add(4 * word),
+                            size: 4,
+                            signed: false,
+                        });
+                        Value::Reg(dst)
+                    })
+                    .collect())
+            }
+            Operand::Indirect(_) | Operand::Target(_) => {
+                Err(self.error("a jump target can't be used as a value"))
+            }
+        }
+    }
+
+    pub(crate) fn read_reg(&mut self, r: RegRef, size: u8) -> Vec<Value> {
+        let size = size.min(r.size);
+        let low = reg(r.slot);
+        match size {
+            16 | 32 => (0..size / 4).map(|i| reg(vector_slot(r, i))).collect(),
+            8 => vec![low, reg(r.slot + 1)],
+            4 => vec![low],
+            _ if r.high8 => {
+                let shifted = self.bin(BinOp::Srl, low, Value::Imm(8));
+                vec![self.bin(BinOp::And, shifted, Value::Imm(0xFF))]
+            }
+            _ => vec![self.bin(BinOp::And, low, Value::Imm(mask(size)))],
+        }
+    }
+
+    /// Writes words to an operand. A 4-byte register write clears the high half;
+    /// 1- and 2-byte writes keep the rest of the register.
+    pub fn write(
+        &mut self,
+        operand: &Operand,
+        size: u8,
+        words: &[Value],
+    ) -> Result<(), Diagnostic> {
+        match operand {
+            Operand::Reg(r) => {
+                self.write_reg(*r, size, words);
+                Ok(())
+            }
+            Operand::Mem(mem) => {
+                let (base, offset) = self.address(mem)?;
+                if size < 4 {
+                    self.push(Op::Store {
+                        src: words[0],
+                        base,
+                        offset,
+                        size,
+                    });
+                    return Ok(());
+                }
+                for (i, &word) in words.iter().enumerate().take(size as usize / 4) {
+                    self.push(Op::Store {
+                        src: word,
+                        base,
+                        offset: offset.wrapping_add(4 * i as i32),
+                        size: 4,
+                    });
+                }
+                Ok(())
+            }
+            _ => Err(self.error("the destination must be a register or memory")),
+        }
+    }
+
+    pub(crate) fn write_reg(&mut self, r: RegRef, size: u8, words: &[Value]) {
+        let slot = r.slot;
+        if r.size >= 16 {
+            let given = (size as usize / 4).max(1);
+            for i in 0..size.clamp(16, r.size) / 4 {
+                let word = match words.get(i as usize) {
+                    Some(&word) if (i as usize) < given => word,
+                    _ => Value::Imm(0),
+                };
+                self.mov(vector_slot(r, i), word);
+            }
+            return;
+        }
+        match size {
+            8 => {
+                self.mov(slot, words[0]);
+                self.mov(slot + 1, words[1]);
+            }
+            4 => {
+                self.mov(slot, words[0]);
+                self.mov(slot + 1, Value::Imm(0));
+            }
+            _ => {
+                let (keep, shift) = match (size, r.high8) {
+                    (1, true) => (0xFFFF_00FF, 8),
+                    (1, false) => (0xFFFF_FF00, 0),
+                    _ => (0xFFFF_0000, 0),
+                };
+                let mut value = self.bin(BinOp::And, words[0], Value::Imm(mask(size)));
+                if shift > 0 {
+                    value = self.bin(BinOp::Sll, value, Value::Imm(shift));
+                }
+                let kept = self.bin(BinOp::And, reg(slot), Value::Imm(keep));
+                self.push(Op::Bin {
+                    op: BinOp::Or,
+                    dst: Reg(slot),
+                    a: kept,
+                    b: value,
+                });
+            }
+        }
+    }
+
+    /// Copies register words into temps, for instructions that write before they finish reading.
+    pub fn stash(&mut self, words: Vec<Value>) -> Vec<Value> {
+        words
+            .into_iter()
+            .map(|w| match w {
+                Value::Reg(r) if r.0 < FIRST_TEMP => {
+                    let t = self.temp();
+                    self.mov(t.0, w);
+                    Value::Reg(t)
+                }
+                _ => w,
+            })
+            .collect()
+    }
+
+    pub fn select(&mut self, flag: Value, then: Value, otherwise: Value) -> Value {
+        let dst = self.temp();
+        self.push(Op::Select {
+            dst,
+            cond: Cond::Ne,
+            a: flag,
+            b: Value::Imm(0),
+            then,
+            otherwise,
+        });
+        Value::Reg(dst)
+    }
+
+    /// The full effective address of `lea`, at the destination's width.
+    pub(crate) fn effective_address(
+        &mut self,
+        mem: &Mem,
+        size: u8,
+    ) -> Result<Vec<Value>, Diagnostic> {
+        let mut disp = self.value(&mem.disp)?;
+        if mem.rip && mem.disp.sym.is_none() {
+            disp = disp.wrapping_add(self.pc as i64 + 4);
+        }
+        if mem.fs {
+            disp = disp.wrapping_add(self.tls_base as i64);
+        }
+        let words = if size == 8 { 2 } else { 1 };
+        let mut acc: Vec<Value> = split(disp as u64)[..words].to_vec();
+        if let Some(base) = mem.base {
+            let b = self.read_reg(RegRef { size: 8, ..base }, size.max(4));
+            acc = self.add(&acc, &b);
+        }
+        if let Some(index) = mem.index {
+            let i = self.read_reg(RegRef { size: 8, ..index }, size.max(4));
+            let shift = mem.scale.trailing_zeros();
+            let scaled = if shift == 0 {
+                i
+            } else if words == 1 {
+                vec![self.bin(BinOp::Sll, i[0], Value::Imm(shift))]
+            } else {
+                let lo = self.bin(BinOp::Sll, i[0], Value::Imm(shift));
+                let up = self.bin(BinOp::Sll, i[1], Value::Imm(shift));
+                let carry = self.bin(BinOp::Srl, i[0], Value::Imm(32 - shift));
+                vec![lo, self.bin(BinOp::Or, up, carry)]
+            };
+            acc = self.add(&acc, &scaled);
+        }
+        Ok(acc)
+    }
+}

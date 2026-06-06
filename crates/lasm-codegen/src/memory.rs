@@ -1,8 +1,9 @@
 use std::fmt::Write;
 
+use lasm_ir::{BinOp, Op, Reg, Terminator, Value};
+
 use crate::branch::reads_after;
 use crate::emitter::Emitter;
-use lasm_ir::{BinOp, Op, Reg, Terminator, Value};
 
 // How far `op` moves `base` when it adds a constant to it.
 pub(crate) fn step(op: &Op, base: Reg) -> Option<i64> {

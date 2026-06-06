@@ -1,12 +1,13 @@
 use std::fmt::Write;
 
+use lasm_ir::{Addr, BinOp, Block, Op, Reg, SimdOp, Source, Terminator, Value, WideOp};
+
 use crate::branch::{comparison, negate};
 use crate::emitter::Emitter;
 use crate::float::{Double, Leaves, reread_later};
 use crate::loops::{LOOP_BUDGET, counted, indent, loops};
 use crate::memory::{step, stored_later};
 use crate::{addr, escape};
-use lasm_ir::{Addr, BinOp, Block, Op, Reg, SimdOp, Source, Terminator, Value, WideOp};
 
 // Splits an if-expression assignment over lines the way StyLua does past `limit` columns.
 pub(crate) fn wrap_if(line: String, limit: usize) -> String {

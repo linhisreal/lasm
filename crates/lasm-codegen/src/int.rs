@@ -1,8 +1,9 @@
 use std::fmt::Write;
 
+use lasm_ir::{BinOp, Reg, Value};
+
 use crate::branch::left;
 use crate::emitter::Emitter;
-use lasm_ir::{BinOp, Reg, Value};
 
 /// `head call(args)tail` at `depth` tabs, wrapped the way StyLua wraps it at 100 columns: after
 /// `=` when that fits, else one argument per line. A hanging call counts a type assertion tail as

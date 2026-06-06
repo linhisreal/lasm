@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
+use lasm_ir::{Addr, Program, Reg, SlotKind, Terminator, Value};
+
 use crate::branch::Fused;
 use crate::float::Double;
 use crate::{MAX_LOCALS, Uses};
-use lasm_ir::{Addr, Program, Reg, SlotKind, Terminator, Value};
 
 pub(crate) struct Emitter {
     pub(crate) uses: Uses,

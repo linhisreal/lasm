@@ -877,6 +877,15 @@ impl Lowerer<'_> {
         vec![lo, hi]
     }
 
+    /// The constant after `=`.
+    pub(crate) fn literal(&self, value: &Operand) -> Result<i64> {
+        match value {
+            Operand::Imm(v) => Ok(*v),
+            Operand::Sym(name, offset) => Ok(self.symbol(1, name, *offset)? as i64),
+            _ => Err(self.error_at(1, "expected `=` and a number or symbol")),
+        }
+    }
+
     fn load(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         let rt = self.reg(ops, 0)?;
         let (size, signed, pair) = self.access_size(mnemonic, rt);
@@ -884,11 +893,10 @@ impl Lowerer<'_> {
             match ops.get(1) {
                 Some(Operand::Literal(value)) => {
                     self.count(ops, &[2])?;
-                    let value = match value.as_ref() {
-                        Operand::Imm(v) => *v,
-                        Operand::Sym(name, offset) => self.symbol(1, name, *offset)? as i64,
-                        _ => return Err(self.error_at(1, "expected `=` and a number or symbol")),
-                    };
+                    let mut value = self.literal(value)?;
+                    if signed {
+                        value = value as i32 as i64;
+                    }
                     let words = self.imm(value, rt.wide);
                     self.write(rt, &words);
                     return Ok(());

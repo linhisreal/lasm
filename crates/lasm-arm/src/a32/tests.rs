@@ -420,7 +420,7 @@ fn thumb_instructions_have_the_assemblers_size() {
         for line in code.lines().filter(|l| !l.trim().is_empty()) {
             let src = format!(".thumb\nmain:\n{line}\nnear: nop\n");
             let items = crate::a64::parser::parse_as(&src, crate::common::Isa::A32).unwrap();
-            let items = super::native::arrange(items);
+            let items = super::native::arrange(items, crate::common::Isa::A32);
             let at = items
                 .iter()
                 .position(|i| matches!(i.kind, lasm_asm::ItemKind::Instr(_)))

@@ -73,6 +73,7 @@ pub fn lower(
     let sizes = native.then(|| crate::a32::native::sizes(items, user));
     let (mut layout, early) = layout(items, isa, sizes.as_deref());
     let plan = match native {
+        true if isa == Isa::A64 => crate::a64::native::plan(&items[..user]),
         true => crate::a32::native::plan(&items[..user]),
         false => Default::default(),
     };

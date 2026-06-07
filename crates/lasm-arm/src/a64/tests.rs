@@ -705,3 +705,43 @@ main:
 ";
     assert_eq!(run(src).unwrap().exit, 6);
 }
+
+#[test]
+fn only_code_that_needs_it_gets_the_native_layout() {
+    let entry = |body: &str| {
+        let src = format!("main:\n{body}\n    ret\nother:\n    ret\n");
+        super::compile(&src).unwrap().entry
+    };
+    let plain = [
+        "    adrp x0, other\n    add x0, x0, :lo12:other\n    br x0",
+        "    adr x0, other\n    adr x1, main\n    csel x0, x0, x1, eq\n    br x0",
+        "    add x1, x1, #4\n    ldr x0, [x1]\n    blr x0",
+        "    adr x1, 1f\n    add x1, x1, w0, sxth #2\n    br x1\n1:  nop
+    .section .rodata\n    .hword (1b - 1b) >> 2, (other - 1b) >> 2\n    .text",
+    ];
+    for body in plain {
+        assert_eq!(entry(body), lasm_ir::TEXT_BASE, "{body}");
+    }
+    let native = [
+        "    ldr w0, 1f\n    ret\n1:  .word 5",
+        "    b .+8\n    nop",
+        "    adr x0, other + 4\n    br x0",
+        "    adr x1, 1f\n    add x1, x1, x0, lsl #2\n    br x1\n1:  nop",
+        "    add x30, x30, #4",
+    ];
+    for body in native {
+        assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");
+    }
+}
+
+#[test]
+fn literals_load_into_vector_registers() {
+    assert_eq!(
+        returns(
+            "    ldr d0, 1f\n    fmov x0, d0\n    b 2f\n    .balign 8\n1:  .xword 0x1234567890\n2:"
+        ),
+        0x12_3456_7890
+    );
+    assert_eq!(returns("    ldr s0, =0x40400000\n    fcvtzs x0, s0"), 3);
+    assert_eq!(returns("    ldrsw x0, =0xfffffffe"), -2i64 as u64);
+}

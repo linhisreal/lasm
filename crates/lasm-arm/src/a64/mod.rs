@@ -3,7 +3,12 @@
 mod describe;
 mod lexer;
 pub(crate) mod lower;
+pub(crate) mod native;
 pub mod parser;
+
+use lasm_asm::labels::resolve_local_labels;
+
+use crate::common::Isa;
 
 /// Compiles AArch64 assembly to lasm IR.
 pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
@@ -13,7 +18,15 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
 pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let items = lower::labels::dots(parser::parse(src).map_err(|d| vec![d])?);
-    lower::lower(items, src, crate::common::Isa::A64, false)
+    let items =
+        resolve_local_labels(items, lower::labels::instruction_symbols).map_err(|d| vec![d])?;
+    let native = native::plan(&items).needed;
+    let items = if native {
+        crate::a32::native::arrange(items, Isa::A64)
+    } else {
+        items
+    };
+    lower::lower(items, src, Isa::A64, native)
 }
 
 /// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.

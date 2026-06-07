@@ -160,8 +160,27 @@ impl Lowerer<'_> {
         let pair = matches!(mnemonic, "ldp" | "ldnp");
         let first = self.vreg(ops, 0)?;
         let at = if pair { 2 } else { 1 };
-        self.count(ops, &[at + 1, at + 2])?;
-        let (base, offset, writeback) = self.address(ops, at)?;
+        if let (false, Some(Operand::Literal(value))) = (pair, ops.get(1)) {
+            self.count(ops, &[2])?;
+            let value = self.literal(value)?;
+            let mut words = self.imm(value, first.bytes() > 4);
+            words.resize(first.bytes().div_ceil(4) as usize, ZERO);
+            self.write_vector(first, &words);
+            return Ok(());
+        }
+        let (base, offset, writeback) = match ops.get(1) {
+            Some(Operand::Sym(name, offset)) if !pair => {
+                self.count(ops, &[2])?;
+                let addr = self.symbol(1, name, *offset)?;
+                let base = self.temp();
+                self.mov(base, Value::Imm(addr));
+                (base, 0, None)
+            }
+            _ => {
+                self.count(ops, &[at + 1, at + 2])?;
+                self.address(ops, at)?
+            }
+        };
         let mut regs = vec![first];
         if pair {
             regs.push(self.vreg(ops, 1)?);

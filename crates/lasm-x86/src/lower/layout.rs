@@ -1,8 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
+use lasm_asm::data::{MAX_SECTION_SIZE, alignment, bss_directive, data_directive, text_directive};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
-use super::data::{MAX_SECTION_SIZE, alignment, bss_directive, data_directive, text_directive};
+use super::data::DIALECT;
 use super::string::{Repeat, string_op};
 use super::{END_OF_TEXT, err, resolve};
 use crate::parser::{Arg, Expr, Instruction, Item, ItemKind};
@@ -227,18 +228,21 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                 };
                 if key.is_empty() {
                     if section == Section::Bss {
-                        if let Some(to) = alignment(item, name, args)? {
+                        if let Some(to) = alignment(&DIALECT, item, name, args)? {
                             bss_align = bss_align.max(to);
                         }
-                        bss_len = section_size(item, bss_directive(item, name, args, bss_len)?)?;
+                        bss_len = section_size(
+                            item,
+                            bss_directive(&DIALECT, item, name, args, bss_len)?,
+                        )?;
                     } else {
-                        text_directive(item, name)?;
+                        text_directive(&DIALECT, item, name)?;
                     }
                     continue;
                 }
                 scratch.clear();
                 scratch.resize(offset as usize, 0);
-                data_directive(item, name, args, &mut scratch, &zero)?;
+                data_directive(&DIALECT, item, name, args, &mut scratch, &zero)?;
                 sizes.insert(key, section_size(item, scratch.len() as u64)?);
             }
         }

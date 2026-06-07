@@ -1,5 +1,4 @@
 mod arith;
-mod blocks;
 mod data;
 mod labels;
 mod layout;
@@ -10,6 +9,7 @@ mod string;
 
 use std::collections::{HashMap, HashSet};
 
+use lasm_asm::blocks::BlockBuilder;
 use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, SimdOp, Slot, SlotKind,
     Source, TEXT_BASE, Terminator, Value, source_text,
@@ -18,7 +18,6 @@ use lasm_ir::{
 use crate::flags;
 use crate::parser::{Expr, Instruction, Item, ItemKind, Mem, Operand, RegRef};
 use crate::sse;
-use blocks::BlockBuilder;
 use data::data_directive;
 use labels::{resolve_local_labels, taken};
 use layout::{Layout, Section, Sections, common, drop_ignored_sections, layout};

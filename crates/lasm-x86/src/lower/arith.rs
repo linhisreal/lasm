@@ -3,7 +3,7 @@ use lasm_ir::{Addr, BinOp, Cond, Diagnostic, Op, Reg, Terminator, Value, WideOp}
 use super::string::string_op;
 use super::{Instr, Lowerer, RAX, RCX, RDX, SAVED_FLAGS, gpr, reg};
 use crate::flags::{self, Flags, Kind, Test};
-use crate::parser::{Item, ItemKind, Operand, RegRef};
+use crate::parser::{Instruction, Item, ItemKind, Operand, RegRef};
 
 impl Lowerer<'_> {
     pub fn add(&mut self, a: &[Value], b: &[Value]) -> Vec<Value> {
@@ -98,12 +98,12 @@ impl Lowerer<'_> {
 
     /// A producer's kind, mnemonic and the operand size its flags are read at.
     pub fn producer_shape(&self, item: &Item) -> Result<(Kind, String, u8), Diagnostic> {
-        let ItemKind::Instr {
+        let ItemKind::Instr(Instruction {
             mnemonic,
             size,
             src_size,
             operands,
-        } = &item.kind
+        }) = &item.kind
         else {
             unreachable!("flag producers are instructions")
         };
@@ -129,7 +129,7 @@ impl Lowerer<'_> {
     ) -> Result<Flags, Diagnostic> {
         let item = &self.items[producer];
         let (kind, mnemonic, size) = self.producer_shape(item)?;
-        let ItemKind::Instr { operands, .. } = &item.kind else {
+        let ItemKind::Instr(Instruction { operands, .. }) = &item.kind else {
             unreachable!("flag producers are instructions")
         };
         let mnemonic = mnemonic.as_str();

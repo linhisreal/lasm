@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::END_OF_TEXT;
-use crate::parser::{Arg, Expr, Item, ItemKind, Operand};
+use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) const PRELUDE: &str = include_str!("../prelude.s");
 
@@ -39,12 +39,12 @@ pub(crate) fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
             items.push(Item {
                 line: 0,
                 col: 0,
-                kind: ItemKind::Instr {
+                kind: ItemKind::Instr(Instruction {
                     mnemonic: END_OF_TEXT.into(),
                     size: None,
                     src_size: None,
                     operands: Vec::new(),
-                },
+                }),
                 operand_cols: Vec::new(),
             });
         }
@@ -68,7 +68,7 @@ pub(crate) fn referenced_symbols(item: &Item, targets: bool) -> Vec<&String> {
         }
     }
     let exprs: Vec<&Expr> = match &item.kind {
-        ItemKind::Instr { operands, .. } => operands
+        ItemKind::Instr(Instruction { operands, .. }) => operands
             .iter()
             .filter_map(|operand| of_operand(operand, targets))
             .collect(),

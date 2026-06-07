@@ -2,45 +2,18 @@ use lasm_ir::Diagnostic;
 
 use crate::lexer::{Tok, Token, lex};
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Item {
-    pub line: u32,
-    pub col: u32,
-    pub kind: ItemKind,
-    pub operand_cols: Vec<u32>,
-}
+pub use lasm_asm::{Arg, Expr};
+
+pub type Item = lasm_asm::Item<Instruction>;
+pub type ItemKind = lasm_asm::ItemKind<Instruction>;
 
 /// Operands are stored destination first, whichever syntax they were written in.
 #[derive(Debug, Clone, PartialEq)]
-pub enum ItemKind {
-    Label(String),
-    Directive {
-        name: String,
-        args: Vec<Arg>,
-    },
-    Instr {
-        mnemonic: String,
-        size: Option<u8>,
-        src_size: Option<u8>,
-        operands: Vec<Operand>,
-    },
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum Arg {
-    Expr(Expr),
-    Str(Vec<u8>),
-    Word(String),
-    Float(f64),
-    Empty,
-}
-
-/// `sym - minus + offset`, any part optional.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Expr {
-    pub sym: Option<String>,
-    pub minus: Option<String>,
-    pub offset: i64,
+pub struct Instruction {
+    pub mnemonic: String,
+    pub size: Option<u8>,
+    pub src_size: Option<u8>,
+    pub operands: Vec<Operand>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -375,12 +348,12 @@ impl Parser<'_> {
             items.push(Item {
                 line: token.line,
                 col: token.col,
-                kind: ItemKind::Instr {
+                kind: ItemKind::Instr(Instruction {
                     mnemonic,
                     size,
                     src_size,
                     operands,
-                },
+                }),
                 operand_cols,
             });
             return Ok(());

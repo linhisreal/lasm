@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::END_OF_TEXT;
-use crate::parser::{Item, ItemKind, Operand};
+use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) const PRELUDE: &str = include_str!("../prelude.s");
 
@@ -36,14 +36,14 @@ pub(crate) fn link_prelude(mut items: Vec<Item>, abi: Option<crate::FloatAbi>) -
         wanted.dedup();
         if !marked {
             marked = true;
-            items.push(directive_item("text"));
+            items.push(directive_item(".text"));
             items.push(Item {
                 line: 0,
                 col: 0,
-                kind: ItemKind::Instr {
+                kind: ItemKind::Instr(Instruction {
                     mnemonic: END_OF_TEXT.into(),
                     operands: Vec::new(),
-                },
+                }),
                 operand_cols: Vec::new(),
             });
         }
@@ -51,8 +51,8 @@ pub(crate) fn link_prelude(mut items: Vec<Item>, abi: Option<crate::FloatAbi>) -
             if let Some(chunk) = chunks.remove(&name) {
                 let code = chunk
                     .iter()
-                    .any(|i| matches!(i.kind, ItemKind::Instr { .. }));
-                items.push(directive_item(if code { "text" } else { "data" }));
+                    .any(|i| matches!(i.kind, ItemKind::Instr(Instruction { .. })));
+                items.push(directive_item(if code { ".text" } else { ".data" }));
                 items.extend(chunk);
             }
         }
@@ -75,9 +75,11 @@ fn directive_item(name: &str) -> Item {
 // has F or D; the libm functions come in that ABI's form.
 fn uses_float_registers(item: &Item) -> bool {
     match &item.kind {
-        ItemKind::Instr { operands, .. } => operands.iter().any(|o| matches!(o, Operand::FReg(_))),
-        ItemKind::Directive { name, args } if name == "attribute" => match args.as_slice() {
-            [Operand::Imm(5) | Operand::Sym(..), Operand::Str(arch)] => {
+        ItemKind::Instr(Instruction { operands, .. }) => {
+            operands.iter().any(|o| matches!(o, Operand::FReg(_)))
+        }
+        ItemKind::Directive { name, args } if name == ".attribute" => match args.as_slice() {
+            [Arg::Expr(tag), Arg::Str(arch)] if tag.sym.is_some() || tag.offset == 5 => {
                 let arch = String::from_utf8_lossy(arch).to_ascii_lowercase();
                 let mut parts = arch.split('_');
                 let base = parts.next().unwrap_or("");
@@ -103,7 +105,7 @@ fn prelude_chunks(hard_float: bool) -> HashMap<String, Vec<Item>> {
         {
             chunks.push((name.clone(), Vec::new()));
         }
-        if let ItemKind::Instr { mnemonic, .. } = &mut item.kind
+        if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind
             && let Some(internal) = mnemonic.strip_prefix("__lasm_")
         {
             *mnemonic = format!(".{internal}");
@@ -131,8 +133,18 @@ fn prelude_chunks(hard_float: bool) -> HashMap<String, Vec<Item>> {
 
 fn referenced_symbols(item: &Item) -> Vec<&String> {
     let operands = match &item.kind {
-        ItemKind::Instr { operands, .. } => operands,
-        ItemKind::Directive { args, .. } => args,
+        ItemKind::Instr(Instruction { operands, .. }) => operands,
+        ItemKind::Directive { args, .. } => {
+            return args
+                .iter()
+                .filter_map(|arg| match arg {
+                    Arg::Expr(Expr {
+                        sym: Some(name), ..
+                    }) => Some(name),
+                    _ => None,
+                })
+                .collect();
+        }
         ItemKind::Label(_) => return Vec::new(),
     };
     operands

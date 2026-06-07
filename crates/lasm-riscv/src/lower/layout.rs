@@ -4,7 +4,7 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::data::{MAX_SECTION_SIZE, bss_directive, data_directive, text_directive};
 use super::{Ctx, END_OF_TEXT};
-use crate::parser::{Item, ItemKind, Operand};
+use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Section {
@@ -67,7 +67,7 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                     fcsr: false,
                     doubles: 0,
                 };
-                if name == "comm" || name == "lcomm" {
+                if name == ".comm" || name == ".lcomm" {
                     let (label, size) = common(&ctx, args, bss_size)?;
                     if symbols.contains_key(&label) || bss_labels.iter().any(|(n, _)| *n == label) {
                         return Err(ctx.error_at(0, format!("`{label}` is defined twice")));
@@ -83,7 +83,7 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                     Section::Drop => {}
                 }
             }
-            ItemKind::Instr { mnemonic, operands } => {
+            ItemKind::Instr(Instruction { mnemonic, operands }) => {
                 if let [_, Operand::PcrelHi(name, offset)] = operands.as_slice() {
                     auipcs.push((pc, name.clone(), *offset, item));
                 }
@@ -149,17 +149,14 @@ pub(crate) fn ends_block(mnemonic: &str) -> bool {
     )
 }
 
-pub(crate) fn section_switch(name: &str, args: &[Operand]) -> Option<Section> {
+pub(crate) fn section_switch(name: &str, args: &[Arg]) -> Option<Section> {
     let target = match name {
-        "section" => match args.first() {
-            Some(Operand::Sym(s, _)) => s.as_str(),
-            Some(Operand::Str(s)) => std::str::from_utf8(s).unwrap_or(""),
+        ".section" => match args.first() {
+            Some(Arg::Expr(Expr { sym: Some(s), .. })) => s.as_str(),
+            Some(Arg::Str(s)) => std::str::from_utf8(s).unwrap_or(""),
             _ => return None,
         },
-        "text" => ".text",
-        "data" => ".data",
-        "rodata" => ".rodata",
-        "bss" => ".bss",
+        ".text" | ".data" | ".rodata" | ".bss" => name,
         _ => return None,
     };
     let base = target.split('.').nth(1).unwrap_or("");
@@ -178,12 +175,16 @@ pub(crate) fn is_section_switch(item: &Item) -> bool {
 }
 
 // `.comm name, size[, align]` puts `name` in .bss wherever it appears; returns the name and the new bss size.
-pub(crate) fn common(
-    ctx: &Ctx,
-    args: &[Operand],
-    bss_size: u32,
-) -> Result<(String, u32), Diagnostic> {
-    let (Some(Operand::Sym(name, 0)), 2 | 3) = (args.first(), args.len()) else {
+pub(crate) fn common(ctx: &Ctx, args: &[Arg], bss_size: u32) -> Result<(String, u32), Diagnostic> {
+    let (
+        Some(Arg::Expr(Expr {
+            sym: Some(name),
+            minus: None,
+            offset: 0,
+        })),
+        2 | 3,
+    ) = (args.first(), args.len())
+    else {
         return Err(ctx.error_at_item("expected `.comm name, size[, align]`"));
     };
     let size = ctx.count(&args[1..])?;

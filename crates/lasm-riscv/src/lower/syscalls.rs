@@ -1,7 +1,6 @@
 use lasm_ir::{Block, Op, Reg, Value};
 
-// With the number in a7 known, a syscall reads only its own arguments, and the ones that
-// return nothing leave a0 alone; the runtime's handlers ignore the other argument slots.
+// The runtime's handlers read only their own arguments, so the rest need no sync.
 pub(crate) fn narrow_syscalls(block: &mut Block) {
     let mut number = None;
     for op in &mut block.ops {

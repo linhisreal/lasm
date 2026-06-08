@@ -5,7 +5,6 @@ use crate::{
 };
 
 /// Folds constants, forwards copies and drops writes nothing reads, until nothing changes.
-/// Temps are dead at the end of their block; an indirect jump keeps every register alive.
 pub fn run(program: &mut Program) {
     duplicate(program);
     merge(program);
@@ -28,8 +27,7 @@ pub fn run(program: &mut Program) {
     }
 }
 
-/// Addresses reached other than by a direct jump or branch: the entry, taken labels, return
-/// addresses and any constant that may be a text address.
+/// Addresses reached other than by a direct jump or branch.
 pub fn landings(program: &Program) -> HashSet<Addr> {
     let mut taken: HashSet<Addr> = program.taken.iter().copied().collect();
     taken.insert(program.entry);
@@ -46,10 +44,7 @@ pub fn landings(program: &Program) -> HashSet<Addr> {
     taken
 }
 
-/// Joins a block reached only by the fallthrough of a conditional branch into the block
-/// before it, turning the branch into an `Exit`. A block in `landings` keeps its own entry, and
-/// so does every joined block of a program that takes a label's address, since arithmetic on
-/// that address can land anywhere.
+/// Joins a block reached only by a branch's fallthrough into the block before it.
 pub fn merge(program: &mut Program) -> bool {
     let mut preds: HashMap<Addr, usize> = HashMap::new();
     let taken = landings(program);
@@ -116,9 +111,7 @@ pub fn merge(program: &mut Program) -> bool {
     changed
 }
 
-/// Copies a small loop test into the block that falls or jumps into it, when the test branches
-/// back to that block, so the block jumps to itself and codegen runs it as a loop. The test
-/// block keeps its own entry.
+/// Copies a small loop test into the block before it, so that block jumps to itself.
 pub fn duplicate(program: &mut Program) -> bool {
     let index: HashMap<Addr, usize> = program
         .blocks
@@ -211,7 +204,6 @@ fn imms(values: &[Value]) -> impl Iterator<Item = Addr> + '_ {
     })
 }
 
-// `t = x op y; a = t` becomes `a = x op y` when the temp `t` is read nowhere else.
 fn coalesce(block: &mut Block, slots: &[Slot]) -> bool {
     let mut dead = vec![false; block.ops.len()];
     for i in 0..block.ops.len() {
@@ -235,8 +227,6 @@ fn coalesce(block: &mut Block, slots: &[Slot]) -> bool {
     true
 }
 
-/// The op before `i` that writes temp `t`, if `a` can take its place there. Ops marked `dead`
-/// are already gone.
 fn definition(block: &Block, dead: &[bool], i: usize, t: Reg, a: Reg) -> Option<usize> {
     let live = |range: std::ops::Range<usize>| range.filter(|&k| !dead[k]).map(|k| &block.ops[k]);
     let j = (0..i)
@@ -281,7 +271,6 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
     }
 }
 
-// The image and its read-only part, whose bytes a load can be folded from.
 struct Rom<'a> {
     data: &'a [u8],
     range: std::ops::Range<Addr>,
@@ -305,9 +294,7 @@ impl Rom<'_> {
     }
 }
 
-/// The registers that hold the same constant on every path into a block. A landing can be
-/// entered from anywhere, so it starts with none, and so does every block of a program that
-/// computes text addresses.
+// A landing can be entered from anywhere, so it starts with no known constants.
 fn constants(program: &Program) -> HashMap<Addr, HashMap<Reg, Value>> {
     let mut entry: HashMap<Addr, HashMap<Reg, Value>> = HashMap::new();
     if !program.taken.is_empty() {
@@ -382,14 +369,12 @@ fn constants(program: &Program) -> HashMap<Addr, HashMap<Reg, Value>> {
     entry
 }
 
-// Constants held on entry are used only where they fold an op away or turn a multiply into one
-// by a constant: Luau compares a local faster than a constant.
+// Luau compares a local faster than a constant, so held constants are used only to fold.
 fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value>) -> bool {
     let before = (block.ops.clone(), block.term.clone());
     let mut known: HashMap<Reg, Value> = HashMap::new();
     // A repeated load can't trap, since its address already passed, so it becomes a copy.
     let mut loaded: Vec<(Reg, i32, u8, bool, Reg)> = Vec::new();
-    // Bits a register may have set, and registers that hold another one with a mask applied.
     let mut bits: HashMap<Reg, u32> = HashMap::new();
     let mut masked: HashMap<Reg, (Reg, u32)> = HashMap::new();
     for op in &mut block.ops {
@@ -739,7 +724,6 @@ impl Live {
     }
 }
 
-// Ops that never trap and touch nothing but the slots they write.
 fn removable(op: &Op) -> bool {
     match op {
         Op::Mov { .. } | Op::Bin { .. } | Op::Set { .. } | Op::Select { .. } | Op::Simd { .. } => {
@@ -751,11 +735,8 @@ fn removable(op: &Op) -> bool {
     }
 }
 
-// Each syscall's index in its block, with the results it writes that nothing reads.
 type Unread = Vec<(usize, Vec<Reg>)>;
 
-/// The slots live on entry to `block` given those live on exit, which ops are dead, and the
-/// results of each syscall that nothing reads. `at` gives the slots live where an `Exit` goes.
 fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<bool>, Unread) {
     let mut live = out;
     if let Terminator::JumpIndirect {

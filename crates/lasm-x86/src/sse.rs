@@ -100,8 +100,7 @@ const VEX_ONLY: [&str; 30] = [
     "permq",
 ];
 
-/// Compare predicates by number: bit `c` of the mask is the result for compare code `c`
-/// (0 greater, 1 less, 2 equal, 3 unordered). Numbers 16 to 31 repeat 0 to 15.
+// Bit `c` of the mask is the result for compare code `c`; 16 to 31 repeat 0 to 15.
 const PREDICATES: [(&str, u32); 32] = [
     ("eq", 0b0100),
     ("lt", 0b0010),
@@ -154,7 +153,6 @@ const PREDICATE_ALIASES: [(&str, usize); 14] = [
     ("true_uq", 15),
 ];
 
-/// Splits `addsd`, `mulps` and the like into the operation, float width and whether it is packed.
 fn arithmetic(name: &str) -> Option<(FloatOp, u8, bool)> {
     let (op, kind) = name.split_at(name.len().checked_sub(2)?);
     let op = match op {
@@ -186,7 +184,6 @@ fn shape(kind: &str) -> Option<(u8, bool)> {
     })
 }
 
-/// `cmpltsd` and friends: the predicate mask if the name carries one, the width and packing.
 fn compare(name: &str) -> Option<(Option<usize>, u8, bool)> {
     let rest = name.strip_prefix("cmp")?;
     let (predicate, kind) = rest.split_at(rest.len().checked_sub(2)?);
@@ -215,8 +212,6 @@ fn known(name: &str) -> bool {
         || crate::simd::entry(name).is_some_and(|e| !e.vex_only)
 }
 
-/// An FMA mnemonic without its `v`: which operand order, the `neg` bits of the even and odd
-/// elements, the element width and whether it is packed.
 fn fused(name: &str) -> Option<(&str, [u32; 2], u8, bool)> {
     let (neg, rest) = [
         ("fmaddsub", [2, 0]),
@@ -239,8 +234,6 @@ fn fused(name: &str) -> Option<(&str, [u32; 2], u8, bool)> {
     matches!(order, "132" | "213" | "231").then_some((order, neg, bits, packed))
 }
 
-/// The legacy name of an SSE or AVX mnemonic, whether it is VEX encoded, and the source size
-/// that an AT&T `x`/`y` suffix gives a narrowing conversion.
 fn base(mnemonic: &str) -> Option<(&str, bool, Option<u8>)> {
     let mut name = mnemonic;
     let mut src = None;
@@ -263,7 +256,6 @@ fn base(mnemonic: &str) -> Option<(&str, bool, Option<u8>)> {
     .then_some((rest, true, src))
 }
 
-/// Whether `mnemonic` is an SSE or AVX instruction that `Lowerer::sse` lowers.
 pub fn handles(mnemonic: &str) -> bool {
     base(mnemonic).is_some()
 }
@@ -307,8 +299,7 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Writes words into a vector register from word `from`, leaving the other words alone.
-    /// Words still to be read from a slot being written are copied first.
+    // Words still to be read from a slot being written are copied first.
     fn put(&mut self, dst: RegRef, from: u8, words: &[Value]) {
         let targets: Vec<u8> = (0..words.len() as u8)
             .map(|i| vector_slot(dst, from + i))
@@ -335,7 +326,7 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Writes a result; a VEX write to an xmm register clears the ymm upper half.
+    // A VEX write to an xmm register clears the ymm upper half.
     pub fn finish(&mut self, dst: RegRef, words: &[Value], vex: bool) {
         self.put(dst, 0, words);
         if vex && words.len() <= 4 {
@@ -355,7 +346,6 @@ impl Lowerer<'_> {
         dst.into_iter().map(Value::Reg).collect()
     }
 
-    /// The control word with `bits` set, when the program tracks MXCSR.
     fn control(&mut self, bits: u32) -> Vec<Value> {
         match self.mode().first() {
             Some(&word) if bits != 0 => vec![self.bin(BinOp::Or, word, Value::Imm(bits))],
@@ -363,8 +353,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Pushes a float op; with MXCSR tracked it takes the control word unless `args` has one,
-    /// and its exceptions are added to MXCSR.
     fn push_float(&mut self, op: FloatOp, bits: u8, mut dst: Vec<Reg>, mut args: Vec<Value>) {
         if !self.mxcsr {
             self.push(Op::Float {
@@ -394,8 +382,7 @@ impl Lowerer<'_> {
         });
     }
 
-    /// Runs `op` on each lane, writing the lane's words straight into `dst`: lane `i` reads
-    /// only lane `i` of its sources, so no later lane sees a written word.
+    // Lane `i` reads only lane `i` of its sources, so no later lane sees a written word.
     fn lanes(&mut self, op: FloatOp, bits: u8, dst: RegRef, sources: &[&[Value]], extra: &[Value]) {
         let w = bits as usize / 32;
         for lane in 0..sources[0].len() / w {
@@ -412,8 +399,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The operands of an instruction that combines two sources: `op dst, b` reads `dst` as
-    /// `a`, and the VEX form `op dst, a, b` names it.
     fn binary<'o>(
         &self,
         instr: &Instr<'o>,
@@ -442,7 +427,6 @@ impl Lowerer<'_> {
         Ok((&ops[0], &ops[1], imm.then(|| &ops[2])))
     }
 
-    /// A scalar result in the low lane, the rest of the low 128 bits from `a`.
     fn scalar(&mut self, dst: RegRef, low: &[Value], a: &[Value], vex: bool) {
         let mut words = low.to_vec();
         if vex {
@@ -451,8 +435,6 @@ impl Lowerer<'_> {
         self.finish(dst, &words, vex);
     }
 
-    /// The control word for a `round*` immediate: bits 0-1 the mode unless bit 2 picks MXCSR's,
-    /// and bit 3 keeps inexact from being raised.
     fn rounding_imm(&mut self, imm: Option<&Operand>, index: usize) -> Result<Value, Diagnostic> {
         let imm = self.imm(imm, index)? as u32;
         let quiet = if imm & 8 != 0 { 32 } else { 0 };

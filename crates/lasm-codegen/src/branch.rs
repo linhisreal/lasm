@@ -2,7 +2,7 @@ use lasm_ir::{BinOp, Cond, FloatOp, Op, Reg, Terminator, Value};
 
 use crate::emitter::Emitter;
 
-/// A left comparison operand: `x :: number < y` would parse as a generic type.
+// `x :: number < y` would parse as a generic type.
 pub(crate) fn left(operand: String) -> String {
     if operand.contains("::") {
         format!("({operand})")
@@ -11,7 +11,7 @@ pub(crate) fn left(operand: String) -> String {
     }
 }
 
-// Where StyLua breaks a condition: before its comparison operator outside parentheses.
+// StyLua breaks a condition before its comparison operator outside parentheses.
 pub(crate) fn comparison(test: &str) -> Option<usize> {
     let mut depth = 0i32;
     let bytes = test.as_bytes();
@@ -34,7 +34,6 @@ pub(crate) fn comparison(test: &str) -> Option<usize> {
     None
 }
 
-// Reads of `r` until it is written again, the terminator and later pieces included if it isn't.
 pub(crate) fn reads_after(r: Reg, rest: &[Op], term: &Terminator, later: &[Reg]) -> usize {
     let mut reads = 0;
     for o in rest {
@@ -52,8 +51,6 @@ pub(crate) fn reads_after(r: Reg, rest: &[Op], term: &Terminator, later: &[Reg])
             .count()
 }
 
-// Where the only read of `r` is, an op's index or None for the terminator, if no op before it
-// writes `r` or a register in `keep`.
 fn only_reader(
     r: Reg,
     keep: &[Reg],
@@ -86,8 +83,6 @@ fn branch_test(at: Option<usize>, rest: &[Op], term: &Terminator) -> Option<(Con
     }
 }
 
-// A float compare only a branch reads: `code` is its result, `bit` the result's low bit if the
-// branch tests that, and the branch compares the doubles `x` and `y` itself.
 pub(crate) struct Fused {
     pub(crate) code: Reg,
     pub(crate) bit: Option<Reg>,
@@ -96,8 +91,7 @@ pub(crate) struct Fused {
 }
 
 impl Fused {
-    // Codes are 0 greater, 1 less, 2 equal, 3 unordered, so each test is false for NaN where
-    // the flags say so.
+    // Codes are 0 greater, 1 less, 2 equal, 3 unordered, so every test is false for NaN.
     fn test(&self, c: Cond, a: Value, b: Value) -> Option<String> {
         let (x, y) = (&self.x, &self.y);
         let Value::Reg(r) = a else { return None };
@@ -162,7 +156,6 @@ impl Emitter {
         }
     }
 
-    // A compare whose code only a branch tests, alone or through its low bit, writes no code.
     pub(crate) fn fused_compare(
         &mut self,
         o: &Op,

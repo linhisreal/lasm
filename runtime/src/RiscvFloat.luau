@@ -1,6 +1,5 @@
 --!strict
--- `Float` with RISC-V's rules: NaN results are the canonical NaN, and min and max return the
--- other operand for one NaN and order -0 below +0.
+-- RISC-V gives the canonical NaN, and min and max return the other operand for one NaN with -0 below +0.
 local Float = require("./Float")
 
 local QUIET64, QUIET32 = 0x7FF80000, 0x7FC00000

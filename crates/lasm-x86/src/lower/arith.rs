@@ -62,7 +62,6 @@ impl Lowerer<'_> {
         a.iter().zip(b).map(|(&x, &y)| self.bin(op, x, y)).collect()
     }
 
-    /// Sign-extends the low `from` bytes of a zero-extended word to `to` bytes.
     pub fn sign_extend(&mut self, word: Value, from: u8, to: u8) -> Vec<Value> {
         let lo = if from < 4 {
             let shift = Value::Imm(32 - 8 * from as u32);
@@ -78,7 +77,6 @@ impl Lowerer<'_> {
         vec![lo, hi]
     }
 
-    /// The flags this reader sees: re-read from a fused `cmp`/`test`, else from the flag slots.
     pub(crate) fn flags(&mut self) -> Result<Flags, Diagnostic> {
         let Some((producer, fused)) = self.reads else {
             if self.saved {
@@ -96,7 +94,6 @@ impl Lowerer<'_> {
         self.producer_flags(producer, fused)
     }
 
-    /// A producer's kind, mnemonic and the operand size its flags are read at.
     pub fn producer_shape(&self, item: &Item) -> Result<(Kind, String, u8), Diagnostic> {
         let ItemKind::Instr(Instruction {
             mnemonic,
@@ -224,7 +221,6 @@ impl Lowerer<'_> {
         vec![lo, self.bin(BinOp::Add, hi, cross)]
     }
 
-    /// The 128-bit product of two 64-bit values, low word first.
     pub(crate) fn mul128(&mut self, signed: bool, a: [Value; 2], b: [Value; 2]) -> Vec<Value> {
         let mut part = |x: Value, y: Value| {
             let lo = self.bin(BinOp::Mul, x, y);
@@ -252,7 +248,6 @@ impl Lowerer<'_> {
         vec![l0, w1, high[0], high[1]]
     }
 
-    // Adds words and a carry in, giving the low word and the carry out.
     fn sum(&mut self, words: &[Value], carry: Value) -> (Value, Value) {
         let mut total = carry;
         let mut out = Value::Imm(0);
@@ -272,7 +267,6 @@ impl Lowerer<'_> {
         values
     }
 
-    /// Widens a value to a signed or unsigned 64-bit pair.
     pub(crate) fn extend64(&mut self, word: Value, size: u8, signed: bool) -> [Value; 2] {
         if !signed {
             return [word, Value::Imm(0)];

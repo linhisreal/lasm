@@ -184,7 +184,6 @@ local function raise(c: Control, flags: number)
 	c.flags = bit32.bor(c.flags, flags)
 end
 
--- The exceptions an op raised, after stopping the program if one of them is unmasked.
 local function raised(c: Control): number
 	local flags = c.flags
 	if bit32.btest(flags, IE + ZE) then
@@ -300,7 +299,6 @@ local function bitLength(a: { number }): number
 	return 0
 end
 
--- `a` shifted left by `d` bits, or right by `-d` and whether any bit fell off.
 local function shifted(a: { number }, d: number): ({ number }, boolean)
 	local out = table.create(LIMBS, 0)
 	if d >= 0 then
@@ -368,7 +366,6 @@ local function toNumber(a: { number }): number
 	return a[1] + a[2] * LIMB + a[3] * LIMB ^ 2
 end
 
--- `sum >> shift`, whether the dropped bits reach half a unit, and whether any lie below that.
 local function cut(sum: { number }, shift: number): (number, boolean, boolean)
 	if shift <= 0 then
 		return toNumber((shifted(sum, -shift))), false, false
@@ -387,7 +384,6 @@ local function roundsUp(mode: number, neg: boolean, q: number, half: boolean, lo
 		else half and (low or q % 2 == 1)
 end
 
--- Rounds `sum * 2^base` (nonzero) into `f`, raising overflow, underflow and inexact.
 local function round(
 	f: Format,
 	neg: boolean,
@@ -448,7 +444,6 @@ local function nearest(r: number, err: number, e: number): ({ number }, number)
 	return sum, ex - 55 + e
 end
 
--- The quieted first NaN, raising invalid if any operand is signaling.
 local function nanOf(f: Format, ops: { Num }, c: Control): (number?, number)
 	local first: Num? = nil
 	for _, n in ops do
@@ -552,7 +547,6 @@ local function squareRoot(f: Format, a: Num, c: Control): (number, number)
 	return round(f, false, sum, base, c)
 end
 
--- `n` rounded to an integer by `mode`: its magnitude and whether that was inexact.
 local function integer(n: Num, mode: number): (number, boolean)
 	if n.e >= 0 then
 		return math.ldexp(n.m, n.e), false

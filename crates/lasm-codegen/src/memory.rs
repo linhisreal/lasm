@@ -5,7 +5,6 @@ use lasm_ir::{BinOp, Op, Reg, Terminator, Value};
 use crate::branch::reads_after;
 use crate::emitter::Emitter;
 
-// How far `op` moves `base` when it adds a constant to it.
 pub(crate) fn step(op: &Op, base: Reg) -> Option<i64> {
     match *op {
         Op::Bin {
@@ -58,8 +57,7 @@ pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
 }
 
 impl Emitter {
-    // `at` wraps base + offset itself, so a temp sum read only as the next address needs no
-    // `% M` and no local.
+    // `at` wraps base + offset itself, so a sum read only as the next address needs no `% M`.
     pub(crate) fn address_sum(
         &mut self,
         o: &Op,
@@ -101,9 +99,7 @@ impl Emitter {
         })
     }
 
-    // The accesses off one base up to the next change of it, or anything else that can trap or
-    // leave, checked as one range; if that fails, every access's own check runs in order, those
-    // off other bases included, so the first to fault traps as it would have.
+    // If the shared check fails, each access's own check runs in order, so the first fault traps.
     pub(crate) fn span_guard(&mut self, o: &Op, rest: &[Op]) -> String {
         let (base, offset, size, store) = match *o {
             Op::Load {

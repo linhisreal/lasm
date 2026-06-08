@@ -132,7 +132,6 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
     Ok(())
 }
 
-// A decimal float with a fraction or an exponent, such as `1.5` or `2e-3`, for `.double`.
 fn float_end(chars: &[char], start: usize) -> Option<usize> {
     let digits = |mut i: usize| {
         while i < chars.len() && chars[i].is_ascii_digit() {

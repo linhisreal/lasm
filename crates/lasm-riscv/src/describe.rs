@@ -57,7 +57,6 @@ fn branch(mnemonic: &str) -> Option<&'static str> {
     })
 }
 
-/// A short note on what an instruction does, in ABI register names.
 pub fn describe(mnemonic: &str, operands: &[Operand]) -> Option<String> {
     let n: Vec<String> = operands.iter().map(operand).collect();
     let note = match (mnemonic, n.len()) {

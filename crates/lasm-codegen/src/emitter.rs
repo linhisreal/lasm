@@ -9,7 +9,6 @@ use crate::{MAX_LOCALS, Uses};
 pub(crate) struct Emitter {
     pub(crate) uses: Uses,
     pub(crate) names: Vec<String>,
-    // Slot names, also for registers that stay in `r`.
     pub(crate) slots: Vec<String>,
     pub(crate) local: [bool; 256],
     pub(crate) temp: [bool; 256],
@@ -17,30 +16,21 @@ pub(crate) struct Emitter {
     pub(crate) read: [bool; 256],
     pub(crate) order: Vec<usize>,
     pub(crate) source: Option<String>,
-    // Columns left for a line, one tab fewer inside a loop.
     pub(crate) limit: usize,
     pub(crate) inside: Vec<Addr>,
     pub(crate) region: bool,
-    // Ranges `at` or `atStore` has passed since their base was last written.
     pub(crate) checked: Vec<(Reg, i32, u32, bool)>,
     pub(crate) rodata: bool,
     pub(crate) store_ahead: bool,
     pub(crate) reread: bool,
-    // The comment of a codeless instruction whose test the block's closing branch carries.
     pub(crate) tail: Option<String>,
-    // The control word whose default-mode test the `mode` local holds.
     pub(crate) mode: Option<Value>,
-    // Registers the rest of a split block reads, kept alive in the piece before it.
     pub(crate) later: HashMap<Addr, Vec<Reg>>,
-    // A sum the next load or store takes as its base instead of a temp.
     pub(crate) fused: Option<(Reg, String)>,
     pub(crate) compare: Option<Fused>,
-    // Region members something enters or sets `pc` to, so each needs an arm.
     pub(crate) arms: Vec<Addr>,
-    // Float results held as doubles in `d<slot>` locals; a dirty one's words aren't written yet.
     pub(crate) doubles: Vec<Double>,
     pub(crate) double_names: Vec<String>,
-    // f64 pairs a self-looping block keeps as doubles across its turns.
     pub(crate) carried: Vec<(Vec<Reg>, bool)>,
 }
 
@@ -127,8 +117,7 @@ impl Emitter {
         self.names[n].clone()
     }
 
-    /// The destination of a single-result op: a temp's first write declares it, and a temp the
-    /// block never reads goes to `_`.
+    // A temp the block never reads goes to `_`, so no unused local is declared.
     pub(crate) fn dst(&mut self, r: Reg) -> String {
         let n = r.0 as usize;
         if self.temp[n] && !self.read[n] {
@@ -165,7 +154,6 @@ impl Emitter {
         format!("({expr}) % M")
     }
 
-    // Starts a Luau scope: no temp or double local is declared yet.
     pub(crate) fn fresh_scope(&mut self) {
         self.declared = [false; 256];
         self.double_names = self

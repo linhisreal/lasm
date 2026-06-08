@@ -18,7 +18,6 @@ pub struct StringOp<'a> {
     pub size: u8,
 }
 
-/// Splits `rep movsq`, `repne scasb`, `lodsl` and the like into prefix, operation and size.
 pub fn string_op(mnemonic: &str) -> Option<StringOp<'_>> {
     let (repeat, rest) = match mnemonic.split_once(' ') {
         Some(("rep", rest)) => (Repeat::Count, rest),
@@ -136,7 +135,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // Moves a string pointer by one element, backward when the direction flag is set.
     fn step(&mut self, slot: u8, size: u8) {
         if !self.direction {
             return self.advance(slot, size as u32);

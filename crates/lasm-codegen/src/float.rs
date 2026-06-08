@@ -2,8 +2,6 @@ use lasm_ir::{FloatOp, Op, Reg, Value};
 
 use crate::emitter::Emitter;
 
-// Whether a later inline float op reads the one-word result of `op` before anything rewrites
-// it; other readers see the word, which is always written at once.
 pub(crate) fn reread_later(op: &Op, rest: &[Op], inline: impl Fn(&Op) -> bool) -> bool {
     let Op::Float { bits: 32, dst, .. } = op else {
         return false;
@@ -25,7 +23,6 @@ pub(crate) fn reread_later(op: &Op, rest: &[Op], inline: impl Fn(&Op) -> bool) -
     false
 }
 
-// The f64 ops that run inline under a control word, given operands without it.
 pub(crate) fn controlled_inline(op: FloatOp, args: &[Value]) -> bool {
     let in_range = |words: &[Value]| match *words {
         [Value::Imm(lo), Value::Imm(hi)] => {
@@ -68,7 +65,6 @@ impl Emitter {
         vec![format!("{lo}, {hi} = words({name})")]
     }
 
-    // Writes back the words an op is about to see, and forgets doubles whose words it changes.
     pub(crate) fn settle(&mut self, reads: &[Reg], writes: &[Reg], leaves: Leaves) -> Vec<String> {
         let mut lines = Vec::new();
         for d in 0..self.doubles.len() {
@@ -90,7 +86,6 @@ impl Emitter {
         lines
     }
 
-    // The pair xmm0_0, xmm0_1 as a double is xmm0.
     pub(crate) fn double_of(&self, word: Reg) -> String {
         match self
             .slots
@@ -114,7 +109,6 @@ impl Emitter {
         Some((name, true))
     }
 
-    // An operand as a double: a cached one, a literal, or words decoded into a new cached local.
     fn operand(&mut self, words: &[Value], lines: &mut Vec<String>) -> Option<String> {
         let regs: Vec<Reg> = words
             .iter()
@@ -200,7 +194,6 @@ impl Emitter {
         }
     }
 
-    // Whether `inline_float` takes a 32-bit op without a control word.
     pub(crate) fn inlinable(&self, o: &Op) -> bool {
         let Op::Float {
             op,
@@ -271,7 +264,6 @@ impl Emitter {
         self.local_once("fx")
     }
 
-    // Keeps an f64 result in `fx` as the cached double of `dst`; its words are written later.
     fn keep(&mut self, dst: &[Reg], lines: &mut Vec<String>) {
         let Some((name, new)) = self.double_name(dst[0]) else {
             unreachable!("operands reserved room for the result")
@@ -321,8 +313,7 @@ impl Emitter {
         Some(lines)
     }
 
-    // With default rounding and operands and result far from subnormal and overflow, FTZ and DAZ
-    // change nothing and only inexact can be raised, which an exact error term shows.
+    // Far from subnormal and overflow under default rounding, FTZ and DAZ change nothing.
     fn inline_controlled(
         &mut self,
         op: FloatOp,
@@ -447,9 +438,7 @@ impl Emitter {
         Some(lines)
     }
 
-    // a*b+c rounds once. In f64 that is s + u, the double sum of the product, its exact error
-    // and c, when s and u hold that sum exactly; in f32 it is the double sum when that is exact.
-    // Anything else, or operands near subnormal or overflow, calls `fp`.
+    // a*b+c must round once, so only exactly representable double sums run inline.
     fn inline_fma(&mut self, bits: u8, dst: &[Reg], args: &[Value]) -> Option<Vec<String>> {
         let w = if bits == 64 { 2 } else { 1 };
         let (&Value::Imm(neg), terms) = args.split_last()? else {
@@ -549,7 +538,7 @@ impl Emitter {
         Some(lines)
     }
 
-    // f32 to f64 is exact and f64 to f32 rounds to nearest in `writef32`; NaNs keep x86's payload rules.
+    // f32 to f64 is exact, and `writef32` rounds f64 to f32 to nearest.
     fn inline_convert(&mut self, bits: u8, dst: &[Reg], args: &[Value]) -> Option<Vec<String>> {
         self.uses.doubles = true;
         let mut lines = Vec::new();
@@ -568,7 +557,6 @@ impl Emitter {
         Some(lines)
     }
 
-    // Writes back the cached doubles the runtime call on the NaN path reads as words.
     fn dirty_args(&mut self, args: &[Value]) -> Vec<String> {
         let mut fallback = Vec::new();
         for d in 0..self.doubles.len() {
@@ -596,7 +584,6 @@ impl Emitter {
         self.fall_back("fx ~= fx", function, fallback, dst, args, lines);
     }
 
-    // Calls `function` for the result when `condition` holds, else rounds `fx` into the words.
     fn fall_back(
         &mut self,
         condition: &str,

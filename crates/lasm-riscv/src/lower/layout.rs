@@ -141,8 +141,6 @@ pub(crate) fn ends_block(mnemonic: &str) -> bool {
     )
 }
 
-// `.comm name, size[, align]` puts `name` in .bss wherever it appears; returns the name, where
-// it starts and the new bss size.
 pub(crate) fn common(
     item: &Item,
     name: &str,

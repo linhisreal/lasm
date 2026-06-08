@@ -3,7 +3,6 @@ use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) const PRELUDE: &str = include_str!("../prelude.s");
 
-// Appends the prelude functions the program reaches but doesn't define.
 pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
     let chunks = || {
         lasm_asm::prelude::chunks(crate::parser::parse(PRELUDE).expect("the prelude parses"))

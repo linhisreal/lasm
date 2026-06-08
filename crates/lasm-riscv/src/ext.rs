@@ -3,7 +3,6 @@ use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 use crate::lower::{Ctx, Lowered};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
-/// The first slot instructions use for intermediate values; each instruction starts over.
 pub const RESERVATION: Reg = Reg(99);
 pub const INSTRET: (Reg, Reg) = (Reg(100), Reg(101));
 pub const FIRST_TEMP: u8 = 102;
@@ -101,7 +100,6 @@ const COMPRESSED_TWO_ADDRESS: &[&str] = &[
     "addi", "slli", "srli", "srai", "andi", "add", "sub", "xor", "or", "and",
 ];
 
-/// Rewrites a `c.` instruction as the base instruction it stands for.
 pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
     let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
         return Ok(item.clone());
@@ -177,7 +175,6 @@ enum CsrOp {
     Clear,
 }
 
-// The CSR read, the operation and its operand, as `csrrw rd, csr, src` would spell them.
 fn csr_parts(
     ctx: &Ctx,
     mnemonic: &str,
@@ -299,7 +296,6 @@ pub fn hardware_size(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> u32 {
     }
 }
 
-// Adds `n` retired instructions to the 64-bit count.
 pub fn count(n: u32) -> Vec<Op> {
     let (lo, hi) = INSTRET;
     let carry = Reg(FIRST_TEMP);
@@ -620,7 +616,6 @@ fn atomic(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>,
     e.done().map(Some)
 }
 
-/// Lowers the instructions past RV32IM: Zicsr, Zicntr, Zba, Zbb, Zbs, A and their pseudos.
 pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
     match mnemonic {
         "fence" | "fence.i" | "fence.tso" | "pause" | "wfi" => {

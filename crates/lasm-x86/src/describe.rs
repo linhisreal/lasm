@@ -106,8 +106,6 @@ fn condition(code: &str) -> Option<&'static str> {
     })
 }
 
-/// A short note on what an instruction does, in its own register names; operands come
-/// destination first.
 pub fn describe(mnemonic: &str, operands: &[Operand]) -> Option<String> {
     let names: Vec<String> = operands.iter().map(operand).collect();
     let arithmetic = |sign: &str| format!("{} {sign}= {}", names[0], names[1]);

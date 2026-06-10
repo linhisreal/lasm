@@ -22,7 +22,8 @@ fn size(n: Addr) -> String {
 pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'static str)> {
     let image = DATA_BASE + program.data.len() as Addr;
     let ro = &program.rodata;
-    let (data_end, ro_range) = if ro.is_empty() {
+    let native = program.text().start < TEXT_BASE;
+    let (data_end, ro_range) = if ro.is_empty() || native {
         (image, None)
     } else {
         (ro.start, Some(ro.clone()))
@@ -35,9 +36,14 @@ pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'st
     let bss_end = image + program.bss_size - tls;
     let text = program.text();
     let mut out = Vec::new();
-    if text.start < TEXT_BASE {
+    if native {
         out.push(("data", DATA_BASE, text.start, ""));
-        out.push(("text", text.start, text.end, "code and its literals"));
+        out.push((
+            "text",
+            text.start,
+            text.end,
+            "code and its literals; read-only",
+        ));
     } else {
         out.push(("text", text.start, text.end, "code; not in memory"));
         out.push(("data", DATA_BASE, data_end, ""));

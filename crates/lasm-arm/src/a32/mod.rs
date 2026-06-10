@@ -3,7 +3,7 @@
 //! It shares the A64 parser and lowering: `rN` lives in the low slot of A64's `xN`, `sp` in
 //! A64's `sp`, and the A32 instructions are lowered on the same helpers.
 
-mod decode;
+pub(crate) mod decode;
 mod lower;
 pub(crate) mod native;
 mod neon;

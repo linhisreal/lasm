@@ -10,6 +10,8 @@ use lasm_asm::ItemKind;
 use super::lower::labels::named;
 use super::parser::{Form, Gpr, Instruction, Item, Offset, Operand};
 use crate::a32::native::{Labels, Line, Plan, is_align, is_data, labels, text};
+use crate::common::Isa;
+use crate::reads::reads;
 
 const LR: u8 = 30;
 
@@ -57,8 +59,7 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             let Some((name, offset)) = named(o) else {
                 continue;
             };
-            let reads = i.mnemonic.starts_with("ld") && matches!(o, Operand::Sym(..));
-            plan.needed |= (offset != 0 || reads) && code.contains(name.as_str());
+            plan.needed |= offset != 0 && code.contains(name.as_str());
         }
         match (i.mnemonic.as_str(), i.operands.first()) {
             ("bl" | "blr", _) => {
@@ -89,7 +90,8 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             plan.points.extend(points);
         }
     }
-    plan.needed |= plan.open || !skips.is_empty();
+    plan.reads = reads(&lines, &code, Isa::A64);
+    plan.needed |= plan.open || !skips.is_empty() || !plan.reads.is_empty();
     plan
 }
 

@@ -71,6 +71,8 @@ export type State = {
 }
 
 type Program = {
+	entry: number,
+	rodata: { base: number, size: number }?,
 	arch: "riscv32" | "x86_64" | "aarch64" | "arm",
 	dataBase: number,
 	data: string,
@@ -115,7 +117,13 @@ local EXCEPTIONS: { [string]: { name: string, bit: number } } = {
 	PE = { name = "inexact result", bit = 12 },
 }
 
-local function happened(trap: Trap, memorySize: number): string
+-- ARM programs that count bytes from pc have .text in memory, as the read-only part.
+local function codeIsReadOnly(program: Program): boolean
+	local ro, entry = program.rodata, program.entry
+	return ro ~= nil and entry >= ro.base and entry < ro.base + ro.size
+end
+
+local function happened(trap: Trap, program: Program, memorySize: number): string
 	local kind, at = trap.kind, hex(trap.addr or 0)
 	local access = `{trap.size or 0}-byte {verb(trap)}`
 	if kind == "outOfBounds" then
@@ -123,7 +131,7 @@ local function happened(trap: Trap, memorySize: number): string
 	elseif kind == "belowData" then
 		return `{access} at {at}, below the start of data`
 	elseif kind == "readOnly" then
-		return `{access} at {at}, in read-only data`
+		return `{access} at {at}, in read-only {if codeIsReadOnly(program) then ".text" else "data"}`
 	elseif kind == "badJump" then
 		return `jump to {at}, which isn't code`
 	elseif kind == "divide" then
@@ -461,7 +469,7 @@ local function why(
 	end
 	local verdict
 	if kind == "readOnly" then
-		verdict = "inside read-only data"
+		verdict = if codeIsReadOnly(program) then "inside .text" else "inside read-only data"
 	elseif kind == "belowData" then
 		verdict = `{bytes(program.dataBase - addr)} below the start of data`
 	elseif addr >= memorySize then
@@ -593,6 +601,15 @@ MISSING.arm = {
 	[435] = "clone3",
 }
 
+local function inCode(program: Program, addr: number): boolean
+	local before, after = false, false
+	for at in if program.debug then program.debug.lines else {} do
+		before = before or at <= addr
+		after = after or at >= addr
+	end
+	return before and after
+end
+
 -- The hint for the first rule that matches, or nil; no hint beats a wrong one.
 local function hint(trap: Trap, state: State?, program: Program, memorySize: number): string?
 	local kind, addr = trap.kind, trap.addr or 0
@@ -608,8 +625,12 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 		return `{baseName} is 0, a null pointer`
 	elseif kind == "outOfBounds" and stack and addr >= memorySize and addr < memorySize + 64 then
 		return `one pop or ret too many; the stack ends at {hex(memorySize)}`
+	elseif kind == "readOnly" and codeIsReadOnly(program) then
+		return `{hex(addr)} is in .text; lasm can't run code that changes itself, and data goes in .data`
 	elseif kind == "readOnly" then
 		return `{hex(addr)} is in .rodata; write to a copy in .data`
+	elseif kind == "outOfBounds" and addr >= 0x80000000 and inCode(program, addr) then
+		return `{hex(addr)} is an instruction, which lasm keeps out of memory`
 	elseif
 		kind == "outOfBounds"
 		and access
@@ -1256,7 +1277,7 @@ function Dump.crash(
 	local because = if detailed then why(program, trap, state :: State, memorySize, tint) else nil
 	local fix = hint(trap, state, program, memorySize)
 	add("")
-	add(`error: {happened(trap, memorySize)}`)
+	add(`error: {happened(trap, program, memorySize)}`)
 	if fix and because then
 		table.insert(because, "")
 		table.insert(because, `  hint: {fix}`)

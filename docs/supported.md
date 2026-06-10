@@ -12,7 +12,9 @@ NEON on `d` and `q` registers: arithmetic, multiply-accumulate (by lane too), co
 
 Thumb-2 code compiles too, on its own or mixed with A32 through `.thumb`, `.thumb_func`, `.code 16` and `.arm`: IT blocks, `cbz`/`cbnz`, `tbb`/`tbh` and the `.w`/`.n` suffixes. Function addresses don't carry the Thumb bit.
 
-Code may count bytes from `pc` by hand, in A32 and Thumb: `ldr r0, [pc, #8]`, `add pc, r0`, `mov lr, pc`, `b .+6`, or a callee that reads the data after the call through `lr`. lasm then gives every instruction the size GNU `as` would and keeps `.text` in memory with its literals in place. Instruction bytes themselves read as 0 there. Other programs keep the plain layout, 4 bytes per instruction.
+Code may count bytes from `pc` by hand, in A32 and Thumb: `ldr r0, [pc, #8]`, `add pc, r0`, `mov lr, pc`, `b .+6`, or a callee that reads the data after the call through `lr`. lasm then gives every instruction the size GNU `as` would and keeps `.text` in memory with its literals in place. Other programs keep the plain layout, 4 bytes per instruction.
+
+Code may also read its own instructions, on AArch64, A32 and Thumb: a checksum over a function, a copy of one, a load from a code label. lasm looks for loads whose address comes from a code label, through registers, the stack, literals, the GOT and the arguments of direct calls, and gives such a program the same layout with the machine code GNU `as` would write. It can encode the integer, branch and load/store instructions; a program that may read any other, such as `fadd`, fails to build with that line. An address that passes through a data table or a structure isn't followed, and the load then traps with a hint. `.text` is read-only, as on Linux, so a store into it traps, and code copied to memory can be read but not run.
 
 AArch64 `.text` may hold data: strings, literal pools (`ldr x0, 1f`, `ldr d0, =n`, `.ltorg`) and offset tables. Code can also work out where to jump, as in `adr x1, 1f; add x1, x1, x0, lsl #2; br x1`, `b .+8`, or a callee that steps `x30` past the data after the call.
 

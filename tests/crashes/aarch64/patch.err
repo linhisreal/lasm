@@ -1,0 +1,24 @@
+✕ patch.s crashed  aarch64 · debug build
+
+error: 4-byte write at 0x00001018, in read-only .text
+  --> line 7, in main
+
+     6 │ add w1, w1, #1, lsl #10
+  ▶  7 │ str w1, [x0]
+     8 │ bl patch
+
+cause
+  address = x0 = 0x001018, inside .text
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000
+                   ^ data            ^ stack
+
+  hint: 0x00001018 is in .text; lasm can't run code that changes itself, and data goes in .data
+
+backtrace
+  main      crashed at line 7
+
+registers (nonzero)
+  x0  0x1018       patch   return value / 1st argument
+  x1  0x91000842           2nd argument
+  sp  0x100000             stack

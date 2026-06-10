@@ -487,10 +487,34 @@ return {
 		expect.eq(string.find(other, "one pop", 1, true), nil, other)
 	end,
 
+	hint_store_to_text = function()
+		local trap: Dump.Trap =
+			{ kind = "readOnly", addr = 0x1010, size = 4, store = true, message = "" }
+		local program = fib(true)
+		program.entry = 0x1004
+		program.rodata = { base = 0x1000, size = 64 }
+		local text = Dump.crash(program, 0x80000054, trap, nil, 0x100000)
+		expect.eq(string.find(text, "in read-only .text", 1, true) ~= nil, true, text)
+		expect.eq(string.find(text, "0x00001010 is in .text", 1, true) ~= nil, true, text)
+	end,
+
+	hint_read_of_code = function()
+		local trap: Dump.Trap =
+			{ kind = "outOfBounds", addr = 0x80000054, size = 4, store = false, message = "" }
+		local hint = "0x80000054 is an instruction, which lasm keeps out of memory"
+		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		expect.eq(string.find(text, hint, 1, true) ~= nil, true, text)
+		trap.addr = 0x90000000
+		local other = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		expect.eq(string.find(other, "is an instruction", 1, true), nil, other)
+	end,
+
 	hint_store_to_rodata = function()
 		local trap: Dump.Trap =
 			{ kind = "readOnly", addr = 0x1010, size = 4, store = true, message = "" }
-		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		local program = fib(true)
+		program.rodata = { base = 0x1000, size = 64 }
+		local text = Dump.crash(program, 0x80000054, trap, nil, 0x100000)
 		expect.eq(
 			string.find(
 				text,

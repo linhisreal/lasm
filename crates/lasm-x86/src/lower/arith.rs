@@ -40,6 +40,35 @@ impl Lowerer<'_> {
         vec![lo, hi]
     }
 
+    // The highest set bit's index for bsr, the trailing zero count (32 for zero) otherwise.
+    pub(crate) fn scan(&mut self, high: bool, w: Value) -> Value {
+        if high {
+            let mut smeared = w;
+            for shift in [1, 2, 4, 8, 16] {
+                let s = self.bin(BinOp::Srl, smeared, Value::Imm(shift));
+                smeared = self.bin(BinOp::Or, smeared, s);
+            }
+            let bits = self.count_bits(smeared);
+            return self.bin(BinOp::Sub, bits, Value::Imm(1));
+        }
+        let negated = self.bin(BinOp::Sub, Value::Imm(0), w);
+        let lowest = self.bin(BinOp::And, w, negated);
+        let below = self.bin(BinOp::Sub, lowest, Value::Imm(1));
+        self.count_bits(below)
+    }
+
+    pub(crate) fn swap_bytes(&mut self, w: Value) -> Value {
+        let low = self.bin(BinOp::Sll, w, Value::Imm(24));
+        let high = self.bin(BinOp::Srl, w, Value::Imm(24));
+        let mid_up = self.bin(BinOp::And, w, Value::Imm(0xFF00));
+        let mid_up = self.bin(BinOp::Sll, mid_up, Value::Imm(8));
+        let mid_down = self.bin(BinOp::Srl, w, Value::Imm(8));
+        let mid_down = self.bin(BinOp::And, mid_down, Value::Imm(0xFF00));
+        let outer = self.bin(BinOp::Or, low, high);
+        let inner = self.bin(BinOp::Or, mid_up, mid_down);
+        self.bin(BinOp::Or, outer, inner)
+    }
+
     pub(crate) fn count_bits(&mut self, w: Value) -> Value {
         let half = self.bin(BinOp::Srl, w, Value::Imm(1));
         let half = self.bin(BinOp::And, half, Value::Imm(0x5555_5555));

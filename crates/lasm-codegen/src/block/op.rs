@@ -101,7 +101,12 @@ impl Emitter {
                 );
                 let dst = self.dst(dst);
                 if signed {
-                    format!("{dst} = bit32.bor({load}, 0)")
+                    let line = format!("{dst} = bit32.bor({load}, 0)");
+                    if 16 + line.len() <= self.limit {
+                        line
+                    } else {
+                        format!("{dst} =\n\t\t\t\t\tbit32.bor({load}, 0)")
+                    }
                 } else {
                     format!("{dst} = {load}")
                 }
@@ -277,11 +282,11 @@ impl Emitter {
                 let message = escape(format!("lasm: {message}").as_bytes());
                 format!("error(\"{message}\", 0)")
             }
-            Op::Exit { cond, a, b, target } => format!(
-                "if {} then\n\t\t\t\t\treturn {}\n\t\t\t\tend",
-                self.cond(cond, a, b),
-                addr(target)
-            ),
+            Op::Exit { cond, a, b, target } => {
+                let test = self.cond(cond, a, b);
+                let line = self.if_line(&test);
+                format!("{line}\n\t\t\t\t\treturn {}\n\t\t\t\tend", addr(target))
+            }
             Op::Source(_) => String::new(),
         }
     }

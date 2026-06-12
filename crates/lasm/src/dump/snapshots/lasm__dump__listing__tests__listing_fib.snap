@@ -5,7 +5,7 @@ expression: listing(&dump(&program))
 main  block 1 of 2 · starts here because the program starts here
       2 │ movq $10, %rdi      │ rdi_lo = 10
         │                     │ rdi_hi = 0
-      3 │ call fib            │ rsp_lo = bit32.bor(rsp_lo - 8, 0)
+      3 │ call fib            │ rsp_lo = bit32.bor(rsp_lo - 8, 0) :: number
         │                     │ if not span(rsp_lo, 0, 8) then
         │                     │   at(rsp_lo, 0, 4)
         │                     │   at(rsp_lo, 4, 4)
@@ -21,7 +21,7 @@ main  block 2 of 2 · starts here because a call returns here
         │                     │   at(rsp_lo, 4, 4)
         │                     │ end
         │                     │ local t170 = buffer.readu32(m, rsp_lo) :: number
-        │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0)
+        │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0) :: number
         │                     │ return bit32.band(t170, 4294967294) :: number
         next: returns
 
@@ -29,15 +29,17 @@ fib  block 1 of 4 · starts here because main and fib call it
         │                     │ local pc = start
         │                     │ for turn = 1, 64 do
         │                     │   if pc == 0x8000000C then
-      6 │ cmpq $2, %rdi       │     local _ = bit32.bor(rdi_lo - 2, 0)
+      6 │ cmpq $2, %rdi       │     local _ = bit32.bor(rdi_lo - 2, 0) :: number
         │                     │     local t171 = if rdi_lo < 2 then 1 else 0
-        │                     │     local t172 = bit32.bor(rdi_hi - 0, 0)
-        │                     │     local _ = bit32.bor(t172 - t171, 0)
-        │                     │     local _ = bit32.bor(rdi_lo - 2, 0)
+        │                     │     local t172 = bit32.bor(rdi_hi - 0, 0) :: number
+        │                     │     local _ = bit32.bor(t172 - t171, 0) :: number
+        │                     │     local _ = bit32.bor(rdi_lo - 2, 0) :: number
         │                     │     t171 = if rdi_lo < 2 then 1 else 0
-        │                     │     t172 = bit32.bor(rdi_hi - 0, 0)
-        │                     │     local _ = bit32.bor(t172 - t171, 0)
-      7 │ jl 1f               │     local t174 = if bit32.bxor(rdi_hi, 0x80000000) < 0x80000000 then 1 else 0
+        │                     │     t172 = bit32.bor(rdi_hi - 0, 0) :: number
+        │                     │     local _ = bit32.bor(t172 - t171, 0) :: number
+      7 │ jl 1f               │     local t174 = if (bit32.bxor(rdi_hi, 0x80000000) :: number) < 0x80000000
+        │                     │       then 1
+        │                     │       else 0
         │                     │     local t175 = if rdi_hi == 0 then 1 else 0
         │                     │     local t176 = if rdi_lo < 2 then 1 else 0
         │                     │     local t177 = bit32.band(t175, t176) :: number
@@ -50,7 +52,7 @@ fib  block 1 of 4 · starts here because main and fib call it
 fib  block 2 of 4 · starts here because a branch falls through here
       8 │ pushq %rbx          │     local t170 = rbx_lo
         │                     │     t171 = rbx_hi
-        │                     │     rsp_lo = bit32.bor(rsp_lo - 8, 0)
+        │                     │     rsp_lo = bit32.bor(rsp_lo - 8, 0) :: number
         │                     │     if not span(rsp_lo, -8, 16) then
         │                     │       at(rsp_lo, 0, 4)
         │                     │       at(rsp_lo, 4, 4)
@@ -61,13 +63,13 @@ fib  block 2 of 4 · starts here because a branch falls through here
         │                     │     buffer.writeu32(m, bit32.bor(rsp_lo + 4, 0), t171)
       9 │ movq %rdi, %rbx     │     rbx_lo = rdi_lo
         │                     │     rbx_hi = rdi_hi
-     10 │ leaq -1(%rdi), %rdi │     t170 = bit32.bor(rdi_lo - 1, 0)
+     10 │ leaq -1(%rdi), %rdi │     t170 = bit32.bor(rdi_lo - 1, 0) :: number
         │                     │     t171 = if t170 < 0xFFFFFFFF then 1 else 0
-        │                     │     t172 = bit32.bor(rdi_hi - 1, 0)
-        │                     │     local t173 = bit32.bor(t172 + t171, 0)
+        │                     │     t172 = bit32.bor(rdi_hi - 1, 0) :: number
+        │                     │     local t173 = bit32.bor(t172 + t171, 0) :: number
         │                     │     rdi_lo = t170
         │                     │     rdi_hi = t173
-     11 │ call fib            │     rsp_lo = bit32.bor(rsp_lo - 8, 0)
+     11 │ call fib            │     rsp_lo = bit32.bor(rsp_lo - 8, 0) :: number
         │                     │     buffer.writeu32(m, rsp_lo, 0x80000024)
         │                     │     buffer.writeu32(m, bit32.bor(rsp_lo + 4, 0), 0)
         │                     │     continue
@@ -85,12 +87,12 @@ fib  block 3 of 4 · starts here because a call returns here
         │                     │ end
         │                     │ local t170 = buffer.readu32(m, rsp_lo) :: number
         │                     │ local t171 = buffer.readu32(m, bit32.bor(rsp_lo + 4, 0)) :: number
-        │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0)
+        │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0) :: number
         │                     │ rbx_lo = t170
         │                     │ rbx_hi = t171
      13 │ ret                 │ t170 = buffer.readu32(m, rsp_lo) :: number
         │                     │ t171 = buffer.readu32(m, bit32.bor(rsp_lo + 4, 0)) :: number
-        │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0)
+        │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0) :: number
         │                     │ return bit32.band(t170, 4294967294) :: number
         next: returns
 
@@ -102,6 +104,6 @@ fib  block 4 of 4 · starts here because it's a jump target
         │                     │   at(rsp_lo, 4, 4)
         │                     │ end
         │                     │ local t170 = buffer.readu32(m, rsp_lo) :: number
-        │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0)
+        │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0) :: number
         │                     │ return bit32.band(t170, 4294967294) :: number
         next: returns

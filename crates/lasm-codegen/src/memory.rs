@@ -84,7 +84,9 @@ impl Emitter {
             return None;
         }
         let sum = self.bin(op, a, b);
-        let sum = sum.strip_prefix("bit32.bor(")?.strip_suffix(", 0)")?;
+        let sum = sum
+            .strip_prefix("bit32.bor(")?
+            .strip_suffix(", 0) :: number")?;
         Some((dst, sum.to_string()))
     }
 

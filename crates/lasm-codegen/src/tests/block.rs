@@ -1,4 +1,5 @@
 use super::*;
+use crate::branch::if_then;
 
 #[test]
 fn header_asks_for_native_code() {
@@ -21,6 +22,25 @@ fn long_if_conditions_split_like_stylua() {
     assert_eq!(
         wrap_if(fits.to_string(), 92),
         "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaa) :: number\n\t\t\t\t\tthen rdx_lo\n\t\t\t\t\telse rax_lo"
+    );
+}
+
+#[test]
+fn long_if_statements_split_like_stylua() {
+    let test = "(bit32.bxor(cmp_a, 0x80000000) :: number) >= bit32.bxor(x9, 0x80000000) :: number";
+    let split =
+        "\t(bit32.bxor(cmp_a, 0x80000000) :: number)\n\t>= bit32.bxor(x9, 0x80000000) :: number";
+    let lines = |test: &str, limit| if_then(test, limit).join("\n");
+    assert_eq!(lines(test, 120), format!("if {test} then"));
+    assert_eq!(lines(test, 104), format!("if\n\t{test}\nthen"));
+    assert_eq!(lines(test, 96), format!("if\n{split}\nthen"));
+    assert_eq!(
+        lines(&format!("not ({test})"), 96),
+        format!("if\n\tnot (\n\t{}\n\t)\nthen", split.replace('\n', "\n\t"))
+    );
+    assert_eq!(
+        lines("math.abs(a) < 1.5 and math.abs(b) < 1.5", 50),
+        "if\n\tmath.abs(a) < 1.5\n\tand math.abs(b) < 1.5\nthen"
     );
 }
 
@@ -216,7 +236,7 @@ fn registers_past_the_local_limit_stay_in_the_table() {
     assert!(!out.contains("local s180"), "{out}");
     assert!(
         out.contains(
-            "\t\t\t\ts179 = bit32.bor(s179 + 1, 0)\n\t\t\t\tr[180] = bit32.bor(r[180] + 1, 0)\n"
+            "\t\t\t\ts179 = bit32.bor(s179 + 1, 0) :: number\n\t\t\t\tr[180] = bit32.bor(r[180] + 1, 0) :: number\n"
         ),
         "{out}"
     );

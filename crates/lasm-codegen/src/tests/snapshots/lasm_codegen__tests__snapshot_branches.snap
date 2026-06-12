@@ -46,8 +46,11 @@ return {
 			end,
 			[0x80000008] = function(): (number?, number)
 				for turn = 1, 64 do
-					t0 = bit32.bor(t0 - 1, 0)
-					if bit32.bxor(t1, 0x80000000) < bit32.bxor(t0, 0x80000000) then
+					t0 = bit32.bor(t0 - 1, 0) :: number
+					if
+						(bit32.bxor(t1, 0x80000000) :: number)
+						< bit32.bxor(t0, 0x80000000) :: number
+					then
 						continue
 					end
 					return 0x80000010, turn

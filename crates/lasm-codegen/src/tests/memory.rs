@@ -173,7 +173,10 @@ fn an_address_read_once_goes_straight_into_at() {
         out.contains("buffer.writeu32(m, at(s2 - s3, 0, 4), s1)"),
         "{out}"
     );
-    assert!(out.contains("local t16 = bit32.bor(s2 + s3, 0)\n"), "{out}");
+    assert!(
+        out.contains("local t16 = bit32.bor(s2 + s3, 0) :: number\n"),
+        "{out}"
+    );
     assert!(out.contains("at(t16, 4, 4)"), "{out}");
 }
 

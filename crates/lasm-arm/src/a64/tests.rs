@@ -802,3 +802,11 @@ fn names_for_numbers_work_in_operands() {
     let head = ".data\n.byte 0\nx: .byte 1\ny = x + 1";
     assert!(program(head, "mov x0, #y").is_err());
 }
+
+#[test]
+fn an_unknown_inst_word_is_an_error() {
+    let error = run("main:\n nop\n .inst 0x04200000\n ret\n").unwrap_err();
+    assert!(error.starts_with("3:") && error.contains("0x04200000"));
+    // Clang puts this at the start of a function.
+    assert_eq!(returns(" .inst 0xd503233f\n mov x0, #3"), 3);
+}

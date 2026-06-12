@@ -151,6 +151,9 @@ impl Lowerer<'_> {
                 let v = self.pack_nzcv(flags);
                 self.write(g, &[v, ZERO]);
             }
+            // Cache lines of 64 bytes, and no `dc zva`.
+            ("ctr_el0", true) => self.write(g, &[Value::Imm(0x8444_C004), ZERO]),
+            ("dczid_el0", true) => self.write(g, &[Value::Imm(0x10), ZERO]),
             ("fpcr", false) => {
                 let v = self.read(g)[0];
                 self.write_fpcr(v);

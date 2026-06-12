@@ -227,5 +227,8 @@ fn writes(i: &Instruction, reg: u8) -> bool {
             name,
             "cmp" | "cmn" | "tst" | "ccmp" | "ccmn" | "br" | "ret" | "msr"
         );
-    steps || !reads && (is(i.operands.first()) || name.starts_with("ldp") && is(i.operands.get(1)))
+    steps
+        || !reads
+            && (is(i.operands.first())
+                || (name.starts_with("ldp") || name.ends_with("xp")) && is(i.operands.get(1)))
 }

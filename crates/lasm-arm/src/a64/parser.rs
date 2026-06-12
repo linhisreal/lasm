@@ -174,8 +174,12 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
 
 pub(crate) fn parse_as(src: &str, isa: Isa) -> Result<Vec<Item>, Diagnostic> {
     let tokens = lex(src, isa == Isa::A32)?;
+    parse_tokens(&super::constants::resolve(tokens, isa), isa)
+}
+
+pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diagnostic> {
     let mut parser = Parser {
-        tokens: &tokens,
+        tokens,
         pos: 0,
         isa,
     };
@@ -184,6 +188,22 @@ pub(crate) fn parse_as(src: &str, isa: Isa) -> Result<Vec<Item>, Diagnostic> {
         parser.statement(&mut items)?;
     }
     Ok(items)
+}
+
+/// The value of a whole constant expression.
+pub(crate) fn number(mut tokens: Vec<Token>, isa: Isa) -> Option<i64> {
+    let last = tokens.last()?.clone();
+    tokens.push(Token {
+        tok: Tok::End,
+        ..last
+    });
+    let mut parser = Parser {
+        tokens: &tokens,
+        pos: 0,
+        isa,
+    };
+    let value = parser.number().ok()?;
+    (parser.pos + 1 == tokens.len()).then_some(value)
 }
 
 pub fn register(name: &str) -> Option<Gpr> {
@@ -634,8 +654,8 @@ impl Parser<'_> {
                     expr.sym = expr.sym.or(inner.minus);
                     expr.offset = expr.offset.wrapping_sub(inner.offset);
                 }
-                Tok::Int(_) | Tok::LParen => {
-                    expr.offset = expr.offset.wrapping_add(self.term()?.wrapping_mul(sign))
+                Tok::Int(_) | Tok::Tilde | Tok::LParen => {
+                    expr.offset = expr.offset.wrapping_add(self.bits()?.wrapping_mul(sign))
                 }
                 Tok::Ident(name) => {
                     self.pos += 1;
@@ -1031,12 +1051,13 @@ impl Parser<'_> {
         if self.peek().tok == Tok::Hash {
             self.pos += 1;
         }
-        match self.peek().tok {
-            Tok::Int(n) if (0..64).contains(&n) => {
-                self.pos += 1;
-                Ok(n as u8)
+        let start = self.pos;
+        match self.number() {
+            Ok(n) if (0..64).contains(&n) => Ok(n as u8),
+            _ => {
+                self.pos = start;
+                Err(self.error("expected a shift amount from 0 to 63"))
             }
-            _ => Err(self.error("expected a shift amount from 0 to 63")),
         }
     }
 
@@ -1092,7 +1113,9 @@ impl Parser<'_> {
                 let offset = self.offset()?;
                 Ok(Operand::Sym(name, offset))
             }
-            Tok::Int(_) | Tok::Minus | Tok::Plus | Tok::LParen => Ok(Operand::Imm(self.number()?)),
+            Tok::Int(_) | Tok::Minus | Tok::Plus | Tok::Tilde | Tok::LParen => {
+                Ok(Operand::Imm(self.number()?))
+            }
             _ => Err(Diagnostic::new(
                 token.line,
                 token.col,
@@ -1110,21 +1133,38 @@ impl Parser<'_> {
         Ok(total)
     }
 
-    // A constant expression of numbers, + - * / and parentheses.
+    // A constant expression; as in GNU `as`, `|`, `&` and `^` bind tighter than `+` and `-`.
     fn number(&mut self) -> Result<i64, Diagnostic> {
-        let mut value = self.term()?;
+        let mut value = self.bits()?;
         loop {
             match self.peek().tok {
                 Tok::Plus => {
                     self.pos += 1;
-                    value = value.wrapping_add(self.term()?);
+                    value = value.wrapping_add(self.bits()?);
                 }
                 Tok::Minus => {
                     self.pos += 1;
-                    value = value.wrapping_sub(self.term()?);
+                    value = value.wrapping_sub(self.bits()?);
                 }
                 _ => return Ok(value),
             }
+        }
+    }
+
+    fn bits(&mut self) -> Result<i64, Diagnostic> {
+        let mut value = self.term()?;
+        loop {
+            let tok = self.peek().tok.clone();
+            if !matches!(tok, Tok::Or | Tok::And | Tok::Caret) {
+                return Ok(value);
+            }
+            self.pos += 1;
+            let other = self.term()?;
+            value = match tok {
+                Tok::Or => value | other,
+                Tok::And => value & other,
+                _ => value ^ other,
+            };
         }
     }
 
@@ -1139,6 +1179,10 @@ impl Parser<'_> {
                 Tok::Shr => {
                     self.pos += 1;
                     value = value.wrapping_shr(self.factor()? as u32);
+                }
+                Tok::Shl => {
+                    self.pos += 1;
+                    value = value.wrapping_shl(self.factor()? as u32);
                 }
                 Tok::Slash => {
                     self.pos += 1;
@@ -1159,6 +1203,7 @@ impl Parser<'_> {
             Tok::Int(n) => Ok(n),
             Tok::Minus => Ok(self.factor()?.wrapping_neg()),
             Tok::Plus => self.factor(),
+            Tok::Tilde => Ok(!self.factor()?),
             Tok::LParen => {
                 let value = self.number()?;
                 self.expect(Tok::RParen, "`)`")?;

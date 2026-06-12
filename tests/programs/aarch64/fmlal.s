@@ -1,0 +1,81 @@
+# exit: 0
+// fmlal and fmlsl: f16 products added to f32 lanes, rounded once.
+.arch armv8.2-a+fp16fml
+.text
+.global _start
+_start:
+    ldr x20, =rows
+1:  ldp q1, q2, [x20], #32
+    ldr q3, [x20], #16
+    mov v0.16b, v3.16b
+    fmlal v0.4s, v1.4h, v2.4h
+    bl show
+    mov v0.16b, v3.16b
+    fmlal2 v0.4s, v1.4h, v2.4h
+    bl show
+    mov v0.16b, v3.16b
+    fmlsl v0.4s, v1.4h, v2.4h
+    bl show
+    mov v0.16b, v3.16b
+    fmlsl2 v0.4s, v1.4h, v2.h[7]
+    bl show
+    mov v0.16b, v3.16b
+    fmlal v0.2s, v1.2h, v2.2h
+    bl show
+    mov v0.16b, v3.16b
+    fmlal2 v0.2s, v1.2h, v2.h[2]
+    bl show
+    ldr x0, =end
+    cmp x20, x0
+    b.ne 1b
+    mov x0, #0
+    mov x8, #93
+    svc #0
+
+// Writes q0 as hex, the top digit first.
+show:
+    ldr x1, =text
+    mov x2, #33
+    mov w3, #10
+    strb w3, [x1, #32]
+    mov x4, #31
+    mov x5, v0.d[0]
+    mov x6, v0.d[1]
+2:  and w3, w5, #15
+    extr x5, x6, x5, #4
+    lsr x6, x6, #4
+    add w7, w3, #48
+    add w9, w3, #87
+    cmp w3, #10
+    csel w3, w7, w9, lo
+    strb w3, [x1, x4]
+    subs x4, x4, #1
+    b.pl 2b
+    mov x0, #1
+    mov x8, #64
+    svc #0
+    ret
+
+.data
+.p2align 4
+rows:
+    .hword 0x73CF, 0xDB5B, 0x73AB, 0xDAE4, 0x7C00, 0xCDCC, 0x79CB, 0x7C00
+    .hword 0x8000, 0x986E, 0xF6FA, 0xA767, 0x7C00, 0x0000, 0xD4EA, 0x8000
+    .word 0x00000001, 0x7FC00001, 0x00800000, 0xCF44DD3F
+    .hword 0xFC00, 0x7C01, 0x0000, 0xC732, 0x5387, 0xFC00, 0x7C01, 0xFD23
+    .hword 0xFF66, 0x0001, 0x7E05, 0x7C01, 0xFD23, 0x0001, 0x3C00, 0x3C00
+    .word 0x00000000, 0x80000000, 0x75139237, 0x4B7FFFFF
+    .hword 0xFD23, 0x0001, 0x0000, 0x0000, 0xFC00, 0x8000, 0x7851, 0xFAF8
+    .hword 0x0001, 0x3555, 0x03E0, 0x3C00, 0x7C01, 0x3C00, 0x8000, 0x7706
+    .word 0x80000000, 0x90F5380E, 0x32D03FDD, 0xFF800000
+    .hword 0x2D7C, 0x303A, 0xFC00, 0x7BFF, 0x6B52, 0x1DD3, 0xFC00, 0x7E05
+    .hword 0x64EF, 0xA44F, 0x8000, 0x7BFF, 0x3697, 0x0000, 0xC5CE, 0xFD23
+    .word 0xDD44FD36, 0xFF800000, 0x00000000, 0x7FC00001
+    .hword 0x0001, 0x0001, 0x356F, 0x7C01, 0x03F8, 0x4900, 0x9F45, 0x2091
+    .hword 0x7C01, 0xD15B, 0xFC00, 0x2891, 0x3253, 0xE1D7, 0x0001, 0x8000
+    .word 0x7BD55EE6, 0x4B7FFFFF, 0x2ECDCC0A, 0xFF800000
+    .hword 0x3C00, 0x09E8, 0x7E05, 0x3D08, 0x41C9, 0xD2DF, 0xFD23, 0x7C00
+    .hword 0xA74C, 0x0001, 0xFC00, 0xFC00, 0x0000, 0x7E05, 0x6953, 0x8000
+    .word 0xEDE26C2E, 0x80000000, 0x7F800001, 0x00800000
+end:
+text: .skip 33

@@ -425,7 +425,7 @@ fn programs() {
             let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
             let program = stem.split('-').next().unwrap();
             // The interpreter has no f16 or exception flags; the end-to-end tests run these.
-            if matches!(program, "fenv" | "status" | "half" | "halves") {
+            if matches!(program, "fenv" | "status" | "half" | "halves" | "fmlal") {
                 continue;
             }
             let expected = std::fs::read_to_string(input.with_file_name(format!("{program}.out")))
@@ -781,4 +781,24 @@ fn literals_load_into_vector_registers() {
     );
     assert_eq!(returns("    ldr s0, =0x40400000\n    fcvtzs x0, s0"), 3);
     assert_eq!(returns("    ldrsw x0, =0xfffffffe"), -2i64 as u64);
+}
+
+#[test]
+fn names_for_numbers_work_in_operands() {
+    let program = |head: &str, body: &str| {
+        let src = format!("{head}\n.text\nmain:\n{body}\n ret\n");
+        run(&src).map(|r| r.exit)
+    };
+    let head = ".equ N, 1 << 4 | 1\nM = N * 2";
+    assert_eq!(program(head, "mov x0, #M + 1"), Ok(35));
+    assert_eq!(program(head, "mov x0, #1\n lsl x0, x0, #(N - 12)"), Ok(32));
+    // Each use takes the last value set before it.
+    let body = ".set K, 1\n mov x0, K\n .set K, K + 5\n add x0, x0, K";
+    assert_eq!(program("", body), Ok(7));
+    // A length counted from a numbered label.
+    let head = ".data\n1: .word 1, 2, 3\nsize = . - 1b\n1: .word 4";
+    assert_eq!(program(head, "mov x0, size"), Ok(12));
+    // An address isn't a number that fits an instruction.
+    let head = ".data\n.byte 0\nx: .byte 1\ny = x + 1";
+    assert!(program(head, "mov x0, #y").is_err());
 }

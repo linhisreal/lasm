@@ -42,7 +42,7 @@ fn programs() {
         let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
         let program = stem.split('-').next().unwrap();
         // The interpreter has no f16 or exception flags; the end-to-end tests run these.
-        if matches!(program, "fenv" | "status" | "half" | "halves") {
+        if matches!(program, "fenv" | "status" | "half" | "halves" | "fmlal") {
             continue;
         }
         let expected = std::fs::read_to_string(input.with_file_name(format!("{program}.out")))
@@ -523,4 +523,23 @@ fn reading_code_gets_the_native_layout() {
     ] {
         assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");
     }
+}
+
+#[test]
+fn a_length_that_depends_on_thumb_sizes_is_not_guessed() {
+    let program = |code: &str| {
+        let src =
+            format!(".thumb\nmain:\n mov r0, #(b - a)\n bx lr\na:\n{code}\nb:\n nop\n bx lr\n");
+        run(&src).map(|r| r.exit)
+    };
+    assert_eq!(program(".word 1, 2"), Ok(8));
+    assert!(program(" adds r0, #1").is_err());
+    assert_eq!(returns(" mov r0, #(b - a)\n bx lr\na:\n nop\n nop\nb:"), 8);
+}
+
+#[test]
+fn vldr_loads_a_literal() {
+    let body = " vldr d1, =0x3ff8000000000000\n vldr s0, =0x40000000\n vcvt.f64.f32 d0, s0
+ vadd.f64 d0, d0, d1\n vadd.f64 d0, d0, d0\n vcvt.s32.f64 s0, d0\n vmov r0, s0";
+    assert_eq!(returns(body), 7);
 }

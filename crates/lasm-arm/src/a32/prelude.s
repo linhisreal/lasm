@@ -699,6 +699,69 @@ __aeabi_d2h:
     vmov.f16 r0, s0
     bx lr
 
+@ The alternative format has numbers up to 131008 where IEEE has infinities and NaNs.
+__gnu_h2f_alternative:
+    and r1, r0, #0x7C00
+    cmp r1, #0x7C00
+    bne __gnu_h2f_ieee
+    and r1, r0, #0x8000
+    bic r0, r0, #0x8000
+    add r0, r0, #0x1C000
+    lsl r0, r0, #13
+    orr r0, r0, r1, lsl #16
+    bx lr
+
+__gnu_f2h_alternative:
+    bic r1, r0, #0x80000000
+    ldr r2, =0x47800000
+    cmp r1, r2
+    blo __gnu_f2h_ieee
+    ldr r2, =0x7F800000
+    cmp r1, r2
+    bhs __half_none
+    lsr r2, r1, #13
+    lsl r3, r1, #19
+    and r1, r2, #1
+    orr r3, r3, r1
+    b __half_alternative
+
+__gnu_d2h_alternative:
+    bic r2, r1, #0x80000000
+    ldr r3, =0x40F00000
+    cmp r2, r3
+    blo __gnu_d2h_ieee
+    ldr r3, =0x7FF00000
+    cmp r2, r3
+    movhs r0, r1
+    bhs __half_none
+    lsl r3, r2, #22
+    lsr r2, r2, #10
+    cmp r0, #0
+    orrne r3, r3, #1
+    and r0, r2, #1
+    orr r3, r3, r0
+    sub r2, r2, #0xE0000
+    mov r0, r1
+    b __half_alternative
+
+@ libgcc gives a zero for infinities and NaNs.
+__half_none:
+    lsr r0, r0, #31
+    lsl r0, r0, #15
+    bx lr
+
+@ r2 is the size with the f32 bias and 10 bits kept, r3 the bits dropped, r0 has the sign.
+__half_alternative:
+    cmp r3, #0x80000000
+    addhi r2, r2, #1
+    sub r2, r2, #0x1C000
+    cmp r2, #0x8000
+    movhs r2, #0x8000
+    subhs r2, r2, #1
+    lsr r0, r0, #31
+    orr r0, r2, r0, lsl #15
+    bx lr
+
 @ The math functions, in s0/d0 and up; a `.soft` one takes and returns core registers.
 
 sqrt:

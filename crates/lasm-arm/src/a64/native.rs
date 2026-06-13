@@ -90,7 +90,7 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             plan.points.extend(points);
         }
     }
-    plan.reads = reads(&lines, &code, Isa::A64);
+    plan.reads = reads(items, &lines, &code, Isa::A64);
     plan.needed |= plan.open || !skips.is_empty() || !plan.reads.is_empty();
     plan
 }

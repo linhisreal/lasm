@@ -495,7 +495,7 @@ impl Lowerer<'_> {
         let (base_gpr, pre) = match ops.get(1) {
             Some(Operand::Mem {
                 base,
-                offset: Offset::Imm(0),
+                offset: Offset::Imm(0) | Offset::Aligned(_),
                 pre,
             }) => (*base, *pre),
             _ => return Err(self.error_at(1, "expected an address such as `[r0]`")),

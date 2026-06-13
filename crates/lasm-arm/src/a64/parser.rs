@@ -103,6 +103,8 @@ pub enum Offset {
     Reg(Gpr, Option<Modifier>),
     /// A32 `[r0, -r1]`: a subtracted index register.
     Sub(Gpr, Option<Modifier>),
+    /// A32 `[r0:64]`: a promise that the address is aligned, in bits.
+    Aligned(u16),
 }
 
 /// How an instruction names a SIMD and floating-point register.
@@ -1220,10 +1222,10 @@ impl Parser<'_> {
             .register_at(0)
             .ok_or_else(|| self.error("expected a base register"))?;
         self.pos += 1;
-        // `[r0:64]` promises an alignment, which changes nothing here.
+        let mut align = None;
         if self.isa == Isa::A32 && self.peek().tok == Tok::Colon {
             self.pos += 1;
-            self.number()?;
+            align = u16::try_from(self.number()?).ok();
         }
         let offset = if self.peek().tok == Tok::Comma {
             self.pos += 1;
@@ -1260,7 +1262,7 @@ impl Parser<'_> {
                 },
             }
         } else {
-            Offset::Imm(0)
+            align.map_or(Offset::Imm(0), Offset::Aligned)
         };
         self.expect(Tok::RBracket, "`]`")?;
         let pre = self.peek().tok == Tok::Bang;

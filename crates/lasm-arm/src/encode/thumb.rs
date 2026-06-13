@@ -1,6 +1,6 @@
 use super::a32::{extend, halves, list};
 use super::vfp;
-use super::{At, barrier, cond, r, signed, unsigned};
+use super::{At, barrier, cond, neon, r, signed, unsigned};
 use crate::a32::decode::{Decoded, decode};
 use crate::a64::parser::{Gpr, Instruction, Modifier, Offset, Operand, PC, Reloc, SP, Shift};
 use crate::common::cond::Cond;
@@ -742,6 +742,9 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     let d = decode(&i.mnemonic)?;
     if vfp::is_transfer(d.base) && !i.mnemonic.ends_with(".16") {
         return Some(14 << 28 | vfp::encode(&d, ops, at)?);
+    }
+    if d.base.starts_with('v') {
+        return neon::encode(&d, &i.mnemonic, ops).map(neon::thumb);
     }
     if at.bytes == 2 {
         narrow(&d, ops, at)

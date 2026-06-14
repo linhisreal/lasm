@@ -291,3 +291,20 @@ fn store_to_rodata_traps() {
     let e = run("main:\nmovl $1, w+2(%rip)\nret\n.section .rodata\nw: .long 3, 4\n").unwrap_err();
     assert!(e.contains("write to read-only memory at 0x00001002"), "{e}");
 }
+
+#[test]
+fn x86_reports_every_bad_instruction() {
+    let problems = crate::compile_report("main:\n call prnt\n stc\n ret\n", false).unwrap_err();
+    let found: Vec<(u32, bool)> = problems
+        .iter()
+        .map(|d| (d.line, d.message.starts_with("undefined symbol `prnt`")))
+        .collect();
+    assert_eq!(found, [(2, true), (3, false)]);
+    assert!(problems[1].message.starts_with("unknown instruction `stc`"));
+}
+
+#[test]
+fn reports_stop_at_twenty() {
+    let src = "main:\n".to_string() + &" frob\n".repeat(25);
+    assert_eq!(crate::compile_report(&src, false).unwrap_err().len(), 20);
+}

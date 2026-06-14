@@ -128,6 +128,14 @@ impl Emitter {
                     self.shift_amount(b)
                 )
             }
+            BinOp::Clz | BinOp::Ctz | BinOp::Bswap => {
+                let name = match op {
+                    BinOp::Clz => "countlz",
+                    BinOp::Ctz => "countrz",
+                    _ => "byteswap",
+                };
+                format!("bit32.{name}({}) :: number", self.value(a))
+            }
             BinOp::Slt => {
                 let (a, b) = (self.signed(a), self.signed(b));
                 format!("if {} < {b} then 1 else 0", left(a))

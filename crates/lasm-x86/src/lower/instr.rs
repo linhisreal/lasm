@@ -55,27 +55,6 @@ impl Lowerer<'_> {
             {
                 self.write(&ops[0], 16, &[Value::Imm(0); 4])?;
             }
-            "bts" | "btr" | "btc" => {
-                self.expect_operands(ops, &[2])?;
-                let size = self.size(instr)?;
-                let Operand::Imm(expr) = &ops[1] else {
-                    return Err(self.error_at(1, "the bit index must be an immediate"));
-                };
-                let bit = self.value(expr)? as u32 & (8 * size as u32 - 1);
-                let mut words = self.read(&ops[0], size)?;
-                let (word, mask) = ((bit / 32) as usize, 1u32 << (bit % 32));
-                if self.save {
-                    let old = self.bin(BinOp::Srl, words[word], Value::Imm(bit % 32));
-                    let old = self.bin(BinOp::And, old, Value::Imm(1));
-                    self.save_word(old, 0b11110);
-                }
-                words[word] = match mnemonic {
-                    "bts" => self.bin(BinOp::Or, words[word], Value::Imm(mask)),
-                    "btr" => self.bin(BinOp::And, words[word], Value::Imm(!mask)),
-                    _ => self.bin(BinOp::Xor, words[word], Value::Imm(mask)),
-                };
-                self.write(&ops[0], size, &words)?;
-            }
             "movzx" | "movsx" | "movsxd" => {
                 self.expect_operands(ops, &[2])?;
                 let to = self.size(instr)?;
@@ -225,48 +204,7 @@ impl Lowerer<'_> {
                 self.record(&src, &src, &result);
                 self.write(&ops[0], size, &result)?;
             }
-            "bsr" | "bsf" | "rep bsf" | "tzcnt" => {
-                self.expect_operands(ops, &[2])?;
-                let size = self.size(instr)?;
-                let src = self.read(&ops[1], size)?;
-                let high = mnemonic == "bsr";
-                let lo = self.scan(high, src[0]);
-                let mut result = lo;
-                if let Some(&hi_word) = src.get(1) {
-                    let hi = self.scan(high, hi_word);
-                    let hi = self.bin(BinOp::Add, hi, Value::Imm(32));
-                    let pick_high = if high { hi_word } else { src[0] };
-                    result = if high {
-                        self.select(pick_high, hi, lo)
-                    } else {
-                        self.select(pick_high, lo, hi)
-                    };
-                }
-                let any = src[1..]
-                    .iter()
-                    .fold(src[0], |acc, &w| self.bin(BinOp::Or, acc, w));
-                let empty = if high || mnemonic == "bsf" {
-                    self.read(&ops[0], size)?
-                } else {
-                    vec![Value::Imm(size as u32 * 8), Value::Imm(0)]
-                };
-                let words: Vec<Value> = [result, Value::Imm(0)][..src.len()]
-                    .iter()
-                    .zip(&empty)
-                    .map(|(&w, &e)| self.select(any, w, e))
-                    .collect();
-                self.write(&ops[0], size, &words)?;
-            }
-            "bswap" => {
-                self.expect_operands(ops, &[1])?;
-                let size = self.size(instr)?;
-                let src = self.read(&ops[0], size)?;
-                let mut words: Vec<Value> = src.iter().rev().map(|&w| self.swap_bytes(w)).collect();
-                if size == 4 {
-                    words.push(Value::Imm(0));
-                }
-                self.write(&ops[0], 8, &words)?;
-            }
+            _ if super::BIT_OPS.contains(&mnemonic) => self.bit_op(instr)?,
             "not" | "neg" | "inc" | "dec" => {
                 self.expect_operands(ops, &[1])?;
                 let size = self.size(instr)?;

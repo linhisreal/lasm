@@ -47,7 +47,9 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         "ptest" | "vptest" | "vtestps" | "vtestpd" => Kind::Test,
         "pcmpestri" | "pcmpestrm" | "pcmpistri" | "pcmpistrm" | "vpcmpestri" | "vpcmpestrm"
         | "vpcmpistri" | "vpcmpistrm" => Kind::Bits,
-        "imul" | "mul" | "div" | "idiv" | "rol" | "ror" | "bts" | "btr" | "btc" => Kind::Opaque,
+        "imul" | "mul" | "div" | "idiv" | "rol" | "ror" | "bt" | "bts" | "btr" | "btc" | "bsr"
+        | "bsf" | "rep bsf" | "tzcnt" | "rep bsr" | "lzcnt" | "andn" | "blsi" | "blsmsk"
+        | "blsr" | "bextr" | "bzhi" | "shld" | "shrd" => Kind::Opaque,
         _ => return None,
     })
 }

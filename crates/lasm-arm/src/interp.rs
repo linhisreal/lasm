@@ -356,6 +356,15 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
                 exit: r[program.exit.0 as usize] as i32,
             });
         }
+        if !blocks.contains_key(&pc) {
+            // A copy runs as the original, as `original` in Run.luau has it.
+            let copy = program.copies.iter().find(|(entry, all)| {
+                let to = pc.wrapping_sub(entry - all.start) as usize;
+                let same = mem.get(to..to.saturating_add(all.len()));
+                same == Some(&mem[all.start as usize..all.end as usize])
+            });
+            pc = copy.map_or(pc, |(entry, _)| *entry);
+        }
         let block = &program.blocks[*blocks
             .get(&pc)
             .ok_or(format!("jump to {pc:#x}, which is not an instruction"))?];
@@ -458,6 +467,12 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
                                 exit: arg(0) as i32,
                             });
                         }
+                        // mmap, once.
+                        192 | 222 => {
+                            r[0] = 0x8_0000;
+                            r[1] = 0;
+                        }
+                        0xF0002 => r[0] = 0,
                         n => return Err(format!("unknown syscall {n}")),
                     }
                 }

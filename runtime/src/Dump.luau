@@ -646,6 +646,8 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 			elseif baseValue >= memorySize - 65536 then "the stack"
 			else "memory"
 		return `check the offset; {baseName} already points into {into}`
+	elseif kind == "badJump" and addr >= program.dataBase and addr < memorySize then
+		return "lasm runs code in memory only if it is an exact copy of a function of the program"
 	elseif kind == "badJump" and addr >= 0x400000 and addr < 0x80000000 then
 		return "a native ELF address; lasm code starts at 0x80000000"
 	elseif

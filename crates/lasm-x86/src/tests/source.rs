@@ -308,3 +308,24 @@ fn reports_stop_at_twenty() {
     let src = "main:\n".to_string() + &" frob\n".repeat(25);
     assert_eq!(crate::compile_report(&src, false).unwrap_err().len(), 20);
 }
+
+#[test]
+fn an_unknown_symbol_suggests_the_closest_label() {
+    let problems =
+        crate::compile_report("main:\n call prnt\n ret\nprint:\n ret\n", false).unwrap_err();
+    assert_eq!(
+        problems[0].help.as_deref(),
+        Some("did you mean `print` (line 4)?")
+    );
+}
+
+#[test]
+fn stc_suggests_an_overflowing_add() {
+    let problems = crate::compile_report("main:\n stc\n", false).unwrap_err();
+    assert_eq!(
+        problems[0].help.as_deref(),
+        Some(
+            "set the carry flag with an add that overflows, e.g. `movl $-1, %r11d` then `addl $1, %r11d`"
+        )
+    );
+}

@@ -199,6 +199,10 @@ const UNARY: Table = &[
 ];
 
 const FLOAT_UNARY: Table = &[
+    ("frint32z", 30 << 12),
+    ("frint64z", 31 << 12),
+    ("frint32x", u(30 << 12)),
+    ("frint64x", u(31 << 12)),
     ("fcvtn", 22 << 12),
     ("fcvtl", 23 << 12),
     ("frintn", 24 << 12),
@@ -316,6 +320,10 @@ const ONE_SOURCE: Table = &[
     ("frinta", 12 << 15),
     ("frintx", 14 << 15),
     ("frinti", 15 << 15),
+    ("frint32z", 16 << 15),
+    ("frint32x", 17 << 15),
+    ("frint64z", 18 << 15),
+    ("frint64x", 19 << 15),
 ];
 
 const TWO_SOURCES: Table = &[

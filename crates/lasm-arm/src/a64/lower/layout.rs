@@ -7,6 +7,7 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::END_OF_TEXT;
 use super::data::DIALECT;
+use super::extension::plain;
 use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
 use crate::common::Isa;
 
@@ -209,6 +210,7 @@ pub(crate) fn ends_block(instr: &Instruction, isa: Isa) -> bool {
     if isa == Isa::A32 {
         return mnemonic == END_OF_TEXT || crate::a32::ends_block(instr);
     }
+    let mnemonic = plain(mnemonic);
     mnemonic == END_OF_TEXT
         || mnemonic.starts_with("b.")
         || matches!(

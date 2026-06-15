@@ -5,6 +5,7 @@
 
 mod a32;
 mod a64;
+mod extension;
 mod image;
 mod neon;
 mod simd;

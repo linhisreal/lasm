@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 use lasm_asm::ItemKind;
 
+use super::lower::extension::plain;
 use super::lower::labels::named;
 use super::parser::{Form, Gpr, Instruction, Item, Offset, Operand};
 use crate::a32::native::{Labels, Line, Plan, is_align, is_data, labels, text};
@@ -61,7 +62,7 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             };
             plan.needed |= offset != 0 && code.contains(name.as_str());
         }
-        match (i.mnemonic.as_str(), i.operands.first()) {
+        match (plain(&i.mnemonic), i.operands.first()) {
             ("bl" | "blr", _) => {
                 let mut after = lines[at + 1..].iter();
                 let next = after.find(
@@ -79,12 +80,12 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             ("ret", Some(Operand::Reg(g))) => search.jump(at, g.n, &mut plan, &mut skips),
             _ => {}
         }
-        if let ("blr", Some(Operand::Reg(g))) = (i.mnemonic.as_str(), i.operands.first()) {
+        if let ("blr", Some(Operand::Reg(g))) = (plain(&i.mnemonic), i.operands.first()) {
             search.jump(at, g.n, &mut plan, &mut skips);
         }
     }
     for line in &lines {
-        if matches!(line.kind, ItemKind::Instr(i) if matches!(i.mnemonic.as_str(), "bl" | "blr")) {
+        if matches!(line.kind, ItemKind::Instr(i) if matches!(plain(&i.mnemonic), "bl" | "blr")) {
             // `reached` counts from what A32's `pc` reads, 8 past the instruction.
             let points = skips.iter().map(|skip| (line.index, skip - 4, false));
             plan.points.extend(points);
@@ -147,7 +148,7 @@ impl<'a> Search<'a> {
             let Some((at, i)) = self.writer(at, reg) else {
                 continue;
             };
-            match (i.mnemonic.as_str(), i.operands.as_slice()) {
+            match (plain(&i.mnemonic), i.operands.as_slice()) {
                 ("mov", [_, Operand::Reg(from)]) => left.push((at, from.n)),
                 ("csel", [_, Operand::Reg(a), Operand::Reg(b), _]) => {
                     left.extend([(at, a.n), (at, b.n)]);
@@ -185,7 +186,7 @@ impl<'a> Search<'a> {
                 };
             };
             at = from;
-            reg = match (i.mnemonic.as_str(), i.operands.as_slice()) {
+            reg = match (plain(&i.mnemonic), i.operands.as_slice()) {
                 ("adr" | "adrp", [_, Operand::Sym(name, 0)]) => return Origin::Label(name),
                 ("mov", [_, Operand::Reg(g)]) => g.n,
                 ("add", [_, Operand::Reg(g), Operand::Reloc(..)]) => g.n,
@@ -208,7 +209,7 @@ impl<'a> Search<'a> {
 }
 
 fn writes(i: &Instruction, reg: u8) -> bool {
-    let name = i.mnemonic.as_str();
+    let name = plain(&i.mnemonic);
     if matches!(name, "bl" | "blr") {
         return reg <= 18 || reg == LR;
     }

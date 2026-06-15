@@ -322,6 +322,10 @@ impl Lowerer<'_> {
                 self.push(Op::Trap(format!("lasm: `{}{code}` reached", d.base)));
                 Ok(None)
             }
+            b if super::extension::BASES.contains(&b) => {
+                self.a32_extension(d, ops)?;
+                Ok(None)
+            }
             v if v.starts_with('v') => {
                 self.vfp(d, ops)?;
                 Ok(None)

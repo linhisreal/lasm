@@ -1,5 +1,6 @@
 mod atomic;
 pub(crate) mod data;
+pub(crate) mod extension;
 pub(crate) mod flags;
 pub(crate) mod float;
 pub(crate) mod instr;
@@ -29,6 +30,7 @@ use lasm_ir::{
 use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
 use crate::common::Isa;
 use data::DIALECT;
+use extension::plain;
 use flags::Fusion;
 use labels::{instruction_symbols, taken};
 use layout::{common, is_alias, layout, native_directive};
@@ -286,7 +288,7 @@ pub fn lower(
                 };
                 let (call, note) = match isa {
                     Isa::A64 => (
-                        matches!(mnemonic.as_str(), "bl" | "blr"),
+                        matches!(plain(mnemonic), "bl" | "blr"),
                         crate::a64::describe::describe(mnemonic, operands),
                     ),
                     Isa::A32 => (crate::a32::is_call(mnemonic), None),

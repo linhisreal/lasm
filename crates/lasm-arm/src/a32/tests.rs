@@ -41,8 +41,11 @@ fn programs() {
         let src = std::fs::read_to_string(input).unwrap();
         let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
         let program = stem.split('-').next().unwrap();
-        // The interpreter has no f16 or exception flags; the end-to-end tests run these.
-        if matches!(program, "fenv" | "status" | "half" | "halves" | "fmlal") {
+        // The interpreter has no f16, exception flags or hashes; the end-to-end tests run these.
+        if matches!(
+            program,
+            "fenv" | "status" | "half" | "halves" | "fmlal" | "extensions"
+        ) {
             continue;
         }
         let expected = std::fs::read_to_string(input.with_file_name(format!("{program}.out")))

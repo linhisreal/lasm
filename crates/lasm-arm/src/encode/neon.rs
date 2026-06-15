@@ -712,12 +712,43 @@ fn lane(d: &Vreg, index: u8, bits: u32) -> Option<u32> {
     Some(rn(d)? | (field >> 2) << 21 | (field & 3) << 5)
 }
 
+const CRYPTO: Table = &[
+    ("aese", 0xF3B0_0300),
+    ("aesd", 0xF3B0_0340),
+    ("aesmc", 0xF3B0_0380),
+    ("aesimc", 0xF3B0_03C0),
+    ("sha1h", 0xF3B9_02C0),
+    ("sha1su1", 0xF3BA_0380),
+    ("sha256su0", 0xF3BA_03C0),
+    ("sha1c", 0xF200_0C40),
+    ("sha1p", 0xF210_0C40),
+    ("sha1m", 0xF220_0C40),
+    ("sha1su0", 0xF230_0C40),
+    ("sha256h", 0xF300_0C40),
+    ("sha256h2", 0xF310_0C40),
+    ("sha256su1", 0xF320_0C40),
+    ("vsmmla", 0xFC20_0C40),
+    ("vummla", 0xFC20_0C50),
+    ("vusmmla", 0xFCA0_0C40),
+];
+
+/// By vector, then by lane.
+const DOT: &[(&str, u32, u32)] = &[
+    ("vsdot", 0xFC20_0D00, 0xFE20_0D00),
+    ("vudot", 0xFC20_0D10, 0xFE20_0D10),
+    ("vusdot", 0xFCA0_0D00, 0xFE80_0D00),
+    ("vsudot", 0, 0xFE80_0D10),
+];
+
 /// The A32 code; its condition is left at zero for an instruction that takes one.
 pub(super) fn encode(d: &Decoded, mnemonic: &str, ops: &[Operand]) -> Option<u32> {
     let types: Vec<&str> = mnemonic.split('.').skip(1).collect();
     let types = types.as_slice();
     let kind = types.first().copied().unwrap_or("8");
     let base = d.base;
+    if crate::a32::extension::BASES.contains(&base) {
+        return extension(base, kind, ops);
+    }
     match base {
         "vmrs" => return matches!(ops, [_, Operand::Sym(..)]).then(|| status(&ops[0]))?,
         "vmsr" => {
@@ -869,6 +900,49 @@ pub(super) fn encode(d: &Decoded, mnemonic: &str, ops: &[Operand]) -> Option<u32
             }
         }
         [Vector(d), m @ Lane(..)] => three(base, kind, d, d, m),
+        _ => None,
+    }
+}
+
+fn extension(base: &str, kind: &str, ops: &[Operand]) -> Option<u32> {
+    if let Some(code) = find(CRYPTO, base) {
+        return match ops {
+            [Vector(d), Vector(m)] => Some(code | rd(d)? | rm(m)?),
+            [Vector(d), Vector(n), Vector(m)] => Some(code | rd(d)? | rn(n)? | rm(m)?),
+            _ => None,
+        };
+    }
+    if base == "vjcvt" {
+        let [Vector(d), Vector(m)] = ops else {
+            return None;
+        };
+        return Some(0x0EB9_0BC0 | rd(d)? | rm(m)?);
+    }
+    let [Vector(d), Vector(n), m, rest @ ..] = ops else {
+        return None;
+    };
+    let start = quad(d) | rd(d)? | rn(n)?;
+    // A lane's register has four bits, and its index takes the fifth's place.
+    let picked = |m: &Vreg, index: u8| Some(number(m)? | u32::from(index) << 5);
+    if let Some((_, each, element)) = DOT.iter().find(|(name, ..)| *name == base) {
+        return match m {
+            Vector(m) => Some(each | start | rm(m)?),
+            Lane(m, index) => Some(element | start | picked(m, *index)?),
+            _ => None,
+        };
+    }
+    let [Imm(turn)] = rest else { return None };
+    let turn = (turn / 90) as u32;
+    let single = kind == "f32";
+    match (base, m) {
+        ("vcadd", Vector(m)) => {
+            Some(0xFC80_0800 | (turn >> 1) << 24 | u32::from(single) << 20 | start | rm(m)?)
+        }
+        ("vcmla", Vector(m)) => {
+            Some(0xFC20_0800 | turn << 23 | u32::from(single) << 20 | start | rm(m)?)
+        }
+        ("vcmla", Lane(m, _)) if single => Some(0xFE80_0800 | turn << 20 | start | rm(m)?),
+        ("vcmla", Lane(m, index)) => Some(0xFE00_0800 | turn << 20 | start | picked(m, *index)?),
         _ => None,
     }
 }

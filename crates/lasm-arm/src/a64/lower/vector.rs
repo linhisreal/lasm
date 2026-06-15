@@ -17,7 +17,10 @@ pub(crate) fn word(v: Vreg, w: u8) -> Reg {
 
 impl Lowerer<'_> {
     pub(crate) fn vector(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
-        if self.neon(mnemonic, ops)? || self.float(mnemonic, ops)? {
+        if self.extension(mnemonic, ops)?
+            || self.neon(mnemonic, ops)?
+            || self.float(mnemonic, ops)?
+        {
             return Ok(());
         }
         match mnemonic {

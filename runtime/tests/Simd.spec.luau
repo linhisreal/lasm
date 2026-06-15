@@ -147,6 +147,14 @@ return {
 			Simd.clmul64(ones, ones, ones, ones, ones, ones, ones, ones, 0)
 		)
 		words("crc32b", { 0x3E2FBCCF }, Simd.crc8(0xFFFFFFFF, 0x61, 0))
+		-- "12345678" then "9", the check value of zip's CRC.
+		local zip = Simd.crcieee64(0xFFFFFFFF, 0x34333231, 0x38373635)
+		words("crc32b", { 0xCBF43926 }, bit32.bnot(Simd.crcieee8(zip, 0x39, 0)))
+		words(
+			"aesmc undoes aesimc",
+			{ 0x03020100, 0x07060504, 0x0B0A0908, 0x0F0E0D0C },
+			Simd.aesmc8(Simd.aesimc8(0x03020100, 0x07060504, 0x0B0A0908, 0x0F0E0D0C))
+		)
 		words("crc32q", { 0x9F787F65 }, Simd.crc64(0xFFFFFFFF, 0x34333231, 0x38373635))
 	end,
 }

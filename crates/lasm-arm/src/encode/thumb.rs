@@ -743,7 +743,15 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     if vfp::is_transfer(d.base) && !i.mnemonic.ends_with(".16") {
         return Some(14 << 28 | vfp::encode(&d, ops, at)?);
     }
-    if d.base.starts_with('v') {
+    if d.base.starts_with("crc") {
+        let [Reg(rd), Reg(rn), Reg(rm)] = ops else {
+            return None;
+        };
+        let (size, castagnoli) = super::a32::checksum(d.base);
+        let kind = castagnoli << 20 | size << 4;
+        return Some(0xFAC0_F080 | kind | r(rn) << 16 | r(rd) << 8 | r(rm));
+    }
+    if d.base.starts_with('v') || d.base.starts_with("aes") || d.base.starts_with("sha") {
         return neon::encode(&d, &i.mnemonic, ops).map(neon::thumb);
     }
     if at.bytes == 2 {

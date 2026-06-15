@@ -105,4 +105,33 @@ pub enum SimdOp {
     ClMul,
     /// `[crc, lo, hi]` to one word: CRC-32C of the low `bits`, as `crc32`.
     Crc,
+    /// The same with the polynomial of zip and Ethernet: ARM's `crc32b` and its other sizes.
+    CrcIeee,
+    /// `[a..]`: ARM's `aesmc`.
+    AesMc,
+    /// `[state.., e, w..]`: four rounds, as ARM's `sha1c`, `sha1p` and `sha1m`.
+    Sha1C,
+    Sha1P,
+    Sha1M,
+    /// `[d.., n..]` or `[d.., n.., m..]`, as the ARM instructions of the same names; `Sha256H`
+    /// and `Sha256H2` take the two halves of the state in order.
+    Sha1Su1,
+    Sha256H,
+    Sha256H2,
+    Sha256Su0,
+    Sha256Su1,
+    Sha512H,
+    Sha512H2,
+    Sha512Su0,
+    Sha512Su1,
+    Sm3PartW1,
+    Sm3PartW2,
+    /// `[d.., n3, w]`: one round, as ARM's `sm3tt1a` and the rest.
+    Sm3Tt1A,
+    Sm3Tt1B,
+    Sm3Tt2A,
+    Sm3Tt2B,
+    /// `[state.., keys..]`: four rounds of the cipher or its key schedule.
+    Sm4E,
+    Sm4EKey,
 }

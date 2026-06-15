@@ -1,4 +1,5 @@
 --!strict
+local Crypto = require("./Crypto")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
 
@@ -699,18 +700,24 @@ for x = 0, 255 do
 	INV_SBOX[s] = x
 end
 
-local function mix(s: { number }, m: { number }): { number }
-	local out = {}
-	for c = 0, 3 do
-		for r = 0, 3 do
-			local v = 0
-			for k = 0, 3 do
-				v = bit32.bxor(v, gmul(m[(k - r) % 4 + 1], s[4 * c + k + 1]))
-			end
-			out[4 * c + r + 1] = v
-		end
-	end
-	return out
+-- Every byte times 2 in AES's field.
+local function double(w: number): number
+	local high = bit32.band(bit32.rshift(w, 7), 0x1010101)
+	return bit32.bxor(bit32.lshift(bit32.band(w, 0x7F7F7F7F), 1), high * 0x1B)
+end
+
+local function mix(w: number): number
+	local twice = double(w)
+	return bit32.bxor(
+		twice,
+		bit32.rrotate(bit32.bxor(w, twice), 8),
+		bit32.rrotate(w, 16),
+		bit32.rrotate(w, 24)
+	)
+end
+
+local function unmix(w: number): number
+	return mix(bit32.bxor(w, double(double(bit32.bxor(w, bit32.rrotate(w, 16))))))
 end
 
 local function aes(decrypt: boolean, last: boolean): Op
@@ -724,10 +731,11 @@ local function aes(decrypt: boolean, last: boolean): Op
 				s[4 * c + r + 1] = if decrypt then INV_SBOX[x] else SBOX[x]
 			end
 		end
+		local k0: number, k1: number, k2: number, k3: number = join(s, 8)
 		if not last then
-			s = mix(s, if decrypt then { 14, 11, 13, 9 } else { 2, 3, 1, 1 })
+			local f = if decrypt then unmix else mix
+			k0, k1, k2, k3 = f(k0), f(k1), f(k2), f(k3)
 		end
-		local k0, k1, k2, k3 = join(s, 8)
 		return bit32.bxor(k0, key[1]),
 			bit32.bxor(k1, key[2]),
 			bit32.bxor(k2, key[3]),
@@ -740,8 +748,12 @@ Simd.aesenclast8 = aes(false, true)
 Simd.aesdec8 = aes(true, false)
 Simd.aesdeclast8 = aes(true, true)
 
-Simd.aesimc8 = function(...: number): ...number
-	return join(mix(bytes(...), { 14, 11, 13, 9 }), 8)
+Simd.aesmc8 = function(a: number, b: number, c: number, d: number): ...number
+	return mix(a), mix(b), mix(c), mix(d)
+end
+
+Simd.aesimc8 = function(a: number, b: number, c: number, d: number): ...number
+	return unmix(a), unmix(b), unmix(c), unmix(d)
 end
 
 Simd.aeskeygen8 = function(...: number): ...number
@@ -782,20 +794,8 @@ Simd.clmul64 = function(...: number): ...number
 	return w0, bit32.bxor(w1, p0, q0), bit32.bxor(w2, p1, q1), w3
 end
 
-local function crc(bits: number): Op
-	return function(value: number, lo: number, hi: number): ...number
-		for i = 0, bits - 1 do
-			local word = if i < 32 then lo else hi
-			local bit = bit32.band(bit32.bxor(value, bit32.rshift(word, i % 32)), 1)
-			value = bit32.bxor(bit32.rshift(value, 1), if bit == 1 then 0x82F63B78 else 0)
-		end
-		return value
-	end
+for name, op in Crypto do
+	Simd[name] = op
 end
-
-Simd.crc8 = crc(8)
-Simd.crc16 = crc(16)
-Simd.crc32 = crc(32)
-Simd.crc64 = crc(64)
 
 return Simd

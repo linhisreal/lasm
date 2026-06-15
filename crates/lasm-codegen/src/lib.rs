@@ -1,7 +1,9 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
-use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Reg, SlotKind, Source};
+use lasm_ir::{
+    Addr, Arch, Block, DATA_BASE, Op, Program, Reg, Rewrites, SlotKind, Source, Terminator,
+};
 
 mod block;
 mod branch;
@@ -99,6 +101,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         let _ = writeln!(locals, "\t\tlocal {}: number = r[{n}]", emitter.names[n]);
     }
     let uses = emitter.uses;
+    let syncs = program.rewrites.is_some() && !emitter.order.is_empty();
     let param = |name: &str, used: bool| {
         if used {
             name.to_string()
@@ -159,6 +162,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         }
         out.push_str("\t},\n");
     }
+    if let Some(rewrites) = &program.rewrites {
+        out.push_str(&rewrites_table(program, rewrites, &regions));
+    }
     out.push_str(&debug_table(program, source_name, options, &regions));
     let _ = writeln!(
         out,
@@ -176,7 +182,8 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.at
                 || uses.at_store
                 || uses.span
-                || options.debug,
+                || options.debug
+                || syncs,
         ),
     );
     if options.debug {
@@ -225,6 +232,19 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         let _ = writeln!(out, "\t\tlocal simd = rt.Simd");
     }
     out.push_str(&locals);
+    if syncs {
+        for (name, saves) in [("save", true), ("load", false)] {
+            let _ = writeln!(out, "\t\trt.{name} = function()");
+            for &n in &emitter.order {
+                let name = &emitter.names[n];
+                let _ = match saves {
+                    true => writeln!(out, "\t\t\tr[{n}] = {name}"),
+                    false => writeln!(out, "\t\t\t{name} = r[{n}]"),
+                };
+            }
+            let _ = writeln!(out, "\t\tend");
+        }
+    }
     if !loops.is_empty() {
         let _ = writeln!(
             out,
@@ -368,6 +388,64 @@ fn label_map(program: &Program, loop_of: &HashMap<usize, usize>) -> String {
             addr(last)
         );
     }
+    out
+}
+
+// Which bytes each entry runs, so that changing one of them can retire it.
+fn rewrites_table(
+    program: &Program,
+    rewrites: &Rewrites,
+    regions: &HashMap<usize, Vec<usize>>,
+) -> String {
+    let mut starts: Vec<Addr> = program.sources.iter().map(|s| s.addr).collect();
+    starts.sort_unstable();
+    let bytes = |at: Addr| {
+        let next = starts.get(starts.partition_point(|&s| s <= at));
+        next.map_or(4, |next| (next - at).min(4))
+    };
+    let code = |b: &Block| -> Vec<(Addr, Addr)> {
+        let mut found: Vec<(Addr, Addr)> = (b.ops.iter())
+            .filter_map(|op| match op {
+                Op::Source(i) => program.sources.get(*i as usize),
+                _ => None,
+            })
+            .map(|s| (s.addr, s.addr + bytes(s.addr)))
+            .collect();
+        if let (true, Terminator::Next(end)) = (found.is_empty(), &b.term) {
+            found.push((b.addr, *end));
+        }
+        found
+    };
+    let mut parts: Vec<Vec<(Addr, Addr)>> = program.blocks.iter().map(code).collect();
+    for members in regions.values() {
+        let all: Vec<_> = members.iter().flat_map(|&m| parts[m].clone()).collect();
+        members.iter().for_each(|&m| parts[m] = all.clone());
+    }
+    let list = |ranges: &[(Addr, Addr)]| {
+        let all: Vec<_> = (ranges.iter())
+            .flat_map(|&(from, to)| [addr(from), addr(to)])
+            .collect();
+        match all.is_empty() {
+            true => "{}".to_string(),
+            false => format!("{{ {} }}", all.join(", ")),
+        }
+    };
+    let odd: Vec<_> = rewrites.odd.iter().map(|r| (r.start, r.end)).collect();
+    let mut out = String::from("\trewrites = {\n");
+    let _ = writeln!(out, "\t\todd = {},", list(&odd));
+    out.push_str("\t\tcode = {\n");
+    for (b, mut ranges) in program.blocks.iter().zip(parts) {
+        ranges.sort_unstable();
+        let mut joined: Vec<(Addr, Addr)> = Vec::new();
+        for (from, to) in ranges {
+            match joined.last_mut() {
+                Some(last) if from <= last.1 => last.1 = last.1.max(to),
+                _ => joined.push((from, to)),
+            }
+        }
+        let _ = writeln!(out, "\t\t\t[{}] = {},", addr(b.addr), list(&joined));
+    }
+    out.push_str("\t\t},\n\t},\n");
     out
 }
 

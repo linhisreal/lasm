@@ -178,7 +178,7 @@ struct Search<'a> {
 }
 
 /// The name without condition and width, and whether the instruction always runs.
-fn base(i: &Instruction, isa: Isa) -> (&str, bool) {
+pub(crate) fn base(i: &Instruction, isa: Isa) -> (&str, bool) {
     if isa == Isa::A64 {
         return (plain(&i.mnemonic), true);
     }

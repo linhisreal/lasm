@@ -6,6 +6,7 @@
 - Memory is one 1 MiB `buffer`. Data starts at `0x1000`, code at `0x80000000` (4 bytes per instruction, not in memory). Accesses below `0x1000` or past the end trap. x86-64 `.rodata` is read-only.
 - ARM code that does arithmetic on `pc`, AArch64 code with data in `.text`, and code that reads its own instructions are laid out at the end of the data image instead, with the sizes and machine code GNU `as` gives them. That part of memory is read-only.
 - `copies`, in ARM programs that read their own code and jump through registers, lists for each entry the bytes its code covers. A jump to memory that isn't an instruction runs the entry whose bytes are the same there; the runtime compares them at every such jump.
+- `rewrites`, in ARM programs that may run code they write, has `code`, the bytes each entry runs as pairs of first address and end, and `odd`, the ranges of Thumb code. `Unseen.luau` takes a block out of use when a store changes its bytes and runs such code with `ArmCode.luau`. `blocks` then also sets `rt.save` and `rt.load`, which move registers between its locals and `r`.
 - Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64, low 32 bits of `x0` on AArch64, `r0` on AArch32.
 - Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. RISC-V programs get `RiscvFloat`, which gives the canonical NaN. AArch64 and AArch32 programs get `ArmFloat`: a NaN result is the first signaling NaN operand quieted, else the first quiet one, else the positive default NaN; `min` and `max` return a NaN operand, and with bit 6 of the control word a number beats a quiet NaN (`fminnm`, `fmaxnm`). Integer vector ops call `Simd` and 64-bit math calls `Int64`.
 - The runtime yields every 10,000 blocks, and a loop runs at most 64 turns per call.
@@ -23,7 +24,8 @@ On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; t
 | 64 | 1 | 4 | `write` | fd (1 or 2), pointer, length |
 | 93 (and 94 on AArch64) | 60, 231 | 1, 248 | `exit` | code |
 | 222 on AArch64 | | 192 | `mmap` | ignored, length, ignored, flags; anonymous memory only, not at a fixed address |
-| 215, 226 on AArch64 | | 91, 125, 0xF0002 | `munmap`, `mprotect`, `cacheflush` | do nothing and return 0 |
+| 226 on AArch64 | | 125 | `mprotect` | sets whether `.text` may be written, in programs with `rewrites`; returns 0 |
+| 215 on AArch64 | | 91, 0xF0002 | `munmap`, `cacheflush` | do nothing and return 0 |
 | 0x1000 | 0x1000 | 0x1000 | `wait` | milliseconds |
 | 0x1001 | 0x1001 | 0x1001 | `find` | path pointer, length; returns handle or 0 |
 | 0x1002 | 0x1002 | 0x1002 | `getnum` | handle, name pointer, name length, f64 out pointer |

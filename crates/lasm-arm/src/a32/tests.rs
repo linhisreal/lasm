@@ -41,10 +41,18 @@ fn programs() {
         let src = std::fs::read_to_string(input).unwrap();
         let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
         let program = stem.split('-').next().unwrap();
-        // The interpreter has no f16, exception flags or hashes; the end-to-end tests run these.
+        // The interpreter has no f16, exception flags, hashes or code made at run time; the
+        // end-to-end tests run these.
         if matches!(
             program,
-            "fenv" | "status" | "half" | "halves" | "fmlal" | "extensions"
+            "fenv"
+                | "status"
+                | "half"
+                | "halves"
+                | "fmlal"
+                | "fmlal_control"
+                | "extensions"
+                | "made_code"
         ) {
             continue;
         }
@@ -546,14 +554,15 @@ last: push {r0, r1, r2, r3}\n add r1, sp, #4\n1: ldr r2, [r1], #4\n subs r0, r0,
 }
 
 #[test]
-fn a_length_that_depends_on_thumb_sizes_is_not_guessed() {
+fn a_length_over_thumb_code_is_the_assemblers() {
     let program = |code: &str| {
         let src =
             format!(".thumb\nmain:\n mov r0, #(b - a)\n bx lr\na:\n{code}\nb:\n nop\n bx lr\n");
         run(&src).map(|r| r.exit)
     };
     assert_eq!(program(".word 1, 2"), Ok(8));
-    assert!(program(" adds r0, #1").is_err());
+    assert_eq!(program(" adds r0, #1"), Ok(2));
+    assert_eq!(program(" add r8, r9, #(b - a)\n adds r0, #1"), Ok(6));
     assert_eq!(returns(" mov r0, #(b - a)\n bx lr\na:\n nop\n nop\nb:"), 8);
 }
 
@@ -562,4 +571,21 @@ fn vldr_loads_a_literal() {
     let body = " vldr d1, =0x3ff8000000000000\n vldr s0, =0x40000000\n vcvt.f64.f32 d0, s0
  vadd.f64 d0, d0, d1\n vadd.f64 d0, d0, d0\n vcvt.s32.f64 s0, d0\n vmov r0, s0";
     assert_eq!(returns(body), 7);
+}
+
+#[test]
+fn a_program_that_changes_its_code_keeps_the_thumb_bit() {
+    let program = |body: &str| {
+        let src = format!(
+            ".thumb\n.thumb_func\nmain:\n push {{r4, lr}}\n{body}\n.thumb_func\nmap:\n mov r2, #7
+ mov r7, #192\n svc #0\n bx lr\n"
+        );
+        assert!(super::compile(&src).unwrap().rewrites.is_some());
+        run(&src).unwrap().exit
+    };
+    let link = " bl link\n and r0, r0, #1\n pop {r4, pc}\n.thumb_func\nlink:\n mov r0, lr\n bx lr";
+    assert_eq!(program(link), 1);
+    let table = " movs r0, #1\n bl __gnu_thumb1_case_uqi\n.Lt: .byte (.La - .Lt) / 2
+ .byte (.Lb - .Lt) / 2\n.La: movs r0, #5\n pop {r4, pc}\n.Lb: movs r0, #6\n pop {r4, pc}";
+    assert_eq!(program(table), 6);
 }

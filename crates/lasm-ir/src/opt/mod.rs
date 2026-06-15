@@ -34,7 +34,11 @@ pub fn run_observed(program: &mut Program, observe: &mut dyn FnMut(&str, &Progra
         observe("coalesce", program);
         let rom = Rom {
             data: &program.data,
-            range: program.rodata.clone(),
+            // Code can be made writable while the program runs.
+            range: match program.rewrites {
+                Some(_) => 0..0,
+                None => program.rodata.clone(),
+            },
         };
         for block in &mut program.blocks {
             let held = entry.get(&block.addr).cloned().unwrap_or_default();

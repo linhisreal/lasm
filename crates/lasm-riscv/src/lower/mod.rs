@@ -231,6 +231,7 @@ pub fn lower(
         data_labels: lasm_asm::data::data_labels(&layout.symbols),
         exit: Reg(10),
         copies: Vec::new(),
+        rewrites: None,
         flags: None,
     })
 }

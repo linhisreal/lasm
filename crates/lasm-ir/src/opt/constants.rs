@@ -11,7 +11,7 @@ pub(crate) struct Rom<'a> {
 // A landing can be entered from anywhere, so it starts with no known constants.
 pub(crate) fn constants(program: &Program) -> HashMap<Addr, HashMap<Reg, Value>> {
     let mut entry: HashMap<Addr, HashMap<Reg, Value>> = HashMap::new();
-    if !program.taken.is_empty() {
+    if !program.taken.is_empty() || program.rewrites.is_some() {
         return entry;
     }
     for addr in landings(program) {

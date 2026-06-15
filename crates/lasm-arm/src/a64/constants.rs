@@ -140,7 +140,9 @@ fn walk(lines: &mut [Line], values: &Values, isa: Isa, visit: &mut dyn FnMut(&mu
     }
 }
 
-pub(crate) fn resolve(tokens: Vec<Token>, isa: Isa) -> Vec<Token> {
+/// The tokens with the numbers in place, and whether one holds only with the code laid out as an
+/// assembler would.
+pub(crate) fn resolve(tokens: Vec<Token>, isa: Isa) -> (Vec<Token>, bool) {
     let mut lines: Vec<Line> = (tokens.split_inclusive(|t| t.tok == Tok::End))
         .map(|line| Line::new(line.to_vec()))
         .collect();
@@ -149,10 +151,11 @@ pub(crate) fn resolve(tokens: Vec<Token>, isa: Isa) -> Vec<Token> {
         *defined.entry(name).or_default() += 1;
     }
     if defined.is_empty() && lines.iter().all(|l| l.distances().is_empty()) {
-        return tokens;
+        return (tokens, false);
     }
     let mut values = Values::new();
     let mut measured = false;
+    let mut sized = false;
     loop {
         let mut found = values.clone();
         walk(&mut lines, &values, isa, &mut |line, now| {
@@ -168,7 +171,7 @@ pub(crate) fn resolve(tokens: Vec<Token>, isa: Isa) -> Vec<Token> {
                 break;
             }
             measured = true;
-            measure(&mut lines, &mut found, isa);
+            sized = measure(&mut lines, &mut found, isa);
         }
         values = found;
     }
@@ -195,7 +198,7 @@ pub(crate) fn resolve(tokens: Vec<Token>, isa: Isa) -> Vec<Token> {
             line.tokens.splice(from..end, value);
         }
     });
-    lines.into_iter().flat_map(|l| l.tokens).collect()
+    (lines.into_iter().flat_map(|l| l.tokens).collect(), sized)
 }
 
 /// Whether an instruction or a size uses a number that depends on where labels are.
@@ -222,8 +225,9 @@ fn needs_layout(lines: &[Line], values: &Values) -> bool {
     })
 }
 
-/// Adds the numbers that count from labels, by laying the program out without its code.
-fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) {
+/// Adds the numbers that count from labels, by laying the program out without its code. Gives
+/// whether one of them needed the code.
+fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) -> bool {
     let at = |name: String, like: &Token| {
         [Tok::Ident(name), Tok::Colon].map(|tok| Token {
             tok,
@@ -263,10 +267,19 @@ fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) {
         marks.push(mark);
     }
     // What is the same in two layouts with every section and Thumb instruction moved is a number.
-    let addresses = [("nop", 0), ("nop.w", 4096)]
-        .map(|(nop, moved)| addresses(lines, &marks, values, nop, moved, isa));
+    let addresses = [("nop", 0), ("nop.w", 4096)].map(|(nop, moved)| {
+        let filled = |line: &Line| {
+            if line.is_instruction() {
+                return vec![word(Tok::Ident(nop.into()))];
+            }
+            let mut line = Line::new(line.tokens.clone());
+            line.fill(values);
+            line.body()[..line.body().len() - 1].to_vec()
+        };
+        addresses(lines, &marks, &filled, moved, isa)
+    });
     let [Some(one), Some(two)] = addresses else {
-        return;
+        return false;
     };
     let same = |tokens: &[Token], more: &[Values; 2]| {
         let a = evaluate(tokens, &more[0], isa)?;
@@ -304,22 +317,105 @@ fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) {
             }
         }
     }
+    let [first, _] = known;
+    let Some(sized) = sized(lines, &marks, values, first, isa) else {
+        return false;
+    };
+    for line in lines.iter_mut() {
+        measure_in(line, values, &sized, isa);
+    }
+    true
 }
 
-/// Where the labels are if each instruction is a `nop` and the sections start `moved` further on.
-fn addresses(
+/// Puts a number in place of each distance and unknown name an instruction has after a `#`.
+fn measure_in(line: &mut Line, values: &Values, addresses: &Values, isa: Isa) {
+    let mut ranges = line.distances();
+    if line.is_instruction() {
+        let single = |at: &usize| {
+            line.tokens[at - 1].tok == Tok::Hash
+                && matches!(&line.tokens[*at].tok, Tok::Ident(n) if !values.contains_key(n))
+                && matches!(
+                    line.tokens[at + 1].tok,
+                    Tok::Comma | Tok::RBracket | Tok::End
+                )
+        };
+        ranges.extend(
+            (1..line.tokens.len() - 1)
+                .filter(single)
+                .map(|at| at..at + 1),
+        );
+    }
+    ranges.sort_unstable_by_key(|r| r.start);
+    for range in ranges.into_iter().rev() {
+        if let Some(value) = evaluate(&line.tokens[range.clone()], addresses, isa) {
+            let token = Token {
+                tok: Tok::Int(value),
+                ..line.tokens[range.start].clone()
+            };
+            line.tokens.splice(range, [token]);
+        }
+    }
+}
+
+/// Where the labels are with every instruction as long as an assembler makes it, for distances
+/// over Thumb code. The lengths may depend on the distances, so this goes on until they agree.
+fn sized(
     lines: &[Line],
     marks: &[Vec<Token>],
     values: &Values,
-    nop: &str,
-    moved: i64,
+    mut known: Values,
     isa: Isa,
 ) -> Option<Values> {
-    let word = |tok| Token {
+    let open = |line: &Line| {
+        let mut filled = Line::new(line.tokens.clone());
+        measure_in(&mut filled, values, &known, isa);
+        filled.tokens.len() != line.tokens.len()
+            || (filled.tokens.iter().zip(&line.tokens)).any(|(a, b)| a.tok != b.tok)
+    };
+    if isa == Isa::A64 || !lines.iter().any(open) {
+        return None;
+    }
+    for _ in 0..8 {
+        let filled = |line: &Line| {
+            let mut line = Line::new(line.tokens.clone());
+            measure_in(&mut line, values, &known, isa);
+            line.fill(values);
+            line.body()[..line.body().len() - 1].to_vec()
+        };
+        let mut next = addresses(lines, marks, &filled, 0, isa)?;
+        next.extend(values.iter().map(|(n, v)| (n.clone(), *v)));
+        for line in lines {
+            if let Some(name) = &line.name
+                && !values.contains_key(name)
+                && let Some(value) = evaluate(line.value(), &next, isa)
+            {
+                next.insert(name.clone(), value);
+            }
+        }
+        if next == known {
+            return Some(known);
+        }
+        known = next;
+    }
+    None
+}
+
+fn word(tok: Tok) -> Token {
+    Token {
         tok,
         line: 0,
         col: 0,
-    };
+    }
+}
+
+/// Where the labels are with the code `filled` gives and the sections `moved` further on.
+fn addresses(
+    lines: &[Line],
+    marks: &[Vec<Token>],
+    filled: &dyn Fn(&Line) -> Vec<Token>,
+    moved: i64,
+    isa: Isa,
+) -> Option<Values> {
     let gap = |bytes| {
         let words = [".data", "", ".skip"].map(|w| match w {
             "" => word(Tok::End),
@@ -335,14 +431,7 @@ fn addresses(
         tokens.extend(line.tokens[..line.start].iter().cloned());
         let end = line.tokens.last()?.clone();
         if line.name.is_none() && line.body().len() > 1 {
-            if line.is_instruction() {
-                tokens.push(word(Tok::Ident(nop.into())));
-            } else {
-                let mut line = Line::new(line.tokens.clone());
-                line.fill(values);
-                let body = line.start..line.tokens.len() - 1;
-                tokens.extend(line.tokens.drain(body));
-            }
+            tokens.extend(filled(line));
         }
         tokens.push(end);
     }

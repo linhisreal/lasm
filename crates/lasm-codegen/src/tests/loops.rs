@@ -123,6 +123,7 @@ fn looped_lines_stay_within_100_columns() {
             data_labels: Vec::new(),
             exit: Reg(10),
             copies: Vec::new(),
+            rewrites: None,
             flags: None,
             blocks: vec![Block {
                 addr: 0x8000_0000,

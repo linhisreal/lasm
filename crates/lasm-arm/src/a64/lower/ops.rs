@@ -33,6 +33,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) interworks: bool,
     /// Jumps to registers drop the Thumb bit even through `lr`, which calls set.
     pub(crate) odd_links: bool,
+    /// Jumps to registers may lead to code the program wrote, so they keep the Thumb bit.
+    pub(crate) rewrites: bool,
     /// The address after this instruction.
     pub(crate) next: Addr,
     /// What a call leaves in `lr`.
@@ -72,6 +74,7 @@ impl<'a> Lowerer<'a> {
             thumb: false,
             interworks: false,
             odd_links: false,
+            rewrites: false,
             next: pc + 4,
             link: pc + 4,
             float_mode: 0,

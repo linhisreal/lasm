@@ -16,6 +16,8 @@ export type SyscallOptions = {
 	onExit: (code: number) -> (),
 	bridge: { [number]: Handler }?,
 	store: (addr: number, size: number) -> number,
+	-- Called when the program sets whether it may write to a part of its memory.
+	protect: ((addr: number, size: number, write: boolean) -> ())?,
 	-- Where memory the program doesn't use starts, and where its stack has come down to.
 	free: number?,
 	stack: (() -> number)?,
@@ -31,12 +33,15 @@ type Abi = {
 	write: number,
 	exits: { number },
 	map: number?,
-	-- munmap, mprotect and cacheflush, which have nothing to do here.
+	protect: number?,
+	-- munmap and cacheflush, which have nothing to do here.
 	nothing: { number }?,
 }
 
 local EBADF, ENOMEM, EINVAL = 9, 12, 22
 local PAGE = 4096
+-- PROT_WRITE.
+local WRITE = 2
 -- What mmap leaves for the stack to grow into.
 local STACK = 0x10000
 
@@ -65,7 +70,8 @@ local ABIS: { [string]: Abi } = {
 		write = 64,
 		exits = { 93, 94 },
 		map = 222,
-		nothing = { 215, 226 },
+		protect = 226,
+		nothing = { 215 },
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
@@ -75,7 +81,8 @@ local ABIS: { [string]: Abi } = {
 		write = 4,
 		exits = { 1, 248 },
 		map = 192,
-		nothing = { 91, 125, 0xF0002 },
+		protect = 125,
+		nothing = { 91, 0xF0002 },
 	},
 }
 
@@ -100,6 +107,14 @@ local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
 	end
 	for _, number in abi.nothing or {} do
 		handlers[number] = function()
+			return true, 0
+		end
+	end
+	if abi.protect then
+		handlers[abi.protect] = function(args)
+			if options.protect then
+				options.protect(args[1], args[2], bit32.btest(args[3], WRITE))
+			end
 			return true, 0
 		end
 	end

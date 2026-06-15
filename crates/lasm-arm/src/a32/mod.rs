@@ -8,7 +8,7 @@ pub(crate) mod extension;
 mod lower;
 pub(crate) mod native;
 mod neon;
-mod vfp;
+pub(crate) mod vfp;
 
 use lasm_asm::labels::resolve_local_labels;
 use lasm_asm::sections::{Section, Sections};
@@ -28,9 +28,9 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
 
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
 pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
-    let items = parser::parse_as(src, Isa::A32).map_err(|d| vec![d])?;
+    let (items, sized) = parser::parse_sized(src, Isa::A32).map_err(|d| vec![d])?;
     let items = resolve_local_labels(got(dots(items)), instruction_symbols).map_err(|d| vec![d])?;
-    let native = native::plan(&items).needed;
+    let native = sized || native::plan(&items).needed;
     let items = if native {
         native::arrange(items, Isa::A32)
     } else {

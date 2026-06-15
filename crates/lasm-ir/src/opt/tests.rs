@@ -61,6 +61,7 @@ fn bare(blocks: Vec<Block>) -> Program {
         data_labels: Vec::new(),
         exit: A,
         copies: Vec::new(),
+        rewrites: None,
         flags: None,
     }
 }
@@ -414,6 +415,21 @@ fn indirect_jumps_keep_every_register_the_program_reads() {
     ]);
     run(&mut p);
     assert_eq!(p.blocks[0].ops.len(), 2);
+}
+
+#[test]
+fn code_the_program_writes_may_read_any_register_and_the_code() {
+    let mut p = bare(vec![
+        block(0x10, vec![mov(A, imm(1)), mov(C, imm(2))], ret()),
+        block(0x20, vec![mov(C, imm(3))], ret()),
+    ]);
+    p.rewrites = Some(crate::Rewrites {
+        state: vec![A, C],
+        odd: Vec::new(),
+    });
+    run(&mut p);
+    assert_eq!(p.blocks[0].ops.len(), 2);
+    assert_eq!(p.blocks[1].ops.len(), 1);
 }
 
 #[test]

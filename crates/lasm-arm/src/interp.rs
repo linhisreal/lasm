@@ -356,6 +356,10 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
                 exit: r[program.exit.0 as usize] as i32,
             });
         }
+        if program.rewrites.is_some() {
+            // The Thumb bit, which only code made at run time needs.
+            pc &= !1;
+        }
         if !blocks.contains_key(&pc) {
             // A copy runs as the original, as `original` in Run.luau has it.
             let copy = program.copies.iter().find(|(entry, all)| {

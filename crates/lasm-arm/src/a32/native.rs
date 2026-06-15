@@ -19,6 +19,7 @@ use crate::a64::parser::{Gpr, Instruction, Item, Modifier, Offset, Operand, PC, 
 use crate::common::Isa;
 use crate::common::cond::Cond;
 use crate::reads::{Read, reads};
+use crate::rewrites::rewrites;
 
 const LR: u8 = 14;
 const POOL: &str = "#pool:";
@@ -39,6 +40,8 @@ pub(crate) struct Plan {
     pub(crate) inline_data: HashSet<usize>,
     /// The program's loads from its own instructions.
     pub(crate) reads: Vec<Read>,
+    /// The program may run code it writes, or change its own.
+    pub(crate) rewrites: bool,
 }
 
 pub(crate) struct Line<'a> {
@@ -340,7 +343,8 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
         }
     }
     plan.reads = reads(items, &lines, &code, Isa::A32);
-    plan.needed |= !plan.reads.is_empty();
+    plan.rewrites = rewrites(&lines, Isa::A32);
+    plan.needed |= plan.rewrites || !plan.reads.is_empty();
     plan
 }
 

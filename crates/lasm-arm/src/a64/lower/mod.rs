@@ -23,8 +23,8 @@ use lasm_asm::or_next;
 use lasm_asm::prelude::locate;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
-    Access, Addr, Arch, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source,
-    TEXT_BASE, Terminator, source_text,
+    Access, Addr, Arch, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Rewrites, Slot, SlotKind,
+    Source, TEXT_BASE, Terminator, Value, source_text,
 };
 
 use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
@@ -33,7 +33,7 @@ use data::DIALECT;
 use extension::plain;
 use flags::Fusion;
 use labels::{instruction_symbols, taken};
-use layout::{common, is_alias, layout, native_directive};
+use layout::{common, is_alias, layout, native_directive, synchronizes};
 use ops::Lowerer;
 use prelude::link_prelude;
 use syscalls::narrow_syscalls;
@@ -92,6 +92,17 @@ pub fn lower(
     let open = plan.open || computed.iter().any(|at| code.contains(at));
     if native {
         landings.extend(offsets(items, &layout.symbols).filter(|at| code.contains(at)));
+        if plan.rewrites {
+            // Return addresses with the Thumb bit set don't show that the code there is entered.
+            let enters = |i: &Instruction| {
+                synchronizes(i, isa) || isa == Isa::A32 && crate::a32::is_call(&i.mnemonic)
+            };
+            for (item, &at) in items[..user].iter().zip(&layout.addresses[1..]) {
+                if matches!(&item.kind, ItemKind::Instr(i) if enters(i)) {
+                    landings.push(at);
+                }
+            }
+        }
         layout.block_starts.extend(&landings);
     }
     let layout = layout;
@@ -231,15 +242,25 @@ pub fn lower(
                     lowerer.thumb = thumb;
                     lowerer.interworks = interworks;
                     lowerer.odd_links = odd_links;
+                    lowerer.rewrites = plan.rewrites;
                     lowerer.tracks = tracks;
                     lowerer.next = pc + bytes;
                     // The data after such a call starts at `lr`, with the Thumb bit as on hardware.
-                    let odd = thumb && plan.inline_data.contains(&index);
+                    let odd = thumb && (plan.rewrites || plan.inline_data.contains(&index));
                     lowerer.link = lowerer.next | u32::from(odd);
-                    let lowered = match isa {
+                    let mut lowered = match isa {
                         Isa::A64 => lowerer.instr(mnemonic, operands),
                         Isa::A32 => lowerer.a32(mnemonic, operands),
                     };
+                    // The runtime looks up what a jump through a register leads to.
+                    if plan.rewrites && matches!(lowered, Ok(None)) && synchronizes(instr, isa) {
+                        let base = lowerer.value_reg(Value::Imm(lowerer.next));
+                        lowered = Ok(Some(Terminator::JumpIndirect {
+                            base,
+                            offset: 0,
+                            link: None,
+                        }));
+                    }
                     (lowerer, lowered)
                 };
                 if open
@@ -374,8 +395,45 @@ pub fn lower(
         data_labels,
         exit: xlo(0),
         copies,
+        rewrites: plan.rewrites.then(|| Rewrites {
+            state: state(isa),
+            odd: odd_code(&items[..user], &layout.addresses),
+        }),
         flags: None,
     })
+}
+
+/// The registers an instruction may read: all but what one leaves for the next in its block.
+fn state(isa: Isa) -> Vec<Reg> {
+    let kept = match isa {
+        Isa::A64 => (0..NZCV).collect::<Vec<u8>>(),
+        Isa::A32 => {
+            let core = (0..15).map(|n| 2 * n);
+            core.chain([crate::a32::vfp::FPSCR, SP]).collect()
+        }
+    };
+    (kept.into_iter())
+        .chain(NZCV..SAVED)
+        .chain(FPCR..FIRST_TEMP)
+        .map(Reg)
+        .collect()
+}
+
+/// Where the Thumb code is.
+fn odd_code(items: &[Item], addresses: &[Addr]) -> Vec<std::ops::Range<Addr>> {
+    let mut out: Vec<std::ops::Range<Addr>> = Vec::new();
+    let mut thumb = false;
+    for ((item, &from), &to) in items.iter().zip(addresses).zip(&addresses[1..]) {
+        thumb = crate::a32::sets_thumb(&item.kind).unwrap_or(thumb);
+        if !thumb || from >= to {
+            continue;
+        }
+        match out.last_mut() {
+            Some(last) if last.end == from => last.end = to,
+            _ => out.push(from..to),
+        }
+    }
+    out
 }
 
 // Addresses the source names as a label plus a number.

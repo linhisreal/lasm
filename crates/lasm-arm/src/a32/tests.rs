@@ -532,6 +532,14 @@ t: .word 0, 1, 2, other\n .text",
         " ldr r1, =t\n mov r0, sp\n mov r2, #8\n bl memcpy\n ldr r3, [sp, #4]\n ldr r0, [r3]\n bx lr
  .data\nt: .word 0, other\n .text",
         " bl get\n ldr r0, [r0]\n bx lr\nget: ldr r0, =other\n bx lr",
+        " ldr r2, =t\n ldrd r0, [r2]\n blx r0\n bx lr\nget: ldr r0, [r1]\n bx lr
+ .data\nt: .word get, other\n .text",
+        // Arguments kept below those in memory, as a variadic function does.
+        " ldr r3, =other\n ldr r2, =v\n str r3, [sp, #-8]!\n bl last\n bx lr
+last: push {r0, r1, r2, r3}\n add r1, sp, #4\n1: ldr r2, [r1], #4\n subs r0, r0, #1\n bne 1b
+ ldr r0, [r2]\n add sp, sp, #16\n bx lr\n .bss\nv: .skip 4\n .text",
+        " push {r0, r1, r2, lr}\n mov r0, sp\n bl fill\n ldr r1, [sp, #4]\n ldr r0, [r1]\n add sp, sp, #12
+ pop {pc}\nfill: ldr r2, =other\n stm r0, {r1, r2}\n bx lr",
     ] {
         assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");
     }

@@ -2,21 +2,25 @@
 //!
 //! Most stores are to the stack, and in a long function the walk back to its start is long too.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use lasm_asm::ItemKind;
 
 use super::{Place, Search, Step, is_call, is_copy, is_jump};
 use crate::a64::parser::{Operand, SP};
+use crate::common::Isa;
 
 /// For each register, the function whose `sp` it counts from and how far it is past it.
 type Frames = [Option<(usize, i64)>; SP as usize + 1];
 
 impl Search<'_> {
-    pub(super) fn framed(&self) -> HashMap<usize, (usize, i64)> {
+    /// By store or copy, the function and offset. Also the functions that work out the address of
+    /// arguments the caller left in memory.
+    pub(super) fn framed(&self) -> (HashMap<usize, (usize, i64)>, HashSet<usize>) {
         let mut entries: HashMap<usize, Frames> = HashMap::new();
         loop {
             let mut found = HashMap::new();
+            let mut variadic = HashSet::new();
             let mut changed = false;
             let mut now = Some(entry(0));
             for (at, line) in self.lines.iter().enumerate() {
@@ -49,9 +53,16 @@ impl Search<'_> {
                     changed |= meet(&mut entries, target, frames);
                 }
                 self.apply(step, frames);
+                // A32 functions put arguments from registers just below those in memory.
+                let saved = if self.isa == Isa::A64 { 0 } else { -16 };
+                let past = (frames[..SP as usize].iter().enumerate())
+                    .filter(|&(n, _)| self.isa == Isa::A64 || !matches!(n, 7 | 11))
+                    .filter_map(|(_, frame)| *frame)
+                    .filter(|&(_, offset)| offset >= saved);
+                variadic.extend(past.map(|(at, _)| at));
             }
             if !changed {
-                return found;
+                return (found, variadic);
             }
         }
     }

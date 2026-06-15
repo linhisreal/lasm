@@ -406,6 +406,11 @@ fn aligned(bytes: i64) -> ItemKind<Instruction> {
 /// Puts .text in one piece after the other sections, with the literal pools `ldr r0, =x` fills.
 pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     let thumb1 = thumb1_only(&items);
+    let bss = items.iter().any(|item| {
+        matches!(&item.kind, ItemKind::Directive { name, args }
+            if matches!(name.as_str(), ".bss" | ".comm" | ".lcomm")
+                || text_name(item).is_some_and(|s| s.starts_with(".bss")) && !args.is_empty())
+    });
     let mut sections = Sections::new();
     let mut thumb = false;
     let mut widest = 4;
@@ -480,6 +485,11 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     rest.push(made(&last, aligned(widest)));
     rest.push(made(&last, directive(".text", Vec::new())));
     rest.append(&mut out);
+    // .bss comes next, and it counts from an aligned start too.
+    if bss {
+        rest.push(made(&last, directive(".data", Vec::new())));
+        rest.push(made(&last, aligned(16)));
+    }
     rest
 }
 

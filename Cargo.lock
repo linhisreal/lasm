@@ -190,6 +190,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "insta",
  "lasm-codegen",
  "lasm-ir",
  "lasm-riscv",

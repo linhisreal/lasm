@@ -14,6 +14,7 @@ Needs Rust and [Rokit](https://github.com/rojo-rbx/rokit).
 - [Usage](docs/usage.md): CLI flags and running in Studio
 - [Runtime](docs/runtime.md): how programs run, and the syscalls
 - [Supported](docs/supported.md): instructions, syntax and prelude
+- [Dumps](docs/dumps.md): the format of build errors and other output
 - [Development](docs/development.md): layout and tests
 
 ## Credits

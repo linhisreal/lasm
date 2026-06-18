@@ -165,6 +165,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
             end - base
         );
     }
+    out.push_str(&debug_table(program, source_name, options.comments));
     let _ = writeln!(
         out,
         "\tblocks = function({}: {{ [number]: number }}, {}: buffer, {}: () -> boolean, {}: any)",
@@ -279,6 +280,65 @@ fn label_map(program: &Program, loop_of: &HashMap<usize, usize>) -> String {
             addr(last)
         );
     }
+    out
+}
+
+// Data only: nothing in the generated code reads it, so it costs no time while running.
+fn debug_table(program: &Program, source_name: &str, text: bool) -> String {
+    let mut out = format!(
+        "\tdebug = {{\n\t\tfile = \"{}\",\n",
+        escape(source_name.as_bytes())
+    );
+    let mut shown: Vec<u32> = Vec::new();
+    out.push_str("\t\tlines = {\n");
+    for b in &program.blocks {
+        let lines: Vec<u32> = (b.ops.iter())
+            .filter_map(|o| match o {
+                Op::Source(i) => program.sources.get(*i as usize).map(|s| s.line),
+                _ => None,
+            })
+            .filter(|&line| line > 0)
+            .collect();
+        let first = lines.iter().min().copied().unwrap_or(0);
+        let last = lines.iter().max().copied().unwrap_or(0);
+        shown.extend(lines);
+        let _ = writeln!(out, "\t\t\t[{}] = {{ {first}, {last} }},", addr(b.addr));
+    }
+    out.push_str("\t\t},\n");
+    if text {
+        shown.sort_unstable();
+        shown.dedup();
+        out.push_str("\t\ttext = {\n");
+        for line in shown {
+            if let Some(source) = program.sources.iter().find(|s| s.line == line) {
+                let _ = writeln!(
+                    out,
+                    "\t\t\t[{line}] = \"{}\",",
+                    escape(source.text.as_bytes())
+                );
+            }
+        }
+        out.push_str("\t\t},\n");
+    }
+    let mut labels: Vec<(Addr, &str)> = Vec::new();
+    for (at, name) in &program.labels {
+        match labels.iter_mut().find(|(a, _)| a == at) {
+            Some(entry) if entry.1.starts_with(".L") && !name.starts_with(".L") => entry.1 = name,
+            Some(_) => {}
+            None => labels.push((*at, name)),
+        }
+    }
+    labels.sort_unstable();
+    out.push_str("\t\tlabels = {\n");
+    for (at, name) in labels {
+        let _ = writeln!(
+            out,
+            "\t\t\t[{}] = \"{}\",",
+            addr(at),
+            escape(name.as_bytes())
+        );
+    }
+    out.push_str("\t\t},\n\t},\n");
     out
 }
 

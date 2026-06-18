@@ -1,5 +1,5 @@
 ---
-source: crates/lasm-codegen/src/lib.rs
+source: crates/lasm-codegen/src/tests/mod.rs
 expression: "emit(&program, \"simd.s\", &PLAIN)"
 ---
 --!strict
@@ -12,6 +12,14 @@ return {
 	dataBase = 0x00001000,
 	data = "",
 	bssSize = 0,
+	debug = {
+		file = "simd.s",
+		lines = {
+			[0x80000000] = { 0, 0 },
+		},
+		labels = {
+		},
+	},
 	blocks = function(r: { [number]: number }, _m: buffer, _sys: () -> boolean, rt: any)
 		local simd = rt.Simd
 		return {

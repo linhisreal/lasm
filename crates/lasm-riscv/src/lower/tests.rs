@@ -719,3 +719,11 @@ fn an_unknown_target_suggests_the_closest_label() {
         Some("did you mean `loop` (line 2)?")
     );
 }
+
+#[test]
+fn a_problem_in_the_prelude_has_no_user_line() {
+    let src = "main: call __stack_chk_fail\nret\n.Llasm_smashed:\nret\n".to_string()
+        + &"nop\n".repeat(120);
+    let problems = crate::compile_report(&src, None).unwrap_err();
+    assert_eq!(problems[0].line, 0, "{:?}", problems[0]);
+}

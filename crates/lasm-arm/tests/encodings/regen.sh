@@ -32,6 +32,8 @@ regen a64_simd 0 '' aarch64-linux-gnu-as -march=armv8.5-a+fp16+fp16fml+crypto
 arch='.syntax unified\n.arch armv7ve\n.fpu neon-vfpv4'
 regen a32 0 "$arch\n.arm" arm-linux-gnueabihf-as
 regen thumb 1 "$arch\n.thumb" arm-linux-gnueabihf-as
+regen a32_dsp 0 "$arch\n.arm" arm-linux-gnueabihf-as
+regen thumb_dsp 1 "$arch\n.thumb" arm-linux-gnueabihf-as
 v8='-march=armv8.2-a+fp16fml+crypto'
 regen a32_simd 0 '.syntax unified\n.arm' arm-linux-gnueabihf-as $v8
 regen thumb_simd 1 '.syntax unified\n.thumb' arm-linux-gnueabihf-as $v8
@@ -40,3 +42,6 @@ v86='.syntax unified\n.arch armv8.6-a\n.fpu crypto-neon-fp-armv8\n.arch_extensio
 v86="$v86\n.arch_extension dotprod\n.arch_extension i8mm"
 regen a32_ext 0 "$v86\n.arm" arm-linux-gnueabihf-as
 regen thumb_ext 1 "$v86\n.thumb" arm-linux-gnueabihf-as
+v8='.syntax unified\n.arch armv8-a'
+regen a32_v8 0 "$v8\n.arm" arm-linux-gnueabihf-as
+regen thumb_v8 1 "$v8\n.thumb" arm-linux-gnueabihf-as

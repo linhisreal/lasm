@@ -42,6 +42,9 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) float_mode: u32,
     /// The program reads or writes the floating-point control or status register.
     pub(crate) tracks: bool,
+    /// The program reads A32's GE flags, and its Q flag.
+    pub(crate) sees_ge: bool,
+    pub(crate) sees_q: bool,
 }
 
 /// The slot of a general register's low word; `None` for the zero register.
@@ -79,6 +82,8 @@ impl<'a> Lowerer<'a> {
             link: pc + 4,
             float_mode: 0,
             tracks: false,
+            sees_ge: false,
+            sees_q: false,
         }
     }
 

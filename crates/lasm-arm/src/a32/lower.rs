@@ -1,6 +1,6 @@
 use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
-use super::decode::{Decoded, decode};
+use super::decode::{Decoded, decode, is_barrier, plain};
 use super::native::pc_value;
 use super::{skips, writes_pc};
 use crate::a64::lower::flags::{CARRY, Kind};
@@ -17,6 +17,7 @@ pub(crate) const STACK: Gpr = Gpr { n: SP, wide: false };
 
 const NOTHING: &[&str] = &[
     "nop", "dmb", "dsb", "isb", "yield", "pld", "pldw", "pli", "clrex", "sev", "wfe", "wfi",
+    "sevl", "csdb", "dbg",
 ];
 
 fn negate(c: IrCond) -> IrCond {
@@ -107,6 +108,10 @@ impl Lowerer<'_> {
     }
 
     fn a32_body(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
+        let d = &Decoded {
+            base: plain(d.base),
+            ..*d
+        };
         match d.base {
             "and" | "eor" | "orr" | "orn" | "bic" | "add" | "adc" | "sub" | "sbc" | "rsb"
             | "rsc" | "mov" | "mvn" | "tst" | "teq" | "cmp" | "cmn" | "neg" => self.data(d, ops),
@@ -279,6 +284,10 @@ impl Lowerer<'_> {
                 self.saturate(d.base == "ssat", ops)?;
                 Ok(None)
             }
+            b if super::dsp::BASES.contains(&b) => {
+                self.dsp(d, ops)?;
+                Ok(None)
+            }
             b if b.starts_with("smul") || b.starts_with("smla") => {
                 self.multiply_halves(b, ops)?;
                 Ok(None)
@@ -302,8 +311,14 @@ impl Lowerer<'_> {
                     _ => return Err(self.error_at(1, "expected `apsr`")),
                 }
                 let flags = self.nzcv();
-                let r = self.pack_nzcv(flags);
+                let nzcv = self.pack_nzcv(flags);
+                let rest = self.pack_q_ge();
+                let r = self.bin(BinOp::Or, nzcv, rest);
                 self.write(rd, &[r]);
+                Ok(None)
+            }
+            "msr" => {
+                self.write_apsr(ops)?;
                 Ok(None)
             }
             "svc" | "swi" => {
@@ -316,6 +331,7 @@ impl Lowerer<'_> {
                 Ok(None)
             }
             "nop" => Ok(None),
+            "mcr" if is_barrier(ops) => Ok(None),
             "udf" | "bkpt" => {
                 let code = match ops.first() {
                     Some(Operand::Imm(n)) => format!(" #{n:#x}"),
@@ -495,7 +511,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn shifted(
+    pub(super) fn shifted(
         &mut self,
         x: Value,
         m: Modifier,
@@ -845,7 +861,7 @@ impl Lowerer<'_> {
         }
         let r = if adds {
             let acc = self.read(self.reg(ops, 3)?)[0];
-            self.bin(BinOp::Add, product, acc)
+            self.add_sticky(product, acc)
         } else {
             product
         };
@@ -875,6 +891,7 @@ impl Lowerer<'_> {
         let (lo, hi) = (Value::Imm(lo as u32), Value::Imm(hi as u32));
         let floor = self.select((IrCond::Lt, x, lo), lo, x);
         let r = self.select((IrCond::Gt, floor, hi), hi, floor);
+        self.stick_changed(r, x);
         self.write(rd, &[r]);
         Ok(())
     }

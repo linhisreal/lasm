@@ -4,6 +4,7 @@
 //! A64's `sp`, and the A32 instructions are lowered on the same helpers.
 
 pub(crate) mod decode;
+pub(crate) mod dsp;
 pub(crate) mod extension;
 mod lower;
 pub(crate) mod native;
@@ -335,6 +336,8 @@ pub(crate) fn slots() -> Vec<Slot> {
         slots[(VECTORS + w) as usize].name = format!("d{}_{}", w / 2, w % 2);
     }
     slots[vfp::FPSCR as usize].name = "fpscr".into();
+    slots[dsp::GREATER as usize].name = "ge".into();
+    slots[dsp::STICKY as usize].name = "q".into();
     debug_assert_eq!(slots[NZCV as usize].name, "n");
     debug_assert_eq!(slots[FIRST_TEMP as usize].kind, SlotKind::Temp);
     debug_assert_eq!(slots.len(), LAST_TEMP as usize + 1);

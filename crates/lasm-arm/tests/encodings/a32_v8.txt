@@ -1,0 +1,32 @@
+e1993c9f lda r3, [r9]
+e182fc94 stl r4, [r2]
+e1971e9f ldaex r1, [r7]
+e1885e96 stlex r5, r6, [r8]
+e1d93c9f ldab r3, [r9]
+e1c2fc94 stlb r4, [r2]
+e1d71e9f ldaexb r1, [r7]
+e1c85e96 stlexb r5, r6, [r8]
+e1f93c9f ldah r3, [r9]
+e1e2fc94 stlh r4, [r2]
+e1f71e9f ldaexh r1, [r7]
+e1e85e96 stlexh r5, r6, [r8]
+e1b42e9f ldaexd r2, r3, [r4]
+e1a48e92 stlexd r8, r2, r3, [r4]
+e4b10004 ldrt r0, [r1], #4
+e4310004 ldrt r0, [r1], #-4
+e4b43000 ldrt r3, [r4]
+e6a10002 strt r0, [r1], r2
+e4f10001 ldrbt r0, [r1], #1
+e4e12000 strbt r2, [r1], #0
+e0f100b2 ldrht r0, [r1], #2
+e07100d2 ldrsbt r0, [r1], #-2
+e0b100f3 ldrsht r0, [r1], r3
+e0e100b2 strht r0, [r1], #2
+e320f005 sevl
+e320f014 csdb
+e320f0f3 dbg #3
+ee070fba mcr p15, 0, r0, c7, c10, 5
+ee073f9a mcr p15, 0, r3, c7, c10, 4
+ee070f95 mcr p15, 0, r0, c7, c5, 4
+11910c9f ldane r0, [r1]
+b181fc90 stllt r0, [r1]

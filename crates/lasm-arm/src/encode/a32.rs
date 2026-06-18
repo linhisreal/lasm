@@ -1,8 +1,9 @@
 use super::vfp;
 use super::{At, barrier, cond, neon, r, signed, unsigned};
-use crate::a32::decode::{Decoded, decode};
+use crate::a32::decode::{Decoded, decode, is_barrier, is_crypto, plain};
+use crate::a32::dsp::{self, Kind};
 use crate::a64::parser::{Gpr, Instruction, Modifier, Offset, Operand, Reloc, Shift};
-use Operand::{Imm, Mem, Reg, Regs, Writeback};
+use Operand::{Imm, Mem, Reg, Regs, Sym, Writeback};
 
 fn immediate(v: u32) -> Option<u32> {
     (0..16u32).find_map(|turn| {
@@ -193,14 +194,25 @@ fn exclusive(d: &Decoded, ops: &[Operand]) -> Option<u32> {
     let (Mem { base, .. }, regs) = ops.split_last()? else {
         return None;
     };
-    let size = match &d.base[5..] {
-        "" => 0,
-        "d" => 1,
-        "b" => 2,
-        _ => 3,
+    let size = match d
+        .base
+        .trim_start_matches("ldrex")
+        .trim_start_matches("strex")
+    {
+        name if name.ends_with('d') => 1,
+        name if name.ends_with('b') => 2,
+        name if name.ends_with('h') => 3,
+        _ => 0,
     };
     let low = size << 21 | r(base) << 16;
+    let ordered = !matches!(&d.base[..3], "ldr" | "str");
     match (d.base.starts_with("ld"), regs) {
+        (true, [Reg(t)]) if ordered && !d.base.contains("ex") => {
+            Some(0x0190_0C9F | low | r(t) << 12)
+        }
+        (true, [Reg(t), ..]) if ordered => Some(0x0190_0E9F | low | r(t) << 12),
+        (false, [Reg(t)]) => Some(0x0180_FC90 | low | r(t)),
+        (false, [Reg(s), Reg(t), ..]) if ordered => Some(0x0180_0E90 | low | r(s) << 12 | r(t)),
         (true, [Reg(t), ..]) => Some(0x0190_0F9F | low | r(t) << 12),
         (false, [Reg(s), Reg(t), ..]) => Some(0x0180_0F90 | low | r(s) << 12 | r(t)),
         _ => None,
@@ -263,6 +275,101 @@ fn multiply(d: &Decoded, ops: &[Operand]) -> Option<u32> {
     }
 }
 
+/// The fields `msr` writes: bit 0 for GE and bit 1 for the flags.
+pub(super) fn status(name: &str) -> Option<u8> {
+    let (flags, greater) = dsp::fields(name)?;
+    Some(u8::from(flags) << 1 | u8::from(greater))
+}
+
+/// The operands of a DSP instruction as `rd`, `rn`, `rm`, a fourth register and a number.
+pub(super) fn registers(base: &str, ops: &[Operand]) -> Option<([u32; 4], u32)> {
+    if let "ssat16" | "usat16" = base {
+        let [Reg(d), Imm(bits), Reg(n)] = ops else {
+            return None;
+        };
+        let bits = *bits as u32 - u32::from(base == "ssat16");
+        return Some(([r(d), r(n), 0, 0], bits));
+    }
+    let (front, by) = match ops {
+        [front @ .., Operand::Modifier(Modifier::Shift(_, by))] => (front, u32::from(*by)),
+        _ => (ops, 0),
+    };
+    let regs: Option<Vec<u32>> = (front.iter())
+        .map(|o| match o {
+            Reg(g) => Some(r(g)),
+            _ => None,
+        })
+        .collect();
+    let [d, n, m, a] = match regs?[..] {
+        [d] => [d, 15, d, 15],
+        [d, m] if base.ends_with("xtb16") => [d, 15, m, 15],
+        [d, m] => [d, d, m, 15],
+        [d, n, m] => [d, n, m, 15],
+        [d, n, m, a] => [d, n, m, a],
+        _ => return None,
+    };
+    // These name the second source first.
+    let swaps = matches!(base, "qadd" | "qsub" | "qdadd" | "qdsub");
+    Some((if swaps { [d, m, n, a] } else { [d, n, m, a] }, by))
+}
+
+fn parallel(d: &Decoded, ops: &[Operand]) -> Option<u32> {
+    let base = d.base;
+    let ([rd, rn, rm, ra], by) = registers(base, ops)?;
+    let plain = rn << 16 | rd << 12 | rm;
+    if let Some((signed, kind, op)) = dsp::parallel(base) {
+        let kind = match kind {
+            Kind::Wrap => 1,
+            Kind::Saturate => 2,
+            Kind::Halve => 3,
+        };
+        let op = match op {
+            "add16" => 0,
+            "asx" => 1,
+            "sax" => 2,
+            "sub16" => 3,
+            "add8" => 4,
+            _ => 7,
+        };
+        let group = u32::from(!signed) << 2 | kind;
+        return Some(0x0600_0F10 | group << 20 | op << 5 | plain);
+    }
+    let crossed = u32::from(base.ends_with('x')) << 5;
+    let product = rd << 16 | ra << 12 | rm << 8 | rn | crossed;
+    // `rd` and `rn` are the low and high words here.
+    let long = rn << 16 | rd << 12 | ra << 8 | rm | crossed;
+    Some(match base.trim_end_matches('x') {
+        "qadd" => 0x0100_0050 | plain,
+        "qsub" => 0x0120_0050 | plain,
+        "qdadd" => 0x0140_0050 | plain,
+        "qdsub" => 0x0160_0050 | plain,
+        "sel" => 0x0680_0FB0 | plain,
+        "pkhtb" if ops.len() == 4 => 0x0680_0050 | (by % 32) << 7 | plain,
+        // Without a shift this is `pkhbt` with its sources swapped.
+        "pkhtb" => 0x0680_0010 | rm << 16 | rd << 12 | rn,
+        "pkhbt" => 0x0680_0010 | by << 7 | plain,
+        "ssat16" => 0x06A0_0F30 | by << 16 | rd << 12 | rn,
+        "usat16" => 0x06E0_0F30 | by << 16 | rd << 12 | rn,
+        "sxtb16" | "sxtab16" => 0x0680_0070 | (by / 8) << 10 | plain,
+        "uxtb16" | "uxtab16" => 0x06C0_0070 | (by / 8) << 10 | plain,
+        "smuad" | "smlad" => 0x0700_0010 | product,
+        "smusd" | "smlsd" => 0x0700_0050 | product,
+        "smlald" => 0x0740_0010 | long,
+        "smlsld" => 0x0740_0050 | long,
+        "usad8" | "usada8" => 0x0780_0010 | product,
+        _ => return None,
+    })
+}
+
+/// `mcr` as a barrier, with the condition for always.
+pub(super) fn barrier_code(ops: &[Operand]) -> Option<u32> {
+    let [_, _, Reg(t), _, Sym(m, _), Imm(kind)] = ops else {
+        return None;
+    };
+    let m = m[1..].parse::<u32>().ok()?;
+    Some(0xEE07_0F10 | r(t) << 12 | (*kind as u32) << 5 | m)
+}
+
 fn hint(name: &str, ops: &[Operand]) -> Option<u32> {
     Some(match name {
         "nop" => 0x0320_F000,
@@ -270,6 +377,12 @@ fn hint(name: &str, ops: &[Operand]) -> Option<u32> {
         "wfe" => 0x0320_F002,
         "wfi" => 0x0320_F003,
         "sev" => 0x0320_F004,
+        "sevl" => 0x0320_F005,
+        "csdb" => 0x0320_F014,
+        "dbg" => match ops {
+            [Imm(n)] => 0x0320_F0F0 | unsigned(*n, 4)?,
+            _ => return None,
+        },
         "dmb" => 0xF57F_F050 | barrier(ops)?,
         "dsb" => 0xF57F_F040 | barrier(ops)?,
         "isb" => 0xF57F_F06F,
@@ -388,7 +501,21 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         "ldr" | "ldrb" | "ldrh" | "ldrsb" | "ldrsh" | "ldrd" | "str" | "strb" | "strh" | "strd" => {
             transfer(&d, ops, at)?
         }
-        b if b.starts_with("ldrex") || b.starts_with("strex") => exclusive(&d, ops)?,
+        b if ["ldrex", "strex", "lda", "stl"]
+            .iter()
+            .any(|x| b.starts_with(x)) =>
+        {
+            exclusive(&d, ops)?
+        }
+        // The unprivileged forms are written after the access and have the bit for before it.
+        b if b.ends_with('t') && plain(b) != b => {
+            let d = Decoded {
+                base: plain(b),
+                ..d
+            };
+            transfer(&d, ops, at)? & !(1 << 24) | 1 << 21
+        }
+        "mcr" if is_barrier(ops) => barrier_code(ops)? & 0x0FFF_FFFF,
         b if b.starts_with("ldm") || b.starts_with("stm") || b == "push" || b == "pop" => {
             multiple(&d, ops)?
         }
@@ -426,6 +553,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             };
             base | rn << 16 | rd << 12 | turn << 10 | rm
         }
+        b if dsp::BASES.contains(&b) => parallel(&d, ops)?,
         "ssat" | "usat" => {
             let [Reg(rd), Imm(bits), Reg(n), rest @ ..] = ops else {
                 return None;
@@ -454,6 +582,17 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             [Reg(rd), _] => 0x010F_0000 | r(rd) << 12,
             _ => return None,
         },
+        "msr" => {
+            let [Sym(name, 0), from] = ops else {
+                return None;
+            };
+            let to = 0x0120_F000 | u32::from(status(name)?) << 18;
+            match from {
+                Reg(n) => to | r(n),
+                Imm(n) => to | 1 << 25 | immediate(*n as u32)?,
+                _ => return None,
+            }
+        }
         "svc" | "swi" | "udf" | "bkpt" => {
             let [Imm(n)] = ops else { return None };
             let n = *n as u32;
@@ -480,7 +619,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             let kind = size << 21 | castagnoli << 9;
             0x0100_0040 | kind | r(rn) << 16 | r(rd) << 12 | r(rm)
         }
-        b if b.starts_with('v') || b.starts_with("aes") || b.starts_with("sha") => {
+        b if b.starts_with('v') || is_crypto(b) => {
             let code = neon::encode(&d, &i.mnemonic, ops)?;
             // The top bits are set only in the ones that take no condition.
             if code >> 28 != 0 {

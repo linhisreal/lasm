@@ -192,6 +192,22 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
+	-- `smax`, `umax`, `smin` and `umin`, by number.
+	local function picked(which: number, wide: boolean, d: number, n: number, second: Second): Step
+		local signs = if which % 2 == 0 then 0x80000000 else 0
+		return function()
+			local alo, ahi = r[n], if wide then r[n + 1] else 0
+			local blo, bhi = second()
+			local a, b = if wide then ahi else alo, if wide then bhi else blo
+			local less = a == b and alo < blo or bit32.bxor(a, signs) < bit32.bxor(b, signs)
+			if less == (which < 2) then
+				alo, ahi = blo, bhi
+			end
+			r[d], r[d + 1] = alo, if wide then ahi else 0
+			return nil
+		end
+	end
+
 	local function immediate(code: number, pc: number): Step?
 		local wide = code >= SIGN
 		local op = extract(code, 29, 2)
@@ -205,6 +221,15 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			local value = extract(code, 10, 12) * (if extract(code, 22) == 1 then 4096 else 1)
 			local d = if op % 2 == 1 then target(rd) else 2 * rd
 			return arithmetic(op, wide, d, 2 * rn, constant(value, 0))
+		elseif group == 3 then
+			local which, value = extract(code, 18, 4), extract(code, 10, 8)
+			if op ~= 0 or which > 3 then
+				return nil
+			end
+			local negative = which % 2 == 0 and value >= 128
+			local low = if negative then value + 0xFFFFFF00 else value
+			local d, n = target(rd), source(rn)
+			return picked(which, wide, d, n, constant(low, if negative and wide then ONES else 0))
 		elseif group == 4 then
 			local lo, hi = masks(code, true)
 			if not lo or (not wide and extract(code, 22) == 1) then
@@ -294,8 +319,38 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			return function()
 				return nil
 			end
-		elseif extract(code, 16, 5) ~= 0 or op > 5 or (op == 3 and not wide) then
+		elseif extract(code, 16, 5) ~= 0 or op > 8 or (op == 3 and not wide) then
 			return nil
+		elseif op == 6 then
+			return function()
+				local lo, hi = r[n], if wide then r[n + 1] else 0
+				r[d], r[d + 1] = bit32.countrz(lo), 0
+				if wide and lo == 0 then
+					r[d] = 32 + bit32.countrz(hi)
+				end
+				return nil
+			end
+		elseif op == 7 then
+			return function()
+				local lo, hi, count = r[n], if wide then r[n + 1] else 0, 0
+				while lo ~= 0 do
+					lo, count = bit32.band(lo, lo - 1), count + 1
+				end
+				while hi ~= 0 do
+					hi, count = bit32.band(hi, hi - 1), count + 1
+				end
+				r[d], r[d + 1] = count, 0
+				return nil
+			end
+		elseif op == 8 then
+			return function()
+				local lo, hi = r[n], if wide then r[n + 1] else 0
+				if (if wide then hi else lo) >= SIGN then
+					lo, hi = ArmState.sub(0, 0, lo, hi)
+				end
+				r[d], r[d + 1] = lo, if wide then hi else 0
+				return nil
+			end
 		end
 		return function()
 			local lo, hi = r[n], r[n + 1]
@@ -526,6 +581,8 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 					r[d], r[d + 1] = lo, if wide then hi else 0
 					return nil
 				end
+			elseif by >= 24 and by <= 27 then
+				return picked(by - 24, wide, d, n, register(m, wide))
 			elseif by >= 16 and by <= 23 then
 				local size = 8 * 2 ^ (by % 4)
 				if (size == 64) ~= wide then
@@ -990,6 +1047,59 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
+	-- `cpyfp`, `cpyp`, `setp` and what follows each: the first leaves the way to go in N, the
+	-- second moves eight bytes at a time and the last one at a time.
+	local function copy(code: number): Step?
+		local d, n, s = extract(code, 0, 5), extract(code, 5, 5), extract(code, 16, 5)
+		local stage, forward = extract(code, 22, 2), extract(code, 26) == 0
+		local fills = stage == 3
+		if fills then
+			stage = extract(code, 14, 2)
+		end
+		if
+			extract(code, 21) == 1
+			or extract(code, 10, 2) ~= 1
+			or stage == 3
+			or (fills and not forward)
+			or d == 31
+			or n == 31
+			or (s == 31 and not fills)
+		then
+			return nil
+		end
+		local to, size, from = 2 * d, 2 * n, source(s)
+		if stage == 0 then
+			return function()
+				local above, length = (r[to] - r[from]) % TWO_32, r[size]
+				local down = not forward and above ~= 0 and above < length
+				if down then
+					advance(to, length)
+					advance(from, length)
+				end
+				r[NZCV], r[NZCV + 1], r[NZCV + 2], r[NZCV + 3] = if down then 1 else 0, 0, 1, 0
+				return nil
+			end
+		end
+		local bytes = if stage == 1 then 8 else 1
+		local load, store = ArmState.loader(cpu, bytes, false), ArmState.storer(cpu, bytes)
+		return function()
+			local by = if not forward and r[NZCV] == 1 then -bytes else bytes
+			local back = math.min(by, 0)
+			local all = r[from] % 256 * 0x01010101
+			while r[size] >= bytes or r[size + 1] > 0 do
+				if fills then
+					store(r[to], 0, all, all)
+				else
+					store((r[to] + back) % TWO_32, 0, load((r[from] + back) % TWO_32, 0))
+					advance(from, by)
+				end
+				advance(to, by)
+				advance(size, -bytes)
+			end
+			return nil
+		end
+	end
+
 	local function memory(code: number, pc: number): Step?
 		local group, isVector = extract(code, 28, 2), extract(code, 26) == 1
 		local low = extract(code, 24, 2)
@@ -999,7 +1109,9 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			end
 			return if low == 0 then exclusive(code) else nil
 		elseif group == 1 then
-			if low == 1 and not isVector then
+			if low == 1 and extract(code, 30, 2) == 0 and extract(code, 10, 2) == 1 then
+				return copy(code)
+			elseif low == 1 and not isVector then
 				return unscaled(code)
 			end
 			return if low == 0 then literal(code, pc) else nil

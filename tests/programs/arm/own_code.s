@@ -67,6 +67,10 @@ show:
 .arm
 .p2align 4
 a32:
+    cmp r0, #0
+    ite eq
+    moveq r3, #1
+    movne r3, #2
     vld1.32 {d0-d3}, [r0:64]!
     vld1.16 {d4[2]}, [r0]
     vcvt.f32.s32 q8, q0, #12

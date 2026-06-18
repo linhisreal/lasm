@@ -360,7 +360,7 @@ fn reports_unknown_and_missing() {
     );
     let err = super::compile("main:\n    b nowhere\n").unwrap_err();
     assert!(err.message.contains("nowhere"), "{}", err.message);
-    let err = super::compile("main:\n    bfdot v0.4s, v1.4s, v2.4s\n").unwrap_err();
+    let err = super::compile("main:\n    frob v0.4s, v1.4s, v2.4s\n").unwrap_err();
     assert!(err.message.contains("not supported yet"), "{}", err.message);
 }
 
@@ -424,13 +424,14 @@ fn programs() {
             let src = std::fs::read_to_string(&input).unwrap();
             let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
             let program = stem.split('-').next().unwrap();
-            // The interpreter has no f16, exception flags, hashes or code made at run time; the
+            // The interpreter has no f16, bf16, exception flags, hashes or code made at run time; the
             // end-to-end tests run these.
             if matches!(
                 program,
                 "fenv"
                     | "status"
                     | "half"
+                    | "bf16"
                     | "halves"
                     | "fmlal"
                     | "fmlal_control"

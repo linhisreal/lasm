@@ -485,6 +485,8 @@ impl Emitter {
             FloatOp::Widen => "widen",
             FloatOp::Narrow => "narrow",
             FloatOp::Halve => "halve",
+            FloatOp::Brain => "brain",
+            FloatOp::BrainDot => "braindot",
             FloatOp::Fma => "fma",
             FloatOp::Recip => "rcp",
             FloatOp::RecipSqrt => "rsqrt",

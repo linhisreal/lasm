@@ -30,6 +30,11 @@ pub enum FloatOp {
     Narrow,
     /// f32 or f64 to f16.
     Halve,
+    /// f32 to bf16.
+    Brain,
+    /// `[c, a, b]`: two bf16 in `a` times the two in `b`, added to the f32 `c`. Rounds to odd,
+    /// flushes denormals and raises nothing.
+    BrainDot,
     /// `[a.., b.., c.., neg]`: `a * b + c` rounded once; `neg` negates the product (1) or `c` (2).
     Fma,
     /// `rcpss`: ignores the control word and raises nothing.
@@ -47,10 +52,11 @@ impl FloatOp {
             | FloatOp::Widen
             | FloatOp::Narrow
             | FloatOp::Halve
+            | FloatOp::Brain
             | FloatOp::Integral
             | FloatOp::Recip
             | FloatOp::RecipSqrt => w,
-            FloatOp::FromInt => 3,
+            FloatOp::FromInt | FloatOp::BrainDot => 3,
             FloatOp::Truncate | FloatOp::Round => w + 1,
             FloatOp::Fma => 3 * w + 1,
             _ => 2 * w,

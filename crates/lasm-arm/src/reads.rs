@@ -20,6 +20,7 @@ use lasm_asm::{Arg, ItemKind};
 
 use crate::a32::decode::decode;
 use crate::a32::native::{Line, is_data};
+use crate::a64::lower::copy::{self, Kind};
 use crate::a64::lower::extension::plain;
 use crate::a64::lower::labels::named;
 use crate::a64::parser::{Form, GOT_SLOT, Instruction, Item, Offset, Operand, PC, Reloc, SP};
@@ -196,9 +197,25 @@ fn is_jump(name: &str) -> bool {
     matches!(name, "b" | "cbz" | "cbnz" | "tbz" | "tbnz") || name.starts_with("b.")
 }
 
-fn is_copy(step: &Step) -> bool {
-    is_call(step.name)
-        && matches!(step.ops.first(), Some(Operand::Sym(to, 0)) if COPIES.contains(&to.as_str()))
+/// The registers with the target and the source of a copy: a call, or the first of the `cpy`
+/// instructions, before which both are where the copy starts.
+fn copied(step: &Step) -> Option<(u8, u8)> {
+    if is_call(step.name) {
+        let named =
+            matches!(step.ops.first(), Some(Operand::Sym(to, 0)) if COPIES.contains(&to.as_str()));
+        return named.then_some((0, 1));
+    }
+    match (copy::parse(step.name)?, step.ops) {
+        (
+            (Kind::Copy | Kind::CopyForward, 0, _),
+            [
+                Operand::Mem { base: to, .. },
+                Operand::Mem { base: from, .. },
+                _,
+            ],
+        ) => Some((to.n, from.n)),
+        _ => None,
+    }
 }
 
 fn to_pc(o: &Operand) -> bool {
@@ -491,8 +508,8 @@ impl<'a> Search<'a> {
                 _ => 0..6,
             };
             read.for_each(|n| reg(n, None));
-        } else if is_copy(step) {
-            reg(1, None);
+        } else if let Some((_, from)) = copied(step) {
+            reg(from, None);
         } else if is_call(step.name) {
             if matches!(step.ops.first(), Some(Operand::Sym(to, 0)) if READERS.contains(&to.as_str()))
             {
@@ -546,9 +563,9 @@ impl<'a> Search<'a> {
         let mut out = Vec::new();
         for (at, step) in self.steps.iter().enumerate() {
             let Some(step) = step else { continue };
-            let start = match &step.transfer {
-                Some(t) if t.store && !t.pieces.is_empty() => (t.base, t.offset),
-                None if is_copy(step) => (0, Some(0)),
+            let start = match (&step.transfer, copied(step)) {
+                (Some(t), _) if t.store && !t.pieces.is_empty() => (t.base, t.offset),
+                (None, Some((to, _))) => (to, Some(0)),
                 _ => continue,
             };
             if let Some(&(frame, by)) = self.framed.get(&at)
@@ -683,7 +700,8 @@ impl<'a> Search<'a> {
                         left.extend(places.map(|p| Todo::Walk(store.at, p, rest.clone())));
                     }
                     None if past.is_none_or(|n| n >= 0) => {
-                        left.push(Todo::Walk(store.at, Place::Reg(1), loaded(past, &rest)));
+                        let from = step.and_then(copied).map_or(1, |(_, from)| from);
+                        left.push(Todo::Walk(store.at, Place::Reg(from), loaded(past, &rest)));
                     }
                     None => {}
                 }
@@ -843,6 +861,10 @@ impl<'a> Search<'a> {
                 left.extend((places.iter()).map(|&place| Todo::Walk(at, place, rest.clone())));
             }
             // Something else may have written there since.
+            return false;
+        }
+        if copy::parse(step.name).is_some() {
+            *chain = plus(std::mem::take(chain), None);
             return false;
         }
         let compares = matches!(

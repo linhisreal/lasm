@@ -6,7 +6,8 @@ use std::collections::{HashMap, HashSet};
 
 use lasm_asm::ItemKind;
 
-use super::{Place, Search, Step, is_call, is_copy, is_jump};
+use super::{Place, Search, Step, copied, is_call, is_jump};
+use crate::a64::lower::copy;
 use crate::a64::parser::{Operand, SP};
 use crate::common::Isa;
 
@@ -37,9 +38,9 @@ impl Search<'_> {
                 let (Some(step), Some(frames)) = (&self.steps[at], &mut now) else {
                     continue;
                 };
-                let to = match &step.transfer {
-                    Some(t) if t.store => t.base,
-                    None if is_copy(step) => 0,
+                let to = match (&step.transfer, copied(step)) {
+                    (Some(t), _) if t.store => t.base,
+                    (None, Some((to, _))) => to,
                     _ => u8::MAX,
                 };
                 if let Some(Some(frame)) = frames.get(to as usize) {
@@ -114,6 +115,13 @@ impl Search<'_> {
         for o in &step.ops[..step.ops.len().min(1 + usize::from(second))] {
             if let Operand::Reg(g) = o {
                 set(g.n, always(value));
+            }
+        }
+        if copy::parse(step.name).is_some() {
+            for o in step.ops {
+                if let Operand::Mem { base: g, .. } | Operand::Writeback(g) = o {
+                    set(g.n, None);
+                }
             }
         }
     }

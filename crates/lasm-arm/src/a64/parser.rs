@@ -794,7 +794,7 @@ impl Parser<'_> {
             Tok::Ident(name) => {
                 if let Some(reg) = self.register(&name) {
                     self.pos += 1;
-                    if self.isa == Isa::A32 && self.peek().tok == Tok::Bang {
+                    if self.peek().tok == Tok::Bang {
                         self.pos += 1;
                         return Ok(Operand::Writeback(reg));
                     }

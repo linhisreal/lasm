@@ -157,6 +157,54 @@ impl Lowerer<'_> {
             }
             "sdot" | "udot" | "usdot" | "sudot" => self.dot(mnemonic, ops)?,
             "smmla" | "ummla" | "usmmla" => self.matrix(mnemonic, ops)?,
+            "bfcvt" => {
+                self.count(ops, &[2])?;
+                let (d, to) = self.scalar(ops, 0)?;
+                let (_, from) = self.scalar(ops, 1)?;
+                if (to, from) != (16, 32) {
+                    return Err(self.error("expected `h0, s1`"));
+                }
+                let x = self.fvalue(ops, 1, 32)?;
+                let r = self.fop(FloatOp::Brain, 32, x, None);
+                self.write_vector(d, &r);
+            }
+            "bfcvtn" | "bfcvtn2" => {
+                self.count(ops, &[2])?;
+                let (d, shape) = self.arranged(ops, 0)?;
+                let four = Shape { count: 4, lane: 4 };
+                let high = mnemonic.ends_with('2');
+                if shape.lane != 2 || (shape.count == 8) != high {
+                    return Err(self.error_at(0, "expected `.4h`, or `.8h` for `bfcvtn2`"));
+                }
+                let a = self.operand(ops, 1, four)?;
+                let r = self.build(Shape { count: 4, lane: 2 }, |s, k| {
+                    let x = s.lane(&a, 4, k, false);
+                    s.fop(FloatOp::Brain, 32, x, None)
+                });
+                self.write_half(d, high, &r);
+            }
+            "bfdot" | "bfmmla" => self.brain_dot(mnemonic == "bfmmla", ops)?,
+            "bfmlalb" | "bfmlalt" => {
+                self.count(ops, &[3])?;
+                let (d, shape) = self.arranged(ops, 0)?;
+                let halves = Shape { count: 8, lane: 2 };
+                if shape != (Shape { count: 4, lane: 4 }) {
+                    return Err(self.error_at(0, "expected `.4s` lanes"));
+                }
+                let a = self.operand(ops, 1, halves)?;
+                let b = self.operand(ops, 2, halves)?;
+                let top = u8::from(mnemonic == "bfmlalt");
+                let r = self.build(shape, |s, k| {
+                    let mut args = Vec::new();
+                    for from in [&a, &b] {
+                        let half = s.lane(from, 2, 2 * k + top, false)[0];
+                        args.push(s.bin(BinOp::Sll, half, Value::Imm(16)));
+                    }
+                    args.extend([s.acc(d, k), ZERO]);
+                    s.fop(FloatOp::Fma, 32, args, None)
+                });
+                self.write_vector(d, &r);
+            }
             "fcmla" | "fcadd" => self.complex(mnemonic == "fcmla", ops)?,
             "frint32z" | "frint32x" | "frint64z" | "frint64x" => {
                 self.round_within(mnemonic, ops)?
@@ -235,6 +283,64 @@ impl Lowerer<'_> {
                 let v = self.bin(BinOp::Xor, n, above);
                 self.set_nzcv([n, z, self.flag(2), v]);
             }
+            "abs" => {
+                self.count(ops, &[2])?;
+                let (d, n) = (self.reg(ops, 0)?, self.reg(ops, 1)?);
+                let value = self.read(n);
+                let sign = self.bin(BinOp::Sra, value[value.len() - 1], Value::Imm(31));
+                let signs = vec![sign; value.len()];
+                let turned = self.logic(BinOp::Xor, &value, &signs);
+                let r = self.sub(&turned, &signs);
+                self.write(d, &r);
+            }
+            "ctz" => {
+                self.count(ops, &[2])?;
+                let (d, n) = (self.reg(ops, 0)?, self.reg(ops, 1)?);
+                let value = self.read(n);
+                let mut r = self.bin(BinOp::Ctz, value[0], ZERO);
+                if d.wide {
+                    let high = self.bin(BinOp::Ctz, value[1], ZERO);
+                    let high = self.bin(BinOp::Add, high, Value::Imm(32));
+                    r = self.select((IrCond::Eq, value[0], ZERO), high, r);
+                }
+                self.write(d, &[r, ZERO]);
+            }
+            "cnt" => {
+                self.count(ops, &[2])?;
+                let (d, n) = (self.reg(ops, 0)?, self.reg(ops, 1)?);
+                let mut sum = ZERO;
+                for w in self.read(n) {
+                    let bytes = self.bits_in_bytes(w);
+                    sum = self.bin(BinOp::Add, sum, bytes);
+                }
+                let sum = self.bin(BinOp::Mul, sum, Value::Imm(0x0101_0101));
+                let r = self.bin(BinOp::Srl, sum, Value::Imm(24));
+                self.write(d, &[r, ZERO]);
+            }
+            "smax" | "smin" | "umax" | "umin" => {
+                self.count(ops, &[3])?;
+                let (d, n) = (self.reg(ops, 0)?, self.reg(ops, 1)?);
+                let signed = mnemonic.starts_with('s');
+                let a = self.read(n);
+                let b = match &ops[2] {
+                    Operand::Reg(m) => self.read(*m),
+                    _ => {
+                        let (min, max) = if signed { (-128, 127) } else { (0, 255) };
+                        let value = self.int(ops, 2, min, max)?;
+                        self.imm(value, d.wide)
+                    }
+                };
+                let less = self.less(&a, &b, signed);
+                let (first, second) = if mnemonic.ends_with("max") {
+                    (b, a)
+                } else {
+                    (a, b)
+                };
+                let r: Words = (first.iter().zip(&second))
+                    .map(|(&x, &y)| self.select(less, x, y))
+                    .collect();
+                self.write(d, &r);
+            }
             "crc32b" | "crc32h" | "crc32w" | "crc32x" | "crc32cb" | "crc32ch" | "crc32cw"
             | "crc32cx" => {
                 self.count(ops, &[3])?;
@@ -259,6 +365,20 @@ impl Lowerer<'_> {
             _ => return Ok(signs(mnemonic)),
         }
         Ok(true)
+    }
+
+    /// How many bits are set in each byte of `x`.
+    pub(crate) fn bits_in_bytes(&mut self, x: Value) -> Value {
+        let half = self.bin(BinOp::Srl, x, Value::Imm(1));
+        let half = self.bin(BinOp::And, half, Value::Imm(0x5555_5555));
+        let pairs = self.bin(BinOp::Sub, x, half);
+        let lo = self.bin(BinOp::And, pairs, Value::Imm(0x3333_3333));
+        let hi = self.bin(BinOp::Srl, pairs, Value::Imm(2));
+        let hi = self.bin(BinOp::And, hi, Value::Imm(0x3333_3333));
+        let nibbles = self.bin(BinOp::Add, lo, hi);
+        let up = self.bin(BinOp::Srl, nibbles, Value::Imm(4));
+        let sum = self.bin(BinOp::Add, nibbles, up);
+        self.bin(BinOp::And, sum, Value::Imm(0x0F0F_0F0F))
     }
 
     fn flag(&self, n: u8) -> Value {
@@ -360,6 +480,62 @@ impl Lowerer<'_> {
         });
         self.write_vector(d, &r);
         Ok(())
+    }
+
+    /// `bfdot`: two bf16 products added to each lane; `bfmmla` multiplies 2 by 2 matrices of
+    /// pairs. Neither looks at the control register or raises anything.
+    fn brain_dot(&mut self, matrix: bool, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3])?;
+        let (d, shape) = self.arranged(ops, 0)?;
+        if shape.lane != 4 || matrix && shape.count != 4 {
+            return Err(self.error_at(0, "expected `.2s` or `.4s` lanes"));
+        }
+        let halves = Shape {
+            count: shape.count * 2,
+            lane: 2,
+        };
+        self.operand(ops, 1, halves)?;
+        let a = self.pairs(ops, 1)?;
+        let (b, one) = match ops.get(2) {
+            Some(Operand::Vector(
+                v @ Vreg {
+                    form: Form::Element(4, _),
+                    ..
+                },
+            )) if !matrix => (Source::Lanes(self.read_vector(*v)), true),
+            _ => {
+                self.operand(ops, 2, halves)?;
+                (self.pairs(ops, 2)?, false)
+            }
+        };
+        let r = self.build(shape, |s, k| {
+            let mut sum = s.acc(d, k);
+            let steps: &[(u8, u8)] = if matrix {
+                let (row, column) = (k / 2 * 2, k % 2 * 2);
+                &[(row, column), (row + 1, column + 1)]
+            } else {
+                &[(k, if one { 0 } else { k })]
+            };
+            for &(i, j) in steps {
+                let (x, y) = (s.lane(&a, 4, i, false)[0], s.lane(&b, 4, j, false)[0]);
+                let r = s.temp();
+                s.push(Op::Float {
+                    op: FloatOp::BrainDot,
+                    bits: 32,
+                    dst: vec![r],
+                    args: vec![sum, x, y],
+                });
+                sum = Value::Reg(r);
+            }
+            vec![sum]
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    /// The register's words, each a pair of halves.
+    fn pairs(&mut self, ops: &[Operand], i: usize) -> Result<Source> {
+        Ok(Source::Lanes(whole(self.arranged(ops, i)?.0)))
     }
 
     /// `fcmla` and `fcadd` on pairs of lanes, real part first, turned by a multiple of 90 degrees.

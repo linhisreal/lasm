@@ -31,6 +31,10 @@ pub(crate) const BASES: &[&str] = &[
     "sha256h2",
     "sha256su0",
     "sha256su1",
+    "vdot",
+    "vmmla",
+    "vfmab",
+    "vfmat",
     "vsdot",
     "vudot",
     "vusdot",
@@ -68,10 +72,15 @@ impl Lowerer<'_> {
             self.mov(Reg(FPSCR), flags);
             return Ok(());
         }
+        let brain = matches!(base, "vdot" | "vmmla" | "vfmab" | "vfmat");
+        if brain && !self.mnemonic().ends_with(".bf16") {
+            return Err(self.error(format!("expected `{base}.bf16`")));
+        }
         let half = self.mnemonic().ends_with(".f16");
         // The sizes of the result's lanes and of the sources'.
         let (to, from) = match base {
             "vcmla" | "vcadd" if half => (2, 2),
+            _ if brain => (4, 2),
             "vsdot" | "vudot" | "vusdot" | "vsudot" | "vsmmla" | "vummla" | "vusmmla" => (4, 1),
             _ => (4, 4),
         };
@@ -88,12 +97,16 @@ impl Lowerer<'_> {
                 }
                 // An index counts groups of four bytes, or complex numbers.
                 Operand::Lane(v, index) => {
-                    let size = if from == 1 { 4 } else { 2 * from };
+                    let size = match base {
+                        "vfmab" | "vfmat" => 2,
+                        _ if from == 1 => 4,
+                        _ => 2 * from,
+                    };
                     let picked = element(*v, size, *index)
                         .ok_or_else(|| self.error_at(i, "the lane is past the register"))?;
                     let form = match picked.form {
                         Form::Element(8, at) => Form::Element(4, at),
-                        Form::Element(_, at) if from == 2 => Form::Element(2, at),
+                        Form::Element(_, at) if from == 2 && !brain => Form::Element(2, at),
                         form => form,
                     };
                     Operand::Vector(Vreg { form, ..picked })
@@ -103,13 +116,16 @@ impl Lowerer<'_> {
         }
         let quad = !matches!(
             base,
-            "vsdot" | "vudot" | "vusdot" | "vsudot" | "vcmla" | "vcadd"
+            "vdot" | "vsdot" | "vudot" | "vusdot" | "vsudot" | "vcmla" | "vcadd"
         );
         if quad && full != Some(16) {
             return Err(self.error("expected `q` registers"));
         }
         let name = match base {
             "vcmla" | "vcadd" => format!("f{}", &base[1..]),
+            "vdot" | "vmmla" => format!("bf{}", &base[1..]),
+            "vfmab" => "bfmlalb".into(),
+            "vfmat" => "bfmlalt".into(),
             _ => base.trim_start_matches('v').to_string(),
         };
         self.a32_mode(|s| s.extension(&name, &renamed))?;

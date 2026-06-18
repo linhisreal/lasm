@@ -190,6 +190,26 @@ function ArmExtension.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		end)
 	end
 
+	--- `bfdot`, on one pair of the last register with an `index`, or `bfmmla`.
+	function extension.brain(
+		matrix: boolean,
+		bytes: number,
+		clear: boolean,
+		d: number,
+		n: number,
+		m: number,
+		index: number?
+	): Step
+		return vector.build(d, 32, bytes, clear, function(i)
+			if not matrix then
+				return unit.brainDot(r[d + i], r[n + i], r[m + (index or i)]), 0
+			end
+			local row, column = i // 2 * 2, i % 2 * 2
+			local sum = unit.brainDot(r[d + i], r[n + row], r[m + column])
+			return unit.brainDot(sum, r[n + row + 1], r[m + column + 1]), 0
+		end)
+	end
+
 	--- `fcmla`, turned by `turn` quarters; `index` picks one pair of the last register.
 	function extension.complex(
 		turn: number,

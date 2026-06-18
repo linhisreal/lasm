@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use lasm_ir::{Access, Addr, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Value, WideOp};
+use lasm_ir::{Access, Addr, BinOp, Block, Cond as IrCond, Diagnostic, Op, Reg, Value, WideOp};
 
 use super::flags::{Fusion, Test};
 use super::{FIRST_TEMP, LAST_TEMP, SP, xlo};
@@ -45,6 +45,8 @@ pub(crate) struct Lowerer<'a> {
     /// The program reads A32's GE flags, and its Q flag.
     pub(crate) sees_ge: bool,
     pub(crate) sees_q: bool,
+    /// A second block this instruction needs, at an address inside it.
+    pub(crate) extra: Option<Block>,
 }
 
 /// The slot of a general register's low word; `None` for the zero register.
@@ -84,6 +86,7 @@ impl<'a> Lowerer<'a> {
             tracks: false,
             sees_ge: false,
             sees_q: false,
+            extra: None,
         }
     }
 

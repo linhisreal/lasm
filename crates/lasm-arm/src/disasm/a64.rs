@@ -1,4 +1,5 @@
 use super::{COND, SHIFT, bits, sign};
+use crate::a64::lower::copy::HINTS;
 
 const EXTEND: [&str; 8] = [
     "uxtb", "uxth", "uxtw", "uxtx", "sxtb", "sxth", "sxtw", "sxtx",
@@ -53,6 +54,16 @@ fn immediate(code: u32, wide: bool) -> Option<String> {
                 return None;
             }
             format!("adr {}, .{away:+}", reg(d, true))
+        }
+        3 => {
+            let name = ["smax", "umax", "smin", "umin"].get(bits(code, 18, 4) as usize)?;
+            let value = bits(code, 10, 8);
+            let value = if name.starts_with('s') {
+                sign(value, 8)
+            } else {
+                value.into()
+            };
+            format!("{name} {}, {}, #{value}", reg(d, wide), reg(n, wide))
         }
         2 => {
             let name = ["add", "adds", "sub", "subs"][op];
@@ -231,7 +242,9 @@ fn register(code: u32, wide: bool) -> Option<String> {
             format!("{name} {rd}, {rn}, {rm}, {}", cond?)
         }
         0xD6 if op == 2 => {
-            let names = ["rbit", "rev16", "rev32", "rev", "clz", "cls"];
+            let names = [
+                "rbit", "rev16", "rev32", "rev", "clz", "cls", "ctz", "cnt", "abs",
+            ];
             let name = match by {
                 2 if !wide => "rev",
                 3 if !wide => return None,
@@ -247,6 +260,10 @@ fn register(code: u32, wide: bool) -> Option<String> {
                 9 => "lsr",
                 10 => "asr",
                 11 => "ror",
+                24 => "smax",
+                25 => "umax",
+                26 => "smin",
+                27 => "umin",
                 _ => return None,
             };
             format!("{name} {rd}, {rn}, {rm}")
@@ -269,6 +286,25 @@ fn register(code: u32, wide: bool) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+/// The three parts of a memory copy or fill.
+fn copy(code: u32) -> Option<String> {
+    if bits(code, 21, 1) == 1 || bits(code, 10, 2) != 1 {
+        return None;
+    }
+    let [d, n, s] = [0, 5, 16].map(|at| reg(bits(code, at, 5), true));
+    let (stage, hint) = (bits(code, 22, 2), bits(code, 12, 4));
+    let part = |stage: u32| ["p", "m", "e"].get(stage as usize);
+    let forward = bits(code, 26, 1) == 0;
+    if stage == 3 {
+        let part = part(hint >> 2).filter(|_| forward)?;
+        let hint = ["", "t", "n", "tn"][hint as usize & 3];
+        return Some(format!("set{part}{hint} [{d}]!, {n}!, {s}"));
+    }
+    let name = if forward { "cpyf" } else { "cpy" };
+    let hint = HINTS[hint as usize];
+    Some(format!("{name}{}{hint} [{d}]!, [{s}]!, {n}!", part(stage)?))
 }
 
 /// The mnemonic after `ld` or `st`, and the register of a single access.
@@ -446,6 +482,7 @@ pub(super) fn decode(code: u32) -> Option<String> {
         0x0A | 0x0B | 0x1A | 0x1B => register(code, wide),
         _ => match (bits(code, 27, 3), bits(code, 24, 3)) {
             (7, 0 | 1 | 4 | 5) => single(code),
+            (3, 1 | 5) if code >> 30 == 0 => copy(code),
             (3, 0 | 4) => literal(code),
             (5, 0 | 1 | 4 | 5) => pair(code),
             (1, 0) => exclusive(code),

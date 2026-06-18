@@ -72,6 +72,9 @@ impl Lowerer<'_> {
         if NOTHING.contains(&mnemonic) {
             return Ok(None);
         }
+        if let Some(copy) = super::copy::parse(mnemonic) {
+            return self.copy(copy, ops);
+        }
         if self.atomic(mnemonic, ops)? || self.general_extension(mnemonic, ops)? {
             return Ok(None);
         }

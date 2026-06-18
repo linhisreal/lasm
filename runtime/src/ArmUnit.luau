@@ -525,6 +525,18 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
+	--- f32 to bf16.
+	function unit.brain(w: number): (number, number)
+		local half, flags = fp.brain32(w, control(false, 0))
+		raise(flags)
+		return half, 0
+	end
+
+	--- `c` plus the products of the bf16 pairs in `a` and `b`.
+	function unit.brainDot(c: number, a: number, b: number): number
+		return fp.braindot32(c, a, b)
+	end
+
 	--- Rounds to an integral float.
 	function unit.integral(bits: number, kind: string): Pair
 		if kind == "x" then

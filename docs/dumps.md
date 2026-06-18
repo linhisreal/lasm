@@ -11,6 +11,26 @@ Everything lasm prints about a program, such as build errors, uses one format, s
 - Color is used only on a terminal, and only when `NO_COLOR` is unset. The text reads the same without it.
 - Output is the same every time for the same input: it has no times and no paths other than the one you passed.
 
+## Crashes
+
+When a program traps, `run-program` prints what happened and where:
+
+```
+✕ trap.s crashed  riscv32
+
+What happened
+  A word was accessed below the start of data, at 0x00000000.
+
+Where
+  somewhere in lines 5–11, in main
+
+      5 │ li a0, 1
+      ...
+     11 │ lw a0, 0(zero)
+```
+
+A normal build knows which block failed, not which line in it, so it lists the block's lines.
+
 ## Build errors as JSON
 
 `lasm build --json` prints:

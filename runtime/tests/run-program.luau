@@ -21,7 +21,18 @@ if not path then
 end
 
 local program = luau.load(fs.readFile(path), { debugName = path })()
-local result = Runtime.run(program, { stdout = stdio.write, profile = profile })
+local ok, result = pcall(Runtime.run, program, {
+	stdout = stdio.write,
+	profile = profile,
+	report = function(text: string)
+		stdio.ewrite(text .. "\n")
+	end,
+})
+if not ok then
+	stdio.ewrite(`{result}\n`)
+	process.exit(1)
+	return
+end
 if profile then
 	local hot = {}
 	for addr, turns in profile do

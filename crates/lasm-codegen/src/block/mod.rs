@@ -203,6 +203,12 @@ impl Emitter {
                     let full = format!("{} {at} {}{note}", addr(s.addr), s.text);
                     let short = format!("{at} {}", s.text);
                     pending = Some((out.len(), full, short.trim_start().to_string()));
+                    if self.debug {
+                        let _ = writeln!(out, "\t\t\t\tpos = {}", addr(s.addr));
+                    }
+                }
+                (&Op::Source(i), None) if self.debug => {
+                    let _ = writeln!(out, "\t\t\t\tpos = {}", addr(sources[i as usize].addr));
                 }
                 (Op::Source(_), None) => {}
                 (&Op::Exit { cond, a, b, target }, _) if self.inside.contains(&target) => {
@@ -299,7 +305,7 @@ impl Emitter {
     }
 
     pub(crate) fn block(&mut self, b: &Block, sources: &[Source]) -> String {
-        let looped = loops(b);
+        let looped = loops(b) && !self.debug;
         self.inside = if looped { vec![b.addr] } else { Vec::new() };
         self.region = false;
         self.limit = if looped { 96 } else { 100 };

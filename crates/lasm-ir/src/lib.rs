@@ -8,7 +8,7 @@ mod wide;
 
 pub use float::FloatOp;
 pub use op::{BinOp, Block, Cond, Op, Reg, Terminator, Value};
-pub use program::{Program, Slot, SlotKind, Source, source_text};
+pub use program::{Access, Program, Slot, SlotKind, Source, source_text};
 pub use simd::SimdOp;
 pub use wide::WideOp;
 

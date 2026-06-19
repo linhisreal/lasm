@@ -1,9 +1,17 @@
-use lasm_ir::{BinOp, Block, Cond, Diagnostic, Op, Reg, Terminator, Value};
+use lasm_ir::{Access, BinOp, Block, Cond, Diagnostic, Op, Reg, Terminator, Value};
 
 use super::{FIRST_TEMP, Lowerer, mask, reg, split, vector_slot};
 use crate::parser::{Mem, Operand, RegRef};
 
 impl Lowerer<'_> {
+    fn note_access(&mut self, mem: &Mem, offset: i64) {
+        self.access.get_or_insert(Access {
+            base: mem.base.map(|b| Reg(b.slot)),
+            index: mem.index.map(|i| (Reg(i.slot), mem.scale)),
+            offset,
+        });
+    }
+
     pub fn address(&mut self, mem: &Mem) -> Result<(Reg, i32), Diagnostic> {
         if mem.index.is_some_and(|i| i.size >= 16) {
             return Err(self.error("a vector index works only in a gather"));
@@ -15,6 +23,7 @@ impl Lowerer<'_> {
         if mem.fs {
             disp = disp.wrapping_add(self.tls_base as i64);
         }
+        self.note_access(mem, disp);
         let offset = disp as u32 as i32;
         if self.check_addresses && (mem.base.is_some() || mem.index.is_some()) {
             self.check_address(mem, offset);
@@ -297,6 +306,7 @@ impl Lowerer<'_> {
         if mem.fs {
             disp = disp.wrapping_add(self.tls_base as i64);
         }
+        self.note_access(mem, disp);
         let words = if size == 8 { 2 } else { 1 };
         let mut acc: Vec<Value> = split(disp as u64)[..words].to_vec();
         if let Some(base) = mem.base {

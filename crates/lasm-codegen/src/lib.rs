@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
-use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program};
+use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Reg, SlotKind};
 
 mod block;
 mod branch;
@@ -20,6 +20,8 @@ pub struct Options {
     pub comments: bool,
     /// The op count before cleanup, shown in the header next to the count after.
     pub ops_before: Option<usize>,
+    /// Keep registers in `r`, track the running instruction and name registers, for crash dumps.
+    pub debug: bool,
 }
 
 /// Counts IR ops, leaving out source markers.
@@ -38,7 +40,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         Arch::Riscv32 => "riscv32",
         Arch::X86_64 => "x86_64",
     };
-    let mut emitter = Emitter::new(program);
+    let mut emitter = Emitter::new(program, options.debug);
     if options.comments {
         emitter.source = Some(source_name.to_string());
     }
@@ -46,7 +48,12 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     for (at, name) in &program.labels {
         labels.entry(*at).or_default().push(name);
     }
-    let regions = regions(program);
+    // A debug build runs every block through the dispatcher, so the call ring sees each one.
+    let regions = if options.debug {
+        HashMap::new()
+    } else {
+        regions(program)
+    };
     let mut heads: Vec<usize> = regions.keys().copied().collect();
     heads.sort_unstable();
     let landings = lasm_ir::opt::landings(program);
@@ -165,7 +172,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
             end - base
         );
     }
-    out.push_str(&debug_table(program, source_name, options.comments));
+    out.push_str(&debug_table(program, source_name, options));
     let _ = writeln!(
         out,
         "\tblocks = function({}: {{ [number]: number }}, {}: buffer, {}: () -> boolean, {}: any)",
@@ -181,9 +188,16 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.clock
                 || uses.at
                 || uses.at_store
-                || uses.span,
+                || uses.span
+                || options.debug,
         ),
     );
+    if options.debug {
+        let _ = writeln!(
+            out,
+            "\t\tlocal pos = 0\n\t\trt.position = function(): number\n\t\t\treturn pos\n\t\tend"
+        );
+    }
     if uses.int32 {
         let _ = writeln!(out, "\t\tlocal i32 = rt.Int32");
     }
@@ -284,11 +298,22 @@ fn label_map(program: &Program, loop_of: &HashMap<usize, usize>) -> String {
 }
 
 // Data only: nothing in the generated code reads it, so it costs no time while running.
-fn debug_table(program: &Program, source_name: &str, text: bool) -> String {
+fn debug_table(program: &Program, source_name: &str, options: &Options) -> String {
+    let text = options.comments;
     let mut out = format!(
         "\tdebug = {{\n\t\tfile = \"{}\",\n",
         escape(source_name.as_bytes())
     );
+    if options.debug {
+        out.push_str("\t\tbuild = \"debug\",\n");
+        out.push_str("\t\tsource = {\n");
+        for s in &program.sources {
+            let _ = writeln!(out, "\t\t\t[{}] = {},", addr(s.addr), s.line);
+        }
+        out.push_str("\t\t},\n");
+        out.push_str(&debug_names(program));
+        out.push_str(&debug_accesses(program));
+    }
     let mut shown: Vec<u32> = Vec::new();
     out.push_str("\t\tlines = {\n");
     for b in &program.blocks {
@@ -339,6 +364,76 @@ fn debug_table(program: &Program, source_name: &str, text: bool) -> String {
         );
     }
     out.push_str("\t\t},\n\t},\n");
+    out
+}
+
+fn debug_names(program: &Program) -> String {
+    let mut roles = String::from("\t\troles = {\n");
+    let mut names = String::from("\t\tnames = {\n");
+    for (n, slot) in program.slots.iter().enumerate() {
+        if let Some(role) = slot.role {
+            let _ = writeln!(roles, "\t\t\t[{n}] = \"{role}\",");
+        }
+        // Slots below 96 are registers in every arch; a multi-word register is named at its first word.
+        if n >= 96 || slot.kind != SlotKind::Register {
+            continue;
+        }
+        let name = match slot.name.rsplit_once('_') {
+            Some((base, "lo" | "0")) => base,
+            Some(_) => continue,
+            None => &slot.name,
+        };
+        let _ = writeln!(names, "\t\t\t[{n}] = \"{name}\",");
+    }
+    roles.push_str("\t\t},\n");
+    names.push_str("\t\t},\n");
+    roles + &names
+}
+
+// `set` is the line of the latest earlier instruction in the block that wrote the base.
+fn debug_accesses(program: &Program) -> String {
+    let mut out = String::from("\t\taccesses = {\n");
+    for b in &program.blocks {
+        let mut written: HashMap<Reg, u32> = HashMap::new();
+        let mut line = 0;
+        for o in &b.ops {
+            let Op::Source(i) = *o else {
+                for w in o.writes() {
+                    written.insert(w, line);
+                }
+                continue;
+            };
+            let Some(s) = program.sources.get(i as usize) else {
+                continue;
+            };
+            line = s.line;
+            let Some(a) = s.access else {
+                continue;
+            };
+            let mut fields = Vec::new();
+            if let Some(base) = a.base {
+                fields.push(format!("base = {}", base.0));
+            }
+            if let Some((index, scale)) = a.index {
+                fields.push(format!("index = {}, scale = {scale}", index.0));
+            }
+            fields.push(format!("offset = {}", a.offset));
+            if let Some(&set) = a
+                .base
+                .and_then(|base| written.get(&base))
+                .filter(|&&l| l > 0)
+            {
+                fields.push(format!("set = {set}"));
+            }
+            let _ = writeln!(
+                out,
+                "\t\t\t[{}] = {{ {} }},",
+                addr(s.addr),
+                fields.join(", ")
+            );
+        }
+    }
+    out.push_str("\t\t},\n");
     out
 }
 

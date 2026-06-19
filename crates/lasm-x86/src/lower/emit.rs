@@ -124,6 +124,7 @@ pub(crate) fn emit(
                     proven: std::mem::take(&mut proven),
                     pcs: &pcs,
                     retest: 0,
+                    access: None,
                 };
                 let instr = Instr {
                     mnemonic,
@@ -167,6 +168,7 @@ pub(crate) fn emit(
                     line: item.line,
                     text: text(index, item.line),
                     note: crate::describe::describe(mnemonic, operands),
+                    access: lowerer.access,
                 });
                 builder.push(pc, ops, term);
                 builder.blocks.extend(lowerer.extra);

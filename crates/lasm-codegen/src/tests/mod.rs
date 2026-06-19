@@ -14,6 +14,7 @@ mod memory;
 const PLAIN: Options = Options {
     comments: false,
     ops_before: None,
+    debug: false,
 };
 
 const HELLO: &str = r#"
@@ -213,11 +214,13 @@ fn named(registers: usize, temps: std::ops::Range<usize>, ops: Vec<Op>) -> Progr
         .map(|n| Slot {
             name: format!("s{n}"),
             kind: SlotKind::Register,
+            role: None,
         })
         .collect();
     slots.extend(temps.map(|n| Slot {
         name: format!("t{n}"),
         kind: SlotKind::Temp,
+        role: None,
     }));
     Program {
         arch: Arch::X86_64,
@@ -251,4 +254,5 @@ fn word(dst: u8, base: u8, offset: i32, size: u8) -> Op {
 const COMMENTED: Options = Options {
     comments: true,
     ops_before: Some(12),
+    debug: false,
 };

@@ -351,3 +351,40 @@ fn a_problem_in_the_prelude_has_no_user_line() {
     let problems = crate::compile_report(&src, false).unwrap_err();
     assert_eq!(problems[0].line, 0, "{:?}", problems[0]);
 }
+
+#[test]
+fn x86_slots_have_roles() {
+    let p = compile("main:\nret\n").unwrap();
+    let role = |n: usize| p.slots[n].role;
+    assert_eq!(role(0), Some("return value"));
+    assert_eq!(role(14), Some("1st argument"));
+    assert_eq!(role(12), Some("2nd argument"));
+    assert_eq!(role(4), Some("3rd argument"));
+    assert_eq!(role(2), Some("4th argument"));
+    assert_eq!(role(16), Some("5th argument"));
+    assert_eq!(role(18), Some("6th argument"));
+    assert_eq!(role(8), Some("stack"));
+    assert_eq!(role(1), None);
+}
+
+#[test]
+fn x86_memory_operand_records_access() {
+    let p = compile("main:\nmovb $10, 0x200000(%rsi)\nmovl (%rax,%rcx,4), %edx\nret\n").unwrap();
+    assert_eq!(
+        p.sources[0].access,
+        Some(lasm_ir::Access {
+            base: Some(lasm_ir::Reg(12)),
+            index: None,
+            offset: 0x200000
+        })
+    );
+    assert_eq!(
+        p.sources[1].access,
+        Some(lasm_ir::Access {
+            base: Some(lasm_ir::Reg(0)),
+            index: Some((lasm_ir::Reg(2), 4)),
+            offset: 0
+        })
+    );
+    assert_eq!(p.sources[2].access, None);
+}

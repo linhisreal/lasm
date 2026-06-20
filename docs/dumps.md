@@ -78,6 +78,23 @@ Registers  nonzero only
 - A Likely fix line appears only when one of a few rules matches: a null pointer, one pop too many, a store into .rodata, an offset larger than memory, a native ELF jump target, or a Linux call lasm doesn't have. It sits under Why, or under What happened when there's no Why.
 - Float registers that aren't zero are shown as a double when the low two words make a normal one, else as hex words.
 
+## Exit and system calls
+
+`run-program --syscalls --stats` logs each call, then sums up the run:
+
+```
+lines 7–14  write  "hello\n" to stdout                     → 6 bytes
+lines 7–14  exit   with code 0
+✓ hello.s finished  riscv32
+
+  exit code 0, ended in _start on line 14
+  printed 6 bytes · ran 1 block
+```
+
+- A debug build gives the exact line; a normal build gives the block's lines.
+- Strings show at most 24 characters, then `…`.
+- A failed call ends in `→ error EBADF` (or the number), and a call lasm doesn't have prints as `syscall 9(0, 8192, 3)  → not supported`.
+
 ## Build errors as JSON
 
 `lasm build --json` prints:

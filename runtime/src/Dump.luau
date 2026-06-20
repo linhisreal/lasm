@@ -486,6 +486,133 @@ local function registers(program: Program, state: State): ({ string }, { string 
 	return columns(ints, 2, 3), columns(floats, 2, 3)
 end
 
+-- Each call: its name and which argument words it reads, by its number in each arch.
+local CALLS: { [string]: { [number]: string } } = {
+	x86_64 = {
+		[0] = "read",
+		[1] = "write",
+		[2] = "open",
+		[3] = "close",
+		[12] = "brk",
+		[60] = "exit",
+		[231] = "exit_group",
+		[257] = "openat",
+	},
+	riscv32 = {
+		[56] = "openat",
+		[57] = "close",
+		[63] = "read",
+		[64] = "write",
+		[93] = "exit",
+		[94] = "exit_group",
+		[214] = "brk",
+	},
+}
+
+local BRIDGE: { [number]: string } = {
+	[0x1000] = "wait",
+	[0x1001] = "find",
+	[0x1002] = "getnum",
+	[0x1003] = "setnum",
+	[0x1004] = "setvec3",
+}
+
+local ERRNO: { [number]: string } = {
+	[2] = "ENOENT",
+	[9] = "EBADF",
+	[13] = "EACCES",
+	[14] = "EFAULT",
+	[22] = "EINVAL",
+	[38] = "ENOSYS",
+}
+
+local function signed(n: number): number
+	return if n >= 0x80000000 then n - 4294967296 else n
+end
+
+-- Up to 24 characters of memory as a quoted string, or nil if it isn't all in memory.
+local function quoted(mem: buffer, ptr: number, len: number?): string?
+	local limit = len or 25
+	local ok, raw = pcall(buffer.readstring, mem, ptr, math.min(limit, 25))
+	if not ok then
+		return nil
+	end
+	local text = raw :: string
+	if not len then
+		text = string.match(text, "^[^%z]*") :: string
+	end
+	local cut = #text > 24 or (len ~= nil and len > 24)
+	text = string.sub(text, 1, 24)
+	text = string.gsub(
+		text,
+		'[\\"\n\t]',
+		{ ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\t"] = "\\t" }
+	)
+	return `"{text}{if cut then "…" else ""}"`
+end
+
+local function stream(fd: number): string
+	if fd == 0 then
+		return "stdin"
+	elseif fd == 1 then
+		return "stdout"
+	elseif fd == 2 then
+		return "stderr"
+	end
+	return `file {fd}`
+end
+
+local function f64(mem: buffer, ptr: number): string
+	local ok, value = pcall(buffer.readf64, mem, ptr)
+	return if ok then tostring(value) else "?"
+end
+
+local function describe(name: string, args: { number }, mem: buffer): string
+	local a1, a2, a3, a4 = args[1] or 0, args[2] or 0, args[3] or 0, args[4] or 0
+	if name == "write" then
+		return `{quoted(mem, a2, a3) or hex(a2)} to {stream(a1)}`
+	elseif name == "read" then
+		return `from {stream(a1)} into {hex(a2)}, up to {thousands(a3)} bytes`
+	elseif name == "open" then
+		return quoted(mem, a1) or hex(a1)
+	elseif name == "openat" then
+		return quoted(mem, a2) or hex(a2)
+	elseif name == "close" then
+		return stream(a1)
+	elseif name == "exit" or name == "exit_group" then
+		return `with code {signed(a1)}`
+	elseif name == "brk" then
+		return `to {hex(a1)}`
+	elseif name == "wait" then
+		return `{thousands(a1)} ms`
+	elseif name == "find" then
+		return quoted(mem, a1, a2) or hex(a1)
+	end
+	local field = quoted(mem, a2, a3) or hex(a2)
+	if name == "getnum" then
+		return `{field} of handle {a1}`
+	elseif name == "setnum" then
+		return `{field} of handle {a1} to {f64(mem, a4)}`
+	end
+	return `{field} of handle {a1} to ({f64(mem, a4)}, {f64(mem, a4 + 8)}, {f64(mem, a4 + 16)})`
+end
+
+local function outcome(name: string, result: number): string
+	if result >= 4294967296 - 4095 then
+		local errno = 4294967296 - result
+		return `error {ERRNO[errno] or errno}`
+	elseif name == "write" or name == "read" then
+		return if result == 0 and name == "read" then "0 bytes, end of file" else bytes(result)
+	elseif name == "open" or name == "openat" then
+		return `file {result}`
+	elseif name == "find" then
+		return if result == 0 then "not found" else `handle {result}`
+	elseif name == "brk" then
+		return hex(result)
+	end
+	return tostring(signed(result))
+end
+
 local Dump = {}
 
 --- The location to add to a short error: `fib.s:32-35, print_u64`, or nil without a debug table.
@@ -513,6 +640,84 @@ function Dump.owner(program: Program, block: number): (string?, number)
 		return nil, block
 	end
 	return owner(debug, block)
+end
+
+--- One line of the system call log: where it was made, the call as a sentence, and the result.
+function Dump.syscall(
+	program: Program,
+	block: number,
+	pos: number?,
+	number: number,
+	args: { number },
+	result: number?,
+	handled: boolean,
+	mem: buffer
+): string
+	local debug = program.debug
+	local place = ""
+	if debug then
+		local line = pos and debug.source and debug.source[pos]
+		local range = debug.lines[block]
+		place = if line and line > 0
+			then `line {line}`
+			elseif line == 0 or not range or range[1] == 0 then "prelude"
+			elseif range[1] == range[2] then `line {range[1]}`
+			else `lines {range[1]}–{range[2]}`
+	end
+	local name = (CALLS[program.arch] or {})[number] or BRIDGE[number]
+	local text, arrow
+	if not handled or not name then
+		name = "syscall"
+		text = `{number}({args[1] or 0}, {args[2] or 0}, {args[3] or 0})`
+		arrow = if handled and result then tostring(signed(result)) else "not supported"
+	else
+		text = describe(name, args, mem)
+		arrow = if result then outcome(name, result) else nil
+	end
+	local line = pad(place, math.max(12, utf8.len(place) :: number + 1))
+		.. pad(name, math.max(7, #name + 1))
+	if arrow then
+		line ..= pad(text, math.max(40, utf8.len(text) :: number + 1)) .. `→ {arrow}`
+	else
+		line ..= text
+	end
+	return line
+end
+
+--- The summary printed after a run that finished: exit code, where it ended, and totals.
+function Dump.exit(
+	program: Program,
+	result: { exitCode: number, turns: number, yields: number, written: number },
+	from: number?
+): string
+	local debug = program.debug
+	local where = ""
+	if debug and from then
+		local name = label(debug, from)
+		local range = debug.lines[from]
+		if range and range[2] > 0 then
+			where = `, ended in {name or "code"} on line {range[2]}`
+		elseif name then
+			where = `, ended in {name}, in the built-in prelude`
+		end
+	end
+	local totals = {
+		`printed {bytes(result.written)}`,
+		`ran {thousands(result.turns)} {if result.turns == 1 then "block" else "blocks"}`,
+	}
+	if result.yields > 0 then
+		table.insert(
+			totals,
+			`yielded {thousands(result.yields)} {if result.yields == 1 then "time" else "times"}`
+		)
+	end
+	return table.concat({
+		`✓ {if debug then debug.file else "program"} finished  {ARCH[program.arch] or program.arch}`,
+		"",
+		`  exit code {result.exitCode}{where}`,
+		`  {table.concat(totals, " · ")}`,
+		"",
+	}, "\n")
 end
 
 --- The full crash text for a trap in `block`. A debug build passes `state` for the exact line and the rest.

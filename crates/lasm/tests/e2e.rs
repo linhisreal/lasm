@@ -550,9 +550,19 @@ fn store_to_rodata_traps_in_both_modes() {
 
 #[test]
 fn debug_crash_names_exact_line() {
+    let mut inputs = Vec::new();
     for (dir, arch) in [("x86_64", "x86-64"), ("riscv", "riscv")] {
-        let input = root().join("tests/crashes").join(dir).join("crash.s");
-        let output = std::env::temp_dir().join(format!("lasm-debug-crash-{dir}.luau"));
+        for entry in fs::read_dir(root().join("tests/crashes").join(dir)).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|e| e == "s") {
+                inputs.push((path, arch));
+            }
+        }
+    }
+    assert!(inputs.len() >= 6);
+    for (input, arch) in inputs {
+        let name = input.file_stem().unwrap().to_string_lossy().into_owned();
+        let output = std::env::temp_dir().join(format!("lasm-debug-crash-{arch}-{name}.luau"));
         let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
             .arg("build")
             .arg(&input)
@@ -567,8 +577,13 @@ fn debug_crash_names_exact_line() {
             .current_dir(root())
             .output()
             .unwrap();
-        let want = fs::read_to_string(input.with_extension("err")).unwrap();
-        assert_eq!(String::from_utf8_lossy(&ran.stderr), want, "{dir}");
+        let want = fs::read_to_string(input.with_extension("err")).unwrap_or_default();
+        assert_eq!(
+            String::from_utf8_lossy(&ran.stderr),
+            want,
+            "{}",
+            input.display()
+        );
     }
 }
 

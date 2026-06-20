@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
-use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Reg, SlotKind};
+use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Reg, SlotKind, Source};
 
 mod block;
 mod branch;
@@ -172,7 +172,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
             end - base
         );
     }
-    out.push_str(&debug_table(program, source_name, options));
+    out.push_str(&debug_table(program, source_name, options, &regions));
     let _ = writeln!(
         out,
         "\tblocks = function({}: {{ [number]: number }}, {}: buffer, {}: () -> boolean, {}: any)",
@@ -298,7 +298,12 @@ fn label_map(program: &Program, loop_of: &HashMap<usize, usize>) -> String {
 }
 
 // Data only: nothing in the generated code reads it, so it costs no time while running.
-fn debug_table(program: &Program, source_name: &str, options: &Options) -> String {
+fn debug_table(
+    program: &Program,
+    source_name: &str,
+    options: &Options,
+    regions: &HashMap<usize, Vec<usize>>,
+) -> String {
     let text = options.comments;
     let mut out = format!(
         "\tdebug = {{\n\t\tfile = \"{}\",\n",
@@ -311,11 +316,16 @@ fn debug_table(program: &Program, source_name: &str, options: &Options) -> Strin
             let _ = writeln!(out, "\t\t\t[{}] = {},", addr(s.addr), s.line);
         }
         out.push_str("\t\t},\n");
+        out.push_str("\t\tcalls = {\n");
+        for s in program.sources.iter().filter(|s| s.call) {
+            let _ = writeln!(out, "\t\t\t[{}] = true,", addr(s.addr));
+        }
+        out.push_str("\t\t},\n");
         out.push_str(&debug_names(program));
         out.push_str(&debug_accesses(program));
     }
     let mut shown: Vec<u32> = Vec::new();
-    out.push_str("\t\tlines = {\n");
+    let mut ranges: Vec<(u32, u32)> = Vec::new();
     for b in &program.blocks {
         let lines: Vec<u32> = (b.ops.iter())
             .filter_map(|o| match o {
@@ -327,15 +337,32 @@ fn debug_table(program: &Program, source_name: &str, options: &Options) -> Strin
         let first = lines.iter().min().copied().unwrap_or(0);
         let last = lines.iter().max().copied().unwrap_or(0);
         shown.extend(lines);
+        ranges.push((first, last));
+    }
+    // A trap in a loop region is reported at the address it was entered by, so each entry covers all members.
+    for members in regions.values() {
+        let user = || members.iter().map(|&m| ranges[m]).filter(|r| r.0 > 0);
+        let first = user().map(|r| r.0).min().unwrap_or(0);
+        let last = user().map(|r| r.1).max().unwrap_or(0);
+        for &m in members {
+            ranges[m] = (first, last);
+        }
+    }
+    out.push_str("\t\tlines = {\n");
+    for (b, (first, last)) in program.blocks.iter().zip(&ranges) {
         let _ = writeln!(out, "\t\t\t[{}] = {{ {first}, {last} }},", addr(b.addr));
     }
     out.push_str("\t\t},\n");
     if text {
         shown.sort_unstable();
         shown.dedup();
+        let mut texts: HashMap<u32, &Source> = HashMap::new();
+        for s in &program.sources {
+            texts.entry(s.line).or_insert(s);
+        }
         out.push_str("\t\ttext = {\n");
         for line in shown {
-            if let Some(source) = program.sources.iter().find(|s| s.line == line) {
+            if let Some(source) = texts.get(&line) {
                 let _ = writeln!(
                     out,
                     "\t\t\t[{line}] = \"{}\",",

@@ -9,6 +9,8 @@ mod syscalls;
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::data::{bss_directive, data_directive, text_directive};
 use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::or_next;
+use lasm_asm::prelude::locate;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
     Access, Addr, Arch, BinOp, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE,
@@ -41,8 +43,8 @@ pub fn lower(
     let user = items.len();
     let items = link_prelude(items, abi);
     let items = &resolve_local_labels(items, instruction_symbols).map_err(one)?;
-    let one = |d: Diagnostic| vec![lasm_asm::prelude::locate(d)];
-    let layout = layout(items).map_err(one)?;
+    let (layout, early) = layout(items);
+    problems.extend(early.into_iter().map(lasm_asm::prelude::locate));
     let fcsr = items.iter().any(touches_fcsr);
     let doubles = items
         .iter()
@@ -78,7 +80,7 @@ pub fn lower(
     let mut labels = Vec::new();
 
     for (index, item) in items.iter().enumerate() {
-        if sections.apply(item).map_err(one)? {
+        if or_next!(problems, sections.apply(item).map_err(locate)) {
             continue;
         }
         let section = sections.current;
@@ -90,30 +92,34 @@ pub fn lower(
             }
             _ if section == Section::Drop => {}
             ItemKind::Directive { name, args } => {
-                if let Some((_, _, end)) = common(item, name, args, bss_size).map_err(one)? {
+                if let Some((_, _, end)) =
+                    or_next!(problems, common(item, name, args, bss_size).map_err(locate))
+                {
                     bss_size = end;
                     continue;
                 }
                 match section {
-                    Section::Text => text_directive(&DIALECT, item, name).map_err(one)?,
+                    Section::Text => or_next!(
+                        problems,
+                        text_directive(&DIALECT, item, name).map_err(locate)
+                    ),
                     Section::Data | Section::Rodata => {
-                        data_directive(&DIALECT, item, name, args, &mut data, &resolve)
-                            .map_err(one)?
+                        let done = data_directive(&DIALECT, item, name, args, &mut data, &resolve);
+                        or_next!(problems, done.map_err(locate))
                     }
                     Section::Bss => {
-                        bss_size = bss_directive(&DIALECT, item, name, args, bss_size as u64)
-                            .map_err(one)? as u32
+                        let end = bss_directive(&DIALECT, item, name, args, bss_size as u64);
+                        bss_size = or_next!(problems, end.map_err(locate)) as u32
                     }
                     Section::Drop => {}
                 }
             }
             ItemKind::Instr(Instruction { mnemonic, operands }) => {
                 if section != Section::Text {
-                    return Err(one(Diagnostic::new(
-                        item.line,
-                        item.col,
-                        "instructions belong in .text",
-                    )));
+                    let d = Diagnostic::new(item.line, item.col, "instructions belong in .text");
+                    problems.push(locate(d));
+                    pc += 4;
+                    continue;
                 }
                 if layout.block_starts.contains(&pc) {
                     if pending > 0 {
@@ -197,8 +203,7 @@ pub fn lower(
         }
     }
     if !problems.is_empty() {
-        problems.truncate(lasm_ir::MAX_PROBLEMS);
-        return Err(problems);
+        return Err(lasm_asm::tidy(problems));
     }
     if pending > 0 {
         builder.extend(crate::ext::count(pending));

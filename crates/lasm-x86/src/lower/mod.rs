@@ -52,8 +52,7 @@ pub fn lower(
     let user = items.len();
     let items = link_prelude(items);
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
-    let one = |d: Diagnostic| vec![lasm_asm::prelude::locate(d)];
-    let layout = layout(&items).map_err(one)?;
+    let (layout, early) = layout(&items);
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
         (src.lines().collect(), PRELUDE.lines().collect());
     let text = |index: usize, line: u32| -> String {
@@ -68,7 +67,7 @@ pub fn lower(
         let line = lines.get(line as usize - 1).copied().unwrap_or("");
         format!("{prefix}{}", source_text(line))
     };
-    let mut program = emit(&items, &layout, &text, check_addresses).map_err(|problems| {
+    let mut program = emit(&items, &layout, early, &text, check_addresses).map_err(|problems| {
         let labels = &items[..user.min(items.len())];
         problems
             .into_iter()

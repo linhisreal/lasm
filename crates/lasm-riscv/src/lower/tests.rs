@@ -760,3 +760,16 @@ fn riscv_call_marks_its_source() {
     let calls: Vec<bool> = p.sources.iter().map(|s| s.call).collect();
     assert_eq!(calls, [true, true, false, false, true, false, false, false]);
 }
+
+#[test]
+fn a_bad_directive_keeps_earlier_problems() {
+    let src = "main: frob a0
+ ret
+.data
+.ascii 5
+.word nowhere
+";
+    let problems = crate::compile_report(src, None).unwrap_err();
+    let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
+    assert_eq!(lines, [1, 4, 5]);
+}

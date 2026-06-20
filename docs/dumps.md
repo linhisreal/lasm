@@ -57,6 +57,8 @@ Why
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
                    ^ data            ^ stack       ^ here
 
+  Likely fix: the offset. rsi already points into data.
+
 How it got there
   main        line 6    calls fib(10)
   fib                   ran 177 times, returned 55
@@ -73,6 +75,7 @@ Registers  nonzero only
 - Why appears only when the instruction's address arithmetic gives exactly the address that failed.
 - The memory bar has 20 cells: `█` for data and the top 64 KiB of stack, `░` for the rest.
 - How it got there keeps the last 64 functions entered. A function that calls itself is one line with a count, and only its first argument and return value are shown.
+- A Likely fix line appears only when one of a few rules matches: a null pointer, one pop too many, a store into .rodata, an offset larger than memory, a native ELF jump target, or a Linux call lasm doesn't have. It sits under Why, or under What happened when there's no Why.
 - Float registers that aren't zero are shown as a double when the low two words make a normal one, else as hex words.
 
 ## Build errors as JSON

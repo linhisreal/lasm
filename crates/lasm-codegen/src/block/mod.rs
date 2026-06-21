@@ -173,6 +173,9 @@ impl Emitter {
             for line in self.settle(&o.reads(), &o.writes(), leaves) {
                 let _ = writeln!(out, "\t\t\t\t{line}");
             }
+            if let (true, &Op::Source(i)) = (self.marks, o) {
+                let _ = writeln!(out, "\t\t\t\t{}{i}", crate::emitter::MARK);
+            }
             match (o, &self.source) {
                 (&Op::Source(i), Some(file)) => {
                     let mut prev = pending.take();

@@ -607,3 +607,40 @@ fn syscall_log_reads_as_sentences() {
          ✓ hello.s finished  riscv32\n\n  exit code 0, ended in _start on line 14\n  printed 6 bytes · ran 1 block\n"
     );
 }
+
+#[test]
+fn dump_prints_a_listing() {
+    let dir = std::env::temp_dir().join("lasm-e2e-dump");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("t.s"), "main:\n    movq $3, %rax\n    ret\n").unwrap();
+    let ran = Command::new(env!("CARGO_BIN_EXE_lasm"))
+        .args(["dump", "t.s", "--arch", "x86-64", "--show", "listing"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert!(ran.status.success(), "{ran:?}");
+    let stdout = String::from_utf8_lossy(&ran.stdout);
+    assert!(
+        stdout.starts_with("t.s compiled  x86-64 · -O2 · 3 lines → "),
+        "{stdout}"
+    );
+    assert!(stdout.contains("      2 │ movq $3, %rax │ "), "{stdout}");
+}
+
+#[test]
+fn dump_of_a_bad_program_reports_like_build() {
+    let dir = std::env::temp_dir().join("lasm-e2e-dump-bad");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("bad.s"), "main:\n    frob\n").unwrap();
+    let ran = Command::new(env!("CARGO_BIN_EXE_lasm"))
+        .args(["dump", "bad.s", "--arch", "x86-64"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(ran.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert!(
+        stderr.starts_with("✕ bad.s didn't build  x86-64 · 1 problem"),
+        "{stderr}"
+    );
+}

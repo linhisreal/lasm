@@ -6,6 +6,9 @@ use crate::branch::Fused;
 use crate::float::Double;
 use crate::{MAX_LOCALS, Uses};
 
+// Starts a line that `emit_blocks` reads as the source index of the lines after it.
+pub(crate) const MARK: &str = "--@source ";
+
 pub(crate) struct Emitter {
     pub(crate) uses: Uses,
     pub(crate) names: Vec<String>,
@@ -33,6 +36,8 @@ pub(crate) struct Emitter {
     pub(crate) double_names: Vec<String>,
     pub(crate) carried: Vec<(Vec<Reg>, bool)>,
     pub(crate) debug: bool,
+    /// Write a `MARK` line at each source marker, for `emit_blocks`.
+    pub(crate) marks: bool,
 }
 
 impl Emitter {
@@ -108,6 +113,7 @@ impl Emitter {
             double_names: Vec::new(),
             carried: Vec::new(),
             debug,
+            marks: false,
         }
     }
 

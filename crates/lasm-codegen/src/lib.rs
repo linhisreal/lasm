@@ -266,6 +266,19 @@ fn loop_functions(
     (functions, loop_of, entered)
 }
 
+/// Each loop region `emit` runs as one function: its head's address and its members', in order.
+pub fn loop_regions(program: &Program) -> Vec<(Addr, Vec<Addr>)> {
+    let mut out: Vec<(Addr, Vec<Addr>)> = regions(program)
+        .into_values()
+        .map(|members| {
+            let addrs: Vec<Addr> = members.iter().map(|&m| program.blocks[m].addr).collect();
+            (addrs[0], addrs)
+        })
+        .collect();
+    out.sort_unstable();
+    out
+}
+
 /// Lines of Luau, each with the `Program::sources` index whose ops it comes from.
 pub type Lines = Vec<(Option<u32>, String)>;
 

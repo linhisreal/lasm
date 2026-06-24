@@ -17,8 +17,8 @@ main  block 2 of 2 · starts here because a call returns here
         next: returns
 
 fib  block 1 of 4 · starts here because main calls it
-      6 │ cmpq $2, %rdi       │ 
-      7 │ jl 1f               │ 
+      6 │ cmpq $2, %rdi       │
+      7 │ jl 1f               │
         next: block 2
 
 fib  block 2 of 4 · starts here because it's a jump target
@@ -35,7 +35,7 @@ fib  block 2 of 4 · starts here because it's a jump target
      11 │ call fib            │ rsp_lo = sub rsp_lo, 8
         │                     │ store32 [rsp_lo], 0x80000024
         │                     │ store32 [rsp_lo + 4], 0
-      6 │ cmpq $2, %rdi       │ 
+      6 │ cmpq $2, %rdi       │
       7 │ jl 1f               │ t174 = lt rdi_hi, 0
         │                     │ t175 = eq rdi_hi, 0
         │                     │ t176 = ltu t170, 2

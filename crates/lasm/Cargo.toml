@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+lasm-asm.workspace = true
 lasm-ir.workspace = true
 lasm-riscv.workspace = true
 lasm-x86.workspace = true

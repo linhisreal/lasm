@@ -1,4 +1,4 @@
-use lasm_ir::Diagnostic;
+use lasm_ir::{Addr, Diagnostic};
 
 use crate::{Arg, Expr, Item};
 
@@ -277,6 +277,16 @@ pub fn data_directive<I>(
         out.extend_from_slice(&value.to_le_bytes()[..width]);
     }
     Ok(())
+}
+
+/// The symbols that point into data, .rodata or .bss, sorted by address then name.
+pub fn data_labels(symbols: &std::collections::HashMap<String, Addr>) -> Vec<(Addr, String)> {
+    let mut out: Vec<(Addr, String)> = (symbols.iter())
+        .filter(|&(_, &at)| (lasm_ir::DATA_BASE..lasm_ir::TEXT_BASE).contains(&at))
+        .map(|(name, &at)| (at, name.clone()))
+        .collect();
+    out.sort();
+    out
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 
 mod dump;
+mod json;
 mod report;
 
 #[derive(Parser)]
@@ -293,7 +294,16 @@ fn dump(
     } else if optimize {
         lasm_ir::opt::run(&mut program);
     }
-    let _ = only;
+    let only = match only {
+        Some(label) => match dump::select(&program, label) {
+            Ok(chosen) => Some(chosen),
+            Err(message) => {
+                eprintln!("{message}");
+                return Err(Reported.into());
+            }
+        },
+        None => None,
+    };
     let d = dump::Dump {
         file: &input.display().to_string(),
         lines: source.lines().count(),
@@ -301,9 +311,14 @@ fn dump(
         program: &program,
         lowered: &lowered,
         passes: &passes,
+        only,
         color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
     };
-    print!("{}", dump::render(&d, views));
+    if json {
+        print!("{}", dump::render_json(&d, views));
+    } else {
+        print!("{}", dump::render(&d, views));
+    }
     Ok(())
 }
 

@@ -127,6 +127,157 @@ fn body(lines: &[(Option<u32>, String)]) -> Vec<(Option<u32>, String)> {
 }
 
 pub(crate) fn listing(d: &Dump) -> String {
+    columns(d, &luau(d))
+}
+
+/// One block as the listing shows it.
+pub(crate) struct Shown {
+    pub(crate) at: Addr,
+    pub(crate) owner: String,
+    pub(crate) place: String,
+    pub(crate) reason: String,
+    /// Code that belongs to no source line, shown first.
+    pub(crate) preamble: Vec<String>,
+    /// Each source line: its number (0 for the prelude), text and code.
+    pub(crate) rows: Vec<(u32, String, Vec<String>)>,
+    pub(crate) next: String,
+    pub(crate) built_in: bool,
+}
+
+/// The blocks `--only` keeps, each with `code`'s lines for its source lines.
+pub(crate) fn shown(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> Vec<Shown> {
+    let program = d.program;
+    let names = Names::new(program);
+    let reasons = reasons(program, &names);
+    let mut out = Vec::new();
+    for b in program.blocks.iter().filter(|b| d.shows(b.addr)) {
+        let shown = sources(&b.ops);
+        let lines = code(b);
+        let (owner, _) = names.owner(b.addr);
+        let (k, n) = names.place(b.addr);
+        let (owner, place) = if shown.is_empty() {
+            ("startup", "lasm's own code".to_string())
+        } else {
+            (owner, format!("block {k} of {n}"))
+        };
+        let rows = (shown.iter())
+            .map(|&i| {
+                let s = &program.sources[i as usize];
+                let text = s
+                    .text
+                    .strip_prefix("prelude: ")
+                    .unwrap_or(&s.text)
+                    .to_string();
+                let code = (lines.iter())
+                    .filter(|(t, _)| *t == Some(i))
+                    .map(|(_, l)| l.clone())
+                    .collect();
+                (s.line, text, code)
+            })
+            .collect();
+        out.push(Shown {
+            at: b.addr,
+            owner: owner.to_string(),
+            place,
+            reason: reasons[&b.addr].clone(),
+            preamble: (lines.iter())
+                .filter(|(t, _)| t.is_none())
+                .map(|(_, l)| l.clone())
+                .collect(),
+            rows,
+            next: next(program, &names, b.addr, &b.ops, &b.term),
+            built_in: prelude(program, &b.ops),
+        });
+    }
+    out
+}
+
+/// Blocks in the listing layout: heading, each source line with `code`'s lines for it on the
+/// right (untagged ones first), and where the block goes next; lasm's own blocks come last.
+pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> String {
+    let blocks = shown(d, code);
+    let width = (d.program.sources.iter())
+        .map(|s| s.text.trim_start_matches("prelude: ").chars().count())
+        .max()
+        .unwrap_or(0)
+        .min(TEXT);
+    let blank = " ".repeat(width);
+    let mut user = String::new();
+    let mut built_in = String::new();
+    for b in &blocks {
+        let out = if b.built_in { &mut built_in } else { &mut user };
+        let why = format!("{} · starts here because {}", b.place, b.reason);
+        let _ = writeln!(
+            out,
+            "{}  {}",
+            d.paint(super::BOLD, &b.owner),
+            d.paint(super::DIM, &why)
+        );
+        for line in &b.preamble {
+            let _ = writeln!(out, "        │ {blank} │ {line}");
+        }
+        for (line, text, code) in &b.rows {
+            let number = if *line == 0 {
+                String::new()
+            } else {
+                line.to_string()
+            };
+            let source = format!("{:width$}", cut(text, width));
+            let first = code.first().map_or("", String::as_str);
+            let row = format!("{number:>7} │ {source} │ {first}");
+            let _ = writeln!(out, "{}", row.trim_end());
+            for more in code.iter().skip(1) {
+                let _ = writeln!(out, "        │ {blank} │ {more}");
+            }
+        }
+        let _ = writeln!(
+            out,
+            "        {}",
+            d.paint(super::DIM, &format!("next: {}", b.next))
+        );
+        out.push('\n');
+    }
+    let mut out = user;
+    if !built_in.is_empty() {
+        out.push_str("built-in prelude\n\n");
+        out.push_str(&built_in);
+    }
+    out.trim_end().to_string() + "\n"
+}
+
+/// The listing as a JSON array, the code of each line under `key`.
+pub(crate) fn columns_json(
+    d: &Dump,
+    code: &dyn Fn(&Block) -> lasm_codegen::Lines,
+    key: &str,
+) -> String {
+    use crate::json::{quote, strings};
+    let blocks: Vec<String> = (shown(d, code).iter())
+        .map(|b| {
+            let rows: Vec<String> = (b.rows.iter())
+                .map(|(line, text, code)| {
+                    format!(
+                        "{{\"line\":{line},\"text\":{},\"{key}\":{}}}",
+                        quote(text),
+                        strings(code)
+                    )
+                })
+                .collect();
+            format!(
+                "{{\"block\":\"0x{:08x}\",\"label\":{},\"reason\":{},\"lines\":[{}],\"next\":{}}}",
+                b.at,
+                quote(&b.owner),
+                quote(&b.reason),
+                rows.join(","),
+                quote(&b.next)
+            )
+        })
+        .collect();
+    format!("[{}]", blocks.join(","))
+}
+
+/// The Luau of each block, by source line.
+pub(crate) fn luau(d: &Dump) -> impl Fn(&Block) -> lasm_codegen::Lines {
     let options = lasm_codegen::Options {
         comments: false,
         ops_before: None,
@@ -137,7 +288,7 @@ pub(crate) fn listing(d: &Dump) -> String {
             .into_iter()
             .map(|(at, lines)| (at, body(&lines)))
             .collect();
-    columns(d, &|b| {
+    move |b: &Block| {
         if let Some((_, lines)) = functions.iter().find(|(at, _)| *at == b.addr) {
             return lines.clone();
         }
@@ -147,87 +298,7 @@ pub(crate) fn listing(d: &Dump) -> String {
             .find(|(_, lines)| lines.iter().any(mine))
             .map(|(_, lines)| lines.iter().filter(|l| mine(l)).cloned().collect())
             .unwrap_or_default()
-    })
-}
-
-/// Blocks in the listing layout: heading, each source line with `code`'s lines for it on the
-/// right (untagged ones first), and where the block goes next; lasm's own blocks come last.
-pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> String {
-    let program = d.program;
-    let names = Names::new(program);
-    let reasons = reasons(program, &names);
-    let text = |i: u32| {
-        let s = &program.sources[i as usize];
-        s.text
-            .strip_prefix("prelude: ")
-            .unwrap_or(&s.text)
-            .to_string()
-    };
-    let width = (program.sources.iter())
-        .map(|s| s.text.trim_start_matches("prelude: ").chars().count())
-        .max()
-        .unwrap_or(0)
-        .min(TEXT);
-    let blank = " ".repeat(width);
-    let mut user = String::new();
-    let mut built_in = String::new();
-    for b in &program.blocks {
-        let shown = sources(&b.ops);
-        let lines = code(b);
-        let out = if prelude(program, &b.ops) {
-            &mut built_in
-        } else {
-            &mut user
-        };
-        let (owner, _) = names.owner(b.addr);
-        let (k, n) = names.place(b.addr);
-        let (owner, place) = if shown.is_empty() {
-            ("startup", "lasm's own code".to_string())
-        } else {
-            (owner, format!("block {k} of {n}"))
-        };
-        let why = format!("{place} · starts here because {}", reasons[&b.addr]);
-        let _ = writeln!(
-            out,
-            "{}  {}",
-            d.paint(super::BOLD, owner),
-            d.paint(super::DIM, &why)
-        );
-        for (_, line) in lines.iter().filter(|(t, _)| t.is_none()) {
-            let _ = writeln!(out, "        │ {blank} │ {line}");
-        }
-        for &i in &shown {
-            let line = program.sources[i as usize].line;
-            let number = if line == 0 {
-                String::new()
-            } else {
-                line.to_string()
-            };
-            let right: Vec<&str> = (lines.iter())
-                .filter(|(t, _)| *t == Some(i))
-                .map(|(_, l)| l.as_str())
-                .collect();
-            let source = format!("{:width$}", cut(&text(i), width));
-            let first = right.first().copied().unwrap_or("");
-            let _ = writeln!(out, "{number:>7} │ {source} │ {first}");
-            for more in right.iter().skip(1) {
-                let _ = writeln!(out, "        │ {blank} │ {more}");
-            }
-        }
-        let next = next(program, &names, b.addr, &b.ops, &b.term);
-        let _ = writeln!(
-            out,
-            "        {}",
-            d.paint(super::DIM, &format!("next: {next}"))
-        );
-        out.push('\n');
     }
-    let mut out = user;
-    if !built_in.is_empty() {
-        out.push_str("built-in prelude\n\n");
-        out.push_str(&built_in);
-    }
-    out.trim_end().to_string() + "\n"
 }
 
 #[cfg(test)]
@@ -244,6 +315,7 @@ pub(crate) mod tests {
             program,
             lowered: program,
             passes: &[],
+            only: None,
             color: false,
         }
     }

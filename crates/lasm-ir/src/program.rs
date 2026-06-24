@@ -53,6 +53,8 @@ pub struct Program {
     pub labels: Vec<(Addr, String)>,
     /// Text addresses the source names other than as a direct jump target, as in a jump table.
     pub taken: Vec<Addr>,
+    /// Labels in data, .rodata and .bss, by address.
+    pub data_labels: Vec<(Addr, String)>,
     /// The slot holding the exit code when the program returns to address 0.
     pub exit: Reg,
 }

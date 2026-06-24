@@ -2,6 +2,8 @@ use std::fmt::Write;
 
 use lasm_ir::{Diagnostic, MAX_PROBLEMS};
 
+use crate::json::quote;
+
 const RED: &str = "\x1b[31m";
 const BOLD_RED: &str = "\x1b[1;31m";
 const YELLOW: &str = "\x1b[33m";
@@ -165,24 +167,6 @@ pub(crate) fn problems_json(file: &str, arch: &str, problems: &[Diagnostic]) -> 
         quote(arch),
         items.join(",")
     )
-}
-
-fn quote(text: &str) -> String {
-    let mut out = String::from("\"");
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => {
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
 }
 
 #[cfg(test)]

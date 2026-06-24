@@ -20,7 +20,7 @@ rodata  16 B
               ^ table
 
 Symbols
-  0x00001000  data    msg    13 B
+  0x00001000  data    msg    13 B    used on line 10
   0x0000100d  data    count  19 B
   0x00001020  rodata  table  16 B
   0x00001030  bss     buf    32 B

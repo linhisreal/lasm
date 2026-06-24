@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use lasm_ir::{Block, Program};
+use lasm_ir::{Addr, Block, Program};
 
 use super::{Dump, Names, ir};
 
@@ -68,15 +68,94 @@ fn steps<'a>(d: &Dump<'a>) -> Vec<(String, &'a Program)> {
     steps
 }
 
-/// Each step's name, op count and block count as a JSON array.
+enum What {
+    Diff(Vec<(char, String)>),
+    TooMany(usize, usize),
+    Removed,
+}
+
+struct Change {
+    step: usize,
+    at: Addr,
+    owner: String,
+    what: What,
+}
+
+fn changes(d: &Dump, steps: &[(String, &Program)]) -> Vec<Change> {
+    let mut out = Vec::new();
+    for (step, pair) in steps.windows(2).enumerate() {
+        let (old, new) = (pair[0].1, pair[1].1);
+        let names = Names::new(new);
+        for b in new.blocks.iter().filter(|b| d.shows(b.addr)) {
+            let was = old.blocks.iter().find(|o| o.addr == b.addr);
+            if was == Some(b) {
+                continue;
+            }
+            let (a, z) = (
+                was.map(|o| lines(old, o)).unwrap_or_default(),
+                lines(new, b),
+            );
+            let what = if a.len() * z.len() > MOST {
+                What::TooMany(a.len(), z.len())
+            } else {
+                What::Diff(diff(&a, &z))
+            };
+            out.push(Change {
+                step: step + 1,
+                at: b.addr,
+                owner: names.owner(b.addr).0.to_string(),
+                what,
+            });
+        }
+        for o in old.blocks.iter().filter(|o| d.shows(o.addr)) {
+            if !new.blocks.iter().any(|b| b.addr == o.addr) {
+                out.push(Change {
+                    step: step + 1,
+                    at: o.addr,
+                    owner: String::new(),
+                    what: What::Removed,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Each step's name, op count, block count and changed blocks as a JSON array.
 pub(crate) fn json(d: &Dump) -> String {
-    let rows: Vec<String> = (steps(d).iter())
-        .map(|(name, p)| {
+    use crate::json::quote;
+    let steps = steps(d);
+    let changes = changes(d, &steps);
+    let rows: Vec<String> = (steps.iter().enumerate())
+        .map(|(i, (name, p))| {
+            let mine: Vec<String> = (changes.iter().filter(|c| c.step == i))
+                .map(|c| {
+                    let what = match &c.what {
+                        What::Removed => "\"removed\":true".to_string(),
+                        What::TooMany(a, z) => format!("\"before\":{a},\"after\":{z}"),
+                        What::Diff(lines) => {
+                            let lines: Vec<String> = (lines.iter())
+                                .filter(|(mark, _)| *mark != ' ')
+                                .map(|(mark, op)| {
+                                    format!("{{\"mark\":\"{mark}\",\"op\":{}}}", quote(op))
+                                })
+                                .collect();
+                            format!("\"diff\":[{}]", lines.join(","))
+                        }
+                    };
+                    format!(
+                        "{{\"block\":\"0x{:08x}\",\"label\":{},{what}}}",
+                        c.at,
+                        quote(&c.owner)
+                    )
+                })
+                .collect();
             format!(
-                "{{\"pass\":{},\"ops\":{},\"blocks\":{}}}",
-                crate::json::quote(name),
+                "{{\"pass\":{},\"ops\":{},\"blocks\":{},\"changes\":[{}]}}",
+                quote(name),
                 lasm_codegen::op_count(p),
-                p.blocks.len()
+                p.blocks.len(),
+                mine.join(",")
             )
         })
         .collect();
@@ -97,60 +176,42 @@ pub(crate) fn passes(d: &Dump) -> String {
         let ops = lasm_codegen::op_count(program) as i64;
         let change = before.map(|b| delta(ops - b)).unwrap_or_default();
         let row = format!(
-            "  {name:width$}  {ops:>6} ops  {:>5} blocks  {change}",
-            program.blocks.len()
+            "  {name:width$}  {ops:>6} {:3}  {:>5} {:6}  {change}",
+            super::noun(ops as usize, "op"),
+            program.blocks.len(),
+            super::noun(program.blocks.len(), "block"),
         );
         let _ = writeln!(out, "{}", row.trim_end());
         before = Some(ops);
     }
-    for pair in steps.windows(2) {
-        let ((_, old), (name, new)) = (&pair[0], &pair[1]);
-        let names = Names::new(new);
-        for b in new.blocks.iter().filter(|b| d.shows(b.addr)) {
-            let was = old.blocks.iter().find(|o| o.addr == b.addr);
-            if was == Some(b) {
-                continue;
-            }
-            let (a, z) = (
-                was.map(|o| lines(old, o)).unwrap_or_default(),
-                lines(new, b),
-            );
-            let owner = names.owner(b.addr).0;
-            let _ = writeln!(
-                out,
-                "\n{} changed {owner} (block 0x{:08x})",
-                d.paint(super::BOLD, name),
-                b.addr
-            );
-            if a.len() * z.len() > MOST {
+    for c in changes(d, &steps) {
+        let name = d.paint(super::BOLD, &steps[c.step].0);
+        match c.what {
+            What::Removed => {
                 let _ = writeln!(
                     out,
-                    "  {} ops became {}, too many to compare",
-                    a.len(),
-                    z.len()
+                    "\n{name} removed block 0x{:08x}, joined into the one before",
+                    c.at
                 );
-                continue;
             }
-            for (mark, line) in diff(&a, &z) {
-                match mark {
-                    ' ' => {}
-                    '-' => {
-                        let _ = writeln!(out, "  {}", d.paint(super::DIM, &format!("− {line}")));
-                    }
-                    _ => {
-                        let _ = writeln!(out, "  + {line}");
+            What::TooMany(a, z) => {
+                let _ = writeln!(out, "\n{name} changed {} (block 0x{:08x})", c.owner, c.at);
+                let _ = writeln!(out, "  {a} ops became {z}, too many to compare");
+            }
+            What::Diff(lines) => {
+                let _ = writeln!(out, "\n{name} changed {} (block 0x{:08x})", c.owner, c.at);
+                for (mark, line) in lines {
+                    match mark {
+                        ' ' => {}
+                        '-' => {
+                            let _ =
+                                writeln!(out, "  {}", d.paint(super::DIM, &format!("− {line}")));
+                        }
+                        _ => {
+                            let _ = writeln!(out, "  + {line}");
+                        }
                     }
                 }
-            }
-        }
-        for o in old.blocks.iter().filter(|o| d.shows(o.addr)) {
-            if !new.blocks.iter().any(|b| b.addr == o.addr) {
-                let _ = writeln!(
-                    out,
-                    "\n{} removed block 0x{:08x}, joined into the one before",
-                    d.paint(super::BOLD, name),
-                    o.addr
-                );
             }
         }
     }
@@ -174,6 +235,22 @@ mod tests {
         d.lowered = &lowered;
         d.passes = &steps;
         insta::assert_snapshot!(passes(&d));
+    }
+
+    #[test]
+    fn json_carries_each_pass_changes() {
+        let lowered = lasm_x86::compile(FIB).unwrap();
+        let mut program = lowered.clone();
+        let mut steps = Vec::new();
+        lasm_ir::opt::run_observed(&mut program, &mut |name, p| {
+            steps.push((name.to_string(), p.clone()))
+        });
+        let mut d = dump(&program);
+        d.lowered = &lowered;
+        d.passes = &steps;
+        let out = json(&d);
+        assert!(out.contains("\"changes\":[{\"block\":\"0x"), "{out}");
+        assert!(out.contains("{\"mark\":\"+\",\"op\":"), "{out}");
     }
 
     #[test]

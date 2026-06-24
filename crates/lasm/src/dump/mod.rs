@@ -60,15 +60,25 @@ pub(crate) fn arch_name(arch: Arch) -> &'static str {
     }
 }
 
+pub(crate) fn noun(n: usize, word: &str) -> String {
+    if n == 1 {
+        word.to_string()
+    } else {
+        format!("{word}s")
+    }
+}
+
 pub(crate) fn headline(d: &Dump) -> String {
     let p = d.program;
     let build = if d.optimized { "-O2" } else { "--no-opt" };
+    let (blocks, ops) = (p.blocks.len(), lasm_codegen::op_count(p));
     let stats = format!(
-        " {} · {build} · {} lines → {} blocks → {} Luau ops",
+        " {} · {build} · {} {} → {blocks} {} → {ops} Luau {}",
         arch_name(p.arch),
         d.lines,
-        p.blocks.len(),
-        lasm_codegen::op_count(p)
+        noun(d.lines, "line"),
+        noun(blocks, "block"),
+        noun(ops, "op"),
     );
     format!(
         "{} {}\n",
@@ -86,15 +96,18 @@ pub(crate) fn render(d: &Dump, views: &[View]) -> String {
         headline(d)
     };
     for view in views {
-        out.push('\n');
-        out.push_str(&match view {
+        let text = match view {
             View::Listing => listing::listing(d),
             View::Ir | View::ListingIr => ir::ir(d),
             View::Cfg => cfg::cfg(d),
             View::CfgDot => cfg::dot(d),
             View::Passes => passes::passes(d),
             View::Data => data::data(d),
-        });
+        };
+        if !text.trim().is_empty() {
+            out.push('\n');
+            out.push_str(&text);
+        }
     }
     out
 }
@@ -117,7 +130,10 @@ pub(crate) fn render_json(d: &Dump, views: &[View]) -> String {
             View::Passes => ("passes", passes::json(d)),
             View::Data => ("data", data::json(d)),
         };
-        parts.push(format!("\"{key}\":{value}"));
+        let part = format!("\"{key}\":{value}");
+        if !parts.contains(&part) {
+            parts.push(part);
+        }
     }
     format!(
         "{{\"file\":{},\"arch\":\"{}\",\"views\":{{{}}}}}\n",
@@ -245,6 +261,11 @@ pub(crate) fn prelude(program: &Program, ops: &[Op]) -> bool {
 /// The blocks from `label` up to the next label (a function runs past its local labels), and every block of a loop one of them is in.
 pub(crate) fn select(program: &Program, label: &str) -> Result<HashSet<Addr>, String> {
     let Some(&(start, _)) = program.labels.iter().find(|(_, n)| n == label) else {
+        if program.data_labels.iter().any(|(_, n)| n == label) {
+            return Err(format!(
+                "error: `{label}` is a data label, and --only picks code; `--show data` lists it"
+            ));
+        }
         let names = program.labels.iter().map(|(_, n)| n.as_str());
         let near = lasm_asm::near::nearest(label, names)
             .map(|n| format!("; did you mean `{n}`?"))
@@ -274,6 +295,37 @@ mod tests {
     use super::*;
 
     const REGION: &str = "main:\n    movl $5, %ecx\ntop:\n    decl %ecx\n    jz done\nmid:\n    incl %eax\n    jmp top\ndone:\n    ret\n";
+
+    #[test]
+    fn empty_views_are_left_out() {
+        let program = lasm_riscv::compile("").unwrap();
+        let d = crate::dump::listing::tests::dump(&program);
+        let out = render(&d, &[View::Listing, View::Ir, View::Cfg]);
+        assert_eq!(out, headline(&d));
+    }
+
+    #[test]
+    fn one_of_a_thing_is_singular() {
+        let program = lasm_riscv::compile("main:\n    ret\n").unwrap();
+        let d = crate::dump::listing::tests::dump(&program);
+        let line = headline(&d);
+        assert!(line.contains("→ 1 block →"), "{line}");
+        assert!(!passes::passes(&d).contains("1 blocks"));
+    }
+
+    #[test]
+    fn json_gives_each_view_once_with_its_preamble() {
+        let src = "main:\n    li t0, 3\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+        let mut program = lasm_riscv::compile(src).unwrap();
+        lasm_ir::opt::run(&mut program);
+        let d = crate::dump::listing::tests::dump(&program);
+        let out = render_json(&d, &[View::ListingIr, View::Ir, View::Listing]);
+        assert_eq!(out.matches("\"ir\":[{\"block\"").count(), 1, "{out}");
+        assert!(
+            out.contains("\"preamble\":[\"local pc = start\",\"for turn"),
+            "{out}"
+        );
+    }
 
     #[test]
     fn only_takes_a_label_up_to_the_next_one() {
@@ -313,6 +365,15 @@ mod tests {
             lasm_x86::compile("main:\n    call f\n    ret\n.LFE:\nf:\n    ret\n").unwrap();
         let f = program.labels.iter().find(|(_, n)| n == "f").unwrap().0;
         assert_eq!(Names::new(&program).target(f, lasm_ir::TEXT_BASE), "f");
+    }
+
+    #[test]
+    fn only_a_data_label_says_so() {
+        let program = lasm_x86::compile(".data\nmsg: .long 1\n.text\nmain:\n    ret\n").unwrap();
+        assert_eq!(
+            select(&program, "msg").unwrap_err(),
+            "error: `msg` is a data label, and --only picks code; `--show data` lists it"
+        );
     }
 
     #[test]

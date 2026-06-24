@@ -688,6 +688,12 @@ fn dump_only_shows_one_function_or_names_the_closest() {
         stderr,
         "error: no label `fiv` in the program; did you mean `five`?\n"
     );
+    let ran = run(&["--only", "fiv", "--json"]);
+    assert_eq!(ran.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&ran.stdout),
+        "{\"file\":\"t.s\",\"arch\":\"x86-64\",\"error\":\"no label `fiv` in the program; did you mean `five`?\"}\n"
+    );
 }
 
 #[test]
@@ -707,7 +713,7 @@ fn dump_json_mirrors_the_views() {
         .unwrap();
     assert!(ran.status.success(), "{ran:?}");
     let stdout = String::from_utf8_lossy(&ran.stdout);
-    assert!(stdout.starts_with(r#"{"file":"t.s","arch":"x86-64","views":{"listing":[{"block":"0x80000000","label":"main","reason":"the program starts here","lines":[{"line":5,"text":"movq $3, %rax","luau":["#), "{stdout}");
+    assert!(stdout.starts_with(r#"{"file":"t.s","arch":"x86-64","views":{"listing":[{"block":"0x80000000","label":"main","reason":"the program starts here","preamble":[],"lines":[{"line":5,"text":"movq $3, %rax","luau":["#), "{stdout}");
     for key in [
         r#""ir":["#,
         r#""cfg":["#,

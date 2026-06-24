@@ -2,10 +2,9 @@ use std::fmt::Write;
 
 use lasm_ir::{Addr, Block, Op, Program, Terminator};
 
-use super::listing::{next, reasons};
+use super::listing::{ending, reasons};
 use super::{Dump, Names, sources};
 
-// Each place a block can go to: branch target first, then the fallthrough or jump, then early exits.
 fn targets(b: &Block) -> Vec<Addr> {
     let mut out = match b.term {
         Terminator::Jump(t) | Terminator::Next(t) => vec![t],
@@ -39,9 +38,11 @@ fn lines(program: &Program, b: &Block, dash: &str) -> String {
     }
 }
 
-fn owner(names: &Names, b: &Block) -> String {
+fn owner(program: &Program, names: &Names, b: &Block) -> String {
     if sources(&b.ops).is_empty() {
         "startup".to_string()
+    } else if super::guard(program, &b.ops) {
+        super::GUARD.to_string()
     } else {
         names.owner(b.addr).0.to_string()
     }
@@ -67,11 +68,14 @@ pub(crate) fn rows(d: &Dump) -> Vec<Row> {
                 .iter()
                 .map(|&t| names.target(t, b.addr))
                 .collect();
-            if to.is_empty() {
-                to.push(next(program, &names, b.addr, &b.ops, &b.term));
+            if matches!(
+                b.term,
+                Terminator::JumpIndirect { .. } | Terminator::EndOfText
+            ) {
+                to.push(ending(program, &names, b.addr, &b.ops, &b.term));
             }
             Row {
-                owner: owner(&names, b),
+                owner: owner(program, &names, b),
                 at: b.addr,
                 lines: lines(program, b, "–"),
                 to,
@@ -174,7 +178,7 @@ pub(crate) fn dot(d: &Dump) -> String {
         .collect();
     let mut out = String::from("digraph lasm {\n");
     for b in program.blocks.iter().filter(|b| d.shows(b.addr)) {
-        let label = format!("{}\\n{}", owner(&names, b), lines(program, b, "-"));
+        let label = format!("{}\\n{}", owner(program, &names, b), lines(program, b, "-"));
         let _ = writeln!(out, "  \"0x{:08x}\" [label=\"{label}\"];", b.addr);
     }
     for b in program.blocks.iter().filter(|b| d.shows(b.addr)) {
@@ -207,6 +211,15 @@ mod tests {
     use crate::dump::listing::tests::{FIB, dump};
 
     const LOOP: &str = "main:\n    movl $5, %ecx\n1:\n    decl %ecx\n    jnz 1b\n    ret\n";
+
+    #[test]
+    fn cfg_keeps_the_return_after_an_early_exit() {
+        let src = "main:\n    beqz a0, z\n    li a0, 1\n    ret\nz:\n    li a0, 2\n    ret\n";
+        let mut program = lasm_riscv::compile(src).unwrap();
+        lasm_ir::opt::run(&mut program);
+        let d = crate::dump::listing::tests::dump(&program);
+        assert_eq!(rows(&d)[0].to, ["z", "returns"]);
+    }
 
     #[test]
     fn cfg_with_loop() {

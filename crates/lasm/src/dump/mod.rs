@@ -136,6 +136,7 @@ pub(crate) struct Names {
     starts: Vec<(Addr, String)>,
     exact: HashMap<Addr, String>,
     index: HashMap<Addr, (usize, usize)>,
+    guards: HashSet<Addr>,
 }
 
 impl Names {
@@ -146,22 +147,35 @@ impl Names {
             .collect();
         starts.sort_by_key(|(at, _)| *at);
         starts.dedup_by_key(|(at, _)| *at);
-        let exact = program.labels.iter().rev().cloned().collect();
+        let mut exact: HashMap<Addr, String> = HashMap::new();
+        for (at, name) in &program.labels {
+            match exact.get(at) {
+                Some(have) if !local(have) || local(name) => {}
+                _ => {
+                    exact.insert(*at, name.clone());
+                }
+            }
+        }
         let mut names = Names {
             starts,
             exact,
             index: HashMap::new(),
+            guards: (program.blocks.iter())
+                .filter(|b| guard(program, &b.ops))
+                .map(|b| b.addr)
+                .collect(),
         };
         let mut count: HashMap<Addr, usize> = HashMap::new();
-        let owners: Vec<Addr> = (program.blocks.iter())
-            .map(|b| names.owner(b.addr).1)
+        let blocks: Vec<&lasm_ir::Block> = (program.blocks.iter())
+            .filter(|b| !names.guards.contains(&b.addr))
             .collect();
-        for (b, owner) in program.blocks.iter().zip(&owners) {
+        let owners: Vec<Addr> = blocks.iter().map(|b| names.owner(b.addr).1).collect();
+        for (b, owner) in blocks.iter().zip(&owners) {
             let k = count.entry(*owner).or_default();
             *k += 1;
             names.index.insert(b.addr, (*k, 0));
         }
-        for (b, owner) in program.blocks.iter().zip(&owners) {
+        for (b, owner) in blocks.iter().zip(&owners) {
             names.index.get_mut(&b.addr).unwrap().1 = count[owner];
         }
         names
@@ -189,6 +203,9 @@ impl Names {
             }
             return name.clone();
         }
+        if self.guards.contains(&at) {
+            return GUARD.to_string();
+        }
         let (k, _) = self.place(at);
         if k == 0 {
             return format!("0x{at:08x}");
@@ -211,12 +228,21 @@ pub(crate) fn sources(ops: &[Op]) -> Vec<u32> {
         .collect()
 }
 
+pub(crate) const GUARD: &str = "end of .text";
+
+/// Whether a block is only the guard that stops execution running past the end of the code.
+pub(crate) fn guard(program: &Program, ops: &[Op]) -> bool {
+    let shown = sources(ops);
+    !shown.is_empty()
+        && (shown.iter()).all(|&i| program.sources[i as usize].text == "prelude: end of .text")
+}
+
 /// Whether a block is lasm's code (the prelude, or startup code with no source) rather than the user's.
 pub(crate) fn prelude(program: &Program, ops: &[Op]) -> bool {
     (sources(ops).iter()).all(|&i| program.sources[i as usize].line == 0)
 }
 
-/// The blocks from `label` up to the next label, and every block of a loop one of them is in.
+/// The blocks from `label` up to the next label (a function runs past its local labels), and every block of a loop one of them is in.
 pub(crate) fn select(program: &Program, label: &str) -> Result<HashSet<Addr>, String> {
     let Some(&(start, _)) = program.labels.iter().find(|(_, n)| n == label) else {
         let names = program.labels.iter().map(|(_, n)| n.as_str());
@@ -226,6 +252,7 @@ pub(crate) fn select(program: &Program, label: &str) -> Result<HashSet<Addr>, St
         return Err(format!("error: no label `{label}` in the program{near}"));
     };
     let end = (program.labels.iter())
+        .filter(|(_, n)| local(label) || !local(n))
         .map(|(at, _)| *at)
         .filter(|&at| at > start)
         .min()
@@ -271,6 +298,21 @@ mod tests {
             err,
             "error: no label `mud` in the program; did you mean `mid`?"
         );
+    }
+
+    #[test]
+    fn only_a_function_runs_past_its_local_labels() {
+        let program = lasm_x86::compile(crate::dump::listing::tests::FIB).unwrap();
+        let one = program.labels.iter().find(|(_, n)| n == "1").unwrap().0;
+        assert!(select(&program, "fib").unwrap().contains(&one));
+    }
+
+    #[test]
+    fn a_shared_address_is_named_by_its_function() {
+        let program =
+            lasm_x86::compile("main:\n    call f\n    ret\n.LFE:\nf:\n    ret\n").unwrap();
+        let f = program.labels.iter().find(|(_, n)| n == "f").unwrap().0;
+        assert_eq!(Names::new(&program).target(f, lasm_ir::TEXT_BASE), "f");
     }
 
     #[test]

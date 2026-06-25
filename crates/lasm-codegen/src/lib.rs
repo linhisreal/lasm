@@ -385,6 +385,7 @@ fn debug_table(
         out.push_str("\t\t},\n");
         out.push_str(&debug_names(program));
         out.push_str(&debug_accesses(program));
+        out.push_str(&debug_traps(program));
     }
     let mut shown: Vec<u32> = Vec::new();
     let mut ranges: Vec<(u32, u32)> = Vec::new();
@@ -524,6 +525,98 @@ fn debug_accesses(program: &Program) -> String {
     }
     out.push_str("\t\t},\n");
     out
+}
+
+// The first slot of the register a word belongs to, as the names table keys it; none for a temp.
+fn register(program: &Program, value: &lasm_ir::Value) -> Option<u8> {
+    let lasm_ir::Value::Reg(Reg(slot)) = *value else {
+        return None;
+    };
+    if slot >= 96 {
+        return None;
+    }
+    let base = |n: u8| {
+        let name = &program.slots[n as usize].name;
+        name.rsplit_once('_')
+            .map_or(name.as_str(), |(b, _)| b)
+            .to_string()
+    };
+    let mine = base(slot);
+    let mut first = slot;
+    while first > 0 && base(first - 1) == mine {
+        first -= 1;
+    }
+    Some(first)
+}
+
+fn debug_traps(program: &Program) -> String {
+    let mut divides = String::from("\t\tdivides = {\n");
+    let mut floats = String::from("\t\tfloats = {\n");
+    let mut seen: HashSet<(bool, Addr)> = HashSet::new();
+    for b in &program.blocks {
+        let mut written: HashMap<Reg, u32> = HashMap::new();
+        let (mut line, mut at) = (0, 0);
+        for o in &b.ops {
+            match o {
+                Op::Source(i) => {
+                    if let Some(s) = program.sources.get(*i as usize) {
+                        (line, at) = (s.line, s.addr);
+                    }
+                    continue;
+                }
+                Op::Wide {
+                    op: lasm_ir::WideOp::DivU | lasm_ir::WideOp::DivS,
+                    args,
+                    ..
+                } if seen.insert((true, at)) => {
+                    let mut dividend: Vec<u8> = Vec::new();
+                    for r in args[..4].iter().rev().filter_map(|v| register(program, v)) {
+                        if !dividend.contains(&r) {
+                            dividend.push(r);
+                        }
+                    }
+                    let list: Vec<String> = dividend.iter().map(u8::to_string).collect();
+                    let mut fields = vec![format!("dividend = {{ {} }}", list.join(", "))];
+                    if let Some(r) = register(program, &args[4]) {
+                        fields.push(format!("divisor = {r}"));
+                        if let lasm_ir::Value::Reg(reg) = args[4]
+                            && let Some(&set) = written.get(&reg).filter(|&&l| l > 0)
+                        {
+                            fields.push(format!("set = {set}"));
+                        }
+                    }
+                    let _ = writeln!(
+                        divides,
+                        "\t\t\t[{}] = {{ {} }},",
+                        addr(at),
+                        fields.join(", ")
+                    );
+                }
+                Op::Float { bits, args, .. } if seen.insert((false, at)) => {
+                    let mut regs: Vec<u8> = Vec::new();
+                    for r in args.iter().filter_map(|v| register(program, v)) {
+                        if !regs.contains(&r) {
+                            regs.push(r);
+                        }
+                    }
+                    let list: Vec<String> = regs.iter().map(u8::to_string).collect();
+                    let _ = writeln!(
+                        floats,
+                        "\t\t\t[{}] = {{ bits = {bits}, args = {{ {} }} }},",
+                        addr(at),
+                        list.join(", ")
+                    );
+                }
+                _ => {}
+            }
+            for w in o.writes() {
+                written.insert(w, line);
+            }
+        }
+    }
+    divides.push_str("\t\t},\n");
+    floats.push_str("\t\t},\n");
+    divides + &floats
 }
 
 fn addr(a: u32) -> String {

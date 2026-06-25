@@ -30,11 +30,11 @@ How it got there
   print_u64   line 28   crashed
 
 Registers  nonzero only
-  rax  0x37      55     return value
-  rcx  0x22      34     4th argument
-  rsp  0xffff0          stack
-  rsi  0x1017    4119   2nd argument
-  rdi  0x37      55     1st argument
+  rax  0x37      55          return value
+  rcx  0x22      34          4th argument
+  rsp  0xffff0               stack
+  rsi  0x1017    digits+23   2nd argument
+  rdi  0x37      55          1st argument
 
 532 blocks ran
 

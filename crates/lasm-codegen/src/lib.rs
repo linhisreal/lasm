@@ -386,6 +386,7 @@ fn debug_table(
         out.push_str(&debug_names(program));
         out.push_str(&debug_accesses(program));
         out.push_str(&debug_traps(program));
+        out.push_str(&debug_views(program));
     }
     let mut shown: Vec<u32> = Vec::new();
     let mut ranges: Vec<(u32, u32)> = Vec::new();
@@ -617,6 +618,62 @@ fn debug_traps(program: &Program) -> String {
     divides.push_str("\t\t},\n");
     floats.push_str("\t\t},\n");
     divides + &floats
+}
+
+// The float registers each instruction writes and how to read them; the dump goes by the last one.
+fn debug_views(program: &Program) -> String {
+    let mut out = String::from("\t\tdataLabels = {\n");
+    for (at, name) in &program.data_labels {
+        let _ = writeln!(
+            out,
+            "\t\t\t[{}] = \"{}\",",
+            addr(*at),
+            escape(name.as_bytes())
+        );
+    }
+    out.push_str("\t\t},\n\t\tfloatViews = {\n");
+    for b in &program.blocks {
+        let mut views: Vec<(Addr, u8, &str)> = Vec::new();
+        let (mut at, mut kind, mut slots) = (0, None, Vec::new());
+        let mut flush = |at: Addr, kind: Option<&'static str>, slots: &mut Vec<u8>| {
+            if let Some(kind) = kind {
+                for &slot in slots.iter() {
+                    views.push((at, slot, kind));
+                }
+            }
+            slots.clear();
+        };
+        for o in &b.ops {
+            match o {
+                Op::Source(i) => {
+                    flush(at, kind.take(), &mut slots);
+                    at = program.sources.get(*i as usize).map_or(at, |s| s.addr);
+                    continue;
+                }
+                Op::Float { bits: 64, .. } => kind = Some("f64"),
+                Op::Float { bits: 32, .. } => kind = Some("f32"),
+                Op::Simd { .. } => kind = Some("int"),
+                _ => {}
+            }
+            for r in o.writes() {
+                if let Some(slot) = register(program, &lasm_ir::Value::Reg(r))
+                    && slot >= 32
+                    && !slots.contains(&slot)
+                {
+                    slots.push(slot);
+                }
+            }
+        }
+        flush(at, kind, &mut slots);
+        if !views.is_empty() {
+            let list: Vec<String> = (views.iter())
+                .map(|(at, slot, kind)| format!("{{ {}, {slot}, \"{kind}\" }}", addr(*at)))
+                .collect();
+            let _ = writeln!(out, "\t\t\t[{}] = {{ {} }},", addr(b.addr), list.join(", "));
+        }
+    }
+    out.push_str("\t\t},\n");
+    out
 }
 
 fn addr(a: u32) -> String {

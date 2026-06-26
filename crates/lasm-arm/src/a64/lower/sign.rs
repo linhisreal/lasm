@@ -215,8 +215,7 @@ impl Lowerer<'_> {
         } else {
             format!("x{}", g.n)
         };
-        let message =
-            format!("lasm: `{name}` found a wrong signature on the pointer in {register}");
+        let message = format!("`{name}` found a wrong signature on the pointer in {register}");
         self.extra = Some(Block {
             addr: trap,
             ops: vec![Op::Trap(message)],

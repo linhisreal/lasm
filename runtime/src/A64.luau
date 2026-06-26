@@ -735,7 +735,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		elseif not reads then
 			return nil
 		end
-		local fixed = ({ [0x5801] = 0x8444C004, [0x5807] = 0x10, [0x5F00] = 1000000 })[name]
+		local fixed = ({ [0x5801] = 0x8444C004, [0x5807] = 4, [0x5F00] = 1000000 })[name]
 		if fixed then
 			return put(n, constant(fixed, 0))
 		elseif name == 0x5F02 or name == 0x5F01 then

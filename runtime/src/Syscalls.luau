@@ -1,5 +1,6 @@
 --!strict
 local Int32 = require("./Int32")
+local Tags = require("./Tags")
 
 --- A syscall implementation. `args` holds the six argument registers as 32-bit values; only
 --- the ones the syscall takes are current, since RISC-V programs sync just those.
@@ -18,6 +19,8 @@ export type SyscallOptions = {
 	store: (addr: number, size: number) -> number,
 	-- Called when the program sets whether it may write to a part of its memory.
 	protect: ((addr: number, size: number, write: boolean) -> ())?,
+	-- Memory tags, in a program that uses them.
+	tags: Tags.Tags?,
 	-- Where memory the program doesn't use starts, and where its stack has come down to.
 	free: number?,
 	stack: (() -> number)?,
@@ -34,6 +37,7 @@ type Abi = {
 	exits: { number },
 	map: number?,
 	protect: number?,
+	control: number?,
 	-- munmap and cacheflush, which have nothing to do here.
 	nothing: { number }?,
 }
@@ -42,6 +46,10 @@ local EBADF, ENOMEM, EINVAL = 9, 12, 22
 local PAGE = 4096
 -- PROT_WRITE.
 local WRITE = 2
+-- PROT_MTE.
+local TAGGED = 0x20
+-- PR_SET_TAGGED_ADDR_CTRL and PR_GET_TAGGED_ADDR_CTRL.
+local SET_TAGS, GET_TAGS = 55, 56
 -- What mmap leaves for the stack to grow into.
 local STACK = 0x10000
 
@@ -71,6 +79,7 @@ local ABIS: { [string]: Abi } = {
 		exits = { 93, 94 },
 		map = 222,
 		protect = 226,
+		control = 167,
 		nothing = { 215 },
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
@@ -115,6 +124,9 @@ local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
 			if options.protect then
 				options.protect(args[1], args[2], bit32.btest(args[3], WRITE))
 			end
+			if options.tags then
+				options.tags.map(args[1], args[2], bit32.btest(args[3], TAGGED), false)
+			end
 			return true, 0
 		end
 	end
@@ -133,7 +145,22 @@ local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
 				return true, -ENOMEM % 4294967296
 			end
 			free += size
+			if options.tags then
+				options.tags.map(free - size, size, bit32.btest(args[3], TAGGED), true)
+			end
 			return true, free - size
+		end
+	end
+	local tags = options.tags
+	if abi.control and tags then
+		handlers[abi.control] = function(args: { number }): (boolean, number?)
+			if args[1] == SET_TAGS then
+				tags.control(args[2])
+				return true, 0
+			elseif args[1] == GET_TAGS then
+				return true, tags.control()
+			end
+			return true, -EINVAL % 4294967296
 		end
 	end
 	return handlers

@@ -14,6 +14,7 @@ mod saturate;
 mod sign;
 pub(crate) mod status;
 mod syscalls;
+mod tags;
 mod vector;
 
 use std::collections::{HashMap, HashSet};
@@ -152,6 +153,7 @@ pub fn lower(
         && (items[..user.min(items.len())].iter())
             .any(|i| crate::a32::sets_thumb(&i.kind) == Some(true));
     let tracks = status::tracks(items);
+    let tagged = isa == Isa::A64 && tags::uses(items);
     let (sees_ge, sees_q) = match isa {
         Isa::A32 if plan.rewrites => (true, true),
         Isa::A32 => crate::a32::dsp::sees(items),
@@ -199,7 +201,7 @@ pub fn lower(
                         }
                         if crate::a32::native::is_data(name) {
                             if falls {
-                                let message = "lasm: ran into data in .text".to_string();
+                                let message = "ran into data in .text".to_string();
                                 builder.split(pc);
                                 builder.push(
                                     pc,
@@ -262,6 +264,9 @@ pub fn lower(
                         Isa::A64 => lowerer.instr(mnemonic, operands),
                         Isa::A32 => lowerer.a32(mnemonic, operands),
                     };
+                    if tagged {
+                        lowerer.check_tags(mnemonic, operands);
+                    }
                     // The runtime looks up what a jump through a register leads to.
                     if plan.rewrites && matches!(lowered, Ok(None)) && synchronizes(instr, isa) {
                         let base = lowerer.value_reg(Value::Imm(lowerer.next));

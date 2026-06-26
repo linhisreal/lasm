@@ -257,6 +257,43 @@ fn number(o: &Operand) -> Option<u32> {
     }
 }
 
+/// The encoding of `ldr x0` from there, with the hint for its register and `opc` 2.
+fn prefetch(ops: &[Operand], at: &At) -> Option<u32> {
+    let hint = match ops.first()? {
+        Operand::Sym(name, 0) => {
+            let name = name.to_ascii_lowercase();
+            let kind = ["pld", "pli", "pst"]
+                .iter()
+                .position(|k| name.starts_with(k))?;
+            let rest = name[3..].strip_prefix('l')?;
+            let level = rest
+                .get(..1)?
+                .parse::<u32>()
+                .ok()
+                .filter(|l| (1..=3).contains(l))?;
+            let stream = match rest.get(1..)? {
+                "keep" => 0,
+                "strm" => 1,
+                _ => return None,
+            };
+            (kind as u32) << 3 | (level - 1) << 1 | stream
+        }
+        Imm(n) => unsigned(*n, 5)?,
+        _ => return None,
+    };
+    let mut load = ops.to_vec();
+    load[0] = Reg(Gpr { n: 0, wide: true });
+    let code = transfer("ldr", &load, at)?;
+    let literal = code >> 24 == 0x58;
+    Some(
+        hint | if literal {
+            code + 0x8000_0000
+        } else {
+            code + 0x40_0000
+        },
+    )
+}
+
 fn transfer(name: &str, ops: &[Operand], at: &At) -> Option<u32> {
     let rt = ops.first()?;
     let load = name.starts_with("ld");
@@ -476,6 +513,7 @@ fn system_register(name: &str) -> Option<u32> {
     // op1, CRn, CRm and op2 of the ones user code can name.
     let (n, m, op2) = match name.to_ascii_lowercase().as_str() {
         "nzcv" => (4, 2, 0),
+        "tco" => (4, 2, 7),
         "fpcr" => (4, 4, 0),
         "fpsr" => (4, 4, 1),
         "ctr_el0" => (0, 0, 1),
@@ -700,10 +738,18 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
                 ("dc", "cvau") => 0x7B20,
                 ("dc", "cvap") => 0x7C20,
                 ("dc", "civac") => 0x7E20,
+                ("dc", "zva") => 0x7420,
+                ("dc", "gva") => 0x7460,
+                ("dc", "gzva") => 0x7480,
                 ("ic", "ivau") => 0x7520,
                 _ => return None,
             };
             Some(0xD50B_0000 | op | x(t))
+        }
+        "msr" if matches!(ops, [Operand::Sym(name, 0), Imm(_)] if name.eq_ignore_ascii_case("tco")) =>
+        {
+            let Imm(by) = ops[1] else { return None };
+            Some(0xD503_409F | unsigned(by, 4)? << 8)
         }
         "mrs" | "msr" => {
             let (t, register, read) = match ops {
@@ -717,6 +763,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         | "ldursb" | "ldursh" | "ldursw" | "str" | "strb" | "strh" | "stur" | "sturb" | "sturh" => {
             transfer(name, ops, at)
         }
+        "prfm" | "prfum" => prefetch(ops, at),
         "ldp" | "stp" | "ldnp" | "stnp" | "ldpsw" => pair(name, ops),
         _ => (hint(name, ops).or_else(|| extension::general(name, ops)))
             .or_else(|| atomic(name, ops)),

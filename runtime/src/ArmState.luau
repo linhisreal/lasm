@@ -1,5 +1,6 @@
 --!strict
 local Int32 = require("./Int32")
+local Tags = require("./Tags")
 
 local TWO_32 = 4294967296
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
@@ -18,6 +19,8 @@ export type Cpu = {
 	simd: any,
 	sys: () -> boolean,
 	clock: () -> (number, number),
+	-- In a program that uses memory tags.
+	tags: Tags.Tags?,
 }
 
 local ArmState = {

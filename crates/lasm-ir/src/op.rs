@@ -1,4 +1,4 @@
-use crate::{Addr, FloatOp, SimdOp, WideOp};
+use crate::{Addr, FloatOp, SimdOp, TagOp, WideOp};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Reg(pub u8);
@@ -113,6 +113,12 @@ pub enum Op {
         dst: Vec<Reg>,
         args: Vec<Value>,
     },
+    /// Memory tags, kept by the runtime's `Tags` module. See [`TagOp`].
+    Tag {
+        op: TagOp,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
     Trap(String),
     /// Microseconds since the program started, as `[lo, hi]`, from `rt.clock()`.
     Clock {
@@ -182,7 +188,10 @@ impl Op {
                 otherwise,
                 ..
             } => regs(&[*a, *b, *then, *otherwise]),
-            Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => regs(args),
+            Op::Wide { args, .. }
+            | Op::Float { args, .. }
+            | Op::Simd { args, .. }
+            | Op::Tag { args, .. } => regs(args),
             Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => Vec::new(),
         }
     }
@@ -199,6 +208,7 @@ impl Op {
             Op::Wide { dst, .. }
             | Op::Float { dst, .. }
             | Op::Simd { dst, .. }
+            | Op::Tag { dst, .. }
             | Op::Clock { dst } => dst.clone(),
             Op::Store { .. } | Op::Trap(_) | Op::Exit { .. } | Op::Source(_) => Vec::new(),
         }

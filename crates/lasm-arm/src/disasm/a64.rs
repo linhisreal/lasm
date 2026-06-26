@@ -128,6 +128,7 @@ fn system(code: u32) -> Option<String> {
         0xD503_30BF => return Some(format!("dmb #{field}")),
         0xD503_309F => return Some(format!("dsb #{field}")),
         0xD503_30DF => return Some("isb".into()),
+        0xD503_409F => return Some(format!("msr tco, #{field}")),
         0xD503_305F => return Some("clrex".into()),
         _ => {}
     }
@@ -140,6 +141,9 @@ fn system(code: u32) -> Option<String> {
         0xD50B_7B20 => return Some(format!("dc cvau, {t}")),
         0xD50B_7C20 => return Some(format!("dc cvap, {t}")),
         0xD50B_7E20 => return Some(format!("dc civac, {t}")),
+        0xD50B_7420 => return Some(format!("dc zva, {t}")),
+        0xD50B_7460 => return Some(format!("dc gva, {t}")),
+        0xD50B_7480 => return Some(format!("dc gzva, {t}")),
         0xD50B_7520 => return Some(format!("ic ivau, {t}")),
         _ => {}
     }
@@ -147,6 +151,7 @@ fn system(code: u32) -> Option<String> {
         0xB_0020 => "ctr_el0",
         0xB_00E0 => "dczid_el0",
         0xB_4200 => "nzcv",
+        0xB_42E0 => "tco",
         0xB_4400 => "fpcr",
         0xB_4420 => "fpsr",
         0xB_D040 => "tpidr_el0",
@@ -311,6 +316,82 @@ fn register(code: u32, wide: bool) -> Option<String> {
     })
 }
 
+/// The instructions that make and store memory tags.
+fn tags(code: u32) -> Option<String> {
+    let [t, n] = [0, 5].map(|at| bits(code, at, 5));
+    if code & 0xBFC0_C000 == 0x9180_0000 {
+        let name = if bits(code, 30, 1) == 1 {
+            "subg"
+        } else {
+            "addg"
+        };
+        let (by, tag) = (bits(code, 16, 6) * 16, bits(code, 10, 4));
+        return Some(format!(
+            "{name} {}, {}, #{by}, #{tag}",
+            base(t, true),
+            base(n, true)
+        ));
+    }
+    let (m, op) = (bits(code, 16, 5), bits(code, 10, 6));
+    match (code >> 21, op) {
+        (0x4D6, 4) => {
+            let m = reg(m, true);
+            return Some(format!("irg {}, {}, {m}", base(t, true), base(n, true)));
+        }
+        (0x4D6, 5) => {
+            return Some(format!(
+                "gmi {}, {}, {}",
+                reg(t, true),
+                base(n, true),
+                reg(m, true)
+            ));
+        }
+        (0x4D6 | 0x5D6, 0) => {
+            let name = if bits(code, 29, 1) == 1 {
+                "subps"
+            } else {
+                "subp"
+            };
+            return Some(format!(
+                "{name} {}, {}, {}",
+                reg(t, true),
+                base(n, true),
+                base(m, true)
+            ));
+        }
+        _ => {}
+    }
+    let place = |mode: u32, by: i64| {
+        let n = base(n, true);
+        match mode {
+            1 => format!("[{n}], #{by}"),
+            2 => format!("[{n}, #{by}]"),
+            _ => format!("[{n}, #{by}]!"),
+        }
+    };
+    if code & 0xFE40_0000 == 0x6800_0000 && bits(code, 23, 2) != 0 {
+        let at = place(bits(code, 23, 2), sign(bits(code, 15, 7), 7) * 16);
+        return Some(format!(
+            "stgp {}, {}, {at}",
+            reg(t, true),
+            reg(bits(code, 10, 5), true)
+        ));
+    }
+    if code & 0xFF20_0000 != 0xD920_0000 {
+        return None;
+    }
+    let (op, mode) = (bits(code, 22, 2), bits(code, 10, 2));
+    let by = sign(bits(code, 12, 9), 9) * 16;
+    match (mode, op) {
+        (0, 1) => Some(format!("ldg {}, {}", reg(t, true), place(2, by))),
+        (0, _) => None,
+        _ => {
+            let name = ["stg", "stzg", "st2g", "stz2g"][op as usize];
+            Some(format!("{name} {}, {}", base(t, true), place(mode, by)))
+        }
+    }
+}
+
 /// The three parts of a memory copy or fill.
 fn copy(code: u32) -> Option<String> {
     if bits(code, 21, 1) == 1 || bits(code, 10, 2) != 1 {
@@ -321,9 +402,10 @@ fn copy(code: u32) -> Option<String> {
     let part = |stage: u32| ["p", "m", "e"].get(stage as usize);
     let forward = bits(code, 26, 1) == 0;
     if stage == 3 {
-        let part = part(hint >> 2).filter(|_| forward)?;
+        let kind = if forward { "set" } else { "setg" };
+        let part = part(hint >> 2)?;
         let hint = ["", "t", "n", "tn"][hint as usize & 3];
-        return Some(format!("set{part}{hint} [{d}]!, {n}!, {s}"));
+        return Some(format!("{kind}{part}{hint} [{d}]!, {n}!, {s}"));
     }
     let name = if forward { "cpyf" } else { "cpy" };
     let hint = HINTS[hint as usize];
@@ -353,6 +435,16 @@ fn accessed(code: u32) -> Option<(bool, String, String)> {
 }
 
 fn single(code: u32) -> Option<String> {
+    let indexed = bits(code, 24, 1) == 0 && bits(code, 21, 1) == 1;
+    if code & 0xFEC0_0000 == 0xF880_0000 && (!indexed || bits(code, 10, 2) == 2) {
+        let load = single(code - 0x40_0000)?;
+        let (name, rest) = load.split_once(' ')?;
+        let name = if name == "ldur" { "prfum" } else { "prfm" };
+        let (_, place) = rest
+            .split_once(',')
+            .filter(|_| name == "prfum" || load.starts_with("ldr "))?;
+        return Some(format!("{name} #{},{place}", bits(code, 0, 5)));
+    }
     let n = base(bits(code, 5, 5), true);
     let near = sign(bits(code, 12, 9), 9);
     if bits(code, 24, 1) == 0 && bits(code, 21, 1) == 1 && bits(code, 10, 2) == 0 {
@@ -512,6 +604,9 @@ pub(super) fn decode(code: u32) -> Option<String> {
     let wide = code >> 31 == 1;
     if code < 0x1_0000 {
         return Some(format!("udf #{code}"));
+    }
+    if let Some(text) = tags(code) {
+        return Some(text);
     }
     match bits(code, 24, 5) {
         0x10..=0x13 => immediate(code, wide),

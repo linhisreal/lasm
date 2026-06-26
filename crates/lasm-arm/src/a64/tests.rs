@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use lasm_ir::Program;
+use lasm_ir::{Op, Program, TagOp};
 
 use crate::interp::Run;
 
@@ -432,6 +432,8 @@ fn programs() {
                     | "status"
                     | "half"
                     | "bf16"
+                    | "memory_tags"
+                    | "tags_code"
                     | "halves"
                     | "fmlal"
                     | "fmlal_control"
@@ -957,4 +959,28 @@ fn pointers_with_a_wrong_signature_trap() {
         let error = run(body).unwrap_err();
         assert!(error.contains(at), "{body}: {error}");
     }
+}
+
+#[test]
+fn accesses_check_their_tag_in_programs_that_use_tags() {
+    let checks = |body: &str| {
+        let program = super::compile(&format!("main:\n{body}\n    ret\n")).unwrap();
+        let ops = program.blocks.iter().flat_map(|b| &b.ops);
+        ops.filter(|op| {
+            matches!(
+                op,
+                Op::Tag {
+                    op: TagOp::Check,
+                    ..
+                }
+            )
+        })
+        .count()
+    };
+    assert_eq!(checks("ldr w0, [x1]"), 0);
+    assert_eq!(checks("irg x1, x1\n ldr w0, [x1]"), 1);
+    assert_eq!(checks("irg x1, x1\n ldr w0, [sp, #8]"), 0);
+    assert_eq!(checks("irg x1, x1\n ldr w0, [sp, #8]!"), 1);
+    assert_eq!(checks("irg x1, x1\n ldr w0, [sp, x2]"), 1);
+    assert_eq!(checks("stg x1, [x1]\n stzg x1, [x1, #16]"), 0);
 }

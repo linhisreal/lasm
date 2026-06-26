@@ -16,6 +16,14 @@ pub(crate) enum Kind {
     /// Always upward.
     CopyForward,
     Set,
+    /// Gives the memory the tag of the address too.
+    SetTag,
+}
+
+impl Kind {
+    fn sets(self) -> bool {
+        matches!(self, Kind::Set | Kind::SetTag)
+    }
 }
 
 /// What a mnemonic does, which of the three it is, and the code of its unprivileged and
@@ -25,12 +33,14 @@ pub(crate) fn parse(mnemonic: &str) -> Option<(Kind, u32, u32)> {
         (Kind::CopyForward, rest)
     } else if let Some(rest) = mnemonic.strip_prefix("cpy") {
         (Kind::Copy, rest)
+    } else if let Some(rest) = mnemonic.strip_prefix("setg") {
+        (Kind::SetTag, rest)
     } else {
         (Kind::Set, mnemonic.strip_prefix("set")?)
     };
     let stage = "pme".find(rest.chars().next()?)? as u32;
     let rest = &rest[1..];
-    let hint = if kind == Kind::Set {
+    let hint = if kind.sets() {
         ["", "t", "n", "tn"].iter().position(|s| *s == rest)?
     } else {
         HINTS.iter().position(|s| *s == rest)?
@@ -54,7 +64,7 @@ pub(crate) fn registers(kind: Kind, ops: &[Operand]) -> Option<[&Gpr; 3]> {
         _ => None,
     };
     match (kind, ops) {
-        (Kind::Set, [to, Operand::Writeback(size), Operand::Reg(value)]) => {
+        (Kind::Set | Kind::SetTag, [to, Operand::Writeback(size), Operand::Reg(value)]) => {
             Some([at(to)?, value, size])
         }
         (Kind::Copy | Kind::CopyForward, [to, from, Operand::Writeback(size)]) => {
@@ -71,7 +81,7 @@ impl Lowerer<'_> {
         ops: &[Operand],
     ) -> Result<Option<Terminator>> {
         let Some([to, from, size]) = registers(kind, ops) else {
-            let form = if kind == Kind::Set {
+            let form = if kind.sets() {
                 "expected `[x0]!, x1!, x2`"
             } else {
                 "expected `[x0]!, [x1]!, x2!`"
@@ -79,7 +89,7 @@ impl Lowerer<'_> {
             return Err(self.error_at(0, form));
         };
         let (to, from, size) = (*to, *from, *size);
-        let named = [Some(to), Some(size), (kind != Kind::Set).then_some(from)];
+        let named = [Some(to), Some(size), (!kind.sets()).then_some(from)];
         if named
             .iter()
             .flatten()
@@ -100,6 +110,10 @@ impl Lowerer<'_> {
                     let end = self.add(&at, &[by, ZERO]);
                     self.write(g, &end);
                 }
+            }
+            if kind == Kind::SetTag {
+                let (at, n) = (self.read(to), self.read(size));
+                self.set_tags(at[0], at[1], n[0]);
             }
             self.set_nzcv([down, ZERO, Value::Imm(1), ZERO]);
             return Ok(None);
@@ -133,7 +147,7 @@ impl Lowerer<'_> {
             let at = back.map_or(at, |back| s.bin(BinOp::Add, at, back));
             s.value_reg(at)
         };
-        let words = if kind == Kind::Set {
+        let words = if kind.sets() {
             let byte = self.read(from)[0];
             let byte = self.bin(BinOp::And, byte, Value::Imm(0xFF));
             let all = self.bin(BinOp::Mul, byte, Value::Imm(0x0101_0101));
@@ -151,7 +165,7 @@ impl Lowerer<'_> {
                 size: bytes.min(4),
             });
         }
-        for g in [Some(to), (kind != Kind::Set).then_some(from)]
+        for g in [Some(to), (!kind.sets()).then_some(from)]
             .into_iter()
             .flatten()
         {

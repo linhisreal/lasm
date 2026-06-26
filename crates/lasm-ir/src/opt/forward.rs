@@ -236,7 +236,10 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
             v(src);
             *base = slot(*base, known);
         }
-        Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => {
+        Op::Wide { args, .. }
+        | Op::Float { args, .. }
+        | Op::Simd { args, .. }
+        | Op::Tag { args, .. } => {
             args.iter_mut().for_each(v);
         }
         Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => {}

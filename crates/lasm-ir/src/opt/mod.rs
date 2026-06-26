@@ -91,7 +91,10 @@ fn values(op: &Op) -> Vec<Value> {
             otherwise,
             ..
         } => vec![*a, *b, *then, *otherwise],
-        Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => args.clone(),
+        Op::Wide { args, .. }
+        | Op::Float { args, .. }
+        | Op::Simd { args, .. }
+        | Op::Tag { args, .. } => args.clone(),
         Op::Load { .. } | Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => {
             Vec::new()
         }

@@ -11,6 +11,7 @@ pub(crate) mod neon;
 pub(crate) mod ops;
 mod prelude;
 mod saturate;
+mod sign;
 pub(crate) mod status;
 mod syscalls;
 mod vector;

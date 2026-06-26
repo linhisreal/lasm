@@ -362,7 +362,7 @@ impl Lowerer<'_> {
                 let r = self.simd(op, bits, vec![start, data[0], data[1]], 1);
                 self.write(d, &r);
             }
-            _ => return Ok(signs(mnemonic)),
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -656,7 +656,7 @@ impl Lowerer<'_> {
     }
 }
 
-/// The plain instruction one with a signature or a weaker ordering does the work of here.
+/// The same instruction without its signature check or weaker ordering.
 pub(crate) fn plain(mnemonic: &str) -> &str {
     match mnemonic {
         "retaa" | "retab" => "ret",
@@ -676,17 +676,4 @@ pub(crate) fn plain(mnemonic: &str) -> &str {
         "stlurh" => "sturh",
         _ => mnemonic,
     }
-}
-
-/// Whether this signs or checks a pointer, which here leaves it as it is.
-fn signs(mnemonic: &str) -> bool {
-    let key = |rest: &str| {
-        matches!(
-            rest,
-            "ia" | "ib" | "da" | "db" | "iza" | "izb" | "dza" | "dzb"
-        )
-    };
-    matches!(mnemonic, "xpaci" | "xpacd")
-        || mnemonic.strip_prefix("pac").is_some_and(key)
-        || mnemonic.strip_prefix("aut").is_some_and(key)
 }

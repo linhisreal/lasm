@@ -151,3 +151,5 @@ dac01a23 ctz x3, x17
 6ec3fc41 bfmlalt v1.4s, v2.8h, v3.8h
 0ff3f841 bfmlalb v1.4s, v2.8h, v3.h[7]
 4fedf041 bfmlalt v1.4s, v2.8h, v13.h[2]
+9ac33041 pacga x1, x2, x3
+9adf3134 pacga x20, x9, sp

@@ -20,6 +20,18 @@ fn decodes(file: &str, isa: Isa, thumb: bool, unknown: &[&str]) {
 
 #[test]
 fn a64_codes() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/encodings/a64_ext.txt");
+    let text = std::fs::read_to_string(path).unwrap();
+    for line in text.lines() {
+        let (code, source) = line.split_once(' ').unwrap();
+        let signs = ["pac", "aut", "xpac", "bra", "blra", "reta", "ldra"];
+        let code = u32::from_str_radix(code, 16).unwrap();
+        let known = instruction(code, Isa::A64, false, true).is_some();
+        assert!(
+            known || !signs.iter().any(|s| source.starts_with(s)),
+            "{line}"
+        );
+    }
     decodes("a64", Isa::A64, false, &["adrp"]);
     decodes("a64_v9", Isa::A64, false, &["bf"]);
 }

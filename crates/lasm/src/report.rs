@@ -16,6 +16,7 @@ pub(crate) fn problems(
     arch: &str,
     source: &str,
     problems: &[Diagnostic],
+    ignored: usize,
     color: bool,
 ) -> String {
     let paint = |code: &str, text: &str| {
@@ -77,6 +78,11 @@ pub(crate) fn problems(
             "\n{}",
             paint(DIM, &format!("Stopped after {MAX_PROBLEMS} problems."))
         );
+    }
+    if ignored > 0 {
+        let s = if ignored == 1 { "" } else { "s" };
+        let line = format!("Ignored {ignored} directive{s} that don't change the program.");
+        let _ = writeln!(out, "\n{}", paint(DIM, &line));
     }
     out
 }
@@ -189,24 +195,36 @@ mod tests {
 
     #[test]
     fn two_problems() {
-        insta::assert_snapshot!(problems("fib.s", "x86-64", FIB, &two(), false));
+        insta::assert_snapshot!(problems("fib.s", "x86-64", FIB, &two(), 0, false));
     }
 
     #[test]
     fn two_problems_in_color() {
-        insta::assert_snapshot!(problems("fib.s", "x86-64", FIB, &two(), true));
+        insta::assert_snapshot!(problems("fib.s", "x86-64", FIB, &two(), 0, true));
     }
 
     #[test]
     fn first_line_problem() {
         let one = [Diagnostic::new(1, 1, "expected an instruction")];
-        insta::assert_snapshot!(problems("a.s", "riscv32", "frob a0\nret\n", &one, false));
+        insta::assert_snapshot!(problems("a.s", "riscv32", "frob a0\nret\n", &one, 0, false));
     }
 
     #[test]
     fn prelude_problem() {
         let one = [Diagnostic::new(0, 0, "undefined symbol `x`")];
-        insta::assert_snapshot!(problems("a.s", "riscv32", "ret\n", &one, false));
+        insta::assert_snapshot!(problems("a.s", "riscv32", "ret\n", &one, 0, false));
+    }
+
+    #[test]
+    fn ignored_directives_footer() {
+        let one = [Diagnostic::new(1, 1, "expected an instruction")];
+        let out = problems("a.s", "riscv32", "frob a0\nret\n", &one, 3, false);
+        assert!(
+            out.ends_with("\nIgnored 3 directives that don't change the program.\n"),
+            "{out}"
+        );
+        let out = problems("a.s", "riscv32", "frob a0\nret\n", &one, 0, false);
+        assert!(!out.contains("Ignored"), "{out}");
     }
 
     #[test]

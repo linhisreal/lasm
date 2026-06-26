@@ -339,3 +339,7 @@ impl Ctx<'_> {}
 
 #[cfg(test)]
 mod tests;
+
+pub(crate) fn ignored(items: &[Item]) -> usize {
+    data::DIALECT.ignored_in(items)
+}

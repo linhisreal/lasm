@@ -296,6 +296,37 @@ return {
 		)
 	end,
 
+	crash_debug_names_the_flags_set_first = function()
+		local program = debugFib()
+		local debug = program.debug :: Dump.Debug
+		debug.flags = { 168, { "carry", "zero", "sign", "overflow", "parity" } }
+		local state = debugState()
+		state.regs[168] = 0b00110
+		local text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
+		expect.eq(
+			string.find(
+				text,
+				"  rdi  0x1a6d    6765   1st argument\n  flags  zero, sign set · carry, overflow, parity clear\n",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+		state.regs[168] = 0
+		text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
+		expect.eq(string.find(text, "\n  flags  all clear\n", 1, true) ~= nil, true, text)
+		expect.eq(
+			string.find(
+				Dump.crash(debugFib(), 0x80000054, OUT_OF_BOUNDS, state, 0x100000),
+				"flags",
+				1,
+				true
+			),
+			nil
+		)
+	end,
+
 	crash_debug_without_matching_access_keeps_the_address = function()
 		local trap: Dump.Trap = {
 			kind = "outOfBounds",

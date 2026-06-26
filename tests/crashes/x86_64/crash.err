@@ -35,6 +35,7 @@ Registers  nonzero only
   rsp  0xffff0               stack
   rsi  0x1017    digits+23   2nd argument
   rdi  0x37      55          1st argument
+  flags  all clear
 
 532 blocks ran
 

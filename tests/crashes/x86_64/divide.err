@@ -26,6 +26,7 @@ Registers  nonzero only
   rcx  0x1       1   4th argument
   rdx  0x1       1   3rd argument
   rsp  0xffff8       stack
+  flags  all clear
 
 0 blocks ran
 

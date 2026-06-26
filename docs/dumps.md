@@ -68,6 +68,7 @@ How it got there
 Registers  nonzero only
   rax  0x37      55     return value
   ...
+  flags  zero, parity set · carry, sign, overflow clear
 
 532 blocks ran
 ```
@@ -86,6 +87,7 @@ Why
 ```
 
 - For a float exception, Why shows MXCSR and the operand registers as numbers and bits.
+- On x86-64 the last row is the flags the last flag-setting instruction left, set ones first. A debug build saves them after every such instruction; a normal build doesn't pay for that.
 - An address that went below 0 or past 4 GiB says so; lasm keeps its low 32 bits. A 64-bit x86 register shows all 64 bits.
 - A crash in the prelude also shows the line of yours that called it.
 - The memory bar has 20 cells: `█` for data and the top 64 KiB of stack, `░` for the rest.

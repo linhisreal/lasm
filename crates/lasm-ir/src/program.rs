@@ -57,6 +57,8 @@ pub struct Program {
     pub data_labels: Vec<(Addr, String)>,
     /// The slot holding the exit code when the program returns to address 0.
     pub exit: Reg,
+    /// The slot a debug build keeps the flags in, and each bit's name from bit 0.
+    pub flags: Option<(Reg, &'static [&'static str])>,
 }
 
 /// A source line as a comment shows it: trimmed, with runs of whitespace as one space.

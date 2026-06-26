@@ -46,6 +46,7 @@ pub fn lower(
     items: Vec<Item>,
     src: &str,
     check_addresses: bool,
+    debug: bool,
 ) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
     let items = drop_ignored_sections(items).map_err(one)?;
@@ -67,13 +68,14 @@ pub fn lower(
         let line = lines.get(line as usize - 1).copied().unwrap_or("");
         format!("{prefix}{}", source_text(line))
     };
-    let mut program = emit(&items, &layout, early, &text, check_addresses).map_err(|problems| {
-        let labels = &items[..user.min(items.len())];
-        problems
-            .into_iter()
-            .map(|d| lasm_asm::near::suggest_label(lasm_asm::prelude::locate(d), labels))
-            .collect::<Vec<_>>()
-    })?;
+    let mut program =
+        emit(&items, &layout, early, &text, check_addresses, debug).map_err(|problems| {
+            let labels = &items[..user.min(items.len())];
+            problems
+                .into_iter()
+                .map(|d| lasm_asm::near::suggest_label(lasm_asm::prelude::locate(d), labels))
+                .collect::<Vec<_>>()
+        })?;
     for source in &mut program.sources {
         if source.text.starts_with("prelude: ") {
             source.line = 0;

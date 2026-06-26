@@ -44,6 +44,8 @@ export type Debug = {
 	dataLabels: { [number]: string }?,
 	-- Per block: the instruction, float register and kind ("f64", "f32" or "int") of each write.
 	floatViews: { [number]: { { any } } }?,
+	-- The slot that holds the flags, and each bit's name from bit 0.
+	flags: { any }?,
 }
 
 -- Calls from one caller to one function in a row: the call's line, how many, the first call's
@@ -741,7 +743,20 @@ local function registers(program: Program, state: State, block: number): ({ stri
 			table.insert(floats, { names[slot], view })
 		end
 	end
-	return columns(ints, 2, 3), columns(floats, 2, 3)
+	local rows = columns(ints, 2, 3)
+	local flags = debug.flags
+	if flags then
+		local word, set, clear = state.regs[flags[1]] or 0, {}, {}
+		for bit, name in flags[2] do
+			table.insert(if bit32.btest(word, bit32.lshift(1, bit - 1)) then set else clear, name)
+		end
+		local text = if #set == 0
+			then "all clear"
+			elseif #clear == 0 then "all set"
+			else `{table.concat(set, ", ")} set · {table.concat(clear, ", ")} clear`
+		table.insert(rows, `  flags  {text}`)
+	end
+	return rows, columns(floats, 2, 3)
 end
 
 -- Each call: its name and which argument words it reads, by its number in each arch.

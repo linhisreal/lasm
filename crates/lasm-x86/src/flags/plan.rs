@@ -16,6 +16,7 @@ pub struct Plan {
     pub saved: HashSet<usize>,
     pub saves: HashSet<usize>,
     pub previous: HashMap<usize, Option<usize>>,
+    pub producers: HashSet<usize>,
 }
 
 enum Count {
@@ -105,10 +106,12 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
             match shift_count(item) {
                 Count::Zero => {}
                 Count::Register => {
+                    plan.producers.insert(index);
                     plan.previous.insert(index, current.map(|(p, _)| p));
                     current = Some((index, true));
                 }
                 Count::Other => {
+                    plan.producers.insert(index);
                     if repeated(mnemonic) {
                         plan.previous.insert(index, current.map(|(p, _)| p));
                     }

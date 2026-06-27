@@ -439,6 +439,8 @@ fn programs() {
                     | "fmlal_control"
                     | "extensions"
                     | "made_code"
+                    | "made_flags"
+                    | "patched_pool"
             ) {
                 continue;
             }

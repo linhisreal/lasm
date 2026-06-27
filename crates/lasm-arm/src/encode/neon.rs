@@ -3,7 +3,7 @@
 use super::simd::{Table, find, float_immediate};
 use super::{r, unsigned};
 use crate::a32::decode::Decoded;
-use crate::a64::parser::{Form, Gpr, Offset, Operand, Vreg};
+use crate::a64::parser::{Form, Gpr, Instruction, Offset, Operand, Vreg};
 use Operand::{Float, Imm, Lane, LaneList, List, Mem, Reg, Vector};
 
 const NEON: u32 = 0xF200_0000;
@@ -643,6 +643,31 @@ fn convert(base: &str, types: &[&str], ops: &[Operand]) -> Option<u32> {
                 }
             }
         }
+    })
+}
+
+/// The `vmov` GAS writes for `vldr d0, =value` if there is one.
+pub(crate) fn constant_move(i: &Instruction) -> Option<Instruction> {
+    let rest = i.mnemonic.strip_prefix("vldr")?;
+    let [Vector(d), Operand::Literal(value)] = &i.operands[..] else {
+        return None;
+    };
+    let Imm(n) = *value.as_ref() else { return None };
+    let (number, kind) = if d.bytes() == 4 {
+        (f32::from_bits(n as u32).into(), "f32")
+    } else {
+        (f64::from_bits(n as u64), "f64")
+    };
+    let (kind, value) = if float_immediate(number).is_some() {
+        (kind, Float(number))
+    } else {
+        immediate("vmov", "i64", d, n).filter(|_| d.bytes() == 8)?;
+        ("i64", Imm(n))
+    };
+    let cond = rest.split('.').next()?;
+    Some(Instruction {
+        mnemonic: format!("vmov{cond}.{kind}"),
+        operands: vec![Vector(*d), value],
     })
 }
 

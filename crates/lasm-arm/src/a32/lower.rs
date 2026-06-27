@@ -1011,6 +1011,11 @@ impl Lowerer<'_> {
             match ops.get(1) {
                 Some(Operand::Literal(value)) => {
                     self.count(ops, &[2])?;
+                    if let Some(at) = self.pool {
+                        let base = self.value_reg(Value::Imm(at));
+                        let v = self.load_words(base, 0, 4, false, false)[0];
+                        return Ok(self.result(rt, v));
+                    }
                     let v = match value.as_ref() {
                         Operand::Imm(v) => *v as u32,
                         Operand::Sym(name, offset) => self.symbol(1, name, *offset)?,

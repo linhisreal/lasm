@@ -54,6 +54,8 @@ fn programs() {
                 | "fmlal_control"
                 | "extensions"
                 | "made_code"
+                | "patched_pool"
+                | "patched_pool_thumb"
         ) {
             continue;
         }

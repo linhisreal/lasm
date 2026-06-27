@@ -176,6 +176,8 @@ struct Search<'a> {
     variadic: HashSet<usize>,
     /// Whether the walk came to memory whose stores it doesn't know.
     asked: Cell<bool>,
+    /// Whether it came to memory nothing it knows of writes.
+    lost: Cell<bool>,
 }
 
 /// The name without condition and width, and whether the instruction always runs.
@@ -254,8 +256,7 @@ fn returns(step: &Step) -> bool {
 
 /// Whether the result is a number that no address can be worked out from.
 fn is_number(name: &str) -> bool {
-    let name = name.trim_end_matches('s');
-    name.contains("mul") || name.contains("div") || matches!(name, "clz" | "cls" | "cset" | "mrs")
+    matches!(name, "clz" | "cls" | "cset" | "mrs")
 }
 
 /// Whether this goes to a function by its address.
@@ -401,6 +402,7 @@ pub(crate) fn reads<'a>(
         framed: HashMap::new(),
         variadic: HashSet::new(),
         asked: Cell::new(false),
+        lost: Cell::new(false),
         steps: Vec::new(),
     };
     for (at, line) in lines.iter().enumerate() {
@@ -424,11 +426,12 @@ pub(crate) fn reads<'a>(
     }
     search.steps = steps;
     let mut found = search.found();
+    let mut strays = Vec::new();
     if search.asked.get() {
         (search.framed, search.variadic) = search.framed();
         // The second time also finds the stores through a pointer that was stored itself.
         for _ in 0..2 {
-            search.stores = search.stores();
+            search.stores = search.stores(&mut strays);
             search.stored.clear();
             for (k, store) in search.stores.iter().enumerate() {
                 let home = search.home(store.root);
@@ -436,7 +439,13 @@ pub(crate) fn reads<'a>(
             }
             search.shared.borrow_mut().clear();
         }
+        search.lost.set(false);
         found = search.found();
+        found.extend(search.stored_code(&strays));
+    }
+    // Something stored where it can't tell may be what the program then loads from there.
+    if search.lost.get() && !strays.is_empty() {
+        found.extend(search.taken.iter().map(|name| (name.to_string(), None)));
     }
     found.sort();
     found.dedup();
@@ -558,9 +567,36 @@ impl<'a> Search<'a> {
         None
     }
 
-    /// Where the address of each store and copy starts.
-    fn stores(&self) -> Vec<Store<'a>> {
+    /// The code addresses that the stores at some lines may put in memory.
+    fn stored_code(&self, at: &[usize]) -> Vec<Read> {
+        let mut left = Vec::new();
+        for &at in at {
+            let step = self.steps[at].as_ref();
+            for piece in step
+                .and_then(|s| s.transfer.as_ref())
+                .iter()
+                .flat_map(|t| &t.pieces)
+            {
+                left.push(Todo::Walk(at, piece.place, vec![link(Some(0))]));
+            }
+        }
+        let labels = self
+            .roots(left, false)
+            .into_iter()
+            .filter_map(|(root, _)| match root {
+                Root::Label(name) if self.taken.binary_search(&name).is_ok() => {
+                    Some((name.to_string(), None))
+                }
+                _ => None,
+            });
+        labels.collect()
+    }
+
+    /// Where the address of each store and copy starts. Those that start nowhere known go in
+    /// `strays`.
+    fn stores(&self, strays: &mut Vec<usize>) -> Vec<Store<'a>> {
         let mut out = Vec::new();
+        strays.clear();
         for (at, step) in self.steps.iter().enumerate() {
             let Some(step) = step else { continue };
             let start = match (&step.transfer, copied(step)) {
@@ -591,7 +627,11 @@ impl<'a> Search<'a> {
                     left.push(Todo::Reach(Root::Label(name), vec![link(Some(*by))]));
                 }
             }
-            let roots = self.roots(left, true).into_iter();
+            let roots = self.roots(left, true);
+            if roots.is_empty() {
+                strays.push(at);
+            }
+            let roots = roots.into_iter();
             out.extend(roots.map(|(root, offset)| Store { at, root, offset }));
         }
         out
@@ -664,6 +704,7 @@ impl<'a> Search<'a> {
     /// Goes on from what memory may hold at `root` plus the first number of `chain`.
     fn load(&self, root: Root<'a>, chain: Chain, left: &mut Vec<Todo<'a>>) {
         let offset = chain[0].by;
+        let before = left.len();
         if let Root::Label(name) = root {
             if let Some(symbol) = name.strip_suffix(GOT_SLOT) {
                 let rest = rest(&chain).into_iter();
@@ -706,6 +747,9 @@ impl<'a> Search<'a> {
                     None => {}
                 }
             }
+        }
+        if left.len() == before {
+            self.lost.set(true);
         }
     }
 

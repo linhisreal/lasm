@@ -37,6 +37,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) rewrites: bool,
     /// The address after this instruction.
     pub(crate) next: Addr,
+    /// Where the literal this loads is, if the program may change it.
+    pub(crate) pool: Option<Addr>,
     /// What a call leaves in `lr`.
     pub(crate) link: Addr,
     pub(crate) float_mode: u32,
@@ -81,6 +83,7 @@ impl<'a> Lowerer<'a> {
             odd_links: false,
             rewrites: false,
             next: pc + 4,
+            pool: None,
             link: pc + 4,
             float_mode: 0,
             tracks: false,

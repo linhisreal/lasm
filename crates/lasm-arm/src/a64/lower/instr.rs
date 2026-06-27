@@ -945,6 +945,16 @@ impl Lowerer<'_> {
         vec![lo, hi]
     }
 
+    /// The words of the constant after `=`.
+    pub(crate) fn pooled(&mut self, value: &Operand, wide: bool) -> Result<Words> {
+        if let Some(at) = self.pool {
+            let base = self.value_reg(Value::Imm(at));
+            return Ok(self.load_words(base, 0, if wide { 8 } else { 4 }, false, wide));
+        }
+        let value = self.literal(value)?;
+        Ok(self.imm(value, wide))
+    }
+
     /// The constant after `=`.
     pub(crate) fn literal(&self, value: &Operand) -> Result<i64> {
         match value {
@@ -961,11 +971,16 @@ impl Lowerer<'_> {
             match ops.get(1) {
                 Some(Operand::Literal(value)) => {
                     self.count(ops, &[2])?;
-                    let mut value = self.literal(value)?;
-                    if signed {
-                        value = value as i32 as i64;
-                    }
-                    let words = self.imm(value, rt.wide);
+                    let words = if let Some(at) = self.pool {
+                        let base = self.value_reg(Value::Imm(at));
+                        self.load_words(base, 0, size, signed, rt.wide)
+                    } else {
+                        let mut value = self.literal(value)?;
+                        if signed {
+                            value = value as i32 as i64;
+                        }
+                        self.imm(value, rt.wide)
+                    };
                     self.write(rt, &words);
                     return Ok(());
                 }

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use lasm_ir::{Addr, Program, Reg, SlotKind, Terminator, Value};
+use lasm_ir::{Addr, MAX_SLOTS, Program, Reg, SlotKind, Terminator, Value};
 
 use crate::branch::{Fused, if_then};
 use crate::float::Double;
@@ -13,10 +13,10 @@ pub(crate) struct Emitter {
     pub(crate) uses: Uses,
     pub(crate) names: Vec<String>,
     pub(crate) slots: Vec<String>,
-    pub(crate) local: [bool; 256],
-    pub(crate) temp: [bool; 256],
-    pub(crate) declared: [bool; 256],
-    pub(crate) read: [bool; 256],
+    pub(crate) local: [bool; MAX_SLOTS],
+    pub(crate) temp: [bool; MAX_SLOTS],
+    pub(crate) declared: [bool; MAX_SLOTS],
+    pub(crate) read: [bool; MAX_SLOTS],
     pub(crate) order: Vec<usize>,
     pub(crate) source: Option<String>,
     pub(crate) limit: usize,
@@ -43,7 +43,8 @@ pub(crate) struct Emitter {
 
 impl Emitter {
     pub(crate) fn new(program: &Program, debug: bool) -> Self {
-        let (mut count, mut written, mut read) = ([0usize; 256], [false; 256], [false; 256]);
+        let (mut count, mut written, mut read) =
+            ([0usize; MAX_SLOTS], [false; MAX_SLOTS], [false; MAX_SLOTS]);
         read[program.exit.0 as usize] = true;
         for b in &program.blocks {
             let mut touch = |regs: Vec<Reg>| regs.iter().for_each(|r| count[r.0 as usize] += 1);
@@ -67,8 +68,8 @@ impl Emitter {
                 written[dst.0 as usize] = true;
             }
         }
-        let mut names: Vec<String> = (0..256).map(|n| format!("r[{n}]")).collect();
-        let (mut local, mut temp) = ([false; 256], [false; 256]);
+        let mut names: Vec<String> = (0..MAX_SLOTS).map(|n| format!("r[{n}]")).collect();
+        let (mut local, mut temp) = ([false; MAX_SLOTS], [false; MAX_SLOTS]);
         let mut order: Vec<usize> = Vec::new();
         for (n, slot) in program.slots.iter().enumerate() {
             match slot.kind {
@@ -93,8 +94,8 @@ impl Emitter {
             names,
             local,
             temp,
-            declared: [false; 256],
-            read: [false; 256],
+            declared: [false; MAX_SLOTS],
+            read: [false; MAX_SLOTS],
             order,
             source: None,
             limit: 100,
@@ -171,7 +172,7 @@ impl Emitter {
     }
 
     pub(crate) fn fresh_scope(&mut self) {
-        self.declared = [false; 256];
+        self.declared = [false; MAX_SLOTS];
         self.double_names = self
             .carried
             .iter()

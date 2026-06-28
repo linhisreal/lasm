@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn float_results_stay_doubles_within_a_block() {
     let r = |n| Value::Reg(Reg(n));
-    let f = |op, dst: u8, args: Vec<Value>| Op::Float {
+    let f = |op, dst: u16, args: Vec<Value>| Op::Float {
         op,
         bits: 64,
         dst: vec![Reg(dst), Reg(dst + 1)],
@@ -27,7 +27,7 @@ fn float_results_stay_doubles_within_a_block() {
 #[test]
 fn an_f32_result_read_again_stays_a_double() {
     let r = |n| Value::Reg(Reg(n));
-    let f = |op, dst: u8, args: Vec<Value>| Op::Float {
+    let f = |op, dst: u16, args: Vec<Value>| Op::Float {
         op,
         bits: 32,
         dst: vec![Reg(dst)],
@@ -62,7 +62,7 @@ fn an_f32_result_read_again_stays_a_double() {
 #[test]
 fn an_f32_result_only_a_runtime_call_reads_is_not_read_back() {
     let r = |n| Value::Reg(Reg(n));
-    let f = |dst: u8, args: Vec<Value>| Op::Float {
+    let f = |dst: u16, args: Vec<Value>| Op::Float {
         op: FloatOp::Mul,
         bits: 32,
         dst: vec![Reg(dst)],
@@ -79,7 +79,7 @@ fn an_f32_result_only_a_runtime_call_reads_is_not_read_back() {
 #[test]
 fn an_f32_result_read_inline_after_a_runtime_call_stays_a_double() {
     let r = |n| Value::Reg(Reg(n));
-    let f = |dst: u8, args: Vec<Value>| Op::Float {
+    let f = |dst: u16, args: Vec<Value>| Op::Float {
         op: FloatOp::Mul,
         bits: 32,
         dst: vec![Reg(dst)],

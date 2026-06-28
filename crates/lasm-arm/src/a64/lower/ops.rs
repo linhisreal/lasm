@@ -18,7 +18,7 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) pc: Addr,
     pub(crate) symbols: &'a HashMap<String, Addr>,
     pub(crate) ops: Vec<Op>,
-    next_temp: u8,
+    next_temp: u16,
     /// The flag producer an earlier instruction of this block left for fused readers.
     pub(crate) fusion: Option<Fusion>,
     /// `Some` once this instruction writes the flags, holding what fused readers may use.
@@ -143,12 +143,12 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Where the next temp comes from, for `release`.
-    pub(crate) fn mark(&self) -> u8 {
+    pub(crate) fn mark(&self) -> u16 {
         self.next_temp
     }
 
     /// Hands the temps taken since `mark` out again; nothing may read them after this.
-    pub(crate) fn release(&mut self, mark: u8) {
+    pub(crate) fn release(&mut self, mark: u16) {
         self.next_temp = mark;
     }
 
@@ -226,7 +226,7 @@ impl<'a> Lowerer<'a> {
         let words = if g.wide { 2 } else { 1 };
         match slot(g) {
             None => vec![ZERO; words],
-            Some(lo) => (0..words as u8)
+            Some(lo) => (0..words as u16)
                 .map(|w| Value::Reg(Reg(lo.0 + w)))
                 .collect(),
         }

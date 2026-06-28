@@ -16,7 +16,7 @@ use crate::common::cond::Cond;
 type Result<T> = std::result::Result<T, Diagnostic>;
 
 /// The last `vcmp`'s order, in the slot A64 uses for x0's high word, until `vmrs` reads it.
-pub(crate) const FPSCR: u8 = 1;
+pub(crate) const FPSCR: u16 = 1;
 /// `vmsr` leaves the NZCV it wrote there instead, plus this.
 pub(crate) const WRITTEN: u32 = 4;
 
@@ -676,6 +676,6 @@ impl Lowerer<'_> {
 
     /// The flags as four values, for `mrs`.
     pub(crate) fn nzcv(&self) -> [Value; 4] {
-        std::array::from_fn(|n| Value::Reg(Reg(NZCV + n as u8)))
+        std::array::from_fn(|n| Value::Reg(Reg(NZCV + n as u16)))
     }
 }

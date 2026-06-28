@@ -284,7 +284,7 @@ impl Lowerer<'_> {
             }
             Strings { explicit, mask } => {
                 self.expect_operands(ops, &[3])?;
-                let gpr = |slot: u8| {
+                let gpr = |slot: u16| {
                     Operand::Reg(RegRef {
                         slot,
                         size: 4,

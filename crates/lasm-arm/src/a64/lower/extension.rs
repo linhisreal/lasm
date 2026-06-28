@@ -231,7 +231,7 @@ impl Lowerer<'_> {
         match mnemonic {
             "cfinv" | "axflag" | "xaflag" => {
                 self.count(ops, &[0])?;
-                let [n, z, c, v] = std::array::from_fn(|k| self.flag(k as u8));
+                let [n, z, c, v] = std::array::from_fn(|k| self.flag(k as u16));
                 let one = Value::Imm(1);
                 let flags = match mnemonic {
                     "cfinv" => [n, z, self.bin(BinOp::Xor, c, one), v],
@@ -262,7 +262,7 @@ impl Lowerer<'_> {
                 let flags = std::array::from_fn(|k| {
                     let bit = 3 - k as u32;
                     if which >> bit & 1 == 0 {
-                        return self.flag(k as u8);
+                        return self.flag(k as u16);
                     }
                     let down = self.bin(BinOp::Srl, low, Value::Imm(bit));
                     self.bin(BinOp::And, down, Value::Imm(1))
@@ -381,7 +381,7 @@ impl Lowerer<'_> {
         self.bin(BinOp::And, sum, Value::Imm(0x0F0F_0F0F))
     }
 
-    fn flag(&self, n: u8) -> Value {
+    fn flag(&self, n: u16) -> Value {
         Value::Reg(lasm_ir::Reg(NZCV + n))
     }
 

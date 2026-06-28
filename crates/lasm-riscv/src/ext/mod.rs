@@ -16,11 +16,11 @@ pub use csr::reads_count;
 
 pub const RESERVATION: Reg = Reg(99);
 pub const INSTRET: (Reg, Reg) = (Reg(100), Reg(101));
-pub const FIRST_TEMP: u8 = 102;
+pub const FIRST_TEMP: u16 = 102;
 
 pub struct Emit {
     pub ops: Vec<Op>,
-    next: u8,
+    next: u16,
 }
 
 // How many instructions the assembler makes of this one, before the linker relaxes any.

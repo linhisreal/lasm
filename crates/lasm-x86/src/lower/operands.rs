@@ -68,14 +68,14 @@ impl Lowerer<'_> {
     // Memory is at most 1 GiB, so only base + index * scale can put an access past 4 GiB.
     pub fn check_sum(
         &mut self,
-        base: Option<u8>,
+        base: Option<u16>,
         index: Option<[Value; 2]>,
         shift: u32,
         offset: i32,
         active: Option<Value>,
     ) {
         let near = offset >= -(1 << 30);
-        let words = |slot: u8| [reg(slot), reg(slot + 1)];
+        let words = |slot: u16| [reg(slot), reg(slot + 1)];
         let mut sum = match (base, near) {
             (Some(base), true) => words(base),
             (base, _) => {

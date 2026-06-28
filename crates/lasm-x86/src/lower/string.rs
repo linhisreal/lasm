@@ -135,7 +135,7 @@ impl Lowerer<'_> {
         }))
     }
 
-    fn step(&mut self, slot: u8, size: u8) {
+    fn step(&mut self, slot: u16, size: u8) {
         if !self.direction {
             return self.advance(slot, size as u32);
         }
@@ -146,7 +146,7 @@ impl Lowerer<'_> {
         self.write_reg(gpr(slot, 8), 8, &words);
     }
 
-    fn advance(&mut self, slot: u8, by: u32) {
+    fn advance(&mut self, slot: u16, by: u32) {
         let high = if by == u32::MAX { u32::MAX } else { 0 };
         let words = self.add(
             &[reg(slot), reg(slot + 1)],

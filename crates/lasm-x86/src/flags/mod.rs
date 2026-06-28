@@ -6,7 +6,7 @@ use lasm_ir::{Cond, Value};
 
 pub use plan::analyze;
 
-const SLOTS: u8 = 96;
+const SLOTS: u16 = 96;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {

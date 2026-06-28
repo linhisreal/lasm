@@ -55,7 +55,7 @@ impl Lowerer<'_> {
 
     // Words still to be read from a slot being written are copied first.
     fn put(&mut self, dst: RegRef, from: u8, words: &[Value]) {
-        let targets: Vec<u8> = (0..words.len() as u8)
+        let targets: Vec<u16> = (0..words.len() as u8)
             .map(|i| vector_slot(dst, from + i))
             .collect();
         let words: Vec<Value> = words
@@ -319,7 +319,7 @@ impl Lowerer<'_> {
             "zeroupper" | "zeroall" => {
                 self.expect_operands(ops, &[0])?;
                 let from = if name == "zeroall" { 0 } else { 4 };
-                for n in 0..16u8 {
+                for n in 0..16u16 {
                     let r = RegRef {
                         slot: 32 + 4 * n,
                         size: 32,

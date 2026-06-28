@@ -11,11 +11,11 @@ impl Lowerer<'_> {
         if self.save {
             self.save_flags(a, b, r);
         }
-        let words = [(0u8, a), (2, b), (4, r)];
+        let words = [(0u16, a), (2, b), (4, r)];
         for (offset, values) in words {
             for (i, &value) in values.iter().enumerate() {
                 self.push(Op::Mov {
-                    dst: Reg(SLOTS + offset + i as u8),
+                    dst: Reg(SLOTS + offset + i as u16),
                     src: value,
                 });
             }
@@ -261,7 +261,7 @@ impl Lowerer<'_> {
         };
         let r = (low, sign);
         let top = if size >= 4 { 31 } else { 8 * size as u32 - 1 };
-        for (offset, (one, negative)) in [(0u8, a), (2, b), (4, r)] {
+        for (offset, (one, negative)) in [(0u16, a), (2, b), (4, r)] {
             let negative = self.bin(BinOp::Sll, negative, Value::Imm(top));
             let words = if size == 8 {
                 vec![one, negative]
@@ -270,7 +270,7 @@ impl Lowerer<'_> {
             };
             for (i, word) in words.into_iter().enumerate() {
                 self.push(Op::Mov {
-                    dst: Reg(SLOTS + offset + i as u8),
+                    dst: Reg(SLOTS + offset + i as u16),
                     src: word,
                 });
             }
@@ -280,7 +280,7 @@ impl Lowerer<'_> {
 
     pub fn recorded(&self, kind: Kind, mnemonic: &str, size: u8) -> Flags {
         let words = if size == 8 { 2 } else { 1 };
-        let slots = |offset: u8| -> Vec<Value> {
+        let slots = |offset: u16| -> Vec<Value> {
             (0..words)
                 .map(|i| Value::Reg(Reg(SLOTS + offset + i)))
                 .collect()

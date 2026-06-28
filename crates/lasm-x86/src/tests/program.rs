@@ -12,7 +12,7 @@ fn syscall_lists_abi_registers() {
             _ => None,
         })
         .unwrap();
-    let regs = |s: &[u8]| s.iter().map(|&r| Reg(r)).collect::<Vec<_>>();
+    let regs = |s: &[u16]| s.iter().map(|&r| Reg(r)).collect::<Vec<_>>();
     assert_eq!(
         call.0,
         regs(&[0, 1, 14, 15, 12, 13, 4, 5, 20, 21, 16, 17, 18, 19])

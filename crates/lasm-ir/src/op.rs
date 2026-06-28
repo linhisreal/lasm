@@ -1,7 +1,10 @@
 use crate::{Addr, FloatOp, SimdOp, TagOp, WideOp};
 
+/// Slot numbers are below this.
+pub const MAX_SLOTS: usize = 320;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Reg(pub u8);
+pub struct Reg(pub u16);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Value {

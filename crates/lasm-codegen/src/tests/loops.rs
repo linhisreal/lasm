@@ -105,8 +105,8 @@ fn loop_regions_run_their_blocks_in_one_function() {
 
 #[test]
 fn looped_lines_stay_within_100_columns() {
-    for (dsts, k, n, term) in (2..=4u8)
-        .flat_map(|d| [0u8, 10, 100].map(move |k| (d, k)))
+    for (dsts, k, n, term) in (2..=4u16)
+        .flat_map(|d| [0u16, 10, 100].map(move |k| (d, k)))
         .flat_map(|(d, k)| (2..=8).map(move |n| (d, k, n)))
         .flat_map(|(d, k, n)| [0, 0x8000_0000].map(move |t| (d, k, n, Terminator::Jump(t))))
     {

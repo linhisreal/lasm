@@ -9,14 +9,14 @@ const GPR16: [&str; 8] = ["ax", "cx", "dx", "bx", "sp", "bp", "si", "di"];
 const GPR8: [&str; 8] = ["al", "cl", "dl", "bl", "spl", "bpl", "sil", "dil"];
 const HIGH8: [&str; 4] = ["ah", "ch", "dh", "bh"];
 
-pub const RIP: u8 = 255;
+pub const RIP: u16 = 255;
 
 /// Looks up a register name without its `%`. `rip` comes back with slot `RIP`.
 pub fn register(name: &str) -> Option<RegRef> {
     let name = name.to_ascii_lowercase();
     let reg = |n: usize, size| {
         Some(RegRef {
-            slot: 2 * n as u8,
+            slot: 2 * n as u16,
             size,
             high8: false,
         })
@@ -42,13 +42,15 @@ pub fn register(name: &str) -> Option<RegRef> {
     }
     if let Some(n) = HIGH8.iter().position(|r| *r == name) {
         return Some(RegRef {
-            slot: 2 * n as u8,
+            slot: 2 * n as u16,
             size: 1,
             high8: true,
         });
     }
     for (prefix, size) in [("xmm", 16), ("ymm", 32)] {
-        if let Some(n) = name.strip_prefix(prefix).and_then(|n| n.parse::<u8>().ok())
+        if let Some(n) = name
+            .strip_prefix(prefix)
+            .and_then(|n| n.parse::<u16>().ok())
             && n < 16
         {
             return Some(RegRef {

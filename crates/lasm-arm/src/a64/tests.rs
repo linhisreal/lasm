@@ -47,7 +47,7 @@ fn returns(body: &str) -> u64 {
         let mut words = [0u64; 2];
         for (w, word) in words.iter_mut().enumerate() {
             let mut probe = program.clone();
-            probe.exit = lasm_ir::Reg(w as u8);
+            probe.exit = lasm_ir::Reg(w as u16);
             if optimize {
                 super::optimize(&mut probe);
             }

@@ -18,7 +18,7 @@ const SIGN: u32 = 0x8000_0000;
 const BOXED: Value = Value::Imm(0xFFFF_FFFF);
 
 fn words(f: u8) -> (Reg, Reg) {
-    (Reg(32 + 2 * f), Reg(33 + 2 * f))
+    (Reg(32 + 2 * f as u16), Reg(33 + 2 * f as u16))
 }
 
 fn freg(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<u8, Diagnostic> {

@@ -155,7 +155,7 @@ impl Lowerer<'_> {
                 let (base, offset, writeback) = self.address(ops, 2)?;
                 let words = [self.read(t), self.read(u)].concat();
                 let tag = Gpr {
-                    n: (base.0 / 2),
+                    n: (base.0 / 2) as u8,
                     wide: true,
                 };
                 self.store_tag(tag, base, offset, 16)?;

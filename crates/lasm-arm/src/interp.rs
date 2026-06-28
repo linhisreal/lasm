@@ -15,7 +15,7 @@ pub(crate) struct Run {
 
 /// Where a program keeps its stack pointer and its syscall number, and the calls it makes.
 pub(crate) struct Abi {
-    pub(crate) sp: u8,
+    pub(crate) sp: u16,
     pub(crate) number: usize,
     pub(crate) write: u32,
     pub(crate) exits: &'static [u32],
@@ -343,7 +343,7 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
     let blocks: HashMap<u32, usize> = (program.blocks.iter().enumerate())
         .map(|(i, b)| (b.addr, i))
         .collect();
-    let addr = |r: &[u32], base: u8, offset: i32, size: usize| {
+    let addr = |r: &[u32], base: u16, offset: i32, size: usize| {
         let a = r[base as usize].wrapping_add(offset as u32) as usize;
         if a < DATA_BASE as usize || a + size > MEMORY {
             return Err(format!("memory access at {a:#010x} is out of bounds"));

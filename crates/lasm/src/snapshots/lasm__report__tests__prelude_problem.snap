@@ -1,9 +1,8 @@
 ---
 source: crates/lasm/src/report.rs
-expression: "problems(\"a.s\", \"riscv32\", \"ret\\n\", &one, false)"
+expression: "problems(\"a.s\", \"riscv32\", \"ret\\n\", &one, 0, false)"
 ---
 ✕ a.s didn't build  riscv32 · 1 problem
 
-1. Unknown label
-  in the built-in prelude
-  Undefined symbol `x`.
+error: undefined symbol `x`
+  --> built-in prelude

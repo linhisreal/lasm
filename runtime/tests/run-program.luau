@@ -29,11 +29,13 @@ if not path then
 end
 
 local program = luau.load(fs.readFile(path), { debugName = path })()
+local reported = false
 local ok, result = pcall(Runtime.run, program, {
 	stdout = stdio.write,
 	profile = profile,
 	report = function(text: string)
-		stdio.ewrite(text .. "\n")
+		reported = true
+		stdio.ewrite(text)
 	end,
 	syscalls = if syscalls
 		then function(text: string)
@@ -42,7 +44,9 @@ local ok, result = pcall(Runtime.run, program, {
 		else nil,
 })
 if not ok then
-	stdio.ewrite(`{result}\n`)
+	if not reported then
+		stdio.ewrite(`{result}\n`)
+	end
 	process.exit(1)
 	return
 end

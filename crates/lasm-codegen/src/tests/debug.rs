@@ -141,9 +141,7 @@ fn debug_build_names_the_flag_bits() {
     };
     let x86 = emit(&lasm_x86::compile(TWO_BLOCKS).unwrap(), "f.s", &debug);
     assert!(
-        table(&x86).contains(
-            "flags = { 168, { \"carry\", \"zero\", \"sign\", \"overflow\", \"parity\" } },"
-        ),
+        table(&x86).contains("flags = { 168, { \"CF\", \"ZF\", \"SF\", \"OF\", \"PF\" } },"),
         "{x86}"
     );
     let riscv = emit(

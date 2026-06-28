@@ -1,39 +1,28 @@
 ✕ ring.s crashed  riscv32 · debug build
 
-What happened
-  A word was read below the start of data.
-
-Where
-  line 9, in main
+error: 4-byte read at 0x00000000, below the start of data
+  --> line 9, in main
 
       8 │ blt s1, s0, 1b
   ▶   9 │ lw a0, 0(zero)
      10 │ ret
 
-Why
-  The address is zero:
-
-      0x000000     zero
-    ──────────
-      0x000000     4 KiB below the start of data
+cause
+  address = zero = 0x000000, 4 KiB below the start of data
 
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000
                    ^ data            ^ stack
 
-  Likely fix: a null pointer: zero is 0.
+  hint: zero is 0, a null pointer
 
-How it got there
-  main   line 6   calls f(0)
-  f               ran 40 times, returned 1039
+backtrace
+  main   line 6   f(0)
+  f               returned 1039 (40 calls)
   main   line 9   crashed
 
-Registers  nonzero only
+registers (nonzero)
   ra  0x80000010          return address
   sp  0x100000            stack
   s0  0x28         40
   s1  0x28         40
   a0  0x40f        1039   return value / 1st argument
-
-121 blocks ran
-
-lasm: memory access at 0x00000000 is out of bounds (ring.s:9, main)

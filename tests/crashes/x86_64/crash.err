@@ -1,42 +1,39 @@
 ✕ crash.s crashed  x86-64 · debug build
 
-What happened
-  A byte was written outside memory.
-
-Where
-  line 28, in print_u64
+error: 1-byte write at 0x00201017, past the end of memory (0x00100000)
+  --> line 28, in print_u64
 
      27 │ leaq digits+23(%rip), %rsi
   ▶  28 │ movb $10, 0x200000(%rsi)
      29 │ movq %rdi, %rax
 
-Why
-  The address is 0x200000 + rsi:
+cause
+  address = 0x200000 + rsi
 
-      0x200000     the offset written in the line
-    + 0x001017     rsi, set on line 27
+      0x200000     offset
+    + 0x001017     rsi (set on line 27)
     ──────────
       0x201017     1 MiB past the end of memory
 
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201017
                    ^ data            ^ stack       ^ here
 
-  Likely fix: the offset. rsi already points into data.
+  hint: check the offset; rsi already points into data
 
-How it got there
-  main        line 6    calls fib(10)
-  fib                   ran 177 times, returned 55
-  main        line 8    calls print_u64(55)
+backtrace
+  main        line 6    fib(10)
+  fib                   returned 55 (177 calls)
+  main        line 8    print_u64(55)
   print_u64   line 28   crashed
 
-Registers  nonzero only
+registers (nonzero)
   rax  0x37      55          return value
   rcx  0x22      34          4th argument
   rsp  0xffff0               stack
   rsi  0x1017    digits+23   2nd argument
   rdi  0x37      55          1st argument
-  flags  all clear
+  flags  none set
 
-532 blocks ran
-
-lasm: memory access at 0x00201017 is out of bounds (crash.s:28, print_u64)
+stack
+  rsp+0  0x80000010   return to main after line 8
+  rsp+8  0x0

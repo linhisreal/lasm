@@ -149,7 +149,7 @@ fib  block 1 of 4 · starts here because main calls it
 - ir: the same layout with IR ops, registers by name and temps as `t170`.
 - cfg: blocks by function, each as `address  lines  → targets  kept: reason`, then a Loops section for loops that run as one function or jump back to themselves.
 - cfg-dot: Graphviz input. When it's the only view, the headline is a `//` comment.
-- passes: op and block counts after each pass that changed something, then each changed block as `−` and `+` IR lines.
+- passes: op and block counts after each pass that changed something, with a bar for the op count, then each changed block as a diff: a header with the pass, function, block and `+N −N`, then the `−` and `+` IR lines with their old and new op numbers and two unchanged lines around each change. `⋯` marks lines left out.
 - data: the memory map, a hexdump of .data and .rodata with labels marked under their first byte, and the data symbols with their sizes and the source lines that name them. A size runs to the next label, so it can include padding.
 
 With `--json`, the views come as `{"file","arch","views":{"listing":[…],"ir":[…],"cfg":[…],"cfg-dot":"…","passes":[…],"data":{"memory":[…],"symbols":[…]}}}`, keyed as in the text. `listing-ir` and `ir` give one `"ir"` key. A listing or IR block has `preamble` (code before its first source line), `lines` and `closing` (code after its last, such as a loop's close). A passes row has `changes`, each a block with its `diff` of `{"mark","op"}`, `before`/`after` op counts when too big to compare, or `removed`. A symbol has `lines`, the source lines that name it. An unknown `--only` label prints `{"file","arch","error"}` and exits 1.

@@ -170,7 +170,7 @@ pub(crate) fn passes(d: &Dump) -> String {
         .map(|(n, _)| n.chars().count())
         .max()
         .unwrap_or(0);
-    let mut out = String::from("Passes\n");
+    let mut out = format!("{}\n", d.paint(super::BOLD, "Passes"));
     let mut before = None;
     for (name, program) in &steps {
         let ops = lasm_codegen::op_count(program) as i64;

@@ -161,7 +161,7 @@ pub(crate) fn cfg(d: &Dump) -> String {
         }
     }
     if !loops.is_empty() {
-        out.push_str("Loops\n");
+        out.push_str(&format!("{}\n", d.paint(super::BOLD, "Loops")));
         for line in loops {
             let _ = writeln!(out, "{line}");
         }

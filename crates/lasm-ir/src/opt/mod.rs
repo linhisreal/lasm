@@ -84,6 +84,8 @@ fn values(op: &Op) -> Vec<Value> {
         Op::Mov { src, .. } => vec![*src],
         Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => vec![*a, *b],
         Op::Store { src, .. } => vec![*src],
+        Op::LoadIf { when, .. } => vec![*when],
+        Op::StoreIf { when, src, .. } => vec![*when, *src],
         Op::Select {
             a,
             b,
@@ -95,9 +97,12 @@ fn values(op: &Op) -> Vec<Value> {
         | Op::Float { args, .. }
         | Op::Simd { args, .. }
         | Op::Tag { args, .. } => args.clone(),
-        Op::Load { .. } | Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => {
-            Vec::new()
-        }
+        Op::Load { .. }
+        | Op::Probe { .. }
+        | Op::Syscall { .. }
+        | Op::Trap(_)
+        | Op::Clock { .. }
+        | Op::Source(_) => Vec::new(),
     }
 }
 

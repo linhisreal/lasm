@@ -1,3 +1,5 @@
+mod scalable;
+
 use lasm_ir::Diagnostic;
 
 use super::lexer::{Tok, Token, lex};
@@ -5,6 +7,7 @@ use crate::common::Isa;
 use crate::common::cond::Cond;
 
 pub use lasm_asm::{Arg, Expr};
+pub use scalable::{Preg, Slice, Tile, Use};
 
 pub type Item = lasm_asm::Item<Instruction>;
 pub type ItemKind = lasm_asm::ItemKind<Instruction>;
@@ -94,6 +97,8 @@ pub enum Modifier {
     ShiftReg(Shift, Gpr),
     /// A32 `rrx`: a right rotate by one through the carry flag.
     Rrx,
+    /// SVE `mul #3` on a count of lanes.
+    Mul(u8),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -105,6 +110,10 @@ pub enum Offset {
     Sub(Gpr, Option<Modifier>),
     /// A32 `[r0:64]`: a promise that the address is aligned, in bits.
     Aligned(u16),
+    /// SVE `#1, mul vl`: whole registers, not bytes.
+    Vectors(i64),
+    /// SVE `z1.d, lsl #3`: an index for each lane.
+    Lanes(Vreg, Option<Modifier>),
 }
 
 /// How an instruction names a SIMD and floating-point register.
@@ -116,6 +125,8 @@ pub enum Form {
     Lanes(u8, u8),
     /// `v0.s[1]`: one lane, by its bytes and index.
     Element(u8, u8),
+    /// Every other lane from the first or second, by their bytes: what SVE's `b` and `t` read.
+    Alternate(u8, u8),
 }
 
 /// A SIMD and floating-point register `v0`–`v31` in one of its forms.
@@ -134,6 +145,7 @@ impl Vreg {
         match self.form {
             Form::Scalar(b) | Form::Element(b, _) => b,
             Form::Lanes(count, b) => count * b,
+            Form::Alternate(..) => 16,
         }
     }
 }
@@ -167,6 +179,16 @@ pub enum Operand {
     Writeback(Gpr),
     /// An A32 subtracted post-index register, `-r1`.
     Neg(Gpr),
+    /// An SVE register: `z0.s`, `z0.s[1]` or, as a 16-byte scalar, `z0`. It is `v0`'s own bytes.
+    Scalable(Vreg),
+    /// `{ z0.s - z3.s }`
+    Scalables(Vec<Vreg>),
+    Predicate(Preg),
+    /// `[z0.d, #8]`: an address for each lane.
+    Scattered(Vreg, Offset),
+    Tile(Tile),
+    /// `{ za0.s, za1.s }`, or one slice of a tile.
+    Tiles(Vec<Tile>),
     Str(Vec<u8>),
 }
 
@@ -190,6 +212,7 @@ pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diag
         tokens,
         pos: 0,
         isa,
+        named: false,
     };
     let mut items = Vec::new();
     while parser.pos < tokens.len() {
@@ -209,6 +232,7 @@ pub(crate) fn number(mut tokens: Vec<Token>, isa: Isa) -> Option<i64> {
         tokens: &tokens,
         pos: 0,
         isa,
+        named: false,
     };
     let value = parser.number().ok()?;
     (parser.pos + 1 == tokens.len()).then_some(value)
@@ -421,10 +445,22 @@ const SKIPPED: &[&str] = &[
     "object_arch",
 ];
 
+fn takes_symbol(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic.to_ascii_lowercase().as_str(),
+        "b" | "bl" | "cbz" | "cbnz" | "tbz" | "tbnz" | "adr" | "adrp"
+    ) || mnemonic.starts_with("b.")
+        || mnemonic
+            .strip_prefix('b')
+            .is_some_and(|c| Cond::parse(c).is_some())
+}
+
 struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
     isa: Isa,
+    /// The instruction takes a symbol, so `z0` alone may be one.
+    named: bool,
 }
 
 impl Parser<'_> {
@@ -529,6 +565,7 @@ impl Parser<'_> {
             });
             return Ok(());
         } else {
+            self.named = takes_symbol(&name);
             let (operands, cols) = self.list(Self::operand)?;
             (
                 ItemKind::Instr(Instruction {
@@ -776,6 +813,9 @@ impl Parser<'_> {
             }
             Tok::LBrace => {
                 self.pos += 1;
+                if let Some(list) = self.scalable_list()? {
+                    return Ok(list);
+                }
                 self.register_list()
             }
             Tok::Minus if self.isa == Isa::A32 && self.register_at(1).is_some() => {
@@ -844,6 +884,11 @@ impl Parser<'_> {
                 }
                 if looks_like_register(&name) {
                     return Err(err(&format!("unknown register `{name}`")));
+                }
+                if self.isa == Isa::A64
+                    && let Some(operand) = self.scalable_operand(!self.named)?
+                {
+                    return Ok(operand);
                 }
                 if let Some(modifier) = self.modifier()? {
                     return Ok(Operand::Modifier(modifier));
@@ -1040,6 +1085,11 @@ impl Parser<'_> {
                 return Ok(Some(Modifier::ShiftReg(shift, by)));
             }
         }
+        if self.isa == Isa::A64
+            && let Some(mul) = self.multiplier()?
+        {
+            return Ok(Some(mul));
+        }
         if let Some(shift) = shift_named(&name)
             && amount_follows
         {
@@ -1228,6 +1278,11 @@ impl Parser<'_> {
     }
 
     fn memory(&mut self) -> Result<Operand, Diagnostic> {
+        if self.isa == Isa::A64
+            && let Some(scattered) = self.scattered()?
+        {
+            return Ok(scattered);
+        }
         let base = self
             .register_at(0)
             .ok_or_else(|| self.error("expected a base register"))?;
@@ -1265,7 +1320,13 @@ impl Parser<'_> {
                         Offset::Reg(index, modifier)
                     }
                 }
+                None if self.isa == Isa::A64
+                    && let Some(lanes) = self.scalable_index()? =>
+                {
+                    lanes
+                }
                 None => match self.value()? {
+                    Operand::Imm(n) if self.by_vectors() => Offset::Vectors(n),
                     Operand::Imm(n) => Offset::Imm(n),
                     Operand::Reloc(reloc, sym, offset) => Offset::Reloc(reloc, sym, offset),
                     _ => return Err(self.error("expected an offset")),

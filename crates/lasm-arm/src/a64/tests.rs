@@ -441,6 +441,13 @@ fn programs() {
                     | "made_code"
                     | "made_flags"
                     | "patched_pool"
+                    | "sve"
+                    | "sve_lanes"
+                    | "sve_floats"
+                    | "sve_memory"
+                    | "sme"
+                    | "sme_tiles"
+                    | "sme_products"
             ) {
                 continue;
             }
@@ -985,4 +992,27 @@ fn accesses_check_their_tag_in_programs_that_use_tags() {
     assert_eq!(checks("irg x1, x1\n ldr w0, [sp, #8]!"), 1);
     assert_eq!(checks("irg x1, x1\n ldr w0, [sp, x2]"), 1);
     assert_eq!(checks("stg x1, [x1]\n stzg x1, [x1, #16]"), 0);
+}
+
+#[test]
+fn only_programs_with_scalable_vectors_carry_their_slots() {
+    let names = |src: &str| {
+        let program = super::compile(src).unwrap();
+        let names = program.slots.iter().map(|s| s.name.clone());
+        names.collect::<Vec<_>>()
+    };
+    let has = |src: &str| names(src).iter().any(|n| n == "p0");
+    assert!(has("main: ptrue p0.b\n ret\n"));
+    assert!(!has("main: add v0.4s, v1.4s, v2.4s\n ret\n"));
+}
+
+#[test]
+fn a_program_with_za_has_room_for_it_after_its_data() {
+    let bss = |src: &str| super::compile(src).unwrap().bss_size;
+    let data = ".bss\nx: .skip 20\n";
+    let plain = bss(&format!("main: ptrue p0.b\n ret\n{data}"));
+    let tiles = bss(&format!(
+        "main: smstart\n zero {{za}}\n smstop\n ret\n{data}"
+    ));
+    assert!((256..272).contains(&(tiles - plain)), "{plain} {tiles}");
 }

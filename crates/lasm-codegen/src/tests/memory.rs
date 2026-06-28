@@ -265,3 +265,48 @@ fn a_checked_base_at_offset_zero_is_used_as_is() {
         .replace("]", "");
     assert!(out.contains("s3 = buffer.readu8(m, s2)"), "{out}");
 }
+
+#[test]
+fn conditional_accesses_check_their_address_only_when_they_happen() {
+    let r = |n| Value::Reg(Reg(n));
+    let mut program = lasm_riscv::compile("main:\n    ret\n").unwrap();
+    program.blocks[0].ops = vec![
+        Op::LoadIf {
+            when: r(10),
+            dst: Reg(11),
+            base: Reg(12),
+            offset: 8,
+            size: 2,
+            signed: true,
+        },
+        Op::StoreIf {
+            when: r(10),
+            src: r(11),
+            base: Reg(12),
+            offset: 8,
+            size: 2,
+        },
+        Op::Load {
+            dst: Reg(13),
+            base: Reg(12),
+            offset: 8,
+            size: 2,
+            signed: false,
+        },
+        Op::Probe {
+            dst: Reg(14),
+            base: Reg(12),
+            offset: 4,
+            size: 4,
+        },
+    ];
+    let out = emit(&program, "x.s", &PLAIN);
+    assert_eq!(out.matches("at(r[12], 8, 2)").count(), 3, "{out}");
+    for want in [
+        "if r[10] ~= 0 then bit32.bor(buffer.readi16(m, at(r[12], 8, 2)), 0) else 0",
+        "if r[10] ~= 0 then\n\t\t\t\t\tbuffer.writeu16(m, at(r[12], 8, 2), a1)\n\t\t\t\tend",
+        "r[14] = if span(r[12], 4, 4) then 1 else 0",
+    ] {
+        assert!(out.contains(want), "{want}\n{out}");
+    }
+}

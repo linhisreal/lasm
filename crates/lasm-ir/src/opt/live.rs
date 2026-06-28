@@ -30,9 +30,12 @@ impl Live {
 
 fn removable(op: &Op) -> bool {
     match op {
-        Op::Mov { .. } | Op::Bin { .. } | Op::Set { .. } | Op::Select { .. } | Op::Simd { .. } => {
-            true
-        }
+        Op::Mov { .. }
+        | Op::Bin { .. }
+        | Op::Set { .. }
+        | Op::Select { .. }
+        | Op::Simd { .. }
+        | Op::Probe { .. } => true,
         Op::Wide { op, .. } => !matches!(op, WideOp::DivU | WideOp::DivS),
         Op::Float { op, bits, args, .. } => match args.get(op.operands(*bits)) {
             None => true,

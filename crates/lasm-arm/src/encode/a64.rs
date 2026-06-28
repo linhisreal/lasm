@@ -13,7 +13,7 @@ pub(super) fn sf(g: &Gpr) -> u32 {
 
 pub(super) fn named_cond(o: &Operand) -> Option<u32> {
     match o {
-        Operand::Sym(name, 0) => Cond::parse(&name.to_ascii_lowercase()).map(cond),
+        Operand::Sym(name, 0) => Cond::named(&name.to_ascii_lowercase()).map(cond),
         _ => None,
     }
 }
@@ -545,7 +545,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         _ => None,
     };
     if let Some(c) = name.strip_prefix("b.") {
-        return Some(0x5400_0000 | away(ops.first()?, 19)? << 5 | cond(Cond::parse(c)?));
+        return Some(0x5400_0000 | away(ops.first()?, 19)? << 5 | cond(Cond::named(c)?));
     }
     let plain = name.starts_with("ldr") || name.starts_with("str") || {
         ["ldu", "stu", "ldp", "stp", "ldn", "stn"].contains(&name.get(..3).unwrap_or(""))

@@ -74,7 +74,7 @@ fn long_wide_lines_wrap_like_stylua() {
     };
     let out = emit(&program, "w.s", &PLAIN);
     assert!(
-        out.contains("v4: number =\n\t\t\t\t\t\ti64.divs(r[0], r[4]"),
+        out.contains("w4: number =\n\t\t\t\t\t\ti64.divs(r[0], r[4]"),
         "{out}"
     );
     assert!(out.lines().all(|l| l.replace('\t', "    ").len() <= 100));
@@ -195,7 +195,7 @@ fn temps_are_block_locals() {
         out.contains("\t\t\t\tlocal t3: number\n\t\t\t\tdo\n"),
         "{out}"
     );
-    assert!(out.contains("t2, t3 = v1, v2"), "{out}");
+    assert!(out.contains("t2, t3 = w1, w2"), "{out}");
     assert!(out.contains("\t\t\t\ts0 = t3\n"), "{out}");
     assert!(!out.contains("local t2: number = r[2]"), "{out}");
 }
@@ -221,10 +221,10 @@ fn temps_the_block_never_reads_go_to_underscore() {
     let out = emit(&program, "t.s", &PLAIN);
     assert!(out.contains("\t\t\t\tlocal _ = r[1]\n"), "{out}");
     assert!(
-        out.contains("local v1: number, _v2: number = i64.shl("),
+        out.contains("local w1: number, _w2: number = i64.shl("),
         "{out}"
     );
-    assert!(out.contains("\t\t\t\t\ts0 = v1\n\t\t\t\tend"), "{out}");
+    assert!(out.contains("\t\t\t\t\ts0 = w1\n\t\t\t\tend"), "{out}");
 }
 
 #[test]

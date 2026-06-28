@@ -55,7 +55,13 @@ impl Lowerer<'_> {
         r
     }
 
-    fn kept_within(&mut self, x: &[Value], bits: u32, from_signed: bool, to_signed: bool) -> Value {
+    pub(crate) fn kept_within(
+        &mut self,
+        x: &[Value],
+        bits: u32,
+        from_signed: bool,
+        to_signed: bool,
+    ) -> Value {
         if let [v] = *x {
             if from_signed {
                 let (lo, hi) = range(bits, to_signed);
@@ -332,7 +338,8 @@ impl Lowerer<'_> {
     ) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, out) = self.arranged(ops, 0)?;
-        if !matches!(out.lane, 4 | 8) {
+        // Only SVE doubles bytes.
+        if !matches!(out.lane, 4 | 8) && (out.lane != 2 || self.caught.is_none()) {
             return Err(self.error_at(0, "expected `.4s` or `.2d` lanes"));
         }
         let narrow = out.half();
@@ -344,6 +351,15 @@ impl Lowerer<'_> {
             let x = s.lane(&a, narrow.lane, offset + k, true)[0];
             let y = s.lane(&b, narrow.lane, offset + k, true)[0];
             let lo = s.bin(BinOp::Mul, x, y);
+            if out.lane == 2 {
+                let doubled = s.bin(BinOp::Sll, lo, Value::Imm(1));
+                let doubled = s.clamp(doubled, -0x8000, 0x7FFF);
+                if mnemonic == "sqdmull" {
+                    return vec![doubled];
+                }
+                let z = s.lane(&acc, 2, k, true);
+                return s.bounded_add(mnemonic == "sqdmlal", true, &z, &[doubled], 16);
+            }
             let mut p = vec![lo];
             if out.lane == 8 {
                 p.push(s.bin(BinOp::Mulh, x, y));
@@ -408,34 +424,45 @@ impl Lowerer<'_> {
         let a = self.operand(ops, 1, shape)?;
         let b = self.operand(ops, 2, shape)?;
         let acc = Source::Lanes(whole(d));
-        let bits = shape.bits();
-        let half = Value::Imm(1 << (bits - 2));
         let r = self.build(shape, |s, k| {
             let x = s.lane(&a, shape.lane, k, true)[0];
             let y = s.lane(&b, shape.lane, k, true)[0];
             let z = s.lane(&acc, shape.lane, k, true)[0];
-            let lo = s.bin(BinOp::Mul, x, y);
-            let mut p = vec![lo];
-            if shape.lane == 4 {
-                p.push(s.bin(BinOp::Mulh, x, y));
-            }
-            let mut rounding = vec![ZERO; p.len()];
-            rounding[0] = half;
-            p = if mnemonic == "sqrdmlah" {
-                s.add(&rounding, &p)
-            } else {
-                s.sub(&rounding, &p)
-            };
-            let high = s.shift_const(Shift::Asr, &p, bits - 1);
-            let mut wide = vec![z];
-            if shape.lane == 4 {
-                wide.push(s.bin(BinOp::Sra, z, Value::Imm(31)));
-            }
-            let sum = s.add(&wide, &high);
-            vec![s.saturate_to(&sum, bits, true, true)]
+            vec![s.doubled_high_lane(z, x, y, shape.lane, mnemonic == "sqrdmlsh")]
         });
         self.write_vector(d, &r);
         Ok(())
+    }
+
+    /// One lane of that, up to 4 bytes wide.
+    pub(crate) fn doubled_high_lane(
+        &mut self,
+        z: Value,
+        x: Value,
+        y: Value,
+        lane: u8,
+        minus: bool,
+    ) -> Value {
+        let bits = 8 * u32::from(lane);
+        let lo = self.bin(BinOp::Mul, x, y);
+        let mut p = vec![lo];
+        if lane == 4 {
+            p.push(self.bin(BinOp::Mulh, x, y));
+        }
+        let mut rounding = vec![ZERO; p.len()];
+        rounding[0] = Value::Imm(1 << (bits - 2));
+        p = if minus {
+            self.sub(&rounding, &p)
+        } else {
+            self.add(&rounding, &p)
+        };
+        let high = self.shift_const(Shift::Asr, &p, bits - 1);
+        let mut wide = vec![z];
+        if lane == 4 {
+            wide.push(self.bin(BinOp::Sra, z, Value::Imm(31)));
+        }
+        let sum = self.add(&wide, &high);
+        self.saturate_to(&sum, bits, true, true)
     }
 
     /// The 128-bit carry-less product of two 64-bit lanes: `pmull` into `.1q`.

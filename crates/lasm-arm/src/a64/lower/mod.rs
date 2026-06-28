@@ -13,6 +13,7 @@ mod prelude;
 mod saturate;
 mod sign;
 pub(crate) mod status;
+pub(crate) mod sve;
 mod syscalls;
 mod tags;
 mod vector;
@@ -155,6 +156,9 @@ pub fn lower(
     // Code the program writes may ask what earlier instructions raised.
     let tracks = plan.rewrites || status::tracks(items);
     let tagged = isa == Isa::A64 && tags::uses(items);
+    let scalable = isa == Isa::A64 && sve::uses(items);
+    // SME's own memory comes last, 16-aligned.
+    let za = (isa == Isa::A64 && sve::uses_za(items)).then(|| (layout.end + 15) & !15);
     let (sees_ge, sees_q) = match isa {
         Isa::A32 if plan.rewrites => (true, true),
         Isa::A32 => crate::a32::dsp::sees(items),
@@ -255,6 +259,7 @@ pub fn lower(
                     lowerer.odd_links = odd_links;
                     lowerer.rewrites = plan.rewrites;
                     lowerer.tracks = tracks;
+                    lowerer.za = za.unwrap_or(0);
                     lowerer.sees_ge = sees_ge;
                     lowerer.sees_q = sees_q;
                     lowerer.next = pc + bytes;
@@ -399,6 +404,9 @@ pub fn lower(
     // The kernel maps .text read-only.
     let end = DATA_BASE + data.len() as Addr;
     let rodata = text_start.map_or(0..0, |start| start..end);
+    if let Some(za) = za {
+        bss_size = za + sve::ZA - end;
+    }
     Ok(Program {
         arch: match isa {
             Isa::A64 => Arch::Aarch64,
@@ -409,7 +417,7 @@ pub fn lower(
         bss_size,
         rodata,
         blocks: builder.blocks,
-        slots: slots(isa),
+        slots: slots(isa, scalable),
         sources,
         labels,
         taken,
@@ -417,7 +425,7 @@ pub fn lower(
         exit: xlo(0),
         copies,
         rewrites: plan.rewrites.then(|| Rewrites {
-            state: state(isa),
+            state: state(isa, scalable),
             odd: odd_code(&items[..user], &layout.addresses),
         }),
         flags: None,
@@ -425,7 +433,7 @@ pub fn lower(
 }
 
 /// The registers an instruction may read: all but what one leaves for the next in its block.
-fn state(isa: Isa) -> Vec<Reg> {
+fn state(isa: Isa, scalable: bool) -> Vec<Reg> {
     let kept = match isa {
         Isa::A64 => (0..NZCV).collect::<Vec<u16>>(),
         Isa::A32 => {
@@ -442,6 +450,7 @@ fn state(isa: Isa) -> Vec<Reg> {
     (kept.into_iter())
         .chain(NZCV..SAVED)
         .chain(FPCR..FIRST_TEMP)
+        .chain((sve::PREDICATES..sve::SLOTS).filter(|_| scalable))
         .map(Reg)
         .collect()
 }
@@ -485,7 +494,8 @@ fn offsets<'a>(
     })
 }
 
-pub(crate) fn slots(isa: Isa) -> Vec<Slot> {
+/// `scalable` adds what only SVE and SME have.
+pub(crate) fn slots(isa: Isa, scalable: bool) -> Vec<Slot> {
     if isa == Isa::A32 {
         return crate::a32::slots();
     }
@@ -539,6 +549,17 @@ pub(crate) fn slots(isa: Isa) -> Vec<Slot> {
         kind: SlotKind::Temp,
         role: None,
     }));
+    if scalable {
+        // The runtime keeps its own between these and the temps.
+        for n in slots.len() as u16..sve::PREDICATES {
+            slots.push(register(format!("r{n}"), None));
+        }
+        slots.extend((0..16).map(|n| register(format!("p{n}"), None)));
+        for name in ["ffr", "svcr", "tpidr2", "tpidr2_hi"] {
+            slots.push(register(name.into(), None));
+        }
+        debug_assert_eq!(slots.len(), sve::SLOTS as usize);
+    }
     slots
 }
 

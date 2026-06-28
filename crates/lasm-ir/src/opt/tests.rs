@@ -664,6 +664,67 @@ fn copy_needs_a_branch_back() {
     assert!(!duplicate(&mut p));
 }
 
+fn load_if(when: Value) -> Op {
+    Op::LoadIf {
+        when,
+        dst: A,
+        base: C,
+        offset: 4,
+        size: 1,
+        signed: true,
+    }
+}
+
+fn store_if(when: Value) -> Op {
+    Op::StoreIf {
+        when,
+        src: r(B),
+        base: C,
+        offset: 4,
+        size: 1,
+    }
+}
+
+#[test]
+fn accesses_with_a_known_condition_happen_or_go() {
+    let ops = |when| optimized(vec![load_if(when), store_if(when)], ret()).ops;
+    assert_eq!(ops(imm(0)), vec![mov(A, imm(0))]);
+    let always = vec![
+        Op::Load {
+            dst: A,
+            base: C,
+            offset: 4,
+            size: 1,
+            signed: true,
+        },
+        Op::Store {
+            src: r(B),
+            base: C,
+            offset: 4,
+            size: 1,
+        },
+    ];
+    assert_eq!(ops(imm(1)), always);
+    let maybe = vec![load_if(r(Reg(3))), store_if(r(Reg(3)))];
+    assert_eq!(ops(r(Reg(3))), maybe);
+}
+
+#[test]
+fn a_probe_nothing_reads_goes_but_a_load_that_may_trap_stays() {
+    let probe = Op::Probe {
+        dst: T,
+        base: C,
+        offset: 0,
+        size: 4,
+    };
+    let mut load = load_if(r(B));
+    if let Op::LoadIf { dst, .. } = &mut load {
+        *dst = T;
+    }
+    let block = optimized(vec![probe, load.clone()], ret());
+    assert_eq!(block.ops, vec![load]);
+}
+
 fn rom(ops: Vec<Op>) -> Block {
     let mut p = program(vec![block(0x10, ops, ret())]);
     p.data = vec![1, 2, 3, 4, 0xF0, 0xFF, 0, 0];

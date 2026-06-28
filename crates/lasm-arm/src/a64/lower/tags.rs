@@ -2,11 +2,12 @@
 //! that uses them each access first compares it with bits 59:56 of its base register.
 
 use lasm_asm::ItemKind;
-use lasm_ir::{BinOp, Diagnostic, Op, Reg, TagOp, Value};
+use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Op, Reg, TagOp, Value};
 
 use super::copy;
 use super::flags::Kind;
 use super::ops::{Lowerer, Words, ZERO, slot};
+use super::{FIRST_TEMP, LAST_TEMP};
 use crate::a64::parser::{Gpr, Item, Offset, Operand, SP, ZR};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
@@ -242,7 +243,9 @@ impl Lowerer<'_> {
             let base = ops.iter().enumerate().find_map(|(i, o)| match o {
                 // The compiler knows what a fixed distance from `sp` is, so that isn't checked.
                 Operand::Mem { base, offset, pre } => {
-                    let fixed = !pre && !matches!(offset, Offset::Reg(..)) && i + 1 == ops.len();
+                    let fixed = !pre
+                        && !matches!(offset, Offset::Reg(..) | Offset::Lanes(..))
+                        && i + 1 == ops.len();
                     Some(*base).filter(|g| g.n != SP || !fixed)
                 }
                 _ => None,
@@ -260,6 +263,14 @@ impl Lowerer<'_> {
     }
 
     fn checked(&mut self, ops: Vec<Op>, loads: Option<Reg>, stores: Option<Reg>) -> Vec<Op> {
+        // Temps this instruction released may still be in use in the middle of it.
+        let past = (ops
+            .iter()
+            .flat_map(|op| op.reads().into_iter().chain(op.writes())))
+        .filter(|r| (FIRST_TEMP..LAST_TEMP).contains(&r.0))
+        .map(|r| r.0 + 1);
+        let mark = past.max().unwrap_or(FIRST_TEMP).max(self.mark());
+        self.release(mark);
         let mut out = Vec::with_capacity(ops.len());
         let mut kept: Vec<(Reg, Reg)> = Vec::new();
         for high in [loads, stores.filter(|s| Some(*s) != loads)]
@@ -276,16 +287,44 @@ impl Lowerer<'_> {
             }
         }
         for op in ops {
+            let (high, when) = match op {
+                Op::Load { .. } => (loads, None),
+                Op::Store { .. } => (stores, None),
+                Op::LoadIf { when, .. } => (loads, Some(when)),
+                Op::StoreIf { when, .. } => (stores, Some(when)),
+                _ => (None, None),
+            };
             let access = match op {
                 Op::Load {
                     base, offset, size, ..
-                } => loads.map(|high| (high, base, offset, size)),
-                Op::Store {
+                }
+                | Op::Store {
                     base, offset, size, ..
-                } => stores.map(|high| (high, base, offset, size)),
+                }
+                | Op::LoadIf {
+                    base, offset, size, ..
+                }
+                | Op::StoreIf {
+                    base, offset, size, ..
+                } => high.map(|high| (high, base, offset, size)),
                 _ => None,
             };
             if let Some((high, base, offset, size)) = access {
+                let mut bytes = Value::Imm(size.into());
+                if let Some(when) = when {
+                    let mark = self.mark();
+                    let dst = self.temp();
+                    self.release(mark);
+                    out.push(Op::Select {
+                        dst,
+                        cond: IrCond::Ne,
+                        a: when,
+                        b: ZERO,
+                        then: bytes,
+                        otherwise: ZERO,
+                    });
+                    bytes = Value::Reg(dst);
+                }
                 let high = (kept.iter())
                     .find(|(of, _)| *of == high)
                     .map_or(high, |&(_, copy)| copy);
@@ -296,7 +335,7 @@ impl Lowerer<'_> {
                         Value::Reg(base),
                         Value::Imm(offset as u32),
                         Value::Reg(high),
-                        Value::Imm(size.into()),
+                        bytes,
                     ],
                 });
             }

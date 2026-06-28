@@ -44,10 +44,10 @@ fn call_results_are_typed_for_the_luau_solver() {
         "{out}"
     );
     assert!(
-        out.contains("local v1: number, v2: number = fp.add64("),
+        out.contains("local w1: number, w2: number = fp.add64("),
         "{out}"
     );
-    assert!(out.contains("r[32], r[33] = v1, v2"), "{out}");
+    assert!(out.contains("r[32], r[33] = w1, w2"), "{out}");
 }
 
 #[test]

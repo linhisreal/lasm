@@ -33,7 +33,7 @@ impl Lowerer<'_> {
                 let value = self.int(ops, 1, i64::MIN, i64::MAX)?;
                 let lane = match v.form {
                     Form::Lanes(_, bytes) | Form::Scalar(bytes) => bytes.min(8),
-                    Form::Element(..) => return Err(self.error_at(0, "expected a register")),
+                    _ => return Err(self.error_at(0, "expected a register")),
                 };
                 let words = self.replicate(&self.imm(value, lane == 8), lane, v.bytes());
                 self.write_vector(v, &words);
@@ -45,7 +45,7 @@ impl Lowerer<'_> {
                 let lane = match v.form {
                     Form::Lanes(_, lane) => lane,
                     Form::Scalar(_) => return self.move_vector(mnemonic, ops),
-                    Form::Element(..) => {
+                    _ => {
                         return Err(self.error_at(0, "expected an arrangement such as `v0.4s`"));
                     }
                 };
@@ -101,6 +101,10 @@ impl Lowerer<'_> {
     /// Writes `words` to the bytes `v` names. A scalar or 64-bit write clears the bytes above it,
     /// and an element write keeps the other lanes.
     pub(crate) fn write_vector(&mut self, v: Vreg, words: &[Value]) {
+        if let Some(caught) = &mut self.caught {
+            *caught = words.to_vec();
+            return;
+        }
         let bytes = v.bytes() as u32;
         let (start, keep_rest) = match v.form {
             Form::Element(lane, index) => (lane as u32 * index as u32, true),

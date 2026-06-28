@@ -37,7 +37,12 @@ pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
     }
     for op in rest {
         match *op {
-            Op::Syscall { .. } | Op::Exit { .. } | Op::Trap(_) | Op::Tag { .. } => return false,
+            Op::Syscall { .. }
+            | Op::Exit { .. }
+            | Op::Trap(_)
+            | Op::Tag { .. }
+            | Op::LoadIf { .. }
+            | Op::StoreIf { .. } => return false,
             Op::Store {
                 base: b,
                 offset: k,

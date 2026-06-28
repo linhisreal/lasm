@@ -44,9 +44,19 @@ impl Lowerer<'_> {
     /// Adds exceptions, in the runtime's order, to the ones already collected.
     pub(crate) fn raise(&mut self, flags: Value) {
         if self.tracks && flags != ZERO {
+            let flags = self.counted_flags(flags);
             let all = self.bin(BinOp::Or, Value::Reg(Reg(FPSR)), flags);
             self.mov(Reg(FPSR), all);
         }
+    }
+
+    /// `flags` if the lane being worked out is on.
+    pub(crate) fn counted_flags(&mut self, flags: Value) -> Value {
+        let Some((on, lane)) = self.raising else {
+            return flags;
+        };
+        let bit = self.bin(BinOp::And, on, Value::Imm(1 << (lane * self.at)));
+        self.select((IrCond::Ne, bit, ZERO), flags, ZERO)
     }
 
     /// Sets QC where `test` holds.
@@ -138,6 +148,11 @@ impl Lowerer<'_> {
             return Ok(());
         }
         let (general, special) = if read { (0, 1) } else { (1, 0) };
+        if let Some(Operand::Sym(name, 0)) = ops.get(special)
+            && self.mode_register(read, name, ops)?
+        {
+            return Ok(());
+        }
         let g = self.reg(ops, general)?;
         let name = match ops.get(special) {
             Some(Operand::Sym(name, 0)) => name.to_ascii_lowercase(),

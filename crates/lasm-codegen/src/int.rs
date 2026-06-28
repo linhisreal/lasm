@@ -177,15 +177,15 @@ impl Emitter {
         for (i, &r) in dst.iter().enumerate() {
             let n = r.0 as usize;
             if self.temp[n] && !self.read[n] {
-                locals.push(format!("_v{}: number", i + 1));
+                locals.push(format!("_w{}: number", i + 1));
                 continue;
             }
             if self.temp[n] && !self.declared[n] {
                 self.declared[n] = true;
                 let _ = write!(declare, "local {}: number\n\t\t\t\t", self.names[n]);
             }
-            locals.push(format!("v{}: number", i + 1));
-            names.push(format!("v{}", i + 1));
+            locals.push(format!("w{}: number", i + 1));
+            names.push(format!("w{}", i + 1));
             kept.push(self.reg(r));
         }
         let bind = assign(

@@ -133,7 +133,9 @@ pub(crate) fn cfg(d: &Dump) -> String {
         for [at, span, to, why] in rows {
             let _ = writeln!(
                 out,
-                "  {at}  {span:w1$}  {to:w2$}  {}",
+                "  {}  {span:w1$}  {}  {}",
+                d.paint(super::CYAN, at),
+                d.paint(super::GREEN, &format!("{to:w2$}")),
                 d.paint(super::DIM, why)
             );
         }

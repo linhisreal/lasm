@@ -37,6 +37,7 @@ export type RunOptions = {
 	bridge: { [number]: Handler }?,
 	profile: { [number]: number }?,
 	report: ((text: string) -> ())?,
+	color: boolean?,
 	maxTurns: number?,
 	syscalls: ((text: string) -> ())?,
 }
@@ -388,8 +389,15 @@ local function run(program: Program, options: RunOptions?): RunResult
 				local state: Dump.State? = if position
 					then { pos = pos, regs = regs, ring = ring, cut = cut, ran = ran, memory = mem }
 					else nil
-				local made, dump =
-					pcall(Dump.crash, program, block, fault or classify(message), state, memorySize)
+				local made, dump = pcall(
+					Dump.crash,
+					program,
+					block,
+					fault or classify(message),
+					state,
+					memorySize,
+					opts.color
+				)
 				if made then
 					report(dump)
 				end

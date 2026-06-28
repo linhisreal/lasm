@@ -215,7 +215,9 @@ fn registers_past_the_local_limit_stay_in_the_table() {
     assert!(out.contains("local s179: number = r[179]"), "{out}");
     assert!(!out.contains("local s180"), "{out}");
     assert!(
-        out.contains("\t\t\t\ts179 = (s179 + 1) % M\n\t\t\t\tr[180] = (r[180] + 1) % M\n"),
+        out.contains(
+            "\t\t\t\ts179 = bit32.bor(s179 + 1, 0)\n\t\t\t\tr[180] = bit32.bor(r[180] + 1, 0)\n"
+        ),
         "{out}"
     );
 }
@@ -307,7 +309,7 @@ fn the_header_maps_labels_and_their_loops() {
                --   loop  0x80000004-0x80000013  loop 1\n\
                --   even  0x80000014-0x80000017  loop 1\n\
                --   next  0x80000018-0x80000023  loop 1\n\
-               local M";
+               return {";
     assert!(out.contains(map), "{out}");
     let plain = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &PLAIN);
     assert!(!plain.contains("-- Labels"), "{plain}");
@@ -350,8 +352,8 @@ fn large_constants_read_as_small_negatives_or_hex() {
         },
     ];
     let out = emit(&named(2, 0..0, ops), "t.s", &PLAIN);
-    assert!(out.contains("s0 = (s1 - 1) % M"), "{out}");
-    assert!(out.contains("s0 = (s1 + 2) % M"), "{out}");
+    assert!(out.contains("s0 = bit32.bor(s1 - 1, 0)"), "{out}");
+    assert!(out.contains("s0 = bit32.bor(s1 + 2, 0)"), "{out}");
     assert!(out.contains("s1 = 0xFFFFFFFF"), "{out}");
     assert!(out.contains("s1 = 65535"), "{out}");
     assert!(!out.contains("4294967295"), "{out}");

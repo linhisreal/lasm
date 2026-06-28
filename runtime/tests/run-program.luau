@@ -28,6 +28,19 @@ if not path then
 	return
 end
 
+-- Lune can't ask whether stderr is a terminal, so on Linux look where fd 2 points.
+local function colored(): boolean
+	local env = process.env
+	if env.NO_COLOR then
+		return false
+	elseif env.FORCE_COLOR then
+		return true
+	end
+	local ok, result = pcall(process.exec, "sh", { "-c", 'readlink "/proc/$PPID/fd/2"' })
+	return ok and string.find(result.stdout, "^/dev/pts/") ~= nil
+		or ok and string.find(result.stdout, "^/dev/tty") ~= nil
+end
+
 local program = luau.load(fs.readFile(path), { debugName = path })()
 local reported = false
 local ok, result = pcall(Runtime.run, program, {
@@ -35,7 +48,7 @@ local ok, result = pcall(Runtime.run, program, {
 	profile = profile,
 	report = function(text: string)
 		reported = true
-		stdio.ewrite(text)
+		stdio.ewrite(if colored() then Dump.paint(text) else text)
 	end,
 	syscalls = if syscalls
 		then function(text: string)

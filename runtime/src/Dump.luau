@@ -1103,4 +1103,32 @@ function Dump.crash(
 	return table.concat(out, "\n")
 end
 
+local RED, BOLD_RED, YELLOW, DIM, BOLD, RESET =
+	"\27[31m", "\27[1;31m", "\27[33m", "\27[2m", "\27[1m", "\27[0m"
+
+--- Colors a crash dump for a terminal, the way `lasm build` colors build errors.
+function Dump.paint(text: string): string
+	local out = {}
+	for i, line in string.split(text, "\n") do
+		if i == 1 then
+			local head, rest = string.match(line, "^(.-)(  .*)$")
+			line = if head then `{BOLD_RED}{head}{RESET}{DIM}{rest}{RESET}` else line
+		elseif string.find(line, "^error:") then
+			line = `{BOLD_RED}error:{RESET}{string.sub(line, 7)}`
+		elseif string.find(line, "^note:") then
+			line = `{DIM}{line}{RESET}`
+		elseif line ~= "" and string.sub(line, 1, 1) ~= " " then
+			line = `{BOLD}{line}{RESET}`
+		else
+			line = string.gsub(line, "^  %-%->", `  {DIM}-->{RESET}`)
+			line = string.gsub(line, "^  hint:", `  {YELLOW}hint:{RESET}`)
+			line = string.gsub(line, "^  ▶", `  {RED}▶{RESET}`)
+			line = string.gsub(line, "(✕ 0x%x+)$", `{RED}%1{RESET}`)
+			line = string.gsub(line, "crashed$", `{RED}crashed{RESET}`)
+		end
+		table.insert(out, line)
+	end
+	return table.concat(out, "\n")
+end
+
 return Dump

@@ -9,6 +9,7 @@ pub(crate) mod labels;
 pub(crate) mod layout;
 pub(crate) mod neon;
 pub(crate) mod ops;
+mod pointers;
 mod prelude;
 mod saturate;
 mod sign;
@@ -39,6 +40,7 @@ use flags::Fusion;
 use labels::{instruction_symbols, taken};
 use layout::{common, is_alias, layout, native_directive, synchronizes};
 use ops::Lowerer;
+use pointers::Signs;
 use prelude::link_prelude;
 use syscalls::narrow_syscalls;
 
@@ -155,6 +157,10 @@ pub fn lower(
             .any(|i| crate::a32::sets_thumb(&i.kind) == Some(true));
     // Code the program writes may ask what earlier instructions raised.
     let tracks = plan.rewrites || status::tracks(items);
+    let signs = match isa {
+        Isa::A64 => pointers::signs(items),
+        Isa::A32 => Default::default(),
+    };
     let tagged = isa == Isa::A64 && tags::uses(items);
     let scalable = isa == Isa::A64 && sve::uses(items);
     // SME's own memory comes last, 16-aligned.
@@ -262,6 +268,7 @@ pub fn lower(
                     lowerer.za = za.unwrap_or(0);
                     lowerer.sees_ge = sees_ge;
                     lowerer.sees_q = sees_q;
+                    lowerer.signs = signs;
                     lowerer.next = pc + bytes;
                     lowerer.pool = (image.as_ref().filter(|_| plan.rewrites))
                         .and_then(|image| image.pool(index));
@@ -269,9 +276,13 @@ pub fn lower(
                     let odd = thumb && (plan.rewrites || plan.inline_data.contains(&index));
                     lowerer.link = lowerer.next | u32::from(odd);
                     let mut lowered = match isa {
-                        Isa::A64 => lowerer.instr(mnemonic, operands),
+                        Isa::A64 if signs == Signs::Nothing => lowerer.instr(mnemonic, operands),
+                        Isa::A64 => lowerer
+                            .check_pointers(mnemonic, operands)
+                            .and_then(|()| lowerer.instr(mnemonic, operands)),
                         Isa::A32 => lowerer.a32(mnemonic, operands),
                     };
+                    lowerer.check_stack(operands);
                     if tagged {
                         lowerer.check_tags(mnemonic, operands);
                     }

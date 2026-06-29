@@ -49,6 +49,26 @@ function Sign.check(
 	return bare
 end
 
+--- Stops the program unless bits 55:32 of an address are zero: hardware faults on a pointer that
+--- still has a signature. The offset is shifted left by `by` first.
+function Sign.address(lo: number, hi: number, low: number, high: number, by: number, name: string)
+	local offset = low * 2 ^ by
+	high = (high * 2 ^ by + offset // 4294967296) % 4294967296
+	local sum = lo + offset % 4294967296
+	local top = (hi + high + sum // 4294967296) % 4294967296
+	if top % 0x1000000 ~= 0 then
+		error(
+			string.format(
+				"lasm: the pointer in %s has a signature or isn't an address: 0x%08x%08x",
+				name,
+				top,
+				sum % 4294967296
+			),
+			0
+		)
+	end
+end
+
 --- The high word `pacga` gives.
 function Sign.generic(lo: number, hi: number, mlo: number, mhi: number): number
 	local a = hash(lo, hi, mlo, mhi, 0x452E31D7)

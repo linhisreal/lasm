@@ -385,6 +385,23 @@ impl Emitter {
                 }
                 self.call(dst, &format!("tags.{name}"), args)
             }
+            Op::Pointer { ref name, args } => {
+                self.uses.pointer = true;
+                let clear = |v: &Value| matches!(v, Value::Imm(0 | u32::MAX));
+                let far = |v: &Value| matches!(v, Value::Imm(_)) && !clear(v);
+                let high = [args[1], args[3]];
+                let args = args.map(|v| self.value(v)).join(", ");
+                if high.iter().any(far) || high[0] == Value::Imm(u32::MAX) {
+                    return format!("pointer({args}, \"{name}\")");
+                }
+                let tests: Vec<String> = (high.into_iter().filter(|v| !clear(v)))
+                    .map(|v| format!("{} ~= 0", left(self.value(v))))
+                    .collect();
+                format!(
+                    "if {} then\n\t\t\t\t\tpointer({args}, \"{name}\")\n\t\t\t\tend",
+                    tests.join(" or ")
+                )
+            }
             Op::Clock { ref dst } => {
                 self.uses.clock = true;
                 self.call(dst, "clock", &[])

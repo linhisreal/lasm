@@ -4,8 +4,10 @@ use lasm_ir::{Access, BinOp, Cond as IrCond, Op, Reg, Value};
 
 use super::super::neon::{Source, whole};
 use super::super::ops::{Lowerer, Words, ZERO, slot};
+use super::super::pointers::Signs;
+use super::super::pointers::{Index, name};
 use super::{FFR, Governor, PREDICATES, Result, every, shape};
-use crate::a64::parser::{Form, Modifier, Offset, Operand, Shift};
+use crate::a64::parser::{Extend, Form, Gpr, Modifier, Offset, Operand, Shift};
 
 /// How a load treats lanes it can't read.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -86,7 +88,16 @@ fn transfer(mnemonic: &str) -> Option<Transfer> {
 /// Where lane 0 is, or a register with each lane's address and what to add to it.
 pub(super) enum Place {
     Row(Reg, i32),
-    Lanes { index: Words, by: u32, base: Value },
+    Lanes {
+        index: Words,
+        by: u32,
+        /// Whether the index is the low half of a lane, and whether that is signed.
+        narrow: bool,
+        signed: bool,
+        /// Two words.
+        base: Words,
+        name: u8,
+    },
 }
 
 impl Lowerer<'_> {
@@ -121,6 +132,10 @@ impl Lowerer<'_> {
             return Err(self.error_at(1, "expected a predicate such as `p0/z`"));
         };
         let place = self.place(ops, 2, 16 / lane * t.size)?;
+        if t.fault != Fault::Never {
+            let on = self.bin(BinOp::And, p, Value::Imm(every(lane)));
+            self.check_row(&ops[2], on);
+        }
         let regs = regs.clone();
         if t.repeats {
             let Place::Row(base, offset) = place else {
@@ -132,7 +147,11 @@ impl Lowerer<'_> {
             let words = self.merged(p, lane, &words, &[ZERO; 4]);
             self.put(regs[0], &words);
         } else if t.fault != Fault::Traps {
-            let words = self.load_while_it_works(p, lane, &t, &place);
+            let base = match &ops[2] {
+                Operand::Mem { base, .. } => *base,
+                _ => Gpr { n: 0, wide: true },
+            };
+            let words = self.load_while_it_works(p, lane, &t, &place, base);
             self.put(regs[0], &words);
         } else if t.load {
             let mut all = Vec::new();
@@ -163,6 +182,7 @@ impl Lowerer<'_> {
         let Place::Row(base, offset) = self.place(ops, 1, (count * u16::from(size)) as u8)? else {
             return Err(self.error_at(1, "expected an address such as `[x0]`"));
         };
+        self.check_row(&ops[1], Value::Imm(1));
         for w in 0..count {
             let (at, offset) = (Reg(first + w), offset.wrapping_add(4 * i32::from(w)));
             self.push(if load {
@@ -195,6 +215,7 @@ impl Lowerer<'_> {
             }) => {
                 let base = slot(*base)
                     .ok_or_else(|| self.error_at(i, "the zero register cannot be a base"))?;
+                let signed = matches!(modifier, Some(Modifier::Extend(Extend::Sxtw, _)));
                 let by = match modifier {
                     None => 0,
                     Some(Modifier::Shift(Shift::Lsl, by) | Modifier::Extend(_, by)) => *by,
@@ -208,19 +229,25 @@ impl Lowerer<'_> {
                 Ok(Place::Lanes {
                     index: whole(*index),
                     by: by.into(),
-                    base: Value::Reg(base),
+                    narrow: matches!(modifier, Some(Modifier::Extend(..))),
+                    signed,
+                    base: vec![Value::Reg(base), Value::Reg(Reg(base.0 + 1))],
+                    name: index.n,
                 })
             }
             Some(Operand::Scattered(base, offset)) => {
                 let by = match offset {
-                    Offset::Imm(n) => Value::Imm(*n as u32),
-                    Offset::Reg(g, None) => self.read(*g)[0],
+                    Offset::Imm(n) => vec![Value::Imm(*n as u32), Value::Imm((*n >> 32) as u32)],
+                    Offset::Reg(g, None) => self.read_as(*g, true),
                     _ => return Err(self.error_at(i, "expected an address such as `[z0.d, #8]`")),
                 };
                 Ok(Place::Lanes {
                     index: whole(*base),
                     by: 0,
+                    narrow: false,
+                    signed: false,
                     base: by,
+                    name: base.n,
                 })
             }
             Some(Operand::Mem { base, offset, pre }) => {
@@ -249,15 +276,80 @@ impl Lowerer<'_> {
             Place::Row(base, offset) => {
                 (*base, offset.wrapping_add(i32::from(n) * i32::from(size)))
             }
-            Place::Lanes { index, by, base } => {
+            Place::Lanes {
+                index, by, base, ..
+            } => {
                 let i = index[usize::from(n * (lane / 4))];
                 let i = self.bin(BinOp::Sll, i, Value::Imm(*by));
-                let sum = self.bin(BinOp::Add, i, *base);
+                let sum = self.bin(BinOp::Add, i, base[0]);
                 let at = self.temp();
                 self.mov(at, sum);
                 (at, 0)
             }
         }
+    }
+
+    /// Checks the base every lane shares where `when` isn't zero.
+    pub(super) fn check_row(&mut self, op: &Operand, when: Value) {
+        let Operand::Mem { base, offset, .. } = op else {
+            return;
+        };
+        if self.signs != Signs::Pointers || matches!(offset, Offset::Lanes(..)) {
+            return;
+        }
+        let index = match offset {
+            Offset::Reg(g, modifier) => self.added(*g, *modifier),
+            _ => Index::number(0),
+        };
+        let x = self.read_as(*base, true);
+        let high = self.high_when(when, x[1]);
+        let index = Index {
+            high: self.high_when(when, index.high),
+            ..index
+        };
+        self.check_address(&name(*base), [x[0], high], index);
+    }
+
+    /// What lane `n` adds to the base, for the check of its address.
+    fn lane_index(&mut self, place: &Place, lane: u8, n: u8) -> Option<([Value; 2], Index, u8)> {
+        let Place::Lanes {
+            index,
+            by,
+            narrow,
+            signed,
+            base,
+            name,
+        } = place
+        else {
+            return None;
+        };
+        if self.signs != Signs::Pointers {
+            return None;
+        }
+        let at = usize::from(n * (lane / 4));
+        let low = index[at];
+        let high = if *signed {
+            self.bin(BinOp::Sra, low, Value::Imm(31))
+        } else if lane == 8 && !*narrow {
+            index[at + 1]
+        } else {
+            ZERO
+        };
+        Some(([base[0], base[1]], Index { low, high, by: *by }, *name))
+    }
+
+    /// Checks lane `n`'s own address where `on` isn't zero.
+    fn check_lane(&mut self, place: &Place, lane: u8, n: u8, on: Value) {
+        let mark = self.mark();
+        if let Some((base, index, name)) = self.lane_index(place, lane, n) {
+            let high = self.high_when(on, base[1]);
+            let index = Index {
+                high: self.high_when(on, index.high),
+                ..index
+            };
+            self.check_address(&format!("z{name}"), [base[0], high], index);
+        }
+        self.release(mark);
     }
 
     // A lane read from memory where `when` isn't zero.
@@ -323,16 +415,32 @@ impl Lowerer<'_> {
         }
         self.build(shape(lane), |s, k| {
             let on = s.bin(BinOp::And, p, Value::Imm(1 << (k * lane)));
+            s.check_lane(place, lane, k, on);
             let (base, offset) = s.spot(place, lane, t.size, k * t.regs + r);
             s.loaded(on, base, offset, t, lane)
         })
     }
 
-    fn load_while_it_works(&mut self, p: Value, lane: u8, t: &Transfer, place: &Place) -> Words {
+    fn load_while_it_works(
+        &mut self,
+        p: Value,
+        lane: u8,
+        t: &Transfer,
+        place: &Place,
+        base: Gpr,
+    ) -> Words {
         let [seen, failed, kept] = std::array::from_fn(|_| self.temp());
         self.mov(seen, Value::Imm((t.fault == Fault::Never).into()));
         self.mov(failed, ZERO);
         self.mov(kept, Value::Reg(Reg(FFR)));
+        // A fixed distance from the base can't bring its upper bits back to zero.
+        let row = match place {
+            Place::Row(..) if self.signs == Signs::Pointers && t.fault == Fault::Never => {
+                let x = self.read_as(base, true);
+                Some(self.strays([x[0], x[1]], Index::number(0)))
+            }
+            _ => None,
+        };
         let words = self.build(shape(lane), |s, k| {
             let at = u32::from(k * lane);
             let on = s.bin(BinOp::Srl, p, Value::Imm(at));
@@ -346,6 +454,16 @@ impl Lowerer<'_> {
                 size: t.size,
             });
             let missing = s.bin(BinOp::Xor, Value::Reg(probe), Value::Imm(1));
+            if t.fault == Fault::First {
+                let first = s.select((IrCond::Eq, Value::Reg(seen), ZERO), on, ZERO);
+                s.check_lane(place, lane, k, first);
+            }
+            let strays = match (s.lane_index(place, lane, k), row) {
+                (Some((base, index, _)), _) => s.strays(base, index),
+                (None, Some(strays)) => strays,
+                _ => ZERO,
+            };
+            let missing = s.bin(BinOp::Or, missing, strays);
             let quiet = s.bin(BinOp::And, on, Value::Reg(seen));
             let fails = s.bin(BinOp::And, quiet, missing);
             let fails = s.bin(BinOp::Or, Value::Reg(failed), fails);
@@ -407,6 +525,7 @@ impl Lowerer<'_> {
             } else {
                 self.lane(&from, lane, k, false)
             };
+            self.check_lane(place, lane, k, on);
             let (base, offset) = self.spot(place, lane, t.size, k * t.regs + r);
             for w in 0..t.size.div_ceil(4) {
                 let at = offset.wrapping_add(4 * i32::from(w));

@@ -70,7 +70,7 @@ fn of_operand(o: &Operand) -> bool {
     )
 }
 
-fn is_sve(mnemonic: &str, ops: &[Operand]) -> bool {
+pub(crate) fn is_sve(mnemonic: &str, ops: &[Operand]) -> bool {
     ops.iter().any(of_operand)
         || count::is_count(mnemonic)
         || matches!(

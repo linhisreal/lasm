@@ -165,6 +165,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     if uses.tags {
         out.push_str("\ttags = true,\n");
     }
+    if uses.pointer {
+        out.push_str("\tsigned = true,\n");
+    }
     if let Some(rewrites) = &program.rewrites {
         out.push_str(&rewrites_table(program, rewrites, &regions));
     }
@@ -183,6 +186,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.simd
                 || uses.clock
                 || uses.tags
+                || uses.pointer
                 || uses.at
                 || uses.at_store
                 || uses.span
@@ -216,6 +220,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.tags {
         let _ = writeln!(out, "\t\tlocal tags = rt.Tags");
+    }
+    if uses.pointer {
+        let _ = writeln!(out, "\t\tlocal pointer = rt.pointer");
     }
     if uses.clock {
         let _ = writeln!(out, "\t\tlocal clock = rt.clock");
@@ -816,6 +823,7 @@ struct Uses {
     simd: bool,
     clock: bool,
     tags: bool,
+    pointer: bool,
     at: bool,
     at_store: bool,
     span: bool,

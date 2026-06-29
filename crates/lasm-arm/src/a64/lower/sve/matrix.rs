@@ -8,7 +8,7 @@ use super::super::neon::whole;
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::super::{FPSR, VECTORS};
 use super::memory::{Place, Transfer};
-use super::{Governor, PREDICATES, Result, SVCR, TPIDR2, shape};
+use super::{Governor, PREDICATES, Result, SVCR, TPIDR2, every, shape};
 use crate::a64::parser::{Gpr, Item, ItemKind, Offset, Operand, Shift, Slice, Tile};
 
 /// The bytes of `za`.
@@ -115,6 +115,7 @@ impl Lowerer<'_> {
                 if row != vectors {
                     return Err(self.error_at(1, "expected the row's own number before `mul vl`"));
                 }
+                self.check_row(&ops[1], Value::Imm(1));
                 let at = self.slice_at(tile, 0)?;
                 let (source, start, to, first) = if mnemonic == "ldr" {
                     (from, offset, at, 0)
@@ -139,6 +140,8 @@ impl Lowerer<'_> {
                 let transfer = Transfer::whole(load, tile.lane);
                 let place = self.place(ops, 2, 16)?;
                 let p = self.flags_of(ops, 1)?;
+                let on = self.bin(BinOp::And, p, Value::Imm(every(tile.lane)));
+                self.check_row(&ops[2], on);
                 if load {
                     let words = self.load_row(p, tile.lane, &transfer, &place, 0);
                     self.write_slice(&tile, 0, &words)?;

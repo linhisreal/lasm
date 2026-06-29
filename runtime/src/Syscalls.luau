@@ -31,6 +31,8 @@ export type SyscallOptions = {
 type Abi = {
 	number: number,
 	args: { number },
+	-- The upper word of the address `write` takes, where addresses are 64-bit and may carry a tag.
+	from: number?,
 	result: number,
 	resultHigh: number?,
 	write: number,
@@ -42,7 +44,7 @@ type Abi = {
 	nothing: { number }?,
 }
 
-local EBADF, ENOMEM, EINVAL = 9, 12, 22
+local EBADF, ENOMEM, EFAULT, EINVAL = 9, 12, 14, 22
 local PAGE = 4096
 -- PROT_WRITE.
 local WRITE = 2
@@ -73,6 +75,7 @@ local ABIS: { [string]: Abi } = {
 	aarch64 = {
 		number = 16,
 		args = { 0, 2, 4, 6, 8, 10 },
+		from = 3,
 		result = 0,
 		resultHigh = 1,
 		write = 64,
@@ -97,12 +100,26 @@ local ABIS: { [string]: Abi } = {
 
 local Syscalls = {}
 
-local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
+local function linux(
+	abi: Abi,
+	regs: { [number]: number },
+	options: SyscallOptions
+): { [number]: Handler }
+	local tags = options.tags
+	local function readable(addr: number, size: number): boolean
+		local high = if abi.from then regs[abi.from] else 0
+		if tags then
+			return tags.reaches(addr, high, size)
+		end
+		return high == 0
+	end
 	local handlers: { [number]: Handler } = {
 		[abi.write] = function(args, mem)
 			local fd, ptr, len = args[1], args[2], args[3]
 			if fd ~= 1 and fd ~= 2 then
 				return true, -EBADF % 4294967296
+			elseif not readable(ptr, len) then
+				return true, -EFAULT % 4294967296
 			end
 			options.stdout(buffer.readstring(mem, ptr, len))
 			return true, len
@@ -124,8 +141,8 @@ local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
 			if options.protect then
 				options.protect(args[1], args[2], bit32.btest(args[3], WRITE))
 			end
-			if options.tags then
-				options.tags.map(args[1], args[2], bit32.btest(args[3], TAGGED), false)
+			if tags then
+				tags.map(args[1], args[2], bit32.btest(args[3], TAGGED), false)
 			end
 			return true, 0
 		end
@@ -145,13 +162,12 @@ local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
 				return true, -ENOMEM % 4294967296
 			end
 			free += size
-			if options.tags then
-				options.tags.map(free - size, size, bit32.btest(args[3], TAGGED), true)
+			if tags then
+				tags.map(free - size, size, bit32.btest(args[3], TAGGED), true)
 			end
 			return true, free - size
 		end
 	end
-	local tags = options.tags
 	if abi.control and tags then
 		handlers[abi.control] = function(args: { number }): (boolean, number?)
 			if args[1] == SET_TAGS then
@@ -174,7 +190,7 @@ function Syscalls.dispatcher(
 ): () -> boolean
 	local abi = ABIS[arch]
 	assert(abi, `lasm: unsupported arch {arch}`)
-	local handlers = linux(abi, options)
+	local handlers = linux(abi, regs, options)
 	local bridge = options.bridge or {}
 	local args = table.create(6, 0)
 	local log = options.log

@@ -6,6 +6,9 @@ local PLAIN = 0
 
 export type Tags = {
 	check: (base: number, offset: number, high: number, size: number) -> (),
+	-- Whether a system call may read there: Linux checks tags in its synchronous mode only, and
+	-- whatever `tco` says.
+	reaches: (addr: number, high: number, size: number) -> boolean,
 	get: (addr: number) -> number,
 	set: (addr: number, tag: number, bytes: number) -> (),
 	pick: (mask: number) -> number,
@@ -52,6 +55,16 @@ function Tags.new(
 		return tag
 	end
 
+	local function mismatch(addr: number, tag: number, bytes: number): number?
+		for k = addr // GRANULE, (addr + bytes - 1) // GRANULE do
+			local held = buffer.readu8(tags, k)
+			if held ~= tag and held ~= PLAIN then
+				return held
+			end
+		end
+		return nil
+	end
+
 	return {
 		check = function(base, offset, high, bytes)
 			if not checks or bytes == 0 then
@@ -62,20 +75,26 @@ function Tags.new(
 				return
 			end
 			local tag = GRANULE + bit32.extract(high, 24, 4)
-			for k = addr // GRANULE, (addr + bytes - 1) // GRANULE do
-				local held = buffer.readu8(tags, k)
-				if held ~= tag and held ~= PLAIN then
-					error(
-						string.format(
-							"lasm: the pointer to 0x%08x has tag %d, but the memory there has tag %d",
-							addr,
-							tag - GRANULE,
-							held - GRANULE
-						),
-						0
-					)
-				end
+			local held = mismatch(addr, tag, bytes)
+			if held then
+				error(
+					string.format(
+						"lasm: the pointer to 0x%08x has tag %d, but the memory there has tag %d",
+						addr,
+						tag - GRANULE,
+						held - GRANULE
+					),
+					0
+				)
 			end
+		end,
+		reaches = function(addr, high, bytes)
+			if high % 0x1000000 ~= 0 or high ~= 0 and word % 2 == 0 then
+				return false
+			elseif bit32.extract(word, 1, 2) ~= 1 or bytes == 0 or addr + bytes > size then
+				return true
+			end
+			return mismatch(addr, GRANULE + bit32.extract(high, 24, 4), bytes) == nil
 		end,
 		get = function(addr)
 			local held = buffer.readu8(tags, at(addr, 0, 1) // GRANULE)

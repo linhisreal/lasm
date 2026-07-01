@@ -392,6 +392,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
         }
         Op::Trap(message) => return Err(format!("lasm: {message}")),
         Op::Clock { .. } => return Err("the x86 lowering emits no clock".into()),
+        Op::Require { .. } => return Err("x86 has no streaming mode".into()),
         Op::Pointer { .. } => return Err("x86 signs no pointers".into()),
         Op::Tag { .. } => return Err("x86 has no memory tags".into()),
         Op::LoadIf { .. } | Op::StoreIf { .. } | Op::Probe { .. } => {

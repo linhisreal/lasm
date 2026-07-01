@@ -274,6 +274,7 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
             args.iter_mut().for_each(v);
         }
         Op::Pointer { args, .. } => args.iter_mut().for_each(v),
+        Op::Require { value, .. } => v(value),
         Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => {}
     }
 }
@@ -282,6 +283,7 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
 // to zero for one distance leaves an address out of range for another, which the access reports.
 fn drop_checked(ops: &mut Vec<Op>) {
     let mut passed: Vec<[Value; 5]> = Vec::new();
+    let mut required: Vec<(Value, u32, u32)> = Vec::new();
     ops.retain(|op| {
         if let Op::Pointer { args, .. } = op {
             let fixed = matches!(args[3], Value::Imm(0 | u32::MAX));
@@ -291,7 +293,18 @@ fn drop_checked(ops: &mut Vec<Op>) {
             }
             passed.push(*args);
         }
+        if let Op::Require {
+            value, mask, is, ..
+        } = *op
+        {
+            let met = matches!(value, Value::Imm(n) if n & mask == is);
+            if met || required.contains(&(value, mask, is)) {
+                return false;
+            }
+            required.push((value, mask, is));
+        }
         let writes = op.writes();
+        required.retain(|r| !writes.iter().any(|&w| r.0 == Value::Reg(w)));
         passed.retain(|p| !writes.iter().any(|&w| p.contains(&Value::Reg(w))));
         true
     });

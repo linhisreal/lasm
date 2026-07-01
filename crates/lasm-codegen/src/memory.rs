@@ -40,6 +40,7 @@ pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
             Op::Syscall { .. }
             | Op::Exit { .. }
             | Op::Trap(_)
+            | Op::Require { .. }
             | Op::Tag { .. }
             | Op::LoadIf { .. }
             | Op::StoreIf { .. } => return false,

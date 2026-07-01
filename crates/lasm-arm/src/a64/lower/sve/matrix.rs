@@ -13,8 +13,8 @@ use crate::a64::parser::{Gpr, Item, ItemKind, Offset, Operand, Shift, Slice, Til
 
 /// The bytes of `za`.
 pub(crate) const ZA: u32 = 256;
-const STREAMING: u32 = 1;
-const STORAGE: u32 = 2;
+pub(super) const STREAMING: u32 = 1;
+pub(super) const STORAGE: u32 = 2;
 
 pub(super) fn is_mode(name: &str) -> bool {
     let name = name.to_ascii_lowercase();

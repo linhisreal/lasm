@@ -860,3 +860,51 @@ fn an_address_with_a_signature_stops_the_program() {
         }
     }
 }
+
+#[test]
+fn an_instruction_the_mode_lacks_stops_the_program() {
+    let dir = std::env::temp_dir().join(format!("lasm-e2e-mode-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let illegal = |name: &str| Some(format!("`{name}` is illegal in streaming mode"));
+    let cases = [
+        ("", "fadd v0.4s, v0.4s, v0.4s", None),
+        ("smstart za", "fadd v0.4s, v0.4s, v0.4s", None),
+        ("smstart sm", "fadd v0.4s, v0.4s, v0.4s", illegal("fadd")),
+        ("smstart sm", "fadd d0, d0, d0", None),
+        ("smstart sm", "ld1d {z0.d}, p0/z, [x1]", None),
+        ("smstart sm", "ld1d {z0.d}, p0/z, [z1.d]", illegal("ld1d")),
+        ("smstart\n smstop sm", "setffr", None),
+        ("smstart sm", "setffr", illegal("setffr")),
+        ("smstart", "fmopa za0.s, p0/m, p0/m, z0.s, z0.s", None),
+        (
+            "smstart sm",
+            "fmopa za0.s, p0/m, p0/m, z0.s, z0.s",
+            Some("`fmopa` needs streaming mode and `za` (`smstart`)".into()),
+        ),
+        ("smstart za", "zero {za}", None),
+        (
+            "smstart sm",
+            "zero {za}",
+            Some("`zero` needs `za` on (`smstart za`)".into()),
+        ),
+    ];
+    for (n, (mode, body, stop)) in cases.iter().enumerate() {
+        let (input, output) = (dir.join(format!("{n}.s")), dir.join(format!("{n}.luau")));
+        let src = format!(
+            "main:\n adrp x1, d\n add x1, x1, :lo12:d\n {mode}\n pfalse p0.b\n {body}\n smstop\n mov x0, #7\n ret\n .bss\n .balign 16\nd: .skip 16\n"
+        );
+        fs::write(&input, src).unwrap();
+        assert!(build_for("aarch64", &input, &output).status.success());
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&ran.stderr);
+        match stop {
+            None => assert_eq!(ran.status.code(), Some(7), "{mode}; {body}: {err}"),
+            Some(message) => assert!(err.contains(message), "{mode}; {body}: {err}"),
+        }
+    }
+}

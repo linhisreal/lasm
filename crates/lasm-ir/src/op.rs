@@ -140,6 +140,13 @@ pub enum Op {
         dst: Vec<Reg>,
         args: Vec<Value>,
     },
+    /// Stops the program with `message` unless `value & mask` is `is`.
+    Require {
+        value: Value,
+        mask: u32,
+        is: u32,
+        message: String,
+    },
     /// Stops the program unless bits 55:32 of a 64-bit address are zero. `args` is the base's two
     /// words, the two of an offset, and how far left the offset is shifted; `name` is the register
     /// to name.
@@ -231,6 +238,7 @@ impl Op {
             | Op::Simd { args, .. }
             | Op::Tag { args, .. } => regs(args),
             Op::Pointer { args, .. } => regs(args),
+            Op::Require { value, .. } => regs(&[*value]),
             Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => Vec::new(),
         }
     }
@@ -254,6 +262,7 @@ impl Op {
             Op::Store { .. }
             | Op::StoreIf { .. }
             | Op::Pointer { .. }
+            | Op::Require { .. }
             | Op::Trap(_)
             | Op::Exit { .. }
             | Op::Source(_) => Vec::new(),

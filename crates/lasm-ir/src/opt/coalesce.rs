@@ -72,6 +72,7 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
         Op::Store { .. }
         | Op::StoreIf { .. }
         | Op::Pointer { .. }
+        | Op::Require { .. }
         | Op::Syscall { .. }
         | Op::Trap(_)
         | Op::Exit { .. }

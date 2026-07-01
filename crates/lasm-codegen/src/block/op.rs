@@ -402,6 +402,18 @@ impl Emitter {
                     tests.join(" or ")
                 )
             }
+            Op::Require {
+                value,
+                mask,
+                is,
+                ref message,
+            } => {
+                let message = escape(format!("lasm: {message}").as_bytes());
+                format!(
+                    "if bit32.band({}, {mask}) ~= {is} then\n\t\t\t\t\terror(\"{message}\", 0)\n\t\t\t\tend",
+                    self.value(value)
+                )
+            }
             Op::Clock { ref dst } => {
                 self.uses.clock = true;
                 self.call(dst, "clock", &[])

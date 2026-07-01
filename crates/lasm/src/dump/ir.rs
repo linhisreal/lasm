@@ -150,6 +150,15 @@ pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
         Op::Tag { op, dst, args } if dst.is_empty() => format!("tag {} {}", word(op), list(args)),
         Op::Tag { op, dst, args } => format!("{} = tag {} {}", dsts(dst), word(op), list(args)),
         Op::Pointer { name, args } => format!("pointer {name} {}", list(args)),
+        Op::Require {
+            value: v,
+            mask,
+            is,
+            message,
+        } => format!(
+            "require {} & {mask} == {is} {message:?}",
+            value(program, *v)
+        ),
         Op::Trap(message) => format!("trap {message:?}"),
         Op::Clock { dst } => format!("{} = clock", dsts(dst)),
         Op::Exit { cond, a, b, target } => {

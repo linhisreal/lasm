@@ -27,7 +27,7 @@ fn extend(e: Extend) -> u32 {
 }
 
 /// N, immr and imms of a logical immediate, in place.
-fn bitmask(value: u64, wide: bool) -> Option<u32> {
+pub(super) fn bitmask(value: u64, wide: bool) -> Option<u32> {
     let value = if wide {
         value
     } else {
@@ -518,7 +518,9 @@ fn system_register(name: &str) -> Option<u32> {
         "fpsr" => (4, 4, 1),
         "ctr_el0" => (0, 0, 1),
         "dczid_el0" => (0, 0, 7),
+        "svcr" => (4, 2, 2),
         "tpidr_el0" => (13, 0, 2),
+        "tpidr2_el0" => (13, 0, 5),
         "cntfrq_el0" => (14, 0, 0),
         "cntvct_el0" => (14, 0, 2),
         _ => return None,
@@ -529,6 +531,9 @@ fn system_register(name: &str) -> Option<u32> {
 pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     let name = i.mnemonic.as_str();
     let ops = i.operands.as_slice();
+    if crate::a64::lower::sve::is_sve(name, ops) {
+        return super::scalable::encode(name, ops);
+    }
     let away = |o: &Operand, bits| signed((at.address(o)? - at.pc as i64) >> 2, bits);
     let three = |base: u32| match ops {
         [Reg(d), Reg(n), Reg(m)] => Some(base | sf(d) | x(m) << 16 | x(n) << 5 | x(d)),
@@ -750,6 +755,15 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         {
             let Imm(by) = ops[1] else { return None };
             Some(0xD503_409F | unsigned(by, 4)? << 8)
+        }
+        "msr" if let [Operand::Sym(name, 0), Imm(by)] = ops => {
+            let which = match name.to_ascii_lowercase().as_str() {
+                "svcrsm" => 0x200,
+                "svcrza" => 0x400,
+                "svcrsmza" => 0x600,
+                _ => return None,
+            };
+            Some(0xD503_407F | which | unsigned(*by, 1)? << 8)
         }
         "mrs" | "msr" => {
             let (t, register, read) = match ops {

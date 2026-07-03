@@ -14,7 +14,7 @@ export type Handler = Syscalls.Handler
 export type Debug = Dump.Debug
 
 export type Program = {
-	arch: "riscv32" | "x86_64",
+	arch: "riscv32" | "x86_64" | "aarch64",
 	entry: number,
 	dataBase: number,
 	data: string,
@@ -59,6 +59,7 @@ type Setup = { slots: number, sp: number, ra: number?, exit: number }
 local SETUPS: { [string]: Setup } = {
 	riscv32 = { slots = 102, sp = 2, ra = 1, exit = 10 },
 	x86_64 = { slots = 170, sp = 8, exit = 0 },
+	aarch64 = { slots = 204, sp = 62, ra = 60, exit = 0 },
 }
 
 -- print() always ends the line, so hold partial writes until a newline arrives.

@@ -9,6 +9,7 @@ lasm-asm.workspace = true
 lasm-ir.workspace = true
 lasm-riscv.workspace = true
 lasm-x86.workspace = true
+lasm-arm.workspace = true
 lasm-codegen.workspace = true
 anyhow.workspace = true
 clap.workspace = true

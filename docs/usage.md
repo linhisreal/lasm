@@ -3,7 +3,7 @@
 ## CLI
 
 ```
-lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>)
+lasm build <INPUT>... --arch <riscv|x86-64|aarch64> (-o <FILE> | --out-dir <DIR>)
     [--quiet] [--no-opt] [--no-comments] [--check-addresses] [--debug] [--float-abi <ilp32|ilp32d>] [--json]
 ```
 
@@ -17,7 +17,7 @@ lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>)
 - `run-program --syscalls` logs each system call as a line, and `--stats` prints a summary when the program finishes. Both write to stderr.
 
 ```
-lasm dump <INPUT> --arch <riscv|x86-64> [--show <views>] [--only <label>] [--no-opt] [--json]
+lasm dump <INPUT> --arch <riscv|x86-64|aarch64> [--show <views>] [--only <label>] [--no-opt] [--json]
 ```
 
 - `--show` takes a comma-separated list of `listing`, `ir`, `cfg`, `cfg-dot`, `passes` and `data`, printed in that order. The default is `listing`. `listing-ir` is the same as `ir`.

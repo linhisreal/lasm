@@ -21,6 +21,12 @@ local function x86(blocks: any, data: string?): Runtime.Program
 	return p
 end
 
+local function aarch64(blocks: any, data: string?): Runtime.Program
+	local p = program(blocks, data)
+	p.arch = "aarch64"
+	return p
+end
+
 local function capture(): ({ string }, (string) -> ())
 	local out = {}
 	return out, function(text)
@@ -121,6 +127,45 @@ return {
 			}
 		end))
 		expect.eq(result.exitCode, 7)
+	end,
+
+	aarch64_writes_and_exits_through_x8 = function()
+		local out, stdout = capture()
+		local result = Runtime.run(
+			aarch64(function(r, _, sys)
+				return {
+					[ENTRY] = function(): number?
+						-- x0 = 1, x1 = 0x1000, x2 = 3, x8 = 64 (write), each as two words.
+						r[0], r[2], r[4], r[16] = 1, 0x1000, 3, 64
+						sys()
+						r[0], r[16] = 9, 93
+						if not sys() then
+							return nil
+						end
+						return ENTRY
+					end,
+				}
+			end, "hi\n"),
+			{ stdout = stdout }
+		)
+		expect.eq(table.concat(out), "hi\n")
+		expect.eq(result.exitCode, 9)
+	end,
+
+	aarch64_ret_to_zero_exits_with_x0_and_stack_is_at_the_top = function()
+		local seen = {}
+		local result = Runtime.run(aarch64(function(r)
+			return {
+				[ENTRY] = function(): number?
+					seen = { r[62], r[60] }
+					r[0], r[1] = 42, 0xFFFFFFFF
+					return r[60]
+				end,
+			}
+		end))
+		expect.eq(seen[1], 1024 * 1024)
+		expect.eq(seen[2], 0)
+		expect.eq(result.exitCode, 42)
 	end,
 
 	x86_ret_to_zero_exits_with_rax = function()

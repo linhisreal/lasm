@@ -18,6 +18,8 @@ pub(crate) enum Kind {
     Add,
     /// A logical result with C and V clear: `ands`, `tst`, `bics`.
     Logic,
+    /// `fcmp`: `r` is the comparison's order, 0 greater, 1 less, 2 equal, 3 unordered.
+    Float,
 }
 
 /// A flag producer that a later reader in its block can compare directly.
@@ -65,7 +67,7 @@ impl Lowerer<'_> {
         let zero = self.is_zero(r);
         let z = self.set(zero.0, zero.1, zero.2);
         let (c, v) = match kind {
-            Kind::Logic => (ZERO, ZERO),
+            Kind::Logic | Kind::Float => (ZERO, ZERO),
             Kind::Sub => {
                 // C is "no borrow": a >= b unsigned.
                 let c = if a.len() == 1 {
@@ -133,6 +135,21 @@ impl Lowerer<'_> {
         }));
     }
 
+    /// Sets NZCV from a float comparison and leaves its order for fused readers.
+    pub(crate) fn produce_order(&mut self, order: Value, flags: [Value; 4]) {
+        let saved = Reg(SAVED + 4);
+        self.mov(saved, order);
+        for (n, value) in flags.into_iter().enumerate() {
+            self.mov(Reg(NZCV + n as u8), value);
+        }
+        self.produced = Some(Some(Fusion {
+            kind: Kind::Float,
+            a: Vec::new(),
+            b: Vec::new(),
+            r: vec![Value::Reg(saved)],
+        }));
+    }
+
     /// Sets NZCV to given values, with no fused form.
     pub(crate) fn set_nzcv(&mut self, flags: [Value; 4]) {
         for (n, value) in flags.into_iter().enumerate() {
@@ -187,6 +204,41 @@ impl Lowerer<'_> {
     fn fused(&mut self, f: &Fusion, c: Cond) -> Option<Test> {
         let wide = f.r.len() == 2;
         match f.kind {
+            Kind::Float => {
+                let order = f.r[0];
+                let is = |cond, n| Some((cond, order, Value::Imm(n)));
+                match c {
+                    Cond::Eq => is(IrCond::Eq, 2),
+                    Cond::Ne => is(IrCond::Ne, 2),
+                    Cond::Mi | Cond::Lo => is(IrCond::Eq, 1),
+                    Cond::Pl | Cond::Hs => is(IrCond::Ne, 1),
+                    Cond::Gt => is(IrCond::Eq, 0),
+                    Cond::Le => is(IrCond::Ne, 0),
+                    Cond::Vs => is(IrCond::Eq, 3),
+                    Cond::Vc => is(IrCond::Ne, 3),
+                    // Greater or equal is an even order, less or unordered an odd one.
+                    Cond::Ge | Cond::Lt => {
+                        let odd = self.bin(BinOp::And, order, Value::Imm(1));
+                        let cond = if c == Cond::Ge {
+                            IrCond::Eq
+                        } else {
+                            IrCond::Ne
+                        };
+                        Some((cond, odd, ZERO))
+                    }
+                    // Greater or unordered is order 0 or 3, which `order - 1` wraps to 2 or more.
+                    Cond::Hi | Cond::Ls => {
+                        let less = self.bin(BinOp::Sub, order, Value::Imm(1));
+                        let cond = if c == Cond::Hi {
+                            IrCond::Geu
+                        } else {
+                            IrCond::Ltu
+                        };
+                        Some((cond, less, Value::Imm(2)))
+                    }
+                    Cond::Al => None,
+                }
+            }
             Kind::Sub => {
                 let ir = match c {
                     Cond::Eq => IrCond::Eq,

@@ -60,6 +60,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                         sym: Some(alias),
                         minus: None,
                         offset: 0,
+                        shift: 0,
                     }),
                     Arg::Expr(value),
                 ] => aliases.push((item, alias.clone(), value.clone())),
@@ -128,7 +129,10 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                 problems.push(Diagnostic::new(item.line, item.col, message));
                 return false;
             }
-            symbols.insert(alias.clone(), (plus - minus + value.offset) as Addr);
+            symbols.insert(
+                alias.clone(),
+                ((plus - minus + value.offset) >> value.shift) as Addr,
+            );
             false
         });
         if aliases.len() == before {

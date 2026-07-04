@@ -21,6 +21,7 @@ pub enum Tok {
     Star,
     Slash,
     Equals,
+    Shr,
     End,
 }
 
@@ -89,6 +90,10 @@ fn lex_line(
             ';' => {
                 push(out, Tok::End);
                 i += 1;
+            }
+            '>' if chars.get(i + 1) == Some(&'>') => {
+                push(out, Tok::Shr);
+                i += 2;
             }
             ',' | ':' | '[' | ']' | '{' | '}' | '(' | ')' | '!' | '#' | '+' | '-' | '*' | '/'
             | '=' => {

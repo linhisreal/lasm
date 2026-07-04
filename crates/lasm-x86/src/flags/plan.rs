@@ -52,6 +52,7 @@ fn shift_count(item: &Item) -> Count {
             sym: None,
             minus: None,
             offset,
+            shift: 0,
         })) if offset & mask == 0 => Count::Zero,
         Some(Operand::Reg(_)) => Count::Register,
         _ => Count::Other,
@@ -198,6 +199,7 @@ fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
                     sym: Some(name),
                     minus: None,
                     offset: 0,
+                    shift: 0,
                 })) => labels.get(name.as_str()).copied(),
                 _ => None,
             };

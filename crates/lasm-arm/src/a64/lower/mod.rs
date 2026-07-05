@@ -4,6 +4,7 @@ mod float;
 mod instr;
 mod labels;
 mod layout;
+mod neon;
 mod ops;
 mod prelude;
 mod syscalls;

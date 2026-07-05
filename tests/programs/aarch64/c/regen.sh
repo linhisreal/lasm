@@ -1,7 +1,6 @@
 #!/bin/sh
 # Regenerates the clang output next to each .c file, and each .out from a run under
 # qemu-aarch64. Needs clang with the AArch64 target, ld.lld and qemu-aarch64.
-# Vectorizing is off until lasm has NEON.
 set -e
 cd "$(dirname "$0")"
 native=$(mktemp -d)
@@ -13,7 +12,7 @@ for src in *.c; do
     for opt in O0 O1 O2 O3 Os; do
         out="$name-$opt.s"
         clang --target=aarch64-linux-gnu -S "-$opt" -fno-pic -ffreestanding -fno-builtin \
-            -fno-vectorize -fno-slp-vectorize $flags -o "$out.tmp" "$src"
+            $flags -o "$out.tmp" "$src"
         { [ -n "$exit_line" ] && echo "$exit_line"; cat "$out.tmp"; } > "$out"
         rm "$out.tmp"
     done

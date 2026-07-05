@@ -9,13 +9,13 @@ use crate::a64::parser::{Form, Operand, Vreg};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-fn word(v: Vreg, w: u8) -> Reg {
+pub(crate) fn word(v: Vreg, w: u8) -> Reg {
     Reg(VECTORS + 4 * v.n + w)
 }
 
 impl Lowerer<'_> {
     pub(crate) fn vector(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
-        if self.float(mnemonic, ops)? {
+        if self.neon(mnemonic, ops)? || self.float(mnemonic, ops)? {
             return Ok(());
         }
         match mnemonic {
@@ -133,7 +133,7 @@ impl Lowerer<'_> {
     }
 
     /// `value`, `lane` bytes wide, repeated across `total` bytes, as words.
-    fn replicate(&mut self, value: &[Value], lane: u8, total: u8) -> Words {
+    pub(crate) fn replicate(&mut self, value: &[Value], lane: u8, total: u8) -> Words {
         let one = match lane {
             1 | 2 => {
                 let mask = if lane == 1 { 0xFF } else { 0xFFFF };
@@ -183,7 +183,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn load_word(&mut self, base: Reg, offset: i32, size: u8) -> Value {
+    pub(crate) fn load_word(&mut self, base: Reg, offset: i32, size: u8) -> Value {
         let dst = self.temp();
         self.push(Op::Load {
             dst,

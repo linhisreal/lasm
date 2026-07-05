@@ -76,6 +76,8 @@ pub enum Reloc {
 pub enum Modifier {
     Shift(Shift, u8),
     Extend(Extend, u8),
+    /// `msl #8`: a left shift that fills with ones, on vector immediates.
+    Msl(u8),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -130,6 +132,8 @@ pub enum Operand {
     },
     /// `=value`, which `ldr` turns into a load of the constant.
     Literal(Box<Operand>),
+    /// `{ v0.4s, v1.4s }`, or `{ v0.s, v1.s }[1]` with each register an element.
+    List(Vec<Vreg>),
     Str(Vec<u8>),
 }
 
@@ -509,6 +513,10 @@ impl Parser<'_> {
                 self.pos += 1;
                 self.memory()
             }
+            Tok::LBrace => {
+                self.pos += 1;
+                self.register_list()
+            }
             Tok::Equals => {
                 self.pos += 1;
                 Ok(Operand::Literal(Box::new(self.value()?)))
@@ -556,6 +564,67 @@ impl Parser<'_> {
         }
     }
 
+    fn register_list(&mut self) -> Result<Operand, Diagnostic> {
+        let mut regs: Vec<(u8, Option<Form>, u8)> = Vec::new();
+        loop {
+            let Tok::Ident(name) = self.peek().tok.clone() else {
+                return Err(self.error("expected a SIMD register"));
+            };
+            let (n, form) =
+                vector_register(&name).ok_or_else(|| self.error("expected a SIMD register"))?;
+            let bytes = lane_bytes(name.rsplit('.').next().unwrap_or("")).unwrap_or(1);
+            self.pos += 1;
+            regs.push((n, form, bytes));
+            match self.next().tok {
+                Tok::Comma => {}
+                Tok::Minus => {
+                    let Tok::Ident(last) = self.next().tok.clone() else {
+                        return Err(self.error("expected a SIMD register"));
+                    };
+                    let (end, _) = vector_register(&last)
+                        .ok_or_else(|| self.error("expected a SIMD register"))?;
+                    let mut at = n;
+                    while at != end {
+                        at = (at + 1) % 32;
+                        regs.push((at, form, bytes));
+                    }
+                    self.expect(Tok::RBrace, "`}`")?;
+                    break;
+                }
+                Tok::RBrace => break,
+                _ => {
+                    self.pos -= 1;
+                    return Err(self.error("expected `,` or `}`"));
+                }
+            }
+        }
+        let index = if self.peek().tok == Tok::LBracket {
+            self.pos += 1;
+            let Tok::Int(index) = self.next().tok else {
+                self.pos -= 1;
+                return Err(self.error("expected a lane index"));
+            };
+            self.expect(Tok::RBracket, "`]`")?;
+            Some(index as u8)
+        } else {
+            None
+        };
+        regs.into_iter()
+            .map(|(n, form, bytes)| {
+                let form = match (index, form) {
+                    (Some(i), _) if i as u32 * bytes as u32 >= 16 => {
+                        return Err(self.error(format!("lane {i} is past the register")));
+                    }
+                    (Some(i), _) => Form::Element(bytes, i),
+                    (None, Some(form)) => form,
+                    (None, None) => return Err(self.error("expected an arrangement such as `.4s`")),
+                };
+                Ok(Vreg { n, form })
+            })
+            .collect::<Result<_, _>>()
+            .map(Operand::List)
+    }
+
     // `lsl #3` or `sxtw`/`sxtw #2`, if the next tokens are one.
     fn modifier(&mut self) -> Result<Option<Modifier>, Diagnostic> {
         let Tok::Ident(name) = self.peek().tok.clone() else {
@@ -567,6 +636,10 @@ impl Parser<'_> {
         {
             self.pos += 1;
             return Ok(Some(Modifier::Shift(shift, self.amount()?)));
+        }
+        if name.eq_ignore_ascii_case("msl") && amount_follows {
+            self.pos += 1;
+            return Ok(Some(Modifier::Msl(self.amount()?)));
         }
         if let Some(extend) = extend_named(&name) {
             self.pos += 1;
@@ -919,6 +992,32 @@ mod tests {
                 offset: 4,
                 ..Expr::default()
             })]
+        );
+    }
+
+    #[test]
+    fn register_lists() {
+        let v = |n, form| Vreg { n, form };
+        assert_eq!(
+            operands("ld2 { v0.4s, v1.4s }, [x13], #32")[0],
+            Operand::List(vec![v(0, Form::Lanes(4, 4)), v(1, Form::Lanes(4, 4))])
+        );
+        assert_eq!(
+            operands("st1 {v30.16b - v1.16b}, [x0]")[0],
+            Operand::List(vec![
+                v(30, Form::Lanes(16, 1)),
+                v(31, Form::Lanes(16, 1)),
+                v(0, Form::Lanes(16, 1)),
+                v(1, Form::Lanes(16, 1))
+            ])
+        );
+        assert_eq!(
+            operands("movi v0.4s, #0x12, msl #8")[2],
+            Operand::Modifier(Modifier::Msl(8))
+        );
+        assert_eq!(
+            operands("ld1 { v2.s }[3], [x1]")[0],
+            Operand::List(vec![v(2, Form::Element(4, 3))])
         );
     }
 

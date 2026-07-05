@@ -42,6 +42,9 @@ impl Lowerer<'_> {
         if NOTHING.contains(&mnemonic) {
             return Ok(None);
         }
+        if self.atomic(mnemonic, ops)? {
+            return Ok(None);
+        }
         match mnemonic {
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
             "mov" => self.mov_instr(ops)?,
@@ -836,7 +839,14 @@ impl Lowerer<'_> {
         }
     }
 
-    fn load_words(&mut self, base: Reg, offset: i32, size: u8, signed: bool, wide: bool) -> Words {
+    pub(crate) fn load_words(
+        &mut self,
+        base: Reg,
+        offset: i32,
+        size: u8,
+        signed: bool,
+        wide: bool,
+    ) -> Words {
         let load = |this: &mut Self, offset: i32, size: u8, signed: bool| {
             let dst = this.temp();
             this.push(Op::Load {

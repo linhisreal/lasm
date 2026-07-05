@@ -105,7 +105,7 @@ cause
 ```
 
 - For a float exception, cause shows MXCSR and the operand registers as numbers and bits.
-- On x86-64, `flags` shows CF ZF SF OF PF as the last flag-setting instruction left them: upper case for set, lower case for clear. A debug build saves them after every such instruction; a normal build doesn't pay for that.
+- On x86-64, `flags` shows CF ZF SF OF PF as the last flag-setting instruction left them: upper case for set, lower case for clear. A debug build saves them after every such instruction; a normal build doesn't pay for that. AArch64 dumps leave NZCV out, since a fused compare and branch never writes it.
 - `stack` shows up to 8 words from the stack pointer up, naming return addresses and data labels. A run of zero words is one row.
 - An address that went below 0 or past 4 GiB says so; lasm keeps its low 32 bits. A 64-bit x86 register shows all 64 bits.
 - A crash in the prelude names the prelude function and the line of yours that called it.
@@ -113,7 +113,7 @@ cause
 - backtrace is a tree under the function the program started in, each call with the line it was made on. The crash is always the last row; a crash in a function after its calls returned gets a row of its own. It follows real calls and returns, not label changes. Calls from one caller to one function in a row share a line with a count, and so do a function's calls to itself. Only the first argument and the last return value are shown. It keeps the last 64 lines and says when older ones were dropped.
 - A `hint:` appears only when one of a few rules matches: a null pointer, one pop too many (debug builds, off the stack pointer), a store into .rodata, an offset larger than memory, a native ELF jump target, a Linux call lasm doesn't have, an x86 divide whose rdx/edx wasn't cleared or sign-extended, or an x86 float exception (which MXCSR bit masks it).
 - A register that points into data shows `label+N` in place of its decimal value.
-- A float register that isn't zero is read the way the last instruction before the crash in its block wrote it: f32 lanes after a single-precision op, hex words after a packed integer op, and otherwise a double when the low two words make a normal one, else hex words.
+- A float register that isn't zero is read the way the last instruction before the crash in its block wrote it: f32 lanes after a single-precision op, hex words after a packed integer op, and otherwise a double when the low two words make a normal one, else hex words. An AArch64 `v` register is all four words.
 
 ## Exit and system calls
 

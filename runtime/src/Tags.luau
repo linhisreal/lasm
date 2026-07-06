@@ -6,6 +6,8 @@ local PLAIN = 0
 
 export type Tags = {
 	check: (base: number, offset: number, high: number, size: number) -> (),
+	-- 1 if `check` would go on and 0 if it would stop the program.
+	matches: (base: number, offset: number, high: number, size: number) -> number,
 	-- Whether a system call may read there: Linux checks tags in its synchronous mode only, and
 	-- whatever `tco` says.
 	reaches: (addr: number, high: number, size: number) -> boolean,
@@ -65,17 +67,28 @@ function Tags.new(
 		return nil
 	end
 
+	-- The address and tag of an access, and the tag the memory has if that is another one.
+	local function tested(
+		base: number,
+		offset: number,
+		high: number,
+		bytes: number
+	): (number, number, number?)
+		local addr = (base + offset) % 4294967296
+		local tag = GRANULE + bit32.extract(high, 24, 4)
+		if not checks or bytes == 0 or addr + bytes > size then
+			return addr, tag, nil
+		end
+		return addr, tag, mismatch(addr, tag, bytes)
+	end
+
 	return {
+		matches = function(base, offset, high, bytes)
+			local _, _, held = tested(base, offset, high, bytes)
+			return if held then 0 else 1
+		end,
 		check = function(base, offset, high, bytes)
-			if not checks or bytes == 0 then
-				return
-			end
-			local addr = (base + offset) % 4294967296
-			if addr + bytes > size then
-				return
-			end
-			local tag = GRANULE + bit32.extract(high, 24, 4)
-			local held = mismatch(addr, tag, bytes)
+			local addr, tag, held = tested(base, offset, high, bytes)
 			if held then
 				error(
 					string.format(

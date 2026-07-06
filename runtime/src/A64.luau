@@ -1,8 +1,8 @@
 --!strict
 -- AArch64 machine code, decoded into closures the interpreter runs.
+local A64Scalable = require("./A64Scalable")
 local A64Vector = require("./A64Vector")
 local ArmState = require("./ArmState")
-local Int32 = require("./Int32")
 local Int64 = require("./Int64")
 local Sign = require("./Sign")
 
@@ -130,6 +130,7 @@ end
 function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 	local r = cpu.r
 	local vector = A64Vector.new(cpu)
+	local scalable = A64Scalable.new(cpu, vector.vector)
 
 	local function flags(lo: number, hi: number, c: number, v: number, wide: boolean)
 		r[NZCV] = (if wide then hi else lo) // SIGN
@@ -421,28 +422,15 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 	local function divide(wide: boolean, isSigned: boolean, d: number, n: number, m: number): Step
 		return function()
 			local nlo, nhi, dlo, dhi = r[n], r[n + 1], r[m], r[m + 1]
-			local lo, hi = 0, 0
 			if not wide then
-				if dlo ~= 0 then
-					lo = (if isSigned then Int32.div else Int32.divu)(nlo, dlo)
-				end
-			elseif dlo ~= 0 or dhi ~= 0 then
-				local negative = false
+				nhi, dhi = 0, 0
 				if isSigned then
-					negative = (nhi >= SIGN) ~= (dhi >= SIGN)
-					if nhi >= SIGN then
-						nlo, nhi = ArmState.sub(0, 0, nlo, nhi)
-					end
-					if dhi >= SIGN then
-						dlo, dhi = ArmState.sub(0, 0, dlo, dhi)
-					end
-				end
-				lo, hi = Int64.divu(nlo, nhi, 0, 0, dlo, dhi, 64)
-				if negative then
-					lo, hi = ArmState.sub(0, 0, lo, hi)
+					nhi = if nlo >= SIGN then ONES else 0
+					dhi = if dlo >= SIGN then ONES else 0
 				end
 			end
-			r[d], r[d + 1] = lo, hi
+			local lo, hi = ArmState.divide(nlo, nhi, dlo, dhi, isSigned)
+			r[d], r[d + 1] = lo, if wide then hi else 0
 			return nil
 		end
 	end
@@ -662,8 +650,12 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 
 	local function system(code: number, pc: number): Step?
 		local operation = bit32.band(code, 0xFFE0001F)
-		if operation == 0xD4000001 then
+		local mode = scalable.system(code, pc)
+		if mode then
+			return mode
+		elseif operation == 0xD4000001 then
 			return function()
+				scalable.leave()
 				return if cpu.sys() then pc + 4 else ArmState.ENDED
 			end
 		elseif operation == 0xD4200000 then
@@ -1177,6 +1169,12 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 
 	return function(code: number, pc: number): Step?
 		local group = extract(code, 25, 4)
+		local refused = scalable.refuses(code, pc)
+		if refused then
+			return refused
+		elseif group == 2 or group == 0 and code >= 0x80000000 then
+			return scalable.decode(code)
+		end
 		if group == 8 or group == 9 then
 			return immediate(code, pc)
 		elseif group == 10 or group == 11 then

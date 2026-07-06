@@ -247,6 +247,14 @@ function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> S
 		end
 		return atStore(base, offset, size)
 	end
+	local span = cpu.span
+	function checked.span(base, offset, size)
+		return span(base, offset, size)
+			and (not loads or tags.matches(base, offset, loads, size) == 1)
+	end
+	function checked.expect(high)
+		loads, stores = high, high
+	end
 	local tagging, decode = decoder(cpu, tags), A64.new(checked)
 
 	return function(code, pc)

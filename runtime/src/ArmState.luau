@@ -1,5 +1,6 @@
 --!strict
 local Int32 = require("./Int32")
+local Int64 = require("./Int64")
 local Tags = require("./Tags")
 
 local TWO_32 = 4294967296
@@ -23,6 +24,12 @@ export type Cpu = {
 	tags: Tags.Tags?,
 	-- Whether the program signs pointers.
 	signed: boolean?,
+	-- Whether all of `size` bytes at an address can be read.
+	span: (base: number, offset: number, size: number) -> boolean,
+	-- Where the program keeps SME's `za`, if it does.
+	za: number?,
+	-- Sets the upper word whose tag the next accesses are checked with.
+	expect: ((high: number?) -> ())?,
 }
 
 local ArmState = {
@@ -122,6 +129,36 @@ end
 function ArmState.mul(alo: number, ahi: number, blo: number, bhi: number): (number, number)
 	local high = Int32.mulhu(alo, blo) + Int32.mul(alo, bhi) + Int32.mul(ahi, blo)
 	return Int32.mul(alo, blo), high % TWO_32
+end
+
+--- A 64-bit quotient, 0 for a division by zero.
+function ArmState.divide(
+	nlo: number,
+	nhi: number,
+	dlo: number,
+	dhi: number,
+	signed: boolean
+): (number, number)
+	if dlo == 0 and dhi == 0 then
+		return 0, 0
+	end
+	local negative = signed and (nhi >= SIGN) ~= (dhi >= SIGN)
+	if signed and nhi >= SIGN then
+		nlo, nhi = ArmState.sub(0, 0, nlo, nhi)
+	end
+	if signed and dhi >= SIGN then
+		dlo, dhi = ArmState.sub(0, 0, dlo, dhi)
+	end
+	local lo, hi = 0, 0
+	if nhi == 0 and dhi == 0 then
+		lo = nlo // dlo
+	else
+		lo, hi = Int64.divu(nlo, nhi, 0, 0, dlo, dhi, 64)
+	end
+	if negative then
+		return ArmState.sub(0, 0, lo, hi)
+	end
+	return lo, hi
 end
 
 function ArmState.below(alo: number, ahi: number, blo: number, bhi: number): boolean

@@ -3,6 +3,8 @@
 pub enum TagOp {
     /// `[base, offset, high, size]`: traps unless the memory has the tag in bits 24-27 of `high`.
     Check,
+    /// Takes what `Check` does and gives whether it would go on.
+    Match,
     /// `[address]` gives its tag.
     Get,
     /// `[address, tag, bytes]`.

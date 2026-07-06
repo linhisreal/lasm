@@ -7,6 +7,7 @@ local A64Pointers = require("./A64Pointers")
 local A64Tags = require("./A64Tags")
 local Arm32 = require("./Arm32")
 local ArmState = require("./ArmState")
+local ScalableState = require("./ScalableState")
 local Thumb = require("./Thumb")
 
 type Step = ArmState.Step
@@ -22,11 +23,16 @@ local ArmCode = {}
 -- Decoded once, and again when the word there has changed.
 local function wide(cpu: ArmState.Cpu, decode: (number, number) -> Step?): Runner
 	local m, at = cpu.m, cpu.at
-	local codes: { [number]: number } = {}
-	local steps: { [number]: Step } = {}
+	-- What an instruction does depends on SME's mode, which only changes between runs.
+	local seen: { { codes: { [number]: number }, steps: { [number]: Step } } } = {}
+	for mode = 1, 4 do
+		seen[mode] = { codes = {}, steps = {} }
+	end
 	local now = 0
 	return {
 		run = function(pc)
+			local cache = seen[(cpu.r[ScalableState.SVCR] or 0) + 1]
+			local codes, steps = cache.codes, cache.steps
 			while true do
 				now = pc
 				local code = buffer.readu32(m, at(pc, 0, 4))

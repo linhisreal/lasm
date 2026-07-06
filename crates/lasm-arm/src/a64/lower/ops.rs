@@ -47,6 +47,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) caught: Option<Words>,
     /// Where SME's `za` is in memory.
     pub(crate) za: Addr,
+    /// Whether the program has memory tags.
+    pub(crate) tagged: bool,
     /// The predicate, and the bytes of its lanes, that says which lanes' exceptions count.
     pub(crate) raising: Option<(Value, u8)>,
     /// The lane being worked out.
@@ -98,6 +100,7 @@ impl<'a> Lowerer<'a> {
             float_mode: 0,
             caught: None,
             za: 0,
+            tagged: false,
             raising: None,
             at: 0,
             tracks: false,

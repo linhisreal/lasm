@@ -124,4 +124,20 @@ return {
 			end)
 		end, "lasm: can't run the instruction 0x00000000")
 	end,
+
+	streaming_mode_refuses_neon_and_za_has_to_be_on = function()
+		expect.errors(function()
+			run(MADE, function(m, store)
+				-- smstart sm, then add v0.4s, v0.4s, v0.4s.
+				buffer.writeu32(m, store(MADE, 0, 4), 0xD503437F)
+				buffer.writeu32(m, store(MADE, 4, 4), 0x4EA08400)
+			end)
+		end, "lasm: the instruction 0x4ea08400 at 0x00002004 is illegal in streaming mode")
+		expect.errors(function()
+			run(MADE, function(m, store)
+				-- zero {za}
+				buffer.writeu32(m, store(MADE, 0, 4), 0xC00800FF)
+			end)
+		end, "lasm: `zero` needs `za` on (`smstart za`)")
+	end,
 }

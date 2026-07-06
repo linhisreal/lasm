@@ -9,6 +9,8 @@ export type Rewrites = {
 	odd: { number },
 	-- The bytes each entry runs, as such pairs.
 	code: { [number]: { number } },
+	-- Where SME's `za` is, if the program uses it.
+	za: number?,
 }
 export type Unseen = {
 	-- What to run at an address no block starts at, or nil if there is no code there.

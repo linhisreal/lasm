@@ -235,9 +235,9 @@ function ScalableMoves.new(state: ScalableState.State)
 	end
 
 	local function reduced(name: string, ops: { Operand }): Step?
-		local kind = string.match(name, "^(%a+)v$")
+		local kind, each = string.match(name, "^(%a-)(q?)v$")
 		local d, p, n = ops[1], ops[2], ops[3]
-		if not kind or d.kind ~= "f" or not n then
+		if not kind or d.kind ~= "f" and d.kind ~= "v" or not n then
 			return nil
 		end
 		local signed, how = string.match(kind, "^([su]?)(%a%a%a?)$")
@@ -259,6 +259,15 @@ function ScalableMoves.new(state: ScalableState.State)
 			local low, high = shl(1, 0, bits - 1)
 			low, high = ArmState.sub(0, 0, low, high)
 			start = if how == "max" then { low, high } else { bit32.bnot(low), bit32.bnot(high) }
+		end
+		if each == "q" then
+			-- Each lane is a reduction of its own.
+			return state.put(to, bits, nil, false, function(k)
+				if state.isOn(on, bits, k) then
+					return a(k)
+				end
+				return start[1], start[2]
+			end)
 		end
 		return function()
 			local lo, hi = start[1], start[2]

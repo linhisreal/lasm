@@ -26,12 +26,54 @@ pub struct Preg {
     pub form: Use,
 }
 
-/// A row or a column of a tile: which one is a register plus a number.
+/// How an instruction names a predicate that holds a count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CounterUse {
+    /// `pn8`
+    Whole,
+    /// `pn8/z`
+    Zeroing,
+    /// `pn8.s`
+    Lanes(u8),
+    /// `pn8[1]`: one register's worth of the lanes it turns on.
+    Part(u8),
+}
+
+/// `pn8`: a predicate register read as a count of lanes over several vectors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Counter {
+    pub n: u8,
+    pub form: CounterUse,
+}
+
+/// `zt0`, SME2's lookup table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Table {
+    Whole,
+    /// `{zt0}`
+    Listed,
+    /// `zt0[8]`, by its byte.
+    At(u8),
+}
+
+/// Rows or columns of a tile: the first one is a register plus a number. With `w8` to `w11` they
+/// are rows of `za` itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Slice {
     pub vertical: bool,
     pub index: Gpr,
     pub offset: u8,
+    /// How many follow each other: 4 for `0:3`.
+    pub count: u8,
+    /// The number of groups `vgx2` or `vgx4` spreads over `za`, 0 if it isn't written.
+    pub groups: u8,
+}
+
+impl Slice {
+    /// Whether this is rows of `za`, not of a tile.
+    pub fn of_array(&self) -> bool {
+        self.index.n < 12
+    }
 }
 
 /// `za` or a tile of it. `lane` is 0 for all of `za`.
@@ -86,6 +128,15 @@ fn tile(name: &str) -> Option<(u8, u8, Option<bool>)> {
     (lane > 0 && n < lane).then_some((n, lane, vertical))
 }
 
+/// `pn8` or `pn8.s`.
+fn counter(name: &str) -> Option<(u8, Option<u8>)> {
+    predicate(&name.to_ascii_lowercase().replacen("pn", "p", 1)).filter(|_| is_counter(name))
+}
+
+fn is_counter(name: &str) -> bool {
+    name.get(..2).is_some_and(|p| p.eq_ignore_ascii_case("pn"))
+}
+
 fn vreg(n: u8, lane: Option<u8>) -> Vreg {
     let form = match lane {
         Some(bytes) => Form::Lanes(16 / bytes, bytes),
@@ -103,9 +154,12 @@ impl Parser<'_> {
         };
         let plain = matches!(self.peek_at(1), Some(Tok::Comma | Tok::End));
         if let Some((n, lane)) = scalable(&name)
-            && (lane.is_some() || named && plain)
+            && (lane.is_some() || named && (plain || self.peek_at(1) == Some(&Tok::LBracket)))
         {
             self.pos += 1;
+            if lane.is_none() && self.peek().tok == Tok::LBracket {
+                return Ok(Some(Operand::Part(n, self.part(16)?)));
+            }
             let mut v = vreg(n, lane);
             if let (Some(bytes), Tok::LBracket) = (lane, &self.peek().tok) {
                 self.pos += 1;
@@ -144,10 +198,50 @@ impl Parser<'_> {
             };
             return Ok(Some(Operand::Predicate(Preg { n, form })));
         }
+        if let Some((n, lane)) = counter(&name) {
+            self.pos += 1;
+            let form = match (lane, &self.peek().tok) {
+                (Some(bytes), _) => CounterUse::Lanes(bytes),
+                (None, Tok::LBracket) => CounterUse::Part(self.part(4)?),
+                (None, Tok::Slash) => {
+                    self.pos += 1;
+                    if !matches!(&self.peek().tok, Tok::Ident(how) if how.eq_ignore_ascii_case("z"))
+                    {
+                        return Err(self.error("expected `z`"));
+                    }
+                    self.pos += 1;
+                    CounterUse::Zeroing
+                }
+                _ => CounterUse::Whole,
+            };
+            return Ok(Some(Operand::Counter(Counter { n, form })));
+        }
+        if name.eq_ignore_ascii_case("zt0") && (plain || self.peek_at(1) == Some(&Tok::LBracket)) {
+            self.pos += 1;
+            let form = match self.peek().tok {
+                Tok::LBracket => Table::At(self.part(64)?),
+                _ => Table::Whole,
+            };
+            return Ok(Some(Operand::Table(form)));
+        }
         match self.tile()? {
             Some(tile) => Ok(Some(Operand::Tile(tile))),
             None => Ok(None),
         }
+    }
+
+    /// `[3]`, below `end`.
+    fn part(&mut self, end: i64) -> Result<u8, Diagnostic> {
+        self.expect(Tok::LBracket, "`[`")?;
+        if self.peek().tok == Tok::Hash {
+            self.pos += 1;
+        }
+        let index = self.number()?;
+        if !(0..end).contains(&index) {
+            return Err(self.error(format!("expected a number from 0 to {}", end - 1)));
+        }
+        self.expect(Tok::RBracket, "`]`")?;
+        Ok(index as u8)
     }
 
     fn tile(&mut self) -> Result<Option<Tile>, Diagnostic> {
@@ -160,44 +254,91 @@ impl Parser<'_> {
             return Ok(None);
         };
         self.pos += 1;
-        let slice = if indexed {
-            let (index, offset) = self.picked()?;
-            Some(Slice {
-                vertical: vertical == Some(true),
-                index,
-                offset,
-            })
-        } else {
-            None
+        let slice = match indexed {
+            true => Some(self.slice(lane, vertical)?),
+            false => None,
         };
         Ok(Some(Tile { n, lane, slice }))
+    }
+
+    // `[w12, 1]`, `[w12, 0:3]` or `[w8, 2, vgx4]`.
+    fn slice(&mut self, lane: u8, vertical: Option<bool>) -> Result<Slice, Diagnostic> {
+        self.expect(Tok::LBracket, "`[`")?;
+        let first = if lane == 0 || vertical.is_some() {
+            12
+        } else {
+            8
+        };
+        let index = self.selector(first)?;
+        let mut slice = Slice {
+            vertical: vertical == Some(true),
+            index,
+            offset: 0,
+            count: 1,
+            groups: 0,
+        };
+        if self.peek().tok == Tok::Comma {
+            self.pos += 1;
+            slice.offset = self.row()?;
+            if self.peek().tok == Tok::Colon {
+                self.pos += 1;
+                let last = self.row()?;
+                slice.count = match i16::from(last) - i16::from(slice.offset) {
+                    1 => 2,
+                    3 => 4,
+                    _ => return Err(self.error("expected a range of 2 or 4, such as `0:3`")),
+                };
+            }
+        }
+        if self.peek().tok == Tok::Comma && slice.of_array() {
+            self.pos += 1;
+            slice.groups = match &self.peek().tok {
+                Tok::Ident(name) if name.eq_ignore_ascii_case("vgx2") => 2,
+                Tok::Ident(name) if name.eq_ignore_ascii_case("vgx4") => 4,
+                _ => return Err(self.error("expected `vgx2` or `vgx4`")),
+            };
+            self.pos += 1;
+        }
+        self.expect(Tok::RBracket, "`]`")?;
+        Ok(slice)
+    }
+
+    /// One of the four registers from `first` that pick a row.
+    fn selector(&mut self, first: u8) -> Result<Gpr, Diagnostic> {
+        let index = match &self.peek().tok {
+            Tok::Ident(name) => register(name),
+            _ => None,
+        };
+        let Some(index) = index.filter(|g| !g.wide && (first..first + 4).contains(&g.n)) else {
+            return Err(self.error(format!("expected `w{first}` to `w{}`", first + 3)));
+        };
+        self.pos += 1;
+        Ok(index)
+    }
+
+    fn row(&mut self) -> Result<u8, Diagnostic> {
+        if self.peek().tok == Tok::Hash {
+            self.pos += 1;
+        }
+        let row = self.number()?;
+        if !(0..16).contains(&row) {
+            self.pos -= 1;
+            return Err(self.error("expected a number from 0 to 15"));
+        }
+        Ok(row as u8)
     }
 
     // `[w12, 1]`, or `[w12]` for a zero.
     fn picked(&mut self) -> Result<(Gpr, u8), Diagnostic> {
         self.expect(Tok::LBracket, "`[`")?;
-        let index = match &self.peek().tok {
-            Tok::Ident(name) => register(name),
-            _ => None,
-        };
-        let Some(index) = index.filter(|g| !g.wide && (12..16).contains(&g.n)) else {
-            return Err(self.error("expected `w12` to `w15`"));
-        };
-        self.pos += 1;
+        let index = self.selector(12)?;
         let mut offset = 0;
         if self.peek().tok == Tok::Comma {
             self.pos += 1;
-            if self.peek().tok == Tok::Hash {
-                self.pos += 1;
-            }
-            offset = self.number()?;
-            if !(0..16).contains(&offset) {
-                self.pos -= 1;
-                return Err(self.error("expected a number from 0 to 15"));
-            }
+            offset = self.row()?;
         }
         self.expect(Tok::RBracket, "`]`")?;
-        Ok((index, offset as u8))
+        Ok((index, offset))
     }
 
     /// What `{` opens, if it is a list of SVE registers or of tiles.
@@ -223,6 +364,14 @@ impl Parser<'_> {
                     }
                 }
             }
+        }
+        if name.eq_ignore_ascii_case("zt0") {
+            self.pos += 1;
+            self.expect(Tok::RBrace, "`}`")?;
+            return Ok(Some(Operand::Table(Table::Listed)));
+        }
+        if predicate(&name).is_some() {
+            return self.predicate_pair().map(Some);
         }
         if scalable(&name).is_none() {
             return Ok(None);
@@ -250,6 +399,29 @@ impl Parser<'_> {
                 }
             }
         }
+    }
+
+    // `p0.s, p1.s}` or `p0.s-p1.s}`.
+    fn predicate_pair(&mut self) -> Result<Operand, Diagnostic> {
+        let mut pair = Vec::new();
+        for end in [Tok::Comma, Tok::RBrace] {
+            let found = match &self.peek().tok {
+                Tok::Ident(name) => predicate(name),
+                _ => None,
+            };
+            let Some((n, Some(lane))) = found else {
+                return Err(self.error("expected a predicate such as `p0.s`"));
+            };
+            self.pos += 1;
+            let form = Use::Lanes(lane);
+            pair.push(Preg { n, form });
+            if end == Tok::Comma && self.peek().tok == Tok::Minus {
+                self.pos += 1;
+            } else {
+                self.expect(end, "two predicates in the list")?;
+            }
+        }
+        Ok(Operand::Predicates([pair[0], pair[1]]))
     }
 
     fn scalable_next(&mut self) -> Result<Vreg, Diagnostic> {

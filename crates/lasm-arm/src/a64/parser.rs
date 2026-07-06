@@ -7,7 +7,7 @@ use crate::common::Isa;
 use crate::common::cond::Cond;
 
 pub use lasm_asm::{Arg, Expr};
-pub use scalable::{Preg, Slice, Tile, Use};
+pub use scalable::{Counter, CounterUse, Preg, Slice, Table, Tile, Use};
 
 pub type Item = lasm_asm::Item<Instruction>;
 pub type ItemKind = lasm_asm::ItemKind<Instruction>;
@@ -183,7 +183,13 @@ pub enum Operand {
     Scalable(Vreg),
     /// `{ z0.s - z3.s }`
     Scalables(Vec<Vreg>),
+    /// `z0[3]`: a part of a register whose size the instruction gives.
+    Part(u8, u8),
     Predicate(Preg),
+    /// `{ p0.s, p1.s }`
+    Predicates([Preg; 2]),
+    Counter(Counter),
+    Table(Table),
     /// `[z0.d, #8]`: an address for each lane.
     Scattered(Vreg, Offset),
     Tile(Tile),

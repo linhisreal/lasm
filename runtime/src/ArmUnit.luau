@@ -83,6 +83,18 @@ local ArmUnit = {
 }
 
 --- The operations for one CPU; with `neon`, in AArch32 NEON's fixed mode.
+--- A float, or the default NaN if it is any.
+function ArmUnit.settled(lo: number, hi: number, bits: number): (number, number)
+	local low, high = ArmUnit.infinity(bits, false)
+	local size, past =
+		if bits == 64 then hi % 0x80000000 else lo % 2 ^ (bits - 1),
+		if bits == 64 then high else low
+	if size > past or bits == 64 and size == past and lo > 0 then
+		return ArmUnit.nan(bits)
+	end
+	return lo, hi
+end
+
 function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 	local r, fp = cpu.r, cpu.fp
 	local FPCR, FPSR = ArmState.FPCR, ArmState.FPSR
@@ -209,13 +221,15 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 	end
 
 	--- Between float sizes.
-	function unit.convert(from: number, to: number): Pair
+	--- With `ieee`, FPCR.AHP doesn't apply, as in SVE.
+	function unit.convert(from: number, to: number, ieee: boolean?): Pair
+		local kept = if ieee then ONES - ALTERNATIVE else ONES
 		if from == to then
 			return function(lo, hi)
 				return lo, hi
 			end
 		elseif from == 16 and to == 64 then
-			local first, run = unit.convert(16, 32), fp.widen32
+			local first, run = unit.convert(16, 32, ieee), fp.widen32
 			return function(lo)
 				local rlo, rhi = run(first(lo, 0), control(false, 0))
 				return rlo, rhi
@@ -223,7 +237,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		elseif from < to then
 			local run = fp["widen" .. from]
 			return function(a)
-				local word = control(from == 16, 0)
+				local word = bit32.band(control(from == 16, 0), kept)
 				if to == 64 then
 					local lo, hi, flags = run(a, word)
 					raise(flags)
@@ -236,7 +250,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 		local run = if to == 16 then fp["halve" .. from] else fp.narrow64
 		return function(lo, hi)
-			local word = control(to == 16, 0)
+			local word = bit32.band(control(to == 16, 0), kept)
 			local w, flags
 			if from == 64 then
 				w, flags = run(lo, hi, word)
@@ -554,6 +568,16 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		return half, 0
 	end
 
+	--- `x * y + z` on bf16, or `z - x * y`: rounded to odd first, so that the second rounding sees
+	--- what the first one dropped.
+	function unit.brainSum(x: number, y: number, z: number, minus: boolean): number
+		local word = control(false, 0, ZERO_WARD)
+		local sum, flags =
+			fp.fma32(x * 0x10000, y * 0x10000, z * 0x10000, if minus then 1 else 0, word)
+		raise(flags)
+		return (unit.brain(bit32.bor(sum, bit32.extract(flags, 5))))
+	end
+
 	--- `c` plus the products of the bf16 pairs in `a` and `b`.
 	function unit.brainDot(c: number, a: number, b: number): number
 		return fp.braindot32(c, a, b)
@@ -628,21 +652,28 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 	--- The f32 nearest to `a * b + c * d`, all f16, rounded once.
 	function unit.dotHalves(a: number, b: number, c: number, d: number): number
 		local function wide(half: number): (number, number)
-			local lo, hi =
-				fp.widen32((fp.widen16(half, control(true, NO_INEXACT))), control(false, 0))
+			local w, flags = fp.widen16(half, control(true, NO_INEXACT))
+			raise(flags)
+			local lo, hi, more = fp.widen32(w, control(false, 0))
+			raise(more)
 			return lo, hi
 		end
 		local function product(x: number, y: number): (number, number)
 			local xlo, xhi = wide(x)
 			local ylo, yhi = wide(y)
-			local lo, hi = fp.mul64(xlo, xhi, ylo, yhi, control(false, 0))
+			local lo, hi, flags = fp.mul64(xlo, xhi, ylo, yhi, control(false, 0))
+			raise(flags)
 			return lo, hi
 		end
 		local alo, ahi = product(a, b)
 		local blo, bhi = product(c, d)
 		-- Rounded to odd, so that the second rounding sees what the first one dropped.
 		local lo, hi, flags = fp.add64(alo, ahi, blo, bhi, control(false, 0, ZERO_WARD))
-		return (fp.narrow64(bit32.bor(lo, bit32.extract(flags, 5)), hi, control(false, 0)))
+		raise(flags)
+		lo = bit32.bor(lo, bit32.extract(flags, 5))
+		local sum, more = fp.narrow64(lo, hi, control(false, 0))
+		raise(more)
+		return sum
 	end
 
 	--- `flogb`: the exponent of a float as an integer.

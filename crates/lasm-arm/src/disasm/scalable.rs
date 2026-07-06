@@ -12,15 +12,22 @@ fn number<'a>(text: &'a str, start: &str) -> Option<(&'a str, u32, &'a str)> {
     Some((&text[..at], n.parse().ok()?, rest))
 }
 
-/// `{z30.s*4}` as `{z30.s, z31.s, z0.s, z1.s}`.
+/// `{z30.s*4}` as `{z30.s, z31.s, z0.s, z1.s}`, and the same for `p`.
 fn list(text: &str) -> Option<String> {
-    let (head, first, rest) = number(text, "{z")?;
+    let at = text[..text.find('*')?].rfind('{')?;
+    let (open, end) = if text[at..].starts_with("{p") {
+        ("{p", 16)
+    } else {
+        ("{z", 32)
+    };
+    let (_, first, rest) = number(&text[at..], open)?;
+    let head = &text[..at];
     let (lane, count, rest) = number(rest, "*")?;
     let (step, rest) = match rest.strip_prefix('+') {
         Some(_) => number(rest, "+").map(|(_, step, rest)| (step, rest))?,
         None => (1, rest),
     };
-    let one = |k| format!("z{}{lane}", (first + k * step) % 32);
+    let one = |k| format!("{}{}{lane}", &open[1..], (first + k * step) % end);
     let all: Vec<String> = (0..count).map(one).collect();
     Some(format!("{head}{{{}{rest}", all.join(", ")))
 }

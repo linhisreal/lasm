@@ -410,13 +410,10 @@ impl Lowerer<'_> {
             });
             words.push(Value::Reg(dst));
         }
-        if lane == 8 && words.len() == 1 {
-            words.push(if t.signed {
-                self.bin(BinOp::Sra, words[0], Value::Imm(31))
-            } else {
-                ZERO
-            });
+        if t.signed && lane == 8 && words.len() == 1 {
+            words.push(self.bin(BinOp::Sra, words[0], Value::Imm(31)));
         }
+        words.resize(words.len().max(usize::from(lane / 4)), ZERO);
         words
     }
 

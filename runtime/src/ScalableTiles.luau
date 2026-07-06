@@ -12,9 +12,11 @@ type Operand = ScalableCode.Operand
 
 local SVCR, STREAMING, STORAGE = ScalableState.SVCR, 1, 2
 
+local ZA, ZT0 = 256, 64
+
 local ScalableTiles = {}
 
---- `m` holds `za` from `za` on.
+--- `m` holds `za` from `za` on, then `zt0`.
 function ScalableTiles.new(
 	state: ScalableState.State,
 	memory: ScalableMemory.Memory,
@@ -24,7 +26,7 @@ function ScalableTiles.new(
 	local r, unit = state.r, state.unit
 	local slot, lanes = state.slot, state.lanes
 
-	local tiles = {}
+	local tiles = { m = m, za = za }
 
 	--- Sets the `which` bits of SVCR to `on`. Entering or leaving streaming mode clears the vector
 	--- registers, and turning `za` on clears it.
@@ -36,12 +38,12 @@ function ScalableTiles.new(
 			ScalableState.clear(r)
 		end
 		if bit32.btest(changed, STORAGE) and bit32.btest(new, STORAGE) then
-			buffer.fill(m, za, 0, 256)
+			buffer.fill(m, za, 0, ZA + ZT0)
 		end
 		r[SVCR] = new
 	end
 
-	local function read(at: number, bits: number): (number, number)
+	function tiles.read(at: number, bits: number): (number, number)
 		if bits == 64 then
 			return buffer.readu32(m, at), buffer.readu32(m, at + 4)
 		elseif bits == 32 then
@@ -50,7 +52,7 @@ function ScalableTiles.new(
 		return if bits == 16 then buffer.readu16(m, at) else buffer.readu8(m, at), 0
 	end
 
-	local function write(at: number, bits: number, lo: number, hi: number)
+	function tiles.write(at: number, bits: number, lo: number, hi: number)
 		if bits >= 32 then
 			buffer.writeu32(m, at, lo)
 			if bits == 64 then
@@ -63,17 +65,22 @@ function ScalableTiles.new(
 		end
 	end
 
-	-- Where a slice starts, and how far apart its lanes are.
-	local function slice(tile: Operand): (() -> number, number)
+	local read, write = tiles.read, tiles.write
+
+	--- Where a slice starts, or number `nth` of a group, and how far apart its lanes are.
+	function tiles.slice(tile: Operand, nth: number?): (() -> number, number)
 		local size = math.max(tile.bits // 8, 1)
 		local vertical = tile.how == "v"
-		local by, index = 2 * (tile.by :: number), tile.index :: number
+		local by, index = 2 * (tile.by :: number), (tile.index :: number) + (nth or 0)
 		local apart, count = if vertical then size else 16 * size, 16 // size
 		return function()
-			return za + 16 * tile.n + (r[by] + index) % count * apart
+			local from = r[by] - r[by] % tile.slices
+			return za + 16 * tile.n + (from + index) % count * apart
 		end,
 			if vertical then 16 * size else size
 	end
+
+	local slice = tiles.slice
 
 	-- Between a vector and a slice.
 	local function moved(ops: { Operand }): Step
@@ -194,20 +201,10 @@ function ScalableTiles.new(
 		end
 	end
 
-	-- Outer products give only the default NaN.
-	local function settled(lo: number, hi: number, bits: number): (number, number)
-		local low, high = ArmUnit.infinity(bits, false)
-		local size, past =
-			if bits == 64 then hi % 0x80000000 else lo % 2 ^ (bits - 1),
-			if bits == 64 then high else low
-		if size > past or bits == 64 and size == past and lo > 0 then
-			return ArmUnit.nan(bits)
-		end
-		return lo, hi
-	end
+	local settled = ArmUnit.settled
 
 	local function product(name: string, ops: { Operand }): Step?
-		local kind, way = string.match(name, "^(%a+)mop([as])$")
+		local kind, way = string.match(name, "^(%a*)mop([as])$")
 		if not kind then
 			return nil
 		end
@@ -216,8 +213,24 @@ function ScalableTiles.new(
 		local floats = kind == "f" or kind == "bf"
 		local a = lanes(ops[4], from, kind == "s" or kind == "su")
 		local b = lanes(ops[5], from, kind == "s" or kind == "us")
-		if kind == "f" and bits == from then
+		if bits == from then
 			local fused = unit.fma(bits, if minus then 1 else 0)
+			if kind == "bf" then
+				fused = function(x, _, y, _, z: number, _)
+					local sum = unit.brainSum(x, y, z, minus)
+					return if sum % 0x8000 > 0x7F80 then 0x7FC0 else sum, 0
+				end
+			elseif kind == "b" then
+				-- The number of bits that are the same.
+				fused = function(x, _, y, _, z: number, _)
+					local differ, same = bit32.bxor(x, y), 32
+					while differ > 0 do
+						differ = bit32.band(differ, differ - 1)
+						same -= 1
+					end
+					return (z + (if minus then -same else same)) % 2 ^ 32, 0
+				end
+			end
 			return state.quietly(cells(tile, function(row, column, lo, hi)
 				if not state.isOn(rows, bits, row) or not state.isOn(columns, bits, column) then
 					return lo, hi
@@ -225,7 +238,10 @@ function ScalableTiles.new(
 				local alo, ahi = a(row)
 				local blo, bhi = b(column)
 				lo, hi = fused(alo, ahi, blo, bhi, lo, hi)
-				return settled(lo, hi, bits)
+				if kind == "f" then
+					return settled(lo, hi, bits)
+				end
+				return lo, hi
 			end))
 		end
 		local per = bits // from
@@ -304,6 +320,14 @@ function ScalableTiles.new(
 	return tiles
 end
 
+export type Tiles = typeof(ScalableTiles.new(
+	(nil :: any) :: ScalableState.State,
+	(nil :: any) :: ScalableMemory.Memory,
+	(nil :: any) :: buffer,
+	0
+))
+
+ScalableTiles.ZA, ScalableTiles.ZT0 = ZA, ZT0
 ScalableTiles.STREAMING = STREAMING
 ScalableTiles.STORAGE = STORAGE
 

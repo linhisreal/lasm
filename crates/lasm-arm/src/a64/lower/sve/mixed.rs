@@ -158,7 +158,36 @@ impl Lowerer<'_> {
         };
         let bits = 8 * lane;
         let words = match mnemonic {
-            "sdot" | "udot" if lane == 8 => self.dot_of_halves(mnemonic == "sdot", ops)?,
+            "sdot" | "udot" if lane == 8 || self.zlane(ops, 1)? == 2 => {
+                self.dot_of_halves(mnemonic == "sdot", lane, ops)?
+            }
+            "fdot" => {
+                self.count(ops, &[3])?;
+                if (lane, self.zlane(ops, 1)?) != (4, 2) {
+                    return Ok(false);
+                }
+                let sum = self.source(ops, 0, 4)?;
+                let a = self.source(ops, 1, 2)?;
+                let (b, one) = self.grouped(ops, 2, 2)?;
+                self.build(shape(4), |s, k| {
+                    let pairs = [0, 1].map(|i| {
+                        let x = s.lane(&a, 2, 2 * k + i, false)[0];
+                        vec![x, s.lane(&b, 2, 2 * one.unwrap_or(k) + i, false)[0]]
+                    });
+                    let mut products = s.exact_halves(&pairs);
+                    if !s.one_nan {
+                        let inputs = [0, 1].map(|j| [pairs[0][j], pairs[1][j]]).concat();
+                        let nan = s.first_nan_half(&inputs);
+                        let widened = s.settled(1, |s| {
+                            let control = Some(NO_INEXACT);
+                            s.fop_raised(FloatOp::Widen, 16, vec![nan], control).0
+                        })[0];
+                        products = s.select((IrCond::Ne, nan, ZERO), widened, products);
+                    }
+                    let old = s.lane(&sum, 4, k, false)[0];
+                    s.fop(FloatOp::Add, 32, vec![old, products], None)
+                })
+            }
             "sdot" | "udot" | "usdot" | "sudot" | "bfdot" => {
                 let mut from: Vec<Operand> = ops.iter().map(plain).collect();
                 // An index picks as many lanes as one sum takes, four bytes.
@@ -329,7 +358,12 @@ impl Lowerer<'_> {
 
     /// The lanes of operand `i`, `group` of them for each sum, and whether an index picks one
     /// group for all.
-    fn grouped(&mut self, ops: &[Operand], i: usize, lane: u8) -> Result<(Source, Option<u8>)> {
+    pub(super) fn grouped(
+        &mut self,
+        ops: &[Operand],
+        i: usize,
+        lane: u8,
+    ) -> Result<(Source, Option<u8>)> {
         match self.zreg(ops, i)? {
             Vreg {
                 n,
@@ -339,26 +373,52 @@ impl Lowerer<'_> {
                     n,
                     form: Form::Lanes(16 / lane, lane),
                 };
+                if index * lane >= 16 {
+                    return Err(self.error_at(i, format!("lane {index} is past the register")));
+                }
                 Ok((Source::Lanes(whole(all)), Some(index)))
             }
             _ => Ok((self.source(ops, i, lane)?, None)),
         }
     }
 
-    // Four products of halfwords in each 64-bit sum.
-    fn dot_of_halves(&mut self, signed: bool, ops: &[Operand]) -> Result<Words> {
+    /// The first signaling NaN among some f16 values, else the first quiet one, else 0.
+    fn first_nan_half(&mut self, halves: &[Value]) -> Value {
+        let mut found = ZERO;
+        for signaling in [false, true] {
+            for &x in halves.iter().rev() {
+                found = self.settled(1, |s| {
+                    // Turning the quiet bit over puts signaling NaNs above all else.
+                    let (turned, above) = if signaling {
+                        (0x200, 0x7E00)
+                    } else {
+                        (0, 0x7C00)
+                    };
+                    let size = s.bin(BinOp::And, x, Value::Imm(0x7FFF));
+                    let size = s.bin(BinOp::Xor, size, Value::Imm(turned));
+                    let one = (IrCond::Gtu, size, Value::Imm(above));
+                    vec![s.select(one, x, found)]
+                })[0];
+            }
+        }
+        found
+    }
+
+    // Two products of halfwords in each 32-bit sum, or four in each 64-bit one.
+    fn dot_of_halves(&mut self, signed: bool, lane: u8, ops: &[Operand]) -> Result<Words> {
         self.count(ops, &[3])?;
-        let acc = self.source(ops, 0, 8)?;
+        let (per, words) = (lane / 2, usize::from(lane / 4));
+        let acc = self.source(ops, 0, lane)?;
         let a = self.source(ops, 1, 2)?;
         let (b, one) = self.grouped(ops, 2, 2)?;
-        Ok(self.build(shape(8), |s, k| {
-            let mut sum = s.lane(&acc, 8, k, false);
-            for i in 0..4 {
-                sum = s.settled(2, |s| {
-                    let x = s.lane(&a, 2, 4 * k + i, signed)[0];
-                    let y = s.lane(&b, 2, 4 * one.unwrap_or(k) + i, signed)[0];
+        Ok(self.build(shape(lane), |s, k| {
+            let mut sum = s.lane(&acc, lane, k, false);
+            for i in 0..per {
+                sum = s.settled(words, |s| {
+                    let x = s.lane(&a, 2, per * k + i, signed)[0];
+                    let y = s.lane(&b, 2, per * one.unwrap_or(k) + i, signed)[0];
                     let p = s.bin(BinOp::Mul, x, y);
-                    let p = s.extend(&[p], 4, signed, 2);
+                    let p = s.extend(&[p], 4, signed, words);
                     s.add(&sum, &p)
                 });
             }

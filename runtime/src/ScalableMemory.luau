@@ -43,7 +43,8 @@ function ScalableMemory.new(state: ScalableState.State)
 		local x = if base.kind == "r" then slot(base, true) else 0
 		if base.kind == "z" or offset and offset.kind == "z" then
 			local vectors = if base.kind == "z" then base else offset :: Operand
-			local index = vector.lane(slot(vectors), bits, false)
+			-- A lane of 128 bits takes its address from the lower half.
+			local index = vector.lane(slot(vectors), math.min(bits, 64), false)
 			local name, how, by = "z" .. vectors.n, mem.how, mem.shift
 			local from = if base.kind == "z"
 					and offset
@@ -269,6 +270,42 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
+	-- Registers whose one lane takes all 128 bits, which a smaller number fills with zeros.
+	local function wholeLanes(
+		loads: boolean,
+		reg: Operand,
+		on: number,
+		at: Place,
+		size: number
+	): Step
+		local read, write = ArmState.loader(cpu, size % 16, false), ArmState.storer(cpu, size % 16)
+		return function()
+			local to = slot(reg)
+			if r[on] % 2 == 1 then
+				at.checkLane(0)
+				at.tagLane(0)
+			end
+			for k = 0, reg.count - 1 do
+				if r[on] % 2 == 0 then
+					if loads then
+						r[to], r[to + 1], r[to + 2], r[to + 3] = 0, 0, 0, 0
+					end
+				elseif size == 16 and loads then
+					r[to], r[to + 1], r[to + 2], r[to + 3] = memory.loadRow(at.spot(k))
+				elseif size == 16 then
+					memory.storeRow(at.spot(k), r[to], r[to + 1], r[to + 2], r[to + 3])
+				elseif loads then
+					local lo, hi = read(at.spot(0), 0)
+					r[to], r[to + 1], r[to + 2], r[to + 3] = lo, hi, 0, 0
+				else
+					write(at.spot(0), 0, r[to], r[to + 1])
+				end
+				to = ScalableState.after(to)
+			end
+			return nil
+		end
+	end
+
 	--- The step for a load or store, if it is one.
 	function memory.step(name: string, ops: { Operand }): Step?
 		if string.sub(name, 1, 3) == "prf" then
@@ -290,7 +327,9 @@ function ScalableMemory.new(state: ScalableState.State)
 		local regs, size, bits = tonumber(count) :: number, SIZES[letter :: string], reg.bits
 		local p, on = ops[2], slot(ops[2])
 		local at = place(mem, bits, size, 16 // (bits // 8) * size)
-		if repeats == "r" then
+		if bits == 128 then
+			return guarded(mem, at, on, bits, wholeLanes(way == "ld", reg, on, at, size))
+		elseif repeats == "r" then
 			at = place(mem, bits, size, size)
 			local lane, lo, hi = memory.loads(at, size, sign == "s", 0, 0), 0, 0
 			local step = state.put(slot(reg), bits, on, true, function()

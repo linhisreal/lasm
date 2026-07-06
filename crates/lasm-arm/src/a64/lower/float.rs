@@ -27,6 +27,8 @@ pub(crate) const NEON: u32 = 0x400C;
 
 /// Marks a rounding that follows FPCR instead of naming its own; never reaches the runtime.
 pub(crate) const CURRENT: u32 = 1 << 31;
+/// Not in the word: FPCR.AHP doesn't apply, as in SVE's conversions.
+pub(crate) const IEEE: u32 = 1 << 30;
 pub(crate) const IE: u32 = 1;
 pub(crate) const DE: u32 = 2;
 pub(crate) const UE: u32 = 16;
@@ -174,7 +176,7 @@ impl Lowerer<'_> {
                     (32, 64) => self.fop(FloatOp::Widen, 32, a, None),
                     (64, 32) => self.fop(FloatOp::Narrow, 64, a, None),
                     (16, 32) => self.fop(FloatOp::Widen, 16, a, None),
-                    (16, 64) => self.widen_twice(a),
+                    (16, 64) => self.widen_twice(a, None),
                     (_, 16) => self.fop(FloatOp::Halve, from, a, None),
                     _ => a,
                 };
@@ -312,6 +314,15 @@ impl Lowerer<'_> {
         control: Option<u32>,
     ) -> Words {
         let (words, raised) = self.fop_raised(op, bits, args, control);
+        if self.one_nan {
+            return match op {
+                FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Fma => {
+                    self.with_one_nan(&words, bits)
+                }
+                FloatOp::Narrow => self.with_one_nan(&words, 32),
+                _ => words,
+            };
+        }
         if let Some(raised) = raised {
             self.raise(raised);
         }
@@ -354,8 +365,8 @@ impl Lowerer<'_> {
 
     fn control_word(&mut self, op: FloatOp, bits: u8, control: Option<u32>) -> Option<Value> {
         // Only the exceptions tell `fcmpe` from `fcmp`.
-        let named =
-            (control.map(|c| c & !CURRENT)).filter(|_| self.tracks || op != FloatOp::Compare);
+        let named = (control.map(|c| c & !(CURRENT | IEEE)))
+            .filter(|_| self.tracks || op != FloatOp::Compare);
         if self.float_mode != 0
             && (self.tracks || !matches!(op, FloatOp::FromInt | FloatOp::Truncate))
         {
@@ -379,6 +390,9 @@ impl Lowerer<'_> {
         ) && control.is_some_and(|c| c & CURRENT == 0)
         {
             word = self.bin(BinOp::And, word, Value::Imm(!ZERO_WARD));
+        }
+        if control.is_some_and(|c| c & IEEE != 0) {
+            word = self.bin(BinOp::And, word, Value::Imm(!ALTERNATIVE));
         }
         Some(match named {
             None | Some(0) => word,
@@ -454,8 +468,8 @@ impl Lowerer<'_> {
     }
 
     /// f16 to f64, where only the first step can raise anything.
-    pub(crate) fn widen_twice(&mut self, a: Words) -> Words {
-        let single = self.fop(FloatOp::Widen, 16, a, None);
+    pub(crate) fn widen_twice(&mut self, a: Words, control: Option<u32>) -> Words {
+        let single = self.fop(FloatOp::Widen, 16, a, control);
         self.quietly(|s| s.fop(FloatOp::Widen, 32, single, None))
     }
 

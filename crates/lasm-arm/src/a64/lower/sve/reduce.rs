@@ -8,6 +8,34 @@ use super::super::ops::{Lowerer, Words, ZERO};
 use super::{Result, every};
 use crate::a64::parser::{Form, Operand, Vreg};
 
+/// What a lane that is off counts as.
+fn no_integer(name: &str, lane: u8) -> Words {
+    let words = usize::from(lane / 4).max(1);
+    let bits = 8 * u32::from(lane);
+    let top = Value::Imm(mask(bits.min(32)));
+    match name {
+        "andv" | "uminv" => vec![top; words],
+        "smaxv" if words == 2 => vec![ZERO, Value::Imm(SIGN)],
+        "smaxv" => vec![Value::Imm(!(mask(bits) >> 1))],
+        "sminv" if words == 2 => vec![Value::Imm(u32::MAX), Value::Imm(SIGN - 1)],
+        "sminv" => vec![Value::Imm(mask(bits) >> 1)],
+        _ => vec![ZERO; words],
+    }
+}
+
+fn no_float(name: &str, lane: u8) -> Words {
+    let words = usize::from(lane / 4).max(1);
+    let (sign, infinity, unit) = fields(8 * lane);
+    let mut none = vec![ZERO; words];
+    none[words - 1] = Value::Imm(match name {
+        "faddv" => 0,
+        "fmaxv" => sign | infinity,
+        "fminv" => infinity,
+        _ => infinity | (unit / 2),
+    });
+    none
+}
+
 impl Lowerer<'_> {
     pub(super) fn reduction(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         match mnemonic {
@@ -16,6 +44,23 @@ impl Lowerer<'_> {
             }
             "faddv" | "fmaxv" | "fminv" | "fmaxnmv" | "fminnmv" => {
                 self.reduced_floats(mnemonic, ops)?
+            }
+            _ if mnemonic.ends_with("qv") => {
+                // Each lane is a reduction of its own.
+                self.count(ops, &[3])?;
+                let lane = self.zlane(ops, 2)?;
+                let from = whole(self.zreg(ops, 2)?);
+                let name = mnemonic.replacen("qv", "v", 1);
+                let none = if name.starts_with('f') {
+                    no_float(&name, lane)
+                } else {
+                    no_integer(&name, lane)
+                };
+                let (d, _) = self.arranged(ops, 0)?;
+                let p = self.flags_of(ops, 1)?;
+                let none = self.replicate(&none, lane, 16);
+                let words = self.merged(p, lane, &from, &none);
+                self.write_vector(d, &words);
             }
             "fadda" => self.added_in_order(ops)?,
             "lasta" | "lastb" | "clasta" | "clastb" => self.last(mnemonic, ops)?,
@@ -49,18 +94,8 @@ impl Lowerer<'_> {
         } else {
             usize::from(lane / 4).max(1)
         };
-        let bits = 8 * u32::from(lane);
-        let top = Value::Imm(mask(bits.min(32)));
-        // What a lane that is off counts as.
-        let none = match mnemonic {
-            "andv" | "uminv" if words == 2 => vec![Value::Imm(u32::MAX); 2],
-            "andv" | "uminv" => vec![top],
-            "smaxv" if words == 2 => vec![ZERO, Value::Imm(SIGN)],
-            "smaxv" => vec![Value::Imm(!(mask(bits) >> 1))],
-            "sminv" if words == 2 => vec![Value::Imm(u32::MAX), Value::Imm(SIGN - 1)],
-            "sminv" => vec![Value::Imm(mask(bits) >> 1)],
-            _ => vec![ZERO; words],
-        };
+        let mut none = no_integer(mnemonic, lane);
+        none.resize(words, ZERO);
         let r = self.settled(words, |s| {
             let held: Vec<_> = (0..words).map(|_| s.temp()).collect();
             let so_far: Words = held.iter().map(|&r| Value::Reg(r)).collect();
@@ -101,14 +136,7 @@ impl Lowerer<'_> {
         let lane = self.zlane(ops, 2)?;
         let from = self.source(ops, 2, lane)?;
         let words = usize::from(lane / 4).max(1);
-        let (sign, infinity, unit) = fields(8 * lane);
-        let mut none = vec![ZERO; words];
-        none[words - 1] = Value::Imm(match mnemonic {
-            "faddv" => 0,
-            "fmaxv" => sign | infinity,
-            "fminv" => infinity,
-            _ => infinity | (unit / 2),
-        });
+        let none = no_float(mnemonic, lane);
         let mut lanes = Vec::new();
         for k in 0..16 / lane {
             lanes.push(self.settled(words, |s| {

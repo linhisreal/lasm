@@ -238,7 +238,7 @@ impl Lowerer<'_> {
                 let from = self.vfp_half(ops, 1, top)?;
                 let a = self.read_vector(from);
                 let (r, bits) = if to == "f64" {
-                    (self.widen_twice(a), 64)
+                    (self.widen_twice(a, None), 64)
                 } else {
                     (self.fop(FloatOp::Widen, 16, a, None), 32)
                 };

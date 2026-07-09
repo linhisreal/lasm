@@ -1,6 +1,7 @@
-//! SVE and SME with 128-bit vectors. `zN` is `vN`'s own slots, so most instructions are a NEON
-//! lowering whose result is caught before it is written and merged under a predicate. A predicate
-//! holds one bit per byte of a vector; a lane is on if the bit of its lowest byte is.
+//! SVE and SME. `zN` starts with `vN`'s own slots, so most instructions are a NEON lowering whose
+//! result is caught before it is written and merged under a predicate. A predicate holds one bit
+//! per byte of a vector; a lane is on if the bit of its lowest byte is. The upper half of a 256-bit
+//! vector is a register of its own, and what stays within 128 bits is done once for each half.
 
 mod convert;
 mod count;
@@ -14,7 +15,7 @@ mod predicate;
 mod reduce;
 mod wide;
 
-pub(crate) use matrix::{HIDDEN, uses_za};
+pub(crate) use matrix::{hidden, uses_za};
 
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Reg, Value};
 
@@ -36,14 +37,23 @@ pub(crate) const SVCR: u16 = FFR + 1;
 pub(crate) const TPIDR2: u16 = SVCR + 1;
 pub(crate) const SLOTS: u16 = TPIDR2 + 2;
 
-const ALL: Value = Value::Imm(0xFFFF);
+/// The bytes of the shortest vectors, and of the longest a program can be built for.
+pub(crate) const SHORT: u8 = 16;
+pub(crate) const LONG: u8 = 32;
+/// `z0`'s upper half as the number of a register.
+const UPPER_HALVES: u8 = 64;
+pub(crate) const UPPER: u16 = VECTORS + 4 * UPPER_HALVES as u16;
+/// The temps of programs with long vectors once the others are taken.
+pub(crate) const MORE_TEMPS: u16 = UPPER + 32 * 4;
+pub(crate) const LONG_SLOTS: u16 = 512;
+
 /// A predicate with every lane on, for the parts of an instruction that has none.
 const ALWAYS: Preg = Preg {
     n: u8::MAX,
     form: Use::Merging,
 };
 
-/// The bits that lanes of `lane` bytes look at.
+/// The bits that lanes of `lane` bytes in 128 bits look at.
 fn every(lane: u8) -> u32 {
     match lane {
         1 => 0xFFFF,
@@ -54,10 +64,30 @@ fn every(lane: u8) -> u32 {
     }
 }
 
-fn shape(lane: u8) -> Shape {
-    Shape {
-        count: 16 / lane,
-        lane,
+/// The register that holds bytes 16 to 31 of `v`; in temps it is the next one.
+fn upper(v: Vreg) -> Vreg {
+    let past = if v.n < 32 { UPPER_HALVES } else { 1 };
+    Vreg { n: v.n + past, ..v }
+}
+
+/// Whether a result's lanes come from both halves of a vector, or the instruction gives one value
+/// or a predicate for both.
+fn crosses(mnemonic: &str, ops: &[Operand]) -> bool {
+    let lane = match ops.first() {
+        Some(Operand::Scalable(Vreg {
+            form: Form::Lanes(_, lane),
+            ..
+        })) => *lane,
+        _ => 0,
+    };
+    match mnemonic {
+        "mov" | "fmov" | "dup" | "dupm" | "fdup" | "cpy" | "fcpy" | "sel" | "rev" | "index"
+        | "insr" | "ext" | "tbl" | "tbx" | "splice" | "compact" | "histcnt" | "zip1" | "zip2"
+        | "uzp1" | "uzp2" | "sunpklo" | "sunpkhi" | "uunpklo" | "uunpkhi" | "fadda" | "lasta"
+        | "lastb" | "clasta" | "clastb" => true,
+        "trn1" | "trn2" => lane == 16,
+        "fmmla" => lane == 8,
+        _ => reduce::is_reduction(mnemonic),
     }
 }
 
@@ -143,11 +173,142 @@ impl Lowerer<'_> {
     }
 
     fn any_lanes(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
+        if self.span > SHORT && !crosses(mnemonic, ops) {
+            return self.each_half(ops, |s, ops| s.any_lanes(mnemonic, ops));
+        }
         Ok(self.reduction(mnemonic, ops)?
             || self.wide_lanes(mnemonic, ops)?
             || self.conversion(mnemonic, ops)?
             || self.mixed(mnemonic, ops)?
             || self.lanes(mnemonic, ops)?)
+    }
+
+    /// Runs `f` for the lower half of every vector and predicate, then for the upper.
+    fn each_half(
+        &mut self,
+        ops: &[Operand],
+        mut f: impl FnMut(&mut Self, &[Operand]) -> Result<bool>,
+    ) -> Result<bool> {
+        let whole = std::mem::replace(&mut self.span, SHORT);
+        let mut kept = self.kept.is_some().then(Words::new);
+        let mut done = Ok(true);
+        for half in 0..whole / SHORT {
+            let mark = self.mark();
+            let own: Vec<Operand> = (ops.iter())
+                .map(|o| match o {
+                    Operand::Scalable(v) if half > 0 => Operand::Scalable(upper(*v)),
+                    Operand::Scalables(regs) if half > 0 => {
+                        Operand::Scalables(regs.iter().map(|v| upper(*v)).collect())
+                    }
+                    o => o.clone(),
+                })
+                .collect();
+            for o in ops {
+                if let Operand::Predicate(p) = o
+                    && *p != ALWAYS
+                {
+                    let both = Value::Reg(Reg(PREDICATES + u16::from(p.n)));
+                    let bits = match half {
+                        0 => self.bin(BinOp::And, both, Value::Imm(every(1))),
+                        _ => self.bin(BinOp::Srl, both, Value::Imm(SHORT.into())),
+                    };
+                    self.halves.push((p.n, bits));
+                }
+            }
+            if let Some(kept) = &mut kept {
+                kept.extend(self.settled(4, |s| {
+                    done = f(s, &own);
+                    s.kept.replace(Vec::new()).unwrap_or_default()
+                }));
+            } else {
+                done = f(self, &own);
+                self.release(mark);
+            }
+            self.halves.clear();
+            if !matches!(done, Ok(true)) {
+                break;
+            }
+        }
+        self.span = whole;
+        if kept.is_some() {
+            self.kept = kept;
+        }
+        done
+    }
+
+    /// Zeros the upper half of each vector an instruction wrote only the lower half of, as all but
+    /// SVE's do.
+    pub(crate) fn clear_uppers(&mut self, ops: &[Operand]) {
+        use Operand::{Part, Scalable, Scalables};
+        if self.vector == SHORT || matches!(ops, [Scalable(_) | Scalables(_) | Part(..), ..]) {
+            return;
+        }
+        let written: Vec<u16> = (self.ops.iter().flat_map(|op| op.writes()))
+            .map(|r| r.0)
+            .collect();
+        for v in 0..32 {
+            let (low, high) = (VECTORS + 4 * v, UPPER + 4 * v);
+            let wrote = |from: u16| written.iter().any(|r| (from..from + 4).contains(r));
+            if wrote(low) && !wrote(high) {
+                for w in 0..4 {
+                    self.mov(Reg(high + w), ZERO);
+                }
+            }
+        }
+    }
+
+    /// Every word of `v` that is being worked on.
+    fn all(&self, v: Vreg) -> Words {
+        let mut words = whole(v);
+        if self.span > SHORT {
+            words.extend(whole(upper(v)));
+        }
+        words
+    }
+
+    /// A zero for each of them.
+    fn nothing(&self) -> Words {
+        vec![ZERO; usize::from(self.span / 4)]
+    }
+
+    /// A predicate with every lane on.
+    fn all_on(&self) -> Value {
+        Value::Imm(self.every(1))
+    }
+
+    fn shape(&self, lane: u8) -> Shape {
+        Shape {
+            count: self.span / lane,
+            lane,
+        }
+    }
+
+    /// The bits that lanes of `lane` bytes look at.
+    fn every(&self, lane: u8) -> u32 {
+        match self.span {
+            SHORT => every(lane),
+            _ => every(lane) * 0x1_0001,
+        }
+    }
+
+    /// The register that has all of the element `v`, and its number there.
+    fn element(&self, v: Vreg) -> Vreg {
+        match v.form {
+            Form::Element(lane, i) if lane * i >= SHORT && lane * i < self.span => {
+                let form = Form::Element(lane, i - SHORT / lane);
+                upper(Vreg { form, ..v })
+            }
+            _ => v,
+        }
+    }
+
+    /// The bits from number `n` up, which may be past the last.
+    fn bits_from(&mut self, n: Value) -> Value {
+        let above = self.bin(BinOp::Sll, Value::Imm(u32::MAX), n);
+        if self.span == SHORT {
+            return above;
+        }
+        self.select((IrCond::Geu, n, Value::Imm(32)), ZERO, above)
     }
 
     fn zreg(&self, ops: &[Operand], i: usize) -> Result<Vreg> {
@@ -173,21 +334,25 @@ impl Lowerer<'_> {
     }
 
     fn flags_of(&self, ops: &[Operand], i: usize) -> Result<Value> {
-        Ok(Value::Reg(
-            Reg(PREDICATES + u16::from(self.preg(ops, i)?.n)),
-        ))
+        Ok(self.flags_in(self.preg(ops, i)?))
+    }
+
+    fn flags_in(&self, p: Preg) -> Value {
+        (self.halves.iter())
+            .find(|(n, _)| *n == p.n)
+            .map_or(Value::Reg(Reg(PREDICATES + u16::from(p.n))), |(_, v)| *v)
     }
 
     /// The instruction's predicate if operand `i` is one.
     fn governor(&self, ops: &[Operand], i: usize) -> Option<Governor> {
         match ops.get(i) {
             Some(Operand::Predicate(p)) if *p == ALWAYS => Some(Governor {
-                bits: ALL,
+                bits: self.all_on(),
                 zeroing: false,
             }),
-            Some(Operand::Predicate(Preg { n, form })) => Some(Governor {
-                bits: Value::Reg(Reg(PREDICATES + u16::from(*n))),
-                zeroing: *form == Use::Zeroing,
+            Some(Operand::Predicate(p)) => Some(Governor {
+                bits: self.flags_in(*p),
+                zeroing: p.form == Use::Zeroing,
             }),
             _ => None,
         }
@@ -213,11 +378,11 @@ impl Lowerer<'_> {
 
     /// `new` where a lane is on, `old` where it isn't.
     fn merged(&mut self, p: Value, lane: u8, new: &[Value], old: &[Value]) -> Words {
-        if p == ALL {
+        if p == self.all_on() {
             return new.to_vec();
         }
         let mut test = (IrCond::Ne, ZERO, ZERO);
-        (0..4u8)
+        (0..self.span / 4)
             .map(|w| {
                 let (n, o) = (new[w as usize], old[w as usize]);
                 if lane >= 4 {
@@ -245,11 +410,18 @@ impl Lowerer<'_> {
             *kept = words.to_vec();
             return;
         }
-        let first = word(d, 0).0;
+        let to: Vec<Reg> = (0..4).map(|w| word(d, w)).collect();
+        let to = if words.len() > 4 {
+            let more = (0..4).map(|w| word(upper(d), w));
+            to.into_iter().chain(more).collect()
+        } else {
+            to
+        };
         let held: Words = (words.iter().enumerate())
             .map(|(w, &v)| match v {
                 Value::Reg(Reg(r))
-                    if (VECTORS..FIRST_TEMP).contains(&r) && r != first + w as u16 =>
+                    if ((VECTORS..FIRST_TEMP).contains(&r) || (UPPER..MORE_TEMPS).contains(&r))
+                        && Reg(r) != to[w] =>
                 {
                     let t = self.temp();
                     self.mov(t, v);
@@ -259,7 +431,7 @@ impl Lowerer<'_> {
             })
             .collect();
         for (w, &v) in held.iter().enumerate() {
-            self.mov(Reg(first + w as u16), v);
+            self.mov(to[w], v);
         }
     }
 
@@ -268,7 +440,11 @@ impl Lowerer<'_> {
         let words = match governor {
             None => words.to_vec(),
             Some(g) => {
-                let old = if g.zeroing { vec![ZERO; 4] } else { whole(d) };
+                let old = if g.zeroing {
+                    self.nothing()
+                } else {
+                    self.all(d)
+                };
                 self.merged(g.bits, lane, words, &old)
             }
         };
@@ -305,7 +481,7 @@ impl Lowerer<'_> {
     fn lanes_where(&mut self, lane: u8, mut f: impl FnMut(&mut Self, u8) -> Test) -> Value {
         let found = self.temp();
         self.mov(found, ZERO);
-        for k in 0..16 / lane {
+        for k in 0..self.span / lane {
             let mark = self.mark();
             self.at = k;
             let test = f(self, k);
@@ -375,13 +551,18 @@ impl Lowerer<'_> {
             Operand::Scalable(Vreg {
                 form: Form::Element(bytes, index),
                 ..
-            }) if bytes * index >= 16 => {
+            }) if bytes * index >= SHORT => {
                 return Err(self.error_at(i, format!("lane {index} is past the register")));
             }
             _ => {}
         }
-        self.operand(&[plain(&ops[i])], 0, shape(lane))
-            .map_err(|d| self.error_at(i, d.message))
+        let found = self
+            .operand(&[plain(&ops[i])], 0, self.shape(lane))
+            .map_err(|d| self.error_at(i, d.message))?;
+        Ok(match (found, &ops[i]) {
+            (Source::Lanes(_), Operand::Scalable(v)) => Source::Lanes(self.all(*v)),
+            (found, _) => found,
+        })
     }
 }
 

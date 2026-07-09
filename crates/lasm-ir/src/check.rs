@@ -75,6 +75,7 @@ mod tests {
             copies: Vec::new(),
             rewrites: None,
             flags: None,
+            vector: None,
         }
     }
 

@@ -21,8 +21,18 @@ fn build_for(arch: &str, input: &Path, output: &Path) -> std::process::Output {
         .arg(input)
         .args(["--arch", arch, "-o"])
         .arg(output)
+        .args(vector_bits(input))
         .output()
         .unwrap()
+}
+
+// Programs in `long/` are for SVE vectors of 256 bits.
+fn vector_bits(input: &Path) -> &'static [&'static str] {
+    if input.parent().and_then(Path::file_name) == Some("long".as_ref()) {
+        &["--vector-bits", "256"]
+    } else {
+        &[]
+    }
 }
 
 fn expected_exit_code(source: &str) -> i32 {
@@ -55,6 +65,7 @@ fn programs_produce_expected_output() {
         ("tests/programs/riscv/c", "riscv"),
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
+        ("tests/programs/aarch64/long", "aarch64"),
         ("tests/programs/arm", "armv7"),
         ("tests/programs/arm/c", "armv7"),
     ]
@@ -91,6 +102,7 @@ fn failures_of(root: &Path, out_dir: &Path, input: &Path, arch: &str) -> Vec<Str
     let mut failures = Vec::new();
     let name = format!("{arch}-{}", input.file_stem().unwrap().to_string_lossy());
     let output = out_dir.join(format!("{name}.luau"));
+    let source = fs::read_to_string(input).unwrap();
     for flags in [&[][..], &["--no-opt"]] {
         let name = format!("{name}{}", flags.join(""));
         let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
@@ -99,6 +111,7 @@ fn failures_of(root: &Path, out_dir: &Path, input: &Path, arch: &str) -> Vec<Str
             .args(["--arch", arch, "--quiet", "-o"])
             .arg(&output)
             .args(flags)
+            .args(vector_bits(input))
             .output()
             .unwrap();
         if !built.status.success() {
@@ -123,7 +136,7 @@ fn failures_of(root: &Path, out_dir: &Path, input: &Path, arch: &str) -> Vec<Str
                 String::from_utf8_lossy(&ran.stderr)
             ));
         }
-        let want = expected_exit_code(&fs::read_to_string(input).unwrap());
+        let want = expected_exit_code(&source);
         if ran.status.code() != Some(want) {
             failures.push(format!(
                 "{name}: exit code {:?}, expected {want}",
@@ -473,6 +486,7 @@ fn output_is_deterministic() {
         ("tests/programs/riscv/c", "riscv"),
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
+        ("tests/programs/aarch64/long", "aarch64"),
         ("tests/programs/arm", "armv7"),
         ("tests/programs/arm/c", "armv7"),
     ] {

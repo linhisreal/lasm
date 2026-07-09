@@ -37,7 +37,7 @@ pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagno
     } else {
         pools(tables(items))
     };
-    crate::a64::lower::lower(items, src, Isa::A32, native)
+    crate::a64::lower::lower(items, src, Isa::A32, native, 16)
 }
 
 /// Whether a directive switches to Thumb code (`true`) or back to A32 (`false`).
@@ -310,7 +310,7 @@ pub(crate) fn writes_pc(d: &Decoded, ops: &[Operand]) -> bool {
 }
 
 pub(crate) fn slots() -> Vec<Slot> {
-    let mut slots = crate::a64::lower::slots(Isa::A64, false);
+    let mut slots = crate::a64::lower::slots(Isa::A64, false, false);
     let roles = |n: u8| -> Option<&'static str> {
         Some(match n {
             0 => "return value / 1st argument",

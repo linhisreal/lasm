@@ -26,6 +26,8 @@ export type Cpu = {
 	signed: boolean?,
 	-- Whether all of `size` bytes at an address can be read.
 	span: (base: number, offset: number, size: number) -> boolean,
+	-- The bytes of an SVE vector if they aren't 16.
+	vector: number?,
 	-- Where the program keeps SME's `za`, if it does.
 	za: number?,
 	-- Sets the upper word whose tag the next accesses are checked with.

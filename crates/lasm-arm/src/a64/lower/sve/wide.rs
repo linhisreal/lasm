@@ -3,10 +3,10 @@
 
 use lasm_ir::{BinOp, SimdOp, Value};
 
-use super::super::neon::{Source, whole};
+use super::super::neon::Source;
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::super::saturate::{DOUBLED, HIGH_HALF};
-use super::{Result, alternate, plain, shape};
+use super::{Result, SHORT, alternate, plain};
 use crate::a64::parser::{Form, Operand, Vreg};
 
 const LONG: &[&str] = &[
@@ -35,7 +35,22 @@ impl Lowerer<'_> {
                     "uunpklo" => "uxtl",
                     _ => "uxtl2",
                 };
-                self.neon_words(neon, &[plain(&ops[0]), plain(&ops[1])])?
+                if self.span > SHORT {
+                    let lane = self.zlane(ops, 0)?;
+                    let from = self.source(ops, 1, lane / 2)?;
+                    let first = if mnemonic.ends_with("hi") {
+                        self.span / lane
+                    } else {
+                        0
+                    };
+                    let signed = mnemonic.starts_with('s');
+                    self.build(self.shape(lane), |s, k| {
+                        let x = s.lane(&from, lane / 2, first + k, signed);
+                        s.extend(&x, lane / 2, signed, usize::from(lane / 4).max(1))
+                    })
+                } else {
+                    self.neon_words(neon, &[plain(&ops[0]), plain(&ops[1])])?
+                }
             }
             "saddlbt" | "ssublbt" | "sqdmlalbt" | "sqdmlslbt" => {
                 let name = &mnemonic[..mnemonic.len() - 2];
@@ -47,7 +62,7 @@ impl Lowerer<'_> {
                 let top = u8::from(mnemonic == "eortb");
                 let lane = self.zlane(ops, 0)?;
                 let from = self.sources(ops, 0, lane)?;
-                self.build(shape(lane), |s, k| {
+                self.build(self.shape(lane), |s, k| {
                     if k % 2 != top {
                         return s.lane(&from[0], lane, k, false);
                     }
@@ -61,7 +76,7 @@ impl Lowerer<'_> {
                 let lane = self.zlane(ops, 0)?;
                 let from = self.sources(ops, 0, lane)?;
                 let mut out = Words::new();
-                for pair in 0..8 / lane {
+                for pair in 0..self.span / 2 / lane {
                     let words = usize::from(lane / 4);
                     out.extend(self.settled(2 * words, |s| {
                         let x = s.lane(&from[0], lane, 2 * pair, false);
@@ -90,7 +105,7 @@ impl Lowerer<'_> {
                     2 => self.halves("pmull", ops, first, first)?,
                     8 => {
                         let from = self.sources(&ops[1..], 0, 4)?;
-                        self.build(shape(8), |s, k| {
+                        self.build(self.shape(8), |s, k| {
                             let at = 2 * k + first;
                             let (x, y) = (
                                 s.lane(&from[0], 4, at, false),
@@ -101,8 +116,8 @@ impl Lowerer<'_> {
                     }
                     _ => {
                         let from = usize::from(2 * first);
-                        let x = whole(self.zreg(ops, 1)?);
-                        let y = whole(self.zreg(ops, 2)?);
+                        let x = self.all(self.zreg(ops, 1)?);
+                        let y = self.all(self.zreg(ops, 2)?);
                         self.product_without_carries(&x[from..from + 2], &y[from..from + 2], 4)
                     }
                 }
@@ -161,9 +176,9 @@ impl Lowerer<'_> {
         first: u8,
     ) -> Result<Words> {
         let packed = Source::Lanes(packed.to_vec());
-        let old = Source::Lanes(whole(self.zreg(ops, 0)?));
+        let old = Source::Lanes(self.all(self.zreg(ops, 0)?));
         Ok(
-            self.build(shape(lane), |s, k| match (k % 2 == first, first) {
+            self.build(self.shape(lane), |s, k| match (k % 2 == first, first) {
                 (true, _) => s.lane(&packed, lane, k / 2, false),
                 (false, 1) => s.lane(&old, lane, k, false),
                 _ => vec![ZERO],

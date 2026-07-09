@@ -55,6 +55,9 @@ enum Command {
         /// RISC-V: how the prelude's float functions take floats; guessed from the program if unset.
         #[arg(long, value_enum)]
         float_abi: Option<FloatAbi>,
+        /// AArch64: the size of an SVE vector register.
+        #[arg(long, value_enum, default_value = "128")]
+        vector_bits: VectorBits,
         /// Print build errors as JSON on stdout.
         #[arg(long)]
         json: bool,
@@ -76,6 +79,9 @@ enum Command {
         /// Show the program before the cleanup passes.
         #[arg(long)]
         no_opt: bool,
+        /// AArch64: the size of an SVE vector register.
+        #[arg(long, value_enum, default_value = "128")]
+        vector_bits: VectorBits,
     },
 }
 
@@ -85,6 +91,14 @@ enum FloatAbi {
     Soft,
     #[value(name = "ilp32d")]
     Double,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum VectorBits {
+    #[value(name = "128")]
+    Short = 128,
+    #[value(name = "256")]
+    Long = 256,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -118,9 +132,18 @@ fn run(cli: Cli) -> Result<()> {
         only,
         json,
         no_opt,
+        vector_bits,
     } = cli.command
     {
-        return dump(&input, arch, &show, only.as_deref(), json, !no_opt);
+        return dump(
+            &input,
+            arch,
+            &show,
+            only.as_deref(),
+            json,
+            !no_opt,
+            vector_bits,
+        );
     }
     let Command::Build {
         inputs,
@@ -133,6 +156,7 @@ fn run(cli: Cli) -> Result<()> {
         check_addresses,
         debug,
         float_abi,
+        vector_bits,
         json,
     } = cli.command
     else {
@@ -145,6 +169,7 @@ fn run(cli: Cli) -> Result<()> {
         comments: !no_comments,
         check_addresses,
         debug,
+        vector_bits,
         float_abi: float_abi.map(|abi| match abi {
             FloatAbi::Soft => lasm_riscv::FloatAbi::Soft,
             FloatAbi::Double => lasm_riscv::FloatAbi::Double,
@@ -188,6 +213,7 @@ struct Switches {
     comments: bool,
     check_addresses: bool,
     debug: bool,
+    vector_bits: VectorBits,
     float_abi: Option<lasm_riscv::FloatAbi>,
 }
 
@@ -198,7 +224,7 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     let program = match arch {
         Arch::Riscv => lasm_riscv::compile_report(&source, switches.float_abi),
         Arch::X86_64 => lasm_x86::compile_report(&source, switches.check_addresses, switches.debug),
-        Arch::Aarch64 => lasm_arm::a64::compile_report(&source),
+        Arch::Aarch64 => lasm_arm::a64::compile_report(&source, switches.vector_bits as u32),
         Arch::Arm => lasm_arm::a32::compile_report(&source),
     };
     let program = match program {
@@ -290,13 +316,14 @@ fn dump(
     only: Option<&str>,
     json: bool,
     optimize: bool,
+    vector_bits: VectorBits,
 ) -> Result<()> {
     let source =
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
         Arch::Riscv => lasm_riscv::compile_report(&source, None),
         Arch::X86_64 => lasm_x86::compile_report(&source, false, false),
-        Arch::Aarch64 => lasm_arm::a64::compile_report(&source),
+        Arch::Aarch64 => lasm_arm::a64::compile_report(&source, vector_bits as u32),
         Arch::Arm => lasm_arm::a32::compile_report(&source),
     };
     let lowered = match program {

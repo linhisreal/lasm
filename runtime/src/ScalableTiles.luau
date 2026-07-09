@@ -1,5 +1,5 @@
 --!strict
--- SME's interpreted instructions on `za`: 16 rows of 16 bytes, where row `i` of tile `zaN.T` is row
+-- SME's interpreted instructions on `za`: as many rows as a vector has bytes, where row `i` of tile `zaN.T` is row
 -- `N + size * i`.
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
@@ -12,7 +12,7 @@ type Operand = ScalableCode.Operand
 
 local SVCR, STREAMING, STORAGE = ScalableState.SVCR, 1, 2
 
-local ZA, ZT0 = 256, 64
+local ZT0 = 64
 
 local ScalableTiles = {}
 
@@ -25,6 +25,8 @@ function ScalableTiles.new(
 )
 	local r, unit = state.r, state.unit
 	local slot, lanes = state.slot, state.lanes
+	local SIZE = state.size
+	local ZA = SIZE * SIZE
 
 	local tiles = { m = m, za = za }
 
@@ -35,7 +37,7 @@ function ScalableTiles.new(
 		local new = bit32.bor(bit32.band(old, bit32.bnot(which)), on)
 		local changed = bit32.bxor(old, new)
 		if bit32.btest(changed, STREAMING) then
-			ScalableState.clear(r)
+			ScalableState.clear(r, SIZE)
 		end
 		if bit32.btest(changed, STORAGE) and bit32.btest(new, STORAGE) then
 			buffer.fill(m, za, 0, ZA + ZT0)
@@ -72,12 +74,12 @@ function ScalableTiles.new(
 		local size = math.max(tile.bits // 8, 1)
 		local vertical = tile.how == "v"
 		local by, index = 2 * (tile.by :: number), (tile.index :: number) + (nth or 0)
-		local apart, count = if vertical then size else 16 * size, 16 // size
+		local apart, count = if vertical then size else SIZE * size, SIZE // size
 		return function()
 			local from = r[by] - r[by] % tile.slices
-			return za + 16 * tile.n + (from + index) % count * apart
+			return za + SIZE * tile.n + (from + index) % count * apart
 		end,
-			if vertical then 16 * size else size
+			if vertical then SIZE * size else size
 	end
 
 	local slice = tiles.slice
@@ -90,14 +92,16 @@ function ScalableTiles.new(
 		local bits, on, v = tile.bits, slot(p), slot(z)
 		if bits == 128 then
 			return function()
-				if r[on] % 2 == 1 then
-					local at = start()
-					for w = 0, 3 do
-						if out then
-							r[v + w] = buffer.readu32(m, at + 4 * w)
-						else
-							buffer.writeu32(m, at + 4 * w, r[v + w])
-						end
+				local at = start()
+				for k, w in state.words do
+					local lane = (k - 1) // 4
+					local spot = at + lane * apart + 4 * ((k - 1) % 4)
+					if not state.isOn(on, 128, lane) then
+						continue
+					elseif out then
+						r[v + w] = buffer.readu32(m, spot)
+					else
+						buffer.writeu32(m, spot, r[v + w])
 					end
 				end
 				return nil
@@ -115,7 +119,7 @@ function ScalableTiles.new(
 		local lane = lanes(z, bits, false)
 		return function()
 			local at = start()
-			for k = 0, 128 // bits - 1 do
+			for k = 0, 8 * SIZE // bits - 1 do
 				if state.isOn(on, bits, k) then
 					local lo, hi = lane(k)
 					write(at + k * apart, bits, lo, hi)
@@ -131,33 +135,34 @@ function ScalableTiles.new(
 		local loads = string.sub(name, 1, 2) == "ld"
 		local start, apart = slice(tile)
 		if tile.bits == 0 or tile.bits == 128 then
-			local place = memory.place(mem, 64, 16, 16)
+			local place = memory.place(mem, 64, 16, SIZE)
 			local on = if #ops == 3 then slot(ops[2]) else nil
 			return memory.guarded(mem, place, on, 128, function()
-				if on and r[on] % 2 == 0 then
-					if loads then
-						buffer.fill(m, start(), 0, 16)
+				for k = 0, SIZE // 16 - 1 do
+					local at = start() + k * (if on then apart else 16)
+					local off = if on then not state.isOn(on :: number, 128, k) else false
+					if off then
+						if loads then
+							buffer.fill(m, at, 0, 16)
+						end
+					elseif loads then
+						local a, b, c, d = memory.loadRow(place.spot(k))
+						buffer.writeu32(m, at, a)
+						buffer.writeu32(m, at + 4, b)
+						buffer.writeu32(m, at + 8, c)
+						buffer.writeu32(m, at + 12, d)
+					else
+						local a, b = read(at, 64)
+						local c, d = read(at + 8, 64)
+						memory.storeRow(place.spot(k), a, b, c, d)
 					end
-					return nil
-				end
-				local at = start()
-				if loads then
-					local a, b, c, d = memory.loadRow(place.spot(0))
-					buffer.writeu32(m, at, a)
-					buffer.writeu32(m, at + 4, b)
-					buffer.writeu32(m, at + 8, c)
-					buffer.writeu32(m, at + 12, d)
-				else
-					local a, b = read(at, 64)
-					local c, d = read(at + 8, 64)
-					memory.storeRow(place.spot(0), a, b, c, d)
 				end
 				return nil
 			end)
 		end
 		local bits, on = tile.bits, slot(ops[2])
 		local size = bits // 8
-		local place = memory.place(mem, bits, size, 16)
+		local place = memory.place(mem, bits, size, SIZE)
 		local get = memory.loads(place, size, false, 1, 0)
 		return memory.guarded(mem, place, on, bits, function()
 			local at = start()
@@ -168,13 +173,13 @@ function ScalableTiles.new(
 				return nil
 			end
 			local new: { number } = {}
-			for k = 0, 128 // bits - 1 do
+			for k = 0, 8 * SIZE // bits - 1 do
 				new[2 * k + 1], new[2 * k + 2] = 0, 0
 				if state.isOn(on, bits, k) then
 					new[2 * k + 1], new[2 * k + 2] = get(k)
 				end
 			end
-			for k = 0, 128 // bits - 1 do
+			for k = 0, 8 * SIZE // bits - 1 do
 				write(at + k * apart, bits, new[2 * k + 1], new[2 * k + 2])
 			end
 			return nil
@@ -188,9 +193,9 @@ function ScalableTiles.new(
 		local bits = tile.bits
 		local size = bits // 8
 		return function()
-			for row = 0, 16 // size - 1 do
-				local from = za + 16 * (tile.n + size * row)
-				for column = 0, 16 // size - 1 do
+			for row = 0, SIZE // size - 1 do
+				local from = za + SIZE * (tile.n + size * row)
+				for column = 0, SIZE // size - 1 do
 					local at = from + size * column
 					local lo, hi = read(at, bits)
 					lo, hi = f(row, column, lo, hi)
@@ -290,9 +295,9 @@ function ScalableTiles.new(
 			return nil
 		elseif name == "zero" and first.kind == "za" then
 			return function()
-				for row = 0, 15 do
+				for row = 0, SIZE - 1 do
 					if bit32.extract(first.value, row % 8) == 1 then
-						buffer.fill(m, za + 16 * row, 0, 16)
+						buffer.fill(m, za + SIZE * row, 0, SIZE)
 					end
 				end
 				return nil
@@ -327,7 +332,7 @@ export type Tiles = typeof(ScalableTiles.new(
 	0
 ))
 
-ScalableTiles.ZA, ScalableTiles.ZT0 = ZA, ZT0
+ScalableTiles.ZT0 = ZT0
 ScalableTiles.STREAMING = STREAMING
 ScalableTiles.STORAGE = STORAGE
 

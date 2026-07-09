@@ -18,6 +18,7 @@ fn call_results_are_typed_for_the_luau_solver() {
         copies: Vec::new(),
         rewrites: None,
         flags: None,
+        vector: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![
@@ -75,6 +76,7 @@ fn clock_calls_the_runtime() {
         copies: Vec::new(),
         rewrites: None,
         flags: None,
+        vector: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Clock {

@@ -3,13 +3,13 @@
 
 use lasm_ir::{BinOp, Cond as IrCond, Reg, Value};
 
-use super::super::FIRST_TEMP;
-use super::super::neon::{Source, whole};
+use super::super::neon::Source;
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::super::saturate::Keep;
-use super::matrix::ZA;
+use super::super::{FIRST_TEMP, LAST_TEMP};
+use super::matrix::hidden;
 use super::memory::{Place, Transfer};
-use super::{ALWAYS, Result, every, shape};
+use super::{ALWAYS, MORE_TEMPS, Result, SHORT, every};
 use crate::a64::parser::{
     Counter, CounterUse, Form, Operand, Preg, Shift, Slice, Table, Tile, Use, Vreg,
 };
@@ -64,8 +64,8 @@ impl Lowerer<'_> {
         match (mnemonic, ops) {
             ("zero", [Operand::Table(_)]) => {
                 let base = self.za_base();
-                for row in 0..ZT0 / 16 {
-                    self.write_row(base, (ZA + 16 * row) as i32, &[ZERO; 4]);
+                for at in (0..ZT0).step_by(self.span.into()) {
+                    self.write_row(base, (self.zt0() + at) as i32, &self.nothing());
                 }
             }
             ("ldr" | "str", [Operand::Table(_), _]) => {
@@ -74,10 +74,10 @@ impl Lowerer<'_> {
                 };
                 self.check_row(&ops[1], Value::Imm(1));
                 let table = self.za_base();
-                for row in 0..(ZT0 / 16) as i32 {
+                for at in (0..ZT0 as i32).step_by(self.span.into()) {
                     let mark = self.mark();
-                    let ours = (table, ZA as i32 + 16 * row);
-                    let theirs = (place, offset.wrapping_add(16 * row));
+                    let ours = (table, self.zt0() as i32 + at);
+                    let theirs = (place, offset.wrapping_add(at));
                     let (from, to) = if mnemonic == "ldr" {
                         (theirs, ours)
                     } else {
@@ -90,13 +90,13 @@ impl Lowerer<'_> {
             }
             ("movt", [Operand::Reg(d), Operand::Table(Table::At(at))]) => {
                 let base = self.za_base();
-                let x = self.load_lane(base, ZA as i32 + i32::from(*at), 8);
+                let x = self.load_lane(base, self.zt0() as i32 + i32::from(*at), 8);
                 self.write(*d, &x);
             }
             ("movt", [Operand::Table(Table::At(at)), Operand::Reg(n)]) => {
                 let base = self.za_base();
                 let x = self.read_as(*n, true);
-                self.store_lane(base, ZA as i32 + i32::from(*at), 8, &x);
+                self.store_lane(base, self.zt0() as i32 + i32::from(*at), 8, &x);
             }
             ("luti2" | "luti4", [d, _, Operand::Part(n, part)]) => {
                 let bits = if mnemonic == "luti2" { 2 } else { 4 };
@@ -116,7 +116,11 @@ impl Lowerer<'_> {
                 let base = self.array_rows(slice, groups);
                 for r in 0..groups * slice.count {
                     let (r, i) = (r / slice.count, r % slice.count);
-                    self.write_row(base, 16 * i32::from(r * (16 / groups) + i), &[ZERO; 4]);
+                    self.write_row(
+                        base,
+                        self.row_at(r * (self.span / groups) + i),
+                        &self.nothing(),
+                    );
                 }
             }
             ("mov" | "mova" | "movaz", [d, Operand::Tile(tile)]) => {
@@ -129,13 +133,17 @@ impl Lowerer<'_> {
                     Some(slice) if slice.of_array() => {
                         let base = self.array_rows(slice, regs.len() as u8);
                         for (r, v) in regs.iter().enumerate() {
-                            self.write_row(base, (r * 256 / regs.len()) as i32, &whole(*v));
+                            self.write_row(
+                                base,
+                                self.row_at(r as u8 * (self.span / regs.len() as u8)),
+                                &self.all(*v),
+                            );
                         }
                     }
                     _ => {
                         for (r, v) in regs.iter().enumerate() {
                             let mark = self.mark();
-                            self.write_slice(&nth_slice(tile, r), 0, &whole(*v))?;
+                            self.write_slice(&nth_slice(tile, r), 0, &self.all(*v))?;
                             self.release(mark);
                         }
                     }
@@ -181,6 +189,11 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
+    /// Where `zt0` is after the start of `za`.
+    fn zt0(&self) -> u32 {
+        hidden(self.span) - ZT0
+    }
+
     fn put_all(&mut self, d: &[Vreg], words: &[Words]) {
         for (d, words) in d.iter().zip(words) {
             self.put(*d, words);
@@ -189,23 +202,26 @@ impl Lowerer<'_> {
 
     /// What `f` gives, in temps that an instruction can name as a register.
     fn held(&mut self, lane: u8, f: impl FnOnce(&mut Self) -> Words) -> Vreg {
-        while !(self.mark() - FIRST_TEMP).is_multiple_of(4) {
+        let words = u16::from(self.span / 4);
+        while !(self.mark() - FIRST_TEMP).is_multiple_of(4)
+            || (LAST_TEMP - words + 1..MORE_TEMPS).contains(&self.mark())
+        {
             self.temp();
         }
         let n = 32 + ((self.mark() - FIRST_TEMP) / 4) as u8;
-        self.settled(4, f);
-        let form = Form::Lanes(16 / lane, lane);
+        self.settled(words.into(), f);
+        let form = Form::Lanes(SHORT / lane, lane);
         Vreg { n, form }
     }
 
     /// What an instruction on single vectors would write to its first operand.
     fn single(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Words> {
         let mut done = Ok(false);
-        let words = self.settled(4, |s| {
+        let words = self.settled(usize::from(self.span / 4), |s| {
             let outer = s.kept.replace(Vec::new());
             done = s.any_lanes(mnemonic, ops);
             let mut words = std::mem::replace(&mut s.kept, outer).unwrap_or_default();
-            words.resize(4, ZERO);
+            words.resize(usize::from(s.span / 4), ZERO);
             words
         });
         match done? {
@@ -219,9 +235,9 @@ impl Lowerer<'_> {
     fn array_rows(&mut self, slice: &Slice, groups: u8) -> Reg {
         let index = self.read(slice.index)[0];
         let k = self.bin(BinOp::Add, index, Value::Imm(slice.offset.into()));
-        let kept = u32::from(16 / groups - 1) & !u32::from(slice.count - 1);
+        let kept = u32::from(self.span / groups - 1) & !u32::from(slice.count - 1);
         let k = self.bin(BinOp::And, k, Value::Imm(kept));
-        let k = self.shift_const(Shift::Lsl, &[k], 4)[0];
+        let k = self.shift_const(Shift::Lsl, &[k], self.span.ilog2())[0];
         let at = self.bin(BinOp::Add, k, Value::Imm(self.za));
         let base = self.temp();
         self.mov(base, at);
@@ -230,7 +246,7 @@ impl Lowerer<'_> {
 
     fn enough_slices(&self, tile: &Tile) -> Result<()> {
         match tile.slice {
-            Some(s) if !s.of_array() && s.count > 16 / tile.lane.max(1) => {
+            Some(s) if !s.of_array() && s.count > self.span / tile.lane.max(1) => {
                 Err(self.error("four slices of 64-bit lanes need vectors of 256 bits"))
             }
             _ => Ok(()),
@@ -240,15 +256,16 @@ impl Lowerer<'_> {
     // `mov` from rows or slices of `za`, and `movaz`, which leaves zeros there.
     fn read_storage(&mut self, d: &[Vreg], tile: &Tile, clears: bool) -> Result<()> {
         self.enough_slices(tile)?;
+        let words = usize::from(self.span / 4);
         let mut found = Vec::new();
         match &tile.slice {
             Some(slice) if slice.of_array() => {
                 let base = self.array_rows(slice, d.len() as u8);
                 for r in 0..d.len() {
-                    let at = (r * 256 / d.len()) as i32;
-                    found.push(self.settled(4, |s| s.read_row(base, at)));
+                    let at = self.row_at(r as u8 * (self.span / d.len() as u8));
+                    found.push(self.settled(words, |s| s.read_row(base, at)));
                     if clears {
-                        self.write_row(base, at, &[ZERO; 4]);
+                        self.write_row(base, at, &self.nothing());
                     }
                 }
             }
@@ -256,7 +273,7 @@ impl Lowerer<'_> {
                 for r in 0..d.len() {
                     let slice = nth_slice(tile, r);
                     let mut done = Ok(());
-                    found.push(self.settled(4, |s| {
+                    found.push(self.settled(words, |s| {
                         s.read_slice(&slice, 1).unwrap_or_else(|e| {
                             done = Err(e);
                             Words::new()
@@ -265,7 +282,7 @@ impl Lowerer<'_> {
                     done?;
                     if clears {
                         let mark = self.mark();
-                        self.write_slice(&slice, 1, &[ZERO; 4])?;
+                        self.write_slice(&slice, 1, &self.nothing())?;
                         self.release(mark);
                     }
                 }
@@ -287,7 +304,7 @@ impl Lowerer<'_> {
         for r in 0..groups {
             for i in 0..slice.count {
                 let mark = self.mark();
-                let at = 16 * i32::from(r * (16 / groups) + i);
+                let at = self.row_at(r * (self.span / groups) + i);
                 let from: Vec<Operand> = (ops[1..].iter())
                     .map(|o| member(o, usize::from(r)))
                     .collect();
@@ -321,7 +338,7 @@ impl Lowerer<'_> {
 
     fn settled_or(&mut self, f: impl FnOnce(&mut Self) -> Result<Words>) -> Result<Words> {
         let mut done = Ok(());
-        let words = self.settled(4, |s| {
+        let words = self.settled(usize::from(self.span / 4), |s| {
             f(s).unwrap_or_else(|e| {
                 done = Err(e);
                 Words::new()
@@ -335,10 +352,10 @@ impl Lowerer<'_> {
         let Form::Lanes(_, lane) = regs[0].form else {
             unreachable!()
         };
-        let from: Vec<Source> = (regs.iter()).map(|v| Source::Lanes(whole(*v))).collect();
+        let from: Vec<Source> = (regs.iter()).map(|v| Source::Lanes(self.all(*v))).collect();
         let count = regs.len() as u8;
         self.held(lane, |s| {
-            s.build(shape(lane), |s, k| {
+            s.build(s.shape(lane), |s, k| {
                 let from = &from[usize::from(k % count)];
                 s.lane(from, lane, k / count * count + r, false)
             })
@@ -357,9 +374,11 @@ impl Lowerer<'_> {
         let sum = self.source(ops, 0, lane)?;
         let a = self.source(ops, 1, from)?;
         let (b, index) = self.grouped(ops, 2, from)?;
-        Ok(self.build(shape(lane), |s, k| {
+        Ok(self.build(self.shape(lane), |s, k| {
             let x = s.lane(&a, from, 4 * k + i, one)[0];
-            let y = s.lane(&b, from, index.unwrap_or(4 * k + i), two)[0];
+            // An index counts from the start of each 128 bits.
+            let at = index.map_or(4 * k + i, |n| k / (SHORT / lane) * (SHORT / from) + n);
+            let y = s.lane(&b, from, at, two)[0];
             let old = s.lane(&sum, lane, k, false);
             let p = s.bin(BinOp::Mul, x, y);
             let p = s.extend(&[p], 4, one || two, old.len());
@@ -380,8 +399,9 @@ impl Lowerer<'_> {
     ) -> Vec<Words> {
         (0..count as u8)
             .map(|r| {
-                self.settled(4, |s| {
-                    s.build(shape(lane), |s, k| f(s, r * (16 / lane) + k))
+                self.settled(usize::from(self.span / 4), |s| {
+                    let per = s.span / lane;
+                    s.build(s.shape(lane), |s, k| f(s, r * per + k))
                 })
             })
             .collect()
@@ -402,18 +422,25 @@ impl Lowerer<'_> {
         d: &[Vreg],
         ops: &[Operand],
     ) -> Result<Option<Vec<Words>>> {
-        let Form::Lanes(per, lane) = d[0].form else {
+        let Form::Lanes(_, lane) = d[0].form else {
             return Err(self.error_at(0, "expected lanes such as `{z0.s, z1.s}`"));
         };
         let from: Vec<Source> = (ops[1..].iter().flat_map(group))
-            .map(|v| Source::Lanes(whole(*v)))
+            .map(|v| Source::Lanes(self.all(*v)))
             .collect();
         let count = from.len() as u8;
-        let every_lane = |k: u8, lane: u8| (usize::from(k / (16 / lane)), k % (16 / lane));
+        let (vector, per) = (self.span, self.span / lane);
+        let every_lane = |k: u8, lane: u8| {
+            let per = vector / lane;
+            (usize::from(k / per), k % per)
+        };
         Ok(Some(match mnemonic {
             "zip" | "uzp" => {
                 if per < count {
-                    let message = format!("`{mnemonic}` on these lanes needs longer vectors");
+                    let message = format!(
+                        "`{mnemonic}` on whole vectors needs vectors of {} bits",
+                        u32::from(count) * 128
+                    );
                     return Err(self.error(message));
                 }
                 self.spread_over(d.len(), lane, |s, k| {
@@ -451,7 +478,7 @@ impl Lowerer<'_> {
     // Two or four registers into the lanes of one: side by side, or with an `n`, in turn.
     fn packed_lists(&mut self, mnemonic: &str, n: &[Vreg], ops: &[Operand]) -> Result<Words> {
         let lane = self.zlane(ops, 0)?;
-        let from: Vec<Source> = n.iter().map(|v| Source::Lanes(whole(*v))).collect();
+        let from: Vec<Source> = n.iter().map(|v| Source::Lanes(self.all(*v))).collect();
         let count = n.len() as u8;
         let wide = lane * count;
         let name = mnemonic.trim_end_matches('n');
@@ -461,11 +488,11 @@ impl Lowerer<'_> {
             Some(_) => self.int(ops, 2, 1, i64::from(8 * wide))? as u32,
             None => 0,
         };
-        Ok(self.build(shape(lane), |s, k| {
+        Ok(self.build(self.shape(lane), |s, k| {
             let (r, k) = if mnemonic.ends_with('n') {
                 (k % count, k / count)
             } else {
-                (k / (16 / wide), k % (16 / wide))
+                (k / (s.span / wide), k % (s.span / wide))
             };
             let mut x = s.lane(&from[usize::from(r)], wide, k, signed);
             if name.ends_with("cvt") && !name.contains('q') {
@@ -491,16 +518,17 @@ impl Lowerer<'_> {
 
     // Numbers of 2 or 4 bits pick from the 16 words of `zt0`.
     fn looked_up(&mut self, d: &[Vreg], bits: u8, n: u8, part: u8) -> Vec<Words> {
-        let Form::Lanes(per, lane) = d[0].form else {
+        let Form::Lanes(_, lane) = d[0].form else {
             unreachable!()
         };
+        let per = self.span / lane;
         let parts = 8 * lane / (bits * d.len() as u8);
         let first = usize::from(part % parts) * d.len() * usize::from(per);
-        let from = whole(Vreg {
+        let from = self.all(Vreg {
             n,
             form: Form::Scalar(16),
         });
-        let table = self.za + ZA;
+        let table = self.za + self.zt0();
         self.spread_over(d.len(), lane, |s, k| {
             let at = (first + usize::from(k)) * usize::from(bits);
             let down = s.bin(BinOp::Srl, from[at / 32], Value::Imm(at as u32 % 32));
@@ -520,19 +548,23 @@ impl Lowerer<'_> {
             let low = s.bin(BinOp::And, p, Value::Imm(15));
             let back = s.bin(BinOp::Sub, ZERO, low);
             let size = s.bin(BinOp::And, low, back);
-            let rest = s.bin(BinOp::And, p, Value::Imm(0x7F));
+            let rest = s.bin(BinOp::And, p, Value::Imm(8 * u32::from(s.span) - 1));
             let above = s.bin(BinOp::Xor, rest, size);
             let bytes = s.bin(BinOp::Srl, above, Value::Imm(1));
-            let bytes = s.bin(BinOp::Sub, bytes, Value::Imm(16 * u32::from(r)));
-            let bytes = s.clamp(bytes, 0, 16);
-            let past = s.bin(BinOp::Sll, Value::Imm(u32::MAX), bytes);
+            let bytes = s.bin(
+                BinOp::Sub,
+                bytes,
+                Value::Imm(u32::from(s.span) * u32::from(r)),
+            );
+            let bytes = s.clamp(bytes, 0, s.span.into());
+            let past = s.bits_from(bytes);
             let turned = s.bin(BinOp::And, p, Value::Imm(0x8000));
             let first = s.bin(BinOp::Xor, past, Value::Imm(u32::MAX));
             let on = s.select((IrCond::Ne, turned, ZERO), past, first);
             let mut lanes = ZERO;
             for lane in [8, 4, 2, 1] {
                 let this = (IrCond::Eq, size, Value::Imm(lane.into()));
-                lanes = s.select(this, Value::Imm(every(lane)), lanes);
+                lanes = s.select(this, Value::Imm(s.every(lane)), lanes);
             }
             vec![s.bin(BinOp::And, on, lanes)]
         })[0]
@@ -582,7 +614,7 @@ impl Lowerer<'_> {
                     let Use::Lanes(lane) = d.form else {
                         return Ok(false);
                     };
-                    let on = self.bin(BinOp::And, on, Value::Imm(every(lane)));
+                    let on = self.bin(BinOp::And, on, Value::Imm(self.every(lane)));
                     self.set_predicate(*d, on);
                 }
             }
@@ -594,8 +626,9 @@ impl Lowerer<'_> {
                 let mut found = Vec::new();
                 for r in 0..d.len() {
                     let on = self.counted_lanes(*p, r as u8);
-                    let (n, m) = (whole(group(n)[r]), whole(group(m)[r]));
-                    found.push(self.settled(4, |s| s.merged(on, lane, &n, &m)));
+                    let (n, m) = (self.all(group(n)[r]), self.all(group(m)[r]));
+                    let words = usize::from(self.span / 4);
+                    found.push(self.settled(words, |s| s.merged(on, lane, &n, &m)));
                 }
                 self.put_all(d, &found);
             }
@@ -604,7 +637,7 @@ impl Lowerer<'_> {
                     return Ok(false);
                 };
                 let transfer = Transfer::whole(mnemonic.starts_with("ld"), lane);
-                let Place::Row(base, offset) = self.place(ops, 2, 16)? else {
+                let Place::Row(base, offset) = self.place(ops, 2, self.span)? else {
                     return Err(self.error_at(2, "expected an address such as `[x0]`"));
                 };
                 let on: Words = (0..regs.len())
@@ -612,18 +645,18 @@ impl Lowerer<'_> {
                     .collect();
                 let mut any = ZERO;
                 for &on in &on {
-                    let on = self.bin(BinOp::And, on, Value::Imm(every(lane)));
+                    let on = self.bin(BinOp::And, on, Value::Imm(self.every(lane)));
                     any = self.bin(BinOp::Or, any, on);
                 }
                 self.check_row(at, any);
                 for (r, v) in regs.iter().enumerate() {
                     let mark = self.mark();
-                    let place = Place::Row(base, offset.wrapping_add(16 * r as i32));
+                    let place = Place::Row(base, offset.wrapping_add(self.row_at(r as u8)));
                     if mnemonic.starts_with("ld") {
                         let words = self.load_row(on[r], lane, &transfer, &place, 0);
                         self.put(*v, &words);
                     } else {
-                        self.store_row(on[r], lane, &transfer, &place, 0, &whole(*v));
+                        self.store_row(on[r], lane, &transfer, &place, 0, &self.all(*v));
                     }
                     self.release(mark);
                 }
@@ -641,7 +674,7 @@ impl Lowerer<'_> {
                     },
                     _ => return Ok(false),
                 };
-                let total = u32::from(vectors * (16 / lane));
+                let total = u32::from(vectors * (self.span / lane));
                 let (count, down) = self.lanes_until(how, total, &ops[..3])?;
                 match d {
                     Operand::Counter(d) => self.count_up_to(*d, lane, count, total, down),
@@ -656,6 +689,21 @@ impl Lowerer<'_> {
 
     fn set_counter(&mut self, d: Counter, value: Value) {
         self.mov(Reg(super::PREDICATES + u16::from(d.n)), value);
+    }
+
+    /// NZCV for `count` of `total` lanes on, the first ones or the last.
+    fn count_flags(&mut self, count: Value, total: u32, down: bool) {
+        let all = Value::Imm(total);
+        let z = self.set(IrCond::Eq, count, ZERO);
+        let (n, c) = if down {
+            (self.set(IrCond::Eq, count, all), z)
+        } else {
+            (
+                self.set(IrCond::Ne, count, ZERO),
+                self.set(IrCond::Ne, count, all),
+            )
+        };
+        self.set_nzcv([n, z, c, ZERO]);
     }
 
     fn count_up_to(&mut self, d: Counter, lane: u8, count: Value, total: u32, down: bool) {
@@ -677,16 +725,7 @@ impl Lowerer<'_> {
         let value = self.bin(BinOp::Or, up, Value::Imm(lane.into()));
         let value = self.bin(BinOp::Or, value, turned);
         let value = self.select(none, ZERO, value);
-        let z = self.set(none.0, none.1, none.2);
-        let (n, c) = if down {
-            (self.set(all.0, all.1, all.2), z)
-        } else {
-            (
-                self.set(IrCond::Ne, count, ZERO),
-                self.set(IrCond::Ne, count, all.2),
-            )
-        };
-        self.set_nzcv([n, z, c, ZERO]);
+        self.count_flags(count, total, down);
         self.set_counter(d, value);
     }
 
@@ -695,18 +734,22 @@ impl Lowerer<'_> {
         let mut found = [ZERO; 2];
         for (r, on) in found.iter_mut().enumerate() {
             // Counting down fills the second register first.
-            let before = 16 * if down { 1 - r } else { r } as u32;
+            let before = u32::from(self.span) * if down { 1 - r } else { r } as u32;
             let part = self.bin(BinOp::Sub, bytes, Value::Imm(before));
-            let part = self.clamp(part, 0, 16);
+            let part = self.clamp(part, 0, self.span.into());
             *on = if down {
                 self.last_bits(part, lane)
             } else {
                 self.first_bits(part, lane)
             };
         }
-        let up = self.bin(BinOp::Sll, found[1], Value::Imm(16));
-        let both = self.bin(BinOp::Or, found[0], up);
-        self.predicate_flags(Value::Imm(every(lane) * 0x1_0001), both);
+        if self.span > SHORT {
+            self.count_flags(count, u32::from(2 * (self.span / lane)), down);
+        } else {
+            let up = self.bin(BinOp::Sll, found[1], Value::Imm(16));
+            let both = self.bin(BinOp::Or, found[0], up);
+            self.predicate_flags(Value::Imm(every(lane) * 0x1_0001), both);
+        }
         for (d, on) in pair.iter().zip(found) {
             self.set_predicate(*d, on);
         }
@@ -732,9 +775,9 @@ impl Lowerer<'_> {
                 let (Some((n, part)), lane) = (place(n), lane_of(d)) else {
                     return Ok(false);
                 };
-                let from = whole(register(n))[0];
-                let first = part * (16 / lane);
-                let on = self.laid_out(16 / lane, 1, lane, |k| (from, first + k));
+                let from = self.all(register(n))[0];
+                let first = part * (self.span / lane);
+                let on = self.laid_out(self.span / lane, 1, lane, |k| (from, first + k));
                 self.set_predicate(*d, on);
             }
             [d, Operand::Predicate(n)] => {
@@ -742,14 +785,15 @@ impl Lowerer<'_> {
                     return Ok(false);
                 };
                 let from = Value::Reg(Reg(super::PREDICATES + u16::from(n.n)));
-                let (count, first) = (16 / lane, u32::from(part * (16 / lane)));
+                let (count, first) = (self.span / lane, u32::from(part * (self.span / lane)));
                 let bits = self.laid_out(count, 1, 1, |k| (from, k * lane));
                 let d = register(d);
-                let mut words = vec![bits, ZERO, ZERO, ZERO];
+                let mut words = self.nothing();
+                words[0] = bits;
                 // Only the first part clears the others.
                 if part > 0 {
-                    words = whole(d);
-                    let kept = !(((1 << count) - 1) << first);
+                    words = self.all(d);
+                    let kept = !((((1u64 << count) - 1) as u32) << first);
                     let old = self.bin(BinOp::And, words[0], Value::Imm(kept));
                     let new = self.bin(BinOp::Sll, bits, Value::Imm(first));
                     words[0] = self.bin(BinOp::Or, old, new);

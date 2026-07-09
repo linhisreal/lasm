@@ -5,7 +5,7 @@ use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Value, WideOp};
 use super::super::float::ZERO_WARD;
 use super::super::neon::{Source, mask, whole};
 use super::super::ops::{Lowerer, Words, ZERO};
-use super::{Result, every, plain, shape, shifted};
+use super::{Result, SHORT, plain, shifted, upper};
 use crate::a64::parser::{Extend, Form, Modifier, Offset, Operand, Shift, Vreg};
 
 /// Instructions that take their two operands the other way round.
@@ -49,7 +49,7 @@ fn bitwise_immediate(name: &str) -> bool {
 impl Lowerer<'_> {
     pub(super) fn lanes(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         let ops = &shifted(ops)[..];
-        // A 128-bit vector is one segment.
+        // Halves of a longer vector get here one at a time, so there is one segment.
         let mnemonic = match mnemonic {
             "tblq" | "tbxq" | "uzpq1" | "uzpq2" | "zipq1" | "zipq2" => {
                 &mnemonic.replacen('q', "", 1)
@@ -127,8 +127,8 @@ impl Lowerer<'_> {
                     "orr" | "orn" => BinOp::Or,
                     _ => BinOp::Xor,
                 };
-                let pattern = self.replicate(&self.imm(value, lane == 8), lane, 16);
-                Ok(self.logic(op, &whole(n), &pattern))
+                let pattern = self.replicate(&self.imm(value, lane == 8), lane, self.span);
+                Ok(self.logic(op, &self.all(n), &pattern))
             }
             "asr" | "lsl" | "lsr" => self.shifted_lanes(name, lane, ops),
             "asrd" => {
@@ -179,13 +179,14 @@ impl Lowerer<'_> {
                 vec![one, ZERO][..x[0].len()].to_vec()
             }),
             "rbit" => {
-                let from = whole(self.zreg(ops, 1)?);
-                let turned =
-                    self.build(shape(4), |s, k| vec![s.reverse_in_bytes(from[k as usize])]);
+                let from = self.all(self.zreg(ops, 1)?);
+                let turned = self.build(self.shape(4), |s, k| {
+                    vec![s.reverse_in_bytes(from[k as usize])]
+                });
                 Ok(self.swapped(&turned, 1, lane))
             }
             "revb" | "revh" | "revw" => {
-                let from = whole(self.zreg(ops, 1)?);
+                let from = self.all(self.zreg(ops, 1)?);
                 let piece = match name {
                     "revb" => 1,
                     "revh" => 2,
@@ -252,7 +253,7 @@ impl Lowerer<'_> {
             | "fmaxnmp" | "fminnmp" => {
                 self.count(ops, &[3])?;
                 let from = self.sources(ops, 1, lane)?;
-                Ok(self.build(shape(lane), |s, k| {
+                Ok(self.build(self.shape(lane), |s, k| {
                     let source = &from[usize::from(k % 2)];
                     let x = s.lane(source, lane, k & !1, signed);
                     let y = s.lane(source, lane, k | 1, signed);
@@ -265,9 +266,9 @@ impl Lowerer<'_> {
             }
             "bsl" | "bsl1n" | "bsl2n" | "nbsl" => {
                 self.count(ops, &[4])?;
-                let mut x = whole(self.zreg(ops, 1)?);
-                let mut y = whole(self.zreg(ops, 2)?);
-                let pick = whole(self.zreg(ops, 3)?);
+                let mut x = self.all(self.zreg(ops, 1)?);
+                let mut y = self.all(self.zreg(ops, 2)?);
+                let pick = self.all(self.zreg(ops, 3)?);
                 if name == "bsl1n" {
                     x = self.not(&x);
                 }
@@ -359,7 +360,7 @@ impl Lowerer<'_> {
         mut f: impl FnMut(&mut Self, &[Words]) -> Words,
     ) -> Result<Words> {
         let from = self.sources(ops, 0, lane)?;
-        Ok(self.build(shape(lane), |s, k| {
+        Ok(self.build(self.shape(lane), |s, k| {
             let x: Vec<Words> = from.iter().map(|a| s.lane(a, lane, k, signed)).collect();
             f(s, &x)
         }))
@@ -388,8 +389,8 @@ impl Lowerer<'_> {
         };
         let signed = kind == Shift::Asr;
         let x = self.source(&[n], 0, lane)?;
-        let amounts = whole(self.zreg(ops, 2)?);
-        Ok(self.build(shape(lane), |s, k| {
+        let amounts = self.all(self.zreg(ops, 2)?);
+        Ok(self.build(self.shape(lane), |s, k| {
             let x = s.lane(&x, lane, k, signed);
             let source = Source::Lanes(amounts.clone());
             let amount = s.lane(&source, by, k * lane / by, false);
@@ -534,7 +535,7 @@ impl Lowerer<'_> {
     pub(super) fn swapped(&mut self, words: &[Value], piece: u8, lane: u8) -> Words {
         let from = Source::Lanes(words.to_vec());
         let group = lane / piece;
-        self.build(shape(piece), |s, k| {
+        self.build(self.shape(piece), |s, k| {
             s.lane(
                 &from,
                 piece,
@@ -551,27 +552,39 @@ impl Lowerer<'_> {
             Operand::Scalable(Vreg {
                 form: Form::Element(bytes, index),
                 ..
-            }) if bytes * index >= 16 => return Ok(vec![ZERO; 4]),
+            }) if bytes * index >= self.span => return Ok(self.nothing()),
             Operand::Vector(Vreg {
                 n,
                 form: Form::Scalar(_),
             })
             | Operand::Scalable(Vreg {
                 n,
-                form: Form::Element(16, _),
+                form: Form::Element(16, 0),
             }) => whole(Vreg {
                 n: *n,
                 form: Form::Scalar(16),
             }),
+            Operand::Scalable(
+                v @ Vreg {
+                    form: Form::Element(16, _),
+                    ..
+                },
+            ) => whole(upper(*v)),
+            Operand::Scalable(v) => {
+                match self.source(&[Operand::Scalable(self.element(*v))], 0, lane)? {
+                    Source::Each(value) => value,
+                    _ => return Err(self.error_at(i, "expected one value")),
+                }
+            }
             _ => match self.source(ops, i, lane)? {
                 Source::Each(value) => value,
                 _ => return Err(self.error_at(i, "expected one value")),
             },
         };
         if lane == 16 {
-            return Ok(value);
+            return Ok(value.repeat(usize::from(self.span / 16)));
         }
-        Ok(self.replicate(&value, lane, 16))
+        Ok(self.replicate(&value, lane, self.span))
     }
 
     // `mov`, `dup`, `cpy`, `sel` and their kind.
@@ -580,6 +593,7 @@ impl Lowerer<'_> {
             mnemonic,
             "zip1" | "zip2" | "uzp1" | "uzp2" | "trn1" | "trn2"
         ) && matches!(d.form, Form::Lanes(_, 16))
+            && self.span == SHORT
         {
             let message = format!("`{mnemonic}` on whole vectors needs vectors of 256 bits");
             return Err(self.error(message));
@@ -597,7 +611,7 @@ impl Lowerer<'_> {
         if mnemonic == "sel" {
             self.count(ops, &[4])?;
             let p = self.flags_of(ops, 1)?;
-            let (n, m) = (whole(self.zreg(ops, 2)?), whole(self.zreg(ops, 3)?));
+            let (n, m) = (self.all(self.zreg(ops, 2)?), self.all(self.zreg(ops, 3)?));
             let words = self.merged(p, lane, &n, &m);
             self.put(d, &words);
             return Ok(true);
@@ -606,7 +620,7 @@ impl Lowerer<'_> {
         let at = 1 + usize::from(governor.is_some());
         self.count(ops, &[at + 1])?;
         let words = match &ops[at] {
-            Operand::Scalable(v) if !matches!(v.form, Form::Element(..)) => whole(*v),
+            Operand::Scalable(v) if !matches!(v.form, Form::Element(..)) => self.all(*v),
             _ => self.repeated(ops, at, lane)?,
         };
         self.put_under(d, governor, lane, &words);
@@ -622,12 +636,12 @@ impl Lowerer<'_> {
         let words = match mnemonic {
             "rev" => {
                 self.count(ops, &[2])?;
-                let from = whole(self.zreg(ops, 1)?);
-                self.swapped(&from, lane, 16)
+                let from = self.all(self.zreg(ops, 1)?);
+                self.swapped(&from, lane, self.span)
             }
             "revd" => {
                 self.count(ops, &[3])?;
-                let from = whole(self.zreg(ops, 2)?);
+                let from = self.all(self.zreg(ops, 2)?);
                 let turned = vec![from[2], from[3], from[0], from[1]];
                 let governor = self.governor(ops, 1);
                 self.put_under(d, governor, 16, &turned);
@@ -637,7 +651,7 @@ impl Lowerer<'_> {
                 self.count(ops, &[3])?;
                 let start = self.number_or_register(ops, 1, lane)?;
                 let step = self.number_or_register(ops, 2, lane)?;
-                self.build(shape(lane), |s, k| {
+                self.build(self.shape(lane), |s, k| {
                     let times = s.imm(k.into(), lane == 8);
                     let past = s.mul(&step, &times);
                     s.add(&start, &past)
@@ -646,9 +660,9 @@ impl Lowerer<'_> {
             "insr" => {
                 self.count(ops, &[2])?;
                 let value = self.repeated(ops, 1, lane)?;
-                let old = whole(d);
+                let old = self.all(d);
                 let from = Source::Lanes(old);
-                self.build(shape(lane), |s, k| match k {
+                self.build(self.shape(lane), |s, k| match k {
                     0 => {
                         let first = Source::Lanes(value.clone());
                         s.lane(&first, lane, 0, false)
@@ -663,20 +677,29 @@ impl Lowerer<'_> {
                 };
                 let from = self.int(ops, ops.len() - 1, 0, 255)?;
                 // Past the register, it is as if the number were 0.
-                let from = Operand::Imm(if from < 16 { from } else { 0 });
+                let from = if from < self.span.into() { from } else { 0 };
+                if self.span > SHORT {
+                    let table = [self.all(n), self.all(m)].concat();
+                    let words = self.extracted(&table, from as usize);
+                    self.put(d, &words);
+                    return Ok(true);
+                }
+                let from = Operand::Imm(from);
                 let ops = [d, n, m].map(Operand::Vector);
                 self.neon_words("ext", &[&ops[..], &[from]].concat())?
             }
             "tbl" | "tbx" => {
                 self.count(ops, &[3])?;
                 let table: Words = match ops.get(1) {
-                    Some(Operand::Scalables(regs)) => regs.iter().flat_map(|v| whole(*v)).collect(),
-                    _ => whole(self.zreg(ops, 1)?),
+                    Some(Operand::Scalables(regs)) => {
+                        regs.iter().flat_map(|v| self.all(*v)).collect()
+                    }
+                    _ => self.all(self.zreg(ops, 1)?),
                 };
                 let index = self.source(ops, 2, lane)?;
                 let limit = Value::Imm(4 * table.len() as u32 / u32::from(lane));
-                let old = Source::Lanes(whole(d));
-                self.build(shape(lane), |s, k| {
+                let old = Source::Lanes(self.all(d));
+                self.build(self.shape(lane), |s, k| {
                     let i = s.lane(&index, lane, k, false);
                     let at = s.bin(BinOp::Mul, i[0], Value::Imm(lane.into()));
                     let found = s.pick(&table, at, lane);
@@ -690,6 +713,19 @@ impl Lowerer<'_> {
                         far = s.bin(BinOp::Or, far, high);
                     }
                     s.choose((IrCond::Ne, far, ZERO), &outside, &found)
+                })
+            }
+            "zip1" | "zip2" | "uzp1" | "uzp2" | "trn1" | "trn2" if self.span > SHORT => {
+                self.count(ops, &[3])?;
+                let from = self.sources(ops, 1, lane)?;
+                let (count, odd) = (self.span / lane, u8::from(mnemonic.ends_with('2')));
+                self.build(self.shape(lane), |s, k| {
+                    let (r, k) = match &mnemonic[..3] {
+                        "uzp" => (2 * k / count, 2 * k % count + odd),
+                        "zip" => (k % 2, k / 2 + odd * count / 2),
+                        _ => (k % 2, k - k % 2 + odd),
+                    };
+                    s.lane(&from[usize::from(r)], lane, k, false)
                 })
             }
             "splice" => {
@@ -710,7 +746,7 @@ impl Lowerer<'_> {
                 self.count(ops, &[4])?;
                 let p = self.flags_of(ops, 1)?;
                 let (n, m) = (self.source(ops, 2, lane)?, self.source(ops, 3, lane)?);
-                let counts = self.build(shape(lane), |s, k| {
+                let counts = self.build(self.shape(lane), |s, k| {
                     let x = s.lane(&n, lane, k, false);
                     let mut sum = ZERO;
                     for j in 0..=k {
@@ -723,13 +759,13 @@ impl Lowerer<'_> {
                     }
                     vec![sum, ZERO][..x.len()].to_vec()
                 });
-                self.merged(p, lane, &counts, &[ZERO; 4])
+                self.merged(p, lane, &counts, &self.nothing())
             }
             "histseg" => {
                 self.count(ops, &[3])?;
                 let n = self.source(ops, 1, 1)?;
-                let m = whole(self.zreg(ops, 2)?);
-                self.build(shape(1), |s, k| {
+                let m = self.all(self.zreg(ops, 2)?);
+                self.build(self.shape(1), |s, k| {
                     let x = s.lane(&n, 1, k, false);
                     let x = s.bin(BinOp::Mul, x[0], Value::Imm(0x0101_0101));
                     let mut sum = ZERO;
@@ -747,9 +783,9 @@ impl Lowerer<'_> {
                 else {
                     return Err(self.error_at(1, "expected an address such as `[z1.d, z2.d]`"));
                 };
-                let (from, by) = (Source::Lanes(whole(*index)), *modifier);
-                let base = Source::Lanes(whole(*base));
-                self.build(shape(lane), |s, k| {
+                let (from, by) = (Source::Lanes(self.all(*index)), *modifier);
+                let base = Source::Lanes(self.all(*base));
+                self.build(self.shape(lane), |s, k| {
                     let x = s.lane(&base, lane, k, false);
                     let i = s.lane(&from, lane, k, false);
                     let i = s.scaled(&i, by);
@@ -798,7 +834,7 @@ impl Lowerer<'_> {
     /// From the first lane of `n` that is on to the last, then as much of `m` as fits.
     fn spliced(&mut self, p: Value, lane: u8, n: Vreg, m: Vreg) -> Words {
         let [first, count] = self.settled(2, |s| {
-            let on = s.bin(BinOp::And, p, Value::Imm(every(lane)));
+            let on = s.bin(BinOp::And, p, Value::Imm(s.every(lane)));
             let first = s.bin(BinOp::Ctz, on, ZERO);
             let last = s.highest(on);
             let span = s.bin(BinOp::Sub, last, first);
@@ -807,23 +843,37 @@ impl Lowerer<'_> {
         })[..] else {
             unreachable!()
         };
-        let table = [whole(n), whole(m)].concat();
-        self.build(shape(lane), |s, k| {
+        let table = [self.all(n), self.all(m)].concat();
+        self.build(self.shape(lane), |s, k| {
             let at = Value::Imm((k * lane).into());
             let inside = s.bin(BinOp::Add, first, at);
             let rest = s.bin(BinOp::Sub, at, count);
-            let rest = s.bin(BinOp::Add, rest, Value::Imm(16));
+            let rest = s.bin(BinOp::Add, rest, Value::Imm(s.span.into()));
             let from = s.select((IrCond::Ltu, at, count), inside, rest);
             s.pick(&table, from, lane)
         })
     }
 
+    /// Half the bytes of `table`, from number `first`.
+    fn extracted(&mut self, table: &[Value], first: usize) -> Words {
+        let (word, bits) = (first / 4, 8 * (first as u32 % 4));
+        self.build(self.shape(4), |s, w| {
+            let w = word + usize::from(w);
+            if bits == 0 {
+                return vec![table[w]];
+            }
+            let low = s.bin(BinOp::Srl, table[w], Value::Imm(bits));
+            let high = s.bin(BinOp::Sll, table[w + 1], Value::Imm(32 - bits));
+            vec![s.bin(BinOp::Or, low, high)]
+        })
+    }
+
     /// The lanes that are on, moved to the front, then zeros.
     fn packed_lanes(&mut self, p: Value, lane: u8, from: &Source) -> Words {
-        let count = 16 / lane;
-        self.build(shape(lane), |s, k| {
+        let count = self.span / lane;
+        self.build(self.shape(lane), |s, k| {
             // The (k+1)th lane that is on, if there is one.
-            let mut left = s.bin(BinOp::And, p, Value::Imm(every(lane)));
+            let mut left = s.bin(BinOp::And, p, Value::Imm(s.every(lane)));
             for _ in 0..k {
                 let less = s.bin(BinOp::Sub, left, Value::Imm(1));
                 left = s.bin(BinOp::And, left, less);

@@ -66,12 +66,14 @@ pub(crate) const LAST_TEMP: u16 = 255;
 // The parser reads a name starting with `.` as a directive, so no source can write this.
 pub(crate) const END_OF_TEXT: &str = ".end_of_text";
 
-/// `native` puts .text in the data image, laid out as an assembler would.
+/// `native` puts .text in the data image, laid out as an assembler would. `vector` is the bytes of
+/// an SVE vector.
 pub fn lower(
     items: Vec<Item>,
     src: &str,
     isa: Isa,
     native: bool,
+    vector: u8,
 ) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
     let mut problems = Vec::new();
@@ -163,6 +165,9 @@ pub fn lower(
     };
     let tagged = isa == Isa::A64 && tags::uses(items);
     let scalable = isa == Isa::A64 && sve::uses(items);
+    // Code the program writes may use SVE where the source doesn't.
+    let long = vector > sve::SHORT && (scalable || plan.rewrites);
+    let scalable = scalable || long;
     // SME's own memory comes last, 16-aligned.
     let za = (isa == Isa::A64 && sve::uses_za(items)).then(|| (layout.end + 15) & !15);
     let (sees_ge, sees_q) = match isa {
@@ -266,6 +271,9 @@ pub fn lower(
                     lowerer.rewrites = plan.rewrites;
                     lowerer.tracks = tracks;
                     lowerer.za = za.unwrap_or(0);
+                    if long {
+                        (lowerer.vector, lowerer.span) = (vector, vector);
+                    }
                     lowerer.tagged = tagged;
                     lowerer.sees_ge = sees_ge;
                     lowerer.sees_q = sees_q;
@@ -287,6 +295,7 @@ pub fn lower(
                             .and_then(|()| lowerer.instr(mnemonic, operands)),
                         Isa::A32 => lowerer.a32(mnemonic, operands),
                     };
+                    lowerer.clear_uppers(operands);
                     lowerer.check_stack(operands);
                     if tagged {
                         lowerer.check_tags(mnemonic, operands);
@@ -421,7 +430,7 @@ pub fn lower(
     let end = DATA_BASE + data.len() as Addr;
     let rodata = text_start.map_or(0..0, |start| start..end);
     if let Some(za) = za {
-        bss_size = za + sve::HIDDEN - end;
+        bss_size = za + sve::hidden(vector) - end;
     }
     Ok(Program {
         arch: match isa {
@@ -433,7 +442,7 @@ pub fn lower(
         bss_size,
         rodata,
         blocks: builder.blocks,
-        slots: slots(isa, scalable),
+        slots: slots(isa, scalable, long),
         sources,
         labels,
         taken,
@@ -441,16 +450,17 @@ pub fn lower(
         exit: xlo(0),
         copies,
         rewrites: plan.rewrites.then(|| Rewrites {
-            state: state(isa, scalable),
+            state: state(isa, scalable, long),
             odd: odd_code(&items[..user], &layout.addresses),
             za,
         }),
         flags: None,
+        vector: long.then(|| vector.into()),
     })
 }
 
 /// The registers an instruction may read: all but what one leaves for the next in its block.
-fn state(isa: Isa, scalable: bool) -> Vec<Reg> {
+fn state(isa: Isa, scalable: bool, long: bool) -> Vec<Reg> {
     let kept = match isa {
         Isa::A64 => (0..NZCV).collect::<Vec<u16>>(),
         Isa::A32 => {
@@ -468,6 +478,7 @@ fn state(isa: Isa, scalable: bool) -> Vec<Reg> {
         .chain(NZCV..SAVED)
         .chain(FPCR..FIRST_TEMP)
         .chain((sve::PREDICATES..sve::SLOTS).filter(|_| scalable))
+        .chain((sve::UPPER..sve::MORE_TEMPS).filter(|_| long))
         .map(Reg)
         .collect()
 }
@@ -512,7 +523,7 @@ fn offsets<'a>(
 }
 
 /// `scalable` adds what only SVE and SME have.
-pub(crate) fn slots(isa: Isa, scalable: bool) -> Vec<Slot> {
+pub(crate) fn slots(isa: Isa, scalable: bool, long: bool) -> Vec<Slot> {
     if isa == Isa::A32 {
         return crate::a32::slots();
     }
@@ -561,11 +572,12 @@ pub(crate) fn slots(isa: Isa, scalable: bool) -> Vec<Slot> {
         }
     }
     debug_assert_eq!(slots.len(), FIRST_TEMP as usize);
-    slots.extend((FIRST_TEMP..=LAST_TEMP).map(|n| Slot {
+    let temp = |n: u16| Slot {
         name: format!("t{n}"),
         kind: SlotKind::Temp,
         role: None,
-    }));
+    };
+    slots.extend((FIRST_TEMP..=LAST_TEMP).map(temp));
     if scalable {
         // The runtime keeps its own between these and the temps.
         for n in slots.len() as u16..sve::PREDICATES {
@@ -576,6 +588,15 @@ pub(crate) fn slots(isa: Isa, scalable: bool) -> Vec<Slot> {
             slots.push(register(name.into(), None));
         }
         debug_assert_eq!(slots.len(), sve::SLOTS as usize);
+    }
+    if long {
+        for n in slots.len() as u16..sve::UPPER {
+            slots.push(register(format!("r{n}"), None));
+        }
+        for v in 0..32 {
+            slots.extend((4..8).map(|w| register(format!("v{v}_{w}"), None)));
+        }
+        slots.extend((sve::MORE_TEMPS..sve::LONG_SLOTS).map(temp));
     }
     slots
 }

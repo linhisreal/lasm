@@ -389,7 +389,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		local bits, narrow = d.bits, n.bits
 		local per = bits // narrow
 		local a = lanes(n, narrow, first)
-		local b = vector.lane(slot(m), narrow, second)
+		local b = state.lane(slot(m), narrow, second)
 		local c = lanes(d, bits, false)
 		return state.lanesInto(d, nil, bits, function(k)
 			local lo, hi = c(k)
@@ -411,7 +411,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		local odd = turn % 2
 		if name == "cdot" then
 			local narrow = bits // 4
-			local a, b = lanes(n, narrow, true), vector.lane(slot(m), narrow, true)
+			local a, b = lanes(n, narrow, true), state.lane(slot(m), narrow, true)
 			local c = lanes(d, bits, false)
 			local minus = turn == 0 or turn == 3
 			return state.lanesInto(d, nil, bits, function(k)
@@ -425,7 +425,7 @@ function ScalableLanes.new(state: ScalableState.State)
 				return lo, hi
 			end)
 		end
-		local a, b = lanes(n, bits, true), vector.lane(slot(m), bits, true)
+		local a, b = lanes(n, bits, true), state.lane(slot(m), bits, true)
 		local c = lanes(d, bits, true)
 		local plus = if name == "cmla"
 			then vector.element(false, 18, bits)
@@ -628,12 +628,12 @@ function ScalableLanes.new(state: ScalableState.State)
 		local d, n, m = ops[1], ops[2], ops[3]
 		if string.find(name, "^[su]unpk") then
 			local half = d.bits // 2
-			local from = if string.sub(name, -2) == "hi" then 128 // d.bits else 0
+			local from = if string.sub(name, -2) == "hi" then 8 * state.size // d.bits else 0
 			return state.lanesInto(
 				d,
 				nil,
 				d.bits,
-				vector.lane(slot(n), half, string.sub(name, 1, 1) == "s", from)
+				state.lane(slot(n), half, string.sub(name, 1, 1) == "s", from)
 			)
 		elseif name == "eorbt" or name == "eortb" then
 			local top = if name == "eortb" then 1 else 0

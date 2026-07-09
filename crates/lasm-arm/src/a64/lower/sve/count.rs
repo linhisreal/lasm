@@ -2,9 +2,8 @@
 
 use lasm_ir::{BinOp, Value};
 
-use super::super::neon::whole;
 use super::super::ops::{Lowerer, ZERO};
-use super::{Result, plain, shape};
+use super::Result;
 use crate::a64::parser::{Form, Gpr, Modifier, Operand, Preg, Use};
 
 /// `sqincd` as `sqinc` and the bytes of a lane; `incp` counts a predicate's and gives 0.
@@ -39,7 +38,8 @@ impl Lowerer<'_> {
             self.count(ops, &[if reads { 2 } else { 3 }])?;
             let d = self.reg(ops, 0)?;
             let n = self.int(ops, ops.len() - 1, -32, 31)?;
-            let bytes = if mnemonic.ends_with("vl") { 16 } else { 2 };
+            let per = if mnemonic.ends_with("vl") { 1 } else { 8 };
+            let bytes = i64::from(self.span / per);
             let by = self.imm(n * bytes, true);
             let r = if reads {
                 by
@@ -73,7 +73,7 @@ impl Lowerer<'_> {
                     Some(Operand::Modifier(Modifier::Mul(n))) => u32::from(*n),
                     Some(_) => return Err(self.error_at(i + 1, "expected `mul #n`")),
                 };
-                Value::Imm(self.pattern(ops, i, 16 / lane)? * mul)
+                Value::Imm(self.pattern(ops, i, self.span / lane)? * mul)
             }
         };
         if name == "cnt" {
@@ -88,10 +88,9 @@ impl Lowerer<'_> {
             let Form::Lanes(_, lane) = d.form else {
                 return Err(self.error_at(0, "expected lanes such as `z0.s`"));
             };
-            let from = self.source(&[plain(&ops[0])], 0, lane)?;
-            debug_assert_eq!(whole(d).len(), 4);
+            let from = self.source(ops, 0, lane)?;
             let r = self.quietly(|s| {
-                s.build(shape(lane), |s, k| {
+                s.build(s.shape(lane), |s, k| {
                     let x = s.lane(&from, lane, k, signed);
                     let by = &[by, ZERO][..x.len()];
                     match (saturates, add) {

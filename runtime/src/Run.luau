@@ -25,6 +25,8 @@ export type Program = {
 	data: string,
 	bssSize: number,
 	rodata: { base: number, size: number }?,
+	-- The bytes of an SVE vector if they aren't 16.
+	vector: number?,
 	-- Whether the program uses memory tags.
 	tags: boolean?,
 	-- Whether the program signs pointers.
@@ -175,7 +177,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 		error(`lasm: unsupported arch {program.arch}`, 2)
 	end
 	local regs: { [number]: number } = {}
-	for i = 0, setup.slots - 1 do
+	-- The upper halves of 256-bit vectors come after all else.
+	for i = 0, (if program.vector == 32 then 512 else setup.slots) - 1 do
 		regs[i] = 0
 	end
 	regs[setup.sp] = if setup.ra then memorySize else memorySize - 8
@@ -289,7 +292,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		function sys(): boolean
 			if regs[ScalableState.SVCR] % 2 == 1 then
 				rt.save()
-				ScalableState.clear(regs)
+				ScalableState.clear(regs, program.vector or 16)
 				regs[ScalableState.SVCR] -= 1
 				rt.load()
 			end
@@ -404,6 +407,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			signed = program.signed,
 			span = span,
 			za = program.rewrites.za,
+			vector = program.vector,
 		}, rt)
 	end
 

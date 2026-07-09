@@ -816,6 +816,17 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 
 	-- Loads and stores.
 
+	local function vectorMover(loads: boolean, bytes: number, t: number): Mover?
+		local move = vector.mover(loads, bytes, t)
+		if not move or not loads or cpu.vector ~= 32 then
+			return move
+		end
+		return function(base, offset)
+			move(base, offset)
+			scalable.clearUpper(t)
+		end
+	end
+
 	-- A register's transfer: whether it loads, how many bytes, and what moves them.
 	local function mover(code: number, size: number, opc: number, t: number): Mover?
 		if extract(code, 26) == 1 then
@@ -823,7 +834,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			if opc >= 2 and size ~= 0 then
 				return nil
 			end
-			return vector.mover(opc % 2 == 1, bytes, t)
+			return vectorMover(opc % 2 == 1, bytes, t)
 		elseif opc == 0 then
 			local store, from = ArmState.storer(cpu, 2 ^ size), source(t)
 			return function(base, offset)
@@ -980,17 +991,16 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			return nil
 		end
 		local bytes = 2 ^ size
-		local first: Mover?, second: Mover?
-		if isVector then
-			first, second = vector.mover(loads == 1, bytes, t), vector.mover(loads == 1, bytes, u)
-		else
-			local op = if opc == 1 then 2 else loads
-			first, second = mover(code, size, op, t), mover(code, size, op, u)
+		local function moverOf(which: number): Mover?
+			if isVector then
+				return vectorMover(loads == 1, bytes, which)
+			end
+			return mover(code, size, if opc == 1 then 2 else loads, which)
 		end
-		if not first or not second then
+		local one, two = moverOf(t), moverOf(u)
+		if not one or not two then
 			return nil
 		end
-		local one, two = first :: Mover, second :: Mover
 		local by = signed(code, 15, 7) * bytes
 		local before = if mode == 1 then 0 else by
 		return function()
@@ -1061,7 +1071,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			if opc == 3 then
 				return nil
 			end
-			move = vector.mover(true, 4 * 2 ^ opc, t)
+			move = vectorMover(true, 4 * 2 ^ opc, t)
 		elseif opc == 3 then
 			move = function() end
 		else
@@ -1151,7 +1161,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		local low = extract(code, 24, 2)
 		if group == 0 then
 			if isVector then
-				return vector.structure(code)
+				return scalable.structure(code, vector.structure(code))
 			end
 			return if low == 0 then exclusive(code) else nil
 		elseif group == 1 then
@@ -1182,7 +1192,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		elseif group == 5 or group == 13 then
 			return registers(code)
 		elseif group == 7 or group == 15 then
-			return vector.decode(code)
+			return scalable.neon(code, vector.decode(code))
 		elseif group % 2 == 0 and group >= 4 then
 			return memory(code, pc)
 		end

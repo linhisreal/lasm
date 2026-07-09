@@ -1019,6 +1019,35 @@ fn only_programs_with_scalable_vectors_carry_their_slots() {
 }
 
 #[test]
+fn some_instructions_need_vectors_of_256_bits() {
+    let error = |line: &str, bits: u32| {
+        super::compile_report(&format!("main: {line}\n ret\n"), bits)
+            .err()
+            .map(|problems| problems[0].message.clone())
+    };
+    for line in [
+        "zip1 z0.q, z1.q, z2.q",
+        "uzp {z0.q, z1.q}, z2.q, z3.q",
+        "ld1rob {z0.b}, p0/z, [x0]",
+        "fmmla z0.d, z1.d, z2.d",
+    ] {
+        let short = error(line, 128).expect(line);
+        assert!(short.ends_with("needs vectors of 256 bits"), "{short}");
+        assert_eq!(error(line, 256), None);
+    }
+    let four = "zip {z0.q-z3.q}, {z4.q-z7.q}";
+    let message = "`zip` on whole vectors needs vectors of 512 bits";
+    assert_eq!(error(four, 256).as_deref(), Some(message));
+}
+
+#[test]
+fn only_programs_with_scalable_vectors_get_longer_ones() {
+    let vector = |src: &str| super::compile_report(src, 256).unwrap().vector;
+    assert_eq!(vector("main: ptrue p0.b\n ret\n"), Some(32));
+    assert_eq!(vector("main: add v0.4s, v1.4s, v2.4s\n ret\n"), None);
+}
+
+#[test]
 fn a_program_with_za_has_room_for_it_after_its_data() {
     let bss = |src: &str| super::compile(src).unwrap().bss_size;
     let data = ".bss\nx: .skip 20\n";

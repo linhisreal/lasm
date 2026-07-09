@@ -1,6 +1,7 @@
 --!strict
 -- What SVE's interpreted instructions share: their operands, and results under a predicate.
--- Vectors are 128 bits. Predicates have a bit for each byte.
+-- Vectors are 128 bits or 256, where the upper half has slots of its own. Predicates have a bit for
+-- each byte.
 local ArmState = require("./ArmState")
 local ArmVector = require("./ArmVector")
 local ScalableCode = require("./ScalableCode")
@@ -16,24 +17,81 @@ local ScalableState = {
 	FFR = 286,
 	SVCR = 287,
 	TPIDR2 = 288,
-	--- Every byte's bit.
-	ALL = 0xFFFF,
-	--- The first bit of each lane, by the lane's size in bits.
-	EVERY = { [8] = 0xFFFF, [16] = 0x5555, [32] = 0x1111, [64] = 0x0101, [128] = 1 } :: { [number]: number },
+	--- From a register's slots to those of its upper half, and to a half's copy of a predicate.
+	UPPER = 256,
+	HALF = 220,
+	--- Words of a vector from its first slot.
+	WORDS = { 0, 1, 2, 3, 256, 257, 258, 259 },
 }
 
-function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
+-- The first bit of each lane in 128 bits, by the lane's size in bits.
+local EVERY: { [number]: number } =
+	{ [8] = 0xFFFF, [16] = 0x5555, [32] = 0x1111, [64] = 0x0101, [128] = 1 }
+
+--- With `half`, everything is that of one half of each register, as if it were all.
+function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, half: number?)
 	local r = cpu.r
-	local state = { cpu = cpu, r = r, vector = vector, unit = vector.unit }
+	local long = cpu.vector == 32 and not half
+	local bank = (half or 0) * ScalableState.UPPER
+	local predicates = ScalableState.PREDICATES + (if half then ScalableState.HALF else 0)
+	local every = {}
+	for bits, mask in EVERY do
+		every[bits] = if long then mask * 0x10001 else mask
+	end
+	local state = {
+		cpu = cpu,
+		r = r,
+		vector = vector,
+		unit = vector.unit,
+		-- The bytes of a vector.
+		size = if long then 32 else 16,
+		-- Every byte's bit, and the first of each lane, by the lane's size in bits.
+		all = every[8],
+		every = every,
+		words = table.move(ScalableState.WORDS, 1, if long then 8 else 4, 1, {}),
+	}
+
+	--- The lanes of the vector at slot `at`, from number `first` on.
+	function state.lane(at: number, bits: number, signed: boolean, first: number?): Lane
+		local lower = vector.lane(at, bits, signed, first)
+		if not long then
+			return lower
+		end
+		local count, from = 128 // bits, first or 0
+		local upper = vector.lane(at + ScalableState.UPPER, bits, signed, from - count)
+		return function(k)
+			return (if k + from < count then lower else upper)(k)
+		end
+	end
+
+	function state.insert(d: number, bits: number, k: number, lo: number, hi: number)
+		local count = 128 // bits
+		if k >= count then
+			d, k = d + ScalableState.UPPER, k - count
+		end
+		vector.insert(d, bits, k, lo, hi)
+	end
+	if not long then
+		state.insert = vector.insert
+	end
+
+	--- Zeros what is past the 128 bits that an instruction wrote.
+	function state.clearUpper(d: number)
+		if long then
+			for w = ScalableState.UPPER, ScalableState.UPPER + 3 do
+				r[d + w] = 0
+			end
+		end
+	end
 
 	--- A register's first slot, with 31 as the zero register or, if `stack`, `sp`.
 	function state.slot(op: Operand, stack: boolean?): number
 		if op.kind == "r" then
 			return if op.n == 31 and not stack then ZERO else 2 * op.n
 		elseif op.kind == "p" or op.kind == "pn" then
-			return ScalableState.PREDICATES + op.n
+			return predicates + op.n
 		end
-		return VECTORS + 4 * op.n
+		return VECTORS + 4 * op.n + (if op.kind == "z" then bank else 0)
 	end
 
 	function state.target(op: Operand): number
@@ -54,18 +112,21 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		elseif op.kind == "f" then
 			return vector.each(at, bits, signed, 0)
 		elseif op.index then
-			return vector.each(at, bits, signed, op.index)
+			local get, index = state.lane(at, bits, signed), op.index
+			return function()
+				return get(index)
+			end
 		end
-		return vector.lane(at, bits, signed)
+		return state.lane(at, bits, signed)
 	end
 
 	--- Computes the lanes that are on, then writes them. The others stay, or with `zeroes`
 	--- become zero.
 	function state.put(d: number, bits: number, p: number?, zeroes: boolean, f: Lane): Step
-		local out: { number } = table.create(32, 0)
-		local count, bytes = 128 // bits, bits // 8
+		local out: { number } = table.create(4 * state.size // (bits // 8), 0)
+		local count, bytes = state.size * 8 // bits, bits // 8
 		return function()
-			local on = if p then r[p] else ScalableState.ALL
+			local on = if p then r[p] else state.all
 			for k = 0, count - 1 do
 				if bit32.extract(on, k * bytes) == 1 then
 					out[2 * k + 1], out[2 * k + 2] = f(k)
@@ -73,9 +134,9 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 			end
 			for k = 0, count - 1 do
 				if bit32.extract(on, k * bytes) == 1 then
-					vector.insert(d, bits, k, out[2 * k + 1], out[2 * k + 2])
+					state.insert(d, bits, k, out[2 * k + 1], out[2 * k + 2])
 				elseif zeroes then
-					vector.insert(d, bits, k, 0, 0)
+					state.insert(d, bits, k, 0, 0)
 				end
 			end
 			return nil
@@ -123,6 +184,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		r[d] = if bits < 32 then lo % 2 ^ bits else lo
 		r[d + 1] = if bits == 64 then hi else 0
 		r[d + 2], r[d + 3] = 0, 0
+		state.clearUpper(d)
 	end
 
 	--- A predicate of the lanes that are on in `p` and hold, with the flags if `sets`.
@@ -134,9 +196,9 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		holds: (number) -> boolean
 	): Step
 		local to, on = state.slot(d), state.slot(p)
-		local count, bytes = 128 // bits, bits // 8
+		local count, bytes = state.size * 8 // bits, bits // 8
 		return function()
-			local mask, value = bit32.band(r[on], ScalableState.EVERY[bits]), 0
+			local mask, value = bit32.band(r[on], every[bits]), 0
 			for k = 0, count - 1 do
 				if bit32.extract(mask, k * bytes) == 1 and holds(k) then
 					value += 2 ^ (k * bytes)
@@ -154,9 +216,12 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 end
 
 --- What a change of mode leaves in the registers it clears.
-function ScalableState.clear(r: { [number]: number })
+function ScalableState.clear(r: { [number]: number }, size: number)
 	for at = VECTORS, VECTORS + 127 do
 		r[at] = 0
+		if size > 16 then
+			r[at + ScalableState.UPPER] = 0
+		end
 	end
 	for at = ScalableState.PREDICATES, ScalableState.FFR do
 		r[at] = 0
@@ -174,7 +239,10 @@ end
 
 --- The register after the one at slot `at`; `z31` is followed by `z0`.
 function ScalableState.after(at: number): number
-	return VECTORS + (at + 4 - VECTORS) % 128
+	local first = if at >= VECTORS + ScalableState.UPPER
+		then VECTORS + ScalableState.UPPER
+		else VECTORS
+	return first + (at + 4 - first) % 128
 end
 
 --- The operands without their predicate, and that.

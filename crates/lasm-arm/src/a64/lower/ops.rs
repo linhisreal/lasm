@@ -4,6 +4,7 @@ use lasm_ir::{Access, Addr, BinOp, Block, Cond as IrCond, Diagnostic, Op, Reg, V
 
 use super::flags::{Fusion, Test};
 use super::pointers::Signs;
+use super::sve::{self, SHORT};
 use super::{FIRST_TEMP, LAST_TEMP, SP, xlo};
 use crate::a64::parser::{Extend, Gpr, Instruction, Item, ItemKind, PC, Shift, ZR};
 use crate::common::Isa;
@@ -49,6 +50,12 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) kept: Option<Words>,
     /// Float results that aren't numbers become the default NaN and nothing is raised, as in `za`.
     pub(crate) one_nan: bool,
+    /// The bytes of an SVE vector.
+    pub(crate) vector: u8,
+    /// How many of them are being worked on: all, or one 128-bit half.
+    pub(crate) span: u8,
+    /// While that is a half, its bits of the predicates the instruction names.
+    pub(crate) halves: Vec<(u8, Value)>,
     /// Where SME's `za` is in memory.
     pub(crate) za: Addr,
     /// Whether the program has memory tags.
@@ -105,6 +112,9 @@ impl<'a> Lowerer<'a> {
             caught: None,
             kept: None,
             one_nan: false,
+            vector: SHORT,
+            span: SHORT,
+            halves: Vec::new(),
             za: 0,
             tagged: false,
             raising: None,
@@ -157,9 +167,12 @@ impl<'a> Lowerer<'a> {
     }
 
     pub(crate) fn temp(&mut self) -> Reg {
+        if self.next_temp == LAST_TEMP && self.vector > SHORT {
+            self.next_temp = sve::MORE_TEMPS;
+        }
         let t = Reg(self.next_temp);
         assert!(
-            self.next_temp < LAST_TEMP,
+            self.next_temp < LAST_TEMP || (sve::MORE_TEMPS..sve::LONG_SLOTS).contains(&t.0),
             "AArch64 lowering ran out of temps"
         );
         self.next_temp += 1;

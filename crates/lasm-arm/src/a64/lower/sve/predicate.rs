@@ -4,9 +4,9 @@ use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Reg, Value};
 
 use super::super::NZCV;
 use super::super::float::SIGNALING;
-use super::super::neon::{Source, inverse, whole};
+use super::super::neon::{Source, inverse};
 use super::super::ops::{Lowerer, Words, ZERO};
-use super::{ALL, FFR, Governor, PREDICATES, Result, every};
+use super::{FFR, Governor, PREDICATES, Result, SHORT};
 use crate::a64::parser::{Form, Operand, Preg, Use};
 
 const LOGIC: &[&str] = &[
@@ -33,7 +33,7 @@ impl Lowerer<'_> {
         if let Some(rest) = mnemonic.strip_prefix("while") {
             let r = self.counting_up_to(rest, lane, ops)?;
             self.set_predicate(d, r);
-            self.predicate_flags(Value::Imm(every(lane)), r);
+            self.predicate_flags(Value::Imm(self.every(lane)), r);
             return Ok(true);
         }
         let Some(governor) = self.governor(ops, 1) else {
@@ -49,11 +49,11 @@ impl Lowerer<'_> {
             self.compared_lanes(mnemonic, lane, ops)?
         };
         let r = if mnemonic == "nmatch" {
-            self.bin(BinOp::Xor, r, Value::Imm(every(lane)))
+            self.bin(BinOp::Xor, r, Value::Imm(self.every(lane)))
         } else {
             r
         };
-        let on = self.bin(BinOp::And, governor.bits, Value::Imm(every(lane)));
+        let on = self.bin(BinOp::And, governor.bits, Value::Imm(self.every(lane)));
         let r = self.bin(BinOp::And, r, on);
         let mask = if mnemonic.starts_with('f') {
             None
@@ -84,9 +84,9 @@ impl Lowerer<'_> {
             "ptrue" | "ptrues" => {
                 self.count(ops, &[1, 2])?;
                 let (d, lane) = (self.preg(ops, 0)?, self.lanes_of(ops, 0)?);
-                let n = self.pattern(ops, 1, 16 / lane)?;
-                let bits = (1u32 << (n * u32::from(lane))) - 1;
-                let r = Value::Imm(bits & every(lane));
+                let n = self.pattern(ops, 1, self.span / lane)?;
+                let bits = ((1u64 << (n * u32::from(lane))) - 1) as u32;
+                let r = Value::Imm(bits & self.every(lane));
                 self.set_predicate(d, r);
                 if mnemonic == "ptrues" {
                     self.predicate_flags(r, r);
@@ -99,7 +99,7 @@ impl Lowerer<'_> {
             }
             "setffr" => {
                 self.count(ops, &[0])?;
-                self.mov(Reg(FFR), ALL);
+                self.mov(Reg(FFR), self.all_on());
             }
             "wrffr" => {
                 self.count(ops, &[1])?;
@@ -183,8 +183,12 @@ impl Lowerer<'_> {
 
     /// How many lanes are on.
     pub(super) fn lanes_on(&mut self, p: Value, lane: u8) -> Value {
-        let on = self.bin(BinOp::And, p, Value::Imm(every(lane)));
+        let on = self.bin(BinOp::And, p, Value::Imm(self.every(lane)));
         let bytes = self.bits_in_bytes(on);
+        if self.span > SHORT {
+            let all = self.bin(BinOp::Mul, bytes, Value::Imm(0x0101_0101));
+            return self.bin(BinOp::Srl, all, Value::Imm(24));
+        }
         let high = self.bin(BinOp::Srl, bytes, Value::Imm(8));
         let sum = self.bin(BinOp::Add, bytes, high);
         self.bin(BinOp::And, sum, Value::Imm(31))
@@ -206,7 +210,7 @@ impl Lowerer<'_> {
             let n = self.flags_of(ops, first)?;
             let r = match (name, governor) {
                 ("mov", _) => n,
-                ("not", _) => self.bin(BinOp::Xor, n, ALL),
+                ("not", _) => self.bin(BinOp::Xor, n, self.all_on()),
                 ("sel", Some(g)) => {
                     let m = self.flags_of(ops, 3)?;
                     let differ = self.bin(BinOp::Xor, n, m);
@@ -216,7 +220,7 @@ impl Lowerer<'_> {
                 _ => {
                     let mut m = self.flags_of(ops, first + 1)?;
                     if matches!(name, "bic" | "orn") {
-                        m = self.bin(BinOp::Xor, m, ALL);
+                        m = self.bin(BinOp::Xor, m, self.all_on());
                     }
                     let op = match name {
                         "and" | "nand" | "bic" => BinOp::And,
@@ -225,7 +229,7 @@ impl Lowerer<'_> {
                     };
                     let r = self.bin(op, n, m);
                     if name.starts_with('n') {
-                        self.bin(BinOp::Xor, r, ALL)
+                        self.bin(BinOp::Xor, r, self.all_on())
                     } else {
                         r
                     }
@@ -260,13 +264,13 @@ impl Lowerer<'_> {
             "pnext" => {
                 self.count(ops, &[3])?;
                 let lane = self.lanes_of(ops, 0)?;
-                let on = Value::Imm(every(lane));
+                let on = Value::Imm(self.every(lane));
                 let (g, n) = (self.flags_of(ops, 1)?, self.flags_of(ops, 2)?);
                 let g = self.bin(BinOp::And, g, on);
                 let n = self.bin(BinOp::And, n, on);
                 let last = self.highest(n);
                 let past = self.bin(BinOp::Add, last, Value::Imm(1));
-                let above = self.bin(BinOp::Sll, Value::Imm(u32::MAX), past);
+                let above = self.bits_from(past);
                 let left = self.bin(BinOp::And, g, above);
                 let back = self.bin(BinOp::Sub, ZERO, left);
                 let r = self.bin(BinOp::And, left, back);
@@ -285,7 +289,7 @@ impl Lowerer<'_> {
                 };
                 let index = self.read(index)[0];
                 let k = self.bin(BinOp::Add, index, Value::Imm(offset.into()));
-                let k = self.bin(BinOp::And, k, Value::Imm(u32::from(16 / lane) - 1));
+                let k = self.bin(BinOp::And, k, Value::Imm(u32::from(self.span / lane) - 1));
                 let at = self.bin(BinOp::Mul, k, Value::Imm(lane.into()));
                 let m = Value::Reg(Reg(PREDICATES + u16::from(m)));
                 let down = self.bin(BinOp::Srl, m, at);
@@ -300,7 +304,7 @@ impl Lowerer<'_> {
                 } else {
                     self.flags_of(ops, 2)?
                 };
-                let (count, odd) = (16 / lane, u8::from(name.ends_with('2')));
+                let (count, odd) = (self.span / lane, u8::from(name.ends_with('2')));
                 self.laid_out(count, lane, lane, |k| match &name[..3] {
                     "rev" => (a, count - 1 - k),
                     "uzp" if k < count / 2 => (a, 2 * k + odd),
@@ -312,8 +316,9 @@ impl Lowerer<'_> {
             "punpklo" | "punpkhi" => {
                 self.count(ops, &[2])?;
                 let n = self.flags_of(ops, 1)?;
-                let from = if name == "punpkhi" { 8 } else { 0 };
-                self.laid_out(8, 1, 2, |k| (n, from + k))
+                let half = self.span / 2;
+                let from = if name == "punpkhi" { half } else { 0 };
+                self.laid_out(half, 1, 2, |k| (n, from + k))
             }
             _ => return Ok(false),
         };
@@ -368,7 +373,7 @@ impl Lowerer<'_> {
             let old = self.flags_of(ops, 3)?;
             let r = after_last(self, old);
             if sets {
-                self.predicate_flags(ALL, r);
+                self.predicate_flags(self.all_on(), r);
             }
             self.set_predicate(d, r);
             return Ok(());
@@ -387,7 +392,7 @@ impl Lowerer<'_> {
         if pair {
             r = after_last(self, r);
         } else if !zeroing {
-            let others = self.bin(BinOp::Xor, g, ALL);
+            let others = self.bin(BinOp::Xor, g, self.all_on());
             let old = Value::Reg(Reg(PREDICATES + u16::from(d.n)));
             let kept = self.bin(BinOp::And, old, others);
             r = self.bin(BinOp::Or, r, kept);
@@ -478,20 +483,22 @@ impl Lowerer<'_> {
     fn matched(&mut self, lane: u8, ops: &[Operand]) -> Result<Value> {
         self.count(ops, &[4])?;
         let a = self.source(ops, 2, lane)?;
-        let m = whole(self.zreg(ops, 3)?);
+        let m = self.all(self.zreg(ops, 3)?);
         let b = Source::Lanes(m.clone());
         Ok(self.lanes_where(lane, |s, k| {
             let x = s.lane(&a, lane, k, false);
             let mut found = ZERO;
+            // Each 128 bits look at their own.
+            let first = usize::from(k * lane / SHORT) * 4;
             if lane == 1 {
                 let x = s.bin(BinOp::Mul, x[0], Value::Imm(0x0101_0101));
-                for &w in &m {
+                for &w in &m[first..first + 4] {
                     let same = s.zero_bytes(w, x);
                     found = s.bin(BinOp::Or, found, same);
                 }
             } else {
-                for j in 0..16 / lane {
-                    let y = s.lane(&b, lane, j, false);
+                for j in 0..SHORT / lane {
+                    let y = s.lane(&b, lane, k / (SHORT / lane) * (SHORT / lane) + j, false);
                     let same = s.set(IrCond::Eq, x[0], y[0]);
                     found = s.bin(BinOp::Or, found, same);
                 }
@@ -516,11 +523,11 @@ impl Lowerer<'_> {
             let apart = self.choose(below, &up, &other);
             let bytes = self.bin(BinOp::And, apart[0], Value::Imm(!(u32::from(lane) - 1)));
             let some = self.bin(BinOp::Or, bytes, apart[1]);
-            let near = self.at_most(&[bytes, apart[1]], 16);
-            let count = self.select((IrCond::Eq, some, ZERO), Value::Imm(16), near);
+            let near = self.at_most(&[bytes, apart[1]], self.span.into());
+            let count = self.select((IrCond::Eq, some, ZERO), Value::Imm(self.span.into()), near);
             return Ok(self.first_bits(count, lane));
         }
-        let (count, down) = self.lanes_until(how, u32::from(16 / lane), ops)?;
+        let (count, down) = self.lanes_until(how, u32::from(self.span / lane), ops)?;
         let bytes = self.bin(BinOp::Mul, count, Value::Imm(lane.into()));
         Ok(if down {
             self.last_bits(bytes, lane)
@@ -583,16 +590,16 @@ impl Lowerer<'_> {
 
     /// The lanes in the last `bytes` bytes.
     pub(super) fn last_bits(&mut self, bytes: Value, lane: u8) -> Value {
-        let rest = self.bin(BinOp::Sub, Value::Imm(16), bytes);
-        let above = self.bin(BinOp::Sll, Value::Imm(u32::MAX), rest);
-        self.bin(BinOp::And, above, Value::Imm(every(lane)))
+        let rest = self.bin(BinOp::Sub, Value::Imm(self.span.into()), bytes);
+        let above = self.bits_from(rest);
+        self.bin(BinOp::And, above, Value::Imm(self.every(lane)))
     }
 
     /// The lanes in the first `bytes` bytes.
     pub(super) fn first_bits(&mut self, bytes: Value, lane: u8) -> Value {
-        let above = self.bin(BinOp::Sll, Value::Imm(u32::MAX), bytes);
+        let above = self.bits_from(bytes);
         let below = self.bin(BinOp::Xor, above, Value::Imm(u32::MAX));
-        self.bin(BinOp::And, below, Value::Imm(every(lane)))
+        self.bin(BinOp::And, below, Value::Imm(self.every(lane)))
     }
 }
 

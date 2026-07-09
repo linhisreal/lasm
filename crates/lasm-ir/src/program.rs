@@ -75,6 +75,8 @@ pub struct Program {
     pub exit: Reg,
     /// The slot a debug build keeps the flags in, and each bit's name from bit 0.
     pub flags: Option<(Reg, &'static [&'static str])>,
+    /// The bytes of a scalable vector register, if the program was built for more than the least.
+    pub vector: Option<u32>,
 }
 
 impl Program {

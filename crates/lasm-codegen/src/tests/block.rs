@@ -62,6 +62,7 @@ fn long_wide_lines_wrap_like_stylua() {
         copies: Vec::new(),
         rewrites: None,
         flags: None,
+        vector: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Wide {
@@ -97,6 +98,7 @@ fn trap_raises_error() {
         copies: Vec::new(),
         rewrites: None,
         flags: None,
+        vector: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Trap("illegal instruction".into())],
@@ -125,6 +127,7 @@ fn trap_message_is_escaped() {
         copies: Vec::new(),
         rewrites: None,
         flags: None,
+        vector: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Trap("bad \"x\" \\ y".into())],

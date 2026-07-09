@@ -53,6 +53,7 @@ jobs:
           cargo run -q -- build tests/programs/*.s examples/riscv/*.s --arch riscv --out-dir build
           cargo run -q -- build tests/programs/x86_64/*.s tests/programs/x86_64/c/*.s examples/x86_64/*.s --arch x86-64 --out-dir build/x86_64
           cargo run -q -- build tests/programs/aarch64/*.s tests/programs/aarch64/c/*.s examples/aarch64/*.s --arch aarch64 --out-dir build/aarch64
+          cargo run -q -- build tests/programs/aarch64/long/*.s --arch aarch64 --vector-bits 256 --out-dir build/aarch64/long
           "$RUNNER_TEMP/luau/luau-analyze" runtime/src build
 
       - name: Luau lint

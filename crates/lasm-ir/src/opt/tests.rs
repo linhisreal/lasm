@@ -63,6 +63,7 @@ fn bare(blocks: Vec<Block>) -> Program {
         copies: Vec::new(),
         rewrites: None,
         flags: None,
+        vector: None,
     }
 }
 

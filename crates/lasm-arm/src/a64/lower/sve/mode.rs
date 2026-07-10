@@ -70,6 +70,7 @@ fn needs(i: &Instruction) -> Option<Need> {
             pool: None,
             old_nop: false,
             switches: false,
+            in_it: false,
         };
         let code = encode(i, Isa::A64, &at).and_then(|b| b.try_into().ok());
         code.is_some_and(|b| fixed(u32::from_le_bytes(b)))

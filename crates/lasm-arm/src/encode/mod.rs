@@ -7,10 +7,10 @@ mod a32;
 mod a64;
 mod extension;
 mod image;
-mod neon;
+pub(crate) mod neon;
 pub(crate) use neon::constant_move;
 pub(crate) mod scalable;
-mod simd;
+pub(crate) mod simd;
 mod thumb;
 mod vfp;
 
@@ -35,6 +35,8 @@ pub(crate) struct At<'a> {
     pub(crate) old_nop: bool,
     /// A `bl` to code in the other instruction set, which the linker makes a `blx`.
     pub(crate) switches: bool,
+    /// An `it` gives the instruction its condition.
+    pub(crate) in_it: bool,
 }
 
 impl At<'_> {

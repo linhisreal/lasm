@@ -443,7 +443,7 @@ fn wide(d: &Decoded, i: &Instruction, at: &At) -> Option<u32> {
     let ops = i.operands.as_slice();
     let away = |o: &Operand| Some(at.address(o)? - (at.pc as i64 + 4));
     Some(match d.base {
-        "b" if d.cond != Cond::Al => {
+        "b" if d.cond != Cond::Al && !at.in_it => {
             let v = signed(away(ops.first()?)? >> 1, 20)?;
             let (s, j2, j1) = (v >> 19 & 1, v >> 18 & 1, v >> 17 & 1);
             let low = j1 << 13 | j2 << 11 | v & 0x7FF;
@@ -605,7 +605,9 @@ fn narrow(d: &Decoded, ops: &[Operand], at: &At) -> Option<u32> {
     // A single-register `ldm` or `stm` without `!` is a plain load or store.
     let word = |load: u32, t: &Gpr, n: &Gpr| 0x6000 | load << 11 | low(n) << 3 | low(t);
     Some(match (d.base, ops) {
-        ("b", [o]) if d.cond != Cond::Al => 0xD000 | cond(d.cond) << 8 | signed(away(o)? >> 1, 8)?,
+        ("b", [o]) if d.cond != Cond::Al && !at.in_it => {
+            0xD000 | cond(d.cond) << 8 | signed(away(o)? >> 1, 8)?
+        }
         ("b", [o]) => 0xE000 | signed(away(o)? >> 1, 11)?,
         ("bx", [Reg(m)]) => 0x4700 | r(m) << 3,
         ("blx", [Reg(m)]) => 0x4780 | r(m) << 3,

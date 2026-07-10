@@ -37,6 +37,7 @@ fn matches_gas(file: &str, isa: Isa, thumb: bool) {
             pool: None,
             old_nop: false,
             switches: false,
+            in_it: false,
         };
         let got = encode(instr, isa, &at).map(|bytes| {
             let hex = |b: &[u8]| {
@@ -117,6 +118,7 @@ fn it_blocks() {
             pool: None,
             old_nop: false,
             switches: false,
+            in_it: false,
         };
         assert_eq!(
             encode(instr, Isa::A32, &at),
@@ -124,4 +126,27 @@ fn it_blocks() {
             "{source}"
         );
     }
+}
+
+#[test]
+fn branches_in_an_it_block() {
+    let items = parse_as("beq .Lhere\n", Isa::A32).unwrap();
+    let ItemKind::Instr(instr) = &items[0].kind else {
+        panic!()
+    };
+    let code = |in_it| {
+        let at = At {
+            pc: 0,
+            bytes: 2,
+            thumb: true,
+            symbol: &|_| Some(0),
+            pool: None,
+            old_nop: false,
+            switches: false,
+            in_it,
+        };
+        encode(instr, Isa::A32, &at).unwrap()
+    };
+    assert_eq!(code(false), 0xD0FEu16.to_le_bytes());
+    assert_eq!(code(true), 0xE7FEu16.to_le_bytes());
 }

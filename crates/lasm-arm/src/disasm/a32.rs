@@ -1,4 +1,4 @@
-use super::{COND, SHIFT, bits};
+use super::{COND, SHIFT, bits, neon};
 
 pub(super) fn reg(n: u32) -> String {
     match n {
@@ -193,6 +193,11 @@ fn misc(code: u32, c: &str) -> Option<String> {
         (0x12, 1) => format!("bx{c} {m}"),
         (0x12, 3) => format!("blx{c} {m}"),
         (0x12, 7) => format!("bkpt #{}", bits(code, 8, 12) << 4 | bits(code, 0, 4)),
+        (0x10 | 0x12 | 0x14, 4) => {
+            let kind = if bits(code, 9, 1) == 1 { "c" } else { "" };
+            let width = ["b", "h", "w"][bits(code, 21, 2) as usize];
+            format!("crc32{kind}{width} {a}, {d}, {m}")
+        }
         (0x16, 1) => format!("clz{c} {a}, {m}"),
         (0x10, 0) => format!("mrs{c} {a}, apsr"),
         (0x12, 0) if code & 0x3FF00 == 0xF000 => format!("msr{c} {}, {m}", status(code)?),
@@ -321,6 +326,9 @@ fn media(code: u32, c: &str) -> Option<String> {
 
 /// The ones whose condition field is 15.
 fn unconditional(code: u32) -> Option<String> {
+    if let Some(text) = neon::decode(code, "") {
+        return Some(text);
+    }
     if bits(code, 25, 3) == 5 {
         let away = super::sign(bits(code, 0, 24), 24) * 4 + i64::from(bits(code, 24, 1)) * 2 + 8;
         return Some(format!("blx .{away:+}"));
@@ -348,6 +356,14 @@ fn unconditional(code: u32) -> Option<String> {
     })
 }
 
+/// `mcr` as a barrier.
+pub(super) fn barrier(code: u32, c: &str) -> Option<String> {
+    (code & 0x0FFF_0F10 == 0x0E07_0F10).then(|| {
+        let (t, m, kind) = (bits(code, 12, 4), bits(code, 0, 4), bits(code, 5, 3));
+        format!("mcr{c} p15, 0, {}, c7, c{m}, {kind}", reg(t))
+    })
+}
+
 pub(super) fn decode(code: u32) -> Option<String> {
     let Some(&c) = COND.get(code as usize >> 28) else {
         return unconditional(code);
@@ -369,6 +385,10 @@ pub(super) fn decode(code: u32) -> Option<String> {
                     let word = bits(code, 0, 8).rotate_right(2 * bits(code, 8, 4));
                     Some(format!("msr{c} {}, #{word}", status(code)?))
                 }
+                _ if code & 0x0FFF_FFFF == 0x0320_F014 => Some(format!("csdb{c}")),
+                _ if code & 0x0FFF_FFF0 == 0x0320_F0F0 => {
+                    Some(format!("dbg{c} #{}", bits(code, 0, 4)))
+                }
                 _ if code & 0x0FFF_FFF8 == 0x0320_F000 => {
                     let names = ["nop", "yield", "wfe", "wfi", "sev", "sevl"];
                     Some(format!("{}{c}", names.get(bits(code, 0, 3) as usize)?))
@@ -384,6 +404,9 @@ pub(super) fn decode(code: u32) -> Option<String> {
             let name = if bits(code, 24, 1) == 1 { "bl" } else { "b" };
             let away = super::sign(bits(code, 0, 24), 24) * 4 + 8;
             Some(format!("{name}{c} .{away:+}"))
+        }
+        6 | 7 if bits(code, 25, 3) == 6 || bits(code, 24, 1) == 0 => {
+            barrier(code, c).or_else(|| neon::decode(code & 0x0FFF_FFFF, c))
         }
         7 if bits(code, 24, 1) == 1 => Some(format!("svc{c} #{}", bits(code, 0, 24))),
         _ => None,

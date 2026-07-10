@@ -1,6 +1,6 @@
 # Supported
 
-RISC-V: RV32IMAFDC, Zicsr, Zicntr, Zba, Zbb, Zbs, Zfa moves and rounding, common pseudos, `%hi`/`%lo`/`%pcrel_*`, numeric local labels. `clang -S` output builds as is (`ilp32` or `ilp32d`).
+RISC-V: RV32IMAFDC, Zicsr, Zicntr, Zicond, Zba, Zbb, Zbc, Zbs, the scalar crypto extensions (Zbkb, Zbkc, Zbkx, Zkn, Zks), Zfa, Zfh, Zfbfmin, Zcb, Zcmp, Zabha, Zacas, Zalasr, Zawrs, the cache-block and prefetch instructions (blocks are 64 bytes), common pseudos, `%hi`/`%lo`/`%pcrel_*`, numeric local labels. `clang -S` output builds as is (`ilp32` or `ilp32d`).
 
 x86-64: AT&T and Intel syntax, and `gcc -S` output from `-O0` to `-O3`. Integer and string instructions, SSE to SSE4.2, AVX, AVX2, FMA3, AES-NI, PCLMULQDQ, POPCNT, LZCNT, BMI1, BMI2 and ADX, with MXCSR rounding and exceptions. Flags are only computed where something reads them.
 

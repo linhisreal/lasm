@@ -1,4 +1,4 @@
-use lasm_ir::{Block, Cond, Op, Reg, Terminator, Value};
+use lasm_ir::{BinOp, Block, Cond, Op, Reg, Terminator, Value};
 
 use crate::compile;
 
@@ -610,6 +610,9 @@ fn float_errors() {
         ("fadd.d fa0, fa1, a2", "expected a float register"),
         ("fadd.d fa0, fa1, fa2, up", "expected a rounding mode"),
         ("fmin.d fa0, fa1", "takes 3 operands"),
+        ("fli.s fa0, 0.3", "can't load this value"),
+        ("fcvtmod.w.d a0, fa0", "needs the rounding mode `rtz`"),
+        ("fadd.h fa0, fa1, a2", "expected a float register"),
     ] {
         let err = code(src).unwrap_err();
         assert!(err.message.contains(needle), "{src}: {}", err.message);
@@ -778,4 +781,63 @@ fn a_bad_directive_keeps_earlier_problems() {
 fn counts_directives_that_do_nothing() {
     let src = "\t.file \"a.c\"\n\t.globl main\nmain:\n\t.cfi_startproc\n\tret\n\t.cfi_endproc\n\t.data\nx: .word 1\n";
     assert_eq!(crate::ignored_directives(src), 4);
+}
+
+#[test]
+fn fli_loads_every_constant_in_each_format() {
+    let bits = |src: &str| -> Vec<u32> {
+        code(src).unwrap().blocks[0]
+            .ops
+            .iter()
+            .filter_map(|op| match op {
+                Op::Mov {
+                    src: Value::Imm(n), ..
+                } => Some(*n),
+                Op::Bin {
+                    op: BinOp::Or,
+                    a: Value::Imm(a),
+                    b: Value::Imm(b),
+                    ..
+                } => Some(a | b),
+                _ => None,
+            })
+            .collect()
+    };
+    assert_eq!(bits("fli.s fa0, min"), [0x0080_0000, u32::MAX]);
+    assert_eq!(bits("fli.d fa0, min"), [0, 0x0010_0000]);
+    assert_eq!(bits("fli.h fa0, min"), [0xFFFF_0400, u32::MAX]);
+    assert_eq!(
+        bits("fli.h fa0, 0.0000152587890625"),
+        [0xFFFF_0100, u32::MAX]
+    );
+    assert_eq!(bits("fli.h fa0, -1.0"), [0xFFFF_BC00, u32::MAX]);
+    assert_eq!(bits("fli.d fa0, nan"), [0, 0x7FF8_0000]);
+}
+
+#[test]
+fn register_list_errors() {
+    for (src, needle) in [
+        ("cm.push {ra, s0-s10}, -64", "expected a list like"),
+        ("cm.push {s0, s1}, -16", "expected a list like"),
+        ("cm.push {ra, s1}, -16", "expected a list like"),
+        ("cm.push {ra, s0-s3}, -16", "from -32 to -80"),
+        ("cm.pop {ra}, 24", "from 16 to 64"),
+        ("cm.push ra, -16", "expected a register list"),
+        ("cm.mvsa01 s1, s1", "two different registers"),
+        ("cm.mva01s s8, s0", "from s0 to s7"),
+        ("amocas.d a1, a2, (a4)", "expected an even register"),
+        ("lw.aq a0, 4(a1)", "no offset"),
+    ] {
+        let err = code(src).unwrap_err();
+        assert!(err.message.contains(needle), "{src}: {}", err.message);
+    }
+}
+
+#[test]
+fn numbered_register_lists_are_the_same() {
+    let ops = |src| code(src).unwrap().blocks[0].ops.clone();
+    assert_eq!(
+        ops("cm.push {ra, s0-s3}, -32"),
+        ops("cm.push {x1, x8-x9, x18-x19}, -32")
+    );
 }

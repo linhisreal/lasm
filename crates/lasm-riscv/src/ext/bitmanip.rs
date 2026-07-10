@@ -155,7 +155,7 @@ impl Emit {
         self.bin(BinOp::And, x, Value::Imm(0x3F))
     }
 
-    fn rotate(&mut self, left: bool, x: Value, n: Value) -> Value {
+    pub(super) fn rotate(&mut self, left: bool, x: Value, n: Value) -> Value {
         let (first, second) = if left {
             (BinOp::Sll, BinOp::Srl)
         } else {

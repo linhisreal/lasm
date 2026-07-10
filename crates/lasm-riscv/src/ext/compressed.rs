@@ -3,7 +3,7 @@ use lasm_ir::Diagnostic;
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
 const COMPRESSED_TWO_ADDRESS: &[&str] = &[
-    "addi", "slli", "srli", "srai", "andi", "add", "sub", "xor", "or", "and",
+    "addi", "slli", "srli", "srai", "andi", "add", "sub", "xor", "or", "and", "mul",
 ];
 
 pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
@@ -23,7 +23,9 @@ pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
     let mut cols = item.operand_cols.clone();
     let (base, operands) = match name {
         "nop" | "ebreak" | "j" | "jal" | "jr" | "jalr" | "beqz" | "bnez" | "li" | "lui" | "mv"
-        | "lw" | "sw" | "flw" | "fsw" | "fld" | "fsd" => (name.to_string(), operands.clone()),
+        | "lw" | "sw" | "lbu" | "lhu" | "lh" | "sb" | "sh" | "flw" | "fsw" | "fld" | "fsd" => {
+            (name.to_string(), operands.clone())
+        }
         "lwsp" | "swsp" | "flwsp" | "fswsp" | "fldsp" | "fsdsp" => {
             (name.trim_end_matches("sp").to_string(), operands.clone())
         }
@@ -34,6 +36,13 @@ pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
                 cols.insert(0, cols.first().copied().unwrap_or(item.col));
             }
             ("addi".to_string(), ops)
+        }
+        "not" | "zext.b" | "sext.b" | "zext.h" | "sext.h" if operands.len() == 1 => {
+            cols.insert(0, cols[0]);
+            (
+                name.to_string(),
+                vec![operands[0].clone(), operands[0].clone()],
+            )
         }
         _ if COMPRESSED_TWO_ADDRESS.contains(&name) && operands.len() == 2 => {
             let mut ops = operands.clone();

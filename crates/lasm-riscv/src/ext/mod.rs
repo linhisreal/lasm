@@ -1,7 +1,9 @@
 mod atomic;
 mod bitmanip;
 mod compressed;
+mod crypto;
 mod csr;
+mod stack;
 
 use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 
@@ -10,13 +12,17 @@ use crate::parser::Operand;
 use atomic::atomic;
 use bitmanip::bitmanip;
 pub use compressed::expand_compressed;
+use crypto::crypto;
 pub use csr::count;
 use csr::csr;
 pub use csr::reads_count;
+use stack::stack;
 
 pub const RESERVATION: Reg = Reg(99);
 pub const INSTRET: (Reg, Reg) = (Reg(100), Reg(101));
 pub const FIRST_TEMP: u16 = 102;
+// What `cbo.zero` clears, as qemu and most cores have it.
+const CACHE_LINE: u32 = 64;
 
 pub struct Emit {
     pub ops: Vec<Op>,
@@ -43,9 +49,39 @@ pub fn hardware_size(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> u32 {
 
 pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
     match mnemonic {
-        "fence" | "fence.i" | "fence.tso" | "pause" | "wfi" => {
+        "fence" | "fence.i" | "fence.tso" | "pause" | "wfi" | "wrs.nto" | "wrs.sto" => {
             ctx.expect_count(ops, &[0, 2])?;
             return Ok(Some((Vec::new(), None)));
+        }
+        "ntl.p1" | "ntl.pall" | "ntl.s1" | "ntl.all" | "c.ntl.p1" | "c.ntl.pall" | "c.ntl.s1"
+        | "c.ntl.all" => {
+            ctx.expect_count(ops, &[0])?;
+            return Ok(Some((Vec::new(), None)));
+        }
+        "prefetch.i" | "prefetch.r" | "prefetch.w" | "cbo.clean" | "cbo.flush" | "cbo.inval" => {
+            ctx.expect_count(ops, &[1])?;
+            ctx.mem(ops, 0)?;
+            return Ok(Some((Vec::new(), None)));
+        }
+        "cbo.zero" => {
+            ctx.expect_count(ops, &[1])?;
+            let mut e = Emit::new();
+            let line = e.temp();
+            e.ops.push(Op::Bin {
+                op: BinOp::And,
+                dst: line,
+                a: Value::Reg(ctx.mem(ops, 0)?.0),
+                b: Value::Imm(!(CACHE_LINE - 1)),
+            });
+            for offset in (0..CACHE_LINE as i32).step_by(4) {
+                e.ops.push(Op::Store {
+                    src: Value::Imm(0),
+                    base: line,
+                    offset,
+                    size: 4,
+                });
+            }
+            return e.done().map(Some);
         }
         ".divu64" | ".divs64" => {
             ctx.expect_count(ops, &[0])?;
@@ -84,6 +120,12 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         _ => {}
     }
     if let Some(lowered) = bitmanip(ctx, mnemonic, ops)? {
+        return Ok(Some(lowered));
+    }
+    if let Some(lowered) = crypto(ctx, mnemonic, ops)? {
+        return Ok(Some(lowered));
+    }
+    if let Some(lowered) = stack(ctx, mnemonic, ops)? {
         return Ok(Some(lowered));
     }
     if let Some(lowered) = atomic(ctx, mnemonic, ops)? {

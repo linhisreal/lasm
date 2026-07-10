@@ -32,4 +32,18 @@ return {
 		)
 		words("f32 max -0, +0", { 0 }, RiscvFloat.max32(0x80000000, 0))
 	end,
+	halves = function()
+		words("f16 sNaN", { 0x7FC00000, 1 }, RiscvFloat.widen16(0x7D01, 0))
+		words("f16 smallest", { 0x33800000, 0 }, RiscvFloat.widen16(1, 0))
+		words("f16 -65504", { 0xC77FE000, 0 }, RiscvFloat.widen16(0xFBFF, 0))
+		words("bf16 NaN", { 0x7FC0, 0 }, RiscvFloat.brain32(0xFFC00001, 0))
+		words("bf16 tie to even", { 0x3F80, 32 }, RiscvFloat.brain32(0x3F808000, 0))
+		words("bf16 tie away", { 0x3F81, 32 }, RiscvFloat.brain32(0x3F808000, 128))
+		words("bf16 overflow", { 0x7F80, 40 }, RiscvFloat.brain32(0x7F7FFFFF, 0))
+	end,
+	underflowAfterRounding = function()
+		words("rounds to normal", { 0x80, 32 }, RiscvFloat.brain32(0x7FC000, 0))
+		words("just below", { 0x80, 48 }, RiscvFloat.brain32(0x7FBFFF, 0))
+		words("up", { 0x80, 48 }, RiscvFloat.brain32(0x7F8000, 2))
+	end,
 }

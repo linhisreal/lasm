@@ -22,7 +22,7 @@ use crate::parser::{ABI, Expr, FABI, Instruction, Item, ItemKind, Operand};
 
 pub(crate) use ctx::Ctx;
 use data::DIALECT;
-use instr::lower_instr;
+pub(crate) use instr::lower_instr;
 use labels::{instruction_symbols, taken};
 use layout::{common, layout};
 use prelude::{PRELUDE, link_prelude};

@@ -275,7 +275,8 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
         }
         Op::Pointer { args, .. } => args.iter_mut().for_each(v),
         Op::Require { value, .. } => v(value),
-        Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => {}
+        Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Random { .. } | Op::Source(_) => {
+        }
     }
 }
 

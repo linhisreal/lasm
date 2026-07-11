@@ -532,3 +532,57 @@ fn bit_complement_set_and_reset() {
         error(".data\nx: .quad 0\n.text\nmain:\nbtcq %rcx, x(%rip)\nret").contains("immediate")
     );
 }
+
+#[test]
+fn compare_exchange_keeps_what_it_leaves_alone() {
+    let m = ok(
+        "movq $-1, %rax\nmovq $-1, %rbx\nmovl $7, %edx\ncmpxchgl %edx, %ebx\nsete %cl\n\
+         movq $-1, %rsi\nmovq $5, %rdi\ncmpxchgq %rdx, %rdi",
+    );
+    assert_eq!((m.reg64(RBX), m.reg64(RCX) & 1), (7, 1));
+    assert_eq!((m.reg64(RAX), m.reg64(14)), (5, 5));
+    let m = ok("movl $1, %eax\nmovabsq $0x700000002, %rbx\ncmpxchgl %edx, %ebx");
+    assert_eq!((m.reg64(RAX), m.reg64(RBX)), (2, 0x7_0000_0002));
+}
+
+#[test]
+fn carry_instructions_change_only_cf() {
+    let m = ok(
+        "xorl %eax, %eax\nstc\nsetz %bl\nadcl $0, %eax\ncmpl $1, %eax\ncmc\n\
+         sete %cl\nadcl $0, %eax\nstc\nclc\nadcl $0, %eax",
+    );
+    assert_eq!(
+        (m.reg64(RAX), m.reg64(RBX) & 1, m.reg64(RCX) & 1),
+        (2, 1, 1)
+    );
+}
+
+#[test]
+fn enter_takes_its_operands_in_one_order() {
+    for src in ["enter $16, $1", ".intel_syntax noprefix\nenter 16, 1"] {
+        let m = ok(&format!("movq %rsp, %rcx\n{src}\n"));
+        // 32 bytes, less the 8 the closing `ret` pops.
+        assert_eq!(m.reg64(RCX) - m.reg64(8), 24, "{src}");
+    }
+}
+
+#[test]
+fn machine_instruction_errors() {
+    for (src, needle) in [
+        ("int $3", "only `int 0x80`"),
+        ("cmpxchg16b %rax", "only with memory"),
+        ("prefetcht0 %rax", "needs a memory operand"),
+        ("rclq %rax, %rbx", "must be an immediate or `%cl`"),
+        ("loop *%rax", "needs a label"),
+        ("mfence %rax", "expected 0 operands"),
+        ("movlps %xmm0, %xmm1", "needs a memory operand"),
+    ] {
+        let problems =
+            crate::compile_report(&format!("main:\n {src}\n ret\n"), false, false).unwrap_err();
+        assert!(
+            problems[0].message.contains(needle),
+            "{src}: {}",
+            problems[0].message
+        );
+    }
+}

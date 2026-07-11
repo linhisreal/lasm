@@ -20,7 +20,7 @@
 
 ## Syscalls
 
-On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`. AArch64 uses the RISC-V numbers: the number goes in `x8` and arguments in `x0` to `x3`, then `svc #0`; the result comes back in `x0`. AArch32 uses its own Linux numbers: the number goes in `r7` and arguments in `r0` to `r3`, then `svc #0`; the result comes back in `r0`.
+On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`. `int 0x80` takes the i386 number (`write` = 4, `exit` = 1 or 252) in `eax` and arguments in `ebx ecx edx esi edi ebp`. AArch64 uses the RISC-V numbers: the number goes in `x8` and arguments in `x0` to `x3`, then `svc #0`; the result comes back in `x0`. AArch32 uses its own Linux numbers: the number goes in `r7` and arguments in `r0` to `r3`, then `svc #0`; the result comes back in `r0`.
 
 | RISC-V, AArch64 | x86-64 | AArch32 | Call | Arguments |
 |---|---|---|---|---|

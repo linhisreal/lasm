@@ -104,6 +104,7 @@ fn values(op: &Op) -> Vec<Value> {
         | Op::Syscall { .. }
         | Op::Trap(_)
         | Op::Clock { .. }
+        | Op::Random { .. }
         | Op::Source(_) => Vec::new(),
     }
 }

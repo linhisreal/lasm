@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use lasm_ir::Diagnostic;
 
 use super::test::base;
-use super::{Kind, condition, kind_of, producer, reads_flags};
+use super::{Kind, condition, kind_of, loops_on_zero, producer, reads_every_flag, reads_flags};
 use crate::lower::Repeat;
 use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
 
@@ -78,10 +78,17 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
         if reads_flags(mnemonic)
             && let Some((producer, clean)) = current
         {
-            let carry = if mnemonic == "adox" { "o" } else { "b" };
-            let read = condition(mnemonic).map_or(Some(carry), |c| base(c).map(|(b, _)| b));
+            let other = match mnemonic {
+                "adox" => "o",
+                _ if loops_on_zero(mnemonic) => "e",
+                _ => "b",
+            };
+            let read = condition(mnemonic).map_or(Some(other), |c| base(c).map(|(b, _)| b));
             let kind = kind_of(producer_mnemonic(items, producer));
-            if read.is_some_and(|b| !direct(kind, b)) || broken(&plan.previous, items, producer) {
+            if reads_every_flag(mnemonic)
+                || read.is_some_and(|b| !direct(kind, b))
+                || broken(&plan.previous, items, producer)
+            {
                 plan.saved.insert(index);
             } else {
                 let fusable = clean && matches!(producer_mnemonic(items, producer), "cmp" | "test");
@@ -279,6 +286,14 @@ fn keeps(mnemonic: &str) -> bool {
             | "shrd"
             | "adcx"
             | "adox"
+            | "rcl"
+            | "rcr"
+            | "cmpxchg8b"
+            | "cmpxchg16b"
+            | "stc"
+            | "clc"
+            | "cmc"
+            | "sahf"
     )
 }
 

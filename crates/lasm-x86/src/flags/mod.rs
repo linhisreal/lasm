@@ -34,9 +34,9 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         return matches!(op.name, "cmps" | "scas").then_some(Kind::Sub { carry: true });
     }
     Some(match mnemonic {
-        "cmp" | "sub" | "neg" => Kind::Sub { carry: true },
+        "cmp" | "sub" | "neg" | "cmpxchg" => Kind::Sub { carry: true },
         "dec" => Kind::Sub { carry: false },
-        "add" => Kind::Add { carry: true },
+        "add" | "xadd" => Kind::Add { carry: true },
         "adc" => Kind::Carried { sub: false },
         "sbb" => Kind::Carried { sub: true },
         "inc" => Kind::Add { carry: false },
@@ -49,7 +49,9 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         | "vpcmpistri" | "vpcmpistrm" => Kind::Bits,
         "imul" | "mul" | "div" | "idiv" | "rol" | "ror" | "bt" | "bts" | "btr" | "btc" | "bsr"
         | "bsf" | "rep bsf" | "tzcnt" | "rep bsr" | "lzcnt" | "andn" | "blsi" | "blsmsk"
-        | "blsr" | "bextr" | "bzhi" | "shld" | "shrd" | "adcx" | "adox" => Kind::Opaque,
+        | "blsr" | "bextr" | "bzhi" | "shld" | "shrd" | "adcx" | "adox" | "rcl" | "rcr"
+        | "cmpxchg8b" | "cmpxchg16b" | "stc" | "clc" | "cmc" | "sahf" | "popf" | "popfq"
+        | "rdrand" | "rdseed" => Kind::Opaque,
         _ => return None,
     })
 }
@@ -58,11 +60,25 @@ pub fn condition(mnemonic: &str) -> Option<&str> {
     ["j", "set", "cmov"]
         .iter()
         .find_map(|prefix| mnemonic.strip_prefix(prefix))
-        .filter(|cond| *cond != "mp")
+        .filter(|cond| !matches!(*cond, "mp" | "rcxz" | "ecxz"))
 }
 
 fn reads_flags(mnemonic: &str) -> bool {
-    condition(mnemonic).is_some() || matches!(mnemonic, "adc" | "sbb" | "adcx" | "adox")
+    condition(mnemonic).is_some()
+        || reads_every_flag(mnemonic)
+        || loops_on_zero(mnemonic)
+        || matches!(
+            mnemonic,
+            "adc" | "sbb" | "adcx" | "adox" | "rcl" | "rcr" | "cmc"
+        )
+}
+
+pub(crate) fn reads_every_flag(mnemonic: &str) -> bool {
+    matches!(mnemonic, "lahf" | "pushf" | "pushfq")
+}
+
+fn loops_on_zero(mnemonic: &str) -> bool {
+    matches!(mnemonic, "loope" | "loopz" | "loopne" | "loopnz")
 }
 
 pub struct Flags {

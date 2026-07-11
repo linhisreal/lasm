@@ -5,7 +5,11 @@ pub(crate) const MOVES: [&str; 11] = [
     "movntdqa", "lddqu",
 ];
 
-const NAMED: [&str; 45] = [
+const NAMED: [&str; 49] = [
+    "movlps",
+    "movhps",
+    "movlpd",
+    "movhpd",
     "movddup",
     "movshdup",
     "movsldup",

@@ -2,6 +2,7 @@ use lasm_ir::{BinOp, Diagnostic, Op, Reg, Value};
 
 use super::width;
 use crate::lower::{Instr, Lowerer, is_vector, vector_slot};
+use crate::parser::Operand;
 
 impl Lowerer<'_> {
     pub(crate) fn shuffle(
@@ -107,6 +108,26 @@ impl Lowerer<'_> {
                     })
                     .collect();
                 self.finish(dst, &words, true);
+            }
+            "movlps" | "movlpd" | "movhps" | "movhpd" => {
+                let high = matches!(name, "movhps" | "movhpd");
+                if let [dst @ Operand::Mem(_), src] = ops {
+                    let s = self.read(src, 16)?;
+                    let half = if high { &s[2..] } else { &s[..2] };
+                    return self.write(dst, 8, half);
+                }
+                let (dst, a, b, _) = self.binary(instr, vex, false)?;
+                if !matches!(b, Operand::Mem(_)) {
+                    return Err(self.error(format!("`{mnemonic}` needs a memory operand")));
+                }
+                let d = self.read(a, 16)?;
+                let s = self.read(b, 8)?;
+                let words = if high {
+                    [d[0], d[1], s[0], s[1]]
+                } else {
+                    [s[0], s[1], d[2], d[3]]
+                };
+                self.finish(dst, &words, vex);
             }
             "movlhps" | "movhlps" | "unpcklpd" | "unpckhpd" | "unpcklps" | "unpckhps"
             | "shufps" | "shufpd" => {

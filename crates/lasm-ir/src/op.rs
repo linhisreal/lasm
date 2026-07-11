@@ -165,6 +165,10 @@ pub enum Op {
     Clock {
         dst: Vec<Reg>,
     },
+    /// 64 random bits as `[lo, hi]`, from `rt.random()`.
+    Random {
+        dst: Vec<Reg>,
+    },
     /// Leaves the block for `target` when `cond(a, b)` holds; a joined fallthrough ends this way.
     Exit {
         cond: Cond,
@@ -239,7 +243,7 @@ impl Op {
             | Op::Tag { args, .. } => regs(args),
             Op::Pointer { args, .. } => regs(args),
             Op::Require { value, .. } => regs(&[*value]),
-            Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => Vec::new(),
+            Op::Trap(_) | Op::Clock { .. } | Op::Random { .. } | Op::Source(_) => Vec::new(),
         }
     }
 
@@ -258,7 +262,8 @@ impl Op {
             | Op::Float { dst, .. }
             | Op::Simd { dst, .. }
             | Op::Tag { dst, .. }
-            | Op::Clock { dst } => dst.clone(),
+            | Op::Clock { dst }
+            | Op::Random { dst } => dst.clone(),
             Op::Store { .. }
             | Op::StoreIf { .. }
             | Op::Pointer { .. }

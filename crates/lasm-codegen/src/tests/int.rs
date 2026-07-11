@@ -52,7 +52,7 @@ fn call_results_are_typed_for_the_luau_solver() {
 }
 
 #[test]
-fn clock_calls_the_runtime() {
+fn clock_and_random_call_the_runtime() {
     let mut slots: Vec<Slot> = (0..12)
         .map(|n| Slot {
             name: format!("x{n}"),
@@ -79,15 +79,22 @@ fn clock_calls_the_runtime() {
         vector: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
-            ops: vec![Op::Clock {
-                dst: vec![Reg(10), Reg(11)],
-            }],
+            ops: vec![
+                Op::Clock {
+                    dst: vec![Reg(10), Reg(11)],
+                },
+                Op::Random {
+                    dst: vec![Reg(12), Reg(13)],
+                },
+            ],
             term: Terminator::Jump(0),
         }],
     };
     let out = emit(&program, "t.s", &PLAIN);
     assert!(out.contains("local clock = rt.clock"), "{out}");
     assert!(out.contains("= clock()"), "{out}");
+    assert!(out.contains("local random = rt.random"), "{out}");
+    assert!(out.contains("= random()"), "{out}");
 }
 
 #[test]

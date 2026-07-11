@@ -12,7 +12,10 @@ const MNEMONICS: &[&str] = &[
 ];
 
 fn is_mnemonic(name: &str) -> bool {
-    if MNEMONICS.contains(&name) || crate::lower::BIT_OPS.contains(&name) {
+    if MNEMONICS.contains(&name)
+        || crate::lower::MACHINE_OPS.contains(&name)
+        || crate::lower::BIT_OPS.contains(&name)
+    {
         return true;
     }
     ["j", "set", "cmov"].iter().any(|prefix| {
@@ -71,7 +74,7 @@ pub(crate) fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
 }
 
 pub(crate) fn is_jump(mnemonic: &str) -> bool {
-    mnemonic == "call" || mnemonic.starts_with('j')
+    mnemonic == "call" || mnemonic.starts_with('j') || mnemonic.starts_with("loop")
 }
 
 // Directives whose arguments lasm never reads, so their syntax is never checked.

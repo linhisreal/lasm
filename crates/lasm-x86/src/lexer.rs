@@ -18,6 +18,8 @@ pub enum Tok {
     Dollar,
     Percent,
     At,
+    LBrace,
+    RBrace,
     End,
 }
 
@@ -70,13 +72,15 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
                 push(out, Tok::End);
                 i += 1;
             }
-            ',' | ':' | '(' | ')' | '[' | ']' | '+' | '-' | '*' | '$' | '%' | '@' => {
+            ',' | ':' | '(' | ')' | '[' | ']' | '+' | '-' | '*' | '$' | '%' | '@' | '{' | '}' => {
                 let tok = match c {
                     ',' => Tok::Comma,
                     ':' => Tok::Colon,
                     '(' => Tok::LParen,
                     ')' => Tok::RParen,
                     '[' => Tok::LBracket,
+                    '{' => Tok::LBrace,
+                    '}' => Tok::RBrace,
                     ']' => Tok::RBracket,
                     '+' => Tok::Plus,
                     '-' => Tok::Minus,

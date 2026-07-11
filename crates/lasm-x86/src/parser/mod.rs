@@ -147,6 +147,13 @@ impl Parser<'_> {
             self.pos += 2;
         }
 
+        // `{vex}` picks an encoding, which lasm has none of.
+        if self.peek().tok == Tok::LBrace
+            && matches!(self.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().starts_with("vex"))
+            && self.peek_at(2) == Some(&Tok::RBrace)
+        {
+            self.pos += 3;
+        }
         let token = self.next().clone();
         let name = match token.tok {
             Tok::End => return Ok(()),

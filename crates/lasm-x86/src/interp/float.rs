@@ -527,8 +527,9 @@ fn exact(op: FloatOp, bits: u8, a: &[u32]) -> Result<Vec<u32>, String> {
                 out(r, bits)
             }
         }
+        _ if bits == 16 => return Err("only the end-to-end tests run f16".into()),
         FloatOp::Halve | FloatOp::Brain | FloatOp::BrainDot => {
-            unreachable!("x86 code never asks for f16")
+            return Err("only the end-to-end tests run f16".into());
         }
         FloatOp::Widen | FloatOp::Narrow => {
             let (to, to_bits) = if op == FloatOp::Widen {

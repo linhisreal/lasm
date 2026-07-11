@@ -231,6 +231,12 @@ impl Lowerer<'_> {
         let ops = instr.operands;
         let mnemonic = instr.mnemonic;
 
+        if crate::simd::HASHES.contains(&name) {
+            return self.hash(instr);
+        }
+        if crate::simd::VEX_EXTRAS.contains(&name) {
+            return self.vex_extra(instr, name);
+        }
         let immediate_permute =
             matches!(name, "permilps" | "permilpd") && matches!(ops.last(), Some(Operand::Imm(_)));
         if let Some(e) = crate::simd::entry(name)

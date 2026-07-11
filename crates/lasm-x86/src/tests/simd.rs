@@ -430,3 +430,36 @@ fn checked_gathers_trap_on_an_active_element_past_4_gib() {
     let e = checked(&src(0x8000_0000)).unwrap_err();
     assert!(e.contains("past 4 GiB"), "{e}");
 }
+
+#[test]
+fn vex_marks_an_encoding_and_changes_nothing() {
+    let ops = |src: &str| {
+        let program = compile(&format!("main:\n{src}\nret\n")).unwrap();
+        let mut ops = program.blocks[0].ops.clone();
+        ops.retain(|op| !matches!(op, Op::Source(_)));
+        ops
+    };
+    assert_eq!(
+        ops("{vex} vpdpbusd %ymm2, %ymm1, %ymm0"),
+        ops("vpdpbusd %ymm2, %ymm1, %ymm0")
+    );
+}
+
+#[test]
+fn vector_extension_errors() {
+    for (src, needle) in [
+        ("sha256rnds2 %xmm3, %xmm2, %xmm1", "takes its words in xmm0"),
+        ("vsha1nexte %xmm3, %xmm2, %xmm1", "is not supported"),
+        (
+            "vcvtps2ph $0, %ymm1, %ymm0",
+            "writes an xmm register or memory",
+        ),
+        (
+            "vcvtps2ph $0, (%rsp), %xmm0",
+            "reads an xmm or ymm register",
+        ),
+    ] {
+        let message = error(&format!("main:\n{src}\nret\n"));
+        assert!(message.contains(needle), "{src}: {message}");
+    }
+}

@@ -253,7 +253,7 @@ fn sse_shuffles() {
 #[test]
 fn unsupported_sse_errors() {
     for src in [
-        "sha256rnds2 %xmm1, %xmm0",
+        "vpternlogd $1, %xmm1, %xmm2, %xmm0",
         "rcppd %xmm1, %xmm0",
         "vrsqrtsd %xmm1, %xmm2, %xmm0",
         "addsd %xmm0, %rax",

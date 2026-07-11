@@ -214,7 +214,7 @@ fn gpr(slot: u16, size: u8) -> RegRef {
     }
 }
 
-fn reg(slot: u16) -> Value {
+pub(crate) fn reg(slot: u16) -> Value {
     Value::Reg(Reg(slot))
 }
 

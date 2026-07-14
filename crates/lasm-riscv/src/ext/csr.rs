@@ -1,6 +1,6 @@
 use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value};
 
-use super::{Emit, FIRST_TEMP, INSTRET};
+use super::{Emit, FIRST_TEMP, INSTRET, JVT};
 use crate::lower::{Ctx, Lowered};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
@@ -11,6 +11,7 @@ fn csr_number(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<u32, Diagnosti
             "fflags" => 1,
             "frm" => 2,
             "fcsr" => 3,
+            "jvt" => 0x17,
             "cycle" => 0xC00,
             "time" => 0xC01,
             "instret" => 0xC02,
@@ -207,6 +208,16 @@ pub(crate) fn csr(
                 crate::float::write_csr(&mut e, number, new);
             }
             e.set(rd, old);
+        }
+        0x17 => {
+            let old = e.temp();
+            e.set(old, Value::Reg(JVT));
+            if writes {
+                let new = changed(&mut e, op, Value::Reg(old), src);
+                let table = e.bin(BinOp::And, new, Value::Imm(!63));
+                e.set(JVT, table);
+            }
+            e.set(rd, Value::Reg(old));
         }
         8..=10 | 15 | 0xC20..=0xC22 => {
             if writes && number > 15 {

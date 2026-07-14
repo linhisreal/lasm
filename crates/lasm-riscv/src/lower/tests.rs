@@ -309,7 +309,7 @@ fn slots_are_named() {
         ]
     );
     assert_eq!(p.slots[102].kind, lasm_ir::SlotKind::Temp);
-    assert_eq!(p.slots.len(), 256);
+    assert_eq!(p.slots.len(), 257);
     assert_eq!(p.exit, Reg(10));
 }
 
@@ -928,5 +928,38 @@ fn vector_errors() {
     ] {
         let err = code(src).unwrap_err();
         assert!(err.message.contains(needle), "{src}: {}", err.message);
+    }
+}
+
+#[test]
+fn may_be_operations_give_zero() {
+    let ops = |src| code(src).unwrap().blocks[0].ops.clone();
+    let zero = |dst| {
+        vec![Op::Mov {
+            dst: Reg(dst),
+            src: Value::Imm(0),
+        }]
+    };
+    assert_eq!(ops("mop.r.31 a0, a1"), zero(10));
+    assert_eq!(ops("mop.rr.7 a0, a1, a2"), zero(10));
+    assert_eq!(ops("ssrdp t0"), zero(5));
+    for src in [
+        "c.mop.15",
+        "lpad 5",
+        "sspush ra",
+        "c.sspopchk t0",
+        "c.ntl.p1",
+    ] {
+        assert_eq!(ops(src), [], "{src}");
+    }
+    for src in [
+        "mop.r.32 a0, a1",
+        "mop.rr.8 a0, a1, a2",
+        "c.mop.2",
+        "sspush a0",
+        "cm.jt 32",
+        "cm.jalt 31",
+    ] {
+        assert!(code(src).is_err(), "{src}");
     }
 }

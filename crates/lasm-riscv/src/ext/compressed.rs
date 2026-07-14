@@ -13,6 +13,9 @@ pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
     let Some(name) = mnemonic.strip_prefix("c.") else {
         return Ok(item.clone());
     };
+    if name.starts_with("mop.") || name.starts_with("ntl.") || name.starts_with("ssp") {
+        return Ok(item.clone());
+    }
     let unknown = || {
         Diagnostic::new(
             item.line,

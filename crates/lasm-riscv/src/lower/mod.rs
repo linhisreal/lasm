@@ -278,6 +278,7 @@ fn slots() -> Vec<Slot> {
         kind: SlotKind::Temp,
         role: None,
     }));
+    slots.push(register("jvt".to_string()));
     slots
 }
 

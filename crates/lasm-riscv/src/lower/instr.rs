@@ -1,6 +1,7 @@
 use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Terminator, Value};
 
 use super::{Ctx, END_OF_TEXT, Lowered, bin, imm_value, mov};
+use crate::ext::{FIRST_TEMP, JVT};
 use crate::parser::Operand;
 
 fn r_type(mnemonic: &str) -> Option<BinOp> {
@@ -279,6 +280,25 @@ pub(crate) fn lower_instr(
                 _ => (ctx.reg(ops, 0)?, ctx.target(ops, 1)?),
             };
             Ok((link(rd), Some(Terminator::Jump(target))))
+        }
+        "cm.jt" | "cm.jalt" => {
+            ctx.expect_count(ops, &[1])?;
+            let call = mnemonic == "cm.jalt";
+            let (lo, hi) = if call { (32, 255) } else { (0, 31) };
+            let target = Reg(FIRST_TEMP);
+            let load = Op::Load {
+                dst: target,
+                base: JVT,
+                offset: 4 * ctx.imm(ops, 0, lo, hi)? as i32,
+                size: 4,
+                signed: false,
+            };
+            let jump = Terminator::JumpIndirect {
+                base: target,
+                offset: 0,
+                link: call.then_some((Reg(1), next)),
+            };
+            Ok((vec![load], Some(jump)))
         }
         "jr" | "ret" | "jalr" => {
             let (rd, base, offset) = match (mnemonic, ops.len()) {

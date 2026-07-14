@@ -21,6 +21,8 @@ use stack::stack;
 pub const RESERVATION: Reg = Reg(99);
 pub const INSTRET: (Reg, Reg) = (Reg(100), Reg(101));
 pub const FIRST_TEMP: u16 = 102;
+/// The base of Zcmt's jump table, named only in programs that use it.
+pub const JVT: Reg = Reg(256);
 // What `cbo.zero` clears, as qemu and most cores have it.
 const CACHE_LINE: u32 = 64;
 
@@ -51,6 +53,11 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
     match mnemonic {
         "fence" | "fence.i" | "fence.tso" | "pause" | "wfi" | "wrs.nto" | "wrs.sto" => {
             ctx.expect_count(ops, &[0, 2])?;
+            return Ok(Some((Vec::new(), None)));
+        }
+        "lpad" => {
+            ctx.expect_count(ops, &[1])?;
+            ctx.imm(ops, 0, 0, 0xFFFFF)?;
             return Ok(Some((Vec::new(), None)));
         }
         "ntl.p1" | "ntl.pall" | "ntl.s1" | "ntl.all" | "c.ntl.p1" | "c.ntl.pall" | "c.ntl.s1"
@@ -108,6 +115,13 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             });
             return e.done().map(Some);
         }
+        "c.sspush" | "c.sspopchk" | "sspush" | "sspopchk" => {
+            ctx.expect_count(ops, &[1])?;
+            if !matches!(ctx.reg(ops, 0)?, Reg(1 | 5)) {
+                return Err(ctx.error_at(0, "expected `ra` or `t0`"));
+            }
+            return Ok(Some((Vec::new(), None)));
+        }
         "ebreak" | "unimp" => {
             ctx.expect_count(ops, &[0])?;
             let message = if mnemonic == "ebreak" {
@@ -118,6 +132,17 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             return Ok(Some((vec![Op::Trap(message)], None)));
         }
         _ => {}
+    }
+    if let Some(count) = may_be_operation(mnemonic) {
+        ctx.expect_count(ops, &[count])?;
+        for at in 1..count {
+            ctx.reg(ops, at)?;
+        }
+        let mut e = Emit::new();
+        if count > 0 {
+            e.set(ctx.reg(ops, 0)?, Value::Imm(0));
+        }
+        return e.done().map(Some);
     }
     if mnemonic.starts_with('v') {
         return crate::vector::lower(ctx, mnemonic, ops);
@@ -138,6 +163,24 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         return Ok(Some(lowered));
     }
     csr(ctx, mnemonic, ops)
+}
+
+// Zimop: an instruction that gives 0 until an extension gives it a meaning. `ssrdp` is one, and
+// Linux leaves the shadow stack off.
+fn may_be_operation(mnemonic: &str) -> Option<usize> {
+    let below = |n: &str, limit: u32| {
+        n.parse()
+            .is_ok_and(|v: u32| v < limit && n == v.to_string())
+    };
+    if let Some(n) = mnemonic.strip_prefix("mop.rr.") {
+        below(n, 8).then_some(3)
+    } else if let Some(n) = mnemonic.strip_prefix("mop.r.") {
+        below(n, 32).then_some(2)
+    } else if let Some(n) = mnemonic.strip_prefix("c.mop.") {
+        (below(n, 16) && n.ends_with(['1', '3', '5', '7', '9'])).then_some(0)
+    } else {
+        (mnemonic == "ssrdp").then_some(1)
+    }
 }
 
 impl Emit {

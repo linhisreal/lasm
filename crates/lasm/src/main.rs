@@ -55,7 +55,7 @@ enum Command {
         /// RISC-V: how the prelude's float functions take floats; guessed from the program if unset.
         #[arg(long, value_enum)]
         float_abi: Option<FloatAbi>,
-        /// AArch64: the size of an SVE vector register.
+        /// AArch64 and RISC-V: the size of a scalable vector register.
         #[arg(long, value_enum, default_value = "128")]
         vector_bits: VectorBits,
         /// Print build errors as JSON on stdout.
@@ -79,7 +79,7 @@ enum Command {
         /// Show the program before the cleanup passes.
         #[arg(long)]
         no_opt: bool,
-        /// AArch64: the size of an SVE vector register.
+        /// AArch64 and RISC-V: the size of a scalable vector register.
         #[arg(long, value_enum, default_value = "128")]
         vector_bits: VectorBits,
     },
@@ -222,7 +222,9 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     let source =
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
-        Arch::Riscv => lasm_riscv::compile_report(&source, switches.float_abi),
+        Arch::Riscv => {
+            lasm_riscv::compile_report(&source, switches.float_abi, switches.vector_bits as u32)
+        }
         Arch::X86_64 => lasm_x86::compile_report(&source, switches.check_addresses, switches.debug),
         Arch::Aarch64 => lasm_arm::a64::compile_report(&source, switches.vector_bits as u32),
         Arch::Arm => lasm_arm::a32::compile_report(&source),
@@ -321,7 +323,7 @@ fn dump(
     let source =
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
-        Arch::Riscv => lasm_riscv::compile_report(&source, None),
+        Arch::Riscv => lasm_riscv::compile_report(&source, None, vector_bits as u32),
         Arch::X86_64 => lasm_x86::compile_report(&source, false, false),
         Arch::Aarch64 => lasm_arm::a64::compile_report(&source, vector_bits as u32),
         Arch::Arm => lasm_arm::a32::compile_report(&source),

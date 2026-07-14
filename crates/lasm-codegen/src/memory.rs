@@ -43,6 +43,7 @@ pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
             | Op::Require { .. }
             | Op::Tag { .. }
             | Op::Extended { .. }
+            | Op::Vector { .. }
             | Op::LoadIf { .. }
             | Op::StoreIf { .. } => return false,
             Op::Store {

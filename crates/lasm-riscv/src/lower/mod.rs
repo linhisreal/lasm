@@ -233,7 +233,7 @@ pub fn lower(
         copies: Vec::new(),
         rewrites: None,
         flags: None,
-        vector: None,
+        vector: items.iter().any(crate::vector::uses_vectors).then_some(16),
     })
 }
 

@@ -17,7 +17,8 @@ fn csr_number(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<u32, Diagnosti
             "cycleh" => 0xC80,
             "timeh" => 0xC81,
             "instreth" => 0xC82,
-            _ => return Err(ctx.error_at(index, format!("unknown CSR `{name}`"))),
+            _ => crate::vector::csr_number(name)
+                .ok_or_else(|| ctx.error_at(index, format!("unknown CSR `{name}`")))?,
         },
         _ => return Err(ctx.error_at(index, "expected a CSR")),
     };
@@ -161,6 +162,17 @@ pub fn count(n: u32) -> Vec<Op> {
     ]
 }
 
+fn changed(e: &mut Emit, op: CsrOp, old: Value, src: Value) -> Value {
+    match op {
+        CsrOp::Write => src,
+        CsrOp::Set => e.bin(BinOp::Or, old, src),
+        CsrOp::Clear => {
+            let keep = e.bin(BinOp::Xor, src, Value::Imm(u32::MAX));
+            e.bin(BinOp::And, old, keep)
+        }
+    }
+}
+
 pub(crate) fn csr(
     ctx: &Ctx,
     mnemonic: &str,
@@ -191,17 +203,23 @@ pub(crate) fn csr(
         1..=3 => {
             let old = crate::float::read_csr(&mut e, number);
             if writes {
-                let new = match op {
-                    CsrOp::Write => src,
-                    CsrOp::Set => e.bin(BinOp::Or, old, src),
-                    CsrOp::Clear => {
-                        let keep = e.bin(BinOp::Xor, src, Value::Imm(u32::MAX));
-                        e.bin(BinOp::And, old, keep)
-                    }
-                };
+                let new = changed(&mut e, op, old, src);
                 crate::float::write_csr(&mut e, number, new);
             }
             e.set(rd, old);
+        }
+        8..=10 | 15 | 0xC20..=0xC22 => {
+            if writes && number > 15 {
+                return Err(ctx.error_at_item(format!("CSR {number:#x} is read-only")));
+            }
+            let old = e.temp();
+            let csr = Value::Imm(number);
+            crate::vector::call(&mut e, "read", vec![old], vec![csr]);
+            if writes {
+                let new = changed(&mut e, op, Value::Reg(old), src);
+                crate::vector::call(&mut e, "write", vec![], vec![csr, new]);
+            }
+            e.set(rd, Value::Reg(old));
         }
         _ => return Err(ctx.error_at_item(format!("CSR {number:#x} is not supported"))),
     }

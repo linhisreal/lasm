@@ -65,6 +65,7 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
         | Op::Simd { dst, .. }
         | Op::Tag { dst, .. }
         | Op::Extended { dst, .. }
+        | Op::Vector { dst, .. }
         | Op::Clock { dst }
         | Op::Random { dst } => {
             for d in dst.iter_mut().filter(|d| **d == from) {

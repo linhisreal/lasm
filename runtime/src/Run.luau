@@ -13,6 +13,7 @@ local Sign = require("./Sign")
 local Syscalls = require("./Syscalls")
 local Tags = require("./Tags")
 local Unseen = require("./Unseen")
+local Vector = require("./Vector")
 
 export type Handler = Syscalls.Handler
 
@@ -26,7 +27,7 @@ export type Program = {
 	data: string,
 	bssSize: number,
 	rodata: { base: number, size: number }?,
-	-- The bytes of an SVE vector if they aren't 16.
+	-- The bytes of an SVE vector if they aren't 16, or of a RISC-V one if there are any.
 	vector: number?,
 	-- Whether the program uses memory tags.
 	tags: boolean?,
@@ -288,6 +289,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 		span = span,
 		clock = clock,
 		Extended = if program.arch == "x86_64" then Extended.new() else nil,
+		Vector = if program.arch == "riscv32" and program.vector
+			then Vector.new(program.vector, mem, at, atStore, span)
+			else nil,
 		random = random,
 		Tags = tags,
 		pointer = Sign.address,

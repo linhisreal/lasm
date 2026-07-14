@@ -393,6 +393,14 @@ impl Emitter {
                 self.uses.extended = true;
                 self.effect(dst, &format!("x87.{name}"), args)
             }
+            Op::Vector {
+                ref name,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.vector = true;
+                self.effect(dst, &format!("vec.{name}"), args)
+            }
             Op::Pointer { ref name, args } => {
                 self.uses.pointer = true;
                 let clear = |v: &Value| matches!(v, Value::Imm(0 | u32::MAX));

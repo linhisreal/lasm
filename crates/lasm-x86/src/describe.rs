@@ -1,4 +1,4 @@
-use crate::parser::{Expr, Mem, Operand, RegRef};
+use crate::parser::{Expr, Mem, Operand, RegRef, Segment};
 
 const LOW: [[&str; 4]; 8] = [
     ["rax", "eax", "ax", "al"],
@@ -12,6 +12,12 @@ const LOW: [[&str; 4]; 8] = [
 ];
 
 fn reg(r: &RegRef) -> String {
+    if r.slot >= crate::x87::MM {
+        return format!("mm{}", r.slot - crate::x87::MM);
+    }
+    if r.slot >= crate::x87::ST {
+        return format!("st({})", r.slot - crate::x87::ST);
+    }
     if r.slot >= 32 {
         let kind = if r.size == 32 { "ymm" } else { "xmm" };
         return format!("{kind}{}", (r.slot - 32) / 4);
@@ -71,7 +77,11 @@ fn mem(m: &Mem) -> String {
     } else if disp.offset > 0 {
         out = format!("{out} + {}", disp.offset);
     }
-    let prefix = if m.fs { "fs:" } else { "" };
+    let prefix = match m.segment {
+        Some(Segment::Fs) => "fs:",
+        Some(Segment::Gs) => "gs:",
+        None => "",
+    };
     format!("{prefix}[{out}]")
 }
 

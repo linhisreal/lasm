@@ -1,7 +1,7 @@
 use lasm_ir::{Access, BinOp, Block, Cond, Diagnostic, Op, Reg, Terminator, Value};
 
-use super::{FIRST_TEMP, Lowerer, mask, reg, split, vector_slot};
-use crate::parser::{Mem, Operand, RegRef};
+use super::{FIRST_TEMP, FS_BASE, GS_BASE, Lowerer, mask, reg, split, vector_slot};
+use crate::parser::{Mem, Operand, RegRef, Segment};
 
 impl Lowerer<'_> {
     fn note_access(&mut self, mem: &Mem, offset: i64) {
@@ -20,16 +20,15 @@ impl Lowerer<'_> {
         if mem.rip && mem.disp.sym.is_none() {
             disp = disp.wrapping_add(self.pc as i64 + 4);
         }
-        if mem.fs {
-            disp = disp.wrapping_add(self.tls_base as i64);
-        }
+        let segment = mem.segment.and_then(|s| self.segment(s, &mut disp));
         self.note_access(mem, disp);
         let offset = disp as u32 as i32;
         if self.check_addresses && (mem.base.is_some() || mem.index.is_some()) {
             self.check_address(mem, offset);
         }
         let base = match (mem.base, mem.index) {
-            (Some(base), None) => return Ok((Reg(base.slot), offset)),
+            (Some(base), None) if segment.is_none() => return Ok((Reg(base.slot), offset)),
+            (Some(base), None) => reg(base.slot),
             (base, Some(index)) => {
                 let shift = mem.scale.trailing_zeros();
                 let scaled = if shift == 0 {
@@ -42,16 +41,37 @@ impl Lowerer<'_> {
                     None => scaled,
                 }
             }
+            (None, None) if segment.is_some() => Value::Imm(0),
             (None, None) => {
                 let t = self.temp();
                 self.mov(t.0, Value::Imm(offset as u32));
                 return Ok((t, 0));
             }
         };
+        let base = match segment {
+            Some(segment) => self.bin(BinOp::Add, segment, base),
+            None => base,
+        };
         let Value::Reg(base) = base else {
             unreachable!("address math lands in a temp")
         };
         Ok((base, offset))
+    }
+
+    // `%fs` is a constant and `%gs` is 0 unless the program sets them.
+    fn segment(&mut self, segment: Segment, disp: &mut i64) -> Option<Value> {
+        let tls = self.tls_base;
+        match segment {
+            Segment::Fs if self.moves_fs => {
+                Some(self.bin(BinOp::Xor, reg(FS_BASE), Value::Imm(tls)))
+            }
+            Segment::Gs if self.moves_gs => Some(reg(GS_BASE)),
+            Segment::Fs => {
+                *disp = disp.wrapping_add(tls as i64);
+                None
+            }
+            Segment::Gs => None,
+        }
     }
 
     fn check_address(&mut self, mem: &Mem, offset: i32) {
@@ -302,9 +322,6 @@ impl Lowerer<'_> {
         let mut disp = self.value(&mem.disp)?;
         if mem.rip && mem.disp.sym.is_none() {
             disp = disp.wrapping_add(self.pc as i64 + 4);
-        }
-        if mem.fs {
-            disp = disp.wrapping_add(self.tls_base as i64);
         }
         self.note_access(mem, disp);
         let words = if size == 8 { 2 } else { 1 };

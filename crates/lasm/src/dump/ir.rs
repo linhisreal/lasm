@@ -161,6 +161,12 @@ pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
         ),
         Op::Trap(message) => format!("trap {message:?}"),
         Op::Clock { dst } => format!("{} = clock", dsts(dst)),
+        Op::Extended { name, dst, args } if dst.is_empty() => {
+            format!("extended {name} {}", list(args))
+        }
+        Op::Extended { name, dst, args } => {
+            format!("{} = extended {name} {}", dsts(dst), list(args))
+        }
         Op::Random { dst } => format!("{} = random", dsts(dst)),
         Op::Exit { cond, a, b, target } => {
             format!(

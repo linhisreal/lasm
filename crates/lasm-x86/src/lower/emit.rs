@@ -48,9 +48,11 @@ pub(crate) fn emit(
         (items.iter())
             .any(|item| matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, .. }) if name(mnemonic)))
     };
-    let mxcsr = uses(&|m| m.ends_with("mxcsr"));
+    let mxcsr = uses(&|m| m.ends_with("mxcsr") || m.starts_with("fxrstor"));
     let direction = uses(&|m| matches!(m, "std" | "popf" | "popfq"));
     let adjust = uses(&flags::reads_every_flag);
+    let moves_fs = uses(&|m| m == "wrfsbase");
+    let moves_gs = uses(&|m| m == "wrgsbase");
     let mut next_pc = TEXT_BASE;
     let pcs: Vec<Addr> = items
         .iter()
@@ -137,6 +139,8 @@ pub(crate) fn emit(
                     check_addresses,
                     direction,
                     adjust,
+                    moves_fs,
+                    moves_gs,
                     proven: std::mem::take(&mut proven),
                     pcs: &pcs,
                     retest: 0,

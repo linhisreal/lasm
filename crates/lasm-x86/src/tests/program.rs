@@ -32,8 +32,9 @@ fn slots_are_named() {
     assert_eq!(p.slots[168].name, "flags");
     assert_eq!(p.slots[168].kind, SlotKind::Register);
     assert_eq!(p.slots[169].name, "df");
+    assert_eq!(p.slots[258].name, "gsbase_0");
     assert_eq!(p.slots[170].kind, SlotKind::Temp);
-    assert_eq!(p.slots.len(), 256);
+    assert_eq!(p.slots.len(), 260);
     assert_eq!(p.exit, Reg(0));
 }
 

@@ -224,6 +224,29 @@ impl Lowerer<'_> {
         }
     }
 
+    pub fn set_mxcsr(&mut self, value: Value) {
+        self.push(Op::Bin {
+            op: BinOp::Xor,
+            dst: Reg(MXCSR),
+            a: value,
+            b: Value::Imm(0x1F80),
+        });
+        let high = self.bin(BinOp::Srl, value, Value::Imm(13));
+        let rounding_ftz = self.bin(BinOp::And, high, Value::Imm(7));
+        let low = self.bin(BinOp::Srl, value, Value::Imm(3));
+        let daz = self.bin(BinOp::And, low, Value::Imm(8));
+        let masks = self.bin(BinOp::Sll, value, Value::Imm(1));
+        let masks = self.bin(BinOp::And, masks, Value::Imm(0x3F00));
+        let unmasked = self.bin(BinOp::Xor, masks, Value::Imm(0x3F00));
+        let word = self.bin(BinOp::Or, rounding_ftz, daz);
+        self.push(Op::Bin {
+            op: BinOp::Or,
+            dst: Reg(CONTROL),
+            a: word,
+            b: unmasked,
+        });
+    }
+
     pub fn sse(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
         let Some((name, vex, src_size)) = base(instr.mnemonic) else {
             unreachable!("dispatched by `handles`")
@@ -342,26 +365,7 @@ impl Lowerer<'_> {
             "ldmxcsr" => {
                 self.expect_operands(ops, &[1])?;
                 let value = self.read(&ops[0], 4)?[0];
-                self.push(Op::Bin {
-                    op: BinOp::Xor,
-                    dst: Reg(MXCSR),
-                    a: value,
-                    b: Value::Imm(0x1F80),
-                });
-                let high = self.bin(BinOp::Srl, value, Value::Imm(13));
-                let rounding_ftz = self.bin(BinOp::And, high, Value::Imm(7));
-                let low = self.bin(BinOp::Srl, value, Value::Imm(3));
-                let daz = self.bin(BinOp::And, low, Value::Imm(8));
-                let masks = self.bin(BinOp::Sll, value, Value::Imm(1));
-                let masks = self.bin(BinOp::And, masks, Value::Imm(0x3F00));
-                let unmasked = self.bin(BinOp::Xor, masks, Value::Imm(0x3F00));
-                let word = self.bin(BinOp::Or, rounding_ftz, daz);
-                self.push(Op::Bin {
-                    op: BinOp::Or,
-                    dst: Reg(CONTROL),
-                    a: word,
-                    b: unmasked,
-                });
+                self.set_mxcsr(value);
             }
             "stmxcsr" => {
                 self.expect_operands(ops, &[1])?;

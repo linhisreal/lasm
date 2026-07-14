@@ -159,6 +159,15 @@ impl Emitter {
     }
 
     // Typed results keep Luau's solver from spending a constraint on each call stored in `r`.
+    /// A call that may be made only for what it does.
+    pub(crate) fn effect(&mut self, dst: &[Reg], function: &str, args: &[Value]) -> String {
+        if dst.is_empty() {
+            let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
+            return format!("{function}({})", args.join(", "));
+        }
+        self.call(dst, function, args)
+    }
+
     pub(crate) fn call(&mut self, dst: &[Reg], function: &str, args: &[Value]) -> String {
         let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
         if let [dst] = dst {

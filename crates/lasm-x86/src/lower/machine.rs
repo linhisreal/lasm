@@ -1,6 +1,9 @@
 use lasm_ir::{Addr, BinOp, Cond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
-use super::{DIRECTION, Instr, Lowerer, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP, gpr, reg, split};
+use super::{
+    DIRECTION, FS_BASE, GS_BASE, Instr, Lowerer, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP, gpr, reg,
+    split,
+};
 use crate::flags::Test;
 use crate::parser::Operand;
 
@@ -57,6 +60,9 @@ pub(crate) const MACHINE_OPS: &[&str] = &[
     "rdrand",
     "rdseed",
     "rdfsbase",
+    "rdgsbase",
+    "wrfsbase",
+    "wrgsbase",
 ];
 
 const CARRY: u32 = 1;
@@ -70,8 +76,8 @@ const POSITIONS: [u32; 6] = [0, 6, 7, 11, 2, 4];
 // `cpuid` leaf, then eax, ebx, ecx and edx. Only what lasm runs is listed.
 const CPUID: [(u32, [u32; 4]); 7] = [
     (0, [7, 0x756E_6547, 0x6C65_746E, 0x4965_6E69]),
-    (1, [0x0005_0650, 0x0001_0800, 0x7ED8_3203, 0x0608_8110]),
-    (7, [0, 0x218C_0128, 0x0A40_0700, 0x0000_4000]),
+    (1, [0x0005_0650, 0x0001_0800, 0x7ED8_3203, 0x0788_8111]),
+    (7, [0, 0x218C_0129, 0x0A40_0700, 0x0000_4000]),
     (0x8000_0000, [0x8000_0004, 0, 0, 0]),
     (0x8000_0001, [0, 0, 0x0000_0121, 0x2800_0800]),
     // "lasm x86-64 on Luau"
@@ -235,10 +241,23 @@ impl Lowerer<'_> {
                 self.write(&ops[0], size, &bits.map(Value::Reg))?;
                 self.save_word(Value::Imm(CARRY), 0);
             }
-            "rdfsbase" => {
+            "rdfsbase" | "rdgsbase" | "wrfsbase" | "wrgsbase" => {
                 self.expect_operands(ops, &[1])?;
                 let size = self.size(instr)?;
-                self.write(&ops[0], size, &split(self.tls_base as u64))?;
+                let (slot, hidden) = if instr.mnemonic.ends_with("fsbase") {
+                    (FS_BASE, self.tls_base)
+                } else {
+                    (GS_BASE, 0)
+                };
+                if instr.mnemonic.starts_with("rd") {
+                    let low = self.bin(BinOp::Xor, reg(slot), Value::Imm(hidden));
+                    self.write(&ops[0], size, &[low, reg(slot + 1)])?;
+                } else {
+                    let words = self.read(&ops[0], size)?;
+                    let low = self.bin(BinOp::Xor, words[0], Value::Imm(hidden));
+                    self.mov(slot, low);
+                    self.mov(slot + 1, words.get(1).copied().unwrap_or(Value::Imm(0)));
+                }
             }
             _ => self.expect_operands(ops, &[0])?,
         }

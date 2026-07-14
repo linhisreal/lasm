@@ -136,7 +136,7 @@ fn fs_canary_reads_tls() {
     let m = ok("movq $77, %fs:40\nmovq %fs:40, %rbx\nmovq %fs:40, %rax\nxorq %fs:40, %rax");
     assert_eq!(m.reg64(RBX), 77);
     assert_eq!(m.reg64(RAX), 0);
-    assert!(error("main: movq %gs:40, %rax").contains("segment `%gs` is not supported"));
+    assert!(error("main: movq %es:40, %rax").contains("segment `%es` is not supported"));
 }
 
 #[test]

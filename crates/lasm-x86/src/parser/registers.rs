@@ -60,6 +60,9 @@ pub fn register(name: &str) -> Option<RegRef> {
             });
         }
     }
+    if let Some(r) = crate::x87::register(&name) {
+        return Some(r);
+    }
     let rest = name.strip_prefix('r')?;
     let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
     let n: usize = digits.parse().ok().filter(|n| (8..16).contains(n))?;

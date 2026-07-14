@@ -48,6 +48,12 @@ pub(crate) fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
     if let Some(base) = renamed {
         return (base.to_string(), None, None);
     }
+    if crate::x87::handles(&name) {
+        return (name, None, None);
+    }
+    if let Some((base, size)) = crate::x87::att(&name) {
+        return (base.to_string(), Some(size), None);
+    }
     if is_mnemonic(&name) || crate::sse::handles(&name) {
         return (name, None, None);
     }

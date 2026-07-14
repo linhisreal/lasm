@@ -33,6 +33,9 @@ fn producer(mnemonic: &str) -> Option<Kind> {
     if let Some(op) = crate::lower::string_op(mnemonic) {
         return matches!(op.name, "cmps" | "scas").then_some(Kind::Sub { carry: true });
     }
+    if crate::x87::compares_to_flags(mnemonic) {
+        return Some(Kind::Compare);
+    }
     Some(match mnemonic {
         "cmp" | "sub" | "neg" | "cmpxchg" => Kind::Sub { carry: true },
         "dec" => Kind::Sub { carry: false },
@@ -57,6 +60,14 @@ fn producer(mnemonic: &str) -> Option<Kind> {
 }
 
 pub fn condition(mnemonic: &str) -> Option<&str> {
+    if let Some(cond) = mnemonic.strip_prefix("fcmov") {
+        return match cond {
+            "b" | "e" | "be" | "nb" | "ne" | "nbe" => Some(cond),
+            "u" => Some("p"),
+            "nu" => Some("np"),
+            _ => None,
+        };
+    }
     ["j", "set", "cmov"]
         .iter()
         .find_map(|prefix| mnemonic.strip_prefix(prefix))

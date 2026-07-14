@@ -50,7 +50,7 @@ impl Lowerer<'_> {
         let size = op.size;
         let at = |slot| {
             Operand::Mem(Mem {
-                fs: false,
+                segment: None,
                 base: Some(gpr(slot, 8)),
                 index: None,
                 scale: 1,

@@ -66,7 +66,7 @@ fn same(a: &Result<Machine, String>, b: &Result<Machine, String>) -> Result<(), 
 
 pub fn execute(program: &Program) -> Result<Machine, String> {
     let mut m = Machine {
-        r: vec![0; 256],
+        r: vec![0; program.slots.len()],
         mem: vec![0; MEMORY],
         out: Vec::new(),
         exit: None,
@@ -411,6 +411,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
         }
         Op::Require { .. } => return Err("x86 has no streaming mode".into()),
         Op::Pointer { .. } => return Err("x86 signs no pointers".into()),
+        Op::Extended { .. } => return Err("only the end-to-end tests run x87".into()),
         Op::Tag { .. } => return Err("x86 has no memory tags".into()),
         Op::LoadIf { .. } | Op::StoreIf { .. } | Op::Probe { .. } => {
             return Err("x86 has no conditional accesses".into());

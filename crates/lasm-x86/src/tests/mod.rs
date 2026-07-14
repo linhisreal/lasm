@@ -7,6 +7,7 @@ mod simd;
 mod source;
 mod sse;
 mod string;
+mod x87;
 
 use lasm_ir::{BinOp, Op, Reg, SlotKind};
 

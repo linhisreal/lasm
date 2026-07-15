@@ -9,7 +9,7 @@ use crate::lexer::{Tok, Token, lex};
 use mnemonics::{att_mnemonic, is_jump, skips_args};
 
 pub use lasm_asm::{Arg, Expr};
-pub use registers::{RIP, register};
+pub use registers::{HIGH_XMM, K, RIP, SCRATCH, is_mask, register, vector};
 
 pub type Item = lasm_asm::Item<Instruction>;
 pub type ItemKind = lasm_asm::ItemKind<Instruction>;
@@ -18,9 +18,22 @@ pub type ItemKind = lasm_asm::ItemKind<Instruction>;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Instruction {
     pub mnemonic: String,
+    pub decor: Decor,
     pub size: Option<u8>,
     pub src_size: Option<u8>,
     pub operands: Vec<Operand>,
+}
+
+/// What AVX-512 writes in braces.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Decor {
+    pub mask: Option<RegRef>,
+    pub zero: bool,
+    /// How often `{1toN}` repeats the element; 0 for Intel's `BCST`, which doesn't say.
+    pub broadcast: Option<u8>,
+    pub sae: bool,
+    /// 0 nearest, 1 down, 2 up, 3 toward zero.
+    pub rounding: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -73,6 +86,7 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
         pos: 0,
         intel: false,
         got: false,
+        decor: Decor::default(),
     };
     let mut items = Vec::new();
     while parser.pos < tokens.len() {
@@ -86,6 +100,7 @@ struct Parser<'a> {
     pos: usize,
     intel: bool,
     got: bool,
+    decor: Decor,
 }
 
 impl Mem {
@@ -169,9 +184,9 @@ impl Parser<'_> {
             self.pos += 2;
         }
 
-        // `{vex}` picks an encoding, which lasm has none of.
+        // `{vex}` and `{evex}` pick an encoding, which lasm has none of.
         if self.peek().tok == Tok::LBrace
-            && matches!(self.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().starts_with("vex"))
+            && matches!(self.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().trim_start_matches('e').starts_with("vex"))
             && self.peek_at(2) == Some(&Tok::RBrace)
         {
             self.pos += 3;
@@ -210,8 +225,16 @@ impl Parser<'_> {
             };
             let mut operands = Vec::new();
             let mut operand_cols = Vec::new();
+            self.decor = Decor::default();
             if self.peek().tok != Tok::End {
                 loop {
+                    if self.peek().tok == Tok::LBrace {
+                        self.decorations()?;
+                        if !self.eat(&Tok::Comma) {
+                            break;
+                        }
+                        continue;
+                    }
                     operand_cols.push(self.peek().col);
                     let jump = is_jump(&mnemonic);
                     operands.push(if self.intel {
@@ -219,6 +242,7 @@ impl Parser<'_> {
                     } else {
                         self.att_operand(jump)?
                     });
+                    self.decorations()?;
                     if !self.eat(&Tok::Comma) {
                         break;
                     }
@@ -239,6 +263,7 @@ impl Parser<'_> {
                 col: token.col,
                 kind: ItemKind::Instr(Instruction {
                     mnemonic,
+                    decor: self.decor,
                     size,
                     src_size,
                     operands,
@@ -303,6 +328,45 @@ impl Parser<'_> {
             return Ok(format!("{lower} {next}"));
         }
         self.prefixed(next)
+    }
+
+    fn decorations(&mut self) -> Result<(), Diagnostic> {
+        while self.eat(&Tok::LBrace) {
+            self.eat(&Tok::Percent);
+            let Tok::Ident(word) = self.peek().tok.clone() else {
+                return Err(self.error("expected a mask, `z`, a broadcast or a rounding mode"));
+            };
+            let word = word.to_ascii_lowercase();
+            let rounding = ["rn", "rd", "ru", "rz"].iter().position(|r| *r == word);
+            match (word.as_str(), register(&word)) {
+                ("z", _) => self.decor.zero = true,
+                ("sae", _) if !self.decor.sae => self.decor.sae = true,
+                (_, Some(r)) if is_mask(r) && r.slot == K => {
+                    return Err(self.error("`k0` can't be a mask: it stands for no mask here"));
+                }
+                (_, Some(r)) if is_mask(r) => self.decor.mask = Some(r),
+                _ if word.starts_with("1to") => self.decor.broadcast = word[3..].parse().ok(),
+                _ if rounding.is_some()
+                    && !self.decor.sae
+                    && self.peek_at(1) == Some(&Tok::Minus) =>
+                {
+                    self.pos += 1;
+                    self.decor.rounding = rounding.map(|r| r as u32);
+                    self.decor.sae = true;
+                }
+                _ => {
+                    return Err(self.error("expected a mask, `z`, a broadcast or a rounding mode"));
+                }
+            }
+            self.pos += 1;
+            if self.decor.rounding.is_some()
+                && matches!(&self.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case("sae"))
+            {
+                self.pos += 1;
+            }
+            self.expect(Tok::RBrace, "`}`")?;
+        }
+        Ok(())
     }
 
     // What follows `st`: `(i)`, or nothing for the top of the stack.

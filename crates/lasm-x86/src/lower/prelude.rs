@@ -1,5 +1,5 @@
 use super::END_OF_TEXT;
-use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
+use crate::parser::{Arg, Decor, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) const PRELUDE: &str = include_str!("../prelude.s");
 
@@ -11,6 +11,7 @@ pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
     };
     let end = Instruction {
         mnemonic: END_OF_TEXT.into(),
+        decor: Decor::default(),
         size: None,
         src_size: None,
         operands: Vec::new(),

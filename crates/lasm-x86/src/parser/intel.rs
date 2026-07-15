@@ -43,11 +43,17 @@ impl Parser<'_> {
             "TBYTE" => 10,
             "XMMWORD" => 16,
             "YMMWORD" => 32,
+            "ZMMWORD" => 64,
             _ => return None,
         };
         match self.peek_at(1) {
             Some(Tok::Ident(ptr)) if ptr.eq_ignore_ascii_case("ptr") => {
                 self.pos += 2;
+                Some(size)
+            }
+            Some(Tok::Ident(word)) if word.eq_ignore_ascii_case("bcst") => {
+                self.pos += 2;
+                self.decor.broadcast = Some(0);
                 Some(size)
             }
             _ => None,

@@ -587,8 +587,9 @@ fn debug_names(program: &Program) -> String {
         if let Some(role) = slot.role {
             let _ = writeln!(roles, "\t\t\t[{n}] = \"{role}\",");
         }
-        // Slots below 96 are registers in every arch; a multi-word register is named at its first word.
-        if n >= 96 || slot.kind != SlotKind::Register {
+        // Slots below 96 are registers in every arch, and one with a role is anywhere; a multi-word
+        // register is named at its first word.
+        if (n >= 96 && slot.role.is_none()) || slot.kind != SlotKind::Register {
             continue;
         }
         let name = match slot.name.rsplit_once('_') {

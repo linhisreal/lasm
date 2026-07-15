@@ -121,7 +121,7 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
                     i += 1;
                 }
                 let word: String = chars[start..i].iter().collect();
-                if is_local_label_ref(&word) {
+                if is_local_label_ref(&word) || is_broadcast(&word) {
                     push(out, Tok::Ident(word));
                     continue;
                 }
@@ -181,6 +181,11 @@ fn is_local_label_ref(word: &str) -> bool {
     word.len() > 1
         && word.ends_with(['b', 'f'])
         && word[..word.len() - 1].chars().all(|c| c.is_ascii_digit())
+}
+
+// `{1to16}` after a memory operand.
+fn is_broadcast(word: &str) -> bool {
+    matches!(word, "1to2" | "1to4" | "1to8" | "1to16" | "1to32")
 }
 
 fn parse_int(word: &str) -> Option<i64> {

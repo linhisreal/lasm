@@ -137,6 +137,7 @@ impl Emitter {
         {
             self.read[r.0 as usize] = true;
         }
+        self.spill(b);
         self.checked.clear();
         self.mode = None;
         self.compare = None;

@@ -46,8 +46,9 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         "and" | "or" | "xor" | "test" | "popcnt" => Kind::Logic,
         "shl" | "sal" | "shr" | "sar" => Kind::Shift,
         "ucomisd" | "comisd" | "ucomiss" | "comiss" | "vucomisd" | "vcomisd" | "vucomiss"
-        | "vcomiss" => Kind::Compare,
+        | "vcomiss" | "vucomish" | "vcomish" => Kind::Compare,
         "ptest" | "vptest" | "vtestps" | "vtestpd" => Kind::Test,
+        _ if crate::avx512::sets_flags(mnemonic) => Kind::Test,
         "pcmpestri" | "pcmpestrm" | "pcmpistri" | "pcmpistrm" | "vpcmpestri" | "vpcmpestrm"
         | "vpcmpistri" | "vpcmpistrm" => Kind::Bits,
         "imul" | "mul" | "div" | "idiv" | "rol" | "ror" | "bt" | "bts" | "btr" | "btc" | "bsr"

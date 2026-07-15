@@ -1,7 +1,6 @@
 use lasm_ir::{Diagnostic, FloatOp, Value};
 
 use crate::lower::{Instr, Lowerer};
-use crate::parser::{Mem, Operand};
 
 impl Lowerer<'_> {
     pub(crate) fn convert(
@@ -9,7 +8,6 @@ impl Lowerer<'_> {
         instr: &Instr,
         name: &str,
         vex: bool,
-        src_size: Option<u8>,
     ) -> Result<(), Diagnostic> {
         let (dst, src, _) = self.unary(instr, false)?;
         let dst = self.vector_dst(dst, instr.mnemonic)?;
@@ -46,11 +44,8 @@ impl Lowerer<'_> {
                 }
             }
             _ => {
-                let bytes = match src {
-                    Operand::Reg(r) => r.size,
-                    Operand::Mem(Mem { size: Some(s), .. }) => *s,
-                    _ => src_size.unwrap_or(16),
-                };
+                let bytes = self.source_size(instr, 2, src);
+                self.evex.lanes = Some(bytes as usize / 8);
                 for pair in self.read(src, bytes)?.chunks(2) {
                     let mut args = pair.to_vec();
                     let (op, results) = match name {
@@ -66,7 +61,7 @@ impl Lowerer<'_> {
                     }
                     words.push(self.float(op, 64, results, args)[0]);
                 }
-                words.resize(4, Value::Imm(0));
+                words.resize(words.len().max(4), Value::Imm(0));
             }
         }
         self.finish(dst, &words, vex);

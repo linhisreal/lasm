@@ -54,7 +54,7 @@ pub(crate) fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
     if let Some((base, size)) = crate::x87::att(&name) {
         return (base.to_string(), Some(size), None);
     }
-    if is_mnemonic(&name) || crate::sse::handles(&name) {
+    if is_mnemonic(&name) || crate::sse::handles(&name) || crate::avx512::handles(&name) {
         return (name, None, None);
     }
     for (prefix, base) in [("movz", "movzx"), ("movs", "movsx")] {
@@ -72,7 +72,7 @@ pub(crate) fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
         && let Some(size) = suffix_size(last)
     {
         let base = &name[..name.len() - 1];
-        if is_mnemonic(base) || crate::sse::handles(base) {
+        if is_mnemonic(base) || crate::sse::handles(base) || crate::avx512::handles(base) {
             return (base.to_string(), Some(size), None);
         }
     }

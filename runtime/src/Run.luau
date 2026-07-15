@@ -1,4 +1,5 @@
 --!strict
+local Avx512 = require("./Avx512")
 local Extended = require("./Extended")
 local Float = require("./Float")
 local Int32 = require("./Int32")
@@ -28,6 +29,7 @@ export type Program = {
 	bssSize: number,
 	rodata: { base: number, size: number }?,
 	-- The bytes of an SVE vector if they aren't 16, or of a RISC-V one if there are any.
+	-- 64 in x86-64 programs with AVX-512.
 	vector: number?,
 	-- Whether the program uses memory tags.
 	tags: boolean?,
@@ -179,8 +181,14 @@ local function run(program: Program, options: RunOptions?): RunResult
 		error(`lasm: unsupported arch {program.arch}`, 2)
 	end
 	local regs: { [number]: number } = {}
-	-- The upper halves of 256-bit vectors come after all else.
-	for i = 0, (if program.vector == 32 then 512 else setup.slots) - 1 do
+	local slots = setup.slots
+	if program.vector == 32 then
+		-- The upper halves of 256-bit vectors come after all else.
+		slots = 512
+	elseif program.vector == 64 then
+		slots = 1024
+	end
+	for i = 0, slots - 1 do
 		regs[i] = 0
 	end
 	regs[setup.sp] = if setup.ra then memorySize else memorySize - 8
@@ -291,6 +299,11 @@ local function run(program: Program, options: RunOptions?): RunResult
 		Extended = if program.arch == "x86_64" then Extended.new() else nil,
 		Vector = if program.arch == "riscv32" and program.vector
 			then Vector.new(program.vector, mem, at, atStore, span)
+			elseif program.arch == "x86_64" and program.vector then Avx512.new(
+				mem,
+				at,
+				atStore
+			)
 			else nil,
 		random = random,
 		Tags = tags,

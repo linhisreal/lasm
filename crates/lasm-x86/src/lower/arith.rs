@@ -100,6 +100,7 @@ impl Lowerer<'_> {
             size,
             src_size,
             operands,
+            ..
         }) = &item.kind
         else {
             unreachable!("flag producers are instructions")

@@ -1,3 +1,4 @@
+mod avx512;
 mod bits;
 mod flags;
 mod integer;

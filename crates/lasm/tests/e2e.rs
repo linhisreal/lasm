@@ -61,6 +61,7 @@ fn programs_produce_expected_output() {
     let mut inputs: Vec<_> = [
         ("tests/programs", "riscv"),
         ("tests/programs/x86_64", "x86-64"),
+        ("tests/programs/x86_64/avx512", "x86-64"),
         ("tests/programs/x86_64/c", "x86-64"),
         ("tests/programs/riscv/c", "riscv"),
         ("tests/programs/riscv/vector", "riscv"),
@@ -484,6 +485,7 @@ fn output_is_deterministic() {
     for (sub, arch) in [
         ("tests/programs", "riscv"),
         ("tests/programs/x86_64", "x86-64"),
+        ("tests/programs/x86_64/avx512", "x86-64"),
         ("tests/programs/x86_64/c", "x86-64"),
         ("tests/programs/riscv/c", "riscv"),
         ("tests/programs/riscv/vector", "riscv"),

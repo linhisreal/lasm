@@ -1,7 +1,7 @@
 mod compare;
 mod convert;
 mod masked;
-mod names;
+pub(crate) mod names;
 mod shuffle;
 
 use lasm_ir::{BinOp, Diagnostic, FloatOp, Op, Reg, Value};
@@ -15,14 +15,13 @@ pub fn handles(mnemonic: &str) -> bool {
 }
 
 pub fn width(ops: &[Operand]) -> u8 {
-    if ops
-        .iter()
-        .any(|o| matches!(o, Operand::Reg(r) if r.size == 32))
-    {
-        32
-    } else {
-        16
-    }
+    (ops.iter())
+        .map(|o| match o {
+            Operand::Reg(r) if r.size >= 16 => r.size,
+            _ => 16,
+        })
+        .max()
+        .unwrap_or(16)
 }
 
 type Operands<'o> = (RegRef, &'o Operand, &'o Operand, Option<&'o Operand>);
@@ -30,10 +29,10 @@ type Operands<'o> = (RegRef, &'o Operand, &'o Operand, Option<&'o Operand>);
 impl Lowerer<'_> {
     pub fn vector_dst(&self, dst: &Operand, mnemonic: &str) -> Result<RegRef, Diagnostic> {
         match dst {
-            Operand::Reg(r) if r.size >= 16 => Ok(*r),
+            Operand::Reg(r) if r.size >= 16 => Ok(self.redirected(*r)),
             _ => Err(self.error_at(
                 0,
-                format!("`{mnemonic}` needs an xmm or ymm register as its destination"),
+                format!("`{mnemonic}` needs a vector register as its destination"),
             )),
         }
     }
@@ -45,12 +44,8 @@ impl Lowerer<'_> {
         }
     }
 
-    pub fn mode(&self) -> Vec<Value> {
-        if self.mxcsr {
-            vec![Value::Reg(Reg(CONTROL))]
-        } else {
-            Vec::new()
-        }
+    pub fn mode(&mut self) -> Vec<Value> {
+        self.rounding().into_iter().collect()
     }
 
     // Words still to be read from a slot being written are copied first.
@@ -80,17 +75,18 @@ impl Lowerer<'_> {
         }
     }
 
-    // A VEX write to an xmm register clears the ymm upper half.
+    // A VEX write clears the rest of the register.
     pub fn finish(&mut self, dst: RegRef, words: &[Value], vex: bool) {
         self.put(dst, 0, words);
-        if vex && words.len() <= 4 {
-            self.put(dst, 4, &[Value::Imm(0); 4]);
-        }
+        self.finish_upper(dst, 4 * words.len() as u8, vex);
     }
 
     fn finish_upper(&mut self, dst: RegRef, size: u8, vex: bool) {
-        if vex && size == 16 {
+        if vex && size <= 16 {
             self.put(dst, 4, &[Value::Imm(0); 4]);
+        }
+        if vex && size <= 32 && self.wide {
+            self.put(dst, 8, &[Value::Imm(0); 8]);
         }
     }
 
@@ -118,7 +114,7 @@ impl Lowerer<'_> {
             return;
         }
         if args.len() == op.operands(bits) {
-            args.push(Value::Reg(Reg(CONTROL)));
+            args.extend(self.rounding());
         }
         let raised = self.temp();
         dst.push(raised);
@@ -128,6 +124,9 @@ impl Lowerer<'_> {
             dst,
             args,
         });
+        if self.evex.decor.sae {
+            return;
+        }
         self.push(Op::Bin {
             op: BinOp::Or,
             dst: Reg(MXCSR),
@@ -217,7 +216,7 @@ impl Lowerer<'_> {
     ) -> Result<(), Diagnostic> {
         match dst {
             Operand::Reg(r) if r.size >= 16 => {
-                self.finish(*r, words, vex);
+                self.finish(self.redirected(*r), words, vex);
                 Ok(())
             }
             _ => self.write(dst, 4 * words.len() as u8, words),
@@ -348,13 +347,14 @@ impl Lowerer<'_> {
             "zeroupper" | "zeroall" => {
                 self.expect_operands(ops, &[0])?;
                 let from = if name == "zeroall" { 0 } else { 4 };
+                let words = if self.wide { 16 } else { 8 };
                 for n in 0..16u16 {
                     let r = RegRef {
                         slot: 32 + 4 * n,
                         size: 32,
                         high8: false,
                     };
-                    for i in from..8 {
+                    for i in from..words {
                         self.push(Op::Mov {
                             dst: Reg(vector_slot(r, i)),
                             src: Value::Imm(0),
@@ -494,7 +494,13 @@ impl Lowerer<'_> {
                 self.lanes(FloatOp::Integral, bits, dst, &[&b], &[mode]);
                 self.finish_upper(dst, size, vex);
             }
-            _ if PACKED_CONVERSIONS.contains(&name) => self.convert(instr, name, vex, src_size)?,
+            _ if PACKED_CONVERSIONS.contains(&name) => {
+                let instr = &Instr {
+                    src_size: src_size.or(instr.src_size),
+                    ..*instr
+                };
+                self.convert(instr, name, vex)?
+            }
             _ => self.shuffle(instr, name, vex)?,
         }
         Ok(())

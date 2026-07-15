@@ -181,14 +181,14 @@ end
 local LIMB = 16777216
 local LIMBS = 6
 
-type Format = { bits: number, p: number, emin: number, emax: number }
+export type Format = { bits: number, p: number, emin: number, emax: number }
 local F64: Format = { bits = 64, p = 53, emin = -1074, emax = 971 }
 local F32: Format = { bits = 32, p = 24, emin = -149, emax = 104 }
 local F16: Format = { bits = 16, p = 11, emin = -24, emax = 5 }
 -- ARM's alternative half has numbers where IEEE's has infinities and NaNs.
 local ALTERNATIVE: Format = { bits = 16, p = 11, emin = -24, emax = 6 }
 
-type Control = {
+export type Control = {
 	mode: number,
 	ftz: boolean,
 	daz: boolean,
@@ -234,7 +234,7 @@ local function raised(c: Control): number
 end
 
 -- Worth `m * 2^e` after denormals-are-zero; an f32 has one word, in `lo`.
-type Num = {
+export type Num = {
 	neg: boolean,
 	m: number,
 	e: number,
@@ -1222,5 +1222,28 @@ function Float.halve64(lo: number, hi: number, word: number?): (number, number)
 	local c = control(word or 0)
 	return halve(F64, decode(F64, lo, hi, c.daz), c, bit32.btest(word or 0, 0x8000)), raised(c)
 end
+
+--- The parts of exact arithmetic, for the files that build other operations from them.
+Float.exact = {
+	control = control,
+	raise = raise,
+	raised = raised,
+	decode = decode,
+	round = round,
+	limbs = limbs,
+	quieted = quieted,
+	nanOf = nanOf,
+	denormals = denormals,
+	defaultNan = defaultNan,
+	infinity = infinity,
+	pack = pack,
+	fused = fused,
+	integer = integer,
+	value = value,
+	constant = constant,
+	F64 = F64,
+	F32 = F32,
+	F16 = F16,
+}
 
 return Float

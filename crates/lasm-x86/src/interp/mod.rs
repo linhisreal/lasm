@@ -341,6 +341,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
                     m.exit = Some(arg(0) as i32);
                     return Ok(false);
                 }
+                0xFFE => {}
                 n => return Err(format!("unknown syscall {n}")),
             }
         }
@@ -414,8 +415,25 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
         Op::Vector { .. } => return Err("only the end-to-end tests run vectors".into()),
         Op::Extended { .. } => return Err("only the end-to-end tests run x87".into()),
         Op::Tag { .. } => return Err("x86 has no memory tags".into()),
-        Op::LoadIf { .. } | Op::StoreIf { .. } | Op::Probe { .. } => {
-            return Err("x86 has no conditional accesses".into());
+        Op::StoreIf {
+            when,
+            src,
+            base,
+            offset,
+            size,
+        } => {
+            if val(m, *when) != 0 {
+                let store = Op::Store {
+                    src: *src,
+                    base: *base,
+                    offset: *offset,
+                    size: *size,
+                };
+                return step(m, &store);
+            }
+        }
+        Op::LoadIf { .. } | Op::Probe { .. } => {
+            return Err("only the end-to-end tests run masked loads".into());
         }
         Op::Exit { .. } => {}
     }

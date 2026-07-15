@@ -41,11 +41,12 @@ fn programs() {
         let src = std::fs::read_to_string(input).unwrap();
         let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
         let program = stem.split('-').next().unwrap();
-        // The interpreter has no f16, bf16, exception flags, hashes or code made at run time; the
+        // The interpreter has no f16, bf16, exception flags, hashes, heap or code made at run time; the
         // end-to-end tests run these.
         if matches!(
             program,
             "fenv"
+                | "heap"
                 | "status"
                 | "half"
                 | "bf16"

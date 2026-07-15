@@ -20,20 +20,26 @@
 
 ## Syscalls
 
-On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`. `int 0x80` takes the i386 number (`write` = 4, `exit` = 1 or 252) in `eax` and arguments in `ebx ecx edx esi edi ebp`. AArch64 uses the RISC-V numbers: the number goes in `x8` and arguments in `x0` to `x3`, then `svc #0`; the result comes back in `x0`. AArch32 uses its own Linux numbers: the number goes in `r7` and arguments in `r0` to `r3`, then `svc #0`; the result comes back in `r0`.
+On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`. `int 0x80` takes the i386 number (`write` = 4, `exit` = 1 or 252, `brk` = 45, `munmap` = 91, `mprotect` = 125, `mremap` = 163, `mmap2` = 192) in `eax` and arguments in `ebx ecx edx esi edi ebp`. AArch64 uses the RISC-V numbers: the number goes in `x8` and arguments in `x0` to `x3`, then `svc #0`; the result comes back in `x0`. AArch32 uses its own Linux numbers: the number goes in `r7` and arguments in `r0` to `r3`, then `svc #0`; the result comes back in `r0`.
 
 | RISC-V, AArch64 | x86-64 | AArch32 | Call | Arguments |
 |---|---|---|---|---|
 | 64 | 1 | 4 | `write` | fd (1 or 2), pointer, length |
 | 93 (and 94 on AArch64) | 60, 231 | 1, 248 | `exit` | code |
-| 222 on AArch64 | | 192 | `mmap` | ignored, length, ignored, flags; anonymous memory only, not at a fixed address |
-| 226 on AArch64 | | 125 | `mprotect` | sets whether `.text` may be written, in programs with `rewrites`; returns 0 |
+| 214 | 12 | 45 | `brk` | the new end of the heap, or 0 to ask; the heap starts after .bss |
+| 222 | 9 | 192 | `mmap` | address, length, ignored, flags; anonymous memory only, in whole pages |
+| 215 | 11 | 91 | `munmap` | address, length; the pages are handed out again |
+| 216 | 25 | 163 | `mremap` | address, old length, new length, flags (`MREMAP_MAYMOVE` only) |
+| 226 | 10 | 125 | `mprotect` | sets whether `.text` may be written, in programs with `rewrites`; returns 0 |
 | 167 on AArch64 | | | `prctl` | options 55 and 56 only, the tagged address mode, in programs that use memory tags |
-| 215 on AArch64 | | 91, 0xF0002 | `munmap`, `cacheflush` | do nothing and return 0 |
+| | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
+| | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, in programs that write the number 158 |
 | 0x1000 | 0x1000 | 0x1000 | `wait` | milliseconds |
 | 0x1001 | 0x1001 | 0x1001 | `find` | path pointer, length; returns handle or 0 |
 | 0x1002 | 0x1002 | 0x1002 | `getnum` | handle, name pointer, name length, f64 out pointer |
 | 0x1003 | 0x1003 | 0x1003 | `setnum` | handle, name pointer, name length, f64 pointer |
 | 0x1004 | 0x1004 | 0x1004 | `setvec3` | handle, name pointer, name length, pointer to three f64s |
+
+The memory calls share what lies between .bss and 64 KiB below the stack pointer. The heap grows up from the start, and mappings go in the upper half first. New memory is zero. Nothing stops a program from using memory it never asked for, or gave back.
 
 Paths start from `game`, e.g. `Workspace.LasmPart`.

@@ -248,6 +248,7 @@ pub struct Lowerer<'a> {
     pub check_addresses: bool,
     direction: bool,
     pub adjust: bool,
+    prctl: bool,
     moves_fs: bool,
     moves_gs: bool,
     proven: HashSet<u16>,

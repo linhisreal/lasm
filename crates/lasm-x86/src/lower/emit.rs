@@ -16,7 +16,7 @@ use super::layout::Layout;
 use super::{FIRST_TEMP, Instr, Lowerer, RSP, SAVED_FLAGS, resolve, slots};
 use crate::avx512::{Evex, needs};
 use crate::flags;
-use crate::parser::{Expr, Instruction, Item, ItemKind};
+use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) fn emit(
     items: &[Item],
@@ -52,8 +52,15 @@ pub(crate) fn emit(
     let mxcsr = uses(&|m| m.ends_with("mxcsr") || m.starts_with("fxrstor"));
     let direction = uses(&|m| matches!(m, "std" | "popf" | "popfq"));
     let adjust = uses(&flags::reads_every_flag);
-    let moves_fs = uses(&|m| m == "wrfsbase");
-    let moves_gs = uses(&|m| m == "wrgsbase");
+    // `arch_prctl` is 158: a program that never names the number doesn't call it.
+    let prctl = uses(&|m| m == "syscall")
+        && (items.iter()).any(|item| {
+            let named =
+                |op: &Operand| matches!(op, Operand::Imm(e) if e.sym.is_none() && e.offset == 158);
+            matches!(&item.kind, ItemKind::Instr(i) if i.operands.iter().any(named))
+        });
+    let moves_fs = prctl || uses(&|m| m == "wrfsbase");
+    let moves_gs = prctl || uses(&|m| m == "wrgsbase");
     let wide = (items.iter()).any(|item| {
         matches!(&item.kind, ItemKind::Instr(i) if needs(&i.mnemonic, &i.decor, &i.operands))
     });
@@ -144,6 +151,7 @@ pub(crate) fn emit(
                     check_addresses,
                     direction,
                     adjust,
+                    prctl,
                     moves_fs,
                     moves_gs,
                     proven: std::mem::take(&mut proven),

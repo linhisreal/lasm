@@ -1,5 +1,6 @@
 --!strict
 local Int32 = require("./Int32")
+local Pages = require("./Pages")
 local Tags = require("./Tags")
 
 --- A syscall implementation. `args` holds the six argument registers as 32-bit values; only
@@ -37,23 +38,25 @@ type Abi = {
 	resultHigh: number?,
 	write: number,
 	exits: { number },
-	map: number?,
-	protect: number?,
+	brk: number,
+	map: number,
+	unmap: number,
+	remap: number,
+	protect: number,
 	control: number?,
-	-- munmap and cacheflush, which have nothing to do here.
-	nothing: { number }?,
+	-- cacheflush, and x86-64's arch_prctl once its generated code has done the work.
+	nothing: number?,
 }
 
 local EBADF, ENOMEM, EFAULT, EINVAL = 9, 12, 14, 22
-local PAGE = 4096
 -- PROT_WRITE.
 local WRITE = 2
 -- PROT_MTE.
 local TAGGED = 0x20
 -- PR_SET_TAGGED_ADDR_CTRL and PR_GET_TAGGED_ADDR_CTRL.
 local SET_TAGS, GET_TAGS = 55, 56
--- What mmap leaves for the stack to grow into.
-local STACK = 0x10000
+-- MAP_SHARED or MAP_PRIVATE, and MAP_ANONYMOUS.
+local KIND, ANONYMOUS = 3, 0x20
 
 local ABIS: { [string]: Abi } = {
 	riscv32 = {
@@ -62,6 +65,11 @@ local ABIS: { [string]: Abi } = {
 		result = 10,
 		write = 64,
 		exits = { 93 },
+		brk = 214,
+		map = 222,
+		unmap = 215,
+		remap = 216,
+		protect = 226,
 	},
 	x86_64 = {
 		number = 0,
@@ -70,6 +78,12 @@ local ABIS: { [string]: Abi } = {
 		resultHigh = 1,
 		write = 1,
 		exits = { 60, 231 },
+		brk = 12,
+		map = 9,
+		unmap = 11,
+		remap = 25,
+		protect = 10,
+		nothing = 0xFFE,
 	},
 	-- AArch64 Linux uses the generic numbers, as RISC-V does: x8 holds it, x0 to x5 the arguments.
 	aarch64 = {
@@ -80,10 +94,12 @@ local ABIS: { [string]: Abi } = {
 		resultHigh = 1,
 		write = 64,
 		exits = { 93, 94 },
+		brk = 214,
 		map = 222,
+		unmap = 215,
+		remap = 216,
 		protect = 226,
 		control = 167,
-		nothing = { 215 },
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
@@ -92,9 +108,12 @@ local ABIS: { [string]: Abi } = {
 		result = 0,
 		write = 4,
 		exits = { 1, 248 },
+		brk = 45,
 		map = 192,
+		unmap = 91,
+		remap = 163,
 		protect = 125,
-		nothing = { 91, 0xF0002 },
+		nothing = 0xF0002,
 	},
 }
 
@@ -131,42 +150,62 @@ local function linux(
 			return false, nil
 		end
 	end
-	for _, number in abi.nothing or {} do
-		handlers[number] = function()
+	if abi.nothing then
+		handlers[abi.nothing] = function()
 			return true, 0
 		end
 	end
-	if abi.protect then
-		handlers[abi.protect] = function(args)
-			if options.protect then
-				options.protect(args[1], args[2], bit32.btest(args[3], WRITE))
-			end
-			if tags then
-				tags.map(args[1], args[2], bit32.btest(args[3], TAGGED), false)
-			end
-			return true, 0
+	handlers[abi.protect] = function(args)
+		if options.protect then
+			options.protect(args[1], args[2], bit32.btest(args[3], WRITE))
 		end
+		if tags then
+			tags.map(args[1], args[2], bit32.btest(args[3], TAGGED), false)
+		end
+		return true, 0
 	end
-	if abi.map then
-		local free = math.ceil((options.free or 0) / PAGE) * PAGE
-		-- Only anonymous memory, wherever there is some; it isn't used again after munmap.
-		handlers[abi.map] = function(args, mem)
-			local size, flags = math.ceil(args[2] / PAGE) * PAGE, args[4]
-			if size == 0 or bit32.band(flags, 0x10) ~= 0 then
-				return true, -EINVAL % 4294967296
-			elseif bit32.band(flags, 0x20) == 0 then
-				return true, -EBADF % 4294967296
-			end
-			local stack = if options.stack then options.stack() else buffer.len(mem)
-			if free + size > math.min(stack, buffer.len(mem)) - STACK then
-				return true, -ENOMEM % 4294967296
-			end
-			free += size
-			if tags then
-				tags.map(free - size, size, bit32.btest(args[3], TAGGED), true)
-			end
-			return true, free - size
+	local pages: Pages.Pages? = nil
+	local function memory(mem: buffer): Pages.Pages
+		local made = pages
+			or Pages.new(mem, options.free or 0, options.stack or function()
+				return buffer.len(mem)
+			end)
+		pages = made
+		return made
+	end
+	-- Whether argument `i` is 4 GiB or more, which is more than there is.
+	local function huge(i: number): boolean
+		return abi.resultHigh ~= nil and regs[abi.args[i] + 1] ~= 0
+	end
+	handlers[abi.brk] = function(args, mem)
+		return true, memory(mem).brk(if huge(1) then 0 else args[1])
+	end
+	handlers[abi.map] = function(args, mem)
+		local size, flags = args[2], args[4]
+		if not bit32.btest(flags, KIND) then
+			return true, -EINVAL % 4294967296
+		elseif not bit32.btest(flags, ANONYMOUS) then
+			return true, -EBADF % 4294967296
+		elseif huge(2) then
+			return true, -ENOMEM % 4294967296
 		end
+		local addr = memory(mem).map(if huge(1) then 0 else args[1], size, flags)
+		if tags and addr < buffer.len(mem) then
+			tags.map(addr, size, bit32.btest(args[3], TAGGED), true)
+		end
+		return true, addr
+	end
+	handlers[abi.unmap] = function(args, mem)
+		if huge(2) then
+			return true, -EINVAL % 4294967296
+		end
+		return true, memory(mem).unmap(args[1], args[2])
+	end
+	handlers[abi.remap] = function(args, mem)
+		if huge(3) then
+			return true, -ENOMEM % 4294967296
+		end
+		return true, memory(mem).remap(args[1], args[2], args[3], args[4])
 	end
 	if abi.control and tags then
 		handlers[abi.control] = function(args: { number }): (boolean, number?)

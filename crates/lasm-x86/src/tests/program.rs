@@ -146,3 +146,13 @@ fn optimized_programs_behave_the_same() {
         }
     }
 }
+
+#[test]
+fn arch_prctl_moves_the_segment_bases() {
+    let src = "main:\n mov $158, %eax\n syscall\n mov %fs:0, %eax\n ret\n";
+    let program = crate::compile(src).unwrap();
+    let names_fs = |p: &lasm_ir::Program| format!("{p:?}").contains("256");
+    assert!(names_fs(&program));
+    let plain = crate::compile(&src.replace("158", "159")).unwrap();
+    assert!(!names_fs(&plain));
+}

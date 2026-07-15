@@ -536,6 +536,69 @@ impl Lowerer<'_> {
         })
     }
 
+    // `arch_prctl` works on the segment bases, which only the generated code has. The runtime
+    // answers 0 to the number put in its place.
+    pub(super) fn thread_call(&mut self) {
+        const ARCH_PRCTL: u32 = 158;
+        const DONE: u32 = 0xFFE;
+        const EINVAL: u32 = 22;
+        const SET_GS: u32 = 0x1001;
+        let words = |slot: u16| [reg(slot), reg(slot + 1)];
+        let args = [words(RAX), words(RDI), words(RSI)].concat();
+        let [number, nhigh, code, chigh, addr, high] = self.stash(args)[..] else {
+            unreachable!("six words")
+        };
+        let off = self.bin(BinOp::Xor, number, Value::Imm(ARCH_PRCTL));
+        let off = self.bin(BinOp::Or, off, nhigh);
+        let mut result = Value::Imm(EINVAL.wrapping_neg());
+        // SET_GS, SET_FS, GET_FS and GET_GS.
+        for (n, (slot, hidden, set)) in [
+            (GS_BASE, 0, true),
+            (FS_BASE, self.tls_base, true),
+            (FS_BASE, self.tls_base, false),
+            (GS_BASE, 0, false),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let other = self.bin(BinOp::Xor, code, Value::Imm(SET_GS + n as u32));
+            let other = self.bin(BinOp::Or, other, chigh);
+            let other = self.bin(BinOp::Or, other, off);
+            result = self.select(other, result, Value::Imm(0));
+            if set {
+                let low = self.bin(BinOp::Xor, addr, Value::Imm(hidden));
+                for (slot, word) in [(slot, low), (slot + 1, high)] {
+                    let word = self.select(other, reg(slot), word);
+                    self.mov(slot, word);
+                }
+            } else {
+                let when = self.set(Test {
+                    cond: Cond::Eq,
+                    a: other,
+                    b: Value::Imm(0),
+                });
+                let low = self.bin(BinOp::Xor, reg(slot), Value::Imm(hidden));
+                for (offset, src) in [(0, low), (4, reg(slot + 1))] {
+                    self.push(Op::StoreIf {
+                        when,
+                        src,
+                        base: Reg(RSI),
+                        offset,
+                        size: 4,
+                    });
+                }
+            }
+        }
+        let number = self.select(off, number, Value::Imm(DONE));
+        self.mov(RAX, number);
+        self.system_call();
+        let high = self.select(result, Value::Imm(u32::MAX), Value::Imm(0));
+        for (slot, word) in [(RAX, result), (RAX + 1, high)] {
+            let word = self.select(off, reg(slot), word);
+            self.mov(slot, word);
+        }
+    }
+
     // `int 0x80` takes i386 numbers and 32-bit arguments; numbers lasm doesn't have fail as unknown.
     fn interrupt(&mut self, ops: &[Operand]) -> Result<(), Diagnostic> {
         self.expect_operands(ops, &[1])?;
@@ -546,6 +609,16 @@ impl Lowerer<'_> {
         const R9: u16 = 18;
         const R10: u16 = 20;
         const UNKNOWN: u32 = 0xFFF;
+        const I386: [(u32, u32); 8] = [
+            (1, 60),
+            (4, 1),
+            (45, 12),
+            (91, 11),
+            (125, 10),
+            (163, 25),
+            (192, 9),
+            (252, 231),
+        ];
         let args = [
             (RDI, RBX),
             (RSI, RCX),
@@ -565,7 +638,7 @@ impl Lowerer<'_> {
             b: Value::Imm(0x1000),
         });
         let mut number = self.select(own, Value::Imm(UNKNOWN), reg(RAX));
-        for (i386, x86_64) in [(1, 60), (4, 1), (252, 231)] {
+        for (i386, x86_64) in I386 {
             let other = self.bin(BinOp::Xor, reg(RAX), Value::Imm(i386));
             number = self.select(other, number, Value::Imm(x86_64));
         }

@@ -49,6 +49,7 @@ impl Lowerer<'_> {
                 }
             }
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
+            "syscall" if self.prctl => self.thread_call(),
             "syscall" => self.system_call(),
             "ud2" | "hlt" => self.push(Op::Trap(format!("illegal instruction `{mnemonic}`"))),
             "mov" | "movabs" => {

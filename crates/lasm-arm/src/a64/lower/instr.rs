@@ -254,7 +254,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn target(&self, ops: &[Operand], i: usize) -> Result<u32> {
+    pub(crate) fn target(&self, ops: &[Operand], i: usize) -> Result<u32> {
         match ops.get(i) {
             Some(Operand::Sym(name, offset)) => self.symbol(i, name, *offset),
             _ => Err(self.error_at(i, "expected a label")),
@@ -785,7 +785,9 @@ impl Lowerer<'_> {
             Offset::Reloc(Reloc::Lo12, name, off) => {
                 (base_slot, (self.symbol(at, name, *off)? & 0xFFF) as i64)
             }
-            Offset::Reloc(..) => return Err(self.error_at(at, "unexpected relocation")),
+            Offset::Reloc(..) | Offset::Sub(..) => {
+                return Err(self.error_at(at, "unexpected memory operand"));
+            }
             Offset::Reg(index, modifier) => {
                 let amount = match modifier {
                     None => 0,

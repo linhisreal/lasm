@@ -32,12 +32,13 @@ pub struct Token {
     pub col: u32,
 }
 
-pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
+/// Splits `src` into tokens; `at_comments` makes `@` start a comment, as A32 has it.
+pub fn lex(src: &str, at_comments: bool) -> Result<Vec<Token>, Diagnostic> {
     let mut tokens = Vec::new();
     let mut in_comment = false;
     for (index, text) in src.lines().enumerate() {
         let line = index as u32 + 1;
-        in_comment = lex_line(text, line, in_comment, &mut tokens)?;
+        in_comment = lex_line(text, line, in_comment, at_comments, &mut tokens)?;
         tokens.push(Token {
             tok: Tok::End,
             line,
@@ -60,6 +61,7 @@ fn lex_line(
     text: &str,
     line: u32,
     mut in_comment: bool,
+    at_comments: bool,
     out: &mut Vec<Token>,
 ) -> Result<bool, Diagnostic> {
     let chars: Vec<char> = text.chars().collect();
@@ -82,6 +84,7 @@ fn lex_line(
         match c {
             ' ' | '\t' | '\r' => i += 1,
             '#' if Some(i) == first => break,
+            '@' if at_comments => break,
             '/' if chars.get(i + 1) == Some(&'/') => break,
             '/' if chars.get(i + 1) == Some(&'*') => {
                 in_comment = true;
@@ -159,7 +162,10 @@ fn lex_line(
             }
             c if is_ident_start(c) => {
                 let start = i;
-                while i < chars.len() && is_ident_char(chars[i]) {
+                while i < chars.len()
+                    && is_ident_char(chars[i])
+                    && !(at_comments && chars[i] == '@')
+                {
                     i += 1;
                 }
                 push(out, Tok::Ident(chars[start..i].iter().collect()));

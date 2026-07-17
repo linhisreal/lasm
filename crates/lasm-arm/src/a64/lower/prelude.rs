@@ -3,19 +3,28 @@ use std::collections::HashMap;
 use super::END_OF_TEXT;
 use super::labels::named;
 use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
+use crate::common::Isa;
 
-pub(crate) const PRELUDE: &str = include_str!("../prelude.s");
+const A64: &str = include_str!("../prelude.s");
+const A32: &str = include_str!("../../a32/prelude.s");
 
-pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
+pub(crate) fn text(isa: Isa) -> &'static str {
+    match isa {
+        Isa::A64 => A64,
+        Isa::A32 => A32,
+    }
+}
+
+pub(crate) fn link_prelude(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     let end = Instruction {
         mnemonic: END_OF_TEXT.into(),
         operands: Vec::new(),
     };
-    lasm_asm::prelude::link(items, chunks, referenced_symbols, end)
+    lasm_asm::prelude::link(items, || chunks(isa), referenced_symbols, end)
 }
 
-fn chunks() -> HashMap<String, Vec<Item>> {
-    let items = crate::a64::parser::parse(PRELUDE).expect("the prelude parses");
+fn chunks(isa: Isa) -> HashMap<String, Vec<Item>> {
+    let items = crate::a64::parser::parse_as(text(isa), isa).expect("the prelude parses");
     lasm_asm::prelude::chunks(items).into_iter().collect()
 }
 

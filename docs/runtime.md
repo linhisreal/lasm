@@ -1,11 +1,11 @@
 # Runtime
 
 - Each block is a Luau function keyed by its address, and returns the address to run next.
-- Registers are unsigned 32-bit numbers in Luau locals. x86-64 and AArch64 registers are two words, low first.
+- Registers are unsigned 32-bit numbers in Luau locals. x86-64 and AArch64 registers are two words, low first. AArch32's `rN` is the low word of AArch64's `xN`.
 - A divide that traps raises `lasm: divide error: <dividend> / <divisor>, <signed|unsigned> <bits>-bit quotient`, in hex. An unmasked float exception raises `lasm: floating-point exception: <codes>`, from IE DE ZE OE UE PE.
 - Memory is one 1 MiB `buffer`. Data starts at `0x1000`, code at `0x80000000` (not in memory). Accesses below `0x1000` or past the end trap. x86-64 `.rodata` is read-only.
-- Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64, low 32 bits of `x0` on AArch64.
-- Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. RISC-V programs get `RiscvFloat`, which gives the canonical NaN. AArch64 programs get `ArmFloat`: a NaN result is the first signaling NaN operand quieted, else the first quiet one, else the positive default NaN; `min` and `max` return a NaN operand, and with bit 6 of the control word a number beats a quiet NaN (`fminnm`, `fmaxnm`). Integer vector ops call `Simd` and 64-bit math calls `Int64`.
+- Returning to address 0 exits: `a0` on RISC-V, low 32 bits of `rax` on x86-64, low 32 bits of `x0` on AArch64, `r0` on AArch32.
+- Floats are stored as IEEE bit patterns. Common float ops run inline on doubles and the rest call `Float`. RISC-V programs get `RiscvFloat`, which gives the canonical NaN. AArch64 and AArch32 programs get `ArmFloat`: a NaN result is the first signaling NaN operand quieted, else the first quiet one, else the positive default NaN; `min` and `max` return a NaN operand, and with bit 6 of the control word a number beats a quiet NaN (`fminnm`, `fmaxnm`). Integer vector ops call `Simd` and 64-bit math calls `Int64`.
 - The runtime yields every 10,000 blocks, and a loop runs at most 64 turns per call.
 - Each module carries a `debug` table: the file name, each block's first and last source line, the source text (left out with `--no-comments`) and the text labels. Generated code never reads it; crash dumps do.
 - When a program traps, `Runtime.run` passes a crash dump to `report(text)` if you gave one, then raises a short error that ends with the file, lines and label, such as `(fib.s:32-35, print_u64)`. Set `color` to get it with terminal colors. `maxTurns` stops a program after that many blocks.
@@ -14,16 +14,16 @@
 
 ## Syscalls
 
-On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`. AArch64 uses the RISC-V numbers: the number goes in `x8` and arguments in `x0` to `x3`, then `svc #0`; the result comes back in `x0`.
+On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; the result comes back in `a0`. On x86-64 the number goes in `rax` and arguments in `rdi rsi rdx r10`, then `syscall`; the result comes back in `rax`. AArch64 uses the RISC-V numbers: the number goes in `x8` and arguments in `x0` to `x3`, then `svc #0`; the result comes back in `x0`. AArch32 uses its own Linux numbers: the number goes in `r7` and arguments in `r0` to `r3`, then `svc #0`; the result comes back in `r0`.
 
-| RISC-V, AArch64 | x86-64 | Call | Arguments |
-|---|---|---|---|
-| 64 | 1 | `write` | fd (1 or 2), pointer, length |
-| 93 (and 94 on AArch64) | 60, 231 | `exit` | code |
-| 0x1000 | 0x1000 | `wait` | milliseconds |
-| 0x1001 | 0x1001 | `find` | path pointer, length; returns handle or 0 |
-| 0x1002 | 0x1002 | `getnum` | handle, name pointer, name length, f64 out pointer |
-| 0x1003 | 0x1003 | `setnum` | handle, name pointer, name length, f64 pointer |
-| 0x1004 | 0x1004 | `setvec3` | handle, name pointer, name length, pointer to three f64s |
+| RISC-V, AArch64 | x86-64 | AArch32 | Call | Arguments |
+|---|---|---|---|---|
+| 64 | 1 | 4 | `write` | fd (1 or 2), pointer, length |
+| 93 (and 94 on AArch64) | 60, 231 | 1, 248 | `exit` | code |
+| 0x1000 | 0x1000 | 0x1000 | `wait` | milliseconds |
+| 0x1001 | 0x1001 | 0x1001 | `find` | path pointer, length; returns handle or 0 |
+| 0x1002 | 0x1002 | 0x1002 | `getnum` | handle, name pointer, name length, f64 out pointer |
+| 0x1003 | 0x1003 | 0x1003 | `setnum` | handle, name pointer, name length, f64 pointer |
+| 0x1004 | 0x1004 | 0x1004 | `setvec3` | handle, name pointer, name length, pointer to three f64s |
 
 Paths start from `game`, e.g. `Workspace.LasmPart`.

@@ -272,9 +272,9 @@ impl<'a> Lowerer<'a> {
     /// Writes `words` to `g`; a `w` write clears the high word, and `xzr` drops it.
     pub(crate) fn write(&mut self, g: Gpr, words: &[Value]) {
         let Some(lo) = slot(g) else { return };
-        self.mov(lo, words[0]);
         // A32 registers are one word; their high slots are never read.
         if self.isa == Isa::A32 {
+            self.mov(lo, words[0]);
             return;
         }
         let hi = if g.wide {
@@ -282,6 +282,13 @@ impl<'a> Lowerer<'a> {
         } else {
             ZERO
         };
+        // `lsl x0, x0, #32` moves the low word up before it goes.
+        let hi = if hi == Value::Reg(lo) && words[0] != hi {
+            self.bin(BinOp::Or, hi, ZERO)
+        } else {
+            hi
+        };
+        self.mov(lo, words[0]);
         self.mov(Reg(lo.0 + 1), hi);
     }
 

@@ -79,6 +79,39 @@ const BASES: &[(&str, bool)] = &[
     ("push", false),
     ("pop", false),
     ("mrs", false),
+    ("adr", false),
+    ("clz", false),
+    ("rev", false),
+    ("rev16", false),
+    ("revsh", false),
+    ("rbit", false),
+    ("ubfx", false),
+    ("sbfx", false),
+    ("bfi", false),
+    ("bfc", false),
+    ("uxtb", false),
+    ("uxth", false),
+    ("sxtb", false),
+    ("sxth", false),
+    ("uxtab", false),
+    ("uxtah", false),
+    ("sxtab", false),
+    ("sxtah", false),
+    ("smmul", false),
+    ("smmulr", false),
+    ("smmla", false),
+    ("smmlar", false),
+    ("smmls", false),
+    ("smmlsr", false),
+    ("umaal", false),
+    ("ldrex", false),
+    ("ldrexb", false),
+    ("ldrexh", false),
+    ("ldrexd", false),
+    ("strex", false),
+    ("strexb", false),
+    ("strexh", false),
+    ("strexd", false),
     ("svc", false),
     ("swi", false),
     ("nop", false),
@@ -133,27 +166,9 @@ fn suffix(rest: &str, takes_s: bool) -> Option<(bool, Cond)> {
 pub(crate) fn selects(base: &str) -> bool {
     !matches!(
         base,
-        "b" | "bl"
-            | "bx"
-            | "blx"
-            | "svc"
-            | "swi"
-            | "udf"
-            | "bkpt"
-            | "push"
-            | "pop"
-            | "ldr"
-            | "ldrb"
-            | "ldrh"
-            | "ldrsb"
-            | "ldrsh"
-            | "ldrd"
-            | "str"
-            | "strb"
-            | "strh"
-            | "strd"
-    ) && !base.starts_with("ldm")
-        && !base.starts_with("stm")
+        "b" | "bl" | "bx" | "blx" | "svc" | "swi" | "udf" | "bkpt" | "push" | "pop"
+    ) && !base.starts_with("ld")
+        && !base.starts_with("st")
 }
 
 #[cfg(test)]

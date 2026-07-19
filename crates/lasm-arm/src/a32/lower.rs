@@ -1,4 +1,4 @@
-use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value};
+use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
 use super::decode::{Decoded, decode};
 use super::{skips, writes_pc};
@@ -54,6 +54,10 @@ impl Lowerer<'_> {
     pub(crate) fn a32(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Option<Terminator>> {
         if mnemonic == END_OF_TEXT {
             return Ok(Some(Terminator::EndOfText));
+        }
+        if let ".divu64" | ".divs64" = mnemonic {
+            self.divide64(mnemonic == ".divs64");
+            return Ok(None);
         }
         let plain = mnemonic.trim_end_matches(".w").trim_end_matches(".n");
         if NOTHING.contains(&plain) {
@@ -185,6 +189,71 @@ impl Lowerer<'_> {
             | "strd" => self.transfer(d, ops),
             b if b.starts_with("ldm") || b.starts_with("stm") || b == "push" || b == "pop" => {
                 self.multiple(d, ops)
+            }
+            "clz" | "rev" | "rev16" | "rbit" => {
+                self.bits(d.base, ops)?;
+                Ok(None)
+            }
+            "revsh" => {
+                self.count(ops, &[2])?;
+                let rd = self.reg(ops, 0)?;
+                let x = self.read(self.reg(ops, 1)?)[0];
+                let swapped = self.bin(BinOp::Bswap, x, ZERO);
+                let r = self.bin(BinOp::Sra, swapped, Value::Imm(16));
+                self.write(rd, &[r]);
+                Ok(None)
+            }
+            "ubfx" | "sbfx" | "bfi" | "bfc" => {
+                self.bitfield(d.base, ops)?;
+                Ok(None)
+            }
+            "uxtb" | "uxth" | "sxtb" | "sxth" | "uxtab" | "uxtah" | "sxtab" | "sxtah" => {
+                let add = d.base.len() == 5;
+                let rd = self.reg(ops, 0)?;
+                let (at, base) = if add {
+                    (2, Some(self.reg(ops, 1)?))
+                } else {
+                    (1, None)
+                };
+                let rm = if ops.len() > at {
+                    self.reg(ops, at)?
+                } else {
+                    rd
+                };
+                let x = self.read(rm)[0];
+                let x = match ops.get(at + 1) {
+                    None => x,
+                    Some(Operand::Modifier(Modifier::Shift(Shift::Ror, k @ (0 | 8 | 16 | 24)))) => {
+                        self.shifted(x, Modifier::Shift(Shift::Ror, *k), false, at + 1)?
+                            .0
+                    }
+                    Some(_) => {
+                        return Err(self.error_at(at + 1, "expected `ror #8`, `#16` or `#24`"));
+                    }
+                };
+                self.count(ops, &[at + 1, at + 2])?;
+                let bytes = if d.base.ends_with('b') { 1 } else { 2 };
+                let mut r = self.extend(&[x], bytes, d.base.starts_with('s'), 1)[0];
+                if let Some(base) = base {
+                    let a = self.read(base)[0];
+                    r = self.bin(BinOp::Add, a, r);
+                }
+                self.write(rd, &[r]);
+                Ok(None)
+            }
+            "smmul" | "smmulr" | "smmla" | "smmlar" | "smmls" | "smmlsr" | "umaal" => {
+                self.multiply_high(d, ops)?;
+                Ok(None)
+            }
+            "adr" => {
+                self.count(ops, &[2])?;
+                let rd = self.reg(ops, 0)?;
+                let addr = self.target(ops, 1)?;
+                self.write(rd, &[Value::Imm(addr)]);
+                Ok(None)
+            }
+            "ldrex" | "ldrexb" | "ldrexh" | "ldrexd" | "strex" | "strexb" | "strexh" | "strexd" => {
+                self.exclusive(d, ops)
             }
             "mrs" => {
                 self.count(ops, &[2])?;
@@ -571,6 +640,99 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    // `.divu64` and `.divs64`, for the prelude: r1:r0 / r3:r2, the quotient back in r1:r0 and
+    // the remainder in r3:r2, as `__aeabi_uldivmod` returns them.
+    fn divide64(&mut self, signed: bool) {
+        let r = |n| Value::Reg(xlo(n));
+        let (op, high) = if signed {
+            (WideOp::DivS, self.bin(BinOp::Sra, r(1), Value::Imm(31)))
+        } else {
+            (WideOp::DivU, ZERO)
+        };
+        let out = self.wide(
+            op,
+            vec![r(0), r(1), high, high, r(2), r(3), Value::Imm(64)],
+            4,
+        );
+        for (n, v) in out.into_iter().enumerate() {
+            self.mov(xlo(n as u8), v);
+        }
+    }
+
+    // The high word of a signed product, optionally rounded and with an accumulator; `umaal`
+    // adds two words to an unsigned product.
+    fn multiply_high(&mut self, d: &Decoded, ops: &[Operand]) -> Result<()> {
+        let accumulates = d.base != "smmul" && d.base != "smmulr";
+        self.count(ops, if accumulates { &[4] } else { &[3] })?;
+        if d.base == "umaal" {
+            let (lo, hi) = (self.reg(ops, 0)?, self.reg(ops, 1)?);
+            let a = self.read(self.reg(ops, 2)?)[0];
+            let b = self.read(self.reg(ops, 3)?)[0];
+            let product = [self.bin(BinOp::Mul, a, b), self.bin(BinOp::Mulhu, a, b)];
+            let r = self.add(&product, &[self.read(lo)[0], ZERO]);
+            let r = self.add(&r, &[self.read(hi)[0], ZERO]);
+            self.write(lo, &[r[0]]);
+            self.write(hi, &[r[1]]);
+            return Ok(());
+        }
+        let rd = self.reg(ops, 0)?;
+        let a = self.read(self.reg(ops, 1)?)[0];
+        let b = self.read(self.reg(ops, 2)?)[0];
+        let product = [self.bin(BinOp::Mul, a, b), self.bin(BinOp::Mulh, a, b)];
+        let mut r = product.to_vec();
+        if accumulates {
+            let acc = [ZERO, self.read(self.reg(ops, 3)?)[0]];
+            r = if d.base.starts_with("smmls") {
+                self.sub(&acc, &r)
+            } else {
+                self.add(&acc, &r)
+            };
+        }
+        if d.base.ends_with('r') {
+            r = self.add(&r, &[Value::Imm(0x8000_0000), ZERO]);
+        }
+        self.write(rd, &[r[1]]);
+        Ok(())
+    }
+
+    // One thread, so an exclusive store always succeeds and writes 0 to its status register.
+    fn exclusive(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
+        let store = d.base.starts_with("st");
+        let status = if store { Some(self.reg(ops, 0)?) } else { None };
+        let first = usize::from(store);
+        let size = match d.base.as_bytes()[d.base.len() - 1] {
+            b'b' => 1,
+            b'h' => 2,
+            _ => 4,
+        };
+        let pair = d.base.ends_with('d');
+        let at = first + 1 + usize::from(pair);
+        self.count(ops, &[at + 1])?;
+        let (base, offset, _) = self.a32_address(ops, at)?;
+        let regs: Vec<Gpr> = (first..at)
+            .map(|i| self.reg(ops, i))
+            .collect::<Result<_>>()?;
+        for (k, &g) in regs.iter().enumerate() {
+            let offset = offset + 4 * k as i32;
+            if store {
+                let src = self.read(g)[0];
+                self.push(Op::Store {
+                    src,
+                    base,
+                    offset,
+                    size,
+                });
+            } else {
+                let v = self.load_words(base, offset, size, false, false)[0];
+                self.write(g, &[v]);
+            }
+        }
+        if let Some(status) = status {
+            self.write(status, &[ZERO]);
+        }
+        Ok(None)
+    }
+
     // An index register with its optional shift, as a value.
     fn index(&mut self, g: Gpr, m: Option<Modifier>, at: usize) -> Result<Value> {
         let x = self.read(g)[0];
@@ -586,8 +748,16 @@ impl Lowerer<'_> {
         let Some(Operand::Mem { base, offset, pre }) = ops.get(at) else {
             return Err(self.error_at(at, "expected a memory operand like `[r0, #4]`"));
         };
+        // Data written in .text moves to .rodata, so only a label difference can be added to `pc`.
+        let jumps = matches!(ops.first(), Some(Operand::Reg(g)) if g.n == PC);
         let base_reg = match slot(*base) {
             Some(r) => r,
+            None if jumps || matches!(offset, Offset::Imm(_)) => {
+                return Err(self.error_at(
+                    at,
+                    "load from a label, as in `ldr r0, label`, rather than from `pc`",
+                ));
+            }
             None => self.value_reg(Value::Imm((self.pc & !3).wrapping_add(8))),
         };
         let post_shift = match ops.get(at + 2) {

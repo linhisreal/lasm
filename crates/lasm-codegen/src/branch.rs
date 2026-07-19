@@ -106,6 +106,13 @@ impl Fused {
         };
         Some(test)
     }
+
+    /// Whether `o` puts something else in the compare's temps.
+    pub(crate) fn replaced_by(&self, o: &Op) -> bool {
+        let own = matches!(*o, Op::Bin { op: BinOp::And, dst, a, b: Value::Imm(1) }
+            if Some(dst) == self.bit && a == Value::Reg(self.code));
+        !own && (o.writes().iter()).any(|&w| w == self.code || Some(w) == self.bit)
+    }
 }
 
 pub(crate) fn negate(test: &str) -> String {

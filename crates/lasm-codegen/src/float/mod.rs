@@ -263,13 +263,34 @@ impl Emitter {
             _ => words.iter().all(|v| matches!(v, Value::Reg(_))),
         };
         let named = |slot: &Value| matches!(slot, Value::Reg(r) if self.double_names.contains(&self.double_of(*r)));
-        let need = args.chunks(w).filter(|c| !named(&c[0])).count() + 2;
+        // `x` and `-x` have one low word, which names the local.
+        let clashes = |i: usize| {
+            let (before, now) = (args[..i * w].chunks(w), &args[i * w..(i + 1) * w]);
+            before.into_iter().any(|c| c[0] == now[0] && c != now)
+        };
+        let count = args.len() / w;
+        let clashing = (0..count).filter(|&i| clashes(i)).count();
+        let need = args.chunks(w).filter(|c| !named(&c[0])).count() + clashing + 2;
         if !args.chunks(w).all(usable) || self.double_names.len() + need > MAX_DOUBLES {
             return None;
         }
-        args.chunks(w)
-            .map(|words| self.operand(words, lines))
+        (args.chunks(w).enumerate())
+            .map(|(i, words)| match *words {
+                [Value::Reg(lo), Value::Reg(hi)] if clashes(i) => {
+                    Some(self.second(lo, hi, i, lines))
+                }
+                _ => self.operand(words, lines),
+            })
             .collect()
+    }
+
+    fn second(&mut self, lo: Reg, hi: Reg, place: usize, lines: &mut Vec<String>) -> String {
+        lines.extend(self.settle(&[lo, hi], &[], Leaves::No));
+        let name = format!("{}{}", self.double_of(lo), ["a", "b", "c"][place]);
+        let local = self.local_once(&name);
+        let (lo, hi) = (self.reg(lo), self.reg(hi));
+        lines.push(format!("{local} = f64({lo}, {hi})"));
+        name
     }
 
     pub(crate) fn local_once(&mut self, name: &str) -> String {

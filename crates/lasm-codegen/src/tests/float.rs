@@ -141,6 +141,31 @@ fn conversion_compare_and_min_run_on_doubles() {
 }
 
 #[test]
+fn operands_that_share_only_their_low_word_get_a_local_each() {
+    let r = |n| Value::Reg(Reg(n));
+    let ops = vec![
+        Op::Bin {
+            op: BinOp::Xor,
+            dst: Reg(48),
+            a: r(33),
+            b: Value::Imm(0x8000_0000),
+        },
+        Op::Float {
+            op: FloatOp::Mul,
+            bits: 64,
+            dst: vec![Reg(36), Reg(37)],
+            args: vec![r(32), r(33), r(32), r(48)],
+        },
+    ];
+    let out = emit(&named(48, 48..49, ops), "f.s", &PLAIN)
+        .replace("r[", "s")
+        .replace("]", "");
+    assert!(out.contains("d32 = f64(s32, s33)"), "{out}");
+    assert!(out.contains("d32b = f64(s32, t48)"), "{out}");
+    assert!(out.contains("fx = d32 * d32b"), "{out}");
+}
+
+#[test]
 fn a_temp_reused_after_a_float_compare_is_written_and_tested_as_itself() {
     let r = |n| Value::Reg(Reg(n));
     let odd = |dst, a, b| Op::Bin {

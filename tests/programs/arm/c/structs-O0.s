@@ -7,6 +7,8 @@
 	.eabi_attribute	7, 65	@ Tag_CPU_arch_profile
 	.eabi_attribute	8, 1	@ Tag_ARM_ISA_use
 	.eabi_attribute	9, 2	@ Tag_THUMB_ISA_use
+	.fpu	neon-vfpv4
+	.eabi_attribute	36, 1	@ Tag_FP_HP_extension
 	.eabi_attribute	42, 1	@ Tag_MPextension_use
 	.eabi_attribute	44, 2	@ Tag_DIV_use
 	.eabi_attribute	34, 1	@ Tag_CPU_unaligned_access
@@ -19,6 +21,7 @@
 	.eabi_attribute	23, 3	@ Tag_ABI_FP_number_model
 	.eabi_attribute	24, 1	@ Tag_ABI_align_needed
 	.eabi_attribute	25, 1	@ Tag_ABI_align_preserved
+	.eabi_attribute	28, 1	@ Tag_ABI_VFP_args
 	.eabi_attribute	38, 1	@ Tag_ABI_FP_16bit_format
 	.eabi_attribute	18, 4	@ Tag_ABI_PCS_wchar_t
 	.eabi_attribute	26, 2	@ Tag_ABI_enum_size
@@ -41,21 +44,19 @@ main:
 .LPC0_1:
 	add	r0, pc, r0
 	add	r1, r0, #32
+	vld1.32	{d16, d17}, [r1]!
 	sub	r0, r11, #32
 	str	r0, [sp]                        @ 4-byte Spill
-	ldm	r1!, {r2, r3, r12, lr}
-	stm	r0!, {r2, r3, r12, lr}
-	ldm	r1, {r2, r3, r12, lr}
-	stm	r0, {r2, r3, r12, lr}
+	vst1.64	{d16, d17}, [r0]!
+	vld1.32	{d16, d17}, [r1]
+	vst1.64	{d16, d17}, [r0]
 	ldr	r1, [r11, #-32]
 	ldr	r2, [r11, #-28]
 	add	r0, sp, #40
 	bl	swap
 	ldr	r1, [sp]                        @ 4-byte Reload
-	ldr	r0, [sp, #40]
-	ldr	r2, [sp, #44]
-	str	r2, [r11, #-28]
-	str	r0, [r11, #-32]
+	vldr	d16, [sp, #40]
+	vstr	d16, [r11, #-32]
 	mov	r0, #32
 	str	r0, [sp, #36]
 	ldr	r2, [sp, #36]

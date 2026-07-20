@@ -57,6 +57,7 @@ fn programs_produce_expected_output() {
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
         ("tests/programs/arm", "armv7"),
+        ("tests/programs/arm/c", "armv7"),
     ]
     .into_iter()
     .flat_map(|(dir, arch)| {
@@ -457,6 +458,8 @@ fn output_is_deterministic() {
         ("tests/programs/riscv/c", "riscv"),
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
+        ("tests/programs/arm", "armv7"),
+        ("tests/programs/arm/c", "armv7"),
     ] {
         for entry in fs::read_dir(root.join(sub)).unwrap() {
             let input = entry.unwrap().path();
@@ -561,6 +564,7 @@ fn debug_crash_names_exact_line() {
         ("x86_64", "x86-64"),
         ("riscv", "riscv"),
         ("aarch64", "aarch64"),
+        ("arm", "armv7"),
     ] {
         for entry in fs::read_dir(root().join("tests/crashes").join(dir)).unwrap() {
             let path = entry.unwrap().path();

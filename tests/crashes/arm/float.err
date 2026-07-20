@@ -1,0 +1,32 @@
+✕ float.s crashed  armv7 · debug build
+
+error: 4-byte read at 0x00000007, below the start of data
+  --> line 8, in main
+
+     7 │ vmul.f64 d0, d0, d0
+  ▶  8 │ ldr r0, [r3, #8]
+     9 │ bx lr
+
+cause
+  address = 0x000008 + r3
+
+      0x00000008     offset
+    + 0xffffffff     r3 (set on line 5)
+    ────────────
+      0x00000007     the low 32 bits; 3 KiB below the start of data
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000
+                   ^ data            ^ stack
+
+backtrace
+  main      crashed at line 8
+
+registers (nonzero)
+  r3  0xffffffff      4th argument
+  sp  0x100000        stack
+
+float registers
+  d0  6.25
+  d1  0xbf400000 0x00000000
+  d2  0x00000003 0x00000003
+  d3  0x00000003 0x00000003

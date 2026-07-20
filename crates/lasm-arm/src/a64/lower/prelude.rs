@@ -20,10 +20,12 @@ pub(crate) fn link_prelude(items: Vec<Item>, isa: Isa) -> Vec<Item> {
         mnemonic: END_OF_TEXT.into(),
         operands: Vec::new(),
     };
-    lasm_asm::prelude::link(items, || chunks(isa), referenced_symbols, end)
+    let soft = isa == Isa::A32 && crate::a32::passes_floats_in_core(&items);
+    lasm_asm::prelude::link(items, || chunks(isa, soft), referenced_symbols, end)
 }
 
-fn chunks(isa: Isa) -> HashMap<String, Vec<Item>> {
+// `name.soft` replaces `name` for programs that pass floats in core registers.
+fn chunks(isa: Isa, soft: bool) -> HashMap<String, Vec<Item>> {
     let mut items = crate::a64::parser::parse_as(text(isa), isa).expect("the prelude parses");
     for item in &mut items {
         if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind
@@ -32,7 +34,22 @@ fn chunks(isa: Isa) -> HashMap<String, Vec<Item>> {
             *mnemonic = format!(".{internal}");
         }
     }
-    lasm_asm::prelude::chunks(items).into_iter().collect()
+    let mut chunks = lasm_asm::prelude::chunks(items);
+    chunks.sort_by_key(|(name, _)| name.ends_with(".soft"));
+    let mut map = HashMap::new();
+    for (name, mut chunk) in chunks {
+        match name.strip_suffix(".soft") {
+            Some(_) if !soft => {}
+            Some(base) => {
+                chunk[0].kind = ItemKind::Label(base.into());
+                map.insert(base.into(), chunk);
+            }
+            None => {
+                map.insert(name, chunk);
+            }
+        }
+    }
+    map
 }
 
 fn referenced_symbols(item: &Item) -> Vec<&String> {

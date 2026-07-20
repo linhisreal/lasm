@@ -42,6 +42,12 @@ for src in *.c; do
         { [ -n "$exit_line" ] && echo "$exit_line"; cat "$out.tmp"; } > "$out"
         rm "$out.tmp"
     done
+    if [ "$name" = floats ]; then
+        for opt in O1 Os; do
+            clang $target -mfloat-abi=soft -S "-$opt" -ffreestanding -fno-builtin $flags \
+                -o "$name-soft-$opt.s" "$src"
+        done
+    fi
     clang $target -O1 -ffreestanding -nostdlib -static -fuse-ld=lld -fno-builtin $flags \
         -o "$native/$name" -Wl,-e,start "$native/helpers.s" -x c - <<C
 #include "$PWD/$src"
@@ -84,6 +90,62 @@ void __aeabi_memclr4(void *d, unsigned n) { ref_fill(d, 0, n); }
 void __aeabi_memclr8(void *d, unsigned n) { ref_fill(d, 0, n); }
 void *memcpy(void *d, const void *s, unsigned n) { ref_copy(d, s, n); return d; }
 void *memset(void *d, int c, unsigned n) { ref_fill(d, c, n); return d; }
+#define BASE __attribute__((pcs("aapcs")))
+BASE double __aeabi_ul2d(u64 x) { return (unsigned)(x >> 32) * 4294967296.0 + (unsigned)x; }
+BASE double __aeabi_l2d(long long x) { return (int)(x >> 32) * 4294967296.0 + (unsigned)x; }
+BASE float __aeabi_ul2f(u64 x)
+{
+    if (x >> 53)
+        x = x >> 11 << 11 | (u64)((x & 2047) != 0) << 11;
+    return (float)__aeabi_ul2d(x);
+}
+BASE float __aeabi_l2f(long long x)
+{
+    return x < 0 ? -__aeabi_ul2f(-(u64)x) : __aeabi_ul2f(x);
+}
+BASE u64 __aeabi_d2ulz(double x)
+{
+    if (!(x > 0))
+        return 0;
+    if (x >= 18446744073709551616.0)
+        return ~0ULL;
+    unsigned hi = (unsigned)(x / 4294967296.0);
+    return (u64)hi << 32 | (unsigned)(x - hi * 4294967296.0);
+}
+BASE long long __aeabi_d2lz(double x)
+{
+    if (x >= 9223372036854775808.0)
+        return 0x7FFFFFFFFFFFFFFFLL;
+    if (x <= -9223372036854775808.0)
+        return -0x7FFFFFFFFFFFFFFFLL - 1;
+    return x < 0 ? -(long long)__aeabi_d2ulz(-x) : (long long)__aeabi_d2ulz(x);
+}
+BASE long long __aeabi_f2lz(float x) { return __aeabi_d2lz(x); }
+BASE u64 __aeabi_f2ulz(float x) { return __aeabi_d2ulz(x); }
+double trunc(double x)
+{
+    if (!(__builtin_fabs(x) < 4503599627370496.0))
+        return x;
+    return __builtin_copysign((double)(long long)x, x);
+}
+double floor(double x) { double t = trunc(x); return t > x ? t - 1 : t; }
+double ceil(double x) { double t = trunc(x); return t < x ? __builtin_copysign(t + 1, x) : t; }
+double round(double x)
+{
+    double t = trunc(x), left = __builtin_fabs(x - t);
+    return left >= 0.5 ? t + __builtin_copysign(1, x) : t;
+}
+double rint(double x)
+{
+    double big = __builtin_copysign(4503599627370496.0, x);
+    volatile double y = x + big;
+    return __builtin_fabs(x) < 4503599627370496.0 ? __builtin_copysign(y - big, x) : x;
+}
+float floorf(float x) { return (float)floor(x); }
+long long llround(double x) { return (long long)round(x); }
+double fmin(double a, double b) { return a != a ? b : b != b ? a : a < b ? a : b; }
+double fmax(double a, double b) { return a != a ? b : b != b ? a : a > b ? a : b; }
+float fminf(float a, float b) { return (float)fmin(a, b); }
 void start(void) { long code = main(); sys3(1, code, 0, 0); }
 C
     qemu-arm "$native/$name" > "$name.out" || true

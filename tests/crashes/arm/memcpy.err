@@ -1,0 +1,30 @@
+✕ memcpy.s crashed  armv7 · debug build
+
+error: 4-byte write at 0x00200000, past the end of memory (0x00100000)
+  --> memcpy (prelude), called from line 6, in main
+
+     5 │ mov r2, #8
+  ▶  6 │ bl memcpy
+     7 │ mov r0, #0
+
+cause
+  address = r3 = 0x200000, 1 MiB past the end of memory
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x200000
+                   ^ data            ^ stack         ^ here
+
+backtrace
+  main
+  └─ memcpy(0x200000)   line 6   crashed
+
+registers (nonzero)
+  r0   0x200000             return value / 1st argument
+  r1   0x1004       src+4   2nd argument
+  r2   0x8          8       3rd argument
+  r3   0x200000             4th argument
+  r12  0x1          1
+  r14  0x80000014           return address
+  sp   0xffff8              stack
+
+stack
+  sp+0  … 2 zero words

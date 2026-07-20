@@ -1,5 +1,4 @@
 // exit: 0
-// flags: -mfloat-abi=soft
 #include "sys.h"
 
 struct point {

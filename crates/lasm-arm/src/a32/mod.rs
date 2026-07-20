@@ -5,13 +5,14 @@
 
 mod decode;
 mod lower;
+mod vfp;
 
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::{Arg, Item, ItemKind};
 use lasm_ir::{Slot, SlotKind};
 
 use crate::a64::lower::data::DIALECT;
-use crate::a64::lower::{FIRST_TEMP, LAST_TEMP, NZCV};
+use crate::a64::lower::{FIRST_TEMP, LAST_TEMP, NZCV, VECTORS};
 use crate::a64::parser::{self, Instruction, Operand, PC};
 use crate::common::Isa;
 use decode::{Decoded, decode};
@@ -108,6 +109,31 @@ fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
     out
 }
 
+/// Whether floats go in core registers: the build attribute says so, or no VFP register is used.
+pub(crate) fn passes_floats_in_core(items: &[parser::Item]) -> bool {
+    let mut attributes = false;
+    let mut vector = false;
+    for item in items {
+        match &item.kind {
+            ItemKind::Directive { name, args } if name == ".eabi_attribute" => {
+                attributes = true;
+                if let [Arg::Expr(tag), Arg::Expr(value)] = args.as_slice()
+                    && (tag.offset == 28 || tag.sym.as_deref() == Some("Tag_ABI_VFP_args"))
+                    && value.offset == 1
+                {
+                    return false;
+                }
+            }
+            ItemKind::Instr(instr) => {
+                vector |= (instr.operands.iter())
+                    .any(|o| matches!(o, Operand::Vector(_) | Operand::List(_)));
+            }
+            _ => {}
+        }
+    }
+    attributes || !vector
+}
+
 /// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.
 pub fn ignored_directives(src: &str) -> usize {
     parser::parse_as(src, Isa::A32).map_or(0, |items| crate::a64::lower::ignored(&items))
@@ -172,6 +198,10 @@ pub(crate) fn slots() -> Vec<Slot> {
         };
         slots[2 * n as usize + 1].name = format!("r{n}_hi");
     }
+    for w in 0..FIRST_TEMP - VECTORS {
+        slots[(VECTORS + w) as usize].name = format!("d{}_{}", w / 2, w % 2);
+    }
+    slots[vfp::FPSCR as usize].name = "fpscr".into();
     debug_assert_eq!(slots[NZCV as usize].name, "n");
     debug_assert_eq!(slots[FIRST_TEMP as usize].kind, SlotKind::Temp);
     debug_assert_eq!(slots.len(), LAST_TEMP as usize + 1);

@@ -587,13 +587,22 @@ fn exclusive(code: u32) -> Option<String> {
     let width = ["b", "h", "", ""][size as usize];
     let n = base(bits(code, 5, 5), true);
     let (s, t) = (bits(code, 16, 5), reg(bits(code, 0, 5), size == 3));
+    let order = match (bits(code, 22, 1), bits(code, 15, 1)) {
+        (0, 0) => "",
+        (1, 0) => "a",
+        (0, _) => "l",
+        _ => "al",
+    };
+    if code & 0xBFA0_7C00 == 0x0820_7C00 {
+        let first = bits(code, 0, 5);
+        if s % 2 == 1 || first % 2 == 1 {
+            return None;
+        }
+        let name = |n| reg(n, size == 1);
+        let (s, u, t, v) = (name(s), name(s + 1), name(first), name(first + 1));
+        return Some(format!("casp{order} {s}, {u}, {t}, {v}, [{n}]"));
+    }
     if code & 0x3FA0_7C00 == 0x08A0_7C00 {
-        let order = match (bits(code, 22, 1), bits(code, 15, 1)) {
-            (0, 0) => "",
-            (1, 0) => "a",
-            (0, _) => "l",
-            _ => "al",
-        };
         return Some(format!(
             "cas{order}{width} {}, {t}, [{n}]",
             reg(s, size == 3)

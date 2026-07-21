@@ -1042,7 +1042,32 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				return nil
 			end
 		elseif paired and size < 2 then
-			return nil
+			-- `casp`
+			if u ~= 31 or s % 2 == 1 or t % 2 == 1 then
+				return nil
+			end
+			local width = 2 + size
+			local each = 2 ^ width
+			local load, store = ArmState.loader(cpu, each, false), ArmState.storer(cpu, each)
+			local from, from2, into, into2 = source(s), source(s + 1), source(t), source(t + 1)
+			local result, result2 = target(s), target(s + 1)
+			return function()
+				local base = r[n]
+				local lo, hi = load(base, 0)
+				local lo2, hi2 = load(base, each)
+				local elo, ehi = extended(width, r[from], r[from + 1])
+				local elo2, ehi2 = extended(width, r[from2], r[from2 + 1])
+				if lo == elo and hi == ehi and lo2 == elo2 and hi2 == ehi2 then
+					store(base, 0, r[into], r[into + 1])
+					store(base, each, r[into2], r[into2 + 1])
+				else
+					store(base, 0, lo, hi)
+					store(base, each, lo2, hi2)
+				end
+				r[result], r[result + 1] = lo, hi
+				r[result2], r[result2 + 1] = lo2, hi2
+				return nil
+			end
 		end
 		local first = mover(0, size, if loads then 1 else 0, t)
 		local second = if paired then mover(0, size, if loads then 1 else 0, u) else nil

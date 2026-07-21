@@ -432,6 +432,7 @@ fn programs() {
                     | "status"
                     | "half"
                     | "bf16"
+                    | "casp"
                     | "heap"
                     | "memory_tags"
                     | "syscall_pointers"
@@ -1101,4 +1102,14 @@ fn only_what_a_program_signs_is_checked() {
     assert_eq!(checks(body), ["x30"]);
     let body = "pacda x2, x3\n ldr x0, [x1]\n ldr x0, [x1, #8]\n ldr x4, [sp, #8]";
     assert_eq!(checks(body), ["x1", "x1", "x30"]);
+}
+
+#[test]
+fn casp_wants_register_pairs() {
+    let build = |ops: &str| super::compile(&format!("main:\n    casp {ops}, [x5]\n    ret\n"));
+    assert!(build("x0, x1, x2, x3").is_ok());
+    for ops in ["x1, x2, x2, x3", "x0, x2, x2, x3", "x0, x1, w2, w3"] {
+        let problem = build(ops).unwrap_err();
+        assert!(problem.message.contains("two pairs"), "{}", problem.message);
+    }
 }

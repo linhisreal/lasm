@@ -36,16 +36,20 @@ for src in *.c; do
     name=${src%.c}
     exit_line=$(head -n 1 "$src" | sed -n 's|^// exit: |# exit: |p')
     flags=$(sed -n 's|^// flags: ||p' "$src")
+    emit() {
+        clang $target -S -ffreestanding -fno-builtin $flags -o "$1.tmp" "$src" $2
+        { [ -n "$exit_line" ] && echo "$exit_line"; cat "$1.tmp"; } > "$1"
+        rm "$1.tmp"
+    }
     for opt in O0 O1 O2 O3 Os; do
-        out="$name-$opt.s"
-        clang $target -S "-$opt" -ffreestanding -fno-builtin $flags -o "$out.tmp" "$src"
-        { [ -n "$exit_line" ] && echo "$exit_line"; cat "$out.tmp"; } > "$out"
-        rm "$out.tmp"
+        emit "$name-$opt.s" "-$opt"
+    done
+    for opt in O0 O2 Os; do
+        emit "$name-thumb-$opt.s" "-$opt -mthumb -fomit-frame-pointer"
     done
     if [ "$name" = floats ]; then
         for opt in O1 Os; do
-            clang $target -mfloat-abi=soft -S "-$opt" -ffreestanding -fno-builtin $flags \
-                -o "$name-soft-$opt.s" "$src"
+            emit "$name-soft-$opt.s" "-$opt -mfloat-abi=soft"
         done
     fi
     clang $target -O1 -ffreestanding -nostdlib -static -fuse-ld=lld -fno-builtin $flags \

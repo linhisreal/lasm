@@ -368,7 +368,6 @@ const SKIPPED: &[&str] = &[
     "arm",
     "thumb",
     "thumb_func",
-    "code",
     "fpu",
     "fnstart",
     "fnend",
@@ -592,6 +591,15 @@ impl Parser<'_> {
                     if self.peek().tok == Tok::Shr {
                         self.pos += 1;
                         expr.shift = self.factor()? as u32;
+                        return Ok(expr);
+                    }
+                    // Thumb's branch tables hold distances in halfwords.
+                    if self.peek().tok == Tok::Slash
+                        && matches!(self.peek_at(1), Some(Tok::Int(2)))
+                        && expr.minus.is_some()
+                    {
+                        self.pos += 2;
+                        expr.shift = 1;
                         return Ok(expr);
                     }
                 }

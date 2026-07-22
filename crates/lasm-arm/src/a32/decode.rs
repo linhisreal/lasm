@@ -48,6 +48,10 @@ const BASES: &[(&str, bool)] = &[
     ("bl", false),
     ("bx", false),
     ("blx", false),
+    ("cbz", false),
+    ("cbnz", false),
+    ("tbb", false),
+    ("tbh", false),
     ("ldr", false),
     ("ldrb", false),
     ("ldrh", false),
@@ -185,6 +189,16 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
         .strip_suffix(".w")
         .or_else(|| mnemonic.strip_suffix(".n"))
         .unwrap_or(mnemonic);
+    // Thumb's 12-bit immediate forms do what `add` and `sub` do.
+    for (wide, base) in [("addw", "add"), ("subw", "sub")] {
+        if let Some(cond) = name.strip_prefix(wide).and_then(|r| suffix(r, false)) {
+            return Some(Decoded {
+                base,
+                s: false,
+                cond: cond.1,
+            });
+        }
+    }
     let mut best: Option<Decoded> = None;
     for &(base, takes_s) in BASES {
         let Some(rest) = name.strip_prefix(base) else {
@@ -225,7 +239,7 @@ fn suffix(rest: &str, takes_s: bool) -> Option<(bool, Cond)> {
 pub(crate) fn selects(base: &str) -> bool {
     !matches!(
         base,
-        "b" | "bl" | "bx" | "blx" | "svc" | "swi" | "udf" | "bkpt" | "push" | "pop"
+        "b" | "bl" | "bx" | "blx" | "tbb" | "tbh" | "svc" | "swi" | "udf" | "bkpt" | "push" | "pop"
     ) && !base.starts_with("ld")
         && !base.starts_with("st")
         && !base.starts_with("vld")

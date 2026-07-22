@@ -1,3 +1,4 @@
+# exit: 0
 	.text
 	.syntax unified
 	.eabi_attribute	67, "2.09"	@ Tag_conformance

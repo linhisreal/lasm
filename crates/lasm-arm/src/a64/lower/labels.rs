@@ -73,6 +73,10 @@ pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>, isa: Isa) -
             ItemKind::Label(_) => {}
         }
     }
+    // The low bit of an A32 code address says the code is Thumb.
+    if isa == Isa::A32 {
+        taken.iter_mut().for_each(|at| *at &= !1);
+    }
     taken.retain(|&at| at >= TEXT_BASE);
     taken.sort_unstable();
     taken.dedup();

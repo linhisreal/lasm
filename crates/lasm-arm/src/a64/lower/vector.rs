@@ -5,12 +5,14 @@ use lasm_ir::{BinOp, Diagnostic, Op, Reg, Value};
 
 use super::VECTORS;
 use super::ops::{Lowerer, Words, ZERO};
-use crate::a64::parser::{Form, Operand, Vreg};
+use crate::a64::parser::{Form, Operand, UPPER, Vreg};
+use crate::common::Isa;
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
 pub(crate) fn word(v: Vreg, w: u8) -> Reg {
-    Reg(VECTORS + 4 * v.n + w)
+    let upper = if v.n & UPPER != 0 { 2 } else { 0 };
+    Reg(VECTORS + 4 * (v.n & !UPPER) + upper + w)
 }
 
 impl Lowerer<'_> {
@@ -95,7 +97,8 @@ impl Lowerer<'_> {
         let bytes = v.bytes() as u32;
         let (start, keep_rest) = match v.form {
             Form::Element(lane, index) => (lane as u32 * index as u32, true),
-            _ => (0, false),
+            // An A32 `d` register is half of a `q`, and writing one keeps the other.
+            _ => (0, self.isa == Isa::A32),
         };
         if bytes < 4 {
             let at = word(v, (start / 4) as u8);

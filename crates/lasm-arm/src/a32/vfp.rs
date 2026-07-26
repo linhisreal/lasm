@@ -1,14 +1,14 @@
 //! VFP on `s` and `d` registers. They share A64's vector slots: `sN` is word N of the bank and
 //! `dN` words 2N and 2N+1, so a write never touches a neighbour.
 
-use lasm_ir::{Access, BinOp, Diagnostic, FloatOp, Op, Reg, Value};
+use lasm_ir::{BinOp, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::decode::Decoded;
 use crate::a64::lower::NZCV;
 use crate::a64::lower::float::{AWAY, DOWN, NUMBER, UP, ZERO_WARD};
 use crate::a64::lower::ops::{Lowerer, Words, ZERO};
 use crate::a64::lower::xlo;
-use crate::a64::parser::{Form, Offset, Operand, Vreg};
+use crate::a64::parser::{Form, Operand, Vreg};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
@@ -53,12 +53,12 @@ impl Lowerer<'_> {
             "vpush" | "vpop" | "vldm" | "vldmia" | "vldmdb" | "vstm" | "vstmia" | "vstmdb" => {
                 return self.vfp_multiple(d.base, ops);
             }
-            "vld1" | "vst1" => return self.vfp_list(d.base == "vld1", ops),
             "vand" | "vorr" | "veor" | "vbic" | "vorn" | "vmvn" => {
-                return self.vfp_logic(d.base, ops);
+                return self.vfp_logic(d.base, &types, ops);
             }
             "vmrs" | "vmsr" => return self.vfp_status(d.base, ops),
             "vmov" => return self.vfp_move(&types, ops),
+            _ if self.is_neon(d, &types, ops) => return self.vneon(d, &types, ops),
             "vcvt" | "vcvtr" | "vcvta" | "vcvtn" | "vcvtp" | "vcvtm" => {
                 return self.vfp_convert(d.base, &types, ops);
             }
@@ -163,7 +163,6 @@ impl Lowerer<'_> {
     fn vfp_register(&self, ops: &[Operand], i: usize, bits: u8) -> Result<Vreg> {
         match ops.get(i) {
             Some(Operand::Vector(v)) if v.bytes() * 8 == bits => Ok(*v),
-            Some(Operand::Vector(_)) => Err(self.error("NEON vectors are not supported yet")),
             _ => {
                 let kind = if bits == 64 { "a `d`" } else { "an `s`" };
                 Err(self.error_at(i, format!("expected {kind} register")))
@@ -192,15 +191,7 @@ impl Lowerer<'_> {
                     self.replicate(&lane, lane.len() as u8 * 4, bytes)
                 }
                 ([kind], Operand::Imm(n)) if bytes >= 8 => {
-                    let lane = match *kind {
-                        "i8" => 1,
-                        "i16" => 2,
-                        "i32" => 4,
-                        "i64" => 8,
-                        _ => return Err(self.error("expected `.i8`, `.i16`, `.i32` or `.i64`")),
-                    };
-                    let value = self.imm(*n, lane == 8);
-                    self.replicate(&value, lane, bytes)
+                    self.vector_immediate(kind, *n, bytes)?
                 }
                 _ => return Err(self.error_at(1, "expected a floating-point immediate")),
             };
@@ -410,38 +401,24 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `vld1.32 {d16, d17}, [r1]!`: whole registers, whatever the lane size.
-    fn vfp_list(&mut self, load: bool, ops: &[Operand]) -> Result<()> {
-        self.count(ops, &[2, 3])?;
-        let (Some(Operand::List(regs)), Some(Operand::Mem { base, offset, pre })) =
-            (ops.first(), ops.get(1))
-        else {
-            return Err(self.error("expected a register list and an address"));
+    /// `n` in every lane of `kind`, across `bytes` bytes.
+    fn vector_immediate(&mut self, kind: &str, n: i64, bytes: u8) -> Result<Words> {
+        let lane = match kind {
+            "i8" => 1,
+            "i16" => 2,
+            "i32" => 4,
+            "i64" => 8,
+            _ => return Err(self.error("expected `.i8`, `.i16`, `.i32` or `.i64`")),
         };
-        let base_reg = match (crate::a64::lower::ops::slot(*base), offset) {
-            (Some(r), Offset::Imm(0)) => r,
-            _ => return Err(self.error_at(1, "expected an address such as `[r0]`")),
-        };
-        let bytes: u32 = regs.iter().map(|v| v.bytes() as u32).sum();
-        let step = match ops.get(2) {
-            Some(Operand::Reg(g)) => Some(self.read(*g)[0]),
-            Some(_) => return Err(self.error_at(2, "expected a register")),
-            None => pre.then_some(Value::Imm(bytes)),
-        };
-        self.access = Some(Access {
-            base: Some(base_reg),
-            index: None,
-            offset: 0,
-        });
-        self.move_words(load, regs, base_reg, 0);
-        if let Some(step) = step {
-            let new = self.bin(BinOp::Add, Value::Reg(base_reg), step);
-            self.write(*base, &[new]);
-        }
-        Ok(())
+        let value = self.imm(n, lane == 8);
+        Ok(self.replicate(&value, lane, bytes))
     }
 
-    fn vfp_logic(&mut self, base: &str, ops: &[Operand]) -> Result<()> {
+    fn vfp_logic(&mut self, base: &str, types: &[&str], ops: &[Operand]) -> Result<()> {
+        let (ops, immediate) = match ops {
+            [regs @ .., Operand::Imm(n)] if !regs.is_empty() => (regs, Some(*n)),
+            _ => (ops, None),
+        };
         let mut regs = Vec::new();
         for (i, op) in ops.iter().enumerate() {
             match op {
@@ -450,16 +427,21 @@ impl Lowerer<'_> {
             }
         }
         let (dst, a, b) = match (base, regs.as_slice()) {
-            ("vmvn", &[d, m]) => (d, m, m),
+            (_, &[d]) if immediate.is_some() => (d, d, d),
+            ("vmvn", &[d, m]) if immediate.is_none() => (d, m, m),
             ("vmvn", _) => return Err(self.error("`vmvn` takes 2 operands")),
+            (_, &[d, m]) if immediate.is_some() => (d, m, m),
             (_, &[d, m]) => (d, d, m),
-            (_, &[d, n, m]) => (d, n, m),
+            (_, &[d, n, m]) if immediate.is_none() => (d, n, m),
             _ => return Err(self.error(format!("`{base}` takes 2 or 3 operands"))),
         };
         if a.bytes() != dst.bytes() || b.bytes() != dst.bytes() {
             return Err(self.error("the registers must be the same size"));
         }
         let (a, mut b) = (self.read_vector(a), self.read_vector(b));
+        if let Some(n) = immediate {
+            b = self.vector_immediate(types.first().unwrap_or(&""), n, dst.bytes())?;
+        }
         if matches!(base, "vbic" | "vorn" | "vmvn") {
             b = self.not(&b);
         }
@@ -474,7 +456,7 @@ impl Lowerer<'_> {
     }
 
     /// Loads or stores `regs` one after another from `base + offset`.
-    fn move_words(&mut self, load: bool, regs: &[Vreg], base: Reg, offset: i32) {
+    pub(crate) fn move_words(&mut self, load: bool, regs: &[Vreg], base: Reg, offset: i32) {
         let mut at = offset;
         let mut loaded = Vec::new();
         for &v in regs {

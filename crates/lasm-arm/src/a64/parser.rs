@@ -118,6 +118,9 @@ pub struct Vreg {
     pub form: Form,
 }
 
+/// Set in `Vreg::n` for the upper half of a register, an odd A32 `dN` split into lanes.
+pub(crate) const UPPER: u8 = 0x80;
+
 impl Vreg {
     /// The bytes the form covers.
     pub fn bytes(self) -> u8 {
@@ -149,6 +152,8 @@ pub enum Operand {
     List(Vec<Vreg>),
     /// A32's `d0[1]`: a lane whose size the mnemonic gives.
     Lane(Vreg, u8),
+    /// A32's `{d0[1], d1[1]}`, or `{d0[], d1[]}` for every lane.
+    LaneList(Vec<Vreg>, Option<u8>),
     /// An A32 register list such as `{r4-r7, lr}`, in register order.
     Regs(Vec<Gpr>),
     /// An A32 base register with `!`, which `ldm` and `stm` update.
@@ -739,8 +744,26 @@ impl Parser<'_> {
     // `{d8-d11, d14}`.
     fn a32_vector_list(&mut self) -> Result<Operand, Diagnostic> {
         let mut regs = Vec::new();
+        let mut lanes: Option<Option<u8>> = None;
         loop {
             let first = self.a32_vector_next()?;
+            if self.peek().tok == Tok::LBracket {
+                self.pos += 1;
+                let index = match self.peek().tok {
+                    Tok::Int(index @ 0..8) => {
+                        self.pos += 1;
+                        Some(index as u8)
+                    }
+                    _ => None,
+                };
+                self.expect(Tok::RBracket, "a lane index and `]`")?;
+                if lanes.unwrap_or(index) != index || lanes.is_none() && !regs.is_empty() {
+                    return Err(self.error("every register must name the same lane"));
+                }
+                lanes = Some(index);
+            } else if lanes.is_some() {
+                return Err(self.error("every register must name the same lane"));
+            }
             regs.push(first);
             if self.peek().tok == Tok::Minus {
                 self.pos += 1;
@@ -759,7 +782,12 @@ impl Parser<'_> {
             }
             match self.next().tok {
                 Tok::Comma => {}
-                Tok::RBrace => return Ok(Operand::List(regs)),
+                Tok::RBrace => {
+                    return Ok(match lanes {
+                        Some(index) => Operand::LaneList(regs, index),
+                        None => Operand::List(regs),
+                    });
+                }
                 _ => {
                     self.pos -= 1;
                     return Err(self.error("expected `,` or `}`"));

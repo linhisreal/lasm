@@ -82,8 +82,6 @@ const BASES: &[(&str, bool)] = &[
     ("stmfd", false),
     ("push", false),
     ("pop", false),
-    ("vld1", false),
-    ("vst1", false),
     ("vand", false),
     ("vorr", false),
     ("veor", false),
@@ -162,6 +160,24 @@ const BASES: &[(&str, bool)] = &[
     ("smmls", false),
     ("smmlsr", false),
     ("umaal", false),
+    ("smulbb", false),
+    ("smulbt", false),
+    ("smultb", false),
+    ("smultt", false),
+    ("smlabb", false),
+    ("smlabt", false),
+    ("smlatb", false),
+    ("smlatt", false),
+    ("smlalbb", false),
+    ("smlalbt", false),
+    ("smlaltb", false),
+    ("smlaltt", false),
+    ("smulwb", false),
+    ("smulwt", false),
+    ("smlawb", false),
+    ("smlawt", false),
+    ("ssat", false),
+    ("usat", false),
     ("ldrex", false),
     ("ldrexb", false),
     ("ldrexh", false),
@@ -200,7 +216,8 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
         }
     }
     let mut best: Option<Decoded> = None;
-    for &(base, takes_s) in BASES {
+    let neon = super::neon::BASES.iter().map(|&base| (base, false));
+    for (base, takes_s) in BASES.iter().copied().chain(neon) {
         let Some(rest) = name.strip_prefix(base) else {
             continue;
         };

@@ -18,6 +18,8 @@ pub(crate) const NO_INEXACT: u32 = 32;
 const SIGNALING: u32 = 16;
 /// `ArmFloat`'s min and max let a number beat a quiet NaN with this bit.
 pub(crate) const NUMBER: u32 = 64;
+// AArch32 NEON: denormals are zero, by a result's size before rounding, and NaNs are the default.
+pub(crate) const NEON: u32 = 0x400C;
 
 /// 2^63 as a float of `bits` bits, in words.
 fn two_63(bits: u8) -> Words {
@@ -283,7 +285,9 @@ impl Lowerer<'_> {
             _ => bits as usize / 32,
         };
         let mut dst: Vec<_> = (0..results).map(|_| self.temp()).collect();
-        if let Some(word) = control {
+        if self.float_mode != 0 && !matches!(op, FloatOp::FromInt | FloatOp::Truncate) {
+            args.push(Value::Imm(control.unwrap_or(0) | self.float_mode));
+        } else if let Some(word) = control {
             args.push(Value::Imm(word));
             dst.push(self.temp());
         }

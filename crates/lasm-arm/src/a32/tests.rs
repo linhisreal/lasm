@@ -50,11 +50,15 @@ fn programs() {
             .map_or(0, |c| c.trim().parse().unwrap());
         match run(&src) {
             Ok(run) if String::from_utf8_lossy(&run.out) == expected && run.exit == exit => {}
-            Ok(run) => failures.push(format!(
-                "{stem}: printed {:?} and exited {}, expected {expected:?} and {exit}",
-                String::from_utf8_lossy(&run.out),
-                run.exit
-            )),
+            Ok(run) => {
+                let out = String::from_utf8_lossy(&run.out);
+                let first = (out.lines().zip(expected.lines()).enumerate())
+                    .find(|(_, (got, want))| got != want);
+                failures.push(format!(
+                    "{stem}: exited {}, expected {exit}; first wrong line {first:?}",
+                    run.exit
+                ));
+            }
             Err(e) => failures.push(format!("{stem}: {e}")),
         }
     }
@@ -212,7 +216,7 @@ fn neon_reports_operands_that_do_not_fit() {
         ("vmull.s16 d0, d1, d2", "the register has the wrong size"),
         ("vmla.i16 q0, q1, d2[4]", "the lane is past the register"),
         ("vadd.i32 s0, s1, s2", "`vadd.i32` is not supported yet"),
-        ("vmull.p8 q0, d0, d1", "`vmull.p8` is not supported yet"),
+        ("vmull.p64 q0, d0, d1", "`vmull.p64` is not supported yet"),
         (
             "vld2.8 {d0, d1, d2}, [r0]",
             "the register list doesn't fit this instruction",

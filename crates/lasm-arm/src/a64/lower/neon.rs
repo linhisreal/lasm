@@ -7,6 +7,7 @@ use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::float::{AWAY, DOWN, NO_INEXACT, NUMBER, SIGN, UP, ZERO_WARD};
 use super::ops::{Lowerer, Words, ZERO};
+use super::saturate::{DOUBLED, ESTIMATES, HIGH_HALF, Keep};
 use super::vector::word;
 use crate::a64::parser::{Form, Gpr, Modifier, Operand, Shift, Vreg};
 
@@ -21,11 +22,11 @@ pub(crate) struct Shape {
 }
 
 impl Shape {
-    fn bits(self) -> u32 {
+    pub(crate) fn bits(self) -> u32 {
         8 * self.lane as u32
     }
 
-    fn half(self) -> Shape {
+    pub(crate) fn half(self) -> Shape {
         Shape {
             count: self.count,
             lane: self.lane / 2,
@@ -33,7 +34,7 @@ impl Shape {
     }
 }
 
-fn mask(bits: u32) -> u32 {
+pub(crate) fn mask(bits: u32) -> u32 {
     if bits >= 32 {
         u32::MAX
     } else {
@@ -66,7 +67,10 @@ const LONG: &[&str] = &[
 ];
 const WIDE: &[&str] = &["saddw", "uaddw", "ssubw", "usubw"];
 const WIDEN: &[&str] = &["sshll", "ushll", "sxtl", "uxtl"];
-const NARROW: &[&str] = &["xtn", "sqxtn", "uqxtn", "sqxtun", "shrn", "rshrn"];
+const NARROW: &[&str] = &[
+    "xtn", "sqxtn", "uqxtn", "sqxtun", "shrn", "rshrn", "sqshrn", "uqshrn", "sqshrun", "sqrshrn",
+    "uqrshrn", "sqrshrun",
+];
 const FLOAT_LONG: &[&str] = &["fcvtl", "fcvtn"];
 
 impl Lowerer<'_> {
@@ -91,16 +95,17 @@ impl Lowerer<'_> {
         });
         let (base, high) = match mnemonic.strip_suffix('2') {
             Some(b)
-                if [LONG, WIDE, WIDEN, NARROW, FLOAT_LONG]
+                if [LONG, WIDE, WIDEN, NARROW, FLOAT_LONG, DOUBLED, HIGH_HALF]
                     .iter()
-                    .any(|set| set.contains(&b)) =>
+                    .any(|set| set.contains(&b))
+                    || b == "pmull" =>
             {
                 (b, true)
             }
             _ => (mnemonic, false),
         };
         let float = mnemonic.starts_with('f') || mnemonic.ends_with("cvtf");
-        if float && !vector {
+        if float && !vector && !ESTIMATES.contains(&base) {
             return Ok(false);
         }
         match base {
@@ -148,15 +153,22 @@ impl Lowerer<'_> {
             "add" | "sub" | "mul" | "mla" | "mls" | "smax" | "smin" | "umax" | "umin" | "sabd"
             | "uabd" | "saba" | "uaba" | "cmeq" | "cmgt" | "cmge" | "cmhi" | "cmhs" | "cmtst"
             | "cmle" | "cmlt" | "sqadd" | "uqadd" | "sqsub" | "uqsub" | "shadd" | "uhadd"
-            | "urhadd" | "srhadd" | "shsub" | "uhsub" | "sshl" | "ushl" => {
+            | "urhadd" | "srhadd" | "shsub" | "uhsub" | "sshl" | "ushl" | "srshl" | "urshl"
+            | "sqrshl" | "uqrshl" | "sqdmulh" | "sqrdmulh" => self.elementwise(base, ops)?,
+            "sqshl" | "uqshl" if matches!(ops.last(), Some(Operand::Vector(_))) => {
                 self.elementwise(base, ops)?
             }
+            "sqshl" | "uqshl" | "sqshlu" => self.saturating_shift(base, ops)?,
+            "pmul" | "pmull" => self.polynomial(base, high, ops)?,
+            "urecpe" | "ursqrte" => self.integer_estimate(base, ops)?,
+            b if ESTIMATES.contains(&b) => self.estimate(b, ops)?,
+            b if DOUBLED.contains(&b) => self.doubled_long(b, high, ops)?,
+            b if HIGH_HALF.contains(&b) => self.high_half(b, high, ops)?,
             "addp" | "smaxp" | "umaxp" | "sminp" | "uminp" if ops.len() == 3 => {
                 self.pairwise(base, ops)?
             }
-            "abs" | "neg" | "mvn" | "not" | "cnt" | "rev16" | "rev32" | "rev64" | "clz" | "cls" => {
-                self.unary(base, ops)?
-            }
+            "abs" | "neg" | "sqabs" | "sqneg" | "mvn" | "not" | "cnt" | "rev16" | "rev32"
+            | "rev64" | "clz" | "cls" => self.unary(base, ops)?,
             "shl" | "ushr" | "sshr" | "usra" | "ssra" | "srshr" | "urshr" | "srsra" | "ursra"
             | "sli" | "sri" => self.shift_lanes(base, ops)?,
             b if LONG.contains(&b) || WIDE.contains(&b) || WIDEN.contains(&b) => {
@@ -313,7 +325,7 @@ impl Lowerer<'_> {
         (IrCond::Ne, self.bin(BinOp::Or, hi, low), ZERO)
     }
 
-    fn equal(&mut self, a: &[Value], b: &[Value]) -> Test {
+    pub(crate) fn equal(&mut self, a: &[Value], b: &[Value]) -> Test {
         if a.len() == 1 {
             return (IrCond::Eq, a[0], b[0]);
         }
@@ -328,14 +340,14 @@ impl Lowerer<'_> {
         vec![all; words]
     }
 
-    fn choose(&mut self, test: Test, then: &[Value], otherwise: &[Value]) -> Words {
+    pub(crate) fn choose(&mut self, test: Test, then: &[Value], otherwise: &[Value]) -> Words {
         then.iter()
             .zip(otherwise)
             .map(|(&t, &o)| self.select(test, t, o))
             .collect()
     }
 
-    fn negative(&mut self, a: &[Value]) -> Test {
+    pub(crate) fn negative(&mut self, a: &[Value]) -> Test {
         (IrCond::Lt, a[a.len() - 1], ZERO)
     }
 
@@ -346,7 +358,7 @@ impl Lowerer<'_> {
         self.choose(below, &down, &up)
     }
 
-    fn clamp(&mut self, v: Value, lo: i64, hi: i64) -> Value {
+    pub(crate) fn clamp(&mut self, v: Value, lo: i64, hi: i64) -> Value {
         let lo = Value::Imm(lo as u32);
         let hi = Value::Imm(hi as u32);
         let floor = self.select((IrCond::Lt, v, lo), lo, v);
@@ -442,6 +454,9 @@ impl Lowerer<'_> {
         let words = (shape.lane as usize / 4).max(1);
         let signed =
             mnemonic.starts_with('s') || matches!(mnemonic, "cmgt" | "cmge" | "cmle" | "cmlt");
+        if mnemonic.ends_with("dmulh") && !matches!(shape.lane, 2 | 4) {
+            return Err(self.error_at(0, "expected halfword or word lanes"));
+        }
         if matches!(mnemonic, "add" | "sub") && shape.lane < 4 {
             let r = self.packed_add(mnemonic == "add", d, shape, &a, &b);
             self.write_vector(d, &r);
@@ -527,20 +542,9 @@ impl Lowerer<'_> {
                     let t = s.less(&x, &y, false);
                     s.choose(t, &vec![ZERO; words], &r)
                 }
-                "sqadd" | "sqsub" => {
-                    let add = mnemonic == "sqadd";
-                    let r = if add { s.add(&x, &y) } else { s.sub(&x, &y) };
-                    let top = words - 1;
-                    // Overflow when the result's sign differs from what the operands allow.
-                    let from_x = s.bin(BinOp::Xor, x[top], r[top]);
-                    let from_other = if add {
-                        s.bin(BinOp::Xor, y[top], r[top])
-                    } else {
-                        s.bin(BinOp::Xor, x[top], y[top])
-                    };
-                    let both = s.bin(BinOp::And, from_x, from_other);
-                    let saturated = s.saturated(&x, words);
-                    s.choose((IrCond::Lt, both, ZERO), &saturated, &r)
+                "sqadd" | "sqsub" => s.saturating_add(mnemonic == "sqadd", &x, &y),
+                "sqdmulh" | "sqrdmulh" => {
+                    vec![s.doubled_high(mnemonic == "sqrdmulh", shape.lane, x[0], y[0])]
                 }
                 "shadd" | "uhadd" | "urhadd" | "srhadd" | "shsub" | "uhsub" => {
                     let op = if signed { BinOp::Sra } else { BinOp::Srl };
@@ -579,25 +583,14 @@ impl Lowerer<'_> {
                     vec![r]
                 }
                 _ => {
-                    // sshl/ushl: the low byte of each `b` lane, signed, shifts left or right.
+                    // The low byte of each `b` lane, signed, shifts left or right.
                     let amount = s.extend(&y, 1, true, 1)[0];
-                    let left = s.shift_var(Shift::Lsl, &x, amount);
-                    let back = s.bin(BinOp::Sub, ZERO, amount);
-                    let kind = if signed { Shift::Asr } else { Shift::Lsr };
-                    let right = s.shift_var(kind, &x, back);
-                    let fill = if signed {
-                        let sign = s.bin(BinOp::Sra, x[words - 1], Value::Imm(31));
-                        vec![sign; words]
-                    } else {
-                        vec![ZERO; words]
+                    let keep = Keep {
+                        signed,
+                        rounds: mnemonic.contains("rshl"),
+                        saturates: mnemonic.contains('q'),
                     };
-                    let width = Value::Imm(bits);
-                    let big = (IrCond::Ge, amount, width);
-                    let left = s.choose(big, &vec![ZERO; words], &left);
-                    let far = s.bin(BinOp::Sub, ZERO, width);
-                    let gone = (IrCond::Le, amount, far);
-                    let right = s.choose(gone, &fill, &right);
-                    s.choose((IrCond::Lt, amount, ZERO), &right, &left)
+                    s.shift_by(&x, amount, bits, keep)
                 }
             }
         });
@@ -606,7 +599,7 @@ impl Lowerer<'_> {
     }
 
     // The value a signed saturating op gives on overflow: the far end on `x`'s side.
-    fn saturated(&mut self, x: &[Value], words: usize) -> Words {
+    pub(crate) fn saturated(&mut self, x: &[Value], words: usize) -> Words {
         let neg = self.negative(x);
         let mut low = vec![ZERO; words];
         low[words - 1] = Value::Imm(SIGN);
@@ -728,7 +721,7 @@ impl Lowerer<'_> {
                 })
             }
             _ => {
-                let signed = matches!(mnemonic, "abs" | "neg" | "cls");
+                let signed = matches!(mnemonic, "abs" | "neg" | "cls" | "sqabs" | "sqneg");
                 self.build(shape, |s, k| {
                     let x = s.lane(&a, shape.lane, k, signed);
                     match mnemonic {
@@ -738,6 +731,20 @@ impl Lowerer<'_> {
                             s.choose(t, &neg, &x)
                         }
                         "neg" => s.neg(&x),
+                        "sqabs" | "sqneg" => {
+                            let zero = vec![ZERO; x.len()];
+                            let neg = if shape.lane < 4 {
+                                let r = s.neg(&x);
+                                vec![s.clamp(r[0], -(1 << 31), (1 << (bits - 1)) - 1)]
+                            } else {
+                                s.saturating_add(false, &zero, &x)
+                            };
+                            if mnemonic == "sqneg" {
+                                return neg;
+                            }
+                            let t = s.negative(&x);
+                            s.choose(t, &neg, &x)
+                        }
                         "clz" | "cls" => {
                             let mut v = x[0];
                             if mnemonic == "cls" {
@@ -949,7 +956,7 @@ impl Lowerer<'_> {
 
     // Narrowing ops write the low half, or with `2` the high half and keep the low one.
     fn narrow(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<()> {
-        let shifted = mnemonic.ends_with("shrn");
+        let shifted = mnemonic.contains("shr");
         self.count(ops, &[if shifted { 3 } else { 2 }])?;
         let (d, dshape) = self.arranged(ops, 0)?;
         let (n, wide) = self.arranged(ops, 1)?;
@@ -964,50 +971,25 @@ impl Lowerer<'_> {
         };
         let a = Source::Lanes(whole(n));
         let bits = out.bits();
-        let signed_in = matches!(mnemonic, "sqxtn" | "sqxtun");
+        let saturates = mnemonic.contains('q');
+        let signed = saturates && mnemonic.starts_with('s');
+        let kind = if signed { Shift::Asr } else { Shift::Lsr };
         let r = self.build(out, |s, k| {
-            let x = s.lane(&a, wide.lane, k, signed_in);
-            match mnemonic {
-                "xtn" => vec![x[0]],
-                "shrn" => s.shift_const(Shift::Lsr, &x, amount),
-                "rshrn" => {
-                    let r = s.shift_const(Shift::Lsr, &x, amount);
-                    let bit = s.shift_const(Shift::Lsr, &x, amount - 1);
-                    let bit = s.bin(BinOp::And, bit[0], Value::Imm(1));
-                    vec![s.bin(BinOp::Add, r[0], bit)]
+            let mut x = s.lane(&a, wide.lane, k, signed);
+            if amount > 0 {
+                let mut r = s.shift_const(kind, &x, amount);
+                if mnemonic.contains("rshr") {
+                    let bit = s.shift_const(kind, &x, amount - 1);
+                    let mut one = vec![ZERO; x.len()];
+                    one[0] = s.bin(BinOp::And, bit[0], Value::Imm(1));
+                    r = s.add(&r, &one);
                 }
-                _ if wide.lane < 4 => {
-                    let (lo, hi) = match mnemonic {
-                        "sqxtn" => (-(1i64 << (bits - 1)), (1i64 << (bits - 1)) - 1),
-                        _ => (0, mask(bits) as i64),
-                    };
-                    vec![s.clamp(x[0], lo, hi)]
-                }
-                "uqxtn" if wide.lane == 4 => {
-                    let top = Value::Imm(mask(bits));
-                    vec![s.select((IrCond::Gtu, x[0], top), top, x[0])]
-                }
-                _ if wide.lane == 4 => {
-                    let (lo, hi) = match mnemonic {
-                        "sqxtn" => (-(1i64 << (bits - 1)), (1i64 << (bits - 1)) - 1),
-                        _ => (0, mask(bits) as i64),
-                    };
-                    vec![s.clamp(x[0], lo, hi)]
-                }
-                "sqxtn" => {
-                    let fits = s.bin(BinOp::Sra, x[0], Value::Imm(31));
-                    let sat = s.select(
-                        (IrCond::Lt, x[1], ZERO),
-                        Value::Imm(SIGN),
-                        Value::Imm(SIGN - 1),
-                    );
-                    vec![s.select((IrCond::Eq, x[1], fits), x[0], sat)]
-                }
-                "uqxtn" => vec![s.select((IrCond::Eq, x[1], ZERO), x[0], Value::Imm(u32::MAX))],
-                _ => {
-                    let big = s.select((IrCond::Eq, x[1], ZERO), x[0], Value::Imm(u32::MAX));
-                    vec![s.select((IrCond::Lt, x[1], ZERO), ZERO, big)]
-                }
+                x = r;
+            }
+            if saturates {
+                vec![s.saturate_to(&x, bits, signed, signed && !mnemonic.contains("un"))]
+            } else {
+                vec![x[0]]
             }
         });
         self.write_half(d, high, &r);
@@ -1015,7 +997,7 @@ impl Lowerer<'_> {
     }
 
     // Writes a 64-bit result to the low half, clearing the high one, or to the high half.
-    fn write_half(&mut self, d: Vreg, high: bool, words: &[Value]) {
+    pub(crate) fn write_half(&mut self, d: Vreg, high: bool, words: &[Value]) {
         if high {
             for (w, &v) in words.iter().enumerate() {
                 self.mov(word(d, 2 + w as u8), v);

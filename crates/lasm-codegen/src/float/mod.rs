@@ -1,5 +1,6 @@
 mod controlled;
 mod convert;
+mod flushed;
 mod fma;
 
 use lasm_ir::{FloatOp, Op, Reg, Value};
@@ -174,6 +175,9 @@ impl Emitter {
         if bits == 64 && args.len() == op.operands(bits) + 1 && dst.len() == 3 {
             return self.inline_controlled(op, dst, args);
         }
+        if flushed::flushes(o) {
+            return self.inline_flushed(op, dst, args);
+        }
         if (bits != 64 && bits != 32) || args.len() != op.operands(bits) {
             return None;
         }
@@ -214,6 +218,12 @@ impl Emitter {
         else {
             return false;
         };
+        if flushed::flushes(o) {
+            return match op {
+                FloatOp::Compare => dst.len() == 1,
+                _ => flushed::inlines(op) && self.words_out(dst, 1),
+            };
+        }
         if args.len() != op.operands(32) {
             return false;
         }
@@ -262,7 +272,7 @@ impl Emitter {
             .collect()
     }
 
-    fn local_once(&mut self, name: &str) -> String {
+    pub(crate) fn local_once(&mut self, name: &str) -> String {
         if self.double_names.iter().any(|n| n == name) {
             return name.to_string();
         }
@@ -270,7 +280,7 @@ impl Emitter {
         format!("local {name}")
     }
 
-    fn fx(&mut self) -> String {
+    pub(crate) fn fx(&mut self) -> String {
         self.local_once("fx")
     }
 
@@ -323,7 +333,7 @@ impl Emitter {
         Some(lines)
     }
 
-    fn dirty_args(&mut self, args: &[Value]) -> Vec<String> {
+    pub(crate) fn dirty_args(&mut self, args: &[Value]) -> Vec<String> {
         let mut fallback = Vec::new();
         for d in 0..self.doubles.len() {
             let words = self.doubles[d].words.clone();
@@ -350,7 +360,7 @@ impl Emitter {
         self.fall_back("fx ~= fx", function, fallback, dst, args, lines);
     }
 
-    fn fall_back(
+    pub(crate) fn fall_back(
         &mut self,
         condition: &str,
         function: &str,

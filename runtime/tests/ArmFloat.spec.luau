@@ -36,6 +36,17 @@ return {
 			ArmFloat.fma32(0x7FC00001, 0x3F800000, 0x3F800000, 1)
 		)
 	end,
+	neon = function()
+		local neon = 0x400C
+		words("denormals are zero", { 0 }, ArmFloat.add32(1, 0x007FFFFF, neon))
+		words("the sign stays", { 0x80000000 }, ArmFloat.max32(0x80000001, 0x80000002, neon))
+		words("rounds up to normal", { 0 }, ArmFloat.mul32(0x3F000400, 0x00FFF800, neon))
+		words("SSE keeps that one", { 0x00800000 }, ArmFloat.mul32(0x3F000400, 0x00FFF800, 12))
+		words("default NaN", { 0x7FC00000 }, ArmFloat.sub32(0xFFC12345, 0, neon))
+		words("fmin NaN", { 0x7FC00000 }, ArmFloat.min32(0x7F812345, 0, neon))
+		words("frint NaN", { 0x7FC00000 }, ArmFloat.integral32(0xFFC12345, neon))
+		words("frintp denormal", { 0 }, ArmFloat.integral32(1, neon + 2))
+	end,
 	minMax = function()
 		words("fmin NaN, 1", { 0, 0x7FF80000 }, ArmFloat.min64(0, 0x7FF80000, 0, 0x3FF00000, 0))
 		words("fminnm NaN, 1", { 0, 0x3FF00000 }, ArmFloat.min64(0, 0x7FF80000, 0, 0x3FF00000, 64))

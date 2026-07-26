@@ -34,7 +34,11 @@ fn removable(op: &Op) -> bool {
             true
         }
         Op::Wide { op, .. } => !matches!(op, WideOp::DivU | WideOp::DivS),
-        Op::Float { op, bits, args, .. } => args.len() <= op.operands(*bits),
+        Op::Float { op, bits, args, .. } => match args.get(op.operands(*bits)) {
+            None => true,
+            // Bits 8-13 unmask exceptions, which trap.
+            Some(word) => matches!(word, crate::Value::Imm(w) if w & 0x3F00 == 0),
+        },
         _ => false,
     }
 }

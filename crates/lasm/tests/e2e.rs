@@ -43,9 +43,10 @@ fn expected_exit_code(source: &str) -> i32 {
         .map_or(0, |code| code.trim().parse().unwrap())
 }
 
-// Compiler output in `c/` is named `<program>-<flags>.s` and shares `<program>.out`.
+// Compiler output in `c/` and `libc/` is named `<program>-<flags>.s` and shares `<program>.out`.
 fn expected_output(input: &Path) -> PathBuf {
-    if input.parent().and_then(Path::file_name) == Some("c".as_ref()) {
+    let dir = input.parent().and_then(Path::file_name);
+    if dir == Some("c".as_ref()) || dir == Some("libc".as_ref()) {
         let stem = input.file_stem().unwrap().to_string_lossy();
         let program = stem.split('-').next().unwrap();
         return input.with_file_name(format!("{program}.out"));
@@ -63,14 +64,18 @@ fn programs_produce_expected_output() {
         ("tests/programs/x86_64", "x86-64"),
         ("tests/programs/x86_64/avx512", "x86-64"),
         ("tests/programs/x86_64/c", "x86-64"),
+        ("tests/programs/x86_64/libc", "x86-64"),
         ("tests/programs/riscv/c", "riscv"),
+        ("tests/programs/riscv/libc", "riscv"),
         ("tests/programs/riscv/vector", "riscv"),
         ("tests/programs/riscv/long", "riscv"),
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
+        ("tests/programs/aarch64/libc", "aarch64"),
         ("tests/programs/aarch64/long", "aarch64"),
         ("tests/programs/arm", "armv7"),
         ("tests/programs/arm/c", "armv7"),
+        ("tests/programs/arm/libc", "armv7"),
     ]
     .into_iter()
     .flat_map(|(dir, arch)| {
@@ -487,14 +492,18 @@ fn output_is_deterministic() {
         ("tests/programs/x86_64", "x86-64"),
         ("tests/programs/x86_64/avx512", "x86-64"),
         ("tests/programs/x86_64/c", "x86-64"),
+        ("tests/programs/x86_64/libc", "x86-64"),
         ("tests/programs/riscv/c", "riscv"),
+        ("tests/programs/riscv/libc", "riscv"),
         ("tests/programs/riscv/vector", "riscv"),
         ("tests/programs/riscv/long", "riscv"),
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
+        ("tests/programs/aarch64/libc", "aarch64"),
         ("tests/programs/aarch64/long", "aarch64"),
         ("tests/programs/arm", "armv7"),
         ("tests/programs/arm/c", "armv7"),
+        ("tests/programs/arm/libc", "armv7"),
     ] {
         for entry in fs::read_dir(root.join(sub)).unwrap() {
             let input = entry.unwrap().path();

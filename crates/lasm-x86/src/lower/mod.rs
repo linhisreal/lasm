@@ -208,7 +208,7 @@ fn resolve(symbols: &HashMap<String, Addr>, expr: &Expr, here: i64) -> Result<i6
         symbols
             .get(name)
             .map(|&a| a as i64)
-            .ok_or_else(|| format!("undefined symbol `{name}` (lasm links no libc)"))
+            .ok_or_else(|| format!("undefined symbol `{name}` (not in lasm's C library either)"))
     };
     let mut value = expr.offset;
     if let Some(sym) = &expr.sym {

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Compiles the C files here for each architecture into ../<arch>/libc. Each .out comes from a run
+# against this machine's own C library and libgcc. Needs an x86-64 machine with gcc, clang with
+# the other targets, arm-linux-gnueabihf-gcc and libquadmath.
+set -e
+cd "$(dirname "$0")"
+native=$(mktemp -d)
+trap 'rm -rf "$native"' EXIT
+keep() {
+    { sed -n '1s|^// exit: |# exit: |p' "$src"; cat; } > "$1"
+}
+for src in *.c; do
+    name=${src%.c}
+    for arch in x86_64 riscv aarch64 arm; do
+        mkdir -p "../$arch/libc"
+        define=
+        case $name-$arch in
+        helpers-aarch64) define="-DREFERENCE=64" ;;
+        helpers-riscv) define="-DREFERENCE=32" ;;
+        helpers-arm) define="-DREFERENCE=33" ;;
+        esac
+        gcc -O1 -w -fno-builtin -DNATIVE $define -o "$native/run" "$src" -lquadmath -lm
+        "$native/run" > "../$arch/libc/$name.out" || true
+    done
+    gcc -S -w -O2 -o - "$src" | keep "../x86_64/libc/$name.s"
+    clang --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off -o - "$src" |
+        keep "../aarch64/libc/$name.s"
+    clang --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -w -S -O2 -o - "$src" |
+        keep "../riscv/libc/$name.s"
+    clang --target=riscv32-unknown-elf -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off -o - "$src" |
+        keep "../riscv/libc/$name-fd.s"
+    arm-linux-gnueabihf-gcc -S -w -O2 -march=armv7-a+vfpv3-d16 -ffreestanding -fno-stack-protector -o - "$src" |
+        keep "../arm/libc/$name.s"
+    clang --target=armv7a-linux-gnueabi -mfloat-abi=soft -w -S -O2 -o - "$src" |
+        keep "../arm/libc/$name-soft.s"
+done

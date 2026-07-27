@@ -178,7 +178,13 @@ pub fn lower(
     let odd_links = !plan.inline_data.is_empty() && interworks;
     let mut thumb = false;
 
+    // Prelude data the program writes comes after its code.
+    let mut read_only = 0;
+
     for (index, item) in items.iter().enumerate() {
+        if sections.current != Section::Data {
+            read_only = data.len();
+        }
         if or_next!(problems, sections.apply(item).map_err(locate)) {
             continue;
         }
@@ -427,8 +433,11 @@ pub fn lower(
     let mut data_labels = lasm_asm::data::data_labels(&layout.symbols);
     data_labels.retain(|(at, name)| !layout.block_starts.contains(at) && !name.contains("#pool"));
     // The kernel maps .text read-only.
+    if sections.current != Section::Data {
+        read_only = data.len();
+    }
     let end = DATA_BASE + data.len() as Addr;
-    let rodata = text_start.map_or(0..0, |start| start..end);
+    let rodata = text_start.map_or(0..0, |start| start..DATA_BASE + read_only as Addr);
     if let Some(za) = za {
         bss_size = za + sve::hidden(vector) - end;
     }

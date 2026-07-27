@@ -1,12 +1,13 @@
-use std::collections::HashMap;
-
 use super::END_OF_TEXT;
 use super::labels::named;
 use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
 use crate::common::Isa;
 
-const A64: &str = include_str!("../prelude.s");
-const A32: &str = include_str!("../../a32/prelude.s");
+const A64: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
+const A32: &str = concat!(
+    include_str!("../../a32/prelude.s"),
+    include_str!("../../a32/libc.s")
+);
 
 pub(crate) fn text(isa: Isa) -> &'static str {
     match isa {
@@ -21,12 +22,14 @@ pub(crate) fn link_prelude(items: Vec<Item>, isa: Isa) -> Vec<Item> {
         operands: Vec::new(),
     };
     let soft = isa == Isa::A32 && crate::a32::passes_floats_in_core(&items);
-    lasm_asm::prelude::link(items, || chunks(isa, soft), referenced_symbols, end)
+    // `name.soft` replaces `name` for programs that pass floats in core registers.
+    let suffix = soft.then_some(".soft");
+    let find = lasm_asm::prelude::finder(text(isa), suffix, |text| parsed(text, isa));
+    lasm_asm::prelude::link(items, find, referenced_symbols, end)
 }
 
-// `name.soft` replaces `name` for programs that pass floats in core registers.
-fn chunks(isa: Isa, soft: bool) -> HashMap<String, Vec<Item>> {
-    let mut items = crate::a64::parser::parse_as(text(isa), isa).expect("the prelude parses");
+fn parsed(text: &str, isa: Isa) -> Vec<Item> {
+    let mut items = crate::a64::parser::parse_as(text, isa).expect("the prelude parses");
     for item in &mut items {
         if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind
             && let Some(internal) = mnemonic.strip_prefix("__lasm_")
@@ -34,22 +37,7 @@ fn chunks(isa: Isa, soft: bool) -> HashMap<String, Vec<Item>> {
             *mnemonic = format!(".{internal}");
         }
     }
-    let mut chunks = lasm_asm::prelude::chunks(items);
-    chunks.sort_by_key(|(name, _)| name.ends_with(".soft"));
-    let mut map = HashMap::new();
-    for (name, mut chunk) in chunks {
-        match name.strip_suffix(".soft") {
-            Some(_) if !soft => {}
-            Some(base) => {
-                chunk[0].kind = ItemKind::Label(base.into());
-                map.insert(base.into(), chunk);
-            }
-            None => {
-                map.insert(name, chunk);
-            }
-        }
-    }
-    map
+    items
 }
 
 fn referenced_symbols(item: &Item) -> Vec<&String> {

@@ -2,38 +2,63 @@ use std::collections::{HashMap, HashSet};
 
 use lasm_ir::Diagnostic;
 
-use crate::{Item, ItemKind};
+use crate::{Arg, Expr, Item, ItemKind};
 
 /// Prelude lines are numbered from here, so they never look like a line of the user's file.
 pub const PRELUDE_LINE: u32 = 1 << 24;
 
-/// Splits a prelude at its global labels; lines before the first are dropped.
-pub fn chunks<I>(items: Vec<Item<I>>) -> Vec<(String, Vec<Item<I>>)> {
-    let mut chunks: Vec<(String, Vec<Item<I>>)> = Vec::new();
-    for mut item in items {
-        if item.line > 0 {
-            item.line += PRELUDE_LINE;
+/// Looks up a prelude's functions by the global label each starts with, and parses only those.
+/// With a suffix, `name.suffix` stands in for `name` where the prelude has both.
+pub fn finder<I>(
+    text: &'static str,
+    suffix: Option<&'static str>,
+    parse: impl Fn(&str) -> Vec<Item<I>>,
+) -> impl FnMut(&str) -> Option<Vec<Item<I>>> {
+    let mut chunks: Option<HashMap<&str, (u32, &str)>> = None;
+    move |name| {
+        let chunks = chunks.get_or_insert_with(|| split(text));
+        let other = suffix.and_then(|suffix| chunks.get(format!("{name}{suffix}").as_str()));
+        let &(before, chunk) = other.or_else(|| chunks.get(name))?;
+        let mut items = parse(chunk);
+        for item in &mut items {
+            if item.line > 0 {
+                item.line += PRELUDE_LINE + before;
+            }
         }
-        if let ItemKind::Label(name) = &item.kind
-            && !name.starts_with('.')
-            && !name.starts_with(|c: char| c.is_ascii_digit())
+        items[0].kind = ItemKind::Label(name.into());
+        Some(items)
+    }
+}
+
+/// Each global label's text up to the next one, and the number of lines before it.
+fn split(text: &'static str) -> HashMap<&'static str, (u32, &'static str)> {
+    let mut chunks = HashMap::new();
+    let mut open: Option<(&str, u32, usize)> = None;
+    let mut at = 0;
+    for (line, whole) in text.split_inclusive('\n').enumerate() {
+        if whole.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && let Some(name) = whole.trim_end().strip_suffix(':')
         {
-            chunks.push((name.clone(), Vec::new()));
+            if let Some((name, before, start)) = open {
+                chunks.insert(name, (before, &text[start..at]));
+            }
+            open = Some((name, line as u32, at));
         }
-        if let Some((_, chunk)) = chunks.last_mut() {
-            chunk.push(item);
-        }
+        at += whole.len();
+    }
+    if let Some((name, before, start)) = open {
+        chunks.insert(name, (before, &text[start..]));
     }
     chunks
 }
 
-fn directive<I>(name: &str) -> Item<I> {
+fn directive<I>(name: &str, args: Vec<Arg>) -> Item<I> {
     Item {
         line: 0,
         col: 0,
         kind: ItemKind::Directive {
             name: name.into(),
-            args: Vec::new(),
+            args,
         },
         operand_cols: Vec::new(),
     }
@@ -42,16 +67,17 @@ fn directive<I>(name: &str) -> Item<I> {
 /// Appends the prelude chunks the program names but doesn't define, and those they name.
 pub fn link<I>(
     mut items: Vec<Item<I>>,
-    prelude: impl FnOnce() -> HashMap<String, Vec<Item<I>>>,
+    mut find: impl FnMut(&str) -> Option<Vec<Item<I>>>,
     names: impl Fn(&Item<I>) -> Vec<&String>,
     end_of_text: I,
 ) -> Vec<Item<I>> {
-    let mut prelude = Some(prelude);
-    let mut chunks: Option<HashMap<String, Vec<Item<I>>>> = None;
+    let mut missing: HashSet<String> = HashSet::new();
     let mut end_of_text = Some(end_of_text);
+    let mut data = Vec::new();
     loop {
         let defined: HashSet<&str> = items
             .iter()
+            .chain(&data)
             .filter_map(|item| match &item.kind {
                 ItemKind::Label(name) => Some(name.as_str()),
                 _ => None,
@@ -59,22 +85,28 @@ pub fn link<I>(
             .collect();
         let mut wanted: Vec<String> = items
             .iter()
+            .chain(&data)
             .flat_map(&names)
-            .filter(|sym| !defined.contains(sym.as_str()))
+            .filter(|sym| !defined.contains(sym.as_str()) && !missing.contains(*sym))
             .cloned()
             .collect();
-        if wanted.is_empty() {
-            return items;
-        }
-        let chunks = chunks.get_or_insert_with(|| prelude.take().expect("read once")());
-        wanted.retain(|name| chunks.contains_key(name));
-        if wanted.is_empty() {
-            return items;
-        }
         wanted.sort();
         wanted.dedup();
+        let mut found = Vec::new();
+        for name in wanted {
+            match find(&name) {
+                Some(chunk) => found.push(chunk),
+                None => {
+                    missing.insert(name);
+                }
+            }
+        }
+        if found.is_empty() {
+            items.append(&mut data);
+            return items;
+        }
         if let Some(end) = end_of_text.take() {
-            items.push(directive(".text"));
+            items.push(directive(".text", Vec::new()));
             items.push(Item {
                 line: 0,
                 col: 0,
@@ -82,11 +114,18 @@ pub fn link<I>(
                 operand_cols: Vec::new(),
             });
         }
-        for name in wanted {
-            if let Some(chunk) = chunks.remove(&name) {
-                let code = chunk.iter().any(|i| matches!(i.kind, ItemKind::Instr(_)));
-                items.push(directive(if code { ".text" } else { ".data" }));
+        for chunk in found {
+            if chunk.iter().any(|i| matches!(i.kind, ItemKind::Instr(_))) {
+                items.push(directive(".text", Vec::new()));
                 items.extend(chunk);
+            } else {
+                let sixteen = Expr {
+                    offset: 16,
+                    ..Expr::default()
+                };
+                data.push(directive(".data", Vec::new()));
+                data.push(directive(".balign", vec![Arg::Expr(sixteen)]));
+                data.extend(chunk);
             }
         }
     }
@@ -140,19 +179,32 @@ mod tests {
         }
     }
 
-    fn prelude() -> HashMap<String, Vec<Line>> {
-        let lines = vec![
-            label("a"),
-            call(&["b"]),
-            label(".La"),
-            label("b"),
-            call(&[]),
-            label("c"),
-            call(&[]),
-            label("table"),
-            word(),
-        ];
-        chunks(lines).into_iter().collect()
+    const PRELUDE: &str = "\
+# text
+a:
+    call b
+.La:
+b:
+    call
+b.soft:
+    call c
+table:
+    word
+";
+
+    fn parse(text: &str) -> Vec<Line> {
+        (1..)
+            .zip(text.lines())
+            .map(|(n, text)| {
+                let mut item = match text.split_whitespace().collect::<Vec<_>>()[..] {
+                    ["word"] => word(),
+                    ["call", ref names @ ..] => call(names),
+                    _ => label(text.trim_end_matches(':')),
+                };
+                item.line = n;
+                item
+            })
+            .collect()
     }
 
     fn shape(items: &[Line]) -> Vec<String> {
@@ -167,17 +219,31 @@ mod tests {
     }
 
     #[test]
-    fn chunks_split_at_global_labels() {
-        let chunks = prelude();
-        assert_eq!(shape(&chunks["a"]), ["a:", "call b", ".La:"]);
-        assert_eq!(shape(&chunks["table"]), ["table:", ".word"]);
-        assert_eq!(chunks.len(), 4);
+    fn a_function_is_found_by_its_global_label() {
+        let mut find = finder(PRELUDE, None, parse);
+        let a = find("a").unwrap();
+        assert_eq!(shape(&a), ["a:", "call b", ".La:"]);
+        assert_eq!(a[1].line, PRELUDE_LINE + 3);
+        assert_eq!(shape(&find("table").unwrap()), ["table:", ".word"]);
+        assert!(find(".La").is_none());
+    }
+
+    #[test]
+    fn a_suffix_picks_the_other_version_where_there_is_one() {
+        let mut find = finder(PRELUDE, Some(".soft"), parse);
+        assert_eq!(shape(&find("b").unwrap()), ["b:", "call c"]);
+        assert_eq!(shape(&find("a").unwrap()), ["a:", "call b", ".La:"]);
     }
 
     #[test]
     fn a_chunk_named_only_by_another_chunk_is_linked() {
         let program = vec![label("main"), call(&["a", "table"])];
-        let linked = link(program, prelude, named, vec!["END".into()]);
+        let linked = link(
+            program,
+            finder(PRELUDE, None, parse),
+            named,
+            vec!["END".into()],
+        );
         assert_eq!(
             shape(&linked),
             [
@@ -189,12 +255,13 @@ mod tests {
                 "a:",
                 "call b",
                 ".La:",
-                ".data",
-                "table:",
-                ".word",
                 ".text",
                 "b:",
                 "call ",
+                ".data",
+                ".balign",
+                "table:",
+                ".word",
             ]
         );
     }
@@ -202,10 +269,15 @@ mod tests {
     #[test]
     fn a_program_that_names_no_prelude_symbol_links_nothing() {
         let program = vec![label("main"), call(&["main"])];
-        let unused = || -> HashMap<String, Vec<Line>> { panic!("the prelude was read") };
+        let unused = |_: &str| -> Option<Vec<Line>> { panic!("the prelude was read") };
         let linked = link(program.clone(), unused, named, vec!["END".into()]);
         assert_eq!(linked, program);
-        let linked = link(vec![call(&["x"])], prelude, named, vec!["END".into()]);
+        let linked = link(
+            vec![call(&["x"])],
+            finder(PRELUDE, None, parse),
+            named,
+            vec!["END".into()],
+        );
         assert_eq!(shape(&linked), ["call x"]);
     }
 }

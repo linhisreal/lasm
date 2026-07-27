@@ -166,8 +166,12 @@ mod tests {
 
     fn two() -> Vec<Diagnostic> {
         vec![
-            Diagnostic::new(3, 10, "undefined symbol `prnt` (lasm links no libc)")
-                .with_help("did you mean `print` (line 30)?"),
+            Diagnostic::new(
+                3,
+                10,
+                "undefined symbol `prnt` (not in lasm's C library either)",
+            )
+            .with_help("did you mean `print` (line 30)?"),
             Diagnostic::new(8, 5, "unknown instruction `stc`")
                 .with_help("set the carry flag with an add that overflows"),
         ]

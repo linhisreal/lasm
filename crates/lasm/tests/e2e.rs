@@ -1,6 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -46,9 +48,6 @@ fn programs_produce_expected_output() {
     let root = root();
     let out_dir = std::env::temp_dir().join("lasm-e2e");
     fs::create_dir_all(&out_dir).unwrap();
-    let mut failures = Vec::new();
-    let mut count = 0;
-
     let mut inputs: Vec<_> = [
         ("tests/programs", "riscv"),
         ("tests/programs/x86_64", "x86-64"),
@@ -69,54 +68,70 @@ fn programs_produce_expected_output() {
     .collect();
     inputs.sort();
 
-    for (input, arch) in inputs {
-        count += 1;
-        let name = format!("{arch}-{}", input.file_stem().unwrap().to_string_lossy());
-        let output = out_dir.join(format!("{name}.luau"));
-        for flags in [&[][..], &["--no-opt"]] {
-            let name = format!("{name}{}", flags.join(""));
-            let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
-                .arg("build")
-                .arg(&input)
-                .args(["--arch", arch, "--quiet", "-o"])
-                .arg(&output)
-                .args(flags)
-                .output()
-                .unwrap();
-            if !built.status.success() {
-                failures.push(format!(
-                    "{name}: build failed: {}",
-                    String::from_utf8_lossy(&built.stderr)
-                ));
-                continue;
-            }
+    // Up to four at a time, taken off one shared list.
+    let next = AtomicUsize::new(0);
+    let failures = Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get().min(4)) {
+            s.spawn(|| {
+                while let Some((input, arch)) = inputs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let found = failures_of(&root, &out_dir, input, arch);
+                    failures.lock().unwrap().extend(found);
+                }
+            });
+        }
+    });
 
-            let ran = Command::new("lune")
-                .args(["run", "runtime/tests/run-program"])
-                .arg(&output)
-                .current_dir(&root)
-                .output()
-                .expect("could not start `lune`; install the tools with `rokit install`");
-            let stdout = String::from_utf8_lossy(&ran.stdout);
-            let expected = fs::read_to_string(expected_output(&input)).unwrap_or_default();
-            if stdout != expected {
-                failures.push(format!(
-                    "{name}: stdout {stdout:?}, expected {expected:?}; stderr: {}",
-                    String::from_utf8_lossy(&ran.stderr)
-                ));
-            }
-            let want = expected_exit_code(&fs::read_to_string(&input).unwrap());
-            if ran.status.code() != Some(want) {
-                failures.push(format!(
-                    "{name}: exit code {:?}, expected {want}",
-                    ran.status.code()
-                ));
-            }
+    let failures = failures.into_inner().unwrap();
+    assert!(!inputs.is_empty(), "no programs found in tests/programs");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn failures_of(root: &Path, out_dir: &Path, input: &Path, arch: &str) -> Vec<String> {
+    let mut failures = Vec::new();
+    let name = format!("{arch}-{}", input.file_stem().unwrap().to_string_lossy());
+    let output = out_dir.join(format!("{name}.luau"));
+    for flags in [&[][..], &["--no-opt"]] {
+        let name = format!("{name}{}", flags.join(""));
+        let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .arg("build")
+            .arg(input)
+            .args(["--arch", arch, "--quiet", "-o"])
+            .arg(&output)
+            .args(flags)
+            .output()
+            .unwrap();
+        if !built.status.success() {
+            failures.push(format!(
+                "{name}: build failed: {}",
+                String::from_utf8_lossy(&built.stderr)
+            ));
+            continue;
+        }
+
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root)
+            .output()
+            .expect("could not start `lune`; install the tools with `rokit install`");
+        let stdout = String::from_utf8_lossy(&ran.stdout);
+        let expected = fs::read_to_string(expected_output(input)).unwrap_or_default();
+        if stdout != expected {
+            failures.push(format!(
+                "{name}: stdout {stdout:?}, expected {expected:?}; stderr: {}",
+                String::from_utf8_lossy(&ran.stderr)
+            ));
+        }
+        let want = expected_exit_code(&fs::read_to_string(input).unwrap());
+        if ran.status.code() != Some(want) {
+            failures.push(format!(
+                "{name}: exit code {:?}, expected {want}",
+                ran.status.code()
+            ));
         }
     }
-
-    assert!(count > 0, "no programs found in tests/programs");
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    failures
 }
 
 fn build_with(input: &Path, output: &Path, flags: &[&str]) -> std::process::Output {

@@ -772,11 +772,26 @@ local function f32(word: number): string
 	return tostring(value)
 end
 
+-- The call that returns to `value`: 4 bytes before it, or a 2-byte Thumb one.
+local function callBefore(debug: Debug, value: number): number?
+	local lines, calls = debug.source, debug.calls or {}
+	if lines and value >= 0x80000000 then
+		return if lines[value - 4] then value - 4 else nil
+	end
+	local at = value - value % 2
+	return if calls[at - 4] then at - 4 elseif calls[at - 2] then at - 2 else nil
+end
+
 local function pointer(program: Program, value: number): string?
 	local labels = (program.debug :: Debug).dataLabels
 	local dataEnd = program.dataBase + #program.data + program.bssSize
 	if not labels or value < program.dataBase or value >= dataEnd then
 		return nil
+	end
+	local debug = program.debug :: Debug
+	if debug.source and debug.source[value] then
+		local name, start = label(debug, value)
+		return if name and start < value then `{name}+{value - start}` else name
 	end
 	local best: number? = nil
 	for at in labels do
@@ -1175,9 +1190,10 @@ local function stack(program: Program, state: State, memorySize: number, tint: T
 		local lo = buffer.readu32(mem, addr)
 		local hi = if size == 8 then buffer.readu32(mem, addr + 4) else 0
 		local note = ""
-		if hi == 0 and lo >= 0x80000000 and debug.source and debug.source[lo - 4] then
+		local call = if hi == 0 then callBefore(debug, lo) else nil
+		if call and debug.source then
 			local name = label(debug, lo)
-			local line = debug.source[lo - 4]
+			local line = debug.source[call]
 			note = `return to {name or "?"}{if line > 0 then ` after line {line}` else ""}`
 		elseif hi == 0 then
 			note = pointer(program, lo) or ""

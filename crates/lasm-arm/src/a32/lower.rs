@@ -1,6 +1,7 @@
 use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
 use super::decode::{Decoded, decode};
+use super::native::pc_value;
 use super::{skips, writes_pc};
 use crate::a64::lower::flags::Kind;
 use crate::a64::lower::ops::{Lowerer, ZERO, slot};
@@ -82,11 +83,11 @@ impl Lowerer<'_> {
                 a,
                 b,
                 target: self.target(ops, 0)?,
-                fallthrough: self.pc + 4,
+                fallthrough: self.next,
             }));
         }
         if skips(&d) || writes_pc(&d, ops) {
-            let target = self.pc + 4;
+            let target = self.next;
             self.push(Op::Exit {
                 cond: negate(cond),
                 a,
@@ -107,10 +108,6 @@ impl Lowerer<'_> {
     }
 
     fn a32_body(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
-        if self.thumb && d.base == "mov" && matches!(ops.get(1), Some(Operand::Reg(g)) if g.n == PC)
-        {
-            return Err(self.error("Thumb code can't copy `pc`; use `adr` with a label"));
-        }
         match d.base {
             "and" | "eor" | "orr" | "orn" | "bic" | "add" | "adc" | "sub" | "sbc" | "rsb"
             | "rsc" | "mov" | "mvn" | "tst" | "teq" | "cmp" | "cmn" | "neg" => self.data(d, ops),
@@ -173,7 +170,7 @@ impl Lowerer<'_> {
             "bl" => {
                 self.count(ops, &[1])?;
                 let target = self.target(ops, 0)?;
-                self.mov(xlo(LR.n), Value::Imm(self.pc + 4));
+                self.mov(xlo(LR.n), Value::Imm(self.link));
                 Ok(Some(Terminator::Jump(target)))
             }
             "cbz" | "cbnz" => {
@@ -188,7 +185,7 @@ impl Lowerer<'_> {
                     a,
                     b: ZERO,
                     target: self.target(ops, 1)?,
-                    fallthrough: self.pc + 4,
+                    fallthrough: self.next,
                 }))
             }
             "tbb" | "tbh" => self.table_branch(d.base == "tbh", ops),
@@ -196,7 +193,7 @@ impl Lowerer<'_> {
                 self.count(ops, &[1])?;
                 if d.base == "blx" && !matches!(ops.first(), Some(Operand::Reg(_))) {
                     let target = self.target(ops, 0)?;
-                    self.mov(xlo(LR.n), Value::Imm(self.pc + 4));
+                    self.mov(xlo(LR.n), Value::Imm(self.link));
                     return Ok(Some(Terminator::Jump(target)));
                 }
                 let rm = self.reg(ops, 0)?;
@@ -204,13 +201,13 @@ impl Lowerer<'_> {
                     Some(r) => r,
                     None => self.value_reg(self.read(rm)[0]),
                 };
-                let base = if self.interworks && rm.n != LR.n {
+                let base = if self.odd_links || self.interworks && rm.n != LR.n {
                     let even = self.bin(BinOp::And, Value::Reg(base), Value::Imm(!1));
                     self.value_reg(even)
                 } else {
                     base
                 };
-                let link = (d.base == "blx").then_some((xlo(LR.n), self.pc + 4));
+                let link = (d.base == "blx").then_some((xlo(LR.n), self.link));
                 Ok(Some(Terminator::JumpIndirect {
                     base,
                     offset: 0,
@@ -352,6 +349,10 @@ impl Lowerer<'_> {
             self.write(dst, &[r]);
             return None;
         }
+        let r = match r {
+            Value::Reg(_) if self.odd_links => self.bin(BinOp::And, r, Value::Imm(!1)),
+            _ => r,
+        };
         let base = self.value_reg(r);
         Some(Terminator::JumpIndirect {
             base,
@@ -380,7 +381,13 @@ impl Lowerer<'_> {
         );
         let flags = d.s || compare;
         let (b, carry) = self.operand2(ops, at, logical && flags)?;
-        let a = rn.map_or(ZERO, |r| self.read(r)[0]);
+        let a = match rn {
+            Some(r) if r.n == PC && matches!(ops.get(at), Some(Operand::Imm(_))) => {
+                Value::Imm(pc_value(self.pc, self.thumb, true))
+            }
+            Some(r) => self.read(r)[0],
+            None => ZERO,
+        };
         if logical {
             let r = match d.base {
                 "and" | "tst" => self.bin(BinOp::And, a, b),
@@ -887,17 +894,12 @@ impl Lowerer<'_> {
         let Some(Operand::Mem { base, offset, pre }) = ops.get(at) else {
             return Err(self.error_at(at, "expected a memory operand like `[r0, #4]`"));
         };
-        // Data written in .text moves to .rodata, so only a label difference can be added to `pc`.
-        let jumps = matches!(ops.first(), Some(Operand::Reg(g)) if g.n == PC);
         let base_reg = match slot(*base) {
             Some(r) => r,
-            None if jumps || matches!(offset, Offset::Imm(_)) => {
-                return Err(self.error_at(
-                    at,
-                    "load from a label, as in `ldr r0, label`, rather than from `pc`",
-                ));
+            None => {
+                let word = matches!(offset, Offset::Imm(_));
+                self.value_reg(Value::Imm(pc_value(self.pc, self.thumb, word)))
             }
-            None => self.value_reg(Value::Imm(self.pc_value())),
         };
         let post_shift = match ops.get(at + 2) {
             Some(Operand::Modifier(m)) => Some(*m),
@@ -1017,6 +1019,12 @@ impl Lowerer<'_> {
             if let (Some(rt2), Some(v)) = (rt2, second) {
                 self.write(rt2, &[v]);
             }
+            // A table of Thumb addresses holds odd ones; a return address on the stack is even.
+            let first = if rt.n == PC && self.interworks && base_gpr.n != SP {
+                self.bin(BinOp::And, first, Value::Imm(!1))
+            } else {
+                first
+            };
             return Ok(self.result(rt, first));
         }
         let src = self.read(rt)[0];

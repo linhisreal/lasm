@@ -136,6 +136,139 @@ __aeabi_lmul:
     add r1, r1, r12
     bx lr
 
+@ Thumb-1 switches: the table after the call holds distances, and only `lr` may change.
+__gnu_thumb1_case_sqi:
+    push {r1}
+    ldrsb r1, [lr, r0]
+    add lr, lr, r1, lsl #1
+    pop {r1}
+    bx lr
+
+__gnu_thumb1_case_uqi:
+    push {r1}
+    ldrb r1, [lr, r0]
+    add lr, lr, r1, lsl #1
+    pop {r1}
+    bx lr
+
+__gnu_thumb1_case_shi:
+    push {r0, r1}
+    add r1, lr, r0, lsl #1
+    ldrsh r1, [r1]
+    add lr, lr, r1, lsl #1
+    pop {r0, r1}
+    bx lr
+
+__gnu_thumb1_case_uhi:
+    push {r0, r1}
+    add r1, lr, r0, lsl #1
+    ldrh r1, [r1]
+    add lr, lr, r1, lsl #1
+    pop {r0, r1}
+    bx lr
+
+__gnu_thumb1_case_si:
+    push {r0, r1}
+    add r1, lr, #3
+    bic r1, r1, #3
+    ldr r0, [r1, r0, lsl #2]
+    add lr, r1, r0
+    pop {r0, r1}
+    bx lr
+
+__clzsi2:
+    clz r0, r0
+    bx lr
+
+__clzdi2:
+    cmp r1, #0
+    clzne r0, r1
+    clzeq r0, r0
+    addeq r0, r0, #32
+    bx lr
+
+__ctzsi2:
+    rbit r0, r0
+    clz r0, r0
+    bx lr
+
+__ctzdi2:
+    cmp r0, #0
+    rbitne r0, r0
+    clzne r0, r0
+    rbiteq r0, r1
+    clzeq r0, r0
+    addeq r0, r0, #32
+    bx lr
+
+__ffssi2:
+    rbit r1, r0
+    cmp r0, #0
+    clzne r0, r1
+    addne r0, r0, #1
+    bx lr
+
+__ffsdi2:
+    orrs r2, r0, r1
+    bxeq lr
+    cmp r0, #0
+    rbitne r0, r0
+    rbiteq r0, r1
+    clz r0, r0
+    addne r0, r0, #1
+    addeq r0, r0, #33
+    bx lr
+
+__bswapsi2:
+    rev r0, r0
+    bx lr
+
+__bswapdi2:
+    rev r2, r1
+    rev r1, r0
+    mov r0, r2
+    bx lr
+
+__popcountdi2:
+    push {r4, lr}
+    mov r4, r1
+    bl __popcountsi2
+    mov r3, r0
+    mov r0, r4
+    mov r4, r3
+    bl __popcountsi2
+    add r0, r0, r4
+    pop {r4, pc}
+
+__popcountsi2:
+    ldr r2, =0x55555555
+    and r1, r2, r0, lsr #1
+    sub r0, r0, r1
+    ldr r2, =0x33333333
+    and r1, r2, r0, lsr #2
+    and r0, r0, r2
+    add r0, r0, r1
+    add r0, r0, r0, lsr #4
+    ldr r2, =0x0f0f0f0f
+    and r0, r0, r2
+    ldr r2, =0x01010101
+    mul r0, r0, r2
+    lsr r0, r0, #24
+    bx lr
+
+__paritydi2:
+    eor r0, r0, r1
+    b __paritysi2
+
+__paritysi2:
+    eor r0, r0, r0, lsr #16
+    eor r0, r0, r0, lsr #8
+    eor r0, r0, r0, lsr #4
+    eor r0, r0, r0, lsr #2
+    eor r0, r0, r0, lsr #1
+    and r0, r0, #1
+    bx lr
+
 __aeabi_llsl:
     subs r3, r2, #32
     bpl 1f

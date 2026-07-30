@@ -1,6 +1,6 @@
 //! NEON's saturating, rounding, high-half, polynomial and estimate instructions.
 
-use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Value};
+use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, SimdOp, Value};
 
 use super::float::SIGN;
 use super::neon::{Shape, Source, mask, whole};
@@ -288,11 +288,81 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// `sqrdmlah` and `sqrdmlsh`: the doubled product's rounded high half added to the lane, with
+    /// one saturation at the end.
+    pub(crate) fn doubled_high_add(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3])?;
+        let (d, shape) = self.arranged(ops, 0)?;
+        if !matches!(shape.lane, 2 | 4) {
+            return Err(self.error_at(0, "expected halfword or word lanes"));
+        }
+        let a = self.operand(ops, 1, shape)?;
+        let b = self.operand(ops, 2, shape)?;
+        let acc = Source::Lanes(whole(d));
+        let bits = shape.bits();
+        let half = Value::Imm(1 << (bits - 2));
+        let r = self.build(shape, |s, k| {
+            let x = s.lane(&a, shape.lane, k, true)[0];
+            let y = s.lane(&b, shape.lane, k, true)[0];
+            let z = s.lane(&acc, shape.lane, k, true)[0];
+            let lo = s.bin(BinOp::Mul, x, y);
+            let mut p = vec![lo];
+            if shape.lane == 4 {
+                p.push(s.bin(BinOp::Mulh, x, y));
+            }
+            let mut rounding = vec![ZERO; p.len()];
+            rounding[0] = half;
+            p = if mnemonic == "sqrdmlah" {
+                s.add(&rounding, &p)
+            } else {
+                s.sub(&rounding, &p)
+            };
+            let high = s.shift_const(Shift::Asr, &p, bits - 1);
+            let mut wide = vec![z];
+            if shape.lane == 4 {
+                wide.push(s.bin(BinOp::Sra, z, Value::Imm(31)));
+            }
+            let sum = s.add(&wide, &high);
+            vec![s.saturate_to(&sum, bits, true, true)]
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    /// The 128-bit carry-less product of two 64-bit lanes: `pmull` into `.1q`.
+    fn polynomial_wide(&mut self, high: bool, ops: &[Operand]) -> Result<()> {
+        let (d, _) = self.arranged(ops, 0)?;
+        let mut args = Vec::with_capacity(9);
+        for i in 1..3 {
+            let (v, from) = self.arranged(ops, i)?;
+            if from.lane != 8 || from.count != 1 + high as u8 {
+                return Err(self.error_at(i, "expected 64-bit lanes"));
+            }
+            let from = if high { 2 } else { 0 };
+            args.extend_from_slice(&whole(v)[from..from + 2]);
+            args.extend([ZERO; 2]);
+        }
+        args.push(ZERO);
+        let dst: Vec<_> = (0..4).map(|_| self.temp()).collect();
+        let words: Words = dst.iter().map(|&r| Value::Reg(r)).collect();
+        self.push(Op::Simd {
+            op: SimdOp::ClMul,
+            bits: 64,
+            dst,
+            args,
+        });
+        self.write_vector(d, &words);
+        Ok(())
+    }
+
     /// Carry-less byte products, a word of lanes at a time: `pmul`, and `pmull` into halfwords.
     pub(crate) fn polynomial(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, out) = self.arranged(ops, 0)?;
         let long = mnemonic == "pmull";
+        if long && out.lane == 16 {
+            return self.polynomial_wide(high, ops);
+        }
         if out.lane != 1 + long as u8 {
             return Err(self.error("only byte polynomials are supported"));
         }

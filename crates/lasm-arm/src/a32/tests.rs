@@ -209,7 +209,7 @@ fn neon_reports_operands_that_do_not_fit() {
         ("vmull.s16 d0, d1, d2", "the register has the wrong size"),
         ("vmla.i16 q0, q1, d2[4]", "the lane is past the register"),
         ("vadd.i32 s0, s1, s2", "`vadd.i32` is not supported yet"),
-        ("vmull.p64 q0, d0, d1", "`vmull.p64` is not supported yet"),
+        ("vmull.p16 q0, d0, d1", "`vmull.p16` is not supported yet"),
         (
             "vld2.8 {d0, d1, d2}, [r0]",
             "the register list doesn't fit this instruction",

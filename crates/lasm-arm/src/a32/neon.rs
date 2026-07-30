@@ -33,10 +33,10 @@ pub(crate) const BASES: &[&str] = &[
     "vmovn", "vqmovn", "vqmovun", "vaddl", "vsubl", "vaddw", "vsubw", "vmull", "vmlal", "vmlsl",
     "vpadd", "vpmax", "vpmin", "vpaddl", "vpadal", "vbsl", "vbit", "vbif", "vcnt", "vclz", "vcls",
     "vrev16", "vrev32", "vrev64", "vext", "vdup", "vswp", "vtrn", "vzip", "vuzp", "vtbl", "vtbx",
-    "vqdmulh", "vqrdmulh", "vqdmull", "vqdmlal", "vqdmlsl", "vaddhn", "vsubhn", "vraddhn",
-    "vrsubhn", "vqshl", "vqshlu", "vrshl", "vqrshl", "vqshrn", "vqshrun", "vqrshrn", "vqrshrun",
-    "vqabs", "vqneg", "vrecpe", "vrsqrte", "vrecps", "vrsqrts", "vld1", "vld2", "vld3", "vld4",
-    "vst1", "vst2", "vst3", "vst4",
+    "vqdmulh", "vqrdmulh", "vqrdmlah", "vqrdmlsh", "vqdmull", "vqdmlal", "vqdmlsl", "vaddhn",
+    "vsubhn", "vraddhn", "vrsubhn", "vqshl", "vqshlu", "vrshl", "vqrshl", "vqshrn", "vqshrun",
+    "vqrshrn", "vqrshrun", "vqabs", "vqneg", "vrecpe", "vrsqrte", "vrecps", "vrsqrts", "vld1",
+    "vld2", "vld3", "vld4", "vst1", "vst2", "vst3", "vst4",
 ];
 
 /// `v` as a `d` or `q` register split into `lane`-byte lanes.
@@ -111,9 +111,8 @@ impl Lowerer<'_> {
             "64" => 8,
             _ => return Err(unsupported(self)),
         };
-        if class == "p" && (lane != 1 || !matches!(base, "vmul" | "vmull"))
-            || class == "f" && lane != 4
-        {
+        let polynomial = matches!((base, lane), ("vmul", 1) | ("vmull", 1 | 8));
+        if class == "p" && !polynomial || class == "f" && lane != 4 {
             return Err(unsupported(self));
         }
         match base {
@@ -133,7 +132,7 @@ impl Lowerer<'_> {
             Sizes::Wide => (lane * 2, lane * 2, lane),
             Sizes::Narrow => (lane / 2, lane, lane),
         };
-        if to == 0 || to > 8 {
+        if to == 0 || to > 8 && class != "p" {
             return Err(unsupported(self));
         }
         // `vadd.i32 q0, q1` is `vadd.i32 q0, q0, q1`.
@@ -249,7 +248,9 @@ impl Lowerer<'_> {
         match base {
             "vmul" if class == "p" => plain("pmul"),
             "vmull" if class == "p" => Some(("pmull".into(), Long, false)),
-            "vqdmulh" | "vqrdmulh" | "vqabs" | "vqneg" if class == "s" => {
+            "vqdmulh" | "vqrdmulh" | "vqrdmlah" | "vqrdmlsh" | "vqabs" | "vqneg"
+                if class == "s" =>
+            {
                 plain(&format!("s{}", &base[1..]))
             }
             "vqdmull" | "vqdmlal" | "vqdmlsl" if class == "s" => {

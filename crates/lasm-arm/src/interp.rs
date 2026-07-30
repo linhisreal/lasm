@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use crate::a64::lower::float::NEON;
-use lasm_ir::{BinOp, Cond, DATA_BASE, FloatOp, Op, Program, Terminator, Value, WideOp};
+use lasm_ir::{BinOp, Cond, DATA_BASE, FloatOp, Op, Program, SimdOp, Terminator, Value, WideOp};
 
 const MEMORY: usize = 1 << 20;
 
@@ -424,6 +424,22 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
                     let args: Vec<u32> = args.iter().map(|&v| val(&r, v)).collect();
                     for (d, v) in dst.iter().zip(float(*op, *bits, &args)) {
                         r[d.0 as usize] = v;
+                    }
+                }
+                Op::Simd {
+                    op: SimdOp::ClMul,
+                    dst,
+                    args,
+                    ..
+                } => {
+                    let a: Vec<u32> = args.iter().map(|&v| val(&r, v)).collect();
+                    let pair = |i: usize| u128::from(a[i]) | u128::from(a[i + 1]) << 32;
+                    let (x, y) = (pair(0), pair(4));
+                    let p = (0..64)
+                        .filter(|i| y >> i & 1 != 0)
+                        .fold(0, |sum, i| sum ^ x << i);
+                    for (i, d) in dst.iter().enumerate() {
+                        r[d.0 as usize] = (p >> (32 * i)) as u32;
                     }
                 }
                 Op::Syscall { .. } => {

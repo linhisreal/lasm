@@ -433,6 +433,7 @@ fn programs() {
                     | "half"
                     | "bf16"
                     | "casp"
+                    | "made_streaming"
                     | "heap"
                     | "memory_tags"
                     | "syscall_pointers"

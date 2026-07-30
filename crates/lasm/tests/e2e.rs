@@ -937,3 +937,31 @@ fn an_instruction_the_mode_lacks_stops_the_program() {
         }
     }
 }
+
+#[test]
+fn neon_after_code_made_at_run_time_starts_streaming_mode_stops_the_program() {
+    let dir = std::env::temp_dir().join(format!("lasm-e2e-streaming-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let made = fs::read_to_string(root().join("tests/programs/aarch64/made_streaming.s")).unwrap();
+    for (n, neon) in ["movi v3.4s, #1", "bl adds", "adr x3, adds\n blr x3"]
+        .iter()
+        .enumerate()
+    {
+        let (input, output) = (dir.join(format!("{n}.s")), dir.join(format!("{n}.luau")));
+        let src = made.replacen("    bl allowed\n    ldr", &format!("{neon}\n    ldr"), 1)
+            + "\n.text\nadds: add v0.4s, v0.4s, v0.4s\n ret\n";
+        fs::write(&input, src).unwrap();
+        assert!(build_for("aarch64", &input, &output).status.success());
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&ran.stderr);
+        assert!(
+            err.contains("is illegal in streaming mode"),
+            "{neon}: {err}"
+        );
+    }
+}

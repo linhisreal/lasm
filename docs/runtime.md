@@ -31,7 +31,7 @@ On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; t
 | 215 | 11 | 91 | `munmap` | address, length; the pages are handed out again |
 | 216 | 25 | 163 | `mremap` | address, old length, new length, flags (`MREMAP_MAYMOVE` only) |
 | 226 | 10 | 125 | `mprotect` | sets whether `.text` may be written, in programs with `rewrites`; returns 0 |
-| 167 on AArch64 | | | `prctl` | options 55 and 56 only, the tagged address mode, in programs that use memory tags |
+| 167 on AArch64 | | | `prctl` | 50, 51, 63 and 64 set and read the SVE and SME vector lengths, which stay as built: a shorter one stops the program. 55 and 56 are the tagged address mode, in programs that use memory tags. Others return EINVAL |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, in programs that write the number 158 |
 | 0x1000 | 0x1000 | 0x1000 | `wait` | milliseconds |

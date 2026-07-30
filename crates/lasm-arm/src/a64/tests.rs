@@ -434,6 +434,7 @@ fn programs() {
                     | "bf16"
                     | "casp"
                     | "made_streaming"
+                    | "vector_length"
                     | "heap"
                     | "memory_tags"
                     | "syscall_pointers"

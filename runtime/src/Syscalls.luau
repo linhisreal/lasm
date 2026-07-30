@@ -22,6 +22,8 @@ export type SyscallOptions = {
 	protect: ((addr: number, size: number, write: boolean) -> ())?,
 	-- Memory tags, in a program that uses them.
 	tags: Tags.Tags?,
+	-- The bytes of an SVE vector, on AArch64.
+	vector: number?,
 	-- Where memory the program doesn't use starts, and where its stack has come down to.
 	free: number?,
 	stack: (() -> number)?,
@@ -55,6 +57,12 @@ local WRITE = 2
 local TAGGED = 0x20
 -- PR_SET_TAGGED_ADDR_CTRL and PR_GET_TAGGED_ADDR_CTRL.
 local SET_TAGS, GET_TAGS = 55, 56
+-- PR_SVE_SET_VL and PR_SVE_GET_VL, then SME's.
+local SVE_SET, SVE_GET, SME_SET, SME_GET = 50, 51, 63, 64
+-- The longest vector that may be asked for.
+local LONGEST = 8192
+-- PR_SVE_VL_INHERIT and PR_SVE_SET_VL_ONEXEC.
+local INHERIT, ON_EXEC = 0x20000, 0x40000
 -- MAP_SHARED or MAP_PRIVATE, and MAP_ANONYMOUS.
 local KIND, ANONYMOUS = 3, 0x20
 
@@ -207,12 +215,32 @@ local function linux(
 		end
 		return true, memory(mem).remap(args[1], args[2], args[3], args[4])
 	end
-	if abi.control and tags then
+	if abi.control then
+		local inherits = { [SVE_GET] = 0, [SME_GET] = 0 }
+		local function lengthen(get: number, flags: number, high: number): number
+			local vector = options.vector or 16
+			local asked = flags % 65536
+			local unknown = bit32.band(flags - asked, bit32.bnot(INHERIT + ON_EXEC)) ~= 0
+			if high ~= 0 or unknown or asked == 0 or asked > LONGEST or asked % 16 ~= 0 then
+				return -EINVAL % 4294967296
+			elseif asked < vector and bit32.band(flags, ON_EXEC) == 0 then
+				local text = "lasm: prctl asks for %d-bit vectors, but the program was built with"
+				error(string.format(text .. " --vector-bits %d", asked * 8, vector * 8), 0)
+			end
+			inherits[get] = bit32.band(flags, INHERIT)
+			return math.min(asked, vector) + inherits[get]
+		end
 		handlers[abi.control] = function(args: { number }): (boolean, number?)
-			if args[1] == SET_TAGS then
+			local option = args[1]
+			if option == SVE_GET or option == SME_GET then
+				return true, (options.vector or 16) + inherits[option]
+			elseif option == SVE_SET or option == SME_SET then
+				local get = if option == SVE_SET then SVE_GET else SME_GET
+				return true, lengthen(get, args[2], regs[abi.args[2] + 1])
+			elseif tags and option == SET_TAGS then
 				tags.control(args[2])
 				return true, 0
-			elseif args[1] == GET_TAGS then
+			elseif tags and option == GET_TAGS then
 				return true, tags.control()
 			end
 			return true, -EINVAL % 4294967296

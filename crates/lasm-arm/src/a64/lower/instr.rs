@@ -103,6 +103,7 @@ impl Lowerer<'_> {
                 };
                 self.write(d, &result);
             }
+            "mrs" | "msr" => self.system_register(mnemonic == "mrs", ops)?,
             "clz" | "rev" | "rev16" | "rev32" | "rbit" => self.bits(mnemonic, ops)?,
             "csel" | "csinc" | "csinv" | "csneg" | "cset" | "csetm" | "cinc" | "cinv" | "cneg" => {
                 self.cond_select(mnemonic, ops)?

@@ -2,13 +2,16 @@
 -- AArch64 with FPCR.DN clear: a NaN result takes the first signaling NaN operand, quieted, else
 -- the first quiet one, and an invalid operation gives the positive default NaN. min and max
 -- return a NaN operand with -0 below +0; bit 6 of the control word lets a number beat a quiet
--- NaN (fminnm, fmaxnm). Bit 14 is AArch32 NEON: any NaN result is the default one, and a result
--- underflows by its size before rounding.
+-- NaN (fminnm, fmaxnm). Bit 14 is FPCR.DN: any NaN result is the default one. A result underflows
+-- by its size before rounding. Flushing reports only the flush: DE for an operand, UE for a result.
+-- Bit 17 is set in programs that read those flags back.
 local Float = require("./Float")
 
 local SIGN = 0x80000000
 local QUIET64, QUIET32 = 0x80000, 0x400000
-local DEFAULT_NAN32, NEON = 0x7FC00000, 0x4000
+local DEFAULT_NAN32, DEFAULT_NAN = 0x7FC00000, 0x4000
+local IE, DE, ZE, OE, UE, PE = 1, 2, 4, 8, 16, 32
+local FTZ, DAZ, NUMBER = 4, 8, 64
 
 local function isNan64(lo: number, hi: number): boolean
 	local top = bit32.band(hi, 0x7FFFFFFF)
@@ -20,7 +23,10 @@ local function isNan32(w: number): boolean
 end
 
 -- The NaN AArch64 returns for operands given in its priority order, low word first.
-local function chosen64(pairs: { number }): (number, number)
+local function chosen64(pairs: { number }, word: number?): (number, number)
+	if word and bit32.btest(word, DEFAULT_NAN) then
+		return 0, 0x7FF80000
+	end
 	local qlo, qhi
 	for i = 1, #pairs, 2 do
 		local lo, hi = pairs[i], pairs[i + 1]
@@ -40,7 +46,7 @@ local function chosen64(pairs: { number }): (number, number)
 end
 
 local function chosen32(ws: { number }, word: number?): number
-	if word and bit32.btest(word, NEON) then
+	if word and bit32.btest(word, DEFAULT_NAN) then
 		return DEFAULT_NAN32
 	end
 	local q
@@ -71,15 +77,43 @@ local function neon32(w: number): number?
 	return flushed32(w)
 end
 
+-- AArch32 NEON's fixed mode, where nothing reads the flags.
+local function quick(word: number?): boolean
+	return word ~= nil and bit32.band(word, 0x2400F) == 0x400C
+end
+
+local function tiny32(w: number): boolean
+	return bit32.band(w, 0x7F800000) == 0 and bit32.band(w, 0x7FFFFF) ~= 0
+end
+
+local function tiny64(lo: number, hi: number): boolean
+	return bit32.band(hi, 0x7FF00000) == 0 and (lo ~= 0 or bit32.band(hi, 0xFFFFF) ~= 0)
+end
+
+local function before(word: number?): number?
+	return word and bit32.bor(word, DEFAULT_NAN)
+end
+
+local function raised(flags: number, word: number?, tiny: boolean): number
+	if not word then
+		return 0
+	end
+	flags = bit32.band(flags, bit32.bnot(DE))
+	if bit32.btest(word, FTZ) and bit32.btest(flags, UE) then
+		flags = bit32.band(flags, bit32.bnot(PE))
+	end
+	return if tiny and bit32.btest(word, DAZ) then flags + DE else flags
+end
+
 local function binary64(
 	f: (number, number, number, number, number?) -> (number, number, number)
 ): (number, number, number, number, number?) -> (number, number, number)
 	return function(alo, ahi, blo, bhi, word)
-		local lo, hi, flags = f(alo, ahi, blo, bhi, word)
+		local lo, hi, flags = f(alo, ahi, blo, bhi, before(word))
 		if isNan64(lo, hi) then
-			lo, hi = chosen64({ alo, ahi, blo, bhi })
+			lo, hi = chosen64({ alo, ahi, blo, bhi }, word)
 		end
-		return lo, hi, flags
+		return lo, hi, raised(flags, word, tiny64(alo, ahi) or tiny64(blo, bhi))
 	end
 end
 
@@ -87,18 +121,34 @@ local function binary32(
 	f: (number, number, number?) -> (number, number)
 ): (number, number, number?) -> (number, number)
 	return function(a, b, word)
-		if word and bit32.btest(word, NEON) then
-			local quick = neon32((f(flushed32(a), flushed32(b))))
-			if quick then
-				return quick, 0
+		if quick(word) then
+			local w = neon32((f(flushed32(a), flushed32(b))))
+			if w then
+				return w, 0
 			end
 		end
-		local w, flags = f(a, b, word)
+		local w, flags = f(a, b, before(word))
 		if isNan32(w) then
 			w = chosen32({ a, b }, word)
 		end
-		return w, flags
+		return w, raised(flags, word, tiny32(a) or tiny32(b))
 	end
+end
+
+local function sized(lo: number, hi: number, word: number?): number
+	local size = bit32.band(hi, 0x7FFFFFFF)
+	if size == 0 and lo == 0 or word and bit32.btest(word, DAZ) and tiny64(lo, hi) then
+		return 0
+	end
+	return if size == 0x7FF00000 and lo == 0 then math.huge else 1
+end
+
+local function sized32(w: number, word: number?): number
+	local size = bit32.band(w, 0x7FFFFFFF)
+	if size == 0 or word and bit32.btest(word, DAZ) and tiny32(w) then
+		return 0
+	end
+	return if size == 0x7F800000 then math.huge else 1
 end
 
 local function fma64(
@@ -111,53 +161,68 @@ local function fma64(
 	neg: number,
 	word: number?
 ): (number, number, number)
-	local lo, hi, flags = Float.fma64(alo, ahi, blo, bhi, clo, chi, neg, word)
+	local lo: number, hi: number, flags: number =
+		Float.fma64(alo, ahi, blo, bhi, clo, chi, neg, before(word))
 	if isNan64(lo, hi) then
 		local na = if bit32.btest(neg, 1) then bit32.bxor(ahi, SIGN) else ahi
 		local nc = if bit32.btest(neg, 2) then bit32.bxor(chi, SIGN) else chi
-		lo, hi = chosen64({ clo, nc, alo, na, blo, bhi })
+		lo, hi = chosen64({ clo, nc, alo, na, blo, bhi }, word)
+		-- Infinity times zero is invalid even when a quiet NaN is added to it.
+		if isNan64(clo, chi) and bit32.btest(chi, QUIET64) then
+			local x, y = sized(alo, ahi, word), sized(blo, bhi, word)
+			if x * y ~= x * y and not (isNan64(alo, ahi) or isNan64(blo, bhi)) then
+				lo, hi, flags = 0, 0x7FF80000, bit32.bor(flags, IE)
+			end
+		end
 	end
-	return lo, hi, flags
+	local tiny = tiny64(alo, ahi) or tiny64(blo, bhi) or tiny64(clo, chi)
+	return lo, hi, raised(flags, word, tiny)
 end
 
 local function fma32(a: number, b: number, c: number, neg: number, word: number?): (number, number)
-	if word and bit32.btest(word, NEON) then
-		local quick = neon32((Float.fma32(flushed32(a), flushed32(b), flushed32(c), neg)))
-		if quick then
-			return quick, 0
+	if quick(word) then
+		local w = neon32((Float.fma32(flushed32(a), flushed32(b), flushed32(c), neg)))
+		if w then
+			return w, 0
 		end
 	end
-	local w, flags = Float.fma32(a, b, c, neg, word)
+	local w: number, flags: number = Float.fma32(a, b, c, neg, before(word))
 	if isNan32(w) then
 		local na = if bit32.btest(neg, 1) then bit32.bxor(a, SIGN) else a
 		local nc = if bit32.btest(neg, 2) then bit32.bxor(c, SIGN) else c
 		w = chosen32({ nc, na, b }, word)
+		if isNan32(c) and bit32.btest(c, QUIET32) then
+			local x, y = sized32(a, word), sized32(b, word)
+			if x * y ~= x * y and not (isNan32(a) or isNan32(b)) then
+				w, flags = DEFAULT_NAN32, bit32.bor(flags, IE)
+			end
+		end
 	end
-	return w, flags
+	return w, raised(flags, word, tiny32(a) or tiny32(b) or tiny32(c))
 end
 
-local function sqrt64(lo: number, hi: number, word: number?): (number, number, number)
-	local rlo, rhi, flags = Float.sqrt64(lo, hi, word)
-	if isNan64(rlo, rhi) then
-		rlo, rhi = chosen64({ lo, hi })
+local function unary64(
+	f: (number, number, number) -> (number, number, number)
+): (number, number, number?) -> (number, number, number)
+	return function(lo, hi, word)
+		local rlo, rhi, flags = f(lo, hi, before(word) :: number)
+		if isNan64(rlo, rhi) then
+			rlo, rhi = chosen64({ lo, hi }, word)
+		end
+		return rlo, rhi, raised(flags, word, tiny64(lo, hi))
 	end
-	return rlo, rhi, flags
 end
 
-local function sqrt32(w: number, word: number?): (number, number)
-	local r, flags = Float.sqrt32(w, word)
-	if isNan32(r) then
-		r = chosen32({ w }, word)
+local function unary32(
+	f: (number, number) -> (number, number)
+): (number, number?) -> (number, number)
+	return function(w, word)
+		local r, flags = f(w, before(word) :: number)
+		if isNan32(r) then
+			r = chosen32({ w }, word)
+		end
+		return r, raised(flags, word, tiny32(w))
 	end
-	return r, flags
-end
-
-local function integral32(w: number, word: number): (number, number)
-	local r, flags = Float.integral32(w, word)
-	if isNan32(r) then
-		r = chosen32({ w }, word)
-	end
-	return r, flags
 end
 
 local function pick64(less: boolean)
@@ -170,8 +235,17 @@ local function pick64(less: boolean)
 	): (number, number, number)
 		local w = word or 0
 		local order, flags = Float.compare64(alo, ahi, blo, bhi, bit32.band(w, 0xFFFFFFBF))
+		flags = raised(flags, word, tiny64(alo, ahi) or tiny64(blo, bhi))
+		if bit32.btest(w, DAZ) then
+			if tiny64(alo, ahi) then
+				alo, ahi = 0, bit32.band(ahi, SIGN)
+			end
+			if tiny64(blo, bhi) then
+				blo, bhi = 0, bit32.band(bhi, SIGN)
+			end
+		end
 		if order == 3 then
-			if bit32.btest(w, 64) then
+			if bit32.btest(w, NUMBER) then
 				local aNan, bNan = isNan64(alo, ahi), isNan64(blo, bhi)
 				if aNan and not bNan and bit32.btest(ahi, QUIET64) then
 					return blo, bhi, flags
@@ -179,7 +253,7 @@ local function pick64(less: boolean)
 					return alo, ahi, flags
 				end
 			end
-			local lo, hi = chosen64({ alo, ahi, blo, bhi })
+			local lo, hi = chosen64({ alo, ahi, blo, bhi }, word)
 			return lo, hi, flags
 		end
 		local first
@@ -199,14 +273,18 @@ local function pick32(less: boolean)
 	return function(a: number, b: number, word: number?): (number, number)
 		local w = word or 0
 		local order, flags
-		if bit32.btest(w, NEON) then
+		if quick(word) then
 			a, b = flushed32(a), flushed32(b)
 			order, flags = Float.compare32(a, b)
 		else
 			order, flags = Float.compare32(a, b, bit32.band(w, 0xFFFFFFBF))
+			flags = raised(flags, word, tiny32(a) or tiny32(b))
+			if bit32.btest(w, DAZ) then
+				a, b = flushed32(a), flushed32(b)
+			end
 		end
 		if order == 3 then
-			if bit32.btest(w, 64) then
+			if bit32.btest(w, NUMBER) then
 				local aNan, bNan = isNan32(a), isNan32(b)
 				if aNan and not bNan and bit32.btest(a, QUIET32) then
 					return b, flags
@@ -222,11 +300,53 @@ local function pick32(less: boolean)
 	end
 end
 
+local function compare64(
+	alo: number,
+	ahi: number,
+	blo: number,
+	bhi: number,
+	word: number?
+): (number, number)
+	local order, flags = Float.compare64(alo, ahi, blo, bhi, word)
+	return order, raised(flags, word, tiny64(alo, ahi) or tiny64(blo, bhi))
+end
+
 local function compare32(a: number, b: number, word: number?): (number, number)
-	if word and bit32.btest(word, NEON) then
+	if quick(word) then
 		return Float.compare32(flushed32(a), flushed32(b))
 	end
-	return Float.compare32(a, b, word)
+	local order, flags = Float.compare32(a, b, word)
+	return order, raised(flags, word, tiny32(a) or tiny32(b))
+end
+
+local function toInt64(f: (number, number, number, number?) -> (number, number, number))
+	return function(lo: number, hi: number, bits: number, word: number?): (number, number, number)
+		local rlo, rhi, flags = f(lo, hi, bits, word)
+		return rlo, rhi, raised(flags, word, tiny64(lo, hi))
+	end
+end
+
+local function toInt32(f: (number, number, number?) -> (number, number, number))
+	return function(w: number, bits: number, word: number?): (number, number, number)
+		local rlo, rhi, flags = f(w, bits, word)
+		return rlo, rhi, raised(flags, word, tiny32(w))
+	end
+end
+
+local function widen32(w: number, word: number?): (number, number, number)
+	local lo, hi, flags = Float.widen32(w, word)
+	if word and bit32.btest(word, DEFAULT_NAN) and isNan32(w) then
+		lo, hi = 0, 0x7FF80000
+	end
+	return lo, hi, raised(flags, word, tiny32(w))
+end
+
+local function narrow64(lo: number, hi: number, word: number?): (number, number)
+	local w, flags = Float.narrow64(lo, hi, before(word))
+	if word and bit32.btest(word, DEFAULT_NAN) and isNan64(lo, hi) then
+		w = DEFAULT_NAN32
+	end
+	return w, raised(flags, word, tiny64(lo, hi))
 end
 
 -- The 9-bit estimates of 1/x and 1/sqrt(x) the architecture defines, from the top bits of x.
@@ -251,47 +371,74 @@ local function reciprocalRoot(x: number): number
 	return math.ldexp((b + 1) // 2, -e // 2 - 8)
 end
 
+-- Whether an estimate that overflows gives infinity instead of the largest number.
+local function toInfinity(word: number?, negative: boolean): boolean
+	local mode = bit32.band(word or 0, 3)
+	return mode == 0 or mode == (if negative then 1 else 2)
+end
+
 local scratch = buffer.create(8)
 
 local function estimate32(root: boolean)
 	return function(w: number, word: number?): (number, number)
-		local neon = word ~= nil and bit32.btest(word, NEON)
-		if neon then
+		local tiny = tiny32(w)
+		local flags = raised(0, word, tiny)
+		if tiny and word and bit32.btest(word, DAZ) then
 			w = flushed32(w)
 		end
 		local sign, size = bit32.band(w, SIGN), bit32.band(w, 0x7FFFFFFF)
-		if size > 0x7F800000 or (root and sign ~= 0 and size ~= 0) then
-			return chosen32({ w }, word), 0
+		if size > 0x7F800000 then
+			return chosen32({ w }, word), if bit32.btest(w, QUIET32) then flags else IE
+		elseif root and sign ~= 0 and size ~= 0 then
+			return DEFAULT_NAN32, flags + IE
 		elseif size == 0 then
-			return sign + 0x7F800000, 0
+			return sign + 0x7F800000, flags + ZE
 		elseif size == 0x7F800000 then
-			return sign, 0
+			return sign, flags
+		elseif not root and size < 0x00200000 then
+			return sign + (if toInfinity(word, sign ~= 0) then 0x7F800000 else 0x7F7FFFFF),
+				flags + OE + PE
+		elseif not root and size >= 0x7E800000 and word and bit32.btest(word, FTZ) then
+			return sign, flags + UE
 		end
 		buffer.writeu32(scratch, 0, size)
 		local x = buffer.readf32(scratch, 0)
 		buffer.writef32(scratch, 0, if root then reciprocalRoot(x) else reciprocal(x))
-		local r = buffer.readu32(scratch, 0)
-		return sign + (if neon then flushed32(r) else r), 0
+		return sign + buffer.readu32(scratch, 0), flags
 	end
 end
 
 local function estimate64(root: boolean)
-	return function(lo: number, hi: number, _word: number?): (number, number, number)
+	return function(lo: number, hi: number, word: number?): (number, number, number)
+		local tiny = tiny64(lo, hi)
+		local flags = raised(0, word, tiny)
+		if tiny and word and bit32.btest(word, DAZ) then
+			lo, hi = 0, bit32.band(hi, SIGN)
+		end
 		local sign, size = bit32.band(hi, SIGN), bit32.band(hi, 0x7FFFFFFF)
 		local zero = size == 0 and lo == 0
-		if isNan64(lo, hi) or (root and sign ~= 0 and not zero) then
-			local rlo, rhi = chosen64({ lo, hi })
-			return rlo, rhi, 0
+		if isNan64(lo, hi) then
+			local rlo, rhi = chosen64({ lo, hi }, word)
+			return rlo, rhi, if bit32.btest(hi, QUIET64) then flags else IE
+		elseif root and sign ~= 0 and not zero then
+			return 0, 0x7FF80000, flags + IE
 		elseif zero then
-			return 0, sign + 0x7FF00000, 0
+			return 0, sign + 0x7FF00000, flags + ZE
 		elseif size == 0x7FF00000 then
-			return 0, sign, 0
+			return 0, sign, flags
+		elseif not root and size < 0x00040000 then
+			if toInfinity(word, sign ~= 0) then
+				return 0, sign + 0x7FF00000, flags + OE + PE
+			end
+			return 0xFFFFFFFF, sign + 0x7FEFFFFF, flags + OE + PE
+		elseif not root and size >= 0x7FD00000 and word and bit32.btest(word, FTZ) then
+			return 0, sign, flags + UE
 		end
 		buffer.writeu32(scratch, 0, lo)
 		buffer.writeu32(scratch, 4, size)
 		local x = buffer.readf64(scratch, 0)
 		buffer.writef64(scratch, 0, if root then reciprocalRoot(x) else reciprocal(x))
-		return buffer.readu32(scratch, 0), sign + buffer.readu32(scratch, 4), 0
+		return buffer.readu32(scratch, 0), sign + buffer.readu32(scratch, 4), flags
 	end
 end
 
@@ -305,9 +452,13 @@ ArmFloat.add64, ArmFloat.add32 = binary64(Float.add64), binary32(Float.add32)
 ArmFloat.sub64, ArmFloat.sub32 = binary64(Float.sub64), binary32(Float.sub32)
 ArmFloat.mul64, ArmFloat.mul32 = binary64(Float.mul64), binary32(Float.mul32)
 ArmFloat.div64, ArmFloat.div32 = binary64(Float.div64), binary32(Float.div32)
-ArmFloat.sqrt64, ArmFloat.sqrt32 = sqrt64, sqrt32
+ArmFloat.sqrt64, ArmFloat.sqrt32 = unary64(Float.sqrt64), unary32(Float.sqrt32)
 ArmFloat.fma64, ArmFloat.fma32 = fma64, fma32
-ArmFloat.integral32, ArmFloat.compare32 = integral32, compare32
+ArmFloat.integral64, ArmFloat.integral32 = unary64(Float.integral64), unary32(Float.integral32)
+ArmFloat.compare64, ArmFloat.compare32 = compare64, compare32
+ArmFloat.truncate64, ArmFloat.truncate32 = toInt64(Float.truncate64), toInt32(Float.truncate32)
+ArmFloat.round64, ArmFloat.round32 = toInt64(Float.round64), toInt32(Float.round32)
+ArmFloat.widen32, ArmFloat.narrow64 = widen32, narrow64
 ArmFloat.min64, ArmFloat.max64 = pick64(true), pick64(false)
 ArmFloat.min32, ArmFloat.max32 = pick32(true), pick32(false)
 

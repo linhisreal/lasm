@@ -41,11 +41,27 @@ return {
 		words("denormals are zero", { 0 }, ArmFloat.add32(1, 0x007FFFFF, neon))
 		words("the sign stays", { 0x80000000 }, ArmFloat.max32(0x80000001, 0x80000002, neon))
 		words("rounds up to normal", { 0 }, ArmFloat.mul32(0x3F000400, 0x00FFF800, neon))
-		words("SSE keeps that one", { 0x00800000 }, ArmFloat.mul32(0x3F000400, 0x00FFF800, 12))
+		words("so does VFP", { 0, 16 }, ArmFloat.mul32(0x3F000400, 0x00FFF800, 12))
 		words("default NaN", { 0x7FC00000 }, ArmFloat.sub32(0xFFC12345, 0, neon))
 		words("fmin NaN", { 0x7FC00000 }, ArmFloat.min32(0x7F812345, 0, neon))
 		words("frint NaN", { 0x7FC00000 }, ArmFloat.integral32(0xFFC12345, neon))
 		words("frintp denormal", { 0 }, ArmFloat.integral32(1, neon + 2))
+	end,
+	status = function()
+		local word = 0x20000
+		words("1/3 is inexact", { 0x3EAAAAAB, 32 }, ArmFloat.div32(0x3F800000, 0x40400000, word))
+		words("up", { 0x3EAAAAAB }, ArmFloat.div32(0x3F800000, 0x40400000, word + 2))
+		words("down", { 0x3EAAAAAA }, ArmFloat.div32(0x3F800000, 0x40400000, word + 1))
+		words("a denormal alone raises nothing", { 1, 0 }, ArmFloat.add32(1, 0, word))
+		words("flushing one does", { 0, 2 }, ArmFloat.add32(1, 0, word + 12))
+		words("a flushed result", { 0, 16 }, ArmFloat.mul32(0x00800000, 0x3F000000, word + 4))
+		words("the estimate of 0", { 0x7F800000, 4 }, ArmFloat.rcp32(0, word))
+		words(
+			"inf * 0 + NaN",
+			{ 0x7FC00000, 1 },
+			ArmFloat.fma32(0x7F800000, 0, 0x7FC00001, 0, word)
+		)
+		words("default NaN", { 0x7FC00000, 0 }, ArmFloat.add32(0xFFC00123, 0, word + 0x4000))
 	end,
 	minMax = function()
 		words("fmin NaN, 1", { 0, 0x7FF80000 }, ArmFloat.min64(0, 0x7FF80000, 0, 0x3FF00000, 0))

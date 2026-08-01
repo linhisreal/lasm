@@ -6,7 +6,7 @@ use std::ops::Range;
 use lasm_asm::ItemKind;
 use lasm_ir::Addr;
 
-use super::{Step, computes, functions, is_call, is_jump, leaves, returns};
+use super::{Step, computes, functions, is_call, is_jump, leaves, registers, returns};
 use crate::a32::native::pc_value;
 use crate::a32::sets_thumb;
 use crate::a64::lower::labels::named;
@@ -23,10 +23,12 @@ struct Line<'a> {
 }
 
 /// For each of the `entries`, everything its code runs or loads at a fixed distance from itself.
-/// Entries that leave .text or can't be followed are left out.
+/// Entries that leave .text or can't be followed are left out, and if the runtime can `interpret`
+/// a copy, those that may tell its address from the original's.
 pub(crate) fn copies(
     items: &[Item],
     isa: Isa,
+    interpret: bool,
     symbols: &HashMap<String, Addr>,
     place: &dyn Fn(usize) -> (Addr, u32, Option<Addr>),
     entries: &[Addr],
@@ -65,6 +67,7 @@ pub(crate) fn copies(
         lines,
         symbols,
         starts,
+        interpret,
     };
     (entries.iter())
         .filter_map(|&at| Some((at, search.extent(at)?)))
@@ -77,6 +80,39 @@ struct Search<'a> {
     symbols: &'a HashMap<String, Addr>,
     /// Where functions start.
     starts: HashSet<Addr>,
+    interpret: bool,
+}
+
+/// Whether the code does more with an address made from its own than load from it or jump there.
+fn tells_its_address(steps: &[&Step]) -> bool {
+    let makes = |s: &Step| {
+        let from_pc = |o: &Operand| matches!(o, Operand::Reg(g) if g.n == PC);
+        matches!(s.name, "adr" | "adrp") || s.ops.iter().skip(1).any(from_pc)
+    };
+    let first = |s: &Step| registers(s.ops.get(..1).unwrap_or(&[]));
+    let adds = |s: &Step| matches!(s.name, "add" | "sub");
+    let mut held = 0;
+    loop {
+        let before = held;
+        for s in steps {
+            if makes(s) || adds(s) && registers(&s.ops[1..]) & held != 0 {
+                held |= first(s);
+            }
+        }
+        if held == before {
+            break;
+        }
+    }
+    steps.iter().any(|s| match &s.transfer {
+        _ if makes(s) || adds(s) => false,
+        Some(t) if !t.store && t.change.is_none() => false,
+        // The results, and what a call or the kernel is given.
+        _ if returns(s) => held & 3 != 0,
+        _ if matches!(s.name, "blr" | "blx" | "svc" | "swi") => held & 0xFF != 0,
+        // What this calls is in `steps` too.
+        _ if s.name == "bl" => false,
+        _ => !matches!(s.name, "br" | "bx") && s.named & held != 0,
+    })
 }
 
 impl Search<'_> {
@@ -151,6 +187,7 @@ impl Search<'_> {
                 left.push((k + 1 < self.lines.len()).then_some(k + 1)?);
             }
         }
-        Some(extent)
+        let steps: Vec<_> = seen.iter().map(|&k| &self.lines[k].step).collect();
+        (!self.interpret || !tells_its_address(&steps)).then_some(extent)
     }
 }

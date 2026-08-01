@@ -433,6 +433,7 @@ fn programs() {
                     | "half"
                     | "bf16"
                     | "casp"
+                    | "copied_address"
                     | "made_streaming"
                     | "vector_length"
                     | "heap"
@@ -935,6 +936,27 @@ fn a_copy_covers_what_the_function_reaches() {
     assert_eq!(copies(calls, "blr x3"), [(12, 20)]);
     let leaves = "work:\n    b __clear_cache";
     assert_eq!(copies(leaves, "blr x3"), []);
+}
+
+#[test]
+fn a_copy_that_gives_its_own_address_away_is_not_run_as_the_original() {
+    let copied = |body: &str| {
+        let src = format!(
+            "main:\n    mov x2, #7\n    mov x8, #222\n    svc #0\n    adr x1, work\n    ldr w2, [x1]\n    blr x3\n    ret\nwork:\n{body}\nlast:\n    ret\n"
+        );
+        !super::compile(&src).unwrap().copies.is_empty()
+    };
+    assert!(copied("    add x0, x0, #1\n    ret"));
+    assert!(copied(
+        "    adr x9, n\n    ldr w0, [x9]\n    ret\nn:  .word 7"
+    ));
+    let switch = "    adr x9, 1f\n    add x9, x9, x1, lsl #2\n    br x9\n1:  nop\n    ret";
+    assert!(copied(switch));
+    assert!(!copied("    adr x0, work\n    ret"));
+    assert!(!copied("    adr x9, work\n    str x9, [x1]\n    ret"));
+    assert!(!copied(
+        "    adr x9, work\n    add x10, x9, #4\n    cmp x10, x1\n    ret"
+    ));
 }
 
 #[test]

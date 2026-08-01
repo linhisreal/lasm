@@ -527,6 +527,7 @@ fn exact(op: FloatOp, bits: u8, a: &[u32]) -> Result<Vec<u32>, String> {
                 out(r, bits)
             }
         }
+        FloatOp::Halve => unreachable!("x86 code never asks for f16"),
         FloatOp::Widen | FloatOp::Narrow => {
             let (to, to_bits) = if op == FloatOp::Widen {
                 (F64, 64)

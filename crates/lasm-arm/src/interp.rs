@@ -277,6 +277,7 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
             };
             put(v, &[(c, 2), (p, 0), (y, 1)])
         }
+        FloatOp::Halve => unimplemented!("f16 runs on the real runtime only"),
         FloatOp::Recip | FloatOp::RecipSqrt => {
             let root = op == FloatOp::RecipSqrt;
             put(

@@ -3,9 +3,10 @@
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, SimdOp, Value};
 
 use super::FPCR;
-use super::float::{DE, SIGN};
+use super::float::{DAZ, DE, SIGN, fields, float_words};
 use super::neon::{Shape, Source, inverse, mask, whole};
 use super::ops::{Lowerer, Words, ZERO};
+use super::status::FLUSH_HALF;
 use crate::a64::parser::{Operand, Shift};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
@@ -143,9 +144,9 @@ impl Lowerer<'_> {
         let undefined = self.infinity_by_zero(&x, &y, bits);
         let top = x.len() - 1;
         let sign = self.bin(BinOp::Xor, x[top], y[top]);
-        let sign = self.bin(BinOp::And, sign, Value::Imm(SIGN));
-        let mut two = vec![ZERO; x.len()];
-        two[top] = self.bin(BinOp::Or, sign, Value::Imm(0x4000_0000));
+        let sign = self.bin(BinOp::And, sign, Value::Imm(fields(bits).0));
+        let mut two = float_words(2.0, bits);
+        two[top] = self.bin(BinOp::Or, sign, two[top]);
         let r = self.fop_unless(undefined, FloatOp::Mul, bits, [x, y].concat());
         self.choose(undefined, &two, &r)
     }
@@ -153,28 +154,25 @@ impl Lowerer<'_> {
     // `frecpx`: 2 to minus the exponent, roughly, with the sign.
     fn reciprocal_exponent(&mut self, x: &[Value], bits: u8) -> Words {
         let top = x.len() - 1;
-        let (exponent, unit) = if bits == 64 {
-            (0x7FF0_0000, 0x0010_0000)
-        } else {
-            (0x7F80_0000, 0x0080_0000)
-        };
+        let (sign, exponent, unit) = fields(bits);
+        let size = Value::Imm(sign - 1);
         let same = self.fop(FloatOp::Max, bits, [x, x].concat(), Some(0));
-        let sign = self.bin(BinOp::And, x[top], Value::Imm(SIGN));
+        let sign = self.bin(BinOp::And, x[top], Value::Imm(sign));
         let field = self.bin(BinOp::And, x[top], Value::Imm(exponent));
         let turned = self.bin(BinOp::Xor, field, Value::Imm(exponent));
         let least = (IrCond::Eq, field, ZERO);
         let turned = self.select(least, Value::Imm(exponent - unit), turned);
         let mut r = vec![ZERO; x.len()];
         r[top] = self.bin(BinOp::Or, sign, turned);
-        let size = self.bin(BinOp::And, x[top], Value::Imm(!SIGN));
+        let size = self.bin(BinOp::And, x[top], size);
         let size = [x[..top].to_vec(), vec![size]].concat();
         let infinity = [vec![ZERO; top], vec![Value::Imm(exponent)]].concat();
         let nan = self.less(&infinity, &size, false);
         self.choose(nan, &same, &r)
     }
 
-    // Keeps what `f` gives in `words` temps and frees the rest it took.
-    fn settled(&mut self, words: usize, f: impl FnOnce(&mut Self) -> Words) -> Words {
+    /// Keeps what `f` gives in `words` temps and frees the rest it took.
+    pub(crate) fn settled(&mut self, words: usize, f: impl FnOnce(&mut Self) -> Words) -> Words {
         let held: Vec<_> = (0..words).map(|_| self.temp()).collect();
         let mark = self.mark();
         let found = f(self);
@@ -567,17 +565,10 @@ impl Lowerer<'_> {
         self.count(ops, &[if step { 3 } else { 2 }])?;
         let (d, shape) = self.arranged(ops, 0)?;
         let bits = shape.bits() as u8;
-        if !matches!(shape.lane, 4 | 8) {
-            return Err(self.error_at(0, "half precision is not supported yet"));
+        if !matches!(shape.lane, 2 | 4 | 8) {
+            return Err(self.error_at(0, "expected `h`, `s` or `d` lanes"));
         }
-        let float = |x: f64| -> Words {
-            if bits == 64 {
-                let b = x.to_bits();
-                vec![Value::Imm(b as u32), Value::Imm((b >> 32) as u32)]
-            } else {
-                vec![Value::Imm((x as f32).to_bits())]
-            }
-        };
+        let float = |x: f64| float_words(x, bits);
         let a = self.operand(ops, 1, shape)?;
         let b = if step {
             Some(self.operand(ops, 2, shape)?)
@@ -622,8 +613,9 @@ impl Lowerer<'_> {
                     // Halving the larger one is exact whenever the product matters.
                     let top = words - 1;
                     let halves = s.settled(2, |s| {
-                        let size_x = s.bin(BinOp::And, x[top], Value::Imm(!SIGN));
-                        let size_y = s.bin(BinOp::And, y[top], Value::Imm(!SIGN));
+                        let size = Value::Imm(fields(bits).0 - 1);
+                        let size_x = s.bin(BinOp::And, x[top], size);
+                        let size_y = s.bin(BinOp::And, y[top], size);
                         let smaller = (IrCond::Ltu, size_x, size_y);
                         let (half_x, half_y) = (s.halved(&x, bits), s.halved(&y, bits));
                         vec![
@@ -648,24 +640,29 @@ impl Lowerer<'_> {
             return x.to_vec();
         }
         let top = x.len() - 1;
-        let exponent = Value::Imm(if bits == 64 { 0x7FF0_0000 } else { 0x7F80_0000 });
-        let field = self.bin(BinOp::And, x[top], exponent);
+        let (sign, exponent, _) = fields(bits);
+        let field = self.bin(BinOp::And, x[top], Value::Imm(exponent));
         let small = self.set(IrCond::Eq, field, ZERO);
-        let on = if self.float_mode != 0 {
+        let on = if self.float_mode != 0 && bits != 16 {
             Value::Imm(1)
         } else {
-            let bit = self.bin(BinOp::Srl, Value::Reg(Reg(FPCR)), Value::Imm(3));
+            let at = if bits == 16 { FLUSH_HALF } else { DAZ };
+            let at = Value::Imm(at.trailing_zeros());
+            let bit = self.bin(BinOp::Srl, Value::Reg(Reg(FPCR)), at);
             self.bin(BinOp::And, bit, Value::Imm(1))
         };
         let flushes = self.bin(BinOp::And, small, on);
-        let mut rest = self.bin(BinOp::And, x[top], Value::Imm(!SIGN));
-        if top == 1 {
-            rest = self.bin(BinOp::Or, rest, x[0]);
+        // An f16 is flushed without a word.
+        if bits != 16 {
+            let mut rest = self.bin(BinOp::And, x[top], Value::Imm(!SIGN));
+            if top == 1 {
+                rest = self.bin(BinOp::Or, rest, x[0]);
+            }
+            let denormal = self.select((IrCond::Ne, rest, ZERO), Value::Imm(DE), ZERO);
+            let raised = self.select((IrCond::Ne, flushes, ZERO), denormal, ZERO);
+            self.raise(raised);
         }
-        let denormal = self.select((IrCond::Ne, rest, ZERO), Value::Imm(DE), ZERO);
-        let raised = self.select((IrCond::Ne, flushes, ZERO), denormal, ZERO);
-        self.raise(raised);
-        let sign = self.bin(BinOp::And, x[top], Value::Imm(SIGN));
+        let sign = self.bin(BinOp::And, x[top], Value::Imm(sign));
         let mut zero = vec![ZERO; x.len()];
         zero[top] = sign;
         self.choose((IrCond::Ne, flushes, ZERO), &zero, x)
@@ -674,11 +671,7 @@ impl Lowerer<'_> {
     // The top word of `x / 2`, unless that isn't a normal number.
     fn halved(&mut self, x: &[Value], bits: u8) -> Value {
         let top = x[x.len() - 1];
-        let (exponent, unit) = if bits == 64 {
-            (0x7FF0_0000, 0x0010_0000)
-        } else {
-            (0x7F80_0000, 0x0080_0000)
-        };
+        let (_, exponent, unit) = fields(bits);
         let field = self.bin(BinOp::And, top, Value::Imm(exponent));
         let above = self.bin(BinOp::Sub, field, Value::Imm(2 * unit));
         let less = self.bin(BinOp::Sub, top, Value::Imm(unit));
@@ -710,14 +703,14 @@ impl Lowerer<'_> {
         bits: u8,
     ) -> (IrCond, Value, Value) {
         let top = x.len() - 1;
-        let exponent = if bits == 64 { 0x7FF0_0000 } else { 0x7F80_0000 };
-        let flushes = self.float_mode != 0;
+        let (sign, exponent, _) = fields(bits);
+        let flushes = self.float_mode != 0 && bits != 16;
         let found = self.settled(1, |s| {
             let mut found = ZERO;
             for (a, b) in [(x, y), (y, x)] {
-                let mut size = s.bin(BinOp::And, a[top], Value::Imm(!SIGN));
+                let mut size = s.bin(BinOp::And, a[top], Value::Imm(sign - 1));
                 size = s.bin(BinOp::Xor, size, Value::Imm(exponent));
-                let zero = if flushes { exponent } else { !SIGN };
+                let zero = if flushes { exponent } else { sign - 1 };
                 let mut rest = s.bin(BinOp::And, b[top], Value::Imm(zero));
                 for w in 0..top {
                     size = s.bin(BinOp::Or, size, a[w]);

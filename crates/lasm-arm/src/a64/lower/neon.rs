@@ -5,7 +5,9 @@
 
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
 
-use super::float::{AWAY, CURRENT, DOWN, NO_INEXACT, NUMBER, SIGN, SIGNALING, UP, ZERO_WARD};
+use super::float::{
+    AWAY, CURRENT, DOWN, NO_INEXACT, NUMBER, SIGN, SIGNALING, UP, ZERO_WARD, fields, float_words,
+};
 use super::ops::{Lowerer, Words, ZERO};
 use super::saturate::{DOUBLED, ESTIMATES, HIGH_HALF, Keep};
 use super::vector::word;
@@ -127,12 +129,7 @@ impl Lowerer<'_> {
                 };
                 self.count(ops, &[2])?;
                 let (d, shape) = self.arranged(ops, 0)?;
-                let value = if shape.lane == 8 {
-                    let b = x.to_bits();
-                    vec![Value::Imm(b as u32), Value::Imm((b >> 32) as u32)]
-                } else {
-                    vec![Value::Imm((*x as f32).to_bits())]
-                };
+                let value = float_words(*x, shape.bits() as u8);
                 let words = self.replicate(&value, shape.lane, d.bytes());
                 self.write_vector(d, &words);
             }
@@ -1111,12 +1108,12 @@ impl Lowerer<'_> {
     fn float_vector(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<bool> {
         let (d, shape) = self.arranged(ops, 0)?;
         let bits = shape.bits() as u8;
-        let words = shape.lane as usize / 4;
+        let words = (shape.lane as usize / 4).max(1);
         let float_lanes = |s: &Self, shape: Shape, i: usize| -> Result<()> {
-            if matches!(shape.lane, 4 | 8) {
+            if matches!(shape.lane, 2 | 4 | 8) {
                 Ok(())
             } else {
-                Err(s.error_at(i, "half precision is not supported yet"))
+                Err(s.error_at(i, "expected `h`, `s` or `d` lanes"))
             }
         };
         let control = |m: &str| -> Option<u32> {
@@ -1157,7 +1154,7 @@ impl Lowerer<'_> {
                         }
                         "fcmeq" | "fcmgt" | "fcmge" | "fcmle" | "fcmlt" | "facge" | "facgt" => {
                             let (x, y) = if mnemonic.starts_with("fac") {
-                                (s.magnitude(&x), s.magnitude(&y))
+                                (s.magnitude(&x, bits), s.magnitude(&y, bits))
                             } else {
                                 (x, y)
                             };
@@ -1183,7 +1180,7 @@ impl Lowerer<'_> {
                             let r =
                                 s.fop(op_of(mnemonic), bits, [x, y].concat(), control(mnemonic));
                             if mnemonic == "fabd" {
-                                s.magnitude(&r)
+                                s.magnitude(&r, bits)
                             } else {
                                 r
                             }
@@ -1222,22 +1219,28 @@ impl Lowerer<'_> {
             "fmaxv" | "fminv" | "fmaxnmv" | "fminnmv" => {
                 self.count(ops, &[2])?;
                 let (n, from) = self.arranged(ops, 1)?;
-                if from.lane != 4 || from.count != 4 {
-                    return Err(self.error_at(1, "expected `.4s` lanes"));
+                if !matches!((from.count, from.lane), (4, 4) | (4 | 8, 2)) {
+                    return Err(self.error_at(1, "expected `.4h`, `.8h` or `.4s` lanes"));
                 }
                 let a = whole(n);
-                let op = op_of(mnemonic);
-                let c = control(mnemonic);
-                let lo = self.fop(op, 32, vec![a[0], a[1]], c);
-                let hi = self.fop(op, 32, vec![a[2], a[3]], c);
-                let r = self.fop(op, 32, [lo, hi].concat(), c);
-                self.write_vector(d, &r);
+                let mut lanes: Vec<Words> = (0..from.count)
+                    .map(|k| self.get(&a, from.lane, k, false))
+                    .collect();
+                while lanes.len() > 1 {
+                    lanes = (lanes.chunks(2))
+                        .map(|pair| {
+                            self.fop(op_of(mnemonic), bits, pair.concat(), control(mnemonic))
+                        })
+                        .collect();
+                }
+                self.write_vector(d, &lanes[0]);
             }
             "fneg" | "fabs" => {
                 self.count(ops, &[2])?;
                 float_lanes(self, shape, 0)?;
                 let (n, _) = self.arranged(ops, 1)?;
                 let src = self.read_vector(n);
+                let sign = if shape.lane == 2 { 0x8000_8000 } else { SIGN };
                 let r = src
                     .iter()
                     .enumerate()
@@ -1245,9 +1248,9 @@ impl Lowerer<'_> {
                         if words == 2 && w % 2 == 0 {
                             x
                         } else if mnemonic == "fneg" {
-                            self.bin(BinOp::Xor, x, Value::Imm(SIGN))
+                            self.bin(BinOp::Xor, x, Value::Imm(sign))
                         } else {
-                            self.bin(BinOp::And, x, Value::Imm(!SIGN))
+                            self.bin(BinOp::And, x, Value::Imm(!sign))
                         }
                     })
                     .collect::<Words>();
@@ -1281,33 +1284,46 @@ impl Lowerer<'_> {
                 self.count(ops, &[2, 3])?;
                 float_lanes(self, shape, 0)?;
                 let a = self.operand(ops, 1, shape)?;
-                let scale = self.fraction(ops, bits, bits, -1)?;
+                let fraction = self.fraction(ops, bits)?;
+                let signed = mnemonic == "scvtf";
                 let r = self.build(shape, |s, k| {
-                    let x = s.lane(&a, shape.lane, k, false);
-                    let f = s.int_to_float(&x, words == 2, bits, mnemonic == "scvtf", None);
-                    s.scaled(f, bits, scale.clone())
+                    let x = s.lane(&a, shape.lane, k, signed);
+                    s.fixed_to_float(&x, words == 2, bits, signed, None, fraction)
                 });
                 self.write_vector(d, &r);
             }
             "fcvtl" => {
                 self.count(ops, &[2])?;
-                let (n, _) = self.arranged(ops, 1)?;
-                let a = whole(n);
-                let offset = if high { 2 } else { 0 };
+                let (n, from) = self.arranged(ops, 1)?;
+                if !matches!(from.lane, 2 | 4) || shape.lane != 2 * from.lane {
+                    return Err(self.error_at(1, "the lanes must be half the result's"));
+                }
+                let a = Source::Lanes(whole(n));
+                let offset = if high { shape.count } else { 0 };
                 let r = self.build(shape, |s, k| {
-                    s.fop(FloatOp::Widen, 32, vec![a[(offset + k) as usize]], None)
+                    let x = s.lane(&a, from.lane, offset + k, false);
+                    s.fop(FloatOp::Widen, from.bits() as u8, x, None)
                 });
                 self.write_vector(d, &r);
             }
             "fcvtn" | "fcvtxn" => {
                 self.count(ops, &[2])?;
-                let (n, _) = self.arranged(ops, 1)?;
-                let a = whole(n);
-                let out = Shape { count: 2, lane: 4 };
+                let (n, from) = self.arranged(ops, 1)?;
+                let halves = from.lane == 4 && mnemonic == "fcvtn";
+                if !halves && from.lane != 8 || shape.lane * 2 != from.lane {
+                    return Err(self.error_at(1, "the lanes must be twice the result's"));
+                }
+                let a = Source::Lanes(whole(n));
+                let out = Shape {
+                    count: 8 / shape.lane,
+                    lane: shape.lane,
+                };
                 let r = self.build(out, |s, k| {
-                    let x = vec![a[2 * k as usize], a[2 * k as usize + 1]];
+                    let x = s.lane(&a, from.lane, k, false);
                     if mnemonic == "fcvtxn" {
                         s.narrow_to_odd(x)
+                    } else if halves {
+                        s.fop(FloatOp::Halve, 32, x, None)
                     } else {
                         s.fop(FloatOp::Narrow, 64, x, None)
                     }
@@ -1339,13 +1355,15 @@ impl Lowerer<'_> {
                 self.count(ops, &[2, 3])?;
                 float_lanes(self, shape, 0)?;
                 let a = self.operand(ops, 1, shape)?;
-                let scale = self.fraction(ops, bits, bits, 1)?;
+                let fraction = self.fraction(ops, bits)?;
                 let r = self.build(shape, |s, k| {
-                    let mut x = s.lane(&a, shape.lane, k, false);
-                    if let Some(p) = &scale {
-                        x = s.scaled_up(x, bits, p.clone());
+                    let x = s.lane(&a, shape.lane, k, false);
+                    let (x, bits) = s.scaled_up(x, bits, fraction);
+                    if shape.lane == 2 {
+                        s.float_to_half(&x, bits, rounding, signed)
+                    } else {
+                        s.float_to_int(&x, bits, rounding, signed, words == 2)
                     }
-                    s.float_to_int(&x, bits, rounding, signed, words == 2)
                 });
                 self.write_vector(d, &r);
             }
@@ -1353,10 +1371,10 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    fn magnitude(&mut self, x: &[Value]) -> Words {
+    fn magnitude(&mut self, x: &[Value], bits: u8) -> Words {
         let mut r = x.to_vec();
         let top = r.len() - 1;
-        r[top] = self.bin(BinOp::And, x[top], Value::Imm(!SIGN));
+        r[top] = self.bin(BinOp::And, x[top], Value::Imm(fields(bits).0 - 1));
         r
     }
 

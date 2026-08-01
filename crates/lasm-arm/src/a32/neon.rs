@@ -112,7 +112,7 @@ impl Lowerer<'_> {
             _ => return Err(unsupported(self)),
         };
         let polynomial = matches!((base, lane), ("vmul", 1) | ("vmull", 1 | 8));
-        if class == "p" && !polynomial || class == "f" && lane != 4 {
+        if class == "p" && !polynomial || class == "f" && !matches!(lane, 2 | 4) {
             return Err(unsupported(self));
         }
         match base {
@@ -128,8 +128,11 @@ impl Lowerer<'_> {
         let (to, first, rest) = match sizes {
             Sizes::Same if whole_byte => (1, 1, 1),
             Sizes::Same => (lane, lane, lane),
+            Sizes::Long if base == "vcvt" => (lane, lane / 2, lane / 2),
             Sizes::Long | Sizes::Pairs => (lane * 2, lane, lane),
             Sizes::Wide => (lane * 2, lane * 2, lane),
+            // `vcvt.f16.f32` names its result's type first.
+            Sizes::Narrow if base == "vcvt" => (lane, lane * 2, lane * 2),
             Sizes::Narrow => (lane / 2, lane, lane),
         };
         if to == 0 || to > 8 && class != "p" {
@@ -325,10 +328,14 @@ impl Lowerer<'_> {
             "vrintx" if float => plain("frintx"),
             "vrintn" | "vrinta" | "vrintm" | "vrintp" | "vrintz" if float => either(&base[1..]),
             "vcvt" | "vcvta" | "vcvtn" | "vcvtm" | "vcvtp" => match types {
-                ["f32", from @ ("s32" | "u32")] if base == "vcvt" => {
+                ["f16", "f32"] if base == "vcvt" => Some(("fcvtn".into(), Narrow, false)),
+                ["f32", "f16"] if base == "vcvt" => Some(("fcvtl".into(), Long, false)),
+                ["f32", from @ ("s32" | "u32")] | ["f16", from @ ("s16" | "u16")]
+                    if base == "vcvt" =>
+                {
                     plain(&format!("{}cvtf", &from[..1]))
                 }
-                [to @ ("s32" | "u32"), "f32"] => {
+                [to @ ("s32" | "u32"), "f32"] | [to @ ("s16" | "u16"), "f16"] => {
                     let mode = base.strip_prefix("vcvt").filter(|m| !m.is_empty());
                     plain(&format!("fcvt{}{}", mode.unwrap_or("z"), &to[..1]))
                 }
@@ -351,11 +358,12 @@ impl Lowerer<'_> {
             FloatOp::Sub
         };
         let r = self.build(shape, |s, k| {
-            let x = s.lane(&a, 4, k, false);
-            let y = s.lane(&b, 4, k, false);
-            let z = s.lane(&acc, 4, k, false);
-            let p = s.fop(FloatOp::Mul, 32, [x, y].concat(), None);
-            s.fop(op, 32, [z, p].concat(), None)
+            let x = s.lane(&a, shape.lane, k, false);
+            let y = s.lane(&b, shape.lane, k, false);
+            let z = s.lane(&acc, shape.lane, k, false);
+            let bits = shape.bits() as u8;
+            let p = s.fop(FloatOp::Mul, bits, [x, y].concat(), None);
+            s.fop(op, bits, [z, p].concat(), None)
         });
         self.write_vector(d, &r);
         Ok(())

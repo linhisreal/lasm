@@ -375,3 +375,45 @@ fn a_taken_loop_member_keeps_its_entry() {
         "{out}"
     );
 }
+
+#[test]
+fn a_loop_does_not_load_doubles_only_its_exit_tail_reads() {
+    let r = |n| Value::Reg(Reg(n));
+    let add = |dst: u16, args: [u16; 4]| Op::Float {
+        op: FloatOp::Add,
+        bits: 64,
+        dst: vec![Reg(dst), Reg(dst + 1)],
+        args: args.map(r).to_vec(),
+    };
+    let ops = vec![
+        add(32, [32, 33, 36, 37]),
+        Op::Bin {
+            op: BinOp::Add,
+            dst: Reg(0),
+            a: r(0),
+            b: Value::Imm(1),
+        },
+        Op::Exit {
+            cond: Cond::Ne,
+            a: r(0),
+            b: Value::Imm(10),
+            target: 0x8000_0000,
+        },
+        Op::Bin {
+            op: BinOp::Xor,
+            dst: Reg(48),
+            a: r(41),
+            b: Value::Imm(0x8000_0000),
+        },
+        add(44, [40, 48, 32, 33]),
+    ];
+    let mut program = named(48, 48..49, ops);
+    program.blocks[0].term = Terminator::Jump(0x8000_0010);
+    let out = emit(&program, "f.s", &PLAIN)
+        .replace("r[", "s")
+        .replace("]", "");
+    let (before, body) = out.split_once("for turn").unwrap();
+    assert!(before.contains("local d32 = f64(s32, s33)"), "{out}");
+    assert!(!before.contains("t48"), "{out}");
+    assert!(body.contains("d40 = f64(s40, t48)"), "{out}");
+}

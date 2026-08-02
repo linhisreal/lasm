@@ -153,7 +153,7 @@ impl Emitter {
         let mut quiet: Option<(usize, String, String)> = None;
         let mut slot = (0, 0);
         for (i, o) in b.ops.iter().enumerate() {
-            self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
+            self.store_ahead = self.rodata && !self.debug && stored_later(o, &b.ops[i + 1..]);
             self.reread = reread_later(o, &b.ops[i + 1..], |later| self.inlinable(later));
             let lines = match self.fused_compare(o, &b.ops[i + 1..], &b.term, &later) {
                 Some(lines) => Some(lines),

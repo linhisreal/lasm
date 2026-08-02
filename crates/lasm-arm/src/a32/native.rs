@@ -18,6 +18,7 @@ use crate::a64::lower::labels::named;
 use crate::a64::parser::{Gpr, Instruction, Item, Modifier, Offset, Operand, PC, SP, Shift};
 use crate::common::Isa;
 use crate::common::cond::Cond;
+use crate::reads::{Read, reads};
 
 const LR: u8 = 14;
 const POOL: &str = "#pool:";
@@ -36,6 +37,8 @@ pub(crate) struct Plan {
     pub(crate) landings: Vec<usize>,
     /// Calls followed by inline data, whose callee finds it through `lr`.
     pub(crate) inline_data: HashSet<usize>,
+    /// The program's loads from its own instructions.
+    pub(crate) reads: Vec<Read>,
 }
 
 pub(crate) struct Line<'a> {
@@ -219,8 +222,7 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             if !code.contains(name.as_str()) {
                 continue;
             }
-            let inside = !matches!(offset, 0 | 1);
-            plan.needed |= inside || d.base.starts_with("ldr") && matches!(o, Operand::Sym(..));
+            plan.needed |= !matches!(offset, 0 | 1);
             if branch {
                 continue;
             }
@@ -336,6 +338,8 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             None => plan.open = true,
         }
     }
+    plan.reads = reads(&lines, &code, Isa::A32);
+    plan.needed |= !plan.reads.is_empty();
     plan
 }
 
@@ -387,12 +391,15 @@ fn directive(name: &str, args: Vec<Arg>) -> ItemKind<Instruction> {
     }
 }
 
+/// Alignment filled with zeros, as GAS puts in front of a literal pool.
 fn aligned(bytes: i64) -> ItemKind<Instruction> {
-    let e = Expr {
-        offset: bytes,
-        ..Expr::default()
+    let e = |offset| {
+        Arg::Expr(Expr {
+            offset,
+            ..Expr::default()
+        })
     };
-    directive(".balign", vec![Arg::Expr(e)])
+    directive(".balign", vec![e(bytes), e(0)])
 }
 
 /// Puts .text in one piece after the other sections, with the literal pools `ldr r0, =x` fills.
@@ -407,6 +414,7 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     let mut last = None;
     let mut current = ".text".to_string();
     for item in items {
+        let was_thumb = thumb;
         thumb = sets_thumb(&item.kind).unwrap_or(thumb);
         if sections.apply(&item).unwrap_or(true) {
             let name = match sections.current {
@@ -436,6 +444,9 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
             rest.push(item);
             continue;
         }
+        if was_thumb && !thumb {
+            out.push(made(&item, aligned(4)));
+        }
         match &item.kind {
             ItemKind::Instr(i) => {
                 if let Some(Operand::Literal(value)) = i.operands.get(1) {
@@ -462,8 +473,10 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     }
     let Some(last) = last else { return rest };
     flush(&mut pool, &mut out, &last);
-    rest.push(made(&last, directive(".text", Vec::new())));
+    // `sizes` counts from the start of .text, so what comes before it does the aligning.
+    rest.push(made(&last, directive(".data", Vec::new())));
     rest.push(made(&last, aligned(widest)));
+    rest.push(made(&last, directive(".text", Vec::new())));
     rest.append(&mut out);
     rest
 }
@@ -481,8 +494,25 @@ fn text_name(item: &Item) -> Option<String> {
     }
 }
 
-fn pool_label(value: &Operand, size: u8) -> String {
-    format!("{POOL}{size}:{value:?}")
+fn pool_value(value: &Operand, size: u8) -> String {
+    format!("{size}:{value:?}")
+}
+
+/// The value a pool label stands for; the number in front tells two pools' copies apart.
+pub(crate) fn literal_label(name: &str) -> Option<&str> {
+    Some(name.strip_prefix(POOL)?.split_once(':')?.1)
+}
+
+/// What `literal_label` gives for the literal `i` loads.
+pub(crate) fn literal(i: &Instruction, isa: Isa) -> Option<String> {
+    let Some(Operand::Literal(value)) = i.operands.get(1) else {
+        return None;
+    };
+    let size = match isa {
+        Isa::A64 => crate::a64::native::literal_size(i),
+        Isa::A32 => 4,
+    };
+    Some(pool_value(value, size))
 }
 
 fn flush(pool: &mut Vec<(Operand, u8)>, out: &mut Vec<Item>, at: &Item) {
@@ -506,7 +536,8 @@ fn flush(pool: &mut Vec<(Operand, u8)>, out: &mut Vec<Item>, at: &Item) {
             },
             _ => continue,
         };
-        out.push(made(at, ItemKind::Label(pool_label(&value, size))));
+        let label = format!("{POOL}{}:{}", out.len(), pool_value(&value, size));
+        out.push(made(at, ItemKind::Label(label)));
         if size == 4 {
             if e.sym.is_none() {
                 e.offset = e.offset as u32 as i64;
@@ -547,12 +578,35 @@ fn pooled(value: &Operand, thumb: bool, thumb1: bool) -> bool {
     v > 0xFFFF && !thumb_immediate(v) && !thumb_immediate(!v)
 }
 
-/// Whether `.arch` or `.cpu` names a core without Thumb-2, whose `ldr r0, =n` differs.
-fn thumb1_only(items: &[Item]) -> bool {
-    let words = items.iter().rev().find_map(|item| match &item.kind {
+/// What the last `.arch` or `.cpu` names.
+fn core(items: &[Item]) -> Option<&Vec<Arg>> {
+    items.iter().rev().find_map(|item| match &item.kind {
         ItemKind::Directive { name, args } if name == ".arch" || name == ".cpu" => Some(args),
         _ => None,
-    });
+    })
+}
+
+/// Whether the core has `nop` instructions; older ones use a `mov`.
+pub(crate) struct Nops {
+    pub(crate) arm: bool,
+    pub(crate) thumb2: bool,
+}
+
+pub(crate) fn nops(items: &[Item]) -> Nops {
+    let names = |start: &str| {
+        let is = |a: &Arg| matches!(a, Arg::Word(w) if w.starts_with(start));
+        core(items).is_some_and(|args| args.iter().any(is))
+    };
+    let thumb2 = !thumb1_only(items);
+    Nops {
+        arm: thumb2 && !names("armv6t2") || names("armv6k") || names("armv6z"),
+        thumb2,
+    }
+}
+
+/// Whether `.arch` or `.cpu` names a core without Thumb-2, whose `ldr r0, =n` differs.
+fn thumb1_only(items: &[Item]) -> bool {
+    let words = core(items);
     let old = |w: &str| {
         ["armv4", "armv5", "armv6"].iter().any(|v| w.starts_with(v)) && !w.starts_with("armv6t2")
             || matches!(w, "m0" | "m0plus" | "m1" | "arm7tdmi" | "arm9tdmi")
@@ -654,9 +708,11 @@ pub(crate) fn sizes(items: &[Item], user: usize) -> Vec<u32> {
                 };
                 match &i.operands[..] {
                     [Operand::Reg(g), Operand::Literal(value)] => {
-                        let label = pool_label(value, 4);
-                        let pool = (lines[at..].iter())
-                            .position(|l| matches!(l.kind, ItemKind::Label(n) if *n == label));
+                        let wanted = pool_value(value, 4);
+                        let pool = lines[at..].iter().position(|l| {
+                            matches!(l.kind, ItemKind::Label(n)
+                                if literal_label(n) == Some(wanted.as_str()))
+                        });
                         match pool {
                             Some(k) if g.n < 8 && pooled(value, true, thumb1) => {
                                 Size::Ahead(at + k, 0)

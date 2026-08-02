@@ -93,6 +93,10 @@ pub fn lower(
         layout.block_starts.extend(&landings);
     }
     let layout = layout;
+    let image = native.then(|| {
+        let user = user.min(items.len());
+        crate::encode::Image::new(items, user, isa, &plan, &layout.symbols, &layout.addresses)
+    });
     let mut stubs = Vec::new();
     let mut falls = false;
     problems.extend(early.into_iter().map(locate));
@@ -100,6 +104,7 @@ pub fn lower(
     let mut bss_size = 0;
     let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
+    let mut text_start = None;
     let resolve = |e: &Expr| -> Result<i64, String> {
         let addr = |name: &String| {
             layout
@@ -141,6 +146,7 @@ pub fn lower(
         let section = sections.current;
         if native && section == Section::Text {
             pc = DATA_BASE + data.len() as Addr;
+            text_start.get_or_insert(pc);
         }
         let bytes = sizes.as_ref().map_or(4, |s| s[index]);
         // The prelude is A32 code, whatever the program ends in.
@@ -162,8 +168,14 @@ pub fn lower(
                 }
                 match section {
                     Section::Text if native => {
+                        let from = data.len();
                         let done = native_directive(item, name, args, &mut data, bytes, &resolve);
                         or_next!(problems, done.map_err(locate));
+                        if let Some(image) = &image
+                            && crate::a32::native::is_align(name)
+                        {
+                            data[from..].copy_from_slice(&image.padding(args, bytes, thumb));
+                        }
                         if crate::a32::native::is_data(name) {
                             if falls {
                                 let message = "lasm: ran into data in .text".to_string();
@@ -200,7 +212,7 @@ pub fn lower(
                     Section::Drop => {}
                 }
             }
-            ItemKind::Instr(Instruction { mnemonic, operands }) => {
+            ItemKind::Instr(instr @ Instruction { mnemonic, operands }) => {
                 if section != Section::Text {
                     let d = Diagnostic::new(item.line, item.col, "instructions belong in .text");
                     problems.push(locate(d));
@@ -240,6 +252,13 @@ pub fn lower(
                         term: term.unwrap_or(Terminator::Next(pc + bytes)),
                     });
                 }
+                if let Some(image) = &image {
+                    let code = image.instruction(instr, index, pc, bytes, thumb);
+                    data.extend(code.unwrap_or_else(|message| {
+                        problems.push(locate(Diagnostic::new(item.line, item.col, message)));
+                        vec![0; bytes as usize]
+                    }));
+                }
                 let (mut lowerer, lowered) = make(fusion.take());
                 let (mut ops, term) = match lowered {
                     Ok(term) => (std::mem::take(&mut lowerer.ops), term),
@@ -247,9 +266,6 @@ pub fn lower(
                         let labels = &items[..user.min(items.len())];
                         problems.push(lasm_asm::near::suggest_label(locate(d), labels));
                         pc += bytes;
-                        if native {
-                            data.resize(data.len() + bytes as usize, 0);
-                        }
                         continue;
                     }
                 };
@@ -286,9 +302,6 @@ pub fn lower(
                 falls = call || matches!(term, None | Some(Terminator::Branch { .. }));
                 builder.push(pc, ops, term);
                 pc += bytes;
-                if native {
-                    data.resize(data.len() + bytes as usize, 0);
-                }
             }
         }
     }
@@ -329,6 +342,9 @@ pub fn lower(
         .unwrap_or(TEXT_BASE);
     let mut data_labels = lasm_asm::data::data_labels(&layout.symbols);
     data_labels.retain(|(at, name)| !layout.block_starts.contains(at) && !name.contains("#pool"));
+    // The kernel maps .text read-only.
+    let end = DATA_BASE + data.len() as Addr;
+    let rodata = text_start.map_or(0..0, |start| start..end);
     Ok(Program {
         arch: match isa {
             Isa::A64 => Arch::Aarch64,
@@ -337,7 +353,7 @@ pub fn lower(
         entry,
         data,
         bss_size,
-        rodata: 0..0,
+        rodata,
         blocks: builder.blocks,
         slots: slots(isa),
         sources,

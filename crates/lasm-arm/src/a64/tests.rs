@@ -716,6 +716,8 @@ fn only_code_that_needs_it_gets_the_native_layout() {
         "    adrp x0, other\n    add x0, x0, :lo12:other\n    br x0",
         "    adr x0, other\n    adr x1, main\n    csel x0, x0, x1, eq\n    br x0",
         "    add x1, x1, #4\n    ldr x0, [x1]\n    blr x0",
+        "    adr x0, other\n    bl other\n    ldr x1, [x2]",
+        "    adrp x0, :got:other\n    ldr x0, [x0, :got_lo12:other]\n    br x0",
         "    adr x1, 1f\n    add x1, x1, w0, sxth #2\n    br x1\n1:  nop
     .section .rodata\n    .hword (1b - 1b) >> 2, (other - 1b) >> 2\n    .text",
     ];
@@ -728,10 +730,45 @@ fn only_code_that_needs_it_gets_the_native_layout() {
         "    adr x0, other + 4\n    br x0",
         "    adr x1, 1f\n    add x1, x1, x0, lsl #2\n    br x1\n1:  nop",
         "    add x30, x30, #4",
+        "    adr x1, other\n    ldr w0, [x1]",
+        "    adrp x1, other\n    ldrb w0, [x1, :lo12:other]",
+        "    ldr x1, =other\n    mov x20, x1\n    bl 1f\n    ldr w0, [x20, x3]\n1:  ret",
+        "    adr x1, other\n    str x1, [sp, #8]\n    ldr x4, [sp, #8]\n    ldr w0, [x4]",
+        "    adr x0, other\n    bl sum\n    ret\nsum:\n    ldr w1, [x0], #4\n    cbnz w1, sum",
+        "    adr x1, other\n    bl memcpy",
+        "    adrp x0, :got:other\n    ldr x0, [x0, :got_lo12:other]\n    ldr w0, [x0]",
     ];
     for body in native {
         assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");
     }
+}
+
+#[test]
+fn reading_code_lasm_cannot_encode_is_an_error() {
+    let src = |load: &str| {
+        format!("main:\n    adr x1, main\n    {load}\n    ret\n    fadd d0, d1, d2\n    ret\n")
+    };
+    let problem = super::compile(&src("ldr w0, [x1, x2]")).unwrap_err();
+    assert_eq!(problem.line, 5);
+    assert!(
+        problem
+            .message
+            .contains("machine code, which lasm can't give for `fadd`"),
+        "{problem:?}"
+    );
+    assert!(super::compile(&src("ldr w0, [x1, #12]")).is_err());
+    let program = super::compile(&src("ldr w0, [x1, #4]")).unwrap();
+    assert_eq!(program.data[4..8], 0xB940_0420u32.to_le_bytes());
+    assert_eq!(program.rodata, 0x1000..0x1000 + program.data.len() as u32);
+}
+
+#[test]
+fn a_got_load_is_encoded_as_the_relaxed_add() {
+    let src = "main:\n    adr x1, main\n    ldr w0, [x1, x2]\n    adrp x3, :got:v\n    ldr x3, [x3, :got_lo12:v]\n    ret\n    .data\nv:  .word 1\n";
+    let program = super::compile(src).unwrap();
+    let code = &program.data[program.data.len() - 12..];
+    assert_eq!(code[..4], 0x9000_0003u32.to_le_bytes());
+    assert_eq!(code[4..8], 0x9100_0063u32.to_le_bytes());
 }
 
 #[test]

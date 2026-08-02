@@ -467,3 +467,60 @@ fn running_into_data_in_text_traps() {
     let error = run(src).unwrap_err();
     assert!(error.contains("ran into data"), "{error}");
 }
+
+#[test]
+fn a_literal_can_be_in_two_pools() {
+    let src = "main:\n ldr r1, [pc]\n ldr r0, =0x12345678\n b 1f\n .ltorg\n1: ldr r2, =0x12345678\n bx lr\n";
+    let program = super::compile(src).unwrap();
+    let word = 0x1234_5678u32.to_le_bytes();
+    assert_eq!(program.data.chunks(4).filter(|w| *w == word).count(), 2);
+}
+
+#[test]
+fn native_text_starts_aligned_and_so_does_arm_code_after_thumb() {
+    let src = ".data\nx: .byte 1, 2, 3\n.text\n.thumb\nmain:\n ldr r0, [pc]\n nop\n nop\n.arm\nf: bx lr\n";
+    let program = super::compile(src).unwrap();
+    assert_eq!(program.entry, 0x1004);
+    assert_eq!(
+        program.data[4..],
+        [0, 0x48, 0, 0xBF, 0, 0xBF, 0, 0, 0x1E, 0xFF, 0x2F, 0xE1]
+    );
+}
+
+#[test]
+fn alignment_in_code_is_filled_with_nops() {
+    let code = |src: &str| super::compile(src).unwrap().data;
+    let arm = code("main:\n ldr r0, [pc]\n .balign 8\n bx lr\n");
+    assert_eq!(arm[4..8], [0x00, 0xF0, 0x20, 0xE3]);
+    let old = code(".arch armv5t\nmain:\n ldr r0, [pc]\n .balign 8\n bx lr\n");
+    assert_eq!(old[4..8], [0x00, 0x00, 0xA0, 0xE1]);
+    let thumb = code(".thumb\nmain:\n ldr r0, [pc]\n .balign 8\n bx lr\n");
+    assert_eq!(thumb[2..8], [0x00, 0xBF, 0xAF, 0xF3, 0x00, 0x80]);
+    let filled = code("main:\n ldr r0, [pc]\n .balign 8, 0xAA\n bx lr\n");
+    assert_eq!(filled[4..8], [0xAA; 4]);
+}
+
+#[test]
+fn reading_code_gets_the_native_layout() {
+    let entry = |body: &str| {
+        let src = format!("main:\n{body}\n bx lr\nother:\n bx lr\n");
+        super::compile(&src).unwrap().entry
+    };
+    assert_eq!(
+        entry(" ldr r0, =other\n bl other\n ldr r1, [r2]"),
+        lasm_ir::TEXT_BASE
+    );
+    for body in [
+        " ldr r1, =other\n ldr r0, [r1]",
+        " movw r1, #:lower16:other\n movt r1, #:upper16:other\n ldrb r0, [r1, #1]",
+        " adr r1, other\n bic r1, r1, #1\n ldmia r1!, {r2, r3}",
+        " ldr r1, =other\n str r1, [sp, #4]\n ldr r3, [sp, #4]\n ldrh r0, [r3]",
+        " ldr r1, =other\n bl memcpy",
+        " ldr r3, 1f\n0: add r3, pc, r3\n ldr r2, 2f\n ldr r4, [r3, r2]\n ldr r0, [r4]\n bx lr
+1: .word _GLOBAL_OFFSET_TABLE_-(0b+8)\n2: .word other(GOT)",
+        " ldr r1, 1f\n.Lp: ldr r1, [pc, r1]\n ldr r0, [r1]\n bx lr\n1:\n.Lt: .word other(GOT_PREL)-((.Lp+8)-.Lt)",
+        " ldr r1, 1f\n0: add r1, pc, r1\n ldrb r0, [r1], #1\n bx lr\n1: .word other-(0b+8)\n2:",
+    ] {
+        assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");
+    }
+}

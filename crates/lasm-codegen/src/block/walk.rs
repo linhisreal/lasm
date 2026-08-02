@@ -65,10 +65,10 @@ impl Emitter {
                 self.limit += 4;
                 let (then, otherwise) = (indent(&then), indent(&otherwise));
                 if then.is_empty() {
-                    let _ = writeln!(out, "\t\t\t\tif {} then{tail}", negate(&test));
+                    let _ = writeln!(out, "\t\t\t\t{}{tail}", self.if_line(&negate(&test)));
                     out.push_str(&otherwise);
                 } else {
-                    let _ = writeln!(out, "\t\t\t\tif {test} then{tail}");
+                    let _ = writeln!(out, "\t\t\t\t{}{tail}", self.if_line(&test));
                     out.push_str(&then);
                     if !otherwise.is_empty() {
                         out.push_str("\t\t\t\telse\n");

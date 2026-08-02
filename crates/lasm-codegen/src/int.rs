@@ -86,21 +86,21 @@ impl Emitter {
             BinOp::Add => match (a, b) {
                 (other, Value::Imm(i)) | (Value::Imm(i), other) if i >= 0x8000_0000 => {
                     let v = self.value(other);
-                    self.wrap(format!("{v} - {}", i.wrapping_neg()))
+                    self.wrapped(format!("{v} - {}", i.wrapping_neg()))
                 }
                 _ => {
                     let (va, vb) = (self.value(a), self.value(b));
-                    self.wrap(format!("{va} + {vb}"))
+                    self.wrapped(format!("{va} + {vb}"))
                 }
             },
             BinOp::Sub => match b {
                 Value::Imm(i) if i >= 0x8000_0000 => {
                     let va = self.value(a);
-                    self.wrap(format!("{va} + {}", i.wrapping_neg()))
+                    self.wrapped(format!("{va} + {}", i.wrapping_neg()))
                 }
                 _ => {
                     let (va, vb) = (self.value(a), self.value(b));
-                    self.wrap(format!("{va} - {vb}"))
+                    self.wrapped(format!("{va} - {vb}"))
                 }
             },
             BinOp::And | BinOp::Or | BinOp::Xor => {
@@ -144,7 +144,7 @@ impl Emitter {
             BinOp::Mul => match (a, b) {
                 (other, Value::Imm(c)) | (Value::Imm(c), other) if c < 1 << 21 => {
                     let (x, c) = (self.value(other), self.value(Value::Imm(c)));
-                    self.wrap(format!("{x} * {c}"))
+                    self.wrapped(format!("{x} * {c}"))
                 }
                 _ => self.int32("mul", a, b),
             },

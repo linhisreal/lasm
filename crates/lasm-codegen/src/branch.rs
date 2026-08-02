@@ -125,6 +125,35 @@ pub(crate) fn negate(test: &str) -> String {
     }
 }
 
+/// The lines of `if test then`, split as StyLua does past `limit` columns.
+pub(crate) fn if_then(test: &str, limit: usize) -> Vec<String> {
+    if 16 + "if  then".len() + test.len() <= limit {
+        return vec![format!("if {test} then")];
+    }
+    let mut lines = vec!["if".to_string()];
+    lines.extend(hang(test, 20, limit).into_iter().map(|l| format!("\t{l}")));
+    lines.push("then".to_string());
+    lines
+}
+
+fn hang(test: &str, column: usize, limit: usize) -> Vec<String> {
+    let both = test.find(" and ");
+    if both.is_none() && column + test.len() <= limit {
+        return vec![test.to_string()];
+    }
+    if let Some(inner) = test.strip_prefix("not (").and_then(|t| t.strip_suffix(')')) {
+        let inner = hang(inner, column + 4, limit);
+        let mut lines = vec!["not (".to_string()];
+        lines.extend(inner.into_iter().map(|l| format!("\t{l}")));
+        lines.push(")".to_string());
+        return lines;
+    }
+    match both.or_else(|| comparison(test)) {
+        Some(at) => vec![test[..at].to_string(), test[at + 1..].to_string()],
+        None => vec![test.to_string()],
+    }
+}
+
 impl Emitter {
     pub(crate) fn cond(&mut self, c: Cond, a: Value, b: Value) -> String {
         if let Some(test) = self.compare.as_ref().and_then(|f| f.test(c, a, b)) {

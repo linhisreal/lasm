@@ -6,7 +6,7 @@ use std::fmt::Write;
 use lasm_ir::{Addr, Block, Op, Source, Terminator, Value};
 
 use crate::addr;
-use crate::branch::comparison;
+use crate::branch::{comparison, if_then};
 use crate::emitter::Emitter;
 use crate::float::{Double, Leaves, reread_later};
 use crate::loops::{LOOP_BUDGET, counted, loops};
@@ -92,7 +92,8 @@ impl Emitter {
                 fallthrough,
             } => {
                 let test = self.cond(cond, a, b);
-                let mut lines = vec![format!("if {test} then{}", self.tail())];
+                let mut lines = if_then(&test, self.limit);
+                lines.last_mut().expect("an if").push_str(&self.tail());
                 lines.extend(self.jump(target).into_iter().map(|l| format!("\t{l}")));
                 lines.push("end".to_string());
                 lines.extend(self.jump(fallthrough));
@@ -216,7 +217,8 @@ impl Emitter {
                 (Op::Source(_), None) => {}
                 (&Op::Exit { cond, a, b, target }, _) if self.inside.contains(&target) => {
                     let tail = closing(&mut out, &mut pending, &mut quiet, slot);
-                    let _ = writeln!(out, "\t\t\t\tif {} then{tail}", self.cond(cond, a, b));
+                    let test = self.cond(cond, a, b);
+                    let _ = writeln!(out, "\t\t\t\t{}{tail}", self.if_line(&test));
                     for line in self.jump(target) {
                         let _ = writeln!(out, "\t\t\t\t\t{line}");
                     }

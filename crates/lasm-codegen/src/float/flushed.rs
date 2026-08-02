@@ -1,5 +1,6 @@
 use lasm_ir::{FloatOp, Op, Reg, Value};
 
+use crate::branch::if_then;
 use crate::emitter::Emitter;
 
 // FTZ, DAZ, and bit 14: underflow judged before rounding, NaN results always the default one.
@@ -52,9 +53,9 @@ impl Emitter {
             self.forget(dst, &mut lines);
             let (a, b) = (&names[0], &names[1]);
             let tiny = |x: &str| format!("math.abs({x}) < {NORMAL}");
+            lines.push(format!("{fx} = 3"));
+            lines.extend(if_then(&format!("{} and {}", tiny(a), tiny(b)), self.limit));
             lines.extend([
-                format!("{fx} = 3"),
-                format!("if {} and {} then", tiny(a), tiny(b)),
                 "\tfx = 2".to_string(),
                 format!("elseif {a} < {b} then"),
                 "\tfx = 1".to_string(),
@@ -84,7 +85,8 @@ impl Emitter {
             }
             FloatOp::Mul => {
                 lines.push(format!("{fx} = {a} * {b}"));
-                lines.push(format!("{ok} = {} and {}", normal(a), normal(b)));
+                lines.push(format!("{ok} = {}", normal(a)));
+                lines.push(format!("ok = ok and {}", normal(b)));
                 lines.push(format!("ok = ok and {} or fx == 0", normal("fx")));
             }
             _ => {
@@ -93,7 +95,8 @@ impl Emitter {
                 if neg & 1 != 0 {
                     lines.push("fx = -fx".to_string());
                 }
-                lines.push(format!("{ok} = {} and {} or fx == 0", normal(a), normal(b)));
+                lines.push(format!("{ok} = {}", normal(a)));
+                lines.push(format!("ok = ok and {} or fx == 0", normal(b)));
                 lines.push(format!("ok = ok and ({} or {c} == 0)", normal(c)));
                 let (sign, rest) = if neg & 2 == 0 {
                     ("+", format!("({c} - bb)"))

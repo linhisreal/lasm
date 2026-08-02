@@ -25,7 +25,8 @@ return {
 		return {
 			[0x80000000] = function(): number?
 				r[96] = if r[0] > 5 then 1 else 0
-				r[2] = if bit32.bxor(r[0], 0x80000000) <= bit32.bxor(r[4], 0x80000000)
+				r[2] = if (bit32.bxor(r[0], 0x80000000) :: number)
+						<= bit32.bxor(r[4], 0x80000000) :: number
 					then r[6]
 					else 0
 				do

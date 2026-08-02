@@ -106,7 +106,7 @@ return {
 				r[0] = 1
 				r[1] = 0
 				pos = 0x80000004
-				r[8] = bit32.bor(r[8] - 8, 0)
+				r[8] = bit32.bor(r[8] - 8, 0) :: number
 				buffer.writeu32(m, atStore(r[8], 0, 4), 0x80000008)
 				buffer.writeu32(m, atStore(r[8], 4, 4), 0)
 				return 0x8000000C
@@ -115,15 +115,15 @@ return {
 				pos = 0x80000008
 				local t170 = buffer.readu32(m, at(r[8], 0, 4)) :: number
 				at(r[8], 4, 4)
-				r[8] = bit32.bor(r[8] + 8, 0)
+				r[8] = bit32.bor(r[8] + 8, 0) :: number
 				return bit32.band(t170, 4294967294) :: number
 			end,
 			[0x8000000C] = function(): number?
 				pos = 0x8000000C
-				local t170 = bit32.bor(23 + r[14], 0)
+				local t170 = bit32.bor(23 + r[14], 0) :: number
 				local t171 = if t170 < 23 then 1 else 0
-				local t172 = bit32.bor(0 + r[15], 0)
-				local t173 = bit32.bor(t172 + t171, 0)
+				local t172 = bit32.bor(0 + r[15], 0) :: number
+				local t173 = bit32.bor(t172 + t171, 0) :: number
 				r[12] = t170
 				r[13] = t173
 				pos = 0x80000010
@@ -131,7 +131,7 @@ return {
 				pos = 0x80000014
 				t170 = buffer.readu32(m, at(r[8], 0, 4)) :: number
 				t171 = buffer.readu32(m, at(r[8], 4, 4)) :: number
-				r[8] = bit32.bor(r[8] + 8, 0)
+				r[8] = bit32.bor(r[8] + 8, 0) :: number
 				return bit32.band(t170, 4294967294) :: number
 			end,
 		}

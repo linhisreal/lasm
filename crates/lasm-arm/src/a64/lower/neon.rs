@@ -77,7 +77,7 @@ const NARROW: &[&str] = &[
 const ONE_LANE: &[&str] = &[
     "fabd", "fmulx", "fcmeq", "fcmgt", "fcmge", "fcmle", "fcmlt", "facge", "facgt",
 ];
-const FLOAT_LONG: &[&str] = &["fcvtl", "fcvtn", "fcvtxn"];
+const FLOAT_LONG: &[&str] = &["fcvtl", "fcvtn", "fcvtxn", "fmlal", "fmlsl"];
 
 impl Lowerer<'_> {
     /// Lowers `mnemonic` if it is a NEON instruction; `Ok(false)` leaves it to the scalar code.
@@ -1105,6 +1105,30 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// The f32 `z` plus or minus the product of the f16 `x` and `y`, rounded once.
+    pub(crate) fn multiply_add_halves(
+        &mut self,
+        x: Words,
+        y: Words,
+        z: Words,
+        minus: bool,
+    ) -> Words {
+        let [x, y] = [x, y].map(|half| {
+            let wide = self.fop(FloatOp::Widen, 16, half.clone(), None)[0];
+            if self.float_mode != 0 {
+                return vec![wide];
+            }
+            // A signaling NaN stays one, so it wins over the quiet ones among the operands.
+            let size = self.bin(BinOp::And, half[0], Value::Imm(0x7FFF));
+            let past = self.bin(BinOp::Sub, size, Value::Imm(0x7C01));
+            let signaling = self.set(IrCond::Ltu, past, Value::Imm(0x1FF));
+            let quiet = self.bin(BinOp::Sll, signaling, Value::Imm(22));
+            vec![self.bin(BinOp::Xor, wide, quiet)]
+        });
+        let args = [x, y, z, vec![Value::Imm(minus.into())]].concat();
+        self.fop(FloatOp::Fma, 32, args, None)
+    }
+
     fn float_vector(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<bool> {
         let (d, shape) = self.arranged(ops, 0)?;
         let bits = shape.bits() as u8;
@@ -1186,6 +1210,24 @@ impl Lowerer<'_> {
                             }
                         }
                     }
+                });
+                self.write_vector(d, &r);
+            }
+            "fmlal" | "fmlsl" => {
+                self.count(ops, &[3])?;
+                let half = shape.half();
+                if shape.lane != 4 || self.arranged(ops, 1)?.1 != half {
+                    return Err(self.error_at(1, "the lanes must be half the result's"));
+                }
+                let a = self.operand(ops, 1, half)?;
+                let b = self.operand(ops, 2, half)?;
+                let acc = Source::Lanes(whole(d));
+                let offset = if high { shape.count } else { 0 };
+                let r = self.build(shape, |s, k| {
+                    let x = s.lane(&a, half.lane, offset + k, false);
+                    let y = s.lane(&b, half.lane, offset + k, false);
+                    let z = s.lane(&acc, shape.lane, k, false);
+                    s.multiply_add_halves(x, y, z, mnemonic == "fmlsl")
                 });
                 self.write_vector(d, &r);
             }

@@ -19,7 +19,7 @@ const LR: u8 = 30;
 pub(crate) fn literal_size(i: &Instruction) -> u8 {
     match i.operands.first() {
         Some(Operand::Vector(v)) => match v.form {
-            Form::Scalar(bytes) => bytes.max(4),
+            Form::Scalar(bytes) | Form::Element(bytes, _) => bytes.max(4),
             _ => 16,
         },
         Some(Operand::Reg(g)) if g.wide && i.mnemonic != "ldrsw" => 8,

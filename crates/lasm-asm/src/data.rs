@@ -223,17 +223,17 @@ pub fn data_directive<I>(
             }
             return Ok(());
         }
-        ".double" | ".float" | ".single" => {
+        ".double" | ".float" | ".single" | ".float16" => {
             for (index, arg) in args.iter().enumerate() {
                 let value = match (arg, number(arg)) {
                     (Arg::Float(v), _) => *v,
                     (_, Some(n)) => n as f64,
                     _ => return Err(error_at(item, index, "expected a number")),
                 };
-                if name == ".double" {
-                    out.extend_from_slice(&value.to_le_bytes());
-                } else {
-                    out.extend_from_slice(&(value as f32).to_le_bytes());
+                match name {
+                    ".double" => out.extend_from_slice(&value.to_le_bytes()),
+                    ".float16" => out.extend_from_slice(&half(value).to_le_bytes()),
+                    _ => out.extend_from_slice(&(value as f32).to_le_bytes()),
                 }
             }
             return Ok(());
@@ -286,6 +286,20 @@ pub fn data_directive<I>(
         out.extend_from_slice(&value.to_le_bytes()[..width]);
     }
     Ok(())
+}
+
+/// `value` as an IEEE half, rounded to nearest with ties to even.
+fn half(value: f64) -> u16 {
+    let sign = (value.is_sign_negative() as u16) << 15;
+    let size = value.abs();
+    if value.is_nan() {
+        return sign | 0x7E00;
+    }
+    // A step is 2^-24 up to 2^-14, and then a 1024th of the power of two below.
+    let exponent = ((size.to_bits() >> 52) as i32 - 1023).clamp(-14, 16);
+    let steps = (size / 2f64.powi(exponent - 10)).round_ties_even();
+    let bits = steps + 1024.0 * f64::from(exponent + 14);
+    sign | (bits as u32).min(0x7C00) as u16
 }
 
 /// The symbols that point into data, .rodata or .bss, sorted by address then name.
@@ -418,6 +432,24 @@ mod tests {
             let err = bss_directive(d, &item(), ".zero", &[num(1)], MAX_SECTION_SIZE).unwrap_err();
             assert_eq!(err.message, "section grows past 0x10000000 bytes");
         }
+    }
+
+    #[test]
+    fn halves_round_to_nearest() {
+        let values = [
+            1.5, -2.0, 0.1, 65519.0, 65520.0, 6e-8, 2.98e-8, 6.1e-5, -0.0, 1e300, 2049.0, 2051.0,
+        ];
+        let mut out = Vec::new();
+        data(&RISCV, ".float16", &values.map(Arg::Float), &mut out).unwrap();
+        let got: Vec<u16> = (out.chunks(2))
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+            .collect();
+        // What GNU as gives.
+        let want = [
+            0x3E00, 0xC000, 0x2E66, 0x7BFF, 0x7C00, 0x0001, 0x0000, 0x03FF, 0x8000, 0x7C00, 0x6800,
+            0x6802,
+        ];
+        assert_eq!(got, want);
     }
 
     #[test]

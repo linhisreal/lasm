@@ -201,7 +201,7 @@ pub(crate) fn native_directive(
 }
 
 pub(crate) fn is_alias(name: &str) -> bool {
-    matches!(name, ".set" | ".equ")
+    matches!(name, ".set" | ".equ" | ".equiv")
 }
 
 pub(crate) fn ends_block(instr: &Instruction, isa: Isa) -> bool {

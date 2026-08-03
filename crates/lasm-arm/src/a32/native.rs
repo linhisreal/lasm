@@ -82,6 +82,7 @@ pub(crate) fn is_data(name: &str) -> bool {
                 | ".float"
                 | ".single"
                 | ".double"
+                | ".float16"
         )
 }
 
@@ -451,6 +452,7 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
             ItemKind::Instr(i) => {
                 if let Some(Operand::Literal(value)) = i.operands.get(1) {
                     let size = match isa {
+                        Isa::A32 if is_vector(i) => Some(crate::a64::native::literal_size(i)),
                         Isa::A32 => pooled(value, thumb, thumb1).then_some(4),
                         Isa::A64 => Some(crate::a64::native::literal_size(i)),
                     };
@@ -481,6 +483,10 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     rest
 }
 
+fn is_vector(i: &Instruction) -> bool {
+    matches!(i.operands.first(), Some(Operand::Vector(_)))
+}
+
 // The section a directive names, or `None` for `.previous` and `.popsection`.
 fn text_name(item: &Item) -> Option<String> {
     let ItemKind::Directive { name, args } = &item.kind else {
@@ -509,8 +515,8 @@ pub(crate) fn literal(i: &Instruction, isa: Isa) -> Option<String> {
         return None;
     };
     let size = match isa {
-        Isa::A64 => crate::a64::native::literal_size(i),
-        Isa::A32 => 4,
+        Isa::A32 if !is_vector(i) => 4,
+        _ => crate::a64::native::literal_size(i),
     };
     Some(pool_value(value, size))
 }

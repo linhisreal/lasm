@@ -503,6 +503,13 @@ impl Lowerer<'_> {
             Some(Operand::Vector(v)) if matches!(v.form, Form::Element(4 | 8, _)) => *v,
             _ => return Err(self.error_at(0, "expected an `s` or `d` register")),
         };
+        if let (true, Some(Operand::Literal(value))) = (load, ops.get(1)) {
+            self.count(ops, &[2])?;
+            let value = self.literal(value)?;
+            let words = self.imm(value, v.bytes() == 8);
+            self.write_vector(v, &words);
+            return Ok(());
+        }
         let (base, offset) = match ops.get(1) {
             Some(Operand::Sym(name, offset)) => {
                 self.count(ops, &[2])?;

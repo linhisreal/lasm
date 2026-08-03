@@ -1,5 +1,6 @@
 //! AArch64 (A64) assembly in GNU syntax, as `gcc -S` and `clang -S` write it.
 
+mod constants;
 mod describe;
 mod lexer;
 pub(crate) mod lower;

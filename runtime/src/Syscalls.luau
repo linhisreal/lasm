@@ -27,6 +27,8 @@ export type SyscallOptions = {
 	-- Where memory the program doesn't use starts, and where its stack has come down to.
 	free: number?,
 	stack: (() -> number)?,
+	-- Seconds since the program started.
+	clock: () -> number,
 	-- Called after each call with its number, argument words, result and whether lasm has it.
 	log: ((number: number, args: { number }, result: number?, handled: boolean) -> ())?,
 }
@@ -46,6 +48,8 @@ type Abi = {
 	remap: number,
 	protect: number,
 	control: number?,
+	-- clock_gettime by its number, and the bytes of the time it writes.
+	clocks: { [number]: number },
 	-- cacheflush, and x86-64's arch_prctl once its generated code has done the work.
 	nothing: number?,
 }
@@ -63,6 +67,8 @@ local SVE_SET, SVE_GET, SME_SET, SME_GET = 50, 51, 63, 64
 local LONGEST = 8192
 -- PR_SVE_VL_INHERIT and PR_SVE_SET_VL_ONEXEC.
 local INHERIT, ON_EXEC = 0x20000, 0x40000
+-- CLOCK_REALTIME, CLOCK_REALTIME_COARSE and CLOCK_TAI, and the last clock there is.
+local DATES, LAST_CLOCK = { [0] = true, [5] = true, [11] = true }, 11
 -- MAP_SHARED or MAP_PRIVATE, and MAP_ANONYMOUS.
 local KIND, ANONYMOUS = 3, 0x20
 
@@ -78,6 +84,7 @@ local ABIS: { [string]: Abi } = {
 		unmap = 215,
 		remap = 216,
 		protect = 226,
+		clocks = { [403] = 16 },
 	},
 	x86_64 = {
 		number = 0,
@@ -91,6 +98,7 @@ local ABIS: { [string]: Abi } = {
 		unmap = 11,
 		remap = 25,
 		protect = 10,
+		clocks = { [228] = 16 },
 		nothing = 0xFFE,
 	},
 	-- AArch64 Linux uses the generic numbers, as RISC-V does: x8 holds it, x0 to x5 the arguments.
@@ -108,6 +116,7 @@ local ABIS: { [string]: Abi } = {
 		remap = 216,
 		protect = 226,
 		control = 167,
+		clocks = { [113] = 16 },
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
@@ -121,6 +130,7 @@ local ABIS: { [string]: Abi } = {
 		unmap = 91,
 		remap = 163,
 		protect = 125,
+		clocks = { [263] = 8, [403] = 16 },
 		nothing = 0xF0002,
 	},
 }
@@ -214,6 +224,22 @@ local function linux(
 			return true, -ENOMEM % 4294967296
 		end
 		return true, memory(mem).remap(args[1], args[2], args[3], args[4])
+	end
+	local began = os.time()
+	for number, size in abi.clocks do
+		handlers[number] = function(args, mem, store)
+			local which = args[1]
+			if which > LAST_CLOCK then
+				return true, -EINVAL % 4294967296
+			end
+			local now = options.clock()
+			local seconds = math.floor(now)
+			local at, half = store(args[2], size), size // 2
+			buffer.fill(mem, at, 0, size)
+			buffer.writeu32(mem, at, seconds + if DATES[which] then began else 0)
+			buffer.writeu32(mem, at + half, math.floor((now - seconds) * 1e9))
+			return true, 0
+		end
 	end
 	if abi.control then
 		local inherits = { [SVE_GET] = 0, [SME_GET] = 0 }

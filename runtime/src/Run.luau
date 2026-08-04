@@ -254,6 +254,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 		else nil
 	local tags = if program.tags then Tags.new(memorySize, at, atStore) else nil
+	local started = os.clock()
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
 		log = log,
 		stdout = stdout,
@@ -275,8 +276,10 @@ local function run(program: Program, options: RunOptions?): RunResult
 		stack = function(): number
 			return regs[setup.sp]
 		end,
+		clock = function(): number
+			return os.clock() - started
+		end,
 	})
-	local started = os.clock()
 	local function clock(): (number, number)
 		local us = math.floor((os.clock() - started) * 1e6)
 		return us % 4294967296, us // 4294967296

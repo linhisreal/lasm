@@ -46,6 +46,7 @@ local reported = false
 local color = colored()
 local ok, result = pcall(Runtime.run, program, {
 	stdout = stdio.write,
+	stdin = stdio.readLine,
 	profile = profile,
 	report = function(text: string)
 		reported = true

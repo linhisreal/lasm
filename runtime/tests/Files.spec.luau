@@ -1,0 +1,79 @@
+--!strict
+local Files = require("../src/Files")
+local expect = require("./expect")
+
+local CREATE, EXCLUSIVE, TRUNCATE, APPEND = 0x40, 0x80, 0x200, 0x400
+
+local function made(files: { [string]: string }?, input: { string }?): (Files.Files, buffer)
+	local at = 0
+	return Files.new({
+		stdout = function() end,
+		stdin = function()
+			at += 1
+			return (input or {})[at]
+		end,
+		files = files,
+	}),
+		buffer.create(64)
+end
+
+return {
+	["a file is read from where the last read ended"] = function()
+		local files, mem = made({ ["data/a.txt"] = "hello" })
+		local fd = files.open("/data/./a.txt", 0)
+		expect.eq(fd, 3)
+		expect.eq(files.read(fd, mem, 0, 3), 3)
+		expect.eq(files.read(fd, mem, 3, 60), 2)
+		expect.eq(buffer.readstring(mem, 0, 5), "hello")
+		expect.eq(files.read(fd, mem, 0, 60), 0)
+		expect.eq(files.write(fd, mem, 0, 1), -9)
+		expect.eq(files.close(fd), 0)
+		expect.eq(files.close(fd), -9)
+	end,
+
+	["open's flags decide what happens to a file"] = function()
+		local files, mem = made({ a = "12345" })
+		buffer.writestring(mem, 0, "xyz")
+		expect.eq(files.open("b", 1), -2)
+		expect.eq(files.open("a", 1 + CREATE + EXCLUSIVE), -17)
+		local fd = files.open("a", 1 + APPEND)
+		expect.eq(files.write(fd, mem, 0, 2), 2)
+		expect.eq(files.contents().a, "12345xy")
+		expect.eq(files.open("a", 1 + TRUNCATE), 4)
+		expect.eq(files.contents().a, "")
+		expect.eq(files.open("b", 2 + CREATE), 5)
+		expect.eq(files.contents().b, "")
+	end,
+
+	["writing past the end leaves zeros between"] = function()
+		local files, mem = made()
+		buffer.writestring(mem, 0, "ab")
+		local fd = files.open("a", 2 + CREATE)
+		expect.eq(files.seek(fd, 3, 0), 3)
+		expect.eq(files.write(fd, mem, 0, 2), 2)
+		expect.eq(files.contents().a, "\0\0\0ab")
+		expect.eq(files.seek(fd, -1, 2), 4)
+		expect.eq(files.seek(fd, -5, 1), -22)
+		expect.eq(files.seek(0, 0, 0), -29)
+	end,
+
+	["a removed file can be used until it is closed"] = function()
+		local files, mem = made({ a = "text", b = "old" })
+		local fd = files.open("a", 0)
+		expect.eq(files.rename("a", "b"), 0)
+		expect.eq(files.contents().b, "text")
+		expect.eq(files.remove("b"), 0)
+		expect.eq(files.remove("b"), -2)
+		expect.eq(files.read(fd, mem, 0, 9), 4)
+		expect.eq(next(files.contents()), nil)
+	end,
+
+	["input comes in pieces and ends once"] = function()
+		local files, mem = made(nil, { "one\n", "two" })
+		expect.eq(files.read(0, mem, 0, 2), 2)
+		expect.eq(files.read(0, mem, 0, 64), 2)
+		expect.eq(files.read(0, mem, 0, 64), 3)
+		expect.eq(files.read(0, mem, 0, 64), 0)
+		expect.eq(files.read(0, mem, 0, 64), 0)
+	end,
+}

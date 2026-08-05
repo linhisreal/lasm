@@ -574,19 +574,12 @@ end
 -- Linux numbers of calls people expect and lasm doesn't have, by arch.
 local MISSING: { [string]: { [number]: string } } = {
 	x86_64 = {
-		[0] = "read",
-		[2] = "open",
-		[3] = "close",
 		[41] = "socket",
 		[56] = "clone",
 		[57] = "fork",
-		[257] = "openat",
 		[435] = "clone3",
 	},
 	riscv32 = {
-		[56] = "openat",
-		[57] = "close",
-		[63] = "read",
 		[198] = "socket",
 		[220] = "clone",
 		[435] = "clone3",
@@ -596,13 +589,8 @@ local MISSING: { [string]: { [number]: string } } = {
 MISSING.aarch64 = MISSING.riscv32
 MISSING.arm = {
 	[2] = "fork",
-	[3] = "read",
-	[5] = "open",
-	[6] = "close",
 	[120] = "clone",
 	[281] = "socket",
-	[322] = "openat",
-	[403] = "clock_gettime",
 	[435] = "clone3",
 }
 
@@ -957,20 +945,29 @@ local CALLS: { [string]: { [number]: string } } = {
 		[1] = "write",
 		[2] = "open",
 		[3] = "close",
+		[8] = "lseek",
 		[9] = "mmap",
 		[10] = "mprotect",
 		[11] = "munmap",
 		[12] = "brk",
 		[25] = "mremap",
 		[60] = "exit",
+		[82] = "rename",
+		[87] = "unlink",
 		[228] = "clock_gettime",
 		[231] = "exit_group",
 		[257] = "openat",
+		[263] = "unlinkat",
+		[264] = "renameat",
+		[316] = "renameat2",
 		[0xFFE] = "arch_prctl",
 	},
 	riscv32 = {
+		[35] = "unlinkat",
+		[38] = "renameat",
 		[56] = "openat",
 		[57] = "close",
+		[62] = "lseek",
 		[63] = "read",
 		[64] = "write",
 		[93] = "exit",
@@ -982,6 +979,7 @@ local CALLS: { [string]: { [number]: string } } = {
 		[216] = "mremap",
 		[222] = "mmap",
 		[226] = "mprotect",
+		[276] = "renameat2",
 		[403] = "clock_gettime",
 	},
 }
@@ -993,14 +991,21 @@ CALLS.arm = {
 	[4] = "write",
 	[5] = "open",
 	[6] = "close",
+	[10] = "unlink",
+	[19] = "lseek",
+	[38] = "rename",
 	[45] = "brk",
 	[91] = "munmap",
 	[125] = "mprotect",
+	[140] = "_llseek",
 	[163] = "mremap",
 	[192] = "mmap",
 	[248] = "exit_group",
 	[263] = "clock_gettime",
 	[322] = "openat",
+	[328] = "unlinkat",
+	[329] = "renameat",
+	[382] = "renameat2",
 }
 
 local BRIDGE: { [number]: string } = {
@@ -1073,7 +1078,15 @@ local function describe(name: string, args: { number }, mem: buffer): string
 		return quoted(mem, a1) or hex(a1)
 	elseif name == "openat" then
 		return quoted(mem, a2) or hex(a2)
-	elseif name == "close" then
+	elseif name == "unlink" then
+		return quoted(mem, a1) or hex(a1)
+	elseif name == "unlinkat" then
+		return quoted(mem, a2) or hex(a2)
+	elseif name == "rename" then
+		return `{quoted(mem, a1) or hex(a1)} to {quoted(mem, a2) or hex(a2)}`
+	elseif name == "renameat" or name == "renameat2" then
+		return `{quoted(mem, a2) or hex(a2)} to {quoted(mem, a4) or hex(a4)}`
+	elseif name == "lseek" or name == "_llseek" or name == "close" then
 		return stream(a1)
 	elseif name == "exit" or name == "exit_group" then
 		return `with code {signed(a1)}`

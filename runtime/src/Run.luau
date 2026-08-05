@@ -1,6 +1,7 @@
 --!strict
 local Avx512 = require("./Avx512")
 local Extended = require("./Extended")
+local Files = require("./Files")
 local Float = require("./Float")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
@@ -51,6 +52,10 @@ export type Program = {
 export type RunOptions = {
 	memorySize: number?,
 	stdout: ((text: string) -> ())?,
+	-- The next piece of the input, or nil or "" at its end.
+	stdin: (() -> string?)?,
+	-- The files the program can open, by path.
+	files: { [string]: string }?,
 	yieldEvery: number?,
 	yield: (() -> ())?,
 	bridge: { [number]: Handler }?,
@@ -66,6 +71,8 @@ export type RunResult = {
 	turns: number,
 	yields: number,
 	written: number,
+	-- The files as the program left them.
+	files: { [string]: string },
 	-- The block the program ended in.
 	from: number?,
 }
@@ -175,6 +182,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		write(text)
 	end
 
+	local files = Files.new({ stdout = stdout, stdin = opts.stdin, files = opts.files })
 	local mem = Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
 	local setup = SETUPS[program.arch]
 	if not setup then
@@ -257,7 +265,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 	local started = os.clock()
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
 		log = log,
-		stdout = stdout,
+		files = files,
 		onExit = function(code)
 			exitCode = code
 		end,
@@ -555,6 +563,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		turns = total,
 		yields = yields,
 		written = written,
+		files = files.contents(),
 		from = from,
 	}
 end

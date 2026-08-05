@@ -14,6 +14,12 @@
 #define THIRD_LOW 0x1.5555555555555p-56
 #define LN10_HIGH 0x1.26bb1bbb55516p+1
 #define LN10_LOW -0x1.f48ad494ea3e9p-53
+#define ROOT_PI_HIGH 0x1.c5bf891b4ef6bp+0
+#define ROOT_PI_LOW -0x1.618f13eb7ca89p-54
+#define HALF_LOG_TAU_HIGH 0x1.d67f1c864beb5p-1
+#define HALF_LOG_TAU_LOW -0x1.65b5a1b7ff5dfp-55
+#define EULER_HIGH 0x1.2788cfc6fb619p-1
+#define EULER_LOW -0x1.6cb90701fbfabp-58
 #define LN2_STEP_0 0x1.62e42fee00000p-6
 #define LN2_STEP_1 0x1.a39ef35600000p-38
 #define LN2_STEP_2 0x1.93c7673007e5fp-70
@@ -259,6 +265,21 @@ const double __lasm_atan_table[17][2] = {
     { 0x1.700a7c5784634p-1, -0x1.8c34d25aadef6p-56 },
     { 0x1.819d0b7158a4dp-1, -0x1.bf76229d3b917p-56 },
     { 0x1.921fb54442d18p-1, 0x1.1a62633145c07p-55 },
+};
+
+const double __lasm_erfc_steps[12] = {
+    0x1.8ebef9eac820bp-1,
+    0x1.78b56362cef38p-2,
+    0x1.afb718e8457f7p-4,
+    0x1.2c155b8213cf4p-6,
+    0x1.fa0e9586aebc7p-10,
+    0x1.02cf22526545ap-13,
+    0x1.411fb0da07713p-18,
+    0x1.e355bbaee85cbp-24,
+    0x1.b93de1e27ca3bp-30,
+    0x1.e8a37a45fc32ep-37,
+    0x1.4835bd010a41bp-44,
+    0x1.0b6c3afdde064p-52,
 };
 
 const unsigned __lasm_two_over_pi[38] = {

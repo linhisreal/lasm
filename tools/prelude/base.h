@@ -39,9 +39,11 @@ INLINE long call(long n, long a, long b, long c)
 }
 
 #if defined(__x86_64__)
-enum { SYS_WRITE = 1, SYS_EXIT = 60, SYS_BRK = 12 };
+enum { SYS_WRITE = 1, SYS_EXIT = 60, SYS_BRK = 12, SYS_CLOCK = 228 };
 #elif defined(__arm__)
-enum { SYS_WRITE = 4, SYS_EXIT = 1, SYS_BRK = 45 };
+enum { SYS_WRITE = 4, SYS_EXIT = 1, SYS_BRK = 45, SYS_CLOCK = 263 };
 #else
 enum { SYS_WRITE = 64, SYS_EXIT = 93, SYS_BRK = 214 };
+// RISC-V's 32-bit Linux only has the call with 64-bit times.
+enum { SYS_CLOCK = sizeof(long) == 4 ? 403 : 113 };
 #endif

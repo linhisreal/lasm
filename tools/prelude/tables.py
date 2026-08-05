@@ -54,6 +54,9 @@ for name, x in {
     "INVERSE_LN10": 1 / D(10).ln(),
     "THIRD": one / 3,
     "LN10": D(10).ln(),
+    "ROOT_PI": pi.sqrt(),
+    "HALF_LOG_TAU": (2 * pi).ln() / 2,
+    "EULER": D("0.57721566490153286060651209008240243104215933593992359880576723"),
 }.items():
     constant(name, x)
 for name, x, step in ("LN2", ln2, 32), ("HALF_PI", pi / 2, 1):
@@ -79,6 +82,11 @@ for a, b, c in rows:
 print("};\n")
 
 show("__lasm_atan_table", [pair(atan(D(i) / 16)) for i in range(17)])
+
+print("const double __lasm_erfc_steps[12] = {")
+for n in range(1, 13):
+    print(f"    {float((-D(n * n) / 4).exp()).hex()},")
+print("};\n")
 
 bits = int(2 / pi * two**1216)
 words = [bits >> (1216 - 32 * (i + 1)) & 0xFFFFFFFF for i in range(38)]

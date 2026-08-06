@@ -187,7 +187,7 @@ pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diag
     while parser.pos < tokens.len() {
         parser.statement(&mut items)?;
     }
-    Ok(items)
+    crate::disasm::expand(items, isa)
 }
 
 /// The value of a whole constant expression.
@@ -411,7 +411,6 @@ const SKIPPED: &[&str] = &[
     "personalityindex",
     "handlerdata",
     "object_arch",
-    "inst",
 ];
 
 struct Parser<'a> {

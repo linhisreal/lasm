@@ -3,7 +3,7 @@ use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Va
 use super::decode::{Decoded, decode};
 use super::native::pc_value;
 use super::{skips, writes_pc};
-use crate::a64::lower::flags::Kind;
+use crate::a64::lower::flags::{CARRY, Kind};
 use crate::a64::lower::ops::{Lowerer, ZERO, slot};
 use crate::a64::lower::{END_OF_TEXT, NZCV, xlo};
 use crate::a64::parser::{Gpr, Modifier, Offset, Operand, PC, Reloc, SP, Shift, ZR};
@@ -14,7 +14,6 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 const LR: Gpr = Gpr { n: 14, wide: false };
 const NONE: Gpr = Gpr { n: ZR, wide: false };
 pub(crate) const STACK: Gpr = Gpr { n: SP, wide: false };
-const CARRY: Value = Value::Reg(Reg(NZCV + 2));
 
 const NOTHING: &[&str] = &[
     "nop", "dmb", "dsb", "isb", "yield", "pld", "pldw", "pli", "clrex", "sev", "wfe", "wfi",
@@ -441,20 +440,6 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         Ok(self.result(dst, r))
-    }
-
-    // `a + b + carry`, its carry out and its signed overflow.
-    fn add_carry(&mut self, a: Value, b: Value, carry: Value) -> (Value, Value, Value) {
-        let t = self.bin(BinOp::Add, a, b);
-        let c1 = self.set(IrCond::Ltu, t, a);
-        let r = self.bin(BinOp::Add, t, carry);
-        let c2 = self.set(IrCond::Ltu, r, t);
-        let c = self.bin(BinOp::Or, c1, c2);
-        let x = self.bin(BinOp::Xor, a, r);
-        let y = self.bin(BinOp::Xor, b, r);
-        let both = self.bin(BinOp::And, x, y);
-        let v = self.bin(BinOp::Srl, both, Value::Imm(31));
-        (r, c, v)
     }
 
     /// Operand2 at `ops[i]`: its value and, when `carry` asks, the shifter's carry out, `None`

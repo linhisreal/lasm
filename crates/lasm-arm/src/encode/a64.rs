@@ -359,6 +359,16 @@ fn atomic(name: &str, ops: &[Operand]) -> Option<u32> {
         })
         .collect();
     let regs = regs?;
+    if let "ldxp" | "ldaxp" | "stxp" | "stlxp" = name {
+        let ordered = u32::from(name.len() == 5) << 15;
+        let (load, s, t, u) = match regs.as_slice() {
+            [t, u] => (1 << 22, 31, t, u),
+            [s, t, u] => (0, x(s), t, u),
+            _ => return None,
+        };
+        let size = u32::from(t.wide) << 30;
+        return Some(0x8820_0000 | size | load | s << 16 | ordered | x(u) << 10 | rn | x(t));
+    }
     let (rest, narrow) = match name.as_bytes().last()? {
         b'b' => (&name[..name.len() - 1], Some(0)),
         b'h' => (&name[..name.len() - 1], Some(1)),
@@ -437,6 +447,8 @@ fn hint(name: &str, ops: &[Operand]) -> Option<u32> {
         _ => match name {
             "nop" => 0,
             "yield" => 1,
+            "wfe" => 2,
+            "wfi" => 3,
             "sev" => 4,
             "sevl" => 5,
             "xpaclri" => 7,
@@ -461,6 +473,8 @@ fn system_register(name: &str) -> Option<u32> {
         "nzcv" => (4, 2, 0),
         "fpcr" => (4, 4, 0),
         "fpsr" => (4, 4, 1),
+        "ctr_el0" => (0, 0, 1),
+        "dczid_el0" => (0, 0, 7),
         "tpidr_el0" => (13, 0, 2),
         "cntfrq_el0" => (14, 0, 0),
         "cntvct_el0" => (14, 0, 2),
@@ -563,15 +577,31 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         "umnegl" | "umsubl" => multiply(0x9BA0_8000),
         "smulh" => multiply(0x9B40_0000),
         "umulh" => multiply(0x9BC0_0000),
+        "adc" => three(0x1A00_0000),
+        "adcs" => three(0x3A00_0000),
+        "sbc" => three(0x5A00_0000),
+        "sbcs" => three(0x7A00_0000),
+        "ngc" | "ngcs" => match ops {
+            [Reg(d), Reg(m)] => {
+                let base = if name == "ngc" {
+                    0x5A00_03E0
+                } else {
+                    0x7A00_03E0
+                };
+                Some(base | sf(d) | x(m) << 16 | x(d))
+            }
+            _ => None,
+        },
         "udiv" => three(0x1AC0_0800),
         "sdiv" => three(0x1AC0_0C00),
-        "clz" | "rbit" | "rev" | "rev16" | "rev32" => {
+        "clz" | "cls" | "rbit" | "rev" | "rev16" | "rev32" | "rev64" => {
             let [Reg(d), Reg(n)] = ops else { return None };
             let op = match name {
                 "rbit" => 0,
                 "rev16" => 1,
-                "rev" if d.wide => 3,
+                "rev" | "rev64" if d.wide => 3,
                 "clz" => 4,
+                "cls" => 5,
                 _ => 2,
             };
             Some(0x5AC0_0000 | sf(d) | op << 10 | x(n) << 5 | x(d))
@@ -649,6 +679,20 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         "ssbb" => Some(0xD503_309F),
         "isb" => Some(0xD503_3FDF),
         "clrex" => Some(0xD503_3F5F),
+        "dc" | "ic" => {
+            let [Operand::Sym(op, 0), Reg(t)] = ops else {
+                return None;
+            };
+            let op = match (name, op.as_str()) {
+                ("dc", "cvac") => 0x7A20,
+                ("dc", "cvau") => 0x7B20,
+                ("dc", "cvap") => 0x7C20,
+                ("dc", "civac") => 0x7E20,
+                ("ic", "ivau") => 0x7520,
+                _ => return None,
+            };
+            Some(0xD50B_0000 | op | x(t))
+        }
         "mrs" | "msr" => {
             let (t, register, read) = match ops {
                 [Reg(t), Operand::Sym(name, 0)] => (t, name, 1 << 21),

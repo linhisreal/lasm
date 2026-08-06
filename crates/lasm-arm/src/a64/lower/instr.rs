@@ -1,6 +1,6 @@
 use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
-use super::flags::Kind;
+use super::flags::{CARRY, Kind};
 use super::ops::{Lowerer, Words, ZERO, slot};
 use super::{END_OF_TEXT, X8, X30, xlo};
 use crate::a64::parser::{Gpr, Modifier, Offset, Operand, Reloc, Shift, ZR};
@@ -14,7 +14,7 @@ pub(crate) type Writeback = Option<(Gpr, i64)>;
 const NOTHING: &[&str] = &[
     "nop", "hint", "bti", "paciasp", "autiasp", "pacibsp", "autibsp", "paciaz", "autiaz", "pacibz",
     "autibz", "xpaclri", "yield", "dmb", "dsb", "isb", "prfm", "prfum", "clrex", "sevl", "sev",
-    "csdb", "ssbb",
+    "csdb", "ssbb", "wfe", "wfi",
 ];
 
 fn mask(width: u32) -> i64 {
@@ -59,6 +59,7 @@ impl Lowerer<'_> {
             "add" | "adds" | "sub" | "subs" | "cmp" | "cmn" | "neg" | "negs" => {
                 self.arith(mnemonic, ops)?
             }
+            "adc" | "adcs" | "sbc" | "sbcs" | "ngc" | "ngcs" => self.carried(mnemonic, ops)?,
             "and" | "ands" | "orr" | "eor" | "bic" | "bics" | "orn" | "eon" | "tst" => {
                 self.logical(mnemonic, ops)?
             }
@@ -104,11 +105,15 @@ impl Lowerer<'_> {
                 self.write(d, &result);
             }
             "mrs" | "msr" => self.system_register(mnemonic == "mrs", ops)?,
-            "clz" | "rev" | "rev16" | "rev32" | "rbit" => self.bits(mnemonic, ops)?,
+            "clz" | "cls" | "rev" | "rev16" | "rev32" | "rev64" | "rbit" => {
+                self.bits(mnemonic, ops)?
+            }
             "csel" | "csinc" | "csinv" | "csneg" | "cset" | "csetm" | "cinc" | "cinv" | "cneg" => {
                 self.cond_select(mnemonic, ops)?
             }
             "ccmp" | "ccmn" => self.cond_compare(mnemonic == "ccmn", ops)?,
+            // Memory is always coherent, so there is nothing to clean.
+            "dc" | "ic" if !matches!(ops, [Operand::Sym(op, _), ..] if op == "zva") => {}
             "adr" | "adrp" => {
                 self.count(ops, &[2])?;
                 let d = self.reg(ops, 0)?;
@@ -128,12 +133,11 @@ impl Lowerer<'_> {
             }
             "ldr" | "ldrb" | "ldrh" | "ldrsb" | "ldrsh" | "ldrsw" | "ldur" | "ldurb" | "ldurh"
             | "ldursb" | "ldursh" | "ldursw" | "ldp" | "ldpsw" | "ldnp" | "ldar" | "ldarb"
-            | "ldarh" | "ldxr" | "ldxrb" | "ldxrh" | "ldaxr" | "ldaxrb" | "ldaxrh" | "ldapr" => {
-                self.load(mnemonic, ops)?
-            }
+            | "ldarh" | "ldxr" | "ldxrb" | "ldxrh" | "ldaxr" | "ldaxrb" | "ldaxrh" | "ldapr"
+            | "ldxp" | "ldaxp" => self.load(mnemonic, ops)?,
             "str" | "strb" | "strh" | "stur" | "sturb" | "sturh" | "stp" | "stnp" | "stlr"
             | "stlrb" | "stlrh" => self.store(mnemonic, ops, 0)?,
-            "stxr" | "stxrb" | "stxrh" | "stlxr" | "stlxrb" | "stlxrh" => {
+            "stxr" | "stxrb" | "stxrh" | "stlxr" | "stlxrb" | "stlxrh" | "stxp" | "stlxp" => {
                 // One thread: an exclusive store always succeeds.
                 let status = self.reg(ops, 0)?;
                 self.store(mnemonic, ops, 1)?;
@@ -382,6 +386,37 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    fn carried(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        let alone = mnemonic.starts_with("ngc");
+        self.count(ops, &[if alone { 2 } else { 3 }])?;
+        let dst = self.reg(ops, 0)?;
+        let a = if alone {
+            vec![ZERO; if dst.wide { 2 } else { 1 }]
+        } else {
+            self.read_as(self.reg(ops, 1)?, dst.wide)
+        };
+        let mut b = self.read_as(self.reg(ops, ops.len() - 1)?, dst.wide);
+        if !mnemonic.starts_with("adc") {
+            b = self.not(&b);
+        }
+        let (mut r, mut carry, mut over) = (Vec::new(), CARRY, ZERO);
+        for (&x, &y) in a.iter().zip(&b) {
+            let (word, c, v) = self.add_carry(x, y, carry);
+            r.push(word);
+            (carry, over) = (c, v);
+        }
+        if mnemonic.ends_with('s') {
+            let n = self.set(IrCond::Lt, r[r.len() - 1], ZERO);
+            let zero = self.is_zero(&r);
+            let z = self.set(zero.0, zero.1, zero.2);
+            self.write(dst, &r);
+            self.set_nzcv([n, z, carry, over]);
+        } else {
+            self.write(dst, &r);
+        }
+        Ok(())
+    }
+
     fn logical(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         let (dst, a_at) = if mnemonic == "tst" {
             let first = self.reg(ops, 0)?;
@@ -592,8 +627,24 @@ impl Lowerer<'_> {
     pub(crate) fn bits(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         let d = self.reg(ops, 0)?;
-        let value = self.read_as(self.reg(ops, 1)?, d.wide);
+        let mut value = self.read_as(self.reg(ops, 1)?, d.wide);
+        if mnemonic == "cls" {
+            // The leading bits like the sign are leading zeros of the value xor itself moved by one.
+            let moved = self.shift_const(Shift::Asr, &value, 1);
+            value = self.logic(BinOp::Xor, &value, &moved);
+        }
         let result = match mnemonic {
+            "cls" if d.wide => {
+                let high = self.bin(BinOp::Clz, value[1], ZERO);
+                let low = self.bin(BinOp::Clz, value[0], ZERO);
+                let low = self.bin(BinOp::Add, low, Value::Imm(32));
+                let zeros = self.select((IrCond::Eq, value[1], ZERO), low, high);
+                vec![self.bin(BinOp::Sub, zeros, Value::Imm(1)), ZERO]
+            }
+            "cls" => {
+                let zeros = self.bin(BinOp::Clz, value[0], ZERO);
+                vec![self.bin(BinOp::Sub, zeros, Value::Imm(1))]
+            }
             "clz" if !d.wide => vec![self.bin(BinOp::Clz, value[0], ZERO)],
             "clz" => {
                 let high = self.bin(BinOp::Clz, value[1], ZERO);
@@ -601,7 +652,7 @@ impl Lowerer<'_> {
                 let low = self.bin(BinOp::Add, low, Value::Imm(32));
                 vec![self.select((IrCond::Eq, value[1], ZERO), low, high), ZERO]
             }
-            "rev" => {
+            "rev" | "rev64" => {
                 let swapped: Words = (value.iter().rev())
                     .map(|&w| self.bin(BinOp::Bswap, w, ZERO))
                     .collect();
@@ -752,7 +803,10 @@ impl Lowerer<'_> {
 
     /// The size of one access, whether it sign-extends, and whether it is a pair.
     fn access_size(&self, mnemonic: &str, rt: Gpr) -> (u8, bool, bool) {
-        let pair = matches!(mnemonic, "ldp" | "stp" | "ldpsw" | "ldnp" | "stnp");
+        let pair = matches!(
+            mnemonic,
+            "ldp" | "stp" | "ldpsw" | "ldnp" | "stnp" | "ldxp" | "ldaxp" | "stxp" | "stlxp"
+        );
         let (size, signed) = if mnemonic.ends_with("sw") {
             (4, true)
         } else if mnemonic.ends_with("sb") {

@@ -746,14 +746,14 @@ fn only_code_that_needs_it_gets_the_native_layout() {
 #[test]
 fn reading_code_lasm_cannot_encode_is_an_error() {
     let src = |load: &str| {
-        format!("main:\n    adr x1, main\n    {load}\n    ret\n    fadd d0, d1, d2\n    ret\n")
+        format!("main:\n    adr x1, main\n    {load}\n    ret\n    fmov d0, #0.1\n    ret\n")
     };
     let problem = super::compile(&src("ldr w0, [x1, x2]")).unwrap_err();
     assert_eq!(problem.line, 5);
     assert!(
         problem
             .message
-            .contains("machine code, which lasm can't give for `fadd`"),
+            .contains("machine code, which lasm can't give for `fmov`"),
         "{problem:?}"
     );
     assert!(super::compile(&src("ldr w0, [x1, #12]")).is_err());

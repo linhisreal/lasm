@@ -947,7 +947,9 @@ impl Lowerer<'_> {
                 let addr_reg = self.value_reg(addr);
                 Ok((addr_reg, 0, pre.then_some(addr)))
             }
-            Offset::Reloc(..) => Err(self.error_at(at, "unexpected relocation")),
+            Offset::Reloc(..) | Offset::Aligned(_) => {
+                Err(self.error_at(at, "unexpected memory operand"))
+            }
         }
     }
 

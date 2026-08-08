@@ -39,8 +39,12 @@ impl Lowerer<'_> {
             "dup" => {
                 self.count(ops, &[2])?;
                 let v = self.vreg(ops, 0)?;
-                let Form::Lanes(_, lane) = v.form else {
-                    return Err(self.error_at(0, "expected an arrangement such as `v0.4s`"));
+                let lane = match v.form {
+                    Form::Lanes(_, lane) => lane,
+                    Form::Scalar(_) => return self.move_vector(mnemonic, ops),
+                    Form::Element(..) => {
+                        return Err(self.error_at(0, "expected an arrangement such as `v0.4s`"));
+                    }
                 };
                 let source = match &ops[1] {
                     Operand::Reg(g) => self.read(*g),

@@ -1,5 +1,5 @@
 use super::vfp;
-use super::{At, barrier, cond, r, signed, unsigned};
+use super::{At, barrier, cond, neon, r, signed, unsigned};
 use crate::a32::decode::{Decoded, decode};
 use crate::a64::parser::{Gpr, Instruction, Modifier, Offset, Operand, Reloc, Shift};
 use Operand::{Imm, Mem, Reg, Regs, Writeback};
@@ -472,6 +472,14 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             multiply(&d, ops)?
         }
         b if vfp::is_transfer(b) && !i.mnemonic.ends_with(".16") => vfp::encode(&d, ops, at)?,
+        b if b.starts_with('v') => {
+            let code = neon::encode(&d, &i.mnemonic, ops)?;
+            // The top bits are set only in the ones that take no condition.
+            if code >> 28 != 0 {
+                return Some(code);
+            }
+            code
+        }
         _ => data(&d, ops)?,
     };
     always(code)

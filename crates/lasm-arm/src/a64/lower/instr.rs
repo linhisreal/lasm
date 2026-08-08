@@ -679,14 +679,7 @@ impl Lowerer<'_> {
                 // rbit: reverse the bits of each word, then the words.
                 let reversed: Words = (value.iter())
                     .map(|&w| {
-                        let mut x = w;
-                        for (shift, m) in [(1, 0x5555_5555), (2, 0x3333_3333), (4, 0x0F0F_0F0F)] {
-                            let down = self.bin(BinOp::Srl, x, Value::Imm(shift));
-                            let down = self.bin(BinOp::And, down, Value::Imm(m));
-                            let keep = self.bin(BinOp::And, x, Value::Imm(m));
-                            let up = self.bin(BinOp::Sll, keep, Value::Imm(shift));
-                            x = self.bin(BinOp::Or, down, up);
-                        }
+                        let x = self.reverse_in_bytes(w);
                         self.bin(BinOp::Bswap, x, ZERO)
                     })
                     .collect();
@@ -695,6 +688,19 @@ impl Lowerer<'_> {
         };
         self.write(d, &result);
         Ok(())
+    }
+
+    /// Reverses the bits of each byte of a word.
+    pub(crate) fn reverse_in_bytes(&mut self, w: Value) -> Value {
+        let mut x = w;
+        for (shift, m) in [(1, 0x5555_5555), (2, 0x3333_3333), (4, 0x0F0F_0F0F)] {
+            let down = self.bin(BinOp::Srl, x, Value::Imm(shift));
+            let down = self.bin(BinOp::And, down, Value::Imm(m));
+            let keep = self.bin(BinOp::And, x, Value::Imm(m));
+            let up = self.bin(BinOp::Sll, keep, Value::Imm(shift));
+            x = self.bin(BinOp::Or, down, up);
+        }
+        x
     }
 
     fn cond_select(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
@@ -840,7 +846,7 @@ impl Lowerer<'_> {
             Offset::Reloc(Reloc::Lo12, name, off) => {
                 (base_slot, (self.symbol(at, name, *off)? & 0xFFF) as i64)
             }
-            Offset::Reloc(..) | Offset::Sub(..) => {
+            Offset::Reloc(..) | Offset::Sub(..) | Offset::Aligned(_) => {
                 return Err(self.error_at(at, "unexpected memory operand"));
             }
             Offset::Reg(index, modifier) => {

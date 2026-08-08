@@ -1,4 +1,4 @@
-//! The machine code of integer, branch, and load and store instructions, as GNU `as` writes it.
+//! The machine code of the instructions lasm runs, as GNU `as` writes it.
 //!
 //! lasm never runs these bytes. A program with .text in memory may read its own instructions,
 //! to check or copy them, so they hold what the assembler would put there.
@@ -6,6 +6,8 @@
 mod a32;
 mod a64;
 mod image;
+mod neon;
+mod simd;
 mod thumb;
 mod vfp;
 

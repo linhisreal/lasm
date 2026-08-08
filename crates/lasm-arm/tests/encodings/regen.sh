@@ -7,15 +7,15 @@ work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 
 regen() {
-    name=$1 head=$2
-    shift 2
+    name=$1 thumb=$2 head=$3
+    shift 3
     {
         printf '%b\n' "$head"
         sed 's/^[^ ]* //; s/^/.balign 4; /' "$name.txt" | tr ';' '\n'
     } > "$work/in.s"
     "$@" -aln="$work/list" -o "$work/out.o" "$work/in.s"
     # The listing has bytes in memory order; the code here is a word, or Thumb's halfwords.
-    awk -v thumb="$([ "$name" = thumb ] && echo 1 || echo 0)" '
+    awk -v thumb="$thumb" '
         $2 ~ /^[0-9a-f]+$/ && $3 ~ /^[0-9A-F]+$/ && $0 !~ /\.balign/ {
             b = tolower($3); code = ""
             for (k = 1; k < length(b); k += 2)
@@ -27,7 +27,11 @@ regen() {
     cp "$work/new" "$name.txt"
 }
 
-regen a64 '' aarch64-linux-gnu-as -march=armv8.5-a+lse
+regen a64 0 '' aarch64-linux-gnu-as -march=armv8.5-a+lse
+regen a64_simd 0 '' aarch64-linux-gnu-as -march=armv8.5-a+fp16+fp16fml+crypto
 arch='.syntax unified\n.arch armv7ve\n.fpu neon-vfpv4'
-regen a32 "$arch\n.arm" arm-linux-gnueabihf-as
-regen thumb "$arch\n.thumb" arm-linux-gnueabihf-as
+regen a32 0 "$arch\n.arm" arm-linux-gnueabihf-as
+regen thumb 1 "$arch\n.thumb" arm-linux-gnueabihf-as
+v8='-march=armv8.2-a+fp16fml+crypto'
+regen a32_simd 0 '.syntax unified\n.arm' arm-linux-gnueabihf-as $v8
+regen thumb_simd 1 '.syntax unified\n.thumb' arm-linux-gnueabihf-as $v8

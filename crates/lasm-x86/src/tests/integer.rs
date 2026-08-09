@@ -210,7 +210,7 @@ fn unknown_register_errors() {
 
 #[test]
 fn undefined_symbol_errors() {
-    assert!(error("main: call fopen").contains("undefined symbol `fopen`"));
+    assert!(error("main: call popen").contains("undefined symbol `popen`"));
 }
 
 #[test]

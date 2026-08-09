@@ -1067,6 +1067,165 @@ double lgamma_r(double x, int *sign)
 
 double lgamma(double x) { return lgamma_r(x, &signgam); }
 
+INLINE two divided(two a, double by) { return over(a, (two) { by, 0 }); }
+
+// J of order 0 or 1, or Y if `second`, for x > 0. Pairs leave enough digits where the series'
+// terms cancel, and from 25 on the asymptotic series is exact to a double.
+__attribute__((noinline)) double __lasm_bessel(double x, int order, int second)
+{
+    if (x < 25) {
+        two half = { x / 2, 0 }, square = product(half.hi, half.hi);
+        two term = order ? half : (two) { 1, 0 }, all = term, other = { 0, 0 }, turns = { 0, 0 };
+        if (order)
+            other = term;
+        for (int k = 1; k < 90; k++) {
+            term = divided(times(term, square), -(double)k * (k + order));
+            all = plus(all, term);
+            // With H the harmonic numbers: H(k) for order 0, H(k) + H(k + 1) for order 1.
+            turns = plus(turns, divided((two) { 1, 0 }, k));
+            two h = order ? plus(plus(turns, turns), divided((two) { 1, 0 }, k + 1)) : turns;
+            if (second)
+                other = plus(other, times(term, h));
+            if (size(term.hi) < 0x1p-110)
+                break;
+        }
+        if (!second)
+            return all.hi;
+        two log = plus(__lasm_log(x / 2, 0), (two) { EULER_HIGH, EULER_LOW });
+        all = times(all, log);
+        if (order) {
+            other = plus(divided(other, 2), divided((two) { 1, 0 }, x));
+        }
+        all = plus(all, (two) { -other.hi, -other.lo });
+        return over(all, (two) { HALF_PI_HIGH, HALF_PI_LOW }).hi;
+    }
+    double p = 1, q = 0, term = 1;
+    if (x < 0x1p60)
+        for (int k = 1; k < 60; k++) {
+            double odd = 2 * k - 1, next = term * (4 * order - odd * odd) / (8 * k * x);
+            if (size(next) > size(term) || size(next) < 0x1p-60)
+                break;
+            term = next;
+            if (k & 1)
+                q += k & 2 ? -term : term;
+            else
+                p += k & 2 ? -term : term;
+        }
+    double s, c;
+    sincos(x, &s, &c);
+    // The angle is an eighth of a turn less than x, or three eighths.
+    double a = order ? s - c : c + s, b = order ? -(s + c) : s - c;
+    double wave = second ? p * b + q * a : p * a - q * b;
+    return wave * (1 / ROOT_PI_HIGH) / sqrt(x);
+}
+
+double j0(double x)
+{
+    double a = size(x);
+    if (!(a < INF))
+        return x != x ? x : 0;
+    return __lasm_bessel(a, 0, 0);
+}
+double j1(double x)
+{
+    double a = size(x);
+    if (!(a < INF))
+        return x != x ? x : sign_of(0, x);
+    if (a < 0x1p-27)
+        return x / 2;
+    double r = __lasm_bessel(a, 1, 0);
+    return x < 0 ? -r : r;
+}
+
+INLINE int no_bessel(double x, double *result)
+{
+    if (x > 0 && x < INF)
+        return 0;
+    *result = x == 0 ? -INF : x == INF ? 0 : x < 0 ? NOT : x;
+    return 1;
+}
+
+double y0(double x)
+{
+    double edge;
+    return no_bessel(x, &edge) ? edge : __lasm_bessel(x, 0, 1);
+}
+double y1(double x)
+{
+    double edge;
+    if (no_bessel(x, &edge))
+        return edge;
+    return x < 0x1p-54 ? -1 / (HALF_PI_HIGH * x) : __lasm_bessel(x, 1, 1);
+}
+
+double jn(int n, double x)
+{
+    if (x != x)
+        return x;
+    // J(-n, x) is J(n, -x).
+    if (n < 0) {
+        n = -n;
+        x = -x;
+    }
+    if (n < 2)
+        return n ? j1(x) : j0(x);
+    double a = size(x), r;
+    if (a == 0 || a == INF)
+        return n & 1 ? sign_of(0, x) : 0;
+    if (n <= a) {
+        double before = __lasm_bessel(a, 0, 0), now = __lasm_bessel(a, 1, 0);
+        for (int k = 1; k < n; k++) {
+            double next = 2 * k / a * now - before;
+            before = now;
+            now = next;
+        }
+        r = now;
+    } else {
+        // The ratio J(n) / J(n - 1) as a continued fraction, then down to an order that is known.
+        double top = 2.0 / a, down = 0;
+        for (int k = n + 60 + (int)(2 * sqrt(40.0 * n)); k >= n; k--)
+            down = 1 / (k * top - down);
+        double above = down, now = 1, log = 0;
+        for (int k = n - 1; k > 0; k--) {
+            double below = k * top * now - above;
+            above = now;
+            now = below;
+            if (now > 0x1p300 || now < -0x1p300) {
+                now *= 0x1p-300;
+                above *= 0x1p-300;
+                log++;
+            }
+        }
+        // `now` stands for J0 and `above` for J1; the greater one gives the scale.
+        double zero = __lasm_bessel(a, 0, 0), one = a < 0x1p-27 ? a / 2 : __lasm_bessel(a, 1, 0);
+        r = down * (size(zero) >= size(one) ? zero / now : one / above);
+        for (; log > 0 && r; log--)
+            r *= 0x1p-300;
+    }
+    return x < 0 && n & 1 ? -r : r;
+}
+
+double yn(int n, double x)
+{
+    double edge;
+    int minus = n < 0 && n & 1;
+    if (n < 0)
+        n = -n;
+    if (no_bessel(x, &edge))
+        return x == 0 && minus ? -edge : edge;
+    double before = y0(x), now = y1(x);
+    if (!n)
+        return before;
+    for (int k = 1; k < n && now > -INF; k++) {
+        double next = 2 * k / x * now - before;
+        before = now;
+        now = next;
+    }
+    return minus ? -now : now;
+}
+float jnf(int n, float x) { return (float)jn(n, x); }
+float ynf(int n, float x) { return (float)yn(n, x); }
+
 #define FLOAT(name) \
     float name##f(float x) { return (float)name(x); }
 #define FLOAT2(name) \
@@ -1096,6 +1255,10 @@ FLOAT(erf)
 FLOAT(erfc)
 FLOAT(tgamma)
 FLOAT(lgamma)
+FLOAT(j0)
+FLOAT(j1)
+FLOAT(y0)
+FLOAT(y1)
 FLOAT2(atan2)
 FLOAT2(pow)
 FLOAT2(fmod)

@@ -139,9 +139,7 @@ typedef struct {
     int minus;
     int e;
     u32 m[4];
-    // `sscanf` also takes an exponent without digits, but no other part of a number.
-    const char *end, *taken;
-    int broken;
+    const char *end;
 } number;
 
 INLINE int lower(int c) { return c - 'A' < 26u ? c + 32 : c; }
@@ -169,33 +167,30 @@ __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, cons
     const char *p = s;
     r->kind = NOTHING;
     r->end = s;
-    r->broken = 0;
     r->minus = AT(p) == '-';
     if (AT(p) == '-' || AT(p) == '+')
         p++;
     int n = word(p, stop, "infinity");
     if (n >= 3) {
         r->kind = INFINITE;
-        r->broken = n > 3 && n < 8;
-        r->end = r->taken = p + (n == 8 ? 8 : 3);
+        r->end = p + (n == 8 ? 8 : 3);
         return;
     }
     if (word(p, stop, "nan") == 3) {
         r->kind = NOT_A_NUMBER;
-        r->end = r->taken = p += 3;
+        r->end = p += 3;
         if (AT(p) == '(') {
             do
                 p++;
             while (AT(p) == '_' || digit_of(AT(p), 0) >= 0 || lower(AT(p)) - 'a' < 26u);
             if (AT(p) == ')')
-                r->end = r->taken = p + 1;
+                r->end = p + 1;
         }
         return;
     }
     int hex = 0;
     if (AT(p) == '0' && lower(AT(p + 1)) == 'x') {
         hex = digit_of(AT(p + (AT(p + 2) == '.' ? 3 : 2)), 1) >= 0;
-        r->broken = !hex;
         p += 2 * hex;
     }
     big a, b;
@@ -253,7 +248,6 @@ __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, cons
         if (minus)
             e = -e;
     }
-    r->taken = p;
     r->kind = FINITE;
     r->e = f->least;
     r->m[0] = r->m[1] = r->m[2] = r->m[3] = 0;
@@ -386,23 +380,62 @@ INLINE void put(void *to, u64 n, int size)
         *(u8 *)to = n;
 }
 
-// Reads an integer as `strtol` does and returns its end, or 0 if there is none.
-INLINE const char *whole(const char *p, const char *stop, int c, int size, int binary, u64 *value)
+// What is read from: a string, or a stream whose characters are kept as they come. At most one
+// character past what is used is ever taken from a stream.
+typedef __WCHAR_TYPE__ wchar;
+size_t mbrtowc(wchar *to, const char *s, size_t n, void *state);
+typedef struct source source;
+struct source {
+    const char *text;
+    size_t at;
+    size_t have;
+    size_t room;
+    void *file;
+    int (*more)(source *);
+    // Whether widths and `%n` count characters and not bytes.
+    int wide;
+};
+
+INLINE int peek(source *s)
 {
-    int is_signed = c == 'd' || c == 'i', minus = AT(p) == '-', some = 0, over = 0;
+    if (s->more)
+        return s->at < s->have ? (u8)s->text[s->at] : s->more(s);
+    int c = (u8)s->text[s->at];
+    return c ? c : -1;
+}
+
+INLINE void blanks(source *s)
+{
+    while (isspace(peek(s)))
+        s->at++;
+}
+
+// The next character in lower case, or 0 when `left` says that there may be no more.
+INLINE int near(source *s, size_t left)
+{
+    int c = left ? peek(s) : 0;
+    return c < 0 ? 0 : lower(c);
+}
+
+#define TAKE() (s->at++, left--)
+
+// Reads an integer as `strtol` does. Returns whether there is one.
+INLINE int whole(source *s, size_t left, int c, int size, int binary, u64 *value)
+{
+    int is_signed = c == 'd' || c == 'i', minus = near(s, left) == '-', some = 0, over = 0;
     u32 base = c == 'i' ? 0 : c == 'o' ? 8 : c == 'x' || c == 'p' ? 16 : c == 'b' ? 2 : 10;
-    if (minus || AT(p) == '+')
-        p++;
-    if (AT(p) == '0') {
-        int x = lower(AT(p + 1));
+    if (minus || near(s, left) == '+')
+        TAKE();
+    if (near(s, left) == '0') {
         some = 1;
-        p++;
+        TAKE();
+        int x = near(s, left);
         if (x == 'x' && (base == 0 || base == 16)) {
             base = 16;
-            p++;
+            TAKE();
         } else if (x == 'b' && binary && (base == 0 || base == 2)) {
             base = 2;
-            p++;
+            TAKE();
         } else if (!base) {
             base = 8;
         }
@@ -411,8 +444,8 @@ INLINE const char *whole(const char *p, const char *stop, int c, int size, int b
         base = 10;
     u64 n = 0, wide = size == 8 || sizeof(long) == 8 ? ~0ULL : 0xFFFFFFFF;
     u64 most = is_signed ? (wide >> 1) + minus : wide;
-    for (;; p++) {
-        int d = digit_of(AT(p), 1);
+    for (;; TAKE()) {
+        int d = digit_of(near(s, left), 1);
         if (d < 0 || d >= base)
             break;
         some = 1;
@@ -422,14 +455,66 @@ INLINE const char *whole(const char *p, const char *stop, int c, int size, int b
             over = 1;
         n = next;
     }
-    if (!some)
-        return 0;
     if (over) {
         __lasm_errno = 34;
         n = most;
     }
     *value = minus && !(over && !is_signed) ? -n : n;
-    return p;
+    return some;
+}
+
+INLINE size_t match(source *s, size_t left, const char *name)
+{
+    while (*name && near(s, left) == *name) {
+        name++;
+        TAKE();
+    }
+    return *name ? 0 : left + 1;
+}
+
+// Takes the characters of a float, with an exponent that may lack its digits. Returns whether
+// they make a number.
+__attribute__((noinline)) int __lasm_float_text(source *s, size_t left)
+{
+    int c = near(s, left);
+    if (c == '-' || c == '+') {
+        TAKE();
+        c = near(s, left);
+    }
+    if (c == 'n')
+        return match(s, left, "nan") != 0;
+    if (c == 'i') {
+        left = match(s, left, "inf");
+        return left && (near(s, left - 1) != 'i' || match(s, left - 1, "inity"));
+    }
+    int hex = 0, some = 0, dot = 0;
+    if (c == '0') {
+        some = 1;
+        TAKE();
+        if (near(s, left) == 'x') {
+            hex = 1;
+            some = 0;
+            TAKE();
+        }
+    }
+    for (;; TAKE()) {
+        c = near(s, left);
+        if (digit_of(c, hex) >= 0)
+            some = 1;
+        else if (c == '.' && !dot)
+            dot = 1;
+        else
+            break;
+    }
+    if (some && c == (hex ? 'p' : 'e')) {
+        TAKE();
+        c = near(s, left);
+        if (c == '-' || c == '+')
+            TAKE();
+        while (digit_of(near(s, left), 0) >= 0)
+            TAKE();
+    }
+    return some;
 }
 
 // Whether `c` is in the set that starts at `f`, after its bracket.
@@ -448,20 +533,28 @@ INLINE int in_set(const char *f, const char *end, int c)
     return not;
 }
 
-__attribute__((noinline)) int __lasm_scan(const char *s, const char *f, list *l, int binary)
+INLINE size_t counted(const source *s)
 {
-    const char *p = s;
+    size_t n = s->at;
+    if (s->wide)
+        for (size_t i = 0; i < s->at; i++)
+            n -= (s->text[i] & 0xC0) == 0x80;
+    return n;
+}
+
+__attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int binary)
+{
     int done = 0;
     for (; *f; f++) {
         if (isspace((u8)*f)) {
-            while (isspace((u8)*p))
-                p++;
+            blanks(s);
             continue;
         }
         if (*f != '%') {
-            if (*p != *f)
-                return *p || done ? done : -1;
-            p++;
+            int c = peek(s);
+            if (c != (u8)*f)
+                return c >= 0 || done ? done : -1;
+            s->at++;
             continue;
         }
         f++;
@@ -487,26 +580,28 @@ __attribute__((noinline)) int __lasm_scan(const char *s, const char *f, list *l,
         int c = *f;
         if (c == 'n') {
             if (!skip)
-                put(__builtin_va_arg(l->args, void *), p - s, size > 8 ? 8 : size);
+                put(__builtin_va_arg(l->args, void *), counted(s), size > 8 ? 8 : size);
             continue;
+        }
+        if (c == 'S' || c == 'C') {
+            c += 32;
+            longer = 1;
         }
         if (c != 'c' && c != '[')
-            while (isspace((u8)*p))
-                p++;
-        if (!*p)
+            blanks(s);
+        int next = peek(s);
+        if (next < 0)
             return done ? done : -1;
         if (c == '%') {
-            if (*p != '%')
+            if (next != '%')
                 return done;
-            p++;
+            s->at++;
             continue;
         }
-        const char *stop = p + (width ? width : c == 'c' ? 1 : ENDLESS);
-        if (stop < p)
-            stop = (const char *)-1;
+        size_t left = width ? width : c == 'c' ? 1 : ENDLESS;
         if (c == 'c' || c == 's' || c == '[') {
             char *to = skip ? 0 : __builtin_va_arg(l->args, char *);
-            const char *set = f + 1, *from = p;
+            const char *set = f + 1;
             if (c == '[') {
                 f = set + (*set == '^');
                 do {
@@ -515,29 +610,50 @@ __attribute__((noinline)) int __lasm_scan(const char *s, const char *f, list *l,
                     f++;
                 } while (*f != ']');
             }
-            while (p < stop && *p && (c == 'c' || (c == 's' ? !isspace((u8)*p) : in_set(set, f, (u8)*p)))) {
-                if (to)
-                    *to++ = *p;
-                p++;
+            int some = 0;
+            u32 state[2] = { 0, 0 };
+            for (;; s->at++, some = 1) {
+                next = peek(s);
+                // The rest of a character comes with its first byte.
+                int rest = s->wide && next >= 0 && (next & 0xC0) == 0x80;
+                if (next < 0 || !rest && (!left || (c == 's' ? isspace(next) : c == '[' && !in_set(set, f, next))))
+                    break;
+                left -= !rest;
+                if (!to)
+                    continue;
+                if (!longer) {
+                    *to++ = next;
+                    continue;
+                }
+                char byte = next;
+                long r = mbrtowc((wchar *)to, &byte, 1, state);
+                if (r == -1)
+                    return done ? done : -1;
+                if (r >= 0)
+                    to += sizeof(wchar);
             }
-            if (p == from)
+            if (!some)
                 return done;
-            if (to && c != 'c')
-                *to = 0;
+            if (to && c != 'c') {
+                if (longer)
+                    *(wchar *)to = 0;
+                else
+                    *to = 0;
+            }
             done += !skip;
             continue;
         }
         if (c - 'A' < 26u)
             c += 32;
         if (c == 'a' || c == 'e' || c == 'f' || c == 'g') {
-            number r;
-            int which = size == 16 ? 2 : longer != 0;
-            __lasm_read(p, stop, &__lasm_formats[which], &r);
-            if (!r.kind || r.broken)
+            size_t from = s->at;
+            if (!__lasm_float_text(s, left))
                 return done;
-            p = r.taken;
             if (skip)
                 continue;
+            number r;
+            int which = size == 16 ? 2 : longer != 0;
+            __lasm_read(s->text + from, s->text + s->at, &__lasm_formats[which], &r);
             void *to = __builtin_va_arg(l->args, void *);
             if (which == 2)
                 *(long double *)to = to_long(&r);
@@ -553,8 +669,7 @@ __attribute__((noinline)) int __lasm_scan(const char *s, const char *f, list *l,
         u64 value;
         if (c == 'p')
             size = sizeof(void *);
-        p = whole(p, stop, c, size, binary, &value);
-        if (!p)
+        if (!whole(s, left, c, size, binary, &value))
             return done;
         if (skip)
             continue;
@@ -564,21 +679,119 @@ __attribute__((noinline)) int __lasm_scan(const char *s, const char *f, list *l,
     return done;
 }
 
-#define SCAN(name, scan, binary)                               \
-    int name(const char *s, const char *format, va_list args)  \
-    {                                                          \
-        list l;                                                \
-        __builtin_va_copy(l.args, args);                       \
-        return __lasm_scan(s, format, &l, binary);             \
-    }                                                          \
-    int scan(const char *s, const char *format, ...)           \
-    {                                                          \
-        list l;                                                \
-        __builtin_va_start(l.args, format);                    \
-        int n = __lasm_scan(s, format, &l, binary);            \
-        __builtin_va_end(l.args);                              \
-        return n;                                              \
+void *realloc(void *p, size_t n);
+void free(void *p);
+int fgetc(void *file);
+int ungetc(int c, void *file);
+
+// Takes one more character from a stream.
+int __lasm_more(source *s)
+{
+    int c = fgetc(s->file);
+    if (c < 0)
+        return c;
+    if (s->have == s->room) {
+        size_t room = s->room ? 2 * s->room : 256;
+        char *text = realloc((char *)s->text, room);
+        if (!text) {
+            ungetc(c, s->file);
+            return -1;
+        }
+        s->text = text;
+        s->room = room;
     }
-SCAN(vsscanf, sscanf, 0)
-SCAN(__isoc99_vsscanf, __isoc99_sscanf, 0)
-SCAN(__isoc23_vsscanf, __isoc23_sscanf, 1)
+    ((char *)s->text)[s->have++] = c;
+    return c;
+}
+
+INLINE int from_string(const char *text, const char *format, list *l, int binary)
+{
+    source s;
+    s.text = text;
+    s.at = 0;
+    s.more = 0;
+    s.wide = 0;
+    return __lasm_scan(&s, format, l, binary);
+}
+
+__attribute__((noinline)) int __lasm_scan_file(void *file, const char *format, list *l, int binary, int wide)
+{
+    source s = { 0, 0, 0, 0, file, __lasm_more, wide };
+    int n = __lasm_scan(&s, format, l, binary);
+    if (s.at < s.have)
+        ungetc((u8)s.text[s.at], file);
+    free((char *)s.text);
+    return n;
+}
+
+#define LISTED(last, scan)                     \
+    {                                          \
+        list l;                                \
+        __builtin_va_start(l.args, last);      \
+        int n = scan;                          \
+        __builtin_va_end(l.args);              \
+        return n;                              \
+    }
+#define PASSED(scan)                           \
+    {                                          \
+        list l;                                \
+        __builtin_va_copy(l.args, args);       \
+        return scan;                           \
+    }
+#define SCAN(pre, binary)                                                       \
+    int pre##vsscanf(const char *s, const char *format, va_list args)           \
+        PASSED(from_string(s, format, &l, binary))                           \
+    int pre##sscanf(const char *s, const char *format, ...)                     \
+        LISTED(format, from_string(s, format, &l, binary))                 \
+    int pre##vfscanf(void *file, const char *format, va_list args)              \
+        PASSED(__lasm_scan_file(file, format, &l, binary, 0))                   \
+    int pre##fscanf(void *file, const char *format, ...)                        \
+        LISTED(format, __lasm_scan_file(file, format, &l, binary, 0))         \
+    int pre##vscanf(const char *format, va_list args)                           \
+        PASSED(__lasm_scan_file(0, format, &l, binary, 0))                      \
+    int pre##scanf(const char *format, ...)                                     \
+        LISTED(format, __lasm_scan_file(0, format, &l, binary, 0))
+SCAN(, 0)
+SCAN(__isoc99_, 0)
+SCAN(__isoc23_, 1)
+
+// The wide forms read the text and the format as UTF-8.
+size_t wcsnrtombs(char *to, const wchar **from, size_t most, size_t room, void *state);
+
+INLINE long narrowed(const wchar *s) { return wcsnrtombs(0, &s, -1, 0, 0); }
+
+__attribute__((noinline)) int __lasm_scan_wide(void *file, const wchar *s, const wchar *format, list *l,
+    int binary)
+{
+    long n = narrowed(format), size = s ? narrowed(s) : 0;
+    if (n < 0 || size < 0)
+        return -1;
+    char f[n + 1];
+    wcsnrtombs(f, &format, -1, n + 1, 0);
+    if (!s)
+        return __lasm_scan_file(file, f, l, binary, 1);
+    char *text = realloc(0, size + 1);
+    if (!text)
+        return -1;
+    wcsnrtombs(text, &s, -1, size + 1, 0);
+    source from = { text, 0, 0, 0, 0, 0, 1 };
+    int done = __lasm_scan(&from, f, l, binary);
+    free(text);
+    return done;
+}
+#define SCAN_WIDE(pre, binary)                                                  \
+    int pre##vswscanf(const wchar *s, const wchar *format, va_list args)        \
+        PASSED(__lasm_scan_wide(0, s, format, &l, binary))                      \
+    int pre##swscanf(const wchar *s, const wchar *format, ...)                  \
+        LISTED(format, __lasm_scan_wide(0, s, format, &l, binary))              \
+    int pre##vfwscanf(void *file, const wchar *format, va_list args)            \
+        PASSED(__lasm_scan_wide(file, 0, format, &l, binary))                   \
+    int pre##fwscanf(void *file, const wchar *format, ...)                      \
+        LISTED(format, __lasm_scan_wide(file, 0, format, &l, binary))           \
+    int pre##vwscanf(const wchar *format, va_list args)                         \
+        PASSED(__lasm_scan_wide(0, 0, format, &l, binary))                      \
+    int pre##wscanf(const wchar *format, ...)                                   \
+        LISTED(format, __lasm_scan_wide(0, 0, format, &l, binary))
+SCAN_WIDE(, 0)
+SCAN_WIDE(__isoc99_, 0)
+SCAN_WIDE(__isoc23_, 1)

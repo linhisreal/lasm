@@ -21,8 +21,8 @@ fn fortify_checks() {
 #[test]
 fn undefined_symbol_mentions_libc() {
     assert!(
-        error("main:\ncall fopen@PLT\nret\n")
-            .contains("undefined symbol `fopen` (not in lasm's C library either)")
+        error("main:\ncall popen@PLT\nret\n")
+            .contains("undefined symbol `popen` (not in lasm's C library either)")
     );
 }
 

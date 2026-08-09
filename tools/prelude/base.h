@@ -8,6 +8,45 @@ typedef __builtin_va_list va_list;
 
 #define INLINE static inline __attribute__((always_inline))
 
+INLINE long call5(long n, long a, long b, long c, long d, long e)
+{
+#if defined(__x86_64__)
+    long r;
+    register long r10 __asm__("r10") = d;
+    register long r8 __asm__("r8") = e;
+    __asm__ volatile("syscall" : "=a"(r) : "a"(n), "D"(a), "S"(b), "d"(c), "r"(r10), "r"(r8)
+                     : "rcx", "r11", "memory");
+    return r;
+#elif defined(__aarch64__)
+    register long x8 __asm__("x8") = n;
+    register long x0 __asm__("x0") = a;
+    register long x1 __asm__("x1") = b;
+    register long x2 __asm__("x2") = c;
+    register long x3 __asm__("x3") = d;
+    register long x4 __asm__("x4") = e;
+    __asm__ volatile("svc #0" : "+r"(x0) : "r"(x8), "r"(x1), "r"(x2), "r"(x3), "r"(x4) : "memory");
+    return x0;
+#elif defined(__arm__)
+    register long r7 __asm__("r7") = n;
+    register long r0 __asm__("r0") = a;
+    register long r1 __asm__("r1") = b;
+    register long r2 __asm__("r2") = c;
+    register long r3 __asm__("r3") = d;
+    register long r4 __asm__("r4") = e;
+    __asm__ volatile("svc #0" : "+r"(r0) : "r"(r7), "r"(r1), "r"(r2), "r"(r3), "r"(r4) : "memory");
+    return r0;
+#else
+    register long a7 __asm__("a7") = n;
+    register long a0 __asm__("a0") = a;
+    register long a1 __asm__("a1") = b;
+    register long a2 __asm__("a2") = c;
+    register long a3 __asm__("a3") = d;
+    register long a4 __asm__("a4") = e;
+    __asm__ volatile("ecall" : "+r"(a0) : "r"(a7), "r"(a1), "r"(a2), "r"(a3), "r"(a4) : "memory");
+    return a0;
+#endif
+}
+
 INLINE long call(long n, long a, long b, long c)
 {
 #if defined(__x86_64__)
@@ -40,10 +79,13 @@ INLINE long call(long n, long a, long b, long c)
 
 #if defined(__x86_64__)
 enum { SYS_WRITE = 1, SYS_EXIT = 60, SYS_BRK = 12, SYS_CLOCK = 228 };
+enum { SYS_READ = 0, SYS_CLOSE = 3, SYS_OPENAT = 257, SYS_SEEK = 8, SYS_UNLINKAT = 263, SYS_RENAMEAT2 = 316 };
 #elif defined(__arm__)
 enum { SYS_WRITE = 4, SYS_EXIT = 1, SYS_BRK = 45, SYS_CLOCK = 263 };
+enum { SYS_READ = 3, SYS_CLOSE = 6, SYS_OPENAT = 322, SYS_SEEK = 19, SYS_UNLINKAT = 328, SYS_RENAMEAT2 = 382 };
 #else
 enum { SYS_WRITE = 64, SYS_EXIT = 93, SYS_BRK = 214 };
+enum { SYS_READ = 63, SYS_CLOSE = 57, SYS_OPENAT = 56, SYS_SEEK = 62, SYS_UNLINKAT = 35, SYS_RENAMEAT2 = 276 };
 // RISC-V's 32-bit Linux only has the call with 64-bit times.
 enum { SYS_CLOCK = sizeof(long) == 4 ? 403 : 113 };
 #endif

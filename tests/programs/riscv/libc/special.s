@@ -7,18 +7,20 @@
 	.type	main,@function
 main:                                   # @main
 # %bb.0:
-	addi	sp, sp, -64
-	sw	ra, 60(sp)                      # 4-byte Folded Spill
-	sw	s0, 56(sp)                      # 4-byte Folded Spill
-	sw	s1, 52(sp)                      # 4-byte Folded Spill
-	sw	s2, 48(sp)                      # 4-byte Folded Spill
-	sw	s3, 44(sp)                      # 4-byte Folded Spill
-	sw	s4, 40(sp)                      # 4-byte Folded Spill
-	sw	s5, 36(sp)                      # 4-byte Folded Spill
-	sw	s6, 32(sp)                      # 4-byte Folded Spill
-	sw	s7, 28(sp)                      # 4-byte Folded Spill
-	sw	s8, 24(sp)                      # 4-byte Folded Spill
-	sw	s9, 20(sp)                      # 4-byte Folded Spill
+	addi	sp, sp, -112
+	sw	ra, 108(sp)                     # 4-byte Folded Spill
+	sw	s0, 104(sp)                     # 4-byte Folded Spill
+	sw	s1, 100(sp)                     # 4-byte Folded Spill
+	sw	s2, 96(sp)                      # 4-byte Folded Spill
+	sw	s3, 92(sp)                      # 4-byte Folded Spill
+	sw	s4, 88(sp)                      # 4-byte Folded Spill
+	sw	s5, 84(sp)                      # 4-byte Folded Spill
+	sw	s6, 80(sp)                      # 4-byte Folded Spill
+	sw	s7, 76(sp)                      # 4-byte Folded Spill
+	sw	s8, 72(sp)                      # 4-byte Folded Spill
+	sw	s9, 68(sp)                      # 4-byte Folded Spill
+	sw	s10, 64(sp)                     # 4-byte Folded Spill
+	sw	s11, 60(sp)                     # 4-byte Folded Spill
 	lui	a0, %hi(.L.str)
 	addi	a0, a0, %lo(.L.str)
 	call	printf
@@ -267,37 +269,157 @@ main:                                   # @main
 .LBB0_28:
 	li	a0, 10
 	call	putchar
+	lui	a0, %hi(main.at)
+	addi	s8, a0, %lo(main.at)
+	lui	a0, %hi(.L.str.9)
+	addi	a0, a0, %lo(.L.str.9)
+	sw	a0, 36(sp)                      # 4-byte Folded Spill
+	lui	a0, %hi(.L.str.10)
+	addi	a0, a0, %lo(.L.str.10)
+	sw	a0, 32(sp)                      # 4-byte Folded Spill
+	addi	a0, s8, 88
+	sw	a0, 28(sp)                      # 4-byte Folded Spill
+.LBB0_29:                               # =>This Inner Loop Header: Depth=1
+	lw	s0, 0(s8)
+	lw	s1, 4(s8)
+	mv	a0, s0
+	mv	a1, s1
+	call	j0
+	sw	a0, 44(sp)                      # 4-byte Folded Spill
+	sw	a1, 40(sp)                      # 4-byte Folded Spill
+	lui	a1, 524288
+	xor	a1, a1, s1
+	mv	a0, s0
+	call	j1
+	mv	s6, a0
+	mv	s7, a1
+	mv	a0, s0
+	mv	a1, s1
+	call	y0
+	mv	s5, a0
+	mv	s9, a1
+	mv	a0, s0
+	mv	a1, s1
+	call	y1
+	mv	s10, a0
+	mv	s11, a1
+	mv	a0, s0
+	mv	a1, s1
+	call	__truncdfsf2
+	mv	s2, a0
+	call	j0f
+	call	__extendsfdf2
+	mv	s3, a0
+	mv	s4, a1
+	mv	a0, s2
+	call	y1f
+	call	__extendsfdf2
+	sw	a1, 20(sp)
+	sw	a0, 16(sp)
+	sw	s4, 12(sp)
+	sw	s3, 8(sp)
+	sw	s11, 4(sp)
+	sw	s10, 0(sp)
+	lw	a0, 36(sp)                      # 4-byte Folded Reload
+	lw	a2, 44(sp)                      # 4-byte Folded Reload
+	lw	a3, 40(sp)                      # 4-byte Folded Reload
+	mv	a4, s6
+	mv	a5, s7
+	mv	a6, s5
+	mv	a7, s9
+	call	printf
+	li	a0, 3
+	mv	a1, s0
+	mv	a2, s1
+	call	jn
+	mv	s2, a0
+	mv	s3, a1
+	li	a0, -20
+	mv	a1, s0
+	mv	a2, s1
+	call	jn
+	mv	s4, a0
+	mv	s5, a1
+	li	a0, 2
+	mv	a1, s0
+	mv	a2, s1
+	call	yn
+	mv	s6, a0
+	mv	s7, a1
+	li	a0, -15
+	mv	a1, s0
+	mv	a2, s1
+	call	yn
+	sw	a1, 4(sp)
+	sw	a0, 0(sp)
+	lw	a0, 32(sp)                      # 4-byte Folded Reload
+	mv	a2, s2
+	mv	a3, s3
+	mv	a4, s4
+	mv	a5, s5
+	mv	a6, s6
+	mv	a7, s7
+	call	printf
+	addi	s8, s8, 8
+	lw	a0, 28(sp)                      # 4-byte Folded Reload
+	bne	s8, a0, .LBB0_29
+# %bb.30:
+	li	a0, 0
+	li	a1, 0
+	call	j0
+	mv	s2, a0
+	mv	s3, a1
+	li	a0, 0
+	li	a1, 0
+	call	y0
+	mv	s0, a0
+	mv	s1, a1
+	li	a0, 5
+	li	a1, 0
+	li	a2, 0
+	call	jn
+	mv	a6, a0
+	lui	a0, %hi(.L.str.11)
+	addi	a0, a0, %lo(.L.str.11)
+	mv	a2, s2
+	mv	a3, s3
+	mv	a4, s0
+	mv	a5, s1
+	mv	a7, a1
+	call	printf
 	lui	a1, 785920
-	addi	a2, sp, 16
+	addi	a2, sp, 56
 	li	a0, 0
 	call	lgamma_r
 	lui	a1, 786304
-	addi	a2, sp, 12
+	addi	a2, sp, 52
 	li	a0, 0
 	call	lgamma_r
 	lui	a1, 262400
-	addi	a2, sp, 8
+	addi	a2, sp, 48
 	li	a0, 0
 	call	lgamma_r
-	lw	a1, 16(sp)
-	lw	a2, 12(sp)
-	lw	a3, 8(sp)
-	lui	a0, %hi(.L.str.9)
-	addi	a0, a0, %lo(.L.str.9)
+	lw	a1, 56(sp)
+	lw	a2, 52(sp)
+	lw	a3, 48(sp)
+	lui	a0, %hi(.L.str.12)
+	addi	a0, a0, %lo(.L.str.12)
 	call	printf
 	li	a0, 0
-	lw	ra, 60(sp)                      # 4-byte Folded Reload
-	lw	s0, 56(sp)                      # 4-byte Folded Reload
-	lw	s1, 52(sp)                      # 4-byte Folded Reload
-	lw	s2, 48(sp)                      # 4-byte Folded Reload
-	lw	s3, 44(sp)                      # 4-byte Folded Reload
-	lw	s4, 40(sp)                      # 4-byte Folded Reload
-	lw	s5, 36(sp)                      # 4-byte Folded Reload
-	lw	s6, 32(sp)                      # 4-byte Folded Reload
-	lw	s7, 28(sp)                      # 4-byte Folded Reload
-	lw	s8, 24(sp)                      # 4-byte Folded Reload
-	lw	s9, 20(sp)                      # 4-byte Folded Reload
-	addi	sp, sp, 64
+	lw	ra, 108(sp)                     # 4-byte Folded Reload
+	lw	s0, 104(sp)                     # 4-byte Folded Reload
+	lw	s1, 100(sp)                     # 4-byte Folded Reload
+	lw	s2, 96(sp)                      # 4-byte Folded Reload
+	lw	s3, 92(sp)                      # 4-byte Folded Reload
+	lw	s4, 88(sp)                      # 4-byte Folded Reload
+	lw	s5, 84(sp)                      # 4-byte Folded Reload
+	lw	s6, 80(sp)                      # 4-byte Folded Reload
+	lw	s7, 76(sp)                      # 4-byte Folded Reload
+	lw	s8, 72(sp)                      # 4-byte Folded Reload
+	lw	s9, 68(sp)                      # 4-byte Folded Reload
+	lw	s10, 64(sp)                     # 4-byte Folded Reload
+	lw	s11, 60(sp)                     # 4-byte Folded Reload
+	addi	sp, sp, 112
 	ret
 .Lfunc_end0:
 	.size	main, .Lfunc_end0-main
@@ -377,10 +499,43 @@ values:
 	.asciz	"lgamma"
 	.size	.L.str.8, 7
 
+	.type	main.at,@object                 # @main.at
+	.section	.rodata,"a",@progbits
+	.p2align	3, 0x0
+main.at:
+	.quad	0x3fd0000000000000              # double 0.25
+	.quad	0x3ff0000000000000              # double 1
+	.quad	0x4000000000000000              # double 2
+	.quad	0x400e000000000000              # double 3.75
+	.quad	0x401a000000000000              # double 6.5
+	.quad	0x4028800000000000              # double 12.25
+	.quad	0x4038000000000000              # double 24
+	.quad	0x4039800000000000              # double 25.5
+	.quad	0x403e000000000000              # double 30
+	.quad	0x4058f00000000000              # double 99.75
+	.quad	0x408f440000000000              # double 1000.5
+	.size	main.at, 88
+
 	.type	.L.str.9,@object                # @.str.9
+	.section	.rodata.str1.1,"aMS",@progbits,1
 .L.str.9:
+	.asciz	"%.12g %.12g %.12g %.12g %.5g %.5g"
+	.size	.L.str.9, 34
+
+	.type	.L.str.10,@object               # @.str.10
+.L.str.10:
+	.asciz	" %.12g %.12g %.12g %.12g\n"
+	.size	.L.str.10, 26
+
+	.type	.L.str.11,@object               # @.str.11
+.L.str.11:
+	.asciz	"%g %g %g\n"
+	.size	.L.str.11, 10
+
+	.type	.L.str.12,@object               # @.str.12
+.L.str.12:
 	.asciz	"%d %d %d\n"
-	.size	.L.str.9, 10
+	.size	.L.str.12, 10
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits

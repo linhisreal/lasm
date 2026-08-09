@@ -6,14 +6,17 @@
 main:                                   // @main
 	.cfi_startproc
 // %bb.0:
-	sub	sp, sp, #96
-	.cfi_def_cfa_offset 96
-	str	d8, [sp, #16]                   // 8-byte Folded Spill
-	stp	x29, x30, [sp, #32]             // 16-byte Folded Spill
-	stp	x24, x23, [sp, #48]             // 16-byte Folded Spill
-	stp	x22, x21, [sp, #64]             // 16-byte Folded Spill
-	stp	x20, x19, [sp, #80]             // 16-byte Folded Spill
-	add	x29, sp, #32
+	sub	sp, sp, #144
+	.cfi_def_cfa_offset 144
+	str	d14, [sp, #16]                  // 8-byte Folded Spill
+	stp	d13, d12, [sp, #32]             // 16-byte Folded Spill
+	stp	d11, d10, [sp, #48]             // 16-byte Folded Spill
+	stp	d9, d8, [sp, #64]               // 16-byte Folded Spill
+	stp	x29, x30, [sp, #80]             // 16-byte Folded Spill
+	stp	x24, x23, [sp, #96]             // 16-byte Folded Spill
+	stp	x22, x21, [sp, #112]            // 16-byte Folded Spill
+	stp	x20, x19, [sp, #128]            // 16-byte Folded Spill
+	add	x29, sp, #80
 	.cfi_def_cfa w29, 64
 	.cfi_offset w19, -8
 	.cfi_offset w20, -16
@@ -23,7 +26,13 @@ main:                                   // @main
 	.cfi_offset w24, -48
 	.cfi_offset w30, -56
 	.cfi_offset w29, -64
-	.cfi_offset b8, -80
+	.cfi_offset b8, -72
+	.cfi_offset b9, -80
+	.cfi_offset b10, -88
+	.cfi_offset b11, -96
+	.cfi_offset b12, -104
+	.cfi_offset b13, -112
+	.cfi_offset b14, -128
 	adrp	x0, .L.str
 	add	x0, x0, :lo12:.L.str
 	bl	printf
@@ -210,28 +219,107 @@ main:                                   // @main
 .LBB0_32:
 	mov	w0, #10                         // =0xa
 	bl	putchar
+	mov	x21, xzr
+	adrp	x22, main.at
+	add	x22, x22, :lo12:main.at
+	adrp	x19, .L.str.9
+	add	x19, x19, :lo12:.L.str.9
+	adrp	x20, .L.str.10
+	add	x20, x20, :lo12:.L.str.10
+.LBB0_33:                               // =>This Inner Loop Header: Depth=1
+	ldr	d8, [x22, x21]
+	fmov	d0, d8
+	bl	j0
+	fneg	d1, d8
+	fmov	d9, d0
+	fmov	d0, d1
+	bl	j1
+	fmov	d10, d0
+	fmov	d0, d8
+	bl	y0
+	fmov	d11, d0
+	fmov	d0, d8
+	bl	y1
+	fcvt	s12, d8
+	fmov	d13, d0
+	fmov	s0, s12
+	bl	j0f
+	fcvt	d14, s0
+	fmov	s0, s12
+	bl	y1f
+	fcvt	d5, s0
+	fmov	d0, d9
+	mov	x0, x19
+	fmov	d1, d10
+	fmov	d2, d11
+	fmov	d3, d13
+	fmov	d4, d14
+	bl	printf
+	fmov	d0, d8
+	mov	w0, #3                          // =0x3
+	bl	jn
+	fmov	d9, d0
+	fmov	d0, d8
+	mov	w0, #-20                        // =0xffffffec
+	bl	jn
+	fmov	d10, d0
+	fmov	d0, d8
+	mov	w0, #2                          // =0x2
+	bl	yn
+	fmov	d11, d0
+	fmov	d0, d8
+	mov	w0, #-15                        // =0xfffffff1
+	bl	yn
+	fmov	d3, d0
+	fmov	d0, d9
+	mov	x0, x20
+	fmov	d1, d10
+	fmov	d2, d11
+	bl	printf
+	add	x21, x21, #8
+	cmp	x21, #88
+	b.ne	.LBB0_33
+// %bb.34:
+	movi	d0, #0000000000000000
+	bl	j0
+	fmov	d8, d0
+	movi	d0, #0000000000000000
+	bl	y0
+	fmov	d9, d0
+	movi	d0, #0000000000000000
+	mov	w0, #5                          // =0x5
+	bl	jn
+	fmov	d2, d0
+	fmov	d0, d8
+	adrp	x0, .L.str.11
+	add	x0, x0, :lo12:.L.str.11
+	fmov	d1, d9
+	bl	printf
 	fmov	d0, #-0.50000000
-	sub	x0, x29, #4
+	add	x0, sp, #28
 	bl	lgamma_r
 	fmov	d0, #-1.50000000
-	sub	x0, x29, #8
+	add	x0, sp, #24
 	bl	lgamma_r
 	fmov	d0, #4.00000000
 	add	x0, sp, #12
 	bl	lgamma_r
-	ldp	w2, w1, [x29, #-8]
+	ldp	w2, w1, [sp, #24]
 	ldr	w3, [sp, #12]
-	adrp	x0, .L.str.9
-	add	x0, x0, :lo12:.L.str.9
+	adrp	x0, .L.str.12
+	add	x0, x0, :lo12:.L.str.12
 	bl	printf
 	mov	w0, wzr
-	.cfi_def_cfa wsp, 96
-	ldp	x20, x19, [sp, #80]             // 16-byte Folded Reload
-	ldr	d8, [sp, #16]                   // 8-byte Folded Reload
-	ldp	x22, x21, [sp, #64]             // 16-byte Folded Reload
-	ldp	x24, x23, [sp, #48]             // 16-byte Folded Reload
-	ldp	x29, x30, [sp, #32]             // 16-byte Folded Reload
-	add	sp, sp, #96
+	.cfi_def_cfa wsp, 144
+	ldp	x20, x19, [sp, #128]            // 16-byte Folded Reload
+	ldr	d14, [sp, #16]                  // 8-byte Folded Reload
+	ldp	x22, x21, [sp, #112]            // 16-byte Folded Reload
+	ldp	x24, x23, [sp, #96]             // 16-byte Folded Reload
+	ldp	x29, x30, [sp, #80]             // 16-byte Folded Reload
+	ldp	d9, d8, [sp, #64]               // 16-byte Folded Reload
+	ldp	d11, d10, [sp, #48]             // 16-byte Folded Reload
+	ldp	d13, d12, [sp, #32]             // 16-byte Folded Reload
+	add	sp, sp, #144
 	.cfi_def_cfa_offset 0
 	.cfi_restore w19
 	.cfi_restore w20
@@ -242,6 +330,12 @@ main:                                   // @main
 	.cfi_restore w30
 	.cfi_restore w29
 	.cfi_restore b8
+	.cfi_restore b9
+	.cfi_restore b10
+	.cfi_restore b11
+	.cfi_restore b12
+	.cfi_restore b13
+	.cfi_restore b14
 	ret
 .Lfunc_end0:
 	.size	main, .Lfunc_end0-main
@@ -322,10 +416,43 @@ values:
 	.asciz	"lgamma"
 	.size	.L.str.8, 7
 
+	.type	main.at,@object                 // @main.at
+	.section	.rodata,"a",@progbits
+	.p2align	3, 0x0
+main.at:
+	.xword	0x3fd0000000000000              // double 0.25
+	.xword	0x3ff0000000000000              // double 1
+	.xword	0x4000000000000000              // double 2
+	.xword	0x400e000000000000              // double 3.75
+	.xword	0x401a000000000000              // double 6.5
+	.xword	0x4028800000000000              // double 12.25
+	.xword	0x4038000000000000              // double 24
+	.xword	0x4039800000000000              // double 25.5
+	.xword	0x403e000000000000              // double 30
+	.xword	0x4058f00000000000              // double 99.75
+	.xword	0x408f440000000000              // double 1000.5
+	.size	main.at, 88
+
 	.type	.L.str.9,@object                // @.str.9
+	.section	.rodata.str1.1,"aMS",@progbits,1
 .L.str.9:
+	.asciz	"%.12g %.12g %.12g %.12g %.5g %.5g"
+	.size	.L.str.9, 34
+
+	.type	.L.str.10,@object               // @.str.10
+.L.str.10:
+	.asciz	" %.12g %.12g %.12g %.12g\n"
+	.size	.L.str.10, 26
+
+	.type	.L.str.11,@object               // @.str.11
+.L.str.11:
+	.asciz	"%g %g %g\n"
+	.size	.L.str.11, 10
+
+	.type	.L.str.12,@object               // @.str.12
+.L.str.12:
 	.asciz	"%d %d %d\n"
-	.size	.L.str.9, 10
+	.size	.L.str.12, 10
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits

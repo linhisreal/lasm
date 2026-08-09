@@ -1,7 +1,7 @@
 #!/bin/sh
 # Compiles the C files here for each architecture into ../<arch>/libc. Each .out comes from a run
 # against this machine's own C library and libgcc. Needs an x86-64 machine with gcc, clang with
-# the other targets, arm-linux-gnueabihf-gcc and libquadmath.
+# the other targets, arm-linux-gnueabihf-gcc and libquadmath. Give it file names to do only those.
 set -e
 cd "$(dirname "$0")"
 native=$(mktemp -d)
@@ -9,7 +9,7 @@ trap 'rm -rf "$native"' EXIT
 keep() {
     { sed -n '1s|^// exit: |# exit: |p' "$src"; cat; } > "$1"
 }
-for src in *.c; do
+for src in ${*:-*.c}; do
     name=${src%.c}
     for arch in x86_64 riscv aarch64 arm; do
         mkdir -p "../$arch/libc"
@@ -20,7 +20,9 @@ for src in *.c; do
         helpers-arm) define="-DREFERENCE=33" ;;
         esac
         gcc -O1 -w -fno-builtin -DNATIVE $define -o "$native/run" "$src" -lquadmath -lm
-        "$native/run" > "../$arch/libc/$name.out" || true
+        input=/dev/null
+        [ ! -e "$name.in" ] || input=$PWD/$name.in
+        (cd "$native" && TZ=UTC0 ./run) < "$input" > "../$arch/libc/$name.out" || true
     done
     gcc -S -w -O2 -o - "$src" | keep "../x86_64/libc/$name.s"
     clang --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off -o - "$src" |

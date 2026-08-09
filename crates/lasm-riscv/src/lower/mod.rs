@@ -230,6 +230,7 @@ pub fn lower(
         taken: taken(items, &layout.symbols),
         data_labels: lasm_asm::data::data_labels(&layout.symbols),
         exit: Reg(10),
+        copies: Vec::new(),
         flags: None,
     })
 }

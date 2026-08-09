@@ -53,6 +53,9 @@ pub struct Program {
     pub labels: Vec<(Addr, String)>,
     /// Text addresses the source names other than as a direct jump target, as in a jump table.
     pub taken: Vec<Addr>,
+    /// For code a register may lead to, the bytes a copy of it has to match to be run as the
+    /// original. Empty in programs that don't read their own code.
+    pub copies: Vec<(Addr, std::ops::Range<Addr>)>,
     /// Labels in data, .rodata and .bss, by address.
     pub data_labels: Vec<(Addr, String)>,
     /// The slot holding the exit code when the program returns to address 0.

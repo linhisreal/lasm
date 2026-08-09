@@ -7,6 +7,7 @@
 //! arguments and results of calls, and memory, which holds what the data directives put there and
 //! what the program's own stores and copies do.
 
+mod copies;
 mod frame;
 mod memory;
 mod transfer;
@@ -22,6 +23,7 @@ use crate::a64::lower::labels::named;
 use crate::a64::parser::{GOT_SLOT, Instruction, Item, Offset, Operand, PC, Reloc, SP};
 use crate::common::Isa;
 use crate::common::cond::Cond;
+pub(crate) use copies::copies;
 use memory::Memory;
 use transfer::{Transfer, transfer};
 
@@ -84,6 +86,28 @@ struct Step<'a> {
     /// The registers it names, vector ones from bit 33.
     named: u64,
     transfer: Option<Transfer>,
+}
+
+impl<'a> Step<'a> {
+    fn new(i: &'a Instruction, isa: Isa) -> Self {
+        let (name, always) = base(i, isa);
+        let changes_all = is_call(name) || matches!(name, "svc" | "swi");
+        Step {
+            ops: &i.operands,
+            name,
+            always,
+            named: if changes_all {
+                u64::MAX
+            } else {
+                registers(&i.operands)
+                    | match name {
+                        "push" | "pop" | "vpush" | "vpop" => 1 << SP,
+                        _ => 0,
+                    }
+            },
+            transfer: transfer(name, &i.operands, isa),
+        }
+    }
 }
 
 /// A store of a register or a copy, by where its address starts.
@@ -236,28 +260,9 @@ pub(crate) fn reads<'a>(
     code: &'a HashSet<&'a str>,
     isa: Isa,
 ) -> Vec<Read> {
-    let step = |i: &'a Instruction| {
-        let (name, always) = base(i, isa);
-        let changes_all = is_call(name) || matches!(name, "svc" | "swi");
-        Step {
-            ops: &i.operands,
-            name,
-            always,
-            named: if changes_all {
-                u64::MAX
-            } else {
-                registers(&i.operands)
-                    | match name {
-                        "push" | "pop" | "vpush" | "vpop" => 1 << SP,
-                        _ => 0,
-                    }
-            },
-            transfer: transfer(name, &i.operands, isa),
-        }
-    };
     let steps: Vec<Option<Step>> = (lines.iter())
         .map(|line| match line.kind {
-            ItemKind::Instr(i) => Some(step(i)),
+            ItemKind::Instr(i) => Some(Step::new(i, isa)),
             _ => None,
         })
         .collect();

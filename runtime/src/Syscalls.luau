@@ -16,6 +16,9 @@ export type SyscallOptions = {
 	onExit: (code: number) -> (),
 	bridge: { [number]: Handler }?,
 	store: (addr: number, size: number) -> number,
+	-- Where memory the program doesn't use starts, and where its stack has come down to.
+	free: number?,
+	stack: (() -> number)?,
 	-- Called after each call with its number, argument words, result and whether lasm has it.
 	log: ((number: number, args: { number }, result: number?, handled: boolean) -> ())?,
 }
@@ -27,9 +30,15 @@ type Abi = {
 	resultHigh: number?,
 	write: number,
 	exits: { number },
+	map: number?,
+	-- munmap, mprotect and cacheflush, which have nothing to do here.
+	nothing: { number }?,
 }
 
-local EBADF = 9
+local EBADF, ENOMEM, EINVAL = 9, 12, 22
+local PAGE = 4096
+-- What mmap leaves for the stack to grow into.
+local STACK = 0x10000
 
 local ABIS: { [string]: Abi } = {
 	riscv32 = {
@@ -55,6 +64,8 @@ local ABIS: { [string]: Abi } = {
 		resultHigh = 1,
 		write = 64,
 		exits = { 93, 94 },
+		map = 222,
+		nothing = { 215, 226 },
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
@@ -63,6 +74,8 @@ local ABIS: { [string]: Abi } = {
 		result = 0,
 		write = 4,
 		exits = { 1, 248 },
+		map = 192,
+		nothing = { 91, 125, 0xF0002 },
 	},
 }
 
@@ -83,6 +96,29 @@ local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
 		handlers[number] = function(args)
 			options.onExit(Int32.signed(args[1]))
 			return false, nil
+		end
+	end
+	for _, number in abi.nothing or {} do
+		handlers[number] = function()
+			return true, 0
+		end
+	end
+	if abi.map then
+		local free = math.ceil((options.free or 0) / PAGE) * PAGE
+		-- Only anonymous memory, wherever there is some; it isn't used again after munmap.
+		handlers[abi.map] = function(args, mem)
+			local size, flags = math.ceil(args[2] / PAGE) * PAGE, args[4]
+			if size == 0 or bit32.band(flags, 0x10) ~= 0 then
+				return true, -EINVAL % 4294967296
+			elseif bit32.band(flags, 0x20) == 0 then
+				return true, -EBADF % 4294967296
+			end
+			local stack = if options.stack then options.stack() else buffer.len(mem)
+			if free + size > math.min(stack, buffer.len(mem)) - STACK then
+				return true, -ENOMEM % 4294967296
+			end
+			free += size
+			return true, free - size
 		end
 	end
 	return handlers

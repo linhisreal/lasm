@@ -21,6 +21,8 @@ export type Program = {
 	data: string,
 	bssSize: number,
 	rodata: { base: number, size: number }?,
+	-- For each entry into the code, the bytes a copy has to match to be run as the original.
+	copies: { { entry: number, base: number, size: number } }?,
 	debug: Debug?,
 	blocks: (
 		regs: { [number]: number },
@@ -54,6 +56,28 @@ export type RunResult = {
 
 local DEFAULT_MEMORY = 0x100000
 local DEFAULT_YIELD_EVERY = 10000
+
+-- The code whose copy is at `addr`, comparing the bytes anew each time since they may change.
+local function original(program: Program, mem: buffer, addr: number): number?
+	for _, copy in program.copies or {} do
+		local from, to = copy.base, addr + copy.base - copy.entry
+		if to < program.dataBase or to + copy.size > buffer.len(mem) then
+			continue
+		end
+		local same = true
+		for past = 0, copy.size - 2, 2 do
+			if buffer.readu16(mem, from + past) ~= buffer.readu16(mem, to + past) then
+				same = false
+				break
+			end
+		end
+		if same then
+			return copy.entry
+		end
+	end
+	return nil
+end
+
 type Setup = { slots: number, sp: number, ra: number?, exit: number }
 
 -- x86-64 has no link register: main's return address 0 is the qword at the top of the stack.
@@ -210,6 +234,10 @@ local function run(program: Program, options: RunOptions?): RunResult
 		store = function(addr: number, size: number): number
 			return atStore(addr, 0, size)
 		end,
+		free = program.dataBase + #program.data + program.bssSize,
+		stack = function(): number
+			return regs[setup.sp]
+		end,
 	})
 	local started = os.clock()
 	local function clock(): (number, number)
@@ -334,6 +362,13 @@ local function run(program: Program, options: RunOptions?): RunResult
 		local left, used, sinceYield = period, 0, 0
 		while pc ~= 0 do
 			local block = blocks[pc]
+			if not block then
+				local entry = original(program, mem, pc)
+				if entry then
+					pc = entry
+					block = blocks[pc]
+				end
+			end
 			if not block then
 				local message =
 					string.format("lasm: jump to 0x%08x, which is not an instruction", pc)

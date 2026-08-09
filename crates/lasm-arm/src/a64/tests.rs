@@ -830,3 +830,25 @@ fn an_unknown_inst_word_is_an_error() {
     // Clang puts this at the start of a function.
     assert_eq!(returns(" .inst 0xd503233f\n mov x0, #3"), 3);
 }
+
+#[test]
+fn a_copy_covers_what_the_function_reaches() {
+    let copies = |body: &str, call: &str| {
+        let src = format!(
+            "main:\n    adr x1, work\n    ldr w2, [x1]\n    {call}\n    ret\n{body}\nlast:\n    ret\n"
+        );
+        let program = super::compile(&src).unwrap();
+        let sizes = program
+            .copies
+            .iter()
+            .map(|(at, all)| (at - all.start, all.end - all.start));
+        sizes.collect::<Vec<_>>()
+    };
+    let loops = "work:\n    csneg w0, w0, w1, mi\n    cbnz w0, work\n    ret";
+    assert_eq!(copies(loops, "blr x3"), [(0, 12)]);
+    assert_eq!(copies(loops, "bl __clear_cache"), []);
+    let calls = "help:\n    ldr w0, n\n    ret\nn:  .word 7\nwork:\n    bl help\n    ret";
+    assert_eq!(copies(calls, "blr x3"), [(12, 20)]);
+    let leaves = "work:\n    b __clear_cache";
+    assert_eq!(copies(leaves, "blr x3"), []);
+}

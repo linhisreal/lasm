@@ -812,12 +812,16 @@ impl Parser<'_> {
                 }
                 if let Some((n, form)) = vector_register(&name).filter(|_| self.isa == Isa::A64) {
                     self.pos += 1;
+                    // `v2.4b[1]` is four bytes taken together.
+                    let grouped = matches!(form, Some(Form::Lanes(4, 1) | Form::Lanes(2, 2)))
+                        && self.peek().tok == Tok::LBracket;
                     let form = match form {
-                        Some(form) => form,
-                        None => {
+                        Some(form) if !grouped => form,
+                        _ => {
                             // `v0.s[1]`: the lane size, then the index in brackets.
                             let bytes =
                                 lane_bytes(name.rsplit('.').next().unwrap_or("")).unwrap_or(1);
+                            let bytes = if grouped { 4 } else { bytes };
                             self.expect(Tok::LBracket, "`[` and a lane index")?;
                             let Tok::Int(index) = self.next().tok else {
                                 self.pos -= 1;

@@ -206,7 +206,7 @@ const BASES: &[(&str, bool)] = &[
 pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
     // A type such as `.f32` follows the condition, as in `vaddeq.f32`.
     let mnemonic = match mnemonic.split_once('.') {
-        Some((head, _)) if mnemonic.starts_with('v') => head,
+        Some((head, _)) if mnemonic.starts_with('v') || is_crypto(head) => head,
         _ => mnemonic,
     };
     let name = mnemonic
@@ -224,7 +224,8 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
         }
     }
     let mut best: Option<Decoded> = None;
-    let neon = super::neon::BASES.iter().map(|&base| (base, false));
+    let neon = super::neon::BASES.iter().chain(super::extension::BASES);
+    let neon = neon.map(|&base| (base, false));
     for (base, takes_s) in BASES.iter().copied().chain(neon) {
         let Some(rest) = name.strip_prefix(base) else {
             continue;
@@ -237,6 +238,10 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
         }
     }
     best
+}
+
+fn is_crypto(head: &str) -> bool {
+    head.starts_with("aes") || head.starts_with("sha")
 }
 
 // `s`, a condition, both in either order, or nothing.

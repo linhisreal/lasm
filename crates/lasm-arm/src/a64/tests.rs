@@ -360,7 +360,7 @@ fn reports_unknown_and_missing() {
     );
     let err = super::compile("main:\n    b nowhere\n").unwrap_err();
     assert!(err.message.contains("nowhere"), "{}", err.message);
-    let err = super::compile("main:\n    sm3partw1 v0.4s, v1.4s, v2.4s\n").unwrap_err();
+    let err = super::compile("main:\n    bfdot v0.4s, v1.4s, v2.4s\n").unwrap_err();
     assert!(err.message.contains("not supported yet"), "{}", err.message);
 }
 
@@ -424,8 +424,11 @@ fn programs() {
             let src = std::fs::read_to_string(&input).unwrap();
             let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
             let program = stem.split('-').next().unwrap();
-            // The interpreter has no f16 or exception flags; the end-to-end tests run these.
-            if matches!(program, "fenv" | "status" | "half" | "halves" | "fmlal") {
+            // The interpreter has no f16, exception flags or hashes; the end-to-end tests run these.
+            if matches!(
+                program,
+                "fenv" | "status" | "half" | "halves" | "fmlal" | "extensions"
+            ) {
                 continue;
             }
             let expected = std::fs::read_to_string(input.with_file_name(format!("{program}.out")))
@@ -851,4 +854,26 @@ fn a_copy_covers_what_the_function_reaches() {
     assert_eq!(copies(calls, "blr x3"), [(12, 20)]);
     let leaves = "work:\n    b __clear_cache";
     assert_eq!(copies(leaves, "blr x3"), []);
+}
+
+#[test]
+fn extensions_report_operands_that_do_not_fit() {
+    for (src, at) in [
+        ("fcmla v0.4s, v1.4s, v2.4s, #45", "rotation"),
+        ("fcadd v0.4s, v1.4s, v2.4s, #180", "rotation"),
+        ("fcmla v0.4s, v1.4s, v2.s[2], #90", "past the register"),
+        ("sdot v0.4s, v1.16b, v2.4b[4]", "past the register"),
+        ("sm3tt1a v0.4s, v1.4s, v2.4s", "lane"),
+        ("pacga x0, x1, x2", "not supported"),
+    ] {
+        let error = run(&format!("main: {src}\n ret\n")).unwrap_err();
+        assert!(error.contains(at), "{src}: {error}");
+    }
+}
+
+#[test]
+fn signed_pointers_are_plain_ones() {
+    let src = "main:\n    str x30, [sp, #-16]!\n    adr x1, f\n    pacia x1, sp\n    mov x9, #3\n\
+               \x20   blraa x1, x9\n    ldr x30, [sp], #16\n    retaa\nf:  mov w0, #7\n    ret\n";
+    assert_eq!(run(src).unwrap().exit, 7);
 }

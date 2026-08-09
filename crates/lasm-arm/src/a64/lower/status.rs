@@ -33,7 +33,7 @@ pub(crate) fn tracks(items: &[Item]) -> bool {
         };
         match i.mnemonic.as_str() {
             "mrs" | "msr" => named("fpcr") || named("fpsr"),
-            m if m.starts_with("vmsr") => true,
+            m if m.starts_with("vmsr") || m.starts_with("vjcvt") => true,
             m if m.starts_with("vmrs") => !named("apsr_nzcv"),
             _ => false,
         }

@@ -40,7 +40,7 @@ pub(crate) const BASES: &[&str] = &[
 ];
 
 /// `v` as a `d` or `q` register split into `lane`-byte lanes.
-fn arranged(v: Vreg, lane: u8) -> Option<Vreg> {
+pub(crate) fn arranged(v: Vreg, lane: u8) -> Option<Vreg> {
     match v.form {
         Form::Element(8, half) => Some(Vreg {
             n: if half == 1 { v.n | UPPER } else { v.n },
@@ -55,7 +55,7 @@ fn arranged(v: Vreg, lane: u8) -> Option<Vreg> {
 }
 
 /// Lane `index` of a `d` register.
-fn element(v: Vreg, lane: u8, index: u8) -> Option<Vreg> {
+pub(crate) fn element(v: Vreg, lane: u8, index: u8) -> Option<Vreg> {
     let Form::Element(8, half) = v.form else {
         return None;
     };
@@ -87,10 +87,15 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn vneon(&mut self, d: &Decoded, types: &[&str], ops: &[Operand]) -> Result<()> {
+        self.a32_mode(|s| s.neon_renamed(d, types, ops))
+    }
+
+    /// Runs `f` with NEON's fixed rounding and flushing.
+    pub(crate) fn a32_mode<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         self.float_mode = NEON;
-        let lowered = self.neon_renamed(d, types, ops);
+        let r = f(self);
         self.float_mode = 0;
-        lowered
+        r
     }
 
     fn neon_renamed(&mut self, d: &Decoded, types: &[&str], ops: &[Operand]) -> Result<()> {

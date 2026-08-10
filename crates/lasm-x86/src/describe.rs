@@ -12,6 +12,9 @@ const LOW: [[&str; 4]; 8] = [
 ];
 
 fn reg(r: &RegRef) -> String {
+    if r.slot >= crate::tiles::TMM {
+        return format!("tmm{}", r.slot - crate::tiles::TMM);
+    }
     if r.slot >= crate::x87::MM {
         return format!("mm{}", r.slot - crate::x87::MM);
     }

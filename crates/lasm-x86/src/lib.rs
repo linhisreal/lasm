@@ -10,6 +10,7 @@ mod simd;
 mod sse;
 #[cfg(test)]
 mod tests;
+mod tiles;
 mod x87;
 
 /// Compiles x86-64 assembly, in AT&T or Intel syntax, to lasm IR.

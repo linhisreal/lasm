@@ -15,6 +15,7 @@ local ScalableState = require("./ScalableState")
 local Sign = require("./Sign")
 local Syscalls = require("./Syscalls")
 local Tags = require("./Tags")
+local Tiles = require("./Tiles")
 local Unseen = require("./Unseen")
 local Vector = require("./Vector")
 
@@ -301,6 +302,15 @@ local function run(program: Program, options: RunOptions?): RunResult
 		return math.random(0, 65535) * 65536 + math.random(0, 65535),
 			math.random(0, 65535) * 65536 + math.random(0, 65535)
 	end
+	local function vectors(): { [string]: (...number) -> ...number }
+		local all = Tiles.new(mem, at, atStore)
+		if program.vector then
+			for name, method in Avx512.new(mem, at, atStore) do
+				all[name] = method
+			end
+		end
+		return all
+	end
 	rt = {
 		Float = if program.arch == "riscv32"
 			then RiscvFloat
@@ -317,11 +327,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		Extended = if program.arch == "x86_64" then Extended.new() else nil,
 		Vector = if program.arch == "riscv32" and program.vector
 			then Vector.new(program.vector, mem, at, atStore, span)
-			elseif program.arch == "x86_64" and program.vector then Avx512.new(
-				mem,
-				at,
-				atStore
-			)
+			elseif program.arch == "x86_64" then vectors()
 			else nil,
 		random = random,
 		Tags = tags,

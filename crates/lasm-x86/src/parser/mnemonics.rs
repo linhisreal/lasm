@@ -6,9 +6,9 @@ const CONDITIONS: [&str; 30] = [
 const MNEMONICS: &[&str] = &[
     "mov", "movabs", "lea", "add", "sub", "adc", "sbb", "and", "or", "xor", "not", "neg", "inc",
     "dec", "cmp", "test", "push", "pop", "call", "jmp", "ret", "leave", "nop", "syscall", "xchg",
-    "ud2", "hlt", "imul", "mul", "div", "idiv", "shl", "sal", "shr", "sar", "rol", "ror", "cbw",
-    "cwde", "cdqe", "cwd", "cdq", "cqo", "movzx", "movsx", "movsxd", "endbr64", "movdqu", "movdqa",
-    "movups", "movaps", "movd", "pxor", "xorps", "popcnt", "crc32",
+    "ud2", "hlt", "rdpmc", "imul", "mul", "div", "idiv", "shl", "sal", "shr", "sar", "rol", "ror",
+    "cbw", "cwde", "cdqe", "cwd", "cdq", "cqo", "movzx", "movsx", "movsxd", "endbr64", "movdqu",
+    "movdqa", "movups", "movaps", "movd", "pxor", "xorps", "popcnt", "crc32",
 ];
 
 fn is_mnemonic(name: &str) -> bool {
@@ -48,7 +48,7 @@ pub(crate) fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
     if let Some(base) = renamed {
         return (base.to_string(), None, None);
     }
-    if crate::x87::handles(&name) {
+    if crate::x87::handles(&name) || crate::tiles::handles(&name) {
         return (name, None, None);
     }
     if let Some((base, size)) = crate::x87::att(&name) {

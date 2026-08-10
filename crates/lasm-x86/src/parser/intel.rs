@@ -7,6 +7,14 @@ use crate::lexer::Tok;
 
 impl Parser<'_> {
     fn intel_register(&mut self) -> Option<RegRef> {
+        if self.peek().tok == Tok::Percent {
+            self.pos += 1;
+            let found = self.intel_register();
+            if found.is_none() {
+                self.pos -= 1;
+            }
+            return found;
+        }
         let Tok::Ident(name) = &self.peek().tok else {
             return None;
         };

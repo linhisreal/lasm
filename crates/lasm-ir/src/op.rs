@@ -160,6 +160,13 @@ pub enum Op {
         dst: Vec<Reg>,
         args: Vec<Value>,
     },
+    /// A call to `name` in the runtime's `Guards` module, a stack of return addresses beside the
+    /// ordinary one and the switch for checks on where jumps land.
+    Guard {
+        name: &'static str,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
     /// A call to `name` in the runtime's `Extended` module, a stack of eight 80-bit floats.
     Extended {
         name: &'static str,
@@ -253,6 +260,7 @@ impl Op {
             | Op::Float { args, .. }
             | Op::Simd { args, .. }
             | Op::Tag { args, .. }
+            | Op::Guard { args, .. }
             | Op::Extended { args, .. }
             | Op::Vector { args, .. } => regs(args),
             Op::Pointer { args, .. } => regs(args),
@@ -276,6 +284,7 @@ impl Op {
             | Op::Float { dst, .. }
             | Op::Simd { dst, .. }
             | Op::Tag { dst, .. }
+            | Op::Guard { dst, .. }
             | Op::Extended { dst, .. }
             | Op::Vector { dst, .. }
             | Op::Clock { dst }

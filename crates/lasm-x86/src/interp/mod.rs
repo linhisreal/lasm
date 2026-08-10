@@ -414,6 +414,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
         Op::Pointer { .. } => return Err("x86 signs no pointers".into()),
         Op::Vector { .. } => return Err("only the end-to-end tests run vectors".into()),
         Op::Extended { .. } => return Err("only the end-to-end tests run x87".into()),
+        Op::Guard { .. } => return Err("x86 has no such guards".into()),
         Op::Tag { .. } => return Err("x86 has no memory tags".into()),
         Op::StoreIf {
             when,

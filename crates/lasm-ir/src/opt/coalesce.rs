@@ -64,6 +64,7 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
         | Op::Float { dst, .. }
         | Op::Simd { dst, .. }
         | Op::Tag { dst, .. }
+        | Op::Guard { dst, .. }
         | Op::Extended { dst, .. }
         | Op::Vector { dst, .. }
         | Op::Clock { dst }

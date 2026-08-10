@@ -1,0 +1,30 @@
+✕ shadow_store.s crashed  riscv32 · debug build
+
+error: 4-byte write at 0x00010ffc, in the shadow stack
+  --> line 8, in main
+
+     7 │ ssrdp t0
+  ▶  8 │ sw a0, -4(t0)
+     9 │ ret
+
+cause
+  address = t0 - 0x000004
+
+      0x011000     t0 (set on line 7)
+    - 0x000004     offset
+    ──────────
+      0x010ffc     inside the shadow stack
+
+  memory  0x000000 ██░░░░░░░░░░░░░░░░██ 0x100000
+                   ^ data            ^ stack
+
+  hint: only sspush and ssamoswap write the shadow stack
+
+backtrace
+  main      crashed at line 8
+
+registers (nonzero)
+  sp  0x100000           stack
+  t0  0x11000    69632
+  a1  0x1        1       2nd argument
+  a7  0xa7       167

@@ -23,7 +23,9 @@ pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'st
     let image = DATA_BASE + program.data.len() as Addr;
     let ro = &program.rodata;
     let native = program.text().start < TEXT_BASE;
-    let (data_end, ro_range) = if ro.is_empty() || native {
+    // RISC-V's shadow stack, which only its own instructions write, comes after the bss.
+    let shadow = !native && ro.start >= image && !ro.is_empty();
+    let (data_end, ro_range) = if ro.is_empty() || native || shadow {
         (image, None)
     } else {
         (ro.start, Some(ro.clone()))
@@ -33,7 +35,11 @@ pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'st
     } else {
         0
     };
-    let bss_end = image + program.bss_size - tls;
+    let bss_end = if shadow {
+        ro.start
+    } else {
+        image + program.bss_size - tls
+    };
     let text = program.text();
     let mut out = Vec::new();
     if native {
@@ -52,6 +58,9 @@ pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'st
         out.push(("rodata", r.start, r.end, "read-only"));
     }
     out.push(("bss", image, bss_end, "zero when the program starts"));
+    if shadow {
+        out.push(("shadow", ro.start, ro.end, "return addresses, for `sspush`"));
+    }
     if tls > 0 {
         out.push(("tls", bss_end, bss_end + tls, "what %fs:N reads"));
     }
@@ -259,6 +268,17 @@ mod tests {
             &[7, 0, 0, 0],
         );
         assert!(!out.contains("^ y"), "{out}");
+    }
+
+    #[test]
+    fn a_shadow_stack_comes_after_the_bss() {
+        let program = lasm_riscv::compile(
+            ".data\nx: .word 7\n.bss\ny: .space 4\n.text\nmain:\n li a7, 167\n ecall\n ret\n",
+        )
+        .unwrap();
+        let out = data(&dump(&program));
+        assert!(out.contains("shadow"), "{out}");
+        assert!(out.contains("0x00001010"), "{out}");
     }
 
     #[test]

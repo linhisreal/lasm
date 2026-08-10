@@ -189,6 +189,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.simd
                 || uses.clock
                 || uses.random
+                || uses.guards
                 || uses.extended
                 || uses.vector
                 || uses.tags
@@ -235,6 +236,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.vector {
         let _ = writeln!(out, "\t\tlocal vec = rt.Vector");
+    }
+    if uses.guards {
+        let _ = writeln!(out, "\t\tlocal guards = rt.Guards");
     }
     if uses.extended {
         let _ = writeln!(out, "\t\tlocal x87 = rt.Extended");
@@ -842,6 +846,7 @@ struct Uses {
     simd: bool,
     clock: bool,
     random: bool,
+    guards: bool,
     extended: bool,
     vector: bool,
     tags: bool,

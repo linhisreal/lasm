@@ -3,6 +3,7 @@ local Avx512 = require("./Avx512")
 local Extended = require("./Extended")
 local Files = require("./Files")
 local Float = require("./Float")
+local Guards = require("./Guards")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
 local RiscvFloat = require("./RiscvFloat")
@@ -107,7 +108,7 @@ type Setup = { slots: number, sp: number, ra: number?, exit: number }
 
 -- x86-64 has no link register: main's return address 0 is the qword at the top of the stack.
 local SETUPS: { [string]: Setup } = {
-	riscv32 = { slots = 257, sp = 2, ra = 1, exit = 10 },
+	riscv32 = { slots = 258, sp = 2, ra = 1, exit = 10 },
 	x86_64 = { slots = 260, sp = 8, exit = 0 },
 	aarch64 = { slots = 290, sp = 62, ra = 60, exit = 0 },
 	-- A32 keeps rN in the slot A64 gives xN, and sp in A64's.
@@ -262,6 +263,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 		else nil
 	local tags = if program.tags then Tags.new(memorySize, at, atStore) else nil
+	local guards = if program.arch == "riscv32" and program.rodata
+		then Guards.new(mem, program.rodata.base, program.rodata.size)
+		else nil
 	local started = os.clock()
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
 		log = log,
@@ -279,6 +283,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			end
 		end,
 		tags = tags,
+		guards = guards,
 		vector = program.vector,
 		free = program.dataBase + #program.data + program.bssSize,
 		stack = function(): number
@@ -308,6 +313,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		atStore = atStore,
 		span = span,
 		clock = clock,
+		Guards = guards,
 		Extended = if program.arch == "x86_64" then Extended.new() else nil,
 		Vector = if program.arch == "riscv32" and program.vector
 			then Vector.new(program.vector, mem, at, atStore, span)

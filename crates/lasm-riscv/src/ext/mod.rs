@@ -3,6 +3,7 @@ mod bitmanip;
 mod compressed;
 mod crypto;
 mod csr;
+mod guards;
 mod stack;
 
 use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
@@ -16,6 +17,8 @@ use crypto::crypto;
 pub use csr::count;
 use csr::csr;
 pub use csr::reads_count;
+use guards::guards;
+pub use guards::{SHADOW_STACK, arrive, leave, uses_guards};
 use stack::stack;
 
 pub const RESERVATION: Reg = Reg(99);
@@ -53,11 +56,6 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
     match mnemonic {
         "fence" | "fence.i" | "fence.tso" | "pause" | "wfi" | "wrs.nto" | "wrs.sto" => {
             ctx.expect_count(ops, &[0, 2])?;
-            return Ok(Some((Vec::new(), None)));
-        }
-        "lpad" => {
-            ctx.expect_count(ops, &[1])?;
-            ctx.imm(ops, 0, 0, 0xFFFFF)?;
             return Ok(Some((Vec::new(), None)));
         }
         "ntl.p1" | "ntl.pall" | "ntl.s1" | "ntl.all" | "c.ntl.p1" | "c.ntl.pall" | "c.ntl.s1"
@@ -115,13 +113,6 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             });
             return e.done().map(Some);
         }
-        "c.sspush" | "c.sspopchk" | "sspush" | "sspopchk" => {
-            ctx.expect_count(ops, &[1])?;
-            if !matches!(ctx.reg(ops, 0)?, Reg(1 | 5)) {
-                return Err(ctx.error_at(0, "expected `ra` or `t0`"));
-            }
-            return Ok(Some((Vec::new(), None)));
-        }
         "ebreak" | "unimp" => {
             ctx.expect_count(ops, &[0])?;
             let message = if mnemonic == "ebreak" {
@@ -132,6 +123,9 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             return Ok(Some((vec![Op::Trap(message)], None)));
         }
         _ => {}
+    }
+    if let Some(lowered) = guards(ctx, mnemonic, ops)? {
+        return Ok(Some(lowered));
     }
     if let Some(count) = may_be_operation(mnemonic) {
         ctx.expect_count(ops, &[count])?;
@@ -165,8 +159,8 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
     csr(ctx, mnemonic, ops)
 }
 
-// Zimop: an instruction that gives 0 until an extension gives it a meaning. `ssrdp` is one, and
-// Linux leaves the shadow stack off.
+// Zimop: an instruction that gives 0 until an extension gives it a meaning. `ssrdp` is one, for
+// programs that never turn the shadow stack on.
 fn may_be_operation(mnemonic: &str) -> Option<usize> {
     let below = |n: &str, limit: u32| {
         n.parse()

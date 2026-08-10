@@ -50,8 +50,22 @@ static void input(void)
     free(line);
 }
 
+long syscall(long, ...);
+
 int main(void)
 {
+    static const char hello[] = "from syscall\n";
+#if defined(__x86_64__)
+    long number = 1;
+#elif defined(__arm__)
+    long number = 4;
+#else
+    long number = 64;
+#endif
+    fflush(0);
+    long wrote = syscall(number, 1, hello, sizeof hello - 1);
+    printf("%d", (int)wrote);
+    printf(" %d\n", (int)syscall(number, 99, hello, 1l));
     char text[64];
     int a = 0, b = 0;
     input();

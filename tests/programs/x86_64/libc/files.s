@@ -2,65 +2,65 @@
 	.text
 	.section	.rodata.str1.1,"aMS",@progbits,1
 .LC0:
-	.string	"%d + %d = %lf"
-.LC1:
 	.string	"%d"
-.LC2:
-	.string	" %d %d %g\n"
-.LC3:
-	.string	"%5s"
-.LC4:
-	.string	" %s"
-.LC5:
-	.string	" %c"
-.LC6:
-	.string	" %d"
-.LC7:
-	.string	" %c\n"
-.LC8:
-	.string	"%ld %s"
-.LC9:
-	.string	"%ld %d\n"
-.LC10:
-	.string	"%d %d\n"
-.LC11:
-	.string	"lasm-test.txt"
-.LC12:
-	.string	"r"
-.LC13:
-	.string	"%d %s\n"
-.LC14:
-	.string	"w+"
-.LC15:
-	.string	"first line\nsecond %d %x\nlast"
-.LC16:
-	.string	"%d\n"
-.LC17:
-	.string	"%s"
-.LC18:
-	.string	"second %d %x"
-.LC19:
-	.string	" %d %d %ld\n"
-.LC20:
-	.string	" %s %d %d\n"
-.LC21:
-	.string	"LINE"
-.LC22:
-	.string	"a"
-.LC23:
-	.string	"!\n"
-.LC24:
-	.string	"%ld\n"
-.LC25:
-	.string	"lasm-test-2.txt"
-.LC26:
-	.string	"[%s]"
-.LC27:
-	.string	"x"
-.LC28:
-	.string	"\n%d"
-.LC29:
+.LC1:
 	.string	" %d\n"
+.LC2:
+	.string	"%d + %d = %lf"
+.LC3:
+	.string	" %d %d %g\n"
+.LC4:
+	.string	"%5s"
+.LC5:
+	.string	" %s"
+.LC6:
+	.string	" %c"
+.LC7:
+	.string	" %d"
+.LC8:
+	.string	" %c\n"
+.LC9:
+	.string	"%ld %s"
+.LC10:
+	.string	"%ld %d\n"
+.LC11:
+	.string	"%d %d\n"
+.LC12:
+	.string	"lasm-test.txt"
+.LC13:
+	.string	"r"
+.LC14:
+	.string	"%d %s\n"
+.LC15:
+	.string	"w+"
+.LC16:
+	.string	"first line\nsecond %d %x\nlast"
+.LC17:
+	.string	"%d\n"
+.LC18:
+	.string	"%s"
+.LC19:
+	.string	"second %d %x"
+.LC20:
+	.string	" %d %d %ld\n"
+.LC21:
+	.string	" %s %d %d\n"
+.LC22:
+	.string	"LINE"
+.LC23:
+	.string	"a"
+.LC24:
+	.string	"!\n"
+.LC25:
+	.string	"%ld\n"
+.LC26:
+	.string	"lasm-test-2.txt"
+.LC27:
+	.string	"[%s]"
+.LC28:
+	.string	"x"
+.LC29:
+	.string	"\n%d"
 .LC30:
 	.string	"%s, %s, %s\n"
 	.section	.text.startup,"ax",@progbits
@@ -74,15 +74,15 @@ main:
 	pushq	%r15
 	.cfi_def_cfa_offset 16
 	.cfi_offset 15, -16
-	leaq	.LC0(%rip), %rdi
-	leaq	.LC9(%rip), %r15
+	xorl	%edi, %edi
+	leaq	.LC10(%rip), %r15
 	pushq	%r14
 	.cfi_def_cfa_offset 24
 	.cfi_offset 14, -24
 	pushq	%r13
 	.cfi_def_cfa_offset 32
 	.cfi_offset 13, -32
-	leaq	.LC1(%rip), %r13
+	leaq	.LC0(%rip), %r13
 	pushq	%r12
 	.cfi_def_cfa_offset 40
 	.cfi_offset 12, -40
@@ -92,21 +92,45 @@ main:
 	pushq	%rbx
 	.cfi_def_cfa_offset 56
 	.cfi_offset 3, -56
+	leaq	hello.0(%rip), %rbx
 	subq	$152, %rsp
 	.cfi_def_cfa_offset 208
 	movq	%fs:40, %rax
 	movq	%rax, 136(%rsp)
 	xorl	%eax, %eax
 	leaq	32(%rsp), %rbp
-	leaq	48(%rsp), %rcx
-	movl	$0, 24(%rsp)
-	leaq	36(%rsp), %rdx
-	movq	%rbp, %rsi
-	movl	$0, 28(%rsp)
-	leaq	64(%rsp), %rbx
-	movq	$0, 40(%rsp)
 	leaq	56(%rsp), %r14
+	call	fflush@PLT
+	movq	%rbx, %rdx
+	movl	$13, %ecx
+	xorl	%eax, %eax
+	movl	$1, %esi
+	movl	$1, %edi
 	leaq	40(%rsp), %r12
+	call	syscall@PLT
+	movq	%r13, %rdi
+	movl	%eax, %esi
+	xorl	%eax, %eax
+	call	printf@PLT
+	movq	%rbx, %rdx
+	movl	$1, %ecx
+	xorl	%eax, %eax
+	movl	$99, %esi
+	movl	$1, %edi
+	leaq	64(%rsp), %rbx
+	call	syscall@PLT
+	leaq	.LC1(%rip), %rdi
+	movl	%eax, %esi
+	xorl	%eax, %eax
+	call	printf@PLT
+	leaq	48(%rsp), %rcx
+	movq	%rbp, %rsi
+	xorl	%eax, %eax
+	leaq	36(%rsp), %rdx
+	leaq	.LC2(%rip), %rdi
+	movl	$0, 24(%rsp)
+	movl	$0, 28(%rsp)
+	movq	$0, 40(%rsp)
 	movq	$0, 56(%rsp)
 	call	scanf@PLT
 	movq	%r13, %rdi
@@ -115,12 +139,12 @@ main:
 	call	printf@PLT
 	movsd	48(%rsp), %xmm0
 	movl	36(%rsp), %edx
-	leaq	.LC2(%rip), %rdi
+	leaq	.LC3(%rip), %rdi
 	movl	32(%rsp), %esi
 	movl	$1, %eax
 	call	printf@PLT
 	movq	%rbx, %rsi
-	leaq	.LC3(%rip), %rdi
+	leaq	.LC4(%rip), %rdi
 	xorl	%eax, %eax
 	call	scanf@PLT
 	movq	%r13, %rdi
@@ -128,23 +152,23 @@ main:
 	xorl	%eax, %eax
 	call	printf@PLT
 	movq	%rbx, %rsi
-	leaq	.LC4(%rip), %rdi
+	leaq	.LC5(%rip), %rdi
 	xorl	%eax, %eax
 	call	printf@PLT
 	call	getchar@PLT
-	leaq	.LC5(%rip), %rdi
+	leaq	.LC6(%rip), %rdi
 	movl	%eax, %esi
 	xorl	%eax, %eax
 	call	printf@PLT
 	movq	stdin(%rip), %rsi
 	movl	$33, %edi
 	call	ungetc@PLT
-	leaq	.LC6(%rip), %rdi
+	leaq	.LC7(%rip), %rdi
 	movl	%eax, %esi
 	xorl	%eax, %eax
 	call	printf@PLT
 	call	getchar@PLT
-	leaq	.LC7(%rip), %rdi
+	leaq	.LC8(%rip), %rdi
 	movl	%eax, %esi
 	xorl	%eax, %eax
 	call	printf@PLT
@@ -153,7 +177,7 @@ main:
 	movq	%r12, %rdi
 	call	getline@PLT
 	movq	40(%rsp), %rdx
-	leaq	.LC8(%rip), %rdi
+	leaq	.LC9(%rip), %rdi
 	movq	%rax, %rsi
 	xorl	%eax, %eax
 	call	printf@PLT
@@ -181,16 +205,16 @@ main:
 	jne	.L3
 	movq	%rbp, %rsi
 	movq	%r13, %rdi
-	leaq	.LC11(%rip), %r12
+	leaq	.LC12(%rip), %r12
 	xorl	%eax, %eax
 	call	scanf@PLT
 	movq	stdin(%rip), %rdi
-	leaq	.LC12(%rip), %r14
+	leaq	.LC13(%rip), %r14
 	movl	%eax, %ebp
 	call	feof@PLT
 	xorl	%esi, %esi
 	movl	%ebp, %edx
-	leaq	.LC10(%rip), %rdi
+	leaq	.LC11(%rip), %rdi
 	testl	%eax, %eax
 	setne	%sil
 	xorl	%eax, %eax
@@ -208,22 +232,22 @@ main:
 	call	strerror@PLT
 	xorl	%esi, %esi
 	testq	%rbp, %rbp
-	leaq	.LC13(%rip), %rdi
+	leaq	.LC14(%rip), %rdi
 	sete	%sil
 	movq	%rax, %rdx
 	xorl	%eax, %eax
 	call	printf@PLT
 	movq	%r12, %rdi
-	leaq	.LC14(%rip), %rsi
+	leaq	.LC15(%rip), %rsi
 	call	fopen@PLT
 	movl	$255, %ecx
 	movl	$42, %edx
-	leaq	.LC15(%rip), %rsi
+	leaq	.LC16(%rip), %rsi
 	movq	%rax, %rbp
 	movq	%rax, %rdi
 	xorl	%eax, %eax
 	call	fprintf@PLT
-	leaq	.LC16(%rip), %r8
+	leaq	.LC17(%rip), %r8
 	movq	%r8, %rdi
 	movl	%eax, %esi
 	xorl	%eax, %eax
@@ -246,7 +270,7 @@ main:
 	movl	$64, %esi
 	movq	%rbx, %rdi
 	call	fgets@PLT
-	leaq	.LC17(%rip), %rdi
+	leaq	.LC18(%rip), %rdi
 	movq	%rax, %rsi
 	xorl	%eax, %eax
 	call	printf@PLT
@@ -254,7 +278,7 @@ main:
 	movq	%rbp, %rdi
 	xorl	%eax, %eax
 	leaq	24(%rsp), %rdx
-	leaq	.LC18(%rip), %rsi
+	leaq	.LC19(%rip), %rsi
 	call	fscanf@PLT
 	movq	%r13, %rdi
 	movl	%eax, %esi
@@ -264,7 +288,7 @@ main:
 	call	ftell@PLT
 	movl	28(%rsp), %edx
 	movl	24(%rsp), %esi
-	leaq	.LC19(%rip), %rdi
+	leaq	.LC20(%rip), %rdi
 	movq	%rax, %rcx
 	xorl	%eax, %eax
 	call	printf@PLT
@@ -298,7 +322,7 @@ main:
 	xorl	%edx, %edx
 	testl	%eax, %eax
 	setne	%dl
-	leaq	.LC20(%rip), %rdi
+	leaq	.LC21(%rip), %rdi
 	xorl	%eax, %eax
 	call	printf@PLT
 	xorl	%edx, %edx
@@ -308,17 +332,17 @@ main:
 	movq	%rbp, %rcx
 	movl	$4, %edx
 	movl	$1, %esi
-	leaq	.LC21(%rip), %rdi
-	leaq	.LC26(%rip), %r13
+	leaq	.LC22(%rip), %rdi
+	leaq	.LC27(%rip), %r13
 	call	fwrite@PLT
 	movq	%rbp, %rdi
 	call	fclose@PLT
 	movq	%r12, %rdi
-	leaq	.LC22(%rip), %rsi
+	leaq	.LC23(%rip), %rsi
 	call	fopen@PLT
 	movl	$2, %edx
 	movl	$1, %esi
-	leaq	.LC23(%rip), %rdi
+	leaq	.LC24(%rip), %rdi
 	movq	%rax, %rcx
 	movq	%rax, %rbp
 	call	fwrite@PLT
@@ -326,12 +350,12 @@ main:
 	call	fflush@PLT
 	movq	%rbp, %rdi
 	call	ftell@PLT
-	leaq	.LC24(%rip), %rdi
+	leaq	.LC25(%rip), %rdi
 	movq	%rax, %rsi
 	xorl	%eax, %eax
 	call	printf@PLT
 	movq	%rbp, %rdi
-	leaq	.LC25(%rip), %rbp
+	leaq	.LC26(%rip), %rbp
 	call	fclose@PLT
 	movq	%r12, %rdi
 	movq	%rbp, %rsi
@@ -339,7 +363,7 @@ main:
 	movq	%r12, %rdi
 	movq	%r14, %rsi
 	call	fopen@PLT
-	leaq	.LC16(%rip), %r8
+	leaq	.LC17(%rip), %r8
 	xorl	%esi, %esi
 	testq	%rax, %rax
 	movq	%r8, %rdi
@@ -368,16 +392,16 @@ main:
 	movq	%r12, %rcx
 	movl	$1, %edx
 	movl	$1, %esi
-	leaq	.LC27(%rip), %rdi
-	call	fwrite@PLT
 	leaq	.LC28(%rip), %rdi
+	call	fwrite@PLT
+	leaq	.LC29(%rip), %rdi
 	movl	%eax, %esi
 	xorl	%eax, %eax
 	call	printf@PLT
 	movq	%r12, %rdi
 	call	ferror@PLT
 	xorl	%esi, %esi
-	leaq	.LC6(%rip), %rdi
+	leaq	.LC7(%rip), %rdi
 	testl	%eax, %eax
 	setne	%sil
 	xorl	%eax, %eax
@@ -387,7 +411,7 @@ main:
 	movq	%r12, %rdi
 	call	ferror@PLT
 	xorl	%esi, %esi
-	leaq	.LC29(%rip), %rdi
+	leaq	.LC1(%rip), %rdi
 	testl	%eax, %eax
 	setne	%sil
 	xorl	%eax, %eax
@@ -400,7 +424,7 @@ main:
 	movl	%eax, 24(%rsp)
 	call	remove@PLT
 	movl	24(%rsp), %esi
-	leaq	.LC10(%rip), %rdi
+	leaq	.LC11(%rip), %rdi
 	movl	%eax, %edx
 	xorl	%eax, %eax
 	call	printf@PLT
@@ -444,6 +468,12 @@ main:
 	.cfi_endproc
 .LFE1:
 	.size	main, .-main
+	.section	.rodata
+	.align 8
+	.type	hello.0, @object
+	.size	hello.0, 14
+hello.0:
+	.string	"from syscall\n"
 	.ident	"GCC: (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
 	.section	.note.GNU-stack,"",@progbits
 	.section	.note.gnu.property,"a"

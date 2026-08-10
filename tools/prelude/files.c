@@ -29,6 +29,17 @@ INLINE long checked(long r)
     return r;
 }
 
+long syscall(long n, ...)
+{
+    va_list args;
+    long a[6];
+    __builtin_va_start(args, n);
+    for (int i = 0; i < 6; i++)
+        a[i] = __builtin_va_arg(args, long);
+    __builtin_va_end(args);
+    return checked(call6(n, a[0], a[1], a[2], a[3], a[4], a[5]));
+}
+
 long read(int fd, void *to, size_t n) { return checked(call(SYS_READ, fd, (long)to, n)); }
 long write(int fd, const void *from, size_t n) { return checked(call(SYS_WRITE, fd, (long)from, n)); }
 int close(int fd) { return checked(call(SYS_CLOSE, fd, 0, 0)); }

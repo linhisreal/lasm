@@ -24,6 +24,31 @@ main:                                   // @main
 	.cfi_offset w25, -64
 	.cfi_offset w30, -72
 	.cfi_offset w29, -80
+	mov	x0, xzr
+	bl	fflush
+	adrp	x20, main.hello
+	add	x20, x20, :lo12:main.hello
+	mov	w0, #64                         // =0x40
+	mov	w1, #1                          // =0x1
+	mov	x2, x20
+	mov	w3, #13                         // =0xd
+	bl	syscall
+	adrp	x19, .L.str
+	add	x19, x19, :lo12:.L.str
+	mov	x1, x0
+	mov	x0, x19
+                                        // kill: def $w1 killed $w1 killed $x1
+	bl	printf
+	mov	w0, #64                         // =0x40
+	mov	w1, #99                         // =0x63
+	mov	x2, x20
+	mov	w3, #1                          // =0x1
+	bl	syscall
+	mov	x1, x0
+	adrp	x0, .L.str.1
+	add	x0, x0, :lo12:.L.str.1
+                                        // kill: def $w1 killed $w1 killed $x1
+	bl	printf
 	adrp	x0, .L.str.24
 	add	x0, x0, :lo12:.L.str.24
 	add	x1, x29, #28
@@ -33,8 +58,6 @@ main:                                   // @main
 	stur	xzr, [x29, #-8]
 	stur	xzr, [x29, #-24]
 	bl	scanf
-	adrp	x19, .L.str.8
-	add	x19, x19, :lo12:.L.str.8
 	mov	w1, w0
 	mov	x0, x19
 	bl	printf
@@ -64,8 +87,8 @@ main:                                   // @main
 	ldr	x1, [x19, :lo12:stdin]
 	bl	ungetc
 	mov	w1, w0
-	adrp	x0, .L.str.20
-	add	x0, x0, :lo12:.L.str.20
+	adrp	x0, .L.str.21
+	add	x0, x0, :lo12:.L.str.21
 	bl	printf
 	bl	getchar
 	mov	w1, w0
@@ -88,8 +111,8 @@ main:                                   // @main
 	ldur	x8, [x29, #-8]
 	mov	x1, x0
 	add	x8, x8, x0
-	adrp	x0, .L.str.6
-	add	x0, x0, :lo12:.L.str.6
+	adrp	x0, .L.str.8
+	add	x0, x0, :lo12:.L.str.8
 	ldurb	w8, [x8, #-1]
 	cmp	w8, #121
 	cset	w2, eq
@@ -104,8 +127,8 @@ main:                                   // @main
 .LBB0_3:
 	ldr	x0, [x19, :lo12:stdin]
 	bl	feof
-	adrp	x22, .L.str.8
-	add	x22, x22, :lo12:.L.str.8
+	adrp	x22, .L.str
+	add	x22, x22, :lo12:.L.str
 	cmp	w0, #0
 	add	x1, x29, #28
 	mov	x0, x22
@@ -118,12 +141,12 @@ main:                                   // @main
 	bl	printf
 	ldur	x0, [x29, #-8]
 	bl	free
-	adrp	x20, .L.str
-	add	x20, x20, :lo12:.L.str
+	adrp	x20, .L.str.2
+	add	x20, x20, :lo12:.L.str.2
 	mov	x0, x20
 	bl	remove
-	adrp	x19, .L.str.1
-	add	x19, x19, :lo12:.L.str.1
+	adrp	x19, .L.str.3
+	add	x19, x19, :lo12:.L.str.3
 	mov	x0, x20
 	mov	x1, x19
 	bl	fopen
@@ -133,22 +156,22 @@ main:                                   // @main
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
-	adrp	x0, .L.str.2
-	add	x0, x0, :lo12:.L.str.2
+	adrp	x0, .L.str.4
+	add	x0, x0, :lo12:.L.str.4
 	mov	w1, w21
 	bl	printf
-	adrp	x1, .L.str.3
-	add	x1, x1, :lo12:.L.str.3
-	mov	x0, x20
-	bl	fopen
 	adrp	x1, .L.str.5
 	add	x1, x1, :lo12:.L.str.5
+	mov	x0, x20
+	bl	fopen
+	adrp	x1, .L.str.7
+	add	x1, x1, :lo12:.L.str.7
 	mov	w2, #42                         // =0x2a
 	mov	w3, #255                        // =0xff
 	mov	x23, x0
 	bl	fprintf
-	adrp	x21, .L.str.4
-	add	x21, x21, :lo12:.L.str.4
+	adrp	x21, .L.str.6
+	add	x21, x21, :lo12:.L.str.6
 	mov	w1, w0
 	mov	x0, x21
 	bl	printf
@@ -160,8 +183,8 @@ main:                                   // @main
 	mov	x0, x23
 	bl	fgetc
 	mov	w2, w0
-	adrp	x0, .L.str.6
-	add	x0, x0, :lo12:.L.str.6
+	adrp	x0, .L.str.8
+	add	x0, x0, :lo12:.L.str.8
 	mov	x1, x24
 	bl	printf
 	mov	x0, x23
@@ -171,11 +194,11 @@ main:                                   // @main
 	mov	x2, x23
 	bl	fgets
 	mov	x1, x0
-	adrp	x0, .L.str.7
-	add	x0, x0, :lo12:.L.str.7
+	adrp	x0, .L.str.9
+	add	x0, x0, :lo12:.L.str.9
 	bl	printf
-	adrp	x1, .L.str.9
-	add	x1, x1, :lo12:.L.str.9
+	adrp	x1, .L.str.10
+	add	x1, x1, :lo12:.L.str.10
 	add	x2, sp, #12
 	add	x3, sp, #8
 	mov	x0, x23
@@ -187,8 +210,8 @@ main:                                   // @main
 	mov	x0, x23
 	bl	ftell
 	mov	x3, x0
-	adrp	x0, .L.str.10
-	add	x0, x0, :lo12:.L.str.10
+	adrp	x0, .L.str.11
+	add	x0, x0, :lo12:.L.str.11
 	mov	w1, w24
 	mov	w2, w25
 	bl	printf
@@ -215,8 +238,8 @@ main:                                   // @main
 	cset	w22, ne
 	bl	ferror
 	cmp	w0, #0
-	adrp	x0, .L.str.11
-	add	x0, x0, :lo12:.L.str.11
+	adrp	x0, .L.str.12
+	add	x0, x0, :lo12:.L.str.12
 	cset	w3, ne
 	add	x1, sp, #16
 	mov	w2, w22
@@ -225,21 +248,21 @@ main:                                   // @main
 	mov	w1, #6                          // =0x6
 	mov	w2, wzr
 	bl	fseek
-	adrp	x0, .L.str.12
-	add	x0, x0, :lo12:.L.str.12
+	adrp	x0, .L.str.13
+	add	x0, x0, :lo12:.L.str.13
 	mov	w1, #1                          // =0x1
 	mov	w2, #4                          // =0x4
 	mov	x3, x23
 	bl	fwrite
 	mov	x0, x23
 	bl	fclose
-	adrp	x1, .L.str.13
-	add	x1, x1, :lo12:.L.str.13
+	adrp	x1, .L.str.14
+	add	x1, x1, :lo12:.L.str.14
 	mov	x0, x20
 	bl	fopen
 	mov	x22, x0
-	adrp	x0, .L.str.14
-	add	x0, x0, :lo12:.L.str.14
+	adrp	x0, .L.str.15
+	add	x0, x0, :lo12:.L.str.15
 	mov	w1, #2                          // =0x2
 	mov	w2, #1                          // =0x1
 	mov	x3, x22
@@ -249,13 +272,13 @@ main:                                   // @main
 	mov	x0, x22
 	bl	ftell
 	mov	x1, x0
-	adrp	x0, .L.str.15
-	add	x0, x0, :lo12:.L.str.15
+	adrp	x0, .L.str.16
+	add	x0, x0, :lo12:.L.str.16
 	bl	printf
 	mov	x0, x22
 	bl	fclose
-	adrp	x22, .L.str.16
-	add	x22, x22, :lo12:.L.str.16
+	adrp	x22, .L.str.17
+	add	x22, x22, :lo12:.L.str.17
 	mov	x0, x20
 	mov	x1, x22
 	bl	rename
@@ -276,8 +299,8 @@ main:                                   // @main
 	bl	fgets
 	cbz	x0, .LBB0_6
 // %bb.4:
-	adrp	x20, .L.str.17
-	add	x20, x20, :lo12:.L.str.17
+	adrp	x20, .L.str.18
+	add	x20, x20, :lo12:.L.str.18
 .LBB0_5:                                // =>This Inner Loop Header: Depth=1
 	add	x1, sp, #16
 	mov	x0, x20
@@ -288,26 +311,17 @@ main:                                   // @main
 	bl	fgets
 	cbnz	x0, .LBB0_5
 .LBB0_6:
-	adrp	x0, .L.str.19
-	add	x0, x0, :lo12:.L.str.19
+	adrp	x0, .L.str.20
+	add	x0, x0, :lo12:.L.str.20
 	mov	w1, #1                          // =0x1
 	mov	w2, #1                          // =0x1
 	mov	x3, x19
 	bl	fwrite
 	mov	x1, x0
-	adrp	x0, .L.str.18
-	add	x0, x0, :lo12:.L.str.18
+	adrp	x0, .L.str.19
+	add	x0, x0, :lo12:.L.str.19
                                         // kill: def $w1 killed $w1 killed $x1
 	bl	printf
-	mov	x0, x19
-	bl	ferror
-	cmp	w0, #0
-	adrp	x0, .L.str.20
-	add	x0, x0, :lo12:.L.str.20
-	cset	w1, ne
-	bl	printf
-	mov	x0, x19
-	bl	clearerr
 	mov	x0, x19
 	bl	ferror
 	cmp	w0, #0
@@ -316,9 +330,18 @@ main:                                   // @main
 	cset	w1, ne
 	bl	printf
 	mov	x0, x19
+	bl	clearerr
+	mov	x0, x19
+	bl	ferror
+	cmp	w0, #0
+	adrp	x0, .L.str.1
+	add	x0, x0, :lo12:.L.str.1
+	cset	w1, ne
+	bl	printf
+	mov	x0, x19
 	bl	fclose
-	adrp	x19, .L.str.16
-	add	x19, x19, :lo12:.L.str.16
+	adrp	x19, .L.str.17
+	add	x19, x19, :lo12:.L.str.17
 	mov	x0, x19
 	bl	remove
 	mov	w20, w0
@@ -367,116 +390,122 @@ main:                                   // @main
 	.size	main, .Lfunc_end0-main
 	.cfi_endproc
                                         // -- End function
+	.type	main.hello,@object              // @main.hello
+	.section	.rodata,"a",@progbits
+main.hello:
+	.asciz	"from syscall\n"
+	.size	main.hello, 14
+
 	.type	.L.str,@object                  // @.str
 	.section	.rodata.str1.1,"aMS",@progbits,1
 .L.str:
-	.asciz	"lasm-test.txt"
-	.size	.L.str, 14
+	.asciz	"%d"
+	.size	.L.str, 3
 
 	.type	.L.str.1,@object                // @.str.1
 .L.str.1:
-	.asciz	"r"
-	.size	.L.str.1, 2
+	.asciz	" %d\n"
+	.size	.L.str.1, 5
 
 	.type	.L.str.2,@object                // @.str.2
 .L.str.2:
-	.asciz	"%d %s\n"
-	.size	.L.str.2, 7
+	.asciz	"lasm-test.txt"
+	.size	.L.str.2, 14
 
 	.type	.L.str.3,@object                // @.str.3
 .L.str.3:
-	.asciz	"w+"
-	.size	.L.str.3, 3
+	.asciz	"r"
+	.size	.L.str.3, 2
 
 	.type	.L.str.4,@object                // @.str.4
 .L.str.4:
-	.asciz	"%d\n"
-	.size	.L.str.4, 4
+	.asciz	"%d %s\n"
+	.size	.L.str.4, 7
 
 	.type	.L.str.5,@object                // @.str.5
 .L.str.5:
-	.asciz	"first line\nsecond %d %x\nlast"
-	.size	.L.str.5, 29
+	.asciz	"w+"
+	.size	.L.str.5, 3
 
 	.type	.L.str.6,@object                // @.str.6
 .L.str.6:
-	.asciz	"%ld %d\n"
-	.size	.L.str.6, 8
+	.asciz	"%d\n"
+	.size	.L.str.6, 4
 
 	.type	.L.str.7,@object                // @.str.7
 .L.str.7:
-	.asciz	"%s"
-	.size	.L.str.7, 3
+	.asciz	"first line\nsecond %d %x\nlast"
+	.size	.L.str.7, 29
 
 	.type	.L.str.8,@object                // @.str.8
 .L.str.8:
-	.asciz	"%d"
-	.size	.L.str.8, 3
+	.asciz	"%ld %d\n"
+	.size	.L.str.8, 8
 
 	.type	.L.str.9,@object                // @.str.9
 .L.str.9:
-	.asciz	"second %d %x"
-	.size	.L.str.9, 13
+	.asciz	"%s"
+	.size	.L.str.9, 3
 
 	.type	.L.str.10,@object               // @.str.10
 .L.str.10:
-	.asciz	" %d %d %ld\n"
-	.size	.L.str.10, 12
+	.asciz	"second %d %x"
+	.size	.L.str.10, 13
 
 	.type	.L.str.11,@object               // @.str.11
 .L.str.11:
-	.asciz	" %s %d %d\n"
-	.size	.L.str.11, 11
+	.asciz	" %d %d %ld\n"
+	.size	.L.str.11, 12
 
 	.type	.L.str.12,@object               // @.str.12
 .L.str.12:
-	.asciz	"LINE"
-	.size	.L.str.12, 5
+	.asciz	" %s %d %d\n"
+	.size	.L.str.12, 11
 
 	.type	.L.str.13,@object               // @.str.13
 .L.str.13:
-	.asciz	"a"
-	.size	.L.str.13, 2
+	.asciz	"LINE"
+	.size	.L.str.13, 5
 
 	.type	.L.str.14,@object               // @.str.14
 .L.str.14:
-	.asciz	"!\n"
-	.size	.L.str.14, 3
+	.asciz	"a"
+	.size	.L.str.14, 2
 
 	.type	.L.str.15,@object               // @.str.15
 .L.str.15:
-	.asciz	"%ld\n"
-	.size	.L.str.15, 5
+	.asciz	"!\n"
+	.size	.L.str.15, 3
 
 	.type	.L.str.16,@object               // @.str.16
 .L.str.16:
-	.asciz	"lasm-test-2.txt"
-	.size	.L.str.16, 16
+	.asciz	"%ld\n"
+	.size	.L.str.16, 5
 
 	.type	.L.str.17,@object               // @.str.17
 .L.str.17:
-	.asciz	"[%s]"
-	.size	.L.str.17, 5
+	.asciz	"lasm-test-2.txt"
+	.size	.L.str.17, 16
 
 	.type	.L.str.18,@object               // @.str.18
 .L.str.18:
-	.asciz	"\n%d"
-	.size	.L.str.18, 4
+	.asciz	"[%s]"
+	.size	.L.str.18, 5
 
 	.type	.L.str.19,@object               // @.str.19
 .L.str.19:
-	.asciz	"x"
-	.size	.L.str.19, 2
+	.asciz	"\n%d"
+	.size	.L.str.19, 4
 
 	.type	.L.str.20,@object               // @.str.20
 .L.str.20:
-	.asciz	" %d"
-	.size	.L.str.20, 4
+	.asciz	"x"
+	.size	.L.str.20, 2
 
 	.type	.L.str.21,@object               // @.str.21
 .L.str.21:
-	.asciz	" %d\n"
-	.size	.L.str.21, 5
+	.asciz	" %d"
+	.size	.L.str.21, 4
 
 	.type	.L.str.22,@object               // @.str.22
 .L.str.22:
@@ -526,3 +555,4 @@ main:                                   // @main
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits
 	.addrsig
+	.addrsig_sym main.hello

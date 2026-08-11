@@ -4,16 +4,19 @@ extern int __lasm_errno;
 _Noreturn void __chk_fail(void);
 void *realloc(void *p, size_t n);
 size_t strlen(const char *s);
+int __lasm_openat(int folder, const char *path, int flags, int mode);
+int rmdir(const char *path);
 int fprintf(void *file, const char *format, ...);
 
 enum { EBADF = 9, EINVAL = 22, EMFILE = 24, ERANGE = 34 };
 enum { WRITES = 1, BOTH = 2, CREATE = 0x40, EXCLUSIVE = 0x80, EMPTY = 0x200, APPEND = 0x400 };
-enum { AT_CWD = -100, STREAMS = 64 };
+enum { AT_CWD = -100, STREAMS = 64, BACK = 8, EISDIR = 21 };
 enum { ENDED = 1, FAILED = 2 };
 
-// By file descriptor: one more than the character put back or 0, and how reading ended.
+// By file descriptor: the characters put back, and how reading ended.
 typedef struct {
-    short back;
+    u8 back[BACK];
+    short count;
     short state;
 } stream;
 stream __lasm_streams[STREAMS];
@@ -44,13 +47,26 @@ long read(int fd, void *to, size_t n) { return checked(call(SYS_READ, fd, (long)
 long write(int fd, const void *from, size_t n) { return checked(call(SYS_WRITE, fd, (long)from, n)); }
 int close(int fd) { return checked(call(SYS_CLOSE, fd, 0, 0)); }
 
-__attribute__((noinline)) int __lasm_open(const char *path, int flags)
+int __lasm_openat(int folder, const char *path, int flags, int mode)
 {
-    return checked(call5(SYS_OPENAT, AT_CWD, (long)path, flags, 0666, 0));
+    return checked(call5(SYS_OPENAT, folder, (long)path, flags, mode, 0));
 }
-int open(const char *path, int flags, ...) { return __lasm_open(path, flags); }
-int openat(int folder, const char *path, int flags, ...) { return __lasm_open(path, flags); }
-int creat(const char *path, int mode) { return __lasm_open(path, WRITES | CREATE | EMPTY); }
+INLINE int mode_of(int flags, va_list args) { return flags & CREATE ? __builtin_va_arg(args, int) : 0; }
+#define OPENS(name, folder, ...)                                      \
+    int name(__VA_ARGS__, int flags, ...)                             \
+    {                                                                 \
+        va_list args;                                                 \
+        __builtin_va_start(args, flags);                              \
+        int fd = __lasm_openat(folder, path, flags, mode_of(flags, args)); \
+        __builtin_va_end(args);                                       \
+        return fd;                                                    \
+    }
+OPENS(open, AT_CWD, const char *path)
+OPENS(openat, folder, int folder, const char *path)
+OPENS(open64, AT_CWD, const char *path)
+OPENS(openat64, folder, int folder, const char *path)
+int creat(const char *path, int mode) { return __lasm_openat(AT_CWD, path, WRITES | CREATE | EMPTY, mode); }
+int creat64(const char *path, int mode) { return creat(path, mode); }
 
 long lseek(int fd, long offset, int whence)
 {
@@ -64,7 +80,11 @@ long lseek(int fd, long offset, int whence)
 }
 
 int unlink(const char *path) { return checked(call(SYS_UNLINKAT, AT_CWD, (long)path, 0)); }
-int remove(const char *path) { return unlink(path); }
+int remove(const char *path)
+{
+    int r = unlink(path);
+    return r < 0 && __lasm_errno == EISDIR ? rmdir(path) : r;
+}
 int rename(const char *from, const char *to)
 {
     return checked(call5(SYS_RENAMEAT2, AT_CWD, (long)from, AT_CWD, (long)to, 0));
@@ -87,7 +107,7 @@ INLINE int flags_of(const char *mode)
 
 INLINE void forget(int fd)
 {
-    __lasm_streams[fd].back = __lasm_streams[fd].state = 0;
+    __lasm_streams[fd].count = __lasm_streams[fd].state = 0;
     __lasm_unwritten &= ~(1ULL << fd);
 }
 
@@ -108,7 +128,7 @@ void *fopen(const char *path, const char *mode)
         __lasm_errno = EINVAL;
         return 0;
     }
-    int fd = __lasm_open(path, flags);
+    int fd = __lasm_openat(AT_CWD, path, flags, 0666);
     if (fd < 0)
         return 0;
     if (fd >= STREAMS) {
@@ -131,11 +151,8 @@ __attribute__((noinline)) size_t __lasm_take(void *to, size_t n, void *file)
     int fd = number(file);
     stream *s = &__lasm_streams[fd];
     size_t done = 0;
-    if (n && s->back) {
-        *(u8 *)to = s->back - 1;
-        s->back = 0;
-        done = 1;
-    }
+    while (done < n && s->count)
+        ((u8 *)to)[done++] = s->back[--s->count];
     while (done < n) {
         long some = read(fd, (char *)to + done, n - done);
         if (some <= 0) {
@@ -174,9 +191,9 @@ int getchar(void) { return fgetc(0); }
 int ungetc(int c, void *file)
 {
     stream *s = &__lasm_streams[number(file)];
-    if (c == -1 || s->back)
+    if (c == -1 || s->count == BACK)
         return -1;
-    s->back = (u8)c + 1;
+    s->back[s->count++] = c;
     s->state &= ~ENDED;
     return (u8)c;
 }
@@ -234,18 +251,18 @@ long getline(char **to, size_t *room, void *file) { return getdelim(to, room, '\
 int fseek(void *file, long offset, int whence)
 {
     stream *s = &__lasm_streams[number(file)];
-    if (whence == 1 && s->back)
-        offset--;
+    if (whence == 1)
+        offset -= s->count;
     if (lseek(number(file), offset, whence) < 0)
         return -1;
-    s->back = 0;
+    s->count = 0;
     s->state &= ~ENDED;
     return 0;
 }
 long ftell(void *file)
 {
     long at = lseek(number(file), 0, 1);
-    return at < 0 ? at : at - (__lasm_streams[number(file)].back != 0);
+    return at < 0 ? at : at - __lasm_streams[number(file)].count;
 }
 int fseeko(void *file, long offset, int whence) { return fseek(file, offset, whence); }
 long ftello(void *file) { return ftell(file); }
@@ -274,7 +291,6 @@ int fseeko64(void *file, i64 offset, int whence)
     return fseek(file, offset, whence);
 }
 i64 ftello64(void *file) { return ftell(file); }
-int open64(const char *path, int flags, ...) { return __lasm_open(path, flags); }
 #endif
 
 int feof(void *file) { return __lasm_streams[number(file)].state & ENDED; }
@@ -310,6 +326,7 @@ const struct {
     { 12, "Cannot allocate memory" },
     { 13, "Permission denied" },
     { 14, "Bad address" },
+    { 16, "Device or resource busy" },
     { 17, "File exists" },
     { 20, "Not a directory" },
     { 21, "Is a directory" },
@@ -322,6 +339,7 @@ const struct {
     { 32, "Broken pipe" },
     { 33, "Numerical argument out of domain" },
     { 34, "Numerical result out of range" },
+    { 39, "Directory not empty" },
     { 75, "Value too large for defined data type" },
     { 84, "Invalid or incomplete multibyte or wide character" },
 };

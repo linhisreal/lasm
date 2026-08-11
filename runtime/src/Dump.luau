@@ -959,29 +959,62 @@ local CALLS: { [string]: { [number]: string } } = {
 		[10] = "mprotect",
 		[11] = "munmap",
 		[12] = "brk",
+		[21] = "access",
 		[25] = "mremap",
+		[32] = "dup",
+		[33] = "dup2",
 		[60] = "exit",
+		[76] = "truncate",
+		[77] = "ftruncate",
+		[79] = "getcwd",
+		[80] = "chdir",
+		[81] = "fchdir",
 		[82] = "rename",
+		[83] = "mkdir",
+		[84] = "rmdir",
 		[87] = "unlink",
+		[90] = "chmod",
+		[91] = "fchmod",
+		[95] = "umask",
+		[217] = "getdents64",
 		[228] = "clock_gettime",
 		[231] = "exit_group",
 		[257] = "openat",
+		[258] = "mkdirat",
 		[263] = "unlinkat",
 		[264] = "renameat",
+		[268] = "fchmodat",
+		[269] = "faccessat",
+		[292] = "dup3",
 		[316] = "renameat2",
+		[332] = "statx",
+		[439] = "faccessat2",
 		[0xFFE] = "arch_prctl",
 	},
 	riscv32 = {
+		[17] = "getcwd",
+		[23] = "dup",
+		[24] = "dup3",
+		[34] = "mkdirat",
 		[35] = "unlinkat",
 		[38] = "renameat",
+		[45] = "truncate",
+		[46] = "ftruncate",
+		[48] = "faccessat",
+		[49] = "chdir",
+		[50] = "fchdir",
+		[52] = "fchmod",
+		[53] = "fchmodat",
 		[56] = "openat",
 		[57] = "close",
+		[61] = "getdents64",
 		[62] = "lseek",
 		[63] = "read",
 		[64] = "write",
 		[93] = "exit",
 		[94] = "exit_group",
 		[113] = "clock_gettime",
+		[166] = "umask",
 		[167] = "prctl",
 		[214] = "brk",
 		[215] = "munmap",
@@ -989,7 +1022,9 @@ local CALLS: { [string]: { [number]: string } } = {
 		[222] = "mmap",
 		[226] = "mprotect",
 		[276] = "renameat2",
+		[291] = "statx",
 		[403] = "clock_gettime",
+		[439] = "faccessat2",
 		[453] = "map_shadow_stack",
 	},
 }
@@ -1002,20 +1037,40 @@ CALLS.arm = {
 	[5] = "open",
 	[6] = "close",
 	[10] = "unlink",
+	[12] = "chdir",
+	[15] = "chmod",
 	[19] = "lseek",
+	[33] = "access",
 	[38] = "rename",
+	[39] = "mkdir",
+	[40] = "rmdir",
+	[41] = "dup",
 	[45] = "brk",
+	[60] = "umask",
+	[63] = "dup2",
 	[91] = "munmap",
+	[92] = "truncate",
+	[93] = "ftruncate",
+	[94] = "fchmod",
 	[125] = "mprotect",
+	[133] = "fchdir",
 	[140] = "_llseek",
 	[163] = "mremap",
+	[183] = "getcwd",
 	[192] = "mmap",
+	[217] = "getdents64",
 	[248] = "exit_group",
 	[263] = "clock_gettime",
 	[322] = "openat",
+	[323] = "mkdirat",
 	[328] = "unlinkat",
 	[329] = "renameat",
+	[333] = "fchmodat",
+	[334] = "faccessat",
+	[358] = "dup3",
 	[382] = "renameat2",
+	[397] = "statx",
+	[439] = "faccessat2",
 }
 
 local BRIDGE: { [number]: string } = {
@@ -1032,9 +1087,18 @@ local ERRNO: { [number]: string } = {
 	[12] = "ENOMEM",
 	[13] = "EACCES",
 	[14] = "EFAULT",
+	[16] = "EBUSY",
 	[17] = "EEXIST",
+	[20] = "ENOTDIR",
+	[21] = "EISDIR",
 	[22] = "EINVAL",
+	[24] = "EMFILE",
+	[27] = "EFBIG",
+	[28] = "ENOSPC",
+	[29] = "ESPIPE",
+	[34] = "ERANGE",
 	[38] = "ENOSYS",
+	[39] = "ENOTEMPTY",
 }
 
 local function signed(n: number): number
@@ -1078,26 +1142,59 @@ local function f64(mem: buffer, ptr: number): string
 	return if ok then tostring(value) else "?"
 end
 
+-- The calls whose first or second argument is a path, or whose first is a file.
+local PATHS = {
+	open = true,
+	unlink = true,
+	access = true,
+	chdir = true,
+	chmod = true,
+	mkdir = true,
+	rmdir = true,
+	truncate = true,
+}
+local PATHS_AT = {
+	openat = true,
+	unlinkat = true,
+	faccessat = true,
+	faccessat2 = true,
+	fchmodat = true,
+	mkdirat = true,
+	statx = true,
+}
+local STREAMS = {
+	lseek = true,
+	_llseek = true,
+	close = true,
+	dup = true,
+	fchdir = true,
+	fchmod = true,
+	ftruncate = true,
+	getdents64 = true,
+}
+
 local function describe(name: string, args: { number }, mem: buffer): string
 	local a1, a2, a3, a4 = args[1] or 0, args[2] or 0, args[3] or 0, args[4] or 0
 	if name == "write" then
 		return `{quoted(mem, a2, a3) or hex(a2)} to {stream(a1)}`
 	elseif name == "read" then
 		return `from {stream(a1)} into {hex(a2)}, up to {thousands(a3)} bytes`
-	elseif name == "open" then
+	elseif PATHS[name] then
 		return quoted(mem, a1) or hex(a1)
-	elseif name == "openat" then
-		return quoted(mem, a2) or hex(a2)
-	elseif name == "unlink" then
-		return quoted(mem, a1) or hex(a1)
-	elseif name == "unlinkat" then
+	elseif PATHS_AT[name] then
 		return quoted(mem, a2) or hex(a2)
 	elseif name == "rename" then
 		return `{quoted(mem, a1) or hex(a1)} to {quoted(mem, a2) or hex(a2)}`
 	elseif name == "renameat" or name == "renameat2" then
 		return `{quoted(mem, a2) or hex(a2)} to {quoted(mem, a4) or hex(a4)}`
-	elseif name == "lseek" or name == "_llseek" or name == "close" then
+	elseif STREAMS[name] then
 		return stream(a1)
+	elseif name == "dup2" or name == "dup3" then
+		return `{stream(a1)} to {stream(a2)}`
+	elseif name == "getcwd" then
+		return `into {hex(a1)}, up to {thousands(a2)} bytes`
+	elseif name == "umask" then
+		return string.format("0%o", a1)
 	elseif name == "exit" or name == "exit_group" then
 		return `with code {signed(a1)}`
 	elseif name == "brk" then
@@ -1134,7 +1231,7 @@ local function outcome(name: string, result: number): string
 		return `error {ERRNO[errno] or errno}`
 	elseif name == "write" or name == "read" then
 		return if result == 0 and name == "read" then "0 bytes, end of file" else bytes(result)
-	elseif name == "open" or name == "openat" then
+	elseif name == "open" or name == "openat" or name == "dup" then
 		return `file {result}`
 	elseif name == "find" then
 		return if result == 0 then "not found" else `handle {result}`

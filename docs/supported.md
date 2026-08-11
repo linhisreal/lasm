@@ -37,7 +37,8 @@ lasm has its own small C library, and links only the functions a program calls. 
 - memory and strings: `mem*`, `str*` (with `strtok_r`, `strsep`, `strdup`, `strcasecmp`), `stpcpy`, `ffs` and `<ctype.h>` for ASCII
 - output: `printf`, `fprintf`, `sprintf`, `snprintf` and their `v` forms with every C conversion, `puts`, `putchar`, `fputs`, `fputc`, `fwrite`
 - input: `scanf`, `fscanf`, `sscanf` and their `v` forms, `getchar`, `fgetc`, `ungetc`, `fgets`, `getline`, `getdelim`, `fread`
-- files: `fopen`, `fdopen`, `fclose`, `fseek`, `ftell`, `rewind`, `feof`, `ferror`, `clearerr`, `remove`, `rename`, and `open`, `read`, `write`, `lseek`, `close`, `unlink`. Nothing is buffered, so each call is a system call, and `getchar` one for each character. `strerror` and `perror` know the common errors
+- files: `fopen`, `fdopen`, `fclose`, `fseek`, `ftell`, `rewind`, `feof`, `ferror`, `clearerr`, `remove`, `rename`, and `open`, `read`, `write`, `lseek`, `close`, `unlink`. Nothing is buffered, so each call is a system call, and `getchar` one for each character. `ungetc` takes up to eight characters. `strerror` and `perror` know the common errors
+- folders: `mkdir`, `rmdir`, `opendir`, `readdir`, `scandir`, `chdir`, `getcwd`, `stat`, `fstat`, `access`, `chmod`, `umask`, `truncate`, `dup`, `mkstemp`, `mkdtemp`, `tmpfile`, `tmpnam`, `isatty`, and the `-at` and `64` forms
 - wide characters: `wprintf`, `wscanf` and their forms, `fgetwc`, `fputws`, `wcs*`, `wmem*`, `mbstowcs`, `mbrtowc` and the other conversions, `wcstol` and `wcstod`. Text is always UTF-8. `towupper` and `isw*` know only ASCII
 - time: `time`, `clock`, `clock_gettime`, `gettimeofday`, `timespec_get`, `difftime`, `gmtime`, `localtime`, `mktime`, `timegm`, `strftime`, `asctime` and `ctime`. Local time is UTC
 - `setlocale` and `localeconv`, for the C locale only

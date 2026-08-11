@@ -55,6 +55,8 @@ type Abi = {
 	guards: number?,
 	-- map_shadow_stack.
 	shadow: number?,
+	-- O_DIRECTORY.
+	folder: number,
 	-- What each call on files does, by its number.
 	files: { [number]: string },
 	-- clock_gettime by its number, and the bytes of the time it writes.
@@ -63,7 +65,11 @@ type Abi = {
 	nothing: number?,
 }
 
-local EBADF, ENOMEM, EFAULT, EINVAL = 9, 12, 14, 22
+local ENOENT, EBADF, ENOMEM, EFAULT, EINVAL, ERANGE = 2, 9, 12, 14, 22, 34
+-- AT_REMOVEDIR and AT_EMPTY_PATH.
+local REMOVE_FOLDER, EMPTY_PATH = 0x200, 0x1000
+-- The owner of every file, and the group.
+local USER = 1000
 -- PROT_WRITE.
 local WRITE = 2
 -- PROT_MTE.
@@ -95,13 +101,29 @@ local ABIS: { [string]: Abi } = {
 		protect = 226,
 		guards = 167,
 		shadow = 453,
+		folder = 0x10000,
 		files = {
+			[17] = "getcwd",
+			[23] = "dup",
+			[24] = "dup3",
+			[34] = "mkdirat",
+			[35] = "unlinkat",
+			[45] = "truncate",
+			[46] = "ftruncate",
+			[48] = "faccessat",
+			[49] = "chdir",
+			[50] = "fchdir",
+			[52] = "fchmod",
+			[53] = "fchmodat",
 			[56] = "openat",
 			[57] = "close",
+			[61] = "getdents64",
 			[62] = "llseek",
 			[63] = "read",
-			[35] = "unlinkat",
-			[276] = "renameat",
+			[166] = "umask",
+			[276] = "renameat2",
+			[291] = "statx",
+			[439] = "faccessat",
 		},
 		clocks = { [403] = 16 },
 	},
@@ -117,17 +139,38 @@ local ABIS: { [string]: Abi } = {
 		unmap = 11,
 		remap = 25,
 		protect = 10,
+		folder = 0x10000,
 		files = {
 			[0] = "read",
 			[2] = "open",
 			[3] = "close",
 			[8] = "lseek",
+			[21] = "access",
+			[32] = "dup",
+			[33] = "dup2",
+			[76] = "truncate",
+			[77] = "ftruncate",
+			[79] = "getcwd",
+			[80] = "chdir",
+			[81] = "fchdir",
 			[82] = "rename",
+			[83] = "mkdir",
+			[84] = "rmdir",
 			[87] = "unlink",
+			[90] = "chmod",
+			[91] = "fchmod",
+			[95] = "umask",
+			[217] = "getdents64",
 			[257] = "openat",
+			[258] = "mkdirat",
 			[263] = "unlinkat",
 			[264] = "renameat",
-			[316] = "renameat",
+			[268] = "fchmodat",
+			[269] = "faccessat",
+			[292] = "dup3",
+			[316] = "renameat2",
+			[332] = "statx",
+			[439] = "faccessat",
 		},
 		clocks = { [228] = 16 },
 		nothing = 0xFFE,
@@ -147,14 +190,30 @@ local ABIS: { [string]: Abi } = {
 		remap = 216,
 		protect = 226,
 		control = 167,
+		folder = 0x4000,
 		files = {
-			[56] = "openat",
-			[57] = "close",
-			[62] = "lseek",
-			[63] = "read",
+			[17] = "getcwd",
+			[23] = "dup",
+			[24] = "dup3",
+			[34] = "mkdirat",
 			[35] = "unlinkat",
 			[38] = "renameat",
-			[276] = "renameat",
+			[45] = "truncate",
+			[46] = "ftruncate",
+			[48] = "faccessat",
+			[49] = "chdir",
+			[50] = "fchdir",
+			[52] = "fchmod",
+			[53] = "fchmodat",
+			[56] = "openat",
+			[57] = "close",
+			[61] = "getdents64",
+			[62] = "lseek",
+			[63] = "read",
+			[166] = "umask",
+			[276] = "renameat2",
+			[291] = "statx",
+			[439] = "faccessat",
 		},
 		clocks = { [113] = 16 },
 	},
@@ -170,18 +229,39 @@ local ABIS: { [string]: Abi } = {
 		unmap = 91,
 		remap = 163,
 		protect = 125,
+		folder = 0x4000,
 		files = {
 			[3] = "read",
 			[5] = "open",
 			[6] = "close",
-			[19] = "lseek",
-			[38] = "rename",
 			[10] = "unlink",
+			[12] = "chdir",
+			[15] = "chmod",
+			[19] = "lseek",
+			[33] = "access",
+			[38] = "rename",
+			[39] = "mkdir",
+			[40] = "rmdir",
+			[41] = "dup",
+			[60] = "umask",
+			[63] = "dup2",
+			[92] = "truncate",
+			[93] = "ftruncate",
+			[94] = "fchmod",
+			[133] = "fchdir",
 			[140] = "llseek",
+			[183] = "getcwd",
+			[217] = "getdents64",
 			[322] = "openat",
+			[323] = "mkdirat",
 			[328] = "unlinkat",
 			[329] = "renameat",
-			[382] = "renameat",
+			[333] = "fchmodat",
+			[334] = "faccessat",
+			[358] = "dup3",
+			[382] = "renameat2",
+			[397] = "statx",
+			[439] = "faccessat",
 		},
 		clocks = { [263] = 8, [403] = 16 },
 		nothing = 0xF0002,
@@ -191,6 +271,7 @@ local ABIS: { [string]: Abi } = {
 local Syscalls = {}
 
 local function linux(
+	arch: string,
 	abi: Abi,
 	regs: { [number]: number },
 	options: SyscallOptions
@@ -298,62 +379,170 @@ local function linux(
 		local name = path(mem, at)
 		return if name then act(name) else -EFAULT
 	end
-	local calls: { [string]: (number, number, number, number, number, buffer) -> number } = {
-		open = function(name, flags, _, _, _, mem)
-			return named(mem, name, function(text)
-				return files.open(text, flags)
+	type Call = (args: { number }, mem: buffer, store: (number, number) -> number) -> number
+	local calls: { [string]: Call } = {}
+	-- A call on a path and the `-at` form, whose first argument is the folder it starts in.
+	local function pair(name: string, act: (string, { number }, number?) -> number)
+		calls[name] = function(args, mem)
+			return named(mem, args[1], function(text)
+				return act(text, args, nil)
 			end)
-		end,
-		close = function(fd)
-			return files.close(fd)
-		end,
-		unlink = function(name, _, _, _, _, mem)
-			return named(mem, name, files.remove)
-		end,
-		rename = function(from, to, _, _, _, mem)
-			return named(mem, from, function(old)
-				return named(mem, to, function(new)
-					return files.rename(old, new)
-				end)
+		end
+		calls[name .. "at"] = function(args, mem)
+			return named(mem, args[2], function(text)
+				return act(text, { args[2], args[3], args[4] }, args[1])
 			end)
-		end,
-	}
-	function calls.openat(_, name, flags, _, _, mem)
-		return calls.open(name, flags, 0, 0, 0, mem)
+		end
 	end
-	function calls.unlinkat(_, name, _, _, _, mem)
-		return calls.unlink(name, 0, 0, 0, 0, mem)
+	pair("open", function(name, args, from)
+		return files.open(name, args[2], args[3], from, bit32.btest(args[2], abi.folder))
+	end)
+	pair("mkdir", function(name, args, from)
+		return files.make(name, args[2], from)
+	end)
+	pair("chmod", function(name, args, from)
+		return files.permit(name, args[2], from)
+	end)
+	pair("access", function(name, args, from)
+		return files.allows(name, args[2], from)
+	end)
+	pair("unlink", function(name, args, from)
+		return files.remove(name, from, from ~= nil and bit32.btest(args[2], REMOVE_FOLDER))
+	end)
+	calls.fchmodat, calls.faccessat = calls.chmodat, calls.accessat
+	function calls.rmdir(args, mem)
+		return named(mem, args[1], function(name)
+			return files.remove(name, nil, true)
+		end)
 	end
-	function calls.renameat(_, from, _, to, _, mem)
-		return calls.rename(from, to, 0, 0, 0, mem)
+	function calls.rename(args, mem)
+		return named(mem, args[1], function(from)
+			return named(mem, args[2], function(to)
+				return files.rename(from, to)
+			end)
+		end)
+	end
+	function calls.renameat2(args, mem)
+		return named(mem, args[2], function(from)
+			return named(mem, args[4], function(to)
+				return files.rename(from, to, args[1], args[3], args[5])
+			end)
+		end)
+	end
+	function calls.renameat(args, mem)
+		return calls.renameat2({ args[1], args[2], args[3], args[4], 0 }, mem, options.store)
+	end
+	function calls.close(args)
+		return files.close(args[1])
+	end
+	function calls.dup(args)
+		return files.copy(args[1])
+	end
+	function calls.dup2(args)
+		return files.copy(args[1], args[2])
+	end
+	function calls.dup3(args)
+		return if args[1] == args[2] then -EINVAL else files.copy(args[1], args[2])
+	end
+	function calls.read(args, mem, store)
+		local size = args[3]
+		return files.read(args[1], mem, if size > 0 then store(args[2], size) else 0, size)
+	end
+	-- A signed argument that is a whole register wide.
+	local function long(args: { number }, i: number): number
+		local high = if abi.resultHigh then regs[abi.args[i] + 1] else nil
+		return if high then Int32.signed(high) * 4294967296 + args[i] else Int32.signed(args[i])
+	end
+	function calls.lseek(args)
+		return files.seek(args[1], long(args, 2), args[3])
+	end
+	function calls.llseek(args, mem, store)
+		local offset = Int32.signed(args[2]) * 4294967296 + args[3]
+		local result = files.seek(args[1], offset, args[5])
+		if result < 0 then
+			return result
+		end
+		local at = store(args[4], 8)
+		buffer.writeu32(mem, at, result)
+		buffer.writeu32(mem, at + 4, 0)
+		return 0
+	end
+	-- RISC-V has only the call with a length of two words.
+	local function length(args: { number }): number
+		return if arch == "riscv32"
+			then Int32.signed(args[3]) * 4294967296 + args[2]
+			else long(args, 2)
+	end
+	function calls.truncate(args, mem)
+		return named(mem, args[1], function(name)
+			return files.resize(name, length(args))
+		end)
+	end
+	function calls.ftruncate(args)
+		return files.resize(args[1], length(args))
+	end
+	function calls.chdir(args, mem)
+		return named(mem, args[1], files.enter)
+	end
+	function calls.fchdir(args)
+		return files.enter(args[1])
+	end
+	function calls.fchmod(args)
+		return files.permit(args[1], args[2])
+	end
+	function calls.umask(args)
+		return files.mask(args[1])
+	end
+	function calls.getcwd(args, mem, store)
+		local name = files.current()
+		if not name then
+			return -ENOENT
+		elseif #name + 1 > args[2] then
+			return -ERANGE
+		end
+		local at = store(args[1], #name + 1)
+		buffer.writestring(mem, at, name .. "\0")
+		return #name + 1
+	end
+	function calls.getdents64(args, mem, store)
+		return files.list(args[1], mem, store(args[2], args[3]), args[3])
+	end
+	function calls.statx(args, mem, store)
+		local name = path(mem, args[2])
+		if not name then
+			return -EFAULT
+		end
+		local bad, status
+		if name == "" and bit32.btest(args[3], EMPTY_PATH) then
+			bad, status = files.status(args[1])
+		else
+			bad, status = files.status(name, args[1])
+		end
+		if not status then
+			return bad
+		end
+		local at = store(args[5], 256)
+		buffer.fill(mem, at, 0, 256)
+		-- STATX_BASIC_STATS and STATX_BTIME.
+		buffer.writeu32(mem, at, 0xFFF)
+		buffer.writeu32(mem, at + 4, 4096)
+		buffer.writeu32(mem, at + 16, status.links)
+		buffer.writeu32(mem, at + 20, USER)
+		buffer.writeu32(mem, at + 24, USER)
+		buffer.writeu16(mem, at + 28, status.mode)
+		buffer.writeu32(mem, at + 32, status.id)
+		buffer.writeu32(mem, at + 40, status.size)
+		buffer.writeu32(mem, at + 48, math.ceil(status.size / 4096) * 8)
+		for time = 64, 112, 16 do
+			buffer.writeu32(mem, at + time, math.floor(status.changed))
+			buffer.writeu32(mem, at + time + 8, math.floor(status.changed % 1 * 1e9))
+		end
+		return 0
 	end
 	for number, name in abi.files do
 		local act = calls[name]
 		handlers[number] = function(args, mem, store)
-			local result: number
-			if name == "read" then
-				local size = args[3]
-				result =
-					files.read(args[1], mem, if size > 0 then store(args[2], size) else 0, size)
-			elseif name == "lseek" then
-				local high = if abi.resultHigh then regs[abi.args[2] + 1] else nil
-				local offset = if high
-					then Int32.signed(high) * 4294967296 + args[2]
-					else Int32.signed(args[2])
-				result = files.seek(args[1], offset, args[3])
-			elseif name == "llseek" then
-				local offset = Int32.signed(args[2]) * 4294967296 + args[3]
-				result = files.seek(args[1], offset, args[5])
-				if result >= 0 then
-					local at = store(args[4], 8)
-					buffer.writeu32(mem, at, result)
-					buffer.writeu32(mem, at + 4, 0)
-					result = 0
-				end
-			else
-				result = act(args[1], args[2], args[3], args[4], args[5], mem)
-			end
-			return true, result % 4294967296
+			return true, act(args, mem, store) % 4294967296
 		end
 	end
 	local began = os.time()
@@ -430,7 +619,7 @@ function Syscalls.dispatcher(
 ): () -> boolean
 	local abi = ABIS[arch]
 	assert(abi, `lasm: unsupported arch {arch}`)
-	local handlers = linux(abi, regs, options)
+	local handlers = linux(arch, abi, regs, options)
 	local bridge = options.bridge or {}
 	local args = table.create(6, 0)
 	local log = options.log

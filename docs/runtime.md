@@ -16,7 +16,7 @@
 - Each module carries a `debug` table: the file name, each block's first and last source line, the source text (left out with `--no-comments`) and the text labels. Generated code never reads it; crash dumps do.
 - When a program traps, `Runtime.run` passes a crash dump to `report(text)` if you gave one, then raises a short error that ends with the file, lines and label, such as `(fib.s:32-35, print_u64)`. Set `color` to get it with terminal colors. `maxTurns` stops a program after that many blocks.
 - `syscalls(text)` in the run options gets one line per system call, and the result has `turns`, `yields`, `written` (bytes printed) and `from` (the block the program ended in) next to `exitCode`.
-- Files live in memory. `files` in the run options gives the first ones, as text by path, and `files` in the result holds all of them as the program left them. There are no folders: `/a/b`, `a/b` and `./a//b` are one name. `stdin()` in the options returns the next piece of the input, and nil or "" at its end; without it the input is empty.
+- Files live in memory. `files` in the run options gives the first ones, as text by path, and `files` in the result holds all of them as the program left them. Folders on the way to a first file exist from the start, as does `/tmp`, and the program starts in `/`. It owns every file and is not root, so a file's mode is checked as on Linux. There are no links. `stdin()` in the options returns the next piece of the input, and nil or "" at its end; without it the input is empty.
 - A `--debug` build keeps every register in `r`, sets `rt.position()` to the running instruction, and adds `build = "debug"`, `source` (address → line), `calls` (addresses of call instructions), `roles`, `names` (a register's first slot → its name) `accesses` (address → `{ base, index, scale, offset, set }`), `divides` (address → `{ dividend, divisor, set }`, register slots) `floats` (address → `{ bits, args }`, the operand registers' first slots), `dataLabels` (address → name) and `floatViews` (block → `{ instruction, register slot, "f64" | "f32" | "int" }` for each float register an instruction writes) and, on x86-64, `flags` (`{ slot, bit names }`, the saved CF ZF SF OF PF that every flag-setting instruction writes in a debug build) to `debug`. It skips the optimizer and loop regions, so the runtime sees every call. Its crash dump names the exact line and adds the cause, the backtrace, the registers and the stack.
 
 ## Syscalls
@@ -27,15 +27,26 @@ On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; t
 |---|---|---|---|---|
 | 64 | 1 | 4 | `write` | fd, pointer, length |
 | 63 | 0 | 3 | `read` | fd, pointer, length; 0 is the input, from `stdin` in the run options |
-| 56 | 257 | 322 | `openat` | ignored, path, flags; the lowest free fd |
+| 56 | 257 | 322 | `openat` | folder, path, flags, mode; the lowest free fd |
 | | 2 | 5 | `open` | path, flags |
 | 57 | 3 | 6 | `close` | fd |
 | 62 on AArch64 | 8 | 19 | `lseek` | fd, offset, whence |
 | 62 on RISC-V | | 140 | `llseek` | fd, high and low half of the offset, pointer to the 64-bit result, whence |
 | 35 | 263 | 328 | `unlinkat` | ignored, path |
 | | 87 | 10 | `unlink` | path |
-| 276, and 38 on AArch64 | 264, 316 | 329, 382 | `renameat`, `renameat2` | ignored, path, ignored, new path |
+| 276, and 38 on AArch64 | 264, 316 | 329, 382 | `renameat`, `renameat2` | folder, path, new folder, new path |
 | | 82 | 38 | `rename` | path, new path |
+| 34 | 258 | 323 | `mkdirat` | folder, path, mode |
+| 61 | 217 | 217 | `getdents64` | folder, buffer, length; entries come in the order of their names |
+| 291 | 332 | 397 | `statx` | folder, path, flags, mask (ignored), buffer |
+| 48, 439 | 269, 439 | 334, 439 | `faccessat`, `faccessat2` | folder, path, mode |
+| 53, 52 | 268, 91 | 333, 94 | `fchmodat`, `fchmod` | folder and path, or fd; mode |
+| 45, 46 | 76, 77 | 92, 93 | `truncate`, `ftruncate` | path or fd, length (two registers on RISC-V) |
+| 49, 50 | 80, 81 | 12, 133 | `chdir`, `fchdir` | path or fd |
+| 17 | 79 | 183 | `getcwd` | buffer, length |
+| 23, 24 | 32, 292 | 41, 358 | `dup`, `dup3` | fd, new fd |
+| 166 | 95 | 60 | `umask` | mode |
+| | 83, 84, 21, 90, 33 | 39, 40, 33, 15, 63 | `mkdir`, `rmdir`, `access`, `chmod`, `dup2` | as on Linux |
 | 93 (and 94 on AArch64) | 60, 231 | 1, 248 | `exit` | code |
 | 214 | 12 | 45 | `brk` | the new end of the heap, or 0 to ask; the heap starts after .bss |
 | 222 | 9 | 192 | `mmap` | address, length, ignored, flags; anonymous memory only, in whole pages |

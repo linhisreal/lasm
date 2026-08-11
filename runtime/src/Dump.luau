@@ -990,6 +990,7 @@ local CALLS: { [string]: { [number]: string } } = {
 		[226] = "mprotect",
 		[276] = "renameat2",
 		[403] = "clock_gettime",
+		[453] = "map_shadow_stack",
 	},
 }
 
@@ -1101,7 +1102,7 @@ local function describe(name: string, args: { number }, mem: buffer): string
 		return `with code {signed(a1)}`
 	elseif name == "brk" then
 		return if a1 == 0 then "asks where the heap ends" else `to {hex(a1)}`
-	elseif name == "mmap" then
+	elseif name == "mmap" or name == "map_shadow_stack" then
 		return bytes(a2)
 	elseif name == "munmap" or name == "mprotect" then
 		return `{bytes(a2)} at {hex(a1)}`
@@ -1137,7 +1138,7 @@ local function outcome(name: string, result: number): string
 		return `file {result}`
 	elseif name == "find" then
 		return if result == 0 then "not found" else `handle {result}`
-	elseif name == "brk" or name == "mmap" or name == "mremap" then
+	elseif name == "brk" or name == "mmap" or name == "mremap" or name == "map_shadow_stack" then
 		return hex(result)
 	end
 	return tostring(signed(result))

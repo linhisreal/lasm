@@ -34,6 +34,44 @@ _start:
     lw a0, 0(t2)                # ordinary loads may read it
     jal print
     csrw ssp, s1
+    li a0, 0
+    li a1, 4096
+    li a2, 1                    # SHADOW_STACK_SET_TOKEN
+    li a7, 453                  # map_shadow_stack
+    ecall
+    mv s2, a0
+    li t0, 4092
+    add t0, s2, t0
+    csrr s1, ssp
+    ssamoswap.w s3, x0, (t0)    # takes the token of the second stack
+    addi t2, t0, 4
+    sub a0, s3, t2
+    jal print
+    csrw ssp, s3
+    li a0, 6
+    jal factorial
+    jal print
+    csrw ssp, s1
+    li a0, 5
+    jal factorial
+    jal print
+    mv a0, s2
+    li a1, 4096
+    li a7, 215                  # munmap, after which it is ordinary memory
+    ecall
+    mv a0, s2
+    li a1, 4096
+    li a2, 3
+    li a3, 0x32
+    li a7, 222
+    ecall
+    sw s2, 0(s2)
+    li a0, 0
+    li a1, 4096
+    li a2, 2
+    li a7, 453                  # EINVAL
+    ecall
+    jal print
     li a0, 76                   # PR_LOCK_SHADOW_STACK_STATUS
     li a1, 0
     jal prctl

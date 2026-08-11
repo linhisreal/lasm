@@ -53,6 +53,8 @@ type Abi = {
 	control: number?,
 	-- prctl again, for RISC-V: the shadow stack and landing pads.
 	guards: number?,
+	-- map_shadow_stack.
+	shadow: number?,
 	-- What each call on files does, by its number.
 	files: { [number]: string },
 	-- clock_gettime by its number, and the bytes of the time it writes.
@@ -92,6 +94,7 @@ local ABIS: { [string]: Abi } = {
 		remap = 216,
 		protect = 226,
 		guards = 167,
+		shadow = 453,
 		files = {
 			[56] = "openat",
 			[57] = "close",
@@ -229,6 +232,7 @@ local function linux(
 		end
 		return true, 0
 	end
+	local guards = options.guards
 	local pages: Pages.Pages? = nil
 	local function memory(mem: buffer): Pages.Pages
 		local made = pages
@@ -255,6 +259,9 @@ local function linux(
 			return true, -ENOMEM % 4294967296
 		end
 		local addr = memory(mem).map(if huge(1) then 0 else args[1], size, flags)
+		if guards and addr < buffer.len(mem) then
+			guards.release(addr, size)
+		end
 		if tags and addr < buffer.len(mem) then
 			tags.map(addr, size, bit32.btest(args[3], TAGGED), true)
 		end
@@ -264,13 +271,17 @@ local function linux(
 		if huge(2) then
 			return true, -EINVAL % 4294967296
 		end
-		return true, memory(mem).unmap(args[1], args[2])
+		local result = memory(mem).unmap(args[1], args[2])
+		if guards and result == 0 then
+			guards.release(args[1], args[2])
+		end
+		return true, result
 	end
 	handlers[abi.remap] = function(args, mem)
 		if huge(3) then
 			return true, -ENOMEM % 4294967296
 		end
-		return true, memory(mem).remap(args[1], args[2], args[3], args[4])
+		return true, memory(mem).remap(args[1], args[2], args[3], args[4], args[5])
 	end
 	local files = options.files
 	local function path(mem: buffer, at: number): string?
@@ -361,7 +372,17 @@ local function linux(
 			return true, 0
 		end
 	end
-	local guards = options.guards
+	if abi.shadow and guards then
+		handlers[abi.shadow] = function(args, mem)
+			if args[1] % 4096 ~= 0 or args[2] == 0 then
+				return true, -EINVAL % 4294967296
+			end
+			local result = guards.map(args[2], args[3], function(size)
+				return memory(mem).map(args[1], size, 0)
+			end)
+			return true, result % 4294967296
+		end
+	end
 	if abi.guards and guards then
 		handlers[abi.guards] = function(args, _, store)
 			return true, guards.control(args, store) % 4294967296

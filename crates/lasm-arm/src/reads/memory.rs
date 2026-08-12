@@ -7,6 +7,7 @@ use lasm_asm::sections::{Section, Sections};
 use lasm_asm::{Arg, ItemKind};
 
 use crate::a64::lower::data::DIALECT;
+use crate::a64::lower::layout::is_alias;
 use crate::a64::parser::Item;
 use crate::common::Isa;
 
@@ -20,6 +21,8 @@ pub(super) struct Memory<'a> {
     starts: [BTreeSet<i64>; 5],
     /// Each symbol a word names, with what is added to it, by section and place.
     words: [BTreeMap<i64, (&'a str, Option<i64>)>; 5],
+    /// What `.set` makes each name stand for.
+    aliases: HashMap<&'a str, (&'a str, i64)>,
 }
 
 impl<'a> Memory<'a> {
@@ -38,6 +41,14 @@ impl<'a> Memory<'a> {
                 ItemKind::Label(name) => memory.label(name, section, size.len() as i64),
                 // The distance between two literals is all that counts here, not .text's layout.
                 ItemKind::Instr(_) => size.resize(size.len() + 4, 0),
+                ItemKind::Directive { name, args } if is_alias(name) => {
+                    if let [Arg::Expr(alias), Arg::Expr(value)] = &args[..]
+                        && let (Some(alias), Some(to), None) =
+                            (&alias.sym, &value.sym, &value.minus)
+                    {
+                        memory.aliases.insert(alias, (to, value.offset));
+                    }
+                }
                 ItemKind::Directive { name, args } => {
                     if let Ok(Some((_, bytes, _))) = common(item, name, args) {
                         let bss = &mut sizes[Section::Bss as usize];
@@ -74,6 +85,23 @@ impl<'a> Memory<'a> {
     fn label(&mut self, name: &'a str, section: usize, at: i64) {
         self.labels.insert(name, (section, at));
         self.starts[section].insert(at);
+    }
+
+    pub(super) fn section(&self, label: &str) -> Option<usize> {
+        self.labels.get(label).map(|spot| spot.0)
+    }
+
+    /// The label that `name` stands for, and how far past it.
+    pub(super) fn label_of(&self, name: &'a str) -> (&'a str, i64) {
+        let (mut name, mut past) = (name, 0);
+        // A name can't stand for itself, so this ends.
+        for _ in 0..self.aliases.len() {
+            let Some(&(to, by)) = self.aliases.get(name) else {
+                break;
+            };
+            (name, past) = (to, past + by);
+        }
+        (name, past)
     }
 
     /// Every symbol some word names.

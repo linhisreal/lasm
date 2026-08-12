@@ -43,37 +43,41 @@ impl Transfer {
 
     /// The places with the value `past` bytes from the first address; all of them for `None`.
     pub(super) fn at(&self, past: Option<i64>) -> Vec<Place> {
-        let mut out = Vec::new();
-        for piece in &self.pieces {
-            match piece.place {
-                Place::Reg(_) if past.is_none_or(|n| n == piece.at) => out.push(piece.place),
-                Place::Reg(_) => {}
-                Place::Vec(n, from) => {
-                    let bytes = (0..piece.size).step_by(4);
-                    let bytes = bytes.filter(|b| past.is_none_or(|n| n == piece.at + b));
-                    out.extend(bytes.map(|b| Place::Vec(n, from + b)));
-                }
-            }
-        }
-        out
+        at(&self.pieces, past)
     }
 }
 
-fn of_vector(v: Vreg, isa: Isa) -> (Place, i64) {
+pub(super) fn at(pieces: &[Piece], past: Option<i64>) -> Vec<Place> {
+    let mut out = Vec::new();
+    for piece in pieces {
+        match piece.place {
+            Place::Reg(_) if past.is_none_or(|n| n == piece.at) => out.push(piece.place),
+            Place::Reg(_) => {}
+            Place::Vec(n, from) => {
+                let bytes = (0..piece.size).step_by(4);
+                let bytes = bytes.filter(|b| past.is_none_or(|n| n == piece.at + b));
+                out.extend(bytes.map(|b| Place::Vec(n, from + b)));
+            }
+        }
+    }
+    out
+}
+
+fn of_vector(v: Vreg) -> (Place, i64) {
     let upper = if v.n & crate::a64::parser::UPPER != 0 {
         8
     } else {
         0
     };
     let from = match v.form {
-        Form::Element(size, lane) if isa == Isa::A32 => size as i64 * lane as i64,
+        Form::Element(size, lane) => size as i64 * lane as i64,
         _ => upper,
     };
     (Place::Vec(v.n & 31, from), v.bytes() as i64)
 }
 
 /// The registers an operand names, one after another in memory.
-fn pieces(o: &Operand, isa: Isa, out: &mut Vec<Piece>, at: &mut i64) {
+pub(super) fn pieces(o: &Operand, out: &mut Vec<Piece>, at: &mut i64) {
     let mut add = |place, size| {
         out.push(Piece {
             place,
@@ -86,16 +90,34 @@ fn pieces(o: &Operand, isa: Isa, out: &mut Vec<Piece>, at: &mut i64) {
         Operand::Reg(g) => add(Place::Reg(g.n), if g.wide { 8 } else { 4 }),
         Operand::Regs(list) => list.iter().for_each(|g| add(Place::Reg(g.n), 4)),
         Operand::Vector(v) => {
-            let (place, size) = of_vector(*v, isa);
+            let (place, size) = of_vector(*v);
             add(place, size);
         }
         Operand::List(list) => {
             for v in list {
-                let (place, size) = of_vector(*v, isa);
+                let (place, size) = of_vector(*v);
                 add(place, size);
             }
         }
+        Operand::Lane(v, _) => add(Place::Vec(v.n & 31, 0), 16),
+        Operand::LaneList(list, _) => {
+            (list.iter()).for_each(|v| add(Place::Vec(v.n & 31, 0), 16));
+        }
         _ => {}
+    }
+}
+
+/// The second register of an A32 pair that names only the first.
+pub(super) fn pair(name: &str, ops: &[Operand], isa: Isa) -> Option<u8> {
+    match ops {
+        [Operand::Reg(g), rest @ ..]
+            if isa == Isa::A32
+                && matches!(name, "ldrd" | "strd" | "ldrexd" | "ldaexd")
+                && !matches!(rest, [Operand::Reg(_), ..]) =>
+        {
+            Some(g.n + 1)
+        }
+        _ => None,
     }
 }
 
@@ -108,7 +130,7 @@ pub(super) fn transfer(name: &str, ops: &[Operand], isa: Isa) -> Option<Transfer
     let mut moved = Vec::new();
     let mut size = 0;
     if matches!(v, "push" | "pop") {
-        pieces(ops.first()?, isa, &mut moved, &mut size);
+        pieces(ops.first()?, &mut moved, &mut size);
         let by = if store { -size } else { size };
         return Some(Transfer {
             store,
@@ -124,7 +146,7 @@ pub(super) fn transfer(name: &str, ops: &[Operand], isa: Isa) -> Option<Transfer
             Operand::Reg(g) => (g.n, false),
             _ => return None,
         };
-        pieces(ops.get(1)?, isa, &mut moved, &mut size);
+        pieces(ops.get(1)?, &mut moved, &mut size);
         let (offset, by) = match (mode, store) {
             ("" | "ia", _) | ("fd", false) | ("ea", true) => (Some(0), Some(size)),
             ("db", _) | ("ea", false) | ("fd", true) => (Some(-size), Some(-size)),
@@ -149,7 +171,12 @@ pub(super) fn transfer(name: &str, ops: &[Operand], isa: Isa) -> Option<Transfer
     let narrow = matches!(ops.first(), Some(Operand::Reg(_))) && v.ends_with(['b', 'h']);
     let interleaved = matches!(v.as_bytes(), [_, _, b'2'..=b'4', ..]);
     if !narrow && !interleaved {
-        (ops[skip..k].iter()).for_each(|o| pieces(o, isa, &mut moved, &mut size));
+        (ops[skip..k].iter()).for_each(|o| pieces(o, &mut moved, &mut size));
+        moved.extend(pair(name, &ops[skip..k], isa).map(|n| Piece {
+            place: Place::Reg(n),
+            at: 4,
+            size: 4,
+        }));
     }
     let Operand::Mem { base, offset, pre } = &ops[k] else {
         return Some(Transfer {

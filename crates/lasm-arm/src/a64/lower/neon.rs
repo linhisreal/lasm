@@ -1128,8 +1128,10 @@ impl Lowerer<'_> {
         z: Words,
         minus: bool,
     ) -> Words {
+        // Unlike in a conversion, FZ16 counts and AHP doesn't.
+        let control = self.tracks.then_some(NO_INEXACT);
         let [x, y] = [x, y].map(|half| {
-            let wide = self.fop(FloatOp::Widen, 16, half.clone(), None)[0];
+            let wide = self.fop(FloatOp::Widen, 16, half.clone(), control)[0];
             if self.float_mode != 0 {
                 return vec![wide];
             }

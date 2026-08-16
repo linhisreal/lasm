@@ -424,10 +424,18 @@ fn programs() {
             let src = std::fs::read_to_string(&input).unwrap();
             let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
             let program = stem.split('-').next().unwrap();
-            // The interpreter has no f16, exception flags or hashes; the end-to-end tests run these.
+            // The interpreter has no f16, exception flags, hashes or code made at run time; the
+            // end-to-end tests run these.
             if matches!(
                 program,
-                "fenv" | "status" | "half" | "halves" | "fmlal" | "extensions"
+                "fenv"
+                    | "status"
+                    | "half"
+                    | "halves"
+                    | "fmlal"
+                    | "fmlal_control"
+                    | "extensions"
+                    | "made_code"
             ) {
                 continue;
             }
@@ -887,6 +895,24 @@ fn a_copy_covers_what_the_function_reaches() {
     assert_eq!(copies(calls, "blr x3"), [(12, 20)]);
     let leaves = "work:\n    b __clear_cache";
     assert_eq!(copies(leaves, "blr x3"), []);
+}
+
+#[test]
+fn only_a_program_that_asks_for_code_it_can_write_is_ready_to_change() {
+    let ready = |src: &str| super::compile(src).unwrap().rewrites.is_some();
+    let map = |more: &str| ready(&format!("main:\n mov x8, #222\n{more} svc #0\n ret\n"));
+    assert!(map(" mov x2, #7\n"));
+    assert!(!map(" mov x2, #3\n"));
+    assert!(map(" mov w2, w5\n"));
+    assert!(!ready("main:\n mov x2, #7\n mov x8, #64\n svc #0\n ret\n"));
+    // A wrapper that is given the number, in a program that has such a number or hasn't.
+    let wrapper = |n: u32| {
+        ready(&format!(
+            "main:\n mov x0, #{n}\n b call\ncall:\n mov x8, x0\n mov x2, x3\n svc #0\n ret\n"
+        ))
+    };
+    assert!(wrapper(226));
+    assert!(!wrapper(64));
 }
 
 #[test]

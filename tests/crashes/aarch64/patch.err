@@ -13,7 +13,7 @@ cause
   memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000
                    ^ data            ^ stack
 
-  hint: 0x00001018 is in .text; lasm can't run code that changes itself, and data goes in .data
+  hint: 0x00001018 is in .text; make it writable with mprotect first, or put data in .data
 
 backtrace
   main      crashed at line 7

@@ -13,6 +13,7 @@ use super::parser::{Form, Gpr, Instruction, Item, Offset, Operand};
 use crate::a32::native::{Labels, Line, Plan, is_align, is_data, labels, text};
 use crate::common::Isa;
 use crate::reads::reads;
+use crate::rewrites::rewrites;
 
 const LR: u8 = 30;
 
@@ -92,7 +93,8 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
         }
     }
     plan.reads = reads(items, &lines, &code, Isa::A64);
-    plan.needed |= plan.open || !skips.is_empty() || !plan.reads.is_empty();
+    plan.rewrites = rewrites(&lines, Isa::A64);
+    plan.needed |= plan.rewrites || plan.open || !skips.is_empty() || !plan.reads.is_empty();
     plan
 }
 

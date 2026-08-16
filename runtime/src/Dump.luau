@@ -72,6 +72,7 @@ export type State = {
 
 type Program = {
 	entry: number,
+	rewrites: any?,
 	rodata: { base: number, size: number }?,
 	arch: "riscv32" | "x86_64" | "aarch64" | "arm",
 	dataBase: number,
@@ -121,6 +122,15 @@ local EXCEPTIONS: { [string]: { name: string, bit: number } } = {
 local function codeIsReadOnly(program: Program): boolean
 	local ro, entry = program.rodata, program.entry
 	return ro ~= nil and entry >= ro.base and entry < ro.base + ro.size
+end
+
+-- Code at run time is below the program's own if that isn't in memory.
+local function isWritten(program: Program, block: number): boolean
+	local debug = program.debug
+	return debug ~= nil
+		and debug.lines[block] == nil
+		and block >= program.dataBase
+		and block < 0x80000000
 end
 
 local function happened(trap: Trap, program: Program, memorySize: number): string
@@ -626,7 +636,7 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 	elseif kind == "outOfBounds" and stack and addr >= memorySize and addr < memorySize + 64 then
 		return `one pop or ret too many; the stack ends at {hex(memorySize)}`
 	elseif kind == "readOnly" and codeIsReadOnly(program) then
-		return `{hex(addr)} is in .text; lasm can't run code that changes itself, and data goes in .data`
+		return `{hex(addr)} is in .text; make it writable with mprotect first, or put data in .data`
 	elseif kind == "readOnly" then
 		return `{hex(addr)} is in .rodata; write to a copy in .data`
 	elseif kind == "outOfBounds" and addr >= 0x80000000 and inCode(program, addr) then
@@ -647,7 +657,13 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 			else "memory"
 		return `check the offset; {baseName} already points into {into}`
 	elseif kind == "badJump" and addr >= program.dataBase and addr < memorySize then
-		return "lasm runs code in memory only if it is an exact copy of a function of the program"
+		local arm = program.arch == "aarch64" or program.arch == "arm"
+		return if program.rewrites
+			then nil
+			elseif
+				arm
+			then "lasm runs code a program writes only in memory from an mmap or mprotect with PROT_EXEC"
+			else "lasm can't run code a program writes"
 	elseif kind == "badJump" and addr >= 0x400000 and addr < 0x80000000 then
 		return "a native ELF address; lasm code starts at 0x80000000"
 	elseif
@@ -1087,6 +1103,9 @@ function Dump.where(program: Program, block: number, pos: number?): string?
 	if not debug then
 		return nil
 	end
+	if isWritten(program, block) then
+		return `code the program wrote, at {hex(block)}`
+	end
 	local range = debug.lines[block]
 	local name = label(debug, block)
 	local line = pos and debug.source and debug.source[pos]
@@ -1292,7 +1311,9 @@ function Dump.crash(
 		local pos = state and state.pos
 		local line = detailed and pos and debug.source and debug.source[pos]
 		local within = if name then `, in {name}` else ""
-		if line == 0 or not range or range[1] == 0 then
+		if isWritten(program, block) then
+			add(`  --> code the program wrote, at {hex(block)}`)
+		elseif line == 0 or not range or range[1] == 0 then
 			local ring = if detailed then (state :: State).ring else {}
 			local caller = nil
 			for k = #ring, 1, -1 do

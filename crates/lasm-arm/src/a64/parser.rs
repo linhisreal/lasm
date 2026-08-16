@@ -175,8 +175,14 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
 }
 
 pub(crate) fn parse_as(src: &str, isa: Isa) -> Result<Vec<Item>, Diagnostic> {
+    Ok(parse_sized(src, isa)?.0)
+}
+
+/// The program, and whether it counts on its code being laid out as an assembler would.
+pub(crate) fn parse_sized(src: &str, isa: Isa) -> Result<(Vec<Item>, bool), Diagnostic> {
     let tokens = lex(src, isa == Isa::A32)?;
-    parse_tokens(&super::constants::resolve(tokens, isa), isa)
+    let (tokens, sized) = super::constants::resolve(tokens, isa);
+    Ok((parse_tokens(&tokens, isa)?, sized))
 }
 
 pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diagnostic> {

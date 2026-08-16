@@ -200,7 +200,9 @@ impl Lowerer<'_> {
                     Some(r) => r,
                     None => self.value_reg(self.read(rm)[0]),
                 };
-                let base = if self.odd_links || self.interworks && rm.n != LR.n {
+                let base = if self.rewrites {
+                    base
+                } else if self.odd_links || self.interworks && rm.n != LR.n {
                     let even = self.bin(BinOp::And, Value::Reg(base), Value::Imm(!1));
                     self.value_reg(even)
                 } else {
@@ -353,7 +355,9 @@ impl Lowerer<'_> {
             return None;
         }
         let r = match r {
-            Value::Reg(_) if self.odd_links => self.bin(BinOp::And, r, Value::Imm(!1)),
+            Value::Reg(_) if self.odd_links && !self.rewrites => {
+                self.bin(BinOp::And, r, Value::Imm(!1))
+            }
             _ => r,
         };
         let base = self.value_reg(r);
@@ -362,6 +366,17 @@ impl Lowerer<'_> {
             offset: 0,
             link: None,
         })
+    }
+
+    // Arithmetic on `pc` stays in Thumb whatever the address says.
+    fn computed(&mut self, dst: Gpr, r: Value) -> Option<Terminator> {
+        let stays = self.rewrites && self.thumb && dst.n == PC;
+        let r = if stays {
+            self.bin(BinOp::Or, r, Value::Imm(1))
+        } else {
+            r
+        };
+        self.result(dst, r)
     }
 
     fn data(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
@@ -410,7 +425,7 @@ impl Lowerer<'_> {
                 self.produce_nz(dst, r, carry);
                 return Ok(None);
             }
-            return Ok(self.result(dst, r));
+            return Ok(self.computed(dst, r));
         }
         let (x, y) = match d.base {
             "rsb" | "rsc" | "neg" => (b, a),
@@ -430,7 +445,7 @@ impl Lowerer<'_> {
                 self.set_nzcv([n, z, c, v]);
                 return Ok(None);
             }
-            return Ok(self.result(dst, r));
+            return Ok(self.computed(dst, r));
         }
         let add = matches!(d.base, "add" | "cmn");
         let r = if add {
@@ -443,7 +458,7 @@ impl Lowerer<'_> {
             self.produce(kind, dst, &[x], &[y], &[r]);
             return Ok(None);
         }
-        Ok(self.result(dst, r))
+        Ok(self.computed(dst, r))
     }
 
     /// Operand2 at `ops[i]`: its value and, when `carry` asks, the shifter's carry out, `None`
@@ -1011,7 +1026,7 @@ impl Lowerer<'_> {
                 self.write(rt2, &[v]);
             }
             // A table of Thumb addresses holds odd ones; a return address on the stack is even.
-            let first = if rt.n == PC && self.interworks && base_gpr.n != SP {
+            let first = if rt.n == PC && self.interworks && !self.rewrites && base_gpr.n != SP {
                 self.bin(BinOp::And, first, Value::Imm(!1))
             } else {
                 first

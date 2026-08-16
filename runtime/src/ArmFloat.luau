@@ -564,7 +564,8 @@ local function unary16(
 	end
 end
 
--- Bit 5 marks the first step of a conversion to an integer: FZ16 counts and AHP doesn't.
+-- Bit 5 marks the first step of a conversion to an integer or of `fmlal`: FZ16 counts and AHP
+-- doesn't.
 local function widen16(w: number, word: number?): (number, number)
 	local size = bit32.band(w, 0x7FFF)
 	if word and bit32.btest(word, NO_INEXACT) then

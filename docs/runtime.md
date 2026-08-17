@@ -32,7 +32,7 @@ On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; t
 | 57 | 3 | 6 | `close` | fd |
 | 62 on AArch64 | 8 | 19 | `lseek` | fd, offset, whence |
 | 62 on RISC-V | | 140 | `llseek` | fd, high and low half of the offset, pointer to the 64-bit result, whence |
-| 35 | 263 | 328 | `unlinkat` | ignored, path |
+| 35 | 263 | 328 | `unlinkat` | folder, path, flags (0x200 removes a folder) |
 | | 87 | 10 | `unlink` | path |
 | 276, and 38 on AArch64 | 264, 316 | 329, 382 | `renameat`, `renameat2` | folder, path, new folder, new path |
 | | 82 | 38 | `rename` | path, new path |

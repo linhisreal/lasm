@@ -340,23 +340,120 @@ wchar *wcsdup(const wchar *s)
     return d ? wmemcpy(d, s, n) : 0;
 }
 
-INLINE int is_upper(wint c) { return c - 'A' < 26u; }
-INLINE int is_lower(wint c) { return c - 'a' < 26u; }
+#include "wide_tables.h"
+
+// Whether the locale's characters are more than ASCII.
+extern int __lasm_utf8;
+
 INLINE int is_digit(wint c) { return c - '0' < 10u; }
-wint towlower(wint c) { return is_upper(c) ? c + 32 : c; }
-wint towupper(wint c) { return is_lower(c) ? c - 32 : c; }
-int iswupper(wint c) { return is_upper(c); }
-int iswlower(wint c) { return is_lower(c); }
+INLINE int is_letter(wint c) { return (c | 32) - 'a' < 26u; }
+
+// Whether an odd number of the `n` edges are at or before the character.
+__attribute__((noinline)) int __lasm_in_class(wint c, const u32 *edges, int n)
+{
+    int from = 0;
+    if (!__lasm_utf8)
+        return 0;
+    while (from < n) {
+        int middle = (from + n) / 2;
+        if (edges[middle] <= c)
+            from = middle + 1;
+        else
+            n = middle;
+    }
+    return from & 1;
+}
+__attribute__((noinline)) wint __lasm_other_case(wint c, const u32 *runs, int n)
+{
+    int from = 0, runs_end = n;
+    if (!__lasm_utf8)
+        return c;
+    while (from < n) {
+        int middle = (from + n) / 2;
+        if (runs[4 * middle + 1] < c)
+            from = middle + 1;
+        else
+            n = middle;
+    }
+    const u32 *run = runs + 4 * from;
+    return from < runs_end && c >= run[0] && (c - run[0]) % run[2] == 0 ? c + run[3] : c;
+}
+#define IN(c, table) __lasm_in_class(c, table, sizeof table / sizeof *table)
+#define OTHER(c, table) __lasm_other_case(c, table, sizeof table / (4 * sizeof *table))
+
+wint towlower(wint c) { return c < 128 ? c - 'A' < 26u ? c + 32 : c : OTHER(c, __lasm_to_lower); }
+wint towupper(wint c) { return c < 128 ? c - 'a' < 26u ? c - 32 : c : OTHER(c, __lasm_to_upper); }
+int iswupper(wint c) { return c < 128 ? c - 'A' < 26u : IN(c, __lasm_wide_upper); }
+int iswlower(wint c) { return c < 128 ? c - 'a' < 26u : IN(c, __lasm_wide_lower); }
 int iswdigit(wint c) { return is_digit(c); }
-int iswalpha(wint c) { return is_upper(c) || is_lower(c); }
-int iswalnum(wint c) { return is_upper(c) || is_lower(c) || is_digit(c); }
+int iswalpha(wint c) { return c < 128 ? is_letter(c) : IN(c, __lasm_wide_alpha); }
+int iswalnum(wint c) { return is_digit(c) || iswalpha(c); }
 int iswxdigit(wint c) { return is_digit(c) || (c | 32) - 'a' < 6u; }
-int iswspace(wint c) { return c == ' ' || c - 9 < 5u; }
-int iswblank(wint c) { return c == ' ' || c == 9; }
-int iswcntrl(wint c) { return c < 32 || c == 127; }
-int iswgraph(wint c) { return c - 33 < 94u; }
-int iswprint(wint c) { return c - 32 < 95u; }
+int iswspace(wint c)
+{
+    if (c < 128 || !__lasm_utf8)
+        return c == ' ' || c - 9 < 5u;
+    return c == 0x1680 || c - 0x2000 < 11u && c != 0x2007 || c - 0x2028 < 2u || c == 0x205F || c == 0x3000;
+}
+int iswblank(wint c) { return c < 128 ? c == ' ' || c == 9 : iswspace(c) && c - 0x2028 >= 2u; }
+int iswcntrl(wint c)
+{
+    return c < 32 || c == 127 || __lasm_utf8 && (c - 128 < 32u || c - 0x2028 < 2u);
+}
+int iswgraph(wint c) { return c < 128 ? c - 33 < 94u : IN(c, __lasm_wide_graph); }
+int iswprint(wint c) { return c < 128 ? c - 32 < 95u : iswgraph(c) || iswblank(c); }
 int iswpunct(wint c) { return iswgraph(c) && !iswalnum(c); }
+
+int wcwidth(wchar c)
+{
+    if ((u32)c < 128)
+        return c - 32 < 95u ? 1 : c ? -1 : 0;
+    if (IN(c, __lasm_wide_none))
+        return 0;
+    return IN(c, __lasm_wide_double) ? 2 : iswprint(c) ? 1 : -1;
+}
+int wcswidth(const wchar *s, size_t n)
+{
+    int total = 0;
+    for (; n-- && *s; s++) {
+        int width = wcwidth(*s);
+        if (width < 0)
+            return -1;
+        total += width;
+    }
+    return total;
+}
+
+const char __lasm_class_names[12][8] = { "alnum", "alpha", "blank", "cntrl", "digit", "graph", "lower",
+    "print", "punct", "space", "upper", "xdigit" };
+int strcmp(const char *a, const char *b);
+unsigned long wctype(const char *name)
+{
+    for (int i = 0; i < 12; i++)
+        if (!strcmp(name, __lasm_class_names[i]))
+            return i + 1;
+    return 0;
+}
+int iswctype(wint c, unsigned long kind)
+{
+    switch (kind) {
+    case 1: return iswalnum(c);
+    case 2: return iswalpha(c);
+    case 3: return iswblank(c);
+    case 4: return iswcntrl(c);
+    case 5: return iswdigit(c);
+    case 6: return iswgraph(c);
+    case 7: return iswlower(c);
+    case 8: return iswprint(c);
+    case 9: return iswpunct(c);
+    case 10: return iswspace(c);
+    case 11: return iswupper(c);
+    case 12: return iswxdigit(c);
+    }
+    return 0;
+}
+long wctrans(const char *name) { return strcmp(name, "tolower") ? strcmp(name, "toupper") ? 0 : 2 : 1; }
+wint towctrans(wint c, long kind) { return kind == 1 ? towlower(c) : kind == 2 ? towupper(c) : c; }
 int wcscasecmp(const wchar *a, const wchar *b)
 {
     for (;; a++, b++) {
@@ -371,7 +468,7 @@ int wcscasecmp(const wchar *a, const wchar *b)
 // What a number can be made of, as bytes, for the functions that read one.
 INLINE int numeric(wchar c)
 {
-    return iswalnum(c) || iswspace(c) || c == '+' || c == '-' || c == '.' || c == '(' || c == ')' || c == '_';
+    return c < 128 && (is_digit(c) || is_letter(c)) || iswspace(c) || c == '+' || c == '-' || c == '.' || c == '(' || c == ')' || c == '_';
 }
 #define NARROWED(type, name, narrow, extra, pass)         \
     type narrow(const char *, char **PASS_TYPES_##extra); \

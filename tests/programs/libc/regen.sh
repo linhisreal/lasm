@@ -28,7 +28,7 @@ for src in ${*:-*.c}; do
         gcc -O1 -w -fno-builtin -DNATIVE $define -o "$native/run" "$src" -lquadmath -lm
         input=/dev/null
         [ ! -e "$name.in" ] || input=$PWD/$name.in
-        (cd "$native" && TZ=UTC0 $user ./run) < "$input" > "../$arch/libc/$name.out" || true
+        (cd "$native" && TZ=UTC0 LANG=C.UTF-8 $user ./run) < "$input" > "../$arch/libc/$name.out" || true
     done
     gcc -S -w -O2 -o - "$src" | keep "../x86_64/libc/$name.s"
     clang --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off -o - "$src" |

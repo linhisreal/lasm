@@ -31,10 +31,10 @@ INLINE i64 days_before(i64 year)
     return era * 146097 + of_era * 365 + of_era / 4 - of_era / 100 - 719468;
 }
 
-INLINE void name_zone(date *t, const char *zone)
+INLINE void name_zone(date *t, const char *zone, long offset)
 {
 #ifndef __riscv
-    t->offset = 0;
+    t->offset = offset;
     t->zone = zone;
 #endif
 }
@@ -70,15 +70,218 @@ __attribute__((noinline)) date *__lasm_split(i64 time, date *t)
     return t;
 }
 
+// When a zone changes its time: `kind` is `J`, `M` or 0, for days counted without February 29th,
+// a weekday of a month, and days counted with it.
+typedef struct {
+    char kind;
+    short month, week, day;
+    int time;
+} change;
+// The local time zone: the name, offset and start of standard and of summer time.
+typedef struct {
+    char name[2][16];
+    int offset[2];
+    int summer;
+    change from[2];
+} zone;
+zone __lasm_zone = { { "UTC", "UTC" } };
+char __lasm_zone_text[64];
+
+char *tzname[2] = { __lasm_zone.name[0], __lasm_zone.name[1] };
+long timezone;
+int daylight;
+char *getenv(const char *name);
+
+INLINE int digits(const char **s, int most)
+{
+    int n = 0;
+    if (**s - '0' >= 10u)
+        return -1;
+    while (**s - '0' < 10u && n <= most)
+        n = n * 10 + *(*s)++ - '0';
+    return n > most ? -1 : n;
+}
+
+// `[+-]hh[:mm[:ss]]` in seconds, or a number no time can be.
+__attribute__((noinline)) int __lasm_zone_time(const char **s)
+{
+    int minus = **s == '-', total = 0, unit = 3600;
+    if (minus || **s == '+')
+        ++*s;
+    for (; unit; unit /= 60) {
+        int n = digits(s, unit == 3600 ? 167 : 59);
+        if (n < 0)
+            return 1 << 30;
+        total += n * unit;
+        if (**s != ':' || unit == 1)
+            break;
+        ++*s;
+    }
+    return minus ? -total : total;
+}
+
+INLINE int zone_name(const char **s, char *to)
+{
+    int n = 0, quoted = **s == '<';
+    const char *p = *s + quoted;
+    for (;; p++) {
+        int c = *p;
+        if (!((c | 32) - 'a' < 26u || quoted && (c - '0' < 10u || c == '+' || c == '-')))
+            break;
+        if (n < 15)
+            to[n++] = c;
+    }
+    if (n < 3 || quoted && *p++ != '>') {
+        *to = 0;
+        return 0;
+    }
+    to[n] = 0;
+    *s = p;
+    return 1;
+}
+
+INLINE int zone_change(const char **s, change *c)
+{
+    const char *p = *s;
+    if (*p++ != ',')
+        return 0;
+    c->kind = 0;
+    c->time = 7200;
+    if (*p == 'M') {
+        c->kind = *p++;
+        c->month = digits(&p, 12);
+        if (*p++ != '.')
+            return 0;
+        c->week = digits(&p, 5);
+        if (*p++ != '.')
+            return 0;
+        c->day = digits(&p, 6);
+        if (c->month < 1 || c->week < 1)
+            return 0;
+    } else {
+        if (*p == 'J')
+            c->kind = *p++;
+        c->day = digits(&p, 365);
+        if (c->kind && !c->day)
+            return 0;
+    }
+    if (c->day < 0)
+        return 0;
+    if (*p == '/') {
+        p++;
+        c->time = __lasm_zone_time(&p);
+        if (c->time == 1 << 30)
+            return 0;
+    }
+    *s = p;
+    return 1;
+}
+
+// Reads a zone as POSIX writes them. Anything else, a name from the zone files too, is UTC.
+__attribute__((noinline)) void __lasm_zone_read(const char *s, zone *z)
+{
+    static const change usual[2] = { { 'M', 3, 2, 0, 7200 }, { 'M', 11, 1, 0, 7200 } };
+    z->offset[0] = z->offset[1] = z->summer = 0;
+    if (*s == ':')
+        s++;
+    if (!*s)
+        s = "UTC0";
+    z->name[0][0] = z->name[1][0] = 0;
+    if (!zone_name(&s, z->name[0]))
+        return;
+    int west = __lasm_zone_time(&s);
+    if (west == 1 << 30)
+        return;
+    z->offset[0] = z->offset[1] = -west;
+    if (!zone_name(&s, z->name[1])) {
+        for (int i = 0; i < 16; i++)
+            z->name[1][i] = z->name[0][i];
+        return;
+    }
+    z->offset[1] = z->offset[0] + 3600;
+    if (*s && *s != ',') {
+        west = __lasm_zone_time(&s);
+        if (west != 1 << 30)
+            z->offset[1] = -west;
+    }
+    z->summer = 1;
+    if (!*s || !zone_change(&s, &z->from[0]) || !zone_change(&s, &z->from[1])) {
+        z->from[0] = usual[0];
+        z->from[1] = usual[1];
+    }
+}
+
+void tzset(void)
+{
+    const char *text = getenv("TZ");
+    char *kept = __lasm_zone_text;
+    text = text ? text : "";
+    int i = 0;
+    while (i < 63 && kept[i] == text[i] && text[i])
+        i++;
+    if (kept[i] == text[i])
+        return;
+    for (i = 0; i < 63 && text[i]; i++)
+        kept[i] = text[i];
+    kept[i] = 0;
+    __lasm_zone_read(text, &__lasm_zone);
+    timezone = -__lasm_zone.offset[0];
+    daylight = __lasm_zone.offset[0] != __lasm_zone.offset[1];
+}
+
+// The second of a year at which a change comes, in the time that was kept before it.
+INLINE i64 changes_at(const change *c, i64 year)
+{
+    i64 first = days_before(year - 1) + 306, day;
+    int long_year = leap(year % 400);
+    if (c->kind == 'J') {
+        day = first + c->day - 1 + (long_year && c->day >= 60);
+    } else if (c->kind == 'M') {
+        int moved = c->month < 3 ? c->month + 9 : c->month - 3;
+        i64 month = days_before(year - (c->month < 3)) + (153 * moved + 2) / 5;
+        int size = c->month == 2 ? 28 + long_year : 30 + ((c->month + (c->month > 7)) & 1);
+        int weekday = (month + 4) % 7;
+        int from = (c->day - (weekday < 0 ? weekday + 7 : weekday) + 7) % 7 + 7 * (c->week - 1);
+        day = month + (from >= size ? from - 7 : from);
+    } else {
+        day = first + c->day;
+    }
+    return day * 86400 + c->time;
+}
+
+INLINE int is_summer(i64 time, i64 year, const zone *z)
+{
+    if (!z->summer)
+        return 0;
+    // Like glibc, which has no rules for earlier years.
+    year = year < 1970 ? 1970 : year;
+    i64 on = changes_at(&z->from[0], year) - z->offset[0];
+    i64 off = changes_at(&z->from[1], year) - z->offset[1];
+    return on > off ? time < off || time >= on : time >= on && time < off;
+}
+
+__attribute__((noinline)) date *__lasm_local(i64 time, date *t)
+{
+    const zone *z = &__lasm_zone;
+    if (!__lasm_split(time, t))
+        return 0;
+    int summer = is_summer(time, (i64)t->year + 1900, z);
+    if (!__lasm_split(time + z->offset[summer], t))
+        return 0;
+    t->dst = summer;
+    name_zone(t, z->name[summer], z->offset[summer]);
+    return t;
+}
+
 date *gmtime_r(const seconds *time, date *t)
 {
-    name_zone(t, "GMT");
+    name_zone(t, "GMT", 0);
     return __lasm_split(*time, t);
 }
 date *localtime_r(const seconds *time, date *t)
 {
-    name_zone(t, "UTC");
-    return __lasm_split(*time, t);
+    tzset();
+    return __lasm_local(*time, t);
 }
 date *gmtime(const seconds *time) { return gmtime_r(time, &__lasm_date); }
 date *localtime(const seconds *time) { return localtime_r(time, &__lasm_date); }
@@ -98,9 +301,30 @@ __attribute__((noinline)) i64 __lasm_join(date *t)
     return __lasm_split(time, t) ? time : -1;
 }
 
-INLINE seconds joined(date *t)
+// The time of a local date. `dst` says which time it is in, or below 0 that it isn't known.
+__attribute__((noinline)) i64 __lasm_join_local(date *t)
 {
-    i64 time = __lasm_join(t);
+    tzset();
+    const zone *z = &__lasm_zone;
+    int asked = t->dst;
+    i64 at = __lasm_join(t);
+    if (at == -1 && t->sec != 59)
+        return -1;
+    date found;
+    // glibc takes summer time in a zone without it to be an hour ahead.
+    i64 time = asked > 0 && !z->summer ? at - z->offset[0] - 3600 : at - z->offset[asked > 0];
+    if (asked < 0 && z->summer) {
+        __lasm_local(time, &found);
+        i64 other = at - z->offset[1];
+        // In the hour that is there twice either is right.
+        if (found.dst && __lasm_local(other, &found) && found.dst)
+            time = other;
+    }
+    return __lasm_local(time, t) ? time : -1;
+}
+
+INLINE seconds joined(date *t, i64 time)
+{
     if (time != (seconds)time) {
         __lasm_errno = EOVERFLOW;
         return -1;
@@ -109,13 +333,12 @@ INLINE seconds joined(date *t)
 }
 seconds mktime(date *t)
 {
-    name_zone(t, "UTC");
-    return joined(t);
+    return joined(t, __lasm_join_local(t));
 }
 seconds timegm(date *t)
 {
-    name_zone(t, "GMT");
-    return joined(t);
+    name_zone(t, "GMT", 0);
+    return joined(t, __lasm_join(t));
 }
 
 typedef struct {
@@ -176,6 +399,7 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
         if (*f == 'E' || *f == 'O')
             f++;
         const char *text = 0, *whole = 0;
+        int lower = 0;
         i64 n = 0, year = (i64)t->year + 1900;
         int digits = 2;
         char blank = '0';
@@ -209,19 +433,20 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
             break;
         case 'Z':
 #ifdef __riscv
-            text = "UTC";
+            text = tzname[t->dst > 0];
 #else
             text = t->zone ? t->zone : "";
 #endif
             if (swap) {
-                text = text[0] == 'G' ? "gmt" : "utc";
                 up = 0;
+                lower = 1;
             }
             break;
         case 'z': {
-            long by = 0;
-#ifndef __riscv
-            by = t->offset;
+#ifdef __riscv
+            long by = __lasm_zone.offset[t->dst > 0];
+#else
+            long by = t->offset;
 #endif
             if (t->dst < 0)
                 continue;
@@ -274,7 +499,7 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
         case 'M': n = t->min; break;
         case 's': {
             date copy = *t;
-            n = __lasm_join(&copy);
+            n = __lasm_join_local(&copy);
             digits = 1;
             blank = ' ';
             break;
@@ -321,7 +546,7 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
             for (int i = length; i < width; i++)
                 put(o, pad == '0' || pad == '+' ? '0' : ' ');
             for (int i = 0; i < length; i++)
-                put(o, up && text[i] - 'a' < 26u ? text[i] - 32 : text[i]);
+                put(o, up && text[i] - 'a' < 26u ? text[i] - 32 : lower && text[i] - 'A' < 26u ? text[i] + 32 : text[i]);
             continue;
         }
         char number[24];
@@ -351,6 +576,7 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
 size_t strftime(char *to, size_t room, const char *format, const date *t)
 {
     out o = { to, room, 0 };
+    tzset();
     __lasm_date_text(&o, format, t, 0);
     if (o.total >= room)
         return 0;
@@ -376,24 +602,23 @@ char *ctime(const seconds *time) { return ctime_r(time, __lasm_date_line); }
 // What a compiler with 64-bit times calls.
 date *__gmtime64_r(const i64 *time, date *t)
 {
-    name_zone(t, "GMT");
+    name_zone(t, "GMT", 0);
     return __lasm_split(*time, t);
 }
 date *__localtime64_r(const i64 *time, date *t)
 {
-    name_zone(t, "UTC");
-    return __lasm_split(*time, t);
+    tzset();
+    return __lasm_local(*time, t);
 }
 date *__gmtime64(const i64 *time) { return __gmtime64_r(time, &__lasm_date); }
 date *__localtime64(const i64 *time) { return __localtime64_r(time, &__lasm_date); }
 i64 __mktime64(date *t)
 {
-    name_zone(t, "UTC");
-    return __lasm_join(t);
+    return __lasm_join_local(t);
 }
 i64 __timegm64(date *t)
 {
-    name_zone(t, "GMT");
+    name_zone(t, "GMT", 0);
     return __lasm_join(t);
 }
 char *__ctime64_r(const i64 *time, char *to)

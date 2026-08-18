@@ -109,7 +109,7 @@ fn other(code: u32) -> Option<String> {
         }
         14 => format!("bkpt #{}", bits(code, 0, 8)),
         15 if bits(code, 0, 4) == 0 => {
-            let names = ["nop", "yield", "wfe", "wfi", "sev"];
+            let names = ["nop", "yield", "wfe", "wfi", "sev", "sevl"];
             format!("{}.n", names.get(bits(code, 4, 4) as usize)?)
         }
         _ => return None,
@@ -154,6 +154,10 @@ fn data(code: u32) -> Option<String> {
         2 => ("orr", "mov"),
         3 => ("orn", "mvn"),
         4 => ("eor", "teq"),
+        6 if bits(code, 28, 1) == 0 && s.is_empty() && code & 0x10 == 0 => {
+            let name = if code & 0x20 == 0 { "pkhbt" } else { "pkhtb" };
+            return Some(format!("{name} {}, {}, {second}", reg(d), reg(n)));
+        }
         8 => ("add", "cmn"),
         10 => ("adc", ""),
         11 => ("sbc", ""),
@@ -189,6 +193,8 @@ fn plain_constant(code: u32) -> Option<String> {
         10 => format!("subw {d}, {n}, #{value}"),
         4 => format!("movw {d}, #{half}"),
         12 => format!("movt {d}, #{half}"),
+        18 if lsb == 0 => format!("ssat16 {d}, #{}, {n}", width + 1),
+        26 if lsb == 0 => format!("usat16 {d}, #{width}, {n}"),
         16 | 18 => format!("ssat {d}, #{}, {n}{shift}", width + 1),
         24 | 26 => format!("usat {d}, #{width}, {n}{shift}"),
         20 => format!("sbfx {d}, {n}, #{lsb}, #{}", width + 1),
@@ -217,7 +223,7 @@ fn branch(code: u32) -> Option<String> {
     let field = bits(code, 0, 4);
     match code & 0xFFFF_FFF0 {
         0xF3AF_8000 => {
-            let names = ["nop", "yield", "wfe", "wfi", "sev"];
+            let names = ["nop", "yield", "wfe", "wfi", "sev", "sevl"];
             return Some(format!("{}.w", names.get(field as usize)?));
         }
         0xF3BF_8F20 => return Some("clrex".into()),
@@ -228,6 +234,10 @@ fn branch(code: u32) -> Option<String> {
     }
     match code & 0xFFF0_F000 {
         0xF3E0_8000 => Some(format!("mrs {}, apsr", reg(bits(code, 8, 4)))),
+        0xF380_8000 => {
+            let name = ["", "apsr_g", "apsr_nzcvq", "apsr_nzcvqg"][bits(code, 10, 2) as usize];
+            (!name.is_empty()).then(|| format!("msr {name}, {}", reg(bits(code, 16, 4))))
+        }
         0xF7F0_A000 => {
             let n = bits(code, 16, 4) << 12 | bits(code, 0, 12);
             Some(format!("udf.w #{n}"))
@@ -266,6 +276,9 @@ fn single(code: u32) -> Option<String> {
                     by => format!("{name} [{n}, {m}, lsl #{by}]"),
                 }
             }
+            (1, 1, 0) if up.is_empty() => {
+                format!("{} [{n}, #{near}]", name.replace(".w", "t"))
+            }
             (1, 1, 0) => format!("{name} [{n}, #{up}{near}]"),
             (1, 1, 1) => format!("{name} [{n}, #{up}{near}]!"),
             (1, 0, 1) => format!("{name} [{n}], #{up}{near}"),
@@ -287,6 +300,18 @@ fn double(code: u32) -> Option<String> {
         (6, 4) if load => return Some(format!("ldrexb {t}, [{n}]")),
         (6, 5) if load => return Some(format!("ldrexh {t}, [{n}]")),
         (6, 7) if load => return Some(format!("ldrexd {t}, {u}, [{n}]")),
+        (6, kind @ 8..=15) => {
+            let size = ["b", "h", "", "d"][kind as usize & 3];
+            return match (load, kind) {
+                (_, 11) => None,
+                (true, 8..=10) => Some(format!("lda{size} {t}, [{n}]")),
+                (false, 8..=10) => Some(format!("stl{size} {t}, [{n}]")),
+                (true, 15) => Some(format!("ldaexd {t}, {u}, [{n}]")),
+                (false, 15) => Some(format!("stlexd {s}, {t}, {u}, [{n}]")),
+                (true, _) => Some(format!("ldaex{size} {t}, [{n}]")),
+                (false, _) => Some(format!("stlex{size} {s}, {t}, [{n}]")),
+            };
+        }
         (6, 4) => return Some(format!("strexb {s}, {t}, [{n}]")),
         (6, 5) => return Some(format!("strexh {s}, {t}, [{n}]")),
         (6, 7) => return Some(format!("strexd {s}, {t}, {u}, [{n}]")),
@@ -331,6 +356,27 @@ fn multiply(code: u32) -> Option<String> {
         (0, 1) => four("mls"),
         (1, 0..=3) if alone => Some(format!("smul{xy} {d}, {n}, {m}")),
         (1, 0..=3) => four(&format!("smla{xy}")),
+        (2 | 4 | 7, 0 | 1) => {
+            let name = match (bits(code, 20, 4), alone) {
+                (2, true) => "smuad",
+                (2, false) => "smlad",
+                (4, true) => "smusd",
+                (4, false) => "smlsd",
+                (_, true) if op == 0 => "usad8",
+                (_, false) if op == 0 => "usada8",
+                _ => return None,
+            };
+            let cross = if op == 1 { "x" } else { "" };
+            if alone {
+                Some(format!("{name}{cross} {d}, {n}, {m}"))
+            } else {
+                four(&format!("{name}{cross}"))
+            }
+        }
+        (12, 12) => long("smlald"),
+        (12, 13) => long("smlaldx"),
+        (13, 12) => long("smlsld"),
+        (13, 13) => long("smlsldx"),
         (3, 0 | 1) if alone => Some(format!("smulw{} {d}, {n}, {m}", &xy[1..])),
         (3, 0 | 1) => four(&format!("smlaw{}", &xy[1..])),
         (5, 0 | 1) if alone => Some(format!("smmul{round} {d}, {n}, {m}")),
@@ -360,6 +406,8 @@ fn register(code: u32) -> Option<String> {
         let kind = match op {
             0 => "sxtah",
             1 => "uxtah",
+            2 => "sxtab16",
+            3 => "uxtab16",
             4 => "sxtab",
             5 => "uxtab",
             _ => return None,
@@ -373,6 +421,20 @@ fn register(code: u32) -> Option<String> {
         } else {
             format!("{kind} {d}, {n}, {m}{turn}")
         });
+    }
+    let kind = bits(code, 4, 4) as usize;
+    let add = ["add8", "add16", "asx", "", "sub8", "sub16", "sax", ""][op & 7];
+    if kind < 8 && kind & 3 < 3 && !add.is_empty() {
+        let kind = ["s", "q", "sh", "", "u", "uq", "uh"][kind];
+        return Some(format!("{kind}{add} {d}, {n}, {m}"));
+    }
+    match (op, kind) {
+        (8, 8..=11) => {
+            let name = ["qadd", "qdadd", "qsub", "qdsub"][kind - 8];
+            return Some(format!("{name} {d}, {m}, {n}"));
+        }
+        (10, 8) => return Some(format!("sel {d}, {n}, {m}")),
+        _ => {}
     }
     let name = match (op, bits(code, 4, 4)) {
         (9, 8) => "rev.w",

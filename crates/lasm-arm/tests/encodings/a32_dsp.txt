@@ -1,0 +1,106 @@
+e6138f1b sadd16 r8, r3, r11
+e6138f3b sasx r8, r3, r11
+e6138f5b ssax r8, r3, r11
+e6138f7b ssub16 r8, r3, r11
+e6138f9b sadd8 r8, r3, r11
+e6138ffb ssub8 r8, r3, r11
+e6238f1b qadd16 r8, r3, r11
+e6238f3b qasx r8, r3, r11
+e6238f5b qsax r8, r3, r11
+e6238f7b qsub16 r8, r3, r11
+e6238f9b qadd8 r8, r3, r11
+e6238ffb qsub8 r8, r3, r11
+e6338f1b shadd16 r8, r3, r11
+e6338f3b shasx r8, r3, r11
+e6338f5b shsax r8, r3, r11
+e6338f7b shsub16 r8, r3, r11
+e6338f9b shadd8 r8, r3, r11
+e6338ffb shsub8 r8, r3, r11
+e6538f1b uadd16 r8, r3, r11
+e6538f3b uasx r8, r3, r11
+e6538f5b usax r8, r3, r11
+e6538f7b usub16 r8, r3, r11
+e6538f9b uadd8 r8, r3, r11
+e6538ffb usub8 r8, r3, r11
+e6638f1b uqadd16 r8, r3, r11
+e6638f3b uqasx r8, r3, r11
+e6638f5b uqsax r8, r3, r11
+e6638f7b uqsub16 r8, r3, r11
+e6638f9b uqadd8 r8, r3, r11
+e6638ffb uqsub8 r8, r3, r11
+e6738f1b uhadd16 r8, r3, r11
+e6738f3b uhasx r8, r3, r11
+e6738f5b uhsax r8, r3, r11
+e6738f7b uhsub16 r8, r3, r11
+e6738f9b uhadd8 r8, r3, r11
+e6738ffb uhsub8 r8, r3, r11
+e10b8053 qadd r8, r3, r11
+e12b8053 qsub r8, r3, r11
+e14b8053 qdadd r8, r3, r11
+e16b8053 qdsub r8, r3, r11
+e6838fbb sel r8, r3, r11
+e788fb13 usad8 r8, r3, r11
+e708fb13 smuad r8, r3, r11
+e708fb33 smuadx r8, r3, r11
+e708fb53 smusd r8, r3, r11
+e708fb73 smusdx r8, r3, r11
+e683801b pkhbt r8, r3, r11
+e68b8013 pkhtb r8, r3, r11
+e7885b13 usada8 r8, r3, r11, r5
+e7085b13 smlad r8, r3, r11, r5
+e7085b33 smladx r8, r3, r11, r5
+e7085b53 smlsd r8, r3, r11, r5
+e7085b73 smlsdx r8, r3, r11, r5
+e1085b83 smlabb r8, r3, r11, r5
+e1085bc3 smlabt r8, r3, r11, r5
+e1085ba3 smlatb r8, r3, r11, r5
+e1085be3 smlatt r8, r3, r11, r5
+e1285b83 smlawb r8, r3, r11, r5
+e1285bc3 smlawt r8, r3, r11, r5
+e7458b13 smlald r8, r5, r3, r11
+e7458b33 smlaldx r8, r5, r3, r11
+e7458b53 smlsld r8, r5, r3, r11
+e7458b73 smlsldx r8, r5, r3, r11
+e683839b pkhbt r8, r3, r11, lsl #7
+e6838f9b pkhbt r8, r3, r11, lsl #31
+e68384db pkhtb r8, r3, r11, asr #9
+e683805b pkhtb r8, r3, r11, asr #32
+e6a08f33 ssat16 r8, #1, r3
+e6a88f33 ssat16 r8, #9, r3
+e6af8f33 ssat16 r8, #16, r3
+e6e08f33 usat16 r8, #0, r3
+e6e78f33 usat16 r8, #7, r3
+e6ef8f33 usat16 r8, #15, r3
+e6ab8013 ssat r8, #12, r3
+e6bf8013 ssat r8, #32, r3
+e6b38193 ssat r8, #20, r3, lsl #3
+e6e88013 usat r8, #8, r3
+e6ff8253 usat r8, #31, r3, asr #4
+e68f8073 sxtb16 r8, r3
+e68f8473 sxtb16 r8, r3, ror #8
+e68f8873 sxtb16 r8, r3, ror #16
+e6cf8073 uxtb16 r8, r3
+e6cf8473 uxtb16 r8, r3, ror #8
+e6cf8873 uxtb16 r8, r3, ror #16
+e683807b sxtab16 r8, r3, r11
+e6838c7b sxtab16 r8, r3, r11, ror #24
+e6c3807b uxtab16 r8, r3, r11
+e6c38c7b uxtab16 r8, r3, r11, ror #24
+e6533f93 uadd8 r3, r3, r3
+e623bf7b qsub16 r11, r3, r11
+e1633053 qdsub r3, r3, r3
+e74b3b13 smlald r3, r11, r3, r11
+e683b0db pkhtb r11, r3, r11, asr #1
+e128f007 msr apsr_nzcvq, r7
+e124f007 msr apsr_g, r7
+e12cf00c msr apsr_nzcvqg, r12
+e128f001 msr cpsr_f, r1
+e124f001 msr cpsr_s, r1
+e12cf009 msr cpsr_fs, r9
+e10f4000 mrs r4, apsr
+e10f4000 mrs r4, cpsr
+e328f20f msr apsr_nzcvq, #0xf0000000
+e32cf000 msr apsr_nzcvqg, #0
+e324f80f msr apsr_g, #0xf0000
+16521f93 uadd8ne r1, r2, r3
+c1031052 qaddgt r1, r2, r3

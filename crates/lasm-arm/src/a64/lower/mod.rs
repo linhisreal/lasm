@@ -149,6 +149,11 @@ pub fn lower(
         && (items[..user.min(items.len())].iter())
             .any(|i| crate::a32::sets_thumb(&i.kind) == Some(true));
     let tracks = status::tracks(items);
+    let (sees_ge, sees_q) = match isa {
+        Isa::A32 if plan.rewrites => (true, true),
+        Isa::A32 => crate::a32::dsp::sees(items),
+        Isa::A64 => (false, false),
+    };
     let odd_links = !plan.inline_data.is_empty() && interworks;
     let mut thumb = false;
 
@@ -244,6 +249,8 @@ pub fn lower(
                     lowerer.odd_links = odd_links;
                     lowerer.rewrites = plan.rewrites;
                     lowerer.tracks = tracks;
+                    lowerer.sees_ge = sees_ge;
+                    lowerer.sees_q = sees_q;
                     lowerer.next = pc + bytes;
                     // The data after such a call starts at `lr`, with the Thumb bit as on hardware.
                     let odd = thumb && (plan.rewrites || plan.inline_data.contains(&index));
@@ -409,7 +416,13 @@ fn state(isa: Isa) -> Vec<Reg> {
         Isa::A64 => (0..NZCV).collect::<Vec<u8>>(),
         Isa::A32 => {
             let core = (0..15).map(|n| 2 * n);
-            core.chain([crate::a32::vfp::FPSCR, SP]).collect()
+            core.chain([
+                crate::a32::vfp::FPSCR,
+                crate::a32::dsp::GREATER,
+                crate::a32::dsp::STICKY,
+                SP,
+            ])
+            .collect()
         }
     };
     (kept.into_iter())

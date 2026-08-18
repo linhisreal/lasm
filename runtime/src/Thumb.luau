@@ -41,6 +41,15 @@ local COMPARES: { [number]: number } = { [0] = 8, [4] = 9, [8] = 11, [13] = 10 }
 local SIZES = { [0] = 4, [1] = 2, [2] = 1, [3] = 1, [4] = 4, [5] = 2, [6] = 1, [7] = 2 }
 local LINK, STACK = 14, 13
 
+local PARALLEL: { [number]: string } = {
+	[8] = "add8",
+	[9] = "add16",
+	[10] = "asx",
+	[12] = "sub8",
+	[13] = "sub16",
+	[14] = "sax",
+}
+
 local Thumb = {}
 
 --- Returns `decode(code, pc, state)`, which gives nil for what isn't an instruction it knows. A
@@ -220,6 +229,10 @@ function Thumb.new(
 				extract(code, 12, 3) * 4 + extract(code, 6, 2)
 			)
 		local as: number? = WIDE[op]
+		if op == 6 and extract(code, 28) == 0 then
+			local top = extract(code, 5) == 1
+			return if sets or extract(code, 4) == 1 then nil else core.pack(top, d, n, second)
+		end
 		if d == 15 and sets and COMPARES[op] then
 			return core.data(COMPARES[op], true, 0, n, second)
 		elseif n == 15 and (op == 2 or op == 3) then
@@ -241,7 +254,8 @@ function Thumb.new(
 		elseif op == 16 or op == 18 or op == 24 or op == 26 then
 			local signed, right = op < 24, op % 4 == 2
 			if right and low == 0 then
-				return nil
+				local bits = if signed then width + 1 else width
+				return core.saturateHalves(signed, bits, d, n)
 			end
 			local second = core.shifted(n, if right then 2 else 0, low)
 			return core.saturate(signed, if signed then width + 1 else width, d, second)
@@ -279,16 +293,14 @@ function Thumb.new(
 		local top = bit32.band(code, 0xFFFFFFF0)
 		if top == 0xF3BF8F60 then
 			return core.refetch()
-		elseif top == 0xF3AF8000 or top == 0xF3BF8F20 or top == 0xF3BF8F40 or top == 0xF3BF8F50 then
+		elseif top == 0xF3BF8F20 or top == 0xF3BF8F40 or top == 0xF3BF8F50 then
+			return core.nothing()
+		elseif bit32.band(code, 0xFFFFFF00) == 0xF3AF8000 then
 			return core.nothing()
 		elseif bit32.band(code, 0xFFFFF0FF) == 0xF3EF8000 then
 			return core.flags(extract(code, 8, 4))
-		elseif bit32.band(code, 0xFFF0FFFF) == 0xF3808800 then
-			local n = core.source(extract(code, 16, 4))
-			return function()
-				ArmState.unpackFlags(r, r[n])
-				return nil
-			end
+		elseif bit32.band(code, 0xFFF0F3FF) == 0xF3808000 and extract(code, 10, 2) > 0 then
+			return core.setFlags(extract(code, 10, 2), core.shifted(extract(code, 16, 4), 0, 0))
 		elseif bit32.band(code, 0xFFF0F000) == 0xF7F0A000 then
 			return ArmState.trap("udf", extract(code, 16, 4) * 0x1000 + extract(code, 0, 12))
 		end
@@ -368,6 +380,12 @@ function Thumb.new(
 			return core.multiply(false, d, n, m, if kind == 1 then a else plus, kind == 1)
 		elseif op == 1 and kind < 4 then
 			return core.multiplyHalves(kind >= 2, kind % 2 == 1, d, n, m, plus)
+		elseif (op == 2 or op == 4) and kind <= 1 then
+			return core.multiplyBoth(kind == 1, op == 4, d, n, m, plus)
+		elseif op == 7 and kind == 0 then
+			return core.distance(d, n, m, plus)
+		elseif (op == 12 or op == 13) and kind >= 12 and kind < 14 then
+			return core.addBothLong(kind == 13, op == 13, a, d, n, m)
 		elseif op == 3 and kind <= 1 then
 			return core.multiplyHalves(nil, kind == 1, d, n, m, plus)
 		elseif op == 5 and kind <= 1 then
@@ -392,6 +410,15 @@ function Thumb.new(
 		elseif op < 8 and kind >= 8 and op % 4 < 2 then
 			local bits = if op >= 4 then 8 else 16
 			return core.extend(op % 2 == 0, bits, d, n, m, kind % 4 * 8)
+		elseif (op == 2 or op == 3) and kind >= 8 and kind < 12 then
+			return core.extendHalves(op == 2, d, n, m, kind % 4 * 8)
+		elseif op >= 8 and kind < 8 and kind % 4 < 3 then
+			local name = PARALLEL[op]
+			return if name then core.parallel(kind < 4, kind % 4, name, d, n, m) else nil
+		elseif op == 8 and kind >= 8 and kind < 12 then
+			return core.addSaturating(kind % 2 == 1, kind >= 10, d, m, n)
+		elseif op == 10 and kind == 8 then
+			return core.select(d, n, m)
 		elseif op == 9 and kind >= 8 and kind < 12 then
 			local names = { [8] = "rev", [9] = "rev16", [10] = "rbit", [11] = "revsh" }
 			return core.turned(names[kind], d, m)
@@ -442,7 +469,7 @@ function Thumb.new(
 		elseif top == 0xF9 then
 			code = 0xF4000000 + code % 0x1000000
 		end
-		return vector(code)
+		return if core.isBarrier(code) then core.nothing() else vector(code)
 	end
 
 	return function(code, pc, state)

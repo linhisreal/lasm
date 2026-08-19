@@ -228,6 +228,12 @@ impl Lowerer<'_> {
                 let r = self.fop(FloatOp::Halve, bits, a, None);
                 self.write_vector(to, &r);
             }
+            ["bf16", "f32"] => {
+                let to = self.vfp_half(ops, 0, top)?;
+                let a = self.vfp_read(ops, 1, 32)?;
+                let r = self.fop(FloatOp::Brain, 32, a, None);
+                self.write_vector(to, &r);
+            }
             [to @ ("f32" | "f64"), "f16"] => {
                 let from = self.vfp_half(ops, 1, top)?;
                 let a = self.read_vector(from);

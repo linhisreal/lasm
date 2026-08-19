@@ -219,6 +219,7 @@ pub(crate) fn ends_block(instr: &Instruction, isa: Isa) -> bool {
     let mnemonic = plain(mnemonic);
     mnemonic == END_OF_TEXT
         || mnemonic.starts_with("b.")
+        || super::copy::parse(mnemonic).is_some_and(|(_, stage, _)| stage > 0)
         || matches!(
             mnemonic,
             "b" | "bl" | "br" | "blr" | "ret" | "cbz" | "cbnz" | "tbz" | "tbnz"

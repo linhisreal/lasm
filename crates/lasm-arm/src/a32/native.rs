@@ -710,6 +710,8 @@ pub(crate) fn sizes(items: &[Item], user: usize) -> Vec<u32> {
                     _ => Size::Fixed(0),
                 }
             }
+            // A32 has conditions on the instructions themselves, so `it` is only a check.
+            ItemKind::Instr(i) if !line.thumb && i.mnemonic.starts_with("it") => Size::Fixed(0),
             ItemKind::Instr(_) if !line.thumb => Size::Fixed(4),
             ItemKind::Instr(i) => {
                 let plain = i.mnemonic.trim_end_matches(".w").trim_end_matches(".n");

@@ -1,0 +1,12 @@
+fc021d83 vdot.bf16 d1, d18, d3
+fc022dc6 vdot.bf16 q1, q9, q3
+fe022de3 vdot.bf16 q1, q9, d3[1]
+fe021d83 vdot.bf16 d1, d18, d3[0]
+fc022cc6 vmmla.bf16 q1, q9, q3
+fc322896 vfmab.bf16 q1, q9, q3
+fc3228d6 vfmat.bf16 q1, q9, q3
+fe32289b vfmab.bf16 q1, q9, d3[1]
+fe3228f7 vfmat.bf16 q1, q9, d7[2]
+fff61646 vcvt.bf16.f32 d17, q3
+eef31968 vcvtb.bf16.f32 s3, s17
+eef319e8 vcvtt.bf16.f32 s3, s17

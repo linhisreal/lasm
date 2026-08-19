@@ -703,20 +703,7 @@ impl Lowerer<'_> {
             }
             "cnt" => {
                 let src = self.read_vector(n);
-                src.iter()
-                    .map(|&x| {
-                        let half = self.bin(BinOp::Srl, x, Value::Imm(1));
-                        let half = self.bin(BinOp::And, half, Value::Imm(0x5555_5555));
-                        let pairs = self.bin(BinOp::Sub, x, half);
-                        let lo = self.bin(BinOp::And, pairs, Value::Imm(0x3333_3333));
-                        let hi = self.bin(BinOp::Srl, pairs, Value::Imm(2));
-                        let hi = self.bin(BinOp::And, hi, Value::Imm(0x3333_3333));
-                        let nibbles = self.bin(BinOp::Add, lo, hi);
-                        let up = self.bin(BinOp::Srl, nibbles, Value::Imm(4));
-                        let sum = self.bin(BinOp::Add, nibbles, up);
-                        self.bin(BinOp::And, sum, Value::Imm(0x0F0F_0F0F))
-                    })
-                    .collect()
+                src.iter().map(|&x| self.bits_in_bytes(x)).collect()
             }
             "rbit" => {
                 let src = self.read_vector(n);

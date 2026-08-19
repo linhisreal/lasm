@@ -112,6 +112,9 @@ impl<'a> Image<'a> {
         bytes: u32,
         thumb: bool,
     ) -> Result<Vec<u8>, String> {
+        if bytes == 0 {
+            return Ok(Vec::new());
+        }
         let at = At {
             pc,
             bytes,

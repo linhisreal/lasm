@@ -2,6 +2,7 @@
 
 use super::simd::{Table, find};
 use super::{signed, unsigned, x};
+use crate::a64::lower::copy;
 use crate::a64::parser::{Form, Offset, Operand, Vreg};
 use Operand::{Imm, Mem, Reg, Vector};
 
@@ -33,6 +34,7 @@ const PLAIN: Table = &[
     ("sm4ekey", 0xCE60_C800),
     ("sha512su0", 0xCEC0_8000),
     ("sm4e", 0xCEC0_8400),
+    ("bfmmla", 0x6E40_EC00),
     ("smmla", 0x4E80_A400),
     ("ummla", 0x6E80_A400),
     ("usmmla", 0x4E80_AC00),
@@ -47,6 +49,7 @@ const ROUND: Table = &[
 
 /// By vector, then by element.
 const DOT: &[(&str, u32, u32)] = &[
+    ("bfdot", 0x2E40_FC00, 0x0F40_F000),
     ("sdot", 0x0E80_9400, 0x0F80_E000),
     ("udot", 0x2E80_9400, 0x2F80_E000),
     ("usdot", 0x0E80_9C00, 0x0F80_F000),
@@ -72,6 +75,13 @@ const GENERAL: Table = &[
     ("blrab", 0xD73F_0C00),
     ("xpaci", 0xDAC1_43E0),
     ("xpacd", 0xDAC1_47E0),
+    ("smax", 0x1AC0_6000),
+    ("umax", 0x1AC0_6400),
+    ("smin", 0x1AC0_6800),
+    ("umin", 0x1AC0_6C00),
+    ("abs", 0x5AC0_2000),
+    ("cnt", 0x5AC0_1C00),
+    ("ctz", 0x5AC0_1800),
     ("crc32b", 0x1AC0_4000),
     ("crc32h", 0x1AC0_4400),
     ("crc32w", 0x1AC0_4800),
@@ -102,6 +112,13 @@ pub(super) fn vector(name: &str, ops: &[Operand]) -> Option<u32> {
                 Some(code | number(v) << at)
             });
     }
+    if let ("bfcvt", [Vector(d), Vector(n)]) = (name, ops) {
+        return Some(0x1E63_4000 | number(n) << 5 | number(d));
+    }
+    if let ("bfcvtn" | "bfcvtn2", [Vector(d), Vector(n)]) = (name, ops) {
+        let high = u32::from(name.ends_with('2')) << 30;
+        return Some(0x0EA1_6800 | high | number(n) << 5 | number(d));
+    }
     if name == "fjcvtzs" {
         let [Reg(d), Vector(n)] = ops else {
             return None;
@@ -126,6 +143,16 @@ pub(super) fn vector(name: &str, ops: &[Operand]) -> Option<u32> {
         });
     }
     match (name, rest) {
+        ("bfmlalb" | "bfmlalt", []) => {
+            let top = u32::from(name.ends_with('t')) << 30;
+            Some(match m.form {
+                Form::Element(_, at) => {
+                    let at = u32::from(at);
+                    0x0FC0_F000 | top | (at & 3) << 20 | (at >> 2) << 11 | low
+                }
+                _ => 0x2EC0_FC00 | top | low,
+            })
+        }
         ("xar", [Imm(by)]) => Some(0xCE80_0000 | unsigned(*by, 6)? << 10 | low),
         ("fcmla", [Imm(turn)]) => {
             let turn = (turn / 90) as u32;
@@ -153,10 +180,34 @@ pub(super) fn vector(name: &str, ops: &[Operand]) -> Option<u32> {
 }
 
 pub(super) fn general(name: &str, ops: &[Operand]) -> Option<u32> {
+    if let Some((kind, stage, hint)) = copy::parse(name) {
+        let [to, from, size] = copy::registers(kind, ops)?;
+        let base = match kind {
+            copy::Kind::CopyForward => 0x1900_0400 | stage << 22 | hint << 12,
+            copy::Kind::Copy => 0x1D00_0400 | stage << 22 | hint << 12,
+            copy::Kind::Set => 0x19C0_0400 | (stage << 2 | hint) << 12,
+        };
+        return Some(base | x(from) << 16 | x(size) << 5 | x(to));
+    }
+    if let ("smax" | "umax" | "smin" | "umin", [Reg(d), Reg(n), Imm(by)]) = (name, ops) {
+        let which = ["smax", "umax", "smin", "umin"]
+            .iter()
+            .position(|s| *s == name)? as u32;
+        let wide = u32::from(d.wide) << 31;
+        let by = (*by as u32 & 0xFF) << 10;
+        return Some(0x11C0_0000 | wide | which << 18 | by | x(n) << 5 | x(d));
+    }
     if let Some(code) = find(GENERAL, name) {
+        let code = match (name, ops) {
+            ("smax" | "umax" | "smin" | "umin" | "abs" | "cnt" | "ctz", [Reg(d), ..]) if d.wide => {
+                code | 1 << 31
+            }
+            _ => code,
+        };
         // The first register is the destination only in the ones that name three or `xpac`.
         let places: &[u32] = match ops {
             [_, _, _] => &[0, 5, 16],
+            [_, _] if matches!(name, "abs" | "cnt" | "ctz") => &[0, 5],
             [_, _] => &[5, 0],
             _ if name.starts_with("xpac") => &[0],
             _ => &[5],

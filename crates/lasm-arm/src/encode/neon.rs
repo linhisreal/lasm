@@ -727,6 +727,7 @@ const CRYPTO: Table = &[
     ("sha256h", 0xF300_0C40),
     ("sha256h2", 0xF310_0C40),
     ("sha256su1", 0xF320_0C40),
+    ("vmmla", 0xFC00_0C40),
     ("vsmmla", 0xFC20_0C40),
     ("vummla", 0xFC20_0C50),
     ("vusmmla", 0xFCA0_0C40),
@@ -734,6 +735,7 @@ const CRYPTO: Table = &[
 
 /// By vector, then by lane.
 const DOT: &[(&str, u32, u32)] = &[
+    ("vdot", 0xFC00_0D00, 0xFE00_0D00),
     ("vsdot", 0xFC20_0D00, 0xFE20_0D00),
     ("vudot", 0xFC20_0D10, 0xFE20_0D10),
     ("vusdot", 0xFCA0_0D00, 0xFE80_0D00),
@@ -748,6 +750,15 @@ pub(super) fn encode(d: &Decoded, mnemonic: &str, ops: &[Operand]) -> Option<u32
     let base = d.base;
     if crate::a32::extension::BASES.contains(&base) {
         return extension(base, kind, ops);
+    }
+    if let ("bf16", [Vector(d), Vector(m)]) = (kind, ops) {
+        let code = match base {
+            "vcvt" => 0xF3B6_0640,
+            "vcvtb" => 0x0EB3_0940,
+            "vcvtt" => 0x0EB3_09C0,
+            _ => return None,
+        };
+        return Some(code | rd(d)? | rm(m)?);
     }
     match base {
         "vmrs" => return matches!(ops, [_, Operand::Sym(..)]).then(|| status(&ops[0]))?,
@@ -929,6 +940,19 @@ fn extension(base: &str, kind: &str, ops: &[Operand]) -> Option<u32> {
         return match m {
             Vector(m) => Some(each | start | rm(m)?),
             Lane(m, index) => Some(element | start | picked(m, *index)?),
+            _ => None,
+        };
+    }
+    if let "vfmab" | "vfmat" = base {
+        let top = u32::from(base == "vfmat") << 6;
+        let start = 0xFC30_0810 | top | rd(d)? | rn(n)?;
+        return match m {
+            Vector(m) => Some(start | rm(m)?),
+            Lane(m, index) => {
+                let index = u32::from(*index);
+                let index = (index & 1) << 3 | (index >> 1) << 5;
+                Some(start | 0x0200_0000 | number(m)? | index)
+            }
             _ => None,
         };
     }

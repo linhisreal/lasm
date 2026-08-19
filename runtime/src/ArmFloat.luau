@@ -608,6 +608,55 @@ local function halve64(lo: number, hi: number, given: number?): (number, number)
 	return r, raised(flags, word, tiny64(lo, hi))
 end
 
+--- f32 to bf16, the top half of an f32.
+local function brain32(w: number, word: number?): (number, number)
+	local size, top = bit32.band(w, 0x7FFFFFFF), bit32.rshift(w, 16)
+	if size > 0x7F800000 then
+		local flags = if word and not bit32.btest(w, QUIET32) then IE else 0
+		return if word and bit32.btest(word, DEFAULT_NAN) then 0x7FC0 else bit32.bor(top, 0x40),
+			flags
+	elseif word and tiny32(w) and bit32.btest(word, DAZ) then
+		return bit32.band(top, 0x8000), DE
+	end
+	local rest, mode = w % 0x10000, if word then word % 4 else 0
+	if rest == 0 then
+		return top, 0
+	end
+	local up
+	if mode == 0 then
+		up = rest + top % 2 > 0x8000
+	else
+		up = mode == (if w >= SIGN then 1 else 2)
+	end
+	local r = if up then top + 1 else top
+	if not word then
+		return r, 0
+	elseif r % 0x8000 == 0x7F80 then
+		return r, OE + PE
+	end
+	return r, if tiny32(w) then UE + PE else PE
+end
+
+-- Toward zero with the last bit set if anything was dropped, but past the largest is infinity.
+local function odd(w: number, flags: number): number
+	if isNan32(w) then
+		return DEFAULT_NAN32
+	elseif bit32.btest(flags, OE) then
+		return bit32.band(w, SIGN) + 0x7F800000
+	elseif bit32.btest(flags, PE) and not bit32.btest(flags, UE) then
+		return bit32.bor(w, 1)
+	end
+	return w
+end
+
+--- `c` plus the products of the two bf16 in `a` and `b`, each step rounded to odd.
+local function braindot32(c: number, a: number, b: number): number
+	local word = 3 + FTZ + DAZ + DEFAULT_NAN
+	local high = odd(Float.mul32(bit32.band(a, 0xFFFF0000), bit32.band(b, 0xFFFF0000), word))
+	local low = odd(Float.mul32(a % 0x10000 * 0x10000, b % 0x10000 * 0x10000, word))
+	return odd(Float.add32(c, odd(Float.add32(low, high, word)), word))
+end
+
 local function estimate16(root: boolean)
 	local lift = unary16(estimate32(root))
 	return function(w: number, given: number?): (number, number)
@@ -635,6 +684,8 @@ local ArmFloat = table.clone(Float) :: typeof(Float) & {
 	compare16: (number, number, number?) -> (number, number),
 	integral16: (number, number?) -> (number, number),
 	widen16: (number, number?) -> (number, number),
+	brain32: (number, number?) -> (number, number),
+	braindot32: (number, number, number) -> number,
 	rcp16: (number, number?) -> (number, number),
 	rsqrt16: (number, number?) -> (number, number),
 }
@@ -668,6 +719,7 @@ end
 ArmFloat.compare16 = lifting(compare32, false)
 ArmFloat.integral16 = unary16(unary32(Float.integral32))
 ArmFloat.widen16, ArmFloat.halve32, ArmFloat.halve64 = widen16, halve32, halve64
+ArmFloat.brain32, ArmFloat.braindot32 = brain32, braindot32
 ArmFloat.rcp16 = estimate16(false)
 ArmFloat.rsqrt16 = estimate16(true)
 

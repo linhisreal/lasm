@@ -155,6 +155,26 @@ fn arch_prctl_moves_the_segment_bases() {
     assert!(names_fs(&program));
     let plain = crate::compile(&src.replace("158", "159")).unwrap();
     assert!(!names_fs(&plain));
+    // A number that can't be seen in the lines before the call may be 158.
+    for (number, may) in [
+        ("mov n(%rip), %eax", true),
+        ("mov $157, %eax\n inc %eax", true),
+        ("mov $158, %eax\n mov $1, %al", true),
+        (
+            "mov $60, %eax\n mov $1, %edi\n lea n(%rip), %rsi\n push %rcx",
+            false,
+        ),
+        ("mov $158, %eax\n xor %eax, %eax", false),
+        ("mov $60, %eax\n cpuid", true),
+        ("mov $60, %eax\n1:", true),
+    ] {
+        let program = src.replace("mov $158, %eax", number) + ".data\nn: .long 158\n";
+        assert_eq!(
+            names_fs(&crate::compile(&program).unwrap()),
+            may,
+            "{number}"
+        );
+    }
 }
 
 #[test]

@@ -314,7 +314,16 @@ impl Parser<'_> {
         let lower = name.to_ascii_lowercase();
         let is_prefix = matches!(
             lower.as_str(),
-            "notrack" | "ds" | "lock" | "bnd" | "rep" | "repz" | "repe" | "repnz" | "repne"
+            "notrack"
+                | "ds"
+                | "lock"
+                | "bnd"
+                | "rep"
+                | "repz"
+                | "repe"
+                | "repnz"
+                | "repne"
+                | "data16"
         );
         let Tok::Ident(next) = &self.peek().tok else {
             return Ok(name);
@@ -326,6 +335,14 @@ impl Parser<'_> {
         self.pos += 1;
         if lower.starts_with("rep") && !next.eq_ignore_ascii_case("ret") {
             return Ok(format!("{lower} {next}"));
+        }
+        if lower == "data16" {
+            let next = self.prefixed(next)?.to_ascii_lowercase();
+            return Ok(match format!("{next}s") {
+                short if crate::x87::is_short(&short) => short,
+                _ if next.starts_with("nop") => next,
+                _ => format!("data16 {next}"),
+            });
         }
         self.prefixed(next)
     }

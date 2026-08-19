@@ -112,39 +112,6 @@ fn float_prelude() {
 }
 
 #[test]
-fn fetestexcept_and_feclearexcept() {
-    let m = ok(&format!(
-        "{}{}divsd %xmm1, %xmm0\nmovl $0x3d, %edi\ncall fetestexcept\nmovq %rax, %rbx\n\
-         movl $4, %edi\ncall feclearexcept\nmovq %rax, %rcx\nmovl $0x3d, %edi\ncall fetestexcept",
-        set_sd(0, 1.0),
-        set_sd(1, 0.0)
-    ));
-    assert_eq!(m.reg64(RBX), 4, "divide by zero raised");
-    assert_eq!(m.reg64(RCX), 0);
-    assert_eq!(m.reg64(RAX), 0, "and cleared");
-}
-
-#[test]
-fn fesetround_changes_float_results() {
-    let tiny = 2f64.powi(-60);
-    for (mode, up) in [(0, false), (0x400, false), (0x800, true), (0xc00, false)] {
-        let m = ok(&format!(
-            "movl ${mode}, %edi\ncall fesetround\nmovq %rax, %rbx\ncall fegetround\nmovq %rax, %rcx\n{}{}addsd %xmm1, %xmm0",
-            set_sd(0, 1.0),
-            set_sd(1, tiny)
-        ));
-        assert_eq!(m.reg64(RBX), 0, "fesetround({mode:#x})");
-        assert_eq!(m.reg64(RCX), mode, "fegetround after {mode:#x}");
-        assert_eq!(sd(&m, 0), 1f64.to_bits() + up as u64, "{mode:#x}");
-    }
-    let m = ok(
-        "movl $0x400, %edi\ncall fesetround\nmovl $1, %edi\ncall fesetround\nmovq %rax, %rbx\ncall fegetround",
-    );
-    assert_ne!(m.reg64(RBX), 0, "an unknown mode fails");
-    assert_eq!(m.reg64(RAX), 0x400, "and leaves the mode alone");
-}
-
-#[test]
 fn rounding_prelude() {
     for v in [2.5, -2.5, 1.25, -0.75] {
         let call = |func: &str| sd(&ok(&format!("{}call {func}", set_sd(0, v))), 0);
@@ -156,7 +123,7 @@ fn rounding_prelude() {
         assert_eq!(m.reg64(RAX) as i64, v.round_ties_even() as i64, "lrint {v}");
     }
     let m = ok(&format!(
-        "movl $0x800, %edi\ncall fesetround\n{}call rint",
+        "movl $0x5F80, -8(%rsp)\nldmxcsr -8(%rsp)\n{}call rint",
         set_sd(0, 1.25)
     ));
     assert_eq!(

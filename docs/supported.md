@@ -45,9 +45,9 @@ lasm has its own small C library, and links only the functions a program calls. 
 - `getenv`, `setenv`, `putenv`, `unsetenv`, `clearenv` and `environ`. A program starts with no variables
 - time zones from a rule in `TZ`, such as `EST5EDT,M3.2.0,M11.1.0`: `tzset`, `tzname`, `timezone`, `localtime`, `mktime` and `strftime` follow it. There are no zone files, so `America/New_York` is UTC
 - `malloc`, `calloc`, `realloc`, `free`, `aligned_alloc`, `posix_memalign`, `atexit`, `exit`, `abort`, `atoi`, `atof`, the `strtol` and `strtod` families, `qsort`, `bsearch`, and `rand` and `random` with glibc's numbers
-- `<math.h>` in `double` and `float`, the Bessel functions included, and `fegetround`, `fesetround`, `feclearexcept`, `fetestexcept`
+- `<math.h>` in `float`, `double` and `long double` (x87's 80 bits on x86-64, binary128 on AArch64 and RISC-V), the Bessel functions included, and all of `<fenv.h>`. `strtod`, `scanf` and `printf` follow `fesetround`
 - what compilers call themselves: the `_chk` functions, the stack protector, and libgcc's (compiler-rt's) helpers for wide integers, soft floats, half and quad precision, and complex multiply and divide. AArch64 also gets the outlined atomics, AArch32 the `__aeabi_` functions, and RISC-V the 64-bit atomics
 
-`long double` works in arithmetic, conversions and `printf` in each architecture's own format; AArch32's is `double`, and has every function. The others have `fabsl`, `copysignl`, `sqrtl`, `floorl`, `ceill`, `truncl` and `roundl`, and x86-64 also has `rintl`, `lrintl`, `fmodl`, `fminl`, `fmaxl`, `ldexpl`, `logl`, `log2l`, `log10l`, `atanl` and `atan2l`. Float functions are linked in the float ABI the program uses.
+`long double` works in arithmetic, conversions and `printf` in each architecture's own format; AArch32's is `double`, and has every function. `sinl`, `powl`, `erfl` and the rest are worked out in 160 or 224 bits and then rounded, so they are slower than the `double` ones and at most half a unit off in the last place, except next to a zero of a Bessel function. Float functions are linked in the float ABI the program uses.
 
 Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored. Every instruction takes 4 bytes, so code offsets you compute by hand can be off.

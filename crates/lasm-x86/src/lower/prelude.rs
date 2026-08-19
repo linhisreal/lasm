@@ -1,10 +1,21 @@
+use lasm_asm::prelude::{ROUNDS, uses_fenv};
+
 use super::END_OF_TEXT;
 use crate::parser::{Arg, Decor, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) const PRELUDE: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
 
 pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
-    let find = lasm_asm::prelude::finder(PRELUDE, None, |text| {
+    let rounds = items.iter().any(|item| {
+        let loads = |m: &str| {
+            m.ends_with("mxcsr")
+                || matches!(m, "fldcw" | "fldenv" | "frstor" | "fxrstor" | "fxrstor64")
+        };
+        matches!(&item.kind, ItemKind::Instr(i) if loads(&i.mnemonic))
+            || (referenced_symbols(item, true).iter()).any(|s| uses_fenv(s))
+    });
+    let suffixes = Vec::from_iter(rounds.then_some(ROUNDS));
+    let find = lasm_asm::prelude::finder(PRELUDE, suffixes, |text| {
         crate::parser::parse(text).expect("the prelude parses")
     });
     let end = Instruction {

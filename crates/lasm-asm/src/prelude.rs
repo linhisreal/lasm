@@ -8,16 +8,17 @@ use crate::{Arg, Expr, Item, ItemKind};
 pub const PRELUDE_LINE: u32 = 1 << 24;
 
 /// Looks up a prelude's functions by the global label each starts with, and parses only those.
-/// With a suffix, `name.suffix` stands in for `name` where the prelude has both.
+/// The first of `name` plus a suffix that the prelude has stands in for `name`.
 pub fn finder<I>(
     text: &'static str,
-    suffix: Option<&'static str>,
+    suffixes: Vec<&'static str>,
     parse: impl Fn(&str) -> Vec<Item<I>>,
 ) -> impl FnMut(&str) -> Option<Vec<Item<I>>> {
     let mut chunks: Option<HashMap<&str, (u32, &str)>> = None;
     move |name| {
         let chunks = chunks.get_or_insert_with(|| split(text));
-        let other = suffix.and_then(|suffix| chunks.get(format!("{name}{suffix}").as_str()));
+        let other =
+            (suffixes.iter()).find_map(|suffix| chunks.get(format!("{name}{suffix}").as_str()));
         let &(before, chunk) = other.or_else(|| chunks.get(name))?;
         let mut items = parse(chunk);
         for item in &mut items {
@@ -62,6 +63,24 @@ fn directive<I>(name: &str, args: Vec<Arg>) -> Item<I> {
         },
         operand_cols: Vec::new(),
     }
+}
+
+/// Chunks for programs that may set how numbers round or read exceptions; others get plain ones.
+pub const ROUNDS: &str = ".rounds";
+
+/// Whether a function sets how the processor rounds, or has to do with exceptions.
+pub fn uses_fenv(name: &str) -> bool {
+    let rest = name.strip_prefix("fe").unwrap_or("");
+    [
+        "setround",
+        "getenv",
+        "setenv",
+        "holdexcept",
+        "updateenv",
+        "setmode",
+    ]
+    .contains(&rest)
+        || rest.contains("except")
 }
 
 /// Appends the prelude chunks the program names but doesn't define, and those they name.
@@ -220,7 +239,7 @@ table:
 
     #[test]
     fn a_function_is_found_by_its_global_label() {
-        let mut find = finder(PRELUDE, None, parse);
+        let mut find = finder(PRELUDE, Vec::new(), parse);
         let a = find("a").unwrap();
         assert_eq!(shape(&a), ["a:", "call b", ".La:"]);
         assert_eq!(a[1].line, PRELUDE_LINE + 3);
@@ -230,7 +249,7 @@ table:
 
     #[test]
     fn a_suffix_picks_the_other_version_where_there_is_one() {
-        let mut find = finder(PRELUDE, Some(".soft"), parse);
+        let mut find = finder(PRELUDE, vec![".soft"], parse);
         assert_eq!(shape(&find("b").unwrap()), ["b:", "call c"]);
         assert_eq!(shape(&find("a").unwrap()), ["a:", "call b", ".La:"]);
     }
@@ -240,7 +259,7 @@ table:
         let program = vec![label("main"), call(&["a", "table"])];
         let linked = link(
             program,
-            finder(PRELUDE, None, parse),
+            finder(PRELUDE, Vec::new(), parse),
             named,
             vec!["END".into()],
         );
@@ -274,7 +293,7 @@ table:
         assert_eq!(linked, program);
         let linked = link(
             vec![call(&["x"])],
-            finder(PRELUDE, None, parse),
+            finder(PRELUDE, Vec::new(), parse),
             named,
             vec!["END".into()],
         );

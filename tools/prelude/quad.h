@@ -1,4 +1,4 @@
-// IEEE binary128 on integers, rounding to nearest: `long double` on AArch64 and RISC-V, and
+// IEEE binary128 on integers: `long double` on AArch64 and RISC-V, and
 // `__float128` on x86-64.
 #ifdef __x86_64__
 typedef __float128 quad;
@@ -102,13 +102,50 @@ INLINE pair multiply(u64 a, u64 b)
     return (pair) { ah * bh + (x >> 32) + (y >> 32) + (middle >> 32), middle << 32 | (u32)low };
 }
 
+// Both do nothing in a program that never names the floating-point environment: see fenv.c.
+int __lasm_rounding(void);
+void __lasm_flag(int which);
+enum { WRONG = 1, BY_ZERO = 2, OVERFLOW = 4, UNDERFLOW = 8, INEXACT = 16 };
+
+// 1 for away from zero, -1 for to it, 0 for the nearest.
+INLINE int leaning(int minus)
+{
+    int way = __lasm_rounding();
+    return !way ? 0 : way == 3 || (way == 1) != !!minus ? -1 : 1;
+}
+
+// Whether what is cut off `m` rounds it up. `rest` is out of `2 * half`.
+INLINE int rounds_up(int lean, u64 rest, u64 half, u64 m)
+{
+    return lean ? lean > 0 && rest : rest > half || (rest == half && m & 1);
+}
+
+// Raises what goes with a cut number, which is tiny if its exponent field was 0 before rounding.
+// x86 and RISC-V ask whether it is still tiny when rounded with all its bits.
+INLINE void cut(int tiny, u64 rest)
+{
+    if (rest)
+        __lasm_flag(tiny ? UNDERFLOW | INEXACT : INEXACT);
+}
+#ifdef __aarch64__
+#define STILL_TINY(small, lean, rest, half) 1
+#else
+#define STILL_TINY(small, lean, rest, half) (!(small) || !rounds_up(lean, rest, half, 1))
+#endif
+
 // `m` has its leading one at bit 127 (or is 0) and stands for `m * 2^(e - BIAS - 127)`.
 __attribute__((noinline)) quad __lasm_quad_pack(u64 sign, int e, pair m)
 {
     if (!(m.hi | m.lo))
         return quad_of(sign, 0);
-    if (e >= SPECIAL)
-        return quad_of(sign | INFINITE, 0);
+    int lean = leaning(sign != 0), tiny = e <= 0;
+    if (e < SPECIAL && e == 0 && m.hi == ~0ULL && m.lo >> 15 == ~0ULL >> 15)
+        tiny = STILL_TINY(1, lean, m.lo & 0x7FFF, 0x4000);
+    if (e >= SPECIAL) {
+    large:
+        __lasm_flag(OVERFLOW | INEXACT);
+        return lean < 0 ? quad_of(sign | INFINITE - 1, ~0ULL) : quad_of(sign | INFINITE, 0);
+    }
     if (e <= 0) {
         m = shr_sticky(m, 1 - e > 128 ? 128 : 1 - e);
         e = 0;
@@ -117,8 +154,11 @@ __attribute__((noinline)) quad __lasm_quad_pack(u64 sign, int e, pair m)
     u64 rest = m.lo & 0x7FFF;
     if (e)
         r.hi += ((u64)e << 48) - HIDDEN;
-    if (rest > 0x4000 || (rest == 0x4000 && r.lo & 1))
+    if (rounds_up(lean, rest, 0x4000, r.lo))
         r = add(r, (pair) { 0, 1 });
+    if (r.hi == INFINITE)
+        goto large;
+    cut(tiny, rest);
     return quad_of(r.hi | sign, r.lo);
 }
 
@@ -162,6 +202,8 @@ INLINE int not_a_number(pair a)
     return hi > INFINITE || (hi == INFINITE && a.lo);
 }
 
+INLINE int signals(pair a) { return not_a_number(a) && !(a.hi & HIDDEN >> 1); }
+
 INLINE int is_zero(pair a)
 {
     return !(a.hi << 1 | a.lo);
@@ -173,8 +215,16 @@ INLINE int is_zero(pair a)
 #define INVALID quad_of(0x7FFF800000000000ULL, 0)
 #endif
 
+INLINE quad invalid(void)
+{
+    __lasm_flag(WRONG);
+    return INVALID;
+}
+
 INLINE quad quiet(pair a)
 {
+    if (signals(a))
+        __lasm_flag(WRONG);
 #ifdef __riscv
     return INVALID;
 #else
@@ -185,6 +235,8 @@ INLINE quad quiet(pair a)
 // Each target's libgcc has its own rule for which of two NaNs comes back.
 INLINE quad either_nan(pair a, pair b)
 {
+    if (signals(a) || signals(b))
+        __lasm_flag(WRONG);
     if (!not_a_number(b))
         return quiet(a);
     if (!not_a_number(a))

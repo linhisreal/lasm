@@ -1,16 +1,19 @@
 #include "quad.h"
 
+// The sign of a sum that is 0 with terms of different signs.
+INLINE u64 zero_sum(void) { return __lasm_rounding() == 1 ? TOP : 0; }
+
 __attribute__((noinline)) quad __lasm_quad_sum(pair a, pair b)
 {
     if (special(a) || special(b)) {
         if (not_a_number(a) || not_a_number(b))
             return either_nan(a, b);
         if (special(a) && special(b) && a.hi != b.hi)
-            return INVALID;
+            return invalid();
         return special(a) ? quad_of(a.hi, a.lo) : quad_of(b.hi, b.lo);
     }
     if (is_zero(a) && is_zero(b))
-        return quad_of(a.hi & b.hi, 0);
+        return quad_of(a.hi == b.hi ? a.hi : zero_sum(), 0);
     parts x = unpack(a), y = unpack(b);
     if (is_zero(a))
         return quad_of(b.hi, b.lo);
@@ -27,7 +30,7 @@ __attribute__((noinline)) quad __lasm_quad_sum(pair a, pair b)
     small = shr_sticky(small, apart > 128 ? 128 : apart);
     pair r = x.sign == y.sign ? add(big, small) : sub(big, small);
     if (!(r.hi | r.lo))
-        return quad_of(0, 0);
+        return quad_of(zero_sum(), 0);
     return normalize(x.sign, x.e + 2, r);
 }
 
@@ -53,7 +56,7 @@ quad __multf3(quad a, quad b)
         if (not_a_number(x) || not_a_number(y))
             return either_nan(x, y);
         if (is_zero(x) || is_zero(y))
-            return INVALID;
+            return invalid();
         return quad_of(sign | INFINITE, 0);
     }
     if (is_zero(x) || is_zero(y))
@@ -70,6 +73,12 @@ quad __multf3(quad a, quad b)
     return normalize(sign, p.e + q.e - BIAS + 1, high);
 }
 
+INLINE quad by_zero(u64 sign)
+{
+    __lasm_flag(BY_ZERO);
+    return quad_of(sign | INFINITE, 0);
+}
+
 quad __divtf3(quad a, quad b)
 {
     pair x = bits(a), y = bits(b);
@@ -78,11 +87,11 @@ quad __divtf3(quad a, quad b)
         if (not_a_number(x) || not_a_number(y))
             return either_nan(x, y);
         if (special(x) && special(y))
-            return INVALID;
+            return invalid();
         return quad_of(special(x) ? sign | INFINITE : sign, 0);
     }
     if (is_zero(y))
-        return is_zero(x) ? INVALID : quad_of(sign | INFINITE, 0);
+        return is_zero(x) ? invalid() : by_zero(sign);
     if (is_zero(x))
         return quad_of(sign, 0);
     parts p = unpack(x), q = unpack(y);
@@ -112,12 +121,15 @@ quad __negtf2(quad a)
     return quad_of(x.hi ^ TOP, x.lo);
 }
 
-// -1, 0 or 1, or 2 if either is a NaN.
-INLINE int order(quad a, quad b)
+// -1, 0 or 1, or 2 if either is a NaN, which is an exception if `loud`.
+INLINE int order(quad a, quad b, int loud)
 {
     pair x = bits(a), y = bits(b);
-    if (not_a_number(x) || not_a_number(y))
+    if (not_a_number(x) || not_a_number(y)) {
+        if (loud || signals(x) || signals(y))
+            __lasm_flag(WRONG);
         return 2;
+    }
     if (is_zero(x) && is_zero(y))
         return 0;
     int negative = (x.hi & TOP) != 0;
@@ -133,21 +145,21 @@ typedef long result;
 #else
 typedef int result;
 #endif
-result __eqtf2(quad a, quad b) { return order(a, b) != 0; }
-result __netf2(quad a, quad b) { return order(a, b) != 0; }
-result __lttf2(quad a, quad b) { return order(a, b); }
-result __letf2(quad a, quad b) { return order(a, b); }
+result __eqtf2(quad a, quad b) { return order(a, b, 0) != 0; }
+result __netf2(quad a, quad b) { return order(a, b, 0) != 0; }
+result __lttf2(quad a, quad b) { return order(a, b, 1); }
+result __letf2(quad a, quad b) { return order(a, b, 1); }
 result __gttf2(quad a, quad b)
 {
-    int o = order(a, b);
+    int o = order(a, b, 1);
     return o == 2 ? -1 : o;
 }
 result __getf2(quad a, quad b)
 {
-    int o = order(a, b);
+    int o = order(a, b, 1);
     return o == 2 ? -1 : o;
 }
-result __unordtf2(quad a, quad b) { return not_a_number(bits(a)) | not_a_number(bits(b)); }
+result __unordtf2(quad a, quad b) { return order(a, b, 0) == 2; }
 
 quad __extenddftf2(double a)
 {
@@ -157,6 +169,8 @@ quad __extenddftf2(double a)
     } x = { a };
     u64 sign = x.u & TOP, m = x.u << 12 >> 12;
     int e = x.u >> 52 & 0x7FF;
+    if (e == 0x7FF && m && !(m >> 51))
+        __lasm_flag(WRONG);
     if (e == 0x7FF)
         return quad_of(sign | INFINITE | m >> 4 | (m ? HIDDEN >> 1 : 0), m << 60);
     if (e)
@@ -172,6 +186,8 @@ quad __extendsftf2(float a)
     } x = { a };
     u64 sign = (u64)(x.u >> 31) << 63, m = x.u & 0x7FFFFF;
     int e = x.u >> 23 & 0xFF;
+    if (e == 0xFF && m && !(m >> 22))
+        __lasm_flag(WRONG);
     if (e == 0xFF)
         return quad_of(sign | INFINITE | m << 25 | (m ? HIDDEN >> 1 : 0), 0);
     if (e)
@@ -184,26 +200,38 @@ INLINE u64 narrow(pair a, int p, int top)
 {
     int bias = top >> 1;
     u64 limit = (u64)top << p;
+    if (signals(a))
+        __lasm_flag(WRONG);
     if (not_a_number(a))
         return limit | 1ULL << (p - 1) | (a.hi << 16 | a.lo >> 48) >> (64 - p);
     if (special(a))
         return limit;
     parts x = unpack(a);
     u64 m = x.m.hi | (x.m.lo != 0);
-    int e = x.e - BIAS + bias;
+    int e = x.e - BIAS + bias, lean = leaning(x.sign != 0), tiny = e <= 0;
+    u64 half = 1ULL << (62 - p);
     if (!m)
         return 0;
-    if (e >= top)
-        return limit;
+    if (e == 0 && m >> (63 - p) == (2ULL << p) - 1)
+        tiny = STILL_TINY(1, lean, m & (2 * half - 1), half);
+    if (e >= top) {
+    large:
+        __lasm_flag(OVERFLOW | INEXACT);
+        return limit - (lean < 0);
+    }
     if (e <= 0) {
         int n = 1 - e;
         m = n > 63 ? 1 : m >> n | (m << (64 - n) != 0);
         e = 0;
     }
-    u64 r = m >> (63 - p), half = 1ULL << (62 - p), rest = m & (2 * half - 1);
+    u64 r = m >> (63 - p), rest = m & (2 * half - 1);
     if (e)
         r += ((u64)e << p) - (1ULL << p);
-    return r + (rest > half || (rest == half && r & 1));
+    r += rounds_up(lean, rest, half, r);
+    if (r == limit)
+        goto large;
+    cut(tiny, rest);
+    return r;
 }
 
 double __trunctfdf2(quad a)
@@ -247,13 +275,19 @@ INLINE u64 whole(quad a, int width, int is_signed)
     int e = p.e - BIAS;
     u64 most = ~0ULL >> (64 - width), least = 1ULL << (width - 1);
     u64 high = is_signed ? least - 1 : most, low = is_signed ? least : 0;
-    if (e < 0)
+    if (e < 0) {
+        cut(0, p.m.hi);
         return 0;
-    if (p.sign && !is_signed)
-        return low;
-    if (e >= width - is_signed)
+    }
+    u64 m = e < 64 ? p.m.hi >> (63 - e) : 0;
+    if (p.sign && !is_signed || e >= width - is_signed) {
+        if (!(is_signed && p.sign && e == width - 1 && m == least))
+            __lasm_flag(WRONG);
+        else
+            cut(0, p.m.hi << 1 << e | p.m.lo);
         return p.sign ? low : high;
-    u64 m = p.m.hi >> (63 - e);
+    }
+    cut(0, p.m.hi << 1 << e | p.m.lo);
     return p.sign ? -m : m;
 }
 
@@ -278,11 +312,18 @@ INLINE unsigned __int128 whole128(quad a, int is_signed)
     parts p = unpack(x);
     int e = p.e - BIAS;
     unsigned __int128 least = (unsigned __int128)1 << 127, m = p.m.hi;
-    if (e < 0 || (p.sign && !is_signed))
+    if (e < 0) {
+        cut(0, p.m.hi);
         return 0;
-    if (e >= 128 - is_signed)
-        return p.sign ? least : is_signed ? least - 1 : ~(unsigned __int128)0;
-    m = (m << 64 | p.m.lo) >> (127 - e);
+    }
+    m = m << 64 | p.m.lo;
+    if (p.sign && !is_signed || e >= 128 - is_signed) {
+        if (!(is_signed && p.sign && e == 127 && m == least))
+            __lasm_flag(WRONG);
+        return p.sign ? is_signed ? least : 0 : is_signed ? least - 1 : ~(unsigned __int128)0;
+    }
+    cut(0, (u64)(m << 1 << e >> 64) | (u64)(m << 1 << e));
+    m >>= 127 - e;
     return p.sign ? -m : m;
 }
 __int128 __fixtfti(quad a) { return (__int128)whole128(a, 1); }
@@ -302,6 +343,8 @@ quad __extendxftf2(long double a)
     } u = { a };
     u64 sign = (u64)(u.p.e >> 15) << 63;
     int e = u.p.e & SPECIAL;
+    if (e == SPECIAL && u.p.m << 1 && !(u.p.m << 1 >> 63))
+        __lasm_flag(WRONG);
     if (e == SPECIAL)
         return quad_of(sign | INFINITE | u.p.m << 1 >> 16 | (u.p.m << 1 ? HIDDEN >> 1 : 0), u.p.m << 49);
     return normalize(sign, e ? e : 1, (pair) { u.p.m, 0 });
@@ -314,18 +357,23 @@ long double __trunctfxf2(quad a)
         extended p;
         long double x;
     } r = { { 0, sign } };
+    if (signals(x))
+        __lasm_flag(WRONG);
     if (special(x)) {
         r.p.e |= SPECIAL;
         r.p.m = TOP | (not_a_number(x) ? TOP >> 1 | x.hi << 16 >> 1 | x.lo >> 49 : 0);
         return r.x;
     }
     parts p = unpack(x);
+    int lean = leaning(sign), tiny = p.e <= 0;
+    if (p.e == 0 && p.m.hi == ~0ULL)
+        tiny = STILL_TINY(1, lean, p.m.lo, TOP);
     if (p.e <= 0) {
         p.m = shr_sticky(p.m, 1 - p.e > 128 ? 128 : 1 - p.e);
         p.e = 0;
     }
     u64 m = p.m.hi;
-    if (p.m.lo > TOP || (p.m.lo == TOP && m & 1)) {
+    if (rounds_up(lean, p.m.lo, TOP, m)) {
         if (!++m) {
             m = TOP;
             p.e++;
@@ -335,8 +383,11 @@ long double __trunctfxf2(quad a)
     if (!p.e && m >> 63)
         p.e = 1;
     if (p.e >= SPECIAL) {
-        p.e = SPECIAL;
-        m = TOP;
+        __lasm_flag(OVERFLOW | INEXACT);
+        p.e = SPECIAL - (lean < 0);
+        m = lean < 0 ? ~0ULL : TOP;
+    } else {
+        cut(tiny, p.m.lo);
     }
     r.p.e |= p.e;
     r.p.m = m;
@@ -389,7 +440,7 @@ long double sqrtl(long double a)
     if (is_zero(x) || x.hi == INFINITE)
         return a;
     if (x.hi & TOP)
-        return INVALID;
+        return invalid();
     parts p = unpack(x);
     int e = p.e - BIAS;
     // The square root's 114 bits and a last one for what is left, a bit at a time.

@@ -1,4 +1,6 @@
-use super::END_OF_TEXT;
+use lasm_asm::prelude::{ROUNDS, uses_fenv};
+
+use super::{END_OF_TEXT, touches_fcsr};
 use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) const PRELUDE: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
@@ -8,13 +10,17 @@ pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Ve
         Some(abi) => abi == crate::FloatAbi::Double,
         None => items.iter().any(uses_float_registers),
     };
+    let rounds = (items.iter())
+        .any(|item| touches_fcsr(item) || referenced_symbols(item).iter().any(|s| uses_fenv(s)));
+    let mut suffixes = Vec::from_iter(rounds.then_some(ROUNDS));
+    suffixes.extend((!hard_float).then_some(".ilp32"));
     let end = Instruction {
         mnemonic: END_OF_TEXT.into(),
         operands: Vec::new(),
     };
     lasm_asm::prelude::link(
         items,
-        lasm_asm::prelude::finder(PRELUDE, (!hard_float).then_some(".ilp32"), parsed),
+        lasm_asm::prelude::finder(PRELUDE, suffixes, parsed),
         referenced_symbols,
         end,
     )

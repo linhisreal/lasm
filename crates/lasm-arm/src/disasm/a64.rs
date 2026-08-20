@@ -187,6 +187,16 @@ fn branch(code: u32) -> Option<String> {
     }
     let away = sign(bits(code, 0, 26), 26) * 4;
     let n = reg(bits(code, 5, 5), true);
+    let key = if bits(code, 10, 1) == 1 { 'b' } else { 'a' };
+    let with = base(bits(code, 0, 5), true);
+    match code & 0xFFFF_F800 {
+        0xD65F_0800 => return Some(format!("reta{key}")),
+        0xD61F_0800 => return Some(format!("bra{key}z {n}")),
+        0xD63F_0800 => return Some(format!("blra{key}z {n}")),
+        0xD71F_0800 => return Some(format!("bra{key} {n}, {with}")),
+        0xD73F_0800 => return Some(format!("blra{key} {n}, {with}")),
+        _ => {}
+    }
     match (code >> 26, code & 0xFFFF_FC1F) {
         (5, _) => Some(format!("b .{away:+}")),
         (0x25, _) => Some(format!("bl .{away:+}")),
@@ -241,6 +251,19 @@ fn register(code: u32, wide: bool) -> Option<String> {
             let name = names[op & 2 | bits(code, 10, 1) as usize];
             format!("{name} {rd}, {rn}, {rm}, {}", cond?)
         }
+        0xD6 if op == 2 && m == 1 && wide => {
+            let key = ["ia", "ib", "da", "db"][by as usize % 4];
+            match by {
+                0..=3 => format!("pac{key} {rd}, {}", base(n, true)),
+                4..=7 => format!("aut{key} {rd}, {}", base(n, true)),
+                8..=11 => format!("pac{}z{} {rd}", &key[..1], &key[1..]),
+                12..=15 => format!("aut{}z{} {rd}", &key[..1], &key[1..]),
+                16 => format!("xpaci {rd}"),
+                17 => format!("xpacd {rd}"),
+                _ => return None,
+            }
+        }
+        0xD6 if op == 0 && by == 12 && wide => format!("pacga {rd}, {rn}, {}", base(m, true)),
         0xD6 if op == 2 => {
             let names = [
                 "rbit", "rev16", "rev32", "rev", "clz", "cls", "ctz", "cnt", "abs",
@@ -335,6 +358,9 @@ fn single(code: u32) -> Option<String> {
     if bits(code, 24, 1) == 0 && bits(code, 21, 1) == 1 && bits(code, 10, 2) == 0 {
         return atomic(code, &n);
     }
+    if code & 0xFF20_0400 == 0xF820_0400 {
+        return Some(checked(code, &n));
+    }
     let (load, rest, t) = accessed(code)?;
     let name = |mode: &str| format!("{}{mode}{rest} {t}", if load { "ld" } else { "st" });
     if bits(code, 24, 1) == 1 {
@@ -394,6 +420,17 @@ fn pair(code: u32) -> Option<String> {
         3 => format!("{name} {t}, {u}, [{n}, #{by}]!"),
         _ => format!("{name} {t}, {u}, [{n}, #{by}]"),
     })
+}
+
+/// `ldraa` and `ldrab`.
+fn checked(code: u32, n: &str) -> String {
+    let key = if bits(code, 23, 1) == 1 { 'b' } else { 'a' };
+    let by = sign(bits(code, 22, 1) << 9 | bits(code, 12, 9), 10) * 8;
+    let after = if bits(code, 11, 1) == 1 { "!" } else { "" };
+    format!(
+        "ldra{key} {}, [{n}, #{by}]{after}",
+        reg(bits(code, 0, 5), true)
+    )
 }
 
 /// The LSE atomics.

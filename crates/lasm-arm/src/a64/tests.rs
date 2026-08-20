@@ -924,7 +924,6 @@ fn extensions_report_operands_that_do_not_fit() {
         ("fcmla v0.4s, v1.4s, v2.s[2], #90", "past the register"),
         ("sdot v0.4s, v1.16b, v2.4b[4]", "past the register"),
         ("sm3tt1a v0.4s, v1.4s, v2.4s", "lane"),
-        ("pacga x0, x1, x2", "not supported"),
     ] {
         let error = run(&format!("main: {src}\n ret\n")).unwrap_err();
         assert!(error.contains(at), "{src}: {error}");
@@ -932,8 +931,30 @@ fn extensions_report_operands_that_do_not_fit() {
 }
 
 #[test]
-fn signed_pointers_are_plain_ones() {
-    let src = "main:\n    str x30, [sp, #-16]!\n    adr x1, f\n    pacia x1, sp\n    mov x9, #3\n\
-               \x20   blraa x1, x9\n    ldr x30, [sp], #16\n    retaa\nf:  mov w0, #7\n    ret\n";
-    assert_eq!(run(src).unwrap().exit, 7);
+fn pointers_with_a_wrong_signature_trap() {
+    let run = |body: &str| {
+        run(&format!(
+            "main:\n    adr x1, f\n    mov x9, #3\n    mov x20, x30\n{body}\n    mov x30, x20\n    ret\n\
+             f:\n    mov w0, #7\n    ret\n"
+        ))
+    };
+    assert_eq!(run("pacia x1, x9\n blraa x1, x9").unwrap().exit, 7);
+    for (body, at) in [
+        (
+            "pacia x1, sp\n blraa x1, x9",
+            "`blraa` found a wrong signature on the pointer in x1",
+        ),
+        ("pacia x1, x9\n blrab x1, x9", "in x1"),
+        ("blraaz x1", "in x1"),
+        (
+            "retaa",
+            "`retaa` found a wrong signature on the pointer in x30",
+        ),
+        ("paciasp\n eor x30, x30, #4\n autiasp", "in x30"),
+        ("pacda x1, x9\n autda x1, x20", "in x1"),
+        ("pacda x1, x9\n ldraa x0, [x1]", "in x1"),
+    ] {
+        let error = run(body).unwrap_err();
+        assert!(error.contains(at), "{body}: {error}");
+    }
 }

@@ -152,7 +152,8 @@ pub fn lower(
     let interworks = isa == Isa::A32
         && (items[..user.min(items.len())].iter())
             .any(|i| crate::a32::sets_thumb(&i.kind) == Some(true));
-    let tracks = status::tracks(items);
+    // Code the program writes may ask what earlier instructions raised.
+    let tracks = plan.rewrites || status::tracks(items);
     let tagged = isa == Isa::A64 && tags::uses(items);
     let (sees_ge, sees_q) = match isa {
         Isa::A32 if plan.rewrites => (true, true),
@@ -257,6 +258,8 @@ pub fn lower(
                     lowerer.sees_ge = sees_ge;
                     lowerer.sees_q = sees_q;
                     lowerer.next = pc + bytes;
+                    lowerer.pool = (image.as_ref().filter(|_| plan.rewrites))
+                        .and_then(|image| image.pool(index));
                     // The data after such a call starts at `lr`, with the Thumb bit as on hardware.
                     let odd = thumb && (plan.rewrites || plan.inline_data.contains(&index));
                     lowerer.link = lowerer.next | u32::from(odd);

@@ -32,7 +32,11 @@ pub(super) fn encode(d: &Decoded, ops: &[Operand], at: &At) -> Option<u32> {
             } => (r(base), *n),
             label => {
                 let ahead = if at.thumb { 4 } else { 8 };
-                (15, at.address(label)? - ((at.pc as i64 + ahead) & !3))
+                let target = match label {
+                    Operand::Literal(_) => at.pool?.into(),
+                    _ => at.address(label)?,
+                };
+                (15, target - ((at.pc as i64 + ahead) & !3))
             }
         };
         let up = u32::from(by >= 0) << 23;

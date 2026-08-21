@@ -8,6 +8,7 @@ mod a64;
 mod extension;
 mod image;
 mod neon;
+pub(crate) use neon::constant_move;
 mod simd;
 mod thumb;
 mod vfp;
@@ -50,6 +51,11 @@ impl At<'_> {
 pub(crate) fn encode(i: &Instruction, isa: Isa, at: &At) -> Option<Vec<u8>> {
     if isa == Isa::A64 {
         return Some(a64::encode(i, at)?.to_le_bytes().to_vec());
+    }
+    if at.pool.is_none()
+        && let Some(mov) = neon::constant_move(i)
+    {
+        return encode(&mov, isa, at);
     }
     if !at.thumb {
         return Some(a32::encode(i, at)?.to_le_bytes().to_vec());

@@ -511,8 +511,7 @@ impl Lowerer<'_> {
         };
         if let (true, Some(Operand::Literal(value))) = (load, ops.get(1)) {
             self.count(ops, &[2])?;
-            let value = self.literal(value)?;
-            let words = self.imm(value, v.bytes() == 8);
+            let words = self.pooled(value, v.bytes() == 8)?;
             self.write_vector(v, &words);
             return Ok(());
         }

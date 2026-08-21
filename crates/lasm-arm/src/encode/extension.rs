@@ -76,6 +76,9 @@ const GENERAL: Table = &[
     ("xpaci", 0xDAC1_43E0),
     ("xpacd", 0xDAC1_47E0),
     ("pacga", 0x9AC0_3000),
+    ("subp", 0x9AC0_0000),
+    ("subps", 0xBAC0_0000),
+    ("gmi", 0x9AC0_1400),
     ("smax", 0x1AC0_6000),
     ("umax", 0x1AC0_6400),
     ("smin", 0x1AC0_6800),
@@ -186,6 +189,7 @@ pub(super) fn general(name: &str, ops: &[Operand]) -> Option<u32> {
         let base = match kind {
             copy::Kind::CopyForward => 0x1900_0400 | stage << 22 | hint << 12,
             copy::Kind::Copy => 0x1D00_0400 | stage << 22 | hint << 12,
+            copy::Kind::SetTag => 0x1DC0_0400 | (stage << 2 | hint) << 12,
             copy::Kind::Set => 0x19C0_0400 | (stage << 2 | hint) << 12,
         };
         return Some(base | x(from) << 16 | x(size) << 5 | x(to));
@@ -217,6 +221,9 @@ pub(super) fn general(name: &str, ops: &[Operand]) -> Option<u32> {
             let Reg(g) = o else { return None };
             Some(code | x(g) << at)
         });
+    }
+    if let Some(code) = tags(name, ops) {
+        return Some(code);
     }
     match (name, ops) {
         ("rmif", [Reg(n), Imm(by), Imm(mask)]) => {
@@ -276,4 +283,48 @@ pub(super) fn general(name: &str, ops: &[Operand]) -> Option<u32> {
             Some(0xDAC1_0000 | u32::from(zero) << 13 | (op | key) << 10 | n << 5 | x(d))
         }
     }
+}
+
+/// The instructions that make and store memory tags.
+fn tags(name: &str, ops: &[Operand]) -> Option<u32> {
+    if let ("irg", [Reg(d), Reg(n), rest @ ..]) = (name, ops) {
+        let left_out = match rest {
+            [Reg(m)] => x(m),
+            _ => 31,
+        };
+        return Some(0x9AC0_1000 | left_out << 16 | x(n) << 5 | x(d));
+    }
+    if let ("cmpp", [Reg(n), Reg(m)]) = (name, ops) {
+        return Some(0xBAC0_001F | x(m) << 16 | x(n) << 5);
+    }
+    if let ("addg" | "subg", [Reg(d), Reg(n), Imm(by), Imm(tag)]) = (name, ops) {
+        let down = u32::from(name == "subg") << 30;
+        let by = unsigned(by >> 4, 6)? << 16 | unsigned(*tag, 4)? << 10;
+        return Some(0x9180_0000 | down | by | x(n) << 5 | x(d));
+    }
+    let at = usize::from(name == "stgp") + 1;
+    let (Some(Reg(t)), Some(Mem { base, offset, pre })) = (ops.first(), ops.get(at)) else {
+        return None;
+    };
+    let Offset::Imm(by) = offset else { return None };
+    let (mode, by) = match ops.get(at + 1) {
+        Some(Imm(after)) => (1, *after),
+        _ if *pre => (3, *by),
+        _ => (2, *by),
+    };
+    let place = x(base) << 5 | x(t);
+    if name == "stgp" {
+        let Reg(u) = &ops[1] else { return None };
+        return Some(0x6800_0000 | mode << 23 | signed(by >> 4, 7)? << 15 | x(u) << 10 | place);
+    }
+    let by = signed(by >> 4, 9)? << 12;
+    let code = match name {
+        "ldg" => return Some(0xD960_0000 | by | place),
+        "stg" => 0xD920_0000,
+        "stzg" => 0xD960_0000,
+        "st2g" => 0xD9A0_0000,
+        "stz2g" => 0xD9E0_0000,
+        _ => return None,
+    };
+    Some(code | mode << 10 | by | place)
 }

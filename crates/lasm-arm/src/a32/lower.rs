@@ -337,7 +337,7 @@ impl Lowerer<'_> {
                     Some(Operand::Imm(n)) => format!(" #{n:#x}"),
                     _ => String::new(),
                 };
-                self.push(Op::Trap(format!("lasm: `{}{code}` reached", d.base)));
+                self.push(Op::Trap(format!("`{}{code}` reached", d.base)));
                 Ok(None)
             }
             b if super::extension::BASES.contains(&b) => {

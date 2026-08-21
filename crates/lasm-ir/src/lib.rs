@@ -4,12 +4,14 @@ mod op;
 pub mod opt;
 mod program;
 mod simd;
+mod tag;
 mod wide;
 
 pub use float::FloatOp;
 pub use op::{BinOp, Block, Cond, Op, Reg, Terminator, Value};
 pub use program::{Access, Program, Rewrites, Slot, SlotKind, Source, source_text};
 pub use simd::SimdOp;
+pub use tag::TagOp;
 pub use wide::WideOp;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

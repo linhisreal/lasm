@@ -8,6 +8,7 @@ local Simd = require("./Simd")
 local Dump = require("./Dump")
 local Memory = require("./Memory")
 local Syscalls = require("./Syscalls")
+local Tags = require("./Tags")
 local Unseen = require("./Unseen")
 
 export type Handler = Syscalls.Handler
@@ -22,6 +23,8 @@ export type Program = {
 	data: string,
 	bssSize: number,
 	rodata: { base: number, size: number }?,
+	-- Whether the program uses memory tags.
+	tags: boolean?,
 	-- For each entry into the code, the bytes a copy has to match to be run as the original.
 	copies: { { entry: number, base: number, size: number } }?,
 	-- For a program that may run code it writes, or change its own.
@@ -233,6 +236,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			syscalls(if ok then line else `syscall {number}`)
 		end
 		else nil
+	local tags = if program.tags then Tags.new(memorySize, at, atStore) else nil
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
 		log = log,
 		stdout = stdout,
@@ -248,6 +252,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 				unseen.protect(addr, size, open)
 			end
 		end,
+		tags = tags,
 		free = program.dataBase + #program.data + program.bssSize,
 		stack = function(): number
 			return regs[setup.sp]
@@ -270,6 +275,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		atStore = atStore,
 		span = span,
 		clock = clock,
+		Tags = tags,
 		position = nil :: (() -> number)?,
 	}
 	local blocks = program.blocks(regs, mem, sys, rt)
@@ -376,6 +382,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			simd = Simd :: any,
 			sys = sys,
 			clock = clock,
+			tags = tags,
 		}, rt)
 	end
 

@@ -1,4 +1,4 @@
-use lasm_ir::{BinOp, Op, Reg, SimdOp, Value, WideOp};
+use lasm_ir::{BinOp, Op, Reg, SimdOp, TagOp, Value, WideOp};
 
 use super::wrap_if;
 use crate::emitter::Emitter;
@@ -297,6 +297,27 @@ impl Emitter {
                     SimdOp::Sm4EKey => "sm4ekey",
                 };
                 self.call(dst, &format!("simd.{name}{bits}"), args)
+            }
+            Op::Tag {
+                op,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.tags = true;
+                let name = match op {
+                    TagOp::Check => "check",
+                    TagOp::Get => "get",
+                    TagOp::Set => "set",
+                    TagOp::Pick => "pick",
+                    TagOp::Step => "step",
+                    TagOp::Masked => "masked",
+                    TagOp::Mask => "mask",
+                };
+                if dst.is_empty() {
+                    let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
+                    return format!("tags.{name}({})", args.join(", "));
+                }
+                self.call(dst, &format!("tags.{name}"), args)
             }
             Op::Clock { ref dst } => {
                 self.uses.clock = true;

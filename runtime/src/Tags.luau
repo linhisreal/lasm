@@ -1,0 +1,144 @@
+--!strict
+-- Memory tags: four bits for every 16 bytes, in memory that was mapped to have them.
+
+local GRANULE = 16
+local PLAIN = 0
+
+export type Tags = {
+	check: (base: number, offset: number, high: number, size: number) -> (),
+	get: (addr: number) -> number,
+	set: (addr: number, tag: number, bytes: number) -> (),
+	pick: (mask: number) -> number,
+	step: (tag: number, by: number) -> number,
+	masked: () -> number,
+	mask: (off: number) -> (),
+	-- Memory from `mmap` or `mprotect`: whether it has tags, and whether it is new.
+	map: (addr: number, size: number, tagged: boolean, fresh: boolean) -> (),
+	-- What `prctl` sets: bit 0 allows tagged addresses, 1-2 turn checks on, 3-18 are the tags `irg`
+	-- may pick.
+	control: (word: number?) -> number,
+}
+
+local Tags = {}
+
+--- `at` and `atStore` turn an address, an offset and a size into the address, or trap.
+function Tags.new(
+	size: number,
+	at: (number, number, number) -> number,
+	atStore: (number, number, number) -> number
+): Tags
+	-- `PLAIN`, or 16 plus the tag.
+	local tags = buffer.create(math.ceil(size / GRANULE))
+	local word, off, left = 0, 0, 0xFFFF
+	local start, noise = 0, 0xACE1
+	local checks = false
+
+	local function step(tag: number, by: number): number
+		if left == 0xFFFF then
+			return 0
+		end
+		local function skip()
+			while bit32.btest(left, bit32.lshift(1, tag)) do
+				tag = (tag + 1) % 16
+			end
+		end
+		if by == 0 then
+			skip()
+		end
+		for _ = 1, by do
+			tag = (tag + 1) % 16
+			skip()
+		end
+		return tag
+	end
+
+	return {
+		check = function(base, offset, high, bytes)
+			if not checks then
+				return
+			end
+			local addr = (base + offset) % 4294967296
+			if addr + bytes > size then
+				return
+			end
+			local tag = GRANULE + bit32.extract(high, 24, 4)
+			for k = addr // GRANULE, (addr + bytes - 1) // GRANULE do
+				local held = buffer.readu8(tags, k)
+				if held ~= tag and held ~= PLAIN then
+					error(
+						string.format(
+							"lasm: the pointer to 0x%08x has tag %d, but the memory there has tag %d",
+							addr,
+							tag - GRANULE,
+							held - GRANULE
+						),
+						0
+					)
+				end
+			end
+		end,
+		get = function(addr)
+			local held = buffer.readu8(tags, at(addr, 0, 1) // GRANULE)
+			return if held == PLAIN then 0 else held - GRANULE
+		end,
+		set = function(addr, tag, bytes)
+			if bytes == 0 then
+				return
+			elseif addr % GRANULE ~= 0 or bytes % GRANULE ~= 0 then
+				error(string.format("lasm: storing a tag at 0x%08x, not 16-byte aligned", addr), 0)
+			end
+			local first = atStore(addr, 0, bytes) // GRANULE
+			for k = first, first + bytes // GRANULE - 1 do
+				if buffer.readu8(tags, k) ~= PLAIN then
+					buffer.writeu8(tags, k, GRANULE + tag)
+				end
+			end
+		end,
+		pick = function(mask)
+			local by = 0
+			for bit = 0, 3 do
+				local top = bit32.extract(
+					bit32.bxor(
+						noise,
+						bit32.rshift(noise, 2),
+						bit32.rshift(noise, 3),
+						bit32.rshift(noise, 5)
+					),
+					0
+				)
+				noise = noise // 2 + top * 0x8000
+				by += top * 2 ^ bit
+			end
+			local before = left
+			left = bit32.bor(left, mask % 0x10000)
+			start = step(start, by)
+			left = before
+			return start
+		end,
+		step = step,
+		masked = function()
+			return off
+		end,
+		mask = function(value)
+			off = value % 2
+			checks = off == 0 and bit32.extract(word, 1, 2) ~= 0
+		end,
+		map = function(addr, bytes, tagged, fresh)
+			for k = addr // GRANULE, math.ceil((addr + bytes) / GRANULE) - 1 do
+				if fresh or buffer.readu8(tags, k) == PLAIN then
+					buffer.writeu8(tags, k, if tagged then GRANULE else PLAIN)
+				end
+			end
+		end,
+		control = function(value)
+			if value then
+				word = value
+				left = bit32.bxor(bit32.extract(value, 3, 16), 0xFFFF)
+				checks = off == 0 and bit32.extract(word, 1, 2) ~= 0
+			end
+			return word
+		end,
+	}
+end
+
+return Tags

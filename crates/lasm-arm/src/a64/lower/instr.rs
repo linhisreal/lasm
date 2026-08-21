@@ -27,7 +27,7 @@ fn mask(width: u32) -> i64 {
 
 impl Lowerer<'_> {
     pub(crate) fn instr(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Option<Terminator>> {
-        if self.signature(mnemonic, ops)? {
+        if self.signature(mnemonic, ops)? || self.tagging(mnemonic, ops)? {
             return Ok(None);
         }
         let mnemonic = plain(mnemonic);
@@ -120,7 +120,7 @@ impl Lowerer<'_> {
             }
             "ccmp" | "ccmn" => self.cond_compare(mnemonic == "ccmn", ops)?,
             // Memory is always coherent, so there is nothing to clean.
-            "dc" | "ic" if !matches!(ops, [Operand::Sym(op, _), ..] if op == "zva") => {}
+            "dc" | "ic" => {}
             "adr" | "adrp" => {
                 self.count(ops, &[2])?;
                 let d = self.reg(ops, 0)?;
@@ -219,7 +219,7 @@ impl Lowerer<'_> {
                     Some(Operand::Imm(n)) => format!(" #{n:#x}"),
                     _ => String::new(),
                 };
-                self.push(Op::Trap(format!("lasm: `{mnemonic}{code}` reached")));
+                self.push(Op::Trap(format!("`{mnemonic}{code}` reached")));
             }
             _ => return Err(self.error(format!("`{mnemonic}` is not supported yet"))),
         }

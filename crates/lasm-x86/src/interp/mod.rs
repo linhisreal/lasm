@@ -158,7 +158,7 @@ fn test(cond: Cond, a: u32, b: u32) -> bool {
     }
 }
 
-fn addr(m: &Machine, base: u8, offset: i32, size: usize) -> Result<usize, String> {
+fn addr(m: &Machine, base: u16, offset: i32, size: usize) -> Result<usize, String> {
     let a = m.r[base as usize].wrapping_add(offset as u32) as usize;
     if a < DATA_BASE as usize || a + size > MEMORY {
         return Err(format!("memory access at {a:#010x} is out of bounds"));

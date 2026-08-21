@@ -257,7 +257,7 @@ fn named(registers: usize, temps: std::ops::Range<usize>, ops: Vec<Op>) -> Progr
     }
 }
 
-fn word(dst: u8, base: u8, offset: i32, size: u8) -> Op {
+fn word(dst: u16, base: u16, offset: i32, size: u8) -> Op {
     Op::Load {
         dst: Reg(dst),
         base: Reg(base),

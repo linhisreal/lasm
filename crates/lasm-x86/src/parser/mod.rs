@@ -25,7 +25,7 @@ pub struct Instruction {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RegRef {
-    pub slot: u8,
+    pub slot: u16,
     pub size: u8,
     pub high8: bool,
 }

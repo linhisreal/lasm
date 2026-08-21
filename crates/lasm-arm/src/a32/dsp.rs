@@ -9,8 +9,8 @@ use crate::a64::parser::{Gpr, Item, ItemKind, Modifier, Operand, Shift};
 type Result<T> = std::result::Result<T, Diagnostic>;
 
 /// The slots of APSR.GE, as a mask of whole bytes, and of APSR.Q, which are free in A32.
-pub(crate) const GREATER: u8 = 3;
-pub(crate) const STICKY: u8 = 5;
+pub(crate) const GREATER: u16 = 3;
+pub(crate) const STICKY: u16 = 5;
 
 const ONES: Value = Value::Imm(!0);
 

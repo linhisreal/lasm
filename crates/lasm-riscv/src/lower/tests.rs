@@ -282,7 +282,7 @@ fn syscall_lists_abi_registers() {
         Op::Syscall { reads, writes } => Some((reads.clone(), writes.clone())),
         _ => None,
     });
-    let regs = |s: &[u8]| s.iter().map(|&r| Reg(r)).collect::<Vec<_>>();
+    let regs = |s: &[u16]| s.iter().map(|&r| Reg(r)).collect::<Vec<_>>();
     assert_eq!(
         call,
         Some((regs(&[10, 11, 12, 13, 14, 15, 17]), regs(&[10])))
@@ -553,7 +553,7 @@ fn syscalls_read_only_their_arguments() {
             })
             .unwrap()
     };
-    let regs = |r: &[u8]| r.iter().map(|&n| Reg(n)).collect::<Vec<_>>();
+    let regs = |r: &[u16]| r.iter().map(|&n| Reg(n)).collect::<Vec<_>>();
     assert_eq!(
         syscall("li a7, 64\necall"),
         (regs(&[10, 11, 12, 17]), regs(&[10]))

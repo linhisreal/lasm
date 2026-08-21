@@ -81,7 +81,7 @@ impl Ctx<'_> {
 
     pub(crate) fn reg(&self, operands: &[Operand], index: usize) -> Result<Reg, Diagnostic> {
         match operands[index] {
-            Operand::Reg(r) => Ok(Reg(r)),
+            Operand::Reg(r) => Ok(Reg(r.into())),
             _ => Err(self.error_at(index, "expected a register")),
         }
     }
@@ -134,6 +134,6 @@ impl Ctx<'_> {
                 e.col = self.error_at(index, "").col;
                 e
             })?;
-        Ok((Reg(*base), offset as i32))
+        Ok((Reg((*base).into()), offset as i32))
     }
 }

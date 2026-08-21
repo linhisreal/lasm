@@ -12,7 +12,7 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 
 pub(crate) fn word(v: Vreg, w: u8) -> Reg {
     let upper = if v.n & UPPER != 0 { 2 } else { 0 };
-    Reg(VECTORS + 4 * (v.n & !UPPER) + upper + w)
+    Reg(VECTORS + 4 * u16::from(v.n & !UPPER) + upper + u16::from(w))
 }
 
 impl Lowerer<'_> {

@@ -44,21 +44,21 @@ use syscalls::narrow_syscalls;
 // Slot layout. It is fixed from the first phase so that adding SIMD later renumbers nothing.
 /// `x0`–`x30` take two slots each, low word first: `xN` is slots `2N` and `2N + 1`.
 pub(crate) const fn xlo(n: u8) -> Reg {
-    Reg(2 * n)
+    Reg(2 * n as u16)
 }
-pub(crate) const X8: u8 = 16;
-pub(crate) const X30: u8 = 60;
-pub(crate) const SP: u8 = 62;
+pub(crate) const X8: u16 = 16;
+pub(crate) const X30: u16 = 60;
+pub(crate) const SP: u16 = 62;
 /// N, Z, C and V, each 0 or 1.
-pub(crate) const NZCV: u8 = 64;
+pub(crate) const NZCV: u16 = 64;
 /// Copies of a flag producer's operands and result that a later reader in the block compares.
-pub(crate) const SAVED: u8 = 68;
+pub(crate) const SAVED: u16 = 68;
 /// The runtime's float control word, and the exceptions raised so far in its order with QC.
-pub(crate) const FPCR: u8 = 74;
-pub(crate) const FPSR: u8 = 75;
-pub(crate) const VECTORS: u8 = 76;
-pub(crate) const FIRST_TEMP: u8 = VECTORS + 32 * 4;
-pub(crate) const LAST_TEMP: u8 = 255;
+pub(crate) const FPCR: u16 = 74;
+pub(crate) const FPSR: u16 = 75;
+pub(crate) const VECTORS: u16 = 76;
+pub(crate) const FIRST_TEMP: u16 = VECTORS + 32 * 4;
+pub(crate) const LAST_TEMP: u16 = 255;
 
 // The parser reads a name starting with `.` as a directive, so no source can write this.
 pub(crate) const END_OF_TEXT: &str = ".end_of_text";
@@ -427,7 +427,7 @@ pub fn lower(
 /// The registers an instruction may read: all but what one leaves for the next in its block.
 fn state(isa: Isa) -> Vec<Reg> {
     let kept = match isa {
-        Isa::A64 => (0..NZCV).collect::<Vec<u8>>(),
+        Isa::A64 => (0..NZCV).collect::<Vec<u16>>(),
         Isa::A32 => {
             let core = (0..15).map(|n| 2 * n);
             core.chain([

@@ -60,6 +60,17 @@ fn snapshot_branches() {
 }
 
 #[test]
+fn many_blocks_get_a_written_type() {
+    let typed = |blocks: usize| {
+        let program =
+            lasm_riscv::compile(&format!("main:\n{}ret", "beqz a0, main\n".repeat(blocks)));
+        emit(&program.unwrap(), "many.s", &PLAIN).contains("): { [number]: () -> ...number? }\n")
+    };
+    assert!(!typed(100));
+    assert!(typed(2000));
+}
+
+#[test]
 fn snapshot_wide_ops() {
     let (r, imm) = (|n| Value::Reg(Reg(n)), Value::Imm);
     let program = Program {

@@ -36,6 +36,9 @@ pub fn op_count(program: &Program) -> usize {
         .count()
 }
 
+// Luau's type checker gives up on working out the type of a table with more functions than this.
+const INFERRED_BLOCKS: usize = 1500;
+
 /// Renders a program as a Luau module that `Runtime.run` from `runtime/` can execute.
 pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     let arch = match program.arch {
@@ -175,9 +178,15 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         out.push_str(&rewrites_table(program, rewrites, &regions));
     }
     out.push_str(&debug_table(program, source_name, options, &regions));
+    let (open, comma, close) = if program.blocks.len() > INFERRED_BLOCKS {
+        let close = "\n\t): { [number]: () -> ...number? }";
+        ("\n\t\t", ",\n\t\t", close)
+    } else {
+        ("", ", ", ")")
+    };
     let _ = writeln!(
         out,
-        "\tblocks = function({}: {{ [number]: number }}, {}: buffer, {}: () -> boolean, {}: any)",
+        "\tblocks = function({open}{}: {{ [number]: number }}{comma}{}: buffer{comma}{}: () -> boolean{comma}{}: any{close}",
         param("r", uses.regs),
         param("m", uses.mem),
         param("sys", uses.sys),

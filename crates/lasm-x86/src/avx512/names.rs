@@ -215,14 +215,15 @@ fn float(name: &str) -> Option<Lanes> {
         "getmant" | "rndscale" | "reduce" => (op, 1, true, false),
         "range" if !half => (op, 2, true, false),
         "fixupimm" if !half => (op, 3, true, true),
-        "rcp14" | "rsqrt14" if !half => (op, 1, false, false),
+        "rcp14" | "rsqrt14" | "rcp28" | "rsqrt28" if !half => (op, 1, false, false),
+        "exp2" if !half && !scalar => (op, 1, false, false),
         "fmulc" | "fcmulc" if half => (op, 2, false, false),
         "fmaddc" | "fcmaddc" if half => (op, 3, false, true),
         _ => return None,
     };
     let bits = if op.ends_with('c') && half { 32 } else { bits };
     Some(Lanes {
-        f: if f.ends_with("14") {
+        f: if f.ends_with("14") || f.ends_with("28") || f == "exp2" {
             format!("{f}_{bits}")
         } else {
             format!("{f}{bits}")
@@ -293,6 +294,37 @@ pub(crate) fn narrow(name: &str) -> Option<(u8, u8, u32)> {
     };
     let (from, to) = (bits(&kinds[..1]), bits(&kinds[1..]));
     (to > 0 && from > to).then_some((from, to, mode))
+}
+
+/// `v4fmaddps` and its kind run four times, on four registers and four elements of memory. Gives
+/// what they run, and if it is scalar.
+pub(crate) fn four(name: &str) -> Option<(Four, bool)> {
+    Some(match name {
+        "4fmaddps" => (Four::Fused(0), false),
+        "4fnmaddps" => (Four::Fused(1), false),
+        "4fmaddss" => (Four::Fused(0), true),
+        "4fnmaddss" => (Four::Fused(1), true),
+        "p4dpwssd" => (Four::Dot(false), false),
+        "p4dpwssds" => (Four::Dot(true), false),
+        _ => return None,
+    })
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum Four {
+    /// `Fma`'s signs.
+    Fused(u32),
+    /// Whether it saturates.
+    Dot(bool),
+}
+
+/// The gathers and scatters that only fetch: `gatherpf0dps`.
+pub(crate) fn prefetches(name: &str) -> bool {
+    let rest = name
+        .strip_prefix("gatherpf")
+        .or(name.strip_prefix("scatterpf"));
+    let kind = rest.and_then(|r| r.strip_prefix('0').or(r.strip_prefix('1')));
+    matches!(kind, Some("dps" | "dpd" | "qps" | "qpd"))
 }
 
 const OTHERS: &[&str] = &[
@@ -475,6 +507,8 @@ fn known(name: &str) -> bool {
     OTHERS.contains(&name)
         || lanes(name).is_some()
         || narrow(name).is_some()
+        || four(name).is_some()
+        || prefetches(name)
         || fused_half(name).is_some()
         || (int_compare(name).is_some() && entry(name).is_none())
         || (name.ends_with('h') && float_compare(name).is_some())

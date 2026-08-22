@@ -88,9 +88,8 @@ fn rounding(name: &str, scalar: bool) -> Rounding {
         "add" | "sub" | "mul" | "div" | "sqrt" if halves => Rounding::Full,
         "scalef" | "fmulc" | "fcmulc" | "fmaddc" | "fcmaddc" => Rounding::Full,
         "min" | "max" if halves => Rounding::Quiet,
-        "getexp" | "getmant" | "rndscale" | "reduce" | "range" | "fixupimm" | "comi" | "ucomi" => {
-            Rounding::Quiet
-        }
+        "rcp28" | "rsqrt28" | "exp2" | "getexp" | "getmant" | "rndscale" | "reduce" | "range"
+        | "fixupimm" | "comi" | "ucomi" => Rounding::Quiet,
         _ if fused(name).is_some() || names::fused_half(name).is_some() => Rounding::Full,
         _ if names::float_compare(name).is_some() => Rounding::Quiet,
         _ if name.starts_with("cvtt") => Rounding::Quiet,
@@ -219,6 +218,10 @@ impl Lowerer<'_> {
             _ => None,
         });
         let widest = (sizes.max()).unwrap_or(named.unwrap_or(16));
+        let only_zmm = ["rcp28p", "rsqrt28p", "exp2p"];
+        if only_zmm.iter().any(|start| name.starts_with(start)) && widest != 64 {
+            return Err(self.error(format!("`v{name}` only takes zmm registers")));
+        }
         if decor.sae {
             let allowed = rounding(name, scalar);
             let short = |op: &Operand| matches!(op, Operand::Reg(r) if r.size == 4);

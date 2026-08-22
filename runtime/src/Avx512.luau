@@ -2,6 +2,7 @@
 -- The AVX-512 operations generated code doesn't do inline. State is only in the caller's words:
 -- vectors come as 32-bit words, low first, and masks as two words.
 local Avx512Float = require("./Avx512Float")
+local Float = require("./Float")
 local Int64 = require("./Int64")
 
 type Lane = Avx512Float.Lane
@@ -695,6 +696,52 @@ local function new(
 				f(i, address(blo, bhi, scale, ilo, ihi, pc))
 			end
 		end
+	end
+
+	--- Four turns on `n` lanes, each with the next register and the next of four elements of
+	--- memory. The words are the sum, then the four registers. `own` is the register that is also
+	--- the sum, if one is, for the integer kinds, whose turns see it change. Kind 0 is a fused
+	--- multiply-add, 1 a dot product of halves and 2 one that saturates.
+	function unit.four(
+		kind: number,
+		n: number,
+		k: number,
+		neg: number,
+		word: number,
+		own: number,
+		m0: number,
+		m1: number,
+		m2: number,
+		m3: number,
+		...: number
+	): ...number
+		local t = { ... }
+		local by = { m0, m1, m2, m3 }
+		local out = table.move(t, 1, n, 1, table.create(n + 1, 0))
+		local w = if word == 0 then nil else word
+		local flags = 0
+		for turn, b in by do
+			local low, high = signed(b % 65536, 16), signed(b // 65536, 16)
+			for i = 1, n do
+				if not bitOf(k, 0, i - 1) then
+					continue
+				end
+				local a = if turn == own then out[i] else t[turn * n + i]
+				if kind == 0 then
+					local r, raised = Float.fma32(a, b, out[i], neg, w)
+					out[i], flags = r, bor(flags, raised)
+				else
+					local dot = signed(a % 65536, 16) * low + signed(a // 65536, 16) * high
+					local sum = signed(out[i], 32) + dot
+					if kind == 2 then
+						sum = math.clamp(sum, -TWO_31, TWO_31 - 1)
+					end
+					out[i] = sum % TWO_32
+				end
+			end
+		end
+		out[n + 1] = flags
+		return table.unpack(out, 1, n + 1)
 	end
 
 	--- The sources are the indexes, then the destination's old elements.

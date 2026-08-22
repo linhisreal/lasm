@@ -36,6 +36,12 @@ On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; t
 | | 87 | 10 | `unlink` | path |
 | 276, and 38 on AArch64 | 264, 316 | 329, 382 | `renameat`, `renameat2` | folder, path, new folder, new path |
 | | 82 | 38 | `rename` | path, new path |
+| 37 | 265 | 330 | `linkat` | folder, path, new folder, new path, flags (0x400 follows a symbolic link) |
+| | 86 | 9 | `link` | path, new path |
+| 36 | 266 | 331 | `symlinkat` | the path to put in the link, folder, path |
+| | 88 | 83 | `symlink` | the path to put in the link, path |
+| 78 | 267 | 332 | `readlinkat` | folder, path, buffer, length |
+| | 89 | 85 | `readlink` | path, buffer, length |
 | 34 | 258 | 323 | `mkdirat` | folder, path, mode |
 | 61 | 217 | 217 | `getdents64` | folder, buffer, length; entries come in the order of their names |
 | 291 | 332 | 397 | `statx` | folder, path, flags, mask (ignored), buffer |

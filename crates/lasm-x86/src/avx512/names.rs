@@ -328,6 +328,10 @@ pub(crate) fn prefetches(name: &str) -> bool {
 }
 
 const OTHERS: &[&str] = &[
+    "movrsb",
+    "movrsw",
+    "movrsd",
+    "movrsq",
     "pandd",
     "pandq",
     "pandnd",

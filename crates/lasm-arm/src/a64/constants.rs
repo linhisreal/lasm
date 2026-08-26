@@ -267,14 +267,24 @@ fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) -> bool {
         marks.push(mark);
     }
     // What is the same in two layouts with every section and Thumb instruction moved is a number.
-    let addresses = [("nop", 0), ("nop.w", 4096)].map(|(nop, moved)| {
+    let addresses = [("", 0), (".w", 4096)].map(|(wide, moved)| {
         let filled = |line: &Line| {
-            if line.is_instruction() {
-                return vec![word(Tok::Ident(nop.into()))];
+            // A load of a literal adds it to the next pool.
+            if line.is_instruction() && !line.body().iter().any(|t| t.tok == Tok::Equals) {
+                return vec![word(Tok::Ident(format!("nop{wide}")))];
             }
             let mut line = Line::new(line.tokens.clone());
             line.fill(values);
-            line.body()[..line.body().len() - 1].to_vec()
+            let mut body = line.body()[..line.body().len() - 1].to_vec();
+            if line.is_instruction()
+                && isa == Isa::A32
+                && let Tok::Ident(name) = &mut body[0].tok
+                && name.starts_with("ldr")
+                && !name.contains('.')
+            {
+                name.push_str(wide);
+            }
+            body
         };
         addresses(lines, &marks, &filled, moved, isa)
     });

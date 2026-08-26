@@ -116,6 +116,7 @@ fn looped_lines_stay_within_100_columns() {
             data: Vec::new(),
             bss_size: 0,
             rodata: 0..0,
+            protects: false,
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),

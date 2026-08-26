@@ -56,9 +56,9 @@ On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; t
 | 93 (and 94 on AArch64) | 60, 231 | 1, 248 | `exit` | code |
 | 214 | 12 | 45 | `brk` | the new end of the heap, or 0 to ask; the heap starts after .bss |
 | 222 | 9 | 192 | `mmap` | address, length, ignored, flags; anonymous memory only, in whole pages |
-| 215 | 11 | 91 | `munmap` | address, length; the pages are handed out again |
+| 215 | 11 | 91 | `munmap` | address, length; the pages are handed out again, and using them before that stops the program |
 | 216 | 25 | 163 | `mremap` | address, old length, new length, flags (`MREMAP_MAYMOVE`, `MREMAP_FIXED` and `MREMAP_DONTUNMAP`), new address |
-| 226 | 10 | 125 | `mprotect` | sets whether `.text` may be written, in programs with `rewrites`; returns 0 |
+| 226 | 10 | 125 | `mprotect` | address, length, protection: with `PROT_NONE` any use of the pages stops the program, without `PROT_WRITE` any store does (`mmap` takes the same); on ARM also whether `.text` may be written, in programs with `rewrites` |
 | 167 on AArch64 | | | `prctl` | 50, 51, 63 and 64 set and read the SVE and SME vector lengths, which stay as built: a shorter one stops the program. 55 and 56 are the tagged address mode, in programs that use memory tags. Others return EINVAL |
 | 167 on RISC-V | | | `prctl` | 74, 75 and 76 read, set and lock the shadow stack (64 KiB), 80 and 81 read and set landing pads, with Linux's arguments. Others return EINVAL. The program has to name the number 167 |
 | 453 on RISC-V | | | `map_shadow_stack` | address, length, flags (1 stores a token at the top). The program has to name `prctl`'s number too |
@@ -71,6 +71,6 @@ On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; t
 | 0x1003 | 0x1003 | 0x1003 | `setnum` | handle, name pointer, name length, f64 pointer |
 | 0x1004 | 0x1004 | 0x1004 | `setvec3` | handle, name pointer, name length, pointer to three f64s |
 
-The memory calls share what lies between .bss and 64 KiB below the stack pointer. The heap grows up from the start, and mappings go in the upper half first. New memory is zero. Nothing stops a program from using memory it never asked for, or gave back.
+The memory calls share what lies between .bss and 64 KiB below the stack pointer. The heap grows up from the start, and mappings go in the upper half first. New memory is zero. Memory it gave back, or limited with `mprotect`, stops the program when used against that; a call that reads such memory gives EFAULT. After that, accesses above the first such page take a slower check. Nothing stops a program from using memory it never asked for.
 
 Paths start from `game`, e.g. `Workspace.LasmPart`.

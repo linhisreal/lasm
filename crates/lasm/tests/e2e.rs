@@ -578,6 +578,71 @@ fn trap_after_a_branch_keeps_output_and_names_the_merged_block() {
 }
 
 #[test]
+fn memory_a_program_limits_traps() {
+    let dir = std::env::temp_dir().join(format!("lasm-e2e-limits-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let programs = [
+        (
+            "x86-64",
+            "main:\n    mov $9, %eax\n    xor %edi, %edi\n    mov $8192, %esi\n    mov $3, %edx\n    mov $0x22, %r10d\n    mov $-1, %r8\n    xor %r9d, %r9d\n    syscall\n    mov %rax, %rbx\n    mov $NUM, %eax\n    mov %rbx, %rdi\n    mov $4096, %esi\n    mov $PROT, %edx\n    syscall\n    mov (%rbx), %ecx\n    movb $1, 4(%rbx)\n    ret\n",
+            "10",
+            "11",
+        ),
+        (
+            "riscv",
+            "main:\n    li a7, 222\n    li a0, 0\n    li a1, 8192\n    li a2, 3\n    li a3, 0x22\n    li a4, -1\n    li a5, 0\n    ecall\n    mv s0, a0\n    li a7, NUM\n    li a1, 4096\n    li a2, PROT\n    ecall\n    lw t0, 0(s0)\n    sb t0, 4(s0)\n    ret\n",
+            "226",
+            "215",
+        ),
+        (
+            "aarch64",
+            "main:\n    mov x8, #222\n    mov x0, #0\n    mov x1, #8192\n    mov x2, #3\n    mov x3, #0x22\n    mov x4, #-1\n    mov x5, #0\n    svc #0\n    mov x19, x0\n    mov x8, #NUM\n    mov x1, #4096\n    mov x2, #PROT\n    svc #0\n    ldr w1, [x19]\n    strb w1, [x19, #4]\n    ret\n",
+            "226",
+            "215",
+        ),
+        (
+            "armv7",
+            "main:\n    mov r7, #192\n    mov r0, #0\n    mov r1, #8192\n    mov r2, #3\n    mov r3, #0x22\n    mvn r4, #0\n    mov r5, #0\n    svc #0\n    mov r8, r0\n    mov r7, #NUM\n    mov r1, #4096\n    mov r2, #PROT\n    svc #0\n    ldr r1, [r8]\n    strb r1, [r8, #4]\n    bx lr\n",
+            "125",
+            "91",
+        ),
+    ];
+    for (arch, source, protect, unmap) in programs {
+        for (call, prot, flag, want) in [
+            (protect, "1", "", "1-byte write"),
+            (protect, "1", "--no-opt", "in memory it made read-only"),
+            (protect, "0", "", "in memory with PROT_NONE"),
+            (unmap, "0", "--debug", "in memory it gave back"),
+        ] {
+            let input = dir.join("limits.s");
+            fs::write(&input, source.replace("NUM", call).replace("PROT", prot)).unwrap();
+            let output = dir.join("limits.luau");
+            let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+                .arg("build")
+                .arg(&input)
+                .args(["--arch", arch, "-o"])
+                .arg(&output)
+                .args((!flag.is_empty()).then_some(flag))
+                .output()
+                .unwrap();
+            assert!(
+                built.status.success(),
+                "{}",
+                String::from_utf8_lossy(&built.stderr)
+            );
+            let ran = Command::new("lune")
+                .args(["run", "runtime/tests/run-program"])
+                .arg(&output)
+                .current_dir(root())
+                .output()
+                .unwrap();
+            let err = String::from_utf8_lossy(&ran.stderr);
+            assert!(err.contains(want), "{arch} {call} {prot}: {err}");
+        }
+    }
+}
+
+#[test]
 fn store_to_rodata_traps_in_both_modes() {
     let dir = std::env::temp_dir().join(format!("lasm-e2e-rodata-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();

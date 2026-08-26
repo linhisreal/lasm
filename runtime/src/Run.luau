@@ -6,6 +6,7 @@ local Float = require("./Float")
 local Guards = require("./Guards")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
+local Rights = require("./Rights")
 local RiscvFloat = require("./RiscvFloat")
 local ArmFloat = require("./ArmFloat")
 local Simd = require("./Simd")
@@ -31,6 +32,8 @@ export type Program = {
 	data: string,
 	bssSize: number,
 	rodata: { base: number, size: number }?,
+	-- Set if it may make memory read-only, so its stores are checked for that.
+	protects: boolean?,
 	-- The bytes of an SVE vector if they aren't 16, or of a RISC-V one if there are any.
 	-- 64 in x86-64 programs with AVX-512.
 	vector: number?,
@@ -215,17 +218,35 @@ local function run(program: Program, options: RunOptions?): RunResult
 	local fault: Dump.Trap? = nil
 	local rodata = program.rodata
 	local tracking = program.debug ~= nil and (program.debug :: Dump.Debug).build == "debug"
-	-- With .rodata, and in debug builds, stores go through atStore, so at only loads.
-	local loads = if rodata or tracking then false else nil
-	local function outside(addr: number, size: number, store: boolean?): never
-		local message = string.format("lasm: memory access at 0x%08x is out of bounds", addr)
-		local kind = if addr < lowest then "belowData" else "outOfBounds"
+	-- Then stores go through atStore, so at only loads.
+	local loads = if rodata or tracking or program.protects then false else nil
+	-- Where the slower check of each page starts: at the first that doesn't allow everything.
+	local limit = memorySize
+	local rights = Rights.new(memorySize, rodata, function(addr)
+		limit = addr or memorySize
+	end)
+	local function stop(kind: Dump.Kind, addr: number, size: number, store: boolean?, text: string)
+		local message = string.format(text, addr)
 		fault = { kind = kind, addr = addr, size = size, store = store, message = message }
 		error(message, 0)
 	end
+	local function outside(addr: number, size: number, store: boolean?)
+		if addr < lowest or addr + size > memorySize then
+			local kind: Dump.Kind = if addr < lowest then "belowData" else "outOfBounds"
+			stop(kind, addr, size, store, "lasm: memory access at 0x%08x is out of bounds")
+		end
+		local right = rights.stops(addr, size, store == true)
+		if right == "gone" then
+			stop("unmapped", addr, size, store, "lasm: use of unmapped memory at 0x%08x")
+		elseif right == "none" then
+			stop("noAccess", addr, size, store, "lasm: use of PROT_NONE memory at 0x%08x")
+		elseif right then
+			stop("protected", addr, size, store, "lasm: write to read-only memory at 0x%08x")
+		end
+	end
 	local function at(base: number, offset: number, size: number): number
 		local addr = (base + offset) % 4294967296
-		if addr < lowest or addr + size > memorySize then
+		if addr < lowest or addr + size > limit then
 			outside(addr, size, loads)
 		end
 		return addr
@@ -233,28 +254,27 @@ local function run(program: Program, options: RunOptions?): RunResult
 	-- Codegen checks a block's accesses off one base at once and repeats the exact checks only on failure.
 	local function span(base: number, offset: number, size: number): boolean
 		local addr = (base + offset) % 4294967296
-		return addr >= lowest and addr + size <= memorySize
+		return addr >= lowest
+			and (
+				addr + size <= limit
+				or addr + size <= memorySize and not rights.stops(addr, size, false)
+			)
 	end
 	local unseen: Unseen.Unseen? = nil
-	local atStore = at
-	if rodata or tracking then
-		local first = if rodata then rodata.base else 0
-		local past = if rodata then rodata.base + rodata.size else 0
-		atStore = function(base: number, offset: number, size: number): number
-			local addr = (base + offset) % 4294967296
-			if addr < lowest or addr + size > memorySize then
-				outside(addr, size, true)
-			elseif addr < past and addr + size > first then
-				if unseen and unseen.store(addr, size) then
-					return addr
-				end
-				local message = string.format("lasm: write to read-only memory at 0x%08x", addr)
-				fault =
-					{ kind = "readOnly", addr = addr, size = size, store = true, message = message }
-				error(message, 0)
-			end
-			return addr
+	local first = if rodata then rodata.base else 0
+	local past = if rodata then rodata.base + rodata.size else 0
+	local function atStore(base: number, offset: number, size: number): number
+		local addr = (base + offset) % 4294967296
+		if addr < lowest or addr + size > limit then
+			outside(addr, size, true)
 		end
+		if addr < past and addr + size > first then
+			if unseen and unseen.store(addr, size) then
+				return addr
+			end
+			stop("readOnly", addr, size, true, "lasm: write to read-only memory at 0x%08x")
+		end
+		return addr
 	end
 	local exitCode: number? = nil
 	local pc = program.entry
@@ -279,10 +299,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		function atStore(base: number, offset: number, size: number): number
 			local addr = plain(base, offset, size)
 			if guards.owns(addr, size) then
-				local message = string.format("lasm: write to read-only memory at 0x%08x", addr)
-				fault =
-					{ kind = "readOnly", addr = addr, size = size, store = true, message = message }
-				error(message, 0)
+				stop("readOnly", addr, size, true, "lasm: write to read-only memory at 0x%08x")
 			end
 			return addr
 		end
@@ -303,6 +320,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 				unseen.protect(addr, size, open)
 			end
 		end,
+		rights = rights,
 		tags = tags,
 		guards = guards,
 		vector = program.vector,

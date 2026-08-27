@@ -79,6 +79,30 @@ pub enum Op {
         offset: i32,
         size: u8,
     },
+    /// A load that happens only where `when` isn't zero, and gives 0 otherwise.
+    LoadIf {
+        when: Value,
+        dst: Reg,
+        base: Reg,
+        offset: i32,
+        size: u8,
+        signed: bool,
+    },
+    /// A store that happens only where `when` isn't zero.
+    StoreIf {
+        when: Value,
+        src: Value,
+        base: Reg,
+        offset: i32,
+        size: u8,
+    },
+    /// 1 if `size` bytes there can be loaded, else 0; never traps.
+    Probe {
+        dst: Reg,
+        base: Reg,
+        offset: i32,
+        size: u8,
+    },
     /// The runtime's syscall, which reads the `reads` slots and writes the `writes` slots.
     Syscall {
         reads: Vec<Reg>,
@@ -181,7 +205,11 @@ impl Op {
         match self {
             Op::Mov { src, .. } => regs(&[*src]),
             Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => regs(&[*a, *b]),
-            Op::Load { base, .. } => vec![*base],
+            Op::Load { base, .. } | Op::Probe { base, .. } => vec![*base],
+            Op::LoadIf { when, base, .. } => [regs(&[*when]), vec![*base]].concat(),
+            Op::StoreIf {
+                when, src, base, ..
+            } => [regs(&[*when, *src]), vec![*base]].concat(),
             Op::Store { src, base, .. } => [regs(&[*src]), vec![*base]].concat(),
             Op::Syscall { reads, .. } => reads.clone(),
             Op::Select {
@@ -205,6 +233,8 @@ impl Op {
             Op::Mov { dst, .. }
             | Op::Bin { dst, .. }
             | Op::Load { dst, .. }
+            | Op::LoadIf { dst, .. }
+            | Op::Probe { dst, .. }
             | Op::Set { dst, .. }
             | Op::Select { dst, .. } => vec![*dst],
             Op::Syscall { writes, .. } => writes.clone(),
@@ -213,7 +243,11 @@ impl Op {
             | Op::Simd { dst, .. }
             | Op::Tag { dst, .. }
             | Op::Clock { dst } => dst.clone(),
-            Op::Store { .. } | Op::Trap(_) | Op::Exit { .. } | Op::Source(_) => Vec::new(),
+            Op::Store { .. }
+            | Op::StoreIf { .. }
+            | Op::Trap(_)
+            | Op::Exit { .. }
+            | Op::Source(_) => Vec::new(),
         }
     }
 }

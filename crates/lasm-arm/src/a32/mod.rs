@@ -310,7 +310,7 @@ pub(crate) fn writes_pc(d: &Decoded, ops: &[Operand]) -> bool {
 }
 
 pub(crate) fn slots() -> Vec<Slot> {
-    let mut slots = crate::a64::lower::slots(Isa::A64);
+    let mut slots = crate::a64::lower::slots(Isa::A64, false);
     let roles = |n: u8| -> Option<&'static str> {
         Some(match n {
             0 => "return value / 1st argument",

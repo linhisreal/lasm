@@ -1,0 +1,337 @@
+//! SVE and SME operands: `z0.s`, `p1/m`, `[x0, z1.d, lsl #3]`, `za0h.s[w12, 1]`.
+
+use lasm_ir::Diagnostic;
+
+use super::{Form, Gpr, Modifier, Offset, Operand, Parser, Tok, Vreg, lane_bytes, register};
+
+/// How an instruction names a predicate register.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Use {
+    /// `p0`
+    Whole,
+    /// `p0/m`: the lanes it leaves out keep their old values.
+    Merging,
+    /// `p0/z`: the lanes it leaves out become zero.
+    Zeroing,
+    /// `p0.s`: a flag for each lane, by the lane's bytes.
+    Lanes(u8),
+    /// `p0.s[w12, 1]`: one flag, picked by a register plus a number.
+    Flag(u8, Gpr, u8),
+}
+
+/// A predicate register `p0`–`p15`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Preg {
+    pub n: u8,
+    pub form: Use,
+}
+
+/// A row or a column of a tile: which one is a register plus a number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Slice {
+    pub vertical: bool,
+    pub index: Gpr,
+    pub offset: u8,
+}
+
+/// `za` or a tile of it. `lane` is 0 for all of `za`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tile {
+    pub n: u8,
+    pub lane: u8,
+    pub slice: Option<Slice>,
+}
+
+fn numbered(name: &str, kind: char, limit: u8) -> Option<u8> {
+    let digits = name.strip_prefix(kind)?;
+    if digits.is_empty() || digits.len() > 2 || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok().filter(|n| *n < limit)
+}
+
+/// `z3` or `z3.s`, and the bytes of its lanes if it names them.
+fn scalable(name: &str) -> Option<(u8, Option<u8>)> {
+    let lower = name.to_ascii_lowercase();
+    match lower.split_once('.') {
+        Some((base, lane)) => Some((numbered(base, 'z', 32)?, Some(lane_bytes(lane)?))),
+        None => Some((numbered(&lower, 'z', 32)?, None)),
+    }
+}
+
+fn predicate(name: &str) -> Option<(u8, Option<u8>)> {
+    let lower = name.to_ascii_lowercase();
+    match lower.split_once('.') {
+        Some((base, lane)) => Some((numbered(base, 'p', 16)?, Some(lane_bytes(lane)?))),
+        None => Some((numbered(&lower, 'p', 16)?, None)),
+    }
+}
+
+/// `za`, `za.s`, `za1.d` and `za0h.b`: the number, the lane's bytes and whether it is a column.
+fn tile(name: &str) -> Option<(u8, u8, Option<bool>)> {
+    let lower = name.to_ascii_lowercase();
+    let rest = lower.strip_prefix("za")?;
+    let (base, lane) = match rest.split_once('.') {
+        Some((base, lane)) => (base, lane_bytes(lane)?),
+        None => (rest, 0),
+    };
+    if base.is_empty() {
+        return Some((0, lane, None));
+    }
+    let (digits, vertical) = match base.strip_suffix(['h', 'v']) {
+        Some(digits) => (digits, Some(base.ends_with('v'))),
+        None => (base, None),
+    };
+    let n: u8 = digits.parse().ok()?;
+    (lane > 0 && n < lane).then_some((n, lane, vertical))
+}
+
+fn vreg(n: u8, lane: Option<u8>) -> Vreg {
+    let form = match lane {
+        Some(bytes) => Form::Lanes(16 / bytes, bytes),
+        None => Form::Scalar(16),
+    };
+    Vreg { n, form }
+}
+
+impl Parser<'_> {
+    /// A register of SVE or SME, if that is what comes next. A plain `z0` or `p0` could also be a
+    /// symbol, which `named` says the instruction doesn't take.
+    pub(super) fn scalable_operand(&mut self, named: bool) -> Result<Option<Operand>, Diagnostic> {
+        let Tok::Ident(name) = self.peek().tok.clone() else {
+            return Ok(None);
+        };
+        let plain = matches!(self.peek_at(1), Some(Tok::Comma | Tok::End));
+        if let Some((n, lane)) = scalable(&name)
+            && (lane.is_some() || named && plain)
+        {
+            self.pos += 1;
+            let mut v = vreg(n, lane);
+            if let (Some(bytes), Tok::LBracket) = (lane, &self.peek().tok) {
+                self.pos += 1;
+                let index = self.number()?;
+                self.expect(Tok::RBracket, "`]`")?;
+                // `dup` reads zero past the end of a register that could have been longer.
+                if index < 0 || index * i64::from(bytes) >= 64 {
+                    return Err(self.error(format!("lane {index} is past the register")));
+                }
+                v.form = Form::Element(bytes, index as u8);
+            }
+            return Ok(Some(Operand::Scalable(v)));
+        }
+        if let Some((n, lane)) = predicate(&name)
+            && (lane.is_some() || named && (plain || self.peek_at(1) == Some(&Tok::Slash)))
+        {
+            self.pos += 1;
+            let form = match (lane, &self.peek().tok) {
+                (None, Tok::Slash) => {
+                    self.pos += 1;
+                    match &self.next().tok {
+                        Tok::Ident(how) if how.eq_ignore_ascii_case("m") => Use::Merging,
+                        Tok::Ident(how) if how.eq_ignore_ascii_case("z") => Use::Zeroing,
+                        _ => {
+                            self.pos -= 1;
+                            return Err(self.error("expected `m` or `z`"));
+                        }
+                    }
+                }
+                (None, _) => Use::Whole,
+                (Some(bytes), Tok::LBracket) => {
+                    let (index, offset) = self.picked()?;
+                    Use::Flag(bytes, index, offset)
+                }
+                (Some(bytes), _) => Use::Lanes(bytes),
+            };
+            return Ok(Some(Operand::Predicate(Preg { n, form })));
+        }
+        match self.tile()? {
+            Some(tile) => Ok(Some(Operand::Tile(tile))),
+            None => Ok(None),
+        }
+    }
+
+    fn tile(&mut self) -> Result<Option<Tile>, Diagnostic> {
+        let Tok::Ident(name) = self.peek().tok.clone() else {
+            return Ok(None);
+        };
+        let indexed = self.peek_at(1) == Some(&Tok::LBracket);
+        let ends = matches!(self.peek_at(1), Some(Tok::Comma | Tok::End | Tok::RBrace));
+        let Some((n, lane, vertical)) = tile(&name).filter(|_| indexed || ends) else {
+            return Ok(None);
+        };
+        self.pos += 1;
+        let slice = if indexed {
+            let (index, offset) = self.picked()?;
+            Some(Slice {
+                vertical: vertical == Some(true),
+                index,
+                offset,
+            })
+        } else {
+            None
+        };
+        Ok(Some(Tile { n, lane, slice }))
+    }
+
+    // `[w12, 1]`, or `[w12]` for a zero.
+    fn picked(&mut self) -> Result<(Gpr, u8), Diagnostic> {
+        self.expect(Tok::LBracket, "`[`")?;
+        let index = match &self.peek().tok {
+            Tok::Ident(name) => register(name),
+            _ => None,
+        };
+        let Some(index) = index.filter(|g| !g.wide && (12..16).contains(&g.n)) else {
+            return Err(self.error("expected `w12` to `w15`"));
+        };
+        self.pos += 1;
+        let mut offset = 0;
+        if self.peek().tok == Tok::Comma {
+            self.pos += 1;
+            if self.peek().tok == Tok::Hash {
+                self.pos += 1;
+            }
+            offset = self.number()?;
+            if !(0..16).contains(&offset) {
+                self.pos -= 1;
+                return Err(self.error("expected a number from 0 to 15"));
+            }
+        }
+        self.expect(Tok::RBracket, "`]`")?;
+        Ok((index, offset as u8))
+    }
+
+    /// What `{` opens, if it is a list of SVE registers or of tiles.
+    pub(super) fn scalable_list(&mut self) -> Result<Option<Operand>, Diagnostic> {
+        if self.peek().tok == Tok::RBrace {
+            self.pos += 1;
+            return Ok(Some(Operand::Tiles(Vec::new())));
+        }
+        let Tok::Ident(name) = self.peek().tok.clone() else {
+            return Ok(None);
+        };
+        if tile(&name).is_some() {
+            let mut tiles = Vec::new();
+            loop {
+                let next = self.tile()?.ok_or_else(|| self.error("expected a tile"))?;
+                tiles.push(next);
+                match self.next().tok {
+                    Tok::Comma => {}
+                    Tok::RBrace => return Ok(Some(Operand::Tiles(tiles))),
+                    _ => {
+                        self.pos -= 1;
+                        return Err(self.error("expected `,` or `}`"));
+                    }
+                }
+            }
+        }
+        if scalable(&name).is_none() {
+            return Ok(None);
+        }
+        let mut regs: Vec<Vreg> = Vec::new();
+        loop {
+            let first = self.scalable_next()?;
+            regs.push(first);
+            match self.next().tok {
+                Tok::Comma => {}
+                Tok::RBrace => return Ok(Some(Operand::Scalables(regs))),
+                Tok::Minus => {
+                    let last = self.scalable_next()?;
+                    let mut n = first.n;
+                    while n != last.n {
+                        n = (n + 1) % 32;
+                        regs.push(Vreg { n, ..first });
+                    }
+                    self.expect(Tok::RBrace, "`}`")?;
+                    return Ok(Some(Operand::Scalables(regs)));
+                }
+                _ => {
+                    self.pos -= 1;
+                    return Err(self.error("expected `,` or `}`"));
+                }
+            }
+        }
+    }
+
+    fn scalable_next(&mut self) -> Result<Vreg, Diagnostic> {
+        let found = match &self.peek().tok {
+            Tok::Ident(name) => scalable(name),
+            _ => None,
+        };
+        let Some((n, Some(lane))) = found else {
+            return Err(self.error("expected a register such as `z0.s`"));
+        };
+        self.pos += 1;
+        Ok(vreg(n, Some(lane)))
+    }
+
+    /// `z1.d` with what scales or extends it, where an address takes it.
+    pub(super) fn scalable_index(&mut self) -> Result<Option<Offset>, Diagnostic> {
+        let Some(v) = self.scalable_at() else {
+            return Ok(None);
+        };
+        self.pos += 1;
+        let mut modifier: Option<Modifier> = None;
+        if self.peek().tok == Tok::Comma {
+            self.pos += 1;
+            modifier = self.modifier()?;
+            if modifier.is_none() {
+                return Err(self.error("expected `lsl` or an extend"));
+            }
+        }
+        Ok(Some(Offset::Lanes(v, modifier)))
+    }
+
+    fn scalable_at(&self) -> Option<Vreg> {
+        match &self.peek().tok {
+            Tok::Ident(name) => scalable(name)
+                .filter(|(_, lane)| lane.is_some())
+                .map(|(n, lane)| vreg(n, lane)),
+            _ => None,
+        }
+    }
+
+    /// The rest of `[z0.d, ..]`, if a vector is the base.
+    pub(super) fn scattered(&mut self) -> Result<Option<Operand>, Diagnostic> {
+        let Some(base) = self.scalable_at() else {
+            return Ok(None);
+        };
+        self.pos += 1;
+        let mut offset = Offset::Imm(0);
+        if self.peek().tok == Tok::Comma {
+            self.pos += 1;
+            offset = if let Some(lanes) = self.scalable_index()? {
+                lanes
+            } else if let Some(g) = self.register_at(0) {
+                self.pos += 1;
+                Offset::Reg(g, None)
+            } else {
+                match self.value()? {
+                    Operand::Imm(n) => Offset::Imm(n),
+                    _ => return Err(self.error("expected an offset")),
+                }
+            };
+        }
+        self.expect(Tok::RBracket, "`]`")?;
+        Ok(Some(Operand::Scattered(base, offset)))
+    }
+
+    /// `, mul vl` after an offset: it counts whole registers.
+    pub(super) fn by_vectors(&mut self) -> bool {
+        let word = |at: usize, word: &str| matches!(self.peek_at(at), Some(Tok::Ident(w)) if w.eq_ignore_ascii_case(word));
+        let found = self.peek().tok == Tok::Comma && word(1, "mul") && word(2, "vl");
+        if found {
+            self.pos += 3;
+        }
+        found
+    }
+
+    /// `mul #3` after a count of lanes.
+    pub(super) fn multiplier(&mut self) -> Result<Option<Modifier>, Diagnostic> {
+        let mul = matches!(&self.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case("mul"));
+        if !mul || !matches!(self.peek_at(1), Some(Tok::Hash | Tok::Int(_))) {
+            return Ok(None);
+        }
+        self.pos += 1;
+        Ok(Some(Modifier::Mul(self.amount()?)))
+    }
+}

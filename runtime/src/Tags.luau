@@ -54,7 +54,7 @@ function Tags.new(
 
 	return {
 		check = function(base, offset, high, bytes)
-			if not checks then
+			if not checks or bytes == 0 then
 				return
 			end
 			local addr = (base + offset) % 4294967296

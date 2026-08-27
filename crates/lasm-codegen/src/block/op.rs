@@ -1,8 +1,27 @@
 use lasm_ir::{BinOp, Op, Reg, SimdOp, TagOp, Value, WideOp};
 
 use super::wrap_if;
+use crate::branch::left;
 use crate::emitter::Emitter;
 use crate::{addr, escape};
+
+fn read_name(size: u8, signed: bool) -> &'static str {
+    match (size, signed) {
+        (1, false) => "readu8",
+        (1, true) => "readi8",
+        (2, false) => "readu16",
+        (2, true) => "readi16",
+        _ => "readu32",
+    }
+}
+
+fn write_name(size: u8) -> (&'static str, Option<u32>) {
+    match size {
+        1 => ("writeu8", Some(0xFF)),
+        2 => ("writeu16", Some(0xFFFF)),
+        _ => ("writeu32", None),
+    }
+}
 
 impl Emitter {
     // jalr clears bit 0 of the target, so `jalr x0, 1(t0)` lands on t0.
@@ -90,15 +109,9 @@ impl Emitter {
                     return if checks { at } else { String::new() };
                 }
                 self.uses.mem = true;
-                let read = match (size, signed) {
-                    (1, false) => "readu8",
-                    (1, true) => "readi8",
-                    (2, false) => "readu16",
-                    (2, true) => "readi16",
-                    _ => "readu32",
-                };
                 let load = format!(
-                    "buffer.{read}(m, {}) :: number",
+                    "buffer.{}(m, {}) :: number",
+                    read_name(size, signed),
                     self.address(base, offset, size, self.store_ahead)
                 );
                 let dst = self.dst(dst);
@@ -120,11 +133,7 @@ impl Emitter {
                 size,
             } => {
                 self.uses.mem = true;
-                let (write, mask) = match size {
-                    1 => ("writeu8", Some(0xFF)),
-                    2 => ("writeu16", Some(0xFFFF)),
-                    _ => ("writeu32", None),
-                };
+                let (write, mask) = write_name(size);
                 // buffer.writeu8 and writeu16 keep only the low bits themselves.
                 let v = match (src, mask) {
                     (Value::Imm(i), Some(mask)) => (i & mask).to_string(),
@@ -134,6 +143,63 @@ impl Emitter {
                     "buffer.{write}(m, {}, {v})",
                     self.address(base, offset, size, true)
                 )
+            }
+            Op::LoadIf {
+                when,
+                dst,
+                base,
+                offset,
+                size,
+                signed,
+            } => {
+                self.uses.mem = true;
+                let checked = self.checked.len();
+                let load = format!("buffer.{}(m, {})", read_name(size, signed), {
+                    self.address(base, offset, size, false)
+                });
+                // The check runs only where the load does.
+                self.checked.truncate(checked);
+                let load = if signed {
+                    format!("bit32.bor({load}, 0)")
+                } else {
+                    load
+                };
+                let when = left(self.value(when));
+                let dst = self.dst(dst);
+                wrap_if(
+                    format!("{dst} = if {when} ~= 0 then {load} else 0"),
+                    self.limit,
+                )
+            }
+            Op::StoreIf {
+                when,
+                src,
+                base,
+                offset,
+                size,
+            } => {
+                self.uses.mem = true;
+                let (write, mask) = write_name(size);
+                let v = match (src, mask) {
+                    (Value::Imm(i), Some(mask)) => (i & mask).to_string(),
+                    _ => self.value(src),
+                };
+                let checked = self.checked.len();
+                let at = self.address(base, offset, size, true);
+                self.checked.truncate(checked);
+                let when = left(self.value(when));
+                format!("if {when} ~= 0 then\n\t\t\t\t\tbuffer.{write}(m, {at}, {v})\n\t\t\t\tend")
+            }
+            Op::Probe {
+                dst,
+                base,
+                offset,
+                size,
+            } => {
+                self.uses.span = true;
+                let base = self.reg(base);
+                let dst = self.dst(dst);
+                format!("{dst} = if span({base}, {offset}, {size}) then 1 else 0")
             }
             Op::Syscall {
                 ref reads,

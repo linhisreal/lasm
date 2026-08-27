@@ -39,6 +39,23 @@ impl Cond {
             _ => return None,
         })
     }
+
+    /// As `parse`, with the names SVE gives the conditions a predicate leaves.
+    pub(crate) fn named(name: &str) -> Option<Cond> {
+        Some(match name {
+            "none" => Cond::Eq,
+            "any" => Cond::Ne,
+            "nlast" => Cond::Hs,
+            "last" => Cond::Lo,
+            "first" => Cond::Mi,
+            "nfrst" => Cond::Pl,
+            "pmore" => Cond::Hi,
+            "plast" => Cond::Ls,
+            "tcont" => Cond::Ge,
+            "tstop" => Cond::Lt,
+            _ => return Cond::parse(name),
+        })
+    }
 }
 
 #[cfg(test)]
@@ -51,5 +68,7 @@ mod tests {
         assert_eq!(Cond::parse("cc"), Some(Cond::Lo));
         assert_eq!(Cond::parse("nv"), Some(Cond::Al));
         assert_eq!(Cond::parse("xx"), None);
+        assert_eq!(Cond::parse("first"), None);
+        assert_eq!(Cond::named("first"), Some(Cond::Mi));
     }
 }

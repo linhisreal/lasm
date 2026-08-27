@@ -58,6 +58,6 @@ rows:
     .hword 0x03FF, 0x7BFF, 0x3C00, 0x7BFF, 0x3C00, 0x7800, 0x7800, 0x3C00
     .word 0xBF800000, 0x00000001, 0x00000000, 0x3F800000
 controls:
-    .word 0, 1 << 19, 1 << 26, 1 << 19 | 1 << 26
+    .word 0, 1 << 19, 1 << 26, 1 << 19 | 1 << 26, 1 << 25
 controls_end:
 text: .skip 33

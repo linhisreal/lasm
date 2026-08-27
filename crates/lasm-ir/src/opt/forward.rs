@@ -21,6 +21,15 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
             let pays = match (&*op, &with) {
                 (Op::Bin { .. } | Op::Set { .. } | Op::Select { .. }, Op::Mov { .. }) => true,
                 (Op::Bin { op: BinOp::Mul, .. }, Op::Bin { .. }) => true,
+                (Op::LoadIf { .. }, Op::Load { .. } | Op::Mov { .. }) => true,
+                (
+                    Op::StoreIf { .. },
+                    Op::Store { .. }
+                    | Op::StoreIf {
+                        when: Value::Imm(0),
+                        ..
+                    },
+                ) => true,
                 (Op::Exit { .. }, Op::Exit { cond, a, b, .. }) => test(*cond, *a, *b).is_some(),
                 _ => false,
             };
@@ -118,6 +127,7 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
         if matches!(
             op,
             Op::Store { .. }
+                | Op::StoreIf { .. }
                 | Op::Syscall { .. }
                 | Op::Wide { .. }
                 | Op::Float { .. }
@@ -147,9 +157,17 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
             known.insert(dst, src);
         }
     }
-    block
-        .ops
-        .retain(|op| !matches!(*op, Op::Mov { dst, src: Value::Reg(s) } if dst == s));
+    block.ops.retain(|op| match *op {
+        Op::Mov {
+            dst,
+            src: Value::Reg(s),
+        } => dst != s,
+        Op::StoreIf {
+            when: Value::Imm(0),
+            ..
+        } => false,
+        _ => true,
+    });
     block.ops.retain(
         |op| !matches!(*op, Op::Exit { cond, a, b, .. } if test(cond, a, b) == Some(false)),
     );
@@ -231,7 +249,18 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
                 v(x);
             }
         }
-        Op::Load { base, .. } => *base = slot(*base, known),
+        Op::Load { base, .. } | Op::Probe { base, .. } => *base = slot(*base, known),
+        Op::LoadIf { when, base, .. } => {
+            v(when);
+            *base = slot(*base, known);
+        }
+        Op::StoreIf {
+            when, src, base, ..
+        } => {
+            v(when);
+            v(src);
+            *base = slot(*base, known);
+        }
         Op::Store { src, base, .. } => {
             v(src);
             *base = slot(*base, known);
@@ -263,6 +292,40 @@ fn fold(op: &mut Op) {
         } => test(cond, a, b).map(|t| Op::Mov {
             dst,
             src: if t { then } else { otherwise },
+        }),
+        Op::LoadIf {
+            when: Value::Imm(0),
+            dst,
+            ..
+        } => Some(Op::Mov {
+            dst,
+            src: Value::Imm(0),
+        }),
+        Op::LoadIf {
+            when: Value::Imm(_),
+            dst,
+            base,
+            offset,
+            size,
+            signed,
+        } => Some(Op::Load {
+            dst,
+            base,
+            offset,
+            size,
+            signed,
+        }),
+        Op::StoreIf {
+            when: Value::Imm(1..),
+            src,
+            base,
+            offset,
+            size,
+        } => Some(Op::Store {
+            src,
+            base,
+            offset,
+            size,
         }),
         _ => None,
     };

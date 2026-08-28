@@ -5,6 +5,7 @@
 use lasm_ir::{BinOp, Block, Cond as IrCond, Diagnostic, Op, Terminator, Value};
 
 use super::ops::{Lowerer, Words, ZERO, slot};
+use super::pointers::Signs;
 use crate::a64::parser::{Gpr, Offset, Operand, SP};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
@@ -53,6 +54,23 @@ fn hint(name: &str, ops: &[Operand]) -> Option<&'static str> {
         _ => false,
     };
     NAMES.iter().find(same).map(|&(_, plain)| plain)
+}
+
+/// What an instruction signs. A signature on `x30` is a return address's.
+pub(super) fn signs(mnemonic: &str, ops: &[Operand]) -> Signs {
+    match hint(mnemonic, ops) {
+        Some("pacia1716" | "pacib1716") => return Signs::Pointers,
+        Some(name) if name.starts_with("pac") => return Signs::Returns,
+        _ => {}
+    }
+    let Some(rest) = mnemonic.strip_prefix("pac") else {
+        return Signs::Nothing;
+    };
+    match ops.first() {
+        _ if key(&rest.replacen('z', "", 1)).is_none() => Signs::Nothing,
+        Some(Operand::Reg(g)) if g.n == 30 => Signs::Returns,
+        _ => Signs::Pointers,
+    }
 }
 
 impl Lowerer<'_> {

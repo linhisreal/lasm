@@ -885,7 +885,8 @@ fn an_unknown_inst_word_is_an_error() {
     let error = run("main:\n nop\n .inst 0x04200000\n ret\n").unwrap_err();
     assert!(error.starts_with("3:") && error.contains("0x04200000"));
     // Clang puts this at the start of a function.
-    assert_eq!(returns(" .inst 0xd503233f\n mov x0, #3"), 3);
+    let body = " .inst 0xd503233f\n mov x0, #3\n .inst 0xd50323bf";
+    assert_eq!(returns(body), 3);
 }
 
 #[test]
@@ -1016,4 +1017,23 @@ fn a_program_with_za_has_room_for_it_after_its_data() {
         "main: smstart\n zero {{za}}\n smstop\n ret\n{data}"
     ));
     assert!((256..272).contains(&(tiles - plain)), "{plain} {tiles}");
+}
+
+#[test]
+fn only_what_a_program_signs_is_checked() {
+    let checks = |body: &str| {
+        let program = super::compile(&format!("main:\n{body}\n    ret\n")).unwrap();
+        let ops = program.blocks.iter().flat_map(|b| &b.ops);
+        ops.filter_map(|op| match op {
+            Op::Pointer { name, .. } => Some(name.clone()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    assert_eq!(checks("ldr x0, [x1]\n xpaci x1\n pacga x2, x3, x4"), none);
+    let body = "paciasp\n str x30, [sp, #-16]!\n ldr x0, [x1]\n ldr x30, [sp], #16\n autiasp";
+    assert_eq!(checks(body), ["x30"]);
+    let body = "pacda x2, x3\n ldr x0, [x1]\n ldr x0, [x1, #8]\n ldr x4, [sp, #8]";
+    assert_eq!(checks(body), ["x1", "x1", "x30"]);
 }

@@ -3,6 +3,7 @@
 local A32 = require("./A32")
 local A32Vector = require("./A32Vector")
 local A64 = require("./A64")
+local A64Pointers = require("./A64Pointers")
 local A64Tags = require("./A64Tags")
 local Arm32 = require("./Arm32")
 local ArmState = require("./ArmState")
@@ -140,7 +141,8 @@ function ArmCode.new(
 		even = wide(cpu, A32.new(cpu, core, vector))
 		odd = thumb(cpu, Thumb.new(cpu, core, vector))
 	else
-		even = wide(cpu, if cpu.tags then A64Tags.new(cpu, cpu.tags) else A64.new(cpu))
+		local decode = if cpu.tags then A64Tags.new(cpu, cpu.tags) else A64.new(cpu)
+		even = wide(cpu, if cpu.signed then A64Pointers.new(r, decode) else decode)
 		odd = even
 	end
 	-- lasm gives the address of Thumb code without the low bit.

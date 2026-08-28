@@ -710,6 +710,37 @@ fn accesses_with_a_known_condition_happen_or_go() {
 }
 
 #[test]
+fn a_pointer_is_checked_once_until_it_changes() {
+    let check = |index: Value| Op::Pointer {
+        name: "a".into(),
+        args: [r(A), r(B), index, imm(0), imm(0)],
+    };
+    let far = Op::Pointer {
+        name: "a".into(),
+        args: [r(A), imm(0), imm(8), imm(1 << 18), imm(0)],
+    };
+    let ops = vec![
+        check(imm(0)),
+        check(imm(8)),
+        far.clone(),
+        Op::Load {
+            dst: B,
+            base: C,
+            offset: 0,
+            size: 4,
+            signed: false,
+        },
+        check(imm(8)),
+        mov(B, imm(0)),
+        check(imm(0)),
+    ];
+    let left = optimized(ops, ret()).ops;
+    let names = |op: &&Op| matches!(op, Op::Pointer { .. });
+    let left: Vec<Op> = left.iter().filter(names).cloned().collect();
+    assert_eq!(left, vec![check(imm(0)), far, check(imm(8))]);
+}
+
+#[test]
 fn a_probe_nothing_reads_goes_but_a_load_that_may_trap_stays() {
     let probe = Op::Probe {
         dst: T,

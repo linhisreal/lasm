@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use lasm_ir::{Access, Addr, BinOp, Block, Cond as IrCond, Diagnostic, Op, Reg, Value, WideOp};
 
 use super::flags::{Fusion, Test};
+use super::pointers::Signs;
 use super::{FIRST_TEMP, LAST_TEMP, SP, xlo};
 use crate::a64::parser::{Extend, Gpr, Instruction, Item, ItemKind, PC, Shift, ZR};
 use crate::common::Isa;
@@ -55,6 +56,7 @@ pub(crate) struct Lowerer<'a> {
     /// The program reads A32's GE flags, and its Q flag.
     pub(crate) sees_ge: bool,
     pub(crate) sees_q: bool,
+    pub(crate) signs: Signs,
     /// A second block this instruction needs, at an address inside it.
     pub(crate) extra: Option<Block>,
 }
@@ -101,6 +103,7 @@ impl<'a> Lowerer<'a> {
             tracks: false,
             sees_ge: false,
             sees_q: false,
+            signs: Signs::Nothing,
             extra: None,
         }
     }

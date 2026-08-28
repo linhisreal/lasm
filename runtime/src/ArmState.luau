@@ -21,6 +21,8 @@ export type Cpu = {
 	clock: () -> (number, number),
 	-- In a program that uses memory tags.
 	tags: Tags.Tags?,
+	-- Whether the program signs pointers.
+	signed: boolean?,
 }
 
 local ArmState = {

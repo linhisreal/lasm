@@ -8,6 +8,7 @@ mod lanes;
 mod matrix;
 mod memory;
 mod mixed;
+mod mode;
 mod predicate;
 mod reduce;
 mod wide;

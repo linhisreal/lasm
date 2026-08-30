@@ -4,6 +4,7 @@
 
 mod a32;
 mod a64;
+mod scalable;
 mod thumb;
 
 use lasm_asm::Arg;
@@ -34,7 +35,7 @@ const SHIFT: [&str; 4] = ["lsl", "lsr", "asr", "ror"];
 /// The instruction `code` stands for, checked by encoding it again.
 fn instruction(code: u32, isa: Isa, thumb: bool, wide: bool) -> Option<Item> {
     let text = match (isa, thumb) {
-        (Isa::A64, _) => a64::decode(code),
+        (Isa::A64, _) => a64::decode(code).or_else(|| scalable::decode(code)),
         (_, false) => a32::decode(code),
         (_, true) if wide => thumb::wide(code),
         (_, true) => thumb::narrow(code),

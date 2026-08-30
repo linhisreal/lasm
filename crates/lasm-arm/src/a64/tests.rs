@@ -882,8 +882,8 @@ fn names_for_numbers_work_in_operands() {
 
 #[test]
 fn an_unknown_inst_word_is_an_error() {
-    let error = run("main:\n nop\n .inst 0x04200000\n ret\n").unwrap_err();
-    assert!(error.starts_with("3:") && error.contains("0x04200000"));
+    let error = run("main:\n nop\n .inst 0x02000000\n ret\n").unwrap_err();
+    assert!(error.starts_with("3:") && error.contains("0x02000000"));
     // Clang puts this at the start of a function.
     let body = " .inst 0xd503233f\n mov x0, #3\n .inst 0xd50323bf";
     assert_eq!(returns(body), 3);

@@ -155,6 +155,8 @@ fn system(code: u32) -> Option<String> {
         0xB_4400 => "fpcr",
         0xB_4420 => "fpsr",
         0xB_D040 => "tpidr_el0",
+        0xB_4240 => "svcr",
+        0xB_D0A0 => "tpidr2_el0",
         0xB_E000 => "cntfrq_el0",
         0xB_E040 => "cntvct_el0",
         _ => return None,

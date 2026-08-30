@@ -34,6 +34,7 @@ fn a64_codes() {
     }
     decodes("a64", Isa::A64, false, &["adrp"]);
     decodes("a64_v9", Isa::A64, false, &["bf"]);
+    decodes("a64_sve", Isa::A64, false, &[]);
 }
 
 #[test]

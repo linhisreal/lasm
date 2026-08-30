@@ -578,6 +578,41 @@ fn trap_after_a_branch_keeps_output_and_names_the_merged_block() {
 }
 
 #[test]
+fn code_in_memory_when_asked() {
+    // Takes the address of `main` apart bit by bit.
+    let source = "    .text\n    .globl main\nmain:\n    stp x29, x30, [sp, #-16]!\n    adr x0, main\n    mov x1, #0\n    mov x2, #64\n1:  cmp x0, #0\n    cset x3, lt\n    add x1, x3, x1, lsl #1\n    lsl x0, x0, #1\n    subs x2, x2, #1\n    b.ne 1b\n    ldr w1, [x1, #4]\n    ldr x0, =text\n    bl printf\n    mov w0, #0\n    ldp x29, x30, [sp], #16\n    ret\n    .data\ntext: .asciz \"%08x\\n\"\n";
+    let dir = std::env::temp_dir().join(format!("lasm-e2e-code-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let (input, output) = (dir.join("code.s"), dir.join("code.luau"));
+    fs::write(&input, source).unwrap();
+    for (flag, want) in [
+        (
+            None,
+            "hint: 0x80000004 is an instruction, which lasm keeps out of memory; build with --code-in-memory",
+        ),
+        (Some("--code-in-memory"), "10ffffe0"),
+    ] {
+        let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .arg("build")
+            .arg(&input)
+            .args(["--arch", "aarch64", "-o"])
+            .arg(&output)
+            .args(flag)
+            .output()
+            .unwrap();
+        assert!(built.status.success());
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&ran.stdout) + String::from_utf8_lossy(&ran.stderr);
+        assert!(text.contains(want), "{text}");
+    }
+}
+
+#[test]
 fn memory_a_program_limits_traps() {
     let dir = std::env::temp_dir().join(format!("lasm-e2e-limits-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();

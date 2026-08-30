@@ -1062,7 +1062,7 @@ fn only_programs_with_scalable_vectors_carry_their_slots() {
 #[test]
 fn some_instructions_need_vectors_of_256_bits() {
     let error = |line: &str, bits: u32| {
-        super::compile_report(&format!("main: {line}\n ret\n"), bits)
+        super::compile_report(&format!("main: {line}\n ret\n"), bits, false)
             .err()
             .map(|problems| problems[0].message.clone())
     };
@@ -1083,7 +1083,7 @@ fn some_instructions_need_vectors_of_256_bits() {
 
 #[test]
 fn only_programs_with_scalable_vectors_get_longer_ones() {
-    let vector = |src: &str| super::compile_report(src, 256).unwrap().vector;
+    let vector = |src: &str| super::compile_report(src, 256, false).unwrap().vector;
     assert_eq!(vector("main: ptrue p0.b\n ret\n"), Some(32));
     assert_eq!(vector("main: add v0.4s, v1.4s, v2.4s\n ret\n"), None);
 }

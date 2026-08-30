@@ -446,6 +446,7 @@ fn programs() {
                     | "extensions"
                     | "inst_vectors"
                     | "made_code"
+                    | "changed_copy"
                     | "made_flags"
                     | "patched_pool"
                     | "sve"

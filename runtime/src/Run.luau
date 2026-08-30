@@ -25,6 +25,7 @@ export type Handler = Syscalls.Handler
 -- Where each block's code came from, for crash dumps; generated code never reads it.
 export type Debug = Dump.Debug
 
+type Copy = { entry: number, base: number, size: number }
 export type Program = {
 	arch: "riscv32" | "x86_64" | "aarch64" | "arm",
 	entry: number,
@@ -42,7 +43,7 @@ export type Program = {
 	-- Whether the program signs pointers.
 	signed: boolean?,
 	-- For each entry into the code, the bytes a copy has to match to be run as the original.
-	copies: { { entry: number, base: number, size: number } }?,
+	copies: { Copy }?,
 	-- For a program that may run code it writes, or change its own.
 	rewrites: Unseen.Rewrites?,
 	debug: Debug?,
@@ -86,7 +87,7 @@ local DEFAULT_MEMORY = 0x100000
 local DEFAULT_YIELD_EVERY = 10000
 
 -- The code whose copy is at `addr`, comparing the bytes anew each time since they may change.
-local function original(program: Program, mem: buffer, addr: number): number?
+local function original(program: Program, mem: buffer, addr: number): Copy?
 	-- Thumb code is entered at an odd address.
 	addr -= addr % 2
 	for _, copy in program.copies or {} do
@@ -102,7 +103,7 @@ local function original(program: Program, mem: buffer, addr: number): number?
 			end
 		end
 		if same then
-			return copy.entry
+			return copy
 		end
 	end
 	return nil
@@ -290,6 +291,18 @@ local function run(program: Program, options: RunOptions?): RunResult
 			syscalls(if ok then line else `syscall {number}`)
 		end
 		else nil
+	-- Where the copy that ran last is, in programs that may change it as it runs.
+	local copyFirst, copyPast = 0, 0
+	if program.rewrites and program.copies then
+		local plain = atStore
+		function atStore(base: number, offset: number, size: number): number
+			local addr = plain(base, offset, size)
+			if addr < copyPast and addr + size > copyFirst and unseen then
+				unseen.changed()
+			end
+			return addr
+		end
+	end
 	local tags = if program.tags then Tags.new(memorySize, at, atStore) else nil
 	local guards = if program.arch == "riscv32" and program.rodata
 		then Guards.new(mem, program.rodata.base, program.rodata.size)
@@ -497,7 +510,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		}, rt)
 	end
 
-	local beyond: (number) -> (() -> (number?, number?))? = if unseen
+	local beyond: (number, number) -> (() -> (number?, number?))? = if unseen
 		then (unseen :: Unseen.Unseen).block
 		else function()
 			return nil
@@ -515,14 +528,22 @@ local function run(program: Program, options: RunOptions?): RunResult
 		while pc ~= 0 do
 			local block = blocks[pc]
 			if not block then
-				local entry = original(program, mem, pc)
-				if entry and blocks[entry] then
-					pc = entry
-					block = blocks[pc]
+				local copy = original(program, mem, pc)
+				if copy then
+					local by = pc - pc % 2 - copy.entry
+					local watch = unseen
+					if watch then
+						watch.copied(by, copy.base, copy.size)
+						copyFirst, copyPast = copy.base + by, copy.base + copy.size + by
+					end
+					if blocks[copy.entry] then
+						pc = copy.entry
+						block = blocks[pc]
+					end
 				end
 			end
 			if not block then
-				block = beyond(pc)
+				block = beyond(pc, from)
 			end
 			if not block then
 				local message =

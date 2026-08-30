@@ -14,11 +14,16 @@ export type Rewrites = {
 	za: number?,
 }
 export type Unseen = {
-	-- What to run at an address no block starts at, or nil if there is no code there.
-	block: (pc: number) -> Block?,
+	-- What to run at an address no block starts at, or nil if there is no code there. `from` is
+	-- the block that jumped.
+	block: (pc: number, from: number) -> Block?,
 	-- The block of the program that the instruction being interpreted is from, or its own address.
 	at: () -> number?,
 	protect: (addr: number, size: number, write: boolean) -> (),
+	-- Called when a copy starts, `by` past its original, which runs the blocks of the original from `base` on, and
+	-- when it is stored to.
+	copied: (by: number, base: number, size: number) -> (),
+	changed: () -> (),
 	-- Whether a store to the program's code is allowed; retires the blocks it changes.
 	store: (addr: number, size: number) -> boolean,
 }
@@ -105,8 +110,44 @@ function Unseen.new(
 		return block
 	end
 
+	-- The copy that ran last. Once it changes, `aside` has the blocks it ran and `by` gives its own
+	-- addresses from theirs.
+	local copy: { base: number, past: number, by: number, aside: { [number]: Block }? }? = nil
+
+	local function inCopy(pc: number): boolean
+		return copy ~= nil and copy.aside ~= nil and pc >= copy.base and pc < copy.past
+	end
+
+	local function restore()
+		if copy and copy.aside then
+			for entry, block in copy.aside do
+				if streaming then
+					held[entry] = block
+				else
+					set(entry, block)
+				end
+			end
+			copy.aside = nil
+		end
+	end
+
+	local function afterCall(pc: number): boolean
+		if arm and (pc % 2 == 1 or isThumb(pc)) then
+			local at = pc - pc % 2
+			local first, second = buffer.readu16(mem, at - 4), buffer.readu16(mem, at - 2)
+			return first // 0x800 == 0x1E and second // 0x4000 == 3 or second // 0x80 == 0x8F
+		end
+		local word = buffer.readu32(mem, pc - 4)
+		if not arm then
+			return word // 0x4000000 == 0x25 or bit32.band(word, 0xFEFFF000) == 0xD63F0000
+		end
+		return word // 0x1000000 % 16 == 11
+			or word // 0x2000000 == 0x7D
+			or bit32.band(word, 0x0FFFFFF0) == 0x012FFF30
+	end
+
 	local code = ArmCode.new(cpu, function(pc: number): boolean
-		return (blocks[pc] or revive(pc)) ~= nil
+		return inCopy(pc) or (blocks[pc] or revive(pc)) ~= nil
 	end, if arm then isThumb else nil)
 
 	-- The blocks don't check the mode, so while it's on the interpreter, which does, runs them.
@@ -145,7 +186,16 @@ function Unseen.new(
 	end
 
 	return {
-		block = function(pc)
+		block = function(pc, from)
+			if copy and inCopy(pc) then
+				if inCopy(from) or afterCall(pc) then
+					local odd = arm and pc % 2 == 0 and isThumb(pc)
+					pc += copy.by + (if odd then 1 else 0)
+				else
+					restore()
+					return blocks[pc]
+				end
+			end
 			local found = revive(pc)
 			if found then
 				return found
@@ -172,6 +222,24 @@ function Unseen.new(
 			for page = addr // PAGE, (addr + size - 1) // PAGE do
 				writable[page] = write
 			end
+		end,
+		copied = function(by, start, size)
+			restore()
+			copy = { base = start, past = start + size, by = by, aside = nil }
+		end,
+		changed = function()
+			if not copy or copy.aside then
+				return
+			end
+			local aside = {}
+			for entry in rewrites.code do
+				local block = blocks[entry]
+				if block and entry >= copy.base and entry < copy.past then
+					aside[entry] = block
+					set(entry, nil)
+				end
+			end
+			copy.aside = aside
 		end,
 		store = function(addr, size)
 			local past = addr + size

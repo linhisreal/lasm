@@ -299,7 +299,7 @@ function A32.new(
 		elseif core.isBarrier(code) then
 			return core.nothing()
 		end
-		return vector(code)
+		return core.readsThread(code) or vector(code)
 	end
 
 	return function(code, pc)

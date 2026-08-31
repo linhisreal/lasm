@@ -997,3 +997,20 @@ fn every_library_function_links() {
         crate::compile_with(&format!("main:\n{calls}"), Some(abi)).unwrap();
     }
 }
+
+#[test]
+fn thread_locals_and_the_got_name_the_symbol_itself() {
+    let data = "\n.data\nx: .word 1\nv: .word 7\n";
+    let program = |body: &str| code(&format!("main:\n{body}\nret{data}")).unwrap();
+    let plain = program("lui a0, %hi(v)\naddi a0, a0, %lo(v)");
+    for body in [
+        "lui a0, %tprel_hi(v)\naddi a0, a0, %tprel_lo(v)",
+        "1: auipc a0, %tls_gd_pcrel_hi(v)\naddi a0, a0, %pcrel_lo(1b)",
+    ] {
+        assert_eq!(program(body).blocks, plain.blocks, "{body}");
+    }
+    let got = program("1: auipc a0, %got_pcrel_hi(v)\nlw a0, %pcrel_lo(1b)(a0)");
+    assert_eq!(got.data, [1, 0, 0, 0, 7, 0, 0, 0, 4, 0x10, 0, 0]);
+    let add = program("lui a0, %tprel_hi(v)\nadd a0, a0, tp, %tprel_add(v)");
+    assert_eq!(add.blocks, program("lui a0, %hi(v)\nadd a0, a0, tp").blocks);
+}

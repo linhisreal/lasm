@@ -1098,3 +1098,9 @@ llrintf.soft:
     __lasm_f2lz
     bx lr
 
+__tls_get_addr:
+    bx lr
+
+__aeabi_read_tp:
+    mov r0, #0
+    bx lr

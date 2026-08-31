@@ -469,7 +469,9 @@ function Thumb.new(
 		elseif top == 0xF9 then
 			code = 0xF4000000 + code % 0x1000000
 		end
-		return if core.isBarrier(code) then core.nothing() else vector(code)
+		return if core.isBarrier(code)
+			then core.nothing()
+			else core.readsThread(code) or vector(code)
 	end
 
 	return function(code, pc, state)

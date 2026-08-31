@@ -167,7 +167,8 @@ pub fn lower(
     let scalable = isa == Isa::A64 && sve::uses(items);
     // Code the program writes may use SVE where the source doesn't.
     let long = vector > sve::SHORT && (scalable || plan.rewrites);
-    let scalable = scalable || long;
+    let thread = isa == Isa::A64 && status::sets_thread(items, plan.rewrites);
+    let scalable = scalable || long || thread;
     // SME's own memory comes last, 16-aligned.
     let za = (isa == Isa::A64 && sve::uses_za(items)).then(|| (layout.end + 15) & !15);
     let (sees_ge, sees_q) = match isa {
@@ -283,6 +284,7 @@ pub fn lower(
                     lowerer.tagged = tagged;
                     lowerer.sees_ge = sees_ge;
                     lowerer.sees_q = sees_q;
+                    lowerer.thread = thread;
                     lowerer.signs = signs;
                     lowerer.next = pc + bytes;
                     lowerer.pool = (image.as_ref().filter(|_| plan.rewrites))
@@ -542,7 +544,7 @@ fn offsets<'a>(
     })
 }
 
-/// `scalable` adds what only SVE and SME have.
+/// `scalable` adds what only SVE and SME have, and `tpidr_el0`.
 pub(crate) fn slots(isa: Isa, scalable: bool, long: bool) -> Vec<Slot> {
     if isa == Isa::A32 {
         return crate::a32::slots();
@@ -604,7 +606,7 @@ pub(crate) fn slots(isa: Isa, scalable: bool, long: bool) -> Vec<Slot> {
             slots.push(register(format!("r{n}"), None));
         }
         slots.extend((0..16).map(|n| register(format!("p{n}"), None)));
-        for name in ["ffr", "svcr", "tpidr2", "tpidr2_hi"] {
+        for name in ["ffr", "svcr", "tpidr2", "tpidr2_hi", "tpidr", "tpidr_hi"] {
             slots.push(register(name.into(), None));
         }
         debug_assert_eq!(slots.len(), sve::SLOTS as usize);

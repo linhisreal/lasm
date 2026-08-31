@@ -166,18 +166,7 @@ impl Parser<'_> {
                             disp.offset.wrapping_add(n)
                         };
                     }
-                    Tok::Ident(_) => {
-                        let name = self.symbol()?;
-                        let slot = if negative {
-                            &mut disp.minus
-                        } else {
-                            &mut disp.sym
-                        };
-                        if slot.is_some() {
-                            return Err(self.error("expression is too complex for lasm"));
-                        }
-                        *slot = Some(name);
-                    }
+                    Tok::Ident(_) => self.symbol_term(&mut disp, negative)?,
                     _ => return Err(self.error("expected a register, number or symbol")),
                 }
             }

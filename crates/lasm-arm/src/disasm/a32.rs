@@ -356,8 +356,14 @@ fn unconditional(code: u32) -> Option<String> {
     })
 }
 
-/// `mcr` as a barrier.
+/// `mcr` as a barrier, or `mrc` of the thread pointer.
 pub(super) fn barrier(code: u32, c: &str) -> Option<String> {
+    if code & 0x0FFF_0FFF == 0x0E1D_0F70 {
+        return Some(format!(
+            "mrc{c} p15, 0, {}, c13, c0, 3",
+            reg(bits(code, 12, 4))
+        ));
+    }
     (code & 0x0FFF_0F10 == 0x0E07_0F10).then(|| {
         let (t, m, kind) = (bits(code, 12, 4), bits(code, 0, 4), bits(code, 5, 3));
         format!("mcr{c} p15, 0, {}, c7, c{m}, {kind}", reg(t))

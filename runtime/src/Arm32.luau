@@ -861,6 +861,18 @@ function Arm32.new(cpu: ArmState.Cpu)
 		return kind == 0xE070F9A or kind == 0xE070FBA or kind == 0xE070F95
 	end
 
+	--- `mrc` of the thread pointer, which is 0: there is one thread.
+	function core.readsThread(code: number): Step?
+		if bit32.band(code, 0xFFF0FFF) ~= 0xE1D0F70 then
+			return nil
+		end
+		local to = 2 * extract(code, 12, 4)
+		return function()
+			r[to] = 0
+			return nil
+		end
+	end
+
 	--- `msr`, where bit 0 of `fields` is for the GE flags and bit 1 for the others.
 	function core.setFlags(fields: number, second: Operand): Step
 		return function()

@@ -157,11 +157,13 @@ impl Lowerer<'_> {
             }
             "lea" => {
                 self.expect_operands(ops, &[2])?;
-                let Operand::Mem(mem) = &ops[1] else {
-                    return Err(self.error_at(1, "`lea` needs a memory operand"));
-                };
                 let size = self.size(instr)?;
-                let words = self.effective_address(mem, size)?;
+                let words = match &ops[1] {
+                    Operand::Mem(mem) => self.effective_address(mem, size)?,
+                    // `x@tlsdesc(%rip)`
+                    Operand::Imm(e) if e.minus.is_some() => self.read(&ops[1], size)?,
+                    _ => return Err(self.error_at(1, "`lea` needs a memory operand")),
+                };
                 self.write(&ops[0], size, &words)?;
             }
             "add" | "sub" | "and" | "or" | "xor" | "cmp" | "test" | "adc" | "sbb" => {

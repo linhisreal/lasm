@@ -86,13 +86,43 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
         pos: 0,
         intel: false,
         got: false,
+        thread: Thread::None,
         decor: Decor::default(),
     };
     let mut items = Vec::new();
     while parser.pos < tokens.len() {
         parser.statement(&mut items)?;
     }
+    // Compilers pad the call of `__tls_get_addr` with `.value 0x6666`, `data16` and `rex64`.
+    let pad = |item: &Item| matches!(&item.kind, ItemKind::Instr(i) if matches!(i.mnemonic.as_str(), "rex64" | "data16") && i.operands.is_empty());
+    for at in (0..items.len())
+        .rev()
+        .filter(|&at| pad(&items[at]))
+        .collect::<Vec<_>>()
+    {
+        items.remove(at);
+        if at > 0
+            && let ItemKind::Directive { name, args } = &items[at - 1].kind
+            && matches!(name.as_str(), ".value" | ".word")
+            && matches!(&args[..], [Arg::Expr(e)] if e.sym.is_none() && e.offset == 0x6666)
+        {
+            items.remove(at - 1);
+        }
+    }
     Ok(items)
+}
+
+/// The name of the address `%fs` starts at.
+pub(crate) const THREAD: &str = "#fs";
+
+/// What a thread-local variable's name stood for last.
+#[derive(Clone, Copy, PartialEq)]
+enum Thread {
+    None,
+    /// How far it is from the start of `%fs`.
+    Offset,
+    /// The `call` that turns what `@tlsdesc` gives into that distance.
+    Call,
 }
 
 struct Parser<'a> {
@@ -100,6 +130,7 @@ struct Parser<'a> {
     pos: usize,
     intel: bool,
     got: bool,
+    thread: Thread,
     decor: Decor,
 }
 
@@ -218,6 +249,7 @@ impl Parser<'_> {
             ItemKind::Directive { name, args }
         } else {
             let mnemonic = self.prefixed(name)?;
+            self.thread = Thread::None;
             let (mnemonic, size, src_size) = if self.intel {
                 (mnemonic.to_ascii_lowercase(), None, None)
             } else {
@@ -253,8 +285,13 @@ impl Parser<'_> {
                 operands.reverse();
                 operand_cols.reverse();
             }
+            if self.thread == Thread::Call {
+                operands.clear();
+                operand_cols.clear();
+            }
             let mnemonic = match crate::x87::att_swap(&mnemonic, &operands) {
                 Some(swapped) if !self.intel => swapped.to_string(),
+                _ if self.thread == Thread::Call => "nop".to_string(),
                 _ => mnemonic,
             };
             self.expect(Tok::End, "end of line")?;
@@ -340,7 +377,7 @@ impl Parser<'_> {
             let next = self.prefixed(next)?.to_ascii_lowercase();
             return Ok(match format!("{next}s") {
                 short if crate::x87::is_short(&short) => short,
-                _ if next.starts_with("nop") => next,
+                _ if next.starts_with("nop") || next == "leaq" || next == "lea" => next,
                 _ => format!("data16 {next}"),
             });
         }
@@ -448,16 +485,45 @@ impl Parser<'_> {
         let Tok::Ident(name) = &self.peek().tok else {
             return Err(self.error("expected a symbol"));
         };
-        let name = name.clone();
+        let mut name = name.clone();
         self.pos += 1;
-        // `@PLT` and `@GOTPCREL` say how to reach the symbol, and lasm has one way.
+        self.thread = Thread::None;
+        // `@PLT` and `@GOTPCREL` say how to reach the symbol, and lasm has one way. There is one
+        // thread, whose variables lie with the others: `__tls_get_addr` returns its argument.
         if self.peek().tok == Tok::At
             && let Some(Tok::Ident(suffix)) = self.peek_at(1)
         {
-            self.got |= suffix.eq_ignore_ascii_case("gotpcrel");
+            let suffix = suffix.to_ascii_lowercase();
+            self.got |= matches!(suffix.as_str(), "gotpcrel" | "gottpoff" | "tlsdesc");
+            match suffix.as_str() {
+                "tpoff" | "gottpoff" | "tlsdesc" | "dtpoff" => self.thread = Thread::Offset,
+                "tlscall" => self.thread = Thread::Call,
+                "tlsld" => name = THREAD.to_string(),
+                _ => {}
+            }
+            if name == "_TLS_MODULE_BASE_" {
+                name = THREAD.to_string();
+            }
             self.pos += 2;
         }
         Ok(name)
+    }
+
+    fn symbol_term(&mut self, expr: &mut Expr, negative: bool) -> Result<(), Diagnostic> {
+        let name = self.symbol()?;
+        let slot = if negative {
+            &mut expr.minus
+        } else {
+            &mut expr.sym
+        };
+        if slot.is_some() {
+            return Err(self.error("expression is too complex for lasm"));
+        }
+        *slot = Some(name);
+        if self.thread == Thread::Offset && !negative && expr.minus.is_none() {
+            expr.minus = Some(THREAD.to_string());
+        }
+        Ok(())
     }
 
     fn expr(&mut self) -> Result<Expr, Diagnostic> {
@@ -476,18 +542,7 @@ impl Parser<'_> {
                         expr.offset.wrapping_add(n)
                     };
                 }
-                Tok::Ident(_) => {
-                    let name = self.symbol()?;
-                    let slot = if negative {
-                        &mut expr.minus
-                    } else {
-                        &mut expr.sym
-                    };
-                    if slot.is_some() {
-                        return Err(self.error("expression is too complex for lasm"));
-                    }
-                    *slot = Some(name);
-                }
+                Tok::Ident(_) => self.symbol_term(&mut expr, negative)?,
                 _ => return Err(self.error("expected a number or symbol")),
             }
             negative = match self.peek().tok {

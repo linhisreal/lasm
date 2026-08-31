@@ -3,6 +3,7 @@ mod scalable;
 use lasm_ir::Diagnostic;
 
 use super::lexer::{Tok, Token, lex};
+use super::lower::data::DIALECT;
 use crate::common::Isa;
 use crate::common::cond::Cond;
 
@@ -76,6 +77,10 @@ impl Extend {
 pub enum Reloc {
     /// `:lo12:`, the low 12 bits of the address.
     Lo12,
+    /// `:tprel_hi12:`, the 12 bits above those.
+    Hi12,
+    /// `:tlsgd:` and `:tlsdesc:` in `adrp`, the page of the symbol itself.
+    Page,
     /// `:got:`, the page of the symbol's GOT entry.
     Got,
     /// `:got_lo12:`, the GOT entry's low 12 bits.
@@ -219,12 +224,38 @@ pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diag
         pos: 0,
         isa,
         named: false,
+        descriptor: false,
     };
     let mut items = Vec::new();
+    let names_module = |t: &Token| matches!(&t.tok, Tok::Ident(n) if n == MODULE || n.to_ascii_lowercase().starts_with("tlsldm"));
+    if tokens.iter().any(names_module) {
+        items.push(module_base());
+    }
     while parser.pos < tokens.len() {
         parser.statement(&mut items)?;
     }
     crate::disasm::expand(items, isa)
+}
+
+/// Where the offsets of a module's thread-local variables count from, which is 0 here.
+const MODULE: &str = "_TLS_MODULE_BASE_";
+
+fn module_base() -> Item {
+    let value = |sym: Option<&str>| {
+        Arg::Expr(Expr {
+            sym: sym.map(str::to_string),
+            ..Expr::default()
+        })
+    };
+    Item {
+        line: 0,
+        col: 0,
+        kind: ItemKind::Directive {
+            name: ".set".into(),
+            args: vec![value(Some(MODULE)), value(None)],
+        },
+        operand_cols: Vec::new(),
+    }
 }
 
 /// The value of a whole constant expression.
@@ -239,6 +270,7 @@ pub(crate) fn number(mut tokens: Vec<Token>, isa: Isa) -> Option<i64> {
         pos: 0,
         isa,
         named: false,
+        descriptor: false,
     };
     let value = parser.number().ok()?;
     (parser.pos + 1 == tokens.len()).then_some(value)
@@ -400,9 +432,14 @@ fn extend_named(name: &str) -> Option<Extend> {
 
 fn reloc_named(name: &str) -> Option<Reloc> {
     Some(match name.to_ascii_lowercase().as_str() {
-        "lo12" => Reloc::Lo12,
-        "got" => Reloc::Got,
-        "got_lo12" => Reloc::GotLo12,
+        // There is one thread, whose pointer starts at 0, so its variables are like any others and
+        // `__tls_get_addr` returns its argument.
+        "lo12" | "tprel_lo12" | "tprel_lo12_nc" | "dtprel_lo12" | "dtprel_lo12_nc"
+        | "tlsgd_lo12" | "tlsldm_lo12_nc" | "tlsdesc_lo12" => Reloc::Lo12,
+        "tprel_hi12" | "dtprel_hi12" => Reloc::Hi12,
+        "got" | "gottprel" => Reloc::Got,
+        "got_lo12" | "gottprel_lo12" => Reloc::GotLo12,
+        "tlsgd" | "tlsldm" | "tlsdesc" => Reloc::Page,
         "lower16" => Reloc::Lower16,
         "upper16" => Reloc::Upper16,
         _ => return None,
@@ -447,6 +484,7 @@ const SKIPPED: &[&str] = &[
     "cantunwind",
     "personality",
     "personalityindex",
+    "tlsdesccall",
     "handlerdata",
     "object_arch",
 ];
@@ -467,6 +505,8 @@ struct Parser<'a> {
     isa: Isa,
     /// The instruction takes a symbol, so `z0` alone may be one.
     named: bool,
+    /// The operand is a part of a TLS descriptor.
+    descriptor: bool,
 }
 
 impl Parser<'_> {
@@ -562,7 +602,17 @@ impl Parser<'_> {
             return Ok(());
         }
         let kind = if name.starts_with('.') {
-            let (args, cols) = self.list(Self::arg)?;
+            let (mut args, cols) = self.list(Self::arg)?;
+            if DIALECT.widths.iter().any(|(w, _)| *w == name) {
+                for arg in &mut args {
+                    if let Arg::Word(sym) = arg {
+                        *arg = Arg::Expr(Expr {
+                            sym: Some(std::mem::take(sym)),
+                            ..Expr::default()
+                        });
+                    }
+                }
+            }
             items.push(Item {
                 line: token.line,
                 col: token.col,
@@ -572,14 +622,33 @@ impl Parser<'_> {
             return Ok(());
         } else {
             self.named = takes_symbol(&name);
-            let (operands, cols) = self.list(Self::operand)?;
-            (
-                ItemKind::Instr(Instruction {
-                    mnemonic: self.mnemonic(&name),
-                    operands,
-                }),
-                cols,
-            )
+            self.descriptor = false;
+            let (mut operands, cols) = self.list(Self::operand)?;
+            let mnemonic = self.mnemonic(&name);
+            // `adrp x8, fp` and `bl lr` name symbols that share a register's other name.
+            if self.named
+                && let Some(Operand::Reg(_)) = operands.last()
+                && let Tok::Ident(last) = &self.tokens[self.pos.saturating_sub(2)].tok
+                && matches!(last.as_str(), "fp" | "lr" | "ip" | "sl" | "sb")
+            {
+                let symbol = Operand::Sym(last.clone(), 0);
+                operands.pop();
+                operands.push(symbol);
+            }
+            // A descriptor's function turns the variable's address into its offset, the same here.
+            let resolves = self.descriptor && mnemonic == "ldr"
+                || mnemonic == "blr"
+                    && matches!(items.last(), Some(Item { kind: ItemKind::Directive { name, .. }, .. })
+                        if name == ".tlsdesccall");
+            if resolves {
+                let nop = Instruction {
+                    mnemonic: "nop".into(),
+                    operands: Vec::new(),
+                };
+                (ItemKind::Instr(nop), Vec::new())
+            } else {
+                (ItemKind::Instr(Instruction { mnemonic, operands }), cols)
+            }
         };
         items.push(Item {
             line: token.line,
@@ -637,6 +706,7 @@ impl Parser<'_> {
         }
         let expr = self.symbolic()?;
         if let Some(name) = &expr.sym
+            && expr.minus.is_none()
             && (register(name).is_some() || vector_register(name).is_some())
         {
             return Ok(Arg::Word(name.clone()));
@@ -746,10 +816,15 @@ impl Parser<'_> {
         let slot = Some(format!("{name}{GOT_SLOT}"));
         let table = Some(GOT.to_string());
         (expr.sym, expr.minus) = match kind.as_str() {
-            "PLT" | "TARGET1" => return Ok(()),
+            "PLT" | "TARGET1" | "TPOFF" | "TLSLDO" => return Ok(()),
             "GOT" => (slot, table),
             "GOTOFF" => (expr.sym.take(), table),
-            "GOT_PREL" => {
+            "GOT_PREL" | "GOTTPOFF" | "TLSGD" | "TLSLDM" => {
+                let slot = match kind.as_str() {
+                    "TLSGD" => Some(name),
+                    "TLSLDM" => Some(MODULE.into()),
+                    _ => slot,
+                };
                 let tokens = self.tokens[self.pos..].iter().map(|t| &t.tok);
                 // Clang's `-((.LPC0+8)-.Ltmp0)`, where `.Ltmp0` is this very line.
                 let addend: Vec<&Tok> = tokens.take(11).collect();
@@ -770,6 +845,24 @@ impl Parser<'_> {
                         expr.offset = expr.offset.wrapping_sub(*ahead);
                         let pc = pc.clone();
                         self.pos += 10;
+                        (slot, Some(pc))
+                    }
+                    // GCC's `+ (. - .LPIC0 - 8)`.
+                    [
+                        Tok::Plus,
+                        Tok::LParen,
+                        Tok::Ident(here),
+                        Tok::Minus,
+                        Tok::Ident(pc),
+                        Tok::Minus,
+                        Tok::Int(ahead),
+                        Tok::RParen,
+                        Tok::End,
+                        ..,
+                    ] if here == "." => {
+                        expr.offset = expr.offset.wrapping_sub(*ahead);
+                        let pc = pc.clone();
+                        self.pos += 8;
                         (slot, Some(pc))
                     }
                     _ => (slot, Some(".".into())),
@@ -1149,12 +1242,20 @@ impl Parser<'_> {
                     )
                 })?;
                 self.expect(Tok::Colon, "`:`")?;
-                let Tok::Ident(sym) = self.next().tok.clone() else {
+                let Tok::Ident(mut sym) = self.next().tok.clone() else {
                     self.pos -= 1;
                     return Err(self.error("expected a symbol"));
                 };
+                let name = name.to_ascii_lowercase();
+                self.descriptor |= name == "tlsdesc_lo12";
+                if name.starts_with("tlsldm") {
+                    sym = MODULE.into();
+                }
                 let offset = self.offset()?;
-                Ok(Operand::Reloc(reloc, sym, offset))
+                Ok(match reloc {
+                    Reloc::Page => Operand::Sym(sym, offset),
+                    reloc => Operand::Reloc(reloc, sym, offset),
+                })
             }
             Tok::Float(value) => {
                 self.pos += 1;

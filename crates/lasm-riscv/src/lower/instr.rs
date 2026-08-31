@@ -220,7 +220,7 @@ pub(crate) fn lower_instr(
             let imm = ctx.imm(ops, 1, i32::MIN as i64, u32::MAX as i64)?;
             none(mov(ctx.reg(ops, 0)?, imm_value(imm)))
         }
-        "la" | "lla" => {
+        "la" | "lla" | "lga" | "la.tls.ie" | "la.tls.gd" => {
             ctx.expect_count(ops, &[2])?;
             none(mov(ctx.reg(ops, 0)?, Value::Imm(ctx.target(ops, 1)?)))
         }

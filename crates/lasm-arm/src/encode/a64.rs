@@ -88,6 +88,10 @@ fn arith(name: &str, ops: &[Operand], at: &At) -> Option<u32> {
         (Operand::Reloc(Reloc::Lo12, name, offset), []) => {
             (((at.symbol)(name)? as i64 + offset) & 0xFFF, false)
         }
+        (Operand::Reloc(Reloc::Hi12, name, offset), _) => {
+            let addr = (at.symbol)(name)? as i64 + offset;
+            (addr >> 12 & 0xFFF, true)
+        }
         (Reg(m), _) => {
             let stack = n.n == SP || d.n == SP;
             let code = x(m) << 16 | low | op(sub);

@@ -202,3 +202,19 @@ fn tiles_take_their_rows_from_the_index() {
         assert!(e.message.contains(message), "{}", e.message);
     }
 }
+
+#[test]
+fn thread_locals_are_offsets_from_the_thread_pointer() {
+    let data = ".section .tdata,\"awT\",@progbits\nv: .long 7\n.section .tbss,\"awT\",@nobits\nw: .long 0\n.text\n";
+    for body in [
+        "movl %fs:v@tpoff, %eax\n",
+        "movq %fs:0, %rcx\nmovl v@tpoff(%rcx), %eax\n",
+        "movq v@gottpoff(%rip), %rcx\nmovl %fs:(%rcx), %eax\n",
+        "leaq v@tlsdesc(%rip), %rax\ncall *v@tlscall(%rax)\nmovl %fs:(%rax), %eax\n",
+        ".intel_syntax noprefix\nmov eax, dword ptr fs:[v@TPOFF]\n",
+        "data16 leaq v@tlsgd(%rip), %rdi\n.value 0x6666\nrex64\ncall __tls_get_addr@PLT\nmovl (%rax), %eax\n",
+        "leaq v@tlsld(%rip), %rdi\ncall __tls_get_addr@PLT\nmovl v@dtpoff(%rax), %eax\n",
+    ] {
+        assert_eq!(ok_with(data, body).r[0], 7, "{body}");
+    }
+}

@@ -4,6 +4,7 @@ local A64Scalable = require("./A64Scalable")
 local A64Vector = require("./A64Vector")
 local ArmState = require("./ArmState")
 local Int64 = require("./Int64")
+local ScalableState = require("./ScalableState")
 local Sign = require("./Sign")
 
 local TWO_32 = 4294967296
@@ -722,6 +723,14 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		elseif status then
 			return function()
 				status[2](r, r[n])
+				return nil
+			end
+		elseif name == 0x5E82 then
+			return function()
+				local from, to =
+					if reads then ScalableState.TPIDR else n,
+					if reads then n else ScalableState.TPIDR
+				r[to], r[to + 1] = r[from], r[from + 1]
 				return nil
 			end
 		elseif not reads then

@@ -17,6 +17,8 @@ local ScalableState = {
 	FFR = 286,
 	SVCR = 287,
 	TPIDR2 = 288,
+	--- `tpidr_el0`, which programs without SVE have too.
+	TPIDR = 290,
 	--- From a register's slots to those of its upper half, and to a half's copy of a predicate.
 	UPPER = 256,
 	HALF = 220,

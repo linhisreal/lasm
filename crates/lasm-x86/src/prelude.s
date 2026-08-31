@@ -238,3 +238,7 @@ fmaf:
 lrint:
     cvtsd2si %xmm0, %rax
     ret
+
+__tls_get_addr:
+    movq %rdi, %rax
+    ret

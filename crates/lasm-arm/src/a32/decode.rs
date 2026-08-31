@@ -1,4 +1,4 @@
-use crate::a64::parser::Operand;
+use crate::a64::parser::{Gpr, Operand};
 use crate::common::cond::Cond;
 
 /// An A32 mnemonic split into its base, the `s` that sets flags, and its condition.
@@ -219,6 +219,7 @@ const BASES: &[(&str, bool)] = &[
     ("strbt", false),
     ("strht", false),
     ("mcr", false),
+    ("mrc", false),
     ("svc", false),
     ("swi", false),
     ("nop", false),
@@ -297,6 +298,19 @@ pub(crate) fn is_barrier(ops: &[Operand]) -> bool {
     let kind = matches!(ops.get(5), Some(Operand::Imm(4))) && (named(4, "c10") || named(4, "c5"))
         || matches!(ops.get(5), Some(Operand::Imm(5))) && named(4, "c10");
     named(0, "p15") && matches!(ops.get(1), Some(Operand::Imm(0))) && named(3, "c7") && kind
+}
+
+/// The register that `mrc` reads the thread pointer into, which is 0: there is one thread.
+pub(crate) fn thread_pointer(ops: &[Operand]) -> Option<Gpr> {
+    let named = |i: usize, name: &str| matches!(ops.get(i), Some(Operand::Sym(s, 0)) if s.eq_ignore_ascii_case(name));
+    match (ops.get(1), ops.get(2), ops.get(5)) {
+        (Some(Operand::Imm(0)), Some(Operand::Reg(r)), Some(Operand::Imm(3)))
+            if named(0, "p15") && named(3, "c13") && named(4, "c0") =>
+        {
+            Some(*r)
+        }
+        _ => None,
+    }
 }
 
 pub(crate) fn is_crypto(head: &str) -> bool {

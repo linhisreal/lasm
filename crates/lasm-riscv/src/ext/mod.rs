@@ -37,7 +37,7 @@ pub struct Emit {
 // How many instructions the assembler makes of this one, before the linker relaxes any.
 pub fn hardware_size(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> u32 {
     match mnemonic {
-        "la" | "lla" | "call" | "tail" | "jump" => 2,
+        "la" | "lla" | "lga" | "la.tls.ie" | "la.tls.gd" | "call" | "tail" | "jump" => 2,
         "li" => match ctx.imm(ops, 1, i32::MIN as i64, u32::MAX as i64) {
             Ok(v) if (-2048..2048).contains(&(v as i32)) || v & 0xFFF == 0 => 1,
             _ => 2,

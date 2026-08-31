@@ -1,13 +1,14 @@
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::data::{align_up, bss_directive, data_directive, section_size, text_directive};
+use lasm_asm::labels::{alias, resolve_aliases};
 use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::END_OF_TEXT;
 use super::data::DIALECT;
-use crate::parser::{Arg, Instruction, Item, ItemKind, Operand};
+use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) struct Layout {
     pub(crate) symbols: HashMap<String, Addr>,
@@ -22,6 +23,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
     let mut bss_labels = Vec::new();
     let mut block_starts = HashSet::new();
     let mut auipcs = Vec::new();
+    let mut aliases = Vec::new();
     let mut data = Vec::new();
     let mut bss_size = 0;
     let mut sections = Sections::new();
@@ -29,6 +31,10 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
 
     for item in items {
         if or_next!(problems, sections.apply(item)) {
+            continue;
+        }
+        if let Some(found) = or_next!(problems, alias(item)) {
+            aliases.push(found);
             continue;
         }
         let section = sections.current;
@@ -98,6 +104,9 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
     for (name, offset) in bss_labels {
         symbols.insert(name, bss_base + offset);
     }
+    if let Err(problem) = resolve_aliases(aliases, &mut symbols, value) {
+        problems.push(problem);
+    }
     block_starts.extend(text_labels);
     let mut pcrel = HashMap::new();
     for (pc, name, offset, item) in auipcs {
@@ -117,6 +126,22 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
         pcrel,
     };
     (layout, problems)
+}
+
+/// The 32-bit value of an expression.
+pub(crate) fn value(symbols: &HashMap<String, Addr>, e: &Expr) -> Result<i64, String> {
+    let addr = |name: &String| {
+        let found = symbols.get(name).copied();
+        found.ok_or_else(|| format!("undefined symbol `{name}`"))
+    };
+    let mut value = e.offset as u32;
+    if let Some(sym) = &e.sym {
+        value = value.wrapping_add(addr(sym)?);
+    }
+    if let Some(minus) = &e.minus {
+        value = value.wrapping_sub(addr(minus)?);
+    }
+    Ok(value as i64)
 }
 
 pub(crate) fn ends_block(mnemonic: &str) -> bool {

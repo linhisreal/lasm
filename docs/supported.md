@@ -16,7 +16,7 @@ AArch32 (`--arch armv7`, alias `arm`): A32 and Thumb-2 in unified syntax, with `
 
 NEON on `d` and `q` registers: arithmetic, multiply-accumulate (by lane too), comparisons, min/max, saturating and halving add and subtract, absolute difference, shifts, the long, wide and narrow forms, pairwise ops, the bitwise ops and immediates, `vext`/`vrev`/`vtrn`/`vzip`/`vuzp`/`vswp`/`vdup`/`vtbl`/`vtbx`, `f32` arithmetic, rounding and conversions, and `vld1`-`vld4`/`vst1`-`vst4` with whole registers, one lane or all lanes. clang's autovectorized code runs. The saturating doubling multiplies (`vqdmulh`, `vqdmull`, `vqdmlal`), narrowing high halves (`vaddhn`), saturating and rounding shifts by register or constant, `vqrdmlah`/`vqrdmlsh`, saturating shift-right narrows, `vqabs`/`vqneg`, polynomial multiplies (`vmull.p64` too), and the reciprocal estimates and steps work too. As on hardware, float instructions treat denormals as zero and return the default NaN. Saturating instructions set `fpscr.QC`. A program that names FPSCR, FPCR or FPSR outside `vmrs apsr_nzcv, fpscr` runs its floats slower, because every one of them then records its exceptions.
 
-On both, a name that `.equ`, `.set` or `=` gives a number works wherever a number does: `len = . - msg` then `mov x2, #len`, `[x0, #OFFSET * 4]`, `.skip SIZE`. Expressions take `+ - * / << >> | & ^ ~`. A length that spans Thumb instructions is counted with the sizes GNU `as` gives them, and the program gets the layout described below.
+A length that spans Thumb instructions is counted with the sizes GNU `as` gives them, and the program gets the layout described below.
 
 `.inst` with the number of an instruction lasm supports works as if the instruction were written out, `it` blocks included; any other number is an error. `adrp` counts pages from where lasm puts the code.
 
@@ -53,5 +53,15 @@ lasm has its own small C library, and links only the functions a program calls. 
 - what compilers call themselves: the `_chk` functions, the stack protector, and libgcc's (compiler-rt's) helpers for wide integers, soft floats, half and quad precision, and complex multiply and divide. AArch64 also gets the outlined atomics, AArch32 the `__aeabi_` functions, and RISC-V the 64-bit atomics
 
 `long double` works in arithmetic, conversions and `printf` in each architecture's own format; AArch32's is `double`, and has every function. `sinl`, `powl`, `erfl` and the rest are worked out in 160 or 224 bits and then rounded, so they are slower than the `double` ones and at most half a unit off in the last place, except next to a zero of a Bessel function. Float functions are linked in the float ABI the program uses.
+
+Every instruction set has the parts of GNU `as` that work on the source text:
+
+- Macros: `.macro` with defaults, `:req`, `:vararg`, `name=value` arguments, `\@`, `\()`, `.exitm`, `.purgem` and `.altmacro`; `.rept`, `.irp` and `.irpc`; all nested as you like.
+- Conditions: `.if` and its variants (`.ifdef`, `.ifc`, `.ifb`, `.ifeq` and the rest), `.elseif`, `.else`, and `.error`.
+- Names for numbers: `.set`, `.equ` and `=`, which may change along the way, count from labels (`len = . - msg`) and be used before their line.
+- Arithmetic wherever a number goes, in 64 bits and with GNU `as`'s precedence: `+ - * / % << >> | & ^ ~ ! == != < > <= >= && ||`.
+- On ARM, `.req`, `.unreq`, `.dn` and `.qn` name registers.
+
+Errors, crash reports and dumps give the line inside the macro. Code addresses in expressions count 4 bytes for every instruction, so `. - start` over x86 or compressed RISC-V code is not what GNU `as` gives.
 
 Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored. Every instruction takes 4 bytes, so code offsets you compute by hand can be off.

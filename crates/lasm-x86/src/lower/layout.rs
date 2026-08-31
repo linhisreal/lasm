@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use lasm_asm::data::{
     align_up, alignment, bss_directive, common, data_directive, section_size, text_directive,
 };
+use lasm_asm::labels::{alias, resolve_aliases};
 use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
@@ -10,7 +11,7 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 use super::data::DIALECT;
 use super::string::{Repeat, string_op};
 use super::{END_OF_TEXT, err, resolve};
-use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, THREAD};
+use crate::parser::{Expr, Instruction, Item, ItemKind, THREAD};
 
 const TLS_SIZE: u32 = 64;
 
@@ -47,7 +48,7 @@ pub(crate) struct Layout {
 pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
     let mut sections = Sections::new();
-    let mut aliases: Vec<(&Item, String, Expr)> = Vec::new();
+    let mut aliases = Vec::new();
     let mut pc = TEXT_BASE;
     let mut sizes: HashMap<&str, u64> = HashMap::new();
     let mut scratch = Vec::new();
@@ -62,24 +63,8 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
             continue;
         }
         let section = sections.current;
-        if let ItemKind::Directive { name, args } = &item.kind
-            && matches!(name.as_str(), ".set" | ".equ" | ".equiv")
-        {
-            let (
-                Some(Arg::Expr(Expr {
-                    sym: Some(alias),
-                    minus: None,
-                    offset: 0,
-                    shift: 0,
-                })),
-                Some(Arg::Expr(value)),
-                None,
-            ) = (args.first(), args.get(1), args.get(2))
-            else {
-                problems.push(err(item, format!("`{name}` takes a symbol and a value")));
-                continue;
-            };
-            aliases.push((item, alias.clone(), value.clone()));
+        if let Some(found) = or_next!(problems, alias(item)) {
+            aliases.push(found);
             continue;
         }
         let offset = match section {
@@ -177,23 +162,8 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
         })
         .collect();
     symbols.insert(THREAD.to_string(), (base + tls_offset) as Addr);
-    while !aliases.is_empty() {
-        let before = aliases.len();
-        let mut failure = None;
-        aliases.retain(|(item, alias, value)| match resolve(&symbols, value, 0) {
-            Ok(v) => {
-                symbols.insert(alias.clone(), v as Addr);
-                false
-            }
-            Err(message) => {
-                failure = Some(err(item, message));
-                true
-            }
-        });
-        if aliases.len() == before {
-            problems.push(failure.expect("an alias failed"));
-            break;
-        }
+    if let Err(problem) = resolve_aliases(aliases, &mut symbols, resolve) {
+        problems.push(problem);
     }
     let layout = Layout {
         symbols,

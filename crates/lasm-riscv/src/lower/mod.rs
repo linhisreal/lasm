@@ -6,9 +6,11 @@ mod layout;
 mod prelude;
 mod syscalls;
 
+use std::collections::HashMap;
+
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::data::{bss_directive, data_directive, text_directive};
-use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::labels::{dots, resolve_local_labels};
 use lasm_asm::or_next;
 use lasm_asm::prelude::locate;
 use lasm_asm::sections::{Section, Sections};
@@ -24,9 +26,16 @@ pub(crate) use ctx::Ctx;
 use data::DIALECT;
 pub(crate) use instr::lower_instr;
 use labels::{instruction_symbols, taken};
-use layout::{common, layout};
+use layout::{common, layout, value};
 use prelude::{PRELUDE, link_prelude};
 use syscalls::narrow_syscalls;
+
+/// Where a program's own labels are, if they can be laid out.
+pub(crate) fn label_addresses(items: Vec<Item>) -> Option<HashMap<String, Addr>> {
+    let items = dots(items, instruction_symbols, &DIALECT);
+    let items = resolve_local_labels(items, instruction_symbols).ok()?;
+    Some(layout(&items).0.symbols)
+}
 
 pub fn lower(
     items: &[Item],
@@ -40,6 +49,7 @@ pub fn lower(
         .map(crate::ext::expand_compressed)
         .collect::<Result<_, _>>()
         .map_err(one)?;
+    let items = dots(items, instruction_symbols, &DIALECT);
     let user = items.len();
     let items = link_prelude(items, abi);
     let items = &resolve_local_labels(items, instruction_symbols).map_err(one)?;
@@ -57,23 +67,7 @@ pub fn lower(
     let mut bss_size = 0;
     let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
-    let resolve = |e: &Expr| -> Result<i64, String> {
-        let addr = |name: &String| {
-            layout
-                .symbols
-                .get(name)
-                .copied()
-                .ok_or_else(|| format!("undefined symbol `{name}`"))
-        };
-        let mut value = e.offset as u32;
-        if let Some(sym) = &e.sym {
-            value = value.wrapping_add(addr(sym)?);
-        }
-        if let Some(minus) = &e.minus {
-            value = value.wrapping_sub(addr(minus)?);
-        }
-        Ok(value as i64)
-    };
+    let resolve = |e: &Expr| value(&layout.symbols, e);
     let mut builder = BlockBuilder::default();
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
         (src.lines().collect(), PRELUDE.lines().collect());

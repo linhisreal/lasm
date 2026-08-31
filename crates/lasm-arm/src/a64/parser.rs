@@ -1,5 +1,6 @@
 mod scalable;
 
+use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
 
 use super::lexer::{Tok, Token, lex};
@@ -211,11 +212,61 @@ pub(crate) fn parse_as(src: &str, isa: Isa) -> Result<Vec<Item>, Diagnostic> {
     Ok(parse_sized(src, isa)?.0)
 }
 
+const A64: Dialect = Dialect {
+    comments: &["//"],
+    dollar_names: true,
+    percent_registers: false,
+    operand_chars: "",
+    folds: false,
+    is_register: |name| register(name).is_some() || vector_register(name).is_some(),
+    labels: |text| super::constants::label_addresses(text, Isa::A64),
+};
+
+const A32: Dialect = Dialect {
+    comments: &["//", "@"],
+    operand_chars: "[]{}",
+    is_register: |name| a32_register(name).is_some() || vector_register(name).is_some(),
+    labels: |text| super::constants::label_addresses(text, Isa::A32),
+    ..A64
+};
+
 /// The program, and whether it counts on its code being laid out as an assembler would.
 pub(crate) fn parse_sized(src: &str, isa: Isa) -> Result<(Vec<Item>, bool), Diagnostic> {
-    let tokens = lex(src, isa == Isa::A32)?;
+    let dialect = if isa == Isa::A32 { A32 } else { A64 };
+    match parse_source(src, isa, &dialect) {
+        Ok((items, sized)) if !items.iter().any(needs_size) => Ok((items, sized)),
+        // Arithmetic such as `(end - start) * 2` or `a % b` is worked out first.
+        _ => parse_source(
+            src,
+            isa,
+            &Dialect {
+                folds: true,
+                ..dialect
+            },
+        ),
+    }
+}
+
+fn parse_source(src: &str, isa: Isa, dialect: &Dialect) -> Result<(Vec<Item>, bool), Diagnostic> {
+    let source = expand(src, dialect)?;
+    let mut tokens = lex(&source.text, isa == Isa::A32).map_err(|d| source.locate(d))?;
+    for token in &mut tokens {
+        token.line = source.line(token.line);
+    }
     let (tokens, sized) = super::constants::resolve(tokens, isa);
+    let sized = sized || isa == Isa::A32 && source.measured;
     Ok((parse_tokens(&tokens, isa)?, sized))
+}
+
+/// A directive whose size isn't a number yet.
+fn needs_size(item: &Item) -> bool {
+    let ItemKind::Directive { name, args } = &item.kind else {
+        return false;
+    };
+    matches!(name.as_str(), ".skip" | ".space" | ".zero" | ".fill")
+        && args
+            .iter()
+            .any(|a| matches!(a, Arg::Expr(e) if e.sym.is_some()))
 }
 
 pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diagnostic> {
@@ -571,6 +622,7 @@ impl Parser<'_> {
         let token = self.next().clone();
         let name = match token.tok {
             Tok::End => return Ok(()),
+            Tok::Ident(name) if name.starts_with('.') => name.to_ascii_lowercase(),
             Tok::Ident(name) => name,
             _ => {
                 return Err(Diagnostic::new(

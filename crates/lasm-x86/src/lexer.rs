@@ -266,6 +266,8 @@ fn lex_quoted(
                     Diagnostic::new(line, i as u32, format!("invalid escape `\\x{hex}`"))
                 })?
             }
+            // GNU as drops the `\` of an escape it does not know.
+            other if other.is_ascii() => other as u8,
             other => {
                 return Err(Diagnostic::new(
                     line,

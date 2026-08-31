@@ -31,5 +31,8 @@ pub(crate) const DIALECT: Dialect = Dialect {
         ".ident",
         ".addrsig",
         ".addrsig_sym",
+        ".set",
+        ".equ",
+        ".equiv",
     ],
 };

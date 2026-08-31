@@ -3,6 +3,7 @@ mod intel;
 mod mnemonics;
 mod registers;
 
+use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
 
 use crate::lexer::{Tok, Token, lex};
@@ -79,10 +80,28 @@ pub enum Operand {
     Target(Expr),
 }
 
+const SOURCE: Dialect = Dialect {
+    comments: &["#"],
+    dollar_names: false,
+    percent_registers: true,
+    operand_chars: "*%-([{}",
+    folds: true,
+    is_register: |name| register(name).is_some(),
+    labels: |text| crate::lower::label_addresses(parse_tokens(&lex(text).ok()?).ok()?),
+};
+
 pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
-    let tokens = lex(src)?;
+    let source = expand(src, &SOURCE)?;
+    let mut tokens = lex(&source.text).map_err(|d| source.locate(d))?;
+    for token in &mut tokens {
+        token.line = source.line(token.line);
+    }
+    parse_tokens(&tokens)
+}
+
+pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
     let mut parser = Parser {
-        tokens: &tokens,
+        tokens,
         pos: 0,
         intel: false,
         got: false,
@@ -225,6 +244,7 @@ impl Parser<'_> {
         let token = self.next().clone();
         let name = match token.tok {
             Tok::End => return Ok(()),
+            Tok::Ident(name) if name.starts_with('.') => name.to_ascii_lowercase(),
             Tok::Ident(name) => name,
             _ => {
                 return Err(Diagnostic::new(

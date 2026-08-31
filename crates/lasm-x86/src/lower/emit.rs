@@ -270,6 +270,8 @@ pub(crate) fn emit(
         rewrites: None,
         flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
         vector: wide.then_some(64),
+        resizes: false,
+        za: None,
     })
 }
 

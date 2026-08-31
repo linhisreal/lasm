@@ -105,6 +105,7 @@ fn values(op: &Op) -> Vec<Value> {
         Op::Load { .. }
         | Op::Probe { .. }
         | Op::Syscall { .. }
+        | Op::Interpret { .. }
         | Op::Trap(_)
         | Op::Clock { .. }
         | Op::Random { .. }

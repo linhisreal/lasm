@@ -107,6 +107,12 @@ enum VectorBits {
     Short = 128,
     #[value(name = "256")]
     Long = 256,
+    #[value(name = "512")]
+    Longer = 512,
+    #[value(name = "1024")]
+    Longest = 1024,
+    #[value(name = "2048")]
+    Most = 2048,
 }
 
 #[derive(Clone, Copy, ValueEnum)]

@@ -13,8 +13,8 @@ use super::{Governor, MORE_TEMPS, PREDICATES, Result, SHORT, SVCR, TPIDR2, UPPER
 use crate::a64::parser::{Gpr, Item, ItemKind, Offset, Operand, Shift, Slice, Tile};
 
 /// The bytes a program that uses `za` has after its own: `za`, then `zt0`.
-pub(crate) fn hidden(vector: u8) -> u32 {
-    u32::from(vector) * u32::from(vector) + ZT0
+pub(crate) fn hidden(vector: u32) -> u32 {
+    vector * vector + ZT0
 }
 
 pub(super) const STREAMING: u32 = 1;
@@ -530,7 +530,9 @@ impl Lowerer<'_> {
 
     /// Linux ends streaming mode at a system call and keeps `za`.
     pub(crate) fn leave_streaming(&mut self) {
-        if self.za != 0 {
+        if self.za != 0 && self.interprets {
+            self.run_leave();
+        } else if self.za != 0 {
             self.enter(STREAMING, ZERO);
         }
     }
@@ -561,7 +563,7 @@ impl Lowerer<'_> {
             let started = self.bin(BinOp::And, changed, new);
             let when = self.bin(BinOp::And, started, Value::Imm(STORAGE));
             let base = self.za_base();
-            for w in 0..hidden(self.span) as i32 / 4 {
+            for w in 0..hidden(self.span.into()) as i32 / 4 {
                 self.push(Op::StoreIf {
                     when,
                     src: ZERO,

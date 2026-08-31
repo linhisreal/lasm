@@ -56,6 +56,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) span: u8,
     /// While that is a half, its bits of the predicates the instruction names.
     pub(crate) halves: Vec<(u8, Value)>,
+    /// Whether the runtime runs the instructions on scalable vectors.
+    pub(crate) interprets: bool,
     /// Where SME's `za` is in memory.
     pub(crate) za: Addr,
     /// Whether the program has memory tags.
@@ -117,6 +119,7 @@ impl<'a> Lowerer<'a> {
             vector: SHORT,
             span: SHORT,
             halves: Vec::new(),
+            interprets: false,
             za: 0,
             tagged: false,
             raising: None,

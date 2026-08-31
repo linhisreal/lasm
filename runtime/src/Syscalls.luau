@@ -4,6 +4,7 @@ local Guards = require("./Guards")
 local Int32 = require("./Int32")
 local Pages = require("./Pages")
 local Rights = require("./Rights")
+local ScalableState = require("./ScalableState")
 local Tags = require("./Tags")
 
 --- A syscall implementation. `args` holds the six argument registers as 32-bit values; only
@@ -28,8 +29,9 @@ export type SyscallOptions = {
 	-- Memory tags, in a program that uses them.
 	tags: Tags.Tags?,
 	guards: Guards.Guards?,
-	-- The bytes of an SVE vector, on AArch64.
-	vector: number?,
+	-- The bytes of SVE's vectors, on AArch64, and whether the program can change them.
+	lengths: ScalableState.Lengths?,
+	resizes: boolean?,
 	-- Where memory the program doesn't use starts, and where its stack has come down to.
 	free: number?,
 	stack: (() -> number)?,
@@ -661,23 +663,36 @@ local function linux(
 	end
 	if abi.control then
 		local inherits = { [SVE_GET] = 0, [SME_GET] = 0 }
+		local lengths = options.lengths or ScalableState.lengths(regs, 16)
+		local function now(get: number): number
+			local size = if get == SVE_GET then lengths.normal else lengths.streaming
+			return size + inherits[get]
+		end
 		local function lengthen(get: number, flags: number, high: number): number
-			local vector = options.vector or 16
+			local old = now(get) - inherits[get]
 			local asked = flags % 65536
 			local unknown = bit32.band(flags - asked, bit32.bnot(INHERIT + ON_EXEC)) ~= 0
 			if high ~= 0 or unknown or asked == 0 or asked > LONGEST or asked % 16 ~= 0 then
 				return -EINVAL % 4294967296
-			elseif asked < vector and bit32.band(flags, ON_EXEC) == 0 then
-				local text = "lasm: prctl asks for %d-bit vectors, but the program was built with"
-				error(string.format(text .. " --vector-bits %d", asked * 8, vector * 8), 0)
+			end
+			-- The processor has the powers of two up to the longest.
+			local size = math.min(2 ^ math.floor(math.log(asked, 2)), lengths.longest)
+			local later = bit32.btest(flags, ON_EXEC)
+			if size ~= old and not later then
+				if not options.resizes then
+					local text =
+						"lasm: prctl asks for %d-bit vectors, but the program was built with"
+					error(string.format(text .. " --vector-bits %d", size * 8, old * 8), 0)
+				end
+				lengths.set(get == SME_GET, size)
 			end
 			inherits[get] = bit32.band(flags, INHERIT)
-			return math.min(asked, vector) + inherits[get]
+			return size + inherits[get]
 		end
 		handlers[abi.control] = function(args: { number }): (boolean, number?)
 			local option = args[1]
 			if option == SVE_GET or option == SME_GET then
-				return true, (options.vector or 16) + inherits[option]
+				return true, now(option)
 			elseif option == SVE_SET or option == SME_SET then
 				local get = if option == SVE_SET then SVE_GET else SME_GET
 				return true, lengthen(get, args[2], regs[abi.args[2] + 1])

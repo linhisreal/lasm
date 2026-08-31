@@ -827,7 +827,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 
 	local function vectorMover(loads: boolean, bytes: number, t: number): Mover?
 		local move = vector.mover(loads, bytes, t)
-		if not move or not loads or cpu.vector ~= 32 then
+		if not move or not loads or not cpu.lengths then
 			return move
 		end
 		return function(base, offset)

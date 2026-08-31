@@ -64,6 +64,8 @@ fn long_wide_lines_wrap_like_stylua() {
         rewrites: None,
         flags: None,
         vector: None,
+        resizes: false,
+        za: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Wide {
@@ -101,6 +103,8 @@ fn trap_raises_error() {
         rewrites: None,
         flags: None,
         vector: None,
+        resizes: false,
+        za: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Trap("illegal instruction".into())],
@@ -131,6 +135,8 @@ fn trap_message_is_escaped() {
         rewrites: None,
         flags: None,
         vector: None,
+        resizes: false,
+        za: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Trap("bad \"x\" \\ y".into())],
@@ -418,8 +424,8 @@ fn a_program_that_changes_its_code_says_what_each_block_runs() {
     p.rewrites = Some(Rewrites {
         state: vec![Reg(0), Reg(1)],
         odd: std::iter::once(0x1000..0x1006).collect(),
-        za: Some(0x2000),
     });
+    p.za = Some(0x2000);
     let out = emit(&p, "test.s", &PLAIN);
     assert!(out.contains("odd = { 0x00001000, 0x00001006 },"), "{out}");
     assert!(out.contains("za = 0x00002000,"), "{out}");

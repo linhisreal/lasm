@@ -516,6 +516,10 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 				return same(lo, hi, lo, hi)
 			end
 			local field = bit32.band(top, fields.exponent)
+			if field == 0 and (size > 0 or bits == 64 and lo > 0) then
+				-- Only for the exception that a denormal raises.
+				same(lo, hi, lo, hi)
+			end
 			local turned = if field == 0
 				then fields.exponent - fields.unit
 				else bit32.bxor(field, fields.exponent)

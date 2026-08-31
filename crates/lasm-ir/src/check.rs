@@ -77,6 +77,8 @@ mod tests {
             rewrites: None,
             flags: None,
             vector: None,
+            resizes: false,
+            za: None,
         }
     }
 

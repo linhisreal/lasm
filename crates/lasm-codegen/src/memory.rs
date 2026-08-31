@@ -38,6 +38,7 @@ pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
     for op in rest {
         match *op {
             Op::Syscall { .. }
+            | Op::Interpret { .. }
             | Op::Exit { .. }
             | Op::Trap(_)
             | Op::Require { .. }

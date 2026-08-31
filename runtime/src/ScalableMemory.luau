@@ -11,8 +11,8 @@ type Lane = ScalableState.Lane
 
 local TWO_32 = 4294967296
 local SP = 31
-local FFR = ScalableState.FFR
--- Where a predicate is made for loads that repeat 16 bytes.
+local FFR, PART = ScalableState.FFR, ScalableState.PART
+-- Where a predicate is made for loads that repeat 16 or 32 bytes.
 local REPEATED = 489
 local SIZES: { [string]: number } = { b = 1, h = 2, w = 4, d = 8, q = 16 }
 
@@ -34,7 +34,7 @@ local ScalableMemory = {}
 function ScalableMemory.new(state: ScalableState.State)
 	local r, cpu = state.r, state.cpu
 	local slot = state.slot
-	local SIZE, EVERY = state.size, state.every
+	local SIZE = state.size
 	local signed, expect = cpu.signed == true, cpu.expect
 
 	local function nothing() end
@@ -150,12 +150,20 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
+	-- Whether any lane is on.
+	local function anyOf(on: number, bits: number): () -> boolean
+		local mask = state.read(on, bits)
+		return function()
+			return state.ends(mask) ~= nil
+		end
+	end
+
 	--- `step` once the base is found to be good where any lane is on.
 	local function guarded(mem: Operand, at: Place, on: number?, bits: number, step: Step): Step
-		local tag = tagged(mem)
+		local tag, some = tagged(mem), if on then anyOf(on, bits) else nil
 		return function()
 			tag()
-			if not on or bit32.btest(r[on], EVERY[bits]) then
+			if not some or some() then
 				at.checkRow()
 			end
 			return step()
@@ -216,14 +224,16 @@ function ScalableMemory.new(state: ScalableState.State)
 	local function wholeRegister(loads: boolean, reg: Operand, mem: Operand): Step
 		local to = slot(reg)
 		if reg.kind == "p" then
-			local size = SIZE // 8
-			local at = place(mem, 0, size, size)
+			local size = math.min(SIZE // 8, 4)
+			local at = place(mem, 0, size, SIZE // 8)
 			local read, write = ArmState.loader(cpu, size, false), ArmState.storer(cpu, size)
 			return guarded(mem, at, nil, 8, function()
-				if loads then
-					r[to] = read(at.spot(0), 0)
-				else
-					write(at.spot(0), 0, r[to], 0)
+				for w = 0, state.past, PART do
+					if loads then
+						r[to + w] = read(at.spot(w // PART), 0)
+					else
+						write(at.spot(w // PART), 0, r[to + w], 0)
+					end
 				end
 				return nil
 			end)
@@ -231,7 +241,7 @@ function ScalableMemory.new(state: ScalableState.State)
 		local at = place(mem, 0, 16, SIZE)
 		return guarded(mem, at, nil, 8, function()
 			for part = 0, SIZE // 16 - 1 do
-				local v = to + part * ScalableState.UPPER
+				local v = to + part * PART
 				if loads then
 					r[v], r[v + 1], r[v + 2], r[v + 3] = memory.loadRow(at.spot(part))
 				else
@@ -263,7 +273,9 @@ function ScalableMemory.new(state: ScalableState.State)
 			elseif not failed then
 				failed = at.strays(k) or not state.readable(addr, size)
 				if failed then
-					r[FFR] %= 2 ^ (k * bits // 8)
+					for w = 0, state.past, PART do
+						r[FFR + w] = bit32.band(r[FFR + w], state.lowest(k * bits // 8, w))
+					end
 				end
 			end
 			seen = true
@@ -292,7 +304,7 @@ function ScalableMemory.new(state: ScalableState.State)
 			for k = 0, reg.count * SIZE // 16 - 1 do
 				lane = k // reg.count
 				if k % reg.count == 0 then
-					to = slot(reg) + lane * ScalableState.UPPER
+					to = slot(reg) + lane * PART
 					if state.isOn(on, 128, lane) then
 						at.checkLane(lane)
 						at.tagLane(lane)
@@ -343,15 +355,19 @@ function ScalableMemory.new(state: ScalableState.State)
 			return guarded(mem, at, on, bits, wholeLanes(way == "ld", reg, on, at, size))
 		elseif repeats == "ro" and SIZE == 16 then
 			return nil
-		elseif repeats == "rq" and SIZE > 16 then
-			at = place(mem, bits, size, 16)
-			local lane, part = memory.loads(at, size, false, 1, 0), 128 // bits
+		elseif repeats == "rq" and SIZE > 16 or repeats == "ro" and SIZE > 32 then
+			local row = if repeats == "rq" then 16 else 32
+			at = place(mem, bits, size, row)
+			local lane, part = memory.loads(at, size, false, 1, 0), 8 * row // bits
 			local step = state.put(slot(reg), bits, REPEATED, true, function(k)
 				return lane(k % part)
 			end)
 			local run = guarded(mem, at, REPEATED, bits, step)
 			return function()
-				r[REPEATED] = r[on] % 0x10000 * 0x10001
+				local mask = if row == 16 then r[on] % 0x10000 * 0x10001 else r[on]
+				for w = 0, state.past, PART do
+					r[REPEATED + w] = mask
+				end
 				return run()
 			end
 		elseif repeats == "r" then
@@ -360,8 +376,9 @@ function ScalableMemory.new(state: ScalableState.State)
 			local step = state.put(slot(reg), bits, on, true, function()
 				return lo, hi
 			end)
+			local some = anyOf(on, bits)
 			return guarded(mem, at, on, bits, function()
-				if bit32.btest(r[on], EVERY[bits]) then
+				if some() then
 					lo, hi = lane(0)
 				end
 				return step()

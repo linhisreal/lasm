@@ -18,7 +18,7 @@ local ScalableMoves = {}
 function ScalableMoves.new(state: ScalableState.State)
 	local r, vector = state.r, state.vector
 	local lanes, slot = state.lanes, state.slot
-	local EVERY, BITS = state.every, 8 * state.size
+	local BITS = 8 * state.size
 
 	-- Moves of whole registers and of one value into every lane.
 	local function moved(name: string, ops: { Operand }): Step?
@@ -37,7 +37,7 @@ function ScalableMoves.new(state: ScalableState.State)
 		if bits == 128 then
 			local from, index = slot(n), if n.kind == "f" then 0 else n.index
 			local to = slot(d)
-			from += (index or 0) * ScalableState.UPPER
+			from += (index or 0) * ScalableState.PART
 			local keeps = (index or 0) * 128 < BITS
 			return function()
 				for k, w in state.words do
@@ -157,7 +157,7 @@ function ScalableMoves.new(state: ScalableState.State)
 			local on, a = slot(n), slot(m)
 			local b = if #ops == 4 then slot(ops[4]) else ScalableState.after(a)
 			local first, rest = state.lane(a, bits, false), state.lane(b, bits, false)
-			local from, some = 0, 0
+			local from, some, mask = 0, 0, state.read(on, bits)
 			local step = state.lanesInto(d, nil, bits, function(k)
 				if k < some then
 					return first(from + k)
@@ -165,11 +165,11 @@ function ScalableMoves.new(state: ScalableState.State)
 				return rest(k - some)
 			end)
 			return function()
-				local mask = bit32.band(r[on], EVERY[bits])
+				local low, high = state.ends(mask)
 				from, some = 0, 0
-				if mask > 0 then
-					from = bit32.countrz(mask) // size
-					some = (31 - bit32.countlz(mask)) // size - from + 1
+				if low then
+					from = low // size
+					some = high // size - from + 1
 				end
 				return step()
 			end
@@ -218,15 +218,15 @@ function ScalableMoves.new(state: ScalableState.State)
 	-- `lastb` takes the last lane that is on, `lasta` the one after it.
 	local function last(name: string, ops: { Operand }): Step
 		local d, p, n = ops[1], ops[2], ops[#ops]
-		local bits, on = n.bits, slot(p)
-		local a, count = lanes(n, bits, false), BITS // bits
+		local bits = n.bits
+		local a, count, on = lanes(n, bits, false), BITS // bits, state.read(slot(p), bits)
 		local keeps, next = string.sub(name, 1, 1) == "c", string.sub(name, -1) == "a"
 		local old = if d.kind == "z" then nil else lanes(d, bits, false)
 		return function()
-			local mask = bit32.band(r[on], EVERY[bits])
-			local k = if mask == 0 then -1 else (31 - bit32.countlz(mask)) // (bits // 8)
+			local low, high = state.ends(on)
+			local k = if low then high // (bits // 8) else -1
 			local lo, hi
-			if mask == 0 and keeps then
+			if not low and keeps then
 				if not old then
 					return nil
 				end

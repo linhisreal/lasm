@@ -44,8 +44,6 @@ pub struct Rewrites {
     pub state: Vec<Reg>,
     /// The code a jump through a register enters one past its address, as ARM does Thumb code.
     pub odd: Vec<std::ops::Range<Addr>>,
-    /// Where SME's `za` is, if the program uses it.
-    pub za: Option<Addr>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,6 +77,10 @@ pub struct Program {
     pub flags: Option<(Reg, &'static [&'static str])>,
     /// The bytes of a scalable vector register, if the program was built for more than the least.
     pub vector: Option<u32>,
+    /// Whether that may change while the program runs, so `Op::Interpret` works on them.
+    pub resizes: bool,
+    /// Where SME's `za` is, if the program uses it.
+    pub za: Option<Addr>,
 }
 
 impl Program {

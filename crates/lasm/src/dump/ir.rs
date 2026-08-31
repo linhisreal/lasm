@@ -117,6 +117,7 @@ pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
             place(program, *base, *offset)
         ),
         Op::Syscall { .. } => "syscall".to_string(),
+        Op::Interpret { code, .. } => format!("interpret 0x{code:08x}"),
         Op::Set { dst, cond, a, b } => format!("{} = {} {}, {}", r(dst), word(cond), v(a), v(b)),
         Op::Select {
             dst,

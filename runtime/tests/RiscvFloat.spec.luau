@@ -41,6 +41,18 @@ return {
 		words("bf16 tie away", { 0x3F81, 32 }, RiscvFloat.brain32(0x3F808000, 128))
 		words("bf16 overflow", { 0x7F80, 40 }, RiscvFloat.brain32(0x7F7FFFFF, 0))
 	end,
+	-- Infinity times zero is invalid even when a quiet NaN is added to it.
+	invalidProductPlusNan = function()
+		local infinity, nan = 0x7F800000, 0x7FC00000
+		words("f32", { nan, 1 }, RiscvFloat.fma32(infinity, 0, nan, 0, 0))
+		words("f32 numbers", { nan, 0 }, RiscvFloat.fma32(infinity, infinity, nan, 0, 0))
+		words("f16", { 0x7E00, 1 }, RiscvFloat.fma16(0, 0x7C00, 0x7E00, 0, 0))
+		words(
+			"f64",
+			{ 0, 0x7FF80000, 1 },
+			RiscvFloat.fma64(0, 0, 0, 0x7FF00000, 0, 0x7FF80000, 0, 0)
+		)
+	end,
 	underflowAfterRounding = function()
 		words("rounds to normal", { 0x80, 32 }, RiscvFloat.brain32(0x7FC000, 0))
 		words("just below", { 0x80, 48 }, RiscvFloat.brain32(0x7FBFFF, 0))

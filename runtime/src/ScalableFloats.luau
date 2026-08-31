@@ -291,7 +291,8 @@ function ScalableFloats.new(state: ScalableState.State)
 			local multiply, sum = unit.two("mul", bits), unit.two("add", bits)
 			local a, b, c = lanes(n, bits, false), lanes(m, bits, false), lanes(d, bits, false)
 			return state.lanesInto(d, nil, bits, function(k)
-				local row, column = k // 2 * 2, k % 2 * 2
+				-- Four lanes are one matrix.
+				local row, column = k // 2 * 2, k - k % 4 + k % 2 * 2
 				local function times(i: number): (number, number)
 					local alo, ahi = a(row + i)
 					return multiply(alo, ahi, b(column + i))
@@ -539,14 +540,18 @@ function ScalableFloats.new(state: ScalableState.State)
 		if each == "q" then
 			-- Each lane is a reduction of its own.
 			local per = 128 // bits
+			local function across(first: number, parts: number): (number, number)
+				if parts == 1 then
+					return reduce(first, 1)
+				end
+				local half = parts // 2
+				local alo, ahi = across(first, half)
+				return run(alo, ahi, across(first + half * per, half))
+			end
 			return function()
 				local out = {}
 				for k = 0, per - 1 do
-					local lo, hi = reduce(k, 1)
-					if count > per then
-						lo, hi = run(lo, hi, reduce(k + per, 1))
-					end
-					out[k + 1] = { lo, hi }
+					out[k + 1] = { across(k, count // per) }
 				end
 				for k, pair in out do
 					vector.insert(to, bits, k - 1, pair[1], pair[2])

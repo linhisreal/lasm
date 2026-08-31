@@ -65,6 +65,8 @@ fn bare(blocks: Vec<Block>) -> Program {
         rewrites: None,
         flags: None,
         vector: None,
+        resizes: false,
+        za: None,
     }
 }
 
@@ -428,7 +430,6 @@ fn code_the_program_writes_may_read_any_register_and_the_code() {
     p.rewrites = Some(crate::Rewrites {
         state: vec![A, C],
         odd: Vec::new(),
-        za: None,
     });
     run(&mut p);
     assert_eq!(p.blocks[0].ops.len(), 2);

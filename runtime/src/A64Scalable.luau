@@ -181,18 +181,21 @@ local function stop(message: string): Step
 	end
 end
 
-function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
+type Decode = (name: string, ops: { Operand }) -> Step?
+type Core = { decode: Decode, tiles: ScalableTiles.Tiles, clearUpper: (d: number) -> () }
+
+-- The instructions as they work on vectors of `size` bytes.
+local function core(
+	cpu: ArmState.Cpu,
+	vector: ArmVector.Vector,
+	size: number,
+	m: buffer,
+	za: number
+): Core
 	local r = cpu.r
-	local state = ScalableState.new(cpu, vector)
+	local state = ScalableState.new(cpu, vector, size)
 	local memory = ScalableMemory.new(state)
-	local own = cpu.za == nil
-	local tiles = ScalableTiles.new(
-		state,
-		memory,
-		if own then buffer.create(state.size * state.size + ScalableTiles.ZT0) else cpu.m,
-		if own then 0 else cpu.za :: number
-	)
-	local decode = ScalableCode.new()
+	local tiles = ScalableTiles.new(state, memory, m, za)
 	local floats = ScalableFloats.new(state)
 	local predicates, steps = ScalablePredicates.new(state)
 	local moves, integers = ScalableMoves.new(state), ScalableLanes.new(state)
@@ -201,13 +204,13 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		return predicates(name, ops) or floats(name, ops) or moves(name, ops) or integers(name, ops)
 	end
 
-	-- Each half of a longer vector does by itself what most instructions do.
-	local halves: { (name: string, ops: { Operand }, moves: boolean) -> Step? } = {}
-	for half = 0, if state.size > 16 then 1 else -1 do
-		local part = ScalableState.new(cpu, vector, half)
+	-- Each 128 bits of a longer vector do by themselves what most instructions do.
+	local parts: { (name: string, ops: { Operand }, moves: boolean) -> Step? } = {}
+	for k = 0, if size > 16 then size // 16 - 1 else -1 do
+		local part = ScalableState.new(cpu, vector, size, k)
 		local floatsOf, movesOf, integersOf =
 			ScalableFloats.new(part), ScalableMoves.new(part), ScalableLanes.new(part)
-		table.insert(halves, function(name, ops, isMove)
+		table.insert(parts, function(name, ops, isMove)
 			if isMove then
 				return movesOf(name, ops)
 			end
@@ -215,10 +218,10 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		end)
 	end
 
-	local function halved(name: string, ops: { Operand }, isMove: boolean): Step?
+	local function parted(name: string, ops: { Operand }, isMove: boolean): Step?
 		local each: { Step } = {}
-		for _, decodeHalf in halves do
-			local step = decodeHalf(name, ops, isMove)
+		for _, decodePart in parts do
+			local step = decodePart(name, ops, isMove)
 			if not step then
 				return nil
 			end
@@ -231,11 +234,12 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 			end
 		end
 		return function()
-			for half, step in each do
+			for k, step in each do
 				for _, p in on do
-					r[p + ScalableState.HALF] = if half == 1
-						then r[p] % 0x10000
-						else r[p] // 0x10000
+					local word = r[p + (k - 1) // 2 * ScalableState.PART]
+					r[p + ScalableState.COPY] = if k % 2 == 1
+						then word % 0x10000
+						else word // 0x10000
 				end
 				step()
 			end
@@ -254,12 +258,58 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 			elseif string.find(name, "^[su]unpk") then
 				return integers(name, ops)
 			end
-			return halved(name, ops, OWN[name] == true)
+			return parted(name, ops, OWN[name] == true)
 		end
 		return single(name, ops)
 	end
-	local one = if state.size > 16 then long else single
+	local one = if size > 16 then long else single
 	local groups = ScalableGroups.new(state, memory, tiles, one, steps)
+
+	return {
+		tiles = tiles,
+		clearUpper = state.clearUpper,
+		decode = function(name, ops)
+			local plain = ALIASES[name]
+			if plain then
+				return if size > 16 then parted(plain, ops, true) else single(plain, ops)
+			end
+			return groups(name, ops)
+				or tiles.step(name, ops)
+				or memory.step(name, ops)
+				or one(name, ops)
+		end,
+	}
+end
+
+-- Whether an instruction works on SME's length outside streaming mode too.
+local function isStreaming(name: string, ops: { Operand }): boolean
+	for _, op in ops do
+		if op.kind == "za" or op.kind == "zt" then
+			return true
+		end
+	end
+	return string.find(name, "s[vp]l$") ~= nil
+end
+
+function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
+	local r = cpu.r
+	local lengths = cpu.lengths or { normal = 16, streaming = 16, longest = 16 }
+	local longest = lengths.longest
+	local own = cpu.za == nil
+	local m = if own then buffer.create(longest * longest + ScalableTiles.ZT0) else cpu.m
+	local za = if own then 0 else cpu.za :: number
+	local decode = ScalableCode.new()
+	local cores: { [number]: Core } = {}
+	local function of(size: number): Core
+		local found = cores[size] or core(cpu, vector, size, m, za)
+		cores[size] = found
+		return found
+	end
+	local clearUpper = of(longest).clearUpper
+
+	local function enter(which: number, on: number)
+		of(lengths.streaming).tiles.enter(which, on)
+	end
 
 	local scalable = {}
 
@@ -282,24 +332,18 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		if refused then
 			return stop(refused)
 		end
-		local plain = ALIASES[name]
-		if plain then
-			return if state.size > 16 then halved(plain, ops, true) else single(plain, ops)
-		end
-		return groups(name, ops)
-			or tiles.step(name, ops)
-			or memory.step(name, ops)
-			or one(name, ops)
+		local streaming = r[SVCR] % 2 == STREAMING or isStreaming(name, ops)
+		return of(if streaming then lengths.streaming else lengths.normal).decode(name, ops)
 	end
 
 	--- Zeros what is past the 128 bits of vector `n`.
 	function scalable.clearUpper(n: number)
-		state.clearUpper(ArmState.VECTORS + 4 * (n % 32))
+		clearUpper(ArmState.VECTORS + 4 * (n % 32))
 	end
 
 	--- `step`, which writes `count` registers from `first` on. What is past their 128 bits becomes 0.
 	function scalable.clearing(step: Step, first: number, count: number): Step
-		if state.size == 16 then
+		if longest == 16 then
 			return step
 		end
 		return function()
@@ -313,7 +357,7 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 
 	--- The same for an instruction on floats or NEON's registers.
 	function scalable.neon(code: number, step: Step?): Step?
-		if not step or state.size == 16 or onlyReads(code) then
+		if not step or longest == 16 or onlyReads(code) then
 			return step
 		end
 		return scalable.clearing(step, extract(code, 0, 5), 1)
@@ -332,7 +376,7 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 
 	--- Linux ends streaming mode at a system call and keeps `za`.
 	function scalable.leave()
-		tiles.enter(STREAMING, 0)
+		enter(STREAMING, 0)
 	end
 
 	--- `smstart`, `smstop` and moves to and from SME's registers. The code after a change of mode is
@@ -342,7 +386,7 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		if bit32.band(code, 0xFFFFF8FF) == 0xD503407F and extract(code, 9, 2) > 0 then
 			local which, on = extract(code, 9, 2), extract(code, 8) == 1
 			return function()
-				tiles.enter(which, if on then which else 0)
+				enter(which, if on then which else 0)
 				return pc + 4
 			end
 		end
@@ -356,7 +400,7 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 			end
 		elseif register == 0xD51B4240 then
 			return function()
-				tiles.enter(BOTH, r[from] % 4)
+				enter(BOTH, r[from] % 4)
 				return pc + 4
 			end
 		elseif register == 0xD53BD0A0 then

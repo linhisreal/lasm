@@ -26,6 +26,7 @@ function ScalableTiles.new(
 	local r, unit = state.r, state.unit
 	local slot, lanes = state.slot, state.lanes
 	local SIZE = state.size
+	local longest = if state.cpu.lengths then state.cpu.lengths.longest else SIZE
 	local ZA = SIZE * SIZE
 
 	local tiles = { m = m, za = za }
@@ -37,7 +38,7 @@ function ScalableTiles.new(
 		local new = bit32.bor(bit32.band(old, bit32.bnot(which)), on)
 		local changed = bit32.bxor(old, new)
 		if bit32.btest(changed, STREAMING) then
-			ScalableState.clear(r, SIZE)
+			ScalableState.clear(r, longest)
 		end
 		if bit32.btest(changed, STORAGE) and bit32.btest(new, STORAGE) then
 			buffer.fill(m, za, 0, ZA + ZT0)

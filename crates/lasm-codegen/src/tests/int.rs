@@ -20,6 +20,8 @@ fn call_results_are_typed_for_the_luau_solver() {
         rewrites: None,
         flags: None,
         vector: None,
+        resizes: false,
+        za: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![
@@ -79,6 +81,8 @@ fn clock_and_random_call_the_runtime() {
         rewrites: None,
         flags: None,
         vector: None,
+        resizes: false,
+        za: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![

@@ -9,7 +9,7 @@ type Operand = ScalableCode.Operand
 
 local TWO_32 = 4294967296
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
-local FFR = ScalableState.FFR
+local FFR, PART = ScalableState.FFR, ScalableState.PART
 
 local add, sub, below, less = ArmState.add, ArmState.sub, ArmState.below, ArmState.less
 
@@ -53,70 +53,50 @@ local function pattern(op: Operand?, lanes: number): number
 	return if wants <= lanes then wants else 0
 end
 
-local function count(value: number): number
-	local n = 0
-	while value > 0 do
-		value = bit32.band(value, value - 1)
-		n += 1
-	end
-	return n
-end
-
 function ScalablePredicates.new(state: ScalableState.State)
-	local r, slot, test, vector = state.r, state.slot, state.test, state.vector
+	local r, slot, vector = state.r, state.slot, state.vector
+	local mask, bitsOf, ends = state.mask, state.read, state.ends
 	local SIZE, ALL, EVERY = state.size, state.all, state.every
+
+	local function all(): number
+		return ALL
+	end
 
 	local function tests(name: string, ops: { Operand }): Step?
 		local d, p, n = ops[1], ops[2], ops[3]
 		if name == "ptrue" or name == "ptrues" then
-			local to, bits = slot(d), d.bits
+			local bits = d.bits
 			local some = pattern(p, 8 * SIZE // bits) * bits // 8
-			local value = bit32.band(2 ^ some - 1, EVERY[bits])
-			return function()
-				r[to] = value
-				if name == "ptrues" then
-					test(value, value)
-				end
-				return nil
+			local function value(w: number): number
+				return bit32.band(state.lowest(some, w), EVERY[bits])
 			end
+			return mask(slot(d), value, if name == "ptrues" then value else nil)
 		elseif name == "pfalse" then
-			local to = slot(d)
-			return function()
-				r[to] = 0
-				return nil
-			end
+			return mask(slot(d), function()
+				return 0
+			end)
 		elseif name == "setffr" then
-			return function()
-				r[FFR] = ALL
-				return nil
-			end
+			return mask(FFR, all)
 		elseif name == "wrffr" then
-			local from = slot(d)
-			return function()
-				r[FFR] = r[from]
-				return nil
-			end
+			return mask(FFR, bitsOf(slot(d)))
 		elseif name == "rdffr" or name == "rdffrs" then
-			local to, on = slot(d), if p then slot(p) else nil
-			return function()
-				local mask = if on then r[on] else ALL
-				local value = bit32.band(r[FFR], mask)
-				r[to] = value
-				if name == "rdffrs" then
-					test(mask, value)
-				end
-				return nil
-			end
+			local on = if p then bitsOf(slot(p)) else all
+			return mask(slot(d), function(w)
+				return bit32.band(r[FFR + w], on(w))
+			end, if name == "rdffrs" then on else nil)
 		elseif name == "ptest" then
-			local on, from = slot(d), slot(p)
+			local on, from = bitsOf(slot(d)), bitsOf(slot(p))
 			return function()
-				test(r[on], r[from])
+				state.test(on, from)
 				return nil
 			end
 		elseif name == "cntp" then
-			local to, on, from, mask = state.target(d), slot(p), slot(n), EVERY[n.bits]
+			local to, on, from = state.target(d), slot(p), bitsOf(slot(n), n.bits)
 			return function()
-				r[to], r[to + 1] = count(bit32.band(r[on], r[from], mask)), 0
+				r[to], r[to + 1] =
+					state.count(function(w)
+						return bit32.band(r[on + w], from(w))
+					end), 0
 				return nil
 			end
 		elseif name == "ctermeq" or name == "ctermne" then
@@ -124,9 +104,9 @@ function ScalablePredicates.new(state: ScalableState.State)
 			return function()
 				local same = r[a] == r[b] and (not wide or r[a + 1] == r[b + 1])
 				local z = ArmState.NZCV
-				local ends = same == (name == "ctermeq")
-				r[z] = if ends then 1 else 0
-				r[z + 3] = if ends or r[z + 2] == 1 then 0 else 1
+				local met = same == (name == "ctermeq")
+				r[z] = if met then 1 else 0
+				r[z + 3] = if met or r[z + 2] == 1 then 0 else 1
 				return nil
 			end
 		end
@@ -139,48 +119,51 @@ function ScalablePredicates.new(state: ScalableState.State)
 		local m = if ops[4] then slot(ops[4]) else n
 		local kind, zeroes = string.sub(name, 4, 4), ops[2].how == "z"
 		local after = string.sub(name, -1) == "a"
+		local on = bitsOf(p)
 		local function lastIsOn(): boolean
-			return r[p] > 0 and bit32.extract(r[n], 31 - bit32.countlz(r[p])) == 1
+			local first, last = ends(on)
+			return first ~= nil and state.isOn(n, 8, last)
 		end
-		return function()
-			local on = r[p]
-			local value
+		local keeps, found = false, false
+		return mask(to, function(w)
+			if w == 0 then
+				keeps, found = (kind == "a" or kind == "b") or lastIsOn(), false
+			end
 			if kind == "n" then
-				value = if lastIsOn() then r[m] else 0
-			else
-				local hits = bit32.band(r[m], on)
-				local first = bit32.band(hits, -hits)
-				local before = bit32.band(if first == 0 then ONES else first - 1, ONES)
-				if after then
-					before = bit32.bor(before, first)
-				end
-				value = bit32.band(before, on)
-				if kind == "p" then
-					value = if lastIsOn() then value else 0
-				elseif not zeroes then
-					value = bit32.bor(value, bit32.band(r[to], bit32.bxor(on, ALL)))
-				end
+				return if keeps then r[m + w] else 0
 			end
-			r[to] = value
-			if sets then
-				test(if kind == "n" then ALL else on, value)
+			local here = on(w)
+			local hits = bit32.band(r[m + w], here)
+			local first = bit32.band(hits, -hits)
+			local before = if found
+				then 0
+				else bit32.band(if first == 0 then ONES else first - 1, ONES)
+			if after and not found then
+				before = bit32.bor(before, first)
 			end
-			return nil
-		end
+			found = found or first ~= 0
+			local value = bit32.band(before, here)
+			if kind == "p" then
+				return if keeps then value else 0
+			elseif not zeroes then
+				return bit32.bor(value, bit32.band(r[to + w], bit32.bxor(here, ALL)))
+			end
+			return value
+		end, if not sets then nil elseif kind == "n" then all else on)
 	end
 
 	-- `f` picks the lane each lane comes from and the register.
 	local function arranged(d: Operand, bits: number, f: (number) -> (number, number)): Step
-		local to, size = slot(d), bits // 8
-		return function()
-			local value = 0
-			for k = 0, SIZE // size - 1 do
-				local from, i = f(k)
-				value += bit32.extract(r[from], i * size, size) * 2 ^ (k * size)
+		local size = bits // 8
+		return mask(slot(d), function(w)
+			local value, first = 0, w // 8 // size
+			for k = 0, math.min(32, SIZE) // size - 1 do
+				local from, i = f(first + k)
+				local at = i * size
+				value += bit32.extract(r[from + at // 32 * PART], at % 32, size) * 2 ^ (k * size)
 			end
-			r[to] = value
-			return nil
-		end
+			return value
+		end)
 	end
 
 	local function between(name: string, ops: { Operand }): Step?
@@ -195,64 +178,59 @@ function ScalablePredicates.new(state: ScalableState.State)
 		local to = slot(d)
 		if logic then
 			if #ops == 2 then
-				local from = slot(p)
-				return function()
-					r[to] = r[from]
-					if sets then
-						test(r[from], r[from])
-					end
-					return nil
-				end
+				local from = bitsOf(slot(p))
+				return mask(to, from, if sets then from else nil)
 			end
-			local on, a, b = slot(p), slot(n), slot(ops[4] or n)
+			local on, a, b = bitsOf(slot(p)), slot(n), slot(ops[4] or n)
 			local merges = p.how == "m"
-			return function()
-				local mask = r[on]
-				local value = bit32.band(logic(r[a], r[b]), mask)
+			return mask(to, function(w)
+				local here = on(w)
+				local value = bit32.band(logic(r[a + w], r[b + w]), here)
 				if merges then
-					value = bit32.bor(value, bit32.band(r[to], bit32.bnot(mask)))
+					value = bit32.bor(value, bit32.band(r[to + w], bit32.bnot(here)))
 				end
-				r[to] = value
-				if sets then
-					test(mask, value)
-				end
-				return nil
-			end
+				return value
+			end, if sets then on else nil)
 		elseif base == "sel" then
 			local on, a, b = slot(p), slot(n), slot(ops[4])
-			return function()
-				local mask = r[on]
-				r[to] = bit32.bor(bit32.band(r[a], mask), bit32.band(r[b], bit32.bnot(mask)))
-				return nil
-			end
+			return mask(to, function(w)
+				local here = r[on + w]
+				return bit32.bor(bit32.band(r[a + w], here), bit32.band(r[b + w], bit32.bnot(here)))
+			end)
 		elseif base == "pfirst" then
-			local on, a = slot(p), slot(n)
-			return function()
-				local mask = r[on]
-				local value = bit32.bor(r[a], bit32.band(mask, -mask))
-				r[to] = value
-				test(mask, value)
-				return nil
-			end
+			local on, a = bitsOf(slot(p)), slot(n)
+			local first: number? = nil
+			return mask(to, function(w)
+				if w == 0 then
+					first = ends(on)
+				end
+				local value = r[a + w]
+				if first and first // 32 == w // PART then
+					value = bit32.bor(value, 2 ^ (first % 32))
+				end
+				return value
+			end, on)
 		elseif base == "pnext" then
-			local on, a, every = slot(p), slot(n), EVERY[d.bits]
-			return function()
-				local mask, old = bit32.band(r[on], every), bit32.band(r[a], every)
-				local past = if old == 0 then 0 else 32 - bit32.countlz(old)
-				local left = mask - mask % 2 ^ past
-				local value = bit32.band(left, -left)
-				r[to] = value
-				test(mask, value)
-				return nil
-			end
+			local on, old = bitsOf(slot(p), d.bits), bitsOf(slot(n), d.bits)
+			local past, found = 0, false
+			return mask(to, function(w)
+				if w == 0 then
+					local first, last = ends(old)
+					past, found = if first then last + 1 else 0, false
+				end
+				local left = if found
+					then 0
+					else bit32.band(on(w), bit32.bnot(state.lowest(past, w)))
+				found = found or left ~= 0
+				return bit32.band(left, -left)
+			end, on)
 		elseif base == "psel" then
 			local a, b, by = slot(p), slot(n), 2 * (n.by :: number)
 			local size, at = n.bits // 8, n.index :: number
-			return function()
+			return mask(to, function(w)
 				local k = (r[by] + at) % (SIZE // size)
-				r[to] = if bit32.extract(r[b], k * size) == 1 then r[a] else 0
-				return nil
-			end
+				return if state.isOn(b, n.bits, k) then r[a + w] else 0
+			end)
 		elseif base == "rev" then
 			local a, last = slot(p), 8 * SIZE // d.bits - 1
 			return arranged(d, d.bits, function(k)
@@ -261,14 +239,15 @@ function ScalablePredicates.new(state: ScalableState.State)
 		elseif base == "punpklo" or base == "punpkhi" then
 			local a, some = slot(p), SIZE // 2
 			local from = if base == "punpkhi" then some else 0
-			return function()
-				local value = 0
-				for k = 0, some - 1 do
-					value += bit32.extract(r[a], from + k) * 4 ^ k
+			return mask(to, function(w)
+				local value, first = 0, from + w // 16
+				for k = 0, math.min(some, 16) - 1 do
+					if state.isOn(a, 8, first + k) then
+						value += 4 ^ k
+					end
 				end
-				r[to] = value
-				return nil
-			end
+				return value
+			end)
 		end
 		local kind, second = string.match(base, "^(%a+)([12])$")
 		if not kind then
@@ -348,16 +327,19 @@ function ScalablePredicates.new(state: ScalableState.State)
 	local function counting(how: string, ops: { Operand }): Step
 		local to, size, every = slot(ops[1]), ops[1].bits // 8, EVERY[ops[1].bits]
 		local left, down = steps(how, ops, SIZE // size)
-		return function()
-			local some = left()
-			local value = bit32.band(2 ^ (some * size) - 1, every)
-			if down then
-				value = bit32.band(ALL + 1 - 2 ^ (SIZE - some * size), every)
+		local some = 0
+		return mask(to, function(w)
+			if w == 0 then
+				some = left()
 			end
-			r[to] = value
-			test(every, value)
-			return nil
-		end
+			if down then
+				local off = state.lowest(SIZE - some * size, w)
+				return bit32.band(bit32.bnot(off), every)
+			end
+			return bit32.band(state.lowest(some * size, w), every)
+		end, function()
+			return every
+		end)
 	end
 
 	local function compared(how: string, ops: { Operand }): Step?
@@ -429,9 +411,9 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end
 		local by: () -> number
 		if last == "p" then
-			local from, every = slot(n), EVERY[n.bits]
+			local from = bitsOf(slot(n), n.bits)
 			by = function()
-				return count(bit32.band(r[from], every))
+				return state.count(from)
 			end
 		else
 			local at = 2

@@ -73,7 +73,7 @@ pub fn lower(
     src: &str,
     isa: Isa,
     native: bool,
-    vector: u8,
+    vector: u32,
 ) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
     let mut problems = Vec::new();
@@ -166,9 +166,11 @@ pub fn lower(
     let tagged = isa == Isa::A64 && tags::uses(items);
     let scalable = isa == Isa::A64 && sve::uses(items);
     // Code the program writes may use SVE where the source doesn't.
-    let long = vector > sve::SHORT && (scalable || plan.rewrites);
+    let wide = vector > sve::SHORT.into() && (scalable || plan.rewrites);
+    let interprets = wide && (vector > sve::LONG.into() || sve::resizes(items));
+    let long = wide && !interprets;
     let thread = isa == Isa::A64 && status::sets_thread(items, plan.rewrites);
-    let scalable = scalable || long || thread;
+    let scalable = scalable || wide || thread;
     // SME's own memory comes last, 16-aligned.
     let za = (isa == Isa::A64 && sve::uses_za(items)).then(|| (layout.end + 15) & !15);
     let (sees_ge, sees_q) = match isa {
@@ -279,8 +281,9 @@ pub fn lower(
                     lowerer.tracks = tracks;
                     lowerer.za = za.unwrap_or(0);
                     if long {
-                        (lowerer.vector, lowerer.span) = (vector, vector);
+                        (lowerer.vector, lowerer.span) = (sve::LONG, sve::LONG);
                     }
+                    lowerer.interprets = interprets;
                     lowerer.tagged = tagged;
                     lowerer.sees_ge = sees_ge;
                     lowerer.sees_q = sees_q;
@@ -474,10 +477,11 @@ pub fn lower(
         rewrites: plan.rewrites.then(|| Rewrites {
             state: state(isa, scalable, long),
             odd: odd_code(&items[..user], &layout.addresses),
-            za,
         }),
+        za,
         flags: None,
-        vector: long.then(|| vector.into()),
+        vector: wide.then_some(vector),
+        resizes: interprets,
     })
 }
 

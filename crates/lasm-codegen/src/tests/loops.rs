@@ -127,6 +127,8 @@ fn looped_lines_stay_within_100_columns() {
             rewrites: None,
             flags: None,
             vector: None,
+            resizes: false,
+            za: None,
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![Op::Wide {

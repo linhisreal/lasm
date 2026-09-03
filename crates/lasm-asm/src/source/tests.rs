@@ -7,6 +7,7 @@ const PLAIN: Dialect = Dialect {
     dollar_names: true,
     percent_registers: false,
     operand_chars: "",
+    word: 4,
     folds: false,
     is_register: |name| name.starts_with('r'),
     labels: places,
@@ -25,8 +26,9 @@ fn places(text: &str) -> Option<HashMap<String, u32>> {
         if let Some(name) = line.strip_suffix(':') {
             found.insert(name.to_string(), at);
         } else if let Some(size) = line.strip_prefix(".space ") {
+            let size = size.split(',').next()?;
             at += size.trim().parse::<u32>().ok()?;
-        } else if !line.is_empty() && !line.starts_with(".set") {
+        } else if !line.is_empty() && !matches!(line.get(..4), Some(".set" | ".dat" | ".sec")) {
             at += 4;
         }
     }
@@ -216,4 +218,69 @@ fn problems_are_at_their_lines() {
 #[test]
 fn comments_may_span_lines() {
     assert_eq!(text("one /* a\n b */ two // c", &PLAIN), "one; two");
+}
+#[test]
+fn directives_other_ones_stand_in_for() {
+    let one = |line: &str| text(line, &PLAIN);
+    assert_eq!(one(".octa 0x10000000000000002, -1"), ".quad 2, 1, -1, -1");
+    assert_eq!(
+        one(".double 0x1.8p1, 2.5"),
+        ".quad 4613937818241073152, 4612811918334230528"
+    );
+    assert_eq!(
+        one(".float inf, -inf, nan"),
+        ".long 2139095040, 4286578688, 2147483647"
+    );
+    assert_eq!(one(".float 0r1.5"), ".long 1069547520");
+    assert_eq!(one(".float 1.5, -2"), ".float 1.5, -2");
+    assert_eq!(one(".dc.b 1, 2"), ".byte 1, 2");
+    assert_eq!(one(".dcb.w 3, 7"), ".fill 3, 2, 7");
+    assert_eq!(one(".ds.l 2 + 1"), ".space (2 + 1) * 4");
+    assert_eq!(one(".ascii \"a\" \"b\", \"c\""), ".ascii \"ab\", \"c\"");
+    assert_eq!(one("a\n.title \"x\"\n.eqv n, 4\n.end\nb"), "a; .equ n, 4");
+}
+
+#[test]
+fn org_goes_to_an_offset_in_its_section() {
+    let src = ".data\n one\n .org 8, 5\nm:\n two\n .org m + 12\n . = . + 4\n three";
+    assert_eq!(
+        text(src, &FOLDS),
+        ".data; .data; one; .space 4, 5; m:; two; .space 8, 0; .space 4, 0; three"
+    );
+}
+
+#[test]
+fn struct_names_offsets() {
+    let src = " .struct 4\na: .space 8\nb: .long 0, 0\nc:\n .text\n use a, b, c";
+    assert_eq!(
+        text(src, &FOLDS),
+        ".set a, 4; .set b, 12; .set c, 20; .text; use 4, 12, 20"
+    );
+}
+
+#[test]
+fn subsections_follow_what_comes_before_them() {
+    let src = ".data\n one\n.subsection 2\n four\n.data 1\n three\n.previous\n five\n.data\n two\n.text\n six";
+    assert_eq!(
+        text(src, &PLAIN),
+        ".text; .text; six; .data; .data; one; .data; two; .data; .data; three; .data; .data; four; .data; five"
+    );
+}
+
+#[test]
+fn org_counts_from_the_section_and_not_the_subsection() {
+    let src = ".data 1\n one\n .org 12\n two\n .data\n three";
+    assert_eq!(
+        text(src, &FOLDS),
+        ".data; .data; three; .data; .data; one; .space 4, 0; two"
+    );
+}
+
+#[test]
+fn subsections_of_named_sections() {
+    let src = ".data\n one\n.pushsection .data, 1\n three\n.popsection\n two";
+    assert_eq!(
+        text(src, &PLAIN),
+        ".data; .data; one; .data; two; .data; .data; three"
+    );
 }

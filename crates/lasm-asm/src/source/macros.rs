@@ -5,11 +5,12 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use lasm_ir::Diagnostic;
 
 use super::expr::Value;
-use super::fold::{Context, Values, definition, locate};
+use super::fold::{Context, Values, definition, locate, mark};
+use super::places::{self, Places};
 use super::scan::{
     Parts, Tok, character, is_word_start, parts, pieces, quoted, statements, without_comments,
 };
-use super::{Dialect, Line};
+use super::{Dialect, Line, data};
 
 const MAX_DEPTH: u32 = 100;
 const MAX_LINES: usize = 1 << 20;
@@ -45,11 +46,13 @@ struct Condition {
     done: bool,
 }
 
-/// Whether `.exitm` ended the text.
 #[derive(PartialEq)]
 enum End {
     Reached,
+    /// `.exitm` ended the text.
     Left,
+    /// `.end` ended the program.
+    Stopped,
 }
 
 struct Expander<'a> {
@@ -70,6 +73,9 @@ struct Expander<'a> {
     locals: u32,
     alternate: bool,
     depth: u32,
+    places: Places,
+    /// The offset `.struct` is at.
+    offset: Option<i64>,
     changed: bool,
 }
 
@@ -96,20 +102,31 @@ pub(super) fn expand(src: &str, dialect: &Dialect) -> Result<(Vec<Line>, bool), 
         locals: 0,
         alternate: false,
         depth: 0,
+        places: Places::new(false),
+        offset: None,
         changed: comments,
     };
     for line in &input {
-        if let Some((name, _)) = definition(&parts(&line.text, dialect))
+        let parts = parts(&line.text, dialect);
+        if let Some((name, _)) = definition(&parts)
             && !name.contains('\\')
         {
             expander.constants.insert(name.to_string());
         }
+        expander.places.sorts |= places::sorts(&parts);
     }
     expander.run(&input)?;
     if let Some(open) = expander.conditions.last() {
         return Err(error(&open.line, "no `.endif` for this"));
     }
-    Ok((expander.out, expander.changed))
+    let Expander {
+        places,
+        out,
+        changed,
+        ..
+    } = expander;
+    let changed = changed || places.sorts;
+    Ok((places.sort(out), changed))
 }
 
 /// A problem at the first word of a line.
@@ -280,7 +297,9 @@ impl Expander<'_> {
                 ".rept" | ".rep" | ".irp" | ".irpc" => {
                     let end = block(&[".rept", ".rep", ".irp", ".irpc"], ".endr")?;
                     self.labels(line, &parts);
-                    self.repeat(line, &word, parts.rest, &input[at..end])?;
+                    if self.repeat(line, &word, parts.rest, &input[at..end])? == End::Stopped {
+                        return Ok(End::Stopped);
+                    }
                     at = end + 1;
                 }
                 ".endm" | ".endr" => {
@@ -292,6 +311,11 @@ impl Expander<'_> {
                 ".exitm" => {
                     self.labels(line, &parts);
                     return Ok(End::Left);
+                }
+                ".end" => {
+                    self.labels(line, &parts);
+                    self.conditions.clear();
+                    return Ok(End::Stopped);
                 }
                 ".purgem" => {
                     self.labels(line, &parts);
@@ -324,9 +348,11 @@ impl Expander<'_> {
                     Some(found) => {
                         let found = found.clone();
                         self.labels(line, &parts);
-                        self.call(line, &word, &found, parts.rest)?;
+                        if self.call(line, &word, &found, parts.rest)? == End::Stopped {
+                            return Ok(End::Stopped);
+                        }
                     }
-                    None => self.statement(line, &parts),
+                    None => self.statement(line, &parts)?,
                 },
             }
             if self.out.len() > MAX_LINES {
@@ -342,18 +368,35 @@ impl Expander<'_> {
     /// Keeps only the labels of a line that is done.
     fn labels(&mut self, line: &Line, parts: &Parts) {
         self.changed = true;
-        if !parts.names.is_empty() {
+        let mut add = |text: String| {
             self.out.push(Line {
-                text: parts.labels.to_string(),
+                text,
                 line: line.line,
             });
+        };
+        if let Some(offset) = self.offset {
+            for name in &parts.names {
+                self.values.insert(name.to_string(), Value::number(offset));
+                add(format!(" .set {name}, {offset}"));
+            }
+        } else if !parts.names.is_empty() {
+            add(parts.labels.to_string());
         }
     }
 
-    fn statement(&mut self, line: &Line, parts: &Parts) {
+    fn statement(&mut self, line: &Line, parts: &Parts) -> Result<(), Diagnostic> {
         if self.alias(parts) {
             self.labels(line, parts);
-            return;
+            return Ok(());
+        }
+        let word = parts.word.to_ascii_lowercase();
+        let here = definition(parts).filter(|(name, _)| *name == ".");
+        if let Some((_, to)) = here {
+            self.labels(line, parts);
+            return self.origin(line, to);
+        }
+        if (word.starts_with('.') || self.offset.is_some()) && self.directive(line, &word, parts)? {
+            return Ok(());
         }
         if let Some((name, text)) = definition(parts) {
             let mut context = Context::new(self.dialect, &self.numeric);
@@ -372,6 +415,127 @@ impl Expander<'_> {
             line.text = self.rename(parts).unwrap_or(line.text);
         }
         self.out.push(line);
+        Ok(())
+    }
+
+    /// Whether this took care of a directive.
+    fn directive(&mut self, line: &Line, word: &str, parts: &Parts) -> Result<bool, Diagnostic> {
+        let text = parts.rest;
+        if data::is_ignored(word) {
+            self.labels(line, parts);
+            return Ok(true);
+        }
+        let instead = |text: &str| Line {
+            text: format!("{}{text}", parts.labels),
+            line: line.line,
+        };
+        let going = [
+            ".text",
+            ".data",
+            ".bss",
+            ".section",
+            ".pushsection",
+            ".popsection",
+            ".previous",
+            ".subsection",
+        ];
+        if going.contains(&word) {
+            self.offset = None;
+            if let Some(text) = self.places.go(word, text, self.out.len()) {
+                self.changed = true;
+                self.out.push(instead(&text));
+                return Ok(true);
+            }
+            return Ok(false);
+        }
+        match word {
+            ".equiv" => {
+                let name = text.split(',').next().unwrap_or("").trim();
+                if self.defined.contains(name) {
+                    return Err(error(line, format!("`{name}` already has a value")));
+                }
+            }
+            ".include" | ".incbin" => {
+                let name = text.split(',').next().unwrap_or("").trim();
+                let message =
+                    format!("can't include {name}: it isn't there, or it includes itself");
+                return Err(error(line, message));
+            }
+            ".org" => {
+                self.labels(line, parts);
+                self.origin(line, text)?;
+                return Ok(true);
+            }
+            ".struct" | ".offset" => {
+                self.labels(line, parts);
+                self.offset =
+                    Some(self.number(line, if text.trim().is_empty() { "0" } else { text })?);
+                return Ok(true);
+            }
+            _ => {}
+        }
+        if let Some(offset) = self.offset
+            && definition(parts).is_none()
+        {
+            self.labels(line, parts);
+            let first = text.split(',').next().unwrap_or("");
+            self.offset = Some(match word {
+                "" => offset,
+                ".space" | ".skip" | ".zero" => offset + self.number(line, first)?,
+                ".balign" | ".p2align" => {
+                    let n = self.number(line, first)?;
+                    let to = if word == ".balign" {
+                        n
+                    } else {
+                        1 << n.clamp(0, 32)
+                    };
+                    offset + (-offset).rem_euclid(to.max(1))
+                }
+                _ => match data::size(word, text, self.dialect) {
+                    Some(size) => offset + size,
+                    None => return Err(error(line, "only sizes belong after `.struct`")),
+                },
+            });
+            return Ok(true);
+        }
+        let new = data::rewrite(word, text, self.dialect).or_else(|| {
+            let text = matches!(
+                word,
+                ".ascii" | ".asciz" | ".string" | ".string16" | ".string32"
+            )
+            .then(|| data::join_strings(text, self.dialect))??;
+            Some(format!(" {word} {}", text.trim()))
+        });
+        let Some(new) = new else {
+            return Ok(false);
+        };
+        self.changed = true;
+        let new = instead(&new);
+        self.statement(&new, &super::scan::parts(&new.text, self.dialect))?;
+        Ok(true)
+    }
+
+    /// Goes to a place later in the section, as `.org to, fill` and `. = to` do.
+    fn origin(&mut self, line: &Line, text: &str) -> Result<(), Diagnostic> {
+        let (to, fill) = text.split_once(',').unwrap_or((text, "0"));
+        let fill = fill.trim();
+        let mut context = Context::new(self.dialect, &self.numeric);
+        let value = |w: &str| self.values.get(w).cloned();
+        let found = context.whole(to, self.out.len(), &value);
+        self.marks.append(context.marks.get_mut());
+        let Some(found) = found else {
+            return Err(error(line, format!("can't work out `{}`", to.trim())));
+        };
+        let counts = found.value.terms.iter().map(|(n, _)| n);
+        let from = match counts.sum::<i64>() {
+            0 => format!("(. - {})", mark(self.places.start())),
+            _ => ".".to_string(),
+        };
+        self.out.push(Line {
+            text: format!(" .space ({}) - {from}, {fill}", to.trim()),
+            line: line.line,
+        });
+        Ok(())
     }
 
     /// Takes in a line such as `count .req x3`.
@@ -591,7 +755,7 @@ impl Expander<'_> {
         self.depth += 1;
         let end = self.run(text)?;
         self.depth -= 1;
-        if end == End::Left {
+        if end != End::Reached {
             self.conditions.truncate(open);
         } else if let Some(left) = self.conditions.get(open) {
             return Err(error(
@@ -602,7 +766,7 @@ impl Expander<'_> {
         Ok(end)
     }
 
-    fn call(&mut self, line: &Line, name: &str, of: &Macro, text: &str) -> Result<(), Diagnostic> {
+    fn call(&mut self, line: &Line, name: &str, of: &Macro, text: &str) -> Result<End, Diagnostic> {
         let mut given: Vec<Option<String>> = vec![None; of.params.len()];
         let text = squeeze(text.trim(), self.alternate, self.dialect);
         let mut text = text.as_str();
@@ -647,8 +811,7 @@ impl Expander<'_> {
         }
         let text = self.fill(&of.body, &mut values);
         self.count += 1;
-        self.body(line, &text)?;
-        Ok(())
+        self.body(line, &text)
     }
 
     /// An argument of a macro, with what `.altmacro` adds: `%2+3`, `<a b>` and `'a b'`.
@@ -779,18 +942,20 @@ impl Expander<'_> {
         kind: &str,
         text: &str,
         body: &[Line],
-    ) -> Result<(), Diagnostic> {
+    ) -> Result<End, Diagnostic> {
         if matches!(kind, ".rept" | ".rep") {
             let count = self.number(line, text)?;
             if count > MAX_LINES as i64 {
                 return Err(error(line, format!("{count} times is too many")));
             }
             for _ in 0..count.max(0) {
-                if self.body(line, body)? == End::Left {
-                    break;
+                match self.body(line, body)? {
+                    End::Reached => {}
+                    End::Left => break,
+                    End::Stopped => return Ok(End::Stopped),
                 }
             }
-            return Ok(());
+            return Ok(End::Reached);
         }
         let (name, rest) = word(text);
         if name.is_empty() {
@@ -818,11 +983,13 @@ impl Expander<'_> {
         for item in items {
             let mut values = HashMap::from([(name.to_string(), item)]);
             let text = self.fill(body, &mut values);
-            if self.body(line, &text)? == End::Left {
-                break;
+            match self.body(line, &text)? {
+                End::Reached => {}
+                End::Left => break,
+                End::Stopped => return Ok(End::Stopped),
             }
         }
-        Ok(())
+        Ok(End::Reached)
     }
 }
 

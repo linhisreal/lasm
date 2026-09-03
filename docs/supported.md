@@ -60,6 +60,9 @@ Every instruction set has the parts of GNU `as` that work on the source text:
 - Conditions: `.if` and its variants (`.ifdef`, `.ifc`, `.ifb`, `.ifeq` and the rest), `.elseif`, `.else`, and `.error`.
 - Names for numbers: `.set`, `.equ` and `=`, which may change along the way, count from labels (`len = . - msg`) and be used before their line.
 - Arithmetic wherever a number goes, in 64 bits and with GNU `as`'s precedence: `+ - * / % << >> | & ^ ~ ! == != < > <= >= && ||`.
+- Data: `.octa`, `.uleb128`, `.sleb128`, `.string16`, `.fill`, `.dc`, `.dcb`, `.ds`, floats written `inf`, `nan`, `0x1p3` or `0r1.5`, and fill and limit arguments for `.balign` and `.p2align`.
+- Places: `.org` and `. =`, numbered subsections (`.data 1`, `.subsection 2`), `.pushsection`, `.popsection` and `.previous`, and `.struct` for the offsets of fields.
+- Files: `.include "file"` and `.incbin "file", start, length`, looked for beside the file that names them, beside the program and in the current directory. An error gives the included file and its line; comments and crash reports give the line of the `.include`.
 - On ARM, `.req`, `.unreq`, `.dn` and `.qn` name registers.
 
 Errors, crash reports and dumps give the line inside the macro. Code addresses in expressions count 4 bytes for every instruction, so `. - start` over x86 or compressed RISC-V code is not what GNU `as` gives.

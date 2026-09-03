@@ -10,8 +10,24 @@ use super::{Dialect, Line};
 const MARK: &str = ".Llasm.";
 
 /// The label that stands for the place a line starts at.
-fn mark(at: usize) -> String {
+pub(super) fn mark(at: usize) -> String {
     format!("{MARK}{at}")
+}
+
+/// `text` with each mark on the line that `new` gives for it.
+pub(super) fn renumber(text: &str, new: &dyn Fn(usize) -> usize) -> String {
+    let mut parts = text.split(MARK);
+    let mut out = parts.next().unwrap_or("").to_string();
+    for part in parts {
+        let end = part
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(part.len());
+        out += &part[..end]
+            .parse()
+            .map_or(MARK.to_string(), |at| mark(new(at)));
+        out += &part[end..];
+    }
+    out
 }
 
 pub(super) type Values = HashMap<String, Value>;
@@ -109,6 +125,10 @@ impl<'a> Context<'a> {
             }
             if let Some(value) = value(word) {
                 return Meaning::Value(value);
+            }
+            if let Some(line) = word.strip_prefix(MARK).and_then(|n| n.parse().ok()) {
+                self.marks.borrow_mut().insert(line);
+                return Meaning::Label(word.to_string());
             }
             self.place(word, at)
                 .map_or(Meaning::Unknown, Meaning::Label)
@@ -241,11 +261,11 @@ fn takes_values(word: &str) -> Option<bool> {
         None => Some(true),
         Some(
             "byte" | "half" | "hword" | "short" | "word" | "long" | "int" | "quad" | "dword"
-            | "xword" | "value" | "2byte" | "4byte" | "8byte" | "octa" | "uleb128" | "sleb128",
+            | "xword" | "value" | "2byte" | "4byte" | "8byte",
         ) => Some(false),
         Some(
             "space" | "skip" | "zero" | "fill" | "align" | "balign" | "p2align" | "org" | "comm"
-            | "lcomm",
+            | "lcomm" | "uleb128" | "sleb128",
         ) => Some(true),
         _ => None,
     }

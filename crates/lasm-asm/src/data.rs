@@ -92,8 +92,8 @@ pub fn alignment<I>(
     args: &[Arg],
 ) -> Result<Option<u64>, Diagnostic> {
     let powers = match name {
-        ".balign" => false,
-        ".p2align" => true,
+        ".balign" | ".balignw" | ".balignl" => false,
+        ".p2align" | ".p2alignw" | ".p2alignl" => true,
         ".align" => d.align == Align::PowerOfTwo,
         _ => return Ok(None),
     };
@@ -207,23 +207,42 @@ pub fn data_directive<I>(
         let size = section_size(item, align_up(out.len() as u64, to))?;
         let most = args.get(2).and_then(number).unwrap_or(i64::MAX);
         if (size as usize - out.len()) as i64 <= most {
-            out.resize(
-                size as usize,
-                args.get(1).and_then(number).unwrap_or(0) as u8,
-            );
+            let fill = args.get(1).and_then(number).unwrap_or(0).to_le_bytes();
+            let unit = match name.as_bytes().last() {
+                Some(b'w') => 2,
+                Some(b'l') => 4,
+                _ => 1,
+            };
+            while out.len() < size as usize {
+                out.push(fill[out.len() % unit]);
+            }
         }
         return Ok(());
     }
     match name {
-        ".ascii" | ".asciz" | ".string" => {
+        ".ascii" | ".asciz" | ".string" | ".string8" | ".string16" | ".string32" => {
+            let unit = match name {
+                ".string16" => 2,
+                ".string32" => 4,
+                _ => 1,
+            };
             for (index, arg) in args.iter().enumerate() {
                 let Arg::Str(bytes) = arg else {
                     return Err(error_at(item, index, "expected a string"));
                 };
-                out.extend_from_slice(bytes);
-                if name != ".ascii" {
-                    out.push(0);
+                let end: &[u8] = if name == ".ascii" { &[] } else { &[0] };
+                for byte in bytes.iter().chain(end) {
+                    out.push(*byte);
+                    out.resize(out.len() + unit - 1, 0);
                 }
+            }
+            return Ok(());
+        }
+        ".uleb128" | ".sleb128" => {
+            for (index, arg) in args.iter().enumerate() {
+                let value =
+                    number(arg).ok_or_else(|| error_at(item, index, "expected a number"))?;
+                leb128(value, name == ".sleb128", out);
             }
             return Ok(());
         }
@@ -296,6 +315,26 @@ pub fn data_directive<I>(
         out.extend_from_slice(&value.to_le_bytes()[..width]);
     }
     Ok(())
+}
+
+/// Seven bits a byte, whose top bit says that more follow.
+fn leb128(mut value: i64, signed: bool, out: &mut Vec<u8>) {
+    loop {
+        let low = value as u8 & 0x7F;
+        value = if signed {
+            value >> 7
+        } else {
+            (value as u64 >> 7) as i64
+        };
+        let last = match signed {
+            true => value == if low & 0x40 == 0 { 0 } else { -1 },
+            false => value == 0,
+        };
+        out.push(low | if last { 0 } else { 0x80 });
+        if last {
+            return;
+        }
+    }
 }
 
 /// The bytes of `.fill count, size, value`, whose value is in the low 4 of up to 8 bytes.
@@ -387,6 +426,53 @@ mod tests {
             Ok(addr(&e.sym) - addr(&e.minus) + e.offset)
         };
         data_directive(d, &item(), name, args, out, &symbols)
+    }
+
+    fn bytes(name: &str, args: &[Arg]) -> Vec<u8> {
+        let mut out = vec![1];
+        data_directive(&X86, &item(), name, args, &mut out, &|_| Ok(0)).unwrap();
+        out.split_off(1)
+    }
+
+    fn numbers(values: &[i64]) -> Vec<Arg> {
+        let number = |&offset: &i64| {
+            Arg::Expr(Expr {
+                offset,
+                ..Expr::default()
+            })
+        };
+        values.iter().map(number).collect()
+    }
+
+    #[test]
+    fn numbers_of_seven_bits_a_byte() {
+        assert_eq!(
+            bytes(".uleb128", &numbers(&[300, 127, 128])),
+            [0xAC, 2, 127, 0x80, 1]
+        );
+        assert_eq!(
+            bytes(".sleb128", &numbers(&[-300, 63, 64, -64])),
+            [0xD4, 0x7D, 63, 0xC0, 0, 0x40]
+        );
+    }
+
+    #[test]
+    fn fills_and_padding() {
+        assert_eq!(
+            bytes(".fill", &numbers(&[2, 3, 0x1020304])),
+            [4, 3, 2, 4, 3, 2]
+        );
+        assert_eq!(bytes(".fill", &numbers(&[2])), [0, 0]);
+        assert_eq!(bytes(".balign", &numbers(&[4, 0xAA])), [0xAA; 3]);
+        assert_eq!(bytes(".p2align", &numbers(&[2, 0, 2])), []);
+        assert_eq!(
+            bytes(".balignw", &numbers(&[4, 0x1234])),
+            [0x12, 0x34, 0x12]
+        );
+        assert_eq!(
+            bytes(".string16", &[Arg::Str(b"a".to_vec())]),
+            [97, 0, 0, 0]
+        );
     }
 
     #[test]

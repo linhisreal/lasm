@@ -45,6 +45,7 @@ pub(crate) const SOURCE: Dialect = Dialect {
     dollar_names: true,
     percent_registers: false,
     operand_chars: "",
+    word: 4,
     folds: true,
     is_register: |name| register(name).is_some() || float_register(name).is_some(),
     labels: |text| crate::lower::label_addresses(parse_tokens(&lex(text).ok()?).ok()?),
@@ -371,7 +372,11 @@ impl Parser<'_> {
         }
         loop {
             cols.push(self.peek().col);
-            operands.push(self.operand()?);
+            // `.p2align 4, , 15` leaves the fill out.
+            operands.push(match self.peek().tok {
+                Tok::Comma if self.data => Operand::Imm(0),
+                _ => self.operand()?,
+            });
             match self.next().tok {
                 Tok::Comma => continue,
                 Tok::End => return Ok((operands, cols)),

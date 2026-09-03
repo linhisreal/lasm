@@ -263,6 +263,55 @@ fn reports_errors_as_json() {
 }
 
 #[test]
+fn included_files() {
+    let dir = std::env::temp_dir().join("lasm-e2e-include");
+    fs::create_dir_all(dir.join("lib")).unwrap();
+    let write = |name: &str, text: &str| fs::write(dir.join(name), text).unwrap();
+    let (input, output) = (dir.join("main.s"), dir.join("main.luau"));
+    write(
+        "main.s",
+        "    .include \"lib/base.inc\"\n    .if 0\n    .include \"missing\"\n    .endif\n\
+         main:\n    la t0, bytes\n    lb a0, 0(t0)\n    lb a1, SECOND(t0)\n    twice\n    ret\n",
+    );
+    write(
+        "lib/base.inc",
+        "# constants\n    .include \"more.inc\"\n    SECOND = 1\n",
+    );
+    write(
+        "lib/more.inc",
+        "    .macro twice\n    add a0, a0, a1\n    .endm\n    .data\nbytes: .incbin \"raw\", 1, 2\n    .text\n",
+    );
+    fs::write(dir.join("lib/raw"), [9, 40, 2, 9]).unwrap();
+    let built = build(&input, &output);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let text = fs::read_to_string(&output).unwrap();
+    assert!(text.contains("main.s:7  lb a0, 0(t0)"), "{text}");
+    assert!(text.contains("main.s:1  add a0, a0, a1"), "{text}");
+    let ran = Command::new("lune")
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert_eq!(ran.status.code(), Some(42));
+
+    write("lib/more.inc", "    .data\n    .word 1\n    .wrod 2\n");
+    let built = build(&input, &output);
+    let stderr = String::from_utf8_lossy(&built.stderr);
+    assert!(stderr.contains("more.inc line 3"), "{stderr}");
+    assert!(stderr.contains("▶ 3 │ .wrod 2"), "{stderr}");
+
+    write("main.s", "    .include \"missing\"\n");
+    let built = build(&input, &output);
+    let stderr = String::from_utf8_lossy(&built.stderr);
+    assert!(stderr.contains("can't include \"missing\""), "{stderr}");
+}
+
+#[test]
 fn examples_compile() {
     let root = root();
     let out_dir = std::env::temp_dir().join("lasm-e2e-examples");

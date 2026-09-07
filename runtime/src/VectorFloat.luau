@@ -22,6 +22,8 @@ export type File = {
 	put: (number, number, number, number, number) -> (),
 	on: (number) -> boolean,
 	setBit: (number, number, boolean) -> (),
+	fromFirst: () -> (),
+	start: () -> number,
 	masked: (number, number) -> (),
 	slideOne: (number, number, number, number, boolean, number) -> (),
 	merge: (number, number, number, number, boolean) -> (),
@@ -479,7 +481,7 @@ local function install(unit: { [string]: any }, r: File)
 			masked(vd, vm)
 			apart(vd, to * n, vs2, from * n)
 			local raised = 0
-			for i = 0, r.vl() - 1 do
+			for i = r.start(), r.vl() - 1 do
 				if vm == 1 or on(i) then
 					local lo, hi = pair(from * n, a, i, false)
 					local rlo, rhi, flags = f(from * n, lo, hi, to * n, word)
@@ -521,7 +523,7 @@ local function install(unit: { [string]: any }, r: File)
 			if plain and not word and n > 16 then
 				local nan = isNan(n, xl, xh)
 				local x = if nan then 0 / 0 else double(n, xl, xh)
-				for i = 0, vl - 1 do
+				for i = r.start(), vl - 1 do
 					if vm == 1 or on(i) then
 						local p = if na == 32
 							then buffer.readf32(file, a + 4 * i)
@@ -548,7 +550,7 @@ local function install(unit: { [string]: any }, r: File)
 			if scalar and wide then
 				xl, xh, fx = widen(n, xl, word)
 			end
-			for i = 0, vl - 1 do
+			for i = r.start(), vl - 1 do
 				if vm == 1 or on(i) then
 					local al, ah = pair(na, a, i, false)
 					local bl, bh = xl, xh
@@ -623,7 +625,7 @@ local function install(unit: { [string]: any }, r: File)
 					xl, xh, fx = up(n, xl, word)
 				end
 			end
-			for i = 0, r.vl() - 1 do
+			for i = r.start(), r.vl() - 1 do
 				if vm == 1 or on(i) then
 					local al, ah = pair(n, a, i, false)
 					local bl, bh = xl, xh
@@ -686,7 +688,7 @@ local function install(unit: { [string]: any }, r: File)
 				apart(vd, 1, src, n)
 			end
 			local raised = 0
-			for i = 0, r.vl() - 1 do
+			for i = r.start(), r.vl() - 1 do
 				if vm == 1 or on(i) then
 					local al, ah = pair(n, a, i, false)
 					local bl, bh = xl, xh
@@ -718,6 +720,7 @@ local function install(unit: { [string]: any }, r: File)
 			width(n, 16)
 			width(m, 16)
 			local a = group(vs2, n)
+			r.fromFirst()
 			local vl = r.vl()
 			if vl == 0 then
 				return 0
@@ -841,7 +844,7 @@ local function install(unit: { [string]: any }, r: File)
 	function unit.vfmv_s_f(vd: number, lo: number, hi: number)
 		local n = r.sew()
 		group(0, n)
-		if r.vl() > 0 then
+		if r.start() < r.vl() then
 			put(n, vd * r.bytes, 0, boxed(n, lo, hi))
 		end
 	end

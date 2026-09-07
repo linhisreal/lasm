@@ -133,8 +133,13 @@ local function new(
 	local function ready()
 		if vtype == ILL then
 			illegal("vtype isn't set")
-		elseif vstart ~= 0 then
-			illegal(`vstart is {vstart}`)
+		end
+	end
+
+	-- For what can't go on from an element in the middle.
+	local function fromFirst()
+		if vstart ~= 0 then
+			illegal(`it can't start at element {vstart}`)
 		end
 	end
 
@@ -259,7 +264,7 @@ local function new(
 				if nb < 64 and x and s.signedB and xlo >= 2 ^ (nb - 1) then
 					xlo, xhi = extend(xlo, nb, 32), MAX
 				end
-				for i = 0, vl - 1 do
+				for i = vstart, vl - 1 do
 					if vm == 1 or on(i) then
 						local al, ah = pair(na, a, i, s.signedA)
 						local bl, bh = xlo, xhi
@@ -282,7 +287,7 @@ local function new(
 				xlo = extend(xlo, nb, n)
 			end
 			if na == n and nb == n and nd == n then
-				for i = 0, vl - 1 do
+				for i = vstart, vl - 1 do
 					if vm == 1 or on(i) then
 						local r, full =
 							narrow(get(n, a, i), if x then xlo else get(n, b, i), m, n, vxrm)
@@ -294,7 +299,7 @@ local function new(
 				end
 				return
 			end
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					local p, q = get(na, a, i), if x then xlo else get(nb, b, i)
 					if s.signedA then
@@ -336,7 +341,7 @@ local function new(
 					xlo, xhi = extend(xlo, sew, math.min(n, 32)), MAX
 				end
 			end
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					if n == 64 then
 						local al, ah = pair(sew, a, i, s.signedA)
@@ -386,7 +391,7 @@ local function new(
 			if x then
 				xlo, xhi = scalar(src, n)
 			end
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					if n == 64 then
 						local al, ah = pair(64, a, i, false)
@@ -423,7 +428,7 @@ local function new(
 				xlo, xhi = scalar(src, n)
 			end
 			local sign = if subtract then -1 else 1
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				local c = if takes and on(i) then 1 else 0
 				local al, ah = pair(n, a, i, false)
 				local bl, bh = xlo, xhi
@@ -461,7 +466,7 @@ local function new(
 			if x then
 				xlo, xhi = scalar(src, n)
 			end
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if not always and not on(i) then
 					putPair(n, d, i, pair(n, a, i, false))
 				elseif x then
@@ -482,7 +487,7 @@ local function new(
 			local a, d = group(vs2, from), group(vd, sew)
 			masked(vd, vm)
 			apart(vd, sew, vs2, from)
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					local lo, hi = pair(from, a, i, signed)
 					putPair(sew, d, i, if sew < 32 then lo % 2 ^ sew else lo, hi)
@@ -499,12 +504,13 @@ local function new(
 				illegal("the result is wider than 64 bits")
 			end
 			local a = group(vs2, sew)
+			fromFirst()
 			if vl == 0 then
 				return
 			end
 			local lo, hi = pair(n, vs1 * bytes, 0, false)
 			local m = 2 ^ n
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					if n == 64 then
 						local bl, bh = pair(sew, a, i, r.signed)
@@ -551,7 +557,13 @@ local function new(
 					illegal(`v{vd} overlaps v{index}`)
 				end
 			end
-			if vm == 1 and stride == size * fields and wide == 0 and fields == 1 then
+			if
+				vm == 1
+				and stride == size * fields
+				and wide == 0
+				and fields == 1
+				and vstart == 0
+			then
 				local all = vl * size
 				if vl > 0 and span(base, 0, all) then
 					local from = check(base, 0, all)
@@ -563,7 +575,7 @@ local function new(
 					return
 				end
 			end
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					local offset = if wide == 0 then i * stride else (pair(wide, ix, i, false))
 					for f = 0, fields - 1 do
@@ -585,11 +597,16 @@ local function new(
 		end
 	end
 
-	local function whole(vd: number, base: number, store: boolean, size: number)
+	local function whole(vd: number, base: number, store: boolean, size: number, from: number)
+		if from >= size then
+			return
+		end
+		local to = vd * bytes + from
+		size -= from
 		if store then
-			buffer.copy(mem, atStore(base, 0, size), v, vd * bytes, size)
+			buffer.copy(mem, atStore(base, from, size), v, to, size)
 		else
-			buffer.copy(v, vd * bytes, mem, at(base, 0, size), size)
+			buffer.copy(v, to, mem, at(base, from, size), size)
 		end
 	end
 
@@ -608,7 +625,7 @@ local function new(
 		local a, d = group(vs2, n), group(vd, n)
 		masked(vd, vm)
 		overlap(vd, vs2, n, n)
-		for i = 0, vl - 1 do
+		for i = vstart, vl - 1 do
 			if vm == 1 or on(i) then
 				local from = pick(i)
 				if from then
@@ -621,7 +638,7 @@ local function new(
 	end
 
 	local function firstSet(vs2: number, vm: number): number
-		for i = 0, vl - 1 do
+		for i = vstart, vl - 1 do
 			if (vm == 1 or on(i)) and btest(readu8(v, vs2 * bytes + i // 8), lshift(1, i % 8)) then
 				return i
 			end
@@ -633,10 +650,11 @@ local function new(
 	local function around(before: boolean, itself: boolean): Method
 		return function(vd: number, vs2: number, vm: number)
 			ready()
+			fromFirst()
 			masked(vd, vm)
 			overlap(vd, vs2, 1, 1)
 			local first = firstSet(vs2, vm)
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					local value = if i == first then itself else before and (first < 0 or i < first)
 					setBit(vd * bytes, i, value)
@@ -651,7 +669,7 @@ local function new(
 		local a, d = group(vs2, n), group(vd, n)
 		masked(vd, vm)
 		overlap(vd, vs2, n, n)
-		for i = by, vl - 1 do
+		for i = math.max(by, vstart), vl - 1 do
 			if vm == 1 or on(i) then
 				putPair(n, d, i, pair(n, a, i - by, false))
 			end
@@ -661,7 +679,7 @@ local function new(
 		local n = sew
 		local a, d = group(vs2, n), group(vd, n)
 		masked(vd, vm)
-		for i = 0, vl - 1 do
+		for i = vstart, vl - 1 do
 			if vm == 1 or on(i) then
 				if i + by < vlmax then
 					putPair(n, d, i, pair(n, a, i + by, false))
@@ -680,7 +698,7 @@ local function new(
 		up: boolean,
 		vm: number
 	)
-		if vl == 0 then
+		if vstart >= vl then
 			return
 		end
 		local d = group(vd, sew)
@@ -691,11 +709,12 @@ local function new(
 			-- What lands on the last element is written over below.
 			slides.vslidedown(vd, vs2, 1, vm)
 		end
-		if vm == 1 or on(last) then
+		if last >= vstart and (vm == 1 or on(last)) then
 			putPair(sew, d, last, lo, hi)
 		end
 	end
 
+	local resume: () -> ()
 	local unit: { [string]: any } = {
 		vsetvl = function(avl: number, kind: number, keep: number): number
 			if kind ~= vtype then
@@ -735,25 +754,30 @@ local function new(
 			elseif csr == 15 then
 				vxsat, vxrm = value % 2, value // 2 % 4
 			else
+				local before = vstart
 				vstart = value % (8 * bytes)
+				if before == 0 and vstart ~= 0 then
+					resume()
+				end
 			end
 		end,
-		load = function(vd: number, base: number, count: number)
-			whole(vd, base, false, count * bytes)
+		load = function(vd: number, base: number, count: number, width: number)
+			whole(vd, base, false, count * bytes, vstart * width)
 		end,
 		store = function(vd: number, base: number, count: number)
-			whole(vd, base, true, count * bytes)
+			whole(vd, base, true, count * bytes, vstart)
 		end,
 		vlm_v = function(vd: number, base: number)
 			ready()
-			whole(vd, base, false, math.ceil(vl / 8))
+			whole(vd, base, false, math.ceil(vl / 8), vstart)
 		end,
 		vsm_v = function(vd: number, base: number)
 			ready()
-			whole(vd, base, true, math.ceil(vl / 8))
+			whole(vd, base, true, math.ceil(vl / 8), vstart)
 		end,
 		vmvr = function(vd: number, vs2: number, count: number)
-			buffer.copy(v, vd * bytes, v, vs2 * bytes, count * bytes)
+			local from = math.min(vstart * sew / 8, count * bytes)
+			buffer.copy(v, vd * bytes + from, v, vs2 * bytes + from, count * bytes - from)
 		end,
 		vmv_x_s = function(vs2: number): number
 			group(0, sew)
@@ -762,14 +786,15 @@ local function new(
 		end,
 		vmv_s_x = function(vd: number, x: number)
 			group(0, sew)
-			if vl > 0 then
+			if vstart < vl then
 				putPair(sew, vd * bytes, 0, scalar(x, sew))
 			end
 		end,
 		vcpop_m = function(vs2: number, vm: number): number
 			ready()
+			fromFirst()
 			local count = 0
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if
 					(vm == 1 or on(i))
 					and btest(readu8(v, vs2 * bytes + i // 8), lshift(1, i % 8))
@@ -781,6 +806,7 @@ local function new(
 		end,
 		vfirst_m = function(vs2: number, vm: number): number
 			ready()
+			fromFirst()
 			return firstSet(vs2, vm) % TWO_32
 		end,
 		vmsbf_m = around(true, false),
@@ -789,7 +815,7 @@ local function new(
 		vid_v = function(vd: number, vm: number)
 			local d = group(vd, sew)
 			masked(vd, vm)
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					putPair(sew, d, i, i % 2 ^ sew, 0)
 				end
@@ -797,10 +823,11 @@ local function new(
 		end,
 		viota_m = function(vd: number, vs2: number, vm: number)
 			local d = group(vd, sew)
+			fromFirst()
 			masked(vd, vm)
 			overlap(vd, vs2, sew, 1)
 			local count = 0
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if vm == 1 or on(i) then
 					local bit = btest(readu8(v, vs2 * bytes + i // 8), lshift(1, i % 8))
 					putPair(sew, d, i, count % 2 ^ sew, 0)
@@ -825,10 +852,11 @@ local function new(
 		end,
 		vcompress_vm = function(vd: number, vs2: number, vs1: number)
 			local a, d = group(vs2, sew), group(vd, sew)
+			fromFirst()
 			overlap(vd, vs2, sew, sew)
 			overlap(vd, vs1, sew, 1)
 			local count = 0
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if btest(readu8(v, vs1 * bytes + i // 8), lshift(1, i % 8)) then
 					putPair(sew, d, count, pair(sew, a, i, false))
 					count += 1
@@ -851,8 +879,13 @@ local function new(
 	for name, mask in MASKS do
 		unit[`{name}_mm`] = function(vd: number, vs2: number, vs1: number)
 			ready()
+			if vstart >= vl then
+				return
+			end
 			local a, b, d = vs2 * bytes, vs1 * bytes, vd * bytes
-			for i = 0, vl // 8 - 1 do
+			local first, kept = vstart // 8, 2 ^ (vstart % 8) - 1
+			local before = band(readu8(v, d + first), kept)
+			for i = first, vl // 8 - 1 do
 				writeu8(v, d + i, mask(readu8(v, a + i), readu8(v, b + i)))
 			end
 			local rest, i = 2 ^ (vl % 8) - 1, vl // 8
@@ -860,6 +893,10 @@ local function new(
 				local old = readu8(v, d + i)
 				local fresh = mask(readu8(v, a + i), readu8(v, b + i))
 				writeu8(v, d + i, old - band(old, rest) + band(fresh, rest))
+			end
+			if kept > 0 then
+				local now = readu8(v, d + first)
+				writeu8(v, d + first, now - band(now, kept) + before)
 			end
 		end
 	end
@@ -871,6 +908,9 @@ local function new(
 		end,
 		vl = function(): number
 			return vl
+		end,
+		start = function(): number
+			return vstart
 		end,
 		lmul = function(): number
 			return lmul
@@ -886,12 +926,13 @@ local function new(
 		on = on,
 		setBit = setBit,
 		masked = masked,
+		fromFirst = fromFirst,
 		slideOne = slideOne,
 		merge = function(vd: number, vs2: number, lo: number, hi: number, always: boolean)
 			local n = sew
 			local d = group(vd, n)
 			local a = if always then d else group(vs2, n)
-			for i = 0, vl - 1 do
+			for i = vstart, vl - 1 do
 				if always or on(i) then
 					putPair(n, d, i, lo, hi)
 				else
@@ -904,6 +945,9 @@ local function new(
 		end,
 		vl = function(): number
 			return vl
+		end,
+		start = function(): number
+			return vstart
 		end,
 		file = v,
 		bytes = bytes,
@@ -959,16 +1003,47 @@ local function new(
 		) :: any
 	end
 
-	return setmetatable(unit, {
+	local made = {
 		__index = function(self: any, name: string): Method
-			local made = build(name) or access(name)
-			if not made then
+			local method = build(name) or access(name)
+			if not method then
 				error(`lasm: no vector operation {name}`, 0)
 			end
-			rawset(self, name, made)
-			return made
+			rawset(self, name, method)
+			return method
 		end,
-	}) :: any
+	}
+
+	-- Until an instruction has run, every method goes back to element 0 after it.
+	function resume()
+		local methods = table.clone(unit)
+		table.clear(unit)
+		unit.read = methods.read
+		local function restore()
+			for name, method in methods do
+				rawset(unit, name, method)
+			end
+			setmetatable(unit, made)
+		end
+		function unit.write(csr: number, value: number)
+			methods.write(csr, value)
+			if vstart == 0 then
+				restore()
+			end
+		end
+		setmetatable(unit, {
+			__index = function(_: any, name: string)
+				return function(...)
+					restore()
+					local one, two, three = unit[name](...)
+					vstart = 0
+					return one, two, three
+				end
+			end,
+		})
+	end
+
+	return setmetatable(unit, made) :: any
 end
 
 return { new = new }

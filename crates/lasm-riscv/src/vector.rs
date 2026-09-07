@@ -321,15 +321,19 @@ fn access(mnemonic: &str) -> Option<Access> {
     made(bits, fields, Address::Strided, false)
 }
 
-// `vl4re32.v` and `vs4r.v`: how many registers.
-fn whole(mnemonic: &str) -> Option<(bool, u32)> {
+// `vl4re32.v` and `vs4r.v`: whether it stores, how many registers, and the bytes of an element.
+fn whole(mnemonic: &str) -> Option<(bool, u32, u32)> {
     let name = mnemonic.strip_prefix('v')?.strip_suffix(".v")?;
     let store = name.starts_with('s');
     let rest = name.strip_prefix(['l', 's'])?;
     let count = rest.get(..1)?.parse().ok()?;
     let rest = rest[1..].strip_prefix('r')?;
-    let sized = !store && rest.strip_prefix('e').is_some_and(|w| width(w).is_some());
-    (matches!(count, 1 | 2 | 4 | 8) && (rest.is_empty() || sized)).then_some((store, count))
+    let bits = match rest.strip_prefix('e') {
+        Some(bits) if !store => width(bits)?,
+        _ if rest.is_empty() => 8,
+        _ => return None,
+    };
+    matches!(count, 1 | 2 | 4 | 8).then_some((store, count, bits / 8))
 }
 
 fn base(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<Value, Diagnostic> {
@@ -363,12 +367,13 @@ fn memory(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>,
         call(&mut e, name, vec![], args);
         return e.done().map(Some);
     }
-    if let Some((store, count)) = whole(mnemonic) {
+    if let Some((store, count, size)) = whole(mnemonic) {
         ctx.expect_count(ops, &[2])?;
         let args = vec![
             group(ctx, ops, 0, count)?,
             base(ctx, ops, 1)?,
             number(count),
+            number(size),
         ];
         call(&mut e, if store { "store" } else { "load" }, vec![], args);
         return e.done().map(Some);

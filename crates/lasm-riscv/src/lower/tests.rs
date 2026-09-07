@@ -903,7 +903,7 @@ fn vector_instructions_call_the_unit() {
         ),
         (
             "vl2re8.v v8, (a0)",
-            vector("load", &[], &[i(8), r(10), i(2)]),
+            vector("load", &[], &[i(8), r(10), i(2), i(1)]),
         ),
     ] {
         assert_eq!(ops(src).last(), Some(&want), "{src}");

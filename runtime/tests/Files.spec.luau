@@ -18,6 +18,23 @@ local function made(files: { [string]: string }?, input: { string }?): (Files.Fi
 end
 
 return {
+	timeZonesAreThereToRead = function()
+		local files = made({ ["usr/share/zoneinfo/Mars/Olympus"] = "mine" })
+		local mem = buffer.create(4096)
+		local fd = files.open("/usr/share/zoneinfo/Asia/Tokyo", 0)
+		local size = files.read(fd, mem, 0, buffer.len(mem))
+		expect.eq(buffer.readstring(mem, 0, 5), "TZif2")
+		expect.eq(string.sub(buffer.readstring(mem, 0, size), -7), "\nJST-9\n")
+		expect.eq(files.open("/usr/share/zoneinfo/Asia/Tokyo", 1), -13)
+		fd = files.open("/usr/share/zoneinfo/Mars/Olympus", 0)
+		expect.eq(files.read(fd, mem, 0, 16), 4)
+		local count = 0
+		for path in files.contents() do
+			expect.eq(path, "usr/share/zoneinfo/Mars/Olympus")
+			count += 1
+		end
+		expect.eq(count, 1)
+	end,
 	["a file is read from where the last read ended"] = function()
 		local files, mem = made({ ["data/a.txt"] = "hello" })
 		local fd = files.open("/data/./a.txt", 0)

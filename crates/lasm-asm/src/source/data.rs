@@ -1,6 +1,7 @@
 //! Directives that others can stand in for.
 
 use super::Dialect;
+use super::decimal::decimal;
 use super::scan::{Tok, pieces};
 
 /// Directives about listings, versions and visibility.
@@ -68,6 +69,8 @@ pub(super) fn size(word: &str, text: &str, dialect: &Dialect) -> Option<i64> {
         ".long" | ".int" | ".4byte" | ".float" | ".single" => 4,
         ".quad" | ".dword" | ".xword" | ".8byte" | ".double" => 8,
         ".octa" => 16,
+        ".tfloat" | ".ldouble" | ".extend" => 10,
+        ".float16" | ".hfloat" | ".bfloat16" => 2,
         _ => return None,
     };
     Some(width * arguments(text, dialect).len() as i64)
@@ -122,6 +125,27 @@ fn float(text: &str) -> Option<f64> {
     Some(value * sign)
 }
 
+/// The sign, biased exponent and fraction of a number in a format that Rust lacks.
+fn rounded(text: &str, precision: u32, width: u32) -> Option<(u64, u32, u64)> {
+    let lower = text.to_ascii_lowercase();
+    let prefix = |text: &str| {
+        let rest = text.strip_prefix('0')?;
+        (rest.strip_prefix(|c: char| c.is_ascii_alphabetic() && c != 'e' && c != 'x'))
+            .map(str::to_string)
+    };
+    let lower = prefix(&lower).unwrap_or(lower);
+    let (sign, plain) = match lower.strip_prefix('-') {
+        Some(rest) => (1, rest),
+        None => (0, lower.strip_prefix('+').unwrap_or(&lower)),
+    };
+    let (exponent, fraction) = match plain {
+        "inf" | "infinity" => ((1 << width) - 1, 1 << (precision - 1)),
+        "nan" => ((1 << width) - 1, !0 >> (64 - precision)),
+        _ => decimal(plain, precision, width)?,
+    };
+    Some((sign, exponent, fraction))
+}
+
 fn hexadecimal(text: &str) -> Option<f64> {
     let (digits, power) = text.split_once('p')?;
     let (whole, part) = digits.split_once('.').unwrap_or((digits, ""));
@@ -154,6 +178,27 @@ pub(super) fn rewrite(word: &str, text: &str, dialect: &Dialect) -> Option<Strin
             let bits: Option<Vec<String>> = values.iter().map(bits).collect();
             let name = if word == ".double" { ".quad" } else { ".long" };
             return Some(format!(" {name} {}", bits?.join(", ")));
+        }
+        ".hfloat" => return Some(first(".float16")),
+        ".bfloat16" => {
+            let values = arguments(text, dialect).into_iter().map(|value| {
+                let (sign, exponent, fraction) = rounded(value, 8, 8)?;
+                Some((sign << 15 | u64::from(exponent) << 7 | fraction & 0x7F).to_string())
+            });
+            return Some(format!(
+                " .short {}",
+                values.collect::<Option<Vec<_>>>()?.join(", ")
+            ));
+        }
+        ".tfloat" | ".ldouble" | ".extend" => {
+            let mut bytes = Vec::new();
+            for value in arguments(text, dialect) {
+                let (sign, exponent, fraction) = rounded(value, 64, 15)?;
+                let top = sign as u16 * 0x8000 + exponent as u16;
+                let all = fraction.to_le_bytes().into_iter().chain(top.to_le_bytes());
+                bytes.extend(all.map(|byte| byte.to_string()));
+            }
+            return Some(format!(" .byte {}", bytes.join(", ")));
         }
         _ => {}
     }

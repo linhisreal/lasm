@@ -184,8 +184,9 @@ fn register_names() {
 
 #[test]
 fn altmacro() {
-    let src = ".altmacro\n.macro m a, b\n LOCAL l\nl: use a, \"&b\"\n.endm\n m %1+2, <x, y>";
-    assert_eq!(text(src, &PLAIN), ".LL0000: use 3, \"x,y\"");
+    let src =
+        ".altmacro\n.macro m a, b\n LOCAL l\nl: use a\n .ascii \"&b\"\n.endm\n m %1+2, <x, y>";
+    assert_eq!(text(src, &PLAIN), ".LL0000: use 3; .ascii \"x,y\"");
 }
 
 #[test]
@@ -283,4 +284,29 @@ fn subsections_of_named_sections() {
         text(src, &PLAIN),
         ".data; .data; one; .data; two; .data; .data; three"
     );
+}
+
+#[test]
+fn names_in_quotes() {
+    let src = "\"a b\": call \"f\"\n .long \"a b\" - \"a$b\", 1\n .ascii \"a b\"\n \"r1\" = 3\n use \"r1\", r1";
+    assert_eq!(
+        text(src, &PLAIN),
+        "_a_b.0: call f; .long _a_b.0 - a$b, 1; .ascii \"a b\"; _r1.1 = 3; use _r1.1, r1"
+    );
+    let src = ".macro say text\n .ascii \"\\text\"\n.endm\n say \"a b\"";
+    assert_eq!(text(src, &PLAIN), ".ascii \"a b\"");
+}
+
+#[test]
+fn floats_of_other_sizes() {
+    let one = |line: &str| text(line, &PLAIN);
+    assert_eq!(
+        one(".tfloat -1.5"),
+        ".byte 0, 0, 0, 0, 0, 0, 0, 192, 255, 191"
+    );
+    assert_eq!(
+        one(".bfloat16 1.5, -inf, 0.1"),
+        ".short 16320, 65408, 15821"
+    );
+    assert_eq!(one(".hfloat 1.5"), ".float16 1.5");
 }

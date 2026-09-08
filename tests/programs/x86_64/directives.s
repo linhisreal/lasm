@@ -29,7 +29,7 @@ first:  .octa   0x000102030405060708090a0b0c0d0e0f, -2
         .data   0
         .byte   0xb0
         .data   3
-last:
+"the end":
         .struct 4
 node.key:   .space 4
 node.next:  .long 0
@@ -43,9 +43,9 @@ main:
         movzbl  (%rbx), %esi
         lea     hex(%rip), %rdi
         xor     %eax, %eax
-        call    printf
+        call    "printf"
         inc     %rbx
-        lea     last(%rip), %rax
+        lea     "the end"(%rip), %rax
         cmp     %rax, %rbx
         jne     .Lnext
         pop     %rbx

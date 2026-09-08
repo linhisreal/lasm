@@ -1,5 +1,6 @@
 //! Macros, repeated text and conditions, following GNU as.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use lasm_ir::Diagnostic;
@@ -8,7 +9,8 @@ use super::expr::Value;
 use super::fold::{Context, Values, definition, locate, mark};
 use super::places::{self, Places};
 use super::scan::{
-    Parts, Tok, character, is_word_start, parts, pieces, quoted, statements, without_comments,
+    Parts, Tok, character, is_word, is_word_start, parts, pieces, quoted, statements,
+    without_comments,
 };
 use super::{Dialect, Line, data};
 
@@ -55,6 +57,48 @@ enum End {
     Stopped,
 }
 
+/// The directives whose strings are names of symbols.
+const TAKE_NAMES: &[&str] = &[
+    "globl",
+    "global",
+    "local",
+    "weak",
+    "hidden",
+    "protected",
+    "internal",
+    "type",
+    "size",
+    "comm",
+    "lcomm",
+    "set",
+    "equ",
+    "equiv",
+    "eqv",
+    "byte",
+    "2byte",
+    "4byte",
+    "8byte",
+    "hword",
+    "half",
+    "short",
+    "value",
+    "word",
+    "long",
+    "int",
+    "quad",
+    "xword",
+    "dword",
+    "uleb128",
+    "sleb128",
+    "org",
+    "space",
+    "skip",
+    "zero",
+    "thumb_func",
+    "thumb_set",
+    "reloc",
+];
+
 struct Expander<'a> {
     dialect: &'a Dialect,
     macros: HashMap<String, Macro>,
@@ -74,6 +118,8 @@ struct Expander<'a> {
     alternate: bool,
     depth: u32,
     places: Places,
+    /// The names in quotes, which may have any character, as plain ones.
+    names: HashMap<String, String>,
     /// The offset `.struct` is at.
     offset: Option<i64>,
     changed: bool,
@@ -103,6 +149,7 @@ pub(super) fn expand(src: &str, dialect: &Dialect) -> Result<(Vec<Line>, bool), 
         alternate: false,
         depth: 0,
         places: Places::new(false),
+        names: HashMap::new(),
         offset: None,
         changed: comments,
     };
@@ -266,6 +313,7 @@ impl Expander<'_> {
         while let Some(line) = input.get(at) {
             at += 1;
             let dialect = self.dialect;
+            let line = &*self.unquote(line);
             let parts = parts(&line.text, dialect);
             let word = parts.word.to_ascii_lowercase();
             let directive = word.starts_with('.');
@@ -363,6 +411,60 @@ impl Expander<'_> {
             }
         }
         Ok(End::Reached)
+    }
+
+    /// The line with a plain name for each one in quotes, where a string is a name.
+    fn unquote<'l>(&mut self, line: &'l Line) -> Cow<'l, Line> {
+        if !line.text.contains('"') || !self.active() {
+            return Cow::Borrowed(line);
+        }
+        let text = &line.text;
+        let all = pieces(text, self.dialect);
+        let is = |at: usize, mark| all.get(at).is_some_and(|p| p.tok == Tok::Mark(mark));
+        let mut first = 0;
+        while is(first + 1, ":") && !is(first + 2, ":") {
+            first += 2;
+        }
+        let word = all.get(first).map_or("", |p| &text[p.from..p.to]);
+        let word = word.to_ascii_lowercase();
+        let named = match word.strip_prefix('.') {
+            Some(name) => TAKE_NAMES.contains(&name),
+            None => !self.macros.contains_key(&word) && !matches!(word.as_str(), "" | "#"),
+        };
+        let mut out = String::new();
+        let mut copied = 0;
+        for (at, piece) in all.iter().enumerate() {
+            if piece.tok == Tok::Str && (at < first || named) {
+                out.push_str(&text[copied..piece.from]);
+                out.push_str(&self.plain(&text[piece.from + 1..piece.to - 1]));
+                copied = piece.to;
+            }
+        }
+        if copied == 0 {
+            return Cow::Borrowed(line);
+        }
+        self.changed = true;
+        Cow::Owned(Line {
+            text: out + &text[copied..],
+            line: line.line,
+        })
+    }
+
+    fn plain(&mut self, name: &str) -> String {
+        let fits =
+            name.starts_with(is_word_start) && name.chars().all(|c| is_word(c, self.dialect));
+        if fits && !(self.dialect.is_register)(name) {
+            return name.to_string();
+        }
+        let count = self.names.len();
+        let new = || {
+            let letters = name.chars().map(|c| match c {
+                c if c.is_ascii_alphanumeric() || c == '.' => c,
+                _ => '_',
+            });
+            format!("_{}.{count}", letters.collect::<String>())
+        };
+        (self.names.entry(name.to_string()).or_insert_with(new)).clone()
     }
 
     /// Keeps only the labels of a line that is done.

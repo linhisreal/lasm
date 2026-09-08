@@ -2,6 +2,7 @@
 //! conditions, names for numbers and arithmetic.
 
 mod data;
+mod decimal;
 mod expr;
 mod fold;
 mod macros;

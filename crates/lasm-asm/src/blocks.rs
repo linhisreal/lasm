@@ -39,11 +39,23 @@ impl BlockBuilder {
         }
     }
 
+    /// Starts a block at the padding before an alignment if something runs into it: the code
+    /// before it, or a jump to a label there.
+    pub fn pad(&mut self, addr: Addr, labelled: bool) {
+        let entered = labelled || self.blocks.last().is_some_and(|b| leads_to(b, addr));
+        if labelled {
+            self.split(addr);
+        }
+        if entered && self.current.is_none() {
+            self.current = Some((addr, Vec::new()));
+        }
+    }
+
     /// Closes the open block, or adds one at `end` when the last branch or call can run off .text.
     pub fn finish(&mut self, end: Addr) {
         let (addr, ops) = match self.current.take() {
             Some(open) => open,
-            None if self.reaches(end) => (end, Vec::new()),
+            None if self.blocks.iter().any(|block| leads_to(block, end)) => (end, Vec::new()),
             None => return,
         };
         self.blocks.push(Block {
@@ -52,26 +64,24 @@ impl BlockBuilder {
             term: Terminator::EndOfText,
         });
     }
+}
 
-    // A call's link is a register write or a store, depending on the ISA.
-    fn reaches(&self, end: Addr) -> bool {
-        self.blocks.iter().any(|block| {
-            let links_to_end = block.ops.iter().any(|op| {
-                matches!(op, Op::Mov { src: Value::Imm(a), .. } | Op::Store { src: Value::Imm(a), .. } if *a == end)
-            });
-            links_to_end
-                || match block.term {
-                    Terminator::Next(a) | Terminator::Jump(a) => a == end,
-                    Terminator::Branch {
-                        target,
-                        fallthrough,
-                        ..
-                    } => target == end || fallthrough == end,
-                    Terminator::JumpIndirect { link, .. } => link.is_some_and(|(_, a)| a == end),
-                    Terminator::EndOfText => false,
-                }
-        })
-    }
+// A call's link is a register write or a store, depending on the ISA.
+fn leads_to(block: &Block, at: Addr) -> bool {
+    let links = block.ops.iter().any(|op| {
+        matches!(op, Op::Mov { src: Value::Imm(a), .. } | Op::Store { src: Value::Imm(a), .. } if *a == at)
+    });
+    links
+        || match block.term {
+            Terminator::Next(a) | Terminator::Jump(a) => a == at,
+            Terminator::Branch {
+                target,
+                fallthrough,
+                ..
+            } => target == at || fallthrough == at,
+            Terminator::JumpIndirect { link, .. } => link.is_some_and(|(_, a)| a == at),
+            Terminator::EndOfText => false,
+        }
 }
 
 #[cfg(test)]

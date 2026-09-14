@@ -17,6 +17,7 @@ pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Ve
     let end = Instruction {
         mnemonic: END_OF_TEXT.into(),
         operands: Vec::new(),
+        compressed: false,
     };
     lasm_asm::prelude::link(
         items,

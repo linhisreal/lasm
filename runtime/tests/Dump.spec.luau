@@ -60,6 +60,7 @@ local function debugFib(): Runtime.Program
 			},
 			labels = { [0x80000000] = "main", [0x80000020] = "fib", [0x80000054] = "print_u64" },
 			source = { [0x80000054] = 32, [0x80000058] = 33, [0x8000005C] = 34, [0x80000060] = 35 },
+			calls = { [0x80000058] = 0x8000005C },
 			roles = {
 				[0] = "return value",
 				[8] = "stack",
@@ -368,7 +369,7 @@ return {
 		debug.dataLabels = {}
 		debug.labels = { [0x1000] = "main" }
 		debug.source = { [0x1000] = 3, [0x1002] = 4, [0x1006] = 5, [0x100A] = 6 }
-		debug.calls = { [0x1000] = true, [0x1006] = true }
+		debug.calls = { [0x1000] = 0x1002, [0x1006] = 0x100A }
 		local state = debugState()
 		local mem = buffer.create(0x100000)
 		state.regs[8] = 0xfffc0

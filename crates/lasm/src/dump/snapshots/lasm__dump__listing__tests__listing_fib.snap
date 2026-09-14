@@ -1,5 +1,6 @@
 ---
 source: crates/lasm/src/dump/listing.rs
+assertion_line: 467
 expression: listing(&dump(&program))
 ---
 main  block 1 of 2 · starts here because the program starts here
@@ -10,9 +11,9 @@ main  block 1 of 2 · starts here because the program starts here
         │                     │   at(rsp_lo, 0, 4)
         │                     │   at(rsp_lo, 4, 4)
         │                     │ end
-        │                     │ buffer.writeu32(m, rsp_lo, 0x80000008)
+        │                     │ buffer.writeu32(m, rsp_lo, 0x8000000C)
         │                     │ buffer.writeu32(m, bit32.bor(rsp_lo + 4, 0), 0)
-        │                     │ return 0x8000000C
+        │                     │ return 0x8000000D
         next: fib
 
 main  block 2 of 2 · starts here because a call returns here
@@ -22,13 +23,13 @@ main  block 2 of 2 · starts here because a call returns here
         │                     │ end
         │                     │ local t170 = buffer.readu32(m, rsp_lo) :: number
         │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0) :: number
-        │                     │ return bit32.band(t170, 4294967294) :: number
+        │                     │ return t170
         next: returns
 
 fib  block 1 of 4 · starts here because main and fib call it
         │                     │ local pc = start
         │                     │ for turn = 1, 64 do
-        │                     │   if pc == 0x8000000C then
+        │                     │   if pc == 0x8000000D then
       6 │ cmpq $2, %rdi       │     local _ = bit32.bor(rdi_lo - 2, 0) :: number
         │                     │     local t171 = if rdi_lo < 2 then 1 else 0
         │                     │     local t172 = bit32.bor(rdi_hi - 0, 0) :: number
@@ -45,7 +46,7 @@ fib  block 1 of 4 · starts here because main and fib call it
         │                     │     local t177 = bit32.band(t175, t176) :: number
         │                     │     local t178 = bit32.bor(t174, t177) :: number
         │                     │     if t178 ~= 0 then
-        │                     │       return 0x8000002C, turn
+        │                     │       return 0x80000022, turn
         │                     │     end
         next: fib.1 or block 2
 
@@ -70,7 +71,7 @@ fib  block 2 of 4 · starts here because a branch falls through here
         │                     │     rdi_lo = t170
         │                     │     rdi_hi = t173
      11 │ call fib            │     rsp_lo = bit32.bor(rsp_lo - 8, 0) :: number
-        │                     │     buffer.writeu32(m, rsp_lo, 0x80000024)
+        │                     │     buffer.writeu32(m, rsp_lo, 0x80000020)
         │                     │     buffer.writeu32(m, bit32.bor(rsp_lo + 4, 0), 0)
         │                     │     continue
         │                     │   end
@@ -93,7 +94,7 @@ fib  block 3 of 4 · starts here because a call returns here
      13 │ ret                 │ t170 = buffer.readu32(m, rsp_lo) :: number
         │                     │ t171 = buffer.readu32(m, bit32.bor(rsp_lo + 4, 0)) :: number
         │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0) :: number
-        │                     │ return bit32.band(t170, 4294967294) :: number
+        │                     │ return t170
         next: returns
 
 fib  block 4 of 4 · starts here because it's a jump target
@@ -105,5 +106,5 @@ fib  block 4 of 4 · starts here because it's a jump target
         │                     │ end
         │                     │ local t170 = buffer.readu32(m, rsp_lo) :: number
         │                     │ rsp_lo = bit32.bor(rsp_lo + 8, 0) :: number
-        │                     │ return bit32.band(t170, 4294967294) :: number
+        │                     │ return t170
         next: returns

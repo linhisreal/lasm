@@ -21,7 +21,7 @@ backtrace
   └─                 crashed at line 9
 
 registers (nonzero)
-  ra  0x80000010          return address
+  ra  0x80000014          return address
   sp  0x100000            stack
   s0  0x28         40
   s1  0x28         40

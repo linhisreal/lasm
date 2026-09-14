@@ -24,6 +24,8 @@ pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
         size: None,
         src_size: None,
         operands: Vec::new(),
+        prefixes: 0,
+        evex: None,
     };
     lasm_asm::prelude::link(items, find, |item| referenced_symbols(item, true), end)
 }

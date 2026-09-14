@@ -18,7 +18,7 @@ const T2: Reg = Reg(7);
 pub fn uses_guards(items: &[Item]) -> bool {
     let any = |test: &dyn Fn(&str, &[Operand]) -> bool| {
         items.iter().any(|item| {
-            matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, operands }) if test(mnemonic, operands))
+            matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, operands, .. }) if test(mnemonic, operands))
         })
     };
     let names_prctl = |ops: &[Operand]| matches!(ops.last(), Some(Operand::Imm(n)) if *n == PRCTL);

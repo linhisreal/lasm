@@ -138,7 +138,7 @@ fn push_pop_roundtrip() {
 #[test]
 fn call_pushes_return_address() {
     let m = run("main:\ncall f\nret\nf:\nmovq (%rsp), %rax\nret\n").unwrap();
-    assert_eq!(m.reg64(RAX), 0x8000_0004);
+    assert_eq!(m.reg64(RAX), 0x8000_0005);
 }
 
 #[test]

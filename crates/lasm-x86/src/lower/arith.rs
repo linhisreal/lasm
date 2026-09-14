@@ -135,11 +135,11 @@ impl Lowerer<'_> {
             return Ok(self.recorded(kind, mnemonic, size));
         }
         let start = self.ops.len();
-        let pc = std::mem::replace(&mut self.pc, self.pcs[producer]);
+        let next = std::mem::replace(&mut self.next, self.pcs[producer + 1]);
         let checks = std::mem::replace(&mut self.check_addresses, false);
         let a = self.read(&operands[0], size);
         let b = self.read(&operands[1], size);
-        (self.pc, self.check_addresses) = (pc, checks);
+        (self.next, self.check_addresses) = (next, checks);
         let (a, b) = (a?, b?);
         let r = if mnemonic == "test" {
             self.logic(BinOp::And, &a, &b)
@@ -177,7 +177,7 @@ impl Lowerer<'_> {
                 a: test.a,
                 b: test.b,
                 target: self.value(expr)? as Addr,
-                fallthrough: self.pc + 4,
+                fallthrough: self.next,
             }));
         }
         if mnemonic.starts_with("set") {

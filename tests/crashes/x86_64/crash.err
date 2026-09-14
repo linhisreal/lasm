@@ -34,5 +34,5 @@ registers (nonzero)
   flags  cf zf sf of pf
 
 stack
-  rsp+0  0x80000010   return to main after line 8
+  rsp+0  0x80000014   return to main after line 8
   rsp+8  0x0

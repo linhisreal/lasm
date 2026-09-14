@@ -28,8 +28,8 @@ impl Emitter {
     pub(crate) fn jump_target(&mut self, base: Reg, offset: i32) -> String {
         let base = self.reg(base);
         let sum = match offset {
-            // The low bit says what kind of code is there, which only the runtime can act on.
-            0 if self.rewrites => return base,
+            // With rewrites the low bit says what kind of code is there, for the runtime.
+            0 if self.whole_targets => return base,
             0 => base,
             o if o < 0 => format!("{base} - {}", o.unsigned_abs()),
             o => format!("{base} + {o}"),

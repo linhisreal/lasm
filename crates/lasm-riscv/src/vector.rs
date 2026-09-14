@@ -83,7 +83,10 @@ fn named(list: &str, name: &str) -> bool {
 
 /// Whether an instruction needs the vector unit.
 pub fn uses_vectors(item: &Item) -> bool {
-    let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
+    let ItemKind::Instr(Instruction {
+        mnemonic, operands, ..
+    }) = &item.kind
+    else {
         return false;
     };
     mnemonic.starts_with('v')

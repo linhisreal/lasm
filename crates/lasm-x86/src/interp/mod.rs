@@ -123,7 +123,7 @@ pub fn execute(program: &Program) -> Result<Machine, String> {
                 }
             }
             Terminator::JumpIndirect { base, offset, link } => {
-                let target = m.r[base.0 as usize].wrapping_add(offset as u32) & !1;
+                let target = m.r[base.0 as usize].wrapping_add(offset as u32);
                 if let Some((r, a)) = link {
                     m.r[r.0 as usize] = a;
                 }

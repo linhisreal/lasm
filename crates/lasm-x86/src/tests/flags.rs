@@ -496,7 +496,7 @@ fn zero_count_shift_keeps_flags() {
 
 #[test]
 fn fused_reader_uses_producer_address() {
-    let m = ok("movl $main, %eax\ncmpl $.-4, %eax\nsete %bl");
+    let m = ok("movl $main, %eax\ncmpl $.-5, %eax\nsete %bl");
     assert_eq!(m.reg64(RBX) & 0xFF, 1);
 }
 

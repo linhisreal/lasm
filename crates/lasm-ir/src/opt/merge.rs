@@ -20,6 +20,45 @@ pub fn landings(program: &Program) -> HashSet<Addr> {
     taken
 }
 
+/// Sends jumps to an empty block, such as the padding before an aligned label, to what follows it.
+pub fn skip(program: &mut Program) -> bool {
+    let after: HashMap<Addr, Addr> = (program.blocks.iter())
+        .filter_map(|b| match b.term {
+            Terminator::Next(to) | Terminator::Jump(to) if b.ops.is_empty() && to > b.addr => {
+                Some((b.addr, to))
+            }
+            _ => None,
+        })
+        .collect();
+    if after.is_empty() {
+        return false;
+    }
+    let skip = |at: &mut Addr| {
+        while let Some(&to) = after.get(at) {
+            *at = to;
+        }
+    };
+    for b in &mut program.blocks {
+        match &mut b.term {
+            Terminator::Jump(to) | Terminator::Next(to) => skip(to),
+            Terminator::Branch {
+                target,
+                fallthrough,
+                ..
+            } => {
+                skip(target);
+                skip(fallthrough);
+            }
+            Terminator::JumpIndirect { .. } | Terminator::EndOfText => {}
+        }
+    }
+    if program.taken.is_empty() {
+        let kept = landings(program);
+        (program.blocks).retain(|b| !after.contains_key(&b.addr) || kept.contains(&b.addr));
+    }
+    true
+}
+
 /// Joins a block reached only by a branch's fallthrough into the block before it.
 pub fn merge(program: &mut Program) -> bool {
     let mut preds: HashMap<Addr, usize> = HashMap::new();

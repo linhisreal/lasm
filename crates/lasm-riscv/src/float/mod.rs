@@ -32,7 +32,10 @@ fn freg(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<u8, Diagnostic> {
 
 // The f register an instruction writes all 64 bits of, which can leave an f32 unboxed.
 pub fn double_written(item: &Item) -> Option<u8> {
-    let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
+    let ItemKind::Instr(Instruction {
+        mnemonic, operands, ..
+    }) = &item.kind
+    else {
         return None;
     };
     let Some(Operand::FReg(f)) = operands.first() else {

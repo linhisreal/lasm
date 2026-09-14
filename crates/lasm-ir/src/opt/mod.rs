@@ -11,7 +11,7 @@ use coalesce::coalesce;
 use constants::{Rom, constants};
 use forward::forward;
 use live::sweep;
-pub use merge::{duplicate, landings, merge};
+pub use merge::{duplicate, landings, merge, skip};
 use std::collections::HashSet;
 
 /// Folds constants, forwards copies and drops writes nothing reads, until nothing changes.
@@ -21,6 +21,9 @@ pub fn run(program: &mut Program) {
 
 /// `run`, calling `observe` with each pass's name and the program after it, in order.
 pub fn run_observed(program: &mut Program, observe: &mut dyn FnMut(&str, &Program)) {
+    if skip(program) {
+        observe("skip", program);
+    }
     duplicate(program);
     observe("duplicate", program);
     merge(program);

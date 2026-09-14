@@ -45,7 +45,7 @@ pub fn string_op(mnemonic: &str) -> Option<StringOp<'_>> {
 }
 
 impl Lowerer<'_> {
-    // The step runs in a block at address + 2, which no instruction can have.
+    // The step runs in a block at address + 1, which no instruction can have.
     pub(crate) fn string(&mut self, op: StringOp) -> Result<Option<Terminator>, Diagnostic> {
         let size = op.size;
         let at = |slot| {
@@ -95,7 +95,7 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         self.advance(RCX, u32::MAX);
-        let (pc, next) = (self.pc, self.pc + 4);
+        let (pc, next) = (self.pc, self.next);
         let term = match (op.repeat, equal) {
             (Repeat::WhileEqual, Some(eq)) | (Repeat::WhileNotEqual, Some(eq)) => {
                 let cond = if op.repeat == Repeat::WhileEqual {
@@ -121,7 +121,7 @@ impl Lowerer<'_> {
             self.keep_flags_if_empty(previous, size)?;
         }
         self.extra = Some(Block {
-            addr: pc + 2,
+            addr: pc + 1,
             ops: body,
             term,
         });
@@ -131,7 +131,7 @@ impl Lowerer<'_> {
             a: count,
             b: Value::Imm(0),
             target: next,
-            fallthrough: pc + 2,
+            fallthrough: pc + 1,
         }))
     }
 

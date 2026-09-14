@@ -47,7 +47,7 @@ fn debug_build_lists_call_instructions() {
         },
     );
     assert!(
-        table(&out).contains("calls = {\n\t\t\t[0x80000004] = true,\n\t\t},"),
+        table(&out).contains("calls = {\n\t\t\t[0x80000007] = 0x8000000C,\n\t\t},"),
         "{}",
         table(&out)
     );
@@ -70,7 +70,7 @@ fn debug_build_names_the_registers_of_divides_and_float_ops() {
         "{t}"
     );
     assert!(
-        t.contains("floats = {\n\t\t\t[0x80000010] = { bits = 64, args = { 32, 36 } },\n\t\t},"),
+        t.contains("floats = {\n\t\t\t[0x8000000E] = { bits = 64, args = { 32, 36 } },\n\t\t},"),
         "{t}"
     );
 }

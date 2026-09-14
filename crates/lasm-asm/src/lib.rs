@@ -2,6 +2,7 @@ pub mod blocks;
 pub mod data;
 pub mod labels;
 pub mod near;
+pub mod place;
 pub mod prelude;
 pub mod sections;
 pub mod source;

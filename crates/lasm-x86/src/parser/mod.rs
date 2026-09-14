@@ -1,7 +1,7 @@
 mod att;
 mod intel;
 mod mnemonics;
-mod registers;
+pub(crate) mod registers;
 
 use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
@@ -23,6 +23,10 @@ pub struct Instruction {
     pub size: Option<u8>,
     pub src_size: Option<u8>,
     pub operands: Vec<Operand>,
+    /// The bytes of prefixes that change nothing here, like `lock`.
+    pub prefixes: u8,
+    /// Whether it was written with `{evex}` or `{vex}`.
+    pub evex: Option<bool>,
 }
 
 /// What AVX-512 writes in braces.
@@ -108,6 +112,8 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
         got: false,
         thread: Thread::None,
         decor: Decor::default(),
+        prefixes: 0,
+        table: false,
     };
     let mut items = Vec::new();
     while parser.pos < tokens.len() {
@@ -121,12 +127,17 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
         .collect::<Vec<_>>()
     {
         items.remove(at);
+        let (mut next, mut bytes) = (at, 1);
         if at > 0
             && let ItemKind::Directive { name, args } = &items[at - 1].kind
             && matches!(name.as_str(), ".value" | ".word")
             && matches!(&args[..], [Arg::Expr(e)] if e.sym.is_none() && e.offset == 0x6666)
         {
             items.remove(at - 1);
+            (next, bytes) = (at - 1, 3);
+        }
+        if let Some(ItemKind::Instr(i)) = items.get_mut(next).map(|item| &mut item.kind) {
+            i.prefixes += bytes;
         }
     }
     Ok(items)
@@ -152,6 +163,9 @@ struct Parser<'a> {
     got: bool,
     thread: Thread,
     decor: Decor,
+    prefixes: u8,
+    /// Whether an operand reads the table of addresses, like `x@GOTPCREL(%rip)`.
+    table: bool,
 }
 
 impl Mem {
@@ -235,11 +249,15 @@ impl Parser<'_> {
             self.pos += 2;
         }
 
-        // `{vex}` and `{evex}` pick an encoding, which lasm has none of.
+        // `{vex}` and `{evex}` pick an encoding, which only the length shows.
+        let mut evex = None;
         if self.peek().tok == Tok::LBrace
             && matches!(self.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().trim_start_matches('e').starts_with("vex"))
             && self.peek_at(2) == Some(&Tok::RBrace)
         {
+            evex = Some(
+                matches!(self.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().starts_with('e')),
+            );
             self.pos += 3;
         }
         let token = self.next().clone();
@@ -269,6 +287,7 @@ impl Parser<'_> {
             };
             ItemKind::Directive { name, args }
         } else {
+            self.prefixes = 0;
             let mnemonic = self.prefixed(name)?;
             self.thread = Thread::None;
             let (mnemonic, size, src_size) = if self.intel {
@@ -276,8 +295,10 @@ impl Parser<'_> {
             } else {
                 att_mnemonic(&mnemonic)
             };
+            let jump = is_jump(&mnemonic);
             let mut operands = Vec::new();
             let mut operand_cols = Vec::new();
+            self.table = false;
             self.decor = Decor::default();
             if self.peek().tok != Tok::End {
                 loop {
@@ -289,7 +310,6 @@ impl Parser<'_> {
                         continue;
                     }
                     operand_cols.push(self.peek().col);
-                    let jump = is_jump(&mnemonic);
                     operands.push(if self.intel {
                         self.intel_operand(jump)?
                     } else {
@@ -315,6 +335,14 @@ impl Parser<'_> {
                 _ if self.thread == Thread::Call => "nop".to_string(),
                 _ => mnemonic,
             };
+            // These have a byte more than what stands for them here: `call *x@tlsdesc(%rax)`, and
+            // reads of the address table where the address itself has a shorter form.
+            let longer = self.thread == Thread::Call
+                || self.table
+                    && (jump
+                        || mnemonic == "push"
+                        || mnemonic != "mov"
+                            && matches!(operands.first(), Some(Operand::Reg(r)) if r.slot == 0));
             self.expect(Tok::End, "end of line")?;
             items.push(Item {
                 line: token.line,
@@ -325,6 +353,8 @@ impl Parser<'_> {
                     size,
                     src_size,
                     operands,
+                    prefixes: self.prefixes + longer as u8,
+                    evex,
                 }),
                 operand_cols,
             });
@@ -394,12 +424,16 @@ impl Parser<'_> {
         if lower.starts_with("rep") && !next.eq_ignore_ascii_case("ret") {
             return Ok(format!("{lower} {next}"));
         }
+        self.prefixes += 1;
         if lower == "data16" {
             let next = self.prefixed(next)?.to_ascii_lowercase();
             return Ok(match format!("{next}s") {
                 short if crate::x87::is_short(&short) => short,
                 _ if next.starts_with("nop") || next == "leaq" || next == "lea" => next,
-                _ => format!("data16 {next}"),
+                _ => {
+                    self.prefixes -= 1;
+                    format!("data16 {next}")
+                }
             });
         }
         self.prefixed(next)

@@ -18,7 +18,7 @@ impl Lowerer<'_> {
         }
         let mut disp = self.value(&mem.disp)?;
         if mem.rip && mem.disp.sym.is_none() {
-            disp = disp.wrapping_add(self.pc as i64 + 4);
+            disp = disp.wrapping_add(self.next as i64);
         }
         let segment = mem.segment.and_then(|s| self.segment(s, &mut disp));
         self.note_access(mem, disp);
@@ -330,7 +330,7 @@ impl Lowerer<'_> {
     ) -> Result<Vec<Value>, Diagnostic> {
         let mut disp = self.value(&mem.disp)?;
         if mem.rip && mem.disp.sym.is_none() {
-            disp = disp.wrapping_add(self.pc as i64 + 4);
+            disp = disp.wrapping_add(self.next as i64);
         }
         self.note_access(mem, disp);
         let words = if size == 8 { 2 } else { 1 };

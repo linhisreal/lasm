@@ -27,5 +27,5 @@ registers (nonzero)
   flags  cf ZF sf of PF
 
 stack
-  rsp+0  0x80000014   return to main after line 6
+  rsp+0  0x8000001e   return to main after line 6
   rsp+8  … 2 zero words

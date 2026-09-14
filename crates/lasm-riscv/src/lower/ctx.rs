@@ -10,6 +10,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) symbols: Option<&'a HashMap<String, Addr>>,
     pub(crate) pcrel: Option<&'a HashMap<Addr, Addr>>,
     pub(crate) pc: Addr,
+    /// The address of the instruction after this one.
+    pub(crate) next: Addr,
     pub(crate) fcsr: bool,
     pub(crate) doubles: u32,
     pub(crate) guards: bool,

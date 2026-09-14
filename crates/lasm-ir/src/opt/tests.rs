@@ -912,3 +912,24 @@ fn a_mode_is_required_once_until_it_changes() {
     let left: Vec<Op> = left.iter().filter(names).cloned().collect();
     assert_eq!(left, vec![require(r(A)), require(imm(3))]);
 }
+
+#[test]
+fn jumps_go_past_empty_blocks() {
+    let branch = |target, fallthrough| Terminator::Branch {
+        cond: Cond::Eq,
+        a: Value::Reg(A),
+        b: imm(0),
+        target,
+        fallthrough,
+    };
+    let mut p = bare(vec![
+        block(0x10, vec![mov(A, imm(1))], branch(0x15, 0x12)),
+        block(0x12, Vec::new(), Terminator::Next(0x15)),
+        block(0x15, Vec::new(), Terminator::Next(0x20)),
+        block(0x20, vec![mov(B, imm(1))], Terminator::Jump(0x15)),
+    ]);
+    assert!(skip(&mut p));
+    assert_eq!(p.blocks.len(), 2);
+    assert_eq!(p.blocks[0].term, branch(0x20, 0x20));
+    assert_eq!(p.blocks[1].term, Terminator::Jump(0x20));
+}

@@ -304,7 +304,7 @@ fn one_line_instructions_are_commented_at_the_end() {
         "{out}"
     );
     assert!(
-        out.contains("\t\t\t\t-- 0x80000010 hello.s:11  ecall  syscall a7\n\t\t\t\tr[10] = a0\n"),
+        out.contains("\t\t\t\t-- 0x80000014 hello.s:11  ecall  syscall a7\n\t\t\t\tr[10] = a0\n"),
         "{out}"
     );
 }
@@ -317,7 +317,7 @@ fn a_compare_folded_into_a_branch_is_commented_on_its_test() {
     let out = emit(&program, "c.s", &COMMENTED);
     assert!(
         out.contains(
-            "-- 0x8000000C c.s:6  jne .Lloop  if not equal goto .Lloop\n\t\t\t\t\tif rcx_lo ~= 0 then -- c.s:5  cmpl $0, %ecx\n"
+            "-- 0x8000000B c.s:6  jne .Lloop  if not equal goto .Lloop\n\t\t\t\t\tif rcx_lo ~= 0 then -- c.s:5  cmpl $0, %ecx\n"
         ),
         "{out}"
     );
@@ -406,6 +406,7 @@ fn a_program_that_changes_its_code_says_what_each_block_runs() {
     let mut p = named(2, 0..0, vec![Op::Source(0), five, Op::Source(1)]);
     let instruction = |addr| Source {
         addr,
+        end: addr + 2,
         line: 1,
         text: String::new(),
         note: None,

@@ -126,7 +126,7 @@ fn plt_suffix_stripped() {
         f:\naddl $3, %eax\nret\n";
     let m = run(src).unwrap();
     assert_eq!(m.exit, Some(6));
-    assert_eq!(m.reg64(RCX), 0x8000_0010);
+    assert_eq!(m.reg64(RCX), 0x8000_0013);
     let intel = ".intel_syntax noprefix\nmain:\nmov rcx, QWORD PTR f@GOTPCREL[rip]\nret\nf:\nret\n";
     assert_eq!(run(intel).unwrap().reg64(RCX), 0x8000_0008);
 }
@@ -171,7 +171,7 @@ fn checked_addresses_trap_past_4_gib() {
         Some(0)
     );
     let e = checked(&format!("{high}movl (%rax), %eax")).unwrap_err();
-    assert_eq!(e, "lasm: memory address past 4 GiB at 0x8000000c");
+    assert_eq!(e, "lasm: memory address past 4 GiB at 0x8000000f");
     let e = checked(&format!("{high}xorl %ebx, %ebx\nmovl %ebx, (%rbx,%rax)")).unwrap_err();
     assert!(e.contains("past 4 GiB"), "{e}");
     let wraps = "movq $-16, %rax\nmovl 0x1010(%rax), %eax";

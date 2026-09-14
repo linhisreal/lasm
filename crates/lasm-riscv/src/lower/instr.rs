@@ -91,7 +91,7 @@ pub(crate) fn lower_instr(
     mnemonic: &str,
     ops: &[Operand],
 ) -> Result<Lowered, Diagnostic> {
-    let next = ctx.pc + 4;
+    let next = ctx.next;
     let none = |ops: Vec<Op>| Ok((ops, None));
 
     if let Some(op) = r_type(mnemonic) {

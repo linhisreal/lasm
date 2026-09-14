@@ -1,6 +1,6 @@
 ✕ smashed.s crashed  riscv32 · debug build
 
-error: software check exception: return to 0x80000030, but the shadow stack has 0x80000018
+error: software check exception: return to 0x80000038, but the shadow stack has 0x8000001c
   --> line 14, in smash
 
      13 │ la ra, elsewhere
@@ -12,7 +12,7 @@ backtrace
   └─ smash(0)   line 8   crashed at line 14
 
 registers (nonzero)
-  ra  0x80000030         return address
+  ra  0x80000038         return address
   sp  0x100000           stack
   a1  0x1          1     2nd argument
   a7  0xa7         167

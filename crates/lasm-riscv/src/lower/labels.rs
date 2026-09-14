@@ -46,7 +46,9 @@ pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr
                 }
                 continue;
             }
-            ItemKind::Instr(Instruction { mnemonic, operands }) => (operands, ends_block(mnemonic)),
+            ItemKind::Instr(Instruction {
+                mnemonic, operands, ..
+            }) => (operands, ends_block(mnemonic)),
             ItemKind::Label(_) => continue,
         };
         for operand in operands {

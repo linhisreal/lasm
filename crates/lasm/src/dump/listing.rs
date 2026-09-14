@@ -26,7 +26,7 @@ pub(crate) fn reasons(program: &Program, names: &Names) -> HashMap<Addr, String>
             }
             let after = sources(&b.ops).last().map(|&i| i as usize + 1);
             let next = after.and_then(|i| program.sources.get(i));
-            returns.insert(next.map_or(s.addr + 4, |n| n.addr));
+            returns.insert(next.map_or(s.end, |n| n.addr));
         }
         match b.term {
             Terminator::Jump(t) | Terminator::Branch { target: t, .. } => {

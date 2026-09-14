@@ -7,7 +7,7 @@ local DAZ, SIGNALING, NO_INEXACT, NUMBER = 8, 16, 32, 64
 local FLUSH_HALF, ALTERNATIVE, TRACKED = 0x10000, 0x8000, 0x20000
 -- AArch32 NEON's fixed mode: denormals are zero and NaNs are the default one.
 local NEON = 0x400C
-local IE, DE = 1, 2
+local IE, DE, UE = 1, 2, 16
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
 
 export type Pair = (number, number) -> (number, number)
@@ -48,6 +48,26 @@ local function expand(value: number, bits: number): (number, number)
 	return 0, sign * SIGN + (if small then 0x3FC00000 else 0x40000000) + rest * 0x10000
 end
 
+-- Infinity, or minus that, as a float of `bits` bits.
+local function infinity(bits: number, minus: boolean): (number, number)
+	local fields = FIELDS[bits]
+	local top = fields.exponent + (if minus then fields.sign else 0)
+	if bits == 64 then
+		return 0, top
+	end
+	return top, 0
+end
+
+-- The default NaN.
+local function nan(bits: number): (number, number)
+	local fields = FIELDS[bits]
+	local top = fields.exponent + fields.unit // 2
+	if bits == 64 then
+		return 0, top
+	end
+	return top, 0
+end
+
 local ArmUnit = {
 	ZERO_WARD = ZERO_WARD,
 	UP = UP,
@@ -58,6 +78,8 @@ local ArmUnit = {
 	NUMBER = NUMBER,
 	float = float,
 	expand = expand,
+	infinity = infinity,
+	nan = nan,
 }
 
 --- The operations for one CPU; with `neon`, in AArch32 NEON's fixed mode.
@@ -515,7 +537,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 			local size = half % 0x8000
 			if not neon and size > 0x7C00 and size < 0x7E00 then
 				-- A signaling NaN stays one, so it wins over the quiet ones.
-				return bit32.bxor(w, 0x400000)
+				return (half - size) * 0x10000 + 0x7F800000 + size % 0x400 * 0x2000
 			end
 			return w
 		end
@@ -546,6 +568,105 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 		local ways = { n = 0, a = AWAY, m = DOWN, p = UP, z = ZERO_WARD }
 		return unit.one("integral", bits, NO_INEXACT, ways[kind])
+	end
+
+	-- An f64 as the f16 an arithmetic instruction gives: FZ16 makes a denormal zero before it is
+	-- rounded, which `fcvt` doesn't do.
+	local function halveFlushing(lo: number, hi: number): (number, number)
+		local size = hi * 2 % 4294967296
+		if bit32.btest(r[FPCR], FLUSH_HALF) and size > 0 and size <= 1009 * 0x200000 then
+			raise(UE)
+			return bit32.extract(hi, 31) * 0x8000, 0
+		end
+		local word = bit32.band(control(false, 0), bit32.bnot(FLUSH_HALF + ALTERNATIVE))
+		local w, flags = fp.halve64(lo, hi, word)
+		raise(flags)
+		return w, 0
+	end
+
+	--- `fscale`: a float times 2^`by`, rounded once.
+	function unit.scale(bits: number): (number, number, number) -> (number, number)
+		local multiply, narrow = unit.two("mul", bits), unit.convert(64, 32)
+		if bits < 64 then
+			local widen, times = unit.convert(32, 64), unit.two("mul", 64)
+			return function(lo, hi, by)
+				-- A double holds every float scaled this far.
+				by = math.clamp(by, -400, 400)
+				if bits == 16 then
+					local w, flags = fp.widen16(lo, control(true, NO_INEXACT))
+					raise(flags)
+					lo, hi = fp.widen32(w, control(false, 0))
+				else
+					lo, hi = widen(lo, 0)
+				end
+				lo, hi = times(lo, hi, 0, (by + 1023) * 0x100000)
+				return (if bits == 16 then halveFlushing else narrow)(lo, hi)
+			end
+		end
+		local quietly = unit.quiet("mul", 64)
+		return function(lo, hi, by)
+			lo, hi = flushed(lo, hi, 64)
+			local field = bit32.extract(hi, 20, 11)
+			if field == 0x7FF or lo == 0 and hi % SIGN == 0 then
+				return multiply(lo, hi, 0, 0x3FF00000)
+			elseif field == 0 then
+				-- A denormal is made normal first.
+				lo, hi = quietly(lo, hi, 0, (1023 + 64) * 0x100000)
+				field = bit32.extract(hi, 20, 11) - 64
+			end
+			-- One last multiplication does all the rounding.
+			local to, factor = math.clamp(field + by, -64, 0x7FF), 1023
+			if to <= 0 then
+				to, factor = to + 70, 1023 - 70
+			elseif to == 0x7FF then
+				to, factor = 0x7FE, 1024
+			end
+			return multiply(lo, bit32.replace(hi, to, 20, 11), 0, factor * 0x100000)
+		end
+	end
+
+	--- The f32 nearest to `a * b + c * d`, all f16, rounded once.
+	function unit.dotHalves(a: number, b: number, c: number, d: number): number
+		local function wide(half: number): (number, number)
+			local lo, hi =
+				fp.widen32((fp.widen16(half, control(true, NO_INEXACT))), control(false, 0))
+			return lo, hi
+		end
+		local function product(x: number, y: number): (number, number)
+			local xlo, xhi = wide(x)
+			local ylo, yhi = wide(y)
+			local lo, hi = fp.mul64(xlo, xhi, ylo, yhi, control(false, 0))
+			return lo, hi
+		end
+		local alo, ahi = product(a, b)
+		local blo, bhi = product(c, d)
+		-- Rounded to odd, so that the second rounding sees what the first one dropped.
+		local lo, hi, flags = fp.add64(alo, ahi, blo, bhi, control(false, 0, ZERO_WARD))
+		return (fp.narrow64(bit32.bor(lo, bit32.extract(flags, 5)), hi, control(false, 0)))
+	end
+
+	--- `flogb`: the exponent of a float as an integer.
+	function unit.exponent(bits: number): Pair
+		local fields = FIELDS[bits]
+		local bias, above = fields.exponent // fields.unit // 2, bit32.countlz(fields.unit)
+		return function(lo, hi)
+			lo, hi = flushed(lo, hi, bits)
+			local top, low = if bits == 64 then hi else lo, if bits == 64 then lo else 0
+			local size = top % fields.sign
+			local least = if bits == 64 then SIGN else fields.sign
+			if size == fields.exponent and low == 0 then
+				return if bits == 64 then ONES else least - 1, least - 1
+			elseif size >= fields.exponent or size == 0 and low == 0 then
+				raise(IE)
+				return if bits == 64 then 0 else least, least
+			end
+			local power = size // fields.unit - bias
+			if size < fields.unit then
+				local zeros = if size == 0 then 32 + bit32.countlz(low) else bit32.countlz(size)
+				power = 1 - bias + above - zeros
+			end
+			return power % 4294967296, if power < 0 then ONES else 0
+		end
 	end
 
 	--- `frint32z` and its family: what doesn't fit `to` bits gives the lowest value.

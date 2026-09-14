@@ -44,6 +44,8 @@ pub struct Rewrites {
     pub state: Vec<Reg>,
     /// The code a jump through a register enters one past its address, as ARM does Thumb code.
     pub odd: Vec<std::ops::Range<Addr>>,
+    /// Where SME's `za` is, if the program uses it.
+    pub za: Option<Addr>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

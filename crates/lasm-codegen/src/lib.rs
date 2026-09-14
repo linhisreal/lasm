@@ -447,6 +447,9 @@ fn rewrites_table(
     let odd: Vec<_> = rewrites.odd.iter().map(|r| (r.start, r.end)).collect();
     let mut out = String::from("\trewrites = {\n");
     let _ = writeln!(out, "\t\todd = {},", list(&odd));
+    if let Some(za) = rewrites.za {
+        let _ = writeln!(out, "\t\tza = {},", addr(za));
+    }
     out.push_str("\t\tcode = {\n");
     for (b, mut ranges) in program.blocks.iter().zip(parts) {
         ranges.sort_unstable();

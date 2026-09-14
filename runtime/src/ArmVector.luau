@@ -311,6 +311,11 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		each = each,
 		build = build,
 		narrowed = narrowed,
+		saturate = saturate,
+		saturatingAdd = saturatingAdd,
+		shiftBy = shiftBy,
+		difference = difference,
+		polynomial = polynomial,
 	}
 
 	-- Whether an operation on three registers of one shape takes signed elements.
@@ -323,8 +328,8 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return not u
 	end
 
-	-- What such an operation does, by opcode; `u` is the encoding's U bit.
-	local function same(u: boolean, op: number, bits: number): Element?
+	--- What such an operation does, by opcode; `u` is the encoding's U bit.
+	function vector.element(u: boolean, op: number, bits: number): Element?
 		local signed = isSigned(u, op)
 		if op == 0 or op == 2 or op == 4 then
 			local f = if op == 4 then sub else add
@@ -408,7 +413,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number,
 		m: number
 	): Step?
-		local f, signed = same(u, op, bits), isSigned(u, op)
+		local f, signed = vector.element(u, op, bits), isSigned(u, op)
 		if not f or (op == 23 and u) then
 			return nil
 		end
@@ -564,7 +569,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number,
 		index: number
 	): Step?
-		local f, signed = same(u, op, bits), isSigned(u, op)
+		local f, signed = vector.element(u, op, bits), isSigned(u, op)
 		if not f then
 			return nil
 		end

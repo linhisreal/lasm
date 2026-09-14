@@ -1,6 +1,6 @@
 //! Loads and stores that touch memory only for the lanes that are on.
 
-use lasm_ir::{Access, BinOp, Cond as IrCond, Op, Reg, Value};
+use lasm_ir::{Access, BinOp, Cond as IrCond, Op, Reg, TagOp, Value};
 
 use super::super::neon::{Source, whole};
 use super::super::ops::{Lowerer, Words, ZERO, slot};
@@ -96,6 +96,8 @@ pub(super) enum Place {
         signed: bool,
         /// Two words.
         base: Words,
+        /// Whether each lane is a whole address, with its own tag.
+        pointers: bool,
         name: u8,
     },
 }
@@ -232,6 +234,7 @@ impl Lowerer<'_> {
                     narrow: matches!(modifier, Some(Modifier::Extend(..))),
                     signed,
                     base: vec![Value::Reg(base), Value::Reg(Reg(base.0 + 1))],
+                    pointers: false,
                     name: index.n,
                 })
             }
@@ -247,6 +250,7 @@ impl Lowerer<'_> {
                     narrow: false,
                     signed: false,
                     base: by,
+                    pointers: true,
                     name: base.n,
                 })
             }
@@ -319,6 +323,7 @@ impl Lowerer<'_> {
             signed,
             base,
             name,
+            ..
         } = place
         else {
             return None;
@@ -350,6 +355,44 @@ impl Lowerer<'_> {
             self.check_address(&format!("z{name}"), [base[0], high], index);
         }
         self.release(mark);
+    }
+
+    /// The upper word of the address in lane `n`, whose tag the memory has to have.
+    fn lane_tag(&mut self, place: &Place, lane: u8, n: u8) -> Option<Value> {
+        let Place::Lanes {
+            index,
+            base,
+            pointers: true,
+            ..
+        } = place
+        else {
+            return None;
+        };
+        if !self.tagged {
+            return None;
+        }
+        let at = usize::from(n * (lane / 4));
+        let high = if lane == 8 { index[at + 1] } else { ZERO };
+        Some(self.add(&[index[at], high], base)[1])
+    }
+
+    /// Checks the tag of lane `n`'s own address where `when` isn't zero.
+    fn check_lane_tag(
+        &mut self,
+        high: Option<Value>,
+        when: Value,
+        (base, offset): (Reg, i32),
+        size: u8,
+    ) {
+        let Some(high) = high else {
+            return;
+        };
+        let bytes = self.select((IrCond::Ne, when, ZERO), Value::Imm(size.into()), ZERO);
+        self.push(Op::Tag {
+            op: TagOp::Check,
+            dst: Vec::new(),
+            args: vec![Value::Reg(base), Value::Imm(offset as u32), high, bytes],
+        });
     }
 
     // A lane read from memory where `when` isn't zero.
@@ -417,6 +460,8 @@ impl Lowerer<'_> {
             let on = s.bin(BinOp::And, p, Value::Imm(1 << (k * lane)));
             s.check_lane(place, lane, k, on);
             let (base, offset) = s.spot(place, lane, t.size, k * t.regs + r);
+            let high = s.lane_tag(place, lane, k);
+            s.check_lane_tag(high, on, (base, offset), t.size);
             s.loaded(on, base, offset, t, lane)
         })
     }
@@ -453,6 +498,22 @@ impl Lowerer<'_> {
                 offset,
                 size: t.size,
             });
+            let high = s.lane_tag(place, lane, k);
+            if let Some(high) = high {
+                let same = s.temp();
+                s.push(Op::Tag {
+                    op: TagOp::Match,
+                    dst: vec![same],
+                    args: vec![
+                        Value::Reg(base),
+                        Value::Imm(offset as u32),
+                        high,
+                        Value::Imm(t.size.into()),
+                    ],
+                });
+                let both = s.bin(BinOp::And, Value::Reg(probe), Value::Reg(same));
+                s.mov(probe, both);
+            }
             let missing = s.bin(BinOp::Xor, Value::Reg(probe), Value::Imm(1));
             if t.fault == Fault::First {
                 let first = s.select((IrCond::Eq, Value::Reg(seen), ZERO), on, ZERO);
@@ -475,6 +536,7 @@ impl Lowerer<'_> {
             s.mov(seen, any);
             let works = s.bin(BinOp::Xor, fails, Value::Imm(1));
             let works = s.bin(BinOp::And, works, on);
+            s.check_lane_tag(high, works, (base, offset), t.size);
             s.loaded(works, base, offset, t, lane)
         });
         self.mov(Reg(FFR), Value::Reg(kept));
@@ -527,6 +589,8 @@ impl Lowerer<'_> {
             };
             self.check_lane(place, lane, k, on);
             let (base, offset) = self.spot(place, lane, t.size, k * t.regs + r);
+            let high = self.lane_tag(place, lane, k);
+            self.check_lane_tag(high, on, (base, offset), t.size);
             for w in 0..t.size.div_ceil(4) {
                 let at = offset.wrapping_add(4 * i32::from(w));
                 store(self, on, x[usize::from(w)], base, at, t.size.min(4));

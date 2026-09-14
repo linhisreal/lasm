@@ -412,9 +412,11 @@ fn a_program_that_changes_its_code_says_what_each_block_runs() {
     p.rewrites = Some(Rewrites {
         state: vec![Reg(0), Reg(1)],
         odd: std::iter::once(0x1000..0x1006).collect(),
+        za: Some(0x2000),
     });
     let out = emit(&p, "test.s", &PLAIN);
     assert!(out.contains("odd = { 0x00001000, 0x00001006 },"), "{out}");
+    assert!(out.contains("za = 0x00002000,"), "{out}");
     assert!(
         out.contains("[0x00001000] = { 0x00001000, 0x00001006 },"),
         "{out}"

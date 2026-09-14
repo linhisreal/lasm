@@ -112,6 +112,22 @@ _start:
         call    word
         csrr    a0, vstart
         call    word
+        vmv.v.i v5, 9
+        from    3, vmsge.vx v8, v1, s1
+        see     v8
+        from    2, vmsgeu.vx v8, v1, s1, v0.t
+        see     v8
+        from    3, vmsge.vx v8, v1, s1, v0.t, v5
+        see     v8
+        see     v5
+        vmv.v.i v0, 13
+        from    2, vmsgeu.vx v0, v1, s1, v0.t, v5
+        see     v0
+        see     v5
+        vmv.v.i v0, 13
+        vmsge.vx v8, v1, s1, v0.t, v5
+        see     v8
+        see     v5
         li      a0, 0
         li      a7, 93
         ecall

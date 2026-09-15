@@ -6,7 +6,8 @@ use std::sync::LazyLock;
 use super::a64::bitmask;
 use super::simd::float_immediate;
 use crate::a64::parser::{
-    Extend, Form, Gpr, Modifier, Offset, Operand, Preg, SP, Shift, Slice, Tile, Use, Vreg, ZR,
+    Counter, CounterUse, Extend, Form, Gpr, Modifier, Offset, Operand, Preg, SP, Shift, Slice,
+    Table, Tile, Use, Vreg, ZR,
 };
 
 const LANES: &[u8; 5] = b"bhsdq";
@@ -441,11 +442,21 @@ fn offset(offset: &Offset) -> Option<String> {
 }
 
 fn tile(t: &Tile) -> String {
-    let index = |s: &Slice| format!("[{}, {}]", gpr(&s.index), s.offset);
+    let index = |s: &Slice| {
+        let mut text = format!("[{}, {}", gpr(&s.index), s.offset);
+        if s.count > 1 {
+            text += &format!(":{}", s.offset + s.count - 1);
+        }
+        if s.groups > 0 {
+            text += &format!(", vgx{}", s.groups);
+        }
+        text + "]"
+    };
     match (t.lane, &t.slice) {
         (0, None) => "za".to_string(),
         (0, Some(s)) => format!("za{}", index(s)),
         (lane, None) => format!("za{}.{}", t.n, letter(lane)),
+        (lane, Some(s)) if s.of_array() => format!("za.{}{}", letter(lane), index(s)),
         (lane, Some(s)) => {
             let way = if s.vertical { 'v' } else { 'h' };
             format!("za{}{way}.{}{}", t.n, letter(lane), index(s))
@@ -461,6 +472,7 @@ fn operand(name: &str, o: &Operand) -> Option<String> {
         Operand::Float(x) => format!("#{x:?}"),
         Operand::Modifier(m) => modifier(m)?,
         Operand::Sym(s, 0) if name.starts_with("prf") => format!("~#{}", prefetch_code(s)?),
+        Operand::Sym(s, 0) if matches!(s.as_str(), "vlx2" | "vlx4") => s.clone(),
         Operand::Sym(s, 0) => format!("~#{}", pattern_code(s)?),
         Operand::Vector(v) => match v.form {
             Form::Scalar(16) => format!("q{}", v.n),
@@ -471,11 +483,35 @@ fn operand(name: &str, o: &Operand) -> Option<String> {
         Operand::Scalable(z) => vreg(z),
         Operand::Scalables(all) => {
             let first = vreg(all.first()?);
-            match all.len() {
-                1 => format!("{{{first}}}"),
-                count => format!("{{{first}*{count}}}"),
+            let step = |pair: &[Vreg]| (pair[1].n + 32 - pair[0].n) % 32;
+            match all.windows(2).next().map(step) {
+                None => format!("{{{first}}}"),
+                Some(by) if (all.windows(2)).any(|p| step(p) != by || p[0].form != p[1].form) => {
+                    return None;
+                }
+                Some(1) => format!("{{{first}*{}}}", all.len()),
+                Some(by) => format!("{{{first}*{}+{by}}}", all.len()),
             }
         }
+        Operand::Part(n, i) => format!("z{n}[{i}]"),
+        Operand::Predicates([a, b]) => {
+            let Use::Lanes(lane) = a.form else {
+                return None;
+            };
+            if a.form != b.form || b.n != (a.n + 1) % 16 {
+                return None;
+            }
+            format!("{{p{}.{}*2}}", a.n, letter(lane))
+        }
+        Operand::Counter(Counter { n, form }) => match form {
+            CounterUse::Whole => format!("pn{n}"),
+            CounterUse::Zeroing => format!("pn{n}/z"),
+            CounterUse::Lanes(lane) => format!("pn{n}.{}", letter(*lane)),
+            CounterUse::Part(i) => format!("pn{n}[{i}]"),
+        },
+        Operand::Table(Table::Whole) => "zt0".to_string(),
+        Operand::Table(Table::Listed) => "{zt0}".to_string(),
+        Operand::Table(Table::At(at)) => format!("zt0[{at}]"),
         Operand::Predicate(Preg { n, form }) => match form {
             Use::Whole => format!("p{n}"),
             Use::Merging => format!("p{n}/m"),
@@ -630,8 +666,27 @@ fn plain(name: &str, ops: &[Operand]) -> Option<(&'static str, Vec<Operand>)> {
     })
 }
 
+/// `za.s[w8, 0]` next to a list with the `vgx2` or `vgx4` it may leave out.
+fn grouped(ops: &[Operand]) -> Vec<Operand> {
+    let count = ops.iter().find_map(|o| match o {
+        Operand::Scalables(all) => Some(all.len() as u8),
+        _ => None,
+    });
+    let mut ops = ops.to_vec();
+    for o in &mut ops {
+        if let (Some(count), Operand::Tile(Tile { slice: Some(s), .. })) = (count, o)
+            && s.of_array()
+            && s.groups == 0
+        {
+            s.groups = count;
+        }
+    }
+    ops
+}
+
 fn find(name: &str, ops: &[Operand]) -> Option<u32> {
     let rows = ROWS.get(name)?;
+    let ops = grouped(ops);
     let shown: Option<Vec<String>> = ops.iter().map(|o| operand(name, o)).collect();
     let shown = shown?;
     let text = match shown.len() {
@@ -660,7 +715,29 @@ fn find(name: &str, ops: &[Operand]) -> Option<u32> {
     (spellings.iter()).find_map(|text| rows.iter().find_map(|row| row.encode(text)))
 }
 
-pub(super) fn encode(name: &str, ops: &[Operand]) -> Option<u32> {
+/// `mov z0.h, #0xffa0` with its number as the lane reads it, -96.
+fn negative(name: &str, ops: &[Operand]) -> Option<Vec<Operand>> {
+    let (
+        "mov" | "dup" | "cpy",
+        [
+            Operand::Scalable(Vreg {
+                form: Form::Lanes(_, lane @ ..=4),
+                ..
+            }),
+            ..,
+            Operand::Imm(n),
+        ],
+    ) = (name, ops)
+    else {
+        return None;
+    };
+    let past = 1i64 << (8 * lane);
+    let mut ops = ops.to_vec();
+    *ops.last_mut()? = Operand::Imm(n - past);
+    (past / 2..past).contains(n).then_some(ops)
+}
+
+pub(crate) fn encode(name: &str, ops: &[Operand]) -> Option<u32> {
     if name == "smstart" || name == "smstop" {
         let which = match ops.first() {
             None => 0x0600,
@@ -683,8 +760,10 @@ pub(super) fn encode(name: &str, ops: &[Operand]) -> Option<u32> {
             shifted(*n)
         };
     }
-    find(name, ops).or_else(|| {
-        let (name, ops) = plain(name, ops)?;
-        find(name, &ops).or_else(|| encode(name, &ops))
-    })
+    find(name, ops)
+        .or_else(|| {
+            let (name, ops) = plain(name, ops)?;
+            find(name, &ops).or_else(|| encode(name, &ops))
+        })
+        .or_else(|| find(name, &negative(name, ops)?))
 }

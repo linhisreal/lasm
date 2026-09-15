@@ -70,6 +70,7 @@ fn a64_codes() {
     matches_gas("a64_ext", Isa::A64, false);
     matches_gas("a64_v9", Isa::A64, false);
     matches_gas("a64_sve", Isa::A64, false);
+    matches_gas("a64_sme2", Isa::A64, false);
 }
 
 #[test]

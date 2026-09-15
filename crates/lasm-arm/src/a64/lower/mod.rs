@@ -421,7 +421,7 @@ pub fn lower(
     let end = DATA_BASE + data.len() as Addr;
     let rodata = text_start.map_or(0..0, |start| start..end);
     if let Some(za) = za {
-        bss_size = za + sve::ZA - end;
+        bss_size = za + sve::HIDDEN - end;
     }
     Ok(Program {
         arch: match isa {

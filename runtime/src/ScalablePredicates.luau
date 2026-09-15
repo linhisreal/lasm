@@ -283,11 +283,10 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	-- The `while` instructions: as many lanes as the counter has steps left.
-	local function counting(how: string, ops: { Operand }): Step?
-		local d, n, m = ops[1], ops[2], ops[3]
-		local to, a, b, bits = slot(d), slot(n), slot(m), d.bits
-		local wide, lanes, size, every = n.bits == 64, 128 // bits, bits // 8, EVERY[bits]
+	-- How many of `lanes` lanes a `while` instruction turns on, one for each step the counter has
+	-- left, and whether those are the last ones.
+	local function steps(how: string, ops: { Operand }, lanes: number): (() -> number, boolean)
+		local a, b, wide, size = slot(ops[2]), slot(ops[3]), ops[2].bits == 64, ops[1].bits // 8
 		local signed = how == "lt" or how == "le" or how == "gt" or how == "ge"
 		local down = how == "gt" or how == "ge" or how == "hi" or how == "hs"
 		local equal = how == "le" or how == "ls" or how == "ge" or how == "hs"
@@ -338,6 +337,16 @@ function ScalablePredicates.new(state: ScalableState.State)
 					some = 0
 				end
 			end
+			return some
+		end,
+			down
+	end
+
+	local function counting(how: string, ops: { Operand }): Step
+		local to, size, every = slot(ops[1]), ops[1].bits // 8, EVERY[ops[1].bits]
+		local left, down = steps(how, ops, 16 // size)
+		return function()
+			local some = left()
 			local value = bit32.band(2 ^ (some * size) - 1, every)
 			if down then
 				value = bit32.band(ALL + 1 - 2 ^ (16 - some * size), every)
@@ -466,8 +475,8 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	--- The step for an instruction about predicates or counts, if it is one.
-	return function(name: string, ops: { Operand }): Step?
+	-- The step for an instruction about predicates or counts, if it is one.
+	local function decode(name: string, ops: { Operand }): Step?
 		local step = tests(name, ops) or counted(name, ops)
 		local d, last = ops[1], ops[#ops]
 		if step or not d or d.kind ~= "p" then
@@ -484,6 +493,8 @@ function ScalablePredicates.new(state: ScalableState.State)
 		local how = string.match(name, "^cmp(%a%a)$")
 		return if how then compared(how, ops) else nil
 	end
+
+	return decode, steps
 end
 
 return ScalablePredicates

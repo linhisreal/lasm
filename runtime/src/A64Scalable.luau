@@ -4,6 +4,7 @@ local ArmState = require("./ArmState")
 local ArmVector = require("./ArmVector")
 local ScalableCode = require("./ScalableCode")
 local ScalableFloats = require("./ScalableFloats")
+local ScalableGroups = require("./ScalableGroups")
 local ScalableLanes = require("./ScalableLanes")
 local ScalableMemory = require("./ScalableMemory")
 local ScalableMoves = require("./ScalableMoves")
@@ -32,6 +33,28 @@ for _, name in
 do
 	OUTSIDE[name] = true
 end
+
+-- A 128-bit vector is one segment, so these do what the plain ones do.
+local ALIASES: { [string]: string } = {
+	tblq = "tbl",
+	tbxq = "tbx",
+	uzpq1 = "uzp1",
+	uzpq2 = "uzp2",
+	zipq1 = "zip1",
+	zipq2 = "zip2",
+	dupq = "dup",
+	extq = "ext",
+}
+
+-- What SVE2.1 took from SME2's instructions on groups of vectors.
+local SHARED: { [string]: boolean } = {
+	sqcvtn = true,
+	uqcvtn = true,
+	sqcvtun = true,
+	sqrshrn = true,
+	uqrshrn = true,
+	sqrshrun = true,
+}
 
 -- Masks and values of the NEON instructions streaming mode has: moves out of lane 0, and the
 -- scalar reciprocal steps.
@@ -77,17 +100,25 @@ end
 -- What stops the program at an instruction the current mode has no use for.
 local function refusal(name: string, ops: { Operand }, mode: number): string?
 	local tile, byLane, quads = false, false, false
+	local lookup, strided = false, false
 	for _, op in ops do
 		tile = tile or op.kind == "za"
+		lookup = lookup or op.kind == "zt"
+		strided = strided or op.kind == "z" and op.step > 1
 		quads = quads or op.kind == "z" and op.bits == 128
 		if op.kind == "mem" then
 			local base, offset = op.base :: Operand, op.offset
 			byLane = byLane or base.kind == "z" or offset ~= nil and offset.kind == "z"
 		end
 	end
-	if tile then
-		local first = ops[1]
-		if name == "zero" or (name == "ldr" or name == "str") and first.bits == 0 then
+	local first, second = ops[1], ops[2]
+	if lookup and string.sub(name, 1, 4) ~= "luti" then
+		return if mode >= STORAGE then nil else `lasm: \`{name}\` needs \`za\` on (\`smstart za\`)`
+	elseif tile or lookup then
+		if
+			name == "zero" and not first.by
+			or (name == "ldr" or name == "str") and first.bits == 0
+		then
 			return if mode >= STORAGE
 				then nil
 				else `lasm: \`{name}\` needs \`za\` on (\`smstart za\`)`
@@ -96,6 +127,18 @@ local function refusal(name: string, ops: { Operand }, mode: number): string?
 		end
 		return nil
 	end
+	local groups = strided
+	if first and first.kind == "z" and ops[#ops].kind ~= "mem" then
+		local narrows = string.find(name, "cvt") or string.find(name, "shr")
+		groups = first.count > 1
+			or narrows ~= nil
+				and second.kind == "z"
+				and second.count > 1
+				and not (SHARED[name] and second.count == 2)
+	end
+	if groups and mode % 2 ~= STREAMING then
+		return `lasm: \`{name}\` needs streaming mode (\`smstart sm\`)`
+	end
 	local start = string.sub(name, 1, 5)
 	local outside = OUTSIDE[name]
 		or byLane
@@ -103,6 +146,8 @@ local function refusal(name: string, ops: { Operand }, mode: number): string?
 		or start == "ldff1"
 		or start == "ldnf1"
 		or start == "ld1ro"
+		or name == "ld1q"
+		or name == "st1q"
 		or string.sub(name, 1, 6) == "ldnt1s"
 	if outside and mode % 2 == STREAMING then
 		return `lasm: \`{name}\` is illegal in streaming mode`
@@ -124,12 +169,18 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 	local tiles = ScalableTiles.new(
 		state,
 		memory,
-		if own then buffer.create(256) else cpu.m,
+		if own then buffer.create(ScalableTiles.ZA + ScalableTiles.ZT0) else cpu.m,
 		if own then 0 else cpu.za :: number
 	)
 	local decode = ScalableCode.new()
-	local floats, predicates = ScalableFloats.new(state), ScalablePredicates.new(state)
+	local floats = ScalableFloats.new(state)
+	local predicates, steps = ScalablePredicates.new(state)
 	local moves, integers = ScalableMoves.new(state), ScalableLanes.new(state)
+
+	local function single(name: string, ops: { Operand }): Step?
+		return predicates(name, ops) or floats(name, ops) or moves(name, ops) or integers(name, ops)
+	end
+	local groups = ScalableGroups.new(state, memory, tiles, single, steps)
 
 	local scalable = {}
 
@@ -152,12 +203,11 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		if refused then
 			return stop(refused)
 		end
-		return tiles.step(name, ops)
+		name = ALIASES[name] or name
+		return groups(name, ops)
+			or tiles.step(name, ops)
 			or memory.step(name, ops)
-			or predicates(name, ops)
-			or floats(name, ops)
-			or moves(name, ops)
-			or integers(name, ops)
+			or single(name, ops)
 	end
 
 	--- Linux ends streaming mode at a system call and keeps `za`.

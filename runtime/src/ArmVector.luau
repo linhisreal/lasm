@@ -1208,10 +1208,17 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 	end
 
 	--- `bfmlalb` and `bfmlalt`, on every second half from `first`.
-	function vector.brainLong(d: number, n: number, m: number, first: number, index: number?): Step
+	function vector.brainLong(
+		d: number,
+		n: number,
+		m: number,
+		first: number,
+		index: number?,
+		minus: boolean?
+	): Step
 		local a = lane(n, 16, false)
 		local b = if index then each(m, 16, false, index) else lane(m, 16, false)
-		local fused = unit.fma(32, 0)
+		local fused = unit.fma(32, if minus then 1 else 0)
 		return build(d, 32, 16, true, function(i)
 			local at = 2 * i + first
 			return fused(a(at) * 0x10000, 0, b(at) * 0x10000, 0, r[d + i], 0)

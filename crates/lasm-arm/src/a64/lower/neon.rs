@@ -1176,7 +1176,7 @@ impl Lowerer<'_> {
         let control = self.tracks.then_some(NO_INEXACT);
         let [x, y] = [x, y].map(|half| {
             let wide = self.fop(FloatOp::Widen, 16, half.clone(), control)[0];
-            if self.float_mode != 0 {
+            if self.float_mode != 0 || self.one_nan {
                 return vec![wide];
             }
             // A signaling NaN stays one, so it wins over the quiet ones among the operands.

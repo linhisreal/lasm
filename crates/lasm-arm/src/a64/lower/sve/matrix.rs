@@ -8,11 +8,15 @@ use super::super::neon::whole;
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::super::{FPSR, VECTORS};
 use super::memory::{Place, Transfer};
+use super::mode::on_groups;
+use super::multi::ZT0;
 use super::{Governor, PREDICATES, Result, SVCR, TPIDR2, every, shape};
 use crate::a64::parser::{Gpr, Item, ItemKind, Offset, Operand, Shift, Slice, Tile};
 
 /// The bytes of `za`.
-pub(crate) const ZA: u32 = 256;
+pub(super) const ZA: u32 = 256;
+/// The bytes a program that uses `za` has after its own: `za`, then `zt0`.
+pub(crate) const HIDDEN: u32 = ZA + ZT0;
 pub(super) const STREAMING: u32 = 1;
 pub(super) const STORAGE: u32 = 2;
 
@@ -24,13 +28,14 @@ pub(super) fn is_mode(name: &str) -> bool {
     )
 }
 
-/// Whether the program needs memory for `za`.
+/// Whether the program has to know its mode, and needs memory for `za`.
 pub(crate) fn uses_za(items: &[Item]) -> bool {
     items.iter().any(|item| match &item.kind {
         ItemKind::Instr(i) => {
             matches!(i.mnemonic.as_str(), "smstart" | "smstop")
+                || on_groups(&i.mnemonic, &i.operands)
                 || (i.operands.iter()).any(|o| match o {
-                    Operand::Tile(_) | Operand::Tiles(_) => true,
+                    Operand::Tile(_) | Operand::Tiles(_) | Operand::Table(_) => true,
                     Operand::Sym(name, 0) => is_mode(name),
                     _ => false,
                 })
@@ -45,8 +50,12 @@ enum Product {
     Float,
     /// Two f16 pairs in each f32.
     Halves,
+    /// bf16
+    Half,
     /// Two bf16 pairs in each f32.
     Brain,
+    /// The number of bits that are the same.
+    Bits,
     /// Four pairs of integers, by the signs of each side.
     Integers(bool, bool),
 }
@@ -180,8 +189,10 @@ impl Lowerer<'_> {
         let kind = match (name, lane / from.min(lane).max(1)) {
             ("f", 1) => Product::Float,
             ("f", 2) if lane == 4 => Product::Halves,
+            ("bf", 1) if lane == 2 => Product::Half,
             ("bf", 2) if lane == 4 => Product::Brain,
-            ("s" | "u" | "su" | "us", 4) => {
+            ("b", 1) if lane == 4 => Product::Bits,
+            ("s" | "u" | "su" | "us", 4) | ("s" | "u", 2) if lane >= 4 => {
                 Product::Integers(name.starts_with('s'), matches!(name, "s" | "us"))
             }
             _ => return Ok(false),
@@ -199,6 +210,29 @@ impl Lowerer<'_> {
             })?;
             return Ok(true);
         }
+        if let Product::Half | Product::Bits = kind {
+            self.one_nan = true;
+            self.for_each_cell(tile, ops, |s, row, column, old| {
+                let x = s.lane(&a, lane, row, false);
+                let y = s.lane(&b, lane, column, false);
+                if let Product::Half = kind {
+                    return s.brain_sum(&[x[0], y[0], old[0]], minus);
+                }
+                let differ = s.bin(BinOp::Xor, x[0], y[0]);
+                let bytes = s.bits_in_bytes(differ);
+                let bits = s.bin(BinOp::Mul, bytes, Value::Imm(0x0101_0101));
+                let bits = s.bin(BinOp::Srl, bits, Value::Imm(24));
+                let same = s.bin(BinOp::Sub, Value::Imm(32), bits);
+                if minus {
+                    s.sub(old, &[same])
+                } else {
+                    s.add(old, &[same])
+                }
+            })?;
+            self.one_nan = false;
+            return Ok(true);
+        }
+        self.one_nan = true;
         let (rows, columns) = (self.flags_of(ops, 1)?, self.flags_of(ops, 2)?);
         self.cells(tile, |s, row, column, old| {
             let mut pairs = Vec::new();
@@ -267,37 +301,49 @@ impl Lowerer<'_> {
             };
             s.choose((IrCond::Ne, any, ZERO), &r, old)
         });
+        self.one_nan = false;
         Ok(true)
     }
 
-    /// The f32 nearest to the sum of two products of f16 pairs.
-    fn exact_halves(&mut self, pairs: &[Words]) -> Value {
+    /// The f32 nearest to the sum of two products of f16 pairs, the last two values of each entry.
+    pub(super) fn exact_halves(&mut self, pairs: &[Words]) -> Value {
         self.settled(1, |s| {
             let mut products = Words::new();
             for pair in pairs {
                 products.extend(s.settled(2, |s| {
                     let mut sides = Words::new();
-                    for &half in &pair[1..] {
+                    for &half in &pair[pair.len() - 2..] {
                         // This bit asks for the value alone: FZ16 flushes it, and AHP doesn't apply.
                         let control = Some(NO_INEXACT);
-                        let single = s.fop_raised(FloatOp::Widen, 16, vec![half], control).0;
-                        sides.extend(s.fop_raised(FloatOp::Widen, 32, single, None).0);
+                        let single = s.step(FloatOp::Widen, 16, vec![half], control);
+                        sides.extend(s.step(FloatOp::Widen, 32, single, None));
                     }
-                    s.fop_raised(FloatOp::Mul, 64, sides, None).0
+                    s.step(FloatOp::Mul, 64, sides, None)
                 }));
             }
             // Rounded to odd, so that the second rounding sees what the first one dropped.
             let (sum, raised) = s.fop_raised(FloatOp::Add, 64, products, Some(ZERO_WARD));
+            if !s.one_nan {
+                s.raise(raised.unwrap_or(ZERO));
+            }
             let dropped = s.bin(BinOp::Srl, raised.unwrap_or(ZERO), Value::Imm(5));
             let dropped = s.bin(BinOp::And, dropped, Value::Imm(1));
             let low = s.bin(BinOp::Or, sum[0], dropped);
-            let r = s.fop_raised(FloatOp::Narrow, 64, vec![low, sum[1]], None).0;
-            s.with_one_nan(&r, 32)
+            s.fop(FloatOp::Narrow, 64, vec![low, sum[1]], None)
         })[0]
     }
 
-    // Outer products give only the default NaN.
-    fn with_one_nan(&mut self, x: &[Value], bits: u8) -> Words {
+    // An operation whose NaN the next one keeps.
+    fn step(&mut self, op: FloatOp, bits: u8, args: Words, control: Option<u32>) -> Words {
+        let (r, raised) = self.fop_raised(op, bits, args, control);
+        if !self.one_nan {
+            self.raise(raised.unwrap_or(ZERO));
+        }
+        r
+    }
+
+    /// `x`, or the default NaN if it is any.
+    pub(crate) fn with_one_nan(&mut self, x: &[Value], bits: u8) -> Words {
         let (sign, exponent, unit) = fields(bits);
         let top = x.len() - 1;
         let mut size = self.bin(BinOp::And, x[top], Value::Imm(sign - 1));
@@ -344,7 +390,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn za_base(&mut self) -> Reg {
+    pub(super) fn za_base(&mut self) -> Reg {
         let base = self.temp();
         self.mov(base, Value::Imm(self.za));
         base
@@ -356,12 +402,18 @@ impl Lowerer<'_> {
             vertical,
             index,
             offset,
+            count,
+            ..
         }) = tile.slice
         else {
             return Err(self.error_at(i, "expected a slice such as `za0h.s[w12, 0]`"));
         };
         let size = u32::from(tile.lane.max(1));
-        let index = self.read(index)[0];
+        let mut index = self.read(index)[0];
+        if count > 1 {
+            // A group starts at a multiple of its size.
+            index = self.bin(BinOp::And, index, Value::Imm(!(u32::from(count) - 1)));
+        }
         let k = self.bin(BinOp::Add, index, Value::Imm(offset.into()));
         let k = self.bin(BinOp::And, k, Value::Imm(16 / size - 1));
         let apart = if vertical { size } else { 16 * size };
@@ -373,7 +425,7 @@ impl Lowerer<'_> {
         Ok(base)
     }
 
-    fn read_slice(&mut self, tile: &Tile, i: usize) -> Result<Words> {
+    pub(super) fn read_slice(&mut self, tile: &Tile, i: usize) -> Result<Words> {
         let at = self.slice_at(tile, i)?;
         if !tile.slice.is_some_and(|s| s.vertical) || tile.lane == 16 {
             return Ok(self.read_row(at, 0));
@@ -384,7 +436,7 @@ impl Lowerer<'_> {
         }))
     }
 
-    fn write_slice(&mut self, tile: &Tile, i: usize, words: &[Value]) -> Result<()> {
+    pub(super) fn write_slice(&mut self, tile: &Tile, i: usize, words: &[Value]) -> Result<()> {
         let at = self.slice_at(tile, i)?;
         if !tile.slice.is_some_and(|s| s.vertical) || tile.lane == 16 {
             self.write_row(at, 0, words);
@@ -401,13 +453,13 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn read_row(&mut self, base: Reg, offset: i32) -> Words {
+    pub(super) fn read_row(&mut self, base: Reg, offset: i32) -> Words {
         (0..4)
             .map(|w| self.load_word(base, offset.wrapping_add(4 * w), 4))
             .collect()
     }
 
-    fn write_row(&mut self, base: Reg, offset: i32, words: &[Value]) {
+    pub(super) fn write_row(&mut self, base: Reg, offset: i32, words: &[Value]) {
         for (w, &src) in words.iter().enumerate() {
             self.push(Op::Store {
                 src,
@@ -491,7 +543,7 @@ impl Lowerer<'_> {
             let started = self.bin(BinOp::And, changed, new);
             let when = self.bin(BinOp::And, started, Value::Imm(STORAGE));
             let base = self.za_base();
-            for w in 0..ZA as i32 / 4 {
+            for w in 0..HIDDEN as i32 / 4 {
                 self.push(Op::StoreIf {
                     when,
                     src: ZERO,

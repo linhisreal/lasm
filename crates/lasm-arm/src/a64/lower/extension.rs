@@ -184,7 +184,7 @@ impl Lowerer<'_> {
                 self.write_half(d, high, &r);
             }
             "bfdot" | "bfmmla" => self.brain_dot(mnemonic == "bfmmla", ops)?,
-            "bfmlalb" | "bfmlalt" => {
+            "bfmlalb" | "bfmlalt" | "bfmlslb" | "bfmlslt" => {
                 self.count(ops, &[3])?;
                 let (d, shape) = self.arranged(ops, 0)?;
                 let halves = Shape { count: 8, lane: 2 };
@@ -193,14 +193,15 @@ impl Lowerer<'_> {
                 }
                 let a = self.operand(ops, 1, halves)?;
                 let b = self.operand(ops, 2, halves)?;
-                let top = u8::from(mnemonic == "bfmlalt");
+                let minus = Value::Imm(u32::from(mnemonic.starts_with("bfmls")));
+                let top = u8::from(mnemonic.ends_with('t'));
                 let r = self.build(shape, |s, k| {
                     let mut args = Vec::new();
                     for from in [&a, &b] {
                         let half = s.lane(from, 2, 2 * k + top, false)[0];
                         args.push(s.bin(BinOp::Sll, half, Value::Imm(16)));
                     }
-                    args.extend([s.acc(d, k), ZERO]);
+                    args.extend([s.acc(d, k), minus]);
                     s.fop(FloatOp::Fma, 32, args, None)
                 });
                 self.write_vector(d, &r);

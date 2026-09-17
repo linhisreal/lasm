@@ -11,7 +11,9 @@ type Lane = ScalableState.Lane
 
 local TWO_32 = 4294967296
 local SP = 31
-local EVERY, FFR = ScalableState.EVERY, ScalableState.FFR
+local FFR = ScalableState.FFR
+-- Where a predicate is made for loads that repeat 16 bytes.
+local REPEATED = 489
 local SIZES: { [string]: number } = { b = 1, h = 2, w = 4, d = 8, q = 16 }
 
 --- Where an instruction's lanes are.
@@ -30,8 +32,9 @@ export type Place = {
 local ScalableMemory = {}
 
 function ScalableMemory.new(state: ScalableState.State)
-	local r, cpu, vector = state.r, state.cpu, state.vector
+	local r, cpu = state.r, state.cpu
 	local slot = state.slot
+	local SIZE, EVERY = state.size, state.every
 	local signed, expect = cpu.signed == true, cpu.expect
 
 	local function nothing() end
@@ -44,7 +47,8 @@ function ScalableMemory.new(state: ScalableState.State)
 		if base.kind == "z" or offset and offset.kind == "z" then
 			local vectors = if base.kind == "z" then base else offset :: Operand
 			-- A lane of 128 bits takes its address from the lower half.
-			local index = vector.lane(slot(vectors), math.min(bits, 64), false)
+			local index = state.lane(slot(vectors), math.min(bits, 64), false)
+			local apart = math.max(bits // 64, 1)
 			local name, how, by = "z" .. vectors.n, mem.how, mem.shift
 			local from = if base.kind == "z"
 					and offset
@@ -58,7 +62,7 @@ function ScalableMemory.new(state: ScalableState.State)
 				else nil
 			local none = base.kind == "z" and not offset
 			local function parts(n: number): (number, number, number, number)
-				local lo, hi = index(n)
+				local lo, hi = index(n * apart)
 				if how == "sxtw" then
 					hi = bit32.arshift(lo, 31)
 				elseif how == "uxtw" then
@@ -181,7 +185,7 @@ function ScalableMemory.new(state: ScalableState.State)
 		lane: Lane
 	)
 		local write = ArmState.storer(cpu, size)
-		for k = 0, 128 // bits - 1 do
+		for k = 0, 8 * SIZE // bits - 1 do
 			if state.isOn(on, bits, k) then
 				at.checkLane(k)
 				at.tagLane(k)
@@ -212,8 +216,9 @@ function ScalableMemory.new(state: ScalableState.State)
 	local function wholeRegister(loads: boolean, reg: Operand, mem: Operand): Step
 		local to = slot(reg)
 		if reg.kind == "p" then
-			local at = place(mem, 0, 2, 2)
-			local read, write = ArmState.loader(cpu, 2, false), ArmState.storer(cpu, 2)
+			local size = SIZE // 8
+			local at = place(mem, 0, size, size)
+			local read, write = ArmState.loader(cpu, size, false), ArmState.storer(cpu, size)
 			return guarded(mem, at, nil, 8, function()
 				if loads then
 					r[to] = read(at.spot(0), 0)
@@ -223,12 +228,15 @@ function ScalableMemory.new(state: ScalableState.State)
 				return nil
 			end)
 		end
-		local at = place(mem, 0, 16, 16)
+		local at = place(mem, 0, 16, SIZE)
 		return guarded(mem, at, nil, 8, function()
-			if loads then
-				r[to], r[to + 1], r[to + 2], r[to + 3] = memory.loadRow(at.spot(0))
-			else
-				memory.storeRow(at.spot(0), r[to], r[to + 1], r[to + 2], r[to + 3])
+			for part = 0, SIZE // 16 - 1 do
+				local v = to + part * ScalableState.UPPER
+				if loads then
+					r[v], r[v + 1], r[v + 2], r[v + 3] = memory.loadRow(at.spot(part))
+				else
+					memory.storeRow(at.spot(part), r[v], r[v + 1], r[v + 2], r[v + 3])
+				end
 			end
 			return nil
 		end)
@@ -270,7 +278,7 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
-	-- Registers whose one lane takes all 128 bits, which a smaller number fills with zeros.
+	-- Registers whose lanes take 128 bits, which a smaller number fills with zeros.
 	local function wholeLanes(
 		loads: boolean,
 		reg: Operand,
@@ -280,13 +288,17 @@ function ScalableMemory.new(state: ScalableState.State)
 	): Step
 		local read, write = ArmState.loader(cpu, size % 16, false), ArmState.storer(cpu, size % 16)
 		return function()
-			local to = slot(reg)
-			if r[on] % 2 == 1 then
-				at.checkLane(0)
-				at.tagLane(0)
-			end
-			for k = 0, reg.count - 1 do
-				if r[on] % 2 == 0 then
+			local to, lane = slot(reg), 0
+			for k = 0, reg.count * SIZE // 16 - 1 do
+				lane = k // reg.count
+				if k % reg.count == 0 then
+					to = slot(reg) + lane * ScalableState.UPPER
+					if state.isOn(on, 128, lane) then
+						at.checkLane(lane)
+						at.tagLane(lane)
+					end
+				end
+				if not state.isOn(on, 128, lane) then
 					if loads then
 						r[to], r[to + 1], r[to + 2], r[to + 3] = 0, 0, 0, 0
 					end
@@ -295,10 +307,10 @@ function ScalableMemory.new(state: ScalableState.State)
 				elseif size == 16 then
 					memory.storeRow(at.spot(k), r[to], r[to + 1], r[to + 2], r[to + 3])
 				elseif loads then
-					local lo, hi = read(at.spot(0), 0)
+					local lo, hi = read(at.spot(lane), 0)
 					r[to], r[to + 1], r[to + 2], r[to + 3] = lo, hi, 0, 0
 				else
-					write(at.spot(0), 0, r[to], r[to + 1])
+					write(at.spot(lane), 0, r[to], r[to + 1])
 				end
 				to = ScalableState.after(to)
 			end
@@ -320,15 +332,28 @@ function ScalableMemory.new(state: ScalableState.State)
 			return wholeRegister(name == "ldr", reg, mem)
 		end
 		local way, fault, count, repeats, sign, letter =
-			string.match(name, "^([ls][dt])([fn]?[ft]?)(%d)(r?q?)(s?)([bhwdq])$")
+			string.match(name, "^([ls][dt])([fn]?[ft]?)(%d)(r?[qo]?)(s?)([bhwdq])$")
 		if not way or #ops ~= 3 then
 			return nil
 		end
 		local regs, size, bits = tonumber(count) :: number, SIZES[letter :: string], reg.bits
 		local p, on = ops[2], slot(ops[2])
-		local at = place(mem, bits, size, 16 // (bits // 8) * size)
+		local at = place(mem, bits, size, SIZE // (bits // 8) * size)
 		if bits == 128 then
 			return guarded(mem, at, on, bits, wholeLanes(way == "ld", reg, on, at, size))
+		elseif repeats == "ro" and SIZE == 16 then
+			return nil
+		elseif repeats == "rq" and SIZE > 16 then
+			at = place(mem, bits, size, 16)
+			local lane, part = memory.loads(at, size, false, 1, 0), 128 // bits
+			local step = state.put(slot(reg), bits, REPEATED, true, function(k)
+				return lane(k % part)
+			end)
+			local run = guarded(mem, at, REPEATED, bits, step)
+			return function()
+				r[REPEATED] = r[on] % 0x10000 * 0x10001
+				return run()
+			end
 		elseif repeats == "r" then
 			at = place(mem, bits, size, size)
 			local lane, lo, hi = memory.loads(at, size, sign == "s", 0, 0), 0, 0
@@ -361,7 +386,7 @@ function ScalableMemory.new(state: ScalableState.State)
 					state.put(d, bits, on, true, memory.loads(at, size, sign == "s", regs, k))
 				)
 			else
-				local lane = vector.lane(d, bits, false)
+				local lane = state.lane(d, bits, false)
 				table.insert(steps, function()
 					memory.store(at, size, on, bits, regs, k, lane)
 					return nil

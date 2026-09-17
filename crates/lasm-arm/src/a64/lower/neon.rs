@@ -250,6 +250,7 @@ impl Lowerer<'_> {
     /// Lane `i` of `words` split into `lane`-byte lanes.
     fn get(&mut self, words: &[Value], lane: u8, i: u8, signed: bool) -> Words {
         match lane {
+            16 => words[4 * i as usize..][..4].to_vec(),
             8 => vec![words[2 * i as usize], words[2 * i as usize + 1]],
             4 => vec![words[i as usize]],
             _ => {
@@ -1659,14 +1660,9 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn load_lane(&mut self, base: Reg, offset: i32, lane: u8) -> Words {
-        if lane == 8 {
-            vec![
-                self.load_word(base, offset, 4),
-                self.load_word(base, offset.wrapping_add(4), 4),
-            ]
-        } else {
-            vec![self.load_word(base, offset, lane)]
-        }
+        (0..i32::from(lane.div_ceil(4)))
+            .map(|w| self.load_word(base, offset.wrapping_add(4 * w), lane.min(4)))
+            .collect()
     }
 
     pub(crate) fn store_lane(&mut self, base: Reg, offset: i32, lane: u8, words: &[Value]) {

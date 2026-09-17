@@ -286,15 +286,20 @@ function ScalableFloats.new(state: ScalableState.State)
 				local x, y = a(2 * k + first), b(2 * k + first)
 				return fused(x, y, r[c + k]), 0
 			end)
-		elseif name == "fmmla" and d.bits == 32 then
-			local multiply, sum = unit.two("mul", 32), unit.two("add", 32)
-			local a, b, c = slot(n), slot(m), slot(d)
-			return state.lanesInto(d, nil, 32, function(k)
+		elseif name == "fmmla" and d.bits * 4 <= state.size * 8 then
+			local bits = d.bits
+			local multiply, sum = unit.two("mul", bits), unit.two("add", bits)
+			local a, b, c = lanes(n, bits, false), lanes(m, bits, false), lanes(d, bits, false)
+			return state.lanesInto(d, nil, bits, function(k)
 				local row, column = k // 2 * 2, k % 2 * 2
-				local x = multiply(r[a + row], 0, r[b + column], 0)
-				local y = multiply(r[a + row + 1], 0, r[b + column + 1], 0)
-				x = sum(x, 0, y, 0)
-				return sum(r[c + k], 0, x, 0)
+				local function times(i: number): (number, number)
+					local alo, ahi = a(row + i)
+					return multiply(alo, ahi, b(column + i))
+				end
+				local xlo, xhi = times(0)
+				xlo, xhi = sum(xlo, xhi, times(1))
+				local lo, hi = c(k)
+				return sum(lo, hi, xlo, xhi)
 			end)
 		end
 		return nil
@@ -491,7 +496,7 @@ function ScalableFloats.new(state: ScalableState.State)
 		local d, p, n = ops[1], ops[2], ops[#ops]
 		local bits, to = n.bits, slot(d)
 		local a, on = lanes(n, bits, false), slot(p)
-		local count = 128 // bits
+		local count = 8 * state.size // bits
 		if name == "fadda" then
 			local sum, start = unit.two("add", bits), lanes(ops[3], bits, false)
 			return function()
@@ -518,15 +523,6 @@ function ScalableFloats.new(state: ScalableState.State)
 		elseif kind ~= "add" then
 			offLow, offHigh = ArmUnit.nan(bits)
 		end
-		if each == "q" then
-			-- Each lane is a reduction of its own.
-			return state.put(to, bits, nil, false, function(k)
-				if state.isOn(on, bits, k) then
-					return a(k)
-				end
-				return offLow, offHigh
-			end)
-		end
 		local run = f
 		local function reduce(first: number, size: number): (number, number)
 			if size == 1 then
@@ -539,6 +535,25 @@ function ScalableFloats.new(state: ScalableState.State)
 			local alo, ahi = reduce(first, half)
 			local blo, bhi = reduce(first + half, half)
 			return run(alo, ahi, blo, bhi)
+		end
+		if each == "q" then
+			-- Each lane is a reduction of its own.
+			local per = 128 // bits
+			return function()
+				local out = {}
+				for k = 0, per - 1 do
+					local lo, hi = reduce(k, 1)
+					if count > per then
+						lo, hi = run(lo, hi, reduce(k + per, 1))
+					end
+					out[k + 1] = { lo, hi }
+				end
+				for k, pair in out do
+					vector.insert(to, bits, k - 1, pair[1], pair[2])
+				end
+				state.clearUpper(to)
+				return nil
+			end
 		end
 		return function()
 			state.single(to, bits, reduce(0, count))

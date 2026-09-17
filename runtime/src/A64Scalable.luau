@@ -34,7 +34,7 @@ do
 	OUTSIDE[name] = true
 end
 
--- A 128-bit vector is one segment, so these do what the plain ones do.
+-- These do to each 128 bits what the plain ones do to the register.
 local ALIASES: { [string]: string } = {
 	tblq = "tbl",
 	tbxq = "tbx",
@@ -45,6 +45,9 @@ local ALIASES: { [string]: string } = {
 	dupq = "dup",
 	extq = "ext",
 }
+
+-- Moves that stay within each 128 bits.
+local OWN: { [string]: boolean } = { histseg = true, revd = true }
 
 -- What SVE2.1 took from SME2's instructions on groups of vectors.
 local SHARED: { [string]: boolean } = {
@@ -96,6 +99,23 @@ local function isFixed(code: number): boolean
 		or bit32.band(code, 0xFF000000) == 0xCE000000
 		or bit32.band(code, 0xFFFFFC00) == 0x1E7E0000
 end
+
+-- Whether an instruction on floats and NEON's registers has no such register to write.
+local function onlyReads(code: number): boolean
+	local low, op = extract(code, 10, 6), extract(code, 16, 3)
+	if bit32.band(code, 0x5F200000) == 0x1E200000 then
+		-- `fccmp`, `fcmp`, then conversions and moves to a general register.
+		return low % 4 == 1 or low == 8 or low == 0 and op ~= 2 and op ~= 3 and op ~= 7
+	elseif bit32.band(code, 0x5F200000) == 0x1E000000 then
+		return op // 2 % 2 == 0
+	end
+	-- `smov` and `umov`.
+	local kind = bit32.band(code, 0xBFE0FC00)
+	return kind == 0x0E002C00 or kind == 0x0E003C00
+end
+
+-- How many registers `ld1` to `ld4` fill, from their `opcode` bits.
+local FILLS = { [0] = 4, [2] = 4, [4] = 3, [6] = 3, [7] = 1, [8] = 2, [10] = 2 }
 
 -- What stops the program at an instruction the current mode has no use for.
 local function refusal(name: string, ops: { Operand }, mode: number): string?
@@ -169,7 +189,7 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 	local tiles = ScalableTiles.new(
 		state,
 		memory,
-		if own then buffer.create(ScalableTiles.ZA + ScalableTiles.ZT0) else cpu.m,
+		if own then buffer.create(state.size * state.size + ScalableTiles.ZT0) else cpu.m,
 		if own then 0 else cpu.za :: number
 	)
 	local decode = ScalableCode.new()
@@ -180,7 +200,66 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 	local function single(name: string, ops: { Operand }): Step?
 		return predicates(name, ops) or floats(name, ops) or moves(name, ops) or integers(name, ops)
 	end
-	local groups = ScalableGroups.new(state, memory, tiles, single, steps)
+
+	-- Each half of a longer vector does by itself what most instructions do.
+	local halves: { (name: string, ops: { Operand }, moves: boolean) -> Step? } = {}
+	for half = 0, if state.size > 16 then 1 else -1 do
+		local part = ScalableState.new(cpu, vector, half)
+		local floatsOf, movesOf, integersOf =
+			ScalableFloats.new(part), ScalableMoves.new(part), ScalableLanes.new(part)
+		table.insert(halves, function(name, ops, isMove)
+			if isMove then
+				return movesOf(name, ops)
+			end
+			return floatsOf(name, ops) or integersOf(name, ops)
+		end)
+	end
+
+	local function halved(name: string, ops: { Operand }, isMove: boolean): Step?
+		local each: { Step } = {}
+		for _, decodeHalf in halves do
+			local step = decodeHalf(name, ops, isMove)
+			if not step then
+				return nil
+			end
+			table.insert(each, step)
+		end
+		local on: { number } = {}
+		for _, op in ops do
+			if op.kind == "p" then
+				table.insert(on, state.slot(op))
+			end
+		end
+		return function()
+			for half, step in each do
+				for _, p in on do
+					r[p + ScalableState.HALF] = if half == 1
+						then r[p] % 0x10000
+						else r[p] // 0x10000
+				end
+				step()
+			end
+			return nil
+		end
+	end
+
+	local function long(name: string, ops: { Operand }): Step?
+		local first, second = ops[1], ops[2]
+		if first and first.kind == "z" and second then
+			local step = if OWN[name] then nil else predicates(name, ops) or moves(name, ops)
+			if step then
+				return step
+			elseif name == "fmmla" and first.bits == 64 then
+				return floats(name, ops)
+			elseif string.find(name, "^[su]unpk") then
+				return integers(name, ops)
+			end
+			return halved(name, ops, OWN[name] == true)
+		end
+		return single(name, ops)
+	end
+	local one = if state.size > 16 then long else single
+	local groups = ScalableGroups.new(state, memory, tiles, one, steps)
 
 	local scalable = {}
 
@@ -203,11 +282,52 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		if refused then
 			return stop(refused)
 		end
-		name = ALIASES[name] or name
+		local plain = ALIASES[name]
+		if plain then
+			return if state.size > 16 then halved(plain, ops, true) else single(plain, ops)
+		end
 		return groups(name, ops)
 			or tiles.step(name, ops)
 			or memory.step(name, ops)
-			or single(name, ops)
+			or one(name, ops)
+	end
+
+	--- Zeros what is past the 128 bits of vector `n`.
+	function scalable.clearUpper(n: number)
+		state.clearUpper(ArmState.VECTORS + 4 * (n % 32))
+	end
+
+	--- `step`, which writes `count` registers from `first` on. What is past their 128 bits becomes 0.
+	function scalable.clearing(step: Step, first: number, count: number): Step
+		if state.size == 16 then
+			return step
+		end
+		return function()
+			local to = step()
+			for k = 0, count - 1 do
+				scalable.clearUpper(first + k)
+			end
+			return to
+		end
+	end
+
+	--- The same for an instruction on floats or NEON's registers.
+	function scalable.neon(code: number, step: Step?): Step?
+		if not step or state.size == 16 or onlyReads(code) then
+			return step
+		end
+		return scalable.clearing(step, extract(code, 0, 5), 1)
+	end
+
+	--- The same for `ld1` to `ld4` and the stores like them.
+	function scalable.structure(code: number, step: Step?): Step?
+		if not step or extract(code, 22) == 0 then
+			return step
+		end
+		local count = if extract(code, 24) == 0
+			then FILLS[extract(code, 12, 4)] or 0
+			else 2 * extract(code, 13) + extract(code, 21) + 1
+		return scalable.clearing(step, extract(code, 0, 5), count)
 	end
 
 	--- Linux ends streaming mode at a system call and keeps `za`.

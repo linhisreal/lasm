@@ -1,22 +1,22 @@
-//! SME: the two modes and `za`, 16 rows of 16 bytes kept in memory after the program's own data.
+//! SME: the two modes and `za`, as many rows as a vector has bytes,  kept in memory after the program's own data.
 //! Row `i` of tile `zaN.T` is row `N + size * i` of `za`.
 
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Op, Reg, Value};
 
 use super::super::float::{NO_INEXACT, ZERO_WARD, fields};
-use super::super::neon::whole;
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::super::{FPSR, VECTORS};
 use super::memory::{Place, Transfer};
 use super::mode::on_groups;
 use super::multi::ZT0;
-use super::{Governor, PREDICATES, Result, SVCR, TPIDR2, every, shape};
+use super::{Governor, MORE_TEMPS, PREDICATES, Result, SHORT, SVCR, TPIDR2, UPPER};
 use crate::a64::parser::{Gpr, Item, ItemKind, Offset, Operand, Shift, Slice, Tile};
 
-/// The bytes of `za`.
-pub(super) const ZA: u32 = 256;
 /// The bytes a program that uses `za` has after its own: `za`, then `zt0`.
-pub(crate) const HIDDEN: u32 = ZA + ZT0;
+pub(crate) fn hidden(vector: u8) -> u32 {
+    u32::from(vector) * u32::from(vector) + ZT0
+}
+
 pub(super) const STREAMING: u32 = 1;
 pub(super) const STORAGE: u32 = 2;
 
@@ -76,9 +76,9 @@ impl Lowerer<'_> {
             }
             ("zero", [Operand::Tiles(tiles)]) => {
                 let base = self.za_base();
-                for row in 0..16 {
+                for row in 0..self.span {
                     if tiles.iter().any(|t| t.lane == 0 || row % t.lane == t.n) {
-                        self.write_row(base, 16 * i32::from(row), &[ZERO; 4]);
+                        self.write_row(base, self.row_at(row), &self.nothing());
                     }
                 }
             }
@@ -106,11 +106,11 @@ impl Lowerer<'_> {
                     unreachable!()
                 };
                 let old = self.read_slice(tile, 0)?;
-                let words = self.merged(bits, tile.lane, &whole(*n), &old);
+                let words = self.merged(bits, tile.lane, &self.all(*n), &old);
                 self.write_slice(tile, 0, &words)?;
             }
             ("ldr" | "str", [Operand::Tile(tile @ Tile { lane: 0, .. }), _]) => {
-                let Place::Row(from, offset) = self.place(ops, 1, 16)? else {
+                let Place::Row(from, offset) = self.place(ops, 1, self.span)? else {
                     return Err(self.error_at(1, "expected an address such as `[x0]`"));
                 };
                 let row = tile.slice.map_or(0, |s| i64::from(s.offset));
@@ -147,9 +147,9 @@ impl Lowerer<'_> {
                     return Ok(false);
                 }
                 let transfer = Transfer::whole(load, tile.lane);
-                let place = self.place(ops, 2, 16)?;
+                let place = self.place(ops, 2, self.span)?;
                 let p = self.flags_of(ops, 1)?;
-                let on = self.bin(BinOp::And, p, Value::Imm(every(tile.lane)));
+                let on = self.bin(BinOp::And, p, Value::Imm(self.every(tile.lane)));
                 self.check_row(&ops[2], on);
                 if load {
                     let words = self.load_row(p, tile.lane, &transfer, &place, 0);
@@ -378,10 +378,10 @@ impl Lowerer<'_> {
     fn cells(&mut self, tile: Tile, mut f: impl FnMut(&mut Self, u8, u8, &[Value]) -> Words) {
         let base = self.za_base();
         let lane = tile.lane;
-        for row in 0..16 / lane {
-            for column in 0..16 / lane {
+        for row in 0..self.span / lane {
+            for column in 0..self.span / lane {
                 let mark = self.mark();
-                let at = 16 * i32::from(tile.n + lane * row) + i32::from(column * lane);
+                let at = self.row_at(tile.n + lane * row) + i32::from(column * lane);
                 let old = self.load_lane(base, at, lane);
                 let new = f(self, row, column, &old);
                 self.store_lane(base, at, lane, &new);
@@ -396,6 +396,24 @@ impl Lowerer<'_> {
         base
     }
 
+    /// Row `row` of `za`, from its start.
+    pub(super) fn row_at(&self, row: u8) -> i32 {
+        i32::from(row) * i32::from(self.span)
+    }
+
+    /// The registers that entering or leaving streaming mode clears.
+    fn streamed(&self) -> Vec<u16> {
+        let more = if self.span > SHORT {
+            UPPER..MORE_TEMPS
+        } else {
+            0..0
+        };
+        (VECTORS..VECTORS + 128)
+            .chain(PREDICATES..SVCR)
+            .chain(more)
+            .collect()
+    }
+
     /// Where a slice starts, or for `za[w12, 1]` that row.
     fn slice_at(&mut self, tile: &Tile, i: usize) -> Result<Reg> {
         let Some(Slice {
@@ -408,17 +426,17 @@ impl Lowerer<'_> {
         else {
             return Err(self.error_at(i, "expected a slice such as `za0h.s[w12, 0]`"));
         };
-        let size = u32::from(tile.lane.max(1));
+        let (vector, size) = (u32::from(self.span), u32::from(tile.lane.max(1)));
         let mut index = self.read(index)[0];
         if count > 1 {
             // A group starts at a multiple of its size.
             index = self.bin(BinOp::And, index, Value::Imm(!(u32::from(count) - 1)));
         }
         let k = self.bin(BinOp::Add, index, Value::Imm(offset.into()));
-        let k = self.bin(BinOp::And, k, Value::Imm(16 / size - 1));
-        let apart = if vertical { size } else { 16 * size };
+        let k = self.bin(BinOp::And, k, Value::Imm(vector / size - 1));
+        let apart = if vertical { size } else { vector * size };
         let k = self.shift_const(Shift::Lsl, &[k], apart.trailing_zeros())[0];
-        let first = self.za + 16 * u32::from(tile.n);
+        let first = self.za + vector * u32::from(tile.n);
         let at = self.bin(BinOp::Add, k, Value::Imm(first));
         let base = self.temp();
         self.mov(base, at);
@@ -427,34 +445,34 @@ impl Lowerer<'_> {
 
     pub(super) fn read_slice(&mut self, tile: &Tile, i: usize) -> Result<Words> {
         let at = self.slice_at(tile, i)?;
-        if !tile.slice.is_some_and(|s| s.vertical) || tile.lane == 16 {
+        if !tile.slice.is_some_and(|s| s.vertical) || tile.lane == self.span {
             return Ok(self.read_row(at, 0));
         }
         let lane = tile.lane;
-        Ok(self.build(shape(lane), |s, k| {
-            s.load_lane(at, 16 * i32::from(lane * k), lane)
+        Ok(self.build(self.shape(lane), |s, k| {
+            s.load_lane(at, s.row_at(lane * k), lane)
         }))
     }
 
     pub(super) fn write_slice(&mut self, tile: &Tile, i: usize, words: &[Value]) -> Result<()> {
         let at = self.slice_at(tile, i)?;
-        if !tile.slice.is_some_and(|s| s.vertical) || tile.lane == 16 {
+        if !tile.slice.is_some_and(|s| s.vertical) || tile.lane == self.span {
             self.write_row(at, 0, words);
             return Ok(());
         }
         let lane = tile.lane;
         let from = super::Source::Lanes(words.to_vec());
-        for k in 0..16 / lane {
+        for k in 0..self.span / lane {
             let mark = self.mark();
             let x = self.lane(&from, lane, k, false);
-            self.store_lane(at, 16 * i32::from(lane * k), lane, &x);
+            self.store_lane(at, self.row_at(lane * k), lane, &x);
             self.release(mark);
         }
         Ok(())
     }
 
     pub(super) fn read_row(&mut self, base: Reg, offset: i32) -> Words {
-        (0..4)
+        (0..i32::from(self.span / 4))
             .map(|w| self.load_word(base, offset.wrapping_add(4 * w), 4))
             .collect()
     }
@@ -527,7 +545,7 @@ impl Lowerer<'_> {
         if which & STREAMING != 0 {
             let moved = self.bin(BinOp::And, changed, Value::Imm(STREAMING));
             let same = (IrCond::Eq, moved, ZERO);
-            for r in (VECTORS..VECTORS + 128).chain(PREDICATES..SVCR) {
+            for r in self.streamed() {
                 let mark = self.mark();
                 let x = self.select(same, Value::Reg(Reg(r)), ZERO);
                 self.mov(Reg(r), x);
@@ -543,7 +561,7 @@ impl Lowerer<'_> {
             let started = self.bin(BinOp::And, changed, new);
             let when = self.bin(BinOp::And, started, Value::Imm(STORAGE));
             let base = self.za_base();
-            for w in 0..HIDDEN as i32 / 4 {
+            for w in 0..hidden(self.span) as i32 / 4 {
                 self.push(Op::StoreIf {
                     when,
                     src: ZERO,

@@ -162,6 +162,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         }
         out.push_str("\t},\n");
     }
+    if let Some(bytes) = program.vector {
+        let _ = writeln!(out, "\tvector = {bytes},");
+    }
     if uses.tags {
         out.push_str("\ttags = true,\n");
     }

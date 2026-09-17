@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CRATES = HERE.parent.parent / "crates"
-FILES = ["string", "stdlib", "env", "stdio", "files", "folders", "scan", "wide", "locale", "time", "date", "fenv", "math", "long", "helpers"]
+FILES = ["string", "stdlib", "env", "stdio", "files", "folders", "process", "scan", "wide", "locale", "time", "date", "fenv", "math", "long", "helpers"]
 FLAGS = (
     "-S -Os -ffreestanding -fno-builtin -fno-math-errno -ffp-contract=off -fno-pic -fno-vectorize"
     " -fno-slp-vectorize -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector"

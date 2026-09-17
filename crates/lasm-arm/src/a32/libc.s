@@ -7941,21 +7941,309 @@ __lasm_temporary:
     .zero 20
     .balign 4
 
+popen:
+    mov r3, #0
+    mov r12, #0
+.l285_0:
+    ldrb r0, [r1]
+    mov r2, r3
+    cmp r0, #113
+    ble .l285_1
+    mov r3, #1
+    cmp r0, #114
+    beq .l285_2
+    cmp r0, #119
+    bne .l285_3
+    mov r12, #1
+    b .l285_4
+.l285_1:
+    cmp r0, #101
+    bne .l285_5
+.l285_4:
+    mov r3, r2
+    b .l285_2
+.l285_5:
+    cmp r0, #0
+    beq .l285_6
+.l285_3:
+    mov r3, #1
+    mov r12, #1
+.l285_2:
+    add r1, r1, #1
+    b .l285_0
+.l285_6:
+    movw r1, :lower16:__lasm_errno
+    mov r0, #2
+    cmp r2, r12
+    movt r1, :upper16:__lasm_errno
+    movweq r0, #22
+    str r0, [r1]
+    mov r0, #0
+    bx lr
+
+pclose:
+    b fclose
+
+system:
+    movw r1, :lower16:__lasm_errno
+    cmp r0, #0
+    movwne r0, #32512
+    movt r1, :upper16:__lasm_errno
+    mov r2, #2
+    str r2, [r1]
+    bx lr
+
+fork:
+    movw r0, :lower16:__lasm_errno
+    mov r1, #38
+    movt r0, :upper16:__lasm_errno
+    str r1, [r0]
+    mvn r0, #0
+    bx lr
+
+vfork:
+    movw r0, :lower16:__lasm_errno
+    mov r1, #38
+    movt r0, :upper16:__lasm_errno
+    str r1, [r0]
+    mvn r0, #0
+    bx lr
+
+wait:
+    movw r0, :lower16:__lasm_errno
+    mov r1, #10
+    movt r0, :upper16:__lasm_errno
+    str r1, [r0]
+    mvn r0, #0
+    bx lr
+
+waitpid:
+    movw r0, :lower16:__lasm_errno
+    mov r1, #10
+    movt r0, :upper16:__lasm_errno
+    str r1, [r0]
+    mvn r0, #0
+    bx lr
+
+execve:
+    push {r4, lr}
+    mov r1, #1
+    mov r4, r0
+    bl access
+    cmp r0, #0
+    bmi .l292_0
+    mov r0, r4
+    bl opendir
+    cmp r0, #0
+    beq .l292_1
+    bl closedir
+    mov r0, #13
+    b .l292_2
+.l292_1:
+    mov r0, #8
+.l292_2:
+    movw r1, :lower16:__lasm_errno
+    movt r1, :upper16:__lasm_errno
+    str r0, [r1]
+.l292_0:
+    mvn r0, #0
+    pop {r4, pc}
+
+execv:
+    push {r11, lr}
+    bl execve
+    mvn r0, #0
+    pop {r11, pc}
+
+__lasm_search:
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    sub sp, sp, #12
+    sub sp, sp, #4096
+    mov r4, r1
+    mov r11, r0
+    bl strlen
+    cmp r0, #0
+    beq .l294_0
+    mov r6, r0
+    ldrb r0, [r11]
+    str r4, [sp, #8]
+    cmp r0, #0
+    beq .l294_1
+    add r2, r11, #1
+    mov r1, #0
+.l294_2:
+    ldrb r3, [r2], #1
+    cmp r0, #47
+    orreq r1, r1, #1
+    cmp r3, #0
+    mov r0, r3
+    bne .l294_2
+    cmp r1, #0
+    beq .l294_1
+    movw r0, :lower16:.l294_3
+    mov r10, #0
+    movt r0, :upper16:.l294_3
+    b .l294_4
+.l294_1:
+    movw r0, :lower16:.l294_5
+    movt r0, :upper16:.l294_5
+    bl getenv
+    mov r10, #1
+.l294_4:
+    movw r5, :lower16:.l294_6
+    movw r1, #4095
+    sub r4, r6, r1
+    movt r5, :upper16:.l294_6
+    cmp r0, #0
+    add r6, r6, #1
+    add r7, sp, #12
+    movne r5, r0
+    mov r8, #0
+    mvn r9, #4096
+.l294_7:
+    add r5, r5, #1
+    mov r0, #0
+    b .l294_8
+.l294_9:
+    lsrs r2, r0, #12
+    add r5, r5, #1
+    strbeq r1, [r7, r0]
+    addeq r0, r0, #1
+.l294_8:
+    ldrb r1, [r5, #-1]
+    cmp r1, #0
+    cmpne r1, #58
+    bne .l294_9
+    add r1, r4, r0
+    cmp r1, r9
+    blo .l294_10
+    cmp r0, #0
+    beq .l294_11
+    mov r1, #47
+    strb r1, [r7, r0]
+    add r0, r0, #1
+    b .l294_12
+.l294_11:
+    mov r0, #0
+.l294_12:
+    add r0, r7, r0
+    mov r1, r11
+    mov r2, r6
+    bl memcpy
+    mov r0, r7
+    bl execve
+    movw r0, :lower16:__lasm_errno
+    movt r0, :upper16:__lasm_errno
+    ldr r0, [r0]
+    cmp r0, #8
+    beq .l294_13
+    cmp r10, #0
+    beq .l294_14
+    cmp r0, #13
+    ldrb r1, [r5, #-1]
+    orreq r8, r8, #1
+    cmp r1, #0
+    bne .l294_7
+    mov r0, #13
+    cmp r8, #0
+    movweq r0, #2
+    b .l294_15
+.l294_0:
+    mov r0, #2
+    b .l294_15
+.l294_10:
+    mov r0, #36
+    b .l294_15
+.l294_13:
+    ldr r1, [sp, #8]
+    mov r0, #2
+    cmp r1, #0
+    movweq r0, #8
+.l294_15:
+    movw r1, :lower16:__lasm_errno
+    movt r1, :upper16:__lasm_errno
+    str r0, [r1]
+.l294_14:
+    mvn r0, #0
+    add sp, sp, #12
+    add sp, sp, #4096
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    .section .rodata
+.l294_3:
+    .zero 1
+.l294_5:
+    .asciz "PATH"
+.l294_6:
+    .asciz "/bin:/usr/bin"
+    .balign 4
+
+execvpe:
+    push {r11, lr}
+    mov r1, #1
+    bl __lasm_search
+    mvn r0, #0
+    pop {r11, pc}
+
+execvp:
+    push {r11, lr}
+    mov r1, #1
+    bl __lasm_search
+    mvn r0, #0
+    pop {r11, pc}
+
+execl:
+    push {r11, lr}
+    bl execve
+    mvn r0, #0
+    pop {r11, pc}
+
+execlp:
+    push {r11, lr}
+    mov r1, #1
+    bl __lasm_search
+    mvn r0, #0
+    pop {r11, pc}
+
+execle:
+    push {r11, lr}
+    bl execve
+    mvn r0, #0
+    pop {r11, pc}
+
+posix_spawn:
+    push {r11, lr}
+    mov r0, r1
+    bl execve
+    movw r0, :lower16:__lasm_errno
+    movt r0, :upper16:__lasm_errno
+    ldr r0, [r0]
+    pop {r11, pc}
+
+posix_spawnp:
+    push {r11, lr}
+    mov r0, r1
+    mov r1, #0
+    bl __lasm_search
+    movw r0, :lower16:__lasm_errno
+    movt r0, :upper16:__lasm_errno
+    ldr r0, [r0]
+    pop {r11, pc}
+
 __lasm_fives:
     push {r4, r5, r6, r7, r11, lr}
     cmp r1, #13
-    blt .l285_0
+    blt .l302_0
     movw lr, #29589
     movt lr, #18626
-.l285_1:
+.l302_1:
     mov r12, r1
     ldr r1, [r0]
     cmp r1, #1
-    blt .l285_2
+    blt .l302_2
     mov r3, #0
     mov r2, #0
     mov r5, #0
-.l285_3:
+.l302_3:
     add r6, r0, r2, lsl #2
     mov r4, r3
     add r2, r2, #1
@@ -7964,32 +8252,32 @@ __lasm_fives:
     umlal r5, r4, r7, lr
     str r5, [r6, #4]
     mov r5, r4
-    bne .l285_3
+    bne .l302_3
     cmp r4, #0
     movne r3, r0
     addne r2, r1, #1
     strne r2, [r3], r1, lsl #2
     strne r4, [r3, #4]
-.l285_2:
+.l302_2:
     sub r1, r12, #13
     cmp r12, #25
-    bgt .l285_1
-.l285_0:
+    bgt .l302_1
+.l302_0:
     mov r2, #1
     cmp r1, #0
-    beq .l285_4
-.l285_5:
+    beq .l302_4
+.l302_5:
     add r2, r2, r2, lsl #2
     subs r1, r1, #1
-    bne .l285_5
-.l285_4:
+    bne .l302_5
+.l302_4:
     ldr r12, [r0]
     cmp r12, #1
-    blt .l285_6
+    blt .l302_6
     mov lr, #0
     mov r1, #0
     mov r4, #0
-.l285_7:
+.l302_7:
     add r5, r0, r1, lsl #2
     mov r3, lr
     add r1, r1, #1
@@ -7998,12 +8286,12 @@ __lasm_fives:
     umlal r4, r3, r6, r2
     str r4, [r5, #4]
     mov r4, r3
-    bne .l285_7
+    bne .l302_7
     cmp r3, #0
     addne r1, r12, #1
     strne r1, [r0], r12, lsl #2
     strne r3, [r0, #4]
-.l285_6:
+.l302_6:
     pop {r4, r5, r6, r7, r11, pc}
 
 __lasm_raise:
@@ -8017,7 +8305,7 @@ __lasm_raise:
     ldr r3, [r0]
     asr r12, r2, #5
     cmp r3, #0
-    bmi .l286_0
+    bmi .l303_0
     bic r2, r2, #31
     add r4, r0, r12, lsl #2
     sub lr, r1, r2
@@ -8025,7 +8313,7 @@ __lasm_raise:
     add r2, r2, #4
     add r9, r4, #4
     rsb r8, lr, #32
-.l286_1:
+.l303_1:
     mov r6, r3
     subs r3, r3, #1
     mov r7, #0
@@ -8041,18 +8329,18 @@ __lasm_raise:
     str r4, [r9, r6, lsl #2]
     add r4, r3, #1
     cmp r4, #0
-    bgt .l286_1
-.l286_0:
+    bgt .l303_1
+.l303_0:
     cmp r1, #32
-    blt .l286_2
+    blt .l303_2
     add r1, r0, #4
     mov r2, #0
     mov r3, r12
-.l286_3:
+.l303_3:
     str r2, [r1], #4
     subs r3, r3, #1
-    bne .l286_3
-.l286_2:
+    bne .l303_3
+.l303_2:
     ldr r1, [r0]
     add r1, r1, r12
     add r2, r0, r1, lsl #2
@@ -8081,14 +8369,14 @@ __lasm_round:
     sub r1, r2, r1, lsl #5
     add r4, r1, r0
     cmn r4, #1
-    ble .l287_0
+    ble .l304_0
     mov r0, r9
     mov r1, r4
-    b .l287_1
-.l287_0:
+    b .l304_1
+.l304_0:
     rsb r1, r4, #0
     mov r0, r8
-.l287_1:
+.l304_1:
     bl __lasm_raise
     ldr r6, [r9]
     add r3, r4, r7
@@ -8097,28 +8385,28 @@ __lasm_round:
     ldr r11, [sp, #96]
     cmp r0, r6
     movgt r6, r0
-.l287_2:
+.l304_2:
     add r2, r0, #1
     add r0, r8, r0, lsl #2
     str r2, [r8]
     str r1, [r0, #4]
     ldr r0, [r8]
     cmp r0, r6
-    ble .l287_2
+    ble .l304_2
     ldr r0, [r9]
     str r3, [sp, #16]
     cmp r0, r6
-    bgt .l287_3
+    bgt .l304_3
     mov r1, #0
-.l287_4:
+.l304_4:
     add r2, r0, #1
     add r0, r9, r0, lsl #2
     str r2, [r9]
     str r1, [r0, #4]
     ldr r0, [r9]
     cmp r0, r6
-    ble .l287_4
-.l287_3:
+    ble .l304_4
+.l304_3:
     add r1, r6, #1
     str r1, [sp, #48]
     cmp r1, #1
@@ -8126,101 +8414,101 @@ __lasm_round:
     movge r0, #1
     sub r0, r0, #1
     str r0, [sp, #12]
-.l287_5:
+.l304_5:
     cmp r1, #1
-    ble .l287_6
+    ble .l304_6
     ldr r0, [r9, r1, lsl #2]
     ldr r3, [r8, r1, lsl #2]
     sub r1, r1, #1
     cmp r3, r0
-    beq .l287_5
-    b .l287_7
-.l287_6:
+    beq .l304_5
+    b .l304_7
+.l304_6:
     ldr r1, [sp, #12]
     add r0, r9, r1, lsl #2
     add r1, r8, r1, lsl #2
     ldr r0, [r0, #4]
     ldr r3, [r1, #4]
-.l287_7:
+.l304_7:
     cmp r6, #0
     str r6, [sp, #44]
-    bmi .l287_8
+    bmi .l304_8
     ldr r2, [sp, #48]
     add r7, r9, #4
     add r4, r8, #4
     mov r12, #0
     mov r1, #0
     mov lr, #0
-.l287_9:
+.l304_9:
     ldr r6, [r4]
     cmp r3, r0
-    blo .l287_10
+    blo .l304_10
     ldr r5, [r7]
     adds r5, lr, r5
     adc lr, r12, #0
     subs r6, r6, r5
     rsc r5, lr, #0
     lsr lr, r5, #31
-.l287_10:
+.l304_10:
     orr r1, r1, r6, lsl #1
     str r1, [r4], #4
     add r7, r7, #4
     subs r2, r2, #1
     lsr r1, r6, #31
-    bne .l287_9
-.l287_8:
+    bne .l304_9
+.l304_8:
     cmp r3, r0
-    bhs .l287_11
+    bhs .l304_11
     ldr r1, [sp, #48]
     ldr r2, [sp, #44]
-.l287_12:
+.l304_12:
     cmp r1, #1
-    ble .l287_13
+    ble .l304_13
     ldr r0, [r9, r1, lsl #2]
     ldr r3, [r8, r1, lsl #2]
     sub r1, r1, #1
     cmp r3, r0
-    beq .l287_12
-    b .l287_14
-.l287_11:
+    beq .l304_12
+    b .l304_14
+.l304_11:
     ldr r2, [sp, #16]
-    b .l287_15
-.l287_13:
+    b .l304_15
+.l304_13:
     ldr r1, [sp, #12]
     add r0, r9, r1, lsl #2
     add r1, r8, r1, lsl #2
     ldr r0, [r0, #4]
     ldr r3, [r1, #4]
-.l287_14:
+.l304_14:
     cmp r2, #0
-    bmi .l287_16
+    bmi .l304_16
     ldr r2, [sp, #48]
     add r7, r9, #4
     add r4, r8, #4
     mov r12, #0
     mov r1, #0
     mov lr, #0
-.l287_17:
+.l304_17:
     ldr r6, [r4]
     cmp r3, r0
-    blo .l287_18
+    blo .l304_18
     ldr r5, [r7]
     adds r5, lr, r5
     adc lr, r12, #0
     subs r6, r6, r5
     rsc r5, lr, #0
     lsr lr, r5, #31
-.l287_18:
+.l304_18:
     orr r1, r1, r6, lsl #1
     str r1, [r4], #4
     add r7, r7, #4
     subs r2, r2, #1
     lsr r1, r6, #31
-    bne .l287_17
-.l287_16:
+    bne .l304_17
+.l304_16:
     ldr r2, [sp, #16]
     sub r2, r2, #1
-.l287_15:
+.l304_15:
     mov r0, #0
     mov r4, r10
     str r0, [r11]
@@ -8233,11 +8521,11 @@ __lasm_round:
     addlt r7, r7, r1
     str r7, [sp, #40]
     cmp r7, #0
-    bmi .l287_19
+    bmi .l304_19
     str r4, [sp]
     str r2, [sp, #16]
     stmib sp, {r3, r10}
-    beq .l287_20
+    beq .l304_20
     ldr r0, [sp, #12]
     add r1, r9, #4
     str r1, [sp, #32]
@@ -8251,7 +8539,7 @@ __lasm_round:
     str r0, [sp, #20]
     mov r1, #1
     mov r0, #0
-.l287_21:
+.l304_21:
     ldm r11, {r2, r3, r7}
     lsl r5, r3, #1
     ldr r6, [r11, #12]
@@ -8265,51 +8553,51 @@ __lasm_round:
     orr r3, r7, r3, lsr #31
     str r3, [r11, #8]
     str r6, [r11, #12]
-.l287_22:
+.l304_22:
     cmp r1, #1
-    ble .l287_23
+    ble .l304_23
     ldr r3, [r9, r1, lsl #2]
     ldr r12, [r8, r1, lsl #2]
     sub r1, r1, #1
     cmp r12, r3
-    beq .l287_22
-    b .l287_24
-.l287_23:
+    beq .l304_22
+    b .l304_24
+.l304_23:
     ldr r1, [sp, #24]
     ldr r3, [r1]
     ldr r1, [sp, #20]
     ldr r12, [r1]
-.l287_24:
+.l304_24:
     cmp r12, r3
     mov r1, #0
     movwhs r1, #1
     mov r4, r11
     cmp lr, #0
     str r1, [sp, #36]
-    bmi .l287_25
+    bmi .l304_25
     ldr r11, [sp, #32]
     mov r7, #0
     ldr lr, [sp, #28]
     mov r1, #0
     ldr r2, [sp, #48]
-.l287_26:
+.l304_26:
     ldr r6, [lr]
     cmp r12, r3
-    blo .l287_27
+    blo .l304_27
     ldr r5, [r11]
     adds r1, r1, r5
     adc r5, r10, #0
     subs r6, r6, r1
     rsc r1, r5, #0
     lsr r1, r1, #31
-.l287_27:
+.l304_27:
     orr r5, r7, r6, lsl #1
     str r5, [lr], #4
     add r11, r11, #4
     subs r2, r2, #1
     lsr r7, r6, #31
-    bne .l287_26
-.l287_25:
+    bne .l304_26
+.l304_25:
     ldr r2, [sp, #40]
     cmp r12, r3
     ldr lr, [sp, #44]
@@ -8318,9 +8606,9 @@ __lasm_round:
     movwhs r1, #1
     cmp r0, r2
     mov r11, r4
-    blt .l287_21
-    b .l287_28
-.l287_19:
+    blt .l304_21
+    b .l304_28
+.l304_19:
     movw r1, :lower16:__lasm_errno
     mov r2, #34
     movt r1, :upper16:__lasm_errno
@@ -8336,80 +8624,80 @@ __lasm_round:
     movwgt r0, #1
     vstr s0, [sp, #56]
     str r0, [r11]
-    b .l287_29
-.l287_20:
+    b .l304_29
+.l304_20:
     ldr lr, [sp, #44]
     mov r0, #1
     str r0, [sp, #36]
-.l287_28:
+.l304_28:
     ldr r0, [sp, #48]
-.l287_30:
+.l304_30:
     cmp r0, #1
-    ble .l287_31
+    ble .l304_31
     ldr r4, [r9, r0, lsl #2]
     ldr r3, [r8, r0, lsl #2]
     sub r0, r0, #1
     cmp r3, r4
-    beq .l287_30
-    b .l287_32
-.l287_31:
+    beq .l304_30
+    b .l304_32
+.l304_31:
     ldr r1, [sp, #12]
     add r0, r9, r1, lsl #2
     ldr r4, [r0, #4]
     add r0, r8, r1, lsl #2
     ldr r3, [r0, #4]
-.l287_32:
+.l304_32:
     cmp r3, r4
     mov r10, #0
     movwhs r10, #1
     mov r12, #0
     cmp lr, #0
-    bmi .l287_33
+    bmi .l304_33
     add r7, lr, #1
     add r6, r9, #4
     add r2, r8, #4
     mov r1, #0
     mov lr, #0
-.l287_34:
+.l304_34:
     ldr r0, [r2]
     cmp r3, r4
-    blo .l287_35
+    blo .l304_35
     ldr r5, [r6]
     adds r5, lr, r5
     adc lr, r12, #0
     subs r0, r0, r5
     rsc r5, lr, #0
     lsr lr, r5, #31
-.l287_35:
+.l304_35:
     orr r1, r1, r0, lsl #1
     str r1, [r2], #4
     add r6, r6, #4
     subs r7, r7, #1
     lsr r1, r0, #31
-    bne .l287_34
+    bne .l304_34
     ldr r1, [sp, #44]
     ldr lr, [sp, #4]
     cmp r1, #0
-    bmi .l287_36
+    bmi .l304_36
     mov r10, #0
     cmp r3, r4
     add r0, r8, #4
     add r1, r1, #1
     movwhs r10, #1
-.l287_37:
+.l304_37:
     ldr r2, [r0], #4
     subs r1, r1, #1
     orr r10, r2, r10
-    bne .l287_37
+    bne .l304_37
     cmp r10, #0
     movwne r10, #1
-    b .l287_36
-.l287_33:
+    b .l304_36
+.l304_33:
     ldr lr, [sp, #4]
-.l287_36:
+.l304_36:
     ldr r1, [sp, #36]
     orrs r2, r1, r10
-    beq .l287_38
+    beq .l304_38
     movw r0, #8
     movt r0, #16256
     str r0, [sp, #56]
@@ -8418,35 +8706,35 @@ __lasm_round:
     vldr s2, [sp, #52]
     vmul.f32 s0, s0, s2
     vstr s0, [sp, #56]
-.l287_38:
+.l304_38:
     ldr r12, [sp, #100]
     ldr r3, [sp, #16]
     cmp r12, #0
-    beq .l287_39
+    beq .l304_39
     mov r0, #0
     movwgt r0, #1
     tst r0, r2
-    bne .l287_40
-    b .l287_41
-.l287_39:
+    bne .l304_40
+    b .l304_41
+.l304_39:
     cmp r1, #0
-    beq .l287_41
+    beq .l304_41
     cmp r10, #0
     ldrbeq r0, [r11]
     tsteq r0, #1
-    beq .l287_41
-.l287_40:
+    beq .l304_41
+.l304_40:
     mov r0, #0
-.l287_42:
+.l304_42:
     ldr r1, [r11, -r0, lsl #2]
     adds r1, r1, #1
     str r1, [r11, -r0, lsl #2]
-    bne .l287_41
+    bne .l304_41
     sub r1, r0, #1
     cmn r0, #3
     mov r0, r1
-    bne .l287_42
-.l287_41:
+    bne .l304_42
+.l304_41:
     mov r0, #0
     cmp r3, lr
     movwge r0, #1
@@ -8454,7 +8742,7 @@ __lasm_round:
     orrs r0, r0, r1
     movw r1, :lower16:__lasm_errno
     movt r1, :upper16:__lasm_errno
-    bne .l287_43
+    bne .l304_43
     mov r0, #34
     str r0, [r1]
     mov r0, #8388608
@@ -8464,7 +8752,7 @@ __lasm_round:
     vldr s2, [sp, #52]
     vmul.f32 s0, s0, s2
     vstr s0, [sp, #56]
-.l287_43:
+.l304_43:
     ldr r5, [sp, #8]
     mov r7, #1
     ldr r2, [r5]
@@ -8479,7 +8767,7 @@ __lasm_round:
     and r2, r7, r3, lsr r2
     add r2, r2, r0
     cmp r2, r6
-    ble .l287_44
+    ble .l304_44
     mov r2, #34
     mvn r0, #-2147483648
     str r2, [r1]
@@ -8491,11 +8779,11 @@ __lasm_round:
     vldr s2, [sp, #52]
     vmul.f32 s0, s0, s2
     vstr s0, [sp, #56]
-    bgt .l287_45
+    bgt .l304_45
     mov r1, #0
     mvn r2, #0
     mov r3, #0
-.l287_46:
+.l304_46:
     ldr r7, [r5]
     add r7, r3, r7
     sub r3, r3, #32
@@ -8506,15 +8794,15 @@ __lasm_round:
     movle r6, r1
     cmn r3, #128
     str r6, [r11], #4
-    bne .l287_46
-.l287_29:
+    bne .l304_46
+.l304_29:
     ldr r0, [r4]
-    b .l287_45
-.l287_44:
+    b .l304_45
+.l304_44:
     ldr r4, [sp]
     cmp r0, lr
     ldrlt r0, [r4]
-.l287_45:
+.l304_45:
     add sp, sp, #60
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 
@@ -8526,7 +8814,7 @@ __lasm_read:
     cmp r0, r1
     str r0, [r3, #28]
     str lr, [r3]
-    bhs .l288_0
+    bhs .l305_0
     ldrb r3, [r0]
     sub r3, r3, #45
     clz r3, r3
@@ -8536,78 +8824,78 @@ __lasm_read:
     cmp r3, #43
     cmpne r3, #45
     addeq r0, r0, #1
-    b .l288_1
-.l288_0:
+    b .l305_1
+.l305_0:
     str lr, [r12, #4]
-.l288_1:
-    movw r7, :lower16:.l288_2
+.l305_1:
+    movw r7, :lower16:.l305_2
     str r1, [sp, #40]
     subs r1, r1, r0
     mov r3, #0
     movlo r1, r3
     mov r6, #105
-    movt r7, :upper16:.l288_2
-.l288_3:
+    movt r7, :upper16:.l305_2
+.l305_3:
     cmp r1, r3
-    beq .l288_4
+    beq .l305_4
     ldrb r5, [r0, r3]
     sub r4, r5, #65
     cmp r4, #26
     addlo r5, r5, #32
     cmp r5, r6
-    bne .l288_5
+    bne .l305_5
     add r6, r7, r3
     add r3, r3, #1
     cmp r3, #8
     ldrb r6, [r6, #1]
-    bne .l288_3
+    bne .l305_3
     mov r1, #2
     str r1, [r12]
     mov r1, #8
-    b .l288_6
-.l288_4:
+    b .l305_6
+.l305_4:
     mov r3, r1
-.l288_5:
+.l305_5:
     cmp r3, #2
-    bls .l288_7
+    bls .l305_7
     mov r1, #2
     cmp r3, #8
     str r1, [r12]
     mov r1, #3
     moveq r1, #8
-.l288_6:
+.l305_6:
     add r0, r0, r1
-.l288_8:
+.l305_8:
     str r0, [r12, #28]
-.l288_9:
+.l305_9:
     add sp, sp, #860
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l288_7:
-    movw r7, :lower16:.l288_10
+.l305_7:
+    movw r7, :lower16:.l305_10
     mov r3, #0
     mov r6, #110
-    movt r7, :upper16:.l288_10
-.l288_11:
+    movt r7, :upper16:.l305_10
+.l305_11:
     cmp r1, r3
-    beq .l288_12
+    beq .l305_12
     ldrb r5, [r0, r3]
     sub r4, r5, #65
     cmp r4, #26
     addlo r5, r5, #32
     cmp r5, r6
-    bne .l288_13
+    bne .l305_13
     add r6, r7, r3
     add r3, r3, #1
     cmp r3, #3
     ldrb r6, [r6, #1]
-    bne .l288_11
-    b .l288_14
-.l288_13:
+    bne .l305_11
+    b .l305_14
+.l305_13:
     mov r1, r3
-.l288_12:
+.l305_12:
     cmp r1, #3
-    bne .l288_15
-.l288_14:
+    bne .l305_15
+.l305_14:
     mov r2, #3
     ldr r1, [sp, #40]
     str r2, [r12]
@@ -8617,35 +8905,35 @@ __lasm_read:
     str r2, [r12, #28]
     str r3, [r12, #12]
     str r3, [r12, #16]
-    bhs .l288_9
+    bhs .l305_9
     ldrb r2, [r2]
     cmp r2, #40
-    bne .l288_9
+    bne .l305_9
     ldr r1, [sp, #40]
     add r9, r0, #4
     cmp r9, r1
-    bhs .l288_9
+    bhs .l305_9
     ldr r1, [sp, #40]
     mov r7, #1
     mov r2, #3
     sub r3, r0, r1
     ldr r1, [sp, #40]
-.l288_16:
+.l305_16:
     add r11, r0, r2
     ldrb r6, [r11, #1]
     cmp r6, #95
-    beq .l288_17
+    beq .l305_17
     sub r4, r6, #48
     cmp r4, #10
-    blo .l288_17
+    blo .l305_17
     sub r4, r6, #65
     mov r5, r6
     cmp r4, #26
     addlo r5, r5, #32
     sub r5, r5, #97
     cmp r5, #25
-    bhi .l288_18
-.l288_17:
+    bhi .l305_18
+.l305_17:
     add r7, r11, #2
     add r2, r2, #1
     cmp r7, r1
@@ -8653,19 +8941,19 @@ __lasm_read:
     add r6, r3, r2
     movwlo r7, #1
     cmn r6, #1
-    bne .l288_16
-    b .l288_9
-.l288_15:
+    bne .l305_16
+    b .l305_9
+.l305_15:
     ldr r6, [sp, #40]
     mov r4, #0
     str r12, [sp, #16]
     cmp r0, r6
     str lr, [sp, #12]
     str r2, [sp, #20]
-    bhs .l288_19
+    bhs .l305_19
     ldrb r1, [r0]
     cmp r1, #48
-    bne .l288_19
+    bne .l305_19
     add r3, r0, #1
     mov r1, #0
     cmp r3, r6
@@ -8675,11 +8963,11 @@ __lasm_read:
     cmp r3, #26
     addlo r1, r1, #32
     cmp r1, #120
-    bne .l288_20
+    bne .l305_20
     add r3, r0, #2
     mov r1, #0
     cmp r3, r6
-    bhs .l288_21
+    bhs .l305_21
     ldrb r3, [r0, #2]
     mov r7, #2
     uxtb r3, r3
@@ -8687,12 +8975,12 @@ __lasm_read:
     movweq r7, #3
     add r3, r0, r7
     cmp r3, r6
-    bhs .l288_21
+    bhs .l305_21
     ldrb r1, [r3]
     sub r3, r1, #48
     cmp r3, #10
-    blo .l288_22
-.l288_21:
+    blo .l305_22
+.l305_21:
     sub r3, r1, #65
     cmp r3, #26
     mvn r3, #0
@@ -8700,16 +8988,16 @@ __lasm_read:
     sub r7, r1, #97
     cmp r7, #6
     sublo r3, r1, #87
-.l288_22:
+.l305_22:
     mov r2, #2
     bic r2, r2, r3, lsr #30
     add r0, r0, r2
     mvn r2, r3
     lsr r5, r2, #31
-    b .l288_20
-.l288_19:
+    b .l305_20
+.l305_19:
     mov r5, #0
-.l288_20:
+.l305_20:
     cmp r5, #0
     mov r2, #16
     movweq r2, #10
@@ -8730,72 +9018,72 @@ __lasm_read:
     str r5, [sp, #32]
     str r4, [sp, #448]
     str r3, [sp, #36]
-.l288_23:
+.l305_23:
     cmp r0, r6
-    bhs .l288_24
+    bhs .l305_24
     ldrb r3, [r0]
     cmp r11, #0
     mov r8, r11
     movwne r8, #1
     cmp r3, #46
     cmpeq r11, #0
-    beq .l288_25
+    beq .l305_25
     sub r5, r3, #48
     cmp r5, #10
-    bhs .l288_26
-    b .l288_27
-.l288_24:
+    bhs .l305_26
+    b .l305_27
+.l305_24:
     cmp r11, #0
     mov r8, r11
     movwne r8, #1
     mov r3, #0
-.l288_26:
+.l305_26:
     ldr r4, [sp, #32]
     cmp r4, #0
-    beq .l288_28
+    beq .l305_28
     sub r4, r3, #65
     cmp r4, #26
     addlo r3, r3, #32
     sub r4, r3, #97
     cmp r4, #5
-    bhi .l288_28
+    bhi .l305_28
     sub r5, r3, #87
-.l288_27:
+.l305_27:
     orrs r10, r5, lr
     add lr, lr, #1
     movne r10, lr
     cmp r10, #780
-    ble .l288_29
+    ble .l305_29
     ldr r3, [sp, #36]
     orr r3, r5, r3
     str r3, [sp, #36]
     eor r3, r8, #1
     add r1, r1, r3
-    b .l288_30
-.l288_29:
+    b .l305_30
+.l305_29:
     ldr r3, [sp, #28]
     sub r1, r1, r11
     mul r2, r2, r3
     mla r7, r7, r3, r5
     cmp r2, r9
-    bne .l288_31
+    bne .l305_31
     ldr r12, [sp, #448]
     mov r4, #0
     cmp r12, #1
-    blt .l288_32
+    blt .l305_32
     ldr r6, [sp, #24]
     mov r5, r12
-.l288_33:
+.l305_33:
     ldr r3, [r6]
     mov r2, r4
     subs r5, r5, #1
     umlal r7, r2, r3, r9
     str r7, [r6], #4
     mov r7, r2
-    bne .l288_33
+    bne .l305_33
     mov r7, r2
     ldr r6, [sp, #40]
-.l288_32:
+.l305_32:
     orrs r2, r7, r4
     mov lr, r10
     addne r3, r12, #1
@@ -8805,46 +9093,46 @@ __lasm_read:
     addne r3, r3, r12, lsl #2
     strne r7, [r3, #4]
     mov r7, #0
-.l288_30:
+.l305_30:
     mov r12, #1
-    b .l288_34
-.l288_31:
+    b .l305_34
+.l305_31:
     mov r12, #1
     mov lr, r10
-    b .l288_34
-.l288_25:
+    b .l305_34
+.l305_25:
     mov r11, #1
-.l288_34:
+.l305_34:
     add r0, r0, #1
-    b .l288_23
-.l288_28:
+    b .l305_23
+.l305_28:
     ldr r9, [sp, #20]
     cmp r12, #0
     ldr r11, [sp, #32]
-    beq .l288_9
+    beq .l305_9
     mov r10, r1
     cmp r2, #1
-    beq .l288_35
+    beq .l305_35
     ldr r12, [sp, #448]
     cmp r12, #1
-    blt .l288_36
+    blt .l305_36
     add r1, sp, #448
     mov r6, #0
     add r4, r1, #4
     mov r3, r12
-.l288_37:
+.l305_37:
     ldr r1, [r4]
     mov r5, r6
     subs r3, r3, #1
     umlal r7, r5, r1, r2
     str r7, [r4], #4
     mov r7, r5
-    bne .l288_37
+    bne .l305_37
     mov r7, r5
-    b .l288_38
-.l288_36:
+    b .l305_38
+.l305_36:
     mov r6, #0
-.l288_38:
+.l305_38:
     orrs r2, r7, r6
     ldr r6, [sp, #40]
     addne r1, r12, #1
@@ -8852,46 +9140,46 @@ __lasm_read:
     addne r1, sp, #448
     addne r1, r1, r12, lsl #2
     strne r7, [r1, #4]
-.l288_35:
+.l305_35:
     ldr r1, [sp, #36]
     cmp r1, #0
-    beq .l288_39
+    beq .l305_39
     ldr r12, [sp, #448]
     ldr r4, [sp, #16]
     cmp r12, #1
-    blt .l288_40
+    blt .l305_40
     add r1, sp, #448
     ldr r6, [sp, #28]
     add r3, r1, #4
     mov r8, #0
     mov r7, #1
     mov r2, r12
-.l288_41:
+.l305_41:
     ldr r1, [r3]
     mov r5, r8
     subs r2, r2, #1
     umlal r7, r5, r1, r6
     str r7, [r3], #4
     mov r7, r5
-    bne .l288_41
+    bne .l305_41
     ldr r6, [sp, #40]
     cmp r5, #0
-    bne .l288_42
-    b .l288_43
-.l288_39:
+    bne .l305_42
+    b .l305_43
+.l305_39:
     ldr r4, [sp, #16]
-    b .l288_44
-.l288_40:
+    b .l305_44
+.l305_40:
     mov r5, #1
-.l288_42:
+.l305_42:
     add r1, r12, #1
     str r1, [sp, #448]
     add r1, sp, #448
     add r1, r1, r12, lsl #2
     str r5, [r1, #4]
-.l288_43:
+.l305_43:
     sub r10, r10, #1
-.l288_44:
+.l305_44:
     str r0, [r4, #28]
     cmp r0, r6
     mov r3, #0
@@ -8904,67 +9192,67 @@ __lasm_read:
     cmp r11, #0
     movweq r1, #101
     cmp r3, r1
-    bne .l288_45
+    bne .l305_45
     add r7, r0, #1
     cmp r7, r6
-    bhs .l288_46
+    bhs .l305_46
     ldrb r3, [r7]
     cmp r3, #45
-    beq .l288_47
+    beq .l305_47
     cmp r3, #43
     mov r6, #0
-    bne .l288_48
-.l288_47:
+    bne .l305_48
+.l305_47:
     add r7, r0, #2
     sub r0, r3, #45
     clz r0, r0
     lsr r6, r0, #5
-    b .l288_48
-.l288_46:
+    b .l305_48
+.l305_46:
     mov r6, #0
-.l288_48:
+.l305_48:
     ldr r0, [sp, #40]
     cmp r7, r0
-    bhs .l288_49
+    bhs .l305_49
     ldrb r3, [r7]
     sub r12, r3, #58
     cmn r12, #10
-    blo .l288_50
+    blo .l305_50
     ldr r0, [sp, #40]
     mvn r1, r7
     add r5, r1, r0
     movw r0, #57600
     movt r0, #1525
-.l288_51:
+.l305_51:
     add r1, r2, r2, lsl #2
     cmp r2, r0
     add r1, r3, r1, lsl #1
     sublt r2, r1, #48
     cmp r5, #0
-    beq .l288_52
+    beq .l305_52
     add r7, r7, #1
     sub r5, r5, #1
     ldrb r3, [r7]
     sub r1, r3, #48
     cmp r1, #9
-    bls .l288_51
-.l288_50:
+    bls .l305_51
+.l305_50:
     cmn r12, #10
     strhs r7, [r4, #28]
-    b .l288_49
-.l288_18:
+    b .l305_49
+.l305_18:
     subs r1, r6, #41
     mvn r3, r7
     movwne r1, #1
     orr r1, r3, r1
     tst r1, #1
-    bne .l288_9
+    bne .l305_9
     mov r4, #10
     cmp r2, #4
-    blo .l288_53
+    blo .l305_53
     ldrb r1, [r9]
     cmp r1, #48
-    bne .l288_53
+    bne .l305_53
     mov r1, #0
     cmp r2, #4
     ldrbne r1, [r0, #5]
@@ -8980,32 +9268,32 @@ __lasm_read:
     add r9, r9, r0
     subeq r0, r2, r0
     cmpeq r0, #3
-    beq .l288_54
-.l288_53:
+    beq .l305_54
+.l305_53:
     add r0, r11, #1
     mov r10, #0
     cmp r9, r0
     mov r3, #0
     str r0, [sp, #40]
-    bhs .l288_55
+    bhs .l305_55
     mov r7, #0
     mov r5, #0
     mov r8, #0
-.l288_56:
+.l305_56:
     ldrb r0, [r9]
     sub r10, r0, #48
     cmp r10, #10
-    blo .l288_57
+    blo .l305_57
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #97
     cmp r1, #5
-    bhi .l288_54
+    bhi .l305_54
     sub r10, r0, #87
-.l288_57:
+.l305_57:
     cmp r10, r4
-    bhs .l288_54
+    bhs .l305_54
     mvn r0, r10
     mvn r1, #0
     mov r2, r4
@@ -9023,7 +9311,7 @@ __lasm_read:
     cmp r9, r0
     mov r5, r10
     mov r8, r3
-    blo .l288_56
+    blo .l305_56
     cmp r7, #0
     movwne r0, :lower16:__lasm_errno
     movne r1, #34
@@ -9031,19 +9319,19 @@ __lasm_read:
     mvnne r10, #0
     mvnne r3, #0
     strne r1, [r0]
-.l288_55:
+.l305_55:
     str r10, [r12, #12]
     str r3, [r12, #16]
-.l288_54:
+.l305_54:
     add r0, r11, #2
-    b .l288_8
-.l288_52:
+    b .l305_8
+.l305_52:
     ldr r7, [sp, #40]
     str r7, [r4, #28]
-.l288_49:
+.l305_49:
     cmp r6, #0
     rsbne r2, r2, #0
-.l288_45:
+.l305_45:
     mov r0, #1
     ldr r1, [sp, #448]
     str r0, [r4]
@@ -9056,7 +9344,7 @@ __lasm_read:
     str r7, [r4, #24]
     str r3, [r4, #8]
     str r7, [r4, #12]!
-    beq .l288_9
+    beq .l305_9
     cmp r11, #0
     str r0, [sp, #44]
     lslne r10, r10, #2
@@ -9071,12 +9359,12 @@ __lasm_read:
     bl __lasm_rounding
     mov r5, r0
     cmp r0, #0
-    beq .l288_58
+    beq .l305_58
     cmp r5, #3
-    bne .l288_59
+    bne .l305_59
     mvn r5, #0
-    b .l288_58
-.l288_59:
+    b .l305_58
+.l305_59:
     sub r0, r5, #1
     ldr r1, [sp, #12]
     clz r0, r0
@@ -9084,7 +9372,7 @@ __lasm_read:
     lsr r0, r0, #5
     teq r1, r0
     mvnne r5, #0
-.l288_58:
+.l305_58:
     ldr r1, [r9, #8]
     movw r0, #21846
     movt r0, #21845
@@ -9092,7 +9380,7 @@ __lasm_read:
     smmul r1, r1, r0
     add r1, r1, r1, lsr #31
     cmp r7, r1
-    ble .l288_60
+    ble .l305_60
     movw r0, :lower16:__lasm_errno
     mov r1, #34
     movt r0, :upper16:__lasm_errno
@@ -9106,11 +9394,11 @@ __lasm_read:
     vldr s2, [sp, #852]
     vmul.f32 s0, s0, s2
     vstr s0, [sp, #856]
-    bgt .l288_61
+    bgt .l305_61
     mov r0, #0
     mvn r1, #0
     mov r2, #0
-.l288_62:
+.l305_62:
     ldr r3, [r9]
     add r3, r2, r3
     sub r2, r2, #32
@@ -9121,16 +9409,16 @@ __lasm_read:
     movle r7, r0
     cmn r2, #128
     str r7, [r4], #4
-    bne .l288_62
+    bne .l305_62
     ldr r0, [r9, #8]
-    b .l288_61
-.l288_60:
+    b .l305_61
+.l305_60:
     ldr r1, [r9, #4]
     smmul r0, r1, r0
     add r0, r0, r0, lsr #31
     sub r0, r0, #20
     cmp r7, r0
-    bge .l288_63
+    bge .l305_63
     movw r0, :lower16:__lasm_errno
     mov r1, #34
     movt r0, :upper16:__lasm_errno
@@ -9147,12 +9435,12 @@ __lasm_read:
     vstr s0, [sp, #856]
     str r0, [r4]
     ldr r0, [r9, #4]
-    b .l288_61
-.l288_63:
+    b .l305_61
+.l305_63:
     cmp r11, #0
-    bne .l288_64
+    bne .l305_64
     cmp r6, #0
-    beq .l288_64
+    beq .l305_64
     add r1, sp, #448
     add r0, sp, #44
     movgt r0, r1
@@ -9160,7 +9448,7 @@ __lasm_read:
     mov r1, r6
     rsbmi r1, r6, #0
     bl __lasm_fives
-.l288_64:
+.l305_64:
     add r0, sp, #448
     add r1, sp, #44
     mov r2, r6
@@ -9168,13 +9456,13 @@ __lasm_read:
     strd r4, r5, [sp]
     bl __lasm_round
     mov r12, r8
-.l288_61:
+.l305_61:
     str r0, [r12, #8]
-    b .l288_9
+    b .l305_9
     .section .rodata
-.l288_2:
+.l305_2:
     .asciz "infinity"
-.l288_10:
+.l305_10:
     .asciz "nan"
     .balign 4
 
@@ -9184,11 +9472,11 @@ strtof:
     sub r6, r0, #1
     mov r4, r1
     mov r5, r0
-.l289_0:
+.l306_0:
     ldrb r0, [r6, #1]!
     bl isspace
     cmp r0, #0
-    bne .l289_0
+    bne .l306_0
     movw r2, :lower16:__lasm_formats
     mov r3, sp
     movt r2, :upper16:__lasm_formats
@@ -9197,48 +9485,48 @@ strtof:
     bl __lasm_read
     ldr r1, [sp]
     cmp r4, #0
-    beq .l289_1
+    beq .l306_1
     ldr r0, [sp, #28]
     cmp r1, #0
     moveq r0, r5
     str r0, [r4]
-.l289_1:
+.l306_1:
     movw r0, #0
     cmp r1, #1
     movt r0, #32640
-    bgt .l289_2
+    bgt .l306_2
     cmp r1, #0
-    beq .l289_3
+    beq .l306_3
     cmp r1, #1
-    bne .l289_4
+    bne .l306_4
     ldr r1, [sp, #8]
     cmn r1, #-2147483647
     ldrne r0, [sp, #12]
     addne r0, r0, r1, lsl #23
     addne r0, r0, #1056964608
-    b .l289_5
-.l289_2:
+    b .l306_5
+.l306_2:
     cmp r1, #2
-    beq .l289_5
+    beq .l306_5
     cmp r1, #3
-    bne .l289_4
+    bne .l306_4
     ldr r1, [sp, #12]
     bfc r1, #22, #10
     add r0, r0, r1
     add r0, r0, #4194304
-    b .l289_5
-.l289_4:
+    b .l306_5
+.l306_4:
     mov r0, #0
-.l289_5:
+.l306_5:
     ldr r1, [sp, #4]
     orr r0, r0, r1, lsl #31
-.l289_6:
+.l306_6:
     vmov s0, r0
     add sp, sp, #32
     pop {r4, r5, r6, pc}
-.l289_3:
+.l306_3:
     mov r0, #0
-    b .l289_6
+    b .l306_6
 
 strtof.soft:
     push {r4, r5, r6, lr}
@@ -9246,11 +9534,11 @@ strtof.soft:
     sub r6, r0, #1
     mov r4, r1
     mov r5, r0
-.l290_0:
+.l307_0:
     ldrb r0, [r6, #1]!
     bl isspace
     cmp r0, #0
-    bne .l290_0
+    bne .l307_0
     movw r2, :lower16:__lasm_formats
     mov r3, sp
     movt r2, :upper16:__lasm_formats
@@ -9259,47 +9547,47 @@ strtof.soft:
     bl __lasm_read
     ldr r1, [sp]
     cmp r4, #0
-    beq .l290_1
+    beq .l307_1
     ldr r0, [sp, #28]
     cmp r1, #0
     moveq r0, r5
     str r0, [r4]
-.l290_1:
+.l307_1:
     movw r0, #0
     cmp r1, #1
     movt r0, #32640
-    bgt .l290_2
+    bgt .l307_2
     cmp r1, #0
-    beq .l290_3
+    beq .l307_3
     cmp r1, #1
-    bne .l290_4
+    bne .l307_4
     ldr r1, [sp, #8]
     cmn r1, #-2147483647
     ldrne r0, [sp, #12]
     addne r0, r0, r1, lsl #23
     addne r0, r0, #1056964608
-    b .l290_5
-.l290_2:
+    b .l307_5
+.l307_2:
     cmp r1, #2
-    beq .l290_5
+    beq .l307_5
     cmp r1, #3
-    bne .l290_4
+    bne .l307_4
     ldr r1, [sp, #12]
     bfc r1, #22, #10
     add r0, r0, r1
     add r0, r0, #4194304
-    b .l290_5
-.l290_4:
+    b .l307_5
+.l307_4:
     mov r0, #0
-.l290_5:
+.l307_5:
     ldr r1, [sp, #4]
     orr r0, r0, r1, lsl #31
-.l290_6:
+.l307_6:
     add sp, sp, #32
     pop {r4, r5, r6, pc}
-.l290_3:
+.l307_3:
     mov r0, #0
-    b .l290_6
+    b .l307_6
 
 strtod:
     push {r4, r5, r6, lr}
@@ -9307,11 +9595,11 @@ strtod:
     sub r6, r0, #1
     mov r4, r1
     mov r5, r0
-.l291_0:
+.l308_0:
     ldrb r0, [r6, #1]!
     bl isspace
     cmp r0, #0
-    bne .l291_0
+    bne .l308_0
     movw r0, :lower16:__lasm_formats
     mov r3, sp
     movt r0, :upper16:__lasm_formats
@@ -9321,52 +9609,52 @@ strtod:
     bl __lasm_read
     ldr r2, [sp]
     cmp r4, #0
-    beq .l291_1
+    beq .l308_1
     ldr r0, [sp, #28]
     cmp r2, #0
     moveq r0, r5
     str r0, [r4]
-.l291_1:
+.l308_1:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
     cmp r2, #1
-    bgt .l291_2
+    bgt .l308_2
     cmp r2, #0
-    beq .l291_3
+    beq .l308_3
     cmp r2, #1
-    bne .l291_4
+    bne .l308_4
     ldr r2, [sp, #8]
     cmn r2, #-2147483647
-    beq .l291_5
+    beq .l308_5
     movw r3, #1022
     ldr r1, [sp, #16]
     add r2, r2, r3
     ldr r0, [sp, #12]
     add r1, r1, r2, lsl #20
-    b .l291_5
-.l291_2:
+    b .l308_5
+.l308_2:
     cmp r2, #2
-    beq .l291_5
+    beq .l308_5
     cmp r2, #3
-    bne .l291_4
+    bne .l308_4
     ldr r1, [sp, #16]
     movw r2, #4095
     ldr r0, [sp, #12]
     bfi r1, r2, #19, #13
-    b .l291_5
-.l291_4:
+    b .l308_5
+.l308_4:
     mov r1, #0
-.l291_5:
+.l308_5:
     ldr r2, [sp, #4]
     orr r1, r1, r2, lsl #31
     vmov d0, r0, r1
-.l291_6:
+.l308_6:
     add sp, sp, #32
     pop {r4, r5, r6, pc}
-.l291_3:
+.l308_3:
     vmov d0, r0, r0
-    b .l291_6
+    b .l308_6
 
 strtod.soft:
     push {r4, r5, r6, lr}
@@ -9374,11 +9662,11 @@ strtod.soft:
     sub r6, r0, #1
     mov r4, r1
     mov r5, r0
-.l292_0:
+.l309_0:
     ldrb r0, [r6, #1]!
     bl isspace
     cmp r0, #0
-    bne .l292_0
+    bne .l309_0
     movw r0, :lower16:__lasm_formats
     mov r3, sp
     movt r0, :upper16:__lasm_formats
@@ -9388,53 +9676,53 @@ strtod.soft:
     bl __lasm_read
     ldr r2, [sp]
     cmp r4, #0
-    beq .l292_1
+    beq .l309_1
     ldr r0, [sp, #28]
     cmp r2, #0
     moveq r0, r5
     str r0, [r4]
-.l292_1:
+.l309_1:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
     cmp r2, #1
-    bgt .l292_2
+    bgt .l309_2
     cmp r2, #0
-    beq .l292_3
+    beq .l309_3
     cmp r2, #1
-    bne .l292_4
+    bne .l309_4
     ldr r2, [sp, #8]
     cmn r2, #-2147483647
-    beq .l292_5
+    beq .l309_5
     movw r3, #1022
     ldr r1, [sp, #16]
     add r2, r2, r3
     ldr r0, [sp, #12]
     add r1, r1, r2, lsl #20
-    b .l292_5
-.l292_2:
+    b .l309_5
+.l309_2:
     cmp r2, #2
-    beq .l292_5
+    beq .l309_5
     cmp r2, #3
-    bne .l292_4
+    bne .l309_4
     ldr r1, [sp, #16]
     movw r2, #4095
     ldr r0, [sp, #12]
     bfi r1, r2, #19, #13
-    b .l292_5
-.l292_4:
+    b .l309_5
+.l309_4:
     mov r1, #0
-.l292_5:
+.l309_5:
     ldr r2, [sp, #4]
     orr r1, r1, r2, lsl #31
     vmov d16, r0, r1
-.l292_6:
+.l309_6:
     vmov r0, r1, d16
     add sp, sp, #32
     pop {r4, r5, r6, pc}
-.l292_3:
+.l309_3:
     vmov d16, r0, r0
-    b .l292_6
+    b .l309_6
 
 strtold:
     push {r4, r5, r6, lr}
@@ -9442,11 +9730,11 @@ strtold:
     sub r6, r0, #1
     mov r4, r1
     mov r5, r0
-.l293_0:
+.l310_0:
     ldrb r0, [r6, #1]!
     bl isspace
     cmp r0, #0
-    bne .l293_0
+    bne .l310_0
     movw r0, :lower16:__lasm_formats
     mov r3, sp
     movt r0, :upper16:__lasm_formats
@@ -9456,52 +9744,52 @@ strtold:
     bl __lasm_read
     ldr r2, [sp]
     cmp r4, #0
-    beq .l293_1
+    beq .l310_1
     ldr r0, [sp, #28]
     cmp r2, #0
     moveq r0, r5
     str r0, [r4]
-.l293_1:
+.l310_1:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
     cmp r2, #1
-    bgt .l293_2
+    bgt .l310_2
     cmp r2, #0
-    beq .l293_3
+    beq .l310_3
     cmp r2, #1
-    bne .l293_4
+    bne .l310_4
     ldr r2, [sp, #8]
     cmn r2, #-2147483647
-    beq .l293_5
+    beq .l310_5
     movw r3, #1022
     ldr r1, [sp, #16]
     add r2, r2, r3
     ldr r0, [sp, #12]
     add r1, r1, r2, lsl #20
-    b .l293_5
-.l293_2:
+    b .l310_5
+.l310_2:
     cmp r2, #2
-    beq .l293_5
+    beq .l310_5
     cmp r2, #3
-    bne .l293_4
+    bne .l310_4
     ldr r1, [sp, #16]
     movw r2, #4095
     ldr r0, [sp, #12]
     bfi r1, r2, #19, #13
-    b .l293_5
-.l293_4:
+    b .l310_5
+.l310_4:
     mov r1, #0
-.l293_5:
+.l310_5:
     ldr r2, [sp, #4]
     orr r1, r1, r2, lsl #31
     vmov d0, r0, r1
-.l293_6:
+.l310_6:
     add sp, sp, #32
     pop {r4, r5, r6, pc}
-.l293_3:
+.l310_3:
     vmov d0, r0, r0
-    b .l293_6
+    b .l310_6
 
 strtold.soft:
     push {r4, r5, r6, lr}
@@ -9509,11 +9797,11 @@ strtold.soft:
     sub r6, r0, #1
     mov r4, r1
     mov r5, r0
-.l294_0:
+.l311_0:
     ldrb r0, [r6, #1]!
     bl isspace
     cmp r0, #0
-    bne .l294_0
+    bne .l311_0
     movw r0, :lower16:__lasm_formats
     mov r3, sp
     movt r0, :upper16:__lasm_formats
@@ -9523,69 +9811,69 @@ strtold.soft:
     bl __lasm_read
     ldr r2, [sp]
     cmp r4, #0
-    beq .l294_1
+    beq .l311_1
     ldr r0, [sp, #28]
     cmp r2, #0
     moveq r0, r5
     str r0, [r4]
-.l294_1:
+.l311_1:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
     cmp r2, #1
-    bgt .l294_2
+    bgt .l311_2
     cmp r2, #0
-    beq .l294_3
+    beq .l311_3
     cmp r2, #1
-    bne .l294_4
+    bne .l311_4
     ldr r2, [sp, #8]
     cmn r2, #-2147483647
-    beq .l294_5
+    beq .l311_5
     movw r3, #1022
     ldr r1, [sp, #16]
     add r2, r2, r3
     ldr r0, [sp, #12]
     add r1, r1, r2, lsl #20
-    b .l294_5
-.l294_2:
+    b .l311_5
+.l311_2:
     cmp r2, #2
-    beq .l294_5
+    beq .l311_5
     cmp r2, #3
-    bne .l294_4
+    bne .l311_4
     ldr r1, [sp, #16]
     movw r2, #4095
     ldr r0, [sp, #12]
     bfi r1, r2, #19, #13
-    b .l294_5
-.l294_4:
+    b .l311_5
+.l311_4:
     mov r1, #0
-.l294_5:
+.l311_5:
     ldr r2, [sp, #4]
     orr r1, r1, r2, lsl #31
     vmov d16, r0, r1
-.l294_6:
+.l311_6:
     vmov r0, r1, d16
     add sp, sp, #32
     pop {r4, r5, r6, pc}
-.l294_3:
+.l311_3:
     vmov d16, r0, r0
-    b .l294_6
+    b .l311_6
 
 nanf:
     mov r1, #0
-.l295_0:
+.l312_0:
     ldrb r2, [r0, -r1]
     sub r1, r1, #1
     cmp r2, #0
-    bne .l295_0
+    bne .l312_0
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     mov r9, #10
     cmn r1, #1
-    beq .l295_1
+    beq .l312_1
     ldrb r2, [r0]
     mov r6, r0
     cmp r2, #48
-    bne .l295_2
+    bne .l312_2
     cmn r1, #2
     mov r2, #0
     ldrbne r2, [r0, #1]
@@ -9602,34 +9890,34 @@ nanf:
     add r6, r0, r3
     mvneq r2, r3
     cmpeq r2, r1
-    bne .l295_2
-    b .l295_3
-.l295_1:
+    bne .l312_2
+    b .l312_3
+.l312_1:
     mov r6, r0
-.l295_2:
+.l312_2:
     mvn r1, r1
     add r8, r1, r0
     mov r5, #0
     cmp r6, r8
-    bhs .l295_3
+    bhs .l312_3
     mov r10, #0
     mov r4, #0
     mov r7, #0
-.l295_4:
+.l312_4:
     ldrb r0, [r6]
     sub r5, r0, #48
     cmp r5, #10
-    blo .l295_5
+    blo .l312_5
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #97
     cmp r1, #5
-    bhi .l295_6
+    bhi .l312_6
     sub r5, r0, #87
-.l295_5:
+.l312_5:
     cmp r5, r9
-    bhs .l295_6
+    bhs .l312_6
     mvn r0, r5
     mvn r1, #0
     mov r2, r9
@@ -9644,17 +9932,17 @@ nanf:
     cmp r6, r8
     mov r4, r5
     mov r7, r2
-    blo .l295_4
+    blo .l312_4
     cmp r10, #0
     movwne r0, :lower16:__lasm_errno
     mvnne r5, #0
     movtne r0, :upper16:__lasm_errno
     movne r1, #34
     strne r1, [r0]
-    b .l295_3
-.l295_6:
+    b .l312_3
+.l312_6:
     mov r5, #0
-.l295_3:
+.l312_3:
     movw r0, #511
     bfi r5, r0, #22, #10
     vmov s0, r5
@@ -9662,19 +9950,19 @@ nanf:
 
 nanf.soft:
     mov r1, #0
-.l296_0:
+.l313_0:
     ldrb r2, [r0, -r1]
     sub r1, r1, #1
     cmp r2, #0
-    bne .l296_0
+    bne .l313_0
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     mov r9, #10
     cmn r1, #1
-    beq .l296_1
+    beq .l313_1
     ldrb r2, [r0]
     mov r6, r0
     cmp r2, #48
-    bne .l296_2
+    bne .l313_2
     cmn r1, #2
     mov r2, #0
     ldrbne r2, [r0, #1]
@@ -9691,34 +9979,34 @@ nanf.soft:
     add r6, r0, r3
     mvneq r2, r3
     cmpeq r2, r1
-    bne .l296_2
-    b .l296_3
-.l296_1:
+    bne .l313_2
+    b .l313_3
+.l313_1:
     mov r6, r0
-.l296_2:
+.l313_2:
     mvn r1, r1
     add r8, r1, r0
     mov r5, #0
     cmp r6, r8
-    bhs .l296_3
+    bhs .l313_3
     mov r10, #0
     mov r4, #0
     mov r7, #0
-.l296_4:
+.l313_4:
     ldrb r0, [r6]
     sub r5, r0, #48
     cmp r5, #10
-    blo .l296_5
+    blo .l313_5
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #97
     cmp r1, #5
-    bhi .l296_6
+    bhi .l313_6
     sub r5, r0, #87
-.l296_5:
+.l313_5:
     cmp r5, r9
-    bhs .l296_6
+    bhs .l313_6
     mvn r0, r5
     mvn r1, #0
     mov r2, r9
@@ -9733,17 +10021,17 @@ nanf.soft:
     cmp r6, r8
     mov r4, r5
     mov r7, r2
-    blo .l296_4
+    blo .l313_4
     cmp r10, #0
     movwne r0, :lower16:__lasm_errno
     mvnne r5, #0
     movtne r0, :upper16:__lasm_errno
     movne r1, #34
     strne r1, [r0]
-    b .l296_3
-.l296_6:
+    b .l313_3
+.l313_6:
     mov r5, #0
-.l296_3:
+.l313_3:
     movw r0, #511
     bfi r5, r0, #22, #10
     mov r0, r5
@@ -9751,19 +10039,19 @@ nanf.soft:
 
 nan:
     mov r1, #0
-.l297_0:
+.l314_0:
     ldrb r2, [r0, -r1]
     sub r1, r1, #1
     cmp r2, #0
-    bne .l297_0
+    bne .l314_0
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     mov r9, #10
     cmn r1, #1
-    beq .l297_1
+    beq .l314_1
     ldrb r2, [r0]
     mov r6, r0
     cmp r2, #48
-    bne .l297_2
+    bne .l314_2
     cmn r1, #2
     mov r2, #0
     ldrbne r2, [r0, #1]
@@ -9778,39 +10066,39 @@ nan:
     add r6, r0, r3
     movweq r9, #16
     cmp r2, #120
-    bne .l297_2
+    bne .l314_2
     mvn r2, r3
     cmp r2, r1
     mov r2, #0
-    beq .l297_3
-    b .l297_2
-.l297_1:
+    beq .l314_3
+    b .l314_2
+.l314_1:
     mov r6, r0
-.l297_2:
+.l314_2:
     mvn r1, r1
     add r8, r1, r0
     mov r5, #0
     cmp r6, r8
     mov r2, #0
-    bhs .l297_3
+    bhs .l314_3
     mov r10, #0
     mov r4, #0
     mov r7, #0
-.l297_4:
+.l314_4:
     ldrb r0, [r6]
     sub r5, r0, #48
     cmp r5, #10
-    blo .l297_5
+    blo .l314_5
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #97
     cmp r1, #5
-    bhi .l297_6
+    bhi .l314_6
     sub r5, r0, #87
-.l297_5:
+.l314_5:
     cmp r5, r9
-    bhs .l297_6
+    bhs .l314_6
     mvn r0, r5
     mvn r1, #0
     mov r2, r9
@@ -9825,7 +10113,7 @@ nan:
     cmp r6, r8
     mov r4, r5
     mov r7, r2
-    blo .l297_4
+    blo .l314_4
     cmp r10, #0
     movwne r0, :lower16:__lasm_errno
     movne r1, #34
@@ -9833,11 +10121,11 @@ nan:
     mvnne r5, #0
     mvnne r2, #0
     strne r1, [r0]
-    b .l297_3
-.l297_6:
+    b .l314_3
+.l314_6:
     mov r5, #0
     mov r2, #0
-.l297_3:
+.l314_3:
     movw r0, #4095
     bfi r2, r0, #19, #13
     vmov d0, r5, r2
@@ -9845,19 +10133,19 @@ nan:
 
 nan.soft:
     mov r2, #0
-.l298_0:
+.l315_0:
     ldrb r1, [r0, -r2]
     sub r2, r2, #1
     cmp r1, #0
-    bne .l298_0
+    bne .l315_0
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     mov r9, #10
     cmn r2, #1
-    beq .l298_1
+    beq .l315_1
     ldrb r1, [r0]
     mov r6, r0
     cmp r1, #48
-    bne .l298_2
+    bne .l315_2
     cmn r2, #2
     mov r1, #0
     ldrbne r1, [r0, #1]
@@ -9872,39 +10160,39 @@ nan.soft:
     add r6, r0, r3
     movweq r9, #16
     cmp r1, #120
-    bne .l298_2
+    bne .l315_2
     mvn r1, r3
     cmp r1, r2
     mov r1, #0
-    beq .l298_3
-    b .l298_2
-.l298_1:
+    beq .l315_3
+    b .l315_2
+.l315_1:
     mov r6, r0
-.l298_2:
+.l315_2:
     mvn r1, r2
     add r8, r1, r0
     mov r5, #0
     cmp r6, r8
     mov r1, #0
-    bhs .l298_3
+    bhs .l315_3
     mov r10, #0
     mov r4, #0
     mov r7, #0
-.l298_4:
+.l315_4:
     ldrb r0, [r6]
     sub r5, r0, #48
     cmp r5, #10
-    blo .l298_5
+    blo .l315_5
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #97
     cmp r1, #5
-    bhi .l298_6
+    bhi .l315_6
     sub r5, r0, #87
-.l298_5:
+.l315_5:
     cmp r5, r9
-    bhs .l298_6
+    bhs .l315_6
     mvn r0, r5
     mvn r1, #0
     mov r2, r9
@@ -9920,7 +10208,7 @@ nan.soft:
     cmp r6, r8
     mov r4, r5
     mov r7, r1
-    blo .l298_4
+    blo .l315_4
     cmp r10, #0
     movwne r0, :lower16:__lasm_errno
     movne r1, #34
@@ -9928,11 +10216,11 @@ nan.soft:
     mvnne r5, #0
     strne r1, [r0]
     mvnne r1, #0
-    b .l298_3
-.l298_6:
+    b .l315_3
+.l315_6:
     mov r5, #0
     mov r1, #0
-.l298_3:
+.l315_3:
     movw r0, #4095
     bfi r1, r0, #19, #13
     mov r0, r5
@@ -9940,19 +10228,19 @@ nan.soft:
 
 nanl:
     mov r1, #0
-.l299_0:
+.l316_0:
     ldrb r2, [r0, -r1]
     sub r1, r1, #1
     cmp r2, #0
-    bne .l299_0
+    bne .l316_0
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     mov r9, #10
     cmn r1, #1
-    beq .l299_1
+    beq .l316_1
     ldrb r2, [r0]
     mov r6, r0
     cmp r2, #48
-    bne .l299_2
+    bne .l316_2
     cmn r1, #2
     mov r2, #0
     ldrbne r2, [r0, #1]
@@ -9967,39 +10255,39 @@ nanl:
     add r6, r0, r3
     movweq r9, #16
     cmp r2, #120
-    bne .l299_2
+    bne .l316_2
     mvn r2, r3
     cmp r2, r1
     mov r2, #0
-    beq .l299_3
-    b .l299_2
-.l299_1:
+    beq .l316_3
+    b .l316_2
+.l316_1:
     mov r6, r0
-.l299_2:
+.l316_2:
     mvn r1, r1
     add r8, r1, r0
     mov r5, #0
     cmp r6, r8
     mov r2, #0
-    bhs .l299_3
+    bhs .l316_3
     mov r10, #0
     mov r4, #0
     mov r7, #0
-.l299_4:
+.l316_4:
     ldrb r0, [r6]
     sub r5, r0, #48
     cmp r5, #10
-    blo .l299_5
+    blo .l316_5
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #97
     cmp r1, #5
-    bhi .l299_6
+    bhi .l316_6
     sub r5, r0, #87
-.l299_5:
+.l316_5:
     cmp r5, r9
-    bhs .l299_6
+    bhs .l316_6
     mvn r0, r5
     mvn r1, #0
     mov r2, r9
@@ -10014,7 +10302,7 @@ nanl:
     cmp r6, r8
     mov r4, r5
     mov r7, r2
-    blo .l299_4
+    blo .l316_4
     cmp r10, #0
     movwne r0, :lower16:__lasm_errno
     movne r1, #34
@@ -10022,11 +10310,11 @@ nanl:
     mvnne r5, #0
     mvnne r2, #0
     strne r1, [r0]
-    b .l299_3
-.l299_6:
+    b .l316_3
+.l316_6:
     mov r5, #0
     mov r2, #0
-.l299_3:
+.l316_3:
     movw r0, #4095
     bfi r2, r0, #19, #13
     vmov d0, r5, r2
@@ -10034,19 +10322,19 @@ nanl:
 
 nanl.soft:
     mov r2, #0
-.l300_0:
+.l317_0:
     ldrb r1, [r0, -r2]
     sub r2, r2, #1
     cmp r1, #0
-    bne .l300_0
+    bne .l317_0
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     mov r9, #10
     cmn r2, #1
-    beq .l300_1
+    beq .l317_1
     ldrb r1, [r0]
     mov r6, r0
     cmp r1, #48
-    bne .l300_2
+    bne .l317_2
     cmn r2, #2
     mov r1, #0
     ldrbne r1, [r0, #1]
@@ -10061,39 +10349,39 @@ nanl.soft:
     add r6, r0, r3
     movweq r9, #16
     cmp r1, #120
-    bne .l300_2
+    bne .l317_2
     mvn r1, r3
     cmp r1, r2
     mov r1, #0
-    beq .l300_3
-    b .l300_2
-.l300_1:
+    beq .l317_3
+    b .l317_2
+.l317_1:
     mov r6, r0
-.l300_2:
+.l317_2:
     mvn r1, r2
     add r8, r1, r0
     mov r5, #0
     cmp r6, r8
     mov r1, #0
-    bhs .l300_3
+    bhs .l317_3
     mov r10, #0
     mov r4, #0
     mov r7, #0
-.l300_4:
+.l317_4:
     ldrb r0, [r6]
     sub r5, r0, #48
     cmp r5, #10
-    blo .l300_5
+    blo .l317_5
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #97
     cmp r1, #5
-    bhi .l300_6
+    bhi .l317_6
     sub r5, r0, #87
-.l300_5:
+.l317_5:
     cmp r5, r9
-    bhs .l300_6
+    bhs .l317_6
     mvn r0, r5
     mvn r1, #0
     mov r2, r9
@@ -10109,7 +10397,7 @@ nanl.soft:
     cmp r6, r8
     mov r4, r5
     mov r7, r1
-    blo .l300_4
+    blo .l317_4
     cmp r10, #0
     movwne r0, :lower16:__lasm_errno
     movne r1, #34
@@ -10117,11 +10405,11 @@ nanl.soft:
     mvnne r5, #0
     strne r1, [r0]
     mvnne r1, #0
-    b .l300_3
-.l300_6:
+    b .l317_3
+.l317_6:
     mov r5, #0
     mov r1, #0
-.l300_3:
+.l317_3:
     movw r0, #4095
     bfi r1, r0, #19, #13
     mov r0, r5
@@ -10139,106 +10427,106 @@ __lasm_float_text:
     mov r8, #101
     mov r7, #0
     cmp r1, #0
-    beq .l302_0
+    beq .l319_0
     mov r9, r1
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_1
+    beq .l319_1
     ldr r0, [r4, #4]
     ldr r3, [r4, #8]
     cmp r0, r3
-    bhs .l302_2
+    bhs .l319_2
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_3
-.l302_1:
+    b .l319_3
+.l319_1:
     ldrd r0, r1, [r4]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    bne .l302_3
-    b .l302_4
-.l302_2:
+    bne .l319_3
+    b .l319_4
+.l319_2:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bmi .l302_4
-.l302_3:
+    bmi .l319_4
+.l319_3:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     cmp r0, #45
     cmpne r0, #43
-    bne .l302_5
+    bne .l319_5
     ldr r0, [r4, #4]
     subs r9, r9, #1
     add r0, r0, #1
     str r0, [r4, #4]
-    beq .l302_0
+    beq .l319_0
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_6
+    beq .l319_6
     ldr r2, [r4, #8]
     cmp r0, r2
-    bhs .l302_7
+    bhs .l319_7
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_8
-.l302_0:
+    b .l319_8
+.l319_0:
     mov r5, #0
-    b .l302_9
-.l302_6:
+    b .l319_9
+.l319_6:
     ldr r1, [r4]
     ldrb r0, [r1, r0]
     cmp r0, #0
-    bne .l302_8
-    b .l302_4
-.l302_7:
+    bne .l319_8
+    b .l319_4
+.l319_7:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bmi .l302_4
-.l302_8:
+    bmi .l319_4
+.l319_8:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
-.l302_5:
+.l319_5:
     cmp r0, #48
-    beq .l302_10
+    beq .l319_10
     cmp r0, #110
-    beq .l302_11
+    beq .l319_11
     cmp r0, #105
-    bne .l302_4
-    movw r5, :lower16:.l302_12
+    bne .l319_4
+    movw r5, :lower16:.l319_12
     sub r10, r9, #3
     mov r6, #0
     mov r7, #105
-    movt r5, :upper16:.l302_12
-.l302_13:
+    movt r5, :upper16:.l319_12
+.l319_13:
     cmp r9, r6
     mov r0, #0
-    beq .l302_14
+    beq .l319_14
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_15
+    beq .l319_15
     ldr r0, [r4, #4]
     ldr r3, [r4, #8]
     cmp r0, r3
-    bhs .l302_16
+    bhs .l319_16
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_14
-.l302_15:
+    b .l319_14
+.l319_15:
     ldrd r0, r1, [r4]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    beq .l302_17
-.l302_14:
+    beq .l319_17
+.l319_14:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
-.l302_18:
+.l319_18:
     cmp r0, r7
-    bne .l302_19
+    bne .l319_19
     ldr r0, [r4, #4]
     add r1, r0, #1
     add r0, r5, r6
@@ -10246,54 +10534,54 @@ __lasm_float_text:
     add r6, r6, #1
     ldrb r7, [r0, #1]
     cmp r6, #3
-    bne .l302_13
-    b .l302_20
-.l302_16:
+    bne .l319_13
+    b .l319_20
+.l319_16:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bpl .l302_14
-.l302_17:
+    bpl .l319_14
+.l319_17:
     mov r0, #0
-    b .l302_18
-.l302_4:
+    b .l319_18
+.l319_4:
     mov r5, r9
-.l302_9:
+.l319_9:
     mov r6, #0
-    b .l302_21
-.l302_11:
-    movw r10, :lower16:.l302_22
+    b .l319_21
+.l319_11:
+    movw r10, :lower16:.l319_22
     sub r8, r9, #3
     mov r5, #110
     mov r7, #0
-    movt r10, :upper16:.l302_22
+    movt r10, :upper16:.l319_22
     mov r6, #0
-.l302_23:
+.l319_23:
     adds r11, r9, r7
     mov r0, #0
-    beq .l302_24
+    beq .l319_24
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_25
+    beq .l319_25
     ldr r0, [r4, #4]
     ldr r3, [r4, #8]
     cmp r0, r3
-    bhs .l302_26
+    bhs .l319_26
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_24
-.l302_25:
+    b .l319_24
+.l319_25:
     ldrd r0, r1, [r4]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    beq .l302_27
-.l302_24:
+    beq .l319_27
+.l319_24:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
-.l302_28:
+.l319_28:
     cmp r0, r5
-    bne .l302_29
+    bne .l319_29
     sub r1, r10, r7
     ldr r0, [r4, #4]
     sub r7, r7, #1
@@ -10303,233 +10591,233 @@ __lasm_float_text:
     cmn r7, #3
     clz r0, r5
     lsr r6, r0, #5
-    bne .l302_23
-    b .l302_30
-.l302_26:
+    bne .l319_23
+    b .l319_30
+.l319_26:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bpl .l302_24
-.l302_27:
+    bpl .l319_24
+.l319_27:
     mov r0, #0
-    b .l302_28
-.l302_10:
+    b .l319_28
+.l319_10:
     ldr r0, [r4, #4]
     subs r5, r9, #1
     add r0, r0, #1
     str r0, [r4, #4]
-    beq .l302_31
+    beq .l319_31
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_32
+    beq .l319_32
     ldr r2, [r4, #8]
     cmp r0, r2
-    bhs .l302_33
+    bhs .l319_33
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_34
-.l302_30:
+    b .l319_34
+.l319_30:
     mov r11, r8
-.l302_29:
+.l319_29:
     mvn r0, #0
     subs r0, r11, r0
     movwne r0, #1
     and r6, r6, r0
-    b .l302_35
-.l302_20:
+    b .l319_35
+.l319_20:
     mov r0, #0
     cmp r9, #2
-    beq .l302_19
+    beq .l319_19
     cmp r9, #3
-    beq .l302_36
+    beq .l319_36
     ldr r2, [r4, #20]
     cmp r2, #0
-    beq .l302_37
+    beq .l319_37
     ldr r0, [r4, #8]
     cmp r1, r0
-    bhs .l302_38
+    bhs .l319_38
     ldr r0, [r4]
     ldrb r0, [r0, r1]
-    b .l302_36
-.l302_19:
+    b .l319_36
+.l319_19:
     mov r6, #0
-    b .l302_35
-.l302_31:
+    b .l319_35
+.l319_31:
     mov r0, #0
-    b .l302_34
-.l302_32:
+    b .l319_34
+.l319_32:
     ldr r1, [r4]
     ldrb r0, [r1, r0]
     cmp r0, #0
-    beq .l302_39
-.l302_34:
+    beq .l319_39
+.l319_34:
     sub r1, r0, #65
     mov r10, #1
     cmp r1, #26
     mov r6, #1
     addlo r0, r0, #32
     cmp r0, #120
-    bne .l302_21
+    bne .l319_21
     ldr r0, [r4, #4]
     sub r5, r9, #2
     mov r10, #0
     mov r8, #112
     add r0, r0, #1
     str r0, [r4, #4]
-    b .l302_9
-.l302_33:
+    b .l319_9
+.l319_33:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bpl .l302_34
-.l302_39:
+    bpl .l319_34
+.l319_39:
     mov r10, #1
     mov r6, #1
-    b .l302_21
-.l302_40:
+    b .l319_21
+.l319_40:
     mov r7, #1
-.l302_41:
+.l319_41:
     ldr r0, [r4, #4]
     add r0, r0, #1
     str r0, [r4, #4]
-.l302_21:
+.l319_21:
     sub r5, r5, #1
     cmn r5, #1
-    beq .l302_42
+    beq .l319_42
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_43
+    beq .l319_43
     ldr r0, [r4, #4]
     ldr r3, [r4, #8]
     cmp r0, r3
-    bhs .l302_44
+    bhs .l319_44
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_45
-.l302_42:
+    b .l319_45
+.l319_42:
     mov r0, #0
-    b .l302_45
-.l302_43:
+    b .l319_45
+.l319_43:
     ldrd r0, r1, [r4]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    beq .l302_46
-.l302_45:
+    beq .l319_46
+.l319_45:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #48
     cmp r1, #10
-    bhs .l302_47
-    b .l302_48
-.l302_44:
+    bhs .l319_47
+    b .l319_48
+.l319_44:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bpl .l302_45
-.l302_46:
+    bpl .l319_45
+.l319_46:
     mov r0, #0
-.l302_47:
+.l319_47:
     cmp r10, #0
-    bne .l302_49
+    bne .l319_49
     sub r1, r0, #65
     cmp r1, #26
     mov r1, r0
     addlo r1, r1, #32
     sub r1, r1, #97
     cmp r1, #6
-    bhs .l302_49
-.l302_48:
+    bhs .l319_49
+.l319_48:
     mov r6, #1
-    b .l302_41
-.l302_49:
+    b .l319_41
+.l319_49:
     cmp r0, #46
     cmpeq r7, #0
-    beq .l302_40
+    beq .l319_40
     cmp r6, #0
-    beq .l302_35
+    beq .l319_35
     cmp r0, r8
-    bne .l302_35
+    bne .l319_35
     ldr r0, [r4, #4]
     cmp r5, #0
     add r0, r0, #1
     str r0, [r4, #4]
-    beq .l302_50
+    beq .l319_50
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_51
+    beq .l319_51
     ldr r2, [r4, #8]
     cmp r0, r2
-    bhs .l302_52
+    bhs .l319_52
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_53
-.l302_50:
+    b .l319_53
+.l319_50:
     mov r5, #0
-    b .l302_54
-.l302_51:
+    b .l319_54
+.l319_51:
     ldr r1, [r4]
     ldrb r0, [r1, r0]
     cmp r0, #0
-    bne .l302_53
-    b .l302_54
-.l302_52:
+    bne .l319_53
+    b .l319_54
+.l319_52:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bmi .l302_54
-.l302_53:
+    bmi .l319_54
+.l319_53:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     cmp r0, #43
     cmpne r0, #45
-    beq .l302_55
-    b .l302_54
-.l302_37:
+    beq .l319_55
+    b .l319_54
+.l319_37:
     ldr r0, [r4]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    beq .l302_56
-.l302_36:
+    beq .l319_56
+.l319_36:
     sub r1, r0, #65
     mov r6, #1
     cmp r1, #26
     addlo r0, r0, #32
     cmp r0, #105
-    bne .l302_35
+    bne .l319_35
     sub r8, r9, #8
-    movw r9, :lower16:.l302_57
+    movw r9, :lower16:.l319_57
     mov r5, #105
     mov r6, #0
-    movt r9, :upper16:.l302_57
+    movt r9, :upper16:.l319_57
     mov r7, #0
-.l302_58:
+.l319_58:
     adds r11, r10, r6
     mov r0, #0
-    beq .l302_59
+    beq .l319_59
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_60
+    beq .l319_60
     ldr r0, [r4, #4]
     ldr r3, [r4, #8]
     cmp r0, r3
-    bhs .l302_61
+    bhs .l319_61
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_59
-.l302_60:
+    b .l319_59
+.l319_60:
     ldrd r0, r1, [r4]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    beq .l302_62
-.l302_59:
+    beq .l319_62
+.l319_59:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
-.l302_63:
+.l319_63:
     cmp r0, r5
-    bne .l302_64
+    bne .l319_64
     sub r1, r9, r6
     ldr r0, [r4, #4]
     sub r6, r6, #1
@@ -10539,81 +10827,81 @@ __lasm_float_text:
     cmn r6, #5
     clz r0, r5
     lsr r7, r0, #5
-    bne .l302_58
-    b .l302_65
-.l302_61:
+    bne .l319_58
+    b .l319_65
+.l319_61:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bpl .l302_59
-.l302_62:
+    bpl .l319_59
+.l319_62:
     mov r0, #0
-    b .l302_63
-.l302_65:
+    b .l319_63
+.l319_65:
     mov r11, r8
-.l302_64:
+.l319_64:
     mvn r0, #0
     subs r0, r11, r0
     movwne r0, #1
     and r6, r7, r0
-    b .l302_35
-.l302_38:
+    b .l319_35
+.l319_38:
     mov r0, r4
     blx r2
     cmp r0, #0
-    bpl .l302_36
-.l302_56:
+    bpl .l319_36
+.l319_56:
     mov r6, #1
-.l302_35:
+.l319_35:
     mov r0, r6
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l302_55:
+.l319_55:
     ldr r0, [r4, #4]
     sub r5, r5, #1
     add r0, r0, #1
     str r0, [r4, #4]
-.l302_54:
+.l319_54:
     cmp r5, #0
-    beq .l302_66
+    beq .l319_66
     ldr r1, [r4, #20]
     cmp r1, #0
-    beq .l302_67
+    beq .l319_67
     ldr r0, [r4, #4]
     ldr r3, [r4, #8]
     cmp r0, r3
-    bhs .l302_68
+    bhs .l319_68
     ldr r1, [r4]
     ldrb r0, [r1, r0]
-    b .l302_69
-.l302_66:
+    b .l319_69
+.l319_66:
     mov r0, #0
-    b .l302_69
-.l302_67:
+    b .l319_69
+.l319_67:
     ldrd r0, r1, [r4]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    bne .l302_69
-    b .l302_35
-.l302_68:
+    bne .l319_69
+    b .l319_35
+.l319_68:
     mov r0, r4
     blx r1
     cmp r0, #0
-    bmi .l302_35
-.l302_69:
+    bmi .l319_35
+.l319_69:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r0, r0, #48
     cmp r0, #9
-    bls .l302_55
-    b .l302_35
+    bls .l319_55
+    b .l319_35
     .section .rodata
-.l302_12:
+.l319_12:
     .asciz "inf"
-.l302_22:
+.l319_22:
     .asciz "nan"
-.l302_57:
+.l319_57:
     .asciz "inity"
     .balign 4
 
@@ -10625,45 +10913,45 @@ __lasm_scan:
     str r3, [sp, #8]
     cmp r0, #0
     str r2, [sp, #12]
-    beq .l303_0
+    beq .l320_0
     mov r8, r1
     mov r9, #0
-.l303_1:
+.l320_1:
     bl isspace
     cmp r0, #0
-    beq .l303_2
-.l303_3:
+    beq .l320_2
+.l320_3:
     ldr r1, [r6, #20]
     cmp r1, #0
-    beq .l303_4
+    beq .l320_4
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_5
+    bhs .l320_5
     ldr r1, [r6]
     ldrb r0, [r1, r0]
-    b .l303_6
-.l303_4:
+    b .l320_6
+.l320_4:
     ldrd r0, r1, [r6]
     ldrb r0, [r0, r1]
     cmp r0, #0
     mvneq r0, #0
-    b .l303_6
-.l303_5:
+    b .l320_6
+.l320_5:
     mov r0, r6
     blx r1
-.l303_6:
+.l320_6:
     bl isspace
     cmp r0, #0
-    beq .l303_7
+    beq .l320_7
     ldr r0, [r6, #4]
     add r0, r0, #1
     str r0, [r6, #4]
-    b .l303_3
-.l303_2:
+    b .l320_3
+.l320_2:
     ldrb r1, [r8]
     cmp r1, #37
-    bne .l303_8
+    bne .l320_8
     mov r1, r8
     mov r4, #0
     ldrb r0, [r1, #1]!
@@ -10675,11 +10963,11 @@ __lasm_scan:
     ldrb r0, [r1, r2]!
     sub r3, r0, #48
     cmp r3, #9
-    bhi .l303_9
+    bhi .l320_9
     add r1, r8, r2
     mov r5, #0
     add r1, r1, #2
-.l303_10:
+.l320_10:
     add r2, r5, r5, lsl #2
     ldrb r9, [r1], #1
     add r0, r0, r2, lsl #1
@@ -10687,79 +10975,79 @@ __lasm_scan:
     sub r0, r9, #48
     cmp r0, #10
     mov r0, r9
-    blo .l303_10
+    blo .l320_10
     sub r1, r1, #1
-    b .l303_11
-.l303_8:
+    b .l320_11
+.l320_8:
     ldr r2, [r6, #20]
     cmp r2, #0
-    beq .l303_12
+    beq .l320_12
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_13
+    bhs .l320_13
     ldr r2, [r6]
     ldrb r0, [r2, r0]
-    b .l303_14
-.l303_9:
+    b .l320_14
+.l320_9:
     mov r5, #0
     mov r9, r0
-.l303_11:
+.l320_11:
     add r10, r1, #2
     add r11, r1, #1
     mov r7, #4
-.l303_15:
+.l320_15:
     cmp r9, #109
-    bgt .l303_16
+    bgt .l320_16
     cmp r9, #105
-    bgt .l303_17
+    bgt .l320_17
     cmp r9, #76
-    beq .l303_18
+    beq .l320_18
     cmp r9, #104
-    bne .l303_19
+    bne .l320_19
     add r0, r7, r7, lsr #31
     asr r7, r0, #1
-    b .l303_20
-.l303_16:
+    b .l320_20
+.l320_16:
     cmp r9, #115
-    ble .l303_21
+    ble .l320_21
     cmp r9, #116
     cmpne r9, #122
-    bne .l303_19
+    bne .l320_19
     mov r7, #4
-    b .l303_20
-.l303_17:
+    b .l320_20
+.l320_17:
     cmp r9, #106
-    beq .l303_22
+    beq .l320_22
     cmp r9, #108
-    bne .l303_19
+    bne .l320_19
     cmp r4, #0
     mov r7, #8
     movweq r7, #4
     add r4, r4, #1
-    b .l303_20
-.l303_21:
+    b .l320_20
+.l320_21:
     cmp r9, #113
-    bne .l303_23
-.l303_22:
+    bne .l320_23
+.l320_22:
     mov r7, #8
-    b .l303_20
-.l303_18:
+    b .l320_20
+.l320_18:
     mov r7, #16
-.l303_20:
+.l320_20:
     ldrb r9, [r11], #1
     add r10, r10, #1
-    b .l303_15
-.l303_23:
+    b .l320_15
+.l320_23:
     cmp r9, #110
-    bne .l303_19
+    bne .l320_19
     ldr r0, [sp, #24]
     sub r8, r11, #1
     cmp r0, #42
-    bne .l303_24
+    bne .l320_24
     ldr r9, [sp, #28]
-    b .l303_7
-.l303_19:
+    b .l320_7
+.l320_19:
     and r0, r9, #239
     orr r8, r9, #32
     cmp r0, #67
@@ -10768,65 +11056,65 @@ __lasm_scan:
     uxtb r0, r9
     cmp r0, #91
     cmpne r0, #99
-    bne .l303_25
-.l303_26:
+    bne .l320_25
+.l320_26:
     ldr r1, [r6, #20]
     cmp r1, #0
-    beq .l303_27
+    beq .l320_27
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_28
+    bhs .l320_28
     ldr r1, [r6]
     ldrb r0, [r1, r0]
-    b .l303_29
-.l303_30:
+    b .l320_29
+.l320_30:
     ldr r0, [r6, #4]
     add r0, r0, #1
     str r0, [r6, #4]
-.l303_25:
+.l320_25:
     ldr r1, [r6, #20]
     cmp r1, #0
-    beq .l303_31
+    beq .l320_31
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_32
+    bhs .l320_32
     ldr r1, [r6]
     ldrb r0, [r1, r0]
-    b .l303_33
-.l303_31:
+    b .l320_33
+.l320_31:
     ldrd r0, r1, [r6]
     ldrb r0, [r0, r1]
     cmp r0, #0
     mvneq r0, #0
-    b .l303_33
-.l303_32:
+    b .l320_33
+.l320_32:
     mov r0, r6
     blx r1
-.l303_33:
+.l320_33:
     bl isspace
     cmp r0, #0
-    bne .l303_30
-    b .l303_26
-.l303_12:
+    bne .l320_30
+    b .l320_26
+.l320_12:
     ldm r6, {r0, r3}
     ldrb r0, [r0, r3]
     cmp r0, #0
     mvneq r0, #0
-    b .l303_14
-.l303_13:
+    b .l320_14
+.l320_13:
     mov r0, r6
     blx r2
     ldrb r1, [r8]
-.l303_14:
+.l320_14:
     cmp r0, r1
-    bne .l303_34
+    bne .l320_34
     ldr r0, [r6, #4]
     add r0, r0, #1
     str r0, [r6, #4]
-    b .l303_7
-.l303_24:
+    b .l320_7
+.l320_24:
     ldr r2, [sp, #12]
     mov r12, #0
     ldr r9, [sp, #28]
@@ -10838,35 +11126,35 @@ __lasm_scan:
     ldr r0, [r0]
     cmp r2, #0
     cmpne r1, #0
-    bne .l303_35
+    bne .l320_35
     mov r2, r1
-    b .l303_36
-.l303_27:
+    b .l320_36
+.l320_27:
     ldrd r0, r1, [r6]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    bne .l303_29
-    b .l303_37
-.l303_28:
+    bne .l320_29
+    b .l320_37
+.l320_28:
     mov r0, r6
     blx r1
     cmn r0, #1
-    ble .l303_37
-.l303_29:
+    ble .l320_37
+.l320_29:
     cmp r9, #37
     sub r1, r11, #1
     str r1, [sp, #36]
-    bne .l303_38
+    bne .l320_38
     cmp r0, #37
-    bne .l303_39
+    bne .l320_39
     ldr r0, [r6, #4]
     ldr r9, [sp, #28]
     add r0, r0, #1
     str r0, [r6, #4]
-.l303_40:
+.l320_40:
     ldr r8, [sp, #36]
-    b .l303_7
-.l303_38:
+    b .l320_7
+.l320_38:
     mvn r0, #90
     cmp r9, #99
     mvn r12, #-2147483648
@@ -10875,89 +11163,89 @@ __lasm_scan:
     cmp r5, #0
     movne r12, r5
     cmp r0, #24
-    bhi .l303_41
+    bhi .l320_41
     movw r2, #257
     mov r1, #1
     movt r2, #256
     tst r2, r1, lsl r0
-    beq .l303_41
+    beq .l320_41
     ldr r0, [sp, #24]
     mov r5, #0
     cmp r0, #42
-    beq .l303_42
+    beq .l320_42
     ldr r2, [sp, #12]
     ldr r0, [r2]
     add r1, r0, #4
     str r1, [r2]
     ldr r5, [r0]
-.l303_42:
+.l320_42:
     cmp r9, #91
-    bne .l303_43
+    bne .l320_43
     ldrb r0, [r11]
     mov r1, r10
     sub r0, r0, #94
     clz r0, r0
     lsr r0, r0, #5
     ldrb r2, [r11, r0]
-.l303_44:
+.l320_44:
     cmp r2, #0
-    beq .l303_39
+    beq .l320_39
     ldrb r2, [r1, r0]
     add r1, r1, #1
     cmp r2, #93
-    bne .l303_44
+    bne .l320_44
     add r0, r1, r0
     sub r0, r0, #1
     str r0, [sp, #36]
-.l303_43:
+.l320_43:
     mov r0, #0
     str r4, [sp, #20]
     str r0, [sp, #44]
     str r0, [sp, #40]
     mov r0, #1
     str r0, [sp, #32]
-.l303_45:
+.l320_45:
     ldr r1, [r6, #20]
     cmp r1, #0
-    beq .l303_46
+    beq .l320_46
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_47
+    bhs .l320_47
     ldr r1, [r6]
     ldrb r7, [r1, r0]
-    b .l303_48
-.l303_46:
+    b .l320_48
+.l320_46:
     ldrd r0, r1, [r6]
     ldrb r7, [r0, r1]
     cmp r7, #0
     mvneq r7, #0
-    b .l303_48
-.l303_47:
+    b .l320_48
+.l320_47:
     mov r0, r6
     mov r7, r12
     blx r1
     mov r12, r7
     mov r7, r0
-.l303_48:
+.l320_48:
     ldr r0, [r6, #24]
     cmp r0, #0
-    beq .l303_49
+    beq .l320_49
     cmn r7, #1
-    ble .l303_49
+    ble .l320_49
     and r0, r7, #192
     mov r8, #0
     cmp r0, #128
-    bne .l303_50
-    b .l303_51
-.l303_49:
+    bne .l320_50
+    b .l320_51
+.l320_49:
     cmp r7, #0
-    bmi .l303_52
-.l303_50:
+    bmi .l320_52
+.l320_50:
     cmp r12, #0
-    beq .l303_52
+    beq .l320_52
     cmp r9, #115
-    bne .l303_53
+    bne .l320_53
     mov r0, r7
     mov r8, r5
     mov r5, r12
@@ -10966,12 +11254,12 @@ __lasm_scan:
     mov r5, r8
     mvn r8, #0
     cmp r0, #0
-    beq .l303_51
-    b .l303_52
-.l303_53:
+    beq .l320_51
+    b .l320_52
+.l320_53:
     mvn r8, #0
     cmp r9, #91
-    bne .l303_51
+    bne .l320_51
     ldrb r1, [r11]
     str r12, [sp, #16]
     sub r0, r1, #94
@@ -10980,53 +11268,53 @@ __lasm_scan:
     ldr r0, [sp, #36]
     add r2, r11, lr
     cmp r2, r0
-    bhs .l303_54
+    bhs .l320_54
     mov r3, lr
     str r1, [sp, #4]
-.l303_55:
+.l320_55:
     mov r0, r11
     ldrb r1, [r0, r3]!
     cmp r1, #45
-    bne .l303_56
+    bne .l320_56
     cmp r0, r2
-    bls .l303_56
+    bls .l320_56
     ldr r12, [sp, #36]
     add r0, r10, r3
     cmp r0, r12
-    bhs .l303_56
+    bhs .l320_56
     add r1, r11, r3
     ldrb r1, [r1, #-1]
     cmp r7, r1
-    blt .l303_57
+    blt .l320_57
     ldrb r0, [r0]
     cmp r7, r0
-    bhi .l303_57
-    b .l303_58
-.l303_56:
+    bhi .l320_57
+    b .l320_58
+.l320_56:
     cmp r7, r1
-    beq .l303_58
-.l303_57:
+    beq .l320_58
+.l320_57:
     add r3, r3, #1
     ldr r1, [sp, #36]
     add r0, r11, r3
     cmp r0, r1
-    blo .l303_55
-    b .l303_54
-.l303_58:
+    blo .l320_55
+    b .l320_54
+.l320_58:
     ldr r0, [sp, #4]
     subs lr, r0, #94
     movwne lr, #1
-.l303_54:
+.l320_54:
     ldr r12, [sp, #16]
     cmp lr, #0
-    beq .l303_52
-.l303_51:
+    beq .l320_52
+.l320_51:
     mov r0, #0
     cmp r5, #0
     str r0, [sp, #32]
-    beq .l303_59
+    beq .l320_59
     cmp r4, #0
-    beq .l303_60
+    beq .l320_60
     add r1, sp, #75
     add r3, sp, #40
     mov r0, r5
@@ -11035,127 +11323,127 @@ __lasm_scan:
     strb r7, [sp, #75]
     bl mbrtowc
     cmn r0, #1
-    beq .l303_61
+    beq .l320_61
     mov r1, #4
     bic r0, r1, r0, lsr #29
     mov r12, r4
     ldr r4, [sp, #20]
     add r0, r5, r0
-    b .l303_59
-.l303_60:
+    b .l320_59
+.l320_60:
     strb r7, [r5], #1
     mov r0, r5
-.l303_59:
+.l320_59:
     ldr r1, [r6, #4]
     add r12, r8, r12
     mov r5, r0
     add r1, r1, #1
     str r1, [r6, #4]
-    b .l303_45
-.l303_35:
+    b .l320_45
+.l320_35:
     ldr r3, [r6]
     mov r2, r1
-.l303_62:
+.l320_62:
     ldrb r5, [r3], #1
     and r5, r5, #192
     cmp r5, #128
     subeq r2, r2, #1
     subs r1, r1, #1
-    bne .l303_62
-.l303_36:
+    bne .l320_62
+.l320_36:
     cmp r7, #8
     mov r1, #8
     movge r7, r1
     cmp r7, #2
-    beq .l303_63
+    beq .l320_63
     cmp r7, #4
-    beq .l303_64
+    beq .l320_64
     cmp r7, #8
-    bne .l303_65
+    bne .l320_65
     stm r0, {r2, r12}
-    b .l303_7
-.l303_52:
+    b .l320_7
+.l320_52:
     ldr r1, [sp, #32]
     mov r0, #1
     tst r1, #1
-    beq .l303_66
+    beq .l320_66
     ldr r9, [sp, #28]
     str r9, [sp]
-    b .l303_67
-.l303_64:
+    b .l320_67
+.l320_64:
     str r2, [r0]
-    b .l303_7
-.l303_63:
+    b .l320_7
+.l320_63:
     strh r2, [r0]
-    b .l303_7
-.l303_65:
+    b .l320_7
+.l320_65:
     strb r2, [r0]
-    b .l303_7
-.l303_41:
+    b .l320_7
+.l320_41:
     sub r0, r9, #65
     cmp r0, #26
     mvn r0, #96
     movhs r8, r9
     uxtab r0, r0, r8
     cmp r0, #23
-    bhi .l303_39
+    bhi .l320_39
     ldr r9, [sp, #28]
     movw r1, #49418
     mov r2, #1
     movt r1, #144
     tst r1, r2, lsl r0
-    beq .l303_68
+    beq .l320_68
     ldr r1, [r6, #20]
     cmp r8, #112
     movweq r7, #4
     mov r10, r8
     cmp r1, #0
-    beq .l303_69
+    beq .l320_69
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_70
+    bhs .l320_70
     ldr r1, [r6]
     ldrb r1, [r1, r0]
-    b .l303_71
-.l303_66:
+    b .l320_71
+.l320_66:
     cmp r9, #99
     ldr r9, [sp, #28]
     ldr r8, [sp, #36]
     mov r0, #0
     cmpne r5, #0
-    beq .l303_72
+    beq .l320_72
     cmp r4, #0
     strbeq r0, [r5]
     strne r0, [r5]
-.l303_72:
+.l320_72:
     ldr r0, [sp, #24]
     subs r0, r0, #42
     movwne r0, #1
     add r9, r9, r0
     mov r0, #4
-    b .l303_73
-.l303_61:
+    b .l320_73
+.l320_61:
     ldr r9, [sp, #28]
     cmp r9, #0
     mov r0, r9
     mvneq r0, #0
     str r0, [sp]
     mov r0, #1
-    b .l303_67
-.l303_68:
+    b .l320_67
+.l320_68:
     mov r1, #113
     tst r1, r2, lsl r0
-    beq .l303_74
+    beq .l320_74
     mov r0, r6
     mov r1, r12
     ldr r5, [r6, #4]
     bl __lasm_float_text
     cmp r0, #0
-    beq .l303_74
+    beq .l320_74
     ldr r0, [sp, #24]
     cmp r0, #42
-    beq .l303_40
+    beq .l320_40
     cmp r4, #0
     mov r1, r4
     movwne r1, #1
@@ -11177,219 +11465,219 @@ __lasm_scan:
     add r2, r0, #4
     str r2, [r3]
     ldr r0, [r0]
-    bne .l303_75
+    bne .l320_75
     cmp r1, #3
-    beq .l303_76
+    beq .l320_76
     ldr r8, [sp, #36]
     movw r3, #0
     movt r3, #32752
     mov r2, #0
-    b .l303_77
-.l303_69:
+    b .l320_77
+.l320_69:
     ldrd r0, r1, [r6]
     ldrb r0, [r0, r1]
     cmp r0, #0
     mov r1, r0
-    beq .l303_78
-.l303_71:
+    beq .l320_78
+.l320_71:
     sub r0, r1, #65
     cmp r0, #26
     addlo r1, r1, #32
     str r1, [sp, #16]
-    b .l303_79
-.l303_70:
+    b .l320_79
+.l320_70:
     mov r0, r6
     mov r4, r12
     blx r1
     mov r12, r4
     mov r1, r0
     cmp r0, #0
-    bpl .l303_71
-.l303_78:
+    bpl .l320_71
+.l320_78:
     mov r0, #0
     str r0, [sp, #16]
-.l303_79:
+.l320_79:
     mov r9, #0
     cmp r10, #105
-    beq .l303_80
+    beq .l320_80
     mov r1, r10
     mov r9, #8
     cmp r10, #111
-    beq .l303_80
+    beq .l320_80
     and r0, r1, #247
     mov r9, #16
     cmp r0, #112
-    beq .l303_80
+    beq .l320_80
     cmp r1, #98
     mov r9, #10
     movweq r9, #2
-.l303_80:
+.l320_80:
     ldr r0, [sp, #16]
     cmp r0, #45
-    beq .l303_81
+    beq .l320_81
     ldr r1, [r6, #20]
     cmp r1, #0
-    beq .l303_82
+    beq .l320_82
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_83
+    bhs .l320_83
     ldr r1, [r6]
     ldrb r0, [r1, r0]
-    b .l303_84
-.l303_82:
+    b .l320_84
+.l320_82:
     ldrd r0, r1, [r6]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    bne .l303_84
-    b .l303_85
-.l303_83:
+    bne .l320_84
+    b .l320_85
+.l320_83:
     mov r0, r6
     mov r4, r12
     blx r1
     mov r12, r4
     cmp r0, #0
-    bmi .l303_85
-.l303_84:
+    bmi .l320_85
+.l320_84:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     cmp r0, #43
-    bne .l303_85
-.l303_81:
+    bne .l320_85
+.l320_81:
     ldr r0, [r6, #4]
     subs r12, r12, #1
     add r0, r0, #1
     str r0, [r6, #4]
-    beq .l303_86
-.l303_85:
+    beq .l320_86
+.l320_85:
     ldr r1, [r6, #20]
     cmp r1, #0
-    beq .l303_87
+    beq .l320_87
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_88
+    bhs .l320_88
     ldr r1, [r6]
     ldrb r0, [r1, r0]
-    b .l303_89
-.l303_87:
+    b .l320_89
+.l320_87:
     ldrd r0, r1, [r6]
     mov r5, r12
     ldrb r0, [r0, r1]
     cmp r0, #0
-    bne .l303_89
-    b .l303_90
-.l303_86:
+    bne .l320_89
+    b .l320_90
+.l320_86:
     mov r0, #0
     mov r12, #0
-    b .l303_89
-.l303_88:
+    b .l320_89
+.l320_88:
     mov r0, r6
     mov r4, r12
     blx r1
     mov r12, r4
     cmp r0, #0
     mov r5, r4
-    bmi .l303_90
-.l303_89:
+    bmi .l320_90
+.l320_89:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     cmp r0, #48
-    bne .l303_91
+    bne .l320_91
     ldr r0, [r6, #4]
     subs r5, r12, #1
     add r0, r0, #1
     str r0, [r6, #4]
-    beq .l303_92
+    beq .l320_92
     ldr r1, [r6, #20]
     cmp r1, #0
-    beq .l303_93
+    beq .l320_93
     ldr r2, [r6, #8]
     cmp r0, r2
-    bhs .l303_94
+    bhs .l320_94
     ldr r1, [r6]
     ldrb r0, [r1, r0]
-    b .l303_95
-.l303_91:
+    b .l320_95
+.l320_91:
     mov r5, r12
-.l303_90:
+.l320_90:
     cmp r9, #0
     mov r4, #0
     movweq r9, #10
-    b .l303_96
-.l303_92:
+    b .l320_96
+.l320_92:
     mov r0, #0
-    b .l303_95
-.l303_75:
+    b .l320_95
+.l320_75:
     cmp r4, #0
-    beq .l303_97
+    beq .l320_97
     ldr r8, [sp, #36]
     cmp r1, #3
-    beq .l303_98
+    beq .l320_98
     movw r3, #0
     mov r2, #0
     movt r3, #32752
-.l303_77:
+.l320_77:
     cmp r1, #2
-    beq .l303_99
+    beq .l320_99
     cmp r1, #1
-    bne .l303_100
+    bne .l320_100
     ldr r1, [sp, #48]
     cmn r1, #-2147483647
-    beq .l303_99
+    beq .l320_99
     movw r7, #1022
     ldr r3, [sp, #56]
     add r1, r1, r7
     ldr r2, [sp, #52]
     add r3, r3, r1, lsl #20
-    b .l303_99
-.l303_93:
+    b .l320_99
+.l320_93:
     ldr r1, [r6]
     ldrb r0, [r1, r0]
     cmp r0, #0
-    bne .l303_95
-    b .l303_101
-.l303_94:
+    bne .l320_95
+    b .l320_101
+.l320_94:
     mov r0, r6
     mov r4, r12
     blx r1
     mov r12, r4
     cmp r0, #0
-    bmi .l303_101
-.l303_95:
+    bmi .l320_101
+.l320_95:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     tst r9, #10
     cmpeq r0, #120
-    beq .l303_102
+    beq .l320_102
     cmp r9, #7
-    bhi .l303_101
+    bhi .l320_101
     ldr r1, [sp, #8]
     cmp r1, #0
-    beq .l303_101
+    beq .l320_101
     cmp r0, #98
-    bne .l303_101
+    bne .l320_101
     ldr r0, [r6, #4]
     sub r5, r12, #2
     mov r9, #2
-    b .l303_103
-.l303_101:
+    b .l320_103
+.l320_101:
     cmp r9, #0
     mov r4, #1
     movweq r9, #8
-    b .l303_96
-.l303_102:
+    b .l320_96
+.l320_102:
     ldr r0, [r6, #4]
     sub r5, r12, #2
     mov r9, #16
-.l303_103:
+.l320_103:
     mov r4, #1
     add r0, r0, #1
     str r0, [r6, #4]
-.l303_96:
+.l320_96:
     cmp r7, #8
     mov r12, #0
     mvneq r12, #0
@@ -11397,7 +11685,7 @@ __lasm_scan:
     cmp r0, #105
     mvn lr, #0
     cmpne r0, #100
-    bne .l303_104
+    bne .l320_104
     lsrs r0, r12, #1
     ldr r2, [sp, #16]
     rrx r1, lr
@@ -11406,7 +11694,7 @@ __lasm_scan:
     cmp r2, #45
     movne lr, r1
     movne r12, r0
-.l303_104:
+.l320_104:
     sub r0, r10, #100
     sub r1, r10, #105
     clz r0, r0
@@ -11419,34 +11707,34 @@ __lasm_scan:
     orr r0, r0, r1
     str r0, [sp, #4]
     str r9, [sp, #20]
-.l303_105:
+.l320_105:
     cmp r5, #0
     mov r0, #0
-    beq .l303_106
+    beq .l320_106
     ldr r1, [r6, #20]
     cmp r1, #0
-    beq .l303_107
+    beq .l320_107
     ldr r0, [r6, #4]
     ldr r3, [r6, #8]
     cmp r0, r3
-    bhs .l303_108
+    bhs .l320_108
     ldr r1, [r6]
     ldrb r0, [r1, r0]
-    b .l303_106
-.l303_107:
+    b .l320_106
+.l320_107:
     ldrd r0, r1, [r6]
     ldrb r0, [r0, r1]
     cmp r0, #0
-    beq .l303_109
-.l303_106:
+    beq .l320_109
+.l320_106:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #48
     cmp r1, #10
-    bhs .l303_110
-    b .l303_111
-.l303_108:
+    bhs .l320_110
+    b .l320_111
+.l320_108:
     mov r0, r6
     str r5, [sp, #32]
     mov r9, r12
@@ -11457,20 +11745,20 @@ __lasm_scan:
     ldr r9, [sp, #20]
     cmp r0, #0
     ldr r5, [sp, #32]
-    bpl .l303_106
-.l303_109:
+    bpl .l320_106
+.l320_109:
     mov r0, #0
-.l303_110:
+.l320_110:
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     sub r1, r0, #97
     cmp r1, #5
-    bhi .l303_112
+    bhi .l320_112
     sub r1, r0, #87
-.l303_111:
+.l320_111:
     cmp r1, r9
-    bhs .l303_112
+    bhs .l320_112
     umull r8, r0, r8, r9
     mov r4, #1
     umull r2, r3, r11, r9
@@ -11480,10 +11768,10 @@ __lasm_scan:
     cmp r3, #0
     movwne r3, #1
     orrs r0, r3, r0
-    beq .l303_113
+    beq .l320_113
     mov r10, #1
-    b .l303_114
-.l303_113:
+    b .l320_114
+.l320_113:
     adds r8, r8, r1
     adcs r11, r11, #0
     adc r0, r2, #0
@@ -11492,13 +11780,13 @@ __lasm_scan:
     movwlo r10, #1
     cmp r0, #0
     movwne r10, #1
-.l303_114:
+.l320_114:
     ldr r0, [r6, #4]
     sub r5, r5, #1
     add r0, r0, #1
     str r0, [r6, #4]
-    b .l303_105
-.l303_112:
+    b .l320_105
+.l320_112:
     cmp r10, #0
     ldr r2, [sp, #4]
     movwne r0, :lower16:__lasm_errno
@@ -11526,11 +11814,11 @@ __lasm_scan:
     cmp r4, #0
     mov r0, #4
     movweq r0, #1
-    beq .l303_115
+    beq .l320_115
     ldr r5, [sp, #24]
     ldr r8, [sp, #36]
     cmp r5, #42
-    beq .l303_116
+    beq .l320_116
     ldr r5, [sp, #12]
     cmp r7, #8
     ldr r0, [r5]
@@ -11540,112 +11828,112 @@ __lasm_scan:
     mov r1, #8
     movge r7, r1
     cmp r7, #2
-    beq .l303_117
+    beq .l320_117
     cmp r7, #4
-    beq .l303_118
+    beq .l320_118
     cmp r7, #8
-    beq .l303_119
+    beq .l320_119
     strb r2, [r0]
-    b .l303_120
-.l303_116:
+    b .l320_120
+.l320_116:
     str r1, [sp]
-    b .l303_73
-.l303_115:
+    b .l320_73
+.l320_115:
     str r1, [sp]
-.l303_67:
+.l320_67:
     ldr r8, [sp, #36]
-.l303_73:
+.l320_73:
     ldr r1, [sp]
     cmp r0, #4
-    bne .l303_121
-.l303_7:
+    bne .l320_121
+.l320_7:
     ldrb r0, [r8, #1]!
     mov r1, r9
     cmp r0, #0
-    bne .l303_1
-    b .l303_121
-.l303_118:
+    bne .l320_1
+    b .l320_121
+.l320_118:
     str r2, [r0]
-    b .l303_120
-.l303_117:
+    b .l320_120
+.l320_117:
     strh r2, [r0]
-    b .l303_120
-.l303_100:
+    b .l320_120
+.l320_100:
     mov r3, #0
-    b .l303_99
-.l303_97:
+    b .l320_99
+.l320_97:
     ldr r8, [sp, #36]
     movw r2, #0
     movt r2, #32640
     cmp r1, #3
-    beq .l303_122
+    beq .l320_122
     cmp r1, #2
-    beq .l303_123
+    beq .l320_123
     cmp r1, #1
-    bne .l303_124
+    bne .l320_124
     ldr r1, [sp, #48]
     cmn r1, #-2147483647
     ldrne r2, [sp, #52]
     addne r1, r2, r1, lsl #23
     addne r2, r1, #1056964608
-    b .l303_123
-.l303_76:
+    b .l320_123
+.l320_76:
     ldr r3, [sp, #56]
     movw r1, #4095
     ldr r2, [sp, #52]
     ldr r8, [sp, #36]
-    b .l303_125
-.l303_98:
+    b .l320_125
+.l320_98:
     ldr r3, [sp, #56]
     movw r1, #4095
     ldr r2, [sp, #52]
-.l303_125:
+.l320_125:
     bfi r3, r1, #19, #13
-.l303_99:
+.l320_99:
     ldr r1, [sp, #44]
     orr r3, r3, r1, lsl #31
-.l303_119:
+.l320_119:
     strd r2, r3, [r0]
-.l303_120:
+.l320_120:
     add r9, r9, #1
-    b .l303_7
-.l303_122:
+    b .l320_7
+.l320_122:
     ldr r1, [sp, #52]
     bfc r1, #22, #10
     add r1, r2, r1
     add r2, r1, #4194304
-    b .l303_123
-.l303_124:
+    b .l320_123
+.l320_124:
     mov r2, #0
-.l303_123:
+.l320_123:
     ldr r1, [sp, #44]
     orr r1, r2, r1, lsl #31
     str r1, [r0]
-    b .l303_120
-.l303_0:
+    b .l320_120
+.l320_0:
     mov r1, #0
-    b .l303_121
-.l303_39:
+    b .l320_121
+.l320_39:
     ldr r1, [sp, #28]
-    b .l303_121
-.l303_34:
+    b .l320_121
+.l320_34:
     cmp r9, #0
     mov r1, r9
     mvneq r1, #0
     cmn r0, #1
     movgt r1, r9
-    b .l303_121
-.l303_37:
+    b .l320_121
+.l320_37:
     ldr r1, [sp, #28]
     cmp r1, #0
     mvneq r1, #0
-.l303_121:
+.l320_121:
     mov r0, r1
     add sp, sp, #76
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l303_74:
+.l320_74:
     mov r1, r9
-    b .l303_121
+    b .l320_121
 
 __lasm_more:
     push {r4, r5, r6, lr}
@@ -11654,34 +11942,34 @@ __lasm_more:
     bl fgetc
     mov r4, r0
     cmp r0, #0
-    bmi .l304_0
+    bmi .l321_0
     ldrd r2, r3, [r5, #8]
     ldr r0, [r5]
     cmp r2, r3
-    bne .l304_1
+    bne .l321_1
     lsl r6, r2, #1
     cmp r2, #0
     movweq r6, #256
     mov r1, r6
     bl realloc
     cmp r0, #0
-    beq .l304_2
+    beq .l321_2
     ldr r2, [r5, #8]
     str r6, [r5, #12]
     str r0, [r5]
-.l304_1:
+.l321_1:
     add r1, r2, #1
     str r1, [r5, #8]
     strb r4, [r0, r2]
-.l304_0:
+.l321_0:
     mov r0, r4
     pop {r4, r5, r6, pc}
-.l304_2:
+.l321_2:
     ldr r1, [r5, #16]
     mov r0, r4
     bl ungetc
     mvn r4, #0
-    b .l304_0
+    b .l321_0
 
 __lasm_scan_file:
     push {r4, r5, r11, lr}
@@ -11704,12 +11992,12 @@ __lasm_scan_file:
     ldr r0, [sp, #8]
     ldr r1, [sp, #12]
     cmp r0, r1
-    bhs .l305_0
+    bhs .l322_0
     ldr r1, [sp, #4]
     ldrb r0, [r1, r0]
     mov r1, r4
     bl ungetc
-.l305_0:
+.l322_0:
     ldr r0, [sp, #4]
     bl free
     mov r0, r5
@@ -12050,7 +12338,7 @@ __lasm_scan_wide:
     add sp, sp, #8
     mov r8, r0
     cmp r7, #0
-    beq .l324_0
+    beq .l341_0
     str r7, [r11, #-68]
     sub sp, sp, #8
     sub r1, r11, #68
@@ -12061,10 +12349,10 @@ __lasm_scan_wide:
     bl wcsnrtombs
     add sp, sp, #8
     mov r6, r0
-.l324_0:
+.l341_0:
     cmp r8, #0
     cmppl r6, #0
-    bmi .l324_1
+    bmi .l341_1
     add r0, r8, #8
     str sp, [r11, #-72]
     bic r0, r0, #7
@@ -12080,7 +12368,7 @@ __lasm_scan_wide:
     bl wcsnrtombs
     add sp, sp, #8
     cmp r7, #0
-    beq .l324_2
+    beq .l341_2
     add r7, r6, #1
     mov r0, #0
     ldr r10, [r11, #8]
@@ -12088,7 +12376,7 @@ __lasm_scan_wide:
     mov r1, r7
     bl realloc
     cmp r0, #0
-    beq .l324_3
+    beq .l341_3
     mov r6, r0
     sub sp, sp, #8
     sub r1, r11, #36
@@ -12113,8 +12401,8 @@ __lasm_scan_wide:
     mov r5, r0
     mov r0, r6
     bl free
-    b .l324_3
-.l324_2:
+    b .l341_3
+.l341_2:
     sub sp, sp, #8
     ldr r3, [r11, #8]
     mov r0, #1
@@ -12125,9 +12413,9 @@ __lasm_scan_wide:
     bl __lasm_scan_file
     add sp, sp, #8
     mov r5, r0
-.l324_3:
+.l341_3:
     ldr sp, [r11, #-72]
-.l324_1:
+.l341_1:
     mov r0, r5
     sub sp, r11, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
@@ -12451,9 +12739,9 @@ __lasm_formats:
 
 mbrtowc:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    movw r4, :lower16:.l344_0
+    movw r4, :lower16:.l361_0
     cmp r1, #0
-    movt r4, :upper16:.l344_0
+    movt r4, :upper16:.l361_0
     movw lr, :lower16:__lasm_wide_state
     moveq r0, r1
     movweq r2, #1
@@ -12463,13 +12751,13 @@ mbrtowc:
     mvn r12, #1
     movne lr, r3
     cmp r2, #0
-    beq .l344_1
+    beq .l361_1
     ldr r3, [lr, #4]
     cmp r3, #0
-    beq .l344_2
+    beq .l361_2
     ldr r6, [lr]
     mov r5, #0
-.l344_3:
+.l361_3:
     add r12, r3, r5
     add r1, r4, r5
     sub r4, r2, r5
@@ -12478,14 +12766,14 @@ mbrtowc:
     mvn r5, #5
     mvn r10, #-1073741761
     add r2, r5, r2, lsl #1
-.l344_4:
+.l361_4:
     mov r8, r6
     cmp r4, #0
-    beq .l344_5
+    beq .l361_5
     ldrb r5, [r1]
     and r6, r5, #192
     cmp r6, #128
-    bne .l344_6
+    bne .l361_6
     and r6, r10, r8, lsl #6
     and r7, r8, #-16777216
     orr r6, r6, r7
@@ -12493,53 +12781,53 @@ mbrtowc:
     orr r6, r6, r5
     cmp r3, r8, lsr #24
     bic r11, r6, #-16777216
-    bne .l344_7
+    bne .l361_7
     uxtb r5, r3
     lsl r7, r11, r2
     cmp r5, #3
-    beq .l344_8
+    beq .l361_8
     cmp r5, #2
-    bne .l344_7
+    bne .l361_7
     cmp r7, #2048
-    blo .l344_6
+    blo .l361_6
     bfc r7, #0, #11
     cmp r7, #55296
-    bne .l344_7
-    b .l344_6
-.l344_8:
+    bne .l361_7
+    b .l361_6
+.l361_8:
     sub r5, r7, #1114112
     cmn r5, #1048576
-    blo .l344_6
-.l344_7:
+    blo .l361_6
+.l361_7:
     subs r3, r3, #1
     add r1, r1, #1
     sub r4, r4, #1
     sub r2, r2, #6
-    bne .l344_4
+    bne .l361_4
     mov r1, #0
     cmp r0, #0
     str r1, [lr]
     str r1, [lr, #4]
     strne r11, [r0]
-    b .l344_1
-.l344_2:
+    b .l361_1
+.l361_2:
     ldrsb r1, [r4]
     cmp r1, #0
     uxtb r12, r1
-    bmi .l344_9
+    bmi .l361_9
     cmp r0, #0
     strne r12, [r0]
     cmp r12, #0
     movwne r12, #1
-    b .l344_1
-.l344_5:
+    b .l361_1
+.l361_5:
     strd r8, r9, [lr]
     mvn r12, #1
-    b .l344_1
-.l344_9:
+    b .l361_1
+.l361_9:
     cmp r12, #194
-    bhs .l344_10
-.l344_6:
+    bhs .l361_10
+.l361_6:
     mov r0, #0
     mov r1, #84
     str r0, [lr]
@@ -12548,47 +12836,47 @@ mbrtowc:
     movw r0, :lower16:__lasm_errno
     movt r0, :upper16:__lasm_errno
     str r1, [r0]
-.l344_1:
+.l361_1:
     mov r0, r12
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l344_10:
+.l361_10:
     cmp r12, #224
     mov r3, #1
     movhs r3, #2
     mov r5, #1
     cmphs r12, #240
-    bhs .l344_11
-.l344_12:
+    bhs .l361_11
+.l361_12:
     mov r1, #63
     and r1, r12, r1, lsr r3
     orr r6, r1, r3, lsl #24
-    b .l344_3
-.l344_11:
+    b .l361_3
+.l361_11:
     mov r3, #3
     cmp r12, #244
-    bhi .l344_6
-    b .l344_12
+    bhi .l361_6
+    b .l361_12
     .section .rodata
-.l344_0:
+.l361_0:
     .zero 1
     .balign 4
 
 wcrtomb:
     mov r12, #1
     cmp r0, #0
-    beq .l345_0
+    beq .l362_0
     cmp r1, #127
-    bhi .l345_1
+    bhi .l362_1
     strb r1, [r0]
-    b .l345_0
-.l345_1:
+    b .l362_0
+.l362_1:
     lsr r2, r1, #16
     cmp r2, #16
-    bhi .l345_2
+    bhi .l362_2
     mov r2, r1
     bfc r2, #0, #11
     cmp r2, #55296
-    beq .l345_2
+    beq .l362_2
     push {r4, lr}
     mov r3, #3
     cmp r1, #65536
@@ -12605,22 +12893,22 @@ wcrtomb:
     mov lr, #2
     add r2, r2, r12, lsl #1
     add r12, r3, #1
-.l345_3:
+.l362_3:
     lsr r4, r1, r2
     sub r2, r2, #6
     bfi r4, lr, #6, #26
     strb r4, [r0], #1
     subs r3, r3, #1
-    bne .l345_3
+    bne .l362_3
     pop {r4, lr}
-    b .l345_0
-.l345_2:
+    b .l362_0
+.l362_2:
     movw r0, :lower16:__lasm_errno
     mov r1, #84
     movt r0, :upper16:__lasm_errno
     mvn r12, #0
     str r1, [r0]
-.l345_0:
+.l362_0:
     mov r0, r12
     bx lr
 
@@ -12650,11 +12938,11 @@ mbtowc:
     cmp r1, #0
     str r3, [sp, #4]
     str r3, [sp]
-    beq .l349_0
+    beq .l366_0
     mov r3, sp
     bl mbrtowc
     orr r3, r0, r0, asr #31
-.l349_0:
+.l366_0:
     mov r0, r3
     add sp, sp, #8
     pop {r11, pc}
@@ -12668,11 +12956,11 @@ mblen:
     cmp r1, #0
     str r0, [sp, #4]
     str r0, [sp]
-    beq .l350_0
+    beq .l367_0
     mov r3, sp
     bl mbrtowc
     orr r0, r0, r0, asr #31
-.l350_0:
+.l367_0:
     add sp, sp, #8
     pop {r11, pc}
 
@@ -12680,7 +12968,7 @@ wctomb:
     cmp r0, #0
     moveq r0, #0
     bxeq lr
-.l351_0:
+.l368_0:
     b wcrtomb
 
 mbsnrtowcs:
@@ -12698,33 +12986,33 @@ mbsnrtowcs:
     lsr r1, r1, #5
     mov r4, #0
     tst r0, r1
-    bne .l352_0
+    bne .l369_0
     cmp r6, r5
-    bhs .l352_0
+    bhs .l369_0
     ldr r9, [sp, #40]
     mov r11, r3
     mov r10, sp
-.l352_1:
+.l369_1:
     sub r2, r5, r6
     mov r0, r10
     mov r1, r6
     mov r3, r9
     bl mbrtowc
     cmn r0, #2
-    beq .l352_2
+    beq .l369_2
     cmn r0, #1
-    ble .l352_3
+    ble .l369_3
     cmp r7, #0
-    beq .l352_4
+    beq .l369_4
     ldr r1, [sp]
     cmp r0, #0
     str r1, [r7, r4, lsl #2]
-    bne .l352_5
-    b .l352_6
-.l352_4:
+    bne .l369_5
+    b .l369_6
+.l369_4:
     cmp r0, #0
-    beq .l352_7
-.l352_5:
+    beq .l369_7
+.l369_5:
     add r4, r4, #1
     clz r2, r7
     cmp r4, r11
@@ -12734,26 +13022,26 @@ mbsnrtowcs:
     orr r1, r2, r1
     add r6, r6, r0
     cmp r1, #1
-    bne .l352_0
+    bne .l369_0
     cmp r6, r5
-    blo .l352_1
-    b .l352_0
-.l352_2:
+    blo .l369_1
+    b .l369_0
+.l369_2:
     mov r6, r5
-    b .l352_0
-.l352_3:
+    b .l369_0
+.l369_3:
     mvn r4, #0
-.l352_0:
+.l369_0:
     cmp r7, #0
     strne r6, [r8]
-.l352_7:
+.l369_7:
     mov r0, r4
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l352_6:
+.l369_6:
     mov r6, #0
     str r6, [r8]
-    b .l352_7
+    b .l369_7
 
 mbsrtowcs:
     push {r11, lr}
@@ -12793,62 +13081,62 @@ wcsnrtombs:
     mov r8, r1
     mov r10, r0
     cmp r2, #0
-    beq .l355_0
+    beq .l372_0
     mov r9, r3
     mov r7, r2
     mov r11, #0
     mov r4, sp
-.l355_1:
+.l372_1:
     ldr r1, [r6]
     mov r0, r4
     bl wcrtomb
     cmn r0, #1
-    ble .l355_2
+    ble .l372_2
     mov r1, r0
     add r0, r0, r11
     cmp r10, #0
     cmpne r0, r9
-    bhi .l355_3
+    bhi .l372_3
     cmp r10, #0
     cmpne r1, #0
-    beq .l355_4
+    beq .l372_4
     add r2, r10, r11
     mov r3, #0
-.l355_5:
+.l372_5:
     ldrb r5, [r4, r3]
     strb r5, [r2, r3]
     add r3, r3, #1
     cmp r3, r1
-    blt .l355_5
-.l355_4:
+    blt .l372_5
+.l372_4:
     ldr r1, [r6]
     cmp r1, #0
-    beq .l355_6
+    beq .l372_6
     subs r7, r7, #1
     add r6, r6, #4
     mov r11, r0
-    bne .l355_1
-    b .l355_7
-.l355_0:
+    bne .l372_1
+    b .l372_7
+.l372_0:
     mov r0, #0
-    b .l355_7
-.l355_2:
+    b .l372_7
+.l372_2:
     mvn r0, #0
-.l355_7:
+.l372_7:
     cmp r10, #0
-    bne .l355_8
-    b .l355_9
-.l355_6:
+    bne .l372_8
+    b .l372_9
+.l372_6:
     mov r6, #0
     cmp r10, #0
     mov r0, r11
     strne r6, [r8]
-    b .l355_9
-.l355_3:
+    b .l372_9
+.l372_3:
     mov r0, r11
-.l355_8:
+.l372_8:
     str r6, [r8]
-.l355_9:
+.l372_9:
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 
@@ -12911,11 +13199,11 @@ __wcstombs_chk:
 
 wcslen:
     mov r1, #0
-.l362_0:
+.l379_0:
     ldr r2, [r0, r1, lsl #2]
     add r1, r1, #1
     cmp r2, #0
-    bne .l362_0
+    bne .l379_0
     sub r0, r1, #1
     bx lr
 
@@ -12923,17 +13211,17 @@ wcsnlen:
     cmp r1, #0
     moveq r0, #0
     bxeq lr
-.l363_0:
+.l380_0:
     mov r2, r0
     mov r0, #0
-.l363_1:
+.l380_1:
     ldr r3, [r2, r0, lsl #2]
     cmp r3, #0
     bxeq lr
-.l363_2:
+.l380_2:
     add r0, r0, #1
     cmp r1, r0
-    bne .l363_1
+    bne .l380_1
     mov r0, r1
     bx lr
 
@@ -12948,12 +13236,12 @@ wmemmove:
 wmemset:
     cmp r2, #0
     bxeq lr
-.l366_0:
+.l383_0:
     mov r3, r0
-.l366_1:
+.l383_1:
     str r1, [r3], #4
     subs r2, r2, #1
-    bne .l366_1
+    bne .l383_1
     bx lr
 
 wmemchr:
@@ -12961,15 +13249,15 @@ wmemchr:
     mov r0, #0
     cmp r2, #0
     bxeq lr
-.l367_0:
+.l384_0:
     ldr r3, [r12]
     cmp r3, r1
     moveq r0, r12
     bxeq lr
-.l367_1:
+.l384_1:
     add r12, r12, #4
     subs r2, r2, #1
-    bne .l367_0
+    bne .l384_0
     bx lr
 
 wmemcmp:
@@ -12978,17 +13266,17 @@ wmemcmp:
     mov r0, #0
     cmp r2, #0
     popeq {r11, pc}
-.l368_0:
+.l385_0:
     ldr r12, [r1]
     ldr r3, [lr]
     cmp r3, r12
-    bne .l368_1
+    bne .l385_1
     add r1, r1, #4
     add lr, lr, #4
     subs r2, r2, #1
-    bne .l368_0
+    bne .l385_0
     pop {r11, pc}
-.l368_1:
+.l385_1:
     mov r0, #1
     mvnlo r0, #0
     pop {r11, pc}
@@ -12998,13 +13286,13 @@ wcpcpy:
     str r2, [r0]
     cmp r2, #0
     bxeq lr
-.l369_0:
+.l386_0:
     add r1, r1, #4
-.l369_1:
+.l386_1:
     ldr r2, [r1], #4
     str r2, [r0, #4]!
     cmp r2, #0
-    bne .l369_1
+    bne .l386_1
     bx lr
 
 wcscpy:
@@ -13012,83 +13300,83 @@ wcscpy:
     str r2, [r0]
     cmp r2, #0
     bxeq lr
-.l370_0:
+.l387_0:
     add r2, r0, #4
     add r1, r1, #4
-.l370_1:
+.l387_1:
     ldr r3, [r1], #4
     str r3, [r2], #4
     cmp r3, #0
-    bne .l370_1
+    bne .l387_1
     bx lr
 
 wcsncpy:
     mov r3, #0
     cmp r2, #0
-    beq .l371_0
-.l371_1:
+    beq .l388_0
+.l388_1:
     ldr r12, [r1, r3, lsl #2]
     cmp r12, #0
-    beq .l371_0
+    beq .l388_0
     str r12, [r0, r3, lsl #2]
     add r3, r3, #1
     cmp r2, r3
-    bne .l371_1
-    b .l371_2
-.l371_0:
+    bne .l388_1
+    b .l388_2
+.l388_0:
     cmp r2, r3
     bxls lr
-.l371_3:
+.l388_3:
     add r1, r0, r3, lsl #2
     sub r2, r2, r3
     mov r3, #0
-.l371_4:
+.l388_4:
     str r3, [r1], #4
     subs r2, r2, #1
-    bne .l371_4
-.l371_2:
+    bne .l388_4
+.l388_2:
     bx lr
 
 wcscat:
     mov r2, r0
-.l372_0:
+.l389_0:
     ldr r3, [r2], #4
     cmp r3, #0
-    bne .l372_0
+    bne .l389_0
     ldr r3, [r1]
     str r3, [r2, #-4]
     cmp r3, #0
     bxeq lr
-.l372_1:
+.l389_1:
     add r1, r1, #4
-.l372_2:
+.l389_2:
     ldr r3, [r1], #4
     str r3, [r2], #4
     cmp r3, #0
-    bne .l372_2
+    bne .l389_2
     bx lr
 
 wcsncat:
     push {r4, r5, r6, r7, r11, lr}
     sub r5, r0, #4
     mov r4, r0
-.l373_0:
+.l390_0:
     ldr r0, [r5, #4]!
     cmp r0, #0
-    bne .l373_0
+    bne .l390_0
     mov r6, #0
     cmp r2, #0
     mov r7, #0
-    beq .l373_1
-.l373_2:
+    beq .l390_1
+.l390_2:
     ldr r0, [r1, r7, lsl #2]
     cmp r0, #0
-    beq .l373_1
+    beq .l390_1
     add r7, r7, #1
     cmp r2, r7
-    bne .l373_2
+    bne .l390_2
     mov r7, r2
-.l373_1:
+.l390_1:
     lsl r2, r7, #2
     mov r0, r5
     bl memcpy
@@ -13101,85 +13389,85 @@ wcsncmp:
     mov r0, #0
     cmp r2, #0
     bxeq lr
-.l374_0:
+.l391_0:
     push {r11, lr}
     sub r12, r2, #1
-.l374_1:
+.l391_1:
     ldr lr, [r1]
     ldr r2, [r3]
     cmp r2, lr
-    bne .l374_2
+    bne .l391_2
     cmp r2, #0
-    beq .l374_3
+    beq .l391_3
     sub r2, r12, #1
     add r1, r1, #4
     add r3, r3, #4
     cmp r12, #0
     mov r12, r2
-    bne .l374_1
-    b .l374_3
-.l374_2:
+    bne .l391_1
+    b .l391_3
+.l391_2:
     mov r0, #1
     mvnlo r0, #0
-.l374_3:
+.l391_3:
     pop {r11, lr}
     bx lr
 
 wcscmp:
     mov r3, #0
-.l375_0:
+.l392_0:
     ldr r12, [r1, -r3, lsl #2]
     ldr r2, [r0, -r3, lsl #2]
     cmp r2, r12
-    bne .l375_1
+    bne .l392_1
     mov r12, #0
     cmp r2, #0
-    beq .l375_2
+    beq .l392_2
     sub r2, r3, #1
     cmp r3, #2
     mov r3, r2
-    bne .l375_0
-    b .l375_2
-.l375_1:
+    bne .l392_0
+    b .l392_2
+.l392_1:
     mov r12, #1
     mvnlo r12, #0
-.l375_2:
+.l392_2:
     mov r0, r12
     bx lr
 
 wcscoll:
     mov r3, #0
-.l376_0:
+.l393_0:
     ldr r12, [r1, -r3, lsl #2]
     ldr r2, [r0, -r3, lsl #2]
     cmp r2, r12
-    bne .l376_1
+    bne .l393_1
     mov r12, #0
     cmp r2, #0
-    beq .l376_2
+    beq .l393_2
     sub r2, r3, #1
     cmp r3, #2
     mov r3, r2
-    bne .l376_0
-    b .l376_2
-.l376_1:
+    bne .l393_0
+    b .l393_2
+.l393_1:
     mov r12, #1
     mvnlo r12, #0
-.l376_2:
+.l393_2:
     mov r0, r12
     bx lr
 
 wcschr:
     ldr r2, [r0]
-.l377_0:
+.l394_0:
     cmp r2, r1
     bxeq lr
-.l377_1:
+.l394_1:
     cmp r2, #0
-    beq .l377_2
+    beq .l394_2
     ldr r2, [r0, #4]!
-    b .l377_0
-.l377_2:
+    b .l394_0
+.l394_2:
     mov r0, #0
     bx lr
 
@@ -13187,13 +13475,13 @@ wcsrchr:
     mov r12, r0
     mov r0, #0
     mov r3, r12
-.l378_0:
+.l395_0:
     ldr r2, [r3], #4
     cmp r2, r1
     moveq r0, r12
     cmp r2, #0
     mov r12, r3
-    bne .l378_0
+    bne .l395_0
     bx lr
 
 wcsspn:
@@ -13201,28 +13489,28 @@ wcsspn:
     cmp r3, #0
     moveq r0, #0
     bxeq lr
-.l379_0:
+.l396_0:
     push {r4, lr}
     ldr lr, [r1], #4
     mov r12, r0
     mov r0, #0
-.l379_1:
+.l396_1:
     cmp lr, r3
-    beq .l379_2
+    beq .l396_2
     mov r2, r1
     mov r4, lr
-.l379_3:
+.l396_3:
     cmp r4, #0
-    beq .l379_4
+    beq .l396_4
     ldr r4, [r2], #4
     cmp r4, r3
-    bne .l379_3
-.l379_2:
+    bne .l396_3
+.l396_2:
     add r0, r0, #1
     ldr r3, [r12, r0, lsl #2]
     cmp r3, #0
-    bne .l379_1
-.l379_4:
+    bne .l396_1
+.l396_4:
     pop {r4, pc}
 
 wcscspn:
@@ -13230,59 +13518,59 @@ wcscspn:
     cmp r3, #0
     moveq r0, #0
     bxeq lr
-.l380_0:
+.l397_0:
     push {r4, lr}
     ldr lr, [r1], #4
     mov r12, r0
     mov r0, #0
-.l380_1:
+.l397_1:
     cmp lr, r3
-    beq .l380_2
+    beq .l397_2
     mov r2, r1
     mov r4, lr
-.l380_3:
+.l397_3:
     cmp r4, #0
-    beq .l380_4
+    beq .l397_4
     ldr r4, [r2], #4
     cmp r4, r3
-    bne .l380_3
-    b .l380_2
-.l380_4:
+    bne .l397_3
+    b .l397_2
+.l397_4:
     add r0, r0, #1
     ldr r3, [r12, r0, lsl #2]
     cmp r3, #0
-    bne .l380_1
-.l380_2:
+    bne .l397_1
+.l397_2:
     pop {r4, pc}
 
 wcspbrk:
     push {r4, lr}
     ldr r3, [r0]
     cmp r3, #0
-    beq .l381_0
+    beq .l398_0
     ldr r12, [r1], #4
     mov lr, #0
-.l381_1:
+.l398_1:
     cmp r12, r3
-    beq .l381_2
+    beq .l398_2
     mov r2, r1
     mov r4, r12
-.l381_3:
+.l398_3:
     cmp r4, #0
-    beq .l381_4
+    beq .l398_4
     ldr r4, [r2], #4
     cmp r4, r3
-    bne .l381_3
-    b .l381_2
-.l381_4:
+    bne .l398_3
+    b .l398_2
+.l398_4:
     add lr, lr, #1
     ldr r3, [r0, lr, lsl #2]
     cmp r3, #0
-    bne .l381_1
-    b .l381_2
-.l381_0:
+    bne .l398_1
+    b .l398_2
+.l398_0:
     mov lr, #0
-.l381_2:
+.l398_2:
     ldr r1, [r0, lr, lsl #2]!
     cmp r1, #0
     moveq r0, r1
@@ -13292,38 +13580,38 @@ wcsstr:
     push {r11, lr}
     mov r2, #2
     mov r3, r1
-.l382_0:
+.l399_0:
     ldr r12, [r3], #4
     sub r2, r2, #1
     cmp r12, #0
-    bne .l382_0
+    bne .l399_0
     cmp r2, #1
     popeq {r11, pc}
-.l382_1:
+.l399_1:
     rsb r12, r2, #0
-.l382_2:
+.l399_2:
     mov r3, #0
-.l382_3:
+.l399_3:
     ldr lr, [r0, r3, lsl #2]
     ldr r2, [r1, r3, lsl #2]
     cmp lr, r2
-    bne .l382_4
+    bne .l399_4
     cmp lr, #0
-    beq .l382_5
+    beq .l399_5
     add r2, r3, #1
     cmp r12, r3
     mov r3, r2
-    bne .l382_3
-    b .l382_5
-.l382_4:
+    bne .l399_3
+    b .l399_5
+.l399_4:
     ldr r2, [r0]
     cmp r2, #0
-    beq .l382_6
+    beq .l399_6
     add r0, r0, #4
-    b .l382_2
-.l382_6:
+    b .l399_2
+.l399_6:
     mov r0, #0
-.l382_5:
+.l399_5:
     pop {r11, pc}
 
 wcstok:
@@ -13332,56 +13620,56 @@ wcstok:
     cmpeq r0, #0
     moveq r0, #0
     bxeq lr
-.l383_0:
+.l400_0:
     push {r4, r5, r11, lr}
     ldr r3, [r0]
     cmp r3, #0
-    beq .l383_1
+    beq .l400_1
     ldr lr, [r1]
     mov r12, #0
-.l383_2:
+.l400_2:
     cmp lr, r3
-    beq .l383_3
+    beq .l400_3
     mov r4, #4
     mov r5, lr
-.l383_4:
+.l400_4:
     cmp r5, #0
-    beq .l383_5
+    beq .l400_5
     ldr r5, [r1, r4]
     add r4, r4, #4
     cmp r5, r3
-    bne .l383_4
-.l383_3:
+    bne .l400_4
+.l400_3:
     add r12, r12, #1
     ldr r3, [r0, r12, lsl #2]
     cmp r3, #0
-    bne .l383_2
-.l383_1:
+    bne .l400_2
+.l400_1:
     mov r0, #0
     str r0, [r2]
     pop {r4, r5, r11, pc}
-.l383_5:
+.l400_5:
     ldr lr, [r1], #4
     add r0, r0, r12, lsl #2
     mov r12, #0
-.l383_6:
+.l400_6:
     cmp lr, r3
-    beq .l383_7
+    beq .l400_7
     mov r4, r1
     mov r5, lr
-.l383_8:
+.l400_8:
     cmp r5, #0
-    beq .l383_9
+    beq .l400_9
     ldr r5, [r4], #4
     cmp r5, r3
-    bne .l383_8
-    b .l383_7
-.l383_9:
+    bne .l400_8
+    b .l400_7
+.l400_9:
     add r12, r12, #1
     ldr r3, [r0, r12, lsl #2]
     cmp r3, #0
-    bne .l383_6
-.l383_7:
+    bne .l400_6
+.l400_7:
     mov r1, r0
     mov r5, #0
     ldr r3, [r1, r12, lsl #2]!
@@ -13395,20 +13683,20 @@ wcsdup:
     push {r4, r5, r11, lr}
     mov r4, r0
     mov r5, #0
-.l384_0:
+.l401_0:
     ldr r0, [r4, r5]
     add r5, r5, #4
     cmp r0, #0
-    bne .l384_0
+    bne .l401_0
     mov r0, r5
     bl malloc
     cmp r0, #0
-    beq .l384_1
+    beq .l401_1
     mov r1, r4
     mov r2, r5
     pop {r4, r5, r11, lr}
     b memcpy
-.l384_1:
+.l401_1:
     mov r0, #0
     pop {r4, r5, r11, pc}
 
@@ -13418,13 +13706,13 @@ __lasm_in_class:
     movt r3, :upper16:__lasm_utf8
     ldr r3, [r3]
     cmp r3, #0
-    beq .l385_0
+    beq .l402_0
     cmp r2, #1
-    blt .l385_0
+    blt .l402_0
     push {r4, lr}
     mov lr, #0
     mov r12, #1
-.l385_1:
+.l402_1:
     add r3, lr, r2
     add r3, r3, r3, lsr #31
     asr r4, r3, #1
@@ -13433,10 +13721,10 @@ __lasm_in_class:
     addls lr, r12, r3, asr #1
     asrhi r2, r3, #1
     cmp lr, r2
-    blt .l385_1
+    blt .l402_1
     and r12, lr, #1
     pop {r4, lr}
-.l385_0:
+.l402_0:
     mov r0, r12
     bx lr
 
@@ -13446,14 +13734,14 @@ __lasm_other_case:
     ldr r3, [r3]
     cmp r3, #0
     bxeq lr
-.l386_0:
+.l403_0:
     push {r4, r5, r6, lr}
     mov lr, #0
     cmp r2, #1
-    blt .l386_1
+    blt .l403_1
     mov r12, #1
     mov r3, r2
-.l386_2:
+.l403_2:
     add r4, r3, lr
     add r4, r4, r4, lsr #31
     asr r5, r4, #1
@@ -13463,14 +13751,14 @@ __lasm_other_case:
     addlo lr, r12, r4, asr #1
     movhs r3, r5
     cmp lr, r3
-    blt .l386_2
-.l386_1:
+    blt .l403_2
+.l403_1:
     cmp lr, r2
-    bge .l386_3
+    bge .l403_3
     add r1, r1, lr, lsl #4
     ldr r2, [r1]
     cmp r0, r2
-    blo .l386_3
+    blo .l403_3
     ldr r3, [r1, #8]
     sub r2, r0, r2
     udiv r6, r2, r3
@@ -13478,18 +13766,18 @@ __lasm_other_case:
     cmp r2, #0
     ldreq r1, [r1, #12]
     addeq r0, r1, r0
-.l386_3:
+.l403_3:
     pop {r4, r5, r6, lr}
     bx lr
 
 towlower:
     cmp r0, #127
-    bhi .l387_0
+    bhi .l404_0
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     bx lr
-.l387_0:
+.l404_0:
     movw r1, :lower16:__lasm_to_lower
     mov r2, #182
     movt r1, :upper16:__lasm_to_lower
@@ -13497,12 +13785,12 @@ towlower:
 
 towupper:
     cmp r0, #127
-    bhi .l388_0
+    bhi .l405_0
     sub r1, r0, #97
     cmp r1, #26
     sublo r0, r0, #32
     bx lr
-.l388_0:
+.l405_0:
     movw r1, :lower16:__lasm_to_upper
     mov r2, #200
     movt r1, :upper16:__lasm_to_upper
@@ -13510,13 +13798,13 @@ towupper:
 
 iswupper:
     cmp r0, #127
-    bhi .l389_0
+    bhi .l406_0
     sub r1, r0, #65
     mov r0, #0
     cmp r1, #26
     movwlo r0, #1
     bx lr
-.l389_0:
+.l406_0:
     movw r1, :lower16:__lasm_wide_upper
     movw r2, #1308
     movt r1, :upper16:__lasm_wide_upper
@@ -13524,13 +13812,13 @@ iswupper:
 
 iswlower:
     cmp r0, #127
-    bhi .l390_0
+    bhi .l407_0
     sub r1, r0, #97
     mov r0, #0
     cmp r1, #26
     movwlo r0, #1
     bx lr
-.l390_0:
+.l407_0:
     movw r1, :lower16:__lasm_wide_lower
     movw r2, #1342
     movt r1, :upper16:__lasm_wide_lower
@@ -13545,14 +13833,14 @@ iswdigit:
 
 iswalpha:
     cmp r0, #127
-    bhi .l392_0
+    bhi .l409_0
     orr r0, r0, #32
     sub r1, r0, #97
     mov r0, #0
     cmp r1, #26
     movwlo r0, #1
     bx lr
-.l392_0:
+.l409_0:
     movw r1, :lower16:__lasm_wide_alpha
     movw r2, #1544
     movt r1, :upper16:__lasm_wide_alpha
@@ -13562,18 +13850,18 @@ iswalnum:
     sub r2, r0, #58
     mov r1, #1
     cmn r2, #11
-    bhi .l393_0
+    bhi .l410_0
     cmp r0, #127
-    bhi .l393_1
+    bhi .l410_1
     orr r0, r0, #32
     mov r1, #0
     sub r0, r0, #97
     cmp r0, #26
     movwlo r1, #1
-.l393_0:
+.l410_0:
     mov r0, r1
     bx lr
-.l393_1:
+.l410_1:
     movw r1, :lower16:__lasm_wide_alpha
     movw r2, #1544
     movt r1, :upper16:__lasm_wide_alpha
@@ -13595,24 +13883,24 @@ iswxdigit:
 iswspace:
     mov r1, r0
     cmp r0, #128
-    blo .l395_0
+    blo .l412_0
     movw r0, :lower16:__lasm_utf8
     movt r0, :upper16:__lasm_utf8
     ldr r0, [r0]
     cmp r0, #0
-    beq .l395_0
+    beq .l412_0
     mov r0, #1
     cmp r1, #5760
-    beq .l395_1
+    beq .l412_1
     movw r2, #8199
     cmp r1, r2
-    beq .l395_2
+    beq .l412_2
     sub r2, r1, #8192
     cmp r2, #11
-    bhs .l395_2
-.l395_1:
+    bhs .l412_2
+.l412_1:
     bx lr
-.l395_0:
+.l412_0:
     sub r0, r1, #9
     mov r2, #0
     cmp r0, #5
@@ -13622,12 +13910,12 @@ iswspace:
     lsr r0, r0, #5
     orr r0, r0, r2
     bx lr
-.l395_2:
+.l412_2:
     movw r2, #8232
     sub r2, r1, r2
     cmp r2, #2
     bxlo lr
-.l395_3:
+.l412_3:
     movw r2, #8287
     cmp r1, r2
     cmpne r1, #12288
@@ -13636,7 +13924,7 @@ iswspace:
 
 iswblank:
     cmp r0, #127
-    bhi .l396_0
+    bhi .l413_0
     sub r1, r0, #32
     sub r0, r0, #9
     clz r0, r0
@@ -13645,7 +13933,7 @@ iswblank:
     lsr r1, r1, #5
     orr r0, r1, r0
     bx lr
-.l396_0:
+.l413_0:
     push {r4, lr}
     lsr r1, r0, #1
     movw r2, #4116
@@ -13660,14 +13948,14 @@ iswblank:
 iswcntrl:
     mov r1, #1
     cmp r0, #32
-    blo .l397_0
+    blo .l414_0
     cmp r0, #127
-    beq .l397_0
+    beq .l414_0
     movw r1, :lower16:__lasm_utf8
     movt r1, :upper16:__lasm_utf8
     ldr r1, [r1]
     cmp r1, #0
-    beq .l397_1
+    beq .l414_1
     movw r1, #61420
     movt r1, #65535
     add r1, r1, r0, lsr #1
@@ -13678,22 +13966,22 @@ iswcntrl:
     lsr r1, r1, #5
     lsr r0, r0, #5
     orr r1, r0, r1
-    b .l397_0
-.l397_1:
+    b .l414_0
+.l414_1:
     mov r1, #0
-.l397_0:
+.l414_0:
     mov r0, r1
     bx lr
 
 iswgraph:
     cmp r0, #127
-    bhi .l398_0
+    bhi .l415_0
     sub r1, r0, #33
     mov r0, #0
     cmp r1, #94
     movwlo r0, #1
     bx lr
-.l398_0:
+.l415_0:
     movw r1, :lower16:__lasm_wide_graph
     movw r2, #1426
     movt r1, :upper16:__lasm_wide_graph
@@ -13703,13 +13991,13 @@ iswprint:
     push {r4, lr}
     mov r4, r0
     cmp r0, #127
-    bhi .l399_0
+    bhi .l416_0
     sub r1, r4, #32
     mov r0, #0
     cmp r1, #95
     movwlo r0, #1
     pop {r4, pc}
-.l399_0:
+.l416_0:
     movw r1, :lower16:__lasm_wide_graph
     mov r0, r4
     movt r1, :upper16:__lasm_wide_graph
@@ -13719,7 +14007,7 @@ iswprint:
     mov r0, #1
     cmp r1, #0
     popne {r4, pc}
-.l399_1:
+.l416_1:
     mov r0, r4
     pop {r4, lr}
     b iswblank
@@ -13728,26 +14016,26 @@ iswpunct:
     push {r4, lr}
     mov r4, r0
     cmp r0, #127
-    bhi .l400_0
+    bhi .l417_0
     sub r1, r4, #33
     mov r0, #0
     cmp r1, #94
     movwlo r0, #1
-    b .l400_1
-.l400_0:
+    b .l417_1
+.l417_0:
     movw r1, :lower16:__lasm_wide_graph
     mov r0, r4
     movt r1, :upper16:__lasm_wide_graph
     movw r2, #1426
     bl __lasm_in_class
-.l400_1:
+.l417_1:
     cmp r0, #0
-    beq .l400_2
+    beq .l417_2
     mov r0, r4
     bl iswalnum
     eor r0, r0, #1
     pop {r4, pc}
-.l400_2:
+.l417_2:
     mov r0, #0
     pop {r4, pc}
 
@@ -13755,7 +14043,7 @@ wcwidth:
     push {r4, lr}
     mov r4, r0
     cmp r0, #127
-    bhi .l401_0
+    bhi .l418_0
     cmp r4, #0
     sub r0, r4, #32
     mvnne r4, #0
@@ -13763,7 +14051,7 @@ wcwidth:
     movwlo r4, #1
     mov r0, r4
     pop {r4, pc}
-.l401_0:
+.l418_0:
     movw r1, :lower16:__lasm_wide_none
     mov r0, r4
     movt r1, :upper16:__lasm_wide_none
@@ -13772,9 +14060,9 @@ wcwidth:
     mov r1, r0
     mov r0, #0
     cmp r1, #0
-    beq .l401_1
+    beq .l418_1
     pop {r4, pc}
-.l401_1:
+.l418_1:
     movw r1, :lower16:__lasm_wide_double
     mov r0, r4
     movt r1, :upper16:__lasm_wide_double
@@ -13784,7 +14072,7 @@ wcwidth:
     mov r0, #2
     cmp r1, #0
     popne {r4, pc}
-.l401_2:
+.l418_2:
     mov r0, r4
     bl iswprint
     mov r1, r0
@@ -13796,28 +14084,28 @@ wcwidth:
 wcswidth:
     push {r4, r5, r6, lr}
     cmp r1, #0
-    beq .l402_0
+    beq .l419_0
     mov r5, r1
     mov r6, r0
     mov r4, #0
-.l402_1:
+.l419_1:
     ldr r0, [r6]
     cmp r0, #0
-    beq .l402_2
+    beq .l419_2
     bl wcwidth
     cmp r0, #0
-    bmi .l402_3
+    bmi .l419_3
     subs r5, r5, #1
     add r4, r0, r4
     add r6, r6, #4
-    bne .l402_1
-    b .l402_2
-.l402_0:
+    bne .l419_1
+    b .l419_2
+.l419_0:
     mov r4, #0
-    b .l402_2
-.l402_3:
+    b .l419_2
+.l419_3:
     mvn r4, #0
-.l402_2:
+.l419_2:
     mov r0, r4
     pop {r4, r5, r6, pc}
 
@@ -13827,66 +14115,66 @@ wctype:
     mov r5, r0
     mov r4, #1
     movt r6, :upper16:__lasm_class_names
-.l403_0:
+.l420_0:
     mov r0, r5
     mov r1, r6
     bl strcmp
     cmp r0, #0
-    beq .l403_1
+    beq .l420_1
     add r4, r4, #1
     add r6, r6, #8
     cmp r4, #13
-    bne .l403_0
+    bne .l420_0
     mov r4, #0
-.l403_1:
+.l420_1:
     mov r0, r4
     pop {r4, r5, r6, pc}
 
 iswctype:
     cmp r1, #6
-    bgt .l404_0
+    bgt .l421_0
     cmp r1, #3
-    bgt .l404_1
+    bgt .l421_1
     cmp r1, #1
-    beq .l404_2
+    beq .l421_2
     cmp r1, #2
-    beq .l404_3
+    beq .l421_3
     cmp r1, #3
     mov r1, #0
-    bne .l404_4
+    bne .l421_4
     b iswblank
-.l404_0:
+.l421_0:
     cmp r1, #9
-    bgt .l404_5
+    bgt .l421_5
     cmp r1, #7
-    beq .l404_6
+    beq .l421_6
     cmp r1, #8
-    beq .l404_7
+    beq .l421_7
     cmp r1, #9
     mov r1, #0
-    bne .l404_4
+    bne .l421_4
     b iswpunct
-.l404_1:
+.l421_1:
     cmp r1, #4
-    beq .l404_8
+    beq .l421_8
     cmp r1, #5
-    beq .l404_9
+    beq .l421_9
     cmp r1, #6
     mov r1, #0
-    bne .l404_4
+    bne .l421_4
     cmp r0, #127
-    bhi .l404_10
+    bhi .l421_10
     sub r0, r0, #33
     cmp r0, #94
-    b .l404_11
-.l404_5:
+    b .l421_11
+.l421_5:
     cmp r1, #10
-    beq .l404_12
+    beq .l421_12
     cmp r1, #11
-    beq .l404_13
+    beq .l421_13
     cmp r1, #12
     mov r1, #0
-    bne .l404_4
+    bne .l421_4
     sub r1, r0, #48
     orr r0, r0, #32
     cmp r1, #10
@@ -13897,28 +14185,28 @@ iswctype:
     cmp r0, #6
     movwlo r2, #1
     orr r1, r1, r2
-    b .l404_4
-.l404_2:
+    b .l421_4
+.l421_2:
     b iswalnum
-.l404_6:
+.l421_6:
     cmp r0, #127
-    bls .l404_14
+    bls .l421_14
     movw r1, :lower16:__lasm_wide_lower
     movw r2, #1342
     movt r1, :upper16:__lasm_wide_lower
     b __lasm_in_class
-.l404_8:
+.l421_8:
     mov r1, #1
     cmp r0, #32
-    blo .l404_4
+    blo .l421_4
     cmp r0, #127
-    beq .l404_4
+    beq .l421_4
     movw r1, :lower16:__lasm_utf8
     movt r1, :upper16:__lasm_utf8
     ldr r1, [r1]
     cmp r1, #0
     mov r1, #0
-    beq .l404_4
+    beq .l421_4
     movw r1, #61420
     movt r1, #65535
     add r1, r1, r0, lsr #1
@@ -13929,46 +14217,46 @@ iswctype:
     lsr r1, r1, #5
     lsr r0, r0, #5
     orr r1, r0, r1
-    b .l404_4
-.l404_12:
+    b .l421_4
+.l421_12:
     b iswspace
-.l404_3:
+.l421_3:
     cmp r0, #127
-    bhi .l404_15
+    bhi .l421_15
     orr r0, r0, #32
-.l404_14:
+.l421_14:
     sub r0, r0, #97
-    b .l404_16
-.l404_7:
+    b .l421_16
+.l421_7:
     b iswprint
-.l404_9:
+.l421_9:
     sub r0, r0, #48
     mov r1, #0
     cmp r0, #10
-    b .l404_11
-.l404_13:
+    b .l421_11
+.l421_13:
     cmp r0, #127
-    bhi .l404_17
+    bhi .l421_17
     sub r0, r0, #65
-.l404_16:
+.l421_16:
     mov r1, #0
     cmp r0, #26
-.l404_11:
+.l421_11:
     movwlo r1, #1
-.l404_4:
+.l421_4:
     mov r0, r1
     bx lr
-.l404_10:
+.l421_10:
     movw r1, :lower16:__lasm_wide_graph
     movw r2, #1426
     movt r1, :upper16:__lasm_wide_graph
     b __lasm_in_class
-.l404_15:
+.l421_15:
     movw r1, :lower16:__lasm_wide_alpha
     movw r2, #1544
     movt r1, :upper16:__lasm_wide_alpha
     b __lasm_in_class
-.l404_17:
+.l421_17:
     movw r1, :lower16:__lasm_wide_upper
     movw r2, #1308
     movt r1, :upper16:__lasm_wide_upper
@@ -13976,55 +14264,55 @@ iswctype:
 
 wctrans:
     push {r4, lr}
-    movw r1, :lower16:.l405_0
+    movw r1, :lower16:.l422_0
     mov r4, r0
-    movt r1, :upper16:.l405_0
+    movt r1, :upper16:.l422_0
     bl strcmp
     cmp r0, #0
-    beq .l405_1
-    movw r1, :lower16:.l405_2
+    beq .l422_1
+    movw r1, :lower16:.l422_2
     mov r0, r4
-    movt r1, :upper16:.l405_2
+    movt r1, :upper16:.l422_2
     bl strcmp
     clz r0, r0
     lsr r0, r0, #5
     lsl r0, r0, #1
     pop {r4, pc}
-.l405_1:
+.l422_1:
     mov r0, #1
     pop {r4, pc}
     .section .rodata
-.l405_0:
+.l422_0:
     .asciz "tolower"
-.l405_2:
+.l422_2:
     .asciz "toupper"
     .balign 4
 
 towctrans:
     cmp r1, #2
-    beq .l406_0
+    beq .l423_0
     cmp r1, #1
     bxne lr
-.l406_1:
+.l423_1:
     cmp r0, #127
-    bhi .l406_2
+    bhi .l423_2
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
     bx lr
-.l406_0:
+.l423_0:
     cmp r0, #127
-    bhi .l406_3
+    bhi .l423_3
     sub r1, r0, #97
     cmp r1, #26
     sublo r0, r0, #32
     bx lr
-.l406_2:
+.l423_2:
     movw r1, :lower16:__lasm_to_lower
     mov r2, #182
     movt r1, :upper16:__lasm_to_lower
     b __lasm_other_case
-.l406_3:
+.l423_3:
     movw r1, :lower16:__lasm_to_upper
     mov r2, #200
     movt r1, :upper16:__lasm_to_upper
@@ -14036,45 +14324,45 @@ wcscasecmp:
     mov r4, r1
     mov r5, r0
     movt r6, :upper16:__lasm_to_lower
-.l407_0:
+.l424_0:
     ldr r7, [r5]
     cmp r7, #127
-    bhi .l407_1
+    bhi .l424_1
     sub r0, r7, #65
     cmp r0, #26
     addlo r7, r7, #32
-    b .l407_2
-.l407_1:
+    b .l424_2
+.l424_1:
     mov r0, r7
     mov r1, r6
     mov r2, #182
     bl __lasm_other_case
     mov r7, r0
-.l407_2:
+.l424_2:
     ldr r0, [r4]
     cmp r0, #127
-    bhi .l407_3
+    bhi .l424_3
     sub r1, r0, #65
     cmp r1, #26
     addlo r0, r0, #32
-    b .l407_4
-.l407_3:
+    b .l424_4
+.l424_3:
     mov r1, r6
     mov r2, #182
     bl __lasm_other_case
-.l407_4:
+.l424_4:
     cmp r7, r0
-    bne .l407_5
+    bne .l424_5
     cmp r7, #0
-    beq .l407_6
+    beq .l424_6
     add r4, r4, #4
     add r5, r5, #4
-    b .l407_0
-.l407_5:
+    b .l424_0
+.l424_5:
     mov r0, #1
     mvnlo r0, #0
     pop {r4, r5, r6, r7, r11, pc}
-.l407_6:
+.l424_6:
     mov r0, #0
     pop {r4, r5, r6, r7, r11, pc}
 
@@ -14088,47 +14376,47 @@ wcstol:
     mov r6, #0
     mov r10, #1
     mov r4, #107
-.l408_0:
+.l425_0:
     ldr r7, [r5, r6, lsl #2]
     cmp r7, #127
-    bhi .l408_1
+    bhi .l425_1
     sub r0, r7, #58
     cmn r0, #11
-    bhi .l408_2
+    bhi .l425_2
     orr r0, r7, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l408_2
-.l408_1:
+    bhi .l425_2
+.l425_1:
     mov r0, r7
     bl iswspace
     cmp r0, #0
-    bne .l408_2
+    bne .l425_2
     sub r0, r7, #40
     cmp r0, #6
-    bhi .l408_3
+    bhi .l425_3
     tst r4, r10, lsl r0
-    beq .l408_3
-.l408_2:
+    beq .l425_3
+.l425_2:
     add r6, r6, #1
-    b .l408_0
-.l408_3:
+    b .l425_0
+.l425_3:
     cmp r7, #95
-    beq .l408_2
+    beq .l425_2
     add r0, r6, #8
     bic r0, r0, #7
     sub r7, sp, r0
     mov sp, r7
     cmp r6, #0
-    beq .l408_4
+    beq .l425_4
     mov r0, #0
-.l408_5:
+.l425_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r7, r0]
     add r0, r0, #1
     cmp r6, r0
-    bne .l408_5
-.l408_4:
+    bne .l425_5
+.l425_4:
     mov r0, #0
     sub r1, r11, #36
     strb r0, [r7, r6]
@@ -14153,47 +14441,47 @@ __isoc23_wcstol:
     mov r6, #0
     mov r10, #1
     mov r4, #107
-.l409_0:
+.l426_0:
     ldr r7, [r5, r6, lsl #2]
     cmp r7, #127
-    bhi .l409_1
+    bhi .l426_1
     sub r0, r7, #58
     cmn r0, #11
-    bhi .l409_2
+    bhi .l426_2
     orr r0, r7, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l409_2
-.l409_1:
+    bhi .l426_2
+.l426_1:
     mov r0, r7
     bl iswspace
     cmp r0, #0
-    bne .l409_2
+    bne .l426_2
     sub r0, r7, #40
     cmp r0, #6
-    bhi .l409_3
+    bhi .l426_3
     tst r4, r10, lsl r0
-    beq .l409_3
-.l409_2:
+    beq .l426_3
+.l426_2:
     add r6, r6, #1
-    b .l409_0
-.l409_3:
+    b .l426_0
+.l426_3:
     cmp r7, #95
-    beq .l409_2
+    beq .l426_2
     add r0, r6, #8
     bic r0, r0, #7
     sub r7, sp, r0
     mov sp, r7
     cmp r6, #0
-    beq .l409_4
+    beq .l426_4
     mov r0, #0
-.l409_5:
+.l426_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r7, r0]
     add r0, r0, #1
     cmp r6, r0
-    bne .l409_5
-.l409_4:
+    bne .l426_5
+.l426_4:
     mov r0, #0
     sub r1, r11, #36
     strb r0, [r7, r6]
@@ -14218,47 +14506,47 @@ wcstoul:
     mov r6, #0
     mov r10, #1
     mov r4, #107
-.l410_0:
+.l427_0:
     ldr r7, [r5, r6, lsl #2]
     cmp r7, #127
-    bhi .l410_1
+    bhi .l427_1
     sub r0, r7, #58
     cmn r0, #11
-    bhi .l410_2
+    bhi .l427_2
     orr r0, r7, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l410_2
-.l410_1:
+    bhi .l427_2
+.l427_1:
     mov r0, r7
     bl iswspace
     cmp r0, #0
-    bne .l410_2
+    bne .l427_2
     sub r0, r7, #40
     cmp r0, #6
-    bhi .l410_3
+    bhi .l427_3
     tst r4, r10, lsl r0
-    beq .l410_3
-.l410_2:
+    beq .l427_3
+.l427_2:
     add r6, r6, #1
-    b .l410_0
-.l410_3:
+    b .l427_0
+.l427_3:
     cmp r7, #95
-    beq .l410_2
+    beq .l427_2
     add r0, r6, #8
     bic r0, r0, #7
     sub r7, sp, r0
     mov sp, r7
     cmp r6, #0
-    beq .l410_4
+    beq .l427_4
     mov r0, #0
-.l410_5:
+.l427_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r7, r0]
     add r0, r0, #1
     cmp r6, r0
-    bne .l410_5
-.l410_4:
+    bne .l427_5
+.l427_4:
     mov r0, #0
     sub r1, r11, #36
     strb r0, [r7, r6]
@@ -14283,47 +14571,47 @@ __isoc23_wcstoul:
     mov r6, #0
     mov r10, #1
     mov r4, #107
-.l411_0:
+.l428_0:
     ldr r7, [r5, r6, lsl #2]
     cmp r7, #127
-    bhi .l411_1
+    bhi .l428_1
     sub r0, r7, #58
     cmn r0, #11
-    bhi .l411_2
+    bhi .l428_2
     orr r0, r7, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l411_2
-.l411_1:
+    bhi .l428_2
+.l428_1:
     mov r0, r7
     bl iswspace
     cmp r0, #0
-    bne .l411_2
+    bne .l428_2
     sub r0, r7, #40
     cmp r0, #6
-    bhi .l411_3
+    bhi .l428_3
     tst r4, r10, lsl r0
-    beq .l411_3
-.l411_2:
+    beq .l428_3
+.l428_2:
     add r6, r6, #1
-    b .l411_0
-.l411_3:
+    b .l428_0
+.l428_3:
     cmp r7, #95
-    beq .l411_2
+    beq .l428_2
     add r0, r6, #8
     bic r0, r0, #7
     sub r7, sp, r0
     mov sp, r7
     cmp r6, #0
-    beq .l411_4
+    beq .l428_4
     mov r0, #0
-.l411_5:
+.l428_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r7, r0]
     add r0, r0, #1
     cmp r6, r0
-    bne .l411_5
-.l411_4:
+    bne .l428_5
+.l428_4:
     mov r0, #0
     sub r1, r11, #36
     strb r0, [r7, r6]
@@ -14348,47 +14636,47 @@ wcstoll:
     mov r6, #0
     mov r10, #1
     mov r4, #107
-.l412_0:
+.l429_0:
     ldr r7, [r5, r6, lsl #2]
     cmp r7, #127
-    bhi .l412_1
+    bhi .l429_1
     sub r0, r7, #58
     cmn r0, #11
-    bhi .l412_2
+    bhi .l429_2
     orr r0, r7, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l412_2
-.l412_1:
+    bhi .l429_2
+.l429_1:
     mov r0, r7
     bl iswspace
     cmp r0, #0
-    bne .l412_2
+    bne .l429_2
     sub r0, r7, #40
     cmp r0, #6
-    bhi .l412_3
+    bhi .l429_3
     tst r4, r10, lsl r0
-    beq .l412_3
-.l412_2:
+    beq .l429_3
+.l429_2:
     add r6, r6, #1
-    b .l412_0
-.l412_3:
+    b .l429_0
+.l429_3:
     cmp r7, #95
-    beq .l412_2
+    beq .l429_2
     add r0, r6, #8
     bic r0, r0, #7
     sub r7, sp, r0
     mov sp, r7
     cmp r6, #0
-    beq .l412_4
+    beq .l429_4
     mov r0, #0
-.l412_5:
+.l429_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r7, r0]
     add r0, r0, #1
     cmp r6, r0
-    bne .l412_5
-.l412_4:
+    bne .l429_5
+.l429_4:
     mov r0, #0
     sub r1, r11, #36
     strb r0, [r7, r6]
@@ -14413,47 +14701,47 @@ __isoc23_wcstoll:
     mov r6, #0
     mov r10, #1
     mov r4, #107
-.l413_0:
+.l430_0:
     ldr r7, [r5, r6, lsl #2]
     cmp r7, #127
-    bhi .l413_1
+    bhi .l430_1
     sub r0, r7, #58
     cmn r0, #11
-    bhi .l413_2
+    bhi .l430_2
     orr r0, r7, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l413_2
-.l413_1:
+    bhi .l430_2
+.l430_1:
     mov r0, r7
     bl iswspace
     cmp r0, #0
-    bne .l413_2
+    bne .l430_2
     sub r0, r7, #40
     cmp r0, #6
-    bhi .l413_3
+    bhi .l430_3
     tst r4, r10, lsl r0
-    beq .l413_3
-.l413_2:
+    beq .l430_3
+.l430_2:
     add r6, r6, #1
-    b .l413_0
-.l413_3:
+    b .l430_0
+.l430_3:
     cmp r7, #95
-    beq .l413_2
+    beq .l430_2
     add r0, r6, #8
     bic r0, r0, #7
     sub r7, sp, r0
     mov sp, r7
     cmp r6, #0
-    beq .l413_4
+    beq .l430_4
     mov r0, #0
-.l413_5:
+.l430_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r7, r0]
     add r0, r0, #1
     cmp r6, r0
-    bne .l413_5
-.l413_4:
+    bne .l430_5
+.l430_4:
     mov r0, #0
     sub r1, r11, #36
     strb r0, [r7, r6]
@@ -14478,47 +14766,47 @@ wcstoull:
     mov r6, #0
     mov r10, #1
     mov r4, #107
-.l414_0:
+.l431_0:
     ldr r7, [r5, r6, lsl #2]
     cmp r7, #127
-    bhi .l414_1
+    bhi .l431_1
     sub r0, r7, #58
     cmn r0, #11
-    bhi .l414_2
+    bhi .l431_2
     orr r0, r7, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l414_2
-.l414_1:
+    bhi .l431_2
+.l431_1:
     mov r0, r7
     bl iswspace
     cmp r0, #0
-    bne .l414_2
+    bne .l431_2
     sub r0, r7, #40
     cmp r0, #6
-    bhi .l414_3
+    bhi .l431_3
     tst r4, r10, lsl r0
-    beq .l414_3
-.l414_2:
+    beq .l431_3
+.l431_2:
     add r6, r6, #1
-    b .l414_0
-.l414_3:
+    b .l431_0
+.l431_3:
     cmp r7, #95
-    beq .l414_2
+    beq .l431_2
     add r0, r6, #8
     bic r0, r0, #7
     sub r7, sp, r0
     mov sp, r7
     cmp r6, #0
-    beq .l414_4
+    beq .l431_4
     mov r0, #0
-.l414_5:
+.l431_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r7, r0]
     add r0, r0, #1
     cmp r6, r0
-    bne .l414_5
-.l414_4:
+    bne .l431_5
+.l431_4:
     mov r0, #0
     sub r1, r11, #36
     strb r0, [r7, r6]
@@ -14543,47 +14831,47 @@ __isoc23_wcstoull:
     mov r6, #0
     mov r10, #1
     mov r4, #107
-.l415_0:
+.l432_0:
     ldr r7, [r5, r6, lsl #2]
     cmp r7, #127
-    bhi .l415_1
+    bhi .l432_1
     sub r0, r7, #58
     cmn r0, #11
-    bhi .l415_2
+    bhi .l432_2
     orr r0, r7, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l415_2
-.l415_1:
+    bhi .l432_2
+.l432_1:
     mov r0, r7
     bl iswspace
     cmp r0, #0
-    bne .l415_2
+    bne .l432_2
     sub r0, r7, #40
     cmp r0, #6
-    bhi .l415_3
+    bhi .l432_3
     tst r4, r10, lsl r0
-    beq .l415_3
-.l415_2:
+    beq .l432_3
+.l432_2:
     add r6, r6, #1
-    b .l415_0
-.l415_3:
+    b .l432_0
+.l432_3:
     cmp r7, #95
-    beq .l415_2
+    beq .l432_2
     add r0, r6, #8
     bic r0, r0, #7
     sub r7, sp, r0
     mov sp, r7
     cmp r6, #0
-    beq .l415_4
+    beq .l432_4
     mov r0, #0
-.l415_5:
+.l432_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r7, r0]
     add r0, r0, #1
     cmp r6, r0
-    bne .l415_5
-.l415_4:
+    bne .l432_5
+.l432_4:
     mov r0, #0
     sub r1, r11, #36
     strb r0, [r7, r6]
@@ -14607,47 +14895,47 @@ wcstof:
     mov r7, #0
     mov r9, #1
     mov r4, #107
-.l416_0:
+.l433_0:
     ldr r6, [r5, r7, lsl #2]
     cmp r6, #127
-    bhi .l416_1
+    bhi .l433_1
     sub r0, r6, #58
     cmn r0, #11
-    bhi .l416_2
+    bhi .l433_2
     orr r0, r6, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l416_2
-.l416_1:
+    bhi .l433_2
+.l433_1:
     mov r0, r6
     bl iswspace
     cmp r0, #0
-    bne .l416_2
+    bne .l433_2
     sub r0, r6, #40
     cmp r0, #6
-    bhi .l416_3
+    bhi .l433_3
     tst r4, r9, lsl r0
-    beq .l416_3
-.l416_2:
+    beq .l433_3
+.l433_2:
     add r7, r7, #1
-    b .l416_0
-.l416_3:
+    b .l433_0
+.l433_3:
     cmp r6, #95
-    beq .l416_2
+    beq .l433_2
     add r0, r7, #8
     bic r0, r0, #7
     sub r6, sp, r0
     mov sp, r6
     cmp r7, #0
-    beq .l416_4
+    beq .l433_4
     mov r0, #0
-.l416_5:
+.l433_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r6, r0]
     add r0, r0, #1
     cmp r7, r0
-    bne .l416_5
-.l416_4:
+    bne .l433_5
+.l433_4:
     mov r0, #0
     sub r1, r11, #32
     strb r0, [r6, r7]
@@ -14670,47 +14958,47 @@ wcstof.soft:
     mov r7, #0
     mov r9, #1
     mov r4, #107
-.l417_0:
+.l434_0:
     ldr r6, [r5, r7, lsl #2]
     cmp r6, #127
-    bhi .l417_1
+    bhi .l434_1
     sub r0, r6, #58
     cmn r0, #11
-    bhi .l417_2
+    bhi .l434_2
     orr r0, r6, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l417_2
-.l417_1:
+    bhi .l434_2
+.l434_1:
     mov r0, r6
     bl iswspace
     cmp r0, #0
-    bne .l417_2
+    bne .l434_2
     sub r0, r6, #40
     cmp r0, #6
-    bhi .l417_3
+    bhi .l434_3
     tst r4, r9, lsl r0
-    beq .l417_3
-.l417_2:
+    beq .l434_3
+.l434_2:
     add r7, r7, #1
-    b .l417_0
-.l417_3:
+    b .l434_0
+.l434_3:
     cmp r6, #95
-    beq .l417_2
+    beq .l434_2
     add r0, r7, #8
     bic r0, r0, #7
     sub r6, sp, r0
     mov sp, r6
     cmp r7, #0
-    beq .l417_4
+    beq .l434_4
     mov r0, #0
-.l417_5:
+.l434_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r6, r0]
     add r0, r0, #1
     cmp r7, r0
-    bne .l417_5
-.l417_4:
+    bne .l434_5
+.l434_4:
     mov r0, #0
     sub r1, r11, #32
     strb r0, [r6, r7]
@@ -14733,47 +15021,47 @@ wcstod:
     mov r7, #0
     mov r9, #1
     mov r4, #107
-.l418_0:
+.l435_0:
     ldr r6, [r5, r7, lsl #2]
     cmp r6, #127
-    bhi .l418_1
+    bhi .l435_1
     sub r0, r6, #58
     cmn r0, #11
-    bhi .l418_2
+    bhi .l435_2
     orr r0, r6, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l418_2
-.l418_1:
+    bhi .l435_2
+.l435_1:
     mov r0, r6
     bl iswspace
     cmp r0, #0
-    bne .l418_2
+    bne .l435_2
     sub r0, r6, #40
     cmp r0, #6
-    bhi .l418_3
+    bhi .l435_3
     tst r4, r9, lsl r0
-    beq .l418_3
-.l418_2:
+    beq .l435_3
+.l435_2:
     add r7, r7, #1
-    b .l418_0
-.l418_3:
+    b .l435_0
+.l435_3:
     cmp r6, #95
-    beq .l418_2
+    beq .l435_2
     add r0, r7, #8
     bic r0, r0, #7
     sub r6, sp, r0
     mov sp, r6
     cmp r7, #0
-    beq .l418_4
+    beq .l435_4
     mov r0, #0
-.l418_5:
+.l435_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r6, r0]
     add r0, r0, #1
     cmp r7, r0
-    bne .l418_5
-.l418_4:
+    bne .l435_5
+.l435_4:
     mov r0, #0
     sub r1, r11, #32
     strb r0, [r6, r7]
@@ -14796,47 +15084,47 @@ wcstod.soft:
     mov r7, #0
     mov r9, #1
     mov r4, #107
-.l419_0:
+.l436_0:
     ldr r6, [r5, r7, lsl #2]
     cmp r6, #127
-    bhi .l419_1
+    bhi .l436_1
     sub r0, r6, #58
     cmn r0, #11
-    bhi .l419_2
+    bhi .l436_2
     orr r0, r6, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l419_2
-.l419_1:
+    bhi .l436_2
+.l436_1:
     mov r0, r6
     bl iswspace
     cmp r0, #0
-    bne .l419_2
+    bne .l436_2
     sub r0, r6, #40
     cmp r0, #6
-    bhi .l419_3
+    bhi .l436_3
     tst r4, r9, lsl r0
-    beq .l419_3
-.l419_2:
+    beq .l436_3
+.l436_2:
     add r7, r7, #1
-    b .l419_0
-.l419_3:
+    b .l436_0
+.l436_3:
     cmp r6, #95
-    beq .l419_2
+    beq .l436_2
     add r0, r7, #8
     bic r0, r0, #7
     sub r6, sp, r0
     mov sp, r6
     cmp r7, #0
-    beq .l419_4
+    beq .l436_4
     mov r0, #0
-.l419_5:
+.l436_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r6, r0]
     add r0, r0, #1
     cmp r7, r0
-    bne .l419_5
-.l419_4:
+    bne .l436_5
+.l436_4:
     mov r0, #0
     sub r1, r11, #32
     strb r0, [r6, r7]
@@ -14859,47 +15147,47 @@ wcstold:
     mov r7, #0
     mov r9, #1
     mov r4, #107
-.l420_0:
+.l437_0:
     ldr r6, [r5, r7, lsl #2]
     cmp r6, #127
-    bhi .l420_1
+    bhi .l437_1
     sub r0, r6, #58
     cmn r0, #11
-    bhi .l420_2
+    bhi .l437_2
     orr r0, r6, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l420_2
-.l420_1:
+    bhi .l437_2
+.l437_1:
     mov r0, r6
     bl iswspace
     cmp r0, #0
-    bne .l420_2
+    bne .l437_2
     sub r0, r6, #40
     cmp r0, #6
-    bhi .l420_3
+    bhi .l437_3
     tst r4, r9, lsl r0
-    beq .l420_3
-.l420_2:
+    beq .l437_3
+.l437_2:
     add r7, r7, #1
-    b .l420_0
-.l420_3:
+    b .l437_0
+.l437_3:
     cmp r6, #95
-    beq .l420_2
+    beq .l437_2
     add r0, r7, #8
     bic r0, r0, #7
     sub r6, sp, r0
     mov sp, r6
     cmp r7, #0
-    beq .l420_4
+    beq .l437_4
     mov r0, #0
-.l420_5:
+.l437_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r6, r0]
     add r0, r0, #1
     cmp r7, r0
-    bne .l420_5
-.l420_4:
+    bne .l437_5
+.l437_4:
     mov r0, #0
     sub r1, r11, #32
     strb r0, [r6, r7]
@@ -14922,47 +15210,47 @@ wcstold.soft:
     mov r7, #0
     mov r9, #1
     mov r4, #107
-.l421_0:
+.l438_0:
     ldr r6, [r5, r7, lsl #2]
     cmp r6, #127
-    bhi .l421_1
+    bhi .l438_1
     sub r0, r6, #58
     cmn r0, #11
-    bhi .l421_2
+    bhi .l438_2
     orr r0, r6, #32
     sub r0, r0, #123
     cmn r0, #27
-    bhi .l421_2
-.l421_1:
+    bhi .l438_2
+.l438_1:
     mov r0, r6
     bl iswspace
     cmp r0, #0
-    bne .l421_2
+    bne .l438_2
     sub r0, r6, #40
     cmp r0, #6
-    bhi .l421_3
+    bhi .l438_3
     tst r4, r9, lsl r0
-    beq .l421_3
-.l421_2:
+    beq .l438_3
+.l438_2:
     add r7, r7, #1
-    b .l421_0
-.l421_3:
+    b .l438_0
+.l438_3:
     cmp r6, #95
-    beq .l421_2
+    beq .l438_2
     add r0, r7, #8
     bic r0, r0, #7
     sub r6, sp, r0
     mov sp, r6
     cmp r7, #0
-    beq .l421_4
+    beq .l438_4
     mov r0, #0
-.l421_5:
+.l438_5:
     ldr r1, [r5, r0, lsl #2]
     strb r1, [r6, r0]
     add r0, r0, #1
     cmp r7, r0
-    bne .l421_5
-.l421_4:
+    bne .l438_5
+.l438_4:
     mov r0, #0
     sub r1, r11, #32
     strb r0, [r6, r7]
@@ -14986,11 +15274,11 @@ fgetwc:
     mov r0, #0
     str r0, [sp, #12]
     str r0, [sp, #8]
-.l422_0:
+.l439_0:
     mov r0, r4
     bl fgetc
     cmn r0, #1
-    ble .l422_1
+    ble .l439_1
     strb r0, [sp, #3]
     mov r0, r5
     mov r1, r6
@@ -14998,11 +15286,11 @@ fgetwc:
     mov r3, r7
     bl mbrtowc
     cmn r0, #1
-    bgt .l422_2
-    bne .l422_0
+    bgt .l439_2
+    bne .l439_0
     mvn r0, #0
-    b .l422_3
-.l422_1:
+    b .l439_3
+.l439_1:
     ldr r1, [sp, #12]
     mvn r0, #0
     cmp r1, #0
@@ -15010,10 +15298,10 @@ fgetwc:
     movne r2, #84
     movtne r1, :upper16:__lasm_errno
     strne r2, [r1]
-    b .l422_3
-.l422_2:
+    b .l439_3
+.l439_2:
     ldr r0, [sp, #4]
-.l422_3:
+.l439_3:
     add sp, sp, #16
     pop {r4, r5, r6, r7, r11, pc}
 
@@ -15032,30 +15320,30 @@ fgetws:
     sub r7, r1, #1
     mov r4, r0
     mov r6, #0
-.l425_0:
+.l442_0:
     cmp r7, r6
-    beq .l425_1
+    beq .l442_1
     mov r0, r5
     bl fgetwc
     cmn r0, #1
-    beq .l425_2
+    beq .l442_2
     str r0, [r4, r6, lsl #2]
     add r6, r6, #1
     cmp r0, #10
-    bne .l425_0
-    b .l425_3
-.l425_1:
+    bne .l442_0
+    b .l442_3
+.l442_1:
     mov r6, r7
-.l425_2:
+.l442_2:
     cmp r6, #0
-    beq .l425_4
-.l425_3:
+    beq .l442_4
+.l442_3:
     mov r0, #0
     str r0, [r4, r6, lsl #2]
-    b .l425_5
-.l425_4:
+    b .l442_5
+.l442_4:
     mov r4, #0
-.l425_5:
+.l442_5:
     mov r0, r4
     pop {r4, r5, r6, r7, r11, pc}
 
@@ -15065,7 +15353,7 @@ ungetwc:
     mvn r0, #0
     cmp r4, #127
     pophi {r4, pc}
-.l426_0:
+.l443_0:
     mov r0, r4
     bl ungetc
     cmn r0, #1
@@ -15082,7 +15370,7 @@ fputwc:
     mov r1, r4
     bl wcrtomb
     cmp r0, #1
-    blt .l427_0
+    blt .l444_0
     mov r6, r0
     add r0, sp, #4
     mov r1, #1
@@ -15091,10 +15379,10 @@ fputwc:
     bl fwrite
     cmp r0, r6
     mvnne r4, #0
-    b .l427_1
-.l427_0:
+    b .l444_1
+.l444_0:
     mvn r4, #0
-.l427_1:
+.l444_1:
     mov r0, r4
     add sp, sp, #8
     pop {r4, r5, r6, pc}
@@ -15111,19 +15399,19 @@ fputws:
     sub sp, sp, #264
     cmp r0, #0
     str r0, [sp, #260]
-    beq .l430_0
+    beq .l447_0
     add r5, sp, #4
     add r8, sp, #260
     mov r4, r1
     mvn r6, #0
-.l430_1:
+.l447_1:
     mov r0, r5
     mov r1, r8
     mvn r2, #0
     mov r3, #256
     bl wcsnrtombs
     cmp r0, #0
-    bmi .l430_2
+    bmi .l447_2
     mov r7, r0
     mov r0, r5
     mov r1, #1
@@ -15131,13 +15419,13 @@ fputws:
     mov r3, r4
     bl fwrite
     cmp r0, r7
-    bne .l430_2
+    bne .l447_2
     ldr r0, [sp, #260]
     cmp r0, #0
-    bne .l430_1
-.l430_0:
+    bne .l447_1
+.l447_0:
     mov r6, #1
-.l430_2:
+.l447_2:
     mov r0, r6
     add sp, sp, #264
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
@@ -16219,96 +16507,96 @@ setlocale:
     sub sp, sp, #4
     mov r5, #0
     cmp r0, #12
-    bhi .l444_0
+    bhi .l461_0
     mov r6, r1
     mov r4, r0
     cmp r1, #0
-    beq .l444_1
+    beq .l461_1
     mov r0, #1
     cmp r4, #6
     lsl r7, r0, r4
     ldrb r0, [r6]
     movweq r7, #8127
     cmp r0, #0
-    beq .l444_2
-.l444_3:
-    movw r1, :lower16:.l444_4
+    beq .l461_2
+.l461_3:
+    movw r1, :lower16:.l461_4
     mov r0, r6
-    movt r1, :upper16:.l444_4
+    movt r1, :upper16:.l461_4
     bl strcmp
     movw r8, :lower16:__lasm_locale
     cmp r0, #0
     movt r8, :upper16:__lasm_locale
-    beq .l444_5
-    movw r1, :lower16:.l444_6
+    beq .l461_5
+    movw r1, :lower16:.l461_6
     mov r0, r6
-    movt r1, :upper16:.l444_6
+    movt r1, :upper16:.l461_6
     bl strcmp
     cmp r0, #0
-    beq .l444_5
-    movw r1, :lower16:.l444_7
+    beq .l461_5
+    movw r1, :lower16:.l461_7
     mov r0, r6
-    movt r1, :upper16:.l444_7
+    movt r1, :upper16:.l461_7
     bl strcmp
     cmp r0, #0
-    beq .l444_8
-    movw r1, :lower16:.l444_9
+    beq .l461_8
+    movw r1, :lower16:.l461_9
     mov r0, r6
-    movt r1, :upper16:.l444_9
+    movt r1, :upper16:.l461_9
     bl strcmp
     cmp r0, #0
-    bne .l444_0
-.l444_8:
+    bne .l461_0
+.l461_8:
     ldr r0, [r8]
     orr r9, r0, r7
-    b .l444_10
-.l444_5:
+    b .l461_10
+.l461_5:
     ldr r0, [r8]
     bic r9, r0, r7
-.l444_10:
+.l461_10:
     movw r1, :lower16:__lasm_utf8
     and r0, r9, #1
     movt r1, :upper16:__lasm_utf8
     str r9, [r8]
     str r0, [r1]
-    b .l444_11
-.l444_1:
+    b .l461_11
+.l461_1:
     movw r0, :lower16:__lasm_locale
     movt r0, :upper16:__lasm_locale
     ldr r9, [r0]
-.l444_11:
-    movw r8, :lower16:.l444_4
+.l461_11:
+    movw r8, :lower16:.l461_4
     cmp r4, #6
-    movt r8, :upper16:.l444_4
-    bne .l444_12
+    movt r8, :upper16:.l461_4
+    bne .l461_12
     cmp r9, #0
     movwne r0, #8127
     cmpne r9, r0
-    bne .l444_13
-    movw r5, :lower16:.l444_7
+    bne .l461_13
+    movw r5, :lower16:.l461_7
     cmp r9, #0
-    movt r5, :upper16:.l444_7
-    b .l444_14
-.l444_12:
-    movw r5, :lower16:.l444_7
+    movt r5, :upper16:.l461_7
+    b .l461_14
+.l461_12:
+    movw r5, :lower16:.l461_7
     mov r0, #1
-    movt r5, :upper16:.l444_7
+    movt r5, :upper16:.l461_7
     tst r0, r9, lsr r4
-.l444_14:
+.l461_14:
     moveq r5, r8
-.l444_0:
+.l461_0:
     mov r0, r5
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l444_2:
-    movw r0, :lower16:.l444_15
-    movt r0, :upper16:.l444_15
+.l461_2:
+    movw r0, :lower16:.l461_15
+    movt r0, :upper16:.l461_15
     bl getenv
     cmp r0, #0
     movne r6, r0
     ldrbne r0, [r0]
     cmpne r0, #0
-    bne .l444_3
+    bne .l461_3
     add r0, r4, r4, lsl #3
     movw r1, :lower16:__lasm_kinds
     movt r1, :upper16:__lasm_kinds
@@ -16318,19 +16606,19 @@ setlocale:
     movne r6, r0
     ldrbne r0, [r0]
     cmpne r0, #0
-    bne .l444_3
-    movw r0, :lower16:.l444_16
-    movt r0, :upper16:.l444_16
+    bne .l461_3
+    movw r0, :lower16:.l461_16
+    movt r0, :upper16:.l461_16
     bl getenv
     cmp r0, #0
-    beq .l444_17
+    beq .l461_17
     ldrb r1, [r0]
-    movw r6, :lower16:.l444_7
-    movt r6, :upper16:.l444_7
+    movw r6, :lower16:.l461_7
+    movt r6, :upper16:.l461_7
     cmp r1, #0
     movne r6, r0
-    b .l444_3
-.l444_13:
+    b .l461_3
+.l461_13:
     movw r5, :lower16:__lasm_locale_name
     movw r4, :lower16:__lasm_kinds
     movt r5, :upper16:__lasm_locale_name
@@ -16338,17 +16626,17 @@ setlocale:
     movt r4, :upper16:__lasm_kinds
     mov r11, #1
     mov r10, #61
-.l444_18:
+.l461_18:
     cmp r7, #0
-    beq .l444_19
+    beq .l461_19
     cmp r7, #6
-    beq .l444_20
+    beq .l461_20
     mov r0, #59
     strb r0, [r5], #1
-.l444_19:
-    movw r6, :lower16:.l444_7
+.l461_19:
+    movw r6, :lower16:.l461_7
     tst r11, r9, lsr r7
-    movt r6, :upper16:.l444_7
+    movt r6, :upper16:.l461_7
     mov r0, r5
     mov r1, r4
     moveq r6, r8
@@ -16361,30 +16649,30 @@ setlocale:
     bl strcpy
     bl strlen
     add r5, r5, r0
-.l444_20:
+.l461_20:
     add r7, r7, #1
     add r4, r4, #18
     cmp r7, #13
-    bne .l444_18
+    bne .l461_18
     movw r5, :lower16:__lasm_locale_name
     movt r5, :upper16:__lasm_locale_name
-    b .l444_0
-.l444_17:
-    movw r6, :lower16:.l444_7
-    movt r6, :upper16:.l444_7
-    b .l444_3
+    b .l461_0
+.l461_17:
+    movw r6, :lower16:.l461_7
+    movt r6, :upper16:.l461_7
+    b .l461_3
     .section .rodata
-.l444_4:
+.l461_4:
     .asciz "C"
-.l444_6:
+.l461_6:
     .asciz "POSIX"
-.l444_7:
+.l461_7:
     .asciz "C.UTF-8"
-.l444_9:
+.l461_9:
     .asciz "C.utf8"
-.l444_15:
+.l461_15:
     .asciz "LC_ALL"
-.l444_16:
+.l461_16:
     .asciz "LANG"
     .balign 4
 
@@ -16392,14 +16680,14 @@ strcoll:
     b strcmp
 
 __lasm_conventions:
-    .long .l446_0, .l446_1, .l446_1, .l446_1, .l446_1, .l446_1, .l446_1, .l446_1
-    .long .l446_1, .l446_1
+    .long .l463_0, .l463_1, .l463_1, .l463_1, .l463_1, .l463_1, .l463_1, .l463_1
+    .long .l463_1, .l463_1
     .zero 14,127
     .zero 2
     .section .rodata
-.l446_0:
+.l463_0:
     .asciz "."
-.l446_1:
+.l463_1:
     .zero 1
     .balign 4
 
@@ -16437,12 +16725,12 @@ clock_gettime:
     mov r2, #0
     svc #0
     cmn r0, #1
-    bgt .l451_0
+    bgt .l468_0
     movw r2, :lower16:__lasm_errno
     rsb r1, r0, #0
     movt r2, :upper16:__lasm_errno
     str r1, [r2]
-.l451_0:
+.l468_0:
     asr r0, r0, #31
     pop {r7, pc}
 
@@ -16456,12 +16744,12 @@ gettimeofday:
     mov r2, #0
     svc #0
     cmn r0, #1
-    bgt .l452_0
+    bgt .l469_0
     movw r1, :lower16:__lasm_errno
     rsb r0, r0, #0
     movt r1, :upper16:__lasm_errno
     str r0, [r1]
-.l452_0:
+.l469_0:
     movw r2, #19923
     ldm sp, {r0, r1}
     movt r2, #4194
@@ -16482,12 +16770,12 @@ time:
     mov r2, #0
     svc #0
     cmn r0, #1
-    bgt .l453_0
+    bgt .l470_0
     movw r1, :lower16:__lasm_errno
     rsb r0, r0, #0
     movt r1, :upper16:__lasm_errno
     str r0, [r1]
-.l453_0:
+.l470_0:
     ldr r0, [sp]
     cmp r3, #0
     strne r0, [r3]
@@ -16503,12 +16791,12 @@ clock:
     mov r2, #0
     svc #0
     cmn r0, #1
-    bgt .l454_0
+    bgt .l471_0
     movw r1, :lower16:__lasm_errno
     rsb r0, r0, #0
     movt r1, :upper16:__lasm_errno
     str r0, [r1]
-.l454_0:
+.l471_0:
     movw r2, #19923
     ldm sp, {r0, r1}
     movt r2, #4194
@@ -16524,7 +16812,7 @@ timespec_get:
     mov r2, r0
     mov r0, #0
     cmp r1, #1
-    bne .l455_0
+    bne .l472_0
     push {r7, lr}
     mov r0, #0
     mov r1, r2
@@ -16536,12 +16824,12 @@ timespec_get:
     mov r0, #1
     pop {r7, lr}
     bxgt lr
-.l455_1:
+.l472_1:
     movw r2, :lower16:__lasm_errno
     rsb r1, r1, #0
     movt r2, :upper16:__lasm_errno
     str r1, [r2]
-.l455_0:
+.l472_0:
     bx lr
 
 difftime:
@@ -16563,12 +16851,12 @@ __clock_gettime64:
     mov r2, #0
     svc #0
     cmn r0, #1
-    bgt .l458_0
+    bgt .l475_0
     movw r2, :lower16:__lasm_errno
     rsb r1, r0, #0
     movt r2, :upper16:__lasm_errno
     str r1, [r2]
-.l458_0:
+.l475_0:
     asr r0, r0, #31
     pop {r7, pc}
 
@@ -16582,12 +16870,12 @@ __time64:
     mov r2, #0
     svc #0
     cmn r0, #1
-    bgt .l459_0
+    bgt .l476_0
     movw r1, :lower16:__lasm_errno
     rsb r0, r0, #0
     movt r1, :upper16:__lasm_errno
     str r0, [r1]
-.l459_0:
+.l476_0:
     ldr r0, [sp]
     cmp r3, #0
     asrne r1, r0, #31
@@ -16607,12 +16895,12 @@ __gettimeofday64:
     mov r2, #0
     svc #0
     cmn r0, #1
-    bgt .l460_0
+    bgt .l477_0
     movw r1, :lower16:__lasm_errno
     rsb r0, r0, #0
     movt r1, :upper16:__lasm_errno
     str r0, [r1]
-.l460_0:
+.l477_0:
     movw r2, #19923
     ldm sp, {r0, r1}
     movt r2, #4194
@@ -16732,7 +17020,7 @@ __lasm_split:
     adds r0, r1, r0
     sbc r1, r2, #0
     teq r1, r0, asr #31
-    bne .l463_0
+    bne .l480_0
     str r0, [r9, #20]
     movw r0, #20864
     cmp r8, #0
@@ -16792,10 +17080,10 @@ __lasm_split:
     add r0, r7, r0
     add r0, r0, #1
     str r0, [r9, #12]
-    bgt .l463_1
+    bgt .l480_1
     add r0, r7, #59
     tst r10, #3
-    bne .l463_2
+    bne .l480_2
     movw r1, #47184
     movw r2, #23593
     movt r1, #1310
@@ -16811,22 +17099,22 @@ __lasm_split:
     clz r1, r1
     lsr r1, r1, #5
     orr r11, r3, r1
-.l463_2:
+.l480_2:
     add r0, r0, r11
-    b .l463_3
-.l463_0:
+    b .l480_3
+.l480_0:
     movw r0, :lower16:__lasm_errno
     mov r1, #75
     movt r0, :upper16:__lasm_errno
     mov r9, #0
     str r1, [r0]
-    b .l463_4
-.l463_1:
+    b .l480_4
+.l480_1:
     sub r0, r7, r2
-.l463_3:
+.l480_3:
     mov r1, #0
     strd r0, r1, [r9, #28]
-.l463_4:
+.l480_4:
     mov r0, r9
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
@@ -16844,17 +17132,17 @@ __lasm_zone_time:
     cmpne r12, #43
     addeq r3, r3, #1
     streq r3, [r0]
-.l464_0:
+.l481_0:
     ldrb r2, [r3]
     cmp r4, #3600
     mov r5, #59
     sub r6, r2, #58
     movweq r5, #167
     cmn r6, #10
-    blo .l464_1
+    blo .l481_1
     add r3, r3, #1
     mov r6, #0
-.l464_2:
+.l481_2:
     str r3, [r0]
     add r6, r6, r6, lsl #2
     ldrb r2, [r3, #-1]
@@ -16864,17 +17152,17 @@ __lasm_zone_time:
     sub r6, r2, #48
     sub r2, r7, #48
     cmp r2, #9
-    bhi .l464_3
+    bhi .l481_3
     cmp r6, r5
-    ble .l464_2
-.l464_3:
+    ble .l481_2
+.l481_3:
     cmp r6, r5
-    bhi .l464_1
+    bhi .l481_1
     mla r1, r6, r4, r1
     cmp r4, #1
-    beq .l464_4
+    beq .l481_4
     cmp r7, #58
-    bne .l464_4
+    bne .l481_4
     smmla r2, r4, lr, r4
     add r4, r4, #59
     cmp r4, #118
@@ -16882,12 +17170,12 @@ __lasm_zone_time:
     asr r5, r2, #5
     add r2, r5, r2, lsr #31
     mov r4, r2
-    bhi .l464_0
-.l464_4:
+    bhi .l481_0
+.l481_4:
     cmp r12, #45
     rsbeq r1, r1, #0
     mov r8, r1
-.l464_1:
+.l481_1:
     mov r0, r8
     pop {r4, r5, r6, r7, r8, pc}
 
@@ -16897,9 +17185,9 @@ __lasm_zone_read:
     mov r7, r1
     mov r1, #0
     str r1, [r7, #32]
-    movw r3, :lower16:.l465_0
+    movw r3, :lower16:.l482_0
     str r1, [r7, #36]
-    movt r3, :upper16:.l465_0
+    movt r3, :upper16:.l482_0
     str r1, [r7, #40]
     mov r5, r7
     ldrb r2, [r0]
@@ -16914,48 +17202,48 @@ __lasm_zone_read:
     ldrb r2, [r0], #1
     cmp r2, #60
     movne r0, r3
-.l465_1:
+.l482_1:
     ldrb r3, [r0]
     uxtb r6, r3
     orr r4, r6, #32
     sub r4, r4, #97
     cmp r4, #26
-    blo .l465_2
+    blo .l482_2
     cmp r2, #60
-    bne .l465_3
+    bne .l482_3
     sub r4, r6, #48
     cmp r4, #10
-    blo .l465_2
+    blo .l482_2
     cmp r6, #45
     cmpne r6, #43
-    bne .l465_4
-.l465_2:
+    bne .l482_4
+.l482_2:
     cmp r1, #14
     add r0, r0, #1
     strble r3, [r7, r1]
     addle r1, r1, #1
-    b .l465_1
-.l465_3:
+    b .l482_1
+.l482_3:
     cmp r1, #2
-    bgt .l465_5
-.l465_6:
+    bgt .l482_5
+.l482_6:
     mov r0, #0
     strb r0, [r7]
-    b .l465_7
-.l465_4:
+    b .l482_7
+.l482_4:
     cmp r1, #3
-    blt .l465_6
+    blt .l482_6
     cmp r6, #62
-    bne .l465_6
+    bne .l482_6
     add r0, r0, #1
-.l465_5:
+.l482_5:
     str r0, [sp, #4]
     add r0, sp, #4
     mov r6, #0
     strb r6, [r7, r1]
     bl __lasm_zone_time
     cmp r0, #1073741824
-    beq .l465_7
+    beq .l482_7
     ldr r2, [sp, #4]
     rsb r0, r0, #0
     str r0, [r7, #32]
@@ -16964,48 +17252,48 @@ __lasm_zone_read:
     ldrb r1, [r0], #1
     cmp r1, #60
     movne r0, r2
-.l465_8:
+.l482_8:
     ldrb r2, [r0]
     uxtb r3, r2
     orr r4, r3, #32
     sub r4, r4, #97
     cmp r4, #26
-    blo .l465_9
+    blo .l482_9
     cmp r1, #60
-    bne .l465_10
+    bne .l482_10
     sub r4, r3, #48
     cmp r4, #10
-    blo .l465_9
+    blo .l482_9
     cmp r3, #45
     cmpne r3, #43
-    bne .l465_11
-.l465_9:
+    bne .l482_11
+.l482_9:
     cmp r6, #14
     add r0, r0, #1
     strble r2, [r5, r6]
     addle r6, r6, #1
-    b .l465_8
-.l465_10:
+    b .l482_8
+.l482_10:
     cmp r6, #2
-    bgt .l465_12
-.l465_13:
+    bgt .l482_12
+.l482_13:
     mov r0, #0
     strb r0, [r5]
-.l465_14:
+.l482_14:
     mov r1, r7
     ldrb r2, [r1, r0]!
     add r0, r0, #1
     cmp r0, #16
     strb r2, [r1, #16]
-    bne .l465_14
-    b .l465_7
-.l465_11:
+    bne .l482_14
+    b .l482_7
+.l482_11:
     cmp r6, #3
-    blt .l465_13
+    blt .l482_13
     cmp r3, #62
-    bne .l465_13
+    bne .l482_13
     add r0, r0, #1
-.l465_12:
+.l482_12:
     mov r1, #0
     str r0, [sp, #4]
     strb r1, [r5, r6]
@@ -17015,16 +17303,16 @@ __lasm_zone_read:
     ldrb r0, [r0]
     cmp r0, #0
     cmpne r0, #44
-    bne .l465_15
-.l465_16:
+    bne .l482_15
+.l482_16:
     ldr r2, [sp, #4]
     mov r0, #1
     str r0, [r7, #40]
     ldrb r0, [r2]
     cmp r0, #0
-    beq .l465_17
+    beq .l482_17
     cmp r0, #44
-    bne .l465_17
+    bne .l482_17
     movw r0, #7200
     mov r12, #0
     str r0, [r7, #52]
@@ -17032,9 +17320,9 @@ __lasm_zone_read:
     strb r12, [r7, #44]
     ldrb r0, [r1, #1]!
     cmp r0, #74
-    beq .l465_18
+    beq .l482_18
     cmp r0, #77
-    bne .l465_19
+    bne .l482_19
     mov r0, #77
     mov r1, r2
     strb r0, [r7, #44]
@@ -17042,127 +17330,127 @@ __lasm_zone_read:
     ldrb r3, [r1, #2]!
     sub r6, r3, #58
     cmn r6, #10
-    blo .l465_20
+    blo .l482_20
     add r1, r2, #3
     mov r0, #0
-.l465_21:
+.l482_21:
     add r0, r0, r0, lsl #2
     ldrb r2, [r1], #1
     add r0, r3, r0, lsl #1
     sub r3, r2, #48
     sub r0, r0, #48
     cmp r3, #9
-    bhi .l465_22
+    bhi .l482_22
     cmp r0, #13
     mov r3, r2
-    blt .l465_21
-.l465_22:
+    blt .l482_21
+.l482_22:
     cmp r0, #12
     sub r1, r1, #1
     mvngt r0, #0
-.l465_20:
+.l482_20:
     strh r0, [r7, #46]
     mov r12, r1
     ldrb r2, [r12], #1
     str r12, [sp, #12]
     cmp r2, #46
-    bne .l465_17
+    bne .l482_17
     ldrb r5, [r12]
     mvn r3, #0
     sub r2, r5, #58
     cmn r2, #10
-    blo .l465_23
+    blo .l482_23
     add r1, r1, #2
     mov r3, #0
-.l465_24:
+.l482_24:
     add r3, r3, r3, lsl #2
     ldrb r2, [r1], #1
     add r3, r5, r3, lsl #1
     sub r6, r2, #48
     sub r3, r3, #48
     cmp r6, #9
-    bhi .l465_25
+    bhi .l482_25
     cmp r3, #6
     mov r5, r2
-    blt .l465_24
-.l465_25:
+    blt .l482_24
+.l482_25:
     cmp r3, #5
     sub r12, r1, #1
     mvngt r3, #0
-.l465_23:
+.l482_23:
     add r1, r12, #1
     strh r3, [r7, #48]
     str r1, [sp, #12]
     ldrb r2, [r12]
     cmp r2, #46
-    bne .l465_17
+    bne .l482_17
     ldrb r6, [r1]
     mvn r2, #0
     sub r5, r6, #58
     cmn r5, #10
-    blo .l465_26
+    blo .l482_26
     add r1, r12, #2
     mov r2, #0
-.l465_27:
+.l482_27:
     add r2, r2, r2, lsl #2
     ldrb r5, [r1], #1
     add r2, r6, r2, lsl #1
     sub r6, r5, #48
     sub r2, r2, #48
     cmp r6, #9
-    bhi .l465_28
+    bhi .l482_28
     cmp r2, #7
     mov r6, r5
-    blt .l465_27
-.l465_28:
+    blt .l482_27
+.l482_28:
     cmp r2, #6
     sub r1, r1, #1
     mvngt r2, #0
     str r1, [sp, #12]
-.l465_26:
+.l482_26:
     sxth r0, r0
     cmp r0, #1
     strh r2, [r7, #50]
-    blt .l465_17
+    blt .l482_17
     sxth r0, r3
     cmp r0, #1
-    bge .l465_29
-    b .l465_17
-.l465_15:
+    bge .l482_29
+    b .l482_17
+.l482_15:
     add r0, sp, #4
     bl __lasm_zone_time
     cmp r0, #1073741824
     rsbne r0, r0, #0
     strne r0, [r7, #36]
-    b .l465_16
-.l465_18:
+    b .l482_16
+.l482_18:
     mov r0, #74
     mov r12, #1
     strb r0, [r7, #44]
     ldrb r0, [r2, #2]!
     mov r1, r2
-.l465_19:
+.l482_19:
     sub r3, r0, #58
     movw r2, #65535
     cmn r3, #10
-    bhs .l465_30
+    bhs .l482_30
     strh r2, [r7, #50]
-    b .l465_17
-.l465_30:
+    b .l482_17
+.l482_30:
     mov r6, #0
     movw r5, #366
-.l465_31:
+.l482_31:
     add r6, r6, r6, lsl #2
     ldrb r3, [r1, #1]!
     add r0, r0, r6, lsl #1
     sub r6, r0, #48
     sub r0, r3, #48
     cmp r0, #9
-    bhi .l465_32
+    bhi .l482_32
     cmp r6, r5
     mov r0, r3
-    blt .l465_31
-.l465_32:
+    blt .l482_31
+.l482_32:
     movw r0, #365
     cmp r6, r0
     movle r2, r6
@@ -17172,38 +17460,38 @@ __lasm_zone_read:
     clz r0, r0
     lsr r0, r0, #5
     tst r12, r0
-    bne .l465_17
-.l465_29:
+    bne .l482_17
+.l482_29:
     sxth r0, r2
     cmp r0, #0
-    bmi .l465_17
+    bmi .l482_17
     ldrb r0, [r1]
     cmp r0, #47
-    bne .l465_33
+    bne .l482_33
     add r0, r1, #1
     str r0, [sp, #12]
     add r0, sp, #12
     bl __lasm_zone_time
     cmp r0, #1073741824
     str r0, [r7, #52]
-    beq .l465_17
+    beq .l482_17
     ldr r1, [sp, #12]
-.l465_33:
+.l482_33:
     add r3, r1, #1
     str r1, [sp, #4]
     str r3, [sp, #8]
     ldrb r0, [r1]
     cmp r0, #44
-    bne .l465_17
+    bne .l482_17
     movw r0, #7200
     mov r2, #0
     str r0, [r7, #64]
     strb r2, [r7, #56]
     ldrb r5, [r3]
     cmp r5, #74
-    beq .l465_34
+    beq .l482_34
     cmp r5, #77
-    bne .l465_35
+    bne .l482_35
     mov r0, #77
     add r3, r1, #2
     strb r0, [r7, #56]
@@ -17213,120 +17501,120 @@ __lasm_zone_read:
     sub r2, r6, #58
     cmn r2, #10
     movw r2, #65535
-    blo .l465_36
+    blo .l482_36
     add r1, r1, #3
     mov r2, #0
-.l465_37:
+.l482_37:
     add r2, r2, r2, lsl #2
     ldrb r3, [r1], #1
     add r2, r6, r2, lsl #1
     sub r6, r3, #48
     sub r2, r2, #48
     cmp r6, #9
-    bhi .l465_38
+    bhi .l482_38
     cmp r2, #13
     mov r6, r3
-    blt .l465_37
-.l465_38:
+    blt .l482_37
+.l482_38:
     cmp r2, #12
     sub r3, r1, #1
     movgt r2, r0
-.l465_36:
+.l482_36:
     add r12, r3, #1
     strh r2, [r7, #58]
     str r12, [sp, #8]
     ldrb r1, [r3]
     cmp r1, #46
-    bne .l465_17
+    bne .l482_17
     ldrb r6, [r12]
     movw lr, #65535
     sub r1, r6, #58
     cmn r1, #10
-    blo .l465_39
+    blo .l482_39
     add r3, r3, #2
     mov lr, #0
-.l465_40:
+.l482_40:
     add r1, lr, lr, lsl #2
     ldrb r5, [r3], #1
     add r1, r6, r1, lsl #1
     sub lr, r1, #48
     sub r1, r5, #48
     cmp r1, #9
-    bhi .l465_41
+    bhi .l482_41
     cmp lr, #6
     mov r6, r5
-    blt .l465_40
-.l465_41:
+    blt .l482_40
+.l482_41:
     cmp lr, #5
     sub r12, r3, #1
     movgt lr, r0
-.l465_39:
+.l482_39:
     add r3, r12, #1
     strh lr, [r7, #60]
     str r3, [sp, #8]
     ldrb r1, [r12]
     cmp r1, #46
-    bne .l465_17
+    bne .l482_17
     ldrb r1, [r3]
     sub r4, r1, #58
     cmn r4, #10
-    blo .l465_42
+    blo .l482_42
     add r3, r12, #2
     mov r6, #0
-.l465_43:
+.l482_43:
     add r6, r6, r6, lsl #2
     ldrb r5, [r3], #1
     add r1, r1, r6, lsl #1
     sub r6, r1, #48
     sub r1, r5, #48
     cmp r1, #9
-    bhi .l465_44
+    bhi .l482_44
     cmp r6, #7
     mov r1, r5
-    blt .l465_43
-.l465_44:
+    blt .l482_43
+.l482_44:
     sub r3, r3, #1
     cmp r6, #6
     movle r0, r6
     str r3, [sp, #8]
-.l465_42:
+.l482_42:
     sxth r1, r2
     cmp r1, #1
     strh r0, [r7, #62]
-    blt .l465_17
+    blt .l482_17
     sxth r1, lr
     cmp r1, #1
-    bge .l465_45
-    b .l465_17
-.l465_34:
+    bge .l482_45
+    b .l482_17
+.l482_34:
     mov r0, #74
     add r3, r1, #2
     strb r0, [r7, #56]
     mov r2, #1
     str r3, [sp, #8]
     ldrb r5, [r1, #2]
-.l465_35:
+.l482_35:
     sub r0, r5, #58
     cmn r0, #10
-    bhs .l465_46
+    bhs .l482_46
     mvn r0, #0
     strh r0, [r7, #62]
-    b .l465_17
-.l465_46:
+    b .l482_17
+.l482_46:
     mov r0, #0
     movw r1, #366
-.l465_47:
+.l482_47:
     add r0, r0, r0, lsl #2
     ldrb r6, [r3, #1]!
     add r0, r5, r0, lsl #1
     sub r5, r6, #48
     sub r0, r0, #48
     cmp r5, #9
-    bhi .l465_48
+    bhi .l482_48
     cmp r0, r1
     mov r5, r6
-    blt .l465_47
-.l465_48:
+    blt .l482_47
+.l482_48:
     movw r1, #365
     cmp r0, r1
     mvngt r0, #0
@@ -17336,22 +17624,22 @@ __lasm_zone_read:
     clz r1, r1
     lsr r1, r1, #5
     tst r2, r1
-    bne .l465_17
-.l465_45:
+    bne .l482_17
+.l482_45:
     sxth r0, r0
     cmp r0, #0
-    bmi .l465_17
+    bmi .l482_17
     ldrb r0, [r3]
     cmp r0, #47
-    bne .l465_7
+    bne .l482_7
     add r0, r3, #1
     str r0, [sp, #8]
     add r0, sp, #8
     bl __lasm_zone_time
     cmp r0, #1073741824
     str r0, [r7, #64]
-    bne .l465_7
-.l465_17:
+    bne .l482_7
+.l482_17:
     movw r1, :lower16:__lasm_zone_read.usual
     add r0, r7, #44
     movt r1, :upper16:__lasm_zone_read.usual
@@ -17362,11 +17650,11 @@ __lasm_zone_read:
     add r1, r7, #56
     ldm r0, {r2, r3, r7}
     stm r1, {r2, r3, r7}
-.l465_7:
+.l482_7:
     add sp, sp, #16
     pop {r4, r5, r6, r7, r11, pc}
     .section .rodata
-.l465_0:
+.l482_0:
     .asciz "UTC0"
     .balign 4
 
@@ -17384,12 +17672,12 @@ __lasm_whole_file:
     bl __lasm_openat
     cmp r0, #0
     str r5, [r4]
-    bmi .l466_0
+    bmi .l483_0
     mov r9, r0
     mov r0, #4096
     bl malloc
     cmp r0, #0
-    beq .l466_1
+    beq .l483_1
     mov r6, r0
     mov r1, r0
     mov r0, r9
@@ -17399,23 +17687,23 @@ __lasm_whole_file:
     svc #0
     mov r5, #0
     cmp r0, #1
-    blt .l466_2
+    blt .l483_2
     mov r7, r6
-.l466_3:
+.l483_3:
     add r5, r0, r5
     cmp r5, r4
-    bne .l466_4
+    bne .l483_4
     lsl r4, r4, #1
     mov r0, r7
     mov r1, r4
     bl realloc
     mov r6, r0
     cmp r0, #0
-    bne .l466_5
-    b .l466_6
-.l466_4:
+    bne .l483_5
+    b .l483_6
+.l483_4:
     mov r6, r7
-.l466_5:
+.l483_5:
     mov r7, #3
     mov r0, r9
     add r1, r6, r5
@@ -17423,24 +17711,24 @@ __lasm_whole_file:
     svc #0
     cmp r0, #0
     mov r7, r6
-    bgt .l466_3
-    b .l466_2
-.l466_1:
+    bgt .l483_3
+    b .l483_2
+.l483_1:
     mov r5, #0
-    b .l466_7
-.l466_6:
+    b .l483_7
+.l483_6:
     mov r0, r7
     bl free
-.l466_7:
+.l483_7:
     mov r6, #0
-.l466_2:
+.l483_2:
     mov r0, r9
     mov r7, #6
     mov r1, #0
     mov r2, #0
     svc #0
     str r5, [r8]
-.l466_0:
+.l483_0:
     mov r0, r6
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
 
@@ -17451,13 +17739,13 @@ __lasm_zone_parse:
     mov r10, r2
     cmp r1, #44
     str r3, [r2, #28]
-    bge .l467_0
-.l467_1:
+    bge .l484_0
+.l484_1:
     mov r0, #0
-.l467_2:
+.l484_2:
     add sp, sp, #68
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l467_0:
+.l484_0:
     mov r2, r0
     movw lr, #26982
     add r0, r0, r1
@@ -17467,22 +17755,22 @@ __lasm_zone_parse:
     movt lr, #21594
     mov r6, r2
     str r2, [sp, #20]
-.l467_3:
+.l484_3:
     ldr r2, [r6]
     rev r2, r2
     cmp r2, lr
-    bne .l467_1
+    bne .l484_1
     mov r2, #0
-.l467_4:
+.l484_4:
     add r7, r6, r2
     ldr r7, [r7, #20]
     rev r7, r7
     str r7, [r9, r2]
     cmp r7, r1
-    bhi .l467_1
+    bhi .l484_1
     add r2, r2, #4
     cmp r2, #24
-    bne .l467_4
+    bne .l484_4
     ldr r2, [sp, #44]
     add r7, r6, #44
     ldr r4, [sp, #56]
@@ -17506,7 +17794,7 @@ __lasm_zone_parse:
     str r4, [sp, #24]
     str r4, [r10, #20]
     str r2, [r10, #24]
-    beq .l467_1
+    beq .l484_1
     ldr r7, [sp, #32]
     add r4, r3, #4
     add r5, r5, r11
@@ -17521,38 +17809,38 @@ __lasm_zone_parse:
     ldr r4, [sp, #40]
     str lr, [sp, #12]
     cmp lr, r4
-    bhi .l467_1
+    bhi .l484_1
     cmp r2, #0
-    beq .l467_1
+    beq .l484_1
     ldrb r5, [r5, #-1]
     cmp r5, #0
-    bne .l467_1
+    bne .l484_1
     ldr r5, [sp, #24]
     mov lr, r3
     cmp r5, #1
-    blt .l467_5
-.l467_6:
+    blt .l484_5
+.l484_6:
     ldrb r4, [r8], #1
     cmp r2, r4
-    bls .l467_1
+    bls .l484_1
     subs r5, r5, #1
-    bne .l467_6
-.l467_5:
+    bne .l484_6
+.l484_5:
     cmp r2, #1
-    blt .l467_7
+    blt .l484_7
     add r5, r12, #5
-.l467_8:
+.l484_8:
     ldrb r4, [r5], #6
     cmp r11, r4
-    bls .l467_1
+    bls .l484_1
     subs r2, r2, #1
-    bne .l467_8
-.l467_7:
+    bne .l484_8
+.l484_7:
     ldr r2, [sp, #16]
     cmp r2, #0
     movwne r2, #1
     tst r0, r2
-    beq .l467_9
+    beq .l484_9
     ldr r0, [sp, #40]
     mov r3, #8
     ldr r6, [sp, #12]
@@ -17560,13 +17848,13 @@ __lasm_zone_parse:
     sub r2, r0, r6
     mov r0, #0
     cmp r2, #44
-    bge .l467_3
-    b .l467_2
-.l467_9:
+    bge .l484_3
+    b .l484_2
+.l484_9:
     mov r0, r11
     bl malloc
     cmp r0, #0
-    beq .l467_1
+    beq .l484_1
     ldr r1, [r10, #16]
     mov r2, r11
     bl memcpy
@@ -17577,25 +17865,25 @@ __lasm_zone_parse:
     ldr r2, [sp, #12]
     sub r0, r0, r2
     cmp r0, #3
-    blt .l467_10
+    blt .l484_10
     ldr r0, [r10, #28]
     cmp r0, #8
     ldrbeq r0, [r2]
     cmpeq r0, #10
-    beq .l467_11
-.l467_10:
+    beq .l484_11
+.l484_10:
     ldr r0, [sp, #20]
     str r0, [r10]
     mov r0, #1
-    b .l467_2
-.l467_11:
+    b .l484_2
+.l484_11:
     ldrb r0, [r2, #1]!
     cmp r0, #10
-    beq .l467_10
+    beq .l484_10
     ldr r0, [sp, #40]
     ldrb r0, [r0, #-1]
     cmp r0, #10
-    bne .l467_10
+    bne .l484_10
     ldr r0, [sp, #28]
     ldr r1, [sp, #36]
     add r0, r0, r11
@@ -17611,10 +17899,10 @@ __lasm_zone_parse:
     add r0, r0, r1, lsl #1
     add r0, r6, r0
     add r0, r0, #44
-.l467_12:
+.l484_12:
     ldrb r1, [r0, #1]!
     cmp r1, #10
-    bne .l467_12
+    bne .l484_12
     mov r1, #0
     strb r1, [r0]
     movw r1, :lower16:__lasm_zone
@@ -17623,64 +17911,64 @@ __lasm_zone_parse:
     str r0, [r10, #40]
     mov r0, r2
     bl __lasm_zone_read
-    b .l467_10
+    b .l484_10
 
 tzset:
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     sub sp, sp, #520
-    movw r0, :lower16:.l468_0
-    movt r0, :upper16:.l468_0
+    movw r0, :lower16:.l485_0
+    movt r0, :upper16:.l485_0
     bl getenv
-    movw r1, :lower16:.l468_1
+    movw r1, :lower16:.l485_1
     movw r2, :lower16:__lasm_zone_text
-    movt r1, :upper16:.l468_1
+    movt r1, :upper16:.l485_1
     cmp r0, #0
     mov r3, #121
     movne r1, r0
     movweq r3, #110
     mov r6, #0
     movt r2, :upper16:__lasm_zone_text
-.l468_2:
+.l485_2:
     add r4, r2, r6
     ldrb r5, [r1, r6]
     ldrb r4, [r4, #1]
     cmp r4, r5
-    bne .l468_3
+    bne .l485_3
     cmp r5, #0
-    beq .l468_3
+    beq .l485_3
     add r6, r6, #1
     cmp r6, #254
-    bne .l468_2
+    bne .l485_2
     mov r6, #255
-    b .l468_4
-.l468_3:
+    b .l485_4
+.l485_3:
     add r6, r6, #1
-.l468_4:
+.l485_4:
     ldrb r5, [r2]
     cmp r5, r3
-    bne .l468_5
+    bne .l485_5
     ldrb r5, [r2, r6]
     add r6, r1, r6
     ldrb r6, [r6, #-1]
     cmp r5, r6
-    beq .l468_6
-.l468_5:
+    beq .l485_6
+.l485_5:
     strb r3, [r2]
     mov r3, #0
-.l468_7:
+.l485_7:
     ldrb r6, [r1, r3]
     cmp r6, #0
-    beq .l468_8
+    beq .l485_8
     add r5, r2, r3
     add r3, r3, #1
     cmp r3, #254
     strb r6, [r5, #1]
-    bne .l468_7
+    bne .l485_7
     mov r3, #255
-    b .l468_9
-.l468_8:
+    b .l485_9
+.l485_8:
     add r3, r3, #1
-.l468_9:
+.l485_9:
     mov r6, #0
     mov r4, r1
     strb r6, [r2, r3]
@@ -17689,78 +17977,78 @@ tzset:
     cmp r2, #58
     movne r4, r1
     cmp r0, #0
-    beq .l468_10
+    beq .l485_10
     ldrb r0, [r4]
     mov r5, r4
     cmp r0, #0
-    beq .l468_11
-.l468_10:
+    beq .l485_11
+.l485_10:
     movw r7, :lower16:__lasm_zone_file
     movt r7, :upper16:__lasm_zone_file
     ldr r0, [r7]
     bl free
     cmp r5, #0
     str r6, [r7]
-    beq .l468_12
+    beq .l485_12
     ldrb r0, [r5]
     cmp r0, #47
-    beq .l468_13
-    movw r0, :lower16:.l468_14
-    movt r0, :upper16:.l468_14
+    beq .l485_13
+    movw r0, :lower16:.l485_14
+    movt r0, :upper16:.l485_14
     bl getenv
     cmp r0, #0
     mov r3, #0
     ldrbne r1, [r0]
     cmpne r1, #0
-    movweq r0, :lower16:.l468_15
+    movweq r0, :lower16:.l485_15
     moveq r1, #47
-    movteq r0, :upper16:.l468_15
+    movteq r0, :upper16:.l485_15
     add r2, r0, #1
     add r0, sp, #8
-.l468_16:
+.l485_16:
     add r6, r3, #1
     cmp r3, #253
     strb r1, [r0, r3]
-    bhi .l468_17
+    bhi .l485_17
     ldrb r1, [r2, r3]
     mov r3, r6
     cmp r1, #0
-    bne .l468_16
-.l468_17:
+    bne .l485_16
+.l485_17:
     mov r1, #47
     strb r1, [r0, r6]
     add r6, r6, #1
-    b .l468_13
-.l468_12:
-    movw r5, :lower16:.l468_18
-    movt r5, :upper16:.l468_18
-.l468_13:
+    b .l485_13
+.l485_12:
+    movw r5, :lower16:.l485_18
+    movt r5, :upper16:.l485_18
+.l485_13:
     ldrb r0, [r5]
     cmp r0, #0
-    beq .l468_19
+    beq .l485_19
     add r1, r5, #1
     add r2, sp, #8
-.l468_20:
+.l485_20:
     strb r0, [r2, r6]
     add r3, r6, #1
     ldrb r0, [r1], #1
     cmp r0, #0
-    beq .l468_21
+    beq .l485_21
     lsr r7, r6, #1
     cmp r7, #255
     mov r6, r3
-    blo .l468_20
-    b .l468_21
-.l468_19:
+    blo .l485_20
+    b .l485_21
+.l485_19:
     mov r3, r6
-.l468_21:
+.l485_21:
     add r0, sp, #8
     mov r1, #0
     strb r1, [r0, r3]
     add r1, sp, #4
     bl __lasm_whole_file
     cmp r0, #0
-    beq .l468_11
+    beq .l485_11
     movw r8, :lower16:__lasm_zone_file
     ldr r1, [sp, #4]
     movt r8, :upper16:__lasm_zone_file
@@ -17768,20 +18056,20 @@ tzset:
     mov r2, r8
     bl __lasm_zone_parse
     cmp r0, #0
-    beq .l468_22
+    beq .l485_22
     ldr r3, [r8, #20]
     mov r12, #0
     ldr r0, [r8, #12]
     mov r6, #0
     cmp r3, #0
     mov r2, #0
-    beq .l468_23
+    beq .l485_23
     ldr r1, [r8, #8]
     sub r4, r1, #1
-.l468_24:
+.l485_24:
     cmp r6, #0
     cmpne r2, #0
-    bne .l468_23
+    bne .l485_23
     ldrb r7, [r4, r3]
     cmp r2, #0
     mov r1, r2
@@ -17795,8 +18083,8 @@ tzset:
     cmp r6, #0
     moveq r6, r7
     subs r3, r3, #1
-    bne .l468_24
-.l468_23:
+    bne .l485_24
+.l485_23:
     orrs r3, r6, r2
     movne r0, r6
     cmp r0, #0
@@ -17804,16 +18092,16 @@ tzset:
     revne r12, r1
     cmp r2, #0
     str r12, [r8, #32]
-    beq .l468_25
+    beq .l485_25
     ldr r1, [r2]
     rev r1, r1
     subs r3, r1, r12
     movwne r3, #1
-    b .l468_26
-.l468_22:
+    b .l485_26
+.l485_22:
     mov r0, r6
     bl free
-.l468_11:
+.l485_11:
     movw r6, :lower16:__lasm_zone
     mov r0, r4
     movt r6, :upper16:__lasm_zone
@@ -17833,10 +18121,10 @@ tzset:
     movt r1, :upper16:daylight
     str r2, [r3]
     str r0, [r1]
-    b .l468_6
-.l468_25:
+    b .l485_6
+.l485_25:
     mov r3, #0
-.l468_26:
+.l485_26:
     movw r7, :lower16:timezone
     rsb r1, r12, #0
     movt r7, :upper16:timezone
@@ -17858,19 +18146,19 @@ tzset:
     add r3, r3, r0
     movt r1, :upper16:tzname
     strd r2, r3, [r1]
-.l468_6:
+.l485_6:
     add sp, sp, #520
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
     .section .rodata
-.l468_0:
+.l485_0:
     .asciz "TZ"
-.l468_1:
+.l485_1:
     .zero 1
-.l468_14:
+.l485_14:
     .asciz "TZDIR"
-.l468_15:
+.l485_15:
     .asciz "/usr/share/zoneinfo"
-.l468_18:
+.l485_18:
     .asciz "/etc/localtime"
     .balign 4
 
@@ -17882,12 +18170,12 @@ __lasm_zone_kind:
     movt r12, :upper16:tzname
     ldr r8, [lr, #20]
     cmp r8, #1
-    blt .l469_0
+    blt .l486_0
     ldr r9, [lr, #4]
     mov r2, #0
     ldr r10, [lr, #28]
     mov r6, r8
-.l469_1:
+.l486_1:
     add r3, r6, r2
     mov r4, r9
     cmp r10, #4
@@ -17896,15 +18184,15 @@ __lasm_zone_kind:
     mul r3, r10, r7
     ldr r3, [r4, r3]!
     rev r3, r3
-    bne .l469_2
+    bne .l486_2
     asr r4, r3, #31
-    b .l469_3
-.l469_2:
+    b .l486_3
+.l486_2:
     ldr r4, [r4, #4]
     rev r5, r4
     mov r4, r3
     mov r3, r5
-.l469_3:
+.l486_3:
     subs r3, r0, r3
     sbcs r3, r1, r4
     mov r3, #0
@@ -17913,48 +18201,48 @@ __lasm_zone_kind:
     addeq r2, r7, #1
     movne r6, r7
     cmp r2, r6
-    blt .l469_1
+    blt .l486_1
     cmp r2, #0
-    beq .l469_0
+    beq .l486_0
     cmp r2, r8
-    bne .l469_4
+    bne .l486_4
     ldr r1, [lr, #40]
     mov r0, #0
     cmp r1, #0
-    beq .l469_4
+    beq .l486_4
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.l469_0:
+.l486_0:
     ldr r3, [lr, #24]
     mov r1, #0
     ldr r0, [lr, #12]
     cmp r3, #1
-    blt .l469_5
+    blt .l486_5
     mov r4, r3
     mov r2, r0
-.l469_6:
+.l486_6:
     ldrb r5, [r2, #4]
     cmp r5, #0
-    beq .l469_7
+    beq .l486_7
     subs r4, r4, #1
     add r2, r2, #6
-    bne .l469_6
+    bne .l486_6
     mov r2, #0
-.l469_7:
+.l486_7:
     cmp r3, #1
-    blt .l469_8
+    blt .l486_8
     mov r4, r0
-.l469_9:
+.l486_9:
     ldrb r5, [r4, #4]
     cmp r5, #1
-    beq .l469_10
+    beq .l486_10
     subs r3, r3, #1
     add r4, r4, #6
-    bne .l469_9
-    b .l469_8
-.l469_5:
+    bne .l486_9
+    b .l486_8
+.l486_5:
     mov r2, #0
-    b .l469_8
-.l469_4:
+    b .l486_8
+.l486_4:
     ldr r6, [lr, #8]
     mov r1, #0
     ldr r5, [lr, #12]
@@ -17964,8 +18252,8 @@ __lasm_zone_kind:
     add r0, r0, r0, lsl #1
     add r0, r5, r0, lsl #1
     ldrb r4, [r0, #4]
-    bge .l469_11
-.l469_12:
+    bge .l486_11
+.l486_12:
     ldrb r1, [r6, r2]
     add r2, r2, #1
     add r1, r1, r1, lsl #1
@@ -17974,10 +18262,10 @@ __lasm_zone_kind:
     subs r1, r1, r4
     movne r1, r3
     cmp r2, r8
-    bge .l469_11
+    bge .l486_11
     cmp r1, #0
-    beq .l469_12
-.l469_11:
+    beq .l486_12
+.l486_11:
     cmp r4, #0
     mov r3, r0
     moveq r3, r1
@@ -17991,10 +18279,10 @@ __lasm_zone_kind:
     movne r1, r3
     add r4, r2, r4
     str r4, [r12]
-    b .l469_13
-.l469_10:
+    b .l486_13
+.l486_10:
     mov r1, r4
-.l469_8:
+.l486_8:
     cmp r2, #0
     movne r0, r2
     cmp r0, #0
@@ -18006,7 +18294,7 @@ __lasm_zone_kind:
     moveq r1, r0
     add r3, r2, r3
     str r3, [r12]
-.l469_13:
+.l486_13:
     ldrb r1, [r1, #5]
     ldrd r4, r5, [lr, #32]
     add r1, r2, r1
@@ -18030,12 +18318,12 @@ __lasm_local:
     ldr r0, [r6]
     mov r9, r1
     cmp r0, #0
-    beq .l470_0
+    beq .l487_0
     mov r0, r11
     mov r1, r9
     bl __lasm_zone_kind
     cmp r0, #0
-    beq .l470_0
+    beq .l487_0
     mov r7, r0
     ldr r0, [r0]
     mov r2, r10
@@ -18045,7 +18333,7 @@ __lasm_local:
     adc r1, r1, r9
     bl __lasm_split
     cmp r0, #0
-    beq .l470_1
+    beq .l487_1
     ldrb r0, [r7, #4]
     movw r2, :lower16:__lasm_offset
     str r0, [r10, #32]
@@ -18054,21 +18342,21 @@ __lasm_local:
     ldrb r1, [r7, #5]
     str r8, [r2]
     add r9, r0, r1
-    b .l470_2
-.l470_0:
+    b .l487_2
+.l487_0:
     mov r0, r11
     mov r1, r9
     mov r2, r10
     bl __lasm_split
     cmp r0, #0
-    beq .l470_1
+    beq .l487_1
     movw r4, :lower16:__lasm_zone
     mov r8, #0
     movt r4, :upper16:__lasm_zone
     mov r7, #0
     ldr r0, [r4, #40]
     cmp r0, #0
-    beq .l470_3
+    beq .l487_3
     ldr r0, [r10, #20]
     movw r1, #1899
     movw r12, #34079
@@ -18111,7 +18399,7 @@ __lasm_local:
     sbc r12, r0, #0
     mov r0, #0
     tst r6, #3
-    bne .l470_4
+    bne .l487_4
     movw r1, #23593
     uxth r0, r6
     movt r1, #49807
@@ -18126,12 +18414,12 @@ __lasm_local:
     clz r0, r0
     lsr r0, r0, #5
     orr r0, r0, r2
-.l470_4:
+.l487_4:
     ldrb r1, [r4, #44]
     cmp r1, #77
-    beq .l470_5
+    beq .l487_5
     cmp r1, #74
-    bne .l470_6
+    bne .l487_6
     ldrsh r1, [r4, #50]
     mov r2, #0
     rsbs r3, r1, #59
@@ -18146,11 +18434,11 @@ __lasm_local:
     adc r1, r1, #0
     subs r0, r0, #1
     sbc r1, r1, #0
-    b .l470_7
-.l470_1:
+    b .l487_7
+.l487_1:
     mov r8, #0
-    b .l470_8
-.l470_5:
+    b .l487_8
+.l487_5:
     stmib sp, {r6, lr}
     movw r1, #34079
     movt r1, #20971
@@ -18200,15 +18488,15 @@ __lasm_local:
     adds r6, r1, r3
     sbc r7, r2, #0
     cmp lr, #2
-    bne .l470_9
+    bne .l487_9
     orr r5, r0, #28
-    b .l470_10
-.l470_6:
+    b .l487_10
+.l487_6:
     ldrsh r1, [r4, #50]
     adds r0, lr, r1
     adc r1, r12, r1, asr #31
-    b .l470_7
-.l470_9:
+    b .l487_7
+.l487_9:
     mov r0, #0
     cmp r12, #7
     movwgt r0, #1
@@ -18216,7 +18504,7 @@ __lasm_local:
     eor r0, r0, r12
     tst r0, #1
     movwne r5, #31
-.l470_10:
+.l487_10:
     adds r0, r6, #4
     mov r2, #7
     adc r1, r7, #0
@@ -18246,7 +18534,7 @@ __lasm_local:
     adds r0, r6, r1
     ldmib sp, {r6, lr}
     adc r1, r7, r1, asr #31
-.l470_7:
+.l487_7:
     movw r3, #20864
     movt r3, #1
     umull r0, r2, r0, r3
@@ -18259,7 +18547,7 @@ __lasm_local:
     sbc r7, r1, r2, asr #31
     mov r0, #0
     tst r6, #3
-    bne .l470_11
+    bne .l487_11
     movw r1, #23593
     uxth r0, r6
     movt r1, #49807
@@ -18274,12 +18562,12 @@ __lasm_local:
     clz r0, r0
     lsr r0, r0, #5
     orr r0, r0, r2
-.l470_11:
+.l487_11:
     ldrb r1, [r4, #56]
     cmp r1, #77
-    beq .l470_12
+    beq .l487_12
     cmp r1, #74
-    bne .l470_13
+    bne .l487_13
     ldrsh r1, [r4, #62]
     mov r2, #0
     rsbs r3, r1, #59
@@ -18294,8 +18582,8 @@ __lasm_local:
     adc r1, r1, #0
     subs r0, r0, #1
     sbc r1, r1, #0
-    b .l470_14
-.l470_12:
+    b .l487_14
+.l487_12:
     ldrh lr, [r4, #58]
     movw r1, #34079
     ldr r4, [sp, #16]
@@ -18345,15 +18633,15 @@ __lasm_local:
     adds r7, r1, r3
     sbc r6, r2, #0
     cmp lr, #2
-    bne .l470_15
+    bne .l487_15
     orr r5, r0, #28
-    b .l470_16
-.l470_13:
+    b .l487_16
+.l487_13:
     ldrsh r1, [r4, #62]
     adds r0, lr, r1
     adc r1, r12, r1, asr #31
-    b .l470_14
-.l470_15:
+    b .l487_14
+.l487_15:
     mov r0, #0
     cmp r12, #7
     movwgt r0, #1
@@ -18361,7 +18649,7 @@ __lasm_local:
     eor r0, r0, r12
     tst r0, #1
     movwne r5, #31
-.l470_16:
+.l487_16:
     adds r0, r7, #4
     mov r2, #7
     adc r1, r6, #0
@@ -18391,7 +18679,7 @@ __lasm_local:
     adds r0, r7, r1
     ldr r7, [sp, #12]
     adc r1, r6, r1, asr #31
-.l470_14:
+.l487_14:
     movw r6, :lower16:__lasm_zone_file
     movt r6, :upper16:__lasm_zone_file
     movw r3, #20864
@@ -18406,7 +18694,7 @@ __lasm_local:
     sbc r0, r3, r2, asr #31
     subs r2, r1, r5
     sbcs r2, r0, r7
-    bge .l470_17
+    bge .l487_17
     subs r3, r11, r5
     mov r2, #0
     sbcs r3, r9, r7
@@ -18416,8 +18704,8 @@ __lasm_local:
     sbcs r0, r9, r0
     movwlt r2, #1
     orr r7, r2, r3
-    b .l470_3
-.l470_17:
+    b .l487_3
+.l487_17:
     subs r1, r11, r1
     mov r2, #0
     sbcs r0, r9, r0
@@ -18427,7 +18715,7 @@ __lasm_local:
     sbcs r1, r9, r7
     movwge r2, #1
     and r7, r2, r0
-.l470_3:
+.l487_3:
     add r5, r4, r7, lsl #2
     mov r2, r10
     ldr r0, [r5, #32]!
@@ -18436,12 +18724,12 @@ __lasm_local:
     adc r1, r1, r9
     bl __lasm_split
     cmp r0, #0
-    beq .l470_8
+    beq .l487_8
     ldr r0, [r6]
     movw r6, :lower16:__lasm_zone
     movt r6, :upper16:__lasm_zone
     cmp r0, #0
-    beq .l470_18
+    beq .l487_18
     movw r2, :lower16:tzname
     ldr r0, [r6, #32]
     movt r2, :upper16:tzname
@@ -18458,17 +18746,17 @@ __lasm_local:
     movwne r0, #1
     movt r1, :upper16:daylight
     str r0, [r1]
-.l470_18:
+.l487_18:
     str r7, [r10, #32]
     movw r0, :lower16:__lasm_offset
     ldr r8, [r5]
     add r9, r6, r7, lsl #4
     movt r0, :upper16:__lasm_offset
     str r8, [r0]
-.l470_2:
+.l487_2:
     strd r8, r9, [r10, #36]
     mov r8, r10
-.l470_8:
+.l487_8:
     mov r0, r8
     add sp, sp, #20
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
@@ -18477,14 +18765,14 @@ gmtime_r:
     mov r2, r1
     mov r1, #0
     str r1, [r2, #36]
-    movw r1, :lower16:.l471_0
+    movw r1, :lower16:.l488_0
     ldr r0, [r0]
-    movt r1, :upper16:.l471_0
+    movt r1, :upper16:.l488_0
     str r1, [r2, #40]
     asr r1, r0, #31
     b __lasm_split
     .section .rodata
-.l471_0:
+.l488_0:
     .asciz "GMT"
     .balign 4
 
@@ -18504,14 +18792,14 @@ gmtime:
     mov r1, #0
     movt r2, :upper16:__lasm_date
     str r1, [r2, #36]
-    movw r1, :lower16:.l473_0
+    movw r1, :lower16:.l490_0
     ldr r0, [r0]
-    movt r1, :upper16:.l473_0
+    movt r1, :upper16:.l490_0
     str r1, [r2, #40]
     asr r1, r0, #31
     b __lasm_split
     .section .rodata
-.l473_0:
+.l490_0:
     .asciz "GMT"
     .balign 4
 
@@ -18648,11 +18936,11 @@ __lasm_join_local:
     bl __lasm_join
     and r2, r0, r1
     cmn r2, #1
-    bne .l476_0
+    bne .l493_0
     ldr r2, [sp, #72]
     cmp r2, #59
-    bne .l476_1
-.l476_0:
+    bne .l493_1
+.l493_0:
     movw r2, :lower16:__lasm_guess
     str r0, [sp, #12]
     movt r2, :upper16:__lasm_guess
@@ -18665,7 +18953,7 @@ __lasm_join_local:
     mov r1, r11
     bl __lasm_local
     cmp r0, #0
-    beq .l476_1
+    beq .l493_1
     sub r0, r5, r6
     ldr r4, [sp, #12]
     ldr r9, [sp, #8]
@@ -18678,7 +18966,7 @@ __lasm_join_local:
     mov r5, r7
     mov lr, r11
     str r8, [sp, #4]
-.l476_2:
+.l493_2:
     movw r2, :lower16:__lasm_offset
     mov r8, r7
     movt r2, :upper16:__lasm_offset
@@ -18688,33 +18976,33 @@ __lasm_join_local:
     eor r7, r4, r2
     eor r6, r9, r3
     orrs r7, r7, r6
-    beq .l476_3
+    beq .l493_3
     eor r7, r5, r0
     eor r6, lr, r1
     orrs r7, r7, r6
-    bne .l476_4
+    bne .l493_4
     eor r7, r5, r8
     eor r6, lr, r11
     orrs r7, r7, r6
-    beq .l476_4
+    beq .l493_4
     ldr r6, [sp, #16]
     ldr r7, [sp, #60]
     cmn r6, #1
-    ble .l476_5
+    ble .l493_5
     clz r6, r6
     cmp r7, #0
     movwne r7, #1
     lsr r6, r6, #5
     cmp r6, r7
-    bne .l476_4
-    b .l476_6
-.l476_5:
+    bne .l493_4
+    b .l493_6
+.l493_5:
     ldr r6, [sp, #20]
     cmp r6, r7
-    ble .l476_6
-.l476_4:
+    ble .l493_6
+.l493_4:
     adds r10, r10, #1
-    bhs .l476_7
+    bhs .l493_7
     ldr r0, [sp, #60]
     mov r7, r5
     str r0, [sp, #20]
@@ -18734,23 +19022,23 @@ __lasm_join_local:
     cmp r0, #0
     mov r0, r8
     mov lr, r6
-    bne .l476_2
-    b .l476_1
-.l476_3:
+    bne .l493_2
+    b .l493_1
+.l493_3:
     ldr r1, [sp, #16]
     cmp r1, #0
-    bmi .l476_8
+    bmi .l493_8
     ldr r0, [sp, #60]
     clz r1, r1
     cmp r0, #0
     lsr r8, r1, #5
     movwne r0, #1
     teq r8, r0
-    beq .l476_9
-.l476_8:
+    beq .l493_9
+.l493_8:
     mov r0, r5
     mov r1, lr
-.l476_6:
+.l493_6:
     subs r2, r0, r4
     movw r7, :lower16:__lasm_guess
     sbc r3, r1, r9
@@ -18767,30 +19055,30 @@ __lasm_join_local:
     mvn r0, #0
     moveq r5, r0
     moveq r4, r0
-    b .l476_10
-.l476_7:
+    b .l493_10
+.l493_7:
     movw r0, :lower16:__lasm_errno
     mov r1, #75
     movt r0, :upper16:__lasm_errno
     str r1, [r0]
-.l476_1:
+.l493_1:
     mvn r4, #0
     mvn r5, #0
-.l476_10:
+.l493_10:
     mov r0, r4
     mov r1, r5
     add sp, sp, #116
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l476_9:
+.l493_9:
     movw r10, #11376
     add r11, sp, #28
     movt r10, #9
     mov r9, r5
     mov r6, #0
     mov r5, r10
-.l476_11:
+.l493_11:
     mvn r7, #2
-.l476_12:
+.l493_12:
     add r7, r7, #2
     mov r4, lr
     umull r0, r1, r5, r7
@@ -18802,15 +19090,15 @@ __lasm_join_local:
     adc r1, r1, lr
     bl __lasm_local
     cmp r0, #0
-    beq .l476_1
+    beq .l493_1
     ldr r0, [sp, #60]
     cmp r0, #0
     movwne r0, #1
     teq r8, r0
-    bne .l476_13
+    bne .l493_13
     cmn r7, #1
     mov lr, r4
-    ble .l476_12
+    ble .l493_12
     movw r2, #53688
     adds r0, r5, r10
     adc r1, r6, #0
@@ -18819,7 +19107,7 @@ __lasm_join_local:
     mov r5, r0
     sbcs r2, r6, #0
     mov r6, r1
-    blo .l476_11
+    blo .l493_11
     ldr r1, [sp, #16]
     movw r0, #61936
     movt r0, #65535
@@ -18830,8 +19118,8 @@ __lasm_join_local:
     adds r0, r9, r0
     ldr r9, [sp, #8]
     adc r1, lr, r1
-    b .l476_6
-.l476_13:
+    b .l493_6
+.l493_13:
     movw r0, :lower16:__lasm_offset
     ldr r4, [sp, #12]
     movt r0, :upper16:__lasm_offset
@@ -18839,14 +19127,14 @@ __lasm_join_local:
     ldr r1, [r0]
     subs r0, r4, r1
     sbc r1, r9, r1, asr #31
-    b .l476_6
+    b .l493_6
 
 mktime:
     push {r11, lr}
     bl __lasm_join_local
     teq r1, r0, asr #31
     popeq {r11, pc}
-.l477_0:
+.l494_0:
     movw r0, :lower16:__lasm_errno
     mov r1, #75
     movt r0, :upper16:__lasm_errno
@@ -18856,15 +19144,15 @@ mktime:
 
 timegm:
     push {r11, lr}
-    movw r1, :lower16:.l478_0
+    movw r1, :lower16:.l495_0
     mov r2, #0
-    movt r1, :upper16:.l478_0
+    movt r1, :upper16:.l495_0
     str r2, [r0, #36]
     str r1, [r0, #40]
     bl __lasm_join
     teq r1, r0, asr #31
     popeq {r11, pc}
-.l478_1:
+.l495_1:
     movw r0, :lower16:__lasm_errno
     mov r1, #75
     movt r0, :upper16:__lasm_errno
@@ -18872,7 +19160,7 @@ timegm:
     mvn r0, #0
     pop {r11, pc}
     .section .rodata
-.l478_0:
+.l495_0:
     .asciz "GMT"
     .balign 4
 
@@ -18883,15 +19171,15 @@ __lasm_date_text:
     mov r6, r0
     str r2, [sp, #8]
     str r3, [sp, #4]
-.l479_0:
+.l496_0:
     ldrb r0, [r1]
     cmp r0, #37
-    beq .l479_1
+    beq .l496_1
     cmp r0, #0
-    beq .l479_2
+    beq .l496_2
     ldrd r2, r3, [r6, #4]
     cmp r3, r2
-    bhs .l479_3
+    bhs .l496_3
     sub r7, r0, #97
     ldr r2, [r6]
     cmp r7, #26
@@ -18901,59 +19189,59 @@ __lasm_date_text:
     moveq r7, r0
     strb r7, [r2, r3]
     ldr r3, [r6, #8]
-.l479_3:
+.l496_3:
     add r0, r3, #1
     str r0, [r6, #8]
     mov r9, r1
-    b .l479_4
-.l479_1:
+    b .l496_4
+.l496_1:
     mov r3, #0
     mov r12, #1
     mov r4, lr
     mov r10, #0
     mov r9, r1
     ldr r0, [sp, #8]
-.l479_5:
+.l496_5:
     add r2, r9, #2
-.l479_6:
+.l496_6:
     add r9, r9, #1
     mov r8, r10
     ldrb r10, [r9]
     cmp r10, #47
-    bgt .l479_7
+    bgt .l496_7
     cmp r10, #43
     cmpne r10, #45
-    beq .l479_8
-    b .l479_9
-.l479_7:
+    beq .l496_8
+    b .l496_9
+.l496_7:
     cmp r10, #48
     cmpne r10, #95
-    bne .l479_10
-.l479_8:
+    bne .l496_10
+.l496_8:
     add r2, r2, #1
-    b .l479_6
-.l479_9:
+    b .l496_6
+.l496_9:
     cmp r10, #35
-    bne .l479_11
+    bne .l496_11
     mov r3, #1
     mov r12, #0
-    b .l479_12
-.l479_10:
+    b .l496_12
+.l496_10:
     cmp r10, #94
-    bne .l479_11
+    bne .l496_11
     mov r4, #1
-.l479_12:
+.l496_12:
     mov r10, r8
-    b .l479_5
-.l479_11:
+    b .l496_5
+.l496_11:
     sub r7, r10, #48
     mov r11, #0
     cmp r7, #9
     str r4, [sp, #16]
-    bhi .l479_13
+    bhi .l496_13
     movw r4, #57600
     movt r4, #1525
-.l479_14:
+.l496_14:
     add r5, r11, r11, lsl #2
     ldrb r7, [r2], #1
     cmp r11, r4
@@ -18962,10 +19250,10 @@ __lasm_date_text:
     sub r5, r7, #48
     cmp r5, #10
     mov r10, r7
-    blo .l479_14
+    blo .l496_14
     sub r9, r2, #1
     mov r10, r7
-.l479_13:
+.l496_13:
     cmp r10, #79
     ldr r5, [r0, #20]
     cmpne r10, #69
@@ -18980,19 +19268,19 @@ __lasm_date_text:
     mov r2, #48
     mov r7, #100
     cmp r10, #96
-    bgt .l479_15
+    bgt .l496_15
     cmp r10, #76
-    ble .l479_16
+    ble .l496_16
     cmp r10, #84
-    ble .l479_17
+    ble .l496_17
     cmp r10, #87
-    bgt .l479_18
+    bgt .l496_18
     cmp r10, #85
-    beq .l479_19
+    beq .l496_19
     cmp r10, #86
-    beq .l479_20
+    beq .l496_20
     cmp r10, #87
-    bne .l479_21
+    bne .l496_21
     mov r1, #48
     movw r7, #9363
     str r1, [sp]
@@ -19007,36 +19295,36 @@ __lasm_date_text:
     add r0, r1, r0
     add r0, r0, #7
     smmla r0, r0, r7, r0
-    b .l479_22
-.l479_15:
+    b .l496_22
+.l496_15:
     cmp r10, #108
-    ble .l479_23
+    ble .l496_23
     ldr r2, [sp, #12]
     cmp r10, #115
-    ble .l479_24
+    ble .l496_24
     cmp r10, #119
-    bgt .l479_25
+    bgt .l496_25
     cmp r10, #116
-    beq .l479_26
+    beq .l496_26
     mov r2, #48
     cmp r10, #117
     str r2, [sp]
-    beq .l479_27
+    beq .l496_27
     cmp r10, #119
-    bne .l479_21
+    bne .l496_21
     ldr r7, [r0, #24]
-    b .l479_28
-.l479_16:
+    b .l496_28
+.l496_16:
     cmp r10, #67
-    bgt .l479_29
+    bgt .l496_29
     cmp r10, #64
-    ble .l479_30
+    ble .l496_30
     cmp r10, #65
-    beq .l479_31
+    beq .l496_31
     cmp r10, #66
-    beq .l479_32
+    beq .l496_32
     cmp r10, #67
-    bne .l479_21
+    bne .l496_21
     ldr r1, [sp, #12]
     mov r0, #48
     str r0, [sp]
@@ -19047,44 +19335,44 @@ __lasm_date_text:
     adds r7, r0, r3, asr #31
     asr r2, r3, #31
     adc r1, r2, r1
-    b .l479_33
-.l479_23:
+    b .l496_33
+.l496_23:
     cmp r10, #102
-    bgt .l479_34
+    bgt .l496_34
     cmp r10, #98
-    ble .l479_35
+    ble .l496_35
     cmp r10, #99
-    beq .l479_36
+    beq .l496_36
     cmp r10, #100
-    beq .l479_37
+    beq .l496_37
     cmp r10, #101
-    bne .l479_21
+    bne .l496_21
     ldr r7, [r0, #12]
     mov r0, #2
     str r0, [sp, #20]
     asr r1, r7, #31
-    b .l479_38
-.l479_29:
+    b .l496_38
+.l496_29:
     cmp r10, #70
-    ble .l479_39
+    ble .l496_39
     cmp r10, #71
-    beq .l479_20
+    beq .l496_20
     cmp r10, #72
-    beq .l479_40
+    beq .l496_40
     cmp r10, #73
-    beq .l479_41
-    b .l479_21
-.l479_34:
+    beq .l496_41
+    b .l496_21
+.l496_34:
     cmp r10, #105
-    ble .l479_42
+    ble .l496_42
     cmp r10, #106
-    beq .l479_43
+    beq .l496_43
     cmp r10, #107
-    beq .l479_44
+    beq .l496_44
     cmp r10, #108
-    bne .l479_21
+    bne .l496_21
     mov r2, #32
-.l479_41:
+.l496_41:
     ldr r0, [r0, #8]
     movw r1, #43691
     movt r1, #10922
@@ -19096,26 +19384,26 @@ __lasm_date_text:
     sub r7, r0, r1, lsl #2
     cmp r7, #0
     movweq r7, #12
-    b .l479_45
-.l479_17:
+    b .l496_45
+.l496_17:
     cmp r10, #81
-    ble .l479_46
+    ble .l496_46
     cmp r10, #82
-    beq .l479_47
+    beq .l496_47
     cmp r10, #83
-    beq .l479_48
+    beq .l496_48
     cmp r10, #84
-    beq .l479_49
-    b .l479_21
-.l479_24:
+    beq .l496_49
+    b .l496_21
+.l496_24:
     cmp r10, #111
-    ble .l479_50
+    ble .l496_50
     cmp r10, #112
-    beq .l479_51
+    beq .l496_51
     cmp r10, #114
-    beq .l479_52
+    beq .l496_52
     cmp r10, #115
-    bne .l479_21
+    bne .l496_21
     mov r12, r0
     add r0, sp, #24
     ldm r12!, {r2, r3, r4, r5, r7}
@@ -19127,26 +19415,26 @@ __lasm_date_text:
     mov r6, lr
     bl __lasm_join_local
     mov r7, r0
-.l479_38:
+.l496_38:
     mov r0, #32
     str r0, [sp]
-    b .l479_33
-.l479_18:
+    b .l496_33
+.l496_18:
     cmp r10, #88
-    beq .l479_49
+    beq .l496_49
     cmp r10, #89
     str r2, [sp]
-    beq .l479_53
+    beq .l496_53
     cmp r10, #90
-    bne .l479_21
+    bne .l496_21
     ldr r1, [r0, #40]
     cmp r1, #0
     ldrbne r2, [r1]
     cmpne r2, #0
-    bne .l479_54
+    bne .l496_54
     ldr r1, [r0, #32]
     cmp r1, #0
-    bmi .l479_55
+    bmi .l496_55
     ldr r0, [sp, #16]
     ands r3, r12, #1
     movne r3, r0
@@ -19156,26 +19444,26 @@ __lasm_date_text:
     movt r0, :upper16:tzname
     ldr r1, [r0, r1, lsl #2]
     cmp r1, #0
-    bne .l479_56
+    bne .l496_56
     mov r0, #2
     mov r7, #0
     str r0, [sp, #20]
     mov r1, #0
-    b .l479_33
-.l479_25:
+    b .l496_33
+.l496_25:
     cmp r10, #120
-    beq .l479_57
+    beq .l496_57
     cmp r10, #121
-    beq .l479_58
+    beq .l496_58
     cmp r10, #122
-    bne .l479_21
+    bne .l496_21
     mov r1, r0
     ldr r0, [r0, #32]
     ldr lr, [sp, #4]
     movw r4, #52429
     cmp r0, #0
     movt r4, #52428
-    bmi .l479_4
+    bmi .l496_4
     ldr r0, [r1, #36]
     movw r2, #34953
     movt r2, #34952
@@ -19203,7 +19491,7 @@ __lasm_date_text:
     mov r3, #100
     mla r2, r2, r3, r1
     mvn r1, #3
-.l479_59:
+.l496_59:
     umull r3, r7, r2, r4
     lsr r3, r7, #3
     add r7, r3, r3, lsl #2
@@ -19212,7 +19500,7 @@ __lasm_date_text:
     strb r2, [r5, -r1]
     adds r1, r1, #1
     mov r2, r3
-    blo .l479_59
+    blo .l496_59
     ldr r2, [r6, #4]
     mov r3, #0
     ldr r1, [r6, #8]
@@ -19226,68 +19514,68 @@ __lasm_date_text:
     movne r1, #1
     cmpne r8, #45
     str r0, [r6, #8]
-    bne .l479_60
+    bne .l496_60
     mov r1, #1
-.l479_61:
+.l496_61:
     ldrb r2, [r5, r1]
     cmp r2, #48
-    bne .l479_62
+    bne .l496_62
     cmp r8, #95
-    bne .l479_63
+    bne .l496_63
     ldr r2, [r6, #4]
     cmp r0, r2
-    bhs .l479_64
+    bhs .l496_64
     ldr r2, [r6]
     mov r3, #32
     strb r3, [r2, r0]
     ldr r0, [r6, #8]
-.l479_64:
+.l496_64:
     add r0, r0, #1
     str r0, [r6, #8]
-.l479_63:
+.l496_63:
     add r1, r1, #1
     cmp r1, #4
-    bne .l479_61
+    bne .l496_61
     mov r1, #4
-    b .l479_60
-.l479_30:
+    b .l496_60
+.l496_30:
     cmp r10, #0
-    beq .l479_65
+    beq .l496_65
     cmp r10, #37
-    bne .l479_21
-    movw r1, :lower16:.l479_66
+    bne .l496_21
+    movw r1, :lower16:.l496_66
     mov r12, #1
-    movt r1, :upper16:.l479_66
-    b .l479_67
-.l479_35:
+    movt r1, :upper16:.l496_66
+    b .l496_67
+.l496_35:
     cmp r10, #97
-    beq .l479_31
+    beq .l496_31
     cmp r10, #98
-    beq .l479_32
-    b .l479_21
-.l479_39:
+    beq .l496_32
+    b .l496_21
+.l496_39:
     cmp r10, #68
-    beq .l479_57
+    beq .l496_57
     cmp r10, #70
-    bne .l479_21
-    movw r5, :lower16:.l479_68
-    movt r5, :upper16:.l479_68
-    b .l479_69
-.l479_42:
+    bne .l496_21
+    movw r5, :lower16:.l496_68
+    movt r5, :upper16:.l496_68
+    b .l496_69
+.l496_42:
     cmp r10, #103
-    beq .l479_20
+    beq .l496_20
     cmp r10, #104
-    bne .l479_21
-.l479_32:
+    bne .l496_21
+.l496_32:
     ldr r0, [r0, #16]
-    movw r1, :lower16:.l479_70
-    movt r1, :upper16:.l479_70
+    movw r1, :lower16:.l496_70
+    movt r1, :upper16:.l496_70
     cmp r0, #12
     add r2, r0, r0, lsl #2
     movw r0, :lower16:__lasm_months
     movt r0, :upper16:__lasm_months
-    b .l479_71
-.l479_20:
+    b .l496_71
+.l496_20:
     mov r1, #48
     movw r2, #9363
     str r1, [sp]
@@ -19302,7 +19590,7 @@ __lasm_date_text:
     add r0, r1, r0
     str r0, [sp, #20]
     cmn r0, #4
-    bgt .l479_72
+    bgt .l496_72
     movw r0, #1899
     adds r7, r5, r0
     adc r1, r4, #0
@@ -19313,7 +19601,7 @@ __lasm_date_text:
     mov r5, r1
     bl __aeabi_ldivmod
     tst r2, #3
-    bne .l479_73
+    bne .l496_73
     movw r0, #1308
     movw r1, #23593
     mla r0, r2, r1, r0
@@ -19329,66 +19617,66 @@ __lasm_date_text:
     movwhi r0, #1
     lsr r1, r1, #5
     orr r4, r0, r1
-.l479_73:
+.l496_73:
     ldr r0, [sp, #20]
     mov r1, r5
     add r0, r0, r4
     add r0, r0, #368
-    b .l479_74
-.l479_46:
+    b .l496_74
+.l496_46:
     cmp r10, #77
-    beq .l479_75
+    beq .l496_75
     cmp r10, #80
-    bne .l479_21
+    bne .l496_21
     ldr r0, [sp, #8]
-    movw r1, :lower16:.l479_76
-    movt r1, :upper16:.l479_76
+    movw r1, :lower16:.l496_76
+    movt r1, :upper16:.l496_76
     mov r3, #0
     mov r12, #1
     ldr r0, [r0, #8]
     cmp r0, #11
-    movw r0, :lower16:.l479_77
-    movt r0, :upper16:.l479_77
+    movw r0, :lower16:.l496_77
+    movt r0, :upper16:.l496_77
     movgt r1, r0
-    b .l479_56
-.l479_50:
+    b .l496_56
+.l496_50:
     cmp r10, #109
-    beq .l479_78
+    beq .l496_78
     cmp r10, #110
-    bne .l479_21
-    movw r1, :lower16:.l479_79
-    movt r1, :upper16:.l479_79
-    b .l479_80
-.l479_31:
+    bne .l496_21
+    movw r1, :lower16:.l496_79
+    movt r1, :upper16:.l496_79
+    b .l496_80
+.l496_31:
     ldr r0, [r0, #24]
-    movw r1, :lower16:.l479_70
-    movt r1, :upper16:.l479_70
+    movw r1, :lower16:.l496_70
+    movt r1, :upper16:.l496_70
     cmp r0, #7
     add r2, r0, r0, lsl #2
     movw r0, :lower16:__lasm_days
     movt r0, :upper16:__lasm_days
-.l479_71:
+.l496_71:
     addlo r1, r0, r2, lsl #1
     ldr r0, [sp, #16]
     sub r2, r10, #97
     mov r12, #1
     orr r3, r0, r3
     cmp r2, #7
-    bhi .l479_56
+    bhi .l496_56
     mov r0, #1
     mov r4, #131
     tst r4, r0, lsl r2
     movne r7, #3
-    b .l479_56
-.l479_49:
-    movw r5, :lower16:.l479_81
-    movt r5, :upper16:.l479_81
-    b .l479_69
-.l479_57:
-    movw r5, :lower16:.l479_82
-    movt r5, :upper16:.l479_82
-    b .l479_69
-.l479_72:
+    b .l496_56
+.l496_49:
+    movw r5, :lower16:.l496_81
+    movt r5, :upper16:.l496_81
+    b .l496_69
+.l496_57:
+    movw r5, :lower16:.l496_82
+    movt r5, :upper16:.l496_82
+    b .l496_69
+.l496_72:
     ldr r1, [sp, #12]
     mov r0, lr
     mov r2, #400
@@ -19397,7 +19685,7 @@ __lasm_date_text:
     bl __aeabi_ldivmod
     mov r3, #0
     tst r2, #3
-    bne .l479_83
+    bne .l496_83
     movw r0, #1308
     movw r1, #23593
     mla r0, r2, r1, r0
@@ -19413,7 +19701,7 @@ __lasm_date_text:
     movwhi r0, #1
     lsr r1, r1, #5
     orr r3, r0, r1
-.l479_83:
+.l496_83:
     movw r0, #1901
     adds r7, r5, r0
     movw r0, #362
@@ -19427,11 +19715,11 @@ __lasm_date_text:
     movlt r1, r0
     mov r0, #0
     addlt r0, r2, #3
-.l479_74:
+.l496_74:
     cmp r10, #71
-    beq .l479_84
+    beq .l496_84
     cmp r10, #86
-    bne .l479_85
+    bne .l496_85
     movw r1, #9363
     movt r1, #37449
     smmla r0, r0, r1, r0
@@ -19439,54 +19727,54 @@ __lasm_date_text:
     add r0, r1, r0, lsr #31
     add r7, r0, #1
     asr r1, r7, #31
-    b .l479_84
-.l479_36:
-    movw r5, :lower16:.l479_86
-    movt r5, :upper16:.l479_86
-    b .l479_69
-.l479_43:
+    b .l496_84
+.l496_36:
+    movw r5, :lower16:.l496_86
+    movt r5, :upper16:.l496_86
+    b .l496_69
+.l496_43:
     ldr r0, [r0, #28]
     mov r1, #48
     str r1, [sp]
     add r7, r0, #1
     mov r0, #3
     asr r1, r7, #31
-    b .l479_87
-.l479_47:
-    movw r5, :lower16:.l479_88
-    movt r5, :upper16:.l479_88
-    b .l479_69
-.l479_51:
+    b .l496_87
+.l496_47:
+    movw r5, :lower16:.l496_88
+    movt r5, :upper16:.l496_88
+    b .l496_69
+.l496_51:
     ldr r2, [r0, #8]
     ands r0, r12, #1
-    movw r0, :lower16:.l479_77
-    movw r1, :lower16:.l479_89
-    movt r0, :upper16:.l479_77
-    movt r1, :upper16:.l479_89
-    movw r3, :lower16:.l479_90
+    movw r0, :lower16:.l496_77
+    movw r1, :lower16:.l496_89
+    movt r0, :upper16:.l496_77
+    movt r1, :upper16:.l496_89
+    movw r3, :lower16:.l496_90
     movne r0, r1
-    movw r1, :lower16:.l479_76
-    movt r3, :upper16:.l479_90
-    movt r1, :upper16:.l479_76
+    movw r1, :lower16:.l496_76
+    movt r3, :upper16:.l496_90
+    movt r1, :upper16:.l496_76
     movne r1, r3
     cmp r2, #11
     movgt r1, r0
-.l479_80:
+.l496_80:
     mov r12, #1
-    b .l479_67
-.l479_37:
+    b .l496_67
+.l496_37:
     mov r1, #48
     ldr r7, [r0, #12]
-    b .l479_91
-.l479_40:
+    b .l496_91
+.l496_40:
     mov r1, #48
-    b .l479_92
-.l479_44:
+    b .l496_92
+.l496_44:
     mov r1, #32
-.l479_92:
+.l496_92:
     ldr r7, [r0, #8]
-    b .l479_91
-.l479_19:
+    b .l496_91
+.l496_19:
     mov r1, #48
     str r1, [sp]
     ldrd r0, r1, [r0, #24]
@@ -19495,29 +19783,29 @@ __lasm_date_text:
     add r0, r0, #7
     movt r1, #37449
     smmla r0, r0, r1, r0
-.l479_22:
+.l496_22:
     asr r1, r0, #2
     add r7, r1, r0, lsr #31
-    b .l479_45
-.l479_26:
-    movw r1, :lower16:.l479_93
+    b .l496_45
+.l496_26:
+    movw r1, :lower16:.l496_93
     mov r12, #1
-    movt r1, :upper16:.l479_93
-.l479_67:
+    movt r1, :upper16:.l496_93
+.l496_67:
     ldr r3, [sp, #16]
-.l479_56:
+.l496_56:
     mov r2, #0
-.l479_94:
+.l496_94:
     ldrb r5, [r1, r2]
     cmp r5, #0
-    beq .l479_95
+    beq .l496_95
     add r2, r2, #1
     cmp r7, r2
-    bne .l479_94
+    bne .l496_94
     mov r2, r7
-.l479_95:
+.l496_95:
     cmp r11, r2
-    ble .l479_96
+    ble .l496_96
     cmp r8, #43
     mov r5, #32
     ldr r4, [r6, #8]
@@ -19525,7 +19813,7 @@ __lasm_date_text:
     cmp r8, #48
     sub r7, r11, r2
     moveq r5, r8
-.l479_97:
+.l496_97:
     ldr r0, [r6, #4]
     cmp r4, r0
     ldrlo r0, [r6]
@@ -19534,21 +19822,21 @@ __lasm_date_text:
     subs r7, r7, #1
     add r4, r4, #1
     str r4, [r6, #8]
-    bne .l479_97
-.l479_96:
+    bne .l496_97
+.l496_96:
     ldr lr, [sp, #4]
     cmp r2, #0
-    beq .l479_4
-.l479_98:
+    beq .l496_4
+.l496_98:
     cmp r3, #0
-    beq .l479_99
+    beq .l496_99
     ldrb r7, [r1]
     sub r0, r7, #97
     cmp r0, #25
-    bhi .l479_99
+    bhi .l496_99
     sub r7, r7, #32
-    b .l479_100
-.l479_99:
+    b .l496_100
+.l496_99:
     ldrb r0, [r1]
     sub r7, r0, #91
     cmn r7, #26
@@ -19556,7 +19844,7 @@ __lasm_date_text:
     orrhs r7, r7, #32
     tst r12, #1
     movne r7, r0
-.l479_100:
+.l496_100:
     ldrd r4, r5, [r6, #4]
     add r1, r1, #1
     cmp r5, r4
@@ -19566,38 +19854,38 @@ __lasm_date_text:
     subs r2, r2, #1
     add r0, r5, #1
     str r0, [r6, #8]
-    bne .l479_98
-    b .l479_4
-.l479_65:
+    bne .l496_98
+    b .l496_4
+.l496_65:
     sub r9, r9, #1
-.l479_21:
+.l496_21:
     ldr lr, [sp, #4]
     cmp r1, r9
-    bhi .l479_4
+    bhi .l496_4
     ldr r0, [r6, #8]
-.l479_101:
+.l496_101:
     ldr r2, [r6, #4]
     cmp r0, r2
-    bhs .l479_102
+    bhs .l496_102
     ldr r2, [r6]
     ldrb r3, [r1]
     strb r3, [r2, r0]
     ldr r0, [r6, #8]
-.l479_102:
+.l496_102:
     add r0, r0, #1
     add r1, r1, #1
     cmp r1, r9
     str r0, [r6, #8]
-    bls .l479_101
-    b .l479_4
-.l479_48:
+    bls .l496_101
+    b .l496_4
+.l496_48:
     mov r1, #48
     ldr r7, [r0]
-    b .l479_91
-.l479_52:
-    movw r5, :lower16:.l479_103
-    movt r5, :upper16:.l479_103
-.l479_69:
+    b .l496_91
+.l496_52:
+    movw r5, :lower16:.l496_103
+    movt r5, :upper16:.l496_103
+.l496_69:
     ldr r4, [sp, #16]
     add r0, sp, #24
     mov r1, #0
@@ -19605,7 +19893,7 @@ __lasm_date_text:
     str r1, [sp, #32]
     str r1, [sp, #28]
     str r1, [sp, #24]
-    beq .l479_104
+    beq .l496_104
     ldr r2, [sp, #8]
     mov r1, r5
     mov r3, r4
@@ -19613,7 +19901,7 @@ __lasm_date_text:
     ldr r0, [sp, #32]
     sub r2, r11, r0
     cmp r2, #1
-    blt .l479_104
+    blt .l496_104
     cmp r8, #43
     mov r0, #32
     ldr r1, [r6, #8]
@@ -19621,7 +19909,7 @@ __lasm_date_text:
     cmp r8, #48
     add r2, r2, #1
     moveq r0, r8
-.l479_105:
+.l496_105:
     ldr r3, [r6, #4]
     sub r2, r2, #1
     cmp r1, r3
@@ -19631,16 +19919,16 @@ __lasm_date_text:
     cmp r2, #1
     add r1, r1, #1
     str r1, [r6, #8]
-    bgt .l479_105
-.l479_104:
+    bgt .l496_105
+.l496_104:
     ldr r2, [sp, #8]
     mov r0, r6
     mov r1, r5
     mov r3, r4
     bl __lasm_date_text
     ldr lr, [sp, #4]
-    b .l479_4
-.l479_27:
+    b .l496_4
+.l496_27:
     ldr r0, [r0, #24]
     movw r1, #9363
     movt r1, #37449
@@ -19651,14 +19939,14 @@ __lasm_date_text:
     sub r1, r1, r1, lsl #3
     add r0, r0, r1
     add r7, r0, #1
-.l479_28:
+.l496_28:
     asr r1, r7, #31
-    b .l479_33
-.l479_53:
+    b .l496_33
+.l496_53:
     mov r7, lr
     ldr r1, [sp, #12]
-    b .l479_33
-.l479_58:
+    b .l496_33
+.l496_58:
     mov r0, #48
     mov r1, r2
     str r0, [sp]
@@ -19677,24 +19965,24 @@ __lasm_date_text:
     cmp r0, #0
     moveq r1, r3
     moveq r7, r2
-    b .l479_106
-.l479_75:
+    b .l496_106
+.l496_75:
     mov r1, #48
     ldr r7, [r0, #4]
-.l479_91:
+.l496_91:
     str r1, [sp]
-.l479_45:
+.l496_45:
     asr r1, r7, #31
-.l479_106:
+.l496_106:
     mov r0, #2
-    b .l479_87
-.l479_78:
+    b .l496_87
+.l496_78:
     ldr r0, [r0, #16]
     mov r1, #48
     str r1, [sp]
     add r7, r0, #1
-    b .l479_45
-.l479_85:
+    b .l496_45
+.l496_85:
     mov r0, r7
     mov r2, #100
     mov r3, #0
@@ -19710,13 +19998,13 @@ __lasm_date_text:
     cmp r0, #0
     moveq r1, r3
     moveq r7, r2
-.l479_84:
+.l496_84:
     cmp r10, #71
     mov r0, #2
     movweq r0, #1
-.l479_87:
+.l496_87:
     str r0, [sp, #20]
-.l479_33:
+.l496_33:
     eor r0, r7, r1, asr #31
     eor r2, r1, r1, asr #31
     subs r5, r0, r1, asr #31
@@ -19726,7 +20014,7 @@ __lasm_date_text:
     mov r2, #0
     str r1, [sp, #16]
     str r0, [sp, #12]
-.l479_107:
+.l496_107:
     mov r4, r2
     mov r0, r5
     mov r1, r7
@@ -19742,7 +20030,7 @@ __lasm_date_text:
     orr r2, r2, #48
     strb r2, [r10, r4]
     add r2, r4, #1
-    blo .l479_107
+    blo .l496_107
     ldr r1, [sp, #20]
     subs r3, r8, #45
     ldr r7, [sp]
@@ -19759,37 +20047,37 @@ __lasm_date_text:
     cmp r8, #0
     moveq r1, r7
     cmn r12, #1
-    bgt .l479_108
+    bgt .l496_108
     ldr r8, [sp, #12]
     cmp r1, #48
-    bne .l479_109
+    bne .l496_109
     ldr r7, [r6, #4]
     cmp r0, r7
-    bhs .l479_110
+    bhs .l496_110
     ldr r7, [r6]
     mov r5, #45
     strb r5, [r7, r0]
     ldr r0, [r6, #8]
-.l479_110:
+.l496_110:
     ldr lr, [sp, #4]
     add r0, r0, #1
     str r0, [r6, #8]
-    b .l479_111
-.l479_109:
+    b .l496_111
+.l496_109:
     ldr lr, [sp, #4]
-    b .l479_111
-.l479_108:
+    b .l496_111
+.l496_108:
     ldr lr, [sp, #4]
     ldr r8, [sp, #12]
-.l479_111:
+.l496_111:
     add r7, r3, r8
     sub r2, r7, r2
     cmp r2, #1
-    blt .l479_112
+    blt .l496_112
     sub r2, r8, r4
     add r7, sp, #24
     add r2, r3, r2
-.l479_113:
+.l496_113:
     ldr r3, [r6, #4]
     sub r2, r2, #1
     cmp r0, r3
@@ -19799,103 +20087,103 @@ __lasm_date_text:
     cmp r2, #1
     add r0, r0, #1
     str r0, [r6, #8]
-    bhi .l479_113
-    b .l479_114
-.l479_112:
+    bhi .l496_113
+    b .l496_114
+.l496_112:
     add r7, sp, #24
-.l479_114:
+.l496_114:
     cmn r12, #1
-    bgt .l479_115
+    bgt .l496_115
     cmp r1, #48
-    beq .l479_115
+    beq .l496_115
     ldr r1, [r6, #4]
     cmp r0, r1
-    bhs .l479_116
+    bhs .l496_116
     ldr r1, [r6]
     mov r2, #45
     strb r2, [r1, r0]
     ldr r0, [r6, #8]
-.l479_116:
+.l496_116:
     add r0, r0, #1
     str r0, [r6, #8]
-.l479_115:
+.l496_115:
     rsb r1, r4, #0
-.l479_117:
+.l496_117:
     ldr r2, [r6, #4]
     cmp r0, r2
-    bhs .l479_118
+    bhs .l496_118
     ldr r2, [r6]
     ldrb r3, [r7, -r1]
     strb r3, [r2, r0]
     ldr r0, [r6, #8]
-.l479_118:
+.l496_118:
     add r0, r0, #1
     add r1, r1, #1
     cmp r1, #1
     str r0, [r6, #8]
-    bne .l479_117
-.l479_4:
+    bne .l496_117
+.l496_4:
     add r1, r9, #1
-    b .l479_0
-.l479_55:
-    movw r1, :lower16:.l479_119
-    movt r1, :upper16:.l479_119
-.l479_54:
+    b .l496_0
+.l496_55:
+    movw r1, :lower16:.l496_119
+    movt r1, :upper16:.l496_119
+.l496_54:
     ldr r0, [sp, #16]
     ands r3, r12, #1
     movne r3, r0
-    b .l479_56
-.l479_62:
+    b .l496_56
+.l496_62:
     cmp r1, #4
-    bhi .l479_4
-.l479_60:
+    bhi .l496_4
+.l496_60:
     ldr r2, [r6, #4]
     cmp r0, r2
-    bhs .l479_120
+    bhs .l496_120
     ldr r2, [r6]
     ldrb r3, [r5, r1]
     strb r3, [r2, r0]
     ldr r0, [r6, #8]
-.l479_120:
+.l496_120:
     add r0, r0, #1
     add r1, r1, #1
     cmp r1, #5
     str r0, [r6, #8]
-    bne .l479_60
-    b .l479_4
-.l479_2:
+    bne .l496_60
+    b .l496_4
+.l496_2:
     add sp, sp, #68
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
     .section .rodata
-.l479_66:
+.l496_66:
     .asciz "%"
-.l479_68:
+.l496_68:
     .asciz "%Y-%m-%d"
-.l479_70:
+.l496_70:
     .asciz "?"
-.l479_76:
+.l496_76:
     .asciz "am"
-.l479_77:
+.l496_77:
     .asciz "pm"
-.l479_79:
+.l496_79:
     .asciz "\n"
-.l479_81:
+.l496_81:
     .asciz "%H:%M:%S"
-.l479_82:
+.l496_82:
     .asciz "%m/%d/%y"
-.l479_86:
+.l496_86:
     .asciz "%a %b %e %H:%M:%S %Y"
-.l479_88:
+.l496_88:
     .asciz "%H:%M"
-.l479_89:
+.l496_89:
     .asciz "PM"
-.l479_90:
+.l496_90:
     .asciz "AM"
-.l479_93:
+.l496_93:
     .asciz "\t"
-.l479_103:
+.l496_103:
     .asciz "%I:%M:%S %p"
-.l479_119:
+.l496_119:
     .zero 1
     .balign 4
 
@@ -19925,34 +20213,34 @@ strftime:
 
 asctime_r:
     push {r4, lr}
-    movw r2, :lower16:.l481_0
+    movw r2, :lower16:.l498_0
     mov r3, r0
     mov r4, r1
     mov r0, r1
-    movt r2, :upper16:.l481_0
+    movt r2, :upper16:.l498_0
     mov r1, #26
     bl strftime
     mov r0, r4
     pop {r4, pc}
     .section .rodata
-.l481_0:
+.l498_0:
     .asciz "%a %b %e %H:%M:%S %Y\n"
     .balign 4
 
 asctime:
     push {r4, lr}
     movw r4, :lower16:__lasm_date_line
-    movw r2, :lower16:.l482_0
+    movw r2, :lower16:.l499_0
     movt r4, :upper16:__lasm_date_line
     mov r3, r0
-    movt r2, :upper16:.l482_0
+    movt r2, :upper16:.l499_0
     mov r0, r4
     mov r1, #26
     bl strftime
     mov r0, r4
     pop {r4, pc}
     .section .rodata
-.l482_0:
+.l499_0:
     .asciz "%a %b %e %H:%M:%S %Y\n"
     .balign 4
 
@@ -19967,22 +20255,22 @@ ctime_r:
     asr r1, r0, #31
     bl __lasm_local
     cmp r0, #0
-    beq .l483_0
-    movw r2, :lower16:.l483_1
+    beq .l500_0
+    movw r2, :lower16:.l500_1
     add r3, sp, #4
-    movt r2, :upper16:.l483_1
+    movt r2, :upper16:.l500_1
     mov r0, r4
     mov r1, #26
     bl strftime
-    b .l483_2
-.l483_0:
+    b .l500_2
+.l500_0:
     mov r4, #0
-.l483_2:
+.l500_2:
     mov r0, r4
     add sp, sp, #48
     pop {r4, r5, r11, pc}
     .section .rodata
-.l483_1:
+.l500_1:
     .asciz "%a %b %e %H:%M:%S %Y\n"
     .balign 4
 
@@ -19994,9 +20282,9 @@ ctime:
 __gmtime64_r:
     push {r4, lr}
     mov r2, r1
-    movw r1, :lower16:.l485_0
+    movw r1, :lower16:.l502_0
     mov r4, #0
-    movt r1, :upper16:.l485_0
+    movt r1, :upper16:.l502_0
     str r4, [r2, #36]
     ldm r0, {r0, r3}
     str r1, [r2, #40]
@@ -20004,7 +20292,7 @@ __gmtime64_r:
     pop {r4, lr}
     b __lasm_split
     .section .rodata
-.l485_0:
+.l502_0:
     .asciz "GMT"
     .balign 4
 
@@ -20021,10 +20309,10 @@ __localtime64_r:
 __gmtime64:
     push {r4, lr}
     movw r2, :lower16:__lasm_date
-    movw r1, :lower16:.l487_0
+    movw r1, :lower16:.l504_0
     movt r2, :upper16:__lasm_date
     mov r4, #0
-    movt r1, :upper16:.l487_0
+    movt r1, :upper16:.l504_0
     str r4, [r2, #36]
     ldm r0, {r0, r3}
     str r1, [r2, #40]
@@ -20032,7 +20320,7 @@ __gmtime64:
     pop {r4, lr}
     b __lasm_split
     .section .rodata
-.l487_0:
+.l504_0:
     .asciz "GMT"
     .balign 4
 
@@ -20050,14 +20338,14 @@ __mktime64:
     b __lasm_join_local
 
 __timegm64:
-    movw r1, :lower16:.l490_0
+    movw r1, :lower16:.l507_0
     mov r2, #0
-    movt r1, :upper16:.l490_0
+    movt r1, :upper16:.l507_0
     str r2, [r0, #36]
     str r1, [r0, #40]
     b __lasm_join
     .section .rodata
-.l490_0:
+.l507_0:
     .asciz "GMT"
     .balign 4
 
@@ -20071,22 +20359,22 @@ __ctime64_r:
     add r2, sp, #4
     bl __lasm_local
     cmp r0, #0
-    beq .l491_0
-    movw r2, :lower16:.l491_1
+    beq .l508_0
+    movw r2, :lower16:.l508_1
     add r3, sp, #4
-    movt r2, :upper16:.l491_1
+    movt r2, :upper16:.l508_1
     mov r0, r4
     mov r1, #26
     bl strftime
-    b .l491_2
-.l491_0:
+    b .l508_2
+.l508_0:
     mov r4, #0
-.l491_2:
+.l508_2:
     mov r0, r4
     add sp, sp, #48
     pop {r4, r5, r11, pc}
     .section .rodata
-.l491_1:
+.l508_1:
     .asciz "%a %b %e %H:%M:%S %Y\n"
     .balign 4
 
@@ -20221,16 +20509,16 @@ fesetround:
     mov r1, r0
     mov r0, #1
     cmp r1, #12582912
-    bhi .l511_0
+    bhi .l528_0
     bics r2, r1, #12582912
     bxne lr
-.l511_1:
+.l528_1:
     vmrs r0, fpscr
     bic r0, r0, #12582912
     orr r0, r0, r1
     vmsr fpscr, r0
     mov r0, #0
-.l511_0:
+.l528_0:
     bx lr
 
 fegetenv:
@@ -20264,15 +20552,15 @@ fegetmode:
 
 fesetmode:
     cmn r0, #1
-    beq .l516_0
+    beq .l533_0
     ldr r0, [r0]
     movw r1, #65504
     movt r1, #2047
     and r0, r0, r1
-    b .l516_1
-.l516_0:
+    b .l533_1
+.l533_0:
     mov r0, #0
-.l516_1:
+.l533_1:
     vmrs r1, fpscr
     bfc r1, #5, #22
     orr r0, r1, r0
@@ -20350,7 +20638,7 @@ __lasm_flag.rounds:
 
 scalbn:
     cmp r0, #1024
-    blt .l528_0
+    blt .l545_0
     movw r1, #0
     mov r2, #0
     movt r1, #32736
@@ -20362,12 +20650,12 @@ scalbn:
     sub r1, r1, r0
     vmul.f64 d0, d0, d16
     movwhi r1, #1023
-    b .l528_1
-.l528_0:
+    b .l545_1
+.l545_0:
     movw r1, #64514
     movt r1, #65535
     cmp r0, r1
-    bge .l528_2
+    bge .l545_2
     mov r2, #56623104
     mov r3, #0
     vmov d16, r3, r2
@@ -20375,19 +20663,19 @@ scalbn:
     movt r2, #65535
     cmp r0, r2
     vmul.f64 d0, d0, d16
-    bhi .l528_3
+    bhi .l545_3
     vmul.f64 d0, d0, d16
     cmn r0, #2960
     movw r2, #1938
     addhs r1, r0, r2
-    b .l528_1
-.l528_2:
+    b .l545_1
+.l545_2:
     mov r1, r0
-    b .l528_1
-.l528_3:
+    b .l545_1
+.l545_3:
     movw r1, #969
     add r1, r0, r1
-.l528_1:
+.l545_1:
     movw r0, #1023
     add r0, r1, r0
     mov r1, #0
@@ -20399,7 +20687,7 @@ scalbn:
 scalbn.soft:
     vmov d16, r0, r1
     cmp r2, #1024
-    blt .l529_0
+    blt .l546_0
     movw r0, #0
     mov r1, #0
     movt r0, #32736
@@ -20411,12 +20699,12 @@ scalbn.soft:
     vmul.f64 d16, d16, d17
     sub r0, r0, r1
     movwhi r0, #1023
-    b .l529_1
-.l529_0:
+    b .l546_1
+.l546_0:
     movw r0, #64514
     movt r0, #65535
     cmp r2, r0
-    bge .l529_2
+    bge .l546_2
     mov r1, #56623104
     mov r3, #0
     vmov d17, r3, r1
@@ -20424,19 +20712,19 @@ scalbn.soft:
     movt r1, #65535
     cmp r2, r1
     vmul.f64 d16, d16, d17
-    bhi .l529_3
+    bhi .l546_3
     vmul.f64 d16, d16, d17
     cmn r2, #2960
     movw r1, #1938
     addhs r0, r2, r1
-    b .l529_1
-.l529_2:
+    b .l546_1
+.l546_2:
     mov r0, r2
-    b .l529_1
-.l529_3:
+    b .l546_1
+.l546_3:
     movw r0, #969
     add r0, r2, r0
-.l529_1:
+.l546_1:
     movw r1, #1023
     add r0, r0, r1
     mov r1, #0
@@ -20511,19 +20799,19 @@ __lasm_exp:
     vcmp.f64 d0, d0
     vmrs APSR_nzcv, fpscr
     bxvs lr
-.l537_0:
+.l554_0:
     movw r1, #12288
     mov r0, #0
     movt r1, #16518
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l537_1
+    ble .l554_1
     movw r1, #0
     movt r1, #32752
     vmov d0, r0, r1
     bx lr
-.l537_1:
+.l554_1:
     movw r1, #20480
     movt r1, #49287
     vmov d16, r0, r1
@@ -20531,7 +20819,7 @@ __lasm_exp:
     vmrs APSR_nzcv, fpscr
     vmovmi d0, r0, r0
     bxmi lr
-.l537_2:
+.l554_2:
     vmov.f64 d16, #5.000000e-01
     movw r0, #5447
     movw r1, #33534
@@ -20642,7 +20930,7 @@ __lasm_exp:
     vadd.f64 d19, d20, d19
     vadd.f64 d19, d18, d19
     vadd.f64 d0, d17, d19
-    bgt .l537_3
+    bgt .l554_3
     rsb r1, r0, #1
     mov r2, #0
     vsub.f64 d22, d17, d0
@@ -20660,19 +20948,19 @@ __lasm_exp:
     vadd.f64 d16, d19, d20
     vcmp.f64 d16, d21
     vmrs APSR_nzcv, fpscr
-    ble .l537_4
+    ble .l554_4
     vadd.f64 d0, d18, d17
     b scalbn
-.l537_4:
+.l554_4:
     vmov.f64 d19, #-5.000000e-01
     vmul.f64 d19, d18, d19
     vcmp.f64 d16, d19
     vmrs APSR_nzcv, fpscr
-    bpl .l537_5
+    bpl .l554_5
     vsub.f64 d0, d17, d18
-.l537_3:
+.l554_3:
     b scalbn
-.l537_5:
+.l554_5:
     vmov.f64 d0, d17
     b scalbn
 
@@ -20680,30 +20968,30 @@ __lasm_exp.soft:
     vmov d17, r0, r1
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
-    bvs .l538_0
+    bvs .l555_0
     movw r1, #12288
     mov r0, #0
     movt r1, #16518
     vmov d16, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l538_1
+    ble .l555_1
     movw r1, #0
     movt r1, #32752
     vmov d17, r0, r1
-    b .l538_0
-.l538_1:
+    b .l555_0
+.l555_1:
     movw r1, #20480
     movt r1, #49287
     vmov d16, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l538_2
+    bpl .l555_2
     vmov d17, r0, r0
-.l538_0:
+.l555_0:
     vmov r0, r1, d17
     bx lr
-.l538_2:
+.l555_2:
     vmov.f64 d16, #5.000000e-01
     movw r0, #5447
     movw r1, #33534
@@ -20814,7 +21102,7 @@ __lasm_exp.soft:
     vadd.f64 d19, d19, d20
     vadd.f64 d20, d17, d19
     vadd.f64 d17, d18, d20
-    bgt .l538_3
+    bgt .l555_3
     rsb r0, r2, #1
     mov r1, #0
     vsub.f64 d23, d18, d17
@@ -20832,20 +21120,20 @@ __lasm_exp.soft:
     vadd.f64 d16, d20, d17
     vcmp.f64 d16, d21
     vmrs APSR_nzcv, fpscr
-    ble .l538_4
+    ble .l555_4
     vadd.f64 d17, d19, d18
-    b .l538_3
-.l538_4:
+    b .l555_3
+.l555_4:
     vmov.f64 d17, #-5.000000e-01
     vmul.f64 d17, d19, d17
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l538_5
+    bpl .l555_5
     vsub.f64 d17, d18, d19
-    b .l538_3
-.l538_5:
+    b .l555_3
+.l555_5:
     vmov.f64 d17, d18
-.l538_3:
+.l555_3:
     vmov r0, r1, d17
     b scalbn
 
@@ -20869,21 +21157,21 @@ exp2:
     vmov d16, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l541_0
+    ble .l558_0
     vmov d1, r0, r0
-.l541_1:
+.l558_1:
     vpop {d8}
     pop {r11, lr}
     b __lasm_exp
-.l541_0:
+.l558_0:
     vrintm.f64 d16, d0
     vcmp.f64 d16, d0
     vmrs APSR_nzcv, fpscr
-    bne .l541_2
+    bne .l558_2
     vcvt.s32.f64 s2, d0
     vmov.f64 d0, #1.000000e+00
-    b .l541_3
-.l541_2:
+    b .l558_3
+.l558_2:
     vmov.f64 d16, #5.000000e-01
     movw r1, #57344
     movt r1, #49295
@@ -20892,7 +21180,7 @@ exp2:
     vrintm.f64 d8, d16
     vcmp.f64 d8, d17
     vmrs APSR_nzcv, fpscr
-    ble .l541_4
+    ble .l558_4
     vsub.f64 d16, d0, d8
     movw r1, #0
     movt r1, #16800
@@ -20933,12 +21221,12 @@ exp2:
     vadd.f64 d1, d16, d17
     bl __lasm_exp
     vcvt.s32.f64 s2, d8
-.l541_3:
+.l558_3:
     vmov r0, s2
     vpop {d8}
     pop {r11, lr}
     b scalbn
-.l541_4:
+.l558_4:
     movw r1, #0
     mov r2, #33554432
     movt r1, #16800
@@ -20976,7 +21264,7 @@ exp2:
     vadd.f64 d0, d17, d16
     vsub.f64 d17, d17, d0
     vadd.f64 d1, d16, d17
-    b .l541_1
+    b .l558_1
 
 exp2.soft:
     push {r11, lr}
@@ -20991,22 +21279,22 @@ exp2.soft:
     vmov d18, r0, r2
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    ble .l542_0
+    ble .l559_0
     mov r2, #0
-.l542_1:
+.l559_1:
     vpop {d8}
     pop {r11, lr}
     b __lasm_exp
-.l542_0:
+.l559_0:
     vrintm.f64 d17, d16
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bne .l542_2
+    bne .l559_2
     vmov.f64 d17, #1.000000e+00
     vmov r0, r1, d17
     vcvt.s32.f64 s0, d16
-    b .l542_3
-.l542_2:
+    b .l559_3
+.l559_2:
     vmov.f64 d17, #5.000000e-01
     movw r1, #57344
     movt r1, #49295
@@ -21016,7 +21304,7 @@ exp2.soft:
     vrintm.f64 d8, d17
     vcmp.f64 d8, d18
     vmrs APSR_nzcv, fpscr
-    ble .l542_4
+    ble .l559_4
     vsub.f64 d16, d16, d8
     movw r1, #0
     movt r1, #16800
@@ -21059,12 +21347,12 @@ exp2.soft:
     vmov r2, r3, d16
     bl __lasm_exp
     vcvt.s32.f64 s0, d8
-.l542_3:
+.l559_3:
     vmov r2, s0
     vpop {d8}
     pop {r11, lr}
     b scalbn
-.l542_4:
+.l559_4:
     movw r1, #0
     mov r2, #33554432
     movt r1, #16800
@@ -21104,7 +21392,7 @@ exp2.soft:
     vadd.f64 d16, d16, d18
     vmov r0, r1, d17
     vmov r2, r3, d16
-    b .l542_1
+    b .l559_1
 
 exp10:
     movw r1, #0
@@ -21114,12 +21402,12 @@ exp10:
     vmov d16, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l543_0
+    ble .l560_0
     vmov.f64 d16, #3.000000e+00
     vmul.f64 d0, d0, d16
     vmov d1, r0, r0
     b __lasm_exp
-.l543_0:
+.l560_0:
     movw r1, #0
     mov r2, #33554432
     movt r1, #16800
@@ -21168,13 +21456,13 @@ exp10.soft:
     vmov d18, r0, r1
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    ble .l544_0
+    ble .l561_0
     vmov.f64 d17, #3.000000e+00
     mov r3, #0
     vmul.f64 d16, d16, d17
     vmov r0, r1, d16
     b __lasm_exp
-.l544_0:
+.l561_0:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -21470,10 +21758,10 @@ __lasm_expm1.soft:
 expm1:
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    beq .l547_0
-    bvs .l547_0
-    b .l547_1
-.l547_1:
+    beq .l564_0
+    bvs .l564_0
+    b .l564_1
+.l564_1:
     movw r1, #0
     mov r0, #0
     movt r1, #15504
@@ -21482,26 +21770,26 @@ expm1:
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
     bxmi lr
-.l547_2:
+.l564_2:
     movw r1, #10240
     movt r1, #16518
     vmov d17, r0, r1
     vcmp.f64 d0, d17
     vmrs APSR_nzcv, fpscr
-    ble .l547_3
+    ble .l564_3
     vmov d1, r0, r0
     b __lasm_exp
-.l547_3:
+.l564_3:
     movw r0, #0
     mov r1, #0
     movt r0, #49220
     vmov d17, r1, r0
     vcmp.f64 d0, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l547_4
+    bpl .l564_4
     vmov.f64 d0, #-1.000000e+00
     bx lr
-.l547_4:
+.l564_4:
     movw r0, #7759
     movw r1, #55470
     movt r0, #16246
@@ -21509,7 +21797,7 @@ expm1:
     vmov d17, r1, r0
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l547_5
+    bpl .l564_5
     movw r1, #416
     movw r2, #40986
     movt r1, #16170
@@ -21547,21 +21835,21 @@ expm1:
     vmla.f64 d17, d18, d16
     vadd.f64 d0, d20, d17
     bx lr
-.l547_5:
+.l564_5:
     push {r11, lr}
     bl __lasm_expm1
     pop {r11, lr}
-.l547_0:
+.l564_0:
     bx lr
 
 expm1.soft:
     vmov d16, r0, r1
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    beq .l548_0
-    bvs .l548_0
-    b .l548_1
-.l548_1:
+    beq .l565_0
+    bvs .l565_0
+    b .l565_1
+.l565_1:
     movw r3, #0
     mov r2, r0
     movt r3, #15504
@@ -21570,32 +21858,32 @@ expm1.soft:
     vabs.f64 d17, d16
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l548_2
-.l548_0:
+    bpl .l565_2
+.l565_0:
     vmov r0, r1, d16
     bx lr
-.l548_2:
+.l565_2:
     movw r3, #10240
     movt r3, #16518
     vmov d18, r0, r3
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    ble .l548_3
+    ble .l565_3
     mov r0, r2
     mov r2, #0
     mov r3, #0
     b __lasm_exp
-.l548_3:
+.l565_3:
     movw r0, #0
     mov r3, #0
     movt r0, #49220
     vmov d18, r3, r0
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l548_4
+    bpl .l565_4
     vmov.f64 d16, #-1.000000e+00
-    b .l548_0
-.l548_4:
+    b .l565_0
+.l565_4:
     movw r0, #7759
     movw r3, #55470
     movt r0, #16246
@@ -21603,7 +21891,7 @@ expm1.soft:
     vmov d18, r3, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l548_5
+    bpl .l565_5
     movw r1, #416
     movw r2, #40986
     movt r1, #16170
@@ -21640,8 +21928,8 @@ expm1.soft:
     vadd.f64 d18, d18, d20
     vmla.f64 d18, d16, d17
     vadd.f64 d16, d21, d18
-    b .l548_0
-.l548_5:
+    b .l565_0
+.l565_5:
     push {r11, lr}
     sub sp, sp, #16
     mov r0, sp
@@ -21650,7 +21938,7 @@ expm1.soft:
     vldr d16, [sp]
     add sp, sp, #16
     pop {r11, lr}
-    b .l548_0
+    b .l565_0
 
 __lasm_log:
     movw r0, #0
@@ -22010,11 +22298,11 @@ log:
     mov r1, #0
     movwlo r1, #1
     orrs r0, r1, r0
-    beq .l551_0
+    beq .l568_0
     vmov d1, r12, r12
     bl __lasm_log
     pop {r11, pc}
-.l551_0:
+.l568_0:
     vcmp.f64 d0, #0
     movw r0, #0
     movt r0, #32760
@@ -22054,15 +22342,15 @@ log.soft:
     mov r12, #0
     movwlo r0, #1
     orrs r0, r0, lr
-    beq .l552_0
+    beq .l569_0
     add r0, sp, #8
     mov r3, r1
     str r12, [sp]
     str r12, [sp, #4]
     bl __lasm_log
     vldr d16, [sp, #8]
-    b .l552_1
-.l552_0:
+    b .l569_1
+.l569_0:
     vcmp.f64 d16, #0
     movw r0, #0
     movt r0, #32760
@@ -22073,7 +22361,7 @@ log.soft:
     vmovmi.f64 d16, d17
     vmov d17, r12, r0
     vseleq.f64 d16, d17, d16
-.l552_1:
+.l569_1:
     vmov r0, r1, d16
     add sp, sp, #24
     pop {r4, r5, r11, pc}
@@ -22103,7 +22391,7 @@ log2:
     mov r1, #0
     movwlo r1, #1
     orrs r0, r1, r0
-    beq .l553_0
+    beq .l570_0
     vmov d1, r12, r12
     bl __lasm_log
     movw r0, #0
@@ -22141,7 +22429,7 @@ log2:
     vadd.f64 d16, d17, d20
     vadd.f64 d0, d19, d16
     pop {r11, pc}
-.l553_0:
+.l570_0:
     vcmp.f64 d0, #0
     movw r0, #0
     movt r0, #32760
@@ -22181,7 +22469,7 @@ log2.soft:
     mov r12, #0
     movwlo r0, #1
     orrs r0, r0, lr
-    beq .l554_0
+    beq .l571_0
     add r0, sp, #8
     mov r3, r1
     str r12, [sp]
@@ -22223,8 +22511,8 @@ log2.soft:
     vmla.f64 d18, d17, d19
     vadd.f64 d16, d18, d22
     vadd.f64 d16, d21, d16
-    b .l554_1
-.l554_0:
+    b .l571_1
+.l571_0:
     vcmp.f64 d16, #0
     movw r0, #0
     movt r0, #32760
@@ -22235,7 +22523,7 @@ log2.soft:
     vmovmi.f64 d16, d17
     vmov d17, r12, r0
     vseleq.f64 d16, d17, d16
-.l554_1:
+.l571_1:
     vmov r0, r1, d16
     add sp, sp, #24
     pop {r4, r5, r11, pc}
@@ -22265,7 +22553,7 @@ log10:
     mov r1, #0
     movwlo r1, #1
     orrs r0, r1, r0
-    beq .l555_0
+    beq .l572_0
     vmov d1, r12, r12
     bl __lasm_log
     movw r0, #0
@@ -22303,7 +22591,7 @@ log10:
     vadd.f64 d16, d17, d20
     vadd.f64 d0, d19, d16
     pop {r11, pc}
-.l555_0:
+.l572_0:
     vcmp.f64 d0, #0
     movw r0, #0
     movt r0, #32760
@@ -22343,7 +22631,7 @@ log10.soft:
     mov r12, #0
     movwlo r0, #1
     orrs r0, r0, lr
-    beq .l556_0
+    beq .l573_0
     add r0, sp, #8
     mov r3, r1
     str r12, [sp]
@@ -22385,8 +22673,8 @@ log10.soft:
     vmla.f64 d18, d17, d19
     vadd.f64 d16, d18, d22
     vadd.f64 d16, d21, d16
-    b .l556_1
-.l556_0:
+    b .l573_1
+.l573_0:
     vcmp.f64 d16, #0
     movw r0, #0
     movt r0, #32760
@@ -22397,7 +22685,7 @@ log10.soft:
     vmovmi.f64 d16, d17
     vmov d17, r12, r0
     vseleq.f64 d16, d17, d16
-.l556_1:
+.l573_1:
     vmov r0, r1, d16
     add sp, sp, #24
     pop {r4, r5, r11, pc}
@@ -22409,10 +22697,10 @@ log1p:
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    beq .l557_0
-    bvs .l557_0
-    b .l557_1
-.l557_1:
+    beq .l574_0
+    bvs .l574_0
+    b .l574_1
+.l574_1:
     movw r1, #0
     vabs.f64 d16, d0
     movt r1, #15504
@@ -22420,11 +22708,11 @@ log1p:
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
     bxmi lr
-.l557_2:
+.l574_2:
     vmov.f64 d17, #-1.000000e+00
     vcmp.f64 d0, d17
     vmrs APSR_nzcv, fpscr
-    bls .l557_3
+    bls .l574_3
     push {r11, lr}
     vmov.f64 d18, #1.000000e+00
     vadd.f64 d16, d0, d18
@@ -22436,19 +22724,19 @@ log1p:
     vmov.f64 d0, d16
     bl __lasm_log
     pop {r11, lr}
-.l557_0:
+.l574_0:
     bx lr
-.l557_3:
+.l574_3:
     vcmp.f64 d0, d17
-    movw r0, :lower16:.l557_4
-    movt r0, :upper16:.l557_4
+    movw r0, :lower16:.l574_4
+    movt r0, :upper16:.l574_4
     vmrs APSR_nzcv, fpscr
     addeq r0, r0, #8
     vldr d0, [r0]
     bx lr
     .section .rodata
     .balign 8
-.l557_4:
+.l574_4:
     .long 0, 2146959360, 0, 4293918720
     .balign 4
 
@@ -22460,10 +22748,10 @@ log1p.soft:
     vmov d17, r2, r3
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    beq .l558_0
-    bvs .l558_0
-    b .l558_1
-.l558_1:
+    beq .l575_0
+    bvs .l575_0
+    b .l575_1
+.l575_1:
     bfc r1, #31, #1
     vmov d17, r0, r1
     movw r0, #0
@@ -22471,11 +22759,11 @@ log1p.soft:
     vmov d18, r2, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l558_0
+    bmi .l575_0
     vmov.f64 d17, #-1.000000e+00
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bls .l558_2
+    bls .l575_2
     push {r11, lr}
     sub sp, sp, #24
     vmov.f64 d18, #1.000000e+00
@@ -22492,20 +22780,20 @@ log1p.soft:
     vldr d16, [sp, #8]
     add sp, sp, #24
     pop {r11, lr}
-    b .l558_0
-.l558_2:
+    b .l575_0
+.l575_2:
     vcmp.f64 d16, d17
-    movw r0, :lower16:.l558_3
-    movt r0, :upper16:.l558_3
+    movw r0, :lower16:.l575_3
+    movt r0, :upper16:.l575_3
     vmrs APSR_nzcv, fpscr
     addeq r0, r0, #8
     vldr d16, [r0]
-.l558_0:
+.l575_0:
     vmov r0, r1, d16
     bx lr
     .section .rodata
     .balign 8
-.l558_3:
+.l575_3:
     .long 0, 2146959360, 0, 4293918720
     .balign 4
 
@@ -22513,17 +22801,17 @@ pow:
     vmov.f64 d16, #1.000000e+00
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    beq .l559_0
+    beq .l576_0
     push {r4, r5, r6, lr}
     vpush {d8, d9, d10}
     vcmp.f64 d1, #0
     vmov.f64 d9, d1
     vmrs APSR_nzcv, fpscr
-    beq .l559_1
+    beq .l576_1
     vcmp.f64 d0, d9
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bvs .l559_2
+    bvs .l576_2
     vrintz.f64 d16, d9
     movw r0, #0
     vcmp.f64 d16, d9
@@ -22540,20 +22828,20 @@ pow:
     vmrs APSR_nzcv, fpscr
     movwge r1, #1
     orr r5, r1, r0
-    bpl .l559_3
+    bpl .l576_3
     cmp r5, #0
-    beq .l559_3
+    beq .l576_3
     vmov r0, r1, d9
     bl __aeabi_d2lz
     and r4, r0, #1
-.l559_3:
+.l576_3:
     movw r0, #0
     vabs.f64 d0, d8
     movt r0, #32752
     vmov d16, r6, r0
     vcmp.f64 d10, d16
     vmrs APSR_nzcv, fpscr
-    bne .l559_4
+    bne .l576_4
     mov r1, #0
     vmov.f64 d16, #1.000000e+00
     vmov d17, r1, r1
@@ -22568,16 +22856,16 @@ pow:
     teq r1, r0
     vseleq.f64 d17, d17, d18
     vmrs APSR_nzcv, fpscr
-    b .l559_5
-.l559_4:
+    b .l576_5
+.l576_4:
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    beq .l559_6
+    beq .l576_6
     mov r1, #0
     vmov d16, r1, r0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    beq .l559_6
+    beq .l576_6
     vmov d16, r1, r1
     mov r2, #0
     eor r3, r5, #1
@@ -22585,16 +22873,16 @@ pow:
     vmrs APSR_nzcv, fpscr
     movwmi r2, #1
     tst r2, r3
-    bne .l559_7
+    bne .l576_7
     vmov.f64 d16, #1.000000e+00
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    beq .l559_8
+    beq .l576_8
     mov r2, #1140850688
     vmov d16, r1, r2
     vcmp.f64 d10, d16
     vmrs APSR_nzcv, fpscr
-    ble .l559_9
+    ble .l576_9
     vmov d17, r1, r1
     vmov.f64 d16, #1.000000e+00
     vcmp.f64 d9, d17
@@ -22607,8 +22895,8 @@ pow:
     movwgt r1, #1
     teq r1, r0
     vseleq.f64 d16, d17, d18
-    b .l559_8
-.l559_6:
+    b .l576_8
+.l576_6:
     mov r1, #0
     vmov r2, r3, d8
     vmov d16, r1, r1
@@ -22627,20 +22915,20 @@ pow:
     vmov r0, r1, d16
     bfi r1, r2, #31, #1
     vmov d17, r0, r1
-.l559_5:
+.l576_5:
     vseleq.f64 d16, d16, d17
-.l559_1:
+.l576_1:
     vpop {d8, d9, d10}
     pop {r4, r5, r6, lr}
-.l559_0:
+.l576_0:
     vmov.f64 d0, d16
     bx lr
-.l559_7:
+.l576_7:
     movw r0, #0
     movt r0, #32760
     vmov d16, r1, r0
-    b .l559_1
-.l559_9:
+    b .l576_1
+.l576_9:
     vmov d10, r1, r1
     vmov.f64 d1, d10
     bl __lasm_log
@@ -22670,17 +22958,17 @@ pow:
     vadd.f64 d1, d16, d17
     bl __lasm_exp
     vmov.f64 d16, d0
-.l559_8:
+.l576_8:
     vneg.f64 d17, d16
     cmp r4, #0
     vcmp.f64 d8, #0
     vseleq.f64 d17, d16, d17
     vmrs APSR_nzcv, fpscr
     vmovmi.f64 d16, d17
-    b .l559_1
-.l559_2:
+    b .l576_1
+.l576_2:
     vadd.f64 d16, d8, d9
-    b .l559_1
+    b .l576_1
 
 pow.soft:
     push {r4, r5, r6, r7, r11, lr}
@@ -22690,14 +22978,14 @@ pow.soft:
     vmov d8, r0, r1
     vcmp.f64 d8, d17
     vmrs APSR_nzcv, fpscr
-    beq .l560_0
+    beq .l577_0
     vmov d9, r2, r3
     vcmp.f64 d9, #0
     vmrs APSR_nzcv, fpscr
-    beq .l560_0
+    beq .l577_0
     vcmp.f64 d8, d9
     vmrs APSR_nzcv, fpscr
-    bvs .l560_1
+    bvs .l577_1
     vrintz.f64 d16, d9
     movw r0, #0
     vcmp.f64 d16, d9
@@ -22715,21 +23003,21 @@ pow.soft:
     vmrs APSR_nzcv, fpscr
     movwge r1, #1
     orr r6, r1, r0
-    bpl .l560_2
+    bpl .l577_2
     cmp r6, #0
-    beq .l560_2
+    beq .l577_2
     mov r0, r2
     mov r1, r3
     bl __aeabi_d2lz
     and r5, r0, #1
-.l560_2:
+.l577_2:
     movw r0, #0
     vabs.f64 d16, d8
     movt r0, #32752
     vmov d17, r7, r0
     vcmp.f64 d10, d17
     vmrs APSR_nzcv, fpscr
-    bne .l560_3
+    bne .l577_3
     mov r1, #0
     vmov.f64 d17, #1.000000e+00
     vmov d18, r1, r1
@@ -22745,16 +23033,16 @@ pow.soft:
     vseleq.f64 d16, d18, d19
     vmrs APSR_nzcv, fpscr
     vseleq.f64 d17, d17, d16
-    b .l560_0
-.l560_3:
+    b .l577_0
+.l577_3:
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    beq .l560_4
+    beq .l577_4
     mov r1, #0
     vmov d17, r1, r0
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    beq .l560_4
+    beq .l577_4
     vmov d17, r1, r1
     mov r2, #0
     eor r3, r6, #1
@@ -22762,17 +23050,17 @@ pow.soft:
     vmrs APSR_nzcv, fpscr
     movwmi r2, #1
     tst r2, r3
-    bne .l560_5
+    bne .l577_5
     vmov.f64 d17, #1.000000e+00
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    beq .l560_6
+    beq .l577_6
     mov r1, #1140850688
     mov r4, #0
     vmov d17, r4, r1
     vcmp.f64 d10, d17
     vmrs APSR_nzcv, fpscr
-    ble .l560_7
+    ble .l577_7
     vmov d18, r4, r4
     vmov.f64 d17, #1.000000e+00
     vcmp.f64 d9, d18
@@ -22785,8 +23073,8 @@ pow.soft:
     movwgt r4, #1
     teq r4, r0
     vseleq.f64 d17, d18, d19
-    b .l560_6
-.l560_4:
+    b .l577_6
+.l577_4:
     mov r1, #0
     lsr r2, r4, #31
     vmov d16, r1, r1
@@ -22805,13 +23093,13 @@ pow.soft:
     bfi r1, r2, #31, #1
     vmov d17, r0, r1
     vseleq.f64 d17, d16, d17
-    b .l560_0
-.l560_5:
+    b .l577_0
+.l577_5:
     movw r0, #0
     movt r0, #32760
     vmov d17, r1, r0
-    b .l560_0
-.l560_7:
+    b .l577_0
+.l577_7:
     vmov r2, r3, d16
     add r0, sp, #8
     str r4, [sp]
@@ -22848,21 +23136,21 @@ pow.soft:
     vmov r2, r3, d16
     bl __lasm_exp
     vmov d17, r0, r1
-.l560_6:
+.l577_6:
     vneg.f64 d16, d17
     cmp r5, #0
     vcmp.f64 d8, #0
     vseleq.f64 d16, d17, d16
     vmrs APSR_nzcv, fpscr
     vmovmi.f64 d17, d16
-.l560_0:
+.l577_0:
     vmov r0, r1, d17
     add sp, sp, #24
     vpop {d8, d9, d10}
     pop {r4, r5, r6, r7, r11, pc}
-.l560_1:
+.l577_1:
     vadd.f64 d17, d8, d9
-    b .l560_0
+    b .l577_0
 
 cbrt:
     push {r11, lr}
@@ -22870,7 +23158,7 @@ cbrt:
     vcmp.f64 d0, #0
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    beq .l561_0
+    beq .l578_0
     movw r1, #0
     mov r0, #0
     movt r1, #32752
@@ -22878,7 +23166,7 @@ cbrt:
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l561_0
+    bpl .l578_0
     vmov d1, r0, r0
     bl __lasm_log
     movw r0, #0
@@ -22920,10 +23208,10 @@ cbrt:
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-    b .l561_1
-.l561_0:
+    b .l578_1
+.l578_0:
     vmov.f64 d0, d8
-.l561_1:
+.l578_1:
     vpop {d8}
     pop {r11, pc}
 
@@ -22934,7 +23222,7 @@ cbrt.soft:
     mov r4, r1
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    beq .l562_0
+    beq .l579_0
     movw r2, #0
     mov r1, #0
     movt r2, #32752
@@ -22942,7 +23230,7 @@ cbrt.soft:
     vmov d17, r1, r2
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l562_0
+    bpl .l579_0
     vmov r2, r3, d16
     add r0, sp, #8
     str r1, [sp]
@@ -22988,10 +23276,10 @@ cbrt.soft:
     bl __lasm_exp
     lsr r2, r4, #31
     bfi r1, r2, #31, #1
-    b .l562_1
-.l562_0:
+    b .l579_1
+.l579_0:
     mov r1, r4
-.l562_1:
+.l579_1:
     add sp, sp, #24
     pop {r4, pc}
 
@@ -23231,13 +23519,13 @@ sinh:
     vabs.f64 d0, d0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l565_0
+    bpl .l582_0
     movw r2, #0
     movt r2, #15920
     vmov d16, r1, r2
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bmi .l565_0
+    bmi .l582_0
     movw r1, #31457
     movw r2, #5243
     movt r1, #16276
@@ -23245,7 +23533,7 @@ sinh:
     vmov d16, r2, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l565_1
+    bpl .l582_1
     vmul.f64 d16, d8, d8
     movw r1, #7651
     movw r2, #50996
@@ -23272,26 +23560,26 @@ sinh:
     vmla.f64 d18, d16, d17
     vmul.f64 d16, d16, d8
     vmla.f64 d8, d16, d18
-.l565_0:
+.l582_0:
     vmov.f64 d0, d8
-    b .l565_2
-.l565_1:
+    b .l582_2
+.l582_1:
     movw r1, #0
     mov r4, #0
     movt r1, #16452
     vmov d16, r4, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l565_3
+    ble .l582_3
     movw r1, #14336
     movt r1, #16518
     vmov d16, r4, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l565_4
+    ble .l582_4
     vmov d0, r4, r0
-    b .l565_5
-.l565_3:
+    b .l582_5
+.l582_3:
     bl __lasm_expm1
     vmov.f64 d16, #1.000000e+00
     movw r0, #0
@@ -23346,17 +23634,17 @@ sinh:
     vmov.f64 d17, #5.000000e-01
     vmul.f64 d16, d16, d17
     vmov r0, r2, d16
-    b .l565_6
-.l565_4:
+    b .l582_6
+.l582_4:
     bl __lasm_half_exp
-.l565_5:
+.l582_5:
     vmov r0, r1, d8
     vmov r0, r2, d0
-.l565_6:
+.l582_6:
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-.l565_2:
+.l582_2:
     vpop {d8}
     pop {r4, pc}
 
@@ -23375,13 +23663,13 @@ sinh.soft:
     vmov d17, r2, r3
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l566_0
+    bpl .l583_0
     movw r5, #0
     movt r5, #15920
     vmov d18, r1, r5
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l566_0
+    bmi .l583_0
     movw r1, #31457
     movw r5, #5243
     movt r1, #16276
@@ -23389,7 +23677,7 @@ sinh.soft:
     vmov d18, r5, r1
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l566_1
+    bpl .l583_1
     vmul.f64 d17, d16, d16
     movw r1, #7651
     movw r2, #50996
@@ -23416,26 +23704,26 @@ sinh.soft:
     vmla.f64 d19, d17, d18
     vmul.f64 d17, d17, d16
     vmla.f64 d16, d17, d19
-.l566_0:
+.l583_0:
     vmov r0, r1, d16
-    b .l566_2
-.l566_1:
+    b .l583_2
+.l583_1:
     movw r1, #0
     mov r5, #0
     movt r1, #16452
     vmov d16, r5, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l566_3
+    ble .l583_3
     movw r1, #14336
     movt r1, #16518
     vmov d16, r5, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l566_4
+    ble .l583_4
     vmov d16, r5, r0
-    b .l566_5
-.l566_3:
+    b .l583_5
+.l583_3:
     mov r0, sp
     bl __lasm_expm1
     vmov.f64 d16, #1.000000e+00
@@ -23490,17 +23778,17 @@ sinh.soft:
     vadd.f64 d16, d20, d16
     vmov.f64 d17, #5.000000e-01
     vmul.f64 d16, d16, d17
-    b .l566_5
-.l566_4:
+    b .l583_5
+.l583_4:
     mov r0, r2
     mov r1, r3
     bl __lasm_half_exp
     vmov d16, r0, r1
-.l566_5:
+.l583_5:
     vmov r0, r1, d16
     lsr r2, r4, #31
     bfi r1, r2, #31, #1
-.l566_2:
+.l583_2:
     add sp, sp, #16
     pop {r4, r5, r11, pc}
 
@@ -23513,13 +23801,13 @@ cosh:
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l567_0:
+.l584_0:
     movw r2, #0
     movt r2, #16452
     vmov d16, r1, r2
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l567_1
+    ble .l584_1
     movw r2, #14336
     movt r2, #16518
     vmov d16, r1, r2
@@ -23527,9 +23815,9 @@ cosh:
     vmrs APSR_nzcv, fpscr
     vmovgt d0, r1, r0
     bxgt lr
-.l567_2:
+.l584_2:
     b __lasm_half_exp
-.l567_1:
+.l584_1:
     vmov.f64 d16, #5.000000e-01
     movw r0, #5447
     movw r1, #33534
@@ -23690,22 +23978,22 @@ cosh.soft:
     vmov d17, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l568_0
+    bpl .l585_0
     movw r2, #0
     movt r2, #16452
     vmov d16, r3, r2
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l568_1
+    ble .l585_1
     movw r2, #14336
     movt r2, #16518
     vmov d16, r3, r2
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l568_2
+    ble .l585_2
     vmov d17, r3, r12
-    b .l568_0
-.l568_1:
+    b .l585_0
+.l585_1:
     vmov.f64 d16, #5.000000e-01
     movw r0, #5447
     movw r1, #33534
@@ -23855,10 +24143,10 @@ cosh.soft:
     vadd.f64 d17, d17, d18
     vadd.f64 d17, d21, d17
     vmul.f64 d17, d17, d16
-.l568_0:
+.l585_0:
     vmov r0, r1, d17
     bx lr
-.l568_2:
+.l585_2:
     b __lasm_half_exp
 
 tanh:
@@ -23872,38 +24160,38 @@ tanh:
     vmov.f64 d8, d0
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l569_0
+    bpl .l586_0
     movw r1, #0
     movt r1, #15920
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l569_1
-.l569_2:
+    bpl .l586_1
+.l586_2:
     vmov.f64 d0, d8
-    b .l569_3
-.l569_0:
+    b .l586_3
+.l586_0:
     vcmp.f64 d8, d8
     vmrs APSR_nzcv, fpscr
-    bvc .l569_4
-    b .l569_2
-.l569_1:
+    bvc .l586_4
+    b .l586_2
+.l586_1:
     vmov.f64 d17, #2.200000e+01
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l569_5
-.l569_4:
+    ble .l586_5
+.l586_4:
     vmov.f64 d16, #1.000000e+00
-.l569_6:
+.l586_6:
     vmov r0, r1, d8
     vmov r0, r2, d16
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-.l569_3:
+.l586_3:
     vpop {d8}
     pop {r11, pc}
-.l569_5:
+.l586_5:
     movw r0, #31457
     movw r1, #5243
     movt r0, #16260
@@ -23911,7 +24199,7 @@ tanh:
     vmov d17, r1, r0
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l569_7
+    bpl .l586_7
     vmul.f64 d16, d8, d8
     movw r1, #25844
     movw r2, #4346
@@ -23938,8 +24226,8 @@ tanh:
     vmls.f64 d18, d16, d17
     vmul.f64 d16, d16, d8
     vmls.f64 d8, d16, d18
-    b .l569_2
-.l569_7:
+    b .l586_2
+.l586_7:
     vadd.f64 d0, d16, d16
     bl __lasm_expm1
     vmov.f64 d16, #2.000000e+00
@@ -23981,7 +24269,7 @@ tanh:
     vmls.f64 d17, d19, d16
     vdiv.f64 d16, d17, d18
     vadd.f64 d16, d19, d16
-    b .l569_6
+    b .l586_6
 
 tanh.soft:
     push {r4, lr}
@@ -23997,36 +24285,36 @@ tanh.soft:
     vmov d17, r0, r2
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l570_0
+    bpl .l587_0
     movw r0, #0
     movt r0, #15920
     vmov d18, r1, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l570_1
-.l570_2:
+    bpl .l587_1
+.l587_2:
     vmov r0, r1, d16
-    b .l570_3
-.l570_0:
+    b .l587_3
+.l587_0:
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvc .l570_4
-    b .l570_2
-.l570_1:
+    bvc .l587_4
+    b .l587_2
+.l587_1:
     vmov.f64 d18, #2.200000e+01
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    ble .l570_5
-.l570_4:
+    ble .l587_5
+.l587_4:
     vmov.f64 d16, #1.000000e+00
-.l570_6:
+.l587_6:
     vmov r0, r1, d16
     lsr r2, r4, #31
     bfi r1, r2, #31, #1
-.l570_3:
+.l587_3:
     add sp, sp, #16
     pop {r4, pc}
-.l570_5:
+.l587_5:
     movw r0, #31457
     movw r1, #5243
     movt r0, #16260
@@ -24034,7 +24322,7 @@ tanh.soft:
     vmov d18, r1, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l570_7
+    bpl .l587_7
     vmul.f64 d17, d16, d16
     movw r1, #25844
     movw r2, #4346
@@ -24061,8 +24349,8 @@ tanh.soft:
     vmls.f64 d19, d17, d18
     vmul.f64 d17, d17, d16
     vmls.f64 d16, d17, d19
-    b .l570_2
-.l570_7:
+    b .l587_2
+.l587_7:
     vadd.f64 d16, d17, d17
     mov r0, sp
     vmov r2, r3, d16
@@ -24107,7 +24395,7 @@ tanh.soft:
     vmls.f64 d17, d21, d16
     vdiv.f64 d16, d17, d20
     vadd.f64 d16, d21, d16
-    b .l570_6
+    b .l587_6
 
 asinh:
     push {r11, lr}
@@ -24120,19 +24408,19 @@ asinh:
     vabs.f64 d0, d0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l571_0
+    bpl .l588_0
     movw r1, #0
     movt r1, #15920
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bmi .l571_0
+    bmi .l588_0
     movw r1, #0
     movt r1, #16816
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l571_1
+    ble .l588_1
     vmov d1, r0, r0
     bl __lasm_log
     movw r0, #11842
@@ -24156,8 +24444,8 @@ asinh:
     vadd.f64 d16, d17, d16
     vmov r0, r1, d8
     vmov r0, r2, d16
-    b .l571_2
-.l571_1:
+    b .l588_2
+.l588_1:
     vmul.f64 d16, d8, d8
     movw r0, #31457
     movw r1, #5243
@@ -24166,7 +24454,7 @@ asinh:
     vmov d17, r1, r0
     vcmp.f64 d0, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l571_3
+    bpl .l588_3
     movw r1, #7281
     movw r2, #29127
     movt r1, #49055
@@ -24192,10 +24480,10 @@ asinh:
     vmls.f64 d18, d16, d17
     vmul.f64 d16, d16, d8
     vmls.f64 d8, d16, d18
-.l571_0:
+.l588_0:
     vmov.f64 d0, d8
-    b .l571_4
-.l571_3:
+    b .l588_4
+.l588_3:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -24223,7 +24511,7 @@ asinh:
     vadd.f64 d16, d16, d19
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    beq .l571_5
+    beq .l588_5
     vsqrt.f64 d19, d17
     vmul.f64 d18, d19, d18
     vsub.f64 d20, d18, d19
@@ -24244,7 +24532,7 @@ asinh:
     vadd.f64 d17, d19, d16
     vsub.f64 d18, d19, d17
     vadd.f64 d16, d16, d18
-.l571_5:
+.l588_5:
     vadd.f64 d18, d0, d17
     vsub.f64 d19, d18, d17
     vsub.f64 d20, d18, d19
@@ -24258,11 +24546,11 @@ asinh:
     bl __lasm_log
     vmov r0, r1, d8
     vmov r0, r2, d0
-.l571_2:
+.l588_2:
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-.l571_4:
+.l588_4:
     vpop {d8}
     pop {r11, pc}
 
@@ -24281,19 +24569,19 @@ asinh.soft:
     vmov d16, r2, r3
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l572_0
+    bpl .l589_0
     movw r1, #0
     movt r1, #15920
     vmov d18, r0, r1
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l572_0
+    bmi .l589_0
     movw r1, #0
     movt r1, #16816
     vmov d18, r0, r1
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    ble .l572_1
+    ble .l589_1
     str r0, [sp]
     str r0, [sp, #4]
     add r0, sp, #24
@@ -24320,8 +24608,8 @@ asinh.soft:
     vadd.f64 d16, d18, d16
     vadd.f64 d16, d19, d16
     vmov r0, r1, d16
-    b .l572_2
-.l572_1:
+    b .l589_2
+.l589_1:
     vmul.f64 d18, d17, d17
     movw r0, #31457
     movw r1, #5243
@@ -24330,7 +24618,7 @@ asinh.soft:
     vmov d19, r1, r0
     vcmp.f64 d16, d19
     vmrs APSR_nzcv, fpscr
-    bpl .l572_3
+    bpl .l589_3
     movw r1, #7281
     movw r2, #29127
     movt r1, #49055
@@ -24356,10 +24644,10 @@ asinh.soft:
     vmls.f64 d19, d18, d16
     vmul.f64 d16, d18, d17
     vmls.f64 d17, d16, d19
-.l572_0:
+.l589_0:
     vmov r0, r1, d17
-    b .l572_4
-.l572_3:
+    b .l589_4
+.l589_3:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -24387,7 +24675,7 @@ asinh.soft:
     vadd.f64 d17, d17, d20
     vcmp.f64 d18, #0
     vmrs APSR_nzcv, fpscr
-    beq .l572_5
+    beq .l589_5
     vsqrt.f64 d20, d18
     vmul.f64 d19, d20, d19
     vsub.f64 d21, d19, d20
@@ -24408,7 +24696,7 @@ asinh.soft:
     vadd.f64 d18, d20, d17
     vsub.f64 d19, d20, d18
     vadd.f64 d17, d17, d19
-.l572_5:
+.l589_5:
     vadd.f64 d19, d16, d18
     add r0, sp, #8
     vsub.f64 d20, d19, d18
@@ -24425,10 +24713,10 @@ asinh.soft:
     bl __lasm_log
     ldr r0, [sp, #8]
     ldr r1, [sp, #12]
-.l572_2:
+.l589_2:
     lsr r2, r4, #31
     bfi r1, r2, #31, #1
-.l572_4:
+.l589_4:
     add sp, sp, #40
     pop {r4, pc}
 
@@ -24436,7 +24724,7 @@ acosh:
     vmov.f64 d17, #1.000000e+00
     vcmp.f64 d0, d17
     vmrs APSR_nzcv, fpscr
-    bge .l573_0
+    bge .l590_0
     vcmp.f64 d0, d0
     movw r0, #0
     movt r0, #32760
@@ -24444,22 +24732,22 @@ acosh:
     vmrs APSR_nzcv, fpscr
     vmov d16, r1, r0
     vselvs.f64 d16, d0, d16
-    b .l573_1
-.l573_0:
+    b .l590_1
+.l590_0:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    beq .l573_1
+    beq .l590_1
     push {r11, lr}
     movw r1, #0
     movt r1, #16816
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l573_2
+    ble .l590_2
     mov r0, #0
     vmov d1, r0, r0
     bl __lasm_log
@@ -24482,8 +24770,8 @@ acosh:
     vadd.f64 d19, d1, d20
     vadd.f64 d16, d19, d16
     vadd.f64 d16, d17, d16
-    b .l573_3
-.l573_2:
+    b .l590_3
+.l590_2:
     vmov.f64 d16, #-1.000000e+00
     movw r0, #0
     movt r0, #16800
@@ -24514,7 +24802,7 @@ acosh:
     vadd.f64 d19, d19, d22
     vcmp.f64 d20, #0
     vmrs APSR_nzcv, fpscr
-    beq .l573_4
+    beq .l590_4
     vsqrt.f64 d22, d20
     vmul.f64 d21, d22, d21
     vsub.f64 d23, d21, d22
@@ -24535,7 +24823,7 @@ acosh:
     vadd.f64 d20, d22, d19
     vsub.f64 d21, d22, d20
     vadd.f64 d19, d19, d21
-.l573_4:
+.l590_4:
     vadd.f64 d21, d18, d20
     vsub.f64 d22, d21, d20
     vsub.f64 d23, d21, d22
@@ -24555,9 +24843,9 @@ acosh:
     vadd.f64 d1, d18, d16
     bl __lasm_log
     vmov.f64 d16, d0
-.l573_3:
+.l590_3:
     pop {r11, lr}
-.l573_1:
+.l590_1:
     vmov.f64 d0, d16
     bx lr
 
@@ -24566,7 +24854,7 @@ acosh.soft:
     vmov d18, r0, r1
     vcmp.f64 d18, d16
     vmrs APSR_nzcv, fpscr
-    bge .l574_0
+    bge .l591_0
     vcmp.f64 d18, d18
     movw r0, #0
     movt r0, #32760
@@ -24574,8 +24862,8 @@ acosh.soft:
     vmrs APSR_nzcv, fpscr
     vmov d16, r1, r0
     vselvs.f64 d17, d18, d16
-    b .l574_1
-.l574_0:
+    b .l591_1
+.l591_0:
     movw r3, #0
     mov r2, r0
     movt r3, #32752
@@ -24583,7 +24871,7 @@ acosh.soft:
     vmov d17, r0, r3
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    beq .l574_1
+    beq .l591_1
     push {r11, lr}
     sub sp, sp, #40
     movw r3, #0
@@ -24591,7 +24879,7 @@ acosh.soft:
     vmov d17, r0, r3
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    ble .l574_2
+    ble .l591_2
     mov r0, #0
     mov r3, r1
     str r0, [sp]
@@ -24619,8 +24907,8 @@ acosh.soft:
     vadd.f64 d18, d18, d22
     vadd.f64 d16, d18, d16
     vadd.f64 d17, d19, d16
-    b .l574_3
-.l574_2:
+    b .l591_3
+.l591_2:
     vmov.f64 d17, #-1.000000e+00
     movw r0, #0
     movt r0, #16800
@@ -24651,7 +24939,7 @@ acosh.soft:
     vadd.f64 d19, d19, d22
     vcmp.f64 d20, #0
     vmrs APSR_nzcv, fpscr
-    beq .l574_4
+    beq .l591_4
     vsqrt.f64 d22, d20
     vmul.f64 d21, d22, d21
     vsub.f64 d23, d21, d22
@@ -24672,7 +24960,7 @@ acosh.soft:
     vadd.f64 d20, d22, d19
     vsub.f64 d21, d22, d20
     vadd.f64 d19, d19, d21
-.l574_4:
+.l591_4:
     vadd.f64 d21, d18, d20
     add r0, sp, #8
     vsub.f64 d22, d21, d20
@@ -24695,10 +24983,10 @@ acosh.soft:
     vstr d16, [sp]
     bl __lasm_log
     vldr d17, [sp, #8]
-.l574_3:
+.l591_3:
     add sp, sp, #40
     pop {r11, lr}
-.l574_1:
+.l591_1:
     vmov r0, r1, d17
     bx lr
 
@@ -24710,14 +24998,14 @@ atanh:
     vcmp.f64 d17, d16
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bpl .l575_0
+    bpl .l592_0
     movw r0, #0
     mov r1, #0
     movt r0, #15920
     vmov d18, r1, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l575_1
+    bmi .l592_1
     movw r0, #31457
     movw r1, #5243
     movt r0, #16260
@@ -24725,7 +25013,7 @@ atanh:
     vmov d18, r1, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l575_2
+    bpl .l592_2
     vmul.f64 d16, d8, d8
     movw r1, #29127
     movw r2, #50972
@@ -24752,11 +25040,11 @@ atanh:
     vmla.f64 d18, d16, d17
     vmul.f64 d16, d16, d8
     vmla.f64 d8, d16, d18
-    b .l575_1
-.l575_0:
+    b .l592_1
+.l592_0:
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bne .l575_3
+    bne .l592_3
     vmov r0, r1, d8
     lsr r0, r1, #31
     movw r1, #0
@@ -24764,8 +25052,8 @@ atanh:
     bfi r1, r0, #31, #1
     mov r0, #0
     vmov d0, r0, r1
-    b .l575_4
-.l575_3:
+    b .l592_4
+.l592_3:
     vcmp.f64 d8, d8
     movw r0, #0
     movt r0, #32760
@@ -24773,12 +25061,12 @@ atanh:
     vmrs APSR_nzcv, fpscr
     vmov d16, r1, r0
     vselvs.f64 d8, d8, d16
-.l575_1:
+.l592_1:
     vmov.f64 d0, d8
-.l575_4:
+.l592_4:
     vpop {d8}
     pop {r11, pc}
-.l575_2:
+.l592_2:
     vsub.f64 d18, d16, d17
     movw r0, #0
     movt r0, #16800
@@ -24828,7 +25116,7 @@ atanh:
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-    b .l575_4
+    b .l592_4
 
 atanh.soft:
     push {r4, lr}
@@ -24840,14 +25128,14 @@ atanh.soft:
     vmov d18, r0, r1
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l576_0
+    bpl .l593_0
     movw r0, #0
     mov r1, #0
     movt r0, #15920
     vmov d19, r1, r0
     vcmp.f64 d18, d19
     vmrs APSR_nzcv, fpscr
-    bmi .l576_1
+    bmi .l593_1
     movw r0, #31457
     movw r1, #5243
     movt r0, #16260
@@ -24855,7 +25143,7 @@ atanh.soft:
     vmov d19, r1, r0
     vcmp.f64 d18, d19
     vmrs APSR_nzcv, fpscr
-    bpl .l576_2
+    bpl .l593_2
     vmul.f64 d17, d16, d16
     movw r1, #29127
     movw r2, #50972
@@ -24882,18 +25170,18 @@ atanh.soft:
     vmla.f64 d19, d17, d18
     vmul.f64 d17, d17, d16
     vmla.f64 d16, d17, d19
-    b .l576_1
-.l576_0:
+    b .l593_1
+.l593_0:
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bne .l576_3
+    bne .l593_3
     movw r1, #0
     lsr r0, r4, #31
     movt r1, #32752
     bfi r1, r0, #31, #1
     mov r0, #0
-    b .l576_4
-.l576_3:
+    b .l593_4
+.l593_3:
     vcmp.f64 d16, d16
     movw r0, #0
     movt r0, #32760
@@ -24901,12 +25189,12 @@ atanh.soft:
     vmrs APSR_nzcv, fpscr
     vmov d17, r1, r0
     vselvs.f64 d16, d16, d17
-.l576_1:
+.l593_1:
     vmov r0, r1, d16
-.l576_4:
+.l593_4:
     add sp, sp, #24
     pop {r4, pc}
-.l576_2:
+.l593_2:
     vsub.f64 d16, d17, d18
     movw r0, #0
     movt r0, #16800
@@ -24958,7 +25246,7 @@ atanh.soft:
     vmul.f64 d16, d17, d16
     vmov r0, r1, d16
     bfi r1, r2, #31, #1
-    b .l576_4
+    b .l593_4
 
 __lasm_quarters:
     movw r1, #8699
@@ -24969,7 +25257,7 @@ __lasm_quarters:
     vabs.f64 d16, d0
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bls .l577_0
+    bls .l594_0
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #84
     movw r1, #0
@@ -24978,7 +25266,7 @@ __lasm_quarters:
     vmov d17, r4, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l577_1
+    bpl .l594_1
     movw r1, #24368
     movw r2, #51331
     vmov.f64 d16, #5.000000e-01
@@ -25046,14 +25334,14 @@ __lasm_quarters:
     vstr d17, [r0, #8]
     vmov r0, s0
     and r1, r0, #3
-    b .l577_2
-.l577_0:
+    b .l594_2
+.l594_0:
     mov r1, #0
     vstr d0, [r0]
     str r1, [r0, #8]
     str r1, [r0, #12]
-    b .l577_3
-.l577_1:
+    b .l594_3
+.l594_1:
     vmov r5, r8, d16
     movw r1, #64459
     add r11, sp, #56
@@ -25067,7 +25355,7 @@ __lasm_quarters:
     movls r9, r4
     movt r1, :upper16:__lasm_two_over_pi
     add r6, r1, r9, lsl #2
-.l577_4:
+.l594_4:
     add r3, r9, r4
     mov r2, #0
     cmp r3, #37
@@ -25075,12 +25363,12 @@ __lasm_quarters:
     str r2, [r11, r4, lsl #2]
     add r4, r4, #1
     cmp r4, #7
-    bne .l577_4
+    bne .l594_4
     add r10, sp, #20
     mov r2, #0
     mov r7, #0
     mov r3, #0
-.l577_5:
+.l594_5:
     sub r6, r11, r7, lsl #2
     ldr r4, [r6, #24]
     mov r6, r2
@@ -25090,13 +25378,13 @@ __lasm_quarters:
     cmp r7, #7
     str r3, [r4, #32]
     mov r3, r6
-    bne .l577_5
+    bne .l594_5
     orr r3, r8, #1048576
     str r6, [sp, #24]
     mov r5, #0
     mov r6, #0
     mov r7, #0
-.l577_6:
+.l594_6:
     sub r2, r10, r6, lsl #2
     sub r1, r11, r6, lsl #2
     add r6, r6, #1
@@ -25107,7 +25395,7 @@ __lasm_quarters:
     cmp r6, #7
     umlal r4, r7, r1, r3
     str r4, [r2, #28]
-    bne .l577_6
+    bne .l594_6
     sub r1, lr, r9, lsl #5
     movw r2, #1043
     sub r1, r1, r2
@@ -25121,22 +25409,22 @@ __lasm_quarters:
     sub r2, r1, r2
     add r1, r10, r3, lsl #2
     add r5, r1, #4
-.l577_7:
+.l594_7:
     cmp r3, #8
-    bgt .l577_8
+    bgt .l594_8
     add r1, r5, r4
     mov r7, #0
     cmp r3, #8
     ldr r6, [r1, #-4]
-    beq .l577_9
+    beq .l594_9
     ldr r1, [r5, r4]
-    b .l577_10
-.l577_8:
+    b .l594_10
+.l594_8:
     mov r7, #0
     mov r6, #0
-.l577_9:
+.l594_9:
     mov r1, #0
-.l577_10:
+.l594_10:
     orr r1, r7, r1
     rsb r7, r2, #32
     add r3, r3, #1
@@ -25147,25 +25435,25 @@ __lasm_quarters:
     str r6, [lr, r4]
     add r4, r4, #4
     cmp r4, #20
-    bne .l577_7
+    bne .l594_7
     ldm sp, {r2, r3}
     cmn r3, #1
-    ble .l577_11
+    ble .l594_11
     mov r1, r3
-    b .l577_12
-.l577_11:
+    b .l594_12
+.l594_11:
     add r1, lr, #4
     mov r7, #0
-.l577_13:
+.l594_13:
     ldr r6, [r1, r7, lsl #2]
     mvn r6, r6
     str r6, [r1, r7, lsl #2]
     add r7, r7, #1
     cmp r7, #4
-    bne .l577_13
+    bne .l594_13
     ldr r1, [sp, #4]
     add r2, r2, #1
-.l577_12:
+.l594_12:
     vldr s4, [sp, #12]
     movw r7, #0
     vldr s2, [sp, #8]
@@ -25266,10 +25554,10 @@ __lasm_quarters:
     vstr d16, [r0, #8]
     rsbmi r2, r2, #0
     and r1, r2, #3
-.l577_2:
+.l594_2:
     add sp, sp, #84
     pop {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-.l577_3:
+.l594_3:
     mov r0, r1
     bx lr
 
@@ -25284,7 +25572,7 @@ __lasm_quarters.soft:
     vmov d17, r0, r1
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bls .l578_0
+    bls .l595_0
     push {r4, r5, r6, r7, r8, r9, r10, lr}
     sub sp, sp, #84
     movw r3, #0
@@ -25293,7 +25581,7 @@ __lasm_quarters.soft:
     vmov d18, r5, r3
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l578_1
+    bpl .l595_1
     movw r0, #24368
     movw r1, #51331
     vmov.f64 d17, #5.000000e-01
@@ -25360,14 +25648,14 @@ __lasm_quarters.soft:
     vstr d18, [r2]
     vmov r0, s0
     vstr d16, [r2, #8]
-    b .l578_2
-.l578_0:
+    b .l595_2
+.l595_0:
     mov r0, #0
     vstr d16, [r2]
     str r0, [r2, #8]
     str r0, [r2, #12]
     bx lr
-.l578_1:
+.l595_1:
     movw r3, #64459
     lsr lr, r1, #20
     add r3, r3, r1, lsr #20
@@ -25380,7 +25668,7 @@ __lasm_quarters.soft:
     movls r8, r5
     movt r3, :upper16:__lasm_two_over_pi
     add r6, r3, r8, lsl #2
-.l578_3:
+.l595_3:
     add r7, r8, r5
     mov r3, #0
     cmp r7, #37
@@ -25388,12 +25676,12 @@ __lasm_quarters.soft:
     str r3, [r10, r5, lsl #2]
     add r5, r5, #1
     cmp r5, #7
-    bne .l578_3
+    bne .l595_3
     add r9, sp, #20
     mov r5, #0
     mov r7, #0
     mov r3, #0
-.l578_4:
+.l595_4:
     sub r6, r10, r7, lsl #2
     ldr r4, [r6, #24]
     mov r6, r5
@@ -25403,13 +25691,13 @@ __lasm_quarters.soft:
     cmp r7, #7
     str r3, [r4, #32]
     mov r3, r6
-    bne .l578_4
+    bne .l595_4
     orr r0, r1, #1048576
     str r6, [sp, #24]
     mov r1, #0
     mov r6, #0
     mov r7, #0
-.l578_5:
+.l595_5:
     sub r3, r9, r6, lsl #2
     sub r5, r10, r6, lsl #2
     add r6, r6, #1
@@ -25420,7 +25708,7 @@ __lasm_quarters.soft:
     cmp r6, #7
     umlal r4, r7, r5, r0
     str r4, [r3, #28]
-    bne .l578_5
+    bne .l595_5
     sub r0, lr, r8, lsl #5
     movw r1, #1043
     sub r0, r0, r1
@@ -25434,22 +25722,22 @@ __lasm_quarters.soft:
     sub r0, r0, r3
     add r3, r9, r1, lsl #2
     add r5, r3, #4
-.l578_6:
+.l595_6:
     cmp r1, #8
-    bgt .l578_7
+    bgt .l595_7
     add r3, r5, r4
     mov r7, #0
     cmp r1, #8
     ldr r6, [r3, #-4]
-    beq .l578_8
+    beq .l595_8
     ldr r3, [r5, r4]
-    b .l578_9
-.l578_7:
+    b .l595_9
+.l595_7:
     mov r7, #0
     mov r6, #0
-.l578_8:
+.l595_8:
     mov r3, #0
-.l578_9:
+.l595_9:
     orr r3, r7, r3
     rsb r7, r0, #32
     add r1, r1, #1
@@ -25460,25 +25748,25 @@ __lasm_quarters.soft:
     str r6, [lr, r4]
     add r4, r4, #4
     cmp r4, #20
-    bne .l578_6
+    bne .l595_6
     ldm sp, {r0, r1}
     cmn r1, #1
-    ble .l578_10
+    ble .l595_10
     mov r3, r1
-    b .l578_11
-.l578_10:
+    b .l595_11
+.l595_10:
     add r3, lr, #4
     mov r7, #0
-.l578_12:
+.l595_12:
     ldr r6, [r3, r7, lsl #2]
     mvn r6, r6
     str r6, [r3, r7, lsl #2]
     add r7, r7, #1
     cmp r7, #4
-    bne .l578_12
+    bne .l595_12
     ldr r3, [sp, #4]
     add r0, r0, #1
-.l578_11:
+.l595_11:
     vldr s2, [sp, #12]
     movw r7, #0
     vldr s0, [sp, #8]
@@ -25578,7 +25866,7 @@ __lasm_quarters.soft:
     vstr d18, [r2]
     vstr d17, [r2, #8]
     rsbmi r0, r0, #0
-.l578_2:
+.l595_2:
     and r0, r0, #3
     add sp, sp, #84
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
@@ -25823,13 +26111,13 @@ sin:
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l583_0
+    bpl .l600_0
     mov r1, #1044381696
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
     bxmi lr
-.l583_1:
+.l600_1:
     push {r4, lr}
     sub sp, sp, #16
     mov r0, sp
@@ -25837,10 +26125,10 @@ sin:
     vldmia sp, {d0, d1}
     mov r4, r0
     tst r0, #1
-    bne .l583_2
+    bne .l600_2
     bl __lasm_sin
-    b .l583_3
-.l583_0:
+    b .l600_3
+.l600_0:
     vcmp.f64 d0, d0
     movw r1, #0
     movt r1, #32760
@@ -25848,9 +26136,9 @@ sin:
     vmov d16, r0, r1
     vselvs.f64 d0, d0, d16
     bx lr
-.l583_2:
+.l600_2:
     bl __lasm_cos
-.l583_3:
+.l600_3:
     vmov.f64 d16, d0
     cmp r4, #2
     vneg.f64 d0, d0
@@ -25870,12 +26158,12 @@ sin.soft:
     vmov d17, r0, r3
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l584_0
+    bpl .l601_0
     mov r3, #1044381696
     vmov d18, r2, r3
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l584_1
+    bmi .l601_1
     push {r4, lr}
     sub sp, sp, #16
     mov r2, sp
@@ -25883,27 +26171,27 @@ sin.soft:
     mov r4, r0
     ldm sp, {r0, r1, r2, r3}
     tst r4, #1
-    bne .l584_2
+    bne .l601_2
     bl __lasm_sin
-    b .l584_3
-.l584_0:
+    b .l601_3
+.l601_0:
     vcmp.f64 d16, d16
     movw r0, #0
     movt r0, #32760
     vmrs APSR_nzcv, fpscr
     vmov d17, r2, r0
     vselvs.f64 d16, d16, d17
-    b .l584_1
-.l584_2:
+    b .l601_1
+.l601_2:
     bl __lasm_cos
-.l584_3:
+.l601_3:
     vmov d17, r0, r1
     cmp r4, #2
     vneg.f64 d16, d17
     vmovlo.f64 d16, d17
     add sp, sp, #16
     pop {r4, lr}
-.l584_1:
+.l601_1:
     vmov r0, r1, d16
     bx lr
 
@@ -25915,7 +26203,7 @@ cos:
     vmov d16, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l585_0
+    bpl .l602_0
     push {r4, lr}
     sub sp, sp, #16
     mov r0, sp
@@ -25923,10 +26211,10 @@ cos:
     vldmia sp, {d0, d1}
     add r4, r0, #1
     tst r0, #1
-    bne .l585_1
+    bne .l602_1
     bl __lasm_cos
-    b .l585_2
-.l585_0:
+    b .l602_2
+.l602_0:
     vcmp.f64 d0, d0
     movw r1, #0
     movt r1, #32760
@@ -25934,9 +26222,9 @@ cos:
     vmov d16, r0, r1
     vselvs.f64 d0, d0, d16
     bx lr
-.l585_1:
+.l602_1:
     bl __lasm_sin
-.l585_2:
+.l602_2:
     vneg.f64 d16, d0
     tst r4, #2
     vseleq.f64 d0, d0, d16
@@ -25954,7 +26242,7 @@ cos.soft:
     vmov d18, r0, r3
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l586_0
+    bpl .l603_0
     push {r4, lr}
     sub sp, sp, #16
     mov r2, sp
@@ -25963,27 +26251,27 @@ cos.soft:
     ldm sp, {r0, r1, r2, r3}
     add r4, r12, #1
     tst r12, #1
-    bne .l586_1
+    bne .l603_1
     bl __lasm_cos
-    b .l586_2
-.l586_0:
+    b .l603_2
+.l603_0:
     vcmp.f64 d16, d16
     movw r0, #0
     movt r0, #32760
     vmrs APSR_nzcv, fpscr
     vmov d17, r2, r0
     vselvs.f64 d16, d16, d17
-    b .l586_3
-.l586_1:
+    b .l603_3
+.l603_1:
     bl __lasm_sin
-.l586_2:
+.l603_2:
     vmov d16, r0, r1
     tst r4, #2
     vneg.f64 d17, d16
     vseleq.f64 d16, d16, d17
     add sp, sp, #16
     pop {r4, lr}
-.l586_3:
+.l603_3:
     vmov r0, r1, d16
     bx lr
 
@@ -26001,7 +26289,7 @@ sincos:
     vcmp.f64 d10, d16
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bpl .l587_0
+    bpl .l604_0
     vmov.f64 d0, d8
     mov r0, sp
     bl __lasm_quarters
@@ -26011,10 +26299,10 @@ sincos:
     vldr d9, [sp]
     vcmp.f64 d10, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l587_1
+    bpl .l604_1
     vldr d10, [sp, #8]
-    b .l587_2
-.l587_0:
+    b .l604_2
+.l604_0:
     vcmp.f64 d8, d8
     movw r0, #0
     movt r0, #32760
@@ -26023,14 +26311,14 @@ sincos:
     vselvs.f64 d16, d8, d16
     vstr d16, [r4]
     vstr d16, [r5]
-    b .l587_3
-.l587_1:
+    b .l604_3
+.l604_1:
     vldr d10, [sp, #8]
     vmov.f64 d0, d9
     vmov.f64 d1, d10
     bl __lasm_sin
     vmov.f64 d8, d0
-.l587_2:
+.l604_2:
     vmov.f64 d0, d9
     vmov.f64 d1, d10
     bl __lasm_cos
@@ -26046,7 +26334,7 @@ sincos:
     vseleq.f64 d16, d17, d19
     vstr d18, [r5]
     vstr d16, [r4]
-.l587_3:
+.l604_3:
     add sp, sp, #16
     vpop {d8, d9, d10}
     pop {r4, r5, r6, r7, r11, pc}
@@ -26067,7 +26355,7 @@ sincos.soft:
     vmov d9, r0, r2
     vcmp.f64 d9, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l588_0
+    bpl .l605_0
     mov r2, sp
     bl __lasm_quarters
     mov r6, r0
@@ -26076,11 +26364,11 @@ sincos.soft:
     ldm sp, {r7, r10}
     vcmp.f64 d9, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l588_1
+    bpl .l605_1
     ldr r5, [sp, #8]
     ldr r4, [sp, #12]
-    b .l588_2
-.l588_0:
+    b .l605_2
+.l605_0:
     vcmp.f64 d8, d8
     movw r0, #0
     movt r0, #32760
@@ -26089,8 +26377,8 @@ sincos.soft:
     vselvs.f64 d16, d8, d16
     vstr d16, [r8]
     vstr d16, [r9]
-    b .l588_3
-.l588_1:
+    b .l605_3
+.l605_1:
     ldr r5, [sp, #8]
     mov r0, r7
     ldr r4, [sp, #12]
@@ -26099,7 +26387,7 @@ sincos.soft:
     mov r3, r4
     bl __lasm_sin
     vmov d8, r0, r1
-.l588_2:
+.l605_2:
     mov r0, r7
     mov r1, r10
     mov r2, r5
@@ -26118,7 +26406,7 @@ sincos.soft:
     vseleq.f64 d16, d16, d19
     vstr d18, [r9]
     vstr d16, [r8]
-.l588_3:
+.l605_3:
     add sp, sp, #16
     vpop {d8, d9}
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
@@ -26131,13 +26419,13 @@ tan:
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l589_0
+    bpl .l606_0
     mov r1, #1044381696
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
     bxmi lr
-.l589_1:
+.l606_1:
     push {r11, lr}
     sub sp, sp, #16
     mov r0, sp
@@ -26327,7 +26615,7 @@ tan:
     vadd.f64 d20, d20, d22
     add sp, sp, #16
     pop {r11, lr}
-    bne .l589_2
+    bne .l606_2
     vdiv.f64 d21, d18, d17
     vmul.f64 d22, d17, d16
     vmul.f64 d16, d21, d16
@@ -26350,7 +26638,7 @@ tan:
     vdiv.f64 d16, d16, d17
     vadd.f64 d0, d21, d16
     bx lr
-.l589_0:
+.l606_0:
     vcmp.f64 d0, d0
     movw r1, #0
     movt r1, #32760
@@ -26358,7 +26646,7 @@ tan:
     vmov d16, r0, r1
     vselvs.f64 d0, d0, d16
     bx lr
-.l589_2:
+.l606_2:
     vdiv.f64 d21, d17, d18
     vmul.f64 d22, d18, d16
     vmul.f64 d16, d21, d16
@@ -26394,12 +26682,12 @@ tan.soft:
     vmov d17, r0, r3
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l590_0
+    bpl .l607_0
     mov r3, #1044381696
     vmov d18, r2, r3
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l590_1
+    bmi .l607_1
     push {r11, lr}
     sub sp, sp, #16
     mov r2, sp
@@ -26589,7 +26877,7 @@ tan.soft:
     vadd.f64 d20, d20, d22
     add sp, sp, #16
     pop {r11, lr}
-    bne .l590_2
+    bne .l607_2
     vdiv.f64 d21, d18, d17
     vmul.f64 d22, d17, d16
     vmul.f64 d16, d21, d16
@@ -26611,18 +26899,18 @@ tan.soft:
     vmls.f64 d16, d19, d21
     vdiv.f64 d16, d16, d17
     vadd.f64 d16, d21, d16
-    b .l590_1
-.l590_0:
+    b .l607_1
+.l607_0:
     vcmp.f64 d16, d16
     movw r0, #0
     movt r0, #32760
     vmrs APSR_nzcv, fpscr
     vmov d17, r2, r0
     vselvs.f64 d16, d16, d17
-.l590_1:
+.l607_1:
     vmov r0, r1, d16
     bx lr
-.l590_2:
+.l607_2:
     vdiv.f64 d21, d17, d18
     vmul.f64 d22, d18, d16
     vmul.f64 d16, d21, d16
@@ -26645,7 +26933,7 @@ tan.soft:
     vdiv.f64 d16, d16, d18
     vadd.f64 d16, d21, d16
     vneg.f64 d16, d16
-    b .l590_1
+    b .l607_1
 
 __lasm_atan:
     vmov.f64 d17, #1.000000e+00
@@ -26653,7 +26941,7 @@ __lasm_atan:
     movt r1, #16800
     vcmp.f64 d0, d17
     vmrs APSR_nzcv, fpscr
-    ble .l591_0
+    ble .l608_0
     vdiv.f64 d18, d17, d0
     mov r0, #33554432
     vmov d16, r0, r1
@@ -26678,17 +26966,17 @@ __lasm_atan:
     vadd.f64 d16, d18, d19
     vsub.f64 d18, d18, d16
     vadd.f64 d1, d19, d18
-    b .l591_1
-.l591_0:
+    b .l608_1
+.l608_0:
     vmov.f64 d16, d0
-.l591_1:
+.l608_1:
     vmov.f64 d18, #1.600000e+01
     vmov.f64 d19, #5.000000e-01
     vmla.f64 d19, d16, d18
     vcvt.s32.f64 s4, d19
     vmov r0, s4
     cmp r0, #0
-    beq .l591_2
+    beq .l608_2
     vcvt.f64.s32 d18, s4
     movw r2, #0
     mov r3, #0
@@ -26747,7 +27035,7 @@ __lasm_atan:
     vadd.f64 d16, d21, d18
     vsub.f64 d19, d21, d16
     vadd.f64 d1, d18, d19
-.l591_2:
+.l608_2:
     vmul.f64 d18, d16, d16
     movw r2, #17873
     movw r3, #5958
@@ -26800,7 +27088,7 @@ __lasm_atan:
     vsub.f64 d19, d21, d16
     vadd.f64 d1, d18, d19
     vmrs APSR_nzcv, fpscr
-    ble .l591_3
+    ble .l608_3
     movw r0, #8699
     movw r1, #11544
     movt r0, #16377
@@ -26826,7 +27114,7 @@ __lasm_atan:
     vadd.f64 d16, d18, d17
     vsub.f64 d18, d18, d16
     vadd.f64 d1, d17, d18
-.l591_3:
+.l608_3:
     vmov.f64 d0, d16
     bx lr
 
@@ -26841,7 +27129,7 @@ __lasm_atan.soft:
     movw r12, #0
     vmrs APSR_nzcv, fpscr
     movt r12, #16800
-    ble .l592_0
+    ble .l609_0
     vdiv.f64 d20, d16, d17
     mov r1, #33554432
     vmov d19, r1, r12
@@ -26866,17 +27154,17 @@ __lasm_atan.soft:
     vadd.f64 d19, d20, d18
     vsub.f64 d20, d20, d19
     vadd.f64 d18, d18, d20
-    b .l592_1
-.l592_0:
+    b .l609_1
+.l609_0:
     vmov.f64 d19, d17
-.l592_1:
+.l609_1:
     vmov.f64 d20, #1.600000e+01
     vmov.f64 d21, #5.000000e-01
     vmla.f64 d21, d19, d20
     vcvt.s32.f64 s0, d21
     vmov lr, s0
     cmp lr, #0
-    beq .l592_2
+    beq .l609_2
     vcvt.f64.s32 d20, s0
     movw r3, #0
     mov r2, #0
@@ -26935,7 +27223,7 @@ __lasm_atan.soft:
     vadd.f64 d19, d22, d18
     vsub.f64 d20, d22, d19
     vadd.f64 d18, d18, d20
-.l592_2:
+.l609_2:
     vmul.f64 d20, d19, d19
     movw r3, #17873
     movw r1, #5958
@@ -26991,7 +27279,7 @@ __lasm_atan.soft:
     vstr d19, [r0]
     vstr d18, [r0, #8]
     pople {r11, pc}
-.l592_3:
+.l609_3:
     movw r1, #8699
     movw r2, #11544
     movt r1, #16377
@@ -27027,20 +27315,20 @@ atan:
     vcmp.f64 d0, d0
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bvs .l593_0
+    bvs .l610_0
     mov r1, #1044381696
     mov r0, #0
     vmov d16, r0, r1
     vabs.f64 d0, d8
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bmi .l593_0
+    bmi .l610_0
     movw r1, #0
     movt r1, #17328
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l593_1
+    ble .l610_1
     vmov r0, r1, d8
     lsr r0, r1, #31
     movw r1, #8699
@@ -27049,11 +27337,11 @@ atan:
     movw r0, #11544
     movt r0, #21572
     vmov d0, r0, r1
-    b .l593_2
-.l593_0:
+    b .l610_2
+.l610_0:
     vmov.f64 d0, d8
-    b .l593_2
-.l593_1:
+    b .l610_2
+.l610_1:
     vmov d1, r0, r0
     bl __lasm_atan
     vmov r0, r1, d8
@@ -27061,7 +27349,7 @@ atan:
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-.l593_2:
+.l610_2:
     vpop {d8}
     pop {r11, pc}
 
@@ -27073,7 +27361,7 @@ atan.soft:
     mov r2, r0
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l594_0
+    bvs .l611_0
     mov r3, r4
     mov r1, #1044381696
     bfc r3, #31, #1
@@ -27082,25 +27370,25 @@ atan.soft:
     vmov d16, r2, r3
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bmi .l594_0
+    bmi .l611_0
     movw r1, #0
     movt r1, #17328
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l594_1
+    ble .l611_1
     movw r1, #8699
     lsr r0, r4, #31
     movt r1, #16377
     bfi r1, r0, #31, #1
     movw r0, #11544
     movt r0, #21572
-    b .l594_2
-.l594_0:
+    b .l611_2
+.l611_0:
     mov r0, r2
     mov r1, r4
-    b .l594_2
-.l594_1:
+    b .l611_2
+.l611_1:
     str r0, [sp]
     str r0, [sp, #4]
     add r0, sp, #8
@@ -27109,7 +27397,7 @@ atan.soft:
     lsr r2, r4, #31
     ldr r0, [sp, #8]
     bfi r1, r2, #31, #1
-.l594_2:
+.l611_2:
     add sp, sp, #24
     pop {r4, pc}
 
@@ -27119,11 +27407,11 @@ atan2:
     vcmp.f64 d1, d0
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bvs .l595_0
+    bvs .l612_0
     vmov r0, r4, d1
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bne .l595_1
+    bne .l612_1
     vmov r0, r1, d8
     cmp r4, #0
     lsr r0, r1, #31
@@ -27134,22 +27422,22 @@ atan2:
     movt r0, #21572
     vmov d16, r0, r1
     vselge.f64 d0, d8, d16
-    b .l595_2
-.l595_1:
+    b .l612_2
+.l612_1:
     vcmp.f64 d1, #0
     vmrs APSR_nzcv, fpscr
-    bne .l595_3
+    bne .l612_3
     vmov r0, r1, d8
     lsr r0, r1, #31
     movw r1, #8699
     movt r1, #16377
-.l595_4:
+.l612_4:
     bfi r1, r0, #31, #1
     movw r0, #11544
     movt r0, #21572
     vmov d0, r0, r1
-    b .l595_2
-.l595_3:
+    b .l612_2
+.l612_3:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
@@ -27160,10 +27448,10 @@ atan2:
     vmrs APSR_nzcv, fpscr
     vcmpne.f64 d16, d18
     vmrsne APSR_nzcv, fpscr
-    bne .l595_5
+    bne .l612_5
     vcmp.f64 d16, d18
-    movw r1, :lower16:.l595_6
-    movt r1, :upper16:.l595_6
+    movw r1, :lower16:.l612_6
+    movt r1, :upper16:.l612_6
     vmrs APSR_nzcv, fpscr
     vmov d19, r0, r0
     vcmp.f64 d17, d18
@@ -27191,8 +27479,8 @@ atan2:
     cmp r4, #0
     vselge.f64 d16, d19, d16
     vmov r0, r2, d16
-    b .l595_7
-.l595_5:
+    b .l612_7
+.l612_5:
     movw r0, #0
     mov r1, #0
     movt r0, #24368
@@ -27201,11 +27489,11 @@ atan2:
     vmrs APSR_nzcv, fpscr
     vcmple.f64 d16, d18
     vmrsle APSR_nzcv, fpscr
-    ble .l595_8
+    ble .l612_8
     movw r0, #0
     movt r0, #6768
-    b .l595_9
-.l595_8:
+    b .l612_9
+.l612_8:
     movw r2, #0
     movt r2, #9968
     vmov d18, r1, r2
@@ -27213,12 +27501,12 @@ atan2:
     vmrs APSR_nzcv, fpscr
     vcmppl.f64 d16, d18
     vmrspl APSR_nzcv, fpscr
-    bpl .l595_10
-.l595_9:
+    bpl .l612_10
+.l612_9:
     vmov d18, r1, r0
     vmul.f64 d16, d16, d18
     vmul.f64 d17, d17, d18
-.l595_10:
+.l612_10:
     movw r1, #0
     mov r0, #0
     movt r1, #15408
@@ -27226,12 +27514,12 @@ atan2:
     vmul.f64 d18, d16, d18
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l595_11
+    bpl .l612_11
     cmn r4, #1
-    ble .l595_12
+    ble .l612_12
     vdiv.f64 d0, d8, d1
-    b .l595_2
-.l595_11:
+    b .l612_2
+.l612_11:
     movw r1, #0
     movw r5, #23559
     movt r1, #17328
@@ -27242,15 +27530,15 @@ atan2:
     vmul.f64 d18, d16, d18
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    ble .l595_13
+    ble .l612_13
     movw r0, #8699
     movw r1, #42534
     movt r0, #16377
     movt r1, #15505
     vmov d1, r5, r1
     vmov d0, r6, r0
-    b .l595_14
-.l595_13:
+    b .l612_14
+.l612_13:
     vdiv.f64 d18, d17, d16
     movw r0, #0
     movt r0, #16800
@@ -27281,9 +27569,9 @@ atan2:
     vsub.f64 d17, d18, d0
     vadd.f64 d1, d16, d17
     bl __lasm_atan
-.l595_14:
+.l612_14:
     cmn r4, #1
-    bgt .l595_15
+    bgt .l612_15
     movw r0, #8699
     vneg.f64 d19, d0
     movt r0, #16393
@@ -27303,28 +27591,28 @@ atan2:
     vsub.f64 d19, d21, d1
     vadd.f64 d16, d19, d16
     vadd.f64 d0, d17, d16
-.l595_15:
+.l612_15:
     vmov r0, r1, d8
     vmov r0, r2, d0
-.l595_7:
+.l612_7:
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-.l595_2:
+.l612_2:
     vpop {d8}
     pop {r4, r5, r6, pc}
-.l595_12:
+.l612_12:
     vmov r0, r1, d8
     lsr r0, r1, #31
     movw r1, #8699
     movt r1, #16393
-    b .l595_4
-.l595_0:
+    b .l612_4
+.l612_0:
     vadd.f64 d0, d8, d1
-    b .l595_2
+    b .l612_2
     .section .rodata
     .balign 8
-.l595_6:
+.l612_6:
     .long 1413754136, 1072243195, 1413754136, 1073291771
     .balign 4
 
@@ -27335,12 +27623,12 @@ atan2.soft:
     vmov d19, r2, r3
     vcmp.f64 d19, d18
     vmrs APSR_nzcv, fpscr
-    bvs .l596_0
+    bvs .l613_0
     vcmp.f64 d18, #0
     mov r5, r3
     mov r4, r1
     vmrs APSR_nzcv, fpscr
-    bne .l596_1
+    bne .l613_1
     movw r1, #8699
     lsr r0, r4, #31
     movt r1, #16393
@@ -27350,22 +27638,22 @@ atan2.soft:
     movt r0, #21572
     vmov d16, r0, r1
     vselge.f64 d16, d18, d16
-.l596_2:
+.l613_2:
     vmov r0, r1, d16
-    b .l596_3
-.l596_1:
+    b .l613_3
+.l613_1:
     vcmp.f64 d19, #0
     vmrs APSR_nzcv, fpscr
-    bne .l596_4
+    bne .l613_4
     movw r1, #8699
     lsr r0, r4, #31
     movt r1, #16377
-.l596_5:
+.l613_5:
     bfi r1, r0, #31, #1
     movw r0, #11544
     movt r0, #21572
-    b .l596_3
-.l596_4:
+    b .l613_3
+.l613_4:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
@@ -27376,10 +27664,10 @@ atan2.soft:
     vmrs APSR_nzcv, fpscr
     vcmpne.f64 d16, d20
     vmrsne APSR_nzcv, fpscr
-    bne .l596_6
+    bne .l613_6
     vcmp.f64 d16, d20
-    movw r1, :lower16:.l596_7
-    movt r1, :upper16:.l596_7
+    movw r1, :lower16:.l613_7
+    movt r1, :upper16:.l613_7
     vmrs APSR_nzcv, fpscr
     vmov d18, r0, r0
     vcmp.f64 d17, d20
@@ -27405,8 +27693,8 @@ atan2.soft:
     vseleq.f64 d16, d16, d19
     cmp r5, #0
     vselge.f64 d16, d18, d16
-    b .l596_8
-.l596_6:
+    b .l613_8
+.l613_6:
     movw r0, #0
     mov r1, #0
     movt r0, #24368
@@ -27415,11 +27703,11 @@ atan2.soft:
     vmrs APSR_nzcv, fpscr
     vcmple.f64 d16, d20
     vmrsle APSR_nzcv, fpscr
-    ble .l596_9
+    ble .l613_9
     movw r0, #0
     movt r0, #6768
-    b .l596_10
-.l596_9:
+    b .l613_10
+.l613_9:
     movw r2, #0
     movt r2, #9968
     vmov d20, r1, r2
@@ -27427,12 +27715,12 @@ atan2.soft:
     vmrs APSR_nzcv, fpscr
     vcmppl.f64 d16, d20
     vmrspl APSR_nzcv, fpscr
-    bpl .l596_11
-.l596_10:
+    bpl .l613_11
+.l613_10:
     vmov d20, r1, r0
     vmul.f64 d16, d16, d20
     vmul.f64 d17, d17, d20
-.l596_11:
+.l613_11:
     movw r1, #0
     mov r0, #0
     movt r1, #15408
@@ -27440,19 +27728,19 @@ atan2.soft:
     vmul.f64 d20, d16, d20
     vcmp.f64 d17, d20
     vmrs APSR_nzcv, fpscr
-    bpl .l596_12
+    bpl .l613_12
     cmn r5, #1
-    ble .l596_13
+    ble .l613_13
     vdiv.f64 d16, d18, d19
-    b .l596_2
-.l596_12:
+    b .l613_2
+.l613_12:
     movw r1, #0
     movt r1, #17328
     vmov d18, r0, r1
     vmul.f64 d18, d16, d18
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l596_14
+    bpl .l613_14
     movw r0, #42534
     movw r1, #11544
     movt r0, #15505
@@ -27464,8 +27752,8 @@ atan2.soft:
     movw r0, #23559
     movt r0, #13076
     str r0, [sp, #16]
-    b .l596_15
-.l596_14:
+    b .l613_15
+.l613_14:
     vdiv.f64 d18, d17, d16
     movw r0, #0
     movt r0, #16800
@@ -27501,9 +27789,9 @@ atan2.soft:
     add r0, sp, #8
     bl __lasm_atan
     vldr d16, [sp, #8]
-.l596_15:
+.l613_15:
     cmn r5, #1
-    bgt .l596_8
+    bgt .l613_8
     movw r0, #8699
     movw r1, #11544
     movt r0, #16393
@@ -27528,24 +27816,24 @@ atan2.soft:
     vsub.f64 d19, d22, d21
     vadd.f64 d16, d19, d16
     vadd.f64 d16, d18, d16
-.l596_8:
+.l613_8:
     vmov r0, r1, d16
     lsr r2, r4, #31
     bfi r1, r2, #31, #1
-.l596_3:
+.l613_3:
     add sp, sp, #24
     pop {r4, r5, r11, pc}
-.l596_13:
+.l613_13:
     movw r1, #8699
     lsr r0, r4, #31
     movt r1, #16393
-    b .l596_5
-.l596_0:
+    b .l613_5
+.l613_0:
     vadd.f64 d16, d18, d19
-    b .l596_2
+    b .l613_2
     .section .rodata
     .balign 8
-.l596_7:
+.l613_7:
     .long 1413754136, 1072243195, 1413754136, 1073291771
     .balign 4
 
@@ -27557,7 +27845,7 @@ asin:
     vcmp.f64 d16, d17
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bls .l597_0
+    bls .l614_0
     vcmp.f64 d8, d8
     movw r0, #0
     movt r0, #32760
@@ -27565,18 +27853,18 @@ asin:
     vmrs APSR_nzcv, fpscr
     vmov d16, r1, r0
     vselvs.f64 d8, d8, d16
-    b .l597_1
-.l597_0:
+    b .l614_1
+.l614_0:
     mov r0, #1044381696
     mov r1, #0
     vmov d18, r1, r0
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l597_2
-.l597_1:
+    bpl .l614_2
+.l614_1:
     vmov.f64 d0, d8
-    b .l597_3
-.l597_2:
+    b .l614_3
+.l614_2:
     movw r0, #0
     mov r2, #33554432
     movt r0, #16800
@@ -27608,7 +27896,7 @@ asin:
     vadd.f64 d18, d18, d20
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    beq .l597_4
+    beq .l614_4
     vsqrt.f64 d20, d17
     vmul.f64 d19, d20, d19
     vsub.f64 d21, d19, d20
@@ -27629,7 +27917,7 @@ asin:
     vadd.f64 d17, d20, d18
     vsub.f64 d19, d20, d17
     vadd.f64 d18, d18, d19
-.l597_4:
+.l614_4:
     movw r1, #0
     mov r2, #0
     movt r1, #17328
@@ -27637,14 +27925,14 @@ asin:
     vmul.f64 d19, d17, d19
     vcmp.f64 d16, d19
     vmrs APSR_nzcv, fpscr
-    ble .l597_5
+    ble .l614_5
     movw r0, #8699
     movw r1, #11544
     movt r0, #16377
     movt r1, #21572
     vmov d0, r1, r0
-    b .l597_6
-.l597_5:
+    b .l614_6
+.l614_5:
     vdiv.f64 d19, d16, d17
     mov r1, #33554432
     vmov d20, r1, r0
@@ -27670,13 +27958,13 @@ asin:
     vsub.f64 d17, d19, d0
     vadd.f64 d1, d16, d17
     bl __lasm_atan
-.l597_6:
+.l614_6:
     vmov r0, r1, d8
     vmov r0, r2, d0
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-.l597_3:
+.l614_3:
     vpop {d8}
     pop {r11, pc}
 
@@ -27690,7 +27978,7 @@ asin.soft:
     vmov d16, r0, r1
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bls .l598_0
+    bls .l615_0
     vcmp.f64 d17, d17
     movw r0, #0
     movt r0, #32760
@@ -27698,18 +27986,18 @@ asin.soft:
     vmrs APSR_nzcv, fpscr
     vmov d16, r1, r0
     vselvs.f64 d17, d17, d16
-    b .l598_1
-.l598_0:
+    b .l615_1
+.l615_0:
     mov r0, #1044381696
     mov r1, #0
     vmov d19, r1, r0
     vcmp.f64 d16, d19
     vmrs APSR_nzcv, fpscr
-    bpl .l598_2
-.l598_1:
+    bpl .l615_2
+.l615_1:
     vmov r0, r1, d17
-    b .l598_3
-.l598_2:
+    b .l615_3
+.l615_2:
     movw r0, #0
     mov r2, #33554432
     movt r0, #16800
@@ -27741,7 +28029,7 @@ asin.soft:
     vadd.f64 d18, d18, d20
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    beq .l598_4
+    beq .l615_4
     vsqrt.f64 d20, d17
     vmul.f64 d19, d20, d19
     vsub.f64 d21, d19, d20
@@ -27762,7 +28050,7 @@ asin.soft:
     vadd.f64 d17, d20, d18
     vsub.f64 d19, d20, d17
     vadd.f64 d18, d18, d19
-.l598_4:
+.l615_4:
     movw r1, #0
     mov r2, #0
     movt r1, #17328
@@ -27770,14 +28058,14 @@ asin.soft:
     vmul.f64 d19, d17, d19
     vcmp.f64 d19, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l598_5
+    bpl .l615_5
     movw r0, #8699
     movw r1, #11544
     movt r0, #16377
     movt r1, #21572
     vmov d16, r1, r0
-    b .l598_6
-.l598_5:
+    b .l615_6
+.l615_5:
     vdiv.f64 d19, d16, d17
     mov r1, #33554432
     vmov d20, r1, r0
@@ -27808,11 +28096,11 @@ asin.soft:
     add r0, sp, #8
     bl __lasm_atan
     vldr d16, [sp, #8]
-.l598_6:
+.l615_6:
     vmov r0, r1, d16
     lsr r2, r4, #31
     bfi r1, r2, #31, #1
-.l598_3:
+.l615_3:
     add sp, sp, #24
     pop {r4, pc}
 
@@ -27824,7 +28112,7 @@ acos:
     vcmp.f64 d16, d17
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bls .l599_0
+    bls .l616_0
     vcmp.f64 d8, d8
     movw r0, #0
     movt r0, #32760
@@ -27832,8 +28120,8 @@ acos:
     vmrs APSR_nzcv, fpscr
     vmov d16, r1, r0
     vselvs.f64 d0, d8, d16
-    b .l599_1
-.l599_0:
+    b .l616_1
+.l616_0:
     movw r1, #0
     mov r2, #0
     movt r1, #15408
@@ -27844,16 +28132,16 @@ acos:
     movt r4, #21572
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l599_2
+    bpl .l616_2
     vmov d0, r4, r0
-    b .l599_1
-.l599_2:
+    b .l616_1
+.l616_2:
     vmov.f64 d18, #5.000000e-01
     movw r1, #0
     movt r1, #16800
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    ble .l599_3
+    ble .l616_3
     vadd.f64 d18, d16, d17
     mov r2, #33554432
     vsub.f64 d20, d17, d16
@@ -27889,8 +28177,8 @@ acos:
     vadd.f64 d18, d18, d26
     vadd.f64 d17, d28, d18
     vsub.f64 d19, d28, d17
-    b .l599_4
-.l599_3:
+    b .l616_4
+.l616_3:
     mov r2, #33554432
     vmov.f64 d22, #-1.000000e+00
     vmov d18, r2, r1
@@ -27918,11 +28206,11 @@ acos:
     vadd.f64 d18, d17, d18
     vadd.f64 d17, d19, d18
     vsub.f64 d19, d19, d17
-.l599_4:
+.l616_4:
     vadd.f64 d18, d18, d19
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    beq .l599_5
+    beq .l616_5
     vsqrt.f64 d19, d17
     mov r2, #33554432
     vmov d20, r2, r1
@@ -27945,7 +28233,7 @@ acos:
     vadd.f64 d17, d19, d18
     vsub.f64 d19, d19, d17
     vadd.f64 d18, d18, d19
-.l599_5:
+.l616_5:
     movw r3, #0
     mov r2, #0
     movt r3, #17328
@@ -27955,13 +28243,13 @@ acos:
     vmul.f64 d19, d16, d19
     vcmp.f64 d17, d19
     vmrs APSR_nzcv, fpscr
-    ble .l599_6
+    ble .l616_6
     movw r1, #42534
     vmov d0, r4, r0
     movt r1, #15505
     vmov d1, r5, r1
-    b .l599_7
-.l599_6:
+    b .l616_7
+.l616_6:
     vdiv.f64 d19, d17, d16
     mov r0, #33554432
     vmov d20, r0, r1
@@ -27990,10 +28278,10 @@ acos:
     vsub.f64 d17, d19, d0
     vadd.f64 d1, d16, d17
     bl __lasm_atan
-.l599_7:
+.l616_7:
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bpl .l599_1
+    bpl .l616_1
     movw r0, #8699
     vneg.f64 d19, d0
     movt r0, #16393
@@ -28013,7 +28301,7 @@ acos:
     vsub.f64 d19, d21, d1
     vadd.f64 d16, d19, d16
     vadd.f64 d0, d17, d16
-.l599_1:
+.l616_1:
     vpop {d8}
     pop {r4, r5, r11, pc}
 
@@ -28027,7 +28315,7 @@ acos.soft:
     vmov d16, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bls .l600_0
+    bls .l617_0
     vcmp.f64 d8, d8
     movw r0, #0
     movt r0, #32760
@@ -28035,8 +28323,8 @@ acos.soft:
     vmrs APSR_nzcv, fpscr
     vmov d16, r1, r0
     vselvs.f64 d16, d8, d16
-    b .l600_1
-.l600_0:
+    b .l617_1
+.l617_0:
     movw r1, #0
     mov r2, #0
     movt r1, #15408
@@ -28047,16 +28335,16 @@ acos.soft:
     movt r4, #21572
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l600_2
+    bpl .l617_2
     vmov d16, r4, r0
-    b .l600_1
-.l600_2:
+    b .l617_1
+.l617_2:
     vmov.f64 d18, #5.000000e-01
     movw r1, #0
     movt r1, #16800
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    ble .l600_3
+    ble .l617_3
     vadd.f64 d18, d16, d17
     mov r2, #33554432
     vsub.f64 d20, d17, d16
@@ -28092,8 +28380,8 @@ acos.soft:
     vadd.f64 d18, d18, d26
     vadd.f64 d17, d28, d18
     vsub.f64 d19, d28, d17
-    b .l600_4
-.l600_3:
+    b .l617_4
+.l617_3:
     mov r2, #33554432
     vmov.f64 d22, #-1.000000e+00
     vmov d18, r2, r1
@@ -28121,11 +28409,11 @@ acos.soft:
     vadd.f64 d18, d17, d18
     vadd.f64 d17, d19, d18
     vsub.f64 d19, d19, d17
-.l600_4:
+.l617_4:
     vadd.f64 d18, d18, d19
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    beq .l600_5
+    beq .l617_5
     vsqrt.f64 d19, d17
     mov r2, #33554432
     vmov d20, r2, r1
@@ -28148,7 +28436,7 @@ acos.soft:
     vadd.f64 d17, d19, d18
     vsub.f64 d19, d19, d17
     vadd.f64 d18, d18, d19
-.l600_5:
+.l617_5:
     movw r3, #0
     mov r2, #0
     movt r3, #17328
@@ -28158,14 +28446,14 @@ acos.soft:
     vmul.f64 d19, d16, d19
     vcmp.f64 d19, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l600_6
+    bpl .l617_6
     movw r1, #42534
     vmov d16, r4, r0
     movt r1, #15505
     str r5, [sp, #16]
     str r1, [sp, #20]
-    b .l600_7
-.l600_6:
+    b .l617_7
+.l617_6:
     vdiv.f64 d19, d17, d16
     mov r0, #33554432
     vmov d20, r0, r1
@@ -28199,10 +28487,10 @@ acos.soft:
     add r0, sp, #8
     bl __lasm_atan
     vldr d16, [sp, #8]
-.l600_7:
+.l617_7:
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bpl .l600_1
+    bpl .l617_1
     movw r0, #8699
     vldr d21, [sp, #16]
     movt r0, #16393
@@ -28223,7 +28511,7 @@ acos.soft:
     vsub.f64 d19, d22, d21
     vadd.f64 d16, d19, d16
     vadd.f64 d16, d18, d16
-.l600_1:
+.l617_1:
     vmov r0, r1, d16
     add sp, sp, #24
     vpop {d8}
@@ -28238,16 +28526,16 @@ hypot:
     vmov d0, r1, r0
     vcmp.f64 d19, d0
     vmrs APSR_nzcv, fpscr
-    beq .l601_0
+    beq .l618_0
     vmov d17, r1, r0
     vabs.f64 d20, d1
     vcmp.f64 d20, d17
     vmrs APSR_nzcv, fpscr
     bxeq lr
-.l601_1:
+.l618_1:
     vcmp.f64 d16, d1
     vmrs APSR_nzcv, fpscr
-    bvs .l601_2
+    bvs .l618_2
     vcmp.f64 d20, d19
     movw r1, #0
     movt r1, #15408
@@ -28261,13 +28549,13 @@ hypot:
     vselgt.f64 d18, d19, d20
     vcmp.f64 d18, d16
     vmrs APSR_nzcv, fpscr
-    bls .l601_2
+    bls .l618_2
     movw r1, #0
     movt r1, #24368
     vmov d16, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l601_3
+    ble .l618_3
     movw r0, #0
     mov r1, #0
     movt r0, #6768
@@ -28277,17 +28565,17 @@ hypot:
     vmul.f64 d18, d18, d16
     vmul.f64 d17, d17, d16
     vmov d16, r1, r0
-    b .l601_4
-.l601_2:
+    b .l618_4
+.l618_2:
     vadd.f64 d0, d19, d20
     bx lr
-.l601_3:
+.l618_3:
     movw r1, #0
     movt r1, #9968
     vmov d16, r0, r1
     vcmp.f64 d18, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l601_5
+    bpl .l618_5
     movw r1, #0
     movt r1, #25968
     vmov d16, r0, r1
@@ -28296,10 +28584,10 @@ hypot:
     vmul.f64 d18, d18, d16
     vmul.f64 d17, d17, d16
     vmov d16, r0, r1
-    b .l601_4
-.l601_5:
+    b .l618_4
+.l618_5:
     vmov.f64 d16, #1.000000e+00
-.l601_4:
+.l618_4:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -28337,7 +28625,7 @@ hypot:
     vadd.f64 d18, d17, d20
     vcmp.f64 d18, #0
     vmrs APSR_nzcv, fpscr
-    beq .l601_6
+    beq .l618_6
     vsqrt.f64 d21, d18
     vmul.f64 d19, d21, d19
     vsub.f64 d22, d19, d21
@@ -28358,9 +28646,9 @@ hypot:
     vadd.f64 d17, d17, d18
     vdiv.f64 d17, d17, d19
     vadd.f64 d18, d21, d17
-.l601_6:
+.l618_6:
     vmul.f64 d0, d16, d18
-.l601_0:
+.l618_0:
     bx lr
 
 hypot.soft:
@@ -28374,19 +28662,19 @@ hypot.soft:
     vmov d16, r0, r4
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    beq .l602_0
+    beq .l619_0
     mov r4, r3
     vmov d18, lr, r12
     bfc r4, #31, #1
     vmov d19, r2, r4
     vcmp.f64 d19, d18
     vmrs APSR_nzcv, fpscr
-    beq .l602_0
+    beq .l619_0
     vmov d17, r2, r3
     vmov d18, r0, r1
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bvs .l602_1
+    bvs .l619_1
     vcmp.f64 d19, d16
     movw r1, #0
     movt r1, #15408
@@ -28400,13 +28688,13 @@ hypot.soft:
     vselgt.f64 d18, d16, d19
     vcmp.f64 d18, d20
     vmrs APSR_nzcv, fpscr
-    bls .l602_1
+    bls .l619_1
     movw r1, #0
     movt r1, #24368
     vmov d16, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l602_2
+    ble .l619_2
     movw r0, #0
     mov r1, #0
     movt r0, #6768
@@ -28416,17 +28704,17 @@ hypot.soft:
     vmul.f64 d18, d18, d16
     vmul.f64 d17, d17, d16
     vmov d16, r1, r0
-    b .l602_3
-.l602_1:
+    b .l619_3
+.l619_1:
     vadd.f64 d17, d16, d19
-    b .l602_0
-.l602_2:
+    b .l619_0
+.l619_2:
     movw r1, #0
     movt r1, #9968
     vmov d16, r0, r1
     vcmp.f64 d18, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l602_4
+    bpl .l619_4
     movw r1, #0
     movt r1, #25968
     vmov d16, r0, r1
@@ -28435,10 +28723,10 @@ hypot.soft:
     vmul.f64 d18, d18, d16
     vmul.f64 d17, d17, d16
     vmov d16, r0, r1
-    b .l602_3
-.l602_4:
+    b .l619_3
+.l619_4:
     vmov.f64 d16, #1.000000e+00
-.l602_3:
+.l619_3:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -28476,7 +28764,7 @@ hypot.soft:
     vadd.f64 d18, d17, d20
     vcmp.f64 d18, #0
     vmrs APSR_nzcv, fpscr
-    beq .l602_5
+    beq .l619_5
     vsqrt.f64 d21, d18
     vmul.f64 d19, d21, d19
     vsub.f64 d22, d19, d21
@@ -28497,9 +28785,9 @@ hypot.soft:
     vadd.f64 d17, d17, d18
     vdiv.f64 d17, d17, d19
     vadd.f64 d18, d21, d17
-.l602_5:
+.l619_5:
     vmul.f64 d17, d16, d18
-.l602_0:
+.l619_0:
     vmov r0, r1, d17
     pop {r4, pc}
 
@@ -28515,15 +28803,15 @@ hypotf:
     vcmp.f64 d18, d17
     vmov s0, r0
     vmrs APSR_nzcv, fpscr
-    bne .l603_0
+    bne .l620_0
     bx lr
-.l603_0:
+.l620_0:
     vcvt.f64.f32 d18, s1
     vabs.f64 d19, d18
     vcmp.f64 d19, d17
     vmrs APSR_nzcv, fpscr
     bxeq lr
-.l603_1:
+.l620_1:
     vmul.f64 d17, d18, d18
     vmla.f64 d17, d16, d16
     vsqrt.f64 d16, d17
@@ -28543,25 +28831,25 @@ hypotf.soft:
     vcmp.f64 d18, d17
     vmov s0, r0
     vmrs APSR_nzcv, fpscr
-    beq .l604_0
+    beq .l621_0
     vmov s2, r1
     vcvt.f64.f32 d18, s2
     vabs.f64 d19, d18
     vcmp.f64 d19, d17
     vmrs APSR_nzcv, fpscr
-    beq .l604_0
+    beq .l621_0
     vmul.f64 d17, d18, d18
     vmla.f64 d17, d16, d16
     vsqrt.f64 d16, d17
     vcvt.f32.f64 s0, d16
-.l604_0:
+.l621_0:
     vmov r0, s0
     bx lr
 
 fmod:
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bvs .l605_0
+    bvs .l622_0
     movw r0, #0
     mov r1, #0
     movt r0, #32760
@@ -28574,21 +28862,21 @@ fmod:
     vmrs APSR_nzcv, fpscr
     vcmpne.f64 d1, #0
     vmrsne APSR_nzcv, fpscr
-    bne .l605_1
-.l605_2:
+    bne .l622_1
+.l622_2:
     vmov.f64 d0, d16
     bx lr
-.l605_1:
+.l622_1:
     vmov d18, r1, r0
     vabs.f64 d16, d1
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l605_3
+    bpl .l622_3
     vmov r0, r3, d17
     vmov r2, r1, d16
     subs r0, r0, r2
     sbcs r0, r3, r1
-    blo .l605_3
+    blo .l622_3
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #4
     lsr r12, r1, #20
@@ -28611,9 +28899,9 @@ fmod:
     sbc lr, r4, #0
     subs r6, r6, r9
     sbcs r6, r10, lr
-    blo .l605_4
+    blo .l622_4
     mvn lr, #0
-.l605_5:
+.l622_5:
     lsl r4, r4, #1
     adds r7, lr, r3, lsl #1
     orr r4, r4, r3, lsr #31
@@ -28622,25 +28910,25 @@ fmod:
     subs r7, r7, lr
     lsl r3, r3, #1
     sbcs r6, r6, r10
-    blo .l605_5
-.l605_4:
+    blo .l622_5
+.l622_4:
     bfc r1, #20, #12
     cmp r12, #0
-    beq .l605_6
+    beq .l622_6
     orr r6, r1, #1048576
-    b .l605_7
-.l605_6:
+    b .l622_7
+.l622_6:
     lsl r7, r1, #1
     orr r6, r7, r2, lsr #31
     sub r11, r11, #1
     cmp r1, #524288
     lsl r2, r2, #1
     mov r1, r6
-    blo .l605_6
-.l605_7:
+    blo .l622_6
+.l622_7:
     vmov.f64 d16, d0
     cmp r11, r0
-    bgt .l605_8
+    bgt .l622_8
     subs r7, r3, r2
     mov r12, #0
     sbcs r1, r4, r6
@@ -28649,15 +28937,15 @@ fmod:
     movne r7, r3
     movne r1, r4
     cmp r11, r0
-    bne .l605_9
+    bne .l622_9
     mov r0, r7
-    b .l605_10
-.l605_3:
+    b .l622_10
+.l622_3:
     vmov.f64 d16, d0
-    b .l605_2
-.l605_9:
+    b .l622_2
+.l622_9:
     sub r3, r11, r0
-.l605_11:
+.l622_11:
     lsl r0, r1, #1
     orr r4, r0, r7, lsr #31
     rsbs r0, r2, r7, lsl #1
@@ -28669,8 +28957,8 @@ fmod:
     movne r1, r4
     adds r3, r3, #1
     mov r7, r0
-    blo .l605_11
-.l605_10:
+    blo .l622_11
+.l622_10:
     bl __aeabi_ul2d
     movw r2, #1075
     vmov d0, r0, r1
@@ -28683,20 +28971,20 @@ fmod:
     bfi r1, r2, #31, #1
     vmov d16, r0, r1
     vmul.f64 d16, d16, d0
-.l605_8:
+.l622_8:
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    b .l605_2
-.l605_0:
+    b .l622_2
+.l622_0:
     vadd.f64 d16, d0, d1
-    b .l605_2
+    b .l622_2
 
 fmod.soft:
     vmov d18, r2, r3
     vmov d16, r0, r1
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bvs .l606_0
+    bvs .l623_0
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #4
     mov r8, r1
@@ -28712,24 +29000,24 @@ fmod.soft:
     vmrs APSR_nzcv, fpscr
     vcmpne.f64 d18, #0
     vmrsne APSR_nzcv, fpscr
-    bne .l606_1
-.l606_2:
+    bne .l623_1
+.l623_2:
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-.l606_3:
+.l623_3:
     vmov r0, r1, d17
     bx lr
-.l606_1:
+.l623_1:
     vabs.f64 d17, d18
     vmov d18, r2, r1
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l606_4
+    bpl .l623_4
     vmov r3, r7, d19
     vmov r2, r1, d17
     subs r3, r3, r2
     sbcs r3, r7, r1
-    blo .l606_4
+    blo .l623_4
     lsr r12, r1, #20
     cmp r12, #1
     mov r11, #1
@@ -28749,9 +29037,9 @@ fmod.soft:
     subs r6, r6, r9
     movt r10, #15
     sbcs r6, r10, lr
-    blo .l606_5
+    blo .l623_5
     mvn lr, #0
-.l606_6:
+.l623_6:
     lsl r4, r4, #1
     adds r7, lr, r0, lsl #1
     orr r4, r4, r0, lsr #31
@@ -28760,25 +29048,25 @@ fmod.soft:
     subs r7, r7, lr
     lsl r0, r0, #1
     sbcs r6, r6, r10
-    blo .l606_6
-.l606_5:
+    blo .l623_6
+.l623_5:
     bfc r1, #20, #12
     cmp r12, #0
-    beq .l606_7
+    beq .l623_7
     orr r6, r1, #1048576
-    b .l606_8
-.l606_7:
+    b .l623_8
+.l623_7:
     lsl r7, r1, #1
     orr r6, r7, r2, lsr #31
     sub r11, r11, #1
     cmp r1, #524288
     lsl r2, r2, #1
     mov r1, r6
-    blo .l606_7
-.l606_8:
+    blo .l623_7
+.l623_8:
     vmov.f64 d17, d16
     cmp r11, r3
-    bgt .l606_2
+    bgt .l623_2
     subs r7, r0, r2
     mov r12, #0
     sbcs r1, r4, r6
@@ -28787,15 +29075,15 @@ fmod.soft:
     movne r7, r0
     movne r1, r4
     cmp r11, r3
-    bne .l606_9
+    bne .l623_9
     mov r0, r7
-    b .l606_10
-.l606_4:
+    b .l623_10
+.l623_4:
     vmov.f64 d17, d16
-    b .l606_2
-.l606_9:
+    b .l623_2
+.l623_9:
     sub r3, r11, r3
-.l606_11:
+.l623_11:
     lsl r0, r1, #1
     orr r4, r0, r7, lsr #31
     rsbs r0, r2, r7, lsl #1
@@ -28807,8 +29095,8 @@ fmod.soft:
     movne r1, r4
     adds r3, r3, #1
     mov r7, r0
-    blo .l606_11
-.l606_10:
+    blo .l623_11
+.l623_10:
     bl __aeabi_ul2d
     movw r2, #1075
     sub r2, r11, r2
@@ -28820,10 +29108,10 @@ fmod.soft:
     bfi r3, r0, #31, #1
     vmov d17, r2, r3
     vmul.f64 d17, d17, d16
-    b .l606_2
-.l606_0:
+    b .l623_2
+.l623_0:
     vadd.f64 d17, d16, d18
-    b .l606_3
+    b .l623_3
 
 remquo:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -28834,7 +29122,7 @@ remquo:
     vmov.f64 d8, d1
     vmov.f64 d9, d0
     vmrs APSR_nzcv, fpscr
-    bvs .l607_0
+    bvs .l624_0
     movw r1, #0
     mov r8, #0
     movt r1, #32760
@@ -28847,8 +29135,8 @@ remquo:
     vmrs APSR_nzcv, fpscr
     vcmpne.f64 d8, #0
     vmrsne APSR_nzcv, fpscr
-    bne .l607_1
-.l607_2:
+    bne .l624_1
+.l624_2:
     vmov r2, r1, d9
     vmov r3, r2, d8
     lsr r1, r1, #31
@@ -28859,12 +29147,12 @@ remquo:
     vpop {d8, d9}
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l607_1:
+.l624_1:
     vmov d18, r8, r1
     vabs.f64 d17, d8
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l607_3
+    bpl .l624_3
     str r0, [sp, #4]
     vmov r0, r3, d17
     vmov r2, r7, d16
@@ -28888,9 +29176,9 @@ remquo:
     sbc lr, r7, #0
     subs r4, r4, r11
     sbcs r4, r9, lr
-    blo .l607_4
+    blo .l624_4
     mvn r4, #0
-.l607_5:
+.l624_5:
     lsl r7, r7, #1
     adds r1, r4, r5, lsl #1
     orr r7, r7, r5, lsr #31
@@ -28899,33 +29187,33 @@ remquo:
     subs r1, r1, r4
     lsl r5, r5, #1
     sbcs r1, r6, r9
-    blo .l607_5
-.l607_4:
+    blo .l624_5
+.l624_4:
     bfc r3, #20, #12
     cmp r12, #0
-    beq .l607_6
+    beq .l624_6
     orr lr, r3, #1048576
-    b .l607_7
-.l607_6:
+    b .l624_7
+.l624_6:
     lsl r1, r3, #1
     orr lr, r1, r0, lsr #31
     sub r10, r10, #1
     cmp r3, #524288
     lsl r0, r0, #1
     mov r3, lr
-    blo .l607_6
-.l607_7:
+    blo .l624_6
+.l624_7:
     cmp r10, r2
-    ble .l607_8
+    ble .l624_8
     vadd.f64 d18, d16, d16
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    ble .l607_9
+    ble .l624_9
     add r0, r2, #1
     vmov.f64 d0, d9
     cmp r0, r10
     ldr r0, [sp, #4]
-    blt .l607_2
+    blt .l624_2
     vmov.f64 d18, #1.000000e+00
     ldr r2, [sp]
     mov r8, #1
@@ -28935,11 +29223,11 @@ remquo:
     bfi r1, r2, #31, #1
     vmov d17, r3, r1
     vmul.f64 d0, d17, d16
-    b .l607_2
-.l607_3:
+    b .l624_2
+.l624_3:
     vmov.f64 d0, d9
-    b .l607_2
-.l607_8:
+    b .l624_2
+.l624_8:
     subs r6, r5, r0
     mov r1, #0
     sbcs r3, r7, lr
@@ -28949,17 +29237,17 @@ remquo:
     moveq r3, r7
     moveq r6, r5
     cmp r10, r2
-    bne .l607_10
+    bne .l624_10
     mov r5, r1
     mov r2, r6
-    b .l607_11
-.l607_10:
+    b .l624_11
+.l624_10:
     subs r1, r5, r0
     sub r4, r10, r2
     sbcs r1, r7, lr
     mov r7, #0
     movwhs r7, #1
-.l607_12:
+.l624_12:
     lsl r1, r3, #1
     orr r5, r1, r6, lsr #31
     rsbs r2, r0, r6, lsl #1
@@ -28975,8 +29263,8 @@ remquo:
     adds r4, r4, #1
     mov r6, r2
     mov r7, r5
-    blo .l607_12
-.l607_11:
+    blo .l624_12
+.l624_11:
     lsl r7, r3, #1
     subs r4, r0, r2, lsl #1
     orr r7, r7, r2, lsr #31
@@ -29013,16 +29301,16 @@ remquo:
     add r0, r5, r4
     and r8, r0, #7
     vmul.f64 d0, d17, d16
-.l607_13:
+.l624_13:
     ldr r0, [sp, #4]
-    b .l607_2
-.l607_9:
+    b .l624_2
+.l624_9:
     vmov.f64 d0, d9
-    b .l607_13
-.l607_0:
+    b .l624_13
+.l624_0:
     vadd.f64 d0, d9, d8
     mov r8, #0
-    b .l607_2
+    b .l624_2
 
 remquo.soft:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -29033,7 +29321,7 @@ remquo.soft:
     mov r10, r1
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bvs .l608_0
+    bvs .l625_0
     movw r1, #0
     mov r12, #0
     movt r1, #32760
@@ -29046,8 +29334,8 @@ remquo.soft:
     vmrs APSR_nzcv, fpscr
     vcmpne.f64 d18, #0
     vmrsne APSR_nzcv, fpscr
-    bne .l608_1
-.l608_2:
+    bne .l625_1
+.l625_2:
     lsr r2, r10, #31
     cmp r2, r3, lsr #31
     rsbne r12, r12, #0
@@ -29055,12 +29343,12 @@ remquo.soft:
     str r12, [r7]
     add sp, sp, #12
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.l608_1:
+.l625_1:
     vmov d19, r12, r1
     vabs.f64 d18, d18
     vcmp.f64 d18, d19
     vmrs APSR_nzcv, fpscr
-    bpl .l608_3
+    bpl .l625_3
     vmov r1, r6, d18
     str r3, [sp, #8]
     vmov r3, r7, d17
@@ -29084,9 +29372,9 @@ remquo.soft:
     sbc lr, r7, #0
     subs r4, r8, r4
     sbcs r4, r9, lr
-    blo .l608_4
+    blo .l625_4
     mvn r4, #0
-.l608_5:
+.l625_5:
     lsl r7, r7, #1
     adds r2, r4, r0, lsl #1
     orr r7, r7, r0, lsr #31
@@ -29095,35 +29383,35 @@ remquo.soft:
     subs r2, r2, r4
     lsl r0, r0, #1
     sbcs r2, r5, r9
-    blo .l608_5
-.l608_4:
+    blo .l625_5
+.l625_4:
     ldr r2, [sp, #4]
     bfc r6, #20, #12
     cmp r2, #0
-    beq .l608_6
+    beq .l625_6
     orr lr, r6, #1048576
-    b .l608_7
-.l608_6:
+    b .l625_7
+.l625_6:
     lsl r2, r6, #1
     orr lr, r2, r1, lsr #31
     sub r11, r11, #1
     cmp r6, #524288
     lsl r1, r1, #1
     mov r6, lr
-    blo .l608_6
-.l608_7:
+    blo .l625_6
+.l625_7:
     cmp r11, r3
-    ble .l608_8
+    ble .l625_8
     vadd.f64 d19, d17, d17
     vcmp.f64 d19, d18
     vmrs APSR_nzcv, fpscr
-    ble .l608_9
+    ble .l625_9
     vmov.f64 d19, d16
     add r0, r3, #1
     ldr r3, [sp, #8]
     cmp r0, r11
     ldr r7, [sp, #48]
-    blt .l608_2
+    blt .l625_2
     vmov.f64 d16, #1.000000e+00
     lsr r2, r10, #31
     mov r12, #1
@@ -29132,11 +29420,11 @@ remquo.soft:
     bfi r1, r2, #31, #1
     vmov d17, r0, r1
     vmul.f64 d19, d17, d16
-    b .l608_2
-.l608_3:
+    b .l625_2
+.l625_3:
     vmov.f64 d19, d16
-    b .l608_2
-.l608_8:
+    b .l625_2
+.l625_8:
     subs r6, r0, r1
     mov r5, #0
     sbcs r2, r7, lr
@@ -29146,17 +29434,17 @@ remquo.soft:
     moveq r2, r7
     moveq r6, r0
     cmp r11, r3
-    bne .l608_10
+    bne .l625_10
     mov r7, r5
     mov r3, r6
-    b .l608_11
-.l608_10:
+    b .l625_11
+.l625_10:
     subs r0, r0, r1
     sub r4, r11, r3
     sbcs r0, r7, lr
     mov r0, #0
     movwhs r0, #1
-.l608_12:
+.l625_12:
     lsl r2, r2, #1
     orr r7, r2, r6, lsr #31
     rsbs r3, r1, r6, lsl #1
@@ -29172,8 +29460,8 @@ remquo.soft:
     adds r4, r4, #1
     mov r6, r3
     mov r0, r7
-    blo .l608_12
-.l608_11:
+    blo .l625_12
+.l625_11:
     lsl r0, r2, #1
     subs r4, r1, r3, lsl #1
     orr r0, r0, r3, lsr #31
@@ -29209,17 +29497,17 @@ remquo.soft:
     and r12, r0, #7
     vmov d18, r2, r3
     vmul.f64 d19, d18, d16
-.l608_13:
+.l625_13:
     ldr r3, [sp, #8]
     ldr r7, [sp, #48]
-    b .l608_2
-.l608_9:
+    b .l625_2
+.l625_9:
     vmov.f64 d19, d16
-    b .l608_13
-.l608_0:
+    b .l625_13
+.l625_0:
     vadd.f64 d19, d16, d18
     mov r12, #0
-    b .l608_2
+    b .l625_2
 
 remainder:
     push {r11, lr}
@@ -29260,9 +29548,9 @@ frexp:
     mov r1, #0
     str r1, [r0]
     vmrs APSR_nzcv, fpscr
-    bne .l613_0
+    bne .l630_0
     bx lr
-.l613_0:
+.l630_0:
     movw r2, #0
     vabs.f64 d16, d0
     movt r2, #32752
@@ -29270,7 +29558,7 @@ frexp:
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l613_1:
+.l630_1:
     movw r1, #0
     mov r2, #0
     movt r1, #17232
@@ -29303,14 +29591,14 @@ frexp.soft:
     vcmp.f64 d16, #0
     str r3, [r2]
     vmrs APSR_nzcv, fpscr
-    beq .l614_0
+    beq .l631_0
     movw r0, #0
     vabs.f64 d17, d16
     movt r0, #32752
     vmov d18, r3, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l614_0
+    bpl .l631_0
     movw r0, #0
     mov r1, #0
     movt r0, #17232
@@ -29335,7 +29623,7 @@ frexp.soft:
     bfi r1, r3, #20, #11
     str r0, [r2]
     vmov d16, r12, r1
-.l614_0:
+.l631_0:
     vmov r0, r1, d16
     bx lr
 
@@ -29344,9 +29632,9 @@ frexpf:
     mov r1, #0
     vmrs APSR_nzcv, fpscr
     str r1, [r0]
-    bne .l615_0
+    bne .l632_0
     bx lr
-.l615_0:
+.l632_0:
     vcvt.f64.f32 d17, s0
     movw r2, #0
     movt r2, #32752
@@ -29355,7 +29643,7 @@ frexpf:
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l615_1:
+.l632_1:
     movw r1, #0
     mov r2, #0
     movt r1, #17232
@@ -29390,7 +29678,7 @@ frexpf.soft:
     str r0, [r1]
     vcmp.f32 s0, #0
     vmrs APSR_nzcv, fpscr
-    beq .l616_0
+    beq .l633_0
     vcvt.f64.f32 d17, s0
     movw r2, #0
     movt r2, #32752
@@ -29398,7 +29686,7 @@ frexpf.soft:
     vabs.f64 d16, d17
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l616_0
+    bpl .l633_0
     movw r0, #0
     mov r2, #0
     movt r0, #17232
@@ -29425,7 +29713,7 @@ frexpf.soft:
     movtmi r0, #65535
     add r0, r2, r0
     str r0, [r1]
-.l616_0:
+.l633_0:
     vmov r0, s0
     bx lr
 
@@ -29433,9 +29721,9 @@ ilogb:
     vcmp.f64 d0, #0
     mov r0, #-2147483647
     vmrs APSR_nzcv, fpscr
-    bne .l617_0
+    bne .l634_0
     bx lr
-.l617_0:
+.l634_0:
     movw r0, #0
     mov r1, #0
     movt r0, #32752
@@ -29445,7 +29733,7 @@ ilogb:
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l617_1:
+.l634_1:
     movw r0, #0
     movt r0, #17232
     vmov d17, r1, r0
@@ -29472,9 +29760,9 @@ ilogb.soft:
     mov r0, #-2147483647
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    bne .l618_0
+    bne .l635_0
     bx lr
-.l618_0:
+.l635_0:
     movw r0, #0
     mov r1, #0
     movt r0, #32752
@@ -29484,7 +29772,7 @@ ilogb.soft:
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l618_1:
+.l635_1:
     movw r0, #0
     movt r0, #17232
     vmov d18, r1, r0
@@ -29510,9 +29798,9 @@ ilogbf:
     vcmp.f32 s0, #0
     mov r0, #-2147483647
     vmrs APSR_nzcv, fpscr
-    bne .l619_0
+    bne .l636_0
     bx lr
-.l619_0:
+.l636_0:
     vcvt.f64.f32 d17, s0
     movw r0, #0
     movt r0, #32752
@@ -29523,7 +29811,7 @@ ilogbf:
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l619_1:
+.l636_1:
     movw r0, #0
     movt r0, #17232
     vmov d18, r1, r0
@@ -29550,9 +29838,9 @@ ilogbf.soft:
     mov r0, #-2147483647
     vcmp.f32 s0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l620_0
+    bne .l637_0
     bx lr
-.l620_0:
+.l637_0:
     vcvt.f64.f32 d17, s0
     movw r0, #0
     movt r0, #32752
@@ -29563,7 +29851,7 @@ ilogbf.soft:
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l620_1:
+.l637_1:
     movw r0, #0
     movt r0, #17232
     vmov d18, r1, r0
@@ -29593,14 +29881,14 @@ logb:
     movteq r1, #65520
     vmoveq d0, r0, r1
     bxeq lr
-.l621_0:
+.l638_0:
     movw r1, #0
     vabs.f64 d16, d0
     movt r1, #32752
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l621_1
+    bpl .l638_1
     movw r0, #0
     mov r1, #0
     movt r0, #17232
@@ -29624,7 +29912,7 @@ logb:
     vmov s0, r0
     vcvt.f64.s32 d0, s0
     bx lr
-.l621_1:
+.l638_1:
     vmul.f64 d0, d0, d0
     bx lr
 
@@ -29633,19 +29921,19 @@ logb.soft:
     mov r0, #0
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    bne .l622_0
+    bne .l639_0
     movw r1, #0
     movt r1, #65520
     vmov d16, r0, r1
-    b .l622_1
-.l622_0:
+    b .l639_1
+.l639_0:
     movw r1, #0
     vabs.f64 d17, d16
     movt r1, #32752
     vmov d18, r0, r1
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l622_2
+    bpl .l639_2
     movw r0, #0
     mov r1, #0
     movt r0, #17232
@@ -29668,10 +29956,10 @@ logb.soft:
     add r0, r1, r0
     vmov s0, r0
     vcvt.f64.s32 d16, s0
-    b .l622_1
-.l622_2:
+    b .l639_1
+.l639_2:
     vmul.f64 d16, d16, d16
-.l622_1:
+.l639_1:
     vmov r0, r1, d16
     bx lr
 
@@ -29679,12 +29967,12 @@ logbf:
     vcmp.f32 s0, #0
     mov r0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l623_0
+    bne .l640_0
     movw r1, #0
     movt r1, #65520
     vmov d16, r0, r1
-    b .l623_1
-.l623_0:
+    b .l640_1
+.l640_0:
     vcvt.f64.f32 d17, s0
     movw r1, #0
     movt r1, #32752
@@ -29692,7 +29980,7 @@ logbf:
     vabs.f64 d16, d17
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l623_2
+    bpl .l640_2
     movw r0, #0
     mov r1, #0
     movt r0, #17232
@@ -29715,10 +30003,10 @@ logbf:
     add r0, r1, r0
     vmov s0, r0
     vcvt.f64.s32 d16, s0
-    b .l623_1
-.l623_2:
+    b .l640_1
+.l640_2:
     vmul.f64 d16, d17, d17
-.l623_1:
+.l640_1:
     vcvt.f32.f64 s0, d16
     bx lr
 
@@ -29727,12 +30015,12 @@ logbf.soft:
     mov r0, #0
     vcmp.f32 s0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l624_0
+    bne .l641_0
     movw r1, #0
     movt r1, #65520
     vmov d16, r0, r1
-    b .l624_1
-.l624_0:
+    b .l641_1
+.l641_0:
     vcvt.f64.f32 d17, s0
     movw r1, #0
     movt r1, #32752
@@ -29740,7 +30028,7 @@ logbf.soft:
     vabs.f64 d16, d17
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l624_2
+    bpl .l641_2
     movw r0, #0
     mov r1, #0
     movt r0, #17232
@@ -29763,10 +30051,10 @@ logbf.soft:
     add r0, r1, r0
     vmov s0, r0
     vcvt.f64.s32 d16, s0
-    b .l624_1
-.l624_2:
+    b .l641_1
+.l641_2:
     vmul.f64 d16, d17, d17
-.l624_1:
+.l641_1:
     vcvt.f32.f64 s0, d16
     vmov r0, s0
     bx lr
@@ -29785,13 +30073,13 @@ modf:
     vmrs APSR_nzcv, fpscr
     vstr d17, [r0]
     bxvs lr
-.l625_0:
+.l642_0:
     movw r0, #0
     movt r0, #32752
     vmov d18, r1, r0
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bne .l625_1
+    bne .l642_1
     vmov r0, r1, d0
     mov r2, #0
     lsr r0, r1, #31
@@ -29799,7 +30087,7 @@ modf:
     bfi r2, r0, #31, #1
     vmov d0, r1, r2
     bx lr
-.l625_1:
+.l642_1:
     vsub.f64 d16, d0, d17
     vmov r0, r1, d0
     vmov r0, r2, d16
@@ -29825,7 +30113,7 @@ modf.soft:
     vmrs APSR_nzcv, fpscr
     vstr d18, [r2]
     bxvs lr
-.l626_0:
+.l643_0:
     movw r0, #0
     movt r0, #32752
     vmov d19, r3, r0
@@ -29836,7 +30124,7 @@ modf.soft:
     bfieq r1, r0, #31, #1
     moveq r0, #0
     bxeq lr
-.l626_1:
+.l643_1:
     vsub.f64 d16, d16, d18
     lsr r1, r1, #31
     vmov r0, r2, d16
@@ -29857,28 +30145,28 @@ modff:
     vcmp.f32 s0, s0
     vselgt.f64 d16, d19, d17
     vmrs APSR_nzcv, fpscr
-    bvs .l627_0
+    bvs .l644_0
     movw r2, #0
     movt r2, #32752
     vmov d19, r1, r2
     vcmp.f64 d18, d19
     vmrs APSR_nzcv, fpscr
-    bne .l627_1
+    bne .l644_1
     vmov r1, r2, d17
     mov r3, #0
     lsr r1, r2, #31
     mov r2, #0
     bfi r3, r1, #31, #1
     vmov d17, r2, r3
-    b .l627_0
-.l627_1:
+    b .l644_0
+.l644_1:
     vsub.f64 d18, d17, d16
     vmov r1, r2, d17
     vmov r1, r3, d18
     lsr r2, r2, #31
     bfi r3, r2, #31, #1
     vmov d17, r1, r3
-.l627_0:
+.l644_0:
     vcvt.f32.f64 s2, d16
     vcvt.f32.f64 s0, d17
     vstr s2, [r0]
@@ -29898,28 +30186,28 @@ modff.soft:
     vcmp.f32 s0, s0
     vselgt.f64 d16, d19, d17
     vmrs APSR_nzcv, fpscr
-    bvs .l628_0
+    bvs .l645_0
     movw r2, #0
     movt r2, #32752
     vmov d19, r0, r2
     vcmp.f64 d18, d19
     vmrs APSR_nzcv, fpscr
-    bne .l628_1
+    bne .l645_1
     vmov r0, r2, d17
     mov r3, #0
     lsr r0, r2, #31
     mov r2, #0
     bfi r3, r0, #31, #1
     vmov d17, r2, r3
-    b .l628_0
-.l628_1:
+    b .l645_0
+.l645_1:
     vsub.f64 d18, d17, d16
     vmov r0, r2, d17
     vmov r0, r3, d18
     lsr r2, r2, #31
     bfi r3, r2, #31, #1
     vmov d17, r0, r3
-.l628_0:
+.l645_0:
     vcvt.f32.f64 s0, d17
     vmov r0, s0
     vcvt.f32.f64 s0, d16
@@ -30005,17 +30293,17 @@ fdimf.soft:
 nextafter:
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bvs .l637_0
+    bvs .l654_0
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bne .l637_1
-.l637_2:
+    bne .l654_1
+.l654_2:
     vmov.f64 d0, d1
     bx lr
-.l637_1:
+.l654_1:
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l637_3
+    bne .l654_3
     vmov r0, r1, d1
     lsr r0, r1, #31
     mov r1, #0
@@ -30023,7 +30311,7 @@ nextafter:
     mov r0, #1
     vmov d0, r0, r1
     bx lr
-.l637_3:
+.l654_3:
     vcmp.f64 d0, d1
     mov r2, #0
     mov r3, #0
@@ -30042,20 +30330,20 @@ nextafter:
     adds r0, r2, r0
     adc r1, r3, r1
     vmov d1, r0, r1
-    b .l637_2
-.l637_0:
+    b .l654_2
+.l654_0:
     vadd.f64 d1, d0, d1
-    b .l637_2
+    b .l654_2
 
 nextafter.soft:
     vmov d16, r2, r3
     vmov d17, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l638_0
+    bvs .l655_0
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    beq .l638_1
+    beq .l655_1
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
     lsreq r0, r3, #31
@@ -30063,7 +30351,7 @@ nextafter.soft:
     bfieq r1, r0, #31, #1
     moveq r0, #1
     bxeq lr
-.l638_2:
+.l655_2:
     vcmp.f64 d17, d16
     mov r2, #0
     mov r3, #0
@@ -30081,20 +30369,20 @@ nextafter.soft:
     adds r0, r2, r0
     adc r1, r3, r1
     vmov d16, r0, r1
-.l638_1:
+.l655_1:
     vmov r0, r1, d16
     bx lr
-.l638_0:
+.l655_0:
     vadd.f64 d16, d17, d16
-    b .l638_1
+    b .l655_1
 
 nextafterf:
     vcmp.f32 s0, s1
     vmrs APSR_nzcv, fpscr
-    bvs .l639_0
+    bvs .l656_0
     vcmp.f32 s0, s1
     vmrs APSR_nzcv, fpscr
-    beq .l639_1
+    beq .l656_1
     vcmp.f32 s0, #0
     vmrs APSR_nzcv, fpscr
     vmoveq r0, s1
@@ -30102,7 +30390,7 @@ nextafterf:
     bfieq r0, r1, #0, #31
     vmoveq s0, r0
     bxeq lr
-.l639_2:
+.l656_2:
     vcmp.f32 s0, s1
     mov r1, #0
     vmrs APSR_nzcv, fpscr
@@ -30118,29 +30406,29 @@ nextafterf:
     movwne r3, #1
     add r0, r3, r0
     vmov s1, r0
-.l639_1:
+.l656_1:
     vmov.f32 s0, s1
     bx lr
-.l639_0:
+.l656_0:
     vadd.f32 s1, s0, s1
-    b .l639_1
+    b .l656_1
 
 nextafterf.soft:
     vmov s0, r1
     vmov s2, r0
     vcmp.f32 s2, s0
     vmrs APSR_nzcv, fpscr
-    bvs .l640_0
+    bvs .l657_0
     vcmp.f32 s2, s0
     vmrs APSR_nzcv, fpscr
-    beq .l640_1
+    beq .l657_1
     vcmp.f32 s2, #0
     vmrs APSR_nzcv, fpscr
     moveq r0, #1
     bfieq r1, r0, #0, #31
     moveq r0, r1
     bxeq lr
-.l640_2:
+.l657_2:
     vcmp.f32 s2, s0
     mov r1, #0
     vmrs APSR_nzcv, fpscr
@@ -30155,12 +30443,12 @@ nextafterf.soft:
     movwne r3, #1
     add r0, r3, r0
     vmov s0, r0
-.l640_1:
+.l657_1:
     vmov r0, s0
     bx lr
-.l640_0:
+.l657_0:
     vadd.f32 s0, s2, s0
-    b .l640_1
+    b .l657_1
 
 roundeven:
     movw r0, #0
@@ -30171,23 +30459,23 @@ roundeven:
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l645_0:
+.l662_0:
     vrintz.f64 d16, d0
     vmov.f64 d17, #5.000000e-01
     vsub.f64 d18, d0, d16
     vabs.f64 d18, d18
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bgt .l645_1
+    bgt .l662_1
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bne .l645_2
+    bne .l662_2
     vmul.f64 d17, d16, d17
     vrintz.f64 d18, d17
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    beq .l645_2
-.l645_1:
+    beq .l662_2
+.l662_1:
     vmov.f64 d17, #1.000000e+00
     vmov r0, r1, d0
     vmov r0, r2, d17
@@ -30195,7 +30483,7 @@ roundeven:
     bfi r2, r1, #31, #1
     vmov d17, r0, r2
     vadd.f64 d16, d16, d17
-.l645_2:
+.l662_2:
     vmov r0, r1, d0
     vmov r0, r2, d16
     lsr r1, r1, #31
@@ -30215,30 +30503,30 @@ roundeven.soft:
     vcmp.f64 d18, d16
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l646_0:
+.l663_0:
     vrintz.f64 d16, d17
     vsub.f64 d18, d17, d16
     vmov.f64 d17, #5.000000e-01
     vabs.f64 d18, d18
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bgt .l646_1
+    bgt .l663_1
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bne .l646_2
+    bne .l663_2
     vmul.f64 d17, d16, d17
     vrintz.f64 d18, d17
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    beq .l646_2
-.l646_1:
+    beq .l663_2
+.l663_1:
     vmov.f64 d17, #1.000000e+00
     lsr r3, r1, #31
     vmov r0, r2, d17
     bfi r2, r3, #31, #1
     vmov d17, r0, r2
     vadd.f64 d16, d16, d17
-.l646_2:
+.l663_2:
     vmov r0, r2, d16
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
@@ -30271,8 +30559,8 @@ __powidf2:
     tst r1, #1
     vseleq.f64 d17, d16, d0
     cmp r1, #2
-    blo .l676_0
-.l676_1:
+    blo .l693_0
+.l693_1:
     vmul.f64 d0, d0, d0
     tst r1, #2
     lsr r2, r1, #1
@@ -30280,8 +30568,8 @@ __powidf2:
     cmp r1, #3
     vmul.f64 d17, d17, d18
     mov r1, r2
-    bhi .l676_1
-.l676_0:
+    bhi .l693_1
+.l693_0:
     vdiv.f64 d16, d16, d17
     cmp r0, #0
     vselge.f64 d0, d17, d16
@@ -30296,8 +30584,8 @@ __powidf2.soft:
     tst r0, #1
     vseleq.f64 d18, d16, d17
     cmp r0, #2
-    blo .l677_0
-.l677_1:
+    blo .l694_0
+.l694_1:
     vmul.f64 d17, d17, d17
     tst r0, #2
     lsr r1, r0, #1
@@ -30305,8 +30593,8 @@ __powidf2.soft:
     cmp r0, #3
     vmul.f64 d18, d18, d19
     mov r0, r1
-    bhi .l677_1
-.l677_0:
+    bhi .l694_1
+.l694_0:
     vdiv.f64 d16, d16, d18
     cmp r2, #0
     vselge.f64 d16, d18, d16
@@ -30321,8 +30609,8 @@ __powisf2:
     tst r1, #1
     vseleq.f32 s4, s2, s0
     cmp r1, #2
-    blo .l678_0
-.l678_1:
+    blo .l695_0
+.l695_1:
     vmul.f32 s0, s0, s0
     tst r1, #2
     vseleq.f32 s6, s2, s0
@@ -30330,8 +30618,8 @@ __powisf2:
     vmul.f32 s4, s4, s6
     cmp r1, #3
     mov r1, r2
-    bhi .l678_1
-.l678_0:
+    bhi .l695_1
+.l695_0:
     vdiv.f32 s0, s2, s4
     cmp r0, #0
     vselge.f32 s0, s4, s0
@@ -30346,8 +30634,8 @@ __powisf2.soft:
     tst r0, #1
     vseleq.f32 s4, s0, s2
     cmp r0, #2
-    blo .l679_0
-.l679_1:
+    blo .l696_0
+.l696_1:
     vmul.f32 s2, s2, s2
     tst r0, #2
     vseleq.f32 s6, s0, s2
@@ -30355,8 +30643,8 @@ __powisf2.soft:
     vmul.f32 s4, s4, s6
     cmp r0, #3
     mov r0, r2
-    bhi .l679_1
-.l679_0:
+    bhi .l696_1
+.l696_0:
     vdiv.f32 s0, s0, s4
     cmp r1, #0
     vselge.f32 s0, s4, s0
@@ -30387,7 +30675,7 @@ __lasm_erfc:
     vmov.f64 d16, #2.500000e-01
     vmov d21, r2, r2
     mov r2, #12
-.l680_0:
+.l697_0:
     mul r3, r2, r2
     vmov.f64 d18, d20
     subs r2, r2, #1
@@ -30398,7 +30686,7 @@ __lasm_erfc:
     sub r1, r1, #8
     vdiv.f64 d17, d17, d18
     vadd.f64 d21, d21, d17
-    bne .l680_0
+    bne .l697_0
     vmov.f64 d28, #1.000000e+00
     mov r1, #33554432
     movw r2, #5447
@@ -30618,13 +30906,13 @@ __lasm_erfc:
     vadd.f64 d8, d9, d10
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l680_1
+    ble .l697_1
     vmov.f64 d0, d8
     mov r0, r4
     vpop {d8, d9, d10}
     pop {r4, r5, r11, lr}
     b scalbn
-.l680_1:
+.l697_1:
     movw r1, #8699
     movt r1, #16425
     vmov d16, r0, r1
@@ -30670,7 +30958,7 @@ __lasm_erfc.soft:
     vmov.f64 d17, #2.500000e-01
     vmov d22, r1, r1
     mov r1, #12
-.l681_0:
+.l698_0:
     mul r3, r1, r1
     vmov.f64 d19, d21
     subs r1, r1, #1
@@ -30681,7 +30969,7 @@ __lasm_erfc.soft:
     sub r0, r0, #8
     vdiv.f64 d18, d18, d19
     vadd.f64 d22, d22, d18
-    bne .l681_0
+    bne .l698_0
     vmov.f64 d29, #1.000000e+00
     mov r0, #33554432
     movw r1, #8699
@@ -30901,13 +31189,13 @@ __lasm_erfc.soft:
     vadd.f64 d10, d8, d9
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l681_1
+    ble .l698_1
     vmov r0, r1, d10
     mov r2, r4
     vpop {d8, d9, d10}
     pop {r4, r5, r11, lr}
     b scalbn
-.l681_1:
+.l698_1:
     movw r1, #8699
     mov r2, #0
     movt r1, #16425
@@ -30942,7 +31230,7 @@ __lasm_erf:
     vmov.f64 d17, #1.000000e+00
     vmov.f64 d18, d17
     vmov.f64 d19, d17
-.l682_0:
+.l699_0:
     vdiv.f64 d20, d16, d19
     vmul.f64 d18, d18, d20
     vmov s2, r2
@@ -30952,16 +31240,16 @@ __lasm_erf:
     vcvt.f64.s32 d20, s2
     vdiv.f64 d20, d18, d20
     vstmia r1!, {d20}
-    bne .l682_0
+    bne .l699_0
     mov r1, #0
     vmov d16, r1, r1
     mov r1, #144
-.l682_1:
+.l699_1:
     add r2, r0, r1
     subs r1, r1, #8
     vldr d17, [r2]
     vadd.f64 d16, d16, d17
-    bne .l682_1
+    bne .l699_1
     vadd.f64 d17, d0, d0
     movw r0, #23544
     movw r1, #61291
@@ -31042,7 +31330,7 @@ __lasm_erf.soft:
     vnmul.f64 d16, d17, d17
     vmov.f64 d19, d18
     vmov.f64 d20, d18
-.l683_0:
+.l700_0:
     vdiv.f64 d21, d16, d20
     vmul.f64 d19, d19, d21
     vmov s0, r3
@@ -31052,16 +31340,16 @@ __lasm_erf.soft:
     vcvt.f64.s32 d21, s0
     vdiv.f64 d21, d19, d21
     vstmia r2!, {d21}
-    bne .l683_0
+    bne .l700_0
     mov r2, #0
     vmov d16, r2, r2
     mov r2, #144
-.l683_1:
+.l700_1:
     add r3, r1, r2
     subs r2, r2, #8
     vldr d18, [r3]
     vadd.f64 d16, d16, d18
-    bne .l683_1
+    bne .l700_1
     vadd.f64 d17, d17, d17
     movw r1, #23544
     movw r2, #61291
@@ -31140,50 +31428,50 @@ erf:
     vcmp.f64 d0, d0
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bvs .l684_0
+    bvs .l701_0
     vmov.f64 d16, #5.000000e-01
     vabs.f64 d0, d8
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l684_1
+    bpl .l701_1
     mov r0, #24117248
     mov r1, #0
     vmov d16, r1, r0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l684_2
+    bpl .l701_2
     movw r0, #3543
     movw r1, #39789
     movt r0, #16370
     movt r1, #20546
     vmov d16, r1, r0
     vmul.f64 d8, d8, d16
-    b .l684_0
-.l684_1:
+    b .l701_0
+.l701_1:
     vmov.f64 d16, #6.000000e+00
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l684_3
+    ble .l701_3
     vmov.f64 d16, #1.000000e+00
-    b .l684_4
-.l684_2:
+    b .l701_4
+.l701_2:
     vmov.f64 d0, d8
     bl __lasm_erf
     vmov.f64 d8, d0
-.l684_0:
+.l701_0:
     vmov.f64 d0, d8
-    b .l684_5
-.l684_3:
+    b .l701_5
+.l701_3:
     bl __lasm_erfc
     vmov.f64 d16, #1.000000e+00
     vsub.f64 d16, d16, d0
-.l684_4:
+.l701_4:
     vmov r0, r1, d8
     vmov r0, r2, d16
     lsr r1, r1, #31
     bfi r2, r1, #31, #1
     vmov d0, r0, r2
-.l684_5:
+.l701_5:
     vpop {d8}
     pop {r11, pc}
 
@@ -31193,7 +31481,7 @@ erf.soft:
     vmov d16, r0, r1
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l685_0
+    bvs .l702_0
     vmov.f64 d18, #5.000000e-01
     mov r4, r1
     bfc r1, #31, #1
@@ -31201,46 +31489,46 @@ erf.soft:
     vmov d17, r0, r1
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l685_1
+    bpl .l702_1
     mov r0, #24117248
     mov r1, #0
     vmov d18, r1, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l685_2
+    bpl .l702_2
     movw r0, #3543
     movw r1, #39789
     movt r0, #16370
     movt r1, #20546
     vmov d17, r1, r0
     vmul.f64 d16, d16, d17
-    b .l685_0
-.l685_1:
+    b .l702_0
+.l702_1:
     vmov.f64 d16, #6.000000e+00
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    ble .l685_3
+    ble .l702_3
     vmov.f64 d16, #1.000000e+00
-    b .l685_4
-.l685_2:
+    b .l702_4
+.l702_2:
     mov r0, sp
     mov r3, r4
     bl __lasm_erf
     vldr d16, [sp]
-.l685_0:
+.l702_0:
     vmov r0, r1, d16
-    b .l685_5
-.l685_3:
+    b .l702_5
+.l702_3:
     mov r0, r2
     bl __lasm_erfc
     vmov.f64 d16, #1.000000e+00
     vmov d17, r0, r1
     vsub.f64 d16, d16, d17
-.l685_4:
+.l702_4:
     vmov r0, r1, d16
     lsr r2, r4, #31
     bfi r1, r2, #31, #1
-.l685_5:
+.l702_5:
     add sp, sp, #16
     pop {r4, pc}
 
@@ -31248,12 +31536,12 @@ erfc:
     push {r11, lr}
     vcmp.f64 d0, d0
     vmrs APSR_nzcv, fpscr
-    bvs .l686_0
+    bvs .l703_0
     vmov.f64 d16, #5.000000e-01
     vabs.f64 d17, d0
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l686_1
+    bpl .l703_1
     vneg.f64 d0, d0
     bl __lasm_erf
     vmov.f64 d16, #1.000000e+00
@@ -31270,7 +31558,7 @@ erfc:
     vadd.f64 d16, d19, d16
     vadd.f64 d0, d17, d16
     pop {r11, pc}
-.l686_1:
+.l703_1:
     movw r0, #19660
     movw r1, #52429
     movt r0, #16443
@@ -31278,29 +31566,29 @@ erfc:
     vmov d16, r1, r0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l686_2
+    ble .l703_2
     mov r0, #0
     vmov d0, r0, r0
     pop {r11, pc}
-.l686_2:
+.l703_2:
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    ble .l686_3
+    ble .l703_3
     pop {r11, lr}
     b __lasm_erfc
-.l686_3:
+.l703_3:
     vmov.f64 d16, #-6.000000e+00
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l686_4
+    bpl .l703_4
     vmov.f64 d0, #2.000000e+00
     pop {r11, pc}
-.l686_4:
+.l703_4:
     vneg.f64 d0, d0
     bl __lasm_erfc
     vmov.f64 d16, #2.000000e+00
     vsub.f64 d0, d16, d0
-.l686_0:
+.l703_0:
     pop {r11, pc}
 
 erfc.soft:
@@ -31309,12 +31597,12 @@ erfc.soft:
     vmov d16, r0, r1
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l687_0
+    bvs .l704_0
     vmov.f64 d17, #5.000000e-01
     vabs.f64 d18, d16
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l687_1
+    bpl .l704_1
     vneg.f64 d16, d16
     mov r0, sp
     vmov r2, r3, d16
@@ -31333,8 +31621,8 @@ erfc.soft:
     vadd.f64 d16, d17, d16
     vadd.f64 d16, d18, d16
     vadd.f64 d16, d19, d16
-    b .l687_0
-.l687_1:
+    b .l704_0
+.l704_1:
     movw r2, #19660
     movw r3, #52429
     movt r2, #16443
@@ -31342,35 +31630,35 @@ erfc.soft:
     vmov d17, r3, r2
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l687_2
+    ble .l704_2
     mov r0, #0
     vmov d16, r0, r0
-.l687_0:
+.l704_0:
     vmov r0, r1, d16
     add sp, sp, #16
     pop {r11, pc}
-.l687_2:
+.l704_2:
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    ble .l687_3
+    ble .l704_3
     add sp, sp, #16
     pop {r11, lr}
     b __lasm_erfc
-.l687_3:
+.l704_3:
     vmov.f64 d17, #-6.000000e+00
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l687_4
+    bpl .l704_4
     vmov.f64 d16, #2.000000e+00
-    b .l687_0
-.l687_4:
+    b .l704_0
+.l704_4:
     vneg.f64 d16, d16
     vmov r0, r1, d16
     bl __lasm_erfc
     vmov.f64 d16, #2.000000e+00
     vmov d17, r0, r1
     vsub.f64 d16, d16, d17
-    b .l687_0
+    b .l704_0
 
 __lasm_stirling:
     push {r11, lr}
@@ -31773,10 +32061,10 @@ tgamma:
     vmov d16, r1, r0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    beq .l690_0
-    bvs .l690_0
-    b .l690_1
-.l690_1:
+    beq .l707_0
+    bvs .l707_0
+    b .l707_1
+.l707_1:
     movw r2, #0
     vabs.f64 d17, d0
     movt r2, #15504
@@ -31784,44 +32072,44 @@ tgamma:
     vmov.f64 d8, d0
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l690_2
+    bpl .l707_2
     vmov.f64 d16, #1.000000e+00
     vdiv.f64 d0, d16, d8
-    b .l690_0
-.l690_2:
+    b .l707_0
+.l707_2:
     vmov.f64 d16, #2.500000e+01
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l690_3
+    bpl .l707_3
     vrintm.f64 d16, d8
     vcmp.f64 d16, d8
     vmrs APSR_nzcv, fpscr
-    bne .l690_3
+    bne .l707_3
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bpl .l690_4
+    bpl .l707_4
     movw r0, #0
     movt r0, #32760
-    b .l690_5
-.l690_3:
+    b .l707_5
+.l707_3:
     movw r2, #32768
     movt r2, #16485
     vmov d16, r1, r2
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    ble .l690_6
-.l690_5:
+    ble .l707_6
+.l707_5:
     vmov d0, r1, r0
-.l690_0:
+.l707_0:
     vpop {d8, d9, d10, d11, d12}
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.l690_6:
+.l707_6:
     movw r0, #0
     movt r0, #49255
     vmov d16, r1, r0
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l690_7
+    bpl .l707_7
     vmov.f64 d0, d8
     bl rint
     vsub.f64 d8, d8, d0
@@ -31830,7 +32118,7 @@ tgamma:
     vcmp.f64 d16, d17
     vmov.f64 d9, d0
     vmrs APSR_nzcv, fpscr
-    ble .l690_8
+    ble .l707_8
     vmov.f64 d17, #5.000000e-01
     movw r0, #0
     movt r0, #16800
@@ -31871,13 +32159,13 @@ tgamma:
     vsub.f64 d17, d18, d0
     vadd.f64 d1, d16, d17
     bl __lasm_cos
-    b .l690_9
-.l690_4:
+    b .l707_9
+.l707_4:
     vmov.f64 d18, #2.000000e+00
     vcmp.f64 d8, d18
     vmov.f64 d0, #1.000000e+00
     vmrs APSR_nzcv, fpscr
-    ble .l690_0
+    ble .l707_0
     mov r0, #0
     movw r1, #0
     vmov d16, r0, r0
@@ -31886,7 +32174,7 @@ tgamma:
     mov r0, #3
     vmov.f64 d19, d16
     vmov d17, r2, r1
-.l690_10:
+.l707_10:
     vmul.f64 d20, d18, d17
     vmul.f64 d21, d0, d17
     vsub.f64 d22, d20, d18
@@ -31912,16 +32200,16 @@ tgamma:
     vcvt.f64.s32 d18, s2
     vcmp.f64 d18, d8
     vmrs APSR_nzcv, fpscr
-    bmi .l690_10
-    b .l690_0
-.l690_7:
+    bmi .l707_10
+    b .l707_0
+.l707_7:
     mov r0, #0
     vcmp.f64 d8, #0
     vmov d9, r0, r0
     vmrs APSR_nzcv, fpscr
     vmov.f64 d0, d8
     vmov.f64 d1, d9
-    bpl .l690_11
+    bpl .l707_11
     vmov.f64 d16, #1.000000e+00
     vsub.f64 d0, d16, d8
     vmov.f64 d17, #-1.000000e+00
@@ -31931,20 +32219,20 @@ tgamma:
     vsub.f64 d17, d18, d17
     vadd.f64 d16, d19, d16
     vadd.f64 d1, d17, d16
-.l690_11:
+.l707_11:
     vmov.f64 d16, #1.500000e+01
     movw r5, #0
     movt r5, #16800
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l690_12
+    bpl .l707_12
     vmov.f64 d17, #1.000000e+00
     vmov d18, r0, r0
     mov r0, #33554432
     vmov.f64 d10, d17
     vmov.f64 d9, d18
     vmov d19, r0, r5
-.l690_13:
+.l707_13:
     vmul.f64 d20, d10, d19
     vmul.f64 d21, d0, d19
     vsub.f64 d22, d20, d10
@@ -31978,9 +32266,9 @@ tgamma:
     vadd.f64 d9, d21, d23
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bmi .l690_13
-    b .l690_14
-.l690_8:
+    bmi .l707_13
+    b .l707_14
+.l707_8:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -32019,12 +32307,12 @@ tgamma:
     vsub.f64 d17, d18, d0
     vadd.f64 d1, d16, d17
     bl __lasm_sin
-.l690_9:
+.l707_9:
     mov r0, #0
     vmov.f64 d16, #5.000000e-01
     mov r1, #0
-    movw r2, :lower16:.l690_15
-    movt r2, :upper16:.l690_15
+    movw r2, :lower16:.l707_15
+    movt r2, :upper16:.l707_15
     vmov d18, r0, r0
     vmul.f64 d16, d9, d16
     vcmp.f64 d8, d18
@@ -32041,10 +32329,10 @@ tgamma:
     vmrs APSR_nzcv, fpscr
     addmi r2, r2, #8
     vldr d0, [r2]
-    b .l690_0
-.l690_12:
+    b .l707_0
+.l707_12:
     vmov.f64 d10, #1.000000e+00
-.l690_14:
+.l707_14:
     bl __lasm_stirling
     vmov.f64 d11, #5.000000e-01
     movw r0, #5447
@@ -32173,11 +32461,11 @@ tgamma:
     vdiv.f64 d17, d17, d10
     vadd.f64 d9, d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l690_16
+    ble .l707_16
     vmov.f64 d0, d9
     mov r0, r4
-    b .l690_17
-.l690_16:
+    b .l707_17
+.l707_16:
     vsub.f64 d16, d16, d9
     vmov.f64 d0, d8
     vadd.f64 d12, d17, d16
@@ -32196,7 +32484,7 @@ tgamma:
     vcmp.f64 d16, d17
     vmov.f64 d10, d0
     vmrs APSR_nzcv, fpscr
-    ble .l690_18
+    ble .l707_18
     vsub.f64 d16, d11, d16
     mov r0, #33554432
     mov r1, #1073741824
@@ -32226,8 +32514,8 @@ tgamma:
     vsub.f64 d17, d18, d0
     vadd.f64 d1, d16, d17
     bl __lasm_cos
-    b .l690_19
-.l690_18:
+    b .l707_19
+.l707_18:
     mov r0, #33554432
     vmov d18, r7, r6
     vmov d17, r0, r5
@@ -32256,7 +32544,7 @@ tgamma:
     vsub.f64 d17, d18, d0
     vadd.f64 d1, d16, d17
     bl __lasm_sin
-.l690_19:
+.l707_19:
     mov r0, #0
     vmul.f64 d16, d10, d11
     mov r1, #33554432
@@ -32317,13 +32605,13 @@ tgamma:
     vmls.f64 d18, d20, d16
     vdiv.f64 d16, d18, d17
     vadd.f64 d0, d20, d16
-.l690_17:
+.l707_17:
     vpop {d8, d9, d10, d11, d12}
     pop {r4, r5, r6, r7, r8, r9, r11, lr}
     b scalbn
     .section .rodata
     .balign 8
-.l690_15:
+.l707_15:
     .long 0, 0, 0, 2147483648
     .balign 4
 
@@ -32341,56 +32629,56 @@ tgamma.soft:
     vcmp.f64 d8, d16
     vmov.f64 d16, d8
     vmrs APSR_nzcv, fpscr
-    beq .l691_0
-    bvs .l691_0
-    b .l691_1
-.l691_1:
+    beq .l708_0
+    bvs .l708_0
+    b .l708_1
+.l708_1:
     movw r2, #0
     vabs.f64 d17, d8
     movt r2, #15504
     vmov d16, r1, r2
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l691_2
+    bpl .l708_2
     vmov.f64 d16, #1.000000e+00
     vdiv.f64 d16, d16, d8
-    b .l691_0
-.l691_2:
+    b .l708_0
+.l708_2:
     vmov.f64 d16, #2.500000e+01
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l691_3
+    bpl .l708_3
     vrintm.f64 d16, d8
     vcmp.f64 d16, d8
     vmrs APSR_nzcv, fpscr
-    bne .l691_3
+    bne .l708_3
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bpl .l691_4
+    bpl .l708_4
     movw r0, #0
     movt r0, #32760
-    b .l691_5
-.l691_3:
+    b .l708_5
+.l708_3:
     movw r2, #32768
     movt r2, #16485
     vmov d16, r1, r2
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    ble .l691_6
-.l691_5:
+    ble .l708_6
+.l708_5:
     vmov d16, r1, r0
-.l691_0:
+.l708_0:
     vmov r0, r1, d16
     add sp, sp, #24
     vpop {d8, d9, d10, d11, d12}
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.l691_6:
+.l708_6:
     movw r0, #0
     movt r0, #49255
     vmov d16, r1, r0
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l691_7
+    bpl .l708_7
     mov r0, r5
     mov r1, r4
     bl rint
@@ -32400,7 +32688,7 @@ tgamma.soft:
     vabs.f64 d16, d8
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l691_8
+    ble .l708_8
     vmov.f64 d17, #5.000000e-01
     movw r0, #0
     movt r0, #16800
@@ -32443,13 +32731,13 @@ tgamma.soft:
     vmov r0, r1, d17
     vmov r2, r3, d16
     bl __lasm_cos
-    b .l691_9
-.l691_4:
+    b .l708_9
+.l708_4:
     vmov.f64 d19, #2.000000e+00
     vcmp.f64 d8, d19
     vmov.f64 d16, #1.000000e+00
     vmrs APSR_nzcv, fpscr
-    ble .l691_0
+    ble .l708_0
     mov r0, #0
     movw r1, #0
     vmov d17, r0, r0
@@ -32458,7 +32746,7 @@ tgamma.soft:
     mov r0, #3
     vmov.f64 d20, d17
     vmov d18, r2, r1
-.l691_10:
+.l708_10:
     vmul.f64 d21, d19, d18
     vmul.f64 d22, d16, d18
     vsub.f64 d23, d21, d19
@@ -32484,16 +32772,16 @@ tgamma.soft:
     vcvt.f64.s32 d19, s0
     vcmp.f64 d19, d8
     vmrs APSR_nzcv, fpscr
-    bmi .l691_10
-    b .l691_0
-.l691_7:
+    bmi .l708_10
+    b .l708_0
+.l708_7:
     mov r0, #0
     vcmp.f64 d8, #0
     vmov d10, r0, r0
     vmrs APSR_nzcv, fpscr
     vmov.f64 d16, d8
     vmov.f64 d17, d10
-    bpl .l691_11
+    bpl .l708_11
     vmov.f64 d17, #1.000000e+00
     vsub.f64 d16, d17, d8
     vmov.f64 d18, #-1.000000e+00
@@ -32503,20 +32791,20 @@ tgamma.soft:
     vsub.f64 d18, d19, d18
     vadd.f64 d17, d20, d17
     vadd.f64 d17, d18, d17
-.l691_11:
+.l708_11:
     vmov.f64 d18, #1.500000e+01
     movw r7, #0
     movt r7, #16800
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l691_12
+    bpl .l708_12
     vmov.f64 d19, #1.000000e+00
     vmov d20, r0, r0
     mov r0, #33554432
     vmov.f64 d11, d19
     vmov.f64 d10, d20
     vmov d21, r0, r7
-.l691_13:
+.l708_13:
     vmul.f64 d22, d16, d21
     vmul.f64 d23, d11, d21
     vsub.f64 d24, d22, d16
@@ -32550,9 +32838,9 @@ tgamma.soft:
     vadd.f64 d10, d22, d24
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l691_13
-    b .l691_14
-.l691_8:
+    bmi .l708_13
+    b .l708_14
+.l708_8:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -32593,14 +32881,14 @@ tgamma.soft:
     vmov r0, r1, d17
     vmov r2, r3, d16
     bl __lasm_sin
-.l691_9:
+.l708_9:
     vmov d16, r0, r1
     mov r0, #0
     vmov d19, r0, r0
     mov r1, #0
     vmov.f64 d17, #5.000000e-01
-    movw r2, :lower16:.l691_15
-    movt r2, :upper16:.l691_15
+    movw r2, :lower16:.l708_15
+    movt r2, :upper16:.l708_15
     vcmp.f64 d8, d19
     vmrs APSR_nzcv, fpscr
     vmul.f64 d17, d9, d17
@@ -32616,10 +32904,10 @@ tgamma.soft:
     vmrs APSR_nzcv, fpscr
     addmi r2, r2, #8
     vldr d16, [r2]
-    b .l691_0
-.l691_12:
+    b .l708_0
+.l708_12:
     vmov.f64 d11, #1.000000e+00
-.l691_14:
+.l708_14:
     vmov r0, r1, d17
     vmov r2, r3, d16
     strd r0, r1, [sp]
@@ -32754,11 +33042,11 @@ tgamma.soft:
     vdiv.f64 d17, d17, d11
     vadd.f64 d10, d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l691_16
+    ble .l708_16
     vmov r0, r1, d10
     mov r2, r6
-    b .l691_17
-.l691_16:
+    b .l708_17
+.l708_16:
     vsub.f64 d16, d16, d10
     mov r0, r5
     mov r1, r4
@@ -32778,7 +33066,7 @@ tgamma.soft:
     vabs.f64 d16, d8
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l691_18
+    ble .l708_18
     vsub.f64 d16, d9, d16
     mov r0, #33554432
     mov r1, #1073741824
@@ -32810,8 +33098,8 @@ tgamma.soft:
     vmov r0, r1, d17
     vmov r2, r3, d16
     bl __lasm_cos
-    b .l691_19
-.l691_18:
+    b .l708_19
+.l708_18:
     mov r0, #33554432
     vmov d18, r5, r4
     vmov d17, r0, r7
@@ -32842,7 +33130,7 @@ tgamma.soft:
     vmov r0, r1, d17
     vmov r2, r3, d16
     bl __lasm_sin
-.l691_19:
+.l708_19:
     vmov d16, r0, r1
     mov r0, #0
     vmov d19, r0, r0
@@ -32905,13 +33193,13 @@ tgamma.soft:
     vdiv.f64 d16, d18, d17
     vadd.f64 d16, d19, d16
     vmov r0, r1, d16
-.l691_17:
+.l708_17:
     bl scalbn
     vmov d16, r0, r1
-    b .l691_0
+    b .l708_0
     .section .rodata
     .balign 8
-.l691_15:
+.l708_15:
     .long 0, 0, 0, 2147483648
     .balign 4
 
@@ -32924,18 +33212,18 @@ lgamma_r:
     vcmp.f64 d8, #0
     vabs.f64 d0, d0
     vmrs APSR_nzcv, fpscr
-    bmi .l692_0
+    bmi .l709_0
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bne .l692_1
+    bne .l709_1
     vmov r0, r2, d8
     mov r1, #1
     cmp r2, #0
     mvnmi r1, #0
-    b .l692_0
-.l692_1:
+    b .l709_0
+.l709_1:
     mov r1, #1
-.l692_0:
+.l709_0:
     movw r0, #0
     mov r2, #0
     movt r0, #32752
@@ -32943,33 +33231,33 @@ lgamma_r:
     vmov d16, r2, r0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bmi .l692_2
-    bgt .l692_2
-    b .l692_3
-.l692_2:
+    bmi .l709_2
+    bgt .l709_2
+    b .l709_3
+.l709_2:
     movw r1, #0
     movt r1, #15504
     vmov d16, r2, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l692_4
+    bpl .l709_4
     vcmp.f64 d8, #0
     mov r1, #0
     vmrs APSR_nzcv, fpscr
-    bne .l692_5
+    bne .l709_5
     vmov d9, r1, r0
-    b .l692_6
-.l692_3:
+    b .l709_6
+.l709_3:
     vmul.f64 d9, d8, d8
-    b .l692_6
-.l692_4:
+    b .l709_6
+.l709_4:
     movw r2, #0
     mov r1, #0
     movt r2, #17328
     vmov d16, r1, r2
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    ble .l692_7
+    ble .l709_7
     vmov r0, r2, d8
     movw r7, #0
     movt r7, #32736
@@ -32991,26 +33279,26 @@ lgamma_r:
     sbcs r0, r2, r7
     movwlo r1, #1
     orrs r0, r1, r3
-    beq .l692_8
+    beq .l709_8
     vmov.f64 d0, d8
     mov r0, #0
     vmov d1, r0, r0
     bl __lasm_log
-    b .l692_9
-.l692_7:
+    b .l709_9
+.l709_7:
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bpl .l692_10
+    bpl .l709_10
     vrintm.f64 d16, d8
     vcmp.f64 d16, d8
     vmrs APSR_nzcv, fpscr
-    bne .l692_11
+    bne .l709_11
     mov r1, #1
     mov r2, #0
     vmov d9, r2, r0
     str r1, [r4]
-    b .l692_6
-.l692_5:
+    b .l709_6
+.l709_5:
     vmov r0, r2, d8
     movw r7, #65535
     movt r7, #32735
@@ -33028,14 +33316,14 @@ lgamma_r:
     sbcs r0, r7, r2
     movwlo r1, #1
     tst r1, r3
-    bne .l692_12
+    bne .l709_12
     mov r0, #0
     vmov d1, r0, r0
     bl __lasm_log
-.l692_12:
+.l709_12:
     vneg.f64 d9, d0
-    b .l692_6
-.l692_8:
+    b .l709_6
+.l709_8:
     vcmp.f64 d8, #0
     movw r0, #0
     movt r0, #32760
@@ -33048,12 +33336,12 @@ lgamma_r:
     vmovmi.f64 d17, d16
     vmov d16, r1, r0
     vseleq.f64 d0, d16, d17
-.l692_9:
+.l709_9:
     vmov.f64 d16, #-1.000000e+00
     vadd.f64 d16, d0, d16
     vmul.f64 d9, d16, d8
-    b .l692_6
-.l692_10:
+    b .l709_6
+.l709_10:
     vmov.f64 d18, #1.500000e+00
     movw r1, #0
     movt r1, #16224
@@ -33068,7 +33356,7 @@ lgamma_r:
     vabs.f64 d20, d17
     vcmp.f64 d20, d19
     vmrs APSR_nzcv, fpscr
-    bpl .l692_13
+    bpl .l709_13
     movw r1, #0
     mov r2, #33554432
     movt r1, #16800
@@ -33135,18 +33423,18 @@ lgamma_r:
     vnmls.f64 d20, d23, d21
     vmrs APSR_nzcv, fpscr
     vsub.f64 d9, d20, d22
-    bmi .l692_6
+    bmi .l709_6
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    bne .l692_14
+    bne .l709_14
     mov r0, #0
     vmov d9, r0, r0
-    b .l692_6
-.l692_13:
+    b .l709_6
+.l709_13:
     vmov.f64 d13, #1.500000e+01
     vcmp.f64 d8, d13
     vmrs APSR_nzcv, fpscr
-    bpl .l692_15
+    bpl .l709_15
     vmov.f64 d16, #1.000000e+00
     mov r1, #33554432
     vmov d17, r0, r0
@@ -33157,7 +33445,7 @@ lgamma_r:
     vmov.f64 d0, d8
     vmov.f64 d1, d17
     vmov d18, r1, r0
-.l692_16:
+.l709_16:
     vmul.f64 d19, d10, d18
     vmul.f64 d20, d0, d18
     vsub.f64 d21, d19, d10
@@ -33191,9 +33479,9 @@ lgamma_r:
     vadd.f64 d11, d20, d22
     vcmp.f64 d0, d13
     vmrs APSR_nzcv, fpscr
-    bmi .l692_16
-    b .l692_17
-.l692_11:
+    bmi .l709_16
+    b .l709_17
+.l709_11:
     vmov.f64 d0, d8
     bl rint
     vsub.f64 d10, d8, d0
@@ -33213,7 +33501,7 @@ lgamma_r:
     vmov.f64 d9, d0
     vmov.f64 d11, #5.000000e-01
     vmrs APSR_nzcv, fpscr
-    ble .l692_18
+    ble .l709_18
     vsub.f64 d16, d11, d16
     movw r0, #0
     movt r0, #16800
@@ -33243,18 +33531,18 @@ lgamma_r:
     vsub.f64 d17, d18, d0
     vadd.f64 d1, d16, d17
     bl __lasm_cos
-    b .l692_19
-.l692_15:
+    b .l709_19
+.l709_15:
     vmov d1, r0, r0
     vmov.f64 d10, #1.000000e+00
     vmov.f64 d0, d8
     vmov.f64 d11, d1
-.l692_17:
+.l709_17:
     bl __lasm_stirling
     vcmp.f64 d8, d13
     vmov.f64 d9, d0
     vmrs APSR_nzcv, fpscr
-    bge .l692_6
+    bge .l709_6
     vmov.f64 d12, d1
     vmov.f64 d0, d10
     vmov.f64 d1, d11
@@ -33266,8 +33554,8 @@ lgamma_r:
     vsub.f64 d17, d18, d17
     vsub.f64 d18, d9, d19
     vsub.f64 d19, d12, d1
-    b .l692_20
-.l692_18:
+    b .l709_20
+.l709_18:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -33296,7 +33584,7 @@ lgamma_r:
     vsub.f64 d17, d18, d0
     vadd.f64 d1, d16, d17
     bl __lasm_sin
-.l692_19:
+.l709_19:
     vmov.f64 d17, #1.000000e+00
     mov r0, #0
     mov r1, #0
@@ -33330,7 +33618,7 @@ lgamma_r:
     mvnmi r1, #0
     vmrs APSR_nzcv, fpscr
     str r1, [r4]
-    bpl .l692_21
+    bpl .l709_21
     vmov.f64 d19, #1.000000e+00
     movw r1, #0
     movt r1, #16800
@@ -33339,7 +33627,7 @@ lgamma_r:
     vmov.f64 d17, d19
     vmov.f64 d22, d20
     vmov d21, r2, r1
-.l692_22:
+.l709_22:
     vmul.f64 d23, d17, d21
     vmul.f64 d24, d0, d21
     vsub.f64 d25, d23, d17
@@ -33373,10 +33661,10 @@ lgamma_r:
     vadd.f64 d22, d22, d25
     vcmp.f64 d0, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l692_22
+    bmi .l709_22
     vmov d18, r6, r5
     vmul.f64 d19, d22, d18
-.l692_21:
+.l709_21:
     movw r1, #0
     mov r2, #33554432
     movt r1, #16800
@@ -33441,15 +33729,15 @@ lgamma_r:
     vsub.f64 d17, d18, d17
     vsub.f64 d18, d0, d19
     vsub.f64 d19, d1, d11
-.l692_20:
+.l709_20:
     vadd.f64 d17, d17, d18
     vadd.f64 d17, d19, d17
     vadd.f64 d9, d16, d17
-.l692_6:
+.l709_6:
     vmov.f64 d0, d9
     vpop {d8, d9, d10, d11, d12, d13}
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.l692_14:
+.l709_14:
     vnmul.f64 d18, d17, d19
     vsub.f64 d18, d18, d9
     vadd.f64 d8, d20, d18
@@ -33467,7 +33755,7 @@ lgamma_r:
     vsub.f64 d17, d0, d17
     vsub.f64 d18, d9, d18
     vadd.f64 d19, d8, d1
-    b .l692_20
+    b .l709_20
 
 lgamma_r.soft:
     push {r4, r5, r6, r7, r8, r9, r10, lr}
@@ -33481,14 +33769,14 @@ lgamma_r.soft:
     mvn r7, #0
     vmov d16, r0, r2
     vmrs APSR_nzcv, fpscr
-    bmi .l693_0
+    bmi .l710_0
     vcmp.f64 d8, #0
     mov r7, #1
     vmrs APSR_nzcv, fpscr
-    bne .l693_0
+    bne .l710_0
     cmp r1, #0
     mvnmi r7, #0
-.l693_0:
+.l710_0:
     movw r3, #0
     mov r6, #0
     movt r3, #32752
@@ -33496,63 +33784,63 @@ lgamma_r.soft:
     vmov d17, r6, r3
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bmi .l693_1
-    bgt .l693_1
-    b .l693_2
-.l693_1:
+    bmi .l710_1
+    bgt .l710_1
+    b .l710_2
+.l710_1:
     movw r7, #0
     movt r7, #15504
     vmov d17, r6, r7
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l693_3
+    bpl .l710_3
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bne .l693_4
+    bne .l710_4
     mov r0, #0
     vmov d10, r0, r3
-    b .l693_5
-.l693_2:
+    b .l710_5
+.l710_2:
     vmul.f64 d10, d8, d8
-    b .l693_5
-.l693_3:
+    b .l710_5
+.l710_3:
     movw r2, #0
     mov r7, #0
     movt r2, #17328
     vmov d16, r7, r2
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    ble .l693_6
+    ble .l710_6
     bl log
     vmov.f64 d16, #-1.000000e+00
     vmov d17, r0, r1
     vadd.f64 d16, d17, d16
     vmul.f64 d10, d16, d8
-    b .l693_5
-.l693_6:
+    b .l710_5
+.l710_6:
     vcmp.f64 d8, #0
     vmrs APSR_nzcv, fpscr
-    bpl .l693_7
+    bpl .l710_7
     vrintm.f64 d16, d8
     vcmp.f64 d16, d8
     vmrs APSR_nzcv, fpscr
-    bne .l693_8
+    bne .l710_8
     mov r0, #1
     mov r1, #0
     vmov d10, r1, r3
     str r0, [r4]
-    b .l693_5
-.l693_4:
+    b .l710_5
+.l710_4:
     mov r1, r2
     bl log
     eor r1, r1, #-2147483648
     vmov d10, r0, r1
-.l693_5:
+.l710_5:
     vmov r0, r1, d10
     add sp, sp, #72
     vpop {d8, d9, d10, d11, d12, d13}
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.l693_7:
+.l710_7:
     vmov.f64 d18, #1.500000e+00
     movw r1, #0
     movt r1, #16224
@@ -33567,7 +33855,7 @@ lgamma_r.soft:
     vabs.f64 d20, d17
     vcmp.f64 d20, d19
     vmrs APSR_nzcv, fpscr
-    bpl .l693_9
+    bpl .l710_9
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -33635,17 +33923,17 @@ lgamma_r.soft:
     vnmls.f64 d20, d23, d21
     vmrs APSR_nzcv, fpscr
     vsub.f64 d10, d20, d22
-    bmi .l693_5
+    bmi .l710_5
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    bne .l693_10
+    bne .l710_10
     vmov d10, r0, r0
-    b .l693_5
-.l693_9:
+    b .l710_5
+.l710_9:
     vmov.f64 d9, #1.500000e+01
     vcmp.f64 d8, d9
     vmrs APSR_nzcv, fpscr
-    bpl .l693_11
+    bpl .l710_11
     vmov.f64 d17, #1.000000e+00
     mov r1, #33554432
     vmov d18, r0, r0
@@ -33656,7 +33944,7 @@ lgamma_r.soft:
     vmov.f64 d16, d8
     vmov.f64 d20, d18
     vmov d19, r1, r0
-.l693_12:
+.l710_12:
     vmul.f64 d21, d12, d19
     vmul.f64 d22, d16, d19
     vsub.f64 d23, d21, d12
@@ -33690,10 +33978,10 @@ lgamma_r.soft:
     vadd.f64 d11, d21, d23
     vcmp.f64 d16, d9
     vmrs APSR_nzcv, fpscr
-    bmi .l693_12
+    bmi .l710_12
     vmov r0, r1, d20
-    b .l693_13
-.l693_8:
+    b .l710_13
+.l710_8:
     bl rint
     vmov d12, r0, r1
     movw r5, #8699
@@ -33712,7 +34000,7 @@ lgamma_r.soft:
     vcmp.f64 d16, d17
     vmov.f64 d13, #5.000000e-01
     vmrs APSR_nzcv, fpscr
-    ble .l693_14
+    ble .l710_14
     vsub.f64 d16, d13, d16
     movw r0, #0
     movt r0, #16800
@@ -33744,13 +34032,13 @@ lgamma_r.soft:
     vmov r0, r1, d17
     vmov r2, r3, d16
     bl __lasm_cos
-    b .l693_15
-.l693_11:
+    b .l710_15
+.l710_11:
     vmov.f64 d12, #1.000000e+00
     mov r1, #0
     vmov d11, r0, r0
     vmov.f64 d16, d8
-.l693_13:
+.l710_13:
     vmov r2, r3, d16
     strd r0, r1, [sp]
     add r0, sp, #56
@@ -33758,7 +34046,7 @@ lgamma_r.soft:
     vcmp.f64 d8, d9
     vldr d10, [sp, #56]
     vmrs APSR_nzcv, fpscr
-    bge .l693_5
+    bge .l710_5
     vmov r2, r3, d12
     add r0, sp, #8
     vstr d11, [sp]
@@ -33773,8 +34061,8 @@ lgamma_r.soft:
     vsub.f64 d16, d16, d19
     vsub.f64 d19, d10, d20
     vsub.f64 d17, d21, d17
-    b .l693_16
-.l693_14:
+    b .l710_16
+.l710_14:
     movw r0, #0
     mov r1, #33554432
     movt r0, #16800
@@ -33805,7 +34093,7 @@ lgamma_r.soft:
     vmov r0, r1, d17
     vmov r2, r3, d16
     bl __lasm_sin
-.l693_15:
+.l710_15:
     vmov.f64 d11, #1.000000e+00
     mov r7, #0
     vsub.f64 d16, d11, d8
@@ -33839,7 +34127,7 @@ lgamma_r.soft:
     mvnmi r0, #0
     vmrs APSR_nzcv, fpscr
     str r0, [r4]
-    bpl .l693_17
+    bpl .l710_17
     vmov.f64 d19, #1.000000e+00
     movw r0, #0
     movt r0, #16800
@@ -33848,7 +34136,7 @@ lgamma_r.soft:
     vmov.f64 d11, d19
     vmov.f64 d22, d20
     vmov d21, r1, r0
-.l693_18:
+.l710_18:
     vmul.f64 d23, d16, d21
     vmul.f64 d24, d11, d21
     vsub.f64 d25, d23, d16
@@ -33882,10 +34170,10 @@ lgamma_r.soft:
     vadd.f64 d22, d22, d24
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bmi .l693_18
+    bmi .l710_18
     vmov d18, r6, r5
     vmul.f64 d8, d22, d18
-.l693_17:
+.l710_17:
     vmov r0, r1, d17
     vmov r2, r3, d16
     strd r0, r1, [sp]
@@ -33960,8 +34248,8 @@ lgamma_r.soft:
     vsub.f64 d17, d19, d17
     vadd.f64 d16, d17, d16
     vadd.f64 d10, d20, d16
-    b .l693_5
-.l693_10:
+    b .l710_5
+.l710_10:
     vnmul.f64 d18, d17, d19
     add r0, sp, #24
     vsub.f64 d18, d18, d10
@@ -33984,11 +34272,11 @@ lgamma_r.soft:
     vsub.f64 d16, d16, d19
     vsub.f64 d19, d10, d20
     vadd.f64 d17, d8, d17
-.l693_16:
+.l710_16:
     vadd.f64 d16, d16, d19
     vadd.f64 d16, d17, d16
     vadd.f64 d10, d18, d16
-    b .l693_5
+    b .l710_5
 
 lgamma:
     movw r0, :lower16:signgam
@@ -34010,7 +34298,7 @@ __lasm_bessel:
     vcmp.f64 d0, d16
     vmov.f64 d8, d0
     vmrs APSR_nzcv, fpscr
-    bpl .l696_0
+    bpl .l713_0
     vmov.f64 d11, #5.000000e-01
     movw r8, #0
     movt r8, #16800
@@ -34048,7 +34336,7 @@ __lasm_bessel:
     vmov.f64 d14, d21
     vmov.f64 d22, d21
     vmov.f64 d23, d21
-.l696_1:
+.l713_1:
     sub r6, r7, #1
     cmp r4, #0
     vmov s2, r6
@@ -34088,7 +34376,7 @@ __lasm_bessel:
     vadd.f64 d23, d23, d27
     vmov.f64 d27, d22
     vmov.f64 d28, d23
-    beq .l696_2
+    beq .l713_2
     vmov s2, r7
     vcvt.f64.s32 d27, s2
     vdiv.f64 d28, d13, d27
@@ -34136,7 +34424,7 @@ __lasm_bessel:
     vadd.f64 d27, d2, d28
     vsub.f64 d29, d2, d27
     vadd.f64 d28, d28, d29
-.l696_2:
+.l713_2:
     vmul.f64 d29, d24, d16
     add r6, r6, r4
     cmp r5, #0
@@ -34181,7 +34469,7 @@ __lasm_bessel:
     vadd.f64 d24, d29, d25
     vsub.f64 d26, d29, d24
     vadd.f64 d25, d25, d26
-    beq .l696_3
+    beq .l713_3
     vmul.f64 d26, d27, d16
     vmul.f64 d29, d24, d16
     vsub.f64 d30, d26, d27
@@ -34213,7 +34501,7 @@ __lasm_bessel:
     vadd.f64 d12, d28, d26
     vsub.f64 d27, d28, d12
     vadd.f64 d14, d26, d27
-.l696_3:
+.l713_3:
     vadd.f64 d26, d9, d24
     vsub.f64 d27, d26, d9
     vsub.f64 d28, d26, d27
@@ -34229,14 +34517,14 @@ __lasm_bessel:
     vabs.f64 d26, d24
     vcmp.f64 d26, d27
     vmrs APSR_nzcv, fpscr
-    bmi .l696_4
+    bmi .l713_4
     add r2, r7, #1
     cmp r7, #90
     mov r7, r2
-    bne .l696_1
-.l696_4:
+    bne .l713_1
+.l713_4:
     cmp r5, #0
-    beq .l696_5
+    beq .l713_5
     mov r0, #0
     vmov d10, r0, r0
     vmov.f64 d1, d10
@@ -34285,7 +34573,7 @@ __lasm_bessel:
     vadd.f64 d17, d24, d18
     vsub.f64 d19, d24, d17
     vadd.f64 d18, d18, d19
-    beq .l696_6
+    beq .l713_6
     vdiv.f64 d21, d13, d8
     vmul.f64 d19, d12, d11
     vmul.f64 d20, d19, d16
@@ -34339,7 +34627,7 @@ __lasm_bessel:
     vadd.f64 d12, d25, d19
     vsub.f64 d20, d25, d12
     vadd.f64 d14, d19, d20
-.l696_6:
+.l713_6:
     vsub.f64 d19, d17, d12
     movw r0, #8699
     movw r1, #11544
@@ -34385,15 +34673,15 @@ __lasm_bessel:
     vmla.f64 d16, d21, d17
     vdiv.f64 d16, d16, d20
     vadd.f64 d9, d21, d16
-    b .l696_5
-.l696_0:
+    b .l713_5
+.l713_0:
     movw r0, #0
     mov r2, #0
     movt r0, #17328
     vmov d16, r2, r0
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l696_7
+    bpl .l713_7
     lsl r0, r4, #2
     vmov.f64 d19, #1.000000e+00
     movw r3, #0
@@ -34408,7 +34696,7 @@ __lasm_bessel:
     vmov d9, r2, r2
     vmov d18, r2, r3
     mov r2, #1
-.l696_8:
+.l713_8:
     vmov s0, r0
     vmov.f64 d22, d16
     vcvt.f64.s32 d20, s0
@@ -34422,10 +34710,10 @@ __lasm_bessel:
     vabs.f64 d19, d20
     vcmp.f64 d19, d21
     vmrs APSR_nzcv, fpscr
-    bgt .l696_9
+    bgt .l713_9
     vcmp.f64 d19, d17
     vmrs APSR_nzcv, fpscr
-    bmi .l696_9
+    bmi .l713_9
     vneg.f64 d19, d20
     tst r2, #2
     add r1, r1, #8
@@ -34439,38 +34727,38 @@ __lasm_bessel:
     cmp r2, #60
     vadd.f64 d9, d9, d21
     vmov.f64 d19, d20
-    bne .l696_8
-    b .l696_9
-.l696_7:
+    bne .l713_8
+    b .l713_9
+.l713_7:
     vmov.f64 d10, #1.000000e+00
     vmov d9, r2, r2
-.l696_9:
+.l713_9:
     vmov.f64 d0, d8
     add r0, sp, #8
     mov r1, sp
     bl sincos
     cmp r4, #0
-    beq .l696_10
+    beq .l713_10
     vldmia sp, {d16, d17}
     vadd.f64 d18, d17, d16
     vsub.f64 d16, d17, d16
     vneg.f64 d17, d18
-    b .l696_11
-.l696_10:
+    b .l713_11
+.l713_10:
     vldr d16, [sp]
     vldr d18, [sp, #8]
     vsub.f64 d17, d18, d16
     vadd.f64 d16, d16, d18
-.l696_11:
+.l713_11:
     cmp r5, #0
-    beq .l696_12
+    beq .l713_12
     vmul.f64 d18, d10, d17
     vmla.f64 d18, d9, d16
-    b .l696_13
-.l696_12:
+    b .l713_13
+.l713_12:
     vmul.f64 d18, d10, d16
     vmls.f64 d18, d9, d17
-.l696_13:
+.l713_13:
     movw r0, #3543
     movw r1, #39789
     vmov.f64 d0, d8
@@ -34480,7 +34768,7 @@ __lasm_bessel:
     vmul.f64 d9, d18, d16
     bl sqrt
     vdiv.f64 d9, d9, d0
-.l696_5:
+.l713_5:
     vmov.f64 d0, d9
     add sp, sp, #16
     vpop {d8, d9, d10, d11, d12, d13, d14, d15}
@@ -34496,7 +34784,7 @@ __lasm_bessel.soft:
     vmov d8, r0, r1
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l697_0
+    bpl .l714_0
     vmov.f64 d9, #5.000000e-01
     movw r8, #0
     movt r8, #16800
@@ -34534,7 +34822,7 @@ __lasm_bessel.soft:
     vmov.f64 d12, d22
     vmov.f64 d23, d22
     vmov.f64 d24, d22
-.l697_1:
+.l714_1:
     sub r7, r6, #1
     cmp r4, #0
     vmov s0, r7
@@ -34574,7 +34862,7 @@ __lasm_bessel.soft:
     vadd.f64 d24, d24, d28
     vmov.f64 d28, d23
     vmov.f64 d29, d24
-    beq .l697_2
+    beq .l714_2
     vmov s0, r6
     vcvt.f64.s32 d28, s0
     vdiv.f64 d29, d11, d28
@@ -34622,7 +34910,7 @@ __lasm_bessel.soft:
     vadd.f64 d28, d2, d29
     vsub.f64 d30, d2, d28
     vadd.f64 d29, d29, d30
-.l697_2:
+.l714_2:
     vmul.f64 d30, d25, d17
     add r7, r7, r4
     cmp r5, #0
@@ -34667,7 +34955,7 @@ __lasm_bessel.soft:
     vadd.f64 d25, d30, d26
     vsub.f64 d27, d30, d25
     vadd.f64 d26, d26, d27
-    beq .l697_3
+    beq .l714_3
     vmul.f64 d27, d28, d17
     vmul.f64 d30, d25, d17
     vsub.f64 d31, d27, d28
@@ -34699,7 +34987,7 @@ __lasm_bessel.soft:
     vadd.f64 d10, d29, d27
     vsub.f64 d28, d29, d10
     vadd.f64 d12, d27, d28
-.l697_3:
+.l714_3:
     vadd.f64 d27, d13, d25
     vsub.f64 d28, d27, d13
     vsub.f64 d29, d27, d28
@@ -34715,14 +35003,14 @@ __lasm_bessel.soft:
     vabs.f64 d27, d25
     vcmp.f64 d27, d28
     vmrs APSR_nzcv, fpscr
-    bmi .l697_4
+    bmi .l714_4
     add r2, r6, #1
     cmp r6, #90
     mov r6, r2
-    bne .l697_1
-.l697_4:
+    bne .l714_1
+.l714_4:
     cmp r5, #0
-    beq .l697_5
+    beq .l714_5
     vmov r2, r3, d16
     add r0, sp, #24
     mov r5, #0
@@ -34775,7 +35063,7 @@ __lasm_bessel.soft:
     vadd.f64 d17, d24, d18
     vsub.f64 d19, d24, d17
     vadd.f64 d18, d18, d19
-    beq .l697_6
+    beq .l714_6
     vdiv.f64 d21, d11, d8
     vmul.f64 d19, d10, d9
     vmul.f64 d20, d19, d16
@@ -34830,7 +35118,7 @@ __lasm_bessel.soft:
     vadd.f64 d10, d25, d19
     vsub.f64 d20, d25, d10
     vadd.f64 d12, d19, d20
-.l697_6:
+.l714_6:
     vsub.f64 d19, d17, d10
     movw r0, #8699
     movw r1, #11544
@@ -34876,8 +35164,8 @@ __lasm_bessel.soft:
     vmla.f64 d16, d21, d17
     vdiv.f64 d16, d16, d20
     vadd.f64 d13, d21, d16
-    b .l697_5
-.l697_0:
+    b .l714_5
+.l714_0:
     mov r7, r0
     movw r0, #0
     mov r2, #0
@@ -34886,7 +35174,7 @@ __lasm_bessel.soft:
     mov r6, r1
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l697_7
+    bpl .l714_7
     lsl r0, r4, #2
     vmov.f64 d19, #1.000000e+00
     movw r3, #0
@@ -34901,7 +35189,7 @@ __lasm_bessel.soft:
     vmov d9, r2, r2
     vmov d18, r2, r3
     mov r2, #1
-.l697_8:
+.l714_8:
     vmov s0, r0
     vmov.f64 d22, d16
     vcvt.f64.s32 d20, s0
@@ -34915,10 +35203,10 @@ __lasm_bessel.soft:
     vabs.f64 d19, d20
     vcmp.f64 d19, d21
     vmrs APSR_nzcv, fpscr
-    bgt .l697_9
+    bgt .l714_9
     vcmp.f64 d19, d17
     vmrs APSR_nzcv, fpscr
-    bmi .l697_9
+    bmi .l714_9
     vneg.f64 d19, d20
     tst r2, #2
     add r1, r1, #8
@@ -34932,40 +35220,40 @@ __lasm_bessel.soft:
     cmp r2, #60
     vadd.f64 d9, d9, d21
     vmov.f64 d19, d20
-    bne .l697_8
-    b .l697_9
-.l697_7:
+    bne .l714_8
+    b .l714_9
+.l714_7:
     vmov.f64 d10, #1.000000e+00
     vmov d9, r2, r2
-.l697_9:
+.l714_9:
     add r2, sp, #16
     add r3, sp, #8
     mov r0, r7
     mov r1, r6
     bl sincos
     cmp r4, #0
-    beq .l697_10
+    beq .l714_10
     vldr d16, [sp, #8]
     vldr d17, [sp, #16]
     vadd.f64 d18, d17, d16
     vsub.f64 d16, d17, d16
     vneg.f64 d17, d18
-    b .l697_11
-.l697_10:
+    b .l714_11
+.l714_10:
     vldr d16, [sp, #8]
     vldr d18, [sp, #16]
     vsub.f64 d17, d18, d16
     vadd.f64 d16, d16, d18
-.l697_11:
+.l714_11:
     cmp r5, #0
-    beq .l697_12
+    beq .l714_12
     vmul.f64 d18, d10, d17
     vmla.f64 d18, d9, d16
-    b .l697_13
-.l697_12:
+    b .l714_13
+.l714_12:
     vmul.f64 d18, d10, d16
     vmls.f64 d18, d9, d17
-.l697_13:
+.l714_13:
     movw r0, #3543
     movw r1, #39789
     movt r0, #16354
@@ -34977,7 +35265,7 @@ __lasm_bessel.soft:
     bl sqrt
     vmov d16, r0, r1
     vdiv.f64 d13, d8, d16
-.l697_5:
+.l714_5:
     vmov r0, r1, d13
     add sp, sp, #40
     vpop {d8, d9, d10, d11, d12, d13, d14}
@@ -34991,11 +35279,11 @@ j0:
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l698_0
+    bpl .l715_0
     vmov.f64 d0, d16
     mov r1, #0
     b __lasm_bessel
-.l698_0:
+.l715_0:
     vcmp.f64 d0, d0
     vmrs APSR_nzcv, fpscr
     vmov d16, r0, r0
@@ -35012,11 +35300,11 @@ j0.soft:
     vmov d17, r0, r2
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l699_0
+    bpl .l716_0
     mov r1, r2
     mov r2, #0
     b __lasm_bessel
-.l699_0:
+.l716_0:
     vmov d16, r0, r1
     vmov d17, r3, r3
     vcmp.f64 d16, d16
@@ -35036,27 +35324,27 @@ j1:
     vabs.f64 d0, d0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l700_0
+    bpl .l717_0
     mov r1, #1044381696
     vmov d16, r0, r1
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l700_1
+    bpl .l717_1
     vmov.f64 d16, #5.000000e-01
     vmul.f64 d0, d8, d16
-    b .l700_2
-.l700_0:
+    b .l717_2
+.l717_0:
     vcmp.f64 d8, d8
     vmrs APSR_nzcv, fpscr
-    bvs .l700_3
+    bvs .l717_3
     vmov r0, r1, d8
     mov r2, #0
     lsr r0, r1, #31
     mov r1, #0
     bfi r2, r0, #31, #1
     vmov d0, r1, r2
-    b .l700_2
-.l700_1:
+    b .l717_2
+.l717_1:
     mov r0, #1
     mov r1, #0
     bl __lasm_bessel
@@ -35064,12 +35352,12 @@ j1:
     vmrs APSR_nzcv, fpscr
     vneg.f64 d16, d0
     vmovmi.f64 d0, d16
-.l700_2:
+.l717_2:
     vpop {d8}
     pop {r11, pc}
-.l700_3:
+.l717_3:
     vmov.f64 d0, d8
-    b .l700_2
+    b .l717_2
 
 j1.soft:
     push {r11, lr}
@@ -35085,16 +35373,16 @@ j1.soft:
     vmov d16, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l701_0
+    bpl .l718_0
     mov r2, #1044381696
     vmov d17, r3, r2
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l701_1
+    bpl .l718_1
     vmov.f64 d16, #5.000000e-01
     vmul.f64 d8, d8, d16
-    b .l701_2
-.l701_0:
+    b .l718_2
+.l718_0:
     vcmp.f64 d8, d8
     vmrs APSR_nzcv, fpscr
     lsrvc r0, r2, #31
@@ -35103,8 +35391,8 @@ j1.soft:
     movvc r0, #0
     vpopvc {d8}
     popvc {r11, pc}
-    b .l701_2
-.l701_1:
+    b .l718_2
+.l718_1:
     mov r2, #1
     bl __lasm_bessel
     vcmp.f64 d8, #0
@@ -35114,7 +35402,7 @@ j1.soft:
     vmov d17, r0, r1
     vmovmi.f64 d16, d17
     vmov.f64 d8, d16
-.l701_2:
+.l718_2:
     vmov r0, r1, d8
     vpop {d8}
     pop {r11, pc}
@@ -35144,19 +35432,19 @@ y0:
     mov r1, #0
     movwlo r1, #1
     orrs r0, r1, r0
-    beq .l702_0
+    beq .l719_0
     mov r0, #0
     mov r1, #1
     pop {r11, lr}
     b __lasm_bessel
-.l702_0:
+.l719_0:
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
     movweq r0, #0
     movteq r0, #65520
     vmoveq d0, r12, r0
     popeq {r11, pc}
-.l702_1:
+.l719_1:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
@@ -35165,7 +35453,7 @@ y0:
     vmrs APSR_nzcv, fpscr
     vmoveq d0, r0, r0
     popeq {r11, pc}
-.l702_2:
+.l719_2:
     vcmp.f64 d0, #0
     movw r1, #0
     movt r1, #32760
@@ -35199,37 +35487,37 @@ y0.soft:
     movwlo r2, #1
     mov r12, #0
     orrs r2, r2, lr
-    beq .l703_0
+    beq .l720_0
     mov r2, #0
     mov r3, #1
     pop {r4, r5, r11, lr}
     b __lasm_bessel
-.l703_0:
+.l720_0:
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    bne .l703_1
+    bne .l720_1
     movw r0, #0
     movt r0, #65520
     vmov d16, r12, r0
-    b .l703_2
-.l703_1:
+    b .l720_2
+.l720_1:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bne .l703_3
+    bne .l720_3
     vmov d16, r0, r0
-    b .l703_2
-.l703_3:
+    b .l720_2
+.l720_3:
     vcmp.f64 d16, #0
     movw r1, #0
     movt r1, #32760
     vmrs APSR_nzcv, fpscr
     vmov d17, r0, r1
     vmovmi.f64 d16, d17
-.l703_2:
+.l720_2:
     vmov r0, r1, d16
     pop {r4, r5, r11, pc}
 
@@ -35258,13 +35546,13 @@ y1:
     mov r1, #0
     movwlo r1, #1
     orrs r0, r1, r0
-    beq .l704_0
+    beq .l721_0
     movw r0, #0
     movt r0, #15504
     vmov d16, r12, r0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l704_1
+    bpl .l721_1
     movw r0, #8699
     movw r1, #11544
     movt r0, #16377
@@ -35274,14 +35562,14 @@ y1:
     vmul.f64 d16, d0, d16
     vdiv.f64 d0, d17, d16
     pop {r11, pc}
-.l704_0:
+.l721_0:
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
     movweq r0, #0
     movteq r0, #65520
     vmoveq d0, r12, r0
     popeq {r11, pc}
-.l704_2:
+.l721_2:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
@@ -35290,7 +35578,7 @@ y1:
     vmrs APSR_nzcv, fpscr
     vmoveq d0, r0, r0
     popeq {r11, pc}
-.l704_3:
+.l721_3:
     vcmp.f64 d0, #0
     movw r1, #0
     movt r1, #32760
@@ -35298,7 +35586,7 @@ y1:
     vmov d16, r0, r1
     vmovmi.f64 d0, d16
     pop {r11, pc}
-.l704_1:
+.l721_1:
     mov r0, #1
     mov r1, #1
     pop {r11, lr}
@@ -35329,13 +35617,13 @@ y1.soft:
     movwlo r2, #1
     mov r12, #0
     orrs r2, r2, lr
-    beq .l705_0
+    beq .l722_0
     movw r2, #0
     movt r2, #15504
     vmov d17, r12, r2
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l705_1
+    bpl .l722_1
     movw r0, #8699
     movw r1, #11544
     movt r0, #16377
@@ -35344,38 +35632,38 @@ y1.soft:
     vmul.f64 d16, d16, d17
     vmov.f64 d17, #-1.000000e+00
     vdiv.f64 d16, d17, d16
-    b .l705_2
-.l705_0:
+    b .l722_2
+.l722_0:
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    bne .l705_3
+    bne .l722_3
     movw r0, #0
     movt r0, #65520
     vmov d16, r12, r0
-    b .l705_2
-.l705_1:
+    b .l722_2
+.l722_1:
     mov r2, #1
     mov r3, #1
     pop {r4, r5, r11, lr}
     b __lasm_bessel
-.l705_3:
+.l722_3:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bne .l705_4
+    bne .l722_4
     vmov d16, r0, r0
-    b .l705_2
-.l705_4:
+    b .l722_2
+.l722_4:
     vcmp.f64 d16, #0
     movw r1, #0
     movt r1, #32760
     vmrs APSR_nzcv, fpscr
     vmov d17, r0, r1
     vmovmi.f64 d16, d17
-.l705_2:
+.l722_2:
     vmov r0, r1, d16
     pop {r4, r5, r11, pc}
 
@@ -35385,21 +35673,21 @@ jn:
     vcmp.f64 d0, d0
     vmov.f64 d16, d0
     vmrs APSR_nzcv, fpscr
-    bvs .l706_0
+    bvs .l723_0
     vneg.f64 d17, d16
     cmp r0, #0
     mov r4, r0
     rsbmi r4, r0, #0
     vselge.f64 d8, d16, d17
     cmp r4, #1
-    bhi .l706_1
+    bhi .l723_1
     cmp r0, #0
-    beq .l706_2
+    beq .l723_2
     vmov.f64 d0, d8
     vpop {d8, d9, d10, d11, d12, d13, d14}
     pop {r4, r5, r6, lr}
     b j1
-.l706_1:
+.l723_1:
     vmov r0, r1, d16
     bic r1, r1, #-2147483648
     orrs r2, r0, r1
@@ -35409,7 +35697,7 @@ jn:
     orrs r0, r0, r1
     movwne r0, #1
     tst r2, r0
-    bne .l706_3
+    bne .l723_3
     vmov r0, r1, d8
     mov r2, #0
     mov r0, #0
@@ -35419,14 +35707,14 @@ jn:
     bfi r2, r1, #31, #1
     vmov d17, r0, r2
     vseleq.f64 d16, d16, d17
-    b .l706_0
-.l706_3:
+    b .l723_0
+.l723_3:
     vmov s0, r4
     vabs.f64 d9, d16
     vcvt.f64.s32 d16, s0
     vcmp.f64 d9, d16
     vmrs APSR_nzcv, fpscr
-    bge .l706_4
+    bge .l723_4
     movw r0, #0
     mov r6, #0
     movt r0, #16452
@@ -35443,19 +35731,19 @@ jn:
     add r0, r4, r0
     add r1, r0, #60
     cmp r1, r4
-    blt .l706_5
+    blt .l723_5
     vmov.f64 d16, #1.000000e+00
     add r0, r0, #61
     vmov d12, r6, r6
-.l706_6:
+.l723_6:
     sub r0, r0, #1
     cmp r0, r4
     vmov s0, r0
     vcvt.f64.s32 d17, s0
     vnmls.f64 d12, d10, d17
     vdiv.f64 d12, d16, d12
-    bgt .l706_6
-.l706_5:
+    bgt .l723_6
+.l723_5:
     vmov.f64 d16, #1.000000e+00
     movw r1, #0
     movt r1, #53936
@@ -35469,7 +35757,7 @@ jn:
     vmov.f64 d20, d12
     vmov d17, r6, r5
     vmov d19, r6, r1
-.l706_7:
+.l723_7:
     sub r1, r0, #2
     vadd.f64 d23, d11, d16
     mov r2, #0
@@ -35493,7 +35781,7 @@ jn:
     vmov.f64 d20, d14
     vseleq.f64 d11, d11, d23
     cmp r0, #2
-    bgt .l706_7
+    bgt .l723_7
     vmov.f64 d0, d9
     mov r0, #0
     mov r1, #0
@@ -35504,11 +35792,11 @@ jn:
     vmov d16, r6, r0
     vcmp.f64 d9, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l706_8
+    bpl .l723_8
     vmov.f64 d16, #5.000000e-01
     vmul.f64 d0, d9, d16
-    b .l706_9
-.l706_2:
+    b .l723_9
+.l723_2:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
@@ -35516,12 +35804,12 @@ jn:
     vmov d17, r0, r1
     vcmp.f64 d0, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l706_10
+    bpl .l723_10
     mov r1, #0
     vpop {d8, d9, d10, d11, d12, d13, d14}
     pop {r4, r5, r6, lr}
     b __lasm_bessel
-.l706_4:
+.l723_4:
     vmov.f64 d0, d9
     mov r0, #0
     mov r1, #0
@@ -35533,7 +35821,7 @@ jn:
     bl __lasm_bessel
     sub r0, r4, #1
     mov r1, #2
-.l706_11:
+.l723_11:
     vmov.f64 d16, d0
     subs r0, r0, #1
     vmov s0, r1
@@ -35543,30 +35831,30 @@ jn:
     vmov.f64 d0, d10
     vnmls.f64 d0, d16, d17
     vmov.f64 d10, d16
-    bne .l706_11
-.l706_12:
+    bne .l723_11
+.l723_12:
     vneg.f64 d16, d0
     tst r4, #1
     vcmp.f64 d8, #0
     vseleq.f64 d16, d0, d16
     vmrs APSR_nzcv, fpscr
     vmovpl.f64 d16, d0
-    b .l706_0
-.l706_10:
+    b .l723_0
+.l723_10:
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
     vmov d17, r0, r0
     vselvs.f64 d16, d16, d17
-.l706_0:
+.l723_0:
     vmov.f64 d0, d16
     vpop {d8, d9, d10, d11, d12, d13, d14}
     pop {r4, r5, r6, pc}
-.l706_8:
+.l723_8:
     vmov.f64 d0, d9
     mov r0, #1
     mov r1, #0
     bl __lasm_bessel
-.l706_9:
+.l723_9:
     vdiv.f64 d16, d0, d14
     vdiv.f64 d17, d10, d13
     vabs.f64 d18, d0
@@ -35577,23 +35865,23 @@ jn:
     vselge.f64 d16, d17, d16
     vmrs APSR_nzcv, fpscr
     vmul.f64 d0, d12, d16
-    ble .l706_12
+    ble .l723_12
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    beq .l706_12
+    beq .l723_12
     vmov.f64 d17, #-1.000000e+00
     mov r0, #0
     vmov d16, r0, r5
-.l706_13:
+.l723_13:
     vadd.f64 d11, d11, d17
     vmul.f64 d0, d0, d16
     vcmp.f64 d11, #0
     vmrs APSR_nzcv, fpscr
-    ble .l706_12
+    ble .l723_12
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l706_13
-    b .l706_12
+    bne .l723_13
+    b .l723_12
 
 jn.soft:
     push {r4, r5, r6, r7, r8, lr}
@@ -35601,21 +35889,21 @@ jn.soft:
     vmov d16, r2, r3
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l707_0
+    bvs .l724_0
     vneg.f64 d17, d16
     cmp r0, #0
     mov r6, r0
     rsbmi r6, r0, #0
     vselge.f64 d8, d16, d17
     cmp r6, #1
-    bhi .l707_1
+    bhi .l724_1
     cmp r0, #0
-    beq .l707_2
+    beq .l724_2
     vmov r0, r1, d8
     vpop {d8, d9, d10, d11, d12, d13, d14}
     pop {r4, r5, r6, r7, r8, lr}
     b j1
-.l707_1:
+.l724_1:
     bic r0, r3, #-2147483648
     orrs r1, r2, r0
     eor r0, r0, #267386880
@@ -35624,7 +35912,7 @@ jn.soft:
     orrs r0, r2, r0
     movwne r0, #1
     tst r1, r0
-    bne .l707_3
+    bne .l724_3
     vmov r0, r1, d8
     mov r2, #0
     mov r0, #0
@@ -35634,14 +35922,14 @@ jn.soft:
     bfi r2, r1, #31, #1
     vmov d17, r0, r2
     vseleq.f64 d16, d16, d17
-    b .l707_0
-.l707_3:
+    b .l724_0
+.l724_3:
     vmov s0, r6
     vabs.f64 d9, d16
     vcvt.f64.s32 d16, s0
     vcmp.f64 d9, d16
     vmrs APSR_nzcv, fpscr
-    bge .l707_4
+    bge .l724_4
     movw r0, #0
     mov r4, #0
     movt r0, #16452
@@ -35660,19 +35948,19 @@ jn.soft:
     add r0, r6, r0
     add r1, r0, #60
     cmp r1, r6
-    blt .l707_5
+    blt .l724_5
     vmov.f64 d16, #1.000000e+00
     add r0, r0, #61
     vmov d11, r4, r4
-.l707_6:
+.l724_6:
     sub r0, r0, #1
     cmp r0, r6
     vmov s0, r0
     vcvt.f64.s32 d17, s0
     vnmls.f64 d11, d12, d17
     vdiv.f64 d11, d16, d11
-    bgt .l707_6
-.l707_5:
+    bgt .l724_6
+.l724_5:
     vmov.f64 d16, #1.000000e+00
     movw r1, #0
     movt r1, #53936
@@ -35686,7 +35974,7 @@ jn.soft:
     vmov.f64 d20, d11
     vmov d17, r4, r8
     vmov d19, r4, r1
-.l707_7:
+.l724_7:
     sub r1, r0, #2
     vadd.f64 d23, d10, d16
     mov r2, #0
@@ -35710,7 +35998,7 @@ jn.soft:
     vmov.f64 d20, d14
     vseleq.f64 d10, d10, d23
     cmp r0, #2
-    bgt .l707_7
+    bgt .l724_7
     vmov r5, r4, d9
     mov r2, #0
     mov r3, #0
@@ -35723,11 +36011,11 @@ jn.soft:
     vmov d16, r7, r2
     vcmp.f64 d9, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l707_8
+    bpl .l724_8
     vmov.f64 d16, #5.000000e-01
     vmul.f64 d16, d9, d16
-    b .l707_9
-.l707_2:
+    b .l724_9
+.l724_2:
     movw r1, #0
     mov r0, #0
     movt r1, #32752
@@ -35735,14 +36023,14 @@ jn.soft:
     vmov d18, r0, r1
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l707_10
+    bpl .l724_10
     vmov r0, r1, d17
     mov r2, #0
     mov r3, #0
     vpop {d8, d9, d10, d11, d12, d13, d14}
     pop {r4, r5, r6, r7, r8, lr}
     b __lasm_bessel
-.l707_4:
+.l724_4:
     vmov r4, r5, d9
     mov r2, #0
     mov r3, #0
@@ -35760,7 +36048,7 @@ jn.soft:
     sub r2, r6, #1
     vmov d16, r8, r7
     mov r0, #2
-.l707_11:
+.l724_11:
     vmov s0, r0
     add r0, r0, #2
     subs r2, r2, #1
@@ -35770,32 +36058,32 @@ jn.soft:
     vmov.f64 d17, d16
     vnmls.f64 d17, d18, d19
     vmov.f64 d16, d18
-    bne .l707_11
-.l707_12:
+    bne .l724_11
+.l724_12:
     vneg.f64 d16, d17
     tst r6, #1
     vcmp.f64 d8, #0
     vseleq.f64 d16, d17, d16
     vmrs APSR_nzcv, fpscr
     vmovpl.f64 d16, d17
-    b .l707_0
-.l707_10:
+    b .l724_0
+.l724_10:
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
     vmov d17, r0, r0
     vselvs.f64 d16, d16, d17
-.l707_0:
+.l724_0:
     vmov r0, r1, d16
     vpop {d8, d9, d10, d11, d12, d13, d14}
     pop {r4, r5, r6, r7, r8, pc}
-.l707_8:
+.l724_8:
     mov r0, r5
     mov r1, r4
     mov r2, #1
     mov r3, #0
     bl __lasm_bessel
     vmov d16, r0, r1
-.l707_9:
+.l724_9:
     vdiv.f64 d17, d16, d14
     vdiv.f64 d18, d12, d13
     vabs.f64 d16, d16
@@ -35806,23 +36094,23 @@ jn.soft:
     vselge.f64 d16, d18, d17
     vmrs APSR_nzcv, fpscr
     vmul.f64 d17, d11, d16
-    ble .l707_12
+    ble .l724_12
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    beq .l707_12
+    beq .l724_12
     vmov.f64 d18, #-1.000000e+00
     mov r0, #0
     vmov d16, r0, r8
-.l707_13:
+.l724_13:
     vadd.f64 d10, d10, d18
     vmul.f64 d17, d17, d16
     vcmp.f64 d10, #0
     vmrs APSR_nzcv, fpscr
-    ble .l707_12
+    ble .l724_12
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
-    bne .l707_13
-    b .l707_12
+    bne .l724_13
+    b .l724_12
 
 yn:
     push {r4, r5, r6, lr}
@@ -35856,67 +36144,67 @@ yn:
     rsbmi r6, r4, #0
     and r5, r4, #-2147483647
     cmp r0, #0
-    beq .l708_0
+    beq .l725_0
     vmov.f64 d0, d8
     bl y0
     vmov.f64 d9, d0
     vmov.f64 d0, d8
     bl y1
     cmp r4, #0
-    beq .l708_1
+    beq .l725_1
     cmp r6, #2
-    blo .l708_2
+    blo .l725_2
     movw r0, #0
     mov r1, #0
     movt r0, #65520
     vmov d16, r1, r0
     vcmp.f64 d0, d16
     vmrs APSR_nzcv, fpscr
-    ble .l708_2
+    ble .l725_2
     mov r0, #2
     mov r1, #2
-.l708_3:
+.l725_3:
     vmov.f64 d17, d0
     cmp r1, r6
     vmov s0, r0
     vcvt.f64.s32 d18, s0
     vdiv.f64 d18, d18, d8
     vnmls.f64 d9, d17, d18
-    bhs .l708_4
+    bhs .l725_4
     vcmp.f64 d9, d16
     add r0, r0, #2
     add r1, r1, #1
     vmov.f64 d0, d9
     vmov.f64 d9, d17
     vmrs APSR_nzcv, fpscr
-    bgt .l708_3
-    b .l708_2
-.l708_0:
+    bgt .l725_3
+    b .l725_2
+.l725_0:
     vcmp.f64 d8, #0
     mov r0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l708_5
+    bne .l725_5
     movw r1, #0
     movt r1, #65520
     vmov d16, r0, r1
-    b .l708_6
-.l708_5:
+    b .l725_6
+.l725_5:
     movw r1, #0
     movt r1, #32752
     vmov d16, r0, r1
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bne .l708_7
+    bne .l725_7
     vmov d16, r0, r0
-    b .l708_6
-.l708_4:
+    b .l725_6
+.l725_4:
     vmov.f64 d0, d9
-.l708_2:
+.l725_2:
     vneg.f64 d16, d0
     cmp r5, #-2147483647
     vseleq.f64 d9, d16, d0
-    b .l708_1
-.l708_7:
+    b .l725_1
+.l725_7:
     vcmp.f64 d8, #0
     movw r0, #0
     movt r0, #32760
@@ -35925,14 +36213,14 @@ yn:
     vmov d17, r1, r0
     vmov.f64 d16, d8
     vmovmi.f64 d16, d17
-.l708_6:
+.l725_6:
     vneg.f64 d17, d16
     cmp r5, #-2147483647
     vcmp.f64 d8, #0
     vseleq.f64 d17, d17, d16
     vmrs APSR_nzcv, fpscr
     vseleq.f64 d9, d17, d16
-.l708_1:
+.l725_1:
     vmov.f64 d0, d9
     vpop {d8, d9}
     pop {r4, r5, r6, pc}
@@ -35970,7 +36258,7 @@ yn.soft:
     vmov d8, r6, r5
     and r8, r7, #-2147483647
     cmp r0, #0
-    beq .l709_0
+    beq .l726_0
     mov r0, r6
     mov r1, r5
     bl y0
@@ -35979,60 +36267,60 @@ yn.soft:
     mov r1, r5
     bl y1
     cmp r7, #0
-    beq .l709_1
+    beq .l726_1
     vmov d16, r0, r1
     cmp r4, #2
-    blo .l709_2
+    blo .l726_2
     movw r0, #0
     mov r1, #0
     movt r0, #65520
     vmov d17, r1, r0
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    ble .l709_2
+    ble .l726_2
     mov r0, #2
     mov r1, #2
-.l709_3:
+.l726_3:
     vmov s0, r0
     cmp r1, r4
     vmov.f64 d18, d16
     vcvt.f64.s32 d16, s0
     vdiv.f64 d16, d16, d8
     vnmls.f64 d9, d18, d16
-    bhs .l709_4
+    bhs .l726_4
     vcmp.f64 d9, d17
     add r0, r0, #2
     add r1, r1, #1
     vmov.f64 d16, d9
     vmov.f64 d9, d18
     vmrs APSR_nzcv, fpscr
-    bgt .l709_3
-    b .l709_2
-.l709_0:
+    bgt .l726_3
+    b .l726_2
+.l726_0:
     vcmp.f64 d8, #0
     mov r0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l709_5
+    bne .l726_5
     movw r1, #0
     movt r1, #65520
     vmov d16, r0, r1
-    b .l709_6
-.l709_5:
+    b .l726_6
+.l726_5:
     movw r1, #0
     movt r1, #32752
     vmov d16, r0, r1
     vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
-    bne .l709_7
+    bne .l726_7
     vmov d16, r0, r0
-    b .l709_6
-.l709_4:
+    b .l726_6
+.l726_4:
     vmov.f64 d16, d9
-.l709_2:
+.l726_2:
     vneg.f64 d17, d16
     cmp r8, #-2147483647
-    b .l709_8
-.l709_7:
+    b .l726_8
+.l726_7:
     vcmp.f64 d8, #0
     movw r0, #0
     movt r0, #32760
@@ -36041,15 +36329,15 @@ yn.soft:
     vmov d17, r1, r0
     vmov.f64 d16, d8
     vmovmi.f64 d16, d17
-.l709_6:
+.l726_6:
     vneg.f64 d17, d16
     cmp r8, #-2147483647
     vcmp.f64 d8, #0
     vseleq.f64 d17, d17, d16
     vmrs APSR_nzcv, fpscr
-.l709_8:
+.l726_8:
     vseleq.f64 d9, d17, d16
-.l709_1:
+.l726_1:
     vmov r0, r1, d9
     vpop {d8, d9}
     pop {r4, r5, r6, r7, r8, pc}
@@ -36182,13 +36470,13 @@ logf:
     mov r1, #0
     movwgt r1, #1
     tst r2, r1
-    beq .l722_0
+    beq .l739_0
     push {r11, lr}
     vmov d1, r0, r0
     bl __lasm_log
     pop {r11, lr}
-    b .l722_1
-.l722_0:
+    b .l739_1
+.l739_0:
     vcmp.f32 s2, #0
     movw r1, #0
     vmrs APSR_nzcv, fpscr
@@ -36199,7 +36487,7 @@ logf:
     vmovmi.f64 d0, d16
     vmov d16, r0, r1
     vseleq.f64 d0, d16, d0
-.l722_1:
+.l739_1:
     vcvt.f32.f64 s0, d0
     bx lr
 
@@ -36587,20 +36875,20 @@ j0f:
     vabs.f64 d16, d17
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l764_0
+    bpl .l781_0
     push {r11, lr}
     vmov.f64 d0, d16
     mov r0, #0
     mov r1, #0
     bl __lasm_bessel
     pop {r11, lr}
-    b .l764_1
-.l764_0:
+    b .l781_1
+.l781_0:
     vcmp.f32 s0, s0
     vmrs APSR_nzcv, fpscr
     vmov d16, r0, r0
     vselvs.f64 d0, d17, d16
-.l764_1:
+.l781_1:
     vcvt.f32.f64 s0, d0
     bx lr
 
@@ -36614,7 +36902,7 @@ j0f.soft:
     vabs.f64 d17, d16
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l765_0
+    bpl .l782_0
     push {r11, lr}
     vmov r0, r1, d17
     mov r2, #0
@@ -36622,13 +36910,13 @@ j0f.soft:
     bl __lasm_bessel
     vmov d16, r0, r1
     pop {r11, lr}
-    b .l765_1
-.l765_0:
+    b .l782_1
+.l782_0:
     vcmp.f32 s0, s0
     vmrs APSR_nzcv, fpscr
     vmov d17, r0, r0
     vselvs.f64 d16, d16, d17
-.l765_1:
+.l782_1:
     vcvt.f32.f64 s0, d16
     vmov r0, s0
     bx lr
@@ -36937,11 +37225,11 @@ logl:
     mov r1, #0
     movwlo r1, #1
     orrs r0, r1, r0
-    beq .l807_0
+    beq .l824_0
     vmov d1, r12, r12
     bl __lasm_log
     pop {r11, pc}
-.l807_0:
+.l824_0:
     vcmp.f64 d0, #0
     movw r0, #0
     movt r0, #32760
@@ -36984,14 +37272,14 @@ logbl:
     movteq r1, #65520
     vmoveq d0, r0, r1
     bxeq lr
-.l814_0:
+.l831_0:
     movw r1, #0
     vabs.f64 d16, d0
     movt r1, #32752
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l814_1
+    bpl .l831_1
     movw r0, #0
     mov r1, #0
     movt r0, #17232
@@ -37015,7 +37303,7 @@ logbl:
     vmov s0, r0
     vcvt.f64.s32 d0, s0
     bx lr
-.l814_1:
+.l831_1:
     vmul.f64 d0, d0, d0
     bx lr
 
@@ -37024,19 +37312,19 @@ logbl.soft:
     mov r0, #0
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    bne .l815_0
+    bne .l832_0
     movw r1, #0
     movt r1, #65520
     vmov d16, r0, r1
-    b .l815_1
-.l815_0:
+    b .l832_1
+.l832_0:
     movw r1, #0
     vabs.f64 d17, d16
     movt r1, #32752
     vmov d18, r0, r1
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l815_2
+    bpl .l832_2
     movw r0, #0
     mov r1, #0
     movt r0, #17232
@@ -37059,10 +37347,10 @@ logbl.soft:
     add r0, r1, r0
     vmov s0, r0
     vcvt.f64.s32 d16, s0
-    b .l815_1
-.l815_2:
+    b .l832_1
+.l832_2:
     vmul.f64 d16, d16, d16
-.l815_1:
+.l832_1:
     vmov r0, r1, d16
     bx lr
 
@@ -37081,7 +37369,7 @@ roundl:
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l818_0:
+.l835_0:
     vmov.f64 d16, #1.000000e+00
     vmov r12, r3, d16
     vrintz.f64 d16, d0
@@ -37115,7 +37403,7 @@ roundl.soft:
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l819_0:
+.l836_0:
     vmov.f64 d17, #1.000000e+00
     mov r2, #-2147483648
     vmov r0, r3, d17
@@ -37215,17 +37503,17 @@ hypotl:
 nextafterl:
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bvs .l837_0
+    bvs .l854_0
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bne .l837_1
-.l837_2:
+    bne .l854_1
+.l854_2:
     vmov.f64 d0, d1
     bx lr
-.l837_1:
+.l854_1:
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l837_3
+    bne .l854_3
     vmov r0, r1, d1
     lsr r0, r1, #31
     mov r1, #0
@@ -37233,7 +37521,7 @@ nextafterl:
     mov r0, #1
     vmov d0, r0, r1
     bx lr
-.l837_3:
+.l854_3:
     vcmp.f64 d0, d1
     mov r2, #0
     mov r3, #0
@@ -37252,20 +37540,20 @@ nextafterl:
     adds r0, r2, r0
     adc r1, r3, r1
     vmov d1, r0, r1
-    b .l837_2
-.l837_0:
+    b .l854_2
+.l854_0:
     vadd.f64 d1, d0, d1
-    b .l837_2
+    b .l854_2
 
 nextafterl.soft:
     vmov d16, r2, r3
     vmov d17, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l838_0
+    bvs .l855_0
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    beq .l838_1
+    beq .l855_1
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
     lsreq r0, r3, #31
@@ -37273,7 +37561,7 @@ nextafterl.soft:
     bfieq r1, r0, #31, #1
     moveq r0, #1
     bxeq lr
-.l838_2:
+.l855_2:
     vcmp.f64 d17, d16
     mov r2, #0
     mov r3, #0
@@ -37291,12 +37579,12 @@ nextafterl.soft:
     adds r0, r2, r0
     adc r1, r3, r1
     vmov d16, r0, r1
-.l838_1:
+.l855_1:
     vmov r0, r1, d16
     bx lr
-.l838_0:
+.l855_0:
     vadd.f64 d16, d17, d16
-    b .l838_1
+    b .l855_1
 
 powl:
     b pow
@@ -37322,9 +37610,9 @@ ilogbl:
     vcmp.f64 d0, #0
     mov r0, #-2147483647
     vmrs APSR_nzcv, fpscr
-    bne .l842_0
+    bne .l859_0
     bx lr
-.l842_0:
+.l859_0:
     movw r0, #0
     mov r1, #0
     movt r0, #32752
@@ -37334,7 +37622,7 @@ ilogbl:
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l842_1:
+.l859_1:
     movw r0, #0
     movt r0, #17232
     vmov d17, r1, r0
@@ -37361,9 +37649,9 @@ ilogbl.soft:
     mov r0, #-2147483647
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    bne .l843_0
+    bne .l860_0
     bx lr
-.l843_0:
+.l860_0:
     movw r0, #0
     mov r1, #0
     movt r0, #32752
@@ -37373,7 +37661,7 @@ ilogbl.soft:
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l843_1:
+.l860_1:
     movw r0, #0
     movt r0, #17232
     vmov d18, r1, r0
@@ -37418,7 +37706,7 @@ lroundl:
     vmov d16, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l846_0
+    bpl .l863_0
     vmov.f64 d16, #1.000000e+00
     vmov r12, r3, d16
     vrintz.f64 d16, d0
@@ -37438,7 +37726,7 @@ lroundl:
     vmov r1, r2, d16
     bfi r2, r0, #31, #1
     vmov d0, r1, r2
-.l846_0:
+.l863_0:
     vcvt.s32.f64 s0, d0
     vmov r0, s0
     bx lr
@@ -37454,7 +37742,7 @@ lroundl.soft:
     vmov d18, r0, r3
     vcmp.f64 d18, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l847_0
+    bpl .l864_0
     vmov.f64 d17, #1.000000e+00
     mov r0, #-2147483648
     vmov r12, r3, d17
@@ -37473,7 +37761,7 @@ lroundl.soft:
     vmov r1, r2, d16
     bfi r2, r0, #31, #1
     vmov d16, r1, r2
-.l847_0:
+.l864_0:
     vcvt.s32.f64 s0, d16
     vmov r0, s0
     bx lr
@@ -37525,9 +37813,9 @@ frexpl:
     mov r1, #0
     str r1, [r0]
     vmrs APSR_nzcv, fpscr
-    bne .l855_0
+    bne .l872_0
     bx lr
-.l855_0:
+.l872_0:
     movw r2, #0
     vabs.f64 d16, d0
     movt r2, #32752
@@ -37535,7 +37823,7 @@ frexpl:
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
     bxpl lr
-.l855_1:
+.l872_1:
     movw r1, #0
     mov r2, #0
     movt r1, #17232
@@ -37568,14 +37856,14 @@ frexpl.soft:
     vcmp.f64 d16, #0
     str r3, [r2]
     vmrs APSR_nzcv, fpscr
-    beq .l856_0
+    beq .l873_0
     movw r0, #0
     vabs.f64 d17, d16
     movt r0, #32752
     vmov d18, r3, r0
     vcmp.f64 d17, d18
     vmrs APSR_nzcv, fpscr
-    bpl .l856_0
+    bpl .l873_0
     movw r0, #0
     mov r1, #0
     movt r0, #17232
@@ -37600,7 +37888,7 @@ frexpl.soft:
     bfi r1, r3, #20, #11
     str r0, [r2]
     vmov d16, r12, r1
-.l856_0:
+.l873_0:
     vmov r0, r1, d16
     bx lr
 
@@ -37618,13 +37906,13 @@ modfl:
     vmrs APSR_nzcv, fpscr
     vstr d17, [r0]
     bxvs lr
-.l857_0:
+.l874_0:
     movw r0, #0
     movt r0, #32752
     vmov d18, r1, r0
     vcmp.f64 d16, d18
     vmrs APSR_nzcv, fpscr
-    bne .l857_1
+    bne .l874_1
     vmov r0, r1, d0
     mov r2, #0
     lsr r0, r1, #31
@@ -37632,7 +37920,7 @@ modfl:
     bfi r2, r0, #31, #1
     vmov d0, r1, r2
     bx lr
-.l857_1:
+.l874_1:
     vsub.f64 d16, d0, d17
     vmov r0, r1, d0
     vmov r0, r2, d16
@@ -37658,7 +37946,7 @@ modfl.soft:
     vmrs APSR_nzcv, fpscr
     vstr d18, [r2]
     bxvs lr
-.l858_0:
+.l875_0:
     movw r0, #0
     movt r0, #32752
     vmov d19, r3, r0
@@ -37669,7 +37957,7 @@ modfl.soft:
     bfieq r1, r0, #31, #1
     moveq r0, #0
     bxeq lr
-.l858_1:
+.l875_1:
     vsub.f64 d16, d16, d18
     lsr r1, r1, #31
     vmov r0, r2, d16
@@ -37685,11 +37973,11 @@ j0l:
     vmov d17, r0, r1
     vcmp.f64 d16, d17
     vmrs APSR_nzcv, fpscr
-    bpl .l859_0
+    bpl .l876_0
     vmov.f64 d0, d16
     mov r1, #0
     b __lasm_bessel
-.l859_0:
+.l876_0:
     vcmp.f64 d0, d0
     vmrs APSR_nzcv, fpscr
     vmov d16, r0, r0
@@ -37706,11 +37994,11 @@ j0l.soft:
     vmov d17, r0, r2
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bpl .l860_0
+    bpl .l877_0
     mov r1, r2
     mov r2, #0
     b __lasm_bessel
-.l860_0:
+.l877_0:
     vmov d16, r0, r1
     vmov d17, r3, r3
     vcmp.f64 d16, d16
@@ -37737,17 +38025,17 @@ ynl:
 nexttoward:
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bvs .l866_0
+    bvs .l883_0
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bne .l866_1
-.l866_2:
+    bne .l883_1
+.l883_2:
     vmov.f64 d0, d1
     bx lr
-.l866_1:
+.l883_1:
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l866_3
+    bne .l883_3
     vmov r0, r1, d1
     lsr r0, r1, #31
     mov r1, #0
@@ -37755,7 +38043,7 @@ nexttoward:
     mov r0, #1
     vmov d0, r0, r1
     bx lr
-.l866_3:
+.l883_3:
     vcmp.f64 d0, d1
     mov r2, #0
     mov r3, #0
@@ -37774,20 +38062,20 @@ nexttoward:
     adds r0, r2, r0
     adc r1, r3, r1
     vmov d1, r0, r1
-    b .l866_2
-.l866_0:
+    b .l883_2
+.l883_0:
     vadd.f64 d1, d0, d1
-    b .l866_2
+    b .l883_2
 
 nexttoward.soft:
     vmov d16, r2, r3
     vmov d17, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l867_0
+    bvs .l884_0
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    beq .l867_1
+    beq .l884_1
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
     lsreq r0, r3, #31
@@ -37795,7 +38083,7 @@ nexttoward.soft:
     bfieq r1, r0, #31, #1
     moveq r0, #1
     bxeq lr
-.l867_2:
+.l884_2:
     vcmp.f64 d17, d16
     mov r2, #0
     mov r3, #0
@@ -37813,27 +38101,27 @@ nexttoward.soft:
     adds r0, r2, r0
     adc r1, r3, r1
     vmov d16, r0, r1
-.l867_1:
+.l884_1:
     vmov r0, r1, d16
     bx lr
-.l867_0:
+.l884_0:
     vadd.f64 d16, d17, d16
-    b .l867_1
+    b .l884_1
 
 nexttowardl:
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bvs .l868_0
+    bvs .l885_0
     vcmp.f64 d0, d1
     vmrs APSR_nzcv, fpscr
-    bne .l868_1
-.l868_2:
+    bne .l885_1
+.l885_2:
     vmov.f64 d0, d1
     bx lr
-.l868_1:
+.l885_1:
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    bne .l868_3
+    bne .l885_3
     vmov r0, r1, d1
     lsr r0, r1, #31
     mov r1, #0
@@ -37841,7 +38129,7 @@ nexttowardl:
     mov r0, #1
     vmov d0, r0, r1
     bx lr
-.l868_3:
+.l885_3:
     vcmp.f64 d0, d1
     mov r2, #0
     mov r3, #0
@@ -37860,20 +38148,20 @@ nexttowardl:
     adds r0, r2, r0
     adc r1, r3, r1
     vmov d1, r0, r1
-    b .l868_2
-.l868_0:
+    b .l885_2
+.l885_0:
     vadd.f64 d1, d0, d1
-    b .l868_2
+    b .l885_2
 
 nexttowardl.soft:
     vmov d16, r2, r3
     vmov d17, r0, r1
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l869_0
+    bvs .l886_0
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    beq .l869_1
+    beq .l886_1
     vcmp.f64 d17, #0
     vmrs APSR_nzcv, fpscr
     lsreq r0, r3, #31
@@ -37881,7 +38169,7 @@ nexttowardl.soft:
     bfieq r1, r0, #31, #1
     moveq r0, #1
     bxeq lr
-.l869_2:
+.l886_2:
     vcmp.f64 d17, d16
     mov r2, #0
     mov r3, #0
@@ -37899,12 +38187,12 @@ nexttowardl.soft:
     adds r0, r2, r0
     adc r1, r3, r1
     vmov d16, r0, r1
-.l869_1:
+.l886_1:
     vmov r0, r1, d16
     bx lr
-.l869_0:
+.l886_0:
     vadd.f64 d16, d17, d16
-    b .l869_1
+    b .l886_1
 
 nexttowardf:
     vcmp.f32 s0, s0
@@ -37912,26 +38200,26 @@ nexttowardf:
     vcvt.f64.f32 d16, s0
     vcmpvc.f64 d1, d1
     vmrsvc APSR_nzcv, fpscr
-    bvc .l870_0
+    bvc .l887_0
     vadd.f64 d16, d16, d1
     vcvt.f32.f64 s2, d16
-    b .l870_1
-.l870_0:
+    b .l887_1
+.l887_0:
     vcmp.f64 d16, d1
     vmrs APSR_nzcv, fpscr
-    bne .l870_2
+    bne .l887_2
     vcvt.f32.f64 s2, d1
-    b .l870_1
-.l870_2:
+    b .l887_1
+.l887_2:
     vcmp.f64 d16, d1
-    movw r0, :lower16:.l870_3
-    movt r0, :upper16:.l870_3
+    movw r0, :lower16:.l887_3
+    movt r0, :upper16:.l887_3
     vmrs APSR_nzcv, fpscr
     addmi r0, r0, #4
     vldr s2, [r0]
     vcmp.f32 s2, s0
     vmrs APSR_nzcv, fpscr
-    beq .l870_1
+    beq .l887_1
     vcmp.f32 s0, #0
     vmrs APSR_nzcv, fpscr
     vmoveq r0, s2
@@ -37939,7 +38227,7 @@ nexttowardf:
     bfieq r0, r1, #0, #31
     vmoveq s0, r0
     bxeq lr
-.l870_4:
+.l887_4:
     vcmp.f32 s2, s0
     mov r1, #0
     vmrs APSR_nzcv, fpscr
@@ -37955,12 +38243,12 @@ nexttowardf:
     movwne r3, #1
     add r0, r3, r0
     vmov s2, r0
-.l870_1:
+.l887_1:
     vmov.f32 s0, s2
     bx lr
     .section .rodata
     .balign 4
-.l870_3:
+.l887_3:
     .long 0xff800000, 0x7f800000
     .balign 4
 
@@ -37972,35 +38260,35 @@ nexttowardf.soft:
     vcvt.f64.f32 d17, s0
     vcmpvc.f64 d16, d16
     vmrsvc APSR_nzcv, fpscr
-    bvc .l871_0
+    bvc .l888_0
     vadd.f64 d16, d17, d16
-    b .l871_1
-.l871_0:
+    b .l888_1
+.l888_0:
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bne .l871_2
-.l871_1:
+    bne .l888_2
+.l888_1:
     vcvt.f32.f64 s2, d16
-.l871_3:
+.l888_3:
     vmov r0, s2
     bx lr
-.l871_2:
+.l888_2:
     vcmp.f64 d17, d16
-    movw r1, :lower16:.l871_4
-    movt r1, :upper16:.l871_4
+    movw r1, :lower16:.l888_4
+    movt r1, :upper16:.l888_4
     vmrs APSR_nzcv, fpscr
     addmi r1, r1, #4
     vldr s2, [r1]
     vcmp.f32 s2, s0
     vmrs APSR_nzcv, fpscr
-    beq .l871_3
+    beq .l888_3
     vcmp.f32 s0, #0
     vmrs APSR_nzcv, fpscr
     vmoveq r0, s2
     moveq r1, #1
     bfieq r0, r1, #0, #31
     bxeq lr
-.l871_5:
+.l888_5:
     vcmp.f32 s2, s0
     mov r1, #0
     vmrs APSR_nzcv, fpscr
@@ -38015,10 +38303,10 @@ nexttowardf.soft:
     movwne r3, #1
     add r0, r3, r0
     vmov s2, r0
-    b .l871_3
+    b .l888_3
     .section .rodata
     .balign 4
-.l871_4:
+.l888_4:
     .long 0xff800000, 0x7f800000
     .balign 4
 
@@ -38242,7 +38530,7 @@ __muldc3:
     vadd.f64 d16, d18, d19
     vcmpvs.f64 d16, d16
     vmrsvs APSR_nzcv, fpscr
-    bvc .l884_0
+    bvc .l901_0
     push {r4, r5, r6, r7, r11, lr}
     vcmp.f64 d0, d0
     mov r1, #0
@@ -38255,19 +38543,19 @@ __muldc3:
     movwvs r0, #1
     and r1, r1, r0
     cmp r1, #1
-    bne .l884_1
+    bne .l901_1
     vsub.f64 d22, d1, d1
-    b .l884_2
-.l884_1:
+    b .l901_2
+.l901_1:
     vcmp.f64 d1, d1
     mov r7, #1
     vmrs APSR_nzcv, fpscr
-    bvs .l884_3
+    bvs .l901_3
     vsub.f64 d22, d1, d1
     vcmp.f64 d22, d22
     vmrs APSR_nzcv, fpscr
-    bvc .l884_3
-.l884_2:
+    bvc .l901_3
+.l901_2:
     vcmp.f64 d22, d22
     mov r4, #0
     mov r7, #0
@@ -38304,25 +38592,25 @@ __muldc3:
     bfi r6, r2, #31, #1
     vmov d1, r5, r6
     vselvs.f64 d2, d22, d2
-.l884_3:
+.l901_3:
     vsub.f64 d22, d2, d2
     vcmp.f64 d2, d2
     vmrs APSR_nzcv, fpscr
-    bvs .l884_4
+    bvs .l901_4
     vcmp.f64 d22, d22
     vmrs APSR_nzcv, fpscr
-    bvc .l884_4
+    bvc .l901_4
     vsub.f64 d23, d3, d3
-    b .l884_5
-.l884_4:
+    b .l901_5
+.l901_4:
     vcmp.f64 d3, d3
     vmrs APSR_nzcv, fpscr
-    bvs .l884_6
+    bvs .l901_6
     vsub.f64 d23, d3, d3
     vcmp.f64 d23, d23
     vmrs APSR_nzcv, fpscr
-    bvc .l884_6
-.l884_5:
+    bvc .l901_6
+.l901_5:
     vcmp.f64 d23, d23
     vmrs APSR_nzcv, fpscr
     vmov r0, r1, d2
@@ -38360,7 +38648,7 @@ __muldc3:
     bfi r4, r1, #31, #1
     vmov d2, r7, r4
     vselvs.f64 d0, d16, d0
-.l884_7:
+.l901_7:
     vmul.f64 d16, d3, d0
     movw r0, #0
     movt r0, #32752
@@ -38371,47 +38659,47 @@ __muldc3:
     vmov d18, r1, r0
     vmul.f64 d16, d16, d18
     vmul.f64 d17, d17, d18
-.l884_8:
+.l901_8:
     pop {r4, r5, r6, r7, r11, lr}
-.l884_0:
+.l901_0:
     vmov.f64 d0, d17
     vmov.f64 d1, d16
     bx lr
-.l884_6:
+.l901_6:
     cmp r7, #0
-    beq .l884_7
+    beq .l901_7
     vcmp.f64 d21, d21
     vmrs APSR_nzcv, fpscr
-    bvs .l884_9
+    bvs .l901_9
     vsub.f64 d21, d21, d21
     vcmp.f64 d21, d21
     vmrs APSR_nzcv, fpscr
-    bvs .l884_10
-.l884_9:
+    bvs .l901_10
+.l901_9:
     vcmp.f64 d20, d20
     vmrs APSR_nzcv, fpscr
-    bvs .l884_11
+    bvs .l901_11
     vsub.f64 d20, d20, d20
     vcmp.f64 d20, d20
     vmrs APSR_nzcv, fpscr
-    bvs .l884_10
-.l884_11:
+    bvs .l901_10
+.l901_11:
     vcmp.f64 d19, d19
     vmrs APSR_nzcv, fpscr
-    bvs .l884_12
+    bvs .l901_12
     vsub.f64 d19, d19, d19
     vcmp.f64 d19, d19
     vmrs APSR_nzcv, fpscr
-    bvs .l884_10
-.l884_12:
+    bvs .l901_10
+.l901_12:
     vcmp.f64 d18, d18
     vmrs APSR_nzcv, fpscr
-    bvs .l884_8
+    bvs .l901_8
     vsub.f64 d18, d18, d18
     vcmp.f64 d18, d18
     vmrs APSR_nzcv, fpscr
-    bvc .l884_8
-.l884_10:
+    bvc .l901_8
+.l901_10:
     vcmp.f64 d3, d3
     vmov r0, r1, d3
     vmrs APSR_nzcv, fpscr
@@ -38437,7 +38725,7 @@ __muldc3:
     vselvs.f64 d1, d16, d1
     vmrs APSR_nzcv, fpscr
     vselvs.f64 d0, d17, d0
-    b .l884_7
+    b .l901_7
 
 __muldc3.soft:
     push {r4, r5, r6, r7, r8, lr}
@@ -38455,7 +38743,7 @@ __muldc3.soft:
     vadd.f64 d20, d22, d23
     vcmpvs.f64 d20, d20
     vmrsvs APSR_nzcv, fpscr
-    bvc .l885_0
+    bvc .l902_0
     vcmp.f64 d19, d19
     mov r2, #0
     mov r1, #0
@@ -38467,19 +38755,19 @@ __muldc3.soft:
     movwvs r1, #1
     and r2, r2, r1
     cmp r2, #1
-    bne .l885_1
+    bne .l902_1
     vsub.f64 d26, d18, d18
-    b .l885_2
-.l885_1:
+    b .l902_2
+.l902_1:
     vcmp.f64 d18, d18
     mov r8, #1
     vmrs APSR_nzcv, fpscr
-    bvs .l885_3
+    bvs .l902_3
     vsub.f64 d26, d18, d18
     vcmp.f64 d26, d26
     vmrs APSR_nzcv, fpscr
-    bvc .l885_3
-.l885_2:
+    bvc .l902_3
+.l902_2:
     vcmp.f64 d26, d26
     mov r5, #0
     mov r8, #0
@@ -38515,25 +38803,25 @@ __muldc3.soft:
     bfi r7, r1, #31, #1
     vselvs.f64 d17, d18, d17
     vmov d18, r4, r7
-.l885_3:
+.l902_3:
     vsub.f64 d26, d17, d17
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
-    bvs .l885_4
+    bvs .l902_4
     vcmp.f64 d26, d26
     vmrs APSR_nzcv, fpscr
-    bvc .l885_4
+    bvc .l902_4
     vsub.f64 d27, d16, d16
-    b .l885_5
-.l885_4:
+    b .l902_5
+.l902_4:
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l885_6
+    bvs .l902_6
     vsub.f64 d27, d16, d16
     vcmp.f64 d27, d27
     vmrs APSR_nzcv, fpscr
-    bvc .l885_6
-.l885_5:
+    bvc .l902_6
+.l902_5:
     vcmp.f64 d27, d27
     mov r12, #0
     vmrs APSR_nzcv, fpscr
@@ -38571,7 +38859,7 @@ __muldc3.soft:
     bfi r1, r2, #31, #1
     vselvs.f64 d19, d17, d19
     vmov d17, r6, r1
-.l885_7:
+.l902_7:
     vmul.f64 d20, d16, d19
     movw r1, #0
     movt r1, #32752
@@ -38582,45 +38870,45 @@ __muldc3.soft:
     vmov d16, r2, r1
     vmul.f64 d20, d20, d16
     vmul.f64 d21, d19, d16
-.l885_0:
+.l902_0:
     vstr d21, [r0]
     vstr d20, [r0, #8]
     pop {r4, r5, r6, r7, r8, pc}
-.l885_6:
+.l902_6:
     cmp r8, #0
-    beq .l885_7
+    beq .l902_7
     vcmp.f64 d25, d25
     vmrs APSR_nzcv, fpscr
-    bvs .l885_8
+    bvs .l902_8
     vsub.f64 d25, d25, d25
     vcmp.f64 d25, d25
     vmrs APSR_nzcv, fpscr
-    bvs .l885_9
-.l885_8:
+    bvs .l902_9
+.l902_8:
     vcmp.f64 d24, d24
     vmrs APSR_nzcv, fpscr
-    bvs .l885_10
+    bvs .l902_10
     vsub.f64 d24, d24, d24
     vcmp.f64 d24, d24
     vmrs APSR_nzcv, fpscr
-    bvs .l885_9
-.l885_10:
+    bvs .l902_9
+.l902_10:
     vcmp.f64 d23, d23
     vmrs APSR_nzcv, fpscr
-    bvs .l885_11
+    bvs .l902_11
     vsub.f64 d23, d23, d23
     vcmp.f64 d23, d23
     vmrs APSR_nzcv, fpscr
-    bvs .l885_9
-.l885_11:
+    bvs .l902_9
+.l902_11:
     vcmp.f64 d22, d22
     vmrs APSR_nzcv, fpscr
-    bvs .l885_0
+    bvs .l902_0
     vsub.f64 d22, d22, d22
     vcmp.f64 d22, d22
     vmrs APSR_nzcv, fpscr
-    bvc .l885_0
-.l885_9:
+    bvc .l902_0
+.l902_9:
     vcmp.f64 d16, d16
     vmov r1, r2, d16
     vmrs APSR_nzcv, fpscr
@@ -38646,7 +38934,7 @@ __muldc3.soft:
     vselvs.f64 d18, d20, d18
     vmrs APSR_nzcv, fpscr
     vselvs.f64 d19, d21, d19
-    b .l885_7
+    b .l902_7
 
 __divdc3:
     push {r4, lr}
@@ -38686,16 +38974,16 @@ __divdc3:
     vcmp.f64 d0, #0
     vmovmi.f64 d15, d17
     vmrs APSR_nzcv, fpscr
-    beq .l886_0
-    bvs .l886_0
-    b .l886_1
-.l886_1:
+    beq .l903_0
+    bvs .l903_0
+    b .l903_1
+.l903_1:
     vsub.f64 d16, d0, d0
     vcmp.f64 d16, d16
     vmov.f64 d12, d10
     vmov.f64 d13, d11
     vmrs APSR_nzcv, fpscr
-    bvs .l886_0
+    bvs .l903_0
     add r0, sp, #4
     bl frexp
     ldr r0, [sp, #4]
@@ -38708,20 +38996,20 @@ __divdc3:
     vmov.f64 d0, d10
     bl scalbn
     vmov.f64 d12, d0
-.l886_0:
+.l903_0:
     vcmp.f64 d15, d14
     vmrs APSR_nzcv, fpscr
     vselgt.f64 d0, d15, d14
     vcmp.f64 d0, #0
     vmrs APSR_nzcv, fpscr
-    beq .l886_2
-    bvs .l886_2
-    b .l886_3
-.l886_3:
+    beq .l903_2
+    bvs .l903_2
+    b .l903_3
+.l903_3:
     vsub.f64 d16, d0, d0
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l886_2
+    bvs .l903_2
     mov r0, sp
     bl frexp
     ldr r0, [sp]
@@ -38734,19 +39022,19 @@ __divdc3:
     vmov.f64 d0, d8
     bl scalbn
     vmov.f64 d8, d0
-.l886_2:
+.l903_2:
     vmul.f64 d15, d13, d13
     vmla.f64 d15, d12, d12
     vcmp.f64 d15, #0
     vmrs APSR_nzcv, fpscr
-    beq .l886_4
+    beq .l903_4
     vsub.f64 d17, d9, d9
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
     vsub.f64 d16, d8, d8
     vcmpvc.f64 d16, d16
     vmrsvc APSR_nzcv, fpscr
-    bvc .l886_4
+    bvc .l903_4
     vmov r0, r1, d9
     mov r2, #0
     vcmp.f64 d17, d17
@@ -38765,7 +39053,7 @@ __divdc3:
     movvc r2, #0
     bfivc r2, r1, #31, #1
     vmovvc d8, r0, r2
-.l886_4:
+.l903_4:
     vmul.f64 d16, d13, d9
     ldr r0, [sp, #4]
     ldr r1, [sp]
@@ -38786,21 +39074,21 @@ __divdc3:
     vmov.f64 d1, d0
     vcmpvs.f64 d1, d1
     vmrsvs APSR_nzcv, fpscr
-    bvs .l886_5
-.l886_6:
+    bvs .l903_5
+.l903_6:
     vmov.f64 d0, d14
     add sp, sp, #8
     vpop {d8, d9, d10, d11, d12, d13, d14, d15}
     pop {r4, pc}
-.l886_5:
+.l903_5:
     vcmp.f64 d15, #0
     vmrs APSR_nzcv, fpscr
-    bne .l886_7
+    bne .l903_7
     vcmp.f64 d8, d8
     vmrs APSR_nzcv, fpscr
     vcmpvs.f64 d9, d9
     vmrsvs APSR_nzcv, fpscr
-    bvs .l886_7
+    bvs .l903_7
     vmov r0, r1, d13
     lsr r0, r1, #31
     movw r1, #0
@@ -38810,34 +39098,34 @@ __divdc3:
     vmov d16, r0, r1
     vmul.f64 d1, d16, d8
     vmul.f64 d14, d16, d9
-    b .l886_6
-.l886_7:
+    b .l903_6
+.l903_7:
     vsub.f64 d16, d9, d9
     vcmp.f64 d9, d9
     vmrs APSR_nzcv, fpscr
-    bvs .l886_8
+    bvs .l903_8
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvc .l886_8
+    bvc .l903_8
     vsub.f64 d17, d13, d13
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
-    bvc .l886_9
-    b .l886_10
-.l886_8:
+    bvc .l903_9
+    b .l903_10
+.l903_8:
     vsub.f64 d17, d13, d13
     vcmp.f64 d17, d8
     vmrs APSR_nzcv, fpscr
-    bvs .l886_10
+    bvs .l903_10
     vsub.f64 d18, d8, d8
     vcmp.f64 d18, d18
     vmrs APSR_nzcv, fpscr
-    bvc .l886_10
-.l886_9:
+    bvc .l903_10
+.l903_9:
     vsub.f64 d17, d12, d12
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
-    bvs .l886_11
+    bvs .l903_11
     vcmp.f64 d16, d16
     mov r12, #0
     vmrs APSR_nzcv, fpscr
@@ -38873,31 +39161,31 @@ __divdc3:
     vmov d16, r12, r0
     vmul.f64 d14, d18, d16
     vmul.f64 d1, d19, d16
-    b .l886_6
-.l886_11:
+    b .l903_6
+.l903_11:
     vsub.f64 d17, d13, d13
-.l886_10:
+.l903_10:
     vcmp.f64 d13, d13
     vmrs APSR_nzcv, fpscr
-    bvs .l886_12
+    bvs .l903_12
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
-    bvc .l886_12
+    bvc .l903_12
     vcmp.f64 d16, d16
-    b .l886_13
-.l886_12:
+    b .l903_13
+.l903_12:
     vsub.f64 d18, d12, d12
     vcmp.f64 d18, d18
     vmrs APSR_nzcv, fpscr
-    bvc .l886_6
+    bvc .l903_6
     vcmp.f64 d16, d12
-.l886_13:
+.l903_13:
     vmrs APSR_nzcv, fpscr
-    bvs .l886_6
+    bvs .l903_6
     vsub.f64 d16, d8, d8
     vcmp.f64 d16, d16
     vmrs APSR_nzcv, fpscr
-    bvs .l886_6
+    bvs .l903_6
     vcmp.f64 d17, d17
     mov r0, #0
     vmrs APSR_nzcv, fpscr
@@ -38930,7 +39218,7 @@ __divdc3:
     vmla.f64 d16, d8, d19
     vmul.f64 d1, d17, d18
     vmul.f64 d14, d16, d18
-    b .l886_6
+    b .l903_6
 
 __divdc3.soft:
     push {r4, r5, r6, r7, r11, lr}
@@ -38974,16 +39262,16 @@ __divdc3.soft:
     vcmp.f64 d16, #0
     vmovmi.f64 d15, d18
     vmrs APSR_nzcv, fpscr
-    beq .l887_0
-    bvs .l887_0
-    b .l887_1
-.l887_1:
+    beq .l904_0
+    bvs .l904_0
+    b .l904_1
+.l904_1:
     vsub.f64 d17, d16, d16
     vcmp.f64 d17, d17
     vmov.f64 d12, d10
     vmov.f64 d13, d11
     vmrs APSR_nzcv, fpscr
-    bvs .l887_0
+    bvs .l904_0
     vmov r0, r1, d16
     add r2, sp, #4
     bl frexp
@@ -38999,20 +39287,20 @@ __divdc3.soft:
     mov r1, r3
     bl scalbn
     vmov d12, r0, r1
-.l887_0:
+.l904_0:
     vcmp.f64 d14, d15
     vmrs APSR_nzcv, fpscr
     vselgt.f64 d16, d14, d15
     vcmp.f64 d16, #0
     vmrs APSR_nzcv, fpscr
-    beq .l887_2
-    bvs .l887_2
-    b .l887_3
-.l887_3:
+    beq .l904_2
+    bvs .l904_2
+    b .l904_3
+.l904_3:
     vsub.f64 d17, d16, d16
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
-    bvs .l887_2
+    bvs .l904_2
     vmov r0, r1, d16
     mov r2, sp
     bl frexp
@@ -39029,19 +39317,19 @@ __divdc3.soft:
     mov r1, r3
     bl scalbn
     vmov d8, r0, r1
-.l887_2:
+.l904_2:
     vmul.f64 d15, d13, d13
     vmla.f64 d15, d12, d12
     vcmp.f64 d15, #0
     vmrs APSR_nzcv, fpscr
-    beq .l887_4
+    beq .l904_4
     vsub.f64 d17, d9, d9
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
     vsub.f64 d16, d8, d8
     vcmpvc.f64 d16, d16
     vmrsvc APSR_nzcv, fpscr
-    bvc .l887_4
+    bvc .l904_4
     vmov r0, r1, d9
     mov r2, #0
     vcmp.f64 d17, d17
@@ -39060,7 +39348,7 @@ __divdc3.soft:
     movvc r2, #0
     bfivc r2, r1, #31, #1
     vmovvc d8, r0, r2
-.l887_4:
+.l904_4:
     vmul.f64 d16, d13, d9
     ldr r2, [sp, #4]
     ldr r3, [sp]
@@ -39085,22 +39373,22 @@ __divdc3.soft:
     vmov d16, r0, r1
     vcmpvs.f64 d16, d16
     vmrsvs APSR_nzcv, fpscr
-    bvs .l887_5
-.l887_6:
+    bvs .l904_5
+.l904_6:
     vstr d14, [r7]
     vstr d16, [r7, #8]
     add sp, sp, #8
     vpop {d8, d9, d10, d11, d12, d13, d14, d15}
     pop {r4, r5, r6, r7, r11, pc}
-.l887_5:
+.l904_5:
     vcmp.f64 d15, #0
     vmrs APSR_nzcv, fpscr
-    bne .l887_7
+    bne .l904_7
     vcmp.f64 d8, d8
     vmrs APSR_nzcv, fpscr
     vcmpvs.f64 d9, d9
     vmrsvs APSR_nzcv, fpscr
-    bvs .l887_7
+    bvs .l904_7
     vmov r0, r1, d13
     lsr r0, r1, #31
     movw r1, #0
@@ -39110,34 +39398,34 @@ __divdc3.soft:
     vmov d17, r0, r1
     vmul.f64 d16, d17, d8
     vmul.f64 d14, d17, d9
-    b .l887_6
-.l887_7:
+    b .l904_6
+.l904_7:
     vsub.f64 d17, d9, d9
     vcmp.f64 d9, d9
     vmrs APSR_nzcv, fpscr
-    bvs .l887_8
+    bvs .l904_8
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
-    bvc .l887_8
+    bvc .l904_8
     vsub.f64 d18, d13, d13
     vcmp.f64 d18, d18
     vmrs APSR_nzcv, fpscr
-    bvc .l887_9
-    b .l887_10
-.l887_8:
+    bvc .l904_9
+    b .l904_10
+.l904_8:
     vsub.f64 d18, d13, d13
     vcmp.f64 d18, d8
     vmrs APSR_nzcv, fpscr
-    bvs .l887_10
+    bvs .l904_10
     vsub.f64 d19, d8, d8
     vcmp.f64 d19, d19
     vmrs APSR_nzcv, fpscr
-    bvc .l887_10
-.l887_9:
+    bvc .l904_10
+.l904_9:
     vsub.f64 d18, d12, d12
     vcmp.f64 d18, d18
     vmrs APSR_nzcv, fpscr
-    bvs .l887_11
+    bvs .l904_11
     vcmp.f64 d17, d17
     mov r0, #0
     vmrs APSR_nzcv, fpscr
@@ -39173,31 +39461,31 @@ __divdc3.soft:
     vmov d16, r0, r1
     vmul.f64 d14, d18, d16
     vmul.f64 d16, d19, d16
-    b .l887_6
-.l887_11:
+    b .l904_6
+.l904_11:
     vsub.f64 d18, d13, d13
-.l887_10:
+.l904_10:
     vcmp.f64 d13, d13
     vmrs APSR_nzcv, fpscr
-    bvs .l887_12
+    bvs .l904_12
     vcmp.f64 d18, d18
     vmrs APSR_nzcv, fpscr
-    bvc .l887_12
+    bvc .l904_12
     vcmp.f64 d17, d17
-    b .l887_13
-.l887_12:
+    b .l904_13
+.l904_12:
     vsub.f64 d19, d12, d12
     vcmp.f64 d19, d19
     vmrs APSR_nzcv, fpscr
-    bvc .l887_6
+    bvc .l904_6
     vcmp.f64 d17, d12
-.l887_13:
+.l904_13:
     vmrs APSR_nzcv, fpscr
-    bvs .l887_6
+    bvs .l904_6
     vsub.f64 d17, d8, d8
     vcmp.f64 d17, d17
     vmrs APSR_nzcv, fpscr
-    bvs .l887_6
+    bvs .l904_6
     vcmp.f64 d18, d18
     mov r0, #0
     vmrs APSR_nzcv, fpscr
@@ -39230,7 +39518,7 @@ __divdc3.soft:
     vmla.f64 d20, d8, d19
     vmul.f64 d16, d18, d17
     vmul.f64 d14, d20, d17
-    b .l887_6
+    b .l904_6
 
 __mulsc3:
     vmul.f32 s12, s1, s3
@@ -39243,7 +39531,7 @@ __mulsc3:
     vmrs APSR_nzcv, fpscr
     vcmpvs.f32 s4, s4
     vmrsvs APSR_nzcv, fpscr
-    bvc .l888_0
+    bvc .l905_0
     push {r4, lr}
     vcmp.f32 s0, s0
     mov r1, #0
@@ -39256,19 +39544,19 @@ __mulsc3:
     movwvs r0, #1
     and r1, r1, r0
     cmp r1, #1
-    bne .l888_1
+    bne .l905_1
     vsub.f32 s5, s1, s1
-    b .l888_2
-.l888_1:
+    b .l905_2
+.l905_1:
     vcmp.f32 s1, s1
     mov r12, #1
     vmrs APSR_nzcv, fpscr
-    bvs .l888_3
+    bvs .l905_3
     vsub.f32 s5, s1, s1
     vcmp.f32 s5, s5
     vmrs APSR_nzcv, fpscr
-    bvc .l888_3
-.l888_2:
+    bvc .l905_3
+.l905_2:
     vcmp.f32 s5, s5
     mov r2, #0
     vmrs APSR_nzcv, fpscr
@@ -39305,25 +39593,25 @@ __mulsc3:
     bfi r4, lr, #31, #1
     vselvs.f32 s2, s1, s2
     vmov s1, r4
-.l888_3:
+.l905_3:
     vsub.f32 s5, s2, s2
     vcmp.f32 s2, s2
     vmrs APSR_nzcv, fpscr
-    bvs .l888_4
+    bvs .l905_4
     vcmp.f32 s5, s5
     vmrs APSR_nzcv, fpscr
-    bvc .l888_4
+    bvc .l905_4
     vsub.f32 s7, s3, s3
-    b .l888_5
-.l888_4:
+    b .l905_5
+.l905_4:
     vcmp.f32 s3, s3
     vmrs APSR_nzcv, fpscr
-    bvs .l888_6
+    bvs .l905_6
     vsub.f32 s7, s3, s3
     vcmp.f32 s7, s7
     vmrs APSR_nzcv, fpscr
-    bvc .l888_6
-.l888_5:
+    bvc .l905_6
+.l905_5:
     vcmp.f32 s7, s7
     mov r2, #0
     vmrs APSR_nzcv, fpscr
@@ -39361,7 +39649,7 @@ __mulsc3:
     bfi r0, r12, #31, #1
     vmov s2, r0
     vselvs.f32 s0, s4, s0
-.l888_7:
+.l905_7:
     vmul.f32 s4, s3, s0
     movw r0, #0
     movt r0, #32640
@@ -39371,47 +39659,47 @@ __mulsc3:
     vmov s2, r0
     vmul.f32 s4, s4, s2
     vmul.f32 s6, s0, s2
-.l888_8:
+.l905_8:
     pop {r4, lr}
-.l888_0:
+.l905_0:
     vmov.f32 s0, s6
     vmov.f32 s1, s4
     bx lr
-.l888_6:
+.l905_6:
     cmp r12, #0
-    beq .l888_7
+    beq .l905_7
     vcmp.f32 s14, s14
     vmrs APSR_nzcv, fpscr
-    bvs .l888_9
+    bvs .l905_9
     vsub.f32 s14, s14, s14
     vcmp.f32 s14, s14
     vmrs APSR_nzcv, fpscr
-    bvs .l888_10
-.l888_9:
+    bvs .l905_10
+.l905_9:
     vcmp.f32 s12, s12
     vmrs APSR_nzcv, fpscr
-    bvs .l888_11
+    bvs .l905_11
     vsub.f32 s12, s12, s12
     vcmp.f32 s12, s12
     vmrs APSR_nzcv, fpscr
-    bvs .l888_10
-.l888_11:
+    bvs .l905_10
+.l905_11:
     vcmp.f32 s10, s10
     vmrs APSR_nzcv, fpscr
-    bvs .l888_12
+    bvs .l905_12
     vsub.f32 s10, s10, s10
     vcmp.f32 s10, s10
     vmrs APSR_nzcv, fpscr
-    bvs .l888_10
-.l888_12:
+    bvs .l905_10
+.l905_12:
     vcmp.f32 s8, s8
     vmrs APSR_nzcv, fpscr
-    bvs .l888_8
+    bvs .l905_8
     vsub.f32 s8, s8, s8
     vcmp.f32 s8, s8
     vmrs APSR_nzcv, fpscr
-    bvc .l888_8
-.l888_10:
+    bvc .l905_8
+.l905_10:
     vmov r0, s3
     vcmp.f32 s3, s3
     vmrs APSR_nzcv, fpscr
@@ -39436,7 +39724,7 @@ __mulsc3:
     vselvs.f32 s1, s4, s1
     vmrs APSR_nzcv, fpscr
     vselvs.f32 s0, s6, s0
-    b .l888_7
+    b .l905_7
 
 __mulsc3.soft:
     push {r4, r5, r6, r7, r11, lr}
@@ -39454,7 +39742,7 @@ __mulsc3.soft:
     vmrs APSR_nzcv, fpscr
     vcmpvs.f32 s8, s8
     vmrsvs APSR_nzcv, fpscr
-    bvc .l889_0
+    bvc .l906_0
     vcmp.f32 s6, s6
     mov r4, #0
     vmrs APSR_nzcv, fpscr
@@ -39466,19 +39754,19 @@ __mulsc3.soft:
     movwvs r5, #1
     and r4, r4, r5
     cmp r4, #1
-    bne .l889_1
+    bne .l906_1
     vsub.f32 s5, s4, s4
-    b .l889_2
-.l889_1:
+    b .l906_2
+.l906_1:
     vcmp.f32 s4, s4
     mov r7, #1
     vmrs APSR_nzcv, fpscr
-    bvs .l889_3
+    bvs .l906_3
     vsub.f32 s5, s4, s4
     vcmp.f32 s5, s5
     vmrs APSR_nzcv, fpscr
-    bvc .l889_3
-.l889_2:
+    bvc .l906_3
+.l906_2:
     vcmp.f32 s5, s5
     mov r5, #0
     vmrs APSR_nzcv, fpscr
@@ -39512,29 +39800,29 @@ __mulsc3.soft:
     vmov s4, r12
     vselvs.f32 s2, s6, s2
     vmov s6, lr
-    b .l889_4
-.l889_3:
+    b .l906_4
+.l906_3:
     mov r12, r2
     mov lr, r1
-.l889_4:
+.l906_4:
     vsub.f32 s5, s2, s2
     vcmp.f32 s2, s2
     vmrs APSR_nzcv, fpscr
-    bvs .l889_5
+    bvs .l906_5
     vcmp.f32 s5, s5
     vmrs APSR_nzcv, fpscr
-    bvc .l889_5
+    bvc .l906_5
     vsub.f32 s7, s0, s0
-    b .l889_6
-.l889_5:
+    b .l906_6
+.l906_5:
     vcmp.f32 s0, s0
     vmrs APSR_nzcv, fpscr
-    bvs .l889_7
+    bvs .l906_7
     vsub.f32 s7, s0, s0
     vcmp.f32 s7, s7
     vmrs APSR_nzcv, fpscr
-    bvc .l889_7
-.l889_6:
+    bvc .l906_7
+.l906_6:
     vcmp.f32 s7, s7
     mov r3, #0
     vmrs APSR_nzcv, fpscr
@@ -39570,7 +39858,7 @@ __mulsc3.soft:
     vmov s0, r3
     vselvs.f32 s6, s2, s6
     vmov s2, r4
-.l889_8:
+.l906_8:
     vmul.f32 s8, s0, s6
     movw r1, #0
     movt r1, #32640
@@ -39580,45 +39868,45 @@ __mulsc3.soft:
     vmov s0, r1
     vmul.f32 s8, s8, s0
     vmul.f32 s10, s6, s0
-.l889_0:
+.l906_0:
     vstr s10, [r0]
     vstr s8, [r0, #4]
     pop {r4, r5, r6, r7, r11, pc}
-.l889_7:
+.l906_7:
     cmp r7, #0
-    beq .l889_8
+    beq .l906_8
     vcmp.f32 s3, s3
     vmrs APSR_nzcv, fpscr
-    bvs .l889_9
+    bvs .l906_9
     vsub.f32 s3, s3, s3
     vcmp.f32 s3, s3
     vmrs APSR_nzcv, fpscr
-    bvs .l889_10
-.l889_9:
+    bvs .l906_10
+.l906_9:
     vcmp.f32 s1, s1
     vmrs APSR_nzcv, fpscr
-    bvs .l889_11
+    bvs .l906_11
     vsub.f32 s1, s1, s1
     vcmp.f32 s1, s1
     vmrs APSR_nzcv, fpscr
-    bvs .l889_10
-.l889_11:
+    bvs .l906_10
+.l906_11:
     vcmp.f32 s14, s14
     vmrs APSR_nzcv, fpscr
-    bvs .l889_12
+    bvs .l906_12
     vsub.f32 s14, s14, s14
     vcmp.f32 s14, s14
     vmrs APSR_nzcv, fpscr
-    bvs .l889_10
-.l889_12:
+    bvs .l906_10
+.l906_12:
     vcmp.f32 s12, s12
     vmrs APSR_nzcv, fpscr
-    bvs .l889_0
+    bvs .l906_0
     vsub.f32 s12, s12, s12
     vcmp.f32 s12, s12
     vmrs APSR_nzcv, fpscr
-    bvc .l889_0
-.l889_10:
+    bvc .l906_0
+.l906_10:
     vmov r1, s0
     and r3, r12, #-2147483648
     vcmp.f32 s0, s0
@@ -39641,20 +39929,20 @@ __mulsc3.soft:
     vselvs.f32 s4, s8, s4
     vmrs APSR_nzcv, fpscr
     vselvs.f32 s6, s10, s6
-    b .l889_8
+    b .l906_8
 
 __lasm_divsc3:
     vmul.f32 s8, s3, s3
     vmla.f32 s8, s2, s2
     vcmp.f32 s8, #0
     vmrs APSR_nzcv, fpscr
-    beq .l890_0
+    beq .l907_0
     vsub.f32 s4, s1, s1
     vsub.f32 s6, s0, s0
     vcmp.f32 s6, s4
     vmrs APSR_nzcv, fpscr
-    bvs .l890_1
-.l890_0:
+    bvs .l907_1
+.l907_0:
     vmul.f32 s4, s0, s2
     vmul.f32 s10, s1, s2
     vmla.f32 s4, s1, s3
@@ -39665,20 +39953,20 @@ __lasm_divsc3:
     vmrs APSR_nzcv, fpscr
     vcmpvs.f32 s4, s4
     vmrsvs APSR_nzcv, fpscr
-    bvs .l890_2
-.l890_3:
+    bvs .l907_2
+.l907_3:
     vmov.f32 s0, s6
     vmov.f32 s1, s4
     bx lr
-.l890_2:
+.l907_2:
     vcmp.f32 s8, #0
     vmrs APSR_nzcv, fpscr
-    bne .l890_4
+    bne .l907_4
     vcmp.f32 s1, s1
     vmrs APSR_nzcv, fpscr
     vcmpvs.f32 s0, s0
     vmrsvs APSR_nzcv, fpscr
-    bvs .l890_4
+    bvs .l907_4
     vmov r0, s2
     movw r1, #0
     movt r1, #32640
@@ -39686,34 +39974,34 @@ __lasm_divsc3:
     vmov s2, r0
     vmul.f32 s4, s2, s1
     vmul.f32 s6, s2, s0
-    b .l890_3
-.l890_4:
+    b .l907_3
+.l907_4:
     vsub.f32 s8, s0, s0
     vcmp.f32 s0, s0
     vmrs APSR_nzcv, fpscr
-    bvs .l890_5
+    bvs .l907_5
     vcmp.f32 s8, s8
     vmrs APSR_nzcv, fpscr
-    bvc .l890_5
+    bvc .l907_5
     vsub.f32 s10, s2, s2
     vcmp.f32 s10, s10
     vmrs APSR_nzcv, fpscr
-    bvc .l890_6
-    b .l890_7
-.l890_5:
+    bvc .l907_6
+    b .l907_7
+.l907_5:
     vsub.f32 s10, s2, s2
     vcmp.f32 s10, s1
     vmrs APSR_nzcv, fpscr
-    bvs .l890_7
+    bvs .l907_7
     vsub.f32 s12, s1, s1
     vcmp.f32 s12, s12
     vmrs APSR_nzcv, fpscr
-    bvc .l890_7
-.l890_6:
+    bvc .l907_7
+.l907_6:
     vsub.f32 s10, s3, s3
     vcmp.f32 s10, s10
     vmrs APSR_nzcv, fpscr
-    bvs .l890_8
+    bvs .l907_8
     vcmp.f32 s8, s8
     mov r0, #0
     vmrs APSR_nzcv, fpscr
@@ -39749,8 +40037,8 @@ __lasm_divsc3:
     vmov s0, r0
     vmul.f32 s6, s6, s0
     vmul.f32 s4, s2, s0
-    b .l890_3
-.l890_1:
+    b .l907_3
+.l907_1:
     vmov r0, s0
     vcmp.f32 s6, s6
     vmrs APSR_nzcv, fpscr
@@ -39762,30 +40050,30 @@ __lasm_divsc3:
     vmovvc r0, s1
     andvc r0, r0, #-2147483648
     vmovvc s1, r0
-    b .l890_0
-.l890_8:
+    b .l907_0
+.l907_8:
     vsub.f32 s10, s2, s2
-.l890_7:
+.l907_7:
     vcmp.f32 s2, s2
     vmrs APSR_nzcv, fpscr
-    bvs .l890_9
+    bvs .l907_9
     vcmp.f32 s10, s10
     vmrs APSR_nzcv, fpscr
-    bvc .l890_9
+    bvc .l907_9
     vcmp.f32 s8, s8
-    b .l890_10
-.l890_9:
+    b .l907_10
+.l907_9:
     vsub.f32 s12, s3, s3
     vcmp.f32 s12, s12
     vmrs APSR_nzcv, fpscr
-    bvc .l890_3
+    bvc .l907_3
     vcmp.f32 s8, s3
-.l890_10:
+.l907_10:
     vmrs APSR_nzcv, fpscr
     vsubvc.f32 s8, s1, s1
     vcmpvc.f32 s8, s8
     vmrsvc APSR_nzcv, fpscr
-    bvs .l890_3
+    bvs .l907_3
     vcmp.f32 s10, s10
     mov r0, #0
     vmrs APSR_nzcv, fpscr
@@ -39818,7 +40106,7 @@ __lasm_divsc3:
     vmla.f32 s2, s6, s1
     vmul.f32 s4, s4, s8
     vmul.f32 s6, s2, s8
-    b .l890_3
+    b .l907_3
 
 __lasm_divsc3.soft:
     push {r11, lr}
@@ -39830,13 +40118,13 @@ __lasm_divsc3.soft:
     vmla.f32 s12, s6, s6
     vcmp.f32 s12, #0
     vmrs APSR_nzcv, fpscr
-    beq .l891_0
+    beq .l908_0
     vsub.f32 s8, s2, s2
     vsub.f32 s10, s4, s4
     vcmp.f32 s10, s8
     vmrs APSR_nzcv, fpscr
-    bvs .l891_1
-.l891_0:
+    bvs .l908_1
+.l908_0:
     vmul.f32 s8, s4, s6
     vmul.f32 s14, s2, s6
     vmla.f32 s8, s2, s0
@@ -39847,54 +40135,54 @@ __lasm_divsc3.soft:
     vmrs APSR_nzcv, fpscr
     vcmpvs.f32 s8, s8
     vmrsvs APSR_nzcv, fpscr
-    bvs .l891_2
-.l891_3:
+    bvs .l908_2
+.l908_3:
     vstr s10, [r0]
     vstr s8, [r0, #4]
     pop {r11, pc}
-.l891_2:
+.l908_2:
     vcmp.f32 s12, #0
     vmrs APSR_nzcv, fpscr
-    bne .l891_4
+    bne .l908_4
     vcmp.f32 s2, s2
     vmrs APSR_nzcv, fpscr
     vcmpvs.f32 s4, s4
     vmrsvs APSR_nzcv, fpscr
-    bvs .l891_4
+    bvs .l908_4
     movw r1, #0
     movt r1, #32640
     bfi r3, r1, #0, #31
     vmov s0, r3
     vmul.f32 s8, s0, s2
     vmul.f32 s10, s0, s4
-    b .l891_3
-.l891_4:
+    b .l908_3
+.l908_4:
     vsub.f32 s12, s4, s4
     vcmp.f32 s4, s4
     vmrs APSR_nzcv, fpscr
-    bvs .l891_5
+    bvs .l908_5
     vcmp.f32 s12, s12
     vmrs APSR_nzcv, fpscr
-    bvc .l891_5
+    bvc .l908_5
     vsub.f32 s14, s6, s6
     vcmp.f32 s14, s14
     vmrs APSR_nzcv, fpscr
-    bvc .l891_6
-    b .l891_7
-.l891_5:
+    bvc .l908_6
+    b .l908_7
+.l908_5:
     vsub.f32 s14, s6, s6
     vcmp.f32 s14, s2
     vmrs APSR_nzcv, fpscr
-    bvs .l891_7
+    bvs .l908_7
     vsub.f32 s1, s2, s2
     vcmp.f32 s1, s1
     vmrs APSR_nzcv, fpscr
-    bvc .l891_7
-.l891_6:
+    bvc .l908_7
+.l908_6:
     vsub.f32 s14, s0, s0
     vcmp.f32 s14, s14
     vmrs APSR_nzcv, fpscr
-    bvs .l891_8
+    bvs .l908_8
     vcmp.f32 s12, s12
     mov r1, #0
     vmrs APSR_nzcv, fpscr
@@ -39929,8 +40217,8 @@ __lasm_divsc3.soft:
     vmov s0, r1
     vmul.f32 s10, s8, s0
     vmul.f32 s8, s6, s0
-    b .l891_3
-.l891_1:
+    b .l908_3
+.l908_1:
     vcmp.f32 s10, s10
     and r1, r1, #-2147483648
     vmrs APSR_nzcv, fpscr
@@ -39940,30 +40228,30 @@ __lasm_divsc3.soft:
     vmrs APSR_nzcv, fpscr
     andvc r2, r2, #-2147483648
     vmovvc s2, r2
-    b .l891_0
-.l891_8:
+    b .l908_0
+.l908_8:
     vsub.f32 s14, s6, s6
-.l891_7:
+.l908_7:
     vcmp.f32 s6, s6
     vmrs APSR_nzcv, fpscr
-    bvs .l891_9
+    bvs .l908_9
     vcmp.f32 s14, s14
     vmrs APSR_nzcv, fpscr
-    bvc .l891_9
+    bvc .l908_9
     vcmp.f32 s12, s12
-    b .l891_10
-.l891_9:
+    b .l908_10
+.l908_9:
     vsub.f32 s1, s0, s0
     vcmp.f32 s1, s1
     vmrs APSR_nzcv, fpscr
-    bvc .l891_3
+    bvc .l908_3
     vcmp.f32 s12, s0
-.l891_10:
+.l908_10:
     vmrs APSR_nzcv, fpscr
     vsubvc.f32 s12, s2, s2
     vcmpvc.f32 s12, s12
     vmrsvc APSR_nzcv, fpscr
-    bvs .l891_3
+    bvs .l908_3
     vcmp.f32 s14, s14
     mov r1, #0
     vmrs APSR_nzcv, fpscr
@@ -39995,7 +40283,7 @@ __lasm_divsc3.soft:
     vmls.f32 s6, s8, s4
     vmul.f32 s8, s6, s12
     vmul.f32 s10, s0, s12
-    b .l891_3
+    b .l908_3
 
 __divsc3:
     push {r11, lr}
@@ -40097,7 +40385,7 @@ __ashldi3:
     lslne r1, r0, r1
     movne r0, #0
     bxne lr
-.l903_0:
+.l920_0:
     cmp r2, #0
     rsbne r3, r2, #32
     lslne r1, r1, r2
@@ -40111,7 +40399,7 @@ __lshrdi3:
     lsrne r0, r1, r0
     movne r1, #0
     bxne lr
-.l904_0:
+.l921_0:
     cmp r2, #0
     rsbne r3, r2, #32
     lslne r3, r1, r3
@@ -40125,7 +40413,7 @@ __ashrdi3:
     asrne r0, r1, r0
     asrne r1, r1, #31
     bxne lr
-.l905_0:
+.l922_0:
     cmp r2, #0
     rsbne r3, r2, #32
     lslne r3, r1, r3
@@ -40163,27 +40451,27 @@ __mulsi3:
     cmp r1, #0
     moveq r0, #0
     bxeq lr
-.l908_0:
+.l925_0:
     mov r2, r0
     mov r0, #0
-.l908_1:
+.l925_1:
     tst r1, #1
     addne r0, r0, r2
     lsl r2, r2, #1
     lsrs r1, r1, #1
-    bne .l908_1
+    bne .l925_1
     bx lr
 
 ffs:
     cmp r0, #0
     moveq r0, #0
     bxeq lr
-.l915_0:
+.l932_0:
     rsb r1, r0, #0
     mov r2, #16
     and r1, r1, r0
     mov r0, #0
-.l915_1:
+.l932_1:
     rsb r3, r2, #32
     lsrs r3, r1, r3
     mov r3, #0
@@ -40191,7 +40479,7 @@ ffs:
     add r0, r3, r0
     lsl r1, r1, r3
     lsrs r2, r2, #1
-    bne .l915_1
+    bne .l932_1
     rsb r0, r0, #32
     bx lr
 
@@ -40199,7 +40487,7 @@ ffsll:
     orrs r2, r0, r1
     moveq r0, #0
     bxeq lr
-.l916_0:
+.l933_0:
     push {r11, lr}
     bl __ctzdi2
     add r0, r0, #1
@@ -40209,7 +40497,7 @@ ffsl:
     cmp r0, #0
     moveq r0, #0
     bxeq lr
-.l917_0:
+.l934_0:
     push {r11, lr}
     asr r1, r0, #31
     bl __ctzdi2

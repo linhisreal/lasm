@@ -8312,17 +8312,301 @@ __lasm_temporary:
     .zero 20
     .balign 4
 
+popen:
+    xorl %ecx, %ecx
+    xorl %eax, %eax
+.l282_0:
+    movzbl (%rsi), %edi
+    cmpl $113, %edi
+    jle .l282_1
+    movl $1, %edx
+    cmpl $114, %edi
+    je .l282_2
+    cmpl $119, %edi
+    jne .l282_3
+    movl $1, %eax
+    jmp .l282_4
+.l282_1:
+    cmpl $101, %edi
+    jne .l282_5
+.l282_4:
+    movl %ecx, %edx
+    jmp .l282_2
+.l282_5:
+    testl %edi, %edi
+    je .l282_6
+.l282_3:
+    movl $1, %edx
+    movl $1, %eax
+.l282_2:
+    incq %rsi
+    movl %edx, %ecx
+    jmp .l282_0
+.l282_6:
+    cmpl %eax, %ecx
+    movl $22, %eax
+    movl $2, %ecx
+    cmovel %eax, %ecx
+    movl %ecx, __lasm_errno(%rip)
+    xorl %eax, %eax
+    retq
+
+pclose:
+    jmp fclose
+
+system:
+    movl $2, __lasm_errno(%rip)
+    xorl %ecx, %ecx
+    testq %rdi, %rdi
+    movl $32512, %eax
+    cmovel %ecx, %eax
+    retq
+
+fork:
+    movl $38, __lasm_errno(%rip)
+    movl $-1, %eax
+    retq
+
+vfork:
+    movl $38, __lasm_errno(%rip)
+    movl $-1, %eax
+    retq
+
+wait:
+    movl $10, __lasm_errno(%rip)
+    movl $-1, %eax
+    retq
+
+waitpid:
+    movl $10, __lasm_errno(%rip)
+    movl $-1, %eax
+    retq
+
+execve:
+    pushq %rbx
+    movq %rdi, %rbx
+    movl $1, %esi
+    callq access
+    testl %eax, %eax
+    js .l289_0
+    movq %rbx, %rdi
+    callq opendir
+    testq %rax, %rax
+    je .l289_1
+    movq %rax, %rdi
+    callq closedir
+    movl $13, %eax
+    jmp .l289_2
+.l289_1:
+    movl $8, %eax
+.l289_2:
+    movl %eax, __lasm_errno(%rip)
+.l289_0:
+    movl $-1, %eax
+    popq %rbx
+    retq
+
+execv:
+    pushq %rax
+    callq execve
+    movl $-1, %eax
+    popq %rcx
+    retq
+
+__lasm_search:
+    pushq %rbp
+    pushq %r15
+    pushq %r14
+    pushq %r13
+    pushq %r12
+    pushq %rbx
+    subq $4120, %rsp
+    movl %esi, %ebx
+    movq %rdi, %r14
+    callq strlen
+    testq %rax, %rax
+    je .l291_0
+    movq %rax, %r15
+    movb (%r14), %dl
+    testb %dl, %dl
+    movl %ebx, 12(%rsp)
+    je .l291_1
+    leaq 1(%r14), %rcx
+    xorl %eax, %eax
+.l291_2:
+    xorl %esi, %esi
+    cmpb $47, %dl
+    sete %sil
+    orl %esi, %eax
+    movb (%rcx), %dl
+    incq %rcx
+    testb %dl, %dl
+    jne .l291_2
+    testl %eax, %eax
+    je .l291_1
+    movl $.l291_3, %eax
+    xorl %ebp, %ebp
+    jmp .l291_4
+.l291_1:
+    movl $.l291_5, %edi
+    callq getenv
+    movb $1, %bpl
+.l291_4:
+    testq %rax, %rax
+    movl $.l291_6, %r13d
+    cmovneq %rax, %r13
+    leaq -4095(%r15), %rbx
+    incq %r15
+    xorl %r12d, %r12d
+.l291_7:
+    incq %r13
+    xorl %eax, %eax
+.l291_8:
+    movzbl -1(%r13), %ecx
+    testl %ecx, %ecx
+    je .l291_9
+    cmpl $58, %ecx
+    je .l291_9
+    cmpq $4095, %rax
+    ja .l291_10
+    movb %cl, 16(%rsp,%rax)
+    incq %rax
+.l291_10:
+    incq %r13
+    jmp .l291_8
+.l291_9:
+    leaq (%rbx,%rax), %rcx
+    cmpq $-4097, %rcx
+    jb .l291_11
+    testq %rax, %rax
+    je .l291_12
+    movb $47, 16(%rsp,%rax)
+    incq %rax
+    jmp .l291_13
+.l291_12:
+    xorl %eax, %eax
+.l291_13:
+    leaq (%rsp,%rax), %rdi
+    addq $16, %rdi
+    movq %r14, %rsi
+    movq %r15, %rdx
+    callq memcpy
+    leaq 16(%rsp), %rdi
+    callq execve
+    movl __lasm_errno(%rip), %eax
+    cmpl $8, %eax
+    je .l291_14
+    testb %bpl, %bpl
+    je .l291_15
+    xorl %ecx, %ecx
+    cmpl $13, %eax
+    sete %cl
+    orl %ecx, %r12d
+    cmpb $0, -1(%r13)
+    jne .l291_7
+    testl %r12d, %r12d
+    movl $2, %ecx
+    movl $13, %eax
+    jmp .l291_16
+.l291_0:
+    movl $2, %eax
+    jmp .l291_17
+.l291_11:
+    movl $36, %eax
+    jmp .l291_17
+.l291_14:
+    cmpl $0, 12(%rsp)
+    movl $8, %ecx
+    movl $2, %eax
+.l291_16:
+    cmovel %ecx, %eax
+.l291_17:
+    movl %eax, __lasm_errno(%rip)
+.l291_15:
+    movl $-1, %eax
+    addq $4120, %rsp
+    popq %rbx
+    popq %r12
+    popq %r13
+    popq %r14
+    popq %r15
+    popq %rbp
+    retq
+    .section .rodata
+.l291_3:
+    .zero 1
+.l291_5:
+    .asciz "PATH"
+.l291_6:
+    .asciz "/bin:/usr/bin"
+    .balign 4
+
+execvpe:
+    pushq %rax
+    movl $1, %esi
+    callq __lasm_search
+    movl $-1, %eax
+    popq %rcx
+    retq
+
+execvp:
+    pushq %rax
+    movl $1, %esi
+    callq __lasm_search
+    movl $-1, %eax
+    popq %rcx
+    retq
+
+execl:
+    pushq %rax
+    callq execve
+    movl $-1, %eax
+    popq %rcx
+    retq
+
+execlp:
+    pushq %rax
+    movl $1, %esi
+    callq __lasm_search
+    movl $-1, %eax
+    popq %rcx
+    retq
+
+execle:
+    pushq %rax
+    callq execve
+    movl $-1, %eax
+    popq %rcx
+    retq
+
+posix_spawn:
+    pushq %rax
+    movq %rsi, %rdi
+    callq execve
+    movl __lasm_errno(%rip), %eax
+    popq %rcx
+    retq
+
+posix_spawnp:
+    pushq %rax
+    movq %rsi, %rdi
+    xorl %esi, %esi
+    callq __lasm_search
+    movl __lasm_errno(%rip), %eax
+    popq %rcx
+    retq
+
 __lasm_fives:
     cmpl $13, %esi
-    jl .l282_0
+    jl .l299_0
     movl (%rdi), %eax
-.l282_1:
+.l299_1:
     testl %eax, %eax
-    jle .l282_2
+    jle .l299_2
     movl %eax, %ecx
     xorl %r8d, %r8d
     xorl %edx, %edx
-.l282_3:
+.l299_3:
     movl 4(%rdi,%r8,4), %r9d
     imulq $1220703125, %r9, %r9
     addq %rdx, %r9
@@ -8331,39 +8615,39 @@ __lasm_fives:
     shrq $32, %rdx
     incq %r8
     cmpq %r8, %rcx
-    jne .l282_3
+    jne .l299_3
     shrq $32, %r9
-    je .l282_2
+    je .l299_2
     incl %eax
     movl %eax, (%rdi)
     movl %edx, 4(%rdi,%rcx,4)
-.l282_2:
+.l299_2:
     leal -13(%rsi), %ecx
     cmpl $25, %esi
     movl %ecx, %esi
-    jg .l282_1
-    jmp .l282_4
-.l282_0:
+    jg .l299_1
+    jmp .l299_4
+.l299_0:
     movl %esi, %ecx
-.l282_4:
+.l299_4:
     testl %ecx, %ecx
-    je .l282_5
+    je .l299_5
     movl $1, %eax
-.l282_6:
+.l299_6:
     leal (%rax,%rax,4), %eax
     decl %ecx
-    jne .l282_6
+    jne .l299_6
     movl %eax, %ecx
-    jmp .l282_7
-.l282_5:
+    jmp .l299_7
+.l299_5:
     movl $1, %ecx
-.l282_7:
+.l299_7:
     movl (%rdi), %eax
     testl %eax, %eax
-    jle .l282_8
+    jle .l299_8
     xorl %esi, %esi
     xorl %edx, %edx
-.l282_9:
+.l299_9:
     movl 4(%rdi,%rsi,4), %r8d
     imulq %rcx, %r8
     addq %rdx, %r8
@@ -8372,13 +8656,13 @@ __lasm_fives:
     shrq $32, %rdx
     incq %rsi
     cmpq %rsi, %rax
-    jne .l282_9
+    jne .l299_9
     shrq $32, %r8
-    je .l282_8
+    je .l299_8
     leal 1(%rax), %ecx
     movl %ecx, (%rdi)
     movl %edx, 4(%rdi,%rax,4)
-.l282_8:
+.l299_8:
     retq
 
 __lasm_raise:
@@ -8393,14 +8677,14 @@ __lasm_raise:
     movl $0, 4(%rdi,%rax,4)
     movl (%rdi), %r9d
     testl %r9d, %r9d
-    js .l283_0
+    js .l300_0
     andl $-32, %ecx
     movl %esi, %eax
     subl %ecx, %eax
     movl $32, %edx
     subl %eax, %edx
     movslq %r8d, %r10
-.l283_1:
+.l300_1:
     movq %r9, %r11
     movl 4(%rdi,%r9,4), %ebx
     movl %eax, %ecx
@@ -8409,29 +8693,29 @@ __lasm_raise:
     setb %cl
     xorl %ebp, %ebp
     testl %eax, %eax
-    je .l283_2
+    je .l300_2
     testb %cl, %cl
-    je .l283_2
+    je .l300_2
     movl 4(%rdi,%r9,4), %ebp
     movl %edx, %ecx
     shrl %cl, %ebp
-.l283_2:
+.l300_2:
     orl %ebx, %ebp
     leaq (%r11,%r10), %rcx
     movl %ebp, 4(%rdi,%rcx,4)
     testq %r11, %r11
-    jg .l283_1
-.l283_0:
+    jg .l300_1
+.l300_0:
     cmpl $32, %esi
-    jl .l283_3
+    jl .l300_3
     movl %r8d, %eax
     xorl %ecx, %ecx
-.l283_4:
+.l300_4:
     movl $0, 4(%rdi,%rcx,4)
     incq %rcx
     cmpq %rcx, %rax
-    jne .l283_4
-.l283_3:
+    jne .l300_4
+.l300_3:
     addl (%rdi), %r8d
     movslq %r8d, %rax
     cmpl $1, 4(%rdi,%rax,4)
@@ -8466,15 +8750,15 @@ __lasm_round:
     xorl $31, %edx
     subl %ecx, %edx
     addl %eax, %edx
-    js .l284_0
+    js .l301_0
     movq %r13, %rdi
     movl %edx, %esi
-    jmp .l284_1
-.l284_0:
+    jmp .l301_1
+.l301_0:
     movl %edx, %esi
     negl %esi
     movq %r12, %rdi
-.l284_1:
+.l301_1:
     movl %edx, %r14d
     callq __lasm_raise
     addl %ebp, %r14d
@@ -8483,24 +8767,24 @@ __lasm_round:
     cmpl %eax, %ecx
     cmovgl %ecx, %eax
     movl %r14d, %ebp
-.l284_2:
+.l301_2:
     leal 1(%rcx), %edx
     movl %edx, (%r12)
     movslq %ecx, %rcx
     movl $0, 4(%r12,%rcx,4)
     movl (%r12), %ecx
     cmpl %eax, %ecx
-    jle .l284_2
-    jmp .l284_3
-.l284_4:
+    jle .l301_2
+    jmp .l301_3
+.l301_4:
     leal 1(%rcx), %edx
     movl %edx, (%r13)
     movslq %ecx, %rcx
     movl $0, 4(%r13,%rcx,4)
-.l284_3:
+.l301_3:
     movl (%r13), %ecx
     cmpl %eax, %ecx
-    jle .l284_4
+    jle .l301_4
     leal 1(%rax), %ecx
     testl %ecx, %ecx
     movl $1, %edx
@@ -8509,94 +8793,94 @@ __lasm_round:
     movl %edx, 24(%rsp)
     leaq -1(%rcx), %rsi
     movl %ecx, %edx
-.l284_5:
+.l301_5:
     cmpl $2, %edx
-    jl .l284_6
+    jl .l301_6
     movl %esi, %edi
     shlq $2, %rdi
     movl 4(%r12,%rdi), %r8d
     decl %edx
     decq %rsi
     cmpl 4(%r13,%rdi), %r8d
-    je .l284_5
-    jmp .l284_7
-.l284_6:
+    je .l301_5
+    jmp .l301_7
+.l301_6:
     movl 24(%rsp), %edx
-.l284_7:
+.l301_7:
     movslq %edx, %rsi
     movl 4(%r12,%rsi,4), %edx
     movl 4(%r13,%rsi,4), %esi
     testl %eax, %eax
-    js .l284_8
+    js .l301_8
     xorl %r8d, %r8d
     xorl %r10d, %r10d
     xorl %r9d, %r9d
-.l284_9:
+.l301_9:
     movl 4(%r12,%r8,4), %r11d
     cmpl %esi, %edx
-    jb .l284_10
+    jb .l301_10
     movl 4(%r13,%r8,4), %edi
     movl %r9d, %r9d
     addq %rdi, %r9
     subq %r9, %r11
     movq %r11, %r9
     shrq $63, %r9
-.l284_10:
+.l301_10:
     leal (%r10,%r11,2), %edi
     movl %edi, 4(%r12,%r8,4)
     shrl $31, %r11d
     incq %r8
     movl %r11d, %r10d
     cmpq %r8, %rcx
-    jne .l284_9
-.l284_8:
+    jne .l301_9
+.l301_8:
     cmpl %esi, %edx
-    jae .l284_11
+    jae .l301_11
     leaq -1(%rcx), %rsi
     movl %ecx, %edx
-.l284_12:
+.l301_12:
     cmpl $2, %edx
-    jl .l284_13
+    jl .l301_13
     movl %esi, %edi
     shlq $2, %rdi
     movl 4(%r12,%rdi), %r8d
     decl %edx
     decq %rsi
     cmpl 4(%r13,%rdi), %r8d
-    je .l284_12
-    jmp .l284_14
-.l284_13:
+    je .l301_12
+    jmp .l301_14
+.l301_13:
     movl 24(%rsp), %edx
-.l284_14:
+.l301_14:
     testl %eax, %eax
-    js .l284_15
+    js .l301_15
     movslq %edx, %rsi
     movl 4(%r12,%rsi,4), %edx
     movl 4(%r13,%rsi,4), %esi
     xorl %r8d, %r8d
     xorl %r10d, %r10d
     xorl %r9d, %r9d
-.l284_16:
+.l301_16:
     movl 4(%r12,%r8,4), %r11d
     cmpl %esi, %edx
-    jb .l284_17
+    jb .l301_17
     movl 4(%r13,%r8,4), %edi
     movl %r9d, %r9d
     addq %rdi, %r9
     subq %r9, %r11
     movq %r11, %r9
     shrq $63, %r9
-.l284_17:
+.l301_17:
     leal (%r10,%r11,2), %edi
     movl %edi, 4(%r12,%r8,4)
     shrl $31, %r11d
     incq %r8
     movl %r11d, %r10d
     cmpq %r8, %rcx
-    jne .l284_16
-.l284_15:
+    jne .l301_16
+.l301_15:
     decl %ebp
-.l284_11:
+.l301_11:
     xorps %xmm0, %xmm0
     movups %xmm0, (%rbx)
     movq 40(%rsp), %rsi
@@ -8608,14 +8892,14 @@ __lasm_round:
     subl %edi, %r9d
     cmovgel %edx, %r9d
     addl (%rsi), %r9d
-    js .l284_18
+    js .l301_18
     movq %r10, 48(%rsp)
     movl %edi, 28(%rsp)
-    je .l284_19
+    je .l301_19
     leaq -1(%rcx), %r10
     movl $1, %esi
     xorl %r11d, %r11d
-.l284_20:
+.l301_20:
     movl 8(%rbx), %edx
     shldl $1, %edx, 12(%rbx)
     movl (%rbx), %edi
@@ -8628,57 +8912,57 @@ __lasm_round:
     movl %edx, (%rbx)
     movq %r10, %rsi
     movl %ecx, %edx
-.l284_21:
+.l301_21:
     cmpl $2, %edx
-    jl .l284_22
+    jl .l301_22
     movl %esi, %edi
     shlq $2, %rdi
     movl 4(%r12,%rdi), %r8d
     decl %edx
     decq %rsi
     cmpl 4(%r13,%rdi), %r8d
-    je .l284_21
-    jmp .l284_23
-.l284_22:
+    je .l301_21
+    jmp .l301_23
+.l301_22:
     movl 24(%rsp), %edx
-.l284_23:
+.l301_23:
     movslq %edx, %rdx
     movl 4(%r12,%rdx,4), %ebp
     movl 4(%r13,%rdx,4), %edx
     cmpl %edx, %ebp
     setae 19(%rsp)
     testl %eax, %eax
-    js .l284_24
+    js .l301_24
     xorl %esi, %esi
     xorl %edi, %edi
     xorl %r14d, %r14d
-.l284_25:
+.l301_25:
     movl 4(%r12,%rsi,4), %r15d
     cmpl %edx, %ebp
-    jb .l284_26
+    jb .l301_26
     movl 4(%r13,%rsi,4), %r8d
     movl %r14d, %r14d
     addq %r8, %r14
     subq %r14, %r15
     movq %r15, %r14
     shrq $63, %r14
-.l284_26:
+.l301_26:
     leal (%rdi,%r15,2), %edi
     movl %edi, 4(%r12,%rsi,4)
     shrl $31, %r15d
     incq %rsi
     movl %r15d, %edi
     cmpq %rsi, %rcx
-    jne .l284_25
-.l284_24:
+    jne .l301_25
+.l301_24:
     xorl %esi, %esi
     cmpl %edx, %ebp
     setae %sil
     incl %r11d
     cmpl %r9d, %r11d
-    jl .l284_20
-    jmp .l284_27
-.l284_18:
+    jl .l301_20
+    jmp .l301_27
+.l301_18:
     movl $34, __lasm_errno(%rip)
     movl $8388608, %eax
     movl %eax, 12(%rsp)
@@ -8690,104 +8974,104 @@ __lasm_round:
     cmpl $0, 36(%rsp)
     setg %al
     movl %eax, (%rbx)
-    jmp .l284_28
-.l284_19:
+    jmp .l301_28
+.l301_19:
     movb $1, 19(%rsp)
-.l284_27:
+.l301_27:
     leaq -1(%rcx), %rsi
     movl %ecx, %edx
-.l284_29:
+.l301_29:
     cmpl $2, %edx
-    jl .l284_30
+    jl .l301_30
     movl %esi, %edi
     shlq $2, %rdi
     movl 4(%r12,%rdi), %r9d
     decl %edx
     decq %rsi
     cmpl 4(%r13,%rdi), %r9d
-    je .l284_29
-    jmp .l284_31
-.l284_30:
+    je .l301_29
+    jmp .l301_31
+.l301_30:
     movl 24(%rsp), %edx
-.l284_31:
+.l301_31:
     movslq %edx, %rdx
     movl 4(%r12,%rdx,4), %edi
     movl 4(%r13,%rdx,4), %r9d
     cmpl %r9d, %edi
     setae %r10b
     testl %eax, %eax
-    js .l284_32
+    js .l301_32
     xorl %edx, %edx
     xorl %r11d, %r11d
     xorl %esi, %esi
-.l284_33:
+.l301_33:
     movl 4(%r12,%rdx,4), %r14d
     cmpl %r9d, %edi
-    jb .l284_34
+    jb .l301_34
     movl 4(%r13,%rdx,4), %r15d
     movl %esi, %esi
     addq %r15, %rsi
     subq %rsi, %r14
     movq %r14, %rsi
     shrq $63, %rsi
-.l284_34:
+.l301_34:
     leal (%r11,%r14,2), %r11d
     movl %r11d, 4(%r12,%rdx,4)
     shrl $31, %r14d
     incq %rdx
     movl %r14d, %r11d
     cmpq %rdx, %rcx
-    jne .l284_33
+    jne .l301_33
     testl %eax, %eax
-    js .l284_32
+    js .l301_32
     xorl %eax, %eax
     cmpl %r9d, %edi
     setae %al
     xorl %edx, %edx
-.l284_35:
+.l301_35:
     orl 4(%r12,%rdx,4), %eax
     incq %rdx
     cmpq %rdx, %rcx
-    jne .l284_35
+    jne .l301_35
     testl %eax, %eax
     setne %r10b
-.l284_32:
+.l301_32:
     movb 19(%rsp), %al
     movl %eax, %ebp
     orb %r10b, %bpl
-    je .l284_36
+    je .l301_36
     movl $1065353224, %ecx
     movl %ecx, 12(%rsp)
     movl %ecx, 20(%rsp)
     movss 12(%rsp), %xmm0
     mulss 20(%rsp), %xmm0
     movss %xmm0, 12(%rsp)
-.l284_36:
+.l301_36:
     movl 36(%rsp), %r11d
     testl %r11d, %r11d
     movq 40(%rsp), %r8
-    je .l284_37
+    je .l301_37
     setg %cl
     testb %bpl, %cl
-    jne .l284_38
-    jmp .l284_39
-.l284_37:
+    jne .l301_38
+    jmp .l301_39
+.l301_37:
     testb %al, %al
-    je .l284_39
+    je .l301_39
     testb %r10b, %r10b
-    jne .l284_38
+    jne .l301_38
     testb $1, (%rbx)
-    je .l284_39
-.l284_38:
+    je .l301_39
+.l301_38:
     xorl %ecx, %ecx
-.l284_40:
+.l301_40:
     incl (%rbx,%rcx,4)
-    jne .l284_39
+    jne .l301_39
     leaq 1(%rcx), %rdx
     cmpq $3, %rcx
     movq %rdx, %rcx
-    jne .l284_40
-.l284_39:
+    jne .l301_40
+.l301_39:
     movl (%r8), %ecx
     leal -1(%rcx), %edx
     leal 30(%rcx), %esi
@@ -8800,35 +9084,35 @@ __lasm_round:
     setae %dl
     xorb $1, %al
     orb %dl, %al
-    jne .l284_41
+    jne .l301_41
     testl %r11d, %r11d
-    jle .l284_42
+    jle .l301_42
     movl 32(%rsp), %eax
     movl 28(%rsp), %esi
     cmpl %esi, %eax
-    jge .l284_43
+    jge .l301_43
     xorb %bpl, %r10b
-    jne .l284_44
-    jmp .l284_43
-.l284_41:
+    jne .l301_44
+    jmp .l301_43
+.l301_41:
     movl 32(%rsp), %eax
     movl 28(%rsp), %esi
     cmpl %esi, %eax
     setge %dl
     xorb $1, %bpl
     orb %dl, %bpl
-    je .l284_44
-    jmp .l284_43
-.l284_42:
+    je .l301_44
+    jmp .l301_43
+.l301_42:
     cmpl %r9d, %edi
     setb %dl
     movl 32(%rsp), %eax
     movl 28(%rsp), %esi
     cmpl %esi, %eax
-    jge .l284_43
+    jge .l301_43
     andb %dl, %bpl
-    je .l284_43
-.l284_44:
+    je .l301_43
+.l301_44:
     movl $34, __lasm_errno(%rip)
     movl $8388608, %ecx
     movl %ecx, 12(%rsp)
@@ -8837,7 +9121,7 @@ __lasm_round:
     mulss 20(%rsp), %xmm0
     movss %xmm0, 12(%rsp)
     movl (%r8), %ecx
-.l284_43:
+.l301_43:
     leal 31(%rcx), %edx
     testl %ecx, %ecx
     cmovnsl %ecx, %edx
@@ -8848,7 +9132,7 @@ __lasm_round:
     movl %eax, %ecx
     adcl $0, %ecx
     cmpl 8(%r8), %ecx
-    jle .l284_45
+    jle .l301_45
     movl $34, __lasm_errno(%rip)
     movl $2130706432, %eax
     movl %eax, 12(%rsp)
@@ -8858,12 +9142,12 @@ __lasm_round:
     movss %xmm0, 12(%rsp)
     movl $2147483647, %eax
     testl %r11d, %r11d
-    jns .l284_46
+    jns .l301_46
     leaq 8(%r8), %r10
     xorl %eax, %eax
     movl $-1, %edx
     xorl %esi, %esi
-.l284_47:
+.l301_47:
     movl (%r8), %ecx
     addq %rsi, %rcx
     movl $-1, %edi
@@ -8877,15 +9161,15 @@ __lasm_round:
     addq $-32, %rsi
     addq $4, %rbx
     cmpq $-128, %rsi
-    jne .l284_47
-    jmp .l284_28
-.l284_45:
+    jne .l301_47
+    jmp .l301_28
+.l301_45:
     cmpl %esi, %eax
     movq 48(%rsp), %r10
-    jge .l284_46
-.l284_28:
+    jge .l301_46
+.l301_28:
     movl (%r10), %eax
-.l284_46:
+.l301_46:
     addq $56, %rsp
     popq %rbx
     popq %r12
@@ -8906,23 +9190,23 @@ __lasm_read:
     movl $0, (%rcx)
     movq %rdi, 32(%rcx)
     cmpq %rsi, %rdi
-    jae .l285_0
+    jae .l302_0
     xorl %r15d, %r15d
     cmpb $45, (%rdi)
     sete %r15b
     movl %r15d, 4(%rcx)
     movzbl (%rdi), %eax
     cmpl $43, %eax
-    je .l285_1
+    je .l302_1
     cmpl $45, %eax
-    jne .l285_2
-.l285_1:
+    jne .l302_2
+.l302_1:
     incq %rdi
-    jmp .l285_2
-.l285_0:
+    jmp .l302_2
+.l302_0:
     movl $0, 4(%rcx)
     xorl %r15d, %r15d
-.l285_2:
+.l302_2:
     movq %rdi, %rax
     subq %rsi, %rax
     movq %rsi, %r14
@@ -8931,10 +9215,10 @@ __lasm_read:
     subl %edi, %ebx
     movb $105, %r9b
     xorl %r8d, %r8d
-.l285_3:
+.l302_3:
     leaq (%rdi,%r8), %r10
     cmpq %rsi, %r10
-    jae .l285_4
+    jae .l302_4
     movzbl (%r10), %r10d
     leal -65(%r10), %r11d
     leal 32(%r10), %ebp
@@ -8942,28 +9226,28 @@ __lasm_read:
     cmovael %r10d, %ebp
     movsbl %r9b, %r9d
     cmpl %r9d, %ebp
-    jne .l285_5
-    movb .l285_6+1(%r8), %r9b
+    jne .l302_5
+    movb .l302_6+1(%r8), %r9b
     incq %r8
     cmpq $8, %r8
-    jne .l285_3
+    jne .l302_3
     movl $2, (%rcx)
-    jmp .l285_7
-.l285_4:
+    jmp .l302_7
+.l302_4:
     movl %ebx, %r8d
-.l285_5:
+.l302_5:
     cmpl $2, %r8d
-    jbe .l285_8
+    jbe .l302_8
     movl $2, (%rcx)
     movl $3, %eax
     cmpl $8, %r8d
-    jne .l285_9
-.l285_7:
+    jne .l302_9
+.l302_7:
     movl $8, %eax
-.l285_9:
+.l302_9:
     addq %rax, %rdi
     movq %rdi, 32(%rcx)
-.l285_10:
+.l302_10:
     addq $10456, %rsp
     popq %rbx
     popq %r12
@@ -8972,13 +9256,13 @@ __lasm_read:
     popq %r15
     popq %rbp
     retq
-.l285_8:
+.l302_8:
     subq %rdi, %r14
     movb $110, %r9b
     xorl %r8d, %r8d
-.l285_11:
+.l302_11:
     cmpq %r8, %r14
-    je .l285_12
+    je .l302_12
     movzbl (%rdi,%r8), %r10d
     leal -65(%r10), %r11d
     leal 32(%r10), %ebp
@@ -8986,47 +9270,47 @@ __lasm_read:
     cmovael %r10d, %ebp
     movsbl %r9b, %r9d
     cmpl %r9d, %ebp
-    jne .l285_13
-    movb .l285_14+1(%r8), %r9b
+    jne .l302_13
+    movb .l302_14+1(%r8), %r9b
     incq %r8
     cmpq $3, %r8
-    jne .l285_11
-    jmp .l285_15
-.l285_13:
+    jne .l302_11
+    jmp .l302_15
+.l302_13:
     movl %r8d, %ebx
-.l285_12:
+.l302_12:
     cmpl $3, %ebx
-    jne .l285_16
-.l285_15:
+    jne .l302_16
+.l302_15:
     movl $3, (%rcx)
     movq $0, 12(%rcx)
     leaq 3(%rdi), %rdx
     movq %rdx, 32(%rcx)
     cmpq %rsi, %rdx
-    jae .l285_10
+    jae .l302_10
     cmpb $40, (%rdx)
-    jne .l285_10
+    jne .l302_10
     leaq 4(%rdi), %r8
     cmpq %rsi, %r8
-    jae .l285_10
+    jae .l302_10
     addq $4, %rax
     movb $1, %dl
     movl $3, %ebx
-.l285_17:
+.l302_17:
     movzbl 1(%rdi,%rbx), %r9d
     cmpl $95, %r9d
-    je .l285_18
+    je .l302_18
     leal -48(%r9), %r10d
     cmpl $10, %r10d
-    jb .l285_18
+    jb .l302_18
     leal -65(%r9), %r10d
     leal 32(%r9), %r11d
     cmpl $26, %r10d
     cmovael %r9d, %r11d
     addl $-97, %r11d
     cmpl $25, %r11d
-    ja .l285_19
-.l285_18:
+    ja .l302_19
+.l302_18:
     leaq (%rdi,%rbx), %rdx
     addq $2, %rdx
     cmpq %rsi, %rdx
@@ -9035,45 +9319,45 @@ __lasm_read:
     incq %r9
     incq %rbx
     cmpq $3, %r9
-    jne .l285_17
-    jmp .l285_10
-.l285_16:
+    jne .l302_17
+    jmp .l302_10
+.l302_16:
     cmpq %rsi, %rdi
     movq %rcx, 16(%rsp)
     movq %rdx, 24(%rsp)
     movl %r15d, 44(%rsp)
-    jae .l285_20
+    jae .l302_20
     cmpb $48, (%rdi)
-    jne .l285_20
+    jne .l302_20
     leaq 1(%rdi), %r8
     xorl %r9d, %r9d
     movl $0, %eax
     cmpq %rsi, %r8
-    jae .l285_21
+    jae .l302_21
     movzbl (%r8), %eax
-.l285_21:
+.l302_21:
     leal -65(%rax), %ecx
     leal 32(%rax), %r8d
     cmpl $26, %ecx
     cmovael %eax, %r8d
     cmpl $120, %r8d
-    jne .l285_22
+    jne .l302_22
     leaq 2(%rdi), %rcx
     xorl %eax, %eax
     cmpq %rsi, %rcx
-    jae .l285_23
+    jae .l302_23
     xorl %ecx, %ecx
     cmpb $46, 2(%rdi)
     sete %cl
     addq %rdi, %rcx
     addq $2, %rcx
     cmpq %rsi, %rcx
-    jae .l285_23
+    jae .l302_23
     movzbl (%rcx), %eax
     leal -48(%rax), %r9d
     cmpl $10, %r9d
-    jb .l285_24
-.l285_23:
+    jb .l302_24
+.l302_23:
     leal -65(%rax), %ecx
     leal 32(%rax), %r8d
     cmpl $26, %ecx
@@ -9083,14 +9367,14 @@ __lasm_read:
     cmpl $6, %eax
     movl $-1, %r9d
     cmovbl %r8d, %r9d
-.l285_24:
+.l302_24:
     notl %r9d
     shrl $31, %r9d
     leaq (%rdi,%r9,2), %rdi
-    jmp .l285_22
-.l285_20:
+    jmp .l302_22
+.l302_20:
     xorl %r9d, %r9d
-.l285_22:
+.l302_22:
     movq %r9, 32(%rsp)
     testl %r9d, %r9d
     movl $10, %eax
@@ -9107,63 +9391,63 @@ __lasm_read:
     xorl %r13d, %r13d
     xorl %r11d, %r11d
     xorl %r14d, %r14d
-.l285_25:
+.l302_25:
     cmpq %rsi, %rdi
-    jae .l285_26
+    jae .l302_26
     movzbl (%rdi), %ecx
     testl %r11d, %r11d
     setne %r15b
     cmpl $46, %ecx
-    jne .l285_27
+    jne .l302_27
     testl %r11d, %r11d
-    jne .l285_27
+    jne .l302_27
     movl %r13d, %ecx
     movl $1, %r11d
-    jmp .l285_28
-.l285_26:
+    jmp .l302_28
+.l302_26:
     testl %r11d, %r11d
     setne %r15b
     xorl %ecx, %ecx
-.l285_29:
+.l302_29:
     cmpl $0, 32(%rsp)
-    je .l285_30
+    je .l302_30
     leal -65(%rcx), %ebx
     leal 32(%rcx), %edx
     cmpl $26, %ebx
     cmovael %ecx, %edx
     leal -97(%rdx), %ecx
     cmpl $5, %ecx
-    ja .l285_30
+    ja .l302_30
     addl $-87, %edx
-.l285_31:
+.l302_31:
     leal 1(%r13), %ecx
     orl %edx, %r13d
     movl %ecx, %r13d
     movl $0, %ebx
     cmovel %ebx, %r13d
     cmpl $11571, %r13d
-    jl .l285_32
+    jl .l302_32
     orl %r8d, %edx
     xorb $1, %r15b
     movzbl %r15b, %r8d
     addl %r8d, %eax
     movl $1, %r14d
     movl %edx, %r8d
-    jmp .l285_28
-.l285_32:
+    jmp .l302_28
+.l302_32:
     subl %r11d, %eax
     imull %r9d, %r12d
     addl %r12d, %edx
     imull %r9d, %ebp
     movl $1, %r14d
     cmpl %r10d, %ebp
-    jne .l285_33
+    jne .l302_33
     movl %edx, %r14d
     movl 48(%rsp), %ecx
     testl %ecx, %ecx
-    jle .l285_34
+    jle .l302_34
     xorl %r15d, %r15d
-.l285_35:
+.l302_35:
     movl 52(%rsp,%r15,4), %edx
     imulq %r10, %rdx
     addq %r14, %rdx
@@ -9172,48 +9456,48 @@ __lasm_read:
     incq %r15
     movq %rdx, %r14
     cmpq %r15, %rcx
-    jne .l285_35
-    jmp .l285_36
-.l285_27:
+    jne .l302_35
+    jmp .l302_36
+.l302_27:
     leal -48(%rcx), %edx
     cmpl $10, %edx
-    jae .l285_29
-    jmp .l285_31
-.l285_33:
+    jae .l302_29
+    jmp .l302_31
+.l302_33:
     movl %edx, %r12d
     movl %r13d, %ecx
-    jmp .l285_28
-.l285_34:
+    jmp .l302_28
+.l302_34:
     movq %r14, %rdx
-.l285_36:
+.l302_36:
     movl $1, %ebp
     xorl %r12d, %r12d
     testq %rdx, %rdx
-    je .l285_37
+    je .l302_37
     leal 1(%rcx), %ebx
     movl %ebx, 48(%rsp)
     movslq %ecx, %rcx
     movl %edx, 52(%rsp,%rcx,4)
-.l285_37:
+.l302_37:
     movl %r13d, %ecx
     movl $1, %r14d
-.l285_28:
+.l302_28:
     incq %rdi
     movl %ecx, %r13d
-    jmp .l285_25
-.l285_30:
+    jmp .l302_25
+.l302_30:
     testl %r14d, %r14d
     movq 32(%rsp), %r14
-    je .l285_10
+    je .l302_10
     cmpl $1, %ebp
-    je .l285_38
+    je .l302_38
     movl %r12d, %r10d
     movl 48(%rsp), %ecx
     testl %ecx, %ecx
-    jle .l285_39
+    jle .l302_39
     movl %ebp, %r9d
     xorl %r11d, %r11d
-.l285_40:
+.l302_40:
     movl 52(%rsp,%r11,4), %edx
     imulq %r9, %rdx
     addq %r10, %rdx
@@ -9222,20 +9506,20 @@ __lasm_read:
     incq %r11
     movq %rdx, %r10
     cmpq %r11, %rcx
-    jne .l285_40
-    jmp .l285_41
-.l285_39:
+    jne .l302_40
+    jmp .l302_41
+.l302_39:
     movq %r10, %rdx
-.l285_41:
+.l302_41:
     testq %rdx, %rdx
-    je .l285_38
+    je .l302_38
     leal 1(%rcx), %r9d
     movl %r9d, 48(%rsp)
     movslq %ecx, %rcx
     movl %edx, 52(%rsp,%rcx,4)
-.l285_38:
+.l302_38:
     testl %r8d, %r8d
-    je .l285_42
+    je .l302_42
     testl %r14d, %r14d
     movl $10, %ecx
     movl $16, %r8d
@@ -9244,9 +9528,9 @@ __lasm_read:
     testl %ecx, %ecx
     movq 16(%rsp), %rbx
     movl $1, %edx
-    jle .l285_43
+    jle .l302_43
     xorl %r9d, %r9d
-.l285_44:
+.l302_44:
     movl 52(%rsp,%r9,4), %r10d
     imulq %r8, %r10
     addq %rdx, %r10
@@ -9255,27 +9539,27 @@ __lasm_read:
     shrq $32, %rdx
     incq %r9
     cmpq %r9, %rcx
-    jne .l285_44
+    jne .l302_44
     shrq $32, %r10
-    je .l285_45
-.l285_43:
+    je .l302_45
+.l302_43:
     leal 1(%rcx), %r8d
     movl %r8d, 48(%rsp)
     movslq %ecx, %rcx
     movl %edx, 52(%rsp,%rcx,4)
-.l285_45:
+.l302_45:
     decl %eax
-    jmp .l285_46
-.l285_42:
+    jmp .l302_46
+.l302_42:
     movq 16(%rsp), %rbx
-.l285_46:
+.l302_46:
     xorl %ebp, %ebp
     movq %rdi, 32(%rbx)
     movl $0, %ecx
     cmpq %rsi, %rdi
-    jae .l285_47
+    jae .l302_47
     movzbl (%rdi), %ecx
-.l285_47:
+.l302_47:
     leal -65(%rcx), %edx
     leal 32(%rcx), %r8d
     cmpl $26, %edx
@@ -9285,37 +9569,37 @@ __lasm_read:
     movl $112, %edx
     cmovel %ecx, %edx
     cmpl %edx, %r8d
-    jne .l285_48
+    jne .l302_48
     leaq 1(%rdi), %r9
     xorl %r8d, %r8d
     cmpq %rsi, %r9
-    jae .l285_49
+    jae .l302_49
     movzbl (%r9), %ecx
     cmpl $45, %ecx
-    je .l285_50
+    je .l302_50
     cmpl $43, %ecx
-    jne .l285_49
-.l285_50:
+    jne .l302_49
+.l302_50:
     cmpb $45, %cl
     sete %dl
     addq $2, %rdi
     movq %rdi, %r9
-    jmp .l285_51
-.l285_49:
+    jmp .l302_51
+.l302_49:
     xorl %edx, %edx
-.l285_51:
+.l302_51:
     cmpq %rsi, %r9
-    jae .l285_52
+    jae .l302_52
     movzbl (%r9), %r10d
     leal -58(%r10), %edi
     xorl %r8d, %r8d
     cmpl $-10, %edi
-    jb .l285_53
+    jb .l302_53
     movq %r9, %rcx
     notq %rcx
     addq %rsi, %rcx
     xorl %r8d, %r8d
-.l285_54:
+.l302_54:
     movl %r8d, %r11d
     cmpl $100000000, %r8d
     leal (%r11,%r11,4), %r8d
@@ -9323,26 +9607,26 @@ __lasm_read:
     leal -48(%r10,%r8,2), %r8d
     cmovgel %r11d, %r8d
     testq %rcx, %rcx
-    je .l285_55
+    je .l302_55
     incq %r9
     movzbl (%r9), %r10d
     movl %r10d, %r11d
     addl $-48, %r11d
     decq %rcx
     cmpl $9, %r11d
-    jbe .l285_54
-.l285_53:
+    jbe .l302_54
+.l302_53:
     movq %r9, %rsi
     cmpl $-10, %edi
-    jb .l285_52
-.l285_55:
+    jb .l302_52
+.l302_55:
     movq %rsi, 32(%rbx)
-.l285_52:
+.l302_52:
     movl %r8d, %ebp
     negl %ebp
     testb %dl, %dl
     cmovel %r8d, %ebp
-.l285_48:
+.l302_48:
     movl $1, (%rbx)
     movq 24(%rsp), %rcx
     movl 4(%rcx), %ecx
@@ -9350,7 +9634,7 @@ __lasm_read:
     xorps %xmm0, %xmm0
     movups %xmm0, 12(%rbx)
     cmpl $0, 48(%rsp)
-    je .l285_10
+    je .l302_10
     leal (,%rax,4), %ecx
     testl %r14d, %r14d
     cmovel %eax, %ecx
@@ -9368,16 +9652,16 @@ __lasm_read:
     callq __lasm_rounding
     movl %eax, %r12d
     testl %eax, %eax
-    je .l285_56
+    je .l302_56
     cmpl $3, %r12d
     movq 24(%rsp), %rbx
-    jne .l285_57
+    jne .l302_57
     movl $-1, %r12d
-    jmp .l285_58
-.l285_56:
+    jmp .l302_58
+.l302_56:
     movq 24(%rsp), %rbx
-    jmp .l285_58
-.l285_57:
+    jmp .l302_58
+.l302_57:
     cmpl $1, %r12d
     sete %al
     movl 44(%rsp), %ecx
@@ -9385,7 +9669,7 @@ __lasm_read:
     movzbl %cl, %r12d
     negl %r12d
     orl $1, %r12d
-.l285_58:
+.l302_58:
     movq 16(%rsp), %rax
     leaq 12(%rax), %r15
     movslq 8(%rbx), %rax
@@ -9395,7 +9679,7 @@ __lasm_read:
     shrq $32, %rax
     addl %ecx, %eax
     cmpl %eax, %r14d
-    jle .l285_59
+    jle .l302_59
     movl $34, __lasm_errno(%rip)
     movl $2130706432, %eax
     movl %eax, 8(%rsp)
@@ -9406,11 +9690,11 @@ __lasm_read:
     movl $2147483647, %eax
     testl %r12d, %r12d
     movq 16(%rsp), %r8
-    jns .l285_60
+    jns .l302_60
     xorl %eax, %eax
     movl $-1, %edx
     xorl %esi, %esi
-.l285_61:
+.l302_61:
     movl (%rbx), %ecx
     addq %rsi, %rcx
     movl $-1, %edi
@@ -9424,10 +9708,10 @@ __lasm_read:
     addq $-32, %rsi
     addq $4, %r15
     cmpq $-128, %rsi
-    jne .l285_61
+    jne .l302_61
     movl 8(%rbx), %eax
-    jmp .l285_60
-.l285_59:
+    jmp .l302_60
+.l302_59:
     movslq 4(%rbx), %rax
     imulq $1431655766, %rax, %rax
     movq %rax, %rcx
@@ -9436,7 +9720,7 @@ __lasm_read:
     addl %ecx, %eax
     addl $-20, %eax
     cmpl %eax, %r14d
-    jge .l285_62
+    jge .l302_62
     movl $34, __lasm_errno(%rip)
     movl $8388608, %eax
     movl %eax, 8(%rsp)
@@ -9449,12 +9733,12 @@ __lasm_read:
     setg %al
     movl %eax, (%r15)
     movl 4(%rbx), %eax
-    jmp .l285_63
-.l285_62:
+    jmp .l302_63
+.l302_62:
     cmpl $0, 32(%rsp)
-    jne .l285_64
+    jne .l302_64
     testl %ebp, %ebp
-    je .l285_64
+    je .l302_64
     leaq 48(%rsp), %rax
     leaq 5252(%rsp), %rdi
     cmovgq %rax, %rdi
@@ -9462,7 +9746,7 @@ __lasm_read:
     negl %esi
     cmovsl %ebp, %esi
     callq __lasm_fives
-.l285_64:
+.l302_64:
     leaq 48(%rsp), %rdi
     leaq 5252(%rsp), %rsi
     movl %ebp, %edx
@@ -9470,28 +9754,28 @@ __lasm_read:
     movq %r15, %r8
     movl %r12d, %r9d
     callq __lasm_round
-.l285_63:
+.l302_63:
     movq 16(%rsp), %r8
-.l285_60:
+.l302_60:
     movl %eax, 8(%r8)
-    jmp .l285_10
-.l285_19:
+    jmp .l302_10
+.l302_19:
     cmpl $41, %r9d
     setne %al
     notb %dl
     orb %al, %dl
     testb $1, %dl
-    jne .l285_10
+    jne .l302_10
     movl $10, %esi
     cmpq $4, %rbx
-    jb .l285_65
+    jb .l302_65
     cmpb $48, (%r8)
-    jne .l285_65
+    jne .l302_65
     xorl %eax, %eax
     cmpq $4, %rbx
-    je .l285_66
+    je .l302_66
     movzbl 5(%rdi), %eax
-.l285_66:
+.l302_66:
     leal -65(%rax), %edx
     leal 32(%rax), %esi
     cmpl $26, %edx
@@ -9501,36 +9785,36 @@ __lasm_read:
     sete %al
     leal 8(,%rax,8), %esi
     leaq 1(%r8,%rax), %r8
-    jne .l285_65
+    jne .l302_65
     incq %rax
     movq %rbx, %rdx
     subq %rax, %rdx
     cmpq $3, %rdx
-    je .l285_67
-.l285_65:
+    je .l302_67
+.l302_65:
     leaq (%rdi,%rbx), %r11
     incq %r11
     xorl %r10d, %r10d
     cmpq %r11, %r8
-    jae .l285_68
+    jae .l302_68
     movl %esi, %r14d
     xorl %r9d, %r9d
-.l285_69:
+.l302_69:
     movzbl (%r8), %edx
     leal -48(%rdx), %eax
     cmpl $10, %eax
-    jb .l285_70
+    jb .l302_70
     leal -65(%rdx), %ebp
     leal 32(%rdx), %eax
     cmpl $26, %ebp
     cmovael %edx, %eax
     leal -97(%rax), %edx
     cmpl $5, %edx
-    ja .l285_67
+    ja .l302_67
     addl $-87, %eax
-.l285_70:
+.l302_70:
     cmpl %esi, %eax
-    jae .l285_67
+    jae .l302_67
     movl %eax, %r15d
     movq %r15, %rax
     notq %rax
@@ -9544,25 +9828,25 @@ __lasm_read:
     addq %r15, %r9
     incq %r8
     cmpq %r11, %r8
-    jb .l285_69
+    jb .l302_69
     testl %r10d, %r10d
-    je .l285_71
+    je .l302_71
     movl $34, __lasm_errno(%rip)
     movq $-1, %r9
-    jmp .l285_71
-.l285_68:
+    jmp .l302_71
+.l302_68:
     xorl %r9d, %r9d
-.l285_71:
+.l302_71:
     movq %r9, 12(%rcx)
-.l285_67:
+.l302_67:
     leaq (%rdi,%rbx), %rax
     addq $2, %rax
     movq %rax, 32(%rcx)
-    jmp .l285_10
+    jmp .l302_10
     .section .rodata
-.l285_6:
+.l302_6:
     .asciz "infinity"
-.l285_14:
+.l302_14:
     .asciz "nan"
     .balign 4
 
@@ -9575,12 +9859,12 @@ strtof:
     movq %rsi, %rbx
     movq %rdi, %r14
     leaq -1(%rdi), %r15
-.l286_0:
+.l303_0:
     movzbl 1(%r15), %edi
     incq %r15
     callq isspace
     testl %eax, %eax
-    jne .l286_0
+    jne .l303_0
     movq %rsp, %r12
     movl $__lasm_formats, %edx
     movq %r15, %rdi
@@ -9589,54 +9873,54 @@ strtof:
     callq __lasm_read
     movl (%r12), %ecx
     testq %rbx, %rbx
-    je .l286_1
+    je .l303_1
     testl %ecx, %ecx
-    je .l286_2
+    je .l303_2
     movq 32(%rsp), %r14
-.l286_2:
+.l303_2:
     movq %r14, (%rbx)
-.l286_1:
+.l303_1:
     movl $2139095040, %eax
     cmpl $1, %ecx
-    jg .l286_3
+    jg .l303_3
     testl %ecx, %ecx
-    je .l286_4
+    je .l303_4
     cmpl $1, %ecx
-    jne .l286_5
+    jne .l303_5
     movl 8(%rsp), %ecx
     cmpl $2147483647, %ecx
-    je .l286_6
+    je .l303_6
     shll $23, %ecx
     movl 12(%rsp), %eax
     addl %ecx, %eax
     addl $1056964608, %eax
-    jmp .l286_6
-.l286_3:
+    jmp .l303_6
+.l303_3:
     cmpl $2, %ecx
-    je .l286_6
+    je .l303_6
     cmpl $3, %ecx
-    jne .l286_5
+    jne .l303_5
     movl $4194303, %eax
     andl 12(%rsp), %eax
     orl $2143289344, %eax
-    jmp .l286_6
-.l286_5:
+    jmp .l303_6
+.l303_5:
     xorl %eax, %eax
-.l286_6:
+.l303_6:
     movl 4(%rsp), %ecx
     shll $31, %ecx
     orl %eax, %ecx
     movd %ecx, %xmm0
-.l286_7:
+.l303_7:
     addq $40, %rsp
     popq %rbx
     popq %r12
     popq %r14
     popq %r15
     retq
-.l286_4:
+.l303_4:
     pxor %xmm0, %xmm0
-    jmp .l286_7
+    jmp .l303_7
 
 strtod:
     pushq %r15
@@ -9647,12 +9931,12 @@ strtod:
     movq %rsi, %rbx
     movq %rdi, %r14
     leaq -1(%rdi), %r15
-.l287_0:
+.l304_0:
     movzbl 1(%r15), %edi
     incq %r15
     callq isspace
     testl %eax, %eax
-    jne .l287_0
+    jne .l304_0
     movq %rsp, %r12
     movl $__lasm_formats+12, %edx
     movq %r15, %rdi
@@ -9661,33 +9945,33 @@ strtod:
     callq __lasm_read
     movl (%r12), %ecx
     testq %rbx, %rbx
-    je .l287_1
+    je .l304_1
     testl %ecx, %ecx
-    je .l287_2
+    je .l304_2
     movq 32(%rsp), %r14
-.l287_2:
+.l304_2:
     movq %r14, (%rbx)
-.l287_1:
+.l304_1:
     movabsq $9218868437227405312, %rax
     cmpl $1, %ecx
-    jg .l287_3
+    jg .l304_3
     testl %ecx, %ecx
-    je .l287_4
+    je .l304_4
     cmpl $1, %ecx
-    jne .l287_5
+    jne .l304_5
     movl 8(%rsp), %ecx
     cmpl $2147483647, %ecx
-    je .l287_6
+    je .l304_6
     addl $1022, %ecx
     shlq $52, %rcx
     addq 12(%rsp), %rcx
     movq %rcx, %rax
-    jmp .l287_6
-.l287_3:
+    jmp .l304_6
+.l304_3:
     cmpl $2, %ecx
-    je .l287_6
+    je .l304_6
     cmpl $3, %ecx
-    jne .l287_5
+    jne .l304_5
     movl 12(%rsp), %eax
     movl 16(%rsp), %ecx
     andl $524287, %ecx
@@ -9695,24 +9979,24 @@ strtod:
     orq %rax, %rcx
     movabsq $9221120237041090560, %rax
     orq %rcx, %rax
-    jmp .l287_6
-.l287_5:
+    jmp .l304_6
+.l304_5:
     xorl %eax, %eax
-.l287_6:
+.l304_6:
     movl 4(%rsp), %ecx
     shlq $63, %rcx
     orq %rax, %rcx
     movq %rcx, %xmm0
-.l287_7:
+.l304_7:
     addq $40, %rsp
     popq %rbx
     popq %r12
     popq %r14
     popq %r15
     retq
-.l287_4:
+.l304_4:
     pxor %xmm0, %xmm0
-    jmp .l287_7
+    jmp .l304_7
 
 strtold:
     pushq %r15
@@ -9723,12 +10007,12 @@ strtold:
     movq %rsi, %rbx
     movq %rdi, %r14
     leaq -1(%rdi), %r15
-.l288_0:
+.l305_0:
     movzbl 1(%r15), %edi
     incq %r15
     callq isspace
     testl %eax, %eax
-    jne .l288_0
+    jne .l305_0
     leaq 16(%rsp), %r12
     movl $__lasm_formats+24, %edx
     movq %r15, %rdi
@@ -9737,27 +10021,27 @@ strtold:
     callq __lasm_read
     movl (%r12), %eax
     testq %rbx, %rbx
-    je .l288_1
+    je .l305_1
     testl %eax, %eax
-    je .l288_2
+    je .l305_2
     movq 48(%rsp), %r14
-.l288_2:
+.l305_2:
     movq %r14, (%rbx)
-.l288_1:
+.l305_1:
     fldz
     testl %eax, %eax
-    je .l288_3
+    je .l305_3
     fstp %st(0)
     movl $0, 8(%rsp)
     movq $0, (%rsp)
     cmpl $3, %eax
-    je .l288_4
+    je .l305_4
     movl $-2147483648, %ecx
     cmpl $1, %eax
-    jne .l288_5
+    jne .l305_5
     movl 24(%rsp), %eax
     cmpl $2147483647, %eax
-    je .l288_5
+    je .l305_5
     movl 28(%rsp), %ecx
     movl 32(%rsp), %edx
     movl %ecx, (%rsp)
@@ -9769,22 +10053,22 @@ strtold:
     shldl $1, %edx, %ecx
     addl %ecx, %eax
     addl $16382, %eax
-    jmp .l288_6
-.l288_4:
+    jmp .l305_6
+.l305_4:
     movl 28(%rsp), %eax
     movl %eax, (%rsp)
     movl $-1073741824, %ecx
     orl 32(%rsp), %ecx
-.l288_5:
+.l305_5:
     movl %ecx, 4(%rsp)
     movl $32767, %eax
-.l288_6:
+.l305_6:
     movl 20(%rsp), %ecx
     shll $15, %ecx
     orl %eax, %ecx
     movl %ecx, 8(%rsp)
     fldt (%rsp)
-.l288_3:
+.l305_3:
     addq $56, %rsp
     popq %rbx
     popq %r12
@@ -9794,24 +10078,24 @@ strtold:
 
 nanf:
     xorl %eax, %eax
-.l289_0:
+.l306_0:
     cmpb $0, (%rdi,%rax)
     leaq 1(%rax), %rax
-    jne .l289_0
+    jne .l306_0
     movl $10, %ecx
     cmpq $1, %rax
-    jne .l289_1
+    jne .l306_1
     movq %rdi, %rsi
-    jmp .l289_2
-.l289_1:
+    jmp .l306_2
+.l306_1:
     cmpb $48, (%rdi)
     movq %rdi, %rsi
-    jne .l289_2
+    jne .l306_2
     xorl %ecx, %ecx
     cmpq $2, %rax
-    je .l289_3
+    je .l306_3
     movzbl 1(%rdi), %ecx
-.l289_3:
+.l306_3:
     leal -65(%rcx), %edx
     leal 32(%rcx), %esi
     cmpl $26, %edx
@@ -9821,37 +10105,37 @@ nanf:
     sete %dl
     leal 8(,%rdx,8), %ecx
     leaq 1(%rdx,%rdi), %rsi
-    jne .l289_2
+    jne .l306_2
     addq $2, %rdx
     cmpq %rax, %rdx
-    jne .l289_2
-    movss .l289_4(%rip), %xmm0
+    jne .l306_2
+    movss .l306_4(%rip), %xmm0
     retq
-.l289_2:
+.l306_2:
     leaq (%rdi,%rax), %r9
     decq %r9
     xorl %r8d, %r8d
     cmpq %r9, %rsi
-    jae .l289_5
+    jae .l306_5
     movl %ecx, %r10d
-    movd .l289_4(%rip), %xmm0
+    movd .l306_4(%rip), %xmm0
     xorl %edi, %edi
-.l289_6:
+.l306_6:
     movzbl (%rsi), %edx
     leal -48(%rdx), %eax
     cmpl $10, %eax
-    jb .l289_7
+    jb .l306_7
     leal -65(%rdx), %r11d
     leal 32(%rdx), %eax
     cmpl $26, %r11d
     cmovael %edx, %eax
     leal -97(%rax), %edx
     cmpl $5, %edx
-    ja .l289_8
+    ja .l306_8
     addl $-87, %eax
-.l289_7:
+.l306_7:
     cmpl %ecx, %eax
-    jae .l289_8
+    jae .l306_8
     movl %eax, %r11d
     movq %r11, %rax
     notq %rax
@@ -9865,47 +10149,47 @@ nanf:
     addq %r11, %rdi
     incq %rsi
     cmpq %r9, %rsi
-    jb .l289_6
+    jb .l306_6
     testl %r8d, %r8d
-    je .l289_9
+    je .l306_9
     movl $34, __lasm_errno(%rip)
     movq $-1, %rdi
-    jmp .l289_9
-.l289_5:
+    jmp .l306_9
+.l306_5:
     xorl %edi, %edi
-.l289_9:
+.l306_9:
     andl $4194303, %edi
     orl $2143289344, %edi
     movd %edi, %xmm0
-.l289_8:
+.l306_8:
     retq
     .section .rodata
     .balign 4
-.l289_4:
+.l306_4:
     .long 0x7fc00000
     .balign 4
 
 nan:
     xorl %eax, %eax
-.l290_0:
+.l307_0:
     cmpb $0, (%rdi,%rax)
     leaq 1(%rax), %rax
-    jne .l290_0
+    jne .l307_0
     movabsq $9221120237041090560, %rcx
     movl $10, %esi
     cmpq $1, %rax
-    jne .l290_1
+    jne .l307_1
     movq %rdi, %r8
-    jmp .l290_2
-.l290_1:
+    jmp .l307_2
+.l307_1:
     cmpb $48, (%rdi)
     movq %rdi, %r8
-    jne .l290_2
+    jne .l307_2
     xorl %edx, %edx
     cmpq $2, %rax
-    je .l290_3
+    je .l307_3
     movzbl 1(%rdi), %edx
-.l290_3:
+.l307_3:
     leal -65(%rdx), %esi
     leal 32(%rdx), %r8d
     cmpl $26, %esi
@@ -9915,13 +10199,13 @@ nan:
     sete %dl
     leal 8(,%rdx,8), %esi
     leaq 1(%rdx,%rdi), %r8
-    jne .l290_2
+    jne .l307_2
     addq $2, %rdx
     cmpq %rax, %rdx
-    jne .l290_2
+    jne .l307_2
     xorl %edi, %edi
-    jmp .l290_4
-.l290_2:
+    jmp .l307_4
+.l307_2:
     pushq %rbp
     pushq %r14
     pushq %rbx
@@ -9929,26 +10213,26 @@ nan:
     decq %r10
     xorl %edi, %edi
     cmpq %r10, %r8
-    jae .l290_5
+    jae .l307_5
     movl %esi, %r11d
     xorl %ebx, %ebx
     xorl %r9d, %r9d
-.l290_6:
+.l307_6:
     movzbl (%r8), %edx
     leal -48(%rdx), %eax
     cmpl $10, %eax
-    jb .l290_7
+    jb .l307_7
     leal -65(%rdx), %ebp
     leal 32(%rdx), %eax
     cmpl $26, %ebp
     cmovael %edx, %eax
     leal -97(%rax), %edx
     cmpl $5, %edx
-    ja .l290_8
+    ja .l307_8
     addl $-87, %eax
-.l290_7:
+.l307_7:
     cmpl %esi, %eax
-    jae .l290_8
+    jae .l307_8
     movl %eax, %r14d
     movq %r14, %rax
     notq %rax
@@ -9962,49 +10246,49 @@ nan:
     addq %r14, %r9
     incq %r8
     cmpq %r10, %r8
-    jb .l290_6
+    jb .l307_6
     testl %ebx, %ebx
-    je .l290_9
+    je .l307_9
     movl $34, __lasm_errno(%rip)
     movq $-1, %r9
-    jmp .l290_9
-.l290_5:
+    jmp .l307_9
+.l307_5:
     xorl %r9d, %r9d
-.l290_9:
+.l307_9:
     movl %r9d, %eax
     movabsq $2251795518717952, %rdi
     andq %r9, %rdi
     orq %rax, %rcx
-.l290_8:
+.l307_8:
     popq %rbx
     popq %r14
     popq %rbp
-.l290_4:
+.l307_4:
     orq %rdi, %rcx
     movq %rcx, %xmm0
     retq
 
 nanl:
     xorl %eax, %eax
-.l291_0:
+.l308_0:
     cmpb $0, (%rdi,%rax)
     leaq 1(%rax), %rax
-    jne .l291_0
+    jne .l308_0
     movl $10, %esi
     cmpq $1, %rax
-    jne .l291_1
+    jne .l308_1
     movq %rdi, %r8
-    jmp .l291_2
-.l291_1:
+    jmp .l308_2
+.l308_1:
     cmpb $48, (%rdi)
     movq %rdi, %r8
-    jne .l291_2
+    jne .l308_2
     xorl %ecx, %ecx
     movl $0, %edx
     cmpq $2, %rax
-    je .l291_3
+    je .l308_3
     movzbl 1(%rdi), %edx
-.l291_3:
+.l308_3:
     leal -65(%rdx), %esi
     leal 32(%rdx), %r8d
     cmpl $26, %esi
@@ -10014,35 +10298,35 @@ nanl:
     sete %dl
     leal 8(,%rdx,8), %esi
     leaq 1(%rdx,%rdi), %r8
-    jne .l291_2
+    jne .l308_2
     leaq 2(%rdx), %r9
     movl $-1073741824, %edx
     cmpq %rax, %r9
-    je .l291_4
-.l291_2:
+    je .l308_4
+.l308_2:
     leaq (%rdi,%rax), %r9
     decq %r9
     xorl %edi, %edi
     cmpq %r9, %r8
-    jae .l291_5
+    jae .l308_5
     movl %esi, %r10d
     xorl %ecx, %ecx
-.l291_6:
+.l308_6:
     movzbl (%r8), %edx
     leal -48(%rdx), %eax
     cmpl $10, %eax
-    jb .l291_7
+    jb .l308_7
     leal -65(%rdx), %r11d
     leal 32(%rdx), %eax
     cmpl $26, %r11d
     cmovael %edx, %eax
     leal -97(%rax), %edx
     cmpl $5, %edx
-    ja .l291_8
+    ja .l308_8
     addl $-87, %eax
-.l291_7:
+.l308_7:
     cmpl %esi, %eax
-    jae .l291_8
+    jae .l308_8
     movl %eax, %r11d
     movq %r11, %rax
     notq %rax
@@ -10056,23 +10340,23 @@ nanl:
     addq %r11, %rcx
     incq %r8
     cmpq %r9, %r8
-    jb .l291_6
+    jb .l308_6
     testl %edi, %edi
-    je .l291_9
+    je .l308_9
     movl $34, __lasm_errno(%rip)
     movq $-1, %rcx
-    jmp .l291_9
-.l291_5:
+    jmp .l308_9
+.l308_5:
     xorl %ecx, %ecx
-.l291_9:
+.l308_9:
     movq %rcx, %rdx
     shrq $32, %rdx
     orl $-1073741824, %edx
-    jmp .l291_4
-.l291_8:
+    jmp .l308_4
+.l308_8:
     movl $-1073741824, %edx
     xorl %ecx, %ecx
-.l291_4:
+.l308_4:
     movl %ecx, -24(%rsp)
     movl %edx, -20(%rsp)
     movl $32767, -16(%rsp)
@@ -10096,124 +10380,124 @@ __lasm_float_text:
     movb $1, %r12b
     movl $101, %r15d
     testq %rsi, %rsi
-    je .l293_0
+    je .l310_0
     movq %rsi, %r14
     movq 40(%rbx), %rax
     testq %rax, %rax
-    je .l293_1
+    je .l310_1
     movq 8(%rbx), %rcx
     cmpq 16(%rbx), %rcx
-    jae .l293_2
+    jae .l310_2
     movq (%rbx), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l293_3
-.l293_0:
+    jmp .l310_3
+.l310_0:
     xorl %r13d, %r13d
-    jmp .l293_4
-.l293_1:
+    jmp .l310_4
+.l310_1:
     movq (%rbx), %rax
     movq 8(%rbx), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    jne .l293_3
-    jmp .l293_5
-.l293_2:
+    jne .l310_3
+    jmp .l310_5
+.l310_2:
     movq %rbx, %rdi
     callq *%rax
     testl %eax, %eax
-    js .l293_5
-.l293_3:
+    js .l310_5
+.l310_3:
     leal -65(%rax), %edx
     leal 32(%rax), %ecx
     cmpl $26, %edx
     cmovael %eax, %ecx
     cmpl $45, %ecx
-    je .l293_6
+    je .l310_6
     cmpl $43, %ecx
-    jne .l293_7
-.l293_6:
+    jne .l310_7
+.l310_6:
     movq 8(%rbx), %rax
     incq %rax
     movq %rax, 8(%rbx)
     xorl %esi, %esi
     decq %r14
-    je .l293_8
+    je .l310_8
     movq 40(%rbx), %rcx
     testq %rcx, %rcx
-    je .l293_9
+    je .l310_9
     cmpq 16(%rbx), %rax
-    jae .l293_10
+    jae .l310_10
     movq (%rbx), %rcx
     movzbl (%rcx,%rax), %eax
-    jmp .l293_11
-.l293_8:
+    jmp .l310_11
+.l310_8:
     xorl %r13d, %r13d
-    jmp .l293_12
-.l293_9:
+    jmp .l310_12
+.l310_9:
     movq (%rbx), %rcx
     movzbl (%rcx,%rax), %eax
     testl %eax, %eax
-    je .l293_13
-.l293_11:
+    je .l310_13
+.l310_11:
     leal -65(%rax), %edx
     leal 32(%rax), %ecx
     cmpl $26, %edx
     cmovael %eax, %ecx
-.l293_7:
+.l310_7:
     cmpl $48, %ecx
-    je .l293_14
+    je .l310_14
     cmpl $110, %ecx
-    je .l293_15
+    je .l310_15
     cmpl $105, %ecx
-    jne .l293_5
+    jne .l310_5
     leaq -3(%r14), %r12
     movb $105, %bpl
     xorl %r15d, %r15d
-.l293_16:
+.l310_16:
     movl $0, %eax
     cmpq %r15, %r14
-    je .l293_17
+    je .l310_17
     movq 40(%rbx), %rax
     testq %rax, %rax
-    je .l293_18
+    je .l310_18
     movq 8(%rbx), %rcx
     cmpq 16(%rbx), %rcx
-    jae .l293_19
+    jae .l310_19
     movq (%rbx), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l293_17
-.l293_18:
+    jmp .l310_17
+.l310_18:
     movq (%rbx), %rax
     movq 8(%rbx), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    je .l293_20
-.l293_17:
+    je .l310_20
+.l310_17:
     leal -65(%rax), %edx
     leal 32(%rax), %ecx
     cmpl $26, %edx
     cmovael %eax, %ecx
-.l293_21:
+.l310_21:
     movsbl %bpl, %eax
     cmpl %eax, %ecx
-    jne .l293_22
+    jne .l310_22
     movq 8(%rbx), %rax
     incq %rax
     movq %rax, 8(%rbx)
-    movb .l293_23+1(%r15), %bpl
+    movb .l310_23+1(%r15), %bpl
     incq %r15
     cmpq $3, %r15
-    jne .l293_16
-    jmp .l293_24
-.l293_19:
+    jne .l310_16
+    jmp .l310_24
+.l310_19:
     movq %rbx, %rdi
     callq *%rax
     testl %eax, %eax
-    jns .l293_17
-.l293_20:
+    jns .l310_17
+.l310_20:
     xorl %ecx, %ecx
-    jmp .l293_21
-.l293_15:
+    jmp .l310_21
+.l310_15:
     leaq -3(%r14), %rax
     movq %rax, 8(%rsp)
     movq %r14, %r12
@@ -10221,158 +10505,158 @@ __lasm_float_text:
     movb $110, %r15b
     movq $-3, %r13
     xorl %ebp, %ebp
-.l293_25:
+.l310_25:
     leaq (%r12,%r13), %rcx
     movl $0, %eax
     cmpq $-3, %rcx
-    je .l293_26
+    je .l310_26
     movq 40(%rbx), %rax
     testq %rax, %rax
-    je .l293_27
+    je .l310_27
     movq 8(%rbx), %rcx
     cmpq 16(%rbx), %rcx
-    jae .l293_28
+    jae .l310_28
     movq (%rbx), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l293_26
-.l293_27:
+    jmp .l310_26
+.l310_27:
     movq (%rbx), %rax
     movq 8(%rbx), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    je .l293_29
-.l293_26:
+    je .l310_29
+.l310_26:
     leal -65(%rax), %edx
     leal 32(%rax), %ecx
     cmpl $26, %edx
     cmovael %eax, %ecx
-.l293_30:
+.l310_30:
     movsbl %r15b, %eax
     cmpl %eax, %ecx
-    jne .l293_31
+    jne .l310_31
     incq 8(%rbx)
     decq %r14
-    movb .l293_32+4(%r13), %r15b
+    movb .l310_32+4(%r13), %r15b
     testb %r15b, %r15b
     sete %bpl
     incq %r13
-    jne .l293_25
-    jmp .l293_33
-.l293_28:
+    jne .l310_25
+    jmp .l310_33
+.l310_28:
     movq %rbx, %rdi
     callq *%rax
     testl %eax, %eax
-    jns .l293_26
-.l293_29:
+    jns .l310_26
+.l310_29:
     xorl %ecx, %ecx
-    jmp .l293_30
-.l293_14:
+    jmp .l310_30
+.l310_14:
     movq 8(%rbx), %rax
     incq %rax
     movq %rax, 8(%rbx)
     movq %r14, %r13
     decq %r13
-    je .l293_34
+    je .l310_34
     movq 40(%rbx), %rcx
     testq %rcx, %rcx
-    je .l293_35
+    je .l310_35
     cmpq 16(%rbx), %rax
-    jae .l293_36
+    jae .l310_36
     movq (%rbx), %rcx
     movzbl (%rcx,%rax), %eax
-    jmp .l293_37
-.l293_10:
+    jmp .l310_37
+.l310_10:
     movq %rbx, %rdi
     callq *%rcx
     xorl %esi, %esi
     testl %eax, %eax
-    jns .l293_11
-.l293_13:
+    jns .l310_11
+.l310_13:
     movq %r14, %r13
-    jmp .l293_12
-.l293_22:
+    jmp .l310_12
+.l310_22:
     xorl %esi, %esi
-    jmp .l293_38
-.l293_33:
+    jmp .l310_38
+.l310_33:
     movq 8(%rsp), %r14
-.l293_31:
+.l310_31:
     cmpq $-1, %r14
-.l293_39:
+.l310_39:
     setne %al
     andb %bpl, %al
     movzbl %al, %esi
-    jmp .l293_38
-.l293_24:
+    jmp .l310_38
+.l310_24:
     xorl %esi, %esi
     cmpq $2, %r14
-    je .l293_38
+    je .l310_38
     cmpq $3, %r14
-    je .l293_40
+    je .l310_40
     movq 40(%rbx), %rcx
     testq %rcx, %rcx
-    je .l293_41
+    je .l310_41
     cmpq 16(%rbx), %rax
-    jae .l293_42
+    jae .l310_42
     movq (%rbx), %rcx
     movzbl (%rcx,%rax), %esi
-    jmp .l293_40
-.l293_34:
+    jmp .l310_40
+.l310_34:
     xorl %eax, %eax
-    jmp .l293_37
-.l293_35:
+    jmp .l310_37
+.l310_35:
     movq (%rbx), %rcx
     movzbl (%rcx,%rax), %eax
     testl %eax, %eax
-    je .l293_43
-.l293_37:
+    je .l310_43
+.l310_37:
     leal -65(%rax), %ecx
     leal 32(%rax), %edx
     cmpl $26, %ecx
     cmovael %eax, %edx
     movl $1, %esi
     cmpl $120, %edx
-    jne .l293_12
+    jne .l310_12
     incq 8(%rbx)
     addq $-2, %r14
     xorl %r12d, %r12d
     movl $112, %r15d
-.l293_5:
+.l310_5:
     movq %r14, %r13
-.l293_4:
+.l310_4:
     xorl %esi, %esi
-.l293_12:
+.l310_12:
     movl %r15d, 20(%rsp)
     xorl %r15d, %r15d
-.l293_44:
+.l310_44:
     xorl %eax, %eax
     movq %r13, %r14
     subq %r15, %r14
-    je .l293_45
+    je .l310_45
     movq 40(%rbx), %rax
     testq %rax, %rax
-    je .l293_46
+    je .l310_46
     movq 8(%rbx), %rcx
     cmpq 16(%rbx), %rcx
-    jae .l293_47
+    jae .l310_47
     movq (%rbx), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l293_45
-.l293_46:
+    jmp .l310_45
+.l310_46:
     movq (%rbx), %rax
     movq 8(%rbx), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    je .l293_48
-.l293_45:
+    je .l310_48
+.l310_45:
     leal -65(%rax), %edx
     leal 32(%rax), %ecx
     cmpl $26, %edx
     cmovael %eax, %ecx
     leal -48(%rcx), %eax
     cmpl $10, %eax
-    jae .l293_49
-    jmp .l293_50
-.l293_47:
+    jae .l310_49
+    jmp .l310_50
+.l310_47:
     movq %rbx, %rdi
     movq %rbp, 8(%rsp)
     movq %rbx, %rbp
@@ -10386,121 +10670,121 @@ __lasm_float_text:
     movq %rbp, %rbx
     movq 8(%rsp), %rbp
     testl %eax, %eax
-    jns .l293_45
-.l293_48:
+    jns .l310_45
+.l310_48:
     xorl %ecx, %ecx
-.l293_49:
+.l310_49:
     testb %r12b, %r12b
-    jne .l293_51
+    jne .l310_51
     leal -65(%rcx), %eax
     leal 32(%rcx), %edx
     cmpl $26, %eax
     cmovael %ecx, %edx
     addl $-97, %edx
     cmpl $6, %edx
-    jae .l293_51
-.l293_50:
+    jae .l310_51
+.l310_50:
     movl $1, %esi
     movl %ebp, %eax
-    jmp .l293_52
-.l293_51:
+    jmp .l310_52
+.l310_51:
     cmpl $46, %ecx
-    jne .l293_53
+    jne .l310_53
     movl $1, %eax
     testl %ebp, %ebp
-    jne .l293_53
-.l293_52:
+    jne .l310_53
+.l310_52:
     incq 8(%rbx)
     incq %r15
     movl %eax, %ebp
-    jmp .l293_44
-.l293_53:
+    jmp .l310_44
+.l310_53:
     testl %esi, %esi
-    je .l293_38
+    je .l310_38
     cmpl 20(%rsp), %ecx
-    jne .l293_38
+    jne .l310_38
     movq 8(%rbx), %rax
     incq %rax
     movq %rax, 8(%rbx)
     decq %r13
     subq %r15, %r13
-    jne .l293_54
+    jne .l310_54
     xorl %r13d, %r13d
-    jmp .l293_55
-.l293_54:
+    jmp .l310_55
+.l310_54:
     movq 40(%rbx), %rcx
     testq %rcx, %rcx
-    je .l293_56
+    je .l310_56
     cmpq 16(%rbx), %rax
-    jae .l293_57
+    jae .l310_57
     movq (%rbx), %rcx
     movzbl (%rcx,%rax), %eax
-    jmp .l293_58
-.l293_56:
+    jmp .l310_58
+.l310_56:
     movq (%rbx), %rcx
     movzbl (%rcx,%rax), %eax
     testl %eax, %eax
-    jne .l293_58
-    jmp .l293_55
-.l293_57:
+    jne .l310_58
+    jmp .l310_55
+.l310_57:
     movq %rbx, %rdi
     movq %rsi, %r15
     callq *%rcx
     movq %r15, %rsi
     testl %eax, %eax
-    js .l293_55
-.l293_58:
+    js .l310_55
+.l310_58:
     leal -65(%rax), %edx
     leal 32(%rax), %ecx
     cmpl $26, %edx
     cmovael %eax, %ecx
     cmpl $43, %ecx
-    je .l293_59
+    je .l310_59
     cmpl $45, %ecx
-    jne .l293_55
-.l293_59:
+    jne .l310_55
+.l310_59:
     incq 8(%rbx)
     addq $-2, %r14
     movq %r14, %r13
-    jmp .l293_55
-.l293_60:
+    jmp .l310_55
+.l310_60:
     incq 8(%rbx)
-.l293_55:
+.l310_55:
     xorl %eax, %eax
     subq $1, %r13
-    jb .l293_61
+    jb .l310_61
     movq 40(%rbx), %rax
     testq %rax, %rax
-    je .l293_62
+    je .l310_62
     movq 8(%rbx), %rcx
     cmpq 16(%rbx), %rcx
-    jae .l293_63
+    jae .l310_63
     movq (%rbx), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l293_61
-.l293_62:
+    jmp .l310_61
+.l310_62:
     movq (%rbx), %rax
     movq 8(%rbx), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    jne .l293_61
-    jmp .l293_38
-.l293_63:
+    jne .l310_61
+    jmp .l310_38
+.l310_63:
     movq %rbx, %rdi
     movq %rsi, %r14
     callq *%rax
     movq %r14, %rsi
     testl %eax, %eax
-    js .l293_38
-.l293_61:
+    js .l310_38
+.l310_61:
     leal -65(%rax), %ecx
     leal 32(%rax), %edx
     cmpl $26, %ecx
     cmovael %eax, %edx
     addl $-48, %edx
     cmpl $9, %edx
-    jbe .l293_60
-.l293_38:
+    jbe .l310_60
+.l310_38:
     movl %esi, %eax
     addq $24, %rsp
     popq %rbx
@@ -10510,99 +10794,99 @@ __lasm_float_text:
     popq %r15
     popq %rbp
     retq
-.l293_36:
+.l310_36:
     movq %rbx, %rdi
     callq *%rcx
     testl %eax, %eax
-    jns .l293_37
-.l293_43:
+    jns .l310_37
+.l310_43:
     movl $1, %esi
-    jmp .l293_12
-.l293_41:
+    jmp .l310_12
+.l310_41:
     movq (%rbx), %rcx
     movzbl (%rcx,%rax), %esi
     testl %esi, %esi
-    je .l293_64
-.l293_40:
+    je .l310_64
+.l310_40:
     leal -65(%rsi), %eax
     leal 32(%rsi), %ecx
     cmpl $26, %eax
     cmovael %esi, %ecx
     movl $1, %esi
     cmpl $105, %ecx
-    jne .l293_38
+    jne .l310_38
     leaq -8(%r14), %rax
     movq %rax, 8(%rsp)
     negq %r14
     movb $105, %r15b
     movl $3, %r13d
     xorl %ebp, %ebp
-.l293_65:
+.l310_65:
     movq %r14, %rcx
     movl $0, %eax
     addq %r13, %rcx
-    je .l293_66
+    je .l310_66
     movq 40(%rbx), %rax
     testq %rax, %rax
-    je .l293_67
+    je .l310_67
     movq 8(%rbx), %rcx
     cmpq 16(%rbx), %rcx
-    jae .l293_68
+    jae .l310_68
     movq (%rbx), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l293_66
-.l293_67:
+    jmp .l310_66
+.l310_67:
     movq (%rbx), %rax
     movq 8(%rbx), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    je .l293_69
-.l293_66:
+    je .l310_69
+.l310_66:
     leal -65(%rax), %edx
     leal 32(%rax), %ecx
     cmpl $26, %edx
     cmovael %eax, %ecx
-.l293_70:
+.l310_70:
     movsbl %r15b, %eax
     cmpl %eax, %ecx
-    jne .l293_71
+    jne .l310_71
     incq 8(%rbx)
     decq %r12
-    movb .l293_72-2(%r13), %r15b
+    movb .l310_72-2(%r13), %r15b
     testb %r15b, %r15b
     sete %bpl
     incq %r13
     cmpq $8, %r13
-    jne .l293_65
-    jmp .l293_73
-.l293_68:
+    jne .l310_65
+    jmp .l310_73
+.l310_68:
     movq %rbx, %rdi
     callq *%rax
     testl %eax, %eax
-    jns .l293_66
-.l293_69:
+    jns .l310_66
+.l310_69:
     xorl %ecx, %ecx
-    jmp .l293_70
-.l293_73:
+    jmp .l310_70
+.l310_73:
     movq 8(%rsp), %r12
-.l293_71:
+.l310_71:
     cmpq $-1, %r12
-    jmp .l293_39
-.l293_42:
+    jmp .l310_39
+.l310_42:
     movq %rbx, %rdi
     callq *%rcx
     movl %eax, %esi
     testl %eax, %eax
-    jns .l293_40
-.l293_64:
+    jns .l310_40
+.l310_64:
     movl $1, %esi
-    jmp .l293_38
+    jmp .l310_38
     .section .rodata
-.l293_23:
+.l310_23:
     .asciz "inf"
-.l293_32:
+.l310_32:
     .asciz "nan"
-.l293_72:
+.l310_72:
     .asciz "inity"
     .balign 4
 
@@ -10617,27 +10901,27 @@ __lasm_scan:
     movq %rsi, %rbp
     movb (%rsi), %sil
     testb %sil, %sil
-    je .l294_0
+    je .l311_0
     movq %rdi, %r15
     movq %rdx, 88(%rsp)
     movl %ecx, 140(%rsp)
     xorl %r14d, %r14d
-.l294_1:
+.l311_1:
     movzbl %sil, %edi
     callq isspace
     testl %eax, %eax
-    je .l294_2
-.l294_3:
+    je .l311_2
+.l311_3:
     movq 40(%r15), %rax
     testq %rax, %rax
-    je .l294_4
+    je .l311_4
     movq 8(%r15), %rcx
     cmpq 16(%r15), %rcx
-    jae .l294_5
+    jae .l311_5
     movq (%r15), %rax
     movzbl (%rax,%rcx), %edi
-    jmp .l294_6
-.l294_4:
+    jmp .l311_6
+.l311_4:
     movq (%r15), %rax
     movq 8(%r15), %rcx
     movzbl (%rax,%rcx), %eax
@@ -10645,21 +10929,21 @@ __lasm_scan:
     movl $0, %edi
     sbbl %edi, %edi
     orl %eax, %edi
-    jmp .l294_6
-.l294_5:
+    jmp .l311_6
+.l311_5:
     movq %r15, %rdi
     callq *%rax
     movl %eax, %edi
-.l294_6:
+.l311_6:
     callq isspace
     testl %eax, %eax
-    je .l294_7
+    je .l311_7
     incq 8(%r15)
-    jmp .l294_3
-.l294_2:
+    jmp .l311_3
+.l311_2:
     movb (%rbp), %al
     cmpb $37, %al
-    jne .l294_8
+    jne .l311_8
     movb 1(%rbp), %cl
     xorl %eax, %eax
     movb %cl, 14(%rsp)
@@ -10673,9 +10957,9 @@ __lasm_scan:
     cmpl $9, %ecx
     movl $66689, %edi
     movq %r14, 16(%rsp)
-    ja .l294_9
+    ja .l311_9
     xorl %r12d, %r12d
-.l294_10:
+.l311_10:
     leaq (%r12,%r12,4), %rcx
     movsbq %al, %rax
     leaq (%rax,%rcx,2), %r12
@@ -10685,67 +10969,67 @@ __lasm_scan:
     movl %eax, %ecx
     addl $-48, %ecx
     cmpl $10, %ecx
-    jb .l294_10
-    jmp .l294_11
-.l294_8:
+    jb .l311_10
+    jmp .l311_11
+.l311_8:
     movq 40(%r15), %rcx
     testq %rcx, %rcx
-    je .l294_12
+    je .l311_12
     movq 8(%r15), %rdx
     cmpq 16(%r15), %rdx
-    jae .l294_13
+    jae .l311_13
     movq (%r15), %rcx
     movzbl (%rcx,%rdx), %ecx
-    jmp .l294_14
-.l294_9:
+    jmp .l311_14
+.l311_9:
     xorl %r12d, %r12d
-.l294_11:
+.l311_11:
     leaq 1(%rbx), %rbp
     addq $2, %rbx
     movl $4, %r13d
     movl $0, 40(%rsp)
-.l294_15:
+.l311_15:
     movzbl %al, %edx
     leal -106(%rdx), %esi
     cmpl $16, %esi
-    ja .l294_16
+    ja .l311_16
     movl $8, %ecx
     btl %esi, %edi
-    jae .l294_17
-.l294_18:
+    jae .l311_17
+.l311_18:
     movb (%rbp), %al
     incq %rbp
     incq %rbx
     movl %ecx, %r13d
-    jmp .l294_15
-.l294_17:
+    jmp .l311_15
+.l311_17:
     cmpl $2, %esi
-    jne .l294_19
+    jne .l311_19
     incl 40(%rsp)
-    jmp .l294_18
-.l294_19:
+    jmp .l311_18
+.l311_19:
     cmpl $4, %esi
-    je .l294_20
-.l294_16:
+    je .l311_20
+.l311_16:
     cmpl $76, %edx
-    je .l294_21
+    je .l311_21
     cmpl $104, %edx
-    jne .l294_22
+    jne .l311_22
     movl %r13d, %ecx
     shrl $31, %ecx
     addl %r13d, %ecx
     sarl %ecx
-    jmp .l294_18
-.l294_21:
+    jmp .l311_18
+.l311_21:
     movl $16, %ecx
-    jmp .l294_18
-.l294_20:
+    jmp .l311_18
+.l311_20:
     decq %rbp
     cmpb $42, 14(%rsp)
-    jne .l294_23
+    jne .l311_23
     movq 16(%rsp), %r14
-    jmp .l294_7
-.l294_22:
+    jmp .l311_7
+.l311_22:
     movsbl %al, %edx
     andb $-17, %al
     movl %edx, %ecx
@@ -10759,23 +11043,23 @@ __lasm_scan:
     movl %ecx, 40(%rsp)
     movq %rdx, 24(%rsp)
     cmpl $91, %edx
-    je .l294_24
+    je .l311_24
     cmpl $99, 24(%rsp)
-    je .l294_24
-    jmp .l294_25
-.l294_26:
+    je .l311_24
+    jmp .l311_25
+.l311_26:
     incq 8(%r15)
-.l294_25:
+.l311_25:
     movq 40(%r15), %rax
     testq %rax, %rax
-    je .l294_27
+    je .l311_27
     movq 8(%r15), %rcx
     cmpq 16(%r15), %rcx
-    jae .l294_28
+    jae .l311_28
     movq (%r15), %rax
     movzbl (%rax,%rcx), %edi
-    jmp .l294_29
-.l294_27:
+    jmp .l311_29
+.l311_27:
     movq (%r15), %rax
     movq 8(%r15), %rcx
     movzbl (%rax,%rcx), %eax
@@ -10783,26 +11067,26 @@ __lasm_scan:
     movl $0, %edi
     sbbl %edi, %edi
     orl %eax, %edi
-    jmp .l294_29
-.l294_28:
+    jmp .l311_29
+.l311_28:
     movq %r15, %rdi
     callq *%rax
     movl %eax, %edi
-.l294_29:
+.l311_29:
     callq isspace
     testl %eax, %eax
-    jne .l294_26
-.l294_24:
+    jne .l311_26
+.l311_24:
     movq 40(%r15), %rax
     testq %rax, %rax
-    je .l294_30
+    je .l311_30
     movq 8(%r15), %rcx
     cmpq 16(%r15), %rcx
-    jae .l294_31
+    jae .l311_31
     movq (%r15), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l294_32
-.l294_12:
+    jmp .l311_32
+.l311_12:
     movq (%r15), %rcx
     movq 8(%r15), %rdx
     movzbl (%rcx,%rdx), %edx
@@ -10810,55 +11094,55 @@ __lasm_scan:
     movl $0, %ecx
     sbbl %ecx, %ecx
     orl %edx, %ecx
-    jmp .l294_14
-.l294_13:
+    jmp .l311_14
+.l311_13:
     movq %r15, %rdi
     callq *%rcx
     movl %eax, %ecx
     movb (%rbp), %al
-.l294_14:
+.l311_14:
     movzbl %al, %eax
     cmpl %eax, %ecx
-    jne .l294_33
+    jne .l311_33
     incq 8(%r15)
-    jmp .l294_7
-.l294_23:
+    jmp .l311_7
+.l311_23:
     movq 88(%rsp), %rdx
     movl (%rdx), %ecx
     cmpq $40, %rcx
     movq 16(%rsp), %r14
-    ja .l294_34
+    ja .l311_34
     movq %rcx, %rax
     addq 16(%rdx), %rax
     addl $8, %ecx
     movl %ecx, (%rdx)
-    jmp .l294_35
-.l294_30:
+    jmp .l311_35
+.l311_30:
     movq (%r15), %rax
     movq 8(%r15), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    jne .l294_32
-    jmp .l294_36
-.l294_31:
+    jne .l311_32
+    jmp .l311_36
+.l311_31:
     movq %r15, %rdi
     callq *%rax
     testl %eax, %eax
-    js .l294_36
-.l294_32:
+    js .l311_36
+.l311_32:
     leaq -1(%rbp), %rcx
     movq %rcx, 32(%rsp)
     movq 24(%rsp), %rcx
     cmpl $37, %ecx
-    jne .l294_37
+    jne .l311_37
     cmpl $37, %eax
-    jne .l294_38
+    jne .l311_38
     incq 8(%r15)
-.l294_39:
+.l311_39:
     movq 16(%rsp), %r14
     movq 32(%rsp), %rbp
-    jmp .l294_7
-.l294_37:
+    jmp .l311_7
+.l311_37:
     cmpl $99, %ecx
     movl $2147483647, %esi
     movl $1, %eax
@@ -10867,30 +11151,30 @@ __lasm_scan:
     cmovneq %r12, %rsi
     leal -91(%rcx), %eax
     cmpl $24, %eax
-    ja .l294_40
+    ja .l311_40
     movl $16777473, %ecx
     btl %eax, %ecx
-    jae .l294_40
+    jae .l311_40
     cmpb $42, 14(%rsp)
-    jne .l294_41
+    jne .l311_41
     xorl %r11d, %r11d
     movq 24(%rsp), %r13
-    jmp .l294_42
-.l294_34:
+    jmp .l311_42
+.l311_34:
     movq 8(%rdx), %rax
     leaq 8(%rax), %rcx
     movq %rcx, 8(%rdx)
-.l294_35:
+.l311_35:
     movq (%rax), %rax
     movq 8(%r15), %rdx
     cmpl $0, 48(%r15)
-    je .l294_43
+    je .l311_43
     testq %rdx, %rdx
-    je .l294_43
+    je .l311_43
     movq (%r15), %rsi
     xorl %edi, %edi
     movq %rdx, %rcx
-.l294_44:
+.l311_44:
     movb (%rsi,%rdi), %r8b
     andb $-64, %r8b
     xorl %r9d, %r9d
@@ -10899,42 +11183,42 @@ __lasm_scan:
     subq %r9, %rcx
     incq %rdi
     cmpq %rdi, %rdx
-    jne .l294_44
-    jmp .l294_45
-.l294_43:
+    jne .l311_44
+    jmp .l311_45
+.l311_43:
     movq %rdx, %rcx
-.l294_45:
+.l311_45:
     cmpl $8, %r13d
     movl $8, %edx
     cmovgel %edx, %r13d
     cmpl $2, %r13d
-    je .l294_46
+    je .l311_46
     cmpl $4, %r13d
-    je .l294_47
+    je .l311_47
     cmpl $8, %r13d
-    jne .l294_48
+    jne .l311_48
     movq %rcx, (%rax)
-    jmp .l294_7
-.l294_41:
+    jmp .l311_7
+.l311_41:
     movq 88(%rsp), %rdx
     movl (%rdx), %ecx
     cmpq $40, %rcx
-    ja .l294_49
+    ja .l311_49
     movq %rcx, %rax
     addq 16(%rdx), %rax
     addl $8, %ecx
     movl %ecx, (%rdx)
-    jmp .l294_50
-.l294_47:
+    jmp .l311_50
+.l311_47:
     movl %ecx, (%rax)
-    jmp .l294_7
-.l294_46:
+    jmp .l311_7
+.l311_46:
     movw %cx, (%rax)
-    jmp .l294_7
-.l294_48:
+    jmp .l311_7
+.l311_48:
     movb %cl, (%rax)
-    jmp .l294_7
-.l294_40:
+    jmp .l311_7
+.l311_40:
     movq 24(%rsp), %rcx
     leal -65(%rcx), %eax
     cmpl $26, %eax
@@ -10942,10 +11226,10 @@ __lasm_scan:
     cmovael %ecx, %ebx
     leal -97(%rbx), %eax
     cmpl $23, %eax
-    ja .l294_38
+    ja .l311_38
     movl $9486602, %ecx
     btl %eax, %ecx
-    jae .l294_51
+    jae .l311_51
     cmpl $8, %r13d
     movl $8, %eax
     cmovgel %eax, %r13d
@@ -10955,53 +11239,53 @@ __lasm_scan:
     sete 40(%rsp)
     movq 40(%r15), %rax
     testq %rax, %rax
-    je .l294_52
+    je .l311_52
     movq 8(%r15), %rcx
     cmpq 16(%r15), %rcx
-    jae .l294_53
+    jae .l311_53
     movq (%r15), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l294_54
-.l294_49:
+    jmp .l311_54
+.l311_49:
     movq 8(%rdx), %rax
     leaq 8(%rax), %rcx
     movq %rcx, 8(%rdx)
-.l294_50:
+.l311_50:
     movq 24(%rsp), %r13
     movq (%rax), %r11
-.l294_42:
+.l311_42:
     cmpl $91, %r13d
-    jne .l294_55
+    jne .l311_55
     xorl %eax, %eax
     cmpb $94, (%rbp)
     sete %al
     movb (%rbp,%rax), %cl
     movq %rbp, 32(%rsp)
-.l294_56:
+.l311_56:
     testb %cl, %cl
-    je .l294_38
+    je .l311_38
     movq 32(%rsp), %rdx
     movb 1(%rdx,%rax), %cl
     incq %rdx
     movq %rdx, 32(%rsp)
     cmpb $93, %cl
-    jne .l294_56
+    jne .l311_56
     addq %rax, 32(%rsp)
-.l294_55:
+.l311_55:
     movq $0, 96(%rsp)
     movb $1, %al
     movl %eax, 48(%rsp)
-.l294_57:
+.l311_57:
     movq 40(%r15), %rax
     testq %rax, %rax
-    je .l294_58
+    je .l311_58
     movq 8(%r15), %rcx
     cmpq 16(%r15), %rcx
-    jae .l294_59
+    jae .l311_59
     movq (%r15), %rax
     movzbl (%rax,%rcx), %r12d
-    jmp .l294_60
-.l294_58:
+    jmp .l311_60
+.l311_58:
     movq (%r15), %rax
     movq 8(%r15), %rcx
     movzbl (%rax,%rcx), %eax
@@ -11009,8 +11293,8 @@ __lasm_scan:
     movl $0, %r12d
     sbbl %r12d, %r12d
     orl %eax, %r12d
-    jmp .l294_60
-.l294_59:
+    jmp .l311_60
+.l311_59:
     movq %r15, %rdi
     movq %rsi, %r12
     movq %r11, %r13
@@ -11019,25 +11303,25 @@ __lasm_scan:
     movq 24(%rsp), %r13
     movq %r12, %rsi
     movl %eax, %r12d
-.l294_60:
+.l311_60:
     cmpl $0, 48(%r15)
-    je .l294_61
+    je .l311_61
     testl %r12d, %r12d
-    js .l294_61
+    js .l311_61
     movl %r12d, %eax
     andl $192, %eax
     cmpl $128, %eax
-    jne .l294_62
+    jne .l311_62
     xorl %r14d, %r14d
-    jmp .l294_63
-.l294_61:
+    jmp .l311_63
+.l311_61:
     testl %r12d, %r12d
-    js .l294_64
-.l294_62:
+    js .l311_64
+.l311_62:
     testq %rsi, %rsi
-    je .l294_64
+    je .l311_64
     cmpl $115, %r13d
-    jne .l294_65
+    jne .l311_65
     movl %r12d, %edi
     movq %rsi, %r13
     movq %r11, %r14
@@ -11047,59 +11331,59 @@ __lasm_scan:
     movq 24(%rsp), %r13
     movq $-1, %r14
     testl %eax, %eax
-    je .l294_63
-    jmp .l294_64
-.l294_65:
+    je .l311_63
+    jmp .l311_64
+.l311_65:
     movq $-1, %r14
     cmpl $91, %r13d
-    jne .l294_63
+    jne .l311_63
     movb (%rbp), %al
     xorl %ecx, %ecx
     cmpb $94, %al
     sete %cl
     leaq (%rcx,%rbp), %rdx
     cmpq 32(%rsp), %rdx
-    jae .l294_66
+    jae .l311_66
     movq %rbx, %r10
     movq %rdx, %rdi
-.l294_67:
+.l311_67:
     movzbl -1(%r10,%rcx), %r8d
     cmpl $45, %r8d
-    jne .l294_68
+    jne .l311_68
     cmpq %rdx, %rdi
-    jbe .l294_68
+    jbe .l311_68
     leaq (%r10,%rcx), %r9
     cmpq 32(%rsp), %r9
-    jae .l294_68
+    jae .l311_68
     movzbl -2(%r10,%rcx), %r8d
     cmpl %r8d, %r12d
-    jl .l294_69
+    jl .l311_69
     movzbl (%r9), %r8d
     cmpl %r8d, %r12d
-    ja .l294_69
-    jmp .l294_70
-.l294_68:
+    ja .l311_69
+    jmp .l311_70
+.l311_68:
     cmpl %r8d, %r12d
-    je .l294_70
-.l294_69:
+    je .l311_70
+.l311_69:
     incq %rdi
     incq %r10
     cmpq 32(%rsp), %rdi
-    jb .l294_67
-.l294_66:
+    jb .l311_67
+.l311_66:
     cmpb $94, %al
     movq $-1, %r14
-    je .l294_63
-    jmp .l294_64
-.l294_70:
+    je .l311_63
+    jmp .l311_64
+.l311_70:
     cmpb $94, %al
     movq $-1, %r14
-    je .l294_64
-.l294_63:
+    je .l311_64
+.l311_63:
     testq %r11, %r11
-    je .l294_71
+    je .l311_71
     cmpl $0, 40(%rsp)
-    je .l294_72
+    je .l311_72
     movq %rsi, %r13
     movb %r12b, 64(%rsp)
     movl $1, %edx
@@ -11109,7 +11393,7 @@ __lasm_scan:
     movq %r11, %r12
     callq mbrtowc
     cmpq $-1, %rax
-    je .l294_73
+    je .l311_73
     shrq $61, %rax
     notl %eax
     andl $4, %eax
@@ -11117,54 +11401,54 @@ __lasm_scan:
     movq %r13, %rsi
     movq 24(%rsp), %r13
     movq %r12, %r11
-    jmp .l294_74
-.l294_71:
+    jmp .l311_74
+.l311_71:
     xorl %r11d, %r11d
-    jmp .l294_74
-.l294_72:
+    jmp .l311_74
+.l311_72:
     movb %r12b, (%r11)
     incq %r11
-.l294_74:
+.l311_74:
     addq %r14, %rsi
     incq 8(%r15)
     movl $0, 48(%rsp)
-    jmp .l294_57
-.l294_64:
+    jmp .l311_57
+.l311_64:
     movl $1, %edx
     testb $1, 48(%rsp)
-    je .l294_75
+    je .l311_75
     movq 16(%rsp), %r14
     movl %r14d, %eax
-    jmp .l294_76
-.l294_75:
+    jmp .l311_76
+.l311_75:
     cmpl $99, %r13d
     movq 32(%rsp), %rbp
-    je .l294_77
+    je .l311_77
     testq %r11, %r11
-    je .l294_77
+    je .l311_77
     cmpl $0, 40(%rsp)
-    je .l294_78
+    je .l311_78
     movl $0, (%r11)
-    jmp .l294_77
-.l294_73:
+    jmp .l311_77
+.l311_73:
     movq 16(%rsp), %r14
     cmpl $1, %r14d
     movl $0, %eax
     sbbl %eax, %eax
     orl %r14d, %eax
     movl $1, %edx
-    jmp .l294_76
-.l294_51:
+    jmp .l311_76
+.l311_51:
     movl $113, %ecx
     btl %eax, %ecx
-    jae .l294_38
+    jae .l311_38
     movq 8(%r15), %r12
     movq %r15, %rdi
     callq __lasm_float_text
     testl %eax, %eax
-    je .l294_38
+    je .l311_38
     cmpb $42, 14(%rsp)
-    je .l294_39
+    je .l311_39
     xorl %eax, %eax
     cmpl $0, 40(%rsp)
     setne %al
@@ -11183,25 +11467,25 @@ __lasm_scan:
     movl (%rdx), %ecx
     cmpq $40, %rcx
     movq 32(%rsp), %rbp
-    ja .l294_79
+    ja .l311_79
     movq %rcx, %rax
     addq 16(%rdx), %rax
     addl $8, %ecx
     movl %ecx, (%rdx)
-    jmp .l294_80
-.l294_52:
+    jmp .l311_80
+.l311_52:
     movq (%r15), %rax
     movq 8(%r15), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    je .l294_81
-.l294_54:
+    je .l311_81
+.l311_54:
     leal -65(%rax), %ecx
     leal 32(%rax), %ebp
     cmpl $26, %ecx
     cmovael %eax, %ebp
-    jmp .l294_82
-.l294_53:
+    jmp .l311_82
+.l311_53:
     movq %r15, %rdi
     movq %rsi, %r14
     movl %r8d, %ebp
@@ -11209,41 +11493,41 @@ __lasm_scan:
     movl %ebp, %r8d
     movq %r14, %rsi
     testl %eax, %eax
-    jns .l294_54
-.l294_81:
+    jns .l311_54
+.l311_81:
     xorl %ebp, %ebp
-.l294_82:
+.l311_82:
     xorl %edi, %edi
     cmpl $105, %ebx
-    je .l294_83
+    je .l311_83
     movl $8, %edi
     cmpl $111, %ebx
-    je .l294_83
+    je .l311_83
     movl %ebx, %eax
     andl $-9, %eax
     movl $16, %edi
     cmpl $112, %eax
-    je .l294_83
+    je .l311_83
     xorl %eax, %eax
     cmpl $98, %ebx
     setne %al
     leal 2(,%rax,8), %edi
-.l294_83:
+.l311_83:
     cmpl $45, %ebp
     movl %ebp, 60(%rsp)
-    je .l294_84
+    je .l311_84
     movq 40(%r15), %rax
     testq %rax, %rax
-    je .l294_85
+    je .l311_85
     movq 8(%r15), %rcx
     cmpq 16(%r15), %rcx
-    jae .l294_86
+    jae .l311_86
     movq (%r15), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l294_87
-.l294_78:
+    jmp .l311_87
+.l311_78:
     movb $0, (%r11)
-.l294_77:
+.l311_77:
     xorl %eax, %eax
     cmpb $42, 14(%rsp)
     setne %al
@@ -11251,15 +11535,15 @@ __lasm_scan:
     addl %eax, %r14d
     movl $4, %edx
     movl 84(%rsp), %eax
-    jmp .l294_88
-.l294_85:
+    jmp .l311_88
+.l311_85:
     movq (%r15), %rax
     movq 8(%r15), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    jne .l294_87
-    jmp .l294_89
-.l294_86:
+    jne .l311_87
+    jmp .l311_89
+.l311_86:
     movl %edi, 24(%rsp)
     movq %r15, %rdi
     movq %rsi, %r14
@@ -11269,40 +11553,40 @@ __lasm_scan:
     movl 24(%rsp), %edi
     movq %r14, %rsi
     testl %eax, %eax
-    js .l294_89
-.l294_87:
+    js .l311_89
+.l311_87:
     leal -65(%rax), %ecx
     leal 32(%rax), %edx
     cmpl $26, %ecx
     cmovael %eax, %edx
     cmpl $43, %edx
-    jne .l294_89
-.l294_84:
+    jne .l311_89
+.l311_84:
     incq 8(%r15)
     decq %rsi
-    je .l294_90
-.l294_89:
+    je .l311_90
+.l311_89:
     movq 40(%r15), %rax
     testq %rax, %rax
-    je .l294_91
+    je .l311_91
     movq 8(%r15), %rcx
     cmpq 16(%r15), %rcx
-    jae .l294_92
+    jae .l311_92
     movq (%r15), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l294_93
-.l294_91:
+    jmp .l311_93
+.l311_91:
     movq (%r15), %rax
     movq 8(%r15), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    jne .l294_93
-    jmp .l294_94
-.l294_90:
+    jne .l311_93
+    jmp .l311_94
+.l311_90:
     xorl %eax, %eax
     xorl %esi, %esi
-    jmp .l294_93
-.l294_92:
+    jmp .l311_93
+.l311_92:
     movl %edi, %r12d
     movq %r15, %rdi
     movq %rsi, %r14
@@ -11313,59 +11597,59 @@ __lasm_scan:
     movl %r12d, %edi
     movq %r14, %rsi
     testl %eax, %eax
-    js .l294_94
-.l294_93:
+    js .l311_94
+.l311_93:
     leal -65(%rax), %ecx
     leal 32(%rax), %edx
     cmpl $26, %ecx
     cmovael %eax, %edx
     cmpl $48, %edx
-    jne .l294_94
+    jne .l311_94
     movq 8(%r15), %rax
     incq %rax
     movq %rax, 8(%r15)
     movq %rsi, %r14
     decq %r14
-    je .l294_95
+    je .l311_95
     movq 40(%r15), %rcx
     testq %rcx, %rcx
-    je .l294_96
+    je .l311_96
     cmpq 16(%r15), %rax
-    jae .l294_97
+    jae .l311_97
     movq (%r15), %rcx
     movzbl (%rcx,%rax), %eax
-    jmp .l294_98
-.l294_94:
+    jmp .l311_98
+.l311_94:
     testl %edi, %edi
     movl $10, %eax
     cmovel %eax, %edi
     xorl %r9d, %r9d
-    jmp .l294_99
-.l294_95:
+    jmp .l311_99
+.l311_95:
     xorl %eax, %eax
-    jmp .l294_98
-.l294_79:
+    jmp .l311_98
+.l311_79:
     movq 8(%rdx), %rax
     leaq 8(%rax), %rcx
     movq %rcx, 8(%rdx)
-.l294_80:
+.l311_80:
     movq (%rax), %rax
     cmpl $16, %r13d
-    jne .l294_100
+    jne .l311_100
     movl $0, 72(%rsp)
     movq $0, 64(%rsp)
     movl 96(%rsp), %ecx
     testl %ecx, %ecx
-    je .l294_101
+    je .l311_101
     cmpl $3, %ecx
     movq 16(%rsp), %r14
-    je .l294_102
+    je .l311_102
     movl $-2147483648, %edx
     cmpl $1, %ecx
-    jne .l294_103
+    jne .l311_103
     movl 104(%rsp), %ecx
     cmpl $2147483647, %ecx
-    je .l294_103
+    je .l311_103
     movl 108(%rsp), %edx
     movl 112(%rsp), %esi
     movl %edx, 64(%rsp)
@@ -11377,34 +11661,34 @@ __lasm_scan:
     shldl $1, %esi, %edx
     addl %edx, %ecx
     addl $16382, %ecx
-    jmp .l294_104
-.l294_100:
+    jmp .l311_104
+.l311_100:
     movl 96(%rsp), %edx
     cmpl $0, 40(%rsp)
-    je .l294_105
+    je .l311_105
     cmpl $3, %edx
     movq 16(%rsp), %r14
-    je .l294_106
+    je .l311_106
     movabsq $9218868437227405312, %rcx
     cmpl $2, %edx
-    je .l294_107
+    je .l311_107
     cmpl $1, %edx
-    jne .l294_108
+    jne .l311_108
     movl 104(%rsp), %edx
     cmpl $2147483647, %edx
-    je .l294_107
+    je .l311_107
     addl $1022, %edx
     shlq $52, %rdx
     addq 108(%rsp), %rdx
     movq %rdx, %rcx
-    jmp .l294_107
-.l294_96:
+    jmp .l311_107
+.l311_96:
     movq (%r15), %rcx
     movzbl (%rcx,%rax), %eax
     testl %eax, %eax
-    jne .l294_98
-    jmp .l294_109
-.l294_97:
+    jne .l311_98
+    jmp .l311_109
+.l311_97:
     movl %edi, 24(%rsp)
     movq %r15, %rdi
     movb %r8b, 15(%rsp)
@@ -11415,46 +11699,46 @@ __lasm_scan:
     movb 15(%rsp), %r8b
     movl 60(%rsp), %ebp
     testl %eax, %eax
-    js .l294_109
-.l294_98:
+    js .l311_109
+.l311_98:
     leal -65(%rax), %edx
     leal 32(%rax), %ecx
     cmpl $26, %edx
     cmovael %eax, %ecx
     testb $10, %dil
-    jne .l294_110
+    jne .l311_110
     cmpl $120, %ecx
-    jne .l294_110
+    jne .l311_110
     incq 8(%r15)
     addq $-2, %rsi
     movl $16, %edi
-    jmp .l294_111
-.l294_110:
+    jmp .l311_111
+.l311_110:
     cmpl $7, %edi
-    ja .l294_109
+    ja .l311_109
     cmpl $0, 140(%rsp)
-    je .l294_109
+    je .l311_109
     cmpl $98, %ecx
-    jne .l294_109
+    jne .l311_109
     incq 8(%r15)
     addq $-2, %rsi
     movl $2, %edi
-.l294_111:
+.l311_111:
     movl $1, %r9d
-.l294_99:
+.l311_99:
     movq %rsi, %r14
-.l294_112:
+.l311_112:
     cmpl $105, %ebx
-    je .l294_113
+    je .l311_113
     movq $-1, %r12
     cmpl $100, %ebx
-    jne .l294_114
-.l294_113:
+    jne .l311_114
+.l311_113:
     movabsq $9223372036854775807, %rax
     leaq 1(%rax), %r12
     cmpl $45, %ebp
     cmovneq %rax, %r12
-.l294_114:
+.l311_114:
     movq %rbx, 48(%rsp)
     orb 40(%rsp), %r8b
     movb %r8b, 15(%rsp)
@@ -11463,35 +11747,35 @@ __lasm_scan:
     xorl %ebx, %ebx
     movl %edi, 24(%rsp)
     movq %r8, 144(%rsp)
-.l294_115:
+.l311_115:
     movl $0, %eax
     subq $1, %r14
-    jb .l294_116
+    jb .l311_116
     movq 40(%r15), %rax
     testq %rax, %rax
-    je .l294_117
+    je .l311_117
     movq 8(%r15), %rcx
     cmpq 16(%r15), %rcx
-    jae .l294_118
+    jae .l311_118
     movq (%r15), %rax
     movzbl (%rax,%rcx), %eax
-    jmp .l294_116
-.l294_117:
+    jmp .l311_116
+.l311_117:
     movq (%r15), %rax
     movq 8(%r15), %rcx
     movzbl (%rax,%rcx), %eax
     testl %eax, %eax
-    je .l294_119
-.l294_116:
+    je .l311_119
+.l311_116:
     leal -65(%rax), %ecx
     leal 32(%rax), %edx
     cmpl $26, %ecx
     cmovael %eax, %edx
     leal -48(%rdx), %ecx
     cmpl $10, %ecx
-    jae .l294_120
-    jmp .l294_121
-.l294_118:
+    jae .l311_120
+    jmp .l311_121
+.l311_118:
     movq %r15, %rdi
     movq %r14, 40(%rsp)
     movl %r9d, %r14d
@@ -11501,47 +11785,47 @@ __lasm_scan:
     movq 40(%rsp), %r14
     movl 24(%rsp), %edi
     testl %eax, %eax
-    jns .l294_116
-.l294_119:
+    jns .l311_116
+.l311_119:
     xorl %edx, %edx
-.l294_120:
+.l311_120:
     leal -65(%rdx), %eax
     leal 32(%rdx), %ecx
     cmpl $26, %eax
     cmovael %edx, %ecx
     leal -97(%rcx), %eax
     cmpl $5, %eax
-    ja .l294_122
+    ja .l311_122
     addl $-87, %ecx
-.l294_121:
+.l311_121:
     cmpl %edi, %ecx
-    jae .l294_122
+    jae .l311_122
     movq %rbp, %rax
     mulq %r8
     movl $1, %r9d
     movl $1, %edx
     movq %rax, %rbp
-    jo .l294_123
+    jo .l311_123
     movl %ecx, %eax
     leaq (%rax,%rbp), %rsi
     movl $1, %ecx
     cmpq %r12, %rsi
-    ja .l294_124
+    ja .l311_124
     movl %ebx, %ecx
-.l294_124:
+.l311_124:
     addq %rax, %rbp
-    jb .l294_123
+    jb .l311_123
     movl %ecx, %edx
-.l294_123:
+.l311_123:
     incq 8(%r15)
     movl %edx, %ebx
-    jmp .l294_115
-.l294_122:
+    jmp .l311_115
+.l311_122:
     testl %ebx, %ebx
-    je .l294_125
+    je .l311_125
     movl $34, __lasm_errno(%rip)
     movq %r12, %rbp
-.l294_125:
+.l311_125:
     movq %rbp, %rax
     negq %rax
     testl %ebx, %ebx
@@ -11558,103 +11842,103 @@ __lasm_scan:
     movl 84(%rsp), %eax
     movq 16(%rsp), %r14
     cmovel %r14d, %eax
-    je .l294_76
+    je .l311_76
     cmpb $42, 14(%rsp)
     movq 32(%rsp), %rbp
-    je .l294_88
+    je .l311_88
     movq 88(%rsp), %rsi
     movl (%rsi), %edx
     cmpq $40, %rdx
-    ja .l294_126
+    ja .l311_126
     movq %rdx, %rax
     addq 16(%rsi), %rax
     addl $8, %edx
     movl %edx, (%rsi)
-    jmp .l294_127
-.l294_76:
+    jmp .l311_127
+.l311_76:
     movq 32(%rsp), %rbp
-.l294_88:
+.l311_88:
     movl %eax, 84(%rsp)
     cmpl $4, %edx
-    jne .l294_128
-.l294_7:
+    jne .l311_128
+.l311_7:
     movb 1(%rbp), %sil
     incq %rbp
     movl %r14d, %eax
     testb %sil, %sil
-    jne .l294_1
-    jmp .l294_128
-.l294_126:
+    jne .l311_1
+    jmp .l311_128
+.l311_126:
     movq 8(%rsi), %rax
     leaq 8(%rax), %rdx
     movq %rdx, 8(%rsi)
-.l294_127:
+.l311_127:
     movq 48(%rsp), %rdx
     cmpl $112, %edx
     movq (%rax), %rax
     movl $8, %edx
     cmovel %edx, %r13d
     cmpl $2, %r13d
-    je .l294_129
+    je .l311_129
     cmpl $4, %r13d
-    je .l294_130
+    je .l311_130
     cmpl $8, %r13d
-    jne .l294_131
+    jne .l311_131
     movq %rcx, (%rax)
-    jmp .l294_132
-.l294_109:
+    jmp .l311_132
+.l311_109:
     testl %edi, %edi
     movl $8, %eax
     cmovel %eax, %edi
     movl $1, %r9d
-    jmp .l294_112
-.l294_130:
+    jmp .l311_112
+.l311_130:
     movl %ecx, (%rax)
-    jmp .l294_132
-.l294_129:
+    jmp .l311_132
+.l311_129:
     movw %cx, (%rax)
-    jmp .l294_132
-.l294_131:
+    jmp .l311_132
+.l311_131:
     movb %cl, (%rax)
-    jmp .l294_132
-.l294_105:
+    jmp .l311_132
+.l311_105:
     cmpl $3, %edx
     movq 16(%rsp), %r14
-    je .l294_133
+    je .l311_133
     movl $2139095040, %ecx
     cmpl $2, %edx
-    je .l294_134
+    je .l311_134
     cmpl $1, %edx
-    jne .l294_135
+    jne .l311_135
     movl 104(%rsp), %edx
     cmpl $2147483647, %edx
-    je .l294_134
+    je .l311_134
     shll $23, %edx
     movl 108(%rsp), %ecx
     addl %edx, %ecx
     addl $1056964608, %ecx
-    jmp .l294_134
-.l294_102:
+    jmp .l311_134
+.l311_102:
     movl 108(%rsp), %ecx
     movl %ecx, 64(%rsp)
     movl 112(%rsp), %edx
     movl $-1073741824, %ecx
     orl %ecx, %edx
-.l294_103:
+.l311_103:
     movl %edx, 68(%rsp)
     movl $32767, %ecx
-    jmp .l294_104
-.l294_101:
+    jmp .l311_104
+.l311_101:
     movq 16(%rsp), %r14
-.l294_104:
+.l311_104:
     movl 100(%rsp), %edx
     shll $15, %edx
     orl %ecx, %edx
     movl %edx, 72(%rsp)
     fldt 64(%rsp)
     fstpt (%rax)
-    jmp .l294_132
-.l294_106:
+    jmp .l311_132
+.l311_106:
     movl 108(%rsp), %edx
     movl 112(%rsp), %ecx
     andl $524287, %ecx
@@ -11662,52 +11946,52 @@ __lasm_scan:
     orq %rdx, %rcx
     movabsq $9221120237041090560, %rdx
     orq %rdx, %rcx
-    jmp .l294_107
-.l294_108:
+    jmp .l311_107
+.l311_108:
     xorl %ecx, %ecx
-.l294_107:
+.l311_107:
     movl 100(%rsp), %edx
     shlq $63, %rdx
     orq %rcx, %rdx
     movq %rdx, (%rax)
-    jmp .l294_132
-.l294_133:
+    jmp .l311_132
+.l311_133:
     movl 108(%rsp), %ecx
     movl $4194303, %edx
     andl %edx, %ecx
     orl $2143289344, %ecx
-    jmp .l294_134
-.l294_135:
+    jmp .l311_134
+.l311_135:
     xorl %ecx, %ecx
-.l294_134:
+.l311_134:
     movl 100(%rsp), %edx
     shll $31, %edx
     orl %ecx, %edx
     movl %edx, (%rax)
-.l294_132:
+.l311_132:
     incl %r14d
-    jmp .l294_7
-.l294_0:
+    jmp .l311_7
+.l311_0:
     xorl %eax, %eax
-    jmp .l294_128
-.l294_38:
+    jmp .l311_128
+.l311_38:
     movq 16(%rsp), %rax
-    jmp .l294_128
-.l294_33:
+    jmp .l311_128
+.l311_33:
     xorl %eax, %eax
     cmpl $1, %r14d
     sbbl %eax, %eax
     orl %r14d, %eax
     testl %ecx, %ecx
     cmovnsl %r14d, %eax
-    jmp .l294_128
-.l294_36:
+    jmp .l311_128
+.l311_36:
     xorl %eax, %eax
     movq 16(%rsp), %rcx
     cmpl $1, %ecx
     sbbl %eax, %eax
     orl %ecx, %eax
-.l294_128:
+.l311_128:
     addq $152, %rsp
     popq %rbx
     popq %r12
@@ -11726,11 +12010,11 @@ __lasm_more:
     callq fgetc
     movl %eax, %ebx
     testl %eax, %eax
-    js .l295_0
+    js .l312_0
     movq (%r14), %rax
     movq 16(%r14), %rcx
     cmpq 24(%r14), %rcx
-    jne .l295_1
+    jne .l312_1
     leaq (%rcx,%rcx), %rdx
     testq %rcx, %rcx
     movl $256, %r15d
@@ -11739,26 +12023,26 @@ __lasm_more:
     movq %r15, %rsi
     callq realloc
     testq %rax, %rax
-    je .l295_2
+    je .l312_2
     movq %rax, (%r14)
     movq %r15, 24(%r14)
     movq 16(%r14), %rcx
-.l295_1:
+.l312_1:
     leaq 1(%rcx), %rdx
     movq %rdx, 16(%r14)
     movb %bl, (%rax,%rcx)
-.l295_0:
+.l312_0:
     movl %ebx, %eax
     popq %rbx
     popq %r14
     popq %r15
     retq
-.l295_2:
+.l312_2:
     movq 32(%r14), %rsi
     movl %ebx, %edi
     callq ungetc
     movl $-1, %ebx
-    jmp .l295_0
+    jmp .l312_0
 
 __lasm_scan_file:
     pushq %rbp
@@ -11778,12 +12062,12 @@ __lasm_scan_file:
     movl %eax, %ebp
     movq 8(%r14), %rax
     cmpq 16(%r14), %rax
-    jae .l296_0
+    jae .l313_0
     movq 8(%rsp), %rcx
     movzbl (%rcx,%rax), %edi
     movq %rbx, %rsi
     callq ungetc
-.l296_0:
+.l313_0:
     movq 8(%rsp), %rdi
     callq free
     movl %ebp, %eax
@@ -11821,7 +12105,7 @@ sscanf:
     movq %r8, 32(%r10)
     movq %r9, 40(%r10)
     testb %al, %al
-    je .l298_0
+    je .l315_0
     movaps %xmm0, 128(%rsp)
     movaps %xmm1, 144(%rsp)
     movaps %xmm2, 160(%rsp)
@@ -11830,7 +12114,7 @@ sscanf:
     movaps %xmm5, 208(%rsp)
     movaps %xmm6, 224(%rsp)
     movaps %xmm7, 240(%rsp)
-.l298_0:
+.l315_0:
     movq %rsp, %rdx
     movq %r10, 16(%rdx)
     leaq 272(%rsp), %rax
@@ -11871,7 +12155,7 @@ fscanf:
     movq %r8, 32(%r10)
     movq %r9, 40(%r10)
     testb %al, %al
-    je .l300_0
+    je .l317_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -11880,7 +12164,7 @@ fscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l300_0:
+.l317_0:
     leaq 8(%rsp), %rdx
     movq %r10, 16(%rdx)
     leaq 224(%rsp), %rax
@@ -11919,7 +12203,7 @@ scanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l302_0
+    je .l319_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -11928,7 +12212,7 @@ scanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l302_0:
+.l319_0:
     leaq 8(%rsp), %rdx
     movq %rdi, 16(%rdx)
     leaq 224(%rsp), %rax
@@ -11971,7 +12255,7 @@ __isoc99_sscanf:
     movq %r8, 32(%r10)
     movq %r9, 40(%r10)
     testb %al, %al
-    je .l304_0
+    je .l321_0
     movaps %xmm0, 128(%rsp)
     movaps %xmm1, 144(%rsp)
     movaps %xmm2, 160(%rsp)
@@ -11980,7 +12264,7 @@ __isoc99_sscanf:
     movaps %xmm5, 208(%rsp)
     movaps %xmm6, 224(%rsp)
     movaps %xmm7, 240(%rsp)
-.l304_0:
+.l321_0:
     movq %rsp, %rdx
     movq %r10, 16(%rdx)
     leaq 272(%rsp), %rax
@@ -12021,7 +12305,7 @@ __isoc99_fscanf:
     movq %r8, 32(%r10)
     movq %r9, 40(%r10)
     testb %al, %al
-    je .l306_0
+    je .l323_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12030,7 +12314,7 @@ __isoc99_fscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l306_0:
+.l323_0:
     leaq 8(%rsp), %rdx
     movq %r10, 16(%rdx)
     leaq 224(%rsp), %rax
@@ -12069,7 +12353,7 @@ __isoc99_scanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l308_0
+    je .l325_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12078,7 +12362,7 @@ __isoc99_scanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l308_0:
+.l325_0:
     leaq 8(%rsp), %rdx
     movq %rdi, 16(%rdx)
     leaq 224(%rsp), %rax
@@ -12121,7 +12405,7 @@ __isoc23_sscanf:
     movq %r8, 32(%r10)
     movq %r9, 40(%r10)
     testb %al, %al
-    je .l310_0
+    je .l327_0
     movaps %xmm0, 128(%rsp)
     movaps %xmm1, 144(%rsp)
     movaps %xmm2, 160(%rsp)
@@ -12130,7 +12414,7 @@ __isoc23_sscanf:
     movaps %xmm5, 208(%rsp)
     movaps %xmm6, 224(%rsp)
     movaps %xmm7, 240(%rsp)
-.l310_0:
+.l327_0:
     movq %rsp, %rdx
     movq %r10, 16(%rdx)
     leaq 272(%rsp), %rax
@@ -12171,7 +12455,7 @@ __isoc23_fscanf:
     movq %r8, 32(%r10)
     movq %r9, 40(%r10)
     testb %al, %al
-    je .l312_0
+    je .l329_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12180,7 +12464,7 @@ __isoc23_fscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l312_0:
+.l329_0:
     leaq 8(%rsp), %rdx
     movq %r10, 16(%rdx)
     leaq 224(%rsp), %rax
@@ -12219,7 +12503,7 @@ __isoc23_scanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l314_0
+    je .l331_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12228,7 +12512,7 @@ __isoc23_scanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l314_0:
+.l331_0:
     leaq 8(%rsp), %rdx
     movq %rdi, 16(%rdx)
     leaq 224(%rsp), %rax
@@ -12268,7 +12552,7 @@ __lasm_scan_wide:
     callq wcsnrtombs
     movq %rax, %r14
     testq %r13, %r13
-    je .l315_0
+    je .l332_0
     leaq -136(%rbp), %rsi
     movq %r13, (%rsi)
     xorl %edi, %edi
@@ -12277,12 +12561,12 @@ __lasm_scan_wide:
     xorl %r8d, %r8d
     callq wcsnrtombs
     movq %rax, %r15
-.l315_0:
+.l332_0:
     movl $-1, %ebx
     testq %r14, %r14
-    js .l315_1
+    js .l332_1
     testq %r15, %r15
-    js .l315_1
+    js .l332_1
     movq %rsp, -64(%rbp)
     leaq 1(%r14), %rcx
     movq %rsp, %rbx
@@ -12296,13 +12580,13 @@ __lasm_scan_wide:
     xorl %r8d, %r8d
     callq wcsnrtombs
     testq %r13, %r13
-    je .l315_2
+    je .l332_2
     incq %r15
     xorl %edi, %edi
     movq %r15, %rsi
     callq realloc
     testq %rax, %rax
-    je .l315_3
+    je .l332_3
     movq %rax, %r14
     leaq -80(%rbp), %rsi
     movq %rax, %rdi
@@ -12324,8 +12608,8 @@ __lasm_scan_wide:
     movl %eax, %ebx
     movq %r14, %rdi
     callq free
-    jmp .l315_4
-.l315_2:
+    jmp .l332_4
+.l332_2:
     movq %r12, %rdi
     movq %rbx, %rsi
     movq -56(%rbp), %rdx
@@ -12333,12 +12617,12 @@ __lasm_scan_wide:
     movl $1, %r8d
     callq __lasm_scan_file
     movl %eax, %ebx
-    jmp .l315_4
-.l315_3:
+    jmp .l332_4
+.l332_3:
     movl $-1, %ebx
-.l315_4:
+.l332_4:
     movq -64(%rbp), %rsp
-.l315_1:
+.l332_1:
     movl %ebx, %eax
     leaq -40(%rbp), %rsp
     popq %rbx
@@ -12375,7 +12659,7 @@ swscanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l317_0
+    je .l334_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12384,7 +12668,7 @@ swscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l317_0:
+.l334_0:
     leaq 8(%rsp), %rcx
     movq %rdi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12422,7 +12706,7 @@ fwscanf:
     movq %r8, 32(%rsi)
     movq %r9, 40(%rsi)
     testb %al, %al
-    je .l319_0
+    je .l336_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12431,7 +12715,7 @@ fwscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l319_0:
+.l336_0:
     leaq 8(%rsp), %rcx
     movq %rsi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12470,7 +12754,7 @@ wscanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l321_0
+    je .l338_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12479,7 +12763,7 @@ wscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l321_0:
+.l338_0:
     leaq 8(%rsp), %rcx
     movq %rdi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12520,7 +12804,7 @@ __isoc99_swscanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l323_0
+    je .l340_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12529,7 +12813,7 @@ __isoc99_swscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l323_0:
+.l340_0:
     leaq 8(%rsp), %rcx
     movq %rdi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12567,7 +12851,7 @@ __isoc99_fwscanf:
     movq %r8, 32(%rsi)
     movq %r9, 40(%rsi)
     testb %al, %al
-    je .l325_0
+    je .l342_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12576,7 +12860,7 @@ __isoc99_fwscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l325_0:
+.l342_0:
     leaq 8(%rsp), %rcx
     movq %rsi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12615,7 +12899,7 @@ __isoc99_wscanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l327_0
+    je .l344_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12624,7 +12908,7 @@ __isoc99_wscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l327_0:
+.l344_0:
     leaq 8(%rsp), %rcx
     movq %rdi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12665,7 +12949,7 @@ __isoc23_swscanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l329_0
+    je .l346_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12674,7 +12958,7 @@ __isoc23_swscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l329_0:
+.l346_0:
     leaq 8(%rsp), %rcx
     movq %rdi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12712,7 +12996,7 @@ __isoc23_fwscanf:
     movq %r8, 32(%rsi)
     movq %r9, 40(%rsi)
     testb %al, %al
-    je .l331_0
+    je .l348_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12721,7 +13005,7 @@ __isoc23_fwscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l331_0:
+.l348_0:
     leaq 8(%rsp), %rcx
     movq %rsi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12760,7 +13044,7 @@ __isoc23_wscanf:
     movq %r8, 32(%rdi)
     movq %r9, 40(%rdi)
     testb %al, %al
-    je .l333_0
+    je .l350_0
     movaps %xmm0, 80(%rsp)
     movaps %xmm1, 96(%rsp)
     movaps %xmm2, 112(%rsp)
@@ -12769,7 +13053,7 @@ __isoc23_wscanf:
     movaps %xmm5, 160(%rsp)
     movaps %xmm6, 176(%rsp)
     movaps %xmm7, 192(%rsp)
-.l333_0:
+.l350_0:
     leaq 8(%rsp), %rcx
     movq %rdi, 16(%rcx)
     leaq 224(%rsp), %rax
@@ -12796,12 +13080,12 @@ mbrtowc:
     testq %rsi, %rsi
     movl $1, %r9d
     cmovneq %rdx, %r9
-    movl $.l335_0, %r10d
+    movl $.l352_0, %r10d
     cmovneq %rsi, %r10
     cmoveq %rsi, %rdi
     movq $-2, %rax
     testq %r9, %r9
-    je .l335_1
+    je .l352_1
     pushq %rbp
     pushq %r15
     pushq %r14
@@ -12810,10 +13094,10 @@ mbrtowc:
     pushq %rbx
     movl 4(%r8), %edx
     testl %edx, %edx
-    je .l335_2
+    je .l352_2
     movl (%r8), %esi
     xorl %r11d, %r11d
-.l335_3:
+.l352_3:
     leal (%r11,%rdx), %ebx
     subl %r9d, %ebx
     leal -1(%rdx), %ecx
@@ -12821,14 +13105,14 @@ mbrtowc:
     incq %r14
     leal (%rdx,%rdx,2), %ecx
     leal -6(,%rcx,2), %ecx
-.l335_4:
+.l352_4:
     cmpq %r11, %r9
-    je .l335_5
+    je .l352_5
     movzbl (%r10,%r11), %ebp
     movl %ebp, %r15d
     andl $-64, %r15d
     cmpl $128, %r15d
-    jne .l335_6
+    jne .l352_6
     movl %esi, %r12d
     shrl $24, %r12d
     movl %esi, %r15d
@@ -12845,78 +13129,78 @@ mbrtowc:
     movl %ebp, %r15d
     shll %cl, %r15d
     cmpl %r12d, %edx
-    jne .l335_7
+    jne .l352_7
     cmpb $3, %dl
-    je .l335_8
+    je .l352_8
     movzbl %dl, %r12d
     cmpl $2, %r12d
-    jne .l335_7
+    jne .l352_7
     cmpl $2048, %r15d
-    jb .l335_6
+    jb .l352_6
     andl $-2048, %r15d
     cmpl $55296, %r15d
-    jne .l335_7
-    jmp .l335_6
-.l335_8:
+    jne .l352_7
+    jmp .l352_6
+.l352_8:
     addl $-1114112, %r15d
     cmpl $-1048576, %r15d
-    jb .l335_6
-.l335_7:
+    jb .l352_6
+.l352_7:
     decl %edx
     addl $-6, %ecx
     incq %r11
     testl %edx, %edx
-    jne .l335_4
+    jne .l352_4
     movq $0, (%r8)
     testq %rdi, %rdi
-    je .l335_9
+    je .l352_9
     movl %ebp, (%rdi)
-.l335_9:
+.l352_9:
     movq %r14, %rax
-    jmp .l335_10
-.l335_2:
+    jmp .l352_10
+.l352_2:
     movzbl (%r10), %esi
     testb %sil, %sil
-    js .l335_11
+    js .l352_11
     testq %rdi, %rdi
-    je .l335_12
+    je .l352_12
     movl %esi, (%rdi)
-.l335_12:
+.l352_12:
     xorl %eax, %eax
     testl %esi, %esi
     setne %al
-    jmp .l335_10
-.l335_5:
+    jmp .l352_10
+.l352_5:
     movl %esi, (%r8)
     movl %ebx, 4(%r8)
-    jmp .l335_10
-.l335_11:
+    jmp .l352_10
+.l352_11:
     cmpb $-62, %sil
-    jae .l335_13
-.l335_6:
+    jae .l352_13
+.l352_6:
     movq $0, (%r8)
     movl $84, __lasm_errno(%rip)
     movq $-1, %rax
-.l335_10:
+.l352_10:
     popq %rbx
     popq %r12
     popq %r13
     popq %r14
     popq %r15
     popq %rbp
-.l335_1:
+.l352_1:
     retq
-.l335_13:
+.l352_13:
     movl $1, %edx
     cmpb $-32, %sil
-    jb .l335_14
+    jb .l352_14
     movl $2, %edx
     cmpb $-16, %sil
-    jb .l335_14
+    jb .l352_14
     movl $3, %edx
     cmpb $-12, %sil
-    ja .l335_6
-.l335_14:
+    ja .l352_6
+.l352_14:
     movl $63, %r11d
     movl %edx, %ecx
     shrl %cl, %r11d
@@ -12925,27 +13209,27 @@ mbrtowc:
     shll $24, %esi
     orl %r11d, %esi
     movl $1, %r11d
-    jmp .l335_3
+    jmp .l352_3
     .section .rodata
-.l335_0:
+.l352_0:
     .zero 1
     .balign 4
 
 wcrtomb:
     movl $1, %eax
     testq %rdi, %rdi
-    je .l336_0
+    je .l353_0
     cmpl $127, %esi
-    ja .l336_1
+    ja .l353_1
     movb %sil, (%rdi)
     retq
-.l336_1:
+.l353_1:
     cmpl $1114111, %esi
-    ja .l336_2
+    ja .l353_2
     movl %esi, %eax
     andl $2095104, %eax
     cmpl $55296, %eax
-    je .l336_2
+    je .l353_2
     cmpl $65536, %esi
     movl $3, %eax
     sbbl $0, %eax
@@ -12965,7 +13249,7 @@ wcrtomb:
     leal (%r8,%r8,2), %ecx
     addl $-6, %ecx
     xorl %r8d, %r8d
-.l336_3:
+.l353_3:
     movl %esi, %r9d
     shrl %cl, %r9d
     andb $63, %r9b
@@ -12974,10 +13258,10 @@ wcrtomb:
     addl $-6, %ecx
     incq %r8
     cmpq %r8, %rdx
-    jne .l336_3
-.l336_0:
+    jne .l353_3
+.l353_0:
     retq
-.l336_2:
+.l353_2:
     movl $84, __lasm_errno(%rip)
     movq $-1, %rax
     retq
@@ -12991,12 +13275,12 @@ mbrlen:
 
 mbsinit:
     testq %rdi, %rdi
-    je .l338_0
+    je .l355_0
     xorl %eax, %eax
     cmpl $0, 4(%rdi)
     sete %al
     retq
-.l338_0:
+.l355_0:
     movl $1, %eax
     retq
 
@@ -13008,17 +13292,17 @@ mbtowc:
     pushq %rax
     movq $0, (%rsp)
     testq %rsi, %rsi
-    je .l340_0
+    je .l357_0
     movq %rsp, %rcx
     callq mbrtowc
     movq %rax, %rcx
     testq %rax, %rax
     movq $-1, %rax
     cmovnsq %rcx, %rax
-    jmp .l340_1
-.l340_0:
+    jmp .l357_1
+.l357_0:
     xorl %eax, %eax
-.l340_1:
+.l357_1:
     popq %rcx
     retq
 
@@ -13026,7 +13310,7 @@ mblen:
     pushq %rax
     movq $0, (%rsp)
     testq %rdi, %rdi
-    je .l341_0
+    je .l358_0
     movq %rsi, %rdx
     movq %rdi, %rsi
     movq %rsp, %rcx
@@ -13036,21 +13320,21 @@ mblen:
     testq %rax, %rax
     movq $-1, %rax
     cmovnsq %rcx, %rax
-    jmp .l341_1
-.l341_0:
+    jmp .l358_1
+.l358_0:
     xorl %eax, %eax
-.l341_1:
+.l358_1:
     popq %rcx
     retq
 
 wctomb:
     testq %rdi, %rdi
-    je .l342_0
+    je .l359_0
     pushq %rax
     callq wcrtomb
     addq $8, %rsp
     retq
-.l342_0:
+.l359_0:
     xorl %eax, %eax
     retq
 
@@ -13076,12 +13360,12 @@ mbsnrtowcs:
     sete %cl
     xorl %r14d, %r14d
     testb %cl, %al
-    jne .l343_0
+    jne .l360_0
     cmpq %rbx, %r15
-    jae .l343_0
+    jae .l360_0
     movq %r8, %r13
     xorl %r14d, %r14d
-.l343_1:
+.l360_1:
     movq %rbx, %rdx
     subq %r15, %rdx
     leaq 12(%rsp), %rdi
@@ -13089,20 +13373,20 @@ mbsnrtowcs:
     movq %r13, %rcx
     callq mbrtowc
     cmpq $-2, %rax
-    je .l343_2
+    je .l360_2
     testq %rax, %rax
-    js .l343_3
+    js .l360_3
     testq %r12, %r12
-    je .l343_4
+    je .l360_4
     movl 12(%rsp), %ecx
     movl %ecx, (%r12,%r14,4)
     testq %rax, %rax
-    jne .l343_5
-    jmp .l343_6
-.l343_4:
+    jne .l360_5
+    jmp .l360_6
+.l360_4:
     testq %rax, %rax
-    je .l343_7
-.l343_5:
+    je .l360_7
+.l360_5:
     testq %r12, %r12
     sete %cl
     addq %rax, %r15
@@ -13111,22 +13395,22 @@ mbsnrtowcs:
     setb %al
     orb %cl, %al
     cmpb $1, %al
-    jne .l343_0
+    jne .l360_0
     cmpq %rbx, %r15
-    jb .l343_1
-    jmp .l343_0
-.l343_2:
+    jb .l360_1
+    jmp .l360_0
+.l360_2:
     movq %rbx, %r15
-    jmp .l343_0
-.l343_3:
+    jmp .l360_0
+.l360_3:
     movq $-1, %r14
-.l343_0:
+.l360_0:
     testq %r12, %r12
-    je .l343_7
-.l343_8:
+    je .l360_7
+.l360_8:
     movq 16(%rsp), %rax
     movq %r15, (%rax)
-.l343_7:
+.l360_7:
     movq %r14, %rax
     addq $24, %rsp
     popq %rbx
@@ -13136,9 +13420,9 @@ mbsnrtowcs:
     popq %r15
     popq %rbp
     retq
-.l343_6:
+.l360_6:
     xorl %r15d, %r15d
-    jmp .l343_8
+    jmp .l360_8
 
 mbsrtowcs:
     movq %rdx, %rax
@@ -13174,58 +13458,58 @@ wcsnrtombs:
     movq %rsi, 16(%rsp)
     movq (%rsi), %rbx
     testq %rdx, %rdx
-    je .l346_0
+    je .l363_0
     movq %rcx, %r12
     movq %rdx, %r13
     xorl %r14d, %r14d
     leaq 12(%rsp), %rbp
-.l346_1:
+.l363_1:
     movl (%rbx), %esi
     movq %rbp, %rdi
     callq wcrtomb
     testq %rax, %rax
-    js .l346_2
+    js .l363_2
     leaq (%rax,%r14), %rcx
     testq %r15, %r15
-    je .l346_3
+    je .l363_3
     cmpq %r12, %rcx
-    ja .l346_4
-.l346_3:
+    ja .l363_4
+.l363_3:
     testq %r15, %r15
-    je .l346_5
+    je .l363_5
     testq %rax, %rax
-    je .l346_5
+    je .l363_5
     leaq (%r15,%r14), %rdx
     xorl %esi, %esi
-.l346_6:
+.l363_6:
     movb 12(%rsp,%rsi), %dil
     movb %dil, (%rdx,%rsi)
     incq %rsi
     cmpq %rax, %rsi
-    jl .l346_6
-.l346_5:
+    jl .l363_6
+.l363_5:
     cmpl $0, (%rbx)
-    je .l346_7
+    je .l363_7
     decq %r13
     addq $4, %rbx
     movq %rcx, %r14
     testq %r13, %r13
-    jne .l346_1
-    jmp .l346_8
-.l346_0:
+    jne .l363_1
+    jmp .l363_8
+.l363_0:
     xorl %ecx, %ecx
-.l346_8:
+.l363_8:
     movq %rcx, %r14
-    jmp .l346_9
-.l346_2:
+    jmp .l363_9
+.l363_2:
     movq $-1, %r14
-.l346_9:
+.l363_9:
     testq %r15, %r15
-    je .l346_10
-.l346_4:
+    je .l363_10
+.l363_4:
     movq 16(%rsp), %rax
     movq %rbx, (%rax)
-.l346_10:
+.l363_10:
     movq %r14, %rax
     addq $24, %rsp
     popq %rbx
@@ -13235,11 +13519,11 @@ wcsnrtombs:
     popq %r15
     popq %rbp
     retq
-.l346_7:
+.l363_7:
     testq %r15, %r15
-    je .l346_10
+    je .l363_10
     xorl %ebx, %ebx
-    jmp .l346_4
+    jmp .l363_4
 
 wcsrtombs:
     movq %rdx, %rcx
@@ -13295,24 +13579,24 @@ __wcstombs_chk:
 
 wcslen:
     movq $-1, %rax
-.l353_0:
+.l370_0:
     cmpl $0, 4(%rdi,%rax,4)
     leaq 1(%rax), %rax
-    jne .l353_0
+    jne .l370_0
     retq
 
 wcsnlen:
     xorl %eax, %eax
     testq %rsi, %rsi
-    je .l354_0
-.l354_1:
+    je .l371_0
+.l371_1:
     cmpl $0, (%rdi,%rax,4)
-    je .l354_0
+    je .l371_0
     incq %rax
     cmpq %rax, %rsi
-    jne .l354_1
+    jne .l371_1
     movq %rsi, %rax
-.l354_0:
+.l371_0:
     retq
 
 wmemcpy:
@@ -13326,46 +13610,46 @@ wmemmove:
 wmemset:
     movq %rdi, %rax
     testq %rdx, %rdx
-    je .l357_0
+    je .l374_0
     xorl %ecx, %ecx
-.l357_1:
+.l374_1:
     movl %esi, (%rax,%rcx,4)
     incq %rcx
     cmpq %rcx, %rdx
-    jne .l357_1
-.l357_0:
+    jne .l374_1
+.l374_0:
     retq
 
 wmemchr:
     testq %rdx, %rdx
-    je .l358_0
+    je .l375_0
     movq %rdi, %rax
-.l358_1:
+.l375_1:
     cmpl %esi, (%rax)
-    je .l358_2
+    je .l375_2
     addq $4, %rax
     decq %rdx
-    jne .l358_1
-.l358_0:
+    jne .l375_1
+.l375_0:
     xorl %eax, %eax
-.l358_2:
+.l375_2:
     retq
 
 wmemcmp:
     testq %rdx, %rdx
-    je .l359_0
+    je .l376_0
     xorl %eax, %eax
-.l359_1:
+.l376_1:
     movl (%rsi,%rax,4), %ecx
     cmpl %ecx, (%rdi,%rax,4)
-    jne .l359_2
+    jne .l376_2
     incq %rax
     cmpq %rax, %rdx
-    jne .l359_1
-.l359_0:
+    jne .l376_1
+.l376_0:
     xorl %eax, %eax
     retq
-.l359_2:
+.l376_2:
     setge %al
     movzbl %al, %eax
     leal -1(,%rax,2), %eax
@@ -13376,16 +13660,16 @@ wcpcpy:
     movl (%rsi), %ecx
     movl %ecx, (%rdi)
     testl %ecx, %ecx
-    je .l360_0
+    je .l377_0
     addq $4, %rsi
-.l360_1:
+.l377_1:
     movl (%rsi), %ecx
     movl %ecx, 4(%rax)
     addq $4, %rax
     addq $4, %rsi
     testl %ecx, %ecx
-    jne .l360_1
-.l360_0:
+    jne .l377_1
+.l377_0:
     retq
 
 wcscpy:
@@ -13393,62 +13677,62 @@ wcscpy:
     movl (%rsi), %ecx
     movl %ecx, (%rdi)
     testl %ecx, %ecx
-    je .l361_0
+    je .l378_0
     movl $4, %ecx
-.l361_1:
+.l378_1:
     movl (%rsi,%rcx), %edx
     movl %edx, (%rax,%rcx)
     addq $4, %rcx
     testl %edx, %edx
-    jne .l361_1
-.l361_0:
+    jne .l378_1
+.l378_0:
     retq
 
 wcsncpy:
     movq %rdi, %rax
     xorl %ecx, %ecx
     testq %rdx, %rdx
-    je .l362_0
-.l362_1:
+    je .l379_0
+.l379_1:
     movl (%rsi,%rcx,4), %edi
     testl %edi, %edi
-    je .l362_0
+    je .l379_0
     movl %edi, (%rax,%rcx,4)
     incq %rcx
     cmpq %rcx, %rdx
-    jne .l362_1
-    jmp .l362_2
-.l362_0:
+    jne .l379_1
+    jmp .l379_2
+.l379_0:
     cmpq %rdx, %rcx
-    jae .l362_2
-.l362_3:
+    jae .l379_2
+.l379_3:
     movl $0, (%rax,%rcx,4)
     incq %rcx
     cmpq %rcx, %rdx
-    jne .l362_3
-.l362_2:
+    jne .l379_3
+.l379_2:
     retq
 
 wcscat:
     movq %rdi, %rax
     movq %rdi, %rcx
-.l363_0:
+.l380_0:
     cmpl $0, (%rcx)
     leaq 4(%rcx), %rcx
-    jne .l363_0
+    jne .l380_0
     movl (%rsi), %edx
     movl %edx, -4(%rcx)
     testl %edx, %edx
-    je .l363_1
+    je .l380_1
     addq $4, %rsi
-.l363_2:
+.l380_2:
     movl (%rsi), %edx
     movl %edx, (%rcx)
     addq $4, %rsi
     addq $4, %rcx
     testl %edx, %edx
-    jne .l363_2
-.l363_1:
+    jne .l380_2
+.l380_1:
     retq
 
 wcsncat:
@@ -13457,21 +13741,21 @@ wcsncat:
     pushq %rbx
     movq %rdi, %rbx
     leaq -4(%rdi), %r14
-.l364_0:
+.l381_0:
     cmpl $0, 4(%r14)
     leaq 4(%r14), %r14
-    jne .l364_0
+    jne .l381_0
     xorl %r15d, %r15d
     testq %rdx, %rdx
-    je .l364_1
-.l364_2:
+    je .l381_1
+.l381_2:
     cmpl $0, (%rsi,%r15,4)
-    je .l364_1
+    je .l381_1
     incq %r15
     cmpq %r15, %rdx
-    jne .l364_2
+    jne .l381_2
     movq %rdx, %r15
-.l364_1:
+.l381_1:
     leaq (,%r15,4), %rdx
     movq %r14, %rdi
     callq memcpy
@@ -13484,26 +13768,26 @@ wcsncat:
 
 wcsncmp:
     testq %rdx, %rdx
-    je .l365_0
+    je .l382_0
     decq %rdx
     xorl %ecx, %ecx
     xorl %eax, %eax
-.l365_1:
+.l382_1:
     movl (%rdi,%rcx,4), %r8d
     cmpl (%rsi,%rcx,4), %r8d
-    jne .l365_2
+    jne .l382_2
     testl %r8d, %r8d
-    je .l365_3
+    je .l382_3
     leaq 1(%rcx), %r8
     cmpq %rcx, %rdx
     movq %r8, %rcx
-    jne .l365_1
-.l365_3:
+    jne .l382_1
+.l382_3:
     retq
-.l365_0:
+.l382_0:
     xorl %eax, %eax
     retq
-.l365_2:
+.l382_2:
     setge %al
     movzbl %al, %eax
     leal -1(,%rax,2), %eax
@@ -13512,19 +13796,19 @@ wcsncmp:
 wcscmp:
     xorl %ecx, %ecx
     xorl %eax, %eax
-.l366_0:
+.l383_0:
     movl (%rdi,%rcx,4), %edx
     cmpl (%rsi,%rcx,4), %edx
-    jne .l366_1
+    jne .l383_1
     testl %edx, %edx
-    je .l366_2
+    je .l383_2
     leaq 1(%rcx), %rdx
     cmpq $-2, %rcx
     movq %rdx, %rcx
-    jne .l366_0
-.l366_2:
+    jne .l383_0
+.l383_2:
     retq
-.l366_1:
+.l383_1:
     setge %al
     movzbl %al, %eax
     leal -1(,%rax,2), %eax
@@ -13533,19 +13817,19 @@ wcscmp:
 wcscoll:
     xorl %ecx, %ecx
     xorl %eax, %eax
-.l367_0:
+.l384_0:
     movl (%rdi,%rcx,4), %edx
     cmpl (%rsi,%rcx,4), %edx
-    jne .l367_1
+    jne .l384_1
     testl %edx, %edx
-    je .l367_2
+    je .l384_2
     leaq 1(%rcx), %rdx
     cmpq $-2, %rcx
     movq %rdx, %rcx
-    jne .l367_0
-.l367_2:
+    jne .l384_0
+.l384_2:
     retq
-.l367_1:
+.l384_1:
     setge %al
     movzbl %al, %eax
     leal -1(,%rax,2), %eax
@@ -13554,120 +13838,120 @@ wcscoll:
 wcschr:
     movq %rdi, %rax
     movl (%rdi), %ecx
-.l368_0:
+.l385_0:
     cmpl %esi, %ecx
-    je .l368_1
+    je .l385_1
     testl %ecx, %ecx
-    je .l368_2
+    je .l385_2
     movl 4(%rax), %ecx
     addq $4, %rax
-    jmp .l368_0
-.l368_2:
+    jmp .l385_0
+.l385_2:
     xorl %eax, %eax
-.l368_1:
+.l385_1:
     retq
 
 wcsrchr:
     xorl %eax, %eax
-.l369_0:
+.l386_0:
     movl (%rdi), %ecx
     cmpl %esi, %ecx
     cmoveq %rdi, %rax
     addq $4, %rdi
     testl %ecx, %ecx
-    jne .l369_0
+    jne .l386_0
     retq
 
 wcsspn:
     movl (%rdi), %ecx
     testl %ecx, %ecx
-    je .l370_0
+    je .l387_0
     movl (%rsi), %edx
     addq $4, %rsi
     xorl %eax, %eax
-.l370_1:
+.l387_1:
     cmpl %ecx, %edx
-    je .l370_2
+    je .l387_2
     movq %rsi, %r8
     movl %edx, %r9d
-.l370_3:
+.l387_3:
     testl %r9d, %r9d
-    je .l370_4
+    je .l387_4
     movl (%r8), %r9d
     addq $4, %r8
     cmpl %ecx, %r9d
-    jne .l370_3
-.l370_2:
+    jne .l387_3
+.l387_2:
     movl 4(%rdi,%rax,4), %ecx
     incq %rax
     testl %ecx, %ecx
-    jne .l370_1
-.l370_4:
+    jne .l387_1
+.l387_4:
     retq
-.l370_0:
+.l387_0:
     xorl %eax, %eax
     retq
 
 wcscspn:
     movl (%rdi), %ecx
     testl %ecx, %ecx
-    je .l371_0
+    je .l388_0
     movl (%rsi), %edx
     addq $4, %rsi
     xorl %eax, %eax
-.l371_1:
+.l388_1:
     cmpl %ecx, %edx
-    je .l371_2
+    je .l388_2
     movq %rsi, %r8
     movl %edx, %r9d
-.l371_3:
+.l388_3:
     testl %r9d, %r9d
-    je .l371_4
+    je .l388_4
     movl (%r8), %r9d
     addq $4, %r8
     cmpl %ecx, %r9d
-    jne .l371_3
-    jmp .l371_2
-.l371_4:
+    jne .l388_3
+    jmp .l388_2
+.l388_4:
     movl 4(%rdi,%rax,4), %ecx
     incq %rax
     testl %ecx, %ecx
-    jne .l371_1
-    jmp .l371_2
-.l371_0:
+    jne .l388_1
+    jmp .l388_2
+.l388_0:
     xorl %eax, %eax
-.l371_2:
+.l388_2:
     retq
 
 wcspbrk:
     movl (%rdi), %ecx
     testl %ecx, %ecx
-    je .l372_0
+    je .l389_0
     movl (%rsi), %edx
     addq $4, %rsi
     xorl %eax, %eax
-.l372_1:
+.l389_1:
     cmpl %ecx, %edx
-    je .l372_2
+    je .l389_2
     movq %rsi, %r8
     movl %edx, %r9d
-.l372_3:
+.l389_3:
     testl %r9d, %r9d
-    je .l372_4
+    je .l389_4
     movl (%r8), %r9d
     addq $4, %r8
     cmpl %ecx, %r9d
-    jne .l372_3
-    jmp .l372_2
-.l372_4:
+    jne .l389_3
+    jmp .l389_2
+.l389_4:
     movl 4(%rdi,%rax,4), %ecx
     incq %rax
     testl %ecx, %ecx
-    jne .l372_1
-    jmp .l372_2
-.l372_0:
+    jne .l389_1
+    jmp .l389_2
+.l389_0:
     xorl %eax, %eax
-.l372_2:
+.l389_2:
     leaq (%rdi,%rax,4), %rcx
     xorl %eax, %eax
     cmpl $0, (%rcx)
@@ -13677,95 +13961,95 @@ wcspbrk:
 wcsstr:
     movq %rdi, %rax
     xorl %ecx, %ecx
-.l373_0:
+.l390_0:
     cmpl $0, (%rsi,%rcx,4)
     leaq 1(%rcx), %rcx
-    jne .l373_0
+    jne .l390_0
     cmpq $1, %rcx
-    jne .l373_1
-.l373_2:
+    jne .l390_1
+.l390_2:
     retq
-.l373_1:
+.l390_1:
     movl $2, %edx
-.l373_3:
+.l390_3:
     movl -8(%rax,%rdx,4), %edi
     cmpl -8(%rsi,%rdx,4), %edi
-    jne .l373_4
+    jne .l390_4
     testl %edi, %edi
-    je .l373_2
+    je .l390_2
     leaq 1(%rdx), %rdi
     cmpq %rdx, %rcx
     movq %rdi, %rdx
-    jne .l373_3
-    jmp .l373_2
-.l373_4:
+    jne .l390_3
+    jmp .l390_2
+.l390_4:
     cmpl $0, (%rax)
-    je .l373_5
+    je .l390_5
     addq $4, %rax
-    jmp .l373_1
-.l373_5:
+    jmp .l390_1
+.l390_5:
     xorl %eax, %eax
     retq
 
 wcstok:
     testq %rdi, %rdi
-    jne .l374_0
+    jne .l391_0
     movq (%rdx), %rdi
     testq %rdi, %rdi
-    je .l374_1
-.l374_0:
+    je .l391_1
+.l391_0:
     movl (%rdi), %ecx
     testl %ecx, %ecx
-    je .l374_2
+    je .l391_2
     movl (%rsi), %eax
     leaq 4(%rsi), %r9
     xorl %r8d, %r8d
-.l374_3:
+.l391_3:
     cmpl %ecx, %eax
-    je .l374_4
+    je .l391_4
     movq %r9, %r10
     movl %eax, %r11d
-.l374_5:
+.l391_5:
     testl %r11d, %r11d
-    je .l374_6
+    je .l391_6
     movl (%r10), %r11d
     addq $4, %r10
     cmpl %ecx, %r11d
-    jne .l374_5
-.l374_4:
+    jne .l391_5
+.l391_4:
     movl 4(%rdi,%r8,4), %ecx
     incq %r8
     testl %ecx, %ecx
-    jne .l374_3
-.l374_2:
+    jne .l391_3
+.l391_2:
     movq $0, (%rdx)
-.l374_1:
+.l391_1:
     xorl %eax, %eax
     retq
-.l374_6:
+.l391_6:
     leaq (%rdi,%r8,4), %rax
     movl (%rsi), %r8d
     addq $4, %rsi
     xorl %edi, %edi
-.l374_7:
+.l391_7:
     cmpl %ecx, %r8d
-    je .l374_8
+    je .l391_8
     movq %rsi, %r9
     movl %r8d, %r10d
-.l374_9:
+.l391_9:
     testl %r10d, %r10d
-    je .l374_10
+    je .l391_10
     movl (%r9), %r10d
     addq $4, %r9
     cmpl %ecx, %r10d
-    jne .l374_9
-    jmp .l374_8
-.l374_10:
+    jne .l391_9
+    jmp .l391_8
+.l391_10:
     movl 4(%rax,%rdi,4), %ecx
     incq %rdi
     testl %ecx, %ecx
-    jne .l374_7
-.l374_8:
+    jne .l391_7
+.l391_8:
     xorl %ecx, %ecx
     leaq (%rax,%rdi,4), %rsi
     addq $4, %rsi
@@ -13781,14 +14065,14 @@ wcsdup:
     pushq %rax
     movq %rdi, %rbx
     xorl %r14d, %r14d
-.l375_0:
+.l392_0:
     cmpl $0, (%rbx,%r14)
     leaq 4(%r14), %r14
-    jne .l375_0
+    jne .l392_0
     movq %r14, %rdi
     callq malloc
     testq %rax, %rax
-    je .l375_1
+    je .l392_1
     movq %rax, %rdi
     movq %rbx, %rsi
     movq %r14, %rdx
@@ -13796,7 +14080,7 @@ wcsdup:
     popq %rbx
     popq %r14
     jmp memcpy
-.l375_1:
+.l392_1:
     xorl %eax, %eax
     addq $8, %rsp
     popq %rbx
@@ -13806,11 +14090,11 @@ wcsdup:
 __lasm_in_class:
     xorl %eax, %eax
     cmpl $0, __lasm_utf8(%rip)
-    je .l376_0
+    je .l393_0
     testl %edx, %edx
-    jle .l376_0
+    jle .l393_0
     xorl %eax, %eax
-.l376_1:
+.l393_1:
     leal (%rax,%rdx), %r8d
     movl %r8d, %ecx
     shrl $31, %ecx
@@ -13818,27 +14102,27 @@ __lasm_in_class:
     sarl %ecx
     movslq %ecx, %r8
     cmpl %edi, (%rsi,%r8,4)
-    ja .l376_2
+    ja .l393_2
     incl %ecx
     movl %ecx, %eax
-    jmp .l376_3
-.l376_2:
+    jmp .l393_3
+.l393_2:
     movl %ecx, %edx
-.l376_3:
+.l393_3:
     cmpl %edx, %eax
-    jl .l376_1
+    jl .l393_1
     andl $1, %eax
-.l376_0:
+.l393_0:
     retq
 
 __lasm_other_case:
     cmpl $0, __lasm_utf8(%rip)
-    je .l377_0
+    je .l394_0
     xorl %eax, %eax
     testl %edx, %edx
-    jle .l377_1
+    jle .l394_1
     movl %edx, %ecx
-.l377_2:
+.l394_2:
     leal (%rcx,%rax), %r9d
     movl %r9d, %r8d
     shrl $31, %r8d
@@ -13847,80 +14131,80 @@ __lasm_other_case:
     leal 1(,%r8,4), %r9d
     movslq %r9d, %r9
     cmpl %edi, (%rsi,%r9,4)
-    jb .l377_3
+    jb .l394_3
     movl %r8d, %ecx
-    jmp .l377_4
-.l377_3:
+    jmp .l394_4
+.l394_3:
     incl %r8d
     movl %r8d, %eax
-.l377_4:
+.l394_4:
     cmpl %ecx, %eax
-    jl .l377_2
-.l377_1:
+    jl .l394_2
+.l394_1:
     cmpl %edx, %eax
-    jge .l377_0
+    jge .l394_0
     shll $2, %eax
     movslq %eax, %rcx
     movl %edi, %eax
     subl (%rsi,%rcx,4), %eax
-    jb .l377_0
+    jb .l394_0
     xorl %edx, %edx
     divl 8(%rsi,%rcx,4)
     testl %edx, %edx
-    jne .l377_0
+    jne .l394_0
     addl 12(%rsi,%rcx,4), %edi
-.l377_0:
+.l394_0:
     movl %edi, %eax
     retq
 
 towlower:
     cmpl $127, %edi
-    ja .l378_0
+    ja .l395_0
     leal -65(%rdi), %ecx
     leal 32(%rdi), %eax
     cmpl $26, %ecx
     cmovael %edi, %eax
     retq
-.l378_0:
+.l395_0:
     movl $__lasm_to_lower, %esi
     movl $182, %edx
     jmp __lasm_other_case
 
 towupper:
     cmpl $127, %edi
-    ja .l379_0
+    ja .l396_0
     leal -97(%rdi), %ecx
     leal -32(%rdi), %eax
     cmpl $26, %ecx
     cmovael %edi, %eax
     retq
-.l379_0:
+.l396_0:
     movl $__lasm_to_upper, %esi
     movl $200, %edx
     jmp __lasm_other_case
 
 iswupper:
     cmpl $127, %edi
-    ja .l380_0
+    ja .l397_0
     addl $-65, %edi
     xorl %eax, %eax
     cmpl $26, %edi
     setb %al
     retq
-.l380_0:
+.l397_0:
     movl $__lasm_wide_upper, %esi
     movl $1308, %edx
     jmp __lasm_in_class
 
 iswlower:
     cmpl $127, %edi
-    ja .l381_0
+    ja .l398_0
     addl $-97, %edi
     xorl %eax, %eax
     cmpl $26, %edi
     setb %al
     retq
-.l381_0:
+.l398_0:
     movl $__lasm_wide_lower, %esi
     movl $1342, %edx
     jmp __lasm_in_class
@@ -13934,14 +14218,14 @@ iswdigit:
 
 iswalpha:
     cmpl $127, %edi
-    ja .l383_0
+    ja .l400_0
     orl $32, %edi
     addl $-97, %edi
     xorl %eax, %eax
     cmpl $26, %edi
     setb %al
     retq
-.l383_0:
+.l400_0:
     movl $__lasm_wide_alpha, %esi
     movl $1544, %edx
     jmp __lasm_in_class
@@ -13950,17 +14234,17 @@ iswalnum:
     leal -58(%rdi), %ecx
     movl $1, %eax
     cmpl $-11, %ecx
-    ja .l384_0
+    ja .l401_0
     cmpl $127, %edi
-    ja .l384_1
+    ja .l401_1
     orl $32, %edi
     addl $-97, %edi
     xorl %eax, %eax
     cmpl $26, %edi
     setb %al
-.l384_0:
+.l401_0:
     retq
-.l384_1:
+.l401_1:
     movl $__lasm_wide_alpha, %esi
     movl $1544, %edx
     jmp __lasm_in_class
@@ -13979,30 +14263,30 @@ iswxdigit:
 
 iswspace:
     cmpl $128, %edi
-    jb .l386_0
+    jb .l403_0
     cmpl $0, __lasm_utf8(%rip)
-    je .l386_0
+    je .l403_0
     movl $1, %eax
     cmpl $5760, %edi
-    je .l386_1
+    je .l403_1
     cmpl $8199, %edi
-    je .l386_2
+    je .l403_2
     leal -8192(%rdi), %ecx
     cmpl $11, %ecx
-    jb .l386_1
-.l386_2:
+    jb .l403_1
+.l403_2:
     leal -8232(%rdi), %ecx
     cmpl $55, %ecx
-    ja .l386_3
+    ja .l403_3
     movabsq $36028797018963971, %rdx
     btq %rcx, %rdx
-    jb .l386_1
-.l386_3:
+    jb .l403_1
+.l403_3:
     cmpl $12288, %edi
-    jne .l386_4
-.l386_1:
+    jne .l403_4
+.l403_1:
     retq
-.l386_0:
+.l403_0:
     cmpl $32, %edi
     sete %al
     addl $-9, %edi
@@ -14011,7 +14295,7 @@ iswspace:
     orb %al, %cl
     movzbl %cl, %eax
     retq
-.l386_4:
+.l403_4:
     xorl %eax, %eax
     retq
 
@@ -14019,14 +14303,14 @@ iswblank:
     pushq %rbx
     movl %edi, %ebx
     cmpl $127, %edi
-    ja .l387_0
+    ja .l404_0
     cmpl $32, %ebx
     sete %cl
     cmpl $9, %ebx
     sete %al
     orb %cl, %al
-    jmp .l387_1
-.l387_0:
+    jmp .l404_1
+.l404_0:
     movl %ebx, %edi
     callq iswspace
     testl %eax, %eax
@@ -14035,7 +14319,7 @@ iswblank:
     cmpl $8232, %ebx
     setne %al
     andb %cl, %al
-.l387_1:
+.l404_1:
     movzbl %al, %eax
     popq %rbx
     retq
@@ -14043,11 +14327,11 @@ iswblank:
 iswcntrl:
     movl $1, %eax
     cmpl $32, %edi
-    jb .l388_0
+    jb .l405_0
     cmpl $127, %edi
-    je .l388_0
+    je .l405_0
     cmpl $0, __lasm_utf8(%rip)
-    je .l388_1
+    je .l405_1
     movl %edi, %eax
     andl $-32, %eax
     cmpl $128, %eax
@@ -14057,21 +14341,21 @@ iswcntrl:
     sete %cl
     orb %al, %cl
     movzbl %cl, %eax
-.l388_0:
+.l405_0:
     retq
-.l388_1:
+.l405_1:
     xorl %eax, %eax
     retq
 
 iswgraph:
     cmpl $127, %edi
-    ja .l389_0
+    ja .l406_0
     addl $-33, %edi
     xorl %eax, %eax
     cmpl $94, %edi
     setb %al
     retq
-.l389_0:
+.l406_0:
     movl $__lasm_wide_graph, %esi
     movl $1426, %edx
     jmp __lasm_in_class
@@ -14080,13 +14364,13 @@ iswprint:
     pushq %rbx
     movl %edi, %ebx
     cmpl $127, %edi
-    ja .l390_0
+    ja .l407_0
     addl $-32, %ebx
     xorl %eax, %eax
     cmpl $95, %ebx
     setb %al
-    jmp .l390_1
-.l390_0:
+    jmp .l407_1
+.l407_0:
     movl $__lasm_wide_graph, %esi
     movl %ebx, %edi
     movl $1426, %edx
@@ -14094,11 +14378,11 @@ iswprint:
     movl %eax, %ecx
     movl $1, %eax
     testl %ecx, %ecx
-    je .l390_2
-.l390_1:
+    je .l407_2
+.l407_1:
     popq %rbx
     retq
-.l390_2:
+.l407_2:
     movl %ebx, %edi
     popq %rbx
     jmp iswblank
@@ -14107,27 +14391,27 @@ iswpunct:
     pushq %rbx
     movl %edi, %ebx
     cmpl $127, %edi
-    ja .l391_0
+    ja .l408_0
     leal -33(%rbx), %ecx
     xorl %eax, %eax
     cmpl $94, %ecx
     setb %al
-    jmp .l391_1
-.l391_0:
+    jmp .l408_1
+.l408_0:
     movl $__lasm_wide_graph, %esi
     movl %ebx, %edi
     movl $1426, %edx
     callq __lasm_in_class
-.l391_1:
+.l408_1:
     testl %eax, %eax
-    je .l391_2
+    je .l408_2
     movl %ebx, %edi
     callq iswalnum
     xorl $1, %eax
-    jmp .l391_3
-.l391_2:
+    jmp .l408_3
+.l408_2:
     xorl %eax, %eax
-.l391_3:
+.l408_3:
     popq %rbx
     retq
 
@@ -14135,7 +14419,7 @@ wcwidth:
     pushq %rbx
     movl %edi, %ebx
     cmpl $127, %edi
-    ja .l392_0
+    ja .l409_0
     leal -32(%rbx), %eax
     xorl %ecx, %ecx
     negl %ebx
@@ -14143,8 +14427,8 @@ wcwidth:
     cmpl $95, %eax
     movl $1, %eax
     cmovael %ecx, %eax
-    jmp .l392_1
-.l392_0:
+    jmp .l409_1
+.l409_0:
     movl $__lasm_wide_none, %esi
     movl %ebx, %edi
     movl $712, %edx
@@ -14152,7 +14436,7 @@ wcwidth:
     movl %eax, %ecx
     xorl %eax, %eax
     testl %ecx, %ecx
-    jne .l392_1
+    jne .l409_1
     movl $__lasm_wide_double, %esi
     movl %ebx, %edi
     movl $254, %edx
@@ -14160,7 +14444,7 @@ wcwidth:
     movl %eax, %ecx
     movl $2, %eax
     testl %ecx, %ecx
-    jne .l392_1
+    jne .l409_1
     movl %ebx, %edi
     callq iswprint
     movl %eax, %ecx
@@ -14168,7 +14452,7 @@ wcwidth:
     cmpl $1, %ecx
     sbbl %eax, %eax
     orl $1, %eax
-.l392_1:
+.l409_1:
     popq %rbx
     retq
 
@@ -14179,29 +14463,29 @@ wcswidth:
     pushq %rbx
     pushq %rax
     testq %rsi, %rsi
-    je .l393_0
+    je .l410_0
     movq %rsi, %r14
     movq %rdi, %r15
     xorl %r12d, %r12d
     xorl %ebx, %ebx
-.l393_1:
+.l410_1:
     movl (%r15,%r12,4), %edi
     testl %edi, %edi
-    je .l393_2
+    je .l410_2
     callq wcwidth
     testl %eax, %eax
-    js .l393_3
+    js .l410_3
     addl %eax, %ebx
     incq %r12
     cmpq %r12, %r14
-    jne .l393_1
-    jmp .l393_2
-.l393_0:
+    jne .l410_1
+    jmp .l410_2
+.l410_0:
     xorl %ebx, %ebx
-    jmp .l393_2
-.l393_3:
+    jmp .l410_2
+.l410_3:
     movl $-1, %ebx
-.l393_2:
+.l410_2:
     movl %ebx, %eax
     addq $8, %rsp
     popq %rbx
@@ -14217,18 +14501,18 @@ wctype:
     movq %rdi, %r14
     movl $1, %ebx
     movl $__lasm_class_names, %r15d
-.l394_0:
+.l411_0:
     movq %r14, %rdi
     movq %r15, %rsi
     callq strcmp
     testl %eax, %eax
-    je .l394_1
+    je .l411_1
     incq %rbx
     addq $8, %r15
     cmpq $13, %rbx
-    jne .l394_0
+    jne .l411_0
     xorl %ebx, %ebx
-.l394_1:
+.l411_1:
     movq %rbx, %rax
     popq %rbx
     popq %r14
@@ -14237,50 +14521,50 @@ wctype:
 
 iswctype:
     cmpq $6, %rsi
-    jg .l395_0
+    jg .l412_0
     cmpq $3, %rsi
-    jg .l395_1
+    jg .l412_1
     cmpq $1, %rsi
-    je .l395_2
+    je .l412_2
     cmpq $2, %rsi
-    je .l395_3
+    je .l412_3
     movl $0, %eax
     cmpq $3, %rsi
-    jne .l395_4
+    jne .l412_4
     jmp iswblank
-.l395_0:
+.l412_0:
     cmpq $9, %rsi
-    jg .l395_5
+    jg .l412_5
     cmpq $7, %rsi
-    je .l395_6
+    je .l412_6
     cmpq $8, %rsi
-    je .l395_7
+    je .l412_7
     movl $0, %eax
     cmpq $9, %rsi
-    jne .l395_4
+    jne .l412_4
     jmp iswpunct
-.l395_1:
+.l412_1:
     cmpq $4, %rsi
-    je .l395_8
+    je .l412_8
     cmpq $5, %rsi
-    je .l395_9
+    je .l412_9
     movl $0, %eax
     cmpq $6, %rsi
-    jne .l395_4
+    jne .l412_4
     cmpl $127, %edi
-    ja .l395_10
+    ja .l412_10
     addl $-33, %edi
     xorl %eax, %eax
     cmpl $94, %edi
-    jmp .l395_11
-.l395_5:
+    jmp .l412_11
+.l412_5:
     cmpq $10, %rsi
-    je .l395_12
+    je .l412_12
     cmpq $11, %rsi
-    je .l395_13
+    je .l412_13
     movl $0, %eax
     cmpq $12, %rsi
-    jne .l395_4
+    jne .l412_4
     leal -48(%rdi), %eax
     cmpl $10, %eax
     setb %al
@@ -14288,24 +14572,24 @@ iswctype:
     addl $-97, %edi
     cmpl $6, %edi
     setb %cl
-    jmp .l395_14
-.l395_2:
+    jmp .l412_14
+.l412_2:
     jmp iswalnum
-.l395_6:
+.l412_6:
     cmpl $127, %edi
-    jbe .l395_15
+    jbe .l412_15
     movl $__lasm_wide_lower, %esi
     movl $1342, %edx
     jmp __lasm_in_class
-.l395_8:
+.l412_8:
     movl $1, %eax
     cmpl $32, %edi
-    jb .l395_4
+    jb .l412_4
     cmpl $127, %edi
-    je .l395_4
+    je .l412_4
     cmpl $0, __lasm_utf8(%rip)
     movl $0, %eax
-    je .l395_4
+    je .l412_4
     movl %edi, %eax
     andl $-32, %eax
     cmpl $128, %eax
@@ -14313,46 +14597,46 @@ iswctype:
     andl $-2, %edi
     cmpl $8232, %edi
     sete %cl
-.l395_14:
+.l412_14:
     orb %al, %cl
     movzbl %cl, %eax
     retq
-.l395_12:
+.l412_12:
     jmp iswspace
-.l395_3:
+.l412_3:
     cmpl $127, %edi
-    ja .l395_16
+    ja .l412_16
     orl $32, %edi
-.l395_15:
+.l412_15:
     addl $-97, %edi
-    jmp .l395_17
-.l395_7:
+    jmp .l412_17
+.l412_7:
     jmp iswprint
-.l395_9:
+.l412_9:
     addl $-48, %edi
     xorl %eax, %eax
     cmpl $10, %edi
-    jmp .l395_11
-.l395_13:
+    jmp .l412_11
+.l412_13:
     cmpl $127, %edi
-    ja .l395_18
+    ja .l412_18
     addl $-65, %edi
-.l395_17:
+.l412_17:
     xorl %eax, %eax
     cmpl $26, %edi
-.l395_11:
+.l412_11:
     setb %al
-.l395_4:
+.l412_4:
     retq
-.l395_10:
+.l412_10:
     movl $__lasm_wide_graph, %esi
     movl $1426, %edx
     jmp __lasm_in_class
-.l395_16:
+.l412_16:
     movl $__lasm_wide_alpha, %esi
     movl $1544, %edx
     jmp __lasm_in_class
-.l395_18:
+.l412_18:
     movl $__lasm_wide_upper, %esi
     movl $1308, %edx
     jmp __lasm_in_class
@@ -14360,11 +14644,11 @@ iswctype:
 wctrans:
     pushq %rbx
     movq %rdi, %rbx
-    movl $.l396_0, %esi
+    movl $.l413_0, %esi
     callq strcmp
     testl %eax, %eax
-    je .l396_1
-    movl $.l396_2, %esi
+    je .l413_1
+    movl $.l413_2, %esi
     movq %rbx, %rdi
     callq strcmp
     movl %eax, %ecx
@@ -14372,46 +14656,46 @@ wctrans:
     testl %ecx, %ecx
     sete %al
     addl %eax, %eax
-    jmp .l396_3
-.l396_1:
+    jmp .l413_3
+.l413_1:
     movl $1, %eax
-.l396_3:
+.l413_3:
     popq %rbx
     retq
     .section .rodata
-.l396_0:
+.l413_0:
     .asciz "tolower"
-.l396_2:
+.l413_2:
     .asciz "toupper"
     .balign 4
 
 towctrans:
     cmpq $2, %rsi
-    je .l397_0
+    je .l414_0
     cmpq $1, %rsi
-    jne .l397_1
+    jne .l414_1
     cmpl $127, %edi
-    ja .l397_2
+    ja .l414_2
     leal -65(%rdi), %eax
     leal 32(%rdi), %ecx
-    jmp .l397_3
-.l397_0:
+    jmp .l414_3
+.l414_0:
     cmpl $127, %edi
-    ja .l397_4
+    ja .l414_4
     leal -97(%rdi), %eax
     leal -32(%rdi), %ecx
-.l397_3:
+.l414_3:
     cmpl $26, %eax
     cmovael %edi, %ecx
     movl %ecx, %edi
-.l397_1:
+.l414_1:
     movl %edi, %eax
     retq
-.l397_2:
+.l414_2:
     movl $__lasm_to_lower, %esi
     movl $182, %edx
     jmp __lasm_other_case
-.l397_4:
+.l414_4:
     movl $__lasm_to_upper, %esi
     movl $200, %edx
     jmp __lasm_other_case
@@ -14425,49 +14709,49 @@ wcscasecmp:
     movq %rsi, %rbx
     movq %rdi, %r14
     xorl %r15d, %r15d
-.l398_0:
+.l415_0:
     movl (%r14,%r15), %edi
     cmpl $127, %edi
-    ja .l398_1
+    ja .l415_1
     leal -65(%rdi), %eax
     leal 32(%rdi), %ebp
     cmpl $26, %eax
     cmovael %edi, %ebp
-    jmp .l398_2
-.l398_1:
+    jmp .l415_2
+.l415_1:
     movl $__lasm_to_lower, %esi
     movl $182, %edx
     callq __lasm_other_case
     movl %eax, %ebp
-.l398_2:
+.l415_2:
     movl (%rbx,%r15), %edi
     cmpl $127, %edi
-    ja .l398_3
+    ja .l415_3
     leal -65(%rdi), %ecx
     leal 32(%rdi), %eax
     cmpl $26, %ecx
     cmovael %edi, %eax
-    jmp .l398_4
-.l398_3:
+    jmp .l415_4
+.l415_3:
     movl $__lasm_to_lower, %esi
     movl $182, %edx
     callq __lasm_other_case
-.l398_4:
+.l415_4:
     cmpl %eax, %ebp
-    jne .l398_5
+    jne .l415_5
     testl %ebp, %ebp
-    je .l398_6
+    je .l415_6
     addq $4, %r15
-    jmp .l398_0
-.l398_5:
+    jmp .l415_0
+.l415_5:
     xorl %ecx, %ecx
     cmpl %eax, %ebp
     sbbl %ecx, %ecx
     orl $1, %ecx
-    jmp .l398_7
-.l398_6:
+    jmp .l415_7
+.l415_6:
     xorl %ecx, %ecx
-.l398_7:
+.l415_7:
     movl %ecx, %eax
     addq $8, %rsp
     popq %rbx
@@ -14490,59 +14774,59 @@ wcstol:
     movq %rdi, %r14
     xorl %r13d, %r13d
     movabsq $36028797018964075, %r15
-.l399_0:
+.l416_0:
     movl (%r14,%r13,4), %r12d
     cmpl $127, %r12d
-    jg .l399_1
+    jg .l416_1
     leal -58(%r12), %eax
     cmpl $-11, %eax
-    ja .l399_2
+    ja .l416_2
     movl %r12d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l399_2
-.l399_1:
+    ja .l416_2
+.l416_1:
     movl %r12d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l399_2
+    jne .l416_2
     addl $-40, %r12d
     cmpl $55, %r12d
-    ja .l399_3
+    ja .l416_3
     btq %r12, %r15
-    jae .l399_3
-.l399_2:
+    jae .l416_3
+.l416_2:
     incq %r13
-    jmp .l399_0
-.l399_3:
+    jmp .l416_0
+.l416_3:
     movq %rsp, %r12
     leaq 16(%r13), %rax
     andq $-16, %rax
     subq %rax, %r12
     movq %r12, %rsp
     testq %r13, %r13
-    je .l399_4
+    je .l416_4
     xorl %eax, %eax
-.l399_5:
+.l416_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r12,%rax)
     incq %rax
     cmpq %rax, %r13
-    jne .l399_5
-.l399_4:
+    jne .l416_5
+.l416_4:
     movb $0, (%r12,%r13)
     leaq -56(%rbp), %rsi
     movq %r12, %rdi
     movl -44(%rbp), %edx
     callq strtol
     testq %rbx, %rbx
-    je .l399_6
+    je .l416_6
     movq -56(%rbp), %rcx
     subq %r12, %rcx
     leaq (%r14,%rcx,4), %rcx
     movq %rcx, (%rbx)
-.l399_6:
+.l416_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -14566,59 +14850,59 @@ __isoc23_wcstol:
     movq %rdi, %r14
     xorl %r13d, %r13d
     movabsq $36028797018964075, %r15
-.l400_0:
+.l417_0:
     movl (%r14,%r13,4), %r12d
     cmpl $127, %r12d
-    jg .l400_1
+    jg .l417_1
     leal -58(%r12), %eax
     cmpl $-11, %eax
-    ja .l400_2
+    ja .l417_2
     movl %r12d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l400_2
-.l400_1:
+    ja .l417_2
+.l417_1:
     movl %r12d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l400_2
+    jne .l417_2
     addl $-40, %r12d
     cmpl $55, %r12d
-    ja .l400_3
+    ja .l417_3
     btq %r12, %r15
-    jae .l400_3
-.l400_2:
+    jae .l417_3
+.l417_2:
     incq %r13
-    jmp .l400_0
-.l400_3:
+    jmp .l417_0
+.l417_3:
     movq %rsp, %r12
     leaq 16(%r13), %rax
     andq $-16, %rax
     subq %rax, %r12
     movq %r12, %rsp
     testq %r13, %r13
-    je .l400_4
+    je .l417_4
     xorl %eax, %eax
-.l400_5:
+.l417_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r12,%rax)
     incq %rax
     cmpq %rax, %r13
-    jne .l400_5
-.l400_4:
+    jne .l417_5
+.l417_4:
     movb $0, (%r12,%r13)
     leaq -56(%rbp), %rsi
     movq %r12, %rdi
     movl -44(%rbp), %edx
     callq __isoc23_strtol
     testq %rbx, %rbx
-    je .l400_6
+    je .l417_6
     movq -56(%rbp), %rcx
     subq %r12, %rcx
     leaq (%r14,%rcx,4), %rcx
     movq %rcx, (%rbx)
-.l400_6:
+.l417_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -14642,59 +14926,59 @@ wcstoul:
     movq %rdi, %r14
     xorl %r13d, %r13d
     movabsq $36028797018964075, %r15
-.l401_0:
+.l418_0:
     movl (%r14,%r13,4), %r12d
     cmpl $127, %r12d
-    jg .l401_1
+    jg .l418_1
     leal -58(%r12), %eax
     cmpl $-11, %eax
-    ja .l401_2
+    ja .l418_2
     movl %r12d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l401_2
-.l401_1:
+    ja .l418_2
+.l418_1:
     movl %r12d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l401_2
+    jne .l418_2
     addl $-40, %r12d
     cmpl $55, %r12d
-    ja .l401_3
+    ja .l418_3
     btq %r12, %r15
-    jae .l401_3
-.l401_2:
+    jae .l418_3
+.l418_2:
     incq %r13
-    jmp .l401_0
-.l401_3:
+    jmp .l418_0
+.l418_3:
     movq %rsp, %r12
     leaq 16(%r13), %rax
     andq $-16, %rax
     subq %rax, %r12
     movq %r12, %rsp
     testq %r13, %r13
-    je .l401_4
+    je .l418_4
     xorl %eax, %eax
-.l401_5:
+.l418_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r12,%rax)
     incq %rax
     cmpq %rax, %r13
-    jne .l401_5
-.l401_4:
+    jne .l418_5
+.l418_4:
     movb $0, (%r12,%r13)
     leaq -56(%rbp), %rsi
     movq %r12, %rdi
     movl -44(%rbp), %edx
     callq strtoul
     testq %rbx, %rbx
-    je .l401_6
+    je .l418_6
     movq -56(%rbp), %rcx
     subq %r12, %rcx
     leaq (%r14,%rcx,4), %rcx
     movq %rcx, (%rbx)
-.l401_6:
+.l418_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -14718,59 +15002,59 @@ __isoc23_wcstoul:
     movq %rdi, %r14
     xorl %r13d, %r13d
     movabsq $36028797018964075, %r15
-.l402_0:
+.l419_0:
     movl (%r14,%r13,4), %r12d
     cmpl $127, %r12d
-    jg .l402_1
+    jg .l419_1
     leal -58(%r12), %eax
     cmpl $-11, %eax
-    ja .l402_2
+    ja .l419_2
     movl %r12d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l402_2
-.l402_1:
+    ja .l419_2
+.l419_1:
     movl %r12d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l402_2
+    jne .l419_2
     addl $-40, %r12d
     cmpl $55, %r12d
-    ja .l402_3
+    ja .l419_3
     btq %r12, %r15
-    jae .l402_3
-.l402_2:
+    jae .l419_3
+.l419_2:
     incq %r13
-    jmp .l402_0
-.l402_3:
+    jmp .l419_0
+.l419_3:
     movq %rsp, %r12
     leaq 16(%r13), %rax
     andq $-16, %rax
     subq %rax, %r12
     movq %r12, %rsp
     testq %r13, %r13
-    je .l402_4
+    je .l419_4
     xorl %eax, %eax
-.l402_5:
+.l419_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r12,%rax)
     incq %rax
     cmpq %rax, %r13
-    jne .l402_5
-.l402_4:
+    jne .l419_5
+.l419_4:
     movb $0, (%r12,%r13)
     leaq -56(%rbp), %rsi
     movq %r12, %rdi
     movl -44(%rbp), %edx
     callq __isoc23_strtoul
     testq %rbx, %rbx
-    je .l402_6
+    je .l419_6
     movq -56(%rbp), %rcx
     subq %r12, %rcx
     leaq (%r14,%rcx,4), %rcx
     movq %rcx, (%rbx)
-.l402_6:
+.l419_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -14794,59 +15078,59 @@ wcstoll:
     movq %rdi, %r14
     xorl %r13d, %r13d
     movabsq $36028797018964075, %r15
-.l403_0:
+.l420_0:
     movl (%r14,%r13,4), %r12d
     cmpl $127, %r12d
-    jg .l403_1
+    jg .l420_1
     leal -58(%r12), %eax
     cmpl $-11, %eax
-    ja .l403_2
+    ja .l420_2
     movl %r12d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l403_2
-.l403_1:
+    ja .l420_2
+.l420_1:
     movl %r12d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l403_2
+    jne .l420_2
     addl $-40, %r12d
     cmpl $55, %r12d
-    ja .l403_3
+    ja .l420_3
     btq %r12, %r15
-    jae .l403_3
-.l403_2:
+    jae .l420_3
+.l420_2:
     incq %r13
-    jmp .l403_0
-.l403_3:
+    jmp .l420_0
+.l420_3:
     movq %rsp, %r12
     leaq 16(%r13), %rax
     andq $-16, %rax
     subq %rax, %r12
     movq %r12, %rsp
     testq %r13, %r13
-    je .l403_4
+    je .l420_4
     xorl %eax, %eax
-.l403_5:
+.l420_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r12,%rax)
     incq %rax
     cmpq %rax, %r13
-    jne .l403_5
-.l403_4:
+    jne .l420_5
+.l420_4:
     movb $0, (%r12,%r13)
     leaq -56(%rbp), %rsi
     movq %r12, %rdi
     movl -44(%rbp), %edx
     callq strtoll
     testq %rbx, %rbx
-    je .l403_6
+    je .l420_6
     movq -56(%rbp), %rcx
     subq %r12, %rcx
     leaq (%r14,%rcx,4), %rcx
     movq %rcx, (%rbx)
-.l403_6:
+.l420_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -14870,59 +15154,59 @@ __isoc23_wcstoll:
     movq %rdi, %r14
     xorl %r13d, %r13d
     movabsq $36028797018964075, %r15
-.l404_0:
+.l421_0:
     movl (%r14,%r13,4), %r12d
     cmpl $127, %r12d
-    jg .l404_1
+    jg .l421_1
     leal -58(%r12), %eax
     cmpl $-11, %eax
-    ja .l404_2
+    ja .l421_2
     movl %r12d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l404_2
-.l404_1:
+    ja .l421_2
+.l421_1:
     movl %r12d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l404_2
+    jne .l421_2
     addl $-40, %r12d
     cmpl $55, %r12d
-    ja .l404_3
+    ja .l421_3
     btq %r12, %r15
-    jae .l404_3
-.l404_2:
+    jae .l421_3
+.l421_2:
     incq %r13
-    jmp .l404_0
-.l404_3:
+    jmp .l421_0
+.l421_3:
     movq %rsp, %r12
     leaq 16(%r13), %rax
     andq $-16, %rax
     subq %rax, %r12
     movq %r12, %rsp
     testq %r13, %r13
-    je .l404_4
+    je .l421_4
     xorl %eax, %eax
-.l404_5:
+.l421_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r12,%rax)
     incq %rax
     cmpq %rax, %r13
-    jne .l404_5
-.l404_4:
+    jne .l421_5
+.l421_4:
     movb $0, (%r12,%r13)
     leaq -56(%rbp), %rsi
     movq %r12, %rdi
     movl -44(%rbp), %edx
     callq __isoc23_strtoll
     testq %rbx, %rbx
-    je .l404_6
+    je .l421_6
     movq -56(%rbp), %rcx
     subq %r12, %rcx
     leaq (%r14,%rcx,4), %rcx
     movq %rcx, (%rbx)
-.l404_6:
+.l421_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -14946,59 +15230,59 @@ wcstoull:
     movq %rdi, %r14
     xorl %r13d, %r13d
     movabsq $36028797018964075, %r15
-.l405_0:
+.l422_0:
     movl (%r14,%r13,4), %r12d
     cmpl $127, %r12d
-    jg .l405_1
+    jg .l422_1
     leal -58(%r12), %eax
     cmpl $-11, %eax
-    ja .l405_2
+    ja .l422_2
     movl %r12d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l405_2
-.l405_1:
+    ja .l422_2
+.l422_1:
     movl %r12d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l405_2
+    jne .l422_2
     addl $-40, %r12d
     cmpl $55, %r12d
-    ja .l405_3
+    ja .l422_3
     btq %r12, %r15
-    jae .l405_3
-.l405_2:
+    jae .l422_3
+.l422_2:
     incq %r13
-    jmp .l405_0
-.l405_3:
+    jmp .l422_0
+.l422_3:
     movq %rsp, %r12
     leaq 16(%r13), %rax
     andq $-16, %rax
     subq %rax, %r12
     movq %r12, %rsp
     testq %r13, %r13
-    je .l405_4
+    je .l422_4
     xorl %eax, %eax
-.l405_5:
+.l422_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r12,%rax)
     incq %rax
     cmpq %rax, %r13
-    jne .l405_5
-.l405_4:
+    jne .l422_5
+.l422_4:
     movb $0, (%r12,%r13)
     leaq -56(%rbp), %rsi
     movq %r12, %rdi
     movl -44(%rbp), %edx
     callq strtoull
     testq %rbx, %rbx
-    je .l405_6
+    je .l422_6
     movq -56(%rbp), %rcx
     subq %r12, %rcx
     leaq (%r14,%rcx,4), %rcx
     movq %rcx, (%rbx)
-.l405_6:
+.l422_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -15022,59 +15306,59 @@ __isoc23_wcstoull:
     movq %rdi, %r14
     xorl %r13d, %r13d
     movabsq $36028797018964075, %r15
-.l406_0:
+.l423_0:
     movl (%r14,%r13,4), %r12d
     cmpl $127, %r12d
-    jg .l406_1
+    jg .l423_1
     leal -58(%r12), %eax
     cmpl $-11, %eax
-    ja .l406_2
+    ja .l423_2
     movl %r12d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l406_2
-.l406_1:
+    ja .l423_2
+.l423_1:
     movl %r12d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l406_2
+    jne .l423_2
     addl $-40, %r12d
     cmpl $55, %r12d
-    ja .l406_3
+    ja .l423_3
     btq %r12, %r15
-    jae .l406_3
-.l406_2:
+    jae .l423_3
+.l423_2:
     incq %r13
-    jmp .l406_0
-.l406_3:
+    jmp .l423_0
+.l423_3:
     movq %rsp, %r12
     leaq 16(%r13), %rax
     andq $-16, %rax
     subq %rax, %r12
     movq %r12, %rsp
     testq %r13, %r13
-    je .l406_4
+    je .l423_4
     xorl %eax, %eax
-.l406_5:
+.l423_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r12,%rax)
     incq %rax
     cmpq %rax, %r13
-    jne .l406_5
-.l406_4:
+    jne .l423_5
+.l423_4:
     movb $0, (%r12,%r13)
     leaq -56(%rbp), %rsi
     movq %r12, %rdi
     movl -44(%rbp), %edx
     callq __isoc23_strtoull
     testq %rbx, %rbx
-    je .l406_6
+    je .l423_6
     movq -56(%rbp), %rcx
     subq %r12, %rcx
     leaq (%r14,%rcx,4), %rcx
     movq %rcx, (%rbx)
-.l406_6:
+.l423_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -15097,58 +15381,58 @@ wcstof:
     movq %rdi, %r14
     xorl %r12d, %r12d
     movabsq $36028797018964075, %r13
-.l407_0:
+.l424_0:
     movl (%r14,%r12,4), %r15d
     cmpl $127, %r15d
-    jg .l407_1
+    jg .l424_1
     leal -58(%r15), %eax
     cmpl $-11, %eax
-    ja .l407_2
+    ja .l424_2
     movl %r15d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l407_2
-.l407_1:
+    ja .l424_2
+.l424_1:
     movl %r15d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l407_2
+    jne .l424_2
     addl $-40, %r15d
     cmpl $55, %r15d
-    ja .l407_3
+    ja .l424_3
     btq %r15, %r13
-    jae .l407_3
-.l407_2:
+    jae .l424_3
+.l424_2:
     incq %r12
-    jmp .l407_0
-.l407_3:
+    jmp .l424_0
+.l424_3:
     movq %rsp, %r15
     leaq 16(%r12), %rax
     andq $-16, %rax
     subq %rax, %r15
     movq %r15, %rsp
     testq %r12, %r12
-    je .l407_4
+    je .l424_4
     xorl %eax, %eax
-.l407_5:
+.l424_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r15,%rax)
     incq %rax
     cmpq %rax, %r12
-    jne .l407_5
-.l407_4:
+    jne .l424_5
+.l424_4:
     movb $0, (%r15,%r12)
     leaq -48(%rbp), %rsi
     movq %r15, %rdi
     callq strtof
     testq %rbx, %rbx
-    je .l407_6
+    je .l424_6
     movq -48(%rbp), %rax
     subq %r15, %rax
     leaq (%r14,%rax,4), %rax
     movq %rax, (%rbx)
-.l407_6:
+.l424_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -15171,58 +15455,58 @@ wcstod:
     movq %rdi, %r14
     xorl %r12d, %r12d
     movabsq $36028797018964075, %r13
-.l408_0:
+.l425_0:
     movl (%r14,%r12,4), %r15d
     cmpl $127, %r15d
-    jg .l408_1
+    jg .l425_1
     leal -58(%r15), %eax
     cmpl $-11, %eax
-    ja .l408_2
+    ja .l425_2
     movl %r15d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l408_2
-.l408_1:
+    ja .l425_2
+.l425_1:
     movl %r15d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l408_2
+    jne .l425_2
     addl $-40, %r15d
     cmpl $55, %r15d
-    ja .l408_3
+    ja .l425_3
     btq %r15, %r13
-    jae .l408_3
-.l408_2:
+    jae .l425_3
+.l425_2:
     incq %r12
-    jmp .l408_0
-.l408_3:
+    jmp .l425_0
+.l425_3:
     movq %rsp, %r15
     leaq 16(%r12), %rax
     andq $-16, %rax
     subq %rax, %r15
     movq %r15, %rsp
     testq %r12, %r12
-    je .l408_4
+    je .l425_4
     xorl %eax, %eax
-.l408_5:
+.l425_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r15,%rax)
     incq %rax
     cmpq %rax, %r12
-    jne .l408_5
-.l408_4:
+    jne .l425_5
+.l425_4:
     movb $0, (%r15,%r12)
     leaq -48(%rbp), %rsi
     movq %r15, %rdi
     callq strtod
     testq %rbx, %rbx
-    je .l408_6
+    je .l425_6
     movq -48(%rbp), %rax
     subq %r15, %rax
     leaq (%r14,%rax,4), %rax
     movq %rax, (%rbx)
-.l408_6:
+.l425_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -15245,58 +15529,58 @@ wcstold:
     movq %rdi, %r14
     xorl %r12d, %r12d
     movabsq $36028797018964075, %r13
-.l409_0:
+.l426_0:
     movl (%r14,%r12,4), %r15d
     cmpl $127, %r15d
-    jg .l409_1
+    jg .l426_1
     leal -58(%r15), %eax
     cmpl $-11, %eax
-    ja .l409_2
+    ja .l426_2
     movl %r15d, %eax
     orl $32, %eax
     addl $-123, %eax
     cmpl $-27, %eax
-    ja .l409_2
-.l409_1:
+    ja .l426_2
+.l426_1:
     movl %r15d, %edi
     callq iswspace
     testl %eax, %eax
-    jne .l409_2
+    jne .l426_2
     addl $-40, %r15d
     cmpl $55, %r15d
-    ja .l409_3
+    ja .l426_3
     btq %r15, %r13
-    jae .l409_3
-.l409_2:
+    jae .l426_3
+.l426_2:
     incq %r12
-    jmp .l409_0
-.l409_3:
+    jmp .l426_0
+.l426_3:
     movq %rsp, %r15
     leaq 16(%r12), %rax
     andq $-16, %rax
     subq %rax, %r15
     movq %r15, %rsp
     testq %r12, %r12
-    je .l409_4
+    je .l426_4
     xorl %eax, %eax
-.l409_5:
+.l426_5:
     movb (%r14,%rax,4), %cl
     movb %cl, (%r15,%rax)
     incq %rax
     cmpq %rax, %r12
-    jne .l409_5
-.l409_4:
+    jne .l426_5
+.l426_4:
     movb $0, (%r15,%r12)
     leaq -48(%rbp), %rsi
     movq %r15, %rdi
     callq strtold
     testq %rbx, %rbx
-    je .l409_6
+    je .l426_6
     movq -48(%rbp), %rax
     subq %r15, %rax
     leaq (%r14,%rax,4), %rax
     movq %rax, (%rbx)
-.l409_6:
+.l426_6:
     leaq -40(%rbp), %rsp
     popq %rbx
     popq %r12
@@ -15317,11 +15601,11 @@ fgetwc:
     movq $0, (%r14)
     leaq 12(%rsp), %r15
     leaq 11(%rsp), %r12
-.l410_0:
+.l427_0:
     movq %rbx, %rdi
     callq fgetc
     testl %eax, %eax
-    js .l410_1
+    js .l427_1
     movb %al, 11(%rsp)
     movl $1, %edx
     movq %r15, %rdi
@@ -15329,20 +15613,20 @@ fgetwc:
     movq %r14, %rcx
     callq mbrtowc
     testq %rax, %rax
-    jns .l410_2
+    jns .l427_2
     cmpq $-1, %rax
-    jne .l410_0
+    jne .l427_0
     movl $-1, %eax
-    jmp .l410_3
-.l410_1:
+    jmp .l427_3
+.l427_1:
     movl $-1, %eax
     cmpl $0, 20(%rsp)
-    je .l410_3
+    je .l427_3
     movl $84, __lasm_errno(%rip)
-    jmp .l410_3
-.l410_2:
+    jmp .l427_3
+.l427_2:
     movl 12(%rsp), %eax
-.l410_3:
+.l427_3:
     addq $24, %rsp
     popq %rbx
     popq %r12
@@ -15370,28 +15654,28 @@ fgetws:
     cmovgel %esi, %r15d
     decl %r15d
     xorl %r12d, %r12d
-.l413_0:
+.l430_0:
     cmpq %r12, %r15
-    je .l413_1
+    je .l430_1
     movq %r14, %rdi
     callq fgetwc
     cmpl $-1, %eax
-    je .l413_2
+    je .l430_2
     movl %eax, (%rbx,%r12,4)
     incq %r12
     cmpl $10, %eax
-    jne .l413_0
-.l413_2:
+    jne .l430_0
+.l430_2:
     movl %r12d, %r15d
-.l413_1:
+.l430_1:
     testl %r15d, %r15d
-    je .l413_3
+    je .l430_3
     movslq %r15d, %rax
     movl $0, (%rbx,%rax,4)
-    jmp .l413_4
-.l413_3:
+    jmp .l430_4
+.l430_3:
     xorl %ebx, %ebx
-.l413_4:
+.l430_4:
     movq %rbx, %rax
     addq $8, %rsp
     popq %rbx
@@ -15403,7 +15687,7 @@ fgetws:
 ungetwc:
     movl $-1, %eax
     cmpl $127, %edi
-    ja .l414_0
+    ja .l431_0
     pushq %rbx
     movl %edi, %ebx
     callq ungetc
@@ -15411,7 +15695,7 @@ ungetwc:
     movl $-1, %eax
     cmovnsl %ebx, %eax
     popq %rbx
-.l414_0:
+.l431_0:
     retq
 
 fputwc:
@@ -15425,7 +15709,7 @@ fputwc:
     movl %ebx, %esi
     callq wcrtomb
     testq %rax, %rax
-    jle .l415_0
+    jle .l432_0
     movq %rax, %r15
     leaq 12(%rsp), %rdi
     movl $1, %esi
@@ -15435,10 +15719,10 @@ fputwc:
     cmpq %r15, %rax
     movl $-1, %eax
     cmovel %ebx, %eax
-    jmp .l415_1
-.l415_0:
+    jmp .l432_1
+.l432_0:
     movl $-1, %eax
-.l415_1:
+.l432_1:
     addq $16, %rsp
     popq %rbx
     popq %r14
@@ -15461,19 +15745,19 @@ fputws:
     subq $272, %rsp
     movq %rdi, 8(%rsp)
     testq %rdi, %rdi
-    je .l418_0
+    je .l435_0
     movq %rsi, %rbx
     leaq 16(%rsp), %r14
     leaq 8(%rsp), %r15
     movl $-1, %ebp
-.l418_1:
+.l435_1:
     movl $256, %ecx
     movq %r14, %rdi
     movq %r15, %rsi
     movq $-1, %rdx
     callq wcsnrtombs
     testq %rax, %rax
-    js .l418_2
+    js .l435_2
     movq %rax, %r12
     movl $1, %esi
     movq %r14, %rdi
@@ -15481,12 +15765,12 @@ fputws:
     movq %rbx, %rcx
     callq fwrite
     cmpq %r12, %rax
-    jne .l418_2
+    jne .l435_2
     cmpq $0, 8(%rsp)
-    jne .l418_1
-.l418_0:
+    jne .l435_1
+.l435_0:
     movl $1, %ebp
-.l418_2:
+.l435_2:
     movl %ebp, %eax
     addq $272, %rsp
     popq %rbx
@@ -16569,10 +16853,10 @@ localeconv:
 
 setlocale:
     cmpl $12, %edi
-    jbe .l432_0
+    jbe .l449_0
     xorl %eax, %eax
     retq
-.l432_0:
+.l449_0:
     pushq %rbp
     pushq %r15
     pushq %r14
@@ -16583,7 +16867,7 @@ setlocale:
     movq %rsi, %r14
     movl %edi, %ebx
     testq %rsi, %rsi
-    je .l432_1
+    je .l449_1
     movl $1, %eax
     movl %ebx, %ecx
     shll %cl, %eax
@@ -16591,103 +16875,103 @@ setlocale:
     movl $8127, %ebp
     cmovnel %eax, %ebp
     cmpb $0, (%r14)
-    je .l432_2
-.l432_3:
-    movl $.l432_4, %esi
+    je .l449_2
+.l449_3:
+    movl $.l449_4, %esi
     movq %r14, %rdi
     callq strcmp
     testl %eax, %eax
-    je .l432_5
-    movl $.l432_6, %esi
+    je .l449_5
+    movl $.l449_6, %esi
     movq %r14, %rdi
     callq strcmp
     testl %eax, %eax
-    je .l432_5
-    movl $.l432_7, %esi
+    je .l449_5
+    movl $.l449_7, %esi
     movq %r14, %rdi
     callq strcmp
     testl %eax, %eax
-    je .l432_8
-    movl $.l432_9, %esi
+    je .l449_8
+    movl $.l449_9, %esi
     movq %r14, %rdi
     callq strcmp
     testl %eax, %eax
-    je .l432_8
+    je .l449_8
     xorl %eax, %eax
-    jmp .l432_10
-.l432_5:
+    jmp .l449_10
+.l449_5:
     notl %ebp
     andl __lasm_locale(%rip), %ebp
-    jmp .l432_11
-.l432_1:
+    jmp .l449_11
+.l449_1:
     movl __lasm_locale(%rip), %ebp
-    jmp .l432_12
-.l432_2:
-    movl $.l432_13, %edi
+    jmp .l449_12
+.l449_2:
+    movl $.l449_13, %edi
     callq getenv
     testq %rax, %rax
-    je .l432_14
+    je .l449_14
     movq %rax, %r14
     cmpb $0, (%rax)
-    jne .l432_3
-.l432_14:
+    jne .l449_3
+.l449_14:
     movl %ebx, %eax
     leaq (%rax,%rax,8), %rax
     leaq __lasm_kinds(,%rax,2), %rdi
     callq getenv
     testq %rax, %rax
-    je .l432_15
+    je .l449_15
     movq %rax, %r14
     cmpb $0, (%rax)
-    jne .l432_3
-.l432_15:
-    movl $.l432_16, %edi
+    jne .l449_3
+.l449_15:
+    movl $.l449_16, %edi
     callq getenv
     testq %rax, %rax
-    je .l432_17
+    je .l449_17
     cmpb $0, (%rax)
-    movl $.l432_7, %r14d
+    movl $.l449_7, %r14d
     cmovneq %rax, %r14
-    jmp .l432_3
-.l432_8:
+    jmp .l449_3
+.l449_8:
     orl __lasm_locale(%rip), %ebp
-.l432_11:
+.l449_11:
     movl %ebp, __lasm_locale(%rip)
     movl %ebp, %eax
     andl $1, %eax
     movl %eax, __lasm_utf8(%rip)
-.l432_12:
+.l449_12:
     cmpl $6, %ebx
-    jne .l432_18
+    jne .l449_18
     testl %ebp, %ebp
-    je .l432_19
+    je .l449_19
     cmpl $8127, %ebp
-    jne .l432_20
-.l432_19:
+    jne .l449_20
+.l449_19:
     testl %ebp, %ebp
-    movl $.l432_4, %ecx
-    movl $.l432_7, %eax
+    movl $.l449_4, %ecx
+    movl $.l449_7, %eax
     cmoveq %rcx, %rax
-    jmp .l432_10
-.l432_18:
+    jmp .l449_10
+.l449_18:
     btl %ebx, %ebp
-    movl $.l432_4, %ecx
-    movl $.l432_7, %eax
+    movl $.l449_4, %ecx
+    movl $.l449_7, %eax
     cmovaeq %rcx, %rax
-    jmp .l432_10
-.l432_20:
+    jmp .l449_10
+.l449_20:
     movl $__lasm_locale_name, %r14d
     movl $__lasm_kinds, %ebx
     xorl %r15d, %r15d
-    movl $.l432_4, %r12d
-.l432_21:
+    movl $.l449_4, %r12d
+.l449_21:
     testl %r15d, %r15d
-    je .l432_22
+    je .l449_22
     cmpl $6, %r15d
-    je .l432_23
+    je .l449_23
     movb $59, (%r14)
     incq %r14
-.l432_22:
+.l449_22:
     movq %r14, %rdi
     movq %rbx, %rsi
     callq strcpy
@@ -16698,20 +16982,20 @@ setlocale:
     incq %rdi
     movb $61, -1(%rdi)
     btl %r15d, %ebp
-    movl $.l432_7, %esi
+    movl $.l449_7, %esi
     cmovaeq %r12, %rsi
     callq strcpy
     movq %rax, %rdi
     callq strlen
     leaq (%rax,%r13), %r14
     incq %r14
-.l432_23:
+.l449_23:
     incq %r15
     addq $18, %rbx
     cmpq $13, %r15
-    jne .l432_21
+    jne .l449_21
     movl $__lasm_locale_name, %eax
-.l432_10:
+.l449_10:
     addq $8, %rsp
     popq %rbx
     popq %r12
@@ -16720,21 +17004,21 @@ setlocale:
     popq %r15
     popq %rbp
     retq
-.l432_17:
-    movl $.l432_7, %r14d
-    jmp .l432_3
+.l449_17:
+    movl $.l449_7, %r14d
+    jmp .l449_3
     .section .rodata
-.l432_4:
+.l449_4:
     .asciz "C"
-.l432_6:
+.l449_6:
     .asciz "POSIX"
-.l432_7:
+.l449_7:
     .asciz "C.UTF-8"
-.l432_9:
+.l449_9:
     .asciz "C.utf8"
-.l432_13:
+.l449_13:
     .asciz "LC_ALL"
-.l432_16:
+.l449_16:
     .asciz "LANG"
     .balign 4
 
@@ -16742,14 +17026,14 @@ strcoll:
     jmp strcmp
 
 __lasm_conventions:
-    .quad .l434_0, .l434_1, .l434_1, .l434_1, .l434_1, .l434_1, .l434_1, .l434_1
-    .quad .l434_1, .l434_1
+    .quad .l451_0, .l451_1, .l451_1, .l451_1, .l451_1, .l451_1, .l451_1, .l451_1
+    .quad .l451_1, .l451_1
     .zero 14,127
     .zero 2
     .section .rodata
-.l434_0:
+.l451_0:
     .asciz "."
-.l434_1:
+.l451_1:
     .zero 1
     .balign 4
 
@@ -16787,11 +17071,11 @@ clock_gettime:
     xorl %edx, %edx
     syscall
     testq %rax, %rax
-    jns .l439_0
+    jns .l456_0
     movl %eax, %ecx
     negl %ecx
     movl %ecx, __lasm_errno(%rip)
-.l439_0:
+.l456_0:
     sarq $63, %rax
     retq
 
@@ -16803,10 +17087,10 @@ gettimeofday:
     xorl %edx, %edx
     syscall
     testq %rax, %rax
-    jns .l440_0
+    jns .l457_0
     negl %eax
     movl %eax, __lasm_errno(%rip)
-.l440_0:
+.l457_0:
     movq -16(%rsp), %rax
     movq %rax, (%r8)
     movl -8(%rsp), %eax
@@ -16824,15 +17108,15 @@ time:
     xorl %edx, %edx
     syscall
     testq %rax, %rax
-    jns .l441_0
+    jns .l458_0
     negl %eax
     movl %eax, __lasm_errno(%rip)
-.l441_0:
+.l458_0:
     movq -16(%rsp), %rax
     testq %r8, %r8
-    je .l441_1
+    je .l458_1
     movq %rax, (%r8)
-.l441_1:
+.l458_1:
     retq
 
 clock:
@@ -16842,10 +17126,10 @@ clock:
     xorl %edx, %edx
     syscall
     testq %rax, %rax
-    jns .l442_0
+    jns .l459_0
     negl %eax
     movl %eax, __lasm_errno(%rip)
-.l442_0:
+.l459_0:
     imulq $1000000, -16(%rsp), %rcx
     movl -8(%rsp), %eax
     imulq $274877907, %rax, %rax
@@ -16856,7 +17140,7 @@ clock:
 timespec_get:
     xorl %eax, %eax
     cmpl $1, %esi
-    jne .l443_0
+    jne .l460_0
     movq %rdi, %rcx
     movl $228, %eax
     xorl %edi, %edi
@@ -16866,10 +17150,10 @@ timespec_get:
     movq %rax, %rcx
     movl $1, %eax
     testq %rcx, %rcx
-    js .l443_1
-.l443_0:
+    js .l460_1
+.l460_0:
     retq
-.l443_1:
+.l460_1:
     negl %ecx
     movl %ecx, __lasm_errno(%rip)
     retq
@@ -16971,7 +17255,7 @@ __lasm_split:
     leaq (%rax,%r9), %rdx
     addq $2147481748, %rdx
     shrq $32, %rdx
-    jne .l445_0
+    jne .l462_0
     addq %rax, %r9
     leal 86400(%r10), %ebp
     testl %r10d, %r10d
@@ -17052,11 +17336,11 @@ __lasm_split:
     movl %r9d, 20(%rsi)
     movl %ecx, 24(%rsi)
     cmpl $305, %r8d
-    jg .l445_1
+    jg .l462_1
     addl $59, %r8d
     xorl %eax, %eax
     testb $3, %dil
-    jne .l445_2
+    jne .l462_2
     imull $-1030792151, %edi, %eax
     addl $85899344, %eax
     rorl $2, %eax
@@ -17066,19 +17350,19 @@ __lasm_split:
     sete %cl
     orb %al, %cl
     movzbl %cl, %eax
-.l445_2:
+.l462_2:
     addl %eax, %r8d
-    jmp .l445_3
-.l445_0:
+    jmp .l462_3
+.l462_0:
     movl $75, __lasm_errno(%rip)
     xorl %esi, %esi
-    jmp .l445_4
-.l445_1:
+    jmp .l462_4
+.l462_1:
     addl $-306, %r8d
-.l445_3:
+.l462_3:
     movl %r8d, 28(%rsi)
     movl $0, 32(%rsi)
-.l445_4:
+.l462_4:
     movq %rsi, %rax
     popq %rbx
     popq %r12
@@ -17093,17 +17377,17 @@ __lasm_zone_time:
     movq (%rdi), %rdx
     movzbl (%rdx), %ecx
     cmpl $45, %ecx
-    je .l446_0
+    je .l463_0
     cmpl $43, %ecx
-    jne .l446_1
-.l446_0:
+    jne .l463_1
+.l463_0:
     incq %rdx
     movq %rdx, (%rdi)
-.l446_1:
+.l463_1:
     xorl %esi, %esi
     movl $3600, %r9d
     movl $167, %r8d
-.l446_2:
+.l463_2:
     cmpl $3600, %r9d
     movl $59, %r10d
     cmovel %r8d, %r10d
@@ -17111,10 +17395,10 @@ __lasm_zone_time:
     addl $-58, %r11d
     movl $1073741824, %eax
     cmpl $-10, %r11d
-    jb .l446_3
+    jb .l463_3
     incq %rdx
     xorl %r11d, %r11d
-.l446_4:
+.l463_4:
     leal (%r11,%r11,4), %r11d
     movq %rdx, (%rdi)
     movsbl -1(%rdx), %ebx
@@ -17124,18 +17408,18 @@ __lasm_zone_time:
     leal -48(%rbx), %ebp
     incq %rdx
     cmpl $9, %ebp
-    ja .l446_5
+    ja .l463_5
     cmpl %r10d, %r11d
-    jle .l446_4
-.l446_5:
+    jle .l463_4
+.l463_5:
     cmpl %r10d, %r11d
-    ja .l446_3
+    ja .l463_3
     imull %r9d, %r11d
     addl %r11d, %esi
     cmpl $1, %r9d
-    je .l446_6
+    je .l463_6
     cmpb $58, %bl
-    jne .l446_6
+    jne .l463_6
     movq %rdx, (%rdi)
     movslq %r9d, %rax
     imulq $-2004318071, %rax, %rax
@@ -17148,13 +17432,13 @@ __lasm_zone_time:
     addl $59, %r9d
     cmpl $118, %r9d
     movl %eax, %r9d
-    ja .l446_2
-.l446_6:
+    ja .l463_2
+.l463_6:
     movl %esi, %eax
     negl %eax
     cmpb $45, %cl
     cmovnel %esi, %eax
-.l446_3:
+.l463_3:
     popq %rbx
     popq %rbp
     retq
@@ -17167,12 +17451,12 @@ __lasm_zone_read:
     movq $0, 32(%rsi)
     movb (%rdi), %al
     cmpb $58, %al
-    jne .l447_0
+    jne .l464_0
     movb 1(%rdi), %al
     incq %rdi
-.l447_0:
+.l464_0:
     testb %al, %al
-    movl $.l447_1, %esi
+    movl $.l464_1, %esi
     cmovneq %rdi, %rsi
     movq %rsi, 8(%rsp)
     xorl %eax, %eax
@@ -17183,53 +17467,53 @@ __lasm_zone_read:
     cmpb $60, %dl
     sete %cl
     addq %rsi, %rcx
-.l447_2:
+.l464_2:
     movb (%rcx), %sil
     movsbl %sil, %edi
     movl %edi, %r8d
     orl $32, %r8d
     addl $-97, %r8d
     cmpl $26, %r8d
-    jb .l447_3
+    jb .l464_3
     cmpb $60, %dl
-    jne .l447_4
+    jne .l464_4
     addl $-48, %edi
     cmpl $10, %edi
-    jb .l447_3
+    jb .l464_3
     cmpb $45, %sil
-    je .l447_3
+    je .l464_3
     movzbl %sil, %edi
     cmpl $43, %edi
-    jne .l447_5
-.l447_3:
+    jne .l464_5
+.l464_3:
     cmpl $14, %eax
-    jg .l447_6
+    jg .l464_6
     movslq %eax, %rdi
     incl %eax
     movb %sil, (%rbx,%rdi)
-.l447_6:
+.l464_6:
     incq %rcx
-    jmp .l447_2
-.l447_4:
+    jmp .l464_2
+.l464_4:
     cmpl $2, %eax
-    jg .l447_7
-.l447_8:
+    jg .l464_7
+.l464_8:
     movb $0, (%rbx)
-    jmp .l447_9
-.l447_5:
+    jmp .l464_9
+.l464_5:
     cmpl $3, %eax
-    jl .l447_8
+    jl .l464_8
     cmpb $62, %sil
-    jne .l447_8
+    jne .l464_8
     incq %rcx
-.l447_7:
+.l464_7:
     movl %eax, %eax
     movb $0, (%rbx,%rax)
     leaq 8(%rsp), %rdi
     movq %rcx, (%rdi)
     callq __lasm_zone_time
     cmpl $1073741824, %eax
-    je .l447_9
+    je .l464_9
     negl %eax
     movl %eax, 36(%rbx)
     movl %eax, 32(%rbx)
@@ -17240,52 +17524,52 @@ __lasm_zone_read:
     sete %al
     addq %rcx, %rax
     xorl %ecx, %ecx
-.l447_10:
+.l464_10:
     movb (%rax), %sil
     movsbl %sil, %edi
     movl %edi, %r8d
     orl $32, %r8d
     addl $-97, %r8d
     cmpl $26, %r8d
-    jb .l447_11
+    jb .l464_11
     cmpb $60, %dl
-    jne .l447_12
+    jne .l464_12
     addl $-48, %edi
     cmpl $10, %edi
-    jb .l447_11
+    jb .l464_11
     cmpb $45, %sil
-    je .l447_11
+    je .l464_11
     movzbl %sil, %edi
     cmpl $43, %edi
-    jne .l447_13
-.l447_11:
+    jne .l464_13
+.l464_11:
     cmpl $14, %ecx
-    jg .l447_14
+    jg .l464_14
     movslq %ecx, %rdi
     incl %ecx
     movb %sil, 16(%rbx,%rdi)
-.l447_14:
+.l464_14:
     incq %rax
-    jmp .l447_10
-.l447_12:
+    jmp .l464_10
+.l464_12:
     cmpl $2, %ecx
-    jg .l447_15
-.l447_16:
+    jg .l464_15
+.l464_16:
     movb $0, 16(%rbx)
     movq $-16, %rax
-.l447_17:
+.l464_17:
     movb 16(%rbx,%rax), %cl
     movb %cl, 32(%rbx,%rax)
     incq %rax
-    jne .l447_17
-    jmp .l447_9
-.l447_13:
+    jne .l464_17
+    jmp .l464_9
+.l464_13:
     cmpl $3, %ecx
-    jl .l447_16
+    jl .l464_16
     cmpb $62, %sil
-    jne .l447_16
+    jne .l464_16
     incq %rax
-.l447_15:
+.l464_15:
     movl %ecx, %ecx
     movb $0, 16(%rbx,%rcx)
     movq %rax, 8(%rsp)
@@ -17294,39 +17578,39 @@ __lasm_zone_read:
     movl %ecx, 36(%rbx)
     movzbl (%rax), %eax
     testl %eax, %eax
-    je .l447_18
+    je .l464_18
     cmpl $44, %eax
-    je .l447_18
+    je .l464_18
     leaq 8(%rsp), %rdi
     callq __lasm_zone_time
     cmpl $1073741824, %eax
-    je .l447_18
+    je .l464_18
     negl %eax
     movl %eax, 36(%rbx)
-.l447_18:
+.l464_18:
     movl $1, 40(%rbx)
     movq 8(%rsp), %rax
     movb (%rax), %cl
     testb %cl, %cl
-    je .l447_19
+    je .l464_19
     cmpb $44, %cl
-    jne .l447_19
+    jne .l464_19
     movb $0, 44(%rbx)
     movl $7200, 52(%rbx)
     movzbl 1(%rax), %edx
     cmpl $74, %edx
-    je .l447_20
+    je .l464_20
     cmpl $77, %edx
-    jne .l447_21
+    jne .l464_21
     movb $77, 44(%rbx)
     movsbl 2(%rax), %edx
     addq $2, %rax
     leal -58(%rdx), %esi
     movl $-1, %ecx
     cmpl $-10, %esi
-    jb .l447_22
+    jb .l464_22
     xorl %esi, %esi
-.l447_23:
+.l464_23:
     leal (%rsi,%rsi,4), %ecx
     leal (%rdx,%rcx,2), %esi
     addl $-48, %esi
@@ -17334,26 +17618,26 @@ __lasm_zone_read:
     incq %rax
     leal -48(%rdx), %ecx
     cmpl $9, %ecx
-    ja .l447_24
+    ja .l464_24
     cmpl $13, %esi
-    jl .l447_23
-.l447_24:
+    jl .l464_23
+.l464_24:
     cmpl $13, %esi
     movl $-1, %ecx
     cmovll %esi, %ecx
-.l447_22:
+.l464_22:
     movw %cx, 46(%rbx)
     leaq 1(%rax), %rsi
     movq %rsi, (%rsp)
     cmpb $46, (%rax)
-    jne .l447_19
+    jne .l464_19
     movsbl (%rsi), %eax
     leal -58(%rax), %edi
     movl $-1, %edx
     cmpl $-10, %edi
-    jb .l447_25
+    jb .l464_25
     xorl %edi, %edi
-.l447_26:
+.l464_26:
     leal (%rdi,%rdi,4), %edx
     leal (%rax,%rdx,2), %edi
     addl $-48, %edi
@@ -17361,26 +17645,26 @@ __lasm_zone_read:
     incq %rsi
     leal -48(%rax), %edx
     cmpl $9, %edx
-    ja .l447_27
+    ja .l464_27
     cmpl $6, %edi
-    jl .l447_26
-.l447_27:
+    jl .l464_26
+.l464_27:
     cmpl $6, %edi
     movl $-1, %edx
     cmovll %edi, %edx
-.l447_25:
+.l464_25:
     movw %dx, 48(%rbx)
     leaq 1(%rsi), %rax
     movq %rax, (%rsp)
     cmpb $46, (%rsi)
-    jne .l447_19
+    jne .l464_19
     movsbl (%rax), %edi
     leal -58(%rdi), %r8d
     movl $-1, %esi
     cmpl $-10, %r8d
-    jb .l447_28
+    jb .l464_28
     xorl %r8d, %r8d
-.l447_29:
+.l464_29:
     leal (%r8,%r8,4), %esi
     leal (%rdi,%rsi,2), %r8d
     addl $-48, %r8d
@@ -17388,40 +17672,40 @@ __lasm_zone_read:
     incq %rax
     leal -48(%rdi), %esi
     cmpl $9, %esi
-    ja .l447_30
+    ja .l464_30
     cmpl $7, %r8d
-    jl .l447_29
-.l447_30:
+    jl .l464_29
+.l464_30:
     movq %rax, (%rsp)
     cmpl $7, %r8d
     movl $-1, %esi
     cmovll %r8d, %esi
-.l447_28:
+.l464_28:
     movw %si, 50(%rbx)
     testw %cx, %cx
-    jle .l447_19
+    jle .l464_19
     testw %dx, %dx
-    jg .l447_31
-    jmp .l447_19
-.l447_20:
+    jg .l464_31
+    jmp .l464_19
+.l464_20:
     movb $74, 44(%rbx)
     movb 2(%rax), %dl
     addq $2, %rax
     movb $1, %cl
-    jmp .l447_32
-.l447_21:
+    jmp .l464_32
+.l464_21:
     incq %rax
     xorl %ecx, %ecx
-.l447_32:
+.l464_32:
     movsbl %dl, %edx
     leal -58(%rdx), %esi
     cmpl $-10, %esi
-    jae .l447_33
+    jae .l464_33
     movw $-1, 50(%rbx)
-    jmp .l447_19
-.l447_33:
+    jmp .l464_19
+.l464_33:
     xorl %edi, %edi
-.l447_34:
+.l464_34:
     leal (%rdi,%rdi,4), %esi
     leal (%rdx,%rsi,2), %edi
     addl $-48, %edi
@@ -17429,10 +17713,10 @@ __lasm_zone_read:
     incq %rax
     leal -48(%rdx), %esi
     cmpl $9, %esi
-    ja .l447_35
+    ja .l464_35
     cmpl $366, %edi
-    jl .l447_34
-.l447_35:
+    jl .l464_34
+.l464_35:
     movq %rax, (%rsp)
     cmpl $366, %edi
     movl $65535, %esi
@@ -17441,33 +17725,33 @@ __lasm_zone_read:
     testw %si, %si
     sete %dl
     testb %dl, %cl
-    jne .l447_19
-.l447_31:
+    jne .l464_19
+.l464_31:
     testw %si, %si
-    js .l447_19
+    js .l464_19
     cmpb $47, (%rax)
-    jne .l447_36
+    jne .l464_36
     incq %rax
     movq %rsp, %rdi
     movq %rax, (%rdi)
     callq __lasm_zone_time
     movl %eax, 52(%rbx)
     cmpl $1073741824, %eax
-    je .l447_19
+    je .l464_19
     movq (%rsp), %rax
-.l447_36:
+.l464_36:
     movq %rax, 8(%rsp)
     leaq 1(%rax), %rcx
     movq %rcx, (%rsp)
     cmpb $44, (%rax)
-    jne .l447_19
+    jne .l464_19
     movb $0, 56(%rbx)
     movl $7200, 64(%rbx)
     movzbl (%rcx), %edx
     cmpl $74, %edx
-    je .l447_37
+    je .l464_37
     cmpl $77, %edx
-    jne .l447_38
+    jne .l464_38
     leaq 2(%rax), %rcx
     movq %rcx, (%rsp)
     movb $77, 56(%rbx)
@@ -17475,9 +17759,9 @@ __lasm_zone_read:
     leal -58(%rdx), %esi
     movw $-1, %ax
     cmpl $-10, %esi
-    jb .l447_39
+    jb .l464_39
     xorl %esi, %esi
-.l447_40:
+.l464_40:
     leal (%rsi,%rsi,4), %eax
     leal (%rdx,%rax,2), %esi
     addl $-48, %esi
@@ -17485,26 +17769,26 @@ __lasm_zone_read:
     incq %rcx
     leal -48(%rdx), %eax
     cmpl $9, %eax
-    ja .l447_41
+    ja .l464_41
     cmpl $13, %esi
-    jl .l447_40
-.l447_41:
+    jl .l464_40
+.l464_41:
     cmpl $13, %esi
     movl $65535, %eax
     cmovll %esi, %eax
-.l447_39:
+.l464_39:
     movw %ax, 58(%rbx)
     leaq 1(%rcx), %rsi
     movq %rsi, (%rsp)
     cmpb $46, (%rcx)
-    jne .l447_19
+    jne .l464_19
     movsbl (%rsi), %ecx
     leal -58(%rcx), %edi
     movw $-1, %dx
     cmpl $-10, %edi
-    jb .l447_42
+    jb .l464_42
     xorl %edi, %edi
-.l447_43:
+.l464_43:
     leal (%rdi,%rdi,4), %edx
     leal (%rcx,%rdx,2), %edi
     addl $-48, %edi
@@ -17512,26 +17796,26 @@ __lasm_zone_read:
     incq %rsi
     leal -48(%rcx), %edx
     cmpl $9, %edx
-    ja .l447_44
+    ja .l464_44
     cmpl $6, %edi
-    jl .l447_43
-.l447_44:
+    jl .l464_43
+.l464_44:
     cmpl $6, %edi
     movl $65535, %edx
     cmovll %edi, %edx
-.l447_42:
+.l464_42:
     movw %dx, 60(%rbx)
     leaq 1(%rsi), %rcx
     movq %rcx, (%rsp)
     cmpb $46, (%rsi)
-    jne .l447_19
+    jne .l464_19
     movsbl (%rcx), %edi
     leal -58(%rdi), %r8d
     movw $-1, %si
     cmpl $-10, %r8d
-    jb .l447_45
+    jb .l464_45
     xorl %r8d, %r8d
-.l447_46:
+.l464_46:
     leal (%r8,%r8,4), %esi
     leal (%rdi,%rsi,2), %r8d
     addl $-48, %r8d
@@ -17539,40 +17823,40 @@ __lasm_zone_read:
     incq %rcx
     leal -48(%rdi), %esi
     cmpl $9, %esi
-    ja .l447_47
+    ja .l464_47
     cmpl $7, %r8d
-    jl .l447_46
-.l447_47:
+    jl .l464_46
+.l464_47:
     movq %rcx, (%rsp)
     cmpl $7, %r8d
     movl $65535, %esi
     cmovll %r8d, %esi
-.l447_45:
+.l464_45:
     movw %si, 62(%rbx)
     testw %ax, %ax
-    jle .l447_19
+    jle .l464_19
     testw %dx, %dx
-    jg .l447_48
-    jmp .l447_19
-.l447_37:
+    jg .l464_48
+    jmp .l464_19
+.l464_37:
     leaq 2(%rax), %rcx
     movq %rcx, (%rsp)
     movb $74, 56(%rbx)
     movb 2(%rax), %dl
     movb $1, %al
-    jmp .l447_49
-.l447_38:
+    jmp .l464_49
+.l464_38:
     xorl %eax, %eax
-.l447_49:
+.l464_49:
     movsbl %dl, %edx
     leal -58(%rdx), %esi
     cmpl $-10, %esi
-    jae .l447_50
+    jae .l464_50
     movw $-1, 62(%rbx)
-    jmp .l447_19
-.l447_50:
+    jmp .l464_19
+.l464_50:
     xorl %edi, %edi
-.l447_51:
+.l464_51:
     leal (%rdi,%rdi,4), %esi
     leal (%rdx,%rsi,2), %edi
     addl $-48, %edi
@@ -17580,10 +17864,10 @@ __lasm_zone_read:
     incq %rcx
     leal -48(%rdx), %esi
     cmpl $9, %esi
-    ja .l447_52
+    ja .l464_52
     cmpl $366, %edi
-    jl .l447_51
-.l447_52:
+    jl .l464_51
+.l464_52:
     movq %rcx, (%rsp)
     cmpl $366, %edi
     movl $65535, %esi
@@ -17592,20 +17876,20 @@ __lasm_zone_read:
     testw %si, %si
     sete %dl
     testb %dl, %al
-    jne .l447_19
-.l447_48:
+    jne .l464_19
+.l464_48:
     testw %si, %si
-    js .l447_19
+    js .l464_19
     cmpb $47, (%rcx)
-    jne .l447_9
+    jne .l464_9
     incq %rcx
     movq %rsp, %rdi
     movq %rcx, (%rdi)
     callq __lasm_zone_time
     movl %eax, 64(%rbx)
     cmpl $1073741824, %eax
-    jne .l447_9
-.l447_19:
+    jne .l464_9
+.l464_19:
     movl $7200, %eax
     movl %eax, 52(%rbx)
     movabsq $8590131277, %rcx
@@ -17613,12 +17897,12 @@ __lasm_zone_read:
     movabsq $4295688269, %rcx
     movq %rcx, 56(%rbx)
     movl %eax, 64(%rbx)
-.l447_9:
+.l464_9:
     addq $16, %rsp
     popq %rbx
     retq
     .section .rodata
-.l447_1:
+.l464_1:
     .asciz "UTC0"
     .balign 4
 
@@ -17640,13 +17924,13 @@ __lasm_whole_file:
     callq __lasm_openat
     movl %r14d, __lasm_errno(%rip)
     testl %eax, %eax
-    js .l448_0
+    js .l465_0
     movl %eax, %ebp
     movl $4096, %edi
     callq malloc
     movl %ebp, %r14d
     testq %rax, %rax
-    je .l448_1
+    je .l465_1
     movq %rax, %r13
     xorl %ebp, %ebp
     movl $4096, %r15d
@@ -17656,25 +17940,25 @@ __lasm_whole_file:
     movq %r13, %rsi
     syscall
     testq %rax, %rax
-    jle .l448_2
+    jle .l465_2
     xorl %ebp, %ebp
-.l448_3:
+.l465_3:
     movq %rbp, %rcx
     movq %rax, %rbp
     addq %rcx, %rbp
     cmpq %r15, %rbp
-    jne .l448_4
+    jne .l465_4
     addq %r15, %r15
     movq %r13, %rdi
     movq %r15, %rsi
     callq realloc
     movq %rax, %r12
     testq %rax, %rax
-    jne .l448_5
-    jmp .l448_6
-.l448_4:
+    jne .l465_5
+    jmp .l465_6
+.l465_4:
     movq %r13, %r12
-.l448_5:
+.l465_5:
     leaq (%r12,%rbp), %rsi
     movq %r15, %rdx
     subq %rbp, %rdx
@@ -17683,27 +17967,27 @@ __lasm_whole_file:
     syscall
     movq %r12, %r13
     testq %rax, %rax
-    jg .l448_3
-    jmp .l448_7
-.l448_1:
+    jg .l465_3
+    jmp .l465_7
+.l465_1:
     xorl %ebp, %ebp
-    jmp .l448_8
-.l448_2:
+    jmp .l465_8
+.l465_2:
     movq %r13, %r12
-    jmp .l448_7
-.l448_6:
+    jmp .l465_7
+.l465_6:
     movq %r13, %rdi
     callq free
-.l448_8:
+.l465_8:
     xorl %r12d, %r12d
-.l448_7:
+.l465_7:
     movl $3, %eax
     movq %r14, %rdi
     xorl %esi, %esi
     xorl %edx, %edx
     syscall
     movq %rbp, (%rbx)
-.l448_0:
+.l465_0:
     movq %r12, %rax
     addq $8, %rsp
     popq %rbx
@@ -17718,7 +18002,7 @@ __lasm_zone_parse:
     movl $4, 48(%rdx)
     xorl %eax, %eax
     cmpq $44, %rsi
-    jl .l449_0
+    jl .l466_0
     pushq %rbp
     pushq %r15
     pushq %r14
@@ -17732,21 +18016,21 @@ __lasm_zone_parse:
     movb $1, %al
     movl $4, %r8d
     movq %rdi, %r15
-.l449_1:
+.l466_1:
     movl (%r15), %ecx
     bswapl %ecx
     cmpl $1415211366, %ecx
-    jne .l449_2
+    jne .l466_2
     xorl %ecx, %ecx
-.l449_3:
+.l466_3:
     movl 20(%r15,%rcx,4), %edx
     bswapl %edx
     movl %edx, (%rsp,%rcx,4)
     cmpq %rsi, %rdx
-    jg .l449_2
+    jg .l466_2
     incq %rcx
     cmpq $6, %rcx
-    jne .l449_3
+    jne .l466_3
     movb 4(%r15), %cl
     movl 12(%rsp), %r9d
     movl %r9d, 40(%rbx)
@@ -17767,7 +18051,7 @@ __lasm_zone_parse:
     movq %r11, 32(%rbx)
     movl 20(%rsp), %r12d
     testq %r12, %r12
-    je .l449_2
+    je .l466_2
     addl $4, %r8d
     imull 8(%rsp), %r8d
     addq %r12, %r8
@@ -17777,53 +18061,53 @@ __lasm_zone_parse:
     addq %rbp, %r15
     addq %r11, %r15
     cmpq %r13, %r15
-    ja .l449_2
+    ja .l466_2
     testl %edi, %edi
-    je .l449_2
+    je .l466_2
     leal -1(%r12), %r8d
     cmpb $0, (%r11,%r8)
-    jne .l449_2
+    jne .l466_2
     testl %r9d, %r9d
-    jle .l449_4
+    jle .l466_4
     xorl %r8d, %r8d
-.l449_5:
+.l466_5:
     movzbl (%r10,%r8), %r11d
     cmpl %r11d, %edi
-    jbe .l449_2
+    jbe .l466_2
     incq %r8
     cmpq %r8, %r9
-    jne .l449_5
-.l449_4:
+    jne .l466_5
+.l466_4:
     testl %edi, %edi
-    jle .l449_6
+    jle .l466_6
     addq %rdi, %rdi
     leaq (%rdi,%rdi,2), %rdi
     xorl %r8d, %r8d
-.l449_7:
+.l466_7:
     movzbl 5(%rdx,%r8), %r9d
     cmpl %r9d, %r12d
-    jbe .l449_2
+    jbe .l466_2
     addq $6, %r8
     cmpq %r8, %rdi
-    jne .l449_7
-.l449_6:
+    jne .l466_7
+.l466_6:
     testb %cl, %cl
     setne %cl
     testb %cl, %al
-    je .l449_8
+    je .l466_8
     movl $8, 48(%rbx)
     movq %r13, %rcx
     subq %r15, %rcx
     movl $8, %r8d
     xorl %eax, %eax
     cmpq $44, %rcx
-    jge .l449_1
-    jmp .l449_9
-.l449_8:
+    jge .l466_1
+    jmp .l466_9
+.l466_8:
     movq %r12, %rdi
     callq malloc
     testq %rax, %rax
-    je .l449_2
+    je .l466_2
     movq 32(%rbx), %rsi
     movq %rax, %rdi
     movq %r12, %rdx
@@ -17833,33 +18117,33 @@ __lasm_zone_parse:
     movq %r13, %rax
     subq %r15, %rax
     cmpq $3, %rax
-    jl .l449_10
+    jl .l466_10
     cmpl $8, 48(%rbx)
-    jne .l449_10
+    jne .l466_10
     cmpb $10, (%r15)
-    jne .l449_10
+    jne .l466_10
     cmpb $10, 1(%r15)
-    je .l449_10
+    je .l466_10
     cmpb $10, -1(%r13)
-    jne .l449_10
+    jne .l466_10
     incq %r15
     movq %r15, %rax
-.l449_11:
+.l466_11:
     cmpb $10, (%rax)
     leaq 1(%rax), %rax
-    jne .l449_11
+    jne .l466_11
     movb $0, -1(%rax)
     movl $1, 60(%rbx)
     movl $__lasm_zone, %esi
     movq %r15, %rdi
     callq __lasm_zone_read
-.l449_10:
+.l466_10:
     movq %r14, (%rbx)
     movl $1, %eax
-    jmp .l449_9
-.l449_2:
+    jmp .l466_9
+.l466_2:
     xorl %eax, %eax
-.l449_9:
+.l466_9:
     addq $24, %rsp
     popq %rbx
     popq %r12
@@ -17867,7 +18151,7 @@ __lasm_zone_parse:
     popq %r14
     popq %r15
     popq %rbp
-.l449_0:
+.l466_0:
     retq
 
 tzset:
@@ -17875,45 +18159,45 @@ tzset:
     pushq %r14
     pushq %rbx
     subq $528, %rsp
-    movl $.l450_0, %edi
+    movl $.l467_0, %edi
     callq getenv
     testq %rax, %rax
     movl $110, %ecx
     movl $121, %edx
     cmovel %ecx, %edx
-    movl $.l450_1, %ecx
+    movl $.l467_1, %ecx
     cmovneq %rax, %rcx
     movl $1, %esi
-.l450_2:
+.l467_2:
     movb -1(%rcx,%rsi), %dil
     cmpb %dil, __lasm_zone_text(%rsi)
-    jne .l450_3
+    jne .l467_3
     testb %dil, %dil
-    je .l450_3
+    je .l467_3
     incq %rsi
     cmpq $255, %rsi
-    jne .l450_2
+    jne .l467_2
     movl $255, %esi
-.l450_3:
+.l467_3:
     cmpb %dl, __lasm_zone_text(%rip)
-    jne .l450_4
+    jne .l467_4
     movl %esi, %esi
     movb __lasm_zone_text(%rsi), %dil
     cmpb -1(%rcx,%rsi), %dil
-    je .l450_5
-.l450_4:
+    je .l467_5
+.l467_4:
     movb %dl, __lasm_zone_text(%rip)
     movl $1, %edx
-.l450_6:
+.l467_6:
     movb -1(%rcx,%rdx), %sil
     testb %sil, %sil
-    je .l450_7
+    je .l467_7
     movb %sil, __lasm_zone_text(%rdx)
     incq %rdx
     cmpq $255, %rdx
-    jne .l450_6
+    jne .l467_6
     movl $255, %edx
-.l450_7:
+.l467_7:
     movl %edx, %edx
     movb $0, __lasm_zone_text(%rdx)
     xorl %ebx, %ebx
@@ -17922,94 +18206,94 @@ tzset:
     addq %rcx, %rbx
     xorl %r15d, %r15d
     testq %rax, %rax
-    je .l450_8
+    je .l467_8
     cmpb $0, (%rbx)
     movq %rbx, %r14
-    jne .l450_9
-    jmp .l450_10
-.l450_8:
+    jne .l467_9
+    jmp .l467_10
+.l467_8:
     xorl %r14d, %r14d
-.l450_9:
+.l467_9:
     movq __lasm_zone_file(%rip), %rdi
     callq free
     movq $0, __lasm_zone_file(%rip)
     testq %r14, %r14
-    je .l450_11
+    je .l467_11
     cmpb $47, (%r14)
-    je .l450_12
-    movl $.l450_13, %edi
+    je .l467_12
+    movl $.l467_13, %edi
     callq getenv
     testq %rax, %rax
-    je .l450_14
+    je .l467_14
     movb (%rax), %cl
     testb %cl, %cl
-    jne .l450_15
-.l450_14:
-    movl $.l450_16, %eax
+    jne .l467_15
+.l467_14:
+    movl $.l467_16, %eax
     movb $47, %cl
-.l450_15:
+.l467_15:
     xorl %edx, %edx
-.l450_17:
+.l467_17:
     movb %cl, 16(%rsp,%rdx)
     leaq 1(%rdx), %rsi
     cmpq $253, %rdx
-    ja .l450_18
+    ja .l467_18
     movb 1(%rax,%rdx), %cl
     movq %rsi, %rdx
     testb %cl, %cl
-    jne .l450_17
-.l450_18:
+    jne .l467_17
+.l467_18:
     leal 1(%rsi), %r15d
     movb $47, 16(%rsp,%rsi)
-    jmp .l450_12
-.l450_11:
-    movl $.l450_19, %r14d
-.l450_12:
+    jmp .l467_12
+.l467_11:
+    movl $.l467_19, %r14d
+.l467_12:
     movb (%r14), %al
     testb %al, %al
-    je .l450_20
+    je .l467_20
     movl %r15d, %ecx
     incq %r14
-.l450_21:
+.l467_21:
     movb %al, 16(%rsp,%rcx)
     leaq 1(%rcx), %r15
     movb (%r14), %al
     testb %al, %al
-    je .l450_20
+    je .l467_20
     incq %r14
     cmpq $510, %rcx
     movq %r15, %rcx
-    jb .l450_21
-.l450_20:
+    jb .l467_21
+.l467_20:
     movl %r15d, %eax
     movb $0, 16(%rsp,%rax)
     leaq 16(%rsp), %rdi
     leaq 8(%rsp), %rsi
     callq __lasm_whole_file
     testq %rax, %rax
-    je .l450_10
+    je .l467_10
     movq %rax, %r14
     movq 8(%rsp), %rsi
     movl $__lasm_zone_file, %edx
     movq %rax, %rdi
     callq __lasm_zone_parse
     testl %eax, %eax
-    je .l450_22
+    je .l467_22
     movslq __lasm_zone_file+40(%rip), %rsi
     xorl %eax, %eax
     movq __lasm_zone_file+24(%rip), %rcx
     testq %rsi, %rsi
-    je .l450_23
+    je .l467_23
     movq __lasm_zone_file+16(%rip), %r8
     decq %rsi
     xorl %edx, %edx
     xorl %edi, %edi
-.l450_24:
+.l467_24:
     testq %rdi, %rdi
-    je .l450_25
+    je .l467_25
     testq %rdx, %rdx
-    jne .l450_26
-.l450_25:
+    jne .l467_26
+.l467_25:
     testq %rdx, %rdx
     movzbl (%r8,%rsi), %r9d
     leaq (%r9,%r9,2), %r9
@@ -18025,12 +18309,12 @@ tzset:
     decq %r9
     testl %esi, %esi
     movq %r9, %rsi
-    jne .l450_24
-    jmp .l450_26
-.l450_22:
+    jne .l467_24
+    jmp .l467_26
+.l467_22:
     movq %r14, %rdi
     callq free
-.l450_10:
+.l467_10:
     movl $__lasm_zone, %esi
     movq %rbx, %rdi
     callq __lasm_zone_read
@@ -18044,31 +18328,31 @@ tzset:
     cmpl __lasm_zone+36(%rip), %eax
     setne %cl
     movl %ecx, daylight(%rip)
-    jmp .l450_5
-.l450_23:
+    jmp .l467_5
+.l467_23:
     xorl %edi, %edi
     xorl %edx, %edx
-.l450_26:
+.l467_26:
     movq %rdi, %rsi
     orq %rdx, %rsi
     cmovneq %rdi, %rcx
     testq %rcx, %rcx
-    je .l450_27
+    je .l467_27
     movl (%rcx), %eax
     bswapl %eax
-.l450_27:
+.l467_27:
     movl %eax, __lasm_zone_file+52(%rip)
     testq %rdx, %rdx
-    je .l450_28
+    je .l467_28
     movl (%rdx), %edi
     bswapl %edi
     xorl %esi, %esi
     cmpl %eax, %edi
     setne %sil
-    jmp .l450_29
-.l450_28:
+    jmp .l467_29
+.l467_28:
     xorl %esi, %esi
-.l450_29:
+.l467_29:
     testq %rcx, %rcx
     movl %esi, __lasm_zone_file+56(%rip)
     movq %rcx, %rdi
@@ -18086,22 +18370,22 @@ tzset:
     cltq
     movq %rax, timezone(%rip)
     movl %esi, daylight(%rip)
-.l450_5:
+.l467_5:
     addq $528, %rsp
     popq %rbx
     popq %r14
     popq %r15
     retq
     .section .rodata
-.l450_0:
+.l467_0:
     .asciz "TZ"
-.l450_1:
+.l467_1:
     .zero 1
-.l450_13:
+.l467_13:
     .asciz "TZDIR"
-.l450_16:
+.l467_16:
     .asciz "/usr/share/zoneinfo"
-.l450_19:
+.l467_19:
     .asciz "/etc/localtime"
     .balign 4
 
@@ -18109,12 +18393,12 @@ __lasm_zone_kind:
     pushq %rbx
     movl __lasm_zone_file+40(%rip), %ecx
     testl %ecx, %ecx
-    jle .l451_0
+    jle .l468_0
     movq __lasm_zone_file+8(%rip), %rax
     movslq __lasm_zone_file+48(%rip), %rsi
     xorl %edx, %edx
     movl %ecx, %r8d
-.l451_1:
+.l468_1:
     leal (%r8,%rdx), %r10d
     movl %r10d, %r9d
     shrl $31, %r9d
@@ -18134,60 +18418,60 @@ __lasm_zone_kind:
     movzbl 3(%rax,%r10), %r11d
     orq %rbx, %r11
     cmpl $4, %esi
-    je .l451_2
+    je .l468_2
     shlq $32, %r11
     movl 4(%rax,%r10), %r10d
     bswapl %r10d
     orq %r10, %r11
-.l451_2:
+.l468_2:
     cmpq %rdi, %r11
-    jg .l451_3
+    jg .l468_3
     incl %r9d
     movl %r9d, %edx
-    jmp .l451_4
-.l451_3:
+    jmp .l468_4
+.l468_3:
     movl %r9d, %r8d
-.l451_4:
+.l468_4:
     cmpl %r8d, %edx
-    jl .l451_1
+    jl .l468_1
     testl %edx, %edx
-    je .l451_0
+    je .l468_0
     cmpl %ecx, %edx
-    jne .l451_5
+    jne .l468_5
     cmpl $0, __lasm_zone_file+60(%rip)
-    je .l451_5
+    je .l468_5
     xorl %eax, %eax
-    jmp .l451_6
-.l451_0:
+    jmp .l468_6
+.l468_0:
     movl __lasm_zone_file+44(%rip), %esi
     movq __lasm_zone_file+24(%rip), %rax
     testl %esi, %esi
-    jle .l451_7
+    jle .l468_7
     movq %rsi, %rdx
     movq %rax, %rcx
-.l451_8:
+.l468_8:
     cmpb $0, 4(%rcx)
-    je .l451_9
+    je .l468_9
     addq $6, %rcx
     decq %rdx
-    jne .l451_8
+    jne .l468_8
     xorl %ecx, %ecx
-.l451_9:
+.l468_9:
     testl %esi, %esi
-    jle .l451_10
+    jle .l468_10
     movq %rax, %rdx
-.l451_11:
+.l468_11:
     cmpb $1, 4(%rdx)
-    je .l451_12
+    je .l468_12
     addq $6, %rdx
     decq %rsi
-    jne .l451_11
-    jmp .l451_10
-.l451_7:
+    jne .l468_11
+    jmp .l468_10
+.l468_7:
     xorl %ecx, %ecx
-.l451_10:
+.l468_10:
     xorl %edx, %edx
-.l451_12:
+.l468_12:
     testq %rcx, %rcx
     cmovneq %rcx, %rax
     testq %rax, %rax
@@ -18199,8 +18483,8 @@ __lasm_zone_kind:
     movq %rsi, tzname(%rip)
     testq %rdx, %rdx
     cmoveq %rax, %rdx
-    jmp .l451_13
-.l451_5:
+    jmp .l468_13
+.l468_5:
     movq __lasm_zone_file+24(%rip), %rdi
     movq __lasm_zone_file+16(%rip), %r8
     movslq %edx, %r9
@@ -18209,27 +18493,27 @@ __lasm_zone_kind:
     leaq (%rdi,%rax,2), %rax
     movb 4(%rax), %sil
     cmpl %ecx, %edx
-    jge .l451_14
+    jge .l468_14
     incq %r9
-.l451_15:
+.l468_15:
     movzbl -1(%r8,%r9), %edx
     leaq (%rdx,%rdx,2), %rdx
     cmpb %sil, 4(%rdi,%rdx,2)
-    je .l451_16
+    je .l468_16
     leaq (%rdi,%rdx,2), %rdx
-    jmp .l451_17
-.l451_16:
+    jmp .l468_17
+.l468_16:
     xorl %edx, %edx
-.l451_17:
+.l468_17:
     cmpq %rcx, %r9
-    jge .l451_18
+    jge .l468_18
     incq %r9
     testq %rdx, %rdx
-    je .l451_15
-    jmp .l451_18
-.l451_14:
+    je .l468_15
+    jmp .l468_18
+.l468_14:
     xorl %edx, %edx
-.l451_18:
+.l468_18:
     testb %sil, %sil
     movq %rdx, %rsi
     cmoveq %rax, %rsi
@@ -18243,7 +18527,7 @@ __lasm_zone_kind:
     movq %rdi, tzname(%rip)
     testq %rdx, %rdx
     cmoveq %rsi, %rdx
-.l451_13:
+.l468_13:
     movzbl 5(%rdx), %edx
     addq %rcx, %rdx
     movq %rdx, tzname+8(%rip)
@@ -18252,7 +18536,7 @@ __lasm_zone_kind:
     movq %rcx, timezone(%rip)
     movl __lasm_zone_file+56(%rip), %ecx
     movl %ecx, daylight(%rip)
-.l451_6:
+.l468_6:
     popq %rbx
     retq
 
@@ -18267,11 +18551,11 @@ __lasm_local:
     movq %rsi, %rbx
     movq %rdi, %r14
     cmpq $0, __lasm_zone_file(%rip)
-    je .l452_0
+    je .l469_0
     movq %r14, %rdi
     callq __lasm_zone_kind
     testq %rax, %rax
-    je .l452_0
+    je .l469_0
     movq %rax, %r15
     movzbl (%rax), %eax
     shll $24, %eax
@@ -18289,22 +18573,22 @@ __lasm_local:
     movq %rbx, %rsi
     callq __lasm_split
     testq %rax, %rax
-    je .l452_1
+    je .l469_1
     movzbl 4(%r15), %eax
     movl %eax, 32(%rbx)
     movq %r13, __lasm_offset(%rip)
     movzbl 5(%r15), %eax
     addq __lasm_zone_file+32(%rip), %rax
-    jmp .l452_2
-.l452_0:
+    jmp .l469_2
+.l469_0:
     movq %r14, %rdi
     movq %rbx, %rsi
     callq __lasm_split
     xorl %r15d, %r15d
     testq %rax, %rax
-    je .l452_1
+    je .l469_1
     cmpl $0, __lasm_zone+40(%rip)
-    je .l452_3
+    je .l469_3
     movabsq $1567663063040, %rdi
     movl $4294966896, %esi
     movl 20(%rbx), %ecx
@@ -18345,7 +18629,7 @@ __lasm_local:
     addl $1900, %r10d
     xorl %r11d, %r11d
     testb $3, %r10b
-    jne .l452_4
+    jne .l469_4
     imull $23593, %r10d, %edx
     rorw $2, %dx
     movzwl %dx, %edx
@@ -18355,15 +18639,15 @@ __lasm_local:
     sete %r9b
     orb %dl, %r9b
     movzbl %r9b, %r11d
-.l452_4:
+.l469_4:
     leaq 1900(%rax), %r9
     addq %rcx, %r8
     addq $-719162, %r8
     movzbl __lasm_zone+44(%rip), %eax
     cmpl $77, %eax
-    je .l452_5
+    je .l469_5
     cmpl $74, %eax
-    jne .l452_6
+    jne .l469_6
     movswq __lasm_zone+50(%rip), %rax
     cmpq $60, %rax
     setge %cl
@@ -18374,8 +18658,8 @@ __lasm_local:
     addq %r8, %rax
     addq %rcx, %rax
     decq %rax
-    jmp .l452_7
-.l452_5:
+    jmp .l469_7
+.l469_5:
     movswl __lasm_zone+46(%rip), %eax
     leal -3(%rax), %edx
     leal 9(%rax), %ecx
@@ -18421,21 +18705,21 @@ __lasm_local:
     leaq (%rdx,%rcx), %r15
     addq $-719468, %r15
     cmpl $2, %eax
-    jne .l452_8
+    jne .l469_8
     orl $28, %r11d
-    jmp .l452_9
-.l452_6:
+    jmp .l469_9
+.l469_6:
     movswq __lasm_zone+50(%rip), %rax
     addq %r8, %rax
-    jmp .l452_7
-.l452_8:
+    jmp .l469_7
+.l469_8:
     cmpw $8, %ax
     setge %cl
     xorb %cl, %al
     movzbl %al, %r11d
     andl $1, %r11d
     orl $30, %r11d
-.l452_9:
+.l469_9:
     leaq 4(%r15), %rcx
     movabsq $5270498306774157605, %rdx
     movq %rcx, %rax
@@ -18477,14 +18761,14 @@ __lasm_local:
     cmovll %ecx, %eax
     cltq
     addq %r15, %rax
-.l452_7:
+.l469_7:
     imulq $86400, %rax, %rax
     movslq __lasm_zone+52(%rip), %r11
     addq %rax, %r11
     movslq __lasm_zone+32(%rip), %rax
     xorl %ebp, %ebp
     testb $3, %r10b
-    jne .l452_10
+    jne .l469_10
     imull $23593, %r10d, %ecx
     rorw $2, %cx
     movzwl %cx, %ecx
@@ -18494,13 +18778,13 @@ __lasm_local:
     sete %dl
     orb %cl, %dl
     movzbl %dl, %ebp
-.l452_10:
+.l469_10:
     subq %rax, %r11
     movzbl __lasm_zone+56(%rip), %eax
     cmpl $77, %eax
-    je .l452_11
+    je .l469_11
     cmpl $74, %eax
-    jne .l452_12
+    jne .l469_12
     movswq __lasm_zone+62(%rip), %rax
     cmpq $60, %rax
     setge %cl
@@ -18511,8 +18795,8 @@ __lasm_local:
     addq %rax, %r8
     addq %rcx, %r8
     decq %r8
-    jmp .l452_13
-.l452_11:
+    jmp .l469_13
+.l469_11:
     movswl __lasm_zone+58(%rip), %eax
     leal -3(%rax), %edx
     leal 9(%rax), %ecx
@@ -18557,21 +18841,21 @@ __lasm_local:
     leaq (%rdx,%rcx), %rsi
     addq $-719468, %rsi
     cmpl $2, %eax
-    jne .l452_14
+    jne .l469_14
     orl $28, %ebp
-    jmp .l452_15
-.l452_12:
+    jmp .l469_15
+.l469_12:
     movswq __lasm_zone+62(%rip), %rax
     addq %rax, %r8
-    jmp .l452_13
-.l452_14:
+    jmp .l469_13
+.l469_14:
     cmpw $8, %ax
     setge %cl
     xorb %cl, %al
     movzbl %al, %ebp
     andl $1, %ebp
     orl $30, %ebp
-.l452_15:
+.l469_15:
     leaq 4(%rsi), %rcx
     movabsq $5270498306774157605, %rdx
     movq %rcx, %rax
@@ -18613,38 +18897,38 @@ __lasm_local:
     cmovll %ecx, %eax
     movslq %eax, %r8
     addq %rsi, %r8
-.l452_13:
+.l469_13:
     imulq $86400, %r8, %rcx
     movslq __lasm_zone+64(%rip), %rax
     addq %rcx, %rax
     movslq __lasm_zone+36(%rip), %rcx
     subq %rcx, %rax
     cmpq %rax, %r11
-    jle .l452_16
+    jle .l469_16
     cmpq %r14, %rax
     setg %cl
     cmpq %r14, %r11
     setle %al
     orb %cl, %al
-    jmp .l452_17
-.l452_16:
+    jmp .l469_17
+.l469_16:
     cmpq %r14, %r11
     setle %cl
     cmpq %r14, %rax
     setg %al
     andb %cl, %al
-.l452_17:
+.l469_17:
     movzbl %al, %r15d
-.l452_3:
+.l469_3:
     movl %r15d, %r12d
     movslq __lasm_zone+32(,%r12,4), %rdi
     addq %r14, %rdi
     movq %rbx, %rsi
     callq __lasm_split
     testq %rax, %rax
-    je .l452_1
+    je .l469_1
     cmpq $0, __lasm_zone_file(%rip)
-    je .l452_18
+    je .l469_18
     movq $__lasm_zone, tzname(%rip)
     movq $__lasm_zone+16, tzname+8(%rip)
     movslq __lasm_zone+32(%rip), %rax
@@ -18655,19 +18939,19 @@ __lasm_local:
     cmpl __lasm_zone+36(%rip), %eax
     setne %cl
     movl %ecx, daylight(%rip)
-.l452_18:
+.l469_18:
     movl %r15d, 32(%rbx)
     movslq __lasm_zone+32(,%r12,4), %r13
     movq %r13, __lasm_offset(%rip)
     shll $4, %r12d
     leaq __lasm_zone(%r12), %rax
-.l452_2:
+.l469_2:
     movq %r13, 40(%rbx)
     movq %rax, 48(%rbx)
-    jmp .l452_19
-.l452_1:
+    jmp .l469_19
+.l469_1:
     xorl %ebx, %ebx
-.l452_19:
+.l469_19:
     movq %rbx, %rax
     addq $8, %rsp
     popq %rbx
@@ -18680,11 +18964,11 @@ __lasm_local:
 
 gmtime_r:
     movq $0, 40(%rsi)
-    movq $.l453_0, 48(%rsi)
+    movq $.l470_0, 48(%rsi)
     movq (%rdi), %rdi
     jmp __lasm_split
     .section .rodata
-.l453_0:
+.l470_0:
     .asciz "GMT"
     .balign 4
 
@@ -18704,12 +18988,12 @@ localtime_r:
 
 gmtime:
     movq $0, __lasm_date+40(%rip)
-    movq $.l455_0, __lasm_date+48(%rip)
+    movq $.l472_0, __lasm_date+48(%rip)
     movq (%rdi), %rdi
     movl $__lasm_date, %esi
     jmp __lasm_split
     .section .rodata
-.l455_0:
+.l472_0:
     .asciz "GMT"
     .balign 4
 
@@ -18850,10 +19134,10 @@ __lasm_join_local:
     callq __lasm_join
     movq $-1, %r12
     cmpq $-1, %rax
-    jne .l458_0
+    jne .l475_0
     cmpl $59, 96(%rsp)
-    jne .l458_1
-.l458_0:
+    jne .l475_1
+.l475_0:
     movq __lasm_guess(%rip), %r13
     movq %rax, 16(%rsp)
     addq %rax, %r13
@@ -18861,7 +19145,7 @@ __lasm_join_local:
     movq %r13, %rdi
     callq __lasm_local
     testq %rax, %rax
-    je .l458_1
+    je .l475_1
     movq %r14, 32(%rsp)
     subl %ebx, %ebp
     movl %ebp, 28(%rsp)
@@ -18870,31 +19154,31 @@ __lasm_join_local:
     movq %r13, %rcx
     movq %r13, %r14
     movq 16(%rsp), %r15
-.l458_2:
+.l475_2:
     movq __lasm_offset(%rip), %rax
     addq %r14, %rax
     cmpq %rax, %r15
-    je .l458_3
+    je .l475_3
     movq %r13, %rbx
     cmpq %rcx, %r14
-    jne .l458_4
+    jne .l475_4
     cmpq %rbx, %r14
-    je .l458_4
+    je .l475_4
     movl 72(%rsp), %edx
     cmpl $0, 4(%rsp)
-    js .l458_5
+    js .l475_5
     sete %sil
     testl %edx, %edx
     setne %dl
     cmpb %dl, %sil
-    jne .l458_4
-    jmp .l458_6
-.l458_5:
+    jne .l475_4
+    jmp .l475_6
+.l475_5:
     cmpl %edx, 8(%rsp)
-    jle .l458_6
-.l458_4:
+    jle .l475_6
+.l475_4:
     incl %r12d
-    je .l458_7
+    je .l475_7
     leaq (%r14,%r15), %rbp
     subq %rax, %rbp
     movl 72(%rsp), %eax
@@ -18906,19 +19190,19 @@ __lasm_join_local:
     movq %rbx, %rcx
     movq %rbp, %r14
     testq %rax, %rax
-    jne .l458_2
-    jmp .l458_8
-.l458_3:
+    jne .l475_2
+    jmp .l475_8
+.l475_3:
     cmpl $0, 4(%rsp)
-    js .l458_9
+    js .l475_9
     sete %al
     cmpl $0, 72(%rsp)
     setne %cl
     xorb %al, %cl
-    je .l458_10
-.l458_9:
+    je .l475_10
+.l475_9:
     movq %r14, %rcx
-.l458_6:
+.l475_6:
     movq %rcx, %rax
     subq %r15, %rax
     movq %rax, __lasm_guess(%rip)
@@ -18931,12 +19215,12 @@ __lasm_join_local:
     cmpq $1, %rax
     sbbq %r12, %r12
     orq %r15, %r12
-    jmp .l458_1
-.l458_7:
+    jmp .l475_1
+.l475_7:
     movl $75, __lasm_errno(%rip)
-.l458_8:
+.l475_8:
     movq $-1, %r12
-.l458_1:
+.l475_1:
     movq %r12, %rax
     addq $152, %rsp
     popq %rbx
@@ -18946,59 +19230,59 @@ __lasm_join_local:
     popq %r15
     popq %rbp
     retq
-.l458_10:
+.l475_10:
     leaq -601200(%r14), %rbp
     movl $601200, %eax
     movl $1202400, %ebx
     leaq 40(%rsp), %r12
-.l458_11:
+.l475_11:
     movq %rax, 8(%rsp)
     movq $-3, %r15
     movq %rbp, %r13
-.l458_12:
+.l475_12:
     movq %r13, %rdi
     movq %r12, %rsi
     callq __lasm_local
     testq %rax, %rax
-    je .l458_8
+    je .l475_8
     cmpl $0, 4(%rsp)
     sete %al
     cmpl $0, 72(%rsp)
     setne %cl
     xorb %al, %cl
-    jne .l458_13
+    jne .l475_13
     addq %rbx, %r13
     addq $2, %r15
-    js .l458_12
+    js .l475_12
     movq 8(%rsp), %rcx
     leaq 601200(%rcx), %rax
     addq $-601200, %rbp
     addq $1202400, %rbx
     cmpq $268227000, %rcx
-    jb .l458_11
+    jb .l475_11
     leaq -3600(%r14), %rax
     addq $3600, %r14
     cmpl $0, 4(%rsp)
     cmovneq %rax, %r14
     movq %r14, %rcx
     movq 16(%rsp), %r15
-    jmp .l458_6
-.l458_13:
+    jmp .l475_6
+.l475_13:
     movq __lasm_offset(%rip), %rax
     movq 16(%rsp), %r15
     movq %r15, %rcx
     subq %rax, %rcx
-    jmp .l458_6
+    jmp .l475_6
 
 mktime:
     jmp __lasm_join_local
 
 timegm:
     movq $0, 40(%rdi)
-    movq $.l460_0, 48(%rdi)
+    movq $.l477_0, 48(%rdi)
     jmp __lasm_join
     .section .rodata
-.l460_0:
+.l477_0:
     .asciz "GMT"
     .balign 4
 
@@ -19015,15 +19299,15 @@ __lasm_date_text:
     movq %rdi, %r15
     movabsq $1152921504606856448, %rbx
     movq %rdx, 8(%rsp)
-.l461_0:
+.l478_0:
     movzbl (%rsi), %ecx
     cmpl $37, %ecx
-    je .l461_1
+    je .l478_1
     testl %ecx, %ecx
-    je .l461_2
+    je .l478_2
     movq 16(%r15), %rax
     cmpq 8(%r15), %rax
-    jae .l461_3
+    jae .l478_3
     movsbl %cl, %ecx
     leal -97(%rcx), %edx
     leal -32(%rcx), %edi
@@ -19035,51 +19319,51 @@ __lasm_date_text:
     movq (%r15), %rcx
     movb %dl, (%rcx,%rax)
     movq 16(%r15), %rax
-.l461_3:
+.l478_3:
     incq %rax
     movq %rax, 16(%r15)
     movq %rsi, %r14
-    jmp .l461_4
-.l461_1:
+    jmp .l478_4
+.l478_1:
     xorl %r10d, %r10d
     movb $1, %dl
     movl 28(%rsp), %ecx
     xorl %r12d, %r12d
     movq %rsi, %r14
-.l461_5:
+.l478_5:
     incq %r14
-.l461_6:
+.l478_6:
     movzbl (%r14), %r9d
     movl %r9d, %eax
     addl $-35, %eax
     cmpl $60, %eax
-    ja .l461_7
+    ja .l478_7
     btq %rax, %rbx
-    jae .l461_8
+    jae .l478_8
     incq %r14
     movl %r9d, %r12d
-    jmp .l461_6
-.l461_8:
+    jmp .l478_6
+.l478_8:
     testq %rax, %rax
-    je .l461_9
+    je .l478_9
     cmpq $59, %rax
-    jne .l461_7
+    jne .l478_7
     movl $1, %ecx
-    jmp .l461_5
-.l461_9:
+    jmp .l478_5
+.l478_9:
     movl $1, %r10d
     xorl %edx, %edx
-    jmp .l461_5
-.l461_7:
+    jmp .l478_5
+.l478_7:
     movl %edx, 24(%rsp)
     movl %ecx, 16(%rsp)
     movsbl %r9b, %eax
     leal -48(%rax), %ecx
     xorl %r13d, %r13d
     cmpl $9, %ecx
-    ja .l461_10
+    ja .l478_10
     xorl %ecx, %ecx
-.l461_11:
+.l478_11:
     cmpl $100000000, %ecx
     leal (%rcx,%rcx,4), %edx
     leal -48(%rax,%rdx,2), %r13d
@@ -19090,17 +19374,17 @@ __lasm_date_text:
     leal -48(%rax), %edx
     movl %r13d, %ecx
     cmpl $10, %edx
-    jb .l461_11
-.l461_10:
+    jb .l478_11
+.l478_10:
     cmpb $79, %r9b
-    je .l461_12
+    je .l478_12
     movzbl %r9b, %eax
     cmpl $69, %eax
-    jne .l461_13
-.l461_12:
+    jne .l478_13
+.l478_12:
     movb 1(%r14), %r9b
     incq %r14
-.l461_13:
+.l478_13:
     movslq 20(%rbp), %rdi
     leaq 1900(%rdi), %r11
     movzbl %r9b, %r8d
@@ -19109,20 +19393,20 @@ __lasm_date_text:
     movl $100, %edx
     movb $1, %al
     cmpl $96, %r8d
-    jg .l461_14
+    jg .l478_14
     cmpl $76, %r8d
-    jle .l461_15
+    jle .l478_15
     cmpl $84, %r8d
-    jle .l461_16
+    jle .l478_16
     cmpl $87, %r8d
-    jg .l461_17
+    jg .l478_17
     cmpl $85, %r8d
-    je .l461_18
+    je .l478_18
     cmpl $86, %r8d
     movq 8(%rsp), %rbp
-    je .l461_19
+    je .l478_19
     cmpl $87, %r8d
-    jne .l461_20
+    jne .l478_20
     movb $48, 7(%rsp)
     movl 24(%rbp), %eax
     movl 28(%rbp), %ecx
@@ -19148,35 +19432,35 @@ __lasm_date_text:
     shrq $32, %rax
     addl %esi, %eax
     addl $7, %eax
-    jmp .l461_21
-.l461_14:
+    jmp .l478_21
+.l478_14:
     cmpl $108, %r8d
-    jle .l461_22
+    jle .l478_22
     cmpl $115, %r8d
-    jle .l461_23
+    jle .l478_23
     cmpl $119, %r8d
-    jg .l461_24
+    jg .l478_24
     cmpl $116, %r8d
-    je .l461_25
+    je .l478_25
     movb $48, 7(%rsp)
     cmpl $117, %r8d
-    je .l461_26
+    je .l478_26
     cmpl $119, %r8d
-    jne .l461_27
+    jne .l478_27
     movq 8(%rsp), %rax
     movslq 24(%rax), %r11
-    jmp .l461_28
-.l461_15:
+    jmp .l478_28
+.l478_15:
     cmpl $67, %r8d
-    jg .l461_29
+    jg .l478_29
     cmpl $64, %r8d
-    jle .l461_30
+    jle .l478_30
     cmpl $65, %r8d
-    je .l461_31
+    je .l478_31
     cmpl $66, %r8d
-    je .l461_32
+    je .l478_32
     cmpl $67, %r8d
-    jne .l461_27
+    jne .l478_27
     movb $48, 7(%rsp)
     movq %r11, %rax
     movabsq $-6640827866535438581, %rdx
@@ -19190,45 +19474,45 @@ __lasm_date_text:
     subq %rax, %r11
     sarq $63, %r11
     addq %rdx, %r11
-    jmp .l461_28
-.l461_22:
+    jmp .l478_28
+.l478_22:
     cmpl $102, %r8d
-    jg .l461_33
+    jg .l478_33
     cmpl $98, %r8d
     movq 8(%rsp), %rbp
-    jle .l461_34
+    jle .l478_34
     cmpl $99, %r8d
-    je .l461_35
+    je .l478_35
     cmpl $100, %r8d
-    je .l461_36
+    je .l478_36
     cmpl $101, %r8d
-    jne .l461_20
+    jne .l478_20
     movslq 12(%rbp), %r11
     movl $2, %ebp
-    jmp .l461_37
-.l461_29:
+    jmp .l478_37
+.l478_29:
     cmpl $70, %r8d
-    jle .l461_38
+    jle .l478_38
     cmpl $71, %r8d
     movq 8(%rsp), %rbp
-    je .l461_19
+    je .l478_19
     cmpl $72, %r8d
-    je .l461_39
+    je .l478_39
     cmpl $73, %r8d
-    je .l461_40
-    jmp .l461_20
-.l461_33:
+    je .l478_40
+    jmp .l478_20
+.l478_33:
     cmpl $105, %r8d
     movq 8(%rsp), %rbp
-    jle .l461_41
+    jle .l478_41
     cmpl $106, %r8d
-    je .l461_42
+    je .l478_42
     cmpl $107, %r8d
-    je .l461_43
+    je .l478_43
     cmpl $108, %r8d
-    jne .l461_20
+    jne .l478_20
     movb $32, %cl
-.l461_40:
+.l478_40:
     movb %cl, 7(%rsp)
     movslq 8(%rbp), %rax
     imulq $715827883, %rax, %rcx
@@ -19242,27 +19526,27 @@ __lasm_date_text:
     movl $12, %ecx
     cmovel %ecx, %eax
     movslq %eax, %r11
-    jmp .l461_44
-.l461_16:
+    jmp .l478_44
+.l478_16:
     cmpl $81, %r8d
-    jle .l461_45
+    jle .l478_45
     cmpl $82, %r8d
     movq 8(%rsp), %rbp
-    je .l461_46
+    je .l478_46
     cmpl $83, %r8d
-    je .l461_47
+    je .l478_47
     cmpl $84, %r8d
-    je .l461_48
-    jmp .l461_27
-.l461_23:
+    je .l478_48
+    jmp .l478_27
+.l478_23:
     cmpl $111, %r8d
-    jle .l461_49
+    jle .l478_49
     cmpl $112, %r8d
-    je .l461_50
+    je .l478_50
     cmpl $114, %r8d
-    je .l461_51
+    je .l478_51
     cmpl $115, %r8d
-    jne .l461_27
+    jne .l478_27
     movq 8(%rsp), %rcx
     movq 48(%rcx), %rax
     movq %rax, 80(%rsp)
@@ -19275,26 +19559,26 @@ __lasm_date_text:
     leaq 32(%rsp), %rdi
     callq __lasm_join_local
     movq %rax, %r11
-.l461_37:
+.l478_37:
     movb $32, 7(%rsp)
-    jmp .l461_28
-.l461_17:
+    jmp .l478_28
+.l478_17:
     cmpl $88, %r8d
-    je .l461_48
+    je .l478_48
     movb $48, 7(%rsp)
     cmpl $89, %r8d
-    je .l461_28
+    je .l478_28
     cmpl $90, %r8d
-    jne .l461_27
+    jne .l478_27
     movq 8(%rsp), %rbp
     movq 48(%rbp), %rcx
     testq %rcx, %rcx
-    je .l461_52
+    je .l478_52
     cmpb $0, (%rcx)
-    jne .l461_53
-.l461_52:
+    jne .l478_53
+.l478_52:
     cmpl $0, 32(%rbp)
-    js .l461_54
+    js .l478_54
     setne %al
     movzbl %al, %eax
     movq tzname(,%rax,8), %rcx
@@ -19306,20 +19590,20 @@ __lasm_date_text:
     movl %esi, 16(%rsp)
     movl %edi, %eax
     testq %rcx, %rcx
-    jne .l461_55
+    jne .l478_55
     movl $2, %ebp
     xorl %r11d, %r11d
-    jmp .l461_28
-.l461_24:
+    jmp .l478_28
+.l478_24:
     cmpl $120, %r8d
     movq 8(%rsp), %rbp
-    je .l461_56
+    je .l478_56
     cmpl $121, %r8d
-    je .l461_57
+    je .l478_57
     cmpl $122, %r8d
-    jne .l461_20
+    jne .l478_20
     cmpl $0, 32(%rbp)
-    js .l461_4
+    js .l478_4
     movq 40(%rbp), %rcx
     movq %rcx, %rax
     negq %rax
@@ -19344,7 +19628,7 @@ __lasm_date_text:
     addb $43, %cl
     movb %cl, 32(%rsp)
     movl $4, %edx
-.l461_58:
+.l478_58:
     movslq %eax, %rsi
     imulq $1717986919, %rsi, %rax
     movq %rax, %rdi
@@ -19357,79 +19641,79 @@ __lasm_date_text:
     addb $48, %sil
     movb %sil, 32(%rsp,%rdx)
     decq %rdx
-    jne .l461_58
+    jne .l478_58
     movb $0, 37(%rsp)
     movq 16(%r15), %rax
     cmpq 8(%r15), %rax
-    jae .l461_59
+    jae .l478_59
     movq (%r15), %rdx
     movb %cl, (%rdx,%rax)
     movq 16(%r15), %rax
-.l461_59:
+.l478_59:
     incq %rax
     movq %rax, 16(%r15)
     cmpb $95, %r12b
-    je .l461_60
+    je .l478_60
     movzbl %r12b, %edx
     movl $1, %ecx
     cmpl $45, %edx
-    jne .l461_61
-.l461_60:
+    jne .l478_61
+.l478_60:
     movl $1, %ecx
-.l461_62:
+.l478_62:
     cmpb $48, 32(%rsp,%rcx)
-    jne .l461_63
+    jne .l478_63
     cmpb $95, %r12b
-    jne .l461_64
+    jne .l478_64
     cmpq 8(%r15), %rax
-    jae .l461_65
+    jae .l478_65
     movq (%r15), %rdx
     movb $32, (%rdx,%rax)
     movq 16(%r15), %rax
-.l461_65:
+.l478_65:
     incq %rax
     movq %rax, 16(%r15)
-.l461_64:
+.l478_64:
     incq %rcx
     cmpq $4, %rcx
-    jne .l461_62
+    jne .l478_62
     movl $4, %ecx
-    jmp .l461_61
-.l461_30:
+    jmp .l478_61
+.l478_30:
     testl %r8d, %r8d
-    je .l461_66
+    je .l478_66
     cmpl $37, %r8d
     movq 8(%rsp), %rbp
-    jne .l461_20
-    movl $.l461_67, %ecx
-    jmp .l461_55
-.l461_34:
+    jne .l478_20
+    movl $.l478_67, %ecx
+    jmp .l478_55
+.l478_34:
     cmpl $97, %r8d
-    je .l461_31
+    je .l478_31
     cmpl $98, %r8d
-    je .l461_32
-    jmp .l461_27
-.l461_38:
+    je .l478_32
+    jmp .l478_27
+.l478_38:
     cmpl $68, %r8d
     movq 8(%rsp), %rbp
-    je .l461_56
+    je .l478_56
     cmpl $70, %r8d
-    jne .l461_20
-    movl $.l461_68, %esi
-    jmp .l461_69
-.l461_41:
+    jne .l478_20
+    movl $.l478_68, %esi
+    jmp .l478_69
+.l478_41:
     cmpl $103, %r8d
-    je .l461_19
+    je .l478_19
     cmpl $104, %r8d
-    jne .l461_27
-.l461_32:
+    jne .l478_27
+.l478_32:
     movq 8(%rsp), %rbp
     movl 16(%rbp), %ecx
     cmpq $12, %rcx
     leaq (%rcx,%rcx,4), %rcx
     leaq __lasm_months(%rcx,%rcx), %rcx
-    jmp .l461_70
-.l461_19:
+    jmp .l478_70
+.l478_19:
     movl 24(%rbp), %eax
     movl 28(%rbp), %r10d
     movl %eax, %edx
@@ -19448,7 +19732,7 @@ __lasm_date_text:
     subl %edx, %ebp
     leal (%r10,%rbp), %esi
     cmpl $-4, %esi
-    jg .l461_71
+    jg .l478_71
     leaq 1899(%rdi), %r11
     movq %r11, %rax
     movabsq $-6640827866535438581, %rdx
@@ -19464,7 +19748,7 @@ __lasm_date_text:
     subq %rdx, %rax
     xorl %edx, %edx
     testb $3, %al
-    jne .l461_72
+    jne .l478_72
     imull $23593, %eax, %edx
     addl $1308, %edx
     rorw $2, %dx
@@ -19475,55 +19759,55 @@ __lasm_date_text:
     sete %al
     orb %dl, %al
     movzbl %al, %edx
-.l461_72:
+.l478_72:
     leal (%rsi,%rdx), %eax
     addl $368, %eax
-    jmp .l461_73
-.l461_45:
+    jmp .l478_73
+.l478_45:
     cmpl $77, %r8d
     movq 8(%rsp), %rbp
-    je .l461_74
+    je .l478_74
     cmpl $80, %r8d
-    jne .l461_20
+    jne .l478_20
     cmpl $12, 8(%rbp)
-    movl $.l461_75, %ecx
-    movl $.l461_76, %esi
+    movl $.l478_75, %ecx
+    movl $.l478_76, %esi
     cmovgeq %rsi, %rcx
     movl $0, 16(%rsp)
-    jmp .l461_55
-.l461_49:
+    jmp .l478_55
+.l478_49:
     cmpl $109, %r8d
-    je .l461_77
-    movl $.l461_78, %ecx
+    je .l478_77
+    movl $.l478_78, %ecx
     cmpl $110, %r8d
     movq 8(%rsp), %rbp
-    je .l461_55
-    jmp .l461_20
-.l461_31:
+    je .l478_55
+    jmp .l478_20
+.l478_31:
     movq 8(%rsp), %rbp
     movl 24(%rbp), %ecx
     cmpq $7, %rcx
     leaq (%rcx,%rcx,4), %rcx
     leaq __lasm_days(%rcx,%rcx), %rcx
-.l461_70:
-    movl $.l461_79, %esi
+.l478_70:
+    movl $.l478_79, %esi
     cmovaeq %rsi, %rcx
     orl %r10d, 16(%rsp)
     addl $-97, %r8d
     cmpl $7, %r8d
-    ja .l461_55
+    ja .l478_55
     movl $131, %esi
     btl %r8d, %esi
-    jae .l461_55
+    jae .l478_55
     movl $3, %edx
-    jmp .l461_55
-.l461_48:
-    movl $.l461_80, %esi
-    jmp .l461_81
-.l461_56:
-    movl $.l461_82, %esi
-    jmp .l461_69
-.l461_71:
+    jmp .l478_55
+.l478_48:
+    movl $.l478_80, %esi
+    jmp .l478_81
+.l478_56:
+    movl $.l478_82, %esi
+    jmp .l478_69
+.l478_71:
     movq %r11, %rax
     movabsq $-6640827866535438581, %rdx
     imulq %rdx
@@ -19537,7 +19821,7 @@ __lasm_date_text:
     subq %rdx, %rax
     xorl %edx, %edx
     testb $3, %al
-    jne .l461_83
+    jne .l478_83
     imull $23593, %eax, %edx
     addl $1308, %edx
     rorw $2, %dx
@@ -19548,7 +19832,7 @@ __lasm_date_text:
     sete %al
     orb %dl, %al
     movzbl %al, %edx
-.l461_83:
+.l478_83:
     leal (%r10,%rbp), %eax
     addl $3, %eax
     orl $362, %edx
@@ -19557,12 +19841,12 @@ __lasm_date_text:
     cmovgeq %rdi, %r11
     movl $0, %edx
     cmovgel %edx, %eax
-.l461_73:
+.l478_73:
     cmpb $71, %r9b
-    je .l461_84
+    je .l478_84
     movb $48, 7(%rsp)
     cmpl $86, %r8d
-    jne .l461_85
+    jne .l478_85
     cltq
     imulq $-1840700269, %rax, %rcx
     shrq $32, %rcx
@@ -19573,47 +19857,47 @@ __lasm_date_text:
     addl %ecx, %eax
     incl %eax
     movslq %eax, %r11
-    jmp .l461_86
-.l461_35:
-    movl $.l461_87, %esi
-    jmp .l461_69
-.l461_42:
+    jmp .l478_86
+.l478_35:
+    movl $.l478_87, %esi
+    jmp .l478_69
+.l478_42:
     movb $48, 7(%rsp)
     movslq 28(%rbp), %r11
     incq %r11
     movl $3, %ebp
-    jmp .l461_28
-.l461_84:
+    jmp .l478_28
+.l478_84:
     movb $48, 7(%rsp)
-    jmp .l461_86
-.l461_46:
-    movl $.l461_88, %esi
-    jmp .l461_69
-.l461_50:
+    jmp .l478_86
+.l478_46:
+    movl $.l478_88, %esi
+    jmp .l478_69
+.l478_50:
     testb $1, 24(%rsp)
-    movl $.l461_76, %esi
-    movl $.l461_89, %ecx
+    movl $.l478_76, %esi
+    movl $.l478_89, %ecx
     cmovneq %rcx, %rsi
-    movl $.l461_75, %ecx
-    movl $.l461_90, %edi
+    movl $.l478_75, %ecx
+    movl $.l478_90, %edi
     cmovneq %rdi, %rcx
     movq 8(%rsp), %rbp
     cmpl $12, 8(%rbp)
     cmovgeq %rsi, %rcx
-    jmp .l461_55
-.l461_36:
+    jmp .l478_55
+.l478_36:
     movb $48, 7(%rsp)
     movslq 12(%rbp), %r11
-    jmp .l461_44
-.l461_39:
+    jmp .l478_44
+.l478_39:
     movb $48, 7(%rsp)
-    jmp .l461_91
-.l461_43:
+    jmp .l478_91
+.l478_43:
     movb $32, 7(%rsp)
-.l461_91:
+.l478_91:
     movslq 8(%rbp), %r11
-    jmp .l461_44
-.l461_18:
+    jmp .l478_44
+.l478_18:
     movb $48, 7(%rsp)
     movq 8(%rsp), %rcx
     movl 28(%rcx), %eax
@@ -19625,53 +19909,53 @@ __lasm_date_text:
     shrq $32, %rcx
     addl %ecx, %eax
     addl $7, %eax
-.l461_21:
+.l478_21:
     movl %eax, %ecx
     shrl $31, %ecx
     sarl $2, %eax
     addl %ecx, %eax
     movslq %eax, %r11
-    jmp .l461_44
-.l461_25:
-    movl $.l461_92, %ecx
+    jmp .l478_44
+.l478_25:
+    movl $.l478_92, %ecx
     movq 8(%rsp), %rbp
-    jmp .l461_55
-.l461_66:
+    jmp .l478_55
+.l478_66:
     decq %r14
-.l461_27:
+.l478_27:
     movq 8(%rsp), %rbp
-.l461_20:
+.l478_20:
     cmpq %r14, %rsi
-    ja .l461_4
+    ja .l478_4
     movq 16(%r15), %rax
-.l461_93:
+.l478_93:
     cmpq 8(%r15), %rax
-    jae .l461_94
+    jae .l478_94
     movb (%rsi), %cl
     movq (%r15), %rdx
     movb %cl, (%rdx,%rax)
     movq 16(%r15), %rax
-.l461_94:
+.l478_94:
     incq %rax
     movq %rax, 16(%r15)
     incq %rsi
     cmpq %r14, %rsi
-    jbe .l461_93
-    jmp .l461_4
-.l461_47:
+    jbe .l478_93
+    jmp .l478_4
+.l478_47:
     movb $48, 7(%rsp)
     movslq (%rbp), %r11
-    jmp .l461_44
-.l461_51:
-    movl $.l461_95, %esi
-.l461_81:
+    jmp .l478_44
+.l478_51:
+    movl $.l478_95, %esi
+.l478_81:
     movq 8(%rsp), %rbp
-.l461_69:
+.l478_69:
     xorps %xmm0, %xmm0
     movaps %xmm0, 32(%rsp)
     movq $0, 48(%rsp)
     testl %r13d, %r13d
-    je .l461_96
+    je .l478_96
     leaq 32(%rsp), %rdi
     movq %rbp, %rdx
     movl 16(%rsp), %ecx
@@ -19681,7 +19965,7 @@ __lasm_date_text:
     movq 8(%rsp), %rbp
     movslq %r13d, %rax
     subq 48(%rsp), %rax
-    jle .l461_96
+    jle .l478_96
     cmpb $43, %r12b
     sete %cl
     shlb $4, %cl
@@ -19692,25 +19976,25 @@ __lasm_date_text:
     cmovel %edx, %ecx
     movq 16(%r15), %rdx
     incq %rax
-.l461_97:
+.l478_97:
     cmpq 8(%r15), %rdx
-    jae .l461_98
+    jae .l478_98
     movq (%r15), %rdi
     movb %cl, (%rdi,%rdx)
     movq 16(%r15), %rdx
-.l461_98:
+.l478_98:
     incq %rdx
     movq %rdx, 16(%r15)
     decq %rax
     cmpq $1, %rax
-    jg .l461_97
-.l461_96:
+    jg .l478_97
+.l478_96:
     movq %r15, %rdi
     movq %rbp, %rdx
     movl 16(%rsp), %ecx
     callq __lasm_date_text
-    jmp .l461_4
-.l461_26:
+    jmp .l478_4
+.l478_26:
     movq 8(%rsp), %rax
     movl 24(%rax), %eax
     movl %eax, %ecx
@@ -19729,8 +20013,8 @@ __lasm_date_text:
     addl %ecx, %eax
     addl $7, %eax
     movslq %eax, %r11
-    jmp .l461_28
-.l461_57:
+    jmp .l478_28
+.l478_57:
     movb $48, 7(%rsp)
     movq %r11, %rax
     movabsq $-6640827866535438581, %rdx
@@ -19748,20 +20032,20 @@ __lasm_date_text:
     addq $100, %r11
     cmpq $-100, %rdx
     cmovbq %rdx, %r11
-    jmp .l461_44
-.l461_74:
+    jmp .l478_44
+.l478_74:
     movb $48, 7(%rsp)
     movslq 4(%rbp), %r11
-    jmp .l461_44
-.l461_77:
+    jmp .l478_44
+.l478_77:
     movb $48, 7(%rsp)
     movq 8(%rsp), %rax
     movslq 16(%rax), %r11
     incq %r11
-.l461_44:
+.l478_44:
     movl $2, %ebp
-    jmp .l461_28
-.l461_85:
+    jmp .l478_28
+.l478_85:
     movq %r11, %rax
     movabsq $-6640827866535438581, %rdx
     imulq %rdx
@@ -19778,12 +20062,12 @@ __lasm_date_text:
     addq $100, %r11
     cmpq $-100, %rdx
     cmovbq %rdx, %r11
-.l461_86:
+.l478_86:
     xorl %ebp, %ebp
     cmpb $71, %r9b
     setne %bpl
     incl %ebp
-.l461_28:
+.l478_28:
     movq %r11, %rdi
     sarq $63, %rdi
     movq %r11, %rsi
@@ -19793,7 +20077,7 @@ __lasm_date_text:
     movl $1, %eax
     xorl %r10d, %r10d
     movabsq $-3689348814741910323, %rcx
-.l461_99:
+.l478_99:
     movq %r10, %r9
     movl %eax, %r8d
     movq %rsi, %rax
@@ -19809,7 +20093,7 @@ __lasm_date_text:
     leal 1(%r8), %eax
     cmpq $9, %rsi
     movq %rdx, %rsi
-    ja .l461_99
+    ja .l478_99
     cmpb $45, %r12b
     movl $0, %eax
     cmovel %eax, %ebp
@@ -19828,75 +20112,75 @@ __lasm_date_text:
     movq 16(%r15), %rax
     movq 16(%rsp), %rcx
     testq %rcx, %rcx
-    jns .l461_100
+    jns .l478_100
     cmpb $48, %dl
-    jne .l461_100
+    jne .l478_100
     cmpq 8(%r15), %rax
-    jae .l461_101
+    jae .l478_101
     movq (%r15), %rsi
     movb $45, (%rsi,%rax)
     movq 16(%r15), %rax
-.l461_101:
+.l478_101:
     incq %rax
     movq %rax, 16(%r15)
-.l461_100:
+.l478_100:
     leaq (%rdi,%rbp), %rsi
     subq %r10, %rsi
     testl %esi, %esi
-    jle .l461_102
+    jle .l478_102
     subl %r9d, %edi
     addl %edi, %ebp
-.l461_103:
+.l478_103:
     cmpq 8(%r15), %rax
-    jae .l461_104
+    jae .l478_104
     movq (%r15), %rsi
     movb %dl, (%rsi,%rax)
     movq 16(%r15), %rax
-.l461_104:
+.l478_104:
     incq %rax
     movq %rax, 16(%r15)
     decl %ebp
     cmpl $1, %ebp
-    ja .l461_103
-.l461_102:
+    ja .l478_103
+.l478_102:
     testq %rcx, %rcx
-    jns .l461_105
+    jns .l478_105
     cmpb $48, %dl
     movq 8(%rsp), %rbp
-    je .l461_106
+    je .l478_106
     cmpq 8(%r15), %rax
-    jae .l461_107
+    jae .l478_107
     movq (%r15), %rcx
     movb $45, (%rcx,%rax)
     movq 16(%r15), %rax
-.l461_107:
+.l478_107:
     incq %rax
     movq %rax, 16(%r15)
-    jmp .l461_106
-.l461_105:
+    jmp .l478_106
+.l478_105:
     movq 8(%rsp), %rbp
-.l461_106:
+.l478_106:
     movslq %r8d, %rcx
     decq %rcx
-.l461_108:
+.l478_108:
     cmpq 8(%r15), %rax
-    jae .l461_109
+    jae .l478_109
     movb 32(%rsp,%rcx), %dl
     movq (%r15), %rsi
     movb %dl, (%rsi,%rax)
     movq 16(%r15), %rax
-.l461_109:
+.l478_109:
     incq %rax
     movq %rax, 16(%r15)
     movq %rcx, %rdx
     decq %rdx
     testl %ecx, %ecx
     movq %rdx, %rcx
-    jne .l461_108
-    jmp .l461_4
-.l461_54:
-    movl $.l461_110, %ecx
-.l461_53:
+    jne .l478_108
+    jmp .l478_4
+.l478_54:
+    movl $.l478_110, %ecx
+.l478_53:
     movl 24(%rsp), %edi
     testb $1, %dil
     movl $0, %eax
@@ -19904,19 +20188,19 @@ __lasm_date_text:
     cmovel %eax, %esi
     movl %esi, 16(%rsp)
     movl %edi, %eax
-.l461_55:
+.l478_55:
     movl %edx, %esi
     xorl %edx, %edx
-.l461_111:
+.l478_111:
     cmpb $0, (%rcx,%rdx)
-    je .l461_112
+    je .l478_112
     incq %rdx
     cmpq %rdx, %rsi
-    jne .l461_111
+    jne .l478_111
     movl %esi, %edx
-.l461_112:
+.l478_112:
     subl %edx, %r13d
-    jle .l461_113
+    jle .l478_113
     cmpb $43, %r12b
     sete %sil
     shlb $4, %sil
@@ -19926,33 +20210,33 @@ __lasm_date_text:
     movl $48, %edi
     cmovel %edi, %esi
     movq 16(%r15), %rdi
-.l461_114:
+.l478_114:
     cmpq 8(%r15), %rdi
-    jae .l461_115
+    jae .l478_115
     movq (%r15), %r8
     movb %sil, (%r8,%rdi)
     movq 16(%r15), %rdi
-.l461_115:
+.l478_115:
     incq %rdi
     movq %rdi, 16(%r15)
     decl %r13d
-    jne .l461_114
-.l461_113:
+    jne .l478_114
+.l478_113:
     testl %edx, %edx
-    je .l461_4
+    je .l478_4
     movl %edx, %edx
     xorl %esi, %esi
     movl 16(%rsp), %r10d
-.l461_116:
+.l478_116:
     testl %r10d, %r10d
-    je .l461_117
+    je .l478_117
     movsbl (%rcx,%rsi), %edi
     leal -97(%rdi), %r8d
     cmpl $25, %r8d
-    ja .l461_117
+    ja .l478_117
     addb $-32, %dil
-    jmp .l461_118
-.l461_117:
+    jmp .l478_118
+.l478_117:
     movsbl (%rcx,%rsi), %r8d
     leal -91(%r8), %edi
     movl %r8d, %r9d
@@ -19962,43 +20246,43 @@ __lasm_date_text:
     cmovbl %r8d, %edi
     testb $1, %al
     cmovnel %r8d, %edi
-.l461_118:
+.l478_118:
     movq 16(%r15), %r8
     cmpq 8(%r15), %r8
-    jae .l461_119
+    jae .l478_119
     movq (%r15), %r9
     movb %dil, (%r9,%r8)
     movq 16(%r15), %r8
-.l461_119:
+.l478_119:
     incq %r8
     movq %r8, 16(%r15)
     incq %rsi
     cmpq %rsi, %rdx
-    jne .l461_116
-.l461_4:
+    jne .l478_116
+.l478_4:
     incq %r14
     movq %r14, %rsi
-    jmp .l461_0
-.l461_63:
+    jmp .l478_0
+.l478_63:
     cmpl $4, %ecx
-    ja .l461_4
-.l461_61:
+    ja .l478_4
+.l478_61:
     movl %ecx, %ecx
-.l461_120:
+.l478_120:
     cmpq 8(%r15), %rax
-    jae .l461_121
+    jae .l478_121
     movb 32(%rsp,%rcx), %dl
     movq (%r15), %rsi
     movb %dl, (%rsi,%rax)
     movq 16(%r15), %rax
-.l461_121:
+.l478_121:
     incq %rax
     movq %rax, 16(%r15)
     incq %rcx
     cmpq $5, %rcx
-    jne .l461_120
-    jmp .l461_4
-.l461_2:
+    jne .l478_120
+    jmp .l478_4
+.l478_2:
     addq $88, %rsp
     popq %rbx
     popq %r12
@@ -20008,35 +20292,35 @@ __lasm_date_text:
     popq %rbp
     retq
     .section .rodata
-.l461_67:
+.l478_67:
     .asciz "%"
-.l461_68:
+.l478_68:
     .asciz "%Y-%m-%d"
-.l461_75:
+.l478_75:
     .asciz "am"
-.l461_76:
+.l478_76:
     .asciz "pm"
-.l461_78:
+.l478_78:
     .asciz "\n"
-.l461_79:
+.l478_79:
     .asciz "?"
-.l461_80:
+.l478_80:
     .asciz "%H:%M:%S"
-.l461_82:
+.l478_82:
     .asciz "%m/%d/%y"
-.l461_87:
+.l478_87:
     .asciz "%a %b %e %H:%M:%S %Y"
-.l461_88:
+.l478_88:
     .asciz "%H:%M"
-.l461_89:
+.l478_89:
     .asciz "PM"
-.l461_90:
+.l478_90:
     .asciz "AM"
-.l461_92:
+.l478_92:
     .asciz "\t"
-.l461_95:
+.l478_95:
     .asciz "%I:%M:%S %p"
-.l461_110:
+.l478_110:
     .zero 1
     .balign 4
 
@@ -20063,12 +20347,12 @@ strftime:
     callq __lasm_date_text
     movq 16(%r13), %rax
     cmpq %r12, %rax
-    jae .l462_0
+    jae .l479_0
     movb $0, (%rbx,%rax)
-    jmp .l462_1
-.l462_0:
+    jmp .l479_1
+.l479_0:
     xorl %eax, %eax
-.l462_1:
+.l479_1:
     addq $32, %rsp
     popq %rbx
     popq %r12
@@ -20082,14 +20366,14 @@ asctime_r:
     movq %rsi, %rbx
     movq %rdi, %rcx
     movl $26, %esi
-    movl $.l463_0, %edx
+    movl $.l480_0, %edx
     movq %rbx, %rdi
     callq strftime
     movq %rbx, %rax
     popq %rbx
     retq
     .section .rodata
-.l463_0:
+.l480_0:
     .asciz "%a %b %e %H:%M:%S %Y\n"
     .balign 4
 
@@ -20098,13 +20382,13 @@ asctime:
     movq %rdi, %rcx
     movl $__lasm_date_line, %edi
     movl $26, %esi
-    movl $.l464_0, %edx
+    movl $.l481_0, %edx
     callq strftime
     movl $__lasm_date_line, %eax
     popq %rcx
     retq
     .section .rodata
-.l464_0:
+.l481_0:
     .asciz "%a %b %e %H:%M:%S %Y\n"
     .balign 4
 
@@ -20119,23 +20403,23 @@ ctime_r:
     movq %rsp, %rsi
     callq __lasm_local
     testq %rax, %rax
-    je .l465_0
+    je .l482_0
     movq %rsp, %rcx
     movl $26, %esi
-    movl $.l465_1, %edx
+    movl $.l482_1, %edx
     movq %rbx, %rdi
     callq strftime
-    jmp .l465_2
-.l465_0:
+    jmp .l482_2
+.l482_0:
     xorl %ebx, %ebx
-.l465_2:
+.l482_2:
     movq %rbx, %rax
     addq $56, %rsp
     popq %rbx
     popq %r14
     retq
     .section .rodata
-.l465_1:
+.l482_1:
     .asciz "%a %b %e %H:%M:%S %Y\n"
     .balign 4
 
@@ -20238,28 +20522,28 @@ feclearexcept:
 
 feraiseexcept:
     testb $1, %dil
-    je .l481_0
+    je .l498_0
     xorps %xmm0, %xmm0
     divss %xmm0, %xmm0
-.l481_0:
+.l498_0:
     testb $4, %dil
-    je .l481_1
+    je .l498_1
     xorps %xmm0, %xmm0
-    movss .l481_2(%rip), %xmm1
+    movss .l498_2(%rip), %xmm1
     divss %xmm0, %xmm1
-.l481_1:
+.l498_1:
     andl $56, %edi
-    je .l481_3
+    je .l498_3
     fnstenv -32(%rsp)
     orl %edi, -28(%rsp)
     fldenv -32(%rsp)
     wait
-.l481_3:
+.l498_3:
     xorl %eax, %eax
     retq
     .section .rodata
     .balign 4
-.l481_2:
+.l498_2:
     .long 0x3f800000
     .balign 4
 
@@ -20303,9 +20587,9 @@ fegetround:
 fesetround:
     movl $1, %eax
     testl $-3073, %edi
-    je .l485_0
+    je .l502_0
     retq
-.l485_0:
+.l502_0:
     fnstcw -12(%rsp)
     movzwl -12(%rsp), %eax
     andl $-3073, %eax
@@ -20365,12 +20649,12 @@ fesetenv:
     movl $256, %esi
     movl $8064, %edx
     cmovel %esi, %edx
-    jae .l488_0
+    jae .l505_0
     movl (%rdi), %ecx
     movl 4(%rdi), %eax
     andl $61, %eax
     movl 28(%rdi), %edx
-.l488_0:
+.l505_0:
     movl $-3904, %esi
     andl -32(%rsp), %esi
     andl $3903, %ecx
@@ -20398,24 +20682,24 @@ fegetmode:
 
 fesetmode:
     cmpq $-1, %rdi
-    je .l490_0
+    je .l507_0
     movzwl (%rdi), %eax
-    jmp .l490_1
-.l490_0:
+    jmp .l507_1
+.l507_0:
     movw $895, %ax
-.l490_1:
+.l507_1:
     movw %ax, -10(%rsp)
     fldcw -10(%rsp)
     stmxcsr -4(%rsp)
     movl -4(%rsp), %eax
     cmpq $-1, %rdi
-    je .l490_2
+    je .l507_2
     movl 4(%rdi), %ecx
     andl $-64, %ecx
-    jmp .l490_3
-.l490_2:
+    jmp .l507_3
+.l507_2:
     movl $8064, %ecx
-.l490_3:
+.l507_3:
     andl $63, %eax
     orl %ecx, %eax
     movl %eax, -8(%rsp)
@@ -20537,8 +20821,8 @@ __lasm_flag.rounds:
 
 scalbn:
     cmpl $1024, %edi
-    jl .l502_0
-    mulsd .l502_1(%rip), %xmm0
+    jl .l519_0
+    mulsd .l519_1(%rip), %xmm0
     movl $2046, %eax
     cmpl %eax, %edi
     cmovll %edi, %eax
@@ -20546,22 +20830,22 @@ scalbn:
     cmpl $2047, %edi
     movl $1023, %edi
     cmovbl %eax, %edi
-    jmp .l502_2
-.l502_0:
+    jmp .l519_2
+.l519_0:
     cmpl $-1023, %edi
-    jg .l502_2
-    mulsd .l502_3(%rip), %xmm0
+    jg .l519_2
+    mulsd .l519_3(%rip), %xmm0
     cmpl $-1992, %edi
-    ja .l502_4
-    mulsd .l502_3(%rip), %xmm0
+    ja .l519_4
+    mulsd .l519_3(%rip), %xmm0
     leal 1938(%rdi), %eax
     cmpl $-2960, %edi
     movl $-1022, %edi
     cmovael %eax, %edi
-    jmp .l502_2
-.l502_4:
+    jmp .l519_2
+.l519_4:
     addl $969, %edi
-.l502_2:
+.l519_2:
     addl $1023, %edi
     shlq $52, %rdi
     movq %rdi, %xmm1
@@ -20569,10 +20853,10 @@ scalbn:
     movapd %xmm1, %xmm0
     retq
     .section .rodata
-.l502_1:
+.l519_1:
     .quad 0x7fe0000000000000
     .balign 8
-.l502_3:
+.l519_3:
     .quad 0x0360000000000000
     .balign 4
 
@@ -20606,30 +20890,30 @@ ldexpf:
 
 __lasm_exp:
     ucomisd %xmm0, %xmm0
-    jp .l507_0
-    ucomisd .l507_1(%rip), %xmm0
-    jbe .l507_2
-    movsd .l507_3(%rip), %xmm2
-    jmp .l507_4
-.l507_2:
+    jp .l524_0
+    ucomisd .l524_1(%rip), %xmm0
+    jbe .l524_2
+    movsd .l524_3(%rip), %xmm2
+    jmp .l524_4
+.l524_2:
     xorpd %xmm2, %xmm2
-    movsd .l507_5(%rip), %xmm3
+    movsd .l524_5(%rip), %xmm3
     ucomisd %xmm0, %xmm3
-    jbe .l507_6
-.l507_4:
+    jbe .l524_6
+.l524_4:
     movapd %xmm2, %xmm0
     retq
-.l507_6:
-    movsd .l507_7(%rip), %xmm3
+.l524_6:
+    movsd .l524_7(%rip), %xmm3
     mulsd %xmm0, %xmm3
-    movsd .l507_8(%rip), %xmm2
+    movsd .l524_8(%rip), %xmm2
     addsd %xmm2, %xmm3
     roundsd $9, %xmm3, %xmm4
     cvttsd2si %xmm4, %edi
-    movsd .l507_9(%rip), %xmm5
+    movsd .l524_9(%rip), %xmm5
     mulsd %xmm4, %xmm5
     addsd %xmm0, %xmm5
-    movsd .l507_10(%rip), %xmm0
+    movsd .l524_10(%rip), %xmm0
     mulsd %xmm4, %xmm0
     movapd %xmm0, %xmm3
     addsd %xmm5, %xmm3
@@ -20640,24 +20924,24 @@ __lasm_exp:
     subsd %xmm7, %xmm5
     subsd %xmm6, %xmm0
     addsd %xmm5, %xmm0
-    mulsd .l507_11(%rip), %xmm4
+    mulsd .l524_11(%rip), %xmm4
     addsd %xmm4, %xmm1
     addsd %xmm0, %xmm1
     movapd %xmm3, %xmm0
     addsd %xmm1, %xmm0
     subsd %xmm0, %xmm3
-    movsd .l507_12(%rip), %xmm4
+    movsd .l524_12(%rip), %xmm4
     mulsd %xmm0, %xmm4
-    addsd .l507_13(%rip), %xmm4
+    addsd .l524_13(%rip), %xmm4
     addsd %xmm1, %xmm3
     mulsd %xmm0, %xmm4
-    addsd .l507_14(%rip), %xmm4
+    addsd .l524_14(%rip), %xmm4
     movapd %xmm0, %xmm1
     mulsd %xmm0, %xmm4
-    addsd .l507_15(%rip), %xmm4
+    addsd .l524_15(%rip), %xmm4
     mulsd %xmm0, %xmm1
     mulsd %xmm0, %xmm4
-    addsd .l507_16(%rip), %xmm4
+    addsd .l524_16(%rip), %xmm4
     mulsd %xmm0, %xmm4
     addsd %xmm2, %xmm4
     mulsd %xmm1, %xmm4
@@ -20674,7 +20958,7 @@ __lasm_exp:
     sarl $5, %edi
     movapd %xmm1, %xmm4
     mulsd %xmm2, %xmm4
-    movsd .l507_17(%rip), %xmm6
+    movsd .l524_17(%rip), %xmm6
     movapd %xmm2, %xmm7
     mulsd %xmm6, %xmm7
     mulsd %xmm1, %xmm6
@@ -20722,59 +21006,59 @@ __lasm_exp:
     subsd %xmm3, %xmm2
     subsd %xmm2, %xmm0
     addsd %xmm1, %xmm0
-    mulsd .l507_18(%rip), %xmm3
-    movsd .l507_8(%rip), %xmm1
+    mulsd .l524_18(%rip), %xmm3
+    movsd .l524_8(%rip), %xmm1
     mulsd %xmm3, %xmm1
     ucomisd %xmm1, %xmm0
-    jbe .l507_19
+    jbe .l524_19
     addsd %xmm2, %xmm3
     movapd %xmm3, %xmm0
     jmp scalbn
-.l507_19:
-    movsd .l507_20(%rip), %xmm1
+.l524_19:
+    movsd .l524_20(%rip), %xmm1
     mulsd %xmm3, %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l507_21
+    jbe .l524_21
     subsd %xmm3, %xmm2
-.l507_21:
+.l524_21:
     movapd %xmm2, %xmm0
     jmp scalbn
-.l507_0:
+.l524_0:
     movapd %xmm0, %xmm2
-    jmp .l507_4
+    jmp .l524_4
     .section .rodata
-.l507_1:
+.l524_1:
     .quad 0x4086300000000000
     .balign 8
-.l507_3:
+.l524_3:
     .quad 0x7ff0000000000000
-.l507_5:
+.l524_5:
     .quad 0xc087500000000000
-.l507_7:
+.l524_7:
     .quad 0x40471547652b82fe
-.l507_8:
+.l524_8:
     .quad 0x3fe0000000000000
-.l507_9:
+.l524_9:
     .quad 0xbf962e42fee00000
-.l507_10:
+.l524_10:
     .quad 0xbd9a39ef35600000
-.l507_11:
+.l524_11:
     .quad 0xbb993c7673007e5f
-.l507_12:
+.l524_12:
     .quad 0x3f2a01a01a01a01a
-.l507_13:
+.l524_13:
     .quad 0x3f56c16c16c16c17
-.l507_14:
+.l524_14:
     .quad 0x3f81111111111111
-.l507_15:
+.l524_15:
     .quad 0x3fa5555555555555
-.l507_16:
+.l524_16:
     .quad 0x3fc5555555555555
-.l507_17:
+.l524_17:
     .quad 0x41a0000002000000
-.l507_18:
+.l524_18:
     .quad 0x3cb0000000000000
-.l507_20:
+.l524_20:
     .quad 0xbfe0000000000000
     .balign 4
 
@@ -20783,21 +21067,21 @@ exp:
     jmp __lasm_exp
 
 exp2:
-    movapd .l509_0(%rip), %xmm1
+    movapd .l526_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    ucomisd .l509_1(%rip), %xmm1
-    jbe .l509_2
+    ucomisd .l526_1(%rip), %xmm1
+    jbe .l526_2
     xorpd %xmm1, %xmm1
     jmp __lasm_exp
-.l509_2:
+.l526_2:
     xorps %xmm1, %xmm1
     roundsd $9, %xmm0, %xmm1
     ucomisd %xmm0, %xmm1
-    jne .l509_3
-    jp .l509_3
+    jne .l526_3
+    jp .l526_3
     cvttsd2si %xmm0, %eax
     cmpl $1024, %eax
-    jl .l509_4
+    jl .l526_4
     movl $2046, %ecx
     cmpl %ecx, %eax
     cmovll %eax, %ecx
@@ -20805,29 +21089,29 @@ exp2:
     cmpl $2047, %eax
     movl $1023, %eax
     cmovbl %ecx, %eax
-    movsd .l509_5(%rip), %xmm1
-    jmp .l509_6
-.l509_3:
-    movsd .l509_7(%rip), %xmm1
+    movsd .l526_5(%rip), %xmm1
+    jmp .l526_6
+.l526_3:
+    movsd .l526_7(%rip), %xmm1
     addsd %xmm0, %xmm1
     roundsd $9, %xmm1, %xmm1
-    ucomisd .l509_8(%rip), %xmm1
-    jbe .l509_9
+    ucomisd .l526_8(%rip), %xmm1
+    jbe .l526_9
     pushq %rax
     subsd %xmm1, %xmm0
     movsd %xmm1, (%rsp)
-    movsd .l509_10(%rip), %xmm1
+    movsd .l526_10(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l509_11(%rip), %xmm2
+    movsd .l526_11(%rip), %xmm2
     mulsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
     subsd %xmm3, %xmm2
-    movsd .l509_12(%rip), %xmm3
+    movsd .l526_12(%rip), %xmm3
     movapd %xmm2, %xmm4
     mulsd %xmm3, %xmm4
     subsd %xmm1, %xmm4
-    movsd .l509_13(%rip), %xmm5
+    movsd .l526_13(%rip), %xmm5
     movapd %xmm0, %xmm6
     subsd %xmm2, %xmm6
     mulsd %xmm5, %xmm2
@@ -20835,7 +21119,7 @@ exp2:
     mulsd %xmm6, %xmm3
     addsd %xmm4, %xmm3
     mulsd %xmm5, %xmm6
-    mulsd .l509_14(%rip), %xmm0
+    mulsd .l526_14(%rip), %xmm0
     subsd %xmm6, %xmm3
     xorpd %xmm2, %xmm2
     addsd %xmm0, %xmm2
@@ -20848,39 +21132,39 @@ exp2:
     cvttsd2si (%rsp), %edi
     popq %rax
     jmp scalbn
-.l509_4:
+.l526_4:
     cmpl $-1023, %eax
-    jg .l509_15
+    jg .l526_15
     cmpl $-1992, %eax
-    ja .l509_16
+    ja .l526_16
     leal 1938(%rax), %ecx
     cmpl $-2960, %eax
     movl $-1022, %eax
     cmovael %ecx, %eax
     xorpd %xmm1, %xmm1
-    jmp .l509_6
-.l509_9:
-    movsd .l509_10(%rip), %xmm1
+    jmp .l526_6
+.l526_9:
+    movsd .l526_10(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l509_11(%rip), %xmm2
+    movsd .l526_11(%rip), %xmm2
     mulsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
     subsd %xmm3, %xmm2
     movapd %xmm0, %xmm3
     subsd %xmm2, %xmm3
-    movsd .l509_12(%rip), %xmm4
+    movsd .l526_12(%rip), %xmm4
     movapd %xmm2, %xmm5
     mulsd %xmm4, %xmm5
     subsd %xmm1, %xmm5
-    movsd .l509_13(%rip), %xmm6
+    movsd .l526_13(%rip), %xmm6
     mulsd %xmm6, %xmm2
     subsd %xmm2, %xmm5
     mulsd %xmm3, %xmm4
     addsd %xmm5, %xmm4
     mulsd %xmm6, %xmm3
     subsd %xmm3, %xmm4
-    mulsd .l509_14(%rip), %xmm0
+    mulsd .l526_14(%rip), %xmm0
     xorpd %xmm2, %xmm2
     addsd %xmm0, %xmm2
     addsd %xmm4, %xmm2
@@ -20889,13 +21173,13 @@ exp2:
     subsd %xmm0, %xmm1
     addsd %xmm2, %xmm1
     jmp __lasm_exp
-.l509_15:
-    movsd .l509_17(%rip), %xmm1
-    jmp .l509_6
-.l509_16:
+.l526_15:
+    movsd .l526_17(%rip), %xmm1
+    jmp .l526_6
+.l526_16:
     addl $969, %eax
-    movsd .l509_18(%rip), %xmm1
-.l509_6:
+    movsd .l526_18(%rip), %xmm1
+.l526_6:
     addl $1023, %eax
     shlq $52, %rax
     movq %rax, %xmm0
@@ -20903,63 +21187,63 @@ exp2:
     retq
     .section .rodata
     .balign 16
-.l509_0:
+.l526_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l509_1:
+.l526_1:
     .quad 0x4091300000000000
-.l509_5:
+.l526_5:
     .quad 0x7fe0000000000000
-.l509_7:
+.l526_7:
     .quad 0x3fe0000000000000
-.l509_8:
+.l526_8:
     .quad 0xc08fe00000000000
-.l509_10:
+.l526_10:
     .quad 0x3fe62e42fefa39ef
-.l509_11:
+.l526_11:
     .quad 0x41a0000002000000
-.l509_12:
+.l526_12:
     .quad 0x3fe62e4300000000
-.l509_13:
+.l526_13:
     .quad 0x3e205c6110000000
-.l509_14:
+.l526_14:
     .quad 0x3c7abc9e3b39803f
-.l509_17:
+.l526_17:
     .quad 0x3ff0000000000000
-.l509_18:
+.l526_18:
     .quad 0x0360000000000000
     .balign 4
 
 exp10:
-    movapd .l510_0(%rip), %xmm1
+    movapd .l527_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    ucomisd .l510_1(%rip), %xmm1
-    jbe .l510_2
-    mulsd .l510_3(%rip), %xmm0
+    ucomisd .l527_1(%rip), %xmm1
+    jbe .l527_2
+    mulsd .l527_3(%rip), %xmm0
     xorpd %xmm1, %xmm1
     jmp __lasm_exp
-.l510_2:
-    movsd .l510_4(%rip), %xmm1
+.l527_2:
+    movsd .l527_4(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l510_5(%rip), %xmm2
+    movsd .l527_5(%rip), %xmm2
     mulsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
     subsd %xmm3, %xmm2
     movapd %xmm0, %xmm3
     subsd %xmm2, %xmm3
-    movsd .l510_6(%rip), %xmm4
+    movsd .l527_6(%rip), %xmm4
     movapd %xmm2, %xmm5
     mulsd %xmm4, %xmm5
     subsd %xmm1, %xmm5
-    movsd .l510_7(%rip), %xmm6
+    movsd .l527_7(%rip), %xmm6
     mulsd %xmm6, %xmm2
     addsd %xmm5, %xmm2
     mulsd %xmm3, %xmm4
     addsd %xmm2, %xmm4
     mulsd %xmm6, %xmm3
     addsd %xmm4, %xmm3
-    mulsd .l510_8(%rip), %xmm0
+    mulsd .l527_8(%rip), %xmm0
     xorpd %xmm2, %xmm2
     addsd %xmm0, %xmm2
     addsd %xmm3, %xmm2
@@ -20970,36 +21254,36 @@ exp10:
     jmp __lasm_exp
     .section .rodata
     .balign 16
-.l510_0:
+.l527_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l510_1:
+.l527_1:
     .quad 0x4079000000000000
-.l510_3:
+.l527_3:
     .quad 0x4008000000000000
-.l510_4:
+.l527_4:
     .quad 0x40026bb1bbb55516
-.l510_5:
+.l527_5:
     .quad 0x41a0000002000000
-.l510_6:
+.l527_6:
     .quad 0x40026bb1b8000000
-.l510_7:
+.l527_7:
     .quad 0x3e5daaa8b0000000
-.l510_8:
+.l527_8:
     .quad 0xbcaf48ad494ea3e9
     .balign 4
 
 __lasm_expm1:
-    movsd .l511_0(%rip), %xmm2
+    movsd .l528_0(%rip), %xmm2
     mulsd %xmm0, %xmm2
-    movsd .l511_1(%rip), %xmm1
+    movsd .l528_1(%rip), %xmm1
     addsd %xmm1, %xmm2
     roundsd $9, %xmm2, %xmm3
     cvttsd2si %xmm3, %eax
-    movsd .l511_2(%rip), %xmm4
+    movsd .l528_2(%rip), %xmm4
     mulsd %xmm3, %xmm4
     addsd %xmm0, %xmm4
-    movsd .l511_3(%rip), %xmm0
+    movsd .l528_3(%rip), %xmm0
     mulsd %xmm3, %xmm0
     movapd %xmm0, %xmm2
     addsd %xmm4, %xmm2
@@ -21010,24 +21294,24 @@ __lasm_expm1:
     subsd %xmm6, %xmm4
     subsd %xmm5, %xmm0
     addsd %xmm4, %xmm0
-    mulsd .l511_4(%rip), %xmm3
+    mulsd .l528_4(%rip), %xmm3
     xorpd %xmm5, %xmm5
     addsd %xmm3, %xmm5
     addsd %xmm0, %xmm5
     movapd %xmm2, %xmm0
     addsd %xmm5, %xmm0
-    movsd .l511_5(%rip), %xmm4
+    movsd .l528_5(%rip), %xmm4
     mulsd %xmm0, %xmm4
-    addsd .l511_6(%rip), %xmm4
+    addsd .l528_6(%rip), %xmm4
     subsd %xmm0, %xmm2
     mulsd %xmm0, %xmm4
-    addsd .l511_7(%rip), %xmm4
+    addsd .l528_7(%rip), %xmm4
     addsd %xmm5, %xmm2
     mulsd %xmm0, %xmm4
-    addsd .l511_8(%rip), %xmm4
+    addsd .l528_8(%rip), %xmm4
     movapd %xmm0, %xmm3
     mulsd %xmm0, %xmm4
-    addsd .l511_9(%rip), %xmm4
+    addsd .l528_9(%rip), %xmm4
     mulsd %xmm0, %xmm3
     mulsd %xmm0, %xmm4
     addsd %xmm1, %xmm4
@@ -21045,7 +21329,7 @@ __lasm_expm1:
     shrl $5, %eax
     movapd %xmm2, %xmm4
     mulsd %xmm1, %xmm4
-    movsd .l511_10(%rip), %xmm5
+    movsd .l528_10(%rip), %xmm5
     movapd %xmm1, %xmm7
     mulsd %xmm5, %xmm7
     mulsd %xmm2, %xmm5
@@ -21082,7 +21366,7 @@ __lasm_expm1:
     shlq $52, %rax
     movq %rax, %xmm0
     mulsd %xmm0, %xmm5
-    movsd .l511_11(%rip), %xmm3
+    movsd .l528_11(%rip), %xmm3
     movapd %xmm5, %xmm1
     addsd %xmm3, %xmm1
     movapd %xmm1, %xmm4
@@ -21101,123 +21385,123 @@ __lasm_expm1:
     retq
     .section .rodata
     .balign 8
-.l511_0:
+.l528_0:
     .quad 0x40471547652b82fe
-.l511_1:
+.l528_1:
     .quad 0x3fe0000000000000
-.l511_2:
+.l528_2:
     .quad 0xbf962e42fee00000
-.l511_3:
+.l528_3:
     .quad 0xbd9a39ef35600000
-.l511_4:
+.l528_4:
     .quad 0xbb993c7673007e5f
-.l511_5:
+.l528_5:
     .quad 0x3f2a01a01a01a01a
-.l511_6:
+.l528_6:
     .quad 0x3f56c16c16c16c17
-.l511_7:
+.l528_7:
     .quad 0x3f81111111111111
-.l511_8:
+.l528_8:
     .quad 0x3fa5555555555555
-.l511_9:
+.l528_9:
     .quad 0x3fc5555555555555
-.l511_10:
+.l528_10:
     .quad 0x41a0000002000000
-.l511_11:
+.l528_11:
     .quad 0xbff0000000000000
     .balign 4
 
 expm1:
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm0
-    je .l512_0
-    movapd .l512_1(%rip), %xmm1
+    je .l529_0
+    movapd .l529_1(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l512_2(%rip), %xmm2
+    movsd .l529_2(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l512_3
-.l512_0:
+    jbe .l529_3
+.l529_0:
     retq
-.l512_3:
-    ucomisd .l512_4(%rip), %xmm0
-    jbe .l512_5
+.l529_3:
+    ucomisd .l529_4(%rip), %xmm0
+    jbe .l529_5
     xorpd %xmm1, %xmm1
     jmp __lasm_exp
-.l512_5:
-    movsd .l512_6(%rip), %xmm2
+.l529_5:
+    movsd .l529_6(%rip), %xmm2
     ucomisd %xmm0, %xmm2
-    jbe .l512_7
-    movsd .l512_8(%rip), %xmm0
+    jbe .l529_7
+    movsd .l529_8(%rip), %xmm0
     retq
-.l512_7:
-    movsd .l512_9(%rip), %xmm2
+.l529_7:
+    movsd .l529_9(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l512_10
+    jbe .l529_10
     movapd %xmm0, %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l512_11(%rip), %xmm3
+    movsd .l529_11(%rip), %xmm3
     mulsd %xmm1, %xmm3
     movapd %xmm3, %xmm2
     addsd %xmm0, %xmm2
     mulsd %xmm0, %xmm1
-    movsd .l512_12(%rip), %xmm4
+    movsd .l529_12(%rip), %xmm4
     mulsd %xmm0, %xmm4
-    addsd .l512_13(%rip), %xmm4
+    addsd .l529_13(%rip), %xmm4
     mulsd %xmm0, %xmm4
-    addsd .l512_14(%rip), %xmm4
+    addsd .l529_14(%rip), %xmm4
     mulsd %xmm0, %xmm4
-    addsd .l512_15(%rip), %xmm4
+    addsd .l529_15(%rip), %xmm4
     mulsd %xmm0, %xmm4
     subsd %xmm2, %xmm0
     addsd %xmm3, %xmm0
-    addsd .l512_16(%rip), %xmm4
+    addsd .l529_16(%rip), %xmm4
     mulsd %xmm1, %xmm4
     addsd %xmm0, %xmm4
     addsd %xmm2, %xmm4
     movapd %xmm4, %xmm0
     retq
-.l512_10:
+.l529_10:
     pushq %rax
     callq __lasm_expm1
     addq $8, %rsp
     retq
     .section .rodata
     .balign 16
-.l512_1:
+.l529_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l512_2:
+.l529_2:
     .quad 0x3c90000000000000
-.l512_4:
+.l529_4:
     .quad 0x4086280000000000
-.l512_6:
+.l529_6:
     .quad 0xc044000000000000
-.l512_8:
+.l529_8:
     .quad 0xbff0000000000000
-.l512_9:
+.l529_9:
     .quad 0x3f761e4f765fd8ae
-.l512_11:
+.l529_11:
     .quad 0x3fe0000000000000
-.l512_12:
+.l529_12:
     .quad 0x3f2a01a01a01a01a
-.l512_13:
+.l529_13:
     .quad 0x3f56c16c16c16c17
-.l512_14:
+.l529_14:
     .quad 0x3f81111111111111
-.l512_15:
+.l529_15:
     .quad 0x3fa5555555555555
-.l512_16:
+.l529_16:
     .quad 0x3fc5555555555555
     .balign 4
 
 __lasm_log:
-    movsd .l513_0(%rip), %xmm3
+    movsd .l530_0(%rip), %xmm3
     ucomisd %xmm0, %xmm3
-    movsd .l513_1(%rip), %xmm2
+    movsd .l530_1(%rip), %xmm2
     movapd %xmm0, %xmm4
-    jbe .l513_2
+    jbe .l530_2
     mulsd %xmm2, %xmm4
-.l513_2:
+.l530_2:
     movq %xmm4, %rdx
     movabsq $-4604508406521266176, %rax
     addq %rdx, %rax
@@ -21225,9 +21509,9 @@ __lasm_log:
     sarq $52, %rsi
     leal -54(%rsi), %ecx
     ucomisd %xmm0, %xmm3
-    jbe .l513_3
+    jbe .l530_3
     mulsd %xmm2, %xmm1
-.l513_3:
+.l530_3:
     cmovbel %esi, %ecx
     movabsq $-4503599627370496, %rdi
     andq %rdi, %rax
@@ -21235,14 +21519,14 @@ __lasm_log:
     movq %rdx, %xmm2
     xorpd %xmm4, %xmm4
     cmpl $1001, %esi
-    jge .l513_4
+    jge .l530_4
     movabsq $4607182418800017408, %rsi
     subq %rax, %rsi
     movq %rsi, %xmm0
     mulsd %xmm0, %xmm1
     movapd %xmm1, %xmm4
-.l513_4:
-    movsd .l513_5(%rip), %xmm0
+.l530_4:
+    movsd .l530_5(%rip), %xmm0
     mulsd %xmm2, %xmm0
     cvttsd2si %xmm0, %eax
     cltq
@@ -21254,7 +21538,7 @@ __lasm_log:
     mulsd %xmm1, %xmm2
     mulsd %xmm1, %xmm4
     mulsd %xmm0, %xmm1
-    addsd .l513_6(%rip), %xmm1
+    addsd .l530_6(%rip), %xmm1
     movapd %xmm2, %xmm0
     addsd %xmm1, %xmm0
     movapd %xmm0, %xmm3
@@ -21268,38 +21552,38 @@ __lasm_log:
     addsd %xmm4, %xmm3
     subsd %xmm3, %xmm0
     addsd %xmm4, %xmm0
-    movsd .l513_7(%rip), %xmm1
+    movsd .l530_7(%rip), %xmm1
     mulsd %xmm3, %xmm1
     movapd %xmm1, %xmm4
     subsd %xmm3, %xmm4
     movapd %xmm3, %xmm2
     movapd %xmm3, %xmm5
-    movsd .l513_8(%rip), %xmm6
+    movsd .l530_8(%rip), %xmm6
     mulsd %xmm3, %xmm6
-    addsd .l513_9(%rip), %xmm6
+    addsd .l530_9(%rip), %xmm6
     mulsd %xmm3, %xmm6
-    movsd .l513_10(%rip), %xmm7
+    movsd .l530_10(%rip), %xmm7
     subsd %xmm6, %xmm7
     mulsd %xmm3, %xmm7
-    movsd .l513_11(%rip), %xmm6
+    movsd .l530_11(%rip), %xmm6
     subsd %xmm7, %xmm6
     mulsd %xmm3, %xmm6
-    movsd .l513_12(%rip), %xmm7
+    movsd .l530_12(%rip), %xmm7
     subsd %xmm6, %xmm7
     mulsd %xmm3, %xmm7
-    movsd .l513_13(%rip), %xmm9
+    movsd .l530_13(%rip), %xmm9
     subsd %xmm7, %xmm9
     xorps %xmm6, %xmm6
     cvtsi2sd %ecx, %xmm6
     mulsd %xmm3, %xmm9
-    movsd .l513_14(%rip), %xmm10
+    movsd .l530_14(%rip), %xmm10
     mulsd %xmm6, %xmm10
     movsd __lasm_log_table-4312(%rax,%rax,2), %xmm7
     movapd %xmm10, %xmm8
     addsd %xmm7, %xmm8
     movapd %xmm8, %xmm11
     addsd %xmm3, %xmm11
-    mulsd .l513_15(%rip), %xmm6
+    mulsd .l530_15(%rip), %xmm6
     addsd __lasm_log_table-4304(%rax,%rax,2), %xmm6
     movapd %xmm3, %xmm12
     addsd %xmm0, %xmm6
@@ -21317,7 +21601,7 @@ __lasm_log:
     mulsd %xmm2, %xmm2
     addsd %xmm3, %xmm2
     mulsd %xmm13, %xmm5
-    movsd .l513_16(%rip), %xmm3
+    movsd .l530_16(%rip), %xmm3
     subsd %xmm9, %xmm3
     mulsd %xmm5, %xmm3
     movapd %xmm8, %xmm1
@@ -21328,7 +21612,7 @@ __lasm_log:
     subsd %xmm1, %xmm7
     addsd %xmm10, %xmm7
     movapd %xmm11, %xmm1
-    movsd .l513_17(%rip), %xmm5
+    movsd .l530_17(%rip), %xmm5
     mulsd %xmm5, %xmm13
     movapd %xmm11, %xmm4
     addsd %xmm13, %xmm4
@@ -21365,35 +21649,35 @@ __lasm_log:
     retq
     .section .rodata
     .balign 8
-.l513_0:
+.l530_0:
     .quad 0x0010000000000000
-.l513_1:
+.l530_1:
     .quad 0x4350000000000000
-.l513_5:
+.l530_5:
     .quad 0x4070000000000000
-.l513_6:
+.l530_6:
     .quad 0xbff0000000000000
-.l513_7:
+.l530_7:
     .quad 0x41a0000002000000
-.l513_8:
+.l530_8:
     .quad 0xbfbc71c71c71c71c
-.l513_9:
+.l530_9:
     .quad 0x3fc0000000000000
-.l513_10:
+.l530_10:
     .quad 0x3fc2492492492492
-.l513_11:
+.l530_11:
     .quad 0x3fc5555555555555
-.l513_12:
+.l530_12:
     .quad 0x3fc999999999999a
-.l513_13:
+.l530_13:
     .quad 0x3fd0000000000000
-.l513_14:
+.l530_14:
     .quad 0x3fe62e42fefa2000
-.l513_15:
+.l530_15:
     .quad 0x3d69ef35793c7673
-.l513_16:
+.l530_16:
     .quad 0x3fd5555555555555
-.l513_17:
+.l530_17:
     .quad 0xbfe0000000000000
     .balign 4
 
@@ -21414,35 +21698,35 @@ log:
     cmpq %rcx, %rax
     setb %al
     orb %dl, %al
-    je .l514_0
+    je .l531_0
     pushq %rax
     xorps %xmm1, %xmm1
     callq __lasm_log
     movapd %xmm0, %xmm1
     addq $8, %rsp
-    jmp .l514_1
-.l514_0:
+    jmp .l531_1
+.l531_0:
     xorpd %xmm1, %xmm1
     movdqa %xmm0, %xmm2
     cmpltsd %xmm1, %xmm2
-    movsd .l514_2(%rip), %xmm3
+    movsd .l531_2(%rip), %xmm3
     andpd %xmm2, %xmm3
     andnpd %xmm0, %xmm2
     orpd %xmm3, %xmm2
     cmpeqsd %xmm1, %xmm0
     movapd %xmm0, %xmm3
     andnpd %xmm2, %xmm3
-    movsd .l514_3(%rip), %xmm1
+    movsd .l531_3(%rip), %xmm1
     andpd %xmm0, %xmm1
     orpd %xmm3, %xmm1
-.l514_1:
+.l531_1:
     movapd %xmm1, %xmm0
     retq
     .section .rodata
     .balign 8
-.l514_2:
+.l531_2:
     .quad 0x7ff8000000000000
-.l514_3:
+.l531_3:
     .quad 0xfff0000000000000
     .balign 4
 
@@ -21464,71 +21748,71 @@ log2:
     cmpq %rcx, %rax
     setb %al
     orb %dl, %al
-    je .l515_0
+    je .l532_0
     pushq %rax
     xorpd %xmm1, %xmm1
     movapd %xmm2, %xmm0
     callq __lasm_log
     movapd %xmm0, %xmm2
     movapd %xmm1, %xmm0
-    movsd .l515_1(%rip), %xmm3
+    movsd .l532_1(%rip), %xmm3
     movapd %xmm2, %xmm1
     mulsd %xmm3, %xmm1
-    movsd .l515_2(%rip), %xmm4
+    movsd .l532_2(%rip), %xmm4
     mulsd %xmm2, %xmm4
     movapd %xmm4, %xmm5
     subsd %xmm2, %xmm5
     subsd %xmm5, %xmm4
     movapd %xmm2, %xmm5
     subsd %xmm4, %xmm5
-    movsd .l515_3(%rip), %xmm6
+    movsd .l532_3(%rip), %xmm6
     movapd %xmm4, %xmm7
     mulsd %xmm6, %xmm7
     subsd %xmm1, %xmm7
-    movsd .l515_4(%rip), %xmm8
+    movsd .l532_4(%rip), %xmm8
     mulsd %xmm8, %xmm4
     subsd %xmm4, %xmm7
     mulsd %xmm5, %xmm6
     addsd %xmm7, %xmm6
     mulsd %xmm8, %xmm5
     subsd %xmm5, %xmm6
-    mulsd .l515_5(%rip), %xmm2
+    mulsd .l532_5(%rip), %xmm2
     mulsd %xmm3, %xmm0
     addsd %xmm2, %xmm0
     addsd %xmm6, %xmm0
     addsd %xmm1, %xmm0
     addq $8, %rsp
     retq
-.l515_0:
+.l532_0:
     pxor %xmm0, %xmm0
     movdqa %xmm2, %xmm1
     cmpltsd %xmm0, %xmm1
-    movsd .l515_6(%rip), %xmm3
+    movsd .l532_6(%rip), %xmm3
     andpd %xmm1, %xmm3
     andnpd %xmm2, %xmm1
     orpd %xmm3, %xmm1
     cmpeqsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     andnpd %xmm1, %xmm3
-    movsd .l515_7(%rip), %xmm0
+    movsd .l532_7(%rip), %xmm0
     andpd %xmm2, %xmm0
     orpd %xmm3, %xmm0
     retq
     .section .rodata
-.l515_1:
+.l532_1:
     .quad 0x3ff71547652b82fe
-.l515_2:
+.l532_2:
     .quad 0x41a0000002000000
-.l515_3:
+.l532_3:
     .quad 0x3ff7154768000000
-.l515_4:
+.l532_4:
     .quad 0x3e46a3e810000000
-.l515_5:
+.l532_5:
     .quad 0x3c7777d0ffda0d24
     .balign 8
-.l515_6:
+.l532_6:
     .quad 0x7ff8000000000000
-.l515_7:
+.l532_7:
     .quad 0xfff0000000000000
     .balign 4
 
@@ -21550,90 +21834,90 @@ log10:
     cmpq %rcx, %rax
     setb %al
     orb %dl, %al
-    je .l516_0
+    je .l533_0
     pushq %rax
     xorpd %xmm1, %xmm1
     movapd %xmm2, %xmm0
     callq __lasm_log
     movapd %xmm0, %xmm2
     movapd %xmm1, %xmm0
-    movsd .l516_1(%rip), %xmm3
+    movsd .l533_1(%rip), %xmm3
     movapd %xmm2, %xmm1
     mulsd %xmm3, %xmm1
-    movsd .l516_2(%rip), %xmm4
+    movsd .l533_2(%rip), %xmm4
     mulsd %xmm2, %xmm4
     movapd %xmm4, %xmm5
     subsd %xmm2, %xmm5
     subsd %xmm5, %xmm4
     movapd %xmm2, %xmm5
     subsd %xmm4, %xmm5
-    movsd .l516_3(%rip), %xmm6
+    movsd .l533_3(%rip), %xmm6
     movapd %xmm4, %xmm7
     mulsd %xmm6, %xmm7
     subsd %xmm1, %xmm7
-    movsd .l516_4(%rip), %xmm8
+    movsd .l533_4(%rip), %xmm8
     mulsd %xmm8, %xmm4
     subsd %xmm4, %xmm7
     mulsd %xmm5, %xmm6
     addsd %xmm7, %xmm6
     mulsd %xmm8, %xmm5
     subsd %xmm5, %xmm6
-    mulsd .l516_5(%rip), %xmm2
+    mulsd .l533_5(%rip), %xmm2
     mulsd %xmm3, %xmm0
     addsd %xmm2, %xmm0
     addsd %xmm6, %xmm0
     addsd %xmm1, %xmm0
     addq $8, %rsp
     retq
-.l516_0:
+.l533_0:
     pxor %xmm0, %xmm0
     movdqa %xmm2, %xmm1
     cmpltsd %xmm0, %xmm1
-    movsd .l516_6(%rip), %xmm3
+    movsd .l533_6(%rip), %xmm3
     andpd %xmm1, %xmm3
     andnpd %xmm2, %xmm1
     orpd %xmm3, %xmm1
     cmpeqsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     andnpd %xmm1, %xmm3
-    movsd .l516_7(%rip), %xmm0
+    movsd .l533_7(%rip), %xmm0
     andpd %xmm2, %xmm0
     orpd %xmm3, %xmm0
     retq
     .section .rodata
-.l516_1:
+.l533_1:
     .quad 0x3fdbcb7b1526e50e
-.l516_2:
+.l533_2:
     .quad 0x41a0000002000000
-.l516_3:
+.l533_3:
     .quad 0x3fdbcb7b18000000
-.l516_4:
+.l533_4:
     .quad 0x3e26c8d790000000
-.l516_5:
+.l533_5:
     .quad 0x3c695355baaafad3
     .balign 8
-.l516_6:
+.l533_6:
     .quad 0x7ff8000000000000
-.l516_7:
+.l533_7:
     .quad 0xfff0000000000000
     .balign 4
 
 log1p:
-    ucomisd .l517_0(%rip), %xmm0
-    je .l517_1
-    movapd .l517_2(%rip), %xmm1
+    ucomisd .l534_0(%rip), %xmm0
+    je .l534_1
+    movapd .l534_2(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l517_3(%rip), %xmm2
+    movsd .l534_3(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    ja .l517_1
-    movsd .l517_4(%rip), %xmm1
+    ja .l534_1
+    movsd .l534_4(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jae .l517_5
+    jae .l534_5
     pushq %rax
-    movsd .l517_6(%rip), %xmm3
+    movsd .l534_6(%rip), %xmm3
     movapd %xmm0, %xmm2
     addsd %xmm3, %xmm2
-    movsd .l517_4(%rip), %xmm1
+    movsd .l534_4(%rip), %xmm1
     addsd %xmm2, %xmm1
     subsd %xmm1, %xmm0
     subsd %xmm2, %xmm1
@@ -21642,28 +21926,28 @@ log1p:
     movapd %xmm2, %xmm0
     callq __lasm_log
     addq $8, %rsp
-.l517_1:
+.l534_1:
     retq
-.l517_5:
-    cmpeqsd .l517_4(%rip), %xmm0
+.l534_5:
+    cmpeqsd .l534_4(%rip), %xmm0
     movq %xmm0, %rax
     andl $1, %eax
-    movsd .l517_7(,%rax,8), %xmm0
+    movsd .l534_7(,%rax,8), %xmm0
     retq
     .section .rodata
     .balign 8
-.l517_0:
+.l534_0:
     .quad 0x7ff0000000000000
     .balign 16
-.l517_2:
+.l534_2:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
-.l517_3:
+.l534_3:
     .quad 0x3c90000000000000
-.l517_4:
+.l534_4:
     .quad 0xbff0000000000000
-.l517_6:
+.l534_6:
     .quad 0x3ff0000000000000
-.l517_7:
+.l534_7:
     .quad 0x7ff8000000000000, 0xfff0000000000000
     .balign 4
 
@@ -21671,111 +21955,111 @@ pow:
     pushq %rbx
     subq $32, %rsp
     movapd %xmm1, %xmm5
-    movsd .l518_0(%rip), %xmm1
+    movsd .l535_0(%rip), %xmm1
     ucomisd %xmm1, %xmm0
-    jne .l518_1
-    jnp .l518_2
-.l518_1:
+    jne .l535_1
+    jnp .l535_2
+.l535_1:
     movapd %xmm0, %xmm4
     xorpd %xmm0, %xmm0
     ucomisd %xmm0, %xmm5
-    jne .l518_3
-    jnp .l518_2
-.l518_3:
+    jne .l535_3
+    jnp .l535_2
+.l535_3:
     ucomisd %xmm5, %xmm4
-    jp .l518_4
-    movapd .l518_5(%rip), %xmm2
+    jp .l535_4
+    movapd .l535_5(%rip), %xmm2
     movapd %xmm4, %xmm0
     andpd %xmm2, %xmm0
     andpd %xmm5, %xmm2
     xorps %xmm1, %xmm1
     roundsd $11, %xmm5, %xmm1
     cmpeqpd %xmm5, %xmm1
-    movsd .l518_6(%rip), %xmm3
+    movsd .l535_6(%rip), %xmm3
     xorl %ebx, %ebx
     ucomisd %xmm2, %xmm3
     cmplepd %xmm2, %xmm3
     orpd %xmm1, %xmm3
     movd %xmm3, %eax
-    jbe .l518_7
+    jbe .l535_7
     testb $1, %al
-    je .l518_7
+    je .l535_7
     cvttsd2si %xmm5, %rbx
     andb $1, %bl
-.l518_7:
-    ucomisd .l518_8(%rip), %xmm2
-    jb .l518_9
-    movsd .l518_0(%rip), %xmm1
+.l535_7:
+    ucomisd .l535_8(%rip), %xmm2
+    jb .l535_9
+    movsd .l535_0(%rip), %xmm1
     ucomisd %xmm1, %xmm0
-    jne .l518_10
-    jnp .l518_2
-.l518_10:
+    jne .l535_10
+    jnp .l535_2
+.l535_10:
     xorpd %xmm1, %xmm1
     xorpd %xmm2, %xmm2
     cmpnltpd %xmm5, %xmm2
-    movsd .l518_0(%rip), %xmm3
+    movsd .l535_0(%rip), %xmm3
     cmpltpd %xmm0, %xmm3
     xorpd %xmm2, %xmm3
     movd %xmm3, %eax
     testb $1, %al
-    je .l518_2
-    movsd .l518_8(%rip), %xmm1
-    jmp .l518_2
-.l518_9:
+    je .l535_2
+    movsd .l535_8(%rip), %xmm1
+    jmp .l535_2
+.l535_9:
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm4
-    jne .l518_11
-    jnp .l518_12
-.l518_11:
-    ucomisd .l518_8(%rip), %xmm0
-    jae .l518_12
+    jne .l535_11
+    jnp .l535_12
+.l535_11:
+    ucomisd .l535_8(%rip), %xmm0
+    jae .l535_12
     ucomisd %xmm4, %xmm1
     seta %cl
     xorb $1, %al
     testb %al, %cl
-    jne .l518_13
-    movsd .l518_0(%rip), %xmm1
+    jne .l535_13
+    movsd .l535_0(%rip), %xmm1
     ucomisd %xmm1, %xmm0
-    jne .l518_14
-    jnp .l518_15
-.l518_14:
+    jne .l535_14
+    jnp .l535_15
+.l535_14:
     xorpd %xmm1, %xmm1
-    ucomisd .l518_16(%rip), %xmm2
-    jbe .l518_17
+    ucomisd .l535_16(%rip), %xmm2
+    jbe .l535_17
     xorpd %xmm2, %xmm2
     cmpnltpd %xmm5, %xmm2
-    movsd .l518_0(%rip), %xmm3
+    movsd .l535_0(%rip), %xmm3
     cmpltpd %xmm0, %xmm3
     xorpd %xmm2, %xmm3
     movd %xmm3, %eax
     testb $1, %al
-    je .l518_15
-    movsd .l518_8(%rip), %xmm1
-    jmp .l518_15
-.l518_12:
+    je .l535_15
+    movsd .l535_8(%rip), %xmm1
+    jmp .l535_15
+.l535_12:
     cmpnltpd %xmm1, %xmm5
     movapd %xmm4, %xmm0
     cmpeqpd %xmm1, %xmm0
     xorpd %xmm5, %xmm0
     movd %xmm0, %eax
     testb $1, %al
-    je .l518_18
-    movsd .l518_8(%rip), %xmm1
-.l518_18:
+    je .l535_18
+    movsd .l535_8(%rip), %xmm1
+.l535_18:
     testb %bl, %bl
-    je .l518_2
-    andpd .l518_5(%rip), %xmm1
-    andpd .l518_19(%rip), %xmm4
+    je .l535_2
+    andpd .l535_5(%rip), %xmm1
+    andpd .l535_19(%rip), %xmm4
     orpd %xmm4, %xmm1
-    jmp .l518_2
-.l518_13:
-    movsd .l518_20(%rip), %xmm1
-    jmp .l518_2
-.l518_17:
+    jmp .l535_2
+.l535_13:
+    movsd .l535_20(%rip), %xmm1
+    jmp .l535_2
+.l535_17:
     movapd %xmm4, 16(%rsp)
     movapd %xmm5, (%rsp)
     callq __lasm_log
-    movsd .l518_21(%rip), %xmm2
+    movsd .l535_21(%rip), %xmm2
     movapd %xmm0, %xmm3
     mulsd %xmm2, %xmm3
     movapd %xmm3, %xmm5
@@ -21812,48 +22096,48 @@ pow:
     callq __lasm_exp
     movapd 16(%rsp), %xmm4
     movapd %xmm0, %xmm1
-.l518_15:
+.l535_15:
     testb %bl, %bl
-    jne .l518_22
+    jne .l535_22
     movapd %xmm1, %xmm0
-    jmp .l518_23
-.l518_22:
-    movapd .l518_19(%rip), %xmm0
+    jmp .l535_23
+.l535_22:
+    movapd .l535_19(%rip), %xmm0
     xorpd %xmm1, %xmm0
-.l518_23:
+.l535_23:
     xorpd %xmm2, %xmm2
     cmpltsd %xmm2, %xmm4
     andpd %xmm4, %xmm0
     andnpd %xmm1, %xmm4
     orpd %xmm0, %xmm4
-.l518_24:
+.l535_24:
     movapd %xmm4, %xmm1
-.l518_2:
+.l535_2:
     movapd %xmm1, %xmm0
     addq $32, %rsp
     popq %rbx
     retq
-.l518_4:
+.l535_4:
     addsd %xmm5, %xmm4
-    jmp .l518_24
+    jmp .l535_24
     .section .rodata
     .balign 8
-.l518_0:
+.l535_0:
     .quad 0x3ff0000000000000
     .balign 16
-.l518_5:
+.l535_5:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
-.l518_6:
+.l535_6:
     .quad 0x4340000000000000
-.l518_8:
+.l535_8:
     .quad 0x7ff0000000000000
-.l518_16:
+.l535_16:
     .quad 0x4400000000000000
-.l518_19:
+.l535_19:
     .quad 0x8000000000000000, 0x8000000000000000
-.l518_20:
+.l535_20:
     .quad 0x7ff8000000000000
-.l518_21:
+.l535_21:
     .quad 0x41a0000002000000
     .balign 4
 
@@ -21861,39 +22145,39 @@ cbrt:
     movapd %xmm0, %xmm2
     xorpd %xmm0, %xmm0
     ucomisd %xmm0, %xmm2
-    jne .l519_0
-    jnp .l519_1
-.l519_0:
-    movapd .l519_2(%rip), %xmm0
+    jne .l536_0
+    jnp .l536_1
+.l536_0:
+    movapd .l536_2(%rip), %xmm0
     andpd %xmm2, %xmm0
-    movsd .l519_3(%rip), %xmm1
+    movsd .l536_3(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l519_1
+    jbe .l536_1
     subq $24, %rsp
     xorpd %xmm1, %xmm1
     movapd %xmm2, (%rsp)
     callq __lasm_log
-    movsd .l519_4(%rip), %xmm3
+    movsd .l536_4(%rip), %xmm3
     movapd %xmm0, %xmm2
     mulsd %xmm3, %xmm2
-    movsd .l519_5(%rip), %xmm4
+    movsd .l536_5(%rip), %xmm4
     mulsd %xmm0, %xmm4
     movapd %xmm4, %xmm5
     subsd %xmm0, %xmm5
     subsd %xmm5, %xmm4
     movapd %xmm0, %xmm5
     subsd %xmm4, %xmm5
-    movsd .l519_6(%rip), %xmm6
+    movsd .l536_6(%rip), %xmm6
     movapd %xmm4, %xmm7
     mulsd %xmm6, %xmm7
     subsd %xmm2, %xmm7
-    movsd .l519_7(%rip), %xmm8
+    movsd .l536_7(%rip), %xmm8
     mulsd %xmm8, %xmm4
     subsd %xmm4, %xmm7
     mulsd %xmm5, %xmm6
     addsd %xmm7, %xmm6
     mulsd %xmm8, %xmm5
-    mulsd .l519_8(%rip), %xmm0
+    mulsd .l536_8(%rip), %xmm0
     subsd %xmm5, %xmm6
     mulsd %xmm3, %xmm1
     addsd %xmm0, %xmm1
@@ -21903,47 +22187,47 @@ cbrt:
     subsd %xmm0, %xmm2
     addsd %xmm2, %xmm1
     callq __lasm_exp
-    andpd .l519_2(%rip), %xmm0
+    andpd .l536_2(%rip), %xmm0
     movapd (%rsp), %xmm1
-    andpd .l519_9(%rip), %xmm1
+    andpd .l536_9(%rip), %xmm1
     orpd %xmm1, %xmm0
     addq $24, %rsp
     retq
-.l519_1:
+.l536_1:
     movapd %xmm2, %xmm0
     retq
     .section .rodata
     .balign 16
-.l519_2:
+.l536_2:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l519_3:
+.l536_3:
     .quad 0x7ff0000000000000
-.l519_4:
+.l536_4:
     .quad 0x3fd5555555555555
-.l519_5:
+.l536_5:
     .quad 0x41a0000002000000
-.l519_6:
+.l536_6:
     .quad 0x3fd5555558000000
-.l519_7:
+.l536_7:
     .quad 0x3e25555558000000
-.l519_8:
+.l536_8:
     .quad 0x3c75555555555555
-.l519_9:
+.l536_9:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 __lasm_half_exp:
-    movsd .l520_0(%rip), %xmm2
+    movsd .l537_0(%rip), %xmm2
     mulsd %xmm0, %xmm2
-    movsd .l520_1(%rip), %xmm1
+    movsd .l537_1(%rip), %xmm1
     addsd %xmm1, %xmm2
     roundsd $9, %xmm2, %xmm2
     cvttsd2si %xmm2, %edi
-    movsd .l520_2(%rip), %xmm3
+    movsd .l537_2(%rip), %xmm3
     mulsd %xmm2, %xmm3
     addsd %xmm3, %xmm0
-    movsd .l520_3(%rip), %xmm3
+    movsd .l537_3(%rip), %xmm3
     mulsd %xmm2, %xmm3
     movapd %xmm3, %xmm5
     addsd %xmm0, %xmm5
@@ -21953,7 +22237,7 @@ __lasm_half_exp:
     subsd %xmm4, %xmm6
     subsd %xmm6, %xmm0
     subsd %xmm4, %xmm3
-    mulsd .l520_4(%rip), %xmm2
+    mulsd .l537_4(%rip), %xmm2
     addsd %xmm3, %xmm0
     xorpd %xmm3, %xmm3
     addsd %xmm2, %xmm3
@@ -21962,17 +22246,17 @@ __lasm_half_exp:
     addsd %xmm0, %xmm4
     subsd %xmm4, %xmm5
     addsd %xmm5, %xmm0
-    movsd .l520_5(%rip), %xmm2
+    movsd .l537_5(%rip), %xmm2
     mulsd %xmm4, %xmm2
-    addsd .l520_6(%rip), %xmm2
+    addsd .l537_6(%rip), %xmm2
     movapd %xmm4, %xmm3
     mulsd %xmm4, %xmm2
-    addsd .l520_7(%rip), %xmm2
+    addsd .l537_7(%rip), %xmm2
     mulsd %xmm4, %xmm3
     mulsd %xmm4, %xmm2
-    addsd .l520_8(%rip), %xmm2
+    addsd .l537_8(%rip), %xmm2
     mulsd %xmm4, %xmm2
-    addsd .l520_9(%rip), %xmm2
+    addsd .l537_9(%rip), %xmm2
     mulsd %xmm4, %xmm2
     addsd %xmm1, %xmm2
     mulsd %xmm3, %xmm2
@@ -21989,7 +22273,7 @@ __lasm_half_exp:
     sarl $5, %edi
     movapd %xmm2, %xmm4
     mulsd %xmm1, %xmm4
-    movsd .l520_10(%rip), %xmm6
+    movsd .l537_10(%rip), %xmm6
     movapd %xmm1, %xmm7
     mulsd %xmm6, %xmm7
     mulsd %xmm2, %xmm6
@@ -22027,80 +22311,80 @@ __lasm_half_exp:
     jmp scalbn
     .section .rodata
     .balign 8
-.l520_0:
+.l537_0:
     .quad 0x40471547652b82fe
-.l520_1:
+.l537_1:
     .quad 0x3fe0000000000000
-.l520_2:
+.l537_2:
     .quad 0xbf962e42fee00000
-.l520_3:
+.l537_3:
     .quad 0xbd9a39ef35600000
-.l520_4:
+.l537_4:
     .quad 0xbb993c7673007e5f
-.l520_5:
+.l537_5:
     .quad 0x3f2a01a01a01a01a
-.l520_6:
+.l537_6:
     .quad 0x3f56c16c16c16c17
-.l520_7:
+.l537_7:
     .quad 0x3f81111111111111
-.l520_8:
+.l537_8:
     .quad 0x3fa5555555555555
-.l520_9:
+.l537_9:
     .quad 0x3fc5555555555555
-.l520_10:
+.l537_10:
     .quad 0x41a0000002000000
     .balign 4
 
 sinh:
     subq $24, %rsp
     movapd %xmm0, %xmm3
-    movapd .l521_0(%rip), %xmm1
+    movapd .l538_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l521_1(%rip), %xmm0
+    movsd .l538_1(%rip), %xmm0
     ucomisd %xmm1, %xmm0
-    jbe .l521_2
-    movsd .l521_3(%rip), %xmm2
+    jbe .l538_2
+    movsd .l538_3(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    ja .l521_2
-    movsd .l521_4(%rip), %xmm2
+    ja .l538_2
+    movsd .l538_4(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l521_5
+    jbe .l538_5
     movapd %xmm3, %xmm0
     mulsd %xmm3, %xmm0
-    movsd .l521_6(%rip), %xmm1
+    movsd .l538_6(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    addsd .l521_7(%rip), %xmm1
+    addsd .l538_7(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    addsd .l521_8(%rip), %xmm1
+    addsd .l538_8(%rip), %xmm1
     mulsd %xmm0, %xmm1
     mulsd %xmm3, %xmm0
-    addsd .l521_9(%rip), %xmm1
+    addsd .l538_9(%rip), %xmm1
     mulsd %xmm0, %xmm1
     addsd %xmm1, %xmm3
-.l521_2:
+.l538_2:
     movapd %xmm3, %xmm0
-.l521_10:
+.l538_10:
     addq $24, %rsp
     retq
-.l521_5:
-    ucomisd .l521_11(%rip), %xmm1
-    jbe .l521_12
-    ucomisd .l521_13(%rip), %xmm1
-    ja .l521_14
+.l538_5:
+    ucomisd .l538_11(%rip), %xmm1
+    jbe .l538_12
+    ucomisd .l538_13(%rip), %xmm1
+    ja .l538_14
     movapd %xmm1, %xmm0
     movapd %xmm3, (%rsp)
     callq __lasm_half_exp
     movapd (%rsp), %xmm3
-.l521_14:
-    andpd .l521_15(%rip), %xmm3
-    andpd .l521_0(%rip), %xmm0
+.l538_14:
+    andpd .l538_15(%rip), %xmm3
+    andpd .l538_0(%rip), %xmm0
     orpd %xmm3, %xmm0
-    jmp .l521_10
-.l521_12:
+    jmp .l538_10
+.l538_12:
     movapd %xmm1, %xmm0
     movapd %xmm3, (%rsp)
     callq __lasm_expm1
-    movsd .l521_16(%rip), %xmm2
+    movsd .l538_16(%rip), %xmm2
     movapd %xmm0, %xmm3
     addsd %xmm2, %xmm3
     movapd %xmm3, %xmm4
@@ -22122,7 +22406,7 @@ sinh:
     divsd %xmm4, %xmm2
     movapd %xmm4, %xmm5
     mulsd %xmm2, %xmm5
-    movsd .l521_17(%rip), %xmm6
+    movsd .l538_17(%rip), %xmm6
     movapd %xmm2, %xmm7
     mulsd %xmm6, %xmm7
     mulsd %xmm4, %xmm6
@@ -22168,71 +22452,71 @@ sinh:
     addsd %xmm1, %xmm2
     addsd %xmm2, %xmm0
     addsd %xmm4, %xmm0
-    mulsd .l521_18(%rip), %xmm0
-    andpd .l521_0(%rip), %xmm0
+    mulsd .l538_18(%rip), %xmm0
+    andpd .l538_0(%rip), %xmm0
     movapd (%rsp), %xmm1
-    andpd .l521_15(%rip), %xmm1
+    andpd .l538_15(%rip), %xmm1
     orpd %xmm1, %xmm0
-    jmp .l521_10
+    jmp .l538_10
     .section .rodata
     .balign 16
-.l521_0:
+.l538_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l521_1:
+.l538_1:
     .quad 0x7ff0000000000000
-.l521_3:
+.l538_3:
     .quad 0x3e30000000000000
-.l521_4:
+.l538_4:
     .quad 0x3f947ae147ae147b
-.l521_6:
+.l538_6:
     .quad 0x3ec71de3a556c734
-.l521_7:
+.l538_7:
     .quad 0x3f2a01a01a01a01a
-.l521_8:
+.l538_8:
     .quad 0x3f81111111111111
-.l521_9:
+.l538_9:
     .quad 0x3fc5555555555555
-.l521_11:
+.l538_11:
     .quad 0x4044000000000000
-.l521_13:
+.l538_13:
     .quad 0x4086380000000000
-.l521_15:
+.l538_15:
     .quad 0x8000000000000000, 0x8000000000000000
-.l521_16:
+.l538_16:
     .quad 0x3ff0000000000000
-.l521_17:
+.l538_17:
     .quad 0x41a0000002000000
-.l521_18:
+.l538_18:
     .quad 0x3fe0000000000000
     .balign 4
 
 cosh:
     movapd %xmm0, %xmm1
-    andpd .l522_0(%rip), %xmm1
-    movsd .l522_1(%rip), %xmm0
+    andpd .l539_0(%rip), %xmm1
+    movsd .l539_1(%rip), %xmm0
     ucomisd %xmm1, %xmm0
-    jbe .l522_2
-    ucomisd .l522_3(%rip), %xmm1
-    jbe .l522_4
-    ucomisd .l522_5(%rip), %xmm1
-    ja .l522_6
+    jbe .l539_2
+    ucomisd .l539_3(%rip), %xmm1
+    jbe .l539_4
+    ucomisd .l539_5(%rip), %xmm1
+    ja .l539_6
     movapd %xmm1, %xmm0
     jmp __lasm_half_exp
-.l522_2:
+.l539_2:
     movapd %xmm1, %xmm0
     retq
-.l522_4:
-    movsd .l522_7(%rip), %xmm0
+.l539_4:
+    movsd .l539_7(%rip), %xmm0
     mulsd %xmm1, %xmm0
-    movsd .l522_8(%rip), %xmm2
+    movsd .l539_8(%rip), %xmm2
     addsd %xmm2, %xmm0
     roundsd $9, %xmm0, %xmm0
     cvttsd2si %xmm0, %eax
-    movsd .l522_9(%rip), %xmm3
+    movsd .l539_9(%rip), %xmm3
     mulsd %xmm0, %xmm3
     addsd %xmm1, %xmm3
-    movsd .l522_10(%rip), %xmm4
+    movsd .l539_10(%rip), %xmm4
     mulsd %xmm0, %xmm4
     movapd %xmm4, %xmm1
     addsd %xmm3, %xmm1
@@ -22241,7 +22525,7 @@ cosh:
     subsd %xmm5, %xmm4
     subsd %xmm1, %xmm5
     addsd %xmm3, %xmm5
-    mulsd .l522_11(%rip), %xmm0
+    mulsd .l539_11(%rip), %xmm0
     addsd %xmm4, %xmm5
     xorpd %xmm3, %xmm3
     addsd %xmm0, %xmm3
@@ -22250,17 +22534,17 @@ cosh:
     addsd %xmm3, %xmm0
     subsd %xmm0, %xmm1
     addsd %xmm3, %xmm1
-    movsd .l522_12(%rip), %xmm3
+    movsd .l539_12(%rip), %xmm3
     mulsd %xmm0, %xmm3
-    addsd .l522_13(%rip), %xmm3
+    addsd .l539_13(%rip), %xmm3
     movapd %xmm0, %xmm4
     mulsd %xmm0, %xmm3
-    addsd .l522_14(%rip), %xmm3
+    addsd .l539_14(%rip), %xmm3
     mulsd %xmm0, %xmm4
     mulsd %xmm0, %xmm3
-    addsd .l522_15(%rip), %xmm3
+    addsd .l539_15(%rip), %xmm3
     mulsd %xmm0, %xmm3
-    addsd .l522_16(%rip), %xmm3
+    addsd .l539_16(%rip), %xmm3
     mulsd %xmm0, %xmm3
     addsd %xmm2, %xmm3
     mulsd %xmm4, %xmm3
@@ -22277,7 +22561,7 @@ cosh:
     shrl $5, %eax
     movapd %xmm4, %xmm7
     mulsd %xmm5, %xmm7
-    movsd .l522_17(%rip), %xmm1
+    movsd .l539_17(%rip), %xmm1
     movapd %xmm5, %xmm3
     mulsd %xmm1, %xmm3
     movapd %xmm4, %xmm9
@@ -22320,7 +22604,7 @@ cosh:
     addsd %xmm4, %xmm5
     subsd %xmm5, %xmm3
     addsd %xmm4, %xmm3
-    movsd .l522_18(%rip), %xmm4
+    movsd .l539_18(%rip), %xmm4
     movapd %xmm4, %xmm0
     divsd %xmm5, %xmm0
     movapd %xmm5, %xmm6
@@ -22370,90 +22654,90 @@ cosh:
     addsd %xmm1, %xmm0
     addsd %xmm4, %xmm0
     mulsd %xmm2, %xmm0
-.l522_6:
+.l539_6:
     retq
     .section .rodata
     .balign 16
-.l522_0:
+.l539_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l522_1:
+.l539_1:
     .quad 0x7ff0000000000000
-.l522_3:
+.l539_3:
     .quad 0x4044000000000000
-.l522_5:
+.l539_5:
     .quad 0x4086380000000000
-.l522_7:
+.l539_7:
     .quad 0x40471547652b82fe
-.l522_8:
+.l539_8:
     .quad 0x3fe0000000000000
-.l522_9:
+.l539_9:
     .quad 0xbf962e42fee00000
-.l522_10:
+.l539_10:
     .quad 0xbd9a39ef35600000
-.l522_11:
+.l539_11:
     .quad 0xbb993c7673007e5f
-.l522_12:
+.l539_12:
     .quad 0x3f2a01a01a01a01a
-.l522_13:
+.l539_13:
     .quad 0x3f56c16c16c16c17
-.l522_14:
+.l539_14:
     .quad 0x3f81111111111111
-.l522_15:
+.l539_15:
     .quad 0x3fa5555555555555
-.l522_16:
+.l539_16:
     .quad 0x3fc5555555555555
-.l522_17:
+.l539_17:
     .quad 0x41a0000002000000
-.l522_18:
+.l539_18:
     .quad 0x3ff0000000000000
     .balign 4
 
 tanh:
     movapd %xmm0, %xmm3
-    movapd .l523_0(%rip), %xmm0
+    movapd .l540_0(%rip), %xmm0
     andpd %xmm3, %xmm0
-    movsd .l523_1(%rip), %xmm1
+    movsd .l540_1(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l523_2
-    movsd .l523_3(%rip), %xmm1
+    jbe .l540_2
+    movsd .l540_3(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    ja .l523_4
-    ucomisd .l523_5(%rip), %xmm0
-    ja .l523_6
-    movsd .l523_7(%rip), %xmm1
+    ja .l540_4
+    ucomisd .l540_5(%rip), %xmm0
+    ja .l540_6
+    movsd .l540_7(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l523_8
+    jbe .l540_8
     movapd %xmm3, %xmm0
     mulsd %xmm3, %xmm0
-    movsd .l523_9(%rip), %xmm1
+    movsd .l540_9(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    addsd .l523_10(%rip), %xmm1
+    addsd .l540_10(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l523_11(%rip), %xmm2
+    movsd .l540_11(%rip), %xmm2
     subsd %xmm1, %xmm2
     mulsd %xmm0, %xmm2
     mulsd %xmm3, %xmm0
-    movsd .l523_12(%rip), %xmm1
+    movsd .l540_12(%rip), %xmm1
     subsd %xmm2, %xmm1
     mulsd %xmm0, %xmm1
     subsd %xmm1, %xmm3
-    jmp .l523_4
-.l523_2:
+    jmp .l540_4
+.l540_2:
     ucomisd %xmm3, %xmm3
-    jp .l523_4
-.l523_6:
-    andpd .l523_13(%rip), %xmm3
-    orpd .l523_14(%rip), %xmm3
-.l523_4:
+    jp .l540_4
+.l540_6:
+    andpd .l540_13(%rip), %xmm3
+    orpd .l540_14(%rip), %xmm3
+.l540_4:
     movapd %xmm3, %xmm0
     retq
-.l523_8:
+.l540_8:
     subq $24, %rsp
     addsd %xmm0, %xmm0
     movapd %xmm3, (%rsp)
     callq __lasm_expm1
-    movsd .l523_15(%rip), %xmm3
+    movsd .l540_15(%rip), %xmm3
     movapd %xmm0, %xmm2
     addsd %xmm3, %xmm2
     movapd %xmm2, %xmm4
@@ -22475,7 +22759,7 @@ tanh:
     divsd %xmm3, %xmm4
     movapd %xmm3, %xmm5
     mulsd %xmm4, %xmm5
-    movsd .l523_16(%rip), %xmm6
+    movsd .l540_16(%rip), %xmm6
     movapd %xmm4, %xmm7
     mulsd %xmm6, %xmm7
     mulsd %xmm3, %xmm6
@@ -22505,60 +22789,60 @@ tanh:
     subsd %xmm2, %xmm0
     divsd %xmm3, %xmm0
     addsd %xmm4, %xmm0
-    andpd .l523_0(%rip), %xmm0
+    andpd .l540_0(%rip), %xmm0
     movapd (%rsp), %xmm1
-    andpd .l523_13(%rip), %xmm1
+    andpd .l540_13(%rip), %xmm1
     orpd %xmm1, %xmm0
     addq $24, %rsp
     retq
     .section .rodata
     .balign 16
-.l523_0:
+.l540_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l523_1:
+.l540_1:
     .quad 0x7ff0000000000000
-.l523_3:
+.l540_3:
     .quad 0x3e30000000000000
-.l523_5:
+.l540_5:
     .quad 0x4036000000000000
-.l523_7:
+.l540_7:
     .quad 0x3f847ae147ae147b
-.l523_9:
+.l540_9:
     .quad 0xbf9664f4882c10fa
-.l523_10:
+.l540_10:
     .quad 0x3faba1ba1ba1ba1c
-.l523_11:
+.l540_11:
     .quad 0x3fc1111111111111
-.l523_12:
+.l540_12:
     .quad 0x3fd5555555555555
-.l523_13:
+.l540_13:
     .quad 0x8000000000000000, 0x8000000000000000
-.l523_14:
+.l540_14:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
-.l523_15:
+.l540_15:
     .quad 0x4000000000000000
-.l523_16:
+.l540_16:
     .quad 0x41a0000002000000
     .balign 4
 
 asinh:
     subq $24, %rsp
     movapd %xmm0, %xmm4
-    movapd .l524_0(%rip), %xmm0
+    movapd .l541_0(%rip), %xmm0
     andpd %xmm4, %xmm0
-    movsd .l524_1(%rip), %xmm1
+    movsd .l541_1(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l524_2
-    movsd .l524_3(%rip), %xmm1
+    jbe .l541_2
+    movsd .l541_3(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    ja .l524_2
-    ucomisd .l524_4(%rip), %xmm0
-    jbe .l524_5
+    ja .l541_2
+    ucomisd .l541_4(%rip), %xmm0
+    jbe .l541_5
     xorpd %xmm1, %xmm1
     movapd %xmm4, (%rsp)
     callq __lasm_log
-    movsd .l524_6(%rip), %xmm2
+    movsd .l541_6(%rip), %xmm2
     movapd %xmm0, %xmm3
     addsd %xmm2, %xmm3
     movapd %xmm3, %xmm4
@@ -22568,35 +22852,35 @@ asinh:
     subsd %xmm5, %xmm0
     subsd %xmm4, %xmm2
     addsd %xmm2, %xmm0
-    addsd .l524_7(%rip), %xmm1
+    addsd .l541_7(%rip), %xmm1
     addsd %xmm1, %xmm0
     addsd %xmm3, %xmm0
-    jmp .l524_8
-.l524_5:
-    movsd .l524_9(%rip), %xmm1
+    jmp .l541_8
+.l541_5:
+    movsd .l541_9(%rip), %xmm1
     ucomisd %xmm0, %xmm1
     movapd %xmm4, %xmm1
     mulsd %xmm4, %xmm1
-    jbe .l524_10
+    jbe .l541_10
     movapd %xmm1, %xmm0
     mulsd %xmm4, %xmm0
-    movsd .l524_11(%rip), %xmm2
+    movsd .l541_11(%rip), %xmm2
     mulsd %xmm1, %xmm2
-    addsd .l524_12(%rip), %xmm2
+    addsd .l541_12(%rip), %xmm2
     mulsd %xmm1, %xmm2
-    movsd .l524_13(%rip), %xmm3
+    movsd .l541_13(%rip), %xmm3
     subsd %xmm2, %xmm3
     mulsd %xmm1, %xmm3
-    movsd .l524_14(%rip), %xmm1
+    movsd .l541_14(%rip), %xmm1
     subsd %xmm3, %xmm1
     mulsd %xmm0, %xmm1
     subsd %xmm1, %xmm4
-.l524_2:
+.l541_2:
     movapd %xmm4, %xmm0
-    jmp .l524_15
-.l524_10:
+    jmp .l541_15
+.l541_10:
     movapd %xmm4, (%rsp)
-    movsd .l524_16(%rip), %xmm2
+    movsd .l541_16(%rip), %xmm2
     mulsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
@@ -22611,7 +22895,7 @@ asinh:
     addsd %xmm2, %xmm4
     mulsd %xmm3, %xmm3
     addsd %xmm4, %xmm3
-    movsd .l524_17(%rip), %xmm4
+    movsd .l541_17(%rip), %xmm4
     movapd %xmm1, %xmm2
     addsd %xmm4, %xmm2
     movapd %xmm2, %xmm5
@@ -22627,14 +22911,14 @@ asinh:
     addsd %xmm5, %xmm2
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm3
-    jne .l524_18
-    jnp .l524_19
-.l524_18:
+    jne .l541_18
+    jnp .l541_19
+.l541_18:
     xorps %xmm1, %xmm1
     sqrtsd %xmm3, %xmm1
     movapd %xmm1, %xmm4
     mulsd %xmm1, %xmm4
-    movsd .l524_16(%rip), %xmm5
+    movsd .l541_16(%rip), %xmm5
     mulsd %xmm1, %xmm5
     movapd %xmm5, %xmm6
     subsd %xmm1, %xmm6
@@ -22659,7 +22943,7 @@ asinh:
     addsd %xmm2, %xmm3
     subsd %xmm3, %xmm1
     addsd %xmm1, %xmm2
-.l524_19:
+.l541_19:
     movapd %xmm0, %xmm1
     addsd %xmm3, %xmm1
     movapd %xmm1, %xmm4
@@ -22676,67 +22960,67 @@ asinh:
     addsd %xmm0, %xmm1
     movapd %xmm2, %xmm0
     callq __lasm_log
-.l524_8:
-    andpd .l524_0(%rip), %xmm0
+.l541_8:
+    andpd .l541_0(%rip), %xmm0
     movapd (%rsp), %xmm1
-    andpd .l524_20(%rip), %xmm1
+    andpd .l541_20(%rip), %xmm1
     orpd %xmm1, %xmm0
-.l524_15:
+.l541_15:
     addq $24, %rsp
     retq
     .section .rodata
     .balign 16
-.l524_0:
+.l541_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l524_1:
+.l541_1:
     .quad 0x7ff0000000000000
-.l524_3:
+.l541_3:
     .quad 0x3e30000000000000
-.l524_4:
+.l541_4:
     .quad 0x41b0000000000000
-.l524_6:
+.l541_6:
     .quad 0x3fe62e42fefa39ef
-.l524_7:
+.l541_7:
     .quad 0x3c7abc9e3b39803f
-.l524_9:
+.l541_9:
     .quad 0x3f847ae147ae147b
-.l524_11:
+.l541_11:
     .quad 0xbf9f1c71c71c71c7
-.l524_12:
+.l541_12:
     .quad 0x3fa6db6db6db6db7
-.l524_13:
+.l541_13:
     .quad 0x3fb3333333333333
-.l524_14:
+.l541_14:
     .quad 0x3fc5555555555555
-.l524_16:
+.l541_16:
     .quad 0x41a0000002000000
-.l524_17:
+.l541_17:
     .quad 0x3ff0000000000000
-.l524_20:
+.l541_20:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 acosh:
     pushq %rax
-    ucomisd .l525_0(%rip), %xmm0
-    jae .l525_1
+    ucomisd .l542_0(%rip), %xmm0
+    jae .l542_1
     movapd %xmm0, %xmm1
     cmpunordsd %xmm0, %xmm1
     andpd %xmm1, %xmm0
-    movsd .l525_2(%rip), %xmm2
+    movsd .l542_2(%rip), %xmm2
     andnpd %xmm2, %xmm1
     orpd %xmm0, %xmm1
-    jmp .l525_3
-.l525_1:
-    movsd .l525_4(%rip), %xmm1
+    jmp .l542_3
+.l542_1:
+    movsd .l542_4(%rip), %xmm1
     ucomisd %xmm1, %xmm0
-    jae .l525_3
-    ucomisd .l525_5(%rip), %xmm0
-    jbe .l525_6
+    jae .l542_3
+    ucomisd .l542_5(%rip), %xmm0
+    jbe .l542_6
     xorpd %xmm1, %xmm1
     callq __lasm_log
-    movsd .l525_7(%rip), %xmm2
+    movsd .l542_7(%rip), %xmm2
     movapd %xmm0, %xmm3
     addsd %xmm2, %xmm3
     movapd %xmm3, %xmm4
@@ -22746,15 +23030,15 @@ acosh:
     subsd %xmm5, %xmm0
     subsd %xmm4, %xmm2
     addsd %xmm0, %xmm2
-    addsd .l525_8(%rip), %xmm1
+    addsd .l542_8(%rip), %xmm1
     addsd %xmm2, %xmm1
     addsd %xmm3, %xmm1
-    jmp .l525_3
-.l525_6:
-    addsd .l525_9(%rip), %xmm0
+    jmp .l542_3
+.l542_6:
+    addsd .l542_9(%rip), %xmm0
     movapd %xmm0, %xmm2
     mulsd %xmm0, %xmm2
-    movsd .l525_10(%rip), %xmm1
+    movsd .l542_10(%rip), %xmm1
     mulsd %xmm0, %xmm1
     movapd %xmm1, %xmm3
     subsd %xmm0, %xmm3
@@ -22786,14 +23070,14 @@ acosh:
     addsd %xmm5, %xmm1
     xorpd %xmm3, %xmm3
     ucomisd %xmm3, %xmm2
-    jne .l525_11
-    jnp .l525_12
-.l525_11:
+    jne .l542_11
+    jnp .l542_12
+.l542_11:
     xorps %xmm3, %xmm3
     sqrtsd %xmm2, %xmm3
     movapd %xmm3, %xmm4
     mulsd %xmm3, %xmm4
-    movsd .l525_10(%rip), %xmm5
+    movsd .l542_10(%rip), %xmm5
     mulsd %xmm3, %xmm5
     movapd %xmm5, %xmm6
     subsd %xmm3, %xmm6
@@ -22818,7 +23102,7 @@ acosh:
     addsd %xmm1, %xmm2
     subsd %xmm2, %xmm3
     addsd %xmm3, %xmm1
-.l525_12:
+.l542_12:
     movapd %xmm0, %xmm3
     addsd %xmm2, %xmm3
     movapd %xmm3, %xmm4
@@ -22833,10 +23117,10 @@ acosh:
     addsd %xmm0, %xmm2
     subsd %xmm2, %xmm3
     addsd %xmm0, %xmm3
-    movsd .l525_0(%rip), %xmm4
+    movsd .l542_0(%rip), %xmm4
     movapd %xmm2, %xmm0
     addsd %xmm4, %xmm0
-    movsd .l525_9(%rip), %xmm1
+    movsd .l542_9(%rip), %xmm1
     addsd %xmm0, %xmm1
     subsd %xmm1, %xmm2
     subsd %xmm0, %xmm1
@@ -22845,79 +23129,79 @@ acosh:
     addsd %xmm3, %xmm1
     callq __lasm_log
     movapd %xmm0, %xmm1
-.l525_3:
+.l542_3:
     movapd %xmm1, %xmm0
     popq %rax
     retq
     .section .rodata
     .balign 8
-.l525_0:
+.l542_0:
     .quad 0x3ff0000000000000
-.l525_2:
+.l542_2:
     .quad 0x7ff8000000000000
-.l525_4:
+.l542_4:
     .quad 0x7ff0000000000000
-.l525_5:
+.l542_5:
     .quad 0x41b0000000000000
-.l525_7:
+.l542_7:
     .quad 0x3fe62e42fefa39ef
-.l525_8:
+.l542_8:
     .quad 0x3c7abc9e3b39803f
-.l525_9:
+.l542_9:
     .quad 0xbff0000000000000
-.l525_10:
+.l542_10:
     .quad 0x41a0000002000000
     .balign 4
 
 atanh:
     movapd %xmm0, %xmm2
-    movapd .l526_0(%rip), %xmm5
+    movapd .l543_0(%rip), %xmm5
     andpd %xmm0, %xmm5
-    movsd .l526_1(%rip), %xmm1
+    movsd .l543_1(%rip), %xmm1
     ucomisd %xmm5, %xmm1
-    jbe .l526_2
-    movsd .l526_3(%rip), %xmm0
+    jbe .l543_2
+    movsd .l543_3(%rip), %xmm0
     ucomisd %xmm5, %xmm0
-    ja .l526_4
-    movsd .l526_5(%rip), %xmm0
+    ja .l543_4
+    movsd .l543_5(%rip), %xmm0
     ucomisd %xmm5, %xmm0
-    jbe .l526_6
+    jbe .l543_6
     movapd %xmm2, %xmm0
     mulsd %xmm2, %xmm0
-    movsd .l526_7(%rip), %xmm1
+    movsd .l543_7(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    addsd .l526_8(%rip), %xmm1
+    addsd .l543_8(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    addsd .l526_9(%rip), %xmm1
+    addsd .l543_9(%rip), %xmm1
     mulsd %xmm0, %xmm1
     mulsd %xmm2, %xmm0
-    addsd .l526_10(%rip), %xmm1
+    addsd .l543_10(%rip), %xmm1
     mulsd %xmm0, %xmm1
     addsd %xmm1, %xmm2
-    jmp .l526_4
-.l526_2:
-    ucomisd .l526_1(%rip), %xmm5
-    jne .l526_11
-    jp .l526_11
-    andpd .l526_12(%rip), %xmm2
-    orpd .l526_13(%rip), %xmm2
-    jmp .l526_4
-.l526_11:
+    jmp .l543_4
+.l543_2:
+    ucomisd .l543_1(%rip), %xmm5
+    jne .l543_11
+    jp .l543_11
+    andpd .l543_12(%rip), %xmm2
+    orpd .l543_13(%rip), %xmm2
+    jmp .l543_4
+.l543_11:
     movapd %xmm2, %xmm0
     cmpunordsd %xmm2, %xmm0
     andpd %xmm0, %xmm2
-    movsd .l526_14(%rip), %xmm1
+    movsd .l543_14(%rip), %xmm1
     andnpd %xmm1, %xmm0
     orpd %xmm0, %xmm2
-.l526_4:
+.l543_4:
     movapd %xmm2, %xmm0
     retq
-.l526_6:
+.l543_6:
     subq $24, %rsp
     movapd %xmm2, (%rsp)
     movapd %xmm5, %xmm2
     addsd %xmm1, %xmm2
-    movsd .l526_15(%rip), %xmm0
+    movsd .l543_15(%rip), %xmm0
     movapd %xmm2, %xmm4
     addsd %xmm0, %xmm4
     movapd %xmm1, %xmm3
@@ -22927,7 +23211,7 @@ atanh:
     subsd %xmm2, %xmm4
     addsd %xmm1, %xmm4
     addsd %xmm6, %xmm4
-    movapd .l526_12(%rip), %xmm6
+    movapd .l543_12(%rip), %xmm6
     xorpd %xmm5, %xmm6
     addsd %xmm3, %xmm0
     subsd %xmm0, %xmm6
@@ -22938,7 +23222,7 @@ atanh:
     divsd %xmm3, %xmm1
     movapd %xmm3, %xmm5
     mulsd %xmm1, %xmm5
-    movsd .l526_16(%rip), %xmm6
+    movsd .l543_16(%rip), %xmm6
     movapd %xmm1, %xmm7
     mulsd %xmm6, %xmm7
     mulsd %xmm3, %xmm6
@@ -22972,8 +23256,8 @@ atanh:
     subsd %xmm0, %xmm1
     addsd %xmm2, %xmm1
     callq __lasm_log
-    mulsd .l526_17(%rip), %xmm0
-    movapd .l526_0(%rip), %xmm1
+    mulsd .l543_17(%rip), %xmm0
+    movapd .l543_0(%rip), %xmm1
     andpd %xmm1, %xmm0
     andnpd (%rsp), %xmm1
     orpd %xmm1, %xmm0
@@ -22981,54 +23265,54 @@ atanh:
     retq
     .section .rodata
     .balign 16
-.l526_0:
+.l543_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l526_1:
+.l543_1:
     .quad 0x3ff0000000000000
-.l526_3:
+.l543_3:
     .quad 0x3e30000000000000
-.l526_5:
+.l543_5:
     .quad 0x3f847ae147ae147b
-.l526_7:
+.l543_7:
     .quad 0x3fbc71c71c71c71c
-.l526_8:
+.l543_8:
     .quad 0x3fc2492492492492
-.l526_9:
+.l543_9:
     .quad 0x3fc999999999999a
-.l526_10:
+.l543_10:
     .quad 0x3fd5555555555555
-.l526_12:
+.l543_12:
     .quad 0x8000000000000000, 0x8000000000000000
-.l526_13:
+.l543_13:
     .quad 0x7ff0000000000000, 0x7ff0000000000000
-.l526_14:
+.l543_14:
     .quad 0x7ff8000000000000
-.l526_15:
+.l543_15:
     .quad 0xbff0000000000000
-.l526_16:
+.l543_16:
     .quad 0x41a0000002000000
-.l526_17:
+.l543_17:
     .quad 0x3fe0000000000000
     .balign 4
 
 __lasm_quarters:
-    movapd .l527_0(%rip), %xmm1
+    movapd .l544_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l527_1(%rip), %xmm2
+    movsd .l544_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jae .l527_2
-    movsd .l527_3(%rip), %xmm2
+    jae .l544_2
+    movsd .l544_3(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l527_4
-    movsd .l527_5(%rip), %xmm1
+    jbe .l544_4
+    movsd .l544_5(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    addsd .l527_6(%rip), %xmm1
+    addsd .l544_6(%rip), %xmm1
     roundsd $9, %xmm1, %xmm3
-    movsd .l527_7(%rip), %xmm2
+    movsd .l544_7(%rip), %xmm2
     mulsd %xmm3, %xmm2
     addsd %xmm0, %xmm2
-    movsd .l527_8(%rip), %xmm0
+    movsd .l544_8(%rip), %xmm0
     mulsd %xmm3, %xmm0
     movapd %xmm0, %xmm1
     addsd %xmm2, %xmm1
@@ -23039,20 +23323,20 @@ __lasm_quarters:
     subsd %xmm5, %xmm2
     subsd %xmm4, %xmm0
     addsd %xmm2, %xmm0
-    movsd .l527_9(%rip), %xmm2
+    movsd .l544_9(%rip), %xmm2
     mulsd %xmm3, %xmm2
-    movsd .l527_10(%rip), %xmm4
+    movsd .l544_10(%rip), %xmm4
     mulsd %xmm3, %xmm4
     movapd %xmm4, %xmm5
     subsd %xmm3, %xmm5
     subsd %xmm5, %xmm4
     cvttsd2si %xmm3, %eax
     subsd %xmm4, %xmm3
-    movsd .l527_11(%rip), %xmm5
+    movsd .l544_11(%rip), %xmm5
     movapd %xmm4, %xmm6
     mulsd %xmm5, %xmm6
     subsd %xmm2, %xmm6
-    movsd .l527_12(%rip), %xmm7
+    movsd .l544_12(%rip), %xmm7
     mulsd %xmm7, %xmm4
     subsd %xmm4, %xmm6
     mulsd %xmm3, %xmm5
@@ -23061,7 +23345,7 @@ __lasm_quarters:
     subsd %xmm3, %xmm5
     movapd %xmm1, %xmm3
     subsd %xmm2, %xmm3
-    xorpd .l527_13(%rip), %xmm2
+    xorpd .l544_13(%rip), %xmm2
     movapd %xmm3, %xmm4
     subsd %xmm1, %xmm4
     movapd %xmm3, %xmm6
@@ -23077,13 +23361,13 @@ __lasm_quarters:
     addsd %xmm2, %xmm3
     movsd %xmm0, (%rdi)
     movsd %xmm3, 8(%rdi)
-    jmp .l527_14
-.l527_2:
+    jmp .l544_14
+.l544_2:
     movsd %xmm0, (%rdi)
     movq $0, 8(%rdi)
     xorl %eax, %eax
     retq
-.l527_4:
+.l544_4:
     movq %xmm1, %rsi
     movq %rsi, %rax
     shrq $52, %rax
@@ -23096,21 +23380,21 @@ __lasm_quarters:
     shrq $32, %rdx
     andl $1048575, %edx
     movq %rcx, %r9
-.l527_15:
+.l544_15:
     movl $0, %r10d
     cmpq $37, %r9
-    ja .l527_16
+    ja .l544_16
     movl __lasm_two_over_pi(,%r9,4), %r10d
-.l527_16:
+.l544_16:
     movl %r10d, -40(%rsp,%r8,4)
     incq %r8
     incq %r9
     cmpq $7, %r8
-    jne .l527_15
+    jne .l544_15
     movl %esi, %r8d
     movl $8, %r9d
     xorl %esi, %esi
-.l527_17:
+.l544_17:
     movl -48(%rsp,%r9,4), %r10d
     imulq %r8, %r10
     addq %r10, %rsi
@@ -23118,12 +23402,12 @@ __lasm_quarters:
     shrq $32, %rsi
     decq %r9
     cmpq $1, %r9
-    jne .l527_17
+    jne .l544_17
     orq $1048576, %rdx
     movl %esi, -84(%rsp)
     movl $28, %esi
     xorl %r8d, %r8d
-.l527_18:
+.l544_18:
     movl -44(%rsp,%rsi), %r9d
     imulq %rdx, %r9
     movl -88(%rsp,%rsi), %r10d
@@ -23133,7 +23417,7 @@ __lasm_quarters:
     movq %r10, %r8
     shrq $32, %r8
     addq $-4, %rsi
-    jne .l527_18
+    jne .l544_18
     movl %r8d, -88(%rsp)
     shll $5, %ecx
     subl %ecx, %eax
@@ -23151,23 +23435,23 @@ __lasm_quarters:
     leaq (%rsp,%rax,4), %rdx
     addq $-84, %rdx
     xorl %esi, %esi
-.l527_19:
+.l544_19:
     leaq (%rax,%rsi), %r8
     cmpq $8, %r8
-    jg .l527_20
+    jg .l544_20
     leaq (%rax,%rsi), %r9
     addq $-8, %r9
     movl -4(%rdx,%rsi,4), %r8d
     shlq $32, %r8
     testq %r9, %r9
-    je .l527_21
+    je .l544_21
     movl (%rdx,%rsi,4), %r9d
-    jmp .l527_22
-.l527_20:
+    jmp .l544_22
+.l544_20:
     xorl %r8d, %r8d
-.l527_21:
+.l544_21:
     xorl %r9d, %r9d
-.l527_22:
+.l544_22:
     movl %r9d, %r9d
     orq %r8, %r9
     shlq %cl, %r9
@@ -23175,31 +23459,31 @@ __lasm_quarters:
     movl %r9d, -120(%rsp,%rsi,4)
     incq %rsi
     cmpq $5, %rsi
-    jne .l527_19
+    jne .l544_19
     movl -120(%rsp), %ecx
     movl -116(%rsp), %eax
     testl %eax, %eax
-    js .l527_23
+    js .l544_23
     movl %eax, %edx
-    jmp .l527_24
-.l527_23:
+    jmp .l544_24
+.l544_23:
     xorl %edx, %edx
-.l527_25:
+.l544_25:
     notl -116(%rsp,%rdx,4)
     incq %rdx
     cmpq $4, %rdx
-    jne .l527_25
+    jne .l544_25
     incl %ecx
     movl -116(%rsp), %edx
-.l527_24:
+.l544_24:
     testl %eax, %eax
     movl %edx, %eax
     cvtsi2sd %rax, %xmm3
     setns %dl
-    mulsd .l527_26(%rip), %xmm3
+    mulsd .l544_26(%rip), %xmm3
     movl -112(%rsp), %eax
     cvtsi2sd %rax, %xmm2
-    mulsd .l527_27(%rip), %xmm2
+    mulsd .l544_27(%rip), %xmm2
     movl -108(%rsp), %eax
     movapd %xmm3, %xmm1
     addsd %xmm2, %xmm1
@@ -23210,12 +23494,12 @@ __lasm_quarters:
     subsd %xmm5, %xmm3
     xorps %xmm5, %xmm5
     cvtsi2sd %rax, %xmm5
-    mulsd .l527_28(%rip), %xmm5
+    mulsd .l544_28(%rip), %xmm5
     subsd %xmm4, %xmm2
     movl -104(%rsp), %eax
     cvtsi2sd %rax, %xmm6
     addsd %xmm3, %xmm2
-    mulsd .l527_29(%rip), %xmm6
+    mulsd .l544_29(%rip), %xmm6
     movapd %xmm5, %xmm4
     addsd %xmm6, %xmm4
     movapd %xmm4, %xmm3
@@ -23240,28 +23524,28 @@ __lasm_quarters:
     addsd %xmm4, %xmm3
     subsd %xmm3, %xmm2
     addsd %xmm4, %xmm2
-    movsd .l527_30(%rip), %xmm4
+    movsd .l544_30(%rip), %xmm4
     movapd %xmm3, %xmm1
     mulsd %xmm4, %xmm1
-    movsd .l527_10(%rip), %xmm5
+    movsd .l544_10(%rip), %xmm5
     mulsd %xmm3, %xmm5
     movapd %xmm5, %xmm6
     subsd %xmm3, %xmm6
     subsd %xmm6, %xmm5
     movapd %xmm3, %xmm6
     subsd %xmm5, %xmm6
-    movsd .l527_31(%rip), %xmm7
+    movsd .l544_31(%rip), %xmm7
     movapd %xmm5, %xmm8
     mulsd %xmm7, %xmm8
     subsd %xmm1, %xmm8
-    movsd .l527_32(%rip), %xmm9
+    movsd .l544_32(%rip), %xmm9
     mulsd %xmm9, %xmm5
     subsd %xmm5, %xmm8
     mulsd %xmm6, %xmm7
     addsd %xmm8, %xmm7
     mulsd %xmm9, %xmm6
     subsd %xmm6, %xmm7
-    mulsd .l527_33(%rip), %xmm3
+    mulsd .l544_33(%rip), %xmm3
     mulsd %xmm4, %xmm2
     addsd %xmm3, %xmm2
     addsd %xmm7, %xmm2
@@ -23276,134 +23560,134 @@ __lasm_quarters:
     seta %sil
     cmovbel %ecx, %eax
     xorb %dl, %sil
-    jne .l527_34
-    movapd .l527_13(%rip), %xmm0
+    jne .l544_34
+    movapd .l544_13(%rip), %xmm0
     xorpd %xmm0, %xmm3
     xorpd %xmm0, %xmm1
-.l527_34:
+.l544_34:
     movsd %xmm3, (%rdi)
     movsd %xmm1, 8(%rdi)
-.l527_14:
+.l544_14:
     andl $3, %eax
     retq
     .section .rodata
     .balign 16
-.l527_0:
+.l544_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l527_1:
+.l544_1:
     .quad 0x3fe921fb54442d18
-.l527_3:
+.l544_3:
     .quad 0x4130000000000000
-.l527_5:
+.l544_5:
     .quad 0x3fe45f306dc9c883
-.l527_6:
+.l544_6:
     .quad 0x3fe0000000000000
-.l527_7:
+.l544_7:
     .quad 0xbff921fb54400000
-.l527_8:
+.l544_8:
     .quad 0xbdd0b4611a600000
-.l527_9:
+.l544_9:
     .quad 0x3ba3198a2e037073
-.l527_10:
+.l544_10:
     .quad 0x41a0000002000000
-.l527_11:
+.l544_11:
     .quad 0x3ba3198a30000000
-.l527_12:
+.l544_12:
     .quad 0x39efc8f8d0000000
-.l527_13:
+.l544_13:
     .quad 0x8000000000000000, 0x8000000000000000
-.l527_26:
+.l544_26:
     .quad 0x3df0000000000000
-.l527_27:
+.l544_27:
     .quad 0x3bf0000000000000
-.l527_28:
+.l544_28:
     .quad 0x39f0000000000000
-.l527_29:
+.l544_29:
     .quad 0x37f0000000000000
-.l527_30:
+.l544_30:
     .quad 0x3ff921fb54442d18
-.l527_31:
+.l544_31:
     .quad 0x3ff921fb58000000
-.l527_32:
+.l544_32:
     .quad 0x3e4dde9740000000
-.l527_33:
+.l544_33:
     .quad 0x3c91a62633145c07
     .balign 4
 
 __lasm_sin:
     movapd %xmm0, %xmm2
     mulsd %xmm0, %xmm2
-    movsd .l528_0(%rip), %xmm3
+    movsd .l545_0(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l528_1(%rip), %xmm3
+    addsd .l545_1(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l528_2(%rip), %xmm3
+    addsd .l545_2(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l528_3(%rip), %xmm3
+    addsd .l545_3(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l528_4(%rip), %xmm3
+    addsd .l545_4(%rip), %xmm3
     movapd %xmm2, %xmm4
     mulsd %xmm2, %xmm3
-    addsd .l528_5(%rip), %xmm3
+    addsd .l545_5(%rip), %xmm3
     mulsd %xmm0, %xmm4
     mulsd %xmm2, %xmm3
-    addsd .l528_6(%rip), %xmm3
+    addsd .l545_6(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l528_7(%rip), %xmm3
+    addsd .l545_7(%rip), %xmm3
     mulsd %xmm4, %xmm3
-    mulsd .l528_8(%rip), %xmm2
-    addsd .l528_9(%rip), %xmm2
+    mulsd .l545_8(%rip), %xmm2
+    addsd .l545_9(%rip), %xmm2
     mulsd %xmm1, %xmm2
     addsd %xmm3, %xmm2
     addsd %xmm2, %xmm0
     retq
     .section .rodata
     .balign 8
-.l528_0:
+.l545_0:
     .quad 0x3ce952c77030ad4a
-.l528_1:
+.l545_1:
     .quad 0xbd6ae7f3e733b81f
-.l528_2:
+.l545_2:
     .quad 0x3de6124613a86d09
-.l528_3:
+.l545_3:
     .quad 0xbe5ae64567f544e4
-.l528_4:
+.l545_4:
     .quad 0x3ec71de3a556c734
-.l528_5:
+.l545_5:
     .quad 0xbf2a01a01a01a01a
-.l528_6:
+.l545_6:
     .quad 0x3f81111111111111
-.l528_7:
+.l545_7:
     .quad 0xbfc5555555555555
-.l528_8:
+.l545_8:
     .quad 0xbfe0000000000000
-.l528_9:
+.l545_9:
     .quad 0x3ff0000000000000
     .balign 4
 
 __lasm_cos:
     movapd %xmm0, %xmm2
     mulsd %xmm0, %xmm2
-    movsd .l529_0(%rip), %xmm3
+    movsd .l546_0(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l529_1(%rip), %xmm3
+    addsd .l546_1(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l529_2(%rip), %xmm3
+    addsd .l546_2(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l529_3(%rip), %xmm3
+    addsd .l546_3(%rip), %xmm3
     mulsd %xmm0, %xmm1
     mulsd %xmm2, %xmm3
-    addsd .l529_4(%rip), %xmm3
+    addsd .l546_4(%rip), %xmm3
     movapd %xmm2, %xmm0
     mulsd %xmm2, %xmm3
-    addsd .l529_5(%rip), %xmm3
+    addsd .l546_5(%rip), %xmm3
     mulsd %xmm2, %xmm0
     mulsd %xmm2, %xmm3
-    addsd .l529_6(%rip), %xmm3
+    addsd .l546_6(%rip), %xmm3
     mulsd %xmm0, %xmm3
-    mulsd .l529_7(%rip), %xmm2
-    movsd .l529_8(%rip), %xmm0
+    mulsd .l546_7(%rip), %xmm2
+    movsd .l546_8(%rip), %xmm0
     movapd %xmm2, %xmm4
     addsd %xmm0, %xmm4
     subsd %xmm4, %xmm0
@@ -23414,35 +23698,35 @@ __lasm_cos:
     retq
     .section .rodata
     .balign 8
-.l529_0:
+.l546_0:
     .quad 0x3d2ae7f3e733b81f
-.l529_1:
+.l546_1:
     .quad 0xbda93974a8c07c9d
-.l529_2:
+.l546_2:
     .quad 0x3e21eed8eff8d898
-.l529_3:
+.l546_3:
     .quad 0xbe927e4fb7789f5c
-.l529_4:
+.l546_4:
     .quad 0x3efa01a01a01a01a
-.l529_5:
+.l546_5:
     .quad 0xbf56c16c16c16c17
-.l529_6:
+.l546_6:
     .quad 0x3fa5555555555555
-.l529_7:
+.l546_7:
     .quad 0xbfe0000000000000
-.l529_8:
+.l546_8:
     .quad 0x3ff0000000000000
     .balign 4
 
 sin:
-    movapd .l530_0(%rip), %xmm1
+    movapd .l547_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l530_1(%rip), %xmm2
+    movsd .l547_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l530_2
-    movsd .l530_3(%rip), %xmm2
+    jbe .l547_2
+    movsd .l547_3(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    ja .l530_4
+    ja .l547_4
     pushq %r14
     pushq %rbx
     subq $24, %rsp
@@ -23453,51 +23737,51 @@ sin:
     movsd (%r14), %xmm0
     movsd 8(%r14), %xmm1
     testb $1, %bl
-    jne .l530_5
+    jne .l547_5
     callq __lasm_sin
-    jmp .l530_6
-.l530_2:
+    jmp .l547_6
+.l547_2:
     movapd %xmm0, %xmm1
     cmpunordsd %xmm0, %xmm1
     andpd %xmm1, %xmm0
-    movsd .l530_7(%rip), %xmm2
+    movsd .l547_7(%rip), %xmm2
     andnpd %xmm2, %xmm1
     orpd %xmm1, %xmm0
     retq
-.l530_5:
+.l547_5:
     callq __lasm_cos
-.l530_6:
+.l547_6:
     cmpl $2, %ebx
-    jb .l530_8
-    xorpd .l530_9(%rip), %xmm0
-.l530_8:
+    jb .l547_8
+    xorpd .l547_9(%rip), %xmm0
+.l547_8:
     addq $24, %rsp
     popq %rbx
     popq %r14
-.l530_4:
+.l547_4:
     retq
     .section .rodata
     .balign 16
-.l530_0:
+.l547_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l530_1:
+.l547_1:
     .quad 0x7ff0000000000000
-.l530_3:
+.l547_3:
     .quad 0x3e40000000000000
-.l530_7:
+.l547_7:
     .quad 0x7ff8000000000000
-.l530_9:
+.l547_9:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 cos:
     movapd %xmm0, %xmm1
-    movapd .l531_0(%rip), %xmm0
+    movapd .l548_0(%rip), %xmm0
     andpd %xmm1, %xmm0
-    movsd .l531_1(%rip), %xmm2
+    movsd .l548_1(%rip), %xmm2
     ucomisd %xmm0, %xmm2
-    jbe .l531_2
+    jbe .l548_2
     pushq %rbp
     pushq %rbx
     subq $24, %rsp
@@ -23509,38 +23793,38 @@ cos:
     movsd (%rbx), %xmm0
     movsd 8(%rbx), %xmm1
     testb $1, %al
-    jne .l531_3
+    jne .l548_3
     callq __lasm_cos
-    jmp .l531_4
-.l531_2:
+    jmp .l548_4
+.l548_2:
     movapd %xmm1, %xmm0
     cmpunordsd %xmm1, %xmm0
     andpd %xmm0, %xmm1
-    movsd .l531_5(%rip), %xmm2
+    movsd .l548_5(%rip), %xmm2
     andnpd %xmm2, %xmm0
     orpd %xmm1, %xmm0
     retq
-.l531_3:
+.l548_3:
     callq __lasm_sin
-.l531_4:
+.l548_4:
     testb $2, %bpl
-    je .l531_6
-    xorps .l531_7(%rip), %xmm0
-.l531_6:
+    je .l548_6
+    xorps .l548_7(%rip), %xmm0
+.l548_6:
     addq $24, %rsp
     popq %rbx
     popq %rbp
     retq
     .section .rodata
     .balign 16
-.l531_0:
+.l548_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l531_1:
+.l548_1:
     .quad 0x7ff0000000000000
-.l531_5:
+.l548_5:
     .quad 0x7ff8000000000000
-.l531_7:
+.l548_7:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -23552,22 +23836,22 @@ sincos:
     subq $72, %rsp
     movq %rsi, %rbx
     movq %rdi, %r14
-    movapd .l532_0(%rip), %xmm2
+    movapd .l549_0(%rip), %xmm2
     andpd %xmm0, %xmm2
-    movsd .l532_1(%rip), %xmm1
+    movsd .l549_1(%rip), %xmm1
     ucomisd %xmm2, %xmm1
-    jbe .l532_2
+    jbe .l549_2
     leaq 56(%rsp), %r15
     movapd %xmm0, 32(%rsp)
     movq %r15, %rdi
     movapd %xmm2, 16(%rsp)
     callq __lasm_quarters
     movl %eax, %ebp
-    movsd .l532_3(%rip), %xmm0
+    movsd .l549_3(%rip), %xmm0
     ucomisd 16(%rsp), %xmm0
     movsd (%r15), %xmm0
     movsd 8(%r15), %xmm1
-    ja .l532_4
+    ja .l549_4
     movsd %xmm0, 16(%rsp)
     movsd 16(%rsp), %xmm0
     movsd %xmm1, 8(%rsp)
@@ -23576,40 +23860,40 @@ sincos:
     movsd 8(%rsp), %xmm1
     movaps %xmm0, 32(%rsp)
     movsd 16(%rsp), %xmm0
-.l532_4:
+.l549_4:
     callq __lasm_cos
     testb $1, %bpl
-    je .l532_5
+    je .l549_5
     movapd %xmm0, %xmm1
     movapd 32(%rsp), %xmm2
-    jmp .l532_6
-.l532_2:
+    jmp .l549_6
+.l549_2:
     movapd %xmm0, %xmm2
     cmpunordsd %xmm0, %xmm2
     andpd %xmm2, %xmm0
-    movsd .l532_7(%rip), %xmm1
+    movsd .l549_7(%rip), %xmm1
     andnpd %xmm1, %xmm2
     orpd %xmm0, %xmm2
     movlpd %xmm2, (%rbx)
     movlpd %xmm2, (%r14)
-    jmp .l532_8
-.l532_5:
+    jmp .l549_8
+.l549_5:
     movapd 32(%rsp), %xmm1
     movapd %xmm0, %xmm2
-.l532_6:
-    movapd .l532_9(%rip), %xmm0
+.l549_6:
+    movapd .l549_9(%rip), %xmm0
     cmpl $2, %ebp
-    jb .l532_10
+    jb .l549_10
     xorpd %xmm0, %xmm1
-.l532_10:
+.l549_10:
     movsd %xmm1, (%r14)
     incl %ebp
     testb $2, %bpl
-    je .l532_11
+    je .l549_11
     xorpd %xmm0, %xmm2
-.l532_11:
+.l549_11:
     movsd %xmm2, (%rbx)
-.l532_8:
+.l549_8:
     addq $72, %rsp
     popq %rbx
     popq %r14
@@ -23618,28 +23902,28 @@ sincos:
     retq
     .section .rodata
     .balign 16
-.l532_0:
+.l549_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l532_1:
+.l549_1:
     .quad 0x7ff0000000000000
-.l532_3:
+.l549_3:
     .quad 0x3e40000000000000
-.l532_7:
+.l549_7:
     .quad 0x7ff8000000000000
-.l532_9:
+.l549_9:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 tan:
-    movapd .l533_0(%rip), %xmm1
+    movapd .l550_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l533_1(%rip), %xmm2
+    movsd .l550_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l533_2
-    movsd .l533_3(%rip), %xmm2
+    jbe .l550_2
+    movsd .l550_3(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    ja .l533_4
+    ja .l550_4
     pushq %rbx
     subq $16, %rsp
     movq %rsp, %rbx
@@ -23648,7 +23932,7 @@ tan:
     movsd (%rbx), %xmm0
     movapd %xmm0, %xmm2
     mulsd %xmm0, %xmm2
-    movsd .l533_5(%rip), %xmm1
+    movsd .l550_5(%rip), %xmm1
     movapd %xmm0, %xmm5
     mulsd %xmm1, %xmm5
     movapd %xmm5, %xmm3
@@ -23663,19 +23947,19 @@ tan:
     mulsd %xmm3, %xmm4
     addsd %xmm4, %xmm7
     addsd %xmm4, %xmm7
-    movsd .l533_6(%rip), %xmm4
+    movsd .l550_6(%rip), %xmm4
     mulsd %xmm2, %xmm4
-    addsd .l533_7(%rip), %xmm4
+    addsd .l550_7(%rip), %xmm4
     movapd %xmm0, %xmm6
     mulsd %xmm2, %xmm4
-    addsd .l533_8(%rip), %xmm4
+    addsd .l550_8(%rip), %xmm4
     mulsd %xmm2, %xmm6
     mulsd %xmm2, %xmm4
-    addsd .l533_9(%rip), %xmm4
+    addsd .l550_9(%rip), %xmm4
     mulsd %xmm2, %xmm4
-    addsd .l533_10(%rip), %xmm4
+    addsd .l550_10(%rip), %xmm4
     mulsd %xmm2, %xmm4
-    addsd .l533_11(%rip), %xmm4
+    addsd .l550_11(%rip), %xmm4
     mulsd %xmm2, %xmm4
     movapd %xmm2, %xmm8
     mulsd %xmm1, %xmm8
@@ -23691,7 +23975,7 @@ tan:
     mulsd %xmm10, %xmm5
     mulsd %xmm3, %xmm10
     mulsd %xmm3, %xmm3
-    addsd .l533_12(%rip), %xmm4
+    addsd .l550_12(%rip), %xmm4
     addsd %xmm7, %xmm3
     mulsd %xmm6, %xmm4
     subsd %xmm6, %xmm11
@@ -23708,7 +23992,7 @@ tan:
     addsd %xmm5, %xmm7
     subsd %xmm7, %xmm6
     addsd %xmm5, %xmm6
-    movsd .l533_13(%rip), %xmm8
+    movsd .l550_13(%rip), %xmm8
     movapd %xmm7, %xmm12
     divsd %xmm8, %xmm12
     movapd %xmm12, %xmm9
@@ -23744,7 +24028,7 @@ tan:
     addsd %xmm7, %xmm13
     subsd %xmm13, %xmm12
     addsd %xmm7, %xmm12
-    movsd .l533_14(%rip), %xmm8
+    movsd .l550_14(%rip), %xmm8
     mulsd %xmm8, %xmm5
     movapd %xmm4, %xmm6
     addsd %xmm13, %xmm6
@@ -23753,7 +24037,7 @@ tan:
     movapd %xmm6, %xmm9
     subsd %xmm7, %xmm9
     subsd %xmm9, %xmm13
-    movsd .l533_15(%rip), %xmm9
+    movsd .l550_15(%rip), %xmm9
     subsd %xmm7, %xmm4
     movapd %xmm5, %xmm7
     addsd %xmm9, %xmm7
@@ -23775,29 +24059,29 @@ tan:
     movapd %xmm4, %xmm10
     subsd %xmm12, %xmm10
     subsd %xmm10, %xmm13
-    movsd .l533_16(%rip), %xmm10
+    movsd .l550_16(%rip), %xmm10
     mulsd %xmm2, %xmm10
-    addsd .l533_17(%rip), %xmm10
+    addsd .l550_17(%rip), %xmm10
     subsd %xmm12, %xmm11
     mulsd %xmm2, %xmm10
-    addsd .l533_18(%rip), %xmm10
+    addsd .l550_18(%rip), %xmm10
     addsd %xmm13, %xmm11
     mulsd %xmm2, %xmm10
     addsd %xmm6, %xmm11
     movapd %xmm4, %xmm6
     addsd %xmm11, %xmm6
     subsd %xmm6, %xmm4
-    addsd .l533_19(%rip), %xmm10
+    addsd .l550_19(%rip), %xmm10
     addsd %xmm11, %xmm4
     mulsd %xmm2, %xmm10
-    addsd .l533_20(%rip), %xmm10
+    addsd .l550_20(%rip), %xmm10
     mulsd %xmm2, %xmm10
-    addsd .l533_21(%rip), %xmm10
+    addsd .l550_21(%rip), %xmm10
     mulsd %xmm2, %xmm10
     mulsd %xmm2, %xmm2
-    addsd .l533_22(%rip), %xmm10
+    addsd .l550_22(%rip), %xmm10
     mulsd %xmm2, %xmm10
-    movsd .l533_23(%rip), %xmm2
+    movsd .l550_23(%rip), %xmm2
     addsd %xmm7, %xmm2
     subsd %xmm2, %xmm5
     subsd %xmm7, %xmm2
@@ -23820,7 +24104,7 @@ tan:
     subsd %xmm2, %xmm0
     addsd %xmm5, %xmm0
     testb $1, %al
-    jne .l533_24
+    jne .l550_24
     movapd %xmm6, %xmm3
     divsd %xmm2, %xmm3
     movapd %xmm2, %xmm5
@@ -23855,16 +24139,16 @@ tan:
     divsd %xmm2, %xmm4
     addsd %xmm3, %xmm4
     movapd %xmm4, %xmm0
-    jmp .l533_25
-.l533_2:
+    jmp .l550_25
+.l550_2:
     movapd %xmm0, %xmm1
     cmpunordsd %xmm0, %xmm1
     andpd %xmm1, %xmm0
-    movsd .l533_26(%rip), %xmm2
+    movsd .l550_26(%rip), %xmm2
     andnpd %xmm2, %xmm1
     orpd %xmm1, %xmm0
     retq
-.l533_24:
+.l550_24:
     movapd %xmm2, %xmm3
     divsd %xmm6, %xmm3
     movapd %xmm6, %xmm5
@@ -23898,74 +24182,74 @@ tan:
     subsd %xmm4, %xmm0
     divsd %xmm6, %xmm0
     addsd %xmm3, %xmm0
-    xorpd .l533_27(%rip), %xmm0
-.l533_25:
+    xorpd .l550_27(%rip), %xmm0
+.l550_25:
     addq $16, %rsp
     popq %rbx
-.l533_4:
+.l550_4:
     retq
     .section .rodata
     .balign 16
-.l533_0:
+.l550_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l533_1:
+.l550_1:
     .quad 0x7ff0000000000000
-.l533_3:
+.l550_3:
     .quad 0x3e40000000000000
-.l533_5:
+.l550_5:
     .quad 0x41a0000002000000
-.l533_6:
+.l550_6:
     .quad 0x3ce952c77030ad4a
-.l533_7:
+.l550_7:
     .quad 0xbd6ae7f3e733b81f
-.l533_8:
+.l550_8:
     .quad 0x3de6124613a86d09
-.l533_9:
+.l550_9:
     .quad 0xbe5ae64567f544e4
-.l533_10:
+.l550_10:
     .quad 0x3ec71de3a556c734
-.l533_11:
+.l550_11:
     .quad 0xbf2a01a01a01a01a
-.l533_12:
+.l550_12:
     .quad 0x3f81111111111111
-.l533_13:
+.l550_13:
     .quad 0xc018000000000000
-.l533_14:
+.l550_14:
     .quad 0xbfe0000000000000
-.l533_15:
+.l550_15:
     .quad 0x3ff0000000000000
-.l533_16:
+.l550_16:
     .quad 0x3d2ae7f3e733b81f
-.l533_17:
+.l550_17:
     .quad 0xbda93974a8c07c9d
-.l533_18:
+.l550_18:
     .quad 0x3e21eed8eff8d898
-.l533_19:
+.l550_19:
     .quad 0xbe927e4fb7789f5c
-.l533_20:
+.l550_20:
     .quad 0x3efa01a01a01a01a
-.l533_21:
+.l550_21:
     .quad 0xbf56c16c16c16c17
-.l533_22:
+.l550_22:
     .quad 0x3fa5555555555555
-.l533_23:
+.l550_23:
     .quad 0xbff0000000000000
-.l533_26:
+.l550_26:
     .quad 0x7ff8000000000000
-.l533_27:
+.l550_27:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 __lasm_atan:
-    ucomisd .l534_0(%rip), %xmm0
-    jbe .l534_1
-    movsd .l534_0(%rip), %xmm4
+    ucomisd .l551_0(%rip), %xmm0
+    jbe .l551_1
+    movsd .l551_0(%rip), %xmm4
     movapd %xmm4, %xmm3
     divsd %xmm0, %xmm3
     movapd %xmm3, %xmm2
     mulsd %xmm0, %xmm2
-    movsd .l534_2(%rip), %xmm5
+    movsd .l551_2(%rip), %xmm5
     movapd %xmm3, %xmm6
     mulsd %xmm5, %xmm6
     mulsd %xmm0, %xmm5
@@ -23998,20 +24282,20 @@ __lasm_atan:
     subsd %xmm2, %xmm3
     addsd %xmm4, %xmm3
     movapd %xmm3, %xmm1
-    jmp .l534_3
-.l534_1:
+    jmp .l551_3
+.l551_1:
     movapd %xmm0, %xmm2
-.l534_3:
-    movsd .l534_4(%rip), %xmm3
+.l551_3:
+    movsd .l551_4(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l534_5(%rip), %xmm3
+    addsd .l551_5(%rip), %xmm3
     cvttsd2si %xmm3, %eax
     testl %eax, %eax
-    je .l534_6
+    je .l551_6
     xorps %xmm6, %xmm6
     cvtsi2sd %eax, %xmm6
-    mulsd .l534_7(%rip), %xmm6
-    movapd .l534_8(%rip), %xmm4
+    mulsd .l551_7(%rip), %xmm6
+    movapd .l551_8(%rip), %xmm4
     xorpd %xmm6, %xmm4
     movapd %xmm2, %xmm3
     subsd %xmm6, %xmm3
@@ -24032,10 +24316,10 @@ __lasm_atan:
     addsd %xmm1, %xmm4
     subsd %xmm4, %xmm3
     addsd %xmm1, %xmm3
-    movsd .l534_0(%rip), %xmm1
+    movsd .l551_0(%rip), %xmm1
     movapd %xmm2, %xmm5
     addsd %xmm1, %xmm5
-    movsd .l534_9(%rip), %xmm8
+    movsd .l551_9(%rip), %xmm8
     addsd %xmm5, %xmm8
     subsd %xmm8, %xmm2
     subsd %xmm5, %xmm8
@@ -24051,7 +24335,7 @@ __lasm_atan:
     divsd %xmm2, %xmm1
     movapd %xmm2, %xmm6
     mulsd %xmm1, %xmm6
-    movsd .l534_2(%rip), %xmm7
+    movsd .l551_2(%rip), %xmm7
     movapd %xmm1, %xmm8
     mulsd %xmm7, %xmm8
     mulsd %xmm2, %xmm7
@@ -24084,22 +24368,22 @@ __lasm_atan:
     addsd %xmm4, %xmm2
     subsd %xmm2, %xmm1
     addsd %xmm4, %xmm1
-.l534_6:
+.l551_6:
     cltq
     shlq $4, %rax
-    ucomisd .l534_0(%rip), %xmm0
+    ucomisd .l551_0(%rip), %xmm0
     movapd %xmm2, %xmm0
     mulsd %xmm2, %xmm0
-    movsd .l534_10(%rip), %xmm3
+    movsd .l551_10(%rip), %xmm3
     mulsd %xmm0, %xmm3
-    addsd .l534_11(%rip), %xmm3
+    addsd .l551_11(%rip), %xmm3
     mulsd %xmm0, %xmm3
-    addsd .l534_12(%rip), %xmm3
+    addsd .l551_12(%rip), %xmm3
     mulsd %xmm0, %xmm3
-    addsd .l534_13(%rip), %xmm3
+    addsd .l551_13(%rip), %xmm3
     movapd %xmm2, %xmm4
     mulsd %xmm0, %xmm3
-    addsd .l534_14(%rip), %xmm3
+    addsd .l551_14(%rip), %xmm3
     mulsd %xmm0, %xmm4
     mulsd %xmm4, %xmm3
     addsd %xmm1, %xmm3
@@ -24123,15 +24407,15 @@ __lasm_atan:
     addsd %xmm2, %xmm0
     subsd %xmm0, %xmm1
     addsd %xmm2, %xmm1
-    jbe .l534_15
-    movapd .l534_8(%rip), %xmm2
+    jbe .l551_15
+    movapd .l551_8(%rip), %xmm2
     xorpd %xmm0, %xmm2
-    movsd .l534_16(%rip), %xmm3
-    movsd .l534_17(%rip), %xmm4
+    movsd .l551_16(%rip), %xmm3
+    movsd .l551_17(%rip), %xmm4
     subsd %xmm1, %xmm4
     movapd %xmm3, %xmm1
     subsd %xmm0, %xmm1
-    movsd .l534_18(%rip), %xmm0
+    movsd .l551_18(%rip), %xmm0
     addsd %xmm1, %xmm0
     subsd %xmm0, %xmm2
     subsd %xmm1, %xmm0
@@ -24142,82 +24426,82 @@ __lasm_atan:
     addsd %xmm4, %xmm0
     subsd %xmm0, %xmm1
     addsd %xmm4, %xmm1
-.l534_15:
+.l551_15:
     retq
     .section .rodata
     .balign 8
-.l534_0:
+.l551_0:
     .quad 0x3ff0000000000000
-.l534_2:
+.l551_2:
     .quad 0x41a0000002000000
-.l534_4:
+.l551_4:
     .quad 0x4030000000000000
-.l534_5:
+.l551_5:
     .quad 0x3fe0000000000000
-.l534_7:
+.l551_7:
     .quad 0x3fb0000000000000
     .balign 16
-.l534_8:
+.l551_8:
     .quad 0x8000000000000000, 0x8000000000000000
-.l534_9:
+.l551_9:
     .quad 0xbff0000000000000
-.l534_10:
+.l551_10:
     .quad 0xbfb745d1745d1746
-.l534_11:
+.l551_11:
     .quad 0x3fbc71c71c71c71c
-.l534_12:
+.l551_12:
     .quad 0xbfc2492492492492
-.l534_13:
+.l551_13:
     .quad 0x3fc999999999999a
-.l534_14:
+.l551_14:
     .quad 0xbfd5555555555555
-.l534_16:
+.l551_16:
     .quad 0x3ff921fb54442d18
-.l534_17:
+.l551_17:
     .quad 0x3c91a62633145c07
-.l534_18:
+.l551_18:
     .quad 0xbff921fb54442d18
     .balign 4
 
 atan:
     movapd %xmm0, %xmm2
     ucomisd %xmm0, %xmm0
-    jp .l535_0
-    movapd .l535_1(%rip), %xmm0
+    jp .l552_0
+    movapd .l552_1(%rip), %xmm0
     andpd %xmm2, %xmm0
-    movsd .l535_2(%rip), %xmm1
+    movsd .l552_2(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    ja .l535_0
-    ucomisd .l535_3(%rip), %xmm0
-    jbe .l535_4
-    andpd .l535_5(%rip), %xmm2
-    orpd .l535_6(%rip), %xmm2
-.l535_0:
+    ja .l552_0
+    ucomisd .l552_3(%rip), %xmm0
+    jbe .l552_4
+    andpd .l552_5(%rip), %xmm2
+    orpd .l552_6(%rip), %xmm2
+.l552_0:
     movapd %xmm2, %xmm0
     retq
-.l535_4:
+.l552_4:
     subq $24, %rsp
     xorpd %xmm1, %xmm1
     movapd %xmm2, (%rsp)
     callq __lasm_atan
-    andpd .l535_1(%rip), %xmm0
+    andpd .l552_1(%rip), %xmm0
     movapd (%rsp), %xmm1
-    andpd .l535_5(%rip), %xmm1
+    andpd .l552_5(%rip), %xmm1
     orpd %xmm1, %xmm0
     addq $24, %rsp
     retq
     .section .rodata
     .balign 16
-.l535_1:
+.l552_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l535_2:
+.l552_2:
     .quad 0x3e40000000000000
-.l535_3:
+.l552_3:
     .quad 0x43b0000000000000
-.l535_5:
+.l552_5:
     .quad 0x8000000000000000, 0x8000000000000000
-.l535_6:
+.l552_6:
     .quad 0x3ff921fb54442d18, 0x3ff921fb54442d18
     .balign 4
 
@@ -24226,104 +24510,104 @@ atan2:
     subq $16, %rsp
     movapd %xmm0, %xmm6
     ucomisd %xmm0, %xmm1
-    jp .l536_0
+    jp .l553_0
     movq %xmm1, %rbx
     xorpd %xmm0, %xmm0
     ucomisd %xmm0, %xmm6
-    jne .l536_1
-    jp .l536_1
+    jne .l553_1
+    jp .l553_1
     testq %rbx, %rbx
-    jns .l536_2
-.l536_3:
-    andpd .l536_4(%rip), %xmm6
-    orpd .l536_5(%rip), %xmm6
-    jmp .l536_2
-.l536_1:
+    jns .l553_2
+.l553_3:
+    andpd .l553_4(%rip), %xmm6
+    orpd .l553_5(%rip), %xmm6
+    jmp .l553_2
+.l553_1:
     ucomisd %xmm0, %xmm1
-    jne .l536_6
-    jp .l536_6
-    andpd .l536_4(%rip), %xmm6
-    orpd .l536_7(%rip), %xmm6
-    jmp .l536_2
-.l536_6:
-    movapd .l536_8(%rip), %xmm0
+    jne .l553_6
+    jp .l553_6
+    andpd .l553_4(%rip), %xmm6
+    orpd .l553_7(%rip), %xmm6
+    jmp .l553_2
+.l553_6:
+    movapd .l553_8(%rip), %xmm0
     movapd %xmm6, %xmm2
     andpd %xmm0, %xmm2
     andpd %xmm1, %xmm0
-    ucomisd .l536_9(%rip), %xmm2
-    jae .l536_10
-    ucomisd .l536_9(%rip), %xmm0
-    jae .l536_10
-    ucomisd .l536_11(%rip), %xmm2
-    ja .l536_12
-    ucomisd .l536_11(%rip), %xmm0
-    ja .l536_12
-    movsd .l536_13(%rip), %xmm3
+    ucomisd .l553_9(%rip), %xmm2
+    jae .l553_10
+    ucomisd .l553_9(%rip), %xmm0
+    jae .l553_10
+    ucomisd .l553_11(%rip), %xmm2
+    ja .l553_12
+    ucomisd .l553_11(%rip), %xmm0
+    ja .l553_12
+    movsd .l553_13(%rip), %xmm3
     ucomisd %xmm2, %xmm3
-    ja .l536_14
+    ja .l553_14
     ucomisd %xmm0, %xmm3
-    jbe .l536_15
-.l536_14:
-    movsd .l536_11(%rip), %xmm3
-    jmp .l536_16
-.l536_10:
-    movsd .l536_9(%rip), %xmm3
+    jbe .l553_15
+.l553_14:
+    movsd .l553_11(%rip), %xmm3
+    jmp .l553_16
+.l553_10:
+    movsd .l553_9(%rip), %xmm3
     xorl %eax, %eax
     ucomisd %xmm3, %xmm0
     setb %al
     movapd %xmm3, %xmm0
     cmpnlesd %xmm2, %xmm0
-    movsd .l536_17(,%rax,8), %xmm1
+    movsd .l553_17(,%rax,8), %xmm1
     andnpd %xmm1, %xmm0
     movapd %xmm0, %xmm1
-    jb .l536_18
-    movsd .l536_19(%rip), %xmm1
-.l536_18:
+    jb .l553_18
+    movsd .l553_19(%rip), %xmm1
+.l553_18:
     ucomisd %xmm3, %xmm2
-    jae .l536_20
-    movsd .l536_21(%rip), %xmm1
-.l536_20:
+    jae .l553_20
+    movsd .l553_21(%rip), %xmm1
+.l553_20:
     testq %rbx, %rbx
-    js .l536_22
+    js .l553_22
     movapd %xmm0, %xmm1
-.l536_22:
-    andpd .l536_8(%rip), %xmm1
-    andpd .l536_4(%rip), %xmm6
+.l553_22:
+    andpd .l553_8(%rip), %xmm1
+    andpd .l553_4(%rip), %xmm6
     orpd %xmm1, %xmm6
-    jmp .l536_2
-.l536_12:
-    movsd .l536_23(%rip), %xmm3
-.l536_16:
+    jmp .l553_2
+.l553_12:
+    movsd .l553_23(%rip), %xmm3
+.l553_16:
     mulsd %xmm3, %xmm2
     mulsd %xmm3, %xmm0
-.l536_15:
-    movsd .l536_24(%rip), %xmm3
+.l553_15:
+    movsd .l553_24(%rip), %xmm3
     mulsd %xmm0, %xmm3
     ucomisd %xmm2, %xmm3
-    jbe .l536_25
+    jbe .l553_25
     testq %rbx, %rbx
-    js .l536_3
+    js .l553_3
     divsd %xmm1, %xmm6
-.l536_2:
+.l553_2:
     movapd %xmm6, %xmm0
-.l536_26:
+.l553_26:
     addq $16, %rsp
     popq %rbx
     retq
-.l536_25:
-    movsd .l536_27(%rip), %xmm1
+.l553_25:
+    movsd .l553_27(%rip), %xmm1
     mulsd %xmm0, %xmm1
     ucomisd %xmm1, %xmm2
-    jbe .l536_28
-    movsd .l536_29(%rip), %xmm1
-    movsd .l536_30(%rip), %xmm0
-    jmp .l536_31
-.l536_28:
+    jbe .l553_28
+    movsd .l553_29(%rip), %xmm1
+    movsd .l553_30(%rip), %xmm0
+    jmp .l553_31
+.l553_28:
     movapd %xmm2, %xmm1
     divsd %xmm0, %xmm1
     movapd %xmm0, %xmm3
     mulsd %xmm1, %xmm3
-    movsd .l536_32(%rip), %xmm4
+    movsd .l553_32(%rip), %xmm4
     movapd %xmm1, %xmm5
     mulsd %xmm4, %xmm5
     mulsd %xmm0, %xmm4
@@ -24360,98 +24644,98 @@ atan2:
     addsd %xmm2, %xmm1
     callq __lasm_atan
     movapd (%rsp), %xmm6
-.l536_31:
+.l553_31:
     testq %rbx, %rbx
-    jns .l536_33
-    movapd .l536_4(%rip), %xmm2
+    jns .l553_33
+    movapd .l553_4(%rip), %xmm2
     xorpd %xmm0, %xmm2
-    movsd .l536_21(%rip), %xmm3
+    movsd .l553_21(%rip), %xmm3
     movapd %xmm3, %xmm4
     subsd %xmm0, %xmm4
-    movsd .l536_34(%rip), %xmm5
+    movsd .l553_34(%rip), %xmm5
     addsd %xmm4, %xmm5
     subsd %xmm5, %xmm2
     subsd %xmm4, %xmm5
     addsd %xmm3, %xmm5
     addsd %xmm2, %xmm5
-    movsd .l536_35(%rip), %xmm0
+    movsd .l553_35(%rip), %xmm0
     subsd %xmm1, %xmm0
     addsd %xmm5, %xmm0
     addsd %xmm4, %xmm0
-.l536_33:
-    andpd .l536_4(%rip), %xmm6
-    andpd .l536_8(%rip), %xmm0
+.l553_33:
+    andpd .l553_4(%rip), %xmm6
+    andpd .l553_8(%rip), %xmm0
     orpd %xmm6, %xmm0
-    jmp .l536_26
-.l536_0:
+    jmp .l553_26
+.l553_0:
     addsd %xmm1, %xmm6
-    jmp .l536_2
+    jmp .l553_2
     .section .rodata
-.l536_4:
+.l553_4:
     .quad 0x8000000000000000, 0x8000000000000000
-.l536_5:
+.l553_5:
     .quad 0x400921fb54442d18, 0x400921fb54442d18
-.l536_7:
+.l553_7:
     .quad 0x3ff921fb54442d18, 0x3ff921fb54442d18
     .balign 16
-.l536_8:
+.l553_8:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l536_9:
+.l553_9:
     .quad 0x7ff0000000000000
-.l536_11:
+.l553_11:
     .quad 0x5f30000000000000
-.l536_13:
+.l553_13:
     .quad 0x26f0000000000000
-.l536_17:
+.l553_17:
     .quad 0x3fe921fb54442d18, 0x3ff921fb54442d18
-.l536_19:
+.l553_19:
     .quad 0x4002d97c7f3321d2
-.l536_21:
+.l553_21:
     .quad 0x400921fb54442d18
-.l536_23:
+.l553_23:
     .quad 0x1a70000000000000
-.l536_24:
+.l553_24:
     .quad 0x3c30000000000000
-.l536_27:
+.l553_27:
     .quad 0x43b0000000000000
-.l536_29:
+.l553_29:
     .quad 0x3c91a62633145c07
-.l536_30:
+.l553_30:
     .quad 0x3ff921fb54442d18
-.l536_32:
+.l553_32:
     .quad 0x41a0000002000000
-.l536_34:
+.l553_34:
     .quad 0xc00921fb54442d18
-.l536_35:
+.l553_35:
     .quad 0x3ca1a62633145c07
     .balign 4
 
 asin:
     movapd %xmm0, %xmm8
-    movapd .l537_0(%rip), %xmm2
+    movapd .l554_0(%rip), %xmm2
     andpd %xmm0, %xmm2
-    movsd .l537_1(%rip), %xmm1
+    movsd .l554_1(%rip), %xmm1
     ucomisd %xmm2, %xmm1
-    jae .l537_2
+    jae .l554_2
     movapd %xmm8, %xmm0
     cmpunordsd %xmm8, %xmm0
     andpd %xmm0, %xmm8
-    movsd .l537_3(%rip), %xmm1
+    movsd .l554_3(%rip), %xmm1
     andnpd %xmm1, %xmm0
     orpd %xmm0, %xmm8
-    jmp .l537_4
-.l537_2:
-    movsd .l537_5(%rip), %xmm0
+    jmp .l554_4
+.l554_2:
+    movsd .l554_5(%rip), %xmm0
     ucomisd %xmm2, %xmm0
-    jbe .l537_6
-.l537_4:
+    jbe .l554_6
+.l554_4:
     movapd %xmm8, %xmm0
     retq
-.l537_6:
+.l554_6:
     movapd %xmm8, %xmm3
     mulsd %xmm8, %xmm3
-    movsd .l537_7(%rip), %xmm0
+    movsd .l554_7(%rip), %xmm0
     mulsd %xmm2, %xmm0
     movapd %xmm0, %xmm4
     subsd %xmm2, %xmm4
@@ -24468,8 +24752,8 @@ asin:
     addsd %xmm5, %xmm4
     movapd %xmm1, %xmm0
     subsd %xmm3, %xmm0
-    xorpd .l537_8(%rip), %xmm3
-    movsd .l537_9(%rip), %xmm5
+    xorpd .l554_8(%rip), %xmm3
+    movsd .l554_9(%rip), %xmm5
     addsd %xmm0, %xmm5
     subsd %xmm5, %xmm3
     subsd %xmm0, %xmm5
@@ -24484,14 +24768,14 @@ asin:
     subsd %xmm3, %xmm0
     addsd %xmm6, %xmm0
     ucomisd %xmm1, %xmm3
-    jne .l537_10
-    jnp .l537_11
-.l537_10:
+    jne .l554_10
+    jnp .l554_11
+.l554_10:
     xorps %xmm1, %xmm1
     sqrtsd %xmm3, %xmm1
     movapd %xmm1, %xmm4
     mulsd %xmm1, %xmm4
-    movsd .l537_7(%rip), %xmm5
+    movsd .l554_7(%rip), %xmm5
     mulsd %xmm1, %xmm5
     movapd %xmm5, %xmm6
     subsd %xmm1, %xmm6
@@ -24516,20 +24800,20 @@ asin:
     addsd %xmm0, %xmm3
     subsd %xmm3, %xmm1
     addsd %xmm1, %xmm0
-.l537_11:
+.l554_11:
     subq $24, %rsp
-    movsd .l537_12(%rip), %xmm1
+    movsd .l554_12(%rip), %xmm1
     mulsd %xmm3, %xmm1
     ucomisd %xmm1, %xmm2
-    jbe .l537_13
-    movsd .l537_14(%rip), %xmm0
-    jmp .l537_15
-.l537_13:
+    jbe .l554_13
+    movsd .l554_14(%rip), %xmm0
+    jmp .l554_15
+.l554_13:
     movapd %xmm2, %xmm1
     divsd %xmm3, %xmm1
     movapd %xmm3, %xmm4
     mulsd %xmm1, %xmm4
-    movsd .l537_7(%rip), %xmm5
+    movsd .l554_7(%rip), %xmm5
     movapd %xmm1, %xmm6
     mulsd %xmm5, %xmm6
     mulsd %xmm3, %xmm5
@@ -24564,64 +24848,64 @@ asin:
     addsd %xmm2, %xmm1
     callq __lasm_atan
     movapd (%rsp), %xmm8
-.l537_15:
-    andpd .l537_8(%rip), %xmm8
-    andpd .l537_0(%rip), %xmm0
+.l554_15:
+    andpd .l554_8(%rip), %xmm8
+    andpd .l554_0(%rip), %xmm0
     orpd %xmm8, %xmm0
     addq $24, %rsp
     retq
     .section .rodata
     .balign 16
-.l537_0:
+.l554_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l537_1:
+.l554_1:
     .quad 0x3ff0000000000000
-.l537_3:
+.l554_3:
     .quad 0x7ff8000000000000
-.l537_5:
+.l554_5:
     .quad 0x3e40000000000000
-.l537_7:
+.l554_7:
     .quad 0x41a0000002000000
-.l537_8:
+.l554_8:
     .quad 0x8000000000000000, 0x8000000000000000
-.l537_9:
+.l554_9:
     .quad 0xbff0000000000000
-.l537_12:
+.l554_12:
     .quad 0x43b0000000000000
-.l537_14:
+.l554_14:
     .quad 0x3ff921fb54442d18
     .balign 4
 
 acos:
     subq $24, %rsp
     movapd %xmm0, %xmm10
-    movapd .l538_0(%rip), %xmm0
+    movapd .l555_0(%rip), %xmm0
     andpd %xmm10, %xmm0
-    movsd .l538_1(%rip), %xmm5
+    movsd .l555_1(%rip), %xmm5
     ucomisd %xmm0, %xmm5
-    jae .l538_2
+    jae .l555_2
     movapd %xmm10, %xmm0
     cmpunordsd %xmm10, %xmm0
     andpd %xmm0, %xmm10
-    movsd .l538_3(%rip), %xmm1
+    movsd .l555_3(%rip), %xmm1
     andnpd %xmm1, %xmm0
     orpd %xmm10, %xmm0
-    jmp .l538_4
-.l538_2:
-    movsd .l538_5(%rip), %xmm1
+    jmp .l555_4
+.l555_2:
+    movsd .l555_5(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l538_6
-    movsd .l538_7(%rip), %xmm0
-    jmp .l538_4
-.l538_6:
-    ucomisd .l538_8(%rip), %xmm0
-    jbe .l538_9
-    movapd .l538_10(%rip), %xmm4
+    jbe .l555_6
+    movsd .l555_7(%rip), %xmm0
+    jmp .l555_4
+.l555_6:
+    ucomisd .l555_8(%rip), %xmm0
+    jbe .l555_9
+    movapd .l555_10(%rip), %xmm4
     xorpd %xmm0, %xmm4
     movapd %xmm5, %xmm2
     subsd %xmm0, %xmm2
-    movsd .l538_11(%rip), %xmm1
+    movsd .l555_11(%rip), %xmm1
     movapd %xmm2, %xmm3
     addsd %xmm1, %xmm3
     subsd %xmm3, %xmm4
@@ -24636,7 +24920,7 @@ acos:
     subsd %xmm4, %xmm1
     addsd %xmm5, %xmm1
     addsd %xmm6, %xmm1
-    movsd .l538_12(%rip), %xmm5
+    movsd .l555_12(%rip), %xmm5
     movapd %xmm2, %xmm6
     mulsd %xmm5, %xmm6
     movapd %xmm6, %xmm8
@@ -24668,11 +24952,11 @@ acos:
     addsd %xmm4, %xmm3
     subsd %xmm3, %xmm2
     addsd %xmm4, %xmm2
-    jmp .l538_13
-.l538_9:
+    jmp .l555_13
+.l555_9:
     movapd %xmm10, %xmm1
     mulsd %xmm10, %xmm1
-    movsd .l538_12(%rip), %xmm2
+    movsd .l555_12(%rip), %xmm2
     mulsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
@@ -24689,8 +24973,8 @@ acos:
     addsd %xmm4, %xmm3
     movapd %xmm5, %xmm2
     subsd %xmm1, %xmm2
-    xorpd .l538_10(%rip), %xmm1
-    movsd .l538_11(%rip), %xmm4
+    xorpd .l555_10(%rip), %xmm1
+    movsd .l555_11(%rip), %xmm4
     addsd %xmm2, %xmm4
     subsd %xmm4, %xmm1
     subsd %xmm2, %xmm4
@@ -24703,17 +24987,17 @@ acos:
     addsd %xmm1, %xmm3
     subsd %xmm3, %xmm2
     addsd %xmm1, %xmm2
-.l538_13:
+.l555_13:
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm3
-    jne .l538_14
-    jnp .l538_15
-.l538_14:
+    jne .l555_14
+    jnp .l555_15
+.l555_14:
     xorps %xmm1, %xmm1
     sqrtsd %xmm3, %xmm1
     movapd %xmm1, %xmm4
     mulsd %xmm1, %xmm4
-    movsd .l538_12(%rip), %xmm5
+    movsd .l555_12(%rip), %xmm5
     mulsd %xmm1, %xmm5
     movapd %xmm5, %xmm6
     subsd %xmm1, %xmm6
@@ -24738,20 +25022,20 @@ acos:
     addsd %xmm2, %xmm3
     subsd %xmm3, %xmm1
     addsd %xmm1, %xmm2
-.l538_15:
-    movsd .l538_16(%rip), %xmm1
+.l555_15:
+    movsd .l555_16(%rip), %xmm1
     mulsd %xmm0, %xmm1
     ucomisd %xmm1, %xmm3
-    jbe .l538_17
-    movsd .l538_18(%rip), %xmm1
-    movsd .l538_7(%rip), %xmm0
-    jmp .l538_19
-.l538_17:
+    jbe .l555_17
+    movsd .l555_18(%rip), %xmm1
+    movsd .l555_7(%rip), %xmm0
+    jmp .l555_19
+.l555_17:
     movapd %xmm3, %xmm1
     divsd %xmm0, %xmm1
     movapd %xmm0, %xmm4
     mulsd %xmm1, %xmm4
-    movsd .l538_12(%rip), %xmm5
+    movsd .l555_12(%rip), %xmm5
     movapd %xmm1, %xmm6
     mulsd %xmm5, %xmm6
     mulsd %xmm0, %xmm5
@@ -24777,7 +25061,7 @@ acos:
     subsd %xmm4, %xmm3
     subsd %xmm8, %xmm3
     addsd %xmm3, %xmm2
-    movsd .l538_20(%rip), %xmm3
+    movsd .l555_20(%rip), %xmm3
     mulsd %xmm1, %xmm3
     addsd %xmm2, %xmm3
     divsd %xmm0, %xmm3
@@ -24788,110 +25072,110 @@ acos:
     movapd %xmm10, (%rsp)
     callq __lasm_atan
     movapd (%rsp), %xmm10
-.l538_19:
+.l555_19:
     xorpd %xmm2, %xmm2
     ucomisd %xmm10, %xmm2
-    jbe .l538_4
-    movapd .l538_10(%rip), %xmm2
+    jbe .l555_4
+    movapd .l555_10(%rip), %xmm2
     xorpd %xmm0, %xmm2
-    movsd .l538_21(%rip), %xmm3
+    movsd .l555_21(%rip), %xmm3
     movapd %xmm3, %xmm4
     subsd %xmm0, %xmm4
-    movsd .l538_22(%rip), %xmm5
+    movsd .l555_22(%rip), %xmm5
     addsd %xmm4, %xmm5
     subsd %xmm5, %xmm2
     subsd %xmm4, %xmm5
     addsd %xmm3, %xmm5
     addsd %xmm2, %xmm5
-    movsd .l538_23(%rip), %xmm0
+    movsd .l555_23(%rip), %xmm0
     subsd %xmm1, %xmm0
     addsd %xmm5, %xmm0
     addsd %xmm4, %xmm0
-.l538_4:
+.l555_4:
     addq $24, %rsp
     retq
     .section .rodata
     .balign 16
-.l538_0:
+.l555_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l538_1:
+.l555_1:
     .quad 0x3ff0000000000000
-.l538_3:
+.l555_3:
     .quad 0x7ff8000000000000
-.l538_5:
+.l555_5:
     .quad 0x3c30000000000000
-.l538_7:
+.l555_7:
     .quad 0x3ff921fb54442d18
-.l538_8:
+.l555_8:
     .quad 0x3fe0000000000000
-.l538_10:
+.l555_10:
     .quad 0x8000000000000000, 0x8000000000000000
-.l538_11:
+.l555_11:
     .quad 0xbff0000000000000
-.l538_12:
+.l555_12:
     .quad 0x41a0000002000000
-.l538_16:
+.l555_16:
     .quad 0x43b0000000000000
-.l538_18:
+.l555_18:
     .quad 0x3c91a62633145c07
-.l538_20:
+.l555_20:
     .quad 0x8000000000000000
-.l538_21:
+.l555_21:
     .quad 0x400921fb54442d18
-.l538_22:
+.l555_22:
     .quad 0xc00921fb54442d18
-.l538_23:
+.l555_23:
     .quad 0x3ca1a62633145c07
     .balign 4
 
 hypot:
     movapd %xmm0, %xmm2
-    movapd .l539_0(%rip), %xmm4
+    movapd .l556_0(%rip), %xmm4
     movapd %xmm0, %xmm3
     andpd %xmm4, %xmm3
-    movsd .l539_1(%rip), %xmm0
+    movsd .l556_1(%rip), %xmm0
     ucomisd %xmm0, %xmm3
-    jae .l539_2
+    jae .l556_2
     andpd %xmm1, %xmm4
-    ucomisd .l539_1(%rip), %xmm4
-    jae .l539_2
+    ucomisd .l556_1(%rip), %xmm4
+    jae .l556_2
     ucomisd %xmm1, %xmm2
-    jp .l539_3
+    jp .l556_3
     movapd %xmm3, %xmm1
     minsd %xmm4, %xmm1
     movapd %xmm4, %xmm2
     maxsd %xmm3, %xmm2
-    movsd .l539_4(%rip), %xmm0
+    movsd .l556_4(%rip), %xmm0
     mulsd %xmm2, %xmm0
     ucomisd %xmm1, %xmm0
-    jae .l539_3
-    ucomisd .l539_5(%rip), %xmm2
-    jbe .l539_6
-    movsd .l539_7(%rip), %xmm0
+    jae .l556_3
+    ucomisd .l556_5(%rip), %xmm2
+    jbe .l556_6
+    movsd .l556_7(%rip), %xmm0
     mulsd %xmm0, %xmm2
     mulsd %xmm0, %xmm1
-    movsd .l539_8(%rip), %xmm0
-    jmp .l539_9
-.l539_3:
+    movsd .l556_8(%rip), %xmm0
+    jmp .l556_9
+.l556_3:
     addsd %xmm4, %xmm3
     movapd %xmm3, %xmm0
     retq
-.l539_6:
-    movsd .l539_10(%rip), %xmm0
+.l556_6:
+    movsd .l556_10(%rip), %xmm0
     ucomisd %xmm1, %xmm0
-    jbe .l539_11
-    movsd .l539_8(%rip), %xmm0
+    jbe .l556_11
+    movsd .l556_8(%rip), %xmm0
     mulsd %xmm0, %xmm2
     mulsd %xmm0, %xmm1
-    movsd .l539_7(%rip), %xmm0
-    jmp .l539_9
-.l539_11:
-    movsd .l539_12(%rip), %xmm0
-.l539_9:
+    movsd .l556_7(%rip), %xmm0
+    jmp .l556_9
+.l556_11:
+    movsd .l556_12(%rip), %xmm0
+.l556_9:
     movapd %xmm2, %xmm3
     mulsd %xmm2, %xmm3
-    movsd .l539_13(%rip), %xmm4
+    movsd .l556_13(%rip), %xmm4
     movapd %xmm2, %xmm5
     mulsd %xmm4, %xmm5
     movapd %xmm5, %xmm6
@@ -24935,16 +25219,16 @@ hypot:
     addsd %xmm2, %xmm1
     xorpd %xmm3, %xmm3
     ucomisd %xmm3, %xmm1
-    jne .l539_14
-    jnp .l539_15
-.l539_14:
+    jne .l556_14
+    jnp .l556_15
+.l556_14:
     subsd %xmm1, %xmm4
     addsd %xmm4, %xmm2
     xorps %xmm3, %xmm3
     sqrtsd %xmm1, %xmm3
     movapd %xmm3, %xmm4
     mulsd %xmm3, %xmm4
-    movsd .l539_13(%rip), %xmm5
+    movsd .l556_13(%rip), %xmm5
     mulsd %xmm3, %xmm5
     movapd %xmm5, %xmm6
     subsd %xmm3, %xmm6
@@ -24966,48 +25250,48 @@ hypot:
     addsd %xmm3, %xmm2
     divsd %xmm2, %xmm1
     addsd %xmm3, %xmm1
-.l539_15:
+.l556_15:
     mulsd %xmm1, %xmm0
-.l539_2:
+.l556_2:
     retq
     .section .rodata
     .balign 16
-.l539_0:
+.l556_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l539_1:
+.l556_1:
     .quad 0x7ff0000000000000
-.l539_4:
+.l556_4:
     .quad 0x3c30000000000000
-.l539_5:
+.l556_5:
     .quad 0x5f30000000000000
-.l539_7:
+.l556_7:
     .quad 0x1a70000000000000
-.l539_8:
+.l556_8:
     .quad 0x6570000000000000
-.l539_10:
+.l556_10:
     .quad 0x26f0000000000000
-.l539_12:
+.l556_12:
     .quad 0x3ff0000000000000
-.l539_13:
+.l556_13:
     .quad 0x41a0000002000000
     .balign 4
 
 hypotf:
     cvtss2sd %xmm0, %xmm2
-    movaps .l540_0(%rip), %xmm3
+    movaps .l557_0(%rip), %xmm3
     andps %xmm2, %xmm3
-    movss .l540_1(%rip), %xmm0
-    ucomisd .l540_2(%rip), %xmm3
-    jb .l540_3
-.l540_4:
+    movss .l557_1(%rip), %xmm0
+    ucomisd .l557_2(%rip), %xmm3
+    jb .l557_3
+.l557_4:
     retq
-.l540_3:
+.l557_3:
     cvtss2sd %xmm1, %xmm1
-    movaps .l540_0(%rip), %xmm3
+    movaps .l557_0(%rip), %xmm3
     andps %xmm1, %xmm3
-    ucomisd .l540_2(%rip), %xmm3
-    jae .l540_4
+    ucomisd .l557_2(%rip), %xmm3
+    jae .l557_4
     mulsd %xmm2, %xmm2
     mulsd %xmm1, %xmm1
     addsd %xmm2, %xmm1
@@ -25017,38 +25301,38 @@ hypotf:
     retq
     .section .rodata
     .balign 16
-.l540_0:
+.l557_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 4
-.l540_1:
+.l557_1:
     .long 0x7f800000
     .balign 8
-.l540_2:
+.l557_2:
     .quad 0x7ff0000000000000
     .balign 4
 
 fmod:
     movapd %xmm0, %xmm4
     ucomisd %xmm1, %xmm0
-    jp .l541_0
-    movapd .l541_1(%rip), %xmm2
+    jp .l558_0
+    movapd .l558_1(%rip), %xmm2
     andpd %xmm4, %xmm2
-    ucomisd .l541_2(%rip), %xmm2
-    movsd .l541_3(%rip), %xmm0
-    jae .l541_4
+    ucomisd .l558_2(%rip), %xmm2
+    movsd .l558_3(%rip), %xmm0
+    jae .l558_4
     xorpd %xmm3, %xmm3
     ucomisd %xmm3, %xmm1
-    jne .l541_5
-    jnp .l541_4
-.l541_5:
-    andpd .l541_1(%rip), %xmm1
-    movsd .l541_2(%rip), %xmm0
+    jne .l558_5
+    jnp .l558_4
+.l558_5:
+    andpd .l558_1(%rip), %xmm1
+    movsd .l558_2(%rip), %xmm0
     ucomisd %xmm1, %xmm0
-    jbe .l541_6
+    jbe .l558_6
     movq %xmm2, %rax
     movq %xmm1, %rdx
     cmpq %rax, %rdx
-    ja .l541_6
+    ja .l558_6
     movabsq $4503599627370495, %rsi
     movq %xmm4, %r9
     shrq $52, %rax
@@ -25065,33 +25349,33 @@ fmod:
     cmpl $2, %r8d
     cmovael %r8d, %edi
     leaq -1(%rax), %r9
-.l541_7:
+.l558_7:
     cmpq %rsi, %r9
-    jae .l541_8
+    jae .l558_8
     decl %ecx
     leaq -1(,%rax,2), %r9
     addq %rax, %rax
-    jmp .l541_7
-.l541_8:
+    jmp .l558_7
+.l558_8:
     andq %rsi, %rdx
     testl %r8d, %r8d
-    je .l541_9
+    je .l558_9
     addq %rdx, %rsi
     incq %rsi
-    jmp .l541_10
-.l541_9:
+    jmp .l558_10
+.l558_9:
     leaq (%rdx,%rdx), %rsi
     decl %edi
     shrq $51, %rdx
     movq %rsi, %rdx
-    je .l541_9
-.l541_10:
+    je .l558_9
+.l558_10:
     cmpl %ecx, %edi
-    jle .l541_11
-.l541_6:
+    jle .l558_11
+.l558_6:
     movapd %xmm4, %xmm0
     retq
-.l541_11:
+.l558_11:
     subq $24, %rsp
     xorl %edx, %edx
     cmpq %rsi, %rax
@@ -25100,53 +25384,53 @@ fmod:
     movl %edi, %edx
     subl %ecx, %edx
     movaps %xmm4, (%rsp)
-    je .l541_12
-.l541_13:
+    je .l558_12
+.l558_13:
     addq %rax, %rax
     cmpq %rsi, %rax
-    jb .l541_14
+    jb .l558_14
     movq %rsi, %rcx
-    jmp .l541_15
-.l541_14:
+    jmp .l558_15
+.l558_14:
     xorl %ecx, %ecx
-.l541_15:
+.l558_15:
     subq %rcx, %rax
     incl %edx
-    jne .l541_13
-.l541_12:
+    jne .l558_13
+.l558_12:
     movq %rax, %xmm0
-    punpckldq .l541_16(%rip), %xmm0
-    subpd .l541_17(%rip), %xmm0
+    punpckldq .l558_16(%rip), %xmm0
+    subpd .l558_17(%rip), %xmm0
     haddpd %xmm0, %xmm0
     addl $-1075, %edi
     callq scalbn
     movapd (%rsp), %xmm1
-    andpd .l541_18(%rip), %xmm1
-    orpd .l541_19(%rip), %xmm1
+    andpd .l558_18(%rip), %xmm1
+    orpd .l558_19(%rip), %xmm1
     mulsd %xmm0, %xmm1
     movapd %xmm1, %xmm0
     addq $24, %rsp
-.l541_4:
+.l558_4:
     retq
-.l541_0:
+.l558_0:
     addsd %xmm1, %xmm4
-    jmp .l541_6
+    jmp .l558_6
     .section .rodata
     .balign 16
-.l541_1:
+.l558_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l541_2:
+.l558_2:
     .quad 0x7ff0000000000000
-.l541_3:
+.l558_3:
     .quad 0x7ff8000000000000
-.l541_16:
+.l558_16:
     .long 1127219200, 1160773632, 0, 0
-.l541_17:
+.l558_17:
     .quad 0x4330000000000000, 0x4530000000000000
-.l541_18:
+.l558_18:
     .quad 0x8000000000000000, 0x8000000000000000
-.l541_19:
+.l558_19:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
     .balign 4
 
@@ -25160,23 +25444,23 @@ remquo:
     movapd %xmm0, %xmm5
     ucomisd %xmm1, %xmm0
     movq %xmm0, %r14
-    jp .l542_0
-    movapd .l542_1(%rip), %xmm2
+    jp .l559_0
+    movapd .l559_1(%rip), %xmm2
     movapd %xmm5, %xmm4
     andpd %xmm2, %xmm4
     xorl %r15d, %r15d
-    ucomisd .l542_2(%rip), %xmm4
-    movsd .l542_3(%rip), %xmm0
-    jae .l542_4
+    ucomisd .l559_2(%rip), %xmm4
+    movsd .l559_3(%rip), %xmm0
+    jae .l559_4
     xorpd %xmm3, %xmm3
     ucomisd %xmm3, %xmm1
-    jne .l542_5
-    jnp .l542_4
-.l542_5:
+    jne .l559_5
+    jnp .l559_4
+.l559_5:
     andpd %xmm1, %xmm2
-    movsd .l542_2(%rip), %xmm0
+    movsd .l559_2(%rip), %xmm0
     ucomisd %xmm2, %xmm0
-    jbe .l542_6
+    jbe .l559_6
     movabsq $4503599627370495, %rcx
     movq %xmm2, %rsi
     movq %xmm4, %rax
@@ -25195,44 +25479,44 @@ remquo:
     cmpl $2, %r8d
     cmovael %r8d, %edi
     leaq -1(%rax), %r9
-.l542_7:
+.l559_7:
     cmpq %rcx, %r9
-    jae .l542_8
+    jae .l559_8
     decl %edx
     leaq -1(,%rax,2), %r9
     addq %rax, %rax
-    jmp .l542_7
-.l542_8:
+    jmp .l559_7
+.l559_8:
     andq %rcx, %rsi
     testl %r8d, %r8d
-    je .l542_9
+    je .l559_9
     addq %rsi, %rcx
     incq %rcx
-    jmp .l542_10
-.l542_9:
+    jmp .l559_10
+.l559_9:
     leaq (%rsi,%rsi), %rcx
     decl %edi
     shrq $51, %rsi
     movq %rcx, %rsi
-    je .l542_9
-.l542_10:
+    je .l559_9
+.l559_10:
     cmpl %edx, %edi
-    jle .l542_11
+    jle .l559_11
     movapd %xmm4, %xmm0
     addsd %xmm4, %xmm0
     ucomisd %xmm2, %xmm0
-    jbe .l542_6
+    jbe .l559_6
     incl %edx
     cmpl %edi, %edx
-    jl .l542_6
-    andpd .l542_12(%rip), %xmm5
-    orpd .l542_13(%rip), %xmm5
+    jl .l559_6
+    andpd .l559_12(%rip), %xmm5
+    orpd .l559_13(%rip), %xmm5
     subsd %xmm2, %xmm4
     mulsd %xmm5, %xmm4
     movl $1, %r15d
     movapd %xmm4, %xmm0
-    jmp .l542_4
-.l542_11:
+    jmp .l559_4
+.l559_11:
     xorl %r8d, %r8d
     xorl %r15d, %r15d
     cmpq %rcx, %rax
@@ -25244,8 +25528,8 @@ remquo:
     subl %edx, %r8d
     movapd %xmm1, (%rsp)
     movapd %xmm5, 16(%rsp)
-    je .l542_14
-.l542_15:
+    je .l559_14
+.l559_15:
     addq %rax, %rax
     xorl %esi, %esi
     cmpq %rcx, %rax
@@ -25255,8 +25539,8 @@ remquo:
     cmovaeq %rcx, %rdx
     subq %rdx, %rax
     incl %r8d
-    jne .l542_15
-.l542_14:
+    jne .l559_15
+.l559_14:
     leaq (%rax,%rax), %rdx
     cmpq %rcx, %rdx
     seta %dl
@@ -25267,32 +25551,32 @@ remquo:
     testb %bpl, %bpl
     cmoveq %rax, %rcx
     movq %rcx, %xmm0
-    punpckldq .l542_16(%rip), %xmm0
-    subpd .l542_17(%rip), %xmm0
+    punpckldq .l559_16(%rip), %xmm0
+    subpd .l559_17(%rip), %xmm0
     haddpd %xmm0, %xmm0
     addl $-1075, %edi
     callq scalbn
     movzbl %bpl, %eax
-    movapd .l542_12(%rip), %xmm1
+    movapd .l559_12(%rip), %xmm1
     movapd 16(%rsp), %xmm2
     andpd %xmm1, %xmm2
-    orpd .l542_13(%rip), %xmm2
+    orpd .l559_13(%rip), %xmm2
     testb %bpl, %bpl
-    je .l542_18
+    je .l559_18
     xorpd %xmm1, %xmm0
-.l542_18:
+.l559_18:
     movaps (%rsp), %xmm1
     addl %eax, %r15d
     mulsd %xmm0, %xmm2
     andl $7, %r15d
     movapd %xmm2, %xmm0
-    jmp .l542_4
-.l542_0:
+    jmp .l559_4
+.l559_0:
     addsd %xmm1, %xmm5
     xorl %r15d, %r15d
-.l542_6:
+.l559_6:
     movapd %xmm5, %xmm0
-.l542_4:
+.l559_4:
     movq %xmm1, %rax
     movl %r15d, %ecx
     negl %ecx
@@ -25307,20 +25591,20 @@ remquo:
     retq
     .section .rodata
     .balign 16
-.l542_1:
+.l559_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l542_2:
+.l559_2:
     .quad 0x7ff0000000000000
-.l542_3:
+.l559_3:
     .quad 0x7ff8000000000000
-.l542_12:
+.l559_12:
     .quad 0x8000000000000000, 0x8000000000000000
-.l542_13:
+.l559_13:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
-.l542_16:
+.l559_16:
     .long 1127219200, 1160773632, 0, 0
-.l542_17:
+.l559_17:
     .quad 0x4330000000000000, 0x4530000000000000
     .balign 4
 
@@ -25342,21 +25626,21 @@ frexp:
     movl $0, (%rdi)
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm0
-    jne .l545_0
-    jp .l545_0
-.l545_1:
+    jne .l562_0
+    jp .l562_0
+.l562_1:
     retq
-.l545_0:
-    movapd .l545_2(%rip), %xmm1
+.l562_0:
+    movapd .l562_2(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l545_3(%rip), %xmm2
+    movsd .l562_3(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l545_1
-    movsd .l545_4(%rip), %xmm2
+    jbe .l562_1
+    movsd .l562_4(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l545_5
-    mulsd .l545_6(%rip), %xmm0
-.l545_5:
+    jbe .l562_5
+    mulsd .l562_6(%rip), %xmm0
+.l562_5:
     movq %xmm0, %rax
     movq %rax, %rcx
     shrq $52, %rcx
@@ -25374,14 +25658,14 @@ frexp:
     retq
     .section .rodata
     .balign 16
-.l545_2:
+.l562_2:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l545_3:
+.l562_3:
     .quad 0x7ff0000000000000
-.l545_4:
+.l562_4:
     .quad 0x0010000000000000
-.l545_6:
+.l562_6:
     .quad 0x4350000000000000
     .balign 4
 
@@ -25389,22 +25673,22 @@ frexpf:
     movl $0, (%rdi)
     xorps %xmm1, %xmm1
     ucomiss %xmm1, %xmm0
-    jne .l546_0
-    jp .l546_0
-.l546_1:
+    jne .l563_0
+    jp .l563_0
+.l563_1:
     retq
-.l546_0:
+.l563_0:
     cvtss2sd %xmm0, %xmm2
-    movaps .l546_2(%rip), %xmm1
+    movaps .l563_2(%rip), %xmm1
     andps %xmm2, %xmm1
-    movsd .l546_3(%rip), %xmm3
+    movsd .l563_3(%rip), %xmm3
     ucomisd %xmm1, %xmm3
-    jbe .l546_1
-    movsd .l546_4(%rip), %xmm0
+    jbe .l563_1
+    movsd .l563_4(%rip), %xmm0
     ucomisd %xmm1, %xmm0
-    jbe .l546_5
-    mulsd .l546_6(%rip), %xmm2
-.l546_5:
+    jbe .l563_5
+    mulsd .l563_6(%rip), %xmm2
+.l563_5:
     movq %xmm2, %rax
     movq %rax, %rcx
     shrq $52, %rcx
@@ -25423,14 +25707,14 @@ frexpf:
     retq
     .section .rodata
     .balign 16
-.l546_2:
+.l563_2:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l546_3:
+.l563_3:
     .quad 0x7ff0000000000000
-.l546_4:
+.l563_4:
     .quad 0x0010000000000000
-.l546_6:
+.l563_6:
     .quad 0x4350000000000000
     .balign 4
 
@@ -25438,20 +25722,20 @@ ilogb:
     movl $-2147483648, %eax
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm0
-    jne .l547_0
-    jp .l547_0
+    jne .l564_0
+    jp .l564_0
     retq
-.l547_0:
-    movapd .l547_1(%rip), %xmm1
+.l564_0:
+    movapd .l564_1(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l547_2(%rip), %xmm2
+    movsd .l564_2(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l547_3
-    movsd .l547_4(%rip), %xmm2
+    jbe .l564_3
+    movsd .l564_4(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l547_5
-    mulsd .l547_6(%rip), %xmm0
-.l547_5:
+    jbe .l564_5
+    mulsd .l564_6(%rip), %xmm0
+.l564_5:
     movq %xmm0, %rax
     shrq $52, %rax
     andl $2047, %eax
@@ -25460,7 +25744,7 @@ ilogb:
     ucomisd %xmm1, %xmm2
     cmoval %ecx, %eax
     retq
-.l547_3:
+.l564_3:
     xorl %eax, %eax
     ucomisd %xmm0, %xmm0
     setp %al
@@ -25468,14 +25752,14 @@ ilogb:
     retq
     .section .rodata
     .balign 16
-.l547_1:
+.l564_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l547_2:
+.l564_2:
     .quad 0x7ff0000000000000
-.l547_4:
+.l564_4:
     .quad 0x0010000000000000
-.l547_6:
+.l564_6:
     .quad 0x4350000000000000
     .balign 4
 
@@ -25483,21 +25767,21 @@ ilogbf:
     movl $-2147483648, %eax
     xorps %xmm1, %xmm1
     ucomiss %xmm1, %xmm0
-    jne .l548_0
-    jp .l548_0
+    jne .l565_0
+    jp .l565_0
     retq
-.l548_0:
+.l565_0:
     cvtss2sd %xmm0, %xmm2
-    movaps .l548_1(%rip), %xmm1
+    movaps .l565_1(%rip), %xmm1
     andps %xmm2, %xmm1
-    movsd .l548_2(%rip), %xmm3
+    movsd .l565_2(%rip), %xmm3
     ucomisd %xmm1, %xmm3
-    jbe .l548_3
-    movsd .l548_4(%rip), %xmm0
+    jbe .l565_3
+    movsd .l565_4(%rip), %xmm0
     ucomisd %xmm1, %xmm0
-    jbe .l548_5
-    mulsd .l548_6(%rip), %xmm2
-.l548_5:
+    jbe .l565_5
+    mulsd .l565_6(%rip), %xmm2
+.l565_5:
     movq %xmm2, %rax
     shrq $52, %rax
     andl $2047, %eax
@@ -25506,7 +25790,7 @@ ilogbf:
     ucomisd %xmm1, %xmm0
     cmoval %ecx, %eax
     retq
-.l548_3:
+.l565_3:
     xorl %eax, %eax
     ucomiss %xmm0, %xmm0
     setp %al
@@ -25514,35 +25798,35 @@ ilogbf:
     retq
     .section .rodata
     .balign 16
-.l548_1:
+.l565_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l548_2:
+.l565_2:
     .quad 0x7ff0000000000000
-.l548_4:
+.l565_4:
     .quad 0x0010000000000000
-.l548_6:
+.l565_6:
     .quad 0x4350000000000000
     .balign 4
 
 logb:
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm0
-    jne .l549_0
-    jp .l549_0
-    movsd .l549_1(%rip), %xmm0
+    jne .l566_0
+    jp .l566_0
+    movsd .l566_1(%rip), %xmm0
     retq
-.l549_0:
-    movapd .l549_2(%rip), %xmm1
+.l566_0:
+    movapd .l566_2(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l549_3(%rip), %xmm2
+    movsd .l566_3(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l549_4
-    movsd .l549_5(%rip), %xmm2
+    jbe .l566_4
+    movsd .l566_5(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l549_6
-    mulsd .l549_7(%rip), %xmm0
-.l549_6:
+    jbe .l566_6
+    mulsd .l566_7(%rip), %xmm0
+.l566_6:
     movq %xmm0, %rax
     shrq $52, %rax
     andl $2047, %eax
@@ -25553,43 +25837,43 @@ logb:
     xorps %xmm0, %xmm0
     cvtsi2sd %eax, %xmm0
     retq
-.l549_4:
+.l566_4:
     mulsd %xmm0, %xmm0
     retq
     .section .rodata
     .balign 8
-.l549_1:
+.l566_1:
     .quad 0xfff0000000000000
     .balign 16
-.l549_2:
+.l566_2:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
-.l549_3:
+.l566_3:
     .quad 0x7ff0000000000000
-.l549_5:
+.l566_5:
     .quad 0x0010000000000000
-.l549_7:
+.l566_7:
     .quad 0x4350000000000000
     .balign 4
 
 logbf:
     xorps %xmm1, %xmm1
     ucomiss %xmm1, %xmm0
-    jne .l550_0
-    jp .l550_0
-    movsd .l550_1(%rip), %xmm0
-    jmp .l550_2
-.l550_0:
+    jne .l567_0
+    jp .l567_0
+    movsd .l567_1(%rip), %xmm0
+    jmp .l567_2
+.l567_0:
     cvtss2sd %xmm0, %xmm0
-    movaps .l550_3(%rip), %xmm1
+    movaps .l567_3(%rip), %xmm1
     andps %xmm0, %xmm1
-    movsd .l550_4(%rip), %xmm2
+    movsd .l567_4(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l550_5
-    movsd .l550_6(%rip), %xmm2
+    jbe .l567_5
+    movsd .l567_6(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l550_7
-    mulsd .l550_8(%rip), %xmm0
-.l550_7:
+    jbe .l567_7
+    mulsd .l567_8(%rip), %xmm0
+.l567_7:
     movq %xmm0, %rax
     shrq $52, %rax
     andl $2047, %eax
@@ -25599,87 +25883,87 @@ logbf:
     cmoval %ecx, %eax
     xorps %xmm0, %xmm0
     cvtsi2sd %eax, %xmm0
-    jmp .l550_2
-.l550_5:
+    jmp .l567_2
+.l567_5:
     mulsd %xmm0, %xmm0
-.l550_2:
+.l567_2:
     cvtsd2ss %xmm0, %xmm0
     retq
     .section .rodata
     .balign 8
-.l550_1:
+.l567_1:
     .quad 0xfff0000000000000
     .balign 16
-.l550_3:
+.l567_3:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
-.l550_4:
+.l567_4:
     .quad 0x7ff0000000000000
-.l550_6:
+.l567_6:
     .quad 0x0010000000000000
-.l550_8:
+.l567_8:
     .quad 0x4350000000000000
     .balign 4
 
 modf:
-    movapd .l551_0(%rip), %xmm2
+    movapd .l568_0(%rip), %xmm2
     andpd %xmm0, %xmm2
     roundsd $11, %xmm0, %xmm3
     movapd %xmm2, %xmm1
-    cmpltsd .l551_1(%rip), %xmm1
+    cmpltsd .l568_1(%rip), %xmm1
     andpd %xmm1, %xmm3
     andnpd %xmm0, %xmm1
     orpd %xmm3, %xmm1
     movlpd %xmm1, (%rdi)
     ucomisd %xmm0, %xmm0
-    jp .l551_2
-    ucomisd .l551_3(%rip), %xmm2
-    jb .l551_4
-    andpd .l551_5(%rip), %xmm0
+    jp .l568_2
+    ucomisd .l568_3(%rip), %xmm2
+    jb .l568_4
+    andpd .l568_5(%rip), %xmm0
     retq
-.l551_4:
+.l568_4:
     movapd %xmm0, %xmm2
     subsd %xmm1, %xmm2
-    andpd .l551_0(%rip), %xmm2
-    andpd .l551_5(%rip), %xmm0
+    andpd .l568_0(%rip), %xmm2
+    andpd .l568_5(%rip), %xmm0
     orpd %xmm2, %xmm0
-.l551_2:
+.l568_2:
     retq
     .section .rodata
     .balign 16
-.l551_0:
+.l568_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l551_1:
+.l568_1:
     .quad 0x4330000000000000
-.l551_3:
+.l568_3:
     .quad 0x7ff0000000000000
-.l551_5:
+.l568_5:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 modff:
     cvtss2sd %xmm0, %xmm1
-    movaps .l552_0(%rip), %xmm3
+    movaps .l569_0(%rip), %xmm3
     andps %xmm1, %xmm3
     roundsd $11, %xmm1, %xmm4
     movaps %xmm3, %xmm2
-    cmpltsd .l552_1(%rip), %xmm2
+    cmpltsd .l569_1(%rip), %xmm2
     andpd %xmm2, %xmm4
     andnpd %xmm1, %xmm2
     orpd %xmm4, %xmm2
     ucomiss %xmm0, %xmm0
-    jp .l552_2
-    ucomisd .l552_3(%rip), %xmm3
-    jb .l552_4
-    andpd .l552_5(%rip), %xmm1
-    jmp .l552_2
-.l552_4:
+    jp .l569_2
+    ucomisd .l569_3(%rip), %xmm3
+    jb .l569_4
+    andpd .l569_5(%rip), %xmm1
+    jmp .l569_2
+.l569_4:
     movapd %xmm1, %xmm0
     subsd %xmm2, %xmm0
-    andpd .l552_0(%rip), %xmm0
-    andpd .l552_5(%rip), %xmm1
+    andpd .l569_0(%rip), %xmm0
+    andpd .l569_5(%rip), %xmm1
     orpd %xmm0, %xmm1
-.l552_2:
+.l569_2:
     xorps %xmm0, %xmm0
     cvtsd2ss %xmm1, %xmm0
     xorps %xmm1, %xmm1
@@ -25688,83 +25972,83 @@ modff:
     retq
     .section .rodata
     .balign 16
-.l552_0:
+.l569_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l552_1:
+.l569_1:
     .quad 0x4330000000000000
-.l552_3:
+.l569_3:
     .quad 0x7ff0000000000000
-.l552_5:
+.l569_5:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 copysign:
-    andps .l553_0(%rip), %xmm1
-    andps .l553_1(%rip), %xmm0
+    andps .l570_0(%rip), %xmm1
+    andps .l570_1(%rip), %xmm0
     orps %xmm1, %xmm0
     retq
     .section .rodata
     .balign 16
-.l553_0:
+.l570_0:
     .quad 0x8000000000000000, 0x8000000000000000
-.l553_1:
+.l570_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 4
 
 copysignf:
-    andps .l554_0(%rip), %xmm1
-    andps .l554_1(%rip), %xmm0
+    andps .l571_0(%rip), %xmm1
+    andps .l571_1(%rip), %xmm0
     orps %xmm1, %xmm0
     retq
     .section .rodata
     .balign 16
-.l554_0:
+.l571_0:
     .long 0x80000000, 0x80000000, 0x80000000, 0x80000000
-.l554_1:
+.l571_1:
     .long 0x7fffffff, 0x7fffffff, 0x7fffffff, 0x7fffffff
     .balign 4
 
 fdim:
     ucomisd %xmm1, %xmm0
-    jp .l555_0
+    jp .l572_0
     movapd %xmm0, %xmm2
     subsd %xmm1, %xmm2
     cmpltsd %xmm0, %xmm1
     andpd %xmm2, %xmm1
     movapd %xmm1, %xmm0
     retq
-.l555_0:
+.l572_0:
     addsd %xmm1, %xmm0
     retq
 
 fdimf:
     ucomiss %xmm1, %xmm0
-    jp .l556_0
+    jp .l573_0
     movaps %xmm0, %xmm2
     subss %xmm1, %xmm2
     cmpltss %xmm0, %xmm1
     andps %xmm2, %xmm1
     movaps %xmm1, %xmm0
     retq
-.l556_0:
+.l573_0:
     addss %xmm1, %xmm0
     retq
 
 nextafter:
     ucomisd %xmm1, %xmm0
-    jp .l557_0
-    jne .l557_1
-    jnp .l557_2
-.l557_1:
+    jp .l574_0
+    jne .l574_1
+    jnp .l574_2
+.l574_1:
     xorpd %xmm2, %xmm2
     ucomisd %xmm2, %xmm0
-    jne .l557_3
-    jp .l557_3
-    andpd .l557_4(%rip), %xmm1
-    orpd .l557_5(%rip), %xmm1
-    jmp .l557_2
-.l557_3:
+    jne .l574_3
+    jp .l574_3
+    andpd .l574_4(%rip), %xmm1
+    orpd .l574_5(%rip), %xmm1
+    jmp .l574_2
+.l574_3:
     movq %xmm0, %rax
     cmpnltpd %xmm0, %xmm2
     cmpltpd %xmm1, %xmm0
@@ -25774,34 +26058,34 @@ nextafter:
     orq $1, %rcx
     addq %rax, %rcx
     movq %rcx, %xmm1
-.l557_2:
+.l574_2:
     movdqa %xmm1, %xmm0
     retq
-.l557_0:
+.l574_0:
     addsd %xmm0, %xmm1
-    jmp .l557_2
+    jmp .l574_2
     .section .rodata
     .balign 16
-.l557_4:
+.l574_4:
     .quad 0x8000000000000000, 0x8000000000000000
-.l557_5:
+.l574_5:
     .quad 0x0000000000000001, 0x0000000000000001
     .balign 4
 
 nextafterf:
     ucomiss %xmm1, %xmm0
-    jp .l558_0
-    jne .l558_1
-    jnp .l558_2
-.l558_1:
+    jp .l575_0
+    jne .l575_1
+    jnp .l575_2
+.l575_1:
     xorps %xmm2, %xmm2
     ucomiss %xmm2, %xmm0
-    jne .l558_3
-    jp .l558_3
-    andps .l558_4(%rip), %xmm1
-    orps .l558_5(%rip), %xmm1
-    jmp .l558_2
-.l558_3:
+    jne .l575_3
+    jp .l575_3
+    andps .l575_4(%rip), %xmm1
+    orps .l575_5(%rip), %xmm1
+    jmp .l575_2
+.l575_3:
     movd %xmm0, %eax
     cmpnltps %xmm0, %xmm2
     cmpltps %xmm1, %xmm0
@@ -25811,38 +26095,38 @@ nextafterf:
     orl $1, %ecx
     addl %eax, %ecx
     movd %ecx, %xmm1
-.l558_2:
+.l575_2:
     movdqa %xmm1, %xmm0
     retq
-.l558_0:
+.l575_0:
     addss %xmm0, %xmm1
-    jmp .l558_2
+    jmp .l575_2
     .section .rodata
     .balign 16
-.l558_4:
+.l575_4:
     .long 0x80000000, 0x80000000, 0x80000000, 0x80000000
-.l558_5:
+.l575_5:
     .long 0x00000001, 0x00000001, 0x00000001, 0x00000001
     .balign 4
 
 round:
-    movapd .l559_0(%rip), %xmm1
+    movapd .l576_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l559_1(%rip), %xmm2
+    movsd .l576_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l559_2
+    jbe .l576_2
     xorps %xmm2, %xmm2
     roundsd $11, %xmm0, %xmm2
     movapd %xmm0, %xmm3
     subsd %xmm2, %xmm3
-    movapd .l559_0(%rip), %xmm1
-    movapd .l559_3(%rip), %xmm4
+    movapd .l576_0(%rip), %xmm1
+    movapd .l576_3(%rip), %xmm4
     andpd %xmm0, %xmm4
-    orpd .l559_4(%rip), %xmm4
+    orpd .l576_4(%rip), %xmm4
     andpd %xmm1, %xmm3
-    movsd .l559_5(%rip), %xmm5
+    movsd .l576_5(%rip), %xmm5
     cmpnlesd %xmm3, %xmm5
-    movsd .l559_6(%rip), %xmm3
+    movsd .l576_6(%rip), %xmm3
     andpd %xmm5, %xmm3
     andnpd %xmm4, %xmm5
     orpd %xmm3, %xmm5
@@ -25851,123 +26135,123 @@ round:
     andnpd %xmm0, %xmm1
     orpd %xmm5, %xmm1
     movapd %xmm1, %xmm0
-.l559_2:
+.l576_2:
     retq
     .section .rodata
     .balign 16
-.l559_0:
+.l576_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l559_1:
+.l576_1:
     .quad 0x4330000000000000
-.l559_3:
+.l576_3:
     .quad 0x8000000000000000, 0x8000000000000000
-.l559_4:
+.l576_4:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
-.l559_5:
+.l576_5:
     .quad 0x3fe0000000000000
-.l559_6:
+.l576_6:
     .quad 0x8000000000000000
     .balign 4
 
 roundf:
     cvtss2sd %xmm0, %xmm1
-    movaps .l560_0(%rip), %xmm2
+    movaps .l577_0(%rip), %xmm2
     andps %xmm1, %xmm2
-    movsd .l560_1(%rip), %xmm3
+    movsd .l577_1(%rip), %xmm3
     ucomisd %xmm2, %xmm3
-    jbe .l560_2
+    jbe .l577_2
     xorps %xmm2, %xmm2
     roundsd $11, %xmm1, %xmm2
     movapd %xmm1, %xmm3
     subsd %xmm2, %xmm3
-    andpd .l560_0(%rip), %xmm3
+    andpd .l577_0(%rip), %xmm3
     xorps %xmm0, %xmm0
     cvtsd2ss %xmm1, %xmm0
-    andpd .l560_3(%rip), %xmm1
-    orpd .l560_4(%rip), %xmm1
-    movsd .l560_5(%rip), %xmm4
+    andpd .l577_3(%rip), %xmm1
+    orpd .l577_4(%rip), %xmm1
+    movsd .l577_5(%rip), %xmm4
     cmpnlesd %xmm3, %xmm4
-    movsd .l560_6(%rip), %xmm3
+    movsd .l577_6(%rip), %xmm3
     andpd %xmm4, %xmm3
     andnpd %xmm1, %xmm4
     orpd %xmm3, %xmm4
     addsd %xmm2, %xmm4
     xorps %xmm1, %xmm1
     cvtsd2ss %xmm4, %xmm1
-    andps .l560_7(%rip), %xmm1
-    andps .l560_8(%rip), %xmm0
+    andps .l577_7(%rip), %xmm1
+    andps .l577_8(%rip), %xmm0
     orps %xmm1, %xmm0
-.l560_2:
+.l577_2:
     retq
     .section .rodata
     .balign 16
-.l560_0:
+.l577_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l560_1:
+.l577_1:
     .quad 0x4330000000000000
-.l560_3:
+.l577_3:
     .quad 0x8000000000000000, 0x8000000000000000
-.l560_4:
+.l577_4:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
-.l560_5:
+.l577_5:
     .quad 0x3fe0000000000000
-.l560_6:
+.l577_6:
     .quad 0x8000000000000000
-.l560_7:
+.l577_7:
     .long 0x7fffffff, 0x7fffffff, 0x7fffffff, 0x7fffffff
-.l560_8:
+.l577_8:
     .long 0x80000000, 0x80000000, 0x80000000, 0x80000000
     .balign 4
 
 roundeven:
-    movapd .l561_0(%rip), %xmm1
+    movapd .l578_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l561_1(%rip), %xmm2
+    movsd .l578_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l561_2
+    jbe .l578_2
     xorps %xmm1, %xmm1
     roundsd $11, %xmm0, %xmm1
     movapd %xmm0, %xmm2
     subsd %xmm1, %xmm2
-    andpd .l561_0(%rip), %xmm2
-    ucomisd .l561_3(%rip), %xmm2
-    ja .l561_4
-    movsd .l561_3(%rip), %xmm3
+    andpd .l578_0(%rip), %xmm2
+    ucomisd .l578_3(%rip), %xmm2
+    ja .l578_4
+    movsd .l578_3(%rip), %xmm3
     ucomisd %xmm3, %xmm2
-    jne .l561_5
-    jp .l561_5
+    jne .l578_5
+    jp .l578_5
     mulsd %xmm1, %xmm3
     xorps %xmm2, %xmm2
     roundsd $11, %xmm3, %xmm2
     ucomisd %xmm3, %xmm2
-    jne .l561_4
-    jnp .l561_5
-.l561_4:
-    movapd .l561_6(%rip), %xmm2
+    jne .l578_4
+    jnp .l578_5
+.l578_4:
+    movapd .l578_6(%rip), %xmm2
     andpd %xmm0, %xmm2
-    orpd .l561_7(%rip), %xmm2
+    orpd .l578_7(%rip), %xmm2
     addsd %xmm2, %xmm1
-.l561_5:
-    andpd .l561_6(%rip), %xmm0
-    andpd .l561_0(%rip), %xmm1
+.l578_5:
+    andpd .l578_6(%rip), %xmm0
+    andpd .l578_0(%rip), %xmm1
     orpd %xmm0, %xmm1
     movapd %xmm1, %xmm0
-.l561_2:
+.l578_2:
     retq
     .section .rodata
     .balign 16
-.l561_0:
+.l578_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l561_1:
+.l578_1:
     .quad 0x4330000000000000
-.l561_3:
+.l578_3:
     .quad 0x3fe0000000000000
-.l561_6:
+.l578_6:
     .quad 0x8000000000000000, 0x8000000000000000
-.l561_7:
+.l578_7:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
     .balign 4
 
@@ -26023,23 +26307,23 @@ nearbyintf:
     retq
 
 lround:
-    movapd .l569_0(%rip), %xmm1
+    movapd .l586_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l569_1(%rip), %xmm2
+    movsd .l586_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l569_2
+    jbe .l586_2
     xorps %xmm1, %xmm1
     roundsd $11, %xmm0, %xmm1
     movapd %xmm0, %xmm2
     subsd %xmm1, %xmm2
-    movapd .l569_0(%rip), %xmm3
-    movapd .l569_3(%rip), %xmm4
+    movapd .l586_0(%rip), %xmm3
+    movapd .l586_3(%rip), %xmm4
     andpd %xmm0, %xmm4
-    orpd .l569_4(%rip), %xmm4
+    orpd .l586_4(%rip), %xmm4
     andpd %xmm3, %xmm2
-    movsd .l569_5(%rip), %xmm5
+    movsd .l586_5(%rip), %xmm5
     cmpnlesd %xmm2, %xmm5
-    movsd .l569_6(%rip), %xmm2
+    movsd .l586_6(%rip), %xmm2
     andpd %xmm5, %xmm2
     andnpd %xmm4, %xmm5
     orpd %xmm2, %xmm5
@@ -26048,45 +26332,45 @@ lround:
     andnpd %xmm0, %xmm3
     orpd %xmm5, %xmm3
     movapd %xmm3, %xmm0
-.l569_2:
+.l586_2:
     cvttsd2si %xmm0, %rax
     retq
     .section .rodata
     .balign 16
-.l569_0:
+.l586_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l569_1:
+.l586_1:
     .quad 0x4330000000000000
-.l569_3:
+.l586_3:
     .quad 0x8000000000000000, 0x8000000000000000
-.l569_4:
+.l586_4:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
-.l569_5:
+.l586_5:
     .quad 0x3fe0000000000000
-.l569_6:
+.l586_6:
     .quad 0x8000000000000000
     .balign 4
 
 lroundf:
     cvtss2sd %xmm0, %xmm0
-    movaps .l570_0(%rip), %xmm1
+    movaps .l587_0(%rip), %xmm1
     andps %xmm0, %xmm1
-    movsd .l570_1(%rip), %xmm2
+    movsd .l587_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l570_2
+    jbe .l587_2
     xorps %xmm1, %xmm1
     roundsd $11, %xmm0, %xmm1
     movapd %xmm0, %xmm2
     subsd %xmm1, %xmm2
-    movapd .l570_0(%rip), %xmm3
-    movapd .l570_3(%rip), %xmm4
+    movapd .l587_0(%rip), %xmm3
+    movapd .l587_3(%rip), %xmm4
     andpd %xmm0, %xmm4
-    orpd .l570_4(%rip), %xmm4
+    orpd .l587_4(%rip), %xmm4
     andpd %xmm3, %xmm2
-    movsd .l570_5(%rip), %xmm5
+    movsd .l587_5(%rip), %xmm5
     cmpnlesd %xmm2, %xmm5
-    movsd .l570_6(%rip), %xmm2
+    movsd .l587_6(%rip), %xmm2
     andpd %xmm5, %xmm2
     andnpd %xmm4, %xmm5
     orpd %xmm2, %xmm5
@@ -26095,44 +26379,44 @@ lroundf:
     andnpd %xmm0, %xmm3
     orpd %xmm5, %xmm3
     movapd %xmm3, %xmm0
-.l570_2:
+.l587_2:
     cvttsd2si %xmm0, %rax
     retq
     .section .rodata
     .balign 16
-.l570_0:
+.l587_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l570_1:
+.l587_1:
     .quad 0x4330000000000000
-.l570_3:
+.l587_3:
     .quad 0x8000000000000000, 0x8000000000000000
-.l570_4:
+.l587_4:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
-.l570_5:
+.l587_5:
     .quad 0x3fe0000000000000
-.l570_6:
+.l587_6:
     .quad 0x8000000000000000
     .balign 4
 
 llround:
-    movapd .l571_0(%rip), %xmm1
+    movapd .l588_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l571_1(%rip), %xmm2
+    movsd .l588_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l571_2
+    jbe .l588_2
     xorps %xmm1, %xmm1
     roundsd $11, %xmm0, %xmm1
     movapd %xmm0, %xmm2
     subsd %xmm1, %xmm2
-    movapd .l571_0(%rip), %xmm3
-    movapd .l571_3(%rip), %xmm4
+    movapd .l588_0(%rip), %xmm3
+    movapd .l588_3(%rip), %xmm4
     andpd %xmm0, %xmm4
-    orpd .l571_4(%rip), %xmm4
+    orpd .l588_4(%rip), %xmm4
     andpd %xmm3, %xmm2
-    movsd .l571_5(%rip), %xmm5
+    movsd .l588_5(%rip), %xmm5
     cmpnlesd %xmm2, %xmm5
-    movsd .l571_6(%rip), %xmm2
+    movsd .l588_6(%rip), %xmm2
     andpd %xmm5, %xmm2
     andnpd %xmm4, %xmm5
     orpd %xmm2, %xmm5
@@ -26141,45 +26425,45 @@ llround:
     andnpd %xmm0, %xmm3
     orpd %xmm5, %xmm3
     movapd %xmm3, %xmm0
-.l571_2:
+.l588_2:
     cvttsd2si %xmm0, %rax
     retq
     .section .rodata
     .balign 16
-.l571_0:
+.l588_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l571_1:
+.l588_1:
     .quad 0x4330000000000000
-.l571_3:
+.l588_3:
     .quad 0x8000000000000000, 0x8000000000000000
-.l571_4:
+.l588_4:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
-.l571_5:
+.l588_5:
     .quad 0x3fe0000000000000
-.l571_6:
+.l588_6:
     .quad 0x8000000000000000
     .balign 4
 
 llroundf:
     cvtss2sd %xmm0, %xmm0
-    movaps .l572_0(%rip), %xmm1
+    movaps .l589_0(%rip), %xmm1
     andps %xmm0, %xmm1
-    movsd .l572_1(%rip), %xmm2
+    movsd .l589_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l572_2
+    jbe .l589_2
     xorps %xmm1, %xmm1
     roundsd $11, %xmm0, %xmm1
     movapd %xmm0, %xmm2
     subsd %xmm1, %xmm2
-    movapd .l572_0(%rip), %xmm3
-    movapd .l572_3(%rip), %xmm4
+    movapd .l589_0(%rip), %xmm3
+    movapd .l589_3(%rip), %xmm4
     andpd %xmm0, %xmm4
-    orpd .l572_4(%rip), %xmm4
+    orpd .l589_4(%rip), %xmm4
     andpd %xmm3, %xmm2
-    movsd .l572_5(%rip), %xmm5
+    movsd .l589_5(%rip), %xmm5
     cmpnlesd %xmm2, %xmm5
-    movsd .l572_6(%rip), %xmm2
+    movsd .l589_6(%rip), %xmm2
     andpd %xmm5, %xmm2
     andnpd %xmm4, %xmm5
     orpd %xmm2, %xmm5
@@ -26188,23 +26472,23 @@ llroundf:
     andnpd %xmm0, %xmm3
     orpd %xmm5, %xmm3
     movapd %xmm3, %xmm0
-.l572_2:
+.l589_2:
     cvttsd2si %xmm0, %rax
     retq
     .section .rodata
     .balign 16
-.l572_0:
+.l589_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l572_1:
+.l589_1:
     .quad 0x4330000000000000
-.l572_3:
+.l589_3:
     .quad 0x8000000000000000, 0x8000000000000000
-.l572_4:
+.l589_4:
     .quad 0x3ff0000000000000, 0x3ff0000000000000
-.l572_5:
+.l589_5:
     .quad 0x3fe0000000000000
-.l572_6:
+.l589_6:
     .quad 0x8000000000000000
     .balign 4
 
@@ -26237,39 +26521,39 @@ __powidf2:
     negl %eax
     cmovsl %edi, %eax
     testb $1, %al
-    je .l577_0
+    je .l594_0
     movapd %xmm1, %xmm0
-    jmp .l577_1
-.l577_0:
-    movsd .l577_2(%rip), %xmm0
-.l577_1:
+    jmp .l594_1
+.l594_0:
+    movsd .l594_2(%rip), %xmm0
+.l594_1:
     cmpl $2, %eax
-    jb .l577_3
-    movsd .l577_2(%rip), %xmm2
-.l577_4:
+    jb .l594_3
+    movsd .l594_2(%rip), %xmm2
+.l594_4:
     mulsd %xmm1, %xmm1
     movapd %xmm2, %xmm3
     testb $2, %al
-    je .l577_5
+    je .l594_5
     movapd %xmm1, %xmm3
-.l577_5:
+.l594_5:
     mulsd %xmm3, %xmm0
     movl %eax, %ecx
     shrl %ecx
     cmpl $3, %eax
     movl %ecx, %eax
-    ja .l577_4
-.l577_3:
+    ja .l594_4
+.l594_3:
     testl %edi, %edi
-    jns .l577_6
-    movsd .l577_2(%rip), %xmm1
+    jns .l594_6
+    movsd .l594_2(%rip), %xmm1
     divsd %xmm0, %xmm1
     movapd %xmm1, %xmm0
-.l577_6:
+.l594_6:
     retq
     .section .rodata
     .balign 8
-.l577_2:
+.l594_2:
     .quad 0x3ff0000000000000
     .balign 4
 
@@ -26279,39 +26563,39 @@ __powisf2:
     negl %eax
     cmovsl %edi, %eax
     testb $1, %al
-    je .l578_0
+    je .l595_0
     movaps %xmm1, %xmm0
-    jmp .l578_1
-.l578_0:
-    movss .l578_2(%rip), %xmm0
-.l578_1:
+    jmp .l595_1
+.l595_0:
+    movss .l595_2(%rip), %xmm0
+.l595_1:
     cmpl $2, %eax
-    jb .l578_3
-    movss .l578_2(%rip), %xmm2
-.l578_4:
+    jb .l595_3
+    movss .l595_2(%rip), %xmm2
+.l595_4:
     mulss %xmm1, %xmm1
     movaps %xmm2, %xmm3
     testb $2, %al
-    je .l578_5
+    je .l595_5
     movaps %xmm1, %xmm3
-.l578_5:
+.l595_5:
     mulss %xmm3, %xmm0
     movl %eax, %ecx
     shrl %ecx
     cmpl $3, %eax
     movl %ecx, %eax
-    ja .l578_4
-.l578_3:
+    ja .l595_4
+.l595_3:
     testl %edi, %edi
-    jns .l578_6
-    movss .l578_2(%rip), %xmm1
+    jns .l595_6
+    movss .l595_2(%rip), %xmm1
     divss %xmm0, %xmm1
     movaps %xmm1, %xmm0
-.l578_6:
+.l595_6:
     retq
     .section .rodata
     .balign 4
-.l578_2:
+.l595_2:
     .long 0x3f800000
     .balign 4
 
@@ -26319,7 +26603,7 @@ __lasm_erfc:
     subq $24, %rsp
     movapd %xmm0, %xmm3
     mulsd %xmm0, %xmm3
-    movsd .l579_0(%rip), %xmm1
+    movsd .l596_0(%rip), %xmm1
     mulsd %xmm0, %xmm1
     movapd %xmm1, %xmm2
     subsd %xmm0, %xmm2
@@ -26334,8 +26618,8 @@ __lasm_erfc:
     mulsd %xmm2, %xmm2
     xorpd %xmm4, %xmm4
     movl $12, %eax
-    movsd .l579_1(%rip), %xmm6
-.l579_2:
+    movsd .l596_1(%rip), %xmm6
+.l596_2:
     movsd __lasm_erfc_steps-8(,%rax,8), %xmm7
     movl %eax, %ecx
     imull %eax, %ecx
@@ -26346,15 +26630,15 @@ __lasm_erfc:
     divsd %xmm8, %xmm7
     addsd %xmm7, %xmm4
     decq %rax
-    jne .l579_2
+    jne .l596_2
     addsd %xmm5, %xmm1
     addsd %xmm1, %xmm2
-    movsd .l579_3(%rip), %xmm5
+    movsd .l596_3(%rip), %xmm5
     movapd %xmm5, %xmm6
     divsd %xmm3, %xmm6
     movapd %xmm3, %xmm7
     mulsd %xmm6, %xmm7
-    movsd .l579_0(%rip), %xmm1
+    movsd .l596_0(%rip), %xmm1
     movapd %xmm6, %xmm8
     mulsd %xmm1, %xmm8
     movapd %xmm3, %xmm9
@@ -26402,10 +26686,10 @@ __lasm_erfc:
     addsd %xmm8, %xmm7
     subsd %xmm7, %xmm5
     addsd %xmm8, %xmm5
-    movsd .l579_4(%rip), %xmm6
+    movsd .l596_4(%rip), %xmm6
     movapd %xmm0, %xmm9
     mulsd %xmm6, %xmm9
-    movsd .l579_5(%rip), %xmm4
+    movsd .l596_5(%rip), %xmm4
     movapd %xmm9, %xmm8
     divsd %xmm4, %xmm8
     movapd %xmm8, %xmm10
@@ -26417,11 +26701,11 @@ __lasm_erfc:
     subsd %xmm12, %xmm11
     movapd %xmm8, %xmm12
     subsd %xmm11, %xmm12
-    movsd .l579_6(%rip), %xmm13
+    movsd .l596_6(%rip), %xmm13
     movapd %xmm11, %xmm14
     mulsd %xmm13, %xmm14
     subsd %xmm10, %xmm14
-    movsd .l579_7(%rip), %xmm15
+    movsd .l596_7(%rip), %xmm15
     mulsd %xmm15, %xmm11
     subsd %xmm11, %xmm14
     mulsd %xmm12, %xmm13
@@ -26432,7 +26716,7 @@ __lasm_erfc:
     subsd %xmm13, %xmm9
     xorpd %xmm10, %xmm10
     addsd %xmm9, %xmm10
-    movsd .l579_8(%rip), %xmm11
+    movsd .l596_8(%rip), %xmm11
     mulsd %xmm8, %xmm11
     addsd %xmm10, %xmm11
     divsd %xmm4, %xmm11
@@ -26472,15 +26756,15 @@ __lasm_erfc:
     addsd %xmm9, %xmm5
     subsd %xmm5, %xmm4
     addsd %xmm9, %xmm4
-    movsd .l579_9(%rip), %xmm7
+    movsd .l596_9(%rip), %xmm7
     mulsd %xmm3, %xmm7
     addsd %xmm6, %xmm7
     roundsd $9, %xmm7, %xmm7
     cvttsd2si %xmm7, %edi
-    movsd .l579_10(%rip), %xmm8
+    movsd .l596_10(%rip), %xmm8
     mulsd %xmm7, %xmm8
     subsd %xmm3, %xmm8
-    movsd .l579_11(%rip), %xmm9
+    movsd .l596_11(%rip), %xmm9
     mulsd %xmm7, %xmm9
     movapd %xmm9, %xmm3
     addsd %xmm8, %xmm3
@@ -26491,24 +26775,24 @@ __lasm_erfc:
     subsd %xmm11, %xmm8
     subsd %xmm10, %xmm9
     addsd %xmm8, %xmm9
-    mulsd .l579_12(%rip), %xmm7
+    mulsd .l596_12(%rip), %xmm7
     subsd %xmm2, %xmm7
     addsd %xmm9, %xmm7
     movapd %xmm3, %xmm2
     addsd %xmm7, %xmm2
     subsd %xmm2, %xmm3
     addsd %xmm7, %xmm3
-    movsd .l579_13(%rip), %xmm8
+    movsd .l596_13(%rip), %xmm8
     mulsd %xmm2, %xmm8
-    addsd .l579_14(%rip), %xmm8
+    addsd .l596_14(%rip), %xmm8
     movapd %xmm2, %xmm7
     mulsd %xmm2, %xmm8
-    addsd .l579_15(%rip), %xmm8
+    addsd .l596_15(%rip), %xmm8
     mulsd %xmm2, %xmm7
     mulsd %xmm2, %xmm8
-    addsd .l579_16(%rip), %xmm8
+    addsd .l596_16(%rip), %xmm8
     mulsd %xmm2, %xmm8
-    addsd .l579_17(%rip), %xmm8
+    addsd .l596_17(%rip), %xmm8
     mulsd %xmm2, %xmm8
     addsd %xmm6, %xmm8
     mulsd %xmm7, %xmm8
@@ -26586,27 +26870,27 @@ __lasm_erfc:
     addsd %xmm3, %xmm13
     movapd %xmm5, %xmm1
     addsd %xmm13, %xmm1
-    ucomisd .l579_18(%rip), %xmm0
-    jbe .l579_19
+    ucomisd .l596_18(%rip), %xmm0
+    jbe .l596_19
     movapd %xmm1, %xmm0
     addq $24, %rsp
     jmp scalbn
-.l579_19:
+.l596_19:
     subsd %xmm1, %xmm5
     addsd %xmm5, %xmm13
     movsd %xmm13, 16(%rsp)
     addl $1023, %edi
     shlq $52, %rdi
     movq %rdi, 8(%rsp)
-    mulsd .l579_20(%rip), %xmm0
+    mulsd .l596_20(%rip), %xmm0
     movsd %xmm1, (%rsp)
     xorpd %xmm1, %xmm1
     callq __lasm_exp
     movsd 8(%rsp), %xmm2
     movsd (%rsp), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l579_21(%rip), %xmm0
-    movsd .l579_22(%rip), %xmm1
+    addsd .l596_21(%rip), %xmm0
+    movsd .l596_22(%rip), %xmm1
     divsd %xmm0, %xmm1
     addsd %xmm3, %xmm1
     movsd 16(%rsp), %xmm0
@@ -26616,59 +26900,59 @@ __lasm_erfc:
     retq
     .section .rodata
     .balign 8
-.l579_0:
+.l596_0:
     .quad 0x41a0000002000000
-.l579_1:
+.l596_1:
     .quad 0x3fd0000000000000
-.l579_3:
+.l596_3:
     .quad 0x3ff0000000000000
-.l579_4:
+.l596_4:
     .quad 0x3fe0000000000000
-.l579_5:
+.l596_5:
     .quad 0x400921fb54442d18
-.l579_6:
+.l596_6:
     .quad 0x400921fb58000000
-.l579_7:
+.l596_7:
     .quad 0x3e5dde9740000000
-.l579_8:
+.l596_8:
     .quad 0xbca1a62633145c07
-.l579_9:
+.l596_9:
     .quad 0xc0471547652b82fe
-.l579_10:
+.l596_10:
     .quad 0xbf962e42fee00000
-.l579_11:
+.l596_11:
     .quad 0xbd9a39ef35600000
-.l579_12:
+.l596_12:
     .quad 0xbb993c7673007e5f
-.l579_13:
+.l596_13:
     .quad 0x3f2a01a01a01a01a
-.l579_14:
+.l596_14:
     .quad 0x3f56c16c16c16c17
-.l579_15:
+.l596_15:
     .quad 0x3f81111111111111
-.l579_16:
+.l596_16:
     .quad 0x3fa5555555555555
-.l579_17:
+.l596_17:
     .quad 0x3fc5555555555555
-.l579_18:
+.l596_18:
     .quad 0x4018000000000000
-.l579_20:
+.l596_20:
     .quad 0x402921fb54442d18
-.l579_21:
+.l596_21:
     .quad 0xbff0000000000000
-.l579_22:
+.l596_22:
     .quad 0xc000000000000000
     .balign 4
 
 __lasm_erf:
     subq $24, %rsp
-    movapd .l580_0(%rip), %xmm1
+    movapd .l597_0(%rip), %xmm1
     xorpd %xmm0, %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l580_1(%rip), %xmm2
+    movsd .l597_1(%rip), %xmm2
     movl $1, %eax
     movl $3, %ecx
-.l580_2:
+.l597_2:
     xorps %xmm3, %xmm3
     cvtsi2sd %eax, %xmm3
     movapd %xmm1, %xmm4
@@ -26682,20 +26966,20 @@ __lasm_erf:
     incq %rax
     addl $2, %ecx
     cmpq $19, %rax
-    jne .l580_2
+    jne .l597_2
     xorpd %xmm2, %xmm2
     movl $144, %eax
-.l580_3:
+.l597_3:
     addsd -128(%rsp,%rax), %xmm2
     addq $-8, %rax
-    jne .l580_3
+    jne .l597_3
     addsd %xmm0, %xmm0
-    movsd .l580_4(%rip), %xmm4
+    movsd .l597_4(%rip), %xmm4
     movapd %xmm0, %xmm1
     divsd %xmm4, %xmm1
     movapd %xmm1, %xmm5
     mulsd %xmm4, %xmm5
-    movsd .l580_5(%rip), %xmm3
+    movsd .l597_5(%rip), %xmm3
     movapd %xmm1, %xmm6
     mulsd %xmm3, %xmm6
     movapd %xmm6, %xmm7
@@ -26703,11 +26987,11 @@ __lasm_erf:
     subsd %xmm7, %xmm6
     movapd %xmm1, %xmm7
     subsd %xmm6, %xmm7
-    movsd .l580_6(%rip), %xmm8
+    movsd .l597_6(%rip), %xmm8
     movapd %xmm6, %xmm9
     mulsd %xmm8, %xmm9
     subsd %xmm5, %xmm9
-    movsd .l580_7(%rip), %xmm10
+    movsd .l597_7(%rip), %xmm10
     mulsd %xmm10, %xmm6
     addsd %xmm9, %xmm6
     mulsd %xmm7, %xmm8
@@ -26718,7 +27002,7 @@ __lasm_erf:
     subsd %xmm7, %xmm0
     xorpd %xmm5, %xmm5
     addsd %xmm0, %xmm5
-    movsd .l580_8(%rip), %xmm6
+    movsd .l597_8(%rip), %xmm6
     mulsd %xmm1, %xmm6
     addsd %xmm5, %xmm6
     divsd %xmm4, %xmm6
@@ -26768,20 +27052,20 @@ __lasm_erf:
     retq
     .section .rodata
     .balign 16
-.l580_0:
+.l597_0:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 8
-.l580_1:
+.l597_1:
     .quad 0x3ff0000000000000
-.l580_4:
+.l597_4:
     .quad 0x3ffc5bf891b4ef6b
-.l580_5:
+.l597_5:
     .quad 0x41a0000002000000
-.l580_6:
+.l597_6:
     .quad 0x3ffc5bf890000000
-.l580_7:
+.l597_7:
     .quad 0x3e3b4ef6b0000000
-.l580_8:
+.l597_8:
     .quad 0x3c9618f13eb7ca89
     .balign 4
 
@@ -26789,77 +27073,77 @@ erf:
     subq $24, %rsp
     movapd %xmm0, %xmm2
     ucomisd %xmm0, %xmm0
-    jp .l581_0
-    movapd .l581_1(%rip), %xmm0
+    jp .l598_0
+    movapd .l598_1(%rip), %xmm0
     andpd %xmm2, %xmm0
-    movsd .l581_2(%rip), %xmm1
+    movsd .l598_2(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l581_3
-    movsd .l581_4(%rip), %xmm1
+    jbe .l598_3
+    movsd .l598_4(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l581_5
-    mulsd .l581_6(%rip), %xmm2
-    jmp .l581_0
-.l581_3:
-    ucomisd .l581_7(%rip), %xmm0
-    jbe .l581_8
-    movsd .l581_9(%rip), %xmm0
-    jmp .l581_10
-.l581_5:
+    jbe .l598_5
+    mulsd .l598_6(%rip), %xmm2
+    jmp .l598_0
+.l598_3:
+    ucomisd .l598_7(%rip), %xmm0
+    jbe .l598_8
+    movsd .l598_9(%rip), %xmm0
+    jmp .l598_10
+.l598_5:
     movapd %xmm2, %xmm0
     callq __lasm_erf
     movapd %xmm0, %xmm2
-.l581_0:
+.l598_0:
     movapd %xmm2, %xmm0
-    jmp .l581_11
-.l581_8:
+    jmp .l598_11
+.l598_8:
     movapd %xmm2, (%rsp)
     callq __lasm_erfc
     movapd (%rsp), %xmm2
     movapd %xmm0, %xmm1
-    movsd .l581_9(%rip), %xmm0
+    movsd .l598_9(%rip), %xmm0
     subsd %xmm1, %xmm0
-.l581_10:
-    andpd .l581_12(%rip), %xmm2
-    andpd .l581_1(%rip), %xmm0
+.l598_10:
+    andpd .l598_12(%rip), %xmm2
+    andpd .l598_1(%rip), %xmm0
     orpd %xmm2, %xmm0
-.l581_11:
+.l598_11:
     addq $24, %rsp
     retq
     .section .rodata
     .balign 16
-.l581_1:
+.l598_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l581_2:
+.l598_2:
     .quad 0x3fe0000000000000
-.l581_4:
+.l598_4:
     .quad 0x0170000000000000
-.l581_6:
+.l598_6:
     .quad 0x3ff20dd750429b6d
-.l581_7:
+.l598_7:
     .quad 0x4018000000000000
-.l581_9:
+.l598_9:
     .quad 0x3ff0000000000000
-.l581_12:
+.l598_12:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 erfc:
     pushq %rax
     ucomisd %xmm0, %xmm0
-    jp .l582_0
-    movapd .l582_1(%rip), %xmm1
+    jp .l599_0
+    movapd .l599_1(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l582_2(%rip), %xmm2
+    movsd .l599_2(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l582_3
-    xorpd .l582_4(%rip), %xmm0
+    jbe .l599_3
+    xorpd .l599_4(%rip), %xmm0
     callq __lasm_erf
-    movsd .l582_5(%rip), %xmm2
+    movsd .l599_5(%rip), %xmm2
     movapd %xmm0, %xmm3
     addsd %xmm2, %xmm3
-    movsd .l582_6(%rip), %xmm4
+    movsd .l599_6(%rip), %xmm4
     addsd %xmm3, %xmm4
     subsd %xmm4, %xmm0
     subsd %xmm3, %xmm4
@@ -26869,83 +27153,83 @@ erfc:
     addsd %xmm1, %xmm2
     addsd %xmm4, %xmm2
     addsd %xmm3, %xmm2
-    jmp .l582_7
-.l582_3:
+    jmp .l599_7
+.l599_3:
     xorpd %xmm2, %xmm2
-    ucomisd .l582_8(%rip), %xmm0
-    jbe .l582_9
-.l582_7:
+    ucomisd .l599_8(%rip), %xmm0
+    jbe .l599_9
+.l599_7:
     movapd %xmm2, %xmm0
     popq %rax
     retq
-.l582_9:
+.l599_9:
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm0
-    jbe .l582_10
+    jbe .l599_10
     popq %rax
     jmp __lasm_erfc
-.l582_10:
-    movsd .l582_11(%rip), %xmm1
+.l599_10:
+    movsd .l599_11(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l582_12
-    movsd .l582_13(%rip), %xmm2
-    jmp .l582_7
-.l582_12:
-    xorpd .l582_4(%rip), %xmm0
+    jbe .l599_12
+    movsd .l599_13(%rip), %xmm2
+    jmp .l599_7
+.l599_12:
+    xorpd .l599_4(%rip), %xmm0
     callq __lasm_erfc
-    movsd .l582_13(%rip), %xmm2
+    movsd .l599_13(%rip), %xmm2
     subsd %xmm0, %xmm2
-    jmp .l582_7
-.l582_0:
+    jmp .l599_7
+.l599_0:
     movapd %xmm0, %xmm2
-    jmp .l582_7
+    jmp .l599_7
     .section .rodata
     .balign 16
-.l582_1:
+.l599_1:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l582_2:
+.l599_2:
     .quad 0x3fe0000000000000
-.l582_4:
+.l599_4:
     .quad 0x8000000000000000, 0x8000000000000000
-.l582_5:
+.l599_5:
     .quad 0x3ff0000000000000
-.l582_6:
+.l599_6:
     .quad 0xbff0000000000000
-.l582_8:
+.l599_8:
     .quad 0x403b4ccccccccccd
-.l582_11:
+.l599_11:
     .quad 0xc018000000000000
-.l582_13:
+.l599_13:
     .quad 0x4000000000000000
     .balign 4
 
 __lasm_stirling:
     subq $40, %rsp
-    movsd .l583_0(%rip), %xmm4
+    movsd .l600_0(%rip), %xmm4
     divsd %xmm0, %xmm4
     movapd %xmm0, 16(%rsp)
     movapd %xmm4, %xmm2
     mulsd %xmm4, %xmm2
-    movsd .l583_1(%rip), %xmm3
+    movsd .l600_1(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l583_2(%rip), %xmm3
+    addsd .l600_2(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l583_3(%rip), %xmm3
+    addsd .l600_3(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l583_4(%rip), %xmm3
+    addsd .l600_4(%rip), %xmm3
     movsd %xmm1, (%rsp)
     mulsd %xmm2, %xmm3
-    addsd .l583_5(%rip), %xmm3
+    addsd .l600_5(%rip), %xmm3
     mulsd %xmm2, %xmm4
     mulsd %xmm2, %xmm3
-    addsd .l583_6(%rip), %xmm3
+    addsd .l600_6(%rip), %xmm3
     mulsd %xmm2, %xmm3
-    addsd .l583_7(%rip), %xmm3
+    addsd .l600_7(%rip), %xmm3
     mulsd %xmm4, %xmm3
     movsd %xmm3, 8(%rsp)
     callq __lasm_log
-    movsd .l583_8(%rip), %xmm3
+    movsd .l600_8(%rip), %xmm3
     movapd 16(%rsp), %xmm11
     movapd %xmm11, %xmm4
     addsd %xmm3, %xmm4
@@ -26966,7 +27250,7 @@ __lasm_stirling:
     addsd %xmm5, %xmm6
     subsd %xmm6, %xmm4
     addsd %xmm5, %xmm4
-    movsd .l583_9(%rip), %xmm3
+    movsd .l600_9(%rip), %xmm3
     movapd %xmm6, %xmm5
     mulsd %xmm3, %xmm5
     movapd %xmm5, %xmm8
@@ -26998,7 +27282,7 @@ __lasm_stirling:
     addsd %xmm1, %xmm0
     subsd %xmm0, %xmm6
     addsd %xmm6, %xmm1
-    movapd .l583_10(%rip), %xmm4
+    movapd .l600_10(%rip), %xmm4
     xorpd %xmm11, %xmm4
     movapd %xmm0, %xmm5
     subsd %xmm11, %xmm5
@@ -27015,7 +27299,7 @@ __lasm_stirling:
     addsd %xmm1, %xmm0
     subsd %xmm0, %xmm5
     addsd %xmm5, %xmm1
-    movsd .l583_11(%rip), %xmm4
+    movsd .l600_11(%rip), %xmm4
     movapd %xmm0, %xmm5
     addsd %xmm4, %xmm5
     movapd %xmm5, %xmm6
@@ -27024,14 +27308,14 @@ __lasm_stirling:
     subsd %xmm6, %xmm7
     subsd %xmm7, %xmm0
     subsd %xmm6, %xmm4
-    addsd .l583_12(%rip), %xmm1
+    addsd .l600_12(%rip), %xmm1
     addsd %xmm0, %xmm4
     addsd %xmm4, %xmm1
     movapd %xmm5, %xmm0
     addsd %xmm1, %xmm0
     subsd %xmm0, %xmm5
     addsd %xmm5, %xmm1
-    movsd .l583_13(%rip), %xmm5
+    movsd .l600_13(%rip), %xmm5
     movapd %xmm11, %xmm4
     mulsd %xmm5, %xmm4
     movapd %xmm11, %xmm6
@@ -27060,7 +27344,7 @@ __lasm_stirling:
     addsd %xmm8, %xmm6
     subsd %xmm6, %xmm4
     addsd %xmm8, %xmm4
-    movsd .l583_0(%rip), %xmm12
+    movsd .l600_0(%rip), %xmm12
     movapd %xmm12, %xmm5
     divsd %xmm6, %xmm5
     movapd %xmm6, %xmm7
@@ -27132,34 +27416,34 @@ __lasm_stirling:
     retq
     .section .rodata
     .balign 8
-.l583_0:
+.l600_0:
     .quad 0x3ff0000000000000
-.l583_1:
+.l600_1:
     .quad 0xbf9e4286cb0f5398
-.l583_2:
+.l600_2:
     .quad 0x3f7a41a41a41a41a
-.l583_3:
+.l600_3:
     .quad 0xbf5f6ab0d9993c7d
-.l583_4:
+.l600_4:
     .quad 0x3f4b951e2b18ff23
-.l583_5:
+.l600_5:
     .quad 0xbf43813813813814
-.l583_6:
+.l600_6:
     .quad 0x3f4a01a01a01a01a
-.l583_7:
+.l600_7:
     .quad 0xbf66c16c16c16c17
-.l583_8:
+.l600_8:
     .quad 0xbfe0000000000000
-.l583_9:
+.l600_9:
     .quad 0x41a0000002000000
     .balign 16
-.l583_10:
+.l600_10:
     .quad 0x8000000000000000, 0x8000000000000000
-.l583_11:
+.l600_11:
     .quad 0x3fed67f1c864beb5
-.l583_12:
+.l600_12:
     .quad 0xbc865b5a1b7ff5df
-.l583_13:
+.l600_13:
     .quad 0x4028000000000000
     .balign 4
 
@@ -27167,78 +27451,78 @@ tgamma:
     pushq %rbx
     subq $80, %rsp
     movapd %xmm0, %xmm10
-    ucomisd .l584_0(%rip), %xmm0
-    je .l584_1
-    movapd .l584_2(%rip), %xmm0
+    ucomisd .l601_0(%rip), %xmm0
+    je .l601_1
+    movapd .l601_2(%rip), %xmm0
     andpd %xmm10, %xmm0
-    movsd .l584_3(%rip), %xmm1
+    movsd .l601_3(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l584_4
-    movsd .l584_5(%rip), %xmm0
+    jbe .l601_4
+    movsd .l601_5(%rip), %xmm0
     divsd %xmm10, %xmm0
-    jmp .l584_6
-.l584_1:
+    jmp .l601_6
+.l601_1:
     movapd %xmm10, %xmm0
-.l584_6:
+.l601_6:
     addq $80, %rsp
     popq %rbx
     retq
-.l584_4:
-    movsd .l584_7(%rip), %xmm0
+.l601_4:
+    movsd .l601_7(%rip), %xmm0
     ucomisd %xmm10, %xmm0
-    jbe .l584_8
+    jbe .l601_8
     xorps %xmm0, %xmm0
     roundsd $9, %xmm10, %xmm0
     ucomisd %xmm10, %xmm0
-    jne .l584_8
-    jp .l584_8
+    jne .l601_8
+    jp .l601_8
     xorpd %xmm0, %xmm0
     ucomisd %xmm10, %xmm0
-    jbe .l584_9
-    movsd .l584_10(%rip), %xmm0
-    jmp .l584_6
-.l584_8:
-    ucomisd .l584_11(%rip), %xmm10
-    jbe .l584_12
-    movsd .l584_0(%rip), %xmm0
-    jmp .l584_6
-.l584_12:
-    movsd .l584_13(%rip), %xmm0
+    jbe .l601_9
+    movsd .l601_10(%rip), %xmm0
+    jmp .l601_6
+.l601_8:
+    ucomisd .l601_11(%rip), %xmm10
+    jbe .l601_12
+    movsd .l601_0(%rip), %xmm0
+    jmp .l601_6
+.l601_12:
+    movsd .l601_13(%rip), %xmm0
     ucomisd %xmm10, %xmm0
     movapd %xmm10, (%rsp)
-    jbe .l584_14
+    jbe .l601_14
     movapd %xmm10, %xmm0
     callq rint
     movapd %xmm0, 32(%rsp)
     movapd (%rsp), %xmm1
     subsd %xmm0, %xmm1
-    movapd .l584_2(%rip), %xmm0
+    movapd .l601_2(%rip), %xmm0
     movapd %xmm1, (%rsp)
     andpd %xmm1, %xmm0
-    ucomisd .l584_15(%rip), %xmm0
-    jbe .l584_16
-    movsd .l584_17(%rip), %xmm2
+    ucomisd .l601_15(%rip), %xmm0
+    jbe .l601_16
+    movsd .l601_17(%rip), %xmm2
     subsd %xmm0, %xmm2
-    movsd .l584_18(%rip), %xmm1
+    movsd .l601_18(%rip), %xmm1
     mulsd %xmm2, %xmm1
-    movsd .l584_19(%rip), %xmm0
+    movsd .l601_19(%rip), %xmm0
     mulsd %xmm2, %xmm0
     movapd %xmm0, %xmm3
     subsd %xmm2, %xmm3
     subsd %xmm3, %xmm0
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
-    movsd .l584_20(%rip), %xmm4
+    movsd .l601_20(%rip), %xmm4
     movapd %xmm0, %xmm5
     mulsd %xmm4, %xmm5
     subsd %xmm1, %xmm5
     mulsd %xmm3, %xmm4
     addsd %xmm5, %xmm4
-    movsd .l584_21(%rip), %xmm5
+    movsd .l601_21(%rip), %xmm5
     mulsd %xmm5, %xmm0
     subsd %xmm0, %xmm4
     mulsd %xmm5, %xmm3
-    mulsd .l584_22(%rip), %xmm2
+    mulsd .l601_22(%rip), %xmm2
     subsd %xmm3, %xmm4
     xorpd %xmm3, %xmm3
     addsd %xmm2, %xmm3
@@ -27248,17 +27532,17 @@ tgamma:
     subsd %xmm0, %xmm1
     addsd %xmm3, %xmm1
     callq __lasm_cos
-    jmp .l584_23
-.l584_9:
-    movsd .l584_5(%rip), %xmm0
-    ucomisd .l584_24(%rip), %xmm10
-    jbe .l584_6
+    jmp .l601_23
+.l601_9:
+    movsd .l601_5(%rip), %xmm0
+    ucomisd .l601_24(%rip), %xmm10
+    jbe .l601_6
     xorpd %xmm1, %xmm1
-    movsd .l584_24(%rip), %xmm4
+    movsd .l601_24(%rip), %xmm4
     movl $3, %eax
-    movsd .l584_19(%rip), %xmm2
+    movsd .l601_19(%rip), %xmm2
     xorpd %xmm3, %xmm3
-.l584_25:
+.l601_25:
     movapd %xmm0, %xmm5
     mulsd %xmm4, %xmm5
     movapd %xmm0, %xmm6
@@ -27295,34 +27579,34 @@ tgamma:
     addsd %xmm5, %xmm3
     incl %eax
     ucomisd %xmm4, %xmm10
-    ja .l584_25
-    jmp .l584_6
-.l584_14:
+    ja .l601_25
+    jmp .l601_6
+.l601_14:
     xorpd %xmm12, %xmm12
     ucomisd %xmm10, %xmm12
     movapd %xmm10, %xmm0
     xorpd %xmm1, %xmm1
-    jbe .l584_26
-    movapd .l584_27(%rip), %xmm2
+    jbe .l601_26
+    movapd .l601_27(%rip), %xmm2
     xorpd %xmm10, %xmm2
-    movsd .l584_5(%rip), %xmm3
+    movsd .l601_5(%rip), %xmm3
     movapd %xmm3, %xmm0
     subsd %xmm10, %xmm0
-    movsd .l584_28(%rip), %xmm1
+    movsd .l601_28(%rip), %xmm1
     addsd %xmm0, %xmm1
     subsd %xmm1, %xmm2
     subsd %xmm0, %xmm1
     addsd %xmm3, %xmm1
     addsd %xmm2, %xmm1
-.l584_26:
-    movsd .l584_29(%rip), %xmm2
+.l601_26:
+    movsd .l601_29(%rip), %xmm2
     ucomisd %xmm0, %xmm2
-    jbe .l584_30
-    movsd .l584_5(%rip), %xmm3
+    jbe .l601_30
+    movsd .l601_5(%rip), %xmm3
     xorpd %xmm4, %xmm4
-    movsd .l584_19(%rip), %xmm5
+    movsd .l601_19(%rip), %xmm5
     movapd %xmm3, %xmm13
-.l584_31:
+.l601_31:
     movapd %xmm0, %xmm6
     mulsd %xmm13, %xmm6
     movapd %xmm13, %xmm7
@@ -27373,30 +27657,30 @@ tgamma:
     subsd %xmm0, %xmm6
     addsd %xmm6, %xmm1
     ucomisd %xmm0, %xmm2
-    ja .l584_31
-    jmp .l584_32
-.l584_16:
-    movsd .l584_18(%rip), %xmm1
+    ja .l601_31
+    jmp .l601_32
+.l601_16:
+    movsd .l601_18(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l584_19(%rip), %xmm2
+    movsd .l601_19(%rip), %xmm2
     mulsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
     subsd %xmm3, %xmm2
     movapd %xmm0, %xmm3
     subsd %xmm2, %xmm3
-    movsd .l584_20(%rip), %xmm4
+    movsd .l601_20(%rip), %xmm4
     movapd %xmm2, %xmm5
     mulsd %xmm4, %xmm5
     subsd %xmm1, %xmm5
     mulsd %xmm3, %xmm4
     addsd %xmm5, %xmm4
-    movsd .l584_21(%rip), %xmm5
+    movsd .l601_21(%rip), %xmm5
     mulsd %xmm5, %xmm2
     subsd %xmm2, %xmm4
     mulsd %xmm5, %xmm3
     subsd %xmm3, %xmm4
-    movsd .l584_22(%rip), %xmm2
+    movsd .l601_22(%rip), %xmm2
     mulsd %xmm0, %xmm2
     xorpd %xmm3, %xmm3
     addsd %xmm2, %xmm3
@@ -27406,10 +27690,10 @@ tgamma:
     subsd %xmm0, %xmm1
     addsd %xmm3, %xmm1
     callq __lasm_sin
-.l584_23:
+.l601_23:
     movapd %xmm0, %xmm1
     movapd 32(%rsp), %xmm4
-    mulsd .l584_17(%rip), %xmm4
+    mulsd .l601_17(%rip), %xmm4
     xorps %xmm2, %xmm2
     roundsd $9, %xmm4, %xmm2
     xorpd %xmm0, %xmm0
@@ -27419,29 +27703,29 @@ tgamma:
     xorpd %xmm3, %xmm2
     movd %xmm2, %eax
     testb $1, %al
-    jne .l584_33
-    xorpd .l584_27(%rip), %xmm1
-.l584_33:
+    jne .l601_33
+    xorpd .l601_27(%rip), %xmm1
+.l601_33:
     cmpltsd %xmm0, %xmm1
-    movsd .l584_34(%rip), %xmm0
+    movsd .l601_34(%rip), %xmm0
     andpd %xmm1, %xmm0
-    jmp .l584_6
-.l584_30:
-    movsd .l584_5(%rip), %xmm13
-.l584_32:
+    jmp .l601_6
+.l601_30:
+    movsd .l601_5(%rip), %xmm13
+.l601_32:
     movsd %xmm13, 24(%rsp)
     movsd %xmm12, 32(%rsp)
     callq __lasm_stirling
-    movsd .l584_35(%rip), %xmm2
+    movsd .l601_35(%rip), %xmm2
     mulsd %xmm0, %xmm2
-    movsd .l584_17(%rip), %xmm7
+    movsd .l601_17(%rip), %xmm7
     addsd %xmm7, %xmm2
     roundsd $9, %xmm2, %xmm2
     cvttsd2si %xmm2, %ebx
-    movsd .l584_36(%rip), %xmm3
+    movsd .l601_36(%rip), %xmm3
     mulsd %xmm2, %xmm3
     addsd %xmm0, %xmm3
-    movsd .l584_37(%rip), %xmm4
+    movsd .l601_37(%rip), %xmm4
     mulsd %xmm2, %xmm4
     movapd %xmm4, %xmm0
     addsd %xmm3, %xmm0
@@ -27452,24 +27736,24 @@ tgamma:
     subsd %xmm6, %xmm3
     subsd %xmm5, %xmm4
     addsd %xmm3, %xmm4
-    mulsd .l584_38(%rip), %xmm2
+    mulsd .l601_38(%rip), %xmm2
     addsd %xmm1, %xmm2
     addsd %xmm4, %xmm2
     movapd %xmm0, %xmm1
     addsd %xmm2, %xmm1
     subsd %xmm1, %xmm0
     addsd %xmm2, %xmm0
-    movsd .l584_39(%rip), %xmm2
+    movsd .l601_39(%rip), %xmm2
     mulsd %xmm1, %xmm2
-    addsd .l584_40(%rip), %xmm2
+    addsd .l601_40(%rip), %xmm2
     movapd %xmm1, %xmm3
     mulsd %xmm1, %xmm2
-    addsd .l584_41(%rip), %xmm2
+    addsd .l601_41(%rip), %xmm2
     mulsd %xmm1, %xmm3
     mulsd %xmm1, %xmm2
-    addsd .l584_42(%rip), %xmm2
+    addsd .l601_42(%rip), %xmm2
     mulsd %xmm1, %xmm2
-    addsd .l584_43(%rip), %xmm2
+    addsd .l601_43(%rip), %xmm2
     mulsd %xmm1, %xmm2
     addsd %xmm7, %xmm2
     mulsd %xmm3, %xmm2
@@ -27482,7 +27766,7 @@ tgamma:
     addsd %xmm2, %xmm0
     subsd %xmm0, %xmm1
     addsd %xmm2, %xmm1
-    movsd .l584_19(%rip), %xmm9
+    movsd .l601_19(%rip), %xmm9
     movapd %xmm3, %xmm2
     mulsd %xmm9, %xmm2
     movapd %xmm2, %xmm5
@@ -27561,10 +27845,10 @@ tgamma:
     xorpd %xmm1, %xmm1
     movapd (%rsp), %xmm0
     ucomisd %xmm1, %xmm0
-    jbe .l584_44
+    jbe .l601_44
     movapd %xmm2, %xmm0
-    jmp .l584_45
-.l584_44:
+    jmp .l601_45
+.l601_44:
     movsd %xmm10, 32(%rsp)
     movsd %xmm2, 24(%rsp)
     subsd %xmm2, %xmm8
@@ -27573,33 +27857,33 @@ tgamma:
     movapd %xmm0, 64(%rsp)
     movapd (%rsp), %xmm1
     subsd %xmm0, %xmm1
-    movapd .l584_2(%rip), %xmm0
+    movapd .l601_2(%rip), %xmm0
     movapd %xmm1, (%rsp)
     andpd %xmm1, %xmm0
-    ucomisd .l584_15(%rip), %xmm0
-    jbe .l584_46
-    movsd .l584_17(%rip), %xmm5
+    ucomisd .l601_15(%rip), %xmm0
+    jbe .l601_46
+    movsd .l601_17(%rip), %xmm5
     subsd %xmm0, %xmm5
-    movsd .l584_18(%rip), %xmm1
+    movsd .l601_18(%rip), %xmm1
     mulsd %xmm5, %xmm1
-    movsd .l584_19(%rip), %xmm0
+    movsd .l601_19(%rip), %xmm0
     mulsd %xmm5, %xmm0
     movapd %xmm0, %xmm2
     subsd %xmm5, %xmm2
     subsd %xmm2, %xmm0
     movapd %xmm5, %xmm2
     subsd %xmm0, %xmm2
-    movsd .l584_20(%rip), %xmm3
+    movsd .l601_20(%rip), %xmm3
     movapd %xmm0, %xmm4
     mulsd %xmm3, %xmm4
     subsd %xmm1, %xmm4
     mulsd %xmm2, %xmm3
     addsd %xmm4, %xmm3
-    movsd .l584_21(%rip), %xmm4
+    movsd .l601_21(%rip), %xmm4
     mulsd %xmm4, %xmm0
     subsd %xmm0, %xmm3
     mulsd %xmm4, %xmm2
-    mulsd .l584_22(%rip), %xmm5
+    mulsd .l601_22(%rip), %xmm5
     subsd %xmm2, %xmm3
     xorpd %xmm2, %xmm2
     addsd %xmm5, %xmm2
@@ -27609,29 +27893,29 @@ tgamma:
     subsd %xmm0, %xmm1
     addsd %xmm2, %xmm1
     callq __lasm_cos
-    jmp .l584_47
-.l584_46:
-    movsd .l584_18(%rip), %xmm1
+    jmp .l601_47
+.l601_46:
+    movsd .l601_18(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l584_19(%rip), %xmm2
+    movsd .l601_19(%rip), %xmm2
     mulsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
     subsd %xmm3, %xmm2
     movapd %xmm0, %xmm3
     subsd %xmm2, %xmm3
-    movsd .l584_20(%rip), %xmm4
+    movsd .l601_20(%rip), %xmm4
     movapd %xmm2, %xmm5
     mulsd %xmm4, %xmm5
     subsd %xmm1, %xmm5
     mulsd %xmm3, %xmm4
     addsd %xmm5, %xmm4
-    movsd .l584_21(%rip), %xmm5
+    movsd .l601_21(%rip), %xmm5
     mulsd %xmm5, %xmm2
     subsd %xmm2, %xmm4
     mulsd %xmm5, %xmm3
     subsd %xmm3, %xmm4
-    movsd .l584_22(%rip), %xmm2
+    movsd .l601_22(%rip), %xmm2
     mulsd %xmm0, %xmm2
     xorpd %xmm3, %xmm3
     addsd %xmm2, %xmm3
@@ -27641,9 +27925,9 @@ tgamma:
     subsd %xmm0, %xmm1
     addsd %xmm3, %xmm1
     callq __lasm_sin
-.l584_47:
+.l601_47:
     movapd 64(%rsp), %xmm4
-    mulsd .l584_17(%rip), %xmm4
+    mulsd .l601_17(%rip), %xmm4
     movsd 32(%rsp), %xmm7
     addsd 56(%rsp), %xmm7
     xorps %xmm2, %xmm2
@@ -27655,10 +27939,10 @@ tgamma:
     xorpd %xmm3, %xmm2
     movd %xmm2, %eax
     testb $1, %al
-    movsd .l584_19(%rip), %xmm10
-    jne .l584_48
-    xorpd .l584_27(%rip), %xmm0
-.l584_48:
+    movsd .l601_19(%rip), %xmm10
+    jne .l601_48
+    xorpd .l601_27(%rip), %xmm0
+.l601_48:
     movsd 24(%rsp), %xmm8
     movapd %xmm8, %xmm2
     mulsd %xmm0, %xmm2
@@ -27690,7 +27974,7 @@ tgamma:
     addsd %xmm0, %xmm1
     movapd %xmm2, %xmm3
     addsd %xmm1, %xmm3
-    movsd .l584_18(%rip), %xmm0
+    movsd .l601_18(%rip), %xmm0
     movapd %xmm0, %xmm4
     divsd %xmm3, %xmm4
     movapd %xmm3, %xmm5
@@ -27720,78 +28004,78 @@ tgamma:
     addsd %xmm10, %xmm8
     subsd %xmm5, %xmm0
     subsd %xmm8, %xmm0
-    addsd .l584_22(%rip), %xmm0
+    addsd .l601_22(%rip), %xmm0
     addsd %xmm1, %xmm2
     mulsd %xmm4, %xmm2
     subsd %xmm2, %xmm0
     divsd %xmm3, %xmm0
     addsd %xmm4, %xmm0
     negl %ebx
-.l584_45:
+.l601_45:
     movl %ebx, %edi
     addq $80, %rsp
     popq %rbx
     jmp scalbn
     .section .rodata
     .balign 8
-.l584_0:
+.l601_0:
     .quad 0x7ff0000000000000
     .balign 16
-.l584_2:
+.l601_2:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
-.l584_3:
+.l601_3:
     .quad 0x3c90000000000000
-.l584_5:
+.l601_5:
     .quad 0x3ff0000000000000
-.l584_7:
+.l601_7:
     .quad 0x4039000000000000
-.l584_10:
+.l601_10:
     .quad 0x7ff8000000000000
-.l584_11:
+.l601_11:
     .quad 0x4065800000000000
-.l584_13:
+.l601_13:
     .quad 0xc067000000000000
-.l584_15:
+.l601_15:
     .quad 0x3fd0000000000000
-.l584_17:
+.l601_17:
     .quad 0x3fe0000000000000
-.l584_18:
+.l601_18:
     .quad 0x400921fb54442d18
-.l584_19:
+.l601_19:
     .quad 0x41a0000002000000
-.l584_20:
+.l601_20:
     .quad 0x400921fb58000000
-.l584_21:
+.l601_21:
     .quad 0x3e5dde9740000000
-.l584_22:
+.l601_22:
     .quad 0x3ca1a62633145c07
-.l584_24:
+.l601_24:
     .quad 0x4000000000000000
-.l584_27:
+.l601_27:
     .quad 0x8000000000000000, 0x8000000000000000
-.l584_28:
+.l601_28:
     .quad 0xbff0000000000000
-.l584_29:
+.l601_29:
     .quad 0x402e000000000000
-.l584_34:
+.l601_34:
     .quad 0x8000000000000000
-.l584_35:
+.l601_35:
     .quad 0x40471547652b82fe
-.l584_36:
+.l601_36:
     .quad 0xbf962e42fee00000
-.l584_37:
+.l601_37:
     .quad 0xbd9a39ef35600000
-.l584_38:
+.l601_38:
     .quad 0xbb993c7673007e5f
-.l584_39:
+.l601_39:
     .quad 0x3f2a01a01a01a01a
-.l584_40:
+.l601_40:
     .quad 0x3f56c16c16c16c17
-.l584_41:
+.l601_41:
     .quad 0x3f81111111111111
-.l584_42:
+.l601_42:
     .quad 0x3fa5555555555555
-.l584_43:
+.l601_43:
     .quad 0x3fc5555555555555
     .balign 4
 
@@ -27800,43 +28084,43 @@ lgamma_r:
     subq $64, %rsp
     movq %rdi, %rbx
     movapd %xmm0, %xmm6
-    movapd .l585_0(%rip), %xmm4
+    movapd .l602_0(%rip), %xmm4
     andpd %xmm0, %xmm4
     movl $-1, %eax
     xorpd %xmm0, %xmm0
     ucomisd %xmm6, %xmm0
-    ja .l585_1
+    ja .l602_1
     ucomisd %xmm0, %xmm6
-    jne .l585_2
-    jp .l585_2
+    jne .l602_2
+    jp .l602_2
     movmskpd %xmm6, %eax
     andl $1, %eax
     negl %eax
     orl $1, %eax
-    jmp .l585_1
-.l585_2:
+    jmp .l602_1
+.l602_2:
     movl $1, %eax
-.l585_1:
+.l602_1:
     movl %eax, (%rbx)
-    ucomisd .l585_3(%rip), %xmm4
-    je .l585_4
-    movsd .l585_5(%rip), %xmm0
+    ucomisd .l602_3(%rip), %xmm4
+    je .l602_4
+    movsd .l602_5(%rip), %xmm0
     ucomisd %xmm4, %xmm0
-    jbe .l585_6
+    jbe .l602_6
     xorpd %xmm0, %xmm0
     ucomisd %xmm0, %xmm6
-    jne .l585_7
-    jp .l585_7
-.l585_8:
-    movsd .l585_3(%rip), %xmm4
-    jmp .l585_9
-.l585_4:
+    jne .l602_7
+    jp .l602_7
+.l602_8:
+    movsd .l602_3(%rip), %xmm4
+    jmp .l602_9
+.l602_4:
     mulsd %xmm6, %xmm6
     movapd %xmm6, %xmm4
-    jmp .l585_9
-.l585_6:
-    ucomisd .l585_10(%rip), %xmm6
-    jbe .l585_11
+    jmp .l602_9
+.l602_6:
+    ucomisd .l602_10(%rip), %xmm6
+    jbe .l602_11
     movq %xmm6, %rax
     movq %rax, %rcx
     btrq $63, %rcx
@@ -27853,26 +28137,26 @@ lgamma_r:
     cmpq %rcx, %rax
     setb %al
     orb %dl, %al
-    je .l585_12
+    je .l602_12
     xorpd %xmm1, %xmm1
     movapd %xmm6, %xmm0
     movaps %xmm6, (%rsp)
     callq __lasm_log
     movapd (%rsp), %xmm6
     movapd %xmm0, %xmm4
-    jmp .l585_13
-.l585_11:
+    jmp .l602_13
+.l602_11:
     xorpd %xmm0, %xmm0
     ucomisd %xmm6, %xmm0
-    jbe .l585_14
+    jbe .l602_14
     xorps %xmm0, %xmm0
     roundsd $9, %xmm6, %xmm0
     ucomisd %xmm6, %xmm0
-    jne .l585_15
-    jp .l585_15
+    jne .l602_15
+    jp .l602_15
     movl $1, (%rbx)
-    jmp .l585_8
-.l585_7:
+    jmp .l602_8
+.l602_7:
     movq %xmm6, %rax
     btrq $63, %rax
     leaq -1(%rax), %rcx
@@ -27885,102 +28169,102 @@ lgamma_r:
     cmpl $1023, %edx
     setae %al
     testb %al, %cl
-    jne .l585_16
+    jne .l602_16
     xorpd %xmm1, %xmm1
     movapd %xmm4, %xmm0
     callq __lasm_log
     movapd %xmm0, %xmm4
-.l585_16:
-    xorpd .l585_17(%rip), %xmm4
-    jmp .l585_9
-.l585_12:
+.l602_16:
+    xorpd .l602_17(%rip), %xmm4
+    jmp .l602_9
+.l602_12:
     xorpd %xmm0, %xmm0
     movapd %xmm6, %xmm1
     cmpltsd %xmm0, %xmm1
-    movsd .l585_18(%rip), %xmm2
+    movsd .l602_18(%rip), %xmm2
     andpd %xmm1, %xmm2
     andnpd %xmm6, %xmm1
     orpd %xmm2, %xmm1
     cmpeqsd %xmm6, %xmm0
-    movsd .l585_19(%rip), %xmm4
+    movsd .l602_19(%rip), %xmm4
     andpd %xmm0, %xmm4
     andnpd %xmm1, %xmm0
     orpd %xmm0, %xmm4
-.l585_13:
-    addsd .l585_20(%rip), %xmm4
+.l602_13:
+    addsd .l602_20(%rip), %xmm4
     mulsd %xmm6, %xmm4
-.l585_9:
+.l602_9:
     movapd %xmm4, %xmm0
     addq $64, %rsp
     popq %rbx
     retq
-.l585_14:
-    movsd .l585_21(%rip), %xmm0
+.l602_14:
+    movsd .l602_21(%rip), %xmm0
     xorl %eax, %eax
     ucomisd %xmm6, %xmm0
     seta %al
-    movsd .l585_22(,%rax,8), %xmm2
+    movsd .l602_22(,%rax,8), %xmm2
     addsd %xmm6, %xmm2
-    movapd .l585_0(%rip), %xmm1
+    movapd .l602_0(%rip), %xmm1
     andpd %xmm2, %xmm1
-    movsd .l585_23(%rip), %xmm3
+    movsd .l602_23(%rip), %xmm3
     ucomisd %xmm1, %xmm3
-    jbe .l585_24
+    jbe .l602_24
     ucomisd %xmm6, %xmm0
-    movsd .l585_25(%rip), %xmm0
+    movsd .l602_25(%rip), %xmm0
     mulsd %xmm2, %xmm0
-    movsd .l585_26(%rip), %xmm1
+    movsd .l602_26(%rip), %xmm1
     mulsd %xmm2, %xmm1
     movapd %xmm1, %xmm3
     subsd %xmm2, %xmm3
     subsd %xmm3, %xmm1
     movapd %xmm2, %xmm3
     subsd %xmm1, %xmm3
-    movsd .l585_27(%rip), %xmm4
+    movsd .l602_27(%rip), %xmm4
     movapd %xmm1, %xmm5
     mulsd %xmm4, %xmm5
     subsd %xmm0, %xmm5
-    movsd .l585_28(%rip), %xmm6
+    movsd .l602_28(%rip), %xmm6
     mulsd %xmm6, %xmm1
     subsd %xmm1, %xmm5
     mulsd %xmm3, %xmm4
     addsd %xmm5, %xmm4
     mulsd %xmm6, %xmm3
     subsd %xmm3, %xmm4
-    movsd .l585_29(%rip), %xmm1
+    movsd .l602_29(%rip), %xmm1
     mulsd %xmm2, %xmm1
-    movsd .l585_30(%rip), %xmm5
+    movsd .l602_30(%rip), %xmm5
     mulsd %xmm2, %xmm5
-    addsd .l585_31(%rip), %xmm5
+    addsd .l602_31(%rip), %xmm5
     addsd %xmm4, %xmm1
     mulsd %xmm2, %xmm5
-    addsd .l585_32(%rip), %xmm5
+    addsd .l602_32(%rip), %xmm5
     movapd %xmm2, %xmm3
     mulsd %xmm2, %xmm5
-    addsd .l585_33(%rip), %xmm5
+    addsd .l602_33(%rip), %xmm5
     mulsd %xmm2, %xmm3
     mulsd %xmm2, %xmm5
-    addsd .l585_34(%rip), %xmm5
+    addsd .l602_34(%rip), %xmm5
     mulsd %xmm3, %xmm5
     subsd %xmm1, %xmm5
     movapd %xmm5, %xmm1
     subsd %xmm0, %xmm1
-    jbe .l585_35
+    jbe .l602_35
     movapd %xmm1, %xmm4
-    jmp .l585_9
-.l585_24:
-    movsd .l585_36(%rip), %xmm2
+    jmp .l602_9
+.l602_24:
+    movsd .l602_36(%rip), %xmm2
     ucomisd %xmm6, %xmm2
     movapd %xmm6, (%rsp)
-    jbe .l585_37
-    movsd .l585_38(%rip), %xmm3
+    jbe .l602_37
+    movsd .l602_38(%rip), %xmm3
     xorpd %xmm4, %xmm4
-    movsd .l585_26(%rip), %xmm5
+    movsd .l602_26(%rip), %xmm5
     xorpd %xmm12, %xmm12
     movapd %xmm3, %xmm13
     movapd %xmm6, %xmm0
     xorpd %xmm1, %xmm1
-.l585_39:
+.l602_39:
     movapd %xmm0, %xmm6
     mulsd %xmm13, %xmm6
     movapd %xmm13, %xmm7
@@ -28031,42 +28315,42 @@ lgamma_r:
     subsd %xmm0, %xmm6
     addsd %xmm6, %xmm1
     ucomisd %xmm0, %xmm2
-    ja .l585_39
-    jmp .l585_40
-.l585_15:
+    ja .l602_39
+    jmp .l602_40
+.l602_15:
     movapd %xmm6, %xmm0
     movapd %xmm6, (%rsp)
     callq rint
     movapd (%rsp), %xmm1
     movapd %xmm0, 32(%rsp)
     subsd %xmm0, %xmm1
-    movapd .l585_0(%rip), %xmm0
+    movapd .l602_0(%rip), %xmm0
     movapd %xmm1, 16(%rsp)
     andpd %xmm1, %xmm0
-    ucomisd .l585_41(%rip), %xmm0
-    jbe .l585_42
-    movsd .l585_43(%rip), %xmm2
+    ucomisd .l602_41(%rip), %xmm0
+    jbe .l602_42
+    movsd .l602_43(%rip), %xmm2
     subsd %xmm0, %xmm2
-    movsd .l585_44(%rip), %xmm1
+    movsd .l602_44(%rip), %xmm1
     mulsd %xmm2, %xmm1
-    movsd .l585_26(%rip), %xmm0
+    movsd .l602_26(%rip), %xmm0
     mulsd %xmm2, %xmm0
     movapd %xmm0, %xmm3
     subsd %xmm2, %xmm3
     subsd %xmm3, %xmm0
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
-    movsd .l585_45(%rip), %xmm4
+    movsd .l602_45(%rip), %xmm4
     movapd %xmm0, %xmm5
     mulsd %xmm4, %xmm5
     subsd %xmm1, %xmm5
     mulsd %xmm3, %xmm4
     addsd %xmm5, %xmm4
-    movsd .l585_46(%rip), %xmm5
+    movsd .l602_46(%rip), %xmm5
     mulsd %xmm5, %xmm0
     subsd %xmm0, %xmm4
     mulsd %xmm5, %xmm3
-    mulsd .l585_47(%rip), %xmm2
+    mulsd .l602_47(%rip), %xmm2
     subsd %xmm3, %xmm4
     xorpd %xmm3, %xmm3
     addsd %xmm2, %xmm3
@@ -28076,22 +28360,22 @@ lgamma_r:
     subsd %xmm0, %xmm1
     addsd %xmm3, %xmm1
     callq __lasm_cos
-    jmp .l585_48
-.l585_35:
+    jmp .l602_48
+.l602_35:
     xorpd %xmm4, %xmm4
     ucomisd %xmm4, %xmm2
-    jne .l585_49
-    jnp .l585_9
-.l585_49:
-    xorpd .l585_17(%rip), %xmm0
+    jne .l602_49
+    jnp .l602_9
+.l602_49:
+    xorpd .l602_17(%rip), %xmm0
     subsd %xmm1, %xmm0
     addsd %xmm0, %xmm5
     movsd %xmm5, 16(%rsp)
-    movsd .l585_38(%rip), %xmm3
+    movsd .l602_38(%rip), %xmm3
     movapd %xmm2, %xmm0
     addsd %xmm3, %xmm0
     movsd %xmm1, (%rsp)
-    movsd .l585_20(%rip), %xmm1
+    movsd .l602_20(%rip), %xmm1
     addsd %xmm0, %xmm1
     subsd %xmm1, %xmm2
     subsd %xmm0, %xmm1
@@ -28111,20 +28395,20 @@ lgamma_r:
     addsd %xmm5, %xmm0
     addsd 16(%rsp), %xmm4
     addsd %xmm0, %xmm4
-    jmp .l585_50
-.l585_37:
-    movsd .l585_38(%rip), %xmm13
+    jmp .l602_50
+.l602_37:
+    movsd .l602_38(%rip), %xmm13
     xorpd %xmm1, %xmm1
     movapd %xmm6, %xmm0
     xorpd %xmm12, %xmm12
-.l585_40:
+.l602_40:
     movsd %xmm13, 32(%rsp)
     movsd %xmm12, 16(%rsp)
     callq __lasm_stirling
     movapd %xmm0, %xmm4
     movapd (%rsp), %xmm0
-    ucomisd .l585_36(%rip), %xmm0
-    jae .l585_9
+    ucomisd .l602_36(%rip), %xmm0
+    jae .l602_9
     movsd 32(%rsp), %xmm0
     movsd %xmm1, (%rsp)
     movsd 16(%rsp), %xmm1
@@ -28133,7 +28417,7 @@ lgamma_r:
     movapd 16(%rsp), %xmm5
     movapd %xmm5, %xmm2
     subsd %xmm0, %xmm2
-    xorpd .l585_17(%rip), %xmm0
+    xorpd .l602_17(%rip), %xmm0
     movapd %xmm2, %xmm3
     subsd %xmm5, %xmm3
     movapd %xmm2, %xmm4
@@ -28145,29 +28429,29 @@ lgamma_r:
     subsd %xmm1, %xmm4
     addsd %xmm0, %xmm4
     addsd %xmm2, %xmm4
-    jmp .l585_9
-.l585_42:
-    movsd .l585_44(%rip), %xmm1
+    jmp .l602_9
+.l602_42:
+    movsd .l602_44(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l585_26(%rip), %xmm2
+    movsd .l602_26(%rip), %xmm2
     mulsd %xmm0, %xmm2
     movapd %xmm2, %xmm3
     subsd %xmm0, %xmm3
     subsd %xmm3, %xmm2
     movapd %xmm0, %xmm3
     subsd %xmm2, %xmm3
-    movsd .l585_45(%rip), %xmm4
+    movsd .l602_45(%rip), %xmm4
     movapd %xmm2, %xmm5
     mulsd %xmm4, %xmm5
     subsd %xmm1, %xmm5
     mulsd %xmm3, %xmm4
     addsd %xmm5, %xmm4
-    movsd .l585_46(%rip), %xmm5
+    movsd .l602_46(%rip), %xmm5
     mulsd %xmm5, %xmm2
     subsd %xmm2, %xmm4
     mulsd %xmm5, %xmm3
     subsd %xmm3, %xmm4
-    movsd .l585_47(%rip), %xmm2
+    movsd .l602_47(%rip), %xmm2
     mulsd %xmm0, %xmm2
     xorpd %xmm3, %xmm3
     addsd %xmm2, %xmm3
@@ -28177,9 +28461,9 @@ lgamma_r:
     subsd %xmm0, %xmm1
     addsd %xmm3, %xmm1
     callq __lasm_sin
-.l585_48:
+.l602_48:
     movapd 32(%rsp), %xmm4
-    mulsd .l585_43(%rip), %xmm4
+    mulsd .l602_43(%rip), %xmm4
     xorps %xmm1, %xmm1
     roundsd $9, %xmm4, %xmm1
     xorpd %xmm3, %xmm3
@@ -28188,38 +28472,38 @@ lgamma_r:
     cmpeqpd %xmm4, %xmm1
     xorpd %xmm2, %xmm1
     movd %xmm1, %eax
-    movapd .l585_17(%rip), %xmm5
+    movapd .l602_17(%rip), %xmm5
     movapd %xmm0, %xmm1
     testb $1, %al
     movapd (%rsp), %xmm4
-    jne .l585_51
+    jne .l602_51
     movapd %xmm0, %xmm1
     xorpd %xmm5, %xmm1
-.l585_51:
+.l602_51:
     xorl %eax, %eax
     ucomisd %xmm1, %xmm3
     setbe %al
     leal -1(%rax,%rax), %eax
     movl %eax, (%rbx)
     xorpd %xmm4, %xmm5
-    movsd .l585_38(%rip), %xmm6
+    movsd .l602_38(%rip), %xmm6
     movapd %xmm6, %xmm2
     subsd %xmm4, %xmm2
-    movsd .l585_20(%rip), %xmm1
+    movsd .l602_20(%rip), %xmm1
     addsd %xmm2, %xmm1
     subsd %xmm1, %xmm5
     subsd %xmm2, %xmm1
     addsd %xmm6, %xmm1
     addsd %xmm5, %xmm1
-    movsd .l585_36(%rip), %xmm5
+    movsd .l602_36(%rip), %xmm5
     ucomisd %xmm2, %xmm5
-    jbe .l585_52
+    jbe .l602_52
     movapd %xmm0, (%rsp)
-    movsd .l585_38(%rip), %xmm7
+    movsd .l602_38(%rip), %xmm7
     xorpd %xmm0, %xmm0
-    movsd .l585_26(%rip), %xmm8
+    movsd .l602_26(%rip), %xmm8
     movapd %xmm7, %xmm6
-.l585_53:
+.l602_53:
     movapd %xmm2, %xmm9
     mulsd %xmm8, %xmm9
     movapd %xmm9, %xmm11
@@ -28272,13 +28556,13 @@ lgamma_r:
     movapd %xmm12, %xmm1
     addsd %xmm4, %xmm1
     ucomisd %xmm2, %xmm5
-    ja .l585_53
-    mulsd .l585_44(%rip), %xmm3
+    ja .l602_53
+    mulsd .l602_44(%rip), %xmm3
     movapd (%rsp), %xmm0
-.l585_52:
-    movsd .l585_44(%rip), %xmm5
+.l602_52:
+    movsd .l602_44(%rip), %xmm5
     mulsd %xmm6, %xmm5
-    movsd .l585_26(%rip), %xmm10
+    movsd .l602_26(%rip), %xmm10
     movapd %xmm6, %xmm4
     mulsd %xmm10, %xmm4
     movapd %xmm4, %xmm7
@@ -28286,25 +28570,25 @@ lgamma_r:
     subsd %xmm7, %xmm4
     movapd %xmm6, %xmm7
     subsd %xmm4, %xmm7
-    movsd .l585_45(%rip), %xmm8
+    movsd .l602_45(%rip), %xmm8
     movapd %xmm4, %xmm9
     mulsd %xmm8, %xmm9
     subsd %xmm5, %xmm9
     mulsd %xmm7, %xmm8
     addsd %xmm9, %xmm8
-    movsd .l585_46(%rip), %xmm9
+    movsd .l602_46(%rip), %xmm9
     mulsd %xmm9, %xmm4
     subsd %xmm4, %xmm8
     mulsd %xmm9, %xmm7
     subsd %xmm7, %xmm8
-    mulsd .l585_47(%rip), %xmm6
+    mulsd .l602_47(%rip), %xmm6
     addsd %xmm3, %xmm6
     addsd %xmm8, %xmm6
     movapd %xmm5, %xmm3
     addsd %xmm6, %xmm3
     subsd %xmm3, %xmm5
     addsd %xmm6, %xmm5
-    andpd .l585_0(%rip), %xmm0
+    andpd .l602_0(%rip), %xmm0
     movapd %xmm3, %xmm8
     divsd %xmm0, %xmm8
     movapd %xmm0, %xmm4
@@ -28335,7 +28619,7 @@ lgamma_r:
     subsd %xmm4, %xmm3
     subsd %xmm8, %xmm3
     addsd %xmm5, %xmm3
-    movsd .l585_54(%rip), %xmm4
+    movsd .l602_54(%rip), %xmm4
     mulsd %xmm11, %xmm4
     addsd %xmm3, %xmm4
     divsd %xmm0, %xmm4
@@ -28356,7 +28640,7 @@ lgamma_r:
     movapd %xmm0, %xmm1
     movapd 48(%rsp), %xmm5
     subsd %xmm5, %xmm1
-    xorpd .l585_17(%rip), %xmm5
+    xorpd .l602_17(%rip), %xmm5
     movapd %xmm1, %xmm2
     subsd %xmm0, %xmm2
     movapd %xmm1, %xmm3
@@ -28366,71 +28650,71 @@ lgamma_r:
     addsd %xmm0, %xmm5
     subsd (%rsp), %xmm4
     addsd %xmm5, %xmm4
-.l585_50:
+.l602_50:
     addsd %xmm1, %xmm4
-    jmp .l585_9
+    jmp .l602_9
     .section .rodata
     .balign 16
-.l585_0:
+.l602_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l585_3:
+.l602_3:
     .quad 0x7ff0000000000000
-.l585_5:
+.l602_5:
     .quad 0x3c90000000000000
-.l585_10:
+.l602_10:
     .quad 0x43b0000000000000
-.l585_17:
+.l602_17:
     .quad 0x8000000000000000, 0x8000000000000000
-.l585_18:
+.l602_18:
     .quad 0x7ff8000000000000
-.l585_19:
+.l602_19:
     .quad 0xfff0000000000000
-.l585_20:
+.l602_20:
     .quad 0xbff0000000000000
-.l585_21:
+.l602_21:
     .quad 0x3ff8000000000000
-.l585_22:
+.l602_22:
     .quad 0xc000000000000000, 0xbff0000000000000
-.l585_23:
+.l602_23:
     .quad 0x3f60000000000000
-.l585_25:
+.l602_25:
     .quad 0x3fe2788cfc6fb619
-.l585_26:
+.l602_26:
     .quad 0x41a0000002000000
-.l585_27:
+.l602_27:
     .quad 0x3fe2788d00000000
-.l585_28:
+.l602_28:
     .quad 0x3e3c824f38000000
-.l585_29:
+.l602_29:
     .quad 0xbc56cb90701fbfab
-.l585_30:
+.l602_30:
     .quad 0x3fc5b40cb100c306
-.l585_31:
+.l602_31:
     .quad 0xbfca8b9c17aa6149
-.l585_32:
+.l602_32:
     .quad 0x3fd151322ac7d848
-.l585_33:
+.l602_33:
     .quad 0xbfd9a4d55beab2d7
-.l585_34:
+.l602_34:
     .quad 0x3fea51a6625307d3
-.l585_36:
+.l602_36:
     .quad 0x402e000000000000
-.l585_38:
+.l602_38:
     .quad 0x3ff0000000000000
-.l585_41:
+.l602_41:
     .quad 0x3fd0000000000000
-.l585_43:
+.l602_43:
     .quad 0x3fe0000000000000
-.l585_44:
+.l602_44:
     .quad 0x400921fb54442d18
-.l585_45:
+.l602_45:
     .quad 0x400921fb58000000
-.l585_46:
+.l602_46:
     .quad 0x3e5dde9740000000
-.l585_47:
+.l602_47:
     .quad 0x3ca1a62633145c07
-.l585_54:
+.l602_54:
     .quad 0x8000000000000000
     .balign 4
 
@@ -28444,15 +28728,15 @@ __lasm_bessel:
     subq $104, %rsp
     movl %esi, %ebp
     movl %edi, %ebx
-    movsd .l587_0(%rip), %xmm1
+    movsd .l604_0(%rip), %xmm1
     ucomisd %xmm0, %xmm1
     movsd %xmm0, 32(%rsp)
-    jbe .l587_1
-    movsd .l587_2(%rip), %xmm4
+    jbe .l604_1
+    movsd .l604_2(%rip), %xmm4
     mulsd %xmm0, %xmm4
     movapd %xmm4, %xmm6
     mulsd %xmm4, %xmm6
-    movsd .l587_3(%rip), %xmm5
+    movsd .l604_3(%rip), %xmm5
     movapd %xmm4, %xmm1
     mulsd %xmm5, %xmm1
     movapd %xmm1, %xmm2
@@ -28468,26 +28752,26 @@ __lasm_bessel:
     mulsd %xmm2, %xmm1
     addsd %xmm1, %xmm3
     testl %ebx, %ebx
-    je .l587_4
+    je .l604_4
     movapd %xmm4, %xmm13
-    jmp .l587_5
-.l587_1:
-    movsd .l587_6(%rip), %xmm1
+    jmp .l604_5
+.l604_1:
+    movsd .l604_6(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l587_7
+    jbe .l604_7
     leal (,%rbx,4), %eax
     cvtsi2sd %eax, %xmm9
     xorpd %xmm10, %xmm10
-    movsd .l587_8(%rip), %xmm5
+    movsd .l604_8(%rip), %xmm5
     movl $1, %eax
     movl $8, %ecx
-    movapd .l587_9(%rip), %xmm1
-    movsd .l587_10(%rip), %xmm2
-    movapd .l587_11(%rip), %xmm3
-    movsd .l587_12(%rip), %xmm4
+    movapd .l604_9(%rip), %xmm1
+    movsd .l604_10(%rip), %xmm2
+    movapd .l604_11(%rip), %xmm3
+    movsd .l604_12(%rip), %xmm4
     movl $1, %edx
     movapd %xmm5, %xmm11
-.l587_13:
+.l604_13:
     movapd %xmm5, %xmm7
     xorps %xmm6, %xmm6
     cvtsi2sd %eax, %xmm6
@@ -28503,43 +28787,43 @@ __lasm_bessel:
     andpd %xmm1, %xmm6
     andpd %xmm1, %xmm7
     ucomisd %xmm7, %xmm6
-    ja .l587_14
+    ja .l604_14
     ucomisd %xmm6, %xmm2
-    ja .l587_14
+    ja .l604_14
     movapd %xmm5, %xmm6
     testb $2, %dl
-    je .l587_15
+    je .l604_15
     movapd %xmm5, %xmm6
     xorpd %xmm3, %xmm6
-.l587_15:
+.l604_15:
     movapd %xmm6, %xmm7
     testb $1, %dl
-    je .l587_16
+    je .l604_16
     movapd %xmm4, %xmm7
-.l587_16:
+.l604_16:
     movapd %xmm4, %xmm8
-    je .l587_17
+    je .l604_17
     movapd %xmm6, %xmm8
-.l587_17:
+.l604_17:
     addsd %xmm7, %xmm11
     addsd %xmm8, %xmm10
     incl %edx
     addl $2, %eax
     addl $8, %ecx
     cmpl $60, %edx
-    jne .l587_13
-    jmp .l587_14
-.l587_4:
-    movsd .l587_8(%rip), %xmm13
-.l587_5:
+    jne .l604_13
+    jmp .l604_14
+.l604_4:
+    movsd .l604_8(%rip), %xmm13
+.l604_5:
     addsd %xmm3, %xmm1
     movsd 8(%rsp), %xmm0
     mulsd %xmm0, %xmm0
     movsd %xmm0, 8(%rsp)
     xorpd %xmm0, %xmm0
-    je .l587_18
+    je .l604_18
     movapd %xmm4, %xmm0
-.l587_18:
+.l604_18:
     movsd %xmm4, 80(%rsp)
     movapd %xmm0, 64(%rsp)
     movsd 8(%rsp), %xmm0
@@ -28555,7 +28839,7 @@ __lasm_bessel:
     subsd %xmm2, %xmm0
     movsd %xmm0, 88(%rsp)
     movl $2, %eax
-    movsd .l587_8(%rip), %xmm4
+    movsd .l604_8(%rip), %xmm4
     xorpd %xmm10, %xmm10
     xorpd %xmm3, %xmm3
     movapd %xmm13, %xmm2
@@ -28563,7 +28847,7 @@ __lasm_bessel:
     movsd %xmm1, 24(%rsp)
     xorpd %xmm9, %xmm9
     xorpd %xmm11, %xmm11
-.l587_19:
+.l604_19:
     movsd %xmm3, 16(%rsp)
     movsd %xmm2, (%rsp)
     leal -1(%rax), %ecx
@@ -28600,7 +28884,7 @@ __lasm_bessel:
     subsd %xmm6, %xmm3
     subsd %xmm14, %xmm3
     movapd %xmm1, %xmm6
-    mulsd .l587_20(%rip), %xmm6
+    mulsd .l604_20(%rip), %xmm6
     subsd %xmm6, %xmm3
     divsd %xmm8, %xmm3
     movapd %xmm1, %xmm6
@@ -28625,7 +28909,7 @@ __lasm_bessel:
     movapd %xmm9, %xmm12
     movapd %xmm11, %xmm15
     testl %ebx, %ebx
-    je .l587_21
+    je .l604_21
     movapd %xmm9, %xmm1
     addsd %xmm9, %xmm1
     movapd %xmm1, %xmm3
@@ -28668,7 +28952,7 @@ __lasm_bessel:
     subsd %xmm2, %xmm5
     mulsd %xmm15, %xmm6
     addsd %xmm5, %xmm6
-    movsd .l587_3(%rip), %xmm5
+    movsd .l604_3(%rip), %xmm5
     mulsd %xmm3, %xmm14
     addsd %xmm6, %xmm14
     mulsd %xmm3, %xmm15
@@ -28676,7 +28960,7 @@ __lasm_bessel:
     subsd %xmm2, %xmm4
     subsd %xmm15, %xmm4
     movapd %xmm7, %xmm2
-    mulsd .l587_12(%rip), %xmm2
+    mulsd .l604_12(%rip), %xmm2
     addsd %xmm4, %xmm2
     divsd %xmm0, %xmm2
     movapd %xmm7, %xmm0
@@ -28698,7 +28982,7 @@ __lasm_bessel:
     addsd %xmm0, %xmm12
     subsd %xmm12, %xmm15
     addsd %xmm0, %xmm15
-.l587_21:
+.l604_21:
     movsd 40(%rsp), %xmm4
     movapd %xmm4, %xmm1
     mulsd %xmm13, %xmm1
@@ -28729,7 +29013,7 @@ __lasm_bessel:
     addsd %xmm10, %xmm6
     subsd %xmm6, %xmm1
     addsd %xmm10, %xmm1
-    xorpd .l587_11(%rip), %xmm8
+    xorpd .l604_11(%rip), %xmm8
     leal -1(%rax,%rbx), %ecx
     xorps %xmm13, %xmm13
     cvtsi2sd %ecx, %xmm13
@@ -28766,7 +29050,7 @@ __lasm_bessel:
     subsd %xmm5, %xmm6
     addsd %xmm1, %xmm6
     movapd %xmm10, %xmm0
-    mulsd .l587_20(%rip), %xmm0
+    mulsd .l604_20(%rip), %xmm0
     subsd %xmm0, %xmm6
     divsd %xmm13, %xmm6
     movapd %xmm10, %xmm13
@@ -28774,7 +29058,7 @@ __lasm_bessel:
     subsd %xmm13, %xmm10
     addsd %xmm6, %xmm10
     testl %ebp, %ebp
-    je .l587_22
+    je .l604_22
     movapd %xmm13, %xmm1
     mulsd %xmm12, %xmm1
     movapd %xmm13, %xmm0
@@ -28827,7 +29111,7 @@ __lasm_bessel:
     subsd %xmm0, %xmm2
     addsd %xmm2, %xmm3
     movsd %xmm3, 24(%rsp)
-.l587_22:
+.l604_22:
     movsd (%rsp), %xmm3
     movapd %xmm3, %xmm0
     addsd %xmm13, %xmm0
@@ -28848,26 +29132,26 @@ __lasm_bessel:
     movapd %xmm0, %xmm3
     addsd %xmm1, %xmm3
     movapd %xmm13, %xmm0
-    andpd .l587_9(%rip), %xmm0
-    movsd .l587_23(%rip), %xmm1
+    andpd .l604_9(%rip), %xmm0
+    movsd .l604_23(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    movsd .l587_3(%rip), %xmm5
-    movsd .l587_8(%rip), %xmm4
-    ja .l587_24
+    movsd .l604_3(%rip), %xmm5
+    movsd .l604_8(%rip), %xmm4
+    ja .l604_24
     leal 1(%rax), %ecx
     cmpl $90, %eax
     movl %ecx, %eax
-    jne .l587_19
-.l587_24:
+    jne .l604_19
+.l604_24:
     testl %ebp, %ebp
-    je .l587_25
+    je .l604_25
     xorpd %xmm1, %xmm1
     movsd 80(%rsp), %xmm0
     movsd %xmm2, (%rsp)
     movsd %xmm3, 16(%rsp)
     callq __lasm_log
-    movsd .l587_3(%rip), %xmm13
-    movsd .l587_26(%rip), %xmm3
+    movsd .l604_3(%rip), %xmm13
+    movsd .l604_26(%rip), %xmm3
     movapd %xmm0, %xmm2
     addsd %xmm3, %xmm2
     movapd %xmm2, %xmm4
@@ -28877,7 +29161,7 @@ __lasm_bessel:
     subsd %xmm5, %xmm0
     subsd %xmm4, %xmm3
     addsd %xmm0, %xmm3
-    addsd .l587_27(%rip), %xmm1
+    addsd .l604_27(%rip), %xmm1
     addsd %xmm3, %xmm1
     movapd %xmm2, %xmm3
     addsd %xmm1, %xmm3
@@ -28919,8 +29203,8 @@ __lasm_bessel:
     subsd %xmm1, %xmm0
     addsd %xmm2, %xmm0
     testl %ebx, %ebx
-    je .l587_28
-    movsd .l587_2(%rip), %xmm3
+    je .l604_28
+    movsd .l604_2(%rip), %xmm3
     movapd 64(%rsp), %xmm8
     movapd %xmm8, %xmm2
     mulsd %xmm3, %xmm2
@@ -28956,7 +29240,7 @@ __lasm_bessel:
     addsd %xmm5, %xmm3
     subsd %xmm3, %xmm2
     addsd %xmm5, %xmm2
-    movsd .l587_8(%rip), %xmm11
+    movsd .l604_8(%rip), %xmm11
     movapd %xmm11, %xmm4
     movsd 32(%rsp), %xmm10
     divsd %xmm10, %xmm4
@@ -29008,60 +29292,60 @@ __lasm_bessel:
     addsd %xmm5, %xmm6
     subsd %xmm6, %xmm7
     addsd %xmm5, %xmm7
-    jmp .l587_29
-.l587_7:
+    jmp .l604_29
+.l604_7:
     xorpd %xmm10, %xmm10
-    movsd .l587_8(%rip), %xmm11
-.l587_14:
+    movsd .l604_8(%rip), %xmm11
+.l604_14:
     movsd %xmm11, 16(%rsp)
     movsd %xmm10, (%rsp)
     leaq 56(%rsp), %rdi
     leaq 48(%rsp), %rsi
     callq sincos
     testl %ebx, %ebx
-    je .l587_30
+    je .l604_30
     movsd 56(%rsp), %xmm3
     movsd 48(%rsp), %xmm2
     movapd %xmm3, %xmm1
     subsd %xmm2, %xmm1
     addsd %xmm2, %xmm3
-    xorpd .l587_11(%rip), %xmm3
-    jmp .l587_31
-.l587_30:
+    xorpd .l604_11(%rip), %xmm3
+    jmp .l604_31
+.l604_30:
     movsd 48(%rsp), %xmm2
     movsd 56(%rsp), %xmm3
     movapd %xmm2, %xmm1
     addsd %xmm3, %xmm1
     subsd %xmm2, %xmm3
-.l587_31:
+.l604_31:
     testl %ebp, %ebp
     movsd 32(%rsp), %xmm0
     movsd (%rsp), %xmm2
     movsd 16(%rsp), %xmm4
-    je .l587_32
+    je .l604_32
     mulsd %xmm3, %xmm4
     mulsd %xmm1, %xmm2
     addsd %xmm4, %xmm2
-    jmp .l587_33
-.l587_32:
+    jmp .l604_33
+.l604_32:
     mulsd %xmm1, %xmm4
     mulsd %xmm3, %xmm2
     subsd %xmm2, %xmm4
     movapd %xmm4, %xmm2
-.l587_33:
-    mulsd .l587_34(%rip), %xmm2
+.l604_33:
+    mulsd .l604_34(%rip), %xmm2
     movsd %xmm2, (%rsp)
     callq sqrt
     movsd (%rsp), %xmm2
     divsd %xmm0, %xmm2
-    jmp .l587_25
-.l587_28:
+    jmp .l604_25
+.l604_28:
     movapd 64(%rsp), %xmm6
     movsd 24(%rsp), %xmm7
-.l587_29:
+.l604_29:
     movapd %xmm1, %xmm2
     subsd %xmm6, %xmm2
-    xorpd .l587_11(%rip), %xmm6
+    xorpd .l604_11(%rip), %xmm6
     subsd %xmm7, %xmm0
     movapd %xmm2, %xmm3
     subsd %xmm1, %xmm3
@@ -29075,23 +29359,23 @@ __lasm_bessel:
     addsd %xmm6, %xmm0
     subsd %xmm0, %xmm2
     addsd %xmm6, %xmm2
-    movsd .l587_35(%rip), %xmm3
+    movsd .l604_35(%rip), %xmm3
     movapd %xmm0, %xmm1
     divsd %xmm3, %xmm1
     movapd %xmm1, %xmm4
     mulsd %xmm3, %xmm4
-    movsd .l587_3(%rip), %xmm5
+    movsd .l604_3(%rip), %xmm5
     mulsd %xmm1, %xmm5
     movapd %xmm5, %xmm6
     subsd %xmm1, %xmm6
     subsd %xmm6, %xmm5
     movapd %xmm1, %xmm6
     subsd %xmm5, %xmm6
-    movsd .l587_36(%rip), %xmm7
+    movsd .l604_36(%rip), %xmm7
     movapd %xmm5, %xmm8
     mulsd %xmm7, %xmm8
     subsd %xmm4, %xmm8
-    movsd .l587_37(%rip), %xmm9
+    movsd .l604_37(%rip), %xmm9
     mulsd %xmm9, %xmm5
     subsd %xmm5, %xmm8
     mulsd %xmm6, %xmm7
@@ -29101,12 +29385,12 @@ __lasm_bessel:
     subsd %xmm4, %xmm0
     subsd %xmm7, %xmm0
     addsd %xmm2, %xmm0
-    movsd .l587_38(%rip), %xmm2
+    movsd .l604_38(%rip), %xmm2
     mulsd %xmm1, %xmm2
     addsd %xmm0, %xmm2
     divsd %xmm3, %xmm2
     addsd %xmm1, %xmm2
-.l587_25:
+.l604_25:
     movapd %xmm2, %xmm0
     addq $104, %rsp
     popq %rbx
@@ -29114,56 +29398,56 @@ __lasm_bessel:
     retq
     .section .rodata
     .balign 8
-.l587_0:
+.l604_0:
     .quad 0x4039000000000000
-.l587_2:
+.l604_2:
     .quad 0x3fe0000000000000
-.l587_3:
+.l604_3:
     .quad 0x41a0000002000000
-.l587_6:
+.l604_6:
     .quad 0x43b0000000000000
-.l587_8:
+.l604_8:
     .quad 0x3ff0000000000000
     .balign 16
-.l587_9:
+.l604_9:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
-.l587_10:
+.l604_10:
     .quad 0x3c30000000000000
-.l587_11:
+.l604_11:
     .quad 0x8000000000000000, 0x8000000000000000
-.l587_12:
+.l604_12:
     .quad 0x8000000000000000
-.l587_20:
+.l604_20:
     .quad 0x0000000000000000
-.l587_23:
+.l604_23:
     .quad 0x3910000000000000
-.l587_26:
+.l604_26:
     .quad 0x3fe2788cfc6fb619
-.l587_27:
+.l604_27:
     .quad 0xbc56cb90701fbfab
-.l587_34:
+.l604_34:
     .quad 0x3fe20dd750429b6d
-.l587_35:
+.l604_35:
     .quad 0x3ff921fb54442d18
-.l587_36:
+.l604_36:
     .quad 0x3ff921fb58000000
-.l587_37:
+.l604_37:
     .quad 0x3e4dde9740000000
-.l587_38:
+.l604_38:
     .quad 0xbc91a62633145c07
     .balign 4
 
 j0:
-    movapd .l588_0(%rip), %xmm1
+    movapd .l605_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    movsd .l588_1(%rip), %xmm2
+    movsd .l605_1(%rip), %xmm2
     ucomisd %xmm1, %xmm2
-    jbe .l588_2
+    jbe .l605_2
     movapd %xmm1, %xmm0
     xorl %edi, %edi
     xorl %esi, %esi
     jmp __lasm_bessel
-.l588_2:
+.l605_2:
     movapd %xmm0, %xmm1
     cmpordsd %xmm0, %xmm1
     andnpd %xmm0, %xmm1
@@ -29171,38 +29455,38 @@ j0:
     retq
     .section .rodata
     .balign 16
-.l588_0:
+.l605_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l588_1:
+.l605_1:
     .quad 0x7ff0000000000000
     .balign 4
 
 j1:
     movapd %xmm0, %xmm3
-    movapd .l589_0(%rip), %xmm0
+    movapd .l606_0(%rip), %xmm0
     andpd %xmm3, %xmm0
-    movsd .l589_1(%rip), %xmm1
+    movsd .l606_1(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l589_2
-    movsd .l589_3(%rip), %xmm1
+    jbe .l606_2
+    movsd .l606_3(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l589_4
-    mulsd .l589_5(%rip), %xmm3
-    jmp .l589_6
-.l589_2:
+    jbe .l606_4
+    mulsd .l606_5(%rip), %xmm3
+    jmp .l606_6
+.l606_2:
     ucomisd %xmm3, %xmm3
-    jp .l589_6
-    andpd .l589_7(%rip), %xmm3
-    jmp .l589_6
-.l589_4:
+    jp .l606_6
+    andpd .l606_7(%rip), %xmm3
+    jmp .l606_6
+.l606_4:
     subq $24, %rsp
     movl $1, %edi
     xorl %esi, %esi
     movapd %xmm3, (%rsp)
     callq __lasm_bessel
     movapd (%rsp), %xmm3
-    movapd .l589_7(%rip), %xmm1
+    movapd .l606_7(%rip), %xmm1
     xorpd %xmm0, %xmm1
     xorpd %xmm2, %xmm2
     cmpltsd %xmm2, %xmm3
@@ -29211,21 +29495,21 @@ j1:
     andpd %xmm1, %xmm3
     orpd %xmm2, %xmm3
     addq $24, %rsp
-.l589_6:
+.l606_6:
     movapd %xmm3, %xmm0
     retq
     .section .rodata
     .balign 16
-.l589_0:
+.l606_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l589_1:
+.l606_1:
     .quad 0x7ff0000000000000
-.l589_3:
+.l606_3:
     .quad 0x3e40000000000000
-.l589_5:
+.l606_5:
     .quad 0x3fe0000000000000
-.l589_7:
+.l606_7:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -29246,37 +29530,37 @@ y0:
     cmpq %rcx, %rax
     setb %al
     orb %dl, %al
-    je .l590_0
+    je .l607_0
     xorl %edi, %edi
     movl $1, %esi
     jmp __lasm_bessel
-.l590_0:
+.l607_0:
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm0
-    jne .l590_1
-    jp .l590_1
-    movsd .l590_2(%rip), %xmm1
-    jmp .l590_3
-.l590_1:
-    ucomisd .l590_4(%rip), %xmm0
-    jae .l590_3
+    jne .l607_1
+    jp .l607_1
+    movsd .l607_2(%rip), %xmm1
+    jmp .l607_3
+.l607_1:
+    ucomisd .l607_4(%rip), %xmm0
+    jae .l607_3
     xorpd %xmm2, %xmm2
     movapd %xmm0, %xmm1
     cmpltsd %xmm2, %xmm1
-    movsd .l590_5(%rip), %xmm2
+    movsd .l607_5(%rip), %xmm2
     andpd %xmm1, %xmm2
     andnpd %xmm0, %xmm1
     orpd %xmm2, %xmm1
-.l590_3:
+.l607_3:
     movapd %xmm1, %xmm0
     retq
     .section .rodata
     .balign 8
-.l590_2:
+.l607_2:
     .quad 0xfff0000000000000
-.l590_4:
+.l607_4:
     .quad 0x7ff0000000000000
-.l590_5:
+.l607_5:
     .quad 0x7ff8000000000000
     .balign 4
 
@@ -29297,51 +29581,51 @@ y1:
     cmpq %rcx, %rax
     setb %al
     orb %dl, %al
-    je .l591_0
-    movsd .l591_1(%rip), %xmm1
+    je .l608_0
+    movsd .l608_1(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l591_2
-    mulsd .l591_3(%rip), %xmm0
-    movsd .l591_4(%rip), %xmm1
+    jbe .l608_2
+    mulsd .l608_3(%rip), %xmm0
+    movsd .l608_4(%rip), %xmm1
     divsd %xmm0, %xmm1
-    jmp .l591_5
-.l591_0:
+    jmp .l608_5
+.l608_0:
     xorpd %xmm1, %xmm1
     ucomisd %xmm1, %xmm0
-    jne .l591_6
-    jp .l591_6
-    movsd .l591_7(%rip), %xmm1
-    jmp .l591_5
-.l591_2:
+    jne .l608_6
+    jp .l608_6
+    movsd .l608_7(%rip), %xmm1
+    jmp .l608_5
+.l608_2:
     movl $1, %edi
     movl $1, %esi
     jmp __lasm_bessel
-.l591_6:
-    ucomisd .l591_8(%rip), %xmm0
-    jae .l591_5
+.l608_6:
+    ucomisd .l608_8(%rip), %xmm0
+    jae .l608_5
     xorpd %xmm2, %xmm2
     movapd %xmm0, %xmm1
     cmpltsd %xmm2, %xmm1
-    movsd .l591_9(%rip), %xmm2
+    movsd .l608_9(%rip), %xmm2
     andpd %xmm1, %xmm2
     andnpd %xmm0, %xmm1
     orpd %xmm2, %xmm1
-.l591_5:
+.l608_5:
     movapd %xmm1, %xmm0
     retq
     .section .rodata
-.l591_1:
+.l608_1:
     .quad 0x3c90000000000000
-.l591_3:
+.l608_3:
     .quad 0x3ff921fb54442d18
-.l591_4:
+.l608_4:
     .quad 0xbff0000000000000
     .balign 8
-.l591_7:
+.l608_7:
     .quad 0xfff0000000000000
-.l591_8:
+.l608_8:
     .quad 0x7ff0000000000000
-.l591_9:
+.l608_9:
     .quad 0x7ff8000000000000
     .balign 4
 
@@ -29350,26 +29634,26 @@ jn:
     subq $80, %rsp
     movapd %xmm0, %xmm2
     ucomisd %xmm0, %xmm0
-    jp .l592_0
+    jp .l609_0
     testl %edi, %edi
-    js .l592_1
+    js .l609_1
     movapd %xmm2, %xmm0
-    jmp .l592_2
-.l592_1:
-    movapd .l592_3(%rip), %xmm0
+    jmp .l609_2
+.l609_1:
+    movapd .l609_3(%rip), %xmm0
     xorpd %xmm2, %xmm0
-.l592_2:
+.l609_2:
     movl %edi, %ebx
     negl %ebx
     cmovsl %edi, %ebx
     cmpl $1, %ebx
-    ja .l592_4
+    ja .l609_4
     testl %edi, %edi
-    je .l592_5
+    je .l609_5
     addq $80, %rsp
     popq %rbx
     jmp j1
-.l592_4:
+.l609_4:
     movq %xmm2, %rax
     btrq $63, %rax
     movabsq $9218868437227405312, %rcx
@@ -29378,24 +29662,24 @@ jn:
     testq %rax, %rax
     setne %al
     testb %cl, %al
-    jne .l592_6
+    jne .l609_6
     xorpd %xmm2, %xmm2
     testb $1, %bl
-    je .l592_0
-    andpd .l592_3(%rip), %xmm0
-    jmp .l592_7
-.l592_6:
+    je .l609_0
+    andpd .l609_3(%rip), %xmm0
+    jmp .l609_7
+.l609_6:
     movapd %xmm0, 64(%rsp)
-    andpd .l592_8(%rip), %xmm2
+    andpd .l609_8(%rip), %xmm2
     xorps %xmm0, %xmm0
     cvtsi2sd %ebx, %xmm0
     ucomisd %xmm0, %xmm2
     movapd %xmm2, 16(%rsp)
-    jae .l592_9
-    movsd .l592_10(%rip), %xmm1
+    jae .l609_9
+    movsd .l609_10(%rip), %xmm1
     divsd %xmm2, %xmm1
     movsd %xmm1, 8(%rsp)
-    mulsd .l592_11(%rip), %xmm0
+    mulsd .l609_11(%rip), %xmm0
     callq sqrt
     movsd 8(%rsp), %xmm8
     addsd %xmm0, %xmm0
@@ -29405,11 +29689,11 @@ jn:
     xorpd %xmm6, %xmm6
     xorpd %xmm3, %xmm3
     cmpl %ebx, %ecx
-    jl .l592_12
+    jl .l609_12
     addl %ebx, %eax
     addl $61, %eax
-    movsd .l592_13(%rip), %xmm0
-.l592_14:
+    movsd .l609_13(%rip), %xmm0
+.l609_14:
     decl %eax
     xorps %xmm1, %xmm1
     cvtsi2sd %eax, %xmm1
@@ -29418,17 +29702,17 @@ jn:
     movapd %xmm0, %xmm3
     divsd %xmm1, %xmm3
     cmpl %ebx, %eax
-    jg .l592_14
-.l592_12:
+    jg .l609_14
+.l609_12:
     leal 1(%rbx), %eax
-    movsd .l592_13(%rip), %xmm0
-    movsd .l592_15(%rip), %xmm1
-    movsd .l592_16(%rip), %xmm2
-    movsd .l592_17(%rip), %xmm7
+    movsd .l609_13(%rip), %xmm0
+    movsd .l609_15(%rip), %xmm1
+    movsd .l609_16(%rip), %xmm2
+    movsd .l609_17(%rip), %xmm7
     movapd %xmm0, %xmm9
     movapd %xmm3, 32(%rsp)
     movapd %xmm3, %xmm5
-.l592_18:
+.l609_18:
     leal -2(%rax), %ecx
     xorps %xmm3, %xmm3
     cvtsi2sd %ecx, %xmm3
@@ -29444,20 +29728,20 @@ jn:
     movapd %xmm6, %xmm4
     addsd %xmm0, %xmm4
     testb $1, %cl
-    jne .l592_19
+    jne .l609_19
     movapd %xmm9, %xmm5
     movapd %xmm3, %xmm9
-    jmp .l592_20
-.l592_19:
+    jmp .l609_20
+.l609_19:
     mulsd %xmm7, %xmm3
     mulsd %xmm7, %xmm9
     movapd %xmm9, %xmm5
     movapd %xmm3, %xmm9
     movapd %xmm4, %xmm6
-.l592_20:
+.l609_20:
     decl %eax
     cmpl $2, %eax
-    jg .l592_18
+    jg .l609_18
     movsd %xmm5, 48(%rsp)
     movsd %xmm9, 56(%rsp)
     movsd %xmm6, 8(%rsp)
@@ -29467,23 +29751,23 @@ jn:
     callq __lasm_bessel
     movapd 16(%rsp), %xmm2
     movapd %xmm0, %xmm4
-    movsd .l592_21(%rip), %xmm0
+    movsd .l609_21(%rip), %xmm0
     ucomisd %xmm2, %xmm0
-    jbe .l592_22
-    mulsd .l592_23(%rip), %xmm2
-    jmp .l592_24
-.l592_5:
-    movapd .l592_8(%rip), %xmm0
+    jbe .l609_22
+    mulsd .l609_23(%rip), %xmm2
+    jmp .l609_24
+.l609_5:
+    movapd .l609_8(%rip), %xmm0
     andpd %xmm2, %xmm0
-    movsd .l592_25(%rip), %xmm1
+    movsd .l609_25(%rip), %xmm1
     ucomisd %xmm0, %xmm1
-    jbe .l592_26
+    jbe .l609_26
     xorl %edi, %edi
     xorl %esi, %esi
     addq $80, %rsp
     popq %rbx
     jmp __lasm_bessel
-.l592_9:
+.l609_9:
     movapd %xmm2, %xmm0
     xorl %edi, %edi
     xorl %esi, %esi
@@ -29497,7 +29781,7 @@ jn:
     movapd 16(%rsp), %xmm1
     leal -1(%rbx), %eax
     movl $2, %ecx
-.l592_27:
+.l609_27:
     movapd %xmm0, %xmm2
     xorps %xmm0, %xmm0
     cvtsi2sd %ecx, %xmm0
@@ -29507,14 +29791,14 @@ jn:
     addl $2, %ecx
     movapd %xmm2, %xmm3
     decl %eax
-    jne .l592_27
-.l592_28:
+    jne .l609_27
+.l609_28:
     movapd %xmm0, %xmm3
     testb $1, %bl
-    je .l592_29
-    movapd .l592_3(%rip), %xmm3
+    je .l609_29
+    movapd .l609_3(%rip), %xmm3
     xorpd %xmm0, %xmm3
-.l592_29:
+.l609_29:
     xorpd %xmm1, %xmm1
     movapd 64(%rsp), %xmm2
     cmpnltsd %xmm1, %xmm2
@@ -29522,19 +29806,19 @@ jn:
     andnpd %xmm3, %xmm1
     andpd %xmm0, %xmm2
     orpd %xmm1, %xmm2
-    jmp .l592_0
-.l592_26:
+    jmp .l609_0
+.l609_26:
     movapd %xmm2, %xmm0
     cmpordsd %xmm2, %xmm0
     andnpd %xmm2, %xmm0
-.l592_7:
+.l609_7:
     movapd %xmm0, %xmm2
-.l592_0:
+.l609_0:
     movapd %xmm2, %xmm0
     addq $80, %rsp
     popq %rbx
     retq
-.l592_22:
+.l609_22:
     movapd %xmm2, %xmm0
     movl $1, %edi
     xorl %esi, %esi
@@ -29542,8 +29826,8 @@ jn:
     callq __lasm_bessel
     movapd 16(%rsp), %xmm4
     movapd %xmm0, %xmm2
-.l592_24:
-    movapd .l592_8(%rip), %xmm3
+.l609_24:
+    movapd .l609_8(%rip), %xmm3
     movapd %xmm4, %xmm1
     andpd %xmm3, %xmm1
     andpd %xmm2, %xmm3
@@ -29558,48 +29842,48 @@ jn:
     xorpd %xmm1, %xmm1
     movsd 8(%rsp), %xmm3
     ucomisd %xmm1, %xmm3
-    movsd .l592_17(%rip), %xmm4
-    jbe .l592_28
+    movsd .l609_17(%rip), %xmm4
+    jbe .l609_28
     ucomisd %xmm1, %xmm0
-    jne .l592_30
-    jnp .l592_28
-.l592_30:
-    movsd .l592_31(%rip), %xmm2
-.l592_32:
+    jne .l609_30
+    jnp .l609_28
+.l609_30:
+    movsd .l609_31(%rip), %xmm2
+.l609_32:
     mulsd %xmm4, %xmm0
     addsd %xmm2, %xmm3
     ucomisd %xmm1, %xmm3
-    jbe .l592_28
+    jbe .l609_28
     ucomisd %xmm1, %xmm0
-    jne .l592_32
-    jp .l592_32
-    jmp .l592_28
+    jne .l609_32
+    jp .l609_32
+    jmp .l609_28
     .section .rodata
     .balign 16
-.l592_3:
+.l609_3:
     .quad 0x8000000000000000, 0x8000000000000000
-.l592_8:
+.l609_8:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l592_10:
+.l609_10:
     .quad 0x4000000000000000
-.l592_11:
+.l609_11:
     .quad 0x4044000000000000
-.l592_13:
+.l609_13:
     .quad 0x3ff0000000000000
-.l592_15:
+.l609_15:
     .quad 0xd2b0000000000000
-.l592_16:
+.l609_16:
     .quad 0x52b0000000000000
-.l592_17:
+.l609_17:
     .quad 0x2d30000000000000
-.l592_21:
+.l609_21:
     .quad 0x3e40000000000000
-.l592_23:
+.l609_23:
     .quad 0x3fe0000000000000
-.l592_25:
+.l609_25:
     .quad 0x7ff0000000000000
-.l592_31:
+.l609_31:
     .quad 0xbff0000000000000
     .balign 4
 
@@ -29629,7 +29913,7 @@ yn:
     cmpq %rcx, %rax
     setb %al
     orb %dl, %al
-    je .l593_0
+    je .l610_0
     movl %edi, %ebx
     movaps %xmm0, 16(%rsp)
     callq y0
@@ -29637,17 +29921,17 @@ yn:
     movapd 16(%rsp), %xmm0
     callq y1
     testl %ebx, %ebx
-    je .l593_1
+    je .l610_1
     cmpl $2, %r14d
-    jb .l593_2
-    ucomisd .l593_3(%rip), %xmm0
-    jbe .l593_2
+    jb .l610_2
+    ucomisd .l610_3(%rip), %xmm0
+    jbe .l610_2
     movl $2, %eax
-    movsd .l593_3(%rip), %xmm1
+    movsd .l610_3(%rip), %xmm1
     movl $2, %ecx
     movapd 16(%rsp), %xmm3
     movsd 8(%rsp), %xmm4
-.l593_4:
+.l610_4:
     movapd %xmm4, %xmm2
     movapd %xmm0, %xmm4
     xorps %xmm0, %xmm0
@@ -29656,51 +29940,51 @@ yn:
     mulsd %xmm4, %xmm0
     subsd %xmm2, %xmm0
     cmpl %r14d, %ecx
-    jae .l593_2
+    jae .l610_2
     incl %ecx
     addl $2, %eax
     ucomisd %xmm1, %xmm0
-    ja .l593_4
-.l593_2:
+    ja .l610_4
+.l610_2:
     cmpl $-2147483647, %ebp
-    jne .l593_5
-    xorpd .l593_6(%rip), %xmm0
-    jmp .l593_5
-.l593_0:
+    jne .l610_5
+    xorpd .l610_6(%rip), %xmm0
+    jmp .l610_5
+.l610_0:
     xorpd %xmm3, %xmm3
     ucomisd %xmm3, %xmm0
-    jne .l593_7
-    jp .l593_7
-    movsd .l593_3(%rip), %xmm3
-    jmp .l593_8
-.l593_1:
+    jne .l610_7
+    jp .l610_7
+    movsd .l610_3(%rip), %xmm3
+    jmp .l610_8
+.l610_1:
     movsd 8(%rsp), %xmm0
-    jmp .l593_5
-.l593_7:
-    ucomisd .l593_9(%rip), %xmm0
-    jae .l593_8
+    jmp .l610_5
+.l610_7:
+    ucomisd .l610_9(%rip), %xmm0
+    jae .l610_8
     xorpd %xmm1, %xmm1
     movapd %xmm0, %xmm3
     cmpltsd %xmm1, %xmm3
-    movsd .l593_10(%rip), %xmm1
+    movsd .l610_10(%rip), %xmm1
     andpd %xmm3, %xmm1
     andnpd %xmm0, %xmm3
     orpd %xmm1, %xmm3
-.l593_8:
+.l610_8:
     cmpl $-2147483647, %ebp
-    je .l593_11
+    je .l610_11
     movapd %xmm3, %xmm1
-    jmp .l593_12
-.l593_11:
-    movapd .l593_6(%rip), %xmm1
+    jmp .l610_12
+.l610_11:
+    movapd .l610_6(%rip), %xmm1
     xorpd %xmm3, %xmm1
-.l593_12:
+.l610_12:
     xorpd %xmm2, %xmm2
     cmpeqsd %xmm2, %xmm0
     andpd %xmm0, %xmm1
     andnpd %xmm3, %xmm0
     orpd %xmm1, %xmm0
-.l593_5:
+.l610_5:
     addq $32, %rsp
     popq %rbx
     popq %r14
@@ -29708,14 +29992,14 @@ yn:
     retq
     .section .rodata
     .balign 8
-.l593_3:
+.l610_3:
     .quad 0xfff0000000000000
     .balign 16
-.l593_6:
+.l610_6:
     .quad 0x8000000000000000, 0x8000000000000000
-.l593_9:
+.l610_9:
     .quad 0x7ff0000000000000
-.l593_10:
+.l610_10:
     .quad 0x7ff8000000000000
     .balign 4
 
@@ -29782,30 +30066,30 @@ logf:
     testq %rax, %rax
     setns %al
     testb %al, %cl
-    je .l600_0
+    je .l617_0
     pushq %rax
     xorps %xmm1, %xmm1
     callq __lasm_log
     addq $8, %rsp
-    jmp .l600_1
-.l600_0:
+    jmp .l617_1
+.l617_0:
     xorps %xmm2, %xmm2
     ucomiss %xmm1, %xmm2
-    jbe .l600_2
-    movsd .l600_3(%rip), %xmm0
-.l600_2:
+    jbe .l617_2
+    movsd .l617_3(%rip), %xmm0
+.l617_2:
     ucomiss %xmm2, %xmm1
-    jne .l600_1
-    jp .l600_1
-    movsd .l600_4(%rip), %xmm0
-.l600_1:
+    jne .l617_1
+    jp .l617_1
+    movsd .l617_4(%rip), %xmm0
+.l617_1:
     cvtsd2ss %xmm0, %xmm0
     retq
     .section .rodata
     .balign 8
-.l600_3:
+.l617_3:
     .quad 0x7ff8000000000000
-.l600_4:
+.l617_4:
     .quad 0xfff0000000000000
     .balign 4
 
@@ -29973,31 +30257,31 @@ lgammaf:
 j0f:
     movaps %xmm0, %xmm1
     cvtss2sd %xmm0, %xmm2
-    movaps .l621_0(%rip), %xmm0
+    movaps .l638_0(%rip), %xmm0
     andps %xmm2, %xmm0
-    movsd .l621_1(%rip), %xmm3
+    movsd .l638_1(%rip), %xmm3
     ucomisd %xmm0, %xmm3
-    jbe .l621_2
+    jbe .l638_2
     pushq %rax
     xorl %edi, %edi
     xorl %esi, %esi
     callq __lasm_bessel
     addq $8, %rsp
-    jmp .l621_3
-.l621_2:
+    jmp .l638_3
+.l638_2:
     ucomiss %xmm1, %xmm1
     xorps %xmm0, %xmm0
-    jnp .l621_3
+    jnp .l638_3
     movaps %xmm2, %xmm0
-.l621_3:
+.l638_3:
     cvtsd2ss %xmm0, %xmm0
     retq
     .section .rodata
     .balign 16
-.l621_0:
+.l638_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l621_1:
+.l638_1:
     .quad 0x7ff0000000000000
     .balign 4
 
@@ -30210,34 +30494,34 @@ __lasm_real_settle:
     xorl %eax, %eax
     movabsq $-4294967296, %rsi
     xorl %edx, %edx
-.l639_0:
+.l656_0:
     cmpl $0, 24(%rdi,%rdx,4)
-    jne .l639_1
+    jne .l656_1
     decq %rdx
     addq %rsi, %rcx
     addl $32, %eax
     cmpq $-5, %rdx
-    jne .l639_0
+    jne .l656_0
     movl $0, 4(%rdi)
     retq
-.l639_1:
+.l656_1:
     sarq $30, %rcx
     bsrl 8(%rdi,%rcx), %ecx
     xorl $31, %ecx
     leaq 6(%rdx), %rsi
     negq %rdx
     movl $4, %r8d
-.l639_2:
+.l656_2:
     xorl %r10d, %r10d
     movl $0, %r9d
     cmpq %rdx, %r8
-    jb .l639_3
+    jb .l656_3
     movl (%rdi,%rsi,4), %r9d
-.l639_3:
+.l656_3:
     cmpq %rdx, %r8
-    jbe .l639_4
+    jbe .l656_4
     movl -4(%rdi,%rsi,4), %r10d
-.l639_4:
+.l656_4:
     movl %r9d, %r11d
     shldl %cl, %r10d, %r11d
     testl %ecx, %ecx
@@ -30245,7 +30529,7 @@ __lasm_real_settle:
     movl %r11d, 8(%rdi,%r8,4)
     decq %rsi
     addq $-1, %r8
-    jb .l639_2
+    jb .l656_2
     movl 4(%rdi), %edx
     subl %ecx, %edx
     subl %eax, %edx
@@ -30266,11 +30550,11 @@ __lasm_real_of:
     andl $1, %ecx
     movl %ecx, (%rdi)
     movl $2, %ecx
-.l640_0:
+.l657_0:
     movl $0, (%rdi,%rcx,4)
     incq %rcx
     cmpq $7, %rcx
-    jne .l640_0
+    jne .l657_0
     andl $32767, %eax
     fstpt -24(%rsp)
     wait
@@ -30287,11 +30571,11 @@ __lasm_real_whole:
     movl %eax, (%rdi)
     movl $32, 4(%rdi)
     movl $2, %eax
-.l641_0:
+.l658_0:
     movl $0, (%rdi,%rax,4)
     incq %rax
     cmpq $6, %rax
-    jne .l641_0
+    jne .l658_0
     movl %esi, %eax
     negl %eax
     cmovsl %esi, %eax
@@ -30307,12 +30591,12 @@ __lasm_real_constant:
     movl 4(%rax), %ecx
     movl %ecx, 4(%rdi)
     xorl %ecx, %ecx
-.l642_0:
+.l659_0:
     movl 16(%rax,%rcx,4), %edx
     movl %edx, 8(%rdi,%rcx,4)
     incq %rcx
     cmpq $5, %rcx
-    jne .l642_0
+    jne .l659_0
     retq
 
 __lasm_real_add:
@@ -30320,9 +30604,9 @@ __lasm_real_add:
     subq $64, %rsp
     movq %rdi, %rbx
     cmpl $0, 24(%rdx)
-    je .l643_0
+    je .l660_0
     cmpl $0, 24(%rsi)
-    je .l643_1
+    je .l660_1
     movups (%rsi), %xmm0
     movups 12(%rsi), %xmm1
     movups %xmm1, 12(%rsp)
@@ -30335,7 +30619,7 @@ __lasm_real_add:
     movl 4(%rsp), %eax
     movl 36(%rsp), %edx
     cmpl %edx, %eax
-    jge .l643_2
+    jge .l660_2
     movups 44(%rsp), %xmm0
     movups %xmm0, 12(%rsp)
     movaps 32(%rsp), %xmm0
@@ -30346,7 +30630,7 @@ __lasm_real_add:
     movups %xmm1, 44(%rsp)
     movl 4(%rsp), %eax
     movl 36(%rsp), %edx
-.l643_2:
+.l660_2:
     movl %eax, %ecx
     subl %edx, %ecx
     leal 31(%rcx), %edx
@@ -30357,33 +30641,33 @@ __lasm_real_add:
     leaq (%rsp,%rdx,4), %rsi
     addq $44, %rsi
     xorl %edi, %edi
-.l643_3:
+.l660_3:
     leaq (%rdx,%rdi), %r10
     movl $0, %r8d
     movl $0, %r9d
     cmpq $4, %r10
-    jg .l643_4
+    jg .l660_4
     leaq (%rdx,%rdi), %r9
     addq $-4, %r9
     movl -4(%rsi,%rdi,4), %r8d
     testq %r9, %r9
-    je .l643_5
+    je .l660_5
     movl (%rsi,%rdi,4), %r9d
-    jmp .l643_4
-.l643_5:
+    jmp .l660_4
+.l660_5:
     xorl %r9d, %r9d
-.l643_4:
+.l660_4:
     shrdl %cl, %r9d, %r8d
     movl %r8d, 40(%rsp,%rdi,4)
     incq %rdi
     cmpq $5, %rdi
-    jne .l643_3
+    jne .l660_3
     movl (%rsp), %ecx
     cmpl 32(%rsp), %ecx
-    jne .l643_6
+    jne .l660_6
     movl $2, %ecx
     xorl %edx, %edx
-.l643_7:
+.l660_7:
     movl (%rsp,%rcx,4), %edi
     addq %rdx, %rdi
     movl 32(%rsp,%rcx,4), %esi
@@ -30393,42 +30677,42 @@ __lasm_real_add:
     shrq $32, %rdx
     incq %rcx
     cmpq $7, %rcx
-    jne .l643_7
+    jne .l660_7
     shrq $32, %rsi
-    je .l643_8
+    je .l660_8
     movl 8(%rsp), %ecx
     xorl %edx, %edx
-.l643_9:
+.l660_9:
     movl %ecx, %esi
     movl 12(%rsp,%rdx,4), %ecx
     shrdl $1, %ecx, %esi
     movl %esi, 8(%rsp,%rdx,4)
     incq %rdx
     cmpq $4, %rdx
-    jne .l643_9
+    jne .l660_9
     movl $1, %esi
     shldl $31, %ecx, %esi
     movl %esi, 8(%rsp,%rdx,4)
     incl %eax
     movl %eax, 4(%rsp)
-    jmp .l643_8
-.l643_0:
+    jmp .l660_8
+.l660_0:
     movups (%rsi), %xmm0
     movups 12(%rsi), %xmm1
     movups %xmm1, 12(%rbx)
     movups %xmm0, (%rbx)
-    jmp .l643_10
-.l643_1:
+    jmp .l660_10
+.l660_1:
     movups (%rdx), %xmm0
     movups 12(%rdx), %xmm1
     movups %xmm0, (%rbx)
     movups %xmm1, 12(%rbx)
     xorl %ecx, (%rbx)
-    jmp .l643_10
-.l643_6:
+    jmp .l660_10
+.l660_6:
     movl $2, %eax
     xorl %esi, %esi
-.l643_11:
+.l660_11:
     movl (%rsp,%rax,4), %edx
     addq %rsi, %rdx
     movl 32(%rsp,%rax,4), %esi
@@ -30438,14 +30722,14 @@ __lasm_real_add:
     sarq $63, %rsi
     incq %rax
     cmpq $7, %rax
-    jne .l643_11
+    jne .l660_11
     testq %rdx, %rdx
-    jns .l643_12
+    jns .l660_12
     xorl $1, %ecx
     movl %ecx, (%rsp)
     movl $1, %ecx
     movl $2, %eax
-.l643_13:
+.l660_13:
     movl (%rsp,%rax,4), %edx
     notl %edx
     addq %rcx, %rdx
@@ -30454,11 +30738,11 @@ __lasm_real_add:
     incq %rax
     movq %rdx, %rcx
     cmpq $7, %rax
-    jne .l643_13
-.l643_12:
+    jne .l660_13
+.l660_12:
     movq %rsp, %rdi
     callq __lasm_real_settle
-.l643_8:
+.l660_8:
     movups 12(%rsp), %xmm0
     movups %xmm0, 12(%rbx)
     movl (%rsp), %eax
@@ -30467,16 +30751,16 @@ __lasm_real_add:
     movl %eax, 4(%rbx)
     movq 8(%rsp), %rax
     movq %rax, 8(%rbx)
-.l643_10:
+.l660_10:
     addq $64, %rsp
     popq %rbx
     retq
 
 __lasm_real_mul:
     cmpl $0, 24(%rsi)
-    je .l644_0
+    je .l661_0
     cmpl $0, 24(%rdx)
-    je .l644_0
+    je .l661_0
     pushq %r15
     pushq %r14
     pushq %r13
@@ -30490,12 +30774,12 @@ __lasm_real_mul:
     movl $3, %r9d
     xorl %r10d, %r10d
     xorl %r8d, %r8d
-.l644_1:
+.l661_1:
     leal -4(%r9), %r11d
     cmpq $5, %r9
     cmovbl %r10d, %r11d
     cmpl $4, %r11d
-    jg .l644_2
+    jg .l661_2
     movslq %r11d, %rbx
     cmpq $4, %r9
     movl $4, %r11d
@@ -30505,7 +30789,7 @@ __lasm_real_mul:
     movq %rdx, %r15
     subq %rbx, %r15
     xorl %ebx, %ebx
-.l644_3:
+.l661_3:
     movl 12(%rsi,%r14,4), %r12d
     movl (%r15), %r13d
     imulq %r12, %r13
@@ -30516,31 +30800,31 @@ __lasm_real_mul:
     incq %r14
     addq $-4, %r15
     cmpq %r11, %r14
-    jl .l644_3
-    jmp .l644_4
-.l644_2:
+    jl .l661_3
+    jmp .l661_4
+.l661_2:
     xorl %ebx, %ebx
-.l644_4:
+.l661_4:
     movl %r8d, -44(%rsp,%r9,4)
     shrq $32, %r8
     addq %rbx, %r8
     incq %r9
     addq $4, %rdx
     cmpq $9, %r9
-    jne .l644_1
+    jne .l661_1
     movl %r8d, -8(%rsp)
     movl $2, %edx
-.l644_5:
+.l661_5:
     movl -32(%rsp,%rdx,4), %esi
     testl %r8d, %r8d
-    js .l644_6
+    js .l661_6
     movl -36(%rsp,%rdx,4), %r9d
     shldl $1, %r9d, %esi
-.l644_6:
+.l661_6:
     movl %esi, (%rdi,%rdx,4)
     incq %rdx
     cmpq $7, %rdx
-    jne .l644_5
+    jne .l661_5
     movl %ecx, (%rdi)
     notl %r8d
     sarl $31, %r8d
@@ -30552,19 +30836,19 @@ __lasm_real_mul:
     popq %r14
     popq %r15
     retq
-.l644_0:
+.l661_0:
     xorl %esi, %esi
     jmp __lasm_real_whole
 
 __lasm_real_times:
     testl %edx, %edx
-    je .l645_0
+    je .l662_0
     cmpl $0, 24(%rsi)
-    je .l645_0
+    je .l662_0
     movl %edx, %eax
     movl $2, %ecx
     xorl %r8d, %r8d
-.l645_1:
+.l662_1:
     movl (%rsi,%rcx,4), %edx
     imulq %rax, %rdx
     addq %rdx, %r8
@@ -30572,42 +30856,42 @@ __lasm_real_times:
     shrq $32, %r8
     incq %rcx
     cmpq $7, %rcx
-    jne .l645_1
+    jne .l662_1
     movl (%rsi), %eax
     movl %eax, (%rdi)
     movl 4(%rsi), %esi
     movl %esi, 4(%rdi)
     testq %r8, %r8
-    je .l645_2
+    je .l662_2
     bsrl %r8d, %eax
     xorl $31, %eax
     movl $32, %edx
     subl %eax, %edx
     xorl %r9d, %r9d
-.l645_3:
+.l662_3:
     movl %r8d, %r10d
     cmpq $4, %r9
-    je .l645_4
+    je .l662_4
     movl 12(%rdi,%r9,4), %r10d
-.l645_4:
+.l662_4:
     testl %eax, %eax
-    je .l645_5
+    je .l662_5
     movl 8(%rdi,%r9,4), %r11d
     movl %edx, %ecx
     shrl %cl, %r11d
     movl %eax, %ecx
     shll %cl, %r10d
     orl %r11d, %r10d
-.l645_5:
+.l662_5:
     movl %r10d, 8(%rdi,%r9,4)
     incq %r9
     cmpq $5, %r9
-    jne .l645_3
+    jne .l662_3
     addl %edx, %esi
     movl %esi, 4(%rdi)
-.l645_2:
+.l662_2:
     retq
-.l645_0:
+.l662_0:
     xorl %esi, %esi
     jmp __lasm_real_whole
 
@@ -30615,7 +30899,7 @@ __lasm_real_part:
     movl %edx, %r8d
     movl $20, %ecx
     xorl %edx, %edx
-.l646_0:
+.l663_0:
     movl 4(%rsi,%rcx), %eax
     orq %rdx, %rax
     xorl %edx, %edx
@@ -30623,7 +30907,7 @@ __lasm_real_part:
     movl %eax, -24(%rsp,%rcx)
     shlq $32, %rdx
     addq $-4, %rcx
-    jne .l646_0
+    jne .l663_0
     movq %rdx, %rax
     xorl %edx, %edx
     divq %r8
@@ -30631,17 +30915,17 @@ __lasm_real_part:
     bsrl -4(%rsp), %ecx
     xorl $31, %ecx
     movl $2, %eax
-.l646_1:
+.l663_1:
     movl -28(%rsp,%rax,4), %edx
     testl %ecx, %ecx
-    je .l646_2
+    je .l663_2
     movl -32(%rsp,%rax,4), %r8d
     shldl %cl, %r8d, %edx
-.l646_2:
+.l663_2:
     movl %edx, (%rdi,%rax,4)
     incq %rax
     cmpq $7, %rax
-    jne .l646_1
+    jne .l663_1
     movl (%rsi), %eax
     movl %eax, (%rdi)
     movl 4(%rsi), %eax
@@ -30667,7 +30951,7 @@ __lasm_real_div:
     movups %xmm1, 76(%rsp)
     movaps %xmm0, 64(%rsp)
     cmpl $0, 24(%rsi)
-    je .l647_0
+    je .l664_0
     movl 4(%rdx), %ebp
     movl $0, 20(%rsp)
     movl $1, %eax
@@ -30675,16 +30959,16 @@ __lasm_real_div:
     cvtsi2sd %eax, %xmm0
     movl 40(%rsp), %eax
     cvtsi2sd %rax, %xmm2
-    mulsd .l647_1(%rip), %xmm2
+    mulsd .l664_1(%rip), %xmm2
     movl 36(%rsp), %eax
     xorps %xmm1, %xmm1
     cvtsi2sd %rax, %xmm1
     addsd %xmm2, %xmm1
-    mulsd .l647_2(%rip), %xmm1
+    mulsd .l664_2(%rip), %xmm1
     cmpl $0, 16(%rsp)
-    je .l647_3
-    xorpd .l647_4(%rip), %xmm1
-.l647_3:
+    je .l664_3
+    xorpd .l664_4(%rip), %xmm1
+.l664_3:
     divsd %xmm1, %xmm0
     movsd %xmm0, 56(%rsp)
     fldl 56(%rsp)
@@ -30733,13 +31017,13 @@ __lasm_real_div:
     movq %rbx, %rdi
     movq %r14, %rdx
     callq __lasm_real_mul
-    jmp .l647_5
-.l647_0:
+    jmp .l664_5
+.l664_0:
     movupd (%rsi), %xmm0
     movupd 12(%rsi), %xmm1
     movupd %xmm1, 12(%rbx)
     movupd %xmm0, (%rbx)
-.l647_5:
+.l664_5:
     addq $184, %rsp
     popq %rbx
     popq %r12
@@ -30750,12 +31034,12 @@ __lasm_real_div:
     retq
     .section .rodata
     .balign 8
-.l647_1:
+.l664_1:
     .quad 0x41f0000000000000
-.l647_2:
+.l664_2:
     .quad 0x3bf0000000000000
     .balign 16
-.l647_4:
+.l664_4:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -30773,7 +31057,7 @@ __lasm_real_root:
     movups %xmm1, 28(%rsp)
     movaps %xmm0, 16(%rsp)
     cmpl $0, 24(%rsi)
-    je .l648_0
+    je .l665_0
     movl 20(%rsp), %ebp
     movl 36(%rsp), %ecx
     movl %ebp, %eax
@@ -30784,15 +31068,15 @@ __lasm_real_root:
     cvtsi2sd %edx, %xmm0
     movl 40(%rsp), %edx
     cvtsi2sd %rdx, %xmm2
-    mulsd .l648_1(%rip), %xmm2
+    mulsd .l665_1(%rip), %xmm2
     xorps %xmm1, %xmm1
     cvtsi2sd %rcx, %xmm1
     addsd %xmm2, %xmm1
-    mulsd .l648_2(%rip), %xmm1
+    mulsd .l665_2(%rip), %xmm1
     cmpl $0, 16(%rsp)
-    je .l648_3
-    xorpd .l648_4(%rip), %xmm1
-.l648_3:
+    je .l665_3
+    xorpd .l665_4(%rip), %xmm1
+.l665_3:
     shlq $52, %rax
     movabsq $4607182418800017408, %rcx
     addq %rax, %rcx
@@ -30856,13 +31140,13 @@ __lasm_real_root:
     movq %r14, %rdx
     callq __lasm_real_mul
     addl %ebp, 4(%rbx)
-    jmp .l648_5
-.l648_0:
+    jmp .l665_5
+.l665_0:
     movupd (%rsi), %xmm0
     movupd 12(%rsi), %xmm1
     movupd %xmm1, 12(%rbx)
     movupd %xmm0, (%rbx)
-.l648_5:
+.l665_5:
     addq $152, %rsp
     popq %rbx
     popq %r12
@@ -30873,12 +31157,12 @@ __lasm_real_root:
     retq
     .section .rodata
     .balign 8
-.l648_1:
+.l665_1:
     .quad 0x41f0000000000000
-.l648_2:
+.l665_2:
     .quad 0x3bf0000000000000
     .balign 16
-.l648_4:
+.l665_4:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -30894,12 +31178,12 @@ __lasm_real_round:
     movl 4(%rdi), %r14d
     callq __lasm_rounding
     testl %eax, %eax
-    je .l649_0
+    je .l666_0
     cmpl $3, %eax
-    jne .l649_1
+    jne .l666_1
     movl $-1, %eax
-    jmp .l649_0
-.l649_1:
+    jmp .l666_0
+.l666_1:
     cmpl $1, %eax
     sete %al
     testl %r15d, %r15d
@@ -30908,11 +31192,11 @@ __lasm_real_round:
     movzbl %cl, %eax
     negl %eax
     orl $1, %eax
-.l649_0:
+.l666_0:
     cmpl $0, 24(%rbx)
-    je .l649_2
+    je .l666_2
     cmpl $16384, %r14d
-    jg .l649_3
+    jg .l666_3
     leal -1(%r14), %ecx
     leal 16445(%r14), %edx
     cmpl $-16381, %r14d
@@ -30921,7 +31205,7 @@ __lasm_real_round:
     movl $-16382, %edx
     cmovgel %ecx, %edx
     testl %esi, %esi
-    js .l649_4
+    js .l666_4
     movl $160, %ecx
     subl %esi, %ecx
     movl %ecx, %edi
@@ -30930,22 +31214,22 @@ __lasm_real_round:
     leaq (%rbx,%rdi,4), %r8
     addq $12, %r8
     xorl %r9d, %r9d
-.l649_5:
+.l666_5:
     leaq (%rdi,%r9), %r14
     movl $0, %r10d
     movl $0, %r11d
     cmpq $4, %r14
-    ja .l649_6
+    ja .l666_6
     leaq (%rdi,%r9), %r11
     addq $-4, %r11
     movl -4(%r8,%r9,4), %r10d
     testq %r11, %r11
-    je .l649_7
+    je .l666_7
     movl (%r8,%r9,4), %r11d
-    jmp .l649_6
-.l649_7:
+    jmp .l666_6
+.l666_7:
     xorl %r11d, %r11d
-.l649_6:
+.l666_6:
     movl %r10d, %r14d
     shrdl %cl, %r11d, %r14d
     testl %ecx, %ecx
@@ -30953,14 +31237,14 @@ __lasm_real_round:
     movl %r14d, 16(%rsp,%r9,4)
     incq %r9
     cmpq $4, %r9
-    jne .l649_5
+    jne .l666_5
     movl %esi, %r8d
     shrl $5, %r8d
     movl %esi, %ecx
     andl $31, %ecx
     movb $1, %r9b
     xorl %r10d, %r10d
-.l649_8:
+.l666_8:
     leaq (%r10,%r8), %rdi
     movl $4, %r11d
     subq %rdi, %r11
@@ -30977,26 +31261,26 @@ __lasm_real_round:
     xorl %edi, %edi
     testb $1, %r9b
     movl $0, %r9d
-    jne .l649_8
+    jne .l666_8
     testl %ebp, %ebp
-    jne .l649_9
+    jne .l666_9
     movl $3, %ecx
     subl %r8d, %ecx
     movslq %ecx, %rcx
     xorl %r8d, %r8d
     xorl %edi, %edi
-.l649_10:
+.l666_10:
     movl $0, %r9d
     cmpq %rcx, %r8
-    jge .l649_11
+    jge .l666_11
     movl 8(%rbx,%r8,4), %r9d
-.l649_11:
+.l666_11:
     orl %r9d, %edi
     leaq 1(%r8), %r9
     cmpq $4, %r8
     movq %r9, %r8
-    jb .l649_10
-.l649_9:
+    jb .l666_10
+.l666_9:
     movl 48(%rsp), %r8d
     movl 52(%rsp), %ecx
     movl %ecx, %r10d
@@ -31012,49 +31296,49 @@ __lasm_real_round:
     sete %r10b
     andb %r11b, %r10b
     orl %r8d, %r9d
-    je .l649_12
+    je .l666_12
     testb %r10b, %r10b
-    jne .l649_12
+    jne .l666_12
     movl $1, %r11d
     cvtsi2ss %r11d, %xmm0
-    addss .l649_13(%rip), %xmm0
+    addss .l666_13(%rip), %xmm0
     movss %xmm0, (%rsp)
     movss %xmm0, 12(%rsp)
     movss (%rsp), %xmm0
     mulss 12(%rsp), %xmm0
     movss %xmm0, (%rsp)
     cmpl $63, %esi
-    jg .l649_12
+    jg .l666_12
     movl $8388608, %esi
     movl %esi, (%rsp)
     movl %esi, 12(%rsp)
     movss (%rsp), %xmm0
     mulss 12(%rsp), %xmm0
     movss %xmm0, (%rsp)
-.l649_12:
+.l666_12:
     testl %ebp, %ebp
-    je .l649_14
+    je .l666_14
     cmpl $-2147483648, %r8d
-    jne .l649_15
+    jne .l666_15
     movb $1, %r11b
     cmpl $16777216, %ecx
-    jb .l649_16
-.l649_15:
+    jb .l666_16
+.l666_15:
     cmpl $2147483647, %r8d
     sete %sil
     cmpl $-16777216, %ecx
     setae %r11b
     andb %sil, %r11b
-.l649_16:
+.l666_16:
     testl %eax, %eax
     sete %sil
-    jne .l649_17
+    jne .l666_17
     testb %r11b, %r11b
-    je .l649_17
+    je .l666_17
     testb $1, 16(%rsp)
-    jne .l649_18
-    jmp .l649_19
-.l649_2:
+    jne .l666_18
+    jmp .l666_19
+.l666_2:
     cmpl $0, (%rbx)
     movl $0, 44(%rsp)
     fildl 44(%rsp)
@@ -31063,8 +31347,8 @@ __lasm_real_round:
     fcmove %st(1), %st
     fstp %st(1)
     wait
-    jmp .l649_20
-.l649_4:
+    jmp .l666_20
+.l666_4:
     movl $8388608, %ecx
     movl %ecx, 16(%rsp)
     movl %ecx, (%rsp)
@@ -31072,7 +31356,7 @@ __lasm_real_round:
     mulss (%rsp), %xmm0
     movss %xmm0, 16(%rsp)
     xorl %ecx, %ecx
-.l649_21:
+.l666_21:
     testl %eax, %eax
     setg %dl
     testq %rcx, %rcx
@@ -31082,7 +31366,7 @@ __lasm_real_round:
     movl %edx, 16(%rsp,%rcx,4)
     incq %rcx
     cmpq $4, %rcx
-    jne .l649_21
+    jne .l666_21
     movl (%rbx), %eax
     movl 16(%rsp), %ecx
     movl 20(%rsp), %edx
@@ -31091,23 +31375,23 @@ __lasm_real_round:
     shrl $31, %edx
     shll $15, %eax
     orl %edx, %eax
-    jmp .l649_22
-.l649_14:
+    jmp .l666_22
+.l666_14:
     testl %eax, %eax
     sete %sil
-.l649_17:
+.l666_17:
     testb %r10b, %r10b
-    jne .l649_18
+    jne .l666_18
     testl %r9d, %r9d
-    je .l649_19
+    je .l666_19
     testb %sil, %sil
-    je .l649_23
+    je .l666_23
     movl %r8d, %esi
     shrl $31, %esi
     testl %ebp, %ebp
-    jne .l649_24
+    jne .l666_24
     testl %r8d, %r8d
-    jns .l649_24
+    jns .l666_24
     movl 16(%rsp), %esi
     andl $1, %esi
     leal (%rsi,%r8,2), %esi
@@ -31115,31 +31399,31 @@ __lasm_real_round:
     xorl %esi, %esi
     orl %ecx, %edi
     setne %sil
-    jmp .l649_24
-.l649_23:
+    jmp .l666_24
+.l666_23:
     xorl %esi, %esi
     testl %eax, %eax
     setg %sil
-.l649_24:
+.l666_24:
     testl %esi, %esi
-    je .l649_19
-.l649_18:
+    je .l666_19
+.l666_18:
     xorl %ecx, %ecx
-.l649_25:
+.l666_25:
     incl 16(%rsp,%rcx,4)
-    jne .l649_26
+    jne .l666_26
     leaq 1(%rcx), %rsi
     cmpq $3, %rcx
     movq %rsi, %rcx
-    jne .l649_25
-.l649_26:
+    jne .l666_25
+.l666_26:
     cmpl $0, 24(%rsp)
-    je .l649_19
+    je .l666_19
     movl $-2147483648, 20(%rsp)
     incl %edx
-.l649_19:
+.l666_19:
     cmpl $16383, %edx
-    jg .l649_3
+    jg .l666_3
     movl (%rbx), %eax
     movl 16(%rsp), %ecx
     movl 20(%rsp), %esi
@@ -31153,12 +31437,12 @@ __lasm_real_round:
     movl %esi, 4(%rsp)
     shll $15, %eax
     orl %r8d, %eax
-.l649_22:
+.l666_22:
     movl %eax, 8(%rsp)
     fldt (%rsp)
     wait
-    jmp .l649_20
-.l649_3:
+    jmp .l666_20
+.l666_3:
     movl $2130706432, %ecx
     movl %ecx, (%rsp)
     movl %ecx, 12(%rsp)
@@ -31167,22 +31451,22 @@ __lasm_real_round:
     movss %xmm0, (%rsp)
     movl (%rbx), %ecx
     testl %eax, %eax
-    js .l649_27
+    js .l666_27
     xorl %eax, %eax
     testl %ecx, %ecx
     sete %al
     shll $4, %eax
-    fldt .l649_28(%rax)
+    fldt .l666_28(%rax)
     wait
-    jmp .l649_20
-.l649_27:
+    jmp .l666_20
+.l666_27:
     xorl %eax, %eax
     testl %ecx, %ecx
     sete %al
     shll $4, %eax
-    fldt .l649_29(%rax)
+    fldt .l666_29(%rax)
     wait
-.l649_20:
+.l666_20:
     addq $56, %rsp
     popq %rbx
     popq %r14
@@ -31191,9 +31475,9 @@ __lasm_real_round:
     retq
     .section .rodata
     .balign 4
-.l649_13:
+.l666_13:
     .long 0x35800000
-.l649_28:
+.l666_28:
     .quad 0x8000000000000000
     .short 0xffff
     .zero 6
@@ -31201,7 +31485,7 @@ __lasm_real_round:
     .short 0x7fff
     .zero 6
     .balign 16
-.l649_29:
+.l666_29:
     .quad 0xffffffffffffffff
     .short 0xfffe
     .zero 6
@@ -31251,13 +31535,13 @@ __lasm_real_log_near:
     movups %xmm1, 60(%rsp)
     movaps %xmm0, 48(%rsp)
     cmpl $0, 24(%r15)
-    je .l652_0
+    je .l669_0
     movq %rbx, 8(%rsp)
     movl $3, %ebp
     leaq 48(%rsp), %r14
     leaq 80(%rsp), %r12
     leaq 20(%rsp), %r13
-.l652_1:
+.l669_1:
     movq %r14, %rdi
     movq %r14, %rsi
     leaq 108(%rsp), %rdx
@@ -31271,7 +31555,7 @@ __lasm_real_log_near:
     movl $-160, %eax
     addl %eax, %ebx
     cmpl %ebx, %r15d
-    jl .l652_2
+    jl .l669_2
     movq %r13, %rdi
     movq %r13, %rsi
     movq %r12, %rdx
@@ -31279,13 +31563,13 @@ __lasm_real_log_near:
     callq __lasm_real_add
     addl $2, %ebp
     cmpl $0, 44(%rsp)
-    jne .l652_1
-.l652_2:
+    jne .l669_1
+.l669_2:
     xorl %ebp, %ebp
     cmpl %ebx, %r15d
     setl %bpl
     movq 8(%rsp), %rbx
-.l652_0:
+.l669_0:
     addl %ebp, 24(%rsp)
     movups 32(%rsp), %xmm0
     movups %xmm0, 12(%rbx)
@@ -31311,46 +31595,46 @@ __lasm_real_grow:
     movq %rdi, %rbx
     movl 24(%rsi), %eax
     cvtsi2sd %rax, %xmm1
-    mulsd .l653_0(%rip), %xmm1
+    mulsd .l670_0(%rip), %xmm1
     movl 4(%rsi), %eax
     movl 20(%rsi), %ecx
     cvtsi2sd %rcx, %xmm0
     addsd %xmm1, %xmm0
-    mulsd .l653_1(%rip), %xmm0
+    mulsd .l670_1(%rip), %xmm0
     cmpl $-901, %eax
-    jg .l653_2
+    jg .l670_2
     xorl %eax, %eax
     xorps %xmm1, %xmm1
     cvtsi2sd %eax, %xmm1
-    jmp .l653_3
-.l653_2:
+    jmp .l670_3
+.l670_2:
     cmpl $0, (%rsi)
-    je .l653_4
-    xorpd .l653_5(%rip), %xmm0
-.l653_4:
+    je .l670_4
+    xorpd .l670_5(%rip), %xmm0
+.l670_4:
     addl $1023, %eax
     shlq $52, %rax
     movq %rax, %xmm1
     mulsd %xmm0, %xmm1
-.l653_3:
-    mulsd .l653_6(%rip), %xmm1
+.l670_3:
+    mulsd .l670_6(%rip), %xmm1
     xorl %eax, %eax
     xorps %xmm0, %xmm0
     cvtsi2sd %eax, %xmm0
     comisd %xmm1, %xmm0
-    jbe .l653_7
-    subsd .l653_8(%rip), %xmm1
-    jmp .l653_9
-.l653_7:
-    addsd .l653_8(%rip), %xmm1
-.l653_9:
+    jbe .l670_7
+    subsd .l670_8(%rip), %xmm1
+    jmp .l670_9
+.l670_7:
+    addsd .l670_8(%rip), %xmm1
+.l670_9:
     cvttsd2si %xmm1, %ebp
     movups (%rsi), %xmm0
     movups 12(%rsi), %xmm1
     movups %xmm1, 44(%rsp)
     movaps %xmm0, 32(%rsp)
     testl %ebp, %ebp
-    je .l653_10
+    je .l670_10
     leaq 80(%rsp), %r14
     movq %r14, %rdi
     movl $1, %esi
@@ -31369,9 +31653,9 @@ __lasm_real_grow:
     movq %r14, %rdx
     movl $1, %ecx
     callq __lasm_real_add
-.l653_10:
+.l670_10:
     cmpl $0, 56(%rsp)
-    je .l653_11
+    je .l670_11
     movq %rbx, 72(%rsp)
     leaq 32(%rsp), %rdx
     addl $-8, 4(%rdx)
@@ -31393,12 +31677,12 @@ __lasm_real_grow:
     movl 4(%rsp), %eax
     addl %ebx, %eax
     cmpl %eax, 4(%r14)
-    jl .l653_12
+    jl .l670_12
     movl $3, %r14d
     movq %rsp, %r15
     leaq 80(%rsp), %r12
     leaq 32(%rsp), %r13
-.l653_13:
+.l670_13:
     movq %r15, %rdi
     movq %r15, %rsi
     movq %r12, %rdx
@@ -31416,12 +31700,12 @@ __lasm_real_grow:
     addl %ebx, %eax
     incl %r14d
     cmpl %eax, 84(%rsp)
-    jge .l653_13
-.l653_12:
+    jge .l670_13
+.l670_12:
     movl $8, %ebx
     leaq 80(%rsp), %r14
     movq %rsp, %r15
-.l653_14:
+.l670_14:
     movq %r14, %rdi
     movq %r15, %rsi
     movq %r15, %rdx
@@ -31433,19 +31717,19 @@ __lasm_real_grow:
     xorl %ecx, %ecx
     callq __lasm_real_add
     decl %ebx
-    jne .l653_14
+    jne .l670_14
     movups 12(%rsp), %xmm0
     movq 72(%rsp), %rax
     movups %xmm0, 12(%rax)
     movaps (%rsp), %xmm0
     movups %xmm0, (%rax)
-    jmp .l653_15
-.l653_11:
+    jmp .l670_15
+.l670_11:
     movups 44(%rsp), %xmm0
     movups %xmm0, 12(%rbx)
     movaps 32(%rsp), %xmm0
     movups %xmm0, (%rbx)
-.l653_15:
+.l670_15:
     movl %ebp, %eax
     addq $120, %rsp
     popq %rbx
@@ -31457,16 +31741,16 @@ __lasm_real_grow:
     retq
     .section .rodata
     .balign 8
-.l653_0:
+.l670_0:
     .quad 0x41f0000000000000
-.l653_1:
+.l670_1:
     .quad 0x3bf0000000000000
     .balign 16
-.l653_5:
+.l670_5:
     .quad 0x8000000000000000, 0x8000000000000000
-.l653_6:
+.l670_6:
     .quad 0x3ff71547652b82fe
-.l653_8:
+.l670_8:
     .quad 0x3fe0000000000000
     .balign 4
 
@@ -31502,7 +31786,7 @@ __lasm_real_exp_less:
     movq %rdi, %rbx
     callq __lasm_real_grow
     testl %eax, %eax
-    je .l655_0
+    je .l672_0
     movl %eax, %ebp
     leaq 4(%rsp), %r14
     movq %r14, %rdi
@@ -31519,7 +31803,7 @@ __lasm_real_exp_less:
     movq %r14, %rdx
     movl $1, %ecx
     callq __lasm_real_add
-.l655_0:
+.l672_0:
     addq $32, %rsp
     popq %rbx
     popq %r14
@@ -31542,14 +31826,14 @@ __lasm_real_log_parts:
     movl $0, 20(%rsp)
     movl 40(%rsp), %ebp
     cmpl $-1257966798, %ebp
-    ja .l656_0
+    ja .l673_0
     decl %ebx
     movl $1, 20(%rsp)
-    movsd .l656_1(%rip), %xmm0
-    jmp .l656_2
-.l656_0:
-    movsd .l656_3(%rip), %xmm0
-.l656_2:
+    movsd .l673_1(%rip), %xmm0
+    jmp .l673_2
+.l673_0:
+    movsd .l673_3(%rip), %xmm0
+.l673_2:
     movsd %xmm0, 48(%rsp)
     leaq 120(%rsp), %r15
     movq %r15, %rdi
@@ -31562,29 +31846,29 @@ __lasm_real_log_parts:
     movl $1, %ecx
     callq __lasm_real_add
     cmpl $-9, 4(%r12)
-    jg .l656_4
+    jg .l673_4
     leaq 92(%rsp), %rsi
     movq %r14, %rdi
     callq __lasm_real_log_near
-    jmp .l656_5
-.l656_4:
+    jmp .l673_5
+.l673_4:
     movl %ebp, %eax
     xorps %xmm1, %xmm1
     cvtsi2sd %rax, %xmm1
-    mulsd .l656_6(%rip), %xmm1
+    mulsd .l673_6(%rip), %xmm1
     movl 36(%rsp), %eax
     xorps %xmm0, %xmm0
     cvtsi2sd %rax, %xmm0
     addsd %xmm1, %xmm0
-    mulsd .l656_7(%rip), %xmm0
+    mulsd .l673_7(%rip), %xmm0
     cmpl $0, 16(%rsp)
-    je .l656_8
-    xorpd .l656_9(%rip), %xmm0
-.l656_8:
+    je .l673_8
+    xorpd .l673_9(%rip), %xmm0
+.l673_8:
     mulsd 48(%rsp), %xmm0
     callq log
     movapd %xmm0, 48(%rsp)
-    movapd .l656_9(%rip), %xmm1
+    movapd .l673_9(%rip), %xmm1
     xorpd %xmm0, %xmm1
     movlpd %xmm1, 80(%rsp)
     fldl 80(%rsp)
@@ -31621,7 +31905,7 @@ __lasm_real_log_parts:
     movq %r12, %rdx
     xorl %ecx, %ecx
     callq __lasm_real_add
-.l656_5:
+.l673_5:
     movl %ebx, %eax
     addq $176, %rsp
     popq %rbx
@@ -31631,17 +31915,17 @@ __lasm_real_log_parts:
     popq %rbp
     retq
     .section .rodata
-.l656_1:
+.l673_1:
     .quad 0x4000000000000000
     .balign 8
-.l656_3:
+.l673_3:
     .quad 0x3ff0000000000000
-.l656_6:
+.l673_6:
     .quad 0x41f0000000000000
-.l656_7:
+.l673_7:
     .quad 0x3bf0000000000000
     .balign 16
-.l656_9:
+.l673_9:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -31684,7 +31968,7 @@ __lasm_real_log_more:
     movq %rsi, %r14
     movq %rdi, %rbx
     cmpl $-9, 4(%rsi)
-    jg .l658_0
+    jg .l675_0
     movq %rbx, %rdi
     movq %r14, %rsi
     addq $32, %rsp
@@ -31692,7 +31976,7 @@ __lasm_real_log_more:
     popq %r14
     popq %r15
     jmp __lasm_real_log_near
-.l658_0:
+.l675_0:
     leaq 4(%rsp), %r15
     movq %r15, %rdi
     movl $1, %esi
@@ -31723,17 +32007,17 @@ __lasm_real_wave:
     movq %rsi, %r15
     movq %rdi, 64(%rsp)
     testl %edx, %edx
-    je .l659_0
+    je .l676_0
     movups (%r15), %xmm0
     movups 12(%r15), %xmm1
     movups %xmm1, 12(%rsp)
     movaps %xmm0, (%rsp)
-    jmp .l659_1
-.l659_0:
+    jmp .l676_1
+.l676_0:
     movq %rsp, %rdi
     movl $1, %esi
     callq __lasm_real_whole
-.l659_1:
+.l676_1:
     movups 12(%rsp), %xmm0
     movups %xmm0, 44(%rsp)
     movaps (%rsp), %xmm0
@@ -31745,7 +32029,7 @@ __lasm_real_wave:
     callq __lasm_real_mul
     movl $1, (%r12)
     cmpl $0, 24(%r12)
-    je .l659_2
+    je .l676_2
     leal 2(%r14), %ebx
     movq %rsp, %r15
     leaq 76(%rsp), %rdx
@@ -31761,12 +32045,12 @@ __lasm_real_wave:
     movl 36(%rsp), %eax
     addl %ebx, %eax
     cmpl %eax, 4(%r15)
-    jl .l659_2
+    jl .l676_2
     addl $3, %r14d
     leaq 32(%rsp), %r15
     movq %rsp, %r12
     leaq 76(%rsp), %r13
-.l659_3:
+.l676_3:
     movq %r15, %rdi
     movq %r15, %rsi
     movq %r12, %rdx
@@ -31786,8 +32070,8 @@ __lasm_real_wave:
     addl %ebx, %eax
     addl $2, %r14d
     cmpl %eax, 4(%rsp)
-    jge .l659_3
-.l659_2:
+    jge .l676_3
+.l676_2:
     movups 44(%rsp), %xmm0
     movq 64(%rsp), %rax
     movups %xmm0, 12(%rax)
@@ -31815,7 +32099,7 @@ __lasm_real_atan:
     movupd %xmm1, 28(%rsp)
     movapd %xmm0, 16(%rsp)
     cmpl $0, 24(%rsi)
-    je .l660_0
+    je .l677_0
     movq %rdi, 56(%rsp)
     movl 16(%rsp), %eax
     movl %eax, 52(%rsp)
@@ -31824,7 +32108,7 @@ __lasm_real_atan:
     movl %eax, %r14d
     movl %eax, 48(%rsp)
     testl %eax, %eax
-    jle .l660_1
+    jle .l677_1
     leaq 72(%rsp), %r14
     movq %r14, %rdi
     movl $1, %esi
@@ -31835,25 +32119,25 @@ __lasm_real_atan:
     movq %r15, %rdx
     callq __lasm_real_div
     movl 4(%r15), %r14d
-.l660_1:
+.l677_1:
     leaq 72(%rsp), %rdi
     xorl %esi, %esi
     callq __lasm_real_whole
     cmpl $-15, %r14d
-    jl .l660_2
+    jl .l677_2
     movl 40(%rsp), %eax
     xorps %xmm0, %xmm0
     cvtsi2sd %rax, %xmm0
-    mulsd .l660_3(%rip), %xmm0
+    mulsd .l677_3(%rip), %xmm0
     movl 36(%rsp), %eax
     xorps %xmm1, %xmm1
     cvtsi2sd %rax, %xmm1
     addsd %xmm0, %xmm1
-    mulsd .l660_4(%rip), %xmm1
+    mulsd .l677_4(%rip), %xmm1
     cmpl $0, 16(%rsp)
-    je .l660_5
-    xorpd .l660_6(%rip), %xmm1
-.l660_5:
+    je .l677_5
+    xorpd .l677_6(%rip), %xmm1
+.l677_5:
     addl $1023, %r14d
     shlq $52, %r14
     movq %r14, %xmm0
@@ -31900,9 +32184,9 @@ __lasm_real_atan:
     movq %r12, %rsi
     movq %r13, %rdx
     callq __lasm_real_div
-.l660_2:
+.l677_2:
     cmpl $0, 40(%rsp)
-    je .l660_7
+    je .l677_7
     leaq 16(%rsp), %r14
     movups 12(%r14), %xmm0
     leaq 128(%rsp), %r15
@@ -31928,13 +32212,13 @@ __lasm_real_atan:
     movl 4(%r14), %eax
     addl %ebx, %eax
     cmpl %eax, 4(%r12)
-    jl .l660_7
+    jl .l677_7
     movl $5, %ebp
     leaq 16(%rsp), %r14
     leaq 100(%rsp), %r15
     leaq 128(%rsp), %r12
     leaq 156(%rsp), %r13
-.l660_8:
+.l677_8:
     movq %r14, %rdi
     movq %r14, %rsi
     movq %r15, %rdx
@@ -31952,15 +32236,15 @@ __lasm_real_atan:
     addl %ebx, %eax
     addl $2, %ebp
     cmpl %eax, 104(%rsp)
-    jge .l660_8
-.l660_7:
+    jge .l677_8
+.l677_7:
     leaq 16(%rsp), %rdi
     leaq 72(%rsp), %rdx
     movq %rdi, %rsi
     xorl %ecx, %ecx
     callq __lasm_real_add
     cmpl $0, 48(%rsp)
-    jle .l660_9
+    jle .l677_9
     leaq 72(%rsp), %r14
     movq %r14, %rdi
     xorl %esi, %esi
@@ -31970,7 +32254,7 @@ __lasm_real_atan:
     movq %rdi, %rdx
     movl $1, %ecx
     callq __lasm_real_add
-.l660_9:
+.l677_9:
     movl 52(%rsp), %eax
     movl %eax, 16(%rsp)
     movups 28(%rsp), %xmm0
@@ -31982,15 +32266,15 @@ __lasm_real_atan:
     movq %rax, 4(%rcx)
     movl 28(%rsp), %eax
     movl %eax, 12(%rcx)
-    jmp .l660_10
-.l660_0:
+    jmp .l677_10
+.l677_0:
     movups (%rsi), %xmm0
     movq 16(%rsi), %rax
     movl 24(%rsi), %ecx
     movl %ecx, 24(%rdi)
     movq %rax, 16(%rdi)
     movups %xmm0, (%rdi)
-.l660_10:
+.l677_10:
     addq $184, %rsp
     popq %rbx
     popq %r12
@@ -32001,12 +32285,12 @@ __lasm_real_atan:
     retq
     .section .rodata
     .balign 8
-.l660_3:
+.l677_3:
     .quad 0x41f0000000000000
-.l660_4:
+.l677_4:
     .quad 0x3bf0000000000000
     .balign 16
-.l660_6:
+.l677_6:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -32023,35 +32307,35 @@ __lasm_real_turns:
     callq __lasm_real_of
     movl 4(%rbx), %eax
     testl %eax, %eax
-    js .l661_0
+    js .l678_0
     xorl %ecx, %ecx
-.l661_1:
+.l678_1:
     movl 12(%rbx,%rcx,4), %edx
     movl %edx, 64(%rsp,%rcx,4)
     leaq 1(%rcx), %rdx
     movq %rdx, %rcx
     cmpq $4, %rdx
-    jne .l661_1
+    jne .l678_1
     leal -130(%rax), %ecx
     shrl $5, %ecx
     xorl %edx, %edx
-.l661_2:
+.l678_2:
     movl $0, 80(%rsp,%rdx,4)
     incq %rdx
     cmpq $19, %rdx
-    jne .l661_2
+    jne .l678_2
     xorl %edx, %edx
     cmpl $163, %eax
     cmovll %edx, %ecx
     leal 13(%rcx), %esi
     leaq 80(%rsp), %rdi
-.l661_3:
+.l678_3:
     movq %rsi, %r8
     subq %rdx, %r8
     movl __lasm_real_two_over_pi(,%r8,4), %r8d
     xorl %r9d, %r9d
     xorl %r10d, %r10d
-.l661_4:
+.l678_4:
     movl 64(%rsp,%r9,4), %r11d
     imulq %r8, %r11
     movl (%rdi,%r9,4), %r14d
@@ -32062,12 +32346,12 @@ __lasm_real_turns:
     shrq $32, %r10
     incq %r9
     cmpq $4, %r9
-    jne .l661_4
+    jne .l678_4
     movl %r10d, 96(%rsp,%rdx,4)
     incq %rdx
     addq $4, %rdi
     cmpq $14, %rdx
-    jne .l661_3
+    jne .l678_3
     shll $5, %ecx
     subl %eax, %ecx
     leal 576(%rcx), %eax
@@ -32085,28 +32369,28 @@ __lasm_real_turns:
     movl %eax, %ecx
     shrl %cl, %edi
     testl %eax, %eax
-    je .l661_5
+    je .l678_5
     movl 84(%rsp,%rsi,4), %ebp
     movl $32, %edx
     subl %eax, %edx
     movl %eax, %ecx
     negl %ecx
     shll %cl, %ebp
-    jmp .l661_6
-.l661_0:
+    jmp .l678_6
+.l678_0:
     xorl %ebp, %ebp
-    jmp .l661_7
-.l661_5:
+    jmp .l678_7
+.l678_5:
     xorl %ebp, %ebp
     movl $32, %edx
-.l661_6:
+.l678_6:
     orl %edi, %ebp
     leaq (%rsp,%rsi,4), %rsi
     addq $40, %rsi
     xorl %edi, %edi
-.l661_8:
+.l678_8:
     testl %eax, %eax
-    je .l661_9
+    je .l678_9
     movl (%rsi,%rdi,4), %r8d
     movl 4(%rsi,%rdi,4), %r9d
     movl %edx, %ecx
@@ -32114,21 +32398,21 @@ __lasm_real_turns:
     movl %eax, %ecx
     shrl %cl, %r8d
     orl %r9d, %r8d
-    jmp .l661_10
-.l661_9:
+    jmp .l678_10
+.l678_9:
     movl (%rsi,%rdi,4), %r8d
-.l661_10:
+.l678_10:
     movl %r8d, 16(%rsp,%rdi,4)
     incq %rdi
     cmpq $10, %rdi
-    jne .l661_8
+    jne .l678_8
     andl $3, %ebp
     movl 52(%rsp), %eax
     testl %eax, %eax
-    jns .l661_11
+    jns .l678_11
     movl $1, %edx
     xorl %ecx, %ecx
-.l661_12:
+.l678_12:
     movl 16(%rsp,%rcx,4), %esi
     notl %esi
     addq %rdx, %rsi
@@ -32137,55 +32421,55 @@ __lasm_real_turns:
     incq %rcx
     movq %rsi, %rdx
     cmpq $10, %rcx
-    jne .l661_12
+    jne .l678_12
     incl %ebp
-.l661_11:
+.l678_11:
     shrl $31, %eax
     xorl %edx, %edx
-.l661_13:
+.l678_13:
     cmpl $0, 52(%rsp,%rdx,4)
-    jne .l661_14
+    jne .l678_14
     decq %rdx
     cmpq $-5, %rdx
-    jne .l661_13
+    jne .l678_13
     movl $5, %edx
-    jmp .l661_15
-.l661_14:
+    jmp .l678_15
+.l678_14:
     negl %edx
-.l661_15:
+.l678_15:
     movl %edx, %ecx
     negl %ecx
     movslq %ecx, %rdi
     leaq (%rsp,%rdi,4), %rcx
     addq $36, %rcx
     xorl %esi, %esi
-.l661_16:
+.l678_16:
     movl (%rcx,%rsi,4), %r8d
     movl %r8d, 8(%rbx,%rsi,4)
     incq %rsi
     cmpq $5, %rsi
-    jne .l661_16
+    jne .l678_16
     bsrl 24(%rbx), %ecx
     xorl $31, %ecx
-    je .l661_17
+    je .l678_17
     movl %edx, %esi
     leaq (%rsp,%rdi,4), %rdi
     addq $48, %rdi
     addq $-9, %rsi
     xorl %r8d, %r8d
-.l661_18:
+.l678_18:
     movl $0, %r9d
     cmpq %r8, %rsi
-    je .l661_19
+    je .l678_19
     movl (%rdi,%r8,4), %r9d
-.l661_19:
+.l678_19:
     movl 24(%rbx,%r8,4), %r10d
     shldl %cl, %r9d, %r10d
     movl %r10d, 24(%rbx,%r8,4)
     decq %r8
     cmpq $-5, %r8
-    jne .l661_18
-.l661_17:
+    jne .l678_18
+.l678_17:
     shll $5, %edx
     addl %ecx, %edx
     negl %edx
@@ -32201,12 +32485,12 @@ __lasm_real_turns:
     movq %r14, %rdx
     callq __lasm_real_mul
     testl %r15d, %r15d
-    je .l661_20
+    je .l678_20
     xorb $1, (%rbx)
     negl %ebp
-.l661_20:
+.l678_20:
     andl $3, %ebp
-.l661_7:
+.l678_7:
     movl %ebp, %eax
     addq $184, %rsp
     popq %rbx
@@ -32225,17 +32509,17 @@ expl:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l662_0
+    jne .l679_0
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l662_1
+    jne .l679_1
     fadd %st, %st(0)
     wait
-    jmp .l662_2
-.l662_0:
+    jmp .l679_2
+.l679_0:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rbx
@@ -32252,24 +32536,24 @@ expl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l662_2:
+.l679_2:
     addq $64, %rsp
     popq %rbx
     retq
-.l662_1:
+.l679_1:
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
     fcomi %st(1), %st
     fstp %st(1)
     wait
-    ja .l662_2
+    ja .l679_2
     fstp %st(0)
     wait
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     wait
-    jmp .l662_2
+    jmp .l679_2
 
 expm1l:
     pushq %rbx
@@ -32281,17 +32565,17 @@ expm1l:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l663_0
+    jne .l680_0
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l663_1
+    jne .l680_1
     fadd %st, %st(0)
     wait
-    jmp .l663_2
-.l663_0:
+    jmp .l680_2
+.l680_0:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rbx
@@ -32313,24 +32597,24 @@ expm1l:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l663_2:
+.l680_2:
     addq $64, %rsp
     popq %rbx
     retq
-.l663_1:
+.l680_1:
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
     fcomi %st(1), %st
     fstp %st(1)
     wait
-    ja .l663_2
+    ja .l680_2
     fstp %st(0)
     wait
     movl $-1, 24(%rsp)
     fildl 24(%rsp)
     wait
-    jmp .l663_2
+    jmp .l680_2
 
 exp2l:
     pushq %r15
@@ -32344,17 +32628,17 @@ exp2l:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l664_0
+    jne .l681_0
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l664_1
+    jne .l681_1
     fadd %st, %st(0)
     wait
-    jmp .l664_2
-.l664_0:
+    jmp .l681_2
+.l681_0:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rbx
@@ -32368,40 +32652,40 @@ exp2l:
     movl %eax, 4(%rbx)
     movl 24(%rbx), %esi
     cvtsi2sd %rsi, %xmm1
-    mulsd .l664_3(%rip), %xmm1
+    mulsd .l681_3(%rip), %xmm1
     cvtsi2sd %rdx, %xmm0
     addsd %xmm1, %xmm0
-    mulsd .l664_4(%rip), %xmm0
+    mulsd .l681_4(%rip), %xmm0
     cmpl $-901, %ecx
-    jg .l664_5
+    jg .l681_5
     xorl %eax, %eax
     xorps %xmm1, %xmm1
     cvtsi2sd %eax, %xmm1
-    jmp .l664_6
-.l664_1:
+    jmp .l681_6
+.l681_1:
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
     fcomi %st(1), %st
     fstp %st(1)
     wait
-    ja .l664_2
+    ja .l681_2
     fstp %st(0)
     wait
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     wait
-    jmp .l664_2
-.l664_5:
+    jmp .l681_2
+.l681_5:
     cmpl $0, 32(%rsp)
-    je .l664_7
-    xorpd .l664_8(%rip), %xmm0
-.l664_7:
+    je .l681_7
+    xorpd .l681_8(%rip), %xmm0
+.l681_7:
     addl $1023, %eax
     shlq $52, %rax
     movq %rax, %xmm1
     mulsd %xmm0, %xmm1
-.l664_6:
+.l681_6:
     cvttsd2si %xmm1, %ebx
     leaq 68(%rsp), %r14
     movq %r14, %rdi
@@ -32427,7 +32711,7 @@ exp2l:
     movq %r15, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l664_2:
+.l681_2:
     addq $96, %rsp
     popq %rbx
     popq %r14
@@ -32435,12 +32719,12 @@ exp2l:
     retq
     .section .rodata
     .balign 8
-.l664_3:
+.l681_3:
     .quad 0x41f0000000000000
-.l664_4:
+.l681_4:
     .quad 0x3bf0000000000000
     .balign 16
-.l664_8:
+.l681_8:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -32455,17 +32739,17 @@ exp10l:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l665_0
+    jne .l682_0
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l665_1
+    jne .l682_1
     fadd %st, %st(0)
     wait
-    jmp .l665_2
-.l665_0:
+    jmp .l682_2
+.l682_0:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rbx
@@ -32498,25 +32782,25 @@ exp10l:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l665_2:
+.l682_2:
     addq $88, %rsp
     popq %rbx
     popq %r14
     retq
-.l665_1:
+.l682_1:
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
     fcomi %st(1), %st
     fstp %st(1)
     wait
-    ja .l665_2
+    ja .l682_2
     fstp %st(0)
     wait
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     wait
-    jmp .l665_2
+    jmp .l682_2
 
 pow10l:
     pushq %r14
@@ -32529,17 +32813,17 @@ pow10l:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l666_0
+    jne .l683_0
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l666_1
+    jne .l683_1
     fadd %st, %st(0)
     wait
-    jmp .l666_2
-.l666_0:
+    jmp .l683_2
+.l683_0:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rbx
@@ -32572,25 +32856,25 @@ pow10l:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l666_2:
+.l683_2:
     addq $88, %rsp
     popq %rbx
     popq %r14
     retq
-.l666_1:
+.l683_1:
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
     fcomi %st(1), %st
     fstp %st(1)
     wait
-    ja .l666_2
+    ja .l683_2
     fstp %st(0)
     wait
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     wait
-    jmp .l666_2
+    jmp .l683_2
 
 log1pl:
     pushq %rbx
@@ -32604,11 +32888,11 @@ log1pl:
     setnp %al
     sete %cl
     testb %al, %cl
-    je .l667_0
-.l667_1:
+    je .l684_0
+.l684_1:
     fldz
-    jmp .l667_2
-.l667_0:
+    jmp .l684_2
+.l684_0:
     movl $1, 28(%rsp)
     fld %st(0)
     fiaddl 28(%rsp)
@@ -32617,8 +32901,8 @@ log1pl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l667_3
-    flds .l667_4(%rip)
+    jne .l684_3
+    flds .l684_4(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
@@ -32626,37 +32910,37 @@ log1pl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l667_5
-.l667_3:
+    jne .l684_5
+.l684_3:
     fadd %st, %st(0)
     wait
-.l667_6:
+.l684_6:
     fxch %st(1)
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l667_2
+    jne .l684_2
     fstp %st(1)
     fadd %st, %st(0)
     wait
-    jmp .l667_7
-.l667_2:
+    jmp .l684_7
+.l684_2:
     fstp %st(0)
     wait
-.l667_7:
+.l684_7:
     addq $64, %rsp
     popq %rbx
     retq
-.l667_5:
+.l684_5:
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     fxch %st(1)
     fcomi %st(1), %st
     fstp %st(1)
     wait
-    jbe .l667_8
+    jbe .l684_8
     fstp %st(0)
     fstpt (%rsp)
     wait
@@ -32669,8 +32953,8 @@ log1pl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l667_1
-.l667_8:
+    jmp .l684_1
+.l684_8:
     movl $0, 20(%rsp)
     fildl 20(%rsp)
     fxch %st(1)
@@ -32680,21 +32964,21 @@ log1pl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l667_9
+    jne .l684_9
     movl $-1, 16(%rsp)
     fmul %st, %st(0)
     fidivrl 16(%rsp)
     wait
-    jmp .l667_6
-.l667_9:
+    jmp .l684_6
+.l684_9:
     fsub %st, %st(0)
     fldz
     fdivrp %st, %st(1)
     wait
-    jmp .l667_6
+    jmp .l684_6
     .section .rodata
     .balign 4
-.l667_4:
+.l684_4:
     .long 0x7f800000
     .balign 4
 
@@ -32713,7 +32997,7 @@ __lasm_wave_of:
     callq __lasm_real_turns
     movl %eax, %ebp
     testq %r14, %r14
-    je .l668_0
+    je .l685_0
     movl %ebp, %edx
     notl %edx
     andl $1, %edx
@@ -32729,9 +33013,9 @@ __lasm_wave_of:
     callq __lasm_real_round
     fstpt (%r14)
     wait
-.l668_0:
+.l685_0:
     testq %rbx, %rbx
-    je .l668_1
+    je .l685_1
     movl %ebp, %edx
     andl $1, %edx
     leaq 44(%rsp), %r14
@@ -32748,7 +33032,7 @@ __lasm_wave_of:
     callq __lasm_real_round
     fstpt (%rbx)
     wait
-.l668_1:
+.l685_1:
     addq $72, %rsp
     popq %rbx
     popq %r14
@@ -32767,7 +33051,7 @@ sinl:
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l669_0
+    je .l686_0
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
@@ -32777,8 +33061,8 @@ sinl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l669_1
-.l669_0:
+    jne .l686_1
+.l686_0:
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     fxch %st(1)
@@ -32788,11 +33072,11 @@ sinl:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l669_2
+    jne .l686_2
     fsub %st, %st(0)
     wait
-    jmp .l669_2
-.l669_1:
+    jmp .l686_2
+.l686_1:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rdi
@@ -32800,7 +33084,7 @@ sinl:
     callq __lasm_wave_of
     fldt 32(%rsp)
     wait
-.l669_2:
+.l686_2:
     addq $72, %rsp
     retq
 
@@ -32815,12 +33099,12 @@ cosl:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l670_0
+    jne .l687_0
     fsub %st, %st(0)
     wait
     addq $56, %rsp
     retq
-.l670_0:
+.l687_0:
     fstpt (%rsp)
     wait
     leaq 16(%rsp), %rsi
@@ -32840,7 +33124,7 @@ sincosl:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l671_0
+    je .l688_0
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
@@ -32850,8 +33134,8 @@ sincosl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l671_1
-.l671_0:
+    jne .l688_1
+.l688_0:
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     fxch %st(1)
@@ -32863,12 +33147,12 @@ sincosl:
     fld %st(0)
     wait
     testb %al, %cl
-    jne .l671_2
+    jne .l688_2
     fstp %st(0)
     fld %st(0)
     fsub %st(1), %st
     wait
-.l671_2:
+.l688_2:
     fstpt (%rdi)
     wait
     movl $0, 20(%rsp)
@@ -32880,25 +33164,25 @@ sincosl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l671_3
+    jne .l688_3
     fstp %st(0)
     wait
     movl $1, 16(%rsp)
     fildl 16(%rsp)
     wait
-    jmp .l671_4
-.l671_3:
+    jmp .l688_4
+.l688_3:
     fsub %st, %st(0)
     wait
-.l671_4:
+.l688_4:
     fstpt (%rsi)
     wait
-    jmp .l671_5
-.l671_1:
+    jmp .l688_5
+.l688_1:
     fstpt (%rsp)
     wait
     callq __lasm_wave_of
-.l671_5:
+.l688_5:
     addq $56, %rsp
     retq
 
@@ -32913,7 +33197,7 @@ tanl:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l672_0
+    je .l689_0
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
@@ -32923,8 +33207,8 @@ tanl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l672_1
-.l672_0:
+    jne .l689_1
+.l689_0:
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     fxch %st(1)
@@ -32934,11 +33218,11 @@ tanl:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l672_2
+    jne .l689_2
     fsub %st, %st(0)
     wait
-    jmp .l672_2
-.l672_1:
+    jmp .l689_2
+.l689_1:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rbx
@@ -32954,24 +33238,24 @@ tanl:
     xorl %edx, %edx
     callq __lasm_real_wave
     testb $1, %bpl
-    jne .l672_3
+    jne .l689_3
     leaq 32(%rsp), %rdi
     leaq 92(%rsp), %rsi
     leaq 64(%rsp), %rdx
     callq __lasm_real_div
-    jmp .l672_4
-.l672_3:
+    jmp .l689_4
+.l689_3:
     leaq 32(%rsp), %rbx
     leaq 64(%rsp), %rsi
     leaq 92(%rsp), %rdx
     movq %rbx, %rdi
     callq __lasm_real_div
     xorb $1, (%rbx)
-.l672_4:
+.l689_4:
     leaq 32(%rsp), %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l672_2:
+.l689_2:
     addq $120, %rsp
     popq %rbx
     popq %rbp
@@ -32988,7 +33272,7 @@ asinl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l673_0
+    jne .l690_0
     movl $0, 44(%rsp)
     fildl 44(%rsp)
     fxch %st(1)
@@ -32998,17 +33282,17 @@ asinl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l673_1
-.l673_0:
+    jne .l690_1
+.l690_0:
     fadd %st, %st(0)
     wait
-.l673_2:
+.l690_2:
     addq $160, %rsp
     popq %rbx
     popq %r14
     popq %r15
     retq
-.l673_1:
+.l690_1:
     fld %st(0)
     fstpt (%rsp)
     fstpt 24(%rsp)
@@ -33019,7 +33303,7 @@ asinl:
     fcompi %st(1), %st
     fstp %st(0)
     wait
-    jb .l673_3
+    jb .l690_3
     fldt 24(%rsp)
     fstpt (%rsp)
     wait
@@ -33042,9 +33326,9 @@ asinl:
     xorl %ecx, %ecx
     callq __lasm_real_add
     cmpl $0, 24(%r15)
-    je .l673_4
+    je .l690_4
     cmpl $0, 72(%rsp)
-    je .l673_4
+    je .l690_4
     leaq 76(%rsp), %rbx
     leaq 48(%rsp), %r14
     movq %r14, %rdi
@@ -33066,14 +33350,14 @@ asinl:
     movq %rbx, %rdi
     movq %rbx, %rsi
     callq __lasm_real_atan
-    jmp .l673_5
-.l673_3:
+    jmp .l690_5
+.l690_3:
     fldt 24(%rsp)
     fsub %st, %st(0)
     fdiv %st, %st(0)
     wait
-    jmp .l673_2
-.l673_4:
+    jmp .l690_2
+.l690_4:
     leaq 76(%rsp), %rbx
     movq %rbx, %rdi
     xorl %esi, %esi
@@ -33089,11 +33373,11 @@ asinl:
     wait
     seta %al
     movl %eax, (%rbx)
-.l673_5:
+.l690_5:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l673_2
+    jmp .l690_2
 
 acosl:
     pushq %r15
@@ -33106,11 +33390,11 @@ acosl:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l674_0
+    jne .l691_0
     fadd %st, %st(0)
     wait
-    jmp .l674_1
-.l674_0:
+    jmp .l691_1
+.l691_0:
     fld %st(0)
     fstpt 36(%rsp)
     fstpt (%rsp)
@@ -33121,7 +33405,7 @@ acosl:
     fcompi %st(1), %st
     fstp %st(0)
     wait
-    jb .l674_2
+    jb .l691_2
     movl $1, 28(%rsp)
     fildl 28(%rsp)
     fldt 36(%rsp)
@@ -33131,20 +33415,20 @@ acosl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l674_3
+    jne .l691_3
     fstp %st(0)
     wait
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     wait
-    jmp .l674_1
-.l674_2:
+    jmp .l691_1
+.l691_2:
     fldt 36(%rsp)
     fsub %st, %st(0)
     fdiv %st, %st(0)
     wait
-    jmp .l674_1
-.l674_3:
+    jmp .l691_1
+.l691_3:
     fstpt (%rsp)
     wait
     leaq 104(%rsp), %rbx
@@ -33166,7 +33450,7 @@ acosl:
     xorl %ecx, %ecx
     callq __lasm_real_add
     cmpl $0, 24(%r15)
-    je .l674_4
+    je .l691_4
     leaq 48(%rsp), %rbx
     leaq 76(%rsp), %rdx
     movq %rbx, %rdi
@@ -33178,17 +33462,17 @@ acosl:
     movq %rbx, %rdi
     movq %rbx, %rsi
     callq __lasm_real_atan
-    jmp .l674_5
-.l674_4:
+    jmp .l691_5
+.l691_4:
     leaq 48(%rsp), %rdi
     xorl %esi, %esi
     callq __lasm_real_constant
-.l674_5:
+.l691_5:
     leaq 48(%rsp), %rdi
     incl 4(%rdi)
     movl $1, %esi
     callq __lasm_real_round
-.l674_1:
+.l691_1:
     addq $160, %rsp
     popq %rbx
     popq %r14
@@ -33207,7 +33491,7 @@ sinhl:
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l675_0
+    je .l692_0
     movl $0, 32(%rsp)
     fildl 32(%rsp)
     fxch %st(1)
@@ -33217,12 +33501,12 @@ sinhl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l675_1
-.l675_0:
+    jne .l692_1
+.l692_0:
     fadd %st, %st(0)
     wait
-    jmp .l675_2
-.l675_1:
+    jmp .l692_2
+.l692_1:
     fld %st(0)
     fstpt (%rsp)
     fstpt 36(%rsp)
@@ -33275,7 +33559,7 @@ sinhl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l675_2:
+.l692_2:
     addq $144, %rsp
     popq %rbx
     popq %r14
@@ -33294,20 +33578,20 @@ coshl:
     movl 24(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l676_0
+    jne .l693_0
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
-    flds .l676_1(%rip)
+    flds .l693_1(%rip)
     wait
     testb %al, %cl
-    jne .l676_2
+    jne .l693_2
     fstp %st(0)
     fadd %st, %st(0)
     wait
-    jmp .l676_3
-.l676_0:
+    jmp .l693_3
+.l693_0:
     fstpt (%rsp)
     wait
     callq fabsl
@@ -33357,10 +33641,10 @@ coshl:
     callq __lasm_real_round
     fldz
     fxch %st(1)
-.l676_2:
+.l693_2:
     fstp %st(1)
     wait
-.l676_3:
+.l693_3:
     addq $112, %rsp
     popq %rbx
     popq %r14
@@ -33368,7 +33652,7 @@ coshl:
     retq
     .section .rodata
     .balign 4
-.l676_1:
+.l693_1:
     .long 0x7f800000
     .balign 4
 
@@ -33382,7 +33666,7 @@ tanhl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l677_0
+    jne .l694_0
     movl $0, 32(%rsp)
     fildl 32(%rsp)
     fxch %st(1)
@@ -33392,16 +33676,16 @@ tanhl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l677_1
-.l677_0:
+    jne .l694_1
+.l694_0:
     fadd %st, %st(0)
     wait
-.l677_2:
+.l694_2:
     addq $104, %rsp
     popq %rbx
     popq %r14
     retq
-.l677_1:
+.l694_1:
     fld %st(0)
     fstpt 36(%rsp)
     fstpt (%rsp)
@@ -33413,7 +33697,7 @@ tanhl:
     fcompi %st(1), %st
     fstp %st(0)
     wait
-    jbe .l677_3
+    jbe .l694_3
     movl $0, 20(%rsp)
     fildl 20(%rsp)
     wait
@@ -33428,8 +33712,8 @@ tanhl:
     movl %eax, 24(%rsp)
     fildl 24(%rsp)
     wait
-    jmp .l677_2
-.l677_3:
+    jmp .l694_2
+.l694_3:
     fldt 36(%rsp)
     fstpt (%rsp)
     wait
@@ -33456,7 +33740,7 @@ tanhl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l677_2
+    jmp .l694_2
 
 asinhl:
     pushq %r15
@@ -33471,7 +33755,7 @@ asinhl:
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l678_0
+    je .l695_0
     movl $0, 32(%rsp)
     fildl 32(%rsp)
     fxch %st(1)
@@ -33481,12 +33765,12 @@ asinhl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l678_1
-.l678_0:
+    jne .l695_1
+.l695_0:
     fadd %st, %st(0)
     wait
-    jmp .l678_2
-.l678_1:
+    jmp .l695_2
+.l695_1:
     fld %st(0)
     fstpt (%rsp)
     fstpt 36(%rsp)
@@ -33546,7 +33830,7 @@ asinhl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l678_2:
+.l695_2:
     addq $168, %rsp
     popq %rbx
     popq %r12
@@ -33565,8 +33849,8 @@ acoshl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l679_0
-    flds .l679_1(%rip)
+    jne .l696_0
+    flds .l696_1(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
@@ -33574,27 +33858,27 @@ acoshl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l679_2
-.l679_0:
+    jne .l696_2
+.l696_0:
     fadd %st, %st(0)
     wait
-.l679_3:
+.l696_3:
     addq $128, %rsp
     popq %rbx
     popq %r14
     popq %r15
     retq
-.l679_2:
+.l696_2:
     movl $1, 28(%rsp)
     fildl 28(%rsp)
     fcompi %st(1), %st
     wait
-    jbe .l679_4
+    jbe .l696_4
     fsub %st, %st(0)
     fdiv %st, %st(0)
     wait
-    jmp .l679_3
-.l679_4:
+    jmp .l696_3
+.l696_4:
     fstpt (%rsp)
     wait
     leaq 100(%rsp), %rbx
@@ -33639,10 +33923,10 @@ acoshl:
     movq %r14, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l679_3
+    jmp .l696_3
     .section .rodata
     .balign 4
-.l679_1:
+.l696_1:
     .long 0x7f800000
     .balign 4
 
@@ -33656,7 +33940,7 @@ atanhl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l680_0
+    jne .l697_0
     movl $0, 32(%rsp)
     fildl 32(%rsp)
     fxch %st(1)
@@ -33666,16 +33950,16 @@ atanhl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l680_1
-.l680_0:
+    jne .l697_1
+.l697_0:
     fadd %st, %st(0)
     wait
-.l680_2:
+.l697_2:
     addq $104, %rsp
     popq %rbx
     popq %r14
     retq
-.l680_1:
+.l697_1:
     fld %st(0)
     fstpt (%rsp)
     fstpt 36(%rsp)
@@ -33692,7 +33976,7 @@ atanhl:
     wait
     callq fabsl
     testb %bl, %bl
-    je .l680_3
+    je .l697_3
     fstpt (%rsp)
     wait
     leaq 76(%rsp), %rbx
@@ -33730,8 +34014,8 @@ atanhl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l680_2
-.l680_3:
+    jmp .l697_2
+.l697_3:
     fldt 36(%rsp)
     wait
     movl $1, 24(%rsp)
@@ -33743,16 +34027,16 @@ atanhl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l680_4
+    jne .l697_4
     fldz
     fdivrp %st, %st(1)
     wait
-    jmp .l680_2
-.l680_4:
+    jmp .l697_2
+.l697_4:
     fsub %st, %st(0)
     fdiv %st, %st(0)
     wait
-    jmp .l680_2
+    jmp .l697_2
 
 powl:
     pushq %rbp
@@ -33769,7 +34053,7 @@ powl:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l681_0
+    jne .l698_0
     movl $1, 112(%rsp)
     fildl 112(%rsp)
     fxch %st(1)
@@ -33779,27 +34063,27 @@ powl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l681_1
-.l681_0:
+    jne .l698_1
+.l698_0:
     fstp %st(1)
     fstp %st(0)
     wait
     movl $1, 76(%rsp)
     fildl 76(%rsp)
     wait
-.l681_2:
+.l698_2:
     addq $160, %rsp
     popq %rbx
     popq %r14
     popq %rbp
     retq
-.l681_1:
+.l698_1:
     fucomi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l681_3
+    jne .l698_3
     fxch %st(1)
     fucomi %st(0), %st
     wait
@@ -33807,12 +34091,12 @@ powl:
     sete %cl
     testb %al, %cl
     fxch %st(1)
-    jne .l681_4
-.l681_3:
+    jne .l698_4
+.l698_3:
     faddp %st, %st(1)
     wait
-    jmp .l681_2
-.l681_4:
+    jmp .l698_2
+.l698_4:
     fld %st(0)
     fstpt 16(%rsp)
     wait
@@ -33822,7 +34106,7 @@ powl:
     fld %st(0)
     fstpt 52(%rsp)
     wait
-    jns .l681_5
+    jns .l698_5
     fld %st(1)
     fstpt 16(%rsp)
     wait
@@ -33830,7 +34114,7 @@ powl:
     movl 24(%rsp), %eax
     andl %ebx, %eax
     cmpl $16446, %eax
-    ja .l681_6
+    ja .l698_6
     fstp %st(0)
     fstpt (%rsp)
     wait
@@ -33843,14 +34127,14 @@ powl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l681_5
-.l681_6:
+    jne .l698_5
+.l698_6:
     fld %st(1)
     fstpt 16(%rsp)
     wait
     andl 24(%rsp), %ebx
     cmpl $16446, %ebx
-    ja .l681_5
+    ja .l698_5
     movl $2, 108(%rsp)
     fxch %st(1)
     fidivl 108(%rsp)
@@ -33860,16 +34144,16 @@ powl:
     movl $32767, %eax
     andl 24(%rsp), %eax
     cmpl $16446, %eax
-    jbe .l681_7
+    jbe .l698_7
     fstp %st(0)
     wait
-    jmp .l681_8
-.l681_5:
+    jmp .l698_8
+.l698_5:
     fstp %st(1)
     wait
-.l681_8:
+.l698_8:
     xorl %ebx, %ebx
-.l681_9:
+.l698_9:
     fstpt (%rsp)
     wait
     callq fabsl
@@ -33880,14 +34164,14 @@ powl:
     movl 24(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l681_10
+    jne .l698_10
     fucomi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    je .l681_11
-.l681_10:
+    je .l698_11
+.l698_10:
     movzbl %bl, %ebp
     movl $0, 96(%rsp)
     fildl 96(%rsp)
@@ -33898,8 +34182,8 @@ powl:
     setnp %al
     sete %cl
     testb %al, %cl
-    je .l681_12
-.l681_13:
+    je .l698_12
+.l698_13:
     movl $0, 88(%rsp)
     fildl 88(%rsp)
     fxch %st(1)
@@ -33913,45 +34197,45 @@ powl:
     seta %al
     xorb %cl, %al
     testb %al, %al
-    flds .l681_14(%rip)
+    flds .l698_14(%rip)
     fcmovne %st(1), %st
     fstp %st(1)
     wait
     cmpb $1, %cl
-    jne .l681_15
+    jne .l698_15
     movl $0, 84(%rsp)
     fildl 84(%rsp)
     fcompi %st(2), %st
     fstp %st(1)
     wait
-    jbe .l681_16
+    jbe .l698_16
     fstp %st(0)
     wait
     movl $1, 80(%rsp)
     fidivrl 80(%rsp)
     wait
-    jmp .l681_17
-.l681_12:
+    jmp .l698_17
+.l698_12:
     fld %st(0)
     fstpt 16(%rsp)
     wait
     movl 24(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l681_18
+    jne .l698_18
     fucomi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    je .l681_13
-.l681_18:
+    je .l698_13
+.l698_18:
     movl $0, 92(%rsp)
     fildl 92(%rsp)
     fcompi %st(1), %st
     fstp %st(0)
     fldz
-    jbe .l681_19
+    jbe .l698_19
     fstp %st(0)
     fld %st(0)
     fstpt 16(%rsp)
@@ -33960,7 +34244,7 @@ powl:
     andl 24(%rsp), %eax
     cmpl $16446, %eax
     fldz
-    ja .l681_19
+    ja .l698_19
     fstp %st(0)
     fstpt (%rsp)
     fstpt 120(%rsp)
@@ -33979,8 +34263,8 @@ powl:
     fldz
     fxch %st(1)
     fxch %st(2)
-    je .l681_20
-.l681_19:
+    je .l698_20
+.l698_19:
     fstp %st(0)
     fstp %st(0)
     fstpt (%rsp)
@@ -34013,8 +34297,8 @@ powl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l681_2
-.l681_11:
+    jmp .l698_2
+.l698_11:
     movl $1, 104(%rsp)
     fildl 104(%rsp)
     fxch %st(2)
@@ -34023,26 +34307,26 @@ powl:
     setnp %al
     sete %cl
     testb %al, %cl
-    je .l681_21
+    je .l698_21
     fstp %st(1)
     fstp %st(0)
     wait
-    jmp .l681_2
-.l681_15:
+    jmp .l698_2
+.l698_15:
     fstp %st(1)
     fstp %st(1)
     wait
-.l681_17:
+.l698_17:
     fldz
     fxch %st(1)
-.l681_16:
+.l698_16:
     fstp %st(1)
     fld %st(0)
     fchs
     testl %ebp, %ebp
     fxch %st(1)
-    jmp .l681_22
-.l681_21:
+    jmp .l698_22
+.l698_21:
     fcompi %st(2), %st
     fstp %st(1)
     wait
@@ -34055,14 +34339,14 @@ powl:
     seta %cl
     xorb %al, %cl
     testb %cl, %cl
-    flds .l681_14(%rip)
+    flds .l698_14(%rip)
     wait
-.l681_22:
+.l698_22:
     fcmovne %st(1), %st
     fstp %st(1)
     wait
-    jmp .l681_2
-.l681_7:
+    jmp .l698_2
+.l698_7:
     fstp %st(1)
     fld %st(0)
     fstpt (%rsp)
@@ -34078,17 +34362,17 @@ powl:
     setp %al
     setne %bl
     orb %al, %bl
-    jmp .l681_9
-.l681_20:
+    jmp .l698_9
+.l698_20:
     fstp %st(1)
     fstp %st(1)
     fsub %st, %st(0)
     fdiv %st, %st(0)
     wait
-    jmp .l681_2
+    jmp .l698_2
     .section .rodata
     .balign 4
-.l681_14:
+.l698_14:
     .long 0x7f800000
     .balign 4
 
@@ -34106,7 +34390,7 @@ cbrtl:
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l682_0
+    je .l699_0
     movl $0, 20(%rsp)
     fildl 20(%rsp)
     fxch %st(1)
@@ -34116,12 +34400,12 @@ cbrtl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l682_1
-.l682_0:
+    jne .l699_1
+.l699_0:
     fadd %st, %st(0)
     wait
-    jmp .l682_2
-.l682_1:
+    jmp .l699_2
+.l699_1:
     fld %st(0)
     fstpt 36(%rsp)
     fstpt (%rsp)
@@ -34149,26 +34433,26 @@ cbrtl:
     movl 20(%rbx), %ecx
     movl 24(%rbx), %edx
     cvtsi2sd %rdx, %xmm0
-    mulsd .l682_3(%rip), %xmm0
+    mulsd .l699_3(%rip), %xmm0
     cvtsi2sd %rcx, %xmm1
     addsd %xmm0, %xmm1
-    mulsd .l682_4(%rip), %xmm1
+    mulsd .l699_4(%rip), %xmm1
     cmpl $-901, %eax
-    jg .l682_5
+    jg .l699_5
     xorl %eax, %eax
     xorps %xmm0, %xmm0
     cvtsi2sd %eax, %xmm0
-    jmp .l682_6
-.l682_5:
+    jmp .l699_6
+.l699_5:
     cmpl $0, 48(%rsp)
-    je .l682_7
-    xorpd .l682_8(%rip), %xmm1
-.l682_7:
+    je .l699_7
+    xorpd .l699_8(%rip), %xmm1
+.l699_7:
     addl $1023, %eax
     shlq $52, %rax
     movq %rax, %xmm0
     mulsd %xmm1, %xmm0
-.l682_6:
+.l699_6:
     movl $1, %eax
     cvtsi2sd %eax, %xmm2
     movapd %xmm0, %xmm1
@@ -34181,7 +34465,7 @@ cbrtl:
     movl $3, %ecx
     xorps %xmm2, %xmm2
     cvtsi2sd %ecx, %xmm2
-.l682_9:
+.l699_9:
     movapd %xmm1, %xmm3
     mulsd %xmm1, %xmm3
     movapd %xmm0, %xmm4
@@ -34191,7 +34475,7 @@ cbrtl:
     divsd %xmm2, %xmm3
     subsd %xmm3, %xmm1
     decl %eax
-    jne .l682_9
+    jne .l699_9
     movsd %xmm1, 24(%rsp)
     fldl 24(%rsp)
     fstpt (%rsp)
@@ -34261,7 +34545,7 @@ cbrtl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l682_2:
+.l699_2:
     addq $160, %rsp
     popq %rbx
     popq %r12
@@ -34271,12 +34555,12 @@ cbrtl:
     retq
     .section .rodata
     .balign 8
-.l682_3:
+.l699_3:
     .quad 0x41f0000000000000
-.l682_4:
+.l699_4:
     .quad 0x3bf0000000000000
     .balign 16
-.l682_8:
+.l699_8:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -34293,17 +34577,17 @@ hypotl:
     notl %eax
     testl $32767, %eax
     fldz
-    jne .l683_0
+    jne .l700_0
     fstp %st(0)
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
-    flds .l683_1(%rip)
+    flds .l700_1(%rip)
     wait
     testb %al, %cl
-    jne .l683_2
-.l683_0:
+    jne .l700_2
+.l700_0:
     fstp %st(0)
     fld %st(1)
     fstpt 32(%rsp)
@@ -34312,28 +34596,28 @@ hypotl:
     notl %eax
     testl $32767, %eax
     fldz
-    jne .l683_3
+    jne .l700_3
     fstp %st(0)
     fxch %st(1)
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
-    flds .l683_1(%rip)
+    flds .l700_1(%rip)
     wait
     testb %al, %cl
     fxch %st(1)
     fxch %st(2)
     fxch %st(1)
-    jne .l683_2
-.l683_3:
+    jne .l700_2
+.l700_3:
     fstp %st(0)
     fucomi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l683_4
+    jne .l700_4
     fxch %st(1)
     fucomi %st(0), %st
     wait
@@ -34341,12 +34625,12 @@ hypotl:
     sete %cl
     testb %al, %cl
     fxch %st(1)
-    jne .l683_5
-.l683_4:
+    jne .l700_5
+.l700_4:
     faddp %st, %st(1)
     wait
-    jmp .l683_6
-.l683_5:
+    jmp .l700_6
+.l700_5:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rbx
@@ -34383,18 +34667,18 @@ hypotl:
     fldz
     fldz
     fxch %st(2)
-.l683_2:
+.l700_2:
     fstp %st(1)
     fstp %st(1)
     wait
-.l683_6:
+.l700_6:
     addq $88, %rsp
     popq %rbx
     popq %r14
     retq
     .section .rodata
     .balign 4
-.l683_1:
+.l700_1:
     .long 0x7f800000
     .balign 4
 
@@ -34410,39 +34694,39 @@ __lasm_real_erf:
     movq %rdi, %r13
     movl 4(%rsi), %eax
     cmpl $9, %eax
-    jl .l684_0
+    jl .l701_0
     movl $256, %eax
-    jmp .l684_1
-.l684_0:
+    jmp .l701_1
+.l701_0:
     movl 20(%r14), %ecx
     movl 24(%r14), %esi
     cvtsi2sd %rsi, %xmm1
-    mulsd .l684_2(%rip), %xmm1
+    mulsd .l701_2(%rip), %xmm1
     cvtsi2sd %rcx, %xmm0
     addsd %xmm1, %xmm0
-    mulsd .l684_3(%rip), %xmm0
+    mulsd .l701_3(%rip), %xmm0
     cmpl $-901, %eax
-    jg .l684_4
+    jg .l701_4
     xorl %eax, %eax
-.l684_1:
+.l701_1:
     xorps %xmm1, %xmm1
     cvtsi2sd %eax, %xmm1
-    jmp .l684_5
-.l684_4:
+    jmp .l701_5
+.l701_4:
     cmpl $0, (%r14)
-    je .l684_6
-    xorpd .l684_7(%rip), %xmm0
-.l684_6:
+    je .l701_6
+    xorpd .l701_7(%rip), %xmm0
+.l701_6:
     addl $1023, %eax
     shlq $52, %rax
     movq %rax, %xmm1
     mulsd %xmm0, %xmm1
-.l684_5:
+.l701_5:
     movl $120, %eax
     xorps %xmm0, %xmm0
     cvtsi2sd %eax, %xmm0
     comisd %xmm0, %xmm1
-    jbe .l684_8
+    jbe .l701_8
     xorl %esi, %esi
     testl %edx, %edx
     sete %sil
@@ -34453,8 +34737,8 @@ __lasm_real_erf:
     callq __lasm_real_whole
     movl %ebx, 4(%r13)
     movl $-2147483648, 24(%r13)
-    jmp .l684_9
-.l684_8:
+    jmp .l701_9
+.l701_8:
     movl %edx, 4(%rsp)
     leaq 140(%rsp), %rbx
     movq %rbx, %rdi
@@ -34480,7 +34764,7 @@ __lasm_real_erf:
     cvtsi2sd %eax, %xmm0
     movsd 8(%rsp), %xmm1
     comisd %xmm0, %xmm1
-    jbe .l684_10
+    jbe .l701_10
     movq %r13, 8(%rsp)
     leaq 112(%rsp), %rdi
     xorl %esi, %esi
@@ -34501,7 +34785,7 @@ __lasm_real_erf:
     movapd %xmm0, (%rbx)
     movupd %xmm1, 12(%rbx)
     leaq 168(%rsp), %r15
-.l684_11:
+.l701_11:
     movq %r15, %rdi
     leaq 112(%rsp), %rsi
     movl %r13d, %edx
@@ -34541,7 +34825,7 @@ __lasm_real_erf:
     callq __lasm_real_add
     incl %r13d
     cmpl $61, %r13d
-    jne .l684_11
+    jne .l701_11
     leaq 48(%rsp), %rbx
     leaq 196(%rsp), %rsi
     leaq 80(%rsp), %rdx
@@ -34553,9 +34837,9 @@ __lasm_real_erf:
     movq %rbx, %rsi
     callq __lasm_real_mul
     cmpl $0, 4(%rsp)
-    jne .l684_9
-    jmp .l684_12
-.l684_10:
+    jne .l701_9
+    jmp .l701_12
+.l701_10:
     movups (%r14), %xmm0
     movups 12(%r14), %xmm1
     movups %xmm1, 28(%rsp)
@@ -34567,13 +34851,13 @@ __lasm_real_erf:
     movapd %xmm0, 48(%rsp)
     movupd %xmm1, 60(%rsp)
     cmpl $0, 40(%rsp)
-    je .l684_13
+    je .l701_13
     movl $3, %ebx
     leaq 16(%rsp), %r14
     leaq 140(%rsp), %r15
     movl $-160, %ebp
     leaq 48(%rsp), %r12
-.l684_14:
+.l701_14:
     movq %r14, %rdi
     movq %r14, %rsi
     movq %r15, %rdx
@@ -34585,7 +34869,7 @@ __lasm_real_erf:
     movl 52(%rsp), %eax
     addl %ebp, %eax
     cmpl %eax, 20(%rsp)
-    jl .l684_13
+    jl .l701_13
     movq %r12, %rdi
     movq %r12, %rsi
     movq %r14, %rdx
@@ -34593,16 +34877,16 @@ __lasm_real_erf:
     callq __lasm_real_add
     addl $2, %ebx
     cmpl $0, 40(%rsp)
-    jne .l684_14
-.l684_13:
+    jne .l701_14
+.l701_13:
     leaq 48(%rsp), %rsi
     leaq 252(%rsp), %rdx
     movq %r13, %rdi
     callq __lasm_real_mul
     incl 4(%r13)
     cmpl $0, 4(%rsp)
-    je .l684_9
-.l684_12:
+    je .l701_9
+.l701_12:
     leaq 16(%rsp), %rbx
     movq %rbx, %rdi
     movl $1, %esi
@@ -34612,7 +34896,7 @@ __lasm_real_erf:
     movq %r13, %rdx
     movl $1, %ecx
     callq __lasm_real_add
-.l684_9:
+.l701_9:
     addq $280, %rsp
     popq %rbx
     popq %r12
@@ -34623,12 +34907,12 @@ __lasm_real_erf:
     retq
     .section .rodata
     .balign 8
-.l684_2:
+.l701_2:
     .quad 0x41f0000000000000
-.l684_3:
+.l701_3:
     .quad 0x3bf0000000000000
     .balign 16
-.l684_7:
+.l701_7:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -34641,7 +34925,7 @@ erfl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l685_0
+    jne .l702_0
     movl $0, 32(%rsp)
     fildl 32(%rsp)
     fxch %st(1)
@@ -34651,29 +34935,29 @@ erfl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l685_1
-.l685_0:
+    jne .l702_1
+.l702_0:
     fadd %st, %st(0)
     wait
-.l685_2:
+.l702_2:
     addq $80, %rsp
     popq %rbx
     retq
-.l685_1:
+.l702_1:
     fld %st(0)
     fstpt 48(%rsp)
     wait
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l685_3
+    jne .l702_3
     fucomi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    je .l685_4
-.l685_3:
+    je .l702_4
+.l702_3:
     fld %st(0)
     fstpt (%rsp)
     fstpt 36(%rsp)
@@ -34702,8 +34986,8 @@ erfl:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l685_2
-.l685_4:
+    jmp .l702_2
+.l702_4:
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     wait
@@ -34716,7 +35000,7 @@ erfl:
     movl %eax, 28(%rsp)
     fildl 28(%rsp)
     wait
-    jmp .l685_2
+    jmp .l702_2
 
 erfcl:
     pushq %rbp
@@ -34728,25 +35012,25 @@ erfcl:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l686_0
+    jne .l703_0
     fadd %st, %st(0)
     wait
-    jmp .l686_1
-.l686_0:
+    jmp .l703_1
+.l703_0:
     fld %st(0)
     fstpt 48(%rsp)
     wait
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l686_2
+    jne .l703_2
     fucomi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    je .l686_3
-.l686_2:
+    je .l703_3
+.l703_2:
     fld %st(0)
     fstpt (%rsp)
     fstpt 36(%rsp)
@@ -34777,7 +35061,7 @@ erfcl:
     fcompi %st(1), %st
     fstp %st(0)
     wait
-    jbe .l686_4
+    jbe .l703_4
     leaq 76(%rsp), %rbx
     movq %rbx, %rdi
     movl $1, %esi
@@ -34787,12 +35071,12 @@ erfcl:
     movq %rbx, %rdx
     xorl %ecx, %ecx
     callq __lasm_real_add
-.l686_4:
+.l703_4:
     leaq 48(%rsp), %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l686_1
-.l686_3:
+    jmp .l703_1
+.l703_3:
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     wait
@@ -34805,7 +35089,7 @@ erfcl:
     movl %eax, 32(%rsp)
     fildl 32(%rsp)
     wait
-.l686_1:
+.l703_1:
     addq $104, %rsp
     popq %rbx
     popq %rbp
@@ -34835,7 +35119,7 @@ __lasm_real_gamma:
     movl $2, %esi
     callq __lasm_real_whole
     leaq 20(%rsp), %r14
-.l687_0:
+.l704_0:
     cmpl $1, %ebx
     movq %r13, %rdx
     cmoveq %r12, %rdx
@@ -34844,18 +35128,18 @@ __lasm_real_gamma:
     movl $1, %ecx
     callq __lasm_real_add
     cmpl $0, 44(%rsp)
-    je .l687_1
+    je .l704_1
     cmpl $-41, 24(%rsp)
-    jle .l687_2
+    jle .l704_2
     addl $-1, %ebx
-    jb .l687_0
+    jb .l704_0
     movupd 164(%rsp), %xmm0
     movupd 176(%rsp), %xmm1
     movupd %xmm1, 140(%rsp)
     movapd %xmm0, 128(%rsp)
     movl 52(%rsp), %eax
     cmpl $6, %eax
-    jg .l687_3
+    jg .l704_3
     xorl %ecx, %ecx
     xorps %xmm0, %xmm0
     cvtsi2sd %ecx, %xmm0
@@ -34867,33 +35151,33 @@ __lasm_real_gamma:
     leaq 128(%rsp), %r14
     leaq 48(%rsp), %r15
     leaq 164(%rsp), %r12
-.l687_4:
+.l704_4:
     movl 68(%rsp), %ecx
     movl 72(%rsp), %edx
     xorps %xmm1, %xmm1
     cvtsi2sd %rdx, %xmm1
     xorps %xmm0, %xmm0
     cvtsi2sd %rcx, %xmm0
-    mulsd .l687_5(%rip), %xmm1
+    mulsd .l704_5(%rip), %xmm1
     addsd %xmm1, %xmm0
-    mulsd .l687_6(%rip), %xmm0
+    mulsd .l704_6(%rip), %xmm0
     cmpl $-901, %eax
-    jg .l687_7
+    jg .l704_7
     movsd 120(%rsp), %xmm1
-    jmp .l687_8
-.l687_7:
+    jmp .l704_8
+.l704_7:
     cmpl $0, 48(%rsp)
-    je .l687_9
-    xorpd .l687_10(%rip), %xmm0
-.l687_9:
+    je .l704_9
+    xorpd .l704_10(%rip), %xmm0
+.l704_9:
     addl $1023, %eax
     shlq $52, %rax
     movq %rax, %xmm1
     mulsd %xmm0, %xmm1
-.l687_8:
+.l704_8:
     movsd 8(%rsp), %xmm0
     comisd %xmm1, %xmm0
-    jbe .l687_3
+    jbe .l704_3
     movq %r14, %rdi
     movq %r14, %rsi
     movq %r15, %rdx
@@ -34904,8 +35188,8 @@ __lasm_real_gamma:
     xorl %ecx, %ecx
     callq __lasm_real_add
     movl 52(%rsp), %eax
-    jmp .l687_4
-.l687_2:
+    jmp .l704_4
+.l704_2:
     movq %rbp, %r13
     leaq 80(%rsp), %r14
     movl $10, %ebp
@@ -34914,7 +35198,7 @@ __lasm_real_gamma:
     callq __lasm_real_constant
     leaq 20(%rsp), %r15
     leaq 192(%rsp), %r12
-.l687_11:
+.l704_11:
     decl %ebp
     movq %r14, %rdi
     movq %r14, %rsi
@@ -34930,7 +35214,7 @@ __lasm_real_gamma:
     xorl %ecx, %ecx
     callq __lasm_real_add
     cmpl $6, %ebp
-    ja .l687_11
+    ja .l704_11
     xorb $1, 80(%rsp)
     leaq 20(%rsp), %rdx
     movq %r14, %rdi
@@ -34938,7 +35222,7 @@ __lasm_real_gamma:
     callq __lasm_real_mul
     testl %ebx, %ebx
     movq %r13, %rbp
-    jne .l687_1
+    jne .l704_1
     leaq 192(%rsp), %r15
     leaq 20(%rsp), %rsi
     movq %r15, %rdi
@@ -34948,8 +35232,8 @@ __lasm_real_gamma:
     movq %r14, %rsi
     movq %r15, %rdx
     xorl %ecx, %ecx
-    jmp .l687_12
-.l687_3:
+    jmp .l704_12
+.l704_3:
     movq %rbp, 8(%rsp)
     leaq 20(%rsp), %r15
     leaq 48(%rsp), %r12
@@ -34996,17 +35280,17 @@ __lasm_real_gamma:
     callq __lasm_real_mul
     movl $__lasm_real_stirling+16, %ebp
     movl $-160, %r13d
-.l687_13:
+.l704_13:
     leaq (%rbx,%rbx,8), %rax
     movq __lasm_real_stirling(,%rax,4), %rax
     movq %rax, 20(%rsp)
     xorl %eax, %eax
-.l687_14:
+.l704_14:
     movl (%rbp,%rax,4), %ecx
     movl %ecx, 28(%rsp,%rax,4)
     incq %rax
     cmpq $5, %rax
-    jne .l687_14
+    jne .l704_14
     movq %r15, %rdi
     movq %r15, %rsi
     movq %r12, %rdx
@@ -35014,7 +35298,7 @@ __lasm_real_gamma:
     movl 84(%rsp), %eax
     addl %r13d, %eax
     cmpl %eax, 24(%rsp)
-    jl .l687_15
+    jl .l704_15
     movq %r14, %rdi
     movq %r14, %rsi
     movq %r15, %rdx
@@ -35027,14 +35311,14 @@ __lasm_real_gamma:
     incq %rbx
     addq $36, %rbp
     cmpq $30, %rbx
-    jne .l687_13
-.l687_15:
+    jne .l704_13
+.l704_15:
     cmpl $1, 132(%rsp)
     movq 8(%rsp), %rbp
-    jne .l687_16
+    jne .l704_16
     cmpl $-2147483648, 152(%rsp)
-    je .l687_1
-.l687_16:
+    je .l704_1
+.l704_16:
     leaq 20(%rsp), %r15
     leaq 128(%rsp), %rsi
     movq %r15, %rdi
@@ -35044,9 +35328,9 @@ __lasm_real_gamma:
     movq %r14, %rsi
     movq %r15, %rdx
     movl $1, %ecx
-.l687_12:
+.l704_12:
     callq __lasm_real_add
-.l687_1:
+.l704_1:
     movups (%r14), %xmm0
     movups 12(%r14), %xmm1
     movups %xmm1, 12(%rbp)
@@ -35061,12 +35345,12 @@ __lasm_real_gamma:
     retq
     .section .rodata
     .balign 8
-.l687_5:
+.l704_5:
     .quad 0x41f0000000000000
-.l687_6:
+.l704_6:
     .quad 0x3bf0000000000000
     .balign 16
-.l687_10:
+.l704_10:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -35087,11 +35371,11 @@ lgammal_r:
     movl 72(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l688_0
+    jne .l705_0
     fmul %st, %st(0)
     wait
-    jmp .l688_1
-.l688_0:
+    jmp .l705_1
+.l705_0:
     movq %rdi, %rbx
     movl $0, 48(%rsp)
     fildl 48(%rsp)
@@ -35102,7 +35386,7 @@ lgammal_r:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l688_2
+    jne .l705_2
     fld %st(0)
     fstpt 64(%rsp)
     wait
@@ -35120,20 +35404,20 @@ lgammal_r:
     fldt 20(%rsp)
     fdivp %st, %st(1)
     wait
-    jmp .l688_1
-.l688_2:
+    jmp .l705_1
+.l705_2:
     movl $0, 44(%rsp)
     fildl 44(%rsp)
     fcompi %st(1), %st
     wait
-    jbe .l688_3
+    jbe .l705_3
     fld %st(0)
     fstpt 64(%rsp)
     wait
     movl $32767, %eax
     andl 72(%rsp), %eax
     cmpl $16446, %eax
-    ja .l688_4
+    ja .l705_4
     fld %st(0)
     fstpt (%rsp)
     fstpt 52(%rsp)
@@ -35146,14 +35430,14 @@ lgammal_r:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l688_5
-.l688_4:
+    jne .l705_5
+.l705_4:
     movl $1, 36(%rsp)
     fsub %st, %st(0)
     fidivrl 36(%rsp)
     wait
-    jmp .l688_1
-.l688_3:
+    jmp .l705_1
+.l705_3:
     fstpt (%rsp)
     wait
     leaq 64(%rsp), %rbx
@@ -35163,10 +35447,10 @@ lgammal_r:
     movq %rbx, %rsi
     callq __lasm_real_gamma
     movq %rbx, %rdi
-.l688_6:
+.l705_6:
     movl $1, %esi
     callq __lasm_real_round
-.l688_1:
+.l705_1:
     addq $232, %rsp
     popq %rbx
     popq %r12
@@ -35175,13 +35459,13 @@ lgammal_r:
     popq %r15
     popq %rbp
     retq
-.l688_5:
-    flds .l688_7(%rip)
+.l705_5:
+    flds .l705_7(%rip)
     fxch %st(1)
     fcomi %st(1), %st
     fstp %st(1)
     wait
-    jbe .l688_8
+    jbe .l705_8
     fstpt (%rsp)
     wait
     leaq 120(%rsp), %r14
@@ -35193,9 +35477,9 @@ lgammal_r:
     movq %r14, %rsi
     callq __lasm_real_log
     xorb $1, (%r15)
-    jmp .l688_9
-.l688_8:
-    fadds .l688_10(%rip)
+    jmp .l705_9
+.l705_8:
+    fadds .l705_10(%rip)
     fstpt (%rsp)
     wait
     callq floorl
@@ -35230,7 +35514,7 @@ lgammal_r:
     movl 104(%rsp), %ecx
     andl %eax, %ecx
     cmpl $16446, %ecx
-    ja .l688_11
+    ja .l705_11
     movl $2, 40(%rsp)
     fidivl 40(%rsp)
     fld %st(0)
@@ -35238,7 +35522,7 @@ lgammal_r:
     wait
     andl 104(%rsp), %eax
     cmpl $16446, %eax
-    ja .l688_12
+    ja .l705_12
     fld %st(0)
     fstpt (%rsp)
     fstpt 20(%rsp)
@@ -35253,13 +35537,13 @@ lgammal_r:
     setne %cl
     orb %al, %cl
     movzbl %cl, %ebp
-    jmp .l688_13
-.l688_11:
+    jmp .l705_13
+.l705_11:
     fstp %st(0)
     wait
-.l688_13:
+.l705_13:
     fldz
-.l688_12:
+.l705_12:
     fstp %st(0)
     wait
     leaq 148(%rsp), %r14
@@ -35301,17 +35585,17 @@ lgammal_r:
     movl $1, %ecx
     callq __lasm_real_add
     cmpl %ebp, %r13d
-    je .l688_14
-.l688_9:
+    je .l705_14
+.l705_9:
     movl $-1, (%rbx)
-.l688_14:
+.l705_14:
     leaq 64(%rsp), %rdi
-    jmp .l688_6
+    jmp .l705_6
     .section .rodata
     .balign 4
-.l688_7:
+.l705_7:
     .long 0x83800000
-.l688_10:
+.l705_10:
     .long 0x3f000000
     .balign 4
 
@@ -35335,8 +35619,8 @@ tgammal:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l691_0
-    flds .l691_1(%rip)
+    jne .l708_0
+    flds .l708_1(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
@@ -35344,18 +35628,18 @@ tgammal:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l691_2
-.l691_0:
+    jne .l708_2
+.l708_0:
     fadd %st, %st(0)
     wait
-.l691_3:
+.l708_3:
     addq $232, %rsp
     popq %rbx
     popq %r14
     popq %r15
     popq %rbp
     retq
-.l691_2:
+.l708_2:
     movl $0, 48(%rsp)
     fildl 48(%rsp)
     fxch %st(1)
@@ -35365,24 +35649,24 @@ tgammal:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l691_4
+    jne .l708_4
     movl $1, 32(%rsp)
     fidivrl 32(%rsp)
     wait
-    jmp .l691_3
-.l691_4:
+    jmp .l708_3
+.l708_4:
     movl $0, 44(%rsp)
     fildl 44(%rsp)
     fcompi %st(1), %st
     wait
-    jbe .l691_5
+    jbe .l708_5
     fld %st(0)
     fstpt 80(%rsp)
     wait
     movl $32767, %eax
     andl 88(%rsp), %eax
     cmpl $16446, %eax
-    ja .l691_6
+    ja .l708_6
     fld %st(0)
     fstpt (%rsp)
     fstpt 20(%rsp)
@@ -35395,24 +35679,24 @@ tgammal:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l691_5
-.l691_6:
+    jne .l708_5
+.l708_6:
     fsub %st, %st(0)
     fdiv %st, %st(0)
     wait
-    jmp .l691_3
-.l691_5:
+    jmp .l708_3
+.l708_5:
     movl $0, 40(%rsp)
     fildl 40(%rsp)
     fcompi %st(1), %st
     wait
-    jbe .l691_7
-    flds .l691_8(%rip)
+    jbe .l708_7
+    flds .l708_8(%rip)
     fxch %st(1)
     fcomi %st(1), %st
     fstp %st(1)
     wait
-    jbe .l691_9
+    jbe .l708_9
     fstpt (%rsp)
     wait
     leaq 120(%rsp), %rbx
@@ -35425,8 +35709,8 @@ tgammal:
     callq __lasm_real_log
     xorb $1, (%r14)
     movl $1, %ebp
-    jmp .l691_10
-.l691_7:
+    jmp .l708_10
+.l708_7:
     fstpt (%rsp)
     wait
     leaq 80(%rsp), %rbx
@@ -35436,10 +35720,10 @@ tgammal:
     movq %rbx, %rsi
     callq __lasm_real_gamma
     xorl %ebp, %ebp
-    jmp .l691_10
-.l691_9:
+    jmp .l708_10
+.l708_9:
     fld %st(0)
-    fadds .l691_11(%rip)
+    fadds .l708_11(%rip)
     fstpt (%rsp)
     fstpt 20(%rsp)
     wait
@@ -35475,7 +35759,7 @@ tgammal:
     movl 72(%rsp), %ecx
     andl %eax, %ecx
     cmpl $16446, %ecx
-    ja .l691_12
+    ja .l708_12
     movl $2, 36(%rsp)
     fidivl 36(%rsp)
     fld %st(0)
@@ -35483,7 +35767,7 @@ tgammal:
     wait
     andl 72(%rsp), %eax
     cmpl $16446, %eax
-    ja .l691_13
+    ja .l708_13
     fld %st(0)
     fstpt (%rsp)
     fstpt 52(%rsp)
@@ -35498,13 +35782,13 @@ tgammal:
     setne %cl
     orb %al, %cl
     movzbl %cl, %ebp
-    jmp .l691_14
-.l691_12:
+    jmp .l708_14
+.l708_12:
     fstp %st(0)
     wait
-.l691_14:
+.l708_14:
     fldz
-.l691_13:
+.l708_13:
     fstp %st(0)
     wait
     leaq 148(%rsp), %rbx
@@ -35545,7 +35829,7 @@ tgammal:
     movq %r14, %rdx
     movl $1, %ecx
     callq __lasm_real_add
-.l691_10:
+.l708_10:
     leaq 80(%rsp), %rbx
     movl 4(%rbx), %eax
     cmpl $15, %eax
@@ -35559,14 +35843,14 @@ tgammal:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l691_3
+    jmp .l708_3
     .section .rodata
     .balign 4
-.l691_1:
+.l708_1:
     .long 0x7f800000
-.l691_8:
+.l708_8:
     .long 0x83800000
-.l691_11:
+.l708_11:
     .long 0x3f000000
     .balign 4
 
@@ -35586,35 +35870,35 @@ __lasm_real_bessel:
     callq __lasm_real_whole
     movl 4(%rbx), %eax
     cmpl $6, %eax
-    jg .l692_0
+    jg .l709_0
     movl 20(%rbx), %ecx
     movl 24(%rbx), %edx
     cvtsi2sd %rdx, %xmm1
-    mulsd .l692_1(%rip), %xmm1
+    mulsd .l709_1(%rip), %xmm1
     cvtsi2sd %rcx, %xmm0
     addsd %xmm1, %xmm0
-    mulsd .l692_2(%rip), %xmm0
+    mulsd .l709_2(%rip), %xmm0
     cmpl $-901, %eax
-    jg .l692_3
+    jg .l709_3
     xorl %eax, %eax
     xorps %xmm1, %xmm1
     cvtsi2sd %eax, %xmm1
-    jmp .l692_4
-.l692_3:
+    jmp .l709_4
+.l709_3:
     cmpl $0, (%rbx)
-    je .l692_5
-    xorpd .l692_6(%rip), %xmm0
-.l692_5:
+    je .l709_5
+    xorpd .l709_6(%rip), %xmm0
+.l709_5:
     addl $1023, %eax
     shlq $52, %rax
     movq %rax, %xmm1
     mulsd %xmm0, %xmm1
-.l692_4:
+.l709_4:
     movl $40, %eax
     xorps %xmm0, %xmm0
     cvtsi2sd %eax, %xmm0
     comisd %xmm1, %xmm0
-    jbe .l692_0
+    jbe .l709_0
     movupd (%rbx), %xmm0
     movupd 12(%rbx), %xmm1
     leaq 128(%rsp), %rdx
@@ -35627,7 +35911,7 @@ __lasm_real_bessel:
     callq __lasm_real_mul
     movl $1, (%rbx)
     cmpl $0, 28(%rsp)
-    je .l692_7
+    je .l709_7
     leaq 176(%rsp), %rbx
     leaq 128(%rsp), %rsi
     movq %rbx, %rdi
@@ -35641,13 +35925,13 @@ __lasm_real_bessel:
     movq %r14, %rdx
     xorl %ecx, %ecx
     callq __lasm_real_add
-.l692_7:
+.l709_7:
     movb $1, %r14b
     xorl %r13d, %r13d
     leaq 304(%rsp), %r15
     leaq 80(%rsp), %rbx
     leaq 48(%rsp), %r12
-.l692_8:
+.l709_8:
     movq %r15, %rdi
     xorl %esi, %esi
     callq __lasm_real_whole
@@ -35668,14 +35952,14 @@ __lasm_real_bessel:
     movapd %xmm0, 80(%rsp)
     xorl %r14d, %r14d
     movq %r13, 40(%rsp)
-.l692_9:
+.l709_9:
     movq %r15, %rdi
     movq %r15, %rsi
     movq %rbx, %rdx
     xorl %ecx, %ecx
     callq __lasm_real_add
     cmpl $0, 28(%rsp)
-    je .l692_10
+    je .l709_10
     leaq 240(%rsp), %rbp
     movq %rbp, %rdi
     movq %rbx, %rsi
@@ -35713,14 +35997,14 @@ __lasm_real_bessel:
     callq __lasm_real_add
     movl %r12d, %r14d
     leaq 48(%rsp), %r12
-    jmp .l692_11
-.l692_10:
+    jmp .l709_11
+.l709_10:
     addl %r14d, %r13d
     incl %r13d
     movl %r14d, %eax
     incl %eax
     movl %eax, %r14d
-.l692_11:
+.l709_11:
     movq %rbx, %rdi
     movq %rbx, %rsi
     leaq 396(%rsp), %rdx
@@ -35732,13 +36016,13 @@ __lasm_real_bessel:
     callq __lasm_real_part
     cmpl $0, 104(%rsp)
     movq 40(%rsp), %r13
-    je .l692_12
+    je .l709_12
     cmpl $-161, 84(%rsp)
-    jg .l692_9
-.l692_12:
+    jg .l709_9
+.l709_12:
     cmpl $0, 28(%rsp)
     movl 32(%rsp), %r14d
-    je .l692_13
+    je .l709_13
     movq %r12, %rdi
     movq %r15, %rsi
     leaq 176(%rsp), %rdx
@@ -35750,7 +36034,7 @@ __lasm_real_bessel:
     movl $1, %ecx
     callq __lasm_real_add
     testb $1, %r14b
-    jne .l692_14
+    jne .l709_14
     movq %r12, %rdi
     leaq 212(%rsp), %rsi
     leaq 128(%rsp), %rdx
@@ -35760,7 +36044,7 @@ __lasm_real_bessel:
     movq %r12, %rdx
     movl $1, %ecx
     callq __lasm_real_add
-.l692_14:
+.l709_14:
     movq %r12, %rdi
     xorl %esi, %esi
     callq __lasm_real_constant
@@ -35769,7 +36053,7 @@ __lasm_real_bessel:
     movq %r15, %rsi
     movq %r12, %rdx
     callq __lasm_real_div
-.l692_13:
+.l709_13:
     leaq (,%r13,8), %rax
     addq %r13, %rax
     leaq (%rax,%rax,2), %rax
@@ -35782,9 +36066,9 @@ __lasm_real_bessel:
     movl $1, %r13d
     testb $1, %r14b
     movl $0, %r14d
-    jne .l692_8
-    jmp .l692_15
-.l692_0:
+    jne .l709_8
+    jmp .l709_15
+.l709_0:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
@@ -35803,7 +36087,7 @@ __lasm_real_bessel:
     xorl %edx, %edx
     callq __lasm_real_wave
     testb $1, %bpl
-    je .l692_16
+    je .l709_16
     movups 140(%rsp), %xmm0
     movups %xmm0, 60(%rsp)
     movaps 128(%rsp), %xmm0
@@ -35817,12 +36101,12 @@ __lasm_real_bessel:
     movupd 60(%rsp), %xmm0
     movupd %xmm0, 188(%rsp)
     xorb $1, 176(%rsp)
-.l692_16:
+.l709_16:
     cmpl $2, %ebp
-    jb .l692_17
+    jb .l709_17
     xorb $1, 128(%rsp)
     xorb $1, 176(%rsp)
-.l692_17:
+.l709_17:
     leaq 368(%rsp), %r15
     xorl %r14d, %r14d
     movq %r15, %rdi
@@ -35862,7 +36146,7 @@ __lasm_real_bessel:
     movq %rax, 168(%rsp)
     movb $1, %al
     movl %eax, 32(%rsp)
-.l692_18:
+.l709_18:
     movups 212(%rsp), %xmm0
     movups 224(%rsp), %xmm1
     movups %xmm1, 316(%rsp)
@@ -35879,7 +36163,7 @@ __lasm_real_bessel:
     movl $1048576, 28(%rsp)
     movl $1, %r14d
     movl $1, %r12d
-.l692_19:
+.l709_19:
     movl %r14d, %r15d
     imull %r15d, %r15d
     leaq 80(%rsp), %rbx
@@ -35905,9 +36189,9 @@ __lasm_real_bessel:
     callq __lasm_real_part
     movl 84(%rsp), %r15d
     cmpl $-160, %r15d
-    jl .l692_20
+    jl .l709_20
     cmpl 28(%rsp), %r15d
-    jg .l692_20
+    jg .l709_20
     movaps 80(%rsp), %xmm0
     movaps %xmm0, 48(%rsp)
     movl %r12d, %eax
@@ -35930,8 +36214,8 @@ __lasm_real_bessel:
     incl %r12d
     addl $2, %r14d
     movl %r15d, 28(%rsp)
-    jmp .l692_19
-.l692_20:
+    jmp .l709_19
+.l709_20:
     leaq 272(%rsp), %rdi
     leaq 176(%rsp), %rbx
     movq %rbx, %rsi
@@ -35945,7 +36229,7 @@ __lasm_real_bessel:
     movl $1, %ecx
     callq __lasm_real_add
     testb $1, 32(%rsp)
-    je .l692_21
+    je .l709_21
     leaq 48(%rsp), %r15
     movq %r15, %rdi
     leaq 304(%rsp), %rsi
@@ -35972,8 +36256,8 @@ __lasm_real_bessel:
     callq __lasm_real_mul
     movl $1, %r14d
     movl $0, 32(%rsp)
-    jmp .l692_18
-.l692_21:
+    jmp .l709_18
+.l709_21:
     movups 284(%rsp), %xmm0
     leaq 48(%rsp), %rbx
     movups %xmm0, 12(%rbx)
@@ -36011,7 +36295,7 @@ __lasm_real_bessel:
     leaq 368(%rsp), %rdx
     movq %rbx, %rsi
     callq __lasm_real_mul
-.l692_15:
+.l709_15:
     addq $424, %rsp
     popq %rbx
     popq %r12
@@ -36022,12 +36306,12 @@ __lasm_real_bessel:
     retq
     .section .rodata
     .balign 8
-.l692_1:
+.l709_1:
     .quad 0x41f0000000000000
-.l692_2:
+.l709_2:
     .quad 0x3bf0000000000000
     .balign 16
-.l692_6:
+.l709_6:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -36053,45 +36337,45 @@ __lasm_bessel_of:
     movl %edi, %r15d
     cmovnsl %r14d, %r15d
     testl %esi, %esi
-    je .l693_0
+    je .l710_0
     movl %eax, 16(%rsp)
-.l693_1:
+.l710_1:
     fstpt (%rsp)
     wait
     leaq 68(%rsp), %rdi
     callq __lasm_real_of
     cmpl $2, %r15d
-    jb .l693_2
+    jb .l710_2
     testl %ebp, %ebp
-    jne .l693_2
+    jne .l710_2
     movl 72(%rsp), %eax
     cmpl $31, %eax
-    jg .l693_2
+    jg .l710_2
     cvtsi2sd %r15d, %xmm0
     movl 88(%rsp), %ecx
     movl 92(%rsp), %edx
     cvtsi2sd %rdx, %xmm2
-    mulsd .l693_3(%rip), %xmm2
+    mulsd .l710_3(%rip), %xmm2
     cvtsi2sd %rcx, %xmm1
     addsd %xmm2, %xmm1
-    mulsd .l693_4(%rip), %xmm1
+    mulsd .l710_4(%rip), %xmm1
     cmpl $-901, %eax
-    jg .l693_5
+    jg .l710_5
     xorl %eax, %eax
     xorps %xmm2, %xmm2
     cvtsi2sd %eax, %xmm2
-    jmp .l693_6
-.l693_0:
+    jmp .l710_6
+.l710_0:
     fucomi %st(0), %st
     wait
     setnp %cl
     sete %dl
     testb %cl, %dl
-    jne .l693_7
+    jne .l710_7
     fadd %st, %st(0)
     wait
-    jmp .l693_8
-.l693_7:
+    jmp .l710_8
+.l710_7:
     fld %st(0)
     fstpt 96(%rsp)
     wait
@@ -36109,11 +36393,11 @@ __lasm_bessel_of:
     setnp %al
     sete %cl
     testb %al, %cl
-    je .l693_9
-.l693_10:
+    je .l710_9
+.l710_10:
     testl %ebx, %ebx
-    je .l693_11
-.l693_12:
+    je .l710_11
+.l710_12:
     fstp %st(0)
     wait
     testl %edx, %edx
@@ -36124,20 +36408,20 @@ __lasm_bessel_of:
     fcmove %st(1), %st
     fstp %st(1)
     wait
-    jmp .l693_8
-.l693_5:
+    jmp .l710_8
+.l710_5:
     cmpl $0, 68(%rsp)
-    je .l693_13
-    xorpd .l693_14(%rip), %xmm1
-.l693_13:
+    je .l710_13
+    xorpd .l710_14(%rip), %xmm1
+.l710_13:
     addl $1023, %eax
     shlq $52, %rax
     movq %rax, %xmm2
     mulsd %xmm1, %xmm2
-.l693_6:
+.l710_6:
     comisd %xmm0, %xmm2
-    jbe .l693_15
-.l693_2:
+    jbe .l710_15
+.l710_2:
     leaq 96(%rsp), %rdi
     leaq 68(%rsp), %rsi
     movl %ebp, %edx
@@ -36153,7 +36437,7 @@ __lasm_bessel_of:
     movupd %xmm1, 44(%rsp)
     movapd %xmm0, 32(%rsp)
     cmpl $2, %r15d
-    jb .l693_16
+    jb .l710_16
     movl %ebx, %ebp
     negl %ebp
     cmovsl %ebx, %ebp
@@ -36163,7 +36447,7 @@ __lasm_bessel_of:
     leaq 32(%rsp), %r15
     leaq 68(%rsp), %r12
     leaq 96(%rsp), %r13
-.l693_17:
+.l710_17:
     movq %r14, %rdi
     movq %r15, %rsi
     movq %r12, %rdx
@@ -36188,17 +36472,17 @@ __lasm_bessel_of:
     subl $1, %ebp
     setb %al
     cmpl $20000, 36(%rsp)
-    jg .l693_16
+    jg .l710_16
     addl $2, %ebx
     testb %al, %al
-    je .l693_17
-.l693_16:
+    je .l710_17
+.l710_16:
     leaq 32(%rsp), %rdi
     movl 16(%rsp), %eax
     xorl %eax, (%rdi)
-    jmp .l693_18
-.l693_15:
-    mulsd .l693_19(%rip), %xmm0
+    jmp .l710_18
+.l710_15:
+    mulsd .l710_19(%rip), %xmm0
     sqrtsd %xmm0, %xmm0
     cvttsd2si %xmm0, %r12d
     leal (%r15,%r12), %ebp
@@ -36217,7 +36501,7 @@ __lasm_bessel_of:
     xorl %edx, %edx
     callq __lasm_real_bessel
     testl %ebp, %ebp
-    jle .l693_20
+    jle .l710_20
     cmpl %r14d, %ebx
     cmovgl %ebx, %r14d
     leal 61(%r12), %r13d
@@ -36226,7 +36510,7 @@ __lasm_bessel_of:
     leaq 164(%rsp), %r12
     leaq 68(%rsp), %rbp
     leaq 224(%rsp), %r15
-.l693_21:
+.l710_21:
     movq %r12, %rdi
     leaq 192(%rsp), %rsi
     movq %rbp, %rdx
@@ -36249,12 +36533,12 @@ __lasm_bessel_of:
     movapd %xmm0, 192(%rsp)
     movupd %xmm1, 204(%rsp)
     cmpl $2, %r13d
-    jne .l693_22
+    jne .l710_22
     movupd 164(%rsp), %xmm0
     movupd 176(%rsp), %xmm1
     movupd %xmm1, 268(%rsp)
     movapd %xmm0, 256(%rsp)
-.l693_22:
+.l710_22:
     leal (%r14,%r13), %eax
     decl %eax
     movl %r13d, %ecx
@@ -36262,8 +36546,8 @@ __lasm_bessel_of:
     addl $-2, %ebx
     movl %ecx, %r13d
     cmpl $1, %eax
-    ja .l693_21
-.l693_20:
+    ja .l710_21
+.l710_20:
     movl 128(%rsp), %eax
     xorl %ecx, %ecx
     cmpl 100(%rsp), %eax
@@ -36286,10 +36570,10 @@ __lasm_bessel_of:
     movl 16(%rsp), %eax
     xorl %eax, (%rbx)
     movq %rbx, %rdi
-.l693_18:
+.l710_18:
     movl $1, %esi
     callq __lasm_real_round
-.l693_8:
+.l710_8:
     addq $296, %rsp
     popq %rbx
     popq %r12
@@ -36298,58 +36582,58 @@ __lasm_bessel_of:
     popq %r15
     popq %rbp
     retq
-.l693_9:
+.l710_9:
     fld %st(0)
     fstpt 96(%rsp)
     wait
     movl 104(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l693_23
+    jne .l710_23
     fucomi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    je .l693_10
-.l693_23:
+    je .l710_10
+.l710_23:
     movl %edx, 16(%rsp)
     fstpt (%rsp)
     wait
     callq fabsl
-    jmp .l693_1
-.l693_11:
+    jmp .l710_1
+.l710_11:
     fld %st(0)
     fstpt 96(%rsp)
     wait
     movl 104(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l693_24
+    jne .l710_24
     fucompi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
     fldz
-    je .l693_12
-.l693_24:
+    je .l710_12
+.l710_24:
     fstp %st(0)
     wait
     movl $1, 20(%rsp)
     fildl 20(%rsp)
     wait
-    jmp .l693_8
+    jmp .l710_8
     .section .rodata
     .balign 8
-.l693_3:
+.l710_3:
     .quad 0x41f0000000000000
-.l693_4:
+.l710_4:
     .quad 0x3bf0000000000000
     .balign 16
-.l693_14:
+.l710_14:
     .quad 0x8000000000000000, 0x8000000000000000
-.l693_19:
+.l710_19:
     .quad 0x4072c00000000000
     .balign 4
 
@@ -36375,13 +36659,13 @@ ynl:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l697_0
+    jne .l714_0
     fld %st(0)
     fadd %st(1), %st
     wait
-    jmp .l697_1
-.l697_0:
-    flds .l697_2(%rip)
+    jmp .l714_1
+.l714_0:
+    flds .l714_2(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
@@ -36392,8 +36676,8 @@ ynl:
     fildl 36(%rsp)
     wait
     testb %al, %cl
-    je .l697_3
-.l697_1:
+    je .l714_3
+.l714_1:
     movl $0, 24(%rsp)
     fildl 24(%rsp)
     fxch %st(2)
@@ -36409,13 +36693,13 @@ ynl:
     fcmove %st(1), %st
     fstp %st(1)
     wait
-.l697_4:
+.l714_4:
     addq $40, %rsp
     retq
-.l697_3:
+.l714_3:
     fcompi %st(1), %st
     wait
-    jb .l697_5
+    jb .l714_5
     movl $0, 32(%rsp)
     fildl 32(%rsp)
     fxch %st(1)
@@ -36425,29 +36709,29 @@ ynl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l697_6
+    jne .l714_6
     movl $-1, 28(%rsp)
     fld %st(0)
     fmul %st(1), %st
     fidivrl 28(%rsp)
     wait
-    jmp .l697_1
-.l697_5:
+    jmp .l714_1
+.l714_5:
     fstpt (%rsp)
     wait
     movl $1, %esi
     callq __lasm_bessel_of
-    jmp .l697_4
-.l697_6:
+    jmp .l714_4
+.l714_6:
     fld %st(0)
     fsub %st(1), %st
     fldz
     fdivrp %st, %st(1)
     wait
-    jmp .l697_1
+    jmp .l714_1
     .section .rodata
     .balign 4
-.l697_2:
+.l714_2:
     .long 0x7f800000
     .balign 4
 
@@ -36470,7 +36754,7 @@ __lasm_scaled:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l700_0
+    je .l717_0
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
@@ -36480,12 +36764,12 @@ __lasm_scaled:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l700_1
-.l700_0:
+    jne .l717_1
+.l717_0:
     fadd %st, %st(0)
     wait
-    jmp .l700_2
-.l700_1:
+    jmp .l717_2
+.l717_1:
     movq %rdi, %rbx
     fstpt (%rsp)
     wait
@@ -36502,7 +36786,7 @@ __lasm_scaled:
     movq %r14, %rdi
     xorl %esi, %esi
     callq __lasm_real_round
-.l700_2:
+.l717_2:
     addq $72, %rsp
     popq %rbx
     popq %r14
@@ -36524,7 +36808,7 @@ frexpl:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l702_0
+    je .l719_0
     movl $0, 28(%rsp)
     fildl 28(%rsp)
     fxch %st(1)
@@ -36534,12 +36818,12 @@ frexpl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l702_1
-.l702_0:
+    jne .l719_1
+.l719_0:
     fadd %st, %st(0)
     wait
-    jmp .l702_2
-.l702_1:
+    jmp .l719_2
+.l719_1:
     movq %rdi, %rbx
     fstpt (%rsp)
     wait
@@ -36552,7 +36836,7 @@ frexpl:
     movq %r14, %rdi
     movl $1, %esi
     callq __lasm_real_round
-.l702_2:
+.l719_2:
     addq $72, %rsp
     popq %rbx
     popq %r14
@@ -36571,32 +36855,32 @@ ilogbl:
     sete %dl
     movl $-2147483648, %eax
     testb %cl, %dl
-    je .l703_0
+    je .l720_0
     fstp %st(0)
     wait
-    jmp .l703_1
-.l703_0:
+    jmp .l720_1
+.l720_0:
     fucomi %st(0), %st
     wait
     setp %cl
     setne %dl
     orb %cl, %dl
-    jne .l703_2
+    jne .l720_2
     fld %st(0)
     fstpt 32(%rsp)
     wait
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l703_3
+    jne .l720_3
     fucomi %st(0), %st
     wait
     setnp %cl
     sete %dl
     movl $2147483647, %eax
     testb %cl, %dl
-    jne .l703_2
-.l703_3:
+    jne .l720_2
+.l720_3:
     fstpt (%rsp)
     wait
     leaq 32(%rsp), %rbx
@@ -36604,9 +36888,9 @@ ilogbl:
     callq __lasm_real_of
     movl 4(%rbx), %eax
     decl %eax
-.l703_1:
+.l720_1:
     fldz
-.l703_2:
+.l720_2:
     fstp %st(0)
     wait
     addq $64, %rsp
@@ -36624,7 +36908,7 @@ logbl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l704_0
+    jne .l721_0
     movl $-1, 24(%rsp)
     fildl 24(%rsp)
     fstpt 36(%rsp)
@@ -36634,26 +36918,26 @@ logbl:
     fldt 36(%rsp)
     fdivp %st, %st(1)
     wait
-    jmp .l704_1
-.l704_0:
+    jmp .l721_1
+.l721_0:
     fld %st(0)
     fstpt 48(%rsp)
     wait
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l704_2
+    jne .l721_2
     fmul %st, %st(0)
     wait
-    jmp .l704_1
-.l704_2:
+    jmp .l721_1
+.l721_2:
     fstpt (%rsp)
     wait
     callq ilogbl
     movl %eax, 28(%rsp)
     fildl 28(%rsp)
     wait
-.l704_1:
+.l721_1:
     addq $72, %rsp
     retq
 
@@ -36666,7 +36950,7 @@ significandl:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l705_0
+    je .l722_0
     movl $0, 16(%rsp)
     fildl 16(%rsp)
     fxch %st(1)
@@ -36676,7 +36960,7 @@ significandl:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l705_0
+    jne .l722_0
     fld %st(0)
     fstpt (%rsp)
     fstpt 20(%rsp)
@@ -36688,7 +36972,7 @@ significandl:
     fstpt (%rsp)
     wait
     callq __lasm_scaled
-.l705_0:
+.l722_0:
     addq $56, %rsp
     retq
 
@@ -36704,7 +36988,7 @@ modfl:
     notl %eax
     testl $32767, %eax
     fldz
-    jne .l706_0
+    jne .l723_0
     fstp %st(0)
     fucomi %st(0), %st
     wait
@@ -36713,8 +36997,8 @@ modfl:
     fld %st(0)
     wait
     testb %al, %cl
-    jne .l706_1
-.l706_0:
+    jne .l723_1
+.l723_0:
     fstp %st(0)
     fld %st(0)
     fstpt (%rsp)
@@ -36723,7 +37007,7 @@ modfl:
     callq truncl
     fldt 68(%rsp)
     fxch %st(1)
-.l706_1:
+.l723_1:
     fld %st(0)
     fstpt (%rbx)
     fld %st(1)
@@ -36732,7 +37016,7 @@ modfl:
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l706_2
+    jne .l723_2
     fxch %st(1)
     fucomi %st(0), %st
     wait
@@ -36740,18 +37024,18 @@ modfl:
     setne %cl
     orb %al, %cl
     fxch %st(1)
-    je .l706_3
-.l706_2:
+    je .l723_3
+.l723_2:
     fsubr %st(1), %st
     wait
-    jmp .l706_4
-.l706_3:
+    jmp .l723_4
+.l723_3:
     fstp %st(0)
     wait
     movl $0, 44(%rsp)
     fildl 44(%rsp)
     wait
-.l706_4:
+.l723_4:
     fxch %st(1)
     fstpt 16(%rsp)
     fstpt (%rsp)
@@ -36767,7 +37051,7 @@ fdiml:
     fxch %st(1)
     fucomi %st(1), %st
     wait
-    jb .l707_0
+    jb .l724_0
     fstp %st(0)
     fstp %st(0)
     wait
@@ -36775,7 +37059,7 @@ fdiml:
     fildl -4(%rsp)
     wait
     retq
-.l707_0:
+.l724_0:
     fsubrp %st, %st(1)
     wait
     retq
@@ -36811,10 +37095,10 @@ __lasm_left:
     movl $0, (%r14)
     movl $-1, (%rbx)
     cmpl $-1, %ecx
-    jl .l708_0
+    jl .l725_0
     movl 60(%rsp), %edx
     testq %rdx, %rdx
-    je .l708_0
+    je .l725_0
     shlq $32, %rdx
     movl 56(%rsp), %r10d
     orq %r10, %rdx
@@ -36830,35 +37114,35 @@ __lasm_left:
     shrq %r8
     xorl %r10d, %r10d
     testl %ecx, %ecx
-    js .l708_1
-.l708_2:
+    js .l725_1
+.l725_2:
     addl %r10d, %r10d
     cmpq %r8, %rdx
-    ja .l708_3
-    jne .l708_4
+    ja .l725_3
+    jne .l725_4
     cmpq %r9, %rsi
-    jb .l708_4
-.l708_3:
+    jb .l725_4
+.l725_3:
     subq %r9, %rsi
     sbbq %r8, %rdx
     orl $1, %r10d
-.l708_4:
+.l725_4:
     movl %ecx, %r11d
     subl $1, %r11d
-    jb .l708_1
+    jb .l725_1
     movq %rdx, %r15
     orq %rsi, %r15
-    je .l708_5
+    je .l725_5
     shldq $1, %rsi, %rdx
     addq %rsi, %rsi
     movl %r11d, %ecx
-    jmp .l708_2
-.l708_5:
+    jmp .l725_2
+.l725_5:
     shll %cl, %r10d
     xorl %r11d, %r11d
     cmpl $32, %ecx
     cmovgel %r11d, %r10d
-.l708_1:
+.l725_1:
     movq %rdx, %r11
     shldq $1, %rsi, %r11
     cmpl %eax, %edi
@@ -36869,27 +37153,27 @@ __lasm_left:
     movl %r10d, (%r14)
     movl $1, %ecx
     cmpq %r8, %r11
-    ja .l708_6
-    jne .l708_7
+    ja .l725_6
+    jne .l725_7
     cmpq %r9, %r15
-    ja .l708_6
-.l708_7:
+    ja .l725_6
+.l725_7:
     xorq %r8, %r11
     xorq %r9, %r15
     xorl %ecx, %ecx
     orq %r11, %r15
     setne %cl
     negl %ecx
-.l708_6:
+.l725_6:
     movl %ecx, (%rbx)
     cmpl %eax, %edi
-    jl .l708_0
+    jl .l725_0
     movl $2, %ecx
-.l708_8:
+.l725_8:
     movl $0, 36(%rsp,%rcx,4)
     incq %rcx
     cmpq $7, %rcx
-    jne .l708_8
+    jne .l725_8
     leaq 36(%rsp), %rbx
     movq %rdx, 20(%rbx)
     movq %rsi, %rcx
@@ -36904,13 +37188,13 @@ __lasm_left:
     movq %rbx, %rdi
     movl $1, %esi
     callq __lasm_real_round
-    jmp .l708_9
-.l708_0:
+    jmp .l725_9
+.l725_0:
     fldt 24(%rsp)
     fstpt (%rsp)
     wait
     callq fabsl
-.l708_9:
+.l725_9:
     addq $104, %rsp
     popq %rbx
     popq %r12
@@ -36934,14 +37218,14 @@ remquol:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l709_0
+    jne .l726_0
     fld %st(0)
     fstpt 32(%rsp)
     wait
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l709_0
+    je .l726_0
     fxch %st(1)
     fucomi %st(0), %st
     wait
@@ -36949,19 +37233,19 @@ remquol:
     sete %cl
     testb %al, %cl
     fxch %st(1)
-    jne .l709_1
-.l709_0:
+    jne .l726_1
+.l726_0:
     fmulp %st, %st(1)
     fdiv %st, %st(0)
     wait
-.l709_2:
+.l726_2:
     addq $88, %rsp
     popq %rbx
     popq %r14
     popq %r15
     popq %rbp
     retq
-.l709_1:
+.l726_1:
     movq %rdi, %rbx
     fld %st(0)
     fstpt 32(%rsp)
@@ -36977,7 +37261,7 @@ remquol:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l709_3
+    jne .l726_3
     fxch %st(1)
     fucomi %st(0), %st
     wait
@@ -36985,8 +37269,8 @@ remquol:
     setne %cl
     orb %al, %cl
     fxch %st(1)
-    je .l709_4
-.l709_3:
+    je .l726_4
+.l726_3:
     shrl $15, %ebp
     andl $1, %ebp
     shrl $15, %r15d
@@ -37008,21 +37292,21 @@ remquol:
     callq __lasm_left
     movl (%r14), %eax
     testl %eax, %eax
-    jle .l709_5
+    jle .l726_5
     movl 32(%rsp), %eax
-    jmp .l709_6
-.l709_5:
+    jmp .l726_6
+.l726_5:
     movl 32(%rsp), %eax
-    jne .l709_7
+    jne .l726_7
     movl %eax, %ecx
     andl $1, %ecx
-    je .l709_7
-.l709_6:
+    je .l726_7
+.l726_6:
     fldt 64(%rsp)
     fsubrp %st, %st(1)
     wait
     incl %eax
-.l709_7:
+.l726_7:
     andl $7, %eax
     movl %eax, %ecx
     negl %ecx
@@ -37038,25 +37322,25 @@ remquol:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l709_8
+    jne .l726_8
     fstp %st(0)
     wait
     movl $0, 48(%rsp)
     fildl 48(%rsp)
     wait
-.l709_8:
+.l726_8:
     testl %ebp, %ebp
     fld %st(0)
     fchs
     fcmove %st(1), %st
     fstp %st(1)
     wait
-    jmp .l709_2
-.l709_4:
+    jmp .l726_2
+.l726_4:
     fstp %st(1)
     wait
     movl $0, (%rbx)
-    jmp .l709_2
+    jmp .l726_2
 
 remainderl:
     subq $40, %rsp
@@ -37094,7 +37378,7 @@ __lasm_step:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l712_0
+    jne .l729_0
     fstp %st(0)
     wait
     movl $0, -32(%rsp)
@@ -37110,7 +37394,7 @@ __lasm_step:
     fstp %st(1)
     wait
     retq
-.l712_0:
+.l729_0:
     fstpt -24(%rsp)
     wait
     movl -16(%rsp), %eax
@@ -37122,62 +37406,62 @@ __lasm_step:
     leal -1(,%rcx,2), %ecx
     movb $1, %dl
     xorl %esi, %esi
-.l712_1:
+.l729_1:
     movl -56(%rsp,%rsi,4), %r8d
     leal (%r8,%rcx), %r9d
     movl %r9d, -56(%rsp,%rsi,4)
     cmpl %edi, %eax
-    je .l712_2
+    je .l729_2
     testl %r8d, %r8d
-    jmp .l712_3
-.l712_2:
+    jmp .l729_3
+.l729_2:
     testl %r9d, %r9d
-.l712_3:
+.l729_3:
     sete %r8b
     movl $1, %esi
     testb %dl, %r8b
     movl $0, %edx
-    jne .l712_1
+    jne .l729_1
     movl -48(%rsp), %ecx
     movl -52(%rsp), %edx
     cmpl %edi, %eax
-    jne .l712_4
+    jne .l729_4
     cmpl $0, -56(%rsp)
-    jne .l712_4
+    jne .l729_4
     testl %edx, %edx
-    jne .l712_4
+    jne .l729_4
     movl $-2147483648, -52(%rsp)
-    jmp .l712_5
-.l712_4:
+    jmp .l729_5
+.l729_4:
     movl %ecx, %esi
     andl $32767, %esi
     cmpl %edi, %eax
-    jne .l712_6
+    jne .l729_6
     testl %esi, %esi
-    jne .l712_6
+    jne .l729_6
     testl %edx, %edx
-    jns .l712_6
-.l712_5:
+    jns .l729_6
+.l729_5:
     incl %ecx
     movl %ecx, -48(%rsp)
-.l712_7:
+.l729_7:
     fldt -56(%rsp)
     wait
     retq
-.l712_6:
+.l729_6:
     cmpl %edi, %eax
-    je .l712_7
+    je .l729_7
     testl %esi, %esi
-    je .l712_7
+    je .l729_7
     testl %edx, %edx
-    js .l712_7
+    js .l729_7
     decl %ecx
     movl %ecx, -48(%rsp)
     cmpl $2, %esi
-    jb .l712_7
+    jb .l729_7
     orl $-2147483648, %edx
     movl %edx, -52(%rsp)
-    jmp .l712_7
+    jmp .l729_7
 
 nextafterl:
     subq $56, %rsp
@@ -37188,7 +37472,7 @@ nextafterl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l713_0
+    jne .l730_0
     fxch %st(1)
     fucomi %st(0), %st
     wait
@@ -37196,24 +37480,24 @@ nextafterl:
     sete %cl
     testb %al, %cl
     fxch %st(1)
-    jne .l713_1
-.l713_0:
+    jne .l730_1
+.l730_0:
     faddp %st, %st(1)
     wait
-.l713_2:
+.l730_2:
     addq $56, %rsp
     retq
-.l713_1:
+.l730_1:
     fucomi %st(1), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    je .l713_3
+    je .l730_3
     fstp %st(0)
     wait
-    jmp .l713_2
-.l713_3:
+    jmp .l730_2
+.l730_3:
     xorl %edi, %edi
     fcomi %st(1), %st
     fstp %st(1)
@@ -37228,30 +37512,30 @@ nextafterl:
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l713_4
+    jne .l730_4
     fucomi %st(0), %st
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    je .l713_5
-.l713_4:
+    je .l730_5
+.l730_4:
     fld %st(0)
     fstpt 32(%rsp)
     wait
     testl $32767, 40(%rsp)
-    jne .l713_2
+    jne .l730_2
     movl $8388608, %eax
-    jmp .l713_6
-.l713_5:
+    jmp .l730_6
+.l730_5:
     movl $2130706432, %eax
-.l713_6:
+.l730_6:
     movl %eax, 32(%rsp)
     movl %eax, 28(%rsp)
     movss 32(%rsp), %xmm0
     mulss 28(%rsp), %xmm0
     movss %xmm0, 32(%rsp)
-    jmp .l713_2
+    jmp .l730_2
 
 nexttowardl:
     jmp nextafterl
@@ -37264,8 +37548,8 @@ nextupl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l715_0
-    flds .l715_1(%rip)
+    jne .l732_0
+    flds .l732_1(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
@@ -37273,22 +37557,22 @@ nextupl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l715_2
-.l715_0:
+    jne .l732_2
+.l732_0:
     fadd %st, %st(0)
     wait
-    jmp .l715_3
-.l715_2:
+    jmp .l732_3
+.l732_2:
     fstpt (%rsp)
     wait
     xorl %edi, %edi
     callq __lasm_step
-.l715_3:
+.l732_3:
     addq $24, %rsp
     retq
     .section .rodata
     .balign 4
-.l715_1:
+.l732_1:
     .long 0x7f800000
     .balign 4
 
@@ -37300,8 +37584,8 @@ nextdownl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l716_0
-    flds .l716_1(%rip)
+    jne .l733_0
+    flds .l733_1(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
@@ -37309,22 +37593,22 @@ nextdownl:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l716_2
-.l716_0:
+    jne .l733_2
+.l733_0:
     fadd %st, %st(0)
     wait
-    jmp .l716_3
-.l716_2:
+    jmp .l733_3
+.l733_2:
     fstpt (%rsp)
     wait
     movl $1, %edi
     callq __lasm_step
-.l716_3:
+.l733_3:
     addq $24, %rsp
     retq
     .section .rodata
     .balign 4
-.l716_1:
+.l733_1:
     .long 0xff800000
     .balign 4
 
@@ -37338,14 +37622,14 @@ nexttoward:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l717_0
+    jne .l734_0
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l717_1
-.l717_0:
+    jne .l734_1
+.l734_0:
     movsd %xmm0, -40(%rsp)
     fldl -40(%rsp)
     faddp %st, %st(1)
@@ -37353,7 +37637,7 @@ nexttoward:
     wait
     movsd -48(%rsp), %xmm0
     retq
-.l717_1:
+.l734_1:
     movsd %xmm0, -16(%rsp)
     fldl -16(%rsp)
     fucompi %st(1), %st
@@ -37361,29 +37645,29 @@ nexttoward:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l717_2
+    jne .l734_2
     fstpl -32(%rsp)
     wait
     movsd -32(%rsp), %xmm0
     retq
-.l717_2:
+.l734_2:
     movsd %xmm0, -24(%rsp)
     fldl -24(%rsp)
     fxch %st(1)
     fcompi %st(1), %st
     fstp %st(0)
     wait
-    ja .l717_3
-    movsd .l717_4(%rip), %xmm1
+    ja .l734_3
+    movsd .l734_4(%rip), %xmm1
     jmp nextafter
-.l717_3:
-    movsd .l717_5(%rip), %xmm1
+.l734_3:
+    movsd .l734_5(%rip), %xmm1
     jmp nextafter
     .section .rodata
-.l717_4:
+.l734_4:
     .quad 0xfff0000000000000
     .balign 8
-.l717_5:
+.l734_5:
     .quad 0x7ff0000000000000
     .balign 4
 
@@ -37397,14 +37681,14 @@ nexttowardf:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l718_0
+    jne .l735_0
     fucomi %st(0), %st
     wait
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l718_1
-.l718_0:
+    jne .l735_1
+.l735_0:
     movss %xmm0, -20(%rsp)
     flds -20(%rsp)
     faddp %st, %st(1)
@@ -37412,7 +37696,7 @@ nexttowardf:
     wait
     movss -24(%rsp), %xmm0
     retq
-.l718_1:
+.l735_1:
     movss %xmm0, -8(%rsp)
     flds -8(%rsp)
     fucompi %st(1), %st
@@ -37420,29 +37704,29 @@ nexttowardf:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l718_2
+    jne .l735_2
     fstps -16(%rsp)
     wait
     movss -16(%rsp), %xmm0
     retq
-.l718_2:
+.l735_2:
     movss %xmm0, -12(%rsp)
     flds -12(%rsp)
     fxch %st(1)
     fcompi %st(1), %st
     fstp %st(0)
     wait
-    ja .l718_3
-    movss .l718_4(%rip), %xmm1
+    ja .l735_3
+    movss .l735_4(%rip), %xmm1
     jmp nextafterf
-.l718_3:
-    movss .l718_5(%rip), %xmm1
+.l735_3:
+    movss .l735_5(%rip), %xmm1
     jmp nextafterf
     .section .rodata
-.l718_4:
+.l735_4:
     .long 0xff800000
     .balign 4
-.l718_5:
+.l735_5:
     .long 0x7f800000
     .balign 4
 
@@ -37457,7 +37741,7 @@ __lasm_whole:
     movl $32767, %eax
     andl 40(%rsp), %eax
     cmpl $16446, %eax
-    ja .l719_0
+    ja .l736_0
     movl $0, 96(%rsp)
     fildl 96(%rsp)
     fxch %st(1)
@@ -37467,19 +37751,19 @@ __lasm_whole:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l719_1
-.l719_0:
+    jne .l736_1
+.l736_0:
     fld %st(0)
     fstpt 32(%rsp)
     wait
     movl 40(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l719_2
+    jne .l736_2
     fadd %st, %st(0)
     wait
-    jmp .l719_2
-.l719_1:
+    jmp .l736_2
+.l736_1:
     movl %edi, %ebx
     fld %st(0)
     fstpt (%rsp)
@@ -37496,7 +37780,7 @@ __lasm_whole:
     fsub %st(2), %st
     wait
     testl %ebx, %ebx
-    je .l719_3
+    je .l736_3
     fstpt 60(%rsp)
     fxch %st(1)
     fstpt 48(%rsp)
@@ -37509,25 +37793,25 @@ __lasm_whole:
     seta %bpl
     callq __lasm_rounding
     testl %eax, %eax
-    je .l719_4
+    je .l736_4
     cmpl $3, %eax
-    jne .l719_5
+    jne .l736_5
     movl $-1, %eax
-    jmp .l719_4
-.l719_5:
+    jmp .l736_4
+.l736_5:
     cmpl $1, %eax
     sete %al
     xorb %al, %bpl
     movzbl %bpl, %eax
     negl %eax
     orl $1, %eax
-.l719_4:
+.l736_4:
     fldt 72(%rsp)
     fldt 48(%rsp)
     fldt 60(%rsp)
     wait
     cmpl $2, %ebx
-    jne .l719_6
+    jne .l736_6
     fldz
     fxch %st(1)
     fucomi %st(1), %st
@@ -37536,22 +37820,22 @@ __lasm_whole:
     setnp %cl
     sete %dl
     testb %cl, %dl
-    jne .l719_6
+    jne .l736_6
     movl $1, %ecx
     cvtsi2ss %ecx, %xmm0
-    addss .l719_7(%rip), %xmm0
+    addss .l736_7(%rip), %xmm0
     movss %xmm0, 32(%rsp)
     movss %xmm0, 100(%rsp)
     movss 32(%rsp), %xmm0
     mulss 100(%rsp), %xmm0
     movss %xmm0, 32(%rsp)
-.l719_6:
+.l736_6:
     testl %eax, %eax
     fxch %st(1)
     fxch %st(2)
     fxch %st(1)
-    je .l719_3
-    jle .l719_8
+    je .l736_3
+    jle .l736_8
     fldz
     fxch %st(1)
     fucompi %st(1), %st
@@ -37562,18 +37846,18 @@ __lasm_whole:
     orb %al, %cl
     fldz
     fldz
-    jne .l719_9
-.l719_10:
+    jne .l736_9
+.l736_10:
     fstp %st(1)
     wait
-    jmp .l719_8
-.l719_3:
-    flds .l719_11(%rip)
+    jmp .l736_8
+.l736_3:
+    flds .l736_11(%rip)
     fxch %st(1)
     fcomi %st(1), %st
     wait
-    jbe .l719_12
-.l719_9:
+    jbe .l736_12
+.l736_9:
     fstp %st(1)
     fstp %st(0)
     wait
@@ -37581,15 +37865,15 @@ __lasm_whole:
     fxch %st(1)
     fiaddl 84(%rsp)
     wait
-    jmp .l719_13
-.l719_12:
+    jmp .l736_13
+.l736_12:
     fucompi %st(1), %st
     fstp %st(0)
     wait
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l719_14
+    jne .l736_14
     fld %st(1)
     fstpt 32(%rsp)
     wait
@@ -37597,7 +37881,7 @@ __lasm_whole:
     movl 40(%rsp), %ecx
     andl %eax, %ecx
     cmpl $16446, %ecx
-    ja .l719_14
+    ja .l736_14
     movl $2, 88(%rsp)
     fld %st(1)
     fidivl 88(%rsp)
@@ -37606,24 +37890,24 @@ __lasm_whole:
     wait
     andl 40(%rsp), %eax
     cmpl $16446, %eax
-    jbe .l719_15
-.l719_8:
+    jbe .l736_15
+.l736_8:
     fstp %st(0)
     wait
-.l719_14:
+.l736_14:
     fxch %st(1)
-.l719_13:
+.l736_13:
     fxch %st(1)
     fstpt 16(%rsp)
     fstpt (%rsp)
     wait
     callq copysignl
-.l719_2:
+.l736_2:
     addq $104, %rsp
     popq %rbx
     popq %rbp
     retq
-.l719_15:
+.l736_15:
     fstp %st(1)
     fld %st(0)
     fstpt (%rsp)
@@ -37647,13 +37931,13 @@ __lasm_whole:
     fxch %st(2)
     fxch %st(3)
     fxch %st(2)
-    jne .l719_10
-    jmp .l719_9
+    jne .l736_10
+    jmp .l736_9
     .section .rodata
     .balign 4
-.l719_7:
+.l736_7:
     .long 0x35800000
-.l719_11:
+.l736_11:
     .long 0x3f000000
     .balign 4
 
@@ -37678,14 +37962,14 @@ fmal:
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l721_0
+    je .l738_0
     fld %st(1)
     fstpt 48(%rsp)
     wait
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    je .l721_0
+    je .l738_0
     movl $0, 44(%rsp)
     fildl 44(%rsp)
     fxch %st(1)
@@ -37695,7 +37979,7 @@ fmal:
     setnp %al
     sete %cl
     testb %al, %cl
-    jne .l721_0
+    jne .l738_0
     movl $0, 40(%rsp)
     fildl 40(%rsp)
     fxch %st(2)
@@ -37705,12 +37989,12 @@ fmal:
     setp %al
     setne %cl
     orb %al, %cl
-    jne .l721_1
-.l721_0:
+    jne .l738_1
+.l738_0:
     fmulp %st, %st(1)
     faddp %st, %st(1)
     wait
-.l721_2:
+.l738_2:
     addq $296, %rsp
     popq %rbx
     popq %r12
@@ -37719,20 +38003,20 @@ fmal:
     popq %r15
     popq %rbp
     retq
-.l721_1:
+.l738_1:
     fld %st(2)
     fstpt 48(%rsp)
     wait
     movl 56(%rsp), %eax
     notl %eax
     testl $32767, %eax
-    jne .l721_3
+    jne .l738_3
     fstp %st(1)
     fstp %st(0)
     fadd %st, %st(0)
     wait
-    jmp .l721_2
-.l721_3:
+    jmp .l738_2
+.l738_3:
     fld %st(0)
     fstpt 172(%rsp)
     fstpt (%rsp)
@@ -37755,24 +38039,24 @@ fmal:
     callq __lasm_real_of
     xorl %eax, %eax
     xorl %ecx, %ecx
-.l721_4:
+.l738_4:
     movl %eax, 240(%rsp,%rcx,4)
     movl %eax, 48(%rsp,%rcx,4)
     incq %rcx
     cmpq $12, %rcx
-    jne .l721_4
+    jne .l738_4
     leaq 48(%rsp), %rax
     xorl %ecx, %ecx
     fldt 108(%rsp)
     fldt 96(%rsp)
     fldt 172(%rsp)
     wait
-.l721_5:
+.l738_5:
     leaq 1(%rcx), %rdx
     movl 156(%rsp,%rcx,4), %esi
     movl $4, %edi
     xorl %r8d, %r8d
-.l721_6:
+.l738_6:
     movl 208(%rsp,%rdi,4), %r9d
     imulq %rsi, %r9
     movl (%rax,%rdi,4), %r10d
@@ -37783,19 +38067,19 @@ fmal:
     shrq $32, %r8
     incq %rdi
     cmpq $8, %rdi
-    jne .l721_6
+    jne .l738_6
     movl %r8d, 80(%rsp,%rcx,4)
     addq $4, %rax
     movq %rdx, %rcx
     cmpq $4, %rdx
-    jne .l721_5
+    jne .l738_5
     movl $3, %eax
-.l721_7:
+.l738_7:
     movl 184(%rsp,%rax,4), %ecx
     movl %ecx, 260(%rsp,%rax,4)
     incq %rax
     cmpq $7, %rax
-    jne .l721_7
+    jne .l738_7
     movl 216(%rsp), %edx
     addl 148(%rsp), %edx
     movl 188(%rsp), %ecx
@@ -37831,7 +38115,7 @@ fmal:
     movq %rcx, 120(%rsp)
     cmovsq %rax, %r15
     movb $1, %r13b
-.l721_8:
+.l738_8:
     testb $1, %r13b
     movq 128(%rsp), %r14
     cmovneq 136(%rsp), %r14
@@ -37842,52 +38126,52 @@ fmal:
     shrl $5, %esi
     movl $0, %edi
     cmpl $32, %ecx
-    jb .l721_9
+    jb .l738_9
     cmpl $12, %esi
     movl $12, %eax
     cmovbl %esi, %eax
     xorl %r8d, %r8d
     xorl %edi, %edi
-.l721_10:
+.l738_10:
     orl (%r14,%r8,4), %edi
     incq %r8
     cmpq %r8, %rax
-    jne .l721_10
-.l721_9:
+    jne .l738_10
+.l738_9:
     movl %ecx, %eax
     andl $31, %eax
     movl %esi, %r8d
     cmpl $383, %ecx
-    ja .l721_11
+    ja .l738_11
     testl %eax, %eax
-    je .l721_11
+    je .l738_11
     movl (%r14,%r8,4), %esi
     movl %eax, %ecx
     negb %cl
     shll %cl, %esi
     orl %esi, %edi
-.l721_11:
+.l738_11:
     testb $1, %r13b
     movq %r15, %rcx
     cmovneq 120(%rsp), %rcx
     leaq (%rcx,%r8,4), %rsi
     leaq (%r14,%r8,4), %r9
     xorl %ebp, %ebp
-.l721_12:
+.l738_12:
     leaq (%r8,%rbp), %rcx
     xorl %r10d, %r10d
     cmpq $11, %rcx
-    ja .l721_13
+    ja .l738_13
     leaq (%r8,%rbp), %rcx
     addq $-11, %rcx
     movl (%r9,%rbp,4), %r12d
     testq %rcx, %rcx
-    je .l721_14
+    je .l738_14
     movl (%rsi,%rbp,4), %r10d
-    jmp .l721_14
-.l721_13:
+    jmp .l738_14
+.l738_13:
     xorl %r12d, %r12d
-.l721_14:
+.l738_14:
     movl %r12d, %ebx
     movl %eax, %ecx
     shrdl %cl, %r10d, %ebx
@@ -37896,14 +38180,14 @@ fmal:
     movl %ebx, (%r14,%rbp,4)
     incq %rbp
     cmpq $12, %rbp
-    jne .l721_12
+    jne .l738_12
     xorl %eax, %eax
     testl %edi, %edi
     setne %al
     orl %eax, (%r14)
     testb $1, %r13b
     movl $0, %r13d
-    jne .l721_8
+    jne .l738_8
     movl 36(%rsp), %r9d
     xorl 20(%rsp), %r9d
     xorl %ecx, %ecx
@@ -37915,7 +38199,7 @@ fmal:
     movl %ecx, %eax
     negl %eax
     xorl %esi, %esi
-.l721_15:
+.l738_15:
     movl 48(%rsp,%rsi,4), %r8d
     addq %rcx, %r8
     movl 240(%rsp,%rsi,4), %edi
@@ -37926,14 +38210,14 @@ fmal:
     shrq $32, %rcx
     incq %rsi
     cmpq $12, %rsi
-    jne .l721_15
+    jne .l738_15
     cmpl %r10d, %r9d
-    je .l721_16
+    je .l738_16
     shrq $32, %rdi
-    jne .l721_16
+    jne .l738_16
     movl $1, %ecx
     xorl %eax, %eax
-.l721_17:
+.l738_17:
     movl 48(%rsp,%rax,4), %esi
     notl %esi
     addq %rcx, %rsi
@@ -37942,22 +38226,22 @@ fmal:
     incq %rax
     movq %rsi, %rcx
     cmpq $12, %rax
-    jne .l721_17
+    jne .l738_17
     xorl $1, %r9d
-.l721_16:
+.l738_16:
     incl %edx
     xorl %eax, %eax
-.l721_18:
+.l738_18:
     cmpl $0, 92(%rsp,%rax,4)
-    jne .l721_19
+    jne .l738_19
     decq %rax
     addl $-32, %edx
     cmpq $-12, %rax
-    jne .l721_18
-    jmp .l721_0
-.l721_19:
+    jne .l738_18
+    jmp .l738_0
+.l738_19:
     cmpl $-12, %eax
-    je .l721_0
+    je .l738_0
     fstp %st(1)
     fstp %st(1)
     fstp %st(0)
@@ -37966,32 +38250,32 @@ fmal:
     negq %rsi
     leaq 7(%rax), %rcx
     movl $2, %edi
-.l721_20:
+.l738_20:
     xorl %r8d, %r8d
     cmpq $-7, %rax
-    jl .l721_21
+    jl .l738_21
     movl 76(%rsp,%rax,4), %r8d
-.l721_21:
+.l738_21:
     movl %r8d, 144(%rsp,%rdi,4)
     incq %rax
     incq %rdi
     cmpq $7, %rdi
-    jne .l721_20
+    jne .l738_20
     xorl %ebp, %ebp
     cmpl $6, %esi
-    jg .l721_22
+    jg .l738_22
     movl %ecx, %eax
     xorl %ecx, %ecx
     xorl %esi, %esi
-.l721_23:
+.l738_23:
     orl 48(%rsp,%rcx,4), %esi
     incq %rcx
     cmpq %rcx, %rax
-    jne .l721_23
+    jne .l738_23
     xorl %ebp, %ebp
     testl %esi, %esi
     setne %bpl
-.l721_22:
+.l738_22:
     leaq 144(%rsp), %rbx
     movl %edx, 4(%rbx)
     movl %r9d, (%rbx)
@@ -38001,7 +38285,7 @@ fmal:
     movq %rbx, %rdi
     xorl %esi, %esi
     callq __lasm_real_round
-    jmp .l721_2
+    jmp .l738_2
 
 __lasm_real_constants:
     .long 0, 1, 34324134, 2322058356, 688016904, 2161908945, 3301335691, 560513588
@@ -38139,9 +38423,9 @@ __muldc3:
     movapd %xmm6, %xmm5
     addsd %xmm7, %xmm5
     ucomisd %xmm4, %xmm4
-    jnp .l725_0
+    jnp .l742_0
     ucomisd %xmm5, %xmm5
-    jnp .l725_0
+    jnp .l742_0
     movapd %xmm0, %xmm10
     subsd %xmm0, %xmm10
     xorpd %xmm11, %xmm11
@@ -38151,22 +38435,22 @@ __muldc3:
     andpd %xmm12, %xmm10
     movd %xmm10, %ecx
     testb $1, %cl
-    je .l725_1
+    je .l742_1
     movapd %xmm1, %xmm11
     subsd %xmm1, %xmm11
-    jmp .l725_2
-.l725_1:
+    jmp .l742_2
+.l742_1:
     ucomisd %xmm1, %xmm1
     movb $1, %al
-    jp .l725_3
+    jp .l742_3
     movapd %xmm1, %xmm11
     subsd %xmm1, %xmm11
     ucomisd %xmm11, %xmm11
-    jnp .l725_3
-.l725_2:
+    jnp .l742_3
+.l742_2:
     andb $1, %cl
     movzbl %cl, %eax
-    movapd .l725_4(%rip), %xmm10
+    movapd .l742_4(%rip), %xmm10
     movapd %xmm10, %xmm12
     andnpd %xmm0, %xmm12
     xorps %xmm0, %xmm0
@@ -38184,7 +38468,7 @@ __muldc3:
     andpd %xmm10, %xmm11
     andnpd %xmm1, %xmm10
     orpd %xmm11, %xmm10
-    movapd .l725_5(%rip), %xmm1
+    movapd .l742_5(%rip), %xmm1
     movapd %xmm2, %xmm11
     cmpunordsd %xmm2, %xmm11
     movapd %xmm11, %xmm12
@@ -38203,28 +38487,28 @@ __muldc3:
     movapd %xmm2, %xmm3
     movapd %xmm11, %xmm2
     movapd %xmm10, %xmm1
-.l725_3:
+.l742_3:
     ucomisd %xmm2, %xmm2
     movapd %xmm2, %xmm11
     subsd %xmm2, %xmm11
-    jp .l725_6
+    jp .l742_6
     ucomisd %xmm11, %xmm11
-    jnp .l725_6
+    jnp .l742_6
     movapd %xmm3, %xmm10
     subsd %xmm3, %xmm10
-    jmp .l725_7
-.l725_6:
+    jmp .l742_7
+.l742_6:
     ucomisd %xmm3, %xmm3
-    jp .l725_8
+    jp .l742_8
     movapd %xmm3, %xmm10
     subsd %xmm3, %xmm10
     ucomisd %xmm10, %xmm10
-    jnp .l725_8
-.l725_7:
+    jnp .l742_8
+.l742_7:
     cmpunordsd %xmm11, %xmm11
-    movsd .l725_9(%rip), %xmm4
+    movsd .l742_9(%rip), %xmm4
     andpd %xmm4, %xmm11
-    movapd .l725_4(%rip), %xmm5
+    movapd .l742_4(%rip), %xmm5
     movapd %xmm5, %xmm6
     andnpd %xmm2, %xmm6
     cmpordsd %xmm2, %xmm2
@@ -38239,7 +38523,7 @@ __muldc3:
     andnpd %xmm10, %xmm3
     andpd %xmm5, %xmm3
     orpd %xmm4, %xmm3
-    movapd .l725_5(%rip), %xmm4
+    movapd .l742_5(%rip), %xmm4
     movapd %xmm0, %xmm5
     cmpunordsd %xmm0, %xmm5
     movapd %xmm5, %xmm6
@@ -38256,51 +38540,51 @@ __muldc3:
     orpd %xmm6, %xmm0
     movapd %xmm0, %xmm1
     movapd %xmm5, %xmm0
-.l725_10:
+.l742_10:
     movapd %xmm2, %xmm4
     mulsd %xmm0, %xmm4
     movapd %xmm3, %xmm5
     mulsd %xmm1, %xmm5
     subsd %xmm5, %xmm4
-    movsd .l725_11(%rip), %xmm5
+    movsd .l742_11(%rip), %xmm5
     mulsd %xmm5, %xmm4
     mulsd %xmm0, %xmm3
     mulsd %xmm1, %xmm2
     addsd %xmm3, %xmm2
     mulsd %xmm5, %xmm2
     movapd %xmm2, %xmm5
-.l725_0:
+.l742_0:
     movapd %xmm4, %xmm0
     movapd %xmm5, %xmm1
     retq
-.l725_8:
+.l742_8:
     testb %al, %al
-    je .l725_10
+    je .l742_10
     ucomisd %xmm9, %xmm9
-    jp .l725_12
+    jp .l742_12
     subsd %xmm9, %xmm9
     ucomisd %xmm9, %xmm9
-    jp .l725_13
-.l725_12:
+    jp .l742_13
+.l742_12:
     ucomisd %xmm8, %xmm8
-    jp .l725_14
+    jp .l742_14
     subsd %xmm8, %xmm8
     ucomisd %xmm8, %xmm8
-    jp .l725_13
-.l725_14:
+    jp .l742_13
+.l742_14:
     ucomisd %xmm7, %xmm7
-    jp .l725_15
+    jp .l742_15
     subsd %xmm7, %xmm7
     ucomisd %xmm7, %xmm7
-    jp .l725_13
-.l725_15:
+    jp .l742_13
+.l742_15:
     ucomisd %xmm6, %xmm6
-    jp .l725_0
+    jp .l742_0
     subsd %xmm6, %xmm6
     ucomisd %xmm6, %xmm6
-    jnp .l725_0
-.l725_13:
-    movapd .l725_5(%rip), %xmm5
+    jnp .l742_0
+.l742_13:
+    movapd .l742_5(%rip), %xmm5
     movapd %xmm0, %xmm4
     cmpunordsd %xmm0, %xmm4
     movapd %xmm4, %xmm6
@@ -38333,17 +38617,17 @@ __muldc3:
     movapd %xmm1, %xmm2
     movapd %xmm0, %xmm1
     movapd %xmm4, %xmm0
-    jmp .l725_10
+    jmp .l742_10
     .section .rodata
     .balign 16
-.l725_4:
+.l742_4:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
-.l725_5:
+.l742_5:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 8
-.l725_9:
+.l742_9:
     .quad 0x3ff0000000000000
-.l725_11:
+.l742_11:
     .quad 0x7ff0000000000000
     .balign 4
 
@@ -38352,7 +38636,7 @@ __divdc3:
     pushq %rbx
     subq $152, %rsp
     movapd %xmm0, %xmm4
-    movapd .l726_0(%rip), %xmm7
+    movapd .l743_0(%rip), %xmm7
     movapd %xmm2, %xmm0
     xorpd %xmm7, %xmm0
     maxsd %xmm2, %xmm0
@@ -38376,13 +38660,13 @@ __divdc3:
     movapd %xmm3, 112(%rsp)
     movapd %xmm2, 64(%rsp)
     movapd %xmm1, 96(%rsp)
-    je .l726_1
+    je .l743_1
     movapd %xmm0, %xmm4
     subsd %xmm0, %xmm4
     ucomisd %xmm4, %xmm4
     movapd %xmm3, %xmm6
     movapd %xmm2, %xmm5
-    jp .l726_1
+    jp .l743_1
     leaq 12(%rsp), %rbx
     movq %rbx, %rdi
     movapd %xmm7, 80(%rsp)
@@ -38406,14 +38690,14 @@ __divdc3:
     movapd 112(%rsp), %xmm3
     movapd 96(%rsp), %xmm1
     movapd %xmm0, %xmm6
-.l726_1:
+.l743_1:
     maxsd %xmm7, %xmm8
     ucomisd %xmm9, %xmm8
-    je .l726_2
+    je .l743_2
     movapd %xmm8, %xmm0
     subsd %xmm8, %xmm0
     ucomisd %xmm0, %xmm0
-    jp .l726_2
+    jp .l743_2
     leaq 8(%rsp), %rbx
     movapd %xmm8, %xmm0
     movq %rbx, %rdi
@@ -38435,7 +38719,7 @@ __divdc3:
     movapd 64(%rsp), %xmm2
     movapd 112(%rsp), %xmm3
     movapd %xmm0, %xmm1
-.l726_2:
+.l743_2:
     movapd %xmm5, %xmm0
     mulsd %xmm5, %xmm0
     movapd %xmm6, %xmm4
@@ -38444,20 +38728,20 @@ __divdc3:
     xorpd %xmm0, %xmm0
     movsd %xmm4, 80(%rsp)
     ucomisd %xmm0, %xmm4
-    jne .l726_3
-    jnp .l726_4
-.l726_3:
+    jne .l743_3
+    jnp .l743_4
+.l743_3:
     movapd 16(%rsp), %xmm0
     subsd %xmm0, %xmm0
     ucomisd %xmm0, %xmm0
     movapd %xmm1, %xmm4
     subsd %xmm1, %xmm4
-    jp .l726_5
+    jp .l743_5
     ucomisd %xmm4, %xmm4
-    jnp .l726_4
-.l726_5:
+    jnp .l743_4
+.l743_5:
     ucomisd %xmm4, %xmm4
-    movapd .l726_0(%rip), %xmm5
+    movapd .l743_0(%rip), %xmm5
     movapd 16(%rsp), %xmm4
     andpd %xmm4, %xmm5
     cmpunordsd %xmm0, %xmm0
@@ -38465,12 +38749,12 @@ __divdc3:
     andnpd %xmm5, %xmm0
     orpd %xmm0, %xmm4
     movapd %xmm4, 16(%rsp)
-    jp .l726_6
-    andpd .l726_0(%rip), %xmm1
-.l726_6:
+    jp .l743_6
+    andpd .l743_0(%rip), %xmm1
+.l743_6:
     movapd %xmm3, %xmm6
     movapd %xmm2, %xmm5
-.l726_4:
+.l743_4:
     movapd %xmm5, 48(%rsp)
     movapd %xmm1, 96(%rsp)
     movapd %xmm6, 32(%rsp)
@@ -38496,60 +38780,60 @@ __divdc3:
     movapd 128(%rsp), %xmm8
     movapd %xmm0, %xmm1
     ucomisd %xmm8, %xmm8
-    jnp .l726_7
+    jnp .l743_7
     ucomisd %xmm1, %xmm1
-    jnp .l726_7
+    jnp .l743_7
     xorpd %xmm0, %xmm0
     movsd 80(%rsp), %xmm2
     ucomisd %xmm0, %xmm2
     movapd 96(%rsp), %xmm4
-    jne .l726_8
-    jp .l726_8
+    jne .l743_8
+    jp .l743_8
     ucomisd %xmm4, %xmm4
-    jnp .l726_9
+    jnp .l743_9
     movapd 16(%rsp), %xmm0
     ucomisd %xmm0, %xmm0
-    jnp .l726_9
-.l726_8:
+    jnp .l743_9
+.l743_8:
     movapd 16(%rsp), %xmm0
     ucomisd %xmm0, %xmm0
     subsd %xmm0, %xmm0
     movapd 48(%rsp), %xmm6
-    jp .l726_10
+    jp .l743_10
     ucomisd %xmm0, %xmm0
-    jnp .l726_10
+    jnp .l743_10
     movapd %xmm6, %xmm2
     subsd %xmm6, %xmm2
     ucomisd %xmm2, %xmm2
     movapd 64(%rsp), %xmm5
     movapd 32(%rsp), %xmm7
-    jnp .l726_11
-    jmp .l726_12
-.l726_10:
+    jnp .l743_11
+    jmp .l743_12
+.l743_10:
     movapd %xmm6, %xmm2
     subsd %xmm6, %xmm2
     ucomisd %xmm4, %xmm2
     movapd 64(%rsp), %xmm5
     movapd 32(%rsp), %xmm7
-    jp .l726_12
+    jp .l743_12
     movapd %xmm4, %xmm3
     subsd %xmm4, %xmm3
     ucomisd %xmm3, %xmm3
-    jnp .l726_12
-.l726_11:
+    jnp .l743_12
+.l743_11:
     movapd %xmm7, %xmm2
     subsd %xmm7, %xmm2
     ucomisd %xmm2, %xmm2
-    jp .l726_13
+    jp .l743_13
     cmpunordsd %xmm0, %xmm0
-    movsd .l726_14(%rip), %xmm1
+    movsd .l743_14(%rip), %xmm1
     andpd %xmm1, %xmm0
     movapd 16(%rsp), %xmm3
     movapd %xmm3, %xmm2
     cmpordsd %xmm3, %xmm2
     andpd %xmm0, %xmm2
-    movapd .l726_15(%rip), %xmm0
-    andpd .l726_0(%rip), %xmm3
+    movapd .l743_15(%rip), %xmm0
+    andpd .l743_0(%rip), %xmm3
     andpd %xmm0, %xmm2
     orpd %xmm2, %xmm3
     movapd %xmm4, %xmm2
@@ -38568,53 +38852,53 @@ __divdc3:
     movapd 112(%rsp), %xmm1
     mulsd %xmm1, %xmm8
     addsd %xmm0, %xmm8
-    movsd .l726_16(%rip), %xmm0
+    movsd .l743_16(%rip), %xmm0
     mulsd %xmm0, %xmm8
     mulsd %xmm5, %xmm4
     mulsd %xmm1, %xmm3
     subsd %xmm3, %xmm4
     mulsd %xmm0, %xmm4
     movapd %xmm4, %xmm1
-    jmp .l726_7
-.l726_9:
+    jmp .l743_7
+.l743_9:
     movapd 48(%rsp), %xmm1
-    andpd .l726_0(%rip), %xmm1
-    orpd .l726_17(%rip), %xmm1
+    andpd .l743_0(%rip), %xmm1
+    orpd .l743_17(%rip), %xmm1
     movapd 16(%rsp), %xmm8
     mulsd %xmm1, %xmm8
     mulsd %xmm4, %xmm1
-    jmp .l726_7
-.l726_13:
+    jmp .l743_7
+.l743_13:
     movapd %xmm6, %xmm2
     subsd %xmm6, %xmm2
-.l726_12:
+.l743_12:
     ucomisd %xmm6, %xmm6
-    jp .l726_18
+    jp .l743_18
     ucomisd %xmm2, %xmm2
-    jnp .l726_18
+    jnp .l743_18
     ucomisd %xmm0, %xmm0
-    jnp .l726_19
-    jmp .l726_7
-.l726_18:
+    jnp .l743_19
+    jmp .l743_7
+.l743_18:
     movapd %xmm7, %xmm3
     subsd %xmm7, %xmm3
     ucomisd %xmm3, %xmm3
-    jnp .l726_7
+    jnp .l743_7
     ucomisd %xmm7, %xmm0
-    jp .l726_7
-.l726_19:
+    jp .l743_7
+.l743_19:
     movapd %xmm4, %xmm0
     subsd %xmm4, %xmm0
     ucomisd %xmm0, %xmm0
-    jp .l726_7
+    jp .l743_7
     cmpunordsd %xmm2, %xmm2
-    movsd .l726_14(%rip), %xmm0
+    movsd .l743_14(%rip), %xmm0
     andpd %xmm0, %xmm2
     movapd %xmm6, %xmm1
     cmpordsd %xmm6, %xmm1
     andpd %xmm2, %xmm1
-    movapd .l726_15(%rip), %xmm2
-    andpd .l726_0(%rip), %xmm6
+    movapd .l743_15(%rip), %xmm2
+    andpd .l743_0(%rip), %xmm6
     andpd %xmm2, %xmm1
     orpd %xmm1, %xmm6
     movapd %xmm7, %xmm1
@@ -38640,7 +38924,7 @@ __divdc3:
     subsd %xmm7, %xmm6
     mulsd %xmm0, %xmm6
     movapd %xmm6, %xmm1
-.l726_7:
+.l743_7:
     movapd %xmm8, %xmm0
     addq $152, %rsp
     popq %rbx
@@ -38648,16 +38932,16 @@ __divdc3:
     retq
     .section .rodata
     .balign 16
-.l726_0:
+.l743_0:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 8
-.l726_14:
+.l743_14:
     .quad 0x3ff0000000000000
-.l726_15:
+.l743_15:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
-.l726_16:
+.l743_16:
     .quad 0x7ff0000000000000
-.l726_17:
+.l743_17:
     .quad 0x7ff0000000000000, 0x7ff0000000000000
     .balign 4
 
@@ -38675,9 +38959,9 @@ __mulsc3:
     movaps %xmm6, %xmm5
     addss %xmm7, %xmm5
     ucomiss %xmm4, %xmm4
-    jnp .l727_0
+    jnp .l744_0
     ucomiss %xmm5, %xmm5
-    jnp .l727_0
+    jnp .l744_0
     movaps %xmm0, %xmm10
     subss %xmm0, %xmm10
     xorps %xmm11, %xmm11
@@ -38687,24 +38971,24 @@ __mulsc3:
     andps %xmm12, %xmm10
     movd %xmm10, %ecx
     testb $1, %cl
-    je .l727_1
+    je .l744_1
     movaps %xmm1, %xmm12
     subss %xmm1, %xmm12
-    jmp .l727_2
-.l727_1:
+    jmp .l744_2
+.l744_1:
     ucomiss %xmm1, %xmm1
     movb $1, %al
-    jp .l727_3
+    jp .l744_3
     movaps %xmm1, %xmm12
     subss %xmm1, %xmm12
     ucomiss %xmm12, %xmm12
-    jnp .l727_3
-.l727_2:
+    jnp .l744_3
+.l744_2:
     andb $1, %cl
     movzbl %cl, %eax
     xorps %xmm10, %xmm10
     cvtsi2ss %eax, %xmm10
-    movaps .l727_4(%rip), %xmm11
+    movaps .l744_4(%rip), %xmm11
     movaps %xmm11, %xmm13
     andnps %xmm0, %xmm13
     andps %xmm11, %xmm10
@@ -38720,7 +39004,7 @@ __mulsc3:
     andps %xmm11, %xmm0
     andnps %xmm1, %xmm11
     orps %xmm0, %xmm11
-    movaps .l727_5(%rip), %xmm0
+    movaps .l744_5(%rip), %xmm0
     movaps %xmm2, %xmm1
     cmpunordss %xmm2, %xmm1
     movaps %xmm1, %xmm12
@@ -38740,28 +39024,28 @@ __mulsc3:
     movaps %xmm1, %xmm2
     movaps %xmm11, %xmm1
     movaps %xmm10, %xmm0
-.l727_3:
+.l744_3:
     ucomiss %xmm2, %xmm2
     movaps %xmm2, %xmm11
     subss %xmm2, %xmm11
-    jp .l727_6
+    jp .l744_6
     ucomiss %xmm11, %xmm11
-    jnp .l727_6
+    jnp .l744_6
     movaps %xmm3, %xmm10
     subss %xmm3, %xmm10
-    jmp .l727_7
-.l727_6:
+    jmp .l744_7
+.l744_6:
     ucomiss %xmm3, %xmm3
-    jp .l727_8
+    jp .l744_8
     movaps %xmm3, %xmm10
     subss %xmm3, %xmm10
     ucomiss %xmm10, %xmm10
-    jnp .l727_8
-.l727_7:
+    jnp .l744_8
+.l744_7:
     cmpunordss %xmm11, %xmm11
-    movss .l727_9(%rip), %xmm4
+    movss .l744_9(%rip), %xmm4
     andps %xmm4, %xmm11
-    movaps .l727_4(%rip), %xmm5
+    movaps .l744_4(%rip), %xmm5
     movaps %xmm5, %xmm6
     andnps %xmm2, %xmm6
     cmpordss %xmm2, %xmm2
@@ -38776,7 +39060,7 @@ __mulsc3:
     andnps %xmm10, %xmm3
     andps %xmm5, %xmm3
     orps %xmm4, %xmm3
-    movaps .l727_5(%rip), %xmm4
+    movaps .l744_5(%rip), %xmm4
     movaps %xmm0, %xmm5
     cmpunordss %xmm0, %xmm5
     movaps %xmm5, %xmm6
@@ -38793,51 +39077,51 @@ __mulsc3:
     orps %xmm6, %xmm0
     movaps %xmm0, %xmm1
     movaps %xmm5, %xmm0
-.l727_10:
+.l744_10:
     movaps %xmm2, %xmm4
     mulss %xmm0, %xmm4
     movaps %xmm3, %xmm5
     mulss %xmm1, %xmm5
     subss %xmm5, %xmm4
-    movss .l727_11(%rip), %xmm5
+    movss .l744_11(%rip), %xmm5
     mulss %xmm5, %xmm4
     mulss %xmm0, %xmm3
     mulss %xmm1, %xmm2
     addss %xmm3, %xmm2
     mulss %xmm5, %xmm2
     movaps %xmm2, %xmm5
-.l727_0:
+.l744_0:
     insertps $16, %xmm5, %xmm4
     movaps %xmm4, %xmm0
     retq
-.l727_8:
+.l744_8:
     testb %al, %al
-    je .l727_10
+    je .l744_10
     ucomiss %xmm9, %xmm9
-    jp .l727_12
+    jp .l744_12
     subss %xmm9, %xmm9
     ucomiss %xmm9, %xmm9
-    jp .l727_13
-.l727_12:
+    jp .l744_13
+.l744_12:
     ucomiss %xmm8, %xmm8
-    jp .l727_14
+    jp .l744_14
     subss %xmm8, %xmm8
     ucomiss %xmm8, %xmm8
-    jp .l727_13
-.l727_14:
+    jp .l744_13
+.l744_14:
     ucomiss %xmm7, %xmm7
-    jp .l727_15
+    jp .l744_15
     subss %xmm7, %xmm7
     ucomiss %xmm7, %xmm7
-    jp .l727_13
-.l727_15:
+    jp .l744_13
+.l744_15:
     ucomiss %xmm6, %xmm6
-    jp .l727_0
+    jp .l744_0
     subss %xmm6, %xmm6
     ucomiss %xmm6, %xmm6
-    jnp .l727_0
-.l727_13:
-    movaps .l727_5(%rip), %xmm5
+    jnp .l744_0
+.l744_13:
+    movaps .l744_5(%rip), %xmm5
     movaps %xmm0, %xmm4
     cmpunordss %xmm0, %xmm4
     movaps %xmm4, %xmm6
@@ -38870,17 +39154,17 @@ __mulsc3:
     movaps %xmm1, %xmm2
     movaps %xmm0, %xmm1
     movaps %xmm4, %xmm0
-    jmp .l727_10
+    jmp .l744_10
     .section .rodata
     .balign 16
-.l727_4:
+.l744_4:
     .long 0x7fffffff, 0x7fffffff, 0x7fffffff, 0x7fffffff
-.l727_5:
+.l744_5:
     .long 0x80000000, 0x80000000, 0x80000000, 0x80000000
     .balign 4
-.l727_9:
+.l744_9:
     .long 0x3f800000
-.l727_11:
+.l744_11:
     .long 0x7f800000
     .balign 4
 
@@ -38892,16 +39176,16 @@ __lasm_divsc3:
     addss %xmm4, %xmm6
     xorps %xmm4, %xmm4
     ucomiss %xmm4, %xmm6
-    jne .l728_0
-    jnp .l728_1
-.l728_0:
+    jne .l745_0
+    jnp .l745_1
+.l745_0:
     movaps %xmm0, %xmm4
     subss %xmm0, %xmm4
     movaps %xmm1, %xmm5
     subss %xmm1, %xmm5
     ucomiss %xmm5, %xmm4
-    jp .l728_2
-.l728_1:
+    jp .l745_2
+.l745_1:
     movaps %xmm0, %xmm5
     mulss %xmm2, %xmm5
     movaps %xmm1, %xmm4
@@ -38915,51 +39199,51 @@ __lasm_divsc3:
     subss %xmm7, %xmm5
     divss %xmm6, %xmm5
     ucomiss %xmm4, %xmm4
-    jnp .l728_3
+    jnp .l745_3
     ucomiss %xmm5, %xmm5
-    jnp .l728_3
+    jnp .l745_3
     xorps %xmm7, %xmm7
     ucomiss %xmm7, %xmm6
-    jne .l728_4
-    jp .l728_4
+    jne .l745_4
+    jp .l745_4
     ucomiss %xmm1, %xmm1
-    jnp .l728_5
+    jnp .l745_5
     ucomiss %xmm0, %xmm0
-    jnp .l728_5
-.l728_4:
+    jnp .l745_5
+.l745_4:
     ucomiss %xmm0, %xmm0
     movaps %xmm0, %xmm6
     subss %xmm0, %xmm6
-    jp .l728_6
+    jp .l745_6
     ucomiss %xmm6, %xmm6
-    jnp .l728_6
+    jnp .l745_6
     movaps %xmm2, %xmm7
     subss %xmm2, %xmm7
     ucomiss %xmm7, %xmm7
-    jnp .l728_7
-    jmp .l728_8
-.l728_6:
+    jnp .l745_7
+    jmp .l745_8
+.l745_6:
     movaps %xmm2, %xmm7
     subss %xmm2, %xmm7
     ucomiss %xmm1, %xmm7
-    jp .l728_8
+    jp .l745_8
     movaps %xmm1, %xmm8
     subss %xmm1, %xmm8
     ucomiss %xmm8, %xmm8
-    jnp .l728_8
-.l728_7:
+    jnp .l745_8
+.l745_7:
     movaps %xmm3, %xmm7
     subss %xmm3, %xmm7
     ucomiss %xmm7, %xmm7
-    jp .l728_9
+    jp .l745_9
     cmpunordss %xmm6, %xmm6
-    movss .l728_10(%rip), %xmm4
+    movss .l745_10(%rip), %xmm4
     andps %xmm4, %xmm6
     movaps %xmm0, %xmm5
     cmpordss %xmm0, %xmm5
     andps %xmm6, %xmm5
-    movaps .l728_11(%rip), %xmm6
-    andps .l728_12(%rip), %xmm0
+    movaps .l745_11(%rip), %xmm6
+    andps .l745_12(%rip), %xmm0
     andps %xmm6, %xmm5
     orps %xmm5, %xmm0
     movaps %xmm1, %xmm5
@@ -38977,63 +39261,63 @@ __lasm_divsc3:
     movaps %xmm1, %xmm4
     mulss %xmm3, %xmm4
     addss %xmm5, %xmm4
-    movss .l728_13(%rip), %xmm5
+    movss .l745_13(%rip), %xmm5
     mulss %xmm5, %xmm4
     mulss %xmm2, %xmm1
     mulss %xmm3, %xmm0
     subss %xmm0, %xmm1
     mulss %xmm5, %xmm1
     movaps %xmm1, %xmm5
-    jmp .l728_3
-.l728_5:
-    andps .l728_12(%rip), %xmm2
-    orps .l728_14(%rip), %xmm2
+    jmp .l745_3
+.l745_5:
+    andps .l745_12(%rip), %xmm2
+    orps .l745_14(%rip), %xmm2
     mulss %xmm2, %xmm0
     mulss %xmm1, %xmm2
     movaps %xmm0, %xmm4
-    jmp .l728_15
-.l728_2:
+    jmp .l745_15
+.l745_2:
     ucomiss %xmm5, %xmm5
-    movaps .l728_12(%rip), %xmm5
+    movaps .l745_12(%rip), %xmm5
     andps %xmm0, %xmm5
     cmpunordss %xmm4, %xmm4
     andps %xmm4, %xmm0
     andnps %xmm5, %xmm4
     orps %xmm4, %xmm0
-    jp .l728_1
-    andps .l728_12(%rip), %xmm1
-    jmp .l728_1
-.l728_9:
+    jp .l745_1
+    andps .l745_12(%rip), %xmm1
+    jmp .l745_1
+.l745_9:
     movaps %xmm2, %xmm7
     subss %xmm2, %xmm7
-.l728_8:
+.l745_8:
     ucomiss %xmm2, %xmm2
-    jp .l728_16
+    jp .l745_16
     ucomiss %xmm7, %xmm7
-    jnp .l728_16
+    jnp .l745_16
     ucomiss %xmm6, %xmm6
-    jnp .l728_17
-    jmp .l728_3
-.l728_16:
+    jnp .l745_17
+    jmp .l745_3
+.l745_16:
     movaps %xmm3, %xmm8
     subss %xmm3, %xmm8
     ucomiss %xmm8, %xmm8
-    jnp .l728_3
+    jnp .l745_3
     ucomiss %xmm3, %xmm6
-    jp .l728_3
-.l728_17:
+    jp .l745_3
+.l745_17:
     movaps %xmm1, %xmm6
     subss %xmm1, %xmm6
     ucomiss %xmm6, %xmm6
-    jp .l728_3
+    jp .l745_3
     cmpunordss %xmm7, %xmm7
-    movss .l728_10(%rip), %xmm4
+    movss .l745_10(%rip), %xmm4
     andps %xmm4, %xmm7
     movaps %xmm2, %xmm5
     cmpordss %xmm2, %xmm5
     andps %xmm7, %xmm5
-    movaps .l728_11(%rip), %xmm6
-    andps .l728_12(%rip), %xmm2
+    movaps .l745_11(%rip), %xmm6
+    andps .l745_12(%rip), %xmm2
     andps %xmm6, %xmm5
     orps %xmm5, %xmm2
     movaps %xmm3, %xmm5
@@ -39057,24 +39341,24 @@ __lasm_divsc3:
     mulss %xmm0, %xmm3
     subss %xmm3, %xmm2
     mulss %xmm5, %xmm2
-.l728_15:
+.l745_15:
     movaps %xmm2, %xmm5
-.l728_3:
+.l745_3:
     insertps $16, %xmm5, %xmm4
     movaps %xmm4, %xmm0
     retq
     .section .rodata
     .balign 4
-.l728_10:
+.l745_10:
     .long 0x3f800000
-.l728_11:
+.l745_11:
     .long 0x7fffffff, 0x7fffffff, 0x7fffffff, 0x7fffffff
     .balign 16
-.l728_12:
+.l745_12:
     .long 0x80000000, 0x80000000, 0x80000000, 0x80000000
-.l728_13:
+.l745_13:
     .long 0x7f800000
-.l728_14:
+.l745_14:
     .long 0x7f800000, 0x7f800000, 0x7f800000, 0x7f800000
     .balign 4
 
@@ -39108,11 +39392,11 @@ cimag:
     retq
 
 conj:
-    xorps .l734_0(%rip), %xmm1
+    xorps .l751_0(%rip), %xmm1
     retq
     .section .rodata
     .balign 16
-.l734_0:
+.l751_0:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
@@ -39196,17 +39480,17 @@ roundl:
     fldcw -44(%rsp)
     fld %st(1)
     fsub %st(1), %st
-    flds .l743_0(%rip)
+    flds .l760_0(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
-    jae .l743_1
-    flds .l743_2(%rip)
+    jae .l760_1
+    flds .l760_2(%rip)
     fucompi %st(1), %st
     fstp %st(0)
     fldz
-    jb .l743_3
-.l743_1:
+    jb .l760_3
+.l760_1:
     fstp %st(0)
     fld %st(1)
     fstpt -24(%rsp)
@@ -39219,7 +39503,7 @@ roundl:
     fstp %st(1)
     faddp %st, %st(1)
     fldz
-.l743_3:
+.l760_3:
     fstp %st(0)
     fxch %st(1)
     fstpt -40(%rsp)
@@ -39233,9 +39517,9 @@ roundl:
     retq
     .section .rodata
     .balign 4
-.l743_0:
+.l760_0:
     .long 0x3f000000
-.l743_2:
+.l760_2:
     .long 0xbf000000
     .balign 4
 
@@ -39301,11 +39585,11 @@ fmaxl:
 fmodl:
     fldt 24(%rsp)
     fldt 8(%rsp)
-.l750_0:
+.l767_0:
     fprem
     fnstsw %ax
     btl $10, %eax
-    jb .l750_0
+    jb .l767_0
     fstp %st(1)
     retq
 
@@ -39386,10 +39670,10 @@ __mulxc3:
     fadd %st, %st(1)
     fld %st(1)
     fstpt -108(%rsp)
-    jnp .l758_0
+    jnp .l775_0
     fxch %st(1)
     fucompi %st(0), %st
-    jnp .l758_1
+    jnp .l775_1
     fstpt 104(%rsp)
     fxch %st(1)
     fucomi %st(0), %st
@@ -39401,38 +39685,38 @@ __mulxc3:
     setp %cl
     andb %al, %cl
     cmpb $1, %cl
-    jne .l758_2
+    jne .l775_2
     fld %st(1)
     fsub %st(2), %st
-    jmp .l758_3
-.l758_1:
+    jmp .l775_3
+.l775_1:
     fstp %st(5)
     fstp %st(3)
     fstp %st(1)
     fstp %st(0)
-    jmp .l758_4
-.l758_0:
+    jmp .l775_4
+.l775_0:
     fstp %st(6)
     fstp %st(4)
     fstp %st(2)
     fstp %st(0)
     fstp %st(1)
-.l758_4:
+.l775_4:
     fstp %st(1)
-    jmp .l758_5
-.l758_2:
+    jmp .l775_5
+.l775_2:
     fxch %st(1)
     fucomi %st(0), %st
     fld %st(0)
     fsub %st(1), %st
     movb $1, %al
-    jp .l758_6
+    jp .l775_6
     fucomi %st(0), %st
     fxch %st(1)
     fxch %st(2)
     fxch %st(1)
-    jnp .l758_7
-.l758_3:
+    jnp .l775_7
+.l775_3:
     movzbl %cl, %eax
     movw %ax, -122(%rsp)
     filds -122(%rsp)
@@ -39489,20 +39773,20 @@ __mulxc3:
     fcmovu %st(4), %st
     fstp %st(4)
     xorl %eax, %eax
-.l758_8:
+.l775_8:
     fxch %st(2)
     fucomi %st(0), %st
     fld %st(0)
     fsub %st(1), %st
-    jp .l758_9
+    jp .l775_9
     fucomi %st(0), %st
-    jnp .l758_9
+    jnp .l775_9
     fstp %st(2)
     fld %st(3)
     fsub %st(4), %st
     fldz
-    jmp .l758_10
-.l758_9:
+    jmp .l775_10
+.l775_9:
     fxch %st(4)
     fucomi %st(0), %st
     fld %st(0)
@@ -39510,12 +39794,12 @@ __mulxc3:
     fxch %st(1)
     fxch %st(5)
     fxch %st(3)
-    jp .l758_11
+    jp .l775_11
     fxch %st(1)
     fucomi %st(0), %st
     fxch %st(1)
-    jnp .l758_11
-.l758_10:
+    jnp .l775_11
+.l775_10:
     fstp %st(0)
     fxch %st(2)
     fucompi %st(0), %st
@@ -39580,13 +39864,13 @@ __mulxc3:
     fucomi %st(0), %st
     fcmovu %st(4), %st
     fstp %st(4)
-.l758_12:
+.l775_12:
     fld %st(1)
     fmul %st(3), %st
     fld %st(1)
     fmul %st(5), %st
     fsubrp %st, %st(1)
-    flds .l758_13(%rip)
+    flds .l775_13(%rip)
     fmul %st, %st(1)
     fxch %st(2)
     fmulp %st, %st(4)
@@ -39598,13 +39882,13 @@ __mulxc3:
     fmulp %st, %st(2)
     fxch %st(1)
     fstpt -108(%rsp)
-.l758_5:
+.l775_5:
     fldz
     fldz
     fldz
     fldz
     fldz
-.l758_14:
+.l775_14:
     fstp %st(4)
     fstp %st(2)
     fstp %st(0)
@@ -39614,11 +39898,11 @@ __mulxc3:
     fxch %st(1)
     addq $152, %rsp
     retq
-.l758_11:
+.l775_11:
     fstp %st(1)
     fstp %st(2)
     testb %al, %al
-    je .l758_15
+    je .l775_15
     fldt 140(%rsp)
     fucomi %st(0), %st
     fsub %st, %st(0)
@@ -39628,47 +39912,47 @@ __mulxc3:
     fxch %st(4)
     fxch %st(2)
     fxch %st(3)
-    jp .l758_16
+    jp .l775_16
     fxch %st(1)
     fucompi %st(0), %st
     fldz
     fxch %st(1)
-    jp .l758_17
-.l758_16:
+    jp .l775_17
+.l775_16:
     fstp %st(1)
     fldt 128(%rsp)
     fucomi %st(0), %st
     fsub %st, %st(0)
     fxch %st(1)
-    jp .l758_18
+    jp .l775_18
     fxch %st(1)
     fucompi %st(0), %st
     fldz
     fxch %st(1)
-    jp .l758_17
-.l758_18:
+    jp .l775_17
+.l775_18:
     fstp %st(1)
     fldt 116(%rsp)
     fucomi %st(0), %st
     fsub %st, %st(0)
     fxch %st(1)
-    jp .l758_19
+    jp .l775_19
     fxch %st(1)
     fucompi %st(0), %st
     fldz
     fxch %st(1)
-    jp .l758_17
-.l758_19:
+    jp .l775_17
+.l775_19:
     fstp %st(1)
     fldt 104(%rsp)
     fucomi %st(0), %st
     fsub %st, %st(0)
-    jp .l758_20
+    jp .l775_20
     fucompi %st(0), %st
     fldz
     fxch %st(1)
-    jnp .l758_14
-.l758_17:
+    jnp .l775_14
+.l775_17:
     fstp %st(5)
     fstp %st(0)
     fld %st(3)
@@ -39713,30 +39997,30 @@ __mulxc3:
     fstp %st(3)
     fxch %st(3)
     fxch %st(2)
-    jmp .l758_12
-.l758_7:
+    jmp .l775_12
+.l775_7:
     fstp %st(0)
     fxch %st(1)
-    jmp .l758_8
-.l758_15:
+    jmp .l775_8
+.l775_15:
     fstp %st(1)
     fldt -120(%rsp)
     fxch %st(2)
     fxch %st(3)
-    jmp .l758_12
-.l758_6:
+    jmp .l775_12
+.l775_6:
     fstp %st(0)
-    jmp .l758_8
-.l758_20:
+    jmp .l775_8
+.l775_20:
     fstp %st(4)
     fstp %st(2)
     fstp %st(0)
     fstp %st(1)
     fstp %st(0)
-    jmp .l758_5
+    jmp .l775_5
     .section .rodata
     .balign 4
-.l758_13:
+.l775_13:
     .long 0x7f800000
     .balign 4
 
@@ -39790,7 +40074,7 @@ __divxc3:
     fsub %st(1), %st
     fld %st(2)
     fld %st(5)
-    je .l759_0
+    je .l776_0
     fstp %st(0)
     fstp %st(0)
     fucompi %st(0), %st
@@ -39799,7 +40083,7 @@ __divxc3:
     fldz
     fxch %st(2)
     fxch %st(1)
-    jp .l759_0
+    jp .l776_0
     fstp %st(2)
     fstp %st(1)
     fstp %st(0)
@@ -39825,7 +40109,7 @@ __divxc3:
     fxch %st(1)
     fxch %st(2)
     fxch %st(1)
-.l759_0:
+.l776_0:
     fstp %st(3)
     fstp %st(1)
     fxch %st(2)
@@ -39843,10 +40127,10 @@ __divxc3:
     fstp %st(2)
     fld %st(1)
     fsub %st(2), %st
-    je .l759_1
+    je .l776_1
     fucompi %st(0), %st
     fldt -56(%rsp)
-    jp .l759_2
+    jp .l776_2
     fxch %st(2)
     fstpt 80(%rsp)
     movzwl 88(%rsp), %eax
@@ -39862,17 +40146,17 @@ __divxc3:
     fscale
     fstp %st(1)
     fstpt -128(%rsp)
-    jmp .l759_3
-.l759_2:
+    jmp .l776_3
+.l776_2:
     fstp %st(2)
-.l759_3:
+.l776_3:
     fxch %st(1)
-    jmp .l759_4
-.l759_1:
+    jmp .l776_4
+.l776_1:
     fstp %st(0)
     fstp %st(1)
     fldt -56(%rsp)
-.l759_4:
+.l776_4:
     fld %st(2)
     fmul %st(3), %st
     fld %st(2)
@@ -39881,20 +40165,20 @@ __divxc3:
     fldz
     fxch %st(1)
     fucomi %st(1), %st
-    jne .l759_5
-    jnp .l759_6
-.l759_5:
+    jne .l776_5
+    jnp .l776_6
+.l776_5:
     fldt -116(%rsp)
     fsub %st, %st(0)
     fucomi %st(0), %st
     fldt -128(%rsp)
     fsub %st, %st(0)
-    jp .l759_7
+    jp .l776_7
     fucomi %st(0), %st
-    jp .l759_7
+    jp .l776_7
     fstp %st(0)
     fstp %st(0)
-.l759_6:
+.l776_6:
     fstp %st(2)
     fstp %st(0)
     fldt -116(%rsp)
@@ -39904,8 +40188,8 @@ __divxc3:
     fxch %st(1)
     fxch %st(3)
     fxch %st(2)
-    jmp .l759_8
-.l759_7:
+    jmp .l776_8
+.l776_7:
     fstp %st(6)
     fstp %st(4)
     fldt -116(%rsp)
@@ -39923,7 +40207,7 @@ __divxc3:
     fstp %st(4)
     fxch %st(4)
     fucompi %st(0), %st
-    jp .l759_9
+    jp .l776_9
     fldt -128(%rsp)
     fstpt 48(%rsp)
     testb $-128, 57(%rsp)
@@ -39932,7 +40216,7 @@ __divxc3:
     fstp %st(1)
     fldt -80(%rsp)
     fxch %st(1)
-.l759_8:
+.l776_8:
     fld %st(1)
     fmul %st(4), %st
     fld %st(3)
@@ -39970,45 +40254,45 @@ __divxc3:
     fstp %st(1)
     fxch %st(3)
     fucompi %st(0), %st
-    jnp .l759_10
+    jnp .l776_10
     fxch %st(2)
     fucomi %st(0), %st
-    jnp .l759_11
+    jnp .l776_11
     fldz
     fxch %st(3)
     fucompi %st(3), %st
     fstp %st(2)
     fldt -68(%rsp)
-    jne .l759_12
-    jp .l759_12
+    jne .l776_12
+    jp .l776_12
     fldt -128(%rsp)
     fucompi %st(0), %st
-    jnp .l759_13
+    jnp .l776_13
     fucomi %st(0), %st
-    jnp .l759_13
-.l759_12:
+    jnp .l776_13
+.l776_12:
     fxch %st(1)
     fstpt -116(%rsp)
     fucomi %st(0), %st
     fld %st(0)
     fsub %st(1), %st
     fldt -44(%rsp)
-    jp .l759_14
+    jp .l776_14
     fxch %st(1)
     fucomi %st(0), %st
     fxch %st(1)
-    jnp .l759_14
+    jnp .l776_14
     fld %st(0)
     fsub %st(1), %st
     fucomi %st(0), %st
     fldt -92(%rsp)
     fldt -128(%rsp)
-    jnp .l759_15
-    jmp .l759_16
-.l759_11:
+    jnp .l776_15
+    jmp .l776_16
+.l776_11:
     fstp %st(2)
-    jmp .l759_17
-.l759_14:
+    jmp .l776_17
+.l776_14:
     fldt -128(%rsp)
     fld %st(0)
     fsub %st(1), %st
@@ -40017,22 +40301,22 @@ __divxc3:
     fsub %st(2), %st
     fucomi %st(1), %st
     fldt -92(%rsp)
-    jp .l759_18
+    jp .l776_18
     fxch %st(1)
     fstpt 112(%rsp)
     fldt 124(%rsp)
     fucompi %st(0), %st
     fldt 112(%rsp)
     fxch %st(2)
-    jnp .l759_16
-.l759_15:
+    jnp .l776_16
+.l776_15:
     fstp %st(2)
     fstp %st(1)
     fld %st(0)
     fxch %st(1)
     fsub %st, %st(0)
     fucompi %st(0), %st
-    jp .l759_19
+    jp .l776_19
     fstp %st(4)
     fstp %st(0)
     fstp %st(2)
@@ -40089,46 +40373,46 @@ __divxc3:
     fxch %st(3)
     fmulp %st, %st(2)
     fsubp %st, %st(1)
-    flds .l759_20(%rip)
+    flds .l776_20(%rip)
     fmul %st, %st(2)
-    jmp .l759_21
-.l759_13:
+    jmp .l776_21
+.l776_13:
     fstp %st(2)
     fstp %st(0)
     fldt -44(%rsp)
     fstpt 32(%rsp)
     testb $-128, 41(%rsp)
-    flds .l759_22(%rip)
-    flds .l759_20(%rip)
+    flds .l776_22(%rip)
+    flds .l776_20(%rip)
     fcmovne %st(1), %st
     fstp %st(1)
     fmul %st, %st(1)
     fldt -128(%rsp)
-    jmp .l759_21
-.l759_18:
+    jmp .l776_21
+.l776_18:
     fxch %st(1)
     fxch %st(2)
-.l759_16:
+.l776_16:
     fxch %st(3)
     fucomi %st(0), %st
-    jp .l759_23
+    jp .l776_23
     fxch %st(2)
     fucomi %st(0), %st
     fxch %st(2)
-    jnp .l759_23
+    jnp .l776_23
     fstp %st(1)
     fxch %st(3)
     fucompi %st(0), %st
     fldt -116(%rsp)
-    jp .l759_24
-.l759_25:
+    jp .l776_24
+.l776_25:
     fxch %st(2)
     fsub %st, %st(0)
     fucompi %st(0), %st
     fxch %st(1)
     fxch %st(3)
     fxch %st(1)
-    jp .l759_26
+    jp .l776_26
     fstp %st(4)
     fstp %st(2)
     fxch %st(2)
@@ -40184,7 +40468,7 @@ __divxc3:
     fld %st(2)
     fxch %st(2)
     fmulp %st, %st(3)
-.l759_21:
+.l776_21:
     fmulp %st, %st(1)
     fldz
     fldz
@@ -40192,14 +40476,14 @@ __divxc3:
     fxch %st(3)
     fxch %st(4)
     fxch %st(3)
-    jmp .l759_26
-.l759_23:
+    jmp .l776_26
+.l776_23:
     fstp %st(3)
     fld %st(0)
     fxch %st(1)
     fsub %st, %st(0)
     fucompi %st(0), %st
-    jnp .l759_27
+    jnp .l776_27
     fxch %st(3)
     fucompi %st(3), %st
     fstp %st(2)
@@ -40209,49 +40493,49 @@ __divxc3:
     fxch %st(3)
     fxch %st(1)
     fxch %st(2)
-    jnp .l759_25
-.l759_24:
+    jnp .l776_25
+.l776_24:
     fstp %st(2)
     fstp %st(2)
     fstp %st(2)
-.l759_10:
+.l776_10:
     fstp %st(0)
-.l759_17:
+.l776_17:
     fldz
     fldz
     fldz
-.l759_26:
+.l776_26:
     fstp %st(2)
     fstp %st(0)
     fstp %st(0)
     addq $136, %rsp
     retq
-.l759_27:
+.l776_27:
     fstp %st(3)
     fstp %st(1)
     fstp %st(2)
     fstp %st(1)
     fstp %st(0)
     fldt -116(%rsp)
-    jmp .l759_17
-.l759_9:
+    jmp .l776_17
+.l776_9:
     fstp %st(0)
     fldt -80(%rsp)
     fldt -128(%rsp)
-    jmp .l759_8
-.l759_19:
+    jmp .l776_8
+.l776_19:
     fld %st(1)
     fsub %st(2), %st
     fldt -128(%rsp)
     fxch %st(1)
     fxch %st(2)
     fxch %st(1)
-    jmp .l759_16
+    jmp .l776_16
     .section .rodata
-.l759_20:
+.l776_20:
     .long 0x7f800000
     .balign 4
-.l759_22:
+.l776_22:
     .long 0xff800000
     .balign 4
 
@@ -40265,14 +40549,14 @@ __powixf2:
     fld %st(1)
     fcmove %st(1), %st
     cmpl $2, %eax
-    jae .l760_0
+    jae .l777_0
     fstp %st(2)
     fldz
-    jmp .l760_1
-.l760_0:
+    jmp .l777_1
+.l777_0:
     movl %eax, %ecx
     fxch %st(2)
-.l760_2:
+.l777_2:
     shrl %ecx
     fmul %st, %st(0)
     testb $2, %al
@@ -40281,8 +40565,8 @@ __powixf2:
     fmulp %st, %st(3)
     cmpl $3, %eax
     movl %ecx, %eax
-    ja .l760_2
-.l760_1:
+    ja .l777_2
+.l777_1:
     fstp %st(0)
     testl %edi, %edi
     sets %al
@@ -40301,28 +40585,28 @@ __udivmodti4:
     cmpq %rdx, %rdi
     movq %rsi, %rcx
     sbbq %r11, %rcx
-    jae .l761_0
+    jae .l778_0
     testq %r8, %r8
-    je .l761_1
+    je .l778_1
     movq %rdi, (%r8)
     movq %rax, 8(%r8)
-.l761_1:
+.l778_1:
     xorl %r10d, %r10d
-.l761_2:
+.l778_2:
     xorl %esi, %esi
-.l761_3:
+.l778_3:
     movq %r10, %rax
     movq %rsi, %rdx
     popq %rbx
     popq %r14
     retq
-.l761_0:
+.l778_0:
     movq %rdx, %r9
     testq %r11, %r11
-    je .l761_4
+    je .l778_4
     bsrq %r11, %rbx
     xorq $63, %rbx
-    je .l761_5
+    je .l778_5
     movl %ebx, %ecx
     shldq %cl, %r9, %r11
     shlq %cl, %r9
@@ -40350,7 +40634,7 @@ __udivmodti4:
     sbbq %rdx, %r14
     sbbq $0, %r10
     testq %r8, %r8
-    je .l761_3
+    je .l778_3
     xorl %esi, %esi
     subq %rax, %rdi
     sbbq %rdx, %rcx
@@ -40366,12 +40650,12 @@ __udivmodti4:
     cmovneq %rsi, %r11
     movq %r11, 8(%r8)
     movq %r9, (%r8)
-    jmp .l761_3
-.l761_4:
+    jmp .l778_3
+.l778_4:
     testq %r9, %r9
-    je .l761_6
+    je .l778_6
     testq %rax, %rax
-    je .l761_7
+    je .l778_7
     bsrq %r9, %r11
     xorq $63, %r11
     movl %r11d, %ecx
@@ -40394,33 +40678,33 @@ __udivmodti4:
     divq %r9
     movq %rax, %r10
     testq %r8, %r8
-    je .l761_3
+    je .l778_3
     movl %r11d, %ecx
     shrq %cl, %rdx
     movq %rdx, (%r8)
     movq $0, 8(%r8)
-    jmp .l761_3
-.l761_5:
+    jmp .l778_3
+.l778_5:
     movl $1, %r10d
     testq %r8, %r8
-    je .l761_2
+    je .l778_2
     subq %r9, %rdi
     sbbq %r11, %rax
     movq %rdi, (%r8)
     movq %rax, 8(%r8)
-    jmp .l761_2
-.l761_7:
+    jmp .l778_2
+.l778_7:
     xorl %esi, %esi
     movq %rdi, %rax
     xorl %edx, %edx
     divq %r9
     movq %rax, %r10
     testq %r8, %r8
-    je .l761_3
+    je .l778_3
     movq %rdx, (%r8)
     movq $0, 8(%r8)
-    jmp .l761_2
-.l761_6:
+    jmp .l778_2
+.l778_6:
     ud2
 
 __udivti3:
@@ -40553,7 +40837,7 @@ __multi3:
 
 __floatuntidf:
     testq %rsi, %rsi
-    je .l768_0
+    je .l785_0
     bsrq %rsi, %rcx
     xorq $63, %rcx
     shldq %cl, %rdi, %rsi
@@ -40567,23 +40851,23 @@ __floatuntidf:
     setne %dl
     orq %rsi, %rdx
     movq %rdx, %xmm0
-    punpckldq .l768_1(%rip), %xmm0
-    subpd .l768_2(%rip), %xmm0
+    punpckldq .l785_1(%rip), %xmm0
+    subpd .l785_2(%rip), %xmm0
     haddpd %xmm0, %xmm0
     movl $64, %edi
     subl %ecx, %edi
     jmp scalbn
-.l768_0:
+.l785_0:
     movq %rdi, %xmm0
-    punpckldq .l768_1(%rip), %xmm0
-    subpd .l768_2(%rip), %xmm0
+    punpckldq .l785_1(%rip), %xmm0
+    subpd .l785_2(%rip), %xmm0
     haddpd %xmm0, %xmm0
     retq
     .section .rodata
     .balign 16
-.l768_1:
+.l785_1:
     .long 1127219200, 1160773632, 0, 0
-.l768_2:
+.l785_2:
     .quad 0x4330000000000000, 0x4530000000000000
     .balign 4
 
@@ -40596,18 +40880,18 @@ __floattidf:
     sbbq %rsi, %rax
     movq %rax, %rsi
     callq __floatuntidf
-    xorps .l769_0(%rip), %xmm0
+    xorps .l786_0(%rip), %xmm0
     popq %rax
     retq
     .section .rodata
     .balign 16
-.l769_0:
+.l786_0:
     .quad 0x8000000000000000, 0x8000000000000000
     .balign 4
 
 __floatuntisf:
     testq %rsi, %rsi
-    je .l770_0
+    je .l787_0
     pushq %rax
     bsrq %rsi, %rcx
     xorq $63, %rcx
@@ -40621,31 +40905,31 @@ __floatuntisf:
     testq %rdx, %rdx
     setne %al
     orq %rsi, %rax
-    js .l770_1
+    js .l787_1
     cvtsi2ss %rax, %xmm0
-    jmp .l770_2
-.l770_0:
+    jmp .l787_2
+.l787_0:
     testq %rdi, %rdi
-    js .l770_3
+    js .l787_3
     cvtsi2ss %rdi, %xmm0
     retq
-.l770_1:
+.l787_1:
     shrq %rsi
     andl $1, %eax
     orq %rsi, %rax
     cvtsi2ss %rax, %xmm0
     addss %xmm0, %xmm0
-.l770_2:
+.l787_2:
     movss %xmm0, 4(%rsp)
     movl $64, %edi
     subl %ecx, %edi
-    movsd .l770_4(%rip), %xmm0
+    movsd .l787_4(%rip), %xmm0
     callq scalbn
     cvtsd2ss %xmm0, %xmm0
     mulss 4(%rsp), %xmm0
     addq $8, %rsp
     retq
-.l770_3:
+.l787_3:
     movq %rdi, %rax
     shrq %rax
     andl $1, %edi
@@ -40655,7 +40939,7 @@ __floatuntisf:
     retq
     .section .rodata
     .balign 8
-.l770_4:
+.l787_4:
     .quad 0x3ff0000000000000
     .balign 4
 
@@ -40668,29 +40952,29 @@ __floattisf:
     sbbq %rsi, %rax
     movq %rax, %rsi
     callq __floatuntisf
-    xorps .l771_0(%rip), %xmm0
+    xorps .l788_0(%rip), %xmm0
     popq %rax
     retq
     .section .rodata
     .balign 16
-.l771_0:
+.l788_0:
     .long 0x80000000, 0x80000000, 0x80000000, 0x80000000
     .balign 4
 
 __fixunsdfti:
-    ucomisd .l772_0(%rip), %xmm0
-    jae .l772_1
+    ucomisd .l789_0(%rip), %xmm0
+    jae .l789_1
     xorl %eax, %eax
     xorl %edx, %edx
     retq
-.l772_1:
+.l789_1:
     movq $-1, %rax
-    ucomisd .l772_2(%rip), %xmm0
+    ucomisd .l789_2(%rip), %xmm0
     movq $-1, %rdx
-    jae .l772_3
-    movsd .l772_4(%rip), %xmm1
+    jae .l789_3
+    movsd .l789_4(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l772_5(%rip), %xmm2
+    movsd .l789_5(%rip), %xmm2
     cvttsd2si %xmm1, %rax
     subsd %xmm2, %xmm1
     cvttsd2si %xmm1, %rcx
@@ -40699,10 +40983,10 @@ __fixunsdfti:
     andq %rcx, %rdx
     orq %rax, %rdx
     movq %rdx, %xmm1
-    punpckldq .l772_6(%rip), %xmm1
-    subpd .l772_7(%rip), %xmm1
+    punpckldq .l789_6(%rip), %xmm1
+    subpd .l789_7(%rip), %xmm1
     haddpd %xmm1, %xmm1
-    mulsd .l772_8(%rip), %xmm1
+    mulsd .l789_8(%rip), %xmm1
     addsd %xmm0, %xmm1
     cvttsd2si %xmm1, %rcx
     movq %rcx, %rsi
@@ -40711,38 +40995,38 @@ __fixunsdfti:
     cvttsd2si %xmm1, %rax
     andq %rsi, %rax
     orq %rcx, %rax
-.l772_3:
+.l789_3:
     retq
     .section .rodata
     .balign 8
-.l772_0:
+.l789_0:
     .quad 0x3ff0000000000000
-.l772_2:
+.l789_2:
     .quad 0x47f0000000000000
-.l772_4:
+.l789_4:
     .quad 0x3bf0000000000000
-.l772_5:
+.l789_5:
     .quad 0x43e0000000000000
     .balign 16
-.l772_6:
+.l789_6:
     .long 1127219200, 1160773632, 0, 0
-.l772_7:
+.l789_7:
     .quad 0x4330000000000000, 0x4530000000000000
-.l772_8:
+.l789_8:
     .quad 0xc3f0000000000000
     .balign 4
 
 __fixdfti:
-    movapd .l773_0(%rip), %xmm1
+    movapd .l790_0(%rip), %xmm1
     andpd %xmm0, %xmm1
-    ucomisd .l773_1(%rip), %xmm1
-    jae .l773_2
-    ucomisd .l773_3(%rip), %xmm1
-    jae .l773_4
+    ucomisd .l790_1(%rip), %xmm1
+    jae .l790_2
+    ucomisd .l790_3(%rip), %xmm1
+    jae .l790_4
     xorl %esi, %esi
     xorl %ecx, %ecx
-    jmp .l773_5
-.l773_2:
+    jmp .l790_5
+.l790_2:
     xorpd %xmm1, %xmm1
     xorl %eax, %eax
     ucomisd %xmm1, %xmm0
@@ -40751,14 +41035,14 @@ __fixdfti:
     movabsq $-9223372036854775808, %rdx
     sbbq $0, %rdx
     retq
-.l773_4:
+.l790_4:
     movq $-1, %rsi
-    ucomisd .l773_6(%rip), %xmm1
+    ucomisd .l790_6(%rip), %xmm1
     movq $-1, %rcx
-    jae .l773_5
-    movsd .l773_7(%rip), %xmm2
+    jae .l790_5
+    movsd .l790_7(%rip), %xmm2
     mulsd %xmm1, %xmm2
-    movsd .l773_8(%rip), %xmm3
+    movsd .l790_8(%rip), %xmm3
     cvttsd2si %xmm2, %rax
     subsd %xmm3, %xmm2
     cvttsd2si %xmm2, %rdx
@@ -40767,10 +41051,10 @@ __fixdfti:
     andq %rdx, %rcx
     orq %rax, %rcx
     movq %rcx, %xmm2
-    punpckldq .l773_9(%rip), %xmm2
-    subpd .l773_10(%rip), %xmm2
+    punpckldq .l790_9(%rip), %xmm2
+    subpd .l790_10(%rip), %xmm2
     haddpd %xmm2, %xmm2
-    mulsd .l773_11(%rip), %xmm2
+    mulsd .l790_11(%rip), %xmm2
     addsd %xmm1, %xmm2
     cvttsd2si %xmm2, %rax
     movq %rax, %rdx
@@ -40779,7 +41063,7 @@ __fixdfti:
     cvttsd2si %xmm2, %rsi
     andq %rdx, %rsi
     orq %rax, %rsi
-.l773_5:
+.l790_5:
     xorl %edx, %edx
     movq %rsi, %rax
     negq %rax
@@ -40791,42 +41075,42 @@ __fixdfti:
     retq
     .section .rodata
     .balign 16
-.l773_0:
+.l790_0:
     .quad 0x7fffffffffffffff, 0x7fffffffffffffff
     .balign 8
-.l773_1:
+.l790_1:
     .quad 0x47e0000000000000
-.l773_3:
+.l790_3:
     .quad 0x3ff0000000000000
-.l773_6:
+.l790_6:
     .quad 0x47f0000000000000
-.l773_7:
+.l790_7:
     .quad 0x3bf0000000000000
-.l773_8:
+.l790_8:
     .quad 0x43e0000000000000
-.l773_9:
+.l790_9:
     .long 1127219200, 1160773632, 0, 0
-.l773_10:
+.l790_10:
     .quad 0x4330000000000000, 0x4530000000000000
-.l773_11:
+.l790_11:
     .quad 0xc3f0000000000000
     .balign 4
 
 __fixunssfti:
-    ucomiss .l774_0(%rip), %xmm0
-    jae .l774_1
+    ucomiss .l791_0(%rip), %xmm0
+    jae .l791_1
     xorl %eax, %eax
     xorl %edx, %edx
     retq
-.l774_1:
+.l791_1:
     cvtss2sd %xmm0, %xmm0
     movq $-1, %rax
-    ucomisd .l774_2(%rip), %xmm0
+    ucomisd .l791_2(%rip), %xmm0
     movq $-1, %rdx
-    jae .l774_3
-    movsd .l774_4(%rip), %xmm1
+    jae .l791_3
+    movsd .l791_4(%rip), %xmm1
     mulsd %xmm0, %xmm1
-    movsd .l774_5(%rip), %xmm2
+    movsd .l791_5(%rip), %xmm2
     cvttsd2si %xmm1, %rax
     subsd %xmm2, %xmm1
     cvttsd2si %xmm1, %rcx
@@ -40835,10 +41119,10 @@ __fixunssfti:
     andq %rcx, %rdx
     orq %rax, %rdx
     movq %rdx, %xmm1
-    punpckldq .l774_6(%rip), %xmm1
-    subpd .l774_7(%rip), %xmm1
+    punpckldq .l791_6(%rip), %xmm1
+    subpd .l791_7(%rip), %xmm1
     haddpd %xmm1, %xmm1
-    mulsd .l774_8(%rip), %xmm1
+    mulsd .l791_8(%rip), %xmm1
     addsd %xmm0, %xmm1
     cvttsd2si %xmm1, %rcx
     movq %rcx, %rsi
@@ -40847,25 +41131,25 @@ __fixunssfti:
     cvttsd2si %xmm1, %rax
     andq %rsi, %rax
     orq %rcx, %rax
-.l774_3:
+.l791_3:
     retq
     .section .rodata
     .balign 4
-.l774_0:
+.l791_0:
     .long 0x3f800000
     .balign 8
-.l774_2:
+.l791_2:
     .quad 0x47f0000000000000
-.l774_4:
+.l791_4:
     .quad 0x3bf0000000000000
-.l774_5:
+.l791_5:
     .quad 0x43e0000000000000
     .balign 16
-.l774_6:
+.l791_6:
     .long 1127219200, 1160773632, 0, 0
-.l774_7:
+.l791_7:
     .quad 0x4330000000000000, 0x4530000000000000
-.l774_8:
+.l791_8:
     .quad 0xc3f0000000000000
     .balign 4
 
@@ -40879,22 +41163,22 @@ __fixunsxfti:
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
-    jae .l776_0
+    jae .l793_0
     fstp %st(0)
     xorl %eax, %eax
     xorl %edx, %edx
-    jmp .l776_1
-.l776_0:
+    jmp .l793_1
+.l793_0:
     movq $-1, %rax
-    fldl .l776_2(%rip)
+    fldl .l793_2(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
     movq $-1, %rdx
-    jae .l776_3
+    jae .l793_3
     fld %st(0)
-    fmuls .l776_4(%rip)
-    flds .l776_5(%rip)
+    fmuls .l793_4(%rip)
+    flds .l793_5(%rip)
     xorl %edx, %edx
     fxch %st(1)
     fucomi %st(1), %st
@@ -40911,8 +41195,8 @@ __fixunsxfti:
     movq %rdx, -16(%rsp)
     sets %al
     fildll -16(%rsp)
-    fadds .l776_6(,%rax,4)
-    fmuls .l776_7(%rip)
+    fadds .l793_6(,%rax,4)
+    fmuls .l793_7(%rip)
     faddp %st, %st(3)
     xorl %eax, %eax
     fxch %st(2)
@@ -40925,23 +41209,23 @@ __fixunsxfti:
     setae %al
     shlq $63, %rax
     xorq -8(%rsp), %rax
-.l776_1:
+.l793_1:
     fldz
-.l776_3:
+.l793_3:
     fstp %st(0)
     retq
     .section .rodata
     .balign 8
-.l776_2:
+.l793_2:
     .quad 0x47f0000000000000
     .balign 4
-.l776_4:
+.l793_4:
     .long 0x1f800000
-.l776_5:
+.l793_5:
     .long 0x5f000000
-.l776_6:
+.l793_6:
     .quad 6881500230622117888
-.l776_7:
+.l793_7:
     .long 0xdf800000
     .balign 4
 
@@ -40953,21 +41237,21 @@ __fixxfti:
     fld %st(1)
     fcmovnbe %st(1), %st
     fstp %st(1)
-    flds .l777_0(%rip)
+    flds .l794_0(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
-    jae .l777_1
+    jae .l794_1
     fld1
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
-    jae .l777_2
+    jae .l794_2
     fstp %st(0)
     xorl %esi, %esi
     xorl %ecx, %ecx
-    jmp .l777_3
-.l777_1:
+    jmp .l794_3
+.l794_1:
     fstp %st(0)
     fldz
     xorl %eax, %eax
@@ -40979,17 +41263,17 @@ __fixxfti:
     movabsq $-9223372036854775808, %rdx
     sbbq $0, %rdx
     retq
-.l777_2:
+.l794_2:
     movq $-1, %rsi
-    fldl .l777_4(%rip)
+    fldl .l794_4(%rip)
     fxch %st(1)
     fucomi %st(1), %st
     fstp %st(1)
     movq $-1, %rcx
-    jae .l777_5
+    jae .l794_5
     fld %st(0)
-    fmuls .l777_6(%rip)
-    flds .l777_7(%rip)
+    fmuls .l794_6(%rip)
+    flds .l794_7(%rip)
     xorl %ecx, %ecx
     fxch %st(1)
     fucomi %st(1), %st
@@ -41006,8 +41290,8 @@ __fixxfti:
     movq %rcx, -16(%rsp)
     sets %al
     fildll -16(%rsp)
-    fadds .l777_8(,%rax,4)
-    fmuls .l777_9(%rip)
+    fadds .l794_8(,%rax,4)
+    fmuls .l794_9(%rip)
     faddp %st, %st(3)
     xorl %esi, %esi
     fxch %st(2)
@@ -41020,9 +41304,9 @@ __fixxfti:
     setae %sil
     shlq $63, %rsi
     xorq -8(%rsp), %rsi
-.l777_3:
+.l794_3:
     fldz
-.l777_5:
+.l794_5:
     fstp %st(0)
     xorl %edx, %edx
     movq %rsi, %rax
@@ -41036,24 +41320,24 @@ __fixxfti:
     retq
     .section .rodata
     .balign 4
-.l777_0:
+.l794_0:
     .long 0x7f000000
     .balign 8
-.l777_4:
+.l794_4:
     .quad 0x47f0000000000000
-.l777_6:
+.l794_6:
     .long 0x1f800000
-.l777_7:
+.l794_7:
     .long 0x5f000000
-.l777_8:
+.l794_8:
     .quad 6881500230622117888
-.l777_9:
+.l794_9:
     .long 0xdf800000
     .balign 4
 
 __floatuntixf:
     testq %rsi, %rsi
-    je .l778_0
+    je .l795_0
     bsrq %rsi, %rcx
     xorq $63, %rcx
     shldq %cl, %rdi, %rsi
@@ -41064,18 +41348,18 @@ __floatuntixf:
     movabsq $-9223372036854775808, %rdx
     cmoveq %rdi, %rax
     cmpq %rdx, %rax
-    ja .l778_1
-    jne .l778_2
+    ja .l795_1
+    jne .l795_2
     movl %esi, %eax
     andl $1, %eax
-    je .l778_2
-.l778_1:
+    je .l795_2
+.l795_1:
     movq %rsi, -16(%rsp)
     xorl %eax, %eax
     testq %rsi, %rsi
     sets %al
     fildll -16(%rsp)
-    fadds .l778_3(,%rax,4)
+    fadds .l795_3(,%rax,4)
     fld1
     faddp %st, %st(1)
     movl $64, %eax
@@ -41084,34 +41368,34 @@ __floatuntixf:
     fildl -32(%rsp)
     fxch %st(1)
     fscale
-    jmp .l778_4
-.l778_0:
+    jmp .l795_4
+.l795_0:
     movq %rdi, -24(%rsp)
     xorl %eax, %eax
     testq %rdi, %rdi
     sets %al
     fildll -24(%rsp)
-    fadds .l778_3(,%rax,4)
+    fadds .l795_3(,%rax,4)
     retq
-.l778_2:
+.l795_2:
     movq %rsi, -8(%rsp)
     xorl %eax, %eax
     testq %rsi, %rsi
     sets %al
     fildll -8(%rsp)
-    fadds .l778_3(,%rax,4)
+    fadds .l795_3(,%rax,4)
     movl $64, %eax
     subl %ecx, %eax
     movl %eax, -28(%rsp)
     fildl -28(%rsp)
     fxch %st(1)
     fscale
-.l778_4:
+.l795_4:
     fstp %st(1)
     retq
     .section .rodata
     .balign 8
-.l778_3:
+.l795_3:
     .quad 6881500230622117888
     .balign 4
 
@@ -41131,68 +41415,68 @@ __floattixf:
 __clzsi2:
     xorl %eax, %eax
     movl $16, %edx
-.l780_0:
+.l797_0:
     movl %edx, %ecx
     negb %cl
     movl %edi, %esi
     shrl %cl, %esi
     movl %edx, %ecx
     testl %esi, %esi
-    je .l780_1
+    je .l797_1
     xorl %ecx, %ecx
-.l780_1:
+.l797_1:
     shll %cl, %edi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $2, %edx
     movl %ecx, %edx
-    jae .l780_0
+    jae .l797_0
     retq
 
 __clzdi2:
     movq %rdi, %rdx
     xorl %eax, %eax
     shrq $32, %rdx
-    je .l781_0
+    je .l798_0
     movl $16, %esi
-.l781_1:
+.l798_1:
     movl %esi, %ecx
     negb %cl
     movl %edx, %edi
     shrl %cl, %edi
     movl %esi, %ecx
     testl %edi, %edi
-    je .l781_2
+    je .l798_2
     xorl %ecx, %ecx
-.l781_2:
+.l798_2:
     shll %cl, %edx
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $2, %esi
     movl %ecx, %esi
-    jae .l781_1
+    jae .l798_1
     retq
-.l781_0:
+.l798_0:
     movl $16, %edx
-.l781_3:
+.l798_3:
     movl %edx, %ecx
     negb %cl
     movl %edi, %esi
     shrl %cl, %esi
     movl %edx, %ecx
     testl %esi, %esi
-    je .l781_4
+    je .l798_4
     xorl %ecx, %ecx
-.l781_4:
+.l798_4:
     shll %cl, %edi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l781_3
+    ja .l798_3
     addl $32, %eax
     retq
 
@@ -41202,180 +41486,180 @@ __ctzsi2:
     andl %edi, %eax
     xorl %edx, %edx
     movl $16, %esi
-.l782_0:
+.l799_0:
     movl %esi, %ecx
     negb %cl
     movl %eax, %edi
     shrl %cl, %edi
     movl %esi, %ecx
     testl %edi, %edi
-    je .l782_1
+    je .l799_1
     xorl %ecx, %ecx
-.l782_1:
+.l799_1:
     shll %cl, %eax
     addl %ecx, %edx
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l782_0
+    ja .l799_0
     movl $31, %eax
     subl %edx, %eax
     retq
 
 __ctzdi2:
     testl %edi, %edi
-    je .l783_0
+    je .l800_0
     movl %edi, %eax
     negl %eax
     andl %edi, %eax
     xorl %edx, %edx
     movl $16, %esi
-.l783_1:
+.l800_1:
     movl %esi, %ecx
     negb %cl
     movl %eax, %edi
     shrl %cl, %edi
     movl %esi, %ecx
     testl %edi, %edi
-    je .l783_2
+    je .l800_2
     xorl %ecx, %ecx
-.l783_2:
+.l800_2:
     shll %cl, %eax
     addl %ecx, %edx
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l783_1
+    ja .l800_1
     movl $31, %eax
-    jmp .l783_3
-.l783_0:
+    jmp .l800_3
+.l800_0:
     shrq $32, %rdi
     movl %edi, %eax
     negl %eax
     andl %edi, %eax
     xorl %edx, %edx
     movl $16, %esi
-.l783_4:
+.l800_4:
     movl %esi, %ecx
     negb %cl
     movl %eax, %edi
     shrl %cl, %edi
     movl %esi, %ecx
     testl %edi, %edi
-    je .l783_5
+    je .l800_5
     xorl %ecx, %ecx
-.l783_5:
+.l800_5:
     shll %cl, %eax
     addl %ecx, %edx
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l783_4
+    ja .l800_4
     movl $63, %eax
-.l783_3:
+.l800_3:
     subl %edx, %eax
     retq
 
 __ffsdi2:
     testq %rdi, %rdi
-    je .l784_0
+    je .l801_0
     pushq %rax
     callq __ctzdi2
     incl %eax
     addq $8, %rsp
     retq
-.l784_0:
+.l801_0:
     xorl %eax, %eax
     retq
 
 __ffssi2:
     testl %edi, %edi
-    je .l785_0
+    je .l802_0
     movl %edi, %eax
     negl %eax
     andl %edi, %eax
     xorl %edx, %edx
     movl $16, %esi
-.l785_1:
+.l802_1:
     movl %esi, %ecx
     negb %cl
     movl %eax, %edi
     shrl %cl, %edi
     movl %esi, %ecx
     testl %edi, %edi
-    je .l785_2
+    je .l802_2
     xorl %ecx, %ecx
-.l785_2:
+.l802_2:
     shll %cl, %eax
     addl %ecx, %edx
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l785_1
+    ja .l802_1
     movl $32, %eax
     subl %edx, %eax
     retq
-.l785_0:
+.l802_0:
     xorl %eax, %eax
     retq
 
 ffs:
     testl %edi, %edi
-    je .l786_0
+    je .l803_0
     movl %edi, %eax
     negl %eax
     andl %edi, %eax
     xorl %edx, %edx
     movl $16, %esi
-.l786_1:
+.l803_1:
     movl %esi, %ecx
     negb %cl
     movl %eax, %edi
     shrl %cl, %edi
     movl %esi, %ecx
     testl %edi, %edi
-    je .l786_2
+    je .l803_2
     xorl %ecx, %ecx
-.l786_2:
+.l803_2:
     shll %cl, %eax
     addl %ecx, %edx
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l786_1
+    ja .l803_1
     movl $32, %eax
     subl %edx, %eax
     retq
-.l786_0:
+.l803_0:
     xorl %eax, %eax
     retq
 
 ffsll:
     testq %rdi, %rdi
-    je .l787_0
+    je .l804_0
     pushq %rax
     callq __ctzdi2
     incl %eax
     addq $8, %rsp
     retq
-.l787_0:
+.l804_0:
     xorl %eax, %eax
     retq
 
 ffsl:
     testq %rdi, %rdi
-    je .l788_0
+    je .l805_0
     pushq %rax
     callq __ctzdi2
     incl %eax
     addq $8, %rsp
     retq
-.l788_0:
+.l805_0:
     xorl %eax, %eax
     retq
 
@@ -41508,9 +41792,9 @@ __lasm_from_half:
     shrl $10, %ecx
     andl $1023, %edi
     andl $31, %ecx
-    je .l795_0
+    je .l812_0
     cmpl $31, %ecx
-    jne .l795_1
+    jne .l812_1
     movl %edi, %ecx
     shll $13, %ecx
     xorl %edx, %edx
@@ -41520,30 +41804,30 @@ __lasm_from_half:
     orl %ecx, %edx
     addl %edx, %eax
     addl $2139095040, %eax
-    jmp .l795_2
-.l795_0:
+    jmp .l812_2
+.l812_0:
     cvtsi2ss %edi, %xmm0
-    mulss .l795_3(%rip), %xmm0
+    mulss .l812_3(%rip), %xmm0
     testl %eax, %eax
-    je .l795_4
-    xorps .l795_5(%rip), %xmm0
+    je .l812_4
+    xorps .l812_5(%rip), %xmm0
     retq
-.l795_1:
+.l812_1:
     shll $23, %ecx
     shll $13, %edi
     orl %ecx, %edi
     addl %edi, %eax
     addl $939524096, %eax
-.l795_2:
+.l812_2:
     movd %eax, %xmm0
-.l795_4:
+.l812_4:
     retq
     .section .rodata
     .balign 4
-.l795_3:
+.l812_3:
     .long 0x33800000
     .balign 16
-.l795_5:
+.l812_5:
     .long 0x80000000, 0x80000000, 0x80000000, 0x80000000
     .balign 4
 
@@ -41559,44 +41843,44 @@ __lasm_narrow:
     andl %r9d, %r8d
     andq %rcx, %rdi
     cmpl %r9d, %r8d
-    jne .l796_0
+    jne .l813_0
     movl %esi, %ecx
     shll %cl, %eax
     testq %rdi, %rdi
-    je .l796_1
+    je .l813_1
     movb $52, %cl
     subb %sil, %cl
     decb %sil
     shrq %cl, %rdi
     btsl %esi, %edi
-    jmp .l796_2
-.l796_0:
+    jmp .l813_2
+.l813_0:
     movl %eax, %r9d
     sarl %r9d
     addl %r9d, %r8d
     addl $-1023, %r8d
     cmpl %eax, %r8d
-    jge .l796_3
+    jge .l813_3
     addq %rcx, %rdi
     incq %rdi
     testl %r8d, %r8d
-    jle .l796_4
+    jle .l813_4
     movl $52, %eax
     subl %esi, %eax
-    jmp .l796_5
-.l796_3:
+    jmp .l813_5
+.l813_3:
     movl %esi, %ecx
     shll %cl, %eax
     orl %eax, %edx
     movl %edx, %eax
     retq
-.l796_1:
+.l813_1:
     xorl %edi, %edi
-.l796_2:
+.l813_2:
     orl %edx, %edi
     orl %edi, %eax
     retq
-.l796_4:
+.l813_4:
     addl %esi, %r8d
     movl $53, %ecx
     subl %r8d, %ecx
@@ -41604,7 +41888,7 @@ __lasm_narrow:
     movl $54, %eax
     cmovll %ecx, %eax
     xorl %r8d, %r8d
-.l796_5:
+.l813_5:
     leal -1(%r8), %r9d
     movl %esi, %ecx
     shll %cl, %r9d
@@ -41624,12 +41908,12 @@ __lasm_narrow:
     addl %esi, %edi
     movl $1, %eax
     cmpq %r9, %r8
-    ja .l796_6
+    ja .l813_6
     sete %al
     movl %edi, %ecx
     andb %al, %cl
     movzbl %cl, %eax
-.l796_6:
+.l813_6:
     addl %edi, %eax
     orl %edx, %eax
     retq
@@ -41720,16 +42004,16 @@ __truncxfhf2:
     movq 16(%rsp), %xmm0
     movq %xmm0, %rdi
     ucomisd %xmm0, %xmm0
-    jp .l804_0
+    jp .l821_0
     movsd %xmm0, 8(%rsp)
     fldl 8(%rsp)
     fucomi %st(1), %st
-    jne .l804_1
-    jnp .l804_2
-.l804_1:
+    jne .l821_1
+    jnp .l821_2
+.l821_1:
     movl %edi, %eax
     andl $1, %eax
-    jne .l804_2
+    jne .l821_2
     xorl %eax, %eax
     fucomi %st(1), %st
     seta %al
@@ -41745,12 +42029,12 @@ __truncxfhf2:
     decq %rax
     orq $1, %rax
     addq %rax, %rdi
-    jmp .l804_3
-.l804_2:
+    jmp .l821_3
+.l821_2:
     fstp %st(1)
-.l804_0:
+.l821_0:
     fstp %st(0)
-.l804_3:
+.l821_3:
     movl $10, %esi
     movl $31, %edx
     callq __lasm_narrow
@@ -41955,19 +42239,19 @@ __lasm_quad_pack:
     movq %rdi, %rbx
     movq %rcx, %rax
     orq %rdx, %rax
-    je .l816_0
+    je .l833_0
     movq %rcx, %r15
     movq %rdx, %r14
     movl %esi, %r12d
     callq __lasm_rounding
     movl %eax, %ebp
     testl %eax, %eax
-    je .l816_1
+    je .l833_1
     cmpl $3, %ebp
-    jne .l816_2
+    jne .l833_2
     movl $-1, %ebp
-    jmp .l816_1
-.l816_2:
+    jmp .l833_1
+.l833_2:
     testq %rbx, %rbx
     setne %al
     cmpl $1, %ebp
@@ -41976,49 +42260,49 @@ __lasm_quad_pack:
     movzbl %cl, %ebp
     negl %ebp
     orl $1, %ebp
-.l816_1:
+.l833_1:
     testl %r12d, %r12d
-    jne .l816_3
+    jne .l833_3
     cmpq $-1, %r14
-    jne .l816_3
+    jne .l833_3
     cmpq $-32768, %r15
-    jb .l816_3
+    jb .l833_3
     movl %r15d, %eax
     andl $32767, %eax
     testl %ebp, %ebp
-    je .l816_4
+    je .l833_4
     setg %cl
     testq %rax, %rax
     setne %al
     andb %cl, %al
-    jmp .l816_5
-.l816_3:
+    jmp .l833_5
+.l833_3:
     cmpl $32767, %r12d
-    jge .l816_6
+    jge .l833_6
     movl $16, %edi
     testl %r12d, %r12d
-    jg .l816_7
+    jg .l833_7
     movl $1, %eax
     subl %r12d, %eax
     movl $128, %ecx
     cmpl %ecx, %eax
     cmovgel %ecx, %eax
     cmpl $127, %eax
-    jbe .l816_8
+    jbe .l833_8
     movl $1, %r15d
     xorl %r12d, %r12d
     movl $24, %edi
     xorl %r14d, %r14d
-    jmp .l816_7
-.l816_4:
+    jmp .l833_7
+.l833_4:
     cmpl $16384, %eax
     setae %al
-.l816_5:
+.l833_5:
     xorb $1, %al
     movzbl %al, %eax
     leal 16(,%rax,8), %edi
     movl $1, %eax
-.l816_9:
+.l833_9:
     movq %r14, %rdx
     movl %eax, %ecx
     shrq %cl, %rdx
@@ -42033,9 +42317,9 @@ __lasm_quad_pack:
     orq %rsi, %rax
     xorl %r12d, %r12d
     movq %rdx, %r14
-.l816_10:
+.l833_10:
     movq %rax, %r15
-.l816_7:
+.l833_7:
     movq %r14, %rax
     shldq $49, %r15, %r14
     shrq $15, %rax
@@ -42049,45 +42333,45 @@ __lasm_quad_pack:
     cmovneq %rdx, %r13
     addq %rax, %r13
     testl %ebp, %ebp
-    je .l816_11
-    jle .l816_12
+    je .l833_11
+    jle .l833_12
     testq %r15, %r15
-    jne .l816_13
-    jmp .l816_12
-.l816_11:
+    jne .l833_13
+    jmp .l833_12
+.l833_11:
     cmpl $16384, %r15d
-    ja .l816_13
+    ja .l833_13
     cmpl $16384, %r15d
-    jne .l816_12
+    jne .l833_12
     movl %r14d, %eax
     andl $1, %eax
-    je .l816_12
-.l816_13:
+    je .l833_12
+.l833_13:
     addq $1, %r14
     adcq $0, %r13
     movabsq $9223090561878065152, %rax
     cmpq %rax, %r13
-    jne .l816_14
-.l816_6:
+    jne .l833_14
+.l833_6:
     movabsq $9223090561878065152, %r14
     movl $20, %edi
     callq __lasm_flag
     testl %ebp, %ebp
-    js .l816_15
+    js .l833_15
     orq %r14, %rbx
-.l816_0:
+.l833_0:
     xorl %r14d, %r14d
-.l816_16:
+.l833_16:
     movq %rbx, %r13
-    jmp .l816_17
-.l816_12:
+    jmp .l833_17
+.l833_12:
     testq %r15, %r15
-    je .l816_18
-.l816_14:
+    je .l833_18
+.l833_14:
     callq __lasm_flag
-.l816_18:
+.l833_18:
     orq %rbx, %r13
-.l816_17:
+.l833_17:
     movq %r14, (%rsp)
     movq %r13, 8(%rsp)
     movaps (%rsp), %xmm0
@@ -42099,15 +42383,15 @@ __lasm_quad_pack:
     popq %r15
     popq %rbp
     retq
-.l816_15:
+.l833_15:
     decq %r14
     orq %r14, %rbx
     movq $-1, %r14
-    jmp .l816_16
-.l816_8:
+    jmp .l833_16
+.l833_8:
     movl $24, %edi
     cmpl $-63, %r12d
-    jg .l816_9
+    jg .l833_9
     movl %eax, %ecx
     negb %cl
     movq %r14, %rdx
@@ -42123,7 +42407,7 @@ __lasm_quad_pack:
     orq %r14, %rax
     xorl %r12d, %r12d
     xorl %r14d, %r14d
-    jmp .l816_10
+    jmp .l833_10
 
 __lasm_quad_sum:
     pushq %rbp
@@ -42142,30 +42426,30 @@ __lasm_quad_sum:
     movq %rdx, %rax
     andq %rbp, %rax
     cmpq %rbp, %rcx
-    je .l817_0
+    je .l834_0
     cmpq %rbp, %rax
-    je .l817_0
+    je .l834_0
     leaq (%r15,%r15), %rdi
     orq %rsi, %rdi
-    jne .l817_1
+    jne .l834_1
     leaq (%rbx,%rbx), %rax
     orq %r11, %rax
-    je .l817_2
-.l817_1:
+    je .l834_2
+.l834_1:
     movabsq $-9223372036854775808, %rbp
     movabsq $281474976710655, %rdx
     movq %r15, %r9
     shrq $48, %r9
     movq %r15, %r8
     andl $32767, %r9d
-    je .l817_3
+    je .l834_3
     shldq $15, %rsi, %r8
     orq %rbp, %r8
     movq %rsi, %r13
     movq %rsi, %r10
     shlq $15, %r10
-    jmp .l817_4
-.l817_0:
+    jmp .l834_4
+.l834_0:
     movabsq $-9223372036854775808, %r13
     movabsq $140737488355328, %r8
     decq %r13
@@ -42180,34 +42464,34 @@ __lasm_quad_sum:
     movq %rbx, %r14
     andq %r13, %r14
     orb %dl, %r12b
-    je .l817_5
+    je .l834_5
     testq %r8, %r15
-    jne .l817_6
+    jne .l834_6
     movq %rsi, 16(%rsp)
     movq %r15, 24(%rsp)
     movq %r11, %r15
     movl $0, 12(%rsp)
-    jmp .l817_7
-.l817_5:
+    jmp .l834_7
+.l834_5:
     cmpq %rbp, %r14
     sete %dl
     testq %r11, %r11
     setne %dil
     cmpq %rbp, %r14
-    ja .l817_6
+    ja .l834_6
     andb %dil, %dl
-    jne .l817_6
+    jne .l834_6
     cmpq %rbp, %rcx
-    jne .l817_8
+    jne .l834_8
     cmpq %rbx, %r15
-    je .l817_9
+    je .l834_9
     cmpq %rbp, %rax
-    jne .l817_9
+    jne .l834_9
     movl $1, %edi
     callq __lasm_flag
-    movaps .l817_10(%rip), %xmm0
-    jmp .l817_11
-.l817_6:
+    movaps .l834_10(%rip), %xmm0
+    jmp .l834_11
+.l834_6:
     cmpq %rbp, %r14
     seta %al
     sete %cl
@@ -42216,16 +42500,16 @@ __lasm_quad_sum:
     andb %cl, %dl
     orb %al, %dl
     cmpb $1, %dl
-    jne .l817_12
+    jne .l834_12
     movq %rbx, %rax
     andq %r8, %rax
-    jne .l817_12
+    jne .l834_12
     movb $1, %al
     movl %eax, 12(%rsp)
     movq %rsi, 16(%rsp)
     movq %r15, 24(%rsp)
     movq %r11, %r15
-.l817_7:
+.l834_7:
     movl $1, %edi
     callq __lasm_flag
     cmpq %rbp, %r14
@@ -42237,74 +42521,74 @@ __lasm_quad_sum:
     movq 24(%rsp), %r15
     movq 16(%rsp), %rsi
     movabsq $140737488355328, %r8
-    ja .l817_13
+    ja .l834_13
     andb %cl, %al
-    jne .l817_13
+    jne .l834_13
     cmpb $0, 12(%rsp)
-    jne .l817_14
+    jne .l834_14
     movl $1, %edi
     movq %rsi, %rbx
     movq %r8, %r14
     callq __lasm_flag
     movq %r14, %r8
     movq %rbx, %rsi
-    jmp .l817_14
-.l817_3:
+    jmp .l834_14
+.l834_3:
     andq %rdx, %r8
     movq %r8, %rax
     orq %rsi, %rax
-    je .l817_15
+    je .l834_15
     movq %r11, %r14
     testq %r8, %r8
-    je .l817_16
+    je .l834_16
     movq %rsi, %r13
     xorl %eax, %eax
     movl $32, %r10d
     movq %r8, %r9
-.l817_17:
+.l834_17:
     movl %r10d, %ecx
     negb %cl
     movq %r9, %r11
     shrq %cl, %r11
     movl %r10d, %ecx
     testq %r11, %r11
-    je .l817_18
+    je .l834_18
     xorl %ecx, %ecx
-.l817_18:
+.l834_18:
     shlq %cl, %r9
     addl %ecx, %eax
     movl %r10d, %ecx
     shrl %ecx
     cmpl $2, %r10d
     movl %ecx, %r10d
-    jae .l817_17
+    jae .l834_17
     xorl %ecx, %ecx
     testq %r9, %r9
     sete %cl
     addl %ecx, %eax
-    jne .l817_19
+    jne .l834_19
     xorl %eax, %eax
     movq %r13, %r10
     movq %r14, %r11
-    jmp .l817_20
-.l817_12:
+    jmp .l834_20
+.l834_12:
     cmpq %rbp, %r14
     sete %al
     testq %r11, %r11
     setne %cl
     cmpq %rbp, %r14
-    ja .l817_13
+    ja .l834_13
     andb %cl, %al
-    jne .l817_13
-.l817_14:
+    jne .l834_13
+.l834_14:
     orq %r8, %r15
     movq %rsi, 64(%rsp)
     movq %r15, 72(%rsp)
     movaps 64(%rsp), %xmm0
-    jmp .l817_11
-.l817_13:
+    jmp .l834_11
+.l834_13:
     testb %r12b, %r12b
-    je .l817_21
+    je .l834_21
     movabsq $281474976710655, %rax
     movq %r15, %rcx
     andq %rax, %rcx
@@ -42326,225 +42610,225 @@ __lasm_quad_sum:
     testq %r11, %r11
     setne %dl
     testq %r8, %rbx
-    jne .l817_22
+    jne .l834_22
     andb %dl, %cl
     orb %cl, %al
-    je .l817_22
+    je .l834_22
     movl $1, %edi
     movq %r11, %r14
     movq %r8, %r15
     callq __lasm_flag
     movq %r15, %r8
     movq %r14, %r11
-.l817_22:
+.l834_22:
     orq %r8, %rbx
     movq %r11, 32(%rsp)
     movq %rbx, 40(%rsp)
     movaps 32(%rsp), %xmm0
-    jmp .l817_11
-.l817_21:
+    jmp .l834_11
+.l834_21:
     testq %r8, %rbx
-    jne .l817_23
+    jne .l834_23
     movl $1, %edi
     movq %r11, %r14
     movq %r8, %r15
     callq __lasm_flag
     movq %r15, %r8
     movq %r14, %r11
-.l817_23:
+.l834_23:
     orq %r8, %rbx
     movq %r11, 48(%rsp)
     movq %rbx, 56(%rsp)
     movaps 48(%rsp), %xmm0
-    jmp .l817_11
-.l817_2:
+    jmp .l834_11
+.l834_2:
     cmpq %rbx, %r15
-    je .l817_24
+    je .l834_24
     callq __lasm_rounding
     xorl %r15d, %r15d
     cmpl $1, %eax
     sete %r15b
     shlq $63, %r15
-.l817_24:
+.l834_24:
     movq %r15, 120(%rsp)
     movq $0, 112(%rsp)
     movaps 112(%rsp), %xmm0
-    jmp .l817_11
-.l817_8:
+    jmp .l834_11
+.l834_8:
     movq %rbx, 104(%rsp)
     movq %r11, 96(%rsp)
     movaps 96(%rsp), %xmm0
-    jmp .l817_11
-.l817_15:
+    jmp .l834_11
+.l834_15:
     xorl %r9d, %r9d
     movq %rsi, %r13
     movq %rsi, %r10
-    jmp .l817_4
-.l817_16:
+    jmp .l834_4
+.l834_16:
     xorl %eax, %eax
     movl $32, %r9d
     movq %rsi, %r13
     movq %rsi, %r10
-.l817_25:
+.l834_25:
     movl %r9d, %ecx
     negb %cl
     movq %r10, %r11
     shrq %cl, %r11
     movl %r9d, %ecx
     testq %r11, %r11
-    je .l817_26
+    je .l834_26
     xorl %ecx, %ecx
-.l817_26:
+.l834_26:
     shlq %cl, %r10
     addl %ecx, %eax
     movl %r9d, %ecx
     shrl %ecx
     cmpl $1, %r9d
     movl %ecx, %r9d
-    ja .l817_25
+    ja .l834_25
     cmpq $1, %r10
     adcl $64, %eax
-.l817_19:
+.l834_19:
     cmpl $64, %eax
     movq %r14, %r11
     movq %r13, %r10
-    jl .l817_27
+    jl .l834_27
     movq %r10, %r13
     movq %r10, %r8
     movl %eax, %ecx
     shlq %cl, %r8
     xorl %r10d, %r10d
-    jmp .l817_20
-.l817_27:
+    jmp .l834_20
+.l834_27:
     movl %eax, %ecx
     shldq %cl, %r10, %r8
     movq %r10, %r13
     shlq %cl, %r10
-.l817_20:
+.l834_20:
     movl $16, %r9d
     subl %eax, %r9d
-.l817_4:
+.l834_4:
     movq %rbx, %rcx
     shrq $48, %rcx
     andl $32767, %ecx
-    je .l817_28
+    je .l834_28
     movq %rbx, %rdx
     shldq $15, %r11, %rdx
     orq %rbp, %rdx
     movq %r11, %r12
     shlq $15, %r12
-    jmp .l817_29
-.l817_28:
+    jmp .l834_29
+.l834_28:
     andq %rbx, %rdx
     movq %rdx, %rax
     orq %r11, %rax
-    je .l817_30
+    je .l834_30
     movq %r11, %rsi
     testq %rdx, %rdx
-    je .l817_31
+    je .l834_31
     movq %rbp, %r12
     xorl %eax, %eax
     movl $32, %ebp
     movq %rdx, %r11
-.l817_32:
+.l834_32:
     movl %ebp, %ecx
     negb %cl
     movq %r11, %r14
     shrq %cl, %r14
     movl %ebp, %ecx
     testq %r14, %r14
-    je .l817_33
+    je .l834_33
     xorl %ecx, %ecx
-.l817_33:
+.l834_33:
     shlq %cl, %r11
     addl %ecx, %eax
     movl %ebp, %ecx
     shrl %ecx
     cmpl $2, %ebp
     movl %ecx, %ebp
-    jae .l817_32
+    jae .l834_32
     xorl %ecx, %ecx
     testq %r11, %r11
     sete %cl
     addl %ecx, %eax
     movq %r12, %rbp
-    jne .l817_34
+    jne .l834_34
     xorl %eax, %eax
     movq %rsi, %r11
     movq %rsi, %r12
-    jmp .l817_35
-.l817_30:
+    jmp .l834_35
+.l834_30:
     xorl %ecx, %ecx
     movq %r11, %r12
-    jmp .l817_29
-.l817_31:
+    jmp .l834_29
+.l834_31:
     xorl %eax, %eax
     movl $32, %r11d
     movq %rsi, %r14
-.l817_36:
+.l834_36:
     movl %r11d, %ecx
     negb %cl
     movq %r14, %r12
     shrq %cl, %r12
     movl %r11d, %ecx
     testq %r12, %r12
-    je .l817_37
+    je .l834_37
     xorl %ecx, %ecx
-.l817_37:
+.l834_37:
     shlq %cl, %r14
     addl %ecx, %eax
     movl %r11d, %ecx
     shrl %ecx
     cmpl $1, %r11d
     movl %ecx, %r11d
-    ja .l817_36
+    ja .l834_36
     cmpq $1, %r14
     adcl $64, %eax
-.l817_34:
+.l834_34:
     cmpl $64, %eax
     movq %rsi, %r11
-    jl .l817_38
+    jl .l834_38
     movq %r11, %rdx
     movl %eax, %ecx
     shlq %cl, %rdx
     xorl %r12d, %r12d
-    jmp .l817_35
-.l817_38:
+    jmp .l834_35
+.l834_38:
     movl %eax, %ecx
     shldq %cl, %r11, %rdx
     movq %r11, %r12
     shlq %cl, %r12
-.l817_35:
+.l834_35:
     movl $16, %ecx
     subl %eax, %ecx
-.l817_29:
+.l834_29:
     testq %rdi, %rdi
-    je .l817_39
+    je .l834_39
     leaq (%rbx,%rbx), %rax
     orq %r11, %rax
-    je .l817_40
+    je .l834_40
     andq %rbp, %r15
     andq %rbp, %rbx
     cmpl %ecx, %r9d
-    jge .l817_41
-.l817_42:
+    jge .l834_41
+.l834_42:
     movq %rbx, %rdi
     movl %ecx, %esi
     movq %rdx, %r11
     movq %r12, %rax
-    jmp .l817_43
-.l817_39:
+    jmp .l834_43
+.l834_39:
     movq %rbx, 136(%rsp)
     movq %r11, 128(%rsp)
     movaps 128(%rsp), %xmm0
-    jmp .l817_11
-.l817_40:
+    jmp .l834_11
+.l834_40:
     movq %r15, 152(%rsp)
     movq %r13, 144(%rsp)
     movaps 144(%rsp), %xmm0
-    jmp .l817_11
-.l817_41:
-    jne .l817_44
+    jmp .l834_11
+.l834_41:
+    jne .l834_44
     xorl %eax, %eax
     cmpq %r12, %r10
     setae %al
@@ -42553,15 +42837,15 @@ __lasm_quad_sum:
     setae %sil
     cmovel %eax, %esi
     testb %sil, %sil
-    je .l817_42
+    je .l834_42
     movq %r15, %rdi
     movl %r9d, %esi
     movq %r8, %r11
     movq %r10, %rax
     movq %r12, %r10
     movq %rdx, %r8
-    jmp .l817_45
-.l817_44:
+    jmp .l834_45
+.l834_44:
     movq %r15, %rdi
     movl %r9d, %esi
     movq %r8, %r11
@@ -42569,9 +42853,9 @@ __lasm_quad_sum:
     movq %r12, %r10
     movq %rdx, %r8
     movl %ecx, %r9d
-.l817_45:
+.l834_45:
     movq %rbx, %r15
-.l817_43:
+.l834_43:
     movq %r11, %r14
     shldq $62, %rax, %r14
     xorl %ebx, %ebx
@@ -42591,16 +42875,16 @@ __lasm_quad_sum:
     cmovgel %ecx, %r8d
     movl %esi, %r10d
     subl %r9d, %r10d
-    je .l817_46
+    je .l834_46
     cmpl $128, %r10d
-    jl .l817_47
+    jl .l834_47
     xorl %ecx, %ecx
     orq %rdx, %rax
     setne %cl
-    jmp .l817_48
-.l817_47:
+    jmp .l834_48
+.l834_47:
     cmpl $64, %r10d
-    jl .l817_49
+    jl .l834_49
     movl %r8d, %ecx
     negb %cl
     movq %rdx, %r9
@@ -42614,15 +42898,15 @@ __lasm_quad_sum:
     orq %rax, %r9
     setne %cl
     orq %rdx, %rcx
-.l817_48:
+.l834_48:
     xorl %edx, %edx
-    jmp .l817_50
-.l817_9:
+    jmp .l834_50
+.l834_9:
     movq %r15, 88(%rsp)
     movq %rsi, 80(%rsp)
     movaps 80(%rsp), %xmm0
-    jmp .l817_11
-.l817_49:
+    jmp .l834_11
+.l834_49:
     movq %rdx, %r9
     movl %r8d, %ecx
     shrq %cl, %r9
@@ -42636,95 +42920,95 @@ __lasm_quad_sum:
     setne %cl
     orq %r10, %rcx
     movq %r9, %rdx
-.l817_50:
+.l834_50:
     movq %rcx, %rax
-.l817_46:
+.l834_46:
     shrq $2, %r11
     orq %rbx, %r14
     cmpq %r15, %rdi
-    jne .l817_51
+    jne .l834_51
     addq %r14, %rax
     adcq %r11, %rdx
-    jmp .l817_52
-.l817_51:
+    jmp .l834_52
+.l834_51:
     subq %rax, %r14
     sbbq %rdx, %r11
     movq %r11, %rdx
     movq %r14, %rax
-.l817_52:
+.l834_52:
     movq %rax, %rcx
     orq %rdx, %rcx
-    je .l817_53
+    je .l834_53
     addl $2, %esi
     xorl %r8d, %r8d
     movl $32, %r9d
     testq %rdx, %rdx
-    je .l817_54
+    je .l834_54
     movq %rdx, %r10
-.l817_55:
+.l834_55:
     movl %r9d, %ecx
     negb %cl
     movq %r10, %r11
     shrq %cl, %r11
     movl %r9d, %ecx
     testq %r11, %r11
-    je .l817_56
+    je .l834_56
     xorl %ecx, %ecx
-.l817_56:
+.l834_56:
     shlq %cl, %r10
     addl %ecx, %r8d
     movl %r9d, %ecx
     shrl %ecx
     cmpl $2, %r9d
     movl %ecx, %r9d
-    jae .l817_55
+    jae .l834_55
     cmpq $1, %r10
     adcl $0, %r8d
     subl %r8d, %esi
     testl %r8d, %r8d
-    jne .l817_57
-    jmp .l817_58
-.l817_53:
+    jne .l834_57
+    jmp .l834_58
+.l834_53:
     callq __lasm_rounding
     cmpl $1, %eax
-    je .l817_59
+    je .l834_59
     xorps %xmm0, %xmm0
-    jmp .l817_11
-.l817_54:
+    jmp .l834_11
+.l834_54:
     movq %rax, %r10
-.l817_60:
+.l834_60:
     movl %r9d, %ecx
     negb %cl
     movq %r10, %r11
     shrq %cl, %r11
     movl %r9d, %ecx
     testq %r11, %r11
-    je .l817_61
+    je .l834_61
     xorl %ecx, %ecx
-.l817_61:
+.l834_61:
     shlq %cl, %r10
     addl %ecx, %r8d
     movl %r9d, %ecx
     shrl %ecx
     cmpl $1, %r9d
     movl %ecx, %r9d
-    ja .l817_60
+    ja .l834_60
     cmpq $1, %r10
     adcl $64, %r8d
     subl %r8d, %esi
-.l817_57:
+.l834_57:
     cmpl $64, %r8d
-    jl .l817_62
+    jl .l834_62
     movl %r8d, %ecx
     shlq %cl, %rax
     movq %rax, %rdx
     xorl %eax, %eax
-    jmp .l817_58
-.l817_62:
+    jmp .l834_58
+.l834_62:
     movl %r8d, %ecx
     shldq %cl, %rax, %rdx
     shlq %cl, %rax
-.l817_58:
+.l834_58:
     movq %rax, %rcx
     addq $168, %rsp
     popq %rbx
@@ -42734,9 +43018,9 @@ __lasm_quad_sum:
     popq %r15
     popq %rbp
     jmp __lasm_quad_pack
-.l817_59:
-    movaps .l817_63(%rip), %xmm0
-.l817_11:
+.l834_59:
+    movaps .l834_63(%rip), %xmm0
+.l834_11:
     addq $168, %rsp
     popq %rbx
     popq %r12
@@ -42746,10 +43030,10 @@ __lasm_quad_sum:
     popq %rbp
     retq
     .section .rodata
-.l817_10:
+.l834_10:
     .quad 0x0000000000000000, 0xffff800000000000
     .balign 16
-.l817_63:
+.l834_63:
     .quad 0x0000000000000000, 0x8000000000000000
     .balign 4
 
@@ -42808,28 +43092,28 @@ __multf3:
     movq %r12, %rax
     notq %rax
     testq %rbp, %rax
-    je .l820_0
+    je .l837_0
     movq (%rsp), %rax
     andq %rbp, %rax
     cmpq %rbp, %rax
-    je .l820_0
+    je .l837_0
     leaq (%r12,%r12), %rax
     orq %r11, %rax
-    je .l820_1
+    je .l837_1
     movq (%rsp), %rax
     addq %rax, %rax
     orq %r10, %rax
-    je .l820_1
+    je .l837_1
     movabsq $281474976710655, %r8
     movq %r12, %rcx
     shrq $48, %rcx
     andl $32767, %ecx
-    je .l820_2
+    je .l837_2
     shldq $15, %r11, %r12
     orq %rdx, %r12
     shlq $15, %r11
-    jmp .l820_3
-.l820_0:
+    jmp .l837_3
+.l837_0:
     movabsq $140737488355328, %r15
     movq %r12, %rax
     andq %r13, %rax
@@ -42840,21 +43124,21 @@ __multf3:
     setne %r14b
     andb %cl, %r14b
     orb %al, %r14b
-    je .l820_4
+    je .l837_4
     movq (%rsp), %rbx
     andq %r13, %rbx
     testq %r15, %r12
-    jne .l820_5
+    jne .l837_5
     movq %r10, %r15
     movq %r11, 8(%rsp)
     movl $0, 24(%rsp)
-    jmp .l820_6
-.l820_1:
+    jmp .l837_6
+.l837_1:
     movq %rdi, 120(%rsp)
     movq $0, 112(%rsp)
     movaps 112(%rsp), %xmm0
-    jmp .l820_7
-.l820_4:
+    jmp .l837_7
+.l837_4:
     movq (%rsp), %rbx
     andq %r13, %rbx
     cmpq %rbp, %rbx
@@ -42862,37 +43146,37 @@ __multf3:
     testq %r10, %r10
     setne %cl
     cmpq %rbp, %rbx
-    ja .l820_5
+    ja .l837_5
     andb %al, %cl
-    jne .l820_5
+    jne .l837_5
     addq %r12, %r12
     orq %r11, %r12
-    je .l820_8
+    je .l837_8
     movq (%rsp), %rax
     addq %rax, %rax
     orq %r10, %rax
-    je .l820_8
+    je .l837_8
     orq %rbp, %rdi
     movq %rdi, 104(%rsp)
     movq $0, 96(%rsp)
     movaps 96(%rsp), %xmm0
-    jmp .l820_7
-.l820_5:
+    jmp .l837_7
+.l837_5:
     cmpq %rbp, %rbx
     seta %al
     sete %cl
     testq %r10, %r10
     setne %dl
     testq %r15, (%rsp)
-    jne .l820_9
+    jne .l837_9
     andb %cl, %dl
     orb %dl, %al
-    je .l820_9
+    je .l837_9
     movb $1, %al
     movl %eax, 24(%rsp)
     movq %r10, %r15
     movq %r11, 8(%rsp)
-.l820_6:
+.l837_6:
     movl $1, %edi
     callq __lasm_flag
     cmpq %rbp, %rbx
@@ -42903,34 +43187,34 @@ __multf3:
     cmpq %rbp, %rbx
     movq 8(%rsp), %r11
     movabsq $140737488355328, %r15
-    ja .l820_10
+    ja .l837_10
     andb %al, %cl
-    jne .l820_10
+    jne .l837_10
     cmpb $0, 24(%rsp)
-    jne .l820_11
+    jne .l837_11
     movl $1, %edi
     movq %r11, %rbx
     callq __lasm_flag
     movq %rbx, %r11
-    jmp .l820_11
-.l820_9:
+    jmp .l837_11
+.l837_9:
     cmpq %rbp, %rbx
     sete %al
     testq %r10, %r10
     setne %cl
     cmpq %rbp, %rbx
-    ja .l820_10
+    ja .l837_10
     andb %al, %cl
-    jne .l820_10
-.l820_11:
+    jne .l837_10
+.l837_11:
     orq %r15, %r12
     movq %r11, 80(%rsp)
     movq %r12, 88(%rsp)
     movaps 80(%rsp), %xmm0
-    jmp .l820_7
-.l820_10:
+    jmp .l837_7
+.l837_10:
     testb %r14b, %r14b
-    je .l820_12
+    je .l837_12
     movabsq $281474976710655, %rax
     movq %r12, %rcx
     andq %rax, %rcx
@@ -42954,209 +43238,209 @@ __multf3:
     setne %dl
     movq %rdi, %rbx
     testq %r15, %rdi
-    jne .l820_13
+    jne .l837_13
     andb %cl, %dl
     orb %dl, %al
-    je .l820_13
+    je .l837_13
     movl $1, %edi
     movq %r10, %r14
     callq __lasm_flag
     movq %r14, %r10
-.l820_13:
+.l837_13:
     orq %r15, %rbx
     movq %r10, 48(%rsp)
     movq %rbx, 56(%rsp)
     movaps 48(%rsp), %xmm0
-    jmp .l820_7
-.l820_12:
+    jmp .l837_7
+.l837_12:
     testq %r15, (%rsp)
-    jne .l820_14
+    jne .l837_14
     movl $1, %edi
     movq %r10, %rbx
     callq __lasm_flag
     movq %rbx, %r10
-.l820_14:
+.l837_14:
     movq (%rsp), %rax
     orq %r15, %rax
     movq %r10, 64(%rsp)
     movq %rax, 72(%rsp)
     movaps 64(%rsp), %xmm0
-    jmp .l820_7
-.l820_8:
+    jmp .l837_7
+.l837_8:
     movl $1, %edi
     callq __lasm_flag
-    movaps .l820_15(%rip), %xmm0
-    jmp .l820_7
-.l820_2:
+    movaps .l837_15(%rip), %xmm0
+    jmp .l837_7
+.l837_2:
     andq %r8, %r12
     movq %r12, %rax
     orq %r11, %rax
-    je .l820_16
+    je .l837_16
     movq %r10, %rbx
     xorl %eax, %eax
     testq %r12, %r12
-    je .l820_17
+    je .l837_17
     movl $32, %r9d
     movq %r12, %rsi
-.l820_18:
+.l837_18:
     movl %r9d, %ecx
     negb %cl
     movq %rsi, %r10
     shrq %cl, %r10
     movl %r9d, %ecx
     testq %r10, %r10
-    je .l820_19
+    je .l837_19
     xorl %ecx, %ecx
-.l820_19:
+.l837_19:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %r9d, %ecx
     shrl %ecx
     cmpl $2, %r9d
     movl %ecx, %r9d
-    jae .l820_18
+    jae .l837_18
     xorl %ecx, %ecx
     testq %rsi, %rsi
     sete %cl
     addl %ecx, %eax
-    jne .l820_20
+    jne .l837_20
     xorl %eax, %eax
     movq %rbx, %r10
-    jmp .l820_21
-.l820_16:
+    jmp .l837_21
+.l837_16:
     xorl %ecx, %ecx
-    jmp .l820_3
-.l820_17:
+    jmp .l837_3
+.l837_17:
     movl $32, %esi
     movq %r11, %r9
-.l820_22:
+.l837_22:
     movl %esi, %ecx
     negb %cl
     movq %r9, %r10
     shrq %cl, %r10
     movl %esi, %ecx
     testq %r10, %r10
-    je .l820_23
+    je .l837_23
     xorl %ecx, %ecx
-.l820_23:
+.l837_23:
     shlq %cl, %r9
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l820_22
+    ja .l837_22
     cmpq $1, %r9
     adcl $64, %eax
-.l820_20:
+.l837_20:
     cmpl $64, %eax
     movq %rbx, %r10
     movl %eax, %ecx
-    jl .l820_24
+    jl .l837_24
     shlq %cl, %r11
     movq %r11, %r12
     xorl %r11d, %r11d
-    jmp .l820_21
-.l820_24:
+    jmp .l837_21
+.l837_24:
     shldq %cl, %r11, %r12
     shlq %cl, %r11
-.l820_21:
+.l837_21:
     movl $16, %ecx
     subl %eax, %ecx
-.l820_3:
+.l837_3:
     movq (%rsp), %rax
     shrq $48, %rax
     andl $32767, %eax
     movq %rdi, 8(%rsp)
     movq %rcx, 32(%rsp)
-    je .l820_25
+    je .l837_25
     movq %rax, 16(%rsp)
     movq (%rsp), %r9
     shldq $15, %r10, %r9
     orq %rdx, %r9
     shlq $15, %r10
-.l820_26:
+.l837_26:
     movq %r10, %r8
-    jmp .l820_27
-.l820_25:
+    jmp .l837_27
+.l837_25:
     movq (%rsp), %rax
     andq %r8, %rax
     movq %rax, %r9
     orq %r10, %rax
-    je .l820_28
+    je .l837_28
     xorl %eax, %eax
     testq %r9, %r9
-    je .l820_29
+    je .l837_29
     movl $32, %esi
     movq %r9, %rdx
-.l820_30:
+.l837_30:
     movl %esi, %ecx
     negb %cl
     movq %rdx, %r8
     shrq %cl, %r8
     movl %esi, %ecx
     testq %r8, %r8
-    je .l820_31
+    je .l837_31
     xorl %ecx, %ecx
-.l820_31:
+.l837_31:
     shlq %cl, %rdx
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $2, %esi
     movl %ecx, %esi
-    jae .l820_30
+    jae .l837_30
     xorl %ecx, %ecx
     testq %rdx, %rdx
     sete %cl
     addl %ecx, %eax
-    jne .l820_32
+    jne .l837_32
     movq %r10, %r8
     xorl %eax, %eax
-    jmp .l820_33
-.l820_28:
+    jmp .l837_33
+.l837_28:
     xorl %eax, %eax
     movq %rax, 16(%rsp)
-    jmp .l820_26
-.l820_29:
+    jmp .l837_26
+.l837_29:
     movl $32, %edx
     movq %r10, %rsi
-.l820_34:
+.l837_34:
     movl %edx, %ecx
     negb %cl
     movq %rsi, %r8
     shrq %cl, %r8
     movl %edx, %ecx
     testq %r8, %r8
-    je .l820_35
+    je .l837_35
     xorl %ecx, %ecx
-.l820_35:
+.l837_35:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l820_34
+    ja .l837_34
     cmpq $1, %rsi
     adcl $64, %eax
-.l820_32:
+.l837_32:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l820_36
+    jl .l837_36
     shlq %cl, %r10
     movq %r10, %r9
     xorl %r8d, %r8d
-    jmp .l820_33
-.l820_36:
+    jmp .l837_33
+.l837_36:
     shldq %cl, %r10, %r9
     shlq %cl, %r10
     movq %r10, %r8
-.l820_33:
+.l837_33:
     movl $16, %ecx
     subl %eax, %ecx
     movq %rcx, 16(%rsp)
-.l820_27:
+.l837_27:
     movl %r12d, %r13d
     shrq $32, %r12
     movq %r9, %rdi
@@ -43287,30 +43571,30 @@ __multf3:
     orq %r10, %rax
     movq %rdx, %rcx
     orq %rax, %rcx
-    je .l820_37
+    je .l837_37
     testq %rdx, %rdx
     movq 8(%rsp), %rdi
-    je .l820_38
+    je .l837_38
     xorl %r8d, %r8d
     movl $32, %esi
     movq %rdx, %r9
-.l820_39:
+.l837_39:
     movl %esi, %ecx
     negb %cl
     movq %r9, %r10
     shrq %cl, %r10
     movl %esi, %ecx
     testq %r10, %r10
-    je .l820_40
+    je .l837_40
     xorl %ecx, %ecx
-.l820_40:
+.l837_40:
     shlq %cl, %r9
     addl %ecx, %r8d
     movl %esi, %ecx
     shrl %ecx
     cmpl $2, %esi
     movl %ecx, %esi
-    jae .l820_39
+    jae .l837_39
     cmpq $1, %r9
     adcl $0, %r8d
     movq 32(%rsp), %rsi
@@ -43318,14 +43602,14 @@ __multf3:
     subl %r8d, %esi
     addl $-16382, %esi
     testl %r8d, %r8d
-    jne .l820_41
-    jmp .l820_42
-.l820_37:
+    jne .l837_41
+    jmp .l837_42
+.l837_37:
     movq 8(%rsp), %rax
     movq %rax, 136(%rsp)
     movq $0, 128(%rsp)
     movaps 128(%rsp), %xmm0
-.l820_7:
+.l837_7:
     addq $184, %rsp
     popq %rbx
     popq %r12
@@ -43334,46 +43618,46 @@ __multf3:
     popq %r15
     popq %rbp
     retq
-.l820_38:
+.l837_38:
     xorl %r8d, %r8d
     movl $32, %esi
     movq %rax, %r9
-.l820_43:
+.l837_43:
     movl %esi, %ecx
     negb %cl
     movq %r9, %r10
     shrq %cl, %r10
     movl %esi, %ecx
     testq %r10, %r10
-    je .l820_44
+    je .l837_44
     xorl %ecx, %ecx
-.l820_44:
+.l837_44:
     shlq %cl, %r9
     addl %ecx, %r8d
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l820_43
+    ja .l837_43
     cmpq $1, %r9
     adcl $64, %r8d
     movq 32(%rsp), %rsi
     addl 16(%rsp), %esi
     subl %r8d, %esi
     addl $-16382, %esi
-.l820_41:
+.l837_41:
     cmpl $64, %r8d
-    jl .l820_45
+    jl .l837_45
     movl %r8d, %ecx
     shlq %cl, %rax
     movq %rax, %rdx
     xorl %eax, %eax
-    jmp .l820_42
-.l820_45:
+    jmp .l837_42
+.l837_45:
     movl %r8d, %ecx
     shldq %cl, %rax, %rdx
     shlq %cl, %rax
-.l820_42:
+.l837_42:
     movq %rax, %rcx
     addq $184, %rsp
     popq %rbx
@@ -43385,7 +43669,7 @@ __multf3:
     jmp __lasm_quad_pack
     .section .rodata
     .balign 16
-.l820_15:
+.l837_15:
     .quad 0x0000000000000000, 0xffff800000000000
     .balign 4
 
@@ -43412,28 +43696,28 @@ __divtf3:
     movq %r10, %rax
     andq %rbp, %rax
     cmpq %rbp, %rax
-    je .l821_0
+    je .l838_0
     movq %r11, %rcx
     andq %rbp, %rcx
     cmpq %rbp, %rcx
-    je .l821_0
+    je .l838_0
     leaq (%r11,%r11), %rcx
     leaq (%r10,%r10), %rax
     orq %r15, %rax
     orq %r14, %rcx
-    je .l821_1
+    je .l838_1
     testq %rax, %rax
-    je .l821_2
+    je .l838_2
     movabsq $281474976710655, %rdi
     movq %r10, %rsi
     shrq $48, %rsi
     andl $32767, %esi
-    je .l821_3
+    je .l838_3
     shldq $15, %r15, %r10
     orq %rdx, %r10
     shlq $15, %r15
-    jmp .l821_4
-.l821_0:
+    jmp .l838_4
+.l838_0:
     movabsq $140737488355328, %rdi
     movq %r10, %rcx
     andq %rbx, %rcx
@@ -43444,16 +43728,16 @@ __divtf3:
     setne %r13b
     andb %dl, %r13b
     orb %cl, %r13b
-    je .l821_5
+    je .l838_5
     movq %r11, %r12
     andq %rbx, %r12
     testq %rdi, %r10
-    jne .l821_6
+    jne .l838_6
     movq %r11, 16(%rsp)
     movq %r10, 24(%rsp)
     movl $0, 12(%rsp)
-    jmp .l821_7
-.l821_5:
+    jmp .l838_7
+.l838_5:
     movq %r12, %rsi
     movq %r11, %r12
     andq %rbx, %r12
@@ -43462,13 +43746,13 @@ __divtf3:
     testq %r14, %r14
     setne %dl
     cmpq %rbp, %r12
-    ja .l821_6
+    ja .l838_6
     andb %cl, %dl
-    jne .l821_6
+    jne .l838_6
     andq %r11, %r10
     notq %r10
     testq %r10, %rbp
-    je .l821_8
+    je .l838_8
     movq %rsi, %rdx
     movq %rsi, %rcx
     orq %rbp, %rcx
@@ -43477,23 +43761,23 @@ __divtf3:
     movq %rcx, 88(%rsp)
     movq $0, 80(%rsp)
     movaps 80(%rsp), %xmm0
-    jmp .l821_9
-.l821_6:
+    jmp .l838_9
+.l838_6:
     cmpq %rbp, %r12
     seta %al
     sete %cl
     testq %r14, %r14
     setne %dl
     testq %rdi, %r11
-    jne .l821_10
+    jne .l838_10
     andb %cl, %dl
     orb %dl, %al
-    je .l821_10
+    je .l838_10
     movb $1, %al
     movl %eax, 12(%rsp)
     movq %r11, 16(%rsp)
     movq %r10, 24(%rsp)
-.l821_7:
+.l838_7:
     movl $1, %edi
     callq __lasm_flag
     cmpq %rbp, %r12
@@ -43504,51 +43788,51 @@ __divtf3:
     movq 24(%rsp), %r10
     movq 16(%rsp), %r11
     movabsq $140737488355328, %rdi
-    ja .l821_11
+    ja .l838_11
     andb %al, %cl
-    jne .l821_11
+    jne .l838_11
     cmpb $0, 12(%rsp)
-    jne .l821_12
+    jne .l838_12
     movq %rdi, %r14
     movl $1, %edi
     movq %r10, %rbx
     callq __lasm_flag
     movq %r14, %rdi
     movq %rbx, %r10
-    jmp .l821_12
-.l821_1:
+    jmp .l838_12
+.l838_1:
     testq %rax, %rax
-    je .l821_8
+    je .l838_8
     movl $2, %edi
     callq __lasm_flag
     orq %rbp, %r12
     movq %r12, 104(%rsp)
     movq $0, 96(%rsp)
     movaps 96(%rsp), %xmm0
-    jmp .l821_9
-.l821_8:
+    jmp .l838_9
+.l838_8:
     movl $1, %edi
     callq __lasm_flag
-    movaps .l821_13(%rip), %xmm0
-    jmp .l821_9
-.l821_10:
+    movaps .l838_13(%rip), %xmm0
+    jmp .l838_9
+.l838_10:
     cmpq %rbp, %r12
     sete %al
     testq %r14, %r14
     setne %cl
     cmpq %rbp, %r12
-    ja .l821_11
+    ja .l838_11
     andb %al, %cl
-    jne .l821_11
-.l821_12:
+    jne .l838_11
+.l838_12:
     orq %rdi, %r10
     movq %r15, 64(%rsp)
     movq %r10, 72(%rsp)
     movaps 64(%rsp), %xmm0
-    jmp .l821_9
-.l821_11:
+    jmp .l838_9
+.l838_11:
     testb %r13b, %r13b
-    je .l821_14
+    je .l838_14
     movabsq $281474976710655, %rax
     movq %r10, %rcx
     andq %rax, %rcx
@@ -43570,42 +43854,42 @@ __divtf3:
     testq %r14, %r14
     setne %dl
     testq %rdi, %r11
-    jne .l821_15
+    jne .l838_15
     andb %cl, %dl
     orb %dl, %al
-    je .l821_15
+    je .l838_15
     movq %rdi, %r15
     movl $1, %edi
     movq %r11, %rbx
     callq __lasm_flag
     movq %r15, %rdi
     movq %rbx, %r11
-.l821_15:
+.l838_15:
     orq %rdi, %r11
     movq %r14, 32(%rsp)
     movq %r11, 40(%rsp)
     movaps 32(%rsp), %xmm0
-    jmp .l821_9
-.l821_2:
+    jmp .l838_9
+.l838_2:
     movq %r12, 120(%rsp)
     movq $0, 112(%rsp)
     movaps 112(%rsp), %xmm0
-    jmp .l821_9
-.l821_14:
+    jmp .l838_9
+.l838_14:
     testq %rdi, %r11
-    jne .l821_16
+    jne .l838_16
     movq %rdi, %r15
     movl $1, %edi
     movq %r11, %rbx
     callq __lasm_flag
     movq %r15, %rdi
     movq %rbx, %r11
-.l821_16:
+.l838_16:
     orq %rdi, %r11
     movq %r14, 48(%rsp)
     movq %r11, 56(%rsp)
     movaps 48(%rsp), %xmm0
-.l821_9:
+.l838_9:
     addq $168, %rsp
     popq %rbx
     popq %r12
@@ -43614,162 +43898,162 @@ __divtf3:
     popq %r15
     popq %rbp
     retq
-.l821_3:
+.l838_3:
     andq %rdi, %r10
     movq %r10, %rax
     orq %r15, %rax
-    je .l821_17
+    je .l838_17
     xorl %eax, %eax
     testq %r10, %r10
-    je .l821_18
+    je .l838_18
     movl $32, %r8d
     movq %r10, %rsi
-.l821_19:
+.l838_19:
     movl %r8d, %ecx
     negb %cl
     movq %rsi, %r9
     shrq %cl, %r9
     movl %r8d, %ecx
     testq %r9, %r9
-    je .l821_20
+    je .l838_20
     xorl %ecx, %ecx
-.l821_20:
+.l838_20:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %r8d, %ecx
     shrl %ecx
     cmpl $2, %r8d
     movl %ecx, %r8d
-    jae .l821_19
+    jae .l838_19
     xorl %ecx, %ecx
     testq %rsi, %rsi
     sete %cl
     addl %ecx, %eax
-    jne .l821_21
+    jne .l838_21
     xorl %eax, %eax
-    jmp .l821_22
-.l821_17:
+    jmp .l838_22
+.l838_17:
     xorl %esi, %esi
-    jmp .l821_4
-.l821_18:
+    jmp .l838_4
+.l838_18:
     movl $32, %esi
     movq %r15, %r8
-.l821_23:
+.l838_23:
     movl %esi, %ecx
     negb %cl
     movq %r8, %r9
     shrq %cl, %r9
     movl %esi, %ecx
     testq %r9, %r9
-    je .l821_24
+    je .l838_24
     xorl %ecx, %ecx
-.l821_24:
+.l838_24:
     shlq %cl, %r8
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l821_23
+    ja .l838_23
     cmpq $1, %r8
     adcl $64, %eax
-.l821_21:
+.l838_21:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l821_25
+    jl .l838_25
     shlq %cl, %r15
     movq %r15, %r10
     xorl %r15d, %r15d
-    jmp .l821_22
-.l821_25:
+    jmp .l838_22
+.l838_25:
     shldq %cl, %r15, %r10
     shlq %cl, %r15
-.l821_22:
+.l838_22:
     movl $16, %esi
     subl %eax, %esi
-.l821_4:
+.l838_4:
     movq %r11, %rcx
     shrq $48, %rcx
     andl $32767, %ecx
-    je .l821_26
+    je .l838_26
     shldq $15, %r14, %r11
     orq %rdx, %r11
     shlq $15, %r14
-    jmp .l821_27
-.l821_26:
+    jmp .l838_27
+.l838_26:
     andq %rdi, %r11
     movq %r11, %rax
     orq %r14, %rax
-    je .l821_28
+    je .l838_28
     xorl %eax, %eax
     testq %r11, %r11
-    je .l821_29
+    je .l838_29
     movl $32, %edi
     movq %r11, %rdx
-.l821_30:
+.l838_30:
     movl %edi, %ecx
     negb %cl
     movq %rdx, %r8
     shrq %cl, %r8
     movl %edi, %ecx
     testq %r8, %r8
-    je .l821_31
+    je .l838_31
     xorl %ecx, %ecx
-.l821_31:
+.l838_31:
     shlq %cl, %rdx
     addl %ecx, %eax
     movl %edi, %ecx
     shrl %ecx
     cmpl $2, %edi
     movl %ecx, %edi
-    jae .l821_30
+    jae .l838_30
     xorl %ecx, %ecx
     testq %rdx, %rdx
     sete %cl
     addl %ecx, %eax
-    jne .l821_32
+    jne .l838_32
     xorl %eax, %eax
-    jmp .l821_33
-.l821_28:
+    jmp .l838_33
+.l838_28:
     xorl %ecx, %ecx
-    jmp .l821_27
-.l821_29:
+    jmp .l838_27
+.l838_29:
     movl $32, %edx
     movq %r14, %rdi
-.l821_34:
+.l838_34:
     movl %edx, %ecx
     negb %cl
     movq %rdi, %r8
     shrq %cl, %r8
     movl %edx, %ecx
     testq %r8, %r8
-    je .l821_35
+    je .l838_35
     xorl %ecx, %ecx
-.l821_35:
+.l838_35:
     shlq %cl, %rdi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l821_34
+    ja .l838_34
     cmpq $1, %rdi
     adcl $64, %eax
-.l821_32:
+.l838_32:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l821_36
+    jl .l838_36
     shlq %cl, %r14
     movq %r14, %r11
     xorl %r14d, %r14d
-    jmp .l821_33
-.l821_36:
+    jmp .l838_33
+.l838_36:
     shldq %cl, %r14, %r11
     shlq %cl, %r14
-.l821_33:
+.l838_33:
     movl $16, %ecx
     subl %eax, %ecx
-.l821_27:
+.l838_27:
     subl %ecx, %esi
     movq %r10, %rax
     shrq %rax
@@ -43790,21 +44074,21 @@ __divtf3:
     setae %r8b
     cmovel %edx, %r8d
     testb %r8b, %r8b
-    je .l821_37
+    je .l838_37
     addl $16383, %esi
-    jmp .l821_38
-.l821_37:
+    jmp .l838_38
+.l838_37:
     andq $-2, %r10
     shrq $63, %rcx
     orq %r10, %rcx
     addq %r15, %r15
     addl $16382, %esi
     movq %rcx, %rax
-.l821_38:
+.l838_38:
     movl $128, %r8d
     xorl %edx, %edx
     xorl %ecx, %ecx
-.l821_39:
+.l838_39:
     movq %r8, %r9
     decq %r8
     xorl %r10d, %r10d
@@ -43815,21 +44099,21 @@ __divtf3:
     setb %r11b
     cmovel %r10d, %r11d
     testb %r11b, %r11b
-    jne .l821_40
+    jne .l838_40
     subq %r14, %r15
     sbbq %rdi, %rax
     cmpq $64, %r8
-    jb .l821_41
+    jb .l838_41
     addb $-65, %r9b
     btsq %r9, %rdx
-    jmp .l821_40
-.l821_41:
+    jmp .l838_40
+.l838_41:
     btsq %r8, %rcx
-.l821_40:
+.l838_40:
     shldq $1, %r15, %rax
     addq %r15, %r15
     cmpq $12, %r8
-    ja .l821_39
+    ja .l838_39
     xorl %edi, %edi
     orq %rax, %r15
     setne %dil
@@ -43845,7 +44129,7 @@ __divtf3:
     jmp __lasm_quad_pack
     .section .rodata
     .balign 16
-.l821_13:
+.l838_13:
     .quad 0x0000000000000000, 0xffff800000000000
     .balign 4
 
@@ -43878,37 +44162,37 @@ __eqtf2:
     movq (%rsp), %rax
     movq 8(%rsp), %rcx
     cmpq %rdi, %rbx
-    ja .l823_0
+    ja .l840_0
     andb %r10b, %r11b
-    jne .l823_0
+    jne .l840_0
     andq %rcx, %r9
     cmpq %rdi, %r9
     sete %r10b
     testq %rax, %rax
     setne %r11b
     cmpq %rdi, %r9
-    ja .l823_1
+    ja .l840_1
     andb %r10b, %r11b
-    jne .l823_1
+    jne .l840_1
     leaq (%rsi,%rsi), %rdi
     orq %rdx, %rdi
-    jne .l823_2
+    jne .l840_2
     leaq (%rcx,%rcx), %rdi
     orq %rax, %rdi
-    je .l823_3
-.l823_2:
+    je .l840_3
+.l840_2:
     xorq %rsi, %rcx
-    js .l823_4
+    js .l840_4
     xorq %rax, %rdx
     xorl %eax, %eax
     orq %rcx, %rdx
     setne %al
-    jmp .l823_5
-.l823_0:
+    jmp .l840_5
+.l840_0:
     testq %r8, %rsi
-    je .l823_6
+    je .l840_6
     andq %rcx, %r9
-.l823_1:
+.l840_1:
     cmpq %rdi, %r9
     seta %dl
     sete %sil
@@ -43916,22 +44200,22 @@ __eqtf2:
     setne %dil
     movl $1, %eax
     testq %r8, %rcx
-    jne .l823_5
+    jne .l840_5
     andb %sil, %dil
     orb %dil, %dl
-    je .l823_5
-.l823_6:
+    je .l840_5
+.l840_6:
     movl $1, %edi
     callq __lasm_flag
-.l823_4:
+.l840_4:
     movl $1, %eax
-.l823_5:
+.l840_5:
     addq $32, %rsp
     popq %rbx
     retq
-.l823_3:
+.l840_3:
     xorl %eax, %eax
-    jmp .l823_5
+    jmp .l840_5
 
 __netf2:
     pushq %rbx
@@ -43952,37 +44236,37 @@ __netf2:
     movq (%rsp), %rax
     movq 8(%rsp), %rcx
     cmpq %rdi, %rbx
-    ja .l824_0
+    ja .l841_0
     andb %r10b, %r11b
-    jne .l824_0
+    jne .l841_0
     andq %rcx, %r9
     cmpq %rdi, %r9
     sete %r10b
     testq %rax, %rax
     setne %r11b
     cmpq %rdi, %r9
-    ja .l824_1
+    ja .l841_1
     andb %r10b, %r11b
-    jne .l824_1
+    jne .l841_1
     leaq (%rsi,%rsi), %rdi
     orq %rdx, %rdi
-    jne .l824_2
+    jne .l841_2
     leaq (%rcx,%rcx), %rdi
     orq %rax, %rdi
-    je .l824_3
-.l824_2:
+    je .l841_3
+.l841_2:
     xorq %rsi, %rcx
-    js .l824_4
+    js .l841_4
     xorq %rax, %rdx
     xorl %eax, %eax
     orq %rcx, %rdx
     setne %al
-    jmp .l824_5
-.l824_0:
+    jmp .l841_5
+.l841_0:
     testq %r8, %rsi
-    je .l824_6
+    je .l841_6
     andq %rcx, %r9
-.l824_1:
+.l841_1:
     cmpq %rdi, %r9
     seta %dl
     sete %sil
@@ -43990,22 +44274,22 @@ __netf2:
     setne %dil
     movl $1, %eax
     testq %r8, %rcx
-    jne .l824_5
+    jne .l841_5
     andb %sil, %dil
     orb %dil, %dl
-    je .l824_5
-.l824_6:
+    je .l841_5
+.l841_6:
     movl $1, %edi
     callq __lasm_flag
-.l824_4:
+.l841_4:
     movl $1, %eax
-.l824_5:
+.l841_5:
     addq $32, %rsp
     popq %rbx
     retq
-.l824_3:
+.l841_3:
     xorl %eax, %eax
-    jmp .l824_5
+    jmp .l841_5
 
 __lttf2:
     subq $40, %rsp
@@ -44021,9 +44305,9 @@ __lttf2:
     setne %sil
     movaps %xmm1, (%rsp)
     cmpq %rdi, %r8
-    ja .l825_0
+    ja .l842_0
     andb %dl, %sil
-    jne .l825_0
+    jne .l842_0
     movabsq $9223372036854775807, %r10
     movq (%rsp), %rsi
     movq 8(%rsp), %rdx
@@ -44033,40 +44317,40 @@ __lttf2:
     testq %rsi, %rsi
     setne %r9b
     cmpq %rdi, %r10
-    ja .l825_0
+    ja .l842_0
     andb %r8b, %r9b
-    jne .l825_0
+    jne .l842_0
     leaq (%rax,%rax), %rdi
     orq %rcx, %rdi
-    jne .l825_1
+    jne .l842_1
     leaq (%rdx,%rdx), %rdi
     orq %rsi, %rdi
-    je .l825_2
-.l825_1:
+    je .l842_2
+.l842_1:
     movq %rdx, %rdi
     xorq %rax, %rdi
-    js .l825_3
+    js .l842_3
     cmpq %rsi, %rcx
-    jne .l825_4
+    jne .l842_4
     cmpq %rdx, %rax
-    jne .l825_4
-.l825_2:
+    jne .l842_4
+.l842_2:
     xorl %eax, %eax
-    jmp .l825_5
-.l825_0:
+    jmp .l842_5
+.l842_0:
     movl $1, %edi
     callq __lasm_flag
     movabsq $8589934592, %rax
-.l825_5:
+.l842_5:
     sarq $32, %rax
     addq $40, %rsp
     retq
-.l825_3:
+.l842_3:
     xorl %ecx, %ecx
     testq %rax, %rax
     setns %cl
-    jmp .l825_6
-.l825_4:
+    jmp .l842_6
+.l842_4:
     testq %rax, %rax
     sets %dil
     xorl %r8d, %r8d
@@ -44078,11 +44362,11 @@ __lttf2:
     cmovel %r8d, %ecx
     xorb %dil, %cl
     movzbl %cl, %ecx
-.l825_6:
+.l842_6:
     shlq $33, %rcx
     movabsq $-4294967296, %rax
     addq %rcx, %rax
-    jmp .l825_5
+    jmp .l842_5
 
 __letf2:
     subq $40, %rsp
@@ -44098,9 +44382,9 @@ __letf2:
     setne %sil
     movaps %xmm1, (%rsp)
     cmpq %rdi, %r8
-    ja .l826_0
+    ja .l843_0
     andb %dl, %sil
-    jne .l826_0
+    jne .l843_0
     movabsq $9223372036854775807, %r10
     movq (%rsp), %rsi
     movq 8(%rsp), %rdx
@@ -44110,40 +44394,40 @@ __letf2:
     testq %rsi, %rsi
     setne %r9b
     cmpq %rdi, %r10
-    ja .l826_0
+    ja .l843_0
     andb %r8b, %r9b
-    jne .l826_0
+    jne .l843_0
     leaq (%rax,%rax), %rdi
     orq %rcx, %rdi
-    jne .l826_1
+    jne .l843_1
     leaq (%rdx,%rdx), %rdi
     orq %rsi, %rdi
-    je .l826_2
-.l826_1:
+    je .l843_2
+.l843_1:
     movq %rdx, %rdi
     xorq %rax, %rdi
-    js .l826_3
+    js .l843_3
     cmpq %rsi, %rcx
-    jne .l826_4
+    jne .l843_4
     cmpq %rdx, %rax
-    jne .l826_4
-.l826_2:
+    jne .l843_4
+.l843_2:
     xorl %eax, %eax
-    jmp .l826_5
-.l826_0:
+    jmp .l843_5
+.l843_0:
     movl $1, %edi
     callq __lasm_flag
     movabsq $8589934592, %rax
-.l826_5:
+.l843_5:
     sarq $32, %rax
     addq $40, %rsp
     retq
-.l826_3:
+.l843_3:
     xorl %ecx, %ecx
     testq %rax, %rax
     setns %cl
-    jmp .l826_6
-.l826_4:
+    jmp .l843_6
+.l843_4:
     testq %rax, %rax
     sets %dil
     xorl %r8d, %r8d
@@ -44155,11 +44439,11 @@ __letf2:
     cmovel %r8d, %ecx
     xorb %dil, %cl
     movzbl %cl, %ecx
-.l826_6:
+.l843_6:
     shlq $33, %rcx
     movabsq $-4294967296, %rax
     addq %rcx, %rax
-    jmp .l826_5
+    jmp .l843_5
 
 __gttf2:
     pushq %rbx
@@ -44176,9 +44460,9 @@ __gttf2:
     setne %sil
     movaps %xmm1, (%rsp)
     cmpq %rdi, %r8
-    ja .l827_0
+    ja .l844_0
     andb %dl, %sil
-    jne .l827_0
+    jne .l844_0
     movabsq $9223372036854775807, %r10
     movq (%rsp), %rsi
     movq 8(%rsp), %rdx
@@ -44188,45 +44472,45 @@ __gttf2:
     testq %rsi, %rsi
     setne %r9b
     cmpq %rdi, %r10
-    ja .l827_0
+    ja .l844_0
     andb %r8b, %r9b
-    jne .l827_0
+    jne .l844_0
     leaq (%rax,%rax), %rdi
     orq %rcx, %rdi
-    jne .l827_1
+    jne .l844_1
     leaq (%rdx,%rdx), %rdi
     orq %rsi, %rdi
-    je .l827_2
-.l827_1:
+    je .l844_2
+.l844_1:
     movq %rdx, %rdi
     xorq %rax, %rdi
-    js .l827_3
+    js .l844_3
     cmpq %rsi, %rcx
-    jne .l827_4
+    jne .l844_4
     cmpq %rdx, %rax
-    jne .l827_4
-.l827_2:
+    jne .l844_4
+.l844_2:
     xorl %ebx, %ebx
-    jmp .l827_5
-.l827_0:
+    jmp .l844_5
+.l844_0:
     movabsq $-4294967296, %rbx
     movl $1, %edi
     callq __lasm_flag
-.l827_5:
+.l844_5:
     sarq $32, %rbx
     movq %rbx, %rax
     addq $32, %rsp
     popq %rbx
     retq
-.l827_3:
+.l844_3:
     xorl %ecx, %ecx
     testq %rax, %rax
     setns %cl
     shlq $33, %rcx
     movabsq $-4294967296, %rbx
     addq %rcx, %rbx
-    jmp .l827_5
-.l827_4:
+    jmp .l844_5
+.l844_4:
     testq %rax, %rax
     sets %dil
     xorl %r8d, %r8d
@@ -44241,7 +44525,7 @@ __gttf2:
     shlq $33, %rax
     movabsq $-4294967296, %rbx
     addq %rax, %rbx
-    jmp .l827_5
+    jmp .l844_5
 
 __getf2:
     pushq %rbx
@@ -44258,9 +44542,9 @@ __getf2:
     setne %sil
     movaps %xmm1, (%rsp)
     cmpq %rdi, %r8
-    ja .l828_0
+    ja .l845_0
     andb %dl, %sil
-    jne .l828_0
+    jne .l845_0
     movabsq $9223372036854775807, %r10
     movq (%rsp), %rsi
     movq 8(%rsp), %rdx
@@ -44270,45 +44554,45 @@ __getf2:
     testq %rsi, %rsi
     setne %r9b
     cmpq %rdi, %r10
-    ja .l828_0
+    ja .l845_0
     andb %r8b, %r9b
-    jne .l828_0
+    jne .l845_0
     leaq (%rax,%rax), %rdi
     orq %rcx, %rdi
-    jne .l828_1
+    jne .l845_1
     leaq (%rdx,%rdx), %rdi
     orq %rsi, %rdi
-    je .l828_2
-.l828_1:
+    je .l845_2
+.l845_1:
     movq %rdx, %rdi
     xorq %rax, %rdi
-    js .l828_3
+    js .l845_3
     cmpq %rsi, %rcx
-    jne .l828_4
+    jne .l845_4
     cmpq %rdx, %rax
-    jne .l828_4
-.l828_2:
+    jne .l845_4
+.l845_2:
     xorl %ebx, %ebx
-    jmp .l828_5
-.l828_0:
+    jmp .l845_5
+.l845_0:
     movabsq $-4294967296, %rbx
     movl $1, %edi
     callq __lasm_flag
-.l828_5:
+.l845_5:
     sarq $32, %rbx
     movq %rbx, %rax
     addq $32, %rsp
     popq %rbx
     retq
-.l828_3:
+.l845_3:
     xorl %ecx, %ecx
     testq %rax, %rax
     setns %cl
     shlq $33, %rcx
     movabsq $-4294967296, %rbx
     addq %rcx, %rbx
-    jmp .l828_5
-.l828_4:
+    jmp .l845_5
+.l845_4:
     testq %rax, %rax
     sets %dil
     xorl %r8d, %r8d
@@ -44323,7 +44607,7 @@ __getf2:
     shlq $33, %rax
     movabsq $-4294967296, %rbx
     addq %rax, %rbx
-    jmp .l828_5
+    jmp .l845_5
 
 __unordtf2:
     subq $40, %rsp
@@ -44342,25 +44626,25 @@ __unordtf2:
     movq (%rsp), %rsi
     movq 8(%rsp), %rdx
     cmpq %rax, %r11
-    ja .l829_0
+    ja .l846_0
     andb %r9b, %r10b
-    jne .l829_0
+    jne .l846_0
     andq %rdx, %rdi
     cmpq %rax, %rdi
     sete %r8b
     testq %rsi, %rsi
     setne %r9b
     cmpq %rax, %rdi
-    ja .l829_1
+    ja .l846_1
     andb %r8b, %r9b
-    jne .l829_1
+    jne .l846_1
     xorl %eax, %eax
-    jmp .l829_2
-.l829_0:
+    jmp .l846_2
+.l846_0:
     testq %rcx, %r8
-    je .l829_3
+    je .l846_3
     andq %rdx, %rdi
-.l829_1:
+.l846_1:
     cmpq %rax, %rdi
     seta %dil
     sete %r8b
@@ -44368,15 +44652,15 @@ __unordtf2:
     setne %sil
     movl $1, %eax
     testq %rcx, %rdx
-    jne .l829_2
+    jne .l846_2
     andb %r8b, %sil
     orb %sil, %dil
-    je .l829_2
-.l829_3:
+    je .l846_2
+.l846_3:
     movl $1, %edi
     callq __lasm_flag
     movl $1, %eax
-.l829_2:
+.l846_2:
     addq $40, %rsp
     retq
 
@@ -44396,16 +44680,16 @@ __extenddftf2:
     leaq -1(%r14), %rcx
     movabsq $2251799813685246, %rdx
     cmpq %rdx, %rcx
-    ja .l830_0
+    ja .l847_0
     cmpl $2047, %eax
-    jne .l830_0
+    jne .l847_0
     movl $1, %edi
     callq __lasm_flag
-    jmp .l830_1
-.l830_0:
+    jmp .l847_1
+.l847_0:
     cmpl $2047, %eax
-    jne .l830_2
-.l830_1:
+    jne .l847_2
+.l847_1:
     xorl %eax, %eax
     testq %r14, %r14
     setne %al
@@ -44420,15 +44704,15 @@ __extenddftf2:
     movq %r15, (%rsp)
     movq %rdx, 8(%rsp)
     movaps (%rsp), %xmm0
-.l830_3:
+.l847_3:
     addq $48, %rsp
     popq %rbx
     popq %r14
     popq %r15
     retq
-.l830_2:
+.l847_2:
     testl %eax, %eax
-    je .l830_4
+    je .l847_4
     addl $15360, %eax
     shlq $48, %rax
     shrq $4, %r14
@@ -44438,49 +44722,49 @@ __extenddftf2:
     movq %r15, 32(%rsp)
     movq %r14, 40(%rsp)
     movaps 32(%rsp), %xmm0
-    jmp .l830_3
-.l830_4:
+    jmp .l847_3
+.l847_4:
     testq %r14, %r14
-    je .l830_5
+    je .l847_5
     xorl %eax, %eax
     movl $32, %edx
     movq %r14, %rsi
-.l830_6:
+.l847_6:
     movl %edx, %ecx
     negb %cl
     movq %rsi, %rdi
     shrq %cl, %rdi
     movl %edx, %ecx
     testq %rdi, %rdi
-    je .l830_7
+    je .l847_7
     xorl %ecx, %ecx
-.l830_7:
+.l847_7:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l830_6
+    ja .l847_6
     cmpq $1, %rsi
     adcl $0, %eax
     movl $15372, %esi
     subl %eax, %esi
     testl %eax, %eax
-    je .l830_8
+    je .l847_8
     cmpl $63, %eax
-    jbe .l830_9
+    jbe .l847_9
     xorl %r14d, %r14d
-    jmp .l830_8
-.l830_5:
+    jmp .l847_8
+.l847_5:
     movq %rbx, 24(%rsp)
     movq $0, 16(%rsp)
     movaps 16(%rsp), %xmm0
-    jmp .l830_3
-.l830_9:
+    jmp .l847_3
+.l847_9:
     movl %eax, %ecx
     shlq %cl, %r14
-.l830_8:
+.l847_8:
     movq %rbx, %rdi
     movq %r14, %rdx
     xorl %ecx, %ecx
@@ -44504,18 +44788,18 @@ __extendsftf2:
     movl $255, %ecx
     andl %ecx, %eax
     cmpl %ecx, %eax
-    jne .l831_0
+    jne .l848_0
     movl %r14d, %ecx
     decl %ecx
     cmpl $4194302, %ecx
-    ja .l831_0
+    ja .l848_0
     movl $1, %edi
     callq __lasm_flag
-    jmp .l831_1
-.l831_0:
+    jmp .l848_1
+.l848_0:
     cmpl $255, %eax
-    jne .l831_2
-.l831_1:
+    jne .l848_2
+.l848_1:
     xorl %eax, %eax
     testq %r14, %r14
     setne %al
@@ -44528,14 +44812,14 @@ __extendsftf2:
     movq %rcx, 8(%rsp)
     movq $0, (%rsp)
     movaps (%rsp), %xmm0
-.l831_3:
+.l848_3:
     addq $56, %rsp
     popq %rbx
     popq %r14
     retq
-.l831_2:
+.l848_2:
     testl %eax, %eax
-    je .l831_4
+    je .l848_4
     addl $16256, %eax
     shlq $48, %rax
     shlq $25, %r14
@@ -44544,50 +44828,50 @@ __extendsftf2:
     movq %r14, 40(%rsp)
     movq $0, 32(%rsp)
     movaps 32(%rsp), %xmm0
-    jmp .l831_3
-.l831_4:
+    jmp .l848_3
+.l848_4:
     testq %r14, %r14
-    je .l831_5
+    je .l848_5
     shlq $32, %r14
     xorl %eax, %eax
     movl $32, %edx
     movq %r14, %rsi
-.l831_6:
+.l848_6:
     movl %edx, %ecx
     negb %cl
     movq %rsi, %rdi
     shrq %cl, %rdi
     movl %edx, %ecx
     testq %rdi, %rdi
-    je .l831_7
+    je .l848_7
     xorl %ecx, %ecx
-.l831_7:
+.l848_7:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l831_6
+    ja .l848_6
     cmpq $1, %rsi
     adcl $0, %eax
     movl $16265, %esi
     subl %eax, %esi
     testl %eax, %eax
-    je .l831_8
+    je .l848_8
     cmpl $63, %eax
-    jbe .l831_9
+    jbe .l848_9
     xorl %r14d, %r14d
-    jmp .l831_8
-.l831_5:
+    jmp .l848_8
+.l848_5:
     movq %rbx, 24(%rsp)
     movq $0, 16(%rsp)
     movaps 16(%rsp), %xmm0
-    jmp .l831_3
-.l831_9:
+    jmp .l848_3
+.l848_9:
     movl %eax, %ecx
     shlq %cl, %r14
-.l831_8:
+.l848_8:
     movq %rbx, %rdi
     movq %r14, %rdx
     xorl %ecx, %ecx
@@ -44619,112 +44903,112 @@ __trunctfdf2:
     andb %cl, %bpl
     orb %al, %bpl
     btq $47, %r12
-    jb .l832_0
+    jb .l849_0
     testb %bpl, %bpl
-    je .l832_0
+    je .l849_0
     movl $1, %edi
     callq __lasm_flag
-.l832_0:
+.l849_0:
     testb %bpl, %bpl
-    je .l832_1
+    je .l849_1
     shrdq $48, %r12, %rbx
     shrq $12, %rbx
     movabsq $9221120237041090560, %r14
     orq %rbx, %r14
-    jmp .l832_2
-.l832_1:
+    jmp .l849_2
+.l849_1:
     movabsq $9218868437227405312, %rcx
     movq %r12, %rax
     notq %rax
     testq %rax, %r14
-    jne .l832_3
+    jne .l849_3
     movq %rcx, %r14
-    jmp .l832_2
-.l832_3:
+    jmp .l849_2
+.l849_3:
     movq %r12, %r14
     shrq $48, %r14
     andl $32767, %r14d
-    je .l832_4
+    je .l849_4
     movq %r12, %rbp
     shldq $15, %rbx, %rbp
     orq %r15, %rbp
     shlq $15, %rbx
-    jmp .l832_5
-.l832_4:
+    jmp .l849_5
+.l849_4:
     movabsq $281474976710655, %rbp
     andq %r12, %rbp
     movq %rbp, %rax
     orq %rbx, %rax
-    je .l832_6
+    je .l849_6
     xorl %eax, %eax
     testq %rbp, %rbp
-    je .l832_7
+    je .l849_7
     movl $32, %esi
     movq %rbp, %rdx
-.l832_8:
+.l849_8:
     movl %esi, %ecx
     negb %cl
     movq %rdx, %rdi
     shrq %cl, %rdi
     movl %esi, %ecx
     testq %rdi, %rdi
-    je .l832_9
+    je .l849_9
     xorl %ecx, %ecx
-.l832_9:
+.l849_9:
     shlq %cl, %rdx
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $2, %esi
     movl %ecx, %esi
-    jae .l832_8
+    jae .l849_8
     xorl %ecx, %ecx
     testq %rdx, %rdx
     sete %cl
     addl %ecx, %eax
-    jne .l832_10
+    jne .l849_10
     xorl %eax, %eax
-    jmp .l832_11
-.l832_6:
+    jmp .l849_11
+.l849_6:
     xorl %r14d, %r14d
-    jmp .l832_5
-.l832_7:
+    jmp .l849_5
+.l849_7:
     movl $32, %edx
     movq %rbx, %rsi
-.l832_12:
+.l849_12:
     movl %edx, %ecx
     negb %cl
     movq %rsi, %rdi
     shrq %cl, %rdi
     movl %edx, %ecx
     testq %rdi, %rdi
-    je .l832_13
+    je .l849_13
     xorl %ecx, %ecx
-.l832_13:
+.l849_13:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l832_12
+    ja .l849_12
     cmpq $1, %rsi
     adcl $64, %eax
-.l832_10:
+.l849_10:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l832_14
+    jl .l849_14
     shlq %cl, %rbx
     movq %rbx, %rbp
     xorl %ebx, %ebx
-    jmp .l832_11
-.l832_14:
+    jmp .l849_11
+.l849_14:
     shldq %cl, %rbx, %rbp
     shlq %cl, %rbx
-.l832_11:
+.l849_11:
     movl $16, %r14d
     subl %eax, %r14d
-.l832_5:
+.l849_5:
     xorl %r13d, %r13d
     testq %rbx, %rbx
     setne %r13b
@@ -44732,12 +45016,12 @@ __trunctfdf2:
     callq __lasm_rounding
     movl %eax, %ebx
     testl %eax, %eax
-    je .l832_15
+    je .l849_15
     cmpl $3, %ebx
-    jne .l832_16
+    jne .l849_16
     movl $-1, %ebx
-    jmp .l832_15
-.l832_16:
+    jmp .l849_15
+.l849_16:
     testq %r12, %r12
     sets %al
     cmpl $1, %ebx
@@ -44746,53 +45030,53 @@ __trunctfdf2:
     movzbl %cl, %ebx
     negl %ebx
     orl $1, %ebx
-.l832_15:
+.l849_15:
     cmpl $15361, %r14d
     setl %al
     testq %r13, %r13
-    je .l832_17
+    je .l849_17
     movl %r14d, %ecx
     addl $-15360, %ecx
-    je .l832_18
+    je .l849_18
     cmpl $17407, %r14d
-    jge .l832_19
+    jge .l849_19
     cmpl $15360, %r14d
-    jg .l832_20
+    jg .l849_20
     movb $1, %al
     cmpl $15298, %r14d
-    jge .l832_21
+    jge .l849_21
     movl $1, %ecx
     movl $24, %edi
-    jmp .l832_22
-.l832_17:
+    jmp .l849_22
+.l849_17:
     xorl %r14d, %r14d
-    jmp .l832_2
-.l832_18:
+    jmp .l849_2
+.l849_18:
     cmpq $-2048, %rbp
-    jb .l832_21
+    jb .l849_21
     movl %r13d, %eax
     andl $2047, %eax
     testl %ebx, %ebx
-    je .l832_23
+    je .l849_23
     setg %cl
     testq %rax, %rax
     setne %al
     andb %cl, %al
-    jmp .l832_24
-.l832_20:
+    jmp .l849_24
+.l849_20:
     shrq $11, %rbp
     shlq $52, %rcx
     movabsq $-4503599627370496, %r14
     addq %rbp, %r14
     addq %rcx, %r14
     movl $16, %edi
-    jmp .l832_25
-.l832_23:
+    jmp .l849_25
+.l849_23:
     cmpl $1024, %eax
     setae %al
-.l832_24:
+.l849_24:
     xorb $1, %al
-.l832_21:
+.l849_21:
     movb $1, %cl
     subb %r14b, %cl
     movq %r13, %rdx
@@ -44807,45 +45091,45 @@ __trunctfdf2:
     movzbl %al, %eax
     andl $1, %eax
     leal 16(,%rax,8), %edi
-.l832_22:
+.l849_22:
     movq %rcx, %r14
     shrq $11, %r14
     movq %rcx, %r13
-.l832_25:
+.l849_25:
     andl $2047, %r13d
     testl %ebx, %ebx
-    je .l832_26
+    je .l849_26
     setg %cl
     testq %r13, %r13
     setne %al
-    jmp .l832_27
-.l832_26:
+    jmp .l849_27
+.l849_26:
     movb $1, %al
     cmpl $1024, %r13d
-    ja .l832_28
+    ja .l849_28
     cmpl $1024, %r13d
     sete %cl
     movl %r14d, %eax
-.l832_27:
+.l849_27:
     andb %cl, %al
-.l832_28:
+.l849_28:
     movzbl %al, %eax
     addq %rax, %r14
     movabsq $9218868437227405312, %rax
     cmpq %rax, %r14
-    jne .l832_29
-.l832_19:
+    jne .l849_29
+.l849_19:
     movl $20, %edi
     callq __lasm_flag
     shrl $31, %ebx
     movabsq $9218868437227405312, %r14
     subq %rbx, %r14
-    jmp .l832_2
-.l832_29:
+    jmp .l849_2
+.l849_29:
     testq %r13, %r13
-    je .l832_2
+    je .l849_2
     callq __lasm_flag
-.l832_2:
+.l849_2:
     andq %r15, %r12
     orq %r14, %r12
     movq %r12, %xmm0
@@ -44880,111 +45164,111 @@ __trunctfsf2:
     andb %cl, %bpl
     orb %al, %bpl
     btq $47, %r15
-    jb .l833_0
+    jb .l850_0
     testb %bpl, %bpl
-    je .l833_0
+    je .l850_0
     movl $1, %edi
     callq __lasm_flag
-.l833_0:
+.l850_0:
     testb %bpl, %bpl
-    je .l833_1
+    je .l850_1
     movq %r15, %r14
     shrq $25, %r14
     andl $4194303, %r14d
     orq $2143289344, %r14
-    jmp .l833_2
-.l833_1:
+    jmp .l850_2
+.l850_1:
     movq %r15, %rax
     notq %rax
     movl $2139095040, %r14d
     testq %rax, %r12
-    je .l833_2
+    je .l850_2
     movq %r15, %r14
     shrq $48, %r14
     andl $32767, %r14d
-    je .l833_3
+    je .l850_3
     movq %r15, %rax
     shldq $15, %rbx, %rax
     movabsq $9223372036854775807, %r12
     incq %r12
     orq %rax, %r12
     shlq $15, %rbx
-    jmp .l833_4
-.l833_3:
+    jmp .l850_4
+.l850_3:
     movabsq $281474976710655, %r12
     andq %r15, %r12
     movq %r12, %rax
     orq %rbx, %rax
-    je .l833_5
+    je .l850_5
     xorl %eax, %eax
     testq %r12, %r12
-    je .l833_6
+    je .l850_6
     movl $32, %esi
     movq %r12, %rdx
-.l833_7:
+.l850_7:
     movl %esi, %ecx
     negb %cl
     movq %rdx, %rdi
     shrq %cl, %rdi
     movl %esi, %ecx
     testq %rdi, %rdi
-    je .l833_8
+    je .l850_8
     xorl %ecx, %ecx
-.l833_8:
+.l850_8:
     shlq %cl, %rdx
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $2, %esi
     movl %ecx, %esi
-    jae .l833_7
+    jae .l850_7
     xorl %ecx, %ecx
     testq %rdx, %rdx
     sete %cl
     addl %ecx, %eax
-    jne .l833_9
+    jne .l850_9
     xorl %eax, %eax
-    jmp .l833_10
-.l833_5:
+    jmp .l850_10
+.l850_5:
     xorl %r14d, %r14d
-    jmp .l833_4
-.l833_6:
+    jmp .l850_4
+.l850_6:
     movl $32, %edx
     movq %rbx, %rsi
-.l833_11:
+.l850_11:
     movl %edx, %ecx
     negb %cl
     movq %rsi, %rdi
     shrq %cl, %rdi
     movl %edx, %ecx
     testq %rdi, %rdi
-    je .l833_12
+    je .l850_12
     xorl %ecx, %ecx
-.l833_12:
+.l850_12:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l833_11
+    ja .l850_11
     cmpq $1, %rsi
     adcl $64, %eax
-.l833_9:
+.l850_9:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l833_13
+    jl .l850_13
     shlq %cl, %rbx
     movq %rbx, %r12
     xorl %ebx, %ebx
-    jmp .l833_10
-.l833_13:
+    jmp .l850_10
+.l850_13:
     shldq %cl, %rbx, %r12
     shlq %cl, %rbx
-.l833_10:
+.l850_10:
     movl $16, %r14d
     subl %eax, %r14d
-.l833_4:
+.l850_4:
     xorl %r13d, %r13d
     testq %rbx, %rbx
     setne %r13b
@@ -44992,12 +45276,12 @@ __trunctfsf2:
     callq __lasm_rounding
     movl %eax, %ebx
     testl %eax, %eax
-    je .l833_14
+    je .l850_14
     cmpl $3, %ebx
-    jne .l833_15
+    jne .l850_15
     movl $-1, %ebx
-    jmp .l833_14
-.l833_15:
+    jmp .l850_14
+.l850_15:
     testq %r15, %r15
     sets %al
     cmpl $1, %ebx
@@ -45006,56 +45290,56 @@ __trunctfsf2:
     movzbl %cl, %ebx
     negl %ebx
     orl $1, %ebx
-.l833_14:
+.l850_14:
     cmpl $16257, %r14d
     setl %al
     testq %r13, %r13
-    je .l833_16
+    je .l850_16
     movl %r14d, %ecx
     addl $-16256, %ecx
-    je .l833_17
+    je .l850_17
     cmpl $16511, %r14d
-    jge .l833_18
+    jge .l850_18
     cmpl $16256, %r14d
-    jg .l833_19
+    jg .l850_19
     movb $1, %al
     cmpl $16194, %r14d
-    jge .l833_20
+    jge .l850_20
     movl $1, %ecx
     movl $24, %edi
-    jmp .l833_21
-.l833_16:
+    jmp .l850_21
+.l850_16:
     xorl %r14d, %r14d
-    jmp .l833_2
-.l833_17:
+    jmp .l850_2
+.l850_17:
     shrq $40, %r12
     cmpl $16777215, %r12d
-    jb .l833_20
+    jb .l850_20
     movabsq $1099511627775, %rax
     andq %r13, %rax
     testl %ebx, %ebx
-    je .l833_22
+    je .l850_22
     setg %cl
     testq %rax, %rax
     setne %al
     andb %cl, %al
-    jmp .l833_23
-.l833_19:
+    jmp .l850_23
+.l850_19:
     shrq $40, %r12
     movl %ecx, %eax
     shlq $23, %rax
     leaq (%r12,%rax), %r14
     addq $-8388608, %r14
     movl $16, %edi
-    jmp .l833_24
-.l833_22:
+    jmp .l850_24
+.l850_22:
     movabsq $549755813888, %rcx
     decq %rcx
     cmpq %rcx, %rax
     seta %al
-.l833_23:
+.l850_23:
     xorb $1, %al
-.l833_20:
+.l850_20:
     movb $-127, %cl
     subb %r14b, %cl
     movq %r13, %rdx
@@ -45070,45 +45354,45 @@ __trunctfsf2:
     movzbl %al, %eax
     andl $1, %eax
     leal 16(,%rax,8), %edi
-.l833_21:
+.l850_21:
     movq %rcx, %r14
     shrq $40, %r14
     movq %rcx, %r13
-.l833_24:
+.l850_24:
     movabsq $1099511627775, %rax
     andq %r13, %rax
     testl %ebx, %ebx
-    je .l833_25
+    je .l850_25
     setg %dl
     testq %rax, %rax
     setne %cl
-    jmp .l833_26
-.l833_25:
+    jmp .l850_26
+.l850_25:
     movabsq $549755813888, %rdx
     movb $1, %cl
     cmpq %rdx, %rax
-    ja .l833_27
+    ja .l850_27
     sete %dl
     movl %r14d, %ecx
-.l833_26:
+.l850_26:
     andb %dl, %cl
-.l833_27:
+.l850_27:
     movzbl %cl, %ecx
     addq %rcx, %r14
     cmpq $2139095040, %r14
-    jne .l833_28
-.l833_18:
+    jne .l850_28
+.l850_18:
     movl $20, %edi
     callq __lasm_flag
     sarl $31, %ebx
     addl $2139095040, %ebx
     movq %rbx, %r14
-    jmp .l833_2
-.l833_28:
+    jmp .l850_2
+.l850_28:
     testq %rax, %rax
-    je .l833_2
+    je .l850_2
     callq __lasm_flag
-.l833_2:
+.l850_2:
     shrq $32, %r15
     andl $-2147483648, %r15d
     orl %r14d, %r15d
@@ -45124,27 +45408,27 @@ __trunctfsf2:
 
 __floatunditf:
     testq %rdi, %rdi
-    je .l834_0
+    je .l851_0
     movq %rdi, %rdx
     xorl %eax, %eax
     movl $32, %esi
-.l834_1:
+.l851_1:
     movl %esi, %ecx
     negb %cl
     movq %rdi, %r8
     shrq %cl, %r8
     movl %esi, %ecx
     testq %r8, %r8
-    je .l834_2
+    je .l851_2
     xorl %ecx, %ecx
-.l834_2:
+.l851_2:
     shlq %cl, %rdi
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l834_1
+    ja .l851_1
     cmpq $1, %rdi
     adcl $0, %eax
     movl $16446, %esi
@@ -45154,7 +45438,7 @@ __floatunditf:
     xorl %edi, %edi
     xorl %ecx, %ecx
     jmp __lasm_quad_pack
-.l834_0:
+.l851_0:
     xorps %xmm0, %xmm0
     retq
 
@@ -45162,29 +45446,29 @@ __floatditf:
     movq %rdi, %rdx
     negq %rdx
     cmovsq %rdi, %rdx
-    jae .l835_0
+    jae .l852_0
     movabsq $-9223372036854775808, %rax
     andq %rax, %rdi
     xorl %eax, %eax
     movl $32, %esi
     movq %rdx, %r8
-.l835_1:
+.l852_1:
     movl %esi, %ecx
     negb %cl
     movq %r8, %r9
     shrq %cl, %r9
     movl %esi, %ecx
     testq %r9, %r9
-    je .l835_2
+    je .l852_2
     xorl %ecx, %ecx
-.l835_2:
+.l852_2:
     shlq %cl, %r8
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l835_1
+    ja .l852_1
     cmpq $1, %r8
     adcl $0, %eax
     movl $16446, %esi
@@ -45193,34 +45477,34 @@ __floatditf:
     shlq %cl, %rdx
     xorl %ecx, %ecx
     jmp __lasm_quad_pack
-.l835_0:
+.l852_0:
     xorps %xmm0, %xmm0
     retq
 
 __floatunsitf:
     testl %edi, %edi
-    je .l836_0
+    je .l853_0
     movl %edi, %edx
     xorl %eax, %eax
     movl $32, %esi
     movq %rdx, %rdi
-.l836_1:
+.l853_1:
     movl %esi, %ecx
     negb %cl
     movq %rdi, %r8
     shrq %cl, %r8
     movl %esi, %ecx
     testq %r8, %r8
-    je .l836_2
+    je .l853_2
     xorl %ecx, %ecx
-.l836_2:
+.l853_2:
     shlq %cl, %rdi
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l836_1
+    ja .l853_1
     cmpq $1, %rdi
     adcl $0, %eax
     movl $16446, %esi
@@ -45230,7 +45514,7 @@ __floatunsitf:
     xorl %edi, %edi
     xorl %ecx, %ecx
     jmp __lasm_quad_pack
-.l836_0:
+.l853_0:
     xorps %xmm0, %xmm0
     retq
 
@@ -45238,29 +45522,29 @@ __floatsitf:
     movl %edi, %edx
     negl %edx
     cmovsl %edi, %edx
-    jae .l837_0
+    jae .l854_0
     andl $-2147483648, %edi
     shlq $32, %rdi
     xorl %eax, %eax
     movl $32, %esi
     movq %rdx, %r8
-.l837_1:
+.l854_1:
     movl %esi, %ecx
     negb %cl
     movq %r8, %r9
     shrq %cl, %r9
     movl %esi, %ecx
     testq %r9, %r9
-    je .l837_2
+    je .l854_2
     xorl %ecx, %ecx
-.l837_2:
+.l854_2:
     shlq %cl, %r8
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l837_1
+    ja .l854_1
     cmpq $1, %r8
     adcl $0, %eax
     movl $16446, %esi
@@ -45269,7 +45553,7 @@ __floatsitf:
     shlq %cl, %rdx
     xorl %ecx, %ecx
     jmp __lasm_quad_pack
-.l837_0:
+.l854_0:
     xorps %xmm0, %xmm0
     retq
 
@@ -45286,137 +45570,137 @@ __fixtfsi:
     movq %r15, %r8
     shrq $48, %r8
     andl $32767, %r8d
-    je .l838_0
+    je .l855_0
     movq %r15, %rsi
     shldq $15, %rdx, %rsi
     orq %r14, %rsi
     shlq $15, %rdx
-    jmp .l838_1
-.l838_0:
+    jmp .l855_1
+.l855_0:
     movabsq $281474976710655, %rsi
     andq %r15, %rsi
     movq %rsi, %rax
     orq %rdx, %rax
-    je .l838_2
+    je .l855_2
     xorl %eax, %eax
     testq %rsi, %rsi
-    je .l838_3
+    je .l855_3
     movl $32, %r8d
     movq %rsi, %rdi
-.l838_4:
+.l855_4:
     movl %r8d, %ecx
     negb %cl
     movq %rdi, %r9
     shrq %cl, %r9
     movl %r8d, %ecx
     testq %r9, %r9
-    je .l838_5
+    je .l855_5
     xorl %ecx, %ecx
-.l838_5:
+.l855_5:
     shlq %cl, %rdi
     addl %ecx, %eax
     movl %r8d, %ecx
     shrl %ecx
     cmpl $2, %r8d
     movl %ecx, %r8d
-    jae .l838_4
+    jae .l855_4
     xorl %ecx, %ecx
     testq %rdi, %rdi
     sete %cl
     addl %ecx, %eax
-    jne .l838_6
+    jne .l855_6
     xorl %eax, %eax
-    jmp .l838_7
-.l838_3:
+    jmp .l855_7
+.l855_3:
     movl $32, %edi
     movq %rdx, %r8
-.l838_8:
+.l855_8:
     movl %edi, %ecx
     negb %cl
     movq %r8, %r9
     shrq %cl, %r9
     movl %edi, %ecx
     testq %r9, %r9
-    je .l838_9
+    je .l855_9
     xorl %ecx, %ecx
-.l838_9:
+.l855_9:
     shlq %cl, %r8
     addl %ecx, %eax
     movl %edi, %ecx
     shrl %ecx
     cmpl $1, %edi
     movl %ecx, %edi
-    ja .l838_8
+    ja .l855_8
     cmpq $1, %r8
     adcl $64, %eax
-.l838_6:
+.l855_6:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l838_10
+    jl .l855_10
     shlq %cl, %rdx
     movq %rdx, %rsi
     xorl %edx, %edx
-    jmp .l838_7
-.l838_10:
+    jmp .l855_7
+.l855_10:
     shldq %cl, %rdx, %rsi
     shlq %cl, %rdx
-.l838_7:
+.l855_7:
     movl $16, %r8d
     subl %eax, %r8d
-.l838_1:
+.l855_1:
     cmpl $16382, %r8d
-    jg .l838_11
-.l838_2:
+    jg .l855_11
+.l855_2:
     testq %rsi, %rsi
-    je .l838_12
+    je .l855_12
     movl $16, %edi
     callq __lasm_flag
-.l838_12:
+.l855_12:
     xorl %ebx, %ebx
-    jmp .l838_13
-.l838_11:
+    jmp .l855_13
+.l855_11:
     leal -16383(%r8), %eax
     movb $62, %cl
     subb %r8b, %cl
     movq %rsi, %r12
     shrq %cl, %r12
     cmpl $31, %eax
-    jae .l838_14
+    jae .l855_14
     addq %rsi, %rsi
     movl %eax, %ecx
     shlq %cl, %rsi
     orq %rdx, %rsi
-    je .l838_15
+    je .l855_15
     movl $16, %edi
     callq __lasm_flag
-.l838_15:
+.l855_15:
     movq %r12, %rbx
     negq %rbx
     testq %r14, %r15
     cmoveq %r12, %rbx
-    jmp .l838_13
-.l838_14:
+    jmp .l855_13
+.l855_14:
     movl $2147483648, %ebx
     movl $1, %edi
     testq %r14, %r15
-    je .l838_16
+    je .l855_16
     cmpl $16414, %r8d
-    jne .l838_16
+    jne .l855_16
     cmpq %rbx, %r12
-    jne .l838_16
+    jne .l855_16
     addq %rsi, %rsi
     movl %eax, %ecx
     shlq %cl, %rsi
     movl $16, %edi
     orq %rdx, %rsi
-    je .l838_17
-.l838_16:
+    je .l855_17
+.l855_16:
     callq __lasm_flag
-.l838_17:
+.l855_17:
     testq %r14, %r15
     movl $2147483647, %eax
     cmoveq %rax, %rbx
-.l838_13:
+.l855_13:
     movl %ebx, %eax
     addq $24, %rsp
     popq %rbx
@@ -45437,136 +45721,136 @@ __fixtfdi:
     movq %r14, %r8
     shrq $48, %r8
     andl $32767, %r8d
-    je .l839_0
+    je .l856_0
     movq %r14, %rsi
     shldq $15, %rdx, %rsi
     orq %rbx, %rsi
     shlq $15, %rdx
-    jmp .l839_1
-.l839_0:
+    jmp .l856_1
+.l856_0:
     movabsq $281474976710655, %rsi
     andq %r14, %rsi
     movq %rsi, %rax
     orq %rdx, %rax
-    je .l839_2
+    je .l856_2
     xorl %eax, %eax
     testq %rsi, %rsi
-    je .l839_3
+    je .l856_3
     movl $32, %r8d
     movq %rsi, %rdi
-.l839_4:
+.l856_4:
     movl %r8d, %ecx
     negb %cl
     movq %rdi, %r9
     shrq %cl, %r9
     movl %r8d, %ecx
     testq %r9, %r9
-    je .l839_5
+    je .l856_5
     xorl %ecx, %ecx
-.l839_5:
+.l856_5:
     shlq %cl, %rdi
     addl %ecx, %eax
     movl %r8d, %ecx
     shrl %ecx
     cmpl $2, %r8d
     movl %ecx, %r8d
-    jae .l839_4
+    jae .l856_4
     xorl %ecx, %ecx
     testq %rdi, %rdi
     sete %cl
     addl %ecx, %eax
-    jne .l839_6
+    jne .l856_6
     xorl %eax, %eax
-    jmp .l839_7
-.l839_3:
+    jmp .l856_7
+.l856_3:
     movl $32, %edi
     movq %rdx, %r8
-.l839_8:
+.l856_8:
     movl %edi, %ecx
     negb %cl
     movq %r8, %r9
     shrq %cl, %r9
     movl %edi, %ecx
     testq %r9, %r9
-    je .l839_9
+    je .l856_9
     xorl %ecx, %ecx
-.l839_9:
+.l856_9:
     shlq %cl, %r8
     addl %ecx, %eax
     movl %edi, %ecx
     shrl %ecx
     cmpl $1, %edi
     movl %ecx, %edi
-    ja .l839_8
+    ja .l856_8
     cmpq $1, %r8
     adcl $64, %eax
-.l839_6:
+.l856_6:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l839_10
+    jl .l856_10
     shlq %cl, %rdx
     movq %rdx, %rsi
     xorl %edx, %edx
-    jmp .l839_7
-.l839_10:
+    jmp .l856_7
+.l856_10:
     shldq %cl, %rdx, %rsi
     shlq %cl, %rdx
-.l839_7:
+.l856_7:
     movl $16, %r8d
     subl %eax, %r8d
-.l839_1:
+.l856_1:
     cmpl $16382, %r8d
-    jg .l839_11
-.l839_2:
+    jg .l856_11
+.l856_2:
     testq %rsi, %rsi
-    je .l839_12
+    je .l856_12
     movl $16, %edi
     callq __lasm_flag
-.l839_12:
+.l856_12:
     xorl %eax, %eax
-    jmp .l839_13
-.l839_11:
+    jmp .l856_13
+.l856_11:
     leal -16383(%r8), %eax
     movb $62, %cl
     subb %r8b, %cl
     movq %rsi, %r15
     shrq %cl, %r15
     cmpl $63, %eax
-    jae .l839_14
+    jae .l856_14
     addq %rsi, %rsi
     movl %eax, %ecx
     shlq %cl, %rsi
     orq %rdx, %rsi
-    je .l839_15
+    je .l856_15
     movl $16, %edi
     callq __lasm_flag
-.l839_15:
+.l856_15:
     movq %r15, %rax
     negq %rax
     testq %rbx, %r14
     cmoveq %r15, %rax
-    jmp .l839_13
-.l839_14:
+    jmp .l856_13
+.l856_14:
     movl $1, %edi
     testq %rbx, %r14
-    je .l839_16
+    je .l856_16
     cmpl $16446, %r8d
-    jne .l839_16
+    jne .l856_16
     cmpq %rbx, %r15
-    jne .l839_16
+    jne .l856_16
     addq %rsi, %rsi
     movl %eax, %ecx
     shlq %cl, %rsi
     movl $16, %edi
     orq %rdx, %rsi
-    je .l839_17
-.l839_16:
+    je .l856_17
+.l856_16:
     callq __lasm_flag
-.l839_17:
+.l856_17:
     leaq -1(%rbx), %rax
     testq %rbx, %r14
     cmovneq %rbx, %rax
-.l839_13:
+.l856_13:
     addq $16, %rsp
     popq %rbx
     popq %r14
@@ -45583,95 +45867,95 @@ __fixunstfsi:
     movq %r14, %rdx
     shrq $48, %rdx
     andl $32767, %edx
-    je .l840_0
+    je .l857_0
     movq %r14, %rdi
     shldq $15, %rsi, %rdi
     btsq $63, %rdi
     shlq $15, %rsi
-    jmp .l840_1
-.l840_0:
+    jmp .l857_1
+.l857_0:
     movabsq $281474976710655, %rdi
     andq %r14, %rdi
     movq %rdi, %rax
     orq %rsi, %rax
-    je .l840_2
+    je .l857_2
     xorl %eax, %eax
     testq %rdi, %rdi
-    je .l840_3
+    je .l857_3
     movl $32, %r8d
     movq %rdi, %rdx
-.l840_4:
+.l857_4:
     movl %r8d, %ecx
     negb %cl
     movq %rdx, %r9
     shrq %cl, %r9
     movl %r8d, %ecx
     testq %r9, %r9
-    je .l840_5
+    je .l857_5
     xorl %ecx, %ecx
-.l840_5:
+.l857_5:
     shlq %cl, %rdx
     addl %ecx, %eax
     movl %r8d, %ecx
     shrl %ecx
     cmpl $2, %r8d
     movl %ecx, %r8d
-    jae .l840_4
+    jae .l857_4
     xorl %ecx, %ecx
     testq %rdx, %rdx
     sete %cl
     addl %ecx, %eax
-    jne .l840_6
+    jne .l857_6
     xorl %eax, %eax
-    jmp .l840_7
-.l840_3:
+    jmp .l857_7
+.l857_3:
     movl $32, %edx
     movq %rsi, %r8
-.l840_8:
+.l857_8:
     movl %edx, %ecx
     negb %cl
     movq %r8, %r9
     shrq %cl, %r9
     movl %edx, %ecx
     testq %r9, %r9
-    je .l840_9
+    je .l857_9
     xorl %ecx, %ecx
-.l840_9:
+.l857_9:
     shlq %cl, %r8
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l840_8
+    ja .l857_8
     cmpq $1, %r8
     adcl $64, %eax
-.l840_6:
+.l857_6:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l840_10
+    jl .l857_10
     shlq %cl, %rsi
     movq %rsi, %rdi
     xorl %esi, %esi
-    jmp .l840_7
-.l840_10:
+    jmp .l857_7
+.l857_10:
     shldq %cl, %rsi, %rdi
     shlq %cl, %rsi
-.l840_7:
+.l857_7:
     movl $16, %edx
     subl %eax, %edx
-.l840_1:
+.l857_1:
     cmpl $16382, %edx
-    jg .l840_11
-.l840_2:
+    jg .l857_11
+.l857_2:
     testq %rdi, %rdi
-    je .l840_12
+    je .l857_12
     movl $16, %edi
     callq __lasm_flag
-.l840_12:
+.l857_12:
     xorl %ebx, %ebx
-    jmp .l840_13
-.l840_11:
+    jmp .l857_13
+.l857_11:
     movb $62, %cl
     subb %dl, %cl
     movq %rdi, %rax
@@ -45680,26 +45964,26 @@ __fixunstfsi:
     cmpl $16447, %edx
     cmovbq %rax, %rbx
     testq %r14, %r14
-    js .l840_14
+    js .l857_14
     addl $-16383, %edx
     cmpl $32, %edx
-    jae .l840_14
+    jae .l857_14
     addq %rdi, %rdi
     movl %edx, %ecx
     shlq %cl, %rdi
     orq %rsi, %rdi
-    je .l840_13
+    je .l857_13
     movl $16, %edi
     callq __lasm_flag
-    jmp .l840_13
-.l840_14:
+    jmp .l857_13
+.l857_14:
     movl $1, %edi
     callq __lasm_flag
     xorl %eax, %eax
     testq %r14, %r14
     movl $4294967295, %ebx
     cmovsq %rax, %rbx
-.l840_13:
+.l857_13:
     movl %ebx, %eax
     addq $24, %rsp
     popq %rbx
@@ -45715,95 +45999,95 @@ __fixunstfdi:
     movq %rdi, %rdx
     shrq $48, %rdx
     andl $32767, %edx
-    je .l841_0
+    je .l858_0
     movq %rdi, %r8
     shldq $15, %rsi, %r8
     btsq $63, %r8
     shlq $15, %rsi
-    jmp .l841_1
-.l841_0:
+    jmp .l858_1
+.l858_0:
     movabsq $281474976710655, %r8
     andq %rdi, %r8
     movq %r8, %rax
     orq %rsi, %rax
-    je .l841_2
+    je .l858_2
     xorl %eax, %eax
     testq %r8, %r8
-    je .l841_3
+    je .l858_3
     movl $32, %r9d
     movq %r8, %rdx
-.l841_4:
+.l858_4:
     movl %r9d, %ecx
     negb %cl
     movq %rdx, %r10
     shrq %cl, %r10
     movl %r9d, %ecx
     testq %r10, %r10
-    je .l841_5
+    je .l858_5
     xorl %ecx, %ecx
-.l841_5:
+.l858_5:
     shlq %cl, %rdx
     addl %ecx, %eax
     movl %r9d, %ecx
     shrl %ecx
     cmpl $2, %r9d
     movl %ecx, %r9d
-    jae .l841_4
+    jae .l858_4
     xorl %ecx, %ecx
     testq %rdx, %rdx
     sete %cl
     addl %ecx, %eax
-    jne .l841_6
+    jne .l858_6
     xorl %eax, %eax
-    jmp .l841_7
-.l841_3:
+    jmp .l858_7
+.l858_3:
     movl $32, %edx
     movq %rsi, %r9
-.l841_8:
+.l858_8:
     movl %edx, %ecx
     negb %cl
     movq %r9, %r10
     shrq %cl, %r10
     movl %edx, %ecx
     testq %r10, %r10
-    je .l841_9
+    je .l858_9
     xorl %ecx, %ecx
-.l841_9:
+.l858_9:
     shlq %cl, %r9
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l841_8
+    ja .l858_8
     cmpq $1, %r9
     adcl $64, %eax
-.l841_6:
+.l858_6:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l841_10
+    jl .l858_10
     shlq %cl, %rsi
     movq %rsi, %r8
     xorl %esi, %esi
-    jmp .l841_7
-.l841_10:
+    jmp .l858_7
+.l858_10:
     shldq %cl, %rsi, %r8
     shlq %cl, %rsi
-.l841_7:
+.l858_7:
     movl $16, %edx
     subl %eax, %edx
-.l841_1:
+.l858_1:
     cmpl $16382, %edx
-    jg .l841_11
-.l841_2:
+    jg .l858_11
+.l858_2:
     testq %r8, %r8
-    je .l841_12
+    je .l858_12
     movl $16, %edi
     callq __lasm_flag
-.l841_12:
+.l858_12:
     xorl %ebx, %ebx
-    jmp .l841_13
-.l841_11:
+    jmp .l858_13
+.l858_11:
     movb $62, %cl
     subb %dl, %cl
     movq %r8, %rax
@@ -45812,26 +46096,26 @@ __fixunstfdi:
     cmpl $16447, %edx
     cmovbq %rax, %rbx
     testq %rdi, %rdi
-    js .l841_14
+    js .l858_14
     addl $-16383, %edx
     cmpl $64, %edx
-    jae .l841_14
+    jae .l858_14
     addq %r8, %r8
     movl %edx, %ecx
     shlq %cl, %r8
     orq %rsi, %r8
-    je .l841_13
+    je .l858_13
     movl $16, %edi
     callq __lasm_flag
-    jmp .l841_13
-.l841_14:
+    jmp .l858_13
+.l858_14:
     xorl %ebx, %ebx
     testq %rdi, %rdi
     setns %bl
     movl $1, %edi
     callq __lasm_flag
     negq %rbx
-.l841_13:
+.l858_13:
     movq %rbx, %rax
     addq $16, %rsp
     popq %rbx
@@ -45840,78 +46124,78 @@ __fixunstfdi:
 __floatuntitf:
     movq %rsi, %rcx
     orq %rdi, %rcx
-    je .l842_0
+    je .l859_0
     movq %rsi, %rdx
     movq %rdi, %rax
     xorl %edi, %edi
     testq %rsi, %rsi
-    je .l842_1
+    je .l859_1
     movl $32, %r8d
     movq %rdx, %rsi
-.l842_2:
+.l859_2:
     movl %r8d, %ecx
     negb %cl
     movq %rsi, %r9
     shrq %cl, %r9
     movl %r8d, %ecx
     testq %r9, %r9
-    je .l842_3
+    je .l859_3
     xorl %ecx, %ecx
-.l842_3:
+.l859_3:
     shlq %cl, %rsi
     addl %ecx, %edi
     movl %r8d, %ecx
     shrl %ecx
     cmpl $2, %r8d
     movl %ecx, %r8d
-    jae .l842_2
+    jae .l859_2
     xorl %ecx, %ecx
     testq %rsi, %rsi
     sete %cl
     addl %ecx, %edi
-    jne .l842_4
+    jne .l859_4
     movl $16510, %esi
-    jmp .l842_5
-.l842_0:
+    jmp .l859_5
+.l859_0:
     xorps %xmm0, %xmm0
     retq
-.l842_1:
+.l859_1:
     movl $32, %esi
     movq %rax, %r8
-.l842_6:
+.l859_6:
     movl %esi, %ecx
     negb %cl
     movq %r8, %r9
     shrq %cl, %r9
     movl %esi, %ecx
     testq %r9, %r9
-    je .l842_7
+    je .l859_7
     xorl %ecx, %ecx
-.l842_7:
+.l859_7:
     shlq %cl, %r8
     addl %ecx, %edi
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l842_6
+    ja .l859_6
     cmpq $1, %r8
     adcl $64, %edi
-.l842_4:
+.l859_4:
     movl $16510, %esi
     subl %edi, %esi
     cmpl $64, %edi
-    jl .l842_8
+    jl .l859_8
     movl %edi, %ecx
     shlq %cl, %rax
     movq %rax, %rdx
     xorl %eax, %eax
-    jmp .l842_5
-.l842_8:
+    jmp .l859_5
+.l859_8:
     movl %edi, %ecx
     shldq %cl, %rax, %rdx
     shlq %cl, %rax
-.l842_5:
+.l859_5:
     xorl %edi, %edi
     movq %rax, %rcx
     jmp __lasm_quad_pack
@@ -45929,78 +46213,78 @@ __floattitf:
     andq %rsi, %rdi
     movq %rdx, %rcx
     orq %rax, %rcx
-    je .l843_0
+    je .l860_0
     xorl %r8d, %r8d
     testq %rdx, %rdx
-    je .l843_1
+    je .l860_1
     movl $32, %r9d
     movq %rdx, %rsi
-.l843_2:
+.l860_2:
     movl %r9d, %ecx
     negb %cl
     movq %rsi, %r10
     shrq %cl, %r10
     movl %r9d, %ecx
     testq %r10, %r10
-    je .l843_3
+    je .l860_3
     xorl %ecx, %ecx
-.l843_3:
+.l860_3:
     shlq %cl, %rsi
     addl %ecx, %r8d
     movl %r9d, %ecx
     shrl %ecx
     cmpl $2, %r9d
     movl %ecx, %r9d
-    jae .l843_2
+    jae .l860_2
     xorl %ecx, %ecx
     testq %rsi, %rsi
     sete %cl
     addl %ecx, %r8d
-    jne .l843_4
+    jne .l860_4
     movl $16510, %esi
-    jmp .l843_5
-.l843_0:
+    jmp .l860_5
+.l860_0:
     movq %rdi, -16(%rsp)
     movq $0, -24(%rsp)
     movaps -24(%rsp), %xmm0
     retq
-.l843_1:
+.l860_1:
     movl $32, %esi
     movq %rax, %r9
-.l843_6:
+.l860_6:
     movl %esi, %ecx
     negb %cl
     movq %r9, %r10
     shrq %cl, %r10
     movl %esi, %ecx
     testq %r10, %r10
-    je .l843_7
+    je .l860_7
     xorl %ecx, %ecx
-.l843_7:
+.l860_7:
     shlq %cl, %r9
     addl %ecx, %r8d
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l843_6
+    ja .l860_6
     cmpq $1, %r9
     adcl $64, %r8d
-.l843_4:
+.l860_4:
     movl $16510, %esi
     subl %r8d, %esi
     cmpl $64, %r8d
-    jl .l843_8
+    jl .l860_8
     movl %r8d, %ecx
     shlq %cl, %rax
     movq %rax, %rdx
     xorl %eax, %eax
-    jmp .l843_5
-.l843_8:
+    jmp .l860_5
+.l860_8:
     movl %r8d, %ecx
     shldq %cl, %rax, %rdx
     shlq %cl, %rax
-.l843_5:
+.l860_5:
     movq %rax, %rcx
     jmp __lasm_quad_pack
 
@@ -46018,99 +46302,99 @@ __fixtfti:
     movq %r14, %r13
     shrq $48, %r13
     andl $32767, %r13d
-    je .l844_0
+    je .l861_0
     movq %r14, %r12
     shldq $15, %r15, %r12
     orq %rbx, %r12
     shlq $15, %r15
-    jmp .l844_1
-.l844_0:
+    jmp .l861_1
+.l861_0:
     movabsq $281474976710655, %r12
     andq %r14, %r12
     movq %r12, %rax
     orq %r15, %rax
-    je .l844_2
+    je .l861_2
     xorl %eax, %eax
     testq %r12, %r12
-    je .l844_3
+    je .l861_3
     movl $32, %esi
     movq %r12, %rdx
-.l844_4:
+.l861_4:
     movl %esi, %ecx
     negb %cl
     movq %rdx, %rdi
     shrq %cl, %rdi
     movl %esi, %ecx
     testq %rdi, %rdi
-    je .l844_5
+    je .l861_5
     xorl %ecx, %ecx
-.l844_5:
+.l861_5:
     shlq %cl, %rdx
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $2, %esi
     movl %ecx, %esi
-    jae .l844_4
+    jae .l861_4
     xorl %ecx, %ecx
     testq %rdx, %rdx
     sete %cl
     addl %ecx, %eax
-    jne .l844_6
+    jne .l861_6
     xorl %eax, %eax
-    jmp .l844_7
-.l844_3:
+    jmp .l861_7
+.l861_3:
     movl $32, %edx
     movq %r15, %rsi
-.l844_8:
+.l861_8:
     movl %edx, %ecx
     negb %cl
     movq %rsi, %rdi
     shrq %cl, %rdi
     movl %edx, %ecx
     testq %rdi, %rdi
-    je .l844_9
+    je .l861_9
     xorl %ecx, %ecx
-.l844_9:
+.l861_9:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l844_8
+    ja .l861_8
     cmpq $1, %rsi
     adcl $64, %eax
-.l844_6:
+.l861_6:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l844_10
+    jl .l861_10
     shlq %cl, %r15
     movq %r15, %r12
     xorl %r15d, %r15d
-    jmp .l844_7
-.l844_10:
+    jmp .l861_7
+.l861_10:
     shldq %cl, %r15, %r12
     shlq %cl, %r15
-.l844_7:
+.l861_7:
     movl $16, %r13d
     subl %eax, %r13d
-.l844_1:
+.l861_1:
     cmpl $16382, %r13d
-    jg .l844_11
-.l844_2:
+    jg .l861_11
+.l861_2:
     testq %r12, %r12
-    je .l844_12
+    je .l861_12
     movl $16, %edi
     callq __lasm_flag
-.l844_12:
+.l861_12:
     xorl %eax, %eax
     xorl %edx, %edx
-    jmp .l844_13
-.l844_11:
+    jmp .l861_13
+.l861_11:
     leal -16383(%r13), %ecx
     cmpl $127, %ecx
-    jae .l844_14
+    jae .l861_14
     movq %r12, %rax
     shldq $1, %r15, %rax
     leaq (%r15,%r15), %rdx
@@ -46121,10 +46405,10 @@ __fixtfti:
     cmovneq %rdx, %rax
     cmoveq %rdx, %rsi
     orq %rax, %rsi
-    je .l844_15
+    je .l861_15
     movl $16, %edi
     callq __lasm_flag
-.l844_15:
+.l861_15:
     movb $126, %cl
     subb %r13b, %cl
     shrdq %cl, %r12, %r15
@@ -46139,26 +46423,26 @@ __fixtfti:
     testq %rbx, %r14
     cmoveq %r15, %rax
     cmoveq %r12, %rdx
-    jmp .l844_13
-.l844_14:
+    jmp .l861_13
+.l861_14:
     testq %rbx, %r14
-    je .l844_16
+    je .l861_16
     cmpl $127, %ecx
-    jne .l844_16
+    jne .l861_16
     btcq $63, %r12
     orq %r12, %r15
-    je .l844_17
-.l844_16:
+    je .l861_17
+.l861_16:
     movl $1, %edi
     callq __lasm_flag
-.l844_17:
+.l861_17:
     leaq -1(%rbx), %rdx
     xorl %eax, %eax
     testq %rbx, %r14
     sete %al
     cmovneq %rbx, %rdx
     negq %rax
-.l844_13:
+.l861_13:
     addq $16, %rsp
     popq %rbx
     popq %r12
@@ -46178,101 +46462,101 @@ __fixunstfti:
     movq %rdx, %r15
     shrq $48, %r15
     andl $32767, %r15d
-    je .l845_0
+    je .l862_0
     movq %rdx, %r14
     shldq $15, %rbx, %r14
     btsq $63, %r14
     shlq $15, %rbx
-    jmp .l845_1
-.l845_0:
+    jmp .l862_1
+.l862_0:
     movabsq $281474976710655, %r14
     andq %rdx, %r14
     movq %r14, %rax
     orq %rbx, %rax
-    je .l845_2
+    je .l862_2
     xorl %eax, %eax
     testq %r14, %r14
-    je .l845_3
+    je .l862_3
     movl $32, %edi
     movq %r14, %rsi
-.l845_4:
+.l862_4:
     movl %edi, %ecx
     negb %cl
     movq %rsi, %r8
     shrq %cl, %r8
     movl %edi, %ecx
     testq %r8, %r8
-    je .l845_5
+    je .l862_5
     xorl %ecx, %ecx
-.l845_5:
+.l862_5:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %edi, %ecx
     shrl %ecx
     cmpl $2, %edi
     movl %ecx, %edi
-    jae .l845_4
+    jae .l862_4
     xorl %ecx, %ecx
     testq %rsi, %rsi
     sete %cl
     addl %ecx, %eax
-    jne .l845_6
+    jne .l862_6
     xorl %eax, %eax
-    jmp .l845_7
-.l845_3:
+    jmp .l862_7
+.l862_3:
     movl $32, %esi
     movq %rbx, %rdi
-.l845_8:
+.l862_8:
     movl %esi, %ecx
     negb %cl
     movq %rdi, %r8
     shrq %cl, %r8
     movl %esi, %ecx
     testq %r8, %r8
-    je .l845_9
+    je .l862_9
     xorl %ecx, %ecx
-.l845_9:
+.l862_9:
     shlq %cl, %rdi
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $1, %esi
     movl %ecx, %esi
-    ja .l845_8
+    ja .l862_8
     cmpq $1, %rdi
     adcl $64, %eax
-.l845_6:
+.l862_6:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l845_10
+    jl .l862_10
     shlq %cl, %rbx
     movq %rbx, %r14
     xorl %ebx, %ebx
-    jmp .l845_7
-.l845_10:
+    jmp .l862_7
+.l862_10:
     shldq %cl, %rbx, %r14
     shlq %cl, %rbx
-.l845_7:
+.l862_7:
     movl $16, %r15d
     subl %eax, %r15d
-.l845_1:
+.l862_1:
     cmpl $16382, %r15d
-    jg .l845_11
-.l845_2:
+    jg .l862_11
+.l862_2:
     testq %r14, %r14
-    je .l845_12
+    je .l862_12
     movl $16, %edi
     callq __lasm_flag
-.l845_12:
+.l862_12:
     xorl %ebx, %ebx
     xorl %edx, %edx
-    jmp .l845_13
-.l845_11:
+    jmp .l862_13
+.l862_11:
     testq %rdx, %rdx
-    js .l845_14
+    js .l862_14
     leal -16383(%r15), %ecx
     cmpl $128, %ecx
-    jae .l845_14
+    jae .l862_14
     movq %r14, %rax
     shldq $1, %rbx, %rax
     leaq (%rbx,%rbx), %rdx
@@ -46283,10 +46567,10 @@ __fixunstfti:
     cmovneq %rdx, %rax
     cmoveq %rdx, %rsi
     orq %rax, %rsi
-    je .l845_15
+    je .l862_15
     movl $16, %edi
     callq __lasm_flag
-.l845_15:
+.l862_15:
     movb $126, %cl
     subb %r15b, %cl
     shrdq %cl, %r14, %rbx
@@ -46295,8 +46579,8 @@ __fixunstfti:
     testb $64, %cl
     cmovneq %r14, %rbx
     cmoveq %r14, %rdx
-    jmp .l845_13
-.l845_14:
+    jmp .l862_13
+.l862_14:
     xorl %ebx, %ebx
     testq %rdx, %rdx
     setns %bl
@@ -46304,7 +46588,7 @@ __fixunstfti:
     callq __lasm_flag
     negq %rbx
     movq %rbx, %rdx
-.l845_13:
+.l862_13:
     movq %rbx, %rax
     addq $16, %rsp
     popq %rbx
@@ -46325,13 +46609,13 @@ __extendxftf2:
     movl $32767, %eax
     andl %eax, %esi
     cmpl %eax, %esi
-    jne .l846_0
+    jne .l863_0
     leaq (%rbx,%rbx), %r15
     testq %r15, %r15
-    jle .l846_1
+    jle .l863_1
     movl $1, %edi
     callq __lasm_flag
-.l846_1:
+.l863_1:
     movq %r15, %rax
     shrq $16, %rax
     xorl %ecx, %ecx
@@ -46346,55 +46630,55 @@ __extendxftf2:
     movq %rbx, (%rsp)
     movq %rdx, 8(%rsp)
     movaps (%rsp), %xmm0
-    jmp .l846_2
-.l846_0:
+    jmp .l863_2
+.l863_0:
     cmpl $1, %esi
     adcl $0, %esi
     testq %rbx, %rbx
-    je .l846_3
+    je .l863_3
     xorl %eax, %eax
     movl $32, %edx
     movq %rbx, %rdi
-.l846_4:
+.l863_4:
     movl %edx, %ecx
     negb %cl
     movq %rdi, %r8
     shrq %cl, %r8
     movl %edx, %ecx
     testq %r8, %r8
-    je .l846_5
+    je .l863_5
     xorl %ecx, %ecx
-.l846_5:
+.l863_5:
     shlq %cl, %rdi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l846_4
+    ja .l863_4
     cmpq $1, %rdi
     adcl $0, %eax
     subl %eax, %esi
     testl %eax, %eax
-    je .l846_6
+    je .l863_6
     cmpl $63, %eax
-    jbe .l846_7
+    jbe .l863_7
     xorl %ebx, %ebx
-    jmp .l846_6
-.l846_3:
+    jmp .l863_6
+.l863_3:
     movq %r14, 24(%rsp)
     movq $0, 16(%rsp)
     movaps 16(%rsp), %xmm0
-.l846_2:
+.l863_2:
     addq $32, %rsp
     popq %rbx
     popq %r14
     popq %r15
     retq
-.l846_7:
+.l863_7:
     movl %eax, %ecx
     shlq %cl, %rbx
-.l846_6:
+.l863_6:
     movq %r14, %rdi
     movq %rbx, %rdx
     xorl %ecx, %ecx
@@ -46427,129 +46711,129 @@ __trunctfxf2:
     andb %cl, %bpl
     orb %al, %bpl
     btq $47, %r14
-    jb .l847_0
+    jb .l864_0
     testb %bpl, %bpl
-    je .l847_0
+    je .l864_0
     movl $1, %edi
     callq __lasm_flag
-.l847_0:
+.l864_0:
     movq %r14, %r13
     shrq $48, %r13
     movq %r14, %rax
     notq %rax
     testq %rax, %r12
-    jne .l847_1
+    jne .l864_1
     testb %bpl, %bpl
-    je .l847_2
+    je .l864_2
     shldq $15, %r15, %r14
     movabsq $-4611686018427387904, %rbx
     orq %r14, %rbx
-    jmp .l847_2
-.l847_1:
+    jmp .l864_2
+.l864_1:
     movl %r13d, %ebp
     andl $32768, %ebp
     andl $32767, %r13d
-    je .l847_3
+    je .l864_3
     shldq $15, %r15, %r14
     orq %rbx, %r14
     shlq $15, %r15
-    jmp .l847_4
-.l847_3:
+    jmp .l864_4
+.l864_3:
     movabsq $281474976710655, %rax
     andq %rax, %r14
     movq %r14, %rax
     orq %r15, %rax
-    je .l847_5
+    je .l864_5
     xorl %eax, %eax
     testq %r14, %r14
-    je .l847_6
+    je .l864_6
     movl $32, %esi
     movq %r14, %rdx
-.l847_7:
+.l864_7:
     movl %esi, %ecx
     negb %cl
     movq %rdx, %rdi
     shrq %cl, %rdi
     movl %esi, %ecx
     testq %rdi, %rdi
-    je .l847_8
+    je .l864_8
     xorl %ecx, %ecx
-.l847_8:
+.l864_8:
     shlq %cl, %rdx
     addl %ecx, %eax
     movl %esi, %ecx
     shrl %ecx
     cmpl $2, %esi
     movl %ecx, %esi
-    jae .l847_7
+    jae .l864_7
     xorl %ecx, %ecx
     testq %rdx, %rdx
     sete %cl
     addl %ecx, %eax
-    jne .l847_9
+    jne .l864_9
     xorl %eax, %eax
-    jmp .l847_10
-.l847_5:
+    jmp .l864_10
+.l864_5:
     xorl %r13d, %r13d
-    jmp .l847_4
-.l847_6:
+    jmp .l864_4
+.l864_6:
     movl $32, %edx
     movq %r15, %rsi
-.l847_11:
+.l864_11:
     movl %edx, %ecx
     negb %cl
     movq %rsi, %rdi
     shrq %cl, %rdi
     movl %edx, %ecx
     testq %rdi, %rdi
-    je .l847_12
+    je .l864_12
     xorl %ecx, %ecx
-.l847_12:
+.l864_12:
     shlq %cl, %rsi
     addl %ecx, %eax
     movl %edx, %ecx
     shrl %ecx
     cmpl $1, %edx
     movl %ecx, %edx
-    ja .l847_11
+    ja .l864_11
     cmpq $1, %rsi
     adcl $64, %eax
-.l847_9:
+.l864_9:
     movl %eax, %ecx
     cmpl $64, %eax
-    jl .l847_13
+    jl .l864_13
     shlq %cl, %r15
     movq %r15, %r14
     xorl %r15d, %r15d
-    jmp .l847_10
-.l847_13:
+    jmp .l864_10
+.l864_13:
     shldq %cl, %r15, %r14
     shlq %cl, %r15
-.l847_10:
+.l864_10:
     movl $16, %r13d
     subl %eax, %r13d
-.l847_4:
+.l864_4:
     callq __lasm_rounding
     testl %eax, %eax
-    je .l847_14
+    je .l864_14
     cmpl $3, %eax
-    jne .l847_15
+    jne .l864_15
     movl $-1, %r12d
-    jmp .l847_16
-.l847_14:
+    jmp .l864_16
+.l864_14:
     xorl %r12d, %r12d
     testl %r13d, %r13d
     setle %cl
-    jne .l847_17
+    jne .l864_17
     cmpq $-1, %r14
-    jne .l847_17
+    jne .l864_17
     xorl %r12d, %r12d
     movl $1, %eax
     cmpq %rbx, %r15
-    jbe .l847_18
+    jbe .l864_18
     xorl %edx, %edx
-    jmp .l847_19
-.l847_15:
+    jmp .l864_19
+.l864_15:
     cmpl $1, %eax
     sete %al
     testw %bp, %bp
@@ -46558,12 +46842,12 @@ __trunctfxf2:
     movzbl %cl, %r12d
     negl %r12d
     orl $1, %r12d
-.l847_16:
+.l864_16:
     testl %r13d, %r13d
     setle %cl
-    jne .l847_17
+    jne .l864_17
     cmpq $-1, %r14
-    jne .l847_17
+    jne .l864_17
     testl %r12d, %r12d
     setle %al
     testq %r15, %r15
@@ -46572,14 +46856,14 @@ __trunctfxf2:
     movzbl %dl, %edx
     movl $1, %eax
     testb %cl, %cl
-    jne .l847_19
+    jne .l864_19
     movq $-1, %r14
     xorl %esi, %esi
-    jmp .l847_20
-.l847_17:
+    jmp .l864_20
+.l864_17:
     xorl %edx, %edx
     testb %cl, %cl
-    je .l847_21
+    je .l864_21
     leal -1(%r13), %eax
     negl %eax
     movl $128, %ecx
@@ -46589,28 +46873,28 @@ __trunctfxf2:
     movl %r13d, %ecx
     movl $1, %edx
     decl %ecx
-    je .l847_22
+    je .l864_22
     cmpl $-127, %r13d
-    jg .l847_23
+    jg .l864_23
     xorl %eax, %eax
     orq %r14, %r15
     setne %al
     xorl %r14d, %r14d
     xorl %esi, %esi
-    jmp .l847_24
-.l847_21:
+    jmp .l864_24
+.l864_21:
     movl %r13d, %esi
-.l847_22:
+.l864_22:
     movq %r15, %rax
-    jmp .l847_24
-.l847_18:
+    jmp .l864_24
+.l864_18:
     setne %cl
     movzbl %cl, %edx
-    jmp .l847_19
-.l847_23:
+    jmp .l864_19
+.l864_23:
     movl $1, %edx
     cmpl $-63, %r13d
-    jg .l847_19
+    jg .l864_19
     movl %eax, %ecx
     negb %cl
     movq %r14, %rdx
@@ -46626,8 +46910,8 @@ __trunctfxf2:
     orq %r14, %rax
     movl $1, %edx
     xorl %r14d, %r14d
-    jmp .l847_24
-.l847_19:
+    jmp .l864_24
+.l864_19:
     movq %r14, %rdi
     movl %eax, %ecx
     shrq %cl, %rdi
@@ -46642,36 +46926,36 @@ __trunctfxf2:
     orq %rsi, %rax
     xorl %esi, %esi
     movq %rdi, %r14
-.l847_24:
+.l864_24:
     testl %r12d, %r12d
-    je .l847_25
+    je .l864_25
     movq %rax, %r15
-.l847_20:
+.l864_20:
     testq %r15, %r15
-    je .l847_26
+    je .l864_26
     movl $1, %ecx
     movq %r15, %rax
     testl %r12d, %r12d
-    jg .l847_27
-    jmp .l847_28
-.l847_25:
+    jg .l864_27
+    jmp .l864_28
+.l864_25:
     xorl %ecx, %ecx
     cmpq %rbx, %rax
-    jbe .l847_29
+    jbe .l864_29
     movq %rax, %r15
-    jmp .l847_27
-.l847_26:
+    jmp .l864_27
+.l864_26:
     movq %r15, %rax
-    jmp .l847_28
-.l847_29:
+    jmp .l864_28
+.l864_29:
     xorl %ecx, %ecx
     testb $1, %r14b
-    je .l847_30
+    je .l864_30
     movq %rbx, %r15
     movl $0, %r12d
     cmpq %rbx, %rax
-    jne .l847_28
-.l847_27:
+    jne .l864_28
+.l864_27:
     movq %r14, %rax
     addq $1, %rax
     adcl $0, %esi
@@ -46679,16 +46963,16 @@ __trunctfxf2:
     cmoveq %rbx, %r14
     movq %r15, %rax
     movl %ecx, %r12d
-.l847_28:
+.l864_28:
     testl %esi, %esi
-    jne .l847_31
+    jne .l864_31
     movl $1, %r15d
     testq %r14, %r14
-    js .l847_32
-.l847_31:
+    js .l864_32
+.l864_31:
     movl %esi, %r15d
     cmpl $32767, %esi
-    jl .l847_32
+    jl .l864_32
     movl $20, %edi
     callq __lasm_flag
     movl %r12d, %r15d
@@ -46698,17 +46982,17 @@ __trunctfxf2:
     movq $-1, %rax
     cmovsq %rax, %rbx
     movq %rbx, %r14
-    jmp .l847_33
-.l847_32:
+    jmp .l864_33
+.l864_32:
     testq %rax, %rax
-    je .l847_33
+    je .l864_33
     leal 16(,%rdx,8), %edi
     callq __lasm_flag
-.l847_33:
+.l864_33:
     orl %r15d, %ebp
     movzwl %bp, %r13d
     movq %r14, %rbx
-.l847_2:
+.l864_2:
     movq %rbx, (%rsp)
     movw %r13w, 8(%rsp)
     fldt (%rsp)
@@ -46720,6 +47004,6 @@ __trunctfxf2:
     popq %r15
     popq %rbp
     retq
-.l847_30:
+.l864_30:
     xorl %r12d, %r12d
-    jmp .l847_28
+    jmp .l864_28

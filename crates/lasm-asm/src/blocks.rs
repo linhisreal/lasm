@@ -42,7 +42,9 @@ impl BlockBuilder {
     /// Starts a block at the padding before an alignment if something runs into it: the code
     /// before it, or a jump to a label there.
     pub fn pad(&mut self, addr: Addr, labelled: bool) {
-        let entered = labelled || self.blocks.last().is_some_and(|b| leads_to(b, addr));
+        // An instruction that repeats is two blocks, and either may go on after it.
+        let mut before = self.blocks.iter().rev().take(2);
+        let entered = labelled || before.any(|b| leads_to(b, addr));
         if labelled {
             self.split(addr);
         }

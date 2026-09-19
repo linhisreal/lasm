@@ -48,6 +48,21 @@ return {
 		expect.eq(math.abs(buffer.readf32(mem, 0) * 3 - 1) < 2 ^ -14, true)
 	end,
 
+	["vrcp28, vrsqrt28 and vexp2 give the digits of Intel's reference code"] = function()
+		local vec = unit()
+		local function is(name: string, input: { number }, output: string)
+			local bits = 32 * #input
+			local out = { vec[`{name}_{bits}`](1, 0, 0, input[1], input[2] or 0) }
+			expect.eq(table.concat(out, " ", 1, #input), output)
+		end
+		is("rcp28", { 929617561 }, "1200405406")
+		is("rsqrt28", { 929617561 }, "1132869421")
+		is("exp2", { 929617561 }, "1065353297")
+		is("rcp28", { 3539817185, 2693012493 }, "4124966768 3747182050")
+		is("rsqrt28", { 3077307787, 128376211 }, "634069672 1544744336")
+		is("exp2", { 163660965, 1078347702 }, "2684354560 1119328159")
+	end,
+
 	["a gather reads only the lanes that are on"] = function()
 		local vec, mem = unit()
 		buffer.writeu32(mem, BASE + 8, 42)

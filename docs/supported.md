@@ -14,7 +14,7 @@ NEON on `d` and `q` registers: arithmetic, multiply-accumulate (by lane too), co
 
 On both, a name that `.equ`, `.set` or `=` gives a number works wherever a number does: `len = . - msg` then `mov x2, #len`, `[x0, #OFFSET * 4]`, `.skip SIZE`. Expressions take `+ - * / << >> | & ^ ~`. A length that spans Thumb instructions is counted with the sizes GNU `as` gives them, and the program gets the layout described below.
 
-`.inst` with the number of an integer, branch, load/store, SVE or SME instruction works as if the instruction were written out; any other number is an error, and so is `.inst` for an `it` block.
+`.inst` with the number of an instruction lasm supports works as if the instruction were written out, `it` blocks included; any other number is an error. `adrp` counts pages from where lasm puts the code.
 
 Thumb-2 code compiles too, on its own or mixed with A32 through `.thumb`, `.thumb_func`, `.code 16` and `.arm`: IT blocks, `cbz`/`cbnz`, `tbb`/`tbh` and the `.w`/`.n` suffixes. Function addresses don't carry the Thumb bit.
 

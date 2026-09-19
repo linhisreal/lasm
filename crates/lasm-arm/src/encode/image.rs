@@ -5,7 +5,7 @@ use lasm_ir::Addr;
 
 use super::{At, encode};
 use crate::a32::native::{Nops, Plan, literal_label, nops, pc_value};
-use crate::a32::sets_thumb;
+use crate::a32::{covered_by, sets_thumb};
 use crate::a64::parser::{Instruction, Item, Offset, Operand, PC};
 use crate::common::Isa;
 
@@ -20,6 +20,8 @@ pub(crate) struct Image<'a> {
     user: usize,
     /// The addresses of Thumb instructions.
     thumb: HashSet<Addr>,
+    /// The items an `it` covers.
+    in_it: HashSet<usize>,
     /// What the program loads of its own code: one place, or everything from an address on.
     read: Vec<(Addr, bool)>,
     /// Whether the machine code may run, once the program has changed some of it.
@@ -64,14 +66,19 @@ impl<'a> Image<'a> {
             })
             .collect();
         let mut thumb = HashSet::new();
-        let mut in_thumb = false;
-        for (item, &at) in items[..user].iter().zip(addresses) {
+        let mut in_it = HashSet::new();
+        let (mut in_thumb, mut covered) = (false, 0usize);
+        for (index, (item, &at)) in items[..user].iter().zip(addresses).enumerate() {
             in_thumb = sets_thumb(&item.kind).unwrap_or(in_thumb);
             let ItemKind::Instr(i) = &item.kind else {
                 continue;
             };
             if in_thumb {
                 thumb.insert(at);
+                if covered > 0 {
+                    in_it.insert(index);
+                }
+                covered = covered.saturating_sub(1).max(covered_by(&i.mnemonic));
             }
             for o in &i.operands {
                 if let Operand::Mem {
@@ -93,6 +100,7 @@ impl<'a> Image<'a> {
             nops: nops(&items[..user]),
             user,
             thumb,
+            in_it,
             read,
             runs: plan.rewrites,
         }
@@ -129,6 +137,7 @@ impl<'a> Image<'a> {
             switches: self.isa == Isa::A32
                 && matches!(i.operands.first(), Some(Operand::Sym(name, _))
                     if self.symbols.get(name).is_some_and(|to| self.thumb.contains(to) != thumb)),
+            in_it: self.in_it.contains(&index),
         };
         if let Some(code) = encode(i, self.isa, &at) {
             return Ok(code);

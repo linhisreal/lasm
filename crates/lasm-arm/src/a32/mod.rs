@@ -53,6 +53,15 @@ pub(crate) fn sets_thumb(kind: &parser::ItemKind) -> Option<bool> {
     }
 }
 
+/// How many instructions an `it` covers; 0 for any other instruction.
+pub(crate) fn covered_by(mnemonic: &str) -> usize {
+    let plain = mnemonic.trim_end_matches(".w").trim_end_matches(".n");
+    match plain.strip_prefix("it") {
+        Some(ways) if ways.len() < 4 && ways.trim_matches(['t', 'e']).is_empty() => ways.len() + 1,
+        _ => 0,
+    }
+}
+
 /// Adds the global offset table PIC code reads: a word for each symbol named with `(GOT)`.
 fn got(mut items: Vec<parser::Item>) -> Vec<parser::Item> {
     let mut slots: Vec<(String, u32)> = Vec::new();

@@ -439,6 +439,7 @@ fn programs() {
                     | "fmlal"
                     | "fmlal_control"
                     | "extensions"
+                    | "inst_vectors"
                     | "made_code"
                     | "made_flags"
                     | "patched_pool"

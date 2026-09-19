@@ -2,7 +2,7 @@ use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Va
 
 use super::decode::{Decoded, decode, is_barrier, plain};
 use super::native::pc_value;
-use super::{skips, writes_pc};
+use super::{covered_by, skips, writes_pc};
 use crate::a64::lower::flags::{CARRY, Kind};
 use crate::a64::lower::ops::{Lowerer, ZERO, slot};
 use crate::a64::lower::{END_OF_TEXT, NZCV, xlo};
@@ -65,9 +65,7 @@ impl Lowerer<'_> {
         }
         let plain = mnemonic.trim_end_matches(".w").trim_end_matches(".n");
         // The instructions an `it` covers carry their conditions themselves.
-        let it = (plain.strip_prefix("it"))
-            .is_some_and(|r| r.len() < 4 && r.trim_matches(['t', 'e']).is_empty());
-        if it || NOTHING.contains(&plain) {
+        if covered_by(plain) > 0 || NOTHING.contains(&plain) {
             return Ok(None);
         }
         let d = decode(mnemonic)

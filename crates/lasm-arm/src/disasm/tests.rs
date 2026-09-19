@@ -1,8 +1,9 @@
 use super::instruction;
+use crate::a64::parser::{ItemKind, parse_as};
 use crate::common::Isa;
 
 /// Every code in `tests/encodings/*.txt` stands for some instruction with that code.
-fn decodes(file: &str, isa: Isa, thumb: bool, unknown: &[&str]) {
+fn decodes(file: &str, isa: Isa, thumb: bool) {
     let path = format!("{}/tests/encodings/{file}.txt", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(path).unwrap();
     let mut wrong = Vec::new();
@@ -10,8 +11,8 @@ fn decodes(file: &str, isa: Isa, thumb: bool, unknown: &[&str]) {
         let (code, source) = line.split_once(' ').unwrap();
         let wide = code.len() == 8;
         let number = u32::from_str_radix(code, 16).unwrap();
-        let known = instruction(number, isa, thumb, wide).is_some();
-        if known == unknown.iter().any(|name| source.starts_with(name)) {
+        let known = instruction(number, isa, thumb, wide, "").is_some();
+        if !known {
             wrong.push(format!("{code} {source}"));
         }
     }
@@ -20,34 +21,44 @@ fn decodes(file: &str, isa: Isa, thumb: bool, unknown: &[&str]) {
 
 #[test]
 fn a64_codes() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/encodings/a64_ext.txt");
-    let text = std::fs::read_to_string(path).unwrap();
-    for line in text.lines() {
-        let (code, source) = line.split_once(' ').unwrap();
-        let signs = ["pac", "aut", "xpac", "bra", "blra", "reta", "ldra"];
-        let code = u32::from_str_radix(code, 16).unwrap();
-        let known = instruction(code, Isa::A64, false, true).is_some();
-        assert!(
-            known || !signs.iter().any(|s| source.starts_with(s)),
-            "{line}"
-        );
-    }
-    decodes("a64", Isa::A64, false, &["adrp"]);
-    decodes("a64_v9", Isa::A64, false, &["bf"]);
-    decodes("a64_sve", Isa::A64, false, &[]);
-    decodes("a64_sme2", Isa::A64, false, &[]);
+    decodes("a64", Isa::A64, false);
+    decodes("a64_simd", Isa::A64, false);
+    decodes("a64_ext", Isa::A64, false);
+    decodes("a64_v9", Isa::A64, false);
+    decodes("a64_sve", Isa::A64, false);
+    decodes("a64_sme2", Isa::A64, false);
 }
 
 #[test]
 fn a32_codes() {
-    decodes("a32", Isa::A32, false, &["v"]);
-    decodes("a32_dsp", Isa::A32, false, &[]);
-    decodes("a32_v8", Isa::A32, false, &["csdb", "dbg", "mcr"]);
+    decodes("a32", Isa::A32, false);
+    decodes("a32_simd", Isa::A32, false);
+    decodes("a32_ext", Isa::A32, false);
+    decodes("a32_bf16", Isa::A32, false);
+    decodes("a32_dsp", Isa::A32, false);
+    decodes("a32_v8", Isa::A32, false);
 }
 
 #[test]
 fn thumb_codes() {
-    decodes("thumb", Isa::A32, true, &["v"]);
-    decodes("thumb_dsp", Isa::A32, true, &[]);
-    decodes("thumb_v8", Isa::A32, true, &["csdb", "dbg", "mcr"]);
+    decodes("thumb", Isa::A32, true);
+    decodes("thumb_simd", Isa::A32, true);
+    decodes("thumb_ext", Isa::A32, true);
+    decodes("thumb_bf16", Isa::A32, true);
+    decodes("thumb_dsp", Isa::A32, true);
+    decodes("thumb_v8", Isa::A32, true);
+}
+
+#[test]
+fn it_blocks() {
+    // `ite eq`, `moveq`, `addne`, then an `adds` no `it` covers.
+    let source = ".thumb\n.inst.n 0xbf0c, 0x2001, 0x1840, 0x1840\n";
+    let items = parse_as(source, Isa::A32).unwrap();
+    let names: Vec<&str> = (items.iter())
+        .filter_map(|i| match &i.kind {
+            ItemKind::Instr(i) => Some(i.mnemonic.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(names, ["ite", "moveq", "addne", "adds"]);
 }

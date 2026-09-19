@@ -1,4 +1,4 @@
-use super::{COND, SHIFT, bits, sign};
+use super::{COND, SHIFT, bits, sign, simd};
 use crate::a64::lower::copy::HINTS;
 
 const EXTEND: [&str; 8] = [
@@ -6,7 +6,7 @@ const EXTEND: [&str; 8] = [
 ];
 
 /// A register whose number 31 is the zero register.
-fn reg(n: u32, wide: bool) -> String {
+pub(super) fn reg(n: u32, wide: bool) -> String {
     let kind = if wide { 'x' } else { 'w' };
     match n {
         31 => format!("{kind}zr"),
@@ -15,7 +15,7 @@ fn reg(n: u32, wide: bool) -> String {
 }
 
 /// A register whose number 31 is the stack pointer.
-fn base(n: u32, wide: bool) -> String {
+pub(super) fn base(n: u32, wide: bool) -> String {
     match (n, wide) {
         (31, true) => "sp".into(),
         (31, false) => "wsp".into(),
@@ -49,11 +49,12 @@ fn immediate(code: u32, wide: bool) -> Option<String> {
     Some(match bits(code, 23, 3) {
         0 | 1 => {
             let away = sign(bits(code, 5, 19) << 2 | bits(code, 29, 2), 21);
-            // Where a page starts depends on where a linker puts the code.
-            if wide {
-                return None;
-            }
-            format!("adr {}, .{away:+}", reg(d, true))
+            let (name, away) = if wide {
+                ("adrp", away * 4096)
+            } else {
+                ("adr", away)
+            };
+            format!("{name} {}, .{away:+}", reg(d, true))
         }
         3 => {
             let name = ["smax", "umax", "smin", "umin"].get(bits(code, 18, 4) as usize)?;
@@ -94,7 +95,7 @@ fn immediate(code: u32, wide: bool) -> Option<String> {
             let (value, by) = (bits(code, 5, 16), bits(code, 21, 2) * 16);
             format!("{name} {}, #{value}, lsl #{by}", reg(d, wide))
         }
-        6 => {
+        6 if wide || immr < 32 => {
             let size = if wide { 64 } else { 32 };
             let (field, insert) = [("sbfx", "sbfiz"), ("bfxil", "bfi"), ("ubfx", "ubfiz")]
                 .get(op)
@@ -121,6 +122,13 @@ fn system(code: u32) -> Option<String> {
         0xD400_0001 => return Some(format!("svc #{n}")),
         0xD420_0000 => return Some(format!("brk #{n}")),
         0xD440_0000 => return Some(format!("hlt #{n}")),
+        _ => {}
+    }
+    match code {
+        0xD500_401F => return Some("cfinv".into()),
+        0xD500_403F => return Some("xaflag".into()),
+        0xD500_405F => return Some("axflag".into()),
+        0xD503_30FF => return Some("sb".into()),
         _ => {}
     }
     let field = bits(code, 8, 4);
@@ -244,6 +252,12 @@ fn register(code: u32, wide: bool) -> Option<String> {
             let name = ["adc", "adcs", "sbc", "sbcs"][op];
             format!("{name} {rd}, {rn}, {rm}")
         }
+        0xD0 if by & 31 == 1 => {
+            let by = m << 1 | bits(code, 15, 1);
+            format!("rmif {rn}, #{by}, #{}", bits(code, 0, 4))
+        }
+        0xD0 if by == 2 => format!("setf8 {rn}"),
+        0xD0 if by == 18 => format!("setf16 {rn}"),
         0xD2 => {
             let name = ["", "ccmn", "", "ccmp"][op];
             let second = if bits(code, 11, 1) == 1 {
@@ -290,6 +304,12 @@ fn register(code: u32, wide: bool) -> Option<String> {
                 9 => "lsr",
                 10 => "asr",
                 11 => "ror",
+                16..=23 => {
+                    let kind = if by & 4 == 0 { "" } else { "c" };
+                    let width = ["b", "h", "w", "x"][by as usize & 3];
+                    let [d, n] = [d, n].map(|r| reg(r, false));
+                    return Some(format!("crc32{kind}{width} {d}, {n}, {rm}"));
+                }
                 24 => "smax",
                 25 => "umax",
                 26 => "smin",
@@ -392,6 +412,21 @@ fn tags(code: u32) -> Option<String> {
             Some(format!("{name} {}, {}", base(t, true), place(mode, by)))
         }
     }
+}
+
+/// The ordered loads and stores with an offset.
+fn ordered(code: u32) -> Option<String> {
+    let (size, op) = (bits(code, 30, 2), bits(code, 22, 2));
+    let width = ["b", "h", "w", ""][size as usize];
+    let (name, wide) = match op {
+        0 => ("stlur", size == 3),
+        1 => ("ldapur", size == 3),
+        _ => ("ldapurs", op == 2),
+    };
+    let width = if size == 2 && op < 2 { "" } else { width };
+    let (t, n) = (reg(bits(code, 0, 5), wide), base(bits(code, 5, 5), true));
+    let by = sign(bits(code, 12, 9), 9);
+    (bits(code, 21, 1) == 0).then(|| format!("{name}{width} {t}, [{n}, #{by}]"))
 }
 
 /// The three parts of a memory copy or fill.
@@ -616,10 +651,13 @@ pub(super) fn decode(code: u32) -> Option<String> {
         0x0A | 0x0B | 0x1A | 0x1B => register(code, wide),
         _ => match (bits(code, 27, 3), bits(code, 24, 3)) {
             (7, 0 | 1 | 4 | 5) => single(code),
+            (3, 1) if bits(code, 10, 2) == 0 => ordered(code),
             (3, 1 | 5) if code >> 30 == 0 => copy(code),
             (3, 0 | 4) => literal(code),
             (5, 0 | 1 | 4 | 5) => pair(code),
             (1, 0) => exclusive(code),
+            (1, 4 | 5) if code >> 31 == 0 => simd::structure(code),
+            (1 | 3 | 5 | 7, 6 | 7) => simd::decode(code),
             _ => None,
         },
     }

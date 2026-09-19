@@ -65,6 +65,8 @@ On RISC-V the number goes in `a7` and arguments in `a0` to `a3`, then `ecall`; t
 | 113 on AArch64, 403 on RISC-V | 228 | 263, 403 | `clock_gettime` | clock, pointer to seconds and nanoseconds, which are 64-bit each except for 263. Clocks 0, 5 and 11 give the date, the others the time since the program started |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, and grants AMX's tiles (0x1023 with 18), unless the number is a constant that is not 158 |
+| 0xFFC | 0xFFC | 0xFFC | `strxfrm` | locale name, text, buffer, its length, bytes of a character (1 for UTF-8, 4 for `wchar_t`); for the C library, as the next one |
+| 0xFFD | 0xFFD | 0xFFD | `strcoll` | locale name, two texts, bytes of a character; returns -1, 0 or 1 |
 | 0x1000 | 0x1000 | 0x1000 | `wait` | milliseconds |
 | 0x1001 | 0x1001 | 0x1001 | `find` | path pointer, length; returns handle or 0 |
 | 0x1002 | 0x1002 | 0x1002 | `getnum` | handle, name pointer, name length, f64 out pointer |

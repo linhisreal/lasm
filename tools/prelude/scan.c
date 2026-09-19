@@ -230,10 +230,20 @@ INLINE void payload(const char *s, const char *stop, u32 *m)
     m[1] = n >> 32;
 }
 
+// The bytes of `text` if they are next, or 0.
+__attribute__((noinline)) int __lasm_next_is(const char *p, const char *stop, const char *text)
+{
+    int n = 0;
+    while (text[n] && AT(p + n) == (u8)text[n])
+        n++;
+    return text[n] ? 0 : n;
+}
+
 // Reads a number that ends before `stop`, or at the first character that can't be in one.
 __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, const format *f, number *r)
 {
-    const char *p = s;
+    const char *p = s, *point = point_text();
+    int point_size;
     r->kind = NOTHING;
     r->end = s;
     r->minus = AT(p) == '-';
@@ -262,7 +272,7 @@ __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, cons
     }
     int hex = 0;
     if (AT(p) == '0' && lower(AT(p + 1)) == 'x') {
-        hex = digit_of(AT(p + (AT(p + 2) == '.' ? 3 : 2)), 1) >= 0;
+        hex = digit_of(AT(p + 2 + (AT(p + 2) == (u8)*point ? __lasm_next_is(p + 2, stop, point) : 0)), 1) >= 0;
         p += 2 * hex;
     }
     big a, b;
@@ -271,8 +281,9 @@ __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, cons
     u32 part = 0, unit = 1;
     for (;; p++) {
         int c = AT(p);
-        if (c == '.' && !dot) {
+        if (c == (u8)*point && !dot && (point_size = point[1] ? __lasm_next_is(p, stop, point) : 1)) {
             dot = 1;
+            p += point_size - 1;
             continue;
         }
         int d = digit_of(c, hex);
@@ -509,10 +520,133 @@ INLINE int near(source *s, size_t left)
     return c < 0 ? 0 : lower(c);
 }
 
-#define TAKE() (s->at++, left--)
+#define TAKE() (left--, ++s->at)
+
+// Takes the bytes of what the locale has between digits, if it is next.
+__attribute__((noinline)) int __lasm_gap(source *s, size_t *left, const char *text)
+{
+    size_t start = s->at;
+    if (!*text || near(s, *left) != (u8)*text)
+        return 0;
+    while (*text && near(s, *left) == (u8)*text) {
+        text++;
+        s->at++;
+        --*left;
+    }
+    if (*text) {
+        *left += s->at - start;
+        s->at = start;
+    }
+    return !*text;
+}
+
+// Takes one of the locale's own digits.
+__attribute__((noinline)) int __lasm_own_digit(source *s, size_t *left)
+{
+    for (int d = 0; d < 10; d++)
+        if (__lasm_gap(s, left, own_digit(d)))
+            return 1;
+    return 0;
+}
+// Copies text with the locale's own digits as ASCII ones. Returns where the copy ends.
+__attribute__((noinline)) char *__lasm_plain(char *to, const char *from, const char *stop)
+{
+    while (from < stop) {
+        int d = 0, size = 0;
+        while (d < 10 && !(size = __lasm_next_is(from, stop, own_digit(d))))
+            d++;
+        *to++ = d < 10 ? '0' + d : *from;
+        from += d < 10 ? size : 1;
+    }
+    return to;
+}
+
+// Copies the digits of a number without what is between them, as far as the locale could have
+// written them so. Returns their count.
+__attribute__((noinline)) size_t __lasm_ungroup(char *to, const char *from, const char *stop, int checked)
+{
+    const char *between = between_text(), *sizes = groups_text();
+    long more = 0;
+    while (between[more])
+        more++;
+    if ((u8)*sizes - 1 >= 126u) {
+        const char *p = from;
+        while (p < stop && !__lasm_next_is(p, stop, between))
+            p++;
+        stop = p;
+        checked = 0;
+    }
+    while (checked && stop > from) {
+        // Finds the last group, then checks the ones before it.
+        const char *p = stop, *size = sizes;
+        long n = 0;
+        while (p > from && !(p - from >= more && __lasm_next_is(p - more, stop, between))) {
+            p--;
+            n++;
+        }
+        if (p == from)
+            break;
+        if (n != *size) {
+            stop = n > *size ? p + *size : p - more;
+            continue;
+        }
+        const char *shorter = p - more;
+        int right = 1;
+        while (right && p > from) {
+            p -= more;
+            if (size[1])
+                size++;
+            // No more groups may follow a byte that is no size.
+            int open = (u8)*size - 1 >= 126u;
+            for (n = 0; p > from && !(p - from >= more && __lasm_next_is(p - more, stop, between)); n++)
+                p--;
+            right = p == from ? open || n <= *size : !open && n == *size;
+        }
+        if (right)
+            break;
+        stop = shorter;
+    }
+    size_t n = 0;
+    while (from < stop) {
+        int gap = __lasm_next_is(from, stop, between);
+        if (gap)
+            from += gap;
+        else
+            to[n++] = *from++;
+    }
+    return n;
+}
+
+// Reads the digits of an integer that may be in groups or the locale's own. Returns 4, with 1 if
+// there are any and 2 if they are more than `most`.
+__attribute__((noinline)) int __lasm_apart(source *s, size_t left, const char *between, int own, u64 most,
+    u64 *value)
+{
+    size_t from = s->at;
+    // The first digit says whether they are the locale's own.
+    own = own && digit_of(near(s, left), 0) < 0;
+    while (digit_of(near(s, left), 0) >= 0 && (TAKE(), 1) || __lasm_gap(s, &left, between)
+        || own && __lasm_own_digit(s, &left))
+        ;
+    char plain[s->at - from + 1], digits[s->at - from + 1];
+    char *plain_end = __lasm_plain(plain, s->text + from, s->text + s->at);
+    // As in glibc, only a separator of one byte has its places checked.
+    size_t n = __lasm_ungroup(digits, plain, plain_end, !between[0] || !between[1]);
+    int result = 4 | n != 0;
+    u64 all = 0;
+    for (size_t i = 0; i < n; i++) {
+        u64 next;
+        if (__builtin_mul_overflow(all, 10ULL, &next) || __builtin_add_overflow(next, (u64)(digits[i] - '0'), &next)
+            || next > most)
+            result |= 2;
+        all = next;
+    }
+    *value = all;
+    return result;
+}
 
 // Reads an integer as `strtol` does. Returns whether there is one.
-INLINE int whole(source *s, size_t left, int c, int size, int binary, u64 *value)
+INLINE int whole(source *s, size_t left, int c, int size, int binary, const char *between, int own, u64 *value)
 {
     int is_signed = c == 'd' || c == 'i', minus = near(s, left) == '-', some = 0, over = 0;
     u32 base = c == 'i' ? 0 : c == 'o' ? 8 : c == 'x' || c == 'p' ? 16 : c == 'b' ? 2 : 10;
@@ -536,7 +670,10 @@ INLINE int whole(source *s, size_t left, int c, int size, int binary, u64 *value
         base = 10;
     u64 n = 0, wide = size == 8 || sizeof(long) == 8 ? ~0ULL : 0xFFFFFFFF;
     u64 most = is_signed ? (wide >> 1) + minus : wide;
-    for (;; TAKE()) {
+    int apart = (*between || own) && base == 10 ? __lasm_apart(s, left, between, own, most, &n) : 0;
+    some |= apart & 1;
+    over = apart >> 1 & 1;
+    for (; !apart; TAKE()) {
         int d = digit_of(near(s, left), 1);
         if (d < 0 || d >= base)
             break;
@@ -564,11 +701,18 @@ INLINE size_t match(source *s, size_t left, const char *name)
     return *name ? 0 : left + 1;
 }
 
+// Takes what may be among the digits of a float in this locale.
+__attribute__((noinline)) int __lasm_among(source *s, size_t *left, const char *between, int own)
+{
+    return __lasm_gap(s, left, between) ? 1 : own && __lasm_own_digit(s, left) ? 2 : 0;
+}
+
 // Takes the characters of a float, with an exponent that may lack its digits. Returns whether
 // they make a number.
-__attribute__((noinline)) int __lasm_float_text(source *s, size_t left)
+__attribute__((noinline)) int __lasm_float_text(source *s, size_t left, const char *between, int own, size_t *whole)
 {
     int c = near(s, left);
+    *whole = s->at;
     if (c == '-' || c == '+') {
         TAKE();
         c = near(s, left);
@@ -589,24 +733,64 @@ __attribute__((noinline)) int __lasm_float_text(source *s, size_t left)
             TAKE();
         }
     }
-    for (;; TAKE()) {
+    const char *point = point_text();
+    int apart = *between || own, among;
+    for (;;) {
         c = near(s, left);
-        if (digit_of(c, hex) >= 0)
+        if (digit_of(c, hex) >= 0) {
             some = 1;
-        else if (c == '.' && !dot)
+        } else if (c == (u8)*point && !dot && (!point[1] ? TAKE() : __lasm_gap(s, &left, point))) {
             dot = 1;
-        else
+            *whole = s->at;
+            continue;
+        } else if (apart && !hex && (among = __lasm_among(s, &left, dot ? "" : between, own))) {
+            some |= among > 1;
+            continue;
+        } else {
             break;
+        }
+        TAKE();
     }
+    if (!dot)
+        *whole = s->at;
     if (some && c == (hex ? 'p' : 'e')) {
         TAKE();
         c = near(s, left);
         if (c == '-' || c == '+')
             TAKE();
-        while (digit_of(near(s, left), 0) >= 0)
-            TAKE();
+        while (digit_of(near(s, left), 0) >= 0 && (TAKE(), 1) || own && __lasm_own_digit(s, &left))
+            ;
     }
     return some;
+}
+
+// Reads a float whose digits up to `whole` may be in groups.
+__attribute__((noinline)) void __lasm_ungrouped(const char *from, const char *whole, const char *end, const format *f, number *r)
+{
+    char text[end - from + 1], plain[end - from + 1];
+    char *middle = __lasm_plain(plain, from, whole);
+    end = __lasm_plain(middle, whole, end);
+    from = plain;
+    whole = middle;
+    size_t n = 0;
+    while (from < end && digit_of((u8)*from, 0) < 0)
+        text[n++] = *from++;
+    size_t point = 0;
+    while (point_text()[point])
+        point++;
+    if (from < end && whole > from) {
+        const char *stop = whole - from >= point && __lasm_next_is(whole - point, whole, point_text()) ? whole - point : whole;
+        size_t digits = 0;
+        for (const char *p = from; p < stop; p++)
+            digits += digit_of((u8)*p, 0) >= 0;
+        size_t some = __lasm_ungroup(text + n, from, stop, 1);
+        n += some;
+        // What follows digits in wrong groups doesn't count.
+        from = some == digits ? stop : end;
+    }
+    while (from < end)
+        text[n++] = *from++;
+    __lasm_read(text, text + n, f, r);
 }
 
 // Whether `c` is in the set that starts at `f`, after its bracket.
@@ -650,8 +834,15 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
             continue;
         }
         f++;
-        int skip = *f == '*', size = 4, longer = 0;
-        f += skip;
+        int skip = 0, size = 4, longer = 0, own = 0;
+        const char *between = "";
+        for (; *f == '*' || *f == '\'' || *f == 'I'; f++)
+            if (*f == '*')
+                skip = 1;
+            else if (*f == 'I')
+                own = 1;
+            else
+                between = between_text();
         size_t width = 0;
         while (*f - '0' < 10u)
             width = width * 10 + *f++ - '0';
@@ -738,14 +929,17 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
         if (c - 'A' < 26u)
             c += 32;
         if (c == 'a' || c == 'e' || c == 'f' || c == 'g') {
-            size_t from = s->at;
-            if (!__lasm_float_text(s, left))
+            size_t from = s->at, whole;
+            if (!__lasm_float_text(s, left, between, own, &whole))
                 return done;
             if (skip)
                 continue;
             number r;
             int which = size == 16 ? 2 : longer != 0;
-            __lasm_read(s->text + from, s->text + s->at, &__lasm_formats[which], &r);
+            if (*between || own)
+                __lasm_ungrouped(s->text + from, s->text + whole, s->text + s->at, &__lasm_formats[which], &r);
+            else
+                __lasm_read(s->text + from, s->text + s->at, &__lasm_formats[which], &r);
             void *to = __builtin_va_arg(l->args, void *);
             if (which == 2)
                 *(long double *)to = to_long(&r);
@@ -761,7 +955,7 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
         u64 value;
         if (c == 'p')
             size = sizeof(void *);
-        if (!whole(s, left, c, size, binary, &value))
+        if (!whole(s, left, c, size, binary, between, own, &value))
             return done;
         if (skip)
             continue;

@@ -268,7 +268,6 @@ int wcsncmp(const wchar *a, const wchar *b, size_t n)
     return 0;
 }
 int wcscmp(const wchar *a, const wchar *b) { return wcsncmp(a, b, -1); }
-int wcscoll(const wchar *a, const wchar *b) { return wcsncmp(a, b, -1); }
 wchar *wcschr(const wchar *s, wchar c)
 {
     for (;; s++) {
@@ -381,21 +380,34 @@ __attribute__((noinline)) wint __lasm_other_case(wint c, const u32 *runs, int n)
 #define IN(c, table) __lasm_in_class(c, table, sizeof table / sizeof *table)
 #define OTHER(c, table) __lasm_other_case(c, table, sizeof table / (4 * sizeof *table))
 
-wint towlower(wint c) { return c < 128 ? c - 'A' < 26u ? c + 32 : c : OTHER(c, __lasm_to_lower); }
-wint towupper(wint c) { return c < 128 ? c - 'a' < 26u ? c - 32 : c : OTHER(c, __lasm_to_upper); }
+// The capital i of Turkish has a dot too, and its small I has none.
+wint towlower(wint c)
+{
+    if (c >= 128)
+        return OTHER(c, __lasm_to_lower);
+    return c - 'A' >= 26u ? c : c == 'I' && __lasm_alphabet == 1 ? 0x131 : c + 32;
+}
+wint towupper(wint c)
+{
+    if (c >= 128)
+        return OTHER(c, __lasm_to_upper);
+    return c - 'a' >= 26u ? c : c == 'i' && __lasm_alphabet == 1 ? 0x130 : c - 32;
+}
 int iswupper(wint c) { return c < 128 ? c - 'A' < 26u : IN(c, __lasm_wide_upper); }
 int iswlower(wint c) { return c < 128 ? c - 'a' < 26u : IN(c, __lasm_wide_lower); }
 int iswdigit(wint c) { return is_digit(c); }
 int iswalpha(wint c) { return c < 128 ? is_letter(c) : IN(c, __lasm_wide_alpha); }
 int iswalnum(wint c) { return is_digit(c) || iswalpha(c); }
 int iswxdigit(wint c) { return is_digit(c) || (c | 32) - 'a' < 6u; }
+// What ends a word: spaces, and in Ethiopic a mark of two dots, which is no blank.
 int iswspace(wint c)
 {
     if (c < 128 || !__lasm_utf8)
         return c == ' ' || c - 9 < 5u;
-    return c == 0x1680 || c - 0x2000 < 11u && c != 0x2007 || c - 0x2028 < 2u || c == 0x205F || c == 0x3000;
+    return c == 0x1680 || c - 0x2000 < 11u && c != 0x2007 || c - 0x2028 < 2u || c == 0x205F || c == 0x3000
+        || c == 0x1361 && __lasm_alphabet == 2;
 }
-int iswblank(wint c) { return c < 128 ? c == ' ' || c == 9 : iswspace(c) && c - 0x2028 >= 2u; }
+int iswblank(wint c) { return c < 128 ? c == ' ' || c == 9 : iswspace(c) && c - 0x2028 >= 2u && c != 0x1361; }
 int iswcntrl(wint c)
 {
     return c < 32 || c == 127 || __lasm_utf8 && (c - 128 < 32u || c - 0x2028 < 2u);
@@ -470,20 +482,34 @@ INLINE int numeric(wchar c)
 {
     return c < 128 && (is_digit(c) || is_letter(c)) || iswspace(c) || c == '+' || c == '-' || c == '.' || c == '(' || c == ')' || c == '_';
 }
+// The bytes of the locale's decimal point if this is it and not one of the characters above.
+INLINE size_t is_point(wchar c)
+{
+    wchar point = 0;
+    if (!__lasm_rules[LC_NUMERIC] || c <= 0)
+        return 0;
+    long n = mbrtowc(&point, point_text(), 8, 0);
+    return point == c ? n : 0;
+}
 #define NARROWED(type, name, narrow, extra, pass)         \
     type narrow(const char *, char **PASS_TYPES_##extra); \
     type name(const wchar *s, wchar **end PASS_ARGS_##extra) \
     {                                                     \
-        size_t n = 0;                                     \
-        while (numeric(s[n]))                             \
+        size_t n = 0, dot = 0, more = 0;                  \
+        while (numeric(s[n]) || !more && (more = is_point(s[n])) && (dot = n + 1)) \
             n++;                                          \
-        char text[n + 1], *stop;                          \
+        char text[n + more + 1], *stop;                   \
         for (size_t i = 0; i < n; i++)                    \
-            text[i] = s[i];                               \
+            text[i + (dot && i >= dot ? more - 1 : 0)] = s[i]; \
+        if (dot) {                                        \
+            memcpy(text + dot - 1, point_text(), more);   \
+            n += more - 1;                                \
+        }                                                 \
         text[n] = 0;                                      \
         type r = narrow(text, &stop pass);                \
         if (end)                                          \
-            *end = (wchar *)s + (stop - text);            \
+            *end = (wchar *)s + (stop - text)             \
+                - (dot && stop - text >= dot ? more - 1 : 0); \
         return r;                                         \
     }
 #define COMMA ,

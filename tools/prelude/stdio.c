@@ -107,7 +107,7 @@ int puts(const char *s)
     return o.total;
 }
 
-enum { LEFT = 1, PLUS = 2, SPACE = 4, HASH = 8, ZERO = 16, UPPER = 32 };
+enum { LEFT = 1, PLUS = 2, SPACE = 4, HASH = 8, ZERO = 16, UPPER = 32, GROUPS = 64, OWN = 128 };
 
 // sign or 0x, zeros, digits
 __attribute__((noinline)) void __lasm_field(out *o, int flags, long width, const char *before,
@@ -124,6 +124,29 @@ __attribute__((noinline)) void __lasm_field(out *o, int flags, long width, const
     __lasm_put(o, digits, n);
     if (flags & LEFT)
         __lasm_repeat(o, ' ', blank);
+}
+
+// Writes digits, as the locale's own for `own`, with what it puts between groups of them. Returns
+// the bytes.
+__attribute__((noinline)) long __lasm_grouped(char *to, const char *digits, long n, const char *sizes,
+    const char *between, int own)
+{
+    char *start = to;
+    long more = strlen(between);
+    while (n) {
+        if (own) {
+            const char *digit = own_digit(*digits++ - '0');
+            while (*digit)
+                *to++ = *digit++;
+        } else {
+            *to++ = *digits++;
+        }
+        if (--n && more && splits(sizes, n)) {
+            memcpy(to, between, more);
+            to += more;
+        }
+    }
+    return to - start;
 }
 
 // A float as `m * 2^e`, the least significant word of `m` first.
@@ -289,6 +312,25 @@ INLINE int cut(char *text, int n, int keep, int *point, int lean)
     return keep + 1;
 }
 
+// How many gaps the locale puts in `n` digits.
+__attribute__((noinline)) long __lasm_gaps(const char *sizes, long n)
+{
+    long gaps = 0;
+    while (--n > 0)
+        gaps += splits(sizes, n);
+    return gaps;
+}
+// Writes the `point` digits before the point in groups, with zeros after the first `n`.
+__attribute__((noinline)) void __lasm_put_apart(out *o, const char *text, int n, int point, const char *sizes)
+{
+    const char *between = between_text();
+    for (int i = 0; i < point;) {
+        __lasm_put(o, i < n ? text + i : "0", 1);
+        if (++i < point && splits(sizes, point - i))
+            __lasm_put(o, between, strlen(between));
+    }
+}
+
 __attribute__((noinline)) void __lasm_float(out *o, const value *v, int kind, int flags,
     long width, long precision)
 {
@@ -340,15 +382,21 @@ __attribute__((noinline)) void __lasm_float(out *o, const value *v, int kind, in
             tail[ends++] = back[--i];
         point = 1;
     }
+    const char *mark = point_text();
     int dot = precision || flags & HASH;
     long before = point > 0 ? point : 1;
+    const char *sizes = flags & GROUPS && point > 1 && *between_text() ? groups_text() : "";
+    if (*sizes)
+        before += __lasm_gaps(sizes, point);
     long all = strlen(sign) + before + dot + precision + ends;
     if (!(flags & (LEFT | ZERO)))
         __lasm_repeat(o, ' ', width - all);
     __lasm_put(o, sign, strlen(sign));
     if ((flags & (LEFT | ZERO)) == ZERO)
         __lasm_repeat(o, '0', width - all);
-    if (point > 0) {
+    if (*sizes) {
+        __lasm_put_apart(o, text, n, point, sizes);
+    } else if (point > 0) {
         long have = n < point ? n : point;
         __lasm_put(o, text, have);
         __lasm_repeat(o, '0', point - have);
@@ -356,7 +404,7 @@ __attribute__((noinline)) void __lasm_float(out *o, const value *v, int kind, in
         __lasm_put(o, "0", 1);
     }
     if (dot)
-        __lasm_put(o, ".", 1);
+        __lasm_put(o, mark, strlen(mark));
     long lead = point < 0 ? -point : 0;
     if (lead > precision)
         lead = precision;
@@ -418,8 +466,13 @@ __attribute__((noinline)) void __lasm_hexfloat(out *o, const value *v, int flags
         e += 4;
     }
     text[n++] = names[first & 15];
-    if (keep || precision > 0 || flags & HASH)
-        text[n++] = '.';
+    long extra = 0;
+    if (keep || precision > 0 || flags & HASH) {
+        const char *mark = point_text();
+        text[n++] = *mark;
+        for (; *++mark; extra += o->wide != 0)
+            text[n++] = *mark;
+    }
     for (int i = 0; i < keep; i++)
         text[n++] = names[digit[i]];
     char tail[8], back[6];
@@ -433,7 +486,7 @@ __attribute__((noinline)) void __lasm_hexfloat(out *o, const value *v, int flags
     while (i)
         tail[ends++] = back[--i];
     long more = precision > keep ? precision - keep : 0;
-    long blank = width - (long)strlen(before) - n - more - ends;
+    long blank = width - (long)strlen(before) - n - more - ends + extra;
     if (!(flags & (LEFT | ZERO)))
         __lasm_repeat(o, ' ', blank);
     __lasm_put(o, before, strlen(before));
@@ -481,6 +534,45 @@ __attribute__((noinline)) void __lasm_wide_text(out *o, int flags, long width, l
         __lasm_repeat(o, ' ', width - shown);
 }
 
+// An integer with `'` or `I`.
+__attribute__((noinline)) void __lasm_print_apart(out *o, int flags, long width, long precision,
+    const char *before, const char *digits, long n, int shift)
+{
+    char text[256];
+    long zeros = (precision < 0 ? 1 : precision) - n;
+    long bytes = __lasm_grouped(text, digits, n, flags & GROUPS ? groups_text() : "", between_text(),
+        flags & OWN && !shift);
+    long blank = width - (long)strlen(before) - bytes;
+    if (o->wide)
+        for (long i = 0; i < bytes; i++)
+            blank += (text[i] & 0xC0) == 0x80;
+    if (precision < 0 && (flags & (LEFT | ZERO)) == ZERO && blank > zeros)
+        zeros = blank;
+    if (shift == 3 && flags & HASH && zeros < 1)
+        zeros = 1;
+    __lasm_field(o, flags, width, before, zeros > 0 ? zeros : 0, text, bytes);
+}
+
+// A float in the locale's own digits.
+__attribute__((noinline)) void __lasm_own_float(out *o, const value *v, int kind, int flags, long width,
+    long precision)
+{
+    char none;
+    out plain;
+    plain.wide = 0;
+    plain.to = &none;
+    plain.room = plain.total = 0;
+    __lasm_float(&plain, v, kind, flags, width, precision);
+    char text[plain.total + 1];
+    plain.to = text;
+    plain.room = plain.total;
+    __lasm_float(&plain, v, kind, flags, width, precision);
+    for (const char *s = text; s < plain.to; s++) {
+        const char *own = *s - '0' < 10u ? own_digit(*s - '0') : s;
+        __lasm_put(o, own, own == s ? 1 : strlen(own));
+    }
+}
+
 typedef struct {
     va_list args;
 } list;
@@ -499,7 +591,7 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
         int flags = 0;
         for (;; f++) {
             int flag = *f == '-' ? LEFT : *f == '+' ? PLUS : *f == ' ' ? SPACE
-                : *f == '#' ? HASH : *f == '0' ? ZERO : 0;
+                : *f == '#' ? HASH : *f == '0' ? ZERO : *f == '\'' ? GROUPS : *f == 'I' ? OWN : 0;
             if (!flag)
                 break;
             flags |= flag;
@@ -605,6 +697,8 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
                 of_double(&v, __builtin_va_arg(l->args, double));
             if (c == 'a' && !v.odd)
                 __lasm_hexfloat(o, &v, flags, width, precision);
+            else if (flags & OWN)
+                __lasm_own_float(o, &v, c, flags, width, precision);
             else
                 __lasm_float(o, &v, c, flags, width, precision);
             continue;
@@ -662,6 +756,10 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
                 digits[--i] = '0' + n % 10;
             for (u32 low = n; low; low /= 10)
                 digits[--i] = '0' + low % 10;
+        }
+        if (flags & (GROUPS | OWN)) {
+            __lasm_print_apart(o, flags, width, precision, before, digits + i, 64 - i, shift);
+            continue;
         }
         long zeros = (precision < 0 ? 1 : precision) - (64 - i);
         if (precision < 0 && (flags & (LEFT | ZERO)) == ZERO) {

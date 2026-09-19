@@ -664,13 +664,24 @@ const unsigned short **__ctype_b_loc(void)
     __lasm_class_at = __lasm_class + 128;
     return &__lasm_class_at;
 }
+int __lasm_own_case[2][384];
+// The table, or one where the i that Turkish keeps stays as it is.
+INLINE const int *cased(const int *table, int own)
+{
+    if (__lasm_alphabet != 1)
+        return table;
+    int *to = __lasm_own_case[own == 'i'];
+    for (int i = 0; i < 384; i++)
+        to[i] = i == 128 + own ? own : table[i];
+    return to;
+}
 const int **__ctype_tolower_loc(void)
 {
-    __lasm_lower_at = __lasm_lower + 128;
+    __lasm_lower_at = cased(__lasm_lower, 'I') + 128;
     return &__lasm_lower_at;
 }
 const int **__ctype_toupper_loc(void)
 {
-    __lasm_upper_at = __lasm_upper + 128;
+    __lasm_upper_at = cased(__lasm_upper, 'i') + 128;
     return &__lasm_upper_at;
 }

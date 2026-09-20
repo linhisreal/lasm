@@ -63,66 +63,109 @@ pub(crate) fn convert(
         (None, Some(wide), Some(signed), _) => {
             let rd = ctx.reg(ops, 0)?;
             let x = float_args(ctx, e, ops, 1, wide)?;
-            let bits = if wide { 64 } else { 32 };
-            let (lo, hi) = (e.temp(), e.temp());
-            let mut args = x.clone();
-            args.push(Value::Imm(64));
-            let word = control(ctx, frm);
-            let op = if frm == Some(1) {
-                FloatOp::Truncate
-            } else {
-                FloatOp::Round
-            };
-            let word = if op == FloatOp::Truncate && !ctx.fcsr {
-                None
-            } else {
-                word
-            };
-            let raised = word.map(|_| e.temp());
-            let mut dst = vec![lo, hi];
-            if let Some(word) = word {
-                args.push(word);
-                dst.extend(raised);
-            }
-            e.ops.push(Op::Float {
-                op,
-                bits,
-                dst,
-                args,
-            });
-            let order = e.temp();
-            let zero = vec![Value::Imm(0); x.len()];
-            e.ops.push(Op::Float {
-                op: FloatOp::Compare,
-                bits,
-                dst: vec![order],
-                args: [x, zero].concat(),
-            });
-            let (lo, hi, order) = (Value::Reg(lo), Value::Reg(hi), Value::Reg(order));
-            let (fits, low, high) = if signed {
-                (e.bin(BinOp::Sra, lo, Value::Imm(31)), SIGN, SIGN - 1)
-            } else {
-                (Value::Imm(0), 0, u32::MAX)
-            };
-            let saturated = e.select(
-                Cond::Eq,
-                order,
-                Value::Imm(1),
-                Value::Imm(low),
-                Value::Imm(high),
-            );
-            let out = e.select(Cond::Eq, hi, fits, lo, saturated);
-            if let Some(raised) = raised
-                && ctx.fcsr
-            {
-                let flags = e.select(Cond::Eq, hi, fits, Value::Reg(raised), Value::Imm(1));
-                e.raise(flags);
-            }
-            e.set(rd, out);
+            to_int(ctx, e, rd, x, signed, frm);
         }
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+pub(super) fn to_int(
+    ctx: &Ctx,
+    e: &mut Emit,
+    rd: Reg,
+    x: Vec<Value>,
+    signed: bool,
+    frm: Option<u32>,
+) {
+    let bits = if x.len() == 2 { 64 } else { 32 };
+    let (lo, hi) = (e.temp(), e.temp());
+    let mut args = x.clone();
+    args.push(Value::Imm(64));
+    let word = control(ctx, frm);
+    let op = if frm == Some(1) {
+        FloatOp::Truncate
+    } else {
+        FloatOp::Round
+    };
+    let word = if op == FloatOp::Truncate && !ctx.fcsr {
+        None
+    } else {
+        word
+    };
+    let raised = word.map(|_| e.temp());
+    let mut dst = vec![lo, hi];
+    if let Some(word) = word {
+        args.push(word);
+        dst.extend(raised);
+    }
+    e.ops.push(Op::Float {
+        op,
+        bits,
+        dst,
+        args,
+    });
+    let order = e.temp();
+    let zero = vec![Value::Imm(0); x.len()];
+    e.ops.push(Op::Float {
+        op: FloatOp::Compare,
+        bits,
+        dst: vec![order],
+        args: [x, zero].concat(),
+    });
+    let (lo, hi, order) = (Value::Reg(lo), Value::Reg(hi), Value::Reg(order));
+    let (fits, low, high) = if signed {
+        (e.bin(BinOp::Sra, lo, Value::Imm(31)), SIGN, SIGN - 1)
+    } else {
+        (Value::Imm(0), 0, u32::MAX)
+    };
+    let saturated = e.select(
+        Cond::Eq,
+        order,
+        Value::Imm(1),
+        Value::Imm(low),
+        Value::Imm(high),
+    );
+    let out = e.select(Cond::Eq, hi, fits, lo, saturated);
+    if let Some(raised) = raised
+        && ctx.fcsr
+    {
+        let flags = e.select(Cond::Eq, hi, fits, Value::Reg(raised), Value::Imm(1));
+        e.raise(flags);
+    }
+    e.set(rd, out);
+}
+
+// From 2^63 up, the low word of the integer is the low mantissa word shifted left.
+pub(super) fn to_int_modular(ctx: &Ctx, e: &mut Emit, rd: Reg, x: Vec<Value>) {
+    let (low, high) = (x[0], x[1]);
+    let (lo, hi) = (e.temp(), e.temp());
+    let word = ctx.fcsr.then_some(Value::Imm(3));
+    let mut dst = vec![lo, hi];
+    let raised = word.map(|_| e.temp());
+    dst.extend(raised);
+    let args = [vec![low, high, Value::Imm(64)], word.into_iter().collect()].concat();
+    e.ops.push(Op::Float {
+        op: FloatOp::Truncate,
+        bits: 64,
+        dst,
+        args,
+    });
+    let (lo, hi) = (Value::Reg(lo), Value::Reg(hi));
+    let exp = e.bin(BinOp::Srl, high, Value::Imm(20));
+    let exp = e.bin(BinOp::And, exp, Value::Imm(0x7FF));
+    let by = e.bin(BinOp::Sub, exp, Value::Imm(1075));
+    let shifted = e.bin(BinOp::Sll, low, by);
+    let shifted = e.select(Cond::Ltu, by, Value::Imm(32), shifted, Value::Imm(0));
+    let negated = e.bin(BinOp::Sub, Value::Imm(0), shifted);
+    let shifted = e.select(Cond::Lt, high, Value::Imm(0), negated, shifted);
+    let out = e.select(Cond::Ltu, exp, Value::Imm(1023 + 63), lo, shifted);
+    if let Some(raised) = raised {
+        let fits = e.bin(BinOp::Sra, lo, Value::Imm(31));
+        let flags = e.select(Cond::Eq, hi, fits, Value::Reg(raised), Value::Imm(1));
+        e.raise(flags);
+    }
+    e.set(rd, out);
 }
 
 // The prelude's 64-bit conversions work on the pair `r`, `r+1`, low word first.

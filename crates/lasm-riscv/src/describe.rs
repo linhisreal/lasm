@@ -24,6 +24,9 @@ fn operand(o: &Operand) -> String {
             }
         }
         Operand::Str(_) => String::new(),
+        Operand::Saved(0) => "{ra}".to_string(),
+        Operand::Saved(1) => "{ra, s0}".to_string(),
+        Operand::Saved(n) => format!("{{ra, s0-s{}}}", n - 1),
         Operand::Float(v) => v.to_string(),
     }
 }

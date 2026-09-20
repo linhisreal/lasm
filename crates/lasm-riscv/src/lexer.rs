@@ -10,6 +10,8 @@ pub enum Tok {
     Colon,
     LParen,
     RParen,
+    LBrace,
+    RBrace,
     Percent,
     Plus,
     Minus,
@@ -60,12 +62,14 @@ fn lex_line(text: &str, line: u32, out: &mut Vec<Token>) -> Result<(), Diagnosti
                 push(out, Tok::End);
                 i += 1;
             }
-            ',' | ':' | '(' | ')' | '%' | '+' | '-' => {
+            ',' | ':' | '(' | ')' | '{' | '}' | '%' | '+' | '-' => {
                 let tok = match c {
                     ',' => Tok::Comma,
                     ':' => Tok::Colon,
                     '(' => Tok::LParen,
                     ')' => Tok::RParen,
+                    '{' => Tok::LBrace,
+                    '}' => Tok::RBrace,
                     '%' => Tok::Percent,
                     '+' => Tok::Plus,
                     _ => Tok::Minus,

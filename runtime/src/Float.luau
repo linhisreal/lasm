@@ -743,6 +743,66 @@ local function convert(from: Format, to: Format, n: Num, c: Control): (number, n
 	return round(to, n.neg, limbs(n.m), n.e, c)
 end
 
+-- Whether a control word asks for rounding to nearest with nothing flushed or unmasked, which
+-- doubles do by themselves for ordinary numbers.
+local function plain(word: number): boolean
+	return bit32.band(word, 0x3FAF) == 0
+end
+
+local function ordinary(x: number, least: number): boolean
+	return x == 0 or math.abs(x) >= least and math.abs(x) <= 1e299
+end
+
+-- The exact error of `a + b == s`.
+local function sumError(a: number, b: number, s: number): number
+	local bb = s - a
+	return (a - (s - bb)) + (b - bb)
+end
+
+-- A result and the exceptions it raises, or -1 for those if it takes the exact way.
+local function quick64(kind: number, a: number, b: number): (number, number)
+	if not (ordinary(a, 1e-290) and ordinary(b, 1e-290)) then
+		return 0, -1
+	end
+	local z = arithmetic(kind, a, b)
+	if kind <= SUB then
+		return z, if sumError(a, if kind == SUB then -b else b, z) == 0 then 0 else PE
+	elseif a == 0 or b == 0 then
+		return z, if kind == DIV and b == 0 then -1 else 0
+	elseif not (math.abs(z) >= 1e-250 and math.abs(z) <= 1e299) then
+		return 0, -1
+	elseif kind == MUL then
+		local _, err = twoProduct(a, b)
+		return z, if err == 0 then 0 else PE
+	elseif math.abs(a) < 1e-250 then
+		return 0, -1
+	end
+	local p, err = twoProduct(z, b)
+	return z, if p == a and err == 0 then 0 else PE
+end
+
+local LEAST32 = 2 ^ -126
+
+local function quick32(kind: number, a: number, b: number): (number, number)
+	if not (ordinary(a, LEAST32) and ordinary(b, LEAST32)) then
+		return 0, -1
+	end
+	local z = arithmetic(kind, a, b)
+	buffer.writef32(scratch, 0, z)
+	local w = buffer.readf32(scratch, 0)
+	local word = buffer.readu32(scratch, 0)
+	if z == 0 then
+		return word, 0
+	elseif not (math.abs(z) >= LEAST32 and math.abs(w) < math.huge) then
+		return 0, -1
+	elseif w ~= z then
+		return word, PE
+	elseif kind <= SUB then
+		return word, if sumError(a, if kind == SUB then -b else b, z) == 0 then 0 else PE
+	end
+	return word, if kind == MUL or w * b == a then 0 else PE
+end
+
 local function binary(kind: number)
 	return function(
 		alo: number,
@@ -752,6 +812,13 @@ local function binary(kind: number)
 		word: number?
 	): (number, number, number)
 		if word then
+			if plain(word) then
+				local z, flags = quick64(kind, decode64(alo, ahi), decode64(blo, bhi))
+				if flags >= 0 then
+					local lo, hi = encode64(z)
+					return lo, hi, flags
+				end
+			end
 			local c = control(word)
 			local lo, hi =
 				arith(kind, F64, decode(F64, alo, ahi, c.daz), decode(F64, blo, bhi, c.daz), c)
@@ -765,6 +832,12 @@ local function binary(kind: number)
 		return lo, hi, 0
 	end, function(a: number, b: number, word: number?): (number, number)
 		if word then
+			if plain(word) then
+				local w, flags = quick32(kind, decode32(a), decode32(b))
+				if flags >= 0 then
+					return w, flags
+				end
+			end
 			local c = control(word)
 			local w = arith(kind, F32, decode(F32, a, 0, c.daz), decode(F32, b, 0, c.daz), c)
 			return w, raised(c)
@@ -844,6 +917,13 @@ end
 
 function Float.sqrt64(lo: number, hi: number, word: number?): (number, number, number)
 	if word then
+		local x = decode64(lo, hi)
+		if plain(word) and x >= 1e-250 and x <= 1e299 then
+			local z = math.sqrt(x)
+			local p, err = twoProduct(z, z)
+			local rlo, rhi = encode64(z)
+			return rlo, rhi, if p == x and err == 0 then 0 else PE
+		end
 		local c = control(word)
 		local n = decode(F64, lo, hi, c.daz)
 		local nlo, nhi = nanOf(F64, { n }, c)
@@ -862,6 +942,12 @@ end
 
 function Float.sqrt32(w: number, word: number?): (number, number)
 	if word then
+		local x = decode32(w)
+		if plain(word) and x >= LEAST32 and x < math.huge then
+			buffer.writef32(scratch, 0, math.sqrt(x))
+			local z = buffer.readf32(scratch, 0)
+			return buffer.readu32(scratch, 0), if z * z == x then 0 else PE
+		end
 		local c = control(word)
 		local n = decode(F32, w, 0, c.daz)
 		local nan = nanOf(F32, { n }, c)
@@ -928,6 +1014,10 @@ function Float.compare64(
 	word: number?
 ): (number, number)
 	if word then
+		local x, y = decode64(alo, ahi), decode64(blo, bhi)
+		if ordinary(x, 1e-290) and ordinary(y, 1e-290) then
+			return compare(x, y), 0
+		end
 		local c = control(word)
 		local r = compareExact(decode(F64, alo, ahi, c.daz), decode(F64, blo, bhi, c.daz), c)
 		return r, raised(c)
@@ -937,6 +1027,10 @@ end
 
 function Float.compare32(a: number, b: number, word: number?): (number, number)
 	if word then
+		local x, y = decode32(a), decode32(b)
+		if ordinary(x, LEAST32) and ordinary(y, LEAST32) then
+			return compare(x, y), 0
+		end
 		local c = control(word)
 		return compareExact(decode(F32, a, 0, c.daz), decode(F32, b, 0, c.daz), c), raised(c)
 	end
@@ -1100,6 +1194,81 @@ local function fma(f: Format, x: Num, y: Num, z: Num, neg: number, c: Control): 
 	return fused(f, x, y, z, neg, c)
 end
 
+-- `a * b + c` rounded once and the exceptions it raises, or -1 for those.
+local function quickFused64(a: number, b: number, c: number): (number, number)
+	local p = a * b
+	if
+		(a == 0 or b == 0)
+		and ordinary(a, 1e-290)
+		and ordinary(b, 1e-290)
+		and ordinary(c, 1e-290)
+	then
+		return p + c, 0
+	elseif
+		not (
+			math.abs(p) >= 1e-250
+			and math.abs(p) <= 1e299
+			and math.abs(a) <= 1e299
+			and math.abs(b) <= 1e299
+			and math.abs(a) >= 1e-290
+			and math.abs(b) >= 1e-290
+			and ordinary(c, 1e-250)
+		)
+	then
+		return 0, -1
+	end
+	local _, low = twoProduct(a, b)
+	local s = c + low
+	local t = sumError(c, low, s)
+	local high = p + s
+	local rest = sumError(p, s, high)
+	-- What is left is rounded to odd, so that the last sum rounds as the exact one would.
+	local u = rest + t
+	local err = sumError(rest, t, u)
+	if err ~= 0 then
+		if math.abs(u) < 1e-290 then
+			return 0, -1
+		end
+		buffer.writef64(scratch, 0, u)
+		local word = buffer.readu32(scratch, 0)
+		if word % 2 == 0 then
+			if (err > 0) == (u > 0) then
+				buffer.writeu32(scratch, 0, word + 1)
+			elseif word > 0 then
+				buffer.writeu32(scratch, 0, word - 1)
+			else
+				return 0, -1
+			end
+			u = buffer.readf64(scratch, 0)
+		end
+	end
+	local z = high + u
+	if not (z == 0 and u == 0 or math.abs(z) >= 1e-250 and math.abs(z) <= 1e299) then
+		return 0, -1
+	end
+	return z, if err == 0 and sumError(high, u, z) == 0 then 0 else PE
+end
+
+local function quickFused32(a: number, b: number, c: number): (number, number)
+	if not (ordinary(a, LEAST32) and ordinary(b, LEAST32) and ordinary(c, LEAST32)) then
+		return 0, -1
+	end
+	local p = a * b
+	local s = p + c
+	buffer.writef64(scratch, 0, s)
+	local tail = buffer.readu32(scratch, 0) % 0x20000000
+	local err = sumError(p, c, s)
+	-- A sum just off the middle of two floats could round to it first, and then the wrong way.
+	if tail == 0x10000000 and err ~= 0 or s ~= 0 and math.abs(s) <= LEAST32 then
+		return 0, -1
+	end
+	buffer.writef32(scratch, 0, s)
+	if not (math.abs(buffer.readf32(scratch, 0)) < math.huge) then
+		return 0, -1
+	end
+	return buffer.readu32(scratch, 0), if err == 0 and tail == 0 then 0 else PE
+end
+
 --- Rounds `a * b + c` once; bit 0 of `neg` negates the product and bit 1 negates `c`.
 function Float.fma64(
 	alo: number,
@@ -1111,6 +1280,18 @@ function Float.fma64(
 	neg: number,
 	word: number?
 ): (number, number, number)
+	if not word or plain(word) then
+		local a, z = decode64(alo, ahi), decode64(clo, chi)
+		local r, flags = quickFused64(
+			if neg % 2 == 1 then -a else a,
+			decode64(blo, bhi),
+			if neg >= 2 then -z else z
+		)
+		if flags >= 0 then
+			local lo, hi = encode64(r)
+			return lo, hi, flags
+		end
+	end
 	local c = control(word or 0)
 	local x, y = decode(F64, alo, ahi, c.daz), decode(F64, blo, bhi, c.daz)
 	local lo, hi = fma(F64, x, y, decode(F64, clo, chi, c.daz), neg, c)
@@ -1118,6 +1299,14 @@ function Float.fma64(
 end
 
 function Float.fma32(a: number, b: number, z: number, neg: number, word: number?): (number, number)
+	if not word or plain(word) then
+		local x, y = decode32(a), decode32(z)
+		local w, flags =
+			quickFused32(if neg % 2 == 1 then -x else x, decode32(b), if neg >= 2 then -y else y)
+		if flags >= 0 then
+			return w, flags
+		end
+	end
 	local c = control(word or 0)
 	local x, y = decode(F32, a, 0, c.daz), decode(F32, b, 0, c.daz)
 	return (fma(F32, x, y, decode(F32, z, 0, c.daz), neg, c)), raised(c)

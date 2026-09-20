@@ -31,6 +31,7 @@ fn ends_block(mnemonic: &str) -> bool {
         || mnemonic == "call"
         || mnemonic == "ret"
         || mnemonic.starts_with('j')
+        || mnemonic.starts_with("loop")
         || string_op(mnemonic).is_some_and(|s| s.repeat != Repeat::Once)
 }
 

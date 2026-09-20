@@ -195,7 +195,8 @@ impl Parser<'_> {
                     }
                 }
             }
-            if !self.intel {
+            // GNU as writes the operands of `enter` in the same order in both syntaxes.
+            if !self.intel && mnemonic != "enter" {
                 operands.reverse();
                 operand_cols.reverse();
             }

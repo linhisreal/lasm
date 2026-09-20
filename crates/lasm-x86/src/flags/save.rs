@@ -3,6 +3,9 @@ use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 use super::{Flags, Kind, SLOTS, Test};
 use crate::lower::Lowerer;
 
+// AF in the saved flags, worked out only in programs that can see it.
+const ADJUST: u32 = 1 << 5;
+
 impl Lowerer<'_> {
     pub fn record(&mut self, a: &[Value], b: &[Value], r: &[Value]) {
         if !self.snapshot {
@@ -34,6 +37,11 @@ impl Lowerer<'_> {
             Kind::Add { carry: false } | Kind::Sub { carry: false } => 1,
             _ => 0,
         };
+        let adjust = self.adjust
+            && matches!(
+                kind,
+                Kind::Add { .. } | Kind::Sub { .. } | Kind::Carried { .. }
+            );
         let f = Flags {
             kind,
             mnemonic,
@@ -54,10 +62,23 @@ impl Lowerer<'_> {
             let set = self.bin(BinOp::Sll, set, Value::Imm(bit as u32));
             saved = self.bin(BinOp::Or, saved, set);
         }
-        self.save_word(saved, keep);
+        if adjust {
+            let x = self.bin(BinOp::Xor, a[0], b[0]);
+            let x = self.bin(BinOp::Xor, x, r[0]);
+            let x = self.bin(BinOp::Sll, x, Value::Imm(1));
+            let x = self.bin(BinOp::And, x, Value::Imm(ADJUST));
+            saved = self.bin(BinOp::Or, saved, x);
+        }
+        self.write_word(saved, keep);
     }
 
+    // An instruction that keeps some of the flags lasm follows leaves AF alone too.
     pub fn save_word(&mut self, word: Value, keep: u32) {
+        let adjust = if keep != 0 && self.adjust { ADJUST } else { 0 };
+        self.write_word(word, keep | adjust);
+    }
+
+    fn write_word(&mut self, word: Value, keep: u32) {
         if !self.save {
             return;
         }
@@ -129,7 +150,7 @@ impl Lowerer<'_> {
 
     // A `%cl` count of 0 keeps every flag.
     pub fn save_rotate(&mut self, left: bool, r: &[Value], size: u8, count: Result<u32, Value>) {
-        const UNTOUCHED: u32 = 0b10110;
+        let untouched = 0b10110 | if self.adjust { ADJUST } else { 0 };
         let top = Self::top_word(r);
         let sign = if size >= 4 { 31 } else { 8 * size as u32 - 1 };
         let msb = self.bin(BinOp::Srl, top, Value::Imm(sign));
@@ -145,10 +166,10 @@ impl Lowerer<'_> {
         let over = self.bin(BinOp::Sll, over, Value::Imm(3));
         let word = self.bin(BinOp::Or, carry, over);
         let Err(cl) = count else {
-            return self.save_word(word, UNTOUCHED);
+            return self.save_word(word, untouched);
         };
         let saved = Value::Reg(Reg(crate::lower::SAVED_FLAGS));
-        let kept = self.bin(BinOp::And, saved, Value::Imm(UNTOUCHED));
+        let kept = self.bin(BinOp::And, saved, Value::Imm(untouched));
         let rotated = self.bin(BinOp::Or, kept, word);
         let mask = if size == 8 { 63 } else { 31 };
         let moved = self.bin(BinOp::And, cl, Value::Imm(mask));

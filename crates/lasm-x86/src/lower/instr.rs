@@ -9,6 +9,15 @@ use crate::parser::{Mem, Operand};
 use crate::sse;
 
 impl Lowerer<'_> {
+    pub(crate) fn system_call(&mut self) {
+        self.push(Op::Syscall {
+            reads: [0, 1, 14, 15, 12, 13, 4, 5, 20, 21, 16, 17, 18, 19]
+                .map(Reg)
+                .to_vec(),
+            writes: vec![Reg(0), Reg(1)],
+        });
+    }
+
     pub(crate) fn instr(&mut self, instr: &Instr) -> Result<Option<Terminator>, Diagnostic> {
         let ops = instr.operands;
         let mnemonic = instr.mnemonic;
@@ -23,12 +32,7 @@ impl Lowerer<'_> {
                 }
             }
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
-            "syscall" => self.push(Op::Syscall {
-                reads: [0, 1, 14, 15, 12, 13, 4, 5, 20, 21, 16, 17, 18, 19]
-                    .map(Reg)
-                    .to_vec(),
-                writes: vec![Reg(0), Reg(1)],
-            }),
+            "syscall" => self.system_call(),
             "ud2" | "hlt" => self.push(Op::Trap(format!("illegal instruction `{mnemonic}`"))),
             "mov" | "movabs" => {
                 self.expect_operands(ops, &[2])?;
@@ -205,6 +209,7 @@ impl Lowerer<'_> {
                 self.write(&ops[0], size, &result)?;
             }
             _ if super::BIT_OPS.contains(&mnemonic) => self.bit_op(instr)?,
+            _ if super::MACHINE_OPS.contains(&mnemonic) => return self.machine(instr),
             "not" | "neg" | "inc" | "dec" => {
                 self.expect_operands(ops, &[1])?;
                 let size = self.size(instr)?;
@@ -318,25 +323,9 @@ impl Lowerer<'_> {
                 return Err(self.error(format!("SSE instruction `{mnemonic}` is not supported")));
             }
             _ => {
-                let d = self.error(format!("unknown instruction `{mnemonic}`"));
-                return Err(match substitute(mnemonic) {
-                    Some(help) => d.with_help(help),
-                    None => d,
-                });
+                return Err(self.error(format!("unknown instruction `{mnemonic}`")));
             }
         }
         Ok(None)
-    }
-}
-
-fn substitute(mnemonic: &str) -> Option<&'static str> {
-    match mnemonic {
-        "stc" => Some(
-            "set the carry flag with an add that overflows, e.g. `movl $-1, %r11d` then `addl $1, %r11d`",
-        ),
-        "clc" => {
-            Some("clear the carry flag with `testl %eax, %eax`, which also sets ZF and SF from eax")
-        }
-        _ => None,
     }
 }

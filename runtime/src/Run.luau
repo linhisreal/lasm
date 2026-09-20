@@ -270,6 +270,10 @@ local function run(program: Program, options: RunOptions?): RunResult
 		local us = math.floor((os.clock() - started) * 1e6)
 		return us % 4294967296, us // 4294967296
 	end
+	local function random(): (number, number)
+		return math.random(0, 65535) * 65536 + math.random(0, 65535),
+			math.random(0, 65535) * 65536 + math.random(0, 65535)
+	end
 	rt = {
 		Float = if program.arch == "riscv32"
 			then RiscvFloat
@@ -282,6 +286,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		atStore = atStore,
 		span = span,
 		clock = clock,
+		random = random,
 		Tags = tags,
 		pointer = Sign.address,
 		position = nil :: (() -> number)?,

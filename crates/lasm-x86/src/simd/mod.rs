@@ -1,3 +1,4 @@
+mod extra;
 mod table;
 
 use lasm_ir::{BinOp, Diagnostic, FloatOp, Op, SimdOp, Value};
@@ -7,6 +8,7 @@ use crate::parser::{Operand, RegRef};
 use crate::sse::width;
 
 use Shape::*;
+pub use extra::{HASHES, VEX_EXTRAS};
 pub use table::{Entry, Shape, entry};
 
 impl Lowerer<'_> {

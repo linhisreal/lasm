@@ -126,10 +126,10 @@ pairwise("sub", { 8, 16, 32 }, function(p, q)
 	return p - q
 end)
 wide("sub", sub64)
-pairwise("adds", { 8, 16 }, function(p, q, bits)
+pairwise("adds", { 8, 16, 32 }, function(p, q, bits)
 	return saturate(signed(p, bits) + signed(q, bits), bits, false)
 end)
-pairwise("subs", { 8, 16 }, function(p, q, bits)
+pairwise("subs", { 8, 16, 32 }, function(p, q, bits)
 	return saturate(signed(p, bits) - signed(q, bits), bits, false)
 end)
 pairwise("addu", { 8, 16 }, function(p, q, bits)
@@ -683,7 +683,7 @@ local function gmul(a: number, b: number): number
 	return p
 end
 
-local SBOX, INV_SBOX = {}, {}
+local SBOX, INV_SBOX, INVERSE = {}, {}, {}
 for x = 0, 255 do
 	local inv = 0
 	for y = 1, 255 do
@@ -691,6 +691,7 @@ for x = 0, 255 do
 			inv = y
 		end
 	end
+	INVERSE[x] = inv
 	local s = inv
 	for k = 1, 4 do
 		s = bit32.bxor(s, bit32.band(bit32.lrotate(inv * 0x1010101, k), 0xFF))
@@ -793,6 +794,45 @@ Simd.clmul64 = function(...: number): ...number
 	local w2, w3 = clmul32(x1, y1)
 	return w0, bit32.bxor(w1, p0, q0), bit32.bxor(w2, p1, q1), w3
 end
+
+Simd.gfmul8 = function(...: number): ...number
+	local all = { ... }
+	local out = {}
+	for i = 1, 4 do
+		local a, b, r = all[i], all[i + 4], 0
+		for bit = 7, 0, -1 do
+			local set = bit32.band(bit32.rshift(b, bit), 0x1010101) * 0xFF
+			r = bit32.bxor(double(r), bit32.band(a, set))
+		end
+		out[i] = r
+	end
+	return out[1], out[2], out[3], out[4]
+end
+
+-- Row 7 - i of the matrix, its byte 7 - i, gives bit i.
+local function affine(inverse: boolean): Op
+	return function(...: number): ...number
+		local all, a, m = args(...)
+		local x, rows = split(a, 8), split(m, 8)
+		for i = 1, 16 do
+			local v, first = x[i], if i > 8 then 16 else 8
+			if inverse then
+				v = INVERSE[v]
+			end
+			local r = 0
+			for bit = 0, 7 do
+				local w = bit32.band(rows[first - bit], v)
+				w = bit32.bxor(w, w // 16)
+				r += bit32.band(bit32.rshift(0x6996, w % 16), 1) * 2 ^ bit
+			end
+			x[i] = bit32.bxor(r, bit32.band(all[9], 0xFF))
+		end
+		return join(x, 8)
+	end
+end
+
+Simd.gfaffine8 = affine(false)
+Simd.gfaffineinverse8 = affine(true)
 
 for name, op in Crypto do
 	Simd[name] = op

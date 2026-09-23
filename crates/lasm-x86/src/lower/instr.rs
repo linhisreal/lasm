@@ -7,6 +7,7 @@ use super::{
 use crate::flags;
 use crate::parser::{Mem, Operand};
 use crate::sse;
+use crate::x87;
 
 impl Lowerer<'_> {
     pub(crate) fn system_call(&mut self) {
@@ -21,6 +22,9 @@ impl Lowerer<'_> {
     pub(crate) fn instr(&mut self, instr: &Instr) -> Result<Option<Terminator>, Diagnostic> {
         let ops = instr.operands;
         let mnemonic = instr.mnemonic;
+        if ops.iter().any(x87::is_stacked) || x87::handles(mnemonic) {
+            return self.x87(instr).map(|()| None);
+        }
         match mnemonic {
             "nop" | "endbr64" => {}
             "std" | "cld" => {

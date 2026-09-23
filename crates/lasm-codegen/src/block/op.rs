@@ -383,11 +383,15 @@ impl Emitter {
                     TagOp::Masked => "masked",
                     TagOp::Mask => "mask",
                 };
-                if dst.is_empty() {
-                    let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
-                    return format!("tags.{name}({})", args.join(", "));
-                }
-                self.call(dst, &format!("tags.{name}"), args)
+                self.effect(dst, &format!("tags.{name}"), args)
+            }
+            Op::Extended {
+                name,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.extended = true;
+                self.effect(dst, &format!("x87.{name}"), args)
             }
             Op::Pointer { ref name, args } => {
                 self.uses.pointer = true;

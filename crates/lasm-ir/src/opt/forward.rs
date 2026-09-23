@@ -270,7 +270,8 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
         Op::Wide { args, .. }
         | Op::Float { args, .. }
         | Op::Simd { args, .. }
-        | Op::Tag { args, .. } => {
+        | Op::Tag { args, .. }
+        | Op::Extended { args, .. } => {
             args.iter_mut().for_each(v);
         }
         Op::Pointer { args, .. } => args.iter_mut().for_each(v),

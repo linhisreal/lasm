@@ -139,7 +139,10 @@ impl Lowerer<'_> {
                 instr.mnemonic
             )));
         };
-        let Some(index) = mem.index.filter(|i| i.size >= 16 && !mem.rip && !mem.fs) else {
+        let Some(index) = mem
+            .index
+            .filter(|i| i.size >= 16 && !mem.rip && mem.segment.is_none())
+        else {
             return Err(self.error_at(1, "a gather needs an xmm or ymm index"));
         };
         if dst.slot == index.slot || dst.slot == mask.slot || index.slot == mask.slot {

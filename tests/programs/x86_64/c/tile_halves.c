@@ -41,8 +41,8 @@ static void multiply(int which)
         float even = 0, odd = 0;
         for (int k = 0; k < 16; k++) {
             unsigned short *p = x + at / 16 * 32 + 2 * k, *q = y + 32 * k + at % 16 * 2;
-            even = fused(_cvtsh_ss(p[0]), _cvtsh_ss(q[swap]), even, 0);
-            odd = fused(_cvtsh_ss(p[1]), _cvtsh_ss(q[1 - swap]), odd, which == 2);
+            even = fused(_cvtsh_ss(p[swap]), _cvtsh_ss(q[0]), even, 0);
+            odd = fused(_cvtsh_ss(p[1 - swap]), _cvtsh_ss(q[1]), odd, which == 2);
         }
         z[at] = sum(z[at], sum(even, odd));
     }

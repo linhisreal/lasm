@@ -803,6 +803,55 @@ local function quick32(kind: number, a: number, b: number): (number, number)
 	return word, if kind == MUL or w * b == a then 0 else PE
 end
 
+-- Whether an f16 is zero or a normal number.
+local function ordinary16(w: number): boolean
+	local size = w % 0x8000
+	return size == 0 or size >= 0x400 and size < 0x7C00
+end
+
+-- The f16 nearest to `x`, and its exceptions or -1 as above.
+local function quickRound16(x: number): (number, number)
+	local size = math.abs(x)
+	if x ~= 0 and not (size >= 2 ^ -14 and size < 65520) then
+		return 0, -1
+	end
+	local w = encode16(x)
+	return w, if decode16(w) == x then 0 else PE
+end
+
+local function quickRound32(x: number): (number, number)
+	buffer.writef32(scratch, 0, x)
+	local w = buffer.readf32(scratch, 0)
+	if x ~= 0 and not (math.abs(x) >= LEAST32 and math.abs(w) < math.huge) then
+		return 0, -1
+	end
+	return buffer.readu32(scratch, 0), if w == x then 0 else PE
+end
+
+-- `x`, an ordinary number, as a whole one, and whether nothing unmasked keeps it from being used.
+local function quickIntegral(
+	x: number,
+	least: number,
+	word: number,
+	mode: number
+): (number, boolean)
+	if bit32.btest(word, 0x3F00) or not ordinary(x, least) then
+		return 0, false
+	elseif mode < 4 then
+		return integral(x, mode), true
+	end
+	local size = math.abs(x)
+	local whole = math.floor(size)
+	if size - whole >= 0.5 then
+		whole += 1
+	end
+	return if negative(x) then -whole else whole, true
+end
+
+local function modeOf(word: number): number
+	return if bit32.btest(word, 128) then 4 else word % 4
+end
+
 local function binary(kind: number)
 	return function(
 		alo: number,
@@ -1044,12 +1093,12 @@ function Float.fromInt64(
 	bits: number,
 	word: number?
 ): (number, number, number)
-	if word then
+	local neg, mlo, mhi = magnitude(lo, hi, bits)
+	if word and mhi >= 0x200000 then
 		local c = control(word)
 		local rlo, rhi = fromInt(F64, lo, hi, bits, c)
 		return rlo, rhi, raised(c)
 	end
-	local neg, mlo, mhi = magnitude(lo, hi, bits)
 	-- Two exact doubles added round once, so this is the correctly rounded value.
 	local x = mhi * TWO_32 + mlo
 	local rlo, rhi = encode64(if neg then -x else x)
@@ -1057,12 +1106,15 @@ function Float.fromInt64(
 end
 
 function Float.fromInt32(lo: number, hi: number, bits: number, word: number?): (number, number)
+	local neg, mlo, mhi = magnitude(lo, hi, bits)
+	local x = mhi * TWO_32 + mlo
 	if word then
+		if mhi < 0x200000 and plain(word) then
+			return quickRound32(if neg then -x else x)
+		end
 		local c = control(word)
 		return (fromInt(F32, lo, hi, bits, c)), raised(c)
 	end
-	local neg, mlo, mhi = magnitude(lo, hi, bits)
-	local x = mhi * TWO_32 + mlo
 	if x >= 2 ^ 53 then
 		-- Keep bits 12 and up exactly plus a sticky bit, so rounding to f32 happens once.
 		local sticky = if mlo % 4096 ~= 0 then 1 else 0
@@ -1081,6 +1133,12 @@ function Float.truncate64(
 	word: number?
 ): (number, number, number)
 	if word then
+		local x = decode64(lo, hi)
+		local q, quick = quickIntegral(x, 1e-290, word, 3)
+		if quick and math.abs(q) < 2 ^ (bits - 1) then
+			local rlo, rhi = toInt(q, bits)
+			return rlo, rhi, if q == x then 0 else PE
+		end
 		local c = control(word)
 		local rlo, rhi = toInteger(decode(F64, lo, hi, c.daz), bits, 3, c)
 		return rlo, rhi, raised(c)
@@ -1091,6 +1149,12 @@ end
 
 function Float.truncate32(w: number, bits: number, word: number?): (number, number, number)
 	if word then
+		local x = decode32(w)
+		local q, quick = quickIntegral(x, LEAST32, word, 3)
+		if quick and math.abs(q) < 2 ^ (bits - 1) then
+			local rlo, rhi = toInt(q, bits)
+			return rlo, rhi, if q == x then 0 else PE
+		end
 		local c = control(word)
 		local rlo, rhi = toInteger(decode(F32, w, 0, c.daz), bits, 3, c)
 		return rlo, rhi, raised(c)
@@ -1106,6 +1170,12 @@ function Float.round64(
 	word: number?
 ): (number, number, number)
 	if word then
+		local x = decode64(lo, hi)
+		local q, quick = quickIntegral(x, 1e-290, word, modeOf(word))
+		if quick and math.abs(q) < 2 ^ (bits - 1) then
+			local rlo, rhi = toInt(q, bits)
+			return rlo, rhi, if q == x then 0 else PE
+		end
 		local c = control(word)
 		local rlo, rhi = toInteger(decode(F64, lo, hi, c.daz), bits, c.mode, c)
 		return rlo, rhi, raised(c)
@@ -1116,6 +1186,12 @@ end
 
 function Float.round32(w: number, bits: number, word: number?): (number, number, number)
 	if word then
+		local x = decode32(w)
+		local q, quick = quickIntegral(x, LEAST32, word, modeOf(word))
+		if quick and math.abs(q) < 2 ^ (bits - 1) then
+			local rlo, rhi = toInt(q, bits)
+			return rlo, rhi, if q == x then 0 else PE
+		end
 		local c = control(word)
 		local rlo, rhi = toInteger(decode(F32, w, 0, c.daz), bits, c.mode, c)
 		return rlo, rhi, raised(c)
@@ -1127,12 +1203,23 @@ end
 --- Rounds to an integral float by the control word's rounding, keeping the sign of zero; bit 5
 --- of the word keeps it from raising inexact.
 function Float.integral64(lo: number, hi: number, word: number): (number, number, number)
+	local x = decode64(lo, hi)
+	local q, quick = quickIntegral(x, 1e-290, word, modeOf(word))
+	if quick then
+		local rlo, rhi = encode64(q)
+		return rlo, rhi, if q == x or bit32.btest(word, 32) then 0 else PE
+	end
 	local c = control(word)
 	local rlo, rhi = integralExact(F64, decode(F64, lo, hi, c.daz), c)
 	return rlo, rhi, raised(c)
 end
 
 function Float.integral32(w: number, word: number): (number, number)
+	local x = decode32(w)
+	local q, quick = quickIntegral(x, LEAST32, word, modeOf(word))
+	if quick then
+		return encode32(q), if q == x or bit32.btest(word, 32) then 0 else PE
+	end
 	local c = control(word)
 	return (integralExact(F32, decode(F32, w, 0, c.daz), c)), raised(c)
 end
@@ -1161,6 +1248,11 @@ end
 --- Converts between widths. A NaN keeps its sign and the top of its payload, quieted.
 function Float.widen32(w: number, word: number?): (number, number, number)
 	if word then
+		local x = decode32(w)
+		if ordinary(x, LEAST32) then
+			local lo, hi = encode64(x)
+			return lo, hi, 0
+		end
 		local c = control(word)
 		local lo, hi = convert(F32, F64, decode(F32, w, 0, c.daz), c)
 		return lo, hi, raised(c)
@@ -1176,6 +1268,12 @@ end
 
 function Float.narrow64(lo: number, hi: number, word: number?): (number, number)
 	if word then
+		if plain(word) then
+			local w, flags = quickRound32(decode64(lo, hi))
+			if flags >= 0 then
+				return w, flags
+			end
+		end
 		local c = control(word)
 		return (convert(F64, F32, decode(F64, lo, hi, c.daz), c)), raised(c)
 	elseif isNan64(lo, hi) then
@@ -1316,6 +1414,15 @@ end
 --- and root exact enough to round once.
 local function binary16(kind: number)
 	return function(a: number, b: number, word: number?): (number, number)
+		if word and plain(word) and ordinary16(a) and ordinary16(b) then
+			local y = decode16(b)
+			if y ~= 0 or kind ~= DIV then
+				local w, flags = quickRound16(arithmetic(kind, decode16(a), y))
+				if flags >= 0 then
+					return w, flags
+				end
+			end
+		end
 		local c = control(word or 0)
 		if not word then
 			local r = arithmetic(kind, decode16(a), decode16(b))
@@ -1334,6 +1441,9 @@ Float.div16 = binary16(DIV)
 
 function Float.sqrt16(w: number, word: number?): (number, number)
 	local r = math.sqrt(decode16(w))
+	if word and plain(word) and ordinary16(w) and r == r then
+		return quickRound16(r)
+	end
 	if not word and r == r then
 		return encode16(r), 0
 	end
@@ -1348,14 +1458,21 @@ function Float.sqrt16(w: number, word: number?): (number, number)
 end
 
 function Float.fma16(a: number, b: number, z: number, neg: number, word: number?): (number, number)
-	if not word then
+	local quick = word and plain(word) and ordinary16(a) and ordinary16(b) and ordinary16(z)
+	if not word or quick then
 		local p, q = decode16(a) * decode16(b), decode16(z)
 		p = if bit32.btest(neg, 1) then -p else p
 		q = if bit32.btest(neg, 2) then -q else q
 		local r = p + q
 		-- The product is exact; the sum is too unless the two are far apart.
 		if r - p == q and r - q == p then
-			return encode16(r), 0
+			if not word then
+				return encode16(r), 0
+			end
+			local w, flags = quickRound16(r)
+			if flags >= 0 then
+				return w, flags
+			end
 		end
 	end
 	local c = control(word or 0)
@@ -1365,11 +1482,17 @@ end
 
 --- `bits` also holds 256 times the number of fraction bits, as one rounding has to do both.
 function Float.fromInt16(lo: number, hi: number, bits: number, word: number?): (number, number)
-	local c = control(word or 0)
 	local neg, mlo, mhi = magnitude(lo, hi, bits % 256)
 	if mlo == 0 and mhi == 0 then
 		return 0, 0
+	elseif mhi < 0x200000 and (not word or plain(word)) then
+		local x = (mhi * TWO_32 + mlo) * 2 ^ -(bits // 256)
+		local w, flags = quickRound16(if neg then -x else x)
+		if flags >= 0 then
+			return w, flags
+		end
 	end
+	local c = control(word or 0)
 	local sum = table.create(LIMBS, 0)
 	sum[1] = mlo % LIMB
 	sum[2] = mlo // LIMB + (mhi % 2 ^ 16) * 256
@@ -1400,6 +1523,12 @@ function Float.halve32(w: number, word: number?): (number, number)
 	if not word and not isNan32(w) then
 		return encode16(decode32(w)), 0
 	end
+	if word and plain(word) then
+		local r, flags = quickRound16(decode32(w))
+		if flags >= 0 then
+			return r, flags
+		end
+	end
 	local c = control(word or 0)
 	return halve(F32, decode(F32, w, 0, c.daz), c, bit32.btest(word or 0, 0x8000)), raised(c)
 end
@@ -1407,6 +1536,12 @@ end
 function Float.halve64(lo: number, hi: number, word: number?): (number, number)
 	if not word and not isNan64(lo, hi) then
 		return encode16(decode64(lo, hi)), 0
+	end
+	if word and plain(word) then
+		local r, flags = quickRound16(decode64(lo, hi))
+		if flags >= 0 then
+			return r, flags
+		end
 	end
 	local c = control(word or 0)
 	return halve(F64, decode(F64, lo, hi, c.daz), c, bit32.btest(word or 0, 0x8000)), raised(c)

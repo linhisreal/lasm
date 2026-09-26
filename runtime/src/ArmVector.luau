@@ -30,13 +30,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		r[ArmState.FPSR] = bit32.bor(r[ArmState.FPSR], SATURATED)
 	end
 
-	local function extended(value: number, bits: number, signed: boolean): (number, number)
-		if signed and value >= 2 ^ (bits - 1) then
-			return value + TWO_32 - 2 ^ bits, ONES
-		end
-		return value, 0
-	end
-
 	--- Element `first + i` of the register at `at`.
 	local function lane(at: number, bits: number, signed: boolean, first: number?): Lane
 		local from = first or 0
@@ -47,9 +40,20 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 		end
 		local per = 32 // bits
+		if not signed then
+			return function(i)
+				i += from
+				return bit32.extract(r[at + i // per], i % per * bits, bits), 0
+			end
+		end
+		local least, above = 2 ^ (bits - 1), TWO_32 - 2 ^ bits
 		return function(i)
 			i += from
-			return extended(bit32.extract(r[at + i // per], i % per * bits, bits), bits, signed)
+			local value = bit32.extract(r[at + i // per], i % per * bits, bits)
+			if value >= least then
+				return value + above, ONES
+			end
+			return value, 0
 		end
 	end
 

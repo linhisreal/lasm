@@ -776,12 +776,8 @@ local function precise(bits: number, op: "rcp" | "rsqrt" | "exp2"): Lane
 				buffer.writef32(both, 0, r)
 				local power = n // 16777216
 				r = buffer.readf32(both, 0)
-				if power > largest or power == largest and r == 2 then
-					r = math.huge
-					x.raise(c, OE)
-				else
-					r = math.ldexp(r, power)
-				end
+				-- Intel's integer overflows where rounding gives 1024.
+				r = if power > largest then 0 else math.ldexp(r, power)
 			end
 		elseif a.inf then
 			r = 0

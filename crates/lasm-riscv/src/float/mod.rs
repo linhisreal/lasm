@@ -19,7 +19,7 @@ pub const CONTROL: Reg = Reg(98);
 const SIGN: u32 = 0x8000_0000;
 const BOXED: Value = Value::Imm(0xFFFF_FFFF);
 
-fn words(f: u8) -> (Reg, Reg) {
+pub fn words(f: u8) -> (Reg, Reg) {
     (Reg(32 + 2 * f as u16), Reg(33 + 2 * f as u16))
 }
 
@@ -41,7 +41,9 @@ pub fn double_written(item: &Item) -> Option<u8> {
     let name = mnemonic.trim_start_matches('.');
     let double = match name.strip_prefix("fcvt.") {
         Some(rest) => rest.starts_with("d."),
-        None => name == "fld" || name == "fmvp.d.x" || name.ends_with(".d") && name != "fsd",
+        None => {
+            matches!(name, "fld" | "fmvp.d.x" | "vfmv.f.s") || name.ends_with(".d") && name != "fsd"
+        }
     };
     double.then_some(*f)
 }
@@ -541,7 +543,7 @@ impl Emit {
         }
     }
 
-    fn raise(&mut self, flags: Value) {
+    pub fn raise(&mut self, flags: Value) {
         self.ops.push(Op::Bin {
             op: BinOp::Or,
             dst: FFLAGS,

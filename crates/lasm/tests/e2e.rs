@@ -26,7 +26,7 @@ fn build_for(arch: &str, input: &Path, output: &Path) -> std::process::Output {
         .unwrap()
 }
 
-// Programs in `long/` are for SVE vectors of 256 bits.
+// Programs in `long/` are for vectors of 256 bits.
 fn vector_bits(input: &Path) -> &'static [&'static str] {
     if input.parent().and_then(Path::file_name) == Some("long".as_ref()) {
         &["--vector-bits", "256"]
@@ -63,6 +63,8 @@ fn programs_produce_expected_output() {
         ("tests/programs/x86_64", "x86-64"),
         ("tests/programs/x86_64/c", "x86-64"),
         ("tests/programs/riscv/c", "riscv"),
+        ("tests/programs/riscv/vector", "riscv"),
+        ("tests/programs/riscv/long", "riscv"),
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
         ("tests/programs/aarch64/long", "aarch64"),
@@ -484,6 +486,8 @@ fn output_is_deterministic() {
         ("tests/programs/x86_64", "x86-64"),
         ("tests/programs/x86_64/c", "x86-64"),
         ("tests/programs/riscv/c", "riscv"),
+        ("tests/programs/riscv/vector", "riscv"),
+        ("tests/programs/riscv/long", "riscv"),
         ("tests/programs/aarch64", "aarch64"),
         ("tests/programs/aarch64/c", "aarch64"),
         ("tests/programs/aarch64/long", "aarch64"),

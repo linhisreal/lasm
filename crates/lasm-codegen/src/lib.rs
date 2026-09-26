@@ -190,6 +190,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.clock
                 || uses.random
                 || uses.extended
+                || uses.vector
                 || uses.tags
                 || uses.pointer
                 || uses.at
@@ -231,6 +232,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.clock {
         let _ = writeln!(out, "\t\tlocal clock = rt.clock");
+    }
+    if uses.vector {
+        let _ = writeln!(out, "\t\tlocal vec = rt.Vector");
     }
     if uses.extended {
         let _ = writeln!(out, "\t\tlocal x87 = rt.Extended");
@@ -838,6 +842,7 @@ struct Uses {
     clock: bool,
     random: bool,
     extended: bool,
+    vector: bool,
     tags: bool,
     pointer: bool,
     at: bool,

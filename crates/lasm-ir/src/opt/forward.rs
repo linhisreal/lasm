@@ -133,6 +133,7 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
                 | Op::Wide { .. }
                 | Op::Float { .. }
                 | Op::Simd { .. }
+                | Op::Vector { .. }
         ) {
             loaded.clear();
         }
@@ -271,7 +272,8 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
         | Op::Float { args, .. }
         | Op::Simd { args, .. }
         | Op::Tag { args, .. }
-        | Op::Extended { args, .. } => {
+        | Op::Extended { args, .. }
+        | Op::Vector { args, .. } => {
             args.iter_mut().for_each(v);
         }
         Op::Pointer { args, .. } => args.iter_mut().for_each(v),

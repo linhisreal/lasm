@@ -166,6 +166,12 @@ pub enum Op {
         dst: Vec<Reg>,
         args: Vec<Value>,
     },
+    /// A call to `name` in the runtime's `Vector` unit. It may read and write memory.
+    Vector {
+        name: String,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
     Trap(String),
     /// Microseconds since the program started, as `[lo, hi]`, from `rt.clock()`.
     Clock {
@@ -247,7 +253,8 @@ impl Op {
             | Op::Float { args, .. }
             | Op::Simd { args, .. }
             | Op::Tag { args, .. }
-            | Op::Extended { args, .. } => regs(args),
+            | Op::Extended { args, .. }
+            | Op::Vector { args, .. } => regs(args),
             Op::Pointer { args, .. } => regs(args),
             Op::Require { value, .. } => regs(&[*value]),
             Op::Trap(_) | Op::Clock { .. } | Op::Random { .. } | Op::Source(_) => Vec::new(),
@@ -270,6 +277,7 @@ impl Op {
             | Op::Simd { dst, .. }
             | Op::Tag { dst, .. }
             | Op::Extended { dst, .. }
+            | Op::Vector { dst, .. }
             | Op::Clock { dst }
             | Op::Random { dst } => dst.clone(),
             Op::Store { .. }

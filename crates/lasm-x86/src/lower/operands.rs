@@ -1,6 +1,6 @@
 use lasm_ir::{Access, BinOp, Block, Cond, Diagnostic, Op, Reg, Terminator, Value};
 
-use super::{FIRST_TEMP, FS_BASE, GS_BASE, Lowerer, mask, reg, split, vector_slot};
+use super::{FS_BASE, GS_BASE, Lowerer, is_temp, mask, reg, split, vector_slot};
 use crate::parser::{Mem, Operand, RegRef, Segment};
 
 impl Lowerer<'_> {
@@ -150,7 +150,16 @@ impl Lowerer<'_> {
 
     // Values narrower than 4 bytes come back zero-extended.
     pub fn read(&mut self, operand: &Operand, size: u8) -> Result<Vec<Value>, Diagnostic> {
+        if let Operand::Mem(mem) = operand
+            && let Some(words) = self.read_evex(mem, size)?
+        {
+            return Ok(self.fill(words));
+        }
         match operand {
+            Operand::Reg(r) if r.size >= 16 => {
+                let words = self.read_reg(*r, size);
+                Ok(self.fill(words))
+            }
             Operand::Reg(r) => Ok(self.read_reg(*r, size)),
             Operand::Imm(expr) => {
                 let value = self.value(expr)? as u64;
@@ -196,7 +205,7 @@ impl Lowerer<'_> {
         let size = size.min(r.size);
         let low = reg(r.slot);
         match size {
-            16 | 32 => (0..size / 4).map(|i| reg(vector_slot(r, i))).collect(),
+            16 | 32 | 64 => (0..size / 4).map(|i| reg(vector_slot(r, i))).collect(),
             8 => vec![low, reg(r.slot + 1)],
             4 => vec![low],
             _ if r.high8 => {
@@ -291,7 +300,7 @@ impl Lowerer<'_> {
         words
             .into_iter()
             .map(|w| match w {
-                Value::Reg(r) if r.0 < FIRST_TEMP => {
+                Value::Reg(r) if !is_temp(r.0) => {
                     let t = self.temp();
                     self.mov(t.0, w);
                     Value::Reg(t)

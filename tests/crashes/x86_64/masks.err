@@ -1,0 +1,33 @@
+✕ masks.s crashed  x86-64 · debug build
+
+error: 4-byte write at 0x00000000, below the start of data
+  --> line 9, in main
+
+      8 │ mov $0, %rbx
+  ▶   9 │ vmovaps %zmm3, (%rbx)
+     10 │ ret
+
+cause
+  address = rbx = 0x000000, 4 KiB below the start of data
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000
+                   ^ data            ^ stack
+
+  hint: rbx is 0, a null pointer
+
+backtrace
+  main      crashed at line 9
+
+registers (nonzero)
+  rax  0x5555    21845   return value
+  rsp  0xffff8           stack
+  k1   0x5555    21845   mask
+  flags  cf zf sf of pf
+
+float registers
+  xmm3   21845 0 21845 0
+  xmm4   43690 0 43690 0
+  xmm17  0x00005555 0x00005555 0x00005555 0x00005555
+
+stack
+  rsp+0  0x0

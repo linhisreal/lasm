@@ -19,7 +19,8 @@ use lasm_ir::{
     Access, Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value, source_text,
 };
 
-use crate::parser::{Expr, Item, Mem, Operand, RegRef};
+use crate::avx512::Evex;
+use crate::parser::{Expr, HIGH_XMM, Item, K, Mem, Operand, RegRef, vector};
 pub(crate) use bits::BIT_OPS;
 use emit::emit;
 use labels::instruction_symbols;
@@ -48,6 +49,32 @@ const LAST_TEMP: u16 = 255;
 const FS_BASE: u16 = 256;
 const GS_BASE: u16 = 258;
 const SLOTS: u16 = 260;
+// AVX-512 programs have more slots: the mask registers, words 0 to 3 of zmm16 to zmm31 and two
+// scratch registers, their words 4 to 7, words 8 to 15 of every register, then more temps.
+const HIGH_XMM_END: u16 = vector(32);
+const WIDE_YMM: u16 = vector(34);
+const WIDE_ZMM: u16 = WIDE_YMM + 4 * 18;
+const WIDE_TEMP: u16 = WIDE_ZMM + 8 * 34;
+const WIDE_SLOTS: u16 = 1024;
+
+fn wide_slot(n: u16) -> Option<String> {
+    let (register, word) = match n {
+        K..HIGH_XMM => {
+            let half = if n.is_multiple_of(2) { "lo" } else { "hi" };
+            return Some(format!("k{}_{half}", (n - K) / 2));
+        }
+        HIGH_XMM..WIDE_YMM => (16 + (n - HIGH_XMM) / 4, n % 4),
+        WIDE_YMM..WIDE_ZMM => (16 + (n - WIDE_YMM) / 4, 4 + n % 4),
+        WIDE_ZMM..WIDE_TEMP => ((n - WIDE_ZMM) / 8, 8 + (n - WIDE_ZMM) % 8),
+        _ => return None,
+    };
+    let kind = match word {
+        0..4 => "xmm",
+        4..8 => "ymm",
+        _ => "zmm",
+    };
+    (register < 32).then(|| format!("{kind}{register}_{word}"))
+}
 
 pub fn lower(
     items: Vec<Item>,
@@ -96,12 +123,12 @@ const GPRS: [&str; 16] = [
     "r14", "r15",
 ];
 
-fn slots() -> Vec<Slot> {
-    (0..SLOTS)
+fn slots(wide: bool) -> Vec<Slot> {
+    (0..if wide { WIDE_SLOTS } else { SLOTS })
         .map(|n| {
             let (name, kind) = match n {
                 0..32 => {
-                    let half = if n % 2 == 0 { "lo" } else { "hi" };
+                    let half = if n.is_multiple_of(2) { "lo" } else { "hi" };
                     (
                         format!("{}_{half}", GPRS[n as usize / 2]),
                         SlotKind::Register,
@@ -121,7 +148,11 @@ fn slots() -> Vec<Slot> {
                     let name = if n < GS_BASE { "fs" } else { "gs" };
                     (format!("{name}base_{}", n % 2), SlotKind::Register)
                 }
-                _ => (format!("t{n}"), SlotKind::Temp),
+                FIRST_TEMP..FS_BASE => (format!("t{n}"), SlotKind::Temp),
+                _ => match wide_slot(n) {
+                    Some(name) => (name, SlotKind::Register),
+                    None => (format!("t{n}"), SlotKind::Temp),
+                },
             };
             let role = match n {
                 0 => Some("return value"),
@@ -132,6 +163,8 @@ fn slots() -> Vec<Slot> {
                 16 => Some("5th argument"),
                 18 => Some("6th argument"),
                 8 => Some("stack"),
+                K..HIGH_XMM if n.is_multiple_of(2) => Some("mask"),
+                HIGH_XMM..HIGH_XMM_END if n.is_multiple_of(4) => Some("vector"),
                 _ => None,
             };
             Slot { name, kind, role }
@@ -150,14 +183,21 @@ pub fn is_vector(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.size >= 16)
 }
 
-// Words 4 to 7 are the ymm upper half.
+// Words 4 to 7 are the ymm upper half, and 8 to 15 the zmm one.
 pub fn vector_slot(r: RegRef, i: u8) -> u16 {
     let i = u16::from(i);
-    if i < 4 {
-        r.slot + i
-    } else {
-        YMM_UPPER + r.slot - 32 + i - 4
+    let high = r.slot >= HIGH_XMM;
+    match i {
+        0..4 => r.slot + i,
+        4..8 if high => WIDE_YMM + r.slot - HIGH_XMM + i - 4,
+        4..8 => YMM_UPPER + r.slot - 32 + i - 4,
+        _ if high => WIDE_ZMM + 8 * (16 + (r.slot - HIGH_XMM) / 4) + i - 8,
+        _ => WIDE_ZMM + 8 * ((r.slot - 32) / 4) + i - 8,
     }
+}
+
+fn is_temp(slot: u16) -> bool {
+    (FIRST_TEMP..LAST_TEMP).contains(&slot) || slot >= WIDE_TEMP
 }
 
 fn resolve(symbols: &HashMap<String, Addr>, expr: &Expr, here: i64) -> Result<i64, String> {
@@ -214,6 +254,9 @@ pub struct Lowerer<'a> {
     pcs: &'a [Addr],
     retest: usize,
     pub access: Option<Access>,
+    /// The program has AVX-512 registers.
+    pub wide: bool,
+    pub(crate) evex: Evex,
 }
 
 fn gpr(slot: u16, size: u8) -> RegRef {
@@ -256,10 +299,20 @@ impl Lowerer<'_> {
     }
 
     pub fn temp(&mut self) -> Reg {
+        if self.wide && self.next_temp == LAST_TEMP {
+            self.next_temp = WIDE_TEMP;
+        }
         let t = Reg(self.next_temp);
-        assert!(self.next_temp < LAST_TEMP, "x86 lowering ran out of temps");
+        assert!(
+            self.next_temp < if self.wide { WIDE_SLOTS } else { LAST_TEMP },
+            "x86 lowering ran out of temps"
+        );
         self.next_temp += 1;
         t
+    }
+
+    pub(crate) fn pc(&self) -> Addr {
+        self.pc
     }
 
     pub fn push(&mut self, op: Op) {

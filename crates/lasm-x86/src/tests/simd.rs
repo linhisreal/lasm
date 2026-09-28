@@ -450,14 +450,8 @@ fn vector_extension_errors() {
     for (src, needle) in [
         ("sha256rnds2 %xmm3, %xmm2, %xmm1", "takes its words in xmm0"),
         ("vsha1nexte %xmm3, %xmm2, %xmm1", "is not supported"),
-        (
-            "vcvtps2ph $0, %ymm1, %ymm0",
-            "writes an xmm register or memory",
-        ),
-        (
-            "vcvtps2ph $0, (%rsp), %xmm0",
-            "reads an xmm or ymm register",
-        ),
+        ("vcvtps2ph $0, %ymm1, %ymm0", "must be an xmm register"),
+        ("vcvtps2ph $0, (%rsp), %xmm0", "reads a vector register"),
     ] {
         let message = error(&format!("main:\n{src}\nret\n"));
         assert!(message.contains(needle), "{src}: {message}");

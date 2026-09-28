@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use lasm_ir::{Addr, MAX_SLOTS, Program, Reg, SlotKind, Terminator, Value};
+use lasm_ir::{Addr, Block, MAX_SLOTS, Op, Program, Reg, SlotKind, Terminator, Value};
 
 use crate::branch::{Fused, if_then};
 use crate::float::Double;
@@ -17,6 +17,8 @@ pub(crate) struct Emitter {
     pub(crate) temp: [bool; MAX_SLOTS],
     pub(crate) declared: [bool; MAX_SLOTS],
     pub(crate) read: [bool; MAX_SLOTS],
+    /// Temps of the current block that stay in `r`, with the names of their locals.
+    spilled: Vec<(usize, String)>,
     pub(crate) order: Vec<usize>,
     pub(crate) source: Option<String>,
     pub(crate) limit: usize,
@@ -40,6 +42,8 @@ pub(crate) struct Emitter {
     /// Write a `MARK` line at each source marker, for `emit_blocks`.
     pub(crate) marks: bool,
 }
+
+const MAX_TEMPS: usize = 150;
 
 impl Emitter {
     pub(crate) fn new(program: &Program, debug: bool) -> Self {
@@ -96,6 +100,7 @@ impl Emitter {
             temp,
             declared: [false; MAX_SLOTS],
             read: [false; MAX_SLOTS],
+            spilled: Vec::new(),
             order,
             source: None,
             limit: 100,
@@ -171,7 +176,29 @@ impl Emitter {
         format!("bit32.bor({expr}, 0)")
     }
 
+    // Luau allows 200 locals a function, so the temps of a block past `MAX_TEMPS` stay in `r`.
+    pub(crate) fn spill(&mut self, b: &Block) {
+        let mut seen = [false; MAX_SLOTS];
+        let mut n = 0;
+        for w in b.ops.iter().flat_map(Op::writes) {
+            let w = w.0 as usize;
+            if !self.temp[w] || !self.read[w] || std::mem::replace(&mut seen[w], true) {
+                continue;
+            }
+            n += 1;
+            if n > MAX_TEMPS {
+                let name = std::mem::replace(&mut self.names[w], format!("r[{w}]"));
+                self.spilled.push((w, name));
+                self.temp[w] = false;
+            }
+        }
+    }
+
     pub(crate) fn fresh_scope(&mut self) {
+        for (n, name) in self.spilled.drain(..) {
+            self.names[n] = name;
+            self.temp[n] = true;
+        }
         self.declared = [false; MAX_SLOTS];
         self.double_names = self
             .carried

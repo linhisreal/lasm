@@ -73,11 +73,15 @@ const ALL: u32 = 0b11111;
 // Where each saved flag sits in EFLAGS: CF ZF SF OF PF AF.
 const POSITIONS: [u32; 6] = [0, 6, 7, 11, 2, 4];
 
+// Marks the values that leaf 7 gives when ecx is 1.
+const SECOND: u32 = 1 << 30;
+
 // `cpuid` leaf, then eax, ebx, ecx and edx. Only what lasm runs is listed.
-const CPUID: [(u32, [u32; 4]); 7] = [
+const CPUID: [(u32, [u32; 4]); 8] = [
     (0, [7, 0x756E_6547, 0x6C65_746E, 0x4965_6E69]),
     (1, [0x0005_0650, 0x0001_0800, 0x7ED8_3203, 0x0788_8111]),
-    (7, [0, 0x218C_0129, 0x0A40_0700, 0x0000_4000]),
+    (7, [1, 0xF1AF_0129, 0x0A40_5F42, 0x0080_4100]),
+    (SECOND | 7, [0x30, 0, 0, 0]),
     (0x8000_0000, [0x8000_0004, 0, 0, 0]),
     (0x8000_0001, [0, 0, 0x0000_0121, 0x2800_0800]),
     // "lasm x86-64 on Luau"
@@ -216,7 +220,7 @@ impl Lowerer<'_> {
             }
             "cpuid" => self.cpuid(),
             "xgetbv" => {
-                self.write_reg(gpr(RAX, 8), 8, &split(7));
+                self.write_reg(gpr(RAX, 8), 8, &split(0xE7));
                 self.write_reg(gpr(RDX, 8), 8, &split(0));
             }
             "rdtsc" | "rdtscp" => {
@@ -580,10 +584,16 @@ impl Lowerer<'_> {
     }
 
     fn cpuid(&mut self) {
-        let leaf = self.stash(vec![reg(RAX)])[0];
+        let [leaf, sub] = self.stash(vec![reg(RAX), reg(RCX)])[..] else {
+            unreachable!("two words")
+        };
         let mut words = [Value::Imm(0); 4];
         for (n, values) in CPUID {
-            let other = self.bin(BinOp::Xor, leaf, Value::Imm(n));
+            let mut other = self.bin(BinOp::Xor, leaf, Value::Imm(n & !SECOND));
+            if n & !SECOND == 7 {
+                let wrong = self.bin(BinOp::Xor, sub, Value::Imm((n & SECOND != 0) as u32));
+                other = self.bin(BinOp::Or, other, wrong);
+            }
             for (word, value) in words.iter_mut().zip(values) {
                 if *word != Value::Imm(value) {
                     *word = self.select(other, *word, Value::Imm(value));

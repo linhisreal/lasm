@@ -11,6 +11,27 @@ const HIGH8: [&str; 4] = ["ah", "ch", "dh", "bh"];
 
 pub const RIP: u16 = 255;
 
+/// The mask registers, two words each.
+pub const K: u16 = 260;
+/// Words 0 to 3 of xmm16 and up.
+pub const HIGH_XMM: u16 = 276;
+
+/// A register no program can name, for a result before the mask merges it.
+pub const SCRATCH: u16 = vector(32);
+
+/// The slot of vector register `n`'s lowest word.
+pub const fn vector(n: u16) -> u16 {
+    if n < 16 {
+        32 + 4 * n
+    } else {
+        HIGH_XMM + 4 * (n - 16)
+    }
+}
+
+pub fn is_mask(r: RegRef) -> bool {
+    (K..HIGH_XMM).contains(&r.slot)
+}
+
 /// Looks up a register name without its `%`. `rip` comes back with slot `RIP`.
 pub fn register(name: &str) -> Option<RegRef> {
     let name = name.to_ascii_lowercase();
@@ -47,14 +68,23 @@ pub fn register(name: &str) -> Option<RegRef> {
             high8: true,
         });
     }
-    for (prefix, size) in [("xmm", 16), ("ymm", 32)] {
+    if let Some(n) = name.strip_prefix('k').and_then(|n| n.parse::<u16>().ok())
+        && n < 8
+    {
+        return Some(RegRef {
+            slot: K + 2 * n,
+            size: 8,
+            high8: false,
+        });
+    }
+    for (prefix, size) in [("xmm", 16), ("ymm", 32), ("zmm", 64)] {
         if let Some(n) = name
             .strip_prefix(prefix)
             .and_then(|n| n.parse::<u16>().ok())
-            && n < 16
+            && n < 32
         {
             return Some(RegRef {
-                slot: 32 + 4 * n,
+                slot: vector(n),
                 size,
                 high8: false,
             });

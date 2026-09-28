@@ -133,21 +133,27 @@ impl Lowerer<'_> {
                     Extend(to) => {
                         let bytes = (size as u32 * e.bits as u32 / to as u32) as u8;
                         let mut src = if is_vector(&ops[1]) {
-                            self.read(&ops[1], 16)?
+                            self.read(&ops[1], bytes.max(16))?
                         } else {
                             self.read(&ops[1], bytes)?
                         };
-                        src.resize(4, Value::Imm(0));
+                        src.resize(src.len().next_multiple_of(4), Value::Imm(0));
                         let mut out = Vec::new();
                         for h in 0..size as u32 / 16 {
+                            let whole = 128 / e.bits as u32;
                             let first = h * 128 / to as u32;
+                            let from = 4 * (first / whole) as usize;
+                            let first = first % whole;
                             out.extend(
                                 self.simd_call(
                                     e.op,
                                     e.bits,
                                     4,
-                                    [src.clone(), vec![Value::Imm(to as u32), Value::Imm(first)]]
-                                        .concat(),
+                                    [
+                                        &src[from..from + 4],
+                                        &[Value::Imm(to as u32), Value::Imm(first)],
+                                    ]
+                                    .concat(),
                                 ),
                             );
                         }

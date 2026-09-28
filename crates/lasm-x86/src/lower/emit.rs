@@ -14,6 +14,7 @@ use super::data::DIALECT;
 use super::labels::taken;
 use super::layout::Layout;
 use super::{FIRST_TEMP, Instr, Lowerer, RSP, SAVED_FLAGS, resolve, slots};
+use crate::avx512::{Evex, needs};
 use crate::flags;
 use crate::parser::{Expr, Instruction, Item, ItemKind};
 
@@ -53,6 +54,9 @@ pub(crate) fn emit(
     let adjust = uses(&flags::reads_every_flag);
     let moves_fs = uses(&|m| m == "wrfsbase");
     let moves_gs = uses(&|m| m == "wrgsbase");
+    let wide = (items.iter()).any(|item| {
+        matches!(&item.kind, ItemKind::Instr(i) if needs(&i.mnemonic, &i.decor, &i.operands))
+    });
     let mut next_pc = TEXT_BASE;
     let pcs: Vec<Addr> = items
         .iter()
@@ -105,6 +109,7 @@ pub(crate) fn emit(
                 size,
                 src_size,
                 operands,
+                decor,
             }) => {
                 if layout.block_starts.contains(&pc) {
                     builder.split(pc);
@@ -145,6 +150,8 @@ pub(crate) fn emit(
                     pcs: &pcs,
                     retest: 0,
                     access: None,
+                    wide,
+                    evex: Evex::new(*decor),
                 };
                 let instr = Instr {
                     mnemonic,
@@ -233,7 +240,7 @@ pub(crate) fn emit(
         data: image,
         bss_size: layout.bss_size,
         blocks: builder.blocks,
-        slots: slots(),
+        slots: slots(wide),
         sources,
         labels,
         taken: taken(items, symbols),
@@ -242,6 +249,6 @@ pub(crate) fn emit(
         copies: Vec::new(),
         rewrites: None,
         flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
-        vector: None,
+        vector: wide.then_some(64),
     })
 }

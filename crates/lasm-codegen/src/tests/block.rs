@@ -435,3 +435,14 @@ fn a_program_that_changes_its_code_says_what_each_block_runs() {
     // The low bit of the address says which kind of code is there.
     assert!(out.contains("return r[1]\n"), "{out}");
 }
+
+#[test]
+fn temps_past_the_local_limit_stay_in_the_register_table() {
+    let emitted = |one: &str| {
+        let source = format!("main:\nstmxcsr -4(%rsp)\n{one}\nret\n");
+        emit(&lasm_x86::compile(&source).unwrap(), "t.s", &PLAIN)
+    };
+    let kept = |out: &str| (692..1024).any(|n| out.contains(&format!("r[{n}] = ")));
+    assert!(kept(&emitted("vfmadd231ph %zmm1, %zmm2, %zmm3{%k1}")));
+    assert!(!kept(&emitted("vpaddd %zmm1, %zmm2, %zmm3{%k1}")));
+}

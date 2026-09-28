@@ -2,9 +2,9 @@
 -- SME's interpreted instructions on `za`: as many rows as a vector has bytes, where row `i` of tile `zaN.T` is row
 -- `N + size * i`.
 local ArmState = require("./ArmState")
-local ArmUnit = require("./ArmUnit")
 local ScalableCode = require("./ScalableCode")
 local ScalableMemory = require("./ScalableMemory")
+local ScalableProducts = require("./ScalableProducts")
 local ScalableState = require("./ScalableState")
 
 type Step = ArmState.Step
@@ -23,7 +23,7 @@ function ScalableTiles.new(
 	m: buffer,
 	za: number
 )
-	local r, unit = state.r, state.unit
+	local r = state.r
 	local slot, lanes = state.slot, state.lanes
 	local SIZE = state.size
 	local longest = if state.cpu.lengths then state.cpu.lengths.longest else SIZE
@@ -207,87 +207,7 @@ function ScalableTiles.new(
 		end
 	end
 
-	local settled = ArmUnit.settled
-
-	local function product(name: string, ops: { Operand }): Step?
-		local kind, way = string.match(name, "^(%a*)mop([as])$")
-		if not kind then
-			return nil
-		end
-		local tile, minus = ops[1], way == "s"
-		local rows, columns, bits, from = slot(ops[2]), slot(ops[3]), tile.bits, ops[4].bits
-		local floats = kind == "f" or kind == "bf"
-		local a = lanes(ops[4], from, kind == "s" or kind == "su")
-		local b = lanes(ops[5], from, kind == "s" or kind == "us")
-		if bits == from then
-			local fused = unit.fma(bits, if minus then 1 else 0)
-			if kind == "bf" then
-				fused = function(x, _, y, _, z: number, _)
-					local sum = unit.brainSum(x, y, z, minus)
-					return if sum % 0x8000 > 0x7F80 then 0x7FC0 else sum, 0
-				end
-			elseif kind == "b" then
-				-- The number of bits that are the same.
-				fused = function(x, _, y, _, z: number, _)
-					local differ, same = bit32.bxor(x, y), 32
-					while differ > 0 do
-						differ = bit32.band(differ, differ - 1)
-						same -= 1
-					end
-					return (z + (if minus then -same else same)) % 2 ^ 32, 0
-				end
-			end
-			return state.quietly(cells(tile, function(row, column, lo, hi)
-				if not state.isOn(rows, bits, row) or not state.isOn(columns, bits, column) then
-					return lo, hi
-				end
-				local alo, ahi = a(row)
-				local blo, bhi = b(column)
-				lo, hi = fused(alo, ahi, blo, bhi, lo, hi)
-				if kind == "f" then
-					return settled(lo, hi, bits)
-				end
-				return lo, hi
-			end))
-		end
-		local per = bits // from
-		local sum = unit.two("add", 32)
-		-- Each side is zero on its own, so infinity by a lane that is off is NaN.
-		local function side(lane: ScalableState.Lane, on: number, k: number): number
-			if not state.isOn(on, from, k) then
-				return 0
-			end
-			local lo, hi = lane(k)
-			return if hi > 0 then lo - 2 ^ 32 else lo
-		end
-		local step = cells(tile, function(row, column, lo, hi)
-			local any = false
-			local x: { number }, y: { number } = {}, {}
-			for i = 0, per - 1 do
-				local j, k = row * per + i, column * per + i
-				any = any or state.isOn(rows, from, j) and state.isOn(columns, from, k)
-				x[i + 1], y[i + 1] = side(a, rows, j), side(b, columns, k)
-				if minus and floats and state.isOn(rows, from, j) then
-					x[i + 1] = bit32.bxor(x[i + 1], 0x8000)
-				end
-			end
-			if not any then
-				return lo, hi
-			elseif kind == "bf" then
-				return unit.brainDot(lo, x[1] + x[2] * 0x10000, y[1] + y[2] * 0x10000), 0
-			elseif kind == "f" then
-				lo = sum(lo, 0, unit.dotHalves(x[1], y[1], x[2], y[2]), 0)
-				return settled(lo, 0, 32)
-			end
-			local total = 0
-			for i = 1, per do
-				total += x[i] * y[i]
-			end
-			local change = if minus then -total else total
-			return ArmState.add(lo, hi, change % 2 ^ 32, change // 2 ^ 32 % 2 ^ 32)
-		end)
-		return if floats then state.quietly(step) else step
-	end
+	local product = ScalableProducts.new(state, m, za)
 
 	--- The step for an instruction on `za`, if it is one.
 	function tiles.step(name: string, ops: { Operand }): Step?

@@ -41,10 +41,12 @@ done
 
 # Loops on longer vectors, whose output is that of the same C on this machine.
 cd ../long
-{
-    echo "# exit: 0"
-    echo "# vector-bits: 512"
-    clang --target=aarch64-linux-gnu -S -O3 -ffast-math -march=armv8.2-a+sve2 -o - loops512.c
-} > loops512.s
-cc -O2 -ffast-math -o "$native/loops" loops512.c -lm
-"$native/loops" > loops512.out
+for name in loops512 media512; do
+    {
+        echo "# exit: 0"
+        echo "# vector-bits: 512"
+        clang --target=aarch64-linux-gnu -S -O3 -ffast-math -march=armv8.2-a+sve2 -o - "$name.c"
+    } > "$name.s"
+    cc -O2 -ffast-math -o "$native/$name" "$name.c" -lm
+    "$native/$name" > "$name.out"
+done

@@ -264,8 +264,11 @@ local function core(
 		return single(name, ops)
 	end
 	local one = if size > 16 then long else single
-	local groups = ScalableGroups.new(state, memory, tiles, one, steps)
 	local quick = ScalableWhole.new(state, memory)
+	local groups = ScalableGroups.new(state, memory, tiles, function(name, ops)
+		local step = one(name, ops)
+		return if step then quick(name, ops, step) else nil
+	end, steps)
 
 	return {
 		tiles = tiles,

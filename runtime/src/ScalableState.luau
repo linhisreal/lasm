@@ -47,6 +47,16 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	for k = 0, 4 * parts - 1 do
 		table.insert(words, k // 4 * PART + k % 4)
 	end
+	-- Where a predicate keeps the bit of each lane, by the lane's size in bits.
+	local spots: { [number]: { slots: { number }, at: { number } } } = {}
+	for bits in EVERY do
+		local spot = { slots = {}, at = {} }
+		for byte = 0, size - 1, bits // 8 do
+			table.insert(spot.slots, byte // 32 * PART)
+			table.insert(spot.at, byte % 32)
+		end
+		spots[bits] = spot
+	end
 	-- From a predicate's first slot to its last.
 	local past = (math.ceil(parts / 2) - 1) * PART
 	local state = {
@@ -60,22 +70,40 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 		all = every[8],
 		every = every,
 		words = words,
+		spots = spots,
 		past = past,
 	}
 
 	--- The lanes of the vector at slot `at`, from number `first` on.
 	function state.lane(at: number, bits: number, signed: boolean, first: number?): Lane
-		local count, from: number = 128 // bits, first or 0
+		local from: number = first or 0
 		if parts == 1 then
 			return vector.lane(at, bits, signed, from)
 		end
-		local each: { Lane } = {}
-		for k = 0, parts - 1 do
-			table.insert(each, vector.lane(at + k * PART, bits, signed))
+		if bits == 64 then
+			return function(k)
+				k += from
+				local w = at + k // 2 * PART + k % 2 * 2
+				return r[w], r[w + 1]
+			end
 		end
+		local per = 32 // bits
+		if not signed then
+			return function(k)
+				k += from
+				local w = k // per
+				return bit32.extract(r[at + w // 4 * PART + w % 4], k % per * bits, bits), 0
+			end
+		end
+		local least, above = 2 ^ (bits - 1), 2 ^ 32 - 2 ^ bits
 		return function(k)
 			k += from
-			return each[k // count + 1](k % count)
+			local w = k // per
+			local value = bit32.extract(r[at + w // 4 * PART + w % 4], k % per * bits, bits)
+			if value >= least then
+				return value + above, 0xFFFFFFFF
+			end
+			return value, 0
 		end
 	end
 
@@ -133,27 +161,37 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	--- Computes the lanes that are on, then writes them. The others stay, or with `zeroes`
 	--- become zero.
 	function state.put(d: number, bits: number, p: number?, zeroes: boolean, f: Lane): Step
-		local out: { number } = table.create(4 * state.size // (bits // 8), 0)
-		local count, bytes = state.size * 8 // bits, bits // 8
-		local always, from = p == nil, p or 0
+		local count, on = state.size * 8 // bits, p or 0
+		local low: { number }, high: { number } = table.create(count, 0), table.create(count, 0)
+		local slots, at = spots[bits].slots, spots[bits].at
+		local per = 32 // bits
 		return function()
-			for k = 0, count - 1 do
-				if
-					always
-					or bit32.extract(r[from + k * bytes // 32 * PART], k * bytes % 32) == 1
-				then
-					out[2 * k + 1], out[2 * k + 2] = f(k)
+			for k = 1, count do
+				if not p or bit32.extract(r[on + slots[k]], at[k]) == 1 then
+					low[k], high[k] = f(k - 1)
 				end
 			end
-			for k = 0, count - 1 do
-				if
-					always
-					or bit32.extract(r[from + k * bytes // 32 * PART], k * bytes % 32) == 1
-				then
-					state.insert(d, bits, k, out[2 * k + 1], out[2 * k + 2])
-				elseif zeroes then
-					state.insert(d, bits, k, 0, 0)
+			if per == 0 then
+				for k = 1, count do
+					local to = d + words[2 * k - 1]
+					if not p or bit32.extract(r[on + slots[k]], at[k]) == 1 then
+						r[to], r[to + 1] = low[k], high[k]
+					elseif zeroes then
+						r[to], r[to + 1] = 0, 0
+					end
 				end
+				return nil
+			end
+			local k = 1
+			for _, w in words do
+				local word = if zeroes then 0 else r[d + w]
+				for from = 0, 31, bits do
+					if not p or bit32.extract(r[on + slots[k]], at[k]) == 1 then
+						word = bit32.replace(word, low[k], from, bits)
+					end
+					k += 1
+				end
+				r[d + w] = word
 			end
 			return nil
 		end
@@ -227,6 +265,20 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 		return function(w)
 			return bit32.band(r[p + w], keeps)
 		end
+	end
+
+	--- Whether every lane is on in the predicate at slot `p`.
+	function state.full(p: number, bits: number): boolean
+		local each = every[bits]
+		for w = 0, past, PART do
+			local all = if size - w // 8 >= 32
+				then each
+				else bit32.band(each, state.lowest(size, w))
+			if bit32.band(r[p + w], all) ~= all then
+				return false
+			end
+		end
+		return true
 	end
 
 	--- The bytes before the first lane that is on, and before the last, or nil if none is.

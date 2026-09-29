@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use lasm_ir::{Addr, TEXT_BASE};
 
 use super::layout::ends_block;
-use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
+use crate::parser::{Instruction, Item, ItemKind, Operand};
 
 pub(crate) fn instruction_symbols(instr: &mut Instruction) -> Vec<(usize, &mut String)> {
     instr
@@ -27,50 +27,40 @@ pub(crate) fn instruction_symbols(instr: &mut Instruction) -> Vec<(usize, &mut S
         .collect()
 }
 
+/// The symbol an operand names, except where `%pcrel_lo` names an `auipc`.
+pub(crate) fn named(operand: &Operand) -> Option<(&String, i64)> {
+    match operand {
+        Operand::Sym(name, offset)
+        | Operand::Hi(name, offset)
+        | Operand::Lo(name, offset)
+        | Operand::PcrelHi(name, offset) => Some((name, *offset)),
+        Operand::Mem { offset, .. } => named(offset),
+        _ => None,
+    }
+}
+
 // A label named other than as a jump or branch target may be reached through a register.
 pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
     let mut taken: Vec<Addr> = Vec::new();
+    let mut take = |(name, offset): (&String, i64)| {
+        let at = symbols.get(name).map(|at| at.wrapping_add(offset as u32));
+        taken.extend(at.filter(|&at| at >= TEXT_BASE));
+    };
     for item in items {
-        let (operands, jumps) = match &item.kind {
-            ItemKind::Directive { args, .. } => {
-                for arg in args {
-                    if let Arg::Expr(Expr {
-                        sym: Some(name),
-                        offset,
-                        ..
-                    }) = arg
-                        && let Some(at) = symbols.get(name)
-                    {
-                        taken.push(at.wrapping_add(*offset as u32));
-                    }
-                }
-                continue;
-            }
+        match &item.kind {
+            ItemKind::Directive { args, .. } => lasm_asm::named(args).for_each(&mut take),
             ItemKind::Instr(Instruction {
                 mnemonic, operands, ..
-            }) => (operands, ends_block(mnemonic)),
-            ItemKind::Label(_) => continue,
-        };
-        for operand in operands {
-            let named = match operand {
-                Operand::Sym(name, offset) if !jumps => Some((name, offset)),
-                Operand::Hi(name, offset)
-                | Operand::Lo(name, offset)
-                | Operand::PcrelHi(name, offset) => Some((name, offset)),
-                Operand::Mem { offset, .. } => match offset.as_ref() {
-                    Operand::Sym(name, offset) | Operand::Lo(name, offset) => Some((name, offset)),
-                    _ => None,
-                },
-                _ => None,
-            };
-            if let Some((name, offset)) = named
-                && let Some(at) = symbols.get(name)
-            {
-                taken.push(at.wrapping_add(*offset as u32));
+            }) => {
+                let jumps = ends_block(mnemonic);
+                (operands.iter())
+                    .filter(|o| !(jumps && matches!(o, Operand::Sym(..))))
+                    .filter_map(named)
+                    .for_each(&mut take);
             }
+            ItemKind::Label(_) => {}
         }
     }
-    taken.retain(|&at| at >= TEXT_BASE);
     taken.sort_unstable();
     taken.dedup();
     taken

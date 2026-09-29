@@ -4,14 +4,14 @@
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
-use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::labels::{is_alias, resolve_local_labels};
+use lasm_asm::lex::{Tok, Token, lex};
 
 use super::lower::labels::{dots, instruction_symbols};
-use super::lower::layout::{is_alias, layout};
+use super::lower::layout::layout;
 use super::parser::{number, parse_tokens};
 use crate::a32::native::{arrange, sizes};
 use crate::common::Isa;
-use lasm_asm::lex::{Tok, Token, lex};
 
 type Values = HashMap<String, i64>;
 

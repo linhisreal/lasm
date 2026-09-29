@@ -52,7 +52,7 @@ impl Sections {
         let ItemKind::Directive { name, args } = &item.kind else {
             return Ok(false);
         };
-        let err = |message: &str| Diagnostic::new(item.line, item.col, message);
+        let err = |message: &str| item.error(message);
         let next = match name.as_str() {
             ".previous" => {
                 std::mem::swap(&mut self.current, &mut self.previous);

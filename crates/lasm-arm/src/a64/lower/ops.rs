@@ -152,17 +152,11 @@ impl<'a> Lowerer<'a> {
     }
 
     pub(crate) fn error(&self, message: impl Into<String>) -> Diagnostic {
-        Diagnostic::new(self.item.line, self.item.col, message)
+        self.item.error(message)
     }
 
     pub(crate) fn error_at(&self, index: usize, message: impl Into<String>) -> Diagnostic {
-        let col = self
-            .item
-            .operand_cols
-            .get(index)
-            .copied()
-            .unwrap_or(self.item.col);
-        Diagnostic::new(self.item.line, col, message)
+        self.item.error_at(index, message)
     }
 
     pub(crate) fn symbol(&self, index: usize, name: &str, offset: i64) -> Result<Addr, Diagnostic> {

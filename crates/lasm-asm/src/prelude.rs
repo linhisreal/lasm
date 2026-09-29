@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use lasm_ir::Diagnostic;
+use lasm_ir::{Diagnostic, source_text};
 
 use crate::{Arg, Expr, Item, ItemKind};
 
@@ -145,6 +145,43 @@ pub fn link<I>(
                 data.push(directive(".data", Vec::new()));
                 data.push(directive(".balign", vec![Arg::Expr(sixteen)]));
                 data.extend(chunk);
+            }
+        }
+    }
+}
+
+/// Gives an instruction only the prelude can name its real name: `.divu64` for `__lasm_divu64`.
+pub fn unhide(mnemonic: &mut String) {
+    if let Some(name) = mnemonic.strip_prefix("__lasm_") {
+        *mnemonic = format!(".{name}");
+    }
+}
+
+/// The text of a program's lines and of its prelude's.
+pub struct Listing<'a> {
+    program: Vec<&'a str>,
+    prelude: Vec<&'a str>,
+}
+
+impl<'a> Listing<'a> {
+    pub fn new(program: &'a str, prelude: &'a str) -> Self {
+        Listing {
+            program: program.lines().collect(),
+            prelude: prelude.lines().collect(),
+        }
+    }
+
+    /// The program's line number, 0 for one of the prelude's, and the line's text.
+    pub fn line(&self, line: u32) -> (u32, String) {
+        let text = |lines: &[&str], line: u32| {
+            source_text(lines.get(line as usize - 1).copied().unwrap_or(""))
+        };
+        match line {
+            0 => (0, "prelude: end of .text".to_string()),
+            1..PRELUDE_LINE => (line, text(&self.program, line)),
+            _ => {
+                let text = text(&self.prelude, line - PRELUDE_LINE);
+                (0, format!("prelude: {text}"))
             }
         }
     }

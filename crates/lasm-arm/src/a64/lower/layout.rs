@@ -1,9 +1,11 @@
 use std::collections::{HashMap, HashSet};
 
-use lasm_asm::data::{align_up, bss_directive, data_directive, section_size, text_directive};
+use lasm_asm::data::data_directive;
+use lasm_asm::image::{Image, Symbols};
+use lasm_asm::labels::{alias, resolve_aliases};
 use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
-use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
+use lasm_ir::{Addr, Diagnostic, TEXT_BASE};
 
 use super::END_OF_TEXT;
 use super::data::DIALECT;
@@ -23,176 +25,102 @@ pub(crate) struct Layout {
 /// `sizes` holds each .text item's length when .text is part of the data image.
 pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
-    let mut symbols = HashMap::new();
-    let mut text_labels = Vec::new();
+    let mut symbols = Symbols::default();
     // Labels whose code hasn't come yet; the ones before data in .text are dropped.
-    let mut named = Vec::new();
+    let mut waiting = Vec::new();
     let mut addresses = Vec::with_capacity(items.len());
-    let mut bss_labels: Vec<(String, u32)> = Vec::new();
     let mut block_starts = HashSet::new();
-    let mut data = Vec::new();
-    let mut bss_size = 0;
+    let mut image = Image::default();
     let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
-    let mut aliases: Vec<(&Item, String, Expr)> = Vec::new();
+    let mut aliases = Vec::new();
 
     for (index, item) in items.iter().enumerate() {
         if or_next!(problems, sections.apply(item)) {
             continue;
         }
         let section = sections.current;
-        if sizes.is_some() && section == Section::Text {
-            pc = DATA_BASE + data.len() as Addr;
+        let native = sizes.filter(|_| section == Section::Text);
+        if native.is_some() {
+            pc = image.end();
         }
         addresses.resize(index, pc);
         addresses.push(pc);
-        let defined = |name: &str, symbols: &HashMap<String, Addr>, bss: &[(String, u32)]| {
-            symbols.contains_key(name) || bss.iter().any(|(n, _)| n == name)
-        };
+        if section == Section::Drop {
+            continue;
+        }
+        if let Some(found) = or_next!(problems, alias(item)) {
+            aliases.push(found);
+            continue;
+        }
         match &item.kind {
-            _ if section == Section::Drop => {}
             ItemKind::Label(name) => {
-                if defined(name, &symbols, &bss_labels) {
-                    let message = format!("`{name}` is defined twice");
-                    problems.push(Diagnostic::new(item.line, item.col, message));
-                    continue;
-                }
-                match section {
-                    Section::Text => {
-                        symbols.insert(name.clone(), pc);
-                        named.push(pc);
-                    }
-                    Section::Data | Section::Rodata => {
-                        symbols.insert(name.clone(), DATA_BASE + data.len() as Addr);
-                    }
-                    Section::Bss => bss_labels.push((name.clone(), bss_size)),
-                    Section::Drop => {}
+                let defined = match section {
+                    Section::Text => symbols.define(item, name, pc),
+                    Section::Bss => symbols.define_bss(item, name, image.bss),
+                    _ => symbols.define(item, name, image.end()),
+                };
+                or_next!(problems, defined);
+                if section == Section::Text {
+                    waiting.push(pc);
                 }
             }
-            ItemKind::Directive { name, args } if is_alias(name) => match args.as_slice() {
-                [
-                    Arg::Expr(Expr {
-                        sym: Some(alias),
-                        minus: None,
-                        offset: 0,
-                        shift: 0,
-                    }),
-                    Arg::Expr(value),
-                ] => aliases.push((item, alias.clone(), value.clone())),
-                _ => problems.push(Diagnostic::new(
-                    item.line,
-                    item.col,
-                    format!("expected `{name} name, value`"),
-                )),
-            },
             ItemKind::Directive { name, args } => {
-                if let Some((label, start, end)) =
-                    or_next!(problems, common(item, name, args, bss_size))
-                {
-                    if defined(&label, &symbols, &bss_labels) {
-                        let col = item.operand_cols.first().copied().unwrap_or(item.col);
-                        let message = format!("`{label}` is defined twice");
-                        problems.push(Diagnostic::new(item.line, col, message));
-                        continue;
-                    }
-                    bss_labels.push((label, start));
-                    bss_size = end;
+                if let Some((label, start)) = or_next!(problems, image.common(item, name, args)) {
+                    or_next!(problems, symbols.define_bss(item, label, start));
                     continue;
                 }
-                match section {
-                    Section::Text if sizes.is_some() => {
+                let zero = &|_: &_| Ok(0);
+                let line = (item, name.as_str(), args.as_slice());
+                let done = match native {
+                    Some(sizes) => {
                         if crate::a32::native::is_data(name) {
-                            named.clear();
+                            waiting.clear();
                         }
-                        let bytes = sizes.map_or(0, |s| s[index]);
-                        let zero = &|_: &_| Ok(0);
-                        or_next!(
-                            problems,
-                            native_directive(item, name, args, &mut data, bytes, zero)
-                        )
+                        native_directive(line, &mut image.data, sizes[index], zero)
                     }
-                    Section::Text => or_next!(problems, text_directive(&DIALECT, item, name)),
-                    Section::Data | Section::Rodata => {
-                        let zero = &|_: &_| Ok(0);
-                        or_next!(
-                            problems,
-                            data_directive(&DIALECT, item, name, args, &mut data, zero)
-                        )
-                    }
-                    Section::Bss => {
-                        let end = bss_directive(&DIALECT, item, name, args, bss_size as u64);
-                        bss_size = or_next!(problems, end) as u32
-                    }
-                    Section::Drop => {}
-                }
+                    None => image.directive(&DIALECT, section, line, zero),
+                };
+                or_next!(problems, done);
             }
             ItemKind::Instr(instr) => {
-                text_labels.append(&mut named);
+                block_starts.extend(waiting.drain(..));
                 let bytes = sizes.map_or(4, |s| s[index]);
                 if ends_block(instr, isa) {
                     block_starts.insert(pc + bytes);
                 }
                 pc += bytes;
-                if sizes.is_some() && section == Section::Text {
-                    data.resize(data.len() + bytes as usize, 0);
+                if native.is_some() {
+                    image.data.resize(image.data.len() + bytes as usize, 0);
                 }
             }
         }
     }
 
-    let bss_base = DATA_BASE + data.len() as Addr;
-    for (name, offset) in bss_labels {
-        symbols.insert(name, bss_base + offset);
-    }
-    // An alias may name another alias, so resolve them until none is left.
-    while !aliases.is_empty() {
-        let before = aliases.len();
-        aliases.retain(|(item, alias, value)| {
-            let known = |name: &Option<String>| match name {
-                None => Some(0i64),
-                Some(name) => symbols.get(name).map(|&a| a as i64),
-            };
-            let (Some(plus), Some(minus)) = (known(&value.sym), known(&value.minus)) else {
-                return true;
-            };
-            if symbols.contains_key(alias) {
-                let message = format!("`{alias}` is defined twice");
-                problems.push(Diagnostic::new(item.line, item.col, message));
-                return false;
-            }
-            symbols.insert(
-                alias.clone(),
-                ((plus - minus + value.offset) >> value.shift) as Addr,
-            );
-            false
-        });
-        if aliases.len() == before {
-            for (item, _, value) in aliases {
-                let name = value.sym.or(value.minus).unwrap_or_default();
-                let message = format!("undefined symbol `{name}`");
-                problems.push(Diagnostic::new(item.line, item.col, message));
-            }
-            break;
-        }
-    }
-    text_labels.append(&mut named);
-    block_starts.extend(text_labels);
-    (
-        Layout {
-            symbols,
-            block_starts,
-            addresses,
-            end: bss_base + bss_size,
-        },
-        problems,
-    )
+    block_starts.extend(waiting);
+    let mut symbols = symbols.finish(image.end());
+    problems.extend(resolve_aliases(aliases, &mut symbols, |symbols, e| {
+        value(symbols, e, isa)
+    }));
+    let layout = Layout {
+        symbols,
+        block_starts,
+        addresses,
+        end: image.end() + image.bss,
+    };
+    (layout, problems)
+}
+
+pub(crate) fn value(symbols: &HashMap<String, Addr>, e: &Expr, isa: Isa) -> Result<i64, String> {
+    let sum = (e.sum(symbols)).map_err(|name| format!("undefined symbol `{name}`"))?;
+    // A32 addresses are 32 bits, so a difference of them wraps.
+    let wraps = isa == Isa::A32 && e.sym.is_some() && e.minus.is_some();
+    Ok(if wraps { i64::from(sum as i32) } else { sum } >> e.shift)
 }
 
 /// A directive in a .text that is part of the data image.
 pub(crate) fn native_directive(
-    item: &Item,
-    name: &str,
-    args: &[Arg],
+    (item, name, args): (&Item, &str, &[Arg]),
     data: &mut Vec<u8>,
     bytes: u32,
     resolve: &dyn Fn(&Expr) -> Result<i64, String>,
@@ -202,10 +130,6 @@ pub(crate) fn native_directive(
         return Ok(());
     }
     data_directive(&DIALECT, item, name, args, data, resolve)
-}
-
-pub(crate) fn is_alias(name: &str) -> bool {
-    matches!(name, ".set" | ".equ" | ".equiv")
 }
 
 /// Whether the code after `instr` may have been changed by then: on A32 a system call flushes.
@@ -227,18 +151,4 @@ pub(crate) fn ends_block(instr: &Instruction, isa: Isa) -> bool {
             mnemonic,
             "b" | "bl" | "br" | "blr" | "ret" | "cbz" | "cbnz" | "tbz" | "tbnz"
         )
-}
-
-pub(crate) fn common(
-    item: &Item,
-    name: &str,
-    args: &[Arg],
-    bss_size: u32,
-) -> Result<Option<(String, u32, u32)>, Diagnostic> {
-    let Some((label, size, align)) = lasm_asm::data::common(item, name, args)? else {
-        return Ok(None);
-    };
-    let start = section_size(item, align_up(bss_size as u64, align))?;
-    let end = section_size(item, start + size)?;
-    Ok(Some((label, start as u32, end as u32)))
 }

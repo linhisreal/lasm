@@ -3,11 +3,11 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use lasm_asm::data::{common, data_directive};
+use lasm_asm::labels::is_alias;
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::{Arg, ItemKind};
 
 use crate::a64::lower::data::DIALECT;
-use crate::a64::lower::layout::is_alias;
 use crate::a64::parser::Item;
 use crate::common::Isa;
 
@@ -50,17 +50,14 @@ impl<'a> Memory<'a> {
                     }
                 }
                 ItemKind::Directive { name, args } => {
-                    if let Ok(Some((_, bytes, _))) = common(item, name, args) {
-                        let bss = &mut sizes[Section::Bss as usize];
-                        let at = bss.len();
-                        bss.resize(at + bytes as usize, 0);
-                        if let Some(Arg::Expr(e)) = args.first()
-                            && let Some(symbol) = &e.sym
-                        {
-                            memory.label(symbol, Section::Bss as usize, at as i64);
-                        }
+                    let bss = Section::Bss as usize;
+                    let used = sizes[bss].len() as u64;
+                    if let Ok(Some(common)) = common(item, name, args, used) {
+                        sizes[bss].resize(common.end as usize, 0);
+                        memory.label(common.name, bss, common.start as i64);
                         continue;
                     }
+                    let size = &mut sizes[section];
                     let width = DIALECT.widths.iter().find(|(w, _)| w == name);
                     let _ = data_directive(&DIALECT, item, name, args, size, &|_| Ok(0));
                     let Some((_, width)) = width.filter(|(_, w)| *w as i64 == address) else {

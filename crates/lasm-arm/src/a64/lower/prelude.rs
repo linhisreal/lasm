@@ -1,8 +1,8 @@
-use lasm_asm::prelude::{ROUNDS, uses_fenv};
+use lasm_asm::prelude::{ROUNDS, unhide, uses_fenv};
 
 use super::END_OF_TEXT;
 use super::labels::named;
-use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
+use crate::a64::parser::{Instruction, Item, ItemKind};
 use crate::common::Isa;
 
 const A64: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
@@ -37,10 +37,8 @@ pub(crate) fn link_prelude(items: Vec<Item>, isa: Isa) -> Vec<Item> {
 fn parsed(text: &str, isa: Isa) -> Vec<Item> {
     let mut items = crate::a64::parser::parse_as(text, isa).expect("the prelude parses");
     for item in &mut items {
-        if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind
-            && let Some(internal) = mnemonic.strip_prefix("__lasm_")
-        {
-            *mnemonic = format!(".{internal}");
+        if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind {
+            unhide(mnemonic);
         }
     }
     items
@@ -48,19 +46,10 @@ fn parsed(text: &str, isa: Isa) -> Vec<Item> {
 
 fn referenced_symbols(item: &Item) -> Vec<&String> {
     match &item.kind {
-        ItemKind::Instr(Instruction { operands, .. }) => operands
-            .iter()
-            .filter_map(|o| named(o).map(|(name, _)| name))
-            .collect(),
-        ItemKind::Directive { args, .. } => args
-            .iter()
-            .filter_map(|arg| match arg {
-                Arg::Expr(Expr {
-                    sym: Some(name), ..
-                }) => Some(name),
-                _ => None,
-            })
-            .collect(),
+        ItemKind::Instr(Instruction { operands, .. }) => {
+            operands.iter().filter_map(named).map(|(n, _)| n).collect()
+        }
+        ItemKind::Directive { args, .. } => lasm_asm::named(args).map(|(n, _)| n).collect(),
         ItemKind::Label(_) => Vec::new(),
     }
 }

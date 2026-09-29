@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
 use crate::a64::parser::{Gpr, Operand};
 use crate::common::cond::Cond;
 
@@ -249,24 +252,26 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
             });
         }
     }
-    let mut best: Option<Decoded> = None;
-    let neon = super::neon::BASES
-        .iter()
-        .chain(super::extension::BASES)
-        .chain(super::dsp::BASES);
-    let neon = neon.map(|&base| (base, false));
-    for (base, takes_s) in BASES.iter().copied().chain(neon) {
-        let Some(rest) = name.strip_prefix(base) else {
-            continue;
-        };
-        let Some((s, cond)) = suffix(rest, takes_s) else {
-            continue;
-        };
-        if best.is_none_or(|b| b.base.len() < base.len()) {
-            best = Some(Decoded { base, s, cond });
-        }
-    }
-    best
+    (1..=name.len()).rev().find_map(|end| {
+        let (base, takes_s) = known().get_key_value(name.get(..end)?)?;
+        let (s, cond) = suffix(&name[end..], *takes_s)?;
+        Some(Decoded { base, s, cond })
+    })
+}
+
+/// Every base, and whether it takes an `s`.
+fn known() -> &'static HashMap<&'static str, bool> {
+    static KNOWN: LazyLock<HashMap<&str, bool>> = LazyLock::new(|| {
+        let others = [
+            super::neon::BASES,
+            super::extension::BASES,
+            super::dsp::BASES,
+        ];
+        let others = others.into_iter().flatten().map(|&base| (base, false));
+        // The rows of `BASES` come last, to win.
+        others.chain(BASES.iter().copied()).collect()
+    });
+    &KNOWN
 }
 
 /// The plain load or store that does what an ordered or unprivileged one does here.

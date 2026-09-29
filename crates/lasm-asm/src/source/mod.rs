@@ -17,9 +17,12 @@ use std::collections::HashMap;
 use lasm_ir::Diagnostic;
 
 /// How the assembly of one instruction set is written.
+#[derive(Clone, Copy)]
 pub struct Dialect {
     /// What starts a comment that ends with the line.
     pub comments: &'static [&'static str],
+    /// The characters that are tokens of their own.
+    pub marks: &'static str,
     /// `$` may be in a name.
     pub dollar_names: bool,
     /// Registers have a `%`, as in `%rax`.

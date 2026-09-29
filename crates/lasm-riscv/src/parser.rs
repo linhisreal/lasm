@@ -1,7 +1,8 @@
 use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
 
-use crate::lexer::{Tok, Token, lex};
+use lasm_asm::cursor::Cursor;
+use lasm_asm::lex::{Tok, Token, lex};
 
 pub use lasm_asm::{Arg, Expr};
 
@@ -44,18 +45,19 @@ pub enum Operand {
 
 pub(crate) const SOURCE: Dialect = Dialect {
     comments: &["#", "//"],
+    marks: ",:(){}%+-",
     dollar_names: true,
     percent_registers: false,
     operand_chars: "",
     word: 4,
     folds: true,
     is_register: |name| register(name).is_some() || float_register(name).is_some(),
-    labels: |text| crate::lower::label_addresses(parse_tokens(&lex(text).ok()?).ok()?),
+    labels: |text| crate::lower::label_addresses(parse_tokens(&lex(text, &SOURCE).ok()?).ok()?),
 };
 
 pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
     let source = expand(src, &SOURCE)?;
-    let mut tokens = lex(&source.text).map_err(|d| source.locate(d))?;
+    let mut tokens = lex(&source.text, &SOURCE).map_err(|d| source.locate(d))?;
     for token in &mut tokens {
         token.line = source.line(token.line);
     }
@@ -64,14 +66,13 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
 
 pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
     let mut parser = Parser {
-        tokens,
-        pos: 0,
+        at: Cursor::new(tokens),
         vector: false,
         data: false,
         names: Names::Never,
     };
     let mut items = Vec::new();
-    while parser.pos < tokens.len() {
+    while !parser.at.at_end() {
         parser.statement(&mut items)?;
     }
     add_got(&mut items);
@@ -253,8 +254,7 @@ const RELOCATIONS: [&str; 10] = [
 pub(crate) const GOT_SLOT: &str = "#got";
 
 struct Parser<'a> {
-    tokens: &'a [Token],
-    pos: usize,
+    at: Cursor<'a>,
     vector: bool,
     /// The line is a directive.
     data: bool,
@@ -262,62 +262,10 @@ struct Parser<'a> {
 }
 
 impl Parser<'_> {
-    fn peek(&self) -> &Token {
-        &self.tokens[self.pos]
-    }
-
-    fn peek_at(&self, offset: usize) -> Option<&Tok> {
-        self.tokens.get(self.pos + offset).map(|t| &t.tok)
-    }
-
-    fn next(&mut self) -> &Token {
-        let token = &self.tokens[self.pos];
-        self.pos += 1;
-        token
-    }
-
-    fn error(&self, message: impl Into<String>) -> Diagnostic {
-        let token = self.peek();
-        Diagnostic::new(token.line, token.col, message)
-    }
-
-    fn expect(&mut self, tok: Tok, what: &str) -> Result<(), Diagnostic> {
-        if self.peek().tok == tok {
-            self.pos += 1;
-            Ok(())
-        } else {
-            Err(self.error(format!("expected {what}")))
-        }
-    }
-
     fn statement(&mut self, items: &mut Vec<Item>) -> Result<(), Diagnostic> {
-        loop {
-            let name = match (&self.peek().tok, self.peek_at(1)) {
-                (Tok::Ident(name), Some(Tok::Colon)) => name.clone(),
-                (Tok::Int(n), Some(Tok::Colon)) if *n >= 0 => n.to_string(),
-                _ => break,
-            };
-            let token = self.peek();
-            items.push(Item {
-                line: token.line,
-                col: token.col,
-                kind: ItemKind::Label(name),
-                operand_cols: Vec::new(),
-            });
-            self.pos += 2;
-        }
-        let token = self.next().clone();
-        let name = match token.tok {
-            Tok::End => return Ok(()),
-            Tok::Ident(name) if name.starts_with('.') => name.to_ascii_lowercase(),
-            Tok::Ident(name) => name,
-            _ => {
-                return Err(Diagnostic::new(
-                    token.line,
-                    token.col,
-                    "expected an instruction or directive",
-                ));
-            }
+        self.at.labels(items);
+        let Some((token, name)) = self.at.word()? else {
+            return Ok(());
         };
         if let Some(directive) = name.strip_prefix('.')
             && (SKIPPED.contains(&directive) || directive.starts_with("cfi_"))
@@ -325,7 +273,7 @@ impl Parser<'_> {
             let mut args = Vec::new();
             let mut on = true;
             loop {
-                match &self.next().tok {
+                match &self.at.take().tok {
                     Tok::End => break,
                     Tok::Minus => on = false,
                     Tok::Ident(word) if directive == "option" => {
@@ -382,104 +330,91 @@ impl Parser<'_> {
     fn operands(&mut self) -> Result<(Vec<Operand>, Vec<u32>), Diagnostic> {
         let mut operands = Vec::new();
         let mut cols = Vec::new();
-        if self.peek().tok == Tok::End {
-            self.pos += 1;
+        if self.at.eat(&Tok::End) {
             return Ok((operands, cols));
         }
         loop {
-            cols.push(self.peek().col);
+            cols.push(self.at.peek().col);
             // `.p2align 4, , 15` leaves the fill out.
-            operands.push(match self.peek().tok {
+            operands.push(match self.at.peek().tok {
                 Tok::Comma if self.data => Operand::Imm(0),
                 _ => self.operand()?,
             });
-            match self.next().tok {
+            match self.at.take().tok {
                 Tok::Comma => continue,
                 Tok::End => return Ok((operands, cols)),
                 _ => {
-                    self.pos -= 1;
-                    return Err(self.error("expected `,` or end of line"));
+                    self.at.pos -= 1;
+                    return Err(self.at.error("expected `,` or end of line"));
                 }
             }
         }
     }
 
     fn operand(&mut self) -> Result<Operand, Diagnostic> {
-        let token = self.next().clone();
-        let offset = match token.tok {
-            Tok::Str(bytes) => return Ok(Operand::Str(bytes)),
-            Tok::Float(value) => return Ok(Operand::Float(value)),
+        let token = self.at.take();
+        let offset = match &token.tok {
+            Tok::Str(bytes) => return Ok(Operand::Str(bytes.to_vec())),
+            Tok::Float(value) => return Ok(Operand::Float(*value)),
             Tok::Ident(name) => {
                 let symbol = match self.names {
                     Names::Never => false,
-                    Names::Last => self.peek().tok != Tok::Comma,
-                    Names::First => self.peek().tok == Tok::Comma,
+                    Names::Last => self.at.peek().tok != Tok::Comma,
+                    Names::First => self.at.peek().tok == Tok::Comma,
                     Names::Always => true,
                 };
                 if symbol {
-                    let name = name.strip_suffix("@plt").unwrap_or(&name).to_string();
+                    let name = name.strip_suffix("@plt").unwrap_or(name).to_string();
                     return self.symbol(name);
                 }
                 if self.vector
-                    && let Some(operand) = vector_register(&name)
+                    && let Some(operand) = vector_register(name)
                 {
                     return Ok(operand);
                 }
-                if let Some(reg) = register(&name) {
+                if let Some(reg) = register(name) {
                     return Ok(Operand::Reg(reg));
                 }
-                if let Some(reg) = float_register(&name) {
+                if let Some(reg) = float_register(name) {
                     return Ok(Operand::FReg(reg));
                 }
-                if looks_like_register(&name) {
-                    return Err(Diagnostic::new(
-                        token.line,
-                        token.col,
-                        format!("unknown register `{name}`"),
-                    ));
+                if looks_like_register(name) {
+                    return Err(token.error(format!("unknown register `{name}`")));
                 }
                 let name = name
                     .strip_suffix("@plt")
                     .map_or(name.clone(), str::to_string);
                 self.symbol(name)?
             }
-            Tok::Int(value) => Operand::Imm(value),
-            Tok::Minus => match self.next().tok {
+            Tok::Int(value) => Operand::Imm(*value),
+            Tok::Minus => match self.at.take().tok {
                 Tok::Int(value) => Operand::Imm(-value),
                 Tok::Float(value) => return Ok(Operand::Float(-value)),
                 _ => {
-                    return Err(Diagnostic::new(
-                        token.line,
-                        token.col,
-                        "expected a number after `-`",
-                    ));
+                    return Err(token.error("expected a number after `-`"));
                 }
             },
             Tok::Percent => self.relocation()?,
             Tok::LBrace => return self.saved_registers(),
             Tok::LParen => {
-                self.pos -= 1;
+                self.at.pos -= 1;
                 Operand::Imm(0)
             }
             _ => {
-                return Err(Diagnostic::new(
-                    token.line,
-                    token.col,
-                    "expected an operand",
-                ));
+                return Err(token.error("expected an operand"));
             }
         };
-        if self.peek().tok != Tok::LParen {
+        if self.at.peek().tok != Tok::LParen {
             return Ok(offset);
         }
-        self.pos += 1;
-        let base = match &self.peek().tok {
+        self.at.pos += 1;
+        let base = match &self.at.peek().tok {
             Tok::Ident(name) => register(name),
             _ => None,
         }
-        .ok_or_else(|| self.error("expected a base register"))?;
-        self.pos += 1;
-        self.expect(Tok::RParen, "`)`")?;
+        .ok_or_else(|| self.at.error("expected a base register"))?;
+        self.at.pos += 1;
+        self.at.expect(Tok::RParen, "`)`")?;
         Ok(Operand::Mem {
             offset: Box::new(offset),
             base,
@@ -488,14 +423,16 @@ impl Parser<'_> {
 
     // Ranges join as `s` numbers, so `s0-s3` and `x8-x9, x18-x19` are the same list.
     fn saved_registers(&mut self) -> Result<Operand, Diagnostic> {
-        let start = self.pos;
+        let start = self.at.pos;
         let count = self.saved_count();
         if let Some(count) = count.filter(|&n| n <= 12 && n != 11) {
-            self.expect(Tok::RBrace, "`}`")?;
+            self.at.expect(Tok::RBrace, "`}`")?;
             return Ok(Operand::Saved(count));
         }
-        self.pos = start;
-        Err(self.error("expected a list like `ra`, `ra, s0` or `ra, s0-s3` in `{}`"))
+        self.at.pos = start;
+        Err(self
+            .at
+            .error("expected a list like `ra`, `ra, s0` or `ra, s0-s3` in `{}`"))
     }
 
     fn saved_count(&mut self) -> Option<u8> {
@@ -503,14 +440,12 @@ impl Parser<'_> {
             return None;
         }
         let mut count = 0;
-        while self.peek().tok == Tok::Comma {
-            self.pos += 1;
+        while self.at.eat(&Tok::Comma) {
             if saved_number(self.list_register()?)? != count {
                 return None;
             }
             count += 1;
-            if self.peek().tok == Tok::Minus {
-                self.pos += 1;
+            if self.at.eat(&Tok::Minus) {
                 let last = saved_number(self.list_register()?)?;
                 if last < count {
                     return None;
@@ -522,66 +457,74 @@ impl Parser<'_> {
     }
 
     fn list_register(&mut self) -> Option<u8> {
-        let Tok::Ident(name) = &self.peek().tok else {
+        let Tok::Ident(name) = &self.at.peek().tok else {
             return None;
         };
         let found = register(name)?;
-        self.pos += 1;
+        self.at.pos += 1;
         Some(found)
     }
 
     fn symbol(&mut self, name: String) -> Result<Operand, Diagnostic> {
         if self.data
-            && self.peek().tok == Tok::Minus
-            && let Some(Tok::Ident(minus)) = self.peek_at(1).cloned()
+            && self.at.peek().tok == Tok::Minus
+            && let Some(Tok::Ident(minus)) = self.at.peek_at(1)
         {
-            self.pos += 2;
-            return Ok(Operand::Distance(name, minus, self.symbol_offset()?));
+            self.at.pos += 2;
+            return Ok(Operand::Distance(
+                name,
+                minus.to_string(),
+                self.symbol_offset()?,
+            ));
         }
         Ok(Operand::Sym(name, self.symbol_offset()?))
     }
 
     fn symbol_offset(&mut self) -> Result<i64, Diagnostic> {
-        let sign = match self.peek().tok {
+        let sign = match self.at.peek().tok {
             Tok::Plus => 1,
             Tok::Minus => -1,
             _ => return Ok(0),
         };
-        self.pos += 1;
-        match self.next().tok {
+        self.at.pos += 1;
+        match self.at.take().tok {
             Tok::Int(value) => Ok(sign * value),
             _ => {
-                self.pos -= 1;
-                Err(self.error("expected a number after the symbol's `+` or `-`"))
+                self.at.pos -= 1;
+                Err(self
+                    .at
+                    .error("expected a number after the symbol's `+` or `-`"))
             }
         }
     }
 
     fn relocation(&mut self) -> Result<Operand, Diagnostic> {
-        let kind = match &self.peek().tok {
+        let kind = match &self.at.peek().tok {
             Tok::Ident(kind) if RELOCATIONS.contains(&kind.as_str()) => kind.clone(),
             _ => {
-                return Err(self.error("expected `hi`, `lo`, `pcrel_hi` or `pcrel_lo` after `%`"));
+                return Err(self
+                    .at
+                    .error("expected `hi`, `lo`, `pcrel_hi` or `pcrel_lo` after `%`"));
             }
         };
-        self.pos += 1;
-        self.expect(Tok::LParen, "`(`")?;
-        let Tok::Ident(symbol) = self.peek().tok.clone() else {
-            return Err(self.error("expected a symbol"));
+        self.at.pos += 1;
+        self.at.expect(Tok::LParen, "`(`")?;
+        let Tok::Ident(symbol) = &self.at.peek().tok else {
+            return Err(self.at.error("expected a symbol"));
         };
-        self.pos += 1;
+        self.at.pos += 1;
         let offset = self.symbol_offset()?;
-        self.expect(Tok::RParen, "`)`")?;
+        self.at.expect(Tok::RParen, "`)`")?;
         Ok(match kind.as_str() {
             // There is one thread, whose pointer is 0, so its variables are like any others and
             // `__tls_get_addr` returns its argument.
-            "hi" | "tprel_hi" | "tprel_add" => Operand::Hi(symbol, offset),
-            "lo" | "tprel_lo" => Operand::Lo(symbol, offset),
-            "pcrel_hi" | "tls_gd_pcrel_hi" => Operand::PcrelHi(symbol, offset),
+            "hi" | "tprel_hi" | "tprel_add" => Operand::Hi(symbol.to_string(), offset),
+            "lo" | "tprel_lo" => Operand::Lo(symbol.to_string(), offset),
+            "pcrel_hi" | "tls_gd_pcrel_hi" => Operand::PcrelHi(symbol.to_string(), offset),
             "got_pcrel_hi" | "tls_ie_pcrel_hi" => {
                 Operand::PcrelHi(format!("{symbol}{GOT_SLOT}"), offset)
             }
-            _ => Operand::PcrelLo(symbol),
+            _ => Operand::PcrelLo(symbol.to_string()),
         })
     }
 }

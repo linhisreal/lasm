@@ -3,36 +3,35 @@ use lasm_ir::Diagnostic;
 
 use super::registers::register;
 use super::{Mem, Operand, Parser, RegRef, Segment};
-use crate::lexer::Tok;
+use lasm_asm::lex::Tok;
 
 impl Parser<'_> {
     fn intel_register(&mut self) -> Option<RegRef> {
-        if self.peek().tok == Tok::Percent {
-            self.pos += 1;
+        if self.at.eat(&Tok::Percent) {
             let found = self.intel_register();
             if found.is_none() {
-                self.pos -= 1;
+                self.at.pos -= 1;
             }
             return found;
         }
-        let Tok::Ident(name) = &self.peek().tok else {
+        let Tok::Ident(name) = &self.at.peek().tok else {
             return None;
         };
-        if matches!(self.peek_at(1), Some(Tok::Colon)) {
+        if matches!(self.at.peek_at(1), Some(Tok::Colon)) {
             return None;
         }
-        if name.eq_ignore_ascii_case("st") && self.peek_at(1) != Some(&Tok::LBracket) {
-            self.pos += 1;
+        if name.eq_ignore_ascii_case("st") && self.at.peek_at(1) != Some(&Tok::LBracket) {
+            self.at.pos += 1;
             return self.stack_register().ok();
         }
         let reg = register(name)?;
-        self.pos += 1;
+        self.at.pos += 1;
         Some(reg)
     }
 
     fn keyword(&mut self, word: &str) -> bool {
-        if matches!(&self.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case(word)) {
-            self.pos += 1;
+        if matches!(&self.at.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case(word)) {
+            self.at.pos += 1;
             true
         } else {
             false
@@ -40,7 +39,7 @@ impl Parser<'_> {
     }
 
     fn ptr_size(&mut self) -> Option<u8> {
-        let Tok::Ident(word) = &self.peek().tok else {
+        let Tok::Ident(word) = &self.at.peek().tok else {
             return None;
         };
         let size = match word.to_ascii_uppercase().as_str() {
@@ -54,13 +53,13 @@ impl Parser<'_> {
             "ZMMWORD" => 64,
             _ => return None,
         };
-        match self.peek_at(1) {
+        match self.at.peek_at(1) {
             Some(Tok::Ident(ptr)) if ptr.eq_ignore_ascii_case("ptr") => {
-                self.pos += 2;
+                self.at.pos += 2;
                 Some(size)
             }
             Some(Tok::Ident(word)) if word.eq_ignore_ascii_case("bcst") => {
-                self.pos += 2;
+                self.at.pos += 2;
                 self.decor.broadcast = Some(0);
                 Some(size)
             }
@@ -77,46 +76,46 @@ impl Parser<'_> {
             }
         };
         // GCC writes indirect jumps and calls through memory as `[QWORD PTR disp[base]]`.
-        if self.peek().tok == Tok::LBracket
-            && matches!(self.peek_at(2), Some(Tok::Ident(ptr)) if ptr.eq_ignore_ascii_case("ptr"))
+        if self.at.peek().tok == Tok::LBracket
+            && matches!(self.at.peek_at(2), Some(Tok::Ident(ptr)) if ptr.eq_ignore_ascii_case("ptr"))
         {
-            self.pos += 1;
+            self.at.pos += 1;
             let operand = self.intel_operand(jump)?;
-            self.expect(Tok::RBracket, "`]`")?;
+            self.at.expect(Tok::RBracket, "`]`")?;
             return Ok(operand);
         }
         self.got = false;
         let size = self.ptr_size();
         // `si[rip]` names a symbol: a register is never followed by `[`.
-        if self.peek_at(1) != Some(&Tok::LBracket)
+        if self.at.peek_at(1) != Some(&Tok::LBracket)
             && let Some(reg) = self.intel_register()
         {
             return Ok(wrap(Operand::Reg(reg)));
         }
         if size.is_none() && self.keyword("offset") {
-            if matches!(&self.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case("flat"))
-                && matches!(self.peek_at(1), Some(Tok::Colon))
+            if matches!(&self.at.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case("flat"))
+                && matches!(self.at.peek_at(1), Some(Tok::Colon))
             {
-                self.pos += 2;
+                self.at.pos += 2;
             }
             return Ok(Operand::Imm(self.expr()?));
         }
         let mut segment = None;
-        if let Tok::Ident(seg) = &self.peek().tok
-            && matches!(self.peek_at(1), Some(Tok::Colon))
+        if let Tok::Ident(seg) = &self.at.peek().tok
+            && matches!(self.at.peek_at(1), Some(Tok::Colon))
         {
             segment = Segment::named(seg);
             if segment.is_none() {
-                return Err(self.error(format!("segment `{seg}` is not supported")));
+                return Err(self.at.error(format!("segment `{seg}` is not supported")));
             }
-            self.pos += 2;
+            self.at.pos += 2;
         }
-        let mut disp = if self.peek().tok == Tok::LBracket {
+        let mut disp = if self.at.peek().tok == Tok::LBracket {
             Expr::default()
         } else {
             self.expr()?
         };
-        if !self.eat(&Tok::LBracket) {
+        if !self.at.eat(&Tok::LBracket) {
             if segment.is_none() && size.is_none() {
                 if jump {
                     return Ok(Operand::Target(disp));
@@ -132,16 +131,16 @@ impl Parser<'_> {
             return Ok(wrap(Operand::Mem(mem)));
         }
         let (mut base, mut index, mut scale) = (None, None, 1);
-        let mut negative = self.eat(&Tok::Minus);
+        let mut negative = self.at.eat(&Tok::Minus);
         if !negative {
-            self.eat(&Tok::Plus);
+            self.at.eat(&Tok::Plus);
         }
         loop {
             if let Some(reg) = self.intel_register() {
                 if negative {
-                    return Err(self.error("a register can't be subtracted"));
+                    return Err(self.at.error("a register can't be subtracted"));
                 }
-                if self.eat(&Tok::Star) {
+                if self.at.eat(&Tok::Star) {
                     index = Some(reg);
                     scale = self.scale()?;
                 } else if base.is_none() {
@@ -149,35 +148,35 @@ impl Parser<'_> {
                 } else {
                     index = Some(reg);
                 }
-            } else if matches!(self.peek_at(1), Some(Tok::Star)) {
+            } else if matches!(self.at.peek_at(1), Some(Tok::Star)) {
                 scale = self.scale()?;
-                self.pos += 1;
+                self.at.pos += 1;
                 index = Some(
                     self.intel_register()
-                        .ok_or_else(|| self.error("expected an index register"))?,
+                        .ok_or_else(|| self.at.error("expected an index register"))?,
                 );
             } else {
-                match self.peek().tok.clone() {
+                match &self.at.peek().tok {
                     Tok::Int(n) => {
-                        self.pos += 1;
+                        self.at.pos += 1;
                         disp.offset = if negative {
-                            disp.offset.wrapping_sub(n)
+                            disp.offset.wrapping_sub(*n)
                         } else {
-                            disp.offset.wrapping_add(n)
+                            disp.offset.wrapping_add(*n)
                         };
                     }
                     Tok::Ident(_) => self.symbol_term(&mut disp, negative)?,
-                    _ => return Err(self.error("expected a register, number or symbol")),
+                    _ => return Err(self.at.error("expected a register, number or symbol")),
                 }
             }
-            negative = match self.peek().tok {
+            negative = match self.at.peek().tok {
                 Tok::Plus => false,
                 Tok::Minus => true,
                 _ => break,
             };
-            self.pos += 1;
+            self.at.pos += 1;
         }
-        self.expect(Tok::RBracket, "`]`")?;
+        self.at.expect(Tok::RBracket, "`]`")?;
         let mem = Mem {
             size,
             ..Mem::new(segment, base, index, scale, disp)
@@ -199,12 +198,12 @@ impl Parser<'_> {
     }
 
     pub(crate) fn scale(&mut self) -> Result<u8, Diagnostic> {
-        match self.peek().tok {
+        match self.at.peek().tok {
             Tok::Int(n @ (1 | 2 | 4 | 8)) => {
-                self.pos += 1;
+                self.at.pos += 1;
                 Ok(n as u8)
             }
-            _ => Err(self.error("scale must be 1, 2, 4 or 8")),
+            _ => Err(self.at.error("scale must be 1, 2, 4 or 8")),
         }
     }
 }

@@ -6,7 +6,8 @@ pub(crate) mod registers;
 use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
 
-use crate::lexer::{Tok, Token, lex};
+use lasm_asm::cursor::Cursor;
+use lasm_asm::lex::{Tok, Token, lex};
 use mnemonics::{att_mnemonic, is_jump, skips_args};
 
 pub use lasm_asm::{Arg, Expr};
@@ -86,18 +87,19 @@ pub enum Operand {
 
 const SOURCE: Dialect = Dialect {
     comments: &["#"],
+    marks: ",:()[]+-*$%@{}",
     dollar_names: false,
     percent_registers: true,
     operand_chars: "*%-([{}",
     word: 2,
     folds: true,
     is_register: |name| register(name).is_some(),
-    labels: |text| crate::lower::label_addresses(parse_tokens(&lex(text).ok()?).ok()?),
+    labels: |text| crate::lower::label_addresses(parse_tokens(&lex(text, &SOURCE).ok()?).ok()?),
 };
 
 pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
     let source = expand(src, &SOURCE)?;
-    let mut tokens = lex(&source.text).map_err(|d| source.locate(d))?;
+    let mut tokens = lex(&source.text, &SOURCE).map_err(|d| source.locate(d))?;
     for token in &mut tokens {
         token.line = source.line(token.line);
     }
@@ -106,8 +108,7 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
 
 pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
     let mut parser = Parser {
-        tokens,
-        pos: 0,
+        at: Cursor::new(tokens),
         intel: false,
         got: false,
         thread: Thread::None,
@@ -116,7 +117,7 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
         table: false,
     };
     let mut items = Vec::new();
-    while parser.pos < tokens.len() {
+    while !parser.at.at_end() {
         parser.statement(&mut items)?;
     }
     // Compilers pad the call of `__tls_get_addr` with `.value 0x6666`, `data16` and `rex64`.
@@ -157,8 +158,7 @@ enum Thread {
 }
 
 struct Parser<'a> {
-    tokens: &'a [Token],
-    pos: usize,
+    at: Cursor<'a>,
     intel: bool,
     got: bool,
     thread: Thread,
@@ -190,88 +190,28 @@ impl Mem {
 }
 
 impl Parser<'_> {
-    fn peek(&self) -> &Token {
-        &self.tokens[self.pos]
-    }
-
-    fn peek_at(&self, offset: usize) -> Option<&Tok> {
-        self.tokens.get(self.pos + offset).map(|t| &t.tok)
-    }
-
-    fn next(&mut self) -> &Token {
-        let token = &self.tokens[self.pos];
-        self.pos += 1;
-        token
-    }
-
-    fn error(&self, message: impl Into<String>) -> Diagnostic {
-        let token = self.peek();
-        Diagnostic::new(token.line, token.col, message)
-    }
-
-    fn eat(&mut self, tok: &Tok) -> bool {
-        if &self.peek().tok == tok {
-            self.pos += 1;
-            true
-        } else {
-            false
-        }
-    }
-
-    fn expect(&mut self, tok: Tok, what: &str) -> Result<(), Diagnostic> {
-        if self.eat(&tok) {
-            Ok(())
-        } else {
-            Err(self.error(format!("expected {what}")))
-        }
-    }
-
     fn skip_to_end(&mut self) {
-        while self.peek().tok != Tok::End {
-            self.pos += 1;
+        while self.at.peek().tok != Tok::End {
+            self.at.pos += 1;
         }
     }
 
     fn statement(&mut self, items: &mut Vec<Item>) -> Result<(), Diagnostic> {
-        loop {
-            let name = match (&self.peek().tok, self.peek_at(1)) {
-                (Tok::Ident(name), Some(Tok::Colon)) => name.clone(),
-                (Tok::Int(n), Some(Tok::Colon)) if *n >= 0 => n.to_string(),
-                _ => break,
-            };
-            let token = self.peek();
-            items.push(Item {
-                line: token.line,
-                col: token.col,
-                kind: ItemKind::Label(name),
-                operand_cols: Vec::new(),
-            });
-            self.pos += 2;
-        }
+        self.at.labels(items);
 
         // `{vex}` and `{evex}` pick an encoding, which only the length shows.
         let mut evex = None;
-        if self.peek().tok == Tok::LBrace
-            && matches!(self.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().trim_start_matches('e').starts_with("vex"))
-            && self.peek_at(2) == Some(&Tok::RBrace)
+        if self.at.peek().tok == Tok::LBrace
+            && matches!(self.at.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().trim_start_matches('e').starts_with("vex"))
+            && self.at.peek_at(2) == Some(&Tok::RBrace)
         {
             evex = Some(
-                matches!(self.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().starts_with('e')),
+                matches!(self.at.peek_at(1), Some(Tok::Ident(word)) if word.to_ascii_lowercase().starts_with('e')),
             );
-            self.pos += 3;
+            self.at.pos += 3;
         }
-        let token = self.next().clone();
-        let name = match token.tok {
-            Tok::End => return Ok(()),
-            Tok::Ident(name) if name.starts_with('.') => name.to_ascii_lowercase(),
-            Tok::Ident(name) => name,
-            _ => {
-                return Err(Diagnostic::new(
-                    token.line,
-                    token.col,
-                    "expected a label, directive or instruction",
-                ));
-            }
+        let Some((token, name)) = self.at.word()? else {
+            return Ok(());
         };
 
         if name == ".intel_syntax" || name == ".att_syntax" {
@@ -300,23 +240,23 @@ impl Parser<'_> {
             let mut operand_cols = Vec::new();
             self.table = false;
             self.decor = Decor::default();
-            if self.peek().tok != Tok::End {
+            if self.at.peek().tok != Tok::End {
                 loop {
-                    if self.peek().tok == Tok::LBrace {
+                    if self.at.peek().tok == Tok::LBrace {
                         self.decorations()?;
-                        if !self.eat(&Tok::Comma) {
+                        if !self.at.eat(&Tok::Comma) {
                             break;
                         }
                         continue;
                     }
-                    operand_cols.push(self.peek().col);
+                    operand_cols.push(self.at.peek().col);
                     operands.push(if self.intel {
                         self.intel_operand(jump)?
                     } else {
                         self.att_operand(jump)?
                     });
                     self.decorations()?;
-                    if !self.eat(&Tok::Comma) {
+                    if !self.at.eat(&Tok::Comma) {
                         break;
                     }
                 }
@@ -343,7 +283,7 @@ impl Parser<'_> {
                         || mnemonic == "push"
                         || mnemonic != "mov"
                             && matches!(operands.first(), Some(Operand::Reg(r)) if r.slot == 0));
-            self.expect(Tok::End, "end of line")?;
+            self.at.expect(Tok::End, "end of line")?;
             items.push(Item {
                 line: token.line,
                 col: token.col,
@@ -360,7 +300,7 @@ impl Parser<'_> {
             });
             return Ok(());
         };
-        self.expect(Tok::End, "end of line")?;
+        self.at.expect(Tok::End, "end of line")?;
         items.push(Item {
             line: token.line,
             col: token.col,
@@ -371,15 +311,15 @@ impl Parser<'_> {
     }
 
     fn syntax(&mut self, line: u32, col: u32, name: &str) -> Result<(), Diagnostic> {
-        let arg = match &self.peek().tok {
+        let arg = match &self.at.peek().tok {
             Tok::Ident(word) => {
                 let word = word.to_ascii_lowercase();
-                self.pos += 1;
+                self.at.pos += 1;
                 Some(word)
             }
             _ => None,
         };
-        self.expect(Tok::End, "end of line")?;
+        self.at.expect(Tok::End, "end of line")?;
         let (intel, ok) = if name == ".intel_syntax" {
             (true, arg.as_deref() == Some("noprefix"))
         } else {
@@ -413,14 +353,14 @@ impl Parser<'_> {
                 | "repne"
                 | "data16"
         );
-        let Tok::Ident(next) = &self.peek().tok else {
+        let Tok::Ident(next) = &self.at.peek().tok else {
             return Ok(name);
         };
         if !is_prefix {
             return Ok(name);
         }
         let next = next.clone();
-        self.pos += 1;
+        self.at.pos += 1;
         if lower.starts_with("rep") && !next.eq_ignore_ascii_case("ret") {
             return Ok(format!("{lower} {next}"));
         }
@@ -440,10 +380,12 @@ impl Parser<'_> {
     }
 
     fn decorations(&mut self) -> Result<(), Diagnostic> {
-        while self.eat(&Tok::LBrace) {
-            self.eat(&Tok::Percent);
-            let Tok::Ident(word) = self.peek().tok.clone() else {
-                return Err(self.error("expected a mask, `z`, a broadcast or a rounding mode"));
+        while self.at.eat(&Tok::LBrace) {
+            self.at.eat(&Tok::Percent);
+            let Tok::Ident(word) = &self.at.peek().tok else {
+                return Err(self
+                    .at
+                    .error("expected a mask, `z`, a broadcast or a rounding mode"));
             };
             let word = word.to_ascii_lowercase();
             let rounding = ["rn", "rd", "ru", "rz"].iter().position(|r| *r == word);
@@ -451,29 +393,33 @@ impl Parser<'_> {
                 ("z", _) => self.decor.zero = true,
                 ("sae", _) if !self.decor.sae => self.decor.sae = true,
                 (_, Some(r)) if is_mask(r) && r.slot == K => {
-                    return Err(self.error("`k0` can't be a mask: it stands for no mask here"));
+                    return Err(self
+                        .at
+                        .error("`k0` can't be a mask: it stands for no mask here"));
                 }
                 (_, Some(r)) if is_mask(r) => self.decor.mask = Some(r),
                 _ if word.starts_with("1to") => self.decor.broadcast = word[3..].parse().ok(),
                 _ if rounding.is_some()
                     && !self.decor.sae
-                    && self.peek_at(1) == Some(&Tok::Minus) =>
+                    && self.at.peek_at(1) == Some(&Tok::Minus) =>
                 {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     self.decor.rounding = rounding.map(|r| r as u32);
                     self.decor.sae = true;
                 }
                 _ => {
-                    return Err(self.error("expected a mask, `z`, a broadcast or a rounding mode"));
+                    return Err(self
+                        .at
+                        .error("expected a mask, `z`, a broadcast or a rounding mode"));
                 }
             }
-            self.pos += 1;
+            self.at.pos += 1;
             if self.decor.rounding.is_some()
-                && matches!(&self.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case("sae"))
+                && matches!(&self.at.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case("sae"))
             {
-                self.pos += 1;
+                self.at.pos += 1;
             }
-            self.expect(Tok::RBrace, "`}`")?;
+            self.at.expect(Tok::RBrace, "`}`")?;
         }
         Ok(())
     }
@@ -481,13 +427,13 @@ impl Parser<'_> {
     // What follows `st`: `(i)`, or nothing for the top of the stack.
     fn stack_register(&mut self) -> Result<RegRef, Diagnostic> {
         let mut n = 0;
-        if self.eat(&Tok::LParen) {
-            let Tok::Int(i @ 0..8) = self.peek().tok else {
-                return Err(self.error("the x87 registers are st(0) to st(7)"));
+        if self.at.eat(&Tok::LParen) {
+            let Tok::Int(i @ 0..8) = self.at.peek().tok else {
+                return Err(self.at.error("the x87 registers are st(0) to st(7)"));
             };
             n = i as u16;
-            self.pos += 1;
-            self.expect(Tok::RParen, "`)`")?;
+            self.at.pos += 1;
+            self.at.expect(Tok::RParen, "`)`")?;
         }
         Ok(RegRef {
             slot: crate::x87::ST + n,
@@ -498,55 +444,55 @@ impl Parser<'_> {
 
     fn directive_args(&mut self) -> Result<Vec<Arg>, Diagnostic> {
         let mut args = Vec::new();
-        if self.peek().tok == Tok::End {
+        if self.at.peek().tok == Tok::End {
             return Ok(args);
         }
         loop {
-            if let (Tok::Minus, Some(&Tok::Float(v))) = (&self.peek().tok, self.peek_at(1)) {
-                self.pos += 2;
+            if let (Tok::Minus, Some(&Tok::Float(v))) = (&self.at.peek().tok, self.at.peek_at(1)) {
+                self.at.pos += 2;
                 args.push(Arg::Float(-v));
-                if !self.eat(&Tok::Comma) {
+                if !self.at.eat(&Tok::Comma) {
                     return Ok(args);
                 }
                 continue;
             }
-            let arg = match self.peek().tok.clone() {
+            let arg = match &self.at.peek().tok {
                 Tok::Comma | Tok::End => Arg::Empty,
                 Tok::Str(bytes) => {
-                    self.pos += 1;
-                    Arg::Str(bytes)
+                    self.at.pos += 1;
+                    Arg::Str(bytes.to_vec())
                 }
                 Tok::Float(v) => {
-                    self.pos += 1;
-                    Arg::Float(v)
+                    self.at.pos += 1;
+                    Arg::Float(*v)
                 }
                 Tok::At | Tok::Percent => {
-                    self.pos += 1;
-                    match &self.next().tok {
+                    self.at.pos += 1;
+                    match &self.at.take().tok {
                         Tok::Ident(word) => Arg::Word(word.clone()),
-                        _ => return Err(self.error("expected a section type")),
+                        _ => return Err(self.at.error("expected a section type")),
                     }
                 }
                 _ => Arg::Expr(self.expr()?),
             };
             args.push(arg);
-            if !self.eat(&Tok::Comma) {
+            if !self.at.eat(&Tok::Comma) {
                 return Ok(args);
             }
         }
     }
 
     fn symbol(&mut self) -> Result<String, Diagnostic> {
-        let Tok::Ident(name) = &self.peek().tok else {
-            return Err(self.error("expected a symbol"));
+        let Tok::Ident(name) = &self.at.peek().tok else {
+            return Err(self.at.error("expected a symbol"));
         };
         let mut name = name.clone();
-        self.pos += 1;
+        self.at.pos += 1;
         self.thread = Thread::None;
         // `@PLT` and `@GOTPCREL` say how to reach the symbol, and lasm has one way. There is one
         // thread, whose variables lie with the others: `__tls_get_addr` returns its argument.
-        if self.peek().tok == Tok::At
-            && let Some(Tok::Ident(suffix)) = self.peek_at(1)
+        if self.at.peek().tok == Tok::At
+            && let Some(Tok::Ident(suffix)) = self.at.peek_at(1)
         {
             let suffix = suffix.to_ascii_lowercase();
             self.got |= matches!(suffix.as_str(), "gotpcrel" | "gottpoff" | "tlsdesc");
@@ -559,7 +505,7 @@ impl Parser<'_> {
             if name == "_TLS_MODULE_BASE_" {
                 name = THREAD.to_string();
             }
-            self.pos += 2;
+            self.at.pos += 2;
         }
         Ok(name)
     }
@@ -572,7 +518,7 @@ impl Parser<'_> {
             &mut expr.sym
         };
         if slot.is_some() {
-            return Err(self.error("expression is too complex for lasm"));
+            return Err(self.at.error("expression is too complex for lasm"));
         }
         *slot = Some(name);
         if self.thread == Thread::Offset && !negative && expr.minus.is_none() {
@@ -583,29 +529,29 @@ impl Parser<'_> {
 
     fn expr(&mut self) -> Result<Expr, Diagnostic> {
         let mut expr = Expr::default();
-        let mut negative = self.eat(&Tok::Minus);
+        let mut negative = self.at.eat(&Tok::Minus);
         if !negative {
-            self.eat(&Tok::Plus);
+            self.at.eat(&Tok::Plus);
         }
         loop {
-            match self.peek().tok.clone() {
+            match &self.at.peek().tok {
                 Tok::Int(n) => {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     expr.offset = if negative {
-                        expr.offset.wrapping_sub(n)
+                        expr.offset.wrapping_sub(*n)
                     } else {
-                        expr.offset.wrapping_add(n)
+                        expr.offset.wrapping_add(*n)
                     };
                 }
                 Tok::Ident(_) => self.symbol_term(&mut expr, negative)?,
-                _ => return Err(self.error("expected a number or symbol")),
+                _ => return Err(self.at.error("expected a number or symbol")),
             }
-            negative = match self.peek().tok {
+            negative = match self.at.peek().tok {
                 Tok::Plus => false,
                 Tok::Minus => true,
                 _ => return Ok(expr),
             };
-            self.pos += 1;
+            self.at.pos += 1;
         }
     }
 }

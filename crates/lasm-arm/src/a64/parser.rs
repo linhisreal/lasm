@@ -3,10 +3,11 @@ mod scalable;
 use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
 
-use super::lexer::{Tok, Token, lex};
 use super::lower::data::DIALECT;
 use crate::common::Isa;
 use crate::common::cond::Cond;
+use lasm_asm::cursor::Cursor;
+use lasm_asm::lex::{Tok, Token, lex};
 
 pub use lasm_asm::{Arg, Expr};
 pub use scalable::{Counter, CounterUse, Preg, Slice, Table, Tile, Use};
@@ -214,6 +215,7 @@ pub(crate) fn parse_as(src: &str, isa: Isa) -> Result<Vec<Item>, Diagnostic> {
 
 const A64: Dialect = Dialect {
     comments: &["//"],
+    marks: ",:[]{}()!#+-*/=|&^~<>",
     dollar_names: true,
     percent_registers: false,
     operand_chars: "",
@@ -231,10 +233,17 @@ const A32: Dialect = Dialect {
     ..A64
 };
 
+pub(super) fn dialect(isa: Isa) -> &'static Dialect {
+    match isa {
+        Isa::A64 => &A64,
+        Isa::A32 => &A32,
+    }
+}
+
 /// The program, and whether it counts on its code being laid out as an assembler would.
 pub(crate) fn parse_sized(src: &str, isa: Isa) -> Result<(Vec<Item>, bool), Diagnostic> {
-    let dialect = if isa == Isa::A32 { A32 } else { A64 };
-    match parse_source(src, isa, &dialect) {
+    let dialect = dialect(isa);
+    match parse_source(src, isa, dialect) {
         Ok((items, sized)) if !items.iter().any(needs_size) => Ok((items, sized)),
         // Arithmetic such as `(end - start) * 2` or `a % b` is worked out first.
         _ => parse_source(
@@ -242,7 +251,7 @@ pub(crate) fn parse_sized(src: &str, isa: Isa) -> Result<(Vec<Item>, bool), Diag
             isa,
             &Dialect {
                 folds: true,
-                ..dialect
+                ..*dialect
             },
         ),
     }
@@ -250,7 +259,7 @@ pub(crate) fn parse_sized(src: &str, isa: Isa) -> Result<(Vec<Item>, bool), Diag
 
 fn parse_source(src: &str, isa: Isa, dialect: &Dialect) -> Result<(Vec<Item>, bool), Diagnostic> {
     let source = expand(src, dialect)?;
-    let mut tokens = lex(&source.text, isa == Isa::A32).map_err(|d| source.locate(d))?;
+    let mut tokens = lex(&source.text, dialect).map_err(|d| source.locate(d))?;
     for token in &mut tokens {
         token.line = source.line(token.line);
     }
@@ -274,8 +283,7 @@ fn needs_size(item: &Item) -> bool {
 
 pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diagnostic> {
     let mut parser = Parser {
-        tokens,
-        pos: 0,
+        at: Cursor::new(tokens),
         isa,
         named: false,
         descriptor: false,
@@ -285,7 +293,7 @@ pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diag
     if tokens.iter().any(names_module) {
         items.push(module_base());
     }
-    while parser.pos < tokens.len() {
+    while !parser.at.at_end() {
         parser.statement(&mut items)?;
     }
     crate::disasm::expand(items, isa)
@@ -320,14 +328,13 @@ pub(crate) fn number(mut tokens: Vec<Token>, isa: Isa) -> Option<i64> {
         ..last
     });
     let mut parser = Parser {
-        tokens: &tokens,
-        pos: 0,
+        at: Cursor::new(&tokens),
         isa,
         named: false,
         descriptor: false,
     };
     let value = parser.number().ok()?;
-    (parser.pos + 1 == tokens.len()).then_some(value)
+    (parser.at.rest().len() == 1).then_some(value)
 }
 
 pub fn register(name: &str) -> Option<Gpr> {
@@ -554,8 +561,7 @@ fn takes_symbol(mnemonic: &str) -> bool {
 }
 
 struct Parser<'a> {
-    tokens: &'a [Token],
-    pos: usize,
+    at: Cursor<'a>,
     isa: Isa,
     /// The instruction takes a symbol, so `z0` alone may be one.
     named: bool,
@@ -572,68 +578,16 @@ impl Parser<'_> {
     }
 
     fn register_at(&self, offset: usize) -> Option<Gpr> {
-        match self.peek_at(offset) {
+        match self.at.peek_at(offset) {
             Some(Tok::Ident(name)) => self.register(name),
             _ => None,
         }
     }
 
-    fn peek(&self) -> &Token {
-        &self.tokens[self.pos]
-    }
-
-    fn peek_at(&self, offset: usize) -> Option<&Tok> {
-        self.tokens.get(self.pos + offset).map(|t| &t.tok)
-    }
-
-    fn next(&mut self) -> &Token {
-        let token = &self.tokens[self.pos];
-        self.pos += 1;
-        token
-    }
-
-    fn error(&self, message: impl Into<String>) -> Diagnostic {
-        let token = self.peek();
-        Diagnostic::new(token.line, token.col, message)
-    }
-
-    fn expect(&mut self, tok: Tok, what: &str) -> Result<(), Diagnostic> {
-        if self.peek().tok == tok {
-            self.pos += 1;
-            Ok(())
-        } else {
-            Err(self.error(format!("expected {what}")))
-        }
-    }
-
     fn statement(&mut self, items: &mut Vec<Item>) -> Result<(), Diagnostic> {
-        loop {
-            let name = match (&self.peek().tok, self.peek_at(1)) {
-                (Tok::Ident(name), Some(Tok::Colon)) => name.clone(),
-                (Tok::Int(n), Some(Tok::Colon)) if *n >= 0 => n.to_string(),
-                _ => break,
-            };
-            let token = self.peek();
-            items.push(Item {
-                line: token.line,
-                col: token.col,
-                kind: ItemKind::Label(name),
-                operand_cols: Vec::new(),
-            });
-            self.pos += 2;
-        }
-        let token = self.next().clone();
-        let name = match token.tok {
-            Tok::End => return Ok(()),
-            Tok::Ident(name) if name.starts_with('.') => name.to_ascii_lowercase(),
-            Tok::Ident(name) => name,
-            _ => {
-                return Err(Diagnostic::new(
-                    token.line,
-                    token.col,
-                    "expected an instruction or directive",
-                ));
-            }
+        self.at.labels(items);
+        let Some((token, name)) = self.at.word()? else {
+            return Ok(());
         };
         if let Some(directive) = name.strip_prefix('.')
             && (SKIPPED.contains(&directive) || directive.starts_with("cfi_"))
@@ -642,7 +596,7 @@ impl Parser<'_> {
             let named = matches!(directive, "globl" | "global" | "weak" | "arch" | "cpu");
             let mut args = Vec::new();
             loop {
-                match &self.next().tok {
+                match &self.at.take().tok {
                     Tok::End => break,
                     Tok::Ident(word) if named => args.push(Arg::Word(word.clone())),
                     _ => {}
@@ -683,7 +637,14 @@ impl Parser<'_> {
             // `adrp x8, fp` and `bl lr` name symbols that share a register's other name.
             if self.named
                 && let Some(Operand::Reg(_)) = operands.last()
-                && let Tok::Ident(last) = &self.tokens[self.pos.saturating_sub(2)].tok
+                && let [
+                    ..,
+                    Token {
+                        tok: Tok::Ident(last),
+                        ..
+                    },
+                    _,
+                ] = self.at.taken()
                 && matches!(last.as_str(), "fp" | "lr" | "ip" | "sl" | "sb")
             {
                 let symbol = Operand::Sym(last.clone(), 0);
@@ -728,19 +689,18 @@ impl Parser<'_> {
     ) -> Result<(Vec<T>, Vec<u32>), Diagnostic> {
         let mut values = Vec::new();
         let mut cols = Vec::new();
-        if self.peek().tok == Tok::End {
-            self.pos += 1;
+        if self.at.eat(&Tok::End) {
             return Ok((values, cols));
         }
         loop {
-            cols.push(self.peek().col);
+            cols.push(self.at.peek().col);
             values.push(one(self)?);
-            match self.next().tok {
+            match self.at.take().tok {
                 Tok::Comma => continue,
                 Tok::End => return Ok((values, cols)),
                 _ => {
-                    self.pos -= 1;
-                    return Err(self.error("expected `,` or end of line"));
+                    self.at.pos -= 1;
+                    return Err(self.at.error("expected `,` or end of line"));
                 }
             }
         }
@@ -748,18 +708,18 @@ impl Parser<'_> {
 
     // A directive argument: a string, a float, or `sym - minus + offset` in any order of terms.
     fn arg(&mut self) -> Result<Arg, Diagnostic> {
-        match self.peek().tok.clone() {
+        match &self.at.peek().tok {
             Tok::Str(bytes) => {
-                self.pos += 1;
-                return Ok(Arg::Str(bytes));
+                self.at.pos += 1;
+                return Ok(Arg::Str(bytes.to_vec()));
             }
             Tok::Float(value) => {
-                self.pos += 1;
-                return Ok(Arg::Float(value));
+                self.at.pos += 1;
+                return Ok(Arg::Float(*value));
             }
-            Tok::Minus if matches!(self.peek_at(1), Some(Tok::Float(_))) => {
-                self.pos += 1;
-                let Tok::Float(value) = self.next().tok else {
+            Tok::Minus if matches!(self.at.peek_at(1), Some(Tok::Float(_))) => {
+                self.at.pos += 1;
+                let Tok::Float(value) = self.at.take().tok else {
                     unreachable!()
                 };
                 return Ok(Arg::Float(-value));
@@ -779,7 +739,7 @@ impl Parser<'_> {
 
     // `sym - minus + offset`, or that in parentheses and shifted right.
     fn symbolic(&mut self) -> Result<Expr, Diagnostic> {
-        let start = self.peek().clone();
+        let start = self.at.peek().clone();
         let bad = || {
             Diagnostic::new(
                 start.line,
@@ -789,35 +749,34 @@ impl Parser<'_> {
         };
         let mut expr = Expr::default();
         let mut sign = 1;
-        match self.peek().tok {
+        match self.at.peek().tok {
             Tok::Minus => {
                 sign = -1;
-                self.pos += 1;
+                self.at.pos += 1;
             }
-            Tok::Plus => self.pos += 1,
+            Tok::Plus => self.at.pos += 1,
             _ => {}
         }
         loop {
-            match self.peek().tok.clone() {
+            match &self.at.peek().tok {
                 Tok::LParen
                     if expr == Expr::default()
                         && sign == 1
-                        && !matches!(self.peek_at(1), Some(Tok::Int(_) | Tok::LParen)) =>
+                        && !matches!(self.at.peek_at(1), Some(Tok::Int(_) | Tok::LParen)) =>
                 {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     expr = self.symbolic()?;
-                    self.expect(Tok::RParen, "`)`")?;
-                    if self.peek().tok == Tok::Shr {
-                        self.pos += 1;
+                    self.at.expect(Tok::RParen, "`)`")?;
+                    if self.at.eat(&Tok::Shr) {
                         expr.shift = self.factor()? as u32;
                         return Ok(expr);
                     }
                     // Thumb's branch tables hold distances in halfwords.
-                    if self.peek().tok == Tok::Slash
-                        && matches!(self.peek_at(1), Some(Tok::Int(2)))
+                    if self.at.peek().tok == Tok::Slash
+                        && matches!(self.at.peek_at(1), Some(Tok::Int(2)))
                         && expr.minus.is_some()
                     {
-                        self.pos += 2;
+                        self.at.pos += 2;
                         expr.shift = 1;
                         return Ok(expr);
                     }
@@ -825,11 +784,11 @@ impl Parser<'_> {
                 Tok::LParen
                     if sign == -1
                         && expr.minus.is_none()
-                        && !matches!(self.peek_at(1), Some(Tok::Int(_) | Tok::LParen)) =>
+                        && !matches!(self.at.peek_at(1), Some(Tok::Int(_) | Tok::LParen)) =>
                 {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     let inner = self.symbolic()?;
-                    self.expect(Tok::RParen, "`)`")?;
+                    self.at.expect(Tok::RParen, "`)`")?;
                     if inner.shift != 0 || inner.minus.is_some() && expr.sym.is_some() {
                         return Err(bad());
                     }
@@ -841,7 +800,7 @@ impl Parser<'_> {
                     expr.offset = expr.offset.wrapping_add(self.bits()?.wrapping_mul(sign))
                 }
                 Tok::Ident(name) => {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     let slot = if sign == 1 {
                         &mut expr.sym
                     } else {
@@ -850,32 +809,32 @@ impl Parser<'_> {
                     if slot.is_some() {
                         return Err(bad());
                     }
-                    *slot = Some(name);
-                    if sign == 1 && self.isa == Isa::A32 && self.peek().tok == Tok::LParen {
+                    *slot = Some(name.to_string());
+                    if sign == 1 && self.isa == Isa::A32 && self.at.peek().tok == Tok::LParen {
                         self.relocated(&mut expr)?;
                     }
                 }
                 _ => return Err(bad()),
             }
-            match self.peek().tok {
+            match self.at.peek().tok {
                 Tok::Plus => sign = 1,
                 Tok::Minus => sign = -1,
                 _ => break,
             }
-            self.pos += 1;
+            self.at.pos += 1;
         }
         Ok(expr)
     }
 
     // What follows `name` in `name(GOT)`: an A32 relocation, as an expression on the GOT's labels.
     fn relocated(&mut self, expr: &mut Expr) -> Result<(), Diagnostic> {
-        let (at, name) = (self.pos + 1, expr.sym.clone().unwrap_or_default());
-        let kind = match self.peek_at(1) {
+        let (at, name) = (self.at.pos + 1, expr.sym.clone().unwrap_or_default());
+        let kind = match self.at.peek_at(1) {
             Some(Tok::Ident(kind)) => kind.to_ascii_uppercase(),
             _ => String::new(),
         };
-        self.pos += 2;
-        self.expect(Tok::RParen, "`)`")?;
+        self.at.pos += 2;
+        self.at.expect(Tok::RParen, "`)`")?;
         let slot = Some(format!("{name}{GOT_SLOT}"));
         let table = Some(GOT.to_string());
         (expr.sym, expr.minus) = match kind.as_str() {
@@ -888,7 +847,7 @@ impl Parser<'_> {
                     "TLSLDM" => Some(MODULE.into()),
                     _ => slot,
                 };
-                let tokens = self.tokens[self.pos..].iter().map(|t| &t.tok);
+                let tokens = self.at.rest().iter().map(|t| &t.tok);
                 // Clang's `-((.LPC0+8)-.Ltmp0)`, where `.Ltmp0` is this very line.
                 let addend: Vec<&Tok> = tokens.take(11).collect();
                 match addend.as_slice() {
@@ -907,7 +866,7 @@ impl Parser<'_> {
                     ] if self.last_label() == Some(here) => {
                         expr.offset = expr.offset.wrapping_sub(*ahead);
                         let pc = pc.clone();
-                        self.pos += 10;
+                        self.at.pos += 10;
                         (slot, Some(pc))
                     }
                     // GCC's `+ (. - .LPIC0 - 8)`.
@@ -925,23 +884,26 @@ impl Parser<'_> {
                     ] if here == "." => {
                         expr.offset = expr.offset.wrapping_sub(*ahead);
                         let pc = pc.clone();
-                        self.pos += 8;
+                        self.at.pos += 8;
                         (slot, Some(pc))
                     }
                     _ => (slot, Some(".".into())),
                 }
             }
             _ => {
-                self.pos = at;
-                return Err(self.error(format!("relocation `({kind})` is not supported")));
+                self.at.pos = at;
+                return Err(self
+                    .at
+                    .error(format!("relocation `({kind})` is not supported")));
             }
         };
         Ok(())
     }
 
     fn last_label(&self) -> Option<&String> {
-        let colon = (self.tokens[..self.pos].iter()).rposition(|t| t.tok == Tok::Colon)?;
-        match &self.tokens.get(colon.checked_sub(1)?)?.tok {
+        let taken = self.at.taken();
+        let colon = taken.iter().rposition(|t| t.tok == Tok::Colon)?;
+        match &taken.get(colon.checked_sub(1)?)?.tok {
             Tok::Ident(name) => Some(name),
             _ => None,
         }
@@ -959,22 +921,22 @@ impl Parser<'_> {
     }
 
     fn operand(&mut self) -> Result<Operand, Diagnostic> {
-        let token = self.peek().clone();
-        let err = |message: &str| Diagnostic::new(token.line, token.col, message);
-        match token.tok {
+        let token = self.at.peek();
+        let err = |message: &str| token.error(message);
+        match &token.tok {
             Tok::LBracket => {
-                self.pos += 1;
+                self.at.pos += 1;
                 self.memory()
             }
             Tok::LBrace if self.isa == Isa::A32 => {
-                self.pos += 1;
-                if matches!(&self.peek().tok, Tok::Ident(name) if a32_vector(name).is_some()) {
+                self.at.pos += 1;
+                if matches!(&self.at.peek().tok, Tok::Ident(name) if a32_vector(name).is_some()) {
                     return self.a32_vector_list();
                 }
                 self.gpr_list()
             }
             Tok::LBrace => {
-                self.pos += 1;
+                self.at.pos += 1;
                 if let Some(list) = self.scalable_list()? {
                     return Ok(list);
                 }
@@ -982,47 +944,46 @@ impl Parser<'_> {
             }
             Tok::Minus if self.isa == Isa::A32 && self.register_at(1).is_some() => {
                 let reg = self.register_at(1).unwrap_or(Gpr { n: 0, wide: false });
-                self.pos += 2;
+                self.at.pos += 2;
                 Ok(Operand::Neg(reg))
             }
             Tok::Equals => {
-                self.pos += 1;
+                self.at.pos += 1;
                 Ok(Operand::Literal(Box::new(self.value()?)))
             }
             Tok::Str(bytes) => {
-                self.pos += 1;
-                Ok(Operand::Str(bytes))
+                self.at.pos += 1;
+                Ok(Operand::Str(bytes.to_vec()))
             }
             Tok::Ident(name) => {
-                if let Some(reg) = self.register(&name) {
-                    self.pos += 1;
-                    if self.peek().tok == Tok::Bang {
-                        self.pos += 1;
+                if let Some(reg) = self.register(name) {
+                    self.at.pos += 1;
+                    if self.at.eat(&Tok::Bang) {
                         return Ok(Operand::Writeback(reg));
                     }
                     return Ok(Operand::Reg(reg));
                 }
-                if let Some(v) = a32_vector(&name).filter(|_| self.isa == Isa::A32) {
-                    self.pos += 1;
-                    if self.peek().tok != Tok::LBracket {
+                if let Some(v) = a32_vector(name).filter(|_| self.isa == Isa::A32) {
+                    self.at.pos += 1;
+                    if self.at.peek().tok != Tok::LBracket {
                         return Ok(Operand::Vector(v));
                     }
-                    self.pos += 1;
-                    let Tok::Int(index @ 0..8) = self.next().tok else {
-                        self.pos -= 1;
-                        return Err(self.error("expected a lane index"));
+                    self.at.pos += 1;
+                    let Tok::Int(index @ 0..8) = self.at.take().tok else {
+                        self.at.pos -= 1;
+                        return Err(self.at.error("expected a lane index"));
                     };
-                    self.expect(Tok::RBracket, "`]`")?;
+                    self.at.expect(Tok::RBracket, "`]`")?;
                     return Ok(Operand::Lane(v, index as u8));
                 }
-                if self.isa == Isa::A32 && looks_like_a32_register(&name) {
+                if self.isa == Isa::A32 && looks_like_a32_register(name) {
                     return Err(err(&format!("unknown register `{name}`")));
                 }
-                if let Some((n, form)) = vector_register(&name).filter(|_| self.isa == Isa::A64) {
-                    self.pos += 1;
+                if let Some((n, form)) = vector_register(name).filter(|_| self.isa == Isa::A64) {
+                    self.at.pos += 1;
                     // `v2.4b[1]` is four bytes taken together.
                     let grouped = matches!(form, Some(Form::Lanes(4, 1) | Form::Lanes(2, 2)))
-                        && self.peek().tok == Tok::LBracket;
+                        && self.at.peek().tok == Tok::LBracket;
                     let form = match form {
                         Some(form) if !grouped => form,
                         _ => {
@@ -1030,12 +991,12 @@ impl Parser<'_> {
                             let bytes =
                                 lane_bytes(name.rsplit('.').next().unwrap_or("")).unwrap_or(1);
                             let bytes = if grouped { 4 } else { bytes };
-                            self.expect(Tok::LBracket, "`[` and a lane index")?;
-                            let Tok::Int(index) = self.next().tok else {
-                                self.pos -= 1;
-                                return Err(self.error("expected a lane index"));
+                            self.at.expect(Tok::LBracket, "`[` and a lane index")?;
+                            let Tok::Int(index) = self.at.take().tok else {
+                                self.at.pos -= 1;
+                                return Err(self.at.error("expected a lane index"));
                             };
-                            self.expect(Tok::RBracket, "`]`")?;
+                            self.at.expect(Tok::RBracket, "`]`")?;
                             if index < 0 || index as u32 * bytes as u32 >= 16 {
                                 return Err(err(&format!("lane {index} is past the register")));
                             }
@@ -1044,7 +1005,7 @@ impl Parser<'_> {
                     };
                     return Ok(Operand::Vector(Vreg { n, form }));
                 }
-                if looks_like_register(&name) {
+                if looks_like_register(name) {
                     return Err(err(&format!("unknown register `{name}`")));
                 }
                 if self.isa == Isa::A64
@@ -1067,40 +1028,38 @@ impl Parser<'_> {
         let mut lanes: Option<Option<u8>> = None;
         loop {
             let first = self.a32_vector_next()?;
-            if self.peek().tok == Tok::LBracket {
-                self.pos += 1;
-                let index = match self.peek().tok {
+            if self.at.eat(&Tok::LBracket) {
+                let index = match self.at.peek().tok {
                     Tok::Int(index @ 0..8) => {
-                        self.pos += 1;
+                        self.at.pos += 1;
                         Some(index as u8)
                     }
                     _ => None,
                 };
-                self.expect(Tok::RBracket, "a lane index and `]`")?;
+                self.at.expect(Tok::RBracket, "a lane index and `]`")?;
                 if lanes.unwrap_or(index) != index || lanes.is_none() && !regs.is_empty() {
-                    return Err(self.error("every register must name the same lane"));
+                    return Err(self.at.error("every register must name the same lane"));
                 }
                 lanes = Some(index);
             } else if lanes.is_some() {
-                return Err(self.error("every register must name the same lane"));
+                return Err(self.at.error("every register must name the same lane"));
             }
             regs.push(first);
-            if self.peek().tok == Tok::Minus {
-                self.pos += 1;
+            if self.at.eat(&Tok::Minus) {
                 let last = self.a32_vector_next()?;
                 let number = |v: Vreg| match v.form {
                     Form::Element(bytes, index) => v.n * (16 / bytes) + index,
                     _ => v.n,
                 };
                 if last.bytes() != first.bytes() || number(last) < number(first) {
-                    return Err(self.error("a register range must go up"));
+                    return Err(self.at.error("a register range must go up"));
                 }
                 regs.extend(
                     (number(first) + 1..=number(last))
                         .filter_map(|n| a32_vector_numbered(first.bytes(), n)),
                 );
             }
-            match self.next().tok {
+            match self.at.take().tok {
                 Tok::Comma => {}
                 Tok::RBrace => {
                     return Ok(match lanes {
@@ -1109,19 +1068,19 @@ impl Parser<'_> {
                     });
                 }
                 _ => {
-                    self.pos -= 1;
-                    return Err(self.error("expected `,` or `}`"));
+                    self.at.pos -= 1;
+                    return Err(self.at.error("expected `,` or `}`"));
                 }
             }
         }
     }
 
     fn a32_vector_next(&mut self) -> Result<Vreg, Diagnostic> {
-        let Tok::Ident(name) = self.peek().tok.clone() else {
-            return Err(self.error("expected an `s` or `d` register"));
+        let Tok::Ident(name) = &self.at.peek().tok else {
+            return Err(self.at.error("expected an `s` or `d` register"));
         };
-        let v = a32_vector(&name).ok_or_else(|| self.error("expected an `s` or `d` register"))?;
-        self.pos += 1;
+        let v = a32_vector(name).ok_or_else(|| self.at.error("expected an `s` or `d` register"))?;
+        self.at.pos += 1;
         Ok(v)
     }
 
@@ -1141,27 +1100,26 @@ impl Parser<'_> {
         loop {
             let first = self
                 .register_at(0)
-                .ok_or_else(|| self.error("expected a register"))?;
-            self.pos += 1;
-            if self.peek().tok == Tok::Minus {
-                self.pos += 1;
+                .ok_or_else(|| self.at.error("expected a register"))?;
+            self.at.pos += 1;
+            if self.at.eat(&Tok::Minus) {
                 let last = self
                     .register_at(0)
-                    .ok_or_else(|| self.error("expected a register"))?;
-                self.pos += 1;
+                    .ok_or_else(|| self.at.error("expected a register"))?;
+                self.at.pos += 1;
                 if number(last) < number(first) {
-                    return Err(self.error("a register range must go up"));
+                    return Err(self.at.error("a register range must go up"));
                 }
                 regs.extend((number(first)..=number(last)).map(from_number));
             } else {
                 regs.push(first);
             }
-            match self.next().tok {
+            match self.at.take().tok {
                 Tok::Comma => {}
                 Tok::RBrace => break,
                 _ => {
-                    self.pos -= 1;
-                    return Err(self.error("expected `,` or `}`"));
+                    self.at.pos -= 1;
+                    return Err(self.at.error("expected `,` or `}`"));
                 }
             }
         }
@@ -1173,44 +1131,43 @@ impl Parser<'_> {
     fn register_list(&mut self) -> Result<Operand, Diagnostic> {
         let mut regs: Vec<(u8, Option<Form>, u8)> = Vec::new();
         loop {
-            let Tok::Ident(name) = self.peek().tok.clone() else {
-                return Err(self.error("expected a SIMD register"));
+            let Tok::Ident(name) = &self.at.peek().tok else {
+                return Err(self.at.error("expected a SIMD register"));
             };
             let (n, form) =
-                vector_register(&name).ok_or_else(|| self.error("expected a SIMD register"))?;
+                vector_register(name).ok_or_else(|| self.at.error("expected a SIMD register"))?;
             let bytes = lane_bytes(name.rsplit('.').next().unwrap_or("")).unwrap_or(1);
-            self.pos += 1;
+            self.at.pos += 1;
             regs.push((n, form, bytes));
-            match self.next().tok {
+            match self.at.take().tok {
                 Tok::Comma => {}
                 Tok::Minus => {
-                    let Tok::Ident(last) = self.next().tok.clone() else {
-                        return Err(self.error("expected a SIMD register"));
+                    let Tok::Ident(last) = self.at.take().tok.clone() else {
+                        return Err(self.at.error("expected a SIMD register"));
                     };
                     let (end, _) = vector_register(&last)
-                        .ok_or_else(|| self.error("expected a SIMD register"))?;
+                        .ok_or_else(|| self.at.error("expected a SIMD register"))?;
                     let mut at = n;
                     while at != end {
                         at = (at + 1) % 32;
                         regs.push((at, form, bytes));
                     }
-                    self.expect(Tok::RBrace, "`}`")?;
+                    self.at.expect(Tok::RBrace, "`}`")?;
                     break;
                 }
                 Tok::RBrace => break,
                 _ => {
-                    self.pos -= 1;
-                    return Err(self.error("expected `,` or `}`"));
+                    self.at.pos -= 1;
+                    return Err(self.at.error("expected `,` or `}`"));
                 }
             }
         }
-        let index = if self.peek().tok == Tok::LBracket {
-            self.pos += 1;
-            let Tok::Int(index) = self.next().tok else {
-                self.pos -= 1;
-                return Err(self.error("expected a lane index"));
+        let index = if self.at.eat(&Tok::LBracket) {
+            let Tok::Int(index) = self.at.take().tok else {
+                self.at.pos -= 1;
+                return Err(self.at.error("expected a lane index"));
             };
-            self.expect(Tok::RBracket, "`]`")?;
+            self.at.expect(Tok::RBracket, "`]`")?;
             Some(index as u8)
         } else {
             None
@@ -1219,11 +1176,13 @@ impl Parser<'_> {
             .map(|(n, form, bytes)| {
                 let form = match (index, form) {
                     (Some(i), _) if i as u32 * bytes as u32 >= 16 => {
-                        return Err(self.error(format!("lane {i} is past the register")));
+                        return Err(self.at.error(format!("lane {i} is past the register")));
                     }
                     (Some(i), _) => Form::Element(bytes, i),
                     (None, Some(form)) => form,
-                    (None, None) => return Err(self.error("expected an arrangement such as `.4s`")),
+                    (None, None) => {
+                        return Err(self.at.error("expected an arrangement such as `.4s`"));
+                    }
                 };
                 Ok(Vreg { n, form })
             })
@@ -1233,17 +1192,17 @@ impl Parser<'_> {
 
     // `lsl #3` or `sxtw`/`sxtw #2`, if the next tokens are one.
     fn modifier(&mut self) -> Result<Option<Modifier>, Diagnostic> {
-        let Tok::Ident(name) = self.peek().tok.clone() else {
+        let Tok::Ident(name) = &self.at.peek().tok else {
             return Ok(None);
         };
-        let amount_follows = matches!(self.peek_at(1), Some(Tok::Hash | Tok::Int(_)));
+        let amount_follows = matches!(self.at.peek_at(1), Some(Tok::Hash | Tok::Int(_)));
         if self.isa == Isa::A32 {
             if name.eq_ignore_ascii_case("rrx") {
-                self.pos += 1;
+                self.at.pos += 1;
                 return Ok(Some(Modifier::Rrx));
             }
-            if let (Some(shift), Some(by)) = (shift_named(&name), self.register_at(1)) {
-                self.pos += 2;
+            if let (Some(shift), Some(by)) = (shift_named(name), self.register_at(1)) {
+                self.at.pos += 2;
                 return Ok(Some(Modifier::ShiftReg(shift, by)));
             }
         }
@@ -1252,18 +1211,18 @@ impl Parser<'_> {
         {
             return Ok(Some(mul));
         }
-        if let Some(shift) = shift_named(&name)
+        if let Some(shift) = shift_named(name)
             && amount_follows
         {
-            self.pos += 1;
+            self.at.pos += 1;
             return Ok(Some(Modifier::Shift(shift, self.amount()?)));
         }
         if name.eq_ignore_ascii_case("msl") && amount_follows {
-            self.pos += 1;
+            self.at.pos += 1;
             return Ok(Some(Modifier::Msl(self.amount()?)));
         }
-        if let Some(extend) = extend_named(&name) {
-            self.pos += 1;
+        if let Some(extend) = extend_named(name) {
+            self.at.pos += 1;
             let amount = if amount_follows { self.amount()? } else { 0 };
             return Ok(Some(Modifier::Extend(extend, amount)));
         }
@@ -1271,43 +1230,35 @@ impl Parser<'_> {
     }
 
     fn amount(&mut self) -> Result<u8, Diagnostic> {
-        if self.peek().tok == Tok::Hash {
-            self.pos += 1;
-        }
-        let start = self.pos;
+        self.at.eat(&Tok::Hash);
+        let start = self.at.pos;
         match self.number() {
             Ok(n) if (0..64).contains(&n) => Ok(n as u8),
             _ => {
-                self.pos = start;
-                Err(self.error("expected a shift amount from 0 to 63"))
+                self.at.pos = start;
+                Err(self.at.error("expected a shift amount from 0 to 63"))
             }
         }
     }
 
     // An immediate, a symbol with an offset, or a relocation, with or without `#`.
     fn value(&mut self) -> Result<Operand, Diagnostic> {
-        if self.peek().tok == Tok::Hash {
-            self.pos += 1;
-        }
-        let token = self.peek().clone();
-        match token.tok {
+        self.at.eat(&Tok::Hash);
+        let token = self.at.peek();
+        match &token.tok {
             Tok::Colon => {
-                self.pos += 1;
-                let Tok::Ident(name) = self.next().tok.clone() else {
-                    self.pos -= 1;
-                    return Err(self.error("expected a relocation name such as `lo12`"));
+                self.at.pos += 1;
+                let Tok::Ident(name) = self.at.take().tok.clone() else {
+                    self.at.pos -= 1;
+                    return Err(self.at.error("expected a relocation name such as `lo12`"));
                 };
                 let reloc = reloc_named(&name).ok_or_else(|| {
-                    Diagnostic::new(
-                        token.line,
-                        token.col,
-                        format!("relocation `:{name}:` is not supported"),
-                    )
+                    token.error(format!("relocation `:{name}:` is not supported"))
                 })?;
-                self.expect(Tok::Colon, "`:`")?;
-                let Tok::Ident(mut sym) = self.next().tok.clone() else {
-                    self.pos -= 1;
-                    return Err(self.error("expected a symbol"));
+                self.at.expect(Tok::Colon, "`:`")?;
+                let Tok::Ident(mut sym) = self.at.take().tok.clone() else {
+                    self.at.pos -= 1;
+                    return Err(self.at.error("expected a symbol"));
                 };
                 let name = name.to_ascii_lowercase();
                 self.descriptor |= name == "tlsdesc_lo12";
@@ -1321,44 +1272,40 @@ impl Parser<'_> {
                 })
             }
             Tok::Float(value) => {
-                self.pos += 1;
-                Ok(Operand::Float(value))
+                self.at.pos += 1;
+                Ok(Operand::Float(*value))
             }
-            Tok::Minus if matches!(self.peek_at(1), Some(Tok::Float(_))) => {
-                self.pos += 1;
-                let Tok::Float(value) = self.next().tok else {
+            Tok::Minus if matches!(self.at.peek_at(1), Some(Tok::Float(_))) => {
+                self.at.pos += 1;
+                let Tok::Float(value) = self.at.take().tok else {
                     unreachable!()
                 };
                 Ok(Operand::Float(-value))
             }
             Tok::Ident(name) => {
-                self.pos += 1;
+                self.at.pos += 1;
                 // Calls through the PLT reach the function itself: there is no dynamic linker.
                 if self.isa == Isa::A32
-                    && self.peek().tok == Tok::LParen
-                    && matches!(self.peek_at(1), Some(Tok::Ident(s)) if s.eq_ignore_ascii_case("plt"))
+                    && self.at.peek().tok == Tok::LParen
+                    && matches!(self.at.peek_at(1), Some(Tok::Ident(s)) if s.eq_ignore_ascii_case("plt"))
                 {
-                    self.pos += 2;
-                    self.expect(Tok::RParen, "`)`")?;
+                    self.at.pos += 2;
+                    self.at.expect(Tok::RParen, "`)`")?;
                 }
                 let offset = self.offset()?;
-                Ok(Operand::Sym(name, offset))
+                Ok(Operand::Sym(name.to_string(), offset))
             }
             Tok::Int(_) | Tok::Minus | Tok::Plus | Tok::Tilde | Tok::LParen => {
                 Ok(Operand::Imm(self.number()?))
             }
-            _ => Err(Diagnostic::new(
-                token.line,
-                token.col,
-                "expected an operand",
-            )),
+            _ => Err(token.error("expected an operand")),
         }
     }
 
     // `+ 8`, `- 4` and the like after a symbol.
     fn offset(&mut self) -> Result<i64, Diagnostic> {
         let mut total = 0;
-        while matches!(self.peek().tok, Tok::Plus | Tok::Minus) {
+        while matches!(self.at.peek().tok, Tok::Plus | Tok::Minus) {
             total += self.number()?;
         }
         Ok(total)
@@ -1368,13 +1315,13 @@ impl Parser<'_> {
     fn number(&mut self) -> Result<i64, Diagnostic> {
         let mut value = self.bits()?;
         loop {
-            match self.peek().tok {
+            match self.at.peek().tok {
                 Tok::Plus => {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     value = value.wrapping_add(self.bits()?);
                 }
                 Tok::Minus => {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     value = value.wrapping_sub(self.bits()?);
                 }
                 _ => return Ok(value),
@@ -1385,11 +1332,11 @@ impl Parser<'_> {
     fn bits(&mut self) -> Result<i64, Diagnostic> {
         let mut value = self.term()?;
         loop {
-            let tok = self.peek().tok.clone();
+            let tok = self.at.peek().tok.clone();
             if !matches!(tok, Tok::Or | Tok::And | Tok::Caret) {
                 return Ok(value);
             }
-            self.pos += 1;
+            self.at.pos += 1;
             let other = self.term()?;
             value = match tok {
                 Tok::Or => value | other,
@@ -1402,24 +1349,24 @@ impl Parser<'_> {
     fn term(&mut self) -> Result<i64, Diagnostic> {
         let mut value = self.factor()?;
         loop {
-            match self.peek().tok {
+            match self.at.peek().tok {
                 Tok::Star => {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     value = value.wrapping_mul(self.factor()?);
                 }
                 Tok::Shr => {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     value = value.wrapping_shr(self.factor()? as u32);
                 }
                 Tok::Shl => {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     value = value.wrapping_shl(self.factor()? as u32);
                 }
                 Tok::Slash => {
-                    self.pos += 1;
+                    self.at.pos += 1;
                     let divisor = self.factor()?;
                     if divisor == 0 {
-                        return Err(self.error("division by zero"));
+                        return Err(self.at.error("division by zero"));
                     }
                     value = value.wrapping_div(divisor);
                 }
@@ -1429,20 +1376,20 @@ impl Parser<'_> {
     }
 
     fn factor(&mut self) -> Result<i64, Diagnostic> {
-        let token = self.next().clone();
-        match token.tok {
-            Tok::Int(n) => Ok(n),
+        let token = self.at.take();
+        match &token.tok {
+            Tok::Int(n) => Ok(*n),
             Tok::Minus => Ok(self.factor()?.wrapping_neg()),
             Tok::Plus => self.factor(),
             Tok::Tilde => Ok(!self.factor()?),
             Tok::LParen => {
                 let value = self.number()?;
-                self.expect(Tok::RParen, "`)`")?;
+                self.at.expect(Tok::RParen, "`)`")?;
                 Ok(value)
             }
             _ => {
-                self.pos -= 1;
-                Err(self.error("expected a number"))
+                self.at.pos -= 1;
+                Err(self.at.error("expected a number"))
             }
         }
     }
@@ -1455,31 +1402,29 @@ impl Parser<'_> {
         }
         let base = self
             .register_at(0)
-            .ok_or_else(|| self.error("expected a base register"))?;
-        self.pos += 1;
+            .ok_or_else(|| self.at.error("expected a base register"))?;
+        self.at.pos += 1;
         let mut align = None;
-        if self.isa == Isa::A32 && self.peek().tok == Tok::Colon {
-            self.pos += 1;
+        if self.isa == Isa::A32 && self.at.peek().tok == Tok::Colon {
+            self.at.pos += 1;
             align = u16::try_from(self.number()?).ok();
         }
-        let offset = if self.peek().tok == Tok::Comma {
-            self.pos += 1;
-            let sign = match self.peek().tok {
+        let offset = if self.at.eat(&Tok::Comma) {
+            let sign = match self.at.peek().tok {
                 Tok::Minus | Tok::Plus if self.isa == Isa::A32 && self.register_at(1).is_some() => {
-                    let minus = self.peek().tok == Tok::Minus;
-                    self.pos += 1;
+                    let minus = self.at.peek().tok == Tok::Minus;
+                    self.at.pos += 1;
                     minus
                 }
                 _ => false,
             };
             match self.register_at(0) {
                 Some(index) => {
-                    self.pos += 1;
-                    let modifier = if self.peek().tok == Tok::Comma {
-                        self.pos += 1;
+                    self.at.pos += 1;
+                    let modifier = if self.at.eat(&Tok::Comma) {
                         Some(
                             self.modifier()?
-                                .ok_or_else(|| self.error("expected `lsl` or an extend"))?,
+                                .ok_or_else(|| self.at.error("expected `lsl` or an extend"))?,
                         )
                     } else {
                         None
@@ -1499,16 +1444,16 @@ impl Parser<'_> {
                     Operand::Imm(n) if self.by_vectors() => Offset::Vectors(n),
                     Operand::Imm(n) => Offset::Imm(n),
                     Operand::Reloc(reloc, sym, offset) => Offset::Reloc(reloc, sym, offset),
-                    _ => return Err(self.error("expected an offset")),
+                    _ => return Err(self.at.error("expected an offset")),
                 },
             }
         } else {
             align.map_or(Offset::Imm(0), Offset::Aligned)
         };
-        self.expect(Tok::RBracket, "`]`")?;
-        let pre = self.peek().tok == Tok::Bang;
+        self.at.expect(Tok::RBracket, "`]`")?;
+        let pre = self.at.peek().tok == Tok::Bang;
         if pre {
-            self.pos += 1;
+            self.at.pos += 1;
         }
         Ok(Operand::Mem { base, offset, pre })
     }

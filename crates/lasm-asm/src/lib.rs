@@ -1,6 +1,8 @@
 pub mod blocks;
+pub mod cursor;
 pub mod data;
 pub mod labels;
+pub mod lex;
 pub mod near;
 pub mod place;
 pub mod prelude;

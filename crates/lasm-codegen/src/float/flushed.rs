@@ -2,6 +2,7 @@ use lasm_ir::{FloatOp, Op, Reg, Value};
 
 use crate::branch::if_then;
 use crate::emitter::Emitter;
+use crate::names::{Helper, float_name};
 
 // FTZ, DAZ, and bit 14: underflow judged before rounding, NaN results always the default one.
 const FLUSH: u32 = 0x400C;
@@ -69,7 +70,7 @@ impl Emitter {
             lines.push(format!("{dst} = fx"));
             return Some(lines);
         }
-        self.uses.float = true;
+        self.uses.add(Helper::Float);
         let ok = self.local_once("ok");
         let fallback = self.dirty_args(args);
         self.forget(dst, &mut lines);
@@ -114,7 +115,7 @@ impl Emitter {
                 ]);
             }
         }
-        let function = format!("fp.{}32", self.float_name(op));
+        let function = format!("fp.{}32", float_name(op));
         self.fall_back(
             "not ok or fx ~= fx",
             &function,

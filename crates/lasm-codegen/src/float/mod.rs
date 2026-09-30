@@ -6,6 +6,7 @@ mod fma;
 use lasm_ir::{FloatOp, Op, Reg, Value};
 
 use crate::emitter::Emitter;
+use crate::names::{Helper, float_name};
 
 pub(crate) fn reread_later(op: &Op, rest: &[Op], inline: impl Fn(&Op) -> bool) -> bool {
     let Op::Float { bits: 32, dst, .. } = op else {
@@ -334,7 +335,7 @@ impl Emitter {
         let w = if bits == 64 { 2 } else { 1 };
         let mut lines = Vec::new();
         let names = self.operands(args, w, &mut lines)?;
-        self.uses.float = true;
+        self.uses.add(Helper::Float);
         let fx = self.fx();
         let fallback = self.dirty_args(args);
         self.forget(dst, &mut lines);
@@ -349,7 +350,7 @@ impl Emitter {
             [a, b] => format!("{fx} = {a} {symbol} {b}"),
             _ => unreachable!("one or two operands"),
         });
-        let function = format!("fp.{}{bits}", self.float_name(op));
+        let function = format!("fp.{}{bits}", float_name(op));
         self.nan_check(&function, fallback, dst, args, &mut lines);
         Some(lines)
     }
@@ -487,30 +488,5 @@ impl Emitter {
         let dst = self.dst(dst);
         lines.push(format!("{dst} = fx"));
         Some(lines)
-    }
-
-    pub(crate) fn float_name(&self, op: FloatOp) -> &'static str {
-        match op {
-            FloatOp::Add => "add",
-            FloatOp::Sub => "sub",
-            FloatOp::Mul => "mul",
-            FloatOp::Div => "div",
-            FloatOp::Min => "min",
-            FloatOp::Max => "max",
-            FloatOp::Sqrt => "sqrt",
-            FloatOp::Compare => "compare",
-            FloatOp::FromInt => "fromInt",
-            FloatOp::Truncate => "truncate",
-            FloatOp::Round => "round",
-            FloatOp::Integral => "integral",
-            FloatOp::Widen => "widen",
-            FloatOp::Narrow => "narrow",
-            FloatOp::Halve => "halve",
-            FloatOp::Brain => "brain",
-            FloatOp::BrainDot => "braindot",
-            FloatOp::Fma => "fma",
-            FloatOp::Recip => "rcp",
-            FloatOp::RecipSqrt => "rsqrt",
-        }
     }
 }

@@ -33,70 +33,114 @@ pub(crate) fn targets(b: &Block) -> Vec<Addr> {
     targets
 }
 
-pub(crate) fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
-    let index: HashMap<Addr, usize> = program
-        .blocks
-        .iter()
-        .enumerate()
-        .map(|(i, b)| (b.addr, i))
+/// The blocks that branch back to each other, as indices in order, the first being the head.
+pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
+    let blocks = &program.blocks;
+    let index: HashMap<Addr, usize> = blocks.iter().zip(0..).map(|(b, i)| (b.addr, i)).collect();
+    let edges: Vec<Vec<usize>> = (blocks.iter())
+        .map(|b| (targets(b).iter().filter_map(|t| index.get(t).copied())).collect())
         .collect();
-    let edges: Vec<Vec<usize>> = program
-        .blocks
-        .iter()
-        .map(|b| {
-            targets(b)
-                .iter()
-                .filter_map(|t| index.get(t).copied())
-                .collect()
-        })
-        .collect();
-    let mut preds = vec![Vec::new(); edges.len()];
-    for (i, next) in edges.iter().enumerate() {
-        for &n in next {
-            preds[n].push(i);
+    let mut regions = cycles(&edges);
+    regions.retain(|members| {
+        let ops = members.iter().flat_map(|&m| &blocks[m].ops);
+        (2..=REGION_BLOCKS).contains(&members.len())
+            && ops.filter(|op| !matches!(op, Op::Source(_))).count() <= REGION_OPS
+    });
+    regions
+}
+
+/// The strongly connected parts of a graph, by their first node, as Kosaraju's algorithm finds them.
+fn cycles(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
+    let mut back = vec![Vec::new(); edges.len()];
+    for (from, next) in edges.iter().enumerate() {
+        for &to in next {
+            back[to].push(from);
         }
     }
-    let reach = |from: usize, graph: &[Vec<usize>]| {
-        let mut seen = vec![false; graph.len()];
-        let mut stack = vec![from];
-        while let Some(n) = stack.pop() {
-            for &m in &graph[n] {
-                if !seen[m] {
-                    seen[m] = true;
-                    stack.push(m);
+    let mut finished = Vec::with_capacity(edges.len());
+    let mut seen = vec![false; edges.len()];
+    for start in 0..edges.len() {
+        let mut stack = vec![(start, 0)];
+        if std::mem::replace(&mut seen[start], true) {
+            continue;
+        }
+        while let Some((node, done)) = stack.last_mut() {
+            match edges[*node].get(*done) {
+                Some(&next) => {
+                    *done += 1;
+                    if !std::mem::replace(&mut seen[next], true) {
+                        stack.push((next, 0));
+                    }
+                }
+                None => {
+                    finished.push(*node);
+                    stack.pop();
                 }
             }
         }
-        seen
-    };
-    let mut taken = vec![false; edges.len()];
-    let mut regions = HashMap::new();
-    for head in 0..edges.len() {
-        if taken[head] {
-            continue;
-        }
-        let (ahead, behind) = (reach(head, &edges), reach(head, &preds));
-        let mut members: Vec<usize> = (0..edges.len())
-            .filter(|&m| m != head && ahead[m] && behind[m] && !taken[m])
-            .collect();
-        if members.is_empty() || members.len() >= REGION_BLOCKS {
-            continue;
-        }
-        members.insert(0, head);
-        let ops: usize = members
-            .iter()
-            .flat_map(|&m| &program.blocks[m].ops)
-            .filter(|op| !matches!(op, Op::Source(_)))
-            .count();
-        if ops > REGION_OPS {
-            continue;
-        }
-        for &m in &members {
-            taken[m] = true;
-        }
-        regions.insert(head, members);
     }
-    regions
+    let mut parts = Vec::new();
+    for &root in finished.iter().rev() {
+        let mut part = Vec::new();
+        let mut stack = vec![root];
+        while let Some(node) = stack.pop() {
+            if std::mem::replace(&mut seen[node], false) {
+                part.push(node);
+                stack.extend(&back[node]);
+            }
+        }
+        if !part.is_empty() {
+            part.sort_unstable();
+            parts.push(part);
+        }
+    }
+    parts.sort_unstable();
+    parts
+}
+
+/// The functions that run the loop regions.
+pub(crate) struct Loops {
+    /// Each one's code, under the address of its head.
+    pub(crate) functions: Vec<(Addr, String)>,
+    /// The number of the function that runs each block in one, from 1.
+    pub(crate) of: HashMap<usize, usize>,
+    /// The blocks a function can be entered at.
+    pub(crate) entered: HashSet<Addr>,
+}
+
+impl Loops {
+    pub(crate) fn new(program: &Program, emitter: &mut Emitter, regions: &[Vec<usize>]) -> Self {
+        let mut of: HashMap<usize, usize> = HashMap::new();
+        for (region, number) in regions.iter().zip(1..) {
+            of.extend(region.iter().map(|&m| (m, number)));
+        }
+        let member: HashMap<Addr, usize> = of
+            .iter()
+            .map(|(&m, &number)| (program.blocks[m].addr, number))
+            .collect();
+        let mut landings = lasm_ir::opt::landings(program);
+        for (i, b) in program.blocks.iter().enumerate() {
+            let outside = |t: &Addr| member.contains_key(t) && member.get(t) != of.get(&i);
+            landings.extend(targets(b).into_iter().filter(outside));
+        }
+        let mut functions = Vec::new();
+        let mut entered = HashSet::new();
+        for region in regions {
+            let members: Vec<&Block> = region.iter().map(|&m| &program.blocks[m]).collect();
+            let head = members[0].addr;
+            let entries: Vec<Addr> = (members.iter().map(|m| m.addr))
+                .filter(|at| *at == head || landings.contains(at))
+                .collect();
+            let (code, arms) = emitter.region(&members, &entries, &program.sources);
+            functions.push((head, code));
+            entered.extend(arms);
+        }
+        Loops {
+            functions,
+            of,
+            entered,
+        }
+    }
 }
 
 // Pieces after a split get addresses below the data, which no jump can name.
@@ -453,5 +497,18 @@ impl Emitter {
             "\t\t\tfunction(start: number): (number?, number)\n{before}\t\t\t\tlocal pc = start\n\t\t\t\tfor turn = 1, {LOOP_BUDGET} do\n{chain}\t\t\t\t\tend\n\t\t\t\tend\n{after}\t\t\t\treturn pc, {LOOP_BUDGET}\n\t\t\tend,\n"
         );
         (region, armed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cycles;
+
+    #[test]
+    fn cycles_are_the_nodes_that_reach_each_other() {
+        // 0 -> 1 -> 2 -> 1, 2 -> 3, 3 -> 3, 4 <-> 5
+        let edges = [vec![1], vec![2], vec![1, 3], vec![3], vec![5], vec![4]];
+        let parts = cycles(&edges);
+        assert_eq!(parts, [vec![0], vec![1, 2], vec![3], vec![4, 5]]);
     }
 }

@@ -2,7 +2,10 @@ use super::*;
 use crate::block::wrap_if;
 use crate::branch::negate;
 use crate::int::assign;
-use lasm_ir::{BinOp, Cond, FloatOp, Reg, SimdOp, Slot, SlotKind, Terminator, Value, WideOp};
+use lasm_ir::{
+    Arch, BinOp, Block, Cond, FloatOp, Op, Program, Reg, Rewrites, SimdOp, Slot, SlotKind, Source,
+    Terminator, Value, WideOp,
+};
 
 mod block;
 mod debug;

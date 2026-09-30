@@ -4,6 +4,7 @@ use lasm_ir::{BinOp, Reg, Value};
 
 use crate::branch::left;
 use crate::emitter::Emitter;
+use crate::names::Helper;
 
 // Wraps the way StyLua does at 100 columns, counting a hanging type assertion as three.
 pub(crate) fn assign(
@@ -41,7 +42,7 @@ pub(crate) fn assign(
 
 impl Emitter {
     pub(crate) fn int32(&mut self, name: &str, a: Value, b: Value) -> String {
-        self.uses.int32 = true;
+        self.uses.add(Helper::Int32);
         format!("i32.{name}({}, {}) :: number", self.value(a), self.value(b))
     }
 

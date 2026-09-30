@@ -1,6 +1,7 @@
 use lasm_ir::{Reg, Value};
 
 use crate::emitter::Emitter;
+use crate::names::Helper;
 
 impl Emitter {
     // a*b+c must round once, so only exactly representable double sums run inline.
@@ -23,7 +24,7 @@ impl Emitter {
         {
             return None;
         }
-        self.uses.float = true;
+        self.uses.add(Helper::Float);
         let fx = self.fx();
         let ok = self.local_once("ok");
         let fallback = self.dirty_args(args);

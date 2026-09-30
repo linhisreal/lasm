@@ -2,6 +2,7 @@ use lasm_ir::{Reg, Value};
 
 use super::MAX_DOUBLES;
 use crate::emitter::Emitter;
+use crate::names::Helper;
 
 impl Emitter {
     // f32 to f64 is exact, and `writef32` rounds f64 to f32 to nearest.
@@ -14,7 +15,7 @@ impl Emitter {
         self.uses.doubles = true;
         let mut lines = Vec::new();
         let names = self.operands(args, args.len(), &mut lines)?;
-        self.uses.float = true;
+        self.uses.add(Helper::Float);
         let fx = self.fx();
         let fallback = self.dirty_args(args);
         self.forget(dst, &mut lines);

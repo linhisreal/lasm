@@ -2,6 +2,7 @@ use lasm_ir::{FloatOp, Reg, Value};
 
 use super::{MAX_DOUBLES, controlled_inline};
 use crate::emitter::Emitter;
+use crate::names::{Helper, float_name};
 
 impl Emitter {
     // Far from subnormal and overflow under default rounding, FTZ and DAZ change nothing.
@@ -39,7 +40,7 @@ impl Emitter {
         self.uses.doubles = true;
         let mut lines = Vec::new();
         let names = self.operands(args, 2, &mut lines)?;
-        self.uses.float = true;
+        self.uses.add(Helper::Float);
         let fx = self.fx();
         let fallback = self.dirty_args(args);
         self.forget(&dst[..2], &mut lines);
@@ -115,7 +116,7 @@ impl Emitter {
         let mut slow = fallback;
         let saved = self.limit;
         self.limit -= 4;
-        let function = format!("fp.{}64", self.float_name(op));
+        let function = format!("fp.{}64", float_name(op));
         let call = self.call(dst, &function, &[args, &[control]].concat());
         self.limit = saved;
         slow.extend(call.split("\n\t\t\t\t").map(str::to_string));

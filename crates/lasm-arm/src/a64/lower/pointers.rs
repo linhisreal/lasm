@@ -97,7 +97,7 @@ impl Lowerer<'_> {
                 let g = self.reg(ops, 0)?;
                 self.check_base(g, Index::number(0));
             }
-            _ if self.signs < Signs::Pointers => {}
+            _ if self.program.signs < Signs::Pointers => {}
             "dc" => {
                 if let [Operand::Sym(what, 0), Operand::Reg(g)] = ops
                     && ["zva", "gva", "gzva"]
@@ -147,7 +147,7 @@ impl Lowerer<'_> {
     pub(crate) fn check_stack(&mut self, ops: &[Operand]) {
         let is_sp = |o: &Operand| matches!(o, Operand::Reg(g) if g.n == SP);
         let other = |o: &Operand| matches!(o, Operand::Reg(g) if g.n != SP);
-        if self.signs == Signs::Pointers
+        if self.program.signs == Signs::Pointers
             && ops.first().is_some_and(is_sp)
             && ops[1..].iter().any(other)
         {

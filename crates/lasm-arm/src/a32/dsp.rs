@@ -237,7 +237,7 @@ impl Lowerer<'_> {
 
     /// Sets Q where `bit`, 0 or 1, is 1.
     fn stick(&mut self, bit: Value) {
-        if self.sees_q {
+        if self.program.sees_q {
             let q = self.bin(BinOp::Or, Value::Reg(Reg(STICKY)), bit);
             self.mov(Reg(STICKY), q);
         }
@@ -245,7 +245,7 @@ impl Lowerer<'_> {
 
     /// Sets Q where `a` and `b` differ.
     pub(crate) fn stick_changed(&mut self, a: Value, b: Value) {
-        if self.sees_q {
+        if self.program.sees_q {
             let bit = self.set(IrCond::Ne, a, b);
             self.stick(bit);
         }
@@ -254,7 +254,7 @@ impl Lowerer<'_> {
     /// `a + b`, setting Q where that overflows as signed numbers.
     pub(crate) fn add_sticky(&mut self, a: Value, b: Value) -> Value {
         let sum = self.bin(BinOp::Add, a, b);
-        if self.sees_q {
+        if self.program.sees_q {
             let x = self.bin(BinOp::Xor, a, sum);
             let y = self.bin(BinOp::Xor, b, sum);
             let over = self.bin(BinOp::And, x, y);
@@ -323,7 +323,7 @@ impl Lowerer<'_> {
                 _ => self.on_lanes(l, op.starts_with("sub"), signed, kind, a, b),
             };
             self.write(rd, &[r]);
-            if kind == Kind::Wrap && self.sees_ge {
+            if kind == Kind::Wrap && self.program.sees_ge {
                 self.mov(Reg(GREATER), ge);
             }
             return Ok(());
@@ -481,7 +481,7 @@ impl Lowerer<'_> {
         let first = self.bin(BinOp::Mul, a[0], b[0]);
         let second = self.bin(BinOp::Mul, a[1], b[1]);
         let rd = self.reg(ops, 0)?;
-        if !long && !self.sees_q {
+        if !long && !self.program.sees_q {
             let op = if minus { BinOp::Sub } else { BinOp::Add };
             let mut r = self.bin(op, first, second);
             if adds {
@@ -556,7 +556,7 @@ impl Lowerer<'_> {
             let down = s.bin(BinOp::Srl, x, Value::Imm(n));
             s.bin(BinOp::And, down, Value::Imm(1))
         };
-        if greater && self.sees_ge {
+        if greater && self.program.sees_ge {
             let mut mask = ZERO;
             for n in 0..4 {
                 let one = bit(self, 16 + n);
@@ -569,7 +569,7 @@ impl Lowerer<'_> {
         }
         if flags {
             let q = bit(self, 27);
-            if self.sees_q {
+            if self.program.sees_q {
                 self.mov(Reg(STICKY), q);
             }
             let nzcv = std::array::from_fn(|n| bit(self, 31 - n as u32));

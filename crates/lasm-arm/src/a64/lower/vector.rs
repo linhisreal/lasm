@@ -109,7 +109,7 @@ impl Lowerer<'_> {
         let (start, keep_rest) = match v.form {
             Form::Element(lane, index) => (lane as u32 * index as u32, true),
             // An A32 `d` register is half of a `q`, and writing one keeps the other.
-            _ => (0, self.isa == Isa::A32),
+            _ => (0, self.program.isa == Isa::A32),
         };
         if bytes < 4 {
             let at = word(v, (start / 4) as u8);

@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use lasm_ir::{Access, Addr, BinOp, Block, Cond as IrCond, Diagnostic, Op, Reg, Value, WideOp};
 
 use super::flags::{Fusion, Test};
-use super::pointers::Signs;
-use super::sve::{self, SHORT};
+use super::program::Traits;
+use super::sve::{self, LONG, SHORT};
 use super::{FIRST_TEMP, LAST_TEMP, SP, xlo};
 use crate::a64::parser::{Extend, Gpr, Instruction, Item, ItemKind, PC, Shift, ZR};
 use crate::common::Isa;
@@ -19,6 +19,7 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) item: &'a Item,
     pub(crate) pc: Addr,
     pub(crate) symbols: &'a HashMap<String, Addr>,
+    pub(crate) program: Traits,
     pub(crate) ops: Vec<Op>,
     next_temp: u16,
     /// The flag producer an earlier instruction of this block left for fused readers.
@@ -26,17 +27,10 @@ pub(crate) struct Lowerer<'a> {
     /// `Some` once this instruction writes the flags, holding what fused readers may use.
     pub(crate) produced: Option<Option<Fusion>>,
     pub(crate) access: Option<Access>,
-    pub(crate) isa: Isa,
     /// While set, register writes happen only where the test holds: an A32 conditional instruction.
     pub(crate) guard: Option<Test>,
     /// This instruction is Thumb, so `pc` reads 4 ahead instead of 8.
     pub(crate) thumb: bool,
-    /// The program has Thumb code, so a branch through a register may carry the Thumb bit.
-    pub(crate) interworks: bool,
-    /// Jumps to registers drop the Thumb bit even through `lr`, which calls set.
-    pub(crate) odd_links: bool,
-    /// Jumps to registers may lead to code the program wrote, so they keep the Thumb bit.
-    pub(crate) rewrites: bool,
     /// The address after this instruction.
     pub(crate) next: Addr,
     /// Where the literal this loads is, if the program may change it.
@@ -50,30 +44,16 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) kept: Option<Words>,
     /// Float results that aren't numbers become the default NaN and nothing is raised, as in `za`.
     pub(crate) one_nan: bool,
-    /// The bytes of an SVE vector.
-    pub(crate) vector: u8,
-    /// How many of them are being worked on: all, or one 128-bit half.
+    /// How many bytes of an SVE vector are being worked on: all, or one 128-bit half.
     pub(crate) span: u8,
     /// While that is a half, its bits of the predicates the instruction names.
     pub(crate) halves: Vec<(u8, Value)>,
-    /// Whether the runtime runs the instructions on scalable vectors.
-    pub(crate) interprets: bool,
-    /// Where SME's `za` is in memory.
-    pub(crate) za: Addr,
-    /// Whether the program has memory tags.
-    pub(crate) tagged: bool,
     /// The predicate, and the bytes of its lanes, that says which lanes' exceptions count.
     pub(crate) raising: Option<(Value, u8)>,
     /// The lane being worked out.
     pub(crate) at: u8,
-    /// The program reads or writes the floating-point control or status register.
+    /// Exceptions are collected: `program.tracks`, except inside `quietly`.
     pub(crate) tracks: bool,
-    /// The program reads A32's GE flags, and its Q flag.
-    pub(crate) sees_ge: bool,
-    pub(crate) sees_q: bool,
-    /// The program sets `tpidr_el0`, which is 0 otherwise.
-    pub(crate) thread: bool,
-    pub(crate) signs: Signs,
     /// A second block this instruction needs, at an address inside it.
     pub(crate) extra: Option<Block>,
 }
@@ -92,23 +72,21 @@ impl<'a> Lowerer<'a> {
         item: &'a Item,
         pc: Addr,
         symbols: &'a HashMap<String, Addr>,
+        program: Traits,
         fusion: Option<Fusion>,
     ) -> Self {
         Lowerer {
             item,
             pc,
             symbols,
+            program,
             ops: Vec::new(),
             next_temp: FIRST_TEMP,
             fusion,
             produced: None,
             access: None,
-            isa: Isa::A64,
             guard: None,
             thumb: false,
-            interworks: false,
-            odd_links: false,
-            rewrites: false,
             next: pc + 4,
             pool: None,
             link: pc + 4,
@@ -116,19 +94,11 @@ impl<'a> Lowerer<'a> {
             caught: None,
             kept: None,
             one_nan: false,
-            vector: SHORT,
-            span: SHORT,
+            span: if program.long() { LONG } else { SHORT },
             halves: Vec::new(),
-            interprets: false,
-            za: 0,
-            tagged: false,
             raising: None,
             at: 0,
-            tracks: false,
-            sees_ge: false,
-            sees_q: false,
-            thread: false,
-            signs: Signs::Nothing,
+            tracks: program.tracks,
             extra: None,
         }
     }
@@ -167,7 +137,7 @@ impl<'a> Lowerer<'a> {
     }
 
     pub(crate) fn temp(&mut self) -> Reg {
-        if self.next_temp == LAST_TEMP && self.vector > SHORT {
+        if self.next_temp == LAST_TEMP && self.program.long() {
             self.next_temp = sve::MORE_TEMPS;
         }
         let t = Reg(self.next_temp);
@@ -273,7 +243,7 @@ impl<'a> Lowerer<'a> {
     pub(crate) fn write(&mut self, g: Gpr, words: &[Value]) {
         let Some(lo) = slot(g) else { return };
         // A32 registers are one word; their high slots are never read.
-        if self.isa == Isa::A32 {
+        if self.program.isa == Isa::A32 {
             self.mov(lo, words[0]);
             return;
         }

@@ -203,9 +203,9 @@ impl Lowerer<'_> {
                     Some(r) => r,
                     None => self.value_reg(self.read(rm)[0]),
                 };
-                let base = if self.rewrites {
+                let base = if self.program.rewrites {
                     base
-                } else if self.odd_links || self.interworks && rm.n != LR.n {
+                } else if self.program.odd_links || self.program.interworks && rm.n != LR.n {
                     let even = self.bin(BinOp::And, Value::Reg(base), Value::Imm(!1));
                     self.value_reg(even)
                 } else {
@@ -374,7 +374,7 @@ impl Lowerer<'_> {
             return None;
         }
         let r = match r {
-            Value::Reg(_) if self.odd_links && !self.rewrites => {
+            Value::Reg(_) if self.program.odd_links && !self.program.rewrites => {
                 self.bin(BinOp::And, r, Value::Imm(!1))
             }
             _ => r,
@@ -389,7 +389,7 @@ impl Lowerer<'_> {
 
     // Arithmetic on `pc` stays in Thumb whatever the address says.
     fn computed(&mut self, dst: Gpr, r: Value) -> Option<Terminator> {
-        let stays = self.rewrites && self.thumb && dst.n == PC;
+        let stays = self.program.rewrites && self.thumb && dst.n == PC;
         let r = if stays {
             self.bin(BinOp::Or, r, Value::Imm(1))
         } else {
@@ -1060,7 +1060,11 @@ impl Lowerer<'_> {
                 self.write(rt2, &[v]);
             }
             // A table of Thumb addresses holds odd ones; a return address on the stack is even.
-            let first = if rt.n == PC && self.interworks && !self.rewrites && base_gpr.n != SP {
+            let first = if rt.n == PC
+                && self.program.interworks
+                && !self.program.rewrites
+                && base_gpr.n != SP
+            {
                 self.bin(BinOp::And, first, Value::Imm(!1))
             } else {
                 first

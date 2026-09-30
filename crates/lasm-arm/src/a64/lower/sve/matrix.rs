@@ -1,7 +1,7 @@
 //! SME: the two modes and `za`, as many rows as a vector has bytes,  kept in memory after the program's own data.
 //! Row `i` of tile `zaN.T` is row `N + size * i` of `za`.
 
-use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Op, Reg, Value};
+use lasm_ir::{Addr, BinOp, Cond as IrCond, FloatOp, Op, Reg, Value};
 
 use super::super::float::{NO_INEXACT, ZERO_WARD, fields};
 use super::super::ops::{Lowerer, Words, ZERO};
@@ -61,6 +61,11 @@ enum Product {
 }
 
 impl Lowerer<'_> {
+    /// Where `za` is in memory.
+    pub(crate) fn za(&self) -> Addr {
+        self.program.za.expect("the program uses `za`")
+    }
+
     pub(super) fn tiles(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         match (mnemonic, ops) {
             ("smstart" | "smstop", _) => {
@@ -392,7 +397,7 @@ impl Lowerer<'_> {
 
     pub(super) fn za_base(&mut self) -> Reg {
         let base = self.temp();
-        self.mov(base, Value::Imm(self.za));
+        self.mov(base, Value::Imm(self.za()));
         base
     }
 
@@ -436,7 +441,7 @@ impl Lowerer<'_> {
         let k = self.bin(BinOp::And, k, Value::Imm(vector / size - 1));
         let apart = if vertical { size } else { vector * size };
         let k = self.shift_const(Shift::Lsl, &[k], apart.trailing_zeros())[0];
-        let first = self.za + vector * u32::from(tile.n);
+        let first = self.za() + vector * u32::from(tile.n);
         let at = self.bin(BinOp::Add, k, Value::Imm(first));
         let base = self.temp();
         self.mov(base, at);
@@ -530,9 +535,9 @@ impl Lowerer<'_> {
 
     /// Linux ends streaming mode at a system call and keeps `za`.
     pub(crate) fn leave_streaming(&mut self) {
-        if self.za != 0 && self.interprets {
+        if self.program.za.is_some() && self.program.interprets {
             self.run_leave();
-        } else if self.za != 0 {
+        } else if self.program.za.is_some() {
             self.enter(STREAMING, ZERO);
         }
     }

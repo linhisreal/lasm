@@ -238,7 +238,7 @@ impl Lowerer<'_> {
         let kept = u32::from(self.span / groups - 1) & !u32::from(slice.count - 1);
         let k = self.bin(BinOp::And, k, Value::Imm(kept));
         let k = self.shift_const(Shift::Lsl, &[k], self.span.ilog2())[0];
-        let at = self.bin(BinOp::Add, k, Value::Imm(self.za));
+        let at = self.bin(BinOp::Add, k, Value::Imm(self.za()));
         let base = self.temp();
         self.mov(base, at);
         base
@@ -528,7 +528,7 @@ impl Lowerer<'_> {
             n,
             form: Form::Scalar(16),
         });
-        let table = self.za + self.zt0();
+        let table = self.za() + self.zt0();
         self.spread_over(d.len(), lane, |s, k| {
             let at = (first + usize::from(k)) * usize::from(bits);
             let down = s.bin(BinOp::Srl, from[at / 32], Value::Imm(at as u32 % 32));

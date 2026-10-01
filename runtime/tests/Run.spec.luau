@@ -97,13 +97,13 @@ return {
 
 	mmap_gives_fresh_pages = function()
 		local first, second = mapped(5000, 0x22)
-		expect.eq(first, 0x2000)
-		expect.eq(second, 0x4000)
+		expect.eq(first % 4096, 0)
+		expect.eq(second, first + 0x2000)
 	end,
 
 	mmap_reports_what_it_cannot_do = function()
 		expect.eq(mapped(0, 0x22), -22 % 4294967296)
-		expect.eq(mapped(4096, 0x32), -22 % 4294967296)
+		expect.eq(mapped(4096, 0x32), -12 % 4294967296)
 		expect.eq(mapped(4096, 0x02), -9 % 4294967296)
 		expect.eq(mapped(0x100000, 0x22), -12 % 4294967296)
 		expect.eq(mapped(4096, 0x22, 0x10000), -12 % 4294967296)

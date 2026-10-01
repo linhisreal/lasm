@@ -543,12 +543,12 @@ return {
 	end,
 
 	hint_unknown_syscall = function()
-		local trap: Dump.Trap = { kind = "syscall", number = 9, message = "" }
+		local trap: Dump.Trap = { kind = "syscall", number = 41, message = "" }
 		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
 		expect.eq(
 			string.find(
 				text,
-				"\n  hint: mmap isn't in lasm; docs/runtime.md lists the calls it has\n",
+				"\n  hint: socket isn't in lasm; docs/runtime.md lists the calls it has\n",
 				1,
 				true
 			) ~= nil,

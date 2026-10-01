@@ -1,0 +1,168 @@
+--!strict
+-- The memory between a program's data and its stack, as `brk`, `mmap` and their kind hand it out.
+
+local PAGE = 4096
+local ENOMEM, EFAULT, EEXIST, EINVAL = 12, 14, 17, 22
+local MAP_FIXED, MAP_FIXED_NOREPLACE = 0x10, 0x100000
+local MAYMOVE, FIXED = 1, 2
+-- What is left for the stack to grow into.
+local STACK = 0x10000
+
+export type Pages = {
+	-- Moves the end of the heap, and gives where it is now.
+	brk: (addr: number) -> number,
+	map: (addr: number, size: number, flags: number) -> number,
+	unmap: (addr: number, size: number) -> number,
+	remap: (addr: number, old: number, size: number, flags: number) -> number,
+}
+
+local function failed(errno: number): number
+	return 4294967296 - errno
+end
+
+local function up(size: number): number
+	return math.ceil(size / PAGE) * PAGE
+end
+
+local Pages = {}
+
+--- `free` is where the program's own data ends, and `stack` gives how low its stack is.
+function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
+	local first = up(free)
+	local heap = first
+	-- By page number, what `map` handed out.
+	local taken: { [number]: true } = {}
+
+	local function last(): number
+		return math.min(stack(), buffer.len(mem)) - STACK
+	end
+
+	local function empty(addr: number, size: number): boolean
+		if addr < up(heap) or addr + size > last() then
+			return false
+		end
+		for page = addr // PAGE, (addr + size - 1) // PAGE do
+			if taken[page] then
+				return false
+			end
+		end
+		return true
+	end
+
+	local function take(addr: number, size: number)
+		buffer.fill(mem, addr, 0, size)
+		for page = addr // PAGE, (addr + size - 1) // PAGE do
+			taken[page] = true
+		end
+	end
+
+	local function give(addr: number, size: number)
+		for page = addr // PAGE, (addr + size - 1) // PAGE do
+			taken[page] = nil
+		end
+	end
+
+	-- The upper half first, so the heap can grow.
+	local function find(size: number): number?
+		local from = up(heap)
+		local middle = up((from + last()) / 2)
+		for _, start in { middle, from } do
+			local run = start
+			local past = last()
+			local addr = start
+			while addr < past do
+				if taken[addr // PAGE] then
+					run = addr + PAGE
+				end
+				addr += PAGE
+				if addr - run >= size and addr <= past then
+					return run
+				end
+			end
+		end
+		return nil
+	end
+
+	local pages = {} :: Pages
+
+	function pages.brk(addr)
+		if addr < first or addr == heap then
+			return heap
+		end
+		local old, new = up(heap), up(addr)
+		if new > old then
+			if not empty(old, new - old) then
+				return heap
+			end
+			buffer.fill(mem, old, 0, new - old)
+		end
+		heap = addr
+		return heap
+	end
+
+	function pages.map(addr, size, flags)
+		size = up(size)
+		if size == 0 then
+			return failed(EINVAL)
+		end
+		local fixed = bit32.btest(flags, MAP_FIXED)
+		local new = bit32.btest(flags, MAP_FIXED_NOREPLACE)
+		if fixed or new then
+			if addr % PAGE ~= 0 then
+				return failed(EINVAL)
+			elseif addr < up(heap) or addr + size > last() then
+				return failed(ENOMEM)
+			elseif new and not empty(addr, size) then
+				return failed(EEXIST)
+			end
+			take(addr, size)
+			return addr
+		end
+		local hint = up(addr)
+		local place = if hint > 0 and empty(hint, size) then hint else find(size)
+		if not place then
+			return failed(ENOMEM)
+		end
+		take(place, size)
+		return place
+	end
+
+	function pages.unmap(addr, size)
+		if addr % PAGE ~= 0 or size == 0 then
+			return failed(EINVAL)
+		end
+		give(addr, math.min(up(size), math.max(buffer.len(mem) - addr, 0)))
+		return 0
+	end
+
+	function pages.remap(addr, was, wanted, flags)
+		local old, size = up(was), up(wanted)
+		if addr % PAGE ~= 0 or old == 0 or size == 0 or bit32.btest(flags, FIXED) then
+			return failed(EINVAL)
+		elseif not taken[addr // PAGE] or not taken[(addr + old - 1) // PAGE] then
+			return failed(EFAULT)
+		elseif size <= old then
+			if size < old then
+				give(addr + size, old - size)
+			end
+			return addr
+		elseif empty(addr + old, size - old) then
+			take(addr + old, size - old)
+			return addr
+		elseif not bit32.btest(flags, MAYMOVE) then
+			return failed(ENOMEM)
+		end
+		local place = find(size)
+		if not place then
+			return failed(ENOMEM)
+		end
+		take(place, size)
+		buffer.copy(mem, place, mem, addr, old)
+		give(addr, old)
+		return place
+	end
+
+	return pages
+end
+
+return Pages

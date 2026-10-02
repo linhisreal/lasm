@@ -12,6 +12,10 @@ const OPS: &[&str] = &["add", "clr", "eor", "set", "smax", "smin", "umax", "umin
 impl Lowerer<'_> {
     /// Lowers `ld<op>`, `st<op>`, `swp` and `cas` in all their orderings and sizes.
     pub(crate) fn atomic(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
+        if let "casp" | "caspa" | "caspl" | "caspal" = mnemonic {
+            self.compare_and_swap_pair(ops)?;
+            return Ok(true);
+        }
         let (rest, size) = match mnemonic.strip_suffix('b') {
             Some(r) => (r, Some(1)),
             None => match mnemonic.strip_suffix('h') {
@@ -116,6 +120,48 @@ impl Lowerer<'_> {
         let result = if base == "cas" { rs } else { rt };
         self.write(result, &old);
         Ok(true)
+    }
+
+    /// `casp x0, x1, x2, x3, [x4]`: both registers of a pair or neither.
+    fn compare_and_swap_pair(&mut self, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[5])?;
+        let regs = [0, 1, 2, 3].map(|at| self.reg(ops, at));
+        let [s, s2, t, t2] = regs;
+        let (s, s2, t, t2) = (s?, s2?, t?, t2?);
+        let pair = |a: Gpr, b: Gpr| a.n.is_multiple_of(2) && (b.n == a.n + 1 || a.n == 30);
+        let wide = s.wide;
+        if !pair(s, s2) || !pair(t, t2) || [s2, t, t2].iter().any(|r| r.wide != wide) {
+            return Err(
+                self.error("`casp` takes two pairs of registers, each an even one and the next")
+            );
+        }
+        let (addr, offset, _) = self.address(ops, 4)?;
+        let size = if wide { 8 } else { 4 };
+        let mut old = self.load_words(addr, offset, size, false, wide);
+        old.extend(self.load_words(addr, offset.wrapping_add(size.into()), size, false, wide));
+        let mut expected = self.read_as(s, wide);
+        expected.extend(self.read_as(s2, wide));
+        let mut new = self.read_as(t, wide);
+        new.extend(self.read_as(t2, wide));
+        let mut differ = Value::Imm(0);
+        for (&a, &b) in old.iter().zip(&expected) {
+            let bits = self.bin(BinOp::Xor, a, b);
+            differ = self.bin(BinOp::Or, differ, bits);
+        }
+        let same = (IrCond::Eq, differ, Value::Imm(0));
+        for (w, (&o, &v)) in old.iter().zip(&new).enumerate() {
+            let src = self.select(same, v, o);
+            self.push(Op::Store {
+                src,
+                base: addr,
+                offset: offset.wrapping_add(4 * w as i32),
+                size: 4,
+            });
+        }
+        let (low, high) = old.split_at(old.len() / 2);
+        self.write(s, low);
+        self.write(s2, high);
+        Ok(())
     }
 
     // The low `size` bytes of `a`, which a byte or halfword compare reads.

@@ -406,6 +406,14 @@ fn atomic(name: &str, ops: &[Operand]) -> Option<u32> {
         let size = u32::from(t.wide) << 30;
         return Some(0x8820_0000 | size | load | s << 16 | ordered | x(u) << 10 | rn | x(t));
     }
+    if let Some(order) = name.strip_prefix("casp") {
+        let [s, _, t, _] = regs.as_slice() else {
+            return None;
+        };
+        let order = u32::from(order.contains('a')) << 22 | u32::from(order.contains('l')) << 15;
+        let size = u32::from(t.wide) << 30;
+        return Some(0x0820_7C00 | size | order | x(s) << 16 | rn | x(t));
+    }
     let (rest, narrow) = match name.as_bytes().last()? {
         b'b' => (&name[..name.len() - 1], Some(0)),
         b'h' => (&name[..name.len() - 1], Some(1)),

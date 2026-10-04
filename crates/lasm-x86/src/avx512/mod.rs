@@ -161,7 +161,7 @@ impl Lowerer<'_> {
             || names::fused_half(name).is_some()
             || (name.starts_with("cvt") && bits != 0 && !name.contains("bf16"))
             || lanes.as_ref().is_some_and(|l| l.float);
-        if self.evex.decor.mask.is_some() && self.mxcsr && float {
+        if self.evex.decor.mask.is_some() && self.program.mxcsr && float {
             self.evex.filler = Some(self.one(name));
         }
         if matches!(ops[0], Operand::Mem(_))
@@ -511,7 +511,7 @@ impl Lowerer<'_> {
         args: Vec<Value>,
         float: bool,
     ) -> Vec<Value> {
-        let track = float && self.mxcsr && !self.evex.decor.sae;
+        let track = float && self.program.mxcsr && !self.evex.decor.sae;
         let mut dst: Vec<Reg> = (0..results).map(|_| self.temp()).collect();
         let out = dst.iter().copied().map(Value::Reg).collect();
         if track {
@@ -541,10 +541,10 @@ impl Lowerer<'_> {
         }
         let decor = self.evex.decor;
         if !decor.sae {
-            return self.mxcsr.then_some(Value::Reg(Reg(CONTROL)));
+            return self.program.mxcsr.then_some(Value::Reg(Reg(CONTROL)));
         }
         let fixed = decor.rounding.unwrap_or(0);
-        if !self.mxcsr {
+        if !self.program.mxcsr {
             return (fixed != 0).then_some(Value::Imm(fixed));
         }
         // Bits 8 to 13 are the exceptions that trap, which `{sae}` turns off.
@@ -564,7 +564,7 @@ impl Lowerer<'_> {
     // Bit 17 tells a control word of 0 from none, which has no flags to report.
     fn control_word(&mut self) -> Value {
         match self.rounding() {
-            Some(word) if self.mxcsr => self.bin(BinOp::Or, word, Value::Imm(1 << 17)),
+            Some(word) if self.program.mxcsr => self.bin(BinOp::Or, word, Value::Imm(1 << 17)),
             word => word.unwrap_or(ZERO),
         }
     }

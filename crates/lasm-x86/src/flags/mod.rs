@@ -4,7 +4,7 @@ mod test;
 
 use lasm_ir::{Cond, Value};
 
-pub use plan::analyze;
+pub use plan::{Plan, analyze};
 
 const SLOTS: u16 = 96;
 

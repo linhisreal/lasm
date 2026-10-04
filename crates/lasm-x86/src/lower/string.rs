@@ -136,7 +136,7 @@ impl Lowerer<'_> {
     }
 
     fn step(&mut self, slot: u16, size: u8) {
-        if !self.direction {
+        if !self.program.direction {
             return self.advance(slot, size as u32);
         }
         let down = self.bin(BinOp::Sub, Value::Imm(0), reg(DIRECTION));

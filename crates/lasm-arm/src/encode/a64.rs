@@ -540,6 +540,14 @@ fn system_register(name: &str) -> Option<u32> {
     Some(3 << 16 | n << 12 | m << 8 | op2 << 5)
 }
 
+/// An instruction on three registers.
+fn three(base: u32, ops: &[Operand]) -> Option<u32> {
+    match ops {
+        [Reg(d), Reg(n), Reg(m)] => Some(base | sf(d) | x(m) << 16 | x(n) << 5 | x(d)),
+        _ => None,
+    }
+}
+
 pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     let name = i.mnemonic.as_str();
     let ops = i.operands.as_slice();
@@ -547,10 +555,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         return super::scalable::encode(name, ops);
     }
     let away = |o: &Operand, bits| signed((at.address(o)? - at.pc as i64) >> 2, bits);
-    let three = |base: u32| match ops {
-        [Reg(d), Reg(n), Reg(m)] => Some(base | sf(d) | x(m) << 16 | x(n) << 5 | x(d)),
-        _ => None,
-    };
+    let three = |base: u32| three(base, ops);
     let multiply = |base: u32| match ops {
         [Reg(d), Reg(n), Reg(m), rest @ ..] => {
             let a = match rest {
@@ -580,41 +585,9 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             [Reg(d), source] => mov(d, source),
             _ => None,
         },
-        "movz" | "movn" | "movk" => {
-            let (d, v, hw) = match ops {
-                [Reg(d), Imm(v)] => (d, *v, 0),
-                [Reg(d), Imm(v), Operand::Modifier(Modifier::Shift(_, by))] => {
-                    (d, *v, u32::from(*by) / 16)
-                }
-                _ => return None,
-            };
-            let base = match name {
-                "movz" => 0x5280_0000,
-                "movn" => 0x1280_0000,
-                _ => 0x7280_0000,
-            };
-            Some(base | sf(d) | hw << 21 | unsigned(v, 16)? << 5 | x(d))
-        }
+        "movz" | "movn" | "movk" => move_half(name, ops),
         "lsl" | "lsr" | "asr" | "ror" | "lslv" | "lsrv" | "asrv" | "rorv" => {
-            let [Reg(d), Reg(n), by] = ops else {
-                return None;
-            };
-            let kind = match &name[..3] {
-                "lsl" => 0,
-                "lsr" => 1,
-                "asr" => 2,
-                _ => 3,
-            };
-            let Imm(by) = by else {
-                return three(0x1AC0_2000 | kind << 10);
-            };
-            let top = if d.wide { 63 } else { 31 };
-            Some(match kind {
-                0 => bitfield(UBFM, d, n, -by & top, top - by),
-                1 => bitfield(UBFM, d, n, *by, top),
-                2 => bitfield(SBFM, d, n, *by, top),
-                _ => bitfield(0x1380_0000, d, n, x(n).into(), *by),
-            })
+            shift_register(name, ops)
         }
         "extr" => match ops {
             [Reg(d), Reg(n), Reg(m), Imm(by)] => {
@@ -623,19 +596,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             _ => None,
         },
         "ubfx" | "sbfx" | "ubfiz" | "sbfiz" | "bfi" | "bfxil" | "bfc" => fields(name, ops),
-        "sxtb" | "sxth" | "sxtw" | "uxtb" | "uxth" => {
-            let [Reg(d), Reg(n)] = ops else { return None };
-            let top = match &name[3..] {
-                "b" => 7,
-                "h" => 15,
-                _ => 31,
-            };
-            Some(if name.starts_with('s') {
-                bitfield(SBFM, d, n, 0, top)
-            } else {
-                bitfield(UBFM, &Gpr { wide: false, ..*d }, n, 0, top)
-            })
-        }
+        "sxtb" | "sxth" | "sxtw" | "uxtb" | "uxth" => extend_register(name, ops),
         "mul" | "madd" => multiply(0x1B00_0000),
         "mneg" | "msub" => multiply(0x1B00_8000),
         "smull" | "smaddl" => multiply(0x9B20_0000),
@@ -661,38 +622,11 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         },
         "udiv" => three(0x1AC0_0800),
         "sdiv" => three(0x1AC0_0C00),
-        "clz" | "cls" | "rbit" | "rev" | "rev16" | "rev32" | "rev64" => {
-            let [Reg(d), Reg(n)] = ops else { return None };
-            let op = match name {
-                "rbit" => 0,
-                "rev16" => 1,
-                "rev" | "rev64" if d.wide => 3,
-                "clz" => 4,
-                "cls" => 5,
-                _ => 2,
-            };
-            Some(0x5AC0_0000 | sf(d) | op << 10 | x(n) << 5 | x(d))
-        }
+        "clz" | "cls" | "rbit" | "rev" | "rev16" | "rev32" | "rev64" => bits(name, ops),
         "csel" | "csinc" | "csinv" | "csneg" | "cset" | "csetm" | "cinc" | "cinv" | "cneg" => {
             select(name, ops)
         }
-        "ccmp" | "ccmn" => {
-            let [Reg(n), second, Imm(flags), c] = ops else {
-                return None;
-            };
-            let base = if name == "ccmp" {
-                0x7A40_0000
-            } else {
-                0x3A40_0000
-            };
-            let (m, form) = match second {
-                Reg(m) => (x(m), 0),
-                Imm(v) => (unsigned(*v, 5)?, 0x800),
-                _ => return None,
-            };
-            let low = named_cond(c)? << 12 | x(n) << 5 | unsigned(*flags, 4)?;
-            Some(base | sf(n) | m << 16 | form | low)
-        }
+        "ccmp" | "ccmn" => cond_compare(name, ops),
         "adr" => {
             let [Reg(d), label] = ops else { return None };
             let by = signed(at.address(label)? - at.pc as i64, 21)?;
@@ -718,73 +652,21 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             let base = 0x3600_0000 | u32::from(name == "tbnz") << 24;
             Some(base | bit >> 5 << 31 | (bit & 31) << 19 | away(label, 14)? << 5 | x(t))
         }
-        "br" | "blr" | "ret" => {
-            let n = match ops {
-                [] => 30,
-                [Reg(n)] => x(n),
-                _ => return None,
-            };
-            let base = match name {
-                "br" => 0xD61F_0000,
-                "blr" => 0xD63F_0000,
-                _ => 0xD65F_0000,
-            };
-            Some(base | n << 5)
-        }
-        "svc" | "brk" | "hlt" | "udf" => {
-            let [Imm(n)] = ops else { return None };
-            let n = unsigned(*n, 16)?;
-            Some(match name {
-                "svc" => 0xD400_0001 | n << 5,
-                "brk" => 0xD420_0000 | n << 5,
-                "hlt" => 0xD440_0000 | n << 5,
-                _ => n,
-            })
-        }
+        "br" | "blr" | "ret" => jump_to_register(name, ops),
+        "svc" | "brk" | "hlt" | "udf" => trap(name, ops),
         "dmb" => Some(0xD503_30BF | barrier(ops)? << 8),
         "dsb" => Some(0xD503_309F | barrier(ops)? << 8),
         "ssbb" => Some(0xD503_309F),
         "isb" => Some(0xD503_3FDF),
         "clrex" => Some(0xD503_3F5F),
-        "dc" | "ic" => {
-            let [Operand::Sym(op, 0), Reg(t)] = ops else {
-                return None;
-            };
-            let op = match (name, op.as_str()) {
-                ("dc", "cvac") => 0x7A20,
-                ("dc", "cvau") => 0x7B20,
-                ("dc", "cvap") => 0x7C20,
-                ("dc", "civac") => 0x7E20,
-                ("dc", "zva") => 0x7420,
-                ("dc", "gva") => 0x7460,
-                ("dc", "gzva") => 0x7480,
-                ("ic", "ivau") => 0x7520,
-                _ => return None,
-            };
-            Some(0xD50B_0000 | op | x(t))
-        }
+        "dc" | "ic" => cache(name, ops),
         "msr" if matches!(ops, [Operand::Sym(name, 0), Imm(_)] if name.eq_ignore_ascii_case("tco")) =>
         {
             let Imm(by) = ops[1] else { return None };
             Some(0xD503_409F | unsigned(by, 4)? << 8)
         }
-        "msr" if let [Operand::Sym(name, 0), Imm(by)] = ops => {
-            let which = match name.to_ascii_lowercase().as_str() {
-                "svcrsm" => 0x200,
-                "svcrza" => 0x400,
-                "svcrsmza" => 0x600,
-                _ => return None,
-            };
-            Some(0xD503_407F | which | unsigned(*by, 1)? << 8)
-        }
-        "mrs" | "msr" => {
-            let (t, register, read) = match ops {
-                [Reg(t), Operand::Sym(name, 0)] => (t, name, 1 << 21),
-                [Operand::Sym(name, 0), Reg(t)] => (t, name, 0),
-                _ => return None,
-            };
-            Some(0xD518_0000 | read | system_register(register)? | x(t))
-        }
+        "msr" if let [Operand::Sym(name, 0), Imm(by)] = ops => set_mode(name, *by),
+        "mrs" | "msr" => move_system(ops),
         "ldr" | "ldrb" | "ldrh" | "ldrsb" | "ldrsh" | "ldrsw" | "ldur" | "ldurb" | "ldurh"
         | "ldursb" | "ldursh" | "ldursw" | "str" | "strb" | "strh" | "stur" | "sturb" | "sturh" => {
             transfer(name, ops, at)
@@ -794,4 +676,147 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         _ => (hint(name, ops).or_else(|| extension::general(name, ops)))
             .or_else(|| atomic(name, ops)),
     }
+}
+
+fn move_half(name: &str, ops: &[Operand]) -> Option<u32> {
+    let (d, v, hw) = match ops {
+        [Reg(d), Imm(v)] => (d, *v, 0),
+        [Reg(d), Imm(v), Operand::Modifier(Modifier::Shift(_, by))] => (d, *v, u32::from(*by) / 16),
+        _ => return None,
+    };
+    let base = match name {
+        "movz" => 0x5280_0000,
+        "movn" => 0x1280_0000,
+        _ => 0x7280_0000,
+    };
+    Some(base | sf(d) | hw << 21 | unsigned(v, 16)? << 5 | x(d))
+}
+
+fn shift_register(name: &str, ops: &[Operand]) -> Option<u32> {
+    let [Reg(d), Reg(n), by] = ops else {
+        return None;
+    };
+    let kind = match &name[..3] {
+        "lsl" => 0,
+        "lsr" => 1,
+        "asr" => 2,
+        _ => 3,
+    };
+    let Imm(by) = by else {
+        return three(0x1AC0_2000 | kind << 10, ops);
+    };
+    let top = if d.wide { 63 } else { 31 };
+    Some(match kind {
+        0 => bitfield(UBFM, d, n, -by & top, top - by),
+        1 => bitfield(UBFM, d, n, *by, top),
+        2 => bitfield(SBFM, d, n, *by, top),
+        _ => bitfield(0x1380_0000, d, n, x(n).into(), *by),
+    })
+}
+
+fn extend_register(name: &str, ops: &[Operand]) -> Option<u32> {
+    let [Reg(d), Reg(n)] = ops else { return None };
+    let top = match &name[3..] {
+        "b" => 7,
+        "h" => 15,
+        _ => 31,
+    };
+    Some(if name.starts_with('s') {
+        bitfield(SBFM, d, n, 0, top)
+    } else {
+        bitfield(UBFM, &Gpr { wide: false, ..*d }, n, 0, top)
+    })
+}
+
+fn bits(name: &str, ops: &[Operand]) -> Option<u32> {
+    let [Reg(d), Reg(n)] = ops else { return None };
+    let op = match name {
+        "rbit" => 0,
+        "rev16" => 1,
+        "rev" | "rev64" if d.wide => 3,
+        "clz" => 4,
+        "cls" => 5,
+        _ => 2,
+    };
+    Some(0x5AC0_0000 | sf(d) | op << 10 | x(n) << 5 | x(d))
+}
+
+fn cond_compare(name: &str, ops: &[Operand]) -> Option<u32> {
+    let [Reg(n), second, Imm(flags), c] = ops else {
+        return None;
+    };
+    let base = if name == "ccmp" {
+        0x7A40_0000
+    } else {
+        0x3A40_0000
+    };
+    let (m, form) = match second {
+        Reg(m) => (x(m), 0),
+        Imm(v) => (unsigned(*v, 5)?, 0x800),
+        _ => return None,
+    };
+    let low = named_cond(c)? << 12 | x(n) << 5 | unsigned(*flags, 4)?;
+    Some(base | sf(n) | m << 16 | form | low)
+}
+
+fn cache(name: &str, ops: &[Operand]) -> Option<u32> {
+    let [Operand::Sym(op, 0), Reg(t)] = ops else {
+        return None;
+    };
+    let op = match (name, op.as_str()) {
+        ("dc", "cvac") => 0x7A20,
+        ("dc", "cvau") => 0x7B20,
+        ("dc", "cvap") => 0x7C20,
+        ("dc", "civac") => 0x7E20,
+        ("dc", "zva") => 0x7420,
+        ("dc", "gva") => 0x7460,
+        ("dc", "gzva") => 0x7480,
+        ("ic", "ivau") => 0x7520,
+        _ => return None,
+    };
+    Some(0xD50B_0000 | op | x(t))
+}
+
+fn jump_to_register(name: &str, ops: &[Operand]) -> Option<u32> {
+    let n = match ops {
+        [] => 30,
+        [Reg(n)] => x(n),
+        _ => return None,
+    };
+    let base = match name {
+        "br" => 0xD61F_0000,
+        "blr" => 0xD63F_0000,
+        _ => 0xD65F_0000,
+    };
+    Some(base | n << 5)
+}
+
+fn trap(name: &str, ops: &[Operand]) -> Option<u32> {
+    let [Imm(n)] = ops else { return None };
+    let n = unsigned(*n, 16)?;
+    Some(match name {
+        "svc" => 0xD400_0001 | n << 5,
+        "brk" => 0xD420_0000 | n << 5,
+        "hlt" => 0xD440_0000 | n << 5,
+        _ => n,
+    })
+}
+
+fn set_mode(name: &str, by: i64) -> Option<u32> {
+    let which = match name.to_ascii_lowercase().as_str() {
+        "svcrsm" => 0x200,
+        "svcrza" => 0x400,
+        "svcrsmza" => 0x600,
+        _ => return None,
+    };
+    Some(0xD503_407F | which | unsigned(by, 1)? << 8)
+}
+
+fn move_system(ops: &[Operand]) -> Option<u32> {
+    let (t, register, read) = match ops {
+        [Reg(t), Operand::Sym(name, 0)] => (t, name, 1 << 21),
+        [Operand::Sym(name, 0), Reg(t)] => (t, name, 0),
+        _ => return None,
+    };
+    Some(0xD518_0000 | read | system_register(register)? | x(t))
 }

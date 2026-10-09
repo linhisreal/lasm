@@ -43,7 +43,7 @@ impl<'a> Emitter<'a> {
             items,
             user,
             layout,
-            listing: Listing::new(src, PRELUDE),
+            listing: Listing::new(src, &PRELUDE),
             fcsr: items.iter().any(touches_fcsr),
             doubles: (items.iter().filter_map(crate::float::double_written))
                 .fold(0, |mask, f| mask | 1 << f),

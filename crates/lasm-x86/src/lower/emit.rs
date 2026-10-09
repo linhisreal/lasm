@@ -94,7 +94,7 @@ impl<'a> Emitter<'a> {
             items,
             user,
             layout,
-            listing: Listing::new(src, PRELUDE),
+            listing: Listing::new(src, &PRELUDE),
             traits: Traits::new(items),
             plan,
             check_addresses,

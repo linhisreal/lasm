@@ -142,7 +142,7 @@ impl<'a> Emitter<'a> {
             plan,
             layout,
             native,
-            listing: Listing::new(src, prelude::text(traits.isa)),
+            listing: Listing::new(src, prelude::of(traits.isa)),
             problems: Vec::new(),
             image: Image::default(),
             builder: BlockBuilder::default(),

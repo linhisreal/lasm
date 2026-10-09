@@ -7,50 +7,59 @@ use crate::{Arg, Expr, Item, ItemKind};
 /// Prelude lines are numbered from here, so they never look like a line of the user's file.
 pub const PRELUDE_LINE: u32 = 1 << 24;
 
-/// Looks up a prelude's functions by the global label each starts with, and parses only those.
-/// The first of `name` plus a suffix that the prelude has stands in for `name`.
-pub fn finder<I>(
-    text: &'static str,
-    suffixes: Vec<&'static str>,
-    parse: impl Fn(&str) -> Vec<Item<I>>,
-) -> impl FnMut(&str) -> Option<Vec<Item<I>>> {
-    let mut chunks: Option<HashMap<&str, (u32, &str)>> = None;
-    move |name| {
-        let chunks = chunks.get_or_insert_with(|| split(text));
-        let other =
-            (suffixes.iter()).find_map(|suffix| chunks.get(format!("{name}{suffix}").as_str()));
-        let &(before, chunk) = other.or_else(|| chunks.get(name))?;
-        let mut items = parse(chunk);
-        for item in &mut items {
-            if item.line > 0 {
-                item.line += PRELUDE_LINE + before;
-            }
-        }
-        items[0].kind = ItemKind::Label(name.into());
-        Some(items)
-    }
+/// The functions an ISA's programs can use without defining them.
+pub struct Prelude {
+    lines: Vec<&'static str>,
+    /// Each global label's text up to the next one, and the number of lines before it.
+    chunks: HashMap<&'static str, (u32, &'static str)>,
 }
 
-/// Each global label's text up to the next one, and the number of lines before it.
-fn split(text: &'static str) -> HashMap<&'static str, (u32, &'static str)> {
-    let mut chunks = HashMap::new();
-    let mut open: Option<(&str, u32, usize)> = None;
-    let mut at = 0;
-    for (line, whole) in text.split_inclusive('\n').enumerate() {
-        if whole.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-            && let Some(name) = whole.trim_end().strip_suffix(':')
-        {
-            if let Some((name, before, start)) = open {
-                chunks.insert(name, (before, &text[start..at]));
+impl Prelude {
+    pub fn new(text: &'static str) -> Self {
+        let mut lines = Vec::new();
+        let mut chunks = HashMap::new();
+        let mut open: Option<(&str, u32, usize)> = None;
+        let mut at = 0;
+        for (n, whole) in text.split_inclusive('\n').enumerate() {
+            let line = whole.strip_suffix('\n').unwrap_or(whole);
+            lines.push(line);
+            if line.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                && let Some(name) = line.strip_suffix(':')
+            {
+                if let Some((name, before, start)) = open {
+                    chunks.insert(name, (before, &text[start..at]));
+                }
+                open = Some((name, n as u32, at));
             }
-            open = Some((name, line as u32, at));
+            at += whole.len();
         }
-        at += whole.len();
+        if let Some((name, before, start)) = open {
+            chunks.insert(name, (before, &text[start..]));
+        }
+        Prelude { lines, chunks }
     }
-    if let Some((name, before, start)) = open {
-        chunks.insert(name, (before, &text[start..]));
+
+    /// Looks up functions by the global label each starts with, and parses only those. The first of
+    /// `name` plus a suffix that the prelude has stands in for `name`.
+    pub fn finder<I>(
+        &self,
+        suffixes: Vec<&'static str>,
+        parse: impl Fn(&str) -> Vec<Item<I>>,
+    ) -> impl FnMut(&str) -> Option<Vec<Item<I>>> {
+        move |name| {
+            let other = (suffixes.iter())
+                .find_map(|suffix| self.chunks.get(format!("{name}{suffix}").as_str()));
+            let &(before, chunk) = other.or_else(|| self.chunks.get(name))?;
+            let mut items = parse(chunk);
+            for item in &mut items {
+                if item.line > 0 {
+                    item.line += PRELUDE_LINE + before;
+                }
+            }
+            items[0].kind = ItemKind::Label(name.into());
+            Some(items)
+        }
     }
-    chunks
 }
 
 fn directive<I>(name: &str, args: Vec<Arg>) -> Item<I> {
@@ -160,14 +169,14 @@ pub fn unhide(mnemonic: &mut String) {
 /// The text of a program's lines and of its prelude's.
 pub struct Listing<'a> {
     program: Vec<&'a str>,
-    prelude: Vec<&'a str>,
+    prelude: &'a Prelude,
 }
 
 impl<'a> Listing<'a> {
-    pub fn new(program: &'a str, prelude: &'a str) -> Self {
+    pub fn new(program: &'a str, prelude: &'a Prelude) -> Self {
         Listing {
             program: program.lines().collect(),
-            prelude: prelude.lines().collect(),
+            prelude,
         }
     }
 
@@ -180,7 +189,7 @@ impl<'a> Listing<'a> {
             0 => (0, "prelude: end of .text".to_string()),
             1..PRELUDE_LINE => (line, text(&self.program, line)),
             _ => {
-                let text = text(&self.prelude, line - PRELUDE_LINE);
+                let text = text(&self.prelude.lines, line - PRELUDE_LINE);
                 (0, format!("prelude: {text}"))
             }
         }
@@ -276,7 +285,8 @@ table:
 
     #[test]
     fn a_function_is_found_by_its_global_label() {
-        let mut find = finder(PRELUDE, Vec::new(), parse);
+        let prelude = Prelude::new(PRELUDE);
+        let mut find = prelude.finder(Vec::new(), parse);
         let a = find("a").unwrap();
         assert_eq!(shape(&a), ["a:", "call b", ".La:"]);
         assert_eq!(a[1].line, PRELUDE_LINE + 3);
@@ -286,7 +296,8 @@ table:
 
     #[test]
     fn a_suffix_picks_the_other_version_where_there_is_one() {
-        let mut find = finder(PRELUDE, vec![".soft"], parse);
+        let prelude = Prelude::new(PRELUDE);
+        let mut find = prelude.finder(vec![".soft"], parse);
         assert_eq!(shape(&find("b").unwrap()), ["b:", "call c"]);
         assert_eq!(shape(&find("a").unwrap()), ["a:", "call b", ".La:"]);
     }
@@ -296,7 +307,7 @@ table:
         let program = vec![label("main"), call(&["a", "table"])];
         let linked = link(
             program,
-            finder(PRELUDE, Vec::new(), parse),
+            Prelude::new(PRELUDE).finder(Vec::new(), parse),
             named,
             vec!["END".into()],
         );
@@ -330,7 +341,7 @@ table:
         assert_eq!(linked, program);
         let linked = link(
             vec![call(&["x"])],
-            finder(PRELUDE, Vec::new(), parse),
+            Prelude::new(PRELUDE).finder(Vec::new(), parse),
             named,
             vec!["END".into()],
         );

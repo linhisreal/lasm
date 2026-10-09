@@ -1,20 +1,29 @@
-use lasm_asm::prelude::{ROUNDS, unhide, uses_fenv};
+use std::sync::LazyLock;
+
+use lasm_asm::prelude::{Prelude, ROUNDS, unhide, uses_fenv};
 
 use super::END_OF_TEXT;
 use super::labels::named;
 use crate::a64::parser::{Instruction, Item, ItemKind};
 use crate::common::Isa;
 
-const A64: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
-const A32: &str = concat!(
-    include_str!("../../a32/prelude.s"),
-    include_str!("../../a32/libc.s")
-);
+static A64: LazyLock<Prelude> = LazyLock::new(|| {
+    Prelude::new(concat!(
+        include_str!("../prelude.s"),
+        include_str!("../libc.s")
+    ))
+});
+static A32: LazyLock<Prelude> = LazyLock::new(|| {
+    Prelude::new(concat!(
+        include_str!("../../a32/prelude.s"),
+        include_str!("../../a32/libc.s")
+    ))
+});
 
-pub(crate) fn text(isa: Isa) -> &'static str {
+pub(crate) fn of(isa: Isa) -> &'static Prelude {
     match isa {
-        Isa::A64 => A64,
-        Isa::A32 => A32,
+        Isa::A64 => &A64,
+        Isa::A32 => &A32,
     }
 }
 
@@ -30,7 +39,7 @@ pub(crate) fn link_prelude(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     if super::status::tracks(&items) || items.iter().any(sets) {
         suffixes.push(ROUNDS);
     }
-    let find = lasm_asm::prelude::finder(text(isa), suffixes, |text| parsed(text, isa));
+    let find = of(isa).finder(suffixes, |text| parsed(text, isa));
     lasm_asm::prelude::link(items, find, referenced_symbols, end)
 }
 

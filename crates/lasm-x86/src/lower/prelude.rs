@@ -1,9 +1,16 @@
-use lasm_asm::prelude::{ROUNDS, uses_fenv};
+use std::sync::LazyLock;
+
+use lasm_asm::prelude::{Prelude, ROUNDS, uses_fenv};
 
 use super::END_OF_TEXT;
 use crate::parser::{Arg, Decor, Expr, Instruction, Item, ItemKind, Operand};
 
-pub(crate) const PRELUDE: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
+pub(crate) static PRELUDE: LazyLock<Prelude> = LazyLock::new(|| {
+    Prelude::new(concat!(
+        include_str!("../prelude.s"),
+        include_str!("../libc.s")
+    ))
+});
 
 pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
     let rounds = items.iter().any(|item| {
@@ -15,7 +22,7 @@ pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
             || (referenced_symbols(item, true).iter()).any(|s| uses_fenv(s))
     });
     let suffixes = Vec::from_iter(rounds.then_some(ROUNDS));
-    let find = lasm_asm::prelude::finder(PRELUDE, suffixes, |text| {
+    let find = PRELUDE.finder(suffixes, |text| {
         crate::parser::parse(text).expect("the prelude parses")
     });
     let end = Instruction {

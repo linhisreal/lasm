@@ -12,7 +12,7 @@ use constants::{Rom, constants};
 use forward::forward;
 use live::sweep;
 pub use merge::{duplicate, landings, merge, skip};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Folds constants, forwards copies and drops writes nothing reads, until nothing changes.
 pub fn run(program: &mut Program) {
@@ -82,43 +82,13 @@ fn locals(ops: &[Op], term: &Terminator, slots: &[Slot]) -> usize {
     n
 }
 
-fn values(op: &Op) -> Vec<Value> {
-    match op {
-        Op::Mov { src, .. } => vec![*src],
-        Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => vec![*a, *b],
-        Op::Store { src, .. } => vec![*src],
-        Op::LoadIf { when, .. } => vec![*when],
-        Op::StoreIf { when, src, .. } => vec![*when, *src],
-        Op::Select {
-            a,
-            b,
-            then,
-            otherwise,
-            ..
-        } => vec![*a, *b, *then, *otherwise],
-        Op::Wide { args, .. }
-        | Op::Float { args, .. }
-        | Op::Simd { args, .. }
-        | Op::Tag { args, .. }
-        | Op::Guard { args, .. }
-        | Op::Extended { args, .. }
-        | Op::Vector { args, .. } => args.clone(),
-        Op::Pointer { args, .. } => args.to_vec(),
-        Op::Require { value, .. } => vec![*value],
-        Op::Load { .. }
-        | Op::Probe { .. }
-        | Op::Syscall { .. }
-        | Op::Interpret { .. }
-        | Op::Trap(_)
-        | Op::Clock { .. }
-        | Op::Random { .. }
-        | Op::Source(_) => Vec::new(),
-    }
+fn imms(values: impl IntoIterator<Item = Value>) -> impl Iterator<Item = Addr> {
+    values.into_iter().filter_map(Value::imm)
 }
 
-fn imms(values: &[Value]) -> impl Iterator<Item = Addr> + '_ {
-    values.iter().filter_map(|v| match v {
-        Value::Imm(i) => Some(*i),
-        Value::Reg(_) => None,
-    })
+/// Where each block is in the program.
+fn places(program: &Program) -> HashMap<Addr, usize> {
+    (program.blocks.iter().enumerate())
+        .map(|(i, b)| (b.addr, i))
+        .collect()
 }

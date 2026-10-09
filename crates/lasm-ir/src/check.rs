@@ -1,24 +1,24 @@
 use std::collections::HashSet;
+use std::slice;
 
-use crate::{Program, SlotKind};
+use crate::{Program, Reg, SlotKind, Terminator};
 
 /// Checks that every slot is declared and every temp is written in its block before it is read.
 pub fn check(program: &Program) -> Result<(), String> {
     for block in &program.blocks {
-        let mut written = HashSet::new();
-        let link = match block.term {
-            crate::Terminator::JumpIndirect {
+        let mut written: HashSet<Reg> = HashSet::new();
+        let link = match &block.term {
+            Terminator::JumpIndirect {
                 link: Some((r, _)), ..
-            } => vec![r],
-            _ => Vec::new(),
+            } => slice::from_ref(r),
+            _ => &[],
         };
-        let steps = block
-            .ops
-            .iter()
-            .map(|op| (op.reads(), op.writes()))
-            .chain([(block.term.reads(), link)]);
+        let steps = (block.ops.iter())
+            .map(|op| (op.reads().collect(), op.writes()))
+            .chain([(block.term.reads().collect(), link)]);
         for (reads, writes) in steps {
-            for r in reads.iter().chain(&writes) {
+            let reads: Vec<Reg> = reads;
+            for r in reads.iter().chain(writes) {
                 if program.slots.get(r.0 as usize).is_none() {
                     return Err(format!(
                         "block 0x{:08x} uses slot {}, which the program does not declare",
@@ -44,7 +44,7 @@ pub fn check(program: &Program) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Arch, Block, Op, Program, Reg, Slot, SlotKind, Terminator, Value};
+    use crate::{Arch, Block, Op, Slot, Value};
 
     fn program(ops: Vec<Op>) -> Program {
         let slot = |name: &str, kind| Slot {

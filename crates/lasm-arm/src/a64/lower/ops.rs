@@ -110,7 +110,7 @@ impl<'a> Lowerer<'a> {
         }
         let fusion = self.fusion.take()?;
         let reads = fusion.reads();
-        let clobbered = ops.iter().flat_map(Op::writes).any(|w| reads.contains(&w));
+        let clobbered = ops.iter().flat_map(Op::writes).any(|w| reads.contains(w));
         (!clobbered).then_some(fusion)
     }
 

@@ -176,7 +176,7 @@ impl Emitter {
                 Op::Exit { .. } | Op::Syscall { .. } | Op::Trap(_) => Leaves::Block,
                 _ => Leaves::No,
             };
-            for line in self.settle(&o.reads(), &o.writes(), leaves) {
+            for line in self.settle(&o.reads().collect::<Vec<_>>(), o.writes(), leaves) {
                 let _ = writeln!(out, "\t\t\t\t{line}");
             }
             if let (true, &Op::Source(i)) = (self.marks, o) {
@@ -237,11 +237,7 @@ impl Emitter {
                             self.fused = Some(fused);
                             String::new()
                         }
-                        None if bit.is_some()
-                            && o.writes() == bit.into_iter().collect::<Vec<_>>() =>
-                        {
-                            String::new()
-                        }
+                        None if bit.is_some_and(|bit| o.writes() == [bit]) => String::new(),
                         None => {
                             let guard = self.span_guard(o, &b.ops[i + 1..]);
                             guard + &self.op(o)

@@ -1,3 +1,5 @@
+use std::slice;
+
 use crate::{Addr, FloatOp, SimdOp, TagOp, WideOp};
 
 /// Slot numbers are below this.
@@ -233,51 +235,143 @@ pub struct Block {
     pub term: Terminator,
 }
 
-fn regs(values: &[Value]) -> Vec<Reg> {
-    values
-        .iter()
-        .filter_map(|v| match v {
-            Value::Reg(r) => Some(*r),
-            Value::Imm(_) => None,
+impl Block {
+    /// Where the exits inside this block go.
+    pub fn exits(&self) -> impl Iterator<Item = Addr> + '_ {
+        self.ops.iter().filter_map(|op| match *op {
+            Op::Exit { target, .. } => Some(target),
+            _ => None,
         })
-        .collect()
+    }
+}
+
+impl Value {
+    /// The slot, if this isn't a constant.
+    pub fn reg(self) -> Option<Reg> {
+        match self {
+            Value::Reg(r) => Some(r),
+            Value::Imm(_) => None,
+        }
+    }
+
+    pub(crate) fn imm(self) -> Option<u32> {
+        match self {
+            Value::Reg(_) => None,
+            Value::Imm(v) => Some(v),
+        }
+    }
 }
 
 impl Op {
-    /// The slots this op reads.
-    pub fn reads(&self) -> Vec<Reg> {
+    /// The operands that may be constants, in order: a few of the op's own, or a list.
+    fn operands(&self) -> ([Option<&Value>; 4], &[Value]) {
         match self {
-            Op::Mov { src, .. } => regs(&[*src]),
-            Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => regs(&[*a, *b]),
-            Op::Load { base, .. } | Op::Probe { base, .. } => vec![*base],
-            Op::LoadIf { when, base, .. } => [regs(&[*when]), vec![*base]].concat(),
-            Op::StoreIf {
-                when, src, base, ..
-            } => [regs(&[*when, *src]), vec![*base]].concat(),
-            Op::Store { src, base, .. } => [regs(&[*src]), vec![*base]].concat(),
-            Op::Syscall { reads, .. } | Op::Interpret { reads, .. } => reads.clone(),
+            Op::Mov { src, .. } | Op::Store { src, .. } => ([Some(src), None, None, None], &[]),
+            Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => {
+                ([Some(a), Some(b), None, None], &[])
+            }
+            Op::LoadIf { when, .. } => ([Some(when), None, None, None], &[]),
+            Op::StoreIf { when, src, .. } => ([Some(when), Some(src), None, None], &[]),
             Op::Select {
                 a,
                 b,
                 then,
                 otherwise,
                 ..
-            } => regs(&[*a, *b, *then, *otherwise]),
+            } => ([a, b, then, otherwise].map(Some), &[]),
             Op::Wide { args, .. }
             | Op::Float { args, .. }
             | Op::Simd { args, .. }
             | Op::Tag { args, .. }
             | Op::Guard { args, .. }
             | Op::Extended { args, .. }
-            | Op::Vector { args, .. } => regs(args),
-            Op::Pointer { args, .. } => regs(args),
-            Op::Require { value, .. } => regs(&[*value]),
-            Op::Trap(_) | Op::Clock { .. } | Op::Random { .. } | Op::Source(_) => Vec::new(),
+            | Op::Vector { args, .. } => ([None; 4], args),
+            Op::Pointer { args, .. } => ([None; 4], args),
+            Op::Require { value, .. } => ([Some(value), None, None, None], &[]),
+            Op::Load { .. }
+            | Op::Probe { .. }
+            | Op::Syscall { .. }
+            | Op::Interpret { .. }
+            | Op::Trap(_)
+            | Op::Clock { .. }
+            | Op::Random { .. }
+            | Op::Source(_) => ([None; 4], &[]),
         }
     }
 
+    /// The same operands to change.
+    pub(crate) fn values_mut(&mut self) -> impl Iterator<Item = &mut Value> {
+        let (own, list): ([Option<&mut Value>; 4], &mut [Value]) = match self {
+            Op::Mov { src, .. } | Op::Store { src, .. } => ([Some(src), None, None, None], &mut []),
+            Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => {
+                ([Some(a), Some(b), None, None], &mut [])
+            }
+            Op::LoadIf { when, .. } => ([Some(when), None, None, None], &mut []),
+            Op::StoreIf { when, src, .. } => ([Some(when), Some(src), None, None], &mut []),
+            Op::Select {
+                a,
+                b,
+                then,
+                otherwise,
+                ..
+            } => ([a, b, then, otherwise].map(Some), &mut []),
+            Op::Wide { args, .. }
+            | Op::Float { args, .. }
+            | Op::Simd { args, .. }
+            | Op::Tag { args, .. }
+            | Op::Guard { args, .. }
+            | Op::Extended { args, .. }
+            | Op::Vector { args, .. } => (Default::default(), args),
+            Op::Pointer { args, .. } => (Default::default(), args),
+            Op::Require { value, .. } => ([Some(value), None, None, None], &mut []),
+            Op::Load { .. }
+            | Op::Probe { .. }
+            | Op::Syscall { .. }
+            | Op::Interpret { .. }
+            | Op::Trap(_)
+            | Op::Clock { .. }
+            | Op::Random { .. }
+            | Op::Source(_) => (Default::default(), &mut []),
+        };
+        own.into_iter().flatten().chain(list)
+    }
+
+    /// The operands that may be constants, in order.
+    pub(crate) fn values(&self) -> impl Iterator<Item = Value> + '_ {
+        let (own, list) = self.operands();
+        own.into_iter().flatten().chain(list).copied()
+    }
+
+    /// The slot an access takes its address from.
+    pub(crate) fn base_mut(&mut self) -> Option<&mut Reg> {
+        match self {
+            Op::Load { base, .. }
+            | Op::Probe { base, .. }
+            | Op::LoadIf { base, .. }
+            | Op::Store { base, .. }
+            | Op::StoreIf { base, .. } => Some(base),
+            _ => None,
+        }
+    }
+
+    /// The slots this op reads.
+    pub fn reads(&self) -> impl Iterator<Item = Reg> + '_ {
+        let (base, own): (Option<Reg>, &[Reg]) = match self {
+            Op::Load { base, .. }
+            | Op::Probe { base, .. }
+            | Op::LoadIf { base, .. }
+            | Op::Store { base, .. }
+            | Op::StoreIf { base, .. } => (Some(*base), &[]),
+            Op::Syscall { reads, .. } | Op::Interpret { reads, .. } => (None, reads),
+            _ => (None, &[]),
+        };
+        (self.values().filter_map(Value::reg))
+            .chain(base)
+            .chain(own.iter().copied())
+    }
+
     /// The slots this op writes.
-    pub fn writes(&self) -> Vec<Reg> {
+    pub fn writes(&self) -> &[Reg] {
         match self {
             Op::Mov { dst, .. }
             | Op::Bin { dst, .. }
@@ -285,9 +379,10 @@ impl Op {
             | Op::LoadIf { dst, .. }
             | Op::Probe { dst, .. }
             | Op::Set { dst, .. }
-            | Op::Select { dst, .. } => vec![*dst],
-            Op::Syscall { writes, .. } | Op::Interpret { writes, .. } => writes.clone(),
-            Op::Wide { dst, .. }
+            | Op::Select { dst, .. } => slice::from_ref(dst),
+            Op::Syscall { writes: dst, .. }
+            | Op::Interpret { writes: dst, .. }
+            | Op::Wide { dst, .. }
             | Op::Float { dst, .. }
             | Op::Simd { dst, .. }
             | Op::Tag { dst, .. }
@@ -295,25 +390,70 @@ impl Op {
             | Op::Extended { dst, .. }
             | Op::Vector { dst, .. }
             | Op::Clock { dst }
-            | Op::Random { dst } => dst.clone(),
+            | Op::Random { dst } => dst,
             Op::Store { .. }
             | Op::StoreIf { .. }
             | Op::Pointer { .. }
             | Op::Require { .. }
             | Op::Trap(_)
             | Op::Exit { .. }
-            | Op::Source(_) => Vec::new(),
+            | Op::Source(_) => &[],
+        }
+    }
+
+    pub(crate) fn writes_mut(&mut self) -> &mut [Reg] {
+        match self {
+            Op::Mov { dst, .. }
+            | Op::Bin { dst, .. }
+            | Op::Load { dst, .. }
+            | Op::LoadIf { dst, .. }
+            | Op::Probe { dst, .. }
+            | Op::Set { dst, .. }
+            | Op::Select { dst, .. } => slice::from_mut(dst),
+            Op::Syscall { writes: dst, .. }
+            | Op::Interpret { writes: dst, .. }
+            | Op::Wide { dst, .. }
+            | Op::Float { dst, .. }
+            | Op::Simd { dst, .. }
+            | Op::Tag { dst, .. }
+            | Op::Guard { dst, .. }
+            | Op::Extended { dst, .. }
+            | Op::Vector { dst, .. }
+            | Op::Clock { dst }
+            | Op::Random { dst } => dst,
+            Op::Store { .. }
+            | Op::StoreIf { .. }
+            | Op::Pointer { .. }
+            | Op::Require { .. }
+            | Op::Trap(_)
+            | Op::Exit { .. }
+            | Op::Source(_) => &mut [],
         }
     }
 }
 
 impl Terminator {
     /// The slots this terminator reads; a link register it writes comes after.
-    pub fn reads(&self) -> Vec<Reg> {
-        match self {
-            Terminator::Branch { a, b, .. } => regs(&[*a, *b]),
-            Terminator::JumpIndirect { base, .. } => vec![*base],
-            Terminator::Jump(_) | Terminator::Next(_) | Terminator::EndOfText => Vec::new(),
-        }
+    pub fn reads(&self) -> impl Iterator<Item = Reg> + use<> {
+        let read = match *self {
+            Terminator::Branch { a, b, .. } => [a.reg(), b.reg()],
+            Terminator::JumpIndirect { base, .. } => [Some(base), None],
+            Terminator::Jump(_) | Terminator::Next(_) | Terminator::EndOfText => [None; 2],
+        };
+        read.into_iter().flatten()
+    }
+
+    /// The blocks named as the next one: a branch's target, then where it falls through to.
+    pub fn targets(&self) -> impl Iterator<Item = Addr> + use<> {
+        let next = match *self {
+            Terminator::Jump(to) | Terminator::Next(to) => [Some(to), None],
+            Terminator::Branch {
+                target,
+                fallthrough,
+                ..
+            } => [Some(target), Some(fallthrough)],
+            Terminator::JumpIndirect { .. } | Terminator::EndOfText => [None; 2],
+        };
+        next.into_iter().flatten()
     }
 }

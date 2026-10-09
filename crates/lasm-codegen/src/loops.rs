@@ -12,25 +12,8 @@ pub(crate) const LOOP_BUDGET: u32 = 64;
 const REGION_BLOCKS: usize = 16;
 const REGION_OPS: usize = 600;
 
-pub(crate) fn targets(b: &Block) -> Vec<Addr> {
-    let mut targets: Vec<Addr> = b
-        .ops
-        .iter()
-        .filter_map(|op| match *op {
-            Op::Exit { target, .. } => Some(target),
-            _ => None,
-        })
-        .collect();
-    match b.term {
-        Terminator::Jump(t) | Terminator::Next(t) => targets.push(t),
-        Terminator::Branch {
-            target,
-            fallthrough,
-            ..
-        } => targets.extend([target, fallthrough]),
-        _ => {}
-    }
-    targets
+pub(crate) fn targets(b: &Block) -> impl Iterator<Item = Addr> + '_ {
+    b.exits().chain(b.term.targets())
 }
 
 /// The blocks that branch back to each other, as indices in order, the first being the head.
@@ -38,7 +21,7 @@ pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
     let blocks = &program.blocks;
     let index: HashMap<Addr, usize> = blocks.iter().zip(0..).map(|(b, i)| (b.addr, i)).collect();
     let edges: Vec<Vec<usize>> = (blocks.iter())
-        .map(|b| (targets(b).iter().filter_map(|t| index.get(t).copied())).collect())
+        .map(|b| targets(b).filter_map(|t| index.get(&t).copied()).collect())
         .collect();
     let mut regions = cycles(&edges);
     regions.retain(|members| {
@@ -121,7 +104,7 @@ impl Loops {
         let mut landings = lasm_ir::opt::landings(program);
         for (i, b) in program.blocks.iter().enumerate() {
             let outside = |t: &Addr| member.contains_key(t) && member.get(t) != of.get(&i);
-            landings.extend(targets(b).into_iter().filter(outside));
+            landings.extend(targets(b).filter(outside));
         }
         let mut functions = Vec::new();
         let mut entered = HashSet::new();
@@ -216,32 +199,11 @@ pub(crate) fn counted(out: &str, tabs: usize) -> (String, &'static str) {
 }
 
 pub(crate) fn loops(b: &Block) -> bool {
-    let to_self = |t: Addr| t == b.addr;
-    b.ops
-        .iter()
-        .any(|op| matches!(*op, Op::Exit { target, .. } if to_self(target)))
-        || match b.term {
-            Terminator::Jump(t) | Terminator::Next(t) => to_self(t),
-            Terminator::Branch {
-                target,
-                fallthrough,
-                ..
-            } => to_self(target) || to_self(fallthrough),
-            _ => false,
-        }
+    targets(b).any(|t| t == b.addr)
 }
 
 fn stays(b: &Block, inside: &[Addr]) -> usize {
-    let leaves = match b.term {
-        Terminator::Jump(t) | Terminator::Next(t) => !inside.contains(&t),
-        Terminator::Branch {
-            target,
-            fallthrough,
-            ..
-        } => !inside.contains(&target) && !inside.contains(&fallthrough),
-        _ => true,
-    };
-    if !leaves {
+    if b.term.targets().any(|t| inside.contains(&t)) {
         return b.ops.len();
     }
     b.ops
@@ -337,14 +299,11 @@ impl Emitter {
         let written = |pair: &[Reg]| members.iter().any(|b| writes_any(b, pair));
         pairs.retain(|pair| {
             members.iter().zip(&turns).all(|(b, &turn)| {
-                let term = b.term.reads();
+                let term: Vec<Reg> = b.term.reads().collect();
                 !(written(pair) && pair.iter().any(|r| term.contains(r)))
                     && b.ops[..turn].iter().all(|o| {
-                        let touches = o
-                            .reads()
-                            .iter()
-                            .chain(&o.writes())
-                            .any(|r| pair.contains(r));
+                        let touches = (o.reads().chain(o.writes().iter().copied()))
+                            .any(|r| pair.contains(&r));
                         !touches || self.uses_whole(o, pair)
                     })
             })

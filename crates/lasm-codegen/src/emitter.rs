@@ -53,18 +53,14 @@ impl Emitter {
             ([0usize; MAX_SLOTS], [false; MAX_SLOTS], [false; MAX_SLOTS]);
         read[program.exit.0 as usize] = true;
         for b in &program.blocks {
-            let mut touch = |regs: Vec<Reg>| regs.iter().for_each(|r| count[r.0 as usize] += 1);
-            for o in &b.ops {
-                touch(o.reads());
-                touch(o.writes());
-                o.reads().iter().for_each(|r| read[r.0 as usize] = true);
-                o.writes().iter().for_each(|r| written[r.0 as usize] = true);
+            for r in b.ops.iter().flat_map(Op::reads).chain(b.term.reads()) {
+                count[r.0 as usize] += 1;
+                read[r.0 as usize] = true;
             }
-            touch(b.term.reads());
-            b.term
-                .reads()
-                .iter()
-                .for_each(|r| read[r.0 as usize] = true);
+            for r in b.ops.iter().flat_map(Op::writes) {
+                count[r.0 as usize] += 1;
+                written[r.0 as usize] = true;
+            }
             if let Terminator::JumpIndirect {
                 link: Some((dst, _)),
                 ..

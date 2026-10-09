@@ -266,7 +266,7 @@ impl Lowerer<'_> {
         // Temps this instruction released may still be in use in the middle of it.
         let past = (ops
             .iter()
-            .flat_map(|op| op.reads().into_iter().chain(op.writes())))
+            .flat_map(|op| op.reads().chain(op.writes().iter().copied())))
         .filter(|r| {
             (FIRST_TEMP..LAST_TEMP).contains(&r.0)
                 || (sve::MORE_TEMPS..sve::LONG_SLOTS).contains(&r.0)

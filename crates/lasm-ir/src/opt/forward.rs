@@ -138,7 +138,7 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
         ) {
             loaded.clear();
         }
-        for w in op.writes() {
+        for &w in op.writes() {
             bits.remove(&w);
             masked.remove(&w);
             masked.retain(|_, (a, _)| *a != w);
@@ -235,57 +235,11 @@ fn slot(r: Reg, known: &HashMap<Reg, Value>) -> Reg {
 }
 
 fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
-    let v = |x: &mut Value| *x = value(*x, known);
-    match op {
-        Op::Mov { src, .. } => v(src),
-        Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => {
-            v(a);
-            v(b);
-        }
-        Op::Select {
-            a,
-            b,
-            then,
-            otherwise,
-            ..
-        } => {
-            for x in [a, b, then, otherwise] {
-                v(x);
-            }
-        }
-        Op::Load { base, .. } | Op::Probe { base, .. } => *base = slot(*base, known),
-        Op::LoadIf { when, base, .. } => {
-            v(when);
-            *base = slot(*base, known);
-        }
-        Op::StoreIf {
-            when, src, base, ..
-        } => {
-            v(when);
-            v(src);
-            *base = slot(*base, known);
-        }
-        Op::Store { src, base, .. } => {
-            v(src);
-            *base = slot(*base, known);
-        }
-        Op::Wide { args, .. }
-        | Op::Float { args, .. }
-        | Op::Simd { args, .. }
-        | Op::Tag { args, .. }
-        | Op::Guard { args, .. }
-        | Op::Extended { args, .. }
-        | Op::Vector { args, .. } => {
-            args.iter_mut().for_each(v);
-        }
-        Op::Pointer { args, .. } => args.iter_mut().for_each(v),
-        Op::Require { value, .. } => v(value),
-        Op::Syscall { .. }
-        | Op::Interpret { .. }
-        | Op::Trap(_)
-        | Op::Clock { .. }
-        | Op::Random { .. }
-        | Op::Source(_) => {}
+    for v in op.values_mut() {
+        *v = value(*v, known);
+    }
+    if let Some(base) = op.base_mut() {
+        *base = slot(*base, known);
     }
 }
 

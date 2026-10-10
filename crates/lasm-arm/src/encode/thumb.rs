@@ -1,9 +1,9 @@
-use super::a32::{extend, halves, list, registers, status};
+use super::a32::{bit_range, extend, half_of, halves, list, numbers, registers, shift, status};
 use super::vfp;
 use super::{At, barrier, cond, neon, r, signed, unsigned};
 use crate::a32::decode::{Decoded, decode, is_barrier, is_crypto, plain};
 use crate::a32::dsp::{self, Kind};
-use crate::a64::parser::{Gpr, Instruction, Modifier, Offset, Operand, PC, Reloc, SP, Shift};
+use crate::a64::parser::{Gpr, Instruction, Modifier, Offset, Operand, PC, SP, Shift};
 use crate::common::cond::Cond;
 use Operand::{Imm, Mem, Reg, Regs, Sym, Writeback};
 
@@ -342,13 +342,7 @@ fn wide_multiple(d: &Decoded, ops: &[Operand]) -> Option<u32> {
 }
 
 fn multiply(d: &Decoded, ops: &[Operand]) -> Option<u32> {
-    let regs: Option<Vec<u32>> = (ops.iter())
-        .map(|o| match o {
-            Reg(g) => Some(r(g)),
-            _ => None,
-        })
-        .collect();
-    let [a, b, c, e] = match (d.base, regs?.as_slice()) {
+    let [a, b, c, e] = match (d.base, numbers(ops)?.as_slice()) {
         ("mul", &[a, b]) => [a, b, a, 15],
         ("sdiv" | "udiv", &[a, b]) => [a, a, b, 15],
         (_, &[a, b, c]) => [a, b, c, 15],
@@ -453,40 +447,12 @@ fn wide(d: &Decoded, i: &Instruction, at: &At) -> Option<u32> {
         "bl" if !at.switches => 0xF000_D000 | far(away(ops.first()?)?)?,
         "bl" | "blx" => 0xF000_C000 | far(at.address(ops.first()?)? - aligned_pc(at))?,
         "lsl" | "lsr" | "asr" | "ror" | "rrx" => {
-            let (rd, rm, by) = match ops {
-                [Reg(d), Reg(m)] if i.mnemonic.starts_with("rrx") => (d, m, None),
-                [Reg(d), by] => (d, d, Some(by)),
-                [Reg(d), Reg(m), by] => (d, m, Some(by)),
-                _ => return None,
-            };
-            let kind = match d.base {
-                "lsl" => Shift::Lsl,
-                "lsr" => Shift::Lsr,
-                "asr" => Shift::Asr,
-                _ => Shift::Ror,
-            };
-            let by = match by {
-                None => Modifier::Rrx,
-                Some(Imm(n)) => Modifier::Shift(kind, *n as u8),
-                Some(Reg(s)) => Modifier::ShiftReg(kind, *s),
-                Some(_) => return None,
-            };
+            let (rd, rm, by) = shift(d, i, ops)?;
             data(2, d.s, r(rd), 15, &[Reg(*rm), Operand::Modifier(by)])?
         }
         "movw" | "movt" => {
             let [Reg(rd), value] = ops else { return None };
-            let v = match value {
-                Imm(v) => *v as u32,
-                Operand::Reloc(which, name, offset) => {
-                    let v = (at.symbol)(name)?.wrapping_add(*offset as u32);
-                    if *which == Reloc::Upper16 {
-                        v >> 16
-                    } else {
-                        v & 0xFFFF
-                    }
-                }
-                _ => return None,
-            };
+            let v = half_of(value, at)?;
             let base = if d.base == "movw" {
                 0xF240_0000
             } else {
@@ -539,11 +505,7 @@ fn wide(d: &Decoded, i: &Instruction, at: &At) -> Option<u32> {
             base | r(m) << 16 | r(rd) << 8 | r(m)
         }
         "ubfx" | "sbfx" | "bfi" | "bfc" => {
-            let (rd, rn, lsb, width) = match ops {
-                [Reg(d), Imm(lsb), Imm(width)] => (d, 15, *lsb as u32, *width as u32),
-                [Reg(d), Reg(n), Imm(lsb), Imm(width)] => (d, r(n), *lsb as u32, *width as u32),
-                _ => return None,
-            };
+            let (rd, rn, lsb, width) = bit_range(ops)?;
             let (base, top) = match d.base {
                 "ubfx" => (0xF3C0_0000, width - 1),
                 "sbfx" => (0xF340_0000, width - 1),

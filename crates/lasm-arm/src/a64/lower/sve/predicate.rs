@@ -4,7 +4,7 @@ use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Reg, Value};
 
 use super::super::NZCV;
 use super::super::float::SIGNALING;
-use super::super::neon::{Source, inverse};
+use super::super::neon::Source;
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::{FFR, Governor, PREDICATES, Result, SHORT};
 use crate::a64::parser::{Form, Operand, Preg, Use};
@@ -138,7 +138,7 @@ impl Lowerer<'_> {
                 let (a, b) = (self.read(a), self.read(b));
                 let mut test = self.equal(&a, &b);
                 if mnemonic == "ctermne" {
-                    test.0 = inverse(test.0);
+                    test.0 = test.0.inverse();
                 }
                 let ends = self.set(test.0, test.1, test.2);
                 let (z, c) = (Value::Reg(Reg(NZCV + 1)), Value::Reg(Reg(NZCV + 2)));
@@ -428,7 +428,7 @@ impl Lowerer<'_> {
                 "eq" => s.equal(&x, &y),
                 "ne" => {
                     let (c, p, q) = s.equal(&x, &y);
-                    (inverse(c), p, q)
+                    (c.inverse(), p, q)
                 }
                 "gt" | "hi" => s.less(&y, &x, signed),
                 "lt" | "lo" => s.less(&x, &y, signed),
@@ -438,7 +438,7 @@ impl Lowerer<'_> {
                     } else {
                         s.less(&y, &x, signed)
                     };
-                    (inverse(c), p, q)
+                    (c.inverse(), p, q)
                 }
             }
         }))

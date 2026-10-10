@@ -109,25 +109,10 @@ pub struct Test {
     pub b: Value,
 }
 
-fn negate(cond: Cond) -> Cond {
-    match cond {
-        Cond::Eq => Cond::Ne,
-        Cond::Ne => Cond::Eq,
-        Cond::Lt => Cond::Ge,
-        Cond::Ge => Cond::Lt,
-        Cond::Gt => Cond::Le,
-        Cond::Le => Cond::Gt,
-        Cond::Ltu => Cond::Geu,
-        Cond::Geu => Cond::Ltu,
-        Cond::Gtu => Cond::Leu,
-        Cond::Leu => Cond::Gtu,
-    }
-}
-
 impl Test {
     fn not(self) -> Test {
         Test {
-            cond: negate(self.cond),
+            cond: self.cond.inverse(),
             ..self
         }
     }

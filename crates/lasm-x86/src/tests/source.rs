@@ -146,7 +146,7 @@ fn a_huge_block_builds_in_linear_time() {
         let src = format!("main:\n{}ret\n", body.repeat(n));
         let start = std::time::Instant::now();
         let mut program = compile(&src).unwrap();
-        crate::optimize(&mut program);
+        lasm_ir::opt::run(&mut program);
         start.elapsed().as_secs_f64()
     };
     let (small, large) = (time(500), time(4000));

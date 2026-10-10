@@ -43,32 +43,20 @@ pub fn write_csr(e: &mut Emit, number: u32, new: Value) {
 impl Emit {
     // fflags in RISC-V order (NV DZ OF UF NX) from the x86 order the runtime raises them in.
     fn riscv_flags(&mut self, x86: Value) -> Value {
-        let mut out = Value::Imm(0);
-        for (bit, shift) in [(1u32, 4i32), (4, 1), (8, -1), (16, -3), (32, -5)] {
-            let b = self.bin(BinOp::And, x86, Value::Imm(bit));
-            let moved = if shift > 0 {
-                self.bin(BinOp::Sll, b, Value::Imm(shift as u32))
-            } else {
-                self.bin(BinOp::Srl, b, Value::Imm((-shift) as u32))
-            };
-            out = if out == Value::Imm(0) {
-                moved
-            } else {
-                self.bin(BinOp::Or, out, moved)
-            };
-        }
-        out
+        self.moved_bits(x86, [(1, 4), (4, 1), (8, -1), (16, -3), (32, -5)])
     }
 
     fn x86_flags(&mut self, riscv: Value) -> Value {
+        self.moved_bits(riscv, [(16, -4), (8, -1), (4, 1), (2, 3), (1, 5)])
+    }
+
+    /// Each of these bits of `from`, moved left by so many.
+    fn moved_bits(&mut self, from: Value, moves: [(u32, i32); 5]) -> Value {
         let mut out = Value::Imm(0);
-        for (bit, shift) in [(16u32, -4i32), (8, -1), (4, 1), (2, 3), (1, 5)] {
-            let b = self.bin(BinOp::And, riscv, Value::Imm(bit));
-            let moved = if shift > 0 {
-                self.bin(BinOp::Sll, b, Value::Imm(shift as u32))
-            } else {
-                self.bin(BinOp::Srl, b, Value::Imm((-shift) as u32))
-            };
+        for (bit, by) in moves {
+            let b = self.bin(BinOp::And, from, Value::Imm(bit));
+            let op = if by > 0 { BinOp::Sll } else { BinOp::Srl };
+            let moved = self.bin(op, b, Value::Imm(by.unsigned_abs()));
             out = if out == Value::Imm(0) {
                 moved
             } else {

@@ -4,7 +4,7 @@ use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, SimdOp, Value
 
 use super::FPCR;
 use super::float::{DAZ, DE, SIGN, fields, float_words};
-use super::neon::{Shape, Source, inverse, mask, whole};
+use super::neon::{Shape, Source, mask, whole};
 use super::ops::{Lowerer, Words, ZERO};
 use super::status::FLUSH_HALF;
 use crate::a64::parser::{Operand, Shift};
@@ -202,9 +202,9 @@ impl Lowerer<'_> {
             let changed = self.settled(1, |s| {
                 let back = s.shift_var(kind, &left, amount);
                 let same = s.equal(&back, x);
-                let near = s.set(inverse(same.0), same.1, same.2);
+                let near = s.set(same.0.inverse(), same.1, same.2);
                 let none = s.is_zero(x);
-                let far = s.set(inverse(none.0), none.1, none.2);
+                let far = s.set(none.0.inverse(), none.1, none.2);
                 let left = s.select((IrCond::Geu, amount, Value::Imm(bits)), far, near);
                 vec![s.select((IrCond::Lt, amount, ZERO), ZERO, left)]
             });

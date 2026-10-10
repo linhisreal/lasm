@@ -98,12 +98,7 @@ const SOURCE: Dialect = Dialect {
 };
 
 pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
-    let source = expand(src, &SOURCE)?;
-    let mut tokens = lex(&source.text, &SOURCE).map_err(|d| source.locate(d))?;
-    for token in &mut tokens {
-        token.line = source.line(token.line);
-    }
-    parse_tokens(&tokens)
+    parse_tokens(&expand(src, &SOURCE)?.tokens(&SOURCE)?)
 }
 
 pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {

@@ -392,7 +392,7 @@ fn instructions_are_described() {
 fn optimize_folds_upper_and_lower_halves() {
     let mut p =
         compile("main:\nlui a0, 0x12345\naddi a0, a0, 0x678\naddi a1, a0, 1\necall\nret").unwrap();
-    crate::optimize(&mut p);
+    lasm_ir::opt::run(&mut p);
     let ops: Vec<&Op> = p.blocks[0]
         .ops
         .iter()

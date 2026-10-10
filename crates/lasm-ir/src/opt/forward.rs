@@ -372,30 +372,20 @@ fn fold(op: &mut Op) {
     }
 }
 
-fn eval(op: BinOp, a: u32, b: u32) -> Option<u32> {
-    Some(match op {
-        BinOp::Add => a.wrapping_add(b),
-        BinOp::Sub => a.wrapping_sub(b),
-        BinOp::And => a & b,
-        BinOp::Or => a | b,
-        BinOp::Xor => a ^ b,
-        BinOp::Sll => a << (b % 32),
-        BinOp::Srl => a >> (b % 32),
-        BinOp::Sra => ((a as i32) >> (b % 32)) as u32,
-        BinOp::Slt => ((a as i32) < (b as i32)) as u32,
-        BinOp::Sltu => (a < b) as u32,
-        BinOp::Mul => a.wrapping_mul(b),
-        BinOp::Clz => a.leading_zeros(),
-        BinOp::Ctz => a.trailing_zeros(),
-        BinOp::Bswap => a.swap_bytes(),
-        _ => return None,
-    })
-}
-
 fn simplify(op: BinOp, a: Value, b: Value) -> Option<Value> {
     use Value::Imm;
     if let (Imm(x), Imm(y)) = (a, b) {
-        return eval(op, x, y).map(Imm);
+        let folds = !matches!(
+            op,
+            BinOp::Mulh
+                | BinOp::Mulhsu
+                | BinOp::Mulhu
+                | BinOp::Div
+                | BinOp::Divu
+                | BinOp::Rem
+                | BinOp::Remu
+        );
+        return folds.then(|| Imm(op.apply(x, y)));
     }
     let same = a == b;
     Some(match (op, a, b) {
@@ -416,19 +406,7 @@ fn simplify(op: BinOp, a: Value, b: Value) -> Option<Value> {
 
 fn test(cond: Cond, a: Value, b: Value) -> Option<bool> {
     if let (Value::Imm(x), Value::Imm(y)) = (a, b) {
-        let (sx, sy) = (x as i32, y as i32);
-        return Some(match cond {
-            Cond::Eq => x == y,
-            Cond::Ne => x != y,
-            Cond::Lt => sx < sy,
-            Cond::Ge => sx >= sy,
-            Cond::Gt => sx > sy,
-            Cond::Le => sx <= sy,
-            Cond::Ltu => x < y,
-            Cond::Geu => x >= y,
-            Cond::Gtu => x > y,
-            Cond::Leu => x <= y,
-        });
+        return Some(cond.holds(x, y));
     }
     match (cond, b) {
         (Cond::Ltu, Value::Imm(0)) => Some(false),

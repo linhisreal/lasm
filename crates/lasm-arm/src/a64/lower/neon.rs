@@ -48,21 +48,6 @@ pub(crate) fn whole(v: Vreg) -> Words {
     (0..4).map(|w| Value::Reg(word(v, w))).collect()
 }
 
-pub(crate) fn inverse(c: IrCond) -> IrCond {
-    match c {
-        IrCond::Eq => IrCond::Ne,
-        IrCond::Ne => IrCond::Eq,
-        IrCond::Lt => IrCond::Ge,
-        IrCond::Ge => IrCond::Lt,
-        IrCond::Ltu => IrCond::Geu,
-        IrCond::Geu => IrCond::Ltu,
-        IrCond::Gt => IrCond::Le,
-        IrCond::Le => IrCond::Gt,
-        IrCond::Gtu => IrCond::Leu,
-        IrCond::Leu => IrCond::Gtu,
-    }
-}
-
 const LONG: &[&str] = &[
     "saddl", "uaddl", "ssubl", "usubl", "smull", "umull", "smlal", "umlal", "smlsl", "umlsl",
     "sabdl", "uabdl", "sabal", "uabal",
@@ -544,11 +529,11 @@ impl Lowerer<'_> {
                 }
                 "cmge" | "cmhs" => {
                     let (c, p, q) = s.less(&x, &y, signed);
-                    s.ones((inverse(c), p, q), words)
+                    s.ones((c.inverse(), p, q), words)
                 }
                 "cmle" => {
                     let (c, p, q) = s.less(&y, &x, signed);
-                    s.ones((inverse(c), p, q), words)
+                    s.ones((c.inverse(), p, q), words)
                 }
                 "cmlt" => {
                     let t = s.less(&x, &y, signed);
@@ -557,7 +542,7 @@ impl Lowerer<'_> {
                 "cmtst" => {
                     let both = s.logic(BinOp::And, &x, &y);
                     let (c, p, q) = s.is_zero(&both);
-                    s.ones((inverse(c), p, q), words)
+                    s.ones((c.inverse(), p, q), words)
                 }
                 "sqadd" | "uqadd" | "sqsub" | "uqsub" => {
                     s.bounded_add(mnemonic.ends_with("add"), signed, &x, &y, bits)

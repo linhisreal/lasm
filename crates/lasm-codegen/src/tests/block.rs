@@ -313,7 +313,7 @@ fn one_line_instructions_are_commented_at_the_end() {
 fn a_compare_folded_into_a_branch_is_commented_on_its_test() {
     let src = "main:\n    movl $3, %ecx\n.Lloop:\n    subl $1, %ecx\n    cmpl $0, %ecx\n    jne .Lloop\n    ret\n";
     let mut program = lasm_x86::compile(src).unwrap();
-    lasm_x86::optimize(&mut program);
+    lasm_ir::opt::run(&mut program);
     let out = emit(&program, "c.s", &COMMENTED);
     assert!(
         out.contains(
@@ -328,7 +328,7 @@ fn a_compare_folded_into_a_branch_is_commented_on_its_test() {
 fn a_folded_compare_comments_its_own_branch_in_a_loop() {
     let src = "main:\n    movl $3, %ecx\n.Lloop:\n    testl %ecx, %ecx\n    jne .Lbody\n    ret\n.Lbody:\n    subl $1, %ecx\n    cmpl $9, %ecx\n    jle .Lloop\n    ret\n";
     let mut program = lasm_x86::compile(src).unwrap();
-    lasm_x86::optimize(&mut program);
+    lasm_ir::opt::run(&mut program);
     let out = emit(&program, "c.s", &COMMENTED);
     let line = |text: &str| out.lines().find(|l| l.contains(text)).unwrap_or_default();
     assert!(

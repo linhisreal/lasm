@@ -282,11 +282,6 @@ pub fn ignored_directives(src: &str) -> usize {
     parser::parse_as(src, Isa::A32).map_or(0, |items| crate::a64::lower::ignored(&items))
 }
 
-/// Cleans a compiled program with the IR passes in `lasm_ir::opt`.
-pub fn optimize(program: &mut lasm_ir::Program) {
-    lasm_ir::opt::run(program);
-}
-
 pub(crate) fn is_call(mnemonic: &str) -> bool {
     decode(mnemonic).is_some_and(|d| matches!(d.base, "bl" | "blx"))
 }

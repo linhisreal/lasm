@@ -16,6 +16,8 @@ use std::collections::HashMap;
 
 use lasm_ir::Diagnostic;
 
+use crate::lex::{Token, lex};
+
 /// How the assembly of one instruction set is written.
 #[derive(Clone, Copy)]
 pub struct Dialect {
@@ -63,6 +65,15 @@ impl Source<'_> {
     pub fn locate(&self, mut problem: Diagnostic) -> Diagnostic {
         problem.line = self.line(problem.line);
         problem
+    }
+
+    /// The tokens, on the lines of the source they came from.
+    pub fn tokens(&self, dialect: &Dialect) -> Result<Vec<Token>, Diagnostic> {
+        let mut tokens = lex(&self.text, dialect).map_err(|d| self.locate(d))?;
+        for token in &mut tokens {
+            token.line = self.line(token.line);
+        }
+        Ok(tokens)
     }
 }
 

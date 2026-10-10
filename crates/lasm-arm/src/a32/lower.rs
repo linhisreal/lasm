@@ -20,21 +20,6 @@ const NOTHING: &[&str] = &[
     "sevl", "csdb", "dbg",
 ];
 
-fn negate(c: IrCond) -> IrCond {
-    match c {
-        IrCond::Eq => IrCond::Ne,
-        IrCond::Ne => IrCond::Eq,
-        IrCond::Lt => IrCond::Ge,
-        IrCond::Ge => IrCond::Lt,
-        IrCond::Ltu => IrCond::Geu,
-        IrCond::Geu => IrCond::Ltu,
-        IrCond::Gt => IrCond::Le,
-        IrCond::Le => IrCond::Gt,
-        IrCond::Gtu => IrCond::Leu,
-        IrCond::Leu => IrCond::Gtu,
-    }
-}
-
 // The rotation an assembler would give `v`: `None` for an 8-bit value, which leaves C alone.
 fn rotated(v: u32) -> Option<bool> {
     if v <= 0xFF {
@@ -87,7 +72,7 @@ impl Lowerer<'_> {
         if skips(&d) || writes_pc(&d, ops) {
             let target = self.next;
             self.push(Op::Exit {
-                cond: negate(cond),
+                cond: cond.inverse(),
                 a,
                 b,
                 target,

@@ -607,3 +607,21 @@ fn every_library_function_links() {
     super::compile(&format!("main:\n{calls}")).unwrap();
     super::compile(&format!("main:\n vmov.f32 s0, s1\n{calls}")).unwrap();
 }
+
+#[test]
+fn ldrd_loads_from_a_label() {
+    for mode in [".arm", ".thumb"] {
+        for load in [
+            "ldrd r0, r1, pair",
+            "ldrd r0, pair",
+            "ldrd r0, r1, pair - 8 + 8",
+        ] {
+            let src = format!(
+                "{mode}\nmain:\n    {load}\n    sub r0, r0, r1\n    bx lr\n    .balign 8\npair: .word 50, 8\n"
+            );
+            assert_eq!(run(&src).unwrap().exit, 42, "{mode} {load}");
+            let native = src.replace("main:\n", "main:\n    mov r2, pc\n");
+            assert_eq!(run(&native).unwrap().exit, 42, "{mode} {load}");
+        }
+    }
+}

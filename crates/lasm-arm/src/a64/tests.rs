@@ -1113,3 +1113,16 @@ fn casp_wants_register_pairs() {
         assert!(problem.message.contains("two pairs"), "{}", problem.message);
     }
 }
+
+#[test]
+fn every_library_function_links() {
+    let src = [include_str!("prelude.s"), include_str!("libc.s")]
+        .into_iter()
+        .flat_map(str::lines)
+        .filter_map(|line| line.strip_suffix(':'))
+        .filter(|name| name.starts_with(|c: char| c == '_' || c.is_alphabetic()))
+        .filter(|name| !name.contains('.'))
+        .map(|name| format!("    b {name}\n"))
+        .collect::<String>();
+    super::compile(&format!("main:\n{src}")).unwrap();
+}

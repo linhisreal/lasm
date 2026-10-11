@@ -1,9 +1,7 @@
-use std::collections::HashMap;
-
 use super::END_OF_TEXT;
 use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
-pub(crate) const PRELUDE: &str = include_str!("../prelude.s");
+pub(crate) const PRELUDE: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
 
 pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Vec<Item> {
     let hard_float = match abi {
@@ -16,13 +14,14 @@ pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Ve
     };
     lasm_asm::prelude::link(
         items,
-        || prelude_chunks(hard_float),
+        lasm_asm::prelude::finder(PRELUDE, (!hard_float).then_some(".ilp32"), parsed),
         referenced_symbols,
         end,
     )
 }
 
-// Libm functions come in the program's ABI: ilp32d if it names a float register or has F or D.
+// Libm functions come in the program's ABI: ilp32d if it names a float register or has F or D,
+// and otherwise as the prelude's `name.ilp32`, which passes floats in integer registers.
 fn uses_float_registers(item: &Item) -> bool {
     match &item.kind {
         ItemKind::Instr(Instruction { operands, .. }) => {
@@ -44,9 +43,8 @@ fn uses_float_registers(item: &Item) -> bool {
     }
 }
 
-// `name.ilp32` replaces `name` for programs that pass floats in integer registers.
-fn prelude_chunks(hard_float: bool) -> HashMap<String, Vec<Item>> {
-    let mut items = crate::parser::parse(PRELUDE).expect("the prelude parses");
+fn parsed(text: &str) -> Vec<Item> {
+    let mut items = crate::parser::parse(text).expect("the prelude parses");
     for item in &mut items {
         if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind
             && let Some(internal) = mnemonic.strip_prefix("__lasm_")
@@ -54,22 +52,7 @@ fn prelude_chunks(hard_float: bool) -> HashMap<String, Vec<Item>> {
             *mnemonic = format!(".{internal}");
         }
     }
-    let mut chunks = lasm_asm::prelude::chunks(items);
-    chunks.sort_by_key(|(name, _)| name.ends_with(".ilp32"));
-    let mut map = HashMap::new();
-    for (name, mut chunk) in chunks {
-        match name.strip_suffix(".ilp32") {
-            Some(_) if hard_float => {}
-            Some(base) => {
-                chunk[0].kind = ItemKind::Label(base.to_string());
-                map.insert(base.to_string(), chunk);
-            }
-            None => {
-                map.insert(name, chunk);
-            }
-        }
-    }
-    map
+    items
 }
 
 fn referenced_symbols(item: &Item) -> Vec<&String> {

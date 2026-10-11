@@ -593,3 +593,17 @@ fn a_program_that_changes_its_code_keeps_the_thumb_bit() {
  .byte (.Lb - .Lt) / 2\n.La: movs r0, #5\n pop {r4, pc}\n.Lb: movs r0, #6\n pop {r4, pc}";
     assert_eq!(program(table), 6);
 }
+
+#[test]
+fn every_library_function_links() {
+    let calls = [include_str!("prelude.s"), include_str!("libc.s")]
+        .into_iter()
+        .flat_map(str::lines)
+        .filter_map(|line| line.strip_suffix(':'))
+        .filter(|name| name.starts_with(|c: char| c == '_' || c.is_alphabetic()))
+        .filter(|name| !name.contains('.'))
+        .map(|name| format!("    b {name}\n"))
+        .collect::<String>();
+    super::compile(&format!("main:\n{calls}")).unwrap();
+    super::compile(&format!("main:\n vmov.f32 s0, s1\n{calls}")).unwrap();
+}

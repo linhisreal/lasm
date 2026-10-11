@@ -12,6 +12,7 @@ crates/lasm-codegen  IR to Luau
 crates/lasm          CLI and end-to-end tests
 runtime/             Luau runtime
 studio/              Studio runner
+tools/prelude/       C source of the built-in library; build.py compiles it into each libc.s
 tests/programs/      end-to-end programs with expected output
 ```
 

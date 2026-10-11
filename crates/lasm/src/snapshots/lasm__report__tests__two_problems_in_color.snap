@@ -4,7 +4,7 @@ expression: "problems(\"fib.s\", \"x86-64\", FIB, &two(), 0, true)"
 ---
 [1;31m✕ fib.s didn't build[0m [2m x86-64 · 2 problems[0m
 
-[1;31merror:[0m undefined symbol `prnt` (lasm links no libc)
+[1;31merror:[0m undefined symbol `prnt` (not in lasm's C library either)
   [2m-->[0m line 3
     2 │ movq $10, %rdi
   [31m▶[0m 3 │ call [31mprnt[0m

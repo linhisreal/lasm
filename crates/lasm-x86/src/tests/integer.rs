@@ -210,7 +210,7 @@ fn unknown_register_errors() {
 
 #[test]
 fn undefined_symbol_errors() {
-    assert!(error("main: call printf").contains("undefined symbol `printf`"));
+    assert!(error("main: call fopen").contains("undefined symbol `fopen`"));
 }
 
 #[test]

@@ -602,6 +602,7 @@ MISSING.arm = {
 	[120] = "clone",
 	[281] = "socket",
 	[322] = "openat",
+	[403] = "clock_gettime",
 	[435] = "clone3",
 }
 
@@ -962,6 +963,7 @@ local CALLS: { [string]: { [number]: string } } = {
 		[12] = "brk",
 		[25] = "mremap",
 		[60] = "exit",
+		[228] = "clock_gettime",
 		[231] = "exit_group",
 		[257] = "openat",
 		[0xFFE] = "arch_prctl",
@@ -973,11 +975,14 @@ local CALLS: { [string]: { [number]: string } } = {
 		[64] = "write",
 		[93] = "exit",
 		[94] = "exit_group",
+		[113] = "clock_gettime",
+		[167] = "prctl",
 		[214] = "brk",
 		[215] = "munmap",
 		[216] = "mremap",
 		[222] = "mmap",
 		[226] = "mprotect",
+		[403] = "clock_gettime",
 	},
 }
 
@@ -994,6 +999,7 @@ CALLS.arm = {
 	[163] = "mremap",
 	[192] = "mmap",
 	[248] = "exit_group",
+	[263] = "clock_gettime",
 	[322] = "openat",
 }
 
@@ -1081,6 +1087,10 @@ local function describe(name: string, args: { number }, mem: buffer): string
 		return `{bytes(a2)} at {hex(a1)} to {bytes(a3)}`
 	elseif name == "arch_prctl" then
 		return ""
+	elseif name == "prctl" then
+		return `option {a1}`
+	elseif name == "clock_gettime" then
+		return `clock {a1} into {hex(a2)}`
 	elseif name == "wait" then
 		return `{thousands(a1)} ms`
 	elseif name == "find" then

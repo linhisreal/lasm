@@ -407,7 +407,14 @@ pub fn lower(
             let pool = image.as_ref().and_then(|image| image.pool(index));
             (layout.addresses[index], bytes, pool)
         };
-        crate::reads::copies(&items[..user], isa, &layout.symbols, &place, &taken)
+        crate::reads::copies(
+            &items[..user],
+            isa,
+            plan.rewrites,
+            &layout.symbols,
+            &place,
+            &taken,
+        )
     };
     if native {
         let starts: HashSet<Addr> = builder.blocks.iter().map(|b| b.addr).collect();

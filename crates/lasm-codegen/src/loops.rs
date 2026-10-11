@@ -245,12 +245,12 @@ impl Emitter {
     }
 
     fn carry(&self, members: &[&Block]) -> Vec<(Vec<Reg>, bool)> {
+        let inside: Vec<Addr> = members.iter().map(|b| b.addr).collect();
+        let turns: Vec<usize> = members.iter().map(|b| stays(b, &inside)).collect();
         let mut pairs: Vec<Vec<Reg>> = Vec::new();
         let mut slots = vec![HashSet::new(); members.len()];
-        for (m, o) in members
-            .iter()
-            .enumerate()
-            .flat_map(|(m, b)| b.ops.iter().map(move |o| (m, o)))
+        for (m, at, o) in (members.iter().enumerate())
+            .flat_map(|(m, b)| b.ops.iter().enumerate().map(move |(at, o)| (m, at, o)))
         {
             let Op::Float {
                 op,
@@ -269,7 +269,7 @@ impl Emitter {
                 }));
             }
             slots[m].extend(dst.first().copied());
-            if bits != 64 || !self.inlines(o) {
+            if at >= turns[m] || bits != 64 || !self.inlines(o) {
                 continue;
             }
             let floats = if op == FloatOp::FromInt {
@@ -290,13 +290,12 @@ impl Emitter {
                 pairs.push(out.to_vec());
             }
         }
-        let inside: Vec<Addr> = members.iter().map(|b| b.addr).collect();
         let written = |pair: &[Reg]| members.iter().any(|b| writes_any(b, pair));
         pairs.retain(|pair| {
-            members.iter().all(|b| {
+            members.iter().zip(&turns).all(|(b, &turn)| {
                 let term = b.term.reads();
                 !(written(pair) && pair.iter().any(|r| term.contains(r)))
-                    && b.ops[..stays(b, &inside)].iter().all(|o| {
+                    && b.ops[..turn].iter().all(|o| {
                         let touches = o
                             .reads()
                             .iter()

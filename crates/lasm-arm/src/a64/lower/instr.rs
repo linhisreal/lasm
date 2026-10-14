@@ -255,8 +255,6 @@ impl Lowerer<'_> {
         self.push(Op::Syscall { reads, writes });
     }
 
-    // Operands.
-
     pub(crate) fn count(&self, ops: &[Operand], counts: &[usize]) -> Result<()> {
         if counts.contains(&ops.len()) {
             return Ok(());
@@ -349,8 +347,6 @@ impl Lowerer<'_> {
             (None, _) => Err(self.error(format!("`{}` is missing an operand", self.mnemonic()))),
         }
     }
-
-    // Moves.
 
     fn mov_instr(&mut self, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
@@ -825,8 +821,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Branches.
-
     fn branch_if(&mut self, c: Cond, ops: &[Operand]) -> Result<Terminator> {
         self.count(ops, &[1])?;
         if c == Cond::Al {
@@ -851,8 +845,6 @@ impl Lowerer<'_> {
             fallthrough: self.pc + 4,
         })
     }
-
-    // Memory.
 
     /// The size of one access, whether it sign-extends, and whether it is a pair.
     fn access_size(&self, mnemonic: &str, rt: Gpr) -> (u8, bool, bool) {

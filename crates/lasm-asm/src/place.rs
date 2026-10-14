@@ -46,6 +46,15 @@ pub fn place<'a, I>(
     items: &'a [Item<I>],
     length: impl Fn(usize, &'a I) -> Length<'a>,
 ) -> Vec<Addr> {
+    settle(&mut parts(d, items, length))
+}
+
+/// What each item adds to the code.
+fn parts<'a, I>(
+    d: &Dialect,
+    items: &'a [Item<I>],
+    length: impl Fn(usize, &'a I) -> Length<'a>,
+) -> Vec<Part<'a>> {
     let mut sections = Sections::new();
     let mut names: Vec<&[u8]> = vec![b".text"];
     let mut name = 0;
@@ -96,9 +105,14 @@ pub fn place<'a, I>(
             }
         });
     }
+    parts
+}
 
-    // Like GNU `as`: every jump starts short and never shrinks, and a pass moves what follows a
-    // change by `stretch`, which an alignment on the way to a later label may take up.
+/// Grows jumps until each reaches its target.
+///
+/// Like GNU `as`: every jump starts short and never shrinks, and a pass moves what follows a
+/// change by `stretch`, which an alignment on the way to a later label may take up.
+fn settle(parts: &mut [Part]) -> Vec<Addr> {
     let mut labels = HashMap::new();
     let mut regions = Vec::with_capacity(parts.len());
     let mut region = 0;

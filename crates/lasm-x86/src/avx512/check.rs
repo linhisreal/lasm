@@ -2,7 +2,7 @@ use lasm_ir::Diagnostic;
 
 use super::names;
 use crate::lower::{Instr, Lowerer, is_vector};
-use crate::parser::{Mem, Operand, is_mask};
+use crate::parser::{Decor, Mem, Operand, is_mask};
 use crate::simd::{Shape, entry};
 use crate::sse::names::{MOVES, arithmetic, fused};
 
@@ -144,6 +144,74 @@ fn repeats(name: &str, bits: u8, ops: &[Operand]) -> bool {
     !whole && (bits >= 32 || bits == 16 && halves)
 }
 
+/// What the checks ask about an instruction.
+struct Form<'a> {
+    name: &'a str,
+    ops: &'a [Operand],
+    /// The width of a source element.
+    bits: u8,
+    decor: Decor,
+    scalar: bool,
+    to_general: bool,
+    to_mask: bool,
+    to_memory: bool,
+    src_size: Option<u8>,
+    /// The bytes a repeated element of memory fills.
+    repeated: Option<usize>,
+    /// The bytes of the widest operand.
+    widest: usize,
+    /// The last operand that isn't an immediate.
+    last: usize,
+}
+
+impl<'a> Form<'a> {
+    fn new(instr: &Instr<'a>, name: &'a str, decor: Decor) -> Self {
+        let ops = instr.operands;
+        let bits = names::source(name);
+        let to_general = name.starts_with("cvt") && (name.ends_with("si") && name.contains('2'));
+        let sizes = ops.iter().filter_map(|op| match op {
+            Operand::Reg(r) if is_vector(op) => Some(r.size as usize),
+            _ => None,
+        });
+        let repeated = (decor.broadcast.filter(|&n| n > 0)).map(|n| n as usize * bits as usize / 8);
+        let named = ops.iter().find_map(|op| match op {
+            Operand::Mem(mem) => repeated.or(mem.size.or(instr.src_size).map(usize::from)),
+            _ => None,
+        });
+        let widest = (sizes.max()).unwrap_or(named.unwrap_or(16));
+        let last = ops.len() - 1;
+        let last = last - matches!(ops[last], Operand::Imm(_)) as usize;
+        Self {
+            name,
+            ops,
+            bits,
+            decor,
+            scalar: to_general || names::scalar(name),
+            to_general,
+            to_mask: matches!(&ops[0], Operand::Reg(r) if is_mask(*r)),
+            to_memory: matches!(&ops[0], Operand::Mem(_)),
+            src_size: instr.src_size,
+            repeated,
+            widest,
+            last,
+        }
+    }
+
+    /// The bits of an element written and read, for instructions that change the size.
+    fn ratio(&self) -> Option<(u8, u8)> {
+        let &Form { name, bits, .. } = self;
+        match names::narrow(name) {
+            Some((from, to, _)) => Some((to, from)),
+            None if name.starts_with("pmovzx") || name.starts_with("pmovsx") => {
+                Some((names::masked(name), bits))
+            }
+            None if name == "cvtne2ps2bf16" => None,
+            None if name.starts_with("cvt") => Some((names::masked(name), bits)),
+            None => None,
+        }
+    }
+}
+
 impl Lowerer<'_> {
     fn sized(&self, ops: &[Operand], i: usize, bytes: usize) -> Result<(), Diagnostic> {
         let fine = match &ops[i] {
@@ -181,12 +249,40 @@ impl Lowerer<'_> {
 
     /// Refuses the sizes and extras that no encoding has.
     pub(super) fn check_form(&self, instr: &Instr, name: &str) -> Result<(), Diagnostic> {
-        let ops = instr.operands;
-        let bits = names::source(name);
-        let to_general = name.starts_with("cvt") && (name.ends_with("si") && name.contains('2'));
-        let (decor, scalar) = (self.evex.decor, to_general || names::scalar(name));
-        let to_mask = matches!(&ops[0], Operand::Reg(r) if is_mask(*r));
-        let to_memory = matches!(&ops[0], Operand::Mem(_));
+        let form = &Form::new(instr, name, self.evex.decor);
+        self.check_extras(form)?;
+        if form.scalar {
+            return self.check_scalar(form);
+        }
+        if name.contains("gather") || name.contains("scatter") {
+            return self.check_gather(instr, name);
+        }
+        if let Some(bytes) = part(name).filter(|_| !name.starts_with("shuf")) {
+            return self.check_part(form, bytes as usize);
+        }
+        if name.starts_with("broadcast") || name.starts_with("pbroadcast") {
+            return self.check_broadcast(form);
+        }
+        if let Some((to, from)) = form.ratio() {
+            return self.check_resize(form, to as usize, from as usize);
+        }
+        self.check_whole(form)
+    }
+
+    /// Masks, rounding and repeated elements where no encoding takes them.
+    fn check_extras(&self, form: &Form) -> Result<(), Diagnostic> {
+        let &Form {
+            name,
+            ops,
+            bits,
+            decor,
+            scalar,
+            to_general,
+            to_mask,
+            to_memory,
+            widest,
+            ..
+        } = form;
         if ONLY_AVX.contains(&name) || (to_mask && name.starts_with("movdq")) {
             return Err(self.error(format!("`v{name}` has no AVX-512 form")));
         }
@@ -208,16 +304,6 @@ impl Lowerer<'_> {
         if decor.zero && (decor.mask.is_none() || to_mask || to_memory) {
             return Err(self.error("`{z}` needs a mask and a vector register to write"));
         }
-        let sizes = ops.iter().filter_map(|op| match op {
-            Operand::Reg(r) if is_vector(op) => Some(r.size as usize),
-            _ => None,
-        });
-        let repeated = (decor.broadcast.filter(|&n| n > 0)).map(|n| n as usize * bits as usize / 8);
-        let named = ops.iter().find_map(|op| match op {
-            Operand::Mem(mem) => repeated.or(mem.size.or(instr.src_size).map(usize::from)),
-            _ => None,
-        });
-        let widest = (sizes.max()).unwrap_or(named.unwrap_or(16));
         let only_zmm = ["rcp28p", "rsqrt28p", "exp2p"];
         if only_zmm.iter().any(|start| name.starts_with(start)) && widest != 64 {
             return Err(self.error(format!("`v{name}` only takes zmm registers")));
@@ -239,133 +325,168 @@ impl Lowerer<'_> {
         if decor.broadcast.is_some() && (scalar || !repeats(name, bits, ops)) {
             return Err(self.error(format!("`v{name}` can't repeat an element of memory")));
         }
-        let last = ops.len() - 1;
-        let last = last - matches!(ops[last], Operand::Imm(_)) as usize;
-        // What a memory operand may be called: the whole source, or the element it repeats.
-        let source = |i: usize, bytes: usize| -> Result<(), Diagnostic> {
-            match &ops[i] {
-                Operand::Mem(mem) if decor.broadcast.is_some() => {
-                    if repeated.is_some_and(|total| total != bytes)
-                        || mem.size.is_some_and(|s| s != bits / 8)
-                    {
-                        let n = bytes / (bits as usize / 8);
-                        return Err(self.error_at(i, format!("this must be `{{1to{n}}}`")));
-                    }
-                    Ok(())
+        Ok(())
+    }
+
+    /// What a memory operand may be called: the whole source, or the element it repeats.
+    fn check_source(&self, form: &Form, i: usize, bytes: usize) -> Result<(), Diagnostic> {
+        let &Form {
+            ops,
+            bits,
+            decor,
+            repeated,
+            ..
+        } = form;
+        match &ops[i] {
+            Operand::Mem(mem) if decor.broadcast.is_some() => {
+                if repeated.is_some_and(|total| total != bytes)
+                    || mem.size.is_some_and(|s| s != bits / 8)
+                {
+                    let n = bytes / (bits as usize / 8);
+                    return Err(self.error_at(i, format!("this must be `{{1to{n}}}`")));
                 }
-                _ => self.sized(ops, i, bytes),
+                Ok(())
             }
+            _ => self.sized(ops, i, bytes),
+        }
+    }
+
+    fn check_scalar(&self, form: &Form) -> Result<(), Diagnostic> {
+        let &Form {
+            name,
+            ops,
+            bits,
+            to_general,
+            to_mask,
+            last,
+            ..
+        } = form;
+        let from_general = name.starts_with("cvt") && name.contains("si2");
+        for (i, op) in ops.iter().enumerate().take(last + 1) {
+            let general = (i == 0 && to_general) || (i == last && from_general);
+            match op {
+                Operand::Reg(r)
+                    if general && r.size != 4 && r.size != 8 || general && is_mask(*r) =>
+                {
+                    return Err(self.error_at(i, "this must be a 32 or 64-bit register"));
+                }
+                Operand::Mem(Mem { size: Some(s), .. }) if general && !matches!(s, 4 | 8) => {
+                    return Err(self.error_at(i, "this operand must be 4 or 8 bytes"));
+                }
+                _ if general || (i == 0 && to_mask) => {}
+                Operand::Reg(_) => self.sized(ops, i, 16)?,
+                _ => self.sized(ops, i, bits as usize / 8)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// Instructions that move a 128 or 256-bit part of a vector.
+    fn check_part(&self, form: &Form, bytes: usize) -> Result<(), Diagnostic> {
+        let &Form {
+            name,
+            ops,
+            to_memory,
+            widest,
+            last,
+            ..
+        } = form;
+        if name.starts_with("extract") {
+            self.sized(ops, 0, bytes)?;
+        } else {
+            self.sized(ops, last, bytes)?;
+        }
+        let fine = if name.starts_with("insert") {
+            self.sized(ops, 1, widest)?;
+            self.sized(ops, 0, widest)?;
+            widest > bytes
+        } else {
+            widest > bytes && (to_memory || !name.contains("broadcast") || is_vector(&ops[0]))
         };
-        if scalar {
-            let from_general = name.starts_with("cvt") && name.contains("si2");
-            for (i, op) in ops.iter().enumerate().take(last + 1) {
-                let general = (i == 0 && to_general) || (i == last && from_general);
-                match op {
-                    Operand::Reg(r)
-                        if general && r.size != 4 && r.size != 8 || general && is_mask(*r) =>
-                    {
-                        return Err(self.error_at(i, "this must be a 32 or 64-bit register"));
-                    }
-                    Operand::Mem(Mem { size: Some(s), .. }) if general && !matches!(s, 4 | 8) => {
-                        return Err(self.error_at(i, "this operand must be 4 or 8 bytes"));
-                    }
-                    _ if general || (i == 0 && to_mask) => {}
-                    Operand::Reg(_) => self.sized(ops, i, 16)?,
-                    _ => self.sized(ops, i, bits as usize / 8)?,
-                }
-            }
-            return Ok(());
+        let pair = name.ends_with("32x2");
+        let register = name.starts_with("broadcast") && !pair && is_vector(&ops[last]);
+        if !fine || register || (name == "broadcastf32x2" && widest == 16) {
+            return Err(self.error(format!("`v{name}` has no form with these operands")));
         }
-        if name.contains("gather") || name.contains("scatter") {
-            return self.check_gather(instr, name);
+        Ok(())
+    }
+
+    fn check_broadcast(&self, form: &Form) -> Result<(), Diagnostic> {
+        let &Form {
+            name,
+            ops,
+            bits,
+            last,
+            ..
+        } = form;
+        if is_vector(&ops[last]) || name.starts_with('b') && matches!(ops[last], Operand::Reg(_)) {
+            self.sized(ops, last, 16)?;
         }
-        if let Some(bytes) = part(name).filter(|_| !name.starts_with("shuf")) {
-            let bytes = bytes as usize;
-            if name.starts_with("extract") {
-                self.sized(ops, 0, bytes)?;
-            } else {
-                self.sized(ops, last, bytes)?;
+        let general = matches!(ops[last], Operand::Reg(r) if r.size < 16 && !is_mask(r));
+        let bytes = if bits == 64 { 8 } else { 4 };
+        let element = bits as usize / 8;
+        match ops[last] {
+            Operand::Mem(Mem { size: Some(s), .. }) if s as usize != element => {
+                return Err(self.error_at(last, format!("this operand must be {element} bytes")));
             }
-            let fine = if name.starts_with("insert") {
-                self.sized(ops, 1, widest)?;
-                self.sized(ops, 0, widest)?;
-                widest > bytes
-            } else {
-                widest > bytes && (to_memory || !name.contains("broadcast") || is_vector(&ops[0]))
+            Operand::Reg(r) if is_mask(r) && !name.starts_with("pbroadcastm") => {
+                return Err(self.error_at(last, "this can't be a mask register"));
+            }
+            _ => {}
+        }
+        if general && !matches!(ops[last], Operand::Reg(r) if r.size == bytes) {
+            return Err(self.error_at(last, format!("this must be a {}-bit register", bytes * 8)));
+        }
+        if name == "broadcastsd" && matches!(ops[0], Operand::Reg(r) if r.size == 16) {
+            return Err(self.error_at(0, "`vbroadcastsd` writes a ymm or zmm register"));
+        }
+        Ok(())
+    }
+
+    /// Conversions between elements of `from` and `to` bits.
+    fn check_resize(&self, form: &Form, to: usize, from: usize) -> Result<(), Diagnostic> {
+        let &Form {
+            ops,
+            to_memory,
+            repeated,
+            widest,
+            ..
+        } = form;
+        if from > to {
+            let whole = match &ops[1] {
+                Operand::Reg(_) => widest,
+                Operand::Mem(mem) => (repeated.or(mem.size.or(form.src_size).map(usize::from)))
+                    .unwrap_or(widest * from / to),
+                _ => return Ok(()),
             };
-            let pair = name.ends_with("32x2");
-            let register = name.starts_with("broadcast") && !pair && is_vector(&ops[last]);
-            if !fine || register || (name == "broadcastf32x2" && widest == 16) {
-                return Err(self.error(format!("`v{name}` has no form with these operands")));
+            if to_memory && matches!(ops[1], Operand::Reg(_)) || !to_memory {
+                self.sized(ops, 0, whole * to / from)?;
             }
-            return Ok(());
+            return self.check_source(form, 1, whole);
         }
-        if name.starts_with("broadcast") || name.starts_with("pbroadcast") {
-            if is_vector(&ops[last])
-                || name.starts_with('b') && matches!(ops[last], Operand::Reg(_))
-            {
-                self.sized(ops, last, 16)?;
-            }
-            let general = matches!(ops[last], Operand::Reg(r) if r.size < 16 && !is_mask(r));
-            let bytes = if bits == 64 { 8 } else { 4 };
-            let element = bits as usize / 8;
-            match ops[last] {
-                Operand::Mem(Mem { size: Some(s), .. }) if s as usize != element => {
-                    return Err(
-                        self.error_at(last, format!("this operand must be {element} bytes"))
-                    );
-                }
-                Operand::Reg(r) if is_mask(r) && !name.starts_with("pbroadcastm") => {
-                    return Err(self.error_at(last, "this can't be a mask register"));
-                }
-                _ => {}
-            }
-            if general && !matches!(ops[last], Operand::Reg(r) if r.size == bytes) {
-                return Err(
-                    self.error_at(last, format!("this must be a {}-bit register", bytes * 8))
-                );
-            }
-            if name == "broadcastsd" && matches!(ops[0], Operand::Reg(r) if r.size == 16) {
-                return Err(self.error_at(0, "`vbroadcastsd` writes a ymm or zmm register"));
-            }
-            return Ok(());
-        }
+        let whole = match &ops[0] {
+            Operand::Reg(r) => r.size as usize,
+            _ => widest,
+        };
+        self.sized(ops, 0, whole)?;
+        self.check_source(form, 1, whole * from / to)
+    }
+
+    fn check_whole(&self, form: &Form) -> Result<(), Diagnostic> {
+        let &Form {
+            name,
+            ops,
+            to_mask,
+            repeated,
+            widest,
+            last,
+            ..
+        } = form;
         let shift = name == "psraq" || entry(name).is_some_and(|e| e.shape == Shape::Shift);
         if shift && last == 2 {
             self.sized(ops, 0, widest)?;
             self.sized(ops, 1, widest)?;
             return self.sized(ops, 2, 16);
-        }
-        let ratio = match names::narrow(name) {
-            Some((from, to, _)) => Some((to, from)),
-            None if name.starts_with("pmovzx") || name.starts_with("pmovsx") => {
-                Some((names::masked(name), bits))
-            }
-            None if name == "cvtne2ps2bf16" => None,
-            None if name.starts_with("cvt") => Some((names::masked(name), bits)),
-            None => None,
-        };
-        if let Some((to, from)) = ratio {
-            let (to, from) = (to as usize, from as usize);
-            if from > to {
-                let whole = match &ops[1] {
-                    Operand::Reg(_) => widest,
-                    Operand::Mem(mem) => (repeated
-                        .or(mem.size.or(instr.src_size).map(usize::from)))
-                    .unwrap_or(widest * from / to),
-                    _ => return Ok(()),
-                };
-                if to_memory && matches!(ops[1], Operand::Reg(_)) || !to_memory {
-                    self.sized(ops, 0, whole * to / from)?;
-                }
-                return source(1, whole);
-            }
-            let whole = match &ops[0] {
-                Operand::Reg(r) => r.size as usize,
-                _ => widest,
-            };
-            self.sized(ops, 0, whole)?;
-            return source(1, whole * from / to);
         }
         let shuffles = name.starts_with("shuff") || name.starts_with("shufi");
         if widest == 16 && (shuffles || matches!(name, "permd" | "permq" | "permps" | "permpd")) {
@@ -391,7 +512,7 @@ impl Lowerer<'_> {
         let from_mask = name.starts_with("pmovm2") || name.starts_with("pbroadcastm");
         for i in to_mask as usize..=last {
             if !(from_mask && i == 1) {
-                source(i, widest)?;
+                self.check_source(form, i, widest)?;
             }
         }
         Ok(())

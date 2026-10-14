@@ -8,3 +8,6 @@ license.workspace = true
 lasm-asm.workspace = true
 lasm-ir.workspace = true
 thiserror.workspace = true
+
+[lints]
+workspace = true

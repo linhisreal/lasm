@@ -79,7 +79,7 @@ impl Lowerer<'_> {
                 self.store_vector(dst, &s[4 * n..4 * n + 4], true)?;
             }
             "maskmovps" | "maskmovpd" | "pmaskmovd" | "pmaskmovq" => {
-                self.masked_move(instr, name)?
+                self.masked_move(instr, name)?;
             }
             "maskmovdqu" => self.masked_bytes(instr)?,
             _ if name.contains("gather") => self.gather(instr, name)?,

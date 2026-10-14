@@ -77,7 +77,7 @@ impl Emitter {
             match slot.kind {
                 SlotKind::Temp => {
                     temp[n] = true;
-                    names[n] = slot.name.clone();
+                    names[n].clone_from(&slot.name);
                 }
                 // Unwritten registers keep their value in r; unread ones would be unused locals.
                 SlotKind::Register if written[n] && read[n] => order.push(n),
@@ -88,7 +88,7 @@ impl Emitter {
         order.truncate(if debug { 0 } else { MAX_LOCALS });
         for &n in &order {
             local[n] = true;
-            names[n] = program.slots[n].name.clone();
+            names[n].clone_from(&program.slots[n].name);
         }
         Emitter {
             uses: Uses::default(),

@@ -11,3 +11,6 @@ lasm-ir.workspace = true
 lasm-riscv.workspace = true
 lasm-x86.workspace = true
 insta.workspace = true
+
+[lints]
+workspace = true

@@ -229,7 +229,7 @@ fn thumb_size(i: &Instruction, in_it: bool, to: &dyn Fn(&String) -> Option<usize
             return to(name).map_or(Size::Fixed(4), |t| Size::Branch(t, *offset, reach));
         }
         ("bx" | "blx", [Reg(_)]) | ("cbz" | "cbnz" | "bkpt" | "svc" | "swi" | "udf", _) => true,
-        ("ldr", [Reg(g), Sym(name, offset)]) | ("adr", [Reg(g), Sym(name, offset)]) if low(g) => {
+        ("ldr" | "adr", [Reg(g), Sym(name, offset)]) if low(g) => {
             return to(name).map_or(Size::Fixed(4), |t| Size::Ahead(t, *offset));
         }
         ("mov", [Reg(g), Reg(m)]) => !d.s || low(g) && low(m) && !in_it,

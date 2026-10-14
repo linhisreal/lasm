@@ -144,7 +144,7 @@ impl Lowerer<'_> {
                 let t = self.reg(ops, 0)?;
                 let (base, offset, writeback) = self.address(ops, 1)?;
                 let bytes = if mnemonic.contains('2') { 32 } else { 16 };
-                self.store_tag(t, base, offset, bytes)?;
+                self.store_tag(t, base, offset, bytes);
                 if mnemonic.contains('z') {
                     self.zero(base, offset, bytes);
                 }
@@ -159,7 +159,7 @@ impl Lowerer<'_> {
                     n: (base.0 / 2) as u8,
                     wide: true,
                 };
-                self.store_tag(tag, base, offset, 16)?;
+                self.store_tag(tag, base, offset, 16);
                 for (k, &src) in words.iter().enumerate() {
                     self.push(Op::Store {
                         src,
@@ -196,11 +196,10 @@ impl Lowerer<'_> {
         Ok(vec![x[0], high])
     }
 
-    fn store_tag(&mut self, t: Gpr, base: Reg, offset: i32, bytes: u32) -> Result<()> {
+    fn store_tag(&mut self, t: Gpr, base: Reg, offset: i32, bytes: u32) {
         let high = self.read(t)[1];
         let at = self.bin(BinOp::Add, Value::Reg(base), Value::Imm(offset as u32));
         self.set_tags(at, high, Value::Imm(bytes));
-        Ok(())
     }
 
     fn zero(&mut self, base: Reg, offset: i32, bytes: u32) {

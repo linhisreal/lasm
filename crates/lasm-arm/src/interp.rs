@@ -333,7 +333,7 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
                 Op::Mov { dst, src } => r[dst.0 as usize] = val(&r, *src),
                 Op::Bin { op, dst, a, b } => r[dst.0 as usize] = op.apply(val(&r, *a), val(&r, *b)),
                 Op::Set { dst, cond, a, b } => {
-                    r[dst.0 as usize] = cond.holds(val(&r, *a), val(&r, *b)) as u32
+                    r[dst.0 as usize] = cond.holds(val(&r, *a), val(&r, *b)) as u32;
                 }
                 Op::Select {
                     dst,

@@ -376,7 +376,7 @@ fn dump(
     let mut passes = Vec::new();
     if optimize && views.contains(&dump::View::Passes) {
         lasm_ir::opt::run_observed(&mut program, &mut |name, p| {
-            passes.push((name.to_string(), p.clone()))
+            passes.push((name.to_string(), p.clone()));
         });
     } else if optimize {
         lasm_ir::opt::run(&mut program);

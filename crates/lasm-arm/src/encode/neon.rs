@@ -786,7 +786,7 @@ pub(super) fn encode(d: &Decoded, mnemonic: &str, ops: &[Operand]) -> Option<u32
         return Some(code | rd(d)? | rm(m)?);
     }
     match base {
-        "vmrs" => return matches!(ops, [_, Operand::Sym(..)]).then(|| status(&ops[0]))?,
+        "vmrs" => return matches!(ops, [_, Operand::Sym(..)]).then(|| status(&ops[0])),
         "vmsr" => {
             let Reg(g) = ops.get(1)? else { return None };
             return Some(0x0EE1_0A10 | r(g) << 12);
@@ -997,13 +997,13 @@ fn extension(base: &str, kind: &str, ops: &[Operand]) -> Option<u32> {
     }
 }
 
-fn status(to: &Operand) -> Option<u32> {
+fn status(to: &Operand) -> u32 {
     let to = match to {
         Reg(g) => r(g),
         // `APSR_nzcv` takes the place of `pc`.
         _ => 15,
     };
-    Some(0x0EF1_0A10 | to << 12)
+    0x0EF1_0A10 | to << 12
 }
 
 /// The Thumb code of an A32 one without its condition.

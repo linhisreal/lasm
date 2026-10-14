@@ -26,7 +26,7 @@ pub(crate) fn base(name: &str) -> Option<(&'static str, bool)> {
 }
 
 impl Lowerer<'_> {
-    pub fn set(&mut self, test: Test) -> Value {
+    pub(crate) fn set(&mut self, test: Test) -> Value {
         let dst = self.temp();
         self.push(Op::Set {
             dst,
@@ -116,7 +116,7 @@ impl Lowerer<'_> {
         self.truthy(bit)
     }
 
-    pub fn zero(&mut self, words: &[Value]) -> Test {
+    pub(crate) fn zero(&mut self, words: &[Value]) -> Test {
         let zeros = vec![Value::Imm(0); words.len()];
         self.equal(words, &zeros)
     }
@@ -160,7 +160,7 @@ impl Lowerer<'_> {
         self.negative(&[other], f.size)
     }
 
-    pub fn test(&mut self, name: &str, f: &Flags) -> Result<Test, Diagnostic> {
+    pub(crate) fn test(&mut self, name: &str, f: &Flags) -> Result<Test, Diagnostic> {
         let Some((base, negated)) = base(name) else {
             return Err(self.error(format!("unknown condition `{name}`")));
         };

@@ -4,7 +4,7 @@ use crate::lower::{Instr, Lowerer};
 use crate::parser::{Mem, Operand, RegRef};
 
 /// AMX's tiles, which only the runtime keeps.
-pub const TMM: u16 = 1020;
+pub(crate) const TMM: u16 = 1020;
 
 const OTHERS: [&str; 11] = [
     "ldtilecfg",
@@ -67,11 +67,11 @@ fn pair(name: &str) -> Option<bool> {
     known.then_some(last == "1")
 }
 
-pub fn handles(name: &str) -> bool {
+pub(crate) fn handles(name: &str) -> bool {
     OTHERS.contains(&name) || product(name).is_some() || row(name).is_some() || pair(name).is_some()
 }
 
-pub fn register(name: &str) -> Option<RegRef> {
+pub(crate) fn register(name: &str) -> Option<RegRef> {
     let n: u16 = name.strip_prefix("tmm")?.parse().ok().filter(|n| *n < 8)?;
     Some(RegRef {
         slot: TMM + n,
@@ -80,7 +80,7 @@ pub fn register(name: &str) -> Option<RegRef> {
     })
 }
 
-pub fn is_tile(operand: &Operand) -> bool {
+pub(crate) fn is_tile(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.slot >= TMM)
 }
 
@@ -110,7 +110,7 @@ impl Lowerer<'_> {
         Ok(self.bin(BinOp::Add, Value::Reg(base), Value::Imm(offset as u32)))
     }
 
-    pub fn tiles(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+    pub(crate) fn tiles(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
         let (name, ops) = (instr.mnemonic, instr.operands);
         if let Some(call) = product(name) {
             self.expect_operands(ops, &[3])?;

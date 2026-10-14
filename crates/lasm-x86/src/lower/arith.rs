@@ -6,7 +6,7 @@ use crate::flags::{self, Flags, Kind, Test};
 use crate::parser::{Instruction, Item, ItemKind, Operand, RegRef};
 
 impl Lowerer<'_> {
-    pub fn add(&mut self, a: &[Value], b: &[Value]) -> Vec<Value> {
+    pub(crate) fn add(&mut self, a: &[Value], b: &[Value]) -> Vec<Value> {
         let lo = self.bin(BinOp::Add, a[0], b[0]);
         if a.len() == 1 {
             return vec![lo];
@@ -14,7 +14,7 @@ impl Lowerer<'_> {
         let carry = self.temp();
         self.push(Op::Set {
             dst: carry,
-            cond: lasm_ir::Cond::Ltu,
+            cond: Cond::Ltu,
             a: lo,
             b: a[0],
         });
@@ -23,7 +23,7 @@ impl Lowerer<'_> {
         vec![lo, hi]
     }
 
-    pub fn sub(&mut self, a: &[Value], b: &[Value]) -> Vec<Value> {
+    pub(crate) fn sub(&mut self, a: &[Value], b: &[Value]) -> Vec<Value> {
         let lo = self.bin(BinOp::Sub, a[0], b[0]);
         if a.len() == 1 {
             return vec![lo];
@@ -31,7 +31,7 @@ impl Lowerer<'_> {
         let borrow = self.temp();
         self.push(Op::Set {
             dst: borrow,
-            cond: lasm_ir::Cond::Ltu,
+            cond: Cond::Ltu,
             a: a[0],
             b: b[0],
         });
@@ -58,11 +58,11 @@ impl Lowerer<'_> {
         self.bin(BinOp::And, x, Value::Imm(0x3F))
     }
 
-    pub fn logic(&mut self, op: BinOp, a: &[Value], b: &[Value]) -> Vec<Value> {
+    pub(crate) fn logic(&mut self, op: BinOp, a: &[Value], b: &[Value]) -> Vec<Value> {
         a.iter().zip(b).map(|(&x, &y)| self.bin(op, x, y)).collect()
     }
 
-    pub fn sign_extend(&mut self, word: Value, from: u8, to: u8) -> Vec<Value> {
+    pub(crate) fn sign_extend(&mut self, word: Value, from: u8, to: u8) -> Vec<Value> {
         let lo = if from < 4 {
             let shift = Value::Imm(32 - 8 * from as u32);
             let up = self.bin(BinOp::Sll, word, shift);
@@ -94,7 +94,7 @@ impl Lowerer<'_> {
         self.producer_flags(producer, fused)
     }
 
-    pub fn producer_shape(&self, item: &Item) -> Result<(Kind, String, u8), Diagnostic> {
+    pub(crate) fn producer_shape(&self, item: &Item) -> Result<(Kind, String, u8), Diagnostic> {
         let ItemKind::Instr(Instruction {
             mnemonic,
             size,

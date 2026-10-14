@@ -128,9 +128,8 @@ impl Lowerer<'_> {
             "vswp" | "vtrn" | "vzip" | "vuzp" => return self.neon_exchange(base, lane, ops),
             _ => {}
         }
-        let (name, sizes, swap) = match self.neon_name(base, class, types, ops) {
-            Some(found) => found,
-            None => return Err(unsupported(self)),
+        let Some((name, sizes, swap)) = self.neon_name(base, class, types, ops) else {
+            return Err(unsupported(self));
         };
         let whole_byte = matches!(base, "vbsl" | "vbit" | "vbif" | "vtbl" | "vtbx" | "vext");
         let (to, first, rest) = match sizes {

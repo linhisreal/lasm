@@ -8,11 +8,11 @@ use crate::parser::{Operand, RegRef};
 use crate::sse::width;
 
 use Shape::*;
-pub use extra::{HASHES, VEX_EXTRAS};
-pub use table::{Entry, Shape, entry};
+pub(crate) use extra::{HASHES, VEX_EXTRAS};
+pub(crate) use table::{Entry, Shape, entry};
 
 impl Lowerer<'_> {
-    pub fn simd_call(
+    pub(crate) fn simd_call(
         &mut self,
         op: SimdOp,
         bits: u8,
@@ -43,7 +43,7 @@ impl Lowerer<'_> {
         out
     }
 
-    pub fn simd(&mut self, instr: &Instr, e: Entry, vex: bool) -> Result<(), Diagnostic> {
+    pub(crate) fn simd(&mut self, instr: &Instr, e: Entry, vex: bool) -> Result<(), Diagnostic> {
         let ops = instr.operands;
         let mnemonic = instr.mnemonic;
         let size = width(ops);
@@ -330,7 +330,7 @@ impl Lowerer<'_> {
             } else {
                 self.read(src, 4)?[0]
             };
-            let mut w = a.clone();
+            let mut w = a;
             w[(imm >> 4 & 3) as usize] = value;
             for (i, word) in w.iter_mut().enumerate() {
                 if imm >> i & 1 != 0 {

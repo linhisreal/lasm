@@ -263,7 +263,7 @@ fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) -> bool {
                 *name = format!(".#{k}");
                 mark.extend(at(name.clone(), &line.tokens[0]));
             } else if let Some(label) = local.and_then(|n: i64| locals.get(&n)) {
-                *name = label.clone();
+                name.clone_from(label);
             }
         }
         marks.push(mark);

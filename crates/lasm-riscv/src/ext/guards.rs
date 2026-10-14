@@ -6,16 +6,16 @@ use crate::parser::{Instruction, Item, ItemKind, Operand};
 
 /// 1 between a computed jump and the `lpad` it has to land on. Like the runtime's `Guards`, it is
 /// named only in programs that can turn the shadow stack or landing pads on.
-pub const LANDING: Reg = Reg(257);
+pub(super) const LANDING: Reg = Reg(257);
 /// How much memory the shadow stack takes, enough for 16,384 calls.
-pub const SHADOW_STACK: u32 = 0x10000;
+pub(crate) const SHADOW_STACK: u32 = 0x10000;
 
 const PRCTL: i64 = 167;
 const T2: Reg = Reg(7);
 
 /// Whether a program can turn the guards on, which takes a `prctl`, or uses the shadow stack in a
 /// way that traps while it is off.
-pub fn uses_guards(items: &[Item]) -> bool {
+pub(crate) fn uses_guards(items: &[Item]) -> bool {
     let any = |test: &dyn Fn(&str, &[Operand]) -> bool| {
         items.iter().any(|item| {
             matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, operands, .. }) if test(mnemonic, operands))
@@ -32,12 +32,12 @@ pub fn uses_guards(items: &[Item]) -> bool {
     }) || any(&|m, _| m == "ecall") && any(&|_, ops| names_prctl(ops))
 }
 
-pub fn call(name: &'static str, dst: Vec<Reg>, args: Vec<Value>) -> Op {
+pub(super) fn call(name: &'static str, dst: Vec<Reg>, args: Vec<Value>) -> Op {
     Op::Guard { name, dst, args }
 }
 
 /// What a computed jump does first: jumps through `ra`, `t0` and `t2` need no landing pad.
-pub fn leave(term: Option<&Terminator>) -> Option<Op> {
+pub(crate) fn leave(term: Option<&Terminator>) -> Option<Op> {
     let Some(Terminator::JumpIndirect { base, .. }) = term else {
         return None;
     };
@@ -46,7 +46,7 @@ pub fn leave(term: Option<&Terminator>) -> Option<Op> {
 
 /// What a block that starts with another instruction than `lpad` does first. The library has no
 /// landing pads, so its functions let every jump in.
-pub fn arrive(prelude: bool) -> Op {
+pub(crate) fn arrive(prelude: bool) -> Op {
     if prelude {
         return Op::Mov {
             dst: LANDING,

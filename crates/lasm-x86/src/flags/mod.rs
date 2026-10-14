@@ -4,12 +4,12 @@ mod test;
 
 use lasm_ir::{Cond, Value};
 
-pub use plan::{Plan, analyze};
+pub(crate) use plan::{Plan, analyze};
 
 const SLOTS: u16 = 96;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Kind {
+pub(crate) enum Kind {
     // `carry` is false for `dec`, which leaves CF alone.
     Sub { carry: bool },
     Add { carry: bool },
@@ -60,7 +60,7 @@ fn producer(mnemonic: &str) -> Option<Kind> {
     })
 }
 
-pub fn condition(mnemonic: &str) -> Option<&str> {
+pub(crate) fn condition(mnemonic: &str) -> Option<&str> {
     if let Some(cond) = mnemonic.strip_prefix("fcmov") {
         return match cond {
             "b" | "e" | "be" | "nb" | "ne" | "nbe" => Some(cond),
@@ -93,7 +93,7 @@ fn loops_on_zero(mnemonic: &str) -> bool {
     matches!(mnemonic, "loope" | "loopz" | "loopne" | "loopnz")
 }
 
-pub struct Flags {
+pub(crate) struct Flags {
     pub kind: Kind,
     pub mnemonic: String,
     pub size: u8,
@@ -103,7 +103,7 @@ pub struct Flags {
 }
 
 #[derive(Clone, Copy)]
-pub struct Test {
+pub(crate) struct Test {
     pub cond: Cond,
     pub a: Value,
     pub b: Value,
@@ -127,6 +127,6 @@ impl Test {
     }
 }
 
-pub fn kind_of(mnemonic: &str) -> Kind {
+pub(crate) fn kind_of(mnemonic: &str) -> Kind {
     producer(mnemonic).unwrap_or(Kind::Opaque)
 }

@@ -67,7 +67,7 @@ impl Ctx<'_> {
         };
         let expected = counts
             .iter()
-            .map(|c| c.to_string())
+            .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join(" or ");
         Err(self.error_at_item(format!(

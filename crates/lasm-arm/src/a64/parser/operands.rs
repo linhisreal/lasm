@@ -44,7 +44,7 @@ impl Parser<'_> {
             }
             Tok::Str(bytes) => {
                 self.at.pos += 1;
-                Ok(Operand::Str(bytes.to_vec()))
+                Ok(Operand::Str(bytes.clone()))
             }
             Tok::Ident(name) => {
                 if let Some(reg) = self.register(name) {
@@ -384,7 +384,7 @@ impl Parser<'_> {
                     self.at.expect(Tok::RParen, "`)`")?;
                 }
                 let offset = self.offset()?;
-                Ok(Operand::Sym(name.to_string(), offset))
+                Ok(Operand::Sym(name.clone(), offset))
             }
             Tok::Int(_) | Tok::Minus | Tok::Plus | Tok::Tilde | Tok::LParen => {
                 Ok(Operand::Imm(self.number()?))

@@ -12,30 +12,30 @@ use crate::lower::{Ctx, Lowered};
 use crate::parser::Operand;
 use atomic::atomic;
 use bitmanip::bitmanip;
-pub use compressed::expand_compressed;
+pub(crate) use compressed::expand_compressed;
 use crypto::crypto;
-pub use csr::count;
+pub(crate) use csr::count;
 use csr::csr;
-pub use csr::reads_count;
+pub(crate) use csr::reads_count;
 use guards::guards;
-pub use guards::{SHADOW_STACK, arrive, leave, uses_guards};
+pub(crate) use guards::{SHADOW_STACK, arrive, leave, uses_guards};
 use stack::stack;
 
-pub const RESERVATION: Reg = Reg(99);
-pub const INSTRET: (Reg, Reg) = (Reg(100), Reg(101));
-pub const FIRST_TEMP: u16 = 102;
+pub(crate) const RESERVATION: Reg = Reg(99);
+pub(crate) const INSTRET: (Reg, Reg) = (Reg(100), Reg(101));
+pub(crate) const FIRST_TEMP: u16 = 102;
 /// The base of Zcmt's jump table, named only in programs that use it.
-pub const JVT: Reg = Reg(256);
+pub(crate) const JVT: Reg = Reg(256);
 // What `cbo.zero` clears, as qemu and most cores have it.
 const CACHE_LINE: u32 = 64;
 
-pub struct Emit {
+pub(crate) struct Emit {
     pub ops: Vec<Op>,
     next: u16,
 }
 
 // How many instructions the assembler makes of this one, before the linker relaxes any.
-pub fn hardware_size(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> u32 {
+pub(crate) fn hardware_size(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> u32 {
     match mnemonic {
         "la" | "lla" | "lga" | "la.tls.ie" | "la.tls.gd" | "call" | "tail" | "jump" => 2,
         "li" => match ctx.imm(ops, 1, i32::MIN as i64, u32::MAX as i64) {
@@ -52,7 +52,11 @@ pub fn hardware_size(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> u32 {
     }
 }
 
-pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
+pub(crate) fn lower(
+    ctx: &Ctx,
+    mnemonic: &str,
+    ops: &[Operand],
+) -> Result<Option<Lowered>, Diagnostic> {
     match mnemonic {
         "fence" | "fence.i" | "fence.tso" | "pause" | "wfi" | "wrs.nto" | "wrs.sto" => {
             ctx.expect_count(ops, &[0, 2])?;
@@ -178,26 +182,26 @@ fn may_be_operation(mnemonic: &str) -> Option<usize> {
 }
 
 impl Emit {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Emit {
             ops: Vec::new(),
             next: FIRST_TEMP,
         }
     }
 
-    pub fn temp(&mut self) -> Reg {
+    pub(crate) fn temp(&mut self) -> Reg {
         let r = Reg(self.next);
         self.next += 1;
         r
     }
 
-    pub fn bin(&mut self, op: BinOp, a: Value, b: Value) -> Value {
+    pub(crate) fn bin(&mut self, op: BinOp, a: Value, b: Value) -> Value {
         let dst = self.temp();
         self.ops.push(Op::Bin { op, dst, a, b });
         Value::Reg(dst)
     }
 
-    pub fn select(
+    pub(crate) fn select(
         &mut self,
         cond: Cond,
         a: Value,
@@ -217,13 +221,13 @@ impl Emit {
         Value::Reg(dst)
     }
 
-    pub fn set(&mut self, dst: Reg, src: Value) {
+    pub(crate) fn set(&mut self, dst: Reg, src: Value) {
         if dst != Reg(0) {
             self.ops.push(Op::Mov { dst, src });
         }
     }
 
-    pub fn done(self) -> Result<Lowered, Diagnostic> {
+    pub(crate) fn done(self) -> Result<Lowered, Diagnostic> {
         Ok((self.ops, None))
     }
 }

@@ -188,7 +188,7 @@ fn checked_addresses_trap_past_4_gib() {
     )
     .unwrap();
     let mut addrs: Vec<_> = program.blocks.iter().map(|b| b.addr).collect();
-    addrs.sort();
+    addrs.sort_unstable();
     addrs.dedup();
     assert_eq!(addrs.len(), program.blocks.len());
     assert_eq!(checked(fused).unwrap().exit, Some(1));
@@ -370,7 +370,7 @@ fn x86_memory_operand_records_access() {
     assert_eq!(
         p.sources[0].access,
         Some(lasm_ir::Access {
-            base: Some(lasm_ir::Reg(12)),
+            base: Some(Reg(12)),
             index: None,
             offset: 0x200000
         })
@@ -378,8 +378,8 @@ fn x86_memory_operand_records_access() {
     assert_eq!(
         p.sources[1].access,
         Some(lasm_ir::Access {
-            base: Some(lasm_ir::Reg(0)),
-            index: Some((lasm_ir::Reg(2), 4)),
+            base: Some(Reg(0)),
+            index: Some((Reg(2), 4)),
             offset: 0
         })
     );

@@ -326,7 +326,7 @@ fn rewrites_table(program: &Program, rewrites: &Rewrites, regions: &[Vec<usize>]
     let mut parts: Vec<Vec<(Addr, Addr)>> = program.blocks.iter().map(code).collect();
     for members in regions {
         let all: Vec<_> = members.iter().flat_map(|&m| parts[m].clone()).collect();
-        members.iter().for_each(|&m| parts[m] = all.clone());
+        members.iter().for_each(|&m| parts[m].clone_from(&all));
     }
     let list = |ranges: &[(Addr, Addr)]| {
         let all: Vec<_> = (ranges.iter())

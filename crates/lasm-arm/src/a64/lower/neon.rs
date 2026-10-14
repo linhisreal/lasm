@@ -106,7 +106,7 @@ impl Lowerer<'_> {
             "and" | "eor" | "bic" | "orn" | "bsl" | "bit" | "bif" | "orr"
                 if !matches!(ops.get(1), Some(Operand::Imm(_))) =>
             {
-                self.bitwise(base, ops)?
+                self.bitwise(base, ops)?;
             }
             "orr" | "bic" => self.immediate(base, ops)?,
             "movi" if ops.len() == 3 => self.immediate(base, ops)?,
@@ -145,7 +145,7 @@ impl Lowerer<'_> {
             | "urhadd" | "srhadd" | "shsub" | "uhsub" | "sshl" | "ushl" | "srshl" | "urshl"
             | "sqrshl" | "uqrshl" | "sqdmulh" | "sqrdmulh" => self.elementwise(base, ops)?,
             "sqshl" | "uqshl" if matches!(ops.last(), Some(Operand::Vector(_))) => {
-                self.elementwise(base, ops)?
+                self.elementwise(base, ops)?;
             }
             "sqshl" | "uqshl" | "sqshlu" => self.saturating_shift(base, ops)?,
             "sqrdmlah" | "sqrdmlsh" => self.doubled_high_add(base, ops)?,
@@ -155,22 +155,22 @@ impl Lowerer<'_> {
             b if DOUBLED.contains(&b) => self.doubled_long(b, high, ops)?,
             b if HIGH_HALF.contains(&b) => self.high_half(b, high, ops)?,
             "addp" | "smaxp" | "umaxp" | "sminp" | "uminp" if ops.len() == 3 => {
-                self.pairwise(base, ops)?
+                self.pairwise(base, ops)?;
             }
             "abs" | "neg" | "sqabs" | "sqneg" | "suqadd" | "usqadd" | "mvn" | "not" | "cnt"
             | "rbit" | "rev16" | "rev32" | "rev64" | "clz" | "cls" => self.unary(base, ops)?,
             "shl" | "ushr" | "sshr" | "usra" | "ssra" | "srshr" | "urshr" | "srsra" | "ursra"
             | "sli" | "sri" => self.shift_lanes(base, ops)?,
             b if LONG.contains(&b) || WIDE.contains(&b) || WIDEN.contains(&b) => {
-                self.long(b, high, ops)?
+                self.long(b, high, ops)?;
             }
             "saddlp" | "uaddlp" | "sadalp" | "uadalp" => self.pairwise_long(base, ops)?,
             b if NARROW.contains(&b) => self.narrow(b, high, ops)?,
             "uzp1" | "uzp2" | "zip1" | "zip2" | "trn1" | "trn2" | "ext" => {
-                self.permute(base, ops)?
+                self.permute(base, ops)?;
             }
             "addv" | "smaxv" | "umaxv" | "sminv" | "uminv" | "saddlv" | "uaddlv" | "addp" => {
-                self.reduce(base, ops)?
+                self.reduce(base, ops)?;
             }
             _ if float => {
                 return self.float_vector(base, high, ops);

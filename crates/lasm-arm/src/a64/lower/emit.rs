@@ -478,7 +478,7 @@ fn odd_code(items: &[Item], addresses: &[Addr]) -> Vec<std::ops::Range<Addr>> {
     let mut out: Vec<std::ops::Range<Addr>> = Vec::new();
     let mut thumb = false;
     for ((item, &from), &to) in items.iter().zip(addresses).zip(&addresses[1..]) {
-        thumb = crate::a32::sets_thumb(&item.kind).unwrap_or(thumb);
+        thumb = sets_thumb(&item.kind).unwrap_or(thumb);
         if !thumb || from >= to {
             continue;
         }

@@ -47,7 +47,7 @@ fn returns(body: &str) -> u64 {
         let mut words = [0u64; 2];
         for (w, word) in words.iter_mut().enumerate() {
             let mut probe = program.clone();
-            probe.exit = lasm_ir::Reg(w as u16);
+            probe.exit = Reg(w as u16);
             if optimize {
                 lasm_ir::opt::run(&mut probe);
             }
@@ -1223,7 +1223,7 @@ fn the_clock_reads_in_microseconds() {
     assert_eq!(returns("    mrs x0, cntfrq_el0"), 1_000_000);
     let program = super::compile("main:\n    mrs x1, cntvct_el0\n    ret\n").unwrap();
     let mut ops = program.blocks.iter().flat_map(|b| &b.ops);
-    assert!(ops.any(|op| matches!(op, lasm_ir::Op::Clock { .. })));
+    assert!(ops.any(|op| matches!(op, Op::Clock { .. })));
 }
 
 #[test]

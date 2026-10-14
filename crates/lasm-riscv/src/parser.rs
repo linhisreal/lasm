@@ -92,7 +92,7 @@ fn add_got(items: &mut Vec<Item>) {
             col: 0,
             kind,
             operand_cols: Vec::new(),
-        })
+        });
     };
     let directive = |name: &str, sym: Option<&str>, offset| ItemKind::Directive {
         name: name.into(),
@@ -349,7 +349,7 @@ impl Parser<'_> {
     fn operand(&mut self) -> Result<Operand, Diagnostic> {
         let token = self.at.take();
         let offset = match &token.tok {
-            Tok::Str(bytes) => return Ok(Operand::Str(bytes.to_vec())),
+            Tok::Str(bytes) => return Ok(Operand::Str(bytes.clone())),
             Tok::Float(value) => return Ok(Operand::Float(*value)),
             Tok::Ident(name) => {
                 let symbol = match self.names {
@@ -468,7 +468,7 @@ impl Parser<'_> {
             self.at.pos += 2;
             return Ok(Operand::Distance(
                 name,
-                minus.to_string(),
+                minus.clone(),
                 self.symbol_offset()?,
             ));
         }
@@ -513,13 +513,13 @@ impl Parser<'_> {
         Ok(match kind.as_str() {
             // There is one thread, whose pointer is 0, so its variables are like any others and
             // `__tls_get_addr` returns its argument.
-            "hi" | "tprel_hi" | "tprel_add" => Operand::Hi(symbol.to_string(), offset),
-            "lo" | "tprel_lo" => Operand::Lo(symbol.to_string(), offset),
-            "pcrel_hi" | "tls_gd_pcrel_hi" => Operand::PcrelHi(symbol.to_string(), offset),
+            "hi" | "tprel_hi" | "tprel_add" => Operand::Hi(symbol.clone(), offset),
+            "lo" | "tprel_lo" => Operand::Lo(symbol.clone(), offset),
+            "pcrel_hi" | "tls_gd_pcrel_hi" => Operand::PcrelHi(symbol.clone(), offset),
             "got_pcrel_hi" | "tls_ie_pcrel_hi" => {
                 Operand::PcrelHi(format!("{symbol}{GOT_SLOT}"), offset)
             }
-            _ => Operand::PcrelLo(symbol.to_string()),
+            _ => Operand::PcrelLo(symbol.clone()),
         })
     }
 }

@@ -208,7 +208,7 @@ impl Lowerer<'_> {
             }
             "fcmla" | "fcadd" => self.complex(mnemonic == "fcmla", ops)?,
             "frint32z" | "frint32x" | "frint64z" | "frint64x" => {
-                self.round_within(mnemonic, ops)?
+                self.round_within(mnemonic, ops)?;
             }
             "fjcvtzs" => {
                 self.count(ops, &[2])?;

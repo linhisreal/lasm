@@ -209,7 +209,7 @@ mod tests {
         let src = "main:\n    beqz a0, z\n    li a0, 1\n    ret\nz:\n    li a0, 2\n    ret\n";
         let mut program = lasm_riscv::compile(src).unwrap();
         lasm_ir::opt::run(&mut program);
-        let d = crate::dump::listing::tests::dump(&program);
+        let d = dump(&program);
         assert_eq!(rows(&d)[0].to, ["z", "returns"]);
     }
 

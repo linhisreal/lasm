@@ -5,13 +5,13 @@ use lasm_ir::{Addr, Op, Program, Reg, SlotKind, Source, Value, WideOp};
 
 use crate::{Options, addr, escape};
 
-// Data only: nothing in the generated code reads it, so it costs no time while running.
 pub(crate) fn debug_table(
     program: &Program,
     source_name: &str,
     options: &Options,
     regions: &[Vec<usize>],
 ) -> String {
+    // Nothing in the generated code reads this table, so it costs no time while running.
     let text = options.comments;
     let mut out = format!(
         "\tdebug = {{\n\t\tfile = \"{}\",\n",
@@ -49,7 +49,7 @@ pub(crate) fn debug_table(
         shown.extend(lines);
         ranges.push((first, last));
     }
-    // A trap in a loop region is reported at the address it was entered by, so each entry covers all members.
+    // A trap in a loop region is reported at the address it was entered by.
     for members in regions {
         let user = || members.iter().map(|&m| ranges[m]).filter(|r| r.0 > 0);
         let first = user().map(|r| r.0).min().unwrap_or(0);
@@ -110,8 +110,7 @@ fn debug_names(program: &Program) -> String {
         if let Some(role) = slot.role {
             let _ = writeln!(roles, "\t\t\t[{n}] = \"{role}\",");
         }
-        // Slots below 96 are registers in every arch, and one with a role is anywhere; a multi-word
-        // register is named at its first word.
+        // Slots from 96 up are registers only with a role; a multi-word one is named at its first word.
         if (n >= 96 && slot.role.is_none()) || slot.kind != SlotKind::Register {
             continue;
         }
@@ -136,7 +135,6 @@ fn debug_names(program: &Program) -> String {
     roles + &names
 }
 
-// `set` is the line of the latest earlier instruction in the block that wrote the base.
 fn debug_accesses(program: &Program) -> String {
     let mut out = String::from("\t\taccesses = {\n");
     for b in &program.blocks {
@@ -183,7 +181,6 @@ fn debug_accesses(program: &Program) -> String {
     out
 }
 
-// The first slot of the register a word belongs to, as the names table keys it; none for a temp.
 fn register(program: &Program, value: &Value) -> Option<u16> {
     let Value::Reg(Reg(slot)) = *value else {
         return None;
@@ -275,7 +272,6 @@ fn debug_traps(program: &Program) -> String {
     divides + &floats
 }
 
-// The float registers each instruction writes and how to read them; the dump goes by the last one.
 fn debug_views(program: &Program) -> String {
     let mut out = String::from("\t\tdataLabels = {\n");
     for (at, name) in &program.data_labels {

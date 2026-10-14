@@ -1,4 +1,3 @@
-// Finds Workspace.LasmPart and toggles its Transparency every half second.
     .data
 path: .ascii "Workspace.LasmPart"
 prop: .ascii "Transparency"

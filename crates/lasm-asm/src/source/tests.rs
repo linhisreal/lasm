@@ -19,7 +19,6 @@ const FOLDS: Dialect = Dialect {
     ..PLAIN
 };
 
-/// Gives every statement 4 bytes and `.space` as many as it says.
 fn places(text: &str) -> Option<HashMap<String, u32>> {
     let mut at = 0;
     let mut found = HashMap::new();

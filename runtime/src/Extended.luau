@@ -1,6 +1,4 @@
 --!strict
--- The x87 stack: eight 80-bit floats, which the MMX registers share, with their control and status
--- words. A number is sign, exponent (biased by 16383) and the two words of its 64-bit mantissa.
 local ExtendedMath = require("./ExtendedMath")
 local Int64 = require("./Int64")
 
@@ -38,8 +36,8 @@ local function kind(e: number, h: number, l: number): number
 	return NORMAL
 end
 
--- Shifts three words right, keeping whether any 1 fell off in the lowest bit.
 local function jam(h: number, l: number, x: number, n: number): (number, number, number)
+	-- The lowest bit keeps whether any 1 fell off.
 	if n >= 96 then
 		return 0, 0, if h ~= 0 or l ~= 0 or x ~= 0 then 1 else 0
 	end
@@ -78,8 +76,8 @@ local function left(h: number, l: number, x: number, n: number): (number, number
 	return h, l, x
 end
 
--- Moves the highest 1 to the top. A denormal's exponent counts as 1.
 local function normal(e: number, h: number, l: number): (number, number, number)
+	-- A denormal's exponent counts as 1.
 	if e == 0 then
 		e = 1
 	end
@@ -158,7 +156,6 @@ local function new()
 		return rest > 0 and ((mode == 1 and s == 1) or (mode == 2 and s == 0))
 	end
 
-	-- Rounds a mantissa to `bits` places: the new words, whether it went up, past the top, inexact.
 	local function round(
 		s: number,
 		h: number,
@@ -166,6 +163,7 @@ local function new()
 		x: number,
 		bits: number
 	): (number, number, boolean, boolean, boolean)
+		-- Gives the new words, whether it went up, past the top, inexact.
 		local rest, half, unit
 		if bits == 64 then
 			rest, half, unit = x, TOP, 1
@@ -198,7 +196,6 @@ local function new()
 		return h, l, true, false, true
 	end
 
-	-- Rounds and packs a result whose mantissa has its top bit set, for any exponent.
 	local function pack(
 		s: number,
 		e: number,
@@ -258,7 +255,6 @@ local function new()
 		return indefinite()
 	end
 
-	-- The quiet NaN from two operands, at least one of them a NaN.
 	local function pick(
 		sa: number,
 		ea: number,
@@ -269,6 +265,7 @@ local function new()
 		hb: number,
 		lb: number
 	): (number, number, number, number)
+		-- At least one of the operands is a NaN.
 		local a, b = kind(ea, ha, la) == NAN, kind(eb, hb, lb) == NAN
 		local signalsA, signalsB = a and ha < 0xC0000000, b and hb < 0xC0000000
 		condition(C1, 0)
@@ -472,7 +469,6 @@ local function new()
 		return pack(s, e, h, l, x)
 	end
 
-	-- Of an f32 or f64 in memory: its fields, with a denormal made normal.
 	local function widen(
 		s: number,
 		e: number,
@@ -544,8 +540,8 @@ local function new()
 		push(fromInt(lo, hi))
 	end
 
-	-- Ten bytes of two digits each, the sign in the last.
 	function self.ldbcd(a: number, b: number, c: number)
+		-- Two digits a byte, the sign in the last.
 		local lo, hi = 0, 0
 		for _, word in { bit32.band(c, 0xFF), b, a } do
 			for at = 28, 0, -4 do
@@ -573,7 +569,6 @@ local function new()
 		push(read(i))
 	end
 
-	-- Rounds to an f32 or f64: sign, exponent field and the mantissa's words, its top bit cut off.
 	local function narrow(bits: number, max: number, bias: number): (number, number, number, number)
 		local s, e, h, l = read(0)
 		local class = kind(e, h, l)
@@ -648,8 +643,8 @@ local function new()
 		return l, h, s * 0x8000 + e
 	end
 
-	-- The magnitude of st(0) rounded to an integer, or nil past 64 bits; no flags yet.
 	local function whole(truncate: boolean): (number, number?, number, boolean, boolean)
+		-- Nil past 64 bits; no flags yet.
 		local s, e, h, l = read(0)
 		local class = kind(e, h, l)
 		if class == ZERO then
@@ -770,8 +765,8 @@ local function new()
 		end
 	end
 
-	--- st(dst) = st(a) op st(b), with `op` 0 to 3 for add, mul, sub and div.
 	function self.arith(op: number, dst: number, a: number, b: number)
+		-- `op` is 0 to 3 for add, mul, sub and div.
 		local sa, ea, ha, la = read(a)
 		local sb, eb, hb, lb = read(b)
 		if empty[(top + a) % 8] or empty[(top + b) % 8] then
@@ -801,7 +796,6 @@ local function new()
 		write(0, arithmetic(op, sa, ea, ha, la, s, e, h, l, class == DENORMAL))
 	end
 
-	--- st(0) = st(0) op a value from memory, or the other way around.
 	function self.arith32(op: number, reverse: number, w: number)
 		with(op, reverse, from32(w))
 	end
@@ -814,7 +808,6 @@ local function new()
 		with(op, reverse, fromInt(lo, hi))
 	end
 
-	-- 0 greater, 1 less, 2 equal, 3 unordered.
 	local function order(
 		quiet: boolean,
 		sa: number,
@@ -826,6 +819,7 @@ local function new()
 		hb: number,
 		lb: number
 	): number
+		-- 0 greater, 1 less, 2 equal, 3 unordered.
 		local a, b = kind(ea, ha, la), kind(eb, hb, lb)
 		condition(C1, 0)
 		if a >= NAN or b >= NAN then
@@ -924,8 +918,8 @@ local function new()
 		write(0, if empty[top] then s else 0, e, h, l)
 	end
 
-	-- st(0) for an instruction with one operand; nil once a special value has been dealt with.
 	local function operand(i: number): (number?, number, number, number, number)
+		-- Nil once a special value has been dealt with.
 		local s, e, h, l = read(i)
 		if empty[(top + i) % 8] then
 			write(0, indefinite())
@@ -1014,7 +1008,6 @@ local function new()
 		write(0, s, e, h, l)
 	end
 
-	-- Packs a positive pair of doubles times 2^e.
 	local function settle(s: number, a: number, b: number, e: number, partial: boolean?)
 		local _, n = math.frexp(a)
 		local unit = 2 ^ (32 - n)
@@ -1039,8 +1032,8 @@ local function new()
 		return pack(s, e + n - 1 + BIAS, h, l, x, not partial)
 	end
 
-	-- st(0) for sine and the like, which leave too large a one alone and say so in C2.
 	local function angle(): (number?, number, number, number, number)
+		-- Too large an operand is left alone, which C2 says.
 		condition(C2, 0)
 		local class, s, e, h, l = operand(0)
 		if class == INFINITE then
@@ -1080,8 +1073,8 @@ local function new()
 		end
 	end
 
-	-- What a second result pushes when the first is a NaN, or 1 for the tangent.
 	local function again(one: boolean)
+		-- What a second result pushes when the first is a NaN, or 1 for the tangent.
 		if bit32.band(sw, C2) == 0 then
 			if one and kind(E[top], H[top], L[top]) ~= NAN then
 				push(0, BIAS, TOP, 0)
@@ -1113,8 +1106,6 @@ local function new()
 		again(true)
 	end
 
-	-- The operands of an instruction that pops st(0) and leaves its result in st(1), or nil after
-	-- a NaN: classes, then st(1) and st(0).
 	local function two(): (
 		number?,
 		number,
@@ -1127,6 +1118,7 @@ local function new()
 		number,
 		number
 	)
+		-- Gives classes, then st(1) and st(0), or nil after a NaN.
 		local sy, ey, hy, ly = read(1)
 		local sx, ex, hx, lx = read(0)
 		local missing = empty[top] or empty[(top + 1) % 8]
@@ -1367,8 +1359,8 @@ local function new()
 		push(s, BIAS, h, l)
 	end
 
-	-- The remainder of st(0) / st(1), 63 bits of quotient at most in one go.
 	local function remainder(nearest: boolean)
+		-- At most 63 bits of quotient in one go.
 		local sa, ea, ha, la = read(0)
 		local sb, eb, hb, lb = read(1)
 		if empty[top] or empty[(top + 1) % 8] then
@@ -1498,13 +1490,12 @@ local function new()
 		end
 	end
 
-	--- Raises what an earlier instruction left pending and the control word now lets through.
 	function self.wait()
 		raise(bit32.band(sw, 0x3F))
 	end
 
-	--- Two bits for each register: 0 valid, 1 zero, 2 special, 3 empty.
 	function self.tags(): number
+		-- 0 valid, 1 zero, 2 special, 3 empty.
 		local word = 0
 		for r = 0, 7 do
 			local class = kind(E[r], H[r], L[r])
@@ -1518,7 +1509,6 @@ local function new()
 		return word
 	end
 
-	--- One bit for each register in use.
 	function self.used(): number
 		local byte = 0
 		for r = 0, 7 do
@@ -1527,13 +1517,13 @@ local function new()
 		return byte
 	end
 
-	--- Masks every exception, as saving the environment does.
 	function self.mask()
+		-- Saving the environment masks every exception.
 		cw = bit32.bor(cw, 0x3F)
 	end
 
-	--- Loads the control, status and tag words, the last as `used` gives it if `short`.
 	function self.settags(control: number, status: number, tags: number, short: number)
+		-- With `short` the tag word is as `used` gives it.
 		self.setcontrol(control)
 		sw = bit32.band(status, 0x477F)
 		top = bit32.extract(status, 11, 3)
@@ -1544,7 +1534,6 @@ local function new()
 		end
 	end
 
-	--- One register as it is, by its place on the stack.
 	function self.raw(i: number): (number, number, number)
 		local r = (top + i) % 8
 		return L[r], H[r], S[r] * 0x8000 + E[r]
@@ -1555,8 +1544,8 @@ local function new()
 		S[r], E[r], H[r], L[r] = se // 0x8000, se % 0x8000, hi, lo
 	end
 
-	--- MMX register `n` is the mantissa of the register with that number, whatever the top is.
 	function self.mmx(n: number): (number, number)
+		-- MMX register `n` is the mantissa of the register with that number, whatever the top is.
 		return L[n], H[n]
 	end
 
@@ -1564,8 +1553,8 @@ local function new()
 		S[n], E[n], H[n], L[n] = 1, 0x7FFF, hi, lo
 	end
 
-	--- Any MMX instruction but `emms` makes every register count as in use.
 	function self.usemmx()
+		-- Any MMX instruction but `emms` makes every register count as in use.
 		top = 0
 		for r = 0, 7 do
 			empty[r] = false

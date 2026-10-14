@@ -1,12 +1,9 @@
-//! Counts of lanes, and what adds them to a register.
-
 use lasm_ir::{BinOp, Value};
 
 use super::super::ops::{Lowerer, ZERO};
 use super::Result;
 use crate::a64::parser::{Form, Gpr, Modifier, Operand, Preg, Use};
 
-/// `sqincd` as `sqinc` and the bytes of a lane; `incp` counts a predicate's and gives 0.
 fn parts(mnemonic: &str) -> Option<(&str, u8)> {
     let (name, last) = mnemonic.split_at_checked(mnemonic.len().checked_sub(1)?)?;
     let lane = match last {

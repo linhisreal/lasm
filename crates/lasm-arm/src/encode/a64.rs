@@ -26,7 +26,6 @@ fn extend(e: Extend) -> u32 {
     e as u32
 }
 
-/// N, immr and imms of a logical immediate, in place.
 pub(super) fn bitmask(value: u64, wide: bool) -> Option<u32> {
     let value = if wide {
         value
@@ -194,7 +193,6 @@ fn mov(d: &Gpr, source: &Operand) -> Option<u32> {
     }
 }
 
-/// `sbfm`, `bfm` or `ubfm`, by its base code.
 fn bitfield(base: u32, d: &Gpr, n: &Gpr, immr: i64, imms: i64) -> u32 {
     let wide = if d.wide { WIDE | 1 << 22 } else { 0 };
     base | wide | (immr as u32) << 16 | (imms as u32) << 10 | x(n) << 5 | x(d)
@@ -222,7 +220,6 @@ fn fields(name: &str, ops: &[Operand]) -> Option<u32> {
     })
 }
 
-/// The access size as a power of two, the `opc` field and the vector bit.
 fn access(name: &str, rt: &Operand, load: bool) -> Option<(u32, u32, u32)> {
     match rt {
         Operand::Vector(v) => {
@@ -261,7 +258,6 @@ fn number(o: &Operand) -> Option<u32> {
     }
 }
 
-/// The encoding of `ldr x0` from there, with the hint for its register and `opc` 2.
 fn prefetch(ops: &[Operand], at: &At) -> Option<u32> {
     let hint = match ops.first()? {
         Operand::Sym(name, 0) => {
@@ -387,7 +383,6 @@ fn pair(name: &str, ops: &[Operand]) -> Option<u32> {
     )
 }
 
-/// Exclusive, ordered and LSE accesses, whose address is a plain `[x0]`.
 fn atomic(name: &str, ops: &[Operand]) -> Option<u32> {
     let (Mem { base, .. }, regs) = ops.split_last()? else {
         return None;
@@ -540,7 +535,6 @@ fn system_register(name: &str) -> Option<u32> {
     Some(3 << 16 | n << 12 | m << 8 | op2 << 5)
 }
 
-/// An instruction on three registers.
 fn three(base: u32, ops: &[Operand]) -> Option<u32> {
     match ops {
         [Reg(d), Reg(n), Reg(m)] => Some(base | sf(d) | x(m) << 16 | x(n) << 5 | x(d)),

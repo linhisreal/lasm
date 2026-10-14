@@ -1,6 +1,3 @@
-//! SIMD and floating-point registers, for what compilers use them for in integer code: moving
-//! and copying 64- and 128-bit values. `vN` is four word slots from `VECTORS + 4N`, low first.
-
 use lasm_ir::{BinOp, Diagnostic, Op, Reg, Value};
 
 use super::VECTORS;
@@ -76,7 +73,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The register's bytes as words; a lane under 4 bytes comes zero-extended in one word.
     pub(crate) fn read_vector(&mut self, v: Vreg) -> Words {
         let bytes = v.bytes();
         let start = match v.form {
@@ -98,9 +94,8 @@ impl Lowerer<'_> {
         vec![self.bin(BinOp::And, shifted, Value::Imm(mask))]
     }
 
-    /// Writes `words` to the bytes `v` names. A scalar or 64-bit write clears the bytes above it,
-    /// and an element write keeps the other lanes.
     pub(crate) fn write_vector(&mut self, v: Vreg, words: &[Value]) {
+        // A scalar or 64-bit write clears the bytes above it; an element write keeps the other lanes.
         if let Some(caught) = &mut self.caught {
             *caught = words.to_vec();
             return;
@@ -146,7 +141,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// `value`, `lane` bytes wide, repeated across `total` bytes, as words.
     pub(crate) fn replicate(&mut self, value: &[Value], lane: u8, total: u8) -> Words {
         let one = match lane {
             1 | 2 => {
@@ -262,7 +256,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `mov`, `umov`, `ins`, `fmov` and the `orr` copy, between general and SIMD registers.
     fn move_vector(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         if mnemonic == "orr" {
             // `orr v0.16b, v1.16b, v1.16b` is the copy `mov` stands for.

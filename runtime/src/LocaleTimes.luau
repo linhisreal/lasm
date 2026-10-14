@@ -1,5 +1,4 @@
 --!strict
--- The dates of the locales of glibc 2.39, made by tools/locales/build.py. Its authors claim no copyright.
 return {
 	"Aca<Etl<Tal<Arb<Kam<Gum<Sab<Acaada<Etleeni<Talaata<Arbaqa<Kamiisi<Gumqata<Sabti<Qun<Nah<Cig<Agd<Cax<Qas<Qad<Leq<Way<Dit<Xim<Kax<Qunxa Garablu<Naharsi Kudo<Ciggilta Kudo<Agda Baxis<Caxah Alsa<Qasa Dirri<Qado Dirri<Leqeeni<Waysu<Diteli<Ximoli<Kaxxa Garablu<saaku<carra<%a %d %b %Y %r %Z<%d.%m.%Y<%l:%M:%S %p<%l:%M:%S %p<<<<<<<1<7<2<1<%a %b %e %r %Z %Y<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=",
 	"Aca<Etl<Tal<Arb<Kam<Gum<Sab<Acaada<Etleeni<Talaata<Arbaqa<Kamiisi<Gumqata<Sabti<Qun<Nah<Cig<Agd<Cax<Qas<Qad<Leq<Way<Dit<Xim<Kax<Qunxa Garablu<Naharsi Kudo<Ciggilta Kudo<Agda Baxis<Caxah Alsa<Qasa Dirri<Qado Dirri<Liiqen<Waysu<Diteli<Ximoli<Kaxxa Garablu<saaku<carra<%A, %B %e, %Y %r %Z<%d/%m/%Y<%l:%M:%S %p<%l:%M:%S %p<<<<<<<1<2<2<1<%A, %B %e, %r %Z %Y<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=<=",

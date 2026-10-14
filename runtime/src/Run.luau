@@ -24,7 +24,6 @@ local Vector = require("./Vector")
 
 export type Handler = Syscalls.Handler
 
--- Where each block's code came from, for crash dumps; generated code never reads it.
 export type Debug = Dump.Debug
 
 type Copy = { entry: number, base: number, size: number }
@@ -37,17 +36,13 @@ export type Program = {
 	rodata: { base: number, size: number }?,
 	-- Set if it may make memory read-only, so its stores are checked for that.
 	protects: boolean?,
-	-- The bytes of an SVE vector if they aren't 16, or of a RISC-V one if there are any.
-	-- 64 in x86-64 programs with AVX-512.
+	-- Bytes of an SVE vector if not 16, of a RISC-V one if there are any, and 64 with AVX-512.
 	vector: number?,
-	-- Whether SVE and SME instructions run through `rt.step`, so that `prctl` may change the length
-	-- of vectors.
+	-- SVE and SME instructions run through `rt.step`, so that `prctl` may change the length.
 	resizes: boolean?,
 	-- Where SME's `za` is, for instructions that run at run time.
 	za: number?,
-	-- Whether the program uses memory tags.
 	tags: boolean?,
-	-- Whether the program signs pointers.
 	signed: boolean?,
 	-- For each entry into the code, the bytes a copy has to match to be run as the original.
 	copies: { Copy }?,
@@ -67,7 +62,6 @@ export type RunOptions = {
 	stdout: ((text: string) -> ())?,
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
-	-- The files the program can open, by path.
 	files: { [string]: string }?,
 	yieldEvery: number?,
 	yield: (() -> ())?,
@@ -84,16 +78,13 @@ export type RunResult = {
 	turns: number,
 	yields: number,
 	written: number,
-	-- The files as the program left them.
 	files: { [string]: string },
-	-- The block the program ended in.
 	from: number?,
 }
 
 local DEFAULT_MEMORY = 0x100000
 local DEFAULT_YIELD_EVERY = 10000
 
--- The code whose copy is at `addr`, comparing the bytes anew each time since they may change.
 local function original(program: Program, mem: buffer, addr: number): Copy?
 	-- Thumb code is entered at an odd address.
 	addr -= addr % 2
@@ -102,6 +93,7 @@ local function original(program: Program, mem: buffer, addr: number): Copy?
 		if to < program.dataBase or to + copy.size > buffer.len(mem) then
 			continue
 		end
+		-- The bytes are compared each time, since they may change.
 		local same = true
 		for past = 0, copy.size - 2, 2 do
 			if buffer.readu16(mem, from + past) ~= buffer.readu16(mem, to + past) then
@@ -127,8 +119,8 @@ local SETUPS: { [string]: Setup } = {
 	arm = { slots = 204, sp = 62, ra = 28, exit = 0 },
 }
 
--- print() always ends the line, so hold partial writes until a newline arrives.
 local function linePrinter(): ((text: string) -> (), () -> ())
+	-- print() always ends the line, so hold partial writes until a newline arrives.
 	local pending = ""
 	local function write(text: string)
 		pending ..= text
@@ -257,8 +249,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 		return addr
 	end
-	-- Codegen checks a block's accesses off one base at once and repeats the exact checks only on failure.
 	local function span(base: number, offset: number, size: number): boolean
+		-- Codegen checks a block's accesses off one base at once and repeats the exact checks only on failure.
 		local addr = (base + offset) % 4294967296
 		return addr >= lowest
 			and (
@@ -430,8 +422,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 	end
 	local dispatch = sys
 	if program.arch == "aarch64" and program.rewrites and not program.za then
-		-- Only code the compiler never saw can have entered streaming mode, which a call ends.
 		function sys(): boolean
+			-- Only code the compiler never saw can have entered streaming mode, which a call ends.
 			if regs[ScalableState.SVCR] % 2 == 1 then
 				rt.save()
 				ScalableState.clear(regs, program.vector or 16)

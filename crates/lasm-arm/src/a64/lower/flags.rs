@@ -1,7 +1,3 @@
-//! NZCV. Every flag-setting instruction writes the four flag slots, and the optimizer drops
-//! those writes where nothing reads them. A reader later in the same block instead compares the
-//! producer's operands directly, so `cmp w0, w1` + `b.lt` becomes one branch on `w0 < w1`.
-
 use lasm_ir::{BinOp, Cond as IrCond, Reg, Value};
 
 use super::ops::{Lowerer, Words, ZERO, slot};
@@ -9,22 +5,17 @@ use super::{FIRST_TEMP, NZCV, SAVED};
 use crate::a64::parser::Gpr;
 use crate::common::cond::Cond;
 
-/// How the flags came from the operands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
-    /// `a - b`: `subs`, `cmp`, `negs`.
     Sub,
-    /// `a + b`: `adds`, `cmn`.
     Add,
-    /// A logical result with C and V clear: `ands`, `tst`, `bics`.
     Logic,
-    /// `fcmp`: `r` is the comparison's order, 0 greater, 1 less, 2 equal, 3 unordered.
+    // `r` is the order: 0 greater, 1 less, 2 equal, 3 unordered.
     Float,
-    /// An A32 logical result: N and Z from it, C from the shifter or kept, V kept.
+    // A32 only: N and Z from the result, C from the shifter or kept, V kept.
     Nz,
 }
 
-/// A flag producer that a later reader in its block can compare directly.
 #[derive(Debug, Clone)]
 pub(crate) struct Fusion {
     kind: Kind,
@@ -34,7 +25,6 @@ pub(crate) struct Fusion {
 }
 
 impl Fusion {
-    /// The registers the fused form reads; writing any of them ends it.
     pub(crate) fn reads(&self) -> Vec<Reg> {
         (self.a.iter().chain(&self.b).chain(&self.r))
             .filter_map(|v| match v {
@@ -45,10 +35,8 @@ impl Fusion {
     }
 }
 
-/// A condition as one IR comparison.
 pub(crate) type Test = (IrCond, Value, Value);
 
-/// The C flag's slot.
 pub(crate) const CARRY: Value = Value::Reg(Reg(NZCV + 2));
 
 const ALWAYS: Test = (IrCond::Eq, ZERO, ZERO);
@@ -59,7 +47,6 @@ fn flag(n: u16) -> Value {
 }
 
 impl Lowerer<'_> {
-    /// `a + b + carry`, its carry out and its signed overflow.
     pub(crate) fn add_carry(&mut self, a: Value, b: Value, carry: Value) -> (Value, Value, Value) {
         let t = self.bin(BinOp::Add, a, b);
         let c1 = self.set(IrCond::Ltu, t, a);
@@ -73,7 +60,6 @@ impl Lowerer<'_> {
         (r, c, v)
     }
 
-    /// N, Z, C and V of `r`, which is `a - b`, `a + b` or a logical result.
     pub(crate) fn nzcv_of(
         &mut self,
         kind: Kind,
@@ -116,11 +102,9 @@ impl Lowerer<'_> {
         [n, z, c, v]
     }
 
-    /// Writes `r` to `dst` and the flags of `r` to NZCV, and leaves the fused form for readers.
     pub(crate) fn produce(&mut self, kind: Kind, dst: Gpr, a: &[Value], b: &[Value], r: &[Value]) {
         let flags = self.nzcv_of(kind, a, b, r);
-        // The fused form must still hold after this instruction, so it may not name a temp or
-        // a register this instruction overwrites.
+        // The fused form has to outlive this instruction, so it names no temp or overwritten register.
         let written: Vec<Reg> = slot(dst).map_or(Vec::new(), |lo| vec![lo, Reg(lo.0 + 1)]);
         let keep = |words: &[Value], at: u16, this: &mut Self| -> Words {
             (words.iter().enumerate())
@@ -154,7 +138,6 @@ impl Lowerer<'_> {
         }));
     }
 
-    /// Writes `r` to `dst`, N and Z of `r`, and C if the shifter gave one; V stays.
     pub(crate) fn produce_nz(&mut self, dst: Gpr, r: Value, carry: Option<Value>) {
         let n = self.set(IrCond::Lt, r, ZERO);
         let z = self.set(IrCond::Eq, r, ZERO);
@@ -184,7 +167,6 @@ impl Lowerer<'_> {
         }));
     }
 
-    /// Sets NZCV from a float comparison and leaves its order for fused readers.
     pub(crate) fn produce_order(&mut self, order: Value, flags: [Value; 4]) {
         let saved = Reg(SAVED + 4);
         self.mov(saved, order);
@@ -199,7 +181,6 @@ impl Lowerer<'_> {
         }));
     }
 
-    /// Sets NZCV to given values, with no fused form.
     pub(crate) fn set_nzcv(&mut self, flags: [Value; 4]) {
         for (n, value) in flags.into_iter().enumerate() {
             self.mov(Reg(NZCV + n as u16), value);
@@ -207,7 +188,6 @@ impl Lowerer<'_> {
         self.produced = Some(None);
     }
 
-    /// The condition `c` on the current flags, as one comparison.
     pub(crate) fn test(&mut self, c: Cond) -> Test {
         if c == Cond::Al {
             return ALWAYS;
@@ -345,7 +325,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Any comparison of two 64-bit values, as one IR comparison.
     pub(crate) fn test64(&mut self, ir: IrCond, a: &[Value], b: &[Value]) -> Test {
         let (strict, negate) = match ir {
             IrCond::Eq | IrCond::Ne => {
@@ -369,7 +348,6 @@ impl Lowerer<'_> {
         (if negate { IrCond::Eq } else { IrCond::Ne }, holds, ZERO)
     }
 
-    /// 1 if `a < b` or `a > b` (as `strict` says, signed or not) for 64-bit values, else 0.
     pub(crate) fn compare64(&mut self, strict: IrCond, a: &[Value], b: &[Value]) -> Value {
         let low = match strict {
             IrCond::Lt | IrCond::Ltu => IrCond::Ltu,

@@ -5,23 +5,17 @@ use crate::{BinOp, Block, Cond, Op, Reg, Terminator, Value};
 
 pub(crate) type Values = BTreeMap<Reg, Value>;
 
-/// What is known at one point in a block.
 struct Facts<'a> {
     rom: &'a Rom<'a>,
-    /// Slots that hold another slot's value or a constant, from this block.
     known: Values,
-    /// Constants from before the block. Luau compares a local faster than a constant, so these are
-    /// used only to fold.
+    // Luau compares a local faster than a constant, so these are used only to fold.
     held: Values,
-    /// Loads whose result is still in a slot.
     loaded: Vec<(Place, Reg)>,
-    /// The bits a slot may have set.
+    // The bits a slot may have set.
     bits: BTreeMap<Reg, u32>,
-    /// Slots that are another slot and a mask.
     masked: BTreeMap<Reg, (Reg, u32)>,
 }
 
-/// A load's base, offset, size and whether it is signed.
 type Place = (Reg, i32, u8, bool);
 
 pub(crate) fn forward(block: &mut Block, rom: &Rom, held: Values) -> bool {
@@ -64,7 +58,6 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, held: Values) -> bool {
     (&block.ops, &block.term) != (&before.0, &before.1)
 }
 
-/// Whether an exit is always or never taken, if that is known.
 fn taken(op: &Op) -> Option<bool> {
     match *op {
         Op::Exit { cond, a, b, .. } => test(cond, a, b),
@@ -101,7 +94,6 @@ impl Facts<'_> {
         }
     }
 
-    /// A load from read-only data is a constant.
     fn read_rom(&self, op: &mut Op) {
         if let Op::Load {
             dst,
@@ -120,7 +112,6 @@ impl Facts<'_> {
         }
     }
 
-    /// Drops a mask of bits that are clear already, or that a narrow store leaves out.
     fn drop_mask(&self, op: &mut Op) {
         match op {
             &mut Op::Bin {
@@ -146,7 +137,6 @@ impl Facts<'_> {
         }
     }
 
-    /// The bits `v` may have set.
     fn reach(&self, v: Value) -> u32 {
         match v {
             Value::Reg(r) => self.bits.get(&r).copied().unwrap_or(u32::MAX),
@@ -154,9 +144,8 @@ impl Facts<'_> {
         }
     }
 
-    /// Goes past `op`, which becomes a copy if it repeats a load: that can't trap, as its address
-    /// already passed.
     fn step(&mut self, op: &mut Op) {
+        // A repeated load can't trap, as its address already passed.
         let bits = match *op {
             Op::Load {
                 size: size @ (1 | 2),
@@ -265,8 +254,8 @@ fn value(v: Value, known: &Values) -> Value {
     v.reg().and_then(|r| known.get(&r)).copied().unwrap_or(v)
 }
 
-// Where only a slot can go, a copy is forwarded but a constant is not.
 fn slot(r: Reg, known: &Values) -> Reg {
+    // Where only a slot can go, a copy is forwarded but a constant is not.
     match known.get(&r) {
         Some(Value::Reg(source)) => *source,
         _ => r,
@@ -282,9 +271,8 @@ fn substitute(op: &mut Op, known: &Values) {
     }
 }
 
-// Once a base passed, it passes at any fixed distance: an offset that brings the upper bits back
-// to zero for one distance leaves an address out of range for another, which the access reports.
 fn drop_checked(ops: &mut Vec<Op>) {
+    // Another distance from a checked base may be out of range, which the access itself reports.
     let mut passed: Vec<[Value; 5]> = Vec::new();
     let mut required: Vec<(Value, u32, u32)> = Vec::new();
     ops.retain(|op| {

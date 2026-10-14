@@ -1,5 +1,4 @@
 # exit: 0
-// fmlal and fmlsl: f16 products added to f32 lanes, rounded once.
 .arch armv8.2-a+fp16fml
 .text
 .global _start

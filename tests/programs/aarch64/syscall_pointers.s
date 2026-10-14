@@ -1,6 +1,4 @@
 # exit: 0
-// What `write` does with a pointer whose upper bits aren't zero: a is a full write, o EFAULT.
-// qemu 8.2 doesn't check tags here and writes the last three o's; Linux refuses them.
     .arch armv8.5-a+memtag
     .text
     .global _start

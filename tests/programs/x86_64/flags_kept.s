@@ -1,5 +1,4 @@
 # exit: 255
-# Each check that passes sets one bit of the exit code.
 main:
     xorl %ebx, %ebx
     movl $0x10000, %eax

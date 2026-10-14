@@ -1,6 +1,4 @@
 --!strict
--- Numbers as tools/zones/build.py and tools/locales/build.py pack them: base 45, the low digits
--- first, with 45 added to each digit that has more after it.
 local DIGITS: { [number]: number } = {}
 do
 	local count = 0
@@ -12,7 +10,6 @@ do
 	end
 end
 
---- Reads the numbers in `text` from `from` on, one a call.
 local function reader(text: string, from: number?): () -> number
 	local at = (from or 1) - 1
 	return function()

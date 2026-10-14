@@ -1,4 +1,3 @@
-@ fib(47) fits in 32 bits; printing divides by 10 with umull by the reciprocal.
     .syntax unified
     .arm
     .bss

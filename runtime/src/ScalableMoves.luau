@@ -1,5 +1,4 @@
 --!strict
--- SVE's interpreted instructions that move lanes, and the ones that make one value of a register.
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
 local ScalableCode = require("./ScalableCode")
@@ -20,7 +19,6 @@ function ScalableMoves.new(state: ScalableState.State)
 	local lanes, slot = state.lanes, state.slot
 	local BITS = 8 * state.size
 
-	-- Moves of whole registers and of one value into every lane.
 	local function moved(name: string, ops: { Operand }): Step?
 		local own, p = ScalableState.governed(ops)
 		local d, n = own[1], own[2]
@@ -215,8 +213,8 @@ function ScalableMoves.new(state: ScalableState.State)
 		return nil
 	end
 
-	-- `lastb` takes the last lane that is on, `lasta` the one after it.
 	local function last(name: string, ops: { Operand }): Step
+		-- `lastb` takes the last lane that is on, `lasta` the one after it.
 		local d, p, n = ops[1], ops[2], ops[#ops]
 		local bits = n.bits
 		local a, count, on = lanes(n, bits, false), BITS // bits, state.read(slot(p), bits)
@@ -277,7 +275,6 @@ function ScalableMoves.new(state: ScalableState.State)
 			low, high = ArmState.sub(0, 0, low, high)
 			start = if how == "max" then { low, high } else { bit32.bnot(low), bit32.bnot(high) }
 		end
-		-- Every `step`th lane from `first`, together.
 		local function reduce(first: number, step: number): (number, number)
 			local lo, hi = start[1], start[2]
 			for k = first, BITS // bits - 1, step do
@@ -325,7 +322,6 @@ function ScalableMoves.new(state: ScalableState.State)
 	local MOVES =
 		{ mov = true, fmov = true, dup = true, dupm = true, cpy = true, movprfx = true, sel = true }
 
-	--- The step for an instruction that moves or gathers lanes, if it is one.
 	return function(name: string, ops: { Operand }): Step?
 		if #ops < 2 then
 			return nil

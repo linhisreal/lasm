@@ -1,9 +1,3 @@
-//! The layout a real assembler gives .text, for programs that count bytes from `pc`.
-//!
-//! lasm normally gives each instruction 4 bytes and moves literal pools out of .text. A program
-//! that adds a number to `pc` needs the true offsets, so its .text goes into the data image with
-//! every instruction as long as the assembler makes it and its literals in between.
-
 mod pool;
 mod sizes;
 
@@ -33,22 +27,14 @@ const LR: u8 = 14;
 const POOL: &str = "#pool:";
 const CASE_HELPER: &str = "__gnu_thumb1_case_";
 
-/// What a program's `pc` arithmetic asks of the layout.
 #[derive(Debug, Default)]
 pub(crate) struct Plan {
-    /// Some value depends on byte offsets, so the true layout is needed.
     pub(crate) needed: bool,
-    /// A jump may land on any instruction.
     pub(crate) open: bool,
-    /// Items that make a code address `pc + offset`, and whether it is computed on further.
     pub(crate) points: Vec<(usize, i64, bool)>,
-    /// Items a jump reaches without naming a label.
     pub(crate) landings: Vec<usize>,
-    /// Calls followed by inline data, whose callee finds it through `lr`.
     pub(crate) inline_data: HashSet<usize>,
-    /// The program's loads from its own instructions.
     pub(crate) reads: Vec<Read>,
-    /// The program may run code it writes, or change its own.
     pub(crate) rewrites: bool,
 }
 
@@ -121,8 +107,6 @@ fn mentions(o: &Operand, n: u8) -> bool {
     }
 }
 
-/// Whether the code address just put in `reg` is only ever jumped to: the next instruction that
-/// touches `reg` branches to it, or a branch elsewhere comes first and it is a return address.
 fn settles(lines: &[Line], at: usize, reg: u8) -> bool {
     for line in &lines[at + 1..] {
         let ItemKind::Instr(i) = line.kind else {
@@ -148,7 +132,6 @@ fn settles(lines: &[Line], at: usize, reg: u8) -> bool {
     false
 }
 
-/// Whether the lines after `at` hold a table of label distances, as after `tbb [pc, r0]`.
 fn label_table(lines: &[Line], at: usize) -> bool {
     let table = lines[at + 1..].iter().find_map(|l| match l.kind {
         ItemKind::Directive { name, args } if is_data(name) => Some(Some(args)),
@@ -160,11 +143,8 @@ fn label_table(lines: &[Line], at: usize) -> bool {
 }
 
 pub(crate) struct Labels<'a> {
-    /// The ones in front of an instruction.
     pub(crate) code: HashSet<&'a str>,
-    /// The ones data counts distances from.
     pub(crate) measured: HashSet<&'a str>,
-    /// Data names an address past a code label.
     pub(crate) inside: bool,
 }
 
@@ -202,7 +182,6 @@ pub(crate) fn labels<'a>(items: &'a [Item], lines: &[Line<'a>]) -> Labels<'a> {
     }
 }
 
-/// Finds what in `items` depends on the byte layout of .text.
 pub(crate) fn plan(items: &[Item]) -> Plan {
     let lines = text(items);
     let Labels {
@@ -253,13 +232,11 @@ struct Scan<'a> {
     lines: Vec<Line<'a>>,
     code: HashSet<&'a str>,
     measured: HashSet<&'a str>,
-    /// Some instruction does arithmetic on `pc` and jumps to the result.
     computes: bool,
     plan: Plan,
 }
 
 impl Scan<'_> {
-    /// The code labels an instruction names.
     fn labels(&mut self, at: usize, d: &Decoded, ops: &[Operand]) {
         let branch = matches!(d.base, "b" | "bl" | "blx" | "cbz" | "cbnz");
         for o in ops {
@@ -282,7 +259,6 @@ impl Scan<'_> {
         }
     }
 
-    /// A call that data follows, or one of a compiler's `switch` helpers.
     fn call(&mut self, at: usize, ops: &[Operand]) {
         let helper = (ops.iter().filter_map(named)).any(|(n, _)| n.starts_with(CASE_HELPER));
         let mut after = self.lines[at + 1..].iter();
@@ -301,7 +277,6 @@ impl Scan<'_> {
         }
     }
 
-    /// A callee that steps its return address over more than the data after the call.
     fn moved_return(&mut self, at: usize, d: &Decoded, ops: &[Operand]) {
         if matches!(d.base, "add" | "sub")
             && matches!(ops, [Operand::Reg(g), ..] if g.n == LR)
@@ -313,7 +288,6 @@ impl Scan<'_> {
         }
     }
 
-    /// An instruction that reads `pc`.
     fn pc(&mut self, at: usize, d: &Decoded, ops: &[Operand]) {
         let line = &self.lines[at];
         let written = usize::from(!d.base.starts_with("st") && !matches!(d.base, "cmp" | "push"));
@@ -392,7 +366,6 @@ impl Scan<'_> {
     }
 }
 
-/// The step and last index of `cmp r0, #N` then `addls pc, pc, r0, lsl #2`.
 fn bounded(lines: &[Line], at: usize, d: &Decoded, ops: &[Operand]) -> Option<(i64, i64)> {
     let (index, shift) = match ops {
         [_, Operand::Reg(p), Operand::Reg(g)] if p.n == PC => (g, 0),
@@ -440,8 +413,8 @@ fn directive(name: &str, args: Vec<Arg>) -> ItemKind<Instruction> {
     }
 }
 
-/// Alignment filled with zeros, as GAS puts in front of a literal pool.
 fn aligned(bytes: i64) -> ItemKind<Instruction> {
+    // GAS pads with zeros in front of a literal pool.
     let e = |offset| {
         Arg::Expr(Expr {
             offset,
@@ -451,7 +424,6 @@ fn aligned(bytes: i64) -> ItemKind<Instruction> {
     directive(".balign", vec![e(bytes), e(0)])
 }
 
-/// Puts .text in one piece after the other sections, with the literal pools `ldr r0, =x` fills.
 pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     let thumb1 = thumb1_only(&items);
     let bss = items.iter().any(|item| {
@@ -548,7 +520,6 @@ fn is_vector(i: &Instruction) -> bool {
     matches!(i.operands.first(), Some(Operand::Vector(_)))
 }
 
-// The section a directive names, or `None` for `.previous` and `.popsection`.
 fn text_name(item: &Item) -> Option<String> {
     let ItemKind::Directive { name, args } = &item.kind else {
         return None;
@@ -565,12 +536,11 @@ fn pool_value(value: &Operand, size: u8) -> String {
     format!("{size}:{value:?}")
 }
 
-/// The value a pool label stands for; the number in front tells two pools' copies apart.
 pub(crate) fn literal_label(name: &str) -> Option<&str> {
+    // The number in front tells two pools' copies apart.
     Some(name.strip_prefix(POOL)?.split_once(':')?.1)
 }
 
-/// What `literal_label` gives for the literal `i` loads.
 pub(crate) fn literal(i: &Instruction, isa: Isa) -> Option<String> {
     let Some(Operand::Literal(value)) = i.operands.get(1) else {
         return None;
@@ -596,7 +566,6 @@ fn thumb_immediate(v: u32) -> bool {
         || (v << v.leading_zeros()) & 0x00FF_FFFF == 0
 }
 
-/// Whether `ldr r0, =value` needs a literal rather than turning into a `mov`.
 fn pooled(value: &Operand, thumb: bool, thumb1: bool) -> bool {
     let Operand::Imm(v) = value else { return true };
     let v = *v as u32;
@@ -609,7 +578,6 @@ fn pooled(value: &Operand, thumb: bool, thumb1: bool) -> bool {
     v > 0xFFFF && !thumb_immediate(v) && !thumb_immediate(!v)
 }
 
-/// What the last `.arch` or `.cpu` names.
 fn core(items: &[Item]) -> Option<&Vec<Arg>> {
     items.iter().rev().find_map(|item| match &item.kind {
         ItemKind::Directive { name, args } if name == ".arch" || name == ".cpu" => Some(args),
@@ -617,7 +585,6 @@ fn core(items: &[Item]) -> Option<&Vec<Arg>> {
     })
 }
 
-/// The code addresses `plan` says a jump can reach, given each item's address.
 pub(crate) fn reached(
     plan: &Plan,
     items: &[Item],
@@ -643,8 +610,8 @@ pub(crate) fn reached(
     (all, computed)
 }
 
-/// What `pc` reads as; a constant offset in Thumb code counts from the word it is in.
 pub(crate) fn pc_value(at: Addr, thumb: bool, word: bool) -> Addr {
+    // A constant offset in Thumb code counts from the word it is in.
     let pc = at.wrapping_add(if thumb { 4 } else { 8 });
     if thumb && word { pc & !3 } else { pc }
 }

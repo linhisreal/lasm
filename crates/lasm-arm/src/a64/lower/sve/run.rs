@@ -1,7 +1,3 @@
-//! Programs with vectors longer than 256 bits, or whose length may change while they run: each
-//! instruction on them is run by the runtime, which keeps predicates and what is past the first 128
-//! bits of a vector to itself.
-
 use lasm_ir::{Diagnostic, Op, Reg, Value};
 
 use super::super::ops::{Lowerer, slot};
@@ -12,10 +8,9 @@ use crate::a64::parser::{Gpr, Instruction, Item, ItemKind, Offset, Operand, Use,
 use crate::common::Isa;
 use crate::encode::{At, encode};
 
-/// `smstop sm`
+// `smstop sm`
 const LEAVE: u32 = 0xD503_427F;
 
-/// Whether the source seems to ask `prctl` for another length: 50 is SVE's option, 63 SME's.
 pub(crate) fn resizes(items: &[Item]) -> bool {
     let instructions = || {
         items.iter().filter_map(|item| match &item.kind {
@@ -27,6 +22,7 @@ pub(crate) fn resizes(items: &[Item]) -> bool {
         && instructions().any(|i| {
             matches!(
                 i.operands[..],
+                // 50 is SVE's `prctl` option, 63 SME's.
                 [Operand::Reg(Gpr { n: 0, .. }), Operand::Imm(50 | 63), ..]
             )
         })
@@ -41,7 +37,6 @@ fn vector(v: Vreg) -> impl Iterator<Item = Reg> {
     (first..first + 4).map(Reg)
 }
 
-/// The registers an operand names that generated code keeps.
 fn named(o: &Operand) -> Vec<Reg> {
     let inside = |offset: &Offset| match offset {
         Offset::Reg(g, _) => general(*g),
@@ -73,8 +68,6 @@ fn named(o: &Operand) -> Vec<Reg> {
 }
 
 impl Lowerer<'_> {
-    /// Leaves `mnemonic` to the runtime if this is such a program and the instruction uses what the
-    /// runtime keeps.
     pub(crate) fn run(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool, Diagnostic> {
         let modes = (ops.iter())
             .any(|o| matches!(o, Operand::Sym(s, 0) if is_mode(s) && !s.eq_ignore_ascii_case("tpidr2_el0")));
@@ -129,8 +122,8 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    // Entering or leaving streaming mode clears every vector.
     fn change_mode(&mut self, code: u32, mut reads: Vec<Reg>) {
+        // A change of streaming mode clears every vector.
         let mut writes: Vec<Reg> = (VECTORS..FIRST_TEMP).map(Reg).collect();
         writes.push(Reg(SVCR));
         if self.tracks {
@@ -148,7 +141,6 @@ impl Lowerer<'_> {
         self.change_mode(LEAVE, Vec::new());
     }
 
-    /// Zeros what the runtime keeps of each vector that an instruction wrote the first 128 bits of.
     pub(super) fn run_clear(&mut self) {
         let written: Vec<u16> = (self.ops.iter())
             .filter(|op| !matches!(op, Op::Interpret { .. }))

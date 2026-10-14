@@ -2,7 +2,6 @@ use lasm_ir::Diagnostic;
 
 use crate::{Arg, Expr, Item, ItemKind};
 
-/// Where an item goes. `Drop` holds sections lasm does not load, such as debug info.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Section {
     Text,
@@ -12,7 +11,6 @@ pub enum Section {
     Drop,
 }
 
-/// The section a `.section` name selects, by its first dotted part; an unknown one is data.
 pub fn section_named(name: &str) -> Section {
     let base = name.split('.').nth(1).unwrap_or("");
     match base {
@@ -25,7 +23,6 @@ pub fn section_named(name: &str) -> Section {
     }
 }
 
-/// The current section, with what `.previous` and `.popsection` go back to.
 pub struct Sections {
     pub current: Section,
     previous: Section,
@@ -47,7 +44,6 @@ impl Sections {
         }
     }
 
-    /// Applies a section directive and reports whether `item` was one.
     pub fn apply<I>(&mut self, item: &Item<I>) -> Result<bool, Diagnostic> {
         let ItemKind::Directive { name, args } = &item.kind else {
             return Ok(false);

@@ -1,5 +1,4 @@
 --!strict
--- Runs ARM machine code from memory, for code a program writes or changes itself.
 local A32 = require("./A32")
 local A32Vector = require("./A32Vector")
 local A64 = require("./A64")
@@ -20,9 +19,8 @@ type Runner = { run: (number) -> number, starts: (number) -> boolean, at: () -> 
 
 local ArmCode = {}
 
--- What an instruction does depends on SME's mode and the lengths of vectors, which only change
--- between runs.
 local function mode(cpu: ArmState.Cpu): number
+	-- What an instruction does depends on SME's mode and lengths, which change only between runs.
 	local now, lengths = cpu.r[ScalableState.SVCR] or 0, cpu.lengths
 	return if lengths then now + 4 * lengths.normal + 0x10000 * lengths.streaming else now
 end
@@ -32,8 +30,8 @@ local function unknown(code: number, pc: number, digits: string): never
 	error(string.format(text, code, pc), 0)
 end
 
--- Decoded once, and again when the word there has changed.
 local function wide(cpu: ArmState.Cpu, decode: (number, number) -> Step?): Runner
+	-- Decoded once, and again when the word there has changed.
 	local m, at = cpu.m, cpu.at
 	local seen: { [number]: { codes: { [number]: number }, steps: { [number]: Step } } } = {}
 	local now = 0
@@ -67,8 +65,8 @@ local function wide(cpu: ArmState.Cpu, decode: (number, number) -> Step?): Runne
 	}
 end
 
--- Thumb code is 2 or 4 bytes long, and an `it` block changes what follows it.
 local function thumb(cpu: ArmState.Cpu, decode: (number, number, number) -> Step?): Runner
+	-- An `it` block changes what follows it.
 	local r, m, at = cpu.r, cpu.m, cpu.at
 	local codes: { [number]: number } = {}
 	local steps: { [number]: Step } = {}
@@ -122,7 +120,6 @@ local function decoder(cpu: ArmState.Cpu): (number, number) -> Step?
 	return if cpu.signed then A64Pointers.new(cpu.r, decode) else decode
 end
 
---- Runs one AArch64 instruction that doesn't use its own address, given by its machine code.
 function ArmCode.steps(cpu: ArmState.Cpu): (code: number) -> ()
 	cpu.r[ArmState.ZERO], cpu.r[ArmState.ZERO + 1] = 0, 0
 	local decode = decoder(cpu)
@@ -140,9 +137,6 @@ function ArmCode.steps(cpu: ArmState.Cpu): (code: number) -> ()
 	end
 end
 
---- `run(pc)` goes on until a jump to an address `compiled` knows, the end of the program or a
---- slice of jumps, and gives the next address and how many jumps it made. With `isThumb` the
---- code is A32, or Thumb at an odd address and where `isThumb` says so.
 function ArmCode.new(
 	cpu: ArmState.Cpu,
 	compiled: (number) -> boolean,
@@ -164,8 +158,8 @@ function ArmCode.new(
 		even = wide(cpu, decoder(cpu))
 		odd = even
 	end
-	-- lasm gives the address of Thumb code without the low bit.
 	local function entered(pc: number): number
+		-- lasm gives the address of Thumb code without the low bit.
 		return if isThumb and pc % 2 == 0 and isThumb(pc) then pc + 1 else pc
 	end
 	local evenRun, oddRun = even.run, odd.run

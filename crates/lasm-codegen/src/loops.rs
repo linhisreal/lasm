@@ -16,7 +16,6 @@ pub(crate) fn targets(b: &Block) -> impl Iterator<Item = Addr> + '_ {
     b.exits().chain(b.term.targets())
 }
 
-/// The blocks that branch back to each other, as indices in order, the first being the head.
 pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
     let blocks = &program.blocks;
     let index: HashMap<Addr, usize> = blocks.iter().zip(0..).map(|(b, i)| (b.addr, i)).collect();
@@ -32,8 +31,8 @@ pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
     regions
 }
 
-/// The strongly connected parts of a graph, by their first node, as Kosaraju's algorithm finds them.
 fn cycles(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
+    // Kosaraju's algorithm.
     let mut back = vec![Vec::new(); edges.len()];
     for (from, next) in edges.iter().enumerate() {
         for &to in next {
@@ -81,13 +80,10 @@ fn cycles(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
     parts
 }
 
-/// The functions that run the loop regions.
 pub(crate) struct Loops {
-    /// Each one's code, under the address of its head.
     pub(crate) functions: Vec<(Addr, String)>,
-    /// The number of the function that runs each block in one, from 1.
+    // Function numbers start at 1.
     pub(crate) of: HashMap<usize, usize>,
-    /// The blocks a function can be entered at.
     pub(crate) entered: HashSet<Addr>,
 }
 
@@ -126,9 +122,9 @@ impl Loops {
     }
 }
 
-// Pieces after a split get addresses below the data, which no jump can name.
 fn split_exits(members: &[&Block], inside: &[Addr]) -> Vec<(Block, Vec<Reg>)> {
     let mut pieces = Vec::new();
+    // Pieces after a split get addresses below the data, which no jump can name.
     let mut fresh: Addr = 2;
     for b in members {
         let (mut addr, mut rest) = (b.addr, &b.ops[..]);
@@ -405,13 +401,13 @@ impl Emitter {
         self.inlines(o) && !split && !as_int && !part(&dst[..dst.len().min(2)])
     }
 
-    // The loop can return with `pc` at any member that got an arm.
     pub(crate) fn region(
         &mut self,
         members: &[&Block],
         entries: &[Addr],
         sources: &[Source],
     ) -> (String, Vec<Addr>) {
+        // The loop can return with `pc` at any member that got an arm.
         self.inside = members.iter().map(|b| b.addr).collect();
         self.region = true;
         self.limit = 92;

@@ -26,8 +26,8 @@ fn build_for(arch: &str, input: &Path, output: &Path) -> std::process::Output {
         .unwrap()
 }
 
-// Programs in `long/` are for vectors of 256 bits, or as many as their second line says.
 fn vector_bits(input: &Path) -> Vec<String> {
+    // Programs in `long/` are for 256-bit vectors, or as many bits as their second line says.
     if input.parent().and_then(Path::file_name) != Some("long".as_ref()) {
         return Vec::new();
     }
@@ -44,8 +44,8 @@ fn expected_exit_code(source: &str) -> i32 {
         .map_or(0, |code| code.trim().parse().unwrap())
 }
 
-// Compiler output in `c/` and `libc/` is named `<program>-<flags>.s` and shares `<program>.out`.
 fn expected_output(input: &Path) -> PathBuf {
+    // Compiler output in `c/` and `libc/` is named `<program>-<flags>.s` and shares `<program>.out`.
     let dir = input.parent().and_then(Path::file_name);
     if dir == Some("c".as_ref()) || dir == Some("libc".as_ref()) {
         let stem = input.file_stem().unwrap().to_string_lossy();
@@ -539,9 +539,9 @@ fn float_abi_overrides_the_guess() {
     assert_eq!(run(&["--float-abi", "ilp32"]), Some(2));
 }
 
-// Each build is its own process, so hash-map seeds differ between the two runs.
 #[test]
 fn output_is_deterministic() {
+    // Each build is its own process, so hash-map seeds differ between the two runs.
     let root = root();
     let dir = std::env::temp_dir().join(format!("lasm-e2e-determinism-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();

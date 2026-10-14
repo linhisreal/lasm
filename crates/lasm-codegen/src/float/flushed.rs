@@ -26,13 +26,13 @@ pub(crate) fn inlines(op: FloatOp) -> bool {
 }
 
 impl Emitter {
-    // The double is right unless something tiny took part; those and NaNs go to the runtime.
     pub(crate) fn inline_flushed(
         &mut self,
         op: FloatOp,
         dst: &[Reg],
         args: &[Value],
     ) -> Option<Vec<String>> {
+        // The double is right unless something tiny took part; those and NaNs go to the runtime.
         if !inlines(op) || dst.len() != 1 || op != FloatOp::Compare && !self.words_out(dst, 1) {
             return None;
         }

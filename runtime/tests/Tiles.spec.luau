@@ -22,7 +22,6 @@ local function start(shapes: { Shape }, firstRow: number?)
 	return mem, tiles
 end
 
--- `to += a * b` for tiles of one element.
 local function one(name: string, to: number, a: number, b: number): number
 	local word = { rows = 1, width = 4 }
 	local mem, tiles = start({ word, word, word })

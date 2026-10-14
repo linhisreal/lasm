@@ -1,5 +1,4 @@
 --!strict
--- AMX: eight tiles of up to 16 rows of 64 bytes, and the instructions that work on them.
 local Avx512Float = require("./Avx512Float")
 local Float = require("./Float")
 
@@ -15,8 +14,7 @@ local FLUSH = 12
 
 local NAN = 0xFFC00000
 
--- The values of the 8-bit floats: BF8 has five bits of exponent with infinities, and HF8 four and
--- none.
+-- BF8 has five bits of exponent with infinities, and HF8 four and none.
 local BF8, HF8 = table.create(256, 0), table.create(256, 0)
 for i = 0, 255 do
 	local size, sign = i % 128, if i < 128 then 1 else -1
@@ -41,8 +39,8 @@ local function short(word: number): number
 	return word - word % 8192
 end
 
--- A sum with `lost` left out, made odd so that rounding it again goes the right way.
 local function sticky(sum: number, lost: number): number
+	-- Made odd, so that rounding it again goes the right way.
 	local bits = buffer.create(8)
 	buffer.writef64(bits, 0, sum)
 	if buffer.readu32(bits, 0) % 2 == 1 then
@@ -63,7 +61,6 @@ end
 
 local Tiles = {}
 
---- The `tile_` functions of `rt.Vector`, on tiles of their own.
 function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	local data = buffer.create(TILES * ROWS * WIDTH)
 	local rows, widths = table.create(TILES, 0), table.create(TILES, 0)
@@ -83,8 +80,8 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		end
 		return rows[tile + 1], widths[tile + 1], tile * ROWS * WIDTH
 	end
-	-- `shape` for all but `tilezero`, which need rows of whole words.
 	local function whole(tile: number): (number, number, number)
+		-- All but `tilezero` need rows of whole words.
 		local height, width, from = shape(tile)
 		if width % 4 ~= 0 then
 			illegal(`tmm{tile} has rows of {width} bytes`)
@@ -182,10 +179,8 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 
 	type Each = (left: number, step: number, right: number, inner: number, old: number) -> number
 
-	-- Checks the shapes of `to += a * b`, and calls `each` with where row `m` of `a` starts and how
-	-- far apart its elements are, where column `n` of `b` starts, how many rows of `b` there are,
-	-- and what the element was. With `turned`, `a` is read with its rows as columns.
 	local function multiply(to: number, a: number, b: number, turned: boolean, each: Each)
+		-- With `turned`, `a` is read with its rows as columns.
 		local height, width, target = whole(to)
 		local leftRows, leftWidth, left = whole(a)
 		local inner, rightWidth, right = whole(b)
@@ -243,8 +238,8 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		buffer.writef32(single, 0, value)
 		return buffer.readu32(single, 0)
 	end
-	-- Rounds a sum to a float. The doubles it came from hold enough bits for one rounding.
 	local function rounded(sum: number): number
+		-- The doubles it came from hold enough bits for one rounding.
 		if sum < TINY and sum > -TINY then
 			return 0 * sum
 		end
@@ -263,14 +258,13 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		return (Float.widen16(value))
 	end
 
-	-- `to += even products + odd products`, each a chain of fused multiply-adds on floats.
-	-- `cross` swaps the halves of `a`, and `minus` negates the products of its odd halves.
 	local function dot(
 		widen: (number) -> number,
 		cross: boolean,
 		minus: boolean,
 		turned: boolean
 	): Method
+		-- `cross` swaps the halves of `a`, and `minus` negates the products of its odd halves.
 		local swap = if cross then 2 else 0
 		local evenSign = if minus and cross then -1 else 1
 		local oddSign = if minus and not cross then -1 else 1
@@ -316,8 +310,8 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		tiles[start .. "imfp16ps"] = dot(half, true, false, turned)
 		tiles[start .. "rlfp16ps"] = dot(half, false, true, turned)
 
-		-- Floats with the low 13 bits taken off.
 		tiles[start .. "tf32ps"] = function(to, a, b)
+			-- Floats with the low 13 bits taken off.
 			multiply(to, a, b, turned, function(left, step, right, inner, old)
 				local sum = 0
 				for k = 0, inner - 1 do
@@ -391,9 +385,8 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		first = 0
 	end
 
-	--- Loads two tiles whose rows each hold two rows of memory, 16 bits of one and then the other.
-	--- With `ends` the last row is zeros and isn't read.
 	function tiles.tile_load_pair(tile: number, base: number, stride: number, ends: number)
+		-- With `ends` the last row is zeros and isn't read.
 		local one, two = tile - tile % 2, tile - tile % 2 + 1
 		local height, width, left = shape(one)
 		local more = widths[two + 1]

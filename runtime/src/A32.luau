@@ -1,5 +1,4 @@
 --!strict
--- A32 machine code, decoded into closures the interpreter runs.
 local A32Vector = require("./A32Vector")
 local Arm32 = require("./Arm32")
 local ArmState = require("./ArmState")
@@ -19,7 +18,6 @@ local PARALLEL: { [number]: string } = {
 
 local A32 = {}
 
---- Returns `decode(code, pc)`, which gives nil for what isn't an instruction it knows.
 function A32.new(
 	cpu: ArmState.Cpu,
 	core: Arm32.Core,
@@ -35,7 +33,6 @@ function A32.new(
 		return core.shifted(m, kind, extract(code, 7, 5))
 	end
 
-	-- What a load or store adds to its base; `up` is off to take it away.
 	local function distance(up: boolean, second: Arm32.Operand): () -> number
 		return function()
 			local by = second()
@@ -81,7 +78,6 @@ function A32.new(
 		return core.exclusive(access, if loads or plain then nil else d)
 	end
 
-	-- Halves, signed bytes and pairs.
 	local function extra(code: number): Step?
 		local kind, loads = extract(code, 5, 2), extract(code, 20) == 1
 		local before, writes = extract(code, 24) == 1, extract(code, 21) == 1
@@ -100,7 +96,6 @@ function A32.new(
 		return core.pair(kind == 2, t, t + 1, n, by, before, writes)
 	end
 
-	-- What has the code of a compare that sets no flags.
 	local function miscellaneous(code: number): Step?
 		local op, kind = extract(code, 21, 2), extract(code, 4, 4)
 		local d, n, m = extract(code, 12, 4), extract(code, 16, 4), extract(code, 0, 4)

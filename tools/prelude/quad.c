@@ -121,9 +121,9 @@ quad __negtf2(quad a)
     return quad_of(x.hi ^ TOP, x.lo);
 }
 
-// -1, 0 or 1, or 2 if either is a NaN, which is an exception if `loud`.
 INLINE int order(quad a, quad b, int loud)
 {
+    // -1, 0 or 1, or 2 if either is a NaN, which is an exception if `loud`.
     pair x = bits(a), y = bits(b);
     if (not_a_number(x) || not_a_number(y)) {
         if (loud || signals(x) || signals(y))
@@ -195,7 +195,6 @@ quad __extendsftf2(float a)
     return normalize(sign, BIAS - 126 + 8, (pair) { m << 32, 0 });
 }
 
-// The bits of a narrower format with `p` bits of fraction and exponents up to `top`.
 INLINE u64 narrow(pair a, int p, int top)
 {
     int bias = top >> 1;
@@ -267,7 +266,6 @@ quad __floatsitf(int a)
     return normalize(a < 0 ? TOP : 0, BIAS + 127, (pair) { 0, m });
 }
 
-// The whole part, up to 2^width - 1, or 2^(width - 1) when signed.
 INLINE u64 whole(quad a, int width, int is_signed)
 {
     pair x = bits(a);
@@ -405,9 +403,9 @@ long double copysignl(long double a, long double b)
     return quad_of((x.hi & ~TOP) | (bits(b).hi & TOP), x.lo);
 }
 
-// Cuts the fraction off, and adds one to the size first where `up` says how.
 INLINE quad to_whole(quad a, int mode)
 {
+    // Cuts the fraction off, and adds one to the size first where `up` says how.
     pair x = bits(a), one = { 0, 0 };
     int e = (int)(x.hi >> 48 & SPECIAL) - BIAS;
     if (special(x))

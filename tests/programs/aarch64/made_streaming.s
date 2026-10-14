@@ -1,5 +1,4 @@
 # exit: 1
-// Code the compiler never saw turns streaming mode on around code it did.
 .arch armv8.1-a
 .text
 .global _start

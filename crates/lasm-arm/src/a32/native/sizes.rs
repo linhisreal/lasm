@@ -1,5 +1,3 @@
-//! How many bytes GNU `as` gives each instruction.
-
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::data::{align_up, alignment, count, data_directive};
@@ -12,7 +10,6 @@ use crate::a64::lower::data::DIALECT;
 use crate::a64::parser::{Gpr, Instruction, Item, Modifier, Offset, Operand, PC, SP, Shift};
 use crate::common::cond::Cond;
 
-/// Whether the core has `nop` instructions; older ones use a `mov`.
 pub(crate) struct Nops {
     pub(crate) arm: bool,
     pub(crate) thumb2: bool,
@@ -30,7 +27,6 @@ pub(crate) fn nops(items: &[Item]) -> Nops {
     }
 }
 
-/// Whether `.arch` or `.cpu` names a core without Thumb-2, whose `ldr r0, =n` differs.
 pub(super) fn thumb1_only(items: &[Item]) -> bool {
     let words = core(items);
     let old = |w: &str| {
@@ -42,9 +38,9 @@ pub(super) fn thumb1_only(items: &[Item]) -> bool {
 
 enum Size {
     Fixed(u32),
-    /// Two bytes while the target is within the range of the short branch.
+    // Two bytes while the target is within the range of the short branch.
     Branch(usize, i64, i64),
-    /// Two bytes while the word is aligned and up to 1020 bytes ahead.
+    // Two bytes while the word is aligned and up to 1020 bytes ahead.
     Ahead(usize, i64),
     Align(u64, u64),
 }
@@ -75,7 +71,6 @@ fn grown(size: &Size, pc: u64, at: &[u64]) -> u32 {
     }
 }
 
-/// How many bytes each of the program's own .text items takes; other items get 4.
 pub(crate) fn sizes(items: &[Item], user: usize) -> Vec<u32> {
     let user = &items[..user.min(items.len())];
     let lines = text(user);
@@ -196,7 +191,6 @@ pub(crate) fn sizes(items: &[Item], user: usize) -> Vec<u32> {
     out
 }
 
-/// The size of a Thumb instruction, by the rules GAS picks the 16-bit encoding with.
 fn thumb_size(i: &Instruction, in_it: bool, to: &dyn Fn(&String) -> Option<usize>) -> Size {
     use Operand::{Imm, Mem, Reg, Regs, Sym, Writeback};
     let plain = i.mnemonic.trim_end_matches(".w").trim_end_matches(".n");

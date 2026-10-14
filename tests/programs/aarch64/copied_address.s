@@ -1,5 +1,4 @@
 # exit: 1
-// A copy of a function has its own address, and `n` in it is the copy's too.
 .text
 .global _start
 _start:

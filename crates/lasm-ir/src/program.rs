@@ -86,7 +86,6 @@ pub struct Program {
 }
 
 impl Program {
-    /// Where the code is: past [`TEXT_BASE`], or inside the data image if its layout is a real one.
     pub fn text(&self) -> std::ops::Range<Addr> {
         match self.sources.first() {
             Some(first) if first.addr < TEXT_BASE => {
@@ -96,13 +95,12 @@ impl Program {
         }
     }
 
-    /// Whether a computed jump goes to an odd address as it is; other processors clear bit 0.
     pub fn jumps_to_odd(&self) -> bool {
+        // Other processors clear bit 0.
         self.arch == Arch::X86_64
     }
 }
 
-/// A source line as a comment shows it: trimmed, with runs of whitespace as one space.
 pub fn source_text(line: &str) -> String {
     line.split_whitespace().collect::<Vec<_>>().join(" ")
 }

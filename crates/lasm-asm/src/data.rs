@@ -3,23 +3,19 @@ use lasm_ir::{Addr, Diagnostic};
 use crate::{Arg, Expr, Item};
 
 // A Luau buffer tops out at 1 GiB, so anything near this could never load anyway.
-/// The most bytes a section may hold.
 pub const MAX_SECTION_SIZE: u64 = 0x1000_0000;
 
-/// What `.align` counts; `.balign` always counts bytes and `.p2align` a power of two.
+// `.balign` always counts bytes and `.p2align` a power of two.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Align {
     Bytes,
     PowerOfTwo,
 }
 
-/// How one ISA's assembler reads the data directives.
 #[derive(Debug)]
 pub struct Dialect {
     pub align: Align,
-    /// Each integer data directive with its width in bytes.
     pub widths: &'static [(&'static str, usize)],
-    /// Directives that do nothing; `.cfi_*` is ignored in every dialect.
     pub ignored: &'static [&'static str],
 }
 
@@ -28,7 +24,6 @@ impl Dialect {
         self.ignored.contains(&name) || name.starts_with(".cfi_")
     }
 
-    /// How many of `items` are directives that do nothing.
     pub fn ignored_in<I>(&self, items: &[Item<I>]) -> usize {
         (items.iter())
             .filter(|item| matches!(&item.kind, crate::ItemKind::Directive { name, .. } if self.ignores(name)))
@@ -43,7 +38,6 @@ impl Dialect {
     }
 }
 
-/// `size`, or an error if a section would grow past [`MAX_SECTION_SIZE`].
 pub fn section_size<I>(item: &Item<I>, size: u64) -> Result<u64, Diagnostic> {
     if size > MAX_SECTION_SIZE {
         return Err(item.error_at(0, format!("section grows past {MAX_SECTION_SIZE:#x} bytes")));
@@ -63,7 +57,6 @@ pub(crate) fn number(arg: &Arg) -> Option<i64> {
     }
 }
 
-/// The non-negative size at `args[index]`.
 pub fn count<I>(item: &Item<I>, args: &[Arg], index: usize) -> Result<u64, Diagnostic> {
     match args.get(index).and_then(number) {
         Some(n) if n >= 0 => Ok(n as u64),
@@ -75,7 +68,6 @@ pub fn align_up(value: u64, to: u64) -> u64 {
     value.div_ceil(to) * to
 }
 
-/// The byte alignment an alignment directive asks for, or `None` for any other directive.
 pub fn alignment<I>(
     d: &Dialect,
     item: &Item<I>,
@@ -98,7 +90,6 @@ pub fn alignment<I>(
     Ok(Some(1 << n))
 }
 
-/// Where in .bss a `.comm` or `.lcomm` goes.
 #[derive(Debug, PartialEq)]
 pub struct Common<'a> {
     pub name: &'a str,
@@ -111,7 +102,6 @@ pub fn is_common(name: &str) -> bool {
     matches!(name, ".comm" | ".lcomm")
 }
 
-/// Places a `.comm` or `.lcomm` in a .bss of `size` bytes; `None` for other directives.
 pub fn common<'a, I>(
     item: &Item<I>,
     name: &str,
@@ -150,7 +140,6 @@ pub fn common<'a, I>(
     }))
 }
 
-/// Checks a directive in .text, where only alignment and ignored directives may appear.
 pub fn text_directive<I>(d: &Dialect, item: &Item<I>, name: &str) -> Result<(), Diagnostic> {
     if d.ignores(name) || matches!(name, ".align" | ".balign" | ".p2align") {
         return Ok(());
@@ -158,7 +147,6 @@ pub fn text_directive<I>(d: &Dialect, item: &Item<I>, name: &str) -> Result<(), 
     Err(item.error(format!("`{name}` is not supported in .text")))
 }
 
-/// The size of .bss after a directive in it, given the size before.
 pub fn bss_directive<I>(
     d: &Dialect,
     item: &Item<I>,
@@ -186,7 +174,6 @@ pub fn bss_directive<I>(
     }
 }
 
-/// Appends a directive's bytes; `resolve` evaluates an expression that names a symbol.
 pub fn data_directive<I>(
     d: &Dialect,
     item: &Item<I>,
@@ -303,7 +290,6 @@ pub fn data_directive<I>(
     Ok(())
 }
 
-/// Seven bits a byte, whose top bit says that more follow.
 fn leb128(mut value: i64, signed: bool, out: &mut Vec<u8>) {
     loop {
         let low = value as u8 & 0x7F;
@@ -323,7 +309,6 @@ fn leb128(mut value: i64, signed: bool, out: &mut Vec<u8>) {
     }
 }
 
-/// The bytes of `.fill count, size, value`, whose value is in the low 4 of up to 8 bytes.
 fn fill<I>(item: &Item<I>, args: &[Arg]) -> Result<Vec<u8>, Diagnostic> {
     let times = count(item, args, 0)?;
     let size = match args.len() {
@@ -339,7 +324,6 @@ fn fill<I>(item: &Item<I>, args: &[Arg]) -> Result<Vec<u8>, Diagnostic> {
     Ok(one[..size as usize].repeat(times as usize))
 }
 
-/// `value` as an IEEE half, rounded to nearest with ties to even.
 fn half(value: f64) -> u16 {
     let sign = (value.is_sign_negative() as u16) << 15;
     let size = value.abs();
@@ -353,7 +337,6 @@ fn half(value: f64) -> u16 {
     sign | (bits as u32).min(0x7C00) as u16
 }
 
-/// The symbols that point into data, .rodata or .bss, sorted by address then name.
 pub fn data_labels(symbols: &std::collections::HashMap<String, Addr>) -> Vec<(Addr, String)> {
     let mut out: Vec<(Addr, String)> = (symbols.iter())
         .filter(|&(_, &at)| (lasm_ir::DATA_BASE..lasm_ir::TEXT_BASE).contains(&at))

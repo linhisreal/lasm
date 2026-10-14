@@ -1,5 +1,3 @@
-# AMX's later forms. No processor here has them: the expected output is from a model of what the
-# manual says, in exact arithmetic.
     .globl main
     .text
 # r12 rows of r13 words at rbx, 64 bytes apart

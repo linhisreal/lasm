@@ -1,5 +1,3 @@
-//! How much of .text a copy of a function has to match to do what the function does.
-
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
@@ -17,14 +15,10 @@ struct Line<'a> {
     at: Addr,
     end: Addr,
     step: Step<'a>,
-    /// Where the constant is that `ldr r0, =value` loads.
     pool: Option<Addr>,
     thumb: bool,
 }
 
-/// For each of the `entries`, everything its code runs or loads at a fixed distance from itself.
-/// Entries that leave .text or can't be followed are left out, and if the runtime can `interpret`
-/// a copy, those that may tell its address from the original's.
 pub(crate) fn copies(
     items: &[Item],
     isa: Isa,
@@ -33,6 +27,7 @@ pub(crate) fn copies(
     place: &dyn Fn(usize) -> (Addr, u32, Option<Addr>),
     entries: &[Addr],
 ) -> Vec<(Addr, Range<Addr>)> {
+    // An entry that leaves .text or can't be followed is left out.
     let mut lines = Vec::new();
     let mut thumb = false;
     for (index, item) in items.iter().enumerate() {
@@ -78,12 +73,10 @@ struct Search<'a> {
     lines: Vec<Line<'a>>,
     index: HashMap<Addr, usize>,
     symbols: &'a HashMap<String, Addr>,
-    /// Where functions start.
     starts: HashSet<Addr>,
     interpret: bool,
 }
 
-/// Whether the code does more with an address made from its own than load from it or jump there.
 fn tells_its_address(steps: &[&Step]) -> bool {
     let makes = |s: &Step| {
         let from_pc = |o: &Operand| matches!(o, Operand::Reg(g) if g.n == PC);

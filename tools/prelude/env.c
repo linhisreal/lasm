@@ -11,7 +11,6 @@ enum { EINVAL = 22, ENOMEM = 12 };
 char *__lasm_no_variables[1];
 char **environ = __lasm_no_variables;
 
-// Where the variable is in the list, or the end of it.
 __attribute__((noinline)) char **__lasm_variable(const char *name, size_t n)
 {
     char **at = environ;

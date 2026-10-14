@@ -1,5 +1,4 @@
 # exit: 0
-// A program that checksums its own float and NEON code, then runs it.
 .text
 .global _start
 _start:

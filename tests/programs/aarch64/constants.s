@@ -1,5 +1,4 @@
 # exit: 41
-// Constants from .equ, .set and `=`, and lengths counted from `.`.
 .equ SYS_write, 64
 .set SYS_exit, SYS_write + 29
 STDOUT = 1

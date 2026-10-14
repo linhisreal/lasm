@@ -1,5 +1,4 @@
 --!strict
--- The interpreter's float operations, on elements of 16, 32 or 64 bits held as two words.
 local ArmState = require("./ArmState")
 
 local ZERO_WARD, UP, DOWN, AWAY = 3, 2, 1, 128
@@ -25,8 +24,8 @@ local FIELDS: { [number]: { sign: number, exponent: number, unit: number } } = {
 
 local scratch = buffer.create(8)
 
--- A constant as a float of `bits` bits; an f16 has to be zero or a normal number.
 local function float(x: number, bits: number): (number, number)
+	-- An f16 has to be zero or a normal number.
 	if bits == 64 then
 		buffer.writef64(scratch, 0, x)
 		return buffer.readu32(scratch, 0), buffer.readu32(scratch, 4)
@@ -39,7 +38,6 @@ local function float(x: number, bits: number): (number, number)
 	return w // SIGN * 0x8000 + math.max(w % SIGN // 0x2000 - 0x1C000, 0), 0
 end
 
--- The float an instruction's 8 bits stand for.
 local function expand(value: number, bits: number): (number, number)
 	local sign, small, rest = value // 128, bit32.btest(value, 64), value % 64
 	if bits == 16 then
@@ -50,7 +48,6 @@ local function expand(value: number, bits: number): (number, number)
 	return 0, sign * SIGN + (if small then 0x3FC00000 else 0x40000000) + rest * 0x10000
 end
 
--- Infinity, or minus that, as a float of `bits` bits.
 local function infinity(bits: number, minus: boolean): (number, number)
 	local fields = FIELDS[bits]
 	local top = fields.exponent + (if minus then fields.sign else 0)
@@ -60,7 +57,6 @@ local function infinity(bits: number, minus: boolean): (number, number)
 	return top, 0
 end
 
--- The default NaN.
 local function nan(bits: number): (number, number)
 	local fields = FIELDS[bits]
 	local top = fields.exponent + fields.unit // 2
@@ -75,7 +71,6 @@ local function value32(w: number): number
 	return buffer.readf32(scratch, 0)
 end
 
--- An f16's value.
 local function value16(w: number): number
 	local size = w % 0x8000
 	local field, rest = size // 0x400, size % 0x400
@@ -102,8 +97,6 @@ local ArmUnit = {
 	nan = nan,
 }
 
---- The operations for one CPU; with `neon`, in AArch32 NEON's fixed mode.
---- A float, or the default NaN if it is any.
 function ArmUnit.settled(lo: number, hi: number, bits: number): (number, number)
 	local low, high = ArmUnit.infinity(bits, false)
 	local size, past =
@@ -123,7 +116,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		r[FPSR] = bit32.bor(r[FPSR], flags)
 	end
 
-	-- The control word; `rounding` replaces FPCR's own, and `extra` is more bits for the runtime.
 	local function control(half: boolean, extra: number, rounding: number?): number
 		if neon then
 			local own = if half then bit32.band(r[FPCR], FLUSH_HALF + ALTERNATIVE) else 0
@@ -152,7 +144,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- `add`, `sub`, `mul`, `div`, `min` or `max`.
 	function unit.two(op: string, bits: number, extra: number?): Two
 		local run, more = fp[op .. bits], extra or 0
 		if bits == 64 then
@@ -169,7 +160,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- `sqrt`, `integral`, `rcp` or `rsqrt`.
 	function unit.one(op: string, bits: number, extra: number?, rounding: number?): Pair
 		local run, more = fp[op .. bits], extra or 0
 		if bits == 64 then
@@ -186,8 +176,8 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- `a * b + c`; bit 0 of `neg` negates the product, bit 1 `c`.
 	function unit.fma(bits: number, neg: number): Three
+		-- Bit 0 of `neg` negates the product and bit 1 `c`.
 		local run = fp["fma" .. bits]
 		if bits == 64 then
 			return function(alo, ahi, blo, bhi, clo, chi)
@@ -203,8 +193,8 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- 0 greater, 1 less, 2 equal, 3 unordered.
 	function unit.compare(bits: number, signaling: boolean): Compare
+		-- 0 greater, 1 less, 2 equal, 3 unordered.
 		local run, more = fp["compare" .. bits], if signaling then SIGNALING else 0
 		if bits == 64 then
 			return function(alo, ahi, blo, bhi)
@@ -240,9 +230,8 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- Between float sizes.
-	--- With `ieee`, FPCR.AHP doesn't apply, as in SVE.
 	function unit.convert(from: number, to: number, ieee: boolean?): Pair
+		-- With `ieee`, FPCR.AHP doesn't apply, as in SVE.
 		local kept = if ieee then ONES - ALTERNATIVE else ONES
 		if from == to then
 			return function(lo, hi)
@@ -282,15 +271,13 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- f64 to f32 toward zero, with the last bit set if anything was dropped.
 	function unit.narrowOdd(lo: number, hi: number): (number, number)
+		-- Toward zero, with the last bit set if anything was dropped.
 		local w, flags = fp.narrow64(lo, hi, control(false, 0, ZERO_WARD))
 		raise(flags)
 		return bit32.bor(w, bit32.extract(flags, 5)), 0
 	end
 
-	--- A signed or unsigned integer over 2^`fraction`, rounded once. Narrow integers come
-	--- extended to 64 bits.
 	function unit.fromInt(
 		bits: number,
 		signed: boolean,
@@ -298,6 +285,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		fraction: number,
 		rounding: number?
 	): Pair
+		-- Rounded once; narrow integers come extended to 64 bits.
 		local run = fp["fromInt" .. bits]
 		local scale, scaleHigh = float(2 ^ -fraction, bits)
 		local multiply, double = unit.quiet("mul", bits), unit.quiet("add", bits)
@@ -334,8 +322,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- To an integer of `to` bits, saturated, after multiplying by 2^`fraction`. Without
-	--- `rounding` it goes toward zero, and `CURRENT` takes FPCR's.
 	function unit.toInt(
 		from: number,
 		signed: boolean,
@@ -343,6 +329,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		fraction: number,
 		rounding: (number | "current")?
 	): Pair
+		-- `CURRENT` takes FPCR's rounding, and without one it goes toward zero.
 		local bits = math.max(from, 32)
 		local run = fp[(if rounding then "round" else "truncate") .. bits]
 		local way: number? = if type(rounding) == "number" then rounding else nil
@@ -424,7 +411,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	-- A denormal as the zero it counts as.
 	local function flushed(lo: number, hi: number, bits: number): (number, number)
 		local fields = FIELDS[bits]
 		local top = if bits == 64 then hi else lo
@@ -464,8 +450,8 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		return top % fields.sign == 0 and (bits ~= 64 or lo == 0)
 	end
 
-	-- The top word of half of `x`, unless that isn't a normal number.
 	local function halved(top: number, bits: number): number
+		-- Nil unless that is a normal number.
 		local fields = FIELDS[bits]
 		local field = bit32.band(top, fields.exponent)
 		if field >= 2 * fields.unit and field < fields.exponent then
@@ -474,8 +460,8 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		return top
 	end
 
-	--- `mulx`, where infinity times zero is 2; `recps`, `2 - ab`; `rsqrts`, `(3 - ab) / 2`.
 	function unit.step(op: string, bits: number): Two
+		-- `mulx` gives 2 for infinity times zero; `recps` is `2 - ab` and `rsqrts` `(3 - ab) / 2`.
 		local fields = FIELDS[bits]
 		local root = op == "rsqrts"
 		local least, leastHigh = float(if root then 1.5 else 2, bits)
@@ -525,7 +511,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- `frecpx`: 2 to minus the exponent, roughly, with the sign.
 	function unit.reciprocalExponent(bits: number): Pair
 		local fields = FIELDS[bits]
 		local same = unit.two("max", bits)
@@ -551,7 +536,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- `urecpe` and `ursqrte`: the estimate for a fraction of 2^32.
 	function unit.estimate(root: boolean): (number) -> number
 		return function(x)
 			local up = bit32.bor(bit32.extract(x, 8, 23), 0x3F000000)
@@ -566,7 +550,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- An f32 plus or minus the product of two f16, rounded once.
 	function unit.fmaHalves(minus: boolean): (number, number, number) -> number
 		local fused = unit.fma(32, if minus then 1 else 0)
 		local function widen(half: number): number
@@ -585,16 +568,14 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- f32 to bf16.
 	function unit.brain(w: number): (number, number)
 		local half, flags = fp.brain32(w, control(false, 0))
 		raise(flags)
 		return half, 0
 	end
 
-	--- `x * y + z` on bf16, or `z - x * y`: rounded to odd first, so that the second rounding sees
-	--- what the first one dropped.
 	function unit.brainSum(x: number, y: number, z: number, minus: boolean): number
+		-- Rounded to odd first, so that the second rounding sees what the first one dropped.
 		if r[FPCR] == 0 and not neon then
 			local product, added = value32(x * 0x10000) * value32(y * 0x10000), value32(z * 0x10000)
 			product = if minus then -product else product
@@ -625,12 +606,10 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		return (unit.brain(bit32.bor(sum, bit32.extract(flags, 5))))
 	end
 
-	--- `c` plus the products of the bf16 pairs in `a` and `b`.
 	function unit.brainDot(c: number, a: number, b: number): number
 		return fp.braindot32(c, a, b)
 	end
 
-	--- Rounds to an integral float.
 	function unit.integral(bits: number, kind: string): Pair
 		if kind == "x" then
 			return unit.one("integral", bits)
@@ -641,9 +620,8 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		return unit.one("integral", bits, NO_INEXACT, ways[kind])
 	end
 
-	-- An f64 as the f16 an arithmetic instruction gives: FZ16 makes a denormal zero before it is
-	-- rounded, which `fcvt` doesn't do.
 	local function halveFlushing(lo: number, hi: number): (number, number)
+		-- FZ16 makes a denormal zero before it is rounded, which `fcvt` doesn't do.
 		local size = hi * 2 % 4294967296
 		if bit32.btest(r[FPCR], FLUSH_HALF) and size > 0 and size <= 1009 * 0x200000 then
 			raise(UE)
@@ -655,7 +633,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		return w, 0
 	end
 
-	--- `fscale`: a float times 2^`by`, rounded once.
 	function unit.scale(bits: number): (number, number, number) -> (number, number)
 		local multiply, narrow = unit.two("mul", bits), unit.convert(64, 32)
 		if bits < 64 then
@@ -696,7 +673,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- The f32 nearest to `a * b + c * d`, all f16, rounded once.
 	function unit.dotHalves(a: number, b: number, c: number, d: number): number
 		if r[FPCR] == 0 and not neon then
 			local first, second = value16(a) * value16(b), value16(c) * value16(d)
@@ -739,7 +715,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		return sum
 	end
 
-	--- `flogb`: the exponent of a float as an integer.
 	function unit.exponent(bits: number): Pair
 		local fields = FIELDS[bits]
 		local bias, above = fields.exponent // fields.unit // 2, bit32.countlz(fields.unit)
@@ -763,8 +738,8 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- `frint32z` and its family: what doesn't fit `to` bits gives the lowest value.
 	function unit.fit(bits: number, to: number, current: boolean): Pair
+		-- What doesn't fit gives the lowest value.
 		local run = fp["integral" .. bits]
 		local limit = 2 ^ (to - 1)
 		local least, leastHigh = float(-limit, bits)
@@ -791,8 +766,8 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- `fjcvtzs`: modulo 2^32, with Z set when that loses nothing.
 	function unit.javascript(d: number, n: number): ArmState.Step
+		-- Modulo 2^32, with Z set when that loses nothing.
 		local convert = unit.toInt(64, true, 32, 0)
 		return function()
 			local lo, hi = r[n], r[n + 1]

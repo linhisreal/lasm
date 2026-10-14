@@ -17,7 +17,6 @@ pub(crate) use names::{handles, sets_flags};
 
 const ZERO: Value = Value::Imm(0);
 
-/// What stands in for the elements of a source that a mask turns off.
 #[derive(Clone, Copy)]
 pub(crate) struct Filler {
     bits: u8,
@@ -27,7 +26,6 @@ pub(crate) struct Filler {
     narrow: bool,
 }
 
-/// How an instruction with AVX-512's extras reads and writes, set while it is lowered.
 #[derive(Default)]
 pub(crate) struct Evex {
     pub decor: Decor,
@@ -38,9 +36,7 @@ pub(crate) struct Evex {
     any: bool,
     scalar: bool,
     filler: Option<Filler>,
-    /// The destination's words go to a scratch register, to be merged under the mask.
     redirect: bool,
-    /// How many elements the result has, if they don't fill the destination.
     pub lanes: Option<usize>,
     control: Option<Value>,
     lane_masks: Vec<((u8, usize), Value)>,
@@ -69,7 +65,6 @@ fn high(r: &RegRef) -> bool {
     r.size == 64 || (r.slot >= vector(16) && r.slot < vector(32) && r.size >= 16) || is_mask(*r)
 }
 
-/// Whether an instruction needs more than AVX has.
 pub(crate) fn needs(mnemonic: &str, decor: &Decor, ops: &[Operand]) -> bool {
     *decor != Decor::default()
         || handles(mnemonic)
@@ -196,8 +191,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // The value 1 of a source's element, which raises nothing in any of these operations.
     fn one(&self, name: &str) -> Filler {
+        // 1 raises nothing in any of these operations.
         let halves = name.ends_with("cph") || name.ends_with("csh");
         // `fixupimm` can be told to raise something for 1, but not for 2.
         let fixup = name.starts_with("fixup");
@@ -275,7 +270,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// The register an instruction's result goes to first.
     pub(crate) fn redirected(&self, dst: RegRef) -> RegRef {
         if self.evex.redirect {
             RegRef {
@@ -287,7 +281,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// A memory source under `{1toN}`, or one whose lanes the mask may turn off.
     pub(crate) fn read_evex(
         &mut self,
         mem: &Mem,
@@ -336,7 +329,6 @@ impl Lowerer<'_> {
         Ok(Some(self.load_lanes(base, offset, bits, k, size)))
     }
 
-    /// 1 if any of the mask's first `lanes` bits is on.
     fn any_lane(&mut self, mask: RegRef, lanes: u32) -> Value {
         let on = match lanes {
             64 => self.bin(BinOp::Or, mask.low(), mask.high()),
@@ -346,7 +338,6 @@ impl Lowerer<'_> {
         self.select(on, Value::Imm(1), ZERO)
     }
 
-    // `rt.Vector.load`: `bytes` bytes from memory, with 0 for lanes that are off, unread.
     fn load_lanes(
         &mut self,
         base: Reg,
@@ -355,6 +346,7 @@ impl Lowerer<'_> {
         k: (Value, Value),
         bytes: u8,
     ) -> Vec<Value> {
+        // Lanes that are off give 0 and aren't read.
         let args = vec![
             Value::Reg(base),
             Value::Imm(offset as u32),
@@ -386,8 +378,8 @@ impl Lowerer<'_> {
         self.vector_call("store", 0, args, false);
     }
 
-    /// Puts 1 in the lanes of a float source that the mask turns off, so they raise nothing.
     pub(crate) fn fill(&mut self, words: Vec<Value>) -> Vec<Value> {
+        // Lanes that are off hold 1, so they raise nothing.
         let (Some(filler), Some(mask)) = (self.evex.filler, self.evex.decor.mask) else {
             return words;
         };
@@ -417,7 +409,6 @@ impl Lowerer<'_> {
         self.choose(mask, filler.bits, &words, &other)
     }
 
-    /// Each lane from `on` or `off`, as the mask's bit says.
     fn choose(&mut self, mask: RegRef, bits: u8, on: &[Value], off: &[Value]) -> Vec<Value> {
         let w = (bits as usize / 32).max(1);
         let mut out = Vec::new();
@@ -435,7 +426,6 @@ impl Lowerer<'_> {
         out
     }
 
-    /// All ones in each 8 or 16-bit lane of word `i` whose mask bit is on.
     fn lane_mask(&mut self, mask: RegRef, bits: u8, i: usize) -> Value {
         let known = self.evex.lane_masks.iter().find(|m| m.0 == (bits, i));
         if let Some(&(_, value)) = known {
@@ -503,7 +493,6 @@ impl Lowerer<'_> {
         self.finish(dst, &merged, true);
     }
 
-    /// Calls `rt.Vector.<name>`. With `float`, the call also gives the exceptions it raised.
     fn vector_call(
         &mut self,
         name: &str,
@@ -534,7 +523,6 @@ impl Lowerer<'_> {
         out
     }
 
-    /// The control word, with an embedded rounding mode in place of MXCSR's.
     pub(crate) fn rounding(&mut self) -> Option<Value> {
         if let Some(word) = self.evex.control {
             return Some(word);
@@ -561,8 +549,8 @@ impl Lowerer<'_> {
         Some(word)
     }
 
-    // Bit 17 tells a control word of 0 from none, which has no flags to report.
     fn control_word(&mut self) -> Value {
+        // Bit 17 tells a control word of 0 from none, which has no flags to report.
         match self.rounding() {
             Some(word) if self.program.mxcsr => self.bin(BinOp::Or, word, Value::Imm(1 << 17)),
             word => word.unwrap_or(ZERO),
@@ -642,7 +630,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The size of a source `ratio` times wider than the destination.
     pub(crate) fn source_size(&self, instr: &Instr, ratio: u8, source: &Operand) -> u8 {
         let repeated = self.evex.decor.broadcast.filter(|&n| n > 0);
         match (source, &instr.operands[0]) {
@@ -783,9 +770,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // The immediate is the result for each of the eight mixes of the three bits. As a sum of
-    // products under xor, a word takes at most seven operations each way.
     fn ternary_logic(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // As a sum of products under xor, a word takes at most seven operations each way.
         let ops = instr.operands;
         self.expect_operands(ops, &[4])?;
         let dst = self.vector_dst(&ops[0], instr.mnemonic)?;

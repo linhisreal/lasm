@@ -1,5 +1,4 @@
 --!strict
--- AArch64's vector and scalar float instructions.
 local ArmExtension = require("./ArmExtension")
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
@@ -70,7 +69,6 @@ function A64Vector.new(cpu: ArmState.Cpu)
 	local unit = vector.unit
 	local extension = ArmExtension.new(cpu, vector)
 
-	-- The low `bits` of a register.
 	local function read(at: number, bits: number): (number, number)
 		if bits == 64 then
 			return r[at], r[at + 1]
@@ -84,7 +82,6 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		r[at], r[at + 1], r[at + 2], r[at + 3] = lo, hi, 0, 0
 	end
 
-	-- An integer or float between a register and memory.
 	local function mover(loads: boolean, bytes: number, t: number): Mover
 		local at = slot(t)
 		if bytes == 16 then
@@ -382,7 +379,6 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	-- Moves between elements and general registers.
 	local function copy(code: number, u: boolean, one: boolean, bytes: number): Step?
 		local from, op = extract(code, 16, 5), extract(code, 11, 4)
 		local rn, rd = extract(code, 5, 5), extract(code, 0, 5)
@@ -692,7 +688,6 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		return vector.same(u, op, bits, if one then bits // 8 else bytes, true, d, n, m)
 	end
 
-	-- The groups with bit 21 clear.
 	local function special(code: number, u: boolean, one: boolean, bytes: number): Step?
 		local size, low = extract(code, 22, 2), extract(code, 10, 2)
 		local d, n = slot(extract(code, 0, 5)), slot(extract(code, 5, 5))
@@ -753,7 +748,6 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		return vector.tables(bytes, true, d, tables, 16, m, extract(code, 12) == 1)
 	end
 
-	-- The ciphers and hashes.
 	local function crypto(code: number): Step?
 		local d, n, m =
 			slot(extract(code, 0, 5)), slot(extract(code, 5, 5)), slot(extract(code, 16, 5))

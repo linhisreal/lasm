@@ -1,5 +1,4 @@
 # exit: 0
-# Code that counts bytes from pc past data in .text; pc.out comes from qemu-aarch64.
     .text
     .global main
 main:

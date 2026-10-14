@@ -187,8 +187,8 @@ impl Parser<'_> {
         })
     }
 
-    // There is no GOT: loading a symbol's GOT slot gives the symbol's address.
     pub(crate) fn got_load(&mut self, mem: Mem) -> Operand {
+        // There is no GOT: loading a symbol's GOT slot gives the symbol's address.
         if self.got && mem.rip && mem.index.is_none() {
             self.table = true;
             Operand::Imm(mem.disp)

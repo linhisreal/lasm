@@ -9,22 +9,15 @@ use crate::a32::{covered_by, sets_thumb};
 use crate::a64::parser::{Instruction, Item, Offset, Operand, PC};
 use crate::common::Isa;
 
-/// Writes the machine code of a .text that is part of the data image.
 pub(crate) struct Image<'a> {
     isa: Isa,
     symbols: &'a HashMap<String, Addr>,
-    /// Where the literal is that each `ldr r0, =value` loads.
     pools: HashMap<usize, Addr>,
     nops: Nops,
-    /// How many items are the program's own; the prelude comes after them.
     user: usize,
-    /// The addresses of Thumb instructions.
     thumb: HashSet<Addr>,
-    /// The items an `it` covers.
     in_it: HashSet<usize>,
-    /// What the program loads of its own code: one place, or everything from an address on.
     read: Vec<(Addr, bool)>,
-    /// Whether the machine code may run, once the program has changed some of it.
     runs: bool,
 }
 
@@ -106,12 +99,10 @@ impl<'a> Image<'a> {
         }
     }
 
-    /// Where the literal is that the instruction loads.
     pub(crate) fn pool(&self, index: usize) -> Option<Addr> {
         self.pools.get(&index).copied()
     }
 
-    /// The machine code of the instruction at `pc`, or of an undefined one if lasm can't encode it.
     pub(crate) fn instruction(
         &self,
         i: &Instruction,
@@ -160,7 +151,6 @@ impl<'a> Image<'a> {
         })
     }
 
-    /// What an alignment directive puts in the `bytes` it skips.
     pub(crate) fn padding(&self, args: &[Arg], bytes: u32, thumb: bool) -> Vec<u8> {
         if let Some(Arg::Expr(fill)) = args.get(1) {
             return vec![fill.offset as u8; bytes as usize];

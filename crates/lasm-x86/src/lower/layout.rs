@@ -41,7 +41,6 @@ pub(crate) struct Layout {
     pub(crate) tls_base: Addr,
     pub(crate) image_len: usize,
     pub(crate) bss_size: u32,
-    /// The address of every item, and the end of the code last.
     pub(crate) pcs: Vec<Addr>,
 }
 

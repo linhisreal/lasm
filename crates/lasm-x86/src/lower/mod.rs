@@ -44,12 +44,11 @@ pub(crate) const SAVED_FLAGS: u16 = 168;
 const DIRECTION: u16 = 169;
 const FIRST_TEMP: u16 = 170;
 const LAST_TEMP: u16 = 255;
-// Two words each. The first is kept XOR the address of the `%fs` block, so it can start at 0.
+// Kept XOR the address of the `%fs` block, so it can start at 0.
 const FS_BASE: u16 = 256;
 const GS_BASE: u16 = 258;
 const SLOTS: u16 = 260;
-// AVX-512 programs have more slots: the mask registers, words 0 to 3 of zmm16 to zmm31 and two
-// scratch registers, their words 4 to 7, words 8 to 15 of every register, then more temps.
+// zmm16 to zmm31 and two scratch registers follow the mask registers.
 const HIGH_XMM_END: u16 = vector(32);
 const WIDE_YMM: u16 = vector(34);
 const WIDE_ZMM: u16 = WIDE_YMM + 4 * 18;
@@ -75,7 +74,6 @@ fn wide_slot(n: u16) -> Option<String> {
     (register < 32).then(|| format!("{kind}{register}_{word}"))
 }
 
-/// Where a program's own labels are, if they can be laid out.
 pub(crate) fn label_addresses(items: Vec<Item>) -> Option<HashMap<String, Addr>> {
     let items = dots(
         drop_ignored_sections(items).ok()?,
@@ -173,8 +171,8 @@ pub(crate) fn is_vector(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.size >= 16)
 }
 
-// Words 4 to 7 are the ymm upper half, and 8 to 15 the zmm one.
 pub(crate) fn vector_slot(r: RegRef, i: u8) -> u16 {
+    // Words 4 to 7 are the ymm upper half, and 8 to 15 the zmm one.
     let i = u16::from(i);
     let high = r.slot >= HIGH_XMM;
     match i {
@@ -222,7 +220,6 @@ pub(crate) struct Lowerer<'a> {
     trap: Option<Block>,
     pub check_addresses: bool,
     proven: HashSet<u16>,
-    /// The address of the instruction after this one.
     next: Addr,
     pcs: &'a [Addr],
     retest: usize,

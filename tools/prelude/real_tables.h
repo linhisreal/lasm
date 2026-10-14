@@ -1,5 +1,3 @@
-// Written by real_tables.py.
-
 enum { HALF_PI, LN2, LN10, LN_PI, HALF_LN_TAU, INVERSE_ROOT_PI, EULER, ZETA_2, ZETA_3, ZETA_4, ZETA_5 };
 const u32 __lasm_real_constants[11][9] = {
     { 0, 1, 0x20bbea6, 0x8a67cc74, 0x29024e08, 0x80dc1cd1, 0xc4c6628b, 0x2168c234, 0xc90fdaa2 },

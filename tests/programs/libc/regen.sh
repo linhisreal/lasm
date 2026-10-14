@@ -1,7 +1,4 @@
 #!/bin/sh
-# Compiles the C files here for each architecture into ../<arch>/libc. Each .out comes from a run
-# against this machine's own C library and libgcc. Needs an x86-64 machine with gcc, clang with
-# the other targets, arm-linux-gnueabihf-gcc and libquadmath. Give it file names to do only those.
 set -e
 cd "$(dirname "$0")"
 native=$(mktemp -d)

@@ -1,10 +1,3 @@
-"""Writes the locales of runtime/src from this machine's glibc (needs localedef and its sources).
-
-LocaleTimes.luau and LocaleText.luau hold the text of every UTF-8 locale in the SUPPORTED list,
-without the wide copies and LC_IDENTIFICATION. Collations*.luau hold the order of characters: one
-table, and for each locale that sorts another way what it changes. Compiling all locales takes ten
-minutes; give a folder to keep them in, or to use them from.
-"""
 import collections
 import concurrent.futures
 import hashlib
@@ -20,7 +13,6 @@ RUNTIME = pathlib.Path(__file__).parents[2] / "runtime/src"
 SOURCES = pathlib.Path("/usr/share/i18n")
 DIGITS = [chr(c) for c in range(33, 127) if chr(c) not in '"\\`{']
 assert len(DIGITS) == 90
-HEADER = "--!strict\n-- {} of glibc {}, made by tools/locales/build.py. Its authors claim no copyright.\n"
 
 # What each category keeps, by item: strings, single bytes and words.
 TEXT = {
@@ -112,8 +104,6 @@ UNKNOWN = 0x110000
 
 
 class Order:
-    """The LC_COLLATE file of a locale: the weights of each character and sequence."""
-
     def __init__(self, path):
         parts = items(path)
         self.levels = struct.unpack_from("<I", parts[0])[0]
@@ -135,7 +125,6 @@ class Order:
         self.rank()
 
     def rank(self):
-        """Weights become their places among those the level has, from 1."""
         ranks = []
         for level in range(self.levels):
             used = {w for _, ws in self.entries.values() for w in ws[level]}
@@ -188,7 +177,6 @@ class Order:
 
 
 def in_step(pairs):
-    """The (new, old, uses) with both going up that have the most uses, as new -> old."""
     size = max((old for _, old, _ in pairs), default=0) + 1
     # best[i] is the most uses of a run that ends in a stretch of old weights that i covers.
     best, before = [(0, -1)] * (size + 1), []
@@ -214,7 +202,7 @@ def in_step(pairs):
 
 
 def places(base, order):
-    """For each level, the weights as those of `base`, or how many after one, in steps of 1 / STEP."""
+    # A weight `base` lacks is how many steps of 1 / STEP it comes after one it has.
     out = []
     for level in range(order.levels):
         votes = {}
@@ -235,7 +223,6 @@ def places(base, order):
 
 
 def line_of(base, order):
-    """What `order` changes in `base`: the entries it lacks, runs of characters and other entries."""
     place, left = places(base, order), {}
     for key, (rule, weights) in order.entries.items():
         new = rule, tuple(tuple(place[i][w] for w in ws) for i, ws in enumerate(weights))
@@ -279,7 +266,6 @@ STEP = 131072
 
 
 def packed(entries, base):
-    """Entries in order, their weights from those the base has there or else the ones before."""
     shapes, tokens = {}, []
     before, last = 0, [0, 0, 0, 0]
     for key in sorted(entries, key=lambda key: (len(key), key)):
@@ -301,7 +287,6 @@ def packed(entries, base):
 
 
 def fold(tokens):
-    """Equal tokens in a row are counted, and those used more than once are named by their place."""
     runs = [(token, len(list(same))) for token, same in itertools.groupby(tokens)]
     uses = collections.Counter(token for token, _ in runs)
     listed = [token for token, count in uses.most_common() if count > 1]
@@ -328,7 +313,6 @@ def main(folder):
     names = sorted(set(names) - {"C.utf8"})
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
         list(pool.map(lambda name: compiled(folder, name), names))
-    version = subprocess.run(["ldd", "--version"], capture_output=True, text=True).stdout.split("\n")[0].split()[-1]
     kinds, distinct = {c: {} for c in (*TEXT, "LC_TIME")}, {}
     rows = {}
     for name in names:
@@ -360,7 +344,7 @@ def main(folder):
     def listed(key, found):
         return f"\t{key} = {{\n" + "".join(f"\t\t{quoted(line)},\n" for line in found) + "\t},\n"
 
-    text_out = HEADER.format("The text of the locales", version) + "return {\n"
+    text_out = "--!strict\nreturn {\n"
     text_out += "\tlocales = {\n"
     for name, row in rows.items():
         key = name if name.replace("_", "").isalnum() else f'["{name}"]'
@@ -369,15 +353,14 @@ def main(folder):
     text_out += f'\t}},\n\torders = "{sizes}",\n' + "".join(listed(c, kinds[c]) for c in TEXT) + "}\n"
     (RUNTIME / "LocaleText.luau").write_text(text_out)
     (RUNTIME / "LocaleTimes.luau").write_text(
-        HEADER.format("The dates of the locales", version) + listed("return", kinds["LC_TIME"]).replace("\treturn = {", "return {").replace("\n\t\t", "\n\t").replace("\n\t},", "\n}")
+        "--!strict\n" + listed("return", kinds["LC_TIME"]).replace("\treturn = {", "return {").replace("\n\t\t", "\n\t").replace("\n\t},", "\n}")
     )
     # Roblox takes scripts of up to 200,000 characters.
     whole = "".join(lines)
     chunks = [whole[at : at + 190000] for at in range(0, len(whole), 190000)]
     assert len(chunks) == 3
-    title = HEADER.format("The order of characters in the locales", version)
     for letter, chunk in zip("ABC", chunks):
-        (RUNTIME / f"Collations{letter}.luau").write_text(f"{title}return {quoted(chunk)}\n")
+        (RUNTIME / f"Collations{letter}.luau").write_text(f"--!strict\nreturn {quoted(chunk)}\n")
 
 
 if len(sys.argv) > 1:

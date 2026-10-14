@@ -1,5 +1,3 @@
-//! Macros, repeated text and conditions, following GNU as.
-
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -31,7 +29,6 @@ struct Macro {
     body: Vec<Line>,
 }
 
-/// What a name from `.req`, `.dn` or `.qn` stands for: `d0`, `i32` and `[1]`.
 #[derive(Clone)]
 struct Register {
     name: String,
@@ -41,23 +38,18 @@ struct Register {
 
 struct Condition {
     line: Line,
-    /// The lines before it were taken.
     outer: bool,
     active: bool,
-    /// One of its branches was taken.
     done: bool,
 }
 
 #[derive(PartialEq)]
 enum End {
     Reached,
-    /// `.exitm` ended the text.
     Left,
-    /// `.end` ended the program.
     Stopped,
 }
 
-/// The directives whose strings are names of symbols.
 const TAKE_NAMES: &[&str] = &[
     "globl",
     "global",
@@ -104,28 +96,23 @@ struct Expander<'a> {
     macros: HashMap<String, Macro>,
     values: Values,
     defined: HashSet<String>,
-    /// The names that some line gives a number.
     constants: HashSet<String>,
     registers: HashMap<String, Register>,
     conditions: Vec<Condition>,
-    /// The lines whose place a value needs, and those with each numeric label.
     marks: BTreeSet<usize>,
     numeric: HashMap<String, Vec<usize>>,
     out: Vec<Line>,
-    /// How many macros have run, which `\@` gives.
+    // What `\@` gives.
     count: u32,
     locals: u32,
     alternate: bool,
     depth: u32,
     places: Places,
-    /// The names in quotes, which may have any character, as plain ones.
     names: HashMap<String, String>,
-    /// The offset `.struct` is at.
     offset: Option<i64>,
     changed: bool,
 }
 
-/// The program's statements, and whether they differ from its text.
 pub(super) fn expand(src: &str, dialect: &Dialect) -> Result<(Vec<Line>, bool), Diagnostic> {
     let (lines, comments) = without_comments(src, dialect);
     let mut input = Vec::with_capacity(lines.len());
@@ -176,7 +163,6 @@ pub(super) fn expand(src: &str, dialect: &Dialect) -> Result<(Vec<Line>, bool), 
     Ok((places.sort(out), changed))
 }
 
-/// A problem at the first word of a line.
 fn error(line: &Line, message: impl Into<String>) -> Diagnostic {
     let spaces = line.text.chars().take_while(|c| c.is_whitespace()).count();
     Diagnostic::new(line.line, spaces as u32 + 1, message)
@@ -186,7 +172,6 @@ fn is_name(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '$')
 }
 
-/// The word at the start of `text`, and the rest.
 fn word(text: &str) -> (&str, &str) {
     let text = text.trim_start();
     text.split_at(text.find(|c| !is_name(c)).unwrap_or(text.len()))
@@ -197,13 +182,11 @@ fn comma(text: &str) -> &str {
     text.strip_prefix(',').unwrap_or(text).trim_start()
 }
 
-/// The text inside one pair of quotes, or all of it.
 fn unquoted(text: &str) -> &str {
     let inner = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
     inner.unwrap_or(text)
 }
 
-/// Where the block that starts before `from` ends.
 fn block_end(
     lines: &[Line],
     from: usize,
@@ -266,7 +249,6 @@ fn parameters(text: &str) -> Option<Vec<Param>> {
     Some(found)
 }
 
-/// Where the string at the start of `text` ends.
 fn string_end(text: &str) -> usize {
     let mut escaped = false;
     for (at, c) in text.char_indices().skip(1) {
@@ -278,7 +260,6 @@ fn string_end(text: &str) -> usize {
     text.len()
 }
 
-/// The argument at the start of `text`, without the quotes around it, and the rest.
 fn argument(text: &str) -> (String, &str) {
     if text.starts_with('"') {
         let end = string_end(text);
@@ -413,7 +394,6 @@ impl Expander<'_> {
         Ok(End::Reached)
     }
 
-    /// The line with a plain name for each one in quotes, where a string is a name.
     fn unquote<'l>(&mut self, line: &'l Line) -> Cow<'l, Line> {
         if !line.text.contains('"') || !self.active() {
             return Cow::Borrowed(line);
@@ -467,7 +447,6 @@ impl Expander<'_> {
         (self.names.entry(name.to_string()).or_insert_with(new)).clone()
     }
 
-    /// Keeps only the labels of a line that is done.
     fn labels(&mut self, line: &Line, parts: &Parts) {
         self.changed = true;
         let mut add = |text: String| {
@@ -520,7 +499,6 @@ impl Expander<'_> {
         Ok(())
     }
 
-    /// Whether this took care of a directive.
     fn directive(&mut self, line: &Line, word: &str, parts: &Parts) -> Result<bool, Diagnostic> {
         let text = parts.rest;
         if data::is_ignored(word) {
@@ -617,7 +595,6 @@ impl Expander<'_> {
         Ok(true)
     }
 
-    /// Goes to a place later in the section, as `.org to, fill` and `. = to` do.
     fn origin(&mut self, line: &Line, text: &str) -> Result<(), Diagnostic> {
         let (to, fill) = text.split_once(',').unwrap_or((text, "0"));
         let fill = fill.trim();
@@ -640,7 +617,6 @@ impl Expander<'_> {
         Ok(())
     }
 
-    /// Takes in a line such as `count .req x3`.
     fn alias(&mut self, parts: &Parts) -> bool {
         let (directive, value) = word(parts.rest);
         if parts.word.is_empty() || !matches!(directive, ".req" | ".dn" | ".qn") {
@@ -670,7 +646,6 @@ impl Expander<'_> {
         true
     }
 
-    /// The line with registers in place of the names `.req` gave them.
     fn rename(&self, parts: &Parts) -> Option<String> {
         let mut rest = String::new();
         let mut copied = 0;
@@ -698,7 +673,6 @@ impl Expander<'_> {
         Some(format!("{} {}{kind}{rest}", parts.labels, parts.word))
     }
 
-    /// The number an expression is at this line.
     fn number(&mut self, line: &Line, text: &str) -> Result<i64, Diagnostic> {
         let text = text.trim();
         let mut context = Context::new(self.dialect, &self.numeric);
@@ -738,7 +712,6 @@ impl Expander<'_> {
         }
     }
 
-    /// Whether a line is about conditions.
     fn condition(&mut self, line: &Line, word: &str, parts: &Parts) -> Result<bool, Diagnostic> {
         let text = parts.rest.trim();
         if word.starts_with(".if") {
@@ -848,7 +821,6 @@ impl Expander<'_> {
         Ok(())
     }
 
-    /// Runs text made from the body of a macro or a loop.
     fn body(&mut self, line: &Line, text: &[Line]) -> Result<End, Diagnostic> {
         if self.depth == MAX_DEPTH {
             return Err(error(line, "macros call each other too deeply"));
@@ -916,7 +888,6 @@ impl Expander<'_> {
         self.body(line, &text)
     }
 
-    /// An argument of a macro, with what `.altmacro` adds: `%2+3`, `<a b>` and `'a b'`.
     fn argument<'t>(
         &mut self,
         line: &Line,
@@ -954,7 +925,6 @@ impl Expander<'_> {
         ))
     }
 
-    /// The lines of a body with `values` in place of the arguments' names.
     fn fill(&mut self, body: &[Line], values: &mut HashMap<String, String>) -> Vec<Line> {
         let mut out = Vec::with_capacity(body.len());
         for line in body {
@@ -1095,8 +1065,6 @@ impl Expander<'_> {
     }
 }
 
-/// Drops the spaces that don't separate anything, so `a + b` is one argument and `a b` is two.
-/// Characters become numbers unless `quotes` says that `'` starts a string.
 fn squeeze(text: &str, quotes: bool, dialect: &Dialect) -> String {
     let separates = |c: char| is_name(c) || c == '"' || dialect.operand_chars.contains(c);
     let mut out = String::with_capacity(text.len());
@@ -1113,6 +1081,7 @@ fn squeeze(text: &str, quotes: bool, dialect: &Dialect) -> String {
         } else if c.is_whitespace() {
             let rest = text[at..].trim_start();
             at = text.len() - rest.len();
+            // `a + b` is one argument and `a b` is two.
             if out.ends_with(separates) && rest.starts_with(separates) {
                 out.push(' ');
             }

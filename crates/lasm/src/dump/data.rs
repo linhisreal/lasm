@@ -18,7 +18,6 @@ fn size(n: Addr) -> String {
     }
 }
 
-/// Each part of the address space: name, start, end (exclusive) and a note.
 pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'static str)> {
     let image = DATA_BASE + program.data.len() as Addr;
     let ro = &program.rodata;
@@ -116,7 +115,6 @@ fn hexdump(d: &Dump, out: &mut String, start: Addr, bytes: &[u8]) {
     }
 }
 
-/// Each data label: address, section, name and bytes up to the next label or the section's end.
 fn symbols(program: &Program) -> Vec<(Addr, &'static str, &str, Addr)> {
     let sections = sections(program);
     let labels = &program.data_labels;
@@ -145,7 +143,6 @@ fn uses(program: &Program, name: &str) -> Vec<u32> {
     lines
 }
 
-/// The memory map and symbols as a JSON object.
 pub(crate) fn json(d: &Dump) -> String {
     use crate::json::quote;
     let memory: Vec<String> = (sections(d.program).iter())
@@ -176,7 +173,6 @@ pub(crate) fn json(d: &Dump) -> String {
     )
 }
 
-/// The memory map, a hexdump of each part of the data image with its labels, and the data symbols.
 pub(crate) fn data(d: &Dump) -> String {
     let program = d.program;
     let sections = sections(program);

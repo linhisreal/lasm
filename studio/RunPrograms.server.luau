@@ -17,8 +17,8 @@ local function child(parent: Instance, name: string): Instance
 	return folder
 end
 
--- Output gets the headline, the error and where it happened; the whole dump goes to a StringValue.
 local function report(name: string, text: string)
+	-- Output gets only the headline, the error and the place; a StringValue has the whole dump.
 	for i, line in string.split(text, "\n") do
 		if
 			i > 1

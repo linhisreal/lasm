@@ -1,5 +1,4 @@
 --!strict
--- SVE's interpreted loads and stores, which touch memory only for the lanes that are on.
 local ArmState = require("./ArmState")
 local ScalableCode = require("./ScalableCode")
 local ScalableState = require("./ScalableState")
@@ -16,7 +15,6 @@ local FFR, PART = ScalableState.FFR, ScalableState.PART
 local REPEATED = 489
 local SIZES: { [string]: number } = { b = 1, h = 2, w = 4, d = 8, q = 16 }
 
---- Where an instruction's lanes are.
 export type Place = {
 	-- The address of number `n` of a row, or of lane `n`.
 	spot: (n: number) -> number,
@@ -39,8 +37,8 @@ function ScalableMemory.new(state: ScalableState.State)
 
 	local function nothing() end
 
-	-- `size` is a number's bytes, and `row` how many `mul vl` counts.
 	local function place(mem: Operand, bits: number, size: number, row: number): Place
+		-- `size` is a number's bytes, and `row` how many `mul vl` counts.
 		local base, offset = mem.base :: Operand, mem.offset
 		local tag = expect or nothing
 		local x = if base.kind == "r" then slot(base, true) else 0
@@ -135,7 +133,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		}
 	end
 
-	-- Sets the tag the next accesses are checked with.
 	local function tagged(mem: Operand): () -> ()
 		local base = mem.base :: Operand
 		local offset = mem.offset
@@ -150,7 +147,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
-	-- Whether any lane is on.
 	local function anyOf(on: number, bits: number): () -> boolean
 		local mask = state.read(on, bits)
 		return function()
@@ -158,7 +154,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
-	--- `step` once the base is found to be good where any lane is on.
 	local function guarded(mem: Operand, at: Place, on: number?, bits: number, step: Step): Step
 		local tag, some = tagged(mem), if on then anyOf(on, bits) else nil
 		return function()
@@ -172,7 +167,6 @@ function ScalableMemory.new(state: ScalableState.State)
 
 	local memory = { place = place, guarded = guarded }
 
-	--- The lanes a load reads, `per` numbers apart from number `first`.
 	function memory.loads(at: Place, size: number, signs: boolean, per: number, first: number): Lane
 		local read = ArmState.loader(cpu, size, signs)
 		return function(k)
@@ -182,7 +176,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
-	--- Stores the lanes of the register at slot `from` that are on.
 	function memory.store(
 		at: Place,
 		size: number,
@@ -203,7 +196,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
-	--- Four words at `base`.
 	function memory.loadRow(base: number): (number, number, number, number)
 		local m, from = cpu.m, cpu.at(base, 0, 16)
 		return buffer.readu32(m, from),
@@ -220,7 +212,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		buffer.writeu32(m, to + 12, d)
 	end
 
-	-- `ldr` and `str` of a whole vector or predicate register.
 	local function wholeRegister(loads: boolean, reg: Operand, mem: Operand): Step
 		local to = slot(reg)
 		if reg.kind == "p" then
@@ -252,8 +243,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		end)
 	end
 
-	-- `ldff1` traps only at its first lane and `ldnf1` never does: what can't be read ends the load
-	-- and is noted in `ffr`.
 	local function whileItWorks(
 		first: boolean,
 		d: Operand,
@@ -262,6 +251,7 @@ function ScalableMemory.new(state: ScalableState.State)
 		size: number,
 		signs: boolean
 	): Step
+		-- What can't be read ends the load and is noted in `ffr`.
 		local bits, on = d.bits, slot(p)
 		local read = ArmState.loader(cpu, size, signs)
 		local seen, failed = false, false
@@ -290,7 +280,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
-	-- Registers whose lanes take 128 bits, which a smaller number fills with zeros.
 	local function wholeLanes(
 		loads: boolean,
 		reg: Operand,
@@ -330,7 +319,6 @@ function ScalableMemory.new(state: ScalableState.State)
 		end
 	end
 
-	--- The step for a load or store, if it is one.
 	function memory.step(name: string, ops: { Operand }): Step?
 		if string.sub(name, 1, 3) == "prf" then
 			return function()

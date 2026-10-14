@@ -1,4 +1,3 @@
-# AT&T spellings, and lanes that are off next to memory that can't be read.
 .globl main
 .data
 .balign 64

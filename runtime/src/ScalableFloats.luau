@@ -1,6 +1,4 @@
 --!strict
--- SVE's interpreted instructions on floats. A lane that is off isn't computed, so it raises
--- nothing.
 local ArmExtension = require("./ArmExtension")
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
@@ -27,8 +25,7 @@ local TWO: { [string]: boolean } = {
 	rsqrts = true,
 }
 
--- The multiply-adds: whether the first register is what is added, and whether the product (1)
--- and that (2) are negated.
+-- Whether the first register is the addend, then what is negated: the product (1) or that (2).
 local FUSED: { [string]: { own: boolean, neg: number } } = {
 	fmla = { own = true, neg = 0 },
 	fmls = { own = true, neg = 1 },
@@ -104,7 +101,6 @@ function ScalableFloats.new(state: ScalableState.State)
 	local lanes, slot = state.lanes, state.slot
 	local extension = ArmExtension.new(state.cpu, vector)
 
-	-- An operand's lanes, with a number as a float.
 	local function values(op: Operand, bits: number): ScalableState.Lane
 		if op.kind == "imm" then
 			local lo, hi = ArmUnit.float(op.value, bits)
@@ -115,7 +111,6 @@ function ScalableFloats.new(state: ScalableState.State)
 		return lanes(op, bits, false)
 	end
 
-	-- The sign bit's word turned over if `when`.
 	local function signed(lo: number, hi: number, bits: number, when: boolean): (number, number)
 		if not when then
 			return lo, hi
@@ -188,7 +183,6 @@ function ScalableFloats.new(state: ScalableState.State)
 		return nil
 	end
 
-	-- The helpers for sines and powers.
 	local function series(name: string, own: { Operand }): Step?
 		local d, n, m = own[1], own[2], own[3]
 		local bits = d.bits
@@ -270,7 +264,6 @@ function ScalableFloats.new(state: ScalableState.State)
 		end)
 	end
 
-	-- f16 and bf16 pairs that add to f32, and matrices.
 	local function widening(name: string, own: { Operand }): Step?
 		local d, n, m = own[1], own[2], own[3]
 		local first = if string.sub(name, -1) == "t" then 1 else 0
@@ -306,8 +299,8 @@ function ScalableFloats.new(state: ScalableState.State)
 		return nil
 	end
 
-	-- The first signaling NaN among some f16 values, else the first quiet one.
 	local function firstNan(...: number): number?
+		-- The first signaling one wins, else the first quiet one.
 		local quiet
 		for _, x in { ... } do
 			if isNan(x, 0, 16) then
@@ -320,7 +313,6 @@ function ScalableFloats.new(state: ScalableState.State)
 		return quiet
 	end
 
-	-- `fdot` on f16 pairs.
 	local function dot(d: Operand, n: Operand, m: Operand): Step
 		local a, b, c = lanes(n, 16, false), vector.lane(slot(m), 16, false), slot(d)
 		local sum, widen = unit.two("add", 32), unit.convert(16, 32, true)
@@ -336,9 +328,8 @@ function ScalableFloats.new(state: ScalableState.State)
 		end)
 	end
 
-	-- Arithmetic on bf16, the upper half of an f32. Rounding a sum or a product twice is the same
-	-- as once, as an f32 has more than twice the bits.
 	local function brain(name: string, d: Operand, p: Operand?, n: Operand, m: Operand): Step?
+		-- Rounding twice is the same as once: an f32 has more than twice the bits of a bf16.
 		local kind = string.sub(name, 3)
 		local a, b, c = lanes(n, 16, false), lanes(m, 16, false), lanes(d, 16, false)
 		if kind == "mla" or kind == "mls" then
@@ -447,7 +438,6 @@ function ScalableFloats.new(state: ScalableState.State)
 		end)
 	end
 
-	-- `fcmgt`, `facge` and the like, into a predicate.
 	local function comparison(name: string, ops: { Operand }): Step?
 		local kind, how = string.match(name, "^f(%a%a)(%a%a)$")
 		local holds: { [string]: (number) -> boolean } = {
@@ -566,7 +556,6 @@ function ScalableFloats.new(state: ScalableState.State)
 		end
 	end
 
-	--- The step for an instruction on floats, if it is one.
 	return function(name: string, ops: { Operand }): Step?
 		local first = string.sub(name, 1, 1)
 		local floats = first == "f" or first == "b" and string.sub(name, 2, 2) == "f"

@@ -24,7 +24,6 @@ use stack::stack;
 pub(crate) const RESERVATION: Reg = Reg(99);
 pub(crate) const INSTRET: (Reg, Reg) = (Reg(100), Reg(101));
 pub(crate) const FIRST_TEMP: u16 = 102;
-/// The base of Zcmt's jump table, named only in programs that use it.
 pub(crate) const JVT: Reg = Reg(256);
 // What `cbo.zero` clears, as qemu and most cores have it.
 const CACHE_LINE: u32 = 64;
@@ -34,7 +33,6 @@ pub(crate) struct Emit {
     next: u16,
 }
 
-// How many instructions the assembler makes of this one, before the linker relaxes any.
 pub(crate) fn hardware_size(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> u32 {
     match mnemonic {
         "la" | "lla" | "lga" | "la.tls.ie" | "la.tls.gd" | "call" | "tail" | "jump" => 2,
@@ -163,9 +161,8 @@ pub(crate) fn lower(
     csr(ctx, mnemonic, ops)
 }
 
-// Zimop: an instruction that gives 0 until an extension gives it a meaning. `ssrdp` is one, for
-// programs that never turn the shadow stack on.
 fn may_be_operation(mnemonic: &str) -> Option<usize> {
+    // Zimop: these give 0 until an extension gives them a meaning.
     let below = |n: &str, limit: u32| {
         n.parse()
             .is_ok_and(|v: u32| v < limit && n == v.to_string())

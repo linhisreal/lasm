@@ -1,4 +1,3 @@
-// The thread pointer in the program's own code and in code it writes.
 .text
 .global _start
 _start:

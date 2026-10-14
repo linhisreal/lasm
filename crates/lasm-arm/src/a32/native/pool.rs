@@ -1,19 +1,13 @@
-//! Where the literals of `ldr r0, =value` go.
-
 use lasm_asm::{Arg, Expr, ItemKind};
 
 use super::{POOL, aligned, directive, made, pool_value};
 use crate::a64::parser::{Item, Operand};
 use crate::common::Isa;
 
-/// The literals waiting for the next pool.
 pub(super) struct Pool {
     isa: Isa,
-    /// With each one's size.
     values: Vec<(Operand, u8)>,
-    /// On A32, where in `values` each literal is that some instruction loads.
     names: Vec<(usize, String)>,
-    /// The one of `values` that only aligns the next.
     gap: Option<usize>,
 }
 

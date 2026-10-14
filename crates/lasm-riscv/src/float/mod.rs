@@ -30,7 +30,6 @@ fn freg(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<u8, Diagnostic> {
     }
 }
 
-// The f register an instruction writes all 64 bits of, which can leave an f32 unboxed.
 pub(crate) fn double_written(item: &Item) -> Option<u8> {
     let ItemKind::Instr(Instruction {
         mnemonic, operands, ..
@@ -51,8 +50,8 @@ pub(crate) fn double_written(item: &Item) -> Option<u8> {
     double.then_some(*f)
 }
 
-// NaN boxing: an f32 reads as the canonical NaN unless its high word is all ones.
 fn single(ctx: &Ctx, e: &mut Emit, f: u8) -> Value {
+    // NaN boxing: an f32 reads as the canonical NaN unless its high word is all ones.
     let (lo, hi) = words(f);
     if ctx.doubles & 1 << f == 0 {
         return Value::Reg(lo);
@@ -103,8 +102,8 @@ fn frm_of(name: &str) -> Option<u32> {
     })
 }
 
-// The float control word for a RISC-V rounding mode; 5 and 6 are reserved and round to nearest.
 fn control_of(frm: u32) -> u32 {
+    // 5 and 6 are reserved and round to nearest.
     match frm {
         1 => 3,
         2 => 1,
@@ -138,8 +137,8 @@ fn control(ctx: &Ctx, frm: Option<u32>) -> Option<Value> {
     }
 }
 
-// The 32 values `fli` can load; `min` is the smallest normal number of the format.
 fn constant(ctx: &Ctx, ops: &[Operand], wide: bool) -> Result<f64, Diagnostic> {
+    // `min` is the smallest normal number of the format.
     let normal = if wide {
         f64::MIN_POSITIVE
     } else {
@@ -172,20 +171,19 @@ fn suffix(mnemonic: &str) -> Option<(&str, bool)> {
     }
 }
 
-// `fmv`, `fneg` and `fabs` are the sign injections with both operands the same.
 fn signs(ctx: &Ctx, base: &str, ops: &[Operand]) -> Result<(&'static str, u8, u8), Diagnostic> {
     let kind = match base {
         "fmv" | "fsgnj" => "fsgnj",
         "fneg" | "fsgnjn" => "fsgnjn",
         _ => "fsgnjx",
     };
+    // `fmv`, `fneg` and `fabs` are the sign injections with both operands the same.
     let same = !base.starts_with("fsgnj");
     ctx.expect_count(ops, &[if same { 2 } else { 3 }])?;
     let a = freg(ctx, ops, 1)?;
     Ok((kind, a, if same { a } else { freg(ctx, ops, 2)? }))
 }
 
-// The class bit of a float whose top word is `top`; `low` is the rest of an f64.
 fn classify(e: &mut Emit, top: Value, low: Option<Value>, shift: u32, max: u32) -> Value {
     let exp = e.bin(BinOp::Srl, top, Value::Imm(shift));
     let exp = e.bin(BinOp::And, exp, Value::Imm(max));

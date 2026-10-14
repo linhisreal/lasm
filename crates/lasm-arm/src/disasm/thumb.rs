@@ -1,7 +1,6 @@
 use super::a32::{HALVES, barrier, list, reg};
 use super::{COND, SHIFT, bits, neon, sign};
 
-/// The 16-bit instructions, as they are outside an `it` block.
 pub(super) fn narrow(code: u32) -> Option<String> {
     let low = |at: u32| reg(bits(code, at, 3));
     let (d, n, m) = (low(0), low(3), low(6));
@@ -121,7 +120,6 @@ fn other(code: u32) -> Option<String> {
     })
 }
 
-/// The constant `i:imm3:imm8` stands for.
 fn constant(code: u32) -> u32 {
     let field = plain(code);
     let byte = field & 0xFF;
@@ -179,7 +177,6 @@ fn data(code: u32) -> Option<String> {
     })
 }
 
-/// The instructions with a 12- or 16-bit constant, and the bit fields.
 fn plain_constant(code: u32) -> Option<String> {
     let (d, n) = (reg(bits(code, 8, 4)), reg(bits(code, 16, 4)));
     let value = plain(code);
@@ -294,7 +291,6 @@ fn single(code: u32) -> Option<String> {
     )
 }
 
-/// `ldrd`, `strd`, the exclusives and the table branches.
 fn double(code: u32) -> Option<String> {
     let [n, t, u, s] = [16, 12, 8, 0].map(|low| reg(bits(code, low, 4)));
     let by = bits(code, 0, 8) * 4;
@@ -401,7 +397,6 @@ fn multiply(code: u32) -> Option<String> {
     }
 }
 
-/// The shifts by a register, the extends and the bit reversals.
 fn register(code: u32) -> Option<String> {
     let [n, d, m] = [16, 8, 0].map(|low| reg(bits(code, low, 4)));
     let op = bits(code, 20, 4) as usize;
@@ -459,7 +454,6 @@ fn register(code: u32) -> Option<String> {
     Some(format!("{name} {d}, {m}"))
 }
 
-/// The 32-bit instructions, first halfword on top.
 pub(super) fn wide(code: u32) -> Option<String> {
     let vector = code >> 24 == 0xF9 && bits(code, 20, 1) == 0;
     if vector || bits(code, 26, 2) == 3 && code >> 29 == 7 {

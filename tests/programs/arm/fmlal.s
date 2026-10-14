@@ -1,5 +1,4 @@
 # exit: 0
-@ vfmal and vfmsl, and the helpers for the alternative half format.
 .syntax unified
 .arch armv8.2-a
 .fpu crypto-neon-fp-armv8

@@ -1,6 +1,5 @@
 use lasm_ir::{Addr, Block, Op, Terminator, Value};
 
-/// Collects lowered ops into blocks; a block closes at its terminator or where a label splits it.
 #[derive(Default)]
 pub struct BlockBuilder {
     pub blocks: Vec<Block>,
@@ -8,7 +7,6 @@ pub struct BlockBuilder {
 }
 
 impl BlockBuilder {
-    /// Closes the open block so the next op starts one at `addr`.
     pub fn split(&mut self, addr: Addr) {
         if let Some((start, ops)) = self.current.take() {
             self.blocks.push(Block {
@@ -25,7 +23,6 @@ impl BlockBuilder {
         }
     }
 
-    /// Adds the ops of the instruction at `pc`, closing the block if it ends in `term`.
     pub fn push(&mut self, pc: Addr, ops: Vec<Op>, term: Option<Terminator>) {
         let (_, current) = self.current.get_or_insert_with(|| (pc, Vec::new()));
         current.extend(ops);
@@ -39,8 +36,6 @@ impl BlockBuilder {
         }
     }
 
-    /// Starts a block at the padding before an alignment if something runs into it: the code
-    /// before it, or a jump to a label there.
     pub fn pad(&mut self, addr: Addr, labelled: bool) {
         // An instruction that repeats is two blocks, and either may go on after it.
         let mut before = self.blocks.iter().rev().take(2);
@@ -53,7 +48,6 @@ impl BlockBuilder {
         }
     }
 
-    /// Closes the open block, or adds one at `end` when the last branch or call can run off .text.
     pub fn finish(&mut self, end: Addr) {
         let (addr, ops) = match self.current.take() {
             Some(open) => open,
@@ -68,8 +62,8 @@ impl BlockBuilder {
     }
 }
 
-// A call's link is a register write or a store, depending on the ISA.
 fn leads_to(block: &Block, at: Addr) -> bool {
+    // A call's link is a register write or a store, depending on the ISA.
     let links = block.ops.iter().any(|op| {
         matches!(op, Op::Mov { src: Value::Imm(a), .. } | Op::Store { src: Value::Imm(a), .. } if *a == at)
     });

@@ -1,5 +1,4 @@
 # exit: 0
-@ Copies A32 and Thumb functions into memory and calls the copies.
 .syntax unified
 .arch armv7ve
 .fpu neon-vfpv4

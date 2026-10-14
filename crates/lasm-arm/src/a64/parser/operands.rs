@@ -1,5 +1,3 @@
-//! Operands of instructions.
-
 use lasm_asm::lex::Tok;
 use lasm_ir::Diagnostic;
 
@@ -113,7 +111,6 @@ impl Parser<'_> {
         }
     }
 
-    // `{d8-d11, d14}`.
     fn a32_vector_list(&mut self) -> Result<Operand, Diagnostic> {
         let mut regs = Vec::new();
         let mut lanes: Option<Option<u8>> = None;
@@ -175,8 +172,8 @@ impl Parser<'_> {
         Ok(v)
     }
 
-    // `{r4-r7, lr}`, sorted by register number as `ldm` and `stm` use them.
     fn gpr_list(&mut self) -> Result<Operand, Diagnostic> {
+        // `ldm` and `stm` go in register order, whatever order was written.
         let number = |g: Gpr| match g.n {
             SP => 13,
             PC => 15,
@@ -281,7 +278,6 @@ impl Parser<'_> {
             .map(Operand::List)
     }
 
-    // `lsl #3` or `sxtw`/`sxtw #2`, if the next tokens are one.
     pub(super) fn modifier(&mut self) -> Result<Option<Modifier>, Diagnostic> {
         let Tok::Ident(name) = &self.at.peek().tok else {
             return Ok(None);
@@ -332,7 +328,6 @@ impl Parser<'_> {
         }
     }
 
-    // An immediate, a symbol with an offset, or a relocation, with or without `#`.
     pub(super) fn value(&mut self) -> Result<Operand, Diagnostic> {
         self.at.eat(&Tok::Hash);
         let token = self.at.peek();

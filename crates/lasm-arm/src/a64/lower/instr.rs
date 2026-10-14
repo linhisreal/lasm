@@ -9,7 +9,6 @@ use crate::common::cond::Cond;
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-/// The base register an access updates afterwards, and by how much.
 pub(crate) type Writeback = Option<(Gpr, i64)>;
 
 const NOTHING: &[&str] = &[
@@ -301,15 +300,12 @@ impl Lowerer<'_> {
         }
     }
 
-    /// A register's words at the width of the operation.
     pub(crate) fn read_as(&self, g: Gpr, wide: bool) -> Words {
         let mut words = self.read(g);
         words.resize(if wide { 2 } else { 1 }, ZERO);
         words
     }
 
-    /// The flexible second operand: a register with an optional shift or extend, or an
-    /// immediate with an optional `lsl #12`.
     fn op2(&mut self, ops: &[Operand], i: usize, wide: bool) -> Result<Words> {
         let words = if wide { 2 } else { 1 };
         let modifier = match ops.get(i + 1) {
@@ -389,8 +385,6 @@ impl Lowerer<'_> {
         self.write(d, &words);
         Ok(())
     }
-
-    // Arithmetic and logic.
 
     fn arith(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         let (dst, a_at) = match mnemonic {
@@ -553,18 +547,17 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // A64 division never traps: a zero divisor gives 0 and MIN / -1 gives MIN.
     fn divide(&mut self, signed: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let d = self.reg(ops, 0)?;
         let a = self.read_as(self.reg(ops, 1)?, d.wide);
         let b = self.read_as(self.reg(ops, 2)?, d.wide);
+        // A64 division never traps: a zero divisor gives 0 and MIN / -1 gives MIN.
         let result = self.quotient(&a, &b, signed);
         self.write(d, &result);
         Ok(())
     }
 
-    /// `a / b`, and 0 for a division by zero.
     pub(crate) fn quotient(&mut self, a: &[Value], b: &[Value], signed: bool) -> Words {
         let zero = self.is_zero(b);
         if a.len() == 1 {
@@ -733,7 +726,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// Reverses the bits of each byte of a word.
     pub(crate) fn reverse_in_bytes(&mut self, w: Value) -> Value {
         let mut x = w;
         for (shift, m) in [(1, 0x5555_5555), (2, 0x3333_3333), (4, 0x0F0F_0F0F)] {
@@ -846,7 +838,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// The size of one access, whether it sign-extends, and whether it is a pair.
     fn access_size(&self, mnemonic: &str, rt: Gpr) -> (u8, bool, bool) {
         let pair = matches!(
             mnemonic,
@@ -868,7 +859,6 @@ impl Lowerer<'_> {
         (size, signed, pair)
     }
 
-    /// Where an access goes: the base slot, its offset, and the base update after it, if any.
     pub(crate) fn address(&mut self, ops: &[Operand], at: usize) -> Result<(Reg, i32, Writeback)> {
         let Some(Operand::Mem { base, offset, pre }) = ops.get(at) else {
             return Err(self.error_at(at, "expected a memory operand like `[x0, #8]`"));
@@ -980,7 +970,6 @@ impl Lowerer<'_> {
         vec![lo, hi]
     }
 
-    /// The words of the constant after `=`.
     pub(crate) fn pooled(&mut self, value: &Operand, wide: bool) -> Result<Words> {
         if let Some(at) = self.pool {
             let base = self.value_reg(Value::Imm(at));
@@ -990,7 +979,6 @@ impl Lowerer<'_> {
         Ok(self.imm(value, wide))
     }
 
-    /// The constant after `=`.
     pub(crate) fn literal(&self, value: &Operand) -> Result<i64> {
         match value {
             Operand::Imm(v) => Ok(*v),

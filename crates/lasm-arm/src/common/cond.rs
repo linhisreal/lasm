@@ -1,4 +1,3 @@
-/// An ARM condition code, as `b.cond`, `csel` and the A32 suffixes name it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Cond {
     Eq,
@@ -40,7 +39,6 @@ impl Cond {
         })
     }
 
-    /// As `parse`, with the names SVE gives the conditions a predicate leaves.
     pub(crate) fn named(name: &str) -> Option<Cond> {
         Some(match name {
             "none" => Cond::Eq,

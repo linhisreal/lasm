@@ -1,8 +1,3 @@
-//! AArch32 (A32) assembly in GNU unified syntax, as `gcc -S` and `clang -S` write it.
-//!
-//! It shares the A64 parser and lowering: `rN` lives in the low slot of A64's `xN`, `sp` in
-//! A64's `sp`, and the A32 instructions are lowered on the same helpers.
-
 pub(crate) mod decode;
 pub(crate) mod dsp;
 pub(crate) mod extension;
@@ -22,13 +17,10 @@ use crate::a64::parser::{self, GOT, GOT_SLOT, Instruction, Offset, Operand, PC};
 use crate::common::Isa;
 use decode::{Decoded, decode};
 
-/// Compiles A32 assembly to lasm IR.
 pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
     compile_report(src, false).map_err(|mut problems| problems.swap_remove(0))
 }
 
-/// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
-/// With `in_memory` the code is in memory even if nothing seems to load from it.
 pub fn compile_report(
     src: &str,
     in_memory: bool,
@@ -44,7 +36,6 @@ pub fn compile_report(
     crate::a64::lower::lower(items, src, Isa::A32, native, 16)
 }
 
-/// Whether a directive switches to Thumb code (`true`) or back to A32 (`false`).
 pub(crate) fn sets_thumb(kind: &parser::ItemKind) -> Option<bool> {
     let ItemKind::Directive { name, args } = kind else {
         return None;
@@ -57,7 +48,6 @@ pub(crate) fn sets_thumb(kind: &parser::ItemKind) -> Option<bool> {
     }
 }
 
-/// How many instructions an `it` covers; 0 for any other instruction.
 pub(crate) fn covered_by(mnemonic: &str) -> usize {
     let plain = mnemonic.trim_end_matches(".w").trim_end_matches(".n");
     match plain.strip_prefix("it") {
@@ -66,7 +56,6 @@ pub(crate) fn covered_by(mnemonic: &str) -> usize {
     }
 }
 
-/// Adds the global offset table PIC code reads: a word for each symbol named with `(GOT)`.
 fn got(mut items: Vec<parser::Item>) -> Vec<parser::Item> {
     let mut slots: Vec<(String, u32)> = Vec::new();
     let mut used = false;
@@ -117,12 +106,11 @@ fn got(mut items: Vec<parser::Item>) -> Vec<parser::Item> {
     items
 }
 
-/// Turns the offset table after `tbb [pc, r0]` into one of addresses: these instructions take
-/// 4 bytes each, so an offset that fits a byte in Thumb code may not fit here.
 fn tables(items: Vec<parser::Item>) -> Vec<parser::Item> {
     let mut out: Vec<parser::Item> = Vec::with_capacity(items.len());
     let mut in_table = false;
     for mut item in items {
+        // Instructions take 4 bytes each here, so an offset that fits a byte in Thumb code may not fit.
         let table = format!(".Ltable_{}", item.line);
         let (line, col) = (item.line, item.col);
         let mut starts = false;
@@ -136,7 +124,6 @@ fn tables(items: Vec<parser::Item>) -> Vec<parser::Item> {
                     && let Offset::Reg(index, _) = offset
                 {
                     instr.operands = vec![Operand::Sym(table.clone(), 0), Operand::Reg(*index)];
-                    // Both operands come from the one that was written.
                     item.operand_cols.resize(2, col);
                     starts = true;
                 }
@@ -145,7 +132,6 @@ fn tables(items: Vec<parser::Item>) -> Vec<parser::Item> {
                 if in_table
                     && matches!(name.as_str(), ".byte" | ".2byte" | ".short" | ".hword") =>
             {
-                // Padding and other plain numbers stay as they are.
                 let entry =
                     |arg: &Arg| matches!(arg, Arg::Expr(e) if e.sym.is_some() && e.shift == 1);
                 if args.iter().all(entry) {
@@ -186,8 +172,6 @@ fn tables(items: Vec<parser::Item>) -> Vec<parser::Item> {
     out
 }
 
-/// Moves data written in .text, such as literal pools, into .rodata with the labels and
-/// alignment just before it, since text addresses have no memory behind them.
 fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
     let section = |name: &str, at: &parser::Item| Item {
         line: at.line,
@@ -204,6 +188,7 @@ fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
     };
     let mut sections = Sections::new();
     let mut out = Vec::with_capacity(items.len());
+    // Text addresses have no memory behind them, so data in .text goes to .rodata.
     let mut pending = Vec::new();
     let mut moved = false;
     for item in items {
@@ -252,7 +237,6 @@ fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
     out
 }
 
-/// Whether floats go in core registers: the build attribute says so, or no VFP register is used.
 pub(crate) fn passes_floats_in_core(items: &[parser::Item]) -> bool {
     let mut attributes = false;
     let mut vector = false;
@@ -277,7 +261,6 @@ pub(crate) fn passes_floats_in_core(items: &[parser::Item]) -> bool {
     attributes || !vector
 }
 
-/// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.
 pub fn ignored_directives(src: &str) -> usize {
     parser::parse_as(src, Isa::A32).map_or(0, |items| crate::a64::lower::ignored(&items))
 }
@@ -286,8 +269,6 @@ pub(crate) fn is_call(mnemonic: &str) -> bool {
     decode(mnemonic).is_some_and(|d| matches!(d.base, "bl" | "blx"))
 }
 
-/// Whether `instr` leaves its block: a branch, a write to `pc`, or a conditional instruction
-/// that skips itself by leaving for the next one.
 pub(crate) fn ends_block(instr: &Instruction) -> bool {
     let Some(d) = decode(&instr.mnemonic) else {
         return false;
@@ -299,7 +280,6 @@ pub(crate) fn ends_block(instr: &Instruction) -> bool {
         || skips(&d)
 }
 
-/// A conditional instruction that can't run as selects, so it leaves early when the test fails.
 pub(crate) fn skips(d: &Decoded) -> bool {
     d.cond != crate::common::cond::Cond::Al && !decode::selects(d.base)
 }

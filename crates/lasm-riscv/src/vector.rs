@@ -81,7 +81,6 @@ fn named(list: &str, name: &str) -> bool {
     list.split_whitespace().any(|n| n == name)
 }
 
-/// Whether an instruction needs the vector unit.
 pub(crate) fn uses_vectors(item: &Item) -> bool {
     let ItemKind::Instr(Instruction {
         mnemonic, operands, ..
@@ -132,7 +131,6 @@ fn vreg(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<Value, Diagnostic> {
     }
 }
 
-// Splits `v0.t` off the end, giving 0 if it was there.
 fn mask<'a>(
     ctx: &Ctx,
     ops: &'a [Operand],
@@ -146,7 +144,6 @@ fn mask<'a>(
     }
 }
 
-// `v0` as the carry or the choice of a merge.
 fn carry(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<(), Diagnostic> {
     match ops.get(index) {
         Some(Operand::VReg(0)) => Ok(()),
@@ -164,7 +161,6 @@ fn float(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<Vec<Value>, Diagnos
     }
 }
 
-// The operand a form names by its last letter.
 fn source(
     ctx: &Ctx,
     ops: &[Operand],
@@ -187,8 +183,8 @@ fn source(
     })
 }
 
-// An instruction that may raise float exceptions takes the control word and gives them back.
 fn push(ctx: &Ctx, e: &mut Emit, name: String, mut args: Vec<Value>) {
+    // An instruction that may raise float exceptions takes the control word and gives them back.
     let float = name.starts_with("vf") || name.starts_with("vmf");
     let moves = ["vfslide", "vfmerge", "vfmv"];
     if float && ctx.fcsr && !moves.iter().any(|m| name.starts_with(m)) {
@@ -324,7 +320,6 @@ fn access(mnemonic: &str) -> Option<Access> {
     made(bits, fields, Address::Strided, false)
 }
 
-// `vl4re32.v` and `vs4r.v`: whether it stores, how many registers, and the bytes of an element.
 fn whole(mnemonic: &str) -> Option<(bool, u32, u32)> {
     let name = mnemonic.strip_prefix('v')?.strip_suffix(".v")?;
     let store = name.starts_with('s');
@@ -410,7 +405,6 @@ fn memory(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>,
     e.done().map(Some)
 }
 
-// An assembler name for another instruction, with its operands.
 fn pseudo(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
     let again = |count: usize, name: &str, build: &dyn Fn(&[Operand]) -> Vec<Operand>| {
         if ops.len() < count {

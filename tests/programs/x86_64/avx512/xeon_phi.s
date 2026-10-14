@@ -1,5 +1,3 @@
-# The expected output of the block forms is that of four plain instructions on a real processor;
-# the approximations were compared with Intel's reference code.
     .globl main
     .text
 show:

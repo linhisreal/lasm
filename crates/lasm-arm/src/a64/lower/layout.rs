@@ -16,14 +16,10 @@ use crate::common::Isa;
 pub(crate) struct Layout {
     pub(crate) symbols: HashMap<String, Addr>,
     pub(crate) block_starts: HashSet<Addr>,
-    /// Each item's address in .text, or for an item elsewhere, where .text had got to. The end of
-    /// .text comes last.
     pub(crate) addresses: Vec<Addr>,
-    /// Where the program's own data ends.
     pub(crate) end: Addr,
 }
 
-/// `sizes` holds each .text item's length when .text is part of the data image.
 pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
     let mut symbols = Symbols::default();
@@ -120,7 +116,6 @@ pub(crate) fn value(symbols: &HashMap<String, Addr>, e: &Expr, isa: Isa) -> Resu
     Ok(if wraps { i64::from(sum as i32) } else { sum } >> e.shift)
 }
 
-/// A directive in a .text that is part of the data image.
 pub(crate) fn native_directive(
     (item, name, args): (&Item, &str, &[Arg]),
     data: &mut Vec<u8>,
@@ -134,8 +129,8 @@ pub(crate) fn native_directive(
     data_directive(&DIALECT, item, name, args, data, resolve)
 }
 
-/// Whether the code after `instr` may have been changed by then: on A32 a system call flushes.
 pub(crate) fn synchronizes(instr: &Instruction, isa: Isa) -> bool {
+    // On A32 a system call flushes too.
     let (name, _) = crate::reads::base(instr, isa);
     name == "isb" || isa == Isa::A32 && matches!(name, "svc" | "swi")
 }

@@ -44,7 +44,6 @@ pub enum FloatOp {
 }
 
 impl FloatOp {
-    /// Argument words before the optional control word, for operands `bits` wide.
     pub fn operands(self, bits: u8) -> usize {
         let w = if bits == 64 { 2 } else { 1 };
         match self {

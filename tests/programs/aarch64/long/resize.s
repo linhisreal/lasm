@@ -1,6 +1,5 @@
 # exit: 0
 # vector-bits: 2048
-// Changes both vector lengths with `prctl`, and prints what the same code gives at each.
 .arch armv9.4-a+sve2p1+sme2p1
 .text
 .global _start

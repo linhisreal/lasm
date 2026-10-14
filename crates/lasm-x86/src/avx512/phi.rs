@@ -6,13 +6,13 @@ use crate::lower::{Instr, Lowerer};
 use crate::parser::{Decor, Operand, RegRef, vector};
 
 impl Lowerer<'_> {
-    /// The memory is one block of four elements, read whole if any lane is on.
     pub(super) fn four(
         &mut self,
         instr: &Instr,
         kind: Four,
         scalar: bool,
     ) -> Result<(), Diagnostic> {
+        // The memory is one block of four elements, read whole if any lane is on.
         let ops = instr.operands;
         let size = if scalar { 16 } else { 64 };
         let (Operand::Reg(dst), Operand::Reg(first), Operand::Mem(mem)) = (match ops {

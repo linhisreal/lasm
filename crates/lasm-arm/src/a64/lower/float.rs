@@ -1,6 +1,3 @@
-//! Scalar floating point on `h`, `s` and `d` registers, through `Op::Float`. Conversions to integers
-//! saturate and give 0 for NaN, as AArch64 does, and `fcmp` sets NZCV from the comparison.
-
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::flags::Test;
@@ -12,7 +9,6 @@ use crate::a64::parser::{Form, Operand, Vreg};
 type Result<T> = std::result::Result<T, Diagnostic>;
 
 pub(crate) const SIGN: u32 = 0x8000_0000;
-/// The control word's bits: rounding down, up, toward zero, ties away, and no inexact.
 pub(crate) const DOWN: u32 = 1;
 pub(crate) const UP: u32 = 2;
 pub(crate) const ZERO_WARD: u32 = 3;
@@ -20,20 +16,19 @@ pub(crate) const AWAY: u32 = 128;
 pub(crate) const NO_INEXACT: u32 = 32;
 pub(crate) const DAZ: u32 = 8;
 pub(crate) const SIGNALING: u32 = 16;
-/// `ArmFloat`'s min and max let a number beat a quiet NaN with this bit.
+// With this bit `ArmFloat`'s min and max let a number beat a quiet NaN.
 pub(crate) const NUMBER: u32 = 64;
-// AArch32 NEON: denormals are zero, by a result's size before rounding, and NaNs are the default.
+// FTZ and DAZ, underflow judged before rounding, and the default NaN.
 pub(crate) const NEON: u32 = 0x400C;
 
-/// Marks a rounding that follows FPCR instead of naming its own; never reaches the runtime.
+// A rounding that follows FPCR instead of naming its own; never reaches the runtime.
 pub(crate) const CURRENT: u32 = 1 << 31;
-/// Not in the word: FPCR.AHP doesn't apply, as in SVE's conversions.
+// FPCR.AHP doesn't apply, as in SVE's conversions; not part of the control word.
 pub(crate) const IEEE: u32 = 1 << 30;
 pub(crate) const IE: u32 = 1;
 pub(crate) const DE: u32 = 2;
 pub(crate) const UE: u32 = 16;
 
-/// The sign, the exponent field and that field's lowest bit, in a float's top word.
 pub(crate) fn fields(bits: u8) -> (u32, u32, u32) {
     match bits {
         64 => (SIGN, 0x7FF0_0000, 0x0010_0000),
@@ -42,7 +37,6 @@ pub(crate) fn fields(bits: u8) -> (u32, u32, u32) {
     }
 }
 
-/// `x` as a float of `bits` bits, in words. An f16 has to be zero or a normal number.
 pub(crate) fn float_words(x: f64, bits: u8) -> Words {
     if bits == 64 {
         let b = x.to_bits();
@@ -61,7 +55,6 @@ fn zeros(bits: u8) -> Words {
 }
 
 impl Lowerer<'_> {
-    /// Lowers `mnemonic` if it is a scalar floating-point instruction, and says whether it was.
     pub(crate) fn float(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         match mnemonic {
             "fadd" | "fsub" | "fmul" | "fdiv" | "fnmul" | "fmin" | "fmax" | "fminnm" | "fmaxnm" => {
@@ -334,7 +327,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // A float operand of `bits` bits, where `#0.0` is allowed for a comparison.
     pub(crate) fn fvalue(&mut self, ops: &[Operand], i: usize, bits: u8) -> Result<Words> {
         match ops.get(i) {
             Some(Operand::Float(x)) if *x == 0.0 => Ok(zeros(bits)),
@@ -350,7 +342,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The result words of `op`; the exceptions it raises go to FPSR if the program reads that.
     pub(crate) fn fop(
         &mut self,
         op: FloatOp,
@@ -374,7 +365,6 @@ impl Lowerer<'_> {
         words
     }
 
-    /// As `fop`, with the exceptions left to the caller; `None` without a control word.
     pub(crate) fn fop_raised(
         &mut self,
         op: FloatOp,
@@ -445,7 +435,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// The integer `x` over 2^`fraction`, rounded once.
     pub(crate) fn fixed_to_float(
         &mut self,
         x: &[Value],
@@ -467,7 +456,6 @@ impl Lowerer<'_> {
         self.quietly(|s| s.fop(FloatOp::Mul, bits, [r, p].concat(), None))
     }
 
-    // An f16 is too narrow to scale after the conversion, so the runtime does both at once.
     fn fixed_to_half(
         &mut self,
         x: &[Value],
@@ -476,6 +464,7 @@ impl Lowerer<'_> {
         rounding: Option<u32>,
         fraction: u8,
     ) -> Words {
+        // An f16 is too narrow to scale after the conversion, so the runtime does both at once.
         let shape = |intbits: u32, fraction: u8| Value::Imm(intbits + 256 * u32::from(fraction));
         let args = if !wide {
             vec![x[0], ZERO, shape(if signed { 32 } else { 64 }, fraction)]
@@ -490,8 +479,6 @@ impl Lowerer<'_> {
         self.fop(FloatOp::FromInt, 16, args, rounding)
     }
 
-    /// `x * 2^fraction` to convert to an integer, with its width: an f16 becomes an f32. An
-    /// overflow is left to the conversion that follows.
     pub(crate) fn scaled_up(&mut self, x: Words, bits: u8, fraction: u8) -> (Words, u8) {
         let (x, bits) = if bits == 16 {
             // This bit asks for the value alone: FZ16 flushes it, and AHP doesn't apply.
@@ -504,6 +491,7 @@ impl Lowerer<'_> {
             return (x, bits);
         }
         let p = float_words(2f64.powi(i32::from(fraction)), bits);
+        // An overflow is left to the conversion that follows.
         let (r, raised) = self.fop_raised(FloatOp::Mul, bits, [x, p].concat(), None);
         if let Some(raised) = raised.filter(|_| self.tracks) {
             let kept = self.bin(BinOp::And, raised, Value::Imm(IE | DE));
@@ -512,13 +500,12 @@ impl Lowerer<'_> {
         (r, bits)
     }
 
-    /// f16 to f64, where only the first step can raise anything.
     pub(crate) fn widen_twice(&mut self, a: Words, control: Option<u32>) -> Words {
+        // Only the first step can raise anything.
         let single = self.fop(FloatOp::Widen, 16, a, control);
         self.quietly(|s| s.fop(FloatOp::Widen, 32, single, None))
     }
 
-    // How wide operand `i`, a conversion's integer, is: a general register's own size.
     fn integer_bits(&self, ops: &[Operand], i: usize, bits: u8) -> u8 {
         match ops.get(i) {
             Some(Operand::Reg(g)) => 32 << g.wide as u8,
@@ -526,8 +513,8 @@ impl Lowerer<'_> {
         }
     }
 
-    /// `fcvtxn`: toward zero, with the last bit set if anything was dropped.
     pub(crate) fn narrow_to_odd(&mut self, a: Words) -> Words {
+        // Toward zero, with the last bit set if anything was dropped.
         let (r, raised) = self.fop_raised(FloatOp::Narrow, 64, a, Some(ZERO_WARD));
         let raised = raised.unwrap_or(ZERO);
         self.raise(raised);
@@ -535,7 +522,6 @@ impl Lowerer<'_> {
         vec![self.bin(BinOp::Or, r[0], inexact)]
     }
 
-    /// A fixed-point conversion's `#fbits`, or 0 without one.
     pub(crate) fn fraction(&self, ops: &[Operand], limit: u8) -> Result<u8> {
         match ops.get(2) {
             Some(_) => Ok(self.int(ops, 2, 1, limit as i64)? as u8),
@@ -550,8 +536,8 @@ impl Lowerer<'_> {
         r
     }
 
-    // NZCV from a comparison's order: greater 0010, less 1000, equal 0110, unordered 0011.
     pub(crate) fn compared(&mut self, order: Value) -> [Value; 4] {
+        // Greater is 0010, less 1000, equal 0110, unordered 0011.
         let n = self.set(IrCond::Eq, order, Value::Imm(1));
         let z = self.set(IrCond::Eq, order, Value::Imm(2));
         let c = self.set(IrCond::Ne, order, Value::Imm(1));
@@ -559,7 +545,6 @@ impl Lowerer<'_> {
         [n, z, c, v]
     }
 
-    /// `rounding` is only what a program that sets FPCR can tell apart; `None` follows it.
     pub(crate) fn int_to_float(
         &mut self,
         x: &[Value],
@@ -589,12 +574,12 @@ impl Lowerer<'_> {
             .collect()
     }
 
-    // `x`, halved from 2^63 up with the dropped bit kept as a sticky bit, and the test for that.
     fn below_2_63(&mut self, x: &[Value]) -> (Test, Value, Value) {
         let (lo, hi) = (x[0], x[1]);
         let big = (IrCond::Lt, hi, ZERO);
         let down = self.bin(BinOp::Srl, lo, Value::Imm(1));
         let carried = self.bin(BinOp::Sll, hi, Value::Imm(31));
+        // Halving keeps the dropped bit as a sticky one.
         let sticky = self.bin(BinOp::And, lo, Value::Imm(1));
         let half = self.bin(BinOp::Or, down, carried);
         let half_lo = self.bin(BinOp::Or, half, sticky);
@@ -604,7 +589,6 @@ impl Lowerer<'_> {
         (big, arg_lo, arg_hi)
     }
 
-    // Rounds `a` to an integer and saturates it to the register; NaN gives 0.
     pub(crate) fn float_to_int(
         &mut self,
         a: &[Value],
@@ -690,7 +674,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// As `float_to_int` for a 16-bit result, extended to a word.
     pub(crate) fn float_to_half(
         &mut self,
         a: &[Value],
@@ -720,7 +703,6 @@ impl Lowerer<'_> {
         vec![kept]
     }
 
-    // A conversion's exceptions: its own if the result fits, else only invalid.
     fn raise_if(&mut self, fits: Test, raised: Value) {
         if self.tracks {
             let raised = self.select(fits, raised, Value::Imm(IE));

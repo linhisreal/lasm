@@ -1,5 +1,3 @@
-//! One value from all the lanes that are on.
-
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Value};
 
 use super::super::float::{SIGN, fields};
@@ -8,7 +6,6 @@ use super::super::ops::{Lowerer, Words, ZERO};
 use super::{Result, SHORT};
 use crate::a64::parser::{Form, Operand, Vreg};
 
-/// What a lane that is off counts as.
 fn no_integer(name: &str, lane: u8) -> Words {
     let words = usize::from(lane / 4).max(1);
     let bits = 8 * u32::from(lane);
@@ -223,7 +220,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `lastb` takes the last lane that is on, `lasta` the one after it.
     fn last(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         let keeps = mnemonic.starts_with('c');
         self.count(ops, &[if keeps { 4 } else { 3 }])?;
@@ -233,6 +229,7 @@ impl Lowerer<'_> {
         let table = self.all(self.zreg(ops, i)?);
         let on = self.bin(BinOp::And, p, Value::Imm(self.every(lane)));
         let last = self.highest(on);
+        // `lastb` takes the last lane that is on, `lasta` the one after it.
         let at = if mnemonic.ends_with('a') {
             // One past the end, or none at all, is the first lane.
             let next = self.bin(BinOp::Add, last, Value::Imm(lane.into()));

@@ -38,8 +38,6 @@ pub(crate) use slots::*;
 // The parser reads a name starting with `.` as a directive, so no source can write this.
 pub(crate) const END_OF_TEXT: &str = ".end_of_text";
 
-/// `native` puts .text in the data image, laid out as an assembler would. `vector` is the bytes of
-/// an SVE vector.
 pub(crate) fn lower(
     items: Vec<Item>,
     src: &str,

@@ -1,6 +1,4 @@
 --!strict
--- The transcendental x87 functions, in pairs of doubles whose sum is good to about 100 bits.
--- A mantissa here is in [1, 2), given as its two words; results come with a power of two apart.
 local TWO_32 = 4294967296
 
 local ExtendedMath = {}
@@ -57,8 +55,8 @@ local function mantissa(h: number, l: number): (number, number)
 	return fast(h * 2 ^ -31, l * 2 ^ -63)
 end
 
--- 1 - x²/a + x⁴/b.., with the divisors n(n+1) from `first` on.
 local function alternating(xh: number, xl: number, first: number): (number, number)
+	-- 1 - x²/a + x⁴/b.., with the divisors n(n+1) from `first` on.
 	local h, l = 1, 0
 	local th, tl = 1, 0
 	for n = first, first + 26, 2 do
@@ -75,9 +73,8 @@ end
 -- Pi / 2 as the processor has it, 66 bits long, times 2^67.
 local HALF_PI_H, HALF_PI_L = 0xC90FDAA22, 0x168C234C
 
--- `|x| = m * 2^e` less a multiple of pi / 2: the multiple mod 4, whether what is left is negative,
--- and it as a pair with its power of two.
 local function reduce(h: number, l: number, e: number): (number, boolean, number, number, number)
+	-- Gives the multiple mod 4, the sign of what is left, and it as a pair with its power of two.
 	if e < -1 then
 		local mh, ml = mantissa(h, l)
 		return 0, false, mh, ml, e
@@ -136,12 +133,12 @@ local function cosine(mh: number, ml: number, e: number): (number, number)
 	return h, l
 end
 
---- Sine and cosine of `m * 2^e`, each as sign, pair and power of two.
 function ExtendedMath.sincos(
 	h: number,
 	l: number,
 	e: number
 ): (boolean, number, number, number, boolean, number, number, number)
+	-- Each is a sign, a pair and a power of two.
 	local q, negative, mh, ml, scale = reduce(h, l, e)
 	local sh, sl = sine(mh, ml, scale)
 	local ch, cl = cosine(mh, ml, scale)
@@ -151,14 +148,12 @@ function ExtendedMath.sincos(
 	return q == 3, ch, cl, 0, (q == 1) ~= negative, sh, sl, scale
 end
 
---- Tangent of `m * 2^e` as sign, pair and power of two.
 function ExtendedMath.tan(h: number, l: number, e: number): (boolean, number, number, number)
 	local sn, sh, sl, se, cn, ch, cl, ce = ExtendedMath.sincos(h, l, e)
 	local th, tl = div(sh, sl, ch, cl)
 	return sn ~= cn, th, tl, se - ce
 end
 
---- The angle of the point `(x, y)`, both positive, `y = m * 2^e` and so on; from pi if `back`.
 function ExtendedMath.atan(
 	yh: number,
 	yl: number,
@@ -168,6 +163,7 @@ function ExtendedMath.atan(
 	xe: number,
 	back: boolean
 ): (number, number, number)
+	-- Both `x` and `y` are positive, `y = m * 2^e` and so on; from pi if `back`.
 	local ah, al = mantissa(yh, yl)
 	local bh, bl = mantissa(xh, xl)
 	local e = ye - xe
@@ -211,14 +207,13 @@ function ExtendedMath.atan(
 	return rh, rl, 0
 end
 
---- `n` quarters of pi.
 function ExtendedMath.quarters(n: number): (number, number, number)
 	local h, l = mul(PI_H, PI_L, n / 4, 0)
 	return h, l, 0
 end
 
--- 2/ln 2 * (1 + z²/3 + z⁴/5..), which times z is the logarithm to base 2 of (1 + z) / (1 - z).
 local function logarithm(zh: number, zl: number): (number, number)
+	-- 2/ln 2 * (1 + z²/3 + z⁴/5..), which times z is log2((1 + z) / (1 - z)).
 	local sh, sl = mul(zh, zl, zh, zl)
 	local h, l = 1, 0
 	local th, tl = 1, 0
@@ -234,7 +229,6 @@ local function logarithm(zh: number, zl: number): (number, number)
 	return 2 * h, 2 * l
 end
 
---- The logarithm to base 2 of `m * 2^e`, times `n`'s mantissa.
 function ExtendedMath.log2(
 	h: number,
 	l: number,
@@ -242,6 +236,7 @@ function ExtendedMath.log2(
 	nh: number,
 	nl: number
 ): (number, number)
+	-- Of `m * 2^e`, times `n`'s mantissa.
 	local mh, ml = mantissa(h, l)
 	if mh > 1.4142135623730951 then
 		mh /= 2
@@ -258,7 +253,6 @@ function ExtendedMath.log2(
 	return mul(fh, fl, yh, yl)
 end
 
---- The logarithm to base 2 of `1 + x`, `x = m * 2^e`, times `n`'s mantissa and over `2^e`.
 function ExtendedMath.log2p1(
 	negative: boolean,
 	h: number,
@@ -267,6 +261,7 @@ function ExtendedMath.log2p1(
 	nh: number,
 	nl: number
 ): (number, number)
+	-- `x = m * 2^e`, and the result is times `n`'s mantissa and over `2^e`.
 	local mh, ml = mantissa(h, l)
 	local scale = (if negative then -1 else 1) * 2 ^ math.max(e, -500)
 	local dh, dl = add(2, 0, mh * scale, ml * scale)
@@ -277,8 +272,8 @@ function ExtendedMath.log2p1(
 	return mul(fh, fl, yh, yl)
 end
 
---- `2^x - 1` for `x = m * 2^e` from -1 to 1, over `2^e`.
 function ExtendedMath.exp2m1(negative: boolean, h: number, l: number, e: number): (number, number)
+	-- `x = m * 2^e` from -1 to 1, and the result is over `2^e`.
 	local mh, ml = mantissa(h, l)
 	mh, ml = mul(mh, ml, LN2_H, LN2_L)
 	local scale = (if negative then -1 else 1) * 2 ^ math.max(e, -500)

@@ -1,7 +1,4 @@
 #!/bin/sh
-# Regenerates the clang and GCC output next to each .c file, and each .out from a run under
-# qemu-arm. Needs clang with the ARM target, ld.lld, arm-linux-gnueabihf-gcc and qemu-arm. The native build gets its own
-# division and memory helpers, so lasm's prelude is checked against separate code.
 set -e
 cd "$(dirname "$0")"
 native=$(mktemp -d)

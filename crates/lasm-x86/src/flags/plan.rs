@@ -59,13 +59,13 @@ fn shift_count(item: &Item) -> Count {
     }
 }
 
-// A label or call starts a path with unknown flags, so its readers read the saved ones.
 pub(crate) fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     let mut plan = Plan::default();
     let mut current: Option<(usize, bool)> = None;
     for (index, item) in items.iter().enumerate() {
         let mnemonic = match &item.kind {
             ItemKind::Label(_) => {
+                // A label or call starts a path with unknown flags, so its readers read the saved ones.
                 current = None;
                 continue;
             }
@@ -152,8 +152,8 @@ fn direct(kind: Kind, base: &str) -> bool {
     }
 }
 
-// A `%cl` shift by 0 keeps the earlier flags, so each such producer back must be re-readable.
 fn broken(previous: &HashMap<usize, Option<usize>>, items: &[Item], mut node: usize) -> bool {
+    // A `%cl` shift by 0 keeps the earlier flags, so each such producer back must be re-readable.
     while let Some(&before) = previous.get(&node) {
         let Some(before) = before else {
             return true;
@@ -177,14 +177,14 @@ fn broken(previous: &HashMap<usize, Option<usize>>, items: &[Item], mut node: us
     false
 }
 
-// A repeated compare that runs no times keeps the flags before it.
 fn repeated(mnemonic: &str) -> bool {
+    // A repeated compare that runs no times keeps the flags before it.
     crate::lower::string_op(mnemonic)
         .is_some_and(|op| op.repeat != Repeat::Once && matches!(op.name, "cmps" | "scas"))
 }
 
-// A producer that keeps some flags passes the need to save on to the one before it.
 fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
+    // A producer that keeps some flags passes the need to save on to the one before it.
     let n = items.len();
     let (anywhere, returns) = (n, n + 1);
     let labels: HashMap<&str, usize> = (items.iter().enumerate())
@@ -270,8 +270,8 @@ fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
         .collect()
 }
 
-// These keep some flags from before them, so the producer before them saves too.
 fn keeps(mnemonic: &str) -> bool {
+    // These keep some flags from before them, so the producer before them saves too.
     matches!(
         mnemonic,
         "inc"

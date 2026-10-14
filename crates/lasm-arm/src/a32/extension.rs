@@ -1,5 +1,3 @@
-//! The optional extensions of Armv8's A32: the same operations as A64's under other names.
-
 use lasm_ir::{BinOp, Diagnostic, Reg, Value};
 
 use super::decode::Decoded;
@@ -77,7 +75,6 @@ impl Lowerer<'_> {
             return Err(self.error(format!("expected `{base}.bf16`")));
         }
         let half = self.mnemonic().ends_with(".f16");
-        // The sizes of the result's lanes and of the sources'.
         let (to, from) = match base {
             "vcmla" | "vcadd" if half => (2, 2),
             _ if brain => (4, 2),
@@ -95,7 +92,6 @@ impl Lowerer<'_> {
                         .ok_or_else(|| self.error_at(i, "the register has the wrong size"))?;
                     Operand::Vector(v)
                 }
-                // An index counts groups of four bytes, or complex numbers.
                 Operand::Lane(v, index) => {
                     let size = match base {
                         "vfmab" | "vfmat" => 2,

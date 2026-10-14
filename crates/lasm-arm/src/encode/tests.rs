@@ -3,13 +3,13 @@ use crate::a64::lower::labels::dots;
 use crate::a64::parser::{Instruction, ItemKind, parse_as};
 use crate::common::Isa;
 
-/// Each line of `tests/encodings/*.txt` is the code GNU `as` gives, then the instruction.
 fn matches_gas(file: &str, isa: Isa, thumb: bool) {
     let path = format!("{}/tests/encodings/{file}.txt", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(path).unwrap();
     let mut wrong = Vec::new();
     let mut count = 0;
     for line in text.lines() {
+        // Each line is the code GNU `as` gives, then the instruction.
         let (want, source) = line.split_once(' ').unwrap();
         count += 1;
         let pc = 0x8000;

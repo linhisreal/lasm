@@ -1,9 +1,3 @@
-"""Writes runtime/src/Zones.luau from this machine's time zone rules (needs zic).
-
-Every file zic makes is kept whole but packed: numbers are written in base 45, the low digits
-first, with 45 added to each digit that has more after it, and a change of time as its place in
-a list of the steps between changes, the most used first.
-"""
 import collections
 import os
 import pathlib
@@ -59,7 +53,6 @@ with tempfile.TemporaryDirectory() as folder:
         for name in found:
             path = pathlib.Path(root, name)
             files[str(path.relative_to(folder))] = path.read_bytes()
-version = open(SOURCE).readline().split()[-1]
 
 groups = collections.defaultdict(list)
 for name in sorted(files):
@@ -73,7 +66,6 @@ places = {step: i for i, step in enumerate(order)}
 
 lines = [
     "--!strict",
-    f"-- The time zones of tzdata {version}, made by tools/zones/build.py. The data is in the public domain.",
     "return {",
     "\tsteps = \"" + "".join(map(signed, order)) + "\",",
     f"\tcount = {len(order)},",

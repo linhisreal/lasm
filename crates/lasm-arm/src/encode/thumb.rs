@@ -7,7 +7,6 @@ use crate::a64::parser::{Gpr, Instruction, Modifier, Offset, Operand, PC, SP, Sh
 use crate::common::cond::Cond;
 use Operand::{Imm, Mem, Reg, Regs, Sym, Writeback};
 
-/// A modified immediate, with its bits where `i:imm3:imm8` go.
 fn immediate(v: u32) -> Option<u32> {
     let b = v & 0xFF;
     let high = v >> 8 & 0xFF;
@@ -30,12 +29,10 @@ fn immediate(v: u32) -> Option<u32> {
     Some(spread(code))
 }
 
-/// A 12-bit field as `i:imm3:imm8`.
 fn spread(v: u32) -> u32 {
     (v >> 11 & 1) << 26 | (v >> 8 & 7) << 12 | v & 0xFF
 }
 
-/// A shift amount as `imm3` and `imm2` with the kind, in place.
 fn shifted(by: Option<&Modifier>) -> Option<u32> {
     let (kind, by) = match by {
         None => return Some(0),
@@ -47,7 +44,6 @@ fn shifted(by: Option<&Modifier>) -> Option<u32> {
     Some((by >> 2) << 12 | (by & 3) << 6 | kind << 4)
 }
 
-/// `op{s} rd, rn, #imm` or `op{s} rd, rn, rm, shift` in the 32-bit form.
 fn data(op: u32, sets: bool, rd: u32, rn: u32, rest: &[Operand]) -> Option<u32> {
     let head = op << 21 | u32::from(sets) << 20 | rn << 16 | rd << 8;
     match rest {
@@ -80,7 +76,6 @@ fn data(op: u32, sets: bool, rd: u32, rn: u32, rest: &[Operand]) -> Option<u32> 
     }
 }
 
-/// The destination, first source and rest of a data instruction whose destination may be left out.
 fn split(ops: &[Operand]) -> Option<(&Gpr, &Gpr, &[Operand])> {
     match ops {
         [Reg(d), rest @ ..] if matches!(rest, [_] | [_, Operand::Modifier(_)]) => {
@@ -153,7 +148,6 @@ fn half(base: u32, rd: u32, v: u32) -> Option<u32> {
     Some(base | v >> 12 << 16 | rd << 8 | spread(v & 0xFFF))
 }
 
-/// The kind of a single access: its bits in the 16-bit register form and in the 32-bit form.
 fn access(base: &str) -> Option<(u32, u32)> {
     Some(match base {
         "str" => (0, 0xF840_0000),
@@ -168,7 +162,6 @@ fn access(base: &str) -> Option<(u32, u32)> {
     })
 }
 
-/// The address a load from a label or for a literal reads, or the `mov` that replaces it.
 fn loaded(d: &Decoded, ops: &[Operand], at: &At) -> Option<Result<i64, u32>> {
     match ops {
         [Reg(_), o @ Sym(..)] => Some(Ok(at.address(o)?)),
@@ -424,7 +417,6 @@ fn parallel(d: &Decoded, ops: &[Operand]) -> Option<u32> {
     })
 }
 
-/// A 32-bit branch's offset with its two bits folded into J1 and J2.
 fn far(by: i64) -> Option<u32> {
     let v = signed(by >> 1, 24)?;
     let s = v >> 23 & 1;

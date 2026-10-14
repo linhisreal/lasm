@@ -83,8 +83,8 @@ pub(crate) fn is_jump(mnemonic: &str) -> bool {
     mnemonic == "call" || mnemonic.starts_with('j') || mnemonic.starts_with("loop")
 }
 
-// Directives whose arguments lasm never reads, so their syntax is never checked.
 pub(crate) fn skips_args(name: &str) -> bool {
+    // lasm never reads these directives' arguments, so their syntax is never checked.
     name.starts_with(".cfi_")
         || matches!(
             name,

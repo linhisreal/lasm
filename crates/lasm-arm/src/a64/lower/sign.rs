@@ -1,7 +1,3 @@
-//! Pointer authentication. The architecture leaves the hash and the keys open, so both are
-//! lasm's: a signature lies over bits 54:48 of the pointer, and over 63:56 too for an instruction's.
-//! `Sign.luau` works out the same one.
-
 use lasm_ir::{BinOp, Block, Cond as IrCond, Diagnostic, Op, Terminator, Value};
 
 use super::ops::{Lowerer, Words, ZERO, slot};
@@ -20,7 +16,6 @@ struct Key {
     mask: u32,
 }
 
-/// The key named `ia`, `ib`, `da` or `db`.
 fn key(name: &str) -> Option<Key> {
     let (value, mask) = match name {
         "ia" => (0x9E37_79B9, INSTRUCTION),
@@ -56,7 +51,6 @@ fn hint(name: &str, ops: &[Operand]) -> Option<&'static str> {
     NAMES.iter().find(same).map(|&(_, plain)| plain)
 }
 
-/// What an instruction signs. A signature on `x30` is a return address's.
 pub(super) fn signs(mnemonic: &str, ops: &[Operand]) -> Signs {
     match hint(mnemonic, ops) {
         Some("pacia1716" | "pacib1716") => return Signs::Pointers,
@@ -74,9 +68,8 @@ pub(super) fn signs(mnemonic: &str, ops: &[Operand]) -> Signs {
 }
 
 impl Lowerer<'_> {
-    /// Signs, checks or strips a pointer. Reports whether that is all the instruction does: the
-    /// jumps and loads that check one first go on as the plain ones.
     pub(crate) fn signature(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
+        // Jumps and loads that check a pointer first go on as the plain ones.
         let general = |n| Gpr { n, wide: true };
         if let Some(name) = hint(mnemonic, ops) {
             if name == "xpaclri" {
@@ -182,11 +175,11 @@ impl Lowerer<'_> {
         self.write(g, &pointer);
     }
 
-    /// The pointer with its signature laid over it, or with the same one taken off.
     fn signed(&mut self, g: Gpr, with: Option<Gpr>, key: Key) -> Words {
         let pointer = self.read(g);
         let with = with.map_or(vec![ZERO, ZERO], |g| self.read(g));
         let rest = self.bin(BinOp::And, pointer[1], Value::Imm(!key.mask));
+        // The hash has to match the one in `Sign.luau`.
         let hash = self.hash(&pointer, rest, &with, key.value);
         let signature = self.bin(BinOp::And, hash, Value::Imm(key.mask));
         let high = self.bin(BinOp::Xor, pointer[1], signature);
@@ -208,14 +201,12 @@ impl Lowerer<'_> {
         self.bin(BinOp::Mul, a, Value::Imm(0xC2B2_AE3D))
     }
 
-    /// What bits 63:48 of the pointer hold in `mask` without a signature.
     fn bare(&mut self, high: Value, mask: u32) -> Value {
         let up = self.bin(BinOp::Sll, high, Value::Imm(8));
         let sign = self.bin(BinOp::Sra, up, Value::Imm(31));
         self.bin(BinOp::And, sign, Value::Imm(mask))
     }
 
-    /// The pointer without its signature, after a trap if that isn't the right one.
     fn check(&mut self, name: &str, g: Gpr, with: Option<Gpr>, key: Key) -> Words {
         let pointer = self.signed(g, with, key);
         let left = self.bin(BinOp::And, pointer[1], Value::Imm(key.mask));

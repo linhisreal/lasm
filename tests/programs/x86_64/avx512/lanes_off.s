@@ -1,4 +1,3 @@
-# No lane is on, so none of these reads or writes the memory at 0.
 .intel_syntax noprefix
 .globl main
 main:

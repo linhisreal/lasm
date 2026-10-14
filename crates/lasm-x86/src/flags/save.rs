@@ -3,7 +3,7 @@ use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 use super::{Flags, Kind, SLOTS, Test};
 use crate::lower::Lowerer;
 
-// AF in the saved flags, worked out only in programs that can see it.
+// AF, worked out only in programs that can see it.
 const ADJUST: u32 = 1 << 5;
 
 impl Lowerer<'_> {
@@ -25,7 +25,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // Flags lasm doesn't model after this producer save as clear; inc and dec keep CF.
     fn save_flags(&mut self, a: &[Value], b: &[Value], r: &[Value]) {
         let Ok((kind, mnemonic, size)) = self.producer_shape(self.item) else {
             return;
@@ -33,6 +32,7 @@ impl Lowerer<'_> {
         if kind == Kind::Shift {
             return;
         }
+        // Flags lasm doesn't model after this producer save as clear; inc and dec keep CF.
         let keep = match kind {
             Kind::Add { carry: false } | Kind::Sub { carry: false } => 1,
             _ => 0,
@@ -72,8 +72,8 @@ impl Lowerer<'_> {
         self.write_word(saved, keep);
     }
 
-    // An instruction that keeps some of the flags lasm follows leaves AF alone too.
     pub(crate) fn save_word(&mut self, word: Value, keep: u32) {
+        // An instruction that keeps some of the flags lasm follows leaves AF alone too.
         let adjust = if keep != 0 && self.program.adjust {
             ADJUST
         } else {
@@ -100,8 +100,8 @@ impl Lowerer<'_> {
         self.stored = true;
     }
 
-    // CF and OF are set when `hi` isn't the extension of `lo`.
     pub(crate) fn save_mul(&mut self, signed: bool, lo: &[Value], hi: &[Value]) {
+        // CF and OF are set when `hi` isn't the extension of `lo`.
         let expected = if signed {
             self.bin(BinOp::Sra, Self::top_word(lo), Value::Imm(31))
         } else {
@@ -152,7 +152,6 @@ impl Lowerer<'_> {
         self.save_word(both, 0);
     }
 
-    // A `%cl` count of 0 keeps every flag.
     pub(crate) fn save_rotate(
         &mut self,
         left: bool,
@@ -160,6 +159,7 @@ impl Lowerer<'_> {
         size: u8,
         count: Result<u32, Value>,
     ) {
+        // A `%cl` count of 0 keeps every flag.
         let untouched = 0b10110 | if self.program.adjust { ADJUST } else { 0 };
         let top = Self::top_word(r);
         let sign = if size >= 4 { 31 } else { 8 * size as u32 - 1 };
@@ -187,7 +187,6 @@ impl Lowerer<'_> {
         self.save_word(word, 0);
     }
 
-    // A `%cl` count of 0 keeps every flag.
     pub(crate) fn save_shift(
         &mut self,
         op: WideOp,
@@ -196,6 +195,7 @@ impl Lowerer<'_> {
         size: u8,
         count: Result<u32, Value>,
     ) {
+        // A `%cl` count of 0 keeps every flag.
         let bits = 8 * size as u32;
         let mask = if size == 8 { 63 } else { 31 };
         // The last bit shifted out is the top or bottom bit of `a` shifted one place less.
@@ -255,12 +255,12 @@ impl Lowerer<'_> {
         self.save_word(word, 0);
     }
 
-    // A repeated compare may run no times, so the flag slots start as the earlier flags.
     pub(crate) fn keep_flags_if_empty(
         &mut self,
         previous: usize,
         size: u8,
     ) -> Result<(), Diagnostic> {
+        // A repeated compare may run no times, so the flag slots start as the earlier flags.
         let old = self.producer_flags(previous, false)?;
         let flag = |this: &mut Self, name: &str| -> Result<Value, Diagnostic> {
             let test = this.test(name, &old)?;

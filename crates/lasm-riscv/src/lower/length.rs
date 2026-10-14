@@ -1,5 +1,3 @@
-//! How many bytes the assembler makes of each instruction, before a linker shortens any.
-
 use lasm_asm::Arg;
 use lasm_asm::place::{Length, Reach, Target};
 use lasm_ir::Addr;
@@ -7,7 +5,6 @@ use lasm_ir::Addr;
 use super::data::DIALECT;
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
-/// The extensions that change how long instructions are.
 #[derive(Clone, Copy, Default)]
 struct Extensions {
     c: bool,
@@ -87,7 +84,6 @@ fn upper(rd: u8, v: i64) -> bool {
     !matches!(rd, 0 | 2) && matches!(v, 1..=31 | 0xFFFE0..=0xFFFFF)
 }
 
-/// Whether there is a 2-byte form of `rd = rs + v`.
 fn add_fits(rd: u8, rs: u8, v: i64) -> bool {
     match (rd, rs) {
         (0, 0) => v == 0,
@@ -225,7 +221,6 @@ fn length(i: &Instruction, has: Extensions) -> Length<'_> {
     })
 }
 
-/// The address of every item, and the end of the code last.
 pub(crate) fn place(items: &[Item]) -> Vec<Addr> {
     let mut has = Extensions::default();
     let mut stack = Vec::new();

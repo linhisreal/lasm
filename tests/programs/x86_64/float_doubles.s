@@ -1,5 +1,4 @@
 # exit: 15
-# Each check that passes adds one to ebx.
 main:
     xorl %ebx, %ebx
     movsd nan_payload(%rip), %xmm0

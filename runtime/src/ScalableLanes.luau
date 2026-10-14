@@ -1,5 +1,4 @@
 --!strict
--- SVE's interpreted integer instructions that work lane by lane, and the ones that widen or narrow.
 local ArmExtension = require("./ArmExtension")
 local ArmState = require("./ArmState")
 local Int64 = require("./Int64")
@@ -9,7 +8,7 @@ local ScalableState = require("./ScalableState")
 type Step = ArmState.Step
 type Operand = ScalableCode.Operand
 type Lane = ScalableState.Lane
--- What a lane becomes: from the two operands, then the lane as it was.
+-- From the two operands, then the lane as it was.
 type Element = (number, number, number, number, number, number) -> (number, number)
 
 local TWO_32 = 4294967296
@@ -71,8 +70,8 @@ function ScalableLanes.new(state: ScalableState.State)
 	local lanes, slot = state.lanes, state.slot
 	local extension = ArmExtension.new(state.cpu, vector)
 
-	-- `z` plus or minus the high half of twice `x * y`, saturated once.
 	local function doubledHigh(bits: number, rounds: boolean, minus: boolean): Element
+		-- `z` plus or minus the high half of twice `x * y`, saturated once.
 		if bits < 64 then
 			return function(alo, ahi, blo, bhi, clo, chi)
 				local lo, hi = mul(alo, ahi, blo, bhi)
@@ -107,8 +106,8 @@ function ScalableLanes.new(state: ScalableState.State)
 		end
 	end
 
-	-- How far a lane shifts: a signed amount that is past the lane's size is as far as it goes.
 	local function near(lo: number, hi: number): number
+		-- How far a lane shifts: a signed amount that is past the lane's size is as far as it goes.
 		if hi >= SIGN then
 			return if hi == ONES and lo >= TWO_32 - 100 then lo - TWO_32 else -100
 		end
@@ -172,7 +171,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		end
 	end
 
-	-- What NEON has no 64-bit lanes for.
 	local function wide(name: string, signed: boolean): Element?
 		local before = if signed then less else ArmState.below
 		local half = if signed then sar else shr
@@ -215,7 +213,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		return nil
 	end
 
-	-- What two operands give, and whether their lanes are signed.
 	local function pair(name: string, bits: number): (Element?, boolean)
 		local signed = string.sub(name, 1, 1) == "s"
 		local alone = if bits == 64 then wide(name, signed) else nil
@@ -267,7 +264,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		return logic(name), false
 	end
 
-	-- Bits in the opposite order.
 	local function turned(lo: number, hi: number, bits: number): (number, number)
 		local rlo, rhi = 0, 0
 		for bit = 0, 31 do
@@ -284,7 +280,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		return bit32.countlz(lo) - 32 + bits
 	end
 
-	-- What one operand gives, and whether its lanes are signed.
 	local function single(
 		name: string,
 		bits: number
@@ -357,7 +352,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		return nil, false
 	end
 
-	-- `d = f(a, b, c)`, where `c` is the lane as it was.
 	local function two(
 		d: Operand,
 		p: Operand?,
@@ -367,6 +361,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		b: Lane,
 		c: Lane
 	): Step
+		-- `c` is the lane as it was.
 		return state.lanesInto(d, p, bits, function(k)
 			local alo, ahi = a(k)
 			local blo, bhi = b(k)
@@ -375,7 +370,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	-- Dot products and matrices: `per` products of narrow lanes in each sum.
 	local function dot(name: string, ops: { Operand }): Step?
 		local d, n, m = ops[1], ops[2], ops[3]
 		local first = string.sub(name, 1, 1) == "s"
@@ -404,7 +398,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	-- `cdot`, `cmla` and `sqrdcmlah`, turned by quarters.
 	local function complex(name: string, ops: { Operand }): Step?
 		local d, n, m = ops[1], ops[2], ops[3]
 		local turn, bits = ops[4].value // 90, d.bits
@@ -443,7 +436,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	-- What four registers' lanes give, all taken as 64 bits.
 	local function bitwise(name: string, ops: { Operand }): Step?
 		local n, m, k = slot(ops[2]), slot(ops[3]), slot(ops[4])
 		local function f(a: number, b: number, c: number): number
@@ -465,8 +457,8 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	-- Results half as wide: in the even lanes above zeros, or in the odd ones above what was there.
 	local function apart(d: Operand, top: boolean, f: Lane): Step
+		-- In the even lanes above zeros, or in the odd ones above what was there.
 		local old = lanes(d, d.bits, false)
 		return state.lanesInto(d, nil, d.bits, function(k)
 			if (k % 2 == 1) == top then
@@ -518,7 +510,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	-- Results twice as wide, from every other lane of the operands.
 	local function long(name: string, first: number, second: number, ops: { Operand }): Step?
 		local d, n, m = ops[1], ops[2], ops[3]
 		local bits = d.bits
@@ -581,8 +572,8 @@ function ScalableLanes.new(state: ScalableState.State)
 		return two(d, nil, bits, f, every(n, first), b, lanes(d, bits, true))
 	end
 
-	-- `adclb`, `sbclb` and the `t` ones: a carry goes in and out through odd lanes.
 	local function carried(minus: boolean, first: number, ops: { Operand }): Step
+		-- A carry goes in and out through odd lanes.
 		local d, n, m = ops[1], ops[2], ops[3]
 		local bits = d.bits
 		local a, b, c = lanes(d, bits, false), lanes(n, bits, false), lanes(m, bits, false)
@@ -669,7 +660,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		return long(base, first, first, ops)
 	end
 
-	-- Shifts by a number that say how in their name, on `n` or into `d`.
 	local function byNumber(name: string, d: Operand, p: Operand?, n: Operand, by: number): Step?
 		local bits = d.bits
 		local signed = string.sub(name, 1, 1) == "s"
@@ -893,7 +883,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		return two(d, p, bits, f, lanes(n, bits, signed), b, lanes(d, bits, signed))
 	end
 
-	--- The step for an instruction on integer lanes, if it is one.
 	return function(name: string, ops: { Operand }): Step?
 		if #ops < 2 or ops[1].kind ~= "z" then
 			return nil

@@ -1,5 +1,3 @@
-//! NEON immediates, permutes, table lookups and reductions across a vector.
-
 use lasm_ir::{BinOp, Cond as IrCond, Reg, Value};
 
 use super::super::ops::{Lowerer, Words, ZERO};
@@ -7,7 +5,6 @@ use super::{Result, Shape, Source, mask, whole};
 use crate::a64::parser::{Modifier, Operand, Shift};
 
 impl Lowerer<'_> {
-    // `movi`/`mvni` with a shift, and `orr`/`bic` with an immediate.
     pub(super) fn immediate(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2, 3])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -81,7 +78,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Across-lane ops into a scalar, one lane at a time into an accumulator.
     pub(super) fn reduce(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         let (d, out) = self.arranged(ops, 0)?;
@@ -116,7 +112,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Each index byte picks a table byte; one past the table gives 0, or for `tbx` keeps `d`.
     pub(super) fn table(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -130,6 +125,7 @@ impl Lowerer<'_> {
         let index = Source::Lanes(whole(m));
         let acc = Source::Lanes(whole(d));
         let limit = Value::Imm(4 * table.len() as u32);
+        // An index past the table gives 0, or for `tbx` keeps `d`.
         let r = self.build(shape, |s, k| {
             let i = s.lane(&index, 1, k, false)[0];
             let w = s.bin(BinOp::Srl, i, Value::Imm(2));

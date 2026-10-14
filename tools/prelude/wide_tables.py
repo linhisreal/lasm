@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Writes wide_tables.h: glibc's classes of characters and their other case, in C.UTF-8."""
 import ctypes
 
 C = ctypes.CDLL("libc.so.6")
@@ -15,7 +14,6 @@ def rows(name, values, kind="u32"):
 
 
 def edges(name, test):
-    """Where the class starts and ends, one after the other."""
     out, inside = [], False
     for c in ALL:
         if bool(test(c)) != inside:
@@ -25,7 +23,7 @@ def edges(name, test):
 
 
 def cases(name, other):
-    """Runs of characters the same distance from their other case: first, last, step, distance."""
+    # Each run is first, last, step and distance to the other case.
     runs = []
     for c in ALL:
         by = other(c) - c
@@ -39,7 +37,6 @@ def cases(name, other):
     rows(name, [n % 2**32 for run in runs for n in run])
 
 
-print("// Written by wide_tables.py.\n")
 edges("__lasm_wide_alpha", C.iswalpha)
 edges("__lasm_wide_upper", C.iswupper)
 edges("__lasm_wide_lower", C.iswlower)

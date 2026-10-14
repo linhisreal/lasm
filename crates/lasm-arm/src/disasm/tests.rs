@@ -2,7 +2,6 @@ use super::instruction;
 use crate::a64::parser::{ItemKind, parse_as};
 use crate::common::Isa;
 
-/// Every code in `tests/encodings/*.txt` stands for some instruction with that code.
 fn decodes(file: &str, isa: Isa, thumb: bool) {
     let path = format!("{}/tests/encodings/{file}.txt", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(path).unwrap();
@@ -51,7 +50,6 @@ fn thumb_codes() {
 
 #[test]
 fn it_blocks() {
-    // `ite eq`, `moveq`, `addne`, then an `adds` no `it` covers.
     let source = ".thumb\n.inst.n 0xbf0c, 0x2001, 0x1840, 0x1840\n";
     let items = parse_as(source, Isa::A32).unwrap();
     let names: Vec<&str> = (items.iter())

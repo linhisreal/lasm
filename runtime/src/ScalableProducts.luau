@@ -1,5 +1,4 @@
 --!strict
--- SME's outer products, with each vector's lanes read once for the whole tile.
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
 local ScalableCode = require("./ScalableCode")
@@ -8,7 +7,6 @@ local ScalableState = require("./ScalableState")
 type Step = ArmState.Step
 type Operand = ScalableCode.Operand
 type Numbers = { number }
--- A tile's lane after the products of row `i` and column `k` are added to it.
 type Sum = (i: number, k: number, lo: number, hi: number) -> (number, number)
 
 local TWO_32 = 4294967296
@@ -27,16 +25,14 @@ end
 
 local ScalableProducts = {}
 
---- Gives the step for `fmopa` and the like on the tiles in `m` from `za` on, if it is one.
 function ScalableProducts.new(state: ScalableState.State, m: buffer, za: number)
 	local r, unit, slot = state.r, state.unit, state.slot
 	local lanes, SIZE = state.lanes, state.size
 	local scratch = buffer.create(8)
 	local settled, value16 = ArmUnit.settled, ArmUnit.value16
 
-	-- The float nearest to `x + y`, for `x` with no more bits than a double holds, or nil if it
-	-- takes the exact way.
 	local function sum32(x: number, y: number): number?
+		-- `x` has no more bits than a double holds; nil if it takes the exact way.
 		local z = x + y
 		if z ~= z then
 			return DEFAULT_NAN
@@ -53,7 +49,6 @@ function ScalableProducts.new(state: ScalableState.State, m: buffer, za: number)
 		return buffer.readu32(scratch, 0)
 	end
 
-	-- The same for f16.
 	local function sum16(x: number, y: number): number?
 		local z = x + y
 		if z ~= z then
@@ -89,8 +84,7 @@ function ScalableProducts.new(state: ScalableState.State, m: buffer, za: number)
 		local floats = kind == "f" or kind == "bf"
 		local a = lanes(ops[4], from, kind == "s" or kind == "su")
 		local b = lanes(ops[5], from, kind == "s" or kind == "us")
-		-- The lanes' words, their values for the kinds that use them, and which lanes of each group
-		-- are on, a bit for each.
+		-- The lanes' words, their values, and which lanes of each group are on, a bit for each.
 		local xlo: Numbers, xhi: Numbers, x: Numbers, xOn: Numbers = {}, {}, {}, {}
 		local ylo: Numbers, yhi: Numbers, y: Numbers, yOn: Numbers = {}, {}, {}, {}
 
@@ -129,7 +123,6 @@ function ScalableProducts.new(state: ScalableState.State, m: buffer, za: number)
 		local exactly: Sum
 		local sum: Sum?
 		if kind == "b" then
-			-- The number of bits that are the same.
 			exactly = function(i: number, k: number, lo: number, _: number): (number, number)
 				return (lo + sign * (32 - count(bit32.bxor(xlo[i], ylo[k])))) % TWO_32, 0
 			end

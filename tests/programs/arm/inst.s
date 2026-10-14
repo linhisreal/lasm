@@ -1,5 +1,4 @@
 # exit: 0
-@ Instructions given as numbers, in A32 and Thumb.
 .syntax unified
 .arch armv7ve
 .text

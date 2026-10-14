@@ -120,13 +120,13 @@ pub(crate) fn atomic(
     e.done().map(Some)
 }
 
-// Zalasr: `lw.aq` and `sw.rl` are the plain accesses on one hart.
 fn ordered_access(
     ctx: &Ctx,
     name: &str,
     ordered: bool,
     ops: &[Operand],
 ) -> Result<Option<Lowered>, Diagnostic> {
+    // Zalasr: `lw.aq` and `sw.rl` are the plain accesses on one hart.
     if ordered && matches!(name, "lb" | "lh" | "lw" | "sb" | "sh" | "sw") {
         ctx.expect_count(ops, &[2])?;
         return match ctx.mem(ops, 1)? {
@@ -137,8 +137,8 @@ fn ordered_access(
     Ok(None)
 }
 
-// `amocas.d`: each value is in an even register and the next; the pair at x0 is zero.
 fn compare_pair(ctx: &Ctx, ops: &[Operand], base: Reg) -> Result<Lowered, Diagnostic> {
+    // Each value is in an even register and the next; the pair at x0 is zero.
     let pair = |index: usize| match ctx.reg(ops, index)? {
         Reg(r) if r % 2 == 0 => Ok(r),
         _ => Err(ctx.error_at(index, "expected an even register, the first of a pair")),

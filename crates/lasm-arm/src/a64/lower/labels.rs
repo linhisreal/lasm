@@ -44,13 +44,13 @@ pub(crate) fn named(operand: &Operand) -> Option<(&String, i64)> {
     }
 }
 
-// A label named other than as a branch target may be reached through a register.
 pub(crate) fn taken(
     items: &[Item],
     symbols: &HashMap<String, Addr>,
     isa: Isa,
     is_code: &dyn Fn(Addr) -> bool,
 ) -> Vec<Addr> {
+    // A label named other than as a branch target may be reached through a register.
     let mut taken: Vec<Addr> = Vec::new();
     let mut take = |(name, offset): (&String, i64)| {
         let at = symbols.get(name).map(|at| at.wrapping_add(offset as u32));

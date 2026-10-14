@@ -66,7 +66,7 @@ const STRINGS: &str = ".data\n.p2align 4\n\
     two: .asciz \"abcY\"\n.p2align 4\n\
     .text\n";
 
-// Flags as bits: CF 1, ZF 2, SF 4, OF 8.
+// CF 1, ZF 2, SF 4, OF 8.
 const FLAGS: &str = "setc %r8b\nsetz %r9b\nsets %r10b\nseto %r11b\nmovzbl %r8b, %ebx\n\
     movzbl %r9b, %r9d\nmovzbl %r10b, %r10d\nmovzbl %r11b, %r11d\nleal (%rbx,%r9,2), %ebx\n\
     leal (%rbx,%r10,4), %ebx\nleal (%rbx,%r11,8), %ebx\n";

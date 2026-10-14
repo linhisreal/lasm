@@ -45,8 +45,8 @@ pub(crate) fn string_op(mnemonic: &str) -> Option<StringOp<'_>> {
 }
 
 impl Lowerer<'_> {
-    // The step runs in a block at address + 1, which no instruction can have.
     pub(crate) fn string(&mut self, op: StringOp) -> Result<Option<Terminator>, Diagnostic> {
+        // The step runs in a block at address + 1, which no instruction can have.
         let size = op.size;
         let at = |slot| {
             Operand::Mem(Mem {

@@ -54,7 +54,6 @@ INLINE char *locale_of(int kind)
     return __lasm_locale_name;
 }
 
-// Copies the name for a kind of rule: from the environment, or from a list of all kinds.
 INLINE int locale_named(char *to, const char *name, int kind)
 {
     if (!*name) {
@@ -84,9 +83,9 @@ INLINE int locale_named(char *to, const char *name, int kind)
     return 1;
 }
 
-// The locale's folder. The character set is written "utf8" there, in whatever way it was given.
 __attribute__((noinline)) int __lasm_locale_folder(char *to, const char *name)
 {
+    // The locale's folder. The character set is written "utf8" there, in whatever way it was given.
     to = stpcpy(to, "/usr/lib/locale/");
     for (; *name && *name != '.' && *name != '@'; name++) {
         if (*name == '/')
@@ -210,7 +209,6 @@ const char __lasm_time_names[43][10] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri
     "Aug", "Sep", "Oct", "Nov", "Dec", "January", "February", "March", "April", "May", "June", "July",
     "August", "September", "October", "November", "December", "AM", "PM" };
 
-// A text of LC_TIME, by its place in the file.
 const char *__lasm_c_time_text(int item)
 {
     // The names of months on their own are the usual ones.
@@ -337,7 +335,6 @@ INLINE void shape_of(shape *s, int minus, int international, int brackets)
     s->space = money_byte(from + 1, 0);
     s->place = brackets ? 0 : money_byte((international ? 20 : 13) + minus, 1);
 }
-// The bytes before the amount.
 INLINE long before_amount(const shape *s, long name)
 {
     long n = s->place == 0 || s->place == 1 || s->first && s->place > 2 ? s->place ? (long)strlen(s->sign) : s->minus : 0;

@@ -68,8 +68,8 @@ local function pairwise(name: string, widths: { number }, f: (number, number, nu
 	end
 end
 
--- 64-bit elements work on word pairs, low first.
 local function wide(name: string, f: (number, number, number, number) -> (number, number))
+	-- 64-bit elements work on word pairs, low first.
 	Simd[name .. 64] = function(...: number): ...number
 		local _, a, b = args(...)
 		local lo0, hi0 = f(a[1], a[2], b[1], b[2])
@@ -455,13 +455,13 @@ end
 extend("extends", true)
 extend("extendu", false)
 
--- Picks whole 32-bit words, so a 64-bit element moves as two of them.
 local function pick(
 	bits: number,
 	choose: (number) -> boolean,
 	a: { number },
 	b: { number }
 ): ...number
+	-- A 64-bit element moves as two words.
 	local unit = math.min(bits, 32)
 	local ea, eb = split(a, unit), split(b, unit)
 	local step = bits // unit
@@ -701,8 +701,8 @@ for x = 0, 255 do
 	INV_SBOX[s] = x
 end
 
--- Every byte times 2 in AES's field.
 local function double(w: number): number
+	-- Times 2 in AES's field.
 	local high = bit32.band(bit32.rshift(w, 7), 0x1010101)
 	return bit32.bxor(bit32.lshift(bit32.band(w, 0x7F7F7F7F), 1), high * 0x1B)
 end
@@ -809,8 +809,8 @@ Simd.gfmul8 = function(...: number): ...number
 	return out[1], out[2], out[3], out[4]
 end
 
--- Row 7 - i of the matrix, its byte 7 - i, gives bit i.
 local function affine(inverse: boolean): Op
+	-- Row 7 - i of the matrix, its byte 7 - i, gives bit i.
 	return function(...: number): ...number
 		local all, a, m = args(...)
 		local x, rows = split(a, 8), split(m, 8)

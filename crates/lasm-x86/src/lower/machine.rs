@@ -73,14 +73,14 @@ const ZERO: u32 = 1 << 1;
 const OVERFLOW: u32 = 1 << 3;
 const ALL: u32 = 0b11111;
 
-// Where each saved flag sits in EFLAGS: CF ZF SF OF PF AF.
+// CF ZF SF OF PF AF
 const POSITIONS: [u32; 6] = [0, 6, 7, 11, 2, 4];
 
-// The leaves that also depend on ecx, and a mark for the values they give when it is 1.
+// Leaves that also depend on ecx; `CPUID` marks the values they give when it is 1.
 const COUNTED: [u32; 3] = [7, 0x1D, 0x1E];
 const SECOND: u32 = 1 << 30;
 
-// `cpuid` leaf, then eax, ebx, ecx and edx. Only what lasm runs is listed.
+// Leaf, then eax, ebx, ecx and edx. Only what lasm runs is listed.
 const CPUID: [(u32, [u32; 4]); 12] = [
     (0, [0x1E, 0x756E_6547, 0x6C65_746E, 0x4965_6E69]),
     (1, [0x0005_0650, 0x0001_0800, 0x7ED8_3203, 0x0788_8111]),
@@ -295,9 +295,9 @@ impl Lowerer<'_> {
         reg(super::SAVED_FLAGS)
     }
 
-    // Bit 1 always reads as 1, and so does IF, bit 9.
     fn eflags(&mut self) -> Result<Value, Diagnostic> {
         let saved = self.flags()?.r[0];
+        // Bit 1 always reads as 1, and so does IF, bit 9.
         let mut word = Value::Imm(0x202);
         for (from, to) in POSITIONS.into_iter().enumerate() {
             let bit = self.bin(BinOp::Srl, saved, Value::Imm(from as u32));
@@ -323,8 +323,8 @@ impl Lowerer<'_> {
         saved
     }
 
-    // The destination is written either way, as the processor does, so read-only memory traps.
     fn compare_exchange(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // The destination is written either way, as the processor does, so read-only memory traps.
         let ops = instr.operands;
         self.expect_operands(ops, &[2])?;
         let size = self.size(instr)?;
@@ -408,8 +408,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // The operand and CF rotate together as one number of 8 * size + 1 bits.
     fn rotate_carry(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // The operand and CF rotate together as one number of 8 * size + 1 bits.
         let ops = instr.operands;
         self.expect_operands(ops, &[1, 2])?;
         let size = self.size(instr)?;
@@ -553,9 +553,8 @@ impl Lowerer<'_> {
         })
     }
 
-    // `arch_prctl` works on the segment bases, which only the generated code has. The runtime
-    // answers 0 to the number put in its place.
     pub(super) fn thread_call(&mut self) {
+        // Only the generated code has the segment bases; the runtime answers 0 to the number put in.
         const ARCH_PRCTL: u32 = 158;
         const DONE: u32 = 0xFFE;
         const EINVAL: u32 = 22;
@@ -626,8 +625,8 @@ impl Lowerer<'_> {
         }
     }
 
-    // `int 0x80` takes i386 numbers and 32-bit arguments; numbers lasm doesn't have fail as unknown.
     fn interrupt(&mut self, ops: &[Operand]) -> Result<(), Diagnostic> {
+        // `int 0x80` takes i386 numbers and 32-bit arguments; numbers lasm doesn't have fail as unknown.
         self.expect_operands(ops, &[1])?;
         if self.imm(ops.first(), 0)? != 0x80 {
             return Err(self.error_at(0, "only `int 0x80` is supported"));

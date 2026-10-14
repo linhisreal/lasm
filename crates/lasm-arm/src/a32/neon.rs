@@ -1,6 +1,3 @@
-//! A32 NEON, renamed to the A64 instruction that does the same and lowered by the A64 code.
-//! `dN` is half of a 128-bit register here, so a write to it keeps the other half.
-
 use lasm_ir::{Access, BinOp, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::decode::Decoded;
@@ -11,21 +8,15 @@ use crate::a64::parser::{Form, Offset, Operand, UPPER, Vreg};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-/// How an instruction's operands relate in size.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Sizes {
     Same,
-    /// A `q` result with lanes twice the type's, from `d` operands.
     Long,
-    /// The same, but the first operand is as wide as the result.
     Wide,
-    /// A `d` result with lanes half the type's, from a `q` operand.
     Narrow,
-    /// Pairs added into lanes twice as wide.
     Pairs,
 }
 
-/// The mnemonics `Lowerer::vneon` takes; those VFP shares need a `d` or `q` operand.
 pub(crate) const BASES: &[&str] = &[
     "vmax", "vmin", "vabd", "vaba", "vabdl", "vabal", "vceq", "vcgt", "vcge", "vclt", "vcle",
     "vacge", "vacgt", "vacle", "vaclt", "vtst", "vqadd", "vqsub", "vhadd", "vrhadd", "vhsub",
@@ -39,7 +30,6 @@ pub(crate) const BASES: &[&str] = &[
     "vfmsl", "vld1", "vld2", "vld3", "vld4", "vst1", "vst2", "vst3", "vst4",
 ];
 
-/// `v` as a `d` or `q` register split into `lane`-byte lanes.
 pub(crate) fn arranged(v: Vreg, lane: u8) -> Option<Vreg> {
     match v.form {
         Form::Element(8, half) => Some(Vreg {
@@ -54,7 +44,6 @@ pub(crate) fn arranged(v: Vreg, lane: u8) -> Option<Vreg> {
     }
 }
 
-/// Lane `index` of a `d` register.
 pub(crate) fn element(v: Vreg, lane: u8, index: u8) -> Option<Vreg> {
     let Form::Element(8, half) = v.form else {
         return None;
@@ -78,7 +67,6 @@ fn halves(v: Vreg) -> Vec<Vreg> {
 }
 
 impl Lowerer<'_> {
-    /// Whether a mnemonic VFP shares is the vector form: on `d` or `q` registers, without `.f64`.
     pub(crate) fn is_neon(&self, d: &Decoded, types: &[&str], ops: &[Operand]) -> bool {
         BASES.contains(&d.base)
             || !types.is_empty()
@@ -90,7 +78,6 @@ impl Lowerer<'_> {
         self.a32_mode(|s| s.neon_renamed(d, types, ops))
     }
 
-    /// Runs `f` with NEON's fixed rounding and flushing.
     pub(crate) fn a32_mode<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         self.float_mode = NEON;
         let r = f(self);
@@ -234,7 +221,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // The A64 mnemonic, how the operands relate, and whether the two sources trade places.
     fn neon_name(
         &self,
         base: &str,
@@ -353,7 +339,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // NEON's `vmla.f32` rounds the product, unlike A64's `fmla`.
     fn neon_multiply_add(&mut self, base: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -370,6 +355,7 @@ impl Lowerer<'_> {
             let y = s.lane(&b, shape.lane, k, false);
             let z = s.lane(&acc, shape.lane, k, false);
             let bits = shape.bits() as u8;
+            // `vmla.f32` rounds the product, unlike A64's `fmla`.
             let p = s.fop(FloatOp::Mul, bits, [x, y].concat(), None);
             s.fop(op, bits, [z, p].concat(), None)
         });
@@ -377,7 +363,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `vfmal.f16 q0, d2, d4` or `vfmal.f16 d0, s2, s5[1]`.
     fn neon_multiply_add_halves(&mut self, minus: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let d = self.neon_register(ops, 0, 4)?;
@@ -439,7 +424,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Instructions that write both their registers.
     fn neon_exchange(&mut self, base: &str, lane: u8, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         let d = self.neon_register(ops, 0, lane)?;
@@ -468,7 +452,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `vld1`-`vld4` and `vst1`-`vst4` on whole registers, one lane, or every lane (`d0[]`).
     fn neon_structure(&mut self, load: bool, n: u8, types: &[&str], ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2, 3])?;
         let lane: u8 = match types

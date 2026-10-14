@@ -1,5 +1,3 @@
-//! Armv6's DSP instructions: arithmetic on the bytes and halves of a register, all inline.
-
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Reg, Value};
 
 use super::decode::Decoded;
@@ -8,7 +6,7 @@ use crate::a64::parser::{Gpr, Item, ItemKind, Modifier, Operand, Shift};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-/// The slots of APSR.GE, as a mask of whole bytes, and of APSR.Q, which are free in A32.
+// APSR.GE as a mask of whole bytes, then APSR.Q; A32 leaves these slots free.
 pub(crate) const GREATER: u16 = 3;
 pub(crate) const STICKY: u16 = 5;
 
@@ -24,7 +22,6 @@ pub(crate) const BASES: &[&str] = &[
     "sxtb16", "uxtb16", "sxtab16", "uxtab16",
 ];
 
-/// How a parallel instruction treats a lane that doesn't fit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
     Wrap,
@@ -32,7 +29,6 @@ pub(crate) enum Kind {
     Halve,
 }
 
-/// `uqadd8` as whether it is signed, its kind and its operation.
 pub(crate) fn parallel(base: &str) -> Option<(bool, Kind, &str)> {
     let kinds = [
         ("sh", true, Kind::Halve),
@@ -50,7 +46,6 @@ pub(crate) fn parallel(base: &str) -> Option<(bool, Kind, &str)> {
     })
 }
 
-/// The fields of APSR that `mrs` and `msr` name, as whether they have NZCVQ and GE.
 pub(crate) fn fields(name: &str) -> Option<(bool, bool)> {
     match name.to_ascii_lowercase().as_str() {
         "apsr_nzcvq" | "cpsr_f" => Some((true, false)),
@@ -60,7 +55,6 @@ pub(crate) fn fields(name: &str) -> Option<(bool, bool)> {
     }
 }
 
-/// Whether the program can see GE and Q: neither is worked out for one that can't.
 pub(crate) fn sees(items: &[Item]) -> (bool, bool) {
     let has = |names: &[&str]| {
         items.iter().any(|item| match &item.kind {
@@ -73,7 +67,6 @@ pub(crate) fn sees(items: &[Item]) -> (bool, bool) {
     (has(&["mrs", "sel"]), has(&["mrs"]))
 }
 
-/// Lanes of 8, 16 or 32 bits, by the top bit of each.
 #[derive(Clone, Copy)]
 struct Lanes {
     bits: u32,
@@ -93,7 +86,6 @@ fn lanes(bits: u32) -> Lanes {
 }
 
 impl Lanes {
-    /// The bits of `v` in every lane but its lowest `n`.
     fn above(self, n: u32) -> Value {
         let Value::Imm(tops) = self.tops else {
             unreachable!()
@@ -108,14 +100,12 @@ impl Lowerer<'_> {
         self.bin(BinOp::Xor, x, ONES)
     }
 
-    // Every bit of the lanes whose top bit is set in `tops`.
     fn spread(&mut self, l: Lanes, tops: Value) -> Value {
         let up = self.bin(BinOp::Sll, tops, Value::Imm(1));
         let low = self.bin(BinOp::Srl, tops, Value::Imm(l.bits - 1));
         self.bin(BinOp::Sub, up, low)
     }
 
-    // The sum or difference in each lane, and the carries or borrows out of them as top bits.
     fn lane_sum(&mut self, l: Lanes, minus: bool, a: Value, b: Value) -> (Value, Value) {
         let below = Value::Imm(match l.tops {
             Value::Imm(tops) => !tops,
@@ -142,7 +132,6 @@ impl Lowerer<'_> {
         (sum, self.bin(BinOp::And, out, l.tops))
     }
 
-    // One operation on all lanes: the result, and GE where it wraps.
     fn on_lanes(
         &mut self,
         l: Lanes,
@@ -208,7 +197,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // `sum` with the lanes that overflowed at their limits, and the overflows as top bits.
     fn lane_limit(
         &mut self,
         l: Lanes,
@@ -235,7 +223,6 @@ impl Lowerer<'_> {
         (self.bin(BinOp::Or, kept, limit), over)
     }
 
-    /// Sets Q where `bit`, 0 or 1, is 1.
     fn stick(&mut self, bit: Value) {
         if self.program.sees_q {
             let q = self.bin(BinOp::Or, Value::Reg(Reg(STICKY)), bit);
@@ -243,7 +230,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Sets Q where `a` and `b` differ.
     pub(crate) fn stick_changed(&mut self, a: Value, b: Value) {
         if self.program.sees_q {
             let bit = self.set(IrCond::Ne, a, b);
@@ -251,7 +237,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// `a + b`, setting Q where that overflows as signed numbers.
     pub(crate) fn add_sticky(&mut self, a: Value, b: Value) -> Value {
         let sum = self.bin(BinOp::Add, a, b);
         if self.program.sees_q {
@@ -273,7 +258,6 @@ impl Lowerer<'_> {
         r
     }
 
-    // The two halves of `x` as signed numbers, low first.
     fn signed_halves(&mut self, x: Value) -> [Value; 2] {
         let low = self.extend(&[x], 2, true, 1)[0];
         [low, self.bin(BinOp::Sra, x, Value::Imm(16))]
@@ -365,7 +349,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `rd, rn, rm`, where two operands leave out the first source.
     fn three(&mut self, ops: &[Operand], fourth: bool) -> Result<(Gpr, Value, Value)> {
         self.count(ops, if fourth { &[4] } else { &[2, 3] })?;
         let rd = self.reg(ops, 0)?;
@@ -463,8 +446,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `smlad` and its kind: the products of the low halves and of the high ones, added or
-    // subtracted.
     fn multiply_both(&mut self, base: &str, ops: &[Operand]) -> Result<()> {
         let crossed = base.ends_with('x');
         let name = base.trim_end_matches('x');
@@ -520,7 +501,6 @@ impl Lowerer<'_> {
         [x, self.bin(BinOp::Sra, x, Value::Imm(31))]
     }
 
-    /// Q and GE as `mrs` puts them in a register.
     pub(crate) fn pack_q_ge(&mut self) -> Value {
         let mut r = self.bin(BinOp::Sll, Value::Reg(Reg(STICKY)), Value::Imm(27));
         for n in 0..4 {

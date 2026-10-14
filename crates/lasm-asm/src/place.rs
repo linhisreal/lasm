@@ -1,5 +1,3 @@
-//! Where each instruction is when it is as long as the assembler makes it.
-
 use std::collections::HashMap;
 
 use lasm_ir::{Addr, TEXT_BASE};
@@ -8,16 +6,15 @@ use crate::data::{Dialect, alignment, number};
 use crate::sections::{Section, Sections};
 use crate::{Arg, Expr, Item, ItemKind};
 
-/// The length of an instruction: `bytes`, or for a jump the first of its forms that reaches.
+// `bytes`, or for a jump the first of its forms that reaches.
 pub struct Length<'a> {
     pub bytes: u32,
     pub jump: Option<(Target<'a>, &'a [Reach])>,
 }
 
-/// The label a jump goes to and what is added to it, if it goes to one.
 pub type Target<'a> = Option<(&'a str, i64)>;
 
-/// A jump `bytes` long whose target is from `back` before its start to `ahead` after it.
+// The target is from `back` before the jump's start to `ahead` after it.
 pub struct Reach {
     pub bytes: u32,
     pub back: i64,
@@ -40,7 +37,6 @@ enum Part<'a> {
     },
 }
 
-/// The address of every item, and the end of the code last. Items outside `.text` take no room.
 pub fn place<'a, I>(
     d: &Dialect,
     items: &'a [Item<I>],
@@ -49,7 +45,6 @@ pub fn place<'a, I>(
     settle(&mut parts(d, items, length))
 }
 
-/// What each item adds to the code.
 fn parts<'a, I>(
     d: &Dialect,
     items: &'a [Item<I>],
@@ -108,11 +103,8 @@ fn parts<'a, I>(
     parts
 }
 
-/// Grows jumps until each reaches its target.
-///
-/// Like GNU `as`: every jump starts short and never shrinks, and a pass moves what follows a
-/// change by `stretch`, which an alignment on the way to a later label may take up.
 fn settle(parts: &mut [Part]) -> Vec<Addr> {
+    // Like GNU `as`, a jump starts short and never shrinks, and a pass moves what follows by `stretch`.
     let mut labels = HashMap::new();
     let mut regions = Vec::with_capacity(parts.len());
     let mut region = 0;

@@ -1,12 +1,10 @@
 --!strict
--- How strings sort in each locale, with glibc's rules: a character has weights on up to four
--- levels, and the first level that differs decides. See tools/locales/build.py for the tables.
 local Packed = require("./Packed")
 
 type Shape = { rule: number, first: number, middle: { { number } }, last: number }
--- What tells an entry from the one before it. `key` is all of the sequence but its last character.
+-- `key` is all of the sequence but its last character.
 type Token = { shape: number, key: { number }, step: number, first: { number }, last: { number } }
--- Characters `by` apart that share a token. `first` and `last` are the weights before the run.
+-- `first` and `last` are the weights before the run.
 type Run = { from: number, by: number, count: number, token: Token, first: number, last: number }
 type Weights = { rule: number, levels: { { number } } }
 type Entry = { rule: number, levels: { string } }
@@ -74,7 +72,6 @@ local function tokenOf(take: () -> number, shapes: { Shape }): Token
 	}
 end
 
--- Calls `each` with every token and how many entries in a row have it.
 local function unfold(take: () -> number, shapes: { Shape }, each: (Token, number) -> ())
 	local listed = {}
 	for i = 1, take() do
@@ -95,7 +92,6 @@ local function sum(steps: { number }): number
 	return total
 end
 
--- The weights an entry has, told from `first` and `last`, or from those `old` has.
 local function weights(
 	order: Order,
 	token: Token,
@@ -119,7 +115,6 @@ local function weights(
 	return { rule = shape.rule, levels = levels }, first, last
 end
 
--- The weights of one character, where `order` itself gives them.
 local function found(order: Order, char: number): Weights?
 	local own, plain = order.own[char], order.plain[char]
 	if own then
@@ -250,8 +245,8 @@ local function load(orders: { [number]: Order }, index: number): Order
 	return order
 end
 
--- A weight as bytes that sort as it does, none of them below 2.
 local function encoded(order: Order, made: Weights, scale: number): Entry
+	-- None of the bytes is below 2.
 	local levels = table.create(order.levels, "")
 	for i = 1, order.levels do
 		local out = {}
@@ -285,8 +280,8 @@ local function entry(order: Order, char: number): Entry
 	return made
 end
 
--- The sequences that start with a character and have weights of their own, the longest first.
 local function sequences(order: Order, char: number): Sequences
+	-- The longest first.
 	local known = order.sequences[char]
 	if known then
 		return known
@@ -313,8 +308,8 @@ local function sequences(order: Order, char: number): Sequences
 	return out
 end
 
--- glibc sorts strings of bytes by looking up each byte of a character that is in no table.
 local function bytes(char: number): number
+	-- glibc sorts strings of bytes by looking up each byte of a character that is in no table.
 	return if char < 0x80 then 1 elseif char < 0x800 then 2 elseif char < 0x10000 then 3 else 4
 end
 
@@ -398,11 +393,8 @@ end
 
 type Walk = { read: { Entry }, seen: number }
 
--- The entries of a string in the order `strcoll` compares them on one level: a function that gives
--- the next one with a weight there, and how far it is from the one before. Runs that sort
--- backwards come last first. When an entry without a weight comes just before such a run, glibc
--- reads as many entries as the run has from that entry on, and so does this.
 local function walk(order: Order, text: Walk, level: number): () -> (number, string)
+	-- As glibc does, counts a backwards run from an entry without a weight just before it.
 	local read = text.read
 	local at, kept, count = 1, 1, 0
 	-- Where the run being read backwards starts, -1 for none.
@@ -505,15 +497,13 @@ local function compare(order: Order, a: { number }, b: { number }, wide: boolean
 end
 
 export type Collate = {
-	-- What `strxfrm` makes of characters in an order: strings that compare byte by byte as the
-	-- locale sorts them. `wide` is for `wchar_t`.
+	-- `wide` is for `wchar_t`.
 	key: (index: number, chars: { number }, wide: boolean) -> string,
-	-- What `strcoll` finds: -1, 0 or 1.
 	compare: (index: number, a: { number }, b: { number }, wide: boolean) -> number,
 }
 
---- The orders of the locales. Each is unpacked when it is first used.
 local function new(): Collate
+	-- Each order is unpacked when it is first used.
 	local orders: { [number]: Order } = {}
 	return {
 		key = function(index, chars, wide)

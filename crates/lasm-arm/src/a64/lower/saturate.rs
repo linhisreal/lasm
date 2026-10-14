@@ -1,5 +1,3 @@
-//! NEON's saturating, rounding, high-half, polynomial and estimate instructions.
-
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, SimdOp, Value};
 
 use super::FPCR;
@@ -15,7 +13,6 @@ pub(crate) const DOUBLED: &[&str] = &["sqdmull", "sqdmlal", "sqdmlsl"];
 pub(crate) const HIGH_HALF: &[&str] = &["addhn", "subhn", "raddhn", "rsubhn"];
 pub(crate) const ESTIMATES: &[&str] = &["frecpe", "frsqrte", "frecpx", "frecps", "frsqrts"];
 
-/// How a shift by a register treats what it drops.
 #[derive(Clone, Copy)]
 pub(crate) struct Keep {
     pub(crate) signed: bool,
@@ -32,7 +29,6 @@ fn range(bits: u32, signed: bool) -> (i64, i64) {
 }
 
 impl Lowerer<'_> {
-    /// `x` saturated to a `bits`-wide lane narrower than it is, setting QC if it had to be.
     pub(crate) fn saturate_to(
         &mut self,
         x: &[Value],
@@ -88,7 +84,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Signed `x + y` or `x - y` on whole words, kept at the far end on overflow.
     pub(crate) fn saturating_add(&mut self, add: bool, x: &[Value], y: &[Value]) -> Words {
         let r = if add { self.add(x, y) } else { self.sub(x, y) };
         let top = x.len() - 1;
@@ -105,7 +100,6 @@ impl Lowerer<'_> {
         self.choose((IrCond::Lt, both, ZERO), &saturated, &r)
     }
 
-    /// `suqadd` and `usqadd`: `x` plus a `y` of the other signedness, saturated as `x` is.
     pub(crate) fn mixed_add(
         &mut self,
         x: &[Value],
@@ -142,8 +136,8 @@ impl Lowerer<'_> {
         r
     }
 
-    /// `fmulx`: a product where infinity times zero is 2.
     pub(crate) fn multiply_extended(&mut self, x: &[Value], y: &[Value], bits: u8) -> Words {
+        // Infinity times zero is 2.
         let words = x.len();
         let x = self.settled(words, |s| s.flushed(x, bits));
         let y = self.settled(words, |s| s.flushed(y, bits));
@@ -157,7 +151,6 @@ impl Lowerer<'_> {
         self.choose(undefined, &two, &r)
     }
 
-    // `frecpx`: 2 to minus the exponent, roughly, with the sign.
     fn reciprocal_exponent(&mut self, x: &[Value], bits: u8) -> Words {
         let top = x.len() - 1;
         let (sign, exponent, unit) = fields(bits);
@@ -177,7 +170,6 @@ impl Lowerer<'_> {
         self.choose(nan, &same, &r)
     }
 
-    /// Keeps what `f` gives in `words` temps and frees the rest it took.
     pub(crate) fn settled(&mut self, words: usize, f: impl FnOnce(&mut Self) -> Words) -> Words {
         let held: Vec<_> = (0..words).map(|_| self.temp()).collect();
         let mark = self.mark();
@@ -189,7 +181,6 @@ impl Lowerer<'_> {
         held.into_iter().map(Value::Reg).collect()
     }
 
-    /// `x` shifted left by the signed `amount`, or right when it is negative.
     pub(crate) fn shift_by(&mut self, x: &[Value], amount: Value, bits: u32, keep: Keep) -> Words {
         let right = match amount {
             Value::Imm(n) if n < 128 => None,
@@ -280,7 +271,6 @@ impl Lowerer<'_> {
         self.choose(big, &far, &near)
     }
 
-    /// `sqshl`, `uqshl` and `sqshlu` by a constant.
     pub(crate) fn saturating_shift(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -304,7 +294,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The doubled product's high half: `sqdmulh`, and `sqrdmulh`, which rounds.
     pub(crate) fn doubled_high(&mut self, rounds: bool, lane: u8, x: Value, y: Value) -> Value {
         let lo = self.bin(BinOp::Mul, x, y);
         if lane == 2 {
@@ -329,7 +318,6 @@ impl Lowerer<'_> {
         self.select(over, Value::Imm(SIGN - 1), r)
     }
 
-    /// `sqdmull`, `sqdmlal` and `sqdmlsl`.
     pub(crate) fn doubled_long(
         &mut self,
         mnemonic: &str,
@@ -382,7 +370,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The high half of each sum or difference: `addhn` and its kind.
     pub(crate) fn high_half(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, dshape) = self.arranged(ops, 0)?;
@@ -413,8 +400,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `sqrdmlah` and `sqrdmlsh`: the doubled product's rounded high half added to the lane, with
-    /// one saturation at the end.
     pub(crate) fn doubled_high_add(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -434,7 +419,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// One lane of that, up to 4 bytes wide.
     pub(crate) fn doubled_high_lane(
         &mut self,
         z: Value,
@@ -465,7 +449,6 @@ impl Lowerer<'_> {
         self.saturate_to(&sum, bits, true, true)
     }
 
-    /// The 128-bit carry-less product of two 64-bit lanes: `pmull` into `.1q`.
     fn polynomial_wide(&mut self, high: bool, ops: &[Operand]) -> Result<()> {
         let (d, _) = self.arranged(ops, 0)?;
         let mut args = Vec::with_capacity(9);
@@ -491,7 +474,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// Carry-less byte products, a word of lanes at a time: `pmul`, and `pmull` into halfwords.
     pub(crate) fn polynomial(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, out) = self.arranged(ops, 0)?;
@@ -551,7 +533,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `urecpe` and `ursqrte`: the float estimate's fraction for `x` read as a fraction of 2^32.
     pub(crate) fn integer_estimate(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -586,7 +567,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `frecpe`, `frsqrte` and the Newton steps `frecps` (2 - ab) and `frsqrts` ((3 - ab) / 2).
     pub(crate) fn estimate(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         let step = mnemonic.ends_with('s');
         self.count(ops, &[if step { 3 } else { 2 }])?;
@@ -661,7 +641,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // A denormal as the zero it counts as, where flushing can be on and its flag is wanted.
     pub(crate) fn flushed(&mut self, x: &[Value], bits: u8) -> Words {
         if !self.tracks {
             return x.to_vec();
@@ -695,7 +674,6 @@ impl Lowerer<'_> {
         self.choose((IrCond::Ne, flushes, ZERO), &zero, x)
     }
 
-    // The top word of `x / 2`, unless that isn't a normal number.
     fn halved(&mut self, x: &[Value], bits: u8) -> Value {
         let top = x[x.len() - 1];
         let (_, exponent, unit) = fields(bits);
@@ -706,7 +684,6 @@ impl Lowerer<'_> {
         self.select(normal, less, top)
     }
 
-    // `op`, raising nothing where `never` holds.
     pub(crate) fn fop_unless(
         &mut self,
         never: (IrCond, Value, Value),
@@ -722,7 +699,6 @@ impl Lowerer<'_> {
         r
     }
 
-    // Whether one is an infinity and the other a zero, or a denormal where those count as zero.
     pub(crate) fn infinity_by_zero(
         &mut self,
         x: &[Value],

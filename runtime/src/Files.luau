@@ -1,6 +1,4 @@
 --!strict
--- The files a program opens. They live in memory, in folders; the host gives the first ones and
--- gets them all back.
 local Locales = require("./Locales")
 local ZoneFiles = require("./ZoneFiles")
 
@@ -22,11 +20,9 @@ type Node = {
 	-- What a folder holds; nil for a file.
 	entries: { [string]: Node }?,
 	parent: Node?,
-	-- The path in a symbolic link.
 	target: string?,
-	-- What gives a time zone's file its bytes, until it is first used.
+	-- Gives a time zone's bytes until the file is first used.
 	fill: (() -> string)?,
-	-- Whether it came with the runtime.
 	system: boolean?,
 	data: buffer,
 	size: number,
@@ -48,8 +44,7 @@ export type Options = {
 
 export type Status = { mode: number, size: number, id: number, links: number, changed: number }
 
---- Each call returns its result or a negative error number. `from` is the descriptor of the
---- folder a path starts in, the current one if left out.
+-- Calls return their result or a negative error number; `from` is the folder a path starts in.
 export type Files = {
 	open: (
 		path: string,
@@ -70,12 +65,10 @@ export type Files = {
 	make: (path: string, mode: number, from: number?) -> number,
 	link: (from: string, to: string, a: number?, b: number?, follow: boolean?) -> number,
 	symlink: (target: string, path: string, from: number?) -> number,
-	-- The path in a symbolic link, or an error number.
 	target: (path: string, from: number?) -> string | number,
 	-- Writes entries as getdents64 does.
 	list: (fd: number, mem: buffer, at: number, size: number) -> number,
 	enter: (folder: string | number) -> number,
-	-- The path of the current folder.
 	current: () -> string?,
 	permit: (file: string | number, mode: number, from: number?) -> number,
 	allows: (path: string, wanted: number, from: number?) -> number,
@@ -133,8 +126,8 @@ function Files.new(options: Options): Files
 	local typed, taken, ended = "", 0, false
 	local self = {} :: Files
 
-	-- Adds files that Linux has in a folder of /usr, where the host gave no such file.
 	local function add(place: { string }, files: { [string]: () -> string })
+		-- A file the host gave stays as it is.
 		local function within(folder: Node, name: string, fill: (() -> string)?): Node
 			local entries = folder.entries or {}
 			local node = entries[name]
@@ -164,14 +157,12 @@ function Files.new(options: Options): Files
 		return bit32.band(bit32.rshift(node.mode, 6), wanted) == wanted
 	end
 
-	-- The folder a path ends in, the name there, and what has it now; or an error number. A
-	-- symbolic link at the end is followed, with `still` only if a slash comes after it, and with
-	-- "never" not then either.
 	local function find(
 		path: string,
 		from: number?,
 		still: (boolean | "never")?
 	): (number, Node, string, Node?)
+		-- With `still` a link at the end is followed only before a slash, and with "never" not even then.
 		local at = current
 		if not zones and string.find(path, "zoneinfo", 1, true) then
 			zones = true
@@ -243,7 +234,6 @@ function Files.new(options: Options): Files
 		return 0, folder, last, node
 	end
 
-	-- A node by path or by descriptor.
 	local function get(file: string | number, from: number?, still: boolean?): (number, Node?)
 		if type(file) == "string" then
 			local bad, _, _, node = find(file, from, still)

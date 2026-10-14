@@ -1,15 +1,11 @@
-//! Splits a line into pieces without knowing any instruction.
-
 use super::Dialect;
 use crate::lex::{escaped, integer};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Tok {
-    /// A name, or a number that is none here: `1f`, `1.5`, `0x1p3`.
     Word,
     Int(i64),
     Str,
-    /// An operator, a bracket or any other character.
     Mark(&'static str),
     Other,
 }
@@ -17,7 +13,6 @@ pub(super) enum Tok {
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Piece {
     pub(super) tok: Tok,
-    /// Its bytes in the line.
     pub(super) from: usize,
     pub(super) to: usize,
 }
@@ -35,7 +30,6 @@ pub(super) fn is_word(c: char, dialect: &Dialect) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '@') || c == '$' && dialect.dollar_names
 }
 
-/// Where the string or character that starts at `at` ends.
 pub(super) fn quoted(text: &str, at: usize) -> usize {
     let bytes = text.as_bytes();
     let escaped = |i: usize| i + if bytes[i] == b'\\' { 2 } else { 1 };
@@ -55,7 +49,6 @@ pub(super) fn quoted(text: &str, at: usize) -> usize {
     (i + 1).min(bytes.len())
 }
 
-/// The number a character such as `'a'` is.
 pub(super) fn character(text: &str) -> i64 {
     let inner = text[1..].strip_suffix('\'').unwrap_or(&text[1..]);
     let inner = if inner.is_empty() { "'" } else { inner };
@@ -109,7 +102,6 @@ pub(super) fn pieces(text: &str, dialect: &Dialect) -> Vec<Piece> {
     found
 }
 
-/// The lines without their comments, and whether one was a `/* */`.
 pub(super) fn without_comments(src: &str, dialect: &Dialect) -> (Vec<String>, bool) {
     let mut open = false;
     let mut any = false;
@@ -147,7 +139,6 @@ pub(super) fn without_comments(src: &str, dialect: &Dialect) -> (Vec<String>, bo
     (src.lines().map(bare).collect(), any)
 }
 
-/// The statements of a line, which `;` separates, each after as many spaces as were before it.
 pub(super) fn statements(text: &str, dialect: &Dialect) -> Vec<String> {
     if !text.contains(';') {
         return vec![text.to_string()];
@@ -168,7 +159,6 @@ pub(super) fn statements(text: &str, dialect: &Dialect) -> Vec<String> {
     found
 }
 
-/// A statement's parts: its labels, then the word that says what it is, then the rest.
 pub(super) struct Parts<'a> {
     pub(super) labels: &'a str,
     pub(super) names: Vec<&'a str>,

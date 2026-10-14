@@ -1,6 +1,3 @@
-//! SME2: instructions on groups of vectors, on rows of `za` and on `zt0`. Most do what an SVE
-//! instruction does once for each vector, so they run that with its result caught.
-
 use lasm_ir::{BinOp, Cond as IrCond, Reg, Value};
 
 use super::super::neon::Source;
@@ -15,7 +12,6 @@ use crate::a64::parser::{
 };
 use crate::encode::scalable::encode;
 
-/// The bytes of `zt0`, which sits after `za`.
 pub(super) const ZT0: u32 = 64;
 
 fn group(o: &Operand) -> &[Vreg] {
@@ -26,7 +22,6 @@ fn group(o: &Operand) -> &[Vreg] {
     }
 }
 
-/// Register `r` of a list; anything else is the same for every one.
 fn member(o: &Operand, r: usize) -> Operand {
     match o {
         Operand::Scalables(all) => Operand::Scalable(all[r]),
@@ -189,7 +184,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// Where `zt0` is after the start of `za`.
     fn zt0(&self) -> u32 {
         hidden(self.span.into()) - ZT0
     }
@@ -200,7 +194,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// What `f` gives, in temps that an instruction can name as a register.
     fn held(&mut self, lane: u8, f: impl FnOnce(&mut Self) -> Words) -> Vreg {
         let words = u16::from(self.span / 4);
         while !(self.mark() - FIRST_TEMP).is_multiple_of(4)
@@ -214,7 +207,6 @@ impl Lowerer<'_> {
         Vreg { n, form }
     }
 
-    /// What an instruction on single vectors would write to its first operand.
     fn single(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Words> {
         let mut done = Ok(false);
         let words = self.settled(usize::from(self.span / 4), |s| {
@@ -230,8 +222,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The address of the first row `za.s[w8, 1, vgx2]` names. Each of the `groups` starts at the
-    /// same row of its own part of `za`.
     fn array_rows(&mut self, slice: &Slice, groups: u8) -> Reg {
         let index = self.read(slice.index)[0];
         let k = self.bin(BinOp::Add, index, Value::Imm(slice.offset.into()));
@@ -253,7 +243,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // `mov` from rows or slices of `za`, and `movaz`, which leaves zeros there.
     fn read_storage(&mut self, d: &[Vreg], tile: &Tile, clears: bool) -> Result<()> {
         self.enough_slices(tile)?;
         let words = usize::from(self.span / 4);
@@ -292,7 +281,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Arithmetic whose results are rows of `za`.
     fn on_array(&mut self, mnemonic: &str, tile: &Tile, ops: &[Operand]) -> Result<()> {
         let Some(slice) = &tile.slice else {
             return Err(self.error_at(0, "expected rows such as `za.s[w8, 0]`"));
@@ -347,7 +335,6 @@ impl Lowerer<'_> {
         done.map(|()| words)
     }
 
-    /// Lane `r` of each group of lanes in every register, side by side.
     fn turned(&mut self, regs: &[Vreg], r: u8) -> Vreg {
         let Form::Lanes(_, lane) = regs[0].form else {
             unreachable!()
@@ -362,7 +349,6 @@ impl Lowerer<'_> {
         })
     }
 
-    // `smlall`: row `i` of four takes the products of lane `i` in each group of four.
     fn quarter_products(&mut self, name: &str, ops: &[Operand], i: u8) -> Result<Words> {
         let (signs, minus) = match name.split_once("mlall") {
             Some((signs, _)) => (signs, false),
@@ -390,7 +376,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // Lanes of `count` registers, by their place in all of them.
     fn spread_over(
         &mut self,
         count: usize,
@@ -415,7 +400,6 @@ impl Lowerer<'_> {
         self.single(mnemonic, &ops)
     }
 
-    // Instructions that move lanes from one register to another.
     fn mixed_lists(
         &mut self,
         mnemonic: &str,
@@ -475,7 +459,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // Two or four registers into the lanes of one: side by side, or with an `n`, in turn.
     fn packed_lists(&mut self, mnemonic: &str, n: &[Vreg], ops: &[Operand]) -> Result<Words> {
         let lane = self.zlane(ops, 0)?;
         let from: Vec<Source> = n.iter().map(|v| Source::Lanes(self.all(*v))).collect();
@@ -516,7 +499,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // Numbers of 2 or 4 bits pick from the 16 words of `zt0`.
     fn looked_up(&mut self, d: &[Vreg], bits: u8, n: u8, part: u8) -> Vec<Words> {
         let Form::Lanes(_, lane) = d[0].form else {
             unreachable!()
@@ -539,12 +521,10 @@ impl Lowerer<'_> {
         })
     }
 
-    /// The lanes `pn` turns on in register `r` of a group, as a predicate.
     fn counted_lanes(&mut self, pn: Counter, r: u8) -> Value {
         let p = Value::Reg(Reg(super::PREDICATES + u16::from(pn.n)));
         self.settled(1, |s| {
-            // The lowest bit gives the lanes' size, the bits above it their number, and bit 15
-            // whether those are the ones left out.
+            // The lowest bit gives the lanes' size, the rest their number, and bit 15 inverts them.
             let low = s.bin(BinOp::And, p, Value::Imm(15));
             let back = s.bin(BinOp::Sub, ZERO, low);
             let size = s.bin(BinOp::And, low, back);
@@ -570,7 +550,6 @@ impl Lowerer<'_> {
         })[0]
     }
 
-    // Predicates that hold a count, pairs of predicates, and masks kept in a vector.
     fn by_counters(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         let vectors = match ops.last() {
             Some(Operand::Sym(s, 0)) if s == "vlx4" => 4,
@@ -691,7 +670,6 @@ impl Lowerer<'_> {
         self.mov(Reg(super::PREDICATES + u16::from(d.n)), value);
     }
 
-    /// NZCV for `count` of `total` lanes on, the first ones or the last.
     fn count_flags(&mut self, count: Value, total: u32, down: bool) {
         let all = Value::Imm(total);
         let z = self.set(IrCond::Eq, count, ZERO);
@@ -755,7 +733,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // `pmov`: a predicate's lanes as neighbouring bits of a vector, and back.
     fn moved_mask(&mut self, ops: &[Operand]) -> bool {
         let place = |o: &Operand| match o {
             Operand::Scalable(v) => Some((v.n, 0)),
@@ -806,7 +783,6 @@ impl Lowerer<'_> {
     }
 }
 
-/// Slice `r` of a group.
 fn nth_slice(tile: &Tile, r: usize) -> Tile {
     let slice = tile.slice.map(|s| Slice {
         offset: s.offset + r as u8,

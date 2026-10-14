@@ -1,5 +1,4 @@
 # exit: 6
-@ Code a program writes that reads the thread pointer, in A32 and in Thumb.
     .syntax unified
     .arm
     .text

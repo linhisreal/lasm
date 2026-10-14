@@ -1,6 +1,4 @@
 --!strict
--- What AVX-512 does to one float: each function takes the immediate, a control word (0 for none)
--- and its sources as pairs of words, and gives the result's two words and the exceptions raised.
 local Approximations = require("./Approximations")
 local Float = require("./Float")
 
@@ -29,8 +27,7 @@ local IE, DE, ZE, OE, PE = 1, 2, 4, 8, 32
 
 local FORMATS: { [number]: Format } = { [16] = x.F16, [32] = x.F32, [64] = x.F64 }
 
--- `vrcp14` and `vrsqrt14` as Intel computes them: 64 lines, by the top bits of the fraction. The
--- starts are in units of 2^-19 below 1; a root has 32 lines for even exponents, then 32 for odd.
+-- In units of 2^-19 below 1, by the fraction's top bits; roots have 32 for even exponents, then odd.
 local RECIP_START = {
 	18,
 	8088,
@@ -298,8 +295,8 @@ local ROOT_SLOPE = {
 
 local Lanes: { [string]: Lane } = {}
 
--- MXCSR's flush bits don't apply to halves.
 local function controlOf(bits: number, word: number): Control
+	-- MXCSR's flush bits don't apply to halves.
 	return x.control(if bits == 16 then band(word, 0xFFFFFFF3) else word)
 end
 
@@ -349,17 +346,16 @@ for name, wanted in { min16 = 1, max16 = 0 } :: { [string]: number } do
 	end
 end
 
--- Bit 0 of the immediate makes a quiet NaN invalid too.
 Lanes.order16 = function(imm, word, a, _, b)
+	-- Bit 0 of the immediate makes a quiet NaN invalid too.
 	local c = controlOf(16, word)
 	c.signaling = imm == 1
 	local r = order(c, x.decode(x.F16, a, 0, false), x.decode(x.F16, b, 0, false))
 	return r, 0, x.raised(c)
 end
 
--- Bits 0 and 1 of the immediate are the signs of `fma`, and 2 and 3 those of odd lanes, which
--- the caller moves down.
 Lanes.fma16 = function(imm, word, a, _, b, _, z)
+	-- Bits 0 and 1 are the signs of `fma`; 2 and 3 those of odd lanes, which the caller moves down.
 	local r, flags =
 		fp.fma16(a, b, z, band(imm, 3), if word == 0 then nil else band(word, 0xFFFFFFF3))
 	return r, 0, flags
@@ -403,7 +399,6 @@ each("scalef", function(bits)
 	end
 end)
 
--- The exponent of a finite number that isn't 0, and its fraction bits below the leading 1.
 local function normalized(f: Format, a: Num): (number, number)
 	local _, e = math.frexp(a.m)
 	return a.e + e - 1, a.m * 2 ^ (f.p - e) - 2 ^ (f.p - 1)
@@ -466,8 +461,8 @@ each("getmant", function(bits)
 	end
 end)
 
--- `a` rounded to a multiple of 2^-M, with M in the top half of the immediate.
 local function scaled(imm: number, a: Num, c: Control): (number, boolean)
+	-- M is the top half of the immediate.
 	local n = table.clone(a)
 	n.e += imm // 16
 	return x.integer(n, if btest(imm, 4) then c.mode else imm % 4)
@@ -653,8 +648,8 @@ for _, bits in { 32, 64 } do
 	end
 end
 
--- 1 - n / 2^17, as Intel's approximation of 1 / x or 1 / sqrt(x) without the exponents.
 local function below(starts: { number }, slopes: { number }, line: number, i: number): number
+	-- 1 - n / 2^17, without the exponents.
 	return (starts[line + 1] * 128 - 1 + slopes[line + 1] * i) // 512
 end
 
@@ -706,9 +701,8 @@ end
 Lanes.rcp16 = approximate(x.F16, 16, false, true)
 Lanes.rsqrt16 = approximate(x.F16, 16, true, true)
 
--- The three coefficients of each parabola that approximates `1/x`, `1/sqrt(x)` or `2^x`, scaled so
--- that a value is a whole number.
 local function parabolas(op: "rcp" | "rsqrt" | "exp2"): { number }
+	-- Scaled so that a value is a whole number.
 	local text = if op == "rcp"
 		then Approximations.rcp
 		elseif op == "rsqrt" then Approximations.rsqrt
@@ -723,9 +717,8 @@ local function parabolas(op: "rcp" | "rsqrt" | "exp2"): { number }
 	return out
 end
 
--- The Xeon Phi approximations, as Intel computes them: `at` picks a parabola with its high bits,
--- and its low 22 are the place on it. Denormals are zeros both ways, unflagged.
 local function precise(bits: number, op: "rcp" | "rsqrt" | "exp2"): Lane
+	-- Denormals are zeros both ways, unflagged.
 	local f = FORMATS[bits]
 	local largest = f.emax + f.p - 1
 	local least = 2 ^ (1 - largest)
@@ -818,8 +811,8 @@ for _, bits in { 32, 64 } do
 	Lanes[`exp2_{bits}`] = precise(bits, "exp2")
 end
 
--- A complex number is two halves in a word, the real part low.
 local function complex(conjugate: boolean, onto: boolean): Lane
+	-- The real part is the low half.
 	return function(_, word, first, _, second, _, third)
 		local w = if word == 0 then nil else band(word, 0xFFFFFFF3)
 		local a, b = first, second
@@ -1001,7 +994,7 @@ local function comparison(bits: number): Lane
 	end
 end
 
---- Tests that give one bit a lane.
+-- Tests that give one bit a lane.
 local Tests: { [string]: Lane } = {}
 
 for bits in FORMATS do

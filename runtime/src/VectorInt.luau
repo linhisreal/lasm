@@ -1,6 +1,4 @@
 --!strict
--- Integer operations on single elements of the RISC-V vector unit. An element is unsigned; one of
--- 64 bits is two words, low first.
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
 
@@ -11,10 +9,9 @@ local MAX = 0xFFFFFFFF
 local band, bor, bxor = bit32.band, bit32.bor, bit32.bxor
 local lshift, rshift, arshift = bit32.lshift, bit32.rshift, bit32.arshift
 
---- `f(a, b, 2^bits, bits, rounding mode)` for up to 32 bits; the second result is true if it
---- saturated.
+-- `f(a, b, 2^bits, bits, rounding mode)`; the second result is true if it saturated.
 export type Narrow = (number, number, number, number, number) -> ...any
---- `f(a low, a high, b low, b high, rounding mode)`.
+-- `f(a low, a high, b low, b high, rounding mode)`.
 export type Wide = (number, number, number, number, number) -> ...any
 
 local function signed(x: number, m: number): number
@@ -30,8 +27,8 @@ local function clamp(x: number, m: number): (number, boolean?)
 	return x % m, nil
 end
 
--- What a right shift adds: `half` is the last bit shifted out, `rest` whether any below it is set.
 local function increment(mode: number, odd: boolean, half: boolean, rest: boolean): number
+	-- What a right shift adds: `half` is the last bit shifted out, `rest` whether any below it is set.
 	local up
 	if mode == 0 then
 		up = half
@@ -45,8 +42,8 @@ local function increment(mode: number, odd: boolean, half: boolean, rest: boolea
 	return if up then 1 else 0
 end
 
--- `x` is exact, so it may be negative.
 local function rounded(x: number, by: number, mode: number): number
+	-- `x` is exact, so it may be negative.
 	if by == 0 then
 		return x
 	end
@@ -106,7 +103,6 @@ local function carried(lo: number, hi: number, by: number): (number, number)
 		if by == 1 and lo == MAX then (hi + 1) % TWO_32 else hi
 end
 
--- What rounding adds after shifting `n` bits out of the pair.
 local function lost(lo: number, hi: number, n: number, mode: number): number
 	if n == 0 then
 		return 0

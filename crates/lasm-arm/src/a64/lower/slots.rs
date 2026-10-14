@@ -3,25 +3,24 @@ use lasm_ir::{Reg, Slot, SlotKind};
 use super::sve;
 use crate::common::Isa;
 
-/// `x0`–`x30` take two slots each, low word first: `xN` is slots `2N` and `2N + 1`.
 pub(crate) const fn xlo(n: u8) -> Reg {
+    // `xN` is slots 2N (low word) and 2N + 1.
     Reg(2 * n as u16)
 }
 pub(crate) const X8: u16 = 16;
 pub(crate) const X30: u16 = 60;
 pub(crate) const SP: u16 = 62;
-/// N, Z, C and V, each 0 or 1.
+// N, Z, C and V, each 0 or 1.
 pub(crate) const NZCV: u16 = 64;
-/// Copies of a flag producer's operands and result that a later reader in the block compares.
+// Copies of a flag producer's operands and result that a later reader in the block compares.
 pub(crate) const SAVED: u16 = 68;
-/// The runtime's float control word, and the exceptions raised so far in its order with QC.
+// The runtime's float control word, then the exceptions raised so far in its order with QC.
 pub(crate) const FPCR: u16 = 74;
 pub(crate) const FPSR: u16 = 75;
 pub(crate) const VECTORS: u16 = 76;
 pub(crate) const FIRST_TEMP: u16 = VECTORS + 32 * 4;
 pub(crate) const LAST_TEMP: u16 = 255;
 
-/// `scalable` adds what only SVE and SME have, and `tpidr_el0`.
 pub(crate) fn slots(isa: Isa, scalable: bool, long: bool) -> Vec<Slot> {
     if isa == Isa::A32 {
         return crate::a32::slots();
@@ -100,7 +99,6 @@ pub(crate) fn slots(isa: Isa, scalable: bool, long: bool) -> Vec<Slot> {
     slots
 }
 
-/// The registers an instruction may read: all but what one leaves for the next in its block.
 pub(super) fn state(isa: Isa, scalable: bool, long: bool) -> Vec<Reg> {
     let kept = match isa {
         Isa::A64 => (0..NZCV).collect::<Vec<u16>>(),

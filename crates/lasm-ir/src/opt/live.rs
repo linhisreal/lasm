@@ -96,7 +96,6 @@ fn backward(block: &Block, out: Live, at: impl Fn(Addr) -> Live) -> (Live, Vec<b
     (live, dead, unread)
 }
 
-/// The registers code outside these blocks may read.
 fn outside(program: &Program) -> Live {
     if let Some(rewrites) = &program.rewrites {
         return rewrites.state.iter().copied().collect();
@@ -114,12 +113,11 @@ fn outside(program: &Program) -> Live {
     registers.intersect(read)
 }
 
-/// What each block's end and exits lead to.
 struct Flow {
     index: HashMap<Addr, usize>,
     registers: Live,
     live_in: Vec<Live>,
-    /// Any block may be replaced, so what the next one reads doesn't matter.
+    // Any block may be replaced, so what the next one reads doesn't matter.
     rewrites: bool,
 }
 

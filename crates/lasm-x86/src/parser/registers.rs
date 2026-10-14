@@ -11,15 +11,12 @@ const HIGH8: [&str; 4] = ["ah", "ch", "dh", "bh"];
 
 pub const RIP: u16 = 255;
 
-/// The mask registers, two words each.
 pub const K: u16 = 260;
-/// Words 0 to 3 of xmm16 and up.
 pub const HIGH_XMM: u16 = 276;
 
-/// A register no program can name, for a result before the mask merges it.
+// No program can name this one; it holds a result before the mask merges it.
 pub const SCRATCH: u16 = vector(32);
 
-/// The slot of vector register `n`'s lowest word.
 pub const fn vector(n: u16) -> u16 {
     if n < 16 {
         32 + 4 * n
@@ -32,7 +29,6 @@ pub fn is_mask(r: RegRef) -> bool {
     (K..HIGH_XMM).contains(&r.slot)
 }
 
-/// Looks up a register name without its `%`. `rip` comes back with slot `RIP`.
 pub fn register(name: &str) -> Option<RegRef> {
     let name = name.to_ascii_lowercase();
     let reg = |n: usize, size| {

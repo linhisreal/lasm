@@ -1,5 +1,4 @@
 # exit: 10
-# Each truncation that matches hardware adds one to ebx.
 main:
     xorl %ebx, %ebx
     cvttsd2si neg(%rip), %eax

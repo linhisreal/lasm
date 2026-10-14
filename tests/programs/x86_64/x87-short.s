@@ -1,5 +1,3 @@
-# `fnstenvs` and its kind use the 14-byte environment of 16-bit code. The addresses in it are not
-# printed, since only a processor has them.
     .globl main
     .text
 show:

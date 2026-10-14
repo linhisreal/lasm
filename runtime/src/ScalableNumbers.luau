@@ -1,7 +1,4 @@
 --!strict
--- SVE's integer instructions on long vectors, done to all of a vector at once on plain numbers: the
--- lanes are unpacked into tables, which saves several calls for each. Only for lanes whose results
--- a double holds exactly.
 local ArmState = require("./ArmState")
 local Int32 = require("./Int32")
 local ScalableCode = require("./ScalableCode")
@@ -11,9 +8,9 @@ local ScalableState = require("./ScalableState")
 type Step = ArmState.Step
 type Operand = ScalableCode.Operand
 type Numbers = { number }
--- What a lane becomes: from two operands' lanes and the lane as it was.
+-- From the two operands' lanes, then the lane as it was.
 type Element = (a: number, b: number, c: number) -> number
--- The function, and whether the first operand's lanes, the second's and the old ones are signed.
+-- Which lanes are signed: the first operand's, the second's and the old ones.
 type Way = { f: Element, a: boolean, b: boolean, c: boolean }
 
 local TWO_32 = 4294967296
@@ -26,8 +23,8 @@ for name in string.gmatch("asr lsl lsr shsub uhsub sqsub uqsub srshl urshl sqrsh
 end
 REVERSED.sqshlr, REVERSED.uqshlr, REVERSED.sdivr, REVERSED.udivr = "sqshl", "uqshl", "sdiv", "udiv"
 
--- `a` times 2^`by`, or shifted right by minus that.
 local function moved(a: number, by: number, rounds: boolean): number
+	-- `a` times 2^`by`, or shifted right by minus that.
 	by = math.clamp(by, -64, 64)
 	if by >= 0 then
 		return a * 2 ^ by
@@ -53,7 +50,6 @@ local function towardZero(x: number): number
 	return if x < 0 then math.ceil(x) else math.floor(x)
 end
 
--- What two operands of `bits` bits give, by the instruction's name.
 local function ways(bits: number): { [string]: Way }
 	local size = 2 ^ bits
 	local all: { [string]: Way } = {}
@@ -178,7 +174,6 @@ end
 
 local WAYS = { [8] = ways(8), [16] = ways(16), [32] = ways(32) }
 
--- What one operand gives, and whether its lanes are signed.
 local function single(name: string, bits: number): (((number) -> number)?, boolean)
 	local size = 2 ^ bits
 	if name == "abs" then
@@ -233,7 +228,6 @@ local function single(name: string, bits: number): (((number) -> number)?, boole
 	return nil, false
 end
 
--- Results twice as wide as the operands' lanes, or as one's with `w`.
 local function widened(kind: string, bits: number): (Element?, boolean)
 	local least, most = -2 ^ (bits - 1), 2 ^ (bits - 1) - 1
 	if kind == "add" or kind == "addw" then
@@ -284,7 +278,6 @@ local function widened(kind: string, bits: number): (Element?, boolean)
 	return nil, false
 end
 
--- Results half as wide: from two operands, or one and a number to shift it by.
 local function narrowed(base: string, bits: number, by: number): (Element?, boolean)
 	local size = 2 ^ bits
 	local up, op = string.match(base, "^(r?)(%a%a%a)hn$")
@@ -319,18 +312,16 @@ end
 
 local ScalableNumbers = {}
 
---- Gives the step for an instruction, or nil if it has no such way; `general` does the same for
---- what a step can't.
 function ScalableNumbers.new(
 	state: ScalableState.State,
 	memory: ScalableMemory.Memory
 ): (name: string, ops: { Operand }, general: Step) -> Step?
+	-- `general` does the same for what a step can't.
 	local r, cpu, words, slot, full = state.r, state.cpu, state.words, state.slot, state.full
 	local m, SIZE = cpu.m, state.size
 	local bytes = buffer.create(SIZE)
 	local left: Numbers, right: Numbers, old: Numbers, out: Numbers = {}, {}, {}, {}
 
-	-- The lanes of the vector at slot `at`, into `to` from after `past` on.
 	local function loadLanes(to: Numbers, at: number, bits: number, signed: boolean, past: number?)
 		local k = past or 0
 		if bits == 32 then
@@ -365,8 +356,8 @@ function ScalableNumbers.new(
 		end
 	end
 
-	-- The other way round; what doesn't fit a lane wraps.
 	local function storeLanes(at: number, from: Numbers, bits: number)
+		-- What doesn't fit a lane wraps.
 		if bits == 64 then
 			for i = 1, #words, 2 do
 				local x, to = from[(i + 1) // 2], at + words[i]
@@ -392,8 +383,8 @@ function ScalableNumbers.new(
 		end
 	end
 
-	-- What fills a table with an operand's lanes. An index is one of each 128 bits.
 	local function reading(op: Operand, bits: number, signed: boolean): ((to: Numbers) -> ())?
+		-- An index is one of each 128 bits.
 		if op.kind == "imm" then
 			local x = if op.hi > 0 then op.lo - TWO_32 else op.lo
 			if not signed then
@@ -425,7 +416,6 @@ function ScalableNumbers.new(
 		end
 	end
 
-	-- `d = f(a, b, c)` in each lane that is on.
 	local function each(
 		d: Operand,
 		p: Operand?,
@@ -515,7 +505,6 @@ function ScalableNumbers.new(
 		return each(d, p, way.f, a, b, way.c)
 	end
 
-	-- Every other lane of an operand half as wide as the results.
 	local function halves(
 		op: Operand,
 		bits: number,
@@ -616,7 +605,6 @@ function ScalableNumbers.new(
 		end
 	end
 
-	-- Four products of bytes in each sum.
 	local function dot(name: string, own: { Operand }): Step?
 		local signs = string.match(name, "^([su]+)dot$")
 		local d, n, k = own[1], own[2], own[3]
@@ -649,9 +637,8 @@ function ScalableNumbers.new(
 		end
 	end
 
-	-- Lanes that go to a place their number alone gives: `order` has where in the two operands each
-	-- of the result's comes from.
 	local function placed(d: Operand, n: number, k: number, bits: number, order: Numbers): Step
+		-- `order` has where in the two operands each lane of the result comes from.
 		local to = slot(d)
 		local lanes = 8 * SIZE // bits
 		return function()
@@ -771,7 +758,6 @@ function ScalableNumbers.new(
 		end
 	end
 
-	-- One value from all lanes that are on.
 	local function reduction(name: string, ops: { Operand }): Step?
 		local d, p, n = ops[1], ops[2], ops[3]
 		local sign, how = string.match(name, "^([su]?)(%a%a%a?)v$")
@@ -809,7 +795,6 @@ function ScalableNumbers.new(
 		end
 	end
 
-	-- Comparisons of bytes and halves.
 	local function comparison(name: string, ops: { Operand }): Step?
 		local how = string.match(name, "^cmp(%a%a)$")
 		local p, n, k = ops[2], ops[3], ops[4]
@@ -849,7 +834,6 @@ function ScalableNumbers.new(
 		end
 	end
 
-	-- Loads and stores of two to four vectors whose lanes take turns in memory.
 	local function structures(name: string, ops: { Operand }, general: Step): Step?
 		local way, number, letter = string.match(name, "^([ls][dt])([234])([bhw])$")
 		local reg, mem = ops[1], ops[3]

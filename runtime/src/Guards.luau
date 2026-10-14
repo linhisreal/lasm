@@ -1,13 +1,11 @@
 --!strict
--- RISC-V's shadow stack and the switch for its landing pads, which a program turns on with prctl.
--- The stack is a part of memory that only these functions write.
 local EINVAL, ENOSPC = -22, -28
 local PAGE = 4096
 local ENABLE, DISABLE, LOCK = 1, 2, 4
 local GET_STACK, SET_STACK, LOCK_STACK = 74, 75, 76
 local GET_PADS, SET_PADS = 80, 81
 
---- `push` and `pop` do nothing while the shadow stack is off. `pads` is 1 while jumps need one.
+-- `push` and `pop` do nothing while the shadow stack is off. `pads` is 1 while jumps need one.
 export type Guards = {
 	push: (value: number) -> (),
 	pop: (value: number) -> (),
@@ -16,13 +14,13 @@ export type Guards = {
 	set: (pointer: number) -> (),
 	swap: (addr: number, value: number) -> number,
 	pads: () -> number,
-	-- Does a map_shadow_stack call; `take` finds zeroed pages for it.
+	-- `take` finds zeroed pages for it.
 	map: (size: number, flags: number, take: (size: number) -> number) -> number,
 	-- Makes pages the program gave back or mapped over ordinary memory again.
 	release: (addr: number, size: number) -> (),
 	-- Whether a write there would change a shadow stack that `map` made.
 	owns: (addr: number, size: number) -> boolean,
-	-- Does a prctl call; `store` checks an address to write to.
+	-- `store` checks an address to write to.
 	control: (args: { number }, store: (addr: number, size: number) -> number) -> number,
 }
 

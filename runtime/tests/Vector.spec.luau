@@ -111,8 +111,8 @@ return {
 			vec.vadd_vv(0, 2, 4, 0)
 		end, "illegal vector instruction")
 	end,
-	-- 0x7E00 is a bf16 number and an f16 NaN.
 	bf16Scalar = function()
+		-- 0x7E00 is a bf16 number and an f16 NaN.
 		local vec, mem = unit()
 		load(vec, mem, 2, { 0x3F803F80, 0x3F803F80, 0, 0 })
 		load(vec, mem, 4, { 0, 0, 0, 0 })
@@ -121,8 +121,8 @@ return {
 		vec.vsetvl(4, vtype(32, 0), 0)
 		same(store(vec, mem, 4), { 0x7E000000, 0x7E000000, 0x7E000000, 0x7E000000 })
 	end,
-	-- FIPS 197, appendix B.
 	aes = function()
+		-- FIPS 197, appendix B.
 		local vec, mem = unit()
 		load(vec, mem, 1, { 0xA8F64332, 0x8D305A88, 0xA2983131, 0x340737E0 })
 		load(vec, mem, 2, { 0x16157E2B, 0xA6D2AE28, 0x8815F7AB, 0x3C4FCF09 })

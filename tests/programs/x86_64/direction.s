@@ -1,5 +1,4 @@
 # exit: 7
-# std makes string instructions walk backward; each check sets one bit.
     .data
 src: .ascii "abcd"
 dst: .space 4

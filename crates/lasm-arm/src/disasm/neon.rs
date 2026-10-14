@@ -1,5 +1,3 @@
-//! AArch32 VFP and NEON, looked up in the encoder's tables. Both take A32's codes.
-
 use super::a32::reg;
 use super::{bits, float};
 use crate::encode::neon::{
@@ -8,7 +6,6 @@ use crate::encode::neon::{
 };
 use crate::encode::simd::Table;
 
-/// Where each register's four bits and its odd one are.
 const D: (u32, u32) = (12, 22);
 const N: (u32, u32) = (16, 7);
 const M: (u32, u32) = (0, 5);
@@ -31,7 +28,6 @@ fn named(table: Table, code: u32) -> Option<&'static str> {
         .map(|(name, _)| *name)
 }
 
-/// The A32 code of a Thumb one, with no condition where A32 has one.
 pub(super) fn from_thumb(code: u32) -> u32 {
     match code >> 24 {
         0xEF | 0xFF => 0xF200_0000 | (code >> 28 & 1) << 24 | code & 0x00FF_FFFF,
@@ -46,7 +42,6 @@ fn dregs(first: u32, count: u32, step: u32, lane: &str) -> String {
     regs.collect::<Vec<_>>().join(", ")
 }
 
-/// The instructions on `q` registers alone, and the dot products.
 fn fixed(code: u32) -> Option<String> {
     let [d, n, m] = [D, N, M].map(|at| v(code, at, 'q'));
     let alone = code >> 20 & 0xFFB == 0xF3B;
@@ -116,7 +111,6 @@ fn same(code: u32) -> Option<String> {
     Some(format!("{name}.{letter}{size} {d}, {n}, {m}"))
 }
 
-/// `letter`, or `i` for an instruction whose type has no sign.
 fn signless(name: &str, letter: char) -> char {
     let names = [
         "vadd", "vsub", "vtst", "vceq", "vmla", "vmls", "vmul", "vpadd", "vsri", "vsli", "vshl",
@@ -174,7 +168,6 @@ fn by_lane(code: u32) -> Option<String> {
     ))
 }
 
-/// The lane an instruction multiplies by, whose index is in its register's top bits.
 fn lane(code: u32, halves: bool) -> String {
     if halves {
         let index = bits(code, 5, 1) << 1 | bits(code, 3, 1);
@@ -184,7 +177,6 @@ fn lane(code: u32, halves: bool) -> String {
     }
 }
 
-/// The instructions with one source.
 fn two(code: u32) -> Option<String> {
     let whole = if bits(code, 6, 1) == 1 { 'q' } else { 'd' };
     let [d, m] = [D, M].map(|at| v(code, at, whole));
@@ -352,7 +344,6 @@ fn vector(code: u32) -> Option<String> {
     })
 }
 
-/// `vld1` to `vld4` and the stores.
 fn structure(code: u32) -> Option<String> {
     let first = bits(code, 22, 1) << 4 | bits(code, 12, 4);
     let way = ["vst", "vld"][bits(code, 21, 1) as usize];
@@ -421,7 +412,6 @@ fn structure(code: u32) -> Option<String> {
     ))
 }
 
-/// The loads and stores of `s` and `d` registers, and the moves of two core registers.
 fn transfer(code: u32, c: &str) -> Option<String> {
     let load = bits(code, 20, 1) == 1;
     let n = reg(bits(code, 16, 4));
@@ -470,7 +460,6 @@ fn transfer(code: u32, c: &str) -> Option<String> {
     ))
 }
 
-/// Between core registers and `s` registers, lanes or the status register.
 fn moves(code: u32, c: &str) -> String {
     let t = reg(bits(code, 12, 4));
     let load = bits(code, 20, 1) == 1;
@@ -597,7 +586,6 @@ fn arithmetic(code: u32, c: &str) -> Option<String> {
     Some(format!("{name}{c}.f{size} {d}, {m}"))
 }
 
-/// The complex numbers and the half precision multiplies that widen.
 fn extension(code: u32) -> Option<String> {
     let whole = bits(code, 6, 1) == 1;
     let kind = if whole { 'q' } else { 'd' };
@@ -644,7 +632,6 @@ fn extension(code: u32) -> Option<String> {
     Some(format!("{name}.f{size} {d}, {n}, {m}, #{turn}"))
 }
 
-/// `code` has no condition where it can take one, which is then `c`.
 pub(super) fn decode(code: u32, c: &str) -> Option<String> {
     if let Some(text) = fixed(code) {
         return Some(text);

@@ -1,5 +1,4 @@
 # exit: 2
-# open, write, lseek, rename, read and unlink with x86-64's own numbers.
 .globl _start
 .text
 _start:

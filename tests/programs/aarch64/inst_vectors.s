@@ -1,5 +1,4 @@
 # exit: 0
-// Floating point, NEON and `adrp` given as numbers, from C clang compiled.
 .arch armv8.4-a
 .text
 .global _start

@@ -1,5 +1,4 @@
 # exit: 0
-@ vfmal with fpscr's FZ16 and AHP set: FZ16 flushes its operands, AHP doesn't apply to it.
 .syntax unified
 .arch armv8.2-a
 .fpu crypto-neon-fp-armv8

@@ -1,4 +1,3 @@
-// Copied functions that change themselves while they run, or are changed by what they call.
     .text
     .globl main
 // x0 = where this runs, w1 = what to put at `slot`; returns the sum of three turns

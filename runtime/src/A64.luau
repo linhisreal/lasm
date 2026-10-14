@@ -1,5 +1,4 @@
 --!strict
--- AArch64 machine code, decoded into closures the interpreter runs.
 local A64Scalable = require("./A64Scalable")
 local A64Vector = require("./A64Vector")
 local ArmState = require("./ArmState")
@@ -27,7 +26,6 @@ local function target(n: number): number
 	return if n == 31 then NONE else 2 * n
 end
 
--- What a logical immediate's N, immr and imms stand for: the constant and a bitfield's `tmask`.
 local function masks(code: number, immediate: boolean): (number?, number, number, number)
 	local n, immr, imms = extract(code, 22), extract(code, 16, 6), extract(code, 10, 6)
 	local length = 31 - bit32.countlz(n * 64 + bit32.bxor(imms, 63))
@@ -64,7 +62,6 @@ local function rotate(lo: number, hi: number, by: number, wide: boolean): (numbe
 	return bit32.bor(alo, blo), bit32.bor(ahi, bhi)
 end
 
--- `lsl`, `lsr`, `asr` and `ror`, by less than the register's size.
 local function shifted(
 	kind: number,
 	lo: number,
@@ -89,7 +86,6 @@ local function shifted(
 	return ArmState.sar(lo, hi, by)
 end
 
--- `uxtb` to `sxtx`.
 local function extended(kind: number, lo: number, hi: number): (number, number)
 	local size = kind % 4
 	if size == 3 then
@@ -127,7 +123,6 @@ local function reversed(lo: number): number
 	return r
 end
 
---- Returns `decode(code, pc)`, which gives nil for what isn't an instruction it knows.
 function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 	local r = cpu.r
 	local vector = A64Vector.new(cpu)
@@ -163,7 +158,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
-	-- `and`, `orr`, `eor` and `ands`.
 	local function logic(op: number, wide: boolean, d: number, n: number, second: Second): Step
 		local f = if op == 1 then bit32.bor elseif op == 2 then bit32.bxor else bit32.band
 		return function()
@@ -195,7 +189,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
-	-- `smax`, `umax`, `smin` and `umin`, by number.
 	local function picked(which: number, wide: boolean, d: number, n: number, second: Second): Step
 		local signs = if which % 2 == 0 then 0x80000000 else 0
 		return function()
@@ -312,7 +305,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		return nil
 	end
 
-	-- Signs the pointer in `d`, or checks it and takes the signature off.
 	local function authentic(d: number, with: number, key: number, checks: boolean): Step
 		return function()
 			local lo, hi, mlo, mhi = r[d], r[d + 1], r[with], r[with + 1]
@@ -323,7 +315,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
-	-- The hints that sign: `paciasp` and the like, by number.
 	local function signs(number: number): Step?
 		if number == 7 then
 			return function()
@@ -629,7 +620,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		return nil
 	end
 
-	-- `cfinv`, `xaflag` and `axflag`.
 	local function flagsTurned(op: number): Step?
 		if op == 3 then
 			return nil
@@ -823,8 +813,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		return system(code, pc)
 	end
 
-	-- Loads and stores.
-
 	local function vectorMover(loads: boolean, bytes: number, t: number): Mover?
 		local move = vector.mover(loads, bytes, t)
 		if not move or not loads or not cpu.lengths then
@@ -836,7 +824,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
-	-- A register's transfer: whether it loads, how many bytes, and what moves them.
 	local function mover(code: number, size: number, opc: number, t: number): Mover?
 		if extract(code, 26) == 1 then
 			local bytes = if opc >= 2 then 16 else 2 ^ size
@@ -1028,8 +1015,8 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
-	-- With one thread an exclusive store always succeeds.
 	local function exclusive(code: number): Step?
+		-- With one thread an exclusive store always succeeds.
 		local size, bytes = extract(code, 30, 2), 2 ^ extract(code, 30, 2)
 		local n, s = 2 * extract(code, 5, 5), extract(code, 16, 5)
 		local t, u = extract(code, 0, 5), extract(code, 10, 5)
@@ -1121,7 +1108,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
-	-- `ldapur` and `stlur`.
 	local function unscaled(code: number): Step?
 		local size, opc, n = extract(code, 30, 2), extract(code, 22, 2), 2 * extract(code, 5, 5)
 		if extract(code, 21) == 1 or extract(code, 10, 2) ~= 0 then
@@ -1137,9 +1123,8 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
-	-- `cpyfp`, `cpyp`, `setp` and what follows each: the first leaves the way to go in N, the
-	-- second moves eight bytes at a time and the last one at a time.
 	local function copy(code: number): Step?
+		-- The first of the three leaves the way to go in N, the second moves eight bytes at a time.
 		local d, n, s = extract(code, 0, 5), extract(code, 5, 5), extract(code, 16, 5)
 		local stage, forward = extract(code, 22, 2), extract(code, 26) == 0
 		local fills = stage == 3

@@ -6,8 +6,8 @@ use crate::parser::{Mem, Operand, is_mask};
 use crate::sse::width;
 
 impl Lowerer<'_> {
-    // The mask of what is compared is ANDed with the result, so off lanes give 0.
     pub(super) fn set_mask(&mut self, instr: &Instr, name: &str) -> Result<(), Diagnostic> {
+        // The mask of what is compared is ANDed with the result, so off lanes give 0.
         let ops = instr.operands;
         let size = match ops.last() {
             _ if self.evex.scalar => 16,

@@ -1,4 +1,3 @@
-// fib(90) needs all 64 bits, and printing it divides by 10 with umulh.
     .bss
 buf: .zero 24
 

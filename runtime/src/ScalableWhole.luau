@@ -1,6 +1,4 @@
 --!strict
--- The commonest SVE instructions on long vectors, done to all of a vector in one loop: the general
--- way calls several functions for each lane.
 local ArmFloat = require("./ArmFloat")
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
@@ -26,7 +24,6 @@ local extract = bit32.extract
 local TRACKED = 0x20000
 local INEXACT, INVALID = 32, 1
 
--- What each word becomes, whatever the lanes are.
 local BITWISE: { [string]: Word } = {
 	["and"] = function(a, b)
 		return band(a, b)
@@ -55,8 +52,8 @@ for bits, masks in MASKS do
 	end
 end
 
--- Lanes of 8 and 16 bits: the top bit of each is added by itself, so no carry leaves a lane.
 local function narrow(bits: number): { [string]: Word }
+	-- The top bit of each lane is added by itself, so no carry leaves one.
 	local tops = if bits == 8 then 0x80808080 else 0x80008000
 	local rest, ones, size = bnot(tops), tops // 2 ^ (bits - 1), 2 ^ bits
 	local function add(a: number, b: number): number
@@ -88,7 +85,6 @@ local function narrow(bits: number): { [string]: Word }
 		msb = function(a, b, c)
 			return sub(b, mul(c, a))
 		end,
-		-- By one number for all lanes.
 		lsl = function(a, b)
 			local by = b % size
 			return if by < bits then band(bit32.lshift(a, by), ones * (size - 2 ^ by)) else 0
@@ -188,11 +184,11 @@ local ORDERS: { [string]: { swaps: boolean, signed: boolean, equal: boolean } } 
 
 local ScalableWhole = {}
 
---- Gives the quick step for an instruction, or `general`, which does the same, if it has none.
 function ScalableWhole.new(
 	state: ScalableState.State,
 	memory: ScalableMemory.Memory
 ): (name: string, ops: { Operand }, general: Step) -> Step
+	-- `general` does the same as any quick step.
 	local r, cpu, words = state.r, state.cpu, state.words
 	local m, slot, SIZE = cpu.m, state.slot, state.size
 	local fp = ArmFloat :: any
@@ -211,7 +207,6 @@ function ScalableWhole.new(
 
 	local full = state.full
 
-	-- An operand's words are those of a table from a slot on: the registers, or a number's own.
 	local function source(
 		op: Operand,
 		bits: number,
@@ -238,7 +233,6 @@ function ScalableWhole.new(
 		return nil, 0
 	end
 
-	-- `d = f(a, b, c)` in each word, where `c` is what was there.
 	local function each(
 		f: Word,
 		d: number,
@@ -250,6 +244,7 @@ function ScalableWhole.new(
 		y: { [number]: number },
 		b: number
 	): Step
+		-- `c` is what was there.
 		local where, masks = place[math.max(bits, 32)], MASKS[bits]
 		local slots, at = where.slots, where.bits
 		return function()
@@ -281,7 +276,6 @@ function ScalableWhole.new(
 		end
 	end
 
-	-- The same for lanes of 64 bits.
 	local function pairs64(
 		f: Pair,
 		d: number,
@@ -343,7 +337,6 @@ function ScalableWhole.new(
 		return if f then each(f, to, on, zeroes, bits, x, a, y, b) else nil
 	end
 
-	-- What only changes some bits of each lane, or none.
 	local function changed(name: string, ops: { Operand }): Step?
 		local own, p = ScalableState.governed(ops)
 		local d, n = own[1], own[2]
@@ -380,7 +373,6 @@ function ScalableWhole.new(
 		)
 	end
 
-	-- Conversions of numbers with 32 bits on one side at least, and square roots.
 	local function single(name: string, ops: { Operand }, general: Step): Step?
 		local own, p = ScalableState.governed(ops)
 		local d, n = own[1], own[2]
@@ -480,8 +472,8 @@ function ScalableWhole.new(
 		end
 	end
 
-	-- Comparisons of floats; a NaN takes the general way.
 	local function ordered(name: string, ops: { Operand }, general: Step): Step?
+		-- A NaN takes the general way.
 		local how = string.match(name, "^fcm(%a%a)$")
 		local p, n, k = ops[2], ops[3], ops[4]
 		if not how or not k or how == "uo" or n.bits ~= 32 and n.bits ~= 64 then
@@ -538,7 +530,6 @@ function ScalableWhole.new(
 		end
 	end
 
-	-- Integer comparisons of lanes of 32 and 64 bits.
 	local function comparison(name: string, ops: { Operand }): Step?
 		local how = string.match(name, "^cmp(%a%a)$")
 		local p, n, k = ops[2], ops[3], ops[4]
@@ -592,7 +583,6 @@ function ScalableWhole.new(
 		end
 	end
 
-	-- Loads and stores of lanes in a row, as wide in memory as in the register or narrower.
 	local function row(name: string, ops: { Operand }, general: Step): Step?
 		local way, how, sign, letter = string.match(name, "^([ls][dt])(%a-)1(s?)([bhwd])$")
 		local reg, mem = ops[1], ops[3]
@@ -727,7 +717,6 @@ function ScalableWhole.new(
 		end
 	end
 
-	-- One value in every lane.
 	local function filled(name: string, ops: { Operand }): Step?
 		local d, n = ops[1], ops[2]
 		local whole = name == "movprfx" and d.bits == 0

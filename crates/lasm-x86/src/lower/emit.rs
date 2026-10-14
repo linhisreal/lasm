@@ -20,20 +20,14 @@ use crate::avx512::{Evex, needs};
 use crate::flags::{self, Plan};
 use crate::parser::{Instruction, Item, ItemKind, Operand, Segment, THREAD};
 
-/// What a program does anywhere that changes how each of its instructions is lowered.
 #[derive(Clone, Copy)]
 pub(crate) struct Traits {
-    /// It reads or writes MXCSR.
     pub(crate) mxcsr: bool,
-    /// It may set the direction flag.
     pub(crate) direction: bool,
-    /// It reads the auxiliary carry flag.
     pub(crate) adjust: bool,
-    /// It may call `arch_prctl`.
     pub(crate) prctl: bool,
     pub(crate) moves_fs: bool,
     pub(crate) moves_gs: bool,
-    /// It has AVX-512 registers.
     pub(crate) wide: bool,
 }
 
@@ -56,10 +50,8 @@ impl Traits {
     }
 }
 
-/// Lowers the items one after another into the blocks and data of a program.
 pub(crate) struct Emitter<'a> {
     items: &'a [Item],
-    /// How many items are the program's own; the prelude comes after them.
     user: usize,
     layout: &'a Layout,
     listing: Listing<'a>,
@@ -68,10 +60,8 @@ pub(crate) struct Emitter<'a> {
     check_addresses: bool,
     debug: bool,
     pub(super) problems: Vec<Diagnostic>,
-    /// The instructions with a problem. A reader of a flag producer among them would read its bad
-    /// operands again, so it is skipped too.
+    // A reader of a flag producer among these is skipped too, as it reads the same bad operands.
     failed: HashSet<usize>,
-    /// The registers checked to hold an address below 4 GiB since they were last written.
     proven: HashSet<u16>,
     data: Vec<u8>,
     rodata: Vec<u8>,
@@ -235,7 +225,6 @@ impl<'a> Emitter<'a> {
         Ok(())
     }
 
-    /// What has to run before the program does, for it to find memory as Linux leaves it.
     fn prologue(&self) -> Vec<Op> {
         let mut ops = Vec::new();
         // Linux starts `_start` 8 bytes below where `main` expects rsp, at a zero argc.
@@ -318,7 +307,6 @@ impl<'a> Emitter<'a> {
     }
 }
 
-/// The problems as the build shows them, with labels of `user` that a name may have meant.
 pub(crate) fn reported(problems: Vec<Diagnostic>, user: &[Item]) -> Vec<Diagnostic> {
     let shown = |d| lasm_asm::near::suggest_label(locate(d), user);
     lasm_asm::tidy(problems.into_iter().map(shown).collect())
@@ -339,8 +327,6 @@ fn reads_thread_pointer(item: &Item) -> bool {
     })
 }
 
-// Whether the item is a `syscall` whose number is 158, `arch_prctl`, or can't be read off the lines
-// before it.
 fn may_call_prctl(items: &[Item], at: usize) -> bool {
     const READS: [&str; 4] = ["push", "test", "cmp", "nop"];
     const WRITES: [&str; 17] = [

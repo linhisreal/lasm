@@ -318,8 +318,8 @@ impl Lowerer<'_> {
         Ok(if negated { test.not() } else { test })
     }
 
-    // PF is set when the low byte has an even number of one bits.
     fn parity(&mut self, r: Value) -> Test {
+        // PF is set when the low byte has an even number of one bits.
         let mut x = self.bin(BinOp::And, r, Value::Imm(0xFF));
         for shift in [4, 2, 1] {
             let y = self.bin(BinOp::Srl, x, Value::Imm(shift));
@@ -333,8 +333,8 @@ impl Lowerer<'_> {
         }
     }
 
-    // sbb: `a < b`, or `a == b` with a borrow in; adc: `r < a`, or `r == a` with a carry in.
     fn carry_out(&mut self, f: &Flags, sub: bool) -> Test {
+        // sbb: `a < b`, or `a == b` with a borrow in; adc: `r < a`, or `r == a` with a carry in.
         let (x, y) = if sub {
             (f.a.clone(), f.b.clone())
         } else {

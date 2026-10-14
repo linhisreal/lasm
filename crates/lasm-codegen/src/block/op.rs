@@ -30,8 +30,8 @@ fn error(message: &str) -> String {
 }
 
 impl Emitter {
-    // jalr clears bit 0 of the target, so `jalr x0, 1(t0)` lands on t0.
     pub(crate) fn jump_target(&mut self, base: Reg, offset: i32) -> String {
+        // jalr clears bit 0 of the target, so `jalr x0, 1(t0)` lands on t0.
         let base = self.reg(base);
         let sum = match offset {
             // With rewrites the low bit says what kind of code is there, for the runtime.
@@ -244,8 +244,8 @@ impl Emitter {
         }
     }
 
-    // The whole product may pass 2^53, so it is put together from halves of 16 bits.
     fn multiply(&mut self, dst: Reg, a: Value, b: Value) -> String {
+        // The whole product may pass 2^53, so it is put together from 16-bit halves.
         let dst = self.dst(dst);
         let constant = match (a, b) {
             (other, Value::Imm(c)) | (Value::Imm(c), other) => Some((other, c)),
@@ -307,8 +307,8 @@ impl Emitter {
         }
     }
 
-    // `buffer.writeu8` and `writeu16` keep only the low bits of a register themselves.
     fn stored(&mut self, src: Value, size: u8) -> String {
+        // `buffer.writeu8` and `writeu16` keep only the low bits themselves.
         match (src, size) {
             (Value::Imm(i), 1) => (i & 0xFF).to_string(),
             (Value::Imm(i), 2) => (i & 0xFFFF).to_string(),
@@ -316,8 +316,8 @@ impl Emitter {
         }
     }
 
-    // The check of an access that may not happen says nothing about later ones.
     fn address_if(&mut self, base: Reg, offset: i32, size: u8, store: bool) -> String {
+        // The check of an access that may not happen says nothing about later ones.
         self.uses.mem = true;
         let checked = self.checked.len();
         let at = self.address(base, offset, size, store);
@@ -325,7 +325,6 @@ impl Emitter {
         at
     }
 
-    // Runs `call` with the registers it reads and writes passed through `r`.
     fn synced(&mut self, call: &str, reads: &[Reg], writes: &[Reg]) -> String {
         let mut lines = Vec::new();
         for r in reads.iter().filter(|r| self.local[r.0 as usize]) {
@@ -339,8 +338,8 @@ impl Emitter {
         lines.join("\n\t\t\t\t")
     }
 
-    // The runtime is asked only about addresses whose upper word isn't 0.
     fn pointer(&mut self, name: &str, args: [Value; 5]) -> String {
+        // Only addresses whose upper word isn't 0 need the runtime.
         self.uses.add(Helper::Pointer);
         let clear = |v: &Value| matches!(v, Value::Imm(0 | u32::MAX));
         let far = |v: &Value| matches!(v, Value::Imm(_)) && !clear(v);

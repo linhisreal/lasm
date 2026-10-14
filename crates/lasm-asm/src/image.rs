@@ -6,7 +6,6 @@ use crate::data::{Dialect, bss_directive, common, data_directive, text_directive
 use crate::sections::Section;
 use crate::{Arg, Expr, Item};
 
-/// What a program puts in memory: the bytes of its data, and how many of .bss follow them.
 #[derive(Default)]
 pub struct Image {
     pub data: Vec<u8>,
@@ -14,12 +13,10 @@ pub struct Image {
 }
 
 impl Image {
-    /// The address of the next byte of data.
     pub fn end(&self) -> Addr {
         DATA_BASE + self.data.len() as Addr
     }
 
-    /// Makes room for a `.comm` or `.lcomm`, and gives its name and where it is in .bss.
     pub fn common<'a, I>(
         &mut self,
         item: &Item<I>,
@@ -32,7 +29,6 @@ impl Image {
         }))
     }
 
-    /// Adds what any other directive in `section` gives.
     pub fn directive<I>(
         &mut self,
         dialect: &Dialect,
@@ -54,7 +50,6 @@ impl Image {
     }
 }
 
-/// The addresses of a program's labels. Where .bss starts is known only after all the data.
 #[derive(Default)]
 pub struct Symbols {
     known: HashMap<String, Addr>,
@@ -86,7 +81,6 @@ impl Symbols {
         Ok(())
     }
 
-    /// Every label's address, with .bss at `bss_base`.
     pub fn finish(mut self, bss_base: Addr) -> HashMap<String, Addr> {
         let bss = self.bss.into_iter();
         self.known

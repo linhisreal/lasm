@@ -1,5 +1,3 @@
-//! Splits a program into tokens, by the marks and names its [`Dialect`] has.
-
 use lasm_ir::Diagnostic;
 
 use crate::source::Dialect;
@@ -34,7 +32,6 @@ pub enum Tok {
     Tilde,
     Shl,
     Shr,
-    /// The end of a line, or a `;`.
     End,
 }
 
@@ -51,8 +48,8 @@ impl Token {
     }
 }
 
-/// `src` is what [`expand`](crate::source::expand) returned, so it has no `/* */`.
 pub fn lex(src: &str, dialect: &Dialect) -> Result<Vec<Token>, Diagnostic> {
+    // `expand` has already taken out `/* */`.
     let mut tokens = Vec::new();
     for (text, line) in src.lines().zip(1..) {
         let mut lexer = Lexer {
@@ -76,7 +73,6 @@ pub fn lex(src: &str, dialect: &Dialect) -> Result<Vec<Token>, Diagnostic> {
 struct Lexer<'a> {
     text: &'a str,
     line: u32,
-    /// The byte the next token starts at, or a space before it.
     at: usize,
     dialect: &'a Dialect,
 }
@@ -181,7 +177,6 @@ impl Lexer<'_> {
         }
     }
 
-    // `'A'`, `'\n'`, and GNU's unterminated `'A`.
     fn character(&mut self) -> Result<i64, Diagnostic> {
         let from = self.at;
         self.at += 1;
@@ -190,13 +185,13 @@ impl Lexer<'_> {
         let [byte] = bytes[..] else {
             return Err(self.error(from, "character literal must be one byte"));
         };
+        // GNU also takes an unterminated `'A`.
         if self.rest().starts_with('\'') {
             self.at += 1;
         }
         Ok(byte.into())
     }
 
-    /// Adds the bytes of one character or escape of a string.
     fn piece(&mut self, bytes: &mut Vec<u8>) -> Result<(), Diagnostic> {
         if let Some(escape) = self.rest().strip_prefix('\\')
             && let Some((byte, len)) = escaped(escape)
@@ -217,7 +212,6 @@ impl Lexer<'_> {
     }
 }
 
-/// The mark `text` starts with, if it is one of `marks`, and its length.
 fn mark(text: &str, marks: &str) -> Option<(Tok, usize)> {
     let c = text.chars().next()?;
     if c == ';' {
@@ -256,7 +250,6 @@ fn mark(text: &str, marks: &str) -> Option<(Tok, usize)> {
     Some((tok, 1))
 }
 
-/// Where the float `text` starts with ends.
 fn float_end(text: &str) -> Option<usize> {
     let bytes = text.as_bytes();
     let at = |i: usize| bytes.get(i).copied().unwrap_or(b' ');
@@ -286,12 +279,10 @@ fn is_local_label(word: &str) -> bool {
         .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
-// AVX-512's `{1to16}`.
 fn is_broadcast(word: &str) -> bool {
     matches!(word, "1to2" | "1to4" | "1to8" | "1to16" | "1to32")
 }
 
-/// The value of a number as GNU as writes one: `0x` for hex, `0b` for binary, `0` for octal.
 pub(crate) fn integer(word: &str) -> Option<i64> {
     let (digits, radix) = match word.as_bytes() {
         [b'0', b'x' | b'X', ..] => (&word[2..], 16),
@@ -302,9 +293,8 @@ pub(crate) fn integer(word: &str) -> Option<i64> {
     u64::from_str_radix(digits, radix).ok().map(|n| n as i64)
 }
 
-/// What the text after a `\` stands for and how much of it that takes: none if GNU as knows no
-/// such escape, and no byte for `\x` without a digit.
 pub(crate) fn escaped(text: &str) -> Option<(Option<u8>, usize)> {
+    // GNU as gives no byte for `\x` without a digit.
     let byte = match text.bytes().next()? {
         b'n' => b'\n',
         b't' => b'\t',

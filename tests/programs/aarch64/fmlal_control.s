@@ -1,5 +1,4 @@
 # exit: 0
-// fmlal with FPCR's FZ16 and AHP set: FZ16 flushes its operands, AHP doesn't apply to it.
 .arch armv8.2-a+fp16fml
 .text
 .global _start

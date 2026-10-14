@@ -1,4 +1,3 @@
-@ Copied functions that change themselves while they run, or are changed by what they call.
     .syntax unified
     .thumb
     .text

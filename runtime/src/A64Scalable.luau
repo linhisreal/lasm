@@ -1,5 +1,4 @@
 --!strict
--- SVE and SME, one instruction at a time, and what each mode of the CPU refuses.
 local ArmState = require("./ArmState")
 local ArmVector = require("./ArmVector")
 local ScalableCode = require("./ScalableCode")
@@ -60,8 +59,7 @@ local SHARED: { [string]: boolean } = {
 	sqrshrun = true,
 }
 
--- Masks and values of the NEON instructions streaming mode has: moves out of lane 0, and the
--- scalar reciprocal steps.
+-- Moves out of lane 0 and the scalar reciprocal steps, which streaming mode has.
 local VECTOR_MOVES = {
 	{ 0xBFFFFC00, 0x0E012C00 },
 	{ 0xBFFFFC00, 0x0E022C00 },
@@ -89,8 +87,8 @@ local function isOneOf(code: number, forms: { { number } }): boolean
 	return false
 end
 
--- Whether streaming mode lacks an instruction outside SVE: NEON but for those above, and `fjcvtzs`.
 local function isFixed(code: number): boolean
+	-- Streaming mode lacks NEON but for the moves above, and `fjcvtzs`.
 	if bit32.band(code, 0x9E000000) == 0x0E000000 then
 		return not isOneOf(code, VECTOR_MOVES)
 	elseif bit32.band(code, 0xDE000000) == 0x5E000000 then
@@ -101,7 +99,6 @@ local function isFixed(code: number): boolean
 		or bit32.band(code, 0xFFFFFC00) == 0x1E7E0000
 end
 
--- Whether an instruction on floats and NEON's registers has no such register to write.
 local function onlyReads(code: number): boolean
 	local low, op = extract(code, 10, 6), extract(code, 16, 3)
 	if bit32.band(code, 0x5F200000) == 0x1E200000 then
@@ -118,7 +115,6 @@ end
 -- How many registers `ld1` to `ld4` fill, from their `opcode` bits.
 local FILLS = { [0] = 4, [2] = 4, [4] = 3, [6] = 3, [7] = 1, [8] = 2, [10] = 2 }
 
--- What stops the program at an instruction the current mode has no use for.
 local function refusal(name: string, ops: { Operand }, mode: number): string?
 	local tile, byLane, quads = false, false, false
 	local lookup, strided = false, false
@@ -185,7 +181,6 @@ end
 type Decode = (name: string, ops: { Operand }) -> Step?
 type Core = { decode: Decode, tiles: ScalableTiles.Tiles, clearUpper: (d: number) -> () }
 
--- The instructions as they work on vectors of `size` bytes.
 local function core(
 	cpu: ArmState.Cpu,
 	vector: ArmVector.Vector,
@@ -287,8 +282,8 @@ local function core(
 	}
 end
 
--- Whether an instruction works on SME's length outside streaming mode too.
 local function isStreaming(name: string, ops: { Operand }): boolean
+	-- These work on SME's length outside streaming mode too.
 	for _, op in ops do
 		if op.kind == "za" or op.kind == "zt" then
 			return true
@@ -319,7 +314,6 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 
 	local scalable = {}
 
-	--- What an instruction outside SVE does in streaming mode, if that stops the program.
 	function scalable.refuses(code: number, pc: number): Step?
 		if r[SVCR] % 2 == STREAMING and isFixed(code) then
 			local text = "lasm: the instruction 0x%08x at 0x%08x is illegal in streaming mode"
@@ -328,7 +322,6 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		return nil
 	end
 
-	--- The step for an SVE or SME instruction, for the mode the CPU is in now.
 	function scalable.decode(code: number): Step?
 		local name, ops = decode(code)
 		if not name then
@@ -342,12 +335,10 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		return of(if streaming then lengths.streaming else lengths.normal).decode(name, ops)
 	end
 
-	--- Zeros what is past the 128 bits of vector `n`.
 	function scalable.clearUpper(n: number)
 		clearUpper(ArmState.VECTORS + 4 * (n % 32))
 	end
 
-	--- `step`, which writes `count` registers from `first` on. What is past their 128 bits becomes 0.
 	function scalable.clearing(step: Step, first: number, count: number): Step
 		if longest == 16 then
 			return step
@@ -361,7 +352,6 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		end
 	end
 
-	--- The same for an instruction on floats or NEON's registers.
 	function scalable.neon(code: number, step: Step?): Step?
 		if not step or longest == 16 or onlyReads(code) then
 			return step
@@ -369,7 +359,6 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		return scalable.clearing(step, extract(code, 0, 5), 1)
 	end
 
-	--- The same for `ld1` to `ld4` and the stores like them.
 	function scalable.structure(code: number, step: Step?): Step?
 		if not step or extract(code, 22) == 0 then
 			return step
@@ -380,14 +369,13 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		return scalable.clearing(step, extract(code, 0, 5), count)
 	end
 
-	--- Linux ends streaming mode at a system call and keeps `za`.
 	function scalable.leave()
+		-- Linux ends streaming mode at a system call and keeps `za`.
 		enter(STREAMING, 0)
 	end
 
-	--- `smstart`, `smstop` and moves to and from SME's registers. The code after a change of mode is
-	--- decoded again.
 	function scalable.system(code: number, pc: number): Step?
+		-- The code after a change of mode is decoded again.
 		local t = extract(code, 0, 5)
 		if bit32.band(code, 0xFFFFF8FF) == 0xD503407F and extract(code, 9, 2) > 0 then
 			local which, on = extract(code, 9, 2), extract(code, 8) == 1

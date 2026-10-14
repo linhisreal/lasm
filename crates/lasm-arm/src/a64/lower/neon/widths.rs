@@ -1,5 +1,3 @@
-//! NEON integer instructions whose result has wider or narrower lanes, and shifts.
-
 use lasm_ir::{BinOp, Value};
 
 use super::super::ops::{Lowerer, Words, ZERO};
@@ -8,7 +6,6 @@ use super::{Result, Shape, Source, WIDE, WIDEN, mask, whole};
 use crate::a64::parser::{Form, Operand, Shift, Vreg};
 
 impl Lowerer<'_> {
-    // Widening ops: `out` lanes from half-width ones, the low or (with `2`) the high half.
     pub(super) fn long(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<()> {
         let alias = matches!(mnemonic, "sxtl" | "uxtl");
         let shifted = WIDEN.contains(&mnemonic);
@@ -128,7 +125,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Narrowing ops write the low half, or with `2` the high half and keep the low one.
     pub(super) fn narrow(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<()> {
         let shifted = mnemonic.contains("shr");
         self.count(ops, &[if shifted { 3 } else { 2 }])?;
@@ -170,7 +166,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Writes a 64-bit result to the low half, clearing the high one, or to the high half.
     pub(crate) fn write_half(&mut self, d: Vreg, high: bool, words: &[Value]) {
         if high {
             for (w, &v) in words.iter().enumerate() {

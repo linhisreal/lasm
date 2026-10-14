@@ -7,7 +7,6 @@ use super::{Dump, Names, prelude, sources};
 
 const TEXT: usize = 32;
 
-/// Why each block starts where it does, in the words the listing uses after "starts here because".
 pub(crate) fn reasons(program: &Program, names: &Names) -> HashMap<Addr, String> {
     let mut callers: HashMap<Addr, Vec<String>> = HashMap::new();
     let mut returns = HashSet::new();
@@ -66,7 +65,6 @@ pub(crate) fn reasons(program: &Program, names: &Names) -> HashMap<Addr, String>
     out
 }
 
-/// Where a block goes when it ends, as the listing's `next:` line says it.
 pub(crate) fn next(
     program: &Program,
     names: &Names,
@@ -87,7 +85,6 @@ pub(crate) fn next(
     out.join(" or ")
 }
 
-/// Where a block goes once it runs to its end, ignoring early exits.
 pub(crate) fn ending(
     program: &Program,
     names: &Names,
@@ -152,23 +149,18 @@ pub(crate) fn listing(d: &Dump) -> String {
     columns(d, &luau(d))
 }
 
-/// One block as the listing shows it.
 pub(crate) struct Shown {
     pub(crate) at: Addr,
     pub(crate) owner: String,
     pub(crate) place: String,
     pub(crate) reason: String,
-    /// Code that belongs to no source line, shown first.
     pub(crate) preamble: Vec<String>,
-    /// Each source line: its number (0 for the prelude), text and code.
     pub(crate) rows: Vec<(u32, String, Vec<String>)>,
-    /// Code after the last source line that belongs to none, such as a loop's close.
     pub(crate) closing: Vec<String>,
     pub(crate) next: String,
     pub(crate) built_in: bool,
 }
 
-/// The blocks `--only` keeps, each with `code`'s lines for its source lines.
 pub(crate) fn shown(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> Vec<Shown> {
     let program = d.program;
     let names = Names::new(program);
@@ -227,8 +219,6 @@ pub(crate) fn shown(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> V
     out
 }
 
-/// Blocks in the listing layout: heading, each source line with `code`'s lines for it on the
-/// right (untagged ones first), and where the block goes next; lasm's own blocks come last.
 pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) -> String {
     let blocks = shown(d, code);
     let width = (d.program.sources.iter())
@@ -285,7 +275,6 @@ pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) ->
     out.trim_end().to_string() + "\n"
 }
 
-/// The listing as a JSON array, the code of each line under `key`.
 pub(crate) fn columns_json(
     d: &Dump,
     code: &dyn Fn(&Block) -> lasm_codegen::Lines,
@@ -318,7 +307,6 @@ pub(crate) fn columns_json(
     format!("[{}]", blocks.join(","))
 }
 
-/// The Luau of each block, by source line.
 pub(crate) fn luau(d: &Dump) -> impl Fn(&Block) -> lasm_codegen::Lines {
     let options = lasm_codegen::Options {
         comments: false,

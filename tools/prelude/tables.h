@@ -1,5 +1,3 @@
-// Written by tables.py.
-
 #define PI_HIGH 0x1.921fb54442d18p+1
 #define PI_LOW 0x1.1a62633145c07p-53
 #define HALF_PI_HIGH 0x1.921fb54442d18p+0

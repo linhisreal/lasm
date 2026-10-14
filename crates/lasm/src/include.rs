@@ -1,5 +1,3 @@
-//! Puts in the files that `.include` and `.incbin` name.
-
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -7,23 +5,18 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use lasm_ir::Program;
 
-/// Files may include each other under `.ifndef`; a line past this depth stays, an error only if it is reached.
+// Files may include each other under `.ifndef`, so a deeper line is an error only if it is reached.
 const MAX_DEPTH: usize = 32;
 
-/// Where a line of the whole text is.
 struct Origin {
-    /// `None` is the file being built.
+    // `None` is the file being built.
     file: Option<PathBuf>,
     line: u32,
-    /// The line of the file being built that put it there.
     top: u32,
 }
 
-/// A program's text with every included file in it.
 pub(crate) struct Source {
-    /// The text of the file being built.
     pub(crate) main: String,
-    /// What the compiler reads, when that is more.
     whole: Option<String>,
     origins: Vec<Origin>,
 }
@@ -43,7 +36,6 @@ impl Source {
         self.whole.as_deref().unwrap_or(&self.main)
     }
 
-    /// The included file a line is in, and its number there.
     pub(crate) fn place(&self, line: u32) -> (Option<&Path>, u32) {
         match self.origins.get((line as usize).wrapping_sub(1)) {
             Some(origin) => (origin.file.as_deref(), origin.line),
@@ -51,7 +43,6 @@ impl Source {
         }
     }
 
-    /// Gives instructions the line of the file being built, that of the `.include` for others.
     pub(crate) fn settle(&self, program: &mut Program) {
         for source in &mut program.sources {
             if let Some(origin) = self.origins.get((source.line as usize).wrapping_sub(1)) {
@@ -61,7 +52,6 @@ impl Source {
     }
 }
 
-/// The labels before `.include "name"`, the name, and what follows it.
 fn named<'a>(line: &'a str, directive: &str) -> Option<(&'a str, &'a str, &'a str)> {
     let (labels, rest) = line.split_once(directive)?;
     let is_label = |c: char| c.is_ascii_alphanumeric() || "_.$:".contains(c) || c.is_whitespace();
@@ -80,7 +70,6 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    /// Looks for a file beside the one that names it, beside the program and where lasm runs.
     fn find(&self, name: &str, from: &Path) -> Option<PathBuf> {
         let beside = |file: &Path| file.parent().map(|dir| dir.join(name));
         let places = [beside(from), beside(self.main), Some(name.into())];
@@ -140,7 +129,6 @@ impl Reader<'_> {
     }
 }
 
-/// The bytes that `, start, length` picks.
 fn part<'a>(bytes: &'a [u8], rest: &str) -> Option<&'a [u8]> {
     let mut numbers = Vec::new();
     for text in rest.split(',').skip(1).map(str::trim) {

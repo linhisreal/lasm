@@ -1,5 +1,4 @@
 # exit: 2
-@ Nested calls, stack frames, conditional execution and ldm/stm.
     .syntax unified
     .arm
     .data

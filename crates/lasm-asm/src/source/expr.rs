@@ -1,15 +1,11 @@
-//! Arithmetic as GNU as does it: in 64 bits, with `+` and `-` binding less than `|`, and -1 for a
-//! comparison that holds.
-
 use std::collections::HashMap;
 
 use super::Dialect;
 use super::scan::{Piece, Tok};
 
-/// Each label's address in two layouts whose sections are at different places.
+// Each label's address in two layouts whose sections are at different places.
 pub(super) type Labels = HashMap<String, [i64; 2]>;
 
-/// A sum: a number, and what isn't known to be one with how often it is added.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(super) struct Value {
     pub(super) number: i64,
@@ -52,9 +48,9 @@ impl Value {
         self
     }
 
-    /// What is added comes first, as parsers expect a symbol before `-`.
     pub(super) fn text(&self) -> String {
         let mut out = String::new();
+        // Parsers expect a symbol before `-`, so what is added comes first.
         let (added, taken): (Vec<_>, Vec<_>) = self.terms.iter().partition(|(n, _)| *n > 0);
         for (count, name) in added.into_iter().chain(taken) {
             match (count, out.is_empty()) {
@@ -76,19 +72,15 @@ impl Value {
     }
 }
 
-/// What a name stands for.
 pub(super) enum Meaning {
     Value(Value),
-    /// Another way to write a label.
     Label(String),
     Unknown,
 }
 
 pub(super) struct Names<'a> {
     pub(super) meaning: &'a dyn Fn(&str) -> Meaning,
-    /// Where the labels are, once the program has been laid out.
     pub(super) labels: Option<&'a Labels>,
-    /// A label that isn't there may still come.
     pub(super) partial: bool,
 }
 
@@ -98,9 +90,7 @@ pub(super) struct Parser<'a> {
     pub(super) at: usize,
     pub(super) names: &'a Names<'a>,
     pub(super) dialect: &'a Dialect,
-    /// Something was worked out, so the text may be replaced with the value.
     pub(super) folded: bool,
-    /// The value depends on where labels are, which isn't known yet.
     pub(super) open: bool,
 }
 
@@ -130,7 +120,6 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// The number a distance between labels is.
     pub(super) fn settle(&mut self, value: Value) -> Value {
         if value.terms.is_empty() || value.terms.iter().map(|(n, _)| n).sum::<i64>() != 0 {
             return value;

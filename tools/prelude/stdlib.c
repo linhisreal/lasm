@@ -46,8 +46,7 @@ int __lasm_errno;
 int *__errno_location(void) { return &__lasm_errno; }
 int *__errno(void) { return &__lasm_errno; }
 
-// Blocks lie one after the other from the first `brk` on. Free ones are linked in the order of
-// their addresses, so that neighbours join again.
+// Free ones are linked in the order of their addresses, so that neighbours join again.
 typedef struct block {
     size_t size;
     struct block *next;
@@ -269,9 +268,9 @@ i64 atoll(const char *s) { return strtoll(s, 0, 10); }
 
 typedef int compare(const void *, const void *);
 
-// Merges runs bottom up, so equal elements keep their order as with glibc.
 void qsort(void *base, size_t n, size_t size, compare *order)
 {
+    // Merges runs bottom up, so equal elements keep their order as with glibc.
     char *from = base, *spare = malloc(n * size), *to = spare;
     if (n < 2 || !size || !spare) {
         free(spare);

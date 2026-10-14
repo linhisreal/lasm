@@ -1,5 +1,4 @@
 --!strict
--- The interpreter's optional vector extensions: ciphers, hashes, dot products, complex numbers.
 local ArmState = require("./ArmState")
 local ArmVector = require("./ArmVector")
 
@@ -40,7 +39,6 @@ function ArmExtension.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		r[at], r[at + 1], r[at + 2], r[at + 3] = a, b, c, d
 	end
 
-	--- `extra` is the fourth register, the lane or the rotation, where there is one.
 	function extension.crypto(name: string?, d: number, n: number, m: number, extra: number?): Step?
 		local whole = if name then WHOLE[name] else nil
 		if not name then
@@ -147,7 +145,6 @@ function ArmExtension.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		return nil
 	end
 
-	--- Four byte products added to each word; `first` and `second` say whose bytes are signed.
 	function extension.dot(
 		first: boolean,
 		second: boolean,
@@ -170,7 +167,6 @@ function ArmExtension.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		end)
 	end
 
-	--- `smmla`: two rows of eight bytes times two columns.
 	function extension.matrix(
 		first: boolean,
 		second: boolean,
@@ -190,7 +186,6 @@ function ArmExtension.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		end)
 	end
 
-	--- `bfdot`, on one pair of the last register with an `index`, or `bfmmla`.
 	function extension.brain(
 		matrix: boolean,
 		bytes: number,
@@ -210,7 +205,6 @@ function ArmExtension.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		end)
 	end
 
-	--- `fcmla`, turned by `turn` quarters; `index` picks one pair of the last register.
 	function extension.complex(
 		turn: number,
 		bits: number,
@@ -237,7 +231,6 @@ function ArmExtension.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		end)
 	end
 
-	--- `fcadd`, by 90 degrees or 270.
 	function extension.complexAdd(
 		back: boolean,
 		bits: number,

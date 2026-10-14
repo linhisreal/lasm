@@ -1,10 +1,4 @@
 --!strict
--- The machine code of SVE and SME, a form to a line: its code in hex, the sizes it comes in if its
--- lanes are bits 23:22, and its text. `<5>` is a number at bits 9:5, `<16.4>` one of 4 bits from
--- bit 16 up, `<8.1,10.2>` one in pieces with the low bits first (`_` for a zero bit), `s` signed,
--- `!` not 31, `*4` times 4 and `8+` or `16-` added to or taken from. `.T` is the lane of the size
--- bits, `.N`, `.O` and `.P` one, two and three sizes down, `.W` and `.X` one and two up. `*2` in a
--- list counts registers and `+8` after it is how far apart they are. The assembler reads this file too.
 return [[
 0416a000 0123 abs z<0>.T, p<10.3>/m, z<5>.T
 4500d000 01 adclb z<0>.X, z<5>.X, z<16>.X

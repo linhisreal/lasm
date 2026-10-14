@@ -48,7 +48,6 @@ impl Lowerer<'_> {
         self.rounding().into_iter().collect()
     }
 
-    // Words still to be read from a slot being written are copied first.
     fn put(&mut self, dst: RegRef, from: u8, words: &[Value]) {
         let targets: Vec<u16> = (0..words.len() as u8)
             .map(|i| vector_slot(dst, from + i))
@@ -57,6 +56,7 @@ impl Lowerer<'_> {
             .iter()
             .zip(&targets)
             .map(|(&w, &target)| match w {
+                // Words still to be read from a slot being written are copied first.
                 Value::Reg(r) if r.0 != target && targets.contains(&r.0) => {
                     let t = self.temp();
                     self.push(Op::Mov { dst: t, src: w });
@@ -75,8 +75,8 @@ impl Lowerer<'_> {
         }
     }
 
-    // A VEX write clears the rest of the register.
     pub(crate) fn finish(&mut self, dst: RegRef, words: &[Value], vex: bool) {
+        // A VEX write clears the rest of the register.
         self.put(dst, 0, words);
         self.finish_upper(dst, 4 * words.len() as u8, vex);
     }
@@ -141,8 +141,8 @@ impl Lowerer<'_> {
         });
     }
 
-    // Lane `i` reads only lane `i` of its sources, so no later lane sees a written word.
     fn lanes(&mut self, op: FloatOp, bits: u8, dst: RegRef, sources: &[&[Value]], extra: &[Value]) {
+        // Lane `i` reads only lane `i` of its sources, so no later lane sees a written word.
         let w = bits as usize / 32;
         for lane in 0..sources[0].len() / w {
             let words = lane * w..(lane + 1) * w;

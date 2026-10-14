@@ -1,10 +1,4 @@
 --!strict
--- AArch64 with FPCR.DN clear: a NaN result takes the first signaling NaN operand, quieted, else
--- the first quiet one, and an invalid operation gives the positive default NaN. min and max
--- return a NaN operand with -0 below +0; bit 6 of the control word lets a number beat a quiet
--- NaN (fminnm, fmaxnm). Bit 14 is FPCR.DN: any NaN result is the default one. A result underflows
--- by its size before rounding. Flushing reports only the flush: DE for an operand, UE for a result.
--- Bit 17 is set in programs that read those flags back.
 local Float = require("./Float")
 
 local SIGN = 0x80000000
@@ -22,8 +16,8 @@ local function isNan32(w: number): boolean
 	return bit32.band(w, 0x7FFFFFFF) > 0x7F800000
 end
 
--- The NaN AArch64 returns for operands given in its priority order, low word first.
 local function chosen64(pairs: { number }, word: number?): (number, number)
+	-- The operands come in AArch64's priority order.
 	if word and bit32.btest(word, DEFAULT_NAN) then
 		return 0, 0x7FF80000
 	end
@@ -65,9 +59,8 @@ local function flushed32(w: number): number
 	return if bit32.btest(w, 0x7F800000) then w else bit32.band(w, SIGN)
 end
 
--- `w` is the result rounded from flushed operands; only the smallest normal number leaves open
--- whether the value was below it before rounding, which gives nil.
 local function neon32(w: number): number?
+	-- Only the smallest normal number may have been below it before rounding, which gives nil.
 	local size = bit32.band(w, 0x7FFFFFFF)
 	if size > 0x7F800000 then
 		return DEFAULT_NAN32
@@ -77,8 +70,8 @@ local function neon32(w: number): number?
 	return flushed32(w)
 end
 
--- AArch32 NEON's fixed mode, where nothing reads the flags.
 local function quick(word: number?): boolean
+	-- Nothing reads the flags in AArch32 NEON's fixed mode.
 	return word ~= nil and bit32.band(word, 0x2400F) == 0x400C
 end
 
@@ -349,7 +342,6 @@ local function narrow64(lo: number, hi: number, word: number?): (number, number)
 	return w, raised(flags, word, tiny64(lo, hi))
 end
 
--- The 9-bit estimates of 1/x and 1/sqrt(x) the architecture defines, from the top bits of x.
 local function reciprocal(x: number): number
 	local m, e = math.frexp(x)
 	local b = 0x80000 // (math.floor(m * 512) * 2 + 1)
@@ -371,7 +363,6 @@ local function reciprocalRoot(x: number): number
 	return math.ldexp((b + 1) // 2, -e // 2 - 8)
 end
 
--- Whether an estimate that overflows gives infinity instead of the largest number.
 local function toInfinity(word: number?, negative: boolean): boolean
 	local mode = bit32.band(word or 0, 3)
 	return mode == 0 or mode == (if negative then 1 else 2)
@@ -442,12 +433,11 @@ local function estimate64(root: boolean)
 	end
 end
 
--- Half precision. The value of an f16 fits an f32, so whatever rounds to a value the operands
--- already had, or to an integer, goes through the f32 function.
+-- An f16 fits an f32, so what rounds to an operand or an integer goes through the f32 function.
 local FZ16, ALTERNATIVE = 0x10000, 0x8000
 
--- FZ16 alone flushes f16 operands and results.
 local function word16(word: number?): number?
+	-- FZ16 alone flushes f16 operands and results.
 	if not word then
 		return nil
 	end
@@ -467,8 +457,8 @@ local function flushed16(w: number, word: number?): number
 	return if word and bit32.btest(word, DAZ) and tiny16(w) then bit32.band(w, 0x8000) else w
 end
 
--- The f32 of the same value; a NaN keeps its payload and stays signaling.
 local function lifted(w: number): number
+	-- A NaN keeps its payload and stays signaling.
 	local size = bit32.band(w, 0x7FFF)
 	local sign = (w - size) * 0x10000
 	if size >= 0x7C00 then
@@ -480,7 +470,6 @@ local function lifted(w: number): number
 	return sign + buffer.readu32(scratch, 0)
 end
 
--- The f16 of an f32 that has one.
 local function lowered(w: number): number
 	local size = bit32.band(w, 0x7FFFFFFF)
 	local sign = (w - size) / 0x10000
@@ -501,8 +490,8 @@ local function chosen16(ws: { number }, word: number?): number
 	return lowered(chosen32(up, word))
 end
 
--- Unlike the wider formats, an operand that FZ16 flushes raises nothing.
 local function raised16(flags: number, word: number?): number
+	-- Unlike the wider formats, an operand that FZ16 flushes raises nothing.
 	return raised(flags, word, false)
 end
 
@@ -540,7 +529,6 @@ local function fma16(a: number, b: number, c: number, neg: number, given: number
 	return w, raised16(flags, word)
 end
 
--- Runs `f` on the operands as f32, flushed first if FZ16 says so.
 local function lifting(
 	f: (number, number, number?) -> (number, number),
 	back: boolean
@@ -564,9 +552,8 @@ local function unary16(
 	end
 end
 
--- Bit 5 marks the first step of a conversion to an integer or of `fmlal`: FZ16 counts and AHP
--- doesn't.
 local function widen16(w: number, word: number?): (number, number)
+	-- Bit 5 is for conversions to integers and `fmlal`, where FZ16 counts and AHP doesn't.
 	local size = bit32.band(w, 0x7FFF)
 	if word and bit32.btest(word, NO_INEXACT) then
 		if tiny16(w) and bit32.btest(word, FZ16) then
@@ -585,8 +572,8 @@ local function widen16(w: number, word: number?): (number, number)
 	return chosen32({ lifted(w) }, word), if word and not bit32.btest(w, 0x200) then IE else 0
 end
 
--- A conversion flushes its operand by FZ and never its result.
 local function halving(word: number?): number?
+	-- A conversion flushes its operand by FZ and never its result.
 	return word and bit32.band(word, bit32.bnot(FTZ))
 end
 
@@ -608,7 +595,6 @@ local function halve64(lo: number, hi: number, given: number?): (number, number)
 	return r, raised(flags, word, tiny64(lo, hi))
 end
 
---- f32 to bf16, the top half of an f32.
 local function brain32(w: number, word: number?): (number, number)
 	local size, top = bit32.band(w, 0x7FFFFFFF), bit32.rshift(w, 16)
 	if size > 0x7F800000 then
@@ -637,8 +623,8 @@ local function brain32(w: number, word: number?): (number, number)
 	return r, if tiny32(w) then UE + PE else PE
 end
 
--- Toward zero with the last bit set if anything was dropped, but past the largest is infinity.
 local function odd(w: number, flags: number): number
+	-- Toward zero with the last bit set if anything was dropped, but past the largest is infinity.
 	if isNan32(w) then
 		return DEFAULT_NAN32
 	elseif bit32.btest(flags, OE) then
@@ -658,8 +644,8 @@ local function value32(w: number): number
 	return buffer.readf32(scratch, 0)
 end
 
--- `x + y` rounded to odd as an f32, for ordinary numbers, or nil if that isn't one.
 local function oddSum(x: number, y: number): number?
+	-- Rounded to odd; nil if anything isn't an ordinary number.
 	local z = x + y
 	if not ordinary32(z) then
 		return nil
@@ -678,8 +664,8 @@ local function oddSum(x: number, y: number): number?
 	return value32(bit32.bor(word, 1))
 end
 
---- `c` plus the products of the two bf16 in `a` and `b`, each step rounded to odd.
 local function braindot32(c: number, a: number, b: number): number
+	-- Each step is rounded to odd.
 	local alo, ahi = value32(a % 0x10000 * 0x10000), value32(bit32.band(a, 0xFFFF0000))
 	local blo, bhi = value32(b % 0x10000 * 0x10000), value32(bit32.band(b, 0xFFFF0000))
 	local z = value32(c)

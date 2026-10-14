@@ -10,7 +10,6 @@ fn saved(n: u16) -> Reg {
     Reg(if n < 2 { 8 + n } else { 16 + n })
 }
 
-/// Zcmp: a whole prologue or epilogue in one instruction, and moves between `a0`, `a1` and `s`.
 pub(crate) fn stack(
     ctx: &Ctx,
     mnemonic: &str,

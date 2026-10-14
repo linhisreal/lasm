@@ -3,7 +3,6 @@ use lasm_ir::{BinOp, Diagnostic, Op, Reg, Value};
 use crate::lower::{Instr, Lowerer};
 use crate::parser::{Mem, Operand, RegRef};
 
-/// AMX's tiles, which only the runtime keeps.
 pub(crate) const TMM: u16 = 1020;
 
 const OTHERS: [&str; 11] = [
@@ -20,7 +19,6 @@ const OTHERS: [&str; 11] = [
     "tilezero",
 ];
 
-// The runtime's names for the multiplications.
 fn product(name: &str) -> Option<&'static str> {
     Some(match name {
         "tdpbssd" => "tile_bssd",
@@ -46,7 +44,6 @@ fn product(name: &str) -> Option<&'static str> {
     })
 }
 
-// The runtime's names for what gives a zmm register a row.
 fn row(name: &str) -> Option<&'static str> {
     Some(match name {
         "tilemovrow" => "tile_row",
@@ -59,8 +56,8 @@ fn row(name: &str) -> Option<&'static str> {
     })
 }
 
-// `t2rpntlvwz1rs`: whether the last row is zeros. The ends are hints about the caches.
 fn pair(name: &str) -> Option<bool> {
+    // The ends of the names are hints about the caches.
     let rest = name.strip_prefix("t2rpntlvwz")?;
     let (last, hint) = rest.split_at_checked(1)?;
     let known = matches!(last, "0" | "1") && matches!(hint, "" | "t1" | "rs" | "rst1");
@@ -100,7 +97,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // The address of `mem` without its index, as one word.
     fn tile_address(&mut self, mem: &Mem) -> Result<Value, Diagnostic> {
         let mem = Mem {
             index: None,

@@ -1,6 +1,4 @@
 --!strict
--- SME2's interpreted instructions, which work on groups of vectors, rows of `za` and `zt0`, and
--- the predicates that hold a count. Most run a single vector's instruction once for each.
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
 local ScalableCode = require("./ScalableCode")
@@ -22,8 +20,8 @@ local ANY = MASKS + 4
 
 local ScalableGroups = {}
 
---- Register `r` of a list; anything else is the same for every one.
 local function member(op: Operand, r: number): Operand
+	-- Anything but a register is the same for every one.
 	if op.kind ~= "z" or op.count == 1 then
 		return op
 	end
@@ -67,8 +65,6 @@ local function isSeveral(name: string, ops: { Operand }): boolean
 	return second.kind == "z" and second.count > 1 and narrows ~= nil
 end
 
---- `single` decodes an instruction on single vectors, and `steps` gives how many lanes a `while`
---- turns on.
 function ScalableGroups.new(
 	state: ScalableState.State,
 	memory: ScalableMemory.Memory,
@@ -76,6 +72,7 @@ function ScalableGroups.new(
 	single: Decode,
 	steps: Steps
 ): Decode
+	-- `steps` gives how many lanes a `while` turns on.
 	local r, slot, unit, vector = state.r, state.slot, state.unit, state.vector
 	local lanes, m, za = state.lanes, tiles.m, tiles.za
 	local SIZE, ALL, EVERY, WORDS = state.size, state.all, state.every, state.words
@@ -87,7 +84,6 @@ function ScalableGroups.new(
 		end
 	end
 
-	-- Runs `each`, which leaves its results in the scratch vectors, then writes them to a list.
 	local function into(d: Operand, each: { Step }): Step
 		local to = {}
 		for k = 0, d.count - 1 do
@@ -104,7 +100,6 @@ function ScalableGroups.new(
 		end
 	end
 
-	-- Every lane of a list, by its place in all of them.
 	local function spread(d: Operand, f: Lane): Step
 		local each, per = {}, BITS // d.bits
 		for k = 0, d.count - 1 do
@@ -119,7 +114,6 @@ function ScalableGroups.new(
 		return into(d, each)
 	end
 
-	-- Lanes of all the registers of some operands in a row.
 	local function gathered(from: { Operand }, bits: number, signed: boolean): (Lane, number)
 		local all: { Lane } = {}
 		for _, op in from do
@@ -133,9 +127,8 @@ function ScalableGroups.new(
 		end, #all
 	end
 
-	-- Where the first row `za.s[w8, 1, vgx2]` names is. Each of the `groups` starts at the same row
-	-- of its own part of `za`.
 	local function rows(op: Operand, groups: number): () -> number
+		-- Each of the `groups` starts at the same row of its own part of `za`.
 		local by, index, apart = 2 * (op.by :: number), op.index :: number, SIZE // groups
 		return function()
 			local k = (r[by] + index) % apart
@@ -155,8 +148,8 @@ function ScalableGroups.new(
 		end
 	end
 
-	-- Between vectors and rows or slices; `movaz` leaves zeros where it read.
 	local function moved(name: string, ops: { Operand }): Step?
+		-- `movaz` leaves zeros where it read.
 		local out = ops[1].kind == "z"
 		local z, tile = if out then ops[1] else ops[2], if out then ops[2] else ops[1]
 		local count = z.count
@@ -221,7 +214,6 @@ function ScalableGroups.new(
 		end
 	end
 
-	-- What isn't a number becomes the default NaN.
 	local function settled(at: number, bits: number, brain: boolean)
 		local lane = state.lane(at, bits, false)
 		for k = 0, BITS // bits - 1 do
@@ -236,8 +228,8 @@ function ScalableGroups.new(
 		end
 	end
 
-	-- `smlall`: row `i` of four takes the products of lane `i` in each group of four.
 	local function quarters(name: string, old: Operand, n: Operand, b: Operand, i: number): Step
+		-- Row `i` of four takes the products of lane `i` in each group of four.
 		local signs, way = string.match(name, "^([su]+)ml([as])ll$")
 		local first, second =
 			string.sub(signs :: string, 1, 1) == "s", signs == "s" or signs == "us"
@@ -254,7 +246,6 @@ function ScalableGroups.new(
 		end)
 	end
 
-	-- Arithmetic whose results are rows of `za`.
 	local function onArray(name: string, ops: { Operand }): Step?
 		local tile, bits = ops[1], ops[1].bits
 		local groups = ops[2].count
@@ -323,8 +314,8 @@ function ScalableGroups.new(
 		return if floats then state.quietly(run) else run
 	end
 
-	-- Two or four registers into the lanes of one: side by side, or with an `n`, in turn.
 	local function narrowed(name: string, ops: { Operand }): Step?
+		-- Side by side, or with an `n`, in turn.
 		local d, n, by = ops[1], ops[2], if ops[3] then ops[3].value else 0
 		local bits, count = d.bits, n.count
 		local wide, per = bits * count, BITS // (bits * count)
@@ -405,10 +396,8 @@ function ScalableGroups.new(
 		return into(d, each)
 	end
 
-	-- The lanes `pn` turns on in register `k` of a group, as the slot `w` past the first of a
-	-- predicate. The lowest bit gives their size, the bits above it their number, and bit 15 whether
-	-- those are the ones left out.
 	local function counted(value: number, k: number, w: number): number
+		-- The lowest bit gives the lanes' size, the rest their number, and bit 15 inverts them.
 		local size = bit32.band(value, -value, 15)
 		if size == 0 then
 			return 0
@@ -458,8 +447,8 @@ function ScalableGroups.new(
 		end
 	end
 
-	-- Every bit of a predicate past the 16 of a counter is zero.
 	local function setCounter(to: number, value: number)
+		-- Every bit past the 16 of a counter is zero.
 		for w = PART, state.past, PART do
 			r[to + w] = 0
 		end
@@ -508,7 +497,6 @@ function ScalableGroups.new(
 		end
 	end
 
-	-- `pmov`: a predicate's lanes as neighbouring bits of a vector, and back.
 	local function movedMask(d: Operand, n: Operand): Step
 		local to, from = slot(d), slot(n)
 		local p = if d.kind == "p" then d else n
@@ -658,7 +646,6 @@ function ScalableGroups.new(
 		end)
 	end
 
-	--- The step for an instruction on several registers, if it is one.
 	return function(name: string, ops: { Operand }): Step?
 		local first, second = ops[1], ops[2]
 		if not first or not isSeveral(name, ops) then

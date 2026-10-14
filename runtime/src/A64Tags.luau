@@ -1,5 +1,4 @@
 --!strict
--- AArch64's memory tagging, one instruction at a time, and the check each access makes.
 local A64 = require("./A64")
 local ArmState = require("./ArmState")
 local Tags = require("./Tags")
@@ -29,12 +28,10 @@ local function withTag(high: number, tag: number): number
 	return bit32.replace(high, tag, 24, 4)
 end
 
--- Bits 55 and below, extended to 64.
 local function plain(high: number): number
 	return bit32.arshift(bit32.lshift(high, 8), 8)
 end
 
--- Decodes the instructions about tags; nil for any other.
 local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 	local r, m = cpu.r, cpu.m
 
@@ -199,7 +196,6 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 	end
 end
 
--- The registers whose tags an instruction's loads and stores are checked with.
 local function bases(code: number): (number?, number?)
 	local n = extract(code, 5, 5)
 	if bit32.band(code, 0xFFFFFFE0) == 0xD50B7420 then
@@ -229,7 +225,6 @@ local function bases(code: number): (number?, number?)
 	return n, n
 end
 
---- A64's decoder with the tag instructions, where every access checks its tag.
 function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> Step?
 	local r = cpu.r
 	local loads: number?, stores: number? = nil, nil

@@ -1,6 +1,3 @@
-//! Memory tagging. The runtime's `Tags` module keeps a tag for every 16 bytes, and in a program
-//! that uses them each access first compares it with bits 59:56 of its base register.
-
 use lasm_asm::ItemKind;
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Op, Reg, TagOp, Value};
 
@@ -25,7 +22,6 @@ fn is_tag(mnemonic: &str) -> bool {
     )
 }
 
-/// Whether a program does anything with tags.
 pub(crate) fn uses(items: &[Item]) -> bool {
     items.iter().any(|item| match &item.kind {
         ItemKind::Instr(i) => {
@@ -69,7 +65,6 @@ impl Lowerer<'_> {
         self.bin(BinOp::Or, rest, up)
     }
 
-    /// The instructions that make, compare and store tags. Reports whether this was one.
     pub(crate) fn tagging(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         match mnemonic {
             "irg" => {
@@ -188,7 +183,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// The low 56 bits of a register, extended.
     fn address_bits(&mut self, ops: &[Operand], i: usize) -> Result<Words> {
         let x = self.read(self.reg(ops, i)?);
         let up = self.bin(BinOp::Sll, x[1], Value::Imm(8));
@@ -226,7 +220,6 @@ impl Lowerer<'_> {
         });
     }
 
-    /// Puts a tag check in front of every access this instruction makes.
     pub(crate) fn check_tags(&mut self, mnemonic: &str, ops: &[Operand]) {
         if is_tag(mnemonic) || names(ops.first(), &["gva", "gzva"]) {
             return;

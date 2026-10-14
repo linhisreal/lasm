@@ -2,12 +2,10 @@ use lasm_ir::{Op, Program, Value};
 
 use super::{Dump, listing::columns};
 
-/// The listing with the block's IR ops on the right instead of its Luau.
 pub(crate) fn ir(d: &Dump) -> String {
     columns(d, &|b| ops(d.program, b))
 }
 
-/// A block's IR ops as lines tagged with their source index.
 pub(crate) fn ops(program: &Program, b: &lasm_ir::Block) -> lasm_codegen::Lines {
     let mut tag = None;
     let mut lines = Vec::new();
@@ -41,7 +39,6 @@ fn place(program: &Program, base: lasm_ir::Reg, offset: i32) -> String {
     }
 }
 
-/// One IR op as `dst = op a, b`, with registers by name; `None` for a source marker.
 pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
     let v = |x: &Value| value(program, *x);
     let r = |x: &lasm_ir::Reg| value(program, Value::Reg(*x));

@@ -5,15 +5,12 @@ use lasm_ir::{Addr, Diagnostic};
 use crate::data::Dialect;
 use crate::{Arg, Expr, Item, ItemKind};
 
-/// A name that `.set` gives a value, and the line that does.
 pub type Alias<'a, I> = (&'a Item<I>, String, Expr);
 
-/// Whether a directive gives a name a value.
 pub fn is_alias(name: &str) -> bool {
     matches!(name, ".set" | ".equ" | ".equiv")
 }
 
-/// The name and the value of a `.set`, `.equ` or `.equiv`.
 pub fn alias<I>(item: &Item<I>) -> Result<Option<Alias<'_, I>>, Diagnostic> {
     let ItemKind::Directive { name, args } = &item.kind else {
         return Ok(None);
@@ -36,7 +33,6 @@ pub fn alias<I>(item: &Item<I>) -> Result<Option<Alias<'_, I>>, Diagnostic> {
     Ok(Some((item, alias.clone(), value.clone())))
 }
 
-/// Adds names to `symbols` as their values become known, since one may be given in terms of another.
 pub fn resolve_aliases<I>(
     mut aliases: Vec<Alias<I>>,
     symbols: &mut HashMap<String, Addr>,
@@ -68,12 +64,10 @@ pub fn resolve_aliases<I>(
     problems
 }
 
-/// A label as the source has it, without the `#` part that tells numeric ones apart.
 pub fn shown(name: &str) -> &str {
     name.split_once('#').map_or(name, |(name, _)| name)
 }
 
-/// Gives each line that names `.`, its own address, a label for it to name instead.
 pub fn dots<I>(
     items: Vec<Item<I>>,
     names: impl Fn(&mut I) -> Vec<(usize, &mut String)>,
@@ -125,7 +119,6 @@ pub fn dots<I>(
     out
 }
 
-/// Gives numeric labels and their `Nb`/`Nf` references unique `#` names, which no symbol has.
 pub fn resolve_local_labels<I>(
     mut items: Vec<Item<I>>,
     names: impl Fn(&mut I) -> Vec<(usize, &mut String)>,

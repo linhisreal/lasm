@@ -1,5 +1,4 @@
 # exit: 0
-# Reads its own ARM and Thumb instructions; code.out comes from qemu-arm.
     .syntax unified
     .arch armv7-a
     .text

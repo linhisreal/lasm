@@ -17,17 +17,12 @@ use crate::emitter::Emitter;
 use crate::loops::{Loops, regions};
 pub use crate::module::emit;
 
-/// What `emit` writes besides the code.
 pub struct Options {
-    /// Comment the module with its stats, block labels and source instructions.
     pub comments: bool,
-    /// The op count before cleanup, shown in the header next to the count after.
     pub ops_before: Option<usize>,
-    /// Keep registers in `r`, track the running instruction and name registers, for crash dumps.
     pub debug: bool,
 }
 
-/// Counts IR ops, leaving out source markers.
 pub fn op_count(program: &Program) -> usize {
     program
         .blocks
@@ -37,7 +32,6 @@ pub fn op_count(program: &Program) -> usize {
         .count()
 }
 
-/// Each loop region `emit` runs as one function: its head's address and its members', in order.
 pub fn loop_regions(program: &Program) -> Vec<(Addr, Vec<Addr>)> {
     (regions(program).iter())
         .map(|members| {
@@ -47,11 +41,8 @@ pub fn loop_regions(program: &Program) -> Vec<(Addr, Vec<Addr>)> {
         .collect()
 }
 
-/// Lines of Luau, each with the `Program::sources` index whose ops it comes from.
 pub type Lines = Vec<(Option<u32>, String)>;
 
-/// Each function `emit` writes for the program, under its block's (or loop head's) address, as
-/// lines tagged with the `Program::sources` index whose ops they come from.
 pub fn emit_blocks(program: &Program, options: &Options) -> Vec<(Addr, Lines)> {
     let mut emitter = Emitter::new(program, options.debug);
     emitter.marks = true;

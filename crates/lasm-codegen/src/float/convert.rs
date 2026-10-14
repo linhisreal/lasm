@@ -5,13 +5,13 @@ use crate::emitter::Emitter;
 use crate::names::Helper;
 
 impl Emitter {
-    // f32 to f64 is exact, and `writef32` rounds f64 to f32 to nearest.
     pub(crate) fn inline_convert(
         &mut self,
         bits: u8,
         dst: &[Reg],
         args: &[Value],
     ) -> Option<Vec<String>> {
+        // f32 to f64 is exact, and `writef32` rounds f64 to f32 to nearest.
         self.uses.doubles = true;
         let mut lines = Vec::new();
         let names = self.operands(args, args.len(), &mut lines)?;
@@ -29,13 +29,13 @@ impl Emitter {
         Some(lines)
     }
 
-    // A signed high word times 2^32 is exact, so adding the low word rounds once, as cvtsi2sd does.
     pub(crate) fn inline_from_int(
         &mut self,
         bits: u8,
         dst: &[Reg],
         args: &[Value],
     ) -> Option<Vec<String>> {
+        // A signed high word times 2^32 is exact, so adding the low word rounds once, as cvtsi2sd does.
         let intbits = match args[2] {
             Value::Imm(n @ (32 | 64)) if bits == 64 || n == 32 => n,
             _ => return None,
@@ -74,13 +74,13 @@ impl Emitter {
         Some(lines)
     }
 
-    // NaN and out-of-range values give the width's minimum, which the same split turns into words.
     pub(crate) fn inline_truncate(
         &mut self,
         bits: u8,
         dst: &[Reg],
         args: &[Value],
     ) -> Option<Vec<String>> {
+        // NaN and out-of-range values give the width's minimum, which the same split turns into words.
         let w = if bits == 64 { 2 } else { 1 };
         let (low, high) = match args[w] {
             Value::Imm(32) => ("> -2147483649", "2147483648"),

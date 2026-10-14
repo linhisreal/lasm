@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Writes tables.h: the constants of math.c, worked out to 420 digits."""
 from decimal import Decimal as D, getcontext
 
 getcontext().prec = 420
@@ -7,7 +6,7 @@ one, two = D(1), D(2)
 
 
 def atan(x):
-    """For |x| <= 1."""
+    # For |x| <= 1.
     halvings = 0
     while abs(x) > D("0.001"):
         x = x / (one + (one + x * x).sqrt())
@@ -38,14 +37,13 @@ def constant(name, x):
 
 
 def cut(x, bits):
-    """The first `bits` bits, so that products with small integers are exact."""
+    # Cut to `bits` bits, so that products with small integers are exact.
     mantissa, exponent = float(x).hex().split("p")
     scale = two ** (bits - 1 - int(exponent))
     return D(int(x * scale)) / scale
 
 
 pi, ln2 = 4 * atan(one), two.ln()
-print("// Written by tables.py.\n")
 for name, x in {
     "PI": pi,
     "HALF_PI": pi / 2,

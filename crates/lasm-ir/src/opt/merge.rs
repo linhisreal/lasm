@@ -3,7 +3,6 @@ use std::collections::{HashMap, HashSet};
 use super::{MAX_LOCALS, imms, locals, places};
 use crate::{Addr, Block, Op, Program, Terminator};
 
-/// Addresses reached other than by a direct jump or branch.
 pub fn landings(program: &Program) -> HashSet<Addr> {
     let mut taken: HashSet<Addr> = program.taken.iter().copied().collect();
     taken.insert(program.entry);
@@ -20,7 +19,6 @@ pub fn landings(program: &Program) -> HashSet<Addr> {
     taken
 }
 
-/// Sends jumps to an empty block, such as the padding before an aligned label, to what follows it.
 pub fn skip(program: &mut Program) -> bool {
     let after: HashMap<Addr, Addr> = (program.blocks.iter())
         .filter_map(|b| match b.term {
@@ -59,7 +57,6 @@ pub fn skip(program: &mut Program) -> bool {
     true
 }
 
-/// Joins a block reached only by a branch's fallthrough into the block before it.
 pub fn merge(program: &mut Program) -> bool {
     let mut preds: HashMap<Addr, usize> = HashMap::new();
     let taken = landings(program);
@@ -108,7 +105,6 @@ pub fn merge(program: &mut Program) -> bool {
     changed
 }
 
-/// Copies a small loop test into the block before it, so that block jumps to itself.
 pub fn duplicate(program: &mut Program) -> bool {
     let index = places(program);
     let mut changed = false;

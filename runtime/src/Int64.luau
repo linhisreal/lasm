@@ -8,7 +8,6 @@ local function limbs(lo: number, hi: number): { number }
 	return { lo % 65536, lo // 65536, hi % 65536, hi // 65536 }
 end
 
---- Unsigned 64×64 multiply. Returns the 128-bit product as four 32-bit words, low first.
 function Int64.mulu(
 	alo: number,
 	ahi: number,
@@ -39,7 +38,6 @@ local function sub64(alo: number, ahi: number, blo: number, bhi: number): (numbe
 	return lo % TWO_32, (ahi - bhi - borrow) % TWO_32
 end
 
---- Signed 64×64 multiply. Returns the 128-bit product as four 32-bit words, low first.
 function Int64.muls(
 	alo: number,
 	ahi: number,
@@ -79,7 +77,6 @@ local function divideError(
 	return `lasm: divide error: {hexWords(n3, n2, n1, n0)} / {hexWords(dhi, dlo)}, {kind} {bits}-bit quotient`
 end
 
--- Quotient bits shift in one at a time; `high` holds the bit pushed out of the remainder.
 local function divu128(
 	n0: number,
 	n1: number,
@@ -88,6 +85,7 @@ local function divu128(
 	dlo: number,
 	dhi: number
 ): (number?, number, number, number)
+	-- Quotient bits shift in one at a time; `high` holds the bit pushed out of the remainder.
 	if (dlo == 0 and dhi == 0) or not less64(n2, n3, dlo, dhi) then
 		return nil, 0, 0, 0
 	end
@@ -121,9 +119,6 @@ local function divu128(
 	return qlo, qhi, rlo, rhi
 end
 
---- Unsigned 128/64 divide. Returns quotient then remainder, 64 bits each, as 32-bit words.
---- Raises "lasm: divide error: <dividend> / <divisor>, unsigned <bits>-bit quotient" for a zero
---- divisor or a quotient wider than `bits`.
 function Int64.divu(
 	n0: number,
 	n1: number,
@@ -133,6 +128,7 @@ function Int64.divu(
 	dhi: number,
 	bits: number
 ): (number, number, number, number)
+	-- The quotient comes before the remainder, 64 bits each.
 	local qlo, qhi, rlo, rhi = divu128(n0, n1, n2, n3, dlo, dhi)
 	if not qlo or (bits < 64 and (qhi ~= 0 or (bits < 32 and qlo >= 2 ^ bits))) then
 		error(divideError(n0, n1, n2, n3, dlo, dhi, bits, false), 0)
@@ -151,9 +147,6 @@ local function negate(...: number): ...number
 	return table.unpack(out)
 end
 
---- Signed 128/64 divide, truncating toward zero; the remainder takes the dividend's sign.
---- Raises "lasm: divide error: <dividend> / <divisor>, signed <bits>-bit quotient" for a zero
---- divisor or a quotient outside the signed `bits` range.
 function Int64.divs(
 	n0: number,
 	n1: number,
@@ -163,6 +156,7 @@ function Int64.divs(
 	dhi: number,
 	bits: number
 ): (number, number, number, number)
+	-- Truncates toward zero; the remainder takes the dividend's sign.
 	local w0, w1, w2, w3, wlo, whi = n0, n1, n2, n3, dlo, dhi
 	local nNeg, dNeg = n3 >= 0x80000000, dhi >= 0x80000000
 	if nNeg then
@@ -255,8 +249,7 @@ local function shiftOp(
 	end
 end
 
---- Shifts and rotates for 8, 16, 32 and 64-bit values, with the count masked as x86 does.
---- Below 64 bits the result is in the low word and `hi` comes back unchanged.
+-- The count is masked as x86 does; below 64 bits `hi` comes back unchanged.
 Int64.shl = shiftOp("shl")
 Int64.shr = shiftOp("shr")
 Int64.sar = shiftOp("sar")
@@ -293,12 +286,10 @@ local function moveBits(
 	return out[1], out[2]
 end
 
---- Deposits the low bits of `lo:hi` at the set bits of `mlo:mhi`, lowest first, as x86 `pdep` does.
 function Int64.pdep(lo: number, hi: number, mlo: number, mhi: number): (number, number)
 	return moveBits(true, lo, hi, mlo, mhi)
 end
 
---- Gathers the bits of `lo:hi` at the set bits of `mlo:mhi` into the low bits, as x86 `pext` does.
 function Int64.pext(lo: number, hi: number, mlo: number, mhi: number): (number, number)
 	return moveBits(false, lo, hi, mlo, mhi)
 end

@@ -1,5 +1,3 @@
-//! Dot products, matrices and complex numbers, and the helpers for sines and powers.
-
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Op, Reg, Value};
 
 use super::super::FPCR;
@@ -10,7 +8,7 @@ use super::super::status::{ALTERNATIVE, FLUSH_HALF};
 use super::{Result, SHORT, plain};
 use crate::a64::parser::{Form, Operand, Shift, Vreg};
 
-/// The fraction bits of 2^(i / 32) and 2^(i / 64), which `fexpa` looks up.
+// The fraction bits of 2^(i / 32) and 2^(i / 64), which `fexpa` looks up.
 const POWERS_16: [u16; 32] = [
     0x000, 0x016, 0x02D, 0x045, 0x05D, 0x075, 0x08E, 0x0A8, 0x0C2, 0x0DC, 0x0F8, 0x114, 0x130,
     0x14D, 0x16B, 0x189, 0x1A8, 0x1C8, 0x1E8, 0x209, 0x22B, 0x24E, 0x271, 0x295, 0x2BA, 0x2E0,
@@ -93,7 +91,7 @@ const POWERS_64: [u64; 64] = [
     0xFA7C1819E90D8,
 ];
 
-/// `ftmad`'s steps of the series for the sine, then for the cosine.
+// `ftmad`'s steps of the series for the sine, then for the cosine.
 const STEPS_16: [u16; 16] = [
     0x3C00, 0xB155, 0x2030, 0, 0, 0, 0, 0, 0x3C00, 0xB800, 0x293A, 0, 0, 0, 0, 0,
 ];
@@ -134,7 +132,6 @@ const STEPS_64: [u64; 16] = [
     0xBDA8_F763_80FB_B401,
 ];
 
-/// Entry `i` of the table for `lane` bytes, as words.
 fn entry(lane: u8, i: usize, tables: (&[u16], &[u32], &[u64])) -> Words {
     match lane {
         2 => vec![Value::Imm(tables.0[i].into())],
@@ -347,7 +344,6 @@ impl Lowerer<'_> {
         })[0]
     }
 
-    /// The rotation as quarter turns.
     fn quarters(&self, ops: &[Operand]) -> Result<u8> {
         let i = ops.len() - 1;
         match self.int(ops, i, 0, 270)? {
@@ -356,8 +352,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The lanes of operand `i`, `group` of them for each sum, and whether an index picks one
-    /// group for all.
     pub(super) fn grouped(
         &mut self,
         ops: &[Operand],
@@ -382,8 +376,8 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The first signaling NaN among some f16 values, else the first quiet one, else 0.
     fn first_nan_half(&mut self, halves: &[Value]) -> Value {
+        // A signaling NaN wins over a quiet one, and the first of each over the rest.
         let mut found = ZERO;
         for signaling in [false, true] {
             for &x in halves.iter().rev() {
@@ -404,7 +398,6 @@ impl Lowerer<'_> {
         found
     }
 
-    // Two products of halfwords in each 32-bit sum, or four in each 64-bit one.
     fn dot_of_halves(&mut self, signed: bool, lane: u8, ops: &[Operand]) -> Result<Words> {
         self.count(ops, &[3])?;
         let (per, words) = (lane / 2, usize::from(lane / 4));
@@ -426,7 +419,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // Two products of complex numbers, or their real or imaginary parts, in each sum.
     fn complex_dot(&mut self, ops: &[Operand]) -> Result<Words> {
         self.count(ops, &[4])?;
         let turn = self.quarters(ops)?;
@@ -460,7 +452,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // `cmla`, and `sqrdcmlah` with the doubled high half of each product.
     fn complex_integers(&mut self, plainly: bool, ops: &[Operand]) -> Result<Words> {
         self.count(ops, &[4])?;
         let turn = self.quarters(ops)?;
@@ -487,14 +478,12 @@ impl Lowerer<'_> {
         }))
     }
 
-    /// `x * 2^by`, rounded once.
-    // An f64 as the f16 an arithmetic instruction gives: FZ16 makes a denormal zero before it is
-    // rounded, which `fcvt` doesn't do.
     fn halve_flushing(&mut self, x: &[Value]) -> Words {
         let size = self.bin(BinOp::Sll, x[1], Value::Imm(1));
         let least = Value::Imm((1023 - 14) << 21);
         let below = self.bin(BinOp::Sub, size, Value::Imm(1));
         let mut tiny = self.set(IrCond::Ltu, below, least);
+        // FZ16 makes a denormal zero before it is rounded, which `fcvt` doesn't do.
         let on = Value::Imm(FLUSH_HALF.trailing_zeros());
         let on = self.bin(BinOp::Srl, Value::Reg(Reg(FPCR)), on);
         tiny = self.bin(BinOp::And, tiny, on);

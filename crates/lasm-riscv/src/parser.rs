@@ -13,7 +13,6 @@ pub type ItemKind = lasm_asm::ItemKind<Instruction>;
 pub struct Instruction {
     pub mnemonic: String,
     pub operands: Vec<Operand>,
-    /// Whether it was written with `c.`.
     pub compressed: bool,
 }
 
@@ -22,24 +21,21 @@ pub enum Operand {
     Reg(u8),
     FReg(u8),
     VReg(u8),
-    /// `v0.t`, which runs only the elements whose bit in v0 is set.
+    // `v0.t`
     Masked,
     Imm(i64),
     Sym(String, i64),
-    /// `a - b + 4`, which only data has.
+    // `a - b + 4`, which only data has.
     Distance(String, String, i64),
     Hi(String, i64),
     Lo(String, i64),
     PcrelHi(String, i64),
-    /// `%pcrel_lo(label)`: the low part of what the `%pcrel_hi` at `label` addresses.
+    // `%pcrel_lo(label)`
     PcrelLo(String),
-    Mem {
-        offset: Box<Operand>,
-        base: u8,
-    },
+    Mem { offset: Box<Operand>, base: u8 },
     Str(Vec<u8>),
     Float(f64),
-    /// `{ra, s0-s3}`: `ra` and how many `s` registers.
+    // `{ra, s0-s3}`: how many `s` registers.
     Saved(u8),
 }
 
@@ -74,7 +70,6 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
     Ok(items)
 }
 
-/// Adds the word with the address of each symbol that `%got_pcrel_hi` names.
 fn add_got(items: &mut Vec<Item>) {
     let mut slots: Vec<(String, u32)> = Vec::new();
     for item in items.iter() {
@@ -168,8 +163,8 @@ fn register(name: &str) -> Option<u8> {
     (number < 32).then_some(number)
 }
 
-// Only a vector instruction's operands: elsewhere `v1` can be a label.
 fn vector_register(name: &str) -> Option<Operand> {
+    // Only for a vector instruction's operands: elsewhere `v1` can be a label.
     if name == "v0.t" {
         return Some(Operand::Masked);
     }
@@ -185,8 +180,8 @@ fn saved_number(register: u8) -> Option<u8> {
     }
 }
 
-// A register-shaped name out of range (a9, x40) is a typo, not an undefined symbol.
 fn looks_like_register(name: &str) -> bool {
+    // a9 or x40 is a typo, not an undefined symbol.
     let mut chars = name.chars();
     matches!(chars.next(), Some('x' | 'a' | 't' | 's'))
         && !chars.as_str().is_empty()
@@ -245,13 +240,11 @@ const RELOCATIONS: [&str; 10] = [
     "tls_ie_pcrel_hi",
 ];
 
-/// What a symbol's name ends with for the word that holds its address.
 pub(crate) const GOT_SLOT: &str = "#got";
 
 struct Parser<'a> {
     at: Cursor<'a>,
     vector: bool,
-    /// The line is a directive.
     data: bool,
     names: Names,
 }
@@ -416,9 +409,9 @@ impl Parser<'_> {
         })
     }
 
-    // Ranges join as `s` numbers, so `s0-s3` and `x8-x9, x18-x19` are the same list.
     fn saved_registers(&mut self) -> Result<Operand, Diagnostic> {
         let start = self.at.pos;
+        // Ranges join as `s` numbers, so `s0-s3` and `x8-x9, x18-x19` are the same list.
         let count = self.saved_count();
         if let Some(count) = count.filter(|&n| n <= 12 && n != 11) {
             self.at.expect(Tok::RBrace, "`}`")?;
@@ -511,8 +504,7 @@ impl Parser<'_> {
         let offset = self.symbol_offset()?;
         self.at.expect(Tok::RParen, "`)`")?;
         Ok(match kind.as_str() {
-            // There is one thread, whose pointer is 0, so its variables are like any others and
-            // `__tls_get_addr` returns its argument.
+            // One thread, whose pointer is 0, so its variables are like any others.
             "hi" | "tprel_hi" | "tprel_add" => Operand::Hi(symbol.clone(), offset),
             "lo" | "tprel_lo" => Operand::Lo(symbol.clone(), offset),
             "pcrel_hi" | "tls_gd_pcrel_hi" => Operand::PcrelHi(symbol.clone(), offset),

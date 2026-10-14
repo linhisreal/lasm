@@ -4,8 +4,6 @@ use crate::{Block, Op, Reg, Value};
 
 const WRITE: u32 = 2;
 
-/// Whether the program may take away its right to write to some memory. `number` holds a system
-/// call's number, one of `calls` for `mmap` and `mprotect`, and `right` their third argument.
 pub fn protects(blocks: &[Block], number: Reg, right: Reg, calls: &[u32]) -> bool {
     // A wrapper takes the number as an argument, so it is somewhere else in the program.
     let mut unknown = false;

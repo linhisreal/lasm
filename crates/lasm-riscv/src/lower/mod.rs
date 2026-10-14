@@ -24,7 +24,6 @@ use labels::instruction_symbols;
 use layout::layout;
 use prelude::link_prelude;
 
-/// Where a program's own labels are, if they can be laid out.
 pub(crate) fn label_addresses(items: Vec<Item>) -> Option<HashMap<String, Addr>> {
     let items = dots(items, instruction_symbols, &DIALECT);
     let items = resolve_local_labels(items, instruction_symbols).ok()?;
@@ -101,8 +100,8 @@ fn slots() -> Vec<Slot> {
 // The parser reads a name starting with `.` as a directive, so no source can write this.
 const END_OF_TEXT: &str = ".end_of_text";
 
-// Programs that never read or set the float CSRs round to nearest and skip tracking exceptions.
 fn touches_fcsr(item: &Item) -> bool {
+    // Programs that never touch the float CSRs round to nearest and skip tracking exceptions.
     let ItemKind::Instr(Instruction {
         mnemonic, operands, ..
     }) = &item.kind

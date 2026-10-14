@@ -206,8 +206,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Runs the 128-bit operation on registers whose upper half is empty.
     fn mm_lanes(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // The 128-bit operation runs on registers whose upper half is empty.
         let ops = instr.operands;
         let name = instr.mnemonic;
         let Some(e) = entry(name).filter(|e| !e.vex_only && !WIDE_ONLY.contains(&name)) else {

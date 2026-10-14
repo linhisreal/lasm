@@ -1,6 +1,4 @@
 #!/bin/sh
-# Regenerates the clang output next to each .c file, and each .out from a run under
-# qemu-aarch64. Needs clang with the AArch64 target, ld.lld and qemu-aarch64.
 set -e
 cd "$(dirname "$0")"
 native=$(mktemp -d)

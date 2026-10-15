@@ -1,5 +1,5 @@
 --!strict
-local Tiles = require("../src/Tiles")
+local Tiles = require("../src/x86/Tiles")
 local expect = require("./expect")
 
 local NAN = 0xFFC00000

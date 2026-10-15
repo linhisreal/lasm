@@ -139,7 +139,7 @@ fn row(line: &'static str) -> Row {
 }
 
 static ROWS: LazyLock<HashMap<&'static str, Vec<Row>>> = LazyLock::new(|| {
-    let table = include_str!("../../../../runtime/src/ScalableForms.luau");
+    let table = include_str!("../../../../runtime/src/arm/scalable/ScalableForms.luau");
     let (_, table) = table.split_once("[[\n").unwrap();
     let mut rows: HashMap<&str, Vec<Row>> = HashMap::new();
     for line in table.lines().take_while(|l| *l != "]]") {

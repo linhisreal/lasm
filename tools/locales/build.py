@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-RUNTIME = pathlib.Path(__file__).parents[2] / "runtime/src"
+OUT = pathlib.Path(__file__).parents[2] / "runtime/src/system/data"
 SOURCES = pathlib.Path("/usr/share/i18n")
 DIGITS = [chr(c) for c in range(33, 127) if chr(c) not in '"\\`{']
 assert len(DIGITS) == 90
@@ -351,8 +351,8 @@ def main(folder):
         text_out += f'\t\t{key} = "{" ".join(map(str, row))}",\n'
     sizes = " ".join(str(len(line)) for line in lines)
     text_out += f'\t}},\n\torders = "{sizes}",\n' + "".join(listed(c, kinds[c]) for c in TEXT) + "}\n"
-    (RUNTIME / "LocaleText.luau").write_text(text_out)
-    (RUNTIME / "LocaleTimes.luau").write_text(
+    (OUT / "LocaleText.luau").write_text(text_out)
+    (OUT / "LocaleTimes.luau").write_text(
         "--!strict\n" + listed("return", kinds["LC_TIME"]).replace("\treturn = {", "return {").replace("\n\t\t", "\n\t").replace("\n\t},", "\n}")
     )
     # Roblox takes scripts of up to 200,000 characters.
@@ -360,7 +360,7 @@ def main(folder):
     chunks = [whole[at : at + 190000] for at in range(0, len(whole), 190000)]
     assert len(chunks) == 3
     for letter, chunk in zip("ABC", chunks):
-        (RUNTIME / f"Collations{letter}.luau").write_text(f"--!strict\nreturn {quoted(chunk)}\n")
+        (OUT / f"Collations{letter}.luau").write_text(f"--!strict\nreturn {quoted(chunk)}\n")
 
 
 if len(sys.argv) > 1:

@@ -1,5 +1,5 @@
 --!strict
-local Vector = require("../src/Vector")
+local Vector = require("../src/riscv/Vector")
 local expect = require("./expect")
 
 local BASE = 0x1000

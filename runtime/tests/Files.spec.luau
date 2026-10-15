@@ -1,5 +1,5 @@
 --!strict
-local Files = require("../src/Files")
+local Files = require("../src/system/Files")
 local expect = require("./expect")
 
 local CREATE, EXCLUSIVE, TRUNCATE, APPEND = 0x40, 0x80, 0x200, 0x400

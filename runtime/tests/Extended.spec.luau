@@ -1,5 +1,5 @@
 --!strict
-local Extended = require("../src/Extended")
+local Extended = require("../src/x86/Extended")
 local expect = require("./expect")
 
 local ONE, LOG2_10, PI = 0, 1, 3

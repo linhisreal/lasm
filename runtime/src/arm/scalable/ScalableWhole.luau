@@ -20,6 +20,7 @@ local PART = ScalableState.PART
 local FPCR, FPSR = ArmState.FPCR, ArmState.FPSR
 local band, bor, bxor, bnot = bit32.band, bit32.bor, bit32.bxor, bit32.bnot
 local extract = bit32.extract
+local arshift, lshift, rshift = bit32.arshift, bit32.lshift, bit32.rshift
 -- Exceptions are tracked.
 local TRACKED = 0x20000
 local INEXACT, INVALID = 32, 1
@@ -87,11 +88,11 @@ local function narrow(bits: number): { [string]: Word }
 		end,
 		lsl = function(a, b)
 			local by = b % size
-			return if by < bits then band(bit32.lshift(a, by), ones * (size - 2 ^ by)) else 0
+			return if by < bits then band(lshift(a, by), ones * (size - 2 ^ by)) else 0
 		end,
 		lsr = function(a, b)
 			local by = b % size
-			return if by < bits then band(bit32.rshift(a, by), ones * (2 ^ (bits - by) - 1)) else 0
+			return if by < bits then band(rshift(a, by), ones * (2 ^ (bits - by) - 1)) else 0
 		end,
 	}
 end
@@ -135,13 +136,13 @@ local WORDS: { [string]: Word } = {
 		return math.min(a, b)
 	end,
 	lsl = function(a, b)
-		return if b < 32 then bit32.lshift(a, b) else 0
+		return if b < 32 then lshift(a, b) else 0
 	end,
 	lsr = function(a, b)
-		return if b < 32 then bit32.rshift(a, b) else 0
+		return if b < 32 then rshift(a, b) else 0
 	end,
 	asr = function(a, b)
-		return bit32.arshift(a, math.min(b, 31))
+		return arshift(a, math.min(b, 31))
 	end,
 }
 

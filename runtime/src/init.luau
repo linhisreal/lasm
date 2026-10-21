@@ -23,5 +23,5 @@ return {
 	RobloxBridge = RobloxBridge,
 	Simd = Simd,
 	Syscalls = Syscalls,
-	run = Run,
+	run = Run.run,
 }

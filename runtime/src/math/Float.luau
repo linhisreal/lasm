@@ -1002,7 +1002,7 @@ function Float.sqrt32(w: number, word: number?): (number, number)
 end
 
 local function approximate(w: number, root: boolean): number
-	local sign, e, m = bit32.band(w, 0x80000000), bit32.extract(w, 23, 8), bit32.band(w, 0x7FFFFF)
+	local sign, e, m = bit32.band(w, SIGN), bit32.extract(w, 23, 8), bit32.band(w, 0x7FFFFF)
 	if e == 0xFF then
 		if m ~= 0 then
 			return bit32.bor(w, 0x400000)

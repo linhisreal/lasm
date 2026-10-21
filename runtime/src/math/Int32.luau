@@ -1,11 +1,11 @@
 --!strict
 local TWO_32 = 4294967296
-local TWO_31 = 2147483648
+local SIGN = 0x80000000
 
 local Int32 = {}
 
 function Int32.signed(x: number): number
-	return if x >= TWO_31 then x - TWO_32 else x
+	return if x >= SIGN then x - TWO_32 else x
 end
 
 function Int32.mul(a: number, b: number): number
@@ -23,10 +23,10 @@ end
 
 function Int32.mulh(a: number, b: number): number
 	local high = Int32.mulhu(a, b)
-	if a >= TWO_31 then
+	if a >= SIGN then
 		high -= b
 	end
-	if b >= TWO_31 then
+	if b >= SIGN then
 		high -= a
 	end
 	return high % TWO_32
@@ -34,7 +34,7 @@ end
 
 function Int32.mulhsu(a: number, b: number): number
 	local high = Int32.mulhu(a, b)
-	if a >= TWO_31 then
+	if a >= SIGN then
 		high -= b
 	end
 	return high % TWO_32
@@ -75,7 +75,7 @@ function Int32.div(a: number, b: number): number
 		return 0xFFFFFFFF
 	end
 	local sa, sb = Int32.signed(a), Int32.signed(b)
-	if sa == -TWO_31 and sb == -1 then
+	if sa == -SIGN and sb == -1 then
 		return a
 	end
 	local q = divmod(math.abs(sa), math.abs(sb))
@@ -90,7 +90,7 @@ function Int32.rem(a: number, b: number): number
 		return a
 	end
 	local sa, sb = Int32.signed(a), Int32.signed(b)
-	if sa == -TWO_31 and sb == -1 then
+	if sa == -SIGN and sb == -1 then
 		return 0
 	end
 	local _, r = divmod(math.abs(sa), math.abs(sb))

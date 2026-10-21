@@ -10,7 +10,9 @@ do
 	end
 end
 
-local function reader(text: string, from: number?): () -> number
+local Packed = {}
+
+function Packed.reader(text: string, from: number?): () -> number
 	local at = (from or 1) - 1
 	return function()
 		local total, unit = 0, 1
@@ -26,8 +28,8 @@ local function reader(text: string, from: number?): () -> number
 	end
 end
 
-local function signed(n: number): number
+function Packed.signed(n: number): number
 	return if n % 2 == 0 then n / 2 else -(n + 1) / 2
 end
 
-return { reader = reader, signed = signed }
+return Packed

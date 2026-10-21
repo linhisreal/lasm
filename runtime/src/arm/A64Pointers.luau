@@ -8,6 +8,7 @@ local SP = 31
 type Step = ArmState.Step
 
 local extract = bit32.extract
+local band = bit32.band
 
 local A64Pointers = {}
 
@@ -22,7 +23,7 @@ local function access(r: { number }, code: number): (() -> ())?
 	local n, m = extract(code, 5, 5), extract(code, 16, 5)
 	local group, size = extract(code, 28, 2), extract(code, 30, 2)
 	local vector, low = extract(code, 26), extract(code, 10, 2)
-	if bit32.band(code, 0xFB200C00) == 0x19000400 then
+	if band(code, 0xFB200C00) == 0x19000400 then
 		-- `cpy` and `set`, which touch nothing once no bytes are left.
 		local to = extract(code, 0, 5)
 		local from = if extract(code, 22, 2) == 3 then nil else m
@@ -68,12 +69,12 @@ end
 local function stacks(code: number): boolean
 	if extract(code, 0, 5) ~= SP or extract(code, 31) == 0 then
 		return false
-	elseif bit32.band(code, 0x5F800000) == 0x11000000 then
+	elseif band(code, 0x5F800000) == 0x11000000 then
 		return extract(code, 29) == 0 and extract(code, 5, 5) ~= SP
-	elseif bit32.band(code, 0x1F800000) == 0x12000000 then
+	elseif band(code, 0x1F800000) == 0x12000000 then
 		return extract(code, 29, 2) ~= 3
 	end
-	return bit32.band(code, 0x3FE00000) == 0x0B200000
+	return band(code, 0x3FE00000) == 0x0B200000
 end
 
 function A64Pointers.new(
@@ -87,12 +88,12 @@ function A64Pointers.new(
 		end
 		local run = step
 		local check = access(r, code)
-		if bit32.band(code, 0xFF9FFC1F) == 0xD61F0000 then
+		if band(code, 0xFF9FFC1F) == 0xD61F0000 then
 			local n = extract(code, 5, 5)
 			function check()
 				Sign.address(r[2 * n], r[2 * n + 1], 0, 0, 0, name(n))
 			end
-		elseif bit32.band(code, 0xFFFFFFE0) == 0xD50B7420 then
+		elseif band(code, 0xFFFFFFE0) == 0xD50B7420 then
 			local n = extract(code, 0, 5)
 			function check()
 				Sign.address(r[2 * n], r[2 * n + 1], 0, 0, 0, name(n))

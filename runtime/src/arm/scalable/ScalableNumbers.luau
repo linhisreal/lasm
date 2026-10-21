@@ -16,6 +16,8 @@ type Way = { f: Element, a: boolean, b: boolean, c: boolean }
 local TWO_32 = 4294967296
 local PART = ScalableState.PART
 local band, bor, bxor, extract = bit32.band, bit32.bor, bit32.bxor, bit32.extract
+local byteswap, countlz, lrotate, rshift =
+	bit32.byteswap, bit32.countlz, bit32.lrotate, bit32.rshift
 
 local REVERSED: { [string]: string } = {}
 for name in string.gmatch("asr lsl lsr shsub uhsub sqsub uqsub srshl urshl sqrshl uqrshl", "%a+") do
@@ -33,17 +35,17 @@ local function moved(a: number, by: number, rounds: boolean): number
 end
 
 local function count(x: number): number
-	x -= band(bit32.rshift(x, 1), 0x55555555)
-	x = band(x, 0x33333333) + band(bit32.rshift(x, 2), 0x33333333)
-	x = band(x + bit32.rshift(x, 4), 0x0F0F0F0F)
+	x -= band(rshift(x, 1), 0x55555555)
+	x = band(x, 0x33333333) + band(rshift(x, 2), 0x33333333)
+	x = band(x + rshift(x, 4), 0x0F0F0F0F)
 	return (x + x // 0x100 + x // 0x10000 + x // 0x1000000) % 0x40
 end
 
 local function turned(x: number): number
-	x = band(bit32.rshift(x, 1), 0x55555555) + band(x, 0x55555555) * 2
-	x = band(bit32.rshift(x, 2), 0x33333333) + band(x, 0x33333333) * 4
-	x = band(bit32.rshift(x, 4), 0x0F0F0F0F) + band(x, 0x0F0F0F0F) * 16
-	return bit32.byteswap(x)
+	x = band(rshift(x, 1), 0x55555555) + band(x, 0x55555555) * 2
+	x = band(rshift(x, 2), 0x33333333) + band(x, 0x33333333) * 4
+	x = band(rshift(x, 4), 0x0F0F0F0F) + band(x, 0x0F0F0F0F) * 16
+	return byteswap(x)
 end
 
 local function towardZero(x: number): number
@@ -196,24 +198,23 @@ local function single(name: string, bits: number): (((number) -> number)?, boole
 		return count, false
 	elseif name == "clz" then
 		return function(a)
-			return bit32.countlz(a) - 32 + bits
+			return countlz(a) - 32 + bits
 		end, false
 	elseif name == "cls" then
 		return function(a)
-			return bit32.countlz(if a < 0 then -a - 1 else a) - 33 + bits
-		end,
-			true
+			return countlz(if a < 0 then -a - 1 else a) - 33 + bits
+		end, true
 	elseif name == "rbit" then
 		return function(a)
 			return turned(a) // 2 ^ (32 - bits)
 		end, false
 	elseif name == "revb" then
 		return function(a)
-			return bit32.byteswap(a) // 2 ^ (32 - bits)
+			return byteswap(a) // 2 ^ (32 - bits)
 		end, false
 	elseif name == "revh" then
 		return function(a)
-			return bit32.lrotate(a, 16)
+			return lrotate(a, 16)
 		end, false
 	end
 	local sign, letter = string.match(name, "^([su])xt([bh])$")

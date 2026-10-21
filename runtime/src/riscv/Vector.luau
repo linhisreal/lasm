@@ -8,9 +8,9 @@ type Method = (...number) -> ...number
 export type Vector = { [string]: Method }
 
 local TWO_32 = 4294967296
-local TWO_31 = 2147483648
-local MAX = 0xFFFFFFFF
-local ILL = TWO_31
+local SIGN = 0x80000000
+local ONES = 0xFFFFFFFF
+local ILL = SIGN
 
 local band, bor, bxor, btest, lshift = bit32.band, bit32.bor, bit32.bxor, bit32.btest, bit32.lshift
 local readu8, readu16, readu32 = buffer.readu8, buffer.readu16, buffer.readu32
@@ -111,7 +111,9 @@ for _, op in { "and", "or", "xor", "minu", "min", "maxu", "max" } do
 end
 REDUCTIONS["vredsum"] = { op = "add", wide = false, signed = false }
 
-local function new(
+local Vector = {}
+
+function Vector.new(
 	bytes: number,
 	mem: buffer,
 	at: (number, number, number) -> number,
@@ -197,7 +199,7 @@ local function new(
 		end
 		local x = get(n, base, i)
 		if signed and x >= 2 ^ (n - 1) then
-			return x + TWO_32 - 2 ^ n, MAX
+			return x + TWO_32 - 2 ^ n, ONES
 		end
 		return x, 0
 	end
@@ -220,7 +222,7 @@ local function new(
 	local function scalar(x: number, n: number): (number, number)
 		-- Sign-extended to 64 bits, or cut.
 		if n == 64 then
-			return x, if x >= TWO_31 then MAX else 0
+			return x, if x >= SIGN then ONES else 0
 		end
 		return if n == 32 then x else x % 2 ^ n, 0
 	end
@@ -253,7 +255,7 @@ local function new(
 			end
 			if n == 64 then
 				if nb < 64 and x and s.signedB and xlo >= 2 ^ (nb - 1) then
-					xlo, xhi = extend(xlo, nb, 32), MAX
+					xlo, xhi = extend(xlo, nb, 32), ONES
 				end
 				for i = vstart, vl - 1 do
 					if vm == 1 or on(i) then
@@ -329,7 +331,7 @@ local function new(
 			if x then
 				xlo, xhi = scalar(src, sew)
 				if s.wide and s.signedB and xlo >= 2 ^ (sew - 1) then
-					xlo, xhi = extend(xlo, sew, math.min(n, 32)), MAX
+					xlo, xhi = extend(xlo, sew, math.min(n, 32)), ONES
 				end
 			end
 			for i = vstart, vl - 1 do
@@ -1048,4 +1050,4 @@ local function new(
 	return setmetatable(unit, made) :: any
 end
 
-return { new = new }
+return Vector

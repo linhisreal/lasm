@@ -22,6 +22,8 @@ local crypto: { [string]: (...number) -> ...number } = Crypto :: any
 
 local TWO_32 = 4294967296
 local bxor, band, lrotate, rrotate = bit32.bxor, bit32.band, bit32.lrotate, bit32.rrotate
+local bor, btest, byteswap, lshift, rshift =
+	bit32.bor, bit32.btest, bit32.byteswap, bit32.lshift, bit32.rshift
 
 local function aes(name: string, d: Words, key: Words): Words
 	return { simd[name](d[1], d[2], d[3], d[4], key[1], key[2], key[3], key[4]) }
@@ -51,17 +53,17 @@ local function multiply(y: Words, h: Words, _: Words?): Words
 	for i = 1, 4 do
 		local s = brev(y[i])
 		for bit = 0, 31 do
-			if bit32.btest(s, bit32.lshift(1, bit)) then
+			if btest(s, lshift(1, bit)) then
 				z0 = bxor(z0, h0)
 				z1 = bxor(z1, h1)
 				z2 = bxor(z2, h2)
 				z3 = bxor(z3, h3)
 			end
-			local out = bit32.rshift(h3, 31)
-			h3 = bit32.lshift(h3, 1) + bit32.rshift(h2, 31)
-			h2 = bit32.lshift(h2, 1) + bit32.rshift(h1, 31)
-			h1 = bit32.lshift(h1, 1) + bit32.rshift(h0, 31)
-			h0 = bxor(bit32.lshift(h0, 1), out * 0x87)
+			local out = rshift(h3, 31)
+			h3 = lshift(h3, 1) + rshift(h2, 31)
+			h2 = lshift(h2, 1) + rshift(h1, 31)
+			h1 = lshift(h1, 1) + rshift(h0, 31)
+			h0 = bxor(lshift(h0, 1), out * 0x87)
 		end
 	end
 	return {
@@ -73,7 +75,7 @@ local function multiply(y: Words, h: Words, _: Words?): Words
 end
 
 local function sigma(w: number, a: number, b: number, shift: number): number
-	return bxor(rrotate(w, a), rrotate(w, b), bit32.rshift(w, shift))
+	return bxor(rrotate(w, a), rrotate(w, b), rshift(w, shift))
 end
 
 local function sum(w: number, a: number, b: number, c: number): number
@@ -186,7 +188,7 @@ end
 local function swapped(words: Words): Words
 	local out = table.create(#words, 0)
 	for i, w in words do
-		out[i] = bit32.byteswap(w)
+		out[i] = byteswap(w)
 	end
 	return out
 end
@@ -211,8 +213,8 @@ local function compress(state: Words, words: Words, round: number): Words
 		local t = lrotate(if early then 0x79CC4519 else 0x7A879D8A, j % 32)
 		local ss1 = lrotate((lrotate(a, 12) + e + t) % TWO_32, 7)
 		local ss2 = bxor(ss1, lrotate(a, 12))
-		local ff = if early then bxor(a, b, c) else bit32.bor(band(a, b), band(a, c), band(b, c))
-		local gg = if early then bxor(e, f, g) else bit32.bor(band(e, f), band(TWO_32 - 1 - e, g))
+		local ff = if early then bxor(a, b, c) else bor(band(a, b), band(a, c), band(b, c))
+		local gg = if early then bxor(e, f, g) else bor(band(e, f), band(TWO_32 - 1 - e, g))
 		local t1 = (ff + d + ss2 + bxor(w[1 + i], w[5 + i])) % TWO_32
 		local t2 = (gg + h + ss1 + w[1 + i]) % TWO_32
 		d, c, b, a = c, lrotate(b, 9), a, t1
@@ -222,7 +224,9 @@ local function compress(state: Words, words: Words, round: number): Words
 	return swapped({ a, b, c, d, e, f, g, h })
 end
 
-local function install(unit: { [string]: any }, r: File)
+local VectorCrypto = {}
+
+function VectorCrypto.install(unit: { [string]: any }, r: File)
 	local file = r.file
 
 	local function read(at: number, words: number): Words
@@ -379,4 +383,4 @@ local function install(unit: { [string]: any }, r: File)
 	end
 end
 
-return { install = install }
+return VectorCrypto

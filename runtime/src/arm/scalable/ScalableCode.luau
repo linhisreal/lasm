@@ -1,6 +1,7 @@
 --!strict
 local FORMS = require("./ScalableForms")
 
+local TWO_32 = 4294967296
 local LANES = { "b", "h", "s", "d", "q" }
 local BITS: { [string]: number } = { b = 8, h = 16, s = 32, d = 64, q = 128 }
 local UPS: { [string]: number } = { T = 0, N = -1, O = -2, P = -3, W = 1, X = 2 }
@@ -35,6 +36,8 @@ type Part = string | Hole | number
 type Row = { base: number, mask: number, sizes: string, parts: { Part } }
 
 local extract = bit32.extract
+local band, bnot, bor, bxor, countlz, lshift =
+	bit32.band, bit32.bnot, bit32.bor, bit32.bxor, bit32.countlz, bit32.lshift
 
 local ScalableCode = {}
 
@@ -44,7 +47,7 @@ end
 
 local function pattern(field: number): string?
 	local n, turn, size = extract(field, 12), extract(field, 6, 6), extract(field, 0, 6)
-	local top = 31 - bit32.countlz(n * 64 + 63 - size)
+	local top = 31 - countlz(n * 64 + 63 - size)
 	if top < 1 then
 		return nil
 	end
@@ -81,7 +84,7 @@ local SPECIAL: { [string]: (code: number) -> string? } = {
 		return if extract(code, 5) == 1 then "1" else "0"
 	end,
 	float5 = function(code)
-		local power = bit32.bxor(extract(code, 9, 3), 4) - 3
+		local power = bxor(extract(code, 9, 3), 4) - 3
 		local x = (16 + extract(code, 5, 4)) / 16 * 2 ^ power
 		return shown(if extract(code, 12) == 1 then -x else x)
 	end,
@@ -103,7 +106,7 @@ local function hole(text: string): (Hole, number)
 	local special = SPECIAL[text]
 	if special then
 		local count = WIDTHS[text] or 1
-		return special, if count == 0 then 0 else bit32.lshift(2 ^ count - 1, 5)
+		return special, if count == 0 then 0 else lshift(2 ^ count - 1, 5)
 	end
 	local plus, sign, rest = string.match(text, "^(%d+)([%+%-])(.*)$")
 	local body, times = string.match(rest or text, "^(.-)%*(%d+)$")
@@ -121,7 +124,7 @@ local function hole(text: string): (Hole, number)
 		local bits = if low then tonumber(if count == "" then 5 else count) :: number else 1
 		table.insert(runs, { tonumber(low or -1) :: number, bits, total })
 		if low then
-			mask = bit32.bor(mask, bit32.lshift(2 ^ bits - 1, tonumber(low) :: number))
+			mask = bor(mask, lshift(2 ^ bits - 1, tonumber(low) :: number))
 		end
 		total += bits
 	end
@@ -157,7 +160,7 @@ local function row(line: string): Row
 			table.insert(parts, string.sub(text, at, open - 1))
 			local close = string.find(text, ">", open, true) :: number
 			local read, mask = hole(string.sub(text, open + 1, close - 1))
-			free = bit32.bor(free, mask)
+			free = bor(free, mask)
 			table.insert(parts, read)
 			at = close + 1
 		else
@@ -173,7 +176,7 @@ local function row(line: string): Row
 	table.insert(parts, string.sub(text, at))
 	return {
 		base = tonumber(code, 16) :: number,
-		mask = bit32.bnot(free),
+		mask = bnot(free),
 		sizes = sizes or "",
 		parts = parts,
 	}
@@ -306,7 +309,7 @@ function operand(text: string): Operand
 		return op
 	end
 	op.value = number(string.match(text, "(%-?[%d%.e%-]+)$"))
-	op.lo = op.value % 4294967296
+	op.lo = op.value % TWO_32
 	op.hi = if op.value < 0 then 0xFFFFFFFF else 0
 	return op
 end
@@ -361,7 +364,7 @@ function ScalableCode.new(): (code: number) -> (string?, { Operand })
 		end
 		local best: string?, most = nil, -1
 		for _, form in group do
-			if bit32.band(code, form.mask) == form.base then
+			if band(code, form.mask) == form.base then
 				local size = tostring(extract(code, 22, 2))
 				if form.sizes == "" or string.find(form.sizes, size, 1, true) then
 					local fixed = 0

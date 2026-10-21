@@ -10,6 +10,7 @@ type Step = ArmState.Step
 type Mover = (number, number) -> ()
 
 local extract = bit32.extract
+local band, bxor, countlz, countrz = bit32.band, bit32.bxor, bit32.countlz, bit32.countrz
 
 -- By bits 13 to 11, bit 23 as 8 and U as 16.
 local SAME: { [number]: string } = {
@@ -290,7 +291,7 @@ function A64Vector.new(cpu: ArmState.Cpu)
 				return nil
 			end
 			local product, whole = extract(code, 15), extract(code, 21)
-			local f = unit.fma(bits, bit32.bxor(product, whole) + 2 * whole)
+			local f = unit.fma(bits, bxor(product, whole) + 2 * whole)
 			local a, b = slot(extract(code, 10, 5)), slot(m)
 			return function()
 				local alo, ahi = read(n, bits)
@@ -385,7 +386,7 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		local n, d = slot(rn), slot(rd)
 		local x = if rn == 31 then ZERO else 2 * rn
 		local g = if rd == 31 then NONE else 2 * rd
-		local log = bit32.countrz(from)
+		local log = countrz(from)
 		local bits = 8 * 2 ^ log
 		local index = from // 2 ^ (log + 1)
 		if log > 3 then
@@ -438,7 +439,7 @@ function A64Vector.new(cpu: ArmState.Cpu)
 			local value = extract(code, 16, 3) * 32 + extract(code, 5, 5)
 			return vector.immediate(u, cmode, value, bytes, true, d, half)
 		end
-		local bits = 2 ^ (31 - bit32.countlz(field))
+		local bits = 2 ^ (31 - countlz(field))
 		local size = if one then bits // 8 else bytes
 		local right, high = 2 * bits - field, bytes == 16
 		if op >= 28 then
@@ -752,13 +753,13 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		local d, n, m =
 			slot(extract(code, 0, 5)), slot(extract(code, 5, 5)), slot(extract(code, 16, 5))
 		local op = extract(code, 12, 5)
-		if bit32.band(code, 0xFFFE0C00) == 0x4E280800 then
+		if band(code, 0xFFFE0C00) == 0x4E280800 then
 			local names = { [4] = "aese", [5] = "aesd", [6] = "aesmc", [7] = "aesimc" }
 			return extension.crypto(names[op], d, n, d)
-		elseif bit32.band(code, 0xFFFE0C00) == 0x5E280800 then
+		elseif band(code, 0xFFFE0C00) == 0x5E280800 then
 			local names = { [0] = "sha1h", [1] = "sha1su1", [2] = "sha256su0" }
 			return extension.crypto(names[op], d, n, d)
-		elseif bit32.band(code, 0xFFE08C00) == 0x5E000000 then
+		elseif band(code, 0xFFE08C00) == 0x5E000000 then
 			local names = {
 				[0] = "sha1c",
 				[1] = "sha1p",

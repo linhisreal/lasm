@@ -156,7 +156,9 @@ local function leaveStreaming(
 	end
 end
 
-local function run(program: Program, options: Types.RunOptions?): Types.RunResult
+local Run = {}
+
+function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 	local opts: Types.RunOptions = options or {}
 	local memorySize = opts.memorySize or DEFAULT_MEMORY
 	local yieldEvery = opts.yieldEvery or DEFAULT_YIELD_EVERY
@@ -366,4 +368,4 @@ local function run(program: Program, options: Types.RunOptions?): Types.RunResul
 	}
 end
 
-return run
+return Run

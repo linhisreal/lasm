@@ -504,7 +504,9 @@ export type Collate = {
 	compare: (index: number, a: { number }, b: { number }, wide: boolean) -> number,
 }
 
-local function new(): Collate
+local Collate = {}
+
+function Collate.new(): Collate
 	-- Each order is unpacked when it is first used.
 	local orders: { [number]: Order } = {}
 	return {
@@ -517,4 +519,4 @@ local function new(): Collate
 	}
 end
 
-return { new = new }
+return Collate

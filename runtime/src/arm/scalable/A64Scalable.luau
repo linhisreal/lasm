@@ -20,6 +20,7 @@ local STREAMING, STORAGE = ScalableTiles.STREAMING, ScalableTiles.STORAGE
 local BOTH = STREAMING + STORAGE
 
 local extract = bit32.extract
+local band = bit32.band
 
 -- SVE instructions streaming mode lacks, with those that take a lane's address from a vector.
 local OUTSIDE: { [string]: boolean } = {}
@@ -80,7 +81,7 @@ local A64Scalable = {}
 
 local function isOneOf(code: number, forms: { { number } }): boolean
 	for _, form in forms do
-		if bit32.band(code, form[1]) == form[2] then
+		if band(code, form[1]) == form[2] then
 			return true
 		end
 	end
@@ -89,26 +90,26 @@ end
 
 local function isFixed(code: number): boolean
 	-- Streaming mode lacks NEON but for the moves above, and `fjcvtzs`.
-	if bit32.band(code, 0x9E000000) == 0x0E000000 then
+	if band(code, 0x9E000000) == 0x0E000000 then
 		return not isOneOf(code, VECTOR_MOVES)
-	elseif bit32.band(code, 0xDE000000) == 0x5E000000 then
+	elseif band(code, 0xDE000000) == 0x5E000000 then
 		return not isOneOf(code, SCALAR_STEPS)
 	end
-	return bit32.band(code, 0xBE000000) == 0x0C000000
-		or bit32.band(code, 0xFF000000) == 0xCE000000
-		or bit32.band(code, 0xFFFFFC00) == 0x1E7E0000
+	return band(code, 0xBE000000) == 0x0C000000
+		or band(code, 0xFF000000) == 0xCE000000
+		or band(code, 0xFFFFFC00) == 0x1E7E0000
 end
 
 local function onlyReads(code: number): boolean
 	local low, op = extract(code, 10, 6), extract(code, 16, 3)
-	if bit32.band(code, 0x5F200000) == 0x1E200000 then
+	if band(code, 0x5F200000) == 0x1E200000 then
 		-- `fccmp`, `fcmp`, then conversions and moves to a general register.
 		return low % 4 == 1 or low == 8 or low == 0 and op ~= 2 and op ~= 3 and op ~= 7
-	elseif bit32.band(code, 0x5F200000) == 0x1E000000 then
+	elseif band(code, 0x5F200000) == 0x1E000000 then
 		return op // 2 % 2 == 0
 	end
 	-- `smov` and `umov`.
-	local kind = bit32.band(code, 0xBFE0FC00)
+	local kind = band(code, 0xBFE0FC00)
 	return kind == 0x0E002C00 or kind == 0x0E003C00
 end
 
@@ -377,7 +378,7 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 	function scalable.system(code: number, pc: number): Step?
 		-- The code after a change of mode is decoded again.
 		local t = extract(code, 0, 5)
-		if bit32.band(code, 0xFFFFF8FF) == 0xD503407F and extract(code, 9, 2) > 0 then
+		if band(code, 0xFFFFF8FF) == 0xD503407F and extract(code, 9, 2) > 0 then
 			local which, on = extract(code, 9, 2), extract(code, 8) == 1
 			return function()
 				enter(which, if on then which else 0)
@@ -386,7 +387,7 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		end
 		local from, to =
 			if t == 31 then ArmState.ZERO else 2 * t, if t == 31 then ArmState.NONE else 2 * t
-		local register = bit32.band(code, 0xFFFFFFE0)
+		local register = band(code, 0xFFFFFFE0)
 		if register == 0xD53B4240 then
 			return function()
 				r[to], r[to + 1] = r[SVCR], 0

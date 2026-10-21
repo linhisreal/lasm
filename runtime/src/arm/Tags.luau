@@ -1,5 +1,5 @@
 --!strict
-
+local TWO_32 = 4294967296
 local GRANULE = 16
 local PLAIN = 0
 
@@ -69,7 +69,7 @@ function Tags.new(
 		high: number,
 		bytes: number
 	): (number, number, number?)
-		local addr = (base + offset) % 4294967296
+		local addr = (base + offset) % TWO_32
 		local tag = GRANULE + bit32.extract(high, 24, 4)
 		if not checks or bytes == 0 or addr + bytes > size then
 			return addr, tag, nil

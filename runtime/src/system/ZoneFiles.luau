@@ -1,5 +1,8 @@
 --!strict
 local Packed = require("./Packed")
+
+local TWO_32 = 4294967296
+
 local reader, signed = Packed.reader, Packed.signed
 
 local function unpacked(text: string, steps: { number }): string
@@ -15,7 +18,7 @@ local function unpacked(text: string, steps: { number }): string
 	local time, times, used = 0, table.create(changes, ""), table.create(changes, "")
 	for i = 1, changes do
 		time += steps[take() + 1]
-		times[i] = string.pack(">i4I4", time // 4294967296, time % 4294967296)
+		times[i] = string.pack(">i4I4", time // TWO_32, time % TWO_32)
 		used[i] = string.char(take())
 	end
 	local names = string.gsub(letters :: string, " ", "\0") .. "\0"
@@ -34,7 +37,9 @@ local function unpacked(text: string, steps: { number }): string
 	})
 end
 
-local function files(): { [string]: () -> string }
+local ZoneFiles = {}
+
+function ZoneFiles.files(): { [string]: () -> string }
 	local Zones = require("./data/Zones")
 	local steps: { number } = {}
 	local all = {}
@@ -54,4 +59,4 @@ local function files(): { [string]: () -> string }
 	return all
 end
 
-return { files = files }
+return ZoneFiles

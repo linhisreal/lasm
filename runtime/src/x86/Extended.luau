@@ -1,18 +1,22 @@
 --!strict
-local ExtendedMath = require("./ExtendedMath")
+local ExtendedFunctions = require("./ExtendedFunctions")
 local Int64 = require("../math/Int64")
+local Numbers = require("./ExtendedNumbers")
 
 local TWO_32 = 4294967296
-local TOP = 0x80000000
-local BIAS = 16383
+local TOP, BIAS = Numbers.TOP, Numbers.BIAS
+local ZERO, NORMAL, DENORMAL = Numbers.ZERO, Numbers.NORMAL, Numbers.DENORMAL
+local INFINITE, NAN, INVALID = Numbers.INFINITE, Numbers.NAN, Numbers.INVALID
+local divide, from32, from64, fromInt =
+	Numbers.divide, Numbers.from32, Numbers.from64, Numbers.fromInt
+local jam, kind, left, less = Numbers.jam, Numbers.kind, Numbers.left, Numbers.less
+local normal, times = Numbers.normal, Numbers.times
 
 local IE, DE, ZE, OE, UE, PE, SF = 1, 2, 4, 8, 16, 32, 64
 local C0, C1, C2, C3 = 0x100, 0x200, 0x400, 0x4000
 local CODES = { "IE", "DE", "ZE", "OE", "UE", "PE" }
 
-local ADD, MUL, SUB = 0, 1, 2
-
-local ZERO, NORMAL, DENORMAL, INFINITE, NAN, INVALID = 0, 1, 2, 3, 4, 5
+local ADD, MUL, SUB, DIV = 0, 1, 2, 3
 
 -- 1, log2 10, log2 e, pi, log10 2, ln 2 and 0: exponent and three words, the last for rounding.
 local CONSTANTS = {
@@ -25,72 +29,9 @@ local CONSTANTS = {
 	{ 0, 0, 0, 0 },
 }
 
-local function kind(e: number, h: number, l: number): number
-	if e == 0 then
-		return if h == 0 and l == 0 then ZERO else DENORMAL
-	elseif h < TOP then
-		return INVALID
-	elseif e == 0x7FFF then
-		return if h == TOP and l == 0 then INFINITE else NAN
-	end
-	return NORMAL
-end
+local Extended = {}
 
-local function jam(h: number, l: number, x: number, n: number): (number, number, number)
-	-- The lowest bit keeps whether any 1 fell off.
-	if n >= 96 then
-		return 0, 0, if h ~= 0 or l ~= 0 or x ~= 0 then 1 else 0
-	end
-	local lost = false
-	while n >= 32 do
-		lost = lost or x ~= 0
-		h, l, x = 0, h, l
-		n -= 32
-	end
-	if n > 0 then
-		local unit = 2 ^ n
-		local up = TWO_32 / unit
-		lost = lost or x % unit ~= 0
-		x = (l % unit) * up + x // unit
-		l = (h % unit) * up + l // unit
-		h //= unit
-	end
-	if lost and x % 2 == 0 then
-		x += 1
-	end
-	return h, l, x
-end
-
-local function left(h: number, l: number, x: number, n: number): (number, number, number)
-	while n >= 32 do
-		h, l, x = l, x, 0
-		n -= 32
-	end
-	if n > 0 then
-		local unit = 2 ^ n
-		local down = TWO_32 / unit
-		h = (h * unit) % TWO_32 + l // down
-		l = (l * unit) % TWO_32 + x // down
-		x = (x * unit) % TWO_32
-	end
-	return h, l, x
-end
-
-local function normal(e: number, h: number, l: number): (number, number, number)
-	-- A denormal's exponent counts as 1.
-	if e == 0 then
-		e = 1
-	end
-	local n = if h ~= 0 then bit32.countlz(h) else 32 + bit32.countlz(l)
-	h, l = left(h, l, 0, n)
-	return e - n, h, l
-end
-
-local function less(ah: number, al: number, bh: number, bl: number): boolean
-	return ah < bh or (ah == bh and al < bl)
-end
-
-local function new()
+function Extended.new()
 	local S, E, H, L = {}, {}, {}, {}
 	local empty = {}
 	for i = 0, 7 do
@@ -338,55 +279,35 @@ local function new()
 		return pack(sa, ea - n, h, l, x)
 	end
 
-	local function times(
+	local function added(
+		a: number,
+		b: number,
+		sa: number,
 		ea: number,
 		ha: number,
 		la: number,
+		sb: number,
 		eb: number,
 		hb: number,
 		lb: number
 	): (number, number, number, number)
-		local w0, w1, w2, w3 = Int64.mulu(la, ha, lb, hb)
-		local e = ea + eb - BIAS + 1
-		if w3 < TOP then
-			w3, w2, w1 = left(w3, w2, w1, 1)
-			w1 += w0 // TOP
-			w0 = w0 * 2 % TWO_32
-			e -= 1
+		if a == INFINITE then
+			return sa, ea, ha, la
+		elseif b == INFINITE then
+			return sb, eb, hb, lb
+		elseif a == ZERO and b == ZERO then
+			local down = bit32.extract(cw, 10, 2) == 1
+			return if sa == sb then sa elseif down then 1 else 0, 0, 0, 0
+		elseif a == ZERO then
+			eb, hb, lb = normal(eb, hb, lb)
+			return pack(sb, eb, hb, lb, 0)
 		end
-		if w0 ~= 0 and w1 % 2 == 0 then
-			w1 += 1
+		ea, ha, la = normal(ea, ha, la)
+		if b == ZERO then
+			return pack(sa, ea, ha, la, 0)
 		end
-		return e, w3, w2, w1
-	end
-
-	local function over(
-		ea: number,
-		ha: number,
-		la: number,
-		eb: number,
-		hb: number,
-		lb: number
-	): (number, number, number, number)
-		local e = ea - eb + BIAS
-		local n1, n2, n3 = 0, la, ha
-		if less(ha, la, hb, lb) then
-			e -= 1
-		else
-			n3, n2, n1 = jam(ha, la, 0, 1)
-		end
-		local l, h, rl, rh = Int64.divu(0, n1, n2, n3, lb, hb, 64)
-		local x = 0
-		if rl ~= 0 or rh ~= 0 then
-			local dl = rl * 2
-			local dh = rh * 2 + dl // TWO_32
-			dl %= TWO_32
-			x = if dh == hb and dl == lb
-				then TOP
-				elseif less(dh, dl, hb, lb) then 0x40000000
-				else 0xC0000000
-		end
-		return e, h, l, x
+		eb, hb, lb = normal(eb, hb, lb)
+		return plus(sa, ea, ha, la, sb, eb, hb, lb)
 	end
 
 	local function arithmetic(
@@ -412,103 +333,37 @@ local function new()
 			op = ADD
 		end
 		local s = if sa == sb then 0 else 1
-		-- Only a division by zero comes before the denormal operand.
-		local denormal = forced or a == DENORMAL or b == DENORMAL
+		local impossible
 		if op == ADD then
-			if a == INFINITE and b == INFINITE and sa ~= sb then
-				return invalid()
-			end
+			impossible = a == INFINITE and b == INFINITE and sa ~= sb
 		elseif op == MUL then
-			if (a == INFINITE and b == ZERO) or (a == ZERO and b == INFINITE) then
-				return invalid()
-			end
-		elseif a == b and (a == ZERO or a == INFINITE) then
+			impossible = (a == INFINITE and b == ZERO) or (a == ZERO and b == INFINITE)
+		else
+			impossible = a == b and (a == ZERO or a == INFINITE)
+		end
+		if impossible then
 			return invalid()
-		elseif b == ZERO and a ~= INFINITE then
-			condition(C1, 0)
-			raise(ZE)
-			return s, 0x7FFF, TOP, 0
 		end
 		condition(C1, 0)
-		if denormal then
+		-- Only a division by zero comes before the denormal operand.
+		if op == DIV and b == ZERO and a ~= INFINITE then
+			raise(ZE)
+			return s, 0x7FFF, TOP, 0
+		elseif forced or a == DENORMAL or b == DENORMAL then
 			raise(DE)
 		end
 		if op == ADD then
-			if a == INFINITE then
-				return sa, ea, ha, la
-			elseif b == INFINITE then
-				return sb, eb, hb, lb
-			elseif a == ZERO and b == ZERO then
-				local down = bit32.extract(cw, 10, 2) == 1
-				return if sa == sb then sa elseif down then 1 else 0, 0, 0, 0
-			end
-			if a == ZERO then
-				eb, hb, lb = normal(eb, hb, lb)
-				return pack(sb, eb, hb, lb, 0)
-			end
-			ea, ha, la = normal(ea, ha, la)
-			if b == ZERO then
-				return pack(sa, ea, ha, la, 0)
-			end
-			eb, hb, lb = normal(eb, hb, lb)
-			return plus(sa, ea, ha, la, sb, eb, hb, lb)
-		end
-		if a == INFINITE or (op == MUL and b == INFINITE) then
+			return added(a, b, sa, ea, ha, la, sb, eb, hb, lb)
+		elseif a == INFINITE or (op == MUL and b == INFINITE) then
 			return s, 0x7FFF, TOP, 0
 		elseif a == ZERO or b == ZERO or b == INFINITE then
 			return s, 0, 0, 0
 		end
 		ea, ha, la = normal(ea, ha, la)
 		eb, hb, lb = normal(eb, hb, lb)
-		local e, h, l, x
-		if op == MUL then
-			e, h, l, x = times(ea, ha, la, eb, hb, lb)
-		else
-			e, h, l, x = over(ea, ha, la, eb, hb, lb)
-		end
+		local combine = if op == MUL then times else divide
+		local e, h, l, x = combine(ea, ha, la, eb, hb, lb)
 		return pack(s, e, h, l, x)
-	end
-
-	local function widen(
-		s: number,
-		e: number,
-		h: number,
-		l: number,
-		max: number,
-		bias: number
-	): (number, number, number, number, number)
-		if e == max then
-			return s, 0x7FFF, h + TOP, l, if h == 0 and l == 0 then INFINITE else NAN
-		elseif e == 0 then
-			if h == 0 and l == 0 then
-				return s, 0, 0, 0, ZERO
-			end
-			e, h, l = normal(0, h, l)
-			return s, e + BIAS - bias, h, l, DENORMAL
-		end
-		return s, e + BIAS - bias, h + TOP, l, NORMAL
-	end
-
-	local function from32(w: number): (number, number, number, number, number)
-		return widen(w // TOP, w // 0x800000 % 256, w % 0x800000 * 256, 0, 255, 127)
-	end
-
-	local function from64(lo: number, hi: number): (number, number, number, number, number)
-		local h = hi % 0x100000 * 2048 + lo // 0x200000
-		return widen(hi // TOP, hi // 0x100000 % 2048, h, lo % 0x200000 * 2048, 2047, 1023)
-	end
-
-	local function fromInt(lo: number, hi: number): (number, number, number, number)
-		local s = hi // TOP
-		if s == 1 then
-			lo = (TWO_32 - lo) % TWO_32
-			hi = (TWO_32 - hi - (if lo == 0 then 0 else 1)) % TWO_32
-		end
-		if lo == 0 and hi == 0 then
-			return 0, 0, 0, 0
-		end
-		local e, h, l = normal(BIAS + 63, hi, lo)
-		return s, e, h, l
 	end
 
 	local function load(s: number, e: number, h: number, l: number, class: number)
@@ -918,554 +773,28 @@ local function new()
 		write(0, if empty[top] then s else 0, e, h, l)
 	end
 
-	local function operand(i: number): (number?, number, number, number, number)
-		-- Nil once a special value has been dealt with.
-		local s, e, h, l = read(i)
-		if empty[(top + i) % 8] then
-			write(0, indefinite())
-			return nil, 0, 0, 0, 0
-		end
-		local class = kind(e, h, l)
-		if class == INVALID then
-			write(0, invalid())
-			return nil, 0, 0, 0, 0
-		elseif class == NAN then
-			write(0, pick(s, e, h, l, 0, 0, 0, 0))
-			return nil, 0, 0, 0, 0
-		end
-		condition(C1, 0)
-		return class, s, e, h, l
-	end
-
-	function self.sqrt()
-		local class, s, e, h, l = operand(0)
-		if not class or class == ZERO then
-			return
-		elseif s == 1 then
-			write(0, invalid())
-			return
-		elseif class == INFINITE then
-			return
-		elseif class == DENORMAL then
-			raise(DE)
-		end
-		e, h, l = normal(e, h, l)
-		local power = e - BIAS
-		if power % 2 == 0 then
-			h, l, class = jam(h, l, 0, 1)
-		else
-			class = 0
-			power -= 1
-		end
-		-- Two bits of the radicand come down for each bit of the root.
-		local words = { h, l, class :: number, 0 }
-		local rh, rl, qh, ql = 0, 0, 0, 0
-		for i = 0, 63 do
-			local pair = bit32.extract(words[i // 16 + 1], 30 - i % 16 * 2, 2)
-			rl = rl * 4 + pair
-			rh = rh * 4 + rl // TWO_32
-			rl %= TWO_32
-			local tl = ql * 4 + 1
-			local th = qh * 4 + tl // TWO_32
-			tl %= TWO_32
-			ql *= 2
-			qh = qh * 2 + ql // TWO_32
-			ql %= TWO_32
-			if not less(rh, rl, th, tl) then
-				rl -= tl
-				rh -= th
-				if rl < 0 then
-					rl += TWO_32
-					rh -= 1
-				end
-				ql += 1
-			end
-		end
-		local x = if rh == 0 and rl == 0
-			then 0
-			elseif less(qh, ql, rh, rl) then 0xC0000000
-			else 0x40000000
-		write(0, pack(0, power / 2 + BIAS, qh, ql, x))
-	end
-
-	function self.integral()
-		local class, s, e, h, l = operand(0)
-		if not class or class == ZERO or class == INFINITE then
-			return
-		elseif class == DENORMAL then
-			raise(DE)
-		end
-		if e >= BIAS + 63 then
-			return
-		end
-		local _, high, low, inexact, wentUp = whole(false)
-		rounded(inexact, wentUp)
-		if high == 0 and low == 0 then
-			write(0, s, 0, 0, 0)
-			return
-		end
-		e, h, l = normal(BIAS + 63, high :: number, low)
-		write(0, s, e, h, l)
-	end
-
-	local function settle(s: number, a: number, b: number, e: number, partial: boolean?)
-		local _, n = math.frexp(a)
-		local unit = 2 ^ (32 - n)
-		a *= unit
-		b *= unit * TWO_32
-		local h = a // 1
-		local below = b // 1
-		local l = (a - h) * TWO_32 + below
-		local x = (b - below) * TWO_32 // 1
-		h += l // TWO_32
-		l %= TWO_32
-		if h < TOP then
-			h, l, x = left(h, l, x, 1)
-			n -= 1
-		elseif h >= TWO_32 then
-			h, l, x = TOP, 0, 0
-			n += 1
-		end
-		if x % 2 == 0 then
-			x += 1
-		end
-		return pack(s, e + n - 1 + BIAS, h, l, x, not partial)
-	end
-
-	local function angle(): (number?, number, number, number, number)
-		-- Too large an operand is left alone, which C2 says.
-		condition(C2, 0)
-		local class, s, e, h, l = operand(0)
-		if class == INFINITE then
-			write(0, invalid())
-			return nil, 0, 0, 0, 0
-		elseif class == NORMAL and e >= BIAS + 63 then
-			condition(C2, C2)
-			return nil, 0, 0, 0, 0
-		elseif class == DENORMAL then
-			raise(DE)
-		end
-		if class and class ~= ZERO then
-			e, h, l = normal(e, h, l)
-		end
-		return class, s, e - BIAS, h, l
-	end
-
-	local function sign(s: number, flip: boolean): number
-		return if flip then 1 - s else s
-	end
-
-	function self.sin()
-		local class, s, e, h, l = angle()
-		if class and class ~= ZERO then
-			local flip, a, b, scale = ExtendedMath.sincos(h, l, e)
-			write(0, settle(sign(s, flip), a, b, scale))
-		end
-	end
-
-	function self.cos()
-		local class, _, e, h, l = angle()
-		if class == ZERO then
-			write(0, 0, BIAS, TOP, 0)
-		elseif class then
-			local _, _, _, _, flip, a, b, scale = ExtendedMath.sincos(h, l, e)
-			write(0, settle(sign(0, flip), a, b, scale))
-		end
-	end
-
-	local function again(one: boolean)
-		-- What a second result pushes when the first is a NaN, or 1 for the tangent.
-		if bit32.band(sw, C2) == 0 then
-			if one and kind(E[top], H[top], L[top]) ~= NAN then
-				push(0, BIAS, TOP, 0)
-			else
-				push(S[top], E[top], H[top], L[top])
-			end
-		end
-	end
-
-	function self.sincos()
-		local class, s, e, h, l = angle()
-		if not class then
-			again(false)
-		elseif class == ZERO then
-			push(0, BIAS, TOP, 0)
-		else
-			local sf, sa, sb, se, cf, ca, cb, ce = ExtendedMath.sincos(h, l, e)
-			write(0, settle(sign(s, sf), sa, sb, se))
-			push(settle(sign(0, cf), ca, cb, ce))
-		end
-	end
-
-	function self.tan()
-		local class, s, e, h, l = angle()
-		if class and class ~= ZERO then
-			local flip, a, b, scale = ExtendedMath.tan(h, l, e)
-			write(0, settle(sign(s, flip), a, b, scale))
-		end
-		again(true)
-	end
-
-	local function two(): (
-		number?,
-		number,
-		number,
-		number,
-		number,
-		number,
-		number,
-		number,
-		number,
-		number
-	)
-		-- Gives classes, then st(1) and st(0), or nil after a NaN.
-		local sy, ey, hy, ly = read(1)
-		local sx, ex, hx, lx = read(0)
-		local missing = empty[top] or empty[(top + 1) % 8]
-		local y, x = kind(ey, hy, ly), kind(ex, hx, lx)
-		if missing or y >= NAN or x >= NAN then
-			self.pop()
-			if missing then
-				write(0, indefinite())
-			elseif y == INVALID or x == INVALID then
-				write(0, invalid())
-			else
-				write(0, pick(sx, ex, hx, lx, sy, ey, hy, ly))
-			end
-			return nil, 0, 0, 0, 0, 0, 0, 0, 0, 0
-		end
-		condition(C1, 0)
-		return y, x, sy, ey, hy, ly, sx, ex, hx, lx
-	end
-
-	local function finish(s: number, e: number, h: number, l: number)
-		self.pop()
-		write(0, s, e, h, l)
-	end
-
-	function self.atan()
-		local y, x, sy, ey, hy, ly, sx, ex, hx, lx = two()
-		if not y then
-			return
-		end
-		if y == DENORMAL or x == DENORMAL then
-			raise(DE)
-		end
-		if y == ZERO or (x == INFINITE and y ~= INFINITE) then
-			if sx == 0 then
-				finish(sy, 0, 0, 0)
-			else
-				finish(settle(sy, ExtendedMath.quarters(4)))
-			end
-		elseif y == INFINITE or x == ZERO then
-			local n = if x ~= INFINITE then 2 elseif sx == 0 then 1 else 3
-			finish(settle(sy, ExtendedMath.quarters(n)))
-		else
-			ey, hy, ly = normal(ey, hy, ly)
-			ex, hx, lx = normal(ex, hx, lx)
-			-- A quotient of equal mantissas is exact, and so is its tiny angle.
-			local a, b, e = ExtendedMath.atan(hy, ly, ey, hx, lx, ex, sx == 1)
-			finish(settle(sy, a, b, e))
-		end
-	end
-
-	function self.log2()
-		local y, x, sy, ey, hy, ly, sx, ex, hx, lx = two()
-		if not y then
-			return
-		end
-		if sx == 1 and x ~= ZERO then
-			finish(invalid())
-			return
-		elseif x == ZERO then
-			if y == ZERO then
-				finish(invalid())
-			elseif y == INFINITE then
-				finish(1 - sy, 0x7FFF, TOP, 0)
-			else
-				raise(ZE)
-				finish(1 - sy, 0x7FFF, TOP, 0)
-			end
-			return
-		end
-		local one = x == NORMAL and ex == BIAS and hx == TOP and lx == 0
-		if (one and y == INFINITE) or (x == INFINITE and y == ZERO) then
-			finish(invalid())
-			return
-		end
-		if y == DENORMAL or x == DENORMAL then
-			raise(DE)
-		end
-		local below = ex < BIAS
-		if y == INFINITE or x == INFINITE then
-			finish(if below then 1 - sy else sy, 0x7FFF, TOP, 0)
-			return
-		elseif y == ZERO or one then
-			finish(if below then 1 - sy else sy, 0, 0, 0)
-			return
-		end
-		ex, hx, lx = normal(ex, hx, lx)
-		ey, hy, ly = normal(ey, hy, ly)
-		if hx == TOP and lx == 0 then
-			-- A power of two has an exact logarithm.
-			local s, e, h, l = fromInt((ex - BIAS) % TWO_32, if below then 0xFFFFFFFF else 0)
-			local re, rh, rl, rx = times(e, h, l, ey, hy, ly)
-			-- The processor reports it as inexact all the same.
-			finish(pack(if s == sy then 0 else 1, re, rh, rl, bit32.bor(rx, 1), true))
-			return
-		end
-		local a, b = ExtendedMath.log2(hx, lx, ex - BIAS, hy, ly)
-		if a < 0 then
-			a, b, sy = -a, -b, 1 - sy
-		end
-		finish(settle(sy, a, b, ey - BIAS))
-	end
-
-	function self.log2p1()
-		local y, x, sy, ey, hy, ly, sx, ex, hx, lx = two()
-		if not y then
-			return
-		end
-		if (x == ZERO and y == INFINITE) or (x == INFINITE and (y == ZERO or sx == 1)) then
-			finish(invalid())
-			return
-		end
-		if y == DENORMAL or x == DENORMAL then
-			raise(DE)
-		end
-		local s = if sx == sy then 0 else 1
-		if y == INFINITE or x == INFINITE then
-			finish(s, 0x7FFF, TOP, 0)
-			return
-		elseif y == ZERO or x == ZERO then
-			finish(s, 0, 0, 0)
-			return
-		end
-		ex, hx, lx = normal(ex, hx, lx)
-		ey, hy, ly = normal(ey, hy, ly)
-		if ex >= BIAS then
-			-- Past the range the processor promises anything for.
-			if sx == 1 then
-				raise(PE)
-				finish(sx, ex, hx, lx)
-				return
-			end
-			local re, rh, rl = hx, hx, lx
-			local moved = ex - BIAS
-			local oh, ol, ox = jam(TOP, 0, 0, moved)
-			rl += ol
-			rh += oh + rl // TWO_32
-			rl %= TWO_32
-			re = moved
-			if rh >= TWO_32 then
-				rh, rl, ox = jam(rh, rl, ox, 1)
-				re += 1
-			end
-			local a, b = ExtendedMath.log2(rh, rl, re, hy, ly)
-			finish(settle(s, a, b, ey - BIAS))
-			return
-		end
-		local a, b = ExtendedMath.log2p1(sx == 1, hx, lx, ex - BIAS, hy, ly)
-		finish(settle(s, a, b, ey - BIAS + ex - BIAS))
-	end
-
-	function self.exp2m1()
-		local class, s, e, h, l = operand(0)
-		if not class or class == ZERO then
-			return
-		elseif class == INFINITE then
-			if s == 1 then
-				write(0, 1, BIAS, TOP, 0)
-			end
-			return
-		elseif class == DENORMAL then
-			raise(DE)
-		end
-		e, h, l = normal(e, h, l)
-		if e == BIAS and h == TOP and l == 0 then
-			raise(PE)
-			write(0, s, BIAS - s, TOP, 0)
-			return
-		elseif e >= BIAS then
-			-- Out of range, which leaves the operand as it was.
-			raise(PE)
-			return
-		end
-		local a, b = ExtendedMath.exp2m1(s == 1, h, l, e - BIAS)
-		write(0, settle(s, a, b, e - BIAS))
-	end
-
-	function self.scale()
-		local sa, ea, ha, la = read(0)
-		local sb, eb, hb, lb = read(1)
-		if empty[top] or empty[(top + 1) % 8] then
-			write(0, indefinite())
-			return
-		end
-		local a, b = kind(ea, ha, la), kind(eb, hb, lb)
-		if a == INVALID or b == INVALID then
-			write(0, invalid())
-			return
-		elseif a == NAN or b == NAN then
-			write(0, pick(sa, ea, ha, la, sb, eb, hb, lb))
-			return
-		end
-		condition(C1, 0)
-		if b == INFINITE then
-			if (a == INFINITE and sb == 1) or (a == ZERO and sb == 0) then
-				write(0, invalid())
-			else
-				if a == DENORMAL then
-					raise(DE)
-				end
-				write(0, sa, if sb == 0 then 0x7FFF else 0, if sb == 0 then TOP else 0, 0)
-			end
-			return
-		end
-		if a == DENORMAL or b == DENORMAL then
-			raise(DE)
-		end
-		if a == ZERO or a == INFINITE then
-			return
-		end
-		local by = 0
-		if b == NORMAL and eb >= BIAS then
-			by = if eb >= BIAS + 17 then 0x20000 else hb // 2 ^ (31 - (eb - BIAS))
-		end
-		ea, ha, la = normal(ea, ha, la)
-		write(0, pack(sa, ea + (if sb == 1 then -by else by), ha, la, 0, true))
-	end
-
-	function self.extract()
-		local class, s, e, h, l = operand(0)
-		if not class then
-			push(S[top], E[top], H[top], L[top])
-			return
-		elseif class == INFINITE then
-			write(0, 0, 0x7FFF, TOP, 0)
-			push(s, 0x7FFF, TOP, 0)
-			return
-		elseif class == ZERO then
-			raise(ZE)
-			write(0, 1, 0x7FFF, TOP, 0)
-			push(s, 0, 0, 0)
-			return
-		elseif class == DENORMAL then
-			raise(DE)
-		end
-		e, h, l = normal(e, h, l)
-		local power = e - BIAS
-		write(0, fromInt(power % TWO_32, if power < 0 then 0xFFFFFFFF else 0))
-		push(s, BIAS, h, l)
-	end
-
-	local function remainder(nearest: boolean)
-		-- At most 63 bits of quotient in one go.
-		local sa, ea, ha, la = read(0)
-		local sb, eb, hb, lb = read(1)
-		if empty[top] or empty[(top + 1) % 8] then
-			write(0, indefinite())
-			return
-		end
-		local a, b = kind(ea, ha, la), kind(eb, hb, lb)
-		condition(C0 + C1 + C2 + C3, 0)
-		local lost = a == INVALID or b == INVALID
-		if lost or (a ~= NAN and b ~= NAN and (a == INFINITE or b == ZERO)) then
-			write(0, invalid())
-			return
-		elseif a == NAN or b == NAN then
-			write(0, pick(sa, ea, ha, la, sb, eb, hb, lb))
-			return
-		end
-		if a == DENORMAL or b == DENORMAL then
-			raise(DE)
-		end
-		if a == ZERO or b == INFINITE then
-			write(0, sa, if a == DENORMAL and ha >= TOP then 1 else ea, ha, la)
-			return
-		end
-		ea, ha, la = normal(ea, ha, la)
-		eb, hb, lb = normal(eb, hb, lb)
-		local gap = ea - eb
-		local steps = gap
-		if gap >= 64 then
-			steps = gap % 32 + 32
-			condition(C2, C2)
-		end
-		local q = 0
-		-- A borrow bit beyond the two words: the remainder doubled may pass 2^64.
-		if gap >= 0 then
-			for i = 0, steps do
-				if i > 0 then
-					la *= 2
-					ha = ha * 2 + la // TWO_32
-					la %= TWO_32
-				end
-				q = q * 2 % 8
-				if not less(ha, la, hb, lb) then
-					la -= lb
-					ha -= hb
-					if la < 0 then
-						la += TWO_32
-						ha -= 1
-					end
-					q += 1
-				end
-			end
-			ea -= steps
-		end
-		if gap < 64 then
-			if nearest and gap >= -1 then
-				-- Twice the remainder against the divisor.
-				local tl = la * 2
-				local th = ha * 2 + tl // TWO_32
-				tl %= TWO_32
-				if gap == -1 then
-					th, tl = ha, la
-				end
-				if less(hb, lb, th, tl) or (th == hb and tl == lb and q % 2 == 1) then
-					if gap == -1 then
-						tl, th = lb * 2, hb * 2 + lb * 2 // TWO_32
-						tl %= TWO_32
-						la = tl - la
-						ha = th - ha
-					else
-						la = lb - la
-						ha = hb - ha
-					end
-					if la < 0 then
-						la += TWO_32
-						ha -= 1
-					end
-					sa = 1 - sa
-					q = (q + 1) % 8
-				end
-			end
-			condition(
-				C0 + C1 + C3,
-				(if q >= 4 then C0 else 0)
-					+ (if q // 2 % 2 == 1 then C3 else 0)
-					+ (if q % 2 == 1 then C1 else 0)
-			)
-		end
-		if ha == 0 and la == 0 then
-			write(0, sa, 0, 0, 0)
-			return
-		end
-		local kept = bit32.band(sw, C1)
-		local n = if ha ~= 0 then bit32.countlz(ha) else 32 + bit32.countlz(la)
-		ha, la = left(ha, la, 0, n)
-		write(0, pack(sa, ea - n, ha, la, 0, true))
-		condition(C1, kept)
-	end
-
-	function self.prem()
-		remainder(false)
-	end
-
-	function self.prem1()
-		remainder(true)
-	end
+	ExtendedFunctions.install(self, {
+		raise = raise,
+		condition = condition,
+		has = function(mask)
+			return bit32.btest(sw, mask)
+		end,
+		empty = function(i)
+			return empty[(top + i) % 8]
+		end,
+		peek = function()
+			return S[top], E[top], H[top], L[top]
+		end,
+		read = read,
+		write = write,
+		push = push,
+		pack = pack,
+		invalid = invalid,
+		indefinite = indefinite,
+		pick = pick,
+		whole = whole,
+		rounded = rounded,
+	})
 
 	function self.control(): number
 		return cw
@@ -1571,4 +900,4 @@ local function new()
 	return self
 end
 
-return { new = new }
+return Extended

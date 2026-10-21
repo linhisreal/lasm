@@ -310,7 +310,7 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
             pc &= !1;
         }
         if !blocks.contains_key(&pc) {
-            // A copy runs as the original, as `original` in Run.luau has it.
+            // A copy runs as the original, as `original` in Loop.luau has it.
             let copy = program.copies.iter().find(|(entry, all)| {
                 let to = pc.wrapping_sub(entry - all.start) as usize;
                 let same = mem.get(to..to.saturating_add(all.len()));

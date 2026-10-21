@@ -1,12 +1,7 @@
 --!strict
-local Locales = require("./Locales")
-local ZoneFiles = require("./ZoneFiles")
+local Errno = require("./Errno")
+local FileTree = require("./FileTree")
 
-local ENOENT, EBADF, EACCES, EEXIST, ENOTDIR, EISDIR = -2, -9, -13, -17, -20, -21
-local EINVAL, EMFILE, EFBIG, ESPIPE, ENOTEMPTY, EBUSY = -22, -24, -27, -29, -39, -16
-local EPERM, EMLINK, ELOOP = -1, -31, -40
--- How many symbolic links a path may go through.
-local MOST_LINKS = 40
 local WRITES, BOTH = 1, 2
 local CREATE, EXCLUSIVE, TRUNCATE, APPEND = 0x40, 0x80, 0x200, 0x400
 -- AT_FDCWD.
@@ -16,21 +11,7 @@ local FOLDER, REGULAR, TERMINAL, LINK = 0x4000, 0x8000, 0x2000, 0xA000
 local MOST_OPEN = 1024
 local LARGEST = 0x4000000
 
-type Node = {
-	-- What a folder holds; nil for a file.
-	entries: { [string]: Node }?,
-	parent: Node?,
-	target: string?,
-	-- Gives a time zone's bytes until the file is first used.
-	fill: (() -> string)?,
-	system: boolean?,
-	data: buffer,
-	size: number,
-	mode: number,
-	id: number,
-	changed: number,
-	links: number,
-}
+type Node = FileTree.Node
 type Open = { node: Node, at: number, reads: boolean, writes: boolean, appends: boolean }
 
 export type Options = {
@@ -80,168 +61,70 @@ export type Files = {
 
 local Files = {}
 
-function Files.new(options: Options): Files
-	local count = 1
-	local mask = 0x12
-	local function make(parent: Node?, mode: number, entries: { [string]: Node }?): Node
-		count += 1
-		return {
-			entries = entries,
-			parent = parent,
-			data = buffer.create(0),
-			size = 0,
-			mode = mode,
-			id = count,
-			changed = if options.now then options.now() else 0,
-			links = 1,
-		}
-	end
-	local function touch(node: Node)
-		node.changed = if options.now then options.now() else 0
-	end
-
-	local root = make(nil, 0x1ED, {})
-	local current = root
-	for path, text in options.files or {} do
-		local at = root
-		local names = string.split(path, "/")
-		for i, name in names do
-			local entries = at.entries
-			if name == "" or name == "." or not entries then
-				continue
+local function statusOf(node: Node): Status
+	local links, kind = node.links, REGULAR
+	if node.target then
+		kind = LINK
+	elseif node.entries then
+		kind = FOLDER
+		if links > 0 then
+			links = 2
+			for _, entry in node.entries do
+				links += if entry.entries then 1 else 0
 			end
-			local last = i == #names
-			local node = entries[name]
-				or make(at, if last then 0x1A4 else 0x1ED, if last then nil else {})
-			entries[name] = node
-			at = node
 		end
-		at.data, at.size = buffer.fromstring(text), #text
 	end
-	local top = root.entries :: { [string]: Node }
-	top.tmp = top.tmp or make(root, 0x3FF, {})
+	return {
+		mode = kind + node.mode,
+		size = if node.entries then 4096 else node.size,
+		id = node.id,
+		links = links,
+		changed = node.changed,
+	}
+end
+
+function Files.new(options: Options): Files
+	local tree = FileTree.new(options.files or {}, options.now or function()
+		return 0
+	end)
+	local root, make, touch, may = tree.root, tree.make, tree.touch, FileTree.may
+	local current = root
+	local mask = 0x12
 
 	-- Standard input and output stand in the table for no node.
 	local opened: { [number]: Open | "in" | "out" } = { [0] = "in", [1] = "out", [2] = "out" }
 	local typed, taken, ended = "", 0, false
 	local self = {} :: Files
 
-	local function add(place: { string }, files: { [string]: () -> string })
-		-- A file the host gave stays as it is.
-		local function within(folder: Node, name: string, fill: (() -> string)?): Node
-			local entries = folder.entries or {}
-			local node = entries[name]
-			if not node then
-				node = make(folder, if fill then 0x124 else 0x16D, if fill then nil else {})
-				node.system, node.fill = true, fill
-				entries[name] = node
-			end
-			return node
-		end
-		local folder = root
-		for _, name in place do
-			folder = within(folder, name)
-		end
-		for path, fill in files do
-			local at = folder
-			local names = string.split(path, "/")
-			for i, name in names do
-				at = within(at, name, if i == #names then fill else nil)
-			end
-		end
-	end
-
-	local zones, locales = false, false
-
-	local function may(node: Node, wanted: number): boolean
-		return bit32.band(bit32.rshift(node.mode, 6), wanted) == wanted
-	end
-
 	local function find(
 		path: string,
 		from: number?,
 		still: (boolean | "never")?
 	): (number, Node, string, Node?)
-		-- With `still` a link at the end is followed only before a slash, and with "never" not even then.
-		local at = current
-		if not zones and string.find(path, "zoneinfo", 1, true) then
-			zones = true
-			add({ "usr", "share", "zoneinfo" }, ZoneFiles.files())
-		elseif not locales and string.find(path, "locale", 1, true) then
-			locales = true
-			add({ "usr", "lib", "locale" }, Locales.files())
-		end
 		if string.sub(path, 1, 1) == "/" then
-			at = root
+			return tree.find(path, root, still)
 		elseif path == "" then
-			return ENOENT, at, "", nil
-		elseif from and from ~= HERE then
-			local open = opened[from]
-			if not open then
-				return EBADF, at, "", nil
-			elseif type(open) == "string" or not open.node.entries then
-				return ENOTDIR, at, "", nil
-			end
-			at = open.node
+			return Errno.ENOENT, current, "", nil
+		elseif not from or from == HERE then
+			return tree.find(path, current, still)
 		end
-		local folder, last, node = at, ".", at :: Node?
-		local slash = string.sub(path, -1) == "/"
-		local names, links = {}, 0
-		local function push(more: string)
-			local parts = string.split(more, "/")
-			for i = #parts, 1, -1 do
-				if parts[i] ~= "" then
-					table.insert(names, parts[i])
-				end
-			end
+		local open = opened[from]
+		if not open then
+			return Errno.EBADF, current, "", nil
+		elseif type(open) == "string" or not open.node.entries then
+			return Errno.ENOTDIR, current, "", nil
 		end
-		push(path)
-		while #names > 0 do
-			local name = table.remove(names) :: string
-			if not node then
-				return ENOENT, folder, last, nil
-			end
-			local entries = node.entries
-			if not entries then
-				return ENOTDIR, folder, last, nil
-			elseif not may(node, SEARCH) then
-				return EACCES, folder, last, nil
-			end
-			folder, last = node, name
-			if name == ".." then
-				node = node.parent or node
-			elseif name ~= "." then
-				node = entries[name]
-			end
-			local target = node and node.target
-			if target and (#names > 0 or not still or slash and still ~= "never") then
-				links += 1
-				if links > MOST_LINKS then
-					return ELOOP, folder, last, nil
-				end
-				slash = slash or #names == 0 and string.sub(target, -1) == "/"
-				push(target)
-				node = if string.sub(target, 1, 1) == "/" then root else folder
-			end
-		end
-		if slash and node and not node.entries then
-			return ENOTDIR, folder, last, nil
-		end
-		if node and node.fill then
-			local text = node.fill()
-			node.fill, node.data, node.size = nil, buffer.fromstring(text), #text
-		end
-		return 0, folder, last, node
+		return tree.find(path, open.node, still)
 	end
 
 	local function get(file: string | number, from: number?, still: boolean?): (number, Node?)
 		if type(file) == "string" then
 			local bad, _, _, node = find(file, from, still)
-			return if bad == 0 and not node then ENOENT else bad, node
+			return if bad == 0 and not node then Errno.ENOENT else bad, node
 		end
 		local open = opened[file]
 		if not open then
-			return EBADF, nil
+			return Errno.EBADF, nil
 		elseif type(open) == "string" then
 			return 0, nil
 		end
@@ -253,15 +136,7 @@ function Files.new(options: Options): Files
 		while opened[fd] do
 			fd += 1
 		end
-		return if fd >= MOST_OPEN then EMFILE else fd
-	end
-
-	local function grow(node: Node, size: number)
-		if size > buffer.len(node.data) then
-			local grown = buffer.create(math.max(size, 2 * buffer.len(node.data), 64))
-			buffer.copy(grown, 0, node.data, 0, node.size)
-			node.data = grown
-		end
+		return if fd >= MOST_OPEN then Errno.EMFILE else fd
 	end
 
 	function self.open(path, flags, mode, from, folder, still)
@@ -271,13 +146,13 @@ function Files.new(options: Options): Files
 		if bad ~= 0 then
 			return bad
 		elseif way == 3 then
-			return EINVAL
+			return Errno.EINVAL
 		elseif node and new then
-			return EEXIST
+			return Errno.EEXIST
 		elseif node and node.target then
-			return if folder then ENOTDIR else ELOOP
+			return if folder then Errno.ENOTDIR else Errno.ELOOP
 		elseif not node and not bit32.btest(flags, CREATE) then
-			return ENOENT
+			return Errno.ENOENT
 		end
 		local fd = free(0)
 		if fd < 0 then
@@ -285,9 +160,9 @@ function Files.new(options: Options): Files
 		end
 		if not node then
 			if string.sub(path, -1) == "/" then
-				return EISDIR
+				return Errno.EISDIR
 			elseif not may(parent, WRITE) then
-				return EACCES
+				return Errno.EACCES
 			end
 			local allowed = bit32.band(mode or 0x1B6, bit32.bnot(mask), 0xFFF)
 			local made = make(parent, allowed, nil);
@@ -297,11 +172,11 @@ function Files.new(options: Options): Files
 		else
 			local writes = way ~= 0 or bit32.btest(flags, TRUNCATE)
 			if node.entries and (writes or bit32.btest(flags, CREATE)) then
-				return EISDIR
+				return Errno.EISDIR
 			elseif folder and not node.entries then
-				return ENOTDIR
+				return Errno.ENOTDIR
 			elseif way ~= WRITES and not may(node, READ) or writes and not may(node, WRITE) then
-				return EACCES
+				return Errno.EACCES
 			elseif bit32.btest(flags, TRUNCATE) then
 				node.data, node.size = buffer.create(0), 0
 				touch(node)
@@ -319,7 +194,7 @@ function Files.new(options: Options): Files
 
 	function self.close(fd)
 		if not opened[fd] then
-			return EBADF
+			return Errno.EBADF
 		end
 		opened[fd] = nil
 		return 0
@@ -327,7 +202,7 @@ function Files.new(options: Options): Files
 
 	function self.copy(fd, to)
 		if not opened[fd] or to and to >= MOST_OPEN then
-			return EBADF
+			return Errno.EBADF
 		end
 		local new = to or free(0)
 		if new >= 0 then
@@ -350,9 +225,9 @@ function Files.new(options: Options): Files
 			end
 			return some
 		elseif not open or open == "out" or not open.reads then
-			return EBADF
+			return Errno.EBADF
 		elseif open.node.entries then
-			return EISDIR
+			return Errno.EISDIR
 		end
 		local some = math.clamp(open.node.size - open.at, 0, size)
 		if some > 0 then
@@ -368,14 +243,14 @@ function Files.new(options: Options): Files
 			options.stdout(buffer.readstring(mem, at, size))
 			return size
 		elseif not open or open == "in" or not open.writes then
-			return EBADF
+			return Errno.EBADF
 		end
 		local node = open.node
 		local from = if open.appends then node.size else open.at
 		if from + size > LARGEST then
-			return EFBIG
+			return Errno.EFBIG
 		elseif size > 0 then
-			grow(node, from + size)
+			FileTree.grow(node, from + size)
 			buffer.copy(node.data, from, mem, at, size)
 			node.size = math.max(node.size, from + size)
 			open.at = from + size
@@ -387,9 +262,9 @@ function Files.new(options: Options): Files
 	function self.seek(fd, offset, whence)
 		local open = opened[fd]
 		if not open then
-			return EBADF
+			return Errno.EBADF
 		elseif type(open) == "string" then
-			return ESPIPE
+			return Errno.ESPIPE
 		end
 		local from = if whence == 0
 			then 0
@@ -397,7 +272,7 @@ function Files.new(options: Options): Files
 			elseif whence == 2 then open.node.size
 			else -math.huge
 		if from + offset < 0 or from + offset > 0x7FFFFFFF then
-			return EINVAL
+			return Errno.EINVAL
 		end
 		open.at = from + offset
 		return open.at
@@ -410,20 +285,20 @@ function Files.new(options: Options): Files
 		elseif type(file) == "number" then
 			local open = opened[file]
 			if type(open) == "string" or not open.writes then
-				return EINVAL
+				return Errno.EINVAL
 			end
 		elseif node and node.entries then
-			return EISDIR
+			return Errno.EISDIR
 		elseif node and not may(node, WRITE) then
-			return EACCES
+			return Errno.EACCES
 		end
 		if not node or size < 0 then
-			return EINVAL
+			return Errno.EINVAL
 		elseif size > LARGEST then
-			return EFBIG
+			return Errno.EFBIG
 		end
 		if size > node.size then
-			grow(node, size)
+			FileTree.grow(node, size)
 		else
 			-- What lies past the end has to read as zeros if the file grows again.
 			buffer.fill(node.data, size, 0, node.size - size)
@@ -438,21 +313,21 @@ function Files.new(options: Options): Files
 		if bad ~= 0 then
 			return bad
 		elseif not node then
-			return ENOENT
+			return Errno.ENOENT
 		end
 		local entries = node.entries
 		if not folder and entries then
-			return EISDIR
+			return Errno.EISDIR
 		elseif folder and not entries then
-			return ENOTDIR
+			return Errno.ENOTDIR
 		elseif node == root then
-			return EBUSY
+			return Errno.EBUSY
 		elseif name == "." then
-			return EINVAL
+			return Errno.EINVAL
 		elseif name == ".." or entries and next(entries) then
-			return ENOTEMPTY
+			return Errno.ENOTEMPTY
 		elseif not may(parent, WRITE) then
-			return EACCES
+			return Errno.EACCES
 		end
 		(parent.entries :: any)[name] = nil
 		node.links -= 1
@@ -467,35 +342,35 @@ function Files.new(options: Options): Files
 		if bad ~= 0 or worse ~= 0 then
 			return if bad ~= 0 then bad else worse
 		elseif not node then
-			return ENOENT
+			return Errno.ENOENT
 		elseif (flags or 0) > 1 then
-			return EINVAL
+			return Errno.EINVAL
 		elseif name == "." or name == ".." or new == "." or new == ".." then
-			return EBUSY
+			return Errno.EBUSY
 		elseif old and flags == 1 then
-			return EEXIST
+			return Errno.EEXIST
 		elseif node == old then
 			return 0
 		elseif not may(parent, WRITE) or not may(target, WRITE) then
-			return EACCES
+			return Errno.EACCES
 		end
 		if node.entries then
 			local above: Node? = target
 			while above do
 				if above == node then
-					return EINVAL
+					return Errno.EINVAL
 				end
 				above = above.parent
 			end
 			if old and not old.entries then
-				return ENOTDIR
+				return Errno.ENOTDIR
 			elseif old and next(old.entries :: any) then
-				return ENOTEMPTY
+				return Errno.ENOTEMPTY
 			end
 		elseif old and old.entries then
-			return EISDIR
+			return Errno.EISDIR
 		elseif string.sub(to, -1) == "/" then
-			return ENOTDIR
+			return Errno.ENOTDIR
 		end
 		if old then
 			old.links -= 1
@@ -514,17 +389,17 @@ function Files.new(options: Options): Files
 		if bad ~= 0 or worse ~= 0 then
 			return if bad ~= 0 then bad else worse
 		elseif not node or string.sub(to, -1) == "/" and not old then
-			return ENOENT
+			return Errno.ENOENT
 		elseif old then
-			return EEXIST
+			return Errno.EEXIST
 		elseif node.entries then
-			return EPERM
+			return Errno.EPERM
 		elseif node.links == 0 then
-			return ENOENT
+			return Errno.ENOENT
 		elseif node.links >= 65000 then
-			return EMLINK
+			return Errno.EMLINK
 		elseif not may(parent, WRITE) then
-			return EACCES
+			return Errno.EACCES
 		end
 		(parent.entries :: any)[name] = node
 		node.links += 1
@@ -536,15 +411,15 @@ function Files.new(options: Options): Files
 	function self.symlink(target, path, from)
 		local bad, parent, name, old = find(path, from, "never")
 		if target == "" then
-			return ENOENT
+			return Errno.ENOENT
 		elseif bad ~= 0 then
 			return bad
 		elseif old then
-			return EEXIST
+			return Errno.EEXIST
 		elseif string.sub(path, -1) == "/" then
-			return ENOENT
+			return Errno.ENOENT
 		elseif not may(parent, WRITE) then
-			return EACCES
+			return Errno.EACCES
 		end
 		local node = make(parent, 0x1FF, nil)
 		node.target, node.size = target, #target;
@@ -555,7 +430,7 @@ function Files.new(options: Options): Files
 
 	function self.target(path, from)
 		local bad, node = get(path, from, true)
-		return if bad ~= 0 then bad elseif node and node.target then node.target else EINVAL
+		return if bad ~= 0 then bad elseif node and node.target then node.target else Errno.EINVAL
 	end
 
 	function self.make(path, mode, from)
@@ -563,9 +438,9 @@ function Files.new(options: Options): Files
 		if bad ~= 0 then
 			return bad
 		elseif node then
-			return EEXIST
+			return Errno.EEXIST
 		elseif not may(parent, WRITE) then
-			return EACCES
+			return Errno.EACCES
 		end
 		local allowed = bit32.band(mode, bit32.bnot(mask), 0x3FF);
 		(parent.entries :: any)[name] = make(parent, allowed, {})
@@ -576,9 +451,9 @@ function Files.new(options: Options): Files
 	function self.list(fd, mem, at, size)
 		local open = opened[fd]
 		if not open then
-			return EBADF
+			return Errno.EBADF
 		elseif type(open) == "string" or not open.node.entries then
-			return ENOTDIR
+			return Errno.ENOTDIR
 		end
 		local node = open.node
 		local entries = node.entries :: { [string]: Node }
@@ -594,7 +469,7 @@ function Files.new(options: Options): Files
 			local name = names[open.at + 1]
 			local length = math.ceil((#name + 20) / 8) * 8
 			if used + length > size then
-				return if used == 0 then EINVAL else used
+				return if used == 0 then Errno.EINVAL else used
 			end
 			local entry = if name == "."
 				then node
@@ -618,9 +493,9 @@ function Files.new(options: Options): Files
 		if bad ~= 0 then
 			return bad
 		elseif not node or not node.entries then
-			return ENOTDIR
+			return Errno.ENOTDIR
 		elseif not may(node, SEARCH) then
-			return EACCES
+			return Errno.EACCES
 		end
 		current = node
 		return 0
@@ -655,11 +530,11 @@ function Files.new(options: Options): Files
 	function self.allows(path, wanted, from)
 		local bad, node = get(path, from)
 		if wanted > 7 then
-			return EINVAL
+			return Errno.EINVAL
 		elseif bad ~= 0 or not node then
 			return bad
 		end
-		return if may(node, wanted) then 0 else EACCES
+		return if may(node, wanted) then 0 else Errno.EACCES
 	end
 
 	function self.mask(mode)
@@ -675,26 +550,7 @@ function Files.new(options: Options): Files
 		elseif not node then
 			return 0, { mode = TERMINAL + 0x190, size = 0, id = 1, links = 1, changed = 0 }
 		end
-		local links, kind = node.links, REGULAR
-		if node.target then
-			kind = LINK
-		elseif node.entries then
-			kind = FOLDER
-			if links > 0 then
-				links = 2
-				for _, entry in node.entries do
-					links += if entry.entries then 1 else 0
-				end
-			end
-		end
-		return 0,
-			{
-				mode = kind + node.mode,
-				size = if node.entries then 4096 else node.size,
-				id = node.id,
-				links = links,
-				changed = node.changed,
-			}
+		return 0, statusOf(node)
 	end
 
 	function self.contents()

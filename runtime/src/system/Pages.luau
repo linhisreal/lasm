@@ -1,9 +1,8 @@
 --!strict
-
+local Errno = require("./Errno")
 local Rights = require("./Rights")
 
 local PAGE = 4096
-local ENOMEM, EFAULT, EEXIST, EINVAL = 12, 14, 17, 22
 local MAP_FIXED, MAP_FIXED_NOREPLACE = 0x10, 0x100000
 -- MREMAP_MAYMOVE, MREMAP_FIXED and MREMAP_DONTUNMAP.
 local MAYMOVE, FIXED, KEEP = 1, 2, 4
@@ -18,10 +17,6 @@ export type Pages = {
 	-- `to` is the new address, if the flags ask for one.
 	remap: (addr: number, old: number, size: number, flags: number, to: number) -> number,
 }
-
-local function failed(errno: number): number
-	return 4294967296 - errno
-end
 
 local function up(size: number): number
 	return math.ceil(size / PAGE) * PAGE
@@ -117,17 +112,17 @@ function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Right
 	function pages.map(addr, size, flags, right)
 		size = up(size)
 		if size == 0 then
-			return failed(EINVAL)
+			return Errno.EINVAL
 		end
 		local fixed = bit32.btest(flags, MAP_FIXED)
 		local new = bit32.btest(flags, MAP_FIXED_NOREPLACE)
 		if fixed or new then
 			if addr % PAGE ~= 0 then
-				return failed(EINVAL)
+				return Errno.EINVAL
 			elseif addr < up(heap) or addr + size > last() then
-				return failed(ENOMEM)
+				return Errno.ENOMEM
 			elseif new and not empty(addr, size) then
-				return failed(EEXIST)
+				return Errno.EEXIST
 			end
 			take(addr, size, right)
 			return addr
@@ -135,7 +130,7 @@ function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Right
 		local hint = up(addr)
 		local place = if hint > 0 and empty(hint, size) then hint else find(size)
 		if not place then
-			return failed(ENOMEM)
+			return Errno.ENOMEM
 		end
 		take(place, size, right)
 		return place
@@ -143,7 +138,7 @@ function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Right
 
 	function pages.unmap(addr, size)
 		if addr % PAGE ~= 0 or size == 0 then
-			return failed(EINVAL)
+			return Errno.EINVAL
 		end
 		give(addr, math.min(up(size), math.max(buffer.len(mem) - addr, 0)))
 		return 0
@@ -165,21 +160,21 @@ function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Right
 		local fixed, keep = bit32.btest(flags, FIXED), bit32.btest(flags, KEEP)
 		local moves = bit32.btest(flags, MAYMOVE)
 		if addr % PAGE ~= 0 or old == 0 or size == 0 or flags > 7 then
-			return failed(EINVAL)
+			return Errno.EINVAL
 		elseif (fixed or keep) and not moves or keep and old ~= size then
-			return failed(EINVAL)
+			return Errno.EINVAL
 		elseif fixed and (to % PAGE ~= 0 or to < addr + old and addr < to + size) then
-			return failed(EINVAL)
+			return Errno.EINVAL
 		elseif not taken[addr // PAGE] or not taken[(addr + old - 1) // PAGE] then
-			return failed(EFAULT)
+			return Errno.EFAULT
 		elseif fixed then
 			if to < up(heap) or to + size > last() then
-				return failed(ENOMEM)
+				return Errno.ENOMEM
 			end
 			return move(addr, to, old, size, flags)
 		elseif keep then
 			local place = find(size)
-			return if place then move(addr, place, old, size, flags) else failed(ENOMEM)
+			return if place then move(addr, place, old, size, flags) else Errno.ENOMEM
 		elseif size <= old then
 			if size < old then
 				give(addr + size, old - size)
@@ -189,11 +184,11 @@ function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Right
 			take(addr + old, size - old, if rights then rights.get(addr) else nil)
 			return addr
 		elseif not moves then
-			return failed(ENOMEM)
+			return Errno.ENOMEM
 		end
 		local place = find(size)
 		if not place then
-			return failed(ENOMEM)
+			return Errno.ENOMEM
 		end
 		return move(addr, place, old, size, flags)
 	end

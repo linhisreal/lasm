@@ -25,6 +25,7 @@ local function unpacked(text: string, steps: { number }): string
 	local function head(...: number): string
 		return "TZif" .. version .. string.rep("\0", 15) .. string.pack(">I4I4I4I4I4I4", ...)
 	end
+
 	return table.concat({
 		-- The part for programs that read only 32-bit times is empty.
 		head(0, 0, 0, 0, 1, 1) .. string.rep("\0", 7),

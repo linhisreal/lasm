@@ -110,9 +110,11 @@ local function schedule32(d: Words, s: Words, m: Words): Words
 	local function s0(w: number): number
 		return sigma(w, 7, 18, 3)
 	end
+
 	local function s1(w: number): number
 		return sigma(w, 17, 19, 10)
 	end
+
 	local a = (s1(m[3]) + s[2] + s0(d[2]) + d[1]) % TWO_32
 	local b = (s1(m[4]) + s[3] + s0(d[3]) + d[2]) % TWO_32
 	local c = (s1(a) + s[4] + s0(d[4]) + d[3]) % TWO_32
@@ -123,9 +125,11 @@ local function schedule64(d: Words, s: Words, m: Words): Words
 	local function s0(w: Words, at: number): (number, number)
 		return mixed(w[at], w[at + 1], 1, 8, 7, true)
 	end
+
 	local function s1(lo: number, hi: number): (number, number)
 		return mixed(lo, hi, 19, 61, 6, true)
 	end
+
 	local function word(
 		lo: number,
 		hi: number,
@@ -139,6 +143,7 @@ local function schedule64(d: Words, s: Words, m: Words): Words
 		local ylo, yhi = s0(near, nearAt)
 		return total(xlo, xhi, from[at], from[at + 1], ylo, yhi, d[i], d[i + 1])
 	end
+
 	local a0, a1 = word(m[5], m[6], s, 3, d, 3, 1)
 	local b0, b1 = word(m[7], m[8], s, 5, d, 5, 3)
 	local c0, c1 = word(a0, a1, s, 7, d, 7, 5)
@@ -291,6 +296,7 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 			each(4, false, vd, vs2, nil, true, f)
 		end
 	end
+
 	rounds("vaesem", function(d, k, _)
 		return aes("aesenc8", d, k)
 	end)
@@ -306,6 +312,7 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 	rounds("vsm4r", function(d, k, _)
 		return { crypto.sm4e32(d[1], d[2], d[3], d[4], k[1], k[2], k[3], k[4]) }
 	end)
+
 	function unit.vaeskf1_vi(vd: number, vs2: number, round: number)
 		round %= 16
 		if round == 0 or round > 10 then
@@ -315,6 +322,7 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 			return chain(bxor(substitute(s[4], true), RCON[round]), s)
 		end)
 	end
+
 	function unit.vaeskf2_vi(vd: number, vs2: number, round: number)
 		round %= 16
 		if round < 2 or round > 14 then
@@ -326,6 +334,7 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 			return chain(if even then bxor(first, RCON[round // 2]) else first, d)
 		end)
 	end
+
 	function unit.vsm4k_vi(vd: number, vs2: number, round: number)
 		local constants = table.create(4, 0)
 		for i = 0, 3 do
@@ -349,6 +358,7 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 			}
 		end)
 	end
+
 	function unit.vghsh_vv(vd: number, vs2: number, vs1: number)
 		each(4, false, vd, vs2, vs1, false, function(d, h, x)
 			return multiply(
@@ -357,12 +367,15 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 			)
 		end)
 	end
+
 	function unit.vgmul_vv(vd: number, vs2: number)
 		each(4, false, vd, vs2, nil, false, multiply)
 	end
+
 	function unit.vsha2ms_vv(vd: number, vs2: number, vs1: number)
 		each(4, true, vd, vs2, vs1, false, if r.sew() == 64 then schedule64 else schedule32)
 	end
+
 	for name, from in { vsha2cl_vv = 0, vsha2ch_vv = 2 } :: { [string]: number } do
 		unit[name] = function(vd: number, vs2: number, vs1: number)
 			local f = if r.sew() == 64 then rounds64 else rounds32
@@ -371,11 +384,13 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 			end)
 		end
 	end
+
 	function unit.vsm3me_vv(vd: number, vs2: number, vs1: number)
 		each(8, false, vd, vs2, vs1, false, function(_, s, m)
 			return expand(s, m)
 		end)
 	end
+
 	function unit.vsm3c_vi(vd: number, vs2: number, round: number)
 		each(8, false, vd, vs2, nil, false, function(d, s)
 			return compress(d, s, round % 32)

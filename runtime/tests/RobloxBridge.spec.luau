@@ -7,6 +7,7 @@ local function fakeInstance(children: { [string]: any }?): any
 	function inst.FindFirstChild(self: any, name: string): any
 		return self.children[name]
 	end
+
 	return inst
 end
 

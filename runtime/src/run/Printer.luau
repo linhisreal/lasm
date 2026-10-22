@@ -15,12 +15,14 @@ function Printer.new(): ((text: string) -> (), () -> ())
 			pending = string.sub(pending, newline + 1)
 		end
 	end
+
 	local function flush()
 		if pending ~= "" then
 			print(pending)
 			pending = ""
 		end
 	end
+
 	return write, flush
 end
 

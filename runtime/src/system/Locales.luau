@@ -117,6 +117,7 @@ function Locales.files(): { [string]: () -> string }
 					return fill(category, index)
 				end
 			end
+
 			for i, category in CATEGORIES do
 				add(category, tonumber(indexes[i]) :: number)
 			end

@@ -58,6 +58,7 @@ local function ways(bits: number): { [string]: Way }
 	local function way(name: string, signed: boolean, f: Element)
 		all[name] = { f = f, a = signed, b = signed, c = signed }
 	end
+
 	for _, s in { "s", "u" } do
 		local signed = s == "s"
 		local least, most =

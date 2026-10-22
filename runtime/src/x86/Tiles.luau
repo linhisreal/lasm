@@ -80,6 +80,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		end
 		return rows[tile + 1], widths[tile + 1], tile * ROWS * WIDTH
 	end
+
 	local function whole(tile: number): (number, number, number)
 		-- All but `tilezero` need rows of whole words.
 		local height, width, from = shape(tile)
@@ -88,6 +89,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		end
 		return height, width, from
 	end
+
 	local function moved(tile: number): (number, number, number)
 		local height, width, from = whole(tile)
 		if first >= height then
@@ -103,6 +105,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		end
 		buffer.fill(data, 0, 0)
 	end
+
 	release()
 	function tiles.tile_release()
 		release()
@@ -234,10 +237,12 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		buffer.writeu32(single, 0, word)
 		return buffer.readf32(single, 0)
 	end
+
 	local function toWord(value: number): number
 		buffer.writef32(single, 0, value)
 		return buffer.readu32(single, 0)
 	end
+
 	local function rounded(sum: number): number
 		-- The doubles it came from hold enough bits for one rounding.
 		if sum < TINY and sum > -TINY then
@@ -254,6 +259,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 			16
 		)
 	end
+
 	local function half(value: number): number
 		return (Float.widen16(value))
 	end
@@ -303,6 +309,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 			end)
 		end
 	end
+
 	for _, turned in { false, true } do
 		local start = if turned then "tile_turned_" else "tile_"
 		tiles[start .. "bf16ps"] = dot(brain, false, false, turned)

@@ -66,6 +66,7 @@ function ScalableReals.new(
 		if op.kind ~= "z" or op.bits ~= bits then
 			return nil, lane
 		end
+
 		local function all(to: Numbers)
 			if bits == 32 then
 				for i, w in words do
@@ -81,6 +82,7 @@ function ScalableReals.new(
 				to[(i + 1) // 2] = buffer.readf64(scratch, 0)
 			end
 		end
+
 		if not index then
 			return all, lane
 		end

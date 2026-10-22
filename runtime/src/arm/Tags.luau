@@ -38,11 +38,13 @@ function Tags.new(
 		if left == 0xFFFF then
 			return 0
 		end
+
 		local function skip()
 			while bit32.btest(left, bit32.lshift(1, tag)) do
 				tag = (tag + 1) % 16
 			end
 		end
+
 		if by == 0 then
 			skip()
 		end

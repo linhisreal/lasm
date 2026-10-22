@@ -751,6 +751,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 			return lo, hi
 		end
+
 		if scalar then
 			return build(d, bits, bits // 8, clear, f)
 		end
@@ -857,6 +858,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 			return lo, hi
 		end
+
 		if scalar then
 			return build(d, bits, bits // 8, clear, f)
 		end
@@ -1246,6 +1248,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			local blo, bhi = reduce(first + half, half)
 			return f(alo, ahi, blo, bhi)
 		end
+
 		return build(d, bits, bits // 8, true, function()
 			return reduce(0, bytes * 8 // bits)
 		end)

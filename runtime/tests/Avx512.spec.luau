@@ -13,6 +13,7 @@ local function unit(): (any, buffer)
 		end
 		return address
 	end
+
 	return Avx512.new(mem, at, at), mem
 end
 
@@ -55,6 +56,7 @@ return {
 			local out = { vec[`{name}_{bits}`](1, 0, 0, input[1], input[2] or 0) }
 			expect.eq(table.concat(out, " ", 1, #input), output)
 		end
+
 		is("rcp28", { 929617561 }, "1200405406")
 		is("rsqrt28", { 929617561 }, "1132869421")
 		is("exp2", { 929617561 }, "1065353297")

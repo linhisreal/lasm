@@ -233,6 +233,7 @@ function ScalableProducts.new(state: ScalableState.State, m: buffer, za: number)
 			end
 			return nil
 		end
+
 		return if floats then state.quietly(step) else step
 	end
 end

@@ -73,6 +73,7 @@ function ScalableMemory.new(state: ScalableState.State)
 				end
 				return r[from], r[from + 1], lo, hi
 			end
+
 			return {
 				spot = function(n)
 					local lo, _, at = parts(n)

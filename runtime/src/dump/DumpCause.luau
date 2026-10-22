@@ -79,6 +79,7 @@ local function divideWhy(program: Program, trap: Trap, state: State): { string }
 		end
 		return if string.find(full, "^r%d") then `{full}d` else (string.gsub(full, "^r", "e"))
 	end
+
 	local parts = {}
 	for _, slot in if info then info.dividend else {} do
 		table.insert(parts, name(slot))
@@ -166,10 +167,12 @@ local function terms(
 		end
 		table.insert(out, { sign = "+", value = lo, what = what, formula = formula, full = full })
 	end
+
 	local function offset(sign: string, value: number)
 		local formula = string.format("0x%06x", value)
 		table.insert(out, { sign = sign, value = value, what = "offset", formula = formula })
 	end
+
 	if access.offset > 0 then
 		offset("+", access.offset)
 	end
@@ -222,9 +225,11 @@ local function sumLines(parts: { Term }, addr: number, found: string): { string 
 	for _, term in parts do
 		digits = math.max(digits, #(term.full or string.format("%x", term.value)))
 	end
+
 	local function number(n: number): string
 		return string.format(`0x%0{digits}x`, n)
 	end
+
 	if #parts == 1 and parts[1].sign == "+" then
 		return { `  address = {parts[1].formula} = {number(addr)}, {found}`, "" }
 	end
@@ -288,6 +293,7 @@ local function memoryMap(program: Program, addr: number, memorySize: number, tin
 			caption ..= string.rep(" ", col - #caption) .. text
 		end
 	end
+
 	mark(dataCell and #start + dataCell, "^ data")
 	mark(stackCell and #start + stackCell, "^ stack")
 	mark(here, "^ here")

@@ -207,6 +207,7 @@ do
 		end
 		return bxor(out, 0xD3)
 	end
+
 	local function times(a: number, b: number): number
 		local p = 0
 		while b > 0 do
@@ -221,6 +222,7 @@ do
 		end
 		return p
 	end
+
 	for x = 0, 255 do
 		-- x^254 is the inverse.
 		local base, inverse = affine(x), 1

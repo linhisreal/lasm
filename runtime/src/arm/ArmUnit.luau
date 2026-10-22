@@ -343,6 +343,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 			return run(lo, 64, control(false, 0, way))
 		end
+
 		local function against(lo: number, hi: number, blo: number, bhi: number): number
 			local order
 			if bits == 64 then
@@ -352,6 +353,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 			return order
 		end
+
 		return function(lo, hi)
 			if from == 16 then
 				lo, hi = fp.widen16(lo, control(true, NO_INEXACT)), 0
@@ -562,6 +564,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 			return w
 		end
+
 		return function(a, b, c)
 			local w = fused(widen(a), 0, widen(b), 0, c, 0)
 			return w
@@ -690,6 +693,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 				return buffer.readu32(scratch, 0)
 			end
 		end
+
 		local function wide(half: number): (number, number)
 			local w, flags = fp.widen16(half, control(true, NO_INEXACT))
 			raise(flags)
@@ -697,6 +701,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 			raise(more)
 			return lo, hi
 		end
+
 		local function product(x: number, y: number): (number, number)
 			local xlo, xhi = wide(x)
 			local ylo, yhi = wide(y)
@@ -704,6 +709,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 			raise(flags)
 			return lo, hi
 		end
+
 		local alo, ahi = product(a, b)
 		local blo, bhi = product(c, d)
 		-- Rounded to odd, so that the second rounding sees what the first one dropped.

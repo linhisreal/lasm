@@ -68,6 +68,7 @@ function ScalablePredicates.new(state: ScalableState.State)
 			local function value(w: number): number
 				return bit32.band(state.lowest(some, w), EVERY[bits])
 			end
+
 			return mask(slot(d), value, if name == "ptrues" then value else nil)
 		elseif name == "pfalse" then
 			return mask(slot(d), function()
@@ -122,6 +123,7 @@ function ScalablePredicates.new(state: ScalableState.State)
 			local first, last = ends(on)
 			return first ~= nil and state.isOn(n, 8, last)
 		end
+
 		local keeps, found = false, false
 		return mask(to, function(w)
 			if w == 0 then
@@ -272,6 +274,7 @@ function ScalablePredicates.new(state: ScalableState.State)
 			local lo = r[at]
 			return lo, if wide then r[at + 1] elseif signed and lo >= SIGN then ONES else 0
 		end
+
 		return function()
 			local alo, ahi = read(a)
 			local blo, bhi = read(b)
@@ -434,6 +437,7 @@ function ScalablePredicates.new(state: ScalableState.State)
 			end
 			return (if minus then sub else add)(lo, hi, by(), 0)
 		end
+
 		if d.kind == "z" then
 			local get = state.lanes(d, d.bits, signed)
 			return state.quietly(state.lanesInto(d, nil, d.bits, function(k)

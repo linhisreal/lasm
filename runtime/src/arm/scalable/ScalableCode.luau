@@ -348,6 +348,7 @@ function ScalableCode.new(): (code: number) -> (string?, { Operand })
 			table.insert(group, line)
 		end
 	end
+
 	local rows: { [string]: { Row } } = {}
 	return function(code)
 		if next(lines) == nil then

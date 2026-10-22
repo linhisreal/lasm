@@ -11,6 +11,7 @@ local function start(shapes: { Shape }, firstRow: number?)
 	local function at(base: number, offset: number): number
 		return base + offset
 	end
+
 	buffer.writeu8(mem, 0, 1)
 	buffer.writeu8(mem, 1, firstRow or 0)
 	for i, shape in shapes do
@@ -44,6 +45,7 @@ return {
 		local function row(which: number): string
 			return table.concat({ tiles.tile_row(0, which) }, " ")
 		end
+
 		local zeros = string.rep(" 0", 14)
 		expect.eq(row(2), "5 6" .. zeros)
 		expect.eq(row(3), "0 0" .. zeros)

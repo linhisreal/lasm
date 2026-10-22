@@ -13,6 +13,7 @@ local function unit(): (any, buffer)
 		end
 		return address
 	end
+
 	return Vector.new(16, mem, at, at, function(base, lo, size)
 		return base + lo >= BASE and base + lo + size <= buffer.len(mem)
 	end),

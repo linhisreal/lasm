@@ -64,6 +64,7 @@ local function tokenOf(take: () -> number, shapes: { Shape }): Token
 		end
 		return out
 	end
+
 	local sizes = shapes[shape + 1]
 	return {
 		shape = shape,
@@ -110,6 +111,7 @@ local function weights(
 		end
 		return out, before
 	end
+
 	local one, four
 	one, first = level(token.first, first, old and old.levels[1])
 	four, last = level(token.last, last, old and old.levels[4])
@@ -299,6 +301,7 @@ local function sequences(order: Order, char: number): Sequences
 			end
 		end
 	end
+
 	add(order, 1)
 	if order.parent then
 		add(order.parent, STEP)
@@ -365,6 +368,7 @@ local function key(order: Order, chars: { number }, wide: boolean): string
 			end
 			table.clear(backwards)
 		end
+
 		local skipped = 1
 		for _, one in read do
 			local rule, made = order.rules[one.rule + 1][level], one.levels[level]
@@ -489,6 +493,7 @@ local function compare(order: Order, a: { number }, b: { number }, wide: boolean
 					table.insert(out, made)
 				end
 			end
+
 			local result = sign(all(nextOne), all(nextTwo))
 			if result ~= 0 then
 				return result

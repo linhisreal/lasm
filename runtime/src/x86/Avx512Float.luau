@@ -730,6 +730,7 @@ local function precise(bits: number, op: "rcp" | "rsqrt" | "exp2"): Lane
 		local line, z = 3 * (at // 4194304), at % 4194304
 		return known[line + 1] + known[line + 2] * z + known[line + 3] * (z * z // 16777216)
 	end
+
 	return function(_, word, alo, ahi)
 		local c = controlOf(bits, word)
 		local a = x.decode(f, alo, ahi, true)

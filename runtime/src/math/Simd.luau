@@ -69,8 +69,8 @@ local function pairwise(name: string, widths: { number }, f: (number, number, nu
 end
 
 local function wide(name: string, f: (number, number, number, number) -> (number, number))
-	-- 64-bit elements work on word pairs, low first.
 	Simd[name .. 64] = function(...: number): ...number
+		-- 64-bit elements work on word pairs, low first.
 		local _, a, b = args(...)
 		local lo0, hi0 = f(a[1], a[2], b[1], b[2])
 		local lo1, hi1 = f(a[3], a[4], b[3], b[4])
@@ -596,10 +596,12 @@ local function compareStrings(bits: number): Op
 			end
 			return math.min(math.abs(signed(explicit, 32)), n)
 		end
+
 		local la, lb = length(x, all[9]), length(y, all[10])
 		local function value(v: number): number
 			return if bit32.btest(imm, 2) then signed(v, bits) else v
 		end
+
 		local aggregation = bit32.extract(imm, 2, 2)
 		local function pair(i: number, j: number): boolean
 			local va, vb = i < la, j < lb
@@ -617,6 +619,7 @@ local function compareStrings(bits: number): Op
 			end
 			return false
 		end
+
 		local res = 0
 		for j = 0, n - 1 do
 			local hit
@@ -763,6 +766,7 @@ Simd.aeskeygen8 = function(...: number): ...number
 		local e = split({ w, 0, 0, 0 }, 8)
 		return SBOX[e[1]] + SBOX[e[2]] * 0x100 + SBOX[e[3]] * 0x10000 + SBOX[e[4]] * 0x1000000
 	end
+
 	local x1, x3 = sub(all[2]), sub(all[4])
 	return x1,
 		bit32.bxor(bit32.rrotate(x1, 8), all[5]),

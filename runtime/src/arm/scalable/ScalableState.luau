@@ -105,6 +105,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 		local count = 128 // bits
 		vector.insert(d + k // count * PART, bits, k % count, lo, hi)
 	end
+
 	if parts == 1 then
 		state.insert = vector.insert
 	end
@@ -233,6 +234,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 		local function result(w: number): number
 			return out[w]
 		end
+
 		return function()
 			for w = 0, past, PART do
 				out[w] = value(w)

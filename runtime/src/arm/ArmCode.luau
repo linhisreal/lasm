@@ -78,6 +78,7 @@ local function thumb(cpu: ArmState.Cpu, decode: (number, number, number) -> Step
 		end
 		return half * 0x10000 + buffer.readu16(m, at(pc, 2, 2)), 4
 	end
+
 	return {
 		run = function(pc)
 			pc -= 1
@@ -158,10 +159,12 @@ function ArmCode.new(
 		even = wide(cpu, decoder(cpu))
 		odd = even
 	end
+
 	local function entered(pc: number): number
 		-- lasm gives the address of Thumb code without the low bit.
 		return if isThumb and pc % 2 == 0 and isThumb(pc) then pc + 1 else pc
 	end
+
 	local evenRun, oddRun = even.run, odd.run
 	local last = even
 

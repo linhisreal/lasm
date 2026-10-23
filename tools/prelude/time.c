@@ -1,0 +1,90 @@
+#include "base.h"
+
+extern int __lasm_errno;
+
+#if __SIZEOF_POINTER__ == 8 || defined(__arm__)
+typedef long seconds;
+#else
+typedef i64 seconds;
+#endif
+typedef struct {
+    seconds sec;
+    long nsec;
+} timespec;
+typedef struct {
+    seconds sec;
+    long usec;
+} timeval;
+
+#define CLOCK(name, type, number)                    \
+    int name(int which, type *t)                     \
+    {                                                \
+        long r = call(number, which, (long)t, 0);    \
+        if (r < 0)                                   \
+            __lasm_errno = -r;                       \
+        return r < 0 ? -1 : 0;                       \
+    }
+CLOCK(clock_gettime, timespec, SYS_CLOCK)
+
+int gettimeofday(timeval *t, void *zone)
+{
+    timespec now;
+    clock_gettime(0, &now);
+    t->sec = now.sec;
+    t->usec = (u32)now.nsec / 1000;
+    return 0;
+}
+
+seconds time(seconds *to)
+{
+    timespec now;
+    clock_gettime(0, &now);
+    if (to)
+        *to = now.sec;
+    return now.sec;
+}
+
+long clock(void)
+{
+    timespec now;
+    clock_gettime(2, &now);
+    return (long)now.sec * 1000000 + (u32)now.nsec / 1000;
+}
+
+int timespec_get(timespec *t, int base)
+{
+    if (base != 1)
+        return 0;
+    clock_gettime(0, t);
+    return base;
+}
+double difftime(seconds a, seconds b) { return a - b; }
+
+#ifdef __arm__
+// What a compiler with 64-bit times calls.
+typedef struct {
+    i64 sec;
+    long nsec;
+} timespec64;
+typedef struct {
+    i64 sec;
+    i64 usec;
+} timeval64;
+CLOCK(__clock_gettime64, timespec64, 403)
+i64 __time64(i64 *to)
+{
+    seconds now = time(0);
+    if (to)
+        *to = now;
+    return now;
+}
+int __gettimeofday64(timeval64 *t, void *zone)
+{
+    timeval now;
+    gettimeofday(&now, 0);
+    t->sec = now.sec;
+    t->usec = now.usec;
+    return 0;
+}
+double __difftime64(i64 a, i64 b) { return a - b; }
+#endif

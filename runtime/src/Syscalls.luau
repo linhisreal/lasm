@@ -1,4 +1,5 @@
 --!strict
+local Files = require("./Files")
 local Int32 = require("./Int32")
 local Pages = require("./Pages")
 local Tags = require("./Tags")
@@ -14,7 +15,7 @@ export type Handler = (
 ) -> (boolean, number?)
 
 export type SyscallOptions = {
-	stdout: (text: string) -> (),
+	files: Files.Files,
 	onExit: (code: number) -> (),
 	bridge: { [number]: Handler }?,
 	store: (addr: number, size: number) -> number,
@@ -48,6 +49,8 @@ type Abi = {
 	remap: number,
 	protect: number,
 	control: number?,
+	-- What each call on files does, by its number.
+	files: { [number]: string },
 	-- clock_gettime by its number, and the bytes of the time it writes.
 	clocks: { [number]: number },
 	-- cacheflush, and x86-64's arch_prctl once its generated code has done the work.
@@ -84,6 +87,14 @@ local ABIS: { [string]: Abi } = {
 		unmap = 215,
 		remap = 216,
 		protect = 226,
+		files = {
+			[56] = "openat",
+			[57] = "close",
+			[62] = "llseek",
+			[63] = "read",
+			[35] = "unlinkat",
+			[276] = "renameat",
+		},
 		clocks = { [403] = 16 },
 	},
 	x86_64 = {
@@ -98,6 +109,18 @@ local ABIS: { [string]: Abi } = {
 		unmap = 11,
 		remap = 25,
 		protect = 10,
+		files = {
+			[0] = "read",
+			[2] = "open",
+			[3] = "close",
+			[8] = "lseek",
+			[82] = "rename",
+			[87] = "unlink",
+			[257] = "openat",
+			[263] = "unlinkat",
+			[264] = "renameat",
+			[316] = "renameat",
+		},
 		clocks = { [228] = 16 },
 		nothing = 0xFFE,
 	},
@@ -116,6 +139,15 @@ local ABIS: { [string]: Abi } = {
 		remap = 216,
 		protect = 226,
 		control = 167,
+		files = {
+			[56] = "openat",
+			[57] = "close",
+			[62] = "lseek",
+			[63] = "read",
+			[35] = "unlinkat",
+			[38] = "renameat",
+			[276] = "renameat",
+		},
 		clocks = { [113] = 16 },
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
@@ -130,6 +162,19 @@ local ABIS: { [string]: Abi } = {
 		unmap = 91,
 		remap = 163,
 		protect = 125,
+		files = {
+			[3] = "read",
+			[5] = "open",
+			[6] = "close",
+			[19] = "lseek",
+			[38] = "rename",
+			[10] = "unlink",
+			[140] = "llseek",
+			[322] = "openat",
+			[328] = "unlinkat",
+			[329] = "renameat",
+			[382] = "renameat",
+		},
 		clocks = { [263] = 8, [403] = 16 },
 		nothing = 0xF0002,
 	},
@@ -153,13 +198,10 @@ local function linux(
 	local handlers: { [number]: Handler } = {
 		[abi.write] = function(args, mem)
 			local fd, ptr, len = args[1], args[2], args[3]
-			if fd ~= 1 and fd ~= 2 then
-				return true, -EBADF % 4294967296
-			elseif not readable(ptr, len) then
+			if not readable(ptr, len) then
 				return true, -EFAULT % 4294967296
 			end
-			options.stdout(buffer.readstring(mem, ptr, len))
-			return true, len
+			return true, options.files.write(fd, mem, ptr, len) % 4294967296
 		end,
 	}
 	for _, number in abi.exits do
@@ -224,6 +266,79 @@ local function linux(
 			return true, -ENOMEM % 4294967296
 		end
 		return true, memory(mem).remap(args[1], args[2], args[3], args[4])
+	end
+	local files = options.files
+	local function path(mem: buffer, at: number): string?
+		local last = at
+		while last < buffer.len(mem) do
+			if buffer.readu8(mem, last) == 0 then
+				return buffer.readstring(mem, at, last - at)
+			end
+			last += 1
+		end
+		return nil
+	end
+	local function named(mem: buffer, at: number, act: (string) -> number): number
+		local name = path(mem, at)
+		return if name then act(name) else -EFAULT
+	end
+	local calls: { [string]: (number, number, number, number, number, buffer) -> number } = {
+		open = function(name, flags, _, _, _, mem)
+			return named(mem, name, function(text)
+				return files.open(text, flags)
+			end)
+		end,
+		close = function(fd)
+			return files.close(fd)
+		end,
+		unlink = function(name, _, _, _, _, mem)
+			return named(mem, name, files.remove)
+		end,
+		rename = function(from, to, _, _, _, mem)
+			return named(mem, from, function(old)
+				return named(mem, to, function(new)
+					return files.rename(old, new)
+				end)
+			end)
+		end,
+	}
+	function calls.openat(_, name, flags, _, _, mem)
+		return calls.open(name, flags, 0, 0, 0, mem)
+	end
+	function calls.unlinkat(_, name, _, _, _, mem)
+		return calls.unlink(name, 0, 0, 0, 0, mem)
+	end
+	function calls.renameat(_, from, _, to, _, mem)
+		return calls.rename(from, to, 0, 0, 0, mem)
+	end
+	for number, name in abi.files do
+		local act = calls[name]
+		handlers[number] = function(args, mem, store)
+			local result: number
+			if name == "read" then
+				local size = args[3]
+				result =
+					files.read(args[1], mem, if size > 0 then store(args[2], size) else 0, size)
+			elseif name == "lseek" then
+				local high = if abi.resultHigh then regs[abi.args[2] + 1] else nil
+				local offset = if high
+					then Int32.signed(high) * 4294967296 + args[2]
+					else Int32.signed(args[2])
+				result = files.seek(args[1], offset, args[3])
+			elseif name == "llseek" then
+				local offset = Int32.signed(args[2]) * 4294967296 + args[3]
+				result = files.seek(args[1], offset, args[5])
+				if result >= 0 then
+					local at = store(args[4], 8)
+					buffer.writeu32(mem, at, result)
+					buffer.writeu32(mem, at + 4, 0)
+					result = 0
+				end
+			else
+				result = act(args[1], args[2], args[3], args[4], args[5], mem)
+			end
+			return true, result % 4294967296
+		end
 	end
 	local began = os.time()
 	for number, size in abi.clocks do

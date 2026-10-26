@@ -1,6 +1,6 @@
 # lasm
 
-Compiles RISC-V (RV32), x86-64, AArch64 and AArch32 (ARMv7, A32 and Thumb-2, with VFP and NEON) assembly to Luau that runs in Roblox. AArch64 covers integer, floating-point and NEON code, the atomics, and clang output at every optimization level.
+Compiles RISC-V (RV32), x86-64 and ARM (32-bit and 64-bit) assembly to Luau that runs in Roblox. Output of `gcc -S` and `clang -S` works too.
 
 ```sh
 rokit install

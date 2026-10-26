@@ -1,72 +1,147 @@
 # Supported
 
-RISC-V: RV32IMAFDC, Zicsr, Zicntr, Zicond, Zba, Zbb, Zbc, Zbs, the scalar crypto extensions (Zbkb, Zbkc, Zbkx, Zkn, Zks), Zfa, Zfh, Zfbfmin, Zcb, Zcmp, Zcmt, Zabha, Zacas, Zalasr, Zawrs, Zimop and Zcmop (which give 0), landing pads and the shadow stack (Zicfilp and Zicfiss: on once the program asks for them with `prctl`, as on Linux; until then their instructions do nothing), the cache-block and prefetch instructions (blocks are 64 bytes), common pseudos, `%hi`/`%lo`/`%pcrel_*`, numeric local labels. `clang -S` output builds as is (`ilp32` or `ilp32d`).
+`--arch` takes `riscv`, `x86-64`, `aarch64` (or `arm64`) and `armv7` (or `arm`). Output of `gcc -S` and `clang -S` builds as is.
 
-The RISC-V vector extension (V) runs with registers of 128 bits, or up to 2048 with `--vector-bits`: every integer, fixed-point, float, reduction, mask, permutation, segment and fault-only-first instruction, on 8 to 64-bit elements and groups of up to eight registers, with Zvfh, Zvfbfmin, Zvfbfwma, Zvbb, Zvbc and the vector crypto extensions (Zvkn, Zvks, Zvkg). clang's autovectorized code runs. Elements past `vl`, and masked-off ones, keep their value whatever `ta` and `ma` say. An instruction starts at element `vstart`. One the current `vtype` makes illegal stops the program, as does one that must start at element 0, such as a reduction. 64-bit indexes are build errors, since RV32 has no such instructions.
+An instruction lasm doesn't know is a build error with its line.
 
-A C variable or function may share its name with a RISC-V register (`f1`, `s1`): in `call`, `j`, a branch's target, `la`, `%hi` and data directives the name is the symbol. On ARM the same goes for `fp`, `lr` and the like as the target of a branch or `adrp`, after `:lo12:`, and in data directives.
+## RISC-V
 
-x86-64: AT&T and Intel syntax, and `gcc -S` output from `-O0` to `-O3`. Integer and string instructions, SSE to SSE4.2, AVX, AVX2, AVX-512 (F, CD, BW, DQ, VL, IFMA, VBMI, VBMI2, VNNI, BITALG, VPOPCNTDQ, VP2INTERSECT, BF16 and FP16, and Xeon Phi's ER, PF, 4FMAPS and 4VNNIW, with masks, broadcasts and embedded rounding), AMX (tiles, int8, bf16, fp16, complex, fp8, tf32, transpose, rows to AVX-512 and movrs), FMA3, F16C, AVX-VNNI, AES-NI, PCLMULQDQ, SHA, GFNI, POPCNT, LZCNT, BMI1, BMI2 and ADX, with MXCSR rounding and exceptions. x87 and MMX, so `long double` works too: 80-bit results are exact in every rounding and precision mode, and `fsin`, `fpatan`, `fyl2x` and the other functions differ from an Intel processor by at most one unit in the last place. `vrcp28`, `vrsqrt28` and `vexp2` give the digits of Intel's reference code. An unmasked x87 exception stops the program at once, not at the next x87 instruction, and `fnstenv` gives 0 for the addresses of the last instruction and its operand. `fnstenvs`, `fnsaves` and the others that end in `s`, or have a `data16` before them, use the 16-bit layout. `wrfsbase`, `wrgsbase` and `arch_prctl` move `%fs` and `%gs`. Flags are only computed where something reads them. `rdtsc` counts nanoseconds in steps of the clock lasm gets from Luau, `rdrand` and `rdseed` use Luau's random numbers, `cpuid` lists the extensions lasm runs, and `int 0x80` takes the i386 numbers of the calls below. Fences, cache and prefetch instructions do nothing.
+RV32IMAFDC with these extensions:
 
-AArch64 (`--arch aarch64`, alias `arm64`): GNU syntax as `gcc -S` and `clang -S` write it, `-fno-pic` or PIC through the GOT. The integer instructions, the NZCV flags with `ccmp` and `adc`/`sbc`, every addressing mode, `adrp` with `:lo12:`, `ldr =` literals, `.set` aliases, and the SIMD registers for moves, loads and stores (`ldr q0`, `ldp q0, q1`, `mov v0.d[1], x0`, `fmov x0, d0`, `movi`, `dup`). Scalar floating point on `h`, `s` and `d` registers: arithmetic, `fmadd` and the other fused forms, `fmin`/`fminnm`, `fcmp` and `fccmp` into NZCV, `fcsel`, `fcvt`, `scvtf`/`ucvtf`, `fcvt[nazmp][su]` (saturating, NaN gives 0) and `frint*`, with AArch64's NaN results. `mrs` and `msr` reach FPCR (rounding, flush to zero, default NaN, and FZ16 and AHP for half precision), FPSR (the exception flags and QC) and NZCV; trap enables read as 0. NEON on 8- to 64-bit integer lanes and 16- to 64-bit float lanes: arithmetic, compares, shifts, the widening, narrowing and saturating forms, pairwise and across-lane reductions, by-element operands, permutes (`uzp`, `zip`, `trn`, `ext`, `rev`, `tbl`, `tbx`), `movi`/`mvni` with `lsl` and `msl`, conversions, and `ld1`-`ld4`/`st1`-`st4` with single lanes, `ldNr` and post-index. The reciprocal estimates and steps, `sqrdmlah`/`sqrdmlsh`, `fmlal`/`fmlsl` and `pmull` on bytes and 64-bit lanes work too. So do the optional extensions up to Armv8.5: `crc32*`, AES, SHA-1, SHA-2, SHA-512, SHA-3 (`eor3`, `bcax`, `rax1`, `xar`), SM3 and SM4, dot products and `smmla` and its kind, `fcmla`/`fcadd`, `fjcvtzs`, `frint32*`/`frint64*`, `cfinv`, `rmif`, `setf8`, `axflag`, `ldapur`/`stlur`, and pointer authentication. `pac*` puts a real signature in the pointer's unused top bits, `aut*`, `retaa`, `braa` and `ldraa` stop the program when it is wrong, and `xpac*` takes it off; the keys are fixed, so a run repeats exactly. A program that signs pointers stops when it loads, stores or jumps through one that still has its signature, as hardware faults; one that signs only return addresses checks just its jumps. Memory tagging (`irg`, `addg`, `gmi`, `subp`, `stg`, `stzg`, `stgp`, `ldg`, `setgp`, `dc gva`) works on memory from `mmap` or `mprotect` with `PROT_MTE` once `prctl` turns checks on, as on Linux: a load or store whose pointer has another tag than its memory stops the program at that access, in the asynchronous mode too, and `msr tco` pauses the checks. `irg` picks the same tags in every run. As on Linux, `write` gives EFAULT for a pointer with the wrong tag in the synchronous mode, for one with a tag before `prctl` allows tagged addresses, and for one with other upper bits set. BF16 (`bfcvt`, `bfdot`, `bfmmla`, `bfmlalb`), the memory copies and fills (`cpyfp`, `cpyp`, `setp` and the two that follow each) and CSSC (`abs`, `cnt`, `ctz`, `smax`, `umin` and the rest on general registers) work as well. Vectorized C from `clang -O2` and `-O3` runs as is. Exclusive loads and stores, pairs too (a store always succeeds, as there is one thread) and the LSE atomics `ld<op>`, `st<op>`, `swp`, `cas` and `casp` in every ordering and size. Jump tables work, including clang's `.byte (.LBB1_3-.LBB1_0)>>2` entries. Division by zero gives 0, as on hardware.
+| | |
+|---|---|
+| Counters and conditions | Zicsr, Zicntr, Zicond |
+| Bits | Zba, Zbb, Zbc, Zbs |
+| Crypto | Zbkb, Zbkc, Zbkx, Zkn, Zks |
+| Floats | Zfa, Zfh, Zfbfmin |
+| Compressed | Zcb, Zcmp, Zcmt |
+| Atomics | Zabha, Zacas, Zalasr, Zawrs |
+| Control flow | Zicfilp, Zicfiss, Zimop, Zcmop |
+| Vectors | V, Zvfh, Zvfbfmin, Zvfbfwma, Zvbb, Zvbc, Zvkn, Zvks, Zvkg |
 
-SVE, SVE2, SVE2.1, SME and SME2 run with 128-bit vectors, or longer ones up to 2048 bits with `--vector-bits`. `cntb` and `rdsvl` give the size, and code that asks for the vector length, as compiled code does, needs no change. These instructions work: predicates and `whilelt` loops, merging and zeroing forms, `movprfx`, reductions, gathers and scatters, `ldff1`/`ldnf1` with the FFR, the AES, SHA-3, SM4 and bit-permute extensions, `smstart`/`smstop`, the ZA tiles with their slices, and the outer products, the 64-bit ones too. From SVE2.1 and SME2 there are the predicates that hold a count (`pn8.b`) with the loads, stores and `while` instructions that take them, arithmetic on two or four vectors at once and on groups of ZA rows (`za.s[w8, 0, vgx4]`), `movaz`, `zt0` with `luti2` and `luti4`, and arithmetic on bf16. `ld1ro*`, `zip1` and its kind on `.q`, and `fmmla` on `.d` need 256 bits and are build errors without them; `zip` and `uzp` on four `.q` vectors need 512. With long vectors, a NEON or scalar float instruction clears the vector it writes past the first 128 bits. A lane that is off is never loaded, stored or checked. As on Linux, a system call ends streaming mode and keeps ZA, and `prctl` sets and reads both vector lengths: any power of two up to the one the program was built for. A program built for 256 bits can change them if its source moves 50 or 63 into `x0` for the call. An instruction the current mode lacks, such as NEON in streaming mode, or `fmopa` or an SME2 instruction on several vectors outside it, stops the program.
+- The ABI is `ilp32` or `ilp32d`.
+- Landing pads and the shadow stack do nothing until the program turns them on with `prctl`, as on Linux.
+- Vector registers are 128 bits, up to 2048 with `--vector-bits`.
+- Elements past `vl` and masked-off elements always keep their value, whatever `ta` and `ma` say.
+- 64-bit vector indexes are build errors. RV32 doesn't have them.
 
-AArch32 (`--arch armv7`, alias `arm`): A32 and Thumb-2 in unified syntax, with `@` comments. The integer instructions with every condition code and the `s` suffix, Operand2 with immediate, register and register-shifted forms (`rrx` too) and the shifter's carry, `mul`/`mla`/`mls`, `umull`/`smull`/`umlal`/`smlal`, `sdiv`/`udiv`, `movw`/`movt` with `:lower16:`/`:upper16:`, `mrs`/`msr` on the flags, `ldr`/`str` and their byte, halfword, signed and doubleword forms in every addressing mode, `ldr =` literals, `ldm`/`stm` in all four modes with writeback, `push`/`pop`, `b`/`bl`/`bx`/`blx`, writes to `pc`, `svc`, `clz`/`rev`/`rev16`/`revsh`/`rbit`, `ubfx`/`sbfx`/`bfi`/`bfc`, the extends with rotation (`uxtb`, `sxtah` and the rest), `smmul`/`smmla`/`smmls` and their rounding forms, `umaal`, the halfword multiplies (`smulbb` to `smlaltt`, `smulwb`, `smlawb`), `ssat`/`usat`, `adr`, `ldrex`/`strex` in every size (a store always succeeds), Armv8's `lda`/`stl` and `ldaex`/`stlex`, the unprivileged `ldrt`/`strt` forms, and the DSP instructions: `qadd`/`qdsub`, `sadd8` to `uhsub16`, `sel`, `usad8`, `smlad`/`smlald` and their kind, `pkhbt`/`pkhtb`, `ssat16`/`usat16` and `sxtb16`, with the GE and Q flags. Literal pools in `.text`, `ldr r0, .LCPI0_0`, `ldrd r0, r1, .LCPI0_1` and clang's `ldr r0, [pc, r0]` work, as does PIC through the GOT (`(GOT)`, `(GOTOFF)`, `(GOT_PREL)`, `(PLT)`). Jump tables work in every form GCC and clang emit: `add pc, pc, r0, lsl #2`, `ldr pc, [pc, r0, lsl #2]` with the table inline, `tbb`/`tbh`, and the Thumb-1 `__gnu_thumb1_case_*` helpers. The EABI directives (`.fnstart`, `.save`, `.ltorg` and the rest) are accepted and ignored. clang and GCC output runs at every optimization level, for ARMv4T up. VFP on `s0`-`s31` and `d0`-`d31`: arithmetic, `vmla` and the fused `vfma` forms, `vcmp` with `vmrs`, `vcvt` (saturating, fixed point too), `vmov` between core registers, lanes and immediates, `vldr`/`vstr` (`vldr d0, =n` too), `vldm`/`vstm`, `vpush`/`vpop`, and ARMv8's `vrint*`, `vmaxnm`, `vminnm`, `vsel*` and `vcvta` to `vcvtm`. Half precision works in all of these with `.f16`, on `s` registers and NEON lanes, along with `vcvtb`/`vcvtt`, `vmovx`, `vins`, `vldr.16`, `vfmal`/`vfmsl`, and the `__gnu_h2f_ieee` helpers and their `_alternative` forms. Armv8's `crc32*`, `aese.8`, `sha1*.32`, `sha256*.32`, `vsdot`/`vudot`/`vusdot`, `vsmmla`, `vcmla`/`vcadd`, `vjcvt` and BF16 (`vdot.bf16`, `vmmla.bf16`, `vfmab.bf16`, `vcvt.bf16.f32`) work too. Hard-float, softfp and soft-float code all run; `vmrs` and `vmsr` reach all of FPSCR except the trap enables and the vector length, which read as 0.
+## x86-64
 
-NEON on `d` and `q` registers: arithmetic, multiply-accumulate (by lane too), comparisons, min/max, saturating and halving add and subtract, absolute difference, shifts, the long, wide and narrow forms, pairwise ops, the bitwise ops and immediates, `vext`/`vrev`/`vtrn`/`vzip`/`vuzp`/`vswp`/`vdup`/`vtbl`/`vtbx`, `f32` arithmetic, rounding and conversions, and `vld1`-`vld4`/`vst1`-`vst4` with whole registers, one lane or all lanes. clang's autovectorized code runs. The saturating doubling multiplies (`vqdmulh`, `vqdmull`, `vqdmlal`), narrowing high halves (`vaddhn`), saturating and rounding shifts by register or constant, `vqrdmlah`/`vqrdmlsh`, saturating shift-right narrows, `vqabs`/`vqneg`, polynomial multiplies (`vmull.p64` too), and the reciprocal estimates and steps work too. As on hardware, float instructions treat denormals as zero and return the default NaN. Saturating instructions set `fpscr.QC`. A program that names FPSCR, FPCR or FPSR outside `vmrs apsr_nzcv, fpscr` runs its floats slower, because every one of them then records its exceptions.
+AT&T and Intel syntax.
 
-A length that spans Thumb instructions is counted with the sizes GNU `as` gives them, and the program gets the layout described below.
+- Integer and string instructions, BMI1, BMI2, ADX, POPCNT, LZCNT
+- x87 and MMX
+- SSE to SSE4.2, AVX, AVX2, FMA3, F16C, AVX-VNNI
+- AVX-512: F, CD, BW, DQ, VL, IFMA, VBMI, VBMI2, VNNI, BITALG, VPOPCNTDQ, VP2INTERSECT, BF16, FP16, and Xeon Phi's ER, PF, 4FMAPS and 4VNNIW
+- AMX: tiles, int8, bf16, fp16, complex, fp8, tf32, transpose, movrs
+- AES-NI, PCLMULQDQ, SHA, GFNI
 
-`.inst` with the number of an instruction lasm supports works as if the instruction were written out, `it` blocks included; any other number is an error. `adrp` counts pages from where lasm puts the code.
+What differs from a real processor:
 
-Thumb-2 code compiles too, on its own or mixed with A32 through `.thumb`, `.thumb_func`, `.code 16` and `.arm`: IT blocks, `cbz`/`cbnz`, `tbb`/`tbh` and the `.w`/`.n` suffixes. Function addresses don't carry the Thumb bit.
+- `fsin`, `fpatan`, `fyl2x` and the other x87 functions can be off by one in the last place. The rest of x87 is exact.
+- An unmasked x87 exception stops the program at once, not at the next x87 instruction.
+- `fnstenv` gives 0 for the addresses of the last instruction and its operand.
+- `rdtsc` counts nanoseconds, in steps of Luau's clock.
+- `rdrand` and `rdseed` use Luau's random numbers.
+- Fences, cache and prefetch instructions do nothing.
 
-Code may count bytes from `pc` by hand, in A32 and Thumb: `ldr r0, [pc, #8]`, `add pc, r0`, `mov lr, pc`, `b .+6`, or a callee that reads the data after the call through `lr`. lasm then gives every instruction the size GNU `as` would and keeps `.text` in memory with its literals in place. Other ARM programs keep the plain layout, 4 bytes per instruction.
+## AArch64
 
-Thread-local variables (`__thread`, `_Thread_local`) work on all four architectures, in every model GCC and Clang compile them for (`-fPIC`, `-ftls-model`, TLS descriptors). A program has one thread, so each variable has one copy, laid out with the rest of the data. The thread pointer is 0 on AArch64, AArch32 and RISC-V until the program sets it (`msr tpidr_el0`, `tp`).
+- Integer, floating-point and NEON instructions, and the LSE atomics
+- Armv8 extensions: CRC32, AES, SHA-1, SHA-2, SHA-512, SHA-3, SM3, SM4, dot products, matrix multiply, FCMA, BF16, FP16, CSSC, MOPS
+- SVE, SVE2, SVE2.1, SME and SME2
+- Pointer authentication and memory tagging
 
-On AArch64 `cntvct_el0` counts microseconds since the program started.
+Good to know:
 
-Code may also read its own instructions, on AArch64, A32 and Thumb: a checksum over a function, a copy of one, a load from a code label. lasm looks for loads whose address comes from a code label, through registers, the stack, literals, the GOT, vectors, arguments and results of calls (also through function pointers), data tables, lists, structures the program fills or copies itself, and arithmetic that hides the address and brings it back, and gives such a program the same layout with the machine code GNU `as` would write. That covers every instruction lasm runs; a program that may read one GNU `as` itself has no code for, such as `fmov d0, #0.1`, fails to build with that line. If an address comes from memory lasm saw nothing write, or is stored through a pointer it can't place, any code address the program keeps in memory counts. An address that reaches the load in a way lasm can't follow, such as through a file, isn't seen; the load then traps, and building with `--code-in-memory` makes it work. One written as a plain number can't work, since lasm picks where code goes. A copy of such code can be called too, from `mmap`, `.bss` or the stack, as long as everything the function reaches by direct branches and `pc`-relative loads was copied with it unchanged; it then runs as the original. A copy that does more with its own address than load from it or jump there runs from its own bytes, if the program asked `mmap` or `mprotect` for memory it can execute; without that, `adr` in it gives the original's address. `.text` is read-only, as on Linux, so a store into it traps.
+- An exclusive store always succeeds, since there is one thread.
+- FPCR's trap enables read as 0.
+- `cntvct_el0` counts microseconds since the program started.
+- Pointers are signed with fixed keys, so every run gives the same signatures. A wrong or leftover signature stops the program.
+- Tag checks cover memory from `mmap` or `mprotect` with `PROT_MTE`, once `prctl` turns them on. A mismatch stops the program at that access, in the asynchronous mode too.
+- `.text` may hold strings, literal pools and offset tables.
 
-Code a program writes or changes itself runs too, on AArch64, A32 and Thumb, if the program asks for memory it can run: `mmap` with `PROT_EXEC` for new code, or `mprotect` with `PROT_WRITE` and `PROT_EXEC` to change `.text`. lasm sees this from the system call's number and third argument, and also takes it for granted when it can't tell what they are. The runtime then interprets what the compiler never saw, one instruction at a time, and goes back to compiled code as soon as the program jumps there; a compiled block runs again once its bytes are changed back. A copy that is changed while it runs goes on from its new bytes at the next `isb` or jump. The interpreter has the integer, floating-point, NEON, SVE, SME, atomic, crypto and extension instructions listed here, and stops with the instruction's code and address at any other. It is much slower than compiled code, at a few million instructions a second.
+### SVE and SME
 
-As on hardware, changed code needs a flush before it runs: `isb` on AArch64, and `isb` or the `cacheflush` system call on A32. Changing a constant in the literal pool changes what the next `ldr r0, =value` loads, and `fpsr` holds the exceptions of compiled code too.
+- Vectors are 128 bits, up to 2048 with `--vector-bits`. Code that asks for the length needs no change.
+- `ld1ro*`, `zip1` and its kind on `.q`, and `fmmla` on `.d` need 256 bits. `zip` and `uzp` on four `.q` vectors need 512.
+- `prctl` changes the length to any power of two up to `--vector-bits`. At 256 bits this needs 50 or 63 moved into `x0` in the source.
+- An instruction the current mode doesn't have, such as NEON in streaming mode, stops the program.
+- A system call ends streaming mode and keeps ZA, as on Linux.
 
-AArch64 `.text` may hold data: strings, literal pools (`ldr x0, 1f`, `ldr d0, =n`, `.ltorg`) and offset tables. Code can also work out where to jump, as in `adr x1, 1f; add x1, x1, x0, lsl #2; br x1`, `b .+8`, or a callee that steps `x30` past the data after the call.
+## AArch32
 
-lasm has its own small C library, and links only the functions a program calls. On every architecture it has:
+- A32 and Thumb-2 in unified syntax, alone or mixed, and compiler output for ARMv4T and up
+- The DSP instructions, with the GE and Q flags
+- VFP and NEON, half precision and BF16 included
+- Armv8's CRC32, AES, SHA, dot products, `vcmla`, `vjcvt`, `lda` and `stl`
+- Hard-float, softfp and soft-float code
 
-- memory and strings: `mem*`, `str*` (with `strtok_r`, `strsep`, `strdup`, `strcasecmp`), `stpcpy`, `ffs` and `<ctype.h>` for ASCII
-- output: `printf`, `fprintf`, `sprintf`, `snprintf` and their `v` forms with every C conversion, `puts`, `putchar`, `fputs`, `fputc`, `fwrite`
-- input: `scanf`, `fscanf`, `sscanf` and their `v` forms, `getchar`, `fgetc`, `ungetc`, `fgets`, `getline`, `getdelim`, `fread`
-- files: `fopen`, `fdopen`, `fclose`, `fseek`, `ftell`, `rewind`, `feof`, `ferror`, `clearerr`, `remove`, `rename`, and `open`, `read`, `write`, `lseek`, `close`, `unlink`. Nothing is buffered, so each call is a system call, and `getchar` one for each character. `ungetc` takes up to eight characters. `strerror` and `perror` know every Linux error
-- folders: `mkdir`, `rmdir`, `opendir`, `readdir`, `scandir`, `chdir`, `getcwd`, `stat`, `fstat`, `access`, `chmod`, `umask`, `truncate`, `dup`, `mkstemp`, `mkdtemp`, `tmpfile`, `tmpnam`, `isatty`, `link`, `symlink`, `readlink`, `realpath`, and the `-at` and `64` forms
-- wide characters: `wprintf`, `wscanf` and their forms, `fgetwc`, `fputws`, `wcs*`, `wmem*`, `mbstowcs`, `mbrtowc` and the other conversions, `wcstol` and `wcstod`. Text is always UTF-8. `towupper`, `isw*` and `wcwidth` know only ASCII until `setlocale` turns C.UTF-8 on, as in glibc, and then all of Unicode
-- time: `time`, `clock`, `clock_gettime`, `gettimeofday`, `timespec_get`, `difftime`, `gmtime`, `localtime`, `mktime`, `timegm`, `strftime`, `asctime` and `ctime`. Local time is UTC unless `TZ` is set
-- `setlocale`, `localeconv`, `nl_langinfo` and `strfmon`, for the C locale and the 326 UTF-8 locales of glibc 2.39, such as `de_DE.UTF-8`. `printf` (with `%'d` and `%Id`), `scanf`, `strtod`, `strftime` (with `%E` and `%O`), `strcoll`, `strxfrm`, `towupper` and `strcasecmp` follow them. The strings `strxfrm` makes sort as glibc's do but aren't the same bytes, and there are no translations of messages
-- `popen`, `pclose`, `system`, `fork`, `wait`, `waitpid`, the `exec` family and `posix_spawn`, so that programs with them build. There is one process and no shell, so they fail as on a Linux system without `/bin/sh`: `popen` gives a null pointer, `system` gives status 127, and `errno` says why
-- `getenv`, `setenv`, `putenv`, `unsetenv`, `clearenv` and `environ`. A program starts with no variables
-- time zones by name (`TZ=America/New_York`) or from a rule such as `EST5EDT,M3.2.0,M11.1.0`: `tzset`, `tzname`, `timezone`, `localtime`, `mktime` and `strftime` follow them. The runtime has every zone of the tz database as `/usr/share/zoneinfo`, which a program can read too; a file the host gives there, or as `/etc/localtime`, comes first, and `TZDIR` names another folder
-- `malloc`, `calloc`, `realloc`, `free`, `aligned_alloc`, `posix_memalign`, `atexit`, `exit`, `abort`, `atoi`, `atof`, the `strtol` and `strtod` families, `qsort`, `bsearch`, and `rand` and `random` with glibc's numbers
-- `<math.h>` in `float`, `double` and `long double` (x87's 80 bits on x86-64, binary128 on AArch64 and RISC-V), the Bessel functions included, and all of `<fenv.h>`. `strtod`, `scanf` and `printf` follow `fesetround`
-- what compilers call themselves: the `_chk` functions, the stack protector, and libgcc's (compiler-rt's) helpers for wide integers, soft floats, half and quad precision, and complex multiply and divide. AArch64 also gets the outlined atomics, AArch32 the `__aeabi_` functions, and RISC-V the 64-bit atomics
+Good to know:
 
-`long double` works in arithmetic, conversions and `printf` in each architecture's own format; AArch32's is `double`, and has every function. `sinl`, `powl`, `erfl` and the rest are worked out in 160 or 224 bits and then rounded, so they are slower than the `double` ones and at most half a unit off in the last place, except next to a zero of a Bessel function. Float functions are linked in the float ABI the program uses.
+- An exclusive store always succeeds, since there is one thread.
+- NEON floats treat denormals as zero and return the default NaN, as on hardware.
+- FPSCR's trap enables and vector length read as 0.
+- A program that names FPSCR, other than in `vmrs apsr_nzcv, fpscr`, runs its floats slower, because each one then records its exceptions.
+- Function addresses don't have the Thumb bit.
 
-Every instruction set has the parts of GNU `as` that work on the source text:
+## ARM code as data
 
-- Macros: `.macro` with defaults, `:req`, `:vararg`, `name=value` arguments, `\@`, `\()`, `.exitm`, `.purgem` and `.altmacro`; `.rept`, `.irp` and `.irpc`; all nested as you like.
-- Conditions: `.if` and its variants (`.ifdef`, `.ifc`, `.ifb`, `.ifeq` and the rest), `.elseif`, `.else`, and `.error`.
-- Names for numbers: `.set`, `.equ` and `=`, which may change along the way, count from labels (`len = . - msg`) and be used before their line.
-- Arithmetic wherever a number goes, in 64 bits and with GNU `as`'s precedence: `+ - * / % << >> | & ^ ~ ! == != < > <= >= && ||`.
-- Data: `.octa`, `.uleb128`, `.sleb128`, `.string16`, `.fill`, `.dc`, `.dcb`, `.ds`, floats written `inf`, `nan`, `0x1p3` or `0r1.5`, `.tfloat` (x87's 80 bits), `.bfloat16` and `.hfloat`, and fill and limit arguments for `.balign` and `.p2align`.
-- Symbol names in quotes, with any character in them: `call "operator new"`.
-- Places: `.org` and `. =`, numbered subsections (`.data 1`, `.subsection 2`), `.pushsection`, `.popsection` and `.previous`, and `.struct` for the offsets of fields.
-- Files: `.include "file"` and `.incbin "file", start, length`, looked for beside the file that names them, beside the program and in the current directory. An error gives the included file and its line; comments and crash reports give the line of the `.include`.
-- On ARM, `.req`, `.unreq`, `.dn` and `.qn` name registers.
+ARM programs, 32-bit and 64-bit, may count bytes from `pc`, read their own instructions, and write new ones.
 
-Errors, crash reports and dumps give the line inside the macro. `. - start` over code is what the assembler gives: x86-64 instructions, jumps and alignment take the room GNU `as` 2.42 gives them, and RISC-V ones what clang gives them, compressed if `.option rvc` or the `arch` attribute says so. RISC-V sizes are from before the linker, which can shorten a `call`; `.option norelax` turns that off.
+| The program | What lasm does |
+|---|---|
+| does arithmetic on `pc` | gives each instruction the size GNU `as` would and keeps `.text` in memory |
+| reads its own code | also puts the machine code there |
+| calls a copy of its code | runs the original, if the copy is unchanged and has all it needs |
+| writes code | interprets it, if `mmap` or `mprotect` was asked for `PROT_EXEC` |
 
-Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored.
+- lasm finds reads of code by following addresses from code labels. If it misses one, the load stops the program. Build with `--code-in-memory` then.
+- An address written as a plain number doesn't work, since lasm picks where code goes.
+- Changed code needs `isb` before it runs, or the `cacheflush` system call on A32.
+- `.text` is read-only until `mprotect` says otherwise.
+- Interpreted code runs a few million instructions a second, much slower than compiled code.
+- `.inst` works for any instruction lasm has.
+
+## C library
+
+lasm has its own, and links only the functions a program calls. It is the same on every architecture.
+
+| | |
+|---|---|
+| Strings and memory | `<string.h>`, `<strings.h>`, `<ctype.h>` |
+| Output and input | the `printf` and `scanf` families, `getline`, `fgets`, `puts` and the like |
+| Files and folders | `fopen` to `fclose`, `open` to `close`, `stat`, `readdir`, `mkstemp`, `realpath`, links |
+| Wide characters | `<wchar.h>` and `<wctype.h>`, in UTF-8 |
+| Time | `<time.h>`, with every zone of the tz database |
+| Locales | the C locale and glibc's 326 UTF-8 ones |
+| Math | `<math.h>` in `float`, `double` and `long double`, and `<fenv.h>` |
+| Everything else | `malloc`, `qsort`, `strtol`, `strtod`, `rand`, `getenv`, `atexit` and the like |
+| Compiler helpers | libgcc, the `_chk` functions, the stack protector, `__aeabi_*`, outlined atomics |
+
+- Nothing is buffered. `getchar` makes a system call for each character.
+- `rand` and `random` give glibc's numbers.
+- Environment variables start empty, so local time is UTC until `TZ` is set.
+- There is one process and no shell. `fork`, `system`, `popen` and `exec` build and then fail with an `errno`.
+- `strxfrm` sorts like glibc's but gives other bytes. Messages aren't translated.
+- `long double` has each architecture's own format. Its functions are slower than the `double` ones.
+- Thread-local variables work. There is one thread.
+
+## Assembler syntax
+
+lasm follows GNU `as`:
+
+- Macros: `.macro`, `.rept`, `.irp`, `.irpc`, `.altmacro`
+- Conditions: `.if` and its variants, `.else`, `.error`
+- Symbols: `.set`, `.equ`, `=`, quoted names, numeric local labels
+- Expressions in 64 bits, with GNU's precedence
+- Data: integers up to `.octa`, LEB128, strings, `.fill`, and floats from half to x87's 80 bits
+- Places: `.org`, subsections, `.pushsection`, `.popsection`, `.struct`
+- Files: `.include` and `.incbin`, looked for beside the file that names them, beside the program, then in the current directory
+- ARM register names: `.req`, `.unreq`, `.dn`, `.qn`
+
+Directives for a linker or debugger, such as `.globl` and `.cfi_*`, are skipped.
+
+`. - start` over code gives what the assembler would: GNU `as` 2.42 for x86-64, clang for RISC-V before the linker shortens anything.
+
+A C name that is also a register name, such as `f1` or `lr`, is the symbol in calls, branch targets and data.

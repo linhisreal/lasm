@@ -21,7 +21,6 @@ local ANY = MASKS + 4
 local ScalableGroups = {}
 
 local function member(op: Operand, r: number): Operand
-	-- Anything but a register is the same for every one.
 	if op.kind ~= "z" or op.count == 1 then
 		return op
 	end
@@ -72,7 +71,6 @@ function ScalableGroups.new(
 	single: Decode,
 	steps: Steps
 ): Decode
-	-- `steps` gives how many lanes a `while` turns on.
 	local r, slot, unit, vector = state.r, state.slot, state.unit, state.vector
 	local lanes, m, za = state.lanes, tiles.m, tiles.za
 	local SIZE, ALL, EVERY, WORDS = state.size, state.all, state.every, state.words
@@ -179,7 +177,6 @@ function ScalableGroups.new(
 		if tile.slices > BITS // bits then
 			return nil
 		end
-		-- Lanes of 128 bits go in two parts.
 		local size = math.min(bits, 64)
 		local each: { Step } = {}
 		for k = 0, count - 1 do
@@ -274,7 +271,6 @@ function ScalableGroups.new(
 				elseif tile.slices == 2 then
 					step = single(name .. (if i == 0 then "b" else "t"), from)
 				elseif vertical then
-					-- Lane `k` of each group of lanes in every register, side by side.
 					local narrow = ops[2].bits
 					local turned = vectorAt(EXTRA + 1, narrow)
 					local all: { Lane } = {}
@@ -318,7 +314,6 @@ function ScalableGroups.new(
 	end
 
 	local function narrowed(name: string, ops: { Operand }): Step?
-		-- Side by side, or with an `n`, in turn.
 		local d, n, by = ops[1], ops[2], if ops[3] then ops[3].value else 0
 		local bits, count = d.bits, n.count
 		local wide, per = bits * count, BITS // (bits * count)
@@ -453,7 +448,6 @@ function ScalableGroups.new(
 	end
 
 	local function setCounter(to: number, value: number)
-		-- Every bit past the 16 of a counter is zero.
 		for w = PART, state.past, PART do
 			r[to + w] = 0
 		end

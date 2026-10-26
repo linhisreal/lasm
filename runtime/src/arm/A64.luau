@@ -410,7 +410,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				end
 			else
 				if op == 5 then
-					-- `cls` counts the bits after the first that repeat it.
 					local top = if wide then hi else lo
 					if top >= SIGN then
 						lo, hi = bnot(lo), bnot(hi)
@@ -533,7 +532,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		elseif op ~= 1 then
 			return nil
 		elseif by % 32 == 1 and wide then
-			-- `rmif`
 			local turn, mask = extract(code, 15, 6), extract(code, 0, 4)
 			return function()
 				local lo = rotate(r[n], r[n + 1], turn, true)
@@ -710,7 +708,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		elseif band(code, 0xFFFFFF9F) == 0xD500401F then
 			return flagsTurned(extract(code, 5, 2))
 		end
-		-- `dc` and `ic`, of which only `dc zva` does something here.
 		if extract(code, 19, 2) == 1 and extract(code, 12, 4) == 7 then
 			if band(code, 0xFFFFFFE0) == 0xD50B7420 then
 				local n = source(t)
@@ -971,7 +968,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			elseif mode == 0 then
 				return atomic(code, size, n, source(extract(code, 16, 5)), target(t))
 			elseif size == 3 then
-				-- `ldraa` and `ldrab`
 				local by = signed(code, 22, 1) * 4096 + extract(code, 12, 9) * 8
 				local to = target(t)
 				local load, key = ArmState.loader(cpu, 8, false), 2 + extract(code, 23)
@@ -988,7 +984,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			end
 			return nil
 		end
-		-- `prfm` only hints.
 		local move = if not isVector
 				and size == 3
 				and opc == 2
@@ -1083,7 +1078,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		local loads, ordered, paired =
 			extract(code, 22) == 1, extract(code, 23) == 1, extract(code, 21) == 1
 		if ordered and paired then
-			-- `cas`
 			local load, store = ArmState.loader(cpu, bytes, false), ArmState.storer(cpu, bytes)
 			local from, into, result = source(s), source(t), target(s)
 			if u ~= 31 then
@@ -1098,7 +1092,6 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				return nil
 			end
 		elseif paired and size < 2 then
-			-- `casp`
 			if u ~= 31 or s % 2 == 1 or t % 2 == 1 then
 				return nil
 			end

@@ -55,7 +55,6 @@ local ELEMENTS: { [number]: number } =
 	{ [2] = 8, [3] = 9, [6] = 10, [7] = 11, [10] = 12, [11] = 13 }
 local ELEMENT_TYPES: { [number]: number } = { [0] = 16, [2] = 32, [3] = 64 }
 local TYPES: { [number]: number } = { [0] = 32, [1] = 64, [3] = 16 }
--- The rounding of `fcvtn`, `fcvtp`, `fcvtm` and `fcvtz`.
 local WAYS = { [0] = 0, [1] = ArmUnit.UP, [2] = ArmUnit.DOWN, [3] = ArmUnit.ZERO_WARD }
 
 local A64Vector = {}
@@ -230,7 +229,6 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		if fraction > 0 and (op > 3 or way ~= (if op < 2 then 3 else 0)) then
 			return nil
 		elseif not bits then
-			-- `fmov` with the top half of a register.
 			if not wide or way ~= 1 or op < 6 then
 				return nil
 			end

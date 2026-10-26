@@ -77,7 +77,6 @@ impl Lowerer<'_> {
     }
 
     pub(super) fn narrow_two(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
-        // The second source gives the low half.
         let ops = instr.operands;
         self.expect_operands(ops, &[3])?;
         let dst = self.vector_dst(&ops[0], instr.mnemonic)?;
@@ -102,7 +101,6 @@ impl Lowerer<'_> {
         };
         let a = self.read(&ops[1], src.size)?;
         let lanes = 8 * src.size as usize / from as usize;
-        // What is past the last element is 0.
         self.evex.lanes = Some(lanes);
         let results = (lanes * to as usize).div_ceil(32);
         let f = format!("narrow{from}to{to}");

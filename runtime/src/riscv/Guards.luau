@@ -16,13 +16,11 @@ export type Guards = {
 	set: (pointer: number) -> (),
 	swap: (addr: number, value: number) -> number,
 	pads: () -> number,
-	-- `take` finds zeroed pages for it.
 	map: (size: number, flags: number, take: (size: number) -> number) -> number,
 	-- Makes pages the program gave back or mapped over ordinary memory again.
 	release: (addr: number, size: number) -> (),
 	-- Whether a write there would change a shadow stack that `map` made.
 	owns: (addr: number, size: number) -> boolean,
-	-- `store` checks an address to write to.
 	control: (args: { number }, store: (addr: number, size: number) -> number) -> number,
 }
 
@@ -32,7 +30,6 @@ function Guards.new(mem: buffer, base: number, size: number): Guards
 	local top = base + size
 	local on, locked, sp = false, false, 0
 	local pads, padsLocked = false, false
-	-- By page number, the shadow stacks that `map` made.
 	local mapped: { [number]: true } = {}
 	local self = {} :: Guards
 

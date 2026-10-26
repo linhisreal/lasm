@@ -18,13 +18,11 @@ local ScalableState = {
 	-- `tpidr_el0`, which programs without SVE have too.
 	TPIDR = 290,
 	PART = 256,
-	-- From a predicate to a copy of the bits for one part.
 	COPY = 220,
 }
 
 local PART = ScalableState.PART
 
--- The first bit of each lane in 128 bits, by the lane's size in bits.
 local EVERY: { [number]: number } =
 	{ [8] = 0xFFFF, [16] = 0x5555, [32] = 0x1111, [64] = 0x0101, [128] = 1 }
 
@@ -43,7 +41,6 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	for k = 0, 4 * parts - 1 do
 		table.insert(words, k // 4 * PART + k % 4)
 	end
-	-- Where a predicate keeps the bit of each lane, by the lane's size in bits.
 	local spots: { [number]: { slots: { number }, at: { number } } } = {}
 	for bits in EVERY do
 		local spot = { slots = {}, at = {} }
@@ -53,7 +50,6 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 		end
 		spots[bits] = spot
 	end
-	-- From a predicate's first slot to its last.
 	local past = (math.ceil(parts / 2) - 1) * PART
 	local state = {
 		cpu = cpu,
@@ -61,7 +57,6 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 		vector = vector,
 		unit = vector.unit,
 		size = size,
-		-- Every byte's bit in one slot, and the first of each lane, by the lane's size in bits.
 		all = every[8],
 		every = every,
 		words = words,
@@ -117,7 +112,6 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.slot(op: Operand, stack: boolean?): number
-		-- 31 is the zero register or, if `stack`, `sp`.
 		if op.kind == "r" then
 			return if op.n == 31 and not stack then ZERO else 2 * op.n
 		elseif op.kind == "p" or op.kind == "pn" then
@@ -209,7 +203,6 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.test(on: Mask, value: Mask)
-		-- `value` and `on` give the slot `w` past the first.
 		local z = ArmState.NZCV
 		local first, any, last = nil :: boolean?, false, false
 		for w = 0, past, PART do
@@ -250,7 +243,6 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.read(p: number, bits: number?): Mask
-		-- Only the bits that `bits`-bit lanes look at.
 		local keeps = every[bits or 8]
 		return function(w)
 			return bit32.band(r[p + w], keeps)
@@ -271,7 +263,6 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.ends(on: Mask): (number?, number)
-		-- Nil if no lane is on.
 		local first, last = nil :: number?, 0
 		for w = 0, past, PART do
 			local mask = on(w)
@@ -305,7 +296,6 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.single(d: number, bits: number, lo: number, hi: number)
-		-- The rest of the register becomes zero.
 		r[d] = if bits < 32 then lo % 2 ^ bits else lo
 		r[d + 1] = if bits == 64 then hi else 0
 		r[d + 2], r[d + 3] = 0, 0
@@ -369,7 +359,6 @@ function ScalableState.clear(r: { [number]: number }, size: number)
 end
 
 function ScalableState.lengths(r: { [number]: number }, longest: number)
-	-- Both lengths start as `longest`.
 	local lengths = { normal = longest, streaming = longest, longest = longest }
 
 	function lengths.set(streaming: boolean, size: number)

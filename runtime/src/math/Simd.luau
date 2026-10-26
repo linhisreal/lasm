@@ -461,7 +461,6 @@ local function pick(
 	a: { number },
 	b: { number }
 ): ...number
-	-- A 64-bit element moves as two words.
 	local unit = math.min(bits, 32)
 	local ea, eb = split(a, unit), split(b, unit)
 	local step = bits // unit
@@ -705,7 +704,6 @@ for x = 0, 255 do
 end
 
 local function double(w: number): number
-	-- Times 2 in AES's field.
 	local high = bit32.band(bit32.rshift(w, 7), 0x1010101)
 	return bit32.bxor(bit32.lshift(bit32.band(w, 0x7F7F7F7F), 1), high * 0x1B)
 end

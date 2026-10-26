@@ -9,7 +9,6 @@ local SET_TAGS, GET_TAGS = 55, 56
 local SVE_SET, SVE_GET, SME_SET, SME_GET = 50, 51, 63, 64
 -- PR_SVE_VL_INHERIT and PR_SVE_SET_VL_ONEXEC.
 local INHERIT, ON_EXEC = 0x20000, 0x40000
--- The longest vector that may be asked for.
 local LONGEST = 8192
 
 local ControlCalls = {}

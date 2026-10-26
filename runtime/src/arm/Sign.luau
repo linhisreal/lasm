@@ -39,7 +39,6 @@ function Sign.check(
 	key: number,
 	n: number
 ): number
-	-- `n` is the register to name if the signature is wrong.
 	local bare = Sign.turn(lo, hi, mlo, mhi, key)
 	if Sign.strip(bare, key) ~= bare then
 		local register = if n == 31 then "sp" else "x" .. n

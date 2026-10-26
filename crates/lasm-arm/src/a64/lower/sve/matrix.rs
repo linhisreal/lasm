@@ -46,7 +46,6 @@ enum Product {
     Half,
     Brain,
     Bits,
-    // By the signs of each side.
     Integers(bool, bool),
 }
 
@@ -261,7 +260,6 @@ impl Lowerer<'_> {
                     let mut sum = old.to_vec();
                     for pair in &pairs {
                         let p = s.bin(BinOp::Mul, pair[1], pair[2]);
-                        // The product of two halfwords is signed unless both sides aren't.
                         let p = s.extend(&[p], 4, one || two, old.len());
                         sum = if minus {
                             s.sub(&sum, &p)
@@ -416,7 +414,6 @@ impl Lowerer<'_> {
         let (vector, size) = (u32::from(self.span), u32::from(tile.lane.max(1)));
         let mut index = self.read(index)[0];
         if count > 1 {
-            // A group starts at a multiple of its size.
             index = self.bin(BinOp::And, index, Value::Imm(!(u32::from(count) - 1)));
         }
         let k = self.bin(BinOp::Add, index, Value::Imm(offset.into()));

@@ -526,7 +526,6 @@ impl Lowerer<'_> {
             return Ok(());
         };
         let kind = &name.as_bytes()[name.len() - 2..];
-        // `gatherdps` names the index before a two-letter type, `pgatherdq` before one letter.
         let (from, wide) = match name.starts_with('p') {
             true => (kind[0], kind[1] == b'q'),
             false => (name.as_bytes()[name.len() - 3], kind[1] == b'd'),

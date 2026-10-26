@@ -76,7 +76,6 @@ impl Parser<'_> {
                     let form = match form {
                         Some(form) if !grouped => form,
                         _ => {
-                            // `v0.s[1]`: the lane size, then the index in brackets.
                             let bytes =
                                 lane_bytes(name.rsplit('.').next().unwrap_or("")).unwrap_or(1);
                             let bytes = if grouped { 4 } else { bytes };

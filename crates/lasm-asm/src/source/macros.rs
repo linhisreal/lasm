@@ -102,7 +102,6 @@ struct Expander<'a> {
     marks: BTreeSet<usize>,
     numeric: HashMap<String, Vec<usize>>,
     out: Vec<Line>,
-    // What `\@` gives.
     count: u32,
     locals: u32,
     alternate: bool,

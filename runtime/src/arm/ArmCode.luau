@@ -14,7 +14,6 @@ type Step = ArmState.Step
 local SLICE = 64
 local IT = ArmState.IT
 
--- `starts` says whether an address holds an instruction; `at` gives the one running.
 type Runner = { run: (number) -> number, starts: (number) -> boolean, at: () -> number }
 
 local ArmCode = {}

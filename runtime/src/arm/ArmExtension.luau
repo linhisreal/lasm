@@ -6,7 +6,6 @@ type Step = ArmState.Step
 
 local TWO_32 = 4294967296
 
--- What the runtime does whole: its name there, and the registers in the order it takes them.
 local WHOLE: { [string]: { string } } = {
 	aesmc = { "aesmc8", "n" },
 	aesimc = { "aesimc8", "n" },

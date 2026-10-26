@@ -570,7 +570,6 @@ each("range", function(bits)
 end)
 
 local TOKENS = { quiet = 0, signaling = 1, zero = 2, one = 3, low = 4, high = 5, neg = 6, pos = 7 }
--- Which bits of the immediate raise something for a token, and what.
 local FIXUP_RAISES: { [number]: { number } } = {
 	[TOKENS.zero] = { ZE, IE },
 	[TOKENS.one] = { 0, 0, ZE, IE },
@@ -702,7 +701,6 @@ Lanes.rcp16 = approximate(x.F16, 16, false, true)
 Lanes.rsqrt16 = approximate(x.F16, 16, true, true)
 
 local function parabolas(op: "rcp" | "rsqrt" | "exp2"): { number }
-	-- Scaled so that a value is a whole number.
 	local text = if op == "rcp"
 		then Approximations.rcp
 		elseif op == "rsqrt" then Approximations.rsqrt
@@ -776,10 +774,8 @@ local function precise(bits: number, op: "rcp" | "rsqrt" | "exp2"): Lane
 		elseif a.inf then
 			r = 0
 		else
-			-- The number is `m * 2^e` with `m` from 1 up to 2.
 			local m, e = math.frexp(a.m)
 			m, e = 2 * m, e - 1 + a.e
-			-- The top 30 bits of the fraction.
 			local at = (m - 1) * 1073741824 // 1
 			if op == "rsqrt" then
 				local even = e % 2 == 0
@@ -813,7 +809,6 @@ for _, bits in { 32, 64 } do
 end
 
 local function complex(conjugate: boolean, onto: boolean): Lane
-	-- The real part is the low half.
 	return function(_, word, first, _, second, _, third)
 		local w = if word == 0 then nil else band(word, 0xFFFFFFF3)
 		local a, b = first, second
@@ -995,7 +990,6 @@ local function comparison(bits: number): Lane
 	end
 end
 
--- Tests that give one bit a lane.
 local Tests: { [string]: Lane } = {}
 
 for bits in FORMATS do

@@ -10,20 +10,15 @@ local UPS: { [string]: number } = { T = 0, N = -1, O = -2, P = -3, W = 1, X = 2 
 export type Operand = {
 	kind: string,
 	n: number,
-	-- Bits in a lane, 0 if the text names none.
 	bits: number,
-	-- How many registers a list has, and how far apart.
 	count: number,
 	step: number,
-	-- One lane, or a tile's or a predicate's first slice.
 	index: number?,
 	-- `m` or `z` after a predicate, `h` or `v` in a tile, or the kind of shift or extend.
 	how: string?,
-	-- A constant, in two words.
 	lo: number,
 	hi: number,
 	value: number,
-	-- The register that picks a slice, and how many slices.
 	by: number?,
 	slices: number,
 	base: Operand?,
@@ -315,7 +310,6 @@ function operand(text: string): Operand
 end
 
 local function split(text: string): (string, { Operand })
-	-- Commas in brackets don't separate.
 	local name, rest = string.match(text, "^(%w+) ?(.*)$")
 	local ops: { Operand } = {}
 	local depth, from = 0, 1

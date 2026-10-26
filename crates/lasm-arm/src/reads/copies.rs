@@ -99,10 +99,8 @@ fn tells_its_address(steps: &[&Step]) -> bool {
     steps.iter().any(|s| match &s.transfer {
         _ if makes(s) || adds(s) => false,
         Some(t) if !t.store && t.change.is_none() => false,
-        // The results, and what a call or the kernel is given.
         _ if returns(s) => held & 3 != 0,
         _ if matches!(s.name, "blr" | "blx" | "svc" | "swi") => held & 0xFF != 0,
-        // What this calls is in `steps` too.
         _ if s.name == "bl" => false,
         _ => !matches!(s.name, "br" | "bx") && s.named & held != 0,
     })

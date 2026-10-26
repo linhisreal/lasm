@@ -149,7 +149,6 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn read(&mut self, operand: &Operand, size: u8) -> Result<Vec<Value>, Diagnostic> {
-        // Values narrower than 4 bytes come back zero-extended.
         if let Operand::Mem(mem) = operand
             && let Some(words) = self.read_evex(mem, size)?
         {

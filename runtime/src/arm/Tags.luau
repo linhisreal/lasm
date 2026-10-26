@@ -15,7 +15,6 @@ export type Tags = {
 	step: (tag: number, by: number) -> number,
 	masked: () -> number,
 	mask: (off: number) -> (),
-	-- Memory from `mmap` or `mprotect`: whether it has tags, and whether it is new.
 	map: (addr: number, size: number, tagged: boolean, fresh: boolean) -> (),
 	-- Bit 0 allows tagged addresses, 1-2 turn checks on, 3-18 are the tags `irg` may pick.
 	control: (word: number?) -> number,
@@ -28,7 +27,6 @@ function Tags.new(
 	at: (number, number, number) -> number,
 	atStore: (number, number, number) -> number
 ): Tags
-	-- `PLAIN`, or 16 plus the tag.
 	local tags = buffer.create(math.ceil(size / GRANULE))
 	local word, off, left = 0, 0, 0xFFFF
 	local start, noise = 0, 0xACE1

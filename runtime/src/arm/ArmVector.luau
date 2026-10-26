@@ -477,7 +477,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		index: number?,
 		scalar: boolean?
 	): Step?
-		-- `b` replaces the second operand's elements, as one lane does.
 		local signed = not u and op ~= 14
 		local wide = 2 * bits
 		if op == 14 then
@@ -664,7 +663,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		local f: Lane?
 		if op == 3 then
 			f = function(i)
-				-- The operands differ in sign.
 				local alo, ahi = other(i)
 				local dlo, dhi = c(i)
 				local lo, hi = add(alo, ahi, dlo, dhi)
@@ -695,7 +693,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 				if u then
 					return zeros(lo, hi, bits), 0
 				end
-				-- `cls` counts the bits that repeat the sign.
 				lo, hi = a(i)
 				if hi >= SIGN then
 					lo = bit32.bnot(lo)

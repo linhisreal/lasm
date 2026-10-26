@@ -355,7 +355,6 @@ fn unary(code: u32) -> Option<String> {
     let one = code & SCALAR != 0;
     let op = code & (31 << 12 | U);
     let half = if whole && !one { "2" } else { "" };
-    // A narrow and a wide register, the narrow one of `size` lanes.
     let mixed = |size: u32| {
         if one {
             let letters = [size, size + 1].map(|s| LETTERS[s as usize].to_string());

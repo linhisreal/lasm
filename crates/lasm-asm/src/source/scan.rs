@@ -78,7 +78,6 @@ pub(super) fn pieces(text: &str, dialect: &Dialect) -> Vec<Piece> {
         } else if is_word_start(c) || c.is_ascii_digit() || c == '$' && dialect.dollar_names {
             let rest = &text[at..];
             let mut end = (rest.find(|c| !is_word(c, dialect))).unwrap_or(rest.len());
-            // The exponent of `1.5e-3`.
             let number = c.is_ascii_digit() && !rest.starts_with("0x");
             if number && rest[..end].ends_with(['e', 'E']) && rest[end..].starts_with(['+', '-']) {
                 let digits = &rest[end + 1..];

@@ -88,7 +88,6 @@ impl Line {
     fn fill(&mut self, values: &Values) {
         let from = self.start + if self.name.is_some() { 3 } else { 1 };
         for at in from..self.tokens.len() {
-            // `:lo12:name` and `name(GOT)` are about an address.
             let relocated = self.tokens[at - 1].tok == Tok::Colon
                 || matches!(self.tokens.get(at + 1), Some(t) if t.tok == Tok::LParen);
             if let Tok::Ident(name) = &self.tokens[at].tok
@@ -256,7 +255,6 @@ fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) -> bool {
     // What is the same in two layouts with every section and Thumb instruction moved is a number.
     let addresses = [("", 0), (".w", 4096)].map(|(wide, moved)| {
         let filled = |line: &Line| {
-            // A load of a literal adds it to the next pool.
             if line.is_instruction() && !line.body().iter().any(|t| t.tok == Tok::Equals) {
                 return vec![word(Tok::Ident(format!("nop{wide}")))];
             }

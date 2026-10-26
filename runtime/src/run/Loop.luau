@@ -7,7 +7,6 @@ type Copy = Types.Copy
 type Program = Types.Program
 
 export type Loop = {
-	-- Runs until the program ends, and says whether it did so by returning from its entry.
 	go: () -> boolean,
 	pc: () -> number,
 	-- The block to blame for an error, if not the one at `pc`: a bad jump is reported where it was made.
@@ -94,7 +93,6 @@ function Loop.new(
 		local left, used, sinceYield = period, 0, 0
 		while pc ~= 0 do
 			local block = blocks[pc] or find()
-			-- A block that loops in its function says how many turns it ran.
 			local nextPc, turns = block()
 			if profile then
 				-- Thumb code may be entered at an odd address.

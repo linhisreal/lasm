@@ -308,7 +308,6 @@ impl Lowerer<'_> {
             return self.select((IrCond::Gt, r, top), top, r);
         }
         let mut p = vec![lo, self.bin(BinOp::Mulh, x, y)];
-        // Only the most negative number squared doesn't fit.
         let over = (IrCond::Eq, p[1], Value::Imm(0x4000_0000));
         if rounds {
             p = self.add(&p, &[Value::Imm(0x4000_0000), ZERO]);
@@ -352,7 +351,6 @@ impl Lowerer<'_> {
             if out.lane == 8 {
                 p.push(s.bin(BinOp::Mulh, x, y));
             }
-            // Only the most negative number squared doesn't fit once doubled.
             let top = p[p.len() - 1];
             let doubled = s.shift_const(Shift::Lsl, &p, 1);
             let mut most = vec![Value::Imm(u32::MAX); p.len()];

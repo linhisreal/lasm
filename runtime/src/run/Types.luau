@@ -18,11 +18,9 @@ export type Program = {
 	rodata: { base: number, size: number }?,
 	-- Set if it may make memory read-only, so its stores are checked for that.
 	protects: boolean?,
-	-- Bytes of an SVE vector if not 16, of a RISC-V one if there are any, and 64 with AVX-512.
 	vector: number?,
 	-- SVE and SME instructions run through `rt.step`, so that `prctl` may change the length.
 	resizes: boolean?,
-	-- Where SME's `za` is, for instructions that run at run time.
 	za: number?,
 	tags: boolean?,
 	signed: boolean?,

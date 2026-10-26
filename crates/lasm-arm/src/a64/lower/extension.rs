@@ -474,7 +474,6 @@ impl Lowerer<'_> {
     }
 
     fn brain_dot(&mut self, matrix: bool, ops: &[Operand]) -> Result<()> {
-        // Neither instruction looks at the control register or raises anything.
         self.count(ops, &[3])?;
         let (d, shape) = self.arranged(ops, 0)?;
         if shape.lane != 4 || matrix && shape.count != 4 {
@@ -536,7 +535,6 @@ impl Lowerer<'_> {
             return Err(self.error_at(3, "expected a rotation such as `#90`"));
         }
         let a = self.operand(ops, 1, shape)?;
-        // An index picks a pair.
         let (b, one) = match ops.get(2) {
             Some(Operand::Vector(Vreg {
                 n,

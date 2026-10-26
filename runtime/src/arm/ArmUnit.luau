@@ -8,7 +8,6 @@ local FLUSH_HALF, ALTERNATIVE, TRACKED = 0x10000, 0x8000, 0x20000
 -- AArch32 NEON's fixed mode: denormals are zero and NaNs are the default one.
 local NEON = 0x400C
 local IE, DE, UE, INEXACT = 1, 2, 16, 32
--- The smallest normal f32.
 local LEAST = 2 ^ -126
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
 
@@ -453,7 +452,6 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 	end
 
 	local function halved(top: number, bits: number): number
-		-- Nil unless that is a normal number.
 		local fields = FIELDS[bits]
 		local field = bit32.band(top, fields.exponent)
 		if field >= 2 * fields.unit and field < fields.exponent then

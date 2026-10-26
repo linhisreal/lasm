@@ -4,7 +4,6 @@ use crate::ext::Emit;
 use crate::lower::{Ctx, Lowered};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
-// The immediates of a `.vi` form.
 #[derive(Clone, Copy, PartialEq)]
 enum Five {
     Signed,
@@ -270,7 +269,6 @@ enum Address {
 
 struct Access {
     store: bool,
-    // 0 for the width in `vtype`.
     bits: u32,
     fields: u32,
     address: Address,

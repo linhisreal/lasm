@@ -26,7 +26,6 @@ impl Lowerer<'_> {
             Some(self.operand(ops, 2, narrow)?)
         };
         let amount = if shifted && !alias {
-            // `shll` shifts by the whole width of the source's lanes.
             let bits = narrow.bits() as i64;
             let (least, most) = if mnemonic == "shll" {
                 (bits, bits)
@@ -232,7 +231,6 @@ impl Lowerer<'_> {
                     }
                 }
                 _ => {
-                    // sli keeps the destination's low `amount` bits; sri its high ones.
                     let z = s.lane(&acc, shape.lane, k, false);
                     let full = s.imm(if bits == 64 { -1 } else { mask(bits) as i64 }, words == 2);
                     let moved = if mnemonic == "sli" {

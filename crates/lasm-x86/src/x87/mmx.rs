@@ -16,7 +16,6 @@ const CONVERSIONS: [&str; 6] = [
 
 const NAMED: [&str; 5] = ["movntq", "maskmovq", "movq2dq", "movdq2q", "pshufw"];
 
-// What SSE3 and later added for 128 bits only.
 const WIDE_ONLY: [&str; 18] = [
     "pmulld",
     "pmuldq",

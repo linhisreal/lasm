@@ -431,7 +431,6 @@ impl Lowerer<'_> {
         let x = self.turn(x, by);
         let mut r = self.bin(BinOp::And, x, Value::Imm(0x00FF_00FF));
         if base.starts_with('s') {
-            // The sign of each byte, copied into the byte above it.
             let signs = self.bin(BinOp::And, r, Value::Imm(0x0080_0080));
             let filled = self.bin(BinOp::Sll, signs, Value::Imm(9));
             let low = self.bin(BinOp::Sll, signs, Value::Imm(1));

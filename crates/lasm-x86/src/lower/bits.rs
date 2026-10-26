@@ -103,7 +103,6 @@ impl Lowerer<'_> {
     }
 
     fn bit_scan(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
-        // bsr/bsf leave the destination alone for a zero source; lzcnt/tzcnt give the width.
         let (ops, mnemonic) = (instr.operands, instr.mnemonic);
         self.expect_operands(ops, &[2])?;
         let size = self.size(instr)?;

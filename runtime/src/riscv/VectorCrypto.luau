@@ -265,7 +265,6 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 		one: boolean,
 		f: (Words, Words, Words) -> Words
 	)
-		-- `one` uses only the first group of `vs2`.
 		local n = r.sew()
 		local d = r.group(vd, n)
 		local count = groups(size, wide)

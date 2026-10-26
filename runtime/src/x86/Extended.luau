@@ -104,7 +104,6 @@ function Extended.new()
 		x: number,
 		bits: number
 	): (number, number, boolean, boolean, boolean)
-		-- Gives the new words, whether it went up, past the top, inexact.
 		local rest, half, unit
 		if bits == 64 then
 			rest, half, unit = x, TOP, 1
@@ -206,7 +205,6 @@ function Extended.new()
 		hb: number,
 		lb: number
 	): (number, number, number, number)
-		-- At least one of the operands is a NaN.
 		local a, b = kind(ea, ha, la) == NAN, kind(eb, hb, lb) == NAN
 		local signalsA, signalsB = a and ha < 0xC0000000, b and hb < 0xC0000000
 		condition(C1, 0)
@@ -698,7 +696,6 @@ function Extended.new()
 		if ea == eb and ha == hb and la == lb then
 			return 2
 		end
-		-- A pseudo-denormal is worth as much as the normal number after it.
 		local xa, xb = math.max(ea, 1), math.max(eb, 1)
 		if xa == xb and ha == hb and la == lb then
 			return 2

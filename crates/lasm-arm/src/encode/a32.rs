@@ -174,7 +174,6 @@ fn multiple(d: &Decoded, ops: &[Operand]) -> Option<u32> {
         [Reg(b), Regs(regs)] => (b, 0, regs),
         _ => return None,
     };
-    // Whether the address moves before each access, and whether it moves up.
     let (before, up) = match d.base {
         "ldm" | "ldmia" | "ldmfd" | "stm" | "stmia" | "stmea" => (0, 1),
         "ldmib" | "ldmed" | "stmib" | "stmfa" => (1, 1),
@@ -230,7 +229,6 @@ fn multiply(d: &Decoded, ops: &[Operand]) -> Option<u32> {
         _ => return None,
     };
     let sets = u32::from(d.s) << 20;
-    // `mul rd, rn, rm` and the accumulating forms, whose extra register is in bits 12-15.
     let three = |base: u32| Some(base | regs[0] << 16 | regs[3] << 12 | regs[2] << 8 | regs[1]);
     // The low word comes first in the source and second in the code.
     let long = |base: u32| Some(base | regs[1] << 16 | regs[0] << 12 | regs[3] << 8 | regs[2]);

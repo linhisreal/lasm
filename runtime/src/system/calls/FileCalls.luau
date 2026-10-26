@@ -11,7 +11,6 @@ local TWO_32 = 4294967296
 local REMOVE_FOLDER, EMPTY_PATH = 0x200, 0x1000
 -- AT_FDCWD, AT_SYMLINK_NOFOLLOW and AT_SYMLINK_FOLLOW.
 local HERE, NO_FOLLOW, FOLLOW = 0xFFFFFF9C, 0x100, 0x400
--- The owner of every file, and the group.
 local USER = 1000
 
 local FileCalls = {}

@@ -23,7 +23,6 @@ pub(crate) struct Layout {
 pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
     let mut symbols = Symbols::default();
-    // Labels whose code hasn't come yet; the ones before data in .text are dropped.
     let mut waiting = Vec::new();
     let mut addresses = Vec::with_capacity(items.len());
     let mut block_starts = HashSet::new();

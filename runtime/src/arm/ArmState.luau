@@ -6,7 +6,6 @@ local Tags = require("./Tags")
 local TWO_32 = 4294967296
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
 
--- Returns where it jumps to, or nil to go on.
 export type Step = () -> number?
 
 -- Registers are in compiled code's slots, plus a zero one at `ZERO` and one to write to at `NONE`.
@@ -21,11 +20,9 @@ export type Cpu = {
 	clock: () -> (number, number),
 	tags: Tags.Tags?,
 	signed: boolean?,
-	-- Whether all of `size` bytes at an address can be read.
 	span: (base: number, offset: number, size: number) -> boolean,
 	-- Whether they can be written, and nothing but memory changes with them.
 	stores: ((base: number, offset: number, size: number) -> boolean)?,
-	-- The bytes of SVE's vectors if they aren't 16.
 	lengths: { normal: number, streaming: number, longest: number }?,
 	za: number?,
 	-- Sets the upper word whose tag the next accesses are checked with.
@@ -47,7 +44,6 @@ local ArmState = {
 	PC = 260,
 	NEXT = 261,
 	IT = 262,
-	-- What a step returns when the program has ended.
 	ENDED = -1,
 }
 

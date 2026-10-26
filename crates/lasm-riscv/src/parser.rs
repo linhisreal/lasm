@@ -21,16 +21,13 @@ pub enum Operand {
     Reg(u8),
     FReg(u8),
     VReg(u8),
-    // `v0.t`
     Masked,
     Imm(i64),
     Sym(String, i64),
-    // `a - b + 4`, which only data has.
     Distance(String, String, i64),
     Hi(String, i64),
     Lo(String, i64),
     PcrelHi(String, i64),
-    // `%pcrel_lo(label)`
     PcrelLo(String),
     Mem { offset: Box<Operand>, base: u8 },
     Str(Vec<u8>),

@@ -4,7 +4,6 @@ local PAGE = 4096
 -- `gone` was given back, `none` allows nothing and `read` no writes.
 export type Right = "gone" | "none" | "read"
 export type Rights = {
-	-- nil allows everything again.
 	set: (addr: number, size: number, right: Right?) -> (),
 	get: (addr: number) -> Right?,
 	stops: (addr: number, size: number, store: boolean) -> (Right?, number),

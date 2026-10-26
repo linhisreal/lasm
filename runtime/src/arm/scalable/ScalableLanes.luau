@@ -8,7 +8,6 @@ local ScalableState = require("./ScalableState")
 type Step = ArmState.Step
 type Operand = ScalableCode.Operand
 type Lane = ScalableState.Lane
--- From the two operands, then the lane as it was.
 type Element = (number, number, number, number, number, number) -> (number, number)
 
 local TWO_32 = 4294967296
@@ -52,7 +51,6 @@ local SAME: { [string]: number } = {
 	uqrshl = 43,
 }
 
--- Those that take their operands the other way round.
 local REVERSED: { [string]: string } = {}
 for _, name in
 	string.split(
@@ -361,7 +359,6 @@ function ScalableLanes.new(state: ScalableState.State)
 		b: Lane,
 		c: Lane
 	): Step
-		-- `c` is the lane as it was.
 		return state.lanesInto(d, p, bits, function(k)
 			local alo, ahi = a(k)
 			local blo, bhi = b(k)

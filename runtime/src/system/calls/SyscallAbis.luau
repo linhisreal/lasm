@@ -20,7 +20,6 @@ export type Abi = {
 	shadow: number?,
 	-- O_DIRECTORY.
 	folder: number,
-	-- What each call on files does, by its number.
 	files: { [number]: string },
 	-- Whether truncate takes its length in two registers, which on RISC-V is the only form.
 	longLengths: boolean?,

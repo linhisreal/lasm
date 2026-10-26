@@ -156,7 +156,6 @@ function Int64.divs(
 	dhi: number,
 	bits: number
 ): (number, number, number, number)
-	-- Truncates toward zero; the remainder takes the dividend's sign.
 	local w0, w1, w2, w3, wlo, whi = n0, n1, n2, n3, dlo, dhi
 	local nNeg, dNeg = n3 >= 0x80000000, dhi >= 0x80000000
 	if nNeg then

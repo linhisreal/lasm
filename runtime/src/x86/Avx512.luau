@@ -18,7 +18,6 @@ local extract, lshift, rshift = bit32.extract, bit32.lshift, bit32.rshift
 local countlz = bit32.countlz
 
 local function get(t: { number }, from: number, bits: number, i: number): (number, number)
-	-- The vector's words start at `t[from + 1]`.
 	if bits == 32 then
 		return t[from + i + 1], 0
 	elseif bits == 64 then
@@ -386,7 +385,6 @@ end
 
 for _, bits in { 32, 64 } do
 	METHODS["conflict" .. bits] = function(n: number, _: number, _: number, ...: number): ...number
-		-- For each lane, which lanes below it are equal to it.
 		local t = { ... }
 		local out = table.create(16, 0)
 		for i = 0, n - 1 do
@@ -403,7 +401,6 @@ for _, bits in { 32, 64 } do
 		return table.unpack(out, 1, wordsOf(n, bits))
 	end
 	METHODS["intersect" .. bits] = function(n: number, _: number, _: number, ...: number): ...number
-		-- Which lanes of each source are anywhere in the other.
 		local t = { ... }
 		local first, second = 0, 0
 		for i = 0, n - 1 do
@@ -462,7 +459,6 @@ METHODS.sad = function(n: number, imm: number, _: number, ...: number): ...numbe
 			shuffled[i + 1] = t[4 * (n + lane) + extract(imm, 2 * i, 2) + 1]
 		end
 		for i = 0, 7 do
-			-- Pairs of results share a block of the first source.
 			local a, b = i // 2 * 4, i // 4 * 8 + i % 4
 			local sum = 0
 			for k = 0, 3 do

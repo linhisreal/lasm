@@ -152,7 +152,6 @@ pub(crate) const BY_LANE: Table = &[
     ("vqrdmlsh", 0xF00),
 ];
 
-// Bits 17 and 16, then 10 to 6.
 pub(crate) const TWO: Table = &[
     ("vrev64", 0x000),
     ("vrev32", 0x080),
@@ -462,7 +461,6 @@ fn two(base: &str, types: &[&str], d: &Vreg, m: &Vreg) -> Option<u32> {
     };
     let narrows = base.ends_with("movn") || base == "vqmovun";
     let size = if narrows { bits / 2 } else { bits };
-    // Bitwise ones have no size.
     let size = if matches!(base, "vmvn" | "vswp") {
         8
     } else {
@@ -744,7 +742,6 @@ pub(crate) const CRYPTO: Table = &[
     ("vusmmla", 0xFCA0_0C40),
 ];
 
-// By vector, then by lane.
 pub(crate) const DOT: &[(&str, u32, u32)] = &[
     ("vdot", 0xFC00_0D00, 0xFE00_0D00),
     ("vsdot", 0xFC20_0D00, 0xFE20_0D00),

@@ -19,13 +19,11 @@ export type Options = {
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
 	files: { [string]: string }?,
-	-- Seconds since 1970.
 	now: (() -> number)?,
 }
 
 export type Status = { mode: number, size: number, id: number, links: number, changed: number }
 
--- Calls return their result or a negative error number; `from` is the folder a path starts in.
 export type Files = {
 	open: (
 		path: string,
@@ -47,14 +45,12 @@ export type Files = {
 	link: (from: string, to: string, a: number?, b: number?, follow: boolean?) -> number,
 	symlink: (target: string, path: string, from: number?) -> number,
 	target: (path: string, from: number?) -> string | number,
-	-- Writes entries as getdents64 does.
 	list: (fd: number, mem: buffer, at: number, size: number) -> number,
 	enter: (folder: string | number) -> number,
 	current: () -> string?,
 	permit: (file: string | number, mode: number, from: number?) -> number,
 	allows: (path: string, wanted: number, from: number?) -> number,
 	mask: (mode: number) -> number,
-	-- `still` looks at a symbolic link itself and not at what it leads to.
 	status: (file: string | number, from: number?, still: boolean?) -> (number, Status?),
 	contents: () -> { [string]: string },
 }

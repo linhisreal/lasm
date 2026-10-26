@@ -11,7 +11,6 @@ pub(crate) struct Decoded {
     pub(crate) cond: Cond,
 }
 
-// Each base, and whether it takes an `s`.
 const BASES: &[(&str, bool)] = &[
     ("and", true),
     ("eor", true),
@@ -265,7 +264,6 @@ fn known() -> &'static HashMap<&'static str, bool> {
             super::dsp::BASES,
         ];
         let others = others.into_iter().flatten().map(|&base| (base, false));
-        // The rows of `BASES` come last, to win.
         others.chain(BASES.iter().copied()).collect()
     });
     &KNOWN

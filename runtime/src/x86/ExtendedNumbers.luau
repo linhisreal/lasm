@@ -134,7 +134,6 @@ function Numbers.divide(
 end
 
 function Numbers.root(h: number, l: number, x: number): (number, number, number)
-	-- Two bits of the radicand come down for each bit of the root.
 	local words = { h, l, x, 0 }
 	local rh, rl, qh, ql = 0, 0, 0, 0
 	for i = 0, 63 do
@@ -172,7 +171,6 @@ function Numbers.reduce(
 	lb: number,
 	steps: number
 ): (number, number, number)
-	-- Gives what is left and the lowest three bits of the quotient.
 	local q = 0
 	for i = 0, steps do
 		if i > 0 then

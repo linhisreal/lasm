@@ -21,7 +21,6 @@ local FPCR, FPSR = ArmState.FPCR, ArmState.FPSR
 local band, bor, bxor, bnot = bit32.band, bit32.bor, bit32.bxor, bit32.bnot
 local extract = bit32.extract
 local arshift, lshift, rshift = bit32.arshift, bit32.lshift, bit32.rshift
--- Exceptions are tracked.
 local TRACKED = 0x20000
 local INEXACT, INVALID = 32, 1
 
@@ -171,10 +170,8 @@ local PAIRS: { [string]: Pair } = {
 	end,
 }
 
--- Those that take their operands the other way round.
 local REVERSED: { [string]: string } = { subr = "sub", lslr = "lsl", lsrr = "lsr", asrr = "asr" }
 
--- Whether a comparison's operands swap, whether the lanes are signed, and whether equal ones match.
 local ORDERS: { [string]: { swaps: boolean, signed: boolean, equal: boolean } } = {
 	gt = { swaps = true, signed = true, equal = false },
 	ge = { swaps = true, signed = true, equal = true },
@@ -197,7 +194,6 @@ function ScalableWhole.new(
 	local m, slot, SIZE = cpu.m, state.slot, state.size
 	local fp = ArmFloat :: any
 	local count = #words
-	-- Where a predicate keeps the bit of each word's lane.
 	local place: { [number]: { slots: { number }, bits: { number } } } = {}
 	for _, bits in { 32, 64 } do
 		local slots, at = {}, {}
@@ -248,7 +244,6 @@ function ScalableWhole.new(
 		y: { [number]: number },
 		b: number
 	): Step
-		-- `c` is what was there.
 		local where, masks = place[math.max(bits, 32)], MASKS[bits]
 		local slots, at = where.slots, where.bits
 		return function()

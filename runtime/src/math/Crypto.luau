@@ -51,7 +51,6 @@ Crypto.sha1su132 = function(d0, d1, d2, d3, _, n1, n2, n3)
 end
 
 local function sha256(first: boolean): Op
-	-- `[abcd.., efgh.., w..]`
 	return function(a, b, c, d, e, f, g, h, ...)
 		for i = 1, 4 do
 			local s1 = bxor(ror(e, 6), ror(e, 11), ror(e, 25))
@@ -124,7 +123,6 @@ local function mixed(lo: Word, hi: Word, a: number, b: number, shift: number): (
 end
 
 Crypto.sha512h64 = function(w0, w1, w2, w3, x0, x1, x2, x3, y0, y1, y2, y3)
-	-- `[d.., n.., m..]`
 	local s0, s1 = turns(y2, y3, 14, 18, 41)
 	local h0, h1 = add64(choose(y2, x0, x2), choose(y3, x1, x3), s0, s1, w2, w3)
 	local t0, t1 = add64(h0, h1, y0, y1)
@@ -175,7 +173,6 @@ Crypto.sm3partw232 = function(d0, d1, d2, d3, n0, n1, n2, n3, m0, m1, m2, m3)
 end
 
 local function sm3tt1(f: (Word, Word, Word) -> Word): Op
-	-- `[d.., n3, w]`
 	return function(d0, d1, d2, d3, n3, w)
 		local ss2 = bxor(n3, rol(d3, 12))
 		return d1, rol(d2, 9), d3, add(f(d3, d2, d1), d0, ss2, w)
@@ -224,7 +221,6 @@ do
 	end
 
 	for x = 0, 255 do
-		-- x^254 is the inverse.
 		local base, inverse = affine(x), 1
 		for _ = 1, 7 do
 			base = times(base, base)

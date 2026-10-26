@@ -88,12 +88,10 @@ fn conditional_instructions_run_only_when_their_test_holds() {
         returns("    mov r0, #1\n    cmp r0, #2\n    movlt r0, #7\n    movge r0, #9"),
         7
     );
-    // A conditional flag setter keeps the old flags when it doesn't run.
     assert_eq!(
         returns("    mov r0, #5\n    cmp r0, #5\n    cmpne r0, #9\n    moveq r0, #3"),
         3
     );
-    // A conditional load is skipped, so its bad address never traps.
     assert_eq!(
         returns("    mov r1, #0\n    mov r0, #4\n    cmp r0, #4\n    ldrne r0, [r1]"),
         4
@@ -109,14 +107,12 @@ fn logical_flags_take_carry_from_the_shifter() {
         ),
         1
     );
-    // A shift by a register of 0 keeps C.
     assert_eq!(
         returns(
             "    mov r1, #0\n    cmp r1, #0\n    mov r3, #0\n    movs r2, r1, lsr r3\n    mov r0, #0\n    adc r0, r0, #0"
         ),
         1
     );
-    // A shift by 32 or more clears the value; lsr #32 moves bit 31 to C.
     assert_eq!(
         returns(
             "    mov r1, #0x80000000\n    mov r3, #40\n    lsl r0, r1, r3\n    movs r2, r1, lsr #32\n    adc r0, r0, #2"

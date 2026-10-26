@@ -11,10 +11,8 @@ local STACK = 0x10000
 
 export type Pages = {
 	brk: (addr: number) -> number,
-	-- `right` limits what the new pages allow.
 	map: (addr: number, size: number, flags: number, right: Rights.Right?) -> number,
 	unmap: (addr: number, size: number) -> number,
-	-- `to` is the new address, if the flags ask for one.
 	remap: (addr: number, old: number, size: number, flags: number, to: number) -> number,
 }
 
@@ -25,10 +23,8 @@ end
 local Pages = {}
 
 function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Rights.Rights?): Pages
-	-- `stack` gives how low the stack is, and `rights` is told what the pages allow.
 	local first = up(free)
 	local heap = first
-	-- By page number, what `map` handed out.
 	local taken: { [number]: true } = {}
 
 	local function last(): number
@@ -69,7 +65,6 @@ function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Right
 	end
 
 	local function find(size: number): number?
-		-- The upper half first, so the heap can grow.
 		local from = up(heap)
 		local middle = up((from + last()) / 2)
 		for _, start in { middle, from } do

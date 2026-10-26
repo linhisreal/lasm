@@ -5,18 +5,14 @@ local ScalableState = require("./scalable/ScalableState")
 
 type Block = () -> (number?, number?)
 export type Rewrites = {
-	-- Where Thumb code is, as pairs of its first address and the one past it.
 	odd: { number },
-	-- The bytes each entry runs, as such pairs.
 	code: { [number]: { number } },
 }
 export type Unseen = {
 	-- Nil if there is no code there; `from` is the block that jumped.
 	block: (pc: number, from: number) -> Block?,
-	-- The block of the program that the instruction being interpreted is from, or its own address.
 	at: () -> number?,
 	protect: (addr: number, size: number, write: boolean) -> (),
-	-- Called when a copy starts, `by` past its original, and when it is stored to.
 	copied: (by: number, base: number, size: number) -> (),
 	changed: () -> (),
 	-- Whether a store to the program's code is allowed; retires the blocks it changes.
@@ -37,14 +33,12 @@ function Unseen.new(
 	cpu: ArmState.Cpu,
 	rt: any
 ): Unseen
-	-- `data` is what memory held at `base` when the program was compiled.
 	local mem = cpu.m
 	local writable: { [number]: boolean } = {}
 	local retired: { [number]: Block } = {}
 	-- The blocks set aside in streaming mode, which only code the compiler never saw can start.
 	local held: { [number]: Block } = {}
 	local streaming = false
-	-- The entries that run any of the bytes in each line.
 	local lines: { [number]: { number } } = {}
 
 	local function isThumb(addr: number): boolean

@@ -122,7 +122,6 @@ impl<'a> Memory<'a> {
         a: (&str, Option<i64>),
         b: (&str, Option<i64>),
     ) -> Option<Option<i64>> {
-        // `None` inside is any distance.
         let (&x, &y) = (self.labels.get(a.0)?, self.labels.get(b.0)?);
         if x.0 != y.0 {
             return None;

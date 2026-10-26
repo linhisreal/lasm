@@ -2,10 +2,8 @@
 local Dump = require("../dump/Dump")
 local Types = require("./Types")
 
--- `call` is the row of the ring the frame counts in, and `outer` marks the frame that ends it.
 type Frame = { label: string, back: number, call: Dump.Call, outer: boolean }
 
--- `cut` says older calls fell out.
 export type CallRing = { calls: { Dump.Call }, cut: boolean }
 
 local ROWS = 64

@@ -209,7 +209,6 @@ local function bases(code: number): (number?, number?)
 		local fills = extract(code, 22, 2) == 3
 		return if fills then nil else extract(code, 16, 5), extract(code, 0, 5)
 	elseif extract(code, 28, 2) == 1 and extract(code, 24) == 0 then
-		-- A literal.
 		return nil, nil
 	end
 	if n == SP then
@@ -262,7 +261,6 @@ function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> S
 		if alone then
 			return alone
 		end
-		-- `setg` is `set` with this bit.
 		local sets = band(code, 0xFFE00C00) == 0x1DC00400
 		local step = decode(if sets then code - 0x04000000 else code, pc)
 		if not step then

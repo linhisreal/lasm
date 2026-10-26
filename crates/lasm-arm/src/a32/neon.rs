@@ -132,7 +132,6 @@ impl Lowerer<'_> {
         if to == 0 || to > 8 && class != "p" {
             return Err(unsupported(self));
         }
-        // `vadd.i32 q0, q1` is `vadd.i32 q0, q0, q1`.
         let two = matches!(
             base,
             "vabs"
@@ -162,7 +161,6 @@ impl Lowerer<'_> {
                 Operand::Vector(v) => {
                     let v = arranged(*v, size)
                         .ok_or_else(|| self.error_at(i, "expected a `d` or `q` register"))?;
-                    // What a `q` result's operand would measure if every size were the same.
                     let bytes = match (sizes, i) {
                         (Sizes::Long, 1..) | (Sizes::Wide, 2..) => v.bytes() * 2,
                         (Sizes::Narrow, 0) => v.bytes() * 2,
@@ -234,7 +232,6 @@ impl Lowerer<'_> {
         let sign = if u { "u" } else { "s" };
         let immediate = matches!(ops.last(), Some(Operand::Imm(_)));
         let plain = |name: &str| Some((name.to_string(), Same, false));
-        // `add` or `fadd`, and `smax`, `umax` or `fmax`.
         let either = |name: &str| plain(&format!("{}{name}", if float { "f" } else { "" }));
         let typed = |name: &str| plain(&format!("{}{name}", if float { "f" } else { sign }));
         let signed = |name: &str, sizes| match class {

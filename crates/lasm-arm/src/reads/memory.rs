@@ -11,6 +11,37 @@ use crate::common::Isa;
 
 type Spot = (usize, i64);
 
+// Where an address may be: from the first byte up to the second.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) struct Span(i64, i64);
+
+impl Span {
+    pub(super) const ALL: Span = Span(i64::MIN, i64::MAX);
+
+    pub(super) fn at(offset: i64) -> Span {
+        Span(offset, offset + 1)
+    }
+
+    pub(super) fn byte(self) -> Option<i64> {
+        (self != Span::ALL && self.0 + 1 == self.1).then_some(self.0)
+    }
+
+    pub(super) fn has(self, byte: i64) -> bool {
+        (self.0..self.1).contains(&byte)
+    }
+
+    pub(super) fn bytes(self) -> std::ops::Range<i64> {
+        self.0..self.1
+    }
+
+    pub(super) fn past(self, to: Span) -> Option<Option<i64>> {
+        if let (Some(byte), Some(to)) = (self.byte(), to.byte()) {
+            return Some(Some(byte - to));
+        }
+        (self.0 < to.1 && to.0 < self.1).then_some(None)
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Memory<'a> {
     labels: HashMap<&'a str, Spot>,
@@ -78,10 +109,6 @@ impl<'a> Memory<'a> {
         self.starts[section].insert(at);
     }
 
-    pub(super) fn section(&self, label: &str) -> Option<usize> {
-        self.labels.get(label).map(|spot| spot.0)
-    }
-
     pub(super) fn label_of(&self, name: &'a str) -> (&'a str, i64) {
         let (mut name, mut past) = (name, 0);
         // A name can't stand for itself, so this ends.
@@ -98,42 +125,20 @@ impl<'a> Memory<'a> {
         self.words.iter().flat_map(|w| w.values()).map(|(n, _)| *n)
     }
 
-    fn extent(&self, (section, at): Spot) -> std::ops::Range<i64> {
-        let next = self.starts[section].range(at + 1..).next();
-        at..next.copied().unwrap_or(i64::MAX)
+    pub(super) fn spot(&self, label: &str, offset: Option<i64>) -> Option<(usize, Span)> {
+        let &(section, at) = self.labels.get(label)?;
+        let span = offset.map_or_else(
+            || {
+                let next = self.starts[section].range(at + 1..).next();
+                Span(at, next.copied().unwrap_or(i64::MAX))
+            },
+            |offset| Span::at(at + offset),
+        );
+        Some((section, span))
     }
 
-    pub(super) fn words(&self, label: &str, offset: Option<i64>) -> Vec<(&'a str, Option<i64>)> {
-        let Some(&(section, at)) = self.labels.get(label) else {
-            return Vec::new();
-        };
-        let words = &self.words[section];
-        match offset {
-            Some(offset) => words.get(&(at + offset)).copied().into_iter().collect(),
-            None => {
-                let found = words.range(self.extent((section, at)));
-                found.map(|(_, w)| *w).collect()
-            }
-        }
-    }
-
-    pub(super) fn past(
-        &self,
-        a: (&str, Option<i64>),
-        b: (&str, Option<i64>),
-    ) -> Option<Option<i64>> {
-        let (&x, &y) = (self.labels.get(a.0)?, self.labels.get(b.0)?);
-        if x.0 != y.0 {
-            return None;
-        }
-        let range = |spot: Spot, offset: Option<i64>| match offset {
-            Some(n) => spot.1 + n..spot.1 + n + 1,
-            None => self.extent(spot),
-        };
-        if let (Some(m), Some(n)) = (a.1, b.1) {
-            return Some(Some(x.1 + m - y.1 - n));
-        }
-        let (p, q) = (range(x, a.1), range(y, b.1));
-        (p.start < q.end && q.start < p.end).then_some(None)
+    pub(super) fn words(&self, section: usize, span: Span) -> Vec<(&'a str, Option<i64>)> {
+        let found = self.words[section].range(span.bytes());
+        found.map(|(_, w)| *w).collect()
     }
 }

@@ -17,7 +17,7 @@ use lasm_ir::{
     Terminator, Value, source_text,
 };
 
-use crate::ext::FIRST_TEMP;
+use crate::ext::{FIRST_TEMP, SHADOW_STACK};
 use crate::parser::{ABI, Expr, FABI, Instruction, Item, ItemKind, Operand};
 
 pub(crate) use ctx::Ctx;
@@ -50,6 +50,7 @@ pub fn lower(
         .iter()
         .filter_map(crate::float::double_written)
         .fold(0, |mask, f| mask | 1 << f);
+    let guards = crate::ext::uses_guards(items);
     let counts = items.iter().any(crate::ext::reads_count);
     let mut pending = 0;
     let mut data = Vec::new();
@@ -135,6 +136,7 @@ pub fn lower(
                     pc,
                     fcsr,
                     doubles,
+                    guards,
                 };
                 let access = operands
                     .iter()
@@ -155,6 +157,12 @@ pub fn lower(
                         continue;
                     }
                 };
+                if guards {
+                    ops.extend(crate::ext::leave(term.as_ref()));
+                    if layout.block_starts.contains(&pc) && mnemonic != "lpad" {
+                        ops.insert(0, crate::ext::arrive(index >= user));
+                    }
+                }
                 if counts {
                     pending += crate::ext::hardware_size(&ctx, mnemonic, operands);
                     let before = if term.is_some() {
@@ -213,6 +221,15 @@ pub fn lower(
         narrow_syscalls(block);
     }
 
+    // The shadow stack is the read-only part of memory, so only its own instructions write it.
+    let mut rodata = 0..0;
+    if guards {
+        let end = lasm_ir::DATA_BASE + data.len() as Addr + bss_size;
+        let base = end.next_multiple_of(16);
+        bss_size += base - end + SHADOW_STACK;
+        rodata = base..base + SHADOW_STACK;
+    }
+
     let entry = ["_start", "main"]
         .iter()
         .find_map(|name| layout.symbols.get(*name).copied())
@@ -222,7 +239,7 @@ pub fn lower(
         entry,
         data,
         bss_size,
-        rodata: 0..0,
+        rodata,
         blocks: builder.blocks,
         slots: slots(),
         sources,
@@ -279,6 +296,7 @@ fn slots() -> Vec<Slot> {
         role: None,
     }));
     slots.push(register("jvt".to_string()));
+    slots.push(register("landing".to_string()));
     slots
 }
 

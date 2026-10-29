@@ -1,5 +1,6 @@
 --!strict
 local Files = require("./Files")
+local Guards = require("./Guards")
 local Int32 = require("./Int32")
 local Pages = require("./Pages")
 local Tags = require("./Tags")
@@ -23,6 +24,7 @@ export type SyscallOptions = {
 	protect: ((addr: number, size: number, write: boolean) -> ())?,
 	-- Memory tags, in a program that uses them.
 	tags: Tags.Tags?,
+	guards: Guards.Guards?,
 	-- The bytes of an SVE vector, on AArch64.
 	vector: number?,
 	-- Where memory the program doesn't use starts, and where its stack has come down to.
@@ -49,6 +51,8 @@ type Abi = {
 	remap: number,
 	protect: number,
 	control: number?,
+	-- prctl again, for RISC-V: the shadow stack and landing pads.
+	guards: number?,
 	-- What each call on files does, by its number.
 	files: { [number]: string },
 	-- clock_gettime by its number, and the bytes of the time it writes.
@@ -87,6 +91,7 @@ local ABIS: { [string]: Abi } = {
 		unmap = 215,
 		remap = 216,
 		protect = 226,
+		guards = 167,
 		files = {
 			[56] = "openat",
 			[57] = "close",
@@ -354,6 +359,12 @@ local function linux(
 			buffer.writeu32(mem, at, seconds + if DATES[which] then began else 0)
 			buffer.writeu32(mem, at + half, math.floor((now - seconds) * 1e9))
 			return true, 0
+		end
+	end
+	local guards = options.guards
+	if abi.guards and guards then
+		handlers[abi.guards] = function(args, _, store)
+			return true, guards.control(args, store) % 4294967296
 		end
 	end
 	if abi.control then

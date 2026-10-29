@@ -161,6 +161,10 @@ pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
         ),
         Op::Trap(message) => format!("trap {message:?}"),
         Op::Clock { dst } => format!("{} = clock", dsts(dst)),
+        Op::Guard { name, dst, args } if dst.is_empty() => {
+            format!("guard {name} {}", list(args))
+        }
+        Op::Guard { name, dst, args } => format!("{} = guard {name} {}", dsts(dst), list(args)),
         Op::Extended { name, dst, args } if dst.is_empty() => {
             format!("extended {name} {}", list(args))
         }

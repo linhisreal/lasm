@@ -309,7 +309,7 @@ fn slots_are_named() {
         ]
     );
     assert_eq!(p.slots[102].kind, lasm_ir::SlotKind::Temp);
-    assert_eq!(p.slots.len(), 257);
+    assert_eq!(p.slots.len(), 258);
     assert_eq!(p.exit, Reg(10));
 }
 
@@ -962,6 +962,25 @@ fn may_be_operations_give_zero() {
     ] {
         assert!(code(src).is_err(), "{src}");
     }
+}
+
+#[test]
+fn guards_cost_nothing_unless_a_program_can_turn_them_on() {
+    let guarded = |program: &lasm_ir::Program| {
+        program
+            .blocks
+            .iter()
+            .flat_map(|b| &b.ops)
+            .any(|op| matches!(op, Op::Guard { .. } | Op::Require { .. }))
+    };
+    let body = "lpad 1\nsspush ra\nssrdp a0\nla a1, f\njalr a1\nsspopchk ra\nret\nf: ret\n";
+    let plain = code(&format!("main: {body}")).unwrap();
+    assert!(!guarded(&plain));
+    assert!(plain.rodata.is_empty());
+    let armed = code(&format!("main: li a7, 167\necall\n{body}")).unwrap();
+    assert!(guarded(&armed));
+    assert_eq!(armed.rodata.len(), 0x10000);
+    assert!(code("ssamoswap.w a0, a1, 4(a2)").is_err());
 }
 
 #[test]

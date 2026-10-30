@@ -8,14 +8,15 @@ typedef __builtin_va_list va_list;
 
 #define INLINE static inline __attribute__((always_inline))
 
-INLINE long call5(long n, long a, long b, long c, long d, long e)
+INLINE long call6(long n, long a, long b, long c, long d, long e, long f)
 {
 #if defined(__x86_64__)
     long r;
     register long r10 __asm__("r10") = d;
     register long r8 __asm__("r8") = e;
-    __asm__ volatile("syscall" : "=a"(r) : "a"(n), "D"(a), "S"(b), "d"(c), "r"(r10), "r"(r8)
-                     : "rcx", "r11", "memory");
+    register long r9 __asm__("r9") = f;
+    __asm__ volatile("syscall" : "=a"(r) : "a"(n), "D"(a), "S"(b), "d"(c), "r"(r10), "r"(r8),
+                       "r"(r9) : "rcx", "r11", "memory");
     return r;
 #elif defined(__aarch64__)
     register long x8 __asm__("x8") = n;
@@ -24,7 +25,9 @@ INLINE long call5(long n, long a, long b, long c, long d, long e)
     register long x2 __asm__("x2") = c;
     register long x3 __asm__("x3") = d;
     register long x4 __asm__("x4") = e;
-    __asm__ volatile("svc #0" : "+r"(x0) : "r"(x8), "r"(x1), "r"(x2), "r"(x3), "r"(x4) : "memory");
+    register long x5 __asm__("x5") = f;
+    __asm__ volatile("svc #0" : "+r"(x0) : "r"(x8), "r"(x1), "r"(x2), "r"(x3), "r"(x4), "r"(x5)
+                     : "memory");
     return x0;
 #elif defined(__arm__)
     register long r7 __asm__("r7") = n;
@@ -33,7 +36,9 @@ INLINE long call5(long n, long a, long b, long c, long d, long e)
     register long r2 __asm__("r2") = c;
     register long r3 __asm__("r3") = d;
     register long r4 __asm__("r4") = e;
-    __asm__ volatile("svc #0" : "+r"(r0) : "r"(r7), "r"(r1), "r"(r2), "r"(r3), "r"(r4) : "memory");
+    register long r5 __asm__("r5") = f;
+    __asm__ volatile("svc #0" : "+r"(r0) : "r"(r7), "r"(r1), "r"(r2), "r"(r3), "r"(r4), "r"(r5)
+                     : "memory");
     return r0;
 #else
     register long a7 __asm__("a7") = n;
@@ -42,9 +47,16 @@ INLINE long call5(long n, long a, long b, long c, long d, long e)
     register long a2 __asm__("a2") = c;
     register long a3 __asm__("a3") = d;
     register long a4 __asm__("a4") = e;
-    __asm__ volatile("ecall" : "+r"(a0) : "r"(a7), "r"(a1), "r"(a2), "r"(a3), "r"(a4) : "memory");
+    register long a5 __asm__("a5") = f;
+    __asm__ volatile("ecall" : "+r"(a0) : "r"(a7), "r"(a1), "r"(a2), "r"(a3), "r"(a4), "r"(a5)
+                     : "memory");
     return a0;
 #endif
+}
+
+INLINE long call5(long n, long a, long b, long c, long d, long e)
+{
+    return call6(n, a, b, c, d, e, 0);
 }
 
 INLINE long call(long n, long a, long b, long c)

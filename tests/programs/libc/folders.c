@@ -52,6 +52,19 @@ struct dirent64 *readdir64(DIR *);
 int scandir64(const char *, struct dirent64 ***, int (*)(const struct dirent64 *),
               int (*)(const struct dirent64 **, const struct dirent64 **));
 int alphasort64(const struct dirent64 **, const struct dirent64 **);
+#if defined(__arm__)
+struct dirent {
+    unsigned id, next;
+    unsigned short length;
+    unsigned char kind;
+    char name[256];
+};
+#else
+#define dirent dirent64
+#endif
+int scandir(const char *, struct dirent ***, int (*)(const struct dirent *),
+            int (*)(const struct dirent **, const struct dirent **));
+int alphasort(const struct dirent **, const struct dirent **);
 
 #if defined(__arm__)
 // `struct stat` for 32-bit times and sizes.
@@ -115,6 +128,20 @@ static void list(const char *name)
     free(all);
 }
 
+static int late(const struct dirent *e) { return e->name[0] > 'a'; }
+static void list_late(const char *name)
+{
+    struct dirent **all;
+    int n = scandir(name, &all, late, alphasort);
+    printf("%s has %d late:", name, n);
+    for (int i = 0; i < n; i++) {
+        printf(" %s%s", all[i]->name, all[i]->kind == 4 ? "/" : "");
+        free(all[i]);
+    }
+    printf("\n");
+    free(all);
+}
+
 static void folders(void)
 {
     said("mkdir", mkdir("a", 0777));
@@ -125,6 +152,7 @@ static void folders(void)
     put("a/two", "22");
     said("in a file", mkdir("a/one/c", 0777));
     list("a");
+    list_late("a");
     show("a");
     show("a/b");
     show("a/two");

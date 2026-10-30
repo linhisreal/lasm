@@ -16,6 +16,7 @@ main:                                   # @main
 	sw	s4, 312(sp)                     # 4-byte Folded Spill
 	sw	s5, 308(sp)                     # 4-byte Folded Spill
 	sw	s6, 304(sp)                     # 4-byte Folded Spill
+	sw	s7, 300(sp)                     # 4-byte Folded Spill
 	lui	a0, %hi(.L.str.1)
 	addi	s2, a0, %lo(.L.str.1)
 	li	a1, 511
@@ -135,8 +136,7 @@ main:                                   # @main
 	mv	a0, s1
 	call	fclose
 	lui	a0, %hi(.L.str.9)
-	addi	s2, a0, %lo(.L.str.9)
-	mv	a0, s2
+	addi	a0, a0, %lo(.L.str.9)
 	mv	a1, s0
 	call	fopen
 	mv	s0, a0
@@ -152,42 +152,92 @@ main:                                   # @main
 	addi	a0, a0, %lo(.L.str.12)
 	li	a1, 511
 	call	mkdir
-	mv	s1, a0
+	mv	s0, a0
 	lui	a0, %hi(.L.str.51)
-	addi	s3, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.11)
-	addi	a1, a0, %lo(.L.str.11)
-	mv	a0, s3
-	mv	a2, s1
+	addi	a0, a0, %lo(.L.str.51)
+	lui	a1, %hi(.L.str.11)
+	addi	a1, a1, %lo(.L.str.11)
+	mv	a2, s0
 	call	printf
-	lui	a0, %hi(.L.str.54)
-	addi	s5, a0, %lo(.L.str.54)
-	mv	s0, s5
-	mv	a2, s5
-	bgez	s1, .LBB0_10
+	bltz	s0, .LBB0_10
 # %bb.9:
+	lui	a0, %hi(.L.str.54)
+	addi	s0, a0, %lo(.L.str.54)
+	mv	a2, s0
+	j	.LBB0_11
+.LBB0_10:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_10:
+.LBB0_11:
 	lui	a0, %hi(.L.str.52)
-	addi	s4, a0, %lo(.L.str.52)
-	mv	a0, s4
+	addi	a0, a0, %lo(.L.str.52)
 	mv	a1, s0
 	call	printf
 	lui	a0, %hi(.L.str.1)
-	addi	s0, a0, %lo(.L.str.1)
-	mv	a0, s0
+	addi	s2, a0, %lo(.L.str.1)
+	mv	a0, s2
 	call	list
-	mv	a0, s0
+	lui	a0, %hi(late)
+	addi	a2, a0, %lo(late)
+	lui	a0, %hi(alphasort)
+	addi	a3, a0, %lo(alphasort)
+	mv	a1, sp
+	mv	a0, s2
+	call	scandir
+	mv	s1, a0
+	lui	a0, %hi(.L.str.61)
+	addi	a0, a0, %lo(.L.str.61)
+	mv	a1, s2
+	mv	a2, s1
+	call	printf
+	blez	s1, .LBB0_16
+# %bb.12:
+	li	s0, 0
+	slli	s3, s1, 2
+	lui	a0, %hi(.L.str.54)
+	addi	s4, a0, %lo(.L.str.54)
+	lui	a0, %hi(.L.str.59)
+	addi	s5, a0, %lo(.L.str.59)
+	li	s6, 4
+	lui	a0, %hi(.L.str.58)
+	addi	s1, a0, %lo(.L.str.58)
+	j	.LBB0_14
+.LBB0_13:                               #   in Loop: Header=BB0_14 Depth=1
+	addi	a1, a1, 19
+	mv	a0, s1
+	call	printf
+	lw	a0, 0(sp)
+	add	a0, a0, s0
+	lw	a0, 0(a0)
+	call	free
+	addi	s0, s0, 4
+	beq	s0, s3, .LBB0_16
+.LBB0_14:                               # =>This Inner Loop Header: Depth=1
+	lw	a0, 0(sp)
+	add	a0, a0, s0
+	lw	a1, 0(a0)
+	lbu	a0, 18(a1)
+	mv	a2, s5
+	beq	a0, s6, .LBB0_13
+# %bb.15:                               #   in Loop: Header=BB0_14 Depth=1
+	mv	a2, s4
+	j	.LBB0_13
+.LBB0_16:
+	li	a0, 10
+	call	putchar
+	lw	a0, 0(sp)
+	call	free
+	mv	a0, s2
 	call	show
 	lui	a0, %hi(.L.str.6)
 	addi	a0, a0, %lo(.L.str.6)
 	call	show
-	mv	a0, s2
+	lui	a0, %hi(.L.str.9)
+	addi	a0, a0, %lo(.L.str.9)
 	call	show
 	lui	a0, %hi(.L.str.13)
 	addi	a0, a0, %lo(.L.str.13)
@@ -198,132 +248,41 @@ main:                                   # @main
 	lui	a0, %hi(.L.str.15)
 	addi	a0, a0, %lo(.L.str.15)
 	call	show
-	mv	a0, s0
+	mv	a0, s2
 	call	rmdir
 	mv	s0, a0
-	lui	a0, %hi(.L.str.16)
-	addi	a1, a0, %lo(.L.str.16)
-	mv	a0, s3
-	mv	a2, s0
-	call	printf
-	mv	a2, s5
-	bgez	s0, .LBB0_12
-# %bb.11:
-	call	__errno_location
-	lw	a0, 0(a0)
-	lui	a1, %hi(.L.str.53)
-	addi	s5, a1, %lo(.L.str.53)
-	call	strerror
-	mv	a2, a0
-.LBB0_12:
-	mv	a0, s4
-	mv	a1, s5
-	call	printf
-	lui	a0, %hi(.L.str.7)
-	addi	a0, a0, %lo(.L.str.7)
-	call	rmdir
-	mv	s1, a0
 	lui	a0, %hi(.L.str.51)
 	addi	s2, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.17)
-	addi	a1, a0, %lo(.L.str.17)
+	lui	a0, %hi(.L.str.16)
+	addi	a1, a0, %lo(.L.str.16)
 	mv	a0, s2
-	mv	a2, s1
-	call	printf
-	lui	a0, %hi(.L.str.54)
-	addi	s0, a0, %lo(.L.str.54)
-	mv	s4, s0
-	mv	a2, s0
-	bgez	s1, .LBB0_14
-# %bb.13:
-	call	__errno_location
-	lw	a0, 0(a0)
-	lui	a1, %hi(.L.str.53)
-	addi	s4, a1, %lo(.L.str.53)
-	call	strerror
-	mv	a2, a0
-.LBB0_14:
-	lui	a0, %hi(.L.str.52)
-	addi	s3, a0, %lo(.L.str.52)
-	mv	a0, s3
-	mv	a1, s4
-	call	printf
-	lui	a0, %hi(.L.str.6)
-	addi	a0, a0, %lo(.L.str.6)
-	call	unlink
-	srli	a2, a0, 31
-	lui	a0, %hi(.L.str.18)
-	addi	a1, a0, %lo(.L.str.18)
-	mv	a0, s2
-	call	printf
-	mv	a0, s3
-	mv	a1, s0
-	mv	a2, s0
-	call	printf
-	lui	a0, %hi(.L.str.20)
-	addi	a0, a0, %lo(.L.str.20)
-	call	rmdir
-	mv	s1, a0
-	lui	a0, %hi(.L.str.19)
-	addi	a1, a0, %lo(.L.str.19)
-	mv	a0, s2
-	mv	a2, s1
-	call	printf
-	mv	a2, s0
-	bgez	s1, .LBB0_16
-# %bb.15:
-	call	__errno_location
-	lw	a0, 0(a0)
-	lui	a1, %hi(.L.str.53)
-	addi	s0, a1, %lo(.L.str.53)
-	call	strerror
-	mv	a2, a0
-.LBB0_16:
-	mv	a0, s3
-	mv	a1, s0
-	call	printf
-	lui	a0, %hi(.L.str.1)
-	addi	s2, a0, %lo(.L.str.1)
-	mv	a0, s2
-	li	a1, 0
-	call	open
-	mv	s3, a0
-	addi	a1, sp, 264
-	li	a2, 1
-	call	read
-	mv	s0, a0
-	lui	a0, %hi(.L.str.51)
-	addi	s4, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.21)
-	addi	a1, a0, %lo(.L.str.21)
-	mv	a0, s4
 	mv	a2, s0
 	call	printf
 	lui	a0, %hi(.L.str.54)
 	addi	s1, a0, %lo(.L.str.54)
-	mv	s6, s1
+	mv	s3, s1
 	mv	a2, s1
 	bgez	s0, .LBB0_18
 # %bb.17:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
-	addi	s6, a1, %lo(.L.str.53)
+	addi	s3, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
 .LBB0_18:
 	lui	a0, %hi(.L.str.52)
-	addi	s5, a0, %lo(.L.str.52)
-	mv	a0, s5
-	mv	a1, s6
-	call	printf
-	li	a1, 1
-	mv	a0, s2
-	call	open
-	mv	s0, a0
-	lui	a0, %hi(.L.str.22)
-	addi	a1, a0, %lo(.L.str.22)
+	addi	s4, a0, %lo(.L.str.52)
 	mv	a0, s4
+	mv	a1, s3
+	call	printf
+	lui	a0, %hi(.L.str.7)
+	addi	a0, a0, %lo(.L.str.7)
+	call	rmdir
+	mv	s0, a0
+	lui	a0, %hi(.L.str.17)
+	addi	a1, a0, %lo(.L.str.17)
+	mv	a0, s2
 	mv	a2, s0
 	call	printf
 	mv	a2, s1
@@ -336,54 +295,63 @@ main:                                   # @main
 	call	strerror
 	mv	a2, a0
 .LBB0_20:
-	mv	a0, s5
+	mv	a0, s4
 	mv	a1, s1
 	call	printf
-	lui	a0, %hi(.L.str.23)
-	addi	a1, a0, %lo(.L.str.23)
-	mv	a0, s3
-	li	a2, 0
-	call	openat
-	mv	s2, a0
-	addi	a1, sp, 264
-	li	a2, 1
-	call	read
-	mv	s0, a0
+	lui	a0, %hi(.L.str.6)
+	addi	a0, a0, %lo(.L.str.6)
+	call	unlink
+	srli	a2, a0, 31
 	lui	a0, %hi(.L.str.51)
-	addi	s4, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.24)
-	addi	a1, a0, %lo(.L.str.24)
-	mv	a0, s4
-	mv	a2, s0
+	addi	s3, a0, %lo(.L.str.51)
+	lui	a0, %hi(.L.str.18)
+	addi	a1, a0, %lo(.L.str.18)
+	mv	a0, s3
 	call	printf
 	lui	a0, %hi(.L.str.54)
 	addi	s1, a0, %lo(.L.str.54)
-	mv	s5, s1
+	mv	a0, s4
+	mv	a1, s1
+	mv	a2, s1
+	call	printf
+	lui	a0, %hi(.L.str.20)
+	addi	a0, a0, %lo(.L.str.20)
+	call	rmdir
+	mv	s0, a0
+	lui	a0, %hi(.L.str.19)
+	addi	a1, a0, %lo(.L.str.19)
+	mv	a0, s3
+	mv	a2, s0
+	call	printf
+	mv	s2, s1
 	mv	a2, s1
 	bgez	s0, .LBB0_22
 # %bb.21:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
-	addi	s5, a1, %lo(.L.str.53)
+	addi	s2, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
 .LBB0_22:
 	lui	a0, %hi(.L.str.52)
-	addi	s6, a0, %lo(.L.str.52)
-	mv	a0, s6
-	mv	a1, s5
+	addi	s5, a0, %lo(.L.str.52)
+	mv	a0, s5
+	mv	a1, s2
 	call	printf
-	lui	a0, %hi(.L.str.26)
-	addi	s5, a0, %lo(.L.str.26)
-	li	a2, 511
-	mv	a0, s3
-	mv	a1, s5
-	call	mkdirat
-	mv	s0, a0
-	lui	a0, %hi(.L.str.25)
-	addi	a1, a0, %lo(.L.str.25)
+	lui	a0, %hi(.L.str.1)
+	addi	s4, a0, %lo(.L.str.1)
 	mv	a0, s4
+	li	a1, 0
+	call	open
+	mv	s2, a0
+	addi	a1, sp, 256
+	li	a2, 1
+	call	read
+	mv	s0, a0
+	lui	a0, %hi(.L.str.21)
+	addi	a1, a0, %lo(.L.str.21)
+	mv	a0, s3
 	mv	a2, s0
 	call	printf
 	mv	a2, s1
@@ -396,116 +364,199 @@ main:                                   # @main
 	call	strerror
 	mv	a2, a0
 .LBB0_24:
-	mv	a0, s6
+	mv	a0, s5
 	mv	a1, s1
 	call	printf
-	li	a2, 512
-	mv	a0, s3
-	mv	a1, s5
-	call	unlinkat
-	mv	s0, a0
+	li	a1, 1
+	mv	a0, s4
+	call	open
+	mv	s1, a0
 	lui	a0, %hi(.L.str.51)
 	addi	s4, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.27)
-	addi	a1, a0, %lo(.L.str.27)
+	lui	a0, %hi(.L.str.22)
+	addi	a1, a0, %lo(.L.str.22)
 	mv	a0, s4
-	mv	a2, s0
+	mv	a2, s1
 	call	printf
 	lui	a0, %hi(.L.str.54)
-	addi	s1, a0, %lo(.L.str.54)
-	mv	s5, s1
-	mv	a2, s1
-	bgez	s0, .LBB0_26
+	addi	s6, a0, %lo(.L.str.54)
+	mv	s0, s6
+	mv	a2, s6
+	bgez	s1, .LBB0_26
 # %bb.25:
-	call	__errno_location
-	lw	a0, 0(a0)
-	lui	a1, %hi(.L.str.53)
-	addi	s5, a1, %lo(.L.str.53)
-	call	strerror
-	mv	a2, a0
-.LBB0_26:
-	lui	a0, %hi(.L.str.52)
-	addi	s6, a0, %lo(.L.str.52)
-	mv	a0, s6
-	mv	a1, s5
-	call	printf
-	lui	a0, %hi(.L.str.23)
-	addi	s5, a0, %lo(.L.str.23)
-	mv	a0, s2
-	mv	a1, s5
-	li	a2, 0
-	call	openat
-	mv	s0, a0
-	lui	a0, %hi(.L.str.28)
-	addi	a1, a0, %lo(.L.str.28)
-	mv	a0, s4
-	mv	a2, s0
-	call	printf
-	mv	a2, s1
-	bgez	s0, .LBB0_28
-# %bb.27:
-	call	__errno_location
-	lw	a0, 0(a0)
-	lui	a1, %hi(.L.str.53)
-	addi	s1, a1, %lo(.L.str.53)
-	call	strerror
-	mv	a2, a0
-.LBB0_28:
-	mv	a0, s6
-	mv	a1, s1
-	call	printf
-	li	a0, 99
-	mv	a1, s5
-	li	a2, 0
-	call	openat
-	mv	s0, a0
-	lui	a0, %hi(.L.str.51)
-	addi	a0, a0, %lo(.L.str.51)
-	lui	a1, %hi(.L.str.29)
-	addi	a1, a1, %lo(.L.str.29)
-	mv	a2, s0
-	call	printf
-	bltz	s0, .LBB0_30
-# %bb.29:
-	lui	a0, %hi(.L.str.54)
-	addi	s0, a0, %lo(.L.str.54)
-	mv	a2, s0
-	j	.LBB0_31
-.LBB0_30:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_31:
+.LBB0_26:
 	lui	a0, %hi(.L.str.52)
-	addi	a0, a0, %lo(.L.str.52)
+	addi	s5, a0, %lo(.L.str.52)
+	mv	a0, s5
 	mv	a1, s0
 	call	printf
+	lui	a0, %hi(.L.str.23)
+	addi	a1, a0, %lo(.L.str.23)
 	mv	a0, s2
-	call	close
+	li	a2, 0
+	call	openat
+	mv	s3, a0
+	addi	a1, sp, 256
+	li	a2, 1
+	call	read
+	mv	s0, a0
+	lui	a0, %hi(.L.str.24)
+	addi	a1, a0, %lo(.L.str.24)
+	mv	a0, s4
+	mv	a2, s0
+	call	printf
+	mv	a2, s6
+	bgez	s0, .LBB0_28
+# %bb.27:
+	call	__errno_location
+	lw	a0, 0(a0)
+	lui	a1, %hi(.L.str.53)
+	addi	s6, a1, %lo(.L.str.53)
+	call	strerror
+	mv	a2, a0
+.LBB0_28:
+	mv	a0, s5
+	mv	a1, s6
+	call	printf
+	lui	a0, %hi(.L.str.26)
+	addi	s4, a0, %lo(.L.str.26)
+	li	a2, 511
+	mv	a0, s2
+	mv	a1, s4
+	call	mkdirat
+	mv	s1, a0
+	lui	a0, %hi(.L.str.51)
+	addi	s5, a0, %lo(.L.str.51)
+	lui	a0, %hi(.L.str.25)
+	addi	a1, a0, %lo(.L.str.25)
+	mv	a0, s5
+	mv	a2, s1
+	call	printf
+	lui	a0, %hi(.L.str.54)
+	addi	s0, a0, %lo(.L.str.54)
+	mv	s7, s0
+	mv	a2, s0
+	bgez	s1, .LBB0_30
+# %bb.29:
+	call	__errno_location
+	lw	a0, 0(a0)
+	lui	a1, %hi(.L.str.53)
+	addi	s7, a1, %lo(.L.str.53)
+	call	strerror
+	mv	a2, a0
+.LBB0_30:
+	lui	a0, %hi(.L.str.52)
+	addi	s6, a0, %lo(.L.str.52)
+	mv	a0, s6
+	mv	a1, s7
+	call	printf
+	li	a2, 512
+	mv	a0, s2
+	mv	a1, s4
+	call	unlinkat
+	mv	s1, a0
+	lui	a0, %hi(.L.str.27)
+	addi	a1, a0, %lo(.L.str.27)
+	mv	a0, s5
+	mv	a2, s1
+	call	printf
+	mv	a2, s0
+	bgez	s1, .LBB0_32
+# %bb.31:
+	call	__errno_location
+	lw	a0, 0(a0)
+	lui	a1, %hi(.L.str.53)
+	addi	s0, a1, %lo(.L.str.53)
+	call	strerror
+	mv	a2, a0
+.LBB0_32:
+	mv	a0, s6
+	mv	a1, s0
+	call	printf
+	lui	a0, %hi(.L.str.23)
+	addi	s4, a0, %lo(.L.str.23)
 	mv	a0, s3
+	mv	a1, s4
+	li	a2, 0
+	call	openat
+	mv	s1, a0
+	lui	a0, %hi(.L.str.51)
+	addi	s5, a0, %lo(.L.str.51)
+	lui	a0, %hi(.L.str.28)
+	addi	a1, a0, %lo(.L.str.28)
+	mv	a0, s5
+	mv	a2, s1
+	call	printf
+	lui	a0, %hi(.L.str.54)
+	addi	s0, a0, %lo(.L.str.54)
+	mv	s7, s0
+	mv	a2, s0
+	bgez	s1, .LBB0_34
+# %bb.33:
+	call	__errno_location
+	lw	a0, 0(a0)
+	lui	a1, %hi(.L.str.53)
+	addi	s7, a1, %lo(.L.str.53)
+	call	strerror
+	mv	a2, a0
+.LBB0_34:
+	lui	a0, %hi(.L.str.52)
+	addi	s6, a0, %lo(.L.str.52)
+	mv	a0, s6
+	mv	a1, s7
+	call	printf
+	li	a0, 99
+	mv	a1, s4
+	li	a2, 0
+	call	openat
+	mv	s1, a0
+	lui	a0, %hi(.L.str.29)
+	addi	a1, a0, %lo(.L.str.29)
+	mv	a0, s5
+	mv	a2, s1
+	call	printf
+	mv	a2, s0
+	bgez	s1, .LBB0_36
+# %bb.35:
+	call	__errno_location
+	lw	a0, 0(a0)
+	lui	a1, %hi(.L.str.53)
+	addi	s0, a1, %lo(.L.str.53)
+	call	strerror
+	mv	a2, a0
+.LBB0_36:
+	mv	a0, s6
+	mv	a1, s0
+	call	printf
+	mv	a0, s3
+	call	close
+	mv	a0, s2
 	call	close
 	lui	a0, %hi(.L.str.1)
 	addi	a0, a0, %lo(.L.str.1)
 	call	opendir
 	mv	s1, a0
 	li	s0, -2
-.LBB0_32:                               # =>This Inner Loop Header: Depth=1
+.LBB0_37:                               # =>This Inner Loop Header: Depth=1
 	mv	a0, s1
 	call	readdir64
 	addi	s0, s0, 1
-	bnez	a0, .LBB0_32
-# %bb.33:
+	bnez	a0, .LBB0_37
+# %bb.38:
 	mv	a0, s1
 	call	rewinddir
-.LBB0_34:                               # =>This Inner Loop Header: Depth=1
+.LBB0_39:                               # =>This Inner Loop Header: Depth=1
 	mv	a0, s1
 	call	readdir64
 	addi	s0, s0, 1
-	bnez	a0, .LBB0_34
-# %bb.35:
+	bnez	a0, .LBB0_39
+# %bb.40:
 	lui	a0, %hi(.L.str.51)
 	addi	s2, a0, %lo(.L.str.51)
 	lui	a0, %hi(.L.str.30)
@@ -531,15 +582,15 @@ main:                                   # @main
 	call	printf
 	mv	s4, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_37
-# %bb.36:
+	bgez	s1, .LBB0_42
+# %bb.41:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s4, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_37:
+.LBB0_42:
 	mv	a0, s3
 	mv	a1, s4
 	call	printf
@@ -554,15 +605,15 @@ main:                                   # @main
 	mv	a0, s2
 	call	printf
 	mv	a2, s0
-	bnez	s1, .LBB0_39
-# %bb.38:
+	bnez	s1, .LBB0_44
+# %bb.43:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_39:
+.LBB0_44:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
@@ -587,27 +638,27 @@ main:                                   # @main
 	addi	s5, a0, %lo(.L.str.54)
 	mv	s1, s5
 	mv	a2, s5
-	bgez	s0, .LBB0_41
-# %bb.40:
+	bgez	s0, .LBB0_46
+# %bb.45:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s1, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_41:
+.LBB0_46:
 	mv	a0, s3
 	mv	a1, s1
 	call	printf
-	addi	a0, sp, 8
+	mv	a0, sp
 	li	a1, 256
 	call	getcwd
 	lui	a0, %hi(.L.str.35)
 	addi	a1, a0, %lo(.L.str.35)
-	addi	a0, sp, 8
+	mv	a0, sp
 	call	strstr
 	call	puts
-	addi	a0, sp, 8
+	mv	a0, sp
 	li	a1, 3
 	call	getcwd
 	mv	s0, a0
@@ -618,15 +669,15 @@ main:                                   # @main
 	mv	a0, s4
 	call	printf
 	mv	a2, s5
-	bnez	s0, .LBB0_43
-# %bb.42:
+	bnez	s0, .LBB0_48
+# %bb.47:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s5, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_43:
+.LBB0_48:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
@@ -664,15 +715,15 @@ main:                                   # @main
 	addi	s6, a0, %lo(.L.str.54)
 	mv	s5, s6
 	mv	a2, s6
-	bgez	s0, .LBB0_45
-# %bb.44:
+	bgez	s0, .LBB0_50
+# %bb.49:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s5, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_45:
+.LBB0_50:
 	mv	a0, s3
 	mv	a1, s5
 	call	printf
@@ -686,15 +737,15 @@ main:                                   # @main
 	mv	a2, s1
 	call	printf
 	mv	a2, s6
-	bgez	s1, .LBB0_47
-# %bb.46:
+	bgez	s1, .LBB0_52
+# %bb.51:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s6, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_47:
+.LBB0_52:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
@@ -721,15 +772,15 @@ main:                                   # @main
 	addi	s0, a0, %lo(.L.str.54)
 	mv	s6, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_49
-# %bb.48:
+	bgez	s1, .LBB0_54
+# %bb.53:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s6, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_49:
+.LBB0_54:
 	mv	a0, s3
 	mv	a1, s6
 	call	printf
@@ -745,15 +796,15 @@ main:                                   # @main
 	mv	a2, s1
 	call	printf
 	mv	a2, s0
-	bgez	s1, .LBB0_51
-# %bb.50:
+	bgez	s1, .LBB0_56
+# %bb.55:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_51:
+.LBB0_56:
 	lui	a0, %hi(.L.str.52)
 	addi	s5, a0, %lo(.L.str.52)
 	mv	a0, s5
@@ -776,15 +827,15 @@ main:                                   # @main
 	addi	s0, a0, %lo(.L.str.54)
 	mv	s6, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_53
-# %bb.52:
+	bgez	s1, .LBB0_58
+# %bb.57:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s6, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_53:
+.LBB0_58:
 	mv	a0, s5
 	mv	a1, s6
 	call	printf
@@ -800,15 +851,15 @@ main:                                   # @main
 	mv	a2, s1
 	call	printf
 	mv	a2, s0
-	bgez	s1, .LBB0_55
-# %bb.54:
+	bgez	s1, .LBB0_60
+# %bb.59:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_55:
+.LBB0_60:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
@@ -835,15 +886,15 @@ main:                                   # @main
 	addi	s0, a0, %lo(.L.str.54)
 	mv	s6, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_57
-# %bb.56:
+	bgez	s1, .LBB0_62
+# %bb.61:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s6, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_57:
+.LBB0_62:
 	mv	a0, s3
 	mv	a1, s6
 	call	printf
@@ -856,15 +907,15 @@ main:                                   # @main
 	mv	a2, s1
 	call	printf
 	mv	a2, s0
-	bgez	s1, .LBB0_59
-# %bb.58:
+	bgez	s1, .LBB0_64
+# %bb.63:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_59:
+.LBB0_64:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
@@ -872,15 +923,15 @@ main:                                   # @main
 	call	printf
 	mv	a0, s2
 	call	free
-	lui	a0, %hi(.L.str.62)
-	addi	s2, a0, %lo(.L.str.62)
+	lui	a0, %hi(.L.str.63)
+	addi	s2, a0, %lo(.L.str.63)
 	lui	a0, %hi(.L.str.55)
 	addi	a1, a0, %lo(.L.str.55)
 	mv	a0, s2
 	call	fopen
 	mv	s0, a0
-	lui	a0, %hi(.L.str.63)
-	addi	a0, a0, %lo(.L.str.63)
+	lui	a0, %hi(.L.str.64)
+	addi	a0, a0, %lo(.L.str.64)
 	li	a1, 4
 	li	a2, 1
 	mv	a3, s0
@@ -893,8 +944,8 @@ main:                                   # @main
 	mv	s1, a0
 	lui	a0, %hi(.L.str.51)
 	addi	s4, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.64)
-	addi	a1, a0, %lo(.L.str.64)
+	lui	a0, %hi(.L.str.65)
+	addi	a1, a0, %lo(.L.str.65)
 	mv	a0, s4
 	mv	a2, s1
 	call	printf
@@ -902,15 +953,15 @@ main:                                   # @main
 	addi	s0, a0, %lo(.L.str.54)
 	mv	s5, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_61
-# %bb.60:
+	bgez	s1, .LBB0_66
+# %bb.65:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s5, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_61:
+.LBB0_66:
 	mv	a0, s3
 	mv	a1, s5
 	call	printf
@@ -918,36 +969,36 @@ main:                                   # @main
 	mv	a0, s2
 	call	open
 	mv	s1, a0
-	lui	a0, %hi(.L.str.65)
-	addi	a1, a0, %lo(.L.str.65)
+	lui	a0, %hi(.L.str.66)
+	addi	a1, a0, %lo(.L.str.66)
 	mv	a0, s4
 	mv	a2, s1
 	call	printf
 	mv	a2, s0
-	bgez	s1, .LBB0_63
-# %bb.62:
+	bgez	s1, .LBB0_68
+# %bb.67:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_63:
+.LBB0_68:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
 	mv	a1, s0
 	call	printf
-	lui	a0, %hi(.L.str.62)
-	addi	s2, a0, %lo(.L.str.62)
+	lui	a0, %hi(.L.str.63)
+	addi	s2, a0, %lo(.L.str.63)
 	mv	a0, s2
 	li	a1, 0
 	call	open
 	srli	a2, a0, 31
 	lui	a0, %hi(.L.str.51)
 	addi	s4, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.66)
-	addi	a1, a0, %lo(.L.str.66)
+	lui	a0, %hi(.L.str.67)
+	addi	a1, a0, %lo(.L.str.67)
 	mv	a0, s4
 	call	printf
 	lui	a0, %hi(.L.str.54)
@@ -960,23 +1011,23 @@ main:                                   # @main
 	mv	a0, s2
 	call	access
 	mv	s1, a0
-	lui	a0, %hi(.L.str.67)
-	addi	s5, a0, %lo(.L.str.67)
+	lui	a0, %hi(.L.str.68)
+	addi	s5, a0, %lo(.L.str.68)
 	mv	a0, s4
 	mv	a1, s5
 	mv	a2, s1
 	call	printf
 	mv	s6, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_65
-# %bb.64:
+	bgez	s1, .LBB0_70
+# %bb.69:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s6, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_65:
+.LBB0_70:
 	mv	a0, s3
 	mv	a1, s6
 	call	printf
@@ -989,29 +1040,29 @@ main:                                   # @main
 	mv	a2, s1
 	call	printf
 	mv	a2, s0
-	bgez	s1, .LBB0_67
-# %bb.66:
+	bgez	s1, .LBB0_72
+# %bb.71:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_67:
+.LBB0_72:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
 	mv	a1, s0
 	call	printf
-	lui	a0, %hi(.L.str.68)
-	addi	a0, a0, %lo(.L.str.68)
+	lui	a0, %hi(.L.str.69)
+	addi	a0, a0, %lo(.L.str.69)
 	li	a1, 0
 	call	access
 	mv	s1, a0
 	lui	a0, %hi(.L.str.51)
 	addi	s2, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.67)
-	addi	a1, a0, %lo(.L.str.67)
+	lui	a0, %hi(.L.str.68)
+	addi	a1, a0, %lo(.L.str.68)
 	mv	a0, s2
 	mv	a2, s1
 	call	printf
@@ -1019,15 +1070,15 @@ main:                                   # @main
 	addi	s0, a0, %lo(.L.str.54)
 	mv	s4, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_69
-# %bb.68:
+	bgez	s1, .LBB0_74
+# %bb.73:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s4, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_69:
+.LBB0_74:
 	mv	a0, s3
 	mv	a1, s4
 	call	printf
@@ -1036,36 +1087,36 @@ main:                                   # @main
 	li	a1, 320
 	call	chmod
 	mv	s1, a0
-	lui	a0, %hi(.L.str.69)
-	addi	a1, a0, %lo(.L.str.69)
+	lui	a0, %hi(.L.str.70)
+	addi	a1, a0, %lo(.L.str.70)
 	mv	a0, s2
 	mv	a2, s1
 	call	printf
 	mv	a2, s0
-	bgez	s1, .LBB0_71
-# %bb.70:
+	bgez	s1, .LBB0_76
+# %bb.75:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_71:
+.LBB0_76:
 	lui	a0, %hi(.L.str.52)
 	addi	s2, a0, %lo(.L.str.52)
 	mv	a0, s2
 	mv	a1, s0
 	call	printf
-	lui	a0, %hi(.L.str.71)
-	addi	a0, a0, %lo(.L.str.71)
+	lui	a0, %hi(.L.str.72)
+	addi	a0, a0, %lo(.L.str.72)
 	li	a1, 65
 	li	a2, 384
 	call	open
 	mv	s1, a0
 	lui	a0, %hi(.L.str.51)
 	addi	s3, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.70)
-	addi	a1, a0, %lo(.L.str.70)
+	lui	a0, %hi(.L.str.71)
+	addi	a1, a0, %lo(.L.str.71)
 	mv	a0, s3
 	mv	a2, s1
 	call	printf
@@ -1073,15 +1124,15 @@ main:                                   # @main
 	addi	s0, a0, %lo(.L.str.54)
 	mv	s4, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_73
-# %bb.72:
+	bgez	s1, .LBB0_78
+# %bb.77:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s4, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_73:
+.LBB0_78:
 	mv	a0, s2
 	mv	a1, s4
 	call	printf
@@ -1090,21 +1141,21 @@ main:                                   # @main
 	mv	a0, s2
 	call	unlink
 	mv	s1, a0
-	lui	a0, %hi(.L.str.72)
-	addi	a1, a0, %lo(.L.str.72)
+	lui	a0, %hi(.L.str.73)
+	addi	a1, a0, %lo(.L.str.73)
 	mv	a0, s3
 	mv	a2, s1
 	call	printf
 	mv	a2, s0
-	bgez	s1, .LBB0_75
-# %bb.74:
+	bgez	s1, .LBB0_80
+# %bb.79:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_75:
+.LBB0_80:
 	lui	a0, %hi(.L.str.52)
 	addi	s4, a0, %lo(.L.str.52)
 	mv	a0, s4
@@ -1130,15 +1181,15 @@ main:                                   # @main
 	addi	s5, a0, %lo(.L.str.54)
 	mv	s1, s5
 	mv	a2, s5
-	bgez	s0, .LBB0_77
-# %bb.76:
+	bgez	s0, .LBB0_82
+# %bb.81:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s1, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_77:
+.LBB0_82:
 	mv	a0, s4
 	mv	a1, s1
 	call	printf
@@ -1148,11 +1199,11 @@ main:                                   # @main
 	li	a0, 63
 	call	umask
 	mv	a1, a0
-	lui	a0, %hi(.L.str.73)
-	addi	a0, a0, %lo(.L.str.73)
-	call	printf
 	lui	a0, %hi(.L.str.74)
-	addi	s0, a0, %lo(.L.str.74)
+	addi	a0, a0, %lo(.L.str.74)
+	call	printf
+	lui	a0, %hi(.L.str.75)
+	addi	s0, a0, %lo(.L.str.75)
 	li	a1, 65
 	li	a2, 438
 	mv	a0, s0
@@ -1161,15 +1212,15 @@ main:                                   # @main
 	li	a0, 18
 	call	umask
 	mv	a1, a0
-	lui	a0, %hi(.L.str.75)
-	addi	a0, a0, %lo(.L.str.75)
+	lui	a0, %hi(.L.str.76)
+	addi	a0, a0, %lo(.L.str.76)
 	call	printf
 	mv	a0, s0
 	call	show
 	mv	a0, s0
 	call	unlink
-	lui	a0, %hi(.L.str.62)
-	addi	a0, a0, %lo(.L.str.62)
+	lui	a0, %hi(.L.str.63)
+	addi	a0, a0, %lo(.L.str.63)
 	call	unlink
 	lui	a0, %hi(.L.str.7)
 	addi	a0, a0, %lo(.L.str.7)
@@ -1180,63 +1231,63 @@ main:                                   # @main
 	mv	a0, s3
 	call	rmdir
 	mv	s0, a0
-	lui	a0, %hi(.L.str.76)
-	addi	a1, a0, %lo(.L.str.76)
+	lui	a0, %hi(.L.str.77)
+	addi	a1, a0, %lo(.L.str.77)
 	mv	a0, s2
 	mv	a2, s0
 	call	printf
 	mv	a2, s5
-	bgez	s0, .LBB0_79
-# %bb.78:
+	bgez	s0, .LBB0_84
+# %bb.83:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s5, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_79:
+.LBB0_84:
 	lui	a0, %hi(.L.str.52)
 	addi	a0, a0, %lo(.L.str.52)
 	mv	a1, s5
 	call	printf
 	lui	a0, 1414
 	addi	a0, a0, -1960
-	sw	a0, 300(sp)
+	sw	a0, 292(sp)
 	lui	a1, 361862
 	addi	a2, a1, -1932
-	sw	a2, 296(sp)
-	sw	a0, 292(sp)
+	sw	a2, 288(sp)
+	sw	a0, 284(sp)
 	addi	a0, a1, -1948
-	sw	a0, 288(sp)
-	sb	zero, 286(sp)
+	sw	a0, 280(sp)
+	sb	zero, 278(sp)
 	lui	a0, 6
 	addi	a0, a0, -1960
-	sh	a0, 284(sp)
-	sw	a2, 280(sp)
-	sw	zero, 276(sp)
-	sw	zero, 272(sp)
+	sh	a0, 276(sp)
+	sw	a2, 272(sp)
 	sw	zero, 268(sp)
 	sw	zero, 264(sp)
+	sw	zero, 260(sp)
+	sw	zero, 256(sp)
 	call	tmpfile
 	mv	s0, a0
-	lui	a0, %hi(.L.str.77)
-	addi	a0, a0, %lo(.L.str.77)
+	lui	a0, %hi(.L.str.78)
+	addi	a0, a0, %lo(.L.str.78)
 	li	a1, 7
 	li	a2, 1
 	mv	a3, s0
 	call	fwrite
 	mv	a0, s0
 	call	rewind
-	addi	a0, sp, 264
+	addi	a0, sp, 256
 	li	a1, 16
 	mv	a2, s0
 	call	fgets
 	mv	a0, s0
 	call	ftell
 	mv	a2, a0
-	lui	a0, %hi(.L.str.78)
-	addi	a0, a0, %lo(.L.str.78)
-	addi	a1, sp, 264
+	lui	a0, %hi(.L.str.79)
+	addi	a0, a0, %lo(.L.str.79)
+	addi	a1, sp, 256
 	call	printf
 	li	a0, 99
 	mv	a1, s0
@@ -1250,17 +1301,17 @@ main:                                   # @main
 	mv	a0, s0
 	call	ftell
 	mv	a1, a0
-	lui	a0, %hi(.L.str.80)
-	addi	a0, a0, %lo(.L.str.80)
-	call	printf
-	mv	a0, s0
-	call	fgetc
-	mv	a1, a0
 	lui	a0, %hi(.L.str.81)
 	addi	a0, a0, %lo(.L.str.81)
 	call	printf
 	mv	a0, s0
 	call	fgetc
+	mv	a1, a0
+	lui	a0, %hi(.L.str.82)
+	addi	a0, a0, %lo(.L.str.82)
+	call	printf
+	mv	a0, s0
+	call	fgetc
 	call	putchar
 	mv	a0, s0
 	call	fgetc
@@ -1268,37 +1319,37 @@ main:                                   # @main
 	mv	a0, s0
 	call	fgetc
 	mv	a1, a0
-	lui	a0, %hi(.L.str.83)
-	addi	a0, a0, %lo(.L.str.83)
+	lui	a0, %hi(.L.str.84)
+	addi	a0, a0, %lo(.L.str.84)
 	call	printf
 	mv	a0, s0
 	call	fclose
-	addi	a0, sp, 296
-	addi	s0, sp, 296
+	addi	a0, sp, 288
+	addi	s0, sp, 288
 	call	mkstemp
 	mv	s3, a0
-	lui	a0, %hi(.L.str.84)
-	addi	a1, a0, %lo(.L.str.84)
-	addi	a0, sp, 296
+	lui	a0, %hi(.L.str.85)
+	addi	a1, a0, %lo(.L.str.85)
+	addi	a0, sp, 288
 	li	a2, 8
 	call	memcmp
-	beqz	a0, .LBB0_81
-# %bb.80:
-	lui	a0, %hi(.L.str.68)
-	addi	s0, a0, %lo(.L.str.68)
-.LBB0_81:
+	beqz	a0, .LBB0_86
+# %bb.85:
+	lui	a0, %hi(.L.str.69)
+	addi	s0, a0, %lo(.L.str.69)
+.LBB0_86:
 	mv	a0, s0
 	call	show
-	addi	a1, sp, 8
+	mv	a1, sp
 	mv	a0, s3
 	call	fstat
-	lw	a1, 24(sp)
-	lw	a2, 48(sp)
-	lui	a0, %hi(.L.str.85)
-	addi	a0, a0, %lo(.L.str.85)
-	call	printf
+	lw	a1, 16(sp)
+	lw	a2, 40(sp)
 	lui	a0, %hi(.L.str.86)
-	addi	a1, a0, %lo(.L.str.86)
+	addi	a0, a0, %lo(.L.str.86)
+	call	printf
+	lui	a0, %hi(.L.str.87)
+	addi	a1, a0, %lo(.L.str.87)
 	li	a2, 10
 	mv	a0, s3
 	call	write
@@ -1308,8 +1359,8 @@ main:                                   # @main
 	mv	s0, a0
 	lui	a0, %hi(.L.str.51)
 	addi	s2, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.87)
-	addi	a1, a0, %lo(.L.str.87)
+	lui	a0, %hi(.L.str.88)
+	addi	a1, a0, %lo(.L.str.88)
 	mv	a0, s2
 	mv	a2, s0
 	call	printf
@@ -1317,15 +1368,15 @@ main:                                   # @main
 	addi	s1, a0, %lo(.L.str.54)
 	mv	s5, s1
 	mv	a2, s1
-	bgez	s0, .LBB0_83
-# %bb.82:
+	bgez	s0, .LBB0_88
+# %bb.87:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s5, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_83:
+.LBB0_88:
 	lui	a0, %hi(.L.str.52)
 	addi	s4, a0, %lo(.L.str.52)
 	mv	a0, s4
@@ -1335,45 +1386,45 @@ main:                                   # @main
 	mv	a0, s3
 	call	ftruncate
 	mv	s0, a0
-	lui	a0, %hi(.L.str.88)
-	addi	a1, a0, %lo(.L.str.88)
+	lui	a0, %hi(.L.str.89)
+	addi	a1, a0, %lo(.L.str.89)
 	mv	a0, s2
 	mv	a2, s0
 	call	printf
 	mv	a2, s1
-	bgez	s0, .LBB0_85
-# %bb.84:
+	bgez	s0, .LBB0_90
+# %bb.89:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s1, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_85:
+.LBB0_90:
 	mv	a0, s4
 	mv	a1, s1
 	call	printf
 	mv	a0, s3
 	call	dup
 	mv	s0, a0
-	lui	a0, %hi(.L.str.89)
-	addi	a1, a0, %lo(.L.str.89)
+	lui	a0, %hi(.L.str.90)
+	addi	a1, a0, %lo(.L.str.90)
 	li	a2, 1
 	mv	a0, s0
 	call	write
-	addi	a1, sp, 8
+	mv	a1, sp
 	mv	a0, s3
 	call	fstat
-	lw	a1, 48(sp)
-	lui	a0, %hi(.L.str.90)
-	addi	a0, a0, %lo(.L.str.90)
+	lw	a1, 40(sp)
+	lui	a0, %hi(.L.str.91)
+	addi	a0, a0, %lo(.L.str.91)
 	call	printf
 	li	a1, 20
 	mv	a0, s3
 	call	dup2
 	mv	a1, a0
-	lui	a0, %hi(.L.str.83)
-	addi	a0, a0, %lo(.L.str.83)
+	lui	a0, %hi(.L.str.84)
+	addi	a0, a0, %lo(.L.str.84)
 	call	printf
 	mv	a0, s3
 	call	close
@@ -1385,8 +1436,8 @@ main:                                   # @main
 	mv	s1, a0
 	lui	a0, %hi(.L.str.51)
 	addi	s2, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.91)
-	addi	a1, a0, %lo(.L.str.91)
+	lui	a0, %hi(.L.str.92)
+	addi	a1, a0, %lo(.L.str.92)
 	mv	a0, s2
 	mv	a2, s1
 	call	printf
@@ -1394,15 +1445,15 @@ main:                                   # @main
 	addi	s0, a0, %lo(.L.str.54)
 	mv	s4, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_87
-# %bb.86:
+	bgez	s1, .LBB0_92
+# %bb.91:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s4, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_87:
+.LBB0_92:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
@@ -1414,84 +1465,32 @@ main:                                   # @main
 	li	a1, 2
 	call	ftruncate
 	mv	s1, a0
-	lui	a0, %hi(.L.str.92)
-	addi	a1, a0, %lo(.L.str.92)
-	mv	a0, s2
-	mv	a2, s1
-	call	printf
-	mv	a2, s0
-	bgez	s1, .LBB0_89
-# %bb.88:
-	call	__errno_location
-	lw	a0, 0(a0)
-	lui	a1, %hi(.L.str.53)
-	addi	s0, a1, %lo(.L.str.53)
-	call	strerror
-	mv	a2, a0
-.LBB0_89:
-	mv	a0, s3
-	mv	a1, s0
-	call	printf
-	addi	a0, sp, 296
-	li	a1, 1
-	call	truncate
-	mv	s1, a0
-	lui	a0, %hi(.L.str.51)
-	addi	s2, a0, %lo(.L.str.51)
 	lui	a0, %hi(.L.str.93)
 	addi	a1, a0, %lo(.L.str.93)
 	mv	a0, s2
 	mv	a2, s1
 	call	printf
-	lui	a0, %hi(.L.str.54)
-	addi	s0, a0, %lo(.L.str.54)
-	mv	s4, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_91
-# %bb.90:
-	call	__errno_location
-	lw	a0, 0(a0)
-	lui	a1, %hi(.L.str.53)
-	addi	s4, a1, %lo(.L.str.53)
-	call	strerror
-	mv	a2, a0
-.LBB0_91:
-	lui	a0, %hi(.L.str.52)
-	addi	s3, a0, %lo(.L.str.52)
-	mv	a0, s3
-	mv	a1, s4
-	call	printf
-	addi	a0, sp, 296
-	call	unlink
-	addi	a0, sp, 288
-	call	mkdtemp
-	mv	s1, a0
-	snez	a2, a0
-	addi	a2, a2, -1
-	lui	a0, %hi(.L.str.94)
-	addi	a1, a0, %lo(.L.str.94)
-	mv	a0, s2
-	call	printf
-	mv	a2, s0
-	bnez	s1, .LBB0_93
-# %bb.92:
+	bgez	s1, .LBB0_94
+# %bb.93:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_93:
+.LBB0_94:
 	mv	a0, s3
 	mv	a1, s0
 	call	printf
 	addi	a0, sp, 288
-	call	rmdir
+	li	a1, 1
+	call	truncate
 	mv	s1, a0
 	lui	a0, %hi(.L.str.51)
 	addi	s2, a0, %lo(.L.str.51)
-	lui	a0, %hi(.L.str.76)
-	addi	a1, a0, %lo(.L.str.76)
+	lui	a0, %hi(.L.str.94)
+	addi	a1, a0, %lo(.L.str.94)
 	mv	a0, s2
 	mv	a2, s1
 	call	printf
@@ -1499,38 +1498,90 @@ main:                                   # @main
 	addi	s0, a0, %lo(.L.str.54)
 	mv	s4, s0
 	mv	a2, s0
-	bgez	s1, .LBB0_95
-# %bb.94:
+	bgez	s1, .LBB0_96
+# %bb.95:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s4, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_95:
+.LBB0_96:
 	lui	a0, %hi(.L.str.52)
 	addi	s3, a0, %lo(.L.str.52)
 	mv	a0, s3
 	mv	a1, s4
 	call	printf
+	addi	a0, sp, 288
+	call	unlink
 	addi	a0, sp, 280
-	call	mkstemp
+	call	mkdtemp
 	mv	s1, a0
+	snez	a2, a0
+	addi	a2, a2, -1
 	lui	a0, %hi(.L.str.95)
 	addi	a1, a0, %lo(.L.str.95)
 	mv	a0, s2
-	mv	a2, s1
 	call	printf
 	mv	a2, s0
-	bgez	s1, .LBB0_97
-# %bb.96:
+	bnez	s1, .LBB0_98
+# %bb.97:
 	call	__errno_location
 	lw	a0, 0(a0)
 	lui	a1, %hi(.L.str.53)
 	addi	s0, a1, %lo(.L.str.53)
 	call	strerror
 	mv	a2, a0
-.LBB0_97:
+.LBB0_98:
+	mv	a0, s3
+	mv	a1, s0
+	call	printf
+	addi	a0, sp, 280
+	call	rmdir
+	mv	s1, a0
+	lui	a0, %hi(.L.str.51)
+	addi	s2, a0, %lo(.L.str.51)
+	lui	a0, %hi(.L.str.77)
+	addi	a1, a0, %lo(.L.str.77)
+	mv	a0, s2
+	mv	a2, s1
+	call	printf
+	lui	a0, %hi(.L.str.54)
+	addi	s0, a0, %lo(.L.str.54)
+	mv	s4, s0
+	mv	a2, s0
+	bgez	s1, .LBB0_100
+# %bb.99:
+	call	__errno_location
+	lw	a0, 0(a0)
+	lui	a1, %hi(.L.str.53)
+	addi	s4, a1, %lo(.L.str.53)
+	call	strerror
+	mv	a2, a0
+.LBB0_100:
+	lui	a0, %hi(.L.str.52)
+	addi	s3, a0, %lo(.L.str.52)
+	mv	a0, s3
+	mv	a1, s4
+	call	printf
+	addi	a0, sp, 272
+	call	mkstemp
+	mv	s1, a0
+	lui	a0, %hi(.L.str.96)
+	addi	a1, a0, %lo(.L.str.96)
+	mv	a0, s2
+	mv	a2, s1
+	call	printf
+	mv	a2, s0
+	bgez	s1, .LBB0_102
+# %bb.101:
+	call	__errno_location
+	lw	a0, 0(a0)
+	lui	a1, %hi(.L.str.53)
+	addi	s0, a1, %lo(.L.str.53)
+	call	strerror
+	mv	a2, a0
+.LBB0_102:
 	mv	a0, s3
 	mv	a1, s0
 	call	printf
@@ -1543,6 +1594,7 @@ main:                                   # @main
 	lw	s4, 312(sp)                     # 4-byte Folded Reload
 	lw	s5, 308(sp)                     # 4-byte Folded Reload
 	lw	s6, 304(sp)                     # 4-byte Folded Reload
+	lw	s7, 300(sp)                     # 4-byte Folded Reload
 	addi	sp, sp, 336
 	ret
 .Lfunc_end0:
@@ -1641,8 +1693,8 @@ show:                                   # @show
 	slli	a1, a2, 16
 	srai	a1, a1, 31
 	and	a4, a1, a0
-	lui	a0, %hi(.L.str.61)
-	addi	a0, a0, %lo(.L.str.61)
+	lui	a0, %hi(.L.str.62)
+	addi	a0, a0, %lo(.L.str.62)
 	mv	a1, s0
 	lw	ra, 140(sp)                     # 4-byte Folded Reload
 	lw	s0, 136(sp)                     # 4-byte Folded Reload
@@ -1681,6 +1733,17 @@ plain:                                  # @plain
 	ret
 .Lfunc_end3:
 	.size	plain, .Lfunc_end3-plain
+                                        # -- End function
+	.p2align	1                               # -- Begin function late
+	.type	late,@function
+late:                                   # @late
+# %bb.0:
+	lbu	a0, 19(a0)
+	sltiu	a0, a0, 98
+	xori	a0, a0, 1
+	ret
+.Lfunc_end4:
+	.size	late, .Lfunc_end4-late
                                         # -- End function
 	.type	.L.str,@object                  # @.str
 	.section	.rodata.str1.1,"aMS",@progbits,1
@@ -1970,176 +2033,183 @@ plain:                                  # @plain
 
 	.type	.L.str.61,@object               # @.str.61
 .L.str.61:
-	.asciz	"%s %o %d %ld\n"
-	.size	.L.str.61, 14
+	.asciz	"%s has %d late:"
+	.size	.L.str.61, 16
 
 	.type	.L.str.62,@object               # @.str.62
 .L.str.62:
-	.asciz	"locked"
-	.size	.L.str.62, 7
+	.asciz	"%s %o %d %ld\n"
+	.size	.L.str.62, 14
 
 	.type	.L.str.63,@object               # @.str.63
 .L.str.63:
-	.asciz	"text"
-	.size	.L.str.63, 5
+	.asciz	"locked"
+	.size	.L.str.63, 7
 
 	.type	.L.str.64,@object               # @.str.64
 .L.str.64:
-	.asciz	"chmod"
-	.size	.L.str.64, 6
+	.asciz	"text"
+	.size	.L.str.64, 5
 
 	.type	.L.str.65,@object               # @.str.65
 .L.str.65:
-	.asciz	"write"
+	.asciz	"chmod"
 	.size	.L.str.65, 6
 
 	.type	.L.str.66,@object               # @.str.66
 .L.str.66:
-	.asciz	"read"
-	.size	.L.str.66, 5
+	.asciz	"write"
+	.size	.L.str.66, 6
 
 	.type	.L.str.67,@object               # @.str.67
 .L.str.67:
-	.asciz	"access"
-	.size	.L.str.67, 7
+	.asciz	"read"
+	.size	.L.str.67, 5
 
 	.type	.L.str.68,@object               # @.str.68
 .L.str.68:
-	.asciz	"missing"
-	.size	.L.str.68, 8
+	.asciz	"access"
+	.size	.L.str.68, 7
 
 	.type	.L.str.69,@object               # @.str.69
 .L.str.69:
-	.asciz	"shut"
-	.size	.L.str.69, 5
+	.asciz	"missing"
+	.size	.L.str.69, 8
 
 	.type	.L.str.70,@object               # @.str.70
 .L.str.70:
-	.asciz	"create"
-	.size	.L.str.70, 7
+	.asciz	"shut"
+	.size	.L.str.70, 5
 
 	.type	.L.str.71,@object               # @.str.71
 .L.str.71:
-	.asciz	"a/new"
-	.size	.L.str.71, 6
+	.asciz	"create"
+	.size	.L.str.71, 7
 
 	.type	.L.str.72,@object               # @.str.72
 .L.str.72:
-	.asciz	"unlink"
-	.size	.L.str.72, 7
+	.asciz	"a/new"
+	.size	.L.str.72, 6
 
 	.type	.L.str.73,@object               # @.str.73
 .L.str.73:
-	.asciz	"%o"
-	.size	.L.str.73, 3
+	.asciz	"unlink"
+	.size	.L.str.73, 7
 
 	.type	.L.str.74,@object               # @.str.74
 .L.str.74:
-	.asciz	"mine"
-	.size	.L.str.74, 5
+	.asciz	"%o"
+	.size	.L.str.74, 3
 
 	.type	.L.str.75,@object               # @.str.75
 .L.str.75:
-	.asciz	" %o\n"
+	.asciz	"mine"
 	.size	.L.str.75, 5
 
 	.type	.L.str.76,@object               # @.str.76
 .L.str.76:
+	.asciz	" %o\n"
+	.size	.L.str.76, 5
+
+	.type	.L.str.77,@object               # @.str.77
+.L.str.77:
 	.asciz	"rmdir"
-	.size	.L.str.76, 6
+	.size	.L.str.77, 6
 
 	.type	.L__const.temporary.bad,@object # @__const.temporary.bad
 .L__const.temporary.bad:
 	.asciz	"tXXXXX"
 	.size	.L__const.temporary.bad, 7
 
-	.type	.L.str.77,@object               # @.str.77
-.L.str.77:
-	.asciz	"scratch"
-	.size	.L.str.77, 8
-
 	.type	.L.str.78,@object               # @.str.78
 .L.str.78:
-	.asciz	"%s %ld\n"
+	.asciz	"scratch"
 	.size	.L.str.78, 8
 
-	.type	.L.str.80,@object               # @.str.80
-.L.str.80:
-	.asciz	"%ld"
-	.size	.L.str.80, 4
+	.type	.L.str.79,@object               # @.str.79
+.L.str.79:
+	.asciz	"%s %ld\n"
+	.size	.L.str.79, 8
 
 	.type	.L.str.81,@object               # @.str.81
 .L.str.81:
-	.asciz	" %c"
+	.asciz	"%ld"
 	.size	.L.str.81, 4
 
-	.type	.L.str.83,@object               # @.str.83
-.L.str.83:
-	.asciz	" %d\n"
-	.size	.L.str.83, 5
+	.type	.L.str.82,@object               # @.str.82
+.L.str.82:
+	.asciz	" %c"
+	.size	.L.str.82, 4
 
 	.type	.L.str.84,@object               # @.str.84
 .L.str.84:
-	.asciz	"tXXXXXX"
-	.size	.L.str.84, 8
+	.asciz	" %d\n"
+	.size	.L.str.84, 5
 
 	.type	.L.str.85,@object               # @.str.85
 .L.str.85:
-	.asciz	"%o %d\n"
-	.size	.L.str.85, 7
+	.asciz	"tXXXXXX"
+	.size	.L.str.85, 8
 
 	.type	.L.str.86,@object               # @.str.86
 .L.str.86:
-	.asciz	"0123456789"
-	.size	.L.str.86, 11
+	.asciz	"%o %d\n"
+	.size	.L.str.86, 7
 
 	.type	.L.str.87,@object               # @.str.87
 .L.str.87:
-	.asciz	"shorter"
-	.size	.L.str.87, 8
+	.asciz	"0123456789"
+	.size	.L.str.87, 11
 
 	.type	.L.str.88,@object               # @.str.88
 .L.str.88:
-	.asciz	"longer"
-	.size	.L.str.88, 7
+	.asciz	"shorter"
+	.size	.L.str.88, 8
 
 	.type	.L.str.89,@object               # @.str.89
 .L.str.89:
-	.asciz	"z"
-	.size	.L.str.89, 2
+	.asciz	"longer"
+	.size	.L.str.89, 7
 
 	.type	.L.str.90,@object               # @.str.90
 .L.str.90:
-	.asciz	"%d"
-	.size	.L.str.90, 3
+	.asciz	"z"
+	.size	.L.str.90, 2
 
 	.type	.L.str.91,@object               # @.str.91
 .L.str.91:
-	.asciz	"still open"
-	.size	.L.str.91, 11
+	.asciz	"%d"
+	.size	.L.str.91, 3
 
 	.type	.L.str.92,@object               # @.str.92
 .L.str.92:
-	.asciz	"closed"
-	.size	.L.str.92, 7
+	.asciz	"still open"
+	.size	.L.str.92, 11
 
 	.type	.L.str.93,@object               # @.str.93
 .L.str.93:
-	.asciz	"by name"
-	.size	.L.str.93, 8
+	.asciz	"closed"
+	.size	.L.str.93, 7
 
 	.type	.L.str.94,@object               # @.str.94
 .L.str.94:
-	.asciz	"folder"
-	.size	.L.str.94, 7
+	.asciz	"by name"
+	.size	.L.str.94, 8
 
 	.type	.L.str.95,@object               # @.str.95
 .L.str.95:
+	.asciz	"folder"
+	.size	.L.str.95, 7
+
+	.type	.L.str.96,@object               # @.str.96
+.L.str.96:
 	.asciz	"bad name"
-	.size	.L.str.95, 9
+	.size	.L.str.96, 9
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits
 	.addrsig
 	.addrsig_sym plain
 	.addrsig_sym alphasort64
+	.addrsig_sym late
+	.addrsig_sym alphasort

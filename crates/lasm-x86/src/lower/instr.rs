@@ -7,7 +7,7 @@ use super::{
 use crate::flags;
 use crate::parser::{Mem, Operand, is_mask};
 use crate::sse;
-use crate::x87;
+use crate::{tiles, x87};
 
 impl Lowerer<'_> {
     pub(crate) fn system_call(&mut self) {
@@ -24,6 +24,9 @@ impl Lowerer<'_> {
         let mnemonic = instr.mnemonic;
         if ops.iter().any(x87::is_stacked) || x87::handles(mnemonic) {
             return self.x87(instr).map(|()| None);
+        }
+        if tiles::handles(mnemonic) || ops.iter().any(tiles::is_tile) {
+            return self.tiles(instr).map(|()| None);
         }
         let base = |op: &Operand| match op {
             Operand::Mem(mem) => mem.base,
@@ -51,6 +54,10 @@ impl Lowerer<'_> {
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
             "syscall" if self.prctl => self.thread_call(),
             "syscall" => self.system_call(),
+            // Linux keeps the counters to itself unless a program asks for them.
+            "rdpmc" => self.push(Op::Trap(
+                "`rdpmc` is not allowed in user programs".to_string(),
+            )),
             "ud2" | "hlt" => self.push(Op::Trap(format!("illegal instruction `{mnemonic}`"))),
             "mov" | "movabs" => {
                 self.expect_operands(ops, &[2])?;

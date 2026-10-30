@@ -1,8 +1,9 @@
 #!/bin/sh
-# Regenerates the gcc output next to each .c file. Needs gcc on x86-64.
+# Regenerates the gcc output next to each .c file. Needs gcc on x86-64. Give it
+# file names to do only those.
 set -e
 cd "$(dirname "$0")"
-for src in *.c; do
+for src in ${*:-*.c}; do
     name=${src%.c}
     exit_line=$(head -n 1 "$src" | sed -n 's|^// exit: |# exit: |p')
     flags=$(sed -n 's|^// flags: ||p' "$src")

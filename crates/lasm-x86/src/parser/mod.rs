@@ -343,10 +343,24 @@ impl Parser<'_> {
                 | "repne"
                 | "data16"
         );
-        let Tok::Ident(next) = &self.at.peek().tok else {
+        if !is_prefix {
+            return Ok(name);
+        }
+        // `lock; cmpxchgl` and `rep; movsb` are the same bytes as without the `;`.
+        let start = self.at.pos;
+        while !self.at.at_end() && self.at.peek().tok == Tok::End {
+            self.at.pos += 1;
+        }
+        let next = match self.at.rest() {
+            [first, second, ..] if second.tok != Tok::Colon => &first.tok,
+            _ => &Tok::End,
+        };
+        let Tok::Ident(next) = next else {
+            self.at.pos = start;
             return Ok(name);
         };
-        if !is_prefix {
+        if next.starts_with('.') {
+            self.at.pos = start;
             return Ok(name);
         }
         let next = next.clone();

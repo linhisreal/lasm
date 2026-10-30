@@ -309,6 +309,7 @@ const SKIPPED: &[&str] = &[
     "loc",
     "globl",
     "global",
+    "extern",
     "local",
     "weak",
     "hidden",
@@ -423,23 +424,6 @@ impl Parser<'_> {
             self.descriptor = false;
             let (mut operands, cols) = self.list(Self::operand)?;
             let mnemonic = self.mnemonic(&name);
-            // `adrp x8, fp` and `bl lr` name symbols that share a register's other name.
-            if self.named
-                && let Some(Operand::Reg(_)) = operands.last()
-                && let [
-                    ..,
-                    Token {
-                        tok: Tok::Ident(last),
-                        ..
-                    },
-                    _,
-                ] = self.at.taken()
-                && matches!(last.as_str(), "fp" | "lr" | "ip" | "sl" | "sb")
-            {
-                let symbol = Operand::Sym(last.clone(), 0);
-                operands.pop();
-                operands.push(symbol);
-            }
             // The braces around a single register may be left out.
             if let Some(Operand::Scalable(v)) = operands.first()
                 && ["ld1", "ldff1", "ldnf1", "ldnt1", "st1", "stnt1"]
@@ -518,6 +502,7 @@ impl Parser<'_> {
         let expr = self.symbolic()?;
         if let Some(name) = &expr.sym
             && expr.minus.is_none()
+            && expr.offset == 0
             && (register(name).is_some() || vector_register(name).is_some())
         {
             return Ok(Arg::Word(name.clone()));

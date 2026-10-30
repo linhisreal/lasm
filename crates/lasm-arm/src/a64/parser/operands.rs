@@ -44,6 +44,8 @@ impl Parser<'_> {
                 self.at.pos += 1;
                 Ok(Operand::Str(bytes.clone()))
             }
+            // `adrp x8, d0` and `bl lr` name symbols that share a register's name.
+            Tok::Ident(_) if self.named && self.is_last() => self.value(),
             Tok::Ident(name) => {
                 if let Some(reg) = self.register(name) {
                     self.at.pos += 1;
@@ -108,6 +110,11 @@ impl Parser<'_> {
             }
             _ => self.value(),
         }
+    }
+
+    fn is_last(&self) -> bool {
+        let mut rest = self.at.rest().iter().map(|t| &t.tok);
+        rest.find(|tok| matches!(tok, Tok::Comma | Tok::End)) != Some(&Tok::Comma)
     }
 
     fn a32_vector_list(&mut self) -> Result<Operand, Diagnostic> {

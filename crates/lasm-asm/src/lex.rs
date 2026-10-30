@@ -56,9 +56,11 @@ pub fn lex(src: &str, dialect: &Dialect) -> Result<Vec<Token>, Diagnostic> {
             text,
             line,
             at: 0,
+            md5: false,
             dialect,
         };
         while let Some(token) = lexer.token()? {
+            lexer.md5 = matches!(&token.tok, Tok::Ident(word) if word == "md5");
             tokens.push(token);
         }
         tokens.push(Token {
@@ -74,6 +76,8 @@ struct Lexer<'a> {
     text: &'a str,
     line: u32,
     at: usize,
+    // Clang's `.file` ends with one, and it doesn't fit in a number.
+    md5: bool,
     dialect: &'a Dialect,
 }
 
@@ -151,7 +155,7 @@ impl Lexer<'_> {
         let end = rest.find(|c: char| !c.is_ascii_alphanumeric());
         let word = &rest[..end.unwrap_or(rest.len())];
         // `0b` is a label reference too, so this comes before the binary prefix.
-        let tok = if is_local_label(word) || is_broadcast(word) {
+        let tok = if self.md5 || is_local_label(word) || is_broadcast(word) {
             Tok::Ident(word.to_string())
         } else {
             let value = integer(word);

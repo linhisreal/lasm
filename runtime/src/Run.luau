@@ -267,6 +267,19 @@ local function run(program: Program, options: RunOptions?): RunResult
 	local guards = if program.arch == "riscv32" and program.rodata
 		then Guards.new(mem, program.rodata.base, program.rodata.size)
 		else nil
+	if guards then
+		local plain = atStore
+		function atStore(base: number, offset: number, size: number): number
+			local addr = plain(base, offset, size)
+			if guards.owns(addr, size) then
+				local message = string.format("lasm: write to read-only memory at 0x%08x", addr)
+				fault =
+					{ kind = "readOnly", addr = addr, size = size, store = true, message = message }
+				error(message, 0)
+			end
+			return addr
+		end
+	end
 	local started = os.clock()
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
 		log = log,

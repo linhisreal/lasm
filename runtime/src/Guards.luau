@@ -1,7 +1,8 @@
 --!strict
 -- RISC-V's shadow stack and the switch for its landing pads, which a program turns on with prctl.
 -- The stack is a part of memory that only these functions write.
-local EINVAL = -22
+local EINVAL, ENOSPC = -22, -28
+local PAGE = 4096
 local ENABLE, DISABLE, LOCK = 1, 2, 4
 local GET_STACK, SET_STACK, LOCK_STACK = 74, 75, 76
 local GET_PADS, SET_PADS = 80, 81
@@ -15,6 +16,12 @@ export type Guards = {
 	set: (pointer: number) -> (),
 	swap: (addr: number, value: number) -> number,
 	pads: () -> number,
+	-- Does a map_shadow_stack call; `take` finds zeroed pages for it.
+	map: (size: number, flags: number, take: (size: number) -> number) -> number,
+	-- Makes pages the program gave back or mapped over ordinary memory again.
+	release: (addr: number, size: number) -> (),
+	-- Whether a write there would change a shadow stack that `map` made.
+	owns: (addr: number, size: number) -> boolean,
 	-- Does a prctl call; `store` checks an address to write to.
 	control: (args: { number }, store: (addr: number, size: number) -> number) -> number,
 }
@@ -25,10 +32,13 @@ function Guards.new(mem: buffer, base: number, size: number): Guards
 	local top = base + size
 	local on, locked, sp = false, false, 0
 	local pads, padsLocked = false, false
+	-- By page number, the shadow stacks that `map` made.
+	local mapped: { [number]: true } = {}
 	local self = {} :: Guards
 
 	local function checked(addr: number): number
-		if addr < base or addr + 4 > top or addr % 4 ~= 0 then
+		local inside = addr >= base and addr + 4 <= top or mapped[addr // PAGE]
+		if not inside or addr % 4 ~= 0 then
 			error(string.format("lasm: no shadow stack at 0x%08x", addr), 0)
 		end
 		return addr
@@ -82,6 +92,40 @@ function Guards.new(mem: buffer, base: number, size: number): Guards
 
 	function self.pads()
 		return if pads then 1 else 0
+	end
+
+	function self.map(length, flags, take)
+		if flags > 1 then
+			return EINVAL
+		elseif flags == 1 and length < 4 then
+			return ENOSPC
+		elseif flags == 1 and length % 4 ~= 0 then
+			return EINVAL
+		end
+		local addr = take(length)
+		if addr >= buffer.len(mem) then
+			return addr
+		end
+		for page = addr // PAGE, (addr + length - 1) // PAGE do
+			mapped[page] = true
+		end
+		if flags == 1 then
+			-- The token that a switch to this stack swaps out: the address just above it.
+			buffer.writeu32(mem, addr + length - 4, addr + length)
+		end
+		return addr
+	end
+
+	function self.release(addr, length)
+		if next(mapped) then
+			for page = addr // PAGE, (addr + length - 1) // PAGE do
+				mapped[page] = nil
+			end
+		end
+	end
+
+	function self.owns(addr, length)
+		return mapped[addr // PAGE] or mapped[(addr + length - 1) // PAGE] or false
 	end
 
 	function self.control(args, store)

@@ -24,12 +24,13 @@ backtrace
   └─ print_u32(55)   line 9   crashed at line 35
 
 registers (nonzero)
-  ra  0x8000001c        return address
-  sp  0xffff0           stack
+  ra  0x8000001c          return address
+  sp  0xffff0             stack
   t0  0x200000
   t1  0x22         34
-  a0  0x37         55   return value / 1st argument
-  a1  0x201000          2nd argument
+  a0  0x37         55     return value / 1st argument
+  a1  0x201000            2nd argument
+  a2  0x1028       4136   3rd argument
 
 stack
   sp+0  … 4 zero words

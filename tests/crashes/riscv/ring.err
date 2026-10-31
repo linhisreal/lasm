@@ -26,3 +26,5 @@ registers (nonzero)
   s0  0x28         40
   s1  0x28         40
   a0  0x40f        1039   return value / 1st argument
+  a1  0x1000       4096   2nd argument
+  a2  0x1008       4104   3rd argument

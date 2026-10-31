@@ -43,6 +43,8 @@ export type RunOptions = {
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
 	files: { [string]: string }?,
+	-- What `argv` holds after the program's name.
+	args: { string }?,
 	yieldEvery: number?,
 	yield: (() -> ())?,
 	bridge: { [number]: Handler }?,

@@ -9,6 +9,7 @@ local Runtime = require("../src")
 
 local path: string?, profile: { [number]: number }? = nil, nil
 local stats, syscalls = false, false
+local args: { string } = {}
 for _, arg in process.args do
 	if arg == "--profile" then
 		profile = {}
@@ -16,13 +17,15 @@ for _, arg in process.args do
 		stats = true
 	elseif arg == "--syscalls" then
 		syscalls = true
+	elseif path then
+		table.insert(args, arg)
 	else
 		path = arg
 	end
 end
 if not path then
 	stdio.ewrite(
-		"usage: lune run runtime/tests/run-program <file.luau> [--profile] [--stats] [--syscalls]\n"
+		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls]\n"
 	)
 	process.exit(2)
 	return
@@ -47,6 +50,7 @@ local color = colored()
 local ok, result = pcall(Runtime.run, program, {
 	stdout = stdio.write,
 	stdin = stdio.readLine,
+	args = args,
 	profile = profile,
 	report = function(text: string)
 		reported = true

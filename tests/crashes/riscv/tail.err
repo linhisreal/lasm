@@ -20,9 +20,11 @@ backtrace
   └─ h(106)   line 6   crashed at line 17
 
 registers (nonzero)
-  ra  0x8000001c         return address
-  sp  0xffff0            stack
-  a0  0x6a         106   return value / 1st argument
+  ra  0x8000001c          return address
+  sp  0xffff0             stack
+  a0  0x6a         106    return value / 1st argument
+  a1  0x1000       4096   2nd argument
+  a2  0x1008       4104   3rd argument
 
 stack
   sp+0  … 4 zero words

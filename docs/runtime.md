@@ -9,6 +9,7 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 - Floats are stored as IEEE bits. Most float instructions run on Luau's doubles, and the rest go through `Float.luau` or its RISC-V and ARM versions.
 - Memory is one `buffer`, 1 MiB unless `memorySize` says otherwise. Data starts at `0x1000` and code at `0x80000000`, outside memory. An access below `0x1000` or past the end stops the program. `.rodata` is read-only on x86-64.
 - Some ARM programs have their code in memory too, after the data. [Supported](supported.md#arm-code-as-data) says which.
+- `main` gets `argc`, `argv` and an empty `envp`, kept after `.bss`. `argv[0]` is the name of the source file without `.s`. A program that starts at `_start` gets nothing.
 - Returning to address 0 exits with the value in `a0`, `rax`, `x0` or `r0`.
 - The runtime yields every 10,000 blocks so that Studio doesn't freeze. A loop counts each turn as a block.
 
@@ -19,6 +20,7 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 | `stdout(text)` | gets what the program prints |
 | `stdin()` | returns the next piece of input, nil or "" at the end |
 | `files` | the first files, as text by path |
+| `args` | the arguments after the program's name |
 | `memorySize` | bytes of memory |
 | `yieldEvery`, `yield()` | how often to yield, and how |
 | `maxTurns` | stops the program after this many blocks |

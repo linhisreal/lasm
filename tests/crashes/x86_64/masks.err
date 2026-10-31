@@ -20,7 +20,10 @@ backtrace
 
 registers (nonzero)
   rax  0x5555    21845   return value
+  rdx  0x1050    4176    3rd argument
   rsp  0xffff8           stack
+  rsi  0x1040    4160    2nd argument
+  rdi  0x1       1       1st argument
   k1   0x5555    21845   mask
   flags  cf zf sf of pf
 

@@ -16,6 +16,7 @@ lasm build <INPUT>... --arch <riscv|x86-64|aarch64|armv7> (-o <FILE> | --out-dir
 - `--vector-bits` (AArch64 and RISC-V) sets the size of an SVE or RISC-V vector, 128 bits unless given. Past 256 bits on AArch64 the runtime does each vector instruction, so C loops take up to three times as long as at 128.
 - `--code-in-memory` (AArch64 and AArch32) keeps the machine code in memory. lasm does that by itself when it sees a program read its own code. Use it when a crash hint names it.
 - `--json` prints build errors as JSON on stdout instead of text on stderr.
+- `run-program <file.luau> one two` passes `one` and `two` to the program in `argv`.
 - `run-program --profile` prints the ten hottest blocks.
 - `run-program --syscalls` logs each system call as a line, and `--stats` prints a summary when the program finishes. Both write to stderr.
 

@@ -22,8 +22,11 @@ backtrace
   main      crashed at line 8
 
 registers (nonzero)
-  x3  0xffffffffffffffff      4th argument
-  sp  0x100000                stack
+  x0  0x1                  1      return value / 1st argument
+  x1  0x1000               4096   2nd argument
+  x2  0x1010               4112   3rd argument
+  x3  0xffffffffffffffff          4th argument
+  sp  0x100000                    stack
 
 float registers
   v0  6.25

@@ -740,6 +740,7 @@ impl Lowerer<'_> {
         let regs: Vec<Gpr> = (first..at)
             .map(|i| self.reg(ops, i))
             .collect::<Result<_>>()?;
+        let mut loaded = Vec::new();
         // One thread, so an exclusive store always succeeds.
         for (k, &g) in regs.iter().enumerate() {
             let offset = offset + 4 * k as i32;
@@ -752,9 +753,11 @@ impl Lowerer<'_> {
                     size,
                 });
             } else {
-                let v = self.load_words(base, offset, size, false, false)[0];
-                self.write(g, &[v]);
+                loaded.push((g, self.load_words(base, offset, size, false, false)));
             }
+        }
+        for (g, v) in loaded {
+            self.write(g, &v);
         }
         if let Some(status) = status {
             self.write(status, &[ZERO]);

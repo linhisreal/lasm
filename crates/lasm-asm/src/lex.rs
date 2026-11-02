@@ -106,7 +106,11 @@ impl Lexer<'_> {
             return Ok(None);
         }
         let from = self.at;
-        let tok = if let Some((tok, len)) = mark(rest, self.dialect.marks) {
+        let signed = rest.strip_prefix('+');
+        let tok = if signed.is_some_and(|rest| float_end(rest).is_some()) {
+            self.at += 1;
+            self.number()?
+        } else if let Some((tok, len)) = mark(rest, self.dialect.marks) {
             self.at += len;
             tok
         } else {
@@ -114,6 +118,7 @@ impl Lexer<'_> {
                 '"' => Tok::Str(self.string()?),
                 '\'' => Tok::Int(self.character()?),
                 '0'..='9' => self.number()?,
+                '.' if float_end(rest).is_some() => self.number()?,
                 _ => Tok::Ident(self.name()?),
             }
         };
@@ -263,7 +268,7 @@ fn float_end(text: &str) -> Option<usize> {
     };
     let mut end = digits(0);
     let mut float = false;
-    if at(end) == b'.' && at(end + 1).is_ascii_digit() {
+    if at(end) == b'.' && (end > 0 || at(1).is_ascii_digit()) {
         end = digits(end + 1);
         float = true;
     }
@@ -423,5 +428,22 @@ mod tests {
         );
         assert_eq!(problem("a ! b"), (3, "unexpected character `!`".into()));
         assert_eq!(problem("é"), (1, "unexpected character `é`".into()));
+    }
+
+    #[test]
+    fn a_float_may_leave_out_a_side() {
+        for (text, value) in [
+            (".5", 0.5),
+            ("1.", 1.0),
+            ("1.e2", 100.0),
+            (".5e1", 5.0),
+            ("+.5", 0.5),
+            ("+1.5", 1.5),
+        ] {
+            assert_eq!(toks(text), [Tok::Float(value)], "{text}");
+        }
+        assert_eq!(toks("-1."), [Tok::Minus, Tok::Float(1.0)]);
+        assert_eq!(toks(".L5"), [Tok::Ident(".L5".into())]);
+        assert_eq!(toks("+5"), [Tok::Plus, Tok::Int(5)]);
     }
 }

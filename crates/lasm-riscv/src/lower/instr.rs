@@ -199,11 +199,7 @@ pub(crate) fn lower_instr(
             ctx.expect_count(ops, &[if mnemonic == "jump" { 2 } else { 1 }])?;
             Ok((vec![], Some(Terminator::Jump(ctx.target(ops, 0)?))))
         }
-        "call" => {
-            ctx.expect_count(ops, &[1])?;
-            Ok((link(Reg(1)), Some(Terminator::Jump(ctx.target(ops, 0)?))))
-        }
-        "jal" => {
+        "call" | "jal" => {
             ctx.expect_count(ops, &[1, 2])?;
             let (rd, target) = match ops.len() {
                 1 => (Reg(1), ctx.target(ops, 0)?),

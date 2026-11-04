@@ -1010,52 +1010,42 @@ _Exit:
     j .l56_0
 
 atexit:
-    lui a3, %hi(__lasm_hook_count)
-    lw a2, %lo(__lasm_hook_count)(a3)
-    li a4, 32
-    li a1, -1
-    beq a2, a4, .l57_0
     li a1, 0
-    addi a4, a2, 1
-    sw a4, %lo(__lasm_hook_count)(a3)
-    slli a2, a2, 2
-    lui a3, %hi(__lasm_hooks)
-    addi a3, a3, %lo(__lasm_hooks)
-    add a2, a3, a2
-    sw a0, 0(a2)
-.l57_0:
-    mv a0, a1
-    ret
+    li a2, 0
+    tail __cxa_atexit
 
 exit:
     addi sp, sp, -16
     sw ra, 12(sp)
     sw s0, 8(sp)
     sw s1, 4(sp)
-    sw s2, 0(sp)
-    lui s1, %hi(__lasm_hook_count)
-    lw a1, %lo(__lasm_hook_count)(s1)
+    lui s1, %hi(__lasm_last_hooks)
+    lw a1, %lo(__lasm_last_hooks)(s1)
     mv s0, a0
-    beqz a1, .l58_0
-    lui a0, %hi(__lasm_hooks)
-    addi s2, a0, %lo(__lasm_hooks)
-.l58_1:
-    addi a1, a1, -1
-    slli a0, a1, 2
-    add a0, s2, a0
-    lw a0, 0(a0)
-    sw a1, %lo(__lasm_hook_count)(s1)
-    jalr a0
-    lw a1, %lo(__lasm_hook_count)(s1)
-    bnez a1, .l58_1
 .l58_0:
-    li a7, 93
-    li a1, 0
-    li a2, 0
+    lw a0, 4(a1)
+    beqz a0, .l58_1
+    addi a2, a0, -1
+    slli a0, a2, 3
+    add a0, a1, a0
+    lw a3, 8(a0)
+    lw a0, 12(a0)
+    sw a2, 4(a1)
+    jalr a3
+    lw a1, %lo(__lasm_last_hooks)(s1)
+    j .l58_0
+.l58_1:
+    lw a1, 0(a1)
+    beqz a1, .l58_2
+    sw a1, %lo(__lasm_last_hooks)(s1)
+    j .l58_0
 .l58_2:
+    li a7, 93
+    li a2, 0
+.l58_3:
     mv a0, s0
     ecall
-    j .l58_2
+    j .l58_3
 
 abort:
     li a7, 93
@@ -2036,12 +2026,12 @@ random:
 srandom:
     tail srand
 
-__lasm_hook_count:
-    .word 0
+__lasm_hooks:
+    .zero 264
     .balign 4
 
-__lasm_hooks:
-    .zero 128
+__lasm_last_hooks:
+    .word __lasm_hooks
     .balign 4
 
 __lasm_errno:
@@ -75042,3 +75032,132 @@ sqrtl:
     lw a0, 4(sp)
     lw a1, 0(sp)
     j .l1044_6
+
+__lasm_finish:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    sw s1, 4(sp)
+    lui a0, %hi(__fini_array_start)
+    addi s0, a0, %lo(__fini_array_start)
+    lui a0, %hi(__fini_array_end)
+    addi a0, a0, %lo(__fini_array_end)
+    beq a0, s0, .l1045_0
+.l1045_1:
+    lw a1, -4(a0)
+    addi s1, a0, -4
+    jalr a1
+    mv a0, s1
+    bne s1, s0, .l1045_1
+.l1045_0:
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    lw s1, 4(sp)
+    addi sp, sp, 16
+    ret
+
+__lasm_start:
+    addi sp, sp, -32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    sw s3, 12(sp)
+    sw s4, 8(sp)
+    mv s0, a2
+    mv s1, a1
+    mv s2, a0
+    lui a0, %hi(__lasm_finish)
+    addi a0, a0, %lo(__lasm_finish)
+    call atexit
+    lui a0, %hi(__preinit_array_end)
+    addi s3, a0, %lo(__preinit_array_end)
+    lui a0, %hi(__preinit_array_start)
+    addi s4, a0, %lo(__preinit_array_start)
+    beq s4, s3, .l1046_0
+.l1046_1:
+    lw a3, 0(s4)
+    mv a0, s2
+    mv a1, s1
+    mv a2, s0
+    jalr a3
+    addi s4, s4, 4
+    bne s4, s3, .l1046_1
+.l1046_0:
+    lui a0, %hi(__init_array_end)
+    addi s3, a0, %lo(__init_array_end)
+    lui a0, %hi(__init_array_start)
+    addi s4, a0, %lo(__init_array_start)
+    beq s4, s3, .l1046_2
+.l1046_3:
+    lw a3, 0(s4)
+    mv a0, s2
+    mv a1, s1
+    mv a2, s0
+    jalr a3
+    addi s4, s4, 4
+    bne s4, s3, .l1046_3
+.l1046_2:
+    mv a0, s2
+    mv a1, s1
+    mv a2, s0
+    call main
+    call exit
+
+__cxa_atexit:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    sw s1, 4(sp)
+    sw s2, 0(sp)
+    lui a2, %hi(__lasm_last_hooks)
+    lw s2, %lo(__lasm_last_hooks)(a2)
+    lw a2, 4(s2)
+    li a3, 32
+    mv s0, a1
+    mv s1, a0
+    bne a2, a3, .l1047_0
+    li a0, 264
+    call malloc
+    beqz a0, .l1047_1
+    li a2, 0
+    sw s2, 0(a0)
+    sw zero, 4(a0)
+    lui a1, %hi(__lasm_last_hooks)
+    sw a0, %lo(__lasm_last_hooks)(a1)
+    mv s2, a0
+.l1047_0:
+    li a0, 0
+    slli a1, a2, 3
+    add a1, s2, a1
+    sw s1, 8(a1)
+    addi a2, a2, 1
+    sw a2, 4(s2)
+    sw s0, 12(a1)
+.l1047_2:
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    lw s1, 4(sp)
+    lw s2, 0(sp)
+    addi sp, sp, 16
+    ret
+.l1047_1:
+    li a0, -1
+    j .l1047_2
+
+__cxa_guard_acquire:
+    lbu a0, 0(a0)
+    seqz a0, a0
+    ret
+
+__cxa_guard_release:
+    li a1, 1
+    sb a1, 0(a0)
+    ret
+
+__cxa_guard_abort:
+    ret
+
+__dso_handle:
+    .word 0
+    .balign 4

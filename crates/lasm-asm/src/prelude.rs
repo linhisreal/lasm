@@ -58,7 +58,7 @@ impl Prelude {
     }
 }
 
-fn directive<I>(name: &str, args: Vec<Arg>) -> Item<I> {
+pub(crate) fn directive<I>(name: &str, args: Vec<Arg>) -> Item<I> {
     Item {
         line: 0,
         col: 0,

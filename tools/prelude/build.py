@@ -160,22 +160,22 @@ def write(path, comment, chunks):
 write(
     CRATES / "lasm-x86/src/libc.s",
     "#",
-    library([*FILES, "quad"], "--target=x86_64-linux-gnu -msse4.1", "#"),
+    library([*FILES, "quad", "start"], "--target=x86_64-linux-gnu -msse4.1", "#"),
 )
 write(
     CRATES / "lasm-arm/src/a64/libc.s",
     "//",
-    library([*FILES, "quad"], "--target=aarch64-linux-gnu", "//") + outline_atomics(),
+    library([*FILES, "quad", "start"], "--target=aarch64-linux-gnu", "//") + outline_atomics(),
 )
 ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only"
 write(
     CRATES / "lasm-arm/src/a32/libc.s",
     "@",
-    library(FILES, ARM, "@", (".soft", ARM + " -mfloat-abi=softfp")),
+    library([*FILES, "start"], ARM, "@", (".soft", ARM + " -mfloat-abi=softfp")),
 )
 RISCV = "--target=riscv32-unknown-elf -march=rv32imafd_zfa -menable-experimental-extensions"
 write(
     CRATES / "lasm-riscv/src/libc.s",
     "#",
-    library([*FILES, "quad"], RISCV + " -mabi=ilp32d", "#", (".ilp32", RISCV + " -mabi=ilp32")),
+    library([*FILES, "quad", "start"], RISCV + " -mabi=ilp32d", "#", (".ilp32", RISCV + " -mabi=ilp32")),
 )

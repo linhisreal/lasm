@@ -262,8 +262,9 @@ impl<'a> Emitter<'a> {
         self.builder.finish(end);
 
         let symbols = &layout.symbols;
-        let named = symbols.get("_start").or(symbols.get("main"));
-        let mut entry = named.copied().unwrap_or(TEXT_BASE);
+        let mut entry = (lasm_asm::starts::ENTRIES.iter())
+            .find_map(|name| symbols.get(*name).copied())
+            .unwrap_or(TEXT_BASE);
         let ops = self.prologue();
         let mut blocks = self.builder.blocks;
         if !ops.is_empty() {

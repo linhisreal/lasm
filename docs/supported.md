@@ -118,6 +118,7 @@ lasm has its own, and links only the functions a program calls. It is the same o
 | Math | `<math.h>` in `float`, `double` and `long double`, and `<fenv.h>` |
 | Everything else | `malloc`, `qsort`, `strtol`, `strtod`, `rand`, `getenv`, `atexit` and the like |
 | Compiler helpers | libgcc, the `_chk` functions, the stack protector, `__aeabi_*`, outlined atomics |
+| C++ | global objects and `static` ones in functions, with their destructors; no `new`, exceptions or standard library |
 
 - Nothing is buffered. `getchar` makes a system call for each character.
 - `rand` and `random` give glibc's numbers.

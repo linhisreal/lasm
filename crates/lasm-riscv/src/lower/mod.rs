@@ -41,6 +41,7 @@ pub(crate) fn lower(
         .collect::<Result<_, _>>()
         .map_err(one)?;
     let items = dots(items, instruction_symbols, &DIALECT);
+    let items = lasm_asm::starts::gather(items, prelude::referenced_symbols);
     let user = items.len();
     let items = link_prelude(items, abi);
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;

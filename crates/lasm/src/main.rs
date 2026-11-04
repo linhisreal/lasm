@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs;
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
@@ -253,19 +254,31 @@ fn run(cli: Cli) -> Result<()> {
             if output.is_some() && inputs.len() > 1 {
                 bail!("error: -o takes a single input; use --out-dir for several");
             }
+            let destination = |input: &PathBuf| match (&output, &out_dir) {
+                (Some(file), _) => file.clone(),
+                (None, Some(dir)) => {
+                    dir.join(input.with_extension("luau").file_name().unwrap_or_default())
+                }
+                (None, None) => unreachable!("clap requires -o or --out-dir"),
+            };
+            let mut written = HashMap::new();
+            for input in &inputs {
+                let file = destination(input);
+                if let Some(other) = written.insert(file.clone(), input) {
+                    bail!(
+                        "error: {} and {} would both be written to {}; build them into different directories",
+                        other.display(),
+                        input.display(),
+                        file.display()
+                    );
+                }
+            }
             if let Some(dir) = &out_dir {
                 fs::create_dir_all(dir)
                     .with_context(|| format!("error: creating {}", dir.display()))?;
             }
             for input in &inputs {
-                let destination = match (&output, &out_dir) {
-                    (Some(file), _) => file.clone(),
-                    (None, Some(dir)) => {
-                        dir.join(input.with_extension("luau").file_name().unwrap_or_default())
-                    }
-                    (None, None) => unreachable!("clap requires -o or --out-dir"),
-                };
-                build(input, &destination, arch, &switches)?;
+                build(input, &destination(input), arch, &switches)?;
             }
             Ok(())
         }

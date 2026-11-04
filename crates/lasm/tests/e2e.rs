@@ -208,6 +208,36 @@ fn build_reports_stats() {
 }
 
 #[test]
+fn inputs_that_would_share_an_output_are_refused() {
+    let dir = std::env::temp_dir().join("lasm-e2e-shared");
+    let _ = fs::remove_dir_all(&dir);
+    for name in ["a", "b"] {
+        fs::create_dir_all(dir.join(name)).unwrap();
+        fs::write(dir.join(name).join("x.s"), "main:\n    ret\n").unwrap();
+    }
+    fs::write(dir.join("y.s"), "main:\n    ret\n").unwrap();
+    let run = |inputs: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .current_dir(&dir)
+            .arg("build")
+            .args(inputs)
+            .args(["--arch", "riscv", "--out-dir", "out"])
+            .output()
+            .unwrap()
+    };
+    let refused = run(&["y.s", "a/x.s", "b/x.s"]);
+    let message = String::from_utf8_lossy(&refused.stderr).replace('\\', "/");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(
+        message.contains("a/x.s and b/x.s would both be written to out/x.luau"),
+        "{message}"
+    );
+    assert!(!dir.join("out").exists());
+    assert!(run(&["y.s", "a/x.s"]).status.success());
+    assert!(dir.join("out/x.luau").exists() && dir.join("out/y.luau").exists());
+}
+
+#[test]
 fn quiet_build_prints_nothing() {
     let (input, output) = sample("lasm-e2e-quiet");
     let built = build_with(&input, &output, &["--quiet"]);
@@ -659,6 +689,31 @@ fn code_in_memory_when_asked() {
             .unwrap();
         let text = String::from_utf8_lossy(&ran.stdout) + String::from_utf8_lossy(&ran.stderr);
         assert!(text.contains(want), "{text}");
+    }
+}
+
+#[test]
+fn constructors_run_with_code_in_memory() {
+    for (dir, arch) in [("aarch64", "aarch64"), ("arm", "armv7")] {
+        let input = root().join("tests/programs").join(dir).join("globals.s");
+        let output = std::env::temp_dir().join(format!("lasm-e2e-globals-{arch}.luau"));
+        let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .arg("build")
+            .arg(&input)
+            .args(["--arch", arch, "--code-in-memory", "-q", "-o"])
+            .arg(&output)
+            .output()
+            .unwrap();
+        assert!(built.status.success(), "{built:?}");
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        let want = fs::read_to_string(input.with_extension("out")).unwrap();
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{arch}");
+        assert_eq!(ran.status.code(), Some(3));
     }
 }
 

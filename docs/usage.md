@@ -8,6 +8,7 @@ lasm build <INPUT>... --arch <riscv|x86-64|aarch64|armv7> (-o <FILE> | --out-dir
     [--vector-bits <128|256|512|1024|2048>] [--code-in-memory] [--json]
 ```
 
+- `--out-dir` writes `<name>.luau` for each input, and refuses two inputs with the same name.
 - `--no-opt` skips the IR cleanup passes.
 - `--no-comments` drops source comments from the output.
 - `--check-addresses` (x86-64) traps on addresses past 4 GiB instead of using the low 32 bits.

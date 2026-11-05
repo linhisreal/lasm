@@ -211,45 +211,6 @@ fmaxf:
     movaps %xmm1, %xmm0
     ret
 
-fesetround:
-    testl $-3073, %edi
-    jne .Llasm_fesetround_bad
-    stmxcsr -4(%rsp)
-    movl -4(%rsp), %eax
-    andl $-24577, %eax
-    shll $3, %edi
-    orl %edi, %eax
-    movl %eax, -4(%rsp)
-    ldmxcsr -4(%rsp)
-    xorl %eax, %eax
-    ret
-.Llasm_fesetround_bad:
-    movl $1, %eax
-    ret
-
-fegetround:
-    stmxcsr -4(%rsp)
-    movl -4(%rsp), %eax
-    andl $0x6000, %eax
-    shrl $3, %eax
-    ret
-
-fetestexcept:
-    stmxcsr -4(%rsp)
-    movl -4(%rsp), %eax
-    andl %edi, %eax
-    andl $0x3d, %eax
-    ret
-
-feclearexcept:
-    andl $0x3d, %edi
-    notl %edi
-    stmxcsr -4(%rsp)
-    andl %edi, -4(%rsp)
-    ldmxcsr -4(%rsp)
-    xorl %eax, %eax
-    ret
-
 rint:
     roundsd $4, %xmm0, %xmm0
     ret

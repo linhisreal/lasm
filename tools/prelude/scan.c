@@ -10,6 +10,10 @@ enum { KEPT = 780, WORDS = 100 };
 enum { KEPT = 11570, WORDS = 1300 };
 #endif
 
+#if defined(__arm__) || defined(__aarch64__)
+#define ARM
+#endif
+
 enum { ENDLESS = 0x7FFFFFFF };
 
 // A binary format: the bits of its mantissa and the exponent of its smallest number.
@@ -80,8 +84,39 @@ INLINE int step(big *a, const big *b, int n)
     return fits;
 }
 
-// `a / b * 2^e` rounded to nearest: the mantissa in `m`, and its exponent or `ENDLESS`.
-__attribute__((noinline)) int __lasm_round(big *a, big *b, int e, const format *f, u32 *m)
+// Raises the processor's exceptions as the arithmetic would: inexact, and overflow or underflow.
+INLINE void raise_with(float a, float b)
+{
+    volatile float x = a, y = b;
+    x = x * y;
+}
+#define HUGE 0x1p127f
+#define TINY 0x1p-126f
+
+// For what is too large: infinity, or the largest number when rounding goes the other way.
+INLINE int too_large(const format *f, u32 *m, int lean)
+{
+    __lasm_errno = 34;
+    raise_with(HUGE, HUGE);
+    if (lean >= 0)
+        return ENDLESS;
+    for (int i = 0; i < 4; i++) {
+        int bits = f->bits - 32 * i;
+        m[i] = bits <= 0 ? 0 : bits >= 32 ? -1 : (1u << bits) - 1;
+    }
+    return f->most;
+}
+// For what is less than half of the smallest number.
+INLINE int too_small(const format *f, u32 *m, int lean)
+{
+    __lasm_errno = 34;
+    raise_with(TINY, TINY);
+    m[0] = lean > 0;
+    return f->least;
+}
+
+// `a / b * 2^e` rounded: the mantissa in `m`, and its exponent or `ENDLESS`.
+__attribute__((noinline)) int __lasm_round(big *a, big *b, int e, const format *f, u32 *m, int lean)
 {
     int apart = length(a) - length(b);
     if (apart < 0)
@@ -104,10 +139,8 @@ __attribute__((noinline)) int __lasm_round(big *a, big *b, int e, const format *
     int keep = f->bits, tiny = e < f->least;
     if (tiny)
         keep -= f->least - e;
-    if (keep < 0) {
-        __lasm_errno = 34;
-        return f->least;
-    }
+    if (keep < 0)
+        return too_small(f, m, lean);
     int half = 1;
     for (int i = 0; i < keep; i++) {
         m[3] = m[3] << 1 | m[2] >> 31;
@@ -116,19 +149,29 @@ __attribute__((noinline)) int __lasm_round(big *a, big *b, int e, const format *
         m[0] = m[0] << 1 | half;
         half = step(a, b, n);
     }
-    u32 rest = 0;
+    int after = step(a, b, n);
+    u32 rest = after;
     for (int i = 0; i < n; i++)
         rest |= a->w[i];
-    if (tiny && (half || rest))
-        __lasm_errno = 34;
-    if (half && (rest || m[0] & 1))
+    int cut = half || rest;
+    if (cut)
+        raise_with(1 + 0x1p-20f, 1 + 0x1p-20f);
+    if (lean ? lean > 0 && cut : half && (rest || m[0] & 1))
         for (int i = 0; i < 4 && !++m[i]; i++)
             ;
-    // A mantissa that got one bit more moves the exponent up when the two are added.
-    if (e + (int)(m[f->bits / 32] >> f->bits % 32 & 1) > f->most) {
+    int small = tiny;
+#ifndef ARM
+    // x86 and RISC-V ask whether it is still tiny when rounded with all its bits.
+    if (m[(f->bits - 1) / 32] >> (f->bits - 1) % 32 & 1 && half && (lean > 0 ? rest : after))
+        small = 0;
+#endif
+    if (small && cut) {
         __lasm_errno = 34;
-        return ENDLESS;
+        raise_with(TINY, TINY);
     }
+    // A mantissa that got one bit more moves the exponent up when the two are added.
+    if (e + (int)(m[f->bits / 32] >> f->bits % 32 & 1) > f->most)
+        return too_large(f, m, lean);
     return tiny ? f->least : e;
 }
 
@@ -161,6 +204,32 @@ INLINE int digit_of(int c, int hex)
     return hex && lower(c) - 'a' < 6u ? lower(c) - 'a' + 10 : -1;
 }
 
+// The number in `nan(...)` as `strtoull` reads it, or 0 if it isn't one.
+INLINE void payload(const char *s, const char *stop, u32 *m)
+{
+    u64 n = 0;
+    int base = 10, full = 0;
+    if (AT(s) == '0') {
+        base = lower(AT(s + 1)) == 'x' ? 16 : 8;
+        s += base == 16 ? 2 : 1;
+        if (base == 16 && s == stop)
+            return;
+    }
+    for (; s < stop; s++) {
+        int d = digit_of(*(u8 *)s, 1);
+        if (d < 0 || d >= base)
+            return;
+        full |= n > (-1ULL - d) / base;
+        n = n * base + d;
+    }
+    if (full) {
+        __lasm_errno = 34;
+        n = -1;
+    }
+    m[0] = n;
+    m[1] = n >> 32;
+}
+
 // Reads a number that ends before `stop`, or at the first character that can't be in one.
 __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, const format *f, number *r)
 {
@@ -178,13 +247,16 @@ __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, cons
     }
     if (word(p, stop, "nan") == 3) {
         r->kind = NOT_A_NUMBER;
+        r->m[0] = r->m[1] = 0;
         r->end = p += 3;
         if (AT(p) == '(') {
             do
                 p++;
             while (AT(p) == '_' || digit_of(AT(p), 0) >= 0 || lower(AT(p)) - 'a' < 26u);
-            if (AT(p) == ')')
+            if (AT(p) == ')') {
+                payload(r->end + 1, p, r->m);
                 r->end = p + 1;
+            }
         }
         return;
     }
@@ -257,18 +329,18 @@ __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, cons
     int two = hex ? e + 4 * places : e + places;
     // Digits before the point, to give up on what is far out of range.
     int size = hex ? two / 4 + digits : two + digits;
+    int lean = leaning(r->minus);
     if (size > f->most / 3) {
-        __lasm_errno = 34;
-        r->e = ENDLESS;
+        r->e = too_large(f, r->m, lean);
         return;
     }
     if (size < f->least / 3 - 20) {
-        __lasm_errno = 34;
+        r->e = too_small(f, r->m, lean);
         return;
     }
     if (!hex && two)
         __lasm_fives(two > 0 ? &a : &b, two > 0 ? two : -two);
-    r->e = __lasm_round(&a, &b, two, f, r->m);
+    r->e = __lasm_round(&a, &b, two, f, r->m, lean);
 }
 
 const format __lasm_formats[3] = {
@@ -286,7 +358,7 @@ INLINE float to_float(const number *r)
     if (r->kind == INFINITE || r->kind == FINITE && r->e == ENDLESS)
         v.u = 0x7F800000;
     else if (r->kind == NOT_A_NUMBER)
-        v.u = 0x7FC00000;
+        v.u = 0x7FC00000 | r->m[0] & 0x3FFFFF;
     else if (r->kind == FINITE)
         v.u = ((u32)(r->e + 126) << 23) + r->m[0];
     v.u |= (u32)r->minus << 31;
@@ -302,7 +374,7 @@ INLINE double to_double(const number *r)
     if (r->kind == INFINITE || r->kind == FINITE && r->e == ENDLESS)
         v.u = 0x7FFULL << 52;
     else if (r->kind == NOT_A_NUMBER)
-        v.u = 0xFFFULL << 51;
+        v.u = 0xFFFULL << 51 | ((u64)r->m[1] << 32 | r->m[0]) & (1ULL << 51) - 1;
     else if (r->kind == FINITE)
         v.u = ((u64)(r->e + 1022) << 52) + ((u64)r->m[1] << 32 | r->m[0]);
     v.u |= (u64)r->minus << 63;
@@ -329,7 +401,8 @@ INLINE long double to_long(const number *r)
         v.w[1] = r->m[1] | r->m[2] << 31;
         top += (r->m[1] >> 31) + 2 * r->m[2];
     } else if (top) {
-        v.w[1] = r->kind == NOT_A_NUMBER ? 0xC0000000 : 0x80000000;
+        v.w[0] = r->kind == NOT_A_NUMBER ? r->m[0] : 0;
+        v.w[1] = r->kind == NOT_A_NUMBER ? 0xC0000000 | r->m[1] : 0x80000000;
     }
     v.w[2] = top | r->minus << 15;
 #else
@@ -340,6 +413,8 @@ INLINE long double to_long(const number *r)
         top += r->m[3];
     } else if (r->kind == NOT_A_NUMBER) {
         top |= 0x8000;
+        v.w[0] = r->m[0];
+        v.w[1] = r->m[1];
     }
     v.w[3] = top | (u32)r->minus << 31;
 #endif
@@ -362,6 +437,23 @@ INLINE long double to_long(const number *r)
 NUMBER(float, strtof, 0, to_float)
 NUMBER(double, strtod, 1, to_double)
 NUMBER(long double, strtold, 2, to_long)
+#undef NUMBER
+
+#define NAN(type, name, which, make)            \
+    type name(const char *text)                 \
+    {                                           \
+        number r = { NOT_A_NUMBER };            \
+        const char *stop = text;                \
+        while (*stop)                           \
+            stop++;                             \
+        r.m[0] = r.m[1] = 0;                    \
+        payload(text, stop, r.m);               \
+        return make(&r);                        \
+    }
+NAN(float, nanf, 0, to_float)
+NAN(double, nan, 1, to_double)
+NAN(long double, nanl, 2, to_long)
+#undef NAN
 double atof(const char *s) { return strtod(s, 0); }
 
 typedef struct {

@@ -496,31 +496,6 @@ __floatundidf.ilp32:
     fmvh.x.d a1, ft0
     ret
 
-fesetround:
-    li t0, 3
-    bgtu a0, t0, 1f
-    fsrm a0
-    li a0, 0
-    ret
-1:
-    li a0, 1
-    ret
-
-fegetround:
-    frrm a0
-    ret
-
-fetestexcept:
-    frflags t0
-    and a0, a0, t0
-    ret
-
-feclearexcept:
-    andi a0, a0, 31
-    csrc fflags, a0
-    li a0, 0
-    ret
-
 sqrt:
     fsqrt.d fa0, fa0
     ret

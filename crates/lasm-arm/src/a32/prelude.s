@@ -1098,32 +1098,3 @@ llrintf.soft:
     __lasm_f2lz
     bx lr
 
-fesetround:
-    bics r1, r0, #0xc00000
-    movne r0, #1
-    bxne lr
-    vmrs r1, fpscr
-    bic r1, r1, #0xc00000
-    orr r1, r1, r0
-    vmsr fpscr, r1
-    mov r0, #0
-    bx lr
-
-fegetround:
-    vmrs r0, fpscr
-    and r0, r0, #0xc00000
-    bx lr
-
-fetestexcept:
-    vmrs r1, fpscr
-    and r0, r0, r1
-    and r0, r0, #0x1f
-    bx lr
-
-feclearexcept:
-    vmrs r1, fpscr
-    and r0, r0, #0x1f
-    bic r1, r1, r0
-    vmsr fpscr, r1
-    mov r0, #0
-    bx lr

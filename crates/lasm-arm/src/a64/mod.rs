@@ -21,7 +21,7 @@ pub fn compile_report(
     let items =
         resolve_local_labels(items, lower::labels::instruction_symbols).map_err(|d| vec![d])?;
     let items = lasm_asm::starts::gather(items, lower::prelude::referenced_symbols);
-    let native = in_memory || native::plan(&items).needed;
+    let native = in_memory || native::needed(&items);
     let items = if native {
         crate::a32::native::arrange(items, Isa::A64)
     } else {

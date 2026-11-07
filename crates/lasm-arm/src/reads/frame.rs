@@ -9,8 +9,10 @@ use crate::common::Isa;
 
 type Frames = [Option<(usize, i64)>; SP as usize + 1];
 
+type Framed = HashMap<(usize, u8), (usize, i64)>;
+
 impl Search<'_> {
-    pub(super) fn framed(&self) -> (HashMap<usize, (usize, i64)>, HashSet<usize>) {
+    pub(super) fn framed(&self) -> (Framed, HashSet<usize>) {
         // Most stores are to the stack, and walking back to the start of a long function is slow.
         let mut entries: HashMap<usize, Frames> = HashMap::new();
         loop {
@@ -33,12 +35,13 @@ impl Search<'_> {
                     continue;
                 };
                 let to = match (&step.transfer, copied(step)) {
-                    (Some(t), _) if t.store => t.base,
+                    (Some(t), _) => t.base,
                     (None, Some((to, _))) => to,
+                    _ if is_call(step.name) || is_jump(step.name) => SP,
                     _ => u8::MAX,
                 };
                 if let Some(Some(frame)) = frames.get(to as usize) {
-                    found.insert(at, *frame);
+                    found.insert((at, to), *frame);
                 }
                 if !is_call(step.name)
                     && let Some(Operand::Sym(name, _)) = step.ops.last()

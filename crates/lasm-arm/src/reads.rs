@@ -6,10 +6,10 @@ mod points;
 mod transfer;
 mod walk;
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
 
+use lasm_asm::sections::{Section, Sections};
+use lasm_asm::starts::ENTRIES;
 use lasm_asm::{Arg, ItemKind};
 
 use crate::a32::decode::decode;
@@ -38,6 +38,8 @@ const COPIES: [&str; 6] = [
     "__aeabi_memcpy4",
     "__aeabi_memcpy8",
 ];
+// These return their first argument, or memory with the same in it.
+const SAME: [&str; 5] = ["realloc", "memset", "memcpy", "memmove", "__memcpy_chk"];
 const READERS: [&str; 2] = ["memcmp", "write"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -51,7 +53,11 @@ enum Root<'a> {
     Label(&'a str),
     Call(usize),
     Frame(usize),
+    // Any address that has no other address in memory near it.
+    Plain,
 }
+
+type Goes<'a> = HashMap<usize, Vec<&'a str>>;
 
 struct Step<'a> {
     ops: &'a [Operand],
@@ -94,12 +100,14 @@ struct Search<'a> {
     calls: HashMap<&'a str, Vec<usize>>,
     jumps: HashMap<&'a str, Vec<usize>>,
     tabled: HashSet<&'a str>,
+    in_data: Vec<&'a str>,
     labels: HashMap<&'a str, usize>,
     taken: Vec<&'a str>,
     indirect: Vec<usize>,
-    ends: RefCell<HashMap<&'a str, Rc<[usize]>>>,
-    framed: HashMap<usize, (usize, i64)>,
+    framed: HashMap<(usize, u8), (usize, i64)>,
     variadic: HashSet<usize>,
+    // Whether the program can get to each line.
+    live: Vec<bool>,
 }
 
 pub(crate) fn base(i: &Instruction, isa: Isa) -> (&str, bool) {
@@ -229,6 +237,7 @@ pub(crate) fn reads<'a>(
     lines: &'a [Line<'a>],
     code: &'a HashSet<&'a str>,
     isa: Isa,
+    any: bool,
 ) -> Vec<Read> {
     // Code normally isn't in memory, so a program that loads its own needs the real layout.
     let steps: Vec<Option<Step>> = (lines.iter())
@@ -263,19 +272,25 @@ pub(crate) fn reads<'a>(
         calls: HashMap::new(),
         jumps: HashMap::new(),
         tabled: tabled(items),
+        in_data: in_data(items),
         labels: HashMap::new(),
         taken,
         indirect: Vec::new(),
-        ends: RefCell::default(),
         framed: HashMap::new(),
         variadic: HashSet::new(),
+        live: Vec::new(),
         steps: Vec::new(),
     };
     for (at, line) in lines.iter().enumerate() {
         if let ItemKind::Label(name) = line.kind {
             search.labels.insert(name, at);
         }
-        let Some(step) = &steps[at] else { continue };
+    }
+    search.live = search.live(&steps, None);
+    for (at, step) in steps.iter().enumerate() {
+        let Some(step) = step.as_ref().filter(|_| search.live[at]) else {
+            continue;
+        };
         if is_indirect(step) {
             search.indirect.push(at);
         }
@@ -292,7 +307,7 @@ pub(crate) fn reads<'a>(
     }
     search.steps = steps;
     (search.framed, search.variadic) = search.framed();
-    let mut found = points::found(&search);
+    let mut found = points::found(&search, any);
     found.sort();
     found.dedup();
     found
@@ -304,10 +319,33 @@ fn tabled(items: &[Item]) -> HashSet<&str> {
         if let ItemKind::Directive { name, args } = &item.kind
             && is_data(name)
         {
-            found.extend(args.iter().filter_map(|a| match a {
-                Arg::Expr(e) => e.sym.as_deref(),
-                _ => None,
-            }));
+            found.extend(args.iter().filter_map(symbol));
+        }
+    }
+    found
+}
+
+fn symbol(arg: &Arg) -> Option<&str> {
+    match arg {
+        Arg::Expr(e) => e.sym.as_deref(),
+        _ => None,
+    }
+}
+
+// The names in data outside `.text`; a pool there counts only if live code reads it.
+fn in_data(items: &[Item]) -> Vec<&str> {
+    let mut sections = Sections::new();
+    let mut found = Vec::new();
+    for item in items {
+        if sections.apply(item).unwrap_or(true)
+            || matches!(sections.current, Section::Text | Section::Drop)
+        {
+            continue;
+        }
+        if let ItemKind::Directive { name, args } = &item.kind
+            && is_data(name)
+        {
+            found.extend(args.iter().filter_map(symbol));
         }
     }
     found
@@ -318,6 +356,7 @@ fn functions(items: &[Item]) -> HashSet<&str> {
     for item in items {
         if let ItemKind::Directive { name, args } = &item.kind
             && matches!(name.as_str(), ".globl" | ".global" | ".type")
+            && !matches!(args.get(1), Some(Arg::Word(kind)) if kind.ends_with("object"))
         {
             found.extend(args.first().and_then(|a| match a {
                 Arg::Word(w) => Some(w.as_str()),
@@ -330,6 +369,52 @@ fn functions(items: &[Item]) -> HashSet<&str> {
 }
 
 impl<'a> Search<'a> {
+    // Every address in data may be used, unless `goes` tells where each computed call goes.
+    fn live(&self, steps: &[Option<Step<'a>>], goes: Option<&Goes<'a>>) -> Vec<bool> {
+        let entry = ENTRIES.iter().find_map(|name| self.labels.get(name));
+        let Some(&entry) = entry else {
+            return vec![true; steps.len()];
+        };
+        let at = |name| self.labels.get(self.memory.label_of(name).0).copied();
+        let mut live = vec![false; steps.len()];
+        let mut left: Vec<usize> = (self.in_data.iter())
+            .filter(|name| goes.is_none() || !self.functions.contains(*name))
+            .filter_map(|name| at(name))
+            .collect();
+        left.push(entry);
+        while let Some(from) = left.pop() {
+            let mut data = false;
+            for line in from..steps.len() {
+                if std::mem::replace(&mut live[line], true) {
+                    break;
+                }
+                match (self.lines[line].kind, &steps[line]) {
+                    (ItemKind::Directive { name, args }, _) if is_data(name) => {
+                        data = true;
+                        left.extend(args.iter().filter_map(symbol).filter_map(at));
+                    }
+                    (_, Some(_)) if data => {
+                        // A literal pool ends where code starts again.
+                        live[line] = false;
+                        break;
+                    }
+                    (_, Some(step)) => {
+                        let names = step.ops.iter().filter_map(named);
+                        let names = names.map(|(name, _)| name.trim_end_matches(GOT_SLOT));
+                        left.extend(names.filter_map(at));
+                        let targets = goes.and_then(|goes| goes.get(&line));
+                        left.extend(targets.into_iter().flatten().filter_map(|name| at(name)));
+                        if leaves(step) {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        live
+    }
+
     fn addresses(&self, at: usize, step: &Step) -> Vec<(u8, Option<i64>)> {
         if matches!(step.name, "svc" | "swi") {
             let read = match (self.isa, self.number(at)) {
@@ -399,50 +484,18 @@ impl<'a> Search<'a> {
             .collect()
     }
 
-    fn cut(&self, at: usize, name: &str) -> bool {
-        let mut above = (0..at).rev().filter_map(|k| self.steps[k].as_ref());
-        above.next().is_none_or(leaves)
-            && (self.functions.contains(name) || self.jumps.contains_key(name))
+    // Whether code runs on into this label, or another label is at the same place.
+    fn follows(&self, at: usize) -> bool {
+        let above = (0..at)
+            .rev()
+            .find_map(|k| match (self.lines[k].kind, &self.steps[k]) {
+                (ItemKind::Label(_), _) => Some(true),
+                (_, step) => step.as_ref().map(|step| !leaves(step)),
+            });
+        above == Some(true)
     }
 
-    fn ends(&self, name: &'a str) -> Rc<[usize]> {
-        if let Some(known) = self.ends.borrow().get(name) {
-            return known.clone();
-        }
-        let mut ends = Vec::new();
-        let mut seen = HashSet::from([name]);
-        let mut left = vec![name];
-        while let Some(name) = left.pop() {
-            let mut add = |name: &'a str| {
-                if seen.insert(name) {
-                    left.push(name);
-                }
-            };
-            if name.is_empty() {
-                self.taken.iter().for_each(|name| add(name));
-                continue;
-            }
-            let Some(&start) = self.labels.get(name) else {
-                continue;
-            };
-            for at in start + 1..self.lines.len() {
-                match (self.lines[at].kind, &self.steps[at]) {
-                    (ItemKind::Label(name), _) if self.functions.contains(name.as_str()) => break,
-                    (_, Some(step)) if is_indirect(step) && !is_call(step.name) => add(""),
-                    (_, Some(step)) if returns(step) => ends.push(at),
-                    (_, Some(step)) if is_jump(step.name) => {
-                        if let Some(Operand::Sym(to, 0)) = step.ops.last()
-                            && self.functions.contains(to.as_str())
-                        {
-                            add(to);
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
-        let ends: Rc<[usize]> = ends.into();
-        self.ends.borrow_mut().insert(name, ends.clone());
-        ends
+    fn cut(&self, at: usize, name: &str) -> bool {
+        !self.follows(at) && (self.functions.contains(name) || self.jumps.contains_key(name))
     }
 }

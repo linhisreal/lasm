@@ -23,7 +23,15 @@ pub(crate) fn literal_size(i: &Instruction) -> u8 {
     }
 }
 
+pub(crate) fn needed(items: &[Item]) -> bool {
+    planned(items, true).needed
+}
+
 pub(crate) fn plan(items: &[Item]) -> Plan {
+    planned(items, false)
+}
+
+fn planned(items: &[Item], just_needed: bool) -> Plan {
     let lines = text(items);
     let Labels {
         code,
@@ -85,8 +93,10 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             plan.points.extend(points);
         }
     }
-    plan.reads = reads(items, &lines, &code, Isa::A64);
     plan.rewrites = rewrites(&lines, Isa::A64);
+    if !(just_needed && ((plan.needed || plan.open || !skips.is_empty()) || plan.rewrites)) {
+        plan.reads = reads(items, &lines, &code, Isa::A64, just_needed);
+    }
     plan.needed |= plan.rewrites || plan.open || !skips.is_empty() || !plan.reads.is_empty();
     plan
 }

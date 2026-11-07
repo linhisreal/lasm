@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use lasm_asm::data::{common, data_directive};
 use lasm_asm::labels::is_alias;
@@ -48,6 +48,8 @@ pub(super) struct Memory<'a> {
     starts: [BTreeSet<i64>; 5],
     words: [BTreeMap<i64, (&'a str, Option<i64>)>; 5],
     aliases: HashMap<&'a str, (&'a str, i64)>,
+    // Where strings and a compiler's own tables of numbers are.
+    plain: HashSet<&'a str>,
 }
 
 impl<'a> Memory<'a> {
@@ -56,12 +58,27 @@ impl<'a> Memory<'a> {
         let mut sizes: [Vec<u8>; 5] = Default::default();
         let mut sections = Sections::new();
         let address = if isa == Isa::A64 { 8 } else { 4 };
+        let mut above: Vec<&str> = Vec::new();
         for item in items {
             if sections.apply(item).unwrap_or(true) || sections.current == Section::Drop {
                 continue;
             }
             let section = sections.current as usize;
             let size = &mut sizes[section];
+            match &item.kind {
+                ItemKind::Label(name) => above.push(name),
+                ItemKind::Directive { name, .. } => {
+                    let text = matches!(name.as_str(), ".ascii" | ".asciz" | ".string");
+                    for name in std::mem::take(&mut above) {
+                        if section != Section::Text as usize
+                            && (text || [".LJTI", ".LCPI"].iter().any(|own| name.starts_with(own)))
+                        {
+                            memory.plain.insert(name);
+                        }
+                    }
+                }
+                ItemKind::Instr(_) => above.clear(),
+            }
             match &item.kind {
                 ItemKind::Label(name) => memory.label(name, section, size.len() as i64),
                 // The distance between two literals is all that counts here, not .text's layout.
@@ -119,6 +136,10 @@ impl<'a> Memory<'a> {
             (name, past) = (to, past + by);
         }
         (name, past)
+    }
+
+    pub(super) fn is_plain(&self, name: &str) -> bool {
+        self.plain.contains(name)
     }
 
     pub(super) fn names(&self) -> impl Iterator<Item = &'a str> {

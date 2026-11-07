@@ -1,15 +1,26 @@
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 use lasm_asm::ItemKind;
+use lasm_asm::sections::Section;
 
 use super::cycles::cycles;
 use super::memory::Span;
-use super::{Place, Read, Root, Search, copied, is_call};
+use super::{
+    Goes, Place, Read, Root, SAME, Search, copied, is_call, is_indirect, is_jump, returns,
+};
 use crate::a64::parser::{GOT_SLOT, Offset, Operand, Reloc, SP};
 
 // Past this many offsets at one place, the offset counts as one that changes.
 const OFFSETS: usize = 16;
+
+// Past this many offsets of one address in all, new ones count so too: of code, and of data.
+const CODE_OFFSETS: usize = 16;
+const DATA_OFFSETS: usize = 128;
+
+// With this many addresses in all, telling them apart costs more than it finds.
+const FACTS: usize = 2000;
+const FEW_OFFSETS: usize = 8;
 
 // Nodes that feed each other are first merged at this many edges.
 const MERGE: usize = 2000;
@@ -21,13 +32,16 @@ pub(super) enum Key<'a> {
     // What a place holds just before a line, or the memory this far past where it points.
     Value(usize, Place),
     Loaded(usize, Place, By),
+    // What a load that has to be moved on from gives.
+    Taken(usize, u8, By),
     Cell(Home<'a>, Span),
     // What stores put somewhere in a part of a home, and what all its stores put there.
     Blurred(Home<'a>, Span),
     Every(Home<'a>),
-    // Register `n` at every call or return that could be of any function whose address is taken.
-    Passed(u8, Option<By>),
-    Returned(u8, Option<By>),
+    // What register a call or jump goes to, and register `n` once a call there or a function returns.
+    Target(usize),
+    Returned(usize, u8),
+    Ends(&'a str, u8),
     // Where a store goes.
     Store(usize),
     Read,
@@ -40,6 +54,7 @@ pub(super) enum Home<'a> {
     Unplaced(&'a str),
     Call(usize),
     Frame(usize),
+    Plain,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -48,18 +63,10 @@ pub(super) enum Then {
     Load(By),
 }
 
-#[derive(Clone, Copy)]
-pub(super) enum Want {
-    Value(By),
-    Memory(By),
-}
-
 struct Node<'a> {
     key: Key<'a>,
-    held: Vec<usize>,
-    told: usize,
-    seen: Vec<u64>,
-    offsets: HashMap<usize, usize>,
+    held: Facts,
+    fresh: Facts,
     out: Vec<(usize, Then)>,
     filled: bool,
 }
@@ -76,11 +83,24 @@ pub(super) struct Points<'s, 'a> {
     ranges: HashMap<Home<'a>, Vec<(usize, Span)>>,
     stores: HashMap<Home<'a>, BTreeMap<i64, Vec<(usize, Place)>>>,
     copies: HashMap<Home<'a>, Vec<(usize, Span)>>,
+    // Loads from bytes that nothing is known to have been put in.
+    waiting: HashMap<Home<'a>, BTreeMap<i64, BTreeSet<usize>>>,
     blurred: HashMap<Home<'a>, Vec<(usize, Span)>>,
     roots: HashMap<Root<'a>, usize>,
     facts: HashMap<(usize, By), usize>,
     known: Vec<(Root<'a>, usize, By)>,
     anywhere: Vec<usize>,
+    exact: Vec<Vec<usize>>,
+    targets: Vec<(usize, usize)>,
+    called: HashMap<&'a str, Vec<usize>>,
+    goes: Goes<'a>,
+    asked: HashMap<&'a str, Vec<(usize, u8, Then)>>,
+    awaited: HashMap<usize, Vec<(usize, u8)>>,
+    guessed: HashSet<usize>,
+    results: Vec<(usize, usize, usize, By)>,
+    // Whether one read is enough to know, and one was found.
+    any: bool,
+    done: bool,
     new: Vec<usize>,
     grown: VecDeque<usize>,
 }
@@ -89,39 +109,35 @@ pub(super) fn sum(a: By, b: By) -> By {
     a.zip(b).map(|(a, b)| a + b)
 }
 
-impl Node<'_> {
-    fn sees(&self, fact: usize) -> bool {
-        (self.seen.get(fact / 64)).is_some_and(|word| word >> (fact % 64) & 1 != 0)
+#[derive(Default, Clone)]
+struct Facts(Vec<u64>);
+
+impl Facts {
+    fn has(&self, fact: usize) -> bool {
+        (self.0.get(fact / 64)).is_some_and(|word| word >> (fact % 64) & 1 != 0)
     }
 
-    fn see(&mut self, fact: usize) -> bool {
-        if self.seen.len() <= fact / 64 {
-            self.seen.resize(fact / 64 + 1, 0);
+    fn add(&mut self, fact: usize) {
+        if self.0.len() <= fact / 64 {
+            self.0.resize(fact / 64 + 1, 0);
         }
-        let word = &mut self.seen[fact / 64];
-        let new = *word >> (fact % 64) & 1 == 0;
-        *word |= 1 << (fact % 64);
-        new
+        self.0[fact / 64] |= 1 << (fact % 64);
+    }
+
+    fn is_empty(&self) -> bool {
+        self.0.iter().all(|word| *word == 0)
+    }
+
+    fn iter(&self) -> impl Iterator<Item = usize> {
+        self.0.iter().enumerate().flat_map(|(at, &word)| {
+            let bits = std::iter::successors(Some(word), |left| Some(left & left.wrapping_sub(1)));
+            bits.take_while(|left| *left != 0)
+                .map(move |left| at * 64 + left.trailing_zeros() as usize)
+        })
     }
 }
 
-impl Want {
-    pub(super) fn plus(self, by: By) -> Want {
-        match self {
-            Want::Value(b) => Want::Value(sum(b, by)),
-            Want::Memory(b) => Want::Memory(sum(b, by)),
-        }
-    }
-
-    pub(super) fn offset(self) -> Option<By> {
-        match self {
-            Want::Value(_) => None,
-            Want::Memory(by) => Some(by),
-        }
-    }
-}
-
-pub(super) fn found(search: &Search) -> Vec<Read> {
+pub(super) fn found(search: &Search, any: bool) -> Vec<Read> {
     let mut points = Points {
         search,
         nodes: Vec::new(),
@@ -134,32 +150,58 @@ pub(super) fn found(search: &Search) -> Vec<Read> {
         ranges: HashMap::new(),
         stores: HashMap::new(),
         copies: HashMap::new(),
+        waiting: HashMap::new(),
         blurred: HashMap::new(),
         roots: HashMap::new(),
         facts: HashMap::new(),
         known: Vec::new(),
         anywhere: Vec::new(),
+        exact: Vec::new(),
+        targets: Vec::new(),
+        called: HashMap::new(),
+        goes: HashMap::new(),
+        asked: HashMap::new(),
+        awaited: HashMap::new(),
+        guessed: HashSet::new(),
+        results: Vec::new(),
+        any,
+        done: false,
         new: Vec::new(),
         grown: VecDeque::new(),
     };
     let read = points.node(Key::Read);
     let stray = points.node(Key::Stray);
     for (at, step) in search.steps.iter().enumerate() {
-        if let Some(step) = step {
+        if let Some(step) = step.as_ref().filter(|_| search.live[at]) {
             points.starts(read, at, step);
         }
     }
     points.solve();
-    let mut strays = Vec::new();
-    if points.index.keys().any(|key| matches!(key, Key::Cell(..))) {
+    let mut strays: Vec<usize> = Vec::new();
+    let loads = !points.waiting.is_empty()
+        || (points.index.keys()).any(|key| {
+            matches!(
+                key,
+                Key::Cell(..) | Key::Loaded(..) | Key::Taken(..) | Key::Target(_)
+            )
+        });
+    if loads {
         let stores = points.add_stores();
         points.solve();
-        strays.extend((stores.iter()).filter(|&&(_, node)| points.nodes[node].held.is_empty()));
-        for &(at, _) in &strays {
+        points.unknown_results();
+        loop {
+            strays = points.strays(&stores);
+            // With every store known, a call through what nothing was put in never happens.
+            if strays.is_empty() || !points.guess() {
+                break;
+            }
+            points.solve();
+        }
+        for &at in &strays {
             let step = search.steps[at].as_ref();
             let moved = step.and_then(|s| s.transfer.as_ref());
             for piece in moved.iter().flat_map(|t| &t.pieces) {
-                points.go(stray, at, piece.place, Want::Value(Some(0)));
+                points.go(stray, at, piece.place, Some(0));
             }
         }
         points.solve();
@@ -180,7 +222,7 @@ pub(super) fn found(search: &Search) -> Vec<Read> {
 
 impl<'a> Points<'_, 'a> {
     fn labels(&self, node: usize) -> Vec<Read> {
-        let held = self.nodes[node].held.iter().map(|&fact| self.known[fact]);
+        let held = self.nodes[node].held.iter().map(|fact| self.known[fact]);
         held.filter_map(|(root, _, by)| match root {
             Root::Label(name) if self.search.code.contains(name) => Some((name.to_string(), by)),
             _ => None,
@@ -198,6 +240,18 @@ impl<'a> Points<'_, 'a> {
             from[to].push(above);
             if matches!(self.nodes[a].key, Key::Every(_)) && self.nodes[above].filled {
                 empty[to] = false;
+            }
+        }
+        let waiting = std::mem::take(&mut self.waiting);
+        for (home, bytes) in &waiting {
+            let blurred = self.blurred.get(home).map_or(&[][..], Vec::as_slice);
+            let unknown = bytes
+                .iter()
+                .filter(|(byte, _)| !blurred.iter().any(|(_, of)| of.has(**byte)));
+            let unknown: Vec<usize> = unknown.flat_map(|(_, to)| to).copied().collect();
+            for to in unknown {
+                let to = self.find(to);
+                empty[to] = true;
             }
         }
         let mut seen = vec![false; self.nodes.len()];
@@ -222,10 +276,8 @@ impl<'a> Points<'_, 'a> {
                 self.merged.push(id);
                 self.nodes.push(Node {
                     key,
-                    held: Vec::new(),
-                    told: 0,
-                    seen: Vec::new(),
-                    offsets: HashMap::new(),
+                    held: Facts::default(),
+                    fresh: Facts::default(),
                     out: Vec::new(),
                     filled: false,
                 });
@@ -259,9 +311,9 @@ impl<'a> Points<'_, 'a> {
                 let node = &mut self.nodes[node];
                 let held = std::mem::take(&mut node.held);
                 let mut out = std::mem::take(&mut node.out);
-                node.seen = Vec::new();
+                node.fresh = Facts::default();
                 self.nodes[into].out.append(&mut out);
-                held.into_iter().for_each(|fact| self.hold(into, fact));
+                held.iter().for_each(|fact| self.hold(into, fact));
             }
             let mut out = std::mem::take(&mut self.nodes[into].out);
             out.iter_mut().for_each(|(to, _)| *to = self.find(*to));
@@ -272,7 +324,7 @@ impl<'a> Points<'_, 'a> {
                 .extend(out.iter().map(|&(to, then)| (into, to, then)));
             let node = &mut self.nodes[into];
             node.out = out;
-            node.told = 0;
+            node.fresh = node.held.clone();
             node.filled = true;
             self.grown.push_back(into);
         }
@@ -289,23 +341,42 @@ impl<'a> Points<'_, 'a> {
         }
         self.nodes[from].out.push((to, then));
         self.nodes[to].filled |= !matches!(self.nodes[from].key, Key::Every(_));
-        for k in 0..self.nodes[from].told {
-            self.follow(self.nodes[from].held[k], to, then);
+        if self.nodes[from].held.is_empty() {
+            return;
+        }
+        let held = self.nodes[from].held.clone();
+        for fact in held.iter() {
+            if !self.nodes[from].fresh.has(fact) {
+                self.follow(fact, to, then);
+            }
         }
     }
 
     fn fact(&mut self, root: Root<'a>, by: By) -> usize {
+        let by = by.filter(|_| root != Root::Plain);
         let next = self.roots.len();
         let id = *self.roots.entry(root).or_insert(next);
         if id == next {
             self.anywhere.push(self.known.len());
             self.facts.insert((id, None), self.known.len());
             self.known.push((root, id, None));
+            self.exact.push(Vec::new());
         }
-        *self.facts.entry((id, by)).or_insert_with(|| {
-            self.known.push((root, id, by));
-            self.known.len() - 1
-        })
+        if let Some(&fact) = self.facts.get(&(id, by)) {
+            return fact;
+        }
+        let most = match root {
+            Root::Label(name) if self.search.code.contains(name) => CODE_OFFSETS,
+            _ if self.known.len() > FACTS => FEW_OFFSETS,
+            _ => DATA_OFFSETS,
+        };
+        if self.exact[id].len() >= most {
+            return self.anywhere[id];
+        }
+        self.exact[id].push(self.known.len());
+        self.facts.insert((id, by), self.known.len());
+        self.known.push((root, id, by));
+        self.known.len() - 1
     }
 
     fn follow(&mut self, fact: usize, to: usize, then: Then) {
@@ -317,8 +388,7 @@ impl<'a> Points<'_, 'a> {
             }
             Then::Load(more) => {
                 let (root, _, by) = self.known[fact];
-                let cell = self.cell(root, sum(by, more));
-                self.edge(cell, to, Then::Add(Some(0)));
+                self.read(to, root, sum(by, more));
             }
         }
     }
@@ -331,30 +401,142 @@ impl<'a> Points<'_, 'a> {
     fn hold(&mut self, to: usize, fact: usize) {
         let to = self.find(to);
         self.nodes[to].filled = true;
-        if !self.nodes[to].see(fact) {
+        if self.nodes[to].held.has(fact) {
             return;
         }
-        let (_, id, by) = self.known[fact];
+        let (root, id, by) = self.known[fact];
         let any = self.anywhere[id];
         let node = &mut self.nodes[to];
         if by.is_some() {
-            if node.sees(any) {
+            if node.held.has(any) {
                 return;
             }
-            let count = node.offsets.entry(id).or_default();
-            *count += 1;
-            if *count > OFFSETS && node.key != Key::Read {
+            let others = self.exact[id].iter().filter(|&&fact| node.held.has(fact));
+            if others.count() >= OFFSETS && node.key != Key::Read {
                 return self.hold(to, any);
             }
         }
-        if node.held.len() == node.told {
+        if node.fresh.0.is_empty() {
             self.grown.push_back(to);
         }
-        node.held.push(fact);
+        self.done |= self.any
+            && node.key == Key::Read
+            && matches!(root, Root::Label(name) if self.search.code.contains(name));
+        node.held.add(fact);
+        node.fresh.add(fact);
+    }
+
+    // What a function returns that nothing is known about is memory of its own.
+    fn unknown_results(&mut self) {
+        for (from, to, at, by) in std::mem::take(&mut self.results) {
+            let from = self.find(from);
+            if self.nodes[from].held.is_empty() {
+                self.reach(to, Root::Call(at), by);
+            }
+        }
+        self.solve();
+    }
+
+    fn strays(&mut self, stores: &[(usize, usize)]) -> Vec<usize> {
+        // A function in a table that no call reaches isn't run.
+        let live = self.search.live(&self.search.steps, Some(&self.goes));
+        let unknown = |&&(at, node): &&(usize, usize)| live[at] && self.nodes[node].held.is_empty();
+        stores.iter().filter(unknown).map(|(at, _)| *at).collect()
+    }
+
+    // A call that nothing is known to reach may be of any function whose address is taken.
+    fn guess(&mut self) -> bool {
+        let mut some = false;
+        for (at, node) in self.targets.clone() {
+            let node = self.find(node);
+            if self.nodes[node].held.is_empty() && self.guessed.insert(at) {
+                some = true;
+                self.calls(at, "");
+                for name in &self.search.taken {
+                    self.calls(at, name);
+                }
+            }
+        }
+        some
+    }
+
+    pub(super) fn target(&mut self, at: usize) {
+        let step = self.search.steps[at].as_ref();
+        if let Some(Operand::Reg(g)) = step.and_then(|s| s.ops.first())
+            && !self.index.contains_key(&Key::Target(at))
+        {
+            let node = self.node(Key::Target(at));
+            self.targets.push((at, node));
+            self.go(node, at, Place::Reg(g.n), Some(0));
+        }
+    }
+
+    pub(super) fn ask(&mut self, to: usize, name: &'a str, n: u8, then: Then) {
+        for &at in &self.search.indirect {
+            self.target(at);
+        }
+        self.asked.entry(name).or_default().push((to, n, then));
+        for at in self.called.get(name).cloned().unwrap_or_default() {
+            self.passed(to, at, n, then);
+        }
+    }
+
+    pub(super) fn passed(&mut self, to: usize, at: usize, n: u8, then: Then) {
+        match then {
+            Then::Add(by) => self.go(to, at, Place::Reg(n), by),
+            Then::Load(by) => {
+                // A caller puts them in its own part of the stack; a jump leaves the ones it got.
+                let own = |&(_, past): &(usize, i64)| by.is_none_or(|by| by + past < 0);
+                let calls = self.search.steps[at]
+                    .as_ref()
+                    .is_some_and(|s| is_call(s.name));
+                if !calls || self.search.framed.get(&(at, n)).is_none_or(own) {
+                    self.load(to, at, n, by);
+                }
+            }
+        }
+    }
+
+    fn calls(&mut self, at: usize, name: &'a str) {
+        let known = self.goes.entry(at).or_default();
+        if known.contains(&name) {
+            return;
+        }
+        known.push(name);
+        self.called.entry(name).or_default().push(at);
+        for (to, n, then) in self.asked.get(name).cloned().unwrap_or_default() {
+            self.passed(to, at, n, then);
+        }
+        for (to, n) in self.awaited.get(&at).cloned().unwrap_or_default() {
+            self.returned(to, at, name, n, Some(0));
+        }
+    }
+
+    pub(super) fn returned(&mut self, to: usize, at: usize, name: &'a str, n: u8, by: By) {
+        if self.search.labels.contains_key(name) {
+            let from = self.node(Key::Ends(name, n));
+            self.edge(from, to, Then::Add(by));
+            if n == 0 {
+                self.results.push((from, to, at, by));
+            }
+        } else if n == 0 {
+            self.reach(to, Root::Call(at), by);
+            if SAME.contains(&name) {
+                self.go(to, at, Place::Reg(0), by);
+            }
+        }
+    }
+
+    fn await_return(&mut self, to: usize, at: usize, n: u8) {
+        self.target(at);
+        self.awaited.entry(at).or_default().push((to, n));
+        for name in self.goes.get(&at).cloned().unwrap_or_default() {
+            self.returned(to, at, name, n, Some(0));
+        }
     }
 
     fn solve(&mut self) {
-        loop {
+        while !self.done {
             if let Some(node) = self.new.pop() {
                 self.expand(node);
             } else if self.edges.len() >= self.merge_at {
@@ -369,83 +551,115 @@ impl<'a> Points<'_, 'a> {
     }
 
     fn tell(&mut self, node: usize) {
-        let first = self.nodes[node].told;
-        let end = self.nodes[node].held.len();
-        self.nodes[node].told = end;
+        let fresh = std::mem::take(&mut self.nodes[node].fresh);
         if let Key::Store(at) = self.nodes[node].key {
-            for k in first..end {
-                let (root, _, by) = self.known[self.nodes[node].held[k]];
+            for fact in fresh.iter() {
+                let (root, _, by) = self.known[fact];
                 self.stored(at, root, by);
             }
         }
-        let mut words: Vec<(usize, u64)> = Vec::new();
-        let mut held = self.nodes[node].held[first..end].to_vec();
-        held.sort_unstable();
-        for fact in held {
-            match words.last_mut() {
-                Some((at, bits)) if *at == fact / 64 => *bits |= 1 << (fact % 64),
-                _ => words.push((fact / 64, 1 << (fact % 64))),
+        if matches!(self.nodes[node].key, Key::Target(_) | Key::Stray) {
+            for fact in fresh.iter() {
+                let (root, _, _) = self.known[fact];
+                let Root::Label(name) = root else { continue };
+                let taken = self.search.taken.binary_search(&name).is_ok();
+                match self.nodes[node].key {
+                    Key::Target(at) if taken || !self.search.labels.contains_key(name) => {
+                        self.calls(at, name);
+                    }
+                    _ if !taken => {}
+                    // It may be called from wherever that memory is read.
+                    _ => {
+                        for &at in &self.search.indirect {
+                            self.calls(at, name);
+                        }
+                    }
+                }
             }
         }
         for edge in 0..self.nodes[node].out.len() {
             let (to, then) = self.nodes[node].out[edge];
             let to = self.find(to);
-            if then == Then::Add(Some(0)) {
-                for &(at, bits) in &words {
-                    let seen = self.nodes[to].seen.get(at).copied();
-                    let mut left = bits & !seen.unwrap_or(0);
-                    while left != 0 {
-                        self.hold(to, at * 64 + left.trailing_zeros() as usize);
-                        left &= left - 1;
-                    }
-                }
+            if then != Then::Add(Some(0)) {
+                fresh.iter().for_each(|fact| self.follow(fact, to, then));
                 continue;
             }
-            for k in first..end {
-                self.follow(self.nodes[node].held[k], to, then);
+            for (at, &bits) in fresh.0.iter().enumerate() {
+                let had = self.nodes[to].held.0.get(at).copied();
+                let mut left = bits & !had.unwrap_or(0);
+                while left != 0 {
+                    self.hold(to, at * 64 + left.trailing_zeros() as usize);
+                    left &= left - 1;
+                }
             }
         }
     }
 
     fn expand(&mut self, node: usize) {
         match self.nodes[node].key {
-            Key::Value(at, place) => self.walk(node, at, place, Want::Value(Some(0))),
-            Key::Loaded(at, place, by) => self.walk(node, at, place, Want::Memory(by)),
-            Key::Passed(n, offset) => {
-                let want = offset.map_or(Want::Value(Some(0)), Want::Memory);
-                for &at in &self.search.indirect {
-                    self.go(node, at, Place::Reg(n), want);
-                }
+            Key::Value(at, place) => self.walk(node, at, place),
+            Key::Loaded(at, place, by) => {
+                let from = self.node(Key::Value(at, place));
+                self.edge(from, node, Then::Load(by));
             }
-            Key::Returned(n, offset) => {
-                let want = offset.map_or(Want::Value(Some(0)), Want::Memory);
-                for &at in self.search.ends("").iter() {
-                    self.go(node, at, Place::Reg(n), want);
+            Key::Taken(at, n, by) => self.load(node, at, n, by),
+            Key::Returned(at, n) => self.await_return(node, at, n),
+            Key::Ends(name, n) => self.ends(node, name, n),
+            // Arguments that didn't fit in registers are the caller's.
+            Key::Cell(Home::Frame(at), span) => {
+                let by = span.byte();
+                if by.map_or(self.search.variadic.contains(&at), |n| n >= 0)
+                    && let ItemKind::Label(name) = self.search.lines[at].kind
+                {
+                    self.callers(node, name, SP, Then::Load(by));
+                    let jumps = self.search.jumps.get(name.as_str());
+                    for &at in jumps.map_or(&[][..], Vec::as_slice) {
+                        self.load(node, at, SP, by);
+                    }
                 }
             }
             Key::Cell(..)
             | Key::Blurred(..)
             | Key::Every(_)
             | Key::Store(_)
+            | Key::Target(_)
             | Key::Read
             | Key::Stray => {}
         }
     }
 
-    pub(super) fn go(&mut self, to: usize, at: usize, place: Place, want: Want) {
-        match want {
-            Want::Value(by) => {
-                let from = self.node(Key::Value(at, place));
-                self.edge(from, to, Then::Add(by));
-            }
-            Want::Memory(by) => {
-                let from = self.memory(at, place, by);
-                self.edge(from, to, Then::Add(Some(0)));
+    fn ends(&mut self, to: usize, name: &'a str, n: u8) {
+        let search = self.search;
+        let Some(&start) = search.labels.get(name) else {
+            return;
+        };
+        for at in start + 1..search.lines.len() {
+            match (search.lines[at].kind, &search.steps[at]) {
+                (ItemKind::Label(name), _) if search.functions.contains(name.as_str()) => return,
+                (_, Some(step)) if is_indirect(step) && !is_call(step.name) => {
+                    let from = self.node(Key::Returned(at, n));
+                    self.edge(from, to, Then::Add(Some(0)));
+                }
+                (_, Some(step)) if returns(step) => self.go(to, at, Place::Reg(n), Some(0)),
+                (_, Some(step)) if is_jump(step.name) => {
+                    if let Some(Operand::Sym(name, 0)) = step.ops.last()
+                        && search.functions.contains(name.as_str())
+                    {
+                        let from = self.node(Key::Ends(name, n));
+                        self.edge(from, to, Then::Add(Some(0)));
+                    }
+                }
+                _ => {}
             }
         }
     }
 
-    pub(super) fn memory(&mut self, at: usize, place: Place, mut by: By) -> usize {
+    pub(super) fn go(&mut self, to: usize, at: usize, place: Place, by: By) {
+        let from = self.node(Key::Value(at, place));
+        self.edge(from, to, Then::Add(by));
+    }
+
+    fn memory(&mut self, at: usize, place: Place, mut by: By) -> usize {
         let known = self.offsets.entry((at, place)).or_default();
         if !known.contains(&by) {
             // In a loop it would never end.
@@ -458,31 +672,30 @@ impl<'a> Points<'_, 'a> {
         self.node(Key::Loaded(at, place, by))
     }
 
-    pub(super) fn reach(&mut self, to: usize, root: Root<'a>, want: Want) {
-        match want {
-            Want::Value(by) => {
-                let (root, past) = self.root(root);
-                self.insert(to, root, sum(by, Some(past)));
-            }
-            Want::Memory(by) => {
-                let cell = self.cell(root, by);
-                self.edge(cell, to, Then::Add(Some(0)));
-            }
-        }
+    pub(super) fn reach(&mut self, to: usize, root: Root<'a>, by: By) {
+        let (root, past) = self.root(root);
+        self.insert(to, root, sum(by, Some(past)));
     }
 
-    pub(super) fn loaded(&mut self, to: usize, from: usize, want: Want) {
-        let then = match want {
-            Want::Value(by) => Then::Add(by),
-            Want::Memory(by) => Then::Load(by),
-        };
-        self.edge(from, to, then);
+    // What is in memory this far past where a register points.
+    pub(super) fn load(&mut self, to: usize, at: usize, n: u8, by: By) {
+        if let Some(&(frame, past)) = self.search.framed.get(&(at, n))
+            && by.is_some()
+        {
+            return self.read(to, Root::Frame(frame), sum(by, Some(past)));
+        }
+        let (at, by) = self.stored_before(to, at, n, by);
+        let from = self.memory(at, Place::Reg(n), by);
+        self.edge(from, to, Then::Add(Some(0)));
     }
 
     fn root(&self, root: Root<'a>) -> (Root<'a>, i64) {
         match root {
             Root::Label(name) => {
                 let (name, past) = self.search.memory.label_of(name);
+                if self.search.memory.is_plain(name) {
+                    return (Root::Plain, 0);
+                }
                 (Root::Label(name), past)
             }
             root => (root, 0),
@@ -498,6 +711,7 @@ impl<'a> Points<'_, 'a> {
             },
             Root::Call(at) => (Home::Call(at), span),
             Root::Frame(at) => (Home::Frame(at), span),
+            Root::Plain => (Home::Plain, Span::ALL),
         }
     }
 
@@ -513,25 +727,68 @@ impl<'a> Points<'_, 'a> {
         if let Root::Label(name) = root
             && let Some(symbol) = name.strip_suffix(GOT_SLOT)
         {
-            self.reach(cell, Root::Label(symbol), Want::Value(Some(0)));
+            self.reach(cell, Root::Label(symbol), Some(0));
             return cell;
         }
         if let Home::Section(section) = home {
             for (name, by) in self.search.memory.words(section, span) {
-                self.reach(cell, Root::Label(name), Want::Value(by));
+                self.reach(cell, Root::Label(name), by);
             }
         }
-        // Arguments that didn't fit in registers are the caller's.
-        if let Root::Frame(at) = root
-            && by.map_or(self.search.variadic.contains(&at), |n| n >= 0)
-            && let ItemKind::Label(name) = self.search.lines[at].kind
-        {
-            self.callers(cell, name, SP, Want::Memory(by));
+        self.fill(cell, home, span);
+        cell
+    }
+
+    // Loads from memory that only stores to unknown places have reached share those.
+    fn read(&mut self, to: usize, root: Root<'a>, by: By) {
+        let (root, past) = self.root(root);
+        let by = sum(by, Some(past));
+        let (home, span) = self.spot(root, by);
+        let Some(byte) = span.byte().filter(|_| !self.holds(root, home, span)) else {
+            let cell = self.cell(root, by);
+            return self.edge(cell, to, Then::Add(Some(0)));
+        };
+        let waiting = self.waiting.entry(home).or_default();
+        if waiting.entry(byte).or_default().insert(to) {
+            for (blurred, of) in self.blurred.get(&home).cloned().unwrap_or_default() {
+                if of.has(byte) {
+                    self.edge(blurred, to, Then::Add(Some(0)));
+                }
+            }
         }
+    }
+
+    fn holds(&self, root: Root<'a>, home: Home<'a>, span: Span) -> bool {
+        self.index.contains_key(&Key::Cell(home, span))
+            || match (root, home) {
+                (Root::Label(name), _) if name.ends_with(GOT_SLOT) => true,
+                (_, Home::Section(n)) => !self.search.memory.words(n, span).is_empty(),
+                (Root::Frame(_), _) => span.byte().is_none_or(|n| n >= 0),
+                _ => false,
+            }
+            || (self.stores.get(&home)).is_some_and(|s| s.range(span.bytes()).next().is_some())
+            || (self.copies.get(&home).into_iter().flatten())
+                .any(|&(at, to)| self.copied_to(at, span, to))
+    }
+
+    fn arrived(&mut self, home: Home<'a>, byte: i64) {
+        let waiting = self.waiting.get_mut(&home);
+        let Some(waiting) = waiting.and_then(|w| w.remove(&byte)) else {
+            return;
+        };
+        let span = Span::at(byte);
+        let cell = self.node(Key::Cell(home, span));
+        self.fill(cell, home, span);
+        for to in waiting {
+            self.edge(cell, to, Then::Add(Some(0)));
+        }
+    }
+
+    fn fill(&mut self, cell: usize, home: Home<'a>, span: Span) {
         if span == Span::ALL {
             let every = self.node(Key::Every(home));
             self.edge(every, cell, Then::Add(Some(0)));
-            return cell;
+            return;
         }
         for (blurred, of) in self.blurred.get(&home).cloned().unwrap_or_default() {
             if of.past(span).is_some() {
@@ -546,16 +803,24 @@ impl<'a> Points<'_, 'a> {
         let stores = stores.flat_map(|all| all.range(span.bytes()));
         let stores: Vec<_> = stores.flat_map(|(_, all)| all.clone()).collect();
         for (at, place) in stores {
-            self.go(cell, at, place, Want::Value(Some(0)));
+            self.go(cell, at, place, Some(0));
         }
         for (at, to) in self.copies.get(&home).cloned().unwrap_or_default() {
             self.connect(cell, span, at, to);
         }
-        cell
     }
 
     fn stored(&mut self, at: usize, root: Root<'a>, by: By) {
         let (home, span) = self.spot(root, by);
+        // Code and constants can't be written.
+        const FIXED: [Home; 3] = [
+            Home::Plain,
+            Home::Section(Section::Text as usize),
+            Home::Section(Section::Rodata as usize),
+        ];
+        if FIXED.contains(&home) {
+            return;
+        }
         let every = self.node(Key::Every(home));
         self.connect(every, Span::ALL, at, span);
         if span.byte().is_none() {
@@ -569,6 +834,12 @@ impl<'a> Points<'_, 'a> {
                         self.edge(blurred, cell, Then::Add(Some(0)));
                     }
                 }
+                let waiting = self.waiting.get(&home).into_iter();
+                let waiting = waiting.flat_map(|w| w.range(span.bytes()));
+                let waiting: Vec<usize> = waiting.flat_map(|(_, to)| to).copied().collect();
+                for to in waiting {
+                    self.edge(blurred, to, Then::Add(Some(0)));
+                }
             }
             return;
         }
@@ -579,16 +850,22 @@ impl<'a> Points<'_, 'a> {
                 let byte = first + past;
                 let stores = self.stores.entry(home).or_default();
                 stores.entry(byte).or_default().push((at, place));
+                self.arrived(home, byte);
                 if let Some(&cell) = self.index.get(&Key::Cell(home, Span::at(byte))) {
-                    self.go(cell, at, place, Want::Value(Some(0)));
+                    self.go(cell, at, place, Some(0));
                 }
                 for cell in self.ranges_with(home, byte) {
-                    self.go(cell, at, place, Want::Value(Some(0)));
+                    self.go(cell, at, place, Some(0));
                 }
             }
             return;
         }
         self.copies.entry(home).or_default().push((at, span));
+        let waiting = self.waiting.get(&home).into_iter().flat_map(|w| w.keys());
+        let waiting = waiting.filter(|&&byte| self.copied_to(at, Span::at(byte), span));
+        for byte in waiting.copied().collect::<Vec<_>>() {
+            self.arrived(home, byte);
+        }
         for (cell, of) in self.cells.get(&home).cloned().unwrap_or_default() {
             self.connect(cell, of, at, span);
         }
@@ -600,27 +877,36 @@ impl<'a> Points<'_, 'a> {
         cells.map(|&(cell, _)| cell).collect()
     }
 
+    fn copied_to(&self, at: usize, span: Span, to: Span) -> bool {
+        let Some(past) = span.past(to) else {
+            return false;
+        };
+        let call = self.search.steps[at].as_ref().map(|s| is_call(s.name));
+        let length = (call == Some(true)).then(|| self.search.constant(at, 2));
+        past.is_none_or(|n| n >= 0 && length.flatten().is_none_or(|size| n < size))
+    }
+
     fn connect(&mut self, cell: usize, span: Span, at: usize, to: Span) {
         let Some(past) = span.past(to) else { return };
         let Some(step) = &self.search.steps[at] else {
             return;
         };
-        let length = is_call(step.name).then(|| self.search.constant(at, 2));
-        let length = length.flatten();
         if let Some(t) = &step.transfer {
             for place in t.at(past) {
-                self.go(cell, at, place, Want::Value(Some(0)));
+                self.go(cell, at, place, Some(0));
             }
-        } else if past.is_none_or(|n| n >= 0 && length.is_none_or(|size| n < size)) {
+        } else if self.copied_to(at, span, to) {
             let from = copied(step).map_or(1, |(_, from)| from);
-            self.go(cell, at, Place::Reg(from), Want::Memory(past));
+            self.load(cell, at, from, past);
         }
     }
 
     fn add_stores(&mut self) -> Vec<(usize, usize)> {
         let mut out = Vec::new();
         for (at, step) in self.search.steps.iter().enumerate() {
-            let Some(step) = step else { continue };
+            let Some(step) = step.as_ref().filter(|_| self.search.live[at]) else {
+                continue;
+            };
             let (base, offset) = match (&step.transfer, copied(step)) {
                 (Some(t), _) if t.store && !t.pieces.is_empty() => (t.base, t.offset),
                 (None, Some((to, _))) => (to, Some(0)),
@@ -628,14 +914,14 @@ impl<'a> Points<'_, 'a> {
             };
             let node = self.node(Key::Store(at));
             out.push((at, node));
-            if let Some(&(frame, by)) = self.search.framed.get(&at)
+            if let Some(&(frame, by)) = self.search.framed.get(&(at, base))
                 && let Some(offset) = offset
             {
                 self.insert(node, Root::Frame(frame), Some(by + offset));
                 continue;
             }
             if base <= SP {
-                self.go(node, at, Place::Reg(base), Want::Value(offset));
+                self.go(node, at, Place::Reg(base), offset);
             }
             for o in step.ops {
                 if let Operand::Mem {
@@ -643,7 +929,7 @@ impl<'a> Points<'_, 'a> {
                     ..
                 } = o
                 {
-                    self.reach(node, Root::Label(name), Want::Value(Some(*by)));
+                    self.reach(node, Root::Label(name), Some(*by));
                 }
             }
         }

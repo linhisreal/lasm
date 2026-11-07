@@ -29,7 +29,7 @@ pub fn compile_report(
     let (items, sized) = parser::parse_sized(src, Isa::A32).map_err(|d| vec![d])?;
     let items = resolve_local_labels(got(dots(items)), instruction_symbols).map_err(|d| vec![d])?;
     let items = lasm_asm::starts::gather(items, referenced_symbols);
-    let native = in_memory || sized || native::plan(&items).needed;
+    let native = in_memory || sized || native::needed(&items);
     let items = if native {
         native::arrange(items, Isa::A32)
     } else {

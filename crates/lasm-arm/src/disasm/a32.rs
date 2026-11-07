@@ -358,6 +358,19 @@ pub(super) fn barrier(code: u32, c: &str) -> Option<String> {
             reg(bits(code, 12, 4))
         ));
     }
+    if code & 0x0FFF_0FFF == 0x0E1E_0F10 {
+        return Some(format!(
+            "mrc{c} p15, 0, {}, c14, c0, 0",
+            reg(bits(code, 12, 4))
+        ));
+    }
+    if code & 0x0FF0_0FEF == 0x0C50_0F0E {
+        let (low, high) = (reg(bits(code, 12, 4)), reg(bits(code, 16, 4)));
+        return Some(format!(
+            "mrrc{c} p15, {}, {low}, {high}, c14",
+            bits(code, 4, 1)
+        ));
+    }
     (code & 0x0FFF_0F10 == 0x0E07_0F10).then(|| {
         let (t, m, kind) = (bits(code, 12, 4), bits(code, 0, 4), bits(code, 5, 3));
         format!("mcr{c} p15, 0, {}, c7, c{m}, {kind}", reg(t))

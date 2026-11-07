@@ -1,6 +1,6 @@
 use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
-use super::decode::{Decoded, decode, is_barrier, plain, thread_pointer};
+use super::decode::{Decoded, System, counter, decode, is_barrier, plain, system_register};
 use super::native::pc_value;
 use super::{covered_by, skips, writes_pc};
 use crate::a64::lower::flags::{CARRY, Kind};
@@ -148,9 +148,19 @@ impl Lowerer<'_> {
             "svc" | "swi" => self.system_call32(),
             "nop" => {}
             "mcr" if is_barrier(ops) => {}
-            "mrc" if thread_pointer(ops).is_some() => {
-                let rd = self.reg(ops, 2)?;
-                self.write(rd, &[ZERO]);
+            "mrc" if let Some((from, rd)) = system_register(ops) => {
+                let value = match from {
+                    // There is one thread, so its pointer is 0.
+                    System::Thread => ZERO,
+                    System::Frequency => Value::Imm(1_000_000),
+                };
+                self.write(rd, &[value]);
+            }
+            "mrrc" if let Some((_, low, high)) = counter(ops) => {
+                let now = [self.temp(), self.temp()];
+                self.push(Op::Clock { dst: now.to_vec() });
+                self.write(low, &[Value::Reg(now[0])]);
+                self.write(high, &[Value::Reg(now[1])]);
             }
             "udf" | "bkpt" => {
                 let code = match ops.first() {

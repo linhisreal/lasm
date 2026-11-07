@@ -1035,3 +1035,4 @@ d50b7e23 dc civac, x3
 d50b7523 ic ivau, x3
 d53b0023 mrs x3, ctr_el0
 d53b00e3 mrs x3, dczid_el0
+2a0103e0 uxtw x0, w1

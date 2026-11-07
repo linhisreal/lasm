@@ -1,6 +1,8 @@
 use super::vfp;
 use super::{At, barrier, cond, neon, r, signed, unsigned};
-use crate::a32::decode::{Decoded, decode, is_barrier, is_crypto, plain, thread_pointer};
+use crate::a32::decode::{
+    Decoded, System, counter, decode, is_barrier, is_crypto, plain, system_register,
+};
 use crate::a32::dsp::{self, Kind};
 use crate::a64::parser::{Gpr, Instruction, Modifier, Offset, Operand, Reloc, Shift};
 use Operand::{Imm, Mem, Reg, Regs, Sym, Writeback};
@@ -355,8 +357,18 @@ pub(super) fn barrier_code(ops: &[Operand]) -> Option<u32> {
     Some(0xEE07_0F10 | r(t) << 12 | (*kind as u32) << 5 | m)
 }
 
-pub(super) fn thread_code(ops: &[Operand]) -> Option<u32> {
-    Some(0xEE1D_0F70 | r(&thread_pointer(ops)?) << 12)
+pub(super) fn system_code(ops: &[Operand]) -> Option<u32> {
+    let (from, to) = system_register(ops)?;
+    let code = match from {
+        System::Thread => 0xEE1D_0F70,
+        System::Frequency => 0xEE1E_0F10,
+    };
+    Some(code | r(&to) << 12)
+}
+
+pub(super) fn counter_code(ops: &[Operand]) -> Option<u32> {
+    let (which, low, high) = counter(ops)?;
+    Some(0xEC50_0F0E | which << 4 | r(&high) << 16 | r(&low) << 12)
 }
 
 fn hint(name: &str, ops: &[Operand]) -> Option<u32> {
@@ -535,7 +547,8 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             transfer(&d, ops, at)? & !(1 << 24) | 1 << 21
         }
         "mcr" if is_barrier(ops) => barrier_code(ops)? & 0x0FFF_FFFF,
-        "mrc" => thread_code(ops)? & 0x0FFF_FFFF,
+        "mrc" => system_code(ops)? & 0x0FFF_FFFF,
+        "mrrc" => counter_code(ops)? & 0x0FFF_FFFF,
         b if b.starts_with("ldm") || b.starts_with("stm") || b == "push" || b == "pop" => {
             multiple(&d, ops)?
         }

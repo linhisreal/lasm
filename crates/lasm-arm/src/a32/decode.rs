@@ -221,6 +221,7 @@ const BASES: &[(&str, bool)] = &[
     ("strht", false),
     ("mcr", false),
     ("mrc", false),
+    ("mrrc", false),
     ("svc", false),
     ("swi", false),
     ("nop", false),
@@ -298,17 +299,45 @@ pub(crate) fn is_barrier(ops: &[Operand]) -> bool {
     named(0, "p15") && matches!(ops.get(1), Some(Operand::Imm(0))) && named(3, "c7") && kind
 }
 
-pub(crate) fn thread_pointer(ops: &[Operand]) -> Option<Gpr> {
-    // There is one thread, so its pointer is 0.
-    let named = |i: usize, name: &str| matches!(ops.get(i), Some(Operand::Sym(s, 0)) if s.eq_ignore_ascii_case(name));
-    match (ops.get(1), ops.get(2), ops.get(5)) {
-        (Some(Operand::Imm(0)), Some(Operand::Reg(r)), Some(Operand::Imm(3)))
-            if named(0, "p15") && named(3, "c13") && named(4, "c0") =>
-        {
-            Some(*r)
-        }
+pub(crate) enum System {
+    Thread,
+    Frequency,
+}
+
+pub(crate) fn system_register(ops: &[Operand]) -> Option<(System, Gpr)> {
+    let [
+        Operand::Sym(p, 0),
+        Operand::Imm(0),
+        Operand::Reg(to),
+        Operand::Sym(n, 0),
+        Operand::Sym(m, 0),
+        Operand::Imm(which),
+    ] = ops
+    else {
+        return None;
+    };
+    let names = [p, n, m].map(|name| name.to_ascii_lowercase());
+    match (names.each_ref().map(String::as_str), which) {
+        (["p15", "c13", "c0"], 3) => Some((System::Thread, *to)),
+        (["p15", "c14", "c0"], 0) => Some((System::Frequency, *to)),
         _ => None,
     }
+}
+
+pub(crate) fn counter(ops: &[Operand]) -> Option<(u32, Gpr, Gpr)> {
+    // `mrrc p15, 1, r0, r1, c14` is the virtual counter, and with 0 the physical one.
+    let [
+        Operand::Sym(p, 0),
+        Operand::Imm(which @ (0 | 1)),
+        Operand::Reg(low),
+        Operand::Reg(high),
+        Operand::Sym(m, 0),
+    ] = ops
+    else {
+        return None;
+    };
+    let fits = p.eq_ignore_ascii_case("p15") && m.eq_ignore_ascii_case("c14");
+    fits.then_some((*which as u32, *low, *high))
 }
 
 pub(crate) fn is_crypto(head: &str) -> bool {

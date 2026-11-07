@@ -26,8 +26,8 @@ pub(super) fn is_word_start(c: char) -> bool {
     c.is_ascii_alphabetic() || matches!(c, '_' | '.')
 }
 
-pub(super) fn is_word(c: char, dialect: &Dialect) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '@') || c == '$' && dialect.dollar_names
+pub(super) fn is_word(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '@' | '$')
 }
 
 pub(super) fn quoted(text: &str, at: usize) -> usize {
@@ -77,7 +77,7 @@ pub(super) fn pieces(text: &str, dialect: &Dialect) -> Vec<Piece> {
             }
         } else if is_word_start(c) || c.is_ascii_digit() || c == '$' && dialect.dollar_names {
             let rest = &text[at..];
-            let mut end = (rest.find(|c| !is_word(c, dialect))).unwrap_or(rest.len());
+            let mut end = (rest.find(|c| !is_word(c))).unwrap_or(rest.len());
             let number = c.is_ascii_digit() && !rest.starts_with("0x");
             if number && rest[..end].ends_with(['e', 'E']) && rest[end..].starts_with(['+', '-']) {
                 let digits = &rest[end + 1..];
@@ -165,12 +165,12 @@ pub(super) struct Parts<'a> {
     pub(super) rest: &'a str,
 }
 
-pub(super) fn parts<'a>(text: &'a str, dialect: &Dialect) -> Parts<'a> {
+pub(super) fn parts(text: &str) -> Parts<'_> {
     let mut at = 0;
     let mut names = Vec::new();
     let word_at = |at: usize| {
         let from = at + text[at..].len() - text[at..].trim_start().len();
-        let end = text[from..].find(|c| !is_word(c, dialect));
+        let end = text[from..].find(|c| !is_word(c));
         (from, end.map_or(text.len(), |e| from + e))
     };
     loop {

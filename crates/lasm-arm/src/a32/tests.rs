@@ -37,7 +37,7 @@ fn programs() {
         let src = std::fs::read_to_string(input).unwrap();
         let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
         let program = stem.split('-').next().unwrap();
-        // The interpreter has no f16, bf16, exception flags, hashes, heap or run-time code.
+        // The interpreter has no f16, bf16, exception flags, hashes, heap, input, clock or run-time code.
         if matches!(
             program,
             "fenv"
@@ -57,6 +57,8 @@ fn programs() {
                 | "changed_copy_thumb"
                 | "patched_pool"
                 | "patched_pool_thumb"
+                | "neon_handwritten"
+                | "standard_streams"
         ) {
             continue;
         }
@@ -550,6 +552,13 @@ last: push {r0, r1, r2, r3}\n add r1, sp, #4\n1: ldr r2, [r1], #4\n subs r0, r0,
     ] {
         assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");
     }
+}
+
+#[test]
+fn a_mode_set_in_another_section_holds_in_text() {
+    let src = "main:\n adr r1, f\n ldr r0, [r1]\n bx lr\n.section .note.GNU-stack,\"\"\n.thumb\n\
+        .text\nf: movs r3, #1\n movs r4, #2\n bx lr\n";
+    assert_eq!(run(src).unwrap().exit, 0x2402_2301);
 }
 
 #[test]

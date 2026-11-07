@@ -143,7 +143,7 @@ impl Lexer<'_> {
             return Err(self.error(self.at, format!("unexpected character `{c}`")));
         }
         let at_names = !self.dialect.marks.contains('@') && !self.dialect.comments.contains(&"@");
-        let more = |c: char| start(c) || c.is_ascii_digit() || c == '@' && at_names;
+        let more = |c: char| start(c) || c.is_ascii_digit() || c == '$' || c == '@' && at_names;
         let end = named.find(|c| !more(c)).unwrap_or(named.len());
         let name = rest[..rest.len() - named.len() + end].to_string();
         self.at += name.len();

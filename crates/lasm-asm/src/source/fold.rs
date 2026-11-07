@@ -40,13 +40,13 @@ pub(super) fn definition<'a>(parts: &Parts<'a>) -> Option<(&'a str, &'a str)> {
     (!parts.word.is_empty()).then(|| (parts.word, value.strip_prefix('=').unwrap_or(value)))
 }
 
-fn numeric(lines: &[Line], dialect: &Dialect) -> HashMap<String, Vec<usize>> {
+fn numeric(lines: &[Line]) -> HashMap<String, Vec<usize>> {
     let mut found: HashMap<String, Vec<usize>> = HashMap::new();
     for (at, line) in lines.iter().enumerate() {
         if !line.text.contains(':') {
             continue;
         }
-        for name in parts(&line.text, dialect).names {
+        for name in parts(&line.text).names {
             if name.bytes().all(|b| b.is_ascii_digit()) {
                 found.entry(name.to_string()).or_default().push(at);
             }
@@ -184,7 +184,14 @@ impl<'a> Context<'a> {
                     // Any number will do until the labels have places.
                     out.push_str(&found.value.number.to_string());
                 } else {
-                    out.push_str(&found.value.text());
+                    let new = found.value.text();
+                    // After `sym(GOT)` the sign belongs to a sum that goes on.
+                    let goes_on = matches!(piece.tok, Tok::Mark("+" | "-"))
+                        && before.is_some_and(|b| b.tok == Tok::Mark(")"));
+                    if goes_on && !new.starts_with(['+', '-']) {
+                        out.push('+');
+                    }
+                    out.push_str(&new);
                 }
                 copied = pieces[found.next - 1].to;
             }
@@ -265,8 +272,8 @@ impl Shape {
     }
 }
 
-fn shape(line: &Line, dialect: &Dialect) -> Shape {
-    let parts = parts(&line.text, dialect);
+fn shape(line: &Line) -> Shape {
+    let parts = parts(&line.text);
     let defines = definition(&parts).map(|(n, v)| (n.to_string(), v.to_string()));
     Shape {
         head: line.text.len() - parts.rest.len(),
@@ -339,7 +346,7 @@ fn pass(lines: &[Line], shapes: &[Shape], context: &Context) -> (Vec<Option<Stri
             open |= define(shape, at, context, &mut now, &first);
             let left = left.get_mut(name.as_str()).expect("counted above");
             *left -= 1;
-            let labels = &line.text[..labels_end(line, context.dialect)];
+            let labels = &line.text[..labels_end(line)];
             out.push(match now.get(name) {
                 Some(value) if shape.is(value) && *left == 0 => None,
                 // Only the last value stays, for the symbol table.
@@ -374,12 +381,12 @@ fn pass(lines: &[Line], shapes: &[Shape], context: &Context) -> (Vec<Option<Stri
     (out, open)
 }
 
-fn labels_end(line: &Line, dialect: &Dialect) -> usize {
-    parts(&line.text, dialect).labels.len()
+fn labels_end(line: &Line) -> usize {
+    parts(&line.text).labels.len()
 }
 
 fn settle(lines: &[Line], context: &mut Context, always: bool) -> Vec<Option<String>> {
-    let shapes: Vec<Shape> = lines.iter().map(|l| shape(l, context.dialect)).collect();
+    let shapes: Vec<Shape> = lines.iter().map(shape).collect();
     let (mut new, open) = pass(lines, &shapes, context);
     if !open && !always {
         return new;
@@ -410,7 +417,7 @@ pub(super) fn locate(lines: &[Line], context: &mut Context) {
 }
 
 pub(super) fn fold(lines: &mut Vec<Line>, dialect: &Dialect) -> Option<bool> {
-    let numeric = numeric(lines, dialect);
+    let numeric = numeric(lines);
     let mut context = Context::new(dialect, &numeric);
     let new = settle(lines, &mut context, false);
     let measured = context.labels.is_some();

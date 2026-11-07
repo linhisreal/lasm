@@ -50,10 +50,19 @@ jobs:
         run: |
           gh release download --repo luau-lang/luau --pattern luau-ubuntu.zip --dir "$RUNNER_TEMP"
           unzip -q "$RUNNER_TEMP/luau-ubuntu.zip" -d "$RUNNER_TEMP/luau"
-          cargo run -q -- build tests/programs/*.s tests/programs/riscv/libc/*.s examples/riscv/*.s --arch riscv --out-dir build
-          cargo run -q -- build tests/programs/x86_64/*.s tests/programs/x86_64/c/*.s tests/programs/x86_64/libc/*.s examples/x86_64/*.s --arch x86-64 --out-dir build/x86_64
-          cargo run -q -- build tests/programs/aarch64/*.s tests/programs/aarch64/c/*.s tests/programs/aarch64/libc/*.s examples/aarch64/*.s --arch aarch64 --out-dir build/aarch64
-          cargo run -q -- build tests/programs/aarch64/long/*.s --arch aarch64 --vector-bits 256 --out-dir build/aarch64/long
+          build() { cargo run -q -- build "$1"/*.s --arch "$2" --out-dir "build/$1" "${@:3}"; }
+          build tests/programs riscv
+          build tests/programs/riscv/libc riscv
+          build examples/riscv riscv
+          build tests/programs/x86_64 x86-64
+          build tests/programs/x86_64/c x86-64
+          build tests/programs/x86_64/libc x86-64
+          build examples/x86_64 x86-64
+          build tests/programs/aarch64 aarch64
+          build tests/programs/aarch64/c aarch64
+          build tests/programs/aarch64/libc aarch64
+          build examples/aarch64 aarch64
+          build tests/programs/aarch64/long aarch64 --vector-bits 256
           "$RUNNER_TEMP/luau/luau-analyze" runtime/src build
 
       - name: Luau lint

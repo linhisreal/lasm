@@ -14,9 +14,10 @@ long lseek(int fd, long offset, int whence);
 void *fdopen(int fd, const char *mode);
 int __lasm_openat(int folder, const char *path, int flags, int mode);
 long __lasm_checked(long r);
+_Noreturn void __chk_fail(void);
 
-enum { ENOTTY = 25, EINVAL = 22, ENOMEM = 12, EEXIST = 17, ERANGE = 34 };
-enum { AT_CWD = -100, REMOVE_FOLDER = 0x200, EMPTY_PATH = 0x1000 };
+enum { ENOENT = 2, ENOTDIR = 20, ENAMETOOLONG = 36, ELOOP = 40, ENOTTY = 25, EINVAL = 22, ENOMEM = 12, EEXIST = 17, ERANGE = 34 };
+enum { AT_CWD = -100, REMOVE_FOLDER = 0x200, EMPTY_PATH = 0x1000, NO_FOLLOW = 0x100 };
 enum { BOTH = 2, CREATE = 0x40, EXCLUSIVE = 0x80 };
 #if defined(__arm__) || defined(__aarch64__)
 enum { FOLDER = 0x4000 };
@@ -74,6 +75,120 @@ int faccessat(int folder, const char *path, int wanted, int flags)
     return __lasm_checked(call(SYS_ACCESSAT, folder, (long)path, wanted));
 }
 int access(const char *path, int wanted) { return faccessat(AT_CWD, path, wanted, 0); }
+
+int linkat(int a, const char *from, int b, const char *to, int flags)
+{
+    return __lasm_checked(call5(SYS_LINKAT, a, (long)from, b, (long)to, flags));
+}
+int link(const char *from, const char *to) { return linkat(AT_CWD, from, AT_CWD, to, 0); }
+int symlinkat(const char *target, int folder, const char *path)
+{
+    return __lasm_checked(call(SYS_SYMLINKAT, (long)target, folder, (long)path));
+}
+int symlink(const char *target, const char *path) { return symlinkat(target, AT_CWD, path); }
+long readlinkat(int folder, const char *path, char *to, size_t size)
+{
+    return __lasm_checked(call5(SYS_READLINKAT, folder, (long)path, (long)to, size, 0));
+}
+long readlink(const char *path, char *to, size_t size) { return readlinkat(AT_CWD, path, to, size); }
+long __readlink_chk(const char *path, char *to, size_t size, size_t room)
+{
+    if (size > room)
+        __chk_fail();
+    return readlink(path, to, size);
+}
+long __readlinkat_chk(int folder, const char *path, char *to, size_t size, size_t room)
+{
+    if (size > room)
+        __chk_fail();
+    return readlinkat(folder, path, to, size);
+}
+
+enum { LONGEST = 4096, MOST_LINKS = 40 };
+
+// What is left of the path stands at the end of `rest`, so that a link's own path fits before it.
+char *realpath(const char *path, char *to)
+{
+    char made[LONGEST], rest[LONGEST], link[LONGEST];
+    size_t used = 0, at, length;
+    int links = 0;
+    if (!path || !*path) {
+        __lasm_errno = path ? ENOENT : EINVAL;
+        return 0;
+    }
+    length = strlen(path);
+    if (length >= LONGEST)
+        goto too_long;
+    at = LONGEST - 1 - length;
+    memcpy(rest + at, path, length + 1);
+    if (*path != '/') {
+        if (!getcwd(made, LONGEST))
+            return 0;
+        used = strlen(made);
+        used = used == 1 ? 0 : used;
+    }
+    while (rest[at]) {
+        size_t n = 0, before = used;
+        long size;
+        while (rest[at] == '/')
+            at++;
+        while (rest[at + n] && rest[at + n] != '/')
+            n++;
+        if (n == 2 && rest[at] == '.' && rest[at + 1] == '.') {
+            while (used && made[--used] != '/')
+                ;
+        } else if (n && !(n == 1 && rest[at] == '.')) {
+            if (used + n + 2 > LONGEST)
+                goto too_long;
+            made[used++] = '/';
+            memcpy(made + used, rest + at, n);
+            used += n;
+            made[used] = 0;
+            size = readlink(made, link, LONGEST);
+            if (size >= 0) {
+                if (++links > MOST_LINKS) {
+                    __lasm_errno = ELOOP;
+                    return 0;
+                }
+                at += n;
+                if ((size_t)size > at)
+                    goto too_long;
+                at -= size;
+                memcpy(rest + at, link, size);
+                used = *link == '/' ? 0 : before;
+                continue;
+            }
+            if (__lasm_errno != EINVAL)
+                return 0;
+        }
+        at += n;
+        if (rest[at] == '/' && used) {
+            if (used + 3 > LONGEST)
+                goto too_long;
+            made[used] = '/';
+            made[used + 1] = '.';
+            made[used + 2] = 0;
+            if (access(made, 0) < 0)
+                return 0;
+        }
+    }
+    if (!used)
+        made[used++] = '/';
+    made[used] = 0;
+    if (!to && !(to = malloc(used + 1)))
+        return 0;
+    return memcpy(to, made, used + 1);
+too_long:
+    __lasm_errno = ENAMETOOLONG;
+    return 0;
+}
+char *canonicalize_file_name(const char *path) { return realpath(path, 0); }
+char *__realpath_chk(const char *path, char *to, size_t room)
+{
+    if (room < LONGEST)
+        __chk_fail();
+    return realpath(path, to);
+}
 int fchmodat(int folder, const char *path, unsigned mode, int flags)
 {
     return __lasm_checked(call(SYS_CHMODAT, folder, (long)path, mode));
@@ -172,7 +287,7 @@ int fstatat(int folder, const char *path, status *to, int flags)
 // 32-bit ARM has three layouts. Newer glibc uses the one above, under names of their own.
 int __fstatat64_time64(int folder, const char *path, status *to, int flags) { return fstatat(folder, path, to, flags); }
 int __stat64_time64(const char *path, status *to) { return fstatat(AT_CWD, path, to, 0); }
-int __lstat64_time64(const char *path, status *to) { return fstatat(AT_CWD, path, to, 0); }
+int __lstat64_time64(const char *path, status *to) { return fstatat(AT_CWD, path, to, NO_FOLLOW); }
 int __fstat64_time64(int fd, status *to) { return fstatat(fd, "", to, EMPTY_PATH); }
 
 typedef struct {
@@ -217,24 +332,24 @@ typedef struct {
 SHORT(__lasm_stat32, status32, )
 SHORT(fstatat64, status64, to->short_id = from.id)
 int stat(const char *path, status32 *to) { return __lasm_stat32(AT_CWD, path, to, 0); }
-int lstat(const char *path, status32 *to) { return __lasm_stat32(AT_CWD, path, to, 0); }
+int lstat(const char *path, status32 *to) { return __lasm_stat32(AT_CWD, path, to, NO_FOLLOW); }
 int fstat(int fd, status32 *to) { return __lasm_stat32(fd, "", to, EMPTY_PATH); }
 int __xstat(int version, const char *path, status32 *to) { return stat(path, to); }
-int __lxstat(int version, const char *path, status32 *to) { return stat(path, to); }
+int __lxstat(int version, const char *path, status32 *to) { return lstat(path, to); }
 int __fxstat(int version, int fd, status32 *to) { return fstat(fd, to); }
 #define WIDE status64
 #else
 int fstatat64(int folder, const char *path, status *to, int flags) { return fstatat(folder, path, to, flags); }
 int stat(const char *path, status *to) { return fstatat(AT_CWD, path, to, 0); }
-int lstat(const char *path, status *to) { return fstatat(AT_CWD, path, to, 0); }
+int lstat(const char *path, status *to) { return fstatat(AT_CWD, path, to, NO_FOLLOW); }
 int fstat(int fd, status *to) { return fstatat(fd, "", to, EMPTY_PATH); }
 int __xstat(int version, const char *path, status *to) { return stat(path, to); }
-int __lxstat(int version, const char *path, status *to) { return stat(path, to); }
+int __lxstat(int version, const char *path, status *to) { return lstat(path, to); }
 int __fxstat(int version, int fd, status *to) { return fstat(fd, to); }
 #define WIDE status
 #endif
 int stat64(const char *path, WIDE *to) { return fstatat64(AT_CWD, path, to, 0); }
-int lstat64(const char *path, WIDE *to) { return fstatat64(AT_CWD, path, to, 0); }
+int lstat64(const char *path, WIDE *to) { return fstatat64(AT_CWD, path, to, NO_FOLLOW); }
 int fstat64(int fd, WIDE *to) { return fstatat64(fd, "", to, EMPTY_PATH); }
 
 int isatty(int fd)

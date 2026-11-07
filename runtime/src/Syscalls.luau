@@ -68,6 +68,8 @@ type Abi = {
 local ENOENT, EBADF, ENOMEM, EFAULT, EINVAL, ERANGE = 2, 9, 12, 14, 22, 34
 -- AT_REMOVEDIR and AT_EMPTY_PATH.
 local REMOVE_FOLDER, EMPTY_PATH = 0x200, 0x1000
+-- AT_FDCWD, AT_SYMLINK_NOFOLLOW and AT_SYMLINK_FOLLOW.
+local HERE, NO_FOLLOW, FOLLOW = 0xFFFFFF9C, 0x100, 0x400
 -- The owner of every file, and the group.
 local USER = 1000
 -- PROT_WRITE.
@@ -108,6 +110,8 @@ local ABIS: { [string]: Abi } = {
 			[24] = "dup3",
 			[34] = "mkdirat",
 			[35] = "unlinkat",
+			[36] = "symlinkat",
+			[37] = "linkat",
 			[45] = "truncate",
 			[46] = "ftruncate",
 			[48] = "faccessat",
@@ -120,6 +124,7 @@ local ABIS: { [string]: Abi } = {
 			[61] = "getdents64",
 			[62] = "llseek",
 			[63] = "read",
+			[78] = "readlinkat",
 			[166] = "umask",
 			[276] = "renameat2",
 			[291] = "statx",
@@ -156,7 +161,10 @@ local ABIS: { [string]: Abi } = {
 			[82] = "rename",
 			[83] = "mkdir",
 			[84] = "rmdir",
+			[86] = "link",
 			[87] = "unlink",
+			[88] = "symlink",
+			[89] = "readlink",
 			[90] = "chmod",
 			[91] = "fchmod",
 			[95] = "umask",
@@ -165,6 +173,9 @@ local ABIS: { [string]: Abi } = {
 			[258] = "mkdirat",
 			[263] = "unlinkat",
 			[264] = "renameat",
+			[265] = "linkat",
+			[266] = "symlinkat",
+			[267] = "readlinkat",
 			[268] = "fchmodat",
 			[269] = "faccessat",
 			[292] = "dup3",
@@ -197,6 +208,8 @@ local ABIS: { [string]: Abi } = {
 			[24] = "dup3",
 			[34] = "mkdirat",
 			[35] = "unlinkat",
+			[36] = "symlinkat",
+			[37] = "linkat",
 			[38] = "renameat",
 			[45] = "truncate",
 			[46] = "ftruncate",
@@ -210,6 +223,7 @@ local ABIS: { [string]: Abi } = {
 			[61] = "getdents64",
 			[62] = "lseek",
 			[63] = "read",
+			[78] = "readlinkat",
 			[166] = "umask",
 			[276] = "renameat2",
 			[291] = "statx",
@@ -234,6 +248,7 @@ local ABIS: { [string]: Abi } = {
 			[3] = "read",
 			[5] = "open",
 			[6] = "close",
+			[9] = "link",
 			[10] = "unlink",
 			[12] = "chdir",
 			[15] = "chmod",
@@ -245,6 +260,8 @@ local ABIS: { [string]: Abi } = {
 			[41] = "dup",
 			[60] = "umask",
 			[63] = "dup2",
+			[83] = "symlink",
+			[85] = "readlink",
 			[92] = "truncate",
 			[93] = "ftruncate",
 			[94] = "fchmod",
@@ -256,6 +273,9 @@ local ABIS: { [string]: Abi } = {
 			[323] = "mkdirat",
 			[328] = "unlinkat",
 			[329] = "renameat",
+			[330] = "linkat",
+			[331] = "symlinkat",
+			[332] = "readlinkat",
 			[333] = "fchmodat",
 			[334] = "faccessat",
 			[358] = "dup3",
@@ -395,7 +415,10 @@ local function linux(
 		end
 	end
 	pair("open", function(name, args, from)
-		return files.open(name, args[2], args[3], from, bit32.btest(args[2], abi.folder))
+		-- O_NOFOLLOW is the bit after O_DIRECTORY.
+		local flags, folder = args[2], abi.folder
+		local still = bit32.btest(flags, 2 * folder)
+		return files.open(name, flags, args[3], from, bit32.btest(flags, folder), still)
 	end)
 	pair("mkdir", function(name, args, from)
 		return files.make(name, args[2], from)
@@ -428,6 +451,42 @@ local function linux(
 				return files.rename(from, to, args[1], args[3], args[5])
 			end)
 		end)
+	end
+	function calls.linkat(args, mem)
+		return named(mem, args[2], function(from)
+			return named(mem, args[4], function(to)
+				return files.link(from, to, args[1], args[3], bit32.btest(args[5], FOLLOW))
+			end)
+		end)
+	end
+	function calls.link(args, mem)
+		return calls.linkat({ HERE, args[1], HERE, args[2], 0 }, mem, options.store)
+	end
+	function calls.symlinkat(args, mem)
+		return named(mem, args[1], function(target)
+			return named(mem, args[3], function(name)
+				return files.symlink(target, name, args[2])
+			end)
+		end)
+	end
+	function calls.symlink(args, mem)
+		return calls.symlinkat({ args[1], HERE, args[2] }, mem, options.store)
+	end
+	function calls.readlinkat(args, mem, store)
+		return named(mem, args[2], function(name)
+			local target = files.target(name, args[1])
+			if args[4] == 0 or args[4] >= 0x80000000 then
+				return -EINVAL
+			elseif type(target) == "number" then
+				return target
+			end
+			local text = string.sub(target, 1, args[4])
+			buffer.writestring(mem, store(args[3], #text), text)
+			return #text
+		end)
+	end
+	function calls.readlink(args, mem, store)
+		return calls.readlinkat({ HERE, args[1], args[2], args[3] }, mem, store)
 	end
 	function calls.renameat(args, mem)
 		return calls.renameat2({ args[1], args[2], args[3], args[4], 0 }, mem, options.store)
@@ -516,7 +575,7 @@ local function linux(
 		if name == "" and bit32.btest(args[3], EMPTY_PATH) then
 			bad, status = files.status(args[1])
 		else
-			bad, status = files.status(name, args[1])
+			bad, status = files.status(name, args[1], bit32.btest(args[3], NO_FOLLOW))
 		end
 		if not status then
 			return bad

@@ -13,7 +13,7 @@ use lasm_ir::{
 use super::data::DIALECT;
 use super::labels::taken;
 use super::layout::Layout;
-use super::{FIRST_TEMP, Instr, Lowerer, RSP, SAVED_FLAGS, resolve, slots};
+use super::{FIRST_TEMP, Instr, Lowerer, RAX, RSP, SAVED_FLAGS, resolve, slots};
 use crate::avx512::{Evex, needs};
 use crate::flags;
 use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
@@ -52,13 +52,7 @@ pub(crate) fn emit(
     let mxcsr = uses(&|m| m.ends_with("mxcsr") || m.starts_with("fxrstor"));
     let direction = uses(&|m| matches!(m, "std" | "popf" | "popfq"));
     let adjust = uses(&flags::reads_every_flag);
-    // `arch_prctl` is 158: a program that never names the number doesn't call it.
-    let prctl = uses(&|m| m == "syscall")
-        && (items.iter()).any(|item| {
-            let named =
-                |op: &Operand| matches!(op, Operand::Imm(e) if e.sym.is_none() && e.offset == 158);
-            matches!(&item.kind, ItemKind::Instr(i) if i.operands.iter().any(named))
-        });
+    let prctl = (0..items.len()).any(|at| may_call_prctl(items, at));
     let moves_fs = prctl || uses(&|m| m == "wrfsbase");
     let moves_gs = prctl || uses(&|m| m == "wrgsbase");
     let wide = (items.iter()).any(|item| {
@@ -259,4 +253,41 @@ pub(crate) fn emit(
         flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
         vector: wide.then_some(64),
     })
+}
+
+// Whether the item is a `syscall` whose number is 158, `arch_prctl`, or can't be read off the lines
+// before it.
+fn may_call_prctl(items: &[Item], at: usize) -> bool {
+    const READS: [&str; 4] = ["push", "test", "cmp", "nop"];
+    const WRITES: [&str; 17] = [
+        "mov", "movabs", "movzx", "movsx", "movsxd", "lea", "xor", "add", "sub", "and", "or",
+        "shl", "shr", "sar", "inc", "dec", "pop",
+    ];
+    if !matches!(&items[at].kind, ItemKind::Instr(i) if i.mnemonic == "syscall") {
+        return false;
+    }
+    for item in items[..at].iter().rev() {
+        let i = match &item.kind {
+            ItemKind::Instr(i) => i,
+            ItemKind::Directive { .. } => continue,
+            ItemKind::Label(_) => return true,
+        };
+        let full = |o: &Operand| matches!(o, Operand::Reg(r) if r.slot == RAX && r.size >= 4);
+        match (i.mnemonic.as_str(), i.operands.as_slice()) {
+            ("mov" | "movabs", [to, Operand::Imm(e)]) if full(to) => {
+                return e.sym.is_some() || e.offset == 158;
+            }
+            ("xor", [to, from]) if full(from) && full(to) => return false,
+            _ => {}
+        }
+        let keeps = match i.operands.first() {
+            _ if READS.contains(&i.mnemonic.as_str()) => true,
+            Some(Operand::Reg(to)) if to.slot == RAX => false,
+            _ => WRITES.contains(&i.mnemonic.as_str()),
+        };
+        if !keeps {
+            return true;
+        }
+    }
+    true
 }

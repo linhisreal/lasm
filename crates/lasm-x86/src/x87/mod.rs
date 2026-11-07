@@ -94,6 +94,15 @@ const OTHERS: [&str; 45] = [
     "emms",
 ];
 
+// `fnstenvs` and its kind keep the environment in 14 bytes, as 16-bit code does.
+const SHORT: [&str; 6] = [
+    "fnstenvs", "fstenvs", "fldenvs", "fnsaves", "fsaves", "frstors",
+];
+
+pub fn is_short(name: &str) -> bool {
+    SHORT.contains(&name)
+}
+
 const STATE: [&str; 13] = [
     "fnstcw", "fstcw", "fldcw", "fnstsw", "fstsw", "fnstenv", "fstenv", "fldenv", "fnsave",
     "fsave", "frstor", "femms", "movntq",
@@ -109,6 +118,7 @@ pub fn handles(name: &str) -> bool {
     plain(name).is_some()
         || OTHERS.contains(&name)
         || STATE.contains(&name)
+        || is_short(name)
         || compares_to_flags(name)
         || name.starts_with("fcmov") && flags::condition(name).is_some()
         || mmx::handles(name)
@@ -506,6 +516,7 @@ impl Lowerer<'_> {
     fn stack_state(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
         let ops = instr.operands;
         let name = instr.mnemonic;
+        let field = if is_short(name) { 2 } else { 4 };
         let waits = matches!(
             name,
             "fclex" | "finit" | "fstcw" | "fstsw" | "fstenv" | "fsave"
@@ -534,30 +545,30 @@ impl Lowerer<'_> {
                 let word = self.extended("status", 1, &[]);
                 self.write(&ops[0], 2, &word)?;
             }
-            "fnstenv" | "fstenv" => {
+            "fnstenv" | "fstenv" | "fnstenvs" | "fstenvs" => {
                 let (base, offset) = self.address(self.memory(instr)?)?;
-                self.store_environment(base, offset);
+                self.store_environment(base, offset, field);
                 self.extended("mask", 0, &[]);
             }
-            "fldenv" => {
+            "fldenv" | "fldenvs" => {
                 let (base, offset) = self.address(self.memory(instr)?)?;
-                self.load_environment(base, offset);
+                self.load_environment(base, offset, field);
             }
-            "fnsave" | "fsave" => {
+            "fnsave" | "fsave" | "fnsaves" | "fsaves" => {
                 let (base, offset) = self.address(self.memory(instr)?)?;
-                self.store_environment(base, offset);
+                self.store_environment(base, offset, field);
                 for i in 0..8 {
                     let raw = self.extended("raw", 3, &[Value::Imm(i)]);
                     let words = [(raw[0], 4), (raw[1], 4), (raw[2], 2)];
-                    self.store_words(base, offset.wrapping_add(28 + 10 * i as i32), &words);
+                    self.store_words(base, offset.wrapping_add(7 * field + 10 * i as i32), &words);
                 }
                 self.extended("init", 0, &[]);
             }
-            "frstor" => {
+            "frstor" | "frstors" => {
                 let (base, offset) = self.address(self.memory(instr)?)?;
-                self.load_environment(base, offset);
+                self.load_environment(base, offset, field);
                 for i in 0..8 {
-                    let at = offset.wrapping_add(28 + 10 * i as i32);
+                    let at = offset.wrapping_add(7 * field + 10 * i as i32);
                     let words = self.load_words(base, at, &[4, 4, 2]);
                     let args = [&[Value::Imm(i)][..], &words].concat();
                     self.extended("setraw", 0, &args);
@@ -612,12 +623,20 @@ impl Lowerer<'_> {
     }
 
     // The addresses of the last instruction and its operand are given as 0.
-    fn store_environment(&mut self, base: Reg, offset: i32) {
+    fn store_environment(&mut self, base: Reg, offset: i32, field: i32) {
         let upper = Value::Imm(0xFFFF);
         let zero = Value::Imm(0);
         for (i, call) in ["control", "status", "tags"].into_iter().enumerate() {
             let word = self.extended(call, 1, &[])[0];
+            if field == 2 {
+                self.store_words(base, offset.wrapping_add(2 * i as i32), &[(word, 2)]);
+                continue;
+            }
             self.store_words(base, offset + 4 * i as i32, &[(word, 2), (upper, 2)]);
+        }
+        if field == 2 {
+            self.store_words(base, offset.wrapping_add(6), &[(zero, 4), (zero, 4)]);
+            return;
         }
         let words = [
             (zero, 4),
@@ -628,9 +647,9 @@ impl Lowerer<'_> {
         self.store_words(base, offset + 12, &words);
     }
 
-    fn load_environment(&mut self, base: Reg, offset: i32) {
+    fn load_environment(&mut self, base: Reg, offset: i32, field: i32) {
         let mut args: Vec<Value> = (0..3)
-            .map(|i| self.load_words(base, offset.wrapping_add(4 * i), &[2])[0])
+            .map(|i| self.load_words(base, offset.wrapping_add(field * i), &[2])[0])
             .collect();
         args.push(Value::Imm(0));
         self.extended("settags", 0, &args);

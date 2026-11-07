@@ -24,7 +24,7 @@ local band, bor, btest, extract = bit32.band, bit32.bor, bit32.btest, bit32.extr
 
 local TWO_32 = 4294967296
 local SIGN = 0x80000000
-local IE, DE, ZE, PE = 1, 2, 4, 32
+local IE, DE, ZE, OE, PE = 1, 2, 4, 8, 32
 
 local FORMATS: { [number]: Format } = { [16] = x.F16, [32] = x.F32, [64] = x.F64 }
 
@@ -704,6 +704,73 @@ for _, bits in { 32, 64 } do
 end
 Lanes.rcp16 = approximate(x.F16, 16, false, true)
 Lanes.rsqrt16 = approximate(x.F16, 16, true, true)
+
+-- `2^r` for `r` from -1/2 to 1/2, as a polynomial.
+local function power(r: number): number
+	local t = r * 0.6931471805599453
+	local sum = 1
+	for n = 14, 1, -1 do
+		sum = 1 + sum * t / n
+	end
+	return sum
+end
+
+-- The Xeon Phi approximations. Intel promises an error below 2^-28 before rounding, and 2^-23 for
+-- `vexp2`; these are the nearest value or next to it. Denormals are zeros both ways, unflagged.
+local function precise(bits: number, op: "rcp" | "rsqrt" | "exp2"): Lane
+	local f = FORMATS[bits]
+	local largest = f.emax + f.p - 1
+	local both = buffer.create(8)
+	return function(_, word, alo, ahi)
+		local c = controlOf(bits, word)
+		local a = x.decode(f, alo, ahi, true)
+		local lo, hi: number
+		if a.nan then
+			if a.snan then
+				x.raise(c, IE)
+			end
+			lo, hi = x.quieted(f, a)
+			return lo, hi, x.raised(c)
+		elseif op == "rsqrt" and a.neg and a.m ~= 0 then
+			x.raise(c, IE)
+			lo, hi = x.defaultNan(f)
+			return lo, hi, x.raised(c)
+		elseif op ~= "exp2" and a.m == 0 then
+			x.raise(c, ZE)
+			lo, hi = x.infinity(f, a.neg)
+			return lo, hi, x.raised(c)
+		end
+		local size = if a.inf then math.huge else math.ldexp(a.m, a.e)
+		local r
+		if op == "rcp" then
+			r = if size > 2 ^ (largest - 1) then 0 else 1 / size
+			r = if a.neg then -r else r
+		elseif op == "rsqrt" then
+			r = 1 / math.sqrt(size)
+		else
+			local v = if a.neg then -size else size
+			local n = math.round(v)
+			if v >= largest + 1 then
+				r = math.huge
+				x.raise(c, if a.inf then 0 else OE)
+			else
+				r = if v < 1 - largest then 0 else math.ldexp(power(v - n), n)
+			end
+		end
+		if bits == 64 then
+			buffer.writef64(both, 0, r)
+			return buffer.readu32(both, 0), buffer.readu32(both, 4), x.raised(c)
+		end
+		buffer.writef32(both, 0, r)
+		return buffer.readu32(both, 0), 0, x.raised(c)
+	end
+end
+
+for _, bits in { 32, 64 } do
+	Lanes[`rcp28_{bits}`] = precise(bits, "rcp")
+	Lanes[`rsqrt28_{bits}`] = precise(bits, "rsqrt")
+	Lanes[`exp2_{bits}`] = precise(bits, "exp2")
+end
 
 -- A complex number is two halves in a word, the real part low.
 local function complex(conjugate: boolean, onto: boolean): Lane

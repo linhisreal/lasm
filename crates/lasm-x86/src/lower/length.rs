@@ -5,7 +5,7 @@ use lasm_ir::Addr;
 
 use super::data::DIALECT;
 use crate::parser::registers::{HIGH_XMM, vector};
-use crate::parser::{Decor, Expr, Instruction, Item, Mem, Operand, RegRef, Segment};
+use crate::parser::{Decor, Expr, Instruction, Item, Mem, Operand, RegRef};
 
 // `op` is the whole length, `gp`, `sse` and `mmx` prefix and opcode, `vex` and `evex` the disp8 unit.
 const TABLE: &str = include_str!("lengths.txt");
@@ -128,9 +128,7 @@ fn immediate(e: &Expr, size: u8) -> Option<i64> {
 
 fn around(mem: &Mem) -> u32 {
     let narrow = [mem.base, mem.index].iter().flatten().any(|r| r.size == 4);
-    mem.segment
-        .is_some_and(|s| matches!(s, Segment::Fs | Segment::Gs)) as u32
-        + narrow as u32
+    mem.segment.is_some() as u32 + narrow as u32
 }
 
 fn high(mem: &Mem) -> (bool, bool) {

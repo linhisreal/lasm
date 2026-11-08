@@ -136,7 +136,7 @@ fn fs_canary_reads_tls() {
     let m = ok("movq $77, %fs:40\nmovq %fs:40, %rbx\nmovq %fs:40, %rax\nxorq %fs:40, %rax");
     assert_eq!(m.reg64(RBX), 77);
     assert_eq!(m.reg64(RAX), 0);
-    assert!(error("main: movq %es:40, %rax").contains("segment `%es` is not supported"));
+    assert!(error("main: movq %ts:40, %rax").contains("segment `%ts` is not supported"));
 }
 
 #[test]
@@ -255,9 +255,16 @@ fn start_is_16_byte_aligned() {
 }
 
 #[test]
-fn intel_movsd_string_form_is_rejected() {
-    let src = "main:\n.intel_syntax noprefix\nmovsd DWORD PTR [rdi], DWORD PTR [rsi]\nret";
+fn a_string_instruction_takes_only_its_own_operands() {
+    let m = run(
+        ".data\nx: .long 7, 0\n.text\nmain:\n    leaq x(%rip), %rsi\n    leaq 4(%rsi), %rdi\n\
+        .intel_syntax noprefix\nmovsd DWORD PTR [rdi], DWORD PTR [rsi]\nmov eax, [rdi-4]\nret",
+    )
+    .unwrap();
+    assert_eq!(m.reg64(RAX), 7);
+    let src = "main:\n.intel_syntax noprefix\nmovsd DWORD PTR [rsi], DWORD PTR [rdi]\nret";
     assert!(error(src).contains("xmm"), "{}", error(src));
+    assert!(error("main: rep movsq %fs:(%rsi), (%rdi)").contains("is not supported"));
 }
 
 #[test]

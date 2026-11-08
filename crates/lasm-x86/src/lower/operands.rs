@@ -70,7 +70,7 @@ impl Lowerer<'_> {
                 *disp = disp.wrapping_add(tls as i64);
                 None
             }
-            Segment::Gs => None,
+            _ => None,
         }
     }
 

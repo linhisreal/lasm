@@ -45742,6 +45742,484 @@ __dso_handle:
     .xword 0
     .balign 4
 
+__addvsi3:
+    adds w0, w0, w1
+    b.vs .l880_0
+    ret
+.l880_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__subvsi3:
+    subs w0, w0, w1
+    b.vs .l881_0
+    ret
+.l881_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__mulvsi3:
+    smull x0, w0, w1
+    cmp x0, w0, sxtw
+    b.ne .l882_0
+    ret
+.l882_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__negvsi2:
+    negs w0, w0
+    b.vs .l883_0
+    ret
+.l883_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__absvsi2:
+    tbz w0, #31, .l884_0
+    negs w0, w0
+    b.vs .l884_1
+.l884_0:
+    ret
+.l884_1:
+    str x30, [sp, #-16]!
+    bl abort
+
+__addvdi3:
+    adds x0, x0, x1
+    b.vs .l885_0
+    ret
+.l885_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__subvdi3:
+    subs x0, x0, x1
+    b.vs .l886_0
+    ret
+.l886_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__mulvdi3:
+    mov x8, x0
+    mul x0, x0, x1
+    smulh x8, x8, x1
+    cmp x8, x0, asr #63
+    b.ne .l887_0
+    ret
+.l887_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__negvdi2:
+    negs x0, x0
+    b.vs .l888_0
+    ret
+.l888_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__absvdi2:
+    tbz x0, #63, .l889_0
+    negs x0, x0
+    b.vs .l889_1
+.l889_0:
+    ret
+.l889_1:
+    str x30, [sp, #-16]!
+    bl abort
+
+__mulosi4:
+    smull x0, w0, w1
+    cmp x0, w0, sxtw
+    cset w8, ne
+    str w8, [x2]
+    ret
+
+__mulodi4:
+    mul x8, x0, x1
+    smulh x9, x0, x1
+    mov x0, x8
+    cmp x9, x8, asr #63
+    cset w9, ne
+    str w9, [x2]
+    ret
+
+__negdi2:
+    neg x0, x0
+    ret
+
+__clrsbsi2:
+    eor w8, w0, w0, asr #31
+    clz w8, w8
+    sub w0, w8, #1
+    ret
+
+__clrsbdi2:
+    eor x8, x0, x0, asr #63
+    clz x8, x8
+    sub w0, w8, #1
+    ret
+
+__addvti3:
+    adds x0, x0, x2
+    adcs x1, x1, x3
+    cset w8, vs
+    cmp w8, #1
+    b.eq .l895_0
+    ret
+.l895_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__subvti3:
+    subs x0, x0, x2
+    sbcs x1, x1, x3
+    cset w8, vs
+    cmp w8, #1
+    b.eq .l896_0
+    ret
+.l896_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__mulvti3:
+    stp x30, xzr, [sp, #-16]!
+    add x4, sp, #8
+    bl __muloti4
+    ldr x8, [sp, #8]
+    cbnz x8, .l897_0
+    ldr x30, [sp], #16
+    ret
+.l897_0:
+    bl abort
+
+__negvti2:
+    negs x0, x0
+    ngcs x1, x1
+    cset w8, vs
+    cmp w8, #1
+    b.eq .l898_0
+    ret
+.l898_0:
+    str x30, [sp, #-16]!
+    bl abort
+
+__absvti2:
+    tbz x1, #63, .l899_0
+    negs x0, x0
+    ngcs x1, x1
+    cset w8, vs
+    cmp w8, #1
+    b.eq .l899_1
+.l899_0:
+    ret
+.l899_1:
+    str x30, [sp, #-16]!
+    bl abort
+
+__muloti4:
+    stp x30, x25, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    orr x8, x0, x1
+    mov x23, x2
+    stp x22, x21, [sp, #32]
+    mov x22, x1
+    mov x21, x0
+    stp x20, x19, [sp, #48]
+    mov x19, x4
+    mov x20, x3
+    cbz x8, .l900_0
+    eor x8, x21, x22, asr #63
+    asr x9, x22, #63
+    eor x10, x22, x22, asr #63
+    eor x11, x23, x20, asr #63
+    asr x12, x20, #63
+    lsr x13, x22, #63
+    subs x2, x8, x22, asr #63
+    eor x8, x20, x20, asr #63
+    lsr x14, x20, #63
+    sbc x3, x10, x9
+    subs x24, x11, x20, asr #63
+    sbc x25, x8, x12
+    cmp w13, w14
+    mov x8, #9223372036854775807
+    cinv x1, x8, ne
+    csetm x0, eq
+    bl __udivti3
+    cmp x0, x24
+    sbcs xzr, x1, x25
+    cset w8, lo
+.l900_0:
+    umulh x9, x23, x21
+    str w8, [x19]
+    mul x0, x23, x21
+    madd x9, x23, x22, x9
+    ldp x24, x23, [sp, #16]
+    madd x1, x20, x21, x9
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x30, x25, [sp], #64
+    ret
+
+__ashlti3:
+    lsr x8, x0, #1
+    mov w9, w2
+    mvn w10, w2
+    lsl x9, x1, x9
+    tst w2, #0x3f
+    lsr x8, x8, x10
+    lsl x10, x0, x2
+    orr x8, x9, x8
+    lsl x9, x0, x2
+    csel x10, x0, x10, eq
+    csel x8, x1, x8, eq
+    tst w2, #0x40
+    csel x0, x10, xzr, eq
+    csel x1, x8, x9, eq
+    ret
+
+__lshrti3:
+    lsl x8, x1, #1
+    mov w9, w2
+    mvn w10, w2
+    lsr x9, x0, x9
+    tst w2, #0x3f
+    lsl x8, x8, x10
+    lsr x10, x1, x2
+    orr x8, x8, x9
+    lsr x9, x1, x2
+    csel x10, x1, x10, eq
+    csel x8, x0, x8, eq
+    tst w2, #0x40
+    csel x0, x8, x9, eq
+    csel x1, x10, xzr, eq
+    ret
+
+__ashrti3:
+    lsl x8, x1, #1
+    and w9, w2, #0x3f
+    mov w10, w2
+    mvn w11, w2
+    lsr x10, x0, x10
+    asr x12, x1, x2
+    lsl x8, x8, x11
+    asr x11, x1, x9
+    cmp w9, #0
+    orr x8, x8, x10
+    asr x9, x11, #63
+    csel x10, x1, x12, eq
+    csel x8, x0, x8, eq
+    tst w2, #0x40
+    csel x0, x8, x11, eq
+    csel x1, x10, x9, eq
+    ret
+
+__negti2:
+    negs x0, x0
+    ngc x1, x1
+    ret
+
+__cmpti2:
+    cmp x2, x0
+    mov w8, #1
+    sbcs xzr, x3, x1
+    cset w9, lt
+    cmp w9, #0
+    cinc w8, w8, ne
+    cmp x0, x2
+    sbcs xzr, x1, x3
+    csel w0, wzr, w8, lt
+    ret
+
+__ucmpti2:
+    cmp x2, x0
+    mov w8, #1
+    sbcs xzr, x3, x1
+    cset w9, lo
+    cmp w9, #0
+    cinc w8, w8, ne
+    cmp x0, x2
+    sbcs xzr, x1, x3
+    csel w0, wzr, w8, lo
+    ret
+
+__clzti2:
+    clz x8, x0
+    clz x9, x1
+    cmp x1, #0
+    add w8, w8, #64
+    csel w0, w8, w9, eq
+    ret
+
+__ctzti2:
+    rbit x8, x1
+    rbit x9, x0
+    cmp x0, #0
+    clz x8, x8
+    clz x9, x9
+    add w8, w8, #64
+    csel w0, w8, w9, eq
+    ret
+
+__ffsti2:
+    orr x8, x0, x1
+    cbz x8, .l909_0
+    rbit x8, x1
+    rbit x9, x0
+    cmp x0, #0
+    clz x8, x8
+    clz x9, x9
+    add w8, w8, #64
+    csel w8, w8, w9, eq
+    add w0, w8, #1
+    ret
+.l909_0:
+    mov w0, wzr
+    ret
+
+__popcountti2:
+    fmov d0, x0
+    fmov d1, x1
+    cnt v0.8b, v0.8b
+    cnt v1.8b, v1.8b
+    uaddlv h0, v0.8b
+    uaddlv h1, v1.8b
+    fmov w8, s0
+    fmov w9, s1
+    add w0, w9, w8
+    ret
+
+__parityti2:
+    eor x8, x1, x0
+    fmov d0, x8
+    cnt v0.8b, v0.8b
+    uaddlv h0, v0.8b
+    fmov w8, s0
+    and w0, w8, #0x1
+    ret
+
+__clrsbti2:
+    eor x8, x0, x1, asr #63
+    eor x9, x1, x1, asr #63
+    clz x8, x8
+    clz x10, x9
+    cmp x9, #0
+    add w8, w8, #64
+    csel w8, w8, w10, eq
+    sub w0, w8, #1
+    ret
+
+__arm_sc_memcpy:
+    mov x8, x0
+    cmp x2, #8
+    b.lo .l913_0
+.l913_1:
+    ldr x9, [x1], #8
+    sub x2, x2, #8
+    cmp x2, #7
+    str x9, [x8], #8
+    b.hi .l913_1
+.l913_0:
+    cbz x2, .l913_2
+.l913_3:
+    ldrb w9, [x1], #1
+    subs x2, x2, #1
+    strb w9, [x8], #1
+    b.ne .l913_3
+.l913_2:
+    ret
+
+__arm_sc_memmove:
+    cmp x0, x1
+    b.ls .l914_0
+    cmp x2, #8
+    b.lo .l914_1
+.l914_2:
+    add x8, x1, x2
+    add x9, x0, x2
+    sub x2, x2, #8
+    ldur x8, [x8, #-8]
+    cmp x2, #7
+    stur x8, [x9, #-8]
+    b.hi .l914_2
+    add x8, x1, x2
+    add x9, x0, x2
+    cbnz x2, .l914_3
+    b .l914_4
+.l914_0:
+    mov x8, x0
+    cmp x2, #8
+    b.lo .l914_5
+.l914_6:
+    ldr x9, [x1], #8
+    sub x2, x2, #8
+    cmp x2, #7
+    str x9, [x8], #8
+    b.hi .l914_6
+.l914_5:
+    cbz x2, .l914_4
+.l914_7:
+    ldrb w9, [x1], #1
+    subs x2, x2, #1
+    strb w9, [x8], #1
+    b.ne .l914_7
+    b .l914_4
+.l914_1:
+    add x9, x0, x2
+    add x8, x1, x2
+    cbz x2, .l914_4
+.l914_3:
+    sub x8, x8, #1
+    sub x9, x9, #1
+.l914_8:
+    ldrb w10, [x8], #-1
+    subs x2, x2, #1
+    strb w10, [x9], #-1
+    b.ne .l914_8
+.l914_4:
+    ret
+
+__arm_sc_memset:
+    cmp x2, #8
+    b.lo .l915_0
+    and w8, w1, #0xff
+    mov x9, #72340172838076673
+    mul x9, x8, x9
+    mov x8, x0
+.l915_1:
+    sub x2, x2, #8
+    str x9, [x8], #8
+    cmp x2, #7
+    b.hi .l915_1
+    cbz x2, .l915_2
+.l915_3:
+    subs x2, x2, #1
+    strb w1, [x8], #1
+    b.ne .l915_3
+.l915_2:
+    ret
+.l915_0:
+    mov x8, x0
+    cbnz x2, .l915_3
+    b .l915_2
+
+__arm_sc_memchr:
+    cbz x2, .l916_0
+    and w8, w1, #0xff
+.l916_1:
+    ldrb w9, [x0]
+    cmp w9, w8
+    b.eq .l916_2
+    subs x2, x2, #1
+    add x0, x0, #1
+    b.ne .l916_1
+.l916_0:
+    mov x0, xzr
+.l916_2:
+    ret
+
 __aarch64_swp1_relax:
     swpb w0, w0, [x1]
     ret

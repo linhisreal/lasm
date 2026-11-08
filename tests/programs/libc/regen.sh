@@ -32,6 +32,7 @@ for src in ${*:-*.c}; do
         helpers-aarch64) define="-DREFERENCE=64" ;;
         helpers-riscv) define="-DREFERENCE=32" ;;
         helpers-arm) define="-DREFERENCE=33" ;;
+        overflow-riscv | overflow-arm) define="-DNARROW" ;;
         esac
         run="env TZ=UTC0 TZDIR=$native/zones LANG=C.UTF-8 $user ./run"
         if [ "$name" = locales ]; then

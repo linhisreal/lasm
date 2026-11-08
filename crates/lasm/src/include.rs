@@ -145,7 +145,16 @@ fn part<'a>(bytes: &'a [u8], rest: &str) -> Option<&'a [u8]> {
 }
 
 fn read(path: &Path) -> Result<String> {
-    fs::read_to_string(path).with_context(|| format!("error: reading {}", path.display()))
+    let bytes = fs::read(path).with_context(|| format!("error: reading {}", path.display()))?;
+    // A string can hold any byte, so one that isn't UTF-8 is written as an escape.
+    let mut text = String::with_capacity(bytes.len());
+    for chunk in bytes.utf8_chunks() {
+        text.push_str(chunk.valid());
+        for byte in chunk.invalid() {
+            let _ = write!(text, "\\{byte:03o}");
+        }
+    }
+    Ok(text)
 }
 
 pub(crate) fn load(input: &Path) -> Result<Source> {

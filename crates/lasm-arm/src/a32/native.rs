@@ -821,7 +821,11 @@ pub(crate) fn sizes(items: &[Item], user: usize) -> Vec<u32> {
                                 if literal_label(n) == Some(wanted.as_str()))
                         });
                         match pool {
-                            Some(k) if g.n < 8 && pooled(value, true, thumb1) => {
+                            Some(k)
+                                if g.n < 8
+                                    && !i.mnemonic.ends_with(".w")
+                                    && pooled(value, true, thumb1) =>
+                            {
                                 Size::Ahead(at + k, 0)
                             }
                             None if thumb1 => Size::Fixed(2),

@@ -13,7 +13,7 @@ use lasm_ir::{
 use super::data::DIALECT;
 use super::labels::taken;
 use super::layout::Layout;
-use super::{FIRST_TEMP, Instr, Lowerer, RAX, RSP, SAVED_FLAGS, resolve, slots};
+use super::{FIRST_TEMP, Instr, Lowerer, RAX, RDX, RSP, SAVED_FLAGS, resolve, slots};
 use crate::avx512::{Evex, needs};
 use crate::flags;
 use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
@@ -241,6 +241,8 @@ pub(crate) fn emit(
         rodata: layout.rodata_base..(DATA_BASE + layout.image_len as Addr),
         data: image,
         bss_size: layout.bss_size,
+        // The last two are for `int 0x80`.
+        protects: lasm_ir::protects(&builder.blocks, Reg(RAX), Reg(RDX), &[9, 10, 125, 192]),
         blocks: builder.blocks,
         slots: slots(wide),
         sources,

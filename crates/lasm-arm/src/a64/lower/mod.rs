@@ -457,6 +457,10 @@ pub fn lower(
         data,
         bss_size,
         rodata,
+        protects: match isa {
+            Isa::A64 => lasm_ir::protects(&builder.blocks, xlo(8), xlo(2), &[222, 226]),
+            Isa::A32 => lasm_ir::protects(&builder.blocks, xlo(7), xlo(2), &[192, 125]),
+        },
         blocks: builder.blocks,
         slots: slots(isa, scalable, long),
         sources,

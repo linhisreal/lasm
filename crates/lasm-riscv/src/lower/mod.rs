@@ -240,6 +240,7 @@ pub fn lower(
         data,
         bss_size,
         rodata,
+        protects: lasm_ir::protects(&builder.blocks, Reg(17), Reg(12), &[222, 226]),
         blocks: builder.blocks,
         slots: slots(),
         sources,

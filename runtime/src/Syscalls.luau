@@ -3,6 +3,7 @@ local Files = require("./Files")
 local Guards = require("./Guards")
 local Int32 = require("./Int32")
 local Pages = require("./Pages")
+local Rights = require("./Rights")
 local Tags = require("./Tags")
 
 --- A syscall implementation. `args` holds the six argument registers as 32-bit values; only
@@ -22,6 +23,8 @@ export type SyscallOptions = {
 	store: (addr: number, size: number) -> number,
 	-- Called when the program sets whether it may write to a part of its memory.
 	protect: ((addr: number, size: number, write: boolean) -> ())?,
+	-- What each page allows.
+	rights: Rights.Rights?,
 	-- Memory tags, in a program that uses them.
 	tags: Tags.Tags?,
 	guards: Guards.Guards?,
@@ -296,8 +299,11 @@ local function linux(
 	regs: { [number]: number },
 	options: SyscallOptions
 ): { [number]: Handler }
-	local tags = options.tags
+	local tags, rights = options.tags, options.rights
 	local function readable(addr: number, size: number): boolean
+		if rights and rights.stops(addr, size, false) then
+			return false
+		end
 		local high = if abi.from then regs[abi.from] else 0
 		if tags then
 			return tags.reaches(addr, high, size)
@@ -324,7 +330,21 @@ local function linux(
 			return true, 0
 		end
 	end
-	handlers[abi.protect] = function(args)
+	local function right(prot: number): Rights.Right?
+		return if bit32.btest(prot, WRITE) then nil elseif prot % 8 == 0 then "none" else "read"
+	end
+	handlers[abi.protect] = function(args, mem)
+		local addr, size = args[1], math.ceil(args[2] / 4096) * 4096
+		if addr % 4096 ~= 0 then
+			return true, -EINVAL % 4294967296
+		elseif rights and size > 0 then
+			for page = addr, math.min(addr + size, buffer.len(mem)) - 1, 4096 do
+				if rights.get(page) == "gone" then
+					return true, -ENOMEM % 4294967296
+				end
+			end
+			rights.set(addr, size, right(args[3]))
+		end
 		if options.protect then
 			options.protect(args[1], args[2], bit32.btest(args[3], WRITE))
 		end
@@ -339,7 +359,7 @@ local function linux(
 		local made = pages
 			or Pages.new(mem, options.free or 0, options.stack or function()
 				return buffer.len(mem)
-			end)
+			end, rights)
 		pages = made
 		return made
 	end
@@ -359,7 +379,7 @@ local function linux(
 		elseif huge(2) then
 			return true, -ENOMEM % 4294967296
 		end
-		local addr = memory(mem).map(if huge(1) then 0 else args[1], size, flags)
+		local addr = memory(mem).map(if huge(1) then 0 else args[1], size, flags, right(args[3]))
 		if guards and addr < buffer.len(mem) then
 			guards.release(addr, size)
 		end
@@ -387,6 +407,9 @@ local function linux(
 	local files = options.files
 	local function path(mem: buffer, at: number): string?
 		local last = at
+		if rights and rights.stops(at, 1, false) then
+			return nil
+		end
 		while last < buffer.len(mem) do
 			if buffer.readu8(mem, last) == 0 then
 				return buffer.readstring(mem, at, last - at)

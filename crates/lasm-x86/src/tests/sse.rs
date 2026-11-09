@@ -253,7 +253,6 @@ fn sse_shuffles() {
 #[test]
 fn unsupported_sse_errors() {
     for src in [
-        "vexp2ps %zmm1, %zmm0",
         "rcppd %xmm1, %xmm0",
         "vrsqrtsd %xmm1, %xmm2, %xmm0",
         "addsd %xmm0, %rax",

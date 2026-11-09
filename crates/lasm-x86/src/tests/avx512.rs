@@ -177,6 +177,6 @@ fn cpuid_lists_what_runs() {
         assert_eq!(ecx >> bit & 1, 1);
     }
     assert_eq!((edx >> 8 & 1, edx >> 23 & 1), (1, 1));
-    assert_eq!(leaf(1), [0x30, 0, 0, 0]);
+    assert_eq!(leaf(1), [0x8000_0030, 0, 0, 0]);
     assert_eq!(leaf(2), [0; 4]);
 }

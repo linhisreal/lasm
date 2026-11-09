@@ -108,6 +108,19 @@ impl Lowerer<'_> {
         if let Some((four, scalar)) = names::four(name) {
             return self.four(instr, four, scalar);
         }
+        let shared = match name {
+            "movrsb" => Some("vmovdqu8"),
+            "movrsw" => Some("vmovdqu16"),
+            "movrsd" => Some("vmovdqu32"),
+            "movrsq" => Some("vmovdqu64"),
+            _ => None,
+        };
+        if let Some(mnemonic) = shared {
+            if !matches!(ops, [Operand::Reg(_), Operand::Mem(_)]) {
+                return Err(self.error(format!("`v{name}` loads a register from memory")));
+            }
+            return self.avx512(&Instr { mnemonic, ..*instr });
+        }
         if names::prefetches(name) {
             return self.prefetch_vector(instr, name);
         }

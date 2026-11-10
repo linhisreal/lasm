@@ -242,3 +242,10 @@ lrint:
 __tls_get_addr:
     movq %rdi, %rax
     ret
+
+__morestack:
+    # The stack has no limit to run into, so no function gets here.
+    ud2
+
+__morestack_allocate_stack_space:
+    ud2

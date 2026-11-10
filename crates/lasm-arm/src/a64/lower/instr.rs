@@ -359,11 +359,20 @@ impl Lowerer<'_> {
     fn move_wide(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2, 3])?;
         let d = self.reg(ops, 0)?;
-        let imm = self.int(ops, 1, 0, 0xFFFF)?;
+        let part = match ops.get(1) {
+            Some(Operand::Reloc(Reloc::Part(n), name, offset)) if *n < 2 || d.wide => {
+                Some((*n, self.symbol(1, name, *offset)?))
+            }
+            _ => None,
+        };
+        let imm = match part {
+            Some((n, addr)) => i64::from(addr) >> (16 * n) & 0xFFFF,
+            None => self.int(ops, 1, 0, 0xFFFF)?,
+        };
         let shift = match ops.get(2) {
-            None => 0,
+            None => part.map_or(0, |(n, _)| 16 * u32::from(n)),
             Some(Operand::Modifier(Modifier::Shift(Shift::Lsl, s)))
-                if s % 16 == 0 && (*s < 32 || d.wide) =>
+                if part.is_none() && s % 16 == 0 && (*s < 32 || d.wide) =>
             {
                 *s as u32
             }

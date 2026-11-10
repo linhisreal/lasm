@@ -809,3 +809,14 @@ fn rcp_and_rsqrt_match_the_cpu() {
     assert_eq!(xmm(&m, 0), [0x3EAAA000, 0xBDCCCCCD, 1, 0x7F800000]);
     assert_eq!(xmm(&m, 2), [0x3F13C800, 0xBDCCCCCD, 1, 0x7F800000]);
 }
+
+#[test]
+fn vmovddup_reads_8_bytes_for_an_xmm_register() {
+    let m = ok(
+        ".intel_syntax noprefix\nsub rsp, 32\nmov qword ptr [rsp], 5\nmov qword ptr [rsp + 16], 7\nvmovddup xmm0, qword ptr [rsp]\nvmovddup ymm1, ymmword ptr [rsp]\nadd rsp, 32",
+    );
+    assert_eq!(xmm(&m, 0), [5, 0, 5, 0]);
+    assert_eq!(ymm(&m, 1), [5, 0, 5, 0, 7, 0, 7, 0]);
+    let wrong = "main:\n.intel_syntax noprefix\nvmovddup xmm0, xmmword ptr [rsp]\nret";
+    assert!(error(wrong).contains("must be 8 bytes"));
+}

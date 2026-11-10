@@ -297,7 +297,7 @@ fn general(i: &Instruction) -> Option<u32> {
         ("nop", []) => 1,
         ("nop", _) => prefix(size) + 2 + operand(i, 1),
         ("ud2", []) => 2,
-        ("ud2", [Operand::Reg(r), _]) => prefix(r.size) + 2 + operand(i, 1),
+        ("ud0" | "ud1", [Operand::Reg(r), _]) => prefix(r.size) + 2 + operand(i, 1),
         // The form with an immediate is AMD's, whose prefix is always three bytes.
         ("bextr", [_, _, Operand::Imm(_)]) => 4 + operand(i, 1) + 4,
         (m, [Operand::Target(_)]) if m.starts_with('j') => 6,

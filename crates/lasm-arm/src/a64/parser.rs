@@ -83,6 +83,8 @@ pub enum Reloc {
     GotLo12,
     Lower16,
     Upper16,
+    // 16 bits of an address, from the lowest part up.
+    Part(u8),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -449,7 +451,7 @@ impl Parser<'_> {
                 mnemonic = "mov".into();
             }
             // A descriptor's function turns the variable's address into its offset, the same here.
-            let resolves = self.descriptor && mnemonic == "ldr"
+            let resolves = self.descriptor && matches!(mnemonic.as_str(), "ldr" | "bl")
                 || mnemonic == "blr"
                     && matches!(items.last(), Some(Item { kind: ItemKind::Directive { name, .. }, .. })
                         if name == ".tlsdesccall");
@@ -614,6 +616,16 @@ impl Parser<'_> {
         };
         self.at.pos += 2;
         self.at.expect(Tok::RParen, "`)`")?;
+        if kind == "TLSDESC" {
+            // The descriptor's call then has nothing left to work out.
+            self.at.pos += self
+                .at
+                .rest()
+                .iter()
+                .position(|t| t.tok == Tok::End)
+                .unwrap_or(0);
+            return Ok(());
+        }
         let slot = Some(format!("{name}{GOT_SLOT}"));
         let table = Some(GOT.to_string());
         (expr.sym, expr.minus) = match kind.as_str() {

@@ -629,3 +629,15 @@ fn ldrd_loads_from_a_label() {
         }
     }
 }
+
+#[test]
+fn thumb_set_names_a_function_again() {
+    let src = ".thumb\nmain:\n    push {lr}\n    bl g\n    pop {pc}\n    .thumb_func\nf:  movs r0, #9\n    bx lr\n    .thumb_set g, f";
+    assert_eq!(run(src).unwrap().exit, 9);
+}
+
+#[test]
+fn gnu2_thread_locals() {
+    let body = "    mrc p15, 0, r4, c13, c0, 3\n    ldr r0, .L1\n.LPIC2:\n    bl v(tlscall)\n    ldr r0, [r4, r0]\n    bx lr\n.L1:\n    .word v(tlsdesc) + (. - .LPIC2 + 1)\n    .section .tdata\nv:  .word 6\n    .text\nf:";
+    assert_eq!(returns(body), 6);
+}

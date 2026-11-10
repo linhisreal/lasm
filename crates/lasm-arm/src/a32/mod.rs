@@ -24,14 +24,18 @@ use decode::{Decoded, decode};
 
 /// Compiles A32 assembly to lasm IR.
 pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
-    compile_report(src).map_err(|mut problems| problems.swap_remove(0))
+    compile_report(src, false).map_err(|mut problems| problems.swap_remove(0))
 }
 
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
-pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
+/// With `in_memory` the code is in memory even if nothing seems to load from it.
+pub fn compile_report(
+    src: &str,
+    in_memory: bool,
+) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let (items, sized) = parser::parse_sized(src, Isa::A32).map_err(|d| vec![d])?;
     let items = resolve_local_labels(got(dots(items)), instruction_symbols).map_err(|d| vec![d])?;
-    let native = sized || native::plan(&items).needed;
+    let native = in_memory || sized || native::plan(&items).needed;
     let items = if native {
         native::arrange(items, Isa::A32)
     } else {

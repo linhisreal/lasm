@@ -649,7 +649,10 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 		end
 		return `{hex(addr)} is in .rodata; write to a copy in .data`
 	elseif kind == "outOfBounds" and addr >= 0x80000000 and inCode(program, addr) then
-		return `{hex(addr)} is an instruction, which lasm keeps out of memory`
+		local fix = if program.arch == "aarch64" or program.arch == "arm"
+			then "; build with --code-in-memory"
+			else ""
+		return `{hex(addr)} is an instruction, which lasm keeps out of memory{fix}`
 	elseif
 		kind == "outOfBounds"
 		and access

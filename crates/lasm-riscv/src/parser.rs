@@ -396,7 +396,7 @@ impl Parser<'_> {
             }
             Tok::Int(value) => Operand::Imm(*value),
             Tok::Minus => match self.at.take().tok {
-                Tok::Int(value) => Operand::Imm(-value),
+                Tok::Int(value) => Operand::Imm(value.wrapping_neg()),
                 Tok::Float(value) => return Ok(Operand::Float(-value)),
                 _ => {
                     return Err(token.error("expected a number after `-`"));
@@ -668,6 +668,13 @@ mod tests {
         };
         assert_eq!(first[1], Operand::Imm(65));
         assert_eq!(second[1], Operand::Imm(255));
+    }
+
+    #[test]
+    fn parses_the_lowest_number() {
+        let items = parse(".quad -9223372036854775808").unwrap();
+        assert!(matches!(&items[0].kind, ItemKind::Directive { args, .. }
+            if matches!(&args[..], [Arg::Expr(e)] if e.offset == i64::MIN)));
     }
 
     #[test]

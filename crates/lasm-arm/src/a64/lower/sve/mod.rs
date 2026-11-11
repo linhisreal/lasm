@@ -35,7 +35,9 @@ pub(crate) const FFR: u16 = PREDICATES + 16;
 pub(crate) const SVCR: u16 = FFR + 1;
 /// `tpidr2_el0`, where a function keeps what it saves of `za`.
 pub(crate) const TPIDR2: u16 = SVCR + 1;
-pub(crate) const SLOTS: u16 = TPIDR2 + 2;
+/// `tpidr_el0`, in programs that write it; for others it is 0.
+pub(crate) const TPIDR: u16 = TPIDR2 + 2;
+pub(crate) const SLOTS: u16 = TPIDR + 2;
 
 /// The bytes of the shortest vectors, and of the longest a program can be built for.
 pub(crate) const SHORT: u8 = 16;

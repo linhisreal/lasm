@@ -49,7 +49,47 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
     while parser.pos < tokens.len() {
         parser.statement(&mut items)?;
     }
+    add_got(&mut items);
     Ok(items)
+}
+
+/// Adds the word with the address of each symbol that `%got_pcrel_hi` names.
+fn add_got(items: &mut Vec<Item>) {
+    let mut slots: Vec<(String, u32)> = Vec::new();
+    for item in items.iter() {
+        if let ItemKind::Instr(i) = &item.kind
+            && let Some(Operand::PcrelHi(slot, _)) = i.operands.last()
+            && slot.ends_with(GOT_SLOT)
+            && slots.iter().all(|(known, _)| known != slot)
+        {
+            slots.push((slot.clone(), item.line));
+        }
+    }
+    let mut add = |line, kind| {
+        items.push(Item {
+            line,
+            col: 0,
+            kind,
+            operand_cols: Vec::new(),
+        })
+    };
+    let directive = |name: &str, sym: Option<&str>, offset| ItemKind::Directive {
+        name: name.into(),
+        args: vec![Arg::Expr(Expr {
+            sym: sym.map(str::to_string),
+            offset,
+            ..Expr::default()
+        })],
+    };
+    for (k, (slot, line)) in slots.iter().enumerate() {
+        if k == 0 {
+            add(*line, directive(".section", Some(".data"), 0));
+            add(*line, directive(".p2align", None, 2));
+        }
+        add(*line, ItemKind::Label(slot.clone()));
+        let symbol = slot.trim_end_matches(GOT_SLOT);
+        add(*line, directive(".word", Some(symbol), 0));
+    }
 }
 
 fn arg(operand: Operand, line: u32, col: u32) -> Result<Arg, Diagnostic> {
@@ -158,12 +198,28 @@ fn names(mnemonic: &str) -> Names {
     match word {
         _ if mnemonic.starts_with('.') => Names::Always,
         "jump" => Names::First,
-        "call" | "tail" | "j" | "jal" | "la" | "lla" | "beq" | "bne" | "blt" | "bge" | "bltu"
-        | "bgeu" | "bgt" | "ble" | "bgtu" | "bleu" | "beqz" | "bnez" | "bltz" | "bgez" | "blez"
-        | "bgtz" => Names::Last,
+        "call" | "tail" | "j" | "jal" | "la" | "lla" | "lga" | "la.tls.ie" | "la.tls.gd"
+        | "beq" | "bne" | "blt" | "bge" | "bltu" | "bgeu" | "bgt" | "ble" | "bgtu" | "bleu"
+        | "beqz" | "bnez" | "bltz" | "bgez" | "blez" | "bgtz" => Names::Last,
         _ => Names::Never,
     }
 }
+
+const RELOCATIONS: [&str; 10] = [
+    "hi",
+    "lo",
+    "pcrel_hi",
+    "pcrel_lo",
+    "got_pcrel_hi",
+    "tprel_hi",
+    "tprel_lo",
+    "tprel_add",
+    "tls_gd_pcrel_hi",
+    "tls_ie_pcrel_hi",
+];
+
+/// What a symbol's name ends with for the word that holds its address.
+pub(crate) const GOT_SLOT: &str = "#got";
 
 struct Parser<'a> {
     tokens: &'a [Token],
@@ -246,7 +302,12 @@ impl Parser<'_> {
         }
         self.vector = name.starts_with(['v', 'V']);
         self.names = names(&name.to_ascii_lowercase());
-        let (operands, operand_cols) = self.operands()?;
+        let relaxes = matches!(self.names, Names::Never) && name.eq_ignore_ascii_case("add");
+        let (mut operands, operand_cols) = self.operands()?;
+        if relaxes && operands.len() == 4 && matches!(operands[3], Operand::Hi(..)) {
+            // `%tprel_add` only tells the linker about the instruction.
+            operands.pop();
+        }
         let kind = if name.starts_with('.') {
             let args = operands
                 .into_iter()
@@ -434,9 +495,7 @@ impl Parser<'_> {
 
     fn relocation(&mut self) -> Result<Operand, Diagnostic> {
         let kind = match &self.peek().tok {
-            Tok::Ident(kind) if ["hi", "lo", "pcrel_hi", "pcrel_lo"].contains(&kind.as_str()) => {
-                kind.clone()
-            }
+            Tok::Ident(kind) if RELOCATIONS.contains(&kind.as_str()) => kind.clone(),
             _ => {
                 return Err(self.error("expected `hi`, `lo`, `pcrel_hi` or `pcrel_lo` after `%`"));
             }
@@ -450,9 +509,14 @@ impl Parser<'_> {
         let offset = self.symbol_offset()?;
         self.expect(Tok::RParen, "`)`")?;
         Ok(match kind.as_str() {
-            "hi" => Operand::Hi(symbol, offset),
-            "lo" => Operand::Lo(symbol, offset),
-            "pcrel_hi" => Operand::PcrelHi(symbol, offset),
+            // There is one thread, whose pointer is 0, so its variables are like any others and
+            // `__tls_get_addr` returns its argument.
+            "hi" | "tprel_hi" | "tprel_add" => Operand::Hi(symbol, offset),
+            "lo" | "tprel_lo" => Operand::Lo(symbol, offset),
+            "pcrel_hi" | "tls_gd_pcrel_hi" => Operand::PcrelHi(symbol, offset),
+            "got_pcrel_hi" | "tls_ie_pcrel_hi" => {
+                Operand::PcrelHi(format!("{symbol}{GOT_SLOT}"), offset)
+            }
             _ => Operand::PcrelLo(symbol),
         })
     }

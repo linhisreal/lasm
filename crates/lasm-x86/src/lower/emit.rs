@@ -16,7 +16,7 @@ use super::layout::Layout;
 use super::{FIRST_TEMP, Instr, Lowerer, RAX, RDX, RSP, SAVED_FLAGS, resolve, slots};
 use crate::avx512::{Evex, needs};
 use crate::flags;
-use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
+use crate::parser::{Expr, Instruction, Item, ItemKind, Operand, Segment, THREAD};
 
 pub(crate) fn emit(
     items: &[Item],
@@ -216,25 +216,41 @@ pub(crate) fn emit(
     image.resize(image.len().next_multiple_of(16), 0);
     image.extend(rodata);
     debug_assert_eq!(image.len(), layout.image_len);
+    let mut first = Vec::new();
     // Linux starts `_start` 8 bytes below where `main` expects rsp, at a zero argc.
-    let entry = match (symbols.get("_start"), symbols.get("main")) {
-        (Some(&start), _) => {
-            let stub = pc + 2;
-            builder.blocks.push(Block {
-                addr: stub,
-                ops: vec![Op::Bin {
-                    op: BinOp::Sub,
-                    dst: Reg(RSP),
-                    a: Value::Reg(Reg(RSP)),
-                    b: Value::Imm(8),
-                }],
-                term: Terminator::Jump(start),
-            });
-            stub
-        }
-        (None, Some(&main)) => main,
-        (None, None) => TEXT_BASE,
-    };
+    if symbols.contains_key("_start") {
+        first.push(Op::Bin {
+            op: BinOp::Sub,
+            dst: Reg(RSP),
+            a: Value::Reg(Reg(RSP)),
+            b: Value::Imm(8),
+        });
+    }
+    // Code finds its thread-local variables through the pointer at the start of `%fs` to itself.
+    if items.iter().any(reads_thread_pointer) {
+        first.push(Op::Mov {
+            dst: Reg(FIRST_TEMP),
+            src: Value::Imm(layout.tls_base),
+        });
+        first.push(Op::Store {
+            src: Value::Reg(Reg(FIRST_TEMP)),
+            base: Reg(FIRST_TEMP),
+            offset: 0,
+            size: 4,
+        });
+    }
+    let mut entry = (symbols.get("_start").or(symbols.get("main"))).map_or(TEXT_BASE, |&at| at);
+    if !first.is_empty() {
+        let stub = pc + 2;
+        builder.blocks.push(Block {
+            addr: stub,
+            ops: first,
+            term: Terminator::Jump(entry),
+        });
+        entry = stub;
+    }
+    let mut data_labels = lasm_asm::data::data_labels(symbols);
+    data_labels.retain(|(_, name)| name != THREAD);
     Ok(Program {
         arch: Arch::X86_64,
         entry,
@@ -248,12 +264,27 @@ pub(crate) fn emit(
         sources,
         labels,
         taken: taken(items, symbols),
-        data_labels: lasm_asm::data::data_labels(symbols),
+        data_labels,
         exit: Reg(0),
         copies: Vec::new(),
         rewrites: None,
         flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
         vector: wide.then_some(64),
+    })
+}
+
+fn reads_thread_pointer(item: &Item) -> bool {
+    let ItemKind::Instr(i) = &item.kind else {
+        return false;
+    };
+    i.operands.iter().any(|o| match o {
+        Operand::Mem(m) => {
+            m.segment == Some(Segment::Fs)
+                && m.base.is_none()
+                && m.disp.sym.is_none()
+                && m.disp.offset == 0
+        }
+        _ => false,
     })
 }
 

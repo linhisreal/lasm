@@ -33,5 +33,4 @@ pub(crate) const DIALECT: Dialect = Dialect {
         ".equ",
         ".equiv",
     ],
-    bss_values: false,
 };

@@ -69,6 +69,8 @@ pub(crate) struct Lowerer<'a> {
     /// The program reads A32's GE flags, and its Q flag.
     pub(crate) sees_ge: bool,
     pub(crate) sees_q: bool,
+    /// The program sets `tpidr_el0`, which is 0 otherwise.
+    pub(crate) thread: bool,
     pub(crate) signs: Signs,
     /// A second block this instruction needs, at an address inside it.
     pub(crate) extra: Option<Block>,
@@ -122,6 +124,7 @@ impl<'a> Lowerer<'a> {
             tracks: false,
             sees_ge: false,
             sees_q: false,
+            thread: false,
             signs: Signs::Nothing,
             extra: None,
         }

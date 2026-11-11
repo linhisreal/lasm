@@ -153,3 +153,6 @@ __clear_cache:
 __stack_chk_guard:
     .xword 0x5c1e2f8e4b712d93
 
+
+__tls_get_addr:
+    ret

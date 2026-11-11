@@ -313,6 +313,13 @@ impl Lowerer<'_> {
                 let addr = self.symbol(i, name, *offset)?;
                 Ok(self.imm((addr & 0xFFF) as i64, wide))
             }
+            (
+                Some(Operand::Reloc(Reloc::Hi12, name, offset)),
+                None | Some(Modifier::Shift(Shift::Lsl, 12)),
+            ) => {
+                let addr = self.symbol(i, name, *offset)?;
+                Ok(self.imm((addr & 0xFF_F000) as i64, wide))
+            }
             (Some(_), _) => Err(self.error_at(i, "expected a register or an immediate")),
             (None, _) => Err(self.error(format!("`{}` is missing an operand", self.mnemonic()))),
         }

@@ -1,6 +1,6 @@
 use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
-use super::decode::{Decoded, decode, is_barrier, plain};
+use super::decode::{Decoded, decode, is_barrier, plain, thread_pointer};
 use super::native::pc_value;
 use super::{covered_by, skips, writes_pc};
 use crate::a64::lower::flags::{CARRY, Kind};
@@ -330,6 +330,11 @@ impl Lowerer<'_> {
             }
             "nop" => Ok(None),
             "mcr" if is_barrier(ops) => Ok(None),
+            "mrc" if thread_pointer(ops).is_some() => {
+                let rd = self.reg(ops, 2)?;
+                self.write(rd, &[ZERO]);
+                Ok(None)
+            }
             "udf" | "bkpt" => {
                 let code = match ops.first() {
                     Some(Operand::Imm(n)) => format!(" #{n:#x}"),

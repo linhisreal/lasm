@@ -957,7 +957,7 @@ impl<'a> Search<'a> {
                     left.extend(places.map(|p| Todo::Walk(at, p, plus(chain.clone(), by))));
                 }
                 // The low half of an address comes with the high half.
-                (Operand::Reloc(..), _) if sums => {}
+                (Operand::Reloc(reloc, ..), _) if sums && *reloc != Reloc::Hi12 => {}
                 (_, Some((name, by))) => {
                     let chain = plus(chain.clone(), Some(by));
                     left.push(Todo::Reach(Root::Label(name), chain));

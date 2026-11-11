@@ -459,6 +459,7 @@ fn programs() {
                     | "sme_call"
                     | "sme_written"
                     | "sve_tags"
+                    | "made_thread"
                     | "sve_written"
                     | "sve2p1"
                     | "sve2p1_written"
@@ -1150,4 +1151,31 @@ fn every_library_function_links() {
         .map(|name| format!("    b {name}\n"))
         .collect::<String>();
     super::compile(&format!("main:\n{src}")).unwrap();
+}
+
+#[test]
+fn the_clock_reads_in_microseconds() {
+    assert_eq!(returns("    mrs x0, cntfrq_el0"), 1_000_000);
+    let program = super::compile("main:\n    mrs x1, cntvct_el0\n    ret\n").unwrap();
+    let mut ops = program.blocks.iter().flat_map(|b| &b.ops);
+    assert!(ops.any(|op| matches!(op, lasm_ir::Op::Clock { .. })));
+}
+
+#[test]
+fn thread_locals_are_at_their_address_from_a_thread_pointer_of_0() {
+    let data = "    ret\n    .section .tdata,\"awT\",@progbits\nv:  .word 30\n    .section .tbss,\"awT\",@nobits\nw:  .word 0\n    .text\nmain_end:";
+    let forms = [
+        "    mrs x8, tpidr_el0\n    add x8, x8, :tprel_hi12:v\n    add x8, x8, :tprel_lo12_nc:v\n    ldr w0, [x8]",
+        "    mrs x8, tpidr_el0\n    adrp x9, :gottprel:v\n    ldr x9, [x9, :gottprel_lo12:v]\n    ldr w0, [x8, x9]",
+        "    str x30, [sp, #-16]!\n    adrp x0, :tlsdesc:v\n    ldr x1, [x0, :tlsdesc_lo12:v]\n    add x0, x0, :tlsdesc_lo12:v\n    .tlsdesccall v\n    blr x1\n    mrs x8, tpidr_el0\n    ldr w0, [x8, x0]\n    ldr x30, [sp], #16",
+    ];
+    for form in forms {
+        assert_eq!(returns(&format!("{form}\n{data}")), 30, "{form}");
+    }
+}
+
+#[test]
+fn a_symbol_may_share_a_registers_other_name() {
+    let src = "    adrp x8, fp\n    ldr w0, [x8, :lo12:fp]\n    ldr x9, 1f\n    ldr w9, [x9]\n    add w0, w0, w9\n    ret\n    .balign 8\n1:  .xword lr\n    .data\nfp: .word 40\nlr: .word 2\n    .text\nmain_end:";
+    assert_eq!(returns(src), 42);
 }

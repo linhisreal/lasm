@@ -10,7 +10,7 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 use super::data::DIALECT;
 use super::string::{Repeat, string_op};
 use super::{END_OF_TEXT, err, resolve};
-use crate::parser::{Arg, Expr, Instruction, Item, ItemKind};
+use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, THREAD};
 
 const TLS_SIZE: u32 = 64;
 
@@ -176,6 +176,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
             Some((name, addr as Addr))
         })
         .collect();
+    symbols.insert(THREAD.to_string(), (base + tls_offset) as Addr);
     while !aliases.is_empty() {
         let before = aliases.len();
         let mut failure = None;

@@ -171,6 +171,14 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     if let Some(bytes) = program.vector {
         let _ = writeln!(out, "\tvector = {bytes},");
     }
+    if program.resizes {
+        out.push_str("\tresizes = true,\n");
+    }
+    if let Some(za) = program.za
+        && (program.resizes || program.rewrites.is_some())
+    {
+        let _ = writeln!(out, "\tza = {},", addr(za));
+    }
     if uses.tags {
         out.push_str("\ttags = true,\n");
     }
@@ -204,6 +212,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.guards
                 || uses.extended
                 || uses.vector
+                || uses.step
                 || uses.tags
                 || uses.pointer
                 || uses.at
@@ -248,6 +257,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.vector {
         let _ = writeln!(out, "\t\tlocal vec = rt.Vector");
+    }
+    if uses.step {
+        let _ = writeln!(out, "\t\tlocal step = rt.step");
     }
     if uses.guards {
         let _ = writeln!(out, "\t\tlocal guards = rt.Guards");
@@ -478,9 +490,6 @@ fn rewrites_table(
     let odd: Vec<_> = rewrites.odd.iter().map(|r| (r.start, r.end)).collect();
     let mut out = String::from("\trewrites = {\n");
     let _ = writeln!(out, "\t\todd = {},", list(&odd));
-    if let Some(za) = rewrites.za {
-        let _ = writeln!(out, "\t\tza = {},", addr(za));
-    }
     out.push_str("\t\tcode = {\n");
     for (b, mut ranges) in program.blocks.iter().zip(parts) {
         ranges.sort_unstable();
@@ -861,6 +870,7 @@ struct Uses {
     guards: bool,
     extended: bool,
     vector: bool,
+    step: bool,
     tags: bool,
     pointer: bool,
     at: bool,

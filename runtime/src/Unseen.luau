@@ -10,8 +10,6 @@ export type Rewrites = {
 	odd: { number },
 	-- The bytes each entry runs, as such pairs.
 	code: { [number]: { number } },
-	-- Where SME's `za` is, if the program uses it.
-	za: number?,
 }
 export type Unseen = {
 	-- What to run at an address no block starts at, or nil if there is no code there. `from` is
@@ -152,7 +150,7 @@ function Unseen.new(
 
 	-- The blocks don't check the mode, so while it's on the interpreter, which does, runs them.
 	local function follow()
-		local now = not arm and not rewrites.za and (cpu.r[ScalableState.SVCR] or 0) % 2 == 1
+		local now = not arm and not cpu.za and (cpu.r[ScalableState.SVCR] or 0) % 2 == 1
 		if now == streaming then
 			return
 		end

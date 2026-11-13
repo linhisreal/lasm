@@ -86,6 +86,46 @@ local function pick32(less: boolean)
 	end
 end
 
+-- Infinity times zero is invalid even when a quiet NaN is added to it.
+local function product(flags: number, of: number): number
+	return bit32.bor(flags, bit32.band(of, IE))
+end
+
+local function fma64(
+	alo: number,
+	ahi: number,
+	blo: number,
+	bhi: number,
+	clo: number,
+	chi: number,
+	neg: number,
+	word: number?
+): (number, number, number)
+	local lo, hi, flags = Float.fma64(alo, ahi, blo, bhi, clo, chi, neg, word)
+	if not isNan64(lo, hi) then
+		return lo, hi, flags
+	elseif word then
+		flags = product(flags, (select(3, Float.mul64(alo, ahi, blo, bhi, word))))
+	end
+	return 0, QUIET64, flags
+end
+
+local function fma32(a: number, b: number, c: number, neg: number, word: number?): (number, number)
+	local w, flags = Float.fma32(a, b, c, neg, word)
+	if not isNan32(w) then
+		return w, flags
+	end
+	return QUIET32, if word then product(flags, (select(2, Float.mul32(a, b, word)))) else flags
+end
+
+local function fma16(a: number, b: number, c: number, neg: number, word: number?): (number, number)
+	local w, flags = Float.fma16(a, b, c, neg, word)
+	if bit32.band(w, 0x7FFF) <= 0x7C00 then
+		return w, flags
+	end
+	return QUIET16, if word then product(flags, (select(2, Float.mul16(a, b, word)))) else flags
+end
+
 -- An f16 is an exact f32.
 local function widen16(w: number, word: number?): (number, number)
 	local size = bit32.band(w, 0x7FFF)
@@ -143,12 +183,12 @@ RiscvFloat.sub64, RiscvFloat.sub32 = wide(Float.sub64), narrow(Float.sub32)
 RiscvFloat.mul64, RiscvFloat.mul32 = wide(Float.mul64), narrow(Float.mul32)
 RiscvFloat.div64, RiscvFloat.div32 = wide(Float.div64), narrow(Float.div32)
 RiscvFloat.sqrt64, RiscvFloat.sqrt32 = wide(Float.sqrt64), narrow(Float.sqrt32)
-RiscvFloat.fma64, RiscvFloat.fma32 = wide(Float.fma64), narrow(Float.fma32)
+RiscvFloat.fma64, RiscvFloat.fma32, RiscvFloat.fma16 = fma64, fma32, fma16
 RiscvFloat.widen32, RiscvFloat.narrow64 = wide(Float.widen32), narrow(Float.narrow64)
 RiscvFloat.integral64, RiscvFloat.integral32 = wide(Float.integral64), narrow(Float.integral32)
 RiscvFloat.add16, RiscvFloat.sub16 = short(Float.add16), short(Float.sub16)
 RiscvFloat.mul16, RiscvFloat.div16 = short(Float.mul16), short(Float.div16)
-RiscvFloat.sqrt16, RiscvFloat.fma16 = short(Float.sqrt16), short(Float.fma16)
+RiscvFloat.sqrt16 = short(Float.sqrt16)
 RiscvFloat.halve32, RiscvFloat.halve64 = short(Float.halve32), short(Float.halve64)
 RiscvFloat.widen16, RiscvFloat.brain32 = widen16, brain32
 RiscvFloat.min64, RiscvFloat.max64 = pick64(true), pick64(false)

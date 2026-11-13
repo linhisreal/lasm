@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use lasm_ir::{Op, Program, TagOp};
+use lasm_ir::{Op, Program, Reg, TagOp, Value};
 
 use crate::interp::Run;
 
@@ -1087,6 +1087,71 @@ fn only_programs_with_scalable_vectors_get_longer_ones() {
     let vector = |src: &str| super::compile_report(src, 256, false).unwrap().vector;
     assert_eq!(vector("main: ptrue p0.b\n ret\n"), Some(32));
     assert_eq!(vector("main: add v0.4s, v1.4s, v2.4s\n ret\n"), None);
+}
+
+// What the runtime is given to run, with the slots each instruction reads and writes.
+fn interpreted(src: &str, bits: u32) -> Vec<(u32, Vec<u16>, Vec<u16>)> {
+    let slots = |regs: &[Reg]| regs.iter().map(|r| r.0).collect();
+    let p = super::compile_report(src, bits, false).unwrap();
+    (p.blocks.iter().flat_map(|b| &b.ops))
+        .filter_map(|op| match op {
+            Op::Interpret {
+                code,
+                reads,
+                writes,
+            } => Some((*code, slots(reads), slots(writes))),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn vectors_past_256_bits_are_left_to_the_runtime() {
+    let add = "main: add z1.s, z2.s, z3.s\n ret\n";
+    assert!(interpreted(add, 256).is_empty());
+    let low = |n: u16| 76 + 4 * n..80 + 4 * n;
+    assert_eq!(
+        interpreted(add, 512),
+        [(
+            0x04A3_0041,
+            low(1).chain(low(2)).chain(low(3)).collect(),
+            low(1).collect()
+        )]
+    );
+    let next = interpreted("main: whilelt p1.b, x0, x1\n b.mi main\n ret\n", 2048);
+    let flags = 64..68;
+    assert_eq!(
+        next,
+        [(
+            0x2521_1401,
+            (0..4).chain(flags.clone()).collect(),
+            flags.collect()
+        )]
+    );
+    let error = super::compile_report("main: add z1.s, z2.s, #300\n", 512, false).unwrap_err();
+    assert!(error[0].message.contains("not supported"), "{}", error[0]);
+}
+
+#[test]
+fn neon_clears_what_the_runtime_keeps_of_a_vector() {
+    let src = "main: add v3.4s, v1.4s, v2.4s\n ptrue p0.b\n ret\n";
+    let p = super::compile_report(src, 1024, false).unwrap();
+    let cleared: Vec<_> = (p.blocks.iter().flat_map(|b| &b.ops))
+        .filter_map(|op| match op {
+            Op::Vector { name, args, .. } => Some((name.as_str(), args.clone())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(cleared, [("clear", vec![Value::Imm(3)])]);
+}
+
+#[test]
+fn a_program_that_asks_for_other_lengths_leaves_them_to_the_runtime() {
+    let asks = "main: mov x0, #50\n mov x8, #167\n svc #0\n ptrue p0.b\n ret\n";
+    let program = |src: &str, bits| super::compile_report(src, bits, false).unwrap();
+    assert!(program(asks, 256).resizes);
+    assert!(!program(asks, 128).resizes);
+    assert!(!program(&asks.replace("#50", "#51"), 256).resizes);
 }
 
 #[test]

@@ -29,7 +29,7 @@ fn definition(block: &Block, dead: &[bool], i: usize, t: Reg, a: Reg) -> Option<
         .rev()
         .find(|&j| !dead[j] && block.ops[j].writes().contains(&t))?;
     let def = &block.ops[j];
-    if def.writes().contains(&a) || matches!(def, Op::Syscall { .. }) {
+    if def.writes().contains(&a) || matches!(def, Op::Syscall { .. } | Op::Interpret { .. }) {
         return None;
     }
     // An exit between them would see `a` already written.
@@ -78,6 +78,7 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
         | Op::Pointer { .. }
         | Op::Require { .. }
         | Op::Syscall { .. }
+        | Op::Interpret { .. }
         | Op::Trap(_)
         | Op::Exit { .. }
         | Op::Source(_) => {}

@@ -213,10 +213,12 @@ impl Lowerer<'_> {
                 self.leave_streaming();
                 let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
                 reads.extend([Reg(xlo(1).0 + 1), Reg(X8), Reg(X8 + 1)]);
-                self.push(Op::Syscall {
-                    reads,
-                    writes: vec![xlo(0), Reg(xlo(0).0 + 1)],
-                });
+                let mut writes = vec![xlo(0), Reg(xlo(0).0 + 1)];
+                if self.interprets {
+                    // A new length turns `za` off.
+                    writes.push(Reg(super::sve::SVCR));
+                }
+                self.push(Op::Syscall { reads, writes });
             }
             "brk" | "udf" | "hlt" => {
                 let code = match ops.first() {

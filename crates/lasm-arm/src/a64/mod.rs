@@ -17,7 +17,8 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
 }
 
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
-/// SVE vectors have `vector_bits` bits, 128 or 256. With `in_memory` the code is in memory even
+/// SVE vectors have `vector_bits` bits, a power of two from 128
+/// to 2048. With `in_memory` the code is in memory even
 /// if nothing seems to load from it.
 pub fn compile_report(
     src: &str,
@@ -33,7 +34,7 @@ pub fn compile_report(
     } else {
         items
     };
-    lower::lower(items, src, Isa::A64, native, (vector_bits / 8) as u8)
+    lower::lower(items, src, Isa::A64, native, vector_bits / 8)
 }
 
 /// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.

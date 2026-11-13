@@ -191,7 +191,7 @@ impl Lowerer<'_> {
 
     /// Where `zt0` is after the start of `za`.
     fn zt0(&self) -> u32 {
-        hidden(self.span) - ZT0
+        hidden(self.span.into()) - ZT0
     }
 
     fn put_all(&mut self, d: &[Vreg], words: &[Words]) {

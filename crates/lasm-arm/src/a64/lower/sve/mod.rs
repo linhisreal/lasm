@@ -13,9 +13,11 @@ mod mode;
 mod multi;
 mod predicate;
 mod reduce;
+mod run;
 mod wide;
 
 pub(crate) use matrix::{hidden, uses_za};
+pub(crate) use run::resizes;
 
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Reg, Value};
 
@@ -39,7 +41,7 @@ pub(crate) const TPIDR2: u16 = SVCR + 1;
 pub(crate) const TPIDR: u16 = TPIDR2 + 2;
 pub(crate) const SLOTS: u16 = TPIDR + 2;
 
-/// The bytes of the shortest vectors, and of the longest a program can be built for.
+/// The bytes of the shortest vectors, and of the longest that generated code works on itself.
 pub(crate) const SHORT: u8 = 16;
 pub(crate) const LONG: u8 = 32;
 /// `z0`'s upper half as the number of a register.
@@ -144,6 +146,9 @@ struct Governor {
 impl Lowerer<'_> {
     /// Lowers `mnemonic` if it is an SVE or SME instruction, and says whether it was.
     pub(crate) fn sve(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
+        if self.run(mnemonic, ops)? {
+            return Ok(true);
+        }
         if !is_sve(mnemonic, ops) {
             return Ok(false);
         }
@@ -242,6 +247,9 @@ impl Lowerer<'_> {
     /// SVE's do.
     pub(crate) fn clear_uppers(&mut self, ops: &[Operand]) {
         use Operand::{Part, Scalable, Scalables};
+        if self.interprets {
+            self.run_clear();
+        }
         if self.vector == SHORT || matches!(ops, [Scalable(_) | Scalables(_) | Part(..), ..]) {
             return;
         }

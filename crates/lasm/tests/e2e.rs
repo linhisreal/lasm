@@ -26,13 +26,14 @@ fn build_for(arch: &str, input: &Path, output: &Path) -> std::process::Output {
         .unwrap()
 }
 
-// Programs in `long/` are for vectors of 256 bits.
-fn vector_bits(input: &Path) -> &'static [&'static str] {
-    if input.parent().and_then(Path::file_name) == Some("long".as_ref()) {
-        &["--vector-bits", "256"]
-    } else {
-        &[]
+// Programs in `long/` are for vectors of 256 bits, or as many as their second line says.
+fn vector_bits(input: &Path) -> Vec<String> {
+    if input.parent().and_then(Path::file_name) != Some("long".as_ref()) {
+        return Vec::new();
     }
+    let source = fs::read_to_string(input).unwrap();
+    let bits = (source.lines().nth(1)).and_then(|line| line.strip_prefix("# vector-bits: "));
+    vec!["--vector-bits".into(), bits.unwrap_or("256").into()]
 }
 
 fn expected_exit_code(source: &str) -> i32 {

@@ -1,9 +1,11 @@
 //! What an assembler does to its source before it looks at instructions: macros, repetition,
 //! conditions, names for numbers and arithmetic.
 
+mod data;
 mod expr;
 mod fold;
 mod macros;
+mod places;
 mod scan;
 #[cfg(test)]
 mod tests;
@@ -23,6 +25,8 @@ pub struct Dialect {
     pub percent_registers: bool,
     /// What spaces separate arguments next to, besides names.
     pub operand_chars: &'static str,
+    /// The bytes of a `.word`.
+    pub word: i64,
     /// Put numbers in place of arithmetic and of names that stand for one.
     pub folds: bool,
     pub is_register: fn(&str) -> bool,

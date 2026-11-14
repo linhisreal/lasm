@@ -85,6 +85,7 @@ const SOURCE: Dialect = Dialect {
     dollar_names: false,
     percent_registers: true,
     operand_chars: "*%-([{}",
+    word: 2,
     folds: true,
     is_register: |name| register(name).is_some(),
     labels: |text| crate::lower::label_addresses(parse_tokens(&lex(text).ok()?).ok()?),

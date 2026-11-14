@@ -171,7 +171,11 @@ impl<'a> Parser<'a> {
         let piece = self.pieces.get(self.at)?.clone();
         self.at += 1;
         match piece.tok {
-            Tok::Int(n) => Some(Value::number(n)),
+            Tok::Int(n) => {
+                // A character, which lexers know only between two quotes.
+                self.folded |= self.text[piece.from..].starts_with('\'');
+                Some(Value::number(n))
+            }
             Tok::Word => {
                 let word = &self.text[piece.from..piece.to];
                 Some(match (self.names.meaning)(word) {

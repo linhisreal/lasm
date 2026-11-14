@@ -217,6 +217,7 @@ const A64: Dialect = Dialect {
     dollar_names: true,
     percent_registers: false,
     operand_chars: "",
+    word: 4,
     folds: false,
     is_register: |name| register(name).is_some() || vector_register(name).is_some(),
     labels: |text| super::constants::label_addresses(text, Isa::A64),
@@ -263,10 +264,12 @@ fn needs_size(item: &Item) -> bool {
     let ItemKind::Directive { name, args } = &item.kind else {
         return false;
     };
-    matches!(name.as_str(), ".skip" | ".space" | ".zero" | ".fill")
-        && args
-            .iter()
-            .any(|a| matches!(a, Arg::Expr(e) if e.sym.is_some()))
+    matches!(
+        name.as_str(),
+        ".skip" | ".space" | ".zero" | ".fill" | ".uleb128" | ".sleb128"
+    ) && args
+        .iter()
+        .any(|a| matches!(a, Arg::Expr(e) if e.sym.is_some()))
 }
 
 pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diagnostic> {

@@ -1,3 +1,4 @@
+use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
 
 use crate::lexer::{Tok, Token, lex};
@@ -22,6 +23,8 @@ pub enum Operand {
     Masked,
     Imm(i64),
     Sym(String, i64),
+    /// `a - b + 4`, which only data has.
+    Distance(String, String, i64),
     Hi(String, i64),
     Lo(String, i64),
     PcrelHi(String, i64),
@@ -37,12 +40,31 @@ pub enum Operand {
     Saved(u8),
 }
 
+pub(crate) const SOURCE: Dialect = Dialect {
+    comments: &["#", "//"],
+    dollar_names: true,
+    percent_registers: false,
+    operand_chars: "",
+    folds: true,
+    is_register: |name| register(name).is_some() || float_register(name).is_some(),
+    labels: |text| crate::lower::label_addresses(parse_tokens(&lex(text).ok()?).ok()?),
+};
+
 pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
-    let tokens = lex(src)?;
+    let source = expand(src, &SOURCE)?;
+    let mut tokens = lex(&source.text).map_err(|d| source.locate(d))?;
+    for token in &mut tokens {
+        token.line = source.line(token.line);
+    }
+    parse_tokens(&tokens)
+}
+
+pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
     let mut parser = Parser {
-        tokens: &tokens,
+        tokens,
         pos: 0,
         vector: false,
+        data: false,
         names: Names::Never,
     };
     let mut items = Vec::new();
@@ -101,6 +123,12 @@ fn arg(operand: Operand, line: u32, col: u32) -> Result<Arg, Diagnostic> {
         Operand::Sym(sym, offset) => Arg::Expr(Expr {
             sym: Some(sym),
             minus: None,
+            offset,
+            shift: 0,
+        }),
+        Operand::Distance(sym, minus, offset) => Arg::Expr(Expr {
+            sym: Some(sym),
+            minus: Some(minus),
             offset,
             shift: 0,
         }),
@@ -225,6 +253,8 @@ struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
     vector: bool,
+    /// The line is a directive.
+    data: bool,
     names: Names,
 }
 
@@ -276,6 +306,7 @@ impl Parser<'_> {
         let token = self.next().clone();
         let name = match token.tok {
             Tok::End => return Ok(()),
+            Tok::Ident(name) if name.starts_with('.') => name.to_ascii_lowercase(),
             Tok::Ident(name) => name,
             _ => {
                 return Err(Diagnostic::new(
@@ -300,6 +331,7 @@ impl Parser<'_> {
             });
             return Ok(());
         }
+        self.data = name.starts_with('.');
         self.vector = name.starts_with(['v', 'V']);
         self.names = names(&name.to_ascii_lowercase());
         let relaxes = matches!(self.names, Names::Never) && name.eq_ignore_ascii_case("add");
@@ -365,7 +397,7 @@ impl Parser<'_> {
                 };
                 if symbol {
                     let name = name.strip_suffix("@plt").unwrap_or(&name).to_string();
-                    return Ok(Operand::Sym(name, self.symbol_offset()?));
+                    return self.symbol(name);
                 }
                 if self.vector
                     && let Some(operand) = vector_register(&name)
@@ -388,7 +420,7 @@ impl Parser<'_> {
                 let name = name
                     .strip_suffix("@plt")
                     .map_or(name.clone(), str::to_string);
-                Operand::Sym(name, self.symbol_offset()?)
+                self.symbol(name)?
             }
             Tok::Int(value) => Operand::Imm(value),
             Tok::Minus => match self.next().tok {
@@ -475,6 +507,17 @@ impl Parser<'_> {
         let found = register(name)?;
         self.pos += 1;
         Some(found)
+    }
+
+    fn symbol(&mut self, name: String) -> Result<Operand, Diagnostic> {
+        if self.data
+            && self.peek().tok == Tok::Minus
+            && let Some(Tok::Ident(minus)) = self.peek_at(1).cloned()
+        {
+            self.pos += 2;
+            return Ok(Operand::Distance(name, minus, self.symbol_offset()?));
+        }
+        Ok(Operand::Sym(name, self.symbol_offset()?))
     }
 
     fn symbol_offset(&mut self) -> Result<i64, Diagnostic> {

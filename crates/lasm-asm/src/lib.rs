@@ -4,6 +4,7 @@ pub mod labels;
 pub mod near;
 pub mod prelude;
 pub mod sections;
+pub mod source;
 
 /// One line of assembly: a label, a directive or an instruction of type `I`.
 #[derive(Debug, Clone, PartialEq)]

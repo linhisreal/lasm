@@ -1,8 +1,114 @@
 use std::collections::HashMap;
 
-use lasm_ir::Diagnostic;
+use lasm_ir::{Addr, Diagnostic};
 
-use crate::{Arg, Item, ItemKind};
+use crate::data::Dialect;
+use crate::{Arg, Expr, Item, ItemKind};
+
+/// A name that `.set` gives a value, and the line that does.
+pub type Alias<'a, I> = (&'a Item<I>, String, Expr);
+
+/// The name and the value of a `.set`, `.equ` or `.equiv`.
+pub fn alias<I>(item: &Item<I>) -> Result<Option<Alias<'_, I>>, Diagnostic> {
+    let ItemKind::Directive { name, args } = &item.kind else {
+        return Ok(None);
+    };
+    if !matches!(name.as_str(), ".set" | ".equ" | ".equiv") {
+        return Ok(None);
+    }
+    let [
+        Arg::Expr(Expr {
+            sym: Some(alias),
+            minus: None,
+            offset: 0,
+            shift: 0,
+        }),
+        Arg::Expr(value),
+    ] = &args[..]
+    else {
+        let message = format!("`{name}` takes a symbol and a value");
+        return Err(Diagnostic::new(item.line, item.col, message));
+    };
+    Ok(Some((item, alias.clone(), value.clone())))
+}
+
+/// Adds names to `symbols` in the order their values become known.
+pub fn resolve_aliases<I>(
+    mut aliases: Vec<Alias<I>>,
+    symbols: &mut HashMap<String, Addr>,
+    resolve: impl Fn(&HashMap<String, Addr>, &Expr) -> Result<i64, String>,
+) -> Result<(), Diagnostic> {
+    while !aliases.is_empty() {
+        let before = aliases.len();
+        let mut failure = None;
+        aliases.retain(|(item, alias, value)| match resolve(symbols, value) {
+            Ok(v) => {
+                symbols.insert(alias.clone(), v as Addr);
+                false
+            }
+            Err(message) => {
+                failure = Some(Diagnostic::new(item.line, item.col, message));
+                true
+            }
+        });
+        if aliases.len() == before {
+            return Err(failure.expect("an alias failed"));
+        }
+    }
+    Ok(())
+}
+
+/// Gives each line that names `.`, its own address, a label for it to name instead.
+pub fn dots<I>(
+    items: Vec<Item<I>>,
+    names: impl Fn(&mut I) -> Vec<(usize, &mut String)>,
+    dialect: &Dialect,
+) -> Vec<Item<I>> {
+    let mut out = Vec::with_capacity(items.len());
+    for mut item in items {
+        let label = format!(".#{}", out.len());
+        let is_dot = |name: &String| name == ".";
+        let mut found = false;
+        match &mut item.kind {
+            ItemKind::Instr(instr) => {
+                for (_, name) in names(instr) {
+                    if is_dot(name) {
+                        *name = label.clone();
+                        found = true;
+                    }
+                }
+            }
+            ItemKind::Directive { name, args } if !dialect.ignores(name) => {
+                let width = dialect.width(name).unwrap_or(0) as i64;
+                for (index, arg) in args.iter_mut().enumerate() {
+                    let Arg::Expr(e) = arg else { continue };
+                    let past = width * index as i64;
+                    if e.sym.as_ref().is_some_and(is_dot) {
+                        e.sym = Some(label.clone());
+                        e.offset += past;
+                        found = true;
+                    }
+                    if e.minus.as_ref().is_some_and(is_dot) {
+                        e.minus = Some(label.clone());
+                        e.offset -= past;
+                        found = true;
+                    }
+                }
+            }
+            _ => {}
+        }
+        if found {
+            out.push(Item {
+                line: item.line,
+                col: item.col,
+                kind: ItemKind::Label(label),
+                operand_cols: Vec::new(),
+            });
+        }
+        out.push(item);
+    }
+    out
+}
 
 /// Gives numeric labels and their `Nb`/`Nf` references unique `#` names, which no symbol has.
 pub fn resolve_local_labels<I>(

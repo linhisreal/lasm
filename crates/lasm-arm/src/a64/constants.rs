@@ -6,7 +6,7 @@ use std::ops::Range;
 
 use lasm_asm::labels::resolve_local_labels;
 
-use super::lexer::{Tok, Token};
+use super::lexer::{Tok, Token, lex};
 use super::lower::labels::{dots, instruction_symbols};
 use super::lower::layout::{is_alias, layout};
 use super::parser::{number, parse_tokens};
@@ -158,9 +158,11 @@ pub(crate) fn resolve(tokens: Vec<Token>, isa: Isa) -> (Vec<Token>, bool) {
     let mut sized = false;
     loop {
         let mut found = values.clone();
+        let mut seen = HashSet::new();
         walk(&mut lines, &values, isa, &mut |line, now| {
+            // A use before the first definition gets what that one gives.
             if let Some(name) = &line.name
-                && defined[name] == 1
+                && seen.insert(name.clone())
                 && let Some(&value) = now.get(name)
             {
                 found.insert(name.clone(), value);
@@ -452,4 +454,13 @@ fn addresses(
     let (layout, problems) = layout(&items, isa, Some(&sizes));
     let symbols = layout.symbols.into_iter();
     (problems.is_empty()).then(|| symbols.map(|(name, at)| (name, at.into())).collect())
+}
+
+/// Where the labels are with the lengths an assembler gives instructions.
+pub(crate) fn label_addresses(text: &str, isa: Isa) -> Option<HashMap<String, u32>> {
+    let (tokens, _) = resolve(lex(text, isa == Isa::A32).ok()?, isa);
+    let items = dots(parse_tokens(&tokens, isa).ok()?);
+    let items = arrange(resolve_local_labels(items, instruction_symbols).ok()?, isa);
+    let sizes = sizes(&items, items.len());
+    Some(layout(&items, isa, Some(&sizes)).0.symbols)
 }

@@ -221,7 +221,7 @@ fn length(i: &Instruction, has: Extensions) -> Length<'_> {
     })
 }
 
-pub(crate) fn place(items: &[Item]) -> Vec<Addr> {
+pub(crate) fn place(items: &[Item], start: Addr) -> Vec<Addr> {
     let mut has = Extensions::default();
     let mut stack = Vec::new();
     let extensions: Vec<Extensions> = (items.iter())
@@ -240,5 +240,5 @@ pub(crate) fn place(items: &[Item]) -> Vec<Addr> {
             has
         })
         .collect();
-    lasm_asm::place::place(&DIALECT, items, |at, i| length(i, extensions[at]))
+    lasm_asm::place::place(&DIALECT, items, start, |at, i| length(i, extensions[at]))
 }

@@ -1,17 +1,16 @@
-use std::collections::HashMap;
+use lasm_ir::Addr;
 
-use lasm_ir::{Addr, TEXT_BASE};
-
+use super::layout::Layout;
 use super::prelude::referenced_symbols;
 use crate::parser::{Instruction, Item, Operand};
 
-pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
+pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
     // A label named other than as a jump or call target may be reached through a register.
     let mut taken: Vec<Addr> = items
         .iter()
         .flat_map(|item| referenced_symbols(item, false))
-        .filter_map(|name| symbols.get(name).copied())
-        .filter(|&at| at >= TEXT_BASE)
+        .filter_map(|name| layout.symbols.get(name).copied())
+        .filter(|&at| layout.is_code(at))
         .collect();
     taken.sort_unstable();
     taken.dedup();

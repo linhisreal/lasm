@@ -4,7 +4,7 @@ use lasm_asm::image::{Image, Symbols};
 use lasm_asm::labels::{alias, resolve_aliases};
 use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
-use lasm_ir::{Addr, Diagnostic};
+use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::END_OF_TEXT;
 use super::data::DIALECT;
@@ -15,17 +15,36 @@ pub(crate) struct Layout {
     pub(crate) block_starts: HashSet<Addr>,
     pub(crate) pcrel: HashMap<Addr, Addr>,
     pub(crate) pcs: Vec<Addr>,
+    pub(crate) image_len: usize,
+    // Whether .text is in memory, as it holds data.
+    pub(crate) in_memory: bool,
+}
+
+impl Layout {
+    pub(crate) fn is_code(&self, at: Addr) -> bool {
+        at >= TEXT_BASE || self.in_memory && self.block_starts.contains(&at)
+    }
 }
 
 pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
+    let (layout, problems) = arrange(items, TEXT_BASE);
+    let image = layout.image_len;
+    match lasm_asm::place::start_in_memory(&DIALECT, items, image) {
+        Some(start) if problems.is_empty() => arrange(items, start),
+        _ => (layout, problems),
+    }
+}
+
+fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
     let mut symbols = Symbols::default();
     let mut block_starts = HashSet::new();
+    let mut code = HashSet::new();
     let mut auipcs = Vec::new();
     let mut aliases = Vec::new();
     let mut image = Image::default();
     let mut sections = Sections::new();
-    let pcs = super::length::place(items);
+    let pcs = super::length::place(items, start);
 
     for (index, item) in items.iter().enumerate() {
         let (pc, next) = (pcs[index], pcs[index + 1]);
@@ -51,6 +70,9 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                 }
             }
             ItemKind::Directive { name, args } => {
+                if section == Section::Text && !DIALECT.is_data(name) {
+                    code.insert(pc);
+                }
                 if let Some((label, start)) = or_next!(problems, image.common(item, name, args)) {
                     or_next!(problems, symbols.define_bss(item, label, start));
                     continue;
@@ -64,6 +86,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
             ItemKind::Instr(Instruction {
                 mnemonic, operands, ..
             }) => {
+                code.insert(pc);
                 if let [_, Operand::PcrelHi(name, offset)] = operands.as_slice() {
                     auipcs.push((pc, name, *offset, item));
                 }
@@ -74,6 +97,12 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
         }
     }
 
+    let in_memory = start < TEXT_BASE;
+    if in_memory {
+        let end = pcs[items.len()];
+        image.data.resize((end - DATA_BASE) as usize, 0);
+        block_starts.retain(|at| code.contains(at));
+    }
     let mut symbols = symbols.finish(image.end());
     problems.extend(resolve_aliases(aliases, &mut symbols, value));
     let mut pcrel = HashMap::new();
@@ -90,6 +119,8 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
         block_starts,
         pcrel,
         pcs,
+        image_len: image.data.len(),
+        in_memory,
     };
     (layout, problems)
 }

@@ -230,3 +230,16 @@ fn split_stacks_never_run_out() {
     assert_eq!(program.bss_size, 128);
     assert_eq!(run(src).unwrap().r[RAX], 5);
 }
+
+#[test]
+fn text_with_data_in_it_is_in_memory() {
+    let src = ".long 9\n.type f, @function\nf: movl $30, %eax\nret\n.p2align 4\nmain: leaq f(%rip), %rcx\ncmpl $9, -4(%rcx)\njne 1f\ncall *%rcx\naddl table+4(%rip), %eax\naddl d(%rip), %eax\n1: ret\n.balign 8\ntable: .long 1, 2\n.ascii \"abc\"\n.data\nd: .byte 5, 0, 0, 0, 1";
+    let program = compile(src).unwrap();
+    let text = program.text();
+    assert!(text.start < lasm_ir::TEXT_BASE);
+    assert!(program.rodata.end as usize == lasm_ir::DATA_BASE as usize + program.data.len());
+    assert_eq!(program.rodata.start % 16, 0);
+    assert_eq!(run(src).unwrap().r[RAX], 37);
+    let falls = run("main: nop\n.byte 1\nret").unwrap_err();
+    assert!(falls.contains("ran into data in .text"), "{falls}");
+}

@@ -657,6 +657,16 @@ fn prelude_libm_follows_the_float_abi() {
         )),
         sqrt(&soft)
     );
+    let sqrtf = "main: call sqrtf\ncall sqrt\nret";
+    let single = code(&format!(".attribute 5, \"rv32i2p1_m2p0_f2p2\"\n{sqrtf}")).unwrap();
+    assert_eq!(sqrt(&single)[..2], sqrt(&soft)[..2]);
+    assert!(sqrt(&single).contains(&"prelude: fsqrt.s fa0, fa0".to_string()));
+    let guessed = code(&format!(
+        "f: fadd.s fa0, fa0, fa1\ncall __extendsfdf2\n{sqrtf}"
+    ))
+    .unwrap();
+    assert!(sqrt(&guessed).contains(&"prelude: fcvt.d.s ft0, fa0".to_string()));
+    assert!(sqrt(&guessed).contains(&"prelude: fmvp.d.x ft0, a0, a1".to_string()));
 }
 
 #[test]
@@ -993,7 +1003,11 @@ fn every_library_function_links() {
         .filter(|name| !name.contains('.'))
         .map(|name| format!("    j {name}\n"))
         .collect::<String>();
-    for abi in [crate::FloatAbi::Soft, crate::FloatAbi::Double] {
+    for abi in [
+        crate::FloatAbi::Soft,
+        crate::FloatAbi::Single,
+        crate::FloatAbi::Double,
+    ] {
         crate::compile_with(&format!("main:\n{calls}"), Some(abi)).unwrap();
     }
 }

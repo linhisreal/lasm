@@ -1,4 +1,5 @@
 // exit: 0
+// single: yes
 #include "sys.h"
 
 struct point {

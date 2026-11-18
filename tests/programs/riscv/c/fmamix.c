@@ -1,4 +1,5 @@
 // exit: 0
+// single: yes
 // flags: -ffp-contract=off -fno-math-errno
 #include "libm.h"
 #include "sys.h"

@@ -1,4 +1,5 @@
 // exit: 4
+// single: yes
 // flags: -fno-math-errno
 #include "libm.h"
 #include "sys.h"

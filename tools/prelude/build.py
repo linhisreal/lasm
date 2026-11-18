@@ -111,18 +111,21 @@ def chunk(name, body, private, serial):
     return "\n".join(LOCAL.sub(short, line) for line in lines)
 
 
-def library(files, options, comment, other=None):
-    # `other` is the suffix and the options for programs that pass floats as integers.
+def library(files, options, comment, others=()):
+    # Each of `others` is a suffix and the options for programs that pass floats another way. One that
+    # is the same as the one before it, or as the plain one, is left out.
     out, serial = [], 0
     for file in files:
         functions, data, private = units(compiled(file, options), comment)
-        second = units(compiled(file, other[1]), comment) if other else None
+        variants = [(suffix, units(compiled(file, more), comment)) for suffix, more in others]
         for name, body in functions.items():
             text = chunk(name, body, private, serial)
             out.append((name, text))
-            if second and chunk(name, second[0][name], second[2], serial) != text:
-                serial += 1
-                out.append((name, chunk(name + other[0], second[0][name], second[2], serial)))
+            for suffix, (theirs, _, constants) in variants:
+                if chunk(name, theirs[name], constants, serial) != text:
+                    serial += 1
+                    text = chunk(name, theirs[name], constants, serial)
+                    out.append((name, chunk(name + suffix, theirs[name], constants, serial)))
             serial += 1
         for name, (align, *body) in data.items():
             assert align <= 16, name
@@ -172,11 +175,11 @@ ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only"
 write(
     CRATES / "lasm-arm/src/a32/libc.s",
     "@",
-    library([*FILES, "start", "integers"], ARM, "@", (".soft", ARM + " -mfloat-abi=softfp")),
+    library([*FILES, "start", "integers"], ARM, "@", [(".soft", ARM + " -mfloat-abi=softfp")]),
 )
 RISCV = "--target=riscv32-unknown-elf -march=rv32imafd_zfa -menable-experimental-extensions"
 write(
     CRATES / "lasm-riscv/src/libc.s",
     "#",
-    library([*FILES, "quad", "start", "integers"], RISCV + " -mabi=ilp32d", "#", (".ilp32", RISCV + " -mabi=ilp32")),
+    library([*FILES, "quad", "start", "integers"], RISCV + " -mabi=ilp32d", "#", [(".ilp32", RISCV + " -mabi=ilp32"), (".ilp32f", RISCV + " -mabi=ilp32f")]),
 )

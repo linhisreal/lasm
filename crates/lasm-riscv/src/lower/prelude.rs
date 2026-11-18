@@ -5,6 +5,7 @@ use lasm_asm::prelude::{Prelude, ROUNDS, unhide, uses_fenv};
 use super::data::DIALECT;
 use super::labels::named;
 use super::{END_OF_TEXT, touches_fcsr};
+use crate::FloatAbi;
 use crate::parser::{Arg, Instruction, Item, ItemKind, Operand};
 
 pub(crate) static PRELUDE: LazyLock<Prelude> = LazyLock::new(|| {
@@ -14,15 +15,16 @@ pub(crate) static PRELUDE: LazyLock<Prelude> = LazyLock::new(|| {
     ))
 });
 
-pub(crate) fn link_prelude(mut items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Vec<Item> {
-    let hard_float = match abi {
-        Some(abi) => abi == crate::FloatAbi::Double,
-        None => items.iter().any(uses_float_registers),
-    };
+pub(crate) fn link_prelude(mut items: Vec<Item>, abi: Option<FloatAbi>) -> Vec<Item> {
+    let abi = abi.unwrap_or_else(|| float_abi(&items));
     let rounds = (items.iter())
         .any(|item| touches_fcsr(item) || referenced_symbols(item).iter().any(|s| uses_fenv(s)));
     let mut suffixes = Vec::from_iter(rounds.then_some(ROUNDS));
-    suffixes.extend((!hard_float).then_some(".ilp32"));
+    match abi {
+        FloatAbi::Soft => suffixes.push(".ilp32"),
+        FloatAbi::Single => suffixes.extend([".ilp32f", ".ilp32"]),
+        FloatAbi::Double => {}
+    }
     let end = Instruction {
         mnemonic: END_OF_TEXT.into(),
         operands: Vec::new(),
@@ -38,25 +40,64 @@ pub(crate) fn link_prelude(mut items: Vec<Item>, abi: Option<crate::FloatAbi>) -
     )
 }
 
-fn uses_float_registers(item: &Item) -> bool {
-    // Without float registers the libm functions are `name.ilp32`, which pass floats in integer ones.
-    match &item.kind {
-        ItemKind::Instr(Instruction { operands, .. }) => {
-            operands.iter().any(|o| matches!(o, Operand::FReg(_)))
-        }
-        ItemKind::Directive { name, args } if name == ".attribute" => match args.as_slice() {
-            [Arg::Expr(tag), Arg::Str(arch)] if tag.sym.is_some() || tag.offset == 5 => {
-                let arch = String::from_utf8_lossy(arch).to_ascii_lowercase();
-                let mut parts = arch.split('_');
-                let base = parts.next().unwrap_or("");
-                let letters = base.get(4..).unwrap_or("");
-                let named =
-                    |p: &str| p.starts_with(['f', 'd']) && p[1..].starts_with(char::is_numeric);
-                letters.contains(['f', 'd', 'g']) || parts.any(named)
+// The functions with floats differ by how they take them, `name.ilp32` in integer registers and
+// `name.ilp32f` only doubles.
+fn float_abi(items: &[Item]) -> FloatAbi {
+    let mut found = FloatAbi::Soft;
+    let mut soft_doubles = false;
+    for item in items {
+        soft_doubles |= referenced_symbols(item)
+            .iter()
+            .any(|name| matches!(name.strip_prefix("__"), Some(rest) if rest.contains("df")));
+        match &item.kind {
+            ItemKind::Instr(Instruction {
+                mnemonic, operands, ..
+            }) if operands.iter().any(|o| matches!(o, Operand::FReg(_))) => {
+                let doubles = mnemonic.contains(".d") || matches!(mnemonic.as_str(), "fld" | "fsd");
+                let doubles = doubles || mnemonic.starts_with("c.f") && mnemonic.contains('d');
+                let uses = if doubles {
+                    FloatAbi::Double
+                } else {
+                    FloatAbi::Single
+                };
+                found = found.max(uses);
             }
-            _ => false,
-        },
-        _ => false,
+            ItemKind::Directive { name, args } if name == ".attribute" => {
+                if let [Arg::Expr(tag), Arg::Str(arch)] = args.as_slice()
+                    && (tag.sym.is_some() || tag.offset == 5)
+                {
+                    return named_abi(&String::from_utf8_lossy(arch));
+                }
+            }
+            _ => {}
+        }
+    }
+    // With no word on the processor, code for floats alone fits either.
+    if found == FloatAbi::Single && !soft_doubles {
+        return FloatAbi::Double;
+    }
+    found
+}
+
+fn named_abi(arch: &str) -> FloatAbi {
+    let arch = arch.to_ascii_lowercase();
+    let mut parts = arch.split('_');
+    let base = parts.next().unwrap_or("");
+    let letters = base.get(4..).unwrap_or("");
+    let parts: Vec<&str> = parts.collect();
+    let has = |letter: char| {
+        let numbered = |p: &&str| {
+            p.strip_prefix(letter)
+                .is_some_and(|rest| rest.starts_with(char::is_numeric))
+        };
+        letters.contains(letter) || parts.iter().any(|p| numbered(&p))
+    };
+    if has('d') || has('g') {
+        FloatAbi::Double
+    } else if has('f') {
+        FloatAbi::Single
+    } else {
+        FloatAbi::Soft
     }
 }
 

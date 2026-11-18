@@ -2,6 +2,11 @@
 
 extern int __lasm_errno;
 void *memcpy(void *d, const void *s, size_t n);
+void *malloc(size_t n);
+void *realloc(void *p, size_t n);
+void free(void *p);
+char *getenv(const char *name);
+int __lasm_openat(int folder, const char *path, int flags, int mode);
 
 #if __SIZEOF_POINTER__ == 8 || defined(__arm__)
 typedef long seconds;
@@ -85,12 +90,12 @@ typedef struct {
     change from[2];
 } zone;
 zone __lasm_zone = { { "UTC", "UTC" } };
-char __lasm_zone_text[64];
+// Whether TZ is set and its text, as they were when the zone was read.
+char __lasm_zone_text[256];
 
 char *tzname[2] = { __lasm_zone.name[0], __lasm_zone.name[1] };
 long timezone;
 int daylight;
-char *getenv(const char *name);
 
 INLINE int digits(const char **s, int most)
 {
@@ -177,7 +182,7 @@ INLINE int zone_change(const char **s, change *c)
     return 1;
 }
 
-// Reads a zone as POSIX writes them. Anything else, a name from the zone files too, is UTC.
+// Reads a zone as POSIX writes them. Anything else is UTC.
 __attribute__((noinline)) void __lasm_zone_read(const char *s, zone *z)
 {
     static const change usual[2] = { { 'M', 3, 2, 0, 7200 }, { 'M', 11, 1, 0, 7200 } };
@@ -211,23 +216,207 @@ __attribute__((noinline)) void __lasm_zone_read(const char *s, zone *z)
     }
 }
 
-void tzset(void)
+// A zone's file: the times it changes at, `width` bytes each and the highest first, the kind of
+// time each one starts, and the kinds, whose names stay when the zone changes.
+typedef struct {
+    u8 *data;
+    const u8 *times, *used, *kinds;
+    const char *names;
+    int changes, count, width;
+    // The offset of standard time, whether summer time ever has another, and whether
+    // `__lasm_zone` goes on after the last change.
+    int usual, summer, ruled;
+} zone_file;
+zone_file __lasm_zone_file;
+
+INLINE u32 four_at(const u8 *p) { return (u32)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
+INLINE i64 change_time(const zone_file *f, int i)
 {
-    const char *text = getenv("TZ");
-    char *kept = __lasm_zone_text;
-    text = text ? text : "";
-    int i = 0;
-    while (i < 63 && kept[i] == text[i] && text[i])
-        i++;
-    if (kept[i] == text[i])
-        return;
-    for (i = 0; i < 63 && text[i]; i++)
-        kept[i] = text[i];
-    kept[i] = 0;
-    __lasm_zone_read(text, &__lasm_zone);
+    const u8 *p = f->times + (long)i * f->width;
+    i64 high = (int)four_at(p);
+    return f->width == 4 ? high : (i64)((u64)high << 32 | four_at(p + 4));
+}
+INLINE const u8 *kind_after(const zone_file *f, int i) { return f->kinds + 6 * f->used[i]; }
+INLINE const char *kind_name(const zone_file *f, const u8 *kind) { return f->names + kind[5]; }
+
+enum {
+#if defined(__x86_64__)
+    READ = 0, CLOSE = 3,
+#elif defined(__arm__)
+    READ = 3, CLOSE = 6,
+#else
+    READ = 63, CLOSE = 57,
+#endif
+    HERE = -100
+};
+
+// All of a file, with its size in `size`, or 0.
+__attribute__((noinline)) u8 *__lasm_whole_file(const char *path, long *size)
+{
+    int kept = __lasm_errno, fd = __lasm_openat(HERE, path, 0, 0);
+    __lasm_errno = kept;
+    if (fd < 0)
+        return 0;
+    long room = 4096, full = 0, n;
+    u8 *data = malloc(room);
+    while (data && (n = call(READ, fd, (long)(data + full), room - full)) > 0) {
+        full += n;
+        if (full == room) {
+            u8 *more = realloc(data, room *= 2);
+            if (!more)
+                free(data);
+            data = more;
+        }
+    }
+    call(CLOSE, fd, 0, 0);
+    *size = full;
+    return data;
+}
+
+// Takes a file apart, as tzfile(5) describes it. The part with 64-bit times is the second one.
+__attribute__((noinline)) int __lasm_zone_parse(u8 *data, long size, zone_file *f)
+{
+    const u8 *p = data, *end = data + size;
+    f->width = 4;
+    for (;; f->width = 8) {
+        if (end - p < 44 || four_at(p) != 0x545A6966)
+            return 0;
+        u32 n[6], total = 0;
+        for (int i = 0; i < 6; i++) {
+            n[i] = four_at(p + 20 + 4 * i);
+            if (n[i] > size)
+                return 0;
+        }
+        int version = p[4];
+        f->changes = n[3];
+        f->count = n[4];
+        f->times = p + 44;
+        f->used = f->times + n[3] * f->width;
+        f->kinds = f->used + n[3];
+        f->names = (const char *)f->kinds + 6 * n[4];
+        p = (const u8 *)f->names + n[5] + n[2] * (f->width + 4) + n[1] + n[0];
+        if (p > end || !n[4] || !n[5] || f->names[n[5] - 1])
+            return 0;
+        for (int i = 0; i < f->changes; i++)
+            if (f->used[i] >= n[4])
+                return 0;
+        for (int i = 0; i < f->count; i++)
+            if (f->kinds[6 * i + 5] >= n[5])
+                return 0;
+        if (version && f->width == 4)
+            continue;
+        char *names = malloc(n[5]);
+        if (!names)
+            return 0;
+        f->names = memcpy(names, f->names, n[5]);
+        break;
+    }
+    f->ruled = 0;
+    if (f->width == 8 && end - p > 2 && *p == '\n' && p[1] != '\n' && end[-1] == '\n') {
+        end = p + 1;
+        while (*end != '\n')
+            end++;
+        *(u8 *)end = 0;
+        f->ruled = 1;
+        __lasm_zone_read((const char *)p + 1, &__lasm_zone);
+    }
+    f->data = data;
+    return 1;
+}
+
+// The first kind of time in the file that is summer time or not, or 0.
+INLINE const u8 *first_kind(const zone_file *f, int summer)
+{
+    for (int i = 0; i < f->count; i++)
+        if (f->kinds[6 * i + 4] == summer)
+            return f->kinds + 6 * i;
+    return 0;
+}
+
+INLINE void name_kinds(const zone_file *f, const u8 *usual, const u8 *summer)
+{
+    tzname[0] = (char *)kind_name(f, usual ? usual : summer);
+    tzname[1] = (char *)kind_name(f, summer ? summer : usual);
+}
+
+INLINE void name_rule(void)
+{
+    tzname[0] = __lasm_zone.name[0];
+    tzname[1] = __lasm_zone.name[1];
     timezone = -__lasm_zone.offset[0];
     daylight = __lasm_zone.offset[0] != __lasm_zone.offset[1];
 }
+
+// Reads the file of the zone `name`, 0 for the one the machine is in.
+INLINE int zone_from_file(const char *name)
+{
+    zone_file *f = &__lasm_zone_file;
+    free(f->data);
+    f->data = 0;
+    char path[512];
+    int n = 0;
+    if (!name) {
+        name = "/etc/localtime";
+    } else if (*name != '/') {
+        const char *folder = getenv("TZDIR");
+        if (!folder || !*folder)
+            folder = "/usr/share/zoneinfo";
+        for (; folder[n] && n < 255; n++)
+            path[n] = folder[n];
+        path[n++] = '/';
+    }
+    for (; *name && n < 511; n++)
+        path[n] = *name++;
+    path[n] = 0;
+    long size;
+    u8 *data = __lasm_whole_file(path, &size);
+    if (!data)
+        return 0;
+    if (!__lasm_zone_parse(data, size, f)) {
+        free(data);
+        return 0;
+    }
+    const u8 *usual = 0, *summer = 0;
+    for (int i = f->changes; i-- && (!usual || !summer);) {
+        const u8 *kind = kind_after(f, i);
+        if (kind[4])
+            summer = summer ? summer : kind;
+        else
+            usual = usual ? usual : kind;
+    }
+    if (!usual && !summer)
+        usual = f->kinds;
+    f->usual = usual ? (int)four_at(usual) : 0;
+    f->summer = summer && (int)four_at(summer) != f->usual;
+    name_kinds(f, usual, summer);
+    timezone = -f->usual;
+    daylight = f->summer;
+    return 1;
+}
+
+void tzset(void)
+{
+    const char *text = getenv("TZ");
+    char *kept = __lasm_zone_text, set = text ? 'y' : 'n';
+    text = text ? text : "";
+    int i = 1;
+    while (i < 255 && kept[i] == text[i - 1] && text[i - 1])
+        i++;
+    if (kept[0] == set && kept[i] == text[i - 1])
+        return;
+    kept[0] = set;
+    for (i = 1; i < 255 && text[i - 1]; i++)
+        kept[i] = text[i - 1];
+    kept[i] = 0;
+    text += *text == ':';
+    if ((set == 'n' || *text) && zone_from_file(set == 'n' ? 0 : text))
+        return;
+    __lasm_zone_read(text, &__lasm_zone);
+    name_rule();
+}
+
+// How far the last local time found is from UTC, for a `struct tm` that doesn't say.
+long __lasm_offset;
 
 // The second of a year at which a change comes, in the time that was kept before it.
 INLINE i64 changes_at(const change *c, i64 year)
@@ -260,15 +449,61 @@ INLINE int is_summer(i64 time, i64 year, const zone *z)
     return on > off ? time < off || time >= on : time >= on && time < off;
 }
 
+// The kind of time a zone's file has at `time`, or 0 where its rule says.
+__attribute__((noinline)) const u8 *__lasm_zone_kind(i64 time)
+{
+    const zone_file *f = &__lasm_zone_file;
+    int low = 0, high = f->changes;
+    while (low < high) {
+        int middle = (low + high) / 2;
+        if (change_time(f, middle) <= time)
+            low = middle + 1;
+        else
+            high = middle;
+    }
+    const u8 *kind, *other = 0;
+    if (!low) {
+        kind = first_kind(f, 0);
+        other = first_kind(f, 1);
+        kind = kind ? kind : f->kinds;
+        name_kinds(f, kind, other);
+    } else if (low == f->changes && f->ruled) {
+        return 0;
+    } else {
+        kind = kind_after(f, low - 1);
+        for (int i = low; i < f->changes && !other; i++)
+            if (kind_after(f, i)[4] != kind[4])
+                other = kind_after(f, i);
+        name_kinds(f, kind[4] ? other : kind, kind[4] ? kind : other);
+    }
+    timezone = -f->usual;
+    daylight = f->summer;
+    return kind;
+}
+
 __attribute__((noinline)) date *__lasm_local(i64 time, date *t)
 {
     const zone *z = &__lasm_zone;
+    const zone_file *f = &__lasm_zone_file;
+    const u8 *kind = f->data ? __lasm_zone_kind(time) : 0;
+    if (kind) {
+        int offset = four_at(kind);
+        if (!__lasm_split(time + offset, t))
+            return 0;
+        t->dst = kind[4];
+        __lasm_offset = offset;
+        name_zone(t, kind_name(f, kind), offset);
+        return t;
+    }
     if (!__lasm_split(time, t))
         return 0;
     int summer = is_summer(time, (i64)t->year + 1900, z);
     if (!__lasm_split(time + z->offset[summer], t))
         return 0;
+    if (f->data)
+        name_rule();
     t->dst = summer;
+    __lasm_offset = z->offset[summer];
     name_zone(t, z->name[summer], z->offset[summer]);
     return t;
 }
@@ -301,25 +536,57 @@ __attribute__((noinline)) i64 __lasm_join(date *t)
     return __lasm_split(time, t) ? time : -1;
 }
 
-// The time of a local date. `dst` says which time it is in, or below 0 that it isn't known.
+// How far the last local date was from UTC, which the search for the next one starts with.
+i64 __lasm_guess;
+
+// The time of a local date. `dst` says which time it is in, or below 0 that it isn't known. This
+// searches as glibc does, so dates that come twice or never have the same answers.
 __attribute__((noinline)) i64 __lasm_join_local(date *t)
 {
     tzset();
-    const zone *z = &__lasm_zone;
-    int asked = t->dst;
-    i64 at = __lasm_join(t);
-    if (at == -1 && t->sec != 59)
+    date asked = *t, found;
+    int wanted = t->dst, second = t->sec, summer = 0, probes = 6;
+    asked.sec = second < 0 ? 0 : second > 59 ? 59 : second;
+    int adjust = second - asked.sec;
+    i64 at = __lasm_join(&asked);
+    if (at == -1 && asked.sec != 59)
         return -1;
-    date found;
-    // glibc takes summer time in a zone without it to be an hour ahead.
-    i64 time = asked > 0 && !z->summer ? at - z->offset[0] - 3600 : at - z->offset[asked > 0];
-    if (asked < 0 && z->summer) {
-        __lasm_local(time, &found);
-        i64 other = at - z->offset[1];
-        // In the hour that is there twice either is right.
-        if (found.dst && __lasm_local(other, &found) && found.dst)
-            time = other;
+    i64 time = at + __lasm_guess, before = time, last = time;
+    for (;;) {
+        if (!__lasm_local(time, &found))
+            return -1;
+        i64 off = at - time - __lasm_offset;
+        if (!off)
+            break;
+        // It goes back and forth between two times, so the date was left out.
+        if (time == before && time != last
+            && (wanted < 0 ? summer <= found.dst : !wanted != !found.dst))
+            goto done;
+        if (!--probes) {
+            __lasm_errno = EOVERFLOW;
+            return -1;
+        }
+        before = last;
+        last = time;
+        time += off;
+        summer = found.dst;
     }
+    if (wanted >= 0 && !wanted != !found.dst) {
+        // The nearest time of the kind asked for says how far it is from UTC.
+        for (i64 by = 601200; by < 268828200; by += 601200)
+            for (int way = -1; way < 2; way += 2) {
+                if (!__lasm_local(time + way * by, &found))
+                    return -1;
+                if (!wanted == !found.dst) {
+                    time = at - __lasm_offset;
+                    goto done;
+                }
+            }
+        time += wanted ? -3600 : 3600;
+    }
+done:
+    __lasm_guess = time - at;
+    time += adjust;
     return __lasm_local(time, t) ? time : -1;
 }
 
@@ -435,7 +702,7 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
 #ifdef __riscv
             text = tzname[t->dst > 0];
 #else
-            text = t->zone ? t->zone : "";
+            text = t->zone && *t->zone ? t->zone : t->dst < 0 ? "" : tzname[t->dst > 0];
 #endif
             if (swap) {
                 up = 0;
@@ -444,7 +711,7 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
             break;
         case 'z': {
 #ifdef __riscv
-            long by = __lasm_zone.offset[t->dst > 0];
+            long by = __lasm_zone_file.data ? __lasm_offset : __lasm_zone.offset[t->dst > 0];
 #else
             long by = t->offset;
 #endif

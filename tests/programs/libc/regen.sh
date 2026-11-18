@@ -6,6 +6,8 @@ set -e
 cd "$(dirname "$0")"
 native=$(mktemp -d)
 trap 'rm -rf "$native"' EXIT
+# The time zones as the runtime has them.
+zic -b slim -d "$native/zones" /usr/share/zoneinfo/tzdata.zi
 # Root may do anything to a file, so run as another user.
 user=
 if [ "$(id -u)" = 0 ]; then
@@ -29,7 +31,7 @@ for src in ${*:-*.c}; do
         gcc -O1 -w -fno-builtin -DNATIVE $define -o "$native/run" "$src" -lquadmath -lm
         input=/dev/null
         [ ! -e "$name.in" ] || input=$PWD/$name.in
-        (cd "$native" && TZ=UTC0 LANG=C.UTF-8 $user ./run) < "$input" > "../$arch/libc/$name.out" || true
+        (cd "$native" && TZ=UTC0 TZDIR=$native/zones LANG=C.UTF-8 $user ./run) < "$input" > "../$arch/libc/$name.out" || true
     done
     gcc -S -w -O2 $flags -o - "$src" | keep "../x86_64/libc/$name.s"
     clang --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |

@@ -498,7 +498,7 @@ fn checked_addresses_trap_past_4_gib() {
     let checked = run(&["--check-addresses"]);
     let stderr = String::from_utf8_lossy(&checked.stderr);
     assert!(
-        stderr.contains("error: memory address past 4 GiB at 0x8000000c"),
+        stderr.contains("error: memory address past 4 GiB at 0x8000000f"),
         "{stderr}"
     );
 }

@@ -4,7 +4,7 @@ use lasm_asm::data::{align_up, bss_directive, data_directive, section_size, text
 use lasm_asm::labels::{alias, resolve_aliases};
 use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
-use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
+use lasm_ir::{Addr, DATA_BASE, Diagnostic};
 
 use super::END_OF_TEXT;
 use super::data::DIALECT;
@@ -14,6 +14,8 @@ pub(crate) struct Layout {
     pub(crate) symbols: HashMap<String, Addr>,
     pub(crate) block_starts: HashSet<Addr>,
     pub(crate) pcrel: HashMap<Addr, Addr>,
+    /// The address of every item, and the end of the code last.
+    pub(crate) pcs: Vec<Addr>,
 }
 
 pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
@@ -27,9 +29,10 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
     let mut data = Vec::new();
     let mut bss_size = 0;
     let mut sections = Sections::new();
-    let mut pc = TEXT_BASE;
+    let pcs = super::length::place(items);
 
-    for item in items {
+    for (index, item) in items.iter().enumerate() {
+        let (pc, next) = (pcs[index], pcs[index + 1]);
         if or_next!(problems, sections.apply(item)) {
             continue;
         }
@@ -88,14 +91,15 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                     Section::Drop => {}
                 }
             }
-            ItemKind::Instr(Instruction { mnemonic, operands }) => {
+            ItemKind::Instr(Instruction {
+                mnemonic, operands, ..
+            }) => {
                 if let [_, Operand::PcrelHi(name, offset)] = operands.as_slice() {
                     auipcs.push((pc, name.clone(), *offset, item));
                 }
                 if ends_block(mnemonic) {
-                    block_starts.insert(pc + 4);
+                    block_starts.insert(next);
                 }
-                pc += 4;
             }
         }
     }
@@ -124,6 +128,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
         symbols,
         block_starts,
         pcrel,
+        pcs,
     };
     (layout, problems)
 }

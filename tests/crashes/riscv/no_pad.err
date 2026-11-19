@@ -8,11 +8,11 @@ error: software check exception: a computed jump landed on no `lpad`
 
 backtrace
   main
-  └─ bare(0x80000020)   line 9   crashed at line 12
+  └─ bare(0x80000024)   line 9   crashed at line 12
 
 registers (nonzero)
-  ra  0x8000001c         return address
+  ra  0x80000020         return address
   sp  0x100000           stack
-  a0  0x80000020         return value / 1st argument
+  a0  0x80000024         return value / 1st argument
   a2  0x1          1     3rd argument
   a7  0xa7         167

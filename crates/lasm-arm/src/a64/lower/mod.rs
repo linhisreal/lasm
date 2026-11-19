@@ -377,6 +377,7 @@ pub fn lower(
                 };
                 sources.push(Source {
                     addr: pc,
+                    end: pc + bytes,
                     line,
                     text,
                     note,

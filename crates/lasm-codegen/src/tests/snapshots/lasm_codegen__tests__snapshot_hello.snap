@@ -1,5 +1,6 @@
 ---
 source: crates/lasm-codegen/src/tests/mod.rs
+assertion_line: 53
 expression: "emit(&program, \"hello.s\", &COMMENTED)"
 ---
 --!strict
@@ -10,7 +11,7 @@ expression: "emit(&program, \"hello.s\", &COMMENTED)"
 -- lasm 0.1.0
 -- 8 instructions, 1 block, 4 registers in locals, 8 ops (12 before cleanup)
 -- Labels:
---   _start  0x80000000-0x8000001F
+--   _start  0x80000000-0x80000023
 return {
 	arch = "riscv32",
 	entry = 0x80000000,
@@ -53,7 +54,7 @@ return {
 				a1 = 4096 -- hello.s:8  la a1, msg
 				a2 = 6 -- hello.s:9  li a2, 6
 				a7 = 64 -- hello.s:10  li a7, 64
-				-- 0x80000010 hello.s:11  ecall  syscall a7
+				-- 0x80000014 hello.s:11  ecall  syscall a7
 				r[10] = a0
 				r[11] = a1
 				r[12] = a2
@@ -64,7 +65,7 @@ return {
 				a0 = r[10]
 				a0 = 0 -- hello.s:12  li a0, 0
 				a7 = 93 -- hello.s:13  li a7, 93
-				-- 0x8000001C hello.s:14  ecall  syscall a7
+				-- 0x80000020 hello.s:14  ecall  syscall a7
 				r[10] = a0
 				r[17] = a7
 				if not sys() then

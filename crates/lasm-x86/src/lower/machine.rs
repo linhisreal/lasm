@@ -549,7 +549,7 @@ impl Lowerer<'_> {
             a: count,
             b: Value::Imm(0),
             target,
-            fallthrough: self.pc + 4,
+            fallthrough: self.next,
         })
     }
 

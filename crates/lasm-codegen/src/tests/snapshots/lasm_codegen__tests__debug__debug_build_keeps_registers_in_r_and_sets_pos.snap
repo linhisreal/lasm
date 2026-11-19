@@ -1,5 +1,6 @@
 ---
 source: crates/lasm-codegen/src/tests/debug.rs
+assertion_line: 36
 expression: out
 ---
 --!strict
@@ -17,14 +18,14 @@ return {
 		build = "debug",
 		source = {
 			[0x80000000] = 2,
-			[0x80000004] = 3,
-			[0x80000008] = 4,
-			[0x8000000C] = 6,
-			[0x80000010] = 7,
+			[0x80000007] = 3,
+			[0x8000000C] = 4,
+			[0x8000000D] = 6,
+			[0x80000011] = 7,
 			[0x80000014] = 8,
 		},
 		calls = {
-			[0x80000004] = true,
+			[0x80000007] = 0x8000000C,
 		},
 		roles = {
 			[0] = "return value",
@@ -72,8 +73,8 @@ return {
 		},
 		flags = { 168, { "CF", "ZF", "SF", "OF", "PF" } },
 		accesses = {
-			[0x8000000C] = { base = 14, offset = 23 },
-			[0x80000010] = { base = 12, offset = 0, set = 6 },
+			[0x8000000D] = { base = 14, offset = 23 },
+			[0x80000011] = { base = 12, offset = 0, set = 6 },
 		},
 		divides = {
 		},
@@ -85,12 +86,12 @@ return {
 		},
 		lines = {
 			[0x80000000] = { 2, 3 },
-			[0x80000008] = { 4, 4 },
-			[0x8000000C] = { 6, 8 },
+			[0x8000000C] = { 4, 4 },
+			[0x8000000D] = { 6, 8 },
 		},
 		labels = {
 			[0x80000000] = "main",
-			[0x8000000C] = "print_u64",
+			[0x8000000D] = "print_u64",
 		},
 	},
 	blocks = function(r: { [number]: number }, m: buffer, _sys: () -> boolean, rt: any)
@@ -105,34 +106,34 @@ return {
 				pos = 0x80000000
 				r[0] = 1
 				r[1] = 0
-				pos = 0x80000004
+				pos = 0x80000007
 				r[8] = bit32.bor(r[8] - 8, 0) :: number
-				buffer.writeu32(m, atStore(r[8], 0, 4), 0x80000008)
+				buffer.writeu32(m, atStore(r[8], 0, 4), 0x8000000C)
 				buffer.writeu32(m, atStore(r[8], 4, 4), 0)
-				return 0x8000000C
-			end,
-			[0x80000008] = function(): number?
-				pos = 0x80000008
-				local t170 = buffer.readu32(m, at(r[8], 0, 4)) :: number
-				at(r[8], 4, 4)
-				r[8] = bit32.bor(r[8] + 8, 0) :: number
-				return bit32.band(t170, 4294967294) :: number
+				return 0x8000000D
 			end,
 			[0x8000000C] = function(): number?
 				pos = 0x8000000C
+				local t170 = buffer.readu32(m, at(r[8], 0, 4)) :: number
+				at(r[8], 4, 4)
+				r[8] = bit32.bor(r[8] + 8, 0) :: number
+				return t170
+			end,
+			[0x8000000D] = function(): number?
+				pos = 0x8000000D
 				local t170 = bit32.bor(23 + r[14], 0) :: number
 				local t171 = if t170 < 23 then 1 else 0
 				local t172 = bit32.bor(0 + r[15], 0) :: number
 				local t173 = bit32.bor(t172 + t171, 0) :: number
 				r[12] = t170
 				r[13] = t173
-				pos = 0x80000010
+				pos = 0x80000011
 				buffer.writeu8(m, atStore(r[12], 0, 1), 10)
 				pos = 0x80000014
 				t170 = buffer.readu32(m, at(r[8], 0, 4)) :: number
 				t171 = buffer.readu32(m, at(r[8], 4, 4)) :: number
 				r[8] = bit32.bor(r[8] + 8, 0) :: number
-				return bit32.band(t170, 4294967294) :: number
+				return t170
 			end,
 		}
 	end,

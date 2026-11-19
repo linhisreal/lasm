@@ -473,7 +473,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 			end
 			local position = rt.position :: (() -> number)?
 			local pos = if position then position() else nil
-			if not pos or not calls[pos] then
+			local back: number? = if pos then calls[pos] else nil
+			if not pos or not back then
 				return
 			end
 			local callee = name(addr)
@@ -482,7 +483,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 					frames[k].call.turns += 1
 					table.insert(
 						frames,
-						{ label = callee, back = pos + 4, call = frames[k].call, outer = false }
+						{ label = callee, back = back, call = frames[k].call, outer = false }
 					)
 					return
 				end
@@ -509,7 +510,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 					cut = true
 				end
 			end
-			table.insert(frames, { label = callee, back = pos + 4, call = call, outer = true })
+			table.insert(frames, { label = callee, back = back, call = call, outer = true })
 			if #frames > 4096 then
 				table.remove(frames, 1)
 			end

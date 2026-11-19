@@ -3,6 +3,7 @@ mod data;
 mod instr;
 mod labels;
 mod layout;
+mod length;
 mod prelude;
 mod syscalls;
 
@@ -66,7 +67,6 @@ pub fn lower(
     let mut data = Vec::new();
     let mut bss_size = 0;
     let mut sections = Sections::new();
-    let mut pc = TEXT_BASE;
     let resolve = |e: &Expr| value(&layout.symbols, e);
     let mut builder = BlockBuilder::default();
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
@@ -75,6 +75,7 @@ pub fn lower(
     let mut labels = Vec::new();
 
     for (index, item) in items.iter().enumerate() {
+        let (pc, next) = (layout.pcs[index], layout.pcs[index + 1]);
         if or_next!(problems, sections.apply(item).map_err(locate)) {
             continue;
         }
@@ -87,6 +88,9 @@ pub fn lower(
             }
             _ if section == Section::Drop => {}
             ItemKind::Directive { name, args } => {
+                if section == Section::Text && next > pc {
+                    builder.pad(pc, labels.last().is_some_and(|&(at, _)| at == pc));
+                }
                 if let Some((_, _, end)) =
                     or_next!(problems, common(item, name, args, bss_size).map_err(locate))
                 {
@@ -109,11 +113,12 @@ pub fn lower(
                     Section::Drop => {}
                 }
             }
-            ItemKind::Instr(Instruction { mnemonic, operands }) => {
+            ItemKind::Instr(Instruction {
+                mnemonic, operands, ..
+            }) => {
                 if section != Section::Text {
                     let d = Diagnostic::new(item.line, item.col, "instructions belong in .text");
                     problems.push(locate(d));
-                    pc += 4;
                     continue;
                 }
                 if layout.block_starts.contains(&pc) {
@@ -128,6 +133,7 @@ pub fn lower(
                     symbols: Some(&layout.symbols),
                     pcrel: Some(&layout.pcrel),
                     pc,
+                    next,
                     fcsr,
                     doubles,
                     guards,
@@ -147,7 +153,6 @@ pub fn lower(
                         let labels = &items[..user.min(items.len())];
                         let d = lasm_asm::prelude::locate(d);
                         problems.push(lasm_asm::near::suggest_label(d, labels));
-                        pc += 4;
                         continue;
                     }
                 };
@@ -193,6 +198,7 @@ pub fn lower(
                 };
                 sources.push(Source {
                     addr: pc,
+                    end: next,
                     line,
                     text,
                     note: crate::describe::describe(mnemonic, operands),
@@ -200,7 +206,6 @@ pub fn lower(
                     call,
                 });
                 builder.push(pc, ops, term);
-                pc += 4;
             }
         }
     }
@@ -210,7 +215,7 @@ pub fn lower(
     if pending > 0 {
         builder.extend(crate::ext::count(pending));
     }
-    builder.finish(pc);
+    builder.finish(layout.pcs[items.len()]);
     for block in &mut builder.blocks {
         narrow_syscalls(block);
     }
@@ -302,7 +307,10 @@ const END_OF_TEXT: &str = ".end_of_text";
 
 // Programs that never read or set the float CSRs round to nearest and skip tracking exceptions.
 fn touches_fcsr(item: &Item) -> bool {
-    let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
+    let ItemKind::Instr(Instruction {
+        mnemonic, operands, ..
+    }) = &item.kind
+    else {
         return false;
     };
     if matches!(

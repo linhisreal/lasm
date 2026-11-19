@@ -8,12 +8,12 @@ error: software check exception: `lpad 0x3` needs its number in t2
 
 backtrace
   main
-  └─ other(0x80000024)   line 10   crashed at line 13
+  └─ other(0x80000028)   line 10   crashed at line 13
 
 registers (nonzero)
-  ra  0x80000020          return address
+  ra  0x80000024          return address
   sp  0x100000            stack
   t2  0x2000       8192
-  a0  0x80000024          return value / 1st argument
+  a0  0x80000028          return value / 1st argument
   a2  0x1          1      3rd argument
   a7  0xa7         167

@@ -7,7 +7,10 @@ const COMPRESSED_TWO_ADDRESS: &[&str] = &[
 ];
 
 pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
-    let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
+    let ItemKind::Instr(Instruction {
+        mnemonic, operands, ..
+    }) = &item.kind
+    else {
         return Ok(item.clone());
     };
     let Some(name) = mnemonic.strip_prefix("c.") else {
@@ -61,6 +64,7 @@ pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
         kind: ItemKind::Instr(Instruction {
             mnemonic: base,
             operands,
+            compressed: true,
         }),
         operand_cols: cols,
     })

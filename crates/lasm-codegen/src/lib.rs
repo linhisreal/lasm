@@ -416,12 +416,7 @@ fn label_map(program: &Program, loop_of: &HashMap<usize, usize>) -> String {
     if map.is_empty() {
         return String::new();
     }
-    let end = program
-        .sources
-        .iter()
-        .map(|s| s.addr + 3)
-        .max()
-        .unwrap_or(0);
+    let end = program.sources.iter().map(|s| s.end - 1).max().unwrap_or(0);
     let names: Vec<String> = map.iter().map(|(_, names)| names.join(", ")).collect();
     let width = names.iter().map(String::len).max().unwrap_or(0);
     let mut out = String::from("-- Labels:\n");
@@ -527,7 +522,7 @@ fn debug_table(
         out.push_str("\t\t},\n");
         out.push_str("\t\tcalls = {\n");
         for s in program.sources.iter().filter(|s| s.call) {
-            let _ = writeln!(out, "\t\t\t[{}] = true,", addr(s.addr));
+            let _ = writeln!(out, "\t\t\t[{}] = {},", addr(s.addr), addr(s.end));
         }
         out.push_str("\t\t},\n");
         out.push_str(&debug_names(program));

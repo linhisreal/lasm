@@ -117,7 +117,10 @@ fn csr_parts(
 
 // A program that reads cycle or instret counts the instructions it runs; others skip it.
 pub fn reads_count(item: &Item) -> bool {
-    let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
+    let ItemKind::Instr(Instruction {
+        mnemonic, operands, ..
+    }) = &item.kind
+    else {
         return false;
     };
     if matches!(

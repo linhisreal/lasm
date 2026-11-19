@@ -5,6 +5,7 @@ mod emit;
 mod instr;
 mod labels;
 mod layout;
+pub(crate) mod length;
 mod machine;
 mod operands;
 mod prelude;
@@ -261,6 +262,8 @@ pub struct Lowerer<'a> {
     moves_fs: bool,
     moves_gs: bool,
     proven: HashSet<u16>,
+    /// The address of the instruction after this one.
+    next: Addr,
     pcs: &'a [Addr],
     retest: usize,
     pub access: Option<Access>,

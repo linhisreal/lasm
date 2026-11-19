@@ -87,7 +87,7 @@ registers (nonzero)
   flags  cf ZF sf of PF
 
 stack
-  rsp+0  0x80000010   return to main after line 8
+  rsp+0  0x80000014   return to main after line 8
   rsp+8  0x0
 ```
 
@@ -141,7 +141,7 @@ fib.s compiled  x86-64 · -O2 · 16 lines → 6 blocks → 36 Luau ops
 
 fib  block 1 of 4 · starts here because main calls it
       6 │ cmpq $2, %rdi       │
-      7 │ jl 1f               │ return 0x80000014
+      7 │ jl 1f               │ return 0x80000013
         next: block 2
 ```
 

@@ -27,7 +27,8 @@ pub fn compile_report(
     in_memory: bool,
 ) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let (items, sized) = parser::parse_sized(src, Isa::A32).map_err(|d| vec![d])?;
-    let items = resolve_local_labels(got(dots(items)), instruction_symbols).map_err(|d| vec![d])?;
+    let items = got(dots(without_unwinding(items)));
+    let items = resolve_local_labels(items, instruction_symbols).map_err(|d| vec![d])?;
     let items = lasm_asm::starts::gather(items, referenced_symbols);
     let native = in_memory || sized || native::needed(&items);
     let items = if native {
@@ -56,6 +57,21 @@ pub(crate) fn covered_by(mnemonic: &str) -> usize {
         Some(ways) if ways.len() < 4 && ways.trim_matches(['t', 'e']).is_empty() => ways.len() + 1,
         _ => 0,
     }
+}
+
+fn without_unwinding(items: Vec<parser::Item>) -> Vec<parser::Item> {
+    let mut inside = false;
+    let kept = move |item: &parser::Item| {
+        if let ItemKind::Directive { name, .. } = &item.kind {
+            inside = match name.as_str() {
+                ".handlerdata" => true,
+                ".fnend" | ".text" | ".section" | ".previous" => false,
+                _ => inside,
+            };
+        }
+        !inside
+    };
+    items.into_iter().filter(kept).collect()
 }
 
 fn got(mut items: Vec<parser::Item>) -> Vec<parser::Item> {

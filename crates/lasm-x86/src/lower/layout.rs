@@ -9,7 +9,7 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 use super::data::DIALECT;
 use super::string::{Repeat, string_op};
 use super::{END_OF_TEXT, resolve};
-use crate::parser::{Expr, Instruction, Item, ItemKind, Operand, Segment, THREAD};
+use crate::parser::{Expr, GOT, Instruction, Item, ItemKind, Operand, Segment, THREAD};
 
 const TLS_SIZE: u32 = 64;
 const LARGEST_TLS: i64 = 4096;
@@ -182,6 +182,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
             Some((name.to_string(), (start + offset) as Addr))
         })
         .collect();
+    symbols.insert(GOT.to_string(), 0);
     symbols.insert(THREAD.to_string(), (base + tls_offset) as Addr);
     problems.extend(resolve_aliases(aliases, &mut symbols, resolve));
     let layout = Layout {

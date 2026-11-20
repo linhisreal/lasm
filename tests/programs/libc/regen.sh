@@ -22,8 +22,12 @@ fi
 keep() {
     { sed -n '1s|^// exit: |# exit: |p' "$src"; cat; } > "$1"
 }
-for src in ${*:-*.c}; do
-    name=${src%.c}
+for src in ${*:-*.c *.cpp}; do
+    name=${src%.c*}
+    plus= link= gnu=gcc
+    if [ "$src" != "$name.c" ]; then
+        plus=++ link=-lstdc++ gnu=g++
+    fi
     flags=$(sed -n '1s|^// flags: ||p' "$src")
     for arch in x86_64 riscv aarch64 arm; do
         mkdir -p "../$arch/libc"
@@ -45,21 +49,21 @@ for src in ${*:-*.c}; do
             mkdir -p "$native/root" && chown 1000 "$native/root"
             run="env -i /usr/sbin/chroot --userspec=1000 root /run"
         fi
-        gcc -O1 -w -fno-builtin -DNATIVE $define -o "$native/run" "$src" -lquadmath -lm
+        $gnu -O1 -w -fno-builtin -DNATIVE $define -o "$native/run" "$src" $link -lquadmath -lm
         [ "$name" != process ] || cp "$native/run" "$native/root/run"
         input=/dev/null
         [ ! -e "$name.in" ] || input=$PWD/$name.in
         (cd "$native" && $run) < "$input" > "../$arch/libc/$name.out" || true
     done
-    gcc -S -w -O2 $flags -o - "$src" | keep "../x86_64/libc/$name.s"
-    clang --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |
+    $gnu -S -w -O2 $flags -o - "$src" | keep "../x86_64/libc/$name.s"
+    clang$plus --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |
         keep "../aarch64/libc/$name.s"
-    clang --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -w -S -O2 $flags -o - "$src" |
+    clang$plus --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -w -S -O2 $flags -o - "$src" |
         keep "../riscv/libc/$name.s"
-    clang --target=riscv32-unknown-elf -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off $flags -o - "$src" |
+    clang$plus --target=riscv32-unknown-elf -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off $flags -o - "$src" |
         keep "../riscv/libc/$name-fd.s"
-    arm-linux-gnueabihf-gcc -S -w -O2 -march=armv7-a+vfpv3-d16 -ffreestanding -fno-stack-protector $flags -o - "$src" |
+    arm-linux-gnueabihf-$gnu -S -w -O2 -march=armv7-a+vfpv3-d16 -ffreestanding -fno-stack-protector $flags -o - "$src" |
         keep "../arm/libc/$name.s"
-    clang --target=armv7a-linux-gnueabi -mfloat-abi=soft -w -S -O2 $flags -o - "$src" |
+    clang$plus --target=armv7a-linux-gnueabi -mfloat-abi=soft -w -S -O2 $flags -o - "$src" |
         keep "../arm/libc/$name-soft.s"
 done

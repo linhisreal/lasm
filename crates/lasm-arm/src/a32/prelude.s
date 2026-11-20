@@ -1104,3 +1104,46 @@ __tls_get_addr:
 __aeabi_read_tp:
     mov r0, #0
     bx lr
+
+setjmp:
+    mov ip, r0
+    stm ip!, {r4-r11}
+    str sp, [ip], #4
+    str lr, [ip], #4
+    vstm ip, {d8-d15}
+    mov r0, #0
+    bx lr
+
+@ glibc's macro calls this, and its buffer says whether it holds a signal mask.
+_setjmp:
+    mov r1, #0
+    str r1, [r0, #256]
+    b setjmp
+
+__sigsetjmp:
+    mov r2, lr
+    mov r3, r0
+    bl setjmp
+    mov lr, r2
+    str lr, [r3, #36]
+    add r0, r3, #256
+    b __lasm_keep_mask
+
+sigsetjmp:
+    b __sigsetjmp
+
+longjmp:
+    mov ip, r0
+    ldm ip!, {r4-r11}
+    ldr sp, [ip], #4
+    ldr lr, [ip], #4
+    vldm ip, {d8-d15}
+    movs r0, r1
+    moveq r0, #1
+    bx lr
+
+_longjmp:
+    b longjmp
+
+__longjmp_chk:
+    b siglongjmp

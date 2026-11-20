@@ -161,6 +161,9 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
 }
 
 pub(crate) const THREAD: &str = "#fs";
+// The table is at 0, so an address and its distance from the table are the same.
+pub(crate) const GOT: &str = "_GLOBAL_OFFSET_TABLE_";
+pub(crate) const GOT_SLOT: &str = "@GOT";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Thread {
@@ -529,6 +532,7 @@ impl Parser<'_> {
             match suffix.as_str() {
                 "tpoff" | "gottpoff" | "tlsdesc" | "dtpoff" => self.thread = Thread::Offset,
                 "tlscall" => self.thread = Thread::Call,
+                "got" => name += GOT_SLOT,
                 "tlsld" => name = THREAD.to_string(),
                 _ => {}
             }

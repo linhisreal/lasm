@@ -1004,3 +1004,186 @@ __riscv_restore_12:
     lw s11, 12(sp)
     addi sp, sp, 64
     ret
+
+setjmp:
+    sw ra, 0(a0)
+    sw s0, 4(a0)
+    sw s1, 8(a0)
+    sw s2, 12(a0)
+    sw s3, 16(a0)
+    sw s4, 20(a0)
+    sw s5, 24(a0)
+    sw s6, 28(a0)
+    sw s7, 32(a0)
+    sw s8, 36(a0)
+    sw s9, 40(a0)
+    sw s10, 44(a0)
+    sw s11, 48(a0)
+    sw sp, 52(a0)
+    fsd fs0, 56(a0)
+    fsd fs1, 64(a0)
+    fsd fs2, 72(a0)
+    fsd fs3, 80(a0)
+    fsd fs4, 88(a0)
+    fsd fs5, 96(a0)
+    fsd fs6, 104(a0)
+    fsd fs7, 112(a0)
+    fsd fs8, 120(a0)
+    fsd fs9, 128(a0)
+    fsd fs10, 136(a0)
+    fsd fs11, 144(a0)
+    li a0, 0
+    ret
+
+longjmp:
+    lw ra, 0(a0)
+    lw s0, 4(a0)
+    lw s1, 8(a0)
+    lw s2, 12(a0)
+    lw s3, 16(a0)
+    lw s4, 20(a0)
+    lw s5, 24(a0)
+    lw s6, 28(a0)
+    lw s7, 32(a0)
+    lw s8, 36(a0)
+    lw s9, 40(a0)
+    lw s10, 44(a0)
+    lw s11, 48(a0)
+    lw sp, 52(a0)
+    fld fs0, 56(a0)
+    fld fs1, 64(a0)
+    fld fs2, 72(a0)
+    fld fs3, 80(a0)
+    fld fs4, 88(a0)
+    fld fs5, 96(a0)
+    fld fs6, 104(a0)
+    fld fs7, 112(a0)
+    fld fs8, 120(a0)
+    fld fs9, 128(a0)
+    fld fs10, 136(a0)
+    fld fs11, 144(a0)
+    seqz a0, a1
+    add a0, a0, a1
+    ret
+
+setjmp.ilp32:
+    sw ra, 0(a0)
+    sw s0, 4(a0)
+    sw s1, 8(a0)
+    sw s2, 12(a0)
+    sw s3, 16(a0)
+    sw s4, 20(a0)
+    sw s5, 24(a0)
+    sw s6, 28(a0)
+    sw s7, 32(a0)
+    sw s8, 36(a0)
+    sw s9, 40(a0)
+    sw s10, 44(a0)
+    sw s11, 48(a0)
+    sw sp, 52(a0)
+    li a0, 0
+    ret
+
+longjmp.ilp32:
+    lw ra, 0(a0)
+    lw s0, 4(a0)
+    lw s1, 8(a0)
+    lw s2, 12(a0)
+    lw s3, 16(a0)
+    lw s4, 20(a0)
+    lw s5, 24(a0)
+    lw s6, 28(a0)
+    lw s7, 32(a0)
+    lw s8, 36(a0)
+    lw s9, 40(a0)
+    lw s10, 44(a0)
+    lw s11, 48(a0)
+    lw sp, 52(a0)
+    seqz a0, a1
+    add a0, a0, a1
+    ret
+
+setjmp.ilp32f:
+    sw ra, 0(a0)
+    sw s0, 4(a0)
+    sw s1, 8(a0)
+    sw s2, 12(a0)
+    sw s3, 16(a0)
+    sw s4, 20(a0)
+    sw s5, 24(a0)
+    sw s6, 28(a0)
+    sw s7, 32(a0)
+    sw s8, 36(a0)
+    sw s9, 40(a0)
+    sw s10, 44(a0)
+    sw s11, 48(a0)
+    sw sp, 52(a0)
+    fsw fs0, 56(a0)
+    fsw fs1, 64(a0)
+    fsw fs2, 72(a0)
+    fsw fs3, 80(a0)
+    fsw fs4, 88(a0)
+    fsw fs5, 96(a0)
+    fsw fs6, 104(a0)
+    fsw fs7, 112(a0)
+    fsw fs8, 120(a0)
+    fsw fs9, 128(a0)
+    fsw fs10, 136(a0)
+    fsw fs11, 144(a0)
+    li a0, 0
+    ret
+
+longjmp.ilp32f:
+    lw ra, 0(a0)
+    lw s0, 4(a0)
+    lw s1, 8(a0)
+    lw s2, 12(a0)
+    lw s3, 16(a0)
+    lw s4, 20(a0)
+    lw s5, 24(a0)
+    lw s6, 28(a0)
+    lw s7, 32(a0)
+    lw s8, 36(a0)
+    lw s9, 40(a0)
+    lw s10, 44(a0)
+    lw s11, 48(a0)
+    lw sp, 52(a0)
+    flw fs0, 56(a0)
+    flw fs1, 64(a0)
+    flw fs2, 72(a0)
+    flw fs3, 80(a0)
+    flw fs4, 88(a0)
+    flw fs5, 96(a0)
+    flw fs6, 104(a0)
+    flw fs7, 112(a0)
+    flw fs8, 120(a0)
+    flw fs9, 128(a0)
+    flw fs10, 136(a0)
+    flw fs11, 144(a0)
+    seqz a0, a1
+    add a0, a0, a1
+    ret
+
+
+# glibc's macro calls this, and its buffer says whether it holds a signal mask.
+_setjmp:
+    sw zero, 152(a0)
+    j setjmp
+
+__sigsetjmp:
+    mv t5, a0
+    mv t6, ra
+    call setjmp
+    mv ra, t6
+    sw ra, 0(t5)
+    addi a0, t5, 152
+    j __lasm_keep_mask
+
+sigsetjmp:
+    j __sigsetjmp
+
+_longjmp:
+    j longjmp
+
+__longjmp_chk:
+    j siglongjmp

@@ -19,7 +19,7 @@ pub fn section_named(name: &str) -> Section {
         "text" | "ltext" => Section::Text,
         "rodata" | "srodata" | "lrodata" => Section::Rodata,
         "bss" | "sbss" | "tbss" | "lbss" => Section::Bss,
-        "note" | "comment" | "eh_frame" | "riscv" => Section::Drop,
+        "note" | "comment" | "eh_frame" | "gcc_except_table" | "ARM" | "riscv" => Section::Drop,
         _ if base.starts_with("debug") || base.starts_with("llvm") => Section::Drop,
         _ => Section::Data,
     }
@@ -142,6 +142,8 @@ mod tests {
             (".riscv.attributes", Section::Drop),
             (".llvm_addrsig", Section::Drop),
             (".eh_frame", Section::Drop),
+            (".gcc_except_table", Section::Drop),
+            (".ARM.extab", Section::Drop),
         ];
         for (name, section) in cases {
             assert_eq!(section_named(name), section, "{name}");

@@ -641,3 +641,15 @@ fn gnu2_thread_locals() {
     let body = "    mrc p15, 0, r4, c13, c0, 3\n    ldr r0, .L1\n.LPIC2:\n    bl v(tlscall)\n    ldr r0, [r4, r0]\n    bx lr\n.L1:\n    .word v(tlsdesc) + (. - .LPIC2 + 1)\n    .section .tdata\nv:  .word 6\n    .text\nf:";
     assert_eq!(returns(body), 6);
 }
+
+#[test]
+fn unwinding_tables_are_left_out() {
+    let src = "main:\n.fnstart\nmov r0, #7\nbx lr\n.personality __gxx_personality_v0\n.handlerdata\n.p2align 2\n.Lt:\n.uleb128 .Le-main\n.long nowhere(target2)\n.fnend\nnext:\n.fnstart\n.Le: bx lr\n.fnend";
+    assert_eq!(run(src).unwrap().exit, 7);
+}
+
+#[test]
+fn target2_is_the_distance_to_a_slot() {
+    let src = "main:\nldr r0, =x\nldr r1, [r0]\nldr r1, [r0, r1]\nldr r0, [r1]\nbx lr\n.data\nx: .long y(target2)\ny: .long 9";
+    assert_eq!(run(src).unwrap().exit, 9);
+}

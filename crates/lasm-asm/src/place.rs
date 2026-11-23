@@ -114,6 +114,8 @@ fn parts<'a, I>(
 ) -> Vec<Part<'a>> {
     let mut sections = Sections::new();
     let mut names: Vec<&[u8]> = vec![b".text"];
+    // Where each section starts in `parts`, and its largest alignment, which GNU `as` starts it at.
+    let mut widths = vec![(None, 1)];
     let mut name = 0;
     let mut parts: Vec<Part> = Vec::with_capacity(items.len());
     for item in items {
@@ -130,6 +132,7 @@ fn parts<'a, I>(
             };
             name = names.iter().position(|n| *n == named).unwrap_or_else(|| {
                 names.push(named);
+                widths.push((Some(parts.len()), 1));
                 names.len() - 1
             });
             parts.push(Part::None);
@@ -141,12 +144,18 @@ fn parts<'a, I>(
         }
         parts.push(match &item.kind {
             ItemKind::Label(label) => Part::Label(label, name as u32),
-            ItemKind::Directive { name, args } => match alignment(d, item, name, args) {
-                Ok(Some(to)) => Part::Align {
-                    to,
-                    most: args.get(2).and_then(number).map_or(to, |n| n as u64),
-                },
-                _ => Part::Fixed(size(d, item, name, args)),
+            ItemKind::Directive {
+                name: directive,
+                args,
+            } => match alignment(d, item, directive, args) {
+                Ok(Some(to)) => {
+                    widths[name].1 = to.max(widths[name].1);
+                    Part::Align {
+                        to,
+                        most: args.get(2).and_then(number).map_or(to, |n| n as u64),
+                    }
+                }
+                _ => Part::Fixed(size(d, item, directive, args)),
             },
             ItemKind::Instr(i) => {
                 let length = length(parts.len(), i);
@@ -161,6 +170,13 @@ fn parts<'a, I>(
                 }
             }
         });
+    }
+    for (start, to) in widths {
+        if let Some(start) = start
+            && to > 1
+        {
+            parts[start] = Part::Align { to, most: to };
+        }
     }
     parts
 }

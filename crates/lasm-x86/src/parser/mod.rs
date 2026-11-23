@@ -398,7 +398,7 @@ impl Parser<'_> {
         }
         let next = next.clone();
         self.at.pos += 1;
-        if lower.starts_with("rep") && !next.eq_ignore_ascii_case("ret") {
+        if lower.starts_with("rep") && !["ret", "nop"].contains(&&*next.to_ascii_lowercase()) {
             return Ok(format!("{lower} {next}"));
         }
         self.prefixes += 1;

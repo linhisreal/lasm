@@ -90,7 +90,7 @@ fn named_abi(arch: &str) -> FloatAbi {
             p.strip_prefix(letter)
                 .is_some_and(|rest| rest.starts_with(char::is_numeric))
         };
-        letters.contains(letter) || parts.iter().any(|p| numbered(&p))
+        letters.contains(letter) || parts.iter().any(numbered)
     };
     if has('d') || has('g') {
         FloatAbi::Double

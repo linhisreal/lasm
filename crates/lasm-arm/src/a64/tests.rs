@@ -994,6 +994,9 @@ fn only_a_program_that_asks_for_code_it_can_write_is_ready_to_change() {
     };
     assert!(wrapper(226));
     assert!(!wrapper(64));
+    let library = |right: u32| ready(&format!("main:\n mov w2, #{right}\n bl mprotect\n ret\n"));
+    assert!(library(5));
+    assert!(!library(3));
 }
 
 #[test]

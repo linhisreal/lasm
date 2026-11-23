@@ -14,6 +14,8 @@ export type SyscallOptions = CallContext.SyscallOptions
 local TWO_32 = 4294967296
 -- CLOCK_REALTIME, CLOCK_REALTIME_COARSE and CLOCK_TAI, and the last clock there is.
 local DATES, LAST_CLOCK = { [0] = true, [5] = true, [11] = true }, 11
+-- CLOCK_THREAD_CPUTIME_ID, which no thread can wait for.
+local OWN_THREAD = 3
 
 local Syscalls = {}
 
@@ -31,8 +33,7 @@ local function writes(context: CallContext.Context): CallContext.Call
 	end
 end
 
-local function clocks(context: CallContext.Context): CallContext.Calls
-	local began = os.time()
+local function clocks(context: CallContext.Context, began: number): CallContext.Calls
 	local calls: CallContext.Calls = {}
 	for number, size in context.abi.clocks do
 		calls[number] = function(args, mem, store)
@@ -52,13 +53,56 @@ local function clocks(context: CallContext.Context): CallContext.Calls
 	return calls
 end
 
+local function sleeps(context: CallContext.Context, began: number): CallContext.Calls
+	local options = context.options
+	local rights = options.rights
+	local calls: CallContext.Calls = {}
+	for number, form in context.abi.sleeps do
+		local size, from = form.size, form.from
+		local half = size // 2
+		calls[number] = function(args, mem)
+			local which, flags = 1, 0
+			if from == 3 then
+				which, flags = args[1], args[2]
+			end
+			local at = args[from]
+			if which > LAST_CLOCK or which == OWN_THREAD then
+				return Errno.EINVAL
+			elseif context.huge(from) or at + size > buffer.len(mem) then
+				return Errno.EFAULT
+			elseif rights and rights.stops(at, size, false) then
+				return Errno.EFAULT
+			end
+			local seconds, nanoseconds = buffer.readu32(mem, at), buffer.readu32(mem, at + half)
+			local high = if size == 16 then buffer.readi32(mem, at + 4) else 0
+			local negative = high < 0 or size == 8 and seconds >= 0x80000000
+			if negative or nanoseconds >= 1e9 then
+				return Errno.EINVAL
+			end
+			local wanted = seconds + high * TWO_32 + nanoseconds / 1e9
+			if flags % 2 == 0 then
+				wanted += options.clock()
+			elseif DATES[which] then
+				wanted -= began
+			end
+			while options.clock() < wanted do
+				options.yield()
+			end
+			return 0
+		end
+	end
+	return calls
+end
+
 local function linux(context: CallContext.Context): { [number]: Handler }
 	local abi, options = context.abi, context.options
 	local handlers: { [number]: Handler } = {}
+	local began = os.time()
 	for _, calls in
 		{
 			{ [abi.write] = writes(context) },
-			clocks(context),
+			clocks(context, began),
+			sleeps(context, began),
 			ControlCalls.new(context),
 			FileCalls.new(context),
 			MemoryCalls.new(context),

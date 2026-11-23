@@ -1,6 +1,5 @@
 #include "base.h"
 
-// What compiled C++ calls. Nothing throws, so code that would clean up or catch is never reached.
 void *malloc(size_t n);
 void *aligned_alloc(size_t to, size_t n);
 void free(void *p);
@@ -124,7 +123,6 @@ _Noreturn void __cxa_throw_bad_array_new_length(void)
 {
     __lasm_threw("bad_array_new_length", "std::bad_array_new_length");
 }
-// What the templates of <vector> and the like call when they fail.
 _Noreturn void _ZSt17__throw_bad_allocv(void) { __lasm_threw("bad_alloc", "std::bad_alloc"); }
 _Noreturn void _ZSt28__throw_bad_array_new_lengthv(void) { __cxa_throw_bad_array_new_length(); }
 _Noreturn void _ZSt25__throw_bad_function_callv(void) { __lasm_threw("bad_function_call", "bad_function_call"); }
@@ -140,7 +138,11 @@ _Noreturn void _ZSt24__throw_out_of_range_fmtPKcz(const char *format, ...)
     __lasm_threw("out_of_range", what);
 }
 
-_Noreturn void _Unwind_Resume(void *exception) { _ZSt9terminatev(); }
+_Noreturn void _Unwind_Resume(void *exception)
+{
+    // Nothing throws, so code that would clean up or catch is never reached.
+    _ZSt9terminatev();
+}
 _Noreturn void *__cxa_begin_catch(void *exception) { _ZSt9terminatev(); }
 _Noreturn void __cxa_end_catch(void) { _ZSt9terminatev(); }
 _Noreturn void __cxa_rethrow(void) { _ZSt9terminatev(); }

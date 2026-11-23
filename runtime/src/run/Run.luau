@@ -249,6 +249,7 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 	end
 
 	local syscalls = opts.syscalls
+	local pause = opts.yield or function() end
 	local function log(number: number, args: { number }, result: number?, handled: boolean)
 		-- The log must never turn into the program's own error.
 		local ok, line =
@@ -285,6 +286,7 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 		clock = function(): number
 			return os.clock() - started
 		end,
+		yield = pause,
 	})
 
 	local cpu: ArmState.Cpu = {
@@ -344,7 +346,7 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 	end
 	loop = Loop.new(program, blocks, mem, {
 		yieldEvery = yieldEvery,
-		yield = opts.yield or function() end,
+		yield = pause,
 		maxTurns = opts.maxTurns,
 		profile = opts.profile,
 	}, raise, unseen, access.copied)

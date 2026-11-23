@@ -70,7 +70,7 @@ impl Lowerer<'_> {
                 "`rdpmc` is not allowed in user programs".to_string(),
             )),
             "ud2" | "ud1" | "ud0" | "hlt" => {
-                self.push(Op::Trap(format!("illegal instruction `{mnemonic}`")))
+                self.push(Op::Trap(format!("illegal instruction `{mnemonic}`")));
             }
             "mov" | "movabs" => {
                 self.expect_operands(ops, &[2])?;

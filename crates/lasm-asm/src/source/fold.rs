@@ -249,11 +249,11 @@ fn takes_values(word: &str) -> Option<bool> {
         None => Some(true),
         Some(
             "byte" | "half" | "hword" | "short" | "word" | "long" | "int" | "quad" | "dword"
-            | "xword" | "value" | "2byte" | "4byte" | "8byte",
+            | "xword" | "value" | "2byte" | "4byte" | "8byte" | "uleb128" | "sleb128",
         ) => Some(false),
         Some(
             "space" | "skip" | "zero" | "fill" | "align" | "balign" | "p2align" | "org" | "comm"
-            | "lcomm" | "uleb128" | "sleb128",
+            | "lcomm",
         ) => Some(true),
         _ => None,
     }

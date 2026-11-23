@@ -1,18 +1,19 @@
 use std::sync::LazyLock;
 
 use lasm_asm::prelude::{Prelude, ROUNDS, uses_fenv};
+use lasm_asm::unwind::{THROWS, drop_tables};
 
 use super::END_OF_TEXT;
 use crate::parser::{Arg, Decor, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) static PRELUDE: LazyLock<Prelude> = LazyLock::new(|| {
-    Prelude::new(concat!(
-        include_str!("../prelude.s"),
-        include_str!("../libc.s")
-    ))
+    Prelude::new(
+        concat!(include_str!("../prelude.s"), include_str!("../libc.s")),
+        include_str!("../libstdc++.s"),
+    )
 });
 
-pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
+pub(crate) fn link_prelude(items: Vec<Item>, catches: bool) -> Vec<Item> {
     let rounds = items.iter().any(|item| {
         let loads = |m: &str| {
             m.ends_with("mxcsr")
@@ -21,9 +22,11 @@ pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
         matches!(&item.kind, ItemKind::Instr(i) if loads(&i.mnemonic))
             || (referenced_symbols(item, true).iter()).any(|s| uses_fenv(s))
     });
-    let suffixes = Vec::from_iter(rounds.then_some(ROUNDS));
+    let mut suffixes = Vec::from_iter(rounds.then_some(ROUNDS));
+    suffixes.extend(catches.then_some(THROWS));
     let find = PRELUDE.finder(suffixes, |text| {
-        crate::parser::parse(text).expect("the prelude parses")
+        let items = crate::parser::parse(text).expect("the prelude parses");
+        if catches { items } else { drop_tables(items) }
     });
     let end = Instruction {
         mnemonic: END_OF_TEXT.into(),

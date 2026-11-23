@@ -1,27 +1,56 @@
 #!/usr/bin/env python3
 import re
 import subprocess
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CRATES = HERE.parent.parent / "crates"
-FILES = ["string", "stdlib", "env", "stdio", "files", "folders", "process", "scan", "wide", "locale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "system", "options", "random", "complex", "regex"]
+FILES = ["string", "stdlib", "env", "stdio", "files", "folders", "process", "scan", "wide", "locale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "options", "random", "complex", "regex"]
 FLAGS = (
     "-S -Os -ffreestanding -fno-builtin -fno-math-errno -ffp-contract=off -fno-pic -fno-vectorize"
     " -fno-slp-vectorize -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector"
     " -fno-asynchronous-unwind-tables -fno-jump-tables -w"
 ).split()
+PLUS = ["errors"]
+PLUS_FLAGS = (
+    "-S -Os -std=gnu++20 -fexceptions -fno-builtin -ffp-contract=off -fno-pic -fno-vectorize -fno-slp-vectorize"
+    " -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector -fno-asynchronous-unwind-tables"
+    " -fno-jump-tables -fno-threadsafe-statics -fno-access-control -fno-strict-aliasing -w"
+).split()
+# Nothing packages these headers for rv32, and Arm's have the same sizes.
+STUBS = tempfile.TemporaryDirectory()
+(Path(STUBS.name) / "gnu").mkdir()
+(Path(STUBS.name) / "gnu/stubs-soft.h").touch()
+ARM_HEADERS = "/usr/arm-linux-gnueabihf/include"
+RISCV_HEADERS = [
+    "-nostdinc++", "-D__linux__", "-D__gnu_linux__", "-D__unix__", "-D_GNU_SOURCE",
+    *(f"-isystem{path}" for path in (
+        STUBS.name, f"{ARM_HEADERS}/c++/13", f"{ARM_HEADERS}/c++/13/arm-linux-gnueabihf", ARM_HEADERS
+    )),
+]
 EXTRA = {"streaming": ["-mgeneral-regs-only"]}
 DROP = re.compile(
     r"\.(globl|global|hidden|type|size|cfi_\w+|addrsig\w*|ident|file|text|fnstart|fnend|save|vsave"
     r"|setfp|pad|cantunwind|attribute|eabi_attribute|option|syntax|cpu|arch|fpu|code|arm|thumb"
-    r"|variant_pcs|intel_syntax|att_syntax|weak)\b"
+    r"|variant_pcs|local|intel_syntax|att_syntax|weak)\b"
 )
+UNWINDING = re.compile(r"\.(cfi_\w+|fnstart|fnend|save|vsave|setfp|pad|cantunwind)\b")
 LOCAL = re.compile(r"\.L[\w.$]+")
 
 
+@cache
 def compiled(name, options):
     source = HERE / f"{name}.c"
+    if name in PLUS:
+        source = HERE / f"plus/{name}.cpp"
+        headers = RISCV_HEADERS if "riscv" in options else [f"-isystem{STUBS.name}"]
+        return subprocess.run(
+            ["clang++", *options.split(), *headers, *PLUS_FLAGS, "-o", "-", str(source)],
+            check=True, capture_output=True, text=True,
+        ).stdout
     return subprocess.run(
         ["clang", *options.split(), *FLAGS, *EXTRA.get(name, []), "-o", "-", str(source)],
         check=True,
@@ -30,9 +59,15 @@ def compiled(name, options):
     ).stdout
 
 
-def units(text, comment):
+tables = set()
+
+
+def units(text, comment, plus, options):
+    assert ".init_array" not in text
+    shown = set(re.findall(r"^\s*\.(?:globl|weak)\s+([\w.$]+)", text, re.M))
     functions, data, private = {}, {}, {}
-    in_text, align, current = True, 1, None
+    in_text, align, current, handlers = True, 1, None, False
+    jump = "j" if "riscv" in options else {"//": "b", "@": "b"}.get(comment, "jmp")
     for line in text.splitlines():
         if '"' not in line:
             line = line.split(comment)[0]
@@ -40,20 +75,34 @@ def units(text, comment):
         word = line.strip()
         if not word:
             continue
+        zeros = re.fullmatch(r"\.comm ([\w.$]+),(\d+),(\d+)", word)
+        if zeros:
+            place = private if zeros[1].startswith(".") else data
+            place[zeros[1]] = [int(zeros[3]), f"    .zero {zeros[2]}"]
+            continue
         if word.startswith((".section", ".data", ".bss", ".text")):
             in_text = word.startswith((".text", ".section .text"))
+            handlers = word.startswith(".section .gcc_except_table")
             align, current = 1, None if not in_text else current
             continue
         if word.startswith((".p2align", ".balign")):
             n = int(re.split(r"[ ,]+", word)[1], 0)
             align = 1 << n if word.startswith(".p2") else n
             continue
-        if DROP.match(word):
+        if DROP.match(word) and not (plus and UNWINDING.match(word)):
+            continue
+        alias = re.fullmatch(r"\.set ([\w.$]+), ([\w.$]+)", word)
+        if alias:
+            functions[alias[1]] = [f"    {jump} {alias[2]}"]
             continue
         label = re.fullmatch(r"([\w.$]+):", word)
         if label:
             name = label[1]
-            if name.startswith((".Lfunc_end", ".Ltmp")) or name.startswith("$"):
+            if (not plus and name.startswith((".Lfunc_end", ".Ltmp"))) or name.startswith(("$", "GCC_except_table")):
+                continue
+            if handlers and not name.startswith(".Lexception"):
+                if current:
+                    current.append(name + ":")
                 continue
             if in_text and name.startswith("."):
                 current.append(name + ":")
@@ -63,10 +112,22 @@ def units(text, comment):
                 functions[name] = current
             else:
                 current.append(align)
+                if handlers:
+                    tables.add(name)
                 (private if name.startswith(".") else data)[name] = current
             align = 1
             continue
+        # How far a word that holds the address is, which the linker makes for a program's own.
+        slot = re.fullmatch(r"\.long ([\w.$]+)\(target2\)", word)
+        if slot:
+            here, there = f".Lhere{len(private)}", f".Lslot{len(private)}"
+            private[there] = [4, f"    .long {slot[1]}"]
+            current += [f"{here}:", f"    .long {there}-{here}"]
+            continue
         current.append("    " + re.sub(r" +", " ", word) if '"' not in word else "    " + word)
+    # A name of a file's own could be one of the program's, or of another file here.
+    own = {name for name in (*functions, *data) if name not in shown}
+    assert plus or not {name for name in own if "." not in name and not name.startswith("__lasm_")}, own
     return functions, data, private
 
 
@@ -83,7 +144,7 @@ def packed(lines):
     return out
 
 
-def chunk(name, body, private, serial):
+def chunk(name, body, private, serial, letter):
     # Each function gets its own copy of the constants it uses, under names no program has.
     lines, seen, queue = [f"{name}:"], [], list(body)
     while queue:
@@ -94,8 +155,10 @@ def chunk(name, body, private, serial):
                 queue += private[local][1:]
     lines += body
     if seen:
-        lines.append("    .section .rodata")
-        for local in seen:
+        for local in sorted(seen, key=lambda name: name in tables):
+            section = "    .section " + (".gcc_except_table" if local in tables else ".rodata")
+            if section not in lines:
+                lines.append(section)
             align, *rest = private[local]
             if align > 1:
                 lines.append(f"    .balign {align}")
@@ -106,7 +169,7 @@ def chunk(name, body, private, serial):
     names = {}
 
     def short(match):
-        return names.setdefault(match[0], f".l{serial}_{len(names)}")
+        return names.setdefault(match[0], f".{letter}{serial}_{len(names)}")
 
     return "\n".join(LOCAL.sub(short, line) for line in lines)
 
@@ -115,21 +178,26 @@ def library(files, options, comment, others=()):
     # Each of `others` is a suffix and the options for programs that pass floats another way. One that
     # is the same as the one before it, or as the plain one, is left out.
     out, serial = [], 0
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(lambda job: compiled(*job), [(f, o) for f in files for o in (options, *(m for _, m in others))]))
     for file in files:
-        functions, data, private = units(compiled(file, options), comment)
-        variants = [(suffix, units(compiled(file, more), comment)) for suffix, more in others]
+        plus = file in PLUS
+        letter = "p" if plus else "l"
+        functions, data, private = units(compiled(file, options), comment, plus, options)
+        variants = [(suffix, units(compiled(file, more), comment, plus, more)) for suffix, more in others]
         for name, body in functions.items():
-            text = chunk(name, body, private, serial)
+            assert plus or not any(name == other for other, _ in out), f"{name} is in two files"
+            text = chunk(name, body, private, serial, letter)
             out.append((name, text))
             for suffix, (theirs, _, constants) in variants:
-                if chunk(name, theirs[name], constants, serial) != text:
+                if chunk(name, theirs[name], constants, serial, letter) != text:
                     serial += 1
-                    text = chunk(name, theirs[name], constants, serial)
-                    out.append((name, chunk(name + suffix, theirs[name], constants, serial)))
+                    text = chunk(name, theirs[name], constants, serial, letter)
+                    out.append((name, chunk(name + suffix, theirs[name], constants, serial, letter)))
             serial += 1
         for name, (align, *body) in data.items():
             assert align <= 16, name
-            out.append((name, chunk(name, packed(body), private, serial)))
+            out.append((name, chunk(name, packed(body), private, serial, letter)))
             serial += 1
     return out
 
@@ -150,36 +218,35 @@ def outline_atomics():
 
 
 def write(path, comment, chunks):
-    by_hand = (path.parent / "prelude.s").read_text()
-    have = set(re.findall(r"^([\w.]+):", by_hand, re.M))
+    have, written = set(), set()
+    for earlier in "prelude.s", "libc.s":
+        if earlier != path.name:
+            have |= set(re.findall(r"^([\w.]+):", (path.parent / earlier).read_text(), re.M))
     text = f"{comment} Written by tools/prelude/build.py from the C files beside it.\n"
     for name, body in chunks:
-        if name not in have:
+        label = body.partition(":")[0]
+        if name not in have and label not in written:
+            written.add(label)
             assert not re.search(rf":\n    \S+ {re.escape(name)}$", body), f"{name} is only itself"
             text += "\n" + body + "\n"
     path.write_text(text)
     print(path.relative_to(CRATES), len(text.splitlines()))
 
 
-write(
-    CRATES / "lasm-x86/src/libc.s",
-    "#",
-    library([*FILES, "quad", "start", "integers"], "--target=x86_64-linux-gnu -msse4.1", "#"),
-)
-write(
-    CRATES / "lasm-arm/src/a64/libc.s",
-    "//",
-    library([*FILES, "quad", "start", "integers", "streaming"], "--target=aarch64-linux-gnu", "//") + outline_atomics(),
+def both(crate, comment, options, more=(), others=(), written=()):
+    write(CRATES / crate / "libc.s", comment, library([*FILES, *more], options, comment, others) + list(written))
+    write(CRATES / crate / "libstdc++.s", comment, library(PLUS, options, comment, others))
+
+
+both("lasm-x86/src", "#", "--target=x86_64-linux-gnu -msse4.1", ["quad", "start", "integers"])
+both(
+    "lasm-arm/src/a64", "//", "--target=aarch64-linux-gnu", ["quad", "start", "integers", "streaming"],
+    written=outline_atomics(),
 )
 ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only"
-write(
-    CRATES / "lasm-arm/src/a32/libc.s",
-    "@",
-    library([*FILES, "start", "integers"], ARM, "@", [(".soft", ARM + " -mfloat-abi=softfp")]),
-)
+both("lasm-arm/src/a32", "@", ARM, ["start", "integers"], [(".soft", ARM + " -mfloat-abi=softfp")])
 RISCV = "--target=riscv32-unknown-elf -march=rv32imafd_zfa -menable-experimental-extensions"
-write(
-    CRATES / "lasm-riscv/src/libc.s",
-    "#",
-    library([*FILES, "quad", "start", "integers"], RISCV + " -mabi=ilp32d", "#", [(".ilp32", RISCV + " -mabi=ilp32"), (".ilp32f", RISCV + " -mabi=ilp32f")]),
+both(
+    "lasm-riscv/src", "#", RISCV + " -mabi=ilp32d", ["quad", "start", "integers"],
+    [(".ilp32", RISCV + " -mabi=ilp32"), (".ilp32f", RISCV + " -mabi=ilp32f")],
 )

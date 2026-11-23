@@ -6,6 +6,8 @@ pub(crate) mod native;
 mod neon;
 pub(crate) mod vfp;
 
+use std::collections::HashSet;
+
 use lasm_asm::labels::resolve_local_labels;
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::{Arg, Expr, Item, ItemKind};
@@ -27,7 +29,7 @@ pub fn compile_report(
     in_memory: bool,
 ) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let (items, sized) = parser::parse_sized(src, Isa::A32).map_err(|d| vec![d])?;
-    let items = got(dots(without_unwinding(items)));
+    let items = got(dots(crate::a64::kept(items)));
     let items = resolve_local_labels(items, instruction_symbols).map_err(|d| vec![d])?;
     let items = lasm_asm::starts::gather(items, referenced_symbols);
     let native = in_memory || sized || native::needed(&items);
@@ -57,21 +59,6 @@ pub(crate) fn covered_by(mnemonic: &str) -> usize {
         Some(ways) if ways.len() < 4 && ways.trim_matches(['t', 'e']).is_empty() => ways.len() + 1,
         _ => 0,
     }
-}
-
-fn without_unwinding(items: Vec<parser::Item>) -> Vec<parser::Item> {
-    let mut inside = false;
-    let kept = move |item: &parser::Item| {
-        if let ItemKind::Directive { name, .. } = &item.kind {
-            inside = match name.as_str() {
-                ".handlerdata" => true,
-                ".fnend" | ".text" | ".section" | ".previous" => false,
-                _ => inside,
-            };
-        }
-        !inside
-    };
-    items.into_iter().filter(kept).collect()
 }
 
 fn got(mut items: Vec<parser::Item>) -> Vec<parser::Item> {
@@ -209,6 +196,11 @@ fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
     // Text addresses have no memory behind them, so data in .text goes to .rodata.
     let mut pending = Vec::new();
     let mut moved = false;
+    // The ends of what a table of handlers covers, which stay with the code.
+    let ends: HashSet<String> = (items.iter())
+        .filter(|item| matches!(&item.kind, ItemKind::Directive { name, .. } if name == ".uleb128"))
+        .flat_map(|item| referenced_symbols(item).into_iter().cloned())
+        .collect();
     for item in items {
         let in_text = sections.current == Section::Text;
         if sections.apply(&item).unwrap_or(true) || !in_text {
@@ -221,6 +213,13 @@ fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
             continue;
         }
         match &item.kind {
+            ItemKind::Label(name) if ends.contains(name) => {
+                if moved {
+                    out.push(section(".popsection", &item));
+                    moved = false;
+                }
+                out.push(item);
+            }
             ItemKind::Label(_) => pending.push(item),
             ItemKind::Directive { name, .. }
                 if matches!(name.as_str(), ".align" | ".balign" | ".p2align") =>

@@ -23,10 +23,12 @@ mod tags;
 mod vector;
 
 use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::unwind;
 use lasm_ir::{Diagnostic, Program};
 
-use crate::a64::parser::Item;
+use crate::a64::parser::{Instruction, Item};
 use crate::common::Isa;
+use crate::common::cond::Cond;
 use data::DIALECT;
 use emit::{Emitter, Native};
 use labels::instruction_symbols;
@@ -45,9 +47,15 @@ pub(crate) fn lower(
     native: bool,
     vector: u32,
 ) -> Result<Program, Vec<Diagnostic>> {
-    let user = items.len();
-    let items = link_prelude(items, isa);
-    let items = resolve_local_labels(items, instruction_symbols).map_err(|d| vec![d])?;
+    let one = |d: Diagnostic| vec![d];
+    let mut user = items.len();
+    let catches = unwind::catches(&items, prelude::referenced_symbols);
+    let mut items = link_prelude(items, isa, catches);
+    if catches {
+        let calls = |i: &Instruction| calls(&i.mnemonic, isa);
+        (items, user) = unwind::tables(items, user, machine(isa, vector), calls).map_err(one)?;
+    }
+    let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
     let sizes = native.then(|| crate::a32::native::sizes(&items, user));
     let (mut layout, problems) = layout(&items, isa, sizes.as_deref());
     let plan = match native {
@@ -66,6 +74,56 @@ pub(crate) fn lower(
     emitter.problems = problems;
     emitter.run();
     emitter.finish()
+}
+
+fn calls(mnemonic: &str, isa: Isa) -> bool {
+    match isa {
+        Isa::A64 => mnemonic.starts_with("bl"),
+        Isa::A32 => {
+            let rest = mnemonic.strip_prefix("blx").or(mnemonic.strip_prefix("bl"));
+            rest.is_some_and(|c| c.is_empty() || Cond::parse(c).is_some())
+        }
+    }
+}
+
+fn machine(isa: Isa, vector: u32) -> unwind::Machine {
+    match isa {
+        Isa::A64 => unwind::Machine {
+            vector: vector / 8,
+            register: |name| {
+                let (kind, n) = name.split_at_checked(1)?;
+                let n: u32 = match name {
+                    "sp" | "wsp" => return Some(31),
+                    "lr" => return Some(30),
+                    "fp" => return Some(29),
+                    "vg" => return Some(46),
+                    _ => n.parse().ok()?,
+                };
+                match kind {
+                    "x" | "w" => Some(n),
+                    "z" => Some(96 + n),
+                    "p" => Some(48 + n),
+                    _ => Some(64 + n),
+                }
+            },
+            stack: 31,
+            pushed: None,
+        },
+        Isa::A32 => unwind::Machine {
+            vector: vector / 8,
+            register: |name| {
+                let doubles = || Some(256 + name.strip_prefix('d')?.parse::<u32>().ok()?);
+                match crate::a64::parser::a32_register(name).map(|r| r.n) {
+                    Some(crate::a64::parser::SP) => Some(13),
+                    Some(crate::a64::parser::PC) => Some(15),
+                    Some(n) => Some(n.into()),
+                    None => doubles(),
+                }
+            },
+            stack: 13,
+            pushed: None,
+        },
+    }
 }
 
 pub(crate) fn ignored(items: &[Item]) -> usize {

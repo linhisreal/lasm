@@ -245,7 +245,18 @@ pub fn data_directive<I>(
         }
         ".uleb128" | ".sleb128" => {
             for (index, arg) in args.iter().enumerate() {
-                let value = number(arg).ok_or_else(|| item.error_at(index, "expected a number"))?;
+                let Some(value) = number(arg) else {
+                    let Arg::Expr(expr) = arg else {
+                        return Err(item.error_at(index, "expected a number"));
+                    };
+                    let value = resolve(expr).map_err(|m| item.error_at(index, m))?;
+                    // Its size has to be known before its value is.
+                    for shift in [0, 7, 14, 21, 28] {
+                        let more = if shift < 28 { 0x80 } else { 0 };
+                        out.push((value >> shift) as u8 & 0x7F | more);
+                    }
+                    continue;
+                };
                 leb128(value, name == ".sleb128", out);
             }
             return Ok(());

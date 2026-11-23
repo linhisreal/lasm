@@ -87,23 +87,22 @@ pub(crate) fn is_jump(mnemonic: &str) -> bool {
 
 pub(crate) fn skips_args(name: &str) -> bool {
     // lasm never reads these directives' arguments, so their syntax is never checked.
-    name.starts_with(".cfi_")
-        || matches!(
-            name,
-            ".file"
-                | ".ident"
-                | ".type"
-                | ".size"
-                | ".loc"
-                | ".globl"
-                | ".global"
-                | ".extern"
-                | ".local"
-                | ".weak"
-                | ".hidden"
-                | ".protected"
-                | ".internal"
-                | ".addrsig"
-                | ".addrsig_sym"
-        )
+    matches!(
+        name,
+        ".file"
+            | ".ident"
+            | ".type"
+            | ".size"
+            | ".loc"
+            | ".globl"
+            | ".global"
+            | ".extern"
+            | ".local"
+            | ".weak"
+            | ".hidden"
+            | ".protected"
+            | ".internal"
+            | ".addrsig"
+            | ".addrsig_sym"
+    )
 }

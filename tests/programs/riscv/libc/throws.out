@@ -1,0 +1,30 @@
+[c[c[c c] c] c]fault 9
+climb: [c[c c] c]int 42
+B in C: [t t]B 2
+virt: [t t]A 1
+private: [t t]any
+ambiguous: [t t]any
+ptr: [t t]ptr 0
+cstr: [t t]ptr 1
+null: [t t]ptr 0
+long: [t t]long 5
+enum: [t t]any
+X: [t t]any
+deep: [d[d[d[d[d[d d] d] d] d] d] d]int 7
+ctor: [a[b b] a]double 1.5
+std: std run
+dtor: (un 1)in3int 9
+rethrow: [r r]int 9
+nested: 2 double 3.5
+new: std::bad_alloc std std::bad_alloc
+cast: std std::bad_cast
+typeid: std std::bad_typeid
+k 9.75 q 77000000539 42
+eptr: std oor
+eptr: std oor
+make: int 42
+outer <- inner
+copy 1
+const 5
+left 0
+[nbye

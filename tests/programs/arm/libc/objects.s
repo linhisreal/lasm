@@ -1008,7 +1008,7 @@ main:
 	ldr	r2, [r3]
 	bl	printf(PLT)
 	ldr	r3, .L133+32
-	strd	r8, r6, [sp, #24]
+	strd	r6, r8, [sp, #24]
 .LPIC51:
 	add	r3, pc
 	str	r3, [sp, #16]
@@ -1022,13 +1022,13 @@ main:
 	mov	r0, r5
 	ldr	r1, [r4, r1]
 	str	r1, [sp, #12]
-	ldr	r8, [r4, r2]
+	ldr	r10, [r4, r2]
 	mov	r2, r1
-	mov	r1, r8
+	mov	r1, r10
 	bl	__dynamic_cast(PLT)
 	ldr	r3, .L133+44
-	mov	r6, r0
-	mov	r1, r8
+	mov	r7, r0
+	mov	r1, r10
 	mov	r0, r5
 	ldr	r3, [r4, r3]
 	str	r3, [sp, #20]
@@ -1036,27 +1036,27 @@ main:
 	movs	r3, #0
 	bl	__dynamic_cast(PLT)
 	ldr	r3, .L133+48
-	mov	r7, r0
-	mov	r1, r8
+	mov	r6, r0
+	mov	r1, r10
 	mov	r0, r5
 	ldr	r3, [r4, r3]
 	str	r3, [sp, #8]
 	mov	r2, r3
 	movs	r3, #0
 	bl	__dynamic_cast(PLT)
-	cmp	r6, #0
+	cmp	r7, #0
 	beq	.L105
-	ldr	r6, [r6, #4]
+	ldr	r7, [r7, #4]
 .L81:
-	mov	r10, r7
-	cbz	r7, .L82
-	ldr	r10, [r7, #4]
+	mov	r8, r6
+	cbz	r6, .L82
+	ldr	r8, [r6, #4]
 .L82:
 	ldr	r3, [r5]
-	subs	r7, r7, r0
-	clz	r7, r7
+	subs	r6, r6, r0
+	clz	r6, r6
 	ldr	r3, [r3, #-4]
-	lsrs	r7, r7, #5
+	lsrs	r6, r6, #5
 	ldr	r0, [r3, #4]
 	ldr	r3, .L133+52
 	ldr	r1, [r4, r3]
@@ -1067,27 +1067,26 @@ main:
 	lsrs	r0, r0, #5
 .L103:
 	str	r0, [sp]
-	mov	r3, r7
+	mov	r3, r6
 	ldr	r0, [sp, #16]
-	mov	r2, r10
-	mov	r1, r6
+	mov	r2, r8
+	mov	r1, r7
 	bl	printf(PLT)
 	cmp	r9, fp
 	bne	.L83
-	mov	r7, r8
-	ldr	r8, [sp, #24]
-	ldr	r2, [sp, #12]
+	ldrd	r6, r8, [sp, #24]
 	mvn	r3, #1
-	mov	r1, r7
+	ldr	r2, [sp, #12]
+	mov	r1, r10
 	mov	r0, r8
+	mov	r7, r10
 	bl	__dynamic_cast(PLT)
-	ldr	r6, [sp, #28]
 	mov	r5, r0
 	cmp	r0, #0
 	beq	.L131
 	ldr	r1, [sp, #12]
 	mvn	r3, #1
-	mov	r2, r7
+	mov	r2, r10
 	bl	__dynamic_cast(PLT)
 	sub	r1, r8, r0
 	clz	r1, r1
@@ -1243,14 +1242,13 @@ main:
 	add	r0, pc
 	bl	printf(PLT)
 .LEHE1:
-	mov	r10, #0
+	movs	r5, #0
 	mov	r8, r4
-	mov	r6, r10
-	mov	r5, r10
+	mov	r6, r5
 	movs	r0, #8
 	mov	r9, #2
-	mov	r7, r10
-	mov	r4, r10
+	mov	r7, r5
+	mov	r4, r5
 .L89:
 .LEHB2:
 	bl	_Znaj(PLT)
@@ -1258,7 +1256,7 @@ main:
 	mov	r10, r0
 	mov	r3, r4
 	subs	r2, r0, #4
-	add	ip, r4, r6
+	add	ip, r6, r4
 	cbz	r5, .L94
 .L93:
 	ldr	r1, [r3], #4
@@ -1282,9 +1280,6 @@ main:
 	mov	r4, r10
 	lsl	r0, r9, #2
 	b	.L89
-.L130:
-	movs	r0, #1
-	b	.L103
 .L95:
 	ldr	r0, .L133+124
 	mov	r2, r5
@@ -1389,10 +1384,13 @@ main:
 	add	sp, sp, #76
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+.L130:
+	movs	r0, #1
+	b	.L103
 .L105:
-	ldr	r6, .L133+180
+	ldr	r7, .L133+180
 .LPIC40:
-	add	r6, pc
+	add	r7, pc
 	b	.L81
 .L131:
 	ldr	r0, .L133+184

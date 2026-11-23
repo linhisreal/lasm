@@ -1147,3 +1147,64 @@ _longjmp:
 
 __longjmp_chk:
     b siglongjmp
+
+@ These keep the registers of the function that throws, for `throw.c` to look through the stack from there.
+_Unwind_RaiseException_throws:
+    ldr ip, =__lasm_unwind_from
+    b __lasm_enter
+
+_Unwind_Resume_or_Rethrow_throws:
+    ldr ip, =__lasm_unwind_from
+    b __lasm_enter
+
+_Unwind_Resume_throws:
+    ldr ip, =__lasm_resume
+    b __lasm_enter
+
+_Unwind_Backtrace_throws:
+    ldr ip, =__lasm_trace
+    b __lasm_enter
+
+__cxa_throw_throws:
+    ldr ip, =__lasm_throw
+    b __lasm_enter
+
+__cxa_rethrow_throws:
+    ldr ip, =__lasm_rethrow
+    b __lasm_enter
+
+_ZSt17rethrow_exceptionNSt15__exception_ptr13exception_ptrE_throws:
+    ldr ip, =__lasm_rethrow_exception
+    b __lasm_enter
+
+__cxa_end_cleanup_throws:
+    ldr ip, =__lasm_end_cleanup
+    b __lasm_enter
+
+__lasm_enter:
+    sub sp, sp, #328
+    str lr, [sp, #320]
+    add r3, sp, #16
+    stm r3, {r4-r11}
+    add r3, sp, #328
+    str r3, [sp, #52]
+    str lr, [sp, #56]
+    add r3, sp, #128
+    vstm r3, {d8-d15}
+    mov r3, sp
+    blx ip
+    ldr lr, [sp, #320]
+    add sp, sp, #328
+    bx lr
+
+__lasm_land:
+    mov ip, r0
+    add r3, ip, #128
+    vldm r3, {d8-d15}
+    ldr lr, [ip, #56]
+    ldr r3, [ip, #52]
+    mov sp, r3
+    ldm ip!, {r0-r1}
+    add ip, ip, #8
+    ldm ip, {r4-r11}
+    bx lr

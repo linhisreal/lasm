@@ -28,10 +28,18 @@ for src in ${*:-*.c}; do
         helpers-riscv) define="-DREFERENCE=32" ;;
         helpers-arm) define="-DREFERENCE=33" ;;
         esac
+        run="env TZ=UTC0 TZDIR=$native/zones LANG=C.UTF-8 $user ./run"
+        # Where there is no shell.
+        if [ "$name" = process ]; then
+            define=-static
+            mkdir -p "$native/root" && chown 1000 "$native/root"
+            run="env -i /usr/sbin/chroot --userspec=1000 root /run"
+        fi
         gcc -O1 -w -fno-builtin -DNATIVE $define -o "$native/run" "$src" -lquadmath -lm
+        [ "$name" != process ] || cp "$native/run" "$native/root/run"
         input=/dev/null
         [ ! -e "$name.in" ] || input=$PWD/$name.in
-        (cd "$native" && TZ=UTC0 TZDIR=$native/zones LANG=C.UTF-8 $user ./run) < "$input" > "../$arch/libc/$name.out" || true
+        (cd "$native" && $run) < "$input" > "../$arch/libc/$name.out" || true
     done
     gcc -S -w -O2 $flags -o - "$src" | keep "../x86_64/libc/$name.s"
     clang --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |

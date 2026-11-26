@@ -13,6 +13,8 @@ export type Abi = {
 	unmap: number,
 	remap: number,
 	protect: number,
+	-- getrandom.
+	random: number,
 	control: number?,
 	-- prctl again, for RISC-V: the shadow stack and landing pads.
 	guards: number?,
@@ -43,6 +45,7 @@ local ABIS: { [string]: Abi } = {
 		unmap = 215,
 		remap = 216,
 		protect = 226,
+		random = 278,
 		guards = 167,
 		shadow = 453,
 		folder = 0x10000,
@@ -88,6 +91,7 @@ local ABIS: { [string]: Abi } = {
 		unmap = 11,
 		remap = 25,
 		protect = 10,
+		random = 318,
 		folder = 0x10000,
 		files = {
 			[0] = "read",
@@ -145,6 +149,7 @@ local ABIS: { [string]: Abi } = {
 		unmap = 215,
 		remap = 216,
 		protect = 226,
+		random = 278,
 		control = 167,
 		folder = 0x4000,
 		files = {
@@ -189,6 +194,7 @@ local ABIS: { [string]: Abi } = {
 		unmap = 91,
 		remap = 163,
 		protect = 125,
+		random = 384,
 		folder = 0x4000,
 		files = {
 			[3] = "read",

@@ -995,14 +995,18 @@ fn guards_cost_nothing_unless_a_program_can_turn_them_on() {
 
 #[test]
 fn every_library_function_links() {
-    let calls = [include_str!("../prelude.s"), include_str!("../libc.s")]
-        .into_iter()
-        .flat_map(str::lines)
-        .filter_map(|line| line.strip_suffix(':'))
-        .filter(|name| name.starts_with(|c: char| c == '_' || c.is_alphabetic()))
-        .filter(|name| !name.contains('.'))
-        .map(|name| format!("    j {name}\n"))
-        .collect::<String>();
+    let calls = [
+        include_str!("../prelude.s"),
+        include_str!("../libc.s"),
+        include_str!("../libstdc++.s"),
+    ]
+    .into_iter()
+    .flat_map(str::lines)
+    .filter_map(|line| line.strip_suffix(':'))
+    .filter(|name| name.starts_with(|c: char| c == '_' || c.is_alphabetic()))
+    .filter(|name| !name.contains('.') && !name.ends_with("_throws"))
+    .map(|name| format!("    j {name}\n"))
+    .collect::<String>();
     for abi in [
         crate::FloatAbi::Soft,
         crate::FloatAbi::Single,

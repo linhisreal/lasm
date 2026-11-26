@@ -563,8 +563,11 @@ wchar *fgetws(wchar *to, int room, void *file)
     to[n] = 0;
     return to;
 }
-// Only a character of one byte can be put back.
-wint ungetwc(wint c, void *file) { return c < 128 && ungetc(c, file) >= 0 ? c : WEOF; }
+wint ungetwc(wint c, void *file)
+{
+    // Only a character of one byte can be put back.
+    return c < 128 && ungetc(c, file) >= 0 ? c : WEOF;
+}
 
 wint fputwc(wchar c, void *file)
 {

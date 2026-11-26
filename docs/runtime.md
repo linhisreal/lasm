@@ -7,7 +7,7 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 - Each block of code is a Luau function that returns the address to run next.
 - Registers are unsigned 32-bit numbers in Luau locals. A 64-bit register is two of them, low word first.
 - Floats are stored as IEEE bits. Most float instructions run on Luau's doubles, and the rest go through `Float.luau` or its RISC-V and ARM versions.
-- Memory is one `buffer`, 1 MiB unless `memorySize` says otherwise. Data starts at `0x1000` and code at `0x80000000`, outside memory. An access below `0x1000` or past the end stops the program. `.rodata` is read-only on x86-64.
+- Memory is one `buffer`, 1 MiB unless `memorySize` says otherwise. Data starts at `0x1000` and code at `0x80000000`, outside memory. An access below `0x1000` or past the end stops the program, or calls its SIGSEGV handler if it set one. `.rodata` is read-only on x86-64.
 - Some ARM programs have their code in memory too, after the data. [Supported](supported.md#arm-code-as-data) says which.
 - `main` gets `argc`, `argv` and an empty `envp`, kept after `.bss`. `argv[0]` is the name of the source file without `.s`. A program that starts at `_start` gets nothing.
 - Constructors (`.preinit_array`, then `.init_array` by priority) run before `main`. When it returns or calls `exit`, `atexit` functions and then `.fini_array` run. A program with its own `_start` has to do that itself, between `__init_array_start` and `__init_array_end`.
@@ -105,12 +105,14 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 167 on AArch64 | | | `prctl` | 50, 51, 63 and 64 set and read the SVE and SME vector lengths. A program without `resizes` stops if it asks for another one. 55 and 56 are the tagged address mode, in programs that use memory tags. Others return EINVAL |
 | 167 on RISC-V | | | `prctl` | 74, 75 and 76 read, set and lock the shadow stack (64 KiB), 80 and 81 read and set landing pads, with Linux's arguments. Others return EINVAL. The program has to name the number 167 |
 | 453 on RISC-V | | | `map_shadow_stack` | address, length, flags (1 stores a token at the top). The program has to name `prctl`'s number too |
+| 278 | 318 | 384 | `getrandom` | pointer, length, flags |
 | 113 on AArch64, 403 on RISC-V | 228 | 263, 403 | `clock_gettime` | clock, pointer to seconds and nanoseconds, which are 64-bit each except for 263. Clocks 0, 5 and 11 give the date, the others the time since the program started |
 | 101 on AArch64 | 35 | 162 | `nanosleep` | pointer to seconds and nanoseconds, as `clock_gettime` writes them; waits by calling `yield` until the time has passed |
 | 115 on AArch64, 407 on RISC-V | 230 | 265, 407 | `clock_nanosleep` | clock, flags (1 when the time is one to wait for instead of a length), pointer to the time |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, and grants AMX's tiles (0x1023 with 18), unless the number is a constant that is not 158 |
-| 0xFFC | 0xFFC | 0xFFC | `strxfrm` | locale name, text, buffer, its length, bytes of a character (1 for UTF-8, 4 for `wchar_t`); for the C library, as the next one |
+| 0xFFB | 0xFFB | 0xFFB | `sigaction` | where a fault goes on, or 0 when no handler took the last one; where to write its signal, `si_code`, address and place. For the C library, as the next two |
+| 0xFFC | 0xFFC | 0xFFC | `strxfrm` | locale name, text, buffer, its length, bytes of a character (1 for UTF-8, 4 for `wchar_t`) |
 | 0xFFD | 0xFFD | 0xFFD | `strcoll` | locale name, two texts, bytes of a character; returns -1, 0 or 1 |
 | 0x1000 | 0x1000 | 0x1000 | `wait` | milliseconds |
 | 0x1001 | 0x1001 | 0x1001 | `find` | path pointer, length; returns handle or 0 |

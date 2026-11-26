@@ -29,7 +29,10 @@ pub fn gather<I>(items: Vec<Item<I>>, names: impl Fn(&Item<I>) -> Vec<&String>) 
             has_start |= name == "_start";
         }
         for name in names(&item) {
-            at_exit |= matches!(name.as_str(), "atexit" | "__cxa_atexit" | "__aeabi_atexit");
+            at_exit |= matches!(
+                name.as_str(),
+                "atexit" | "__cxa_atexit" | "__aeabi_atexit" | "__cxa_thread_atexit"
+            );
             named |= name.contains("_array_");
         }
         // A bad section directive stays, for the pass that reports it.

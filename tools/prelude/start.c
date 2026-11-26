@@ -27,21 +27,43 @@ _Noreturn void __lasm_start(int argc, char **argv, char **envp)
     exit(main(argc, argv, envp));
 }
 
-int __cxa_atexit(hook *f, void *with, void *library)
+static int __lasm_hook(hooks **from, hook *f, void *with)
 {
-    hooks *last = __lasm_last_hooks;
+    hooks *last = *from;
     if (last->count == 32) {
         hooks *more = malloc(sizeof *more);
         if (!more)
             return -1;
         more->before = last;
         more->count = 0;
-        __lasm_last_hooks = last = more;
+        *from = last = more;
     }
     last->of[last->count].run = f;
     last->of[last->count++].with = with;
     return 0;
 }
+int __cxa_atexit(hook *f, void *with, void *library) { return __lasm_hook(&__lasm_last_hooks, f, with); }
+
+// The program's one thread ends before anything `atexit` was given runs.
+extern void (*__lasm_on_end)(void);
+static hooks __lasm_own_hooks, *__lasm_last_own_hooks = &__lasm_own_hooks;
+static void __lasm_end_thread(void)
+{
+    for (hooks *last; last = __lasm_last_own_hooks, last->count || last->before;) {
+        if (last->count) {
+            last->count--;
+            last->of[last->count].run(last->of[last->count].with);
+        } else {
+            __lasm_last_own_hooks = last->before;
+        }
+    }
+}
+int __cxa_thread_atexit(hook *f, void *with, void *library)
+{
+    __lasm_on_end = __lasm_end_thread;
+    return __lasm_hook(&__lasm_last_own_hooks, f, with);
+}
+int __cxa_thread_atexit_impl(hook *f, void *with, void *library) { return __cxa_thread_atexit(f, with, library); }
 
 #if defined(__arm__)
 int __aeabi_atexit(void *with, hook *f, void *library) { return __cxa_atexit(f, with, library); }
@@ -49,7 +71,10 @@ int __aeabi_atexit(void *with, hook *f, void *library) { return __cxa_atexit(f, 
 
 void *__dso_handle;
 
-// The first byte says that a `static` in a function is ready.
-int __cxa_guard_acquire(char *guard) { return !*guard; }
+int __cxa_guard_acquire(char *guard)
+{
+    // The first byte says that a `static` in a function is ready.
+    return !*guard;
+}
 void __cxa_guard_release(char *guard) { *guard = 1; }
 void __cxa_guard_abort(char *guard) {}

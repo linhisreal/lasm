@@ -1,7 +1,10 @@
 #include "quad.h"
 
-// The sign of a sum that is 0 with terms of different signs.
-INLINE u64 zero_sum(void) { return __lasm_rounding() == 1 ? TOP : 0; }
+INLINE u64 zero_sum(void)
+{
+    // The sign of a sum that is 0 with terms of different signs.
+    return __lasm_rounding() == 1 ? TOP : 0;
+}
 
 __attribute__((noinline)) quad __lasm_quad_sum(pair a, pair b)
 {

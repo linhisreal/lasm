@@ -7,6 +7,7 @@ local Avx512 = require("../x86/Avx512")
 local CallRing = require("./CallRing")
 local Dump = require("../dump/Dump")
 local Extended = require("../x86/Extended")
+local Faults = require("./Faults")
 local Files = require("../system/Files")
 local Float = require("../math/Float")
 local Guards = require("../riscv/Guards")
@@ -28,6 +29,8 @@ local Vector = require("../riscv/Vector")
 
 type Program = Types.Program
 type Registers = { [number]: number }
+
+type Stop = { message: string, trap: Dump.Trap, block: number, pos: number? }
 
 local TWO_32 = 4294967296
 local DEFAULT_MEMORY = 0x100000
@@ -241,6 +244,10 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 
 	local rt: any
 	local loop: Loop.Loop
+	-- Where the C library takes over after a fault, and where it reads what happened.
+	local handler, record = 0, 0
+	local stopped: Stop? = nil
+	local refused = false
 	local unseen: Unseen.Unseen? = nil
 	local exitCode: number? = nil
 	local function position(): number?
@@ -273,6 +280,13 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 			if unseen then
 				unseen.protect(addr, size, open)
 			end
+		end,
+		fault = function(entry: number, place: number)
+			if entry == 0 then
+				refused = true
+				error("lasm: no handler took the fault", 0)
+			end
+			handler, record = entry, place
 		end,
 		rights = access.rights,
 		tags = tags,
@@ -351,7 +365,7 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 		profile = opts.profile,
 	}, raise, unseen, access.copied)
 
-	local ok, err = pcall(function()
+	local function play()
 		if loop.go() then
 			-- Block 0 stores registers held in locals back into regs before the program ends.
 			local exit = blocks[0]
@@ -360,28 +374,71 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 			end
 			exitCode = Int32.signed(regs[setup.exit])
 		end
-	end)
+	end
+
+	local function describe(err: any): Stop
+		local blamed = loop.blamed()
+		local message = tostring(err)
+		return {
+			message = message,
+			trap = fault or classify(message),
+			block = blamed or loop.pc(),
+			pos = if blamed then nil else position(),
+		}
+	end
+
+	-- Whether a handler of the program's own takes over.
+	local function handled(why: Stop): boolean
+		local signal, code = Faults.signal(why.trap)
+		-- A fault that comes before the handler has read about the last one is the handler's own.
+		if handler == 0 or not signal or buffer.readu32(mem, record) ~= 0 then
+			return false
+		end
+		local load = rt.load :: (() -> ())?
+		if load and unseen and unseen.at() then
+			load()
+		end
+		buffer.writeu32(mem, record, signal)
+		buffer.writeu32(mem, record + 4, code)
+		buffer.fill(mem, record + 8, 0, 2 * setup.pointer)
+		buffer.writeu32(mem, record + 8, why.trap.addr or why.block)
+		buffer.writeu32(mem, record + 8 + setup.pointer, why.block)
+		fault = nil
+		return true
+	end
+
+	local ok, err = pcall(play)
+	while not ok do
+		local why = describe(err)
+		if not handled(why) then
+			stopped = if refused then stopped else why
+			break
+		end
+		stopped = why
+		ok, err = pcall(function()
+			loop.enter(handler)
+			play()
+		end)
+	end
 	flush()
 	if not ok then
-		local blamed = loop.blamed()
-		local pos = if blamed then nil else position()
+		local why = stopped :: Stop
 		local state: Dump.State? = if rt.position
 			then {
-				pos = pos,
+				pos = why.pos,
 				regs = regs,
 				ring = if ring then ring.calls else {},
 				cut = ring ~= nil and ring.cut,
 				memory = mem,
 			}
 			else nil
-		local message = tostring(err)
-		local block = blamed or loop.pc()
-		local place = placed(program, block, pos)
+		local message, block = why.message, why.block
+		local place = placed(program, block, why.pos)
 		if place then
-			report(program, block, fault or classify(message), state, memorySize, opts)
+			report(program, block, why.trap, state, memorySize, opts)
 			message ..= ` ({place})`
 		elseif not string.find(message, "lasm: jump to", 1, true) then
-			message ..= string.format(" (in block 0x%08x)", loop.pc())
+			message ..= string.format(" (in block 0x%08x)", block)
 		end
 		error(message, 0)
 	end

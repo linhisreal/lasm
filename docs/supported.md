@@ -121,10 +121,10 @@ lasm has its own, and links only the functions a program calls. It is the same o
 | Complex numbers | `<complex.h>` in `float`, `double` and `long double` |
 | Regular expressions | `<regex.h>`, with glibc's extensions and submatches |
 | Command lines | `getopt`, `getopt_long` and `getopt_long_only` |
-| Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals the program sends itself |
+| Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals the program sends itself and for its faults |
 | Memory and time | `mmap`, `munmap`, `mremap`, `mprotect`, `nanosleep`, `sleep`, `sysconf` |
-| Compiler helpers | libgcc, the `_chk` functions, the stack protector, `__aeabi_*`, outlined atomics |
-| C++ | global objects and `static` ones in functions, `new` and `delete`, `typeid` and `dynamic_cast`, and templates that live in headers, such as `std::vector` |
+| Compiler helpers | libgcc, the counts of `--coverage` from GCC and clang, the `_chk` functions, the stack protector, `__aeabi_*`, outlined atomics |
+| C++ | global objects and `static` ones in functions, `new` and `delete`, `typeid` and `dynamic_cast`, exceptions, and libstdc++: streams, strings, containers, locales, `<regex>`, `<format>`, `<random>`, `<charconv>`, `<memory_resource>` and the rest |
 
 - Nothing is buffered. `getchar` makes a system call for each character.
 - `rand` and `random` give glibc's numbers.
@@ -133,9 +133,12 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - `strxfrm` sorts like glibc's but gives other bytes. Messages aren't translated.
 - `long double` has each architecture's own format. Its functions are slower than the `double` ones.
 - Thread-local variables work. There is one thread.
-- C++ exceptions work, with the messages libstdc++ prints when nothing catches them. A call in a program that catches gets a row in a table that says how to undo it, which makes the program bigger but not slower. An exception can't pass through `qsort` or another C library function that calls back.
-- What libstdc++ keeps in its library, such as `std::cout` and `std::map`, isn't there.
-- A fault such as a bad address or a division by zero stops the program. It never reaches a signal handler.
+- A call in a C++ program that catches gets a row in a table that says how to undo it, which makes the program bigger but not slower. An exception that nothing catches prints libstdc++'s message.
+- libstdc++ is built from version 13's headers, which fall under GCC's Runtime Library Exception. `std::filesystem`, the time zones of `<chrono>`, `<strstream>`, `to_chars` for `std::float16_t` and strings from before C++11's ABI aren't there.
+- `std::thread` and `pthread_create` fail with EAGAIN. A lock that nobody could ever release gives EDEADLK.
+- A handler gets SIGSEGV for a bad address or jump, SIGFPE for a division by zero on x86-64 or a float exception the program asked for, SIGILL for an illegal instruction and SIGTRAP for a breakpoint. It may leave with `siglongjmp` or `exit`. If it returns, the program stops as it would have without it, since what failed can't be tried again. `sigaltstack` works. In the context it gets, only the address of the code is filled in, and that is where the block starts.
+- A write to a constant faults on x86-64 only. On the others `.rodata` can be written.
+- AArch64 code built with `-mgeneral-regs-only` can't use floating point. GCC refuses it, and clang calls helpers that no library has.
 - `sleep` and the like call `yield` from the run options until the time has passed.
 
 ## Assembler syntax

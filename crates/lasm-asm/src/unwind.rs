@@ -26,7 +26,11 @@ pub fn catches<'a, I: 'a>(
             "__cxa_end_catch" | "_Unwind_RaiseException" | "_Unwind_Backtrace" | "backtrace"
         )
     };
-    items.iter().any(|item| names(item).iter().any(looks))
+    // Streams catch what a program's own buffer throws.
+    let buffer = |name: &&String| name.starts_with("_ZTISt15basic_streambuf");
+    let throws = |name: &&String| name.trim_end_matches("@PLT") == "__cxa_throw";
+    let any = |is: &dyn Fn(&&String) -> bool| items.iter().any(|item| names(item).iter().any(is));
+    any(&looks) || any(&throws) && any(&buffer)
 }
 
 pub fn drop_tables<I>(items: Vec<Item<I>>) -> Vec<Item<I>> {
@@ -572,6 +576,19 @@ mod tests {
                 _ => unreachable!(),
             })
             .collect()
+    }
+
+    #[test]
+    fn a_buffer_of_the_programs_own_that_throws_counts_as_catching() {
+        let catching = |names: &[&str]| {
+            let names: Vec<String> = names.iter().map(ToString::to_string).collect();
+            catches(&[code(true)], |_| names.iter().collect())
+        };
+        let buffer = "_ZTISt15basic_streambufIcSt11char_traitsIcEE";
+        assert!(catching(&["__cxa_end_catch@PLT"]));
+        assert!(catching(&["__cxa_throw", buffer]));
+        assert!(!catching(&["__cxa_throw"]));
+        assert!(!catching(&[buffer]));
     }
 
     #[test]

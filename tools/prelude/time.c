@@ -110,4 +110,21 @@ int __gettimeofday64(timeval64 *t, void *zone)
     return 0;
 }
 double __difftime64(i64 a, i64 b) { return a - b; }
+static timespec __lasm_short_time(const timespec64 *t) { return (timespec) { t->sec > 0x7FFFFFFF ? 0x7FFFFFFF : t->sec, t->nsec }; }
+int __clock_nanosleep_time64(int which, int flags, const timespec64 *t, timespec64 *left)
+{
+    timespec now = __lasm_short_time(t);
+    return clock_nanosleep(which, flags, &now, 0);
+}
+int __nanosleep64(const timespec64 *t, timespec64 *left)
+{
+    timespec now = __lasm_short_time(t);
+    return nanosleep(&now, 0);
+}
+int __timespec_get64(timespec64 *t, int base)
+{
+    if (base == 1)
+        __clock_gettime64(0, t);
+    return base == 1;
+}
 #endif

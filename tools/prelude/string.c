@@ -22,8 +22,11 @@ int strncmp(const char *a, const char *b, size_t n)
     return n ? (u8)*a - (u8)*b : 0;
 }
 
-// Turkish has an I without a dot, so its capital i isn't the ASCII one.
-INLINE int own_i(void) { return __lasm_alphabet == 1; }
+INLINE int own_i(void)
+{
+    // Turkish has an I without a dot, so its capital i isn't the ASCII one.
+    return __lasm_alphabet == 1;
+}
 INLINE int lower(int c) { return c >= 'A' && c <= 'Z' && !(c == 'I' && own_i()) ? c + 32 : c; }
 
 int strncasecmp(const char *a, const char *b, size_t n)

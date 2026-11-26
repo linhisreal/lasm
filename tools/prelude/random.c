@@ -65,3 +65,38 @@ int rand_r(u32 *seed)
     *seed = x;
     return r;
 }
+
+extern int __lasm_errno;
+long getrandom(void *to, size_t n, unsigned flags)
+{
+    long r = call(SYS_RANDOM, (long)to, n, flags);
+    if (r < 0) {
+        __lasm_errno = -r;
+        return -1;
+    }
+    return r;
+}
+int getentropy(void *to, size_t n)
+{
+    if (n > 256) {
+        __lasm_errno = 5; // EIO
+        return -1;
+    }
+    return getrandom(to, n, 0) < 0 ? -1 : 0;
+}
+void arc4random_buf(void *to, size_t n) { getrandom(to, n, 0); }
+u32 arc4random(void)
+{
+    u32 r;
+    getrandom(&r, sizeof r, 0);
+    return r;
+}
+u32 arc4random_uniform(u32 below)
+{
+    if (below < 2)
+        return 0;
+    // What is left over at the bottom would come up more often.
+    for (u32 skip = -below % below, r;;)
+        if (r = arc4random(), r >= skip)
+            return r % below;
+}

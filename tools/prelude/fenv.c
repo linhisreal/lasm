@@ -256,8 +256,11 @@ int fesetmode(const mode *from)
     set_control(to);
     return 0;
 }
-// None of these processors has to stop on an exception, and lasm's don't.
-int fegetexcept(void) { return 0; }
+int fegetexcept(void)
+{
+    // None of these processors has to stop on an exception, and lasm's don't.
+    return 0;
+}
 int feenableexcept(int which) { return which & ALL ? -1 : 0; }
 int fedisableexcept(int which) { return 0; }
 #endif
@@ -276,8 +279,11 @@ int feupdateenv(const environment *from)
     return feraiseexcept(before);
 }
 
-// 0 nearest, 1 down, 2 up, 3 to zero; programs that use <fenv.h> get `.rounds` instead.
-int __lasm_rounding(void) { return 0; }
+int __lasm_rounding(void)
+{
+    // 0 nearest, 1 down, 2 up, 3 to zero; programs that use <fenv.h> get `.rounds` instead.
+    return 0;
+}
 int rounding(void) __asm__("__lasm_rounding.rounds");
 int rounding(void)
 {

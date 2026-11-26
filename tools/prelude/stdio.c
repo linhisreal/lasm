@@ -49,6 +49,7 @@ int fputs(const char *s, void *file)
 }
 
 int fflush(void *file) { return 0; }
+int fflush_unlocked(void *file) { return 0; }
 
 typedef struct out out;
 struct out {
@@ -173,30 +174,47 @@ INLINE void of_double(value *v, double d)
     v->e = (e ? e : 1) - 1075;
 }
 
-INLINE void of_long(value *v, long double d)
-{
-#if __LDBL_MANT_DIG__ == 53
-    of_double(v, d);
+#if __LDBL_MANT_DIG__ != 53
+#if __LDBL_MANT_DIG__ == 64
+typedef __float128 quad;
 #else
+typedef long double quad;
+#endif
+INLINE void of_quad(value *v, quad d)
+{
     union {
-        long double d;
+        quad d;
         u32 w[4];
     } x = { d };
-#if __LDBL_MANT_DIG__ == 64
-    int top = x.w[2] & 0xFFFF, e = top & 0x7FFF;
-    v->odd = e == 0x7FFF ? 1 + ((x.w[1] << 1 | x.w[0]) != 0) : 0;
-    x.w[2] = x.w[3] = 0;
-    v->e = (e ? e : 1) - 16383 - 63;
-#else
     int top = x.w[3] >> 16, e = top & 0x7FFF;
     x.w[3] &= 0xFFFF;
     v->odd = e == 0x7FFF ? 1 + ((x.w[0] | x.w[1] | x.w[2] | x.w[3]) != 0) : 0;
     x.w[3] |= (e != 0) << 16;
     v->e = (e ? e : 1) - 16383 - 112;
-#endif
     v->minus = top >> 15;
     for (int i = 0; i < 4; i++)
         v->m[i] = x.w[i];
+}
+#endif
+
+INLINE void of_long(value *v, long double d)
+{
+#if __LDBL_MANT_DIG__ == 53
+    of_double(v, d);
+#elif __LDBL_MANT_DIG__ == 64
+    union {
+        long double d;
+        u32 w[4];
+    } x = { d };
+    int top = x.w[2] & 0xFFFF, e = top & 0x7FFF;
+    v->odd = e == 0x7FFF ? 1 + ((x.w[1] << 1 | x.w[0]) != 0) : 0;
+    v->e = (e ? e : 1) - 16383 - 63;
+    v->minus = top >> 15;
+    v->m[0] = x.w[0];
+    v->m[1] = x.w[1];
+    v->m[2] = v->m[3] = 0;
+#else
+    of_quad(v, d);
 #endif
 }
 
@@ -428,7 +446,7 @@ __attribute__((noinline)) void __lasm_hexfloat(out *o, const value *v, int flags
     before[at] = flags & UPPER ? 'X' : 'x';
     // The first digit is the leading bit, or four of them in an x87 number.
     int bits = __LDBL_MANT_DIG__ == 64 && v->m[2] == 0 && v->e >= -16445 && v->m[1] >> 31 ? 60
-        : v->m[2] | v->m[3] ? 112 : 52;
+        : v->m[2] | v->m[3] || v->e < -16445 ? 112 : 52;
     int first = v->m[bits / 32] >> bits % 32 & 15, count = bits / 4, any = 0;
     for (int i = 0; i < 4; i++)
         any |= v->m[i] != 0;
@@ -796,6 +814,46 @@ int vsnprintf(char *to, size_t size, const char *format, va_list args)
     *o.to = 0;
     return o.failed ? -1 : o.total;
 }
+
+__attribute__((noinline)) int __lasm_from_float(char *to, size_t size, const char *format, const value *v)
+{
+    // The format is only `%`, a precision and the letter.
+    out o;
+    char none;
+    o.to = size ? to : &none;
+    o.room = size ? size - 1 : 0;
+    o.total = o.held = 0;
+    o.wide = 0;
+    o.failed = 0;
+    long precision = -1;
+    if (*++format == '.')
+        for (precision = 0; *++format - '0' < 10u;)
+            precision = precision * 10 + *format - '0';
+    int kind = *format | 32, flags = *format == kind ? 0 : UPPER;
+    if (kind == 'a' && !v->odd)
+        __lasm_hexfloat(&o, v, flags, 0, precision);
+    else
+        __lasm_float(&o, v, kind, flags, 0, precision);
+    *o.to = 0;
+    return o.total;
+}
+#define FROM(name, type, take)                                       \
+    int name(char *to, size_t size, const char *format, type d)      \
+    {                                                                \
+        value v;                                                     \
+        take(&v, d);                                                 \
+        return __lasm_from_float(to, size, format, &v);              \
+    }
+FROM(strfromf, float, of_double)
+FROM(strfromd, double, of_double)
+FROM(strfroml, long double, of_long)
+FROM(strfromf32, float, of_double)
+FROM(strfromf64, double, of_double)
+FROM(strfromf32x, double, of_double)
+#if __LDBL_MANT_DIG__ != 53
+FROM(strfromf64x, long double, of_long)
+FROM(strfromf128, quad, of_quad)
+#endif
 
 int vsprintf(char *to, const char *format, va_list args)
 {

@@ -5,6 +5,7 @@ void *aligned_alloc(size_t to, size_t n);
 void free(void *p);
 int strcmp(const char *a, const char *b);
 int fputs(const char *s, void *file);
+char *strerror(int code);
 int vsnprintf(char *to, size_t size, const char *format, va_list args);
 _Noreturn void abort(void);
 
@@ -41,14 +42,18 @@ plain *__lasm_terminate, *__lasm_no_memory, *__lasm_describe;
 char _ZSt7nothrow;
 char __libc_single_threaded = 1;
 
+_Noreturn void _ZN9__gnu_cxx27__verbose_terminate_handlerEv(void)
+{
+    if (__lasm_describe)
+        __lasm_describe();
+    fputs("terminate called without an active exception\n", (void *)2);
+    abort();
+}
 _Noreturn void _ZSt9terminatev(void)
 {
-    if (__lasm_terminate)
-        __lasm_terminate();
-    else if (__lasm_describe)
-        __lasm_describe();
     if (!__lasm_terminate)
-        fputs("terminate called without an active exception\n", (void *)2);
+        _ZN9__gnu_cxx27__verbose_terminate_handlerEv();
+    __lasm_terminate();
     abort();
 }
 plain *_ZSt13set_terminatePFvvE(plain *new)
@@ -66,7 +71,7 @@ plain *_ZSt15set_new_handlerPFvvE(plain *new)
 }
 plain *_ZSt15get_new_handlerv(void) { return __lasm_no_memory; }
 
-__attribute__((noinline)) _Noreturn void __lasm_threw(const char *type, const char *what)
+NOINLINE _Noreturn void __lasm_threw_more(const char *type, const char *what, const char *more)
 {
     if (__lasm_terminate)
         _ZSt9terminatev();
@@ -74,9 +79,13 @@ __attribute__((noinline)) _Noreturn void __lasm_threw(const char *type, const ch
     fputs(type, (void *)2);
     fputs("'\n  what():  ", (void *)2);
     fputs(what, (void *)2);
+    if (*more)
+        fputs(": ", (void *)2);
+    fputs(more, (void *)2);
     fputs("\n", (void *)2);
     abort();
 }
+_Noreturn void __lasm_threw(const char *type, const char *what) { __lasm_threw_more(type, what, ""); }
 
 __attribute__((noinline)) void *__lasm_new(size_t n, size_t to, int quiet)
 {
@@ -106,6 +115,8 @@ void _ZdlPvRKSt9nothrow_t(void *p, const void *tag) { free(p); }
 void _ZdaPvRKSt9nothrow_t(void *p, const void *tag) { free(p); }
 void _ZdlPvSt11align_val_t(void *p, size_t to) { free(p); }
 void _ZdaPvSt11align_val_t(void *p, size_t to) { free(p); }
+void _ZdlPvSt11align_val_tRKSt9nothrow_t(void *p, size_t to, const void *nothrow) { free(p); }
+void _ZdaPvSt11align_val_tRKSt9nothrow_t(void *p, size_t to, const void *nothrow) { free(p); }
 void DELETE_FEW_SIZED_AT(void *p, size_t n, size_t to) { free(p); }
 void DELETE_MANY_SIZED_AT(void *p, size_t n, size_t to) { free(p); }
 
@@ -131,13 +142,59 @@ _Noreturn void _ZSt25__throw_bad_function_callv(void) { __lasm_threw("bad_functi
 _Noreturn void _ZSt20__throw_length_errorPKc(const char *what) { __lasm_threw("length_error", what); }
 _Noreturn void _ZSt19__throw_logic_errorPKc(const char *what) { __lasm_threw("logic_error", what); }
 _Noreturn void _ZSt20__throw_out_of_rangePKc(const char *what) { __lasm_threw("out_of_range", what); }
+_Noreturn void _ZSt20__throw_domain_errorPKc(const char *what) { __lasm_threw("domain_error", what); }
+_Noreturn void _ZSt24__throw_invalid_argumentPKc(const char *what) { __lasm_threw("invalid_argument", what); }
+_Noreturn void _ZSt21__throw_runtime_errorPKc(const char *what) { __lasm_threw("runtime_error", what); }
+_Noreturn void _ZSt19__throw_range_errorPKc(const char *what) { __lasm_threw("range_error", what); }
+_Noreturn void _ZSt22__throw_overflow_errorPKc(const char *what) { __lasm_threw("overflow_error", what); }
+_Noreturn void _ZSt23__throw_underflow_errorPKc(const char *what) { __lasm_threw("underflow_error", what); }
+_Noreturn void _ZSt16__throw_bad_castv(void) { __lasm_threw("bad_cast", "std::bad_cast"); }
+_Noreturn void _ZSt18__throw_bad_typeidv(void) { __lasm_threw("bad_typeid", "std::bad_typeid"); }
+_Noreturn void _ZSt21__throw_bad_exceptionv(void) { __lasm_threw("bad_exception", "std::bad_exception"); }
+NOINLINE void __lasm_fill_in(char *to, char *end, const char *format, va_list args)
+{
+    // Only `%s` and `%zu` are ever in it, and `vsnprintf` is large.
+    for (; *format && to < end; format++) {
+        if (*format != '%') {
+            *to++ = *format;
+            continue;
+        }
+        if (*++format == 's') {
+            for (const char *s = __builtin_va_arg(args, const char *); *s && to < end;)
+                *to++ = *s++;
+        } else if (*format == 'z') {
+            format++;
+            char digits[24], *d = digits + sizeof digits;
+            size_t n = __builtin_va_arg(args, size_t);
+            do
+                *--d = '0' + n % 10;
+            while (n /= 10);
+            while (d < digits + sizeof digits && to < end)
+                *to++ = *d++;
+        } else {
+            *to++ = '%';
+        }
+    }
+    *to = 0;
+}
 _Noreturn void _ZSt24__throw_out_of_range_fmtPKcz(const char *format, ...)
 {
     char what[512];
     va_list args;
     __builtin_va_start(args, format);
-    vsnprintf(what, sizeof what, format, args);
+    __lasm_fill_in(what, what + sizeof what - 1, format, args);
     __lasm_threw("out_of_range", what);
+}
+_Noreturn void _ZSt19__throw_ios_failurePKc(const char *what) { __lasm_threw_more("__ios_failure", what, "iostream error"); }
+_Noreturn void _ZSt19__throw_ios_failurePKci(const char *what, int code)
+{
+    __lasm_threw_more("__ios_failure", what, code ? strerror(code) : "iostream error");
+}
+_Noreturn void _ZSt20__throw_system_errori(int code) { __lasm_threw("system_error", strerror(code)); }
+_Noreturn void __cxa_rethrow(void)
+{
+    // Nothing is ever caught here, so nothing can be thrown again.
+    _ZSt9terminatev();
 }
 
 void __gxx_personality_v0(void) { _ZSt9terminatev(); }

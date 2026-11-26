@@ -94,13 +94,25 @@ local function sleeps(context: CallContext.Context, began: number): CallContext.
 	return calls
 end
 
+local function random(args: { number }, mem: buffer, store: (number, number) -> number): number
+	local size, flags = args[2], args[3]
+	if flags > 7 then
+		return Errno.EINVAL
+	end
+	local at = store(args[1], size)
+	for i = at, at + size - 1 do
+		buffer.writeu8(mem, i, math.random(0, 255))
+	end
+	return size
+end
+
 local function linux(context: CallContext.Context): { [number]: Handler }
 	local abi, options = context.abi, context.options
 	local handlers: { [number]: Handler } = {}
 	local began = os.time()
 	for _, calls in
 		{
-			{ [abi.write] = writes(context) },
+			{ [abi.write] = writes(context), [abi.random] = random },
 			clocks(context, began),
 			sleeps(context, began),
 			ControlCalls.new(context),

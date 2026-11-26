@@ -282,6 +282,7 @@ i64 lseek64(int fd, i64 offset, int whence)
     }
     return lseek(fd, offset, whence);
 }
+#endif
 int fseeko64(void *file, i64 offset, int whence)
 {
     if (offset != (long)offset) {
@@ -291,7 +292,6 @@ int fseeko64(void *file, i64 offset, int whence)
     return fseek(file, offset, whence);
 }
 i64 ftello64(void *file) { return ftell(file); }
-#endif
 
 int feof(void *file) { return __lasm_streams[number(file)].state & ENDED; }
 int ferror(void *file)

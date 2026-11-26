@@ -3,6 +3,7 @@ use std::sync::LazyLock;
 
 use lasm_ir::{Diagnostic, source_text};
 
+use crate::labels::is_alias;
 use crate::{Arg, Expr, Item, ItemKind};
 
 // Prelude lines are numbered from here, so they never look like a line of the user's file.
@@ -133,6 +134,10 @@ pub fn link<I>(
             .chain(&data)
             .filter_map(|item| match &item.kind {
                 ItemKind::Label(name) => Some(name.as_str()),
+                ItemKind::Directive { name, args } if is_alias(name) => match args.first() {
+                    Some(Arg::Expr(set)) => set.sym.as_deref(),
+                    _ => None,
+                },
                 _ => None,
             })
             .collect();
@@ -359,6 +364,24 @@ table:
                 ".word",
             ]
         );
+    }
+
+    #[test]
+    fn a_name_the_program_sets_is_not_linked() {
+        let name = |name: &str| {
+            Arg::Expr(Expr {
+                sym: Some(name.into()),
+                ..Expr::default()
+            })
+        };
+        let set = directive(".set", vec![name("b"), name("main")]);
+        let linked = link(
+            vec![label("main"), call(&["b"]), set],
+            Prelude::new(PRELUDE, "").finder(Vec::new(), parse),
+            named,
+            vec!["END".into()],
+        );
+        assert_eq!(shape(&linked), ["main:", "call b", ".set"]);
     }
 
     #[test]

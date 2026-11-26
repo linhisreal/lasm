@@ -10,6 +10,8 @@ local SVE_SET, SVE_GET, SME_SET, SME_GET = 50, 51, 63, 64
 -- PR_SVE_VL_INHERIT and PR_SVE_SET_VL_ONEXEC.
 local INHERIT, ON_EXEC = 0x20000, 0x40000
 local LONGEST = 8192
+-- The C library's, from `sigaction`.
+local FAULT = 0xFFB
 
 local ControlCalls = {}
 
@@ -70,6 +72,13 @@ function ControlCalls.new(context: CallContext.Context): CallContext.Calls
 	end
 	if abi.control then
 		calls[abi.control] = arm(context)
+	end
+	local fault = context.options.fault
+	if fault then
+		calls[FAULT] = function(args)
+			fault(args[1], args[2])
+			return 0
+		end
 	end
 	return calls
 end

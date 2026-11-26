@@ -350,10 +350,11 @@ __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, cons
     r->e = __lasm_round(&a, &b, two, f, r->m, lean);
 }
 
-const format __lasm_formats[3] = {
+const format __lasm_formats[4] = {
     { 24, -126, 127 },
     { 53, -1022, 1023 },
     { __LDBL_MANT_DIG__, __LDBL_MIN_EXP__ - 1, __LDBL_MAX_EXP__ - 1 },
+    { 113, -16382, 16383 },
 };
 
 INLINE float to_float(const number *r)
@@ -388,11 +389,41 @@ INLINE double to_double(const number *r)
     return v.d;
 }
 
+#if __LDBL_MANT_DIG__ != 53
+#if __LDBL_MANT_DIG__ == 64
+typedef __float128 quad;
+#else
+typedef long double quad;
+#endif
+INLINE quad to_quad(const number *r)
+{
+    union {
+        u32 w[4];
+        quad d;
+    } v = { { 0 } };
+    u32 top = 0;
+    if (r->kind == FINITE && r->e != ENDLESS) {
+        for (int i = 0; i < 3; i++)
+            v.w[i] = r->m[i];
+        top = ((u32)(r->e + 16382) << 16) + r->m[3];
+    } else if (r->kind) {
+        top = 0x7FFF0000;
+        if (r->kind == NOT_A_NUMBER) {
+            top |= 0x8000;
+            v.w[0] = r->m[0];
+            v.w[1] = r->m[1];
+        }
+    }
+    v.w[3] = top | (u32)r->minus << 31;
+    return v.d;
+}
+#endif
+
 INLINE long double to_long(const number *r)
 {
 #if __LDBL_MANT_DIG__ == 53
     return to_double(r);
-#else
+#elif __LDBL_MANT_DIG__ == 64
     union {
         u32 w[4];
         long double d;
@@ -402,7 +433,6 @@ INLINE long double to_long(const number *r)
         top = r->e + 16382;
     else if (r->kind)
         top = 0x7FFF;
-#if __LDBL_MANT_DIG__ == 64
     if (r->kind == FINITE && r->e != ENDLESS) {
         v.w[0] = r->m[0];
         v.w[1] = r->m[1] | r->m[2] << 31;
@@ -412,20 +442,9 @@ INLINE long double to_long(const number *r)
         v.w[1] = r->kind == NOT_A_NUMBER ? 0xC0000000 | r->m[1] : 0x80000000;
     }
     v.w[2] = top | r->minus << 15;
-#else
-    top <<= 16;
-    if (r->kind == FINITE && r->e != ENDLESS) {
-        for (int i = 0; i < 3; i++)
-            v.w[i] = r->m[i];
-        top += r->m[3];
-    } else if (r->kind == NOT_A_NUMBER) {
-        top |= 0x8000;
-        v.w[0] = r->m[0];
-        v.w[1] = r->m[1];
-    }
-    v.w[3] = top | (u32)r->minus << 31;
-#endif
     return v.d;
+#else
+    return to_quad(r);
 #endif
 }
 
@@ -444,6 +463,13 @@ INLINE long double to_long(const number *r)
 NUMBER(float, strtof, 0, to_float)
 NUMBER(double, strtod, 1, to_double)
 NUMBER(long double, strtold, 2, to_long)
+NUMBER(float, strtof32, 0, to_float)
+NUMBER(double, strtof64, 1, to_double)
+NUMBER(double, strtof32x, 1, to_double)
+#if __LDBL_MANT_DIG__ != 53
+NUMBER(long double, strtof64x, 2, to_long)
+NUMBER(quad, strtof128, 3, to_quad)
+#endif
 #undef NUMBER
 
 #define NAN(type, name, which, make)            \

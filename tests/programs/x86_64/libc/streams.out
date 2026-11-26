@@ -1,0 +1,20 @@
+hello 42 3.14159 1false
+ff 0xff 010 0XBEEF
+      42|42      |*****-42|-*****42
+0.667 1.235e+04 1e+100 0.1 0.333 +5
+(3, 4) 0x1234 cs str -3 u 123456789012345 18446744073709551615
+cat=1 dog=1 the=2 13
+135
+4950 7 0
+3,2,1,
+1/2.5/word true
+10 31abc7,[8][line two][][end]
+true0
+HEL--!! worldxxxxxxxxxxxxxxxxxxxx 8 --!! w 32 true-25
+43.5 3.500000 (1,2) 01001101
+   abcd   .11
+stoi
+basic_string::at: __n (which is 4) >= this->size() (which is 1)
+sum 0 true
+1.8e+308 inf -0
+abc

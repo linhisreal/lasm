@@ -284,8 +284,11 @@ int fstatat(int folder, const char *path, status *to, int flags)
 }
 
 #if defined(__arm__)
-// 32-bit ARM has three layouts. Newer glibc uses the one above, under names of their own.
-int __fstatat64_time64(int folder, const char *path, status *to, int flags) { return fstatat(folder, path, to, flags); }
+int __fstatat64_time64(int folder, const char *path, status *to, int flags)
+{
+    // 32-bit ARM has three layouts. Newer glibc uses the one above, under names of their own.
+    return fstatat(folder, path, to, flags);
+}
 int __stat64_time64(const char *path, status *to) { return fstatat(AT_CWD, path, to, 0); }
 int __lstat64_time64(const char *path, status *to) { return fstatat(AT_CWD, path, to, NO_FOLLOW); }
 int __fstat64_time64(int fd, status *to) { return fstatat(fd, "", to, EMPTY_PATH); }

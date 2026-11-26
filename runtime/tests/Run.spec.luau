@@ -100,6 +100,77 @@ return {
 		expect.eq(second, first + 0x2000)
 	end,
 
+	getrandom_fills_the_whole_buffer = function()
+		local results, zeros = {}, 0
+		Runtime.run(aarch64(function(r, m, sys)
+			local function get(size: number, flags: number)
+				r[0], r[2], r[4], r[16], r[17] = 0x1000, size, flags, 278, 0
+				sys()
+				table.insert(results, r[0])
+			end
+			return {
+				[ENTRY] = function(): number?
+					get(64, 0)
+					get(64, 8)
+					for at = 0x1000, 0x103C, 4 do
+						zeros += if buffer.readu32(m, at) == 0 then 1 else 0
+					end
+					return 0
+				end,
+			}
+		end, string.rep("\0", 64)))
+		expect.eq(results[1], 64)
+		expect.eq(results[2], 0x100000000 - 22)
+		expect.eq(zeros < 3, true)
+	end,
+
+	a_fault_goes_on_at_the_handler_with_what_happened = function()
+		local seen = ""
+		local tries = 0
+		local function faulting(taken: boolean): Runtime.RunResult
+			return Runtime.run(
+				aarch64(function(r, m, sys, rt)
+					local function handle(entry: number)
+						r[0], r[2], r[16], r[17] = entry, 0x1000, 0xFFB, 0
+						sys()
+					end
+					return {
+						[ENTRY] = function(): number?
+							handle(ENTRY + 8)
+							return ENTRY + 4
+						end,
+						[ENTRY + 4] = function(): number?
+							return rt.at(0x20, 4, 4)
+						end,
+						[ENTRY + 8] = function(): number?
+							local function word(i: number): number
+								return buffer.readu32(m, 0x1000 + 4 * i)
+							end
+							seen = `{word(0)} {word(1)} {word(2)} {word(4) - ENTRY}`
+							buffer.writeu32(m, 0x1000, 0)
+							tries += 1
+							if tries < 3 then
+								return ENTRY + 4
+							end
+							if not taken then
+								handle(0)
+							end
+							r[0] = 9
+							return 0
+						end,
+					}
+				end, string.rep("\0", 32)),
+				{ yield = function() end }
+			)
+		end
+		expect.eq(faulting(true).exitCode, 9)
+		expect.eq(seen, "11 1 36 4")
+		expect.eq(tries, 3)
+		expect.errors(function()
+			faulting(false)
+		end, "0x00000024")
+	end,
+
 	main_gets_its_arguments = function()
 		local function given(
 			arch: string,

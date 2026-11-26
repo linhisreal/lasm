@@ -19,8 +19,11 @@ hooks __lasm_hooks, *__lasm_last_hooks = &__lasm_hooks;
 int __cxa_atexit(hook *f, void *with, void *library);
 int atexit(void (*f)(void)) { return __cxa_atexit((hook *)f, 0, 0); }
 
+void (*__lasm_on_end)(void);
 _Noreturn void exit(int code)
 {
+    if (__lasm_on_end)
+        __lasm_on_end();
     // A function that runs here may add more.
     for (hooks *last; last = __lasm_last_hooks, last->count || last->before;) {
         if (last->count) {
@@ -271,52 +274,6 @@ NUMBER(strtoul, __isoc23_strtoul, unsigned long, (unsigned long)-1, 0)
 int atoi(const char *s) { return strtol(s, 0, 10); }
 long atol(const char *s) { return strtol(s, 0, 10); }
 i64 atoll(const char *s) { return strtoll(s, 0, 10); }
-
-typedef int compare(const void *, const void *);
-
-void qsort(void *base, size_t n, size_t size, compare *order)
-{
-    // Merges runs bottom up, so equal elements keep their order as with glibc.
-    char *from = base, *spare = malloc(n * size), *to = spare;
-    if (n < 2 || !size || !spare) {
-        free(spare);
-        return;
-    }
-    for (size_t run = 1; run < n; run *= 2) {
-        for (size_t at = 0; at < n; at += 2 * run) {
-            size_t left = at, middle = at + run < n ? at + run : n, right = middle;
-            size_t end = at + 2 * run < n ? at + 2 * run : n;
-            for (size_t i = at; i < end; i++) {
-                int take = right == end
-                    || (left < middle && order(from + left * size, from + right * size) <= 0);
-                memcpy(to + i * size, from + (take ? left++ : right++) * size, size);
-            }
-        }
-        char *t = from;
-        from = to;
-        to = t;
-    }
-    if (from != base)
-        memcpy(base, from, n * size);
-    free(spare);
-}
-
-void *bsearch(const void *key, const void *base, size_t n, size_t size, compare *order)
-{
-    const char *from = base;
-    while (n) {
-        const char *middle = from + n / 2 * size;
-        int o = order(key, middle);
-        if (!o)
-            return (void *)middle;
-        if (o > 0) {
-            from = middle + size;
-            n--;
-        }
-        n /= 2;
-    }
-    return 0;
-}
 
 // glibc's numbers: x[i] = x[i - 3] + x[i - 31], begun by a multiplicative generator.
 u32 __lasm_random[31];

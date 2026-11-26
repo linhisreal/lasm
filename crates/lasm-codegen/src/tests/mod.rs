@@ -302,3 +302,20 @@ const COMMENTED: Options = Options {
     ops_before: Some(12),
     debug: false,
 };
+
+#[test]
+fn a_program_with_more_blocks_than_luau_has_room_for_is_split() {
+    let mut program = lasm_riscv::compile("main:\nret\n").unwrap();
+    let block = program.blocks[0].clone();
+    program.blocks = (0..30001)
+        .map(|n| Block {
+            addr: block.addr + 4 * n,
+            ..block.clone()
+        })
+        .collect();
+    let out = emit(&program, "x.s", &PLAIN);
+    let (first, rest) = out.split_once("local rest").unwrap();
+    assert!(first.matches("function(): number?").count() <= 30000);
+    let last = addr(program.blocks[30000].addr);
+    assert!(rest.contains(&format!("[{last}] = function")));
+}

@@ -11,6 +11,8 @@ use crate::{Options, addr, escape, op_count};
 
 // Luau's type checker gives up on a table with more functions than this.
 const INFERRED_BLOCKS: usize = 1500;
+// Luau allows 32768 functions directly inside one.
+const FUNCTIONS: usize = 30000;
 
 pub(crate) fn regions_of(program: &Program, options: &Options) -> Vec<Vec<usize>> {
     // A debug build runs every block through the dispatcher, so the call ring sees each one.
@@ -66,13 +68,28 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         }
         out.push_str("\t\t}\n");
     }
-    out.push_str("\t\treturn {\n");
-    out.push_str(&body);
-    out.push_str("\t\t}\n\tend,\n}\n");
+    let (first, rest) = body.split_first().expect("a program has blocks");
+    if rest.is_empty() {
+        let _ = write!(out, "\t\treturn {{\n{first}\t\t}}\n");
+    } else {
+        let _ = write!(
+            out,
+            "\t\tlocal all: {{ [number]: () -> ...number? }} = {{\n{first}\t\t}}\n"
+        );
+        out.push_str("\t\tlocal rest: { () -> { [number]: () -> ...number? } } = {\n");
+        for part in rest {
+            let _ = write!(
+                out,
+                "\t\t\tfunction()\n\t\t\t\treturn {{\n{part}\t\t\t\t}}\n\t\t\tend,\n"
+            );
+        }
+        out.push_str("\t\t}\n\t\tfor _, part in rest do\n\t\t\tfor at, block in part() do\n\t\t\t\tall[at] = block\n\t\t\tend\n\t\tend\n\t\treturn all\n");
+    }
+    out.push_str("\tend,\n}\n");
     out
 }
 
-fn body(program: &Program, options: &Options, emitter: &mut Emitter, loops: &Loops) -> String {
+fn body(program: &Program, options: &Options, emitter: &mut Emitter, loops: &Loops) -> Vec<String> {
     let mut labels: HashMap<Addr, Vec<&str>> = HashMap::new();
     if options.comments {
         for (at, name) in &program.labels {
@@ -95,10 +112,17 @@ fn body(program: &Program, options: &Options, emitter: &mut Emitter, loops: &Loo
             addr(0)
         );
     }
+    let mut parts = Vec::new();
+    let mut count = 1 + loops.functions.len();
     for (i, b) in program.blocks.iter().enumerate() {
         let function = loops.of.get(&i);
         if function.is_some() && !loops.entered.contains(&b.addr) {
             continue;
+        }
+        count += 1;
+        if count > FUNCTIONS {
+            parts.push(std::mem::take(&mut out));
+            count = 1;
         }
         if let Some(names) = labels.get(&b.addr) {
             let _ = writeln!(out, "\t\t\t-- {}", names.join(", "));
@@ -114,7 +138,8 @@ fn body(program: &Program, options: &Options, emitter: &mut Emitter, loops: &Loo
             None => out.push_str(&emitter.block(b, &program.sources)),
         }
     }
-    out
+    parts.push(out);
+    parts
 }
 
 fn arch(program: &Program) -> &'static str {

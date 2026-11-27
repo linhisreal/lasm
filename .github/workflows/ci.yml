@@ -63,7 +63,10 @@ jobs:
           build tests/programs/aarch64/libc aarch64
           build examples/aarch64 aarch64
           build tests/programs/aarch64/long aarch64 --vector-bits 256
-          "$RUNNER_TEMP/luau/luau-analyze" runtime/src build
+          # All of them in one process take more memory than the runner has.
+          find build -name '*.luau' -printf '%h\n' | sort -u | while read -r folder; do
+            "$RUNNER_TEMP/luau/luau-analyze" runtime/src "$folder"/*.luau
+          done
 
       - name: Luau lint
         run: |

@@ -690,6 +690,14 @@ impl Parser<'_> {
                 operands.pop();
                 operands.push(symbol);
             }
+            // The braces around a single register may be left out.
+            if let Some(Operand::Scalable(v)) = operands.first()
+                && ["ld1", "ldff1", "ldnf1", "ldnt1", "st1", "stnt1"]
+                    .iter()
+                    .any(|start| mnemonic.starts_with(start))
+            {
+                operands[0] = Operand::Scalables(vec![*v]);
+            }
             // A descriptor's function turns the variable's address into its offset, the same here.
             let resolves = self.descriptor && mnemonic == "ldr"
                 || mnemonic == "blr"
@@ -1694,6 +1702,18 @@ mod tests {
         assert_eq!(
             operands("ld1 { v2.s }[3], [x1]")[0],
             Operand::List(vec![v(2, Form::Element(4, 3))])
+        );
+    }
+
+    #[test]
+    fn one_scalable_register_needs_no_braces() {
+        assert_eq!(
+            operands("ld1d z3.d, p0/z, [x1]"),
+            operands("ld1d { z3.d }, p0/z, [x1]")
+        );
+        assert_eq!(
+            operands("stnt1w z3.s, p0, [x1]"),
+            operands("stnt1w { z3.s }, p0, [x1]")
         );
     }
 

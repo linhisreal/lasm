@@ -8,6 +8,14 @@ native=$(mktemp -d)
 trap 'rm -rf "$native"' EXIT
 # The time zones as the runtime has them.
 zic -b slim -d "$native/zones" /usr/share/zoneinfo/tzdata.zi
+# The locales that locales.c uses.
+locales() {
+    mkdir "$native/locales"
+    grep -o '"[a-z]*_[A-Z]*\(.UTF-8\)\?"' locales.c | tr -d '"' | sort -u | while read -r name; do
+        [ ! -e "/usr/share/i18n/locales/${name%.*}" ] ||
+            localedef --no-archive -i "${name%.*}" -f UTF-8 "$native/locales/${name%.UTF-8}$(echo "$name" | sed -n 's/.*[.]UTF-8/.utf8/p')"
+    done
+}
 # Root may do anything to a file, so run as another user.
 user=
 if [ "$(id -u)" = 0 ]; then
@@ -29,6 +37,10 @@ for src in ${*:-*.c}; do
         helpers-arm) define="-DREFERENCE=33" ;;
         esac
         run="env TZ=UTC0 TZDIR=$native/zones LANG=C.UTF-8 $user ./run"
+        if [ "$name" = locales ]; then
+            [ -e "$native/locales" ] || locales
+            run="env TZ=UTC0 LOCPATH=$native/locales $user ./run"
+        fi
         # Where there is no shell.
         if [ "$name" = process ]; then
             define=-static

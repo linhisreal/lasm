@@ -612,8 +612,19 @@ typedef struct {
     char *to;
     size_t room;
     size_t total;
+    // For `asctime`, whose texts are English in every locale.
+    int plain;
+    // The flag of `%EY`, for the year in it.
+    char years;
 } out;
 
+enum { ENDLESS = 0x7FFFFFFF };
+INLINE int has(const char *set, char c)
+{
+    while (*set && *set != c)
+        set++;
+    return *set;
+}
 INLINE void put(out *o, char c)
 {
     if (o->total < o->room)
@@ -621,10 +632,17 @@ INLINE void put(out *o, char c)
     o->total++;
 }
 
-const char __lasm_days[7][10] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
-    "Saturday" };
-const char __lasm_months[12][10] = { "January", "February", "March", "April", "May", "June", "July",
-    "August", "September", "October", "November", "December" };
+const char *__lasm_c_time_text(int item);
+const char *__lasm_time_text(int item);
+// The places of the locale's texts for dates.
+enum {
+    DAYS = 0, MONTHS = 14, NOONS = 38, DATE_TIME = 40, DATE, TIME, TIME_12, ERAS, ERA_DATE = 46, DIGITS,
+    ERA_DATE_TIME, ERA_TIME, ERA_COUNT, MONTHS_ALONE = 111, SHORT_ALONE = 135
+};
+INLINE const char *text_of(const out *o, int item)
+{
+    return o->plain || !__lasm_rules[LC_TIME] ? __lasm_c_time_text(item) : __lasm_time_text(item);
+}
 
 // The ISO 8601 week, and in `year` the year it belongs to.
 INLINE int iso_week(const date *t, i64 *year)
@@ -638,6 +656,73 @@ INLINE int iso_week(const date *t, i64 *year)
         from = 0;
     }
     return from / 7 + 1;
+}
+
+typedef struct {
+    const char *name, *format;
+    i64 year;
+} era;
+
+INLINE const char *number(const char *s, i64 *n)
+{
+    int minus = *s == '-';
+    s += minus || *s == '+';
+    for (*n = 0; *s - '0' < 10u; s++)
+        *n = *n * 10 + *s - '0';
+    if (minus)
+        *n = -*n;
+    return s;
+}
+// A date as one number, or one before or after all for `-*` and `+*`.
+INLINE const char *era_date(const char *s, i64 *year, i64 *all)
+{
+    if (s[1] == '*') {
+        *all = *s == '-' ? -1LL << 62 : 1LL << 62;
+        return s + 2;
+    }
+    i64 month, day;
+    s = number(s, year);
+    s = number(number(s + 1, &month) + 1, &day);
+    // There is no year 0, and -1 is the one before 1.
+    *year += *year < 0;
+    *all = *year * 512 + month * 32 + day;
+    return s;
+}
+// Finds the era a date is in, and the year of it.
+__attribute__((noinline)) int __lasm_era(const date *t, era *e)
+{
+    i64 year = (i64)t->year + 1900, now = year * 512 + (t->month + 1) * 32 + t->day;
+    if (!__lasm_rules[LC_TIME] || __lasm_rules[LC_TIME][1] <= ERA_COUNT)
+        return 0;
+    const char *s = locale_text(LC_TIME, ERAS);
+    for (u32 left = *(const u32 *)locale_text(LC_TIME, ERA_COUNT); left; left--) {
+        i64 first, from, to, start, none;
+        int back = *s == '-';
+        s = era_date(number(s + 2, &first) + 1, &start, &from);
+        s = era_date(s + 1, &none, &to) + 1;
+        if (from <= now && now <= to || to <= now && now <= from) {
+            e->name = s;
+            while (*s != ':')
+                s++;
+            e->format = s + 1;
+            e->year = first + (back == from <= to ? start - year : year - start);
+            return 1;
+        }
+        while (*s++)
+            ;
+    }
+    return 0;
+}
+
+INLINE const char *own_digits(int n)
+{
+    if (!__lasm_rules[LC_TIME] || n < 0 || n > 99)
+        return "";
+    const char *s = locale_text(LC_TIME, DIGITS), *end = locale_text(LC_TIME, DIGITS + 1);
+    for (; n && s < end; n--)
+        while (*s++)
+            ;
+    return s < end ? s : "";
 }
 
 __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const date *t, int upper)
@@ -663,40 +748,62 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
         for (; *f - '0' < 10u; f++)
             if (width < 100000000)
                 width = width * 10 + *f - '0';
-        if (*f == 'E' || *f == 'O')
-            f++;
+        int kind = *f == 'E' || *f == 'O' ? *f++ : 0;
         const char *text = 0, *whole = 0;
+        long most = ENDLESS;
+        era e;
         int lower = 0;
         i64 n = 0, year = (i64)t->year + 1900;
         int digits = 2;
         char blank = '0';
-        switch (*f) {
+        // Only some conversions have another form, and the rest aren't conversions then.
+        switch (*f && kind && !has(kind == 'E' ? "cCpPrRtnTuxXyYzZ%" : "bBCdegGhHIjklmMnpPrRsStTuUVwWyzZ%", *f) ? 0 : *f) {
         case 'a':
         case 'A':
-            text = (unsigned)t->weekday < 7 ? __lasm_days[t->weekday] : "?";
+            text = (unsigned)t->weekday < 7 ? text_of(o, DAYS + (*f == 'A' ? 7 : 0) + t->weekday) : "?";
             up |= swap;
             break;
         case 'b':
         case 'h':
         case 'B':
-            text = (unsigned)t->month < 12 ? __lasm_months[t->month] : "?";
+            text = (unsigned)t->month >= 12 ? "?"
+                : text_of(o, t->month + (kind ? *f == 'B' ? MONTHS_ALONE : SHORT_ALONE : *f == 'B' ? MONTHS + 12 : MONTHS));
             up |= swap;
             break;
-        case 'c': whole = "%a %b %e %H:%M:%S %Y"; break;
-        case 'D':
-        case 'x': whole = "%m/%d/%y"; break;
-        case 'r': whole = "%I:%M:%S %p"; break;
+        case 'c':
+            whole = kind ? text_of(o, ERA_DATE_TIME) : "";
+            if (!*whole)
+                whole = text_of(o, DATE_TIME);
+            break;
+        case 'D': whole = "%m/%d/%y"; break;
+        case 'x':
+            whole = kind ? text_of(o, ERA_DATE) : "";
+            if (!*whole)
+                whole = text_of(o, DATE);
+            break;
+        case 'r':
+            whole = text_of(o, TIME_12);
+            if (!*whole)
+                whole = "%I:%M:%S %p";
+            break;
         case 'R': whole = "%H:%M"; break;
-        case 'T':
-        case 'X': whole = "%H:%M:%S"; break;
+        case 'T': whole = "%H:%M:%S"; break;
+        case 'X':
+            whole = kind ? text_of(o, ERA_TIME) : "";
+            if (!*whole)
+                whole = text_of(o, TIME);
+            break;
         case 'F': whole = "%Y-%m-%d"; break;
         case 'n': text = "\n"; break;
         case 't': text = "\t"; break;
         case '%': text = "%"; break;
-        case 'p': text = t->hour > 11 ? swap ? "pm" : "PM" : swap ? "am" : "AM"; break;
+        case 'p':
         case 'P':
-            text = t->hour > 11 ? "pm" : "am";
-            up = 0;
+            text = text_of(o, NOONS + (t->hour > 11));
+            if (*f == 'P' || swap) {
+                up = 0;
+                lower = 1;
+            }
             break;
         case 'Z':
 #ifdef __riscv
@@ -717,26 +824,20 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
 #endif
             if (t->dst < 0)
                 continue;
-            char zone[6];
             int size = (by < 0 ? -by : by) / 60;
-            size = size / 60 * 100 + size % 60;
-            zone[0] = by < 0 ? '-' : '+';
-            for (int i = 4; i; i--) {
-                zone[i] = '0' + size % 10;
-                size /= 10;
-            }
-            zone[5] = 0;
-            put(o, zone[0]);
-            int from = 1;
-            if (pad == '-' || pad == '_')
-                for (; from < 4 && zone[from] == '0'; from++)
-                    if (pad == '_')
-                        put(o, ' ');
-            for (int i = from; i < 5; i++)
-                put(o, zone[i]);
-            continue;
+            for (int i = 1; i < width; i++)
+                put(o, pad == '0' || pad == '+' ? '0' : ' ');
+            put(o, by < 0 ? '-' : '+');
+            n = size / 60 * 100 + size % 60;
+            digits = 4;
+            break;
         }
         case 'C':
+            if (kind == 'E' && __lasm_era(t, &e)) {
+                text = e.name;
+                most = e.format - e.name - 1;
+                break;
+            }
             n = year / 100 - (year % 100 < 0);
             digits = 1;
             break;
@@ -782,33 +883,49 @@ __attribute__((noinline)) void __lasm_date_text(out *o, const char *f, const dat
             digits = 1;
             break;
         case 'W': n = (t->yearday - (t->weekday + 6) % 7 + 7) / 7; break;
-        case 'y': n = (year % 100 + 100) % 100; break;
+        case 'y':
+            n = (year % 100 + 100) % 100;
+            if (kind == 'E' && __lasm_era(t, &e)) {
+                n = e.year;
+                if (!pad)
+                    pad = o->years;
+            }
+            break;
         case 'Y':
+            if (kind && __lasm_era(t, &e)) {
+                whole = e.format;
+                break;
+            }
             n = year;
             digits = 1;
             break;
         default:
             if (!*f)
                 f--;
-            for (; start <= f; start++)
-                put(o, *start);
-            continue;
+            // Shown as it is.
+            up |= swap && (*f == 'b' || *f == 'h');
+            text = start;
+            most = f - start + 1;
         }
         if (whole) {
-            size_t before = o->total;
-            out none = { 0, 0, 0 };
+            char years = o->years;
+            if (*f == 'Y' && pad)
+                o->years = pad;
+            out none = { 0, 0, 0, o->plain, o->years };
             if (width) {
                 __lasm_date_text(&none, whole, t, up);
                 for (long fill = width - (long)none.total; fill > 0; fill--)
                     put(o, pad == '0' || pad == '+' ? '0' : ' ');
             }
             __lasm_date_text(o, whole, t, up);
+            o->years = years;
             continue;
         }
+        if (kind == 'O' && !text && *own_digits(n))
+            text = own_digits(n);
         if (text) {
-            int size = *f == 'a' || *f == 'b' || *f == 'h' ? 3 : 100;
             int length = 0;
-            while (length < size && text[length])
+            while (length < most && text[length])
                 length++;
             for (int i = length; i < width; i++)
                 put(o, pad == '0' || pad == '+' ? '0' : ' ');
@@ -853,7 +970,9 @@ size_t strftime(char *to, size_t room, const char *format, const date *t)
 
 char *asctime_r(const date *t, char *to)
 {
-    strftime(to, 26, "%a %b %e %H:%M:%S %Y\n", t);
+    out o = { to, 25, 0, 1 };
+    __lasm_date_text(&o, "%a %b %e %H:%M:%S %Y\n", t, 0);
+    to[o.total <= 25 ? o.total : 0] = 0;
     return to;
 }
 char __lasm_date_line[32];

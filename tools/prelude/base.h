@@ -8,6 +8,31 @@ typedef __builtin_va_list va_list;
 
 #define INLINE static inline __attribute__((always_inline))
 
+// The file of /usr/lib/locale that each kind of rule comes from, or 0 for the C locales. After two
+// words it has the places of its texts.
+enum { LC_CTYPE, LC_NUMERIC, LC_TIME, LC_COLLATE, LC_MONETARY, LC_MESSAGES, LC_ALL, LC_KINDS = 13 };
+extern const u32 *__lasm_rules[LC_KINDS];
+INLINE const char *locale_text(int kind, int item) { return (const char *)__lasm_rules[kind] + __lasm_rules[kind][2 + item]; }
+// How a number's digits are split up: the sizes of the groups from the right, the last one again
+// and again unless a byte that is no size follows, and what goes between.
+INLINE const char *groups_text(void) { return __lasm_rules[LC_NUMERIC] ? locale_text(LC_NUMERIC, 2) : ""; }
+INLINE const char *between_text(void) { return __lasm_rules[LC_NUMERIC] ? locale_text(LC_NUMERIC, 1) : ""; }
+// The locale's own digits, for `%Id`.
+INLINE const char *own_digit(int n)
+{
+    return __lasm_rules[LC_CTYPE] ? locale_text(LC_CTYPE, 41 + n) : "0\0001\0002\0003\0004\0005\0006\0007\0008\0009" + 2 * n;
+}
+// Whether something goes in front of the last `n` digits.
+INLINE int splits(const char *sizes, long n)
+{
+    while ((u8)*sizes - 1 < 126u && (n -= *sizes) > 0)
+        sizes += sizes[1] != 0;
+    return (u8)*sizes - 1 < 126u && !n;
+}
+INLINE const char *point_text(void) { return __lasm_rules[LC_NUMERIC] ? locale_text(LC_NUMERIC, 0) : "."; }
+// What letters do that differs: 1 for the i and I of Turkish, 2 for the space of Ethiopic.
+extern int __lasm_alphabet;
+
 int __lasm_rounding(void);
 // Where a number that has to be cut goes: 1 away from zero, -1 to it, 0 to the nearest.
 INLINE int leaning(int minus)

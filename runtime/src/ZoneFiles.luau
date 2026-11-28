@@ -1,36 +1,7 @@
 --!strict
 -- The files of /usr/share/zoneinfo, unpacked from Zones.luau when a program opens one.
-local DIGITS: { [number]: number } = {}
-do
-	local count = 0
-	for byte = 33, 126 do
-		if not string.find('"\\`{', string.char(byte), 1, true) then
-			DIGITS[byte] = count
-			count += 1
-		end
-	end
-end
-
--- Reads the numbers tools/zones/build.py packs, one a call.
-local function reader(text: string): () -> number
-	local at = 0
-	return function()
-		local total, unit = 0, 1
-		while true do
-			at += 1
-			local digit = DIGITS[string.byte(text, at)]
-			total += digit % 45 * unit
-			if digit < 45 then
-				return total
-			end
-			unit *= 45
-		end
-	end
-end
-
-local function signed(n: number): number
-	return if n % 2 == 0 then n / 2 else -(n + 1) / 2
-end
+local Packed = require("./Packed")
+local reader, signed = Packed.reader, Packed.signed
 
 local function unpacked(text: string, steps: { number }): string
 	local packed, letters, rule = string.match(text, "^(%S+) ([^|]*)|(.*)$")

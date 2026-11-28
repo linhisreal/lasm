@@ -1,6 +1,7 @@
 --!strict
 -- What AVX-512 does to one float: each function takes the immediate, a control word (0 for none)
 -- and its sources as pairs of words, and gives the result's two words and the exceptions raised.
+local Approximations = require("./Approximations")
 local Float = require("./Float")
 
 type Num = Float.Num
@@ -705,22 +706,37 @@ end
 Lanes.rcp16 = approximate(x.F16, 16, false, true)
 Lanes.rsqrt16 = approximate(x.F16, 16, true, true)
 
--- `2^r` for `r` from -1/2 to 1/2, as a polynomial.
-local function power(r: number): number
-	local t = r * 0.6931471805599453
-	local sum = 1
-	for n = 14, 1, -1 do
-		sum = 1 + sum * t / n
+-- The three coefficients of each parabola that approximates `1/x`, `1/sqrt(x)` or `2^x`, scaled so
+-- that a value is a whole number.
+local function parabolas(op: "rcp" | "rsqrt" | "exp2"): { number }
+	local text = if op == "rcp"
+		then Approximations.rcp
+		elseif op == "rsqrt" then Approximations.rsqrt
+		else Approximations.exp2
+	local out = {}
+	local slope, first = if op == "exp2" then 0 else 4194304, if op == "exp2" then 32768 else 131072
+	for at = 1, #text, 19 do
+		table.insert(out, (tonumber(string.sub(text, at, at + 8), 16) :: number) * first)
+		table.insert(out, (tonumber(string.sub(text, at + 9, at + 14), 16) :: number) - slope)
+		table.insert(out, tonumber(string.sub(text, at + 15, at + 18), 16) :: number)
 	end
-	return sum
+	return out
 end
 
--- The Xeon Phi approximations. Intel promises an error below 2^-28 before rounding, and 2^-23 for
--- `vexp2`; these are the nearest value or next to it. Denormals are zeros both ways, unflagged.
+-- The Xeon Phi approximations, as Intel computes them: `at` picks a parabola with its high bits,
+-- and its low 22 are the place on it. Denormals are zeros both ways, unflagged.
 local function precise(bits: number, op: "rcp" | "rsqrt" | "exp2"): Lane
 	local f = FORMATS[bits]
 	local largest = f.emax + f.p - 1
+	local least = 2 ^ (1 - largest)
 	local both = buffer.create(8)
+	local lines: { number }? = nil
+	local function look(at: number): number
+		local known = lines or parabolas(op)
+		lines = known
+		local line, z = 3 * (at // 4194304), at % 4194304
+		return known[line + 1] + known[line + 2] * z + known[line + 3] * (z * z // 16777216)
+	end
 	return function(_, word, alo, ahi)
 		local c = controlOf(bits, word)
 		local a = x.decode(f, alo, ahi, true)
@@ -740,23 +756,57 @@ local function precise(bits: number, op: "rcp" | "rsqrt" | "exp2"): Lane
 			lo, hi = x.infinity(f, a.neg)
 			return lo, hi, x.raised(c)
 		end
-		local size = if a.inf then math.huge else math.ldexp(a.m, a.e)
 		local r
-		if op == "rcp" then
-			r = if size > 2 ^ (largest - 1) then 0 else 1 / size
-			r = if a.neg then -r else r
-		elseif op == "rsqrt" then
-			r = 1 / math.sqrt(size)
-		else
-			local v = if a.neg then -size else size
-			local n = math.round(v)
+		if op == "exp2" then
+			local v = if a.inf then math.huge else math.ldexp(a.m, a.e)
+			v = if a.neg then -v else v
 			if v >= largest + 1 then
 				r = math.huge
 				x.raise(c, if a.inf then 0 else OE)
+			elseif v < -largest - 1 then
+				r = 0
 			else
-				r = if v < 1 - largest then 0 else math.ldexp(power(v - n), n)
+				-- 24 bits of the fraction count, rounded to even.
+				local n = v * 16777216
+				local whole = n // 1
+				local rest = n - whole
+				n = if rest > 0.5 or rest == 0.5 and whole % 2 == 1 then whole + 1 else whole
+				local fraction = n % 16777216
+				r = if fraction == 0 and rest == 0 then 1 else look(fraction * 16) / 2 ^ 44
+				buffer.writef32(both, 0, r)
+				local power = n // 16777216
+				r = buffer.readf32(both, 0)
+				if power > largest or power == largest and r == 2 then
+					r = math.huge
+					x.raise(c, OE)
+				else
+					r = math.ldexp(r, power)
+				end
+			end
+		elseif a.inf then
+			r = 0
+		else
+			-- The number is `m * 2^e` with `m` from 1 up to 2.
+			local m, e = math.frexp(a.m)
+			m, e = 2 * m, e - 1 + a.e
+			-- The top 30 bits of the fraction.
+			local at = (m - 1) * 1073741824 // 1
+			if op == "rsqrt" then
+				local even = e % 2 == 0
+				r = if m == 1 and even
+					then 1
+					else look(if even then at + 1073741824 else at) / 2 ^ 50
+				r = math.ldexp(r, -(e // 2))
+			else
+				r = math.ldexp(if m == 1 then 1 else look(at) / 2 ^ 50, -e)
 			end
 		end
+		if bits == 32 then
+			buffer.writef32(both, 0, r)
+			r = buffer.readf32(both, 0)
+		end
+		r = if r < least then 0 else r
+		r = if a.neg and op == "rcp" then -r else r
 		if bits == 64 then
 			buffer.writef64(both, 0, r)
 			return buffer.readu32(both, 0), buffer.readu32(both, 4), x.raised(c)

@@ -83,6 +83,21 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		end
 		return rows[tile + 1], widths[tile + 1], tile * ROWS * WIDTH
 	end
+	-- `shape` for all but `tilezero`, which need rows of whole words.
+	local function whole(tile: number): (number, number, number)
+		local height, width, from = shape(tile)
+		if width % 4 ~= 0 then
+			illegal(`tmm{tile} has rows of {width} bytes`)
+		end
+		return height, width, from
+	end
+	local function moved(tile: number): (number, number, number)
+		local height, width, from = whole(tile)
+		if first >= height then
+			illegal(`tmm{tile} starts at row {first} but has {height}`)
+		end
+		return height, width, from
+	end
 
 	local function release()
 		configured, first = false, 0
@@ -140,13 +155,11 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	function tiles.tile_zero(tile)
 		local _, _, to = shape(tile)
 		buffer.fill(data, to, 0, ROWS * WIDTH)
+		first = 0
 	end
 
 	function tiles.tile_load(tile: number, base: number, stride: number)
-		local height, width, to = shape(tile)
-		if first >= height then
-			error(`lasm: tmm{tile} starts at row {first} but has {height}`, 0)
-		end
+		local height, width, to = moved(tile)
 		for row = first, height - 1 do
 			local from = at((base + stride * row) % TWO_32, 0, width)
 			buffer.fill(data, to + WIDTH * row, 0, WIDTH)
@@ -158,7 +171,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	end
 
 	function tiles.tile_store(tile: number, base: number, stride: number)
-		local height, width, from = shape(tile)
+		local height, width, from = moved(tile)
 		for row = first, height - 1 do
 			local to = atStore((base + stride * row) % TWO_32, 0, width)
 			buffer.copy(mem, to, data, from + WIDTH * row, width)
@@ -173,9 +186,9 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	-- far apart its elements are, where column `n` of `b` starts, how many rows of `b` there are,
 	-- and what the element was. With `turned`, `a` is read with its rows as columns.
 	local function multiply(to: number, a: number, b: number, turned: boolean, each: Each)
-		local height, width, target = shape(to)
-		local leftRows, leftWidth, left = shape(a)
-		local inner, rightWidth, right = shape(b)
+		local height, width, target = whole(to)
+		local leftRows, leftWidth, left = whole(a)
+		local inner, rightWidth, right = whole(b)
 		local along, down = 4, WIDTH
 		if turned then
 			along, down = WIDTH, 4
@@ -183,12 +196,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		end
 		if to == a or to == b or a == b then
 			illegal("a tile multiplication needs three different tiles")
-		elseif
-			leftRows ~= height
-			or rightWidth ~= width
-			or leftWidth ~= 4 * inner
-			or width % 4 ~= 0
-		then
+		elseif leftRows ~= height or rightWidth ~= width or leftWidth ~= 4 * inner then
 			local text = "tiles of %dx%d and %dx%d bytes don't multiply into %dx%d"
 			illegal(string.format(text, leftRows, leftWidth, inner, rightWidth, height, width))
 		end
@@ -201,6 +209,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 			buffer.fill(data, row + width, 0, WIDTH - width)
 		end
 		buffer.fill(data, target + WIDTH * height, 0, WIDTH * (ROWS - height))
+		first = 0
 	end
 
 	local signed, plain = buffer.readi8, buffer.readu8
@@ -255,25 +264,27 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	end
 
 	-- `to += even products + odd products`, each a chain of fused multiply-adds on floats.
-	-- `cross` swaps the halves of `b`, and `minus` negates the odd products.
+	-- `cross` swaps the halves of `a`, and `minus` negates the products of its odd halves.
 	local function dot(
 		widen: (number) -> number,
 		cross: boolean,
 		minus: boolean,
 		turned: boolean
 	): Method
+		local swap = if cross then 2 else 0
+		local evenSign = if minus and cross then -1 else 1
+		local oddSign = if minus and not cross then -1 else 1
 		return function(to, a, b)
 			multiply(to, a, b, turned, function(left, step, right, inner, old)
-				local swap = if cross then 2 else 0
 				local even, odd = 0, 0
 				for k = 0, inner - 1 do
 					local p, q = left + step * k, right + WIDTH * k
-					local x0 = toFloat(widen(buffer.readu16(data, p)))
-					local x1 = toFloat(widen(buffer.readu16(data, p + 2)))
-					local y0 = toFloat(widen(buffer.readu16(data, q + swap)))
-					local y1 = toFloat(widen(buffer.readu16(data, q + 2 - swap)))
-					even = rounded(even + x0 * y0)
-					odd = rounded(if minus then odd - x1 * y1 else odd + x1 * y1)
+					local x0 = toFloat(widen(buffer.readu16(data, p + swap)))
+					local x1 = toFloat(widen(buffer.readu16(data, p + 2 - swap)))
+					local y0 = toFloat(widen(buffer.readu16(data, q)))
+					local y1 = toFloat(widen(buffer.readu16(data, q + 2)))
+					even = rounded(even + evenSign * x0 * y0)
+					odd = rounded(odd + oddSign * x1 * y1)
 				end
 				if old % 0x80000000 < 0x800000 then
 					old -= old % 0x80000000
@@ -287,12 +298,12 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 				for k = 0, inner - 1 do
 					local p, q = left + step * k, right + WIDTH * k
 					local x0, x1 =
-						widen(buffer.readu16(data, p)), widen(buffer.readu16(data, p + 2))
+						widen(buffer.readu16(data, p + swap)),
+						widen(buffer.readu16(data, p + 2 - swap))
 					local y0, y1 =
-						widen(buffer.readu16(data, q + swap)),
-						widen(buffer.readu16(data, q + 2 - swap))
-					even = Float.fma32(x0, y0, even, 0, FLUSH)
-					odd = Float.fma32(x1, y1, odd, if minus then 1 else 0, FLUSH)
+						widen(buffer.readu16(data, q)), widen(buffer.readu16(data, q + 2))
+					even = Float.fma32(x0, y0, even, if evenSign < 0 then 1 else 0, FLUSH)
+					odd = Float.fma32(x1, y1, odd, if oddSign < 0 then 1 else 0, FLUSH)
 				end
 				return (Float.add32(old, (Float.add32(even, odd, FLUSH)), FLUSH))
 			end)
@@ -346,8 +357,8 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 					end
 				end
 				local sum = large + small
-				if sum ~= sum then
-					return (Float.add32(old, NAN, FLUSH))
+				if sum ~= sum or old % 0x80000000 > 0x7F800000 then
+					return NAN
 				end
 				local lost = if math.abs(sum) == math.huge then 0 else small - (sum - large)
 				if lost ~= 0 then
@@ -359,8 +370,8 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	end
 
 	function tiles.tile_turn(to: number, from: number, conjugate: number)
-		local height, width, target = shape(to)
-		local across, down, source = shape(from)
+		local height, width, target = whole(to)
+		local across, down, source = whole(from)
 		if width ~= 4 * across or down ~= 4 * height then
 			local text = "a tile of %dx%d bytes doesn't turn into one of %dx%d"
 			illegal(string.format(text, across, down, height, width))
@@ -377,6 +388,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 				buffer.writeu32(data, target + WIDTH * i + 4 * j, word)
 			end
 		end
+		first = 0
 	end
 
 	--- Loads two tiles whose rows each hold two rows of memory, 16 bits of one and then the other.
@@ -412,6 +424,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		end
 		buffer.fill(data, left + WIDTH * height, 0, WIDTH * (ROWS - height))
 		buffer.fill(data, left + WIDTH * (ROWS + height), 0, WIDTH * (ROWS - height))
+		first = 0
 	end
 
 	local rowed: { [string]: (word: number) -> number } = {
@@ -434,18 +447,15 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	}
 	for name, convert in rowed do
 		tiles["tile_row" .. name] = function(tile: number, which: number)
-			local height, width, from = shape(tile)
-			local row, start = which % 65536, which // 65536 * WIDTH
-			if row >= height then
-				illegal(`tmm{tile} has no row {row}`)
-			end
+			local height, width, from = whole(tile)
+			local row = which % 16
 			local out = table.create(16, 0)
-			for i = 0, 15 do
-				if start + 4 * i < width then
-					local word = buffer.readu32(data, from + WIDTH * row + start + 4 * i)
-					out[i + 1] = convert(word)
+			if row < height then
+				for i = 0, width // 4 - 1 do
+					out[i + 1] = convert(buffer.readu32(data, from + WIDTH * row + 4 * i))
 				end
 			end
+			first = 0
 			return table.unpack(out, 1, 16)
 		end
 	end

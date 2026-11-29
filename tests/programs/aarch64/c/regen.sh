@@ -38,3 +38,13 @@ void start(void) { long code = main(); sys3(93, code, 0, 0); }
 C
     qemu-aarch64 -cpu max,sve128=on,sve-default-vector-length=16 "$native/$name" > "$name.out" || true
 done
+
+# Loops on longer vectors, whose output is that of the same C on this machine.
+cd ../long
+{
+    echo "# exit: 0"
+    echo "# vector-bits: 512"
+    clang --target=aarch64-linux-gnu -S -O3 -ffast-math -march=armv8.2-a+sve2 -o - loops512.c
+} > loops512.s
+cc -O2 -ffast-math -o "$native/loops" loops512.c -lm
+"$native/loops" > loops512.out

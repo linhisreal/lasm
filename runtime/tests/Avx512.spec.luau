@@ -61,6 +61,9 @@ return {
 		is("rcp28", { 3539817185, 2693012493 }, "4124966768 3747182050")
 		is("rsqrt28", { 3077307787, 128376211 }, "634069672 1544744336")
 		is("exp2", { 163660965, 1078347702 }, "2684354560 1119328159")
+		-- Just below 1024 its integer overflows, which gives 0 and no flag.
+		is("exp2", { 0xFFFFFFFF, 0x408FFFFF }, "0 0")
+		expect.eq(select(3, vec.exp2_64(1, 0, 0x20000, 0xFFFFFFFF, 0x408FFFFF)), 0)
 	end,
 
 	["a gather reads only the lanes that are on"] = function()

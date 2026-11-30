@@ -649,8 +649,56 @@ local function odd(w: number, flags: number): number
 	return w
 end
 
+local function ordinary32(x: number): boolean
+	return x == 0 or math.abs(x) >= 2 ^ -126 and math.abs(x) < 2 ^ 126
+end
+
+local function value32(w: number): number
+	buffer.writeu32(scratch, 0, w)
+	return buffer.readf32(scratch, 0)
+end
+
+-- `x + y` rounded to odd as an f32, for ordinary numbers, or nil if that isn't one.
+local function oddSum(x: number, y: number): number?
+	local z = x + y
+	if not ordinary32(z) then
+		return nil
+	end
+	local bb = z - x
+	local err = (x - (z - bb)) + (y - bb)
+	buffer.writef32(scratch, 0, z)
+	local w = buffer.readf32(scratch, 0)
+	if w == z and err == 0 then
+		return w
+	end
+	local word = buffer.readu32(scratch, 0)
+	if math.abs(w) > math.abs(z) or w == z and (err < 0) == (z > 0) then
+		word -= 1
+	end
+	return value32(bit32.bor(word, 1))
+end
+
 --- `c` plus the products of the two bf16 in `a` and `b`, each step rounded to odd.
 local function braindot32(c: number, a: number, b: number): number
+	local alo, ahi = value32(a % 0x10000 * 0x10000), value32(bit32.band(a, 0xFFFF0000))
+	local blo, bhi = value32(b % 0x10000 * 0x10000), value32(bit32.band(b, 0xFFFF0000))
+	local z = value32(c)
+	if
+		ordinary32(alo)
+		and ordinary32(ahi)
+		and ordinary32(blo)
+		and ordinary32(bhi)
+		and ordinary32(alo * blo)
+		and ordinary32(ahi * bhi)
+		and ordinary32(z)
+	then
+		local products = oddSum(alo * blo, ahi * bhi)
+		local sum = if products then oddSum(z, products) else nil
+		if sum then
+			buffer.writef32(scratch, 0, sum)
+			return buffer.readu32(scratch, 0)
+		end
+	end
 	local word = 3 + FTZ + DAZ + DEFAULT_NAN
 	local high = odd(Float.mul32(bit32.band(a, 0xFFFF0000), bit32.band(b, 0xFFFF0000), word))
 	local low = odd(Float.mul32(a % 0x10000 * 0x10000, b % 0x10000 * 0x10000, word))

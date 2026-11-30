@@ -7,7 +7,9 @@ local DAZ, SIGNALING, NO_INEXACT, NUMBER = 8, 16, 32, 64
 local FLUSH_HALF, ALTERNATIVE, TRACKED = 0x10000, 0x8000, 0x20000
 -- AArch32 NEON's fixed mode: denormals are zero and NaNs are the default one.
 local NEON = 0x400C
-local IE, DE, UE = 1, 2, 16
+local IE, DE, UE, INEXACT = 1, 2, 16, 32
+-- The smallest normal f32.
+local LEAST = 2 ^ -126
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
 
 export type Pair = (number, number) -> (number, number)
@@ -68,7 +70,25 @@ local function nan(bits: number): (number, number)
 	return top, 0
 end
 
+local function value32(w: number): number
+	buffer.writeu32(scratch, 0, w)
+	return buffer.readf32(scratch, 0)
+end
+
+-- An f16's value.
+local function value16(w: number): number
+	local size = w % 0x8000
+	local field, rest = size // 0x400, size % 0x400
+	local x = if field == 0
+		then rest * 2 ^ -24
+		elseif field < 31 then (1024 + rest) * 2 ^ (field - 25)
+		elseif rest == 0 then math.huge
+		else 0 / 0
+	return if w >= 0x8000 then -x else x
+end
+
 local ArmUnit = {
+	value16 = value16,
 	ZERO_WARD = ZERO_WARD,
 	UP = UP,
 	DOWN = DOWN,
@@ -575,6 +595,29 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 	--- `x * y + z` on bf16, or `z - x * y`: rounded to odd first, so that the second rounding sees
 	--- what the first one dropped.
 	function unit.brainSum(x: number, y: number, z: number, minus: boolean): number
+		if r[FPCR] == 0 and not neon then
+			local product, added = value32(x * 0x10000) * value32(y * 0x10000), value32(z * 0x10000)
+			product = if minus then -product else product
+			local sum = product + added
+			-- Only an exact sum that is a normal number, as is what it rounds to.
+			if
+				math.abs(sum) > LEAST
+				and math.abs(sum) < 2 ^ 126
+				and sum - product == added
+				and sum - added == product
+			then
+				buffer.writef32(scratch, 0, sum)
+				local near, word = buffer.readf32(scratch, 0), buffer.readu32(scratch, 0)
+				if near ~= sum then
+					word = bit32.bor(if math.abs(near) > math.abs(sum) then word - 1 else word, 1)
+				end
+				local rest, top = word % 0x10000, word // 0x10000
+				if rest ~= 0 then
+					raise(INEXACT)
+				end
+				return if rest + top % 2 > 0x8000 then top + 1 else top
+			end
+		end
 		local word = control(false, 0, ZERO_WARD)
 		local sum, flags =
 			fp.fma32(x * 0x10000, y * 0x10000, z * 0x10000, if minus then 1 else 0, word)
@@ -655,6 +698,22 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 
 	--- The f32 nearest to `a * b + c * d`, all f16, rounded once.
 	function unit.dotHalves(a: number, b: number, c: number, d: number): number
+		if r[FPCR] == 0 and not neon then
+			local first, second = value16(a) * value16(b), value16(c) * value16(d)
+			local sum = first + second
+			if
+				math.abs(sum) > LEAST
+				and math.abs(sum) < 2 ^ 126
+				and sum - first == second
+				and sum - second == first
+			then
+				buffer.writef32(scratch, 0, sum)
+				if buffer.readf32(scratch, 0) ~= sum then
+					raise(INEXACT)
+				end
+				return buffer.readu32(scratch, 0)
+			end
+		end
 		local function wide(half: number): (number, number)
 			local w, flags = fp.widen16(half, control(true, NO_INEXACT))
 			raise(flags)

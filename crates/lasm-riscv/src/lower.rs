@@ -1,0 +1,888 @@
+use std::collections::{HashMap, HashSet};
+
+use lasm_ir::{
+    Addr, Arch, BinOp, Block, Cond, DATA_BASE, Diagnostic, Op, Program, Reg, TEXT_BASE, Terminator,
+    Value,
+};
+
+use crate::parser::{Item, ItemKind, Operand};
+
+#[derive(Clone, Copy, PartialEq)]
+enum Section {
+    Text,
+    Data,
+    Bss,
+}
+
+struct Layout {
+    symbols: HashMap<String, Addr>,
+    block_starts: HashSet<Addr>,
+}
+
+pub fn lower(items: &[Item]) -> Result<Program, Diagnostic> {
+    let layout = layout(items)?;
+    let mut data = Vec::new();
+    let mut bss_size = 0;
+    let mut section = Section::Text;
+    let mut pc = TEXT_BASE;
+    let mut builder = BlockBuilder::default();
+
+    for item in items {
+        match &item.kind {
+            ItemKind::Label(_) => {}
+            ItemKind::Directive { name, args } => {
+                if let Some(next) = section_switch(name, args) {
+                    section = next;
+                    continue;
+                }
+                let ctx = Ctx {
+                    item,
+                    symbols: Some(&layout.symbols),
+                    pc,
+                };
+                match section {
+                    Section::Text => text_directive(&ctx, name)?,
+                    Section::Data => data_directive(&ctx, name, args, &mut data)?,
+                    Section::Bss => bss_size = bss_directive(&ctx, name, args, bss_size)?,
+                }
+            }
+            ItemKind::Instr { mnemonic, operands } => {
+                if section != Section::Text {
+                    return Err(Diagnostic::new(
+                        item.line,
+                        item.col,
+                        "instructions belong in .text",
+                    ));
+                }
+                if layout.block_starts.contains(&pc) {
+                    builder.split(pc);
+                }
+                let ctx = Ctx {
+                    item,
+                    symbols: Some(&layout.symbols),
+                    pc,
+                };
+                let (ops, term) = lower_instr(&ctx, mnemonic, operands)?;
+                builder.push(pc, ops, term);
+                pc += 4;
+            }
+        }
+    }
+    builder.finish();
+
+    let entry = ["_start", "main"]
+        .iter()
+        .find_map(|name| layout.symbols.get(*name).copied())
+        .unwrap_or(TEXT_BASE);
+    Ok(Program {
+        arch: Arch::Riscv32,
+        entry,
+        data,
+        bss_size,
+        blocks: builder.blocks,
+    })
+}
+
+fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
+    let mut symbols = HashMap::new();
+    let mut text_labels = Vec::new();
+    let mut bss_labels = Vec::new();
+    let mut block_starts = HashSet::new();
+    let mut data = Vec::new();
+    let mut bss_size = 0;
+    let mut section = Section::Text;
+    let mut pc = TEXT_BASE;
+
+    for item in items {
+        match &item.kind {
+            ItemKind::Label(name) => {
+                if symbols.contains_key(name) || bss_labels.iter().any(|(n, _)| n == name) {
+                    return Err(Diagnostic::new(
+                        item.line,
+                        item.col,
+                        format!("`{name}` is defined twice"),
+                    ));
+                }
+                match section {
+                    Section::Text => {
+                        symbols.insert(name.clone(), pc);
+                        text_labels.push(pc);
+                    }
+                    Section::Data => {
+                        symbols.insert(name.clone(), DATA_BASE + data.len() as Addr);
+                    }
+                    Section::Bss => bss_labels.push((name.clone(), bss_size)),
+                }
+            }
+            ItemKind::Directive { name, args } => {
+                if let Some(next) = section_switch(name, args) {
+                    section = next;
+                    continue;
+                }
+                let ctx = Ctx {
+                    item,
+                    symbols: None,
+                    pc,
+                };
+                match section {
+                    Section::Text => text_directive(&ctx, name)?,
+                    Section::Data => data_directive(&ctx, name, args, &mut data)?,
+                    Section::Bss => bss_size = bss_directive(&ctx, name, args, bss_size)?,
+                }
+            }
+            ItemKind::Instr { mnemonic, .. } => {
+                if ends_block(mnemonic) {
+                    block_starts.insert(pc + 4);
+                }
+                pc += 4;
+            }
+        }
+    }
+
+    let bss_base = DATA_BASE + data.len() as Addr;
+    for (name, offset) in bss_labels {
+        symbols.insert(name, bss_base + offset);
+    }
+    block_starts.extend(text_labels);
+    Ok(Layout {
+        symbols,
+        block_starts,
+    })
+}
+
+fn ends_block(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "j" | "jal"
+            | "jalr"
+            | "jr"
+            | "call"
+            | "tail"
+            | "ret"
+            | "beq"
+            | "bne"
+            | "blt"
+            | "bge"
+            | "bltu"
+            | "bgeu"
+            | "beqz"
+            | "bnez"
+            | "blez"
+            | "bgez"
+            | "bltz"
+            | "bgtz"
+            | "bgt"
+            | "ble"
+            | "bgtu"
+            | "bleu"
+    )
+}
+
+fn section_switch(name: &str, args: &[Operand]) -> Option<Section> {
+    let target = match name {
+        "section" => match args.first() {
+            Some(Operand::Sym(s)) => s.as_str(),
+            _ => return None,
+        },
+        "text" => ".text",
+        "data" => ".data",
+        "rodata" => ".rodata",
+        "bss" => ".bss",
+        _ => return None,
+    };
+    let base = target.split('.').nth(1).unwrap_or("");
+    Some(match base {
+        "text" => Section::Text,
+        "bss" | "sbss" => Section::Bss,
+        _ => Section::Data,
+    })
+}
+
+const IGNORED_DIRECTIVES: &[&str] = &[
+    "globl",
+    "global",
+    "local",
+    "weak",
+    "type",
+    "size",
+    "file",
+    "option",
+    "attribute",
+    "ident",
+];
+
+fn text_directive(ctx: &Ctx, name: &str) -> Result<(), Diagnostic> {
+    if IGNORED_DIRECTIVES.contains(&name) || matches!(name, "align" | "p2align" | "balign") {
+        Ok(())
+    } else {
+        Err(ctx.error_at_item(format!("`.{name}` is not supported in .text")))
+    }
+}
+
+fn data_directive(
+    ctx: &Ctx,
+    name: &str,
+    args: &[Operand],
+    data: &mut Vec<u8>,
+) -> Result<(), Diagnostic> {
+    match name {
+        "byte" | "half" | "short" | "word" | "long" => {
+            let size = match name {
+                "byte" => 1,
+                "half" | "short" => 2,
+                _ => 4,
+            };
+            for (index, arg) in args.iter().enumerate() {
+                let value = ctx.data_value(index, arg)?;
+                data.extend_from_slice(&value.to_le_bytes()[..size]);
+            }
+        }
+        "ascii" | "asciz" | "string" => {
+            for (index, arg) in args.iter().enumerate() {
+                let Operand::Str(bytes) = arg else {
+                    return Err(ctx.error_at(index, "expected a string"));
+                };
+                data.extend_from_slice(bytes);
+                if name != "ascii" {
+                    data.push(0);
+                }
+            }
+        }
+        "zero" | "space" | "skip" => {
+            let count = ctx.count(args)?;
+            data.resize(data.len() + count as usize, 0);
+        }
+        "align" | "p2align" | "balign" => {
+            let aligned = align(data.len() as u32, alignment(ctx, name, args)?);
+            data.resize(aligned as usize, 0);
+        }
+        _ if IGNORED_DIRECTIVES.contains(&name) => {}
+        _ => return Err(ctx.error_at_item(format!("unknown directive `.{name}`"))),
+    }
+    Ok(())
+}
+
+fn bss_directive(ctx: &Ctx, name: &str, args: &[Operand], size: u32) -> Result<u32, Diagnostic> {
+    match name {
+        "zero" | "space" | "skip" => Ok(size + ctx.count(args)?),
+        "align" | "p2align" | "balign" => Ok(align(size, alignment(ctx, name, args)?)),
+        _ if IGNORED_DIRECTIVES.contains(&name) => Ok(size),
+        _ => Err(ctx.error_at_item(format!("`.{name}` is not supported in .bss"))),
+    }
+}
+
+fn alignment(ctx: &Ctx, name: &str, args: &[Operand]) -> Result<u32, Diagnostic> {
+    let n = ctx.count(args)?;
+    if name == "balign" {
+        return Ok(n.max(1));
+    }
+    if n > 16 {
+        return Err(ctx.error_at(0, "alignment too large"));
+    }
+    Ok(1 << n)
+}
+
+fn align(value: u32, to: u32) -> u32 {
+    value.div_ceil(to) * to
+}
+
+struct Ctx<'a> {
+    item: &'a Item,
+    symbols: Option<&'a HashMap<String, Addr>>,
+    pc: Addr,
+}
+
+impl Ctx<'_> {
+    fn error_at_item(&self, message: impl Into<String>) -> Diagnostic {
+        Diagnostic::new(self.item.line, self.item.col, message)
+    }
+
+    fn error_at(&self, index: usize, message: impl Into<String>) -> Diagnostic {
+        let col = self
+            .item
+            .operand_cols
+            .get(index)
+            .copied()
+            .unwrap_or(self.item.col);
+        Diagnostic::new(self.item.line, col, message)
+    }
+
+    // During layout symbols are not known yet; any address works because only sizes matter.
+    fn symbol(&self, index: usize, name: &str) -> Result<Addr, Diagnostic> {
+        match self.symbols {
+            None => Ok(0),
+            Some(symbols) => symbols
+                .get(name)
+                .copied()
+                .ok_or_else(|| self.error_at(index, format!("undefined symbol `{name}`"))),
+        }
+    }
+
+    fn data_value(&self, index: usize, arg: &Operand) -> Result<u32, Diagnostic> {
+        match arg {
+            Operand::Imm(v) => Ok(*v as u32),
+            Operand::Sym(name) => self.symbol(index, name),
+            _ => Err(self.error_at(index, "expected a number or symbol")),
+        }
+    }
+
+    fn count(&self, args: &[Operand]) -> Result<u32, Diagnostic> {
+        match args.first() {
+            Some(Operand::Imm(v)) if (0..=0x1000_0000).contains(v) => Ok(*v as u32),
+            _ => Err(self.error_at(0, "expected a non-negative size")),
+        }
+    }
+
+    fn expect_count(&self, operands: &[Operand], counts: &[usize]) -> Result<(), Diagnostic> {
+        if counts.contains(&operands.len()) {
+            return Ok(());
+        }
+        let ItemKind::Instr { mnemonic, .. } = &self.item.kind else {
+            unreachable!()
+        };
+        let expected = counts
+            .iter()
+            .map(|c| c.to_string())
+            .collect::<Vec<_>>()
+            .join(" or ");
+        Err(self.error_at_item(format!(
+            "`{mnemonic}` takes {expected} operands, got {}",
+            operands.len()
+        )))
+    }
+
+    fn reg(&self, operands: &[Operand], index: usize) -> Result<Reg, Diagnostic> {
+        match operands[index] {
+            Operand::Reg(r) => Ok(Reg(r)),
+            _ => Err(self.error_at(index, "expected a register")),
+        }
+    }
+
+    fn value(&self, operands: &[Operand], index: usize) -> Result<Value, Diagnostic> {
+        Ok(match self.reg(operands, index)? {
+            Reg(0) => Value::Imm(0),
+            r => Value::Reg(r),
+        })
+    }
+
+    fn imm(
+        &self,
+        operands: &[Operand],
+        index: usize,
+        min: i64,
+        max: i64,
+    ) -> Result<i64, Diagnostic> {
+        let value = match &operands[index] {
+            Operand::Imm(v) => *v,
+            Operand::Lo(sym) => lo(self.symbol(index, sym)?),
+            Operand::Hi(sym) => hi(self.symbol(index, sym)?),
+            _ => return Err(self.error_at(index, "expected an immediate")),
+        };
+        if (min..=max).contains(&value) {
+            Ok(value)
+        } else {
+            Err(self.error_at(index, format!("immediate {value} is outside {min}..={max}")))
+        }
+    }
+
+    fn target(&self, operands: &[Operand], index: usize) -> Result<Addr, Diagnostic> {
+        match &operands[index] {
+            Operand::Sym(name) => self.symbol(index, name),
+            _ => Err(self.error_at(index, "expected a label")),
+        }
+    }
+
+    fn mem(&self, operands: &[Operand], index: usize) -> Result<(Reg, i32), Diagnostic> {
+        let Operand::Mem { offset, base } = &operands[index] else {
+            return Err(self.error_at(index, "expected a memory operand like `8(sp)`"));
+        };
+        let offset = self
+            .imm(std::slice::from_ref(offset), 0, -2048, 2047)
+            .map_err(|mut e| {
+                e.col = self.error_at(index, "").col;
+                e
+            })?;
+        Ok((Reg(*base), offset as i32))
+    }
+}
+
+fn hi(addr: Addr) -> i64 {
+    (addr.wrapping_add(0x800) >> 12) as i64
+}
+
+fn lo(addr: Addr) -> i64 {
+    ((addr << 20) as i32 >> 20) as i64
+}
+
+fn imm_value(v: i64) -> Value {
+    Value::Imm(v as u32)
+}
+
+type Lowered = (Vec<Op>, Option<Terminator>);
+
+fn mov(dst: Reg, src: Value) -> Vec<Op> {
+    if dst == Reg(0) {
+        vec![]
+    } else {
+        vec![Op::Mov { dst, src }]
+    }
+}
+
+fn bin(op: BinOp, dst: Reg, a: Value, b: Value) -> Vec<Op> {
+    if dst == Reg(0) {
+        vec![]
+    } else {
+        vec![Op::Bin { op, dst, a, b }]
+    }
+}
+
+fn r_type(mnemonic: &str) -> Option<BinOp> {
+    Some(match mnemonic {
+        "add" => BinOp::Add,
+        "sub" => BinOp::Sub,
+        "sll" => BinOp::Sll,
+        "slt" => BinOp::Slt,
+        "sltu" => BinOp::Sltu,
+        "xor" => BinOp::Xor,
+        "srl" => BinOp::Srl,
+        "sra" => BinOp::Sra,
+        "or" => BinOp::Or,
+        "and" => BinOp::And,
+        "mul" => BinOp::Mul,
+        "mulh" => BinOp::Mulh,
+        "mulhsu" => BinOp::Mulhsu,
+        "mulhu" => BinOp::Mulhu,
+        "div" => BinOp::Div,
+        "divu" => BinOp::Divu,
+        "rem" => BinOp::Rem,
+        "remu" => BinOp::Remu,
+        _ => return None,
+    })
+}
+
+fn i_type(mnemonic: &str) -> Option<(BinOp, i64, i64)> {
+    Some(match mnemonic {
+        "addi" => (BinOp::Add, -2048, 2047),
+        "slti" => (BinOp::Slt, -2048, 2047),
+        "sltiu" => (BinOp::Sltu, -2048, 2047),
+        "xori" => (BinOp::Xor, -2048, 2047),
+        "ori" => (BinOp::Or, -2048, 2047),
+        "andi" => (BinOp::And, -2048, 2047),
+        "slli" => (BinOp::Sll, 0, 31),
+        "srli" => (BinOp::Srl, 0, 31),
+        "srai" => (BinOp::Sra, 0, 31),
+        _ => return None,
+    })
+}
+
+// Pseudo branches map onto the six real ones: `swap` flips the operands, and `zero` compares
+// against x0, with `Some(true)` putting the zero first (`blez a0` is `bge x0, a0`).
+fn branch(mnemonic: &str) -> Option<(Cond, bool, Option<bool>)> {
+    Some(match mnemonic {
+        "beq" => (Cond::Eq, false, None),
+        "bne" => (Cond::Ne, false, None),
+        "blt" => (Cond::Lt, false, None),
+        "bge" => (Cond::Ge, false, None),
+        "bltu" => (Cond::Ltu, false, None),
+        "bgeu" => (Cond::Geu, false, None),
+        "bgt" => (Cond::Lt, true, None),
+        "ble" => (Cond::Ge, true, None),
+        "bgtu" => (Cond::Ltu, true, None),
+        "bleu" => (Cond::Geu, true, None),
+        "beqz" => (Cond::Eq, false, Some(false)),
+        "bnez" => (Cond::Ne, false, Some(false)),
+        "bltz" => (Cond::Lt, false, Some(false)),
+        "bgez" => (Cond::Ge, false, Some(false)),
+        "blez" => (Cond::Ge, false, Some(true)),
+        "bgtz" => (Cond::Lt, false, Some(true)),
+        _ => return None,
+    })
+}
+
+fn load(mnemonic: &str) -> Option<(u8, bool)> {
+    Some(match mnemonic {
+        "lb" => (1, true),
+        "lh" => (2, true),
+        "lw" => (4, false),
+        "lbu" => (1, false),
+        "lhu" => (2, false),
+        _ => return None,
+    })
+}
+
+fn store(mnemonic: &str) -> Option<u8> {
+    Some(match mnemonic {
+        "sb" => 1,
+        "sh" => 2,
+        "sw" => 4,
+        _ => return None,
+    })
+}
+
+fn lower_instr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Diagnostic> {
+    let next = ctx.pc + 4;
+    let none = |ops: Vec<Op>| Ok((ops, None));
+
+    if let Some(op) = r_type(mnemonic) {
+        ctx.expect_count(ops, &[3])?;
+        return none(bin(
+            op,
+            ctx.reg(ops, 0)?,
+            ctx.value(ops, 1)?,
+            ctx.value(ops, 2)?,
+        ));
+    }
+    if let Some((op, min, max)) = i_type(mnemonic) {
+        ctx.expect_count(ops, &[3])?;
+        let imm = imm_value(ctx.imm(ops, 2, min, max)?);
+        return none(bin(op, ctx.reg(ops, 0)?, ctx.value(ops, 1)?, imm));
+    }
+    if let Some((size, signed)) = load(mnemonic) {
+        ctx.expect_count(ops, &[2])?;
+        let dst = ctx.reg(ops, 0)?;
+        let (base, offset) = ctx.mem(ops, 1)?;
+        if dst == Reg(0) {
+            return none(vec![]);
+        }
+        return none(vec![Op::Load {
+            dst,
+            base,
+            offset,
+            size,
+            signed,
+        }]);
+    }
+    if let Some(size) = store(mnemonic) {
+        ctx.expect_count(ops, &[2])?;
+        let (base, offset) = ctx.mem(ops, 1)?;
+        return none(vec![Op::Store {
+            src: ctx.value(ops, 0)?,
+            base,
+            offset,
+            size,
+        }]);
+    }
+    if let Some((cond, swap, zero)) = branch(mnemonic) {
+        let (a, b, target) = match zero {
+            None => {
+                ctx.expect_count(ops, &[3])?;
+                (ctx.value(ops, 0)?, ctx.value(ops, 1)?, ctx.target(ops, 2)?)
+            }
+            Some(zero_first) => {
+                ctx.expect_count(ops, &[2])?;
+                let reg = ctx.value(ops, 0)?;
+                let zero = Value::Imm(0);
+                let (a, b) = if zero_first { (zero, reg) } else { (reg, zero) };
+                (a, b, ctx.target(ops, 1)?)
+            }
+        };
+        let (a, b) = if swap { (b, a) } else { (a, b) };
+        return Ok((
+            vec![],
+            Some(Terminator::Branch {
+                cond,
+                a,
+                b,
+                target,
+                fallthrough: next,
+            }),
+        ));
+    }
+
+    let link = |rd: Reg| mov(rd, Value::Imm(next));
+    match mnemonic {
+        "nop" => {
+            ctx.expect_count(ops, &[0])?;
+            none(vec![])
+        }
+        "ecall" => {
+            ctx.expect_count(ops, &[0])?;
+            none(vec![Op::Syscall])
+        }
+        "lui" => {
+            ctx.expect_count(ops, &[2])?;
+            let imm = ctx.imm(ops, 1, 0, 0xF_FFFF)?;
+            none(mov(ctx.reg(ops, 0)?, imm_value(imm << 12)))
+        }
+        "auipc" => {
+            ctx.expect_count(ops, &[2])?;
+            let imm = ctx.imm(ops, 1, 0, 0xF_FFFF)?;
+            let addr = ctx.pc.wrapping_add((imm as u32) << 12);
+            none(mov(ctx.reg(ops, 0)?, Value::Imm(addr)))
+        }
+        "li" => {
+            ctx.expect_count(ops, &[2])?;
+            let imm = ctx.imm(ops, 1, i32::MIN as i64, u32::MAX as i64)?;
+            none(mov(ctx.reg(ops, 0)?, imm_value(imm)))
+        }
+        "la" => {
+            ctx.expect_count(ops, &[2])?;
+            none(mov(ctx.reg(ops, 0)?, Value::Imm(ctx.target(ops, 1)?)))
+        }
+        "mv" => {
+            ctx.expect_count(ops, &[2])?;
+            none(mov(ctx.reg(ops, 0)?, ctx.value(ops, 1)?))
+        }
+        "not" => {
+            ctx.expect_count(ops, &[2])?;
+            none(bin(
+                BinOp::Xor,
+                ctx.reg(ops, 0)?,
+                ctx.value(ops, 1)?,
+                Value::Imm(u32::MAX),
+            ))
+        }
+        "neg" => {
+            ctx.expect_count(ops, &[2])?;
+            none(bin(
+                BinOp::Sub,
+                ctx.reg(ops, 0)?,
+                Value::Imm(0),
+                ctx.value(ops, 1)?,
+            ))
+        }
+        "seqz" => {
+            ctx.expect_count(ops, &[2])?;
+            none(bin(
+                BinOp::Sltu,
+                ctx.reg(ops, 0)?,
+                ctx.value(ops, 1)?,
+                Value::Imm(1),
+            ))
+        }
+        "snez" => {
+            ctx.expect_count(ops, &[2])?;
+            none(bin(
+                BinOp::Sltu,
+                ctx.reg(ops, 0)?,
+                Value::Imm(0),
+                ctx.value(ops, 1)?,
+            ))
+        }
+        "j" | "tail" => {
+            ctx.expect_count(ops, &[1])?;
+            Ok((vec![], Some(Terminator::Jump(ctx.target(ops, 0)?))))
+        }
+        "call" => {
+            ctx.expect_count(ops, &[1])?;
+            Ok((link(Reg(1)), Some(Terminator::Jump(ctx.target(ops, 0)?))))
+        }
+        "jal" => {
+            ctx.expect_count(ops, &[1, 2])?;
+            let (rd, target) = match ops.len() {
+                1 => (Reg(1), ctx.target(ops, 0)?),
+                _ => (ctx.reg(ops, 0)?, ctx.target(ops, 1)?),
+            };
+            Ok((link(rd), Some(Terminator::Jump(target))))
+        }
+        "jr" | "ret" | "jalr" => {
+            let (rd, base, offset) = match (mnemonic, ops.len()) {
+                ("ret", _) => {
+                    ctx.expect_count(ops, &[0])?;
+                    (Reg(0), Reg(1), 0)
+                }
+                ("jr", _) => {
+                    ctx.expect_count(ops, &[1])?;
+                    (Reg(0), ctx.reg(ops, 0)?, 0)
+                }
+                (_, 1) => (Reg(1), ctx.reg(ops, 0)?, 0),
+                (_, 2) => {
+                    let (base, offset) = ctx.mem(ops, 1)?;
+                    (ctx.reg(ops, 0)?, base, offset)
+                }
+                (_, 3) => (
+                    ctx.reg(ops, 0)?,
+                    ctx.reg(ops, 1)?,
+                    ctx.imm(ops, 2, -2048, 2047)? as i32,
+                ),
+                _ => {
+                    ctx.expect_count(ops, &[1, 2, 3])?;
+                    unreachable!()
+                }
+            };
+            let link = (rd != Reg(0)).then_some((rd, next));
+            Ok((
+                vec![],
+                Some(Terminator::JumpIndirect { base, offset, link }),
+            ))
+        }
+        _ => Err(ctx.error_at_item(format!("unknown instruction `{mnemonic}`"))),
+    }
+}
+
+#[derive(Default)]
+struct BlockBuilder {
+    blocks: Vec<Block>,
+    current: Option<(Addr, Vec<Op>)>,
+}
+
+impl BlockBuilder {
+    fn split(&mut self, addr: Addr) {
+        if let Some((start, ops)) = self.current.take() {
+            self.blocks.push(Block {
+                addr: start,
+                ops,
+                term: Terminator::Next(addr),
+            });
+        }
+    }
+
+    fn push(&mut self, pc: Addr, ops: Vec<Op>, term: Option<Terminator>) {
+        let (_, current) = self.current.get_or_insert_with(|| (pc, Vec::new()));
+        current.extend(ops);
+        if let Some(term) = term {
+            let (start, ops) = self.current.take().expect("block is open");
+            self.blocks.push(Block {
+                addr: start,
+                ops,
+                term,
+            });
+        }
+    }
+
+    fn finish(&mut self) {
+        if let Some((start, ops)) = self.current.take() {
+            self.blocks.push(Block {
+                addr: start,
+                ops,
+                term: Terminator::EndOfText,
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use lasm_ir::{Block, Cond, Op, Reg, Terminator, Value};
+
+    use crate::compile;
+
+    #[test]
+    fn straight_line_is_one_block() {
+        let p = compile("main: li a0, 1\naddi a0, a0, 2\nret").unwrap();
+        assert_eq!(p.blocks.len(), 1);
+        assert_eq!(p.blocks[0].addr, 0x8000_0000);
+        assert_eq!(p.blocks[0].ops.len(), 2);
+        assert_eq!(
+            p.blocks[0].term,
+            Terminator::JumpIndirect {
+                base: Reg(1),
+                offset: 0,
+                link: None
+            }
+        );
+    }
+
+    #[test]
+    fn x0_writes_dropped() {
+        let p = compile("addi x0, x0, 5\nmv a0, x0").unwrap();
+        assert_eq!(
+            p.blocks[0].ops,
+            vec![Op::Mov {
+                dst: Reg(10),
+                src: Value::Imm(0)
+            }]
+        );
+    }
+
+    #[test]
+    fn branch_splits_blocks() {
+        let p = compile("loop: addi t0, t0, -1\nbnez t0, loop\nret").unwrap();
+        assert_eq!(p.blocks.len(), 2);
+        assert_eq!(
+            p.blocks[0].term,
+            Terminator::Branch {
+                cond: Cond::Ne,
+                a: Value::Reg(Reg(5)),
+                b: Value::Imm(0),
+                target: 0x8000_0000,
+                fallthrough: 0x8000_0008,
+            }
+        );
+        assert_eq!(p.blocks[1].addr, 0x8000_0008);
+    }
+
+    #[test]
+    fn call_sets_return_address() {
+        let p = compile("main: call f\nret\nf: ret").unwrap();
+        assert_eq!(
+            p.blocks[0],
+            Block {
+                addr: 0x8000_0000,
+                ops: vec![Op::Mov {
+                    dst: Reg(1),
+                    src: Value::Imm(0x8000_0004)
+                }],
+                term: Terminator::Jump(0x8000_0008),
+            }
+        );
+    }
+
+    #[test]
+    fn la_and_data() {
+        let p = compile(".data\nmsg: .asciz \"hi\"\n.text\nmain: la a0, msg").unwrap();
+        assert_eq!(p.data, b"hi\0");
+        assert_eq!(
+            p.blocks[0].ops,
+            vec![Op::Mov {
+                dst: Reg(10),
+                src: Value::Imm(0x1000)
+            }]
+        );
+    }
+
+    #[test]
+    fn hi_lo_resolve() {
+        let src = ".data\n.zero 0x800\nx: .word 1\n.text\nlui a0, %hi(x)\naddi a0, a0, %lo(x)";
+        let p = compile(src).unwrap();
+        assert_eq!(
+            p.blocks[0].ops[0],
+            Op::Mov {
+                dst: Reg(10),
+                src: Value::Imm(0x2000)
+            }
+        );
+        let Op::Bin { b, .. } = p.blocks[0].ops[1] else {
+            panic!()
+        };
+        assert_eq!(b, Value::Imm(0xFFFF_F800));
+    }
+
+    #[test]
+    fn undefined_label_errors() {
+        let err = compile("j nowhere").unwrap_err();
+        assert_eq!((err.line, err.col), (1, 3));
+    }
+
+    #[test]
+    fn unknown_mnemonic_errors() {
+        let err = compile("frob a0").unwrap_err();
+        assert_eq!((err.line, err.col), (1, 1));
+        assert!(err.message.contains("frob"), "{}", err.message);
+    }
+
+    #[test]
+    fn addi_range_errors() {
+        let err = compile("addi a0, a0, 2048").unwrap_err();
+        assert_eq!((err.line, err.col), (1, 14));
+    }
+
+    #[test]
+    fn wrong_operand_count_errors() {
+        let err = compile("add a0, a1").unwrap_err();
+        assert_eq!((err.line, err.col), (1, 1));
+    }
+
+    #[test]
+    fn jalr_links_after_reading_target() {
+        let p = compile("jalr ra, 0(ra)").unwrap();
+        assert_eq!(
+            p.blocks[0].term,
+            Terminator::JumpIndirect {
+                base: Reg(1),
+                offset: 0,
+                link: Some((Reg(1), 0x8000_0004))
+            }
+        );
+    }
+}

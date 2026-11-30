@@ -122,6 +122,14 @@ return {
 		expect.eq(result.exitCode, 42)
 	end,
 
+	zero_yield_every_errors = function()
+		expect.errors(function()
+			Runtime.run(program(function()
+				return {}
+			end), { yieldEvery = 0 })
+		end, "yieldEvery must be at least 1")
+	end,
+
 	unknown_syscall_errors = function()
 		expect.errors(function()
 			Runtime.run(program(function(r, _, sys)

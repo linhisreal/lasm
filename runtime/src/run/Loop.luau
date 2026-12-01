@@ -10,10 +10,23 @@ export type Loop = {
 	go: () -> boolean,
 	-- Where `go` carries on after an error.
 	enter: (addr: number) -> (),
+	-- Goes on at `addr`, after so many turns run elsewhere.
+	move: (addr: number, turns: number) -> (),
 	pc: () -> number,
 	-- The block to blame for an error, if not the one at `pc`: a bad jump is reported where it was made.
 	blamed: () -> number?,
 	totals: () -> (number, number, number),
+}
+
+export type Options = {
+	yieldEvery: number,
+	-- The engine's turn and other threads', and the engine's alone.
+	yield: () -> (),
+	hold: () -> (),
+	-- Where the C library starts, inside which no other thread gets a turn.
+	library: number?,
+	maxTurns: number?,
+	profile: { [number]: number }?,
 }
 
 local FAULT_TURNS = 1000
@@ -51,19 +64,16 @@ function Loop.new(
 	program: Program,
 	blocks: { [number]: Types.Block },
 	mem: buffer,
-	options: {
-		yieldEvery: number,
-		yield: () -> (),
-		maxTurns: number?,
-		profile: { [number]: number }?,
-	},
+	start: number,
+	options: Options,
 	raise: (trap: Dump.Trap) -> (),
 	unseen: Unseen.Unseen?,
 	copied: (first: number, past: number) -> ()
 ): Loop
-	local yieldEvery, yield = options.yieldEvery, options.yield
+	local yieldEvery, yield, hold = options.yieldEvery, options.yield, options.hold
+	local library = options.library or math.huge
 	local maxTurns = options.maxTurns
-	local pc = program.entry
+	local pc = start
 	local from = pc
 	local jumpedFrom: number? = nil
 	local total, yields = 0, 0
@@ -99,7 +109,8 @@ function Loop.new(
 		-- maxTurns is checked where the yield countdown runs out, so the loop does no extra work for it.
 		local period = if maxTurns then math.min(yieldEvery, maxTurns) else yieldEvery
 		local profile = options.profile
-		local left = period
+		local slice = period
+		local left = slice
 		while pc ~= 0 do
 			local block = blocks[pc] or find()
 			local nextPc, turns = block()
@@ -115,21 +126,33 @@ function Loop.new(
 			end
 			pc = nextPc
 			if left <= 0 then
-				used += period - left
-				sinceYield += period - left
+				used += slice - left
+				total = used
+				sinceYield += slice - left
 				if maxTurns and used >= maxTurns then
 					pc = from
 					raise(stopped(maxTurns))
 				end
+				slice = period
 				if sinceYield >= yieldEvery then
-					yield()
-					yields += 1
-					sinceYield = 0
+					if pc < library then
+						yield()
+						yields += 1
+						sinceYield = 0
+					else
+						slice = 1
+						if sinceYield >= 2 * yieldEvery then
+							hold()
+							yields += 1
+							sinceYield = yieldEvery
+						end
+					end
 				end
-				left = period
+				left = slice
 			end
 		end
-		total = used + period - left
+		used += slice - left
+		total = used
 		return pc == 0
 	end
 
@@ -147,6 +170,10 @@ function Loop.new(
 				yields += 1
 				sinceYield = 0
 			end
+		end,
+		move = function(addr, turns)
+			pc, jumpedFrom = addr, nil
+			used += turns
 		end,
 		pc = function()
 			return pc

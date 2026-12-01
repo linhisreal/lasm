@@ -3,7 +3,9 @@
 return {
 	EPERM = -1,
 	ENOENT = -2,
+	EINTR = -4,
 	EBADF = -9,
+	EAGAIN = -11,
 	ENOMEM = -12,
 	EACCES = -13,
 	EFAULT = -14,
@@ -18,7 +20,9 @@ return {
 	ESPIPE = -29,
 	EMLINK = -31,
 	ERANGE = -34,
+	EDEADLK = -35,
 	ENOSYS = -38,
 	ENOTEMPTY = -39,
 	ELOOP = -40,
+	ETIMEDOUT = -110,
 }

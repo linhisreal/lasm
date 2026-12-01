@@ -17,6 +17,8 @@ export type Access = {
 	-- Programs that change their own code tell `unseen` what they store to.
 	watch: (unseen: Unseen.Unseen) -> (),
 	copied: (first: number, past: number) -> (),
+	-- Whether every page allows everything.
+	open: () -> boolean,
 }
 
 local TWO_32 = 4294967296
@@ -108,6 +110,9 @@ function Access.new(
 	end
 
 	return {
+		open = function()
+			return limit == memorySize
+		end,
 		at = at,
 		atStore = if guards
 			then atGuarded

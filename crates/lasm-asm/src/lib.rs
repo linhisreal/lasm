@@ -14,6 +14,7 @@ pub mod prelude;
 pub mod sections;
 pub mod source;
 pub mod starts;
+pub mod threads;
 pub mod unwind;
 
 #[derive(Debug, Clone, PartialEq)]

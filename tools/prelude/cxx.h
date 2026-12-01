@@ -1,6 +1,5 @@
 #include "base.h"
 
-#define NOINLINE __attribute__((noinline))
 
 typedef struct {
     void *kind;

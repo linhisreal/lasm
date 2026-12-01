@@ -5,6 +5,7 @@ use lasm_asm::or_next;
 use lasm_asm::place::Code;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
+use lasm_asm::threads;
 use lasm_ir::{Access, Addr, Arch, Diagnostic, Op, Program, Reg, Source, TEXT_BASE, Terminator};
 
 use super::data::DIALECT;
@@ -12,7 +13,7 @@ use super::labels::taken;
 use super::layout::{Layout, value};
 use super::prelude::PRELUDE;
 use super::syscalls::narrow_syscalls;
-use super::{Ctx, lower_instr, slots, touches_fcsr};
+use super::{Ctx, END_OF_TEXT, lower_instr, slots, touches_fcsr};
 use crate::ext::{self, SHADOW_STACK};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
@@ -120,6 +121,7 @@ impl<'a> Emitter<'a> {
             note: None,
             access: None,
             call: false,
+            syncs: false,
         });
         self.builder
             .push(pc, vec![source, trap], Some(Terminator::EndOfText));
@@ -149,6 +151,7 @@ impl<'a> Emitter<'a> {
             fcsr: self.fcsr,
             doubles: self.doubles,
             guards: self.guards,
+            monitor: self.layout.symbols.get(threads::MONITOR).copied(),
         };
         let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
         if self.guards {
@@ -186,6 +189,7 @@ impl<'a> Emitter<'a> {
             note: crate::describe::describe(mnemonic, operands),
             access: access(&ctx, operands),
             call,
+            syncs: syncs(mnemonic),
         });
         self.builder.push(pc, ops, term);
         Ok(())
@@ -252,6 +256,7 @@ impl<'a> Emitter<'a> {
             vector: (items.iter().any(crate::vector::uses_vectors)).then_some(16),
             resizes: false,
             za: None,
+            threads: threads::of(items, &self.layout.pcs, |i| i.mnemonic == END_OF_TEXT),
         })
     }
 }
@@ -264,4 +269,20 @@ fn access(ctx: &Ctx, operands: &[Operand]) -> Option<Access> {
         index: None,
         offset: offset.into(),
     })
+}
+
+fn syncs(mnemonic: &str) -> bool {
+    // The vector unit's registers aren't in slots.
+    let starts = [
+        "fence",
+        "pause",
+        "wrs.",
+        "lr.",
+        "sc.",
+        "amo",
+        "ssamoswap",
+        "v",
+    ];
+    let ordered = [".aq", ".rl", ".aqrl"];
+    starts.iter().any(|s| mnemonic.starts_with(s)) || ordered.iter().any(|s| mnemonic.ends_with(s))
 }

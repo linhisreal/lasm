@@ -1,5 +1,6 @@
 --!strict
 local Dump = require("../dump/Dump")
+local Jobs = require("./Jobs")
 local Syscalls = require("../system/Syscalls")
 local Unseen = require("../arm/Unseen")
 
@@ -28,6 +29,9 @@ export type Program = {
 	copies: { Copy }?,
 	-- For a program that may run code it writes, or change its own.
 	rewrites: Unseen.Rewrites?,
+	-- For a program that starts threads: where the C library's code begins.
+	-- `syncs` are the blocks that other threads may have to know about at once.
+	threads: { library: number, syncs: { number } }?,
 	debug: Debug?,
 	blocks: (
 		regs: { [number]: number },
@@ -53,6 +57,8 @@ export type RunOptions = {
 	color: boolean?,
 	maxTurns: number?,
 	syscalls: ((text: string) -> ())?,
+	-- Other Luau VMs for threads to run in.
+	workers: Jobs.Workers?,
 }
 
 export type RunResult = {

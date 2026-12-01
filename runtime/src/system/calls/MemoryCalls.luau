@@ -20,14 +20,14 @@ function MemoryCalls.new(context: CallContext.Context): CallContext.Calls
 	local abi, options, huge = context.abi, context.options, context.huge
 	local tags, rights, guards = options.tags, options.rights, options.guards
 	local calls: CallContext.Calls = {}
-	local pages: Pages.Pages? = nil
+	local pages = options.pages
 
 	local function memory(mem: buffer): Pages.Pages
-		local made = pages
+		local made = pages.made
 			or Pages.new(mem, options.free or 0, options.stack or function()
 				return buffer.len(mem)
 			end, rights)
-		pages = made
+		pages.made = made
 		return made
 	end
 

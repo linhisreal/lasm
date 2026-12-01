@@ -51,7 +51,7 @@ _Noreturn void __assert_fail(const char *what, const char *file, unsigned line, 
     abort();
 }
 
-int __lasm_errno;
+__thread int __lasm_errno;
 int *__errno_location(void) { return &__lasm_errno; }
 int *__errno(void) { return &__lasm_errno; }
 

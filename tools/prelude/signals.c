@@ -1,7 +1,7 @@
 #include "base.h"
 
 // A signal the program sends arrives where `raise` is called, and a fault's where it happens.
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 extern void (*__lasm_on_abort)(void);
 _Noreturn void _exit(int code);
 void *memset(void *d, int c, size_t n);
@@ -56,7 +56,8 @@ enum { ABORT = 6, KILL = 9, STOP = 19, LAST = 64, EINVAL = 22, ESRCH = 3 };
 enum { SENT_TO_THREAD = -6, SELF = 1 };
 
 action __lasm_actions[LAST + 1];
-u64 __lasm_mask, __lasm_pending;
+__thread u64 __lasm_mask;
+u64 __lasm_pending;
 fault __lasm_last_fault;
 unsigned long __lasm_fault_stack;
 typedef struct {

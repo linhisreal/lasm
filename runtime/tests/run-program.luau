@@ -3,18 +3,22 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
 local stdio = require("@lune/stdio")
+local task = require("@lune/task")
 
 local Dump = require("../src/dump/Dump")
 local Runtime = require("../src")
+local Workers = require("./workers")
 
 local path: string?, profile: { [number]: number }? = nil, nil
-local stats, syscalls = false, false
+local stats, syscalls, count = false, false, 0
 local args: { string } = {}
 for _, arg in process.args do
 	if arg == "--profile" then
 		profile = {}
 	elseif arg == "--stats" then
 		stats = true
+	elseif string.match(arg, "^%-%-workers=%d+$") then
+		count = tonumber(string.sub(arg, 11)) :: number
 	elseif arg == "--syscalls" then
 		syscalls = true
 	elseif path then
@@ -25,7 +29,7 @@ for _, arg in process.args do
 end
 if not path then
 	stdio.ewrite(
-		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls]\n"
+		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls] [--workers=N]\n"
 	)
 	process.exit(2)
 	return
@@ -45,6 +49,7 @@ local function colored(): boolean
 end
 
 local program = luau.load(fs.readFile(path), { debugName = path })()
+local jobs, away = 0, 0
 local reported = false
 local color = colored()
 local ok, result = pcall(Runtime.run, program, {
@@ -57,6 +62,13 @@ local ok, result = pcall(Runtime.run, program, {
 		stdio.ewrite(text)
 	end,
 	color = color,
+	yield = if count > 0 then task.wait else nil,
+	workers = if count > 0
+		then Workers.new(program, count, function(turns)
+			jobs += 1
+			away += turns
+		end)
+		else nil,
 	syscalls = if syscalls
 		then function(text: string)
 			stdio.ewrite(text .. "\n")
@@ -71,6 +83,9 @@ if not ok then
 	return
 end
 if stats then
+	if count > 0 then
+		stdio.ewrite(`{jobs} jobs did {away} of {result.turns} turns\n`)
+	end
 	stdio.ewrite(Dump.exit(program, result, result.from))
 end
 if profile then

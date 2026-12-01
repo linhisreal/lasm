@@ -1,6 +1,5 @@
 #include "base.h"
 
-#define NOINLINE __attribute__((noinline))
 
 void *malloc(size_t n);
 void *realloc(void *p, size_t n);

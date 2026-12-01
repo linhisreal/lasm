@@ -1,6 +1,6 @@
 #include "base.h"
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 void *malloc(size_t n);
 void *memcpy(void *to, const void *from, size_t n);
 size_t strlen(const char *s);

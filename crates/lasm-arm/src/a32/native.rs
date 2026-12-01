@@ -482,7 +482,12 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
                     continue;
                 }
             };
-            rest.push(made(&item, directive(name, Vec::new())));
+            let own = |name: &String| name.starts_with(".tdata") || name.starts_with(".tbss");
+            if text_name(&item).as_ref().is_some_and(own) {
+                rest.push(item);
+            } else {
+                rest.push(made(&item, directive(name, Vec::new())));
+            }
             continue;
         }
         // `.thumb` and `.arm` hold whatever section they are in.

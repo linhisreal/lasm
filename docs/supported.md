@@ -54,7 +54,7 @@ What differs from a real processor:
 
 Good to know:
 
-- An exclusive store always succeeds, since there is one thread.
+- An exclusive store fails only if another thread had a turn since the load.
 - FPCR's trap enables read as 0.
 - `cntvct_el0` counts microseconds since the program started.
 - Pointers are signed with fixed keys, so every run gives the same signatures. A wrong or leftover signature stops the program.
@@ -79,7 +79,7 @@ Good to know:
 
 Good to know:
 
-- An exclusive store always succeeds, since there is one thread.
+- An exclusive store fails only if another thread had a turn since the load.
 - NEON floats treat denormals as zero and return the default NaN, as on hardware.
 - FPSCR's trap enables and vector length read as 0.
 - A program that names FPSCR, other than in `vmrs apsr_nzcv, fpscr`, runs its floats slower, because each one then records its exceptions.
@@ -123,6 +123,7 @@ lasm has its own, and links only the functions a program calls. It is the same o
 | Command lines | `getopt`, `getopt_long` and `getopt_long_only` |
 | Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals the program sends itself and for its faults |
 | Memory and time | `mmap`, `munmap`, `mremap`, `mprotect`, `nanosleep`, `sleep`, `sysconf` |
+| Threads | `<pthread.h>`, `<threads.h>`, `<semaphore.h>`, and C++'s `<thread>`, `<mutex>`, `<condition_variable>`, `<future>`, `<atomic>`, `<latch>`, `<barrier>`, `<semaphore>` and `<stop_token>` |
 | Compiler helpers | libgcc, the counts of `--coverage` from GCC and clang, the `_chk` functions, the stack protector, `__aeabi_*`, outlined atomics |
 | C++ | global objects and `static` ones in functions, `new` and `delete`, `typeid` and `dynamic_cast`, exceptions, and libstdc++: streams, strings, containers, locales, `<regex>`, `<format>`, `<random>`, `<charconv>`, `<memory_resource>` and the rest |
 
@@ -132,14 +133,22 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - There is one process and no shell. `fork`, `system`, `popen` and `exec` build and then fail with an `errno`.
 - `strxfrm` sorts like glibc's but gives other bytes. Messages aren't translated.
 - `long double` has each architecture's own format. Its functions are slower than the `double` ones.
-- Thread-local variables work. There is one thread.
 - A call in a C++ program that catches gets a row in a table that says how to undo it, which makes the program bigger but not slower. An exception that nothing catches prints libstdc++'s message.
 - libstdc++ is built from version 13's headers, which fall under GCC's Runtime Library Exception. `std::filesystem`, the time zones of `<chrono>`, `<strstream>`, `to_chars` for `std::float16_t` and strings from before C++11's ABI aren't there.
-- `std::thread` and `pthread_create` fail with EAGAIN. A lock that nobody could ever release gives EDEADLK.
 - A handler gets SIGSEGV for a bad address or jump, SIGFPE for a division by zero on x86-64 or a float exception the program asked for, SIGILL for an illegal instruction and SIGTRAP for a breakpoint. It may leave with `siglongjmp` or `exit`. If it returns, the program stops as it would have without it, since what failed can't be tried again. `sigaltstack` works. In the context it gets, only the address of the code is filled in, and that is where the block starts.
 - A write to a constant faults on x86-64 only. On the others `.rodata` can be written.
 - AArch64 code built with `-mgeneral-regs-only` can't use floating point. GCC refuses it, and clang calls helpers that no library has.
 - `sleep` and the like call `yield` from the run options until the time has passed.
+
+### Threads
+
+- Threads take turns, and in Studio long calculations run in parallel in Actors. [Runtime](runtime.md#threads) says how.
+- A thread's stack is 64 KiB unless its attributes say otherwise, and comes out of the program's memory. `memorySize` makes room for more.
+- A wait that no other thread is left to end returns EDEADLK.
+- Every thread has its own `errno`, thread-local variables, exceptions and signal mask. `uselocale` is for all threads.
+- A thread notices a cancellation only where it waits or calls `pthread_testcancel`. Cancelling and `pthread_exit` run destructors and cleanup functions, but no `catch (...)`.
+- A handler for `pthread_kill` runs in the thread that sends the signal.
+- `pthread_create` fails with EAGAIN in programs that use SME, RISC-V's shadow stack or code made at run time.
 
 ## Assembler syntax
 

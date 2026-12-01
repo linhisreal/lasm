@@ -7,6 +7,9 @@ typedef long long i64;
 typedef __builtin_va_list va_list;
 
 #define INLINE static inline __attribute__((always_inline))
+#ifndef NOINLINE
+#define NOINLINE __attribute__((noinline))
+#endif
 
 // The /usr/lib/locale file of each kind of rule, or 0; the places of its texts follow two words.
 enum { LC_CTYPE, LC_NUMERIC, LC_TIME, LC_COLLATE, LC_MONETARY, LC_MESSAGES, LC_ALL, LC_KINDS = 13 };
@@ -140,7 +143,7 @@ enum { SYS_READ = 0, SYS_CLOSE = 3, SYS_OPENAT = 257, SYS_SEEK = 8, SYS_UNLINKAT
 enum { SYS_LINKAT = 265, SYS_SYMLINKAT = 266, SYS_READLINKAT = 267 };
 enum { SYS_MKDIRAT = 258, SYS_ACCESSAT = 269, SYS_CHMODAT = 268, SYS_FCHMOD = 91, SYS_CHDIR = 80, SYS_FCHDIR = 81 };
 enum { SYS_GETCWD = 79, SYS_GETDENTS = 217, SYS_STATX = 332, SYS_TRUNCATE = 76, SYS_FTRUNCATE = 77 };
-enum { SYS_DUP = 32, SYS_DUP3 = 292, SYS_UMASK = 95, SYS_RANDOM = 318 };
+enum { SYS_YIELD = 24, SYS_DUP = 32, SYS_DUP3 = 292, SYS_UMASK = 95, SYS_RANDOM = 318 };
 #elif defined(__arm__)
 enum { SYS_WRITE = 4, SYS_EXIT = 1, SYS_BRK = 45, SYS_CLOCK = 263, SYS_SLEEP = 265 };
 enum { SYS_MMAP = 192, SYS_MUNMAP = 91, SYS_MREMAP = 163, SYS_MPROTECT = 125 };
@@ -148,7 +151,7 @@ enum { SYS_READ = 3, SYS_CLOSE = 6, SYS_OPENAT = 322, SYS_SEEK = 19, SYS_UNLINKA
 enum { SYS_LINKAT = 330, SYS_SYMLINKAT = 331, SYS_READLINKAT = 332 };
 enum { SYS_MKDIRAT = 323, SYS_ACCESSAT = 334, SYS_CHMODAT = 333, SYS_FCHMOD = 94, SYS_CHDIR = 12, SYS_FCHDIR = 133 };
 enum { SYS_GETCWD = 183, SYS_GETDENTS = 217, SYS_STATX = 397, SYS_TRUNCATE = 92, SYS_FTRUNCATE = 93 };
-enum { SYS_DUP = 41, SYS_DUP3 = 358, SYS_UMASK = 60, SYS_RANDOM = 384 };
+enum { SYS_YIELD = 158, SYS_DUP = 41, SYS_DUP3 = 358, SYS_UMASK = 60, SYS_RANDOM = 384 };
 #else
 enum { SYS_WRITE = 64, SYS_EXIT = 93, SYS_BRK = 214 };
 enum { SYS_MMAP = 222, SYS_MUNMAP = 215, SYS_MREMAP = 216, SYS_MPROTECT = 226 };
@@ -156,7 +159,7 @@ enum { SYS_READ = 63, SYS_CLOSE = 57, SYS_OPENAT = 56, SYS_SEEK = 62, SYS_UNLINK
 enum { SYS_LINKAT = 37, SYS_SYMLINKAT = 36, SYS_READLINKAT = 78 };
 enum { SYS_MKDIRAT = 34, SYS_ACCESSAT = 48, SYS_CHMODAT = 53, SYS_FCHMOD = 52, SYS_CHDIR = 49, SYS_FCHDIR = 50 };
 enum { SYS_GETCWD = 17, SYS_GETDENTS = 61, SYS_STATX = 291, SYS_TRUNCATE = 45, SYS_FTRUNCATE = 46 };
-enum { SYS_DUP = 23, SYS_DUP3 = 24, SYS_UMASK = 166, SYS_RANDOM = 278 };
+enum { SYS_YIELD = 124, SYS_DUP = 23, SYS_DUP3 = 24, SYS_UMASK = 166, SYS_RANDOM = 278 };
 // RISC-V's 32-bit Linux only has the call with 64-bit times.
 enum { SYS_CLOCK = sizeof(long) == 4 ? 403 : 113, SYS_SLEEP = sizeof(long) == 4 ? 407 : 115 };
 #endif

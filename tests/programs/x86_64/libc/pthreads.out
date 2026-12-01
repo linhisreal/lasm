@@ -1,0 +1,16 @@
+turn 0 own 3
+turn 1 own 3
+turn 0 own 4
+turn 1 own 4
+turn 0 own 5
+turn 1 own 5
+6 46 100 own 3 freed 7
+80000
+cancel 0
+clean up
+1
+1
+1
+1
+12 -1
+last

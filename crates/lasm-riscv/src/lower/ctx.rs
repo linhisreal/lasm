@@ -14,6 +14,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) fcsr: bool,
     pub(crate) doubles: u32,
     pub(crate) guards: bool,
+    // Where a program with threads keeps the address that `lr.w` reserved.
+    pub(crate) monitor: Option<Addr>,
 }
 
 impl Ctx<'_> {

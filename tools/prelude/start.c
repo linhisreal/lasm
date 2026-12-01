@@ -9,6 +9,9 @@ int main(int argc, char **argv, char **envp);
 int atexit(end *f);
 _Noreturn void exit(int code);
 void *malloc(size_t n);
+void free(void *p);
+int __lasm_futex(int *at, int value, int clock, const void *until);
+void __lasm_wake_all(int *at);
 
 void __lasm_finish(void)
 {
@@ -30,7 +33,7 @@ _Noreturn void __lasm_start(int argc, char **argv, char **envp)
 static int __lasm_hook(hooks **from, hook *f, void *with)
 {
     hooks *last = *from;
-    if (last->count == 32) {
+    if (!last || last->count == 32) {
         hooks *more = malloc(sizeof *more);
         if (!more)
             return -1;
@@ -44,17 +47,18 @@ static int __lasm_hook(hooks **from, hook *f, void *with)
 }
 int __cxa_atexit(hook *f, void *with, void *library) { return __lasm_hook(&__lasm_last_hooks, f, with); }
 
-// The program's one thread ends before anything `atexit` was given runs.
+// What a thread ends with, before anything `atexit` was given runs.
 extern void (*__lasm_on_end)(void);
-static hooks __lasm_own_hooks, *__lasm_last_own_hooks = &__lasm_own_hooks;
+static __thread hooks *__lasm_last_own_hooks;
 static void __lasm_end_thread(void)
 {
-    for (hooks *last; last = __lasm_last_own_hooks, last->count || last->before;) {
+    for (hooks *last; last = __lasm_last_own_hooks;) {
         if (last->count) {
             last->count--;
             last->of[last->count].run(last->of[last->count].with);
         } else {
             __lasm_last_own_hooks = last->before;
+            free(last);
         }
     }
 }
@@ -71,10 +75,28 @@ int __aeabi_atexit(void *with, hook *f, void *library) { return __cxa_atexit(f, 
 
 void *__dso_handle;
 
-int __cxa_guard_acquire(char *guard)
+// The first byte says that a `static` in a function is ready, the next that a thread makes it.
+enum { READY = 1, MAKING = 256, WANTED = 512 };
+int __cxa_guard_acquire(int *guard)
 {
-    // The first byte says that a `static` in a function is ready.
-    return !*guard;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    while (*guard & MAKING) {
+        *guard |= WANTED;
+        if (__lasm_futex(guard, *guard, 1, 0) == 35)
+            return 1;
+    }
+    if (*guard & READY)
+        return 0;
+    *guard = MAKING;
+    return 1;
 }
-void __cxa_guard_release(char *guard) { *guard = 1; }
-void __cxa_guard_abort(char *guard) {}
+INLINE void leave_guard(int *guard, int now)
+{
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    int wanted = *guard & WANTED;
+    *guard = now;
+    if (wanted)
+        __lasm_wake_all(guard);
+}
+void __cxa_guard_release(int *guard) { leave_guard(guard, READY); }
+void __cxa_guard_abort(int *guard) { leave_guard(guard, 0); }

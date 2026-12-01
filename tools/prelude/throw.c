@@ -29,6 +29,8 @@ typedef struct thrown {
 } thrown;
 
 #define OURS 0x474E5543432B2B00
+// For a thread that ends inside its functions, which stops nowhere.
+#define ENDING 0x4C41534D454E4400
 
 #if defined __x86_64__
 enum { STACK = 7, PC = 16, CORE = 17, FIRST = 0, SECOND = 1, FLOATS = 0, FLOAT = 0 };
@@ -65,11 +67,11 @@ typedef struct {
 
 enum { CAUGHT_FOREIGN = 1, FATAL_SECOND = 2, FATAL_FIRST = 3, END = 5, HANDLER = 6, INSTALL = 7, CONTINUE = 8 };
 
-struct {
+__thread struct {
     thrown *caught;
     unsigned uncaught;
 } __lasm_exceptions;
-thrown *__lasm_cleaning;
+__thread thrown *__lasm_cleaning;
 _Noreturn void __lasm_land(registers *r);
 
 INLINE thrown *of(unwinding *u) { return (thrown *)((char *)(u + 1) - sizeof(thrown)); }
@@ -489,7 +491,7 @@ NOINLINE int __lasm_descend(unwinding *u, registers *r)
                 of(u)->adjusted = d.adjusted;
             __lasm_arrive(&c, u, &d);
         }
-        if (d.found == TERMINATE) {
+        if (d.found == TERMINATE && u->class != ENDING) {
             __cxa_begin_catch(u);
             _ZSt9terminatev();
         }
@@ -522,10 +524,26 @@ NOINLINE int __lasm_unwind_throws(unwinding *u, registers *r)
     return END;
 }
 int __lasm_unwind_from(unwinding *u, void *b, void *c, registers *r) { return __lasm_unwind(u, r); }
+__thread struct {
+    thrown object;
+    void (*then)(void *);
+    void *with;
+} __lasm_ending;
 _Noreturn void __lasm_resume(unwinding *u, void *b, void *c, registers *r)
 {
     __lasm_descend(u, r);
+    if (u->class == ENDING)
+        __lasm_ending.then(__lasm_ending.with);
     abort();
+}
+void __lasm_unwind_all(void (*then)(void *), void *with) { }
+_Noreturn void __lasm_unwind_all_from(void (*then)(void *), void *with, void *c, registers *r)
+{
+    __lasm_ending.object.unwind.class = ENDING;
+    __lasm_ending.object.unwind.private[1] = 0;
+    __lasm_ending.then = then;
+    __lasm_ending.with = with;
+    __lasm_resume(&__lasm_ending.object.unwind, 0, 0, r);
 }
 int _Unwind_RaiseException(unwinding *u) { return END; }
 

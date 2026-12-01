@@ -7,6 +7,7 @@ local Int32 = require("../math/Int32")
 local MemoryCalls = require("./calls/MemoryCalls")
 local OrderCalls = require("./calls/OrderCalls")
 local SyscallAbis = require("./calls/SyscallAbis")
+local ThreadCalls = require("./calls/ThreadCalls")
 
 export type Handler = CallContext.Handler
 export type SyscallOptions = CallContext.SyscallOptions
@@ -85,10 +86,7 @@ local function sleeps(context: CallContext.Context, began: number): CallContext.
 			elseif DATES[which] then
 				wanted -= began
 			end
-			while options.clock() < wanted do
-				options.yield()
-			end
-			return 0
+			return options.threads.sleep(wanted)
 		end
 	end
 	return calls
@@ -109,12 +107,12 @@ end
 local function linux(context: CallContext.Context): { [number]: Handler }
 	local abi, options = context.abi, context.options
 	local handlers: { [number]: Handler } = {}
-	local began = os.time()
 	for _, calls in
 		{
 			{ [abi.write] = writes(context), [abi.random] = random },
-			clocks(context, began),
-			sleeps(context, began),
+			clocks(context, options.began),
+			sleeps(context, options.began),
+			ThreadCalls.new(context),
 			ControlCalls.new(context),
 			FileCalls.new(context),
 			MemoryCalls.new(context),
@@ -126,6 +124,9 @@ local function linux(context: CallContext.Context): { [number]: Handler }
 				return true, call(args, mem, store)
 			end
 		end
+	end
+	for number, handler in ThreadCalls.ending(handlers) do
+		handlers[number] = handler
 	end
 	for _, number in abi.exits do
 		handlers[number] = function(args)

@@ -66,6 +66,7 @@ fn long_wide_lines_wrap_like_stylua() {
         vector: None,
         resizes: false,
         za: None,
+        threads: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Wide {
@@ -105,6 +106,7 @@ fn trap_raises_error() {
         vector: None,
         resizes: false,
         za: None,
+        threads: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Trap("illegal instruction".into())],
@@ -137,6 +139,7 @@ fn trap_message_is_escaped() {
         vector: None,
         resizes: false,
         za: None,
+        threads: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Trap("bad \"x\" \\ y".into())],
@@ -412,6 +415,7 @@ fn a_program_that_changes_its_code_says_what_each_block_runs() {
         note: None,
         access: None,
         call: false,
+        syncs: false,
     };
     p.sources = vec![instruction(0x1000), instruction(0x1002)];
     p.blocks[0].addr = 0x1000;

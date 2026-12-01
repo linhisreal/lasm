@@ -233,24 +233,24 @@ size_t _Prime_rehash_policy::_M_next_bkt(size_t n) const
 {
     if (!n)
         return 1;
-    size_t at = 0, end = sizeof primes / sizeof *primes;
+    size_t at = 0, end = sizeof __lasm_primes / sizeof *__lasm_primes;
     // The two largest sizes are the same as nothing larger fits.
     while (at < end) {
         size_t half = (at + end) / 2;
-        if (primes[half] < n)
+        if (__lasm_primes[half] < n)
             at = half + 1;
         else
             end = half;
     }
     if (n < 14)
         at = n < 3 ? 0 : n < 4 ? 1 : n < 6 ? 2 : n < 8 ? 3 : n < 12 ? 4 : 5;
-    size_t last = sizeof primes / sizeof *primes - 1;
+    size_t last = sizeof __lasm_primes / sizeof *__lasm_primes - 1;
     if (at >= last) {
         _M_next_resize = -1;
-        return primes[last];
+        return __lasm_primes[last];
     }
-    _M_next_resize = __builtin_floor(primes[at] * (double)_M_max_load_factor);
-    return primes[at];
+    _M_next_resize = __builtin_floor(__lasm_primes[at] * (double)_M_max_load_factor);
+    return __lasm_primes[at];
 }
 pair<bool, size_t> _Prime_rehash_policy::_M_need_rehash(size_t buckets, size_t held, size_t added) const
 {

@@ -465,6 +465,62 @@ impl<'a> Lowerer<'a> {
         self.extend(a, bytes, signed, words)
     }
 
+    fn monitor(&mut self) -> Option<Reg> {
+        // With one thread an exclusive store always succeeds. With more, the address reserved is in
+        // memory, where the runtime clears it when another one gets a turn.
+        let cell = *self.symbols.get(lasm_asm::threads::MONITOR)?;
+        Some(self.value_reg(Value::Imm(cell)))
+    }
+
+    fn set_monitor(&mut self, src: Value) {
+        if let Some(base) = self.monitor() {
+            self.push(Op::Store {
+                src,
+                base,
+                offset: 0,
+                size: 4,
+            });
+        }
+    }
+
+    pub(crate) fn reserve(&mut self, base: Reg) {
+        self.set_monitor(Value::Reg(base));
+    }
+
+    pub(crate) fn reserved(&mut self, base: Reg) -> Option<Value> {
+        let cell = self.monitor()?;
+        let address = self.load_word(cell, 0, 4);
+        let same = (IrCond::Eq, address, Value::Reg(base));
+        Some(self.select(same, Value::Imm(1), ZERO))
+    }
+
+    pub(crate) fn end_reservation(&mut self, status: Gpr, held: Option<Value>, from: usize) {
+        let Some(when) = held else {
+            self.write(status, &[ZERO]);
+            return;
+        };
+        for op in &mut self.ops[from..] {
+            if let Op::Store {
+                src,
+                base,
+                offset,
+                size,
+            } = *op
+            {
+                *op = Op::StoreIf {
+                    when,
+                    src,
+                    base,
+                    offset,
+                    size,
+                };
+            }
+        }
+        self.set_monitor(ZERO);
+        let failed = self.bin(BinOp::Xor, when, Value::Imm(1));
+        self.write(status, &[failed]);
+    }
+
     pub(crate) fn is_zero(&mut self, a: &[Value]) -> (IrCond, Value, Value) {
         if a.len() == 1 {
             return (IrCond::Eq, a[0], ZERO);

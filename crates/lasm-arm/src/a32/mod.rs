@@ -314,6 +314,9 @@ pub(crate) fn writes_pc(d: &Decoded, ops: &[Operand]) -> bool {
     }
 }
 
+// The slot of the thread pointer, in a program with threads.
+pub(crate) const THREAD: u16 = 32;
+
 pub(crate) fn slots() -> Vec<Slot> {
     let mut slots = crate::a64::lower::slots(Isa::A64, false, false);
     let roles = |n: u8| -> Option<&'static str> {
@@ -343,6 +346,7 @@ pub(crate) fn slots() -> Vec<Slot> {
     slots[vfp::FPSCR as usize].name = "fpscr".into();
     slots[dsp::GREATER as usize].name = "ge".into();
     slots[dsp::STICKY as usize].name = "q".into();
+    slots[THREAD as usize].name = "tpidruro".into();
     debug_assert_eq!(slots[NZCV as usize].name, "n");
     debug_assert_eq!(slots[FIRST_TEMP as usize].kind, SlotKind::Temp);
     debug_assert_eq!(slots.len(), LAST_TEMP as usize + 1);

@@ -2125,206 +2125,257 @@ _ZNSt15underflow_errorD1Ev:
     b _ZNSt13runtime_errorD2Ev
 
 _ZTVSt16nested_exception:
+    .section .data.rel.ro
     .long 0, _ZTISt16nested_exception, _ZNSt16nested_exceptionD2Ev, _ZNSt16nested_exceptionD0Ev
     .balign 4
 
 _ZTVSt11logic_error:
+    .section .data.rel.ro
     .long 0, _ZTISt11logic_error, _ZNSt11logic_errorD2Ev, _ZNSt11logic_errorD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt13runtime_error:
+    .section .data.rel.ro
     .long 0, _ZTISt13runtime_error, _ZNSt13runtime_errorD2Ev, _ZNSt13runtime_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTVSt12domain_error:
+    .section .data.rel.ro
     .long 0, _ZTISt12domain_error, _ZNSt11logic_errorD2Ev, _ZNSt12domain_errorD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt16invalid_argument:
+    .section .data.rel.ro
     .long 0, _ZTISt16invalid_argument, _ZNSt11logic_errorD2Ev, _ZNSt16invalid_argumentD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt12length_error:
+    .section .data.rel.ro
     .long 0, _ZTISt12length_error, _ZNSt11logic_errorD2Ev, _ZNSt12length_errorD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt12out_of_range:
+    .section .data.rel.ro
     .long 0, _ZTISt12out_of_range, _ZNSt11logic_errorD2Ev, _ZNSt12out_of_rangeD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt11range_error:
+    .section .data.rel.ro
     .long 0, _ZTISt11range_error, _ZNSt13runtime_errorD2Ev, _ZNSt11range_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTVSt14overflow_error:
+    .section .data.rel.ro
     .long 0, _ZTISt14overflow_error, _ZNSt13runtime_errorD2Ev, _ZNSt14overflow_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTVSt15underflow_error:
+    .section .data.rel.ro
     .long 0, _ZTISt15underflow_error, _ZNSt13runtime_errorD2Ev, _ZNSt15underflow_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTSSt8bad_cast:
+    .section .data.rel.ro
     .asciz "St8bad_cast"
     .balign 4
 
 _ZTSSt9exception:
+    .section .data.rel.ro
     .asciz "St9exception"
     .balign 4
 
 _ZTISt9exception:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt9exception
     .balign 4
 
 _ZTISt8bad_cast:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt8bad_cast, _ZTISt9exception
     .balign 4
 
 _ZTSSt10bad_typeid:
+    .section .data.rel.ro
     .asciz "St10bad_typeid"
     .balign 4
 
 _ZTISt10bad_typeid:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt10bad_typeid, _ZTISt9exception
     .balign 4
 
 _ZTSSt20bad_array_new_length:
+    .section .data.rel.ro
     .asciz "St20bad_array_new_length"
     .balign 4
 
 _ZTSSt9bad_alloc:
+    .section .data.rel.ro
     .asciz "St9bad_alloc"
     .balign 4
 
 _ZTISt9bad_alloc:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt9bad_alloc, _ZTISt9exception
     .balign 4
 
 _ZTISt20bad_array_new_length:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt20bad_array_new_length, _ZTISt9bad_alloc
     .balign 4
 
 _ZTSSt13bad_exception:
+    .section .data.rel.ro
     .asciz "St13bad_exception"
     .balign 4
 
 _ZTISt13bad_exception:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13bad_exception, _ZTISt9exception
     .balign 4
 
 _ZTSSt17bad_function_call:
+    .section .data.rel.ro
     .asciz "St17bad_function_call"
     .balign 4
 
 _ZTISt17bad_function_call:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt17bad_function_call, _ZTISt9exception
     .balign 4
 
 _ZTSSt12length_error:
+    .section .data.rel.ro
     .asciz "St12length_error"
     .balign 4
 
 _ZTSSt11logic_error:
+    .section .data.rel.ro
     .asciz "St11logic_error"
     .balign 4
 
 _ZTISt11logic_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11logic_error, _ZTISt9exception
     .balign 4
 
 _ZTISt12length_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12length_error, _ZTISt11logic_error
     .balign 4
 
 _ZTSSt12out_of_range:
+    .section .data.rel.ro
     .asciz "St12out_of_range"
     .balign 4
 
 _ZTISt12out_of_range:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12out_of_range, _ZTISt11logic_error
     .balign 4
 
 _ZTSSt12domain_error:
+    .section .data.rel.ro
     .asciz "St12domain_error"
     .balign 4
 
 _ZTISt12domain_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12domain_error, _ZTISt11logic_error
     .balign 4
 
 _ZTSSt16invalid_argument:
+    .section .data.rel.ro
     .asciz "St16invalid_argument"
     .balign 4
 
 _ZTISt16invalid_argument:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt16invalid_argument, _ZTISt11logic_error
     .balign 4
 
 _ZTSSt13runtime_error:
+    .section .data.rel.ro
     .asciz "St13runtime_error"
     .balign 4
 
 _ZTISt13runtime_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13runtime_error, _ZTISt9exception
     .balign 4
 
 _ZTSSt11range_error:
+    .section .data.rel.ro
     .asciz "St11range_error"
     .balign 4
 
 _ZTISt11range_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11range_error, _ZTISt13runtime_error
     .balign 4
 
 _ZTSSt14overflow_error:
+    .section .data.rel.ro
     .asciz "St14overflow_error"
     .balign 4
 
 _ZTISt14overflow_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14overflow_error, _ZTISt13runtime_error
     .balign 4
 
 _ZTSSt15underflow_error:
+    .section .data.rel.ro
     .asciz "St15underflow_error"
     .balign 4
 
 _ZTISt15underflow_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt15underflow_error, _ZTISt13runtime_error
     .balign 4
 
 _ZTVSt9exception:
+    .section .data.rel.ro
     .long 0, _ZTISt9exception, _ZNSt9exceptionD2Ev, _ZNSt9exceptionD0Ev, _ZNKSt9exception4whatEv
     .balign 4
 
 _ZTVSt13bad_exception:
+    .section .data.rel.ro
     .long 0, _ZTISt13bad_exception, _ZNSt9exceptionD2Ev, _ZNSt13bad_exceptionD0Ev, _ZNKSt13bad_exception4whatEv
     .balign 4
 
 _ZTVSt8bad_cast:
+    .section .data.rel.ro
     .long 0, _ZTISt8bad_cast, _ZNSt9exceptionD2Ev, _ZNSt8bad_castD0Ev, _ZNKSt8bad_cast4whatEv
     .balign 4
 
 _ZTVSt10bad_typeid:
+    .section .data.rel.ro
     .long 0, _ZTISt10bad_typeid, _ZNSt9exceptionD2Ev, _ZNSt10bad_typeidD0Ev, _ZNKSt10bad_typeid4whatEv
     .balign 4
 
 _ZTVSt9bad_alloc:
+    .section .data.rel.ro
     .long 0, _ZTISt9bad_alloc, _ZNSt9exceptionD2Ev, _ZNSt9bad_allocD0Ev, _ZNKSt9bad_alloc4whatEv
     .balign 4
 
 _ZTVSt20bad_array_new_length:
+    .section .data.rel.ro
     .long 0, _ZTISt20bad_array_new_length, _ZNSt9exceptionD2Ev, _ZNSt20bad_array_new_lengthD0Ev, _ZNKSt20bad_array_new_length4whatEv
     .balign 4
 
 _ZTSSt16nested_exception:
+    .section .data.rel.ro
     .asciz "St16nested_exception"
     .balign 4
 
 _ZTISt16nested_exception:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt16nested_exception
     .balign 4
 
 _ZTVSt17bad_function_call:
+    .section .data.rel.ro
     .long 0, _ZTISt17bad_function_call, _ZNSt9exceptionD2Ev, _ZNSt17bad_function_callD0Ev, _ZNKSt17bad_function_call4whatEv
     .balign 4
 
@@ -2898,10 +2949,10 @@ _ZNKSt8__detail20_Prime_rehash_policy11_M_next_bktEj:
     beq .p214_0
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
-    movw r12, :lower16:_ZL6primes
+    movw r12, :lower16:_ZL13__lasm_primes
     mov r2, #256
     mov r3, #0
-    movt r12, :upper16:_ZL6primes
+    movt r12, :upper16:_ZL13__lasm_primes
     mov lr, #1
 .p214_1:
     add r4, r3, r2
@@ -3170,7 +3221,8 @@ _ZNKSt4hashIeEclEe.soft:
     .cantunwind
     .fnend
 
-_ZL6primes:
+_ZL13__lasm_primes:
+    .section .data.rel.ro
     .long 2, 3, 5, 7, 11, 13, 17, 19
     .long 23, 29, 31, 37, 41, 43, 47, 53
     .long 59, 61, 67, 71, 73, 79, 83, 89
@@ -12182,10 +12234,12 @@ _ZNSaIwED1Ev:
     b _ZNSaIwED2Ev
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE4nposE:
+    .section .data.rel.ro
     .long 4294967295
     .balign 4
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE4nposE:
+    .section .data.rel.ro
     .long 4294967295
     .balign 4
 
@@ -15843,6 +15897,7 @@ _ZSt12__lasm_named:
     .balign 4
 
 _ZStL5kinds:
+    .section .data.rel.ro
     .asciz "LC_CTYPE\000\000\000\000\000\000\000\000\000"
     .asciz "LC_NUMERIC\000\000\000\000\000\000\000"
     .asciz "LC_TIME\000\000\000\000\000\000\000\000\000\000"
@@ -15858,22 +15913,27 @@ _ZStL5kinds:
     .balign 4
 
 _ZZNSt6locale5_Impl21_M_replace_categoriesEPKS0_iE7kind_of:
+    .section .data.rel.ro
     .ascii "\000\001\003\002\004\005"
     .balign 4
 
 _ZSt21__lasm_classic_locale:
+    .section .data.rel.ro
     .long _ZSt14__lasm_classic
     .balign 4
 
 _ZTVNSt6locale5facetE:
+    .section .data.rel.ro
     .long 0, _ZTINSt6locale5facetE, _ZNSt6locale5facetD2Ev, _ZNSt6locale5facetD0Ev
     .balign 4
 
 _ZTSNSt6locale5facetE:
+    .section .data.rel.ro
     .asciz "NSt6locale5facetE"
     .balign 4
 
 _ZTINSt6locale5facetE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt6locale5facetE
     .balign 4
 
@@ -74621,16 +74681,19 @@ _ZGVNSt7__cxx118numpunctIcE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118numpunctIcEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx118numpunctIcEE, _ZNSt7__cxx118numpunctIcED2Ev, _ZNSt7__cxx118numpunctIcED0Ev, _ZNKSt7__cxx118numpunctIcE16do_decimal_pointEv, _ZNKSt7__cxx118numpunctIcE16do_thousands_sepEv, _ZNKSt7__cxx118numpunctIcE11do_groupingEv, _ZNKSt7__cxx118numpunctIcE11do_truenameEv
     .long _ZNKSt7__cxx118numpunctIcE12do_falsenameEv
     .balign 4
 
 _ZTVNSt7__cxx1115numpunct_bynameIcEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1115numpunct_bynameIcEE, _ZNSt7__cxx1115numpunct_bynameIcED2Ev, _ZNSt7__cxx1115numpunct_bynameIcED0Ev, _ZNKSt7__cxx118numpunctIcE16do_decimal_pointEv, _ZNKSt7__cxx118numpunctIcE16do_thousands_sepEv, _ZNKSt7__cxx118numpunctIcE11do_groupingEv, _ZNKSt7__cxx118numpunctIcE11do_truenameEv
     .long _ZNKSt7__cxx118numpunctIcE12do_falsenameEv
     .balign 4
 
 _ZTVSt16__numpunct_cacheIcE:
+    .section .data.rel.ro
     .long 0, _ZTISt16__numpunct_cacheIcE, _ZNSt16__numpunct_cacheIcED2Ev, _ZNSt16__numpunct_cacheIcED0Ev
     .balign 4
 
@@ -74639,6 +74702,7 @@ _ZGVNSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long 0, _ZTISt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE, _ZNSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRb, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRl, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRt, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRj
     .long _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRm, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRx, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRy, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRf, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRd, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRe, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRPv
     .balign 4
@@ -74648,6 +74712,7 @@ _ZGVNSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long 0, _ZTISt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZNSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecb, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecl, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecm, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecx
     .long _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecy, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecd, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basece, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecPKv
     .balign 4
@@ -74657,14 +74722,17 @@ _ZGVNSt7__cxx117collateIcE2idE:
     .balign 4
 
 _ZTVNSt7__cxx117collateIcEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx117collateIcEE, _ZNSt7__cxx117collateIcED2Ev, _ZNSt7__cxx117collateIcED0Ev, _ZNKSt7__cxx117collateIcE10do_compareEPKcS3_S3_S3_, _ZNKSt7__cxx117collateIcE12do_transformEPKcS3_, _ZNKSt7__cxx117collateIcE7do_hashEPKcS3_
     .balign 4
 
 _ZTVNSt7__cxx1114collate_bynameIcEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1114collate_bynameIcEE, _ZNSt7__cxx1114collate_bynameIcED2Ev, _ZNSt7__cxx1114collate_bynameIcED0Ev, _ZNKSt7__cxx117collateIcE10do_compareEPKcS3_S3_S3_, _ZNKSt7__cxx117collateIcE12do_transformEPKcS3_, _ZNKSt7__cxx117collateIcE7do_hashEPKcS3_
     .balign 4
 
 _ZNSt7__cxx1110moneypunctIcLb0EE4intlE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
@@ -74673,11 +74741,13 @@ _ZGVNSt7__cxx1110moneypunctIcLb0EE2idE:
     .balign 4
 
 _ZTVNSt7__cxx1110moneypunctIcLb0EEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1110moneypunctIcLb0EEE, _ZNSt7__cxx1110moneypunctIcLb0EED2Ev, _ZNSt7__cxx1110moneypunctIcLb0EED0Ev, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIcLb0EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIcLb0EE14do_curr_symbolEv
     .long _ZNKSt7__cxx1110moneypunctIcLb0EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIcLb0EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIcLb0EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIcLb0EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1110moneypunctIcLb1EE4intlE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
@@ -74686,29 +74756,35 @@ _ZGVNSt7__cxx1110moneypunctIcLb1EE2idE:
     .balign 4
 
 _ZTVNSt7__cxx1110moneypunctIcLb1EEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1110moneypunctIcLb1EEE, _ZNSt7__cxx1110moneypunctIcLb1EED2Ev, _ZNSt7__cxx1110moneypunctIcLb1EED0Ev, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIcLb1EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIcLb1EE14do_curr_symbolEv
     .long _ZNKSt7__cxx1110moneypunctIcLb1EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIcLb1EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIcLb1EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIcLb1EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1117moneypunct_bynameIcLb0EE4intlE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZTVNSt7__cxx1117moneypunct_bynameIcLb0EEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1117moneypunct_bynameIcLb0EEE, _ZNSt7__cxx1117moneypunct_bynameIcLb0EED2Ev, _ZNSt7__cxx1117moneypunct_bynameIcLb0EED0Ev, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIcLb0EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIcLb0EE14do_curr_symbolEv
     .long _ZNKSt7__cxx1110moneypunctIcLb0EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIcLb0EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIcLb0EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIcLb0EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1117moneypunct_bynameIcLb1EE4intlE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZTVNSt7__cxx1117moneypunct_bynameIcLb1EEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1117moneypunct_bynameIcLb1EEE, _ZNSt7__cxx1117moneypunct_bynameIcLb1EED2Ev, _ZNSt7__cxx1117moneypunct_bynameIcLb1EED0Ev, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIcLb1EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIcLb1EE14do_curr_symbolEv
     .long _ZNKSt7__cxx1110moneypunctIcLb1EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIcLb1EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIcLb1EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIcLb1EE13do_neg_formatEv
     .balign 4
 
 _ZTVSt18__moneypunct_cacheIcLb0EE:
+    .section .data.rel.ro
     .long 0, _ZTISt18__moneypunct_cacheIcLb0EE, _ZNSt18__moneypunct_cacheIcLb0EED2Ev, _ZNSt18__moneypunct_cacheIcLb0EED0Ev
     .balign 4
 
@@ -74720,6 +74796,7 @@ _ZNSt10money_base8_S_atomsE:
     .balign 4
 
 _ZTVSt18__moneypunct_cacheIcLb1EE:
+    .section .data.rel.ro
     .long 0, _ZTISt18__moneypunct_cacheIcLb1EE, _ZNSt18__moneypunct_cacheIcLb1EED2Ev, _ZNSt18__moneypunct_cacheIcLb1EED0Ev
     .balign 4
 
@@ -74728,6 +74805,7 @@ _ZGVNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES4_S4_bRSt8ios_baseRSt12_Ios_IostateRe, _ZNKSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES4_S4_bRSt8ios_baseRSt12_Ios_IostateRNS_12basic_stringIcS3_SaIcEEE
     .balign 4
 
@@ -74736,6 +74814,7 @@ _ZGVNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE, _ZNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES4_bRSt8ios_basece, _ZNKSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES4_bRSt8ios_basecRKNS_12basic_stringIcS3_SaIcEEE
     .balign 4
 
@@ -74744,10 +74823,12 @@ _ZGVNSt11__timepunctIcE2idE:
     .balign 4
 
 _ZTVSt11__timepunctIcE:
+    .section .data.rel.ro
     .long 0, _ZTISt11__timepunctIcE, _ZNSt11__timepunctIcED2Ev, _ZNSt11__timepunctIcED0Ev
     .balign 4
 
 _ZTVSt17__timepunct_cacheIcE:
+    .section .data.rel.ro
     .long 0, _ZTISt17__timepunct_cacheIcE, _ZNSt17__timepunct_cacheIcED2Ev, _ZNSt17__timepunct_cacheIcED0Ev
     .balign 4
 
@@ -74756,6 +74837,7 @@ _ZGVNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE13do_date_orderEv, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_timeES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_dateES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE14do_get_weekdayES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm
     .long _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE16do_get_monthnameES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_yearES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tmcc
     .balign 4
@@ -74793,6 +74875,7 @@ _ZNSt17__timepunct_cacheIcE12_S_timezonesE:
     .balign 4
 
 _ZTVNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE13do_date_orderEv, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_timeES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_dateES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE14do_get_weekdayES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm
     .long _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE16do_get_monthnameES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_yearES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tmcc
     .balign 4
@@ -74802,10 +74885,12 @@ _ZGVNSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long 0, _ZTISt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZNSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecPK2tmcc
     .balign 4
 
 _ZTVSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long 0, _ZTISt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZNSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecPK2tmcc
     .balign 4
 
@@ -74814,24 +74899,29 @@ _ZGVNSt7__cxx118messagesIcE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118messagesIcEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx118messagesIcEE, _ZNSt7__cxx118messagesIcED2Ev, _ZNSt7__cxx118messagesIcED0Ev, _ZNKSt7__cxx118messagesIcE7do_openERKNS_12basic_stringIcSt11char_traitsIcESaIcEEERKSt6locale, _ZNKSt7__cxx118messagesIcE6do_getEiiiRKNS_12basic_stringIcSt11char_traitsIcESaIcEEE, _ZNKSt7__cxx118messagesIcE8do_closeEi
     .balign 4
 
 _ZTVNSt7__cxx1115messages_bynameIcEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1115messages_bynameIcEE, _ZNSt7__cxx1115messages_bynameIcED2Ev, _ZNSt7__cxx1115messages_bynameIcED0Ev, _ZNKSt7__cxx118messagesIcE7do_openERKNS_12basic_stringIcSt11char_traitsIcESaIcEEERKSt6locale, _ZNKSt7__cxx118messagesIcE6do_getEiiiRKNS_12basic_stringIcSt11char_traitsIcESaIcEEE, _ZNKSt7__cxx118messagesIcE8do_closeEi
     .balign 4
 
 _ZTVSt14codecvt_bynameIcc11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt14codecvt_bynameIcc11__mbstate_tE, _ZNSt14codecvt_bynameIcc11__mbstate_tED2Ev, _ZNSt14codecvt_bynameIcc11__mbstate_tED0Ev, _ZNKSt7codecvtIcc11__mbstate_tE6do_outERS0_PKcS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIcc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIcc11__mbstate_tE5do_inERS0_PKcS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIcc11__mbstate_tE11do_encodingEv
     .long _ZNKSt7codecvtIcc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIcc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIcc11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTVSt23__codecvt_abstract_baseIcc11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt23__codecvt_abstract_baseIcc11__mbstate_tE, _ZNSt23__codecvt_abstract_baseIcc11__mbstate_tED2Ev, _ZNSt23__codecvt_abstract_baseIcc11__mbstate_tED0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .long __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
 
 _ZTVSt21__ctype_abstract_baseIcE:
+    .section .data.rel.ro
     .long 0, _ZTISt21__ctype_abstract_baseIcE, _ZNSt21__ctype_abstract_baseIcED2Ev, _ZNSt21__ctype_abstract_baseIcED0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .long __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
@@ -74841,16 +74931,19 @@ _ZGVNSt7__cxx118numpunctIwE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118numpunctIwEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx118numpunctIwEE, _ZNSt7__cxx118numpunctIwED2Ev, _ZNSt7__cxx118numpunctIwED0Ev, _ZNKSt7__cxx118numpunctIwE16do_decimal_pointEv, _ZNKSt7__cxx118numpunctIwE16do_thousands_sepEv, _ZNKSt7__cxx118numpunctIwE11do_groupingEv, _ZNKSt7__cxx118numpunctIwE11do_truenameEv
     .long _ZNKSt7__cxx118numpunctIwE12do_falsenameEv
     .balign 4
 
 _ZTVNSt7__cxx1115numpunct_bynameIwEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1115numpunct_bynameIwEE, _ZNSt7__cxx1115numpunct_bynameIwED2Ev, _ZNSt7__cxx1115numpunct_bynameIwED0Ev, _ZNKSt7__cxx118numpunctIwE16do_decimal_pointEv, _ZNKSt7__cxx118numpunctIwE16do_thousands_sepEv, _ZNKSt7__cxx118numpunctIwE11do_groupingEv, _ZNKSt7__cxx118numpunctIwE11do_truenameEv
     .long _ZNKSt7__cxx118numpunctIwE12do_falsenameEv
     .balign 4
 
 _ZTVSt16__numpunct_cacheIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt16__numpunct_cacheIwE, _ZNSt16__numpunct_cacheIwED2Ev, _ZNSt16__numpunct_cacheIwED0Ev
     .balign 4
 
@@ -74859,6 +74952,7 @@ _ZGVNSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long 0, _ZTISt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE, _ZNSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRb, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRl, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRt, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRj
     .long _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRm, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRx, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRy, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRf, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRd, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRe, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRPv
     .balign 4
@@ -74868,6 +74962,7 @@ _ZGVNSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long 0, _ZTISt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZNSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewb, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewl, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewm, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewx
     .long _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewy, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewd, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewe, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewPKv
     .balign 4
@@ -74877,14 +74972,17 @@ _ZGVNSt7__cxx117collateIwE2idE:
     .balign 4
 
 _ZTVNSt7__cxx117collateIwEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx117collateIwEE, _ZNSt7__cxx117collateIwED2Ev, _ZNSt7__cxx117collateIwED0Ev, _ZNKSt7__cxx117collateIwE10do_compareEPKwS3_S3_S3_, _ZNKSt7__cxx117collateIwE12do_transformEPKwS3_, _ZNKSt7__cxx117collateIwE7do_hashEPKwS3_
     .balign 4
 
 _ZTVNSt7__cxx1114collate_bynameIwEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1114collate_bynameIwEE, _ZNSt7__cxx1114collate_bynameIwED2Ev, _ZNSt7__cxx1114collate_bynameIwED0Ev, _ZNKSt7__cxx117collateIwE10do_compareEPKwS3_S3_S3_, _ZNKSt7__cxx117collateIwE12do_transformEPKwS3_, _ZNKSt7__cxx117collateIwE7do_hashEPKwS3_
     .balign 4
 
 _ZNSt7__cxx1110moneypunctIwLb0EE4intlE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
@@ -74893,11 +74991,13 @@ _ZGVNSt7__cxx1110moneypunctIwLb0EE2idE:
     .balign 4
 
 _ZTVNSt7__cxx1110moneypunctIwLb0EEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1110moneypunctIwLb0EEE, _ZNSt7__cxx1110moneypunctIwLb0EED2Ev, _ZNSt7__cxx1110moneypunctIwLb0EED0Ev, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIwLb0EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIwLb0EE14do_curr_symbolEv
     .long _ZNKSt7__cxx1110moneypunctIwLb0EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIwLb0EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIwLb0EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIwLb0EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1110moneypunctIwLb1EE4intlE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
@@ -74906,33 +75006,40 @@ _ZGVNSt7__cxx1110moneypunctIwLb1EE2idE:
     .balign 4
 
 _ZTVNSt7__cxx1110moneypunctIwLb1EEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1110moneypunctIwLb1EEE, _ZNSt7__cxx1110moneypunctIwLb1EED2Ev, _ZNSt7__cxx1110moneypunctIwLb1EED0Ev, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIwLb1EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIwLb1EE14do_curr_symbolEv
     .long _ZNKSt7__cxx1110moneypunctIwLb1EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIwLb1EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIwLb1EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIwLb1EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1117moneypunct_bynameIwLb0EE4intlE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZTVNSt7__cxx1117moneypunct_bynameIwLb0EEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1117moneypunct_bynameIwLb0EEE, _ZNSt7__cxx1117moneypunct_bynameIwLb0EED2Ev, _ZNSt7__cxx1117moneypunct_bynameIwLb0EED0Ev, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIwLb0EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIwLb0EE14do_curr_symbolEv
     .long _ZNKSt7__cxx1110moneypunctIwLb0EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIwLb0EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIwLb0EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIwLb0EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1117moneypunct_bynameIwLb1EE4intlE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZTVNSt7__cxx1117moneypunct_bynameIwLb1EEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1117moneypunct_bynameIwLb1EEE, _ZNSt7__cxx1117moneypunct_bynameIwLb1EED2Ev, _ZNSt7__cxx1117moneypunct_bynameIwLb1EED0Ev, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIwLb1EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIwLb1EE14do_curr_symbolEv
     .long _ZNKSt7__cxx1110moneypunctIwLb1EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIwLb1EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIwLb1EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIwLb1EE13do_neg_formatEv
     .balign 4
 
 _ZTVSt18__moneypunct_cacheIwLb0EE:
+    .section .data.rel.ro
     .long 0, _ZTISt18__moneypunct_cacheIwLb0EE, _ZNSt18__moneypunct_cacheIwLb0EED2Ev, _ZNSt18__moneypunct_cacheIwLb0EED0Ev
     .balign 4
 
 _ZTVSt18__moneypunct_cacheIwLb1EE:
+    .section .data.rel.ro
     .long 0, _ZTISt18__moneypunct_cacheIwLb1EE, _ZNSt18__moneypunct_cacheIwLb1EED2Ev, _ZNSt18__moneypunct_cacheIwLb1EED0Ev
     .balign 4
 
@@ -74941,6 +75048,7 @@ _ZGVNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES4_S4_bRSt8ios_baseRSt12_Ios_IostateRe, _ZNKSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES4_S4_bRSt8ios_baseRSt12_Ios_IostateRNS_12basic_stringIwS3_SaIwEEE
     .balign 4
 
@@ -74949,6 +75057,7 @@ _ZGVNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE, _ZNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES4_bRSt8ios_basewe, _ZNKSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES4_bRSt8ios_basewRKNS_12basic_stringIwS3_SaIwEEE
     .balign 4
 
@@ -74957,10 +75066,12 @@ _ZGVNSt11__timepunctIwE2idE:
     .balign 4
 
 _ZTVSt11__timepunctIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt11__timepunctIwE, _ZNSt11__timepunctIwED2Ev, _ZNSt11__timepunctIwED0Ev
     .balign 4
 
 _ZTVSt17__timepunct_cacheIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt17__timepunct_cacheIwE, _ZNSt17__timepunct_cacheIwED2Ev, _ZNSt17__timepunct_cacheIwED0Ev
     .balign 4
 
@@ -74969,6 +75080,7 @@ _ZGVNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE13do_date_orderEv, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_timeES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_dateES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE14do_get_weekdayES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm
     .long _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE16do_get_monthnameES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_yearES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tmcc
     .balign 4
@@ -75019,6 +75131,7 @@ _ZNSt17__timepunct_cacheIwE12_S_timezonesE:
     .balign 4
 
 _ZTVNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE13do_date_orderEv, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_timeES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_dateES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE14do_get_weekdayES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm
     .long _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE16do_get_monthnameES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_yearES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tmcc
     .balign 4
@@ -75028,10 +75141,12 @@ _ZGVNSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long 0, _ZTISt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZNSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewPK2tmcc
     .balign 4
 
 _ZTVSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long 0, _ZTISt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZNSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewPK2tmcc
     .balign 4
 
@@ -75040,29 +75155,35 @@ _ZGVNSt7__cxx118messagesIwE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118messagesIwEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx118messagesIwEE, _ZNSt7__cxx118messagesIwED2Ev, _ZNSt7__cxx118messagesIwED0Ev, _ZNKSt7__cxx118messagesIwE7do_openERKNS_12basic_stringIcSt11char_traitsIcESaIcEEERKSt6locale, _ZNKSt7__cxx118messagesIwE6do_getEiiiRKNS_12basic_stringIwSt11char_traitsIwESaIwEEE, _ZNKSt7__cxx118messagesIwE8do_closeEi
     .balign 4
 
 _ZTVNSt7__cxx1115messages_bynameIwEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1115messages_bynameIwEE, _ZNSt7__cxx1115messages_bynameIwED2Ev, _ZNSt7__cxx1115messages_bynameIwED0Ev, _ZNKSt7__cxx118messagesIwE7do_openERKNS_12basic_stringIcSt11char_traitsIcESaIcEEERKSt6locale, _ZNKSt7__cxx118messagesIwE6do_getEiiiRKNS_12basic_stringIwSt11char_traitsIwESaIwEEE, _ZNKSt7__cxx118messagesIwE8do_closeEi
     .balign 4
 
 _ZTVSt14codecvt_bynameIwc11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt14codecvt_bynameIwc11__mbstate_tE, _ZNSt14codecvt_bynameIwc11__mbstate_tED2Ev, _ZNSt14codecvt_bynameIwc11__mbstate_tED0Ev, _ZNKSt7codecvtIwc11__mbstate_tE6do_outERS0_PKwS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIwc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIwc11__mbstate_tE5do_inERS0_PKcS4_RS4_PwS6_RS6_, _ZNKSt7codecvtIwc11__mbstate_tE11do_encodingEv
     .long _ZNKSt7codecvtIwc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIwc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIwc11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTVSt23__codecvt_abstract_baseIwc11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt23__codecvt_abstract_baseIwc11__mbstate_tE, _ZNSt23__codecvt_abstract_baseIwc11__mbstate_tED2Ev, _ZNSt23__codecvt_abstract_baseIwc11__mbstate_tED0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .long __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
 
 _ZTVSt21__ctype_abstract_baseIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt21__ctype_abstract_baseIwE, _ZNSt21__ctype_abstract_baseIwED2Ev, _ZNSt21__ctype_abstract_baseIwED0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .long __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
 
 _ZNSt10money_base18_S_default_patternE:
+    .section .data.rel.ro
     .ascii "\002\003\000\004"
     .balign 4
 
@@ -75071,16 +75192,19 @@ _ZSt15__lasm_catalogs:
     .balign 4
 
 _ZTVSt5ctypeIcE:
+    .section .data.rel.ro
     .long 0, _ZTISt5ctypeIcE, _ZNSt5ctypeIcED2Ev, _ZNSt5ctypeIcED0Ev, _ZNKSt5ctypeIcE10do_toupperEc, _ZNKSt5ctypeIcE10do_toupperEPcPKc, _ZNKSt5ctypeIcE10do_tolowerEc, _ZNKSt5ctypeIcE10do_tolowerEPcPKc
     .long _ZNKSt5ctypeIcE8do_widenEc, _ZNKSt5ctypeIcE8do_widenEPKcS2_Pc, _ZNKSt5ctypeIcE9do_narrowEcc, _ZNKSt5ctypeIcE9do_narrowEPKcS2_cPc
     .balign 4
 
 _ZTVSt12ctype_bynameIcE:
+    .section .data.rel.ro
     .long 0, _ZTISt12ctype_bynameIcE, _ZNSt5ctypeIcED2Ev, _ZNSt12ctype_bynameIcED0Ev, _ZNKSt5ctypeIcE10do_toupperEc, _ZNKSt5ctypeIcE10do_toupperEPcPKc, _ZNKSt5ctypeIcE10do_tolowerEc, _ZNKSt5ctypeIcE10do_tolowerEPcPKc
     .long _ZNKSt5ctypeIcE8do_widenEc, _ZNKSt5ctypeIcE8do_widenEPKcS2_Pc, _ZNKSt5ctypeIcE9do_narrowEcc, _ZNKSt5ctypeIcE9do_narrowEPKcS2_cPc
     .balign 4
 
 _ZZNKSt5ctypeIwE19_M_convert_to_wmaskEtE5names:
+    .section .data.rel.ro
     .short 8192
     .asciz "space\000"
     .zero 1
@@ -75120,21 +75244,25 @@ _ZZNKSt5ctypeIwE19_M_convert_to_wmaskEtE5names:
     .balign 4
 
 _ZTVSt5ctypeIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt5ctypeIwE, _ZNSt5ctypeIwED2Ev, _ZNSt5ctypeIwED0Ev, _ZNKSt5ctypeIwE5do_isEtw, _ZNKSt5ctypeIwE5do_isEPKwS2_Pt, _ZNKSt5ctypeIwE10do_scan_isEtPKwS2_, _ZNKSt5ctypeIwE11do_scan_notEtPKwS2_
     .long _ZNKSt5ctypeIwE10do_toupperEw, _ZNKSt5ctypeIwE10do_toupperEPwPKw, _ZNKSt5ctypeIwE10do_tolowerEw, _ZNKSt5ctypeIwE10do_tolowerEPwPKw, _ZNKSt5ctypeIwE8do_widenEc, _ZNKSt5ctypeIwE8do_widenEPKcS2_Pw, _ZNKSt5ctypeIwE9do_narrowEwc, _ZNKSt5ctypeIwE9do_narrowEPKwS2_cPc
     .balign 4
 
 _ZTVSt12ctype_bynameIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt12ctype_bynameIwE, _ZNSt5ctypeIwED2Ev, _ZNSt12ctype_bynameIwED0Ev, _ZNKSt5ctypeIwE5do_isEtw, _ZNKSt5ctypeIwE5do_isEPKwS2_Pt, _ZNKSt5ctypeIwE10do_scan_isEtPKwS2_, _ZNKSt5ctypeIwE11do_scan_notEtPKwS2_
     .long _ZNKSt5ctypeIwE10do_toupperEw, _ZNKSt5ctypeIwE10do_toupperEPwPKw, _ZNKSt5ctypeIwE10do_tolowerEw, _ZNKSt5ctypeIwE10do_tolowerEPwPKw, _ZNKSt5ctypeIwE8do_widenEc, _ZNKSt5ctypeIwE8do_widenEPKcS2_Pw, _ZNKSt5ctypeIwE9do_narrowEwc, _ZNKSt5ctypeIwE9do_narrowEPKwS2_cPc
     .balign 4
 
 _ZTVSt7codecvtIcc11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt7codecvtIcc11__mbstate_tE, _ZNSt7codecvtIcc11__mbstate_tED2Ev, _ZNSt7codecvtIcc11__mbstate_tED0Ev, _ZNKSt7codecvtIcc11__mbstate_tE6do_outERS0_PKcS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIcc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIcc11__mbstate_tE5do_inERS0_PKcS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIcc11__mbstate_tE11do_encodingEv
     .long _ZNKSt7codecvtIcc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIcc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIcc11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTVSt7codecvtIwc11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt7codecvtIwc11__mbstate_tE, _ZNSt7codecvtIwc11__mbstate_tED2Ev, _ZNSt7codecvtIwc11__mbstate_tED0Ev, _ZNKSt7codecvtIwc11__mbstate_tE6do_outERS0_PKwS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIwc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIwc11__mbstate_tE5do_inERS0_PKcS4_RS4_PwS6_RS6_, _ZNKSt7codecvtIwc11__mbstate_tE11do_encodingEv
     .long _ZNKSt7codecvtIwc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIwc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIwc11__mbstate_tE13do_max_lengthEv
     .balign 4
@@ -75152,510 +75280,637 @@ __lasm_c_letters:
     .balign 4
 
 _ZTSSt11__timepunctIcE:
+    .section .data.rel.ro
     .asciz "St11__timepunctIcE"
     .balign 4
 
 _ZTISt11__timepunctIcE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11__timepunctIcE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt11__timepunctIwE:
+    .section .data.rel.ro
     .asciz "St11__timepunctIwE"
     .balign 4
 
 _ZTISt11__timepunctIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11__timepunctIwE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx118numpunctIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118numpunctIcEE"
     .balign 4
 
 _ZTINSt7__cxx118numpunctIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx118numpunctIcEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx118numpunctIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118numpunctIwEE"
     .balign 4
 
 _ZTINSt7__cxx118numpunctIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx118numpunctIwEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx1110moneypunctIcLb0EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1110moneypunctIcLb0EEE"
     .balign 4
 
 _ZTSSt10money_base:
+    .section .data.rel.ro
     .asciz "St10money_base"
     .balign 4
 
 _ZTISt10money_base:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt10money_base
     .balign 4
 
 _ZTINSt7__cxx1110moneypunctIcLb0EEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx1110moneypunctIcLb0EEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10money_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1110moneypunctIcLb1EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1110moneypunctIcLb1EEE"
     .balign 4
 
 _ZTINSt7__cxx1110moneypunctIcLb1EEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx1110moneypunctIcLb1EEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10money_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1110moneypunctIwLb0EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1110moneypunctIwLb0EEE"
     .balign 4
 
 _ZTINSt7__cxx1110moneypunctIwLb0EEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx1110moneypunctIwLb0EEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10money_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1110moneypunctIwLb1EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1110moneypunctIwLb1EEE"
     .balign 4
 
 _ZTINSt7__cxx1110moneypunctIwLb1EEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx1110moneypunctIwLb1EEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10money_base, 2
     .balign 4
 
 _ZTSSt5ctypeIcE:
+    .section .data.rel.ro
     .asciz "St5ctypeIcE"
     .balign 4
 
 _ZTSSt10ctype_base:
+    .section .data.rel.ro
     .asciz "St10ctype_base"
     .balign 4
 
 _ZTISt10ctype_base:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt10ctype_base
     .balign 4
 
 _ZTISt5ctypeIcE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt5ctypeIcE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10ctype_base, 2
     .balign 4
 
 _ZTSSt12ctype_bynameIcE:
+    .section .data.rel.ro
     .asciz "St12ctype_bynameIcE"
     .balign 4
 
 _ZTISt12ctype_bynameIcE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12ctype_bynameIcE, _ZTISt5ctypeIcE
     .balign 4
 
 _ZTSSt5ctypeIwE:
+    .section .data.rel.ro
     .asciz "St5ctypeIwE"
     .balign 4
 
 _ZTSSt21__ctype_abstract_baseIwE:
+    .section .data.rel.ro
     .asciz "St21__ctype_abstract_baseIwE"
     .balign 4
 
 _ZTISt21__ctype_abstract_baseIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt21__ctype_abstract_baseIwE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10ctype_base, 2
     .balign 4
 
 _ZTISt5ctypeIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt5ctypeIwE, _ZTISt21__ctype_abstract_baseIwE
     .balign 4
 
 _ZTSSt12ctype_bynameIwE:
+    .section .data.rel.ro
     .asciz "St12ctype_bynameIwE"
     .balign 4
 
 _ZTISt12ctype_bynameIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12ctype_bynameIwE, _ZTISt5ctypeIwE
     .balign 4
 
 _ZTSSt7codecvtIcc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIcc11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIcc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIcc11__mbstate_tE"
     .balign 4
 
 _ZTSSt12codecvt_base:
+    .section .data.rel.ro
     .asciz "St12codecvt_base"
     .balign 4
 
 _ZTISt12codecvt_base:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt12codecvt_base
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIcc11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIcc11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIcc11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIcc11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIcc11__mbstate_tE
     .balign 4
 
 _ZTSSt7codecvtIwc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIwc11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIwc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIwc11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIwc11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIwc11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIwc11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIwc11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIwc11__mbstate_tE
     .balign 4
 
 _ZTSNSt7__cxx1115numpunct_bynameIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115numpunct_bynameIcEE"
     .balign 4
 
 _ZTINSt7__cxx1115numpunct_bynameIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115numpunct_bynameIcEE, _ZTINSt7__cxx118numpunctIcEE
     .balign 4
 
 _ZTSSt16__numpunct_cacheIcE:
+    .section .data.rel.ro
     .asciz "St16__numpunct_cacheIcE"
     .balign 4
 
 _ZTISt16__numpunct_cacheIcE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt16__numpunct_cacheIcE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "St7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTISt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "St7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTISt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx117collateIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx117collateIcEE"
     .balign 4
 
 _ZTINSt7__cxx117collateIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx117collateIcEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx1114collate_bynameIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1114collate_bynameIcEE"
     .balign 4
 
 _ZTINSt7__cxx1114collate_bynameIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1114collate_bynameIcEE, _ZTINSt7__cxx117collateIcEE
     .balign 4
 
 _ZTSNSt7__cxx1117moneypunct_bynameIcLb0EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1117moneypunct_bynameIcLb0EEE"
     .balign 4
 
 _ZTINSt7__cxx1117moneypunct_bynameIcLb0EEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1117moneypunct_bynameIcLb0EEE, _ZTINSt7__cxx1110moneypunctIcLb0EEE
     .balign 4
 
 _ZTSNSt7__cxx1117moneypunct_bynameIcLb1EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1117moneypunct_bynameIcLb1EEE"
     .balign 4
 
 _ZTINSt7__cxx1117moneypunct_bynameIcLb1EEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1117moneypunct_bynameIcLb1EEE, _ZTINSt7__cxx1110moneypunctIcLb1EEE
     .balign 4
 
 _ZTSSt18__moneypunct_cacheIcLb0EE:
+    .section .data.rel.ro
     .asciz "St18__moneypunct_cacheIcLb0EE"
     .balign 4
 
 _ZTISt18__moneypunct_cacheIcLb0EE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt18__moneypunct_cacheIcLb0EE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt18__moneypunct_cacheIcLb1EE:
+    .section .data.rel.ro
     .asciz "St18__moneypunct_cacheIcLb1EE"
     .balign 4
 
 _ZTISt18__moneypunct_cacheIcLb1EE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt18__moneypunct_cacheIcLb1EE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE"
     .balign 4
 
 _ZTINSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE"
     .balign 4
 
 _ZTINSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt17__timepunct_cacheIcE:
+    .section .data.rel.ro
     .asciz "St17__timepunct_cacheIcE"
     .balign 4
 
 _ZTISt17__timepunct_cacheIcE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt17__timepunct_cacheIcE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE"
     .balign 4
 
 _ZTSSt9time_base:
+    .section .data.rel.ro
     .asciz "St9time_base"
     .balign 4
 
 _ZTISt9time_base:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt9time_base
     .balign 4
 
 _ZTINSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt9time_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE"
     .balign 4
 
 _ZTINSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZTINSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE
     .balign 4
 
 _ZTSSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "St8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTISt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "St15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTISt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZTISt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE
     .balign 4
 
 _ZTSNSt7__cxx118messagesIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118messagesIcEE"
     .balign 4
 
 _ZTSSt13messages_base:
+    .section .data.rel.ro
     .asciz "St13messages_base"
     .balign 4
 
 _ZTISt13messages_base:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt13messages_base
     .balign 4
 
 _ZTINSt7__cxx118messagesIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx118messagesIcEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt13messages_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115messages_bynameIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115messages_bynameIcEE"
     .balign 4
 
 _ZTINSt7__cxx1115messages_bynameIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115messages_bynameIcEE, _ZTINSt7__cxx118messagesIcEE
     .balign 4
 
 _ZTSSt14codecvt_bynameIcc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St14codecvt_bynameIcc11__mbstate_tE"
     .balign 4
 
 _ZTISt14codecvt_bynameIcc11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14codecvt_bynameIcc11__mbstate_tE, _ZTISt7codecvtIcc11__mbstate_tE
     .balign 4
 
 _ZTSSt21__ctype_abstract_baseIcE:
+    .section .data.rel.ro
     .asciz "St21__ctype_abstract_baseIcE"
     .balign 4
 
 _ZTISt21__ctype_abstract_baseIcE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt21__ctype_abstract_baseIcE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10ctype_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115numpunct_bynameIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115numpunct_bynameIwEE"
     .balign 4
 
 _ZTINSt7__cxx1115numpunct_bynameIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115numpunct_bynameIwEE, _ZTINSt7__cxx118numpunctIwEE
     .balign 4
 
 _ZTSSt16__numpunct_cacheIwE:
+    .section .data.rel.ro
     .asciz "St16__numpunct_cacheIwE"
     .balign 4
 
 _ZTISt16__numpunct_cacheIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt16__numpunct_cacheIwE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "St7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTISt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "St7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTISt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx117collateIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx117collateIwEE"
     .balign 4
 
 _ZTINSt7__cxx117collateIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx117collateIwEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx1114collate_bynameIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1114collate_bynameIwEE"
     .balign 4
 
 _ZTINSt7__cxx1114collate_bynameIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1114collate_bynameIwEE, _ZTINSt7__cxx117collateIwEE
     .balign 4
 
 _ZTSNSt7__cxx1117moneypunct_bynameIwLb0EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1117moneypunct_bynameIwLb0EEE"
     .balign 4
 
 _ZTINSt7__cxx1117moneypunct_bynameIwLb0EEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1117moneypunct_bynameIwLb0EEE, _ZTINSt7__cxx1110moneypunctIwLb0EEE
     .balign 4
 
 _ZTSNSt7__cxx1117moneypunct_bynameIwLb1EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1117moneypunct_bynameIwLb1EEE"
     .balign 4
 
 _ZTINSt7__cxx1117moneypunct_bynameIwLb1EEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1117moneypunct_bynameIwLb1EEE, _ZTINSt7__cxx1110moneypunctIwLb1EEE
     .balign 4
 
 _ZTSSt18__moneypunct_cacheIwLb0EE:
+    .section .data.rel.ro
     .asciz "St18__moneypunct_cacheIwLb0EE"
     .balign 4
 
 _ZTISt18__moneypunct_cacheIwLb0EE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt18__moneypunct_cacheIwLb0EE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt18__moneypunct_cacheIwLb1EE:
+    .section .data.rel.ro
     .asciz "St18__moneypunct_cacheIwLb1EE"
     .balign 4
 
 _ZTISt18__moneypunct_cacheIwLb1EE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt18__moneypunct_cacheIwLb1EE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE"
     .balign 4
 
 _ZTINSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE"
     .balign 4
 
 _ZTINSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt17__timepunct_cacheIwE:
+    .section .data.rel.ro
     .asciz "St17__timepunct_cacheIwE"
     .balign 4
 
 _ZTISt17__timepunct_cacheIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt17__timepunct_cacheIwE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE"
     .balign 4
 
 _ZTINSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt9time_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE"
     .balign 4
 
 _ZTINSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZTINSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE
     .balign 4
 
 _ZTSSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "St8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTISt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "St15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTISt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZTISt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE
     .balign 4
 
 _ZTSNSt7__cxx118messagesIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118messagesIwEE"
     .balign 4
 
 _ZTINSt7__cxx118messagesIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx118messagesIwEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt13messages_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115messages_bynameIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115messages_bynameIwEE"
     .balign 4
 
 _ZTINSt7__cxx1115messages_bynameIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115messages_bynameIwEE, _ZTINSt7__cxx118messagesIwEE
     .balign 4
 
 _ZTSSt14codecvt_bynameIwc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St14codecvt_bynameIwc11__mbstate_tE"
     .balign 4
 
 _ZTISt14codecvt_bynameIwc11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14codecvt_bynameIwc11__mbstate_tE, _ZTISt7codecvtIwc11__mbstate_tE
     .balign 4
 
 _ZStL19__lasm_month_starts:
+    .section .data.rel.ro
     .short 0, 31, 59, 90, 120, 151, 181, 212
     .short 243, 273, 304, 334, 365, 0, 31, 60
     .short 91, 121, 152, 182, 213, 244, 274, 305
@@ -75679,11 +75934,13 @@ _ZStL13plain_numbersIwE:
     .balign 4
 
 _ZZStL4fillIwEvRPSt17__timepunct_cacheIT_EP15__locale_structE5items:
+    .section .data.rel.ro
     .long 131113, 131118, 131114, 131121, 131112, 131120, 131110, 131111
     .long 131115
     .balign 4
 
 _ZZStL4fillIwEvRPSt17__timepunct_cacheIT_EP15__locale_structE4runs:
+    .section .data.rel.ro
     .long 131079, 7, 131072, 7, 131098, 12, 131086, 12
     .balign 4
 
@@ -115502,6 +115759,7 @@ _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEC1EOS4_RKS3_ONS4_14__xfe
     b _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEC2EOS4_RKS3_ONS4_14__xfer_bufptrsE
 
 _ZTVSt8ios_base:
+    .section .data.rel.ro
     .long 0, _ZTISt8ios_base, _ZNSt8ios_baseD2Ev, _ZNSt8ios_baseD0Ev
     .balign 4
 
@@ -115514,149 +115772,181 @@ _ZSt13__lasm_synced:
     .balign 4
 
 _ZTVN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long 0, _ZTIN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE, _ZNSt15basic_streambufIcSt11char_traitsIcEED2Ev, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEED0Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt15basic_streambufIcSt11char_traitsIcEE6setbufEPci, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .long _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE4syncEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE9showmanycEv, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE6xsgetnEPci, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE9underflowEv, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE5uflowEv, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE9pbackfailEi, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE6xsputnEPKci, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE8overflowEi
     .balign 4
 
 _ZTVN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long 0, _ZTIN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE, _ZNSt15basic_streambufIwSt11char_traitsIwEED2Ev, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEED0Ev, _ZNSt15basic_streambufIwSt11char_traitsIwEE5imbueERKSt6locale, _ZNSt15basic_streambufIwSt11char_traitsIwEE6setbufEPwi, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .long _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE4syncEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE9showmanycEv, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE6xsgetnEPwi, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE9underflowEv, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE5uflowEv, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE9pbackfailEj, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE6xsputnEPKwi, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE8overflowEj
     .balign 4
 
 _ZTVSt9basic_iosIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long 0, _ZTISt9basic_iosIcSt11char_traitsIcEE, _ZNSt9basic_iosIcSt11char_traitsIcEED2Ev, _ZNSt9basic_iosIcSt11char_traitsIcEED0Ev
     .balign 4
 
 _ZTVSt15basic_streambufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long 0, _ZTISt15basic_streambufIcSt11char_traitsIcEE, _ZNSt15basic_streambufIcSt11char_traitsIcEED2Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEED0Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt15basic_streambufIcSt11char_traitsIcEE6setbufEPci, _ZNSt15basic_streambufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt15basic_streambufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .long _ZNSt15basic_streambufIcSt11char_traitsIcEE4syncEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE9showmanycEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsgetnEPci, _ZNSt15basic_streambufIcSt11char_traitsIcEE9underflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE5uflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE9pbackfailEi, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsputnEPKci, _ZNSt15basic_streambufIcSt11char_traitsIcEE8overflowEi
     .balign 4
 
 _ZTVSo:
+    .section .data.rel.ro
     .long 4, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967292, 4294967292, _ZTISo
     .long _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTTSo:
+    .section .data.rel.ro
     .long _ZTVSo+12, _ZTVSo+32
     .balign 4
 
 _ZTVSi:
+    .section .data.rel.ro
     .long 8, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967288, 4294967288, _ZTISi
     .long _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTTSi:
+    .section .data.rel.ro
     .long _ZTVSi+12, _ZTVSi+32
     .balign 4
 
 _ZTVSd:
+    .section .data.rel.ro
     .long 12, 0, _ZTISd, _ZNSdD1Ev, _ZNSdD0Ev, 4, 4294967288, _ZTISd
     .long _ZThn8_NSdD1Ev, _ZThn8_NSdD0Ev, 4294967284, 4294967284, _ZTISd, _ZTv0_n12_NSdD1Ev, _ZTv0_n12_NSdD0Ev
     .balign 4
 
 _ZTTSd:
+    .section .data.rel.ro
     .long _ZTVSd+12, _ZTCSd0_Si+12, _ZTCSd0_Si+32, _ZTCSd8_So+12, _ZTCSd8_So+32, _ZTVSd+52, _ZTVSd+32
     .balign 4
 
 _ZTVNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED2Ev, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED0Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE6setbufEPci, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .long _ZNSt15basic_streambufIcSt11char_traitsIcEE4syncEv, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE9showmanycEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsgetnEPci, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE9underflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE5uflowEv, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE9pbackfailEi, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsputnEPKci, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE8overflowEi
     .balign 4
 
 _ZTVNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long 68, 0, _ZTINSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE, _ZNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEED0Ev, 4294967228, 4294967228, _ZTINSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE
     .long _ZTv0_n12_NSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZTv0_n12_NSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long _ZTVNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE+12, _ZTCNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE0_Si+12, _ZTCNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE0_Si+32, _ZTVNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE+32
     .balign 4
 
 _ZTVNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long 64, 0, _ZTINSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE, _ZNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED0Ev, 4294967232, 4294967232, _ZTINSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE
     .long _ZTv0_n12_NSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZTv0_n12_NSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long _ZTVNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE+12, _ZTCNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE0_So+12, _ZTCNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE0_So+32, _ZTVNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE+32
     .balign 4
 
 _ZTVNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long 72, 0, _ZTINSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE, _ZNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED0Ev, 64, 4294967288, _ZTINSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE
     .long _ZThn8_NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZThn8_NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED0Ev, 4294967224, 4294967224, _ZTINSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE, _ZTv0_n12_NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZTv0_n12_NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long _ZTVNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE+12, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Sd+12, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Si+12, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Si+32, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE8_So+12, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE8_So+32, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Sd+52, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Sd+32
     .long _ZTVNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE+52, _ZTVNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE+32
     .balign 4
 
 _ZTVSt9basic_iosIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 0, _ZTISt9basic_iosIwSt11char_traitsIwEE, _ZNSt9basic_iosIwSt11char_traitsIwEED2Ev, _ZNSt9basic_iosIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTVSt15basic_streambufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 0, _ZTISt15basic_streambufIwSt11char_traitsIwEE, _ZNSt15basic_streambufIwSt11char_traitsIwEED2Ev, _ZNSt15basic_streambufIwSt11char_traitsIwEED0Ev, _ZNSt15basic_streambufIwSt11char_traitsIwEE5imbueERKSt6locale, _ZNSt15basic_streambufIwSt11char_traitsIwEE6setbufEPwi, _ZNSt15basic_streambufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt15basic_streambufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .long _ZNSt15basic_streambufIwSt11char_traitsIwEE4syncEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE9showmanycEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsgetnEPwi, _ZNSt15basic_streambufIwSt11char_traitsIwEE9underflowEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE5uflowEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE9pbackfailEj, _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsputnEPKwi, _ZNSt15basic_streambufIwSt11char_traitsIwEE8overflowEj
     .balign 4
 
 _ZTVSt13basic_ostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 4, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967292, 4294967292, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt13basic_ostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVSt13basic_ostreamIwSt11char_traitsIwEE+12, _ZTVSt13basic_ostreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVSt13basic_istreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 8, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967288, 4294967288, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt13basic_istreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVSt13basic_istreamIwSt11char_traitsIwEE+12, _ZTVSt13basic_istreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVSt14basic_iostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 12, 0, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZNSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 4, 4294967288, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .long _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 4294967284, 4294967284, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt14basic_iostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVSt14basic_iostreamIwSt11char_traitsIwEE+12, _ZTCSt14basic_iostreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+12, _ZTCSt14basic_iostreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+32, _ZTCSt14basic_iostreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E+12, _ZTCSt14basic_iostreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E+32, _ZTVSt14basic_iostreamIwSt11char_traitsIwEE+52, _ZTVSt14basic_iostreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long 0, _ZTINSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEED2Ev, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEED0Ev, _ZNSt15basic_streambufIwSt11char_traitsIwEE5imbueERKSt6locale, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE6setbufEPwi, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .long _ZNSt15basic_streambufIwSt11char_traitsIwEE4syncEv, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE9showmanycEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsgetnEPwi, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE9underflowEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE5uflowEv, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE9pbackfailEj, _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsputnEPKwi, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE8overflowEj
     .balign 4
 
 _ZTVNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long 68, 0, _ZTINSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE, _ZNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEED0Ev, 4294967228, 4294967228, _ZTINSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE
     .long _ZTv0_n12_NSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZTv0_n12_NSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long _ZTVNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE+12, _ZTCNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E+12, _ZTCNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E+32, _ZTVNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE+32
     .balign 4
 
 _ZTVNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long 64, 0, _ZTINSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE, _ZNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEED0Ev, 4294967232, 4294967232, _ZTINSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE
     .long _ZTv0_n12_NSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZTv0_n12_NSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long _ZTVNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE+12, _ZTCNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_ostreamIwS2_E+12, _ZTCNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_ostreamIwS2_E+32, _ZTVNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE+32
     .balign 4
 
 _ZTVNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long 72, 0, _ZTINSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE, _ZNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED0Ev, 64, 4294967288, _ZTINSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE
     .long _ZThn8_NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZThn8_NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED0Ev, 4294967224, 4294967224, _ZTINSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE, _ZTv0_n12_NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZTv0_n12_NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long _ZTVNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE+12, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St14basic_iostreamIwS2_E+12, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E+12, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E+32, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE8_St13basic_ostreamIwS2_E+12, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE8_St13basic_ostreamIwS2_E+32, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St14basic_iostreamIwS2_E+52, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St14basic_iostreamIwS2_E+32
     .long _ZTVNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE+52, _ZTVNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE+32
     .balign 4
@@ -115792,240 +116082,296 @@ _ZSt4wcin:
     .balign 4
 
 _ZTSSt8ios_base:
+    .section .data.rel.ro
     .asciz "St8ios_base"
     .balign 4
 
 _ZTISt8ios_base:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt8ios_base
     .balign 4
 
 _ZTSN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "N9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTSSt15basic_streambufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St15basic_streambufIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt15basic_streambufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt15basic_streambufIcSt11char_traitsIcEE
     .balign 4
 
 _ZTIN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE, _ZTISt15basic_streambufIcSt11char_traitsIcEE
     .balign 4
 
 _ZTSN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "N9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTSSt15basic_streambufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St15basic_streambufIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt15basic_streambufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt15basic_streambufIwSt11char_traitsIwEE
     .balign 4
 
 _ZTIN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE, _ZTISt15basic_streambufIwSt11char_traitsIwEE
     .balign 4
 
 _ZTSSt9basic_iosIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St9basic_iosIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt9basic_iosIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt9basic_iosIcSt11char_traitsIcEE, _ZTISt8ios_base
     .balign 4
 
 _ZTSSo:
+    .section .data.rel.ro
     .asciz "So"
     .balign 4
 
 _ZTISo:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSo, 0, 1, _ZTISt9basic_iosIcSt11char_traitsIcEE, 4294964227
     .balign 4
 
 _ZTSSi:
+    .section .data.rel.ro
     .asciz "Si"
     .balign 4
 
 _ZTISi:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSi, 0, 1, _ZTISt9basic_iosIcSt11char_traitsIcEE, 4294964227
     .balign 4
 
 _ZTCSd0_Si:
+    .section .data.rel.ro
     .long 12, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967284, 4294967284, _ZTISi
     .long _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTCSd8_So:
+    .section .data.rel.ro
     .long 4, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967292, 4294967292, _ZTISo
     .long _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSSd:
+    .section .data.rel.ro
     .asciz "Sd"
     .balign 4
 
 _ZTISd:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSd, 3, 2, _ZTISi, 2, _ZTISo, 2050
     .balign 4
 
 _ZTSNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE"
     .balign 4
 
 _ZTINSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE, _ZTISt15basic_streambufIcSt11char_traitsIcEE
     .balign 4
 
 _ZTCNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE0_Si:
+    .section .data.rel.ro
     .long 68, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967228, 4294967228, _ZTISi
     .long _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTSNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE"
     .balign 4
 
 _ZTINSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE, _ZTISi
     .balign 4
 
 _ZTCNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE0_So:
+    .section .data.rel.ro
     .long 64, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967232, 4294967232, _ZTISo
     .long _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE"
     .balign 4
 
 _ZTINSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE, _ZTISo
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Sd:
+    .section .data.rel.ro
     .long 72, 0, _ZTISd, _ZNSdD1Ev, _ZNSdD0Ev, 64, 4294967288, _ZTISd
     .long _ZThn8_NSdD1Ev, _ZThn8_NSdD0Ev, 4294967224, 4294967224, _ZTISd, _ZTv0_n12_NSdD1Ev, _ZTv0_n12_NSdD0Ev
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Si:
+    .section .data.rel.ro
     .long 72, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967224, 4294967224, _ZTISi
     .long _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE8_So:
+    .section .data.rel.ro
     .long 64, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967232, 4294967232, _ZTISo
     .long _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE"
     .balign 4
 
 _ZTINSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE, _ZTISd
     .balign 4
 
 _ZTSSt9basic_iosIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St9basic_iosIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt9basic_iosIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt9basic_iosIwSt11char_traitsIwEE, _ZTISt8ios_base
     .balign 4
 
 _ZTSSt13basic_ostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St13basic_ostreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt13basic_ostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt13basic_ostreamIwSt11char_traitsIwEE, 0, 1, _ZTISt9basic_iosIwSt11char_traitsIwEE, 4294964227
     .balign 4
 
 _ZTSSt13basic_istreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St13basic_istreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt13basic_istreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt13basic_istreamIwSt11char_traitsIwEE, 0, 1, _ZTISt9basic_iosIwSt11char_traitsIwEE, 4294964227
     .balign 4
 
 _ZTCSt14basic_iostreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E:
+    .section .data.rel.ro
     .long 12, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967284, 4294967284, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCSt14basic_iostreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E:
+    .section .data.rel.ro
     .long 4, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967292, 4294967292, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSSt14basic_iostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St14basic_iostreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt14basic_iostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt14basic_iostreamIwSt11char_traitsIwEE, 3, 2, _ZTISt13basic_istreamIwSt11char_traitsIwEE, 2, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, 2050
     .balign 4
 
 _ZTSNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE"
     .balign 4
 
 _ZTINSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE, _ZTISt15basic_streambufIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E:
+    .section .data.rel.ro
     .long 68, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967228, 4294967228, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE"
     .balign 4
 
 _ZTINSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_ostreamIwS2_E:
+    .section .data.rel.ro
     .long 64, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967232, 4294967232, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE"
     .balign 4
 
 _ZTINSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St14basic_iostreamIwS2_E:
+    .section .data.rel.ro
     .long 72, 0, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZNSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 64, 4294967288, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .long _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 4294967224, 4294967224, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E:
+    .section .data.rel.ro
     .long 72, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967224, 4294967224, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE8_St13basic_ostreamIwS2_E:
+    .section .data.rel.ro
     .long 64, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967232, 4294967232, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE"
     .balign 4
 
 _ZTINSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .balign 4
 
@@ -118596,74 +118942,108 @@ _ZNSt13__future_base12_Result_baseD0Ev:
     .balign 4
 
 _ZNSt13__future_base13_State_baseV211_Make_ready6_S_runEPv:
+.p3105_0:
     .fnstart
-    .save {r11, lr}
-    push {r11, lr}
+    .save {r4, r5, r11, lr}
+    push {r4, r5, r11, lr}
     .pad #16
     sub sp, sp, #16
     ldr r1, [r0, #12]
-    mov r12, r0
+    add r2, sp, #4
+    add r5, r2, #4
     str r0, [sp, #12]
-    add r0, sp, #4
-    add r0, r0, #4
     cmp r1, #0
     str r1, [sp, #8]
-    beq .p3105_0
+    beq .p3105_1
     ldr r3, [r1, #4]
-    add lr, r1, #4
-.p3105_1:
+    add r1, r1, #4
+.p3105_2:
     cmp r3, #0
-    beq .p3105_2
-    ldaex r1, [lr]
-    cmp r1, r3
-    bne .p3105_3
+    beq .p3105_3
+    ldaex r2, [r1]
+    cmp r2, r3
+    bne .p3105_4
     add r3, r3, #1
-    stlex r2, r3, [lr]
+    stlex r4, r3, [r1]
     mov r3, #0
-    cmp r2, #0
+    cmp r4, #0
     mvneq r3, #0
-    b .p3105_4
-.p3105_3:
+    b .p3105_5
+.p3105_4:
     mov r3, #0
     clrex
-.p3105_4:
+.p3105_5:
     tst r3, #1
-    mov r3, r1
-    beq .p3105_1
+    mov r3, r2
+    beq .p3105_2
     ldr r1, [sp, #8]
     cmp r1, #0
     ldrne r1, [r1, #4]
     cmpne r1, #0
-    beq .p3105_0
-    ldr r1, [r12, #8]
-    str r1, [sp, #4]
-    cmp r1, #0
-    beq .p3105_5
-    add r1, r1, #8
-    mov r2, #1
-.p3105_6:
-    ldrex r3, [r1]
-    stlex r3, r2, [r1]
+    beq .p3105_1
+    ldr r0, [r0, #8]
+    str r0, [sp, #4]
+    cmp r0, #0
+    beq .p3105_6
+    add r0, r0, #8
+    mov r1, #1
+.p3105_7:
+    ldrex r2, [r0]
+    stlex r3, r1, [r0]
     cmp r3, #0
-    bne .p3105_6
-    b .p3105_5
-.p3105_2:
-    mov r1, #0
-    str r1, [sp, #8]
-.p3105_0:
-    mov r1, #0
-    str r1, [sp, #4]
-.p3105_5:
+    bne .p3105_7
+    cmn r2, #1
+    bgt .p3105_6
+.p3105_8:
+    bl __lasm_wake_all
+.p3105_9:
+    b .p3105_6
+.p3105_3:
+    mov r0, #0
+    str r0, [sp, #8]
+.p3105_1:
+    mov r0, #0
+    str r0, [sp, #4]
+.p3105_6:
+    mov r0, r5
     bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
     ldr r1, [sp, #12]
     cmp r1, #0
-    beq .p3105_7
+    beq .p3105_10
     add r0, sp, #12
     bl _ZNKSt14default_deleteINSt13__future_base13_State_baseV211_Make_readyEEclEPS2_
-.p3105_7:
+.p3105_10:
     add sp, sp, #16
-    pop {r11, pc}
-.p3105_8:
+    pop {r4, r5, r11, pc}
+.p3105_11:
+.p3105_12:
+    mov r0, r5
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldr r1, [sp, #12]
+    cmp r1, #0
+    beq .p3105_13
+    add r0, sp, #12
+    bl _ZNKSt14default_deleteINSt13__future_base13_State_baseV211_Make_readyEEclEPS2_
+.p3105_13:
+    bl __cxa_end_cleanup
+.p3105_14:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3105_15:
+    .byte 255
+    .byte 255
+    .byte 1
+    .uleb128 .p3105_16-.p3105_17
+.p3105_17:
+    .uleb128 .p3105_8-.p3105_0
+    .uleb128 .p3105_9-.p3105_8
+    .uleb128 .p3105_12-.p3105_0
+    .byte 0
+    .uleb128 .p3105_9-.p3105_0
+    .uleb128 .p3105_14-.p3105_9
+    .byte 0
+    .byte 0
+.p3105_16:
     .fnend
 
 _ZNSt13__future_base13_State_baseV211_Make_ready6_M_setEv:
@@ -118945,43 +119325,143 @@ _ZNSt6thread6_StateD0Ev:
 
 _ZNSt6thread15_M_start_threadESt10unique_ptrINS_6_StateESt14default_deleteIS1_EEPFvvE:
     .fnstart
-    .save {r11, lr}
-    push {r11, lr}
-    mov r0, #11
-    bl _ZSt20__throw_system_errori
+    .save {r4, r5, r11, lr}
+    push {r4, r5, r11, lr}
+    ldr r3, [r1]
+    movw r2, :lower16:_ZStL16__lasm_run_statePv
+    mov r4, r1
+    movt r2, :upper16:_ZStL16__lasm_run_statePv
+    mov r1, #0
+    mov r5, #0
+    bl pthread_create
+    cmp r0, #0
+    streq r5, [r4]
+    popeq {r4, r5, r11, pc}
 .p3116_0:
+    bl _ZSt20__throw_system_errori
+.p3116_1:
+    .fnend
+
+_ZStL16__lasm_run_statePv:
+.p3117_0:
+    .fnstart
+    .save {r4, lr}
+    push {r4, lr}
+    mov r4, r0
+    ldr r0, [r0]
+    ldr r1, [r0, #8]
+.p3117_1:
+    mov r0, r4
+    blx r1
+.p3117_2:
+    ldr r0, [r4]
+    ldr r1, [r0, #4]
+    mov r0, r4
+    blx r1
+    mov r0, #0
+    pop {r4, pc}
+.p3117_3:
+.p3117_4:
+    ldr r0, [r4]
+    ldr r1, [r0, #4]
+    mov r0, r4
+    blx r1
+    bl __cxa_end_cleanup
+.p3117_5:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3117_6:
+    .byte 255
+    .byte 255
+    .byte 1
+    .uleb128 .p3117_7-.p3117_8
+.p3117_8:
+    .uleb128 .p3117_1-.p3117_0
+    .uleb128 .p3117_2-.p3117_1
+    .uleb128 .p3117_4-.p3117_0
+    .byte 0
+    .uleb128 .p3117_2-.p3117_0
+    .uleb128 .p3117_5-.p3117_2
+    .byte 0
+    .byte 0
+.p3117_7:
     .fnend
 
 _ZNSt6thread4joinEv:
     .fnstart
-    .save {r11, lr}
-    push {r11, lr}
-    ldr r1, [r0]
-    mov r0, #3
-    cmp r1, #0
-    movweq r0, #22
+    .save {r4, r5, r11, lr}
+    push {r4, r5, r11, lr}
+    mov r4, r0
+    ldr r0, [r0]
+    cmp r0, #0
+    beq .p3118_0
+    mov r1, #0
+    mov r5, #0
+    bl pthread_join
+    cmp r0, #0
+    streq r5, [r4]
+    popeq {r4, r5, r11, pc}
+    b .p3118_1
+.p3118_0:
+    mov r0, #22
+.p3118_1:
     bl _ZSt20__throw_system_errori
-.p3117_0:
+.p3118_2:
     .fnend
 
 _ZNSt6thread6detachEv:
     .fnstart
-    .save {r11, lr}
-    push {r11, lr}
-    ldr r1, [r0]
-    mov r0, #3
-    cmp r1, #0
-    movweq r0, #22
+    .save {r4, lr}
+    push {r4, lr}
+    mov r4, r0
+    ldr r0, [r0]
+    cmp r0, #0
+    beq .p3119_0
+    bl pthread_detach
+    cmp r0, #0
+    moveq r0, #0
+    streq r0, [r4]
+    popeq {r4, pc}
+    b .p3119_1
+.p3119_0:
+    mov r0, #22
+.p3119_1:
     bl _ZSt20__throw_system_errori
-.p3118_0:
+.p3119_2:
     .fnend
 
 _ZNSt6thread20hardware_concurrencyEv:
+.p3120_0:
     .fnstart
-    mov r0, #1
-    bx lr
-.p3119_0:
-    .cantunwind
+    .save {r11, lr}
+    push {r11, lr}
+.p3120_1:
+    bl __lasm_processors
+.p3120_2:
+    pop {r11, pc}
+.p3120_3:
+.p3120_4:
+    bl __clang_call_terminate
+.p3120_5:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3120_6:
+    .byte 255
+    .byte 0
+    .uleb128 .p3120_7-.p3120_8
+.p3120_8:
+    .byte 1
+    .uleb128 .p3120_9-.p3120_10
+.p3120_10:
+    .uleb128 .p3120_1-.p3120_0
+    .uleb128 .p3120_2-.p3120_1
+    .uleb128 .p3120_4-.p3120_0
+    .byte 1
+.p3120_9:
+    .byte 1
+    .byte 0
+    .long 0
+.p3120_7:
     .fnend
 
 _ZNSt11this_thread11__sleep_forENSt6chrono8durationIxSt5ratioILx1ELx1EEEENS1_IxS2_ILx1ELx1000000000EEEE:
@@ -118996,7 +119476,7 @@ _ZNSt11this_thread11__sleep_forENSt6chrono8durationIxSt5ratioILx1ELx1EEEENS1_IxS
     bl nanosleep
     add sp, sp, #8
     pop {r11, pc}
-.p3120_0:
+.p3121_0:
     .fnend
 
 _ZNSt18condition_variableC2Ev:
@@ -119004,7 +119484,7 @@ _ZNSt18condition_variableC2Ev:
     mov r1, #0
     mov r2, #48
     b memset
-.p3121_0:
+.p3122_0:
     .cantunwind
     .fnend
 
@@ -119016,119 +119496,117 @@ _ZNSt18condition_variableD2Ev:
     bl pthread_cond_destroy
     mov r0, r4
     pop {r4, pc}
-.p3122_0:
+.p3123_0:
     .fnend
 
 _ZNSt18condition_variable4waitERSt11unique_lockISt5mutexE:
     .fnstart
     ldr r1, [r1]
     b pthread_cond_wait
-.p3123_0:
+.p3124_0:
     .fnend
 
 _ZNSt18condition_variable10notify_oneEv:
     .fnstart
-    bx lr
-.p3124_0:
-    .cantunwind
+    b pthread_cond_signal
+.p3125_0:
     .fnend
 
 _ZNSt18condition_variable10notify_allEv:
     .fnstart
-    bx lr
-.p3125_0:
-    .cantunwind
+    b pthread_cond_broadcast
+.p3126_0:
     .fnend
 
 _ZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexE:
     .fnstart
-    ldr r2, [r1]
+    .save {r4, r6, r7, lr}
+    push {r4, r6, r7, lr}
+    mov r6, r0
+    mov r0, #8
+    mov r4, r1
+    bl _Znwj
+    ldr r7, [r4]
+    mov r1, r0
     mov r0, #0
-    strb r0, [r1, #4]
-    str r0, [r1]
-    movw r0, :lower16:_ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv
-    mov r1, r2
-    movt r0, :upper16:_ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv
     mov r2, #0
+    strb r0, [r4, #4]
+    str r0, [r4]
+    movw r0, :lower16:_ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv
+    strd r6, r7, [r1]
+    movt r0, :upper16:_ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv
+    pop {r4, r6, r7, lr}
     b __cxa_thread_atexit
-.p3126_0:
-    .cantunwind
+.p3127_0:
     .fnend
 
 _ZNSt28__atomic_futex_unsigned_base19_M_futex_wait_untilEPjjbNSt6chrono8durationIxSt5ratioILx1ELx1EEEENS2_IxS3_ILx1ELx1000000000EEEE:
     .fnstart
-    .save {r4, lr}
-    push {r4, lr}
+    .save {r11, lr}
+    push {r11, lr}
     .pad #8
     sub sp, sp, #8
-    ldr r0, [sp, #16]
-    cmp r3, #0
-    moveq r0, r3
+    mov r0, r1
     ldr r1, [sp, #24]
-    str r0, [sp]
-    movw r0, #16960
-    movt r0, #15
-    mov r4, r3
-    moveq r1, r0
-    mov r2, sp
     str r1, [sp, #4]
-    mov r1, r3
-    mov r0, #0
-    mov r3, #0
-    bl clock_nanosleep
-    eor r0, r4, #1
+    mov r1, sp
+    cmp r3, #0
+    ldr r12, [sp, #16]
+    movne r3, r1
+    mov r1, r2
+    mov r2, #0
+    str r12, [sp]
+    bl __lasm_futex
+    subs r0, r0, #110
+    movwne r0, #1
     add sp, sp, #8
-    pop {r4, pc}
-.p3127_0:
+    pop {r11, pc}
+.p3128_0:
     .fnend
 
 _ZNSt28__atomic_futex_unsigned_base26_M_futex_wait_until_steadyEPjjbNSt6chrono8durationIxSt5ratioILx1ELx1EEEENS2_IxS3_ILx1ELx1000000000EEEE:
     .fnstart
-    .save {r4, lr}
-    push {r4, lr}
+    .save {r11, lr}
+    push {r11, lr}
     .pad #8
     sub sp, sp, #8
-    ldr r0, [sp, #16]
-    cmp r3, #0
-    moveq r0, r3
+    mov r0, r1
     ldr r1, [sp, #24]
-    str r0, [sp]
-    movw r0, #16960
-    movt r0, #15
-    mov r4, r3
-    moveq r1, r0
-    mov r2, sp
     str r1, [sp, #4]
-    mov r1, r3
-    mov r0, #1
-    mov r3, #0
-    bl clock_nanosleep
-    eor r0, r4, #1
+    mov r1, sp
+    cmp r3, #0
+    ldr r12, [sp, #16]
+    movne r3, r1
+    mov r1, r2
+    mov r2, #1
+    str r12, [sp]
+    bl __lasm_futex
+    subs r0, r0, #110
+    movwne r0, #1
     add sp, sp, #8
-    pop {r4, pc}
-.p3128_0:
+    pop {r11, pc}
+.p3129_0:
     .fnend
 
 _ZNSt28__atomic_futex_unsigned_base19_M_futex_notify_allEPj:
     .fnstart
-    bx lr
-.p3129_0:
-    .cantunwind
+    b __lasm_wake_all
+.p3130_0:
     .fnend
 
 __once_proxy:
     .fnstart
-    .save {r11, lr}
-    push {r11, lr}
-    ldr r1, .p3130_0
-    bl __aeabi_read_tp
-    ldr r0, [r0, r1]
-    pop {r11, lr}
+    ldr r0, .p3131_0
+    mrc p15, #0, r1, c13, c0, #3
+    ldr r0, [r1, r0]
     bx r0
-.p3130_0:
-    .long _ZSt11__once_call(TPOFF)
-.p3130_1:
+.p3131_1:
     .fnend
+    .section .rodata
+    .balign 4
+.p3131_0:
+    .long _ZSt11__once_call(TPOFF)
+    .balign 4
 
 _ZNSt6chrono3_V212system_clock3nowEv:
     .fnstart
@@ -119150,7 +119628,7 @@ _ZNSt6chrono3_V212system_clock3nowEv:
     strd r2, r3, [r4]
     add sp, sp, #8
     pop {r4, pc}
-.p3131_0:
+.p3132_0:
     .fnend
 
 _ZNSt6chrono3_V212steady_clock3nowEv:
@@ -119174,87 +119652,87 @@ _ZNSt6chrono3_V212steady_clock3nowEv:
     strd r2, r3, [r4]
     add sp, sp, #8
     pop {r4, pc}
-.p3132_0:
+.p3133_0:
     .fnend
 
 _ZNSt13random_device7_M_initERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE:
     .fnstart
     .save {r4, r5, r6, r7, r8, lr}
     push {r4, r5, r6, r7, r8, lr}
-    movw r8, :lower16:.p3133_0
+    movw r8, :lower16:.p3134_0
     mov r4, r1
     mov r6, #0
-    movt r8, :upper16:.p3133_0
-.p3133_1:
+    movt r8, :upper16:.p3134_0
+.p3134_1:
     ldr r5, [r8, -r6]
     ldr r7, [r4, #4]
     mov r0, r5
     bl strlen
     cmp r7, r0
-    bne .p3133_2
+    bne .p3134_2
     ldr r2, [r4, #4]
     cmp r2, #0
-    beq .p3133_3
+    beq .p3134_3
     ldr r0, [r4]
     mov r1, r5
     bl memcmp
     cmp r0, #0
-    beq .p3133_3
-.p3133_2:
+    beq .p3134_3
+.p3134_2:
     sub r6, r6, #4
     cmn r6, #48
-    bne .p3133_1
-    movw r0, :lower16:.p3133_4
-    movt r0, :upper16:.p3133_4
+    bne .p3134_1
+    movw r0, :lower16:.p3134_4
+    movt r0, :upper16:.p3134_4
     bl _ZSt21__throw_runtime_errorPKc
-.p3133_3:
+.p3134_3:
     pop {r4, r5, r6, r7, r8, pc}
-.p3133_5:
+.p3134_5:
     .fnend
     .section .rodata
     .balign 4
-.p3133_0:
-    .long .p3133_6, .p3133_7, .p3133_8, .p3133_9, .p3133_10, .p3133_11, .p3133_12, .p3133_13
-    .long .p3133_14, .p3133_15, .p3133_16, .p3133_17
-.p3133_4:
+.p3134_0:
+    .long .p3134_6, .p3134_7, .p3134_8, .p3134_9, .p3134_10, .p3134_11, .p3134_12, .p3134_13
+    .long .p3134_14, .p3134_15, .p3134_16, .p3134_17
+.p3134_4:
     .asciz "random_device::random_device(const std::string&): unsupported token"
-.p3133_6:
+.p3134_6:
     .asciz "default"
-.p3133_7:
+.p3134_7:
     .asciz "rand_s"
-.p3133_8:
+.p3134_8:
     .asciz "rdseed"
-.p3133_9:
+.p3134_9:
     .asciz "rdrand"
-.p3133_10:
+.p3134_10:
     .asciz "rdrnd"
-.p3133_11:
+.p3134_11:
     .asciz "darn"
-.p3133_12:
+.p3134_12:
     .asciz "getentropy"
-.p3133_13:
+.p3134_13:
     .asciz "arc4random"
-.p3133_14:
+.p3134_14:
     .asciz "hw"
-.p3133_15:
+.p3134_15:
     .asciz "hardware"
-.p3133_16:
+.p3134_16:
     .asciz "/dev/urandom"
-.p3133_17:
+.p3134_17:
     .asciz "/dev/random"
     .balign 4
 
 _ZNSt13random_device14_M_init_pretr1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE:
     .fnstart
     bx lr
-.p3134_0:
+.p3135_0:
     .cantunwind
     .fnend
 
 _ZNSt13random_device7_M_finiEv:
     .fnstart
     bx lr
-.p3135_0:
+.p3136_0:
     .cantunwind
     .fnend
 
@@ -119271,7 +119749,7 @@ _ZNSt13random_device9_M_getvalEv:
     ldr r0, [sp, #4]
     add sp, sp, #8
     pop {r11, pc}
-.p3136_0:
+.p3137_0:
     .fnend
 
 _ZNSt13random_device16_M_getval_pretr1Ev:
@@ -119287,7 +119765,7 @@ _ZNSt13random_device16_M_getval_pretr1Ev:
     ldr r0, [sp, #4]
     add sp, sp, #8
     pop {r11, pc}
-.p3137_0:
+.p3138_0:
     .fnend
 
 _ZNKSt13random_device13_M_getentropyEv:
@@ -119297,7 +119775,7 @@ _ZNKSt13random_device13_M_getentropyEv:
     movt r0, #16448
     vmov d0, r1, r0
     bx lr
-.p3138_0:
+.p3139_0:
     .cantunwind
     .fnend
 
@@ -119307,28 +119785,28 @@ _ZNKSt13random_device13_M_getentropyEv.soft:
     mov r0, #0
     movt r1, #16448
     bx lr
-.p3139_0:
+.p3140_0:
     .cantunwind
     .fnend
 
 _ZNSt10_Sp_lockerC2EPKv:
     .fnstart
     bx lr
-.p3140_0:
+.p3141_0:
     .cantunwind
     .fnend
 
 _ZNSt10_Sp_lockerC2EPKvS1_:
     .fnstart
     bx lr
-.p3141_0:
+.p3142_0:
     .cantunwind
     .fnend
 
 _ZNSt10_Sp_lockerD2Ev:
     .fnstart
     bx lr
-.p3142_0:
+.p3143_0:
     .cantunwind
     .fnend
 
@@ -119338,11 +119816,11 @@ _ZNSt19_Sp_make_shared_tag5_S_eqERKSt9type_info:
     movw r1, :lower16:_ZTSSt19_Sp_make_shared_tag
     movt r1, :upper16:_ZTSSt19_Sp_make_shared_tag
     cmp r0, r1
-    beq .p3143_0
+    beq .p3144_0
     ldrb r2, [r0]
     mov r1, #0
     cmp r2, #42
-    beq .p3143_1
+    beq .p3144_1
     .save {r11, lr}
     push {r11, lr}
     movw r1, :lower16:_ZTSSt19_Sp_make_shared_tag
@@ -119351,18 +119829,18 @@ _ZNSt19_Sp_make_shared_tag5_S_eqERKSt9type_info:
     clz r0, r0
     lsr r1, r0, #5
     pop {r11, lr}
-    b .p3143_1
-.p3143_0:
+    b .p3144_1
+.p3144_0:
     mov r1, #1
-.p3143_1:
+.p3144_1:
     mov r0, r1
     bx lr
-.p3143_2:
+.p3144_2:
     .cantunwind
     .fnend
 
 _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
-.p3144_0:
+.p3145_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -119382,46 +119860,46 @@ _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
     str r0, [r8, #12]
     ldr r1, [r10, #4]
     cmp r1, #0
-    beq .p3144_1
+    beq .p3145_1
     ldr r2, [r8, #8]
     lsl r2, r2, #2
     bl memcpy
-.p3144_1:
+.p3145_1:
     ldr r0, [r9]
     str r0, [r8, #16]
-.p3144_2:
+.p3145_2:
     lsl r0, r0, #2
     bl _Znwj
-.p3144_3:
+.p3145_3:
     str r0, [r8, #20]
     ldr r1, [r9, #4]
     cmp r1, #0
-    beq .p3144_4
+    beq .p3145_4
     ldr r2, [r8, #16]
     lsl r2, r2, #2
     bl memcpy
-.p3144_4:
+.p3145_4:
     ldr r0, [r10]
     cmp r0, #0
-    beq .p3144_5
+    beq .p3145_5
     ldr r2, [r10, #4]
     lsl r1, r0, #2
     mov r0, #1
-.p3144_6:
+.p3145_6:
     ldr r3, [r2], #4
     subs r1, r1, #4
     mul r0, r3, r0
-    bne .p3144_6
-    b .p3144_7
-.p3144_5:
+    bne .p3145_6
+    b .p3145_7
+.p3145_5:
     mov r0, #0
-.p3144_7:
+.p3145_7:
     lsl r4, r0, #2
     str r0, [r8, #24]
-.p3144_8:
+.p3145_8:
     mov r0, r4
     bl _Znwj
-.p3144_9:
+.p3145_9:
     mov r1, #0
     mov r2, r4
     str r0, [r8, #28]
@@ -119429,12 +119907,12 @@ _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
     bl memset
     ldr r0, [r8, #24]
     cmp r0, #0
-    beq .p3144_10
+    beq .p3145_10
     ldr r12, [r10]
-.p3144_11:
+.p3145_11:
     cmp r12, #0
     mov r1, r11
-    beq .p3144_12
+    beq .p3145_12
     ldr r0, [r10, #4]
     mov r5, r7
     ldr r1, [r9, #4]
@@ -119442,7 +119920,7 @@ _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
     mov r0, r12
     sub r3, r1, #4
     mov r1, r11
-.p3144_13:
+.p3145_13:
     ldr r4, [r2, r0, lsl #2]
     udiv r6, r5, r4
     mls r5, r6, r4, r5
@@ -119450,142 +119928,142 @@ _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
     subs r0, r0, #1
     mla r1, r4, r5, r1
     mov r5, r6
-    bne .p3144_13
-.p3144_12:
+    bne .p3145_13
+.p3145_12:
     ldr r0, [r8, #28]
     str r1, [r0, r7, lsl #2]
     add r7, r7, #1
     ldr r0, [r8, #24]
     cmp r7, r0
-    blo .p3144_11
-.p3144_10:
+    blo .p3145_11
+.p3145_10:
     mov r0, r8
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3144_14:
-.p3144_15:
+.p3145_14:
+.p3145_15:
     ldr r0, [r8, #20]
     bl _ZdlPv
-    b .p3144_16
-.p3144_17:
-.p3144_18:
-.p3144_16:
+    b .p3145_16
+.p3145_17:
+.p3145_18:
+.p3145_16:
     ldr r0, [r8, #12]
     bl _ZdlPv
     bl __cxa_end_cleanup
-.p3144_19:
+.p3145_19:
     .personality __gxx_personality_v0
     .handlerdata
-.p3144_20:
+.p3145_20:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3144_21-.p3144_22
-.p3144_22:
-    .uleb128 .p3144_0-.p3144_0
-    .uleb128 .p3144_2-.p3144_0
+    .uleb128 .p3145_21-.p3145_22
+.p3145_22:
+    .uleb128 .p3145_0-.p3145_0
+    .uleb128 .p3145_2-.p3145_0
     .byte 0
     .byte 0
-    .uleb128 .p3144_2-.p3144_0
-    .uleb128 .p3144_3-.p3144_2
-    .uleb128 .p3144_18-.p3144_0
+    .uleb128 .p3145_2-.p3145_0
+    .uleb128 .p3145_3-.p3145_2
+    .uleb128 .p3145_18-.p3145_0
     .byte 0
-    .uleb128 .p3144_3-.p3144_0
-    .uleb128 .p3144_8-.p3144_3
-    .byte 0
-    .byte 0
-    .uleb128 .p3144_8-.p3144_0
-    .uleb128 .p3144_9-.p3144_8
-    .uleb128 .p3144_15-.p3144_0
-    .byte 0
-    .uleb128 .p3144_9-.p3144_0
-    .uleb128 .p3144_19-.p3144_9
+    .uleb128 .p3145_3-.p3145_0
+    .uleb128 .p3145_8-.p3145_3
     .byte 0
     .byte 0
-.p3144_21:
+    .uleb128 .p3145_8-.p3145_0
+    .uleb128 .p3145_9-.p3145_8
+    .uleb128 .p3145_15-.p3145_0
+    .byte 0
+    .uleb128 .p3145_9-.p3145_0
+    .uleb128 .p3145_19-.p3145_9
+    .byte 0
+    .byte 0
+.p3145_21:
     .fnend
 
 _ZSt21__glibcxx_assert_failPKciS0_S0_:
-.p3145_0:
+.p3146_0:
     .fnstart
     .pad #8
     sub sp, sp, #8
     mov r4, r2
     cmp r2, #0
-    beq .p3145_1
+    beq .p3146_1
     cmp r0, #0
     mov r2, r0
     movne r5, r3
     cmpne r3, #0
-    bne .p3145_2
-.p3145_1:
+    bne .p3146_2
+.p3146_1:
     cmp r4, #0
-    beq .p3145_3
+    beq .p3146_3
     movw r0, :lower16:stderr
     movt r0, :upper16:stderr
     ldr r0, [r0]
-.p3145_4:
-    movw r1, :lower16:.p3145_5
+.p3146_4:
+    movw r1, :lower16:.p3146_5
     mov r2, r4
-    movt r1, :upper16:.p3145_5
+    movt r1, :upper16:.p3146_5
     bl fprintf
-.p3145_6:
-    b .p3145_3
-.p3145_2:
+.p3146_6:
+    b .p3146_3
+.p3146_2:
     movw r0, :lower16:stderr
     mov r3, r1
     movt r0, :upper16:stderr
     ldr r0, [r0]
-.p3145_7:
-    movw r1, :lower16:.p3145_8
+.p3146_7:
+    movw r1, :lower16:.p3146_8
     strd r4, r5, [sp]
-    movt r1, :upper16:.p3145_8
+    movt r1, :upper16:.p3146_8
     bl fprintf
-.p3145_9:
-.p3145_3:
+.p3146_9:
+.p3146_3:
     bl abort
-.p3145_10:
-.p3145_11:
+.p3146_10:
+.p3146_11:
     bl __clang_call_terminate
-.p3145_12:
+.p3146_12:
     .personality __gxx_personality_v0
     .handlerdata
-.p3145_13:
+.p3146_13:
     .byte 255
     .byte 0
-    .uleb128 .p3145_14-.p3145_15
-.p3145_15:
+    .uleb128 .p3146_14-.p3146_15
+.p3146_15:
     .byte 1
-    .uleb128 .p3145_16-.p3145_17
-.p3145_17:
-    .uleb128 .p3145_4-.p3145_0
-    .uleb128 .p3145_9-.p3145_4
-    .uleb128 .p3145_11-.p3145_0
+    .uleb128 .p3146_16-.p3146_17
+.p3146_17:
+    .uleb128 .p3146_4-.p3146_0
+    .uleb128 .p3146_9-.p3146_4
+    .uleb128 .p3146_11-.p3146_0
     .byte 1
-.p3145_16:
+.p3146_16:
     .byte 1
     .byte 0
     .long 0
-.p3145_14:
+.p3146_14:
     .fnend
     .section .rodata
-.p3145_5:
+.p3146_5:
     .asciz "%s: Undefined behavior detected.\n"
-.p3145_8:
+.p3146_8:
     .asciz "%s:%d: %s: Assertion '%s' failed.\n"
     .balign 4
 
 _ZN10__cxxabiv115__forced_unwindD2Ev:
     .fnstart
     bx lr
-.p3146_0:
+.p3147_0:
     .cantunwind
     .fnend
 
 _ZN10__cxxabiv115__forced_unwindD0Ev:
     .fnstart
     .inst 0xe7ffdefe
-.p3147_0:
+.p3148_0:
     .cantunwind
     .fnend
     .balign 4
@@ -119593,14 +120071,14 @@ _ZN10__cxxabiv115__forced_unwindD0Ev:
 _ZN10__cxxabiv119__foreign_exceptionD2Ev:
     .fnstart
     bx lr
-.p3148_0:
+.p3149_0:
     .cantunwind
     .fnend
 
 _ZN10__cxxabiv119__foreign_exceptionD0Ev:
     .fnstart
     .inst 0xe7ffdefe
-.p3149_0:
+.p3150_0:
     .cantunwind
     .fnend
     .balign 4
@@ -119608,20 +120086,20 @@ _ZN10__cxxabiv119__foreign_exceptionD0Ev:
 _ZNSt12_GLOBAL__N_17generalD0Ev:
     .fnstart
     b _ZdlPv
-.p3150_0:
+.p3151_0:
     .cantunwind
     .fnend
 
 _ZNKSt12_GLOBAL__N_17general4nameEv:
     .fnstart
-    movw r0, :lower16:.p3151_0
-    movt r0, :upper16:.p3151_0
+    movw r0, :lower16:.p3152_0
+    movt r0, :upper16:.p3152_0
     bx lr
-.p3151_1:
+.p3152_1:
     .cantunwind
     .fnend
     .section .rodata
-.p3151_0:
+.p3152_0:
     .asciz "generic"
     .balign 4
 
@@ -119640,26 +120118,26 @@ _ZNKSt12_GLOBAL__N_17general7messageB5cxx11Ei:
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
     add sp, sp, #8
     pop {r4, pc}
-.p3152_0:
+.p3153_0:
     .fnend
 
 _ZNSt12_GLOBAL__N_111system_kindD0Ev:
     .fnstart
     b _ZdlPv
-.p3156_0:
+.p3157_0:
     .cantunwind
     .fnend
 
 _ZNKSt12_GLOBAL__N_111system_kind4nameEv:
     .fnstart
-    movw r0, :lower16:.p3157_0
-    movt r0, :upper16:.p3157_0
+    movw r0, :lower16:.p3158_0
+    movt r0, :upper16:.p3158_0
     bx lr
-.p3157_1:
+.p3158_1:
     .cantunwind
     .fnend
     .section .rodata
-.p3157_0:
+.p3158_0:
     .asciz "system"
     .balign 4
 
@@ -119678,7 +120156,7 @@ _ZNKSt12_GLOBAL__N_111system_kind7messageB5cxx11Ei:
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
     add sp, sp, #8
     pop {r4, pc}
-.p3158_0:
+.p3159_0:
     .fnend
 
 _ZNKSt12_GLOBAL__N_111system_kind23default_error_conditionEi:
@@ -119696,27 +120174,27 @@ _ZNKSt12_GLOBAL__N_111system_kind23default_error_conditionEi:
     moveq r1, r3
     str r1, [r0, #4]
     bx lr
-.p3159_0:
+.p3160_0:
     .cantunwind
     .fnend
 
 _ZNSt12_GLOBAL__N_19streamingD0Ev:
     .fnstart
     b _ZdlPv
-.p3160_0:
+.p3161_0:
     .cantunwind
     .fnend
 
 _ZNKSt12_GLOBAL__N_19streaming4nameEv:
     .fnstart
-    movw r0, :lower16:.p3161_0
-    movt r0, :upper16:.p3161_0
+    movw r0, :lower16:.p3162_0
+    movt r0, :upper16:.p3162_0
     bx lr
-.p3161_1:
+.p3162_1:
     .cantunwind
     .fnend
     .section .rodata
-.p3161_0:
+.p3162_0:
     .asciz "iostream"
     .balign 4
 
@@ -119726,11 +120204,11 @@ _ZNKSt12_GLOBAL__N_19streaming7messageB5cxx11Ei:
     push {r4, r5, r11, lr}
     mov r4, r0
     add r0, r0, #8
-    movw r5, :lower16:.p3162_0
+    movw r5, :lower16:.p3163_0
     str r0, [r4]
-    movw r0, :lower16:.p3162_1
-    movt r5, :upper16:.p3162_0
-    movt r0, :upper16:.p3162_1
+    movw r0, :lower16:.p3163_1
+    movt r5, :upper16:.p3163_0
+    movt r0, :upper16:.p3163_1
     cmp r2, #1
     moveq r5, r0
     mov r0, r5
@@ -119740,39 +120218,39 @@ _ZNKSt12_GLOBAL__N_19streaming7messageB5cxx11Ei:
     mov r1, r5
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
     pop {r4, r5, r11, pc}
-.p3162_2:
+.p3163_2:
     .fnend
     .section .rodata
-.p3162_0:
+.p3163_0:
     .asciz "Unknown error"
-.p3162_1:
+.p3163_1:
     .asciz "iostream error"
     .balign 4
 
 _ZNSt3_V214error_categoryD2Ev:
     .fnstart
     bx lr
-.p3163_0:
+.p3164_0:
     .cantunwind
     .fnend
 
 _ZNSt12_GLOBAL__N_15laterD0Ev:
     .fnstart
     b _ZdlPv
-.p3164_0:
+.p3165_0:
     .cantunwind
     .fnend
 
 _ZNKSt12_GLOBAL__N_15later4nameEv:
     .fnstart
-    movw r0, :lower16:.p3165_0
-    movt r0, :upper16:.p3165_0
+    movw r0, :lower16:.p3166_0
+    movt r0, :upper16:.p3166_0
     bx lr
-.p3165_1:
+.p3166_1:
     .cantunwind
     .fnend
     .section .rodata
-.p3165_0:
+.p3166_0:
     .asciz "future"
     .balign 4
 
@@ -119784,34 +120262,34 @@ _ZNKSt12_GLOBAL__N_15later7messageB5cxx11Ei:
     cmp r2, #2
     add r0, r0, #8
     str r0, [r4]
-    bgt .p3166_0
+    bgt .p3167_0
     cmp r2, #1
-    beq .p3166_1
+    beq .p3167_1
     cmp r2, #2
-    bne .p3166_2
-    movw r5, :lower16:.p3166_3
-    movt r5, :upper16:.p3166_3
-    b .p3166_4
-.p3166_0:
+    bne .p3167_2
+    movw r5, :lower16:.p3167_3
+    movt r5, :upper16:.p3167_3
+    b .p3167_4
+.p3167_0:
     cmp r2, #3
-    beq .p3166_5
+    beq .p3167_5
     cmp r2, #4
-    bne .p3166_2
-    movw r5, :lower16:.p3166_6
-    movt r5, :upper16:.p3166_6
-    b .p3166_4
-.p3166_2:
-    movw r5, :lower16:.p3166_7
-    movt r5, :upper16:.p3166_7
-    b .p3166_4
-.p3166_1:
-    movw r5, :lower16:.p3166_8
-    movt r5, :upper16:.p3166_8
-    b .p3166_4
-.p3166_5:
-    movw r5, :lower16:.p3166_9
-    movt r5, :upper16:.p3166_9
-.p3166_4:
+    bne .p3167_2
+    movw r5, :lower16:.p3167_6
+    movt r5, :upper16:.p3167_6
+    b .p3167_4
+.p3167_2:
+    movw r5, :lower16:.p3167_7
+    movt r5, :upper16:.p3167_7
+    b .p3167_4
+.p3167_1:
+    movw r5, :lower16:.p3167_8
+    movt r5, :upper16:.p3167_8
+    b .p3167_4
+.p3167_5:
+    movw r5, :lower16:.p3167_9
+    movt r5, :upper16:.p3167_9
+.p3167_4:
     mov r0, r5
     bl strlen
     add r2, r5, r0
@@ -119819,18 +120297,18 @@ _ZNKSt12_GLOBAL__N_15later7messageB5cxx11Ei:
     mov r1, r5
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
     pop {r4, r5, r11, pc}
-.p3166_10:
+.p3167_10:
     .fnend
     .section .rodata
-.p3166_3:
+.p3167_3:
     .asciz "Promise already satisfied"
-.p3166_6:
+.p3167_6:
     .asciz "Broken promise"
-.p3166_7:
+.p3167_7:
     .asciz "Unknown error"
-.p3166_8:
+.p3167_8:
     .asciz "Future already retrieved"
-.p3166_9:
+.p3167_9:
     .asciz "No associated state"
     .balign 4
 
@@ -119841,31 +120319,31 @@ _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev:
     mov r5, r0
     ldr r0, [r0]
     cmp r0, #0
-    beq .p3170_0
+    beq .p3171_0
     movw r1, :lower16:__libc_single_threaded
     movt r1, :upper16:__libc_single_threaded
     ldrb r2, [r1]
     add r1, r0, #4
     cmp r2, #0
-    beq .p3170_1
+    beq .p3171_1
     ldr r2, [r1]
     sub r3, r2, #1
     str r3, [r1]
-    b .p3170_2
-.p3170_1:
+    b .p3171_2
+.p3171_1:
     ldaex r2, [r1]
     sub r3, r2, #1
     stlex r4, r3, [r1]
     cmp r4, #0
-    bne .p3170_1
-.p3170_2:
+    bne .p3171_1
+.p3171_2:
     cmp r2, #1
-    bne .p3170_0
+    bne .p3171_0
     bl _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE19_M_release_last_useEv
-.p3170_0:
+.p3171_0:
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3170_3:
+.p3171_3:
     .fnend
 
 _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE19_M_release_last_useEv:
@@ -119882,74 +120360,82 @@ _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE19_M_release_last_useEv:
     movt r0, :upper16:__libc_single_threaded
     ldrb r0, [r0]
     cmp r0, #0
-    beq .p3171_0
+    beq .p3172_0
     ldr r0, [r5]
     sub r1, r0, #1
     str r1, [r5]
-    b .p3171_1
-.p3171_0:
+    b .p3172_1
+.p3172_0:
     ldaex r0, [r5]
     sub r1, r0, #1
     stlex r2, r1, [r5]
     cmp r2, #0
-    bne .p3171_0
-.p3171_1:
+    bne .p3172_0
+.p3172_1:
     cmp r0, #1
     popne {r4, r5, r11, pc}
-.p3171_2:
+.p3172_2:
     ldr r0, [r4]
     ldr r1, [r0, #12]
     mov r0, r4
     pop {r4, r5, r11, lr}
     bx r1
-.p3171_3:
+.p3172_3:
     .fnend
 
 _ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv:
     .fnstart
-    b pthread_mutex_unlock
-.p3172_0:
-    .cantunwind
+    .save {r4, lr}
+    push {r4, lr}
+    mov r4, r0
+    ldr r0, [r0, #4]
+    bl pthread_mutex_unlock
+    ldr r0, [r4]
+    bl pthread_cond_broadcast
+    mov r0, r4
+    pop {r4, lr}
+    b _ZdlPv
+.p3173_0:
     .fnend
 
 _ZNKSt14default_deleteINSt13__future_base13_State_baseV211_Make_readyEEclEPS2_:
     .fnstart
     cmp r1, #0
     bxeq lr
-.p3173_0:
+.p3174_0:
     .save {r4, r5, r11, lr}
     push {r4, r5, r11, lr}
     ldr r0, [r1, #12]
     mov r5, r1
     cmp r0, #0
-    beq .p3173_1
+    beq .p3174_1
     movw r1, :lower16:__libc_single_threaded
     movt r1, :upper16:__libc_single_threaded
     ldrb r2, [r1]
     add r1, r0, #8
     cmp r2, #0
-    beq .p3173_2
+    beq .p3174_2
     ldr r2, [r1]
     sub r3, r2, #1
     str r3, [r1]
-    b .p3173_3
-.p3173_2:
+    b .p3174_3
+.p3174_2:
     ldaex r2, [r1]
     sub r3, r2, #1
     stlex r4, r3, [r1]
     cmp r4, #0
-    bne .p3173_2
-.p3173_3:
+    bne .p3174_2
+.p3174_3:
     cmp r2, #1
-    bne .p3173_1
+    bne .p3174_1
     ldr r1, [r0]
     ldr r1, [r1, #12]
     blx r1
-.p3173_1:
+.p3174_1:
     mov r0, r5
     pop {r4, r5, r11, lr}
     b _ZdlPv
-.p3173_4:
+.p3174_4:
     .fnend
 
 _ZNSt8valarrayIjEC1Ev:
@@ -120058,151 +120544,188 @@ _ZN10__cxxabiv119__foreign_exceptionD1Ev:
     b _ZN10__cxxabiv119__foreign_exceptionD2Ev
 
 _ZTSSt12system_error:
+    .section .data.rel.ro
     .asciz "St12system_error"
     .balign 4
 
 _ZTISt12system_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12system_error, _ZTISt13runtime_error
     .balign 4
 
 _ZTVNSt8ios_base7failureB5cxx11E:
+    .section .data.rel.ro
     .long 0, _ZTINSt8ios_base7failureB5cxx11E, _ZNSt12system_errorD2Ev, _ZNSt8ios_base7failureB5cxx11D0Ev, _ZNKSt8ios_base7failureB5cxx114whatEv
     .balign 4
 
 _ZTSSt13__ios_failure:
+    .section .data.rel.ro
     .asciz "St13__ios_failure"
     .balign 4
 
 _ZTSNSt8ios_base7failureB5cxx11E:
+    .section .data.rel.ro
     .asciz "NSt8ios_base7failureB5cxx11E"
     .balign 4
 
 _ZTINSt8ios_base7failureB5cxx11E:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt8ios_base7failureB5cxx11E, _ZTISt12system_error
     .balign 4
 
 _ZTISt13__ios_failure:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13__ios_failure, _ZTINSt8ios_base7failureB5cxx11E
     .balign 4
 
 _ZTSSt12future_error:
+    .section .data.rel.ro
     .asciz "St12future_error"
     .balign 4
 
 _ZTISt12future_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12future_error, _ZTISt11logic_error
     .balign 4
 
 _ZTVNSt13__future_base12_Result_baseE:
+    .section .data.rel.ro
     .long 0, _ZTINSt13__future_base12_Result_baseE, __cxa_pure_virtual, _ZNSt13__future_base12_Result_baseD2Ev, _ZNSt13__future_base12_Result_baseD0Ev
     .balign 4
 
 _ZTVSt11regex_error:
+    .section .data.rel.ro
     .long 0, _ZTISt11regex_error, _ZNSt11regex_errorD2Ev, _ZNSt11regex_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTSSt11regex_error:
+    .section .data.rel.ro
     .asciz "St11regex_error"
     .balign 4
 
 _ZTISt11regex_error:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11regex_error, _ZTISt13runtime_error
     .balign 4
 
 _ZSt15__once_callable:
+    .section .tdata
     .long 0
     .balign 4
 
 _ZSt11__once_call:
+    .section .tdata
     .long 0
     .balign 4
 
 _ZTSSt19_Sp_make_shared_tag:
+    .section .data.rel.ro
     .asciz "St19_Sp_make_shared_tag"
     .balign 4
 
 _ZTVSt12system_error:
+    .section .data.rel.ro
     .long 0, _ZTISt12system_error, _ZNSt12system_errorD2Ev, _ZNSt12system_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTVSt12bad_weak_ptr:
+    .section .data.rel.ro
     .long 0, _ZTISt12bad_weak_ptr, _ZNSt12bad_weak_ptrD2Ev, _ZNSt12bad_weak_ptrD0Ev, _ZNKSt12bad_weak_ptr4whatEv
     .balign 4
 
 _ZTSSt12bad_weak_ptr:
+    .section .data.rel.ro
     .asciz "St12bad_weak_ptr"
     .balign 4
 
 _ZTISt12bad_weak_ptr:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12bad_weak_ptr, _ZTISt9exception
     .balign 4
 
 _ZTVSt12future_error:
+    .section .data.rel.ro
     .long 0, _ZTISt12future_error, _ZNSt12future_errorD2Ev, _ZNSt12future_errorD0Ev, _ZNKSt12future_error4whatEv
     .balign 4
 
 _ZTVNSt3_V214error_categoryE:
+    .section .data.rel.ro
     .long 0, _ZTINSt3_V214error_categoryE, _ZNSt3_V214error_categoryD2Ev, _ZNSt3_V214error_categoryD0Ev, __cxa_pure_virtual, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, __cxa_pure_virtual, _ZNKSt3_V214error_category23default_error_conditionEi
     .long _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
 
 _ZTSNSt3_V214error_categoryE:
+    .section .data.rel.ro
     .asciz "NSt3_V214error_categoryE"
     .balign 4
 
 _ZTINSt3_V214error_categoryE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt3_V214error_categoryE
     .balign 4
 
 _ZTVSt13__ios_failure:
+    .section .data.rel.ro
     .long 0, _ZTISt13__ios_failure, _ZNSt12system_errorD2Ev, _ZNSt13__ios_failureD0Ev, _ZNKSt8ios_base7failureB5cxx114whatEv
     .balign 4
 
 _ZTSNSt13__future_base12_Result_baseE:
+    .section .data.rel.ro
     .asciz "NSt13__future_base12_Result_baseE"
     .balign 4
 
 _ZTINSt13__future_base12_Result_baseE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt13__future_base12_Result_baseE
     .balign 4
 
 _ZTVNSt6thread6_StateE:
+    .section .data.rel.ro
     .long 0, _ZTINSt6thread6_StateE, _ZNSt6thread6_StateD2Ev, _ZNSt6thread6_StateD0Ev, __cxa_pure_virtual
     .balign 4
 
 _ZTSNSt6thread6_StateE:
+    .section .data.rel.ro
     .asciz "NSt6thread6_StateE"
     .balign 4
 
 _ZTINSt6thread6_StateE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt6thread6_StateE
     .balign 4
 
 _ZTVN10__cxxabiv115__forced_unwindE:
+    .section .data.rel.ro
     .long 0, _ZTIN10__cxxabiv115__forced_unwindE, _ZN10__cxxabiv115__forced_unwindD2Ev, _ZN10__cxxabiv115__forced_unwindD0Ev, __cxa_pure_virtual
     .balign 4
 
 _ZTSN10__cxxabiv115__forced_unwindE:
+    .section .data.rel.ro
     .asciz "N10__cxxabiv115__forced_unwindE"
     .balign 4
 
 _ZTIN10__cxxabiv115__forced_unwindE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSN10__cxxabiv115__forced_unwindE
     .balign 4
 
 _ZTVN10__cxxabiv119__foreign_exceptionE:
+    .section .data.rel.ro
     .long 0, _ZTIN10__cxxabiv119__foreign_exceptionE, _ZN10__cxxabiv119__foreign_exceptionD2Ev, _ZN10__cxxabiv119__foreign_exceptionD0Ev, __cxa_pure_virtual
     .balign 4
 
 _ZTSN10__cxxabiv119__foreign_exceptionE:
+    .section .data.rel.ro
     .asciz "N10__cxxabiv119__foreign_exceptionE"
     .balign 4
 
 _ZTIN10__cxxabiv119__foreign_exceptionE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSN10__cxxabiv119__foreign_exceptionE
     .balign 4
 
 _ZTVNSt12_GLOBAL__N_17generalE:
+    .section .data.rel.ro
     .long 0, _ZTINSt12_GLOBAL__N_17generalE, _ZNSt3_V214error_categoryD2Ev, _ZNSt12_GLOBAL__N_17generalD0Ev, _ZNKSt12_GLOBAL__N_17general4nameEv, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_17general7messageB5cxx11Ei, _ZNKSt3_V214error_category23default_error_conditionEi
     .long _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
@@ -120212,14 +120735,17 @@ _ZSt14__lasm_generic:
     .balign 4
 
 _ZTSNSt12_GLOBAL__N_17generalE:
+    .section .data.rel.ro
     .asciz "NSt12_GLOBAL__N_17generalE"
     .balign 4
 
 _ZTINSt12_GLOBAL__N_17generalE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt12_GLOBAL__N_17generalE, _ZTINSt3_V214error_categoryE
     .balign 4
 
 _ZTVNSt12_GLOBAL__N_111system_kindE:
+    .section .data.rel.ro
     .long 0, _ZTINSt12_GLOBAL__N_111system_kindE, _ZNSt3_V214error_categoryD2Ev, _ZNSt12_GLOBAL__N_111system_kindD0Ev, _ZNKSt12_GLOBAL__N_111system_kind4nameEv, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_111system_kind7messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_111system_kind23default_error_conditionEi
     .long _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
@@ -120229,14 +120755,17 @@ _ZSt13__lasm_system:
     .balign 4
 
 _ZTSNSt12_GLOBAL__N_111system_kindE:
+    .section .data.rel.ro
     .asciz "NSt12_GLOBAL__N_111system_kindE"
     .balign 4
 
 _ZTINSt12_GLOBAL__N_111system_kindE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt12_GLOBAL__N_111system_kindE, _ZTINSt3_V214error_categoryE
     .balign 4
 
 _ZTVNSt12_GLOBAL__N_19streamingE:
+    .section .data.rel.ro
     .long 0, _ZTINSt12_GLOBAL__N_19streamingE, _ZNSt3_V214error_categoryD2Ev, _ZNSt12_GLOBAL__N_19streamingD0Ev, _ZNKSt12_GLOBAL__N_19streaming4nameEv, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_19streaming7messageB5cxx11Ei, _ZNKSt3_V214error_category23default_error_conditionEi
     .long _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
@@ -120246,14 +120775,17 @@ _ZSt15__lasm_iostream:
     .balign 4
 
 _ZTSNSt12_GLOBAL__N_19streamingE:
+    .section .data.rel.ro
     .asciz "NSt12_GLOBAL__N_19streamingE"
     .balign 4
 
 _ZTINSt12_GLOBAL__N_19streamingE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt12_GLOBAL__N_19streamingE, _ZTINSt3_V214error_categoryE
     .balign 4
 
 _ZTVNSt12_GLOBAL__N_15laterE:
+    .section .data.rel.ro
     .long 0, _ZTINSt12_GLOBAL__N_15laterE, _ZNSt3_V214error_categoryD2Ev, _ZNSt12_GLOBAL__N_15laterD0Ev, _ZNKSt12_GLOBAL__N_15later4nameEv, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_15later7messageB5cxx11Ei, _ZNKSt3_V214error_category23default_error_conditionEi
     .long _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
@@ -120263,10 +120795,12 @@ _ZSt13__lasm_future:
     .balign 4
 
 _ZTSNSt12_GLOBAL__N_15laterE:
+    .section .data.rel.ro
     .asciz "NSt12_GLOBAL__N_15laterE"
     .balign 4
 
 _ZTINSt12_GLOBAL__N_15laterE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt12_GLOBAL__N_15laterE, _ZTINSt3_V214error_categoryE
     .balign 4
 
@@ -120275,7 +120809,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE15_M_create_pbackEv:
     ldrb r1, [r0, #112]
     cmp r1, #0
     bxne lr
-.p3261_0:
+.p3262_0:
     ldr r1, [r0, #8]
     mov r2, r0
     str r1, [r2, #104]!
@@ -120288,7 +120822,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE15_M_create_pbackEv:
     str r0, [r2, #4]
     str r2, [r2, #-92]
     bx lr
-.p3261_1:
+.p3262_1:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE16_M_destroy_pbackEv:
@@ -120296,7 +120830,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE16_M_destroy_pbackEv:
     ldrb r1, [r0, #112]
     cmp r1, #0
     bxeq lr
-.p3262_0:
+.p3263_0:
     .save {r4, r5, r7, lr}
     push {r4, r5, r7, lr}
     ldrd r2, r3, [r0, #4]
@@ -120311,7 +120845,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE16_M_destroy_pbackEv:
     stmib r0, {r1, r4, r7}
     pop {r4, r5, r7, lr}
     bx lr
-.p3262_1:
+.p3263_1:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev:
@@ -120363,7 +120897,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev:
     str r0, [r4, #116]
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3264_0:
+.p3265_0:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_:
@@ -120468,51 +121002,51 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_:
     str r6, [r5, #20]
     str r6, [r5, #24]
     pop {r4, r5, r6, r7, r8, pc}
-.p3265_0:
+.p3266_0:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE13_M_set_bufferEi:
     .fnstart
     ldr r3, [r0, #64]
     cmp r1, #1
-    blt .p3266_0
+    blt .p3267_0
     ands r2, r3, #8
-    beq .p3266_0
+    beq .p3267_0
     ldr r2, [r0, #92]
     str r2, [r0, #4]
     add r1, r2, r1
     str r2, [r0, #8]
     str r1, [r0, #12]
     mov r2, #0
-.p3266_1:
+.p3267_1:
     mov r1, #0
-    b .p3266_2
-.p3266_0:
+    b .p3267_2
+.p3267_0:
     ldr r12, [r0, #92]
     mov r2, #0
     cmp r1, #0
     str r12, [r0, #4]
     str r12, [r0, #8]
     str r12, [r0, #12]
-    bne .p3266_1
+    bne .p3267_1
     ands r1, r3, #17
-    beq .p3266_1
+    beq .p3267_1
     ldr r3, [r0, #96]
     mov r1, #0
     cmp r3, #2
     addhs r1, r12, r3
     movhs r2, r12
     subhs r1, r1, #1
-.p3266_2:
+.p3267_2:
     str r2, [r0, #16]
     str r2, [r0, #20]
     str r1, [r0, #24]
     bx lr
-.p3266_3:
+.p3267_3:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev:
-.p3267_0:
+.p3268_0:
     .fnstart
     .save {r4, lr}
     push {r4, lr}
@@ -120521,15 +121055,15 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev:
     movt r0, :upper16:_ZTVSt13basic_filebufIcSt11char_traitsIcEE
     add r0, r0, #8
     str r0, [r4]
-.p3267_1:
+.p3268_1:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
-.p3267_2:
-.p3267_3:
-.p3267_4:
+.p3268_2:
+.p3268_3:
+.p3268_4:
     add r0, r4, #56
     bl _ZNSt12__basic_fileIcE5closeEv
-.p3267_5:
+.p3268_5:
     movw r0, :lower16:_ZTVSt15basic_streambufIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTVSt15basic_streambufIcSt11char_traitsIcEE
     add r1, r0, #8
@@ -120538,55 +121072,55 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev:
     bl _ZNSt6localeD1Ev
     mov r0, r4
     pop {r4, pc}
-.p3267_6:
-.p3267_7:
+.p3268_6:
+.p3268_7:
     bl __clang_call_terminate
-.p3267_8:
-.p3267_9:
+.p3268_8:
+.p3268_9:
     bl __cxa_begin_catch
-.p3267_10:
+.p3268_10:
     bl __cxa_end_catch
-.p3267_11:
-    b .p3267_3
-.p3267_12:
-.p3267_13:
+.p3268_11:
+    b .p3268_3
+.p3268_12:
+.p3268_13:
     bl __clang_call_terminate
-.p3267_14:
+.p3268_14:
     .personality __gxx_personality_v0
     .handlerdata
-.p3267_15:
+.p3268_15:
     .byte 255
     .byte 0
-    .uleb128 .p3267_16-.p3267_17
-.p3267_17:
+    .uleb128 .p3268_16-.p3268_17
+.p3268_17:
     .byte 1
-    .uleb128 .p3267_18-.p3267_19
-.p3267_19:
-    .uleb128 .p3267_1-.p3267_0
-    .uleb128 .p3267_2-.p3267_1
-    .uleb128 .p3267_9-.p3267_0
+    .uleb128 .p3268_18-.p3268_19
+.p3268_19:
+    .uleb128 .p3268_1-.p3268_0
+    .uleb128 .p3268_2-.p3268_1
+    .uleb128 .p3268_9-.p3268_0
     .byte 1
-    .uleb128 .p3267_4-.p3267_0
-    .uleb128 .p3267_5-.p3267_4
-    .uleb128 .p3267_7-.p3267_0
+    .uleb128 .p3268_4-.p3268_0
+    .uleb128 .p3268_5-.p3268_4
+    .uleb128 .p3268_7-.p3268_0
     .byte 1
-    .uleb128 .p3267_5-.p3267_0
-    .uleb128 .p3267_10-.p3267_5
+    .uleb128 .p3268_5-.p3268_0
+    .uleb128 .p3268_10-.p3268_5
     .byte 0
     .byte 0
-    .uleb128 .p3267_10-.p3267_0
-    .uleb128 .p3267_11-.p3267_10
-    .uleb128 .p3267_13-.p3267_0
+    .uleb128 .p3268_10-.p3268_0
+    .uleb128 .p3268_11-.p3268_10
+    .uleb128 .p3268_13-.p3268_0
     .byte 1
-.p3267_18:
+.p3268_18:
     .byte 1
     .byte 0
     .long 0
-.p3267_16:
+.p3268_16:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv:
-.p3268_0:
+.p3269_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, lr}
     push {r4, r5, r6, r7, r8, r9, r10, lr}
@@ -120596,12 +121130,12 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv:
     mov r5, r0
     ldr r0, [r4, #56]!
     cmp r0, #0
-    beq .p3268_1
+    beq .p3269_1
     str r5, [sp, #4]
-.p3268_2:
+.p3269_2:
     mov r0, r5
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv
-.p3268_3:
+.p3269_3:
     mov r6, #0
     mov r8, r0
     mov r0, r5
@@ -120628,69 +121162,69 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv:
     movne r0, r5
     cmp r8, #0
     moveq r0, r8
-    b .p3268_4
-.p3268_1:
+    b .p3269_4
+.p3269_1:
     mov r0, #0
-.p3268_4:
+.p3269_4:
     add sp, sp, #8
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3268_5:
-.p3268_6:
+.p3269_5:
+.p3269_6:
     bl __cxa_begin_catch
-.p3268_7:
+.p3269_7:
     mov r0, r4
     bl _ZNSt12__basic_fileIcE5closeEv
-.p3268_8:
-.p3268_9:
+.p3269_8:
+.p3269_9:
     bl __cxa_rethrow
-.p3268_10:
-.p3268_11:
-.p3268_12:
-.p3268_13:
+.p3269_10:
+.p3269_11:
+.p3269_12:
+.p3269_13:
     bl __cxa_end_catch
-.p3268_14:
+.p3269_14:
     add r0, sp, #4
     bl _ZZNSt13basic_filebufIcSt11char_traitsIcEE5closeEvEN14__close_sentryD2Ev
     bl __cxa_end_cleanup
-.p3268_15:
-.p3268_16:
+.p3269_15:
+.p3269_16:
     bl __clang_call_terminate
-.p3268_17:
+.p3269_17:
     .personality __gxx_personality_v0
     .handlerdata
-.p3268_18:
+.p3269_18:
     .byte 255
     .byte 0
-    .uleb128 .p3268_19-.p3268_20
-.p3268_20:
+    .uleb128 .p3269_19-.p3269_20
+.p3269_20:
     .byte 1
-    .uleb128 .p3268_21-.p3268_22
-.p3268_22:
-    .uleb128 .p3268_2-.p3268_0
-    .uleb128 .p3268_3-.p3268_2
-    .uleb128 .p3268_6-.p3268_0
+    .uleb128 .p3269_21-.p3269_22
+.p3269_22:
+    .uleb128 .p3269_2-.p3269_0
+    .uleb128 .p3269_3-.p3269_2
+    .uleb128 .p3269_6-.p3269_0
     .byte 1
-    .uleb128 .p3268_3-.p3268_0
-    .uleb128 .p3268_7-.p3268_3
+    .uleb128 .p3269_3-.p3269_0
+    .uleb128 .p3269_7-.p3269_3
     .byte 0
     .byte 0
-    .uleb128 .p3268_7-.p3268_0
-    .uleb128 .p3268_10-.p3268_7
-    .uleb128 .p3268_12-.p3268_0
+    .uleb128 .p3269_7-.p3269_0
+    .uleb128 .p3269_10-.p3269_7
+    .uleb128 .p3269_12-.p3269_0
     .byte 0
-    .uleb128 .p3268_13-.p3268_0
-    .uleb128 .p3268_14-.p3268_13
-    .uleb128 .p3268_16-.p3268_0
+    .uleb128 .p3269_13-.p3269_0
+    .uleb128 .p3269_14-.p3269_13
+    .uleb128 .p3269_16-.p3269_0
     .byte 1
-    .uleb128 .p3268_14-.p3268_0
-    .uleb128 .p3268_17-.p3268_14
+    .uleb128 .p3269_14-.p3269_0
+    .uleb128 .p3269_17-.p3269_14
     .byte 0
     .byte 0
-.p3268_21:
+.p3269_21:
     .byte 1
     .byte 0
     .long 0
-.p3268_19:
+.p3269_19:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEED0Ev:
@@ -120700,7 +121234,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEED0Ev:
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3269_0:
+.p3270_0:
     .cantunwind
     .fnend
 
@@ -120793,7 +121327,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEEaSEOS2_:
     str r1, [r5, #8]
     str r1, [r5, #12]
     pop {r4, r5, r6, r7, r8, pc}
-.p3270_0:
+.p3271_0:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_:
@@ -120888,7 +121422,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_:
     strb r1, [r5, #112]
     strb r0, [r4, #112]
     pop {r4, r5, r11, pc}
-.p3271_0:
+.p3272_0:
     .fnend
 
 _ZNKSt13basic_filebufIcSt11char_traitsIcEE7is_openEv:
@@ -120897,7 +121431,7 @@ _ZNKSt13basic_filebufIcSt11char_traitsIcEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3273_0:
+.p3274_0:
     .cantunwind
     .fnend
 
@@ -120907,7 +121441,7 @@ _ZNKSt12__basic_fileIcE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3274_0:
+.p3275_0:
     .cantunwind
     .fnend
 
@@ -120922,13 +121456,13 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     ldr r0, [r6, #56]!
     mov r5, #0
     cmp r0, #0
-    bne .p3275_0
+    bne .p3276_0
     mov r0, r6
     mov r7, r2
     bl _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei
     ldr r0, [r6]
     cmp r0, #0
-    beq .p3275_0
+    beq .p3276_0
     ldrb r1, [r4, #100]
     add r5, r6, #12
     ldr r0, [r4, #92]
@@ -120936,13 +121470,13 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     cmp r1, #0
     add r6, r6, #28
     cmpeq r0, #0
-    bne .p3275_1
+    bne .p3276_1
     ldr r0, [r4, #96]
     bl _Znaj
     mov r1, #1
     str r0, [r4, #92]
     strb r1, [r4, #100]
-.p3275_1:
+.p3276_1:
     mov r1, #0
     ldrd r2, r3, [r5]
     tst r7, #2
@@ -120956,7 +121490,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     str r1, [r4, #24]
     strd r2, r3, [r8]
     strd r2, r3, [r6]
-    beq .p3275_2
+    beq .p3276_2
     ldr r0, [r4]
     mov r1, r4
     mov r2, #0
@@ -120971,18 +121505,18 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     ldr r1, [sp, #12]
     and r0, r0, r1
     cmn r0, #1
-    beq .p3275_3
-.p3275_2:
+    beq .p3276_3
+.p3276_2:
     mov r5, r4
-.p3275_0:
+.p3276_0:
     mov r0, r5
     add sp, sp, #24
     pop {r4, r5, r6, r7, r8, pc}
-.p3275_3:
+.p3276_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
-    b .p3275_0
-.p3275_4:
+    b .p3276_0
+.p3276_4:
     .fnend
 
 _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei:
@@ -120995,11 +121529,11 @@ _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei:
     bl _ZStL8flags_ofSt13_Ios_Openmode
     mov r5, #0
     cmp r0, #0
-    bmi .p3276_0
+    bmi .p3277_0
     mov r1, r0
     ldr r0, [r4]
     cmp r0, #0
-    bne .p3276_0
+    bne .p3277_0
     mov r0, r6
     movw r2, #438
     bl open
@@ -121009,10 +121543,10 @@ _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei:
     addpl r0, r0, #1
     strbpl r1, [r4, #4]
     strpl r0, [r4]
-.p3276_0:
+.p3277_0:
     mov r0, r5
     pop {r4, r5, r6, pc}
-.p3276_1:
+.p3277_1:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE27_M_allocate_internal_bufferEv:
@@ -121024,23 +121558,23 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE27_M_allocate_internal_bufferEv:
     cmp r0, #0
     ldreq r0, [r4, #92]
     cmpeq r0, #0
-    beq .p3277_0
+    beq .p3278_0
     pop {r4, pc}
-.p3277_0:
+.p3278_0:
     ldr r0, [r4, #96]
     bl _Znaj
     mov r1, #1
     str r0, [r4, #92]
     strb r1, [r4, #100]
     pop {r4, pc}
-.p3277_1:
+.p3278_1:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
     .fnstart
     ldr r1, [r1]
     b _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3278_0:
+.p3279_0:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
@@ -121053,7 +121587,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
     ldrd r0, r1, [r0, #16]
     mov r10, #1
     cmp r0, r1
-    bhs .p3279_0
+    bhs .p3280_0
     ldr r0, [r4]
     mvn r1, #0
     mvn r5, #0
@@ -121062,30 +121596,30 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
     blx r2
     subs r10, r0, r5
     movwne r10, #1
-.p3279_0:
+.p3280_0:
     ldrb r0, [r4, #102]
     cmp r0, #0
-    beq .p3279_1
+    beq .p3280_1
     ldr r0, [r4, #116]
     cmp r0, #0
-    beq .p3279_2
+    beq .p3280_2
     ldr r1, [r0]
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
     eorseq r0, r10, #1
-    beq .p3279_3
-.p3279_1:
+    beq .p3280_3
+.p3280_1:
     mov r0, r10
-.p3279_4:
+.p3280_4:
     add sp, sp, #140
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3279_3:
+.p3280_3:
     add r5, sp, #12
     add r9, r4, #76
     add r0, r5, #128
     str r0, [sp, #4]
-.p3279_5:
+.p3280_5:
     ldr r0, [r4, #116]
     mov r2, r5
     ldr r3, [sp, #4]
@@ -121096,19 +121630,19 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
     mov r1, r9
     blx r7
     cmp r0, #2
-    beq .p3279_6
+    beq .p3280_6
     mov r6, r0
     cmp r0, #1
-    bhi .p3279_7
+    bhi .p3280_7
     ldr r0, [sp, #8]
     sub r11, r0, r5
     cmp r11, #1
-    blt .p3279_7
+    blt .p3280_7
     mov r8, #0
-.p3279_8:
+.p3280_8:
     sub r7, r11, r8
     cmp r11, r8
-    ble .p3279_9
+    ble .p3280_9
     ldr r0, [r4, #56]
     add r1, r5, r8
     mov r2, r7
@@ -121116,26 +121650,26 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
     bl write
     add r8, r0, r8
     cmp r0, #1
-    bge .p3279_8
-.p3279_9:
+    bge .p3280_8
+.p3280_9:
     clz r0, r7
     cmp r6, #1
     lsr r0, r0, #5
     and r1, r0, r10
-    bne .p3279_10
+    bne .p3280_10
     mov r10, #1
     cmp r1, #0
-    bne .p3279_5
-.p3279_10:
+    bne .p3280_5
+.p3280_10:
     mov r0, #0
     cmp r1, #0
-    beq .p3279_4
-    b .p3279_11
-.p3279_7:
+    beq .p3280_4
+    b .p3280_11
+.p3280_7:
     mov r0, #0
     tst r10, #1
-    beq .p3279_4
-.p3279_11:
+    beq .p3280_4
+.p3280_11:
     ldr r0, [r4]
     mvn r1, #0
     mvn r5, #0
@@ -121144,13 +121678,13 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
     blx r2
     subs r0, r0, r5
     movwne r0, #1
-    b .p3279_4
-.p3279_6:
+    b .p3280_4
+.p3280_6:
     mov r0, #0
-    b .p3279_4
-.p3279_2:
+    b .p3280_4
+.p3280_2:
     bl _ZSt16__throw_bad_castv
-.p3279_12:
+.p3280_12:
     .fnend
 
 _ZNSt12__basic_fileIcE5closeEv:
@@ -121159,24 +121693,24 @@ _ZNSt12__basic_fileIcE5closeEv:
     cmp r1, #0
     moveq r0, #0
     bxeq lr
-.p3280_0:
+.p3281_0:
     .save {r4, lr}
     push {r4, lr}
     mov r4, r0
     ldrb r0, [r0, #4]
     cmp r0, #0
     mov r0, r4
-    beq .p3280_1
+    beq .p3281_1
     sub r0, r1, #1
     bl close
     cmp r0, #0
     mov r0, r4
     movne r0, #0
-.p3280_1:
+.p3281_1:
     mov r1, #0
     str r1, [r4]
     pop {r4, pc}
-.p3280_2:
+.p3281_2:
     .fnend
 
 _ZZNSt13basic_filebufIcSt11char_traitsIcEE5closeEvEN14__close_sentryD2Ev:
@@ -121210,7 +121744,7 @@ _ZZNSt13basic_filebufIcSt11char_traitsIcEE5closeEvEN14__close_sentryD2Ev:
     strd r2, r3, [r0, #84]
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3281_0:
+.p3282_0:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE26_M_destroy_internal_bufferEv:
@@ -121220,28 +121754,28 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE26_M_destroy_internal_bufferEv:
     mov r4, r0
     ldrb r0, [r0, #100]
     cmp r0, #0
-    beq .p3282_0
+    beq .p3283_0
     ldr r0, [r4, #92]
     cmp r0, #0
-    beq .p3282_1
+    beq .p3283_1
     bl _ZdaPv
-.p3282_1:
+.p3283_1:
     mov r0, #0
     strb r0, [r4, #100]
     str r0, [r4, #92]
-.p3282_0:
+.p3283_0:
     ldr r0, [r4, #120]
     cmp r0, #0
-    beq .p3282_2
+    beq .p3283_2
     bl _ZdaPv
-.p3282_2:
+.p3283_2:
     mov r0, #0
     str r0, [r4, #120]
     str r0, [r4, #124]
     str r0, [r4, #128]
     str r0, [r4, #132]
     pop {r4, pc}
-.p3282_3:
+.p3283_3:
     .cantunwind
     .fnend
 
@@ -121253,21 +121787,21 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9showmanycEv:
     ldrb r0, [r0, #64]
     mvn r4, #0
     tst r0, #8
-    beq .p3283_0
+    beq .p3284_0
     mov r6, r5
     ldr r0, [r6, #56]!
     cmp r0, #0
-    beq .p3283_0
+    beq .p3284_0
     ldr r0, [r5, #116]
     cmp r0, #0
-    beq .p3283_1
+    beq .p3284_1
     ldr r1, [r0]
     ldrd r2, r3, [r5, #8]
     ldr r1, [r1, #20]
     sub r4, r3, r2
     blx r1
     cmp r0, #0
-    bmi .p3283_0
+    bmi .p3284_0
     mov r0, r6
     bl _ZNSt12__basic_fileIcE9showmanycEv
     mov r6, r0
@@ -121277,12 +121811,12 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9showmanycEv:
     blx r1
     sdiv r0, r6, r0
     add r4, r0, r4
-.p3283_0:
+.p3284_0:
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3283_1:
+.p3284_1:
     bl _ZSt16__throw_bad_castv
-.p3283_2:
+.p3284_2:
     .fnend
 
 _ZNSt12__basic_fileIcE9showmanycEv:
@@ -121296,7 +121830,7 @@ _ZNSt12__basic_fileIcE9showmanycEv:
     sub r0, r0, #1
     bl lseek
     cmp r0, #0
-    bmi .p3284_0
+    bmi .p3285_0
     mov r5, r0
     ldr r0, [r4]
     mov r1, #0
@@ -121312,10 +121846,10 @@ _ZNSt12__basic_fileIcE9showmanycEv:
     sub r0, r6, r5
     bic r0, r0, r0, asr #31
     pop {r4, r5, r6, pc}
-.p3284_0:
+.p3285_0:
     mov r0, #0
     pop {r4, r5, r6, pc}
-.p3284_1:
+.p3285_1:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
@@ -121328,17 +121862,17 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     ldrb r0, [r0, #64]
     mvn r5, #0
     tst r0, #8
-    beq .p3285_0
+    beq .p3286_0
     ldrb r0, [r4, #102]
     cmp r0, #0
-    beq .p3285_1
+    beq .p3286_1
     ldr r0, [r4]
     mvn r1, #0
     ldr r2, [r0, #52]
     mov r0, r4
     blx r2
     cmn r0, #1
-    beq .p3285_0
+    beq .p3286_0
     mov r1, #0
     ldr r0, [r4, #92]
     strb r1, [r4, #102]
@@ -121348,11 +121882,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     str r1, [r4, #16]
     str r1, [r4, #20]
     str r1, [r4, #24]
-.p3285_1:
+.p3286_1:
     ldrb r1, [r4, #112]
     ldr r0, [r4, #8]
     cmp r1, #0
-    beq .p3285_2
+    beq .p3286_2
     ldr r2, [r4, #4]
     mov r7, #0
     ldr r6, [r4, #104]
@@ -121365,23 +121899,23 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     str r6, [r4, #104]
     stmib r4, {r3, r6}
     str r1, [r4, #12]
-    b .p3285_3
-.p3285_2:
+    b .p3286_3
+.p3286_2:
     ldr r1, [r4, #12]
-.p3285_3:
+.p3286_3:
     cmp r0, r1
-    blo .p3285_4
+    blo .p3286_4
     ldr r1, [r4, #96]
     ldr r0, [r4, #116]
     subs r9, r1, #1
     movls r9, #1
     cmp r0, #0
-    beq .p3285_5
+    beq .p3286_5
     ldr r1, [r0]
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3285_6
+    beq .p3286_6
     ldr r0, [r4, #56]
     mov r2, r9
     ldr r1, [r4, #4]
@@ -121391,18 +121925,18 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     clz r0, r0
     mov r7, #0
     lsr r11, r0, #5
-    b .p3285_7
-.p3285_6:
+    b .p3286_7
+.p3286_6:
     ldr r0, [r4, #116]
     ldr r1, [r0]
     ldr r1, [r1, #20]
     blx r1
     cmp r0, #1
-    blt .p3285_8
+    blt .p3286_8
     mul r11, r0, r9
     mov r0, r11
-    b .p3285_9
-.p3285_8:
+    b .p3286_9
+.p3286_8:
     ldr r0, [r4, #116]
     ldr r1, [r0]
     ldr r1, [r1, #32]
@@ -121410,7 +121944,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     add r0, r9, r0
     sub r11, r0, #1
     mov r0, r9
-.p3285_9:
+.p3286_9:
     mov r10, r4
     ldr r5, [r10, #128]!
     ldr r7, [r10, #4]
@@ -121420,7 +121954,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     subs r0, r0, r2
     movle r0, #0
     cmp r1, #0
-    beq .p3285_10
+    beq .p3286_10
     ldr r1, [r4, #4]
     cmp r7, r5
     ldr r2, [r4, #12]
@@ -121428,62 +121962,62 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     movwne r6, #0
     cmp r2, r1
     movne r6, r0
-    b .p3285_11
-.p3285_10:
+    b .p3286_11
+.p3286_10:
     mov r6, r0
-.p3285_11:
+.p3286_11:
     ldr r0, [r4, #124]
     add r8, r4, #76
     add r3, r4, #84
     cmp r0, r11
-    bge .p3285_12
+    bge .p3286_12
     mov r0, r11
     str r3, [sp, #16]
     bl _Znaj
     cmp r7, r5
     ldr r7, [sp, #20]
     mov r5, r0
-    beq .p3285_13
+    beq .p3286_13
     ldr r1, [r10]
     mov r0, r5
     mov r2, r7
     bl memcpy
-.p3285_13:
+.p3286_13:
     ldr r0, [r4, #120]
     cmp r0, #0
-    beq .p3285_14
+    beq .p3286_14
     bl _ZdaPv
-.p3285_14:
+.p3286_14:
     str r5, [r4, #120]
     str r11, [r4, #124]
     ldr r3, [sp, #16]
-    b .p3285_15
-.p3285_12:
+    b .p3286_15
+.p3286_12:
     cmp r7, r5
     ldr r7, [sp, #20]
-    beq .p3285_15
+    beq .p3286_15
     ldr r0, [r4, #120]
     mov r1, r5
     mov r2, r7
     mov r5, r3
     bl memmove
     mov r3, r5
-.p3285_15:
+.p3286_15:
     ldr r2, [r4, #120]
     ldrd r0, r1, [r8]
     strd r0, r1, [r3]
     add r3, r2, r7
     mov r7, #0
     strd r2, r3, [r4, #128]
-.p3285_16:
+.p3286_16:
     ldr r3, [r4, #132]
     cmp r6, #1
-    blt .p3285_17
+    blt .p3286_17
     ldrd r0, r1, [r4, #120]
     add r2, r6, r3
     sub r0, r2, r0
     cmp r0, r1
-    bgt .p3285_18
+    bgt .p3286_18
     ldr r0, [r4, #56]
     mov r1, r3
     mov r2, r6
@@ -121491,23 +122025,23 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     bl read
     mov r11, #1
     cmp r0, #0
-    beq .p3285_19
+    beq .p3286_19
     cmn r0, #1
-    beq .p3285_20
+    beq .p3286_20
     mov r11, #0
-.p3285_19:
+.p3286_19:
     ldr r1, [r4, #132]
     add r3, r1, r0
     str r3, [r4, #132]
-    b .p3285_21
-.p3285_17:
+    b .p3286_21
+.p3286_17:
     mov r11, #0
-.p3285_21:
+.p3286_21:
     ldr r1, [r4, #4]
     ldr r2, [r4, #128]
     str r1, [sp, #24]
     cmp r2, r3
-    bhs .p3285_22
+    bhs .p3286_22
     ldr r0, [r4, #116]
     add r5, r1, r9
     ldr r7, [r0]
@@ -121519,29 +122053,29 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     str r10, [sp]
     blx r7
     mov r7, r0
-.p3285_22:
+.p3286_22:
     cmp r7, #3
-    bne .p3285_23
+    bne .p3286_23
     ldr r1, [r4, #120]
     ldr r0, [r4, #132]
     sub r5, r0, r1
     cmp r9, r5
     movlo r5, r9
     cmp r5, #0
-    beq .p3285_24
+    beq .p3286_24
     ldr r0, [r4, #4]
     mov r2, r5
     bl memcpy
     ldr r1, [r4, #120]
-.p3285_24:
+.p3286_24:
     add r0, r1, r5
     str r0, [r10]
-    b .p3285_25
-.p3285_23:
+    b .p3286_25
+.p3286_23:
     ldr r0, [sp, #24]
     ldr r1, [r4, #4]
     sub r5, r0, r1
-.p3285_25:
+.p3286_25:
     sub r0, r7, #2
     cmp r7, #2
     clz r0, r0
@@ -121553,25 +122087,25 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     orr r0, r0, r1
     orr r0, r0, r11
     cmp r0, #1
-    bne .p3285_16
-.p3285_7:
+    bne .p3286_16
+.p3286_7:
     cmp r5, #1
-    blt .p3285_26
+    blt .p3286_26
     mov r0, r4
     mov r1, r5
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE13_M_set_bufferEi
     ldr r0, [r4, #8]
     mov r1, #1
     strb r1, [r4, #101]
-.p3285_4:
+.p3286_4:
     ldrb r5, [r0]
-.p3285_0:
+.p3286_0:
     mov r0, r5
     add sp, sp, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3285_26:
+.p3286_26:
     cmp r11, #0
-    beq .p3285_27
+    beq .p3286_27
     mov r1, #0
     ldr r0, [r4, #92]
     cmp r7, #1
@@ -121583,38 +122117,38 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     str r1, [r4, #16]
     str r1, [r4, #20]
     str r1, [r4, #24]
-    bne .p3285_0
-    movw r0, :lower16:.p3285_28
-    movt r0, :upper16:.p3285_28
+    bne .p3286_0
+    movw r0, :lower16:.p3286_28
+    movt r0, :upper16:.p3286_28
     bl _ZSt19__throw_ios_failurePKc
-.p3285_18:
-    movw r0, :lower16:.p3285_29
-    movt r0, :upper16:.p3285_29
+.p3286_18:
+    movw r0, :lower16:.p3286_29
+    movt r0, :upper16:.p3286_29
     bl _ZSt19__throw_ios_failurePKc
-.p3285_5:
+.p3286_5:
     bl _ZSt16__throw_bad_castv
-.p3285_27:
+.p3286_27:
     cmp r7, #2
-    bne .p3285_20
-    movw r0, :lower16:.p3285_30
-    movt r0, :upper16:.p3285_30
+    bne .p3286_20
+    movw r0, :lower16:.p3286_30
+    movt r0, :upper16:.p3286_30
     bl _ZSt19__throw_ios_failurePKc
-.p3285_20:
+.p3286_20:
     bl __errno_location
     ldr r1, [r0]
-    movw r0, :lower16:.p3285_31
-    movt r0, :upper16:.p3285_31
+    movw r0, :lower16:.p3286_31
+    movt r0, :upper16:.p3286_31
     bl _ZSt19__throw_ios_failurePKci
-.p3285_32:
+.p3286_32:
     .fnend
     .section .rodata
-.p3285_28:
+.p3286_28:
     .asciz "basic_filebuf::underflow incomplete character in file"
-.p3285_29:
+.p3286_29:
     .asciz "basic_filebuf::underflow codecvt::max_length() is not valid"
-.p3285_30:
+.p3286_30:
     .asciz "basic_filebuf::underflow invalid byte sequence in file"
-.p3285_31:
+.p3286_31:
     .asciz "basic_filebuf::underflow error reading the file"
     .balign 4
 
@@ -121623,7 +122157,7 @@ _ZNSt12__basic_fileIcE6xsgetnEPci:
     ldr r0, [r0]
     sub r0, r0, #1
     b read
-.p3286_0:
+.p3287_0:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
@@ -121636,23 +122170,23 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     ldrb r0, [r0, #64]
     mvn r6, #0
     tst r0, #8
-    bne .p3287_0
-.p3287_1:
+    bne .p3288_0
+.p3288_1:
     mov r0, r6
     add sp, sp, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3287_0:
+.p3288_0:
     ldrb r0, [r5, #102]
     mov r9, r1
     cmp r0, #0
-    beq .p3287_2
+    beq .p3288_2
     ldr r0, [r5]
     mvn r1, #0
     ldr r2, [r0, #52]
     mov r0, r5
     blx r2
     cmn r0, #1
-    beq .p3287_1
+    beq .p3288_1
     ldr r0, [r5, #92]
     mov r7, r5
     str r0, [r7, #8]!
@@ -121666,8 +122200,8 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     str r1, [r7, #12]
     movwne r11, #1
     str r1, [r7, #16]
-    b .p3287_3
-.p3287_2:
+    b .p3288_3
+.p3288_2:
     mov r7, r5
     ldr r0, [r7, #8]!
     mov r8, r7
@@ -121676,14 +122210,14 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     cmp r11, #0
     movwne r11, #1
     cmp r1, r0
-    bhs .p3287_3
+    bhs .p3288_3
     cmn r9, #1
     sub r1, r0, #1
     str r1, [r7]
-    beq .p3287_4
+    beq .p3288_4
     ldrb r0, [r0, #-1]
-    b .p3287_5
-.p3287_3:
+    b .p3288_5
+.p3288_3:
     add r0, r9, #1
     mov r1, #24
     clz r0, r0
@@ -121702,7 +122236,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     ldr r1, [sp, #12]
     and r0, r0, r1
     cmn r0, #1
-    beq .p3287_1
+    beq .p3288_1
     ldr r0, [r5]
     ldr r1, [r0, #36]
     mov r0, r5
@@ -121715,19 +122249,19 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     lsr r1, r1, #5
     orr r1, r1, r10
     cmp r1, #0
-    bne .p3287_1
-.p3287_5:
+    bne .p3288_1
+.p3288_5:
     cmp r0, r9
     mov r6, r0
     mvnne r6, #0
     cmp r11, #0
-    bne .p3287_1
+    bne .p3288_1
     cmp r0, r9
-    beq .p3287_1
+    beq .p3288_1
     ldrb r1, [r8]
     ldr r0, [r7]
     cmp r1, #0
-    bne .p3287_6
+    bne .p3288_6
     mov r1, r5
     str r0, [r1, #104]!
     mov r0, #1
@@ -121738,16 +122272,16 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     str r0, [r1, #-100]
     str r0, [r1, #-96]
     str r1, [r1, #-92]
-.p3287_6:
+.p3288_6:
     mov r1, #1
     mov r6, r9
     strb r1, [r5, #101]
     strb r9, [r0]
-    b .p3287_1
-.p3287_4:
+    b .p3288_1
+.p3288_4:
     mov r6, #0
-    b .p3287_1
-.p3287_7:
+    b .p3288_1
+.p3288_7:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
@@ -121760,14 +122294,14 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     ldrb r0, [r0, #64]
     mvn r6, #0
     tst r0, #17
-    beq .p3288_0
+    beq .p3289_0
     ldrb r0, [r5, #101]
     mov r7, r1
     cmp r0, #0
-    beq .p3288_1
+    beq .p3289_1
     ldrb r0, [r5, #112]
     cmp r0, #0
-    beq .p3288_2
+    beq .p3289_2
     ldrd r0, r1, [r5, #4]
     mov r4, #0
     ldr r2, [r5, #92]
@@ -121779,7 +122313,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     str r8, [r5, #104]
     stmib r5, {r2, r8}
     str r3, [r5, #12]
-.p3288_2:
+.p3289_2:
     add r1, r5, #84
     mov r0, r5
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t
@@ -121796,11 +122330,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     ldr r1, [sp, #20]
     and r0, r0, r1
     cmn r0, #1
-    beq .p3288_0
-.p3288_1:
+    beq .p3289_0
+.p3289_1:
     ldrd r8, r9, [r5, #16]
     cmp r8, r9
-    bhs .p3288_3
+    bhs .p3289_3
     cmn r7, #1
     mov r0, r5
     strbne r7, [r9]
@@ -121811,7 +122345,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     mov r1, r8
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci
     cmp r0, #0
-    beq .p3288_0
+    beq .p3289_0
     ldr r1, [r5, #92]
     mov r0, #0
     ldr r2, [r5, #64]
@@ -121819,18 +122353,18 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     tst r2, #17
     str r1, [r5, #8]
     str r1, [r5, #12]
-    beq .p3288_4
+    beq .p3289_4
     ldr r3, [r5, #96]
     mov r2, #0
     cmp r3, #2
     addhs r0, r1, r3
     subhs r2, r0, #1
     movhs r0, r1
-    b .p3288_5
-.p3288_3:
+    b .p3289_5
+.p3289_3:
     ldr r1, [r5, #96]
     cmp r1, #2
-    blo .p3288_6
+    blo .p3289_6
     ldr r0, [r5, #64]
     mov r3, #1
     ldr r2, [r5, #92]
@@ -121847,49 +122381,49 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     str r0, [r5, #16]
     str r0, [r5, #20]
     str r3, [r5, #24]
-    beq .p3288_7
+    beq .p3289_7
     strb r7, [r0]
     ldr r0, [r5, #20]
     add r0, r0, #1
     str r0, [r5, #20]
-    b .p3288_8
-.p3288_6:
+    b .p3289_8
+.p3289_6:
     cmn r7, #1
     strb r7, [sp, #16]
-    beq .p3288_9
+    beq .p3289_9
     add r1, sp, #16
     mov r0, r5
     mov r2, #1
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci
     mvn r6, #0
     cmp r0, #0
-    bne .p3288_10
-    b .p3288_0
-.p3288_4:
+    bne .p3289_10
+    b .p3289_0
+.p3289_4:
     mov r2, #0
-.p3288_5:
+.p3289_5:
     str r0, [r5, #16]
     str r0, [r5, #20]
     mvn r0, #0
     subs r6, r7, r0
     str r2, [r5, #24]
     movne r6, r7
-    b .p3288_0
-.p3288_7:
+    b .p3289_0
+.p3289_7:
     mov r6, #0
-    b .p3288_0
-.p3288_9:
+    b .p3289_0
+.p3289_9:
     mov r7, #0
-.p3288_10:
+.p3289_10:
     mov r0, #1
     strb r0, [r5, #102]
-.p3288_8:
+.p3289_8:
     mov r6, r7
-.p3288_0:
+.p3289_0:
     mov r0, r6
     add sp, sp, #32
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3288_11:
+.p3289_11:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t:
@@ -121905,11 +122439,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t:
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3289_0
+    beq .p3290_0
     ldr r0, [r4, #8]
     add r1, r4, #12
-    b .p3289_1
-.p3289_0:
+    b .p3290_1
+.p3290_0:
     ldr r2, [r4, #116]
     ldrd r0, r1, [r4, #4]
     ldr r9, [r4, #120]
@@ -121925,12 +122459,12 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t:
     ldr r1, [r4, #120]
     add r0, r1, r0
     add r1, r4, #132
-.p3289_1:
+.p3290_1:
     ldr r1, [r1]
     sub r0, r0, r1
     add sp, sp, #8
     pop {r4, r5, r7, r9, r11, pc}
-.p3289_2:
+.p3290_2:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t:
@@ -121950,16 +122484,16 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     str r1, [r5, #4]
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv
     cmp r0, #0
-    beq .p3290_0
+    beq .p3291_0
     teq r7, r6, asr #31
-    bne .p3290_0
+    bne .p3291_0
     ldr r0, [r4, #56]
     mov r1, r6
     ldr r2, [sp, #24]
     sub r0, r0, #1
     bl lseek
     cmn r0, #1
-    beq .p3290_0
+    beq .p3291_0
     mov r6, #0
     ldr r3, [r4, #92]
     ldr r7, [r4, #120]
@@ -121978,9 +122512,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     str r6, [r4, #16]
     str r6, [r4, #20]
     str r6, [r4, #24]
-.p3290_0:
+.p3291_0:
     pop {r4, r5, r6, r7, r9, pc}
-.p3290_1:
+.p3291_1:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
@@ -121994,19 +122528,19 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     mov r5, r0
     ldr r0, [r0, #116]
     cmp r0, #0
-    beq .p3291_0
+    beq .p3292_0
     mov r6, r1
     ldr r1, [r0]
     mov r4, r2
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3291_1
+    beq .p3292_1
     mov r1, #0
-.p3291_2:
+.p3292_2:
     mov r7, r1
     cmp r4, r1
-    ble .p3291_3
+    ble .p3292_3
     ldr r0, [r5, #56]
     add r1, r6, r7
     sub r2, r4, r7
@@ -122014,9 +122548,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     bl write
     add r1, r0, r7
     cmp r0, #1
-    bge .p3291_2
-    b .p3291_3
-.p3291_1:
+    bge .p3292_2
+    b .p3292_3
+.p3292_1:
     ldr r0, [r5, #116]
     ldr r1, [r0]
     ldr r1, [r1, #32]
@@ -122046,20 +122580,20 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     add sp, sp, #16
     mov r9, r0
     cmp r0, #1
-    bhi .p3291_4
+    bhi .p3292_4
     ldr r0, [r11, #-36]
     mov r6, r7
     sub r4, r0, r7
-    b .p3291_5
-.p3291_4:
+    b .p3292_5
+.p3292_4:
     cmp r9, #3
-    bne .p3291_6
-.p3291_5:
+    bne .p3292_6
+.p3292_5:
     mov r1, #0
-.p3291_7:
+.p3292_7:
     mov r7, r1
     cmp r4, r1
-    ble .p3291_8
+    ble .p3292_8
     ldr r0, [r5, #56]
     add r1, r6, r7
     sub r2, r4, r7
@@ -122067,18 +122601,18 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     bl write
     add r1, r0, r7
     cmp r0, #0
-    bgt .p3291_7
-.p3291_8:
+    bgt .p3292_7
+.p3292_8:
     cmp r9, #1
     cmpeq r4, r7
-    beq .p3291_9
-.p3291_3:
+    beq .p3292_9
+.p3292_3:
     sub r0, r7, r4
     clz r0, r0
     lsr r0, r0, #5
     sub sp, r11, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3291_9:
+.p3292_9:
     ldr r0, [r5, #116]
     ldr r3, [r5, #20]
     ldr r2, [r11, #-40]
@@ -122095,14 +122629,14 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     blx r7
     add sp, sp, #16
     cmp r0, #2
-    beq .p3291_6
+    beq .p3292_6
     ldr r0, [r11, #-36]
     mov r1, #0
     sub r4, r0, r6
-.p3291_10:
+.p3292_10:
     mov r7, r1
     cmp r4, r1
-    ble .p3291_3
+    ble .p3292_3
     ldr r0, [r5, #56]
     add r1, r6, r7
     sub r2, r4, r7
@@ -122110,18 +122644,18 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     bl write
     add r1, r0, r7
     cmp r0, #1
-    bge .p3291_10
-    b .p3291_3
-.p3291_0:
+    bge .p3292_10
+    b .p3292_3
+.p3292_0:
     bl _ZSt16__throw_bad_castv
-.p3291_6:
-    movw r0, :lower16:.p3291_11
-    movt r0, :upper16:.p3291_11
+.p3292_6:
+    movw r0, :lower16:.p3292_11
+    movt r0, :upper16:.p3292_11
     bl _ZSt19__throw_ios_failurePKc
-.p3291_12:
+.p3292_12:
     .fnend
     .section .rodata
-.p3291_11:
+.p3292_11:
     .asciz "basic_filebuf::_M_convert_to_external conversion error"
     .balign 4
 
@@ -122133,10 +122667,10 @@ _ZNSt12__basic_fileIcE6xsputnEPKci:
     mov r4, r2
     mov r6, r0
     mov r1, #0
-.p3292_0:
+.p3293_0:
     mov r7, r1
     cmp r4, r1
-    ble .p3292_1
+    ble .p3293_1
     ldr r0, [r6]
     add r1, r5, r7
     sub r2, r4, r7
@@ -122144,36 +122678,36 @@ _ZNSt12__basic_fileIcE6xsputnEPKci:
     bl write
     add r1, r0, r7
     cmp r0, #0
-    bgt .p3292_0
-.p3292_1:
+    bgt .p3293_0
+.p3293_1:
     mov r0, r7
     pop {r4, r5, r6, r7, r11, pc}
-.p3292_2:
+.p3293_2:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE6setbufEPci:
     .fnstart
     ldr r3, [r0, #56]
     cmp r3, #0
-    beq .p3293_0
-.p3293_1:
+    beq .p3294_0
+.p3294_1:
     bx lr
-.p3293_0:
+.p3294_0:
     cmp r1, #0
     moveq r3, #1
     cmpeq r2, #0
-    beq .p3293_2
+    beq .p3294_2
     cmp r1, #0
-    beq .p3293_1
+    beq .p3294_1
     cmp r2, #1
     bxlt lr
-.p3293_3:
+.p3294_3:
     mov r3, r2
     str r1, [r0, #92]
-.p3293_2:
+.p3294_2:
     str r3, [r0, #96]
     bx lr
-.p3293_4:
+.p3294_4:
     .cantunwind
     .fnend
 
@@ -122191,34 +122725,34 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mov r6, #0
     cmp r1, #0
     mov r0, #0
-    beq .p3294_0
+    beq .p3295_0
     ldr r0, [r1]
     ldr r2, [r0, #20]
     mov r0, r1
     blx r2
-.p3294_0:
+.p3295_0:
     mvn r1, #0
     str r6, [r4, #12]
     str r1, [r4]
     stmib r4, {r1, r6}
     ldr r1, [r5, #56]
     cmp r1, #0
-    beq .p3294_1
+    beq .p3295_1
     orrs r1, r7, r8
-    beq .p3294_2
+    beq .p3295_2
     cmp r0, #1
-    blt .p3294_1
-.p3294_2:
+    blt .p3295_1
+.p3295_2:
     ldr r12, [sp, #64]
     cmp r1, #0
     add r10, r5, #68
     bic r11, r0, r0, asr #31
     cmpeq r12, #1
-    beq .p3294_3
-.p3294_4:
+    beq .p3295_3
+.p3295_4:
     ldrb r0, [r5, #112]
     cmp r0, #0
-    beq .p3294_5
+    beq .p3295_5
     ldrd r0, r1, [r5, #4]
     mov r9, #0
     ldr r2, [r5, #92]
@@ -122230,12 +122764,12 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     str r6, [r5, #104]
     stmib r5, {r2, r6}
     str r3, [r5, #12]
-    b .p3294_6
-.p3294_3:
+    b .p3295_6
+.p3295_3:
     ldrb r0, [r5, #102]
     mov r9, #1
     cmp r0, #0
-    beq .p3294_6
+    beq .p3295_6
     ldr r0, [r5, #116]
     mov r6, r12
     ldr r1, [r0]
@@ -122243,11 +122777,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     blx r1
     mov r12, r6
     cmp r0, #0
-    beq .p3294_4
-    b .p3294_6
-.p3294_5:
+    beq .p3295_4
+    b .p3295_6
+.p3295_5:
     mov r9, #0
-.p3294_6:
+.p3295_6:
     umull r7, r0, r11, r7
     ldrd r2, r3, [r10]
     cmp r12, #1
@@ -122255,9 +122789,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mla r10, r11, r8, r0
     ldrb r0, [r5, #101]
     str r2, [sp, #16]
-    bne .p3294_7
+    bne .p3295_7
     cmp r0, #0
-    beq .p3294_7
+    beq .p3295_7
     add r0, r5, #84
     mov r6, r12
     ldrd r0, r1, [r0]
@@ -122269,9 +122803,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     adds r7, r7, r0
     mov r12, r6
     adc r10, r10, r0, asr #31
-.p3294_7:
+.p3295_7:
     cmp r9, #0
-    beq .p3294_8
+    beq .p3295_8
     ldr r0, [r5, #56]
     mov r1, #0
     mov r2, #1
@@ -122280,7 +122814,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     ldrb r5, [r5, #102]
     bl lseek
     cmn r0, #1
-    beq .p3294_1
+    beq .p3295_1
     sub r3, r9, r8
     cmp r5, #0
     ldr r1, [sp, #16]
@@ -122291,8 +122825,8 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     adc r0, r10, r0, asr #31
     str r3, [r4]
     stmib r4, {r0, r1, r2}
-    b .p3294_1
-.p3294_8:
+    b .p3295_1
+.p3295_8:
     ldr r0, [sp, #16]
     mov r2, r7
     ldr r1, [sp, #20]
@@ -122302,10 +122836,10 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mov r1, r5
     str r12, [sp]
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
-.p3294_1:
+.p3295_1:
     add sp, sp, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3294_9:
+.p3295_9:
     .fnend
 
 _ZNSt12__basic_fileIcE7seekoffExSt12_Ios_Seekdir:
@@ -122313,7 +122847,7 @@ _ZNSt12__basic_fileIcE7seekoffExSt12_Ios_Seekdir:
     mov r1, r0
     mvn r0, #0
     teq r3, r2, asr #31
-    bne .p3295_0
+    bne .p3296_0
     .save {r11, lr}
     push {r11, lr}
     ldr r0, [r1]
@@ -122323,10 +122857,10 @@ _ZNSt12__basic_fileIcE7seekoffExSt12_Ios_Seekdir:
     mov r2, r3
     bl lseek
     pop {r11, lr}
-.p3295_0:
+.p3296_0:
     asr r1, r0, #31
     bx lr
-.p3295_1:
+.p3296_1:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode:
@@ -122343,12 +122877,12 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios
     str lr, [r0]
     cmp r12, #0
     str lr, [r0, #4]
-    beq .p3296_0
+    beq .p3297_0
     ldrb r4, [r1, #112]
     ldr r12, [sp, #52]
     ldr lr, [sp, #48]
     cmp r4, #0
-    beq .p3296_1
+    beq .p3297_1
     ldrd r4, r5, [r1, #4]
     mov r7, #0
     ldr r6, [r1, #92]
@@ -122358,15 +122892,15 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios
     addne r8, r8, #1
     str r8, [r1, #104]
     stmib r1, {r6, r8, r9}
-.p3296_1:
+.p3297_1:
     mov r4, #0
     str r12, [sp, #8]
     stm sp, {r4, lr}
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
-.p3296_0:
+.p3297_0:
     add sp, sp, #16
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3296_2:
+.p3297_2:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE4syncEv:
@@ -122374,7 +122908,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4syncEv:
     ldrd r2, r3, [r0, #16]
     mov r1, #0
     cmp r2, r3
-    bhs .p3297_0
+    bhs .p3298_0
     .save {r11, lr}
     push {r11, lr}
     ldr r1, [r0]
@@ -122385,10 +122919,10 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4syncEv:
     cmn r0, #1
     movwne r1, #0
     pop {r11, lr}
-.p3297_0:
+.p3298_0:
     mov r0, r1
     bx lr
-.p3297_1:
+.p3298_1:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
@@ -122410,39 +122944,39 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     ldrbne r0, [r4, #101]
     ldrbne r1, [r4, #102]
     orrsne r0, r0, r1
-    bne .p3298_0
-.p3298_1:
+    bne .p3299_0
+.p3299_1:
     str r5, [r4, #116]
     add sp, sp, #24
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3298_0:
+.p3299_0:
     ldr r0, [r4, #116]
     cmp r0, #0
-    beq .p3298_2
+    beq .p3299_2
     ldr r1, [r0]
     ldr r1, [r1, #20]
     blx r1
     cmn r0, #1
-    beq .p3298_3
+    beq .p3299_3
     ldrb r0, [r4, #101]
     cmp r0, #0
-    beq .p3298_4
+    beq .p3299_4
     ldr r0, [r4, #116]
     cmp r0, #0
-    beq .p3298_2
+    beq .p3299_2
     ldr r1, [r0]
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3298_5
+    beq .p3299_5
     cmp r5, #0
-    beq .p3298_1
+    beq .p3299_1
     ldr r0, [r5]
     ldr r1, [r0, #24]
     mov r0, r5
     blx r1
     cmp r0, #0
-    bne .p3298_1
+    bne .p3299_1
     ldr r0, [r4]
     mov r2, #0
     ldr r1, [r4, #64]
@@ -122458,15 +122992,15 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     and r0, r0, r1
     cmn r0, #1
     moveq r5, #0
-    b .p3298_1
-.p3298_4:
+    b .p3299_1
+.p3299_4:
     ldrb r0, [r4, #102]
     cmp r0, #0
-    beq .p3298_1
+    beq .p3299_1
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv
     cmp r0, #0
-    beq .p3298_3
+    beq .p3299_3
     ldr r0, [r4, #92]
     mov r1, #0
     str r0, [r4, #4]
@@ -122475,11 +123009,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     str r1, [r4, #16]
     str r1, [r4, #20]
     str r1, [r4, #24]
-    b .p3298_1
-.p3298_3:
+    b .p3299_1
+.p3299_3:
     mov r5, #0
-    b .p3298_1
-.p3298_5:
+    b .p3299_1
+.p3299_5:
     ldr r2, [r4, #116]
     add r10, r4, #84
     ldrd r0, r1, [r4, #4]
@@ -122499,11 +123033,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     add r1, r7, r0
     str r1, [r4, #128]
     subs r7, r2, r1
-    beq .p3298_6
+    beq .p3299_6
     ldr r0, [r4, #120]
     mov r2, r7
     bl memmove
-.p3298_6:
+.p3299_6:
     ldr r2, [r4, #120]
     mov r3, #0
     str r3, [r4, #16]
@@ -122521,10 +123055,10 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     str r0, [r4, #8]
     str r0, [r4, #12]
     strd r2, r3, [r4, #128]
-    b .p3298_1
-.p3298_2:
+    b .p3299_1
+.p3299_2:
     bl _ZSt16__throw_bad_castv
-.p3298_7:
+.p3299_7:
     .fnend
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
@@ -122536,14 +123070,14 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     mov r5, r2
     mov r6, r1
     cmp r0, #0
-    beq .p3299_0
+    beq .p3300_0
     ldr r1, [r4, #8]
     mov r0, #0
     cmp r5, #1
-    blt .p3299_1
+    blt .p3300_1
     ldr r2, [r4, #4]
     cmp r1, r2
-    bne .p3299_1
+    bne .p3300_1
     ldrb r1, [r1]
     sub r5, r5, #1
     strb r1, [r6], #1
@@ -122553,19 +123087,19 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     add r1, r1, #1
     str r1, [r4, #8]
     cmp r2, #0
-    bne .p3299_2
-    b .p3299_3
-.p3299_0:
+    bne .p3300_2
+    b .p3300_3
+.p3300_0:
     ldrb r0, [r4, #102]
     cmp r0, #0
-    beq .p3299_4
+    beq .p3300_4
     ldr r0, [r4]
     mvn r1, #0
     ldr r2, [r0, #52]
     mov r0, r4
     blx r2
     cmn r0, #1
-    beq .p3299_5
+    beq .p3300_5
     mov r7, #0
     ldr r0, [r4, #92]
     strb r7, [r4, #102]
@@ -122575,10 +123109,10 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     str r7, [r4, #16]
     str r7, [r4, #20]
     str r7, [r4, #24]
-    b .p3299_3
-.p3299_1:
+    b .p3300_3
+.p3300_1:
     mov r7, #0
-.p3299_2:
+.p3300_2:
     ldr r2, [r4, #4]
     ldr r3, [r4, #92]
     ldrd r8, r9, [r4, #104]
@@ -122587,38 +123121,38 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     addne r8, r8, #1
     str r8, [r4, #104]
     stmib r4, {r3, r8, r9}
-    b .p3299_3
-.p3299_4:
+    b .p3300_3
+.p3300_4:
     mov r7, #0
-.p3299_3:
+.p3300_3:
     ldr r0, [r4, #96]
     subs r0, r0, #1
     movls r0, #1
     cmp r5, r0
-    ble .p3299_6
+    ble .p3300_6
     ldr r0, [r4, #116]
     cmp r0, #0
-    beq .p3299_7
+    beq .p3300_7
     ldr r1, [r0]
     ldr r8, [r4, #64]
     ldr r1, [r1, #24]
     blx r1
     tst r8, #8
     cmpne r0, #0
-    bne .p3299_8
-.p3299_6:
+    bne .p3300_8
+.p3300_6:
     mov r0, r4
     mov r1, r6
     mov r2, r5
     bl _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsgetnEPci
     add r7, r0, r7
-.p3299_9:
+.p3300_9:
     mov r0, r7
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3299_8:
+.p3300_8:
     ldrd r2, r3, [r4, #8]
     cmp r3, r2
-    beq .p3299_10
+    beq .p3300_10
     sub r8, r3, r2
     mov r1, r2
     mov r0, r6
@@ -122630,27 +123164,27 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     add r6, r6, r8
     add r0, r0, r8
     str r0, [r4, #8]
-.p3299_10:
+.p3300_10:
     ldr r0, [r4, #56]
     mov r1, r6
     mov r2, r5
     sub r0, r0, #1
     bl read
     cmp r0, #0
-    beq .p3299_11
+    beq .p3300_11
     cmn r0, #1
-    beq .p3299_12
+    beq .p3300_12
     add r7, r0, r7
     subs r5, r5, r0
-    beq .p3299_13
+    beq .p3300_13
     add r6, r6, r0
-    b .p3299_10
-.p3299_5:
+    b .p3300_10
+.p3300_5:
     mov r7, #0
-    b .p3299_9
-.p3299_11:
+    b .p3300_9
+.p3300_11:
     cmp r5, #0
-    beq .p3299_13
+    beq .p3300_13
     mov r1, #0
     ldr r0, [r4, #92]
     strb r1, [r4, #101]
@@ -122660,23 +123194,23 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     str r1, [r4, #16]
     str r1, [r4, #20]
     str r1, [r4, #24]
-    b .p3299_9
-.p3299_13:
+    b .p3300_9
+.p3300_13:
     mov r0, #1
     strb r0, [r4, #101]
-    b .p3299_9
-.p3299_12:
+    b .p3300_9
+.p3300_12:
     bl __errno_location
     ldr r1, [r0]
-    movw r0, :lower16:.p3299_14
-    movt r0, :upper16:.p3299_14
+    movw r0, :lower16:.p3300_14
+    movt r0, :upper16:.p3300_14
     bl _ZSt19__throw_ios_failurePKci
-.p3299_7:
+.p3300_7:
     bl _ZSt16__throw_bad_castv
-.p3299_15:
+.p3300_15:
     .fnend
     .section .rodata
-.p3299_14:
+.p3300_14:
     .asciz "basic_filebuf::xsgetn error reading the file"
     .balign 4
 
@@ -122689,7 +123223,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     mov r4, r0
     ldr r0, [r0, #116]
     cmp r0, #0
-    beq .p3301_0
+    beq .p3302_0
     mov r6, r1
     ldr r1, [r0]
     mov r5, r2
@@ -122698,18 +123232,18 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     blx r1
     tst r7, #17
     cmpne r0, #0
-    bne .p3301_1
-.p3301_2:
+    bne .p3302_1
+.p3302_2:
     mov r0, r4
     mov r1, r6
     mov r2, r5
     add sp, sp, #8
     pop {r4, r5, r6, r7, r11, lr}
     b _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsputnEPKci
-.p3301_1:
+.p3302_1:
     ldrb r0, [r4, #101]
     cmp r0, #0
-    bne .p3301_2
+    bne .p3302_2
     ldrd r0, r1, [r4, #20]
     ldr r2, [r4, #96]
     ldrb r3, [r4, #102]
@@ -122719,7 +123253,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     cmp r3, #0
     movne r2, r1
     cmp r2, r5
-    bgt .p3301_2
+    bgt .p3302_2
     ldr r1, [r4, #16]
     mov r3, r6
     str r5, [sp]
@@ -122729,7 +123263,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     bl _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i
     add r1, r7, r5
     cmp r0, r1
-    bne .p3301_3
+    bne .p3302_3
     ldr r2, [r4, #92]
     mov r1, #0
     ldr r3, [r4, #64]
@@ -122737,30 +123271,30 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     tst r3, #17
     str r2, [r4, #8]
     str r2, [r4, #12]
-    beq .p3301_4
+    beq .p3302_4
     ldr r6, [r4, #96]
     mov r3, #0
     cmp r6, #2
     addhs r1, r2, r6
     subhs r3, r1, #1
     movhs r1, r2
-    b .p3301_5
-.p3301_4:
+    b .p3302_5
+.p3302_4:
     mov r3, #0
-.p3301_5:
+.p3302_5:
     mov r2, #1
     str r1, [r4, #16]
     strb r2, [r4, #102]
     str r1, [r4, #20]
     str r3, [r4, #24]
-.p3301_3:
+.p3302_3:
     subs r0, r0, r7
     movle r0, #0
     add sp, sp, #8
     pop {r4, r5, r6, r7, r11, pc}
-.p3301_0:
+.p3302_0:
     bl _ZSt16__throw_bad_castv
-.p3301_6:
+.p3302_6:
     .fnend
 
 _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i:
@@ -122773,10 +123307,10 @@ _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i:
     mov r7, r2
     mov r6, r0
     mov r1, #0
-.p3302_0:
+.p3303_0:
     mov r5, r1
     cmp r7, r1
-    ble .p3302_1
+    ble .p3303_1
     ldr r0, [r6]
     add r1, r4, r5
     sub r2, r7, r5
@@ -122784,14 +123318,14 @@ _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i:
     bl write
     add r1, r0, r5
     cmp r0, #1
-    bge .p3302_0
-    b .p3302_2
-.p3302_1:
+    bge .p3303_0
+    b .p3303_2
+.p3303_1:
     mov r1, #0
-.p3302_3:
+.p3303_3:
     mov r4, r1
     cmp r9, r1
-    ble .p3302_4
+    ble .p3303_4
     ldr r0, [r6]
     add r1, r8, r4
     sub r2, r9, r4
@@ -122799,13 +123333,13 @@ _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i:
     bl write
     add r1, r0, r4
     cmp r0, #0
-    bgt .p3302_3
-.p3302_4:
+    bgt .p3303_3
+.p3303_4:
     add r5, r4, r5
-.p3302_2:
+.p3303_2:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3302_5:
+.p3303_5:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE15_M_create_pbackEv:
@@ -122813,7 +123347,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE15_M_create_pbackEv:
     ldrb r1, [r0, #116]
     cmp r1, #0
     bxne lr
-.p3304_0:
+.p3305_0:
     ldr r1, [r0, #8]
     mov r2, r0
     str r1, [r2, #108]!
@@ -122826,7 +123360,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE15_M_create_pbackEv:
     str r0, [r2, #4]
     str r2, [r2, #-96]
     bx lr
-.p3304_1:
+.p3305_1:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE16_M_destroy_pbackEv:
@@ -122834,7 +123368,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE16_M_destroy_pbackEv:
     ldrb r1, [r0, #116]
     cmp r1, #0
     bxeq lr
-.p3305_0:
+.p3306_0:
     .save {r4, r5, r7, lr}
     push {r4, r5, r7, lr}
     ldrd r2, r3, [r0, #4]
@@ -122850,7 +123384,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE16_M_destroy_pbackEv:
     stmib r0, {r1, r2, r7}
     pop {r4, r5, r7, lr}
     bx lr
-.p3305_1:
+.p3306_1:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev:
@@ -122904,7 +123438,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev:
     str r0, [r4, #120]
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3306_0:
+.p3307_0:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_:
@@ -123009,51 +123543,51 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_:
     str r6, [r5, #20]
     str r6, [r5, #24]
     pop {r4, r5, r6, r7, r8, pc}
-.p3307_0:
+.p3308_0:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE13_M_set_bufferEi:
     .fnstart
     ldr r3, [r0, #64]
     cmp r1, #1
-    blt .p3308_0
+    blt .p3309_0
     ands r2, r3, #8
-    beq .p3308_0
+    beq .p3309_0
     ldr r2, [r0, #92]
     str r2, [r0, #4]
     add r1, r2, r1, lsl #2
     str r2, [r0, #8]
     str r1, [r0, #12]
     mov r2, #0
-.p3308_1:
+.p3309_1:
     mov r1, #0
-    b .p3308_2
-.p3308_0:
+    b .p3309_2
+.p3309_0:
     ldr r12, [r0, #92]
     mov r2, #0
     cmp r1, #0
     str r12, [r0, #4]
     str r12, [r0, #8]
     str r12, [r0, #12]
-    bne .p3308_1
+    bne .p3309_1
     ands r1, r3, #17
-    beq .p3308_1
+    beq .p3309_1
     ldr r3, [r0, #96]
     mov r1, #0
     cmp r3, #2
     addhs r1, r12, r3, lsl #2
     movhs r2, r12
     subhs r1, r1, #4
-.p3308_2:
+.p3309_2:
     str r2, [r0, #16]
     str r2, [r0, #20]
     str r1, [r0, #24]
     bx lr
-.p3308_3:
+.p3309_3:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev:
-.p3309_0:
+.p3310_0:
     .fnstart
     .save {r4, lr}
     push {r4, lr}
@@ -123062,15 +123596,15 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev:
     movt r0, :upper16:_ZTVSt13basic_filebufIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r4]
-.p3309_1:
+.p3310_1:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
-.p3309_2:
-.p3309_3:
-.p3309_4:
+.p3310_2:
+.p3310_3:
+.p3310_4:
     add r0, r4, #56
     bl _ZNSt12__basic_fileIcE5closeEv
-.p3309_5:
+.p3310_5:
     movw r0, :lower16:_ZTVSt15basic_streambufIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTVSt15basic_streambufIwSt11char_traitsIwEE
     add r1, r0, #8
@@ -123079,55 +123613,55 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev:
     bl _ZNSt6localeD1Ev
     mov r0, r4
     pop {r4, pc}
-.p3309_6:
-.p3309_7:
+.p3310_6:
+.p3310_7:
     bl __clang_call_terminate
-.p3309_8:
-.p3309_9:
+.p3310_8:
+.p3310_9:
     bl __cxa_begin_catch
-.p3309_10:
+.p3310_10:
     bl __cxa_end_catch
-.p3309_11:
-    b .p3309_3
-.p3309_12:
-.p3309_13:
+.p3310_11:
+    b .p3310_3
+.p3310_12:
+.p3310_13:
     bl __clang_call_terminate
-.p3309_14:
+.p3310_14:
     .personality __gxx_personality_v0
     .handlerdata
-.p3309_15:
+.p3310_15:
     .byte 255
     .byte 0
-    .uleb128 .p3309_16-.p3309_17
-.p3309_17:
+    .uleb128 .p3310_16-.p3310_17
+.p3310_17:
     .byte 1
-    .uleb128 .p3309_18-.p3309_19
-.p3309_19:
-    .uleb128 .p3309_1-.p3309_0
-    .uleb128 .p3309_2-.p3309_1
-    .uleb128 .p3309_9-.p3309_0
+    .uleb128 .p3310_18-.p3310_19
+.p3310_19:
+    .uleb128 .p3310_1-.p3310_0
+    .uleb128 .p3310_2-.p3310_1
+    .uleb128 .p3310_9-.p3310_0
     .byte 1
-    .uleb128 .p3309_4-.p3309_0
-    .uleb128 .p3309_5-.p3309_4
-    .uleb128 .p3309_7-.p3309_0
+    .uleb128 .p3310_4-.p3310_0
+    .uleb128 .p3310_5-.p3310_4
+    .uleb128 .p3310_7-.p3310_0
     .byte 1
-    .uleb128 .p3309_5-.p3309_0
-    .uleb128 .p3309_10-.p3309_5
+    .uleb128 .p3310_5-.p3310_0
+    .uleb128 .p3310_10-.p3310_5
     .byte 0
     .byte 0
-    .uleb128 .p3309_10-.p3309_0
-    .uleb128 .p3309_11-.p3309_10
-    .uleb128 .p3309_13-.p3309_0
+    .uleb128 .p3310_10-.p3310_0
+    .uleb128 .p3310_11-.p3310_10
+    .uleb128 .p3310_13-.p3310_0
     .byte 1
-.p3309_18:
+.p3310_18:
     .byte 1
     .byte 0
     .long 0
-.p3309_16:
+.p3310_16:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv:
-.p3310_0:
+.p3311_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, lr}
     push {r4, r5, r6, r7, r8, r9, r10, lr}
@@ -123137,12 +123671,12 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv:
     mov r5, r0
     ldr r0, [r4, #56]!
     cmp r0, #0
-    beq .p3310_1
+    beq .p3311_1
     str r5, [sp, #4]
-.p3310_2:
+.p3311_2:
     mov r0, r5
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv
-.p3310_3:
+.p3311_3:
     mov r6, #0
     mov r8, r0
     mov r0, r5
@@ -123169,69 +123703,69 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv:
     movne r0, r5
     cmp r8, #0
     moveq r0, r8
-    b .p3310_4
-.p3310_1:
+    b .p3311_4
+.p3311_1:
     mov r0, #0
-.p3310_4:
+.p3311_4:
     add sp, sp, #8
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3310_5:
-.p3310_6:
+.p3311_5:
+.p3311_6:
     bl __cxa_begin_catch
-.p3310_7:
+.p3311_7:
     mov r0, r4
     bl _ZNSt12__basic_fileIcE5closeEv
-.p3310_8:
-.p3310_9:
+.p3311_8:
+.p3311_9:
     bl __cxa_rethrow
-.p3310_10:
-.p3310_11:
-.p3310_12:
-.p3310_13:
+.p3311_10:
+.p3311_11:
+.p3311_12:
+.p3311_13:
     bl __cxa_end_catch
-.p3310_14:
+.p3311_14:
     add r0, sp, #4
     bl _ZZNSt13basic_filebufIwSt11char_traitsIwEE5closeEvEN14__close_sentryD2Ev
     bl __cxa_end_cleanup
-.p3310_15:
-.p3310_16:
+.p3311_15:
+.p3311_16:
     bl __clang_call_terminate
-.p3310_17:
+.p3311_17:
     .personality __gxx_personality_v0
     .handlerdata
-.p3310_18:
+.p3311_18:
     .byte 255
     .byte 0
-    .uleb128 .p3310_19-.p3310_20
-.p3310_20:
+    .uleb128 .p3311_19-.p3311_20
+.p3311_20:
     .byte 1
-    .uleb128 .p3310_21-.p3310_22
-.p3310_22:
-    .uleb128 .p3310_2-.p3310_0
-    .uleb128 .p3310_3-.p3310_2
-    .uleb128 .p3310_6-.p3310_0
+    .uleb128 .p3311_21-.p3311_22
+.p3311_22:
+    .uleb128 .p3311_2-.p3311_0
+    .uleb128 .p3311_3-.p3311_2
+    .uleb128 .p3311_6-.p3311_0
     .byte 1
-    .uleb128 .p3310_3-.p3310_0
-    .uleb128 .p3310_7-.p3310_3
+    .uleb128 .p3311_3-.p3311_0
+    .uleb128 .p3311_7-.p3311_3
     .byte 0
     .byte 0
-    .uleb128 .p3310_7-.p3310_0
-    .uleb128 .p3310_10-.p3310_7
-    .uleb128 .p3310_12-.p3310_0
+    .uleb128 .p3311_7-.p3311_0
+    .uleb128 .p3311_10-.p3311_7
+    .uleb128 .p3311_12-.p3311_0
     .byte 0
-    .uleb128 .p3310_13-.p3310_0
-    .uleb128 .p3310_14-.p3310_13
-    .uleb128 .p3310_16-.p3310_0
+    .uleb128 .p3311_13-.p3311_0
+    .uleb128 .p3311_14-.p3311_13
+    .uleb128 .p3311_16-.p3311_0
     .byte 1
-    .uleb128 .p3310_14-.p3310_0
-    .uleb128 .p3310_17-.p3310_14
+    .uleb128 .p3311_14-.p3311_0
+    .uleb128 .p3311_17-.p3311_14
     .byte 0
     .byte 0
-.p3310_21:
+.p3311_21:
     .byte 1
     .byte 0
     .long 0
-.p3310_19:
+.p3311_19:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEED0Ev:
@@ -123241,7 +123775,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEED0Ev:
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3311_0:
+.p3312_0:
     .cantunwind
     .fnend
 
@@ -123334,7 +123868,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEEaSEOS2_:
     str r1, [r5, #8]
     str r1, [r5, #12]
     pop {r4, r5, r6, r7, r8, pc}
-.p3312_0:
+.p3313_0:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_:
@@ -123429,7 +123963,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_:
     strb r1, [r5, #116]
     strb r0, [r4, #116]
     pop {r4, r5, r11, pc}
-.p3313_0:
+.p3314_0:
     .fnend
 
 _ZNKSt13basic_filebufIwSt11char_traitsIwEE7is_openEv:
@@ -123438,7 +123972,7 @@ _ZNKSt13basic_filebufIwSt11char_traitsIwEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3315_0:
+.p3316_0:
     .cantunwind
     .fnend
 
@@ -123453,13 +123987,13 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     ldr r0, [r6, #56]!
     mov r5, #0
     cmp r0, #0
-    bne .p3316_0
+    bne .p3317_0
     mov r0, r6
     mov r7, r2
     bl _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei
     ldr r0, [r6]
     cmp r0, #0
-    beq .p3316_0
+    beq .p3317_0
     mov r0, r4
     add r5, r6, #12
     add r8, r6, #20
@@ -123479,7 +124013,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     str r2, [r4, #16]
     str r2, [r4, #20]
     str r2, [r4, #24]
-    beq .p3316_1
+    beq .p3317_1
     ldr r0, [r4]
     mov r1, r4
     mov r3, #0
@@ -123493,18 +124027,18 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     ldr r1, [sp, #12]
     and r0, r0, r1
     cmn r0, #1
-    beq .p3316_2
-.p3316_1:
+    beq .p3317_2
+.p3317_1:
     mov r5, r4
-.p3316_0:
+.p3317_0:
     mov r0, r5
     add sp, sp, #24
     pop {r4, r5, r6, r7, r8, pc}
-.p3316_2:
+.p3317_2:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
-    b .p3316_0
-.p3316_3:
+    b .p3317_0
+.p3317_3:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE27_M_allocate_internal_bufferEv:
@@ -123516,9 +124050,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE27_M_allocate_internal_bufferEv:
     cmp r0, #0
     ldreq r0, [r4, #92]
     cmpeq r0, #0
-    beq .p3317_0
+    beq .p3318_0
     pop {r4, pc}
-.p3317_0:
+.p3318_0:
     ldr r1, [r4, #96]
     cmn r1, #-1073741823
     lsl r0, r1, #2
@@ -123528,14 +124062,14 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE27_M_allocate_internal_bufferEv:
     str r0, [r4, #92]
     strb r1, [r4, #100]
     pop {r4, pc}
-.p3317_1:
+.p3318_1:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
     .fnstart
     ldr r1, [r1]
     b _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3318_0:
+.p3319_0:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
@@ -123548,7 +124082,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
     ldrd r0, r1, [r0, #16]
     mov r10, #1
     cmp r0, r1
-    bhs .p3319_0
+    bhs .p3320_0
     ldr r0, [r4]
     mvn r1, #0
     mvn r5, #0
@@ -123557,30 +124091,30 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
     blx r2
     subs r10, r0, r5
     movwne r10, #1
-.p3319_0:
+.p3320_0:
     ldrb r0, [r4, #102]
     cmp r0, #0
-    beq .p3319_1
+    beq .p3320_1
     ldr r0, [r4, #120]
     cmp r0, #0
-    beq .p3319_2
+    beq .p3320_2
     ldr r1, [r0]
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
     eorseq r0, r10, #1
-    beq .p3319_3
-.p3319_1:
+    beq .p3320_3
+.p3320_1:
     mov r0, r10
-.p3319_4:
+.p3320_4:
     add sp, sp, #140
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3319_3:
+.p3320_3:
     add r5, sp, #12
     add r9, r4, #76
     add r0, r5, #128
     str r0, [sp, #4]
-.p3319_5:
+.p3320_5:
     ldr r0, [r4, #120]
     mov r2, r5
     ldr r3, [sp, #4]
@@ -123591,19 +124125,19 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
     mov r1, r9
     blx r7
     cmp r0, #2
-    beq .p3319_6
+    beq .p3320_6
     mov r6, r0
     cmp r0, #1
-    bhi .p3319_7
+    bhi .p3320_7
     ldr r0, [sp, #8]
     sub r11, r0, r5
     cmp r11, #1
-    blt .p3319_7
+    blt .p3320_7
     mov r8, #0
-.p3319_8:
+.p3320_8:
     sub r7, r11, r8
     cmp r11, r8
-    ble .p3319_9
+    ble .p3320_9
     ldr r0, [r4, #56]
     add r1, r5, r8
     mov r2, r7
@@ -123611,26 +124145,26 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
     bl write
     add r8, r0, r8
     cmp r0, #1
-    bge .p3319_8
-.p3319_9:
+    bge .p3320_8
+.p3320_9:
     clz r0, r7
     cmp r6, #1
     lsr r0, r0, #5
     and r1, r0, r10
-    bne .p3319_10
+    bne .p3320_10
     mov r10, #1
     cmp r1, #0
-    bne .p3319_5
-.p3319_10:
+    bne .p3320_5
+.p3320_10:
     mov r0, #0
     cmp r1, #0
-    beq .p3319_4
-    b .p3319_11
-.p3319_7:
+    beq .p3320_4
+    b .p3320_11
+.p3320_7:
     mov r0, #0
     tst r10, #1
-    beq .p3319_4
-.p3319_11:
+    beq .p3320_4
+.p3320_11:
     ldr r0, [r4]
     mvn r1, #0
     mvn r5, #0
@@ -123639,13 +124173,13 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
     blx r2
     subs r0, r0, r5
     movwne r0, #1
-    b .p3319_4
-.p3319_6:
+    b .p3320_4
+.p3320_6:
     mov r0, #0
-    b .p3319_4
-.p3319_2:
+    b .p3320_4
+.p3320_2:
     bl _ZSt16__throw_bad_castv
-.p3319_12:
+.p3320_12:
     .fnend
 
 _ZZNSt13basic_filebufIwSt11char_traitsIwEE5closeEvEN14__close_sentryD2Ev:
@@ -123679,7 +124213,7 @@ _ZZNSt13basic_filebufIwSt11char_traitsIwEE5closeEvEN14__close_sentryD2Ev:
     strd r2, r3, [r0, #84]
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3320_0:
+.p3321_0:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE26_M_destroy_internal_bufferEv:
@@ -123689,28 +124223,28 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE26_M_destroy_internal_bufferEv:
     mov r4, r0
     ldrb r0, [r0, #100]
     cmp r0, #0
-    beq .p3321_0
+    beq .p3322_0
     ldr r0, [r4, #92]
     cmp r0, #0
-    beq .p3321_1
+    beq .p3322_1
     bl _ZdaPv
-.p3321_1:
+.p3322_1:
     mov r0, #0
     strb r0, [r4, #100]
     str r0, [r4, #92]
-.p3321_0:
+.p3322_0:
     ldr r0, [r4, #124]
     cmp r0, #0
-    beq .p3321_2
+    beq .p3322_2
     bl _ZdaPv
-.p3321_2:
+.p3322_2:
     mov r0, #0
     str r0, [r4, #124]
     str r0, [r4, #128]
     str r0, [r4, #132]
     str r0, [r4, #136]
     pop {r4, pc}
-.p3321_3:
+.p3322_3:
     .cantunwind
     .fnend
 
@@ -123722,14 +124256,14 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv:
     ldrb r0, [r0, #64]
     mvn r4, #0
     tst r0, #8
-    beq .p3322_0
+    beq .p3323_0
     mov r6, r5
     ldr r0, [r6, #56]!
     cmp r0, #0
-    beq .p3322_0
+    beq .p3323_0
     ldr r0, [r5, #120]
     cmp r0, #0
-    beq .p3322_1
+    beq .p3323_1
     ldrd r2, r3, [r5, #8]
     sub r1, r3, r2
     asr r4, r1, #2
@@ -123737,7 +124271,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv:
     ldr r1, [r1, #20]
     blx r1
     cmp r0, #0
-    bmi .p3322_0
+    bmi .p3323_0
     mov r0, r6
     bl _ZNSt12__basic_fileIcE9showmanycEv
     mov r6, r0
@@ -123747,12 +124281,12 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv:
     blx r1
     sdiv r0, r6, r0
     add r4, r0, r4
-.p3322_0:
+.p3323_0:
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3322_1:
+.p3323_1:
     bl _ZSt16__throw_bad_castv
-.p3322_2:
+.p3323_2:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
@@ -123765,17 +124299,17 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     ldrb r0, [r0, #64]
     mvn r5, #0
     tst r0, #8
-    beq .p3323_0
+    beq .p3324_0
     ldrb r0, [r4, #102]
     cmp r0, #0
-    beq .p3323_1
+    beq .p3324_1
     ldr r0, [r4]
     mvn r1, #0
     ldr r2, [r0, #52]
     mov r0, r4
     blx r2
     cmn r0, #1
-    beq .p3323_0
+    beq .p3324_0
     mov r1, #0
     ldr r0, [r4, #92]
     strb r1, [r4, #102]
@@ -123785,11 +124319,11 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     str r1, [r4, #16]
     str r1, [r4, #20]
     str r1, [r4, #24]
-.p3323_1:
+.p3324_1:
     ldrb r1, [r4, #116]
     ldr r0, [r4, #8]
     cmp r1, #0
-    beq .p3323_2
+    beq .p3324_2
     ldr r2, [r4, #4]
     mov r7, #0
     ldr r6, [r4, #108]
@@ -123803,23 +124337,23 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     str r3, [r4, #4]
     str r0, [r4, #8]
     str r1, [r4, #12]
-    b .p3323_3
-.p3323_2:
+    b .p3324_3
+.p3324_2:
     ldr r1, [r4, #12]
-.p3323_3:
+.p3324_3:
     cmp r0, r1
-    blo .p3323_4
+    blo .p3324_4
     ldr r1, [r4, #96]
     ldr r0, [r4, #120]
     subs r9, r1, #1
     movls r9, #1
     cmp r0, #0
-    beq .p3323_5
+    beq .p3324_5
     ldr r1, [r0]
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3323_6
+    beq .p3324_6
     ldr r0, [r4, #56]
     mov r2, r9
     ldr r1, [r4, #4]
@@ -123829,18 +124363,18 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     clz r0, r0
     mov r7, #0
     lsr r11, r0, #5
-    b .p3323_7
-.p3323_6:
+    b .p3324_7
+.p3324_6:
     ldr r0, [r4, #120]
     ldr r1, [r0]
     ldr r1, [r1, #20]
     blx r1
     cmp r0, #1
-    blt .p3323_8
+    blt .p3324_8
     mul r11, r0, r9
     mov r0, r11
-    b .p3323_9
-.p3323_8:
+    b .p3324_9
+.p3324_8:
     ldr r0, [r4, #120]
     ldr r1, [r0]
     ldr r1, [r1, #32]
@@ -123848,7 +124382,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     add r0, r9, r0
     sub r11, r0, #1
     mov r0, r9
-.p3323_9:
+.p3324_9:
     mov r10, r4
     ldr r5, [r10, #132]!
     ldr r7, [r10, #4]
@@ -123858,7 +124392,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     subs r0, r0, r2
     movle r0, #0
     cmp r1, #0
-    beq .p3323_10
+    beq .p3324_10
     ldr r1, [r4, #4]
     cmp r7, r5
     ldr r2, [r4, #12]
@@ -123866,62 +124400,62 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     movwne r6, #0
     cmp r2, r1
     movne r6, r0
-    b .p3323_11
-.p3323_10:
+    b .p3324_11
+.p3324_10:
     mov r6, r0
-.p3323_11:
+.p3324_11:
     ldr r0, [r4, #128]
     add r8, r4, #76
     add r3, r4, #84
     cmp r0, r11
-    bge .p3323_12
+    bge .p3324_12
     mov r0, r11
     str r3, [sp, #16]
     bl _Znaj
     cmp r7, r5
     ldr r7, [sp, #20]
     mov r5, r0
-    beq .p3323_13
+    beq .p3324_13
     ldr r1, [r10]
     mov r0, r5
     mov r2, r7
     bl memcpy
-.p3323_13:
+.p3324_13:
     ldr r0, [r4, #124]
     cmp r0, #0
-    beq .p3323_14
+    beq .p3324_14
     bl _ZdaPv
-.p3323_14:
+.p3324_14:
     str r5, [r4, #124]
     str r11, [r4, #128]
     ldr r3, [sp, #16]
-    b .p3323_15
-.p3323_12:
+    b .p3324_15
+.p3324_12:
     cmp r7, r5
     ldr r7, [sp, #20]
-    beq .p3323_15
+    beq .p3324_15
     ldr r0, [r4, #124]
     mov r1, r5
     mov r2, r7
     mov r5, r3
     bl memmove
     mov r3, r5
-.p3323_15:
+.p3324_15:
     ldr r2, [r4, #124]
     ldrd r0, r1, [r8]
     strd r0, r1, [r3]
     add r3, r2, r7
     mov r7, #0
     strd r2, r3, [r4, #132]
-.p3323_16:
+.p3324_16:
     ldr r3, [r4, #136]
     cmp r6, #1
-    blt .p3323_17
+    blt .p3324_17
     ldrd r0, r1, [r4, #124]
     add r2, r6, r3
     sub r0, r2, r0
     cmp r0, r1
-    bgt .p3323_18
+    bgt .p3324_18
     ldr r0, [r4, #56]
     mov r1, r3
     mov r2, r6
@@ -123929,23 +124463,23 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     bl read
     mov r11, #1
     cmp r0, #0
-    beq .p3323_19
+    beq .p3324_19
     cmn r0, #1
-    beq .p3323_20
+    beq .p3324_20
     mov r11, #0
-.p3323_19:
+.p3324_19:
     ldr r1, [r4, #136]
     add r3, r1, r0
     str r3, [r4, #136]
-    b .p3323_21
-.p3323_17:
+    b .p3324_21
+.p3324_17:
     mov r11, #0
-.p3323_21:
+.p3324_21:
     ldr r1, [r4, #4]
     ldr r2, [r4, #132]
     str r1, [sp, #24]
     cmp r2, r3
-    bhs .p3323_22
+    bhs .p3324_22
     ldr r0, [r4, #120]
     add r5, r1, r9, lsl #2
     ldr r7, [r0]
@@ -123957,30 +124491,30 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     str r10, [sp]
     blx r7
     mov r7, r0
-.p3323_22:
+.p3324_22:
     cmp r7, #3
-    bne .p3323_23
+    bne .p3324_23
     ldr r1, [r4, #124]
     ldr r0, [r4, #136]
     sub r5, r0, r1
     cmp r9, r5
     movlo r5, r9
     cmp r5, #0
-    beq .p3323_24
+    beq .p3324_24
     ldr r0, [r4, #4]
     mov r2, r5
     bl wmemcpy
     ldr r1, [r4, #124]
-.p3323_24:
+.p3324_24:
     add r0, r1, r5
     str r0, [r10]
-    b .p3323_25
-.p3323_23:
+    b .p3324_25
+.p3324_23:
     ldr r0, [sp, #24]
     ldr r1, [r4, #4]
     sub r0, r0, r1
     asr r5, r0, #2
-.p3323_25:
+.p3324_25:
     sub r0, r7, #2
     cmp r7, #2
     clz r0, r0
@@ -123992,25 +124526,25 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     orr r0, r0, r1
     orr r0, r0, r11
     cmp r0, #1
-    bne .p3323_16
-.p3323_7:
+    bne .p3324_16
+.p3324_7:
     cmp r5, #1
-    blt .p3323_26
+    blt .p3324_26
     mov r0, r4
     mov r1, r5
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE13_M_set_bufferEi
     ldr r0, [r4, #8]
     mov r1, #1
     strb r1, [r4, #101]
-.p3323_4:
+.p3324_4:
     ldr r5, [r0]
-.p3323_0:
+.p3324_0:
     mov r0, r5
     add sp, sp, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3323_26:
+.p3324_26:
     cmp r11, #0
-    beq .p3323_27
+    beq .p3324_27
     mov r1, #0
     ldr r0, [r4, #92]
     cmp r7, #1
@@ -124022,38 +124556,38 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     str r1, [r4, #16]
     str r1, [r4, #20]
     str r1, [r4, #24]
-    bne .p3323_0
-    movw r0, :lower16:.p3323_28
-    movt r0, :upper16:.p3323_28
+    bne .p3324_0
+    movw r0, :lower16:.p3324_28
+    movt r0, :upper16:.p3324_28
     bl _ZSt19__throw_ios_failurePKc
-.p3323_18:
-    movw r0, :lower16:.p3323_29
-    movt r0, :upper16:.p3323_29
+.p3324_18:
+    movw r0, :lower16:.p3324_29
+    movt r0, :upper16:.p3324_29
     bl _ZSt19__throw_ios_failurePKc
-.p3323_5:
+.p3324_5:
     bl _ZSt16__throw_bad_castv
-.p3323_27:
+.p3324_27:
     cmp r7, #2
-    bne .p3323_20
-    movw r0, :lower16:.p3323_30
-    movt r0, :upper16:.p3323_30
+    bne .p3324_20
+    movw r0, :lower16:.p3324_30
+    movt r0, :upper16:.p3324_30
     bl _ZSt19__throw_ios_failurePKc
-.p3323_20:
+.p3324_20:
     bl __errno_location
     ldr r1, [r0]
-    movw r0, :lower16:.p3323_31
-    movt r0, :upper16:.p3323_31
+    movw r0, :lower16:.p3324_31
+    movt r0, :upper16:.p3324_31
     bl _ZSt19__throw_ios_failurePKci
-.p3323_32:
+.p3324_32:
     .fnend
     .section .rodata
-.p3323_28:
+.p3324_28:
     .asciz "basic_filebuf::underflow incomplete character in file"
-.p3323_29:
+.p3324_29:
     .asciz "basic_filebuf::underflow codecvt::max_length() is not valid"
-.p3323_30:
+.p3324_30:
     .asciz "basic_filebuf::underflow invalid byte sequence in file"
-.p3323_31:
+.p3324_31:
     .asciz "basic_filebuf::underflow error reading the file"
     .balign 4
 
@@ -124067,23 +124601,23 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     ldrb r0, [r0, #64]
     mvn r6, #0
     tst r0, #8
-    bne .p3324_0
-.p3324_1:
+    bne .p3325_0
+.p3325_1:
     mov r0, r6
     add sp, sp, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3324_0:
+.p3325_0:
     ldrb r0, [r5, #102]
     mov r9, r1
     cmp r0, #0
-    beq .p3324_2
+    beq .p3325_2
     ldr r0, [r5]
     mvn r1, #0
     ldr r2, [r0, #52]
     mov r0, r5
     blx r2
     cmn r0, #1
-    beq .p3324_1
+    beq .p3325_1
     ldr r0, [r5, #92]
     mov r7, r5
     str r0, [r7, #8]!
@@ -124097,8 +124631,8 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     str r1, [r7, #12]
     movwne r11, #1
     str r1, [r7, #16]
-    b .p3324_3
-.p3324_2:
+    b .p3325_3
+.p3325_2:
     mov r7, r5
     ldr r0, [r7, #8]!
     mov r8, r7
@@ -124107,14 +124641,14 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     cmp r11, #0
     movwne r11, #1
     cmp r1, r0
-    bhs .p3324_3
+    bhs .p3325_3
     cmn r9, #1
     sub r1, r0, #4
     str r1, [r7]
-    beq .p3324_4
+    beq .p3325_4
     ldr r0, [r0, #-4]
-    b .p3324_5
-.p3324_3:
+    b .p3325_5
+.p3325_3:
     add r0, r9, #1
     mov r1, #24
     clz r0, r0
@@ -124133,7 +124667,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     ldr r1, [sp, #12]
     and r0, r0, r1
     cmn r0, #1
-    beq .p3324_1
+    beq .p3325_1
     ldr r0, [r5]
     ldr r1, [r0, #36]
     mov r0, r5
@@ -124146,19 +124680,19 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     lsr r1, r1, #5
     orr r1, r1, r10
     cmp r1, #0
-    bne .p3324_1
-.p3324_5:
+    bne .p3325_1
+.p3325_5:
     cmp r0, r9
     mov r6, r0
     mvnne r6, #0
     cmp r11, #0
-    bne .p3324_1
+    bne .p3325_1
     cmp r0, r9
-    beq .p3324_1
+    beq .p3325_1
     ldrb r1, [r8]
     ldr r0, [r7]
     cmp r1, #0
-    bne .p3324_6
+    bne .p3325_6
     mov r1, r5
     str r0, [r1, #108]!
     mov r0, #1
@@ -124169,16 +124703,16 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     str r0, [r1, #-104]
     str r0, [r1, #-100]
     str r1, [r1, #-96]
-.p3324_6:
+.p3325_6:
     mov r1, #1
     mov r6, r9
     strb r1, [r5, #101]
     str r9, [r0]
-    b .p3324_1
-.p3324_4:
+    b .p3325_1
+.p3325_4:
     mov r6, #0
-    b .p3324_1
-.p3324_7:
+    b .p3325_1
+.p3325_7:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
@@ -124191,14 +124725,14 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     ldrb r0, [r0, #64]
     mvn r6, #0
     tst r0, #17
-    beq .p3325_0
+    beq .p3326_0
     ldrb r0, [r5, #101]
     mov r4, r1
     cmp r0, #0
-    beq .p3325_1
+    beq .p3326_1
     ldrb r0, [r5, #116]
     cmp r0, #0
-    beq .p3325_2
+    beq .p3326_2
     ldrd r0, r1, [r5, #4]
     mov r3, #0
     ldrd r8, r9, [r5, #108]
@@ -124211,7 +124745,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     str r2, [r5, #4]
     str r0, [r5, #8]
     str r9, [r5, #12]
-.p3325_2:
+.p3326_2:
     add r1, r5, #84
     mov r0, r5
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t
@@ -124228,11 +124762,11 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     ldr r1, [sp, #20]
     and r0, r0, r1
     cmn r0, #1
-    beq .p3325_0
-.p3325_1:
+    beq .p3326_0
+.p3326_1:
     ldrd r8, r9, [r5, #16]
     cmp r8, r9
-    bhs .p3325_3
+    bhs .p3326_3
     cmn r4, #1
     strne r4, [r9]
     ldrdne r8, r9, [r5, #16]
@@ -124244,7 +124778,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     mov r0, r5
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi
     cmp r0, #0
-    beq .p3325_0
+    beq .p3326_0
     ldr r1, [r5, #92]
     mov r0, #0
     ldr r2, [r5, #64]
@@ -124252,18 +124786,18 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     tst r2, #17
     str r1, [r5, #8]
     str r1, [r5, #12]
-    beq .p3325_4
+    beq .p3326_4
     ldr r3, [r5, #96]
     mov r2, #0
     cmp r3, #2
     addhs r0, r1, r3, lsl #2
     subhs r2, r0, #4
     movhs r0, r1
-    b .p3325_5
-.p3325_3:
+    b .p3326_5
+.p3326_3:
     ldr r1, [r5, #96]
     cmp r1, #2
-    blo .p3325_6
+    blo .p3326_6
     ldr r0, [r5, #64]
     mov r3, #1
     ldr r2, [r5, #92]
@@ -124280,49 +124814,49 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     str r0, [r5, #16]
     str r0, [r5, #20]
     str r3, [r5, #24]
-    beq .p3325_7
+    beq .p3326_7
     str r4, [r0]
     ldr r0, [r5, #20]
     add r0, r0, #4
     str r0, [r5, #20]
-    b .p3325_8
-.p3325_6:
+    b .p3326_8
+.p3326_6:
     cmn r4, #1
     str r4, [sp, #16]
-    beq .p3325_9
+    beq .p3326_9
     add r1, sp, #16
     mov r0, r5
     mov r2, #1
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi
     mvn r6, #0
     cmp r0, #0
-    bne .p3325_10
-    b .p3325_0
-.p3325_4:
+    bne .p3326_10
+    b .p3326_0
+.p3326_4:
     mov r2, #0
-.p3325_5:
+.p3326_5:
     str r0, [r5, #16]
     str r0, [r5, #20]
     mvn r0, #0
     subs r6, r4, r0
     str r2, [r5, #24]
     movne r6, r4
-    b .p3325_0
-.p3325_7:
+    b .p3326_0
+.p3326_7:
     mov r6, #0
-    b .p3325_0
-.p3325_9:
+    b .p3326_0
+.p3326_9:
     mov r4, #0
-.p3325_10:
+.p3326_10:
     mov r0, #1
     strb r0, [r5, #102]
-.p3325_8:
+.p3326_8:
     mov r6, r4
-.p3325_0:
+.p3326_0:
     mov r0, r6
     add sp, sp, #32
     pop {r4, r5, r6, r8, r9, pc}
-.p3325_11:
+.p3326_11:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t:
@@ -124338,12 +124872,12 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t:
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3326_0
+    beq .p3327_0
     ldrd r0, r1, [r4, #8]
     sub r0, r0, r1
     asr r0, r0, #2
-    b .p3326_1
-.p3326_0:
+    b .p3327_1
+.p3327_0:
     ldr r2, [r4, #120]
     ldrd r0, r1, [r4, #4]
     ldr r9, [r4, #124]
@@ -124361,10 +124895,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t:
     ldr r2, [r4, #136]
     add r0, r1, r0
     sub r0, r0, r2
-.p3326_1:
+.p3327_1:
     add sp, sp, #8
     pop {r4, r5, r7, r9, r11, pc}
-.p3326_2:
+.p3327_2:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t:
@@ -124384,16 +124918,16 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     str r1, [r5, #4]
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv
     cmp r0, #0
-    beq .p3327_0
+    beq .p3328_0
     teq r7, r6, asr #31
-    bne .p3327_0
+    bne .p3328_0
     ldr r0, [r4, #56]
     mov r1, r6
     ldr r2, [sp, #24]
     sub r0, r0, #1
     bl lseek
     cmn r0, #1
-    beq .p3327_0
+    beq .p3328_0
     mov r6, #0
     ldr r3, [r4, #92]
     ldr r7, [r4, #124]
@@ -124412,9 +124946,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     str r6, [r4, #16]
     str r6, [r4, #20]
     str r6, [r4, #24]
-.p3327_0:
+.p3328_0:
     pop {r4, r5, r6, r7, r9, pc}
-.p3327_1:
+.p3328_1:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
@@ -124428,19 +124962,19 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     mov r5, r0
     ldr r0, [r0, #120]
     cmp r0, #0
-    beq .p3328_0
+    beq .p3329_0
     mov r6, r1
     ldr r1, [r0]
     mov r4, r2
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3328_1
+    beq .p3329_1
     mov r1, #0
-.p3328_2:
+.p3329_2:
     mov r7, r1
     cmp r4, r1
-    ble .p3328_3
+    ble .p3329_3
     ldr r0, [r5, #56]
     add r1, r6, r7
     sub r2, r4, r7
@@ -124448,9 +124982,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     bl write
     add r1, r0, r7
     cmp r0, #1
-    bge .p3328_2
-    b .p3328_3
-.p3328_1:
+    bge .p3329_2
+    b .p3329_3
+.p3329_1:
     ldr r0, [r5, #120]
     ldr r1, [r0]
     ldr r1, [r1, #32]
@@ -124480,20 +125014,20 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     add sp, sp, #16
     mov r9, r0
     cmp r0, #1
-    bhi .p3328_4
+    bhi .p3329_4
     ldr r0, [r11, #-36]
     mov r6, r7
     sub r4, r0, r7
-    b .p3328_5
-.p3328_4:
+    b .p3329_5
+.p3329_4:
     cmp r9, #3
-    bne .p3328_6
-.p3328_5:
+    bne .p3329_6
+.p3329_5:
     mov r1, #0
-.p3328_7:
+.p3329_7:
     mov r7, r1
     cmp r4, r1
-    ble .p3328_8
+    ble .p3329_8
     ldr r0, [r5, #56]
     add r1, r6, r7
     sub r2, r4, r7
@@ -124501,18 +125035,18 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     bl write
     add r1, r0, r7
     cmp r0, #0
-    bgt .p3328_7
-.p3328_8:
+    bgt .p3329_7
+.p3329_8:
     cmp r9, #1
     cmpeq r4, r7
-    beq .p3328_9
-.p3328_3:
+    beq .p3329_9
+.p3329_3:
     sub r0, r7, r4
     clz r0, r0
     lsr r0, r0, #5
     sub sp, r11, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3328_9:
+.p3329_9:
     ldr r0, [r5, #120]
     ldr r3, [r5, #20]
     ldr r2, [r11, #-40]
@@ -124529,14 +125063,14 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     blx r7
     add sp, sp, #16
     cmp r0, #2
-    beq .p3328_6
+    beq .p3329_6
     ldr r0, [r11, #-36]
     mov r1, #0
     sub r4, r0, r6
-.p3328_10:
+.p3329_10:
     mov r7, r1
     cmp r4, r1
-    ble .p3328_3
+    ble .p3329_3
     ldr r0, [r5, #56]
     add r1, r6, r7
     sub r2, r4, r7
@@ -124544,18 +125078,18 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     bl write
     add r1, r0, r7
     cmp r0, #1
-    bge .p3328_10
-    b .p3328_3
-.p3328_0:
+    bge .p3329_10
+    b .p3329_3
+.p3329_0:
     bl _ZSt16__throw_bad_castv
-.p3328_6:
-    movw r0, :lower16:.p3328_11
-    movt r0, :upper16:.p3328_11
+.p3329_6:
+    movw r0, :lower16:.p3329_11
+    movt r0, :upper16:.p3329_11
     bl _ZSt19__throw_ios_failurePKc
-.p3328_12:
+.p3329_12:
     .fnend
     .section .rodata
-.p3328_11:
+.p3329_11:
     .asciz "basic_filebuf::_M_convert_to_external conversion error"
     .balign 4
 
@@ -124563,25 +125097,25 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6setbufEPwi:
     .fnstart
     ldr r3, [r0, #56]
     cmp r3, #0
-    beq .p3329_0
-.p3329_1:
+    beq .p3330_0
+.p3330_1:
     bx lr
-.p3329_0:
+.p3330_0:
     cmp r1, #0
     moveq r3, #1
     cmpeq r2, #0
-    beq .p3329_2
+    beq .p3330_2
     cmp r1, #0
-    beq .p3329_1
+    beq .p3330_1
     cmp r2, #1
     bxlt lr
-.p3329_3:
+.p3330_3:
     mov r3, r2
     str r1, [r0, #92]
-.p3329_2:
+.p3330_2:
     str r3, [r0, #96]
     bx lr
-.p3329_4:
+.p3330_4:
     .cantunwind
     .fnend
 
@@ -124599,34 +125133,34 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mov r6, #0
     cmp r1, #0
     mov r0, #0
-    beq .p3330_0
+    beq .p3331_0
     ldr r0, [r1]
     ldr r2, [r0, #20]
     mov r0, r1
     blx r2
-.p3330_0:
+.p3331_0:
     mvn r1, #0
     str r6, [r4, #12]
     str r1, [r4]
     stmib r4, {r1, r6}
     ldr r1, [r5, #56]
     cmp r1, #0
-    beq .p3330_1
+    beq .p3331_1
     orrs r1, r7, r8
-    beq .p3330_2
+    beq .p3331_2
     cmp r0, #1
-    blt .p3330_1
-.p3330_2:
+    blt .p3331_1
+.p3331_2:
     ldr r6, [sp, #64]
     cmp r1, #0
     add r10, r5, #68
     bic r11, r0, r0, asr #31
     cmpeq r6, #1
-    beq .p3330_3
-.p3330_4:
+    beq .p3331_3
+.p3331_4:
     ldrb r0, [r5, #116]
     cmp r0, #0
-    beq .p3330_5
+    beq .p3331_5
     ldrd r0, r1, [r5, #4]
     mov r9, #0
     ldr r2, [r5, #108]
@@ -124640,22 +125174,22 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     str r3, [r5, #4]
     str r0, [r5, #8]
     str r12, [r5, #12]
-    b .p3330_6
-.p3330_3:
+    b .p3331_6
+.p3331_3:
     ldrb r0, [r5, #102]
     mov r9, #1
     cmp r0, #0
-    beq .p3330_6
+    beq .p3331_6
     ldr r0, [r5, #120]
     ldr r1, [r0]
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3330_4
-    b .p3330_6
-.p3330_5:
+    beq .p3331_4
+    b .p3331_6
+.p3331_5:
     mov r9, #0
-.p3330_6:
+.p3331_6:
     umull r7, r0, r11, r7
     ldrd r2, r3, [r10]
     cmp r6, #1
@@ -124663,9 +125197,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mla r8, r11, r8, r0
     ldrb r0, [r5, #101]
     str r2, [sp, #16]
-    bne .p3330_7
+    bne .p3331_7
     cmp r0, #0
-    beq .p3330_7
+    beq .p3331_7
     add r0, r5, #84
     ldrd r0, r1, [r0]
     str r0, [sp, #16]
@@ -124675,9 +125209,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t
     adds r7, r7, r0
     adc r8, r8, r0, asr #31
-.p3330_7:
+.p3331_7:
     cmp r9, #0
-    beq .p3330_8
+    beq .p3331_8
     ldrb r0, [r5, #102]
     mov r2, #1
     cmp r0, #0
@@ -124690,15 +125224,15 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     sub r0, r0, #1
     bl lseek
     cmn r0, #1
-    beq .p3330_1
+    beq .p3331_1
     adds r3, r7, r0
     ldr r1, [sp, #16]
     adc r0, r8, r0, asr #31
     ldr r2, [sp, #20]
     str r3, [r4]
     stmib r4, {r0, r1, r2}
-    b .p3330_1
-.p3330_8:
+    b .p3331_1
+.p3331_8:
     ldr r0, [sp, #16]
     mov r2, r7
     ldr r1, [sp, #20]
@@ -124708,10 +125242,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mov r1, r5
     str r6, [sp]
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
-.p3330_1:
+.p3331_1:
     add sp, sp, #28
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3330_9:
+.p3331_9:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode:
@@ -124728,12 +125262,12 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios
     str lr, [r0]
     cmp r12, #0
     str lr, [r0, #4]
-    beq .p3331_0
+    beq .p3332_0
     ldrb r4, [r1, #116]
     ldr r12, [sp, #52]
     ldr lr, [sp, #48]
     cmp r4, #0
-    beq .p3331_1
+    beq .p3332_1
     ldrd r4, r5, [r1, #4]
     mov r7, #0
     ldrd r8, r9, [r1, #108]
@@ -124746,15 +125280,15 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios
     str r6, [r1, #4]
     str r4, [r1, #8]
     str r9, [r1, #12]
-.p3331_1:
+.p3332_1:
     mov r4, #0
     str r12, [sp, #8]
     stm sp, {r4, lr}
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
-.p3331_0:
+.p3332_0:
     add sp, sp, #16
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3331_2:
+.p3332_2:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE4syncEv:
@@ -124762,7 +125296,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4syncEv:
     ldrd r2, r3, [r0, #16]
     mov r1, #0
     cmp r2, r3
-    bhs .p3332_0
+    bhs .p3333_0
     .save {r11, lr}
     push {r11, lr}
     ldr r1, [r0]
@@ -124773,10 +125307,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4syncEv:
     cmn r0, #1
     movwne r1, #0
     pop {r11, lr}
-.p3332_0:
+.p3333_0:
     mov r0, r1
     bx lr
-.p3332_1:
+.p3333_1:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
@@ -124798,39 +125332,39 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     ldrbne r0, [r4, #101]
     ldrbne r1, [r4, #102]
     orrsne r0, r0, r1
-    bne .p3333_0
-.p3333_1:
+    bne .p3334_0
+.p3334_1:
     str r5, [r4, #120]
     add sp, sp, #24
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3333_0:
+.p3334_0:
     ldr r0, [r4, #120]
     cmp r0, #0
-    beq .p3333_2
+    beq .p3334_2
     ldr r1, [r0]
     ldr r1, [r1, #20]
     blx r1
     cmn r0, #1
-    beq .p3333_3
+    beq .p3334_3
     ldrb r0, [r4, #101]
     cmp r0, #0
-    beq .p3333_4
+    beq .p3334_4
     ldr r0, [r4, #120]
     cmp r0, #0
-    beq .p3333_2
+    beq .p3334_2
     ldr r1, [r0]
     ldr r1, [r1, #24]
     blx r1
     cmp r0, #0
-    beq .p3333_5
+    beq .p3334_5
     cmp r5, #0
-    beq .p3333_1
+    beq .p3334_1
     ldr r0, [r5]
     ldr r1, [r0, #24]
     mov r0, r5
     blx r1
     cmp r0, #0
-    bne .p3333_1
+    bne .p3334_1
     ldr r0, [r4]
     mov r2, #0
     ldr r1, [r4, #64]
@@ -124846,15 +125380,15 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     and r0, r0, r1
     cmn r0, #1
     moveq r5, #0
-    b .p3333_1
-.p3333_4:
+    b .p3334_1
+.p3334_4:
     ldrb r0, [r4, #102]
     cmp r0, #0
-    beq .p3333_1
+    beq .p3334_1
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv
     cmp r0, #0
-    beq .p3333_3
+    beq .p3334_3
     ldr r0, [r4, #92]
     mov r1, #0
     str r0, [r4, #4]
@@ -124863,11 +125397,11 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     str r1, [r4, #16]
     str r1, [r4, #20]
     str r1, [r4, #24]
-    b .p3333_1
-.p3333_3:
+    b .p3334_1
+.p3334_3:
     mov r5, #0
-    b .p3333_1
-.p3333_5:
+    b .p3334_1
+.p3334_5:
     ldr r2, [r4, #120]
     add r10, r4, #84
     ldrd r0, r1, [r4, #4]
@@ -124888,11 +125422,11 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     add r1, r7, r0
     str r1, [r4, #132]
     subs r7, r2, r1
-    beq .p3333_6
+    beq .p3334_6
     ldr r0, [r4, #124]
     mov r2, r7
     bl memmove
-.p3333_6:
+.p3334_6:
     ldr r2, [r4, #124]
     mov r3, #0
     str r3, [r4, #16]
@@ -124910,10 +125444,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     str r0, [r4, #8]
     str r0, [r4, #12]
     strd r2, r3, [r4, #132]
-    b .p3333_1
-.p3333_2:
+    b .p3334_1
+.p3334_2:
     bl _ZSt16__throw_bad_castv
-.p3333_7:
+.p3334_7:
     .fnend
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
@@ -124925,14 +125459,14 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     mov r5, r2
     mov r6, r1
     cmp r0, #0
-    beq .p3334_0
+    beq .p3335_0
     ldr r1, [r4, #8]
     mov r0, #0
     cmp r5, #1
-    blt .p3334_1
+    blt .p3335_1
     ldr r2, [r4, #4]
     cmp r1, r2
-    bne .p3334_1
+    bne .p3335_1
     ldr r1, [r1]
     sub r5, r5, #1
     str r1, [r6], #4
@@ -124942,19 +125476,19 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     add r1, r1, #4
     str r1, [r4, #8]
     cmp r2, #0
-    bne .p3334_2
-    b .p3334_3
-.p3334_0:
+    bne .p3335_2
+    b .p3335_3
+.p3335_0:
     ldrb r0, [r4, #102]
     cmp r0, #0
-    beq .p3334_4
+    beq .p3335_4
     ldr r0, [r4]
     mvn r1, #0
     ldr r2, [r0, #52]
     mov r0, r4
     blx r2
     cmn r0, #1
-    beq .p3334_5
+    beq .p3335_5
     mov r7, #0
     ldr r0, [r4, #92]
     strb r7, [r4, #102]
@@ -124964,10 +125498,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     str r7, [r4, #16]
     str r7, [r4, #20]
     str r7, [r4, #24]
-    b .p3334_3
-.p3334_1:
+    b .p3335_3
+.p3335_1:
     mov r7, #0
-.p3334_2:
+.p3335_2:
     ldr r2, [r4, #4]
     ldrd r8, r9, [r4, #108]
     strb r0, [r4, #116]
@@ -124979,38 +125513,38 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     str r3, [r4, #4]
     str r0, [r4, #8]
     str r9, [r4, #12]
-    b .p3334_3
-.p3334_4:
+    b .p3335_3
+.p3335_4:
     mov r7, #0
-.p3334_3:
+.p3335_3:
     ldr r0, [r4, #96]
     subs r0, r0, #1
     movls r0, #1
     cmp r5, r0
-    ble .p3334_6
+    ble .p3335_6
     ldr r0, [r4, #120]
     cmp r0, #0
-    beq .p3334_7
+    beq .p3335_7
     ldr r1, [r0]
     ldr r8, [r4, #64]
     ldr r1, [r1, #24]
     blx r1
     tst r8, #8
     cmpne r0, #0
-    bne .p3334_8
-.p3334_6:
+    bne .p3335_8
+.p3335_6:
     mov r0, r4
     mov r1, r6
     mov r2, r5
     bl _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsgetnEPwi
     add r7, r0, r7
-.p3334_9:
+.p3335_9:
     mov r0, r7
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3334_8:
+.p3335_8:
     ldrd r8, r9, [r4, #8]
     cmp r9, r8
-    beq .p3334_10
+    beq .p3335_10
     sub r9, r9, r8
     mov r0, r6
     mov r1, r8
@@ -125022,27 +125556,27 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     add r7, r7, r9, asr #2
     add r0, r0, r9
     str r0, [r4, #8]
-.p3334_10:
+.p3335_10:
     ldr r0, [r4, #56]
     mov r1, r6
     mov r2, r5
     sub r0, r0, #1
     bl read
     cmp r0, #0
-    beq .p3334_11
+    beq .p3335_11
     cmn r0, #1
-    beq .p3334_12
+    beq .p3335_12
     add r7, r0, r7
     subs r5, r5, r0
-    beq .p3334_13
+    beq .p3335_13
     add r6, r6, r0, lsl #2
-    b .p3334_10
-.p3334_5:
+    b .p3335_10
+.p3335_5:
     mov r7, #0
-    b .p3334_9
-.p3334_11:
+    b .p3335_9
+.p3335_11:
     cmp r5, #0
-    beq .p3334_13
+    beq .p3335_13
     mov r1, #0
     ldr r0, [r4, #92]
     strb r1, [r4, #101]
@@ -125052,23 +125586,23 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     str r1, [r4, #16]
     str r1, [r4, #20]
     str r1, [r4, #24]
-    b .p3334_9
-.p3334_13:
+    b .p3335_9
+.p3335_13:
     mov r0, #1
     strb r0, [r4, #101]
-    b .p3334_9
-.p3334_12:
+    b .p3335_9
+.p3335_12:
     bl __errno_location
     ldr r1, [r0]
-    movw r0, :lower16:.p3334_14
-    movt r0, :upper16:.p3334_14
+    movw r0, :lower16:.p3335_14
+    movt r0, :upper16:.p3335_14
     bl _ZSt19__throw_ios_failurePKci
-.p3334_7:
+.p3335_7:
     bl _ZSt16__throw_bad_castv
-.p3334_15:
+.p3335_15:
     .fnend
     .section .rodata
-.p3334_14:
+.p3335_14:
     .asciz "basic_filebuf::xsgetn error reading the file"
     .balign 4
 
@@ -125081,7 +125615,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     mov r4, r0
     ldr r0, [r0, #120]
     cmp r0, #0
-    beq .p3336_0
+    beq .p3337_0
     mov r6, r1
     ldr r1, [r0]
     mov r5, r2
@@ -125090,18 +125624,18 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     blx r1
     tst r7, #17
     cmpne r0, #0
-    bne .p3336_1
-.p3336_2:
+    bne .p3337_1
+.p3337_2:
     mov r0, r4
     mov r1, r6
     mov r2, r5
     add sp, sp, #8
     pop {r4, r5, r6, r7, r8, lr}
     b _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsputnEPKwi
-.p3336_1:
+.p3337_1:
     ldrb r0, [r4, #101]
     cmp r0, #0
-    bne .p3336_2
+    bne .p3337_2
     ldrd r0, r1, [r4, #20]
     ldr r2, [r4, #96]
     sub r1, r1, r0
@@ -125112,7 +125646,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     cmp r3, #0
     movne r2, r1
     cmp r2, r5
-    bgt .p3336_2
+    bgt .p3337_2
     ldr r1, [r4, #16]
     mov r3, r6
     str r5, [sp]
@@ -125123,7 +125657,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     bl _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i
     add r1, r5, r7, asr #2
     cmp r0, r1
-    bne .p3336_3
+    bne .p3337_3
     ldr r2, [r4, #92]
     mov r1, #0
     ldr r3, [r4, #64]
@@ -125131,34 +125665,34 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     tst r3, #17
     str r2, [r4, #8]
     str r2, [r4, #12]
-    beq .p3336_4
+    beq .p3337_4
     ldr r6, [r4, #96]
     mov r3, #0
     cmp r6, #2
     addhs r1, r2, r6, lsl #2
     subhs r3, r1, #4
     movhs r1, r2
-    b .p3336_5
-.p3336_4:
+    b .p3337_5
+.p3337_4:
     mov r3, #0
-.p3336_5:
+.p3337_5:
     mov r2, #1
     str r1, [r4, #16]
     strb r2, [r4, #102]
     str r1, [r4, #20]
     str r3, [r4, #24]
-.p3336_3:
+.p3337_3:
     subs r0, r0, r8
     movle r0, #0
     add sp, sp, #8
     pop {r4, r5, r6, r7, r8, pc}
-.p3336_0:
+.p3337_0:
     bl _ZSt16__throw_bad_castv
-.p3336_6:
+.p3337_6:
     .fnend
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2Ev:
-.p3338_0:
+.p3339_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -125172,10 +125706,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2Ev:
     ldr r1, [r5, #12]
     ldr r0, [r0, #-12]
     str r1, [r4, r0]
-.p3338_1:
+.p3339_1:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3338_2:
+.p3339_2:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -125192,8 +125726,8 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3338_3:
-.p3338_4:
+.p3339_3:
+.p3339_4:
     ldr r0, [r5, #4]
     str r0, [r4]
     ldr r1, [r5, #8]
@@ -125202,32 +125736,32 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2Ev:
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3338_5:
+.p3339_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3338_6:
+.p3339_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3338_7-.p3338_8
-.p3338_8:
-    .uleb128 .p3338_0-.p3338_0
-    .uleb128 .p3338_1-.p3338_0
+    .uleb128 .p3339_7-.p3339_8
+.p3339_8:
+    .uleb128 .p3339_0-.p3339_0
+    .uleb128 .p3339_1-.p3339_0
     .byte 0
     .byte 0
-    .uleb128 .p3338_1-.p3338_0
-    .uleb128 .p3338_2-.p3338_1
-    .uleb128 .p3338_4-.p3338_0
+    .uleb128 .p3339_1-.p3339_0
+    .uleb128 .p3339_2-.p3339_1
+    .uleb128 .p3339_4-.p3339_0
     .byte 0
-    .uleb128 .p3338_2-.p3338_0
-    .uleb128 .p3338_5-.p3338_2
+    .uleb128 .p3339_2-.p3339_0
+    .uleb128 .p3339_5-.p3339_2
     .byte 0
     .byte 0
-.p3338_7:
+.p3339_7:
     .fnend
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
-.p3341_0:
+.p3342_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -125247,13 +125781,13 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
     str r1, [r4, #276]
     str r1, [r4, #256]
     str r0, [r4, #144]
-.p3341_1:
+.p3342_1:
     movw r0, :lower16:_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r4
     bl _ZNSiC2Ev
-.p3341_2:
+.p3342_2:
     movw r0, :lower16:_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE
     add r6, r4, #8
     movt r0, :upper16:_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE
@@ -125261,10 +125795,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
     add r0, r0, #12
     str r1, [r4, #144]
     str r0, [r4]
-.p3341_3:
+.p3342_3:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3341_4:
+.p3342_4:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -125281,8 +125815,8 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3341_5:
-.p3341_6:
+.p3342_5:
+.p3342_6:
     movw r0, :lower16:_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si
     movt r0, :upper16:_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si
     add r1, r0, #32
@@ -125290,95 +125824,12 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r4]
-    b .p3341_7
-.p3341_8:
-.p3341_9:
-.p3341_7:
-    mov r0, r5
-    bl _ZNSt8ios_baseD2Ev
-    bl __cxa_end_cleanup
-.p3341_10:
-    .personality __gxx_personality_v0
-    .handlerdata
-.p3341_11:
-    .byte 255
-    .byte 255
-    .byte 1
-    .uleb128 .p3341_12-.p3341_13
-.p3341_13:
-    .uleb128 .p3341_1-.p3341_0
-    .uleb128 .p3341_2-.p3341_1
-    .uleb128 .p3341_9-.p3341_0
-    .byte 0
-    .uleb128 .p3341_3-.p3341_0
-    .uleb128 .p3341_4-.p3341_3
-    .uleb128 .p3341_6-.p3341_0
-    .byte 0
-    .uleb128 .p3341_4-.p3341_0
-    .uleb128 .p3341_10-.p3341_4
-    .byte 0
-    .byte 0
-.p3341_12:
-    .fnend
-
-_ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
-.p3342_0:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r11, lr}
-    mov r5, r1
-    add r1, r1, #4
-    mov r8, r3
-    mov r9, r2
-    mov r4, r0
-    bl _ZNSiC2Ev
-    ldr r0, [r5]
-    add r6, r4, #8
-    str r0, [r4]
-    ldr r1, [r5, #12]
-    ldr r0, [r0, #-12]
-    str r1, [r4, r0]
-.p3342_1:
-    mov r0, r6
-    bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3342_2:
-    ldr r0, [r4]
-    ldr r0, [r0, #-12]
-    add r7, r4, r0
-    mov r0, r7
-    bl _ZNSt8ios_base7_M_initEv
-    add r1, r7, #108
-    mov r0, r7
-    bl _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
-    mov r0, #0
-    str r6, [r7, #120]
-    str r0, [r7, #112]
-    strh r0, [r7, #116]
-    str r0, [r7, #16]
-    str r0, [r7, #20]
-.p3342_3:
-    mov r0, r4
-    mov r1, r9
-    mov r2, r8
-    bl _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3342_4:
-    mov r0, r4
-    pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3342_5:
-.p3342_6:
-    mov r0, r6
-    bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
     b .p3342_7
 .p3342_8:
 .p3342_9:
 .p3342_7:
-    ldr r0, [r5, #4]
-    str r0, [r4]
-    ldr r1, [r5, #8]
-    ldr r0, [r0, #-12]
-    str r1, [r4, r0]
-    mov r0, #0
-    str r0, [r4, #4]
+    mov r0, r5
+    bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
 .p3342_10:
     .personality __gxx_personality_v0
@@ -125389,10 +125840,6 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     .byte 1
     .uleb128 .p3342_12-.p3342_13
 .p3342_13:
-    .uleb128 .p3342_0-.p3342_0
-    .uleb128 .p3342_1-.p3342_0
-    .byte 0
-    .byte 0
     .uleb128 .p3342_1-.p3342_0
     .uleb128 .p3342_2-.p3342_1
     .uleb128 .p3342_9-.p3342_0
@@ -125408,6 +125855,93 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
 .p3342_12:
     .fnend
 
+_ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
+.p3343_0:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r11, lr}
+    mov r5, r1
+    add r1, r1, #4
+    mov r8, r3
+    mov r9, r2
+    mov r4, r0
+    bl _ZNSiC2Ev
+    ldr r0, [r5]
+    add r6, r4, #8
+    str r0, [r4]
+    ldr r1, [r5, #12]
+    ldr r0, [r0, #-12]
+    str r1, [r4, r0]
+.p3343_1:
+    mov r0, r6
+    bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
+.p3343_2:
+    ldr r0, [r4]
+    ldr r0, [r0, #-12]
+    add r7, r4, r0
+    mov r0, r7
+    bl _ZNSt8ios_base7_M_initEv
+    add r1, r7, #108
+    mov r0, r7
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
+    mov r0, #0
+    str r6, [r7, #120]
+    str r0, [r7, #112]
+    strh r0, [r7, #116]
+    str r0, [r7, #16]
+    str r0, [r7, #20]
+.p3343_3:
+    mov r0, r4
+    mov r1, r9
+    mov r2, r8
+    bl _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
+.p3343_4:
+    mov r0, r4
+    pop {r4, r5, r6, r7, r8, r9, r11, pc}
+.p3343_5:
+.p3343_6:
+    mov r0, r6
+    bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
+    b .p3343_7
+.p3343_8:
+.p3343_9:
+.p3343_7:
+    ldr r0, [r5, #4]
+    str r0, [r4]
+    ldr r1, [r5, #8]
+    ldr r0, [r0, #-12]
+    str r1, [r4, r0]
+    mov r0, #0
+    str r0, [r4, #4]
+    bl __cxa_end_cleanup
+.p3343_10:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3343_11:
+    .byte 255
+    .byte 255
+    .byte 1
+    .uleb128 .p3343_12-.p3343_13
+.p3343_13:
+    .uleb128 .p3343_0-.p3343_0
+    .uleb128 .p3343_1-.p3343_0
+    .byte 0
+    .byte 0
+    .uleb128 .p3343_1-.p3343_0
+    .uleb128 .p3343_2-.p3343_1
+    .uleb128 .p3343_9-.p3343_0
+    .byte 0
+    .uleb128 .p3343_3-.p3343_0
+    .uleb128 .p3343_4-.p3343_3
+    .uleb128 .p3343_6-.p3343_0
+    .byte 0
+    .uleb128 .p3343_4-.p3343_0
+    .uleb128 .p3343_10-.p3343_4
+    .byte 0
+    .byte 0
+.p3343_12:
+    .fnend
+
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     .fnstart
     .save {r4, lr}
@@ -125421,7 +125955,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3343_0
+    beq .p3344_0
     ldr r2, [r0, #120]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -125429,23 +125963,23 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3343_1:
-    movw r0, :lower16:.p3343_2
-    movt r0, :upper16:.p3343_2
+.p3344_1:
+    movw r0, :lower16:.p3344_2
+    movt r0, :upper16:.p3344_2
     bl _ZSt19__throw_ios_failurePKc
-.p3343_0:
+.p3344_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3343_3:
+.p3344_3:
     .fnend
     .section .rodata
-.p3343_2:
+.p3344_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
-.p3344_0:
+.p3345_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -125467,13 +126001,13 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     str r1, [r5, #276]
     str r1, [r5, #256]
     str r0, [r5, #144]
-.p3344_1:
+.p3345_1:
     movw r0, :lower16:_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSiC2Ev
-.p3344_2:
+.p3345_2:
     movw r0, :lower16:_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE
     add r4, r5, #8
     movt r0, :upper16:_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE
@@ -125481,10 +126015,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     add r0, r0, #12
     str r1, [r5, #144]
     str r0, [r5]
-.p3344_3:
+.p3345_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3344_4:
+.p3345_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -125499,22 +126033,22 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     strh r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3344_5:
+.p3345_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
     bl _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3344_6:
+.p3345_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3344_7:
-.p3344_8:
+.p3345_7:
+.p3345_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    b .p3344_9
-.p3344_10:
-.p3344_11:
-.p3344_9:
+    b .p3345_9
+.p3345_10:
+.p3345_11:
+.p3345_9:
     movw r0, :lower16:_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si
     movt r0, :upper16:_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si
     add r1, r0, #32
@@ -125522,43 +126056,43 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r5]
-    b .p3344_12
-.p3344_13:
-.p3344_14:
-.p3344_12:
+    b .p3345_12
+.p3345_13:
+.p3345_14:
+.p3345_12:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3344_15:
+.p3345_15:
     .personality __gxx_personality_v0
     .handlerdata
-.p3344_16:
+.p3345_16:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3344_17-.p3344_18
-.p3344_18:
-    .uleb128 .p3344_1-.p3344_0
-    .uleb128 .p3344_2-.p3344_1
-    .uleb128 .p3344_14-.p3344_0
+    .uleb128 .p3345_17-.p3345_18
+.p3345_18:
+    .uleb128 .p3345_1-.p3345_0
+    .uleb128 .p3345_2-.p3345_1
+    .uleb128 .p3345_14-.p3345_0
     .byte 0
-    .uleb128 .p3344_3-.p3344_0
-    .uleb128 .p3344_4-.p3344_3
-    .uleb128 .p3344_11-.p3344_0
+    .uleb128 .p3345_3-.p3345_0
+    .uleb128 .p3345_4-.p3345_3
+    .uleb128 .p3345_11-.p3345_0
     .byte 0
-    .uleb128 .p3344_5-.p3344_0
-    .uleb128 .p3344_6-.p3344_5
-    .uleb128 .p3344_8-.p3344_0
+    .uleb128 .p3345_5-.p3345_0
+    .uleb128 .p3345_6-.p3345_5
+    .uleb128 .p3345_8-.p3345_0
     .byte 0
-    .uleb128 .p3344_6-.p3344_0
-    .uleb128 .p3344_15-.p3344_6
+    .uleb128 .p3345_6-.p3345_0
+    .uleb128 .p3345_15-.p3345_6
     .byte 0
     .byte 0
-.p3344_17:
+.p3345_17:
     .fnend
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3345_0:
+.p3346_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -125574,10 +126108,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     ldr r1, [r5, #12]
     ldr r0, [r0, #-12]
     str r1, [r4, r0]
-.p3345_1:
+.p3346_1:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3345_2:
+.p3346_2:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r7, r4, r0
@@ -125592,22 +126126,22 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     strh r0, [r7, #116]
     str r0, [r7, #16]
     str r0, [r7, #20]
-.p3345_3:
+.p3346_3:
     mov r0, r4
     mov r1, r9
     mov r2, r8
     bl _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3345_4:
+.p3346_4:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3345_5:
-.p3345_6:
+.p3346_5:
+.p3346_6:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    b .p3345_7
-.p3345_8:
-.p3345_9:
-.p3345_7:
+    b .p3346_7
+.p3346_8:
+.p3346_9:
+.p3346_7:
     ldr r0, [r5, #4]
     str r0, [r4]
     ldr r1, [r5, #8]
@@ -125616,32 +126150,32 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3345_10:
+.p3346_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3345_11:
+.p3346_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3345_12-.p3345_13
-.p3345_13:
-    .uleb128 .p3345_0-.p3345_0
-    .uleb128 .p3345_1-.p3345_0
+    .uleb128 .p3346_12-.p3346_13
+.p3346_13:
+    .uleb128 .p3346_0-.p3346_0
+    .uleb128 .p3346_1-.p3346_0
     .byte 0
     .byte 0
-    .uleb128 .p3345_1-.p3345_0
-    .uleb128 .p3345_2-.p3345_1
-    .uleb128 .p3345_9-.p3345_0
+    .uleb128 .p3346_1-.p3346_0
+    .uleb128 .p3346_2-.p3346_1
+    .uleb128 .p3346_9-.p3346_0
     .byte 0
-    .uleb128 .p3345_3-.p3345_0
-    .uleb128 .p3345_4-.p3345_3
-    .uleb128 .p3345_6-.p3345_0
+    .uleb128 .p3346_3-.p3346_0
+    .uleb128 .p3346_4-.p3346_3
+    .uleb128 .p3346_6-.p3346_0
     .byte 0
-    .uleb128 .p3345_4-.p3345_0
-    .uleb128 .p3345_10-.p3345_4
+    .uleb128 .p3346_4-.p3346_0
+    .uleb128 .p3346_10-.p3346_4
     .byte 0
     .byte 0
-.p3345_12:
+.p3346_12:
     .fnend
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
@@ -125658,7 +126192,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3346_0
+    beq .p3347_0
     ldr r2, [r0, #120]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -125666,23 +126200,23 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3346_1:
-    movw r0, :lower16:.p3346_2
-    movt r0, :upper16:.p3346_2
+.p3347_1:
+    movw r0, :lower16:.p3347_2
+    movt r0, :upper16:.p3347_2
     bl _ZSt19__throw_ios_failurePKc
-.p3346_0:
+.p3347_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3346_3:
+.p3347_3:
     .fnend
     .section .rodata
-.p3346_2:
+.p3347_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3347_0:
+.p3348_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -125704,13 +126238,13 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     str r1, [r5, #276]
     str r1, [r5, #256]
     str r0, [r5, #144]
-.p3347_1:
+.p3348_1:
     movw r0, :lower16:_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSiC2Ev
-.p3347_2:
+.p3348_2:
     movw r0, :lower16:_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE
     add r4, r5, #8
     movt r0, :upper16:_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE
@@ -125718,10 +126252,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     add r0, r0, #12
     str r1, [r5, #144]
     str r0, [r5]
-.p3347_3:
+.p3348_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3347_4:
+.p3348_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -125736,22 +126270,22 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     strh r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3347_5:
+.p3348_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
     bl _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3347_6:
+.p3348_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3347_7:
-.p3347_8:
+.p3348_7:
+.p3348_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    b .p3347_9
-.p3347_10:
-.p3347_11:
-.p3347_9:
+    b .p3348_9
+.p3348_10:
+.p3348_11:
+.p3348_9:
     movw r0, :lower16:_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si
     movt r0, :upper16:_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si
     add r1, r0, #32
@@ -125759,43 +126293,43 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r5]
-    b .p3347_12
-.p3347_13:
-.p3347_14:
-.p3347_12:
+    b .p3348_12
+.p3348_13:
+.p3348_14:
+.p3348_12:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3347_15:
+.p3348_15:
     .personality __gxx_personality_v0
     .handlerdata
-.p3347_16:
+.p3348_16:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3347_17-.p3347_18
-.p3347_18:
-    .uleb128 .p3347_1-.p3347_0
-    .uleb128 .p3347_2-.p3347_1
-    .uleb128 .p3347_14-.p3347_0
+    .uleb128 .p3348_17-.p3348_18
+.p3348_18:
+    .uleb128 .p3348_1-.p3348_0
+    .uleb128 .p3348_2-.p3348_1
+    .uleb128 .p3348_14-.p3348_0
     .byte 0
-    .uleb128 .p3347_3-.p3347_0
-    .uleb128 .p3347_4-.p3347_3
-    .uleb128 .p3347_11-.p3347_0
+    .uleb128 .p3348_3-.p3348_0
+    .uleb128 .p3348_4-.p3348_3
+    .uleb128 .p3348_11-.p3348_0
     .byte 0
-    .uleb128 .p3347_5-.p3347_0
-    .uleb128 .p3347_6-.p3347_5
-    .uleb128 .p3347_8-.p3347_0
+    .uleb128 .p3348_5-.p3348_0
+    .uleb128 .p3348_6-.p3348_5
+    .uleb128 .p3348_8-.p3348_0
     .byte 0
-    .uleb128 .p3347_6-.p3347_0
-    .uleb128 .p3347_15-.p3347_6
+    .uleb128 .p3348_6-.p3348_0
+    .uleb128 .p3348_15-.p3348_6
     .byte 0
     .byte 0
-.p3347_17:
+.p3348_17:
     .fnend
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EOS2_:
-.p3348_0:
+.p3349_0:
     .fnstart
     .save {r4, r5, r6, r7, r11, lr}
     push {r4, r5, r6, r7, r11, lr}
@@ -125824,18 +126358,18 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EOS2_:
     ldr r0, [r0, #-12]
     str r1, [r4, r0]
     add r0, r4, #8
-.p3348_1:
+.p3349_1:
     add r1, r6, #8
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3348_2:
+.p3349_2:
     ldr r1, [r4]
     ldr r1, [r1, #-12]
     add r1, r4, r1
     str r0, [r1, #120]
     mov r0, r4
     pop {r4, r5, r6, r7, r11, pc}
-.p3348_3:
-.p3348_4:
+.p3349_3:
+.p3349_4:
     ldr r0, [r5, #4]
     str r0, [r4]
     ldr r1, [r5, #8]
@@ -125843,32 +126377,32 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EOS2_:
     str r1, [r4, r0]
     str r7, [r4, #4]
     bl __cxa_end_cleanup
-.p3348_5:
+.p3349_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3348_6:
+.p3349_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3348_7-.p3348_8
-.p3348_8:
-    .uleb128 .p3348_0-.p3348_0
-    .uleb128 .p3348_1-.p3348_0
+    .uleb128 .p3349_7-.p3349_8
+.p3349_8:
+    .uleb128 .p3349_0-.p3349_0
+    .uleb128 .p3349_1-.p3349_0
     .byte 0
     .byte 0
-    .uleb128 .p3348_1-.p3348_0
-    .uleb128 .p3348_2-.p3348_1
-    .uleb128 .p3348_4-.p3348_0
+    .uleb128 .p3349_1-.p3349_0
+    .uleb128 .p3349_2-.p3349_1
+    .uleb128 .p3349_4-.p3349_0
     .byte 0
-    .uleb128 .p3348_2-.p3348_0
-    .uleb128 .p3348_5-.p3348_2
+    .uleb128 .p3349_2-.p3349_0
+    .uleb128 .p3349_5-.p3349_2
     .byte 0
     .byte 0
-.p3348_7:
+.p3349_7:
     .fnend
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EOS2_:
-.p3349_0:
+.p3350_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -125896,10 +126430,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EOS2_:
     ldr r0, [r6]
     ldr r0, [r0, #-12]
     add r1, r6, r0
-.p3349_1:
+.p3350_1:
     mov r0, r5
     bl _ZNSt9basic_iosIcSt11char_traitsIcEE4moveERS2_
-.p3349_2:
+.p3350_2:
     movw r0, :lower16:_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE
     str r7, [r6, #4]
     movt r0, :upper16:_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE
@@ -125908,50 +126442,50 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EOS2_:
     str r0, [r4]
     add r0, r4, #8
     str r1, [r4, #144]
-.p3349_3:
+.p3350_3:
     add r1, r6, #8
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3349_4:
+.p3350_4:
     ldr r1, [r4]
     ldr r1, [r1, #-12]
     add r1, r4, r1
     str r0, [r1, #120]
     mov r0, r4
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3349_5:
-.p3349_6:
+.p3350_5:
+.p3350_6:
     str r9, [r4, #144]
     mov r9, #0
     strd r8, r9, [r4]
-    b .p3349_7
-.p3349_8:
-.p3349_9:
-.p3349_7:
+    b .p3350_7
+.p3350_8:
+.p3350_9:
+.p3350_7:
     mov r0, r5
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3349_10:
+.p3350_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3349_11:
+.p3350_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3349_12-.p3349_13
-.p3349_13:
-    .uleb128 .p3349_1-.p3349_0
-    .uleb128 .p3349_2-.p3349_1
-    .uleb128 .p3349_9-.p3349_0
+    .uleb128 .p3350_12-.p3350_13
+.p3350_13:
+    .uleb128 .p3350_1-.p3350_0
+    .uleb128 .p3350_2-.p3350_1
+    .uleb128 .p3350_9-.p3350_0
     .byte 0
-    .uleb128 .p3349_3-.p3349_0
-    .uleb128 .p3349_4-.p3349_3
-    .uleb128 .p3349_6-.p3349_0
+    .uleb128 .p3350_3-.p3350_0
+    .uleb128 .p3350_4-.p3350_3
+    .uleb128 .p3350_6-.p3350_0
     .byte 0
-    .uleb128 .p3349_4-.p3349_0
-    .uleb128 .p3349_10-.p3349_4
+    .uleb128 .p3350_4-.p3350_0
+    .uleb128 .p3350_10-.p3350_4
     .byte 0
     .byte 0
-.p3349_12:
+.p3350_12:
     .fnend
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEED2Ev:
@@ -125976,7 +126510,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEED2Ev:
     str r0, [r5, #4]
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3350_0:
+.p3351_0:
     .cantunwind
     .fnend
 
@@ -126005,7 +126539,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEED1Ev:
     bl _ZNSt8ios_baseD2Ev
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3351_0:
+.p3352_0:
     .cantunwind
     .fnend
 
@@ -126035,7 +126569,7 @@ _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED1Ev:
     mov r0, r5
     pop {r4, r5, r11, lr}
     b _ZNSt8ios_baseD2Ev
-.p3352_0:
+.p3353_0:
     .cantunwind
     .fnend
 
@@ -126065,7 +126599,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEED0Ev:
     mov r0, r4
     pop {r4, r5, r11, lr}
     b _ZdlPv
-.p3353_0:
+.p3354_0:
     .cantunwind
     .fnend
 
@@ -126075,7 +126609,7 @@ _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED0Ev:
     ldr r1, [r1, #-12]
     add r0, r0, r1
     b _ZNSt14basic_ifstreamIcSt11char_traitsIcEED0Ev
-.p3354_0:
+.p3355_0:
     .cantunwind
     .fnend
 
@@ -126101,7 +126635,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEaSEOS2_:
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEaSEOS2_
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3355_0:
+.p3356_0:
     .fnend
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4swapERS2_:
@@ -126125,14 +126659,14 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4swapERS2_:
     add r0, r5, #8
     pop {r4, r5, r11, lr}
     b _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_
-.p3356_0:
+.p3357_0:
     .fnend
 
 _ZNKSt14basic_ifstreamIcSt11char_traitsIcEE5rdbufEv:
     .fnstart
     add r0, r0, #8
     bx lr
-.p3357_0:
+.p3358_0:
     .cantunwind
     .fnend
 
@@ -126142,7 +126676,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3358_0:
+.p3359_0:
     .cantunwind
     .fnend
 
@@ -126152,7 +126686,7 @@ _ZNKSt14basic_ifstreamIcSt11char_traitsIcEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3359_0:
+.p3360_0:
     .cantunwind
     .fnend
 
@@ -126165,18 +126699,18 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE5closeEv:
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
     cmp r0, #0
     popne {r4, pc}
-.p3361_0:
+.p3362_0:
     ldr r0, [r4]
     mov r1, #4
     ldr r0, [r0, #-12]
     add r0, r4, r0
     pop {r4, lr}
     b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3361_1:
+.p3362_1:
     .fnend
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2Ev:
-.p3362_0:
+.p3363_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -126190,10 +126724,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2Ev:
     ldr r1, [r6, #12]
     ldr r0, [r0, #-12]
     str r1, [r4, r0]
-.p3362_1:
+.p3363_1:
     mov r0, r5
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3362_2:
+.p3363_2:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r6, r4, r0
@@ -126211,8 +126745,8 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2Ev:
     str r0, [r6, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3362_3:
-.p3362_4:
+.p3363_3:
+.p3363_4:
     ldr r0, [r6, #4]
     str r0, [r4]
     ldr r1, [r6, #8]
@@ -126221,32 +126755,32 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2Ev:
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3362_5:
+.p3363_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3362_6:
+.p3363_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3362_7-.p3362_8
-.p3362_8:
-    .uleb128 .p3362_0-.p3362_0
-    .uleb128 .p3362_1-.p3362_0
+    .uleb128 .p3363_7-.p3363_8
+.p3363_8:
+    .uleb128 .p3363_0-.p3363_0
+    .uleb128 .p3363_1-.p3363_0
     .byte 0
     .byte 0
-    .uleb128 .p3362_1-.p3362_0
-    .uleb128 .p3362_2-.p3362_1
-    .uleb128 .p3362_4-.p3362_0
+    .uleb128 .p3363_1-.p3363_0
+    .uleb128 .p3363_2-.p3363_1
+    .uleb128 .p3363_4-.p3363_0
     .byte 0
-    .uleb128 .p3362_2-.p3362_0
-    .uleb128 .p3362_5-.p3362_2
+    .uleb128 .p3363_2-.p3363_0
+    .uleb128 .p3363_5-.p3363_2
     .byte 0
     .byte 0
-.p3362_7:
+.p3363_7:
     .fnend
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
-.p3365_0:
+.p3366_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -126266,13 +126800,13 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r4, #148]
-.p3365_1:
+.p3366_1:
     movw r0, :lower16:_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r4
     bl _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
-.p3365_2:
+.p3366_2:
     movw r0, :lower16:_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE
     add r6, r4, #8
     movt r0, :upper16:_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE
@@ -126280,10 +126814,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
     add r0, r0, #12
     str r1, [r4, #148]
     str r0, [r4]
-.p3365_3:
+.p3366_3:
     mov r0, r6
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3365_4:
+.p3366_4:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -126301,8 +126835,8 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3365_5:
-.p3365_6:
+.p3366_5:
+.p3366_6:
     movw r0, :lower16:_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     movt r0, :upper16:_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     add r1, r0, #32
@@ -126310,96 +126844,12 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r4]
-    b .p3365_7
-.p3365_8:
-.p3365_9:
-.p3365_7:
-    mov r0, r5
-    bl _ZNSt8ios_baseD2Ev
-    bl __cxa_end_cleanup
-.p3365_10:
-    .personality __gxx_personality_v0
-    .handlerdata
-.p3365_11:
-    .byte 255
-    .byte 255
-    .byte 1
-    .uleb128 .p3365_12-.p3365_13
-.p3365_13:
-    .uleb128 .p3365_1-.p3365_0
-    .uleb128 .p3365_2-.p3365_1
-    .uleb128 .p3365_9-.p3365_0
-    .byte 0
-    .uleb128 .p3365_3-.p3365_0
-    .uleb128 .p3365_4-.p3365_3
-    .uleb128 .p3365_6-.p3365_0
-    .byte 0
-    .uleb128 .p3365_4-.p3365_0
-    .uleb128 .p3365_10-.p3365_4
-    .byte 0
-    .byte 0
-.p3365_12:
-    .fnend
-
-_ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
-.p3366_0:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r11, lr}
-    mov r5, r1
-    add r1, r1, #4
-    mov r8, r3
-    mov r9, r2
-    mov r4, r0
-    bl _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
-    ldr r0, [r5]
-    add r6, r4, #8
-    str r0, [r4]
-    ldr r1, [r5, #12]
-    ldr r0, [r0, #-12]
-    str r1, [r4, r0]
-.p3366_1:
-    mov r0, r6
-    bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3366_2:
-    ldr r0, [r4]
-    ldr r0, [r0, #-12]
-    add r7, r4, r0
-    mov r0, r7
-    bl _ZNSt8ios_base7_M_initEv
-    add r1, r7, #108
-    mov r0, r7
-    bl _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
-    mov r0, #0
-    str r6, [r7, #124]
-    strb r0, [r7, #120]
-    str r0, [r7, #112]
-    str r0, [r7, #116]
-    str r0, [r7, #16]
-    str r0, [r7, #20]
-.p3366_3:
-    mov r0, r4
-    mov r1, r9
-    mov r2, r8
-    bl _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3366_4:
-    mov r0, r4
-    pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3366_5:
-.p3366_6:
-    mov r0, r6
-    bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
     b .p3366_7
 .p3366_8:
 .p3366_9:
 .p3366_7:
-    ldr r0, [r5, #4]
-    str r0, [r4]
-    ldr r1, [r5, #8]
-    ldr r0, [r0, #-12]
-    str r1, [r4, r0]
-    mov r0, #0
-    str r0, [r4, #4]
+    mov r0, r5
+    bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
 .p3366_10:
     .personality __gxx_personality_v0
@@ -126410,10 +126860,6 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     .byte 1
     .uleb128 .p3366_12-.p3366_13
 .p3366_13:
-    .uleb128 .p3366_0-.p3366_0
-    .uleb128 .p3366_1-.p3366_0
-    .byte 0
-    .byte 0
     .uleb128 .p3366_1-.p3366_0
     .uleb128 .p3366_2-.p3366_1
     .uleb128 .p3366_9-.p3366_0
@@ -126429,6 +126875,94 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
 .p3366_12:
     .fnend
 
+_ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
+.p3367_0:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r11, lr}
+    mov r5, r1
+    add r1, r1, #4
+    mov r8, r3
+    mov r9, r2
+    mov r4, r0
+    bl _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
+    ldr r0, [r5]
+    add r6, r4, #8
+    str r0, [r4]
+    ldr r1, [r5, #12]
+    ldr r0, [r0, #-12]
+    str r1, [r4, r0]
+.p3367_1:
+    mov r0, r6
+    bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
+.p3367_2:
+    ldr r0, [r4]
+    ldr r0, [r0, #-12]
+    add r7, r4, r0
+    mov r0, r7
+    bl _ZNSt8ios_base7_M_initEv
+    add r1, r7, #108
+    mov r0, r7
+    bl _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
+    mov r0, #0
+    str r6, [r7, #124]
+    strb r0, [r7, #120]
+    str r0, [r7, #112]
+    str r0, [r7, #116]
+    str r0, [r7, #16]
+    str r0, [r7, #20]
+.p3367_3:
+    mov r0, r4
+    mov r1, r9
+    mov r2, r8
+    bl _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
+.p3367_4:
+    mov r0, r4
+    pop {r4, r5, r6, r7, r8, r9, r11, pc}
+.p3367_5:
+.p3367_6:
+    mov r0, r6
+    bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
+    b .p3367_7
+.p3367_8:
+.p3367_9:
+.p3367_7:
+    ldr r0, [r5, #4]
+    str r0, [r4]
+    ldr r1, [r5, #8]
+    ldr r0, [r0, #-12]
+    str r1, [r4, r0]
+    mov r0, #0
+    str r0, [r4, #4]
+    bl __cxa_end_cleanup
+.p3367_10:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3367_11:
+    .byte 255
+    .byte 255
+    .byte 1
+    .uleb128 .p3367_12-.p3367_13
+.p3367_13:
+    .uleb128 .p3367_0-.p3367_0
+    .uleb128 .p3367_1-.p3367_0
+    .byte 0
+    .byte 0
+    .uleb128 .p3367_1-.p3367_0
+    .uleb128 .p3367_2-.p3367_1
+    .uleb128 .p3367_9-.p3367_0
+    .byte 0
+    .uleb128 .p3367_3-.p3367_0
+    .uleb128 .p3367_4-.p3367_3
+    .uleb128 .p3367_6-.p3367_0
+    .byte 0
+    .uleb128 .p3367_4-.p3367_0
+    .uleb128 .p3367_10-.p3367_4
+    .byte 0
+    .byte 0
+.p3367_12:
+    .fnend
+
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     .fnstart
     .save {r4, lr}
@@ -126442,7 +126976,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3367_0
+    beq .p3368_0
     ldr r2, [r0, #124]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -126450,23 +126984,23 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3367_1:
-    movw r0, :lower16:.p3367_2
-    movt r0, :upper16:.p3367_2
+.p3368_1:
+    movw r0, :lower16:.p3368_2
+    movt r0, :upper16:.p3368_2
     bl _ZSt19__throw_ios_failurePKc
-.p3367_0:
+.p3368_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3367_3:
+.p3368_3:
     .fnend
     .section .rodata
-.p3367_2:
+.p3368_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
-.p3368_0:
+.p3369_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -126488,13 +127022,13 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r5, #148]
-.p3368_1:
+.p3369_1:
     movw r0, :lower16:_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
-.p3368_2:
+.p3369_2:
     movw r0, :lower16:_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE
     add r4, r5, #8
     movt r0, :upper16:_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE
@@ -126502,10 +127036,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     add r0, r0, #12
     str r1, [r5, #148]
     str r0, [r5]
-.p3368_3:
+.p3369_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3368_4:
+.p3369_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -126521,22 +127055,22 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     str r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3368_5:
+.p3369_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
     bl _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3368_6:
+.p3369_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3368_7:
-.p3368_8:
+.p3369_7:
+.p3369_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    b .p3368_9
-.p3368_10:
-.p3368_11:
-.p3368_9:
+    b .p3369_9
+.p3369_10:
+.p3369_11:
+.p3369_9:
     movw r0, :lower16:_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     movt r0, :upper16:_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     add r1, r0, #32
@@ -126544,43 +127078,43 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r5]
-    b .p3368_12
-.p3368_13:
-.p3368_14:
-.p3368_12:
+    b .p3369_12
+.p3369_13:
+.p3369_14:
+.p3369_12:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3368_15:
+.p3369_15:
     .personality __gxx_personality_v0
     .handlerdata
-.p3368_16:
+.p3369_16:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3368_17-.p3368_18
-.p3368_18:
-    .uleb128 .p3368_1-.p3368_0
-    .uleb128 .p3368_2-.p3368_1
-    .uleb128 .p3368_14-.p3368_0
+    .uleb128 .p3369_17-.p3369_18
+.p3369_18:
+    .uleb128 .p3369_1-.p3369_0
+    .uleb128 .p3369_2-.p3369_1
+    .uleb128 .p3369_14-.p3369_0
     .byte 0
-    .uleb128 .p3368_3-.p3368_0
-    .uleb128 .p3368_4-.p3368_3
-    .uleb128 .p3368_11-.p3368_0
+    .uleb128 .p3369_3-.p3369_0
+    .uleb128 .p3369_4-.p3369_3
+    .uleb128 .p3369_11-.p3369_0
     .byte 0
-    .uleb128 .p3368_5-.p3368_0
-    .uleb128 .p3368_6-.p3368_5
-    .uleb128 .p3368_8-.p3368_0
+    .uleb128 .p3369_5-.p3369_0
+    .uleb128 .p3369_6-.p3369_5
+    .uleb128 .p3369_8-.p3369_0
     .byte 0
-    .uleb128 .p3368_6-.p3368_0
-    .uleb128 .p3368_15-.p3368_6
+    .uleb128 .p3369_6-.p3369_0
+    .uleb128 .p3369_15-.p3369_6
     .byte 0
     .byte 0
-.p3368_17:
+.p3369_17:
     .fnend
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3369_0:
+.p3370_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -126596,10 +127130,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     ldr r1, [r5, #12]
     ldr r0, [r0, #-12]
     str r1, [r4, r0]
-.p3369_1:
+.p3370_1:
     mov r0, r6
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3369_2:
+.p3370_2:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r7, r4, r0
@@ -126615,22 +127149,22 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     str r0, [r7, #116]
     str r0, [r7, #16]
     str r0, [r7, #20]
-.p3369_3:
+.p3370_3:
     mov r0, r4
     mov r1, r9
     mov r2, r8
     bl _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3369_4:
+.p3370_4:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3369_5:
-.p3369_6:
+.p3370_5:
+.p3370_6:
     mov r0, r6
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    b .p3369_7
-.p3369_8:
-.p3369_9:
-.p3369_7:
+    b .p3370_7
+.p3370_8:
+.p3370_9:
+.p3370_7:
     ldr r0, [r5, #4]
     str r0, [r4]
     ldr r1, [r5, #8]
@@ -126639,32 +127173,32 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3369_10:
+.p3370_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3369_11:
+.p3370_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3369_12-.p3369_13
-.p3369_13:
-    .uleb128 .p3369_0-.p3369_0
-    .uleb128 .p3369_1-.p3369_0
+    .uleb128 .p3370_12-.p3370_13
+.p3370_13:
+    .uleb128 .p3370_0-.p3370_0
+    .uleb128 .p3370_1-.p3370_0
     .byte 0
     .byte 0
-    .uleb128 .p3369_1-.p3369_0
-    .uleb128 .p3369_2-.p3369_1
-    .uleb128 .p3369_9-.p3369_0
+    .uleb128 .p3370_1-.p3370_0
+    .uleb128 .p3370_2-.p3370_1
+    .uleb128 .p3370_9-.p3370_0
     .byte 0
-    .uleb128 .p3369_3-.p3369_0
-    .uleb128 .p3369_4-.p3369_3
-    .uleb128 .p3369_6-.p3369_0
+    .uleb128 .p3370_3-.p3370_0
+    .uleb128 .p3370_4-.p3370_3
+    .uleb128 .p3370_6-.p3370_0
     .byte 0
-    .uleb128 .p3369_4-.p3369_0
-    .uleb128 .p3369_10-.p3369_4
+    .uleb128 .p3370_4-.p3370_0
+    .uleb128 .p3370_10-.p3370_4
     .byte 0
     .byte 0
-.p3369_12:
+.p3370_12:
     .fnend
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
@@ -126681,7 +127215,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3370_0
+    beq .p3371_0
     ldr r2, [r0, #124]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -126689,23 +127223,23 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3370_1:
-    movw r0, :lower16:.p3370_2
-    movt r0, :upper16:.p3370_2
+.p3371_1:
+    movw r0, :lower16:.p3371_2
+    movt r0, :upper16:.p3371_2
     bl _ZSt19__throw_ios_failurePKc
-.p3370_0:
+.p3371_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3370_3:
+.p3371_3:
     .fnend
     .section .rodata
-.p3370_2:
+.p3371_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3371_0:
+.p3372_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -126727,13 +127261,13 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r5, #148]
-.p3371_1:
+.p3372_1:
     movw r0, :lower16:_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
-.p3371_2:
+.p3372_2:
     movw r0, :lower16:_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE
     add r4, r5, #8
     movt r0, :upper16:_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE
@@ -126741,10 +127275,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     add r0, r0, #12
     str r1, [r5, #148]
     str r0, [r5]
-.p3371_3:
+.p3372_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3371_4:
+.p3372_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -126760,22 +127294,22 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     str r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3371_5:
+.p3372_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
     bl _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3371_6:
+.p3372_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3371_7:
-.p3371_8:
+.p3372_7:
+.p3372_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    b .p3371_9
-.p3371_10:
-.p3371_11:
-.p3371_9:
+    b .p3372_9
+.p3372_10:
+.p3372_11:
+.p3372_9:
     movw r0, :lower16:_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     movt r0, :upper16:_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     add r1, r0, #32
@@ -126783,43 +127317,43 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r5]
-    b .p3371_12
-.p3371_13:
-.p3371_14:
-.p3371_12:
+    b .p3372_12
+.p3372_13:
+.p3372_14:
+.p3372_12:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3371_15:
+.p3372_15:
     .personality __gxx_personality_v0
     .handlerdata
-.p3371_16:
+.p3372_16:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3371_17-.p3371_18
-.p3371_18:
-    .uleb128 .p3371_1-.p3371_0
-    .uleb128 .p3371_2-.p3371_1
-    .uleb128 .p3371_14-.p3371_0
+    .uleb128 .p3372_17-.p3372_18
+.p3372_18:
+    .uleb128 .p3372_1-.p3372_0
+    .uleb128 .p3372_2-.p3372_1
+    .uleb128 .p3372_14-.p3372_0
     .byte 0
-    .uleb128 .p3371_3-.p3371_0
-    .uleb128 .p3371_4-.p3371_3
-    .uleb128 .p3371_11-.p3371_0
+    .uleb128 .p3372_3-.p3372_0
+    .uleb128 .p3372_4-.p3372_3
+    .uleb128 .p3372_11-.p3372_0
     .byte 0
-    .uleb128 .p3371_5-.p3371_0
-    .uleb128 .p3371_6-.p3371_5
-    .uleb128 .p3371_8-.p3371_0
+    .uleb128 .p3372_5-.p3372_0
+    .uleb128 .p3372_6-.p3372_5
+    .uleb128 .p3372_8-.p3372_0
     .byte 0
-    .uleb128 .p3371_6-.p3371_0
-    .uleb128 .p3371_15-.p3371_6
+    .uleb128 .p3372_6-.p3372_0
+    .uleb128 .p3372_15-.p3372_6
     .byte 0
     .byte 0
-.p3371_17:
+.p3372_17:
     .fnend
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EOS2_:
-.p3372_0:
+.p3373_0:
     .fnstart
     .save {r4, r5, r6, r7, r11, lr}
     push {r4, r5, r6, r7, r11, lr}
@@ -126848,18 +127382,18 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EOS2_:
     ldr r0, [r0, #-12]
     str r1, [r4, r0]
     add r0, r4, #8
-.p3372_1:
+.p3373_1:
     add r1, r6, #8
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3372_2:
+.p3373_2:
     ldr r1, [r4]
     ldr r1, [r1, #-12]
     add r1, r4, r1
     str r0, [r1, #124]
     mov r0, r4
     pop {r4, r5, r6, r7, r11, pc}
-.p3372_3:
-.p3372_4:
+.p3373_3:
+.p3373_4:
     ldr r0, [r5, #4]
     str r0, [r4]
     ldr r1, [r5, #8]
@@ -126867,32 +127401,32 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EOS2_:
     str r1, [r4, r0]
     str r7, [r4, #4]
     bl __cxa_end_cleanup
-.p3372_5:
+.p3373_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3372_6:
+.p3373_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3372_7-.p3372_8
-.p3372_8:
-    .uleb128 .p3372_0-.p3372_0
-    .uleb128 .p3372_1-.p3372_0
+    .uleb128 .p3373_7-.p3373_8
+.p3373_8:
+    .uleb128 .p3373_0-.p3373_0
+    .uleb128 .p3373_1-.p3373_0
     .byte 0
     .byte 0
-    .uleb128 .p3372_1-.p3372_0
-    .uleb128 .p3372_2-.p3372_1
-    .uleb128 .p3372_4-.p3372_0
+    .uleb128 .p3373_1-.p3373_0
+    .uleb128 .p3373_2-.p3373_1
+    .uleb128 .p3373_4-.p3373_0
     .byte 0
-    .uleb128 .p3372_2-.p3372_0
-    .uleb128 .p3372_5-.p3372_2
+    .uleb128 .p3373_2-.p3373_0
+    .uleb128 .p3373_5-.p3373_2
     .byte 0
     .byte 0
-.p3372_7:
+.p3373_7:
     .fnend
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EOS2_:
-.p3373_0:
+.p3374_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -126920,10 +127454,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EOS2_:
     ldr r0, [r6]
     ldr r0, [r0, #-12]
     add r1, r6, r0
-.p3373_1:
+.p3374_1:
     mov r0, r5
     bl _ZNSt9basic_iosIwSt11char_traitsIwEE4moveERS2_
-.p3373_2:
+.p3374_2:
     movw r0, :lower16:_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE
     str r7, [r6, #4]
     movt r0, :upper16:_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE
@@ -126932,50 +127466,50 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EOS2_:
     str r0, [r4]
     add r0, r4, #8
     str r1, [r4, #148]
-.p3373_3:
+.p3374_3:
     add r1, r6, #8
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3373_4:
+.p3374_4:
     ldr r1, [r4]
     ldr r1, [r1, #-12]
     add r1, r4, r1
     str r0, [r1, #124]
     mov r0, r4
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3373_5:
-.p3373_6:
+.p3374_5:
+.p3374_6:
     str r9, [r4, #148]
     mov r9, #0
     strd r8, r9, [r4]
-    b .p3373_7
-.p3373_8:
-.p3373_9:
-.p3373_7:
+    b .p3374_7
+.p3374_8:
+.p3374_9:
+.p3374_7:
     mov r0, r5
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3373_10:
+.p3374_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3373_11:
+.p3374_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3373_12-.p3373_13
-.p3373_13:
-    .uleb128 .p3373_1-.p3373_0
-    .uleb128 .p3373_2-.p3373_1
-    .uleb128 .p3373_9-.p3373_0
+    .uleb128 .p3374_12-.p3374_13
+.p3374_13:
+    .uleb128 .p3374_1-.p3374_0
+    .uleb128 .p3374_2-.p3374_1
+    .uleb128 .p3374_9-.p3374_0
     .byte 0
-    .uleb128 .p3373_3-.p3373_0
-    .uleb128 .p3373_4-.p3373_3
-    .uleb128 .p3373_6-.p3373_0
+    .uleb128 .p3374_3-.p3374_0
+    .uleb128 .p3374_4-.p3374_3
+    .uleb128 .p3374_6-.p3374_0
     .byte 0
-    .uleb128 .p3373_4-.p3373_0
-    .uleb128 .p3373_10-.p3373_4
+    .uleb128 .p3374_4-.p3374_0
+    .uleb128 .p3374_10-.p3374_4
     .byte 0
     .byte 0
-.p3373_12:
+.p3374_12:
     .fnend
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEED2Ev:
@@ -127000,7 +127534,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEED2Ev:
     str r0, [r5, #4]
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3374_0:
+.p3375_0:
     .cantunwind
     .fnend
 
@@ -127029,7 +127563,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEED1Ev:
     bl _ZNSt8ios_baseD2Ev
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3375_0:
+.p3376_0:
     .cantunwind
     .fnend
 
@@ -127059,7 +127593,7 @@ _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED1Ev:
     mov r0, r5
     pop {r4, r5, r11, lr}
     b _ZNSt8ios_baseD2Ev
-.p3376_0:
+.p3377_0:
     .cantunwind
     .fnend
 
@@ -127089,7 +127623,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEED0Ev:
     mov r0, r4
     pop {r4, r5, r11, lr}
     b _ZdlPv
-.p3377_0:
+.p3378_0:
     .cantunwind
     .fnend
 
@@ -127099,7 +127633,7 @@ _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED0Ev:
     ldr r1, [r1, #-12]
     add r0, r0, r1
     b _ZNSt14basic_ifstreamIwSt11char_traitsIwEED0Ev
-.p3378_0:
+.p3379_0:
     .cantunwind
     .fnend
 
@@ -127125,7 +127659,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEaSEOS2_:
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEaSEOS2_
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3379_0:
+.p3380_0:
     .fnend
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4swapERS2_:
@@ -127149,14 +127683,14 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4swapERS2_:
     add r0, r5, #8
     pop {r4, r5, r11, lr}
     b _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_
-.p3380_0:
+.p3381_0:
     .fnend
 
 _ZNKSt14basic_ifstreamIwSt11char_traitsIwEE5rdbufEv:
     .fnstart
     add r0, r0, #8
     bx lr
-.p3381_0:
+.p3382_0:
     .cantunwind
     .fnend
 
@@ -127166,7 +127700,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3382_0:
+.p3383_0:
     .cantunwind
     .fnend
 
@@ -127176,7 +127710,7 @@ _ZNKSt14basic_ifstreamIwSt11char_traitsIwEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3383_0:
+.p3384_0:
     .cantunwind
     .fnend
 
@@ -127189,14 +127723,14 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE5closeEv:
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
     cmp r0, #0
     popne {r4, pc}
-.p3385_0:
+.p3386_0:
     ldr r0, [r4]
     mov r1, #4
     ldr r0, [r0, #-12]
     add r0, r4, r0
     pop {r4, lr}
     b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3385_1:
+.p3386_1:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2Ev:
@@ -127231,11 +127765,11 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2Ev:
     str r0, [r6, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3386_0:
+.p3387_0:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1Ev:
-.p3388_0:
+.p3389_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -127255,13 +127789,13 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1Ev:
     str r1, [r4, #272]
     str r1, [r4, #252]
     str r0, [r4, #140]
-.p3388_1:
+.p3389_1:
     movw r0, :lower16:_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r4
     bl _ZNSoC2Ev
-.p3388_2:
+.p3389_2:
     movw r0, :lower16:_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE
     add r6, r4, #4
     movt r0, :upper16:_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE
@@ -127269,10 +127803,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1Ev:
     add r0, r0, #12
     str r1, [r4, #140]
     str r0, [r4]
-.p3388_3:
+.p3389_3:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3388_4:
+.p3389_4:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -127289,41 +127823,41 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3388_5:
-.p3388_6:
-    b .p3388_7
-.p3388_8:
-.p3388_9:
-.p3388_7:
+.p3389_5:
+.p3389_6:
+    b .p3389_7
+.p3389_8:
+.p3389_9:
+.p3389_7:
     mov r0, r5
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3388_10:
+.p3389_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3388_11:
+.p3389_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3388_12-.p3388_13
-.p3388_13:
-    .uleb128 .p3388_1-.p3388_0
-    .uleb128 .p3388_2-.p3388_1
-    .uleb128 .p3388_9-.p3388_0
+    .uleb128 .p3389_12-.p3389_13
+.p3389_13:
+    .uleb128 .p3389_1-.p3389_0
+    .uleb128 .p3389_2-.p3389_1
+    .uleb128 .p3389_9-.p3389_0
     .byte 0
-    .uleb128 .p3388_3-.p3388_0
-    .uleb128 .p3388_4-.p3388_3
-    .uleb128 .p3388_6-.p3388_0
+    .uleb128 .p3389_3-.p3389_0
+    .uleb128 .p3389_4-.p3389_3
+    .uleb128 .p3389_6-.p3389_0
     .byte 0
-    .uleb128 .p3388_4-.p3388_0
-    .uleb128 .p3388_10-.p3388_4
+    .uleb128 .p3389_4-.p3389_0
+    .uleb128 .p3389_10-.p3389_4
     .byte 0
     .byte 0
-.p3388_12:
+.p3389_12:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
-.p3389_0:
+.p3390_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, lr}
     push {r4, r5, r6, r7, r8, lr}
@@ -127355,41 +127889,41 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     strh r0, [r5, #116]
     str r0, [r5, #16]
     str r0, [r5, #20]
-.p3389_1:
+.p3390_1:
     mov r0, r4
     mov r1, r6
     mov r2, r8
     bl _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3389_2:
+.p3390_2:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, pc}
-.p3389_3:
-.p3389_4:
+.p3390_3:
+.p3390_4:
     mov r0, r7
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
     bl __cxa_end_cleanup
-.p3389_5:
+.p3390_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3389_6:
+.p3390_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3389_7-.p3389_8
-.p3389_8:
-    .uleb128 .p3389_0-.p3389_0
-    .uleb128 .p3389_1-.p3389_0
+    .uleb128 .p3390_7-.p3390_8
+.p3390_8:
+    .uleb128 .p3390_0-.p3390_0
+    .uleb128 .p3390_1-.p3390_0
     .byte 0
     .byte 0
-    .uleb128 .p3389_1-.p3389_0
-    .uleb128 .p3389_2-.p3389_1
-    .uleb128 .p3389_4-.p3389_0
+    .uleb128 .p3390_1-.p3390_0
+    .uleb128 .p3390_2-.p3390_1
+    .uleb128 .p3390_4-.p3390_0
     .byte 0
-    .uleb128 .p3389_2-.p3389_0
-    .uleb128 .p3389_5-.p3389_2
+    .uleb128 .p3390_2-.p3390_0
+    .uleb128 .p3390_5-.p3390_2
     .byte 0
     .byte 0
-.p3389_7:
+.p3390_7:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
@@ -127405,7 +127939,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3390_0
+    beq .p3391_0
     ldr r2, [r0, #120]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -127413,23 +127947,23 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3390_1:
-    movw r0, :lower16:.p3390_2
-    movt r0, :upper16:.p3390_2
+.p3391_1:
+    movw r0, :lower16:.p3391_2
+    movt r0, :upper16:.p3391_2
     bl _ZSt19__throw_ios_failurePKc
-.p3390_0:
+.p3391_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3390_3:
+.p3391_3:
     .fnend
     .section .rodata
-.p3390_2:
+.p3391_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
-.p3391_0:
+.p3392_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -127451,13 +127985,13 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     str r1, [r5, #272]
     str r1, [r5, #252]
     str r0, [r5, #140]
-.p3391_1:
+.p3392_1:
     movw r0, :lower16:_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSoC2Ev
-.p3391_2:
+.p3392_2:
     movw r0, :lower16:_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE
     add r4, r5, #4
     movt r0, :upper16:_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE
@@ -127465,10 +127999,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     add r0, r0, #12
     str r1, [r5, #140]
     str r0, [r5]
-.p3391_3:
+.p3392_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3391_4:
+.p3392_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -127483,58 +128017,58 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     strh r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3391_5:
+.p3392_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
     bl _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3391_6:
+.p3392_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3391_7:
-.p3391_8:
+.p3392_7:
+.p3392_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    b .p3391_9
-.p3391_10:
-.p3391_11:
-    b .p3391_9
-.p3391_12:
-.p3391_13:
-.p3391_9:
+    b .p3392_9
+.p3392_10:
+.p3392_11:
+    b .p3392_9
+.p3392_12:
+.p3392_13:
+.p3392_9:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3391_14:
+.p3392_14:
     .personality __gxx_personality_v0
     .handlerdata
-.p3391_15:
+.p3392_15:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3391_16-.p3391_17
-.p3391_17:
-    .uleb128 .p3391_1-.p3391_0
-    .uleb128 .p3391_2-.p3391_1
-    .uleb128 .p3391_13-.p3391_0
+    .uleb128 .p3392_16-.p3392_17
+.p3392_17:
+    .uleb128 .p3392_1-.p3392_0
+    .uleb128 .p3392_2-.p3392_1
+    .uleb128 .p3392_13-.p3392_0
     .byte 0
-    .uleb128 .p3391_3-.p3391_0
-    .uleb128 .p3391_4-.p3391_3
-    .uleb128 .p3391_11-.p3391_0
+    .uleb128 .p3392_3-.p3392_0
+    .uleb128 .p3392_4-.p3392_3
+    .uleb128 .p3392_11-.p3392_0
     .byte 0
-    .uleb128 .p3391_5-.p3391_0
-    .uleb128 .p3391_6-.p3391_5
-    .uleb128 .p3391_8-.p3391_0
+    .uleb128 .p3392_5-.p3392_0
+    .uleb128 .p3392_6-.p3392_5
+    .uleb128 .p3392_8-.p3392_0
     .byte 0
-    .uleb128 .p3391_6-.p3391_0
-    .uleb128 .p3391_14-.p3391_6
+    .uleb128 .p3392_6-.p3392_0
+    .uleb128 .p3392_14-.p3392_6
     .byte 0
     .byte 0
-.p3391_16:
+.p3392_16:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3392_0:
+.p3393_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, lr}
     push {r4, r5, r6, r7, r8, lr}
@@ -127566,41 +128100,41 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     strh r0, [r5, #116]
     str r0, [r5, #16]
     str r0, [r5, #20]
-.p3392_1:
+.p3393_1:
     mov r0, r4
     mov r1, r6
     mov r2, r8
     bl _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3392_2:
+.p3393_2:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, pc}
-.p3392_3:
-.p3392_4:
+.p3393_3:
+.p3393_4:
     mov r0, r7
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
     bl __cxa_end_cleanup
-.p3392_5:
+.p3393_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3392_6:
+.p3393_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3392_7-.p3392_8
-.p3392_8:
-    .uleb128 .p3392_0-.p3392_0
-    .uleb128 .p3392_1-.p3392_0
+    .uleb128 .p3393_7-.p3393_8
+.p3393_8:
+    .uleb128 .p3393_0-.p3393_0
+    .uleb128 .p3393_1-.p3393_0
     .byte 0
     .byte 0
-    .uleb128 .p3392_1-.p3392_0
-    .uleb128 .p3392_2-.p3392_1
-    .uleb128 .p3392_4-.p3392_0
+    .uleb128 .p3393_1-.p3393_0
+    .uleb128 .p3393_2-.p3393_1
+    .uleb128 .p3393_4-.p3393_0
     .byte 0
-    .uleb128 .p3392_2-.p3392_0
-    .uleb128 .p3392_5-.p3392_2
+    .uleb128 .p3393_2-.p3393_0
+    .uleb128 .p3393_5-.p3393_2
     .byte 0
     .byte 0
-.p3392_7:
+.p3393_7:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
@@ -127617,7 +128151,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3393_0
+    beq .p3394_0
     ldr r2, [r0, #120]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -127625,23 +128159,23 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3393_1:
-    movw r0, :lower16:.p3393_2
-    movt r0, :upper16:.p3393_2
+.p3394_1:
+    movw r0, :lower16:.p3394_2
+    movt r0, :upper16:.p3394_2
     bl _ZSt19__throw_ios_failurePKc
-.p3393_0:
+.p3394_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3393_3:
+.p3394_3:
     .fnend
     .section .rodata
-.p3393_2:
+.p3394_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3394_0:
+.p3395_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -127663,13 +128197,13 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     str r1, [r5, #272]
     str r1, [r5, #252]
     str r0, [r5, #140]
-.p3394_1:
+.p3395_1:
     movw r0, :lower16:_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSoC2Ev
-.p3394_2:
+.p3395_2:
     movw r0, :lower16:_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE
     add r4, r5, #4
     movt r0, :upper16:_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE
@@ -127677,10 +128211,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     add r0, r0, #12
     str r1, [r5, #140]
     str r0, [r5]
-.p3394_3:
+.p3395_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3394_4:
+.p3395_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -127695,54 +128229,54 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     strh r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3394_5:
+.p3395_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
     bl _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3394_6:
+.p3395_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3394_7:
-.p3394_8:
+.p3395_7:
+.p3395_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    b .p3394_9
-.p3394_10:
-.p3394_11:
-    b .p3394_9
-.p3394_12:
-.p3394_13:
-.p3394_9:
+    b .p3395_9
+.p3395_10:
+.p3395_11:
+    b .p3395_9
+.p3395_12:
+.p3395_13:
+.p3395_9:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3394_14:
+.p3395_14:
     .personality __gxx_personality_v0
     .handlerdata
-.p3394_15:
+.p3395_15:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3394_16-.p3394_17
-.p3394_17:
-    .uleb128 .p3394_1-.p3394_0
-    .uleb128 .p3394_2-.p3394_1
-    .uleb128 .p3394_13-.p3394_0
+    .uleb128 .p3395_16-.p3395_17
+.p3395_17:
+    .uleb128 .p3395_1-.p3395_0
+    .uleb128 .p3395_2-.p3395_1
+    .uleb128 .p3395_13-.p3395_0
     .byte 0
-    .uleb128 .p3394_3-.p3394_0
-    .uleb128 .p3394_4-.p3394_3
-    .uleb128 .p3394_11-.p3394_0
+    .uleb128 .p3395_3-.p3395_0
+    .uleb128 .p3395_4-.p3395_3
+    .uleb128 .p3395_11-.p3395_0
     .byte 0
-    .uleb128 .p3394_5-.p3394_0
-    .uleb128 .p3394_6-.p3394_5
-    .uleb128 .p3394_8-.p3394_0
+    .uleb128 .p3395_5-.p3395_0
+    .uleb128 .p3395_6-.p3395_5
+    .uleb128 .p3395_8-.p3395_0
     .byte 0
-    .uleb128 .p3394_6-.p3394_0
-    .uleb128 .p3394_14-.p3394_6
+    .uleb128 .p3395_6-.p3395_0
+    .uleb128 .p3395_14-.p3395_6
     .byte 0
     .byte 0
-.p3394_16:
+.p3395_16:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EOS2_:
@@ -127778,11 +128312,11 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EOS2_:
     str r0, [r1, #120]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3395_0:
+.p3396_0:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EOS2_:
-.p3396_0:
+.p3397_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -127808,10 +128342,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EOS2_:
     ldr r0, [r6]
     ldr r0, [r0, #-12]
     add r1, r6, r0
-.p3396_1:
+.p3397_1:
     mov r0, r4
     bl _ZNSt9basic_iosIcSt11char_traitsIcEE4moveERS2_
-.p3396_2:
+.p3397_2:
     movw r0, :lower16:_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE
     add r1, r0, #32
@@ -127819,47 +128353,47 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EOS2_:
     str r0, [r5]
     add r0, r5, #4
     str r1, [r5, #140]
-.p3396_3:
+.p3397_3:
     add r1, r6, #4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3396_4:
+.p3397_4:
     ldr r1, [r5]
     ldr r1, [r1, #-12]
     add r1, r5, r1
     str r0, [r1, #120]
     mov r0, r5
     pop {r4, r5, r6, pc}
-.p3396_5:
-.p3396_6:
-    b .p3396_7
-.p3396_8:
-.p3396_9:
-.p3396_7:
+.p3397_5:
+.p3397_6:
+    b .p3397_7
+.p3397_8:
+.p3397_9:
+.p3397_7:
     mov r0, r4
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3396_10:
+.p3397_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3396_11:
+.p3397_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3396_12-.p3396_13
-.p3396_13:
-    .uleb128 .p3396_1-.p3396_0
-    .uleb128 .p3396_2-.p3396_1
-    .uleb128 .p3396_9-.p3396_0
+    .uleb128 .p3397_12-.p3397_13
+.p3397_13:
+    .uleb128 .p3397_1-.p3397_0
+    .uleb128 .p3397_2-.p3397_1
+    .uleb128 .p3397_9-.p3397_0
     .byte 0
-    .uleb128 .p3396_3-.p3396_0
-    .uleb128 .p3396_4-.p3396_3
-    .uleb128 .p3396_6-.p3396_0
+    .uleb128 .p3397_3-.p3397_0
+    .uleb128 .p3397_4-.p3397_3
+    .uleb128 .p3397_6-.p3397_0
     .byte 0
-    .uleb128 .p3396_4-.p3396_0
-    .uleb128 .p3396_10-.p3396_4
+    .uleb128 .p3397_4-.p3397_0
+    .uleb128 .p3397_10-.p3397_4
     .byte 0
     .byte 0
-.p3396_12:
+.p3397_12:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEED2Ev:
@@ -127876,7 +128410,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEED2Ev:
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
     mov r0, r4
     pop {r4, pc}
-.p3397_0:
+.p3398_0:
     .cantunwind
     .fnend
 
@@ -127898,7 +128432,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEED1Ev:
     bl _ZNSt8ios_baseD2Ev
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3398_0:
+.p3399_0:
     .cantunwind
     .fnend
 
@@ -127920,7 +128454,7 @@ _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED1Ev:
     mov r0, r4
     pop {r4, lr}
     b _ZNSt8ios_baseD2Ev
-.p3399_0:
+.p3400_0:
     .cantunwind
     .fnend
 
@@ -127943,7 +128477,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEED0Ev:
     mov r0, r4
     pop {r4, r5, r11, lr}
     b _ZdlPv
-.p3400_0:
+.p3401_0:
     .cantunwind
     .fnend
 
@@ -127953,7 +128487,7 @@ _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED0Ev:
     ldr r1, [r1, #-12]
     add r0, r0, r1
     b _ZNSt14basic_ofstreamIcSt11char_traitsIcEED0Ev
-.p3401_0:
+.p3402_0:
     .cantunwind
     .fnend
 
@@ -127976,7 +128510,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEaSEOS2_:
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEaSEOS2_
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3402_0:
+.p3403_0:
     .fnend
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4swapERS2_:
@@ -127996,14 +128530,14 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4swapERS2_:
     mov r1, r5
     pop {r4, r5, r11, lr}
     b _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_
-.p3403_0:
+.p3404_0:
     .fnend
 
 _ZNKSt14basic_ofstreamIcSt11char_traitsIcEE5rdbufEv:
     .fnstart
     add r0, r0, #4
     bx lr
-.p3404_0:
+.p3405_0:
     .cantunwind
     .fnend
 
@@ -128013,7 +128547,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3405_0:
+.p3406_0:
     .cantunwind
     .fnend
 
@@ -128023,7 +128557,7 @@ _ZNKSt14basic_ofstreamIcSt11char_traitsIcEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3406_0:
+.p3407_0:
     .cantunwind
     .fnend
 
@@ -128036,14 +128570,14 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE5closeEv:
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
     cmp r0, #0
     popne {r4, pc}
-.p3407_0:
+.p3408_0:
     ldr r0, [r4]
     mov r1, #4
     ldr r0, [r0, #-12]
     add r0, r4, r0
     pop {r4, lr}
     b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3407_1:
+.p3408_1:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2Ev:
@@ -128079,11 +128613,11 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2Ev:
     str r0, [r6, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3408_0:
+.p3409_0:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1Ev:
-.p3410_0:
+.p3411_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -128103,13 +128637,13 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1Ev:
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r4, #144]
-.p3410_1:
+.p3411_1:
     movw r0, :lower16:_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r4
     bl _ZNSt13basic_ostreamIwSt11char_traitsIwEEC2Ev
-.p3410_2:
+.p3411_2:
     movw r0, :lower16:_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE
     add r6, r4, #4
     movt r0, :upper16:_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE
@@ -128117,10 +128651,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1Ev:
     add r0, r0, #12
     str r1, [r4, #144]
     str r0, [r4]
-.p3410_3:
+.p3411_3:
     mov r0, r6
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3410_4:
+.p3411_4:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -128138,41 +128672,41 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3410_5:
-.p3410_6:
-    b .p3410_7
-.p3410_8:
-.p3410_9:
-.p3410_7:
+.p3411_5:
+.p3411_6:
+    b .p3411_7
+.p3411_8:
+.p3411_9:
+.p3411_7:
     mov r0, r5
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3410_10:
+.p3411_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3410_11:
+.p3411_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3410_12-.p3410_13
-.p3410_13:
-    .uleb128 .p3410_1-.p3410_0
-    .uleb128 .p3410_2-.p3410_1
-    .uleb128 .p3410_9-.p3410_0
+    .uleb128 .p3411_12-.p3411_13
+.p3411_13:
+    .uleb128 .p3411_1-.p3411_0
+    .uleb128 .p3411_2-.p3411_1
+    .uleb128 .p3411_9-.p3411_0
     .byte 0
-    .uleb128 .p3410_3-.p3410_0
-    .uleb128 .p3410_4-.p3410_3
-    .uleb128 .p3410_6-.p3410_0
+    .uleb128 .p3411_3-.p3411_0
+    .uleb128 .p3411_4-.p3411_3
+    .uleb128 .p3411_6-.p3411_0
     .byte 0
-    .uleb128 .p3410_4-.p3410_0
-    .uleb128 .p3410_10-.p3410_4
+    .uleb128 .p3411_4-.p3411_0
+    .uleb128 .p3411_10-.p3411_4
     .byte 0
     .byte 0
-.p3410_12:
+.p3411_12:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
-.p3411_0:
+.p3412_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, lr}
     push {r4, r5, r6, r7, r8, lr}
@@ -128205,41 +128739,41 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     str r0, [r5, #116]
     str r0, [r5, #16]
     str r0, [r5, #20]
-.p3411_1:
+.p3412_1:
     mov r0, r4
     mov r1, r6
     mov r2, r8
     bl _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3411_2:
+.p3412_2:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, pc}
-.p3411_3:
-.p3411_4:
+.p3412_3:
+.p3412_4:
     mov r0, r7
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
     bl __cxa_end_cleanup
-.p3411_5:
+.p3412_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3411_6:
+.p3412_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3411_7-.p3411_8
-.p3411_8:
-    .uleb128 .p3411_0-.p3411_0
-    .uleb128 .p3411_1-.p3411_0
+    .uleb128 .p3412_7-.p3412_8
+.p3412_8:
+    .uleb128 .p3412_0-.p3412_0
+    .uleb128 .p3412_1-.p3412_0
     .byte 0
     .byte 0
-    .uleb128 .p3411_1-.p3411_0
-    .uleb128 .p3411_2-.p3411_1
-    .uleb128 .p3411_4-.p3411_0
+    .uleb128 .p3412_1-.p3412_0
+    .uleb128 .p3412_2-.p3412_1
+    .uleb128 .p3412_4-.p3412_0
     .byte 0
-    .uleb128 .p3411_2-.p3411_0
-    .uleb128 .p3411_5-.p3411_2
+    .uleb128 .p3412_2-.p3412_0
+    .uleb128 .p3412_5-.p3412_2
     .byte 0
     .byte 0
-.p3411_7:
+.p3412_7:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
@@ -128255,7 +128789,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3412_0
+    beq .p3413_0
     ldr r2, [r0, #124]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -128263,23 +128797,23 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3412_1:
-    movw r0, :lower16:.p3412_2
-    movt r0, :upper16:.p3412_2
+.p3413_1:
+    movw r0, :lower16:.p3413_2
+    movt r0, :upper16:.p3413_2
     bl _ZSt19__throw_ios_failurePKc
-.p3412_0:
+.p3413_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3412_3:
+.p3413_3:
     .fnend
     .section .rodata
-.p3412_2:
+.p3413_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
-.p3413_0:
+.p3414_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -128301,13 +128835,13 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r5, #144]
-.p3413_1:
+.p3414_1:
     movw r0, :lower16:_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSt13basic_ostreamIwSt11char_traitsIwEEC2Ev
-.p3413_2:
+.p3414_2:
     movw r0, :lower16:_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE
     add r4, r5, #4
     movt r0, :upper16:_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE
@@ -128315,10 +128849,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     add r0, r0, #12
     str r1, [r5, #144]
     str r0, [r5]
-.p3413_3:
+.p3414_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3413_4:
+.p3414_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -128334,58 +128868,58 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     str r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3413_5:
+.p3414_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
     bl _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3413_6:
+.p3414_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3413_7:
-.p3413_8:
+.p3414_7:
+.p3414_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    b .p3413_9
-.p3413_10:
-.p3413_11:
-    b .p3413_9
-.p3413_12:
-.p3413_13:
-.p3413_9:
+    b .p3414_9
+.p3414_10:
+.p3414_11:
+    b .p3414_9
+.p3414_12:
+.p3414_13:
+.p3414_9:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3413_14:
+.p3414_14:
     .personality __gxx_personality_v0
     .handlerdata
-.p3413_15:
+.p3414_15:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3413_16-.p3413_17
-.p3413_17:
-    .uleb128 .p3413_1-.p3413_0
-    .uleb128 .p3413_2-.p3413_1
-    .uleb128 .p3413_13-.p3413_0
+    .uleb128 .p3414_16-.p3414_17
+.p3414_17:
+    .uleb128 .p3414_1-.p3414_0
+    .uleb128 .p3414_2-.p3414_1
+    .uleb128 .p3414_13-.p3414_0
     .byte 0
-    .uleb128 .p3413_3-.p3413_0
-    .uleb128 .p3413_4-.p3413_3
-    .uleb128 .p3413_11-.p3413_0
+    .uleb128 .p3414_3-.p3414_0
+    .uleb128 .p3414_4-.p3414_3
+    .uleb128 .p3414_11-.p3414_0
     .byte 0
-    .uleb128 .p3413_5-.p3413_0
-    .uleb128 .p3413_6-.p3413_5
-    .uleb128 .p3413_8-.p3413_0
+    .uleb128 .p3414_5-.p3414_0
+    .uleb128 .p3414_6-.p3414_5
+    .uleb128 .p3414_8-.p3414_0
     .byte 0
-    .uleb128 .p3413_6-.p3413_0
-    .uleb128 .p3413_14-.p3413_6
+    .uleb128 .p3414_6-.p3414_0
+    .uleb128 .p3414_14-.p3414_6
     .byte 0
     .byte 0
-.p3413_16:
+.p3414_16:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3414_0:
+.p3415_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, lr}
     push {r4, r5, r6, r7, r8, lr}
@@ -128418,41 +128952,41 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     str r0, [r5, #116]
     str r0, [r5, #16]
     str r0, [r5, #20]
-.p3414_1:
+.p3415_1:
     mov r0, r4
     mov r1, r6
     mov r2, r8
     bl _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3414_2:
+.p3415_2:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, pc}
-.p3414_3:
-.p3414_4:
+.p3415_3:
+.p3415_4:
     mov r0, r7
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
     bl __cxa_end_cleanup
-.p3414_5:
+.p3415_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3414_6:
+.p3415_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3414_7-.p3414_8
-.p3414_8:
-    .uleb128 .p3414_0-.p3414_0
-    .uleb128 .p3414_1-.p3414_0
+    .uleb128 .p3415_7-.p3415_8
+.p3415_8:
+    .uleb128 .p3415_0-.p3415_0
+    .uleb128 .p3415_1-.p3415_0
     .byte 0
     .byte 0
-    .uleb128 .p3414_1-.p3414_0
-    .uleb128 .p3414_2-.p3414_1
-    .uleb128 .p3414_4-.p3414_0
+    .uleb128 .p3415_1-.p3415_0
+    .uleb128 .p3415_2-.p3415_1
+    .uleb128 .p3415_4-.p3415_0
     .byte 0
-    .uleb128 .p3414_2-.p3414_0
-    .uleb128 .p3414_5-.p3414_2
+    .uleb128 .p3415_2-.p3415_0
+    .uleb128 .p3415_5-.p3415_2
     .byte 0
     .byte 0
-.p3414_7:
+.p3415_7:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
@@ -128469,7 +129003,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3415_0
+    beq .p3416_0
     ldr r2, [r0, #124]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -128477,23 +129011,23 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3415_1:
-    movw r0, :lower16:.p3415_2
-    movt r0, :upper16:.p3415_2
+.p3416_1:
+    movw r0, :lower16:.p3416_2
+    movt r0, :upper16:.p3416_2
     bl _ZSt19__throw_ios_failurePKc
-.p3415_0:
+.p3416_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3415_3:
+.p3416_3:
     .fnend
     .section .rodata
-.p3415_2:
+.p3416_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3416_0:
+.p3417_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -128515,13 +129049,13 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r5, #144]
-.p3416_1:
+.p3417_1:
     movw r0, :lower16:_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSt13basic_ostreamIwSt11char_traitsIwEEC2Ev
-.p3416_2:
+.p3417_2:
     movw r0, :lower16:_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE
     add r4, r5, #4
     movt r0, :upper16:_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE
@@ -128529,10 +129063,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     add r0, r0, #12
     str r1, [r5, #144]
     str r0, [r5]
-.p3416_3:
+.p3417_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3416_4:
+.p3417_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -128548,54 +129082,54 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     str r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3416_5:
+.p3417_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
     bl _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3416_6:
+.p3417_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3416_7:
-.p3416_8:
+.p3417_7:
+.p3417_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    b .p3416_9
-.p3416_10:
-.p3416_11:
-    b .p3416_9
-.p3416_12:
-.p3416_13:
-.p3416_9:
+    b .p3417_9
+.p3417_10:
+.p3417_11:
+    b .p3417_9
+.p3417_12:
+.p3417_13:
+.p3417_9:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3416_14:
+.p3417_14:
     .personality __gxx_personality_v0
     .handlerdata
-.p3416_15:
+.p3417_15:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3416_16-.p3416_17
-.p3416_17:
-    .uleb128 .p3416_1-.p3416_0
-    .uleb128 .p3416_2-.p3416_1
-    .uleb128 .p3416_13-.p3416_0
+    .uleb128 .p3417_16-.p3417_17
+.p3417_17:
+    .uleb128 .p3417_1-.p3417_0
+    .uleb128 .p3417_2-.p3417_1
+    .uleb128 .p3417_13-.p3417_0
     .byte 0
-    .uleb128 .p3416_3-.p3416_0
-    .uleb128 .p3416_4-.p3416_3
-    .uleb128 .p3416_11-.p3416_0
+    .uleb128 .p3417_3-.p3417_0
+    .uleb128 .p3417_4-.p3417_3
+    .uleb128 .p3417_11-.p3417_0
     .byte 0
-    .uleb128 .p3416_5-.p3416_0
-    .uleb128 .p3416_6-.p3416_5
-    .uleb128 .p3416_8-.p3416_0
+    .uleb128 .p3417_5-.p3417_0
+    .uleb128 .p3417_6-.p3417_5
+    .uleb128 .p3417_8-.p3417_0
     .byte 0
-    .uleb128 .p3416_6-.p3416_0
-    .uleb128 .p3416_14-.p3416_6
+    .uleb128 .p3417_6-.p3417_0
+    .uleb128 .p3417_14-.p3417_6
     .byte 0
     .byte 0
-.p3416_16:
+.p3417_16:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EOS2_:
@@ -128631,11 +129165,11 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EOS2_:
     str r0, [r1, #124]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3417_0:
+.p3418_0:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EOS2_:
-.p3418_0:
+.p3419_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -128661,10 +129195,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EOS2_:
     ldr r0, [r6]
     ldr r0, [r0, #-12]
     add r1, r6, r0
-.p3418_1:
+.p3419_1:
     mov r0, r4
     bl _ZNSt9basic_iosIwSt11char_traitsIwEE4moveERS2_
-.p3418_2:
+.p3419_2:
     movw r0, :lower16:_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE
     add r1, r0, #32
@@ -128672,47 +129206,47 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EOS2_:
     str r0, [r5]
     add r0, r5, #4
     str r1, [r5, #144]
-.p3418_3:
+.p3419_3:
     add r1, r6, #4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3418_4:
+.p3419_4:
     ldr r1, [r5]
     ldr r1, [r1, #-12]
     add r1, r5, r1
     str r0, [r1, #124]
     mov r0, r5
     pop {r4, r5, r6, pc}
-.p3418_5:
-.p3418_6:
-    b .p3418_7
-.p3418_8:
-.p3418_9:
-.p3418_7:
+.p3419_5:
+.p3419_6:
+    b .p3419_7
+.p3419_8:
+.p3419_9:
+.p3419_7:
     mov r0, r4
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3418_10:
+.p3419_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3418_11:
+.p3419_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3418_12-.p3418_13
-.p3418_13:
-    .uleb128 .p3418_1-.p3418_0
-    .uleb128 .p3418_2-.p3418_1
-    .uleb128 .p3418_9-.p3418_0
+    .uleb128 .p3419_12-.p3419_13
+.p3419_13:
+    .uleb128 .p3419_1-.p3419_0
+    .uleb128 .p3419_2-.p3419_1
+    .uleb128 .p3419_9-.p3419_0
     .byte 0
-    .uleb128 .p3418_3-.p3418_0
-    .uleb128 .p3418_4-.p3418_3
-    .uleb128 .p3418_6-.p3418_0
+    .uleb128 .p3419_3-.p3419_0
+    .uleb128 .p3419_4-.p3419_3
+    .uleb128 .p3419_6-.p3419_0
     .byte 0
-    .uleb128 .p3418_4-.p3418_0
-    .uleb128 .p3418_10-.p3418_4
+    .uleb128 .p3419_4-.p3419_0
+    .uleb128 .p3419_10-.p3419_4
     .byte 0
     .byte 0
-.p3418_12:
+.p3419_12:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEED2Ev:
@@ -128729,7 +129263,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEED2Ev:
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
     mov r0, r4
     pop {r4, pc}
-.p3419_0:
+.p3420_0:
     .cantunwind
     .fnend
 
@@ -128751,7 +129285,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEED1Ev:
     bl _ZNSt8ios_baseD2Ev
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3420_0:
+.p3421_0:
     .cantunwind
     .fnend
 
@@ -128773,7 +129307,7 @@ _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED1Ev:
     mov r0, r4
     pop {r4, lr}
     b _ZNSt8ios_baseD2Ev
-.p3421_0:
+.p3422_0:
     .cantunwind
     .fnend
 
@@ -128796,7 +129330,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEED0Ev:
     mov r0, r4
     pop {r4, r5, r11, lr}
     b _ZdlPv
-.p3422_0:
+.p3423_0:
     .cantunwind
     .fnend
 
@@ -128806,7 +129340,7 @@ _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED0Ev:
     ldr r1, [r1, #-12]
     add r0, r0, r1
     b _ZNSt14basic_ofstreamIwSt11char_traitsIwEED0Ev
-.p3423_0:
+.p3424_0:
     .cantunwind
     .fnend
 
@@ -128829,7 +129363,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEaSEOS2_:
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEaSEOS2_
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3424_0:
+.p3425_0:
     .fnend
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4swapERS2_:
@@ -128849,14 +129383,14 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4swapERS2_:
     mov r1, r5
     pop {r4, r5, r11, lr}
     b _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_
-.p3425_0:
+.p3426_0:
     .fnend
 
 _ZNKSt14basic_ofstreamIwSt11char_traitsIwEE5rdbufEv:
     .fnstart
     add r0, r0, #4
     bx lr
-.p3426_0:
+.p3427_0:
     .cantunwind
     .fnend
 
@@ -128866,7 +129400,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3427_0:
+.p3428_0:
     .cantunwind
     .fnend
 
@@ -128876,7 +129410,7 @@ _ZNKSt14basic_ofstreamIwSt11char_traitsIwEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3428_0:
+.p3429_0:
     .cantunwind
     .fnend
 
@@ -128889,18 +129423,18 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE5closeEv:
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
     cmp r0, #0
     popne {r4, pc}
-.p3429_0:
+.p3430_0:
     ldr r0, [r4]
     mov r1, #4
     ldr r0, [r0, #-12]
     add r0, r4, r0
     pop {r4, lr}
     b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3429_1:
+.p3430_1:
     .fnend
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2Ev:
-.p3430_0:
+.p3431_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -128916,10 +129450,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2Ev:
     str r1, [r4, r0]
     ldr r0, [r5, #36]
     str r0, [r4, #8]
-.p3430_1:
+.p3431_1:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3430_2:
+.p3431_2:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -128936,8 +129470,8 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3430_3:
-.p3430_4:
+.p3431_3:
+.p3431_4:
     ldr r0, [r5, #8]
     str r0, [r4]
     ldr r1, [r5, #12]
@@ -128946,32 +129480,32 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2Ev:
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3430_5:
+.p3431_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3430_6:
+.p3431_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3430_7-.p3430_8
-.p3430_8:
-    .uleb128 .p3430_0-.p3430_0
-    .uleb128 .p3430_1-.p3430_0
+    .uleb128 .p3431_7-.p3431_8
+.p3431_8:
+    .uleb128 .p3431_0-.p3431_0
+    .uleb128 .p3431_1-.p3431_0
     .byte 0
     .byte 0
-    .uleb128 .p3430_1-.p3430_0
-    .uleb128 .p3430_2-.p3430_1
-    .uleb128 .p3430_4-.p3430_0
+    .uleb128 .p3431_1-.p3431_0
+    .uleb128 .p3431_2-.p3431_1
+    .uleb128 .p3431_4-.p3431_0
     .byte 0
-    .uleb128 .p3430_2-.p3430_0
-    .uleb128 .p3430_5-.p3430_2
+    .uleb128 .p3431_2-.p3431_0
+    .uleb128 .p3431_5-.p3431_2
     .byte 0
     .byte 0
-.p3430_7:
+.p3431_7:
     .fnend
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
-.p3432_0:
+.p3433_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -128991,13 +129525,13 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
     str r1, [r4, #280]
     str r1, [r4, #260]
     str r0, [r4, #148]
-.p3432_1:
+.p3433_1:
     movw r0, :lower16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r4
     bl _ZNSdC2Ev
-.p3432_2:
+.p3433_2:
     movw r0, :lower16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
     add r6, r4, #12
     movt r0, :upper16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
@@ -129007,10 +129541,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
     add r0, r0, #32
     str r1, [r4]
     str r0, [r4, #8]
-.p3432_3:
+.p3433_3:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3432_4:
+.p3433_4:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -129027,8 +129561,8 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3432_5:
-.p3432_6:
+.p3433_5:
+.p3433_6:
     movw r0, :lower16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
     movt r0, :upper16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
     add r1, r0, #32
@@ -129036,98 +129570,12 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r4]
-    b .p3432_7
-.p3432_8:
-.p3432_9:
-.p3432_7:
-    mov r0, r5
-    bl _ZNSt8ios_baseD2Ev
-    bl __cxa_end_cleanup
-.p3432_10:
-    .personality __gxx_personality_v0
-    .handlerdata
-.p3432_11:
-    .byte 255
-    .byte 255
-    .byte 1
-    .uleb128 .p3432_12-.p3432_13
-.p3432_13:
-    .uleb128 .p3432_1-.p3432_0
-    .uleb128 .p3432_2-.p3432_1
-    .uleb128 .p3432_9-.p3432_0
-    .byte 0
-    .uleb128 .p3432_3-.p3432_0
-    .uleb128 .p3432_4-.p3432_3
-    .uleb128 .p3432_6-.p3432_0
-    .byte 0
-    .uleb128 .p3432_4-.p3432_0
-    .uleb128 .p3432_10-.p3432_4
-    .byte 0
-    .byte 0
-.p3432_12:
-    .fnend
-
-_ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
-.p3433_0:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, lr}
-    mov r5, r1
-    add r1, r1, #4
-    mov r9, r2
-    mov r2, #0
-    mov r8, r3
-    mov r4, r0
-    mov r10, #0
-    bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
-    ldr r0, [r5]
-    add r6, r4, #12
-    str r0, [r4]
-    ldr r1, [r5, #32]
-    ldr r0, [r0, #-12]
-    str r1, [r4, r0]
-    ldr r0, [r5, #36]
-    str r0, [r4, #8]
-.p3433_1:
-    mov r0, r6
-    bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3433_2:
-    ldr r0, [r4]
-    ldr r0, [r0, #-12]
-    add r7, r4, r0
-    mov r0, r7
-    bl _ZNSt8ios_base7_M_initEv
-    add r1, r7, #108
-    mov r0, r7
-    bl _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
-    str r10, [r7, #112]
-    strh r10, [r7, #116]
-    str r6, [r7, #120]
-    str r10, [r7, #16]
-    str r10, [r7, #20]
-.p3433_3:
-    mov r0, r4
-    mov r1, r9
-    mov r2, r8
-    bl _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3433_4:
-    mov r0, r4
-    pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3433_5:
-.p3433_6:
-    mov r0, r6
-    bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
     b .p3433_7
 .p3433_8:
 .p3433_9:
 .p3433_7:
-    ldr r0, [r5, #8]
-    str r0, [r4]
-    ldr r1, [r5, #12]
-    ldr r0, [r0, #-12]
-    str r1, [r4, r0]
-    mov r0, #0
-    str r0, [r4, #4]
+    mov r0, r5
+    bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
 .p3433_10:
     .personality __gxx_personality_v0
@@ -129138,10 +129586,6 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     .byte 1
     .uleb128 .p3433_12-.p3433_13
 .p3433_13:
-    .uleb128 .p3433_0-.p3433_0
-    .uleb128 .p3433_1-.p3433_0
-    .byte 0
-    .byte 0
     .uleb128 .p3433_1-.p3433_0
     .uleb128 .p3433_2-.p3433_1
     .uleb128 .p3433_9-.p3433_0
@@ -129157,159 +129601,8 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
 .p3433_12:
     .fnend
 
-_ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
-    .fnstart
-    .save {r4, lr}
-    push {r4, lr}
-    mov r4, r0
-    add r0, r0, #12
-    bl _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-    mov r1, r0
-    ldr r0, [r4]
-    cmp r1, #0
-    ldr r0, [r0, #-12]
-    add r0, r4, r0
-    beq .p3435_0
-    ldr r2, [r0, #120]
-    ldr r1, [r0, #16]
-    clz r2, r2
-    lsr r2, r2, #5
-    tst r1, r2
-    str r2, [r0, #20]
-    popeq {r4, pc}
-.p3435_1:
-    movw r0, :lower16:.p3435_2
-    movt r0, :upper16:.p3435_2
-    bl _ZSt19__throw_ios_failurePKc
-.p3435_0:
-    mov r1, #4
-    pop {r4, lr}
-    b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3435_3:
-    .fnend
-    .section .rodata
-.p3435_2:
-    .asciz "basic_ios::clear"
-    .balign 4
-
-_ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
-.p3436_0:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r11, lr}
-    add r8, r0, #148
-    mov r5, r0
-    mov r9, r2
-    mov r7, r1
-    mov r0, r8
-    bl _ZNSt8ios_baseC2Ev
-    mov r1, #0
-    mov r0, #264
-    strh r1, [r5, r0]
-    movw r0, :lower16:_ZTVSt9basic_iosIcSt11char_traitsIcEE
-    movt r0, :upper16:_ZTVSt9basic_iosIcSt11char_traitsIcEE
-    str r1, [r5, #268]
-    add r0, r0, #8
-    str r1, [r5, #272]
-    str r1, [r5, #276]
-    str r1, [r5, #280]
-    str r1, [r5, #260]
-    str r0, [r5, #148]
-.p3436_1:
-    movw r0, :lower16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
-    mov r2, #0
-    movt r0, :upper16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
-    add r1, r0, #4
-    mov r0, r5
-    bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
-.p3436_2:
-    movw r0, :lower16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
-    add r4, r5, #12
-    movt r0, :upper16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
-    add r1, r0, #52
-    str r1, [r5, #148]
-    add r1, r0, #12
-    add r0, r0, #32
-    str r1, [r5]
-    str r0, [r5, #8]
-.p3436_3:
-    mov r0, r4
-    bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3436_4:
-    ldr r0, [r5]
-    ldr r0, [r0, #-12]
-    add r6, r5, r0
-    mov r0, r6
-    bl _ZNSt8ios_base7_M_initEv
-    add r1, r6, #108
-    mov r0, r6
-    bl _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
-    mov r0, #0
-    str r4, [r6, #120]
-    str r0, [r6, #112]
-    strh r0, [r6, #116]
-    str r0, [r6, #16]
-    str r0, [r6, #20]
-.p3436_5:
-    mov r0, r5
-    mov r1, r7
-    mov r2, r9
-    bl _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3436_6:
-    mov r0, r5
-    pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3436_7:
-.p3436_8:
-    mov r0, r4
-    bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    b .p3436_9
-.p3436_10:
-.p3436_11:
-.p3436_9:
-    movw r0, :lower16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
-    movt r0, :upper16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
-    add r1, r0, #32
-    str r1, [r5, #148]
-    mov r1, #0
-    add r0, r0, #12
-    strd r0, r1, [r5]
-    b .p3436_12
-.p3436_13:
-.p3436_14:
-.p3436_12:
-    mov r0, r8
-    bl _ZNSt8ios_baseD2Ev
-    bl __cxa_end_cleanup
-.p3436_15:
-    .personality __gxx_personality_v0
-    .handlerdata
-.p3436_16:
-    .byte 255
-    .byte 255
-    .byte 1
-    .uleb128 .p3436_17-.p3436_18
-.p3436_18:
-    .uleb128 .p3436_1-.p3436_0
-    .uleb128 .p3436_2-.p3436_1
-    .uleb128 .p3436_14-.p3436_0
-    .byte 0
-    .uleb128 .p3436_3-.p3436_0
-    .uleb128 .p3436_4-.p3436_3
-    .uleb128 .p3436_11-.p3436_0
-    .byte 0
-    .uleb128 .p3436_5-.p3436_0
-    .uleb128 .p3436_6-.p3436_5
-    .uleb128 .p3436_8-.p3436_0
-    .byte 0
-    .uleb128 .p3436_6-.p3436_0
-    .uleb128 .p3436_15-.p3436_6
-    .byte 0
-    .byte 0
-.p3436_17:
-    .fnend
-
-_ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3437_0:
+_ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
+.p3434_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, lr}
     push {r4, r5, r6, r7, r8, r9, r10, lr}
@@ -129329,10 +129622,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIc
     str r1, [r4, r0]
     ldr r0, [r5, #36]
     str r0, [r4, #8]
-.p3437_1:
+.p3434_1:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3437_2:
+.p3434_2:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r7, r4, r0
@@ -129346,22 +129639,22 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIc
     str r6, [r7, #120]
     str r10, [r7, #16]
     str r10, [r7, #20]
-.p3437_3:
+.p3434_3:
     mov r0, r4
     mov r1, r9
     mov r2, r8
-    bl _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3437_4:
+    bl _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
+.p3434_4:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3437_5:
-.p3437_6:
+.p3434_5:
+.p3434_6:
     mov r0, r6
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    b .p3437_7
-.p3437_8:
-.p3437_9:
-.p3437_7:
+    b .p3434_7
+.p3434_8:
+.p3434_9:
+.p3434_7:
     ldr r0, [r5, #8]
     str r0, [r4]
     ldr r1, [r5, #12]
@@ -129370,39 +129663,38 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIc
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3437_10:
+.p3434_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3437_11:
+.p3434_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3437_12-.p3437_13
-.p3437_13:
-    .uleb128 .p3437_0-.p3437_0
-    .uleb128 .p3437_1-.p3437_0
+    .uleb128 .p3434_12-.p3434_13
+.p3434_13:
+    .uleb128 .p3434_0-.p3434_0
+    .uleb128 .p3434_1-.p3434_0
     .byte 0
     .byte 0
-    .uleb128 .p3437_1-.p3437_0
-    .uleb128 .p3437_2-.p3437_1
-    .uleb128 .p3437_9-.p3437_0
+    .uleb128 .p3434_1-.p3434_0
+    .uleb128 .p3434_2-.p3434_1
+    .uleb128 .p3434_9-.p3434_0
     .byte 0
-    .uleb128 .p3437_3-.p3437_0
-    .uleb128 .p3437_4-.p3437_3
-    .uleb128 .p3437_6-.p3437_0
+    .uleb128 .p3434_3-.p3434_0
+    .uleb128 .p3434_4-.p3434_3
+    .uleb128 .p3434_6-.p3434_0
     .byte 0
-    .uleb128 .p3437_4-.p3437_0
-    .uleb128 .p3437_10-.p3437_4
+    .uleb128 .p3434_4-.p3434_0
+    .uleb128 .p3434_10-.p3434_4
     .byte 0
     .byte 0
-.p3437_12:
+.p3434_12:
     .fnend
 
-_ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
+_ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     .fnstart
     .save {r4, lr}
     push {r4, lr}
-    ldr r1, [r1]
     mov r4, r0
     add r0, r0, #12
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
@@ -129411,7 +129703,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_S
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3438_0
+    beq .p3436_0
     ldr r2, [r0, #120]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -129419,23 +129711,23 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_S
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3438_1:
-    movw r0, :lower16:.p3438_2
-    movt r0, :upper16:.p3438_2
+.p3436_1:
+    movw r0, :lower16:.p3436_2
+    movt r0, :upper16:.p3436_2
     bl _ZSt19__throw_ios_failurePKc
-.p3438_0:
+.p3436_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3438_3:
+.p3436_3:
     .fnend
     .section .rodata
-.p3438_2:
+.p3436_2:
     .asciz "basic_ios::clear"
     .balign 4
 
-_ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3439_0:
+_ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
+.p3437_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -129457,14 +129749,14 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     str r1, [r5, #280]
     str r1, [r5, #260]
     str r0, [r5, #148]
-.p3439_1:
+.p3437_1:
     movw r0, :lower16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
     mov r2, #0
     movt r0, :upper16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
-.p3439_2:
+.p3437_2:
     movw r0, :lower16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
     add r4, r5, #12
     movt r0, :upper16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
@@ -129474,10 +129766,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     add r0, r0, #32
     str r1, [r5]
     str r0, [r5, #8]
-.p3439_3:
+.p3437_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3439_4:
+.p3437_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -129492,22 +129784,22 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     strh r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3439_5:
+.p3437_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
-    bl _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3439_6:
+    bl _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
+.p3437_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3439_7:
-.p3439_8:
+.p3437_7:
+.p3437_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    b .p3439_9
-.p3439_10:
-.p3439_11:
-.p3439_9:
+    b .p3437_9
+.p3437_10:
+.p3437_11:
+.p3437_9:
     movw r0, :lower16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
     movt r0, :upper16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
     add r1, r0, #32
@@ -129515,43 +129807,285 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r5]
-    b .p3439_12
-.p3439_13:
-.p3439_14:
-.p3439_12:
+    b .p3437_12
+.p3437_13:
+.p3437_14:
+.p3437_12:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3439_15:
+.p3437_15:
     .personality __gxx_personality_v0
     .handlerdata
-.p3439_16:
+.p3437_16:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3439_17-.p3439_18
-.p3439_18:
-    .uleb128 .p3439_1-.p3439_0
-    .uleb128 .p3439_2-.p3439_1
-    .uleb128 .p3439_14-.p3439_0
+    .uleb128 .p3437_17-.p3437_18
+.p3437_18:
+    .uleb128 .p3437_1-.p3437_0
+    .uleb128 .p3437_2-.p3437_1
+    .uleb128 .p3437_14-.p3437_0
     .byte 0
-    .uleb128 .p3439_3-.p3439_0
-    .uleb128 .p3439_4-.p3439_3
-    .uleb128 .p3439_11-.p3439_0
+    .uleb128 .p3437_3-.p3437_0
+    .uleb128 .p3437_4-.p3437_3
+    .uleb128 .p3437_11-.p3437_0
     .byte 0
-    .uleb128 .p3439_5-.p3439_0
-    .uleb128 .p3439_6-.p3439_5
-    .uleb128 .p3439_8-.p3439_0
+    .uleb128 .p3437_5-.p3437_0
+    .uleb128 .p3437_6-.p3437_5
+    .uleb128 .p3437_8-.p3437_0
     .byte 0
-    .uleb128 .p3439_6-.p3439_0
-    .uleb128 .p3439_15-.p3439_6
+    .uleb128 .p3437_6-.p3437_0
+    .uleb128 .p3437_15-.p3437_6
     .byte 0
     .byte 0
-.p3439_17:
+.p3437_17:
+    .fnend
+
+_ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
+.p3438_0:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    mov r5, r1
+    add r1, r1, #4
+    mov r9, r2
+    mov r2, #0
+    mov r8, r3
+    mov r4, r0
+    mov r10, #0
+    bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
+    ldr r0, [r5]
+    add r6, r4, #12
+    str r0, [r4]
+    ldr r1, [r5, #32]
+    ldr r0, [r0, #-12]
+    str r1, [r4, r0]
+    ldr r0, [r5, #36]
+    str r0, [r4, #8]
+.p3438_1:
+    mov r0, r6
+    bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
+.p3438_2:
+    ldr r0, [r4]
+    ldr r0, [r0, #-12]
+    add r7, r4, r0
+    mov r0, r7
+    bl _ZNSt8ios_base7_M_initEv
+    add r1, r7, #108
+    mov r0, r7
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
+    str r10, [r7, #112]
+    strh r10, [r7, #116]
+    str r6, [r7, #120]
+    str r10, [r7, #16]
+    str r10, [r7, #20]
+.p3438_3:
+    mov r0, r4
+    mov r1, r9
+    mov r2, r8
+    bl _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
+.p3438_4:
+    mov r0, r4
+    pop {r4, r5, r6, r7, r8, r9, r10, pc}
+.p3438_5:
+.p3438_6:
+    mov r0, r6
+    bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
+    b .p3438_7
+.p3438_8:
+.p3438_9:
+.p3438_7:
+    ldr r0, [r5, #8]
+    str r0, [r4]
+    ldr r1, [r5, #12]
+    ldr r0, [r0, #-12]
+    str r1, [r4, r0]
+    mov r0, #0
+    str r0, [r4, #4]
+    bl __cxa_end_cleanup
+.p3438_10:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3438_11:
+    .byte 255
+    .byte 255
+    .byte 1
+    .uleb128 .p3438_12-.p3438_13
+.p3438_13:
+    .uleb128 .p3438_0-.p3438_0
+    .uleb128 .p3438_1-.p3438_0
+    .byte 0
+    .byte 0
+    .uleb128 .p3438_1-.p3438_0
+    .uleb128 .p3438_2-.p3438_1
+    .uleb128 .p3438_9-.p3438_0
+    .byte 0
+    .uleb128 .p3438_3-.p3438_0
+    .uleb128 .p3438_4-.p3438_3
+    .uleb128 .p3438_6-.p3438_0
+    .byte 0
+    .uleb128 .p3438_4-.p3438_0
+    .uleb128 .p3438_10-.p3438_4
+    .byte 0
+    .byte 0
+.p3438_12:
+    .fnend
+
+_ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
+    .fnstart
+    .save {r4, lr}
+    push {r4, lr}
+    ldr r1, [r1]
+    mov r4, r0
+    add r0, r0, #12
+    bl _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
+    mov r1, r0
+    ldr r0, [r4]
+    cmp r1, #0
+    ldr r0, [r0, #-12]
+    add r0, r4, r0
+    beq .p3439_0
+    ldr r2, [r0, #120]
+    ldr r1, [r0, #16]
+    clz r2, r2
+    lsr r2, r2, #5
+    tst r1, r2
+    str r2, [r0, #20]
+    popeq {r4, pc}
+.p3439_1:
+    movw r0, :lower16:.p3439_2
+    movt r0, :upper16:.p3439_2
+    bl _ZSt19__throw_ios_failurePKc
+.p3439_0:
+    mov r1, #4
+    pop {r4, lr}
+    b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
+.p3439_3:
+    .fnend
+    .section .rodata
+.p3439_2:
+    .asciz "basic_ios::clear"
+    .balign 4
+
+_ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
+.p3440_0:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r11, lr}
+    add r8, r0, #148
+    mov r5, r0
+    mov r9, r2
+    mov r7, r1
+    mov r0, r8
+    bl _ZNSt8ios_baseC2Ev
+    mov r1, #0
+    mov r0, #264
+    strh r1, [r5, r0]
+    movw r0, :lower16:_ZTVSt9basic_iosIcSt11char_traitsIcEE
+    movt r0, :upper16:_ZTVSt9basic_iosIcSt11char_traitsIcEE
+    str r1, [r5, #268]
+    add r0, r0, #8
+    str r1, [r5, #272]
+    str r1, [r5, #276]
+    str r1, [r5, #280]
+    str r1, [r5, #260]
+    str r0, [r5, #148]
+.p3440_1:
+    movw r0, :lower16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
+    mov r2, #0
+    movt r0, :upper16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
+    add r1, r0, #4
+    mov r0, r5
+    bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
+.p3440_2:
+    movw r0, :lower16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
+    add r4, r5, #12
+    movt r0, :upper16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
+    add r1, r0, #52
+    str r1, [r5, #148]
+    add r1, r0, #12
+    add r0, r0, #32
+    str r1, [r5]
+    str r0, [r5, #8]
+.p3440_3:
+    mov r0, r4
+    bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
+.p3440_4:
+    ldr r0, [r5]
+    ldr r0, [r0, #-12]
+    add r6, r5, r0
+    mov r0, r6
+    bl _ZNSt8ios_base7_M_initEv
+    add r1, r6, #108
+    mov r0, r6
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
+    mov r0, #0
+    str r4, [r6, #120]
+    str r0, [r6, #112]
+    strh r0, [r6, #116]
+    str r0, [r6, #16]
+    str r0, [r6, #20]
+.p3440_5:
+    mov r0, r5
+    mov r1, r7
+    mov r2, r9
+    bl _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
+.p3440_6:
+    mov r0, r5
+    pop {r4, r5, r6, r7, r8, r9, r11, pc}
+.p3440_7:
+.p3440_8:
+    mov r0, r4
+    bl _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
+    b .p3440_9
+.p3440_10:
+.p3440_11:
+.p3440_9:
+    movw r0, :lower16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
+    movt r0, :upper16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
+    add r1, r0, #32
+    str r1, [r5, #148]
+    mov r1, #0
+    add r0, r0, #12
+    strd r0, r1, [r5]
+    b .p3440_12
+.p3440_13:
+.p3440_14:
+.p3440_12:
+    mov r0, r8
+    bl _ZNSt8ios_baseD2Ev
+    bl __cxa_end_cleanup
+.p3440_15:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3440_16:
+    .byte 255
+    .byte 255
+    .byte 1
+    .uleb128 .p3440_17-.p3440_18
+.p3440_18:
+    .uleb128 .p3440_1-.p3440_0
+    .uleb128 .p3440_2-.p3440_1
+    .uleb128 .p3440_14-.p3440_0
+    .byte 0
+    .uleb128 .p3440_3-.p3440_0
+    .uleb128 .p3440_4-.p3440_3
+    .uleb128 .p3440_11-.p3440_0
+    .byte 0
+    .uleb128 .p3440_5-.p3440_0
+    .uleb128 .p3440_6-.p3440_5
+    .uleb128 .p3440_8-.p3440_0
+    .byte 0
+    .uleb128 .p3440_6-.p3440_0
+    .uleb128 .p3440_15-.p3440_6
+    .byte 0
+    .byte 0
+.p3440_17:
     .fnend
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EOS2_:
-.p3440_0:
+.p3441_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -129568,18 +130102,18 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EOS2_:
     ldr r0, [r5, #36]
     str r0, [r4, #8]
     add r0, r4, #12
-.p3440_1:
+.p3441_1:
     add r1, r6, #12
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3440_2:
+.p3441_2:
     ldr r1, [r4]
     ldr r1, [r1, #-12]
     add r1, r4, r1
     str r0, [r1, #120]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3440_3:
-.p3440_4:
+.p3441_3:
+.p3441_4:
     ldr r0, [r5, #8]
     str r0, [r4]
     ldr r1, [r5, #12]
@@ -129588,32 +130122,32 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EOS2_:
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3440_5:
+.p3441_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3440_6:
+.p3441_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3440_7-.p3440_8
-.p3440_8:
-    .uleb128 .p3440_0-.p3440_0
-    .uleb128 .p3440_1-.p3440_0
+    .uleb128 .p3441_7-.p3441_8
+.p3441_8:
+    .uleb128 .p3441_0-.p3441_0
+    .uleb128 .p3441_1-.p3441_0
     .byte 0
     .byte 0
-    .uleb128 .p3440_1-.p3440_0
-    .uleb128 .p3440_2-.p3440_1
-    .uleb128 .p3440_4-.p3440_0
+    .uleb128 .p3441_1-.p3441_0
+    .uleb128 .p3441_2-.p3441_1
+    .uleb128 .p3441_4-.p3441_0
     .byte 0
-    .uleb128 .p3440_2-.p3440_0
-    .uleb128 .p3440_5-.p3440_2
+    .uleb128 .p3441_2-.p3441_0
+    .uleb128 .p3441_5-.p3441_2
     .byte 0
     .byte 0
-.p3440_7:
+.p3441_7:
     .fnend
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
-.p3442_0:
+.p3443_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -129634,14 +130168,14 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
     str r1, [r4, #280]
     str r1, [r4, #260]
     str r0, [r4, #148]
-.p3442_1:
+.p3443_1:
     movw r0, :lower16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
     mov r2, r6
     movt r0, :upper16:_ZTTSt13basic_fstreamIcSt11char_traitsIcEE
     add r1, r0, #4
     mov r0, r4
     bl _ZNSdC2EOSd
-.p3442_2:
+.p3443_2:
     movw r0, :lower16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
     movt r0, :upper16:_ZTVSt13basic_fstreamIcSt11char_traitsIcEE
     add r1, r0, #52
@@ -129651,18 +130185,18 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
     str r0, [r4, #8]
     add r0, r4, #12
     str r1, [r4]
-.p3442_3:
+.p3443_3:
     add r1, r6, #12
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3442_4:
+.p3443_4:
     ldr r1, [r4]
     ldr r1, [r1, #-12]
     add r1, r4, r1
     str r0, [r1, #120]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3442_5:
-.p3442_6:
+.p3443_5:
+.p3443_6:
     movw r0, :lower16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
     movt r0, :upper16:_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si
     add r1, r0, #32
@@ -129670,35 +130204,35 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r4]
-    b .p3442_7
-.p3442_8:
-.p3442_9:
-.p3442_7:
+    b .p3443_7
+.p3443_8:
+.p3443_9:
+.p3443_7:
     mov r0, r5
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3442_10:
+.p3443_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3442_11:
+.p3443_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3442_12-.p3442_13
-.p3442_13:
-    .uleb128 .p3442_1-.p3442_0
-    .uleb128 .p3442_2-.p3442_1
-    .uleb128 .p3442_9-.p3442_0
+    .uleb128 .p3443_12-.p3443_13
+.p3443_13:
+    .uleb128 .p3443_1-.p3443_0
+    .uleb128 .p3443_2-.p3443_1
+    .uleb128 .p3443_9-.p3443_0
     .byte 0
-    .uleb128 .p3442_3-.p3442_0
-    .uleb128 .p3442_4-.p3442_3
-    .uleb128 .p3442_6-.p3442_0
+    .uleb128 .p3443_3-.p3443_0
+    .uleb128 .p3443_4-.p3443_3
+    .uleb128 .p3443_6-.p3443_0
     .byte 0
-    .uleb128 .p3442_4-.p3442_0
-    .uleb128 .p3442_10-.p3442_4
+    .uleb128 .p3443_4-.p3443_0
+    .uleb128 .p3443_10-.p3443_4
     .byte 0
     .byte 0
-.p3442_12:
+.p3443_12:
     .fnend
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEED2Ev:
@@ -129725,7 +130259,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEED2Ev:
     str r0, [r5, #4]
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3443_0:
+.p3444_0:
     .cantunwind
     .fnend
 
@@ -129756,7 +130290,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     bl _ZNSt8ios_baseD2Ev
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3444_0:
+.p3445_0:
     .cantunwind
     .fnend
 
@@ -129786,7 +130320,7 @@ _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     mov r0, r5
     pop {r4, r5, r11, lr}
     b _ZNSt8ios_baseD2Ev
-.p3445_0:
+.p3446_0:
     .cantunwind
     .fnend
 
@@ -129818,7 +130352,7 @@ _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     mov r0, r5
     pop {r4, r5, r11, lr}
     b _ZNSt8ios_baseD2Ev
-.p3446_0:
+.p3447_0:
     .cantunwind
     .fnend
 
@@ -129850,7 +130384,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev:
     mov r0, r4
     pop {r4, r5, r11, lr}
     b _ZdlPv
-.p3447_0:
+.p3448_0:
     .cantunwind
     .fnend
 
@@ -129858,7 +130392,7 @@ _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED0Ev:
     .fnstart
     sub r0, r0, #8
     b _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev
-.p3448_0:
+.p3449_0:
     .cantunwind
     .fnend
 
@@ -129868,7 +130402,7 @@ _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED0Ev:
     ldr r1, [r1, #-12]
     add r0, r0, r1
     b _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev
-.p3449_0:
+.p3450_0:
     .cantunwind
     .fnend
 
@@ -129894,7 +130428,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEaSEOS2_:
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEEaSEOS2_
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3450_0:
+.p3451_0:
     .fnend
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEE4swapERS2_:
@@ -129918,14 +130452,14 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE4swapERS2_:
     add r0, r5, #12
     pop {r4, r5, r11, lr}
     b _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_
-.p3451_0:
+.p3452_0:
     .fnend
 
 _ZNKSt13basic_fstreamIcSt11char_traitsIcEE5rdbufEv:
     .fnstart
     add r0, r0, #12
     bx lr
-.p3452_0:
+.p3453_0:
     .cantunwind
     .fnend
 
@@ -129935,7 +130469,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3453_0:
+.p3454_0:
     .cantunwind
     .fnend
 
@@ -129945,7 +130479,7 @@ _ZNKSt13basic_fstreamIcSt11char_traitsIcEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3454_0:
+.p3455_0:
     .cantunwind
     .fnend
 
@@ -129958,18 +130492,18 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE5closeEv:
     bl _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
     cmp r0, #0
     popne {r4, pc}
-.p3455_0:
+.p3456_0:
     ldr r0, [r4]
     mov r1, #4
     ldr r0, [r0, #-12]
     add r0, r4, r0
     pop {r4, lr}
     b _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3455_1:
+.p3456_1:
     .fnend
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2Ev:
-.p3456_0:
+.p3457_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -129985,10 +130519,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2Ev:
     str r1, [r4, r0]
     ldr r0, [r5, #36]
     str r0, [r4, #8]
-.p3456_1:
+.p3457_1:
     mov r0, r6
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3456_2:
+.p3457_2:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -130006,8 +130540,8 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3456_3:
-.p3456_4:
+.p3457_3:
+.p3457_4:
     ldr r0, [r5, #8]
     str r0, [r4]
     ldr r1, [r5, #12]
@@ -130016,32 +130550,32 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2Ev:
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3456_5:
+.p3457_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3456_6:
+.p3457_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3456_7-.p3456_8
-.p3456_8:
-    .uleb128 .p3456_0-.p3456_0
-    .uleb128 .p3456_1-.p3456_0
+    .uleb128 .p3457_7-.p3457_8
+.p3457_8:
+    .uleb128 .p3457_0-.p3457_0
+    .uleb128 .p3457_1-.p3457_0
     .byte 0
     .byte 0
-    .uleb128 .p3456_1-.p3456_0
-    .uleb128 .p3456_2-.p3456_1
-    .uleb128 .p3456_4-.p3456_0
+    .uleb128 .p3457_1-.p3457_0
+    .uleb128 .p3457_2-.p3457_1
+    .uleb128 .p3457_4-.p3457_0
     .byte 0
-    .uleb128 .p3456_2-.p3456_0
-    .uleb128 .p3456_5-.p3456_2
+    .uleb128 .p3457_2-.p3457_0
+    .uleb128 .p3457_5-.p3457_2
     .byte 0
     .byte 0
-.p3456_7:
+.p3457_7:
     .fnend
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
-.p3458_0:
+.p3459_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -130061,13 +130595,13 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r4, #152]
-.p3458_1:
+.p3459_1:
     movw r0, :lower16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r4
     bl _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2Ev
-.p3458_2:
+.p3459_2:
     movw r0, :lower16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
     add r6, r4, #12
     movt r0, :upper16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
@@ -130077,10 +130611,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
     add r0, r0, #32
     str r1, [r4]
     str r0, [r4, #8]
-.p3458_3:
+.p3459_3:
     mov r0, r6
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3458_4:
+.p3459_4:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r5, r4, r0
@@ -130098,8 +130632,8 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
     str r0, [r5, #20]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3458_5:
-.p3458_6:
+.p3459_5:
+.p3459_6:
     movw r0, :lower16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     movt r0, :upper16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     add r1, r0, #32
@@ -130107,99 +130641,12 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r4]
-    b .p3458_7
-.p3458_8:
-.p3458_9:
-.p3458_7:
-    mov r0, r5
-    bl _ZNSt8ios_baseD2Ev
-    bl __cxa_end_cleanup
-.p3458_10:
-    .personality __gxx_personality_v0
-    .handlerdata
-.p3458_11:
-    .byte 255
-    .byte 255
-    .byte 1
-    .uleb128 .p3458_12-.p3458_13
-.p3458_13:
-    .uleb128 .p3458_1-.p3458_0
-    .uleb128 .p3458_2-.p3458_1
-    .uleb128 .p3458_9-.p3458_0
-    .byte 0
-    .uleb128 .p3458_3-.p3458_0
-    .uleb128 .p3458_4-.p3458_3
-    .uleb128 .p3458_6-.p3458_0
-    .byte 0
-    .uleb128 .p3458_4-.p3458_0
-    .uleb128 .p3458_10-.p3458_4
-    .byte 0
-    .byte 0
-.p3458_12:
-    .fnend
-
-_ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
-.p3459_0:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, lr}
-    mov r5, r1
-    add r1, r1, #4
-    mov r9, r2
-    mov r2, #0
-    mov r8, r3
-    mov r4, r0
-    mov r10, #0
-    bl _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E
-    ldr r0, [r5]
-    add r6, r4, #12
-    str r0, [r4]
-    ldr r1, [r5, #32]
-    ldr r0, [r0, #-12]
-    str r1, [r4, r0]
-    ldr r0, [r5, #36]
-    str r0, [r4, #8]
-.p3459_1:
-    mov r0, r6
-    bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3459_2:
-    ldr r0, [r4]
-    ldr r0, [r0, #-12]
-    add r7, r4, r0
-    mov r0, r7
-    bl _ZNSt8ios_base7_M_initEv
-    add r1, r7, #108
-    mov r0, r7
-    bl _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
-    strb r10, [r7, #120]
-    str r10, [r7, #112]
-    str r10, [r7, #116]
-    str r6, [r7, #124]
-    str r10, [r7, #16]
-    str r10, [r7, #20]
-.p3459_3:
-    mov r0, r4
-    mov r1, r9
-    mov r2, r8
-    bl _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3459_4:
-    mov r0, r4
-    pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3459_5:
-.p3459_6:
-    mov r0, r6
-    bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
     b .p3459_7
 .p3459_8:
 .p3459_9:
 .p3459_7:
-    ldr r0, [r5, #8]
-    str r0, [r4]
-    ldr r1, [r5, #12]
-    ldr r0, [r0, #-12]
-    str r1, [r4, r0]
-    mov r0, #0
-    str r0, [r4, #4]
+    mov r0, r5
+    bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
 .p3459_10:
     .personality __gxx_personality_v0
@@ -130210,10 +130657,6 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     .byte 1
     .uleb128 .p3459_12-.p3459_13
 .p3459_13:
-    .uleb128 .p3459_0-.p3459_0
-    .uleb128 .p3459_1-.p3459_0
-    .byte 0
-    .byte 0
     .uleb128 .p3459_1-.p3459_0
     .uleb128 .p3459_2-.p3459_1
     .uleb128 .p3459_9-.p3459_0
@@ -130229,160 +130672,8 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
 .p3459_12:
     .fnend
 
-_ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
-    .fnstart
-    .save {r4, lr}
-    push {r4, lr}
-    mov r4, r0
-    add r0, r0, #12
-    bl _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-    mov r1, r0
-    ldr r0, [r4]
-    cmp r1, #0
-    ldr r0, [r0, #-12]
-    add r0, r4, r0
-    beq .p3461_0
-    ldr r2, [r0, #124]
-    ldr r1, [r0, #16]
-    clz r2, r2
-    lsr r2, r2, #5
-    tst r1, r2
-    str r2, [r0, #20]
-    popeq {r4, pc}
-.p3461_1:
-    movw r0, :lower16:.p3461_2
-    movt r0, :upper16:.p3461_2
-    bl _ZSt19__throw_ios_failurePKc
-.p3461_0:
-    mov r1, #4
-    pop {r4, lr}
-    b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3461_3:
-    .fnend
-    .section .rodata
-.p3461_2:
-    .asciz "basic_ios::clear"
-    .balign 4
-
-_ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
-.p3462_0:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r11, lr}
-    add r8, r0, #152
-    mov r5, r0
-    mov r9, r2
-    mov r7, r1
-    mov r0, r8
-    bl _ZNSt8ios_baseC2Ev
-    mov r0, #0
-    str r0, [r5, #276]
-    str r0, [r5, #280]
-    str r0, [r5, #284]
-    str r0, [r5, #288]
-    strb r0, [r5, #272]
-    str r0, [r5, #264]
-    str r0, [r5, #268]
-    movw r0, :lower16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
-    movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
-    add r0, r0, #8
-    str r0, [r5, #152]
-.p3462_1:
-    movw r0, :lower16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
-    mov r2, #0
-    movt r0, :upper16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
-    add r1, r0, #4
-    mov r0, r5
-    bl _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E
-.p3462_2:
-    movw r0, :lower16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
-    add r4, r5, #12
-    movt r0, :upper16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
-    add r1, r0, #52
-    str r1, [r5, #152]
-    add r1, r0, #12
-    add r0, r0, #32
-    str r1, [r5]
-    str r0, [r5, #8]
-.p3462_3:
-    mov r0, r4
-    bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3462_4:
-    ldr r0, [r5]
-    ldr r0, [r0, #-12]
-    add r6, r5, r0
-    mov r0, r6
-    bl _ZNSt8ios_base7_M_initEv
-    add r1, r6, #108
-    mov r0, r6
-    bl _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
-    mov r0, #0
-    str r4, [r6, #124]
-    strb r0, [r6, #120]
-    str r0, [r6, #112]
-    str r0, [r6, #116]
-    str r0, [r6, #16]
-    str r0, [r6, #20]
-.p3462_5:
-    mov r0, r5
-    mov r1, r7
-    mov r2, r9
-    bl _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3462_6:
-    mov r0, r5
-    pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3462_7:
-.p3462_8:
-    mov r0, r4
-    bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    b .p3462_9
-.p3462_10:
-.p3462_11:
-.p3462_9:
-    movw r0, :lower16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
-    movt r0, :upper16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
-    add r1, r0, #32
-    str r1, [r5, #152]
-    mov r1, #0
-    add r0, r0, #12
-    strd r0, r1, [r5]
-    b .p3462_12
-.p3462_13:
-.p3462_14:
-.p3462_12:
-    mov r0, r8
-    bl _ZNSt8ios_baseD2Ev
-    bl __cxa_end_cleanup
-.p3462_15:
-    .personality __gxx_personality_v0
-    .handlerdata
-.p3462_16:
-    .byte 255
-    .byte 255
-    .byte 1
-    .uleb128 .p3462_17-.p3462_18
-.p3462_18:
-    .uleb128 .p3462_1-.p3462_0
-    .uleb128 .p3462_2-.p3462_1
-    .uleb128 .p3462_14-.p3462_0
-    .byte 0
-    .uleb128 .p3462_3-.p3462_0
-    .uleb128 .p3462_4-.p3462_3
-    .uleb128 .p3462_11-.p3462_0
-    .byte 0
-    .uleb128 .p3462_5-.p3462_0
-    .uleb128 .p3462_6-.p3462_5
-    .uleb128 .p3462_8-.p3462_0
-    .byte 0
-    .uleb128 .p3462_6-.p3462_0
-    .uleb128 .p3462_15-.p3462_6
-    .byte 0
-    .byte 0
-.p3462_17:
-    .fnend
-
-_ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3463_0:
+_ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
+.p3460_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, lr}
     push {r4, r5, r6, r7, r8, r9, r10, lr}
@@ -130402,10 +130693,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcES
     str r1, [r4, r0]
     ldr r0, [r5, #36]
     str r0, [r4, #8]
-.p3463_1:
+.p3460_1:
     mov r0, r6
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3463_2:
+.p3460_2:
     ldr r0, [r4]
     ldr r0, [r0, #-12]
     add r7, r4, r0
@@ -130420,22 +130711,22 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcES
     str r6, [r7, #124]
     str r10, [r7, #16]
     str r10, [r7, #20]
-.p3463_3:
+.p3460_3:
     mov r0, r4
     mov r1, r9
     mov r2, r8
-    bl _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3463_4:
+    bl _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
+.p3460_4:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3463_5:
-.p3463_6:
+.p3460_5:
+.p3460_6:
     mov r0, r6
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    b .p3463_7
-.p3463_8:
-.p3463_9:
-.p3463_7:
+    b .p3460_7
+.p3460_8:
+.p3460_9:
+.p3460_7:
     ldr r0, [r5, #8]
     str r0, [r4]
     ldr r1, [r5, #12]
@@ -130444,39 +130735,38 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcES
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3463_10:
+.p3460_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3463_11:
+.p3460_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3463_12-.p3463_13
-.p3463_13:
-    .uleb128 .p3463_0-.p3463_0
-    .uleb128 .p3463_1-.p3463_0
+    .uleb128 .p3460_12-.p3460_13
+.p3460_13:
+    .uleb128 .p3460_0-.p3460_0
+    .uleb128 .p3460_1-.p3460_0
     .byte 0
     .byte 0
-    .uleb128 .p3463_1-.p3463_0
-    .uleb128 .p3463_2-.p3463_1
-    .uleb128 .p3463_9-.p3463_0
+    .uleb128 .p3460_1-.p3460_0
+    .uleb128 .p3460_2-.p3460_1
+    .uleb128 .p3460_9-.p3460_0
     .byte 0
-    .uleb128 .p3463_3-.p3463_0
-    .uleb128 .p3463_4-.p3463_3
-    .uleb128 .p3463_6-.p3463_0
+    .uleb128 .p3460_3-.p3460_0
+    .uleb128 .p3460_4-.p3460_3
+    .uleb128 .p3460_6-.p3460_0
     .byte 0
-    .uleb128 .p3463_4-.p3463_0
-    .uleb128 .p3463_10-.p3463_4
+    .uleb128 .p3460_4-.p3460_0
+    .uleb128 .p3460_10-.p3460_4
     .byte 0
     .byte 0
-.p3463_12:
+.p3460_12:
     .fnend
 
-_ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
+_ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     .fnstart
     .save {r4, lr}
     push {r4, lr}
-    ldr r1, [r1]
     mov r4, r0
     add r0, r0, #12
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
@@ -130485,7 +130775,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_I
     cmp r1, #0
     ldr r0, [r0, #-12]
     add r0, r4, r0
-    beq .p3464_0
+    beq .p3462_0
     ldr r2, [r0, #124]
     ldr r1, [r0, #16]
     clz r2, r2
@@ -130493,23 +130783,23 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_I
     tst r1, r2
     str r2, [r0, #20]
     popeq {r4, pc}
-.p3464_1:
-    movw r0, :lower16:.p3464_2
-    movt r0, :upper16:.p3464_2
+.p3462_1:
+    movw r0, :lower16:.p3462_2
+    movt r0, :upper16:.p3462_2
     bl _ZSt19__throw_ios_failurePKc
-.p3464_0:
+.p3462_0:
     mov r1, #4
     pop {r4, lr}
     b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3464_3:
+.p3462_3:
     .fnend
     .section .rodata
-.p3464_2:
+.p3462_2:
     .asciz "basic_ios::clear"
     .balign 4
 
-_ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3465_0:
+_ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
+.p3463_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -130531,14 +130821,14 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r5, #152]
-.p3465_1:
+.p3463_1:
     movw r0, :lower16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
     mov r2, #0
     movt r0, :upper16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r5
     bl _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E
-.p3465_2:
+.p3463_2:
     movw r0, :lower16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
     add r4, r5, #12
     movt r0, :upper16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
@@ -130548,10 +130838,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     add r0, r0, #32
     str r1, [r5]
     str r0, [r5, #8]
-.p3465_3:
+.p3463_3:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3465_4:
+.p3463_4:
     ldr r0, [r5]
     ldr r0, [r0, #-12]
     add r6, r5, r0
@@ -130567,22 +130857,22 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     str r0, [r6, #116]
     str r0, [r6, #16]
     str r0, [r6, #20]
-.p3465_5:
+.p3463_5:
     mov r0, r5
     mov r1, r7
     mov r2, r9
-    bl _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3465_6:
+    bl _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
+.p3463_6:
     mov r0, r5
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3465_7:
-.p3465_8:
+.p3463_7:
+.p3463_8:
     mov r0, r4
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    b .p3465_9
-.p3465_10:
-.p3465_11:
-.p3465_9:
+    b .p3463_9
+.p3463_10:
+.p3463_11:
+.p3463_9:
     movw r0, :lower16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     movt r0, :upper16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     add r1, r0, #32
@@ -130590,43 +130880,287 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r5]
-    b .p3465_12
-.p3465_13:
-.p3465_14:
-.p3465_12:
+    b .p3463_12
+.p3463_13:
+.p3463_14:
+.p3463_12:
     mov r0, r8
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3465_15:
+.p3463_15:
     .personality __gxx_personality_v0
     .handlerdata
-.p3465_16:
+.p3463_16:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3465_17-.p3465_18
-.p3465_18:
-    .uleb128 .p3465_1-.p3465_0
-    .uleb128 .p3465_2-.p3465_1
-    .uleb128 .p3465_14-.p3465_0
+    .uleb128 .p3463_17-.p3463_18
+.p3463_18:
+    .uleb128 .p3463_1-.p3463_0
+    .uleb128 .p3463_2-.p3463_1
+    .uleb128 .p3463_14-.p3463_0
     .byte 0
-    .uleb128 .p3465_3-.p3465_0
-    .uleb128 .p3465_4-.p3465_3
-    .uleb128 .p3465_11-.p3465_0
+    .uleb128 .p3463_3-.p3463_0
+    .uleb128 .p3463_4-.p3463_3
+    .uleb128 .p3463_11-.p3463_0
     .byte 0
-    .uleb128 .p3465_5-.p3465_0
-    .uleb128 .p3465_6-.p3465_5
-    .uleb128 .p3465_8-.p3465_0
+    .uleb128 .p3463_5-.p3463_0
+    .uleb128 .p3463_6-.p3463_5
+    .uleb128 .p3463_8-.p3463_0
     .byte 0
-    .uleb128 .p3465_6-.p3465_0
-    .uleb128 .p3465_15-.p3465_6
+    .uleb128 .p3463_6-.p3463_0
+    .uleb128 .p3463_15-.p3463_6
     .byte 0
     .byte 0
-.p3465_17:
+.p3463_17:
+    .fnend
+
+_ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
+.p3464_0:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, lr}
+    mov r5, r1
+    add r1, r1, #4
+    mov r9, r2
+    mov r2, #0
+    mov r8, r3
+    mov r4, r0
+    mov r10, #0
+    bl _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E
+    ldr r0, [r5]
+    add r6, r4, #12
+    str r0, [r4]
+    ldr r1, [r5, #32]
+    ldr r0, [r0, #-12]
+    str r1, [r4, r0]
+    ldr r0, [r5, #36]
+    str r0, [r4, #8]
+.p3464_1:
+    mov r0, r6
+    bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
+.p3464_2:
+    ldr r0, [r4]
+    ldr r0, [r0, #-12]
+    add r7, r4, r0
+    mov r0, r7
+    bl _ZNSt8ios_base7_M_initEv
+    add r1, r7, #108
+    mov r0, r7
+    bl _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
+    strb r10, [r7, #120]
+    str r10, [r7, #112]
+    str r10, [r7, #116]
+    str r6, [r7, #124]
+    str r10, [r7, #16]
+    str r10, [r7, #20]
+.p3464_3:
+    mov r0, r4
+    mov r1, r9
+    mov r2, r8
+    bl _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
+.p3464_4:
+    mov r0, r4
+    pop {r4, r5, r6, r7, r8, r9, r10, pc}
+.p3464_5:
+.p3464_6:
+    mov r0, r6
+    bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
+    b .p3464_7
+.p3464_8:
+.p3464_9:
+.p3464_7:
+    ldr r0, [r5, #8]
+    str r0, [r4]
+    ldr r1, [r5, #12]
+    ldr r0, [r0, #-12]
+    str r1, [r4, r0]
+    mov r0, #0
+    str r0, [r4, #4]
+    bl __cxa_end_cleanup
+.p3464_10:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3464_11:
+    .byte 255
+    .byte 255
+    .byte 1
+    .uleb128 .p3464_12-.p3464_13
+.p3464_13:
+    .uleb128 .p3464_0-.p3464_0
+    .uleb128 .p3464_1-.p3464_0
+    .byte 0
+    .byte 0
+    .uleb128 .p3464_1-.p3464_0
+    .uleb128 .p3464_2-.p3464_1
+    .uleb128 .p3464_9-.p3464_0
+    .byte 0
+    .uleb128 .p3464_3-.p3464_0
+    .uleb128 .p3464_4-.p3464_3
+    .uleb128 .p3464_6-.p3464_0
+    .byte 0
+    .uleb128 .p3464_4-.p3464_0
+    .uleb128 .p3464_10-.p3464_4
+    .byte 0
+    .byte 0
+.p3464_12:
+    .fnend
+
+_ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
+    .fnstart
+    .save {r4, lr}
+    push {r4, lr}
+    ldr r1, [r1]
+    mov r4, r0
+    add r0, r0, #12
+    bl _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
+    mov r1, r0
+    ldr r0, [r4]
+    cmp r1, #0
+    ldr r0, [r0, #-12]
+    add r0, r4, r0
+    beq .p3465_0
+    ldr r2, [r0, #124]
+    ldr r1, [r0, #16]
+    clz r2, r2
+    lsr r2, r2, #5
+    tst r1, r2
+    str r2, [r0, #20]
+    popeq {r4, pc}
+.p3465_1:
+    movw r0, :lower16:.p3465_2
+    movt r0, :upper16:.p3465_2
+    bl _ZSt19__throw_ios_failurePKc
+.p3465_0:
+    mov r1, #4
+    pop {r4, lr}
+    b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
+.p3465_3:
+    .fnend
+    .section .rodata
+.p3465_2:
+    .asciz "basic_ios::clear"
+    .balign 4
+
+_ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
+.p3466_0:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r11, lr}
+    add r8, r0, #152
+    mov r5, r0
+    mov r9, r2
+    mov r7, r1
+    mov r0, r8
+    bl _ZNSt8ios_baseC2Ev
+    mov r0, #0
+    str r0, [r5, #276]
+    str r0, [r5, #280]
+    str r0, [r5, #284]
+    str r0, [r5, #288]
+    strb r0, [r5, #272]
+    str r0, [r5, #264]
+    str r0, [r5, #268]
+    movw r0, :lower16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
+    movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
+    add r0, r0, #8
+    str r0, [r5, #152]
+.p3466_1:
+    movw r0, :lower16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
+    mov r2, #0
+    movt r0, :upper16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
+    add r1, r0, #4
+    mov r0, r5
+    bl _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E
+.p3466_2:
+    movw r0, :lower16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
+    add r4, r5, #12
+    movt r0, :upper16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
+    add r1, r0, #52
+    str r1, [r5, #152]
+    add r1, r0, #12
+    add r0, r0, #32
+    str r1, [r5]
+    str r0, [r5, #8]
+.p3466_3:
+    mov r0, r4
+    bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
+.p3466_4:
+    ldr r0, [r5]
+    ldr r0, [r0, #-12]
+    add r6, r5, r0
+    mov r0, r6
+    bl _ZNSt8ios_base7_M_initEv
+    add r1, r6, #108
+    mov r0, r6
+    bl _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
+    mov r0, #0
+    str r4, [r6, #124]
+    strb r0, [r6, #120]
+    str r0, [r6, #112]
+    str r0, [r6, #116]
+    str r0, [r6, #16]
+    str r0, [r6, #20]
+.p3466_5:
+    mov r0, r5
+    mov r1, r7
+    mov r2, r9
+    bl _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
+.p3466_6:
+    mov r0, r5
+    pop {r4, r5, r6, r7, r8, r9, r11, pc}
+.p3466_7:
+.p3466_8:
+    mov r0, r4
+    bl _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
+    b .p3466_9
+.p3466_10:
+.p3466_11:
+.p3466_9:
+    movw r0, :lower16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
+    movt r0, :upper16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
+    add r1, r0, #32
+    str r1, [r5, #152]
+    mov r1, #0
+    add r0, r0, #12
+    strd r0, r1, [r5]
+    b .p3466_12
+.p3466_13:
+.p3466_14:
+.p3466_12:
+    mov r0, r8
+    bl _ZNSt8ios_baseD2Ev
+    bl __cxa_end_cleanup
+.p3466_15:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3466_16:
+    .byte 255
+    .byte 255
+    .byte 1
+    .uleb128 .p3466_17-.p3466_18
+.p3466_18:
+    .uleb128 .p3466_1-.p3466_0
+    .uleb128 .p3466_2-.p3466_1
+    .uleb128 .p3466_14-.p3466_0
+    .byte 0
+    .uleb128 .p3466_3-.p3466_0
+    .uleb128 .p3466_4-.p3466_3
+    .uleb128 .p3466_11-.p3466_0
+    .byte 0
+    .uleb128 .p3466_5-.p3466_0
+    .uleb128 .p3466_6-.p3466_5
+    .uleb128 .p3466_8-.p3466_0
+    .byte 0
+    .uleb128 .p3466_6-.p3466_0
+    .uleb128 .p3466_15-.p3466_6
+    .byte 0
+    .byte 0
+.p3466_17:
     .fnend
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EOS2_:
-.p3466_0:
+.p3467_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -130643,18 +131177,18 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EOS2_:
     ldr r0, [r5, #36]
     str r0, [r4, #8]
     add r0, r4, #12
-.p3466_1:
+.p3467_1:
     add r1, r6, #12
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3466_2:
+.p3467_2:
     ldr r1, [r4]
     ldr r1, [r1, #-12]
     add r1, r4, r1
     str r0, [r1, #124]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3466_3:
-.p3466_4:
+.p3467_3:
+.p3467_4:
     ldr r0, [r5, #8]
     str r0, [r4]
     ldr r1, [r5, #12]
@@ -130663,32 +131197,32 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EOS2_:
     mov r0, #0
     str r0, [r4, #4]
     bl __cxa_end_cleanup
-.p3466_5:
+.p3467_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3466_6:
+.p3467_6:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3466_7-.p3466_8
-.p3466_8:
-    .uleb128 .p3466_0-.p3466_0
-    .uleb128 .p3466_1-.p3466_0
+    .uleb128 .p3467_7-.p3467_8
+.p3467_8:
+    .uleb128 .p3467_0-.p3467_0
+    .uleb128 .p3467_1-.p3467_0
     .byte 0
     .byte 0
-    .uleb128 .p3466_1-.p3466_0
-    .uleb128 .p3466_2-.p3466_1
-    .uleb128 .p3466_4-.p3466_0
+    .uleb128 .p3467_1-.p3467_0
+    .uleb128 .p3467_2-.p3467_1
+    .uleb128 .p3467_4-.p3467_0
     .byte 0
-    .uleb128 .p3466_2-.p3466_0
-    .uleb128 .p3466_5-.p3466_2
+    .uleb128 .p3467_2-.p3467_0
+    .uleb128 .p3467_5-.p3467_2
     .byte 0
     .byte 0
-.p3466_7:
+.p3467_7:
     .fnend
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
-.p3468_0:
+.p3469_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -130709,14 +131243,14 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
     movt r0, :upper16:_ZTVSt9basic_iosIwSt11char_traitsIwEE
     add r0, r0, #8
     str r0, [r4, #152]
-.p3468_1:
+.p3469_1:
     movw r0, :lower16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
     mov r2, r6
     movt r0, :upper16:_ZTTSt13basic_fstreamIwSt11char_traitsIwEE
     add r1, r0, #4
     mov r0, r4
     bl _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EOS2_
-.p3468_2:
+.p3469_2:
     movw r0, :lower16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
     movt r0, :upper16:_ZTVSt13basic_fstreamIwSt11char_traitsIwEE
     add r1, r0, #52
@@ -130726,18 +131260,18 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
     str r0, [r4, #8]
     add r0, r4, #12
     str r1, [r4]
-.p3468_3:
+.p3469_3:
     add r1, r6, #12
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3468_4:
+.p3469_4:
     ldr r1, [r4]
     ldr r1, [r1, #-12]
     add r1, r4, r1
     str r0, [r1, #124]
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3468_5:
-.p3468_6:
+.p3469_5:
+.p3469_6:
     movw r0, :lower16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     movt r0, :upper16:_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E
     add r1, r0, #32
@@ -130745,35 +131279,35 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
     mov r1, #0
     add r0, r0, #12
     strd r0, r1, [r4]
-    b .p3468_7
-.p3468_8:
-.p3468_9:
-.p3468_7:
+    b .p3469_7
+.p3469_8:
+.p3469_9:
+.p3469_7:
     mov r0, r5
     bl _ZNSt8ios_baseD2Ev
     bl __cxa_end_cleanup
-.p3468_10:
+.p3469_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p3468_11:
+.p3469_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p3468_12-.p3468_13
-.p3468_13:
-    .uleb128 .p3468_1-.p3468_0
-    .uleb128 .p3468_2-.p3468_1
-    .uleb128 .p3468_9-.p3468_0
+    .uleb128 .p3469_12-.p3469_13
+.p3469_13:
+    .uleb128 .p3469_1-.p3469_0
+    .uleb128 .p3469_2-.p3469_1
+    .uleb128 .p3469_9-.p3469_0
     .byte 0
-    .uleb128 .p3468_3-.p3468_0
-    .uleb128 .p3468_4-.p3468_3
-    .uleb128 .p3468_6-.p3468_0
+    .uleb128 .p3469_3-.p3469_0
+    .uleb128 .p3469_4-.p3469_3
+    .uleb128 .p3469_6-.p3469_0
     .byte 0
-    .uleb128 .p3468_4-.p3468_0
-    .uleb128 .p3468_10-.p3468_4
+    .uleb128 .p3469_4-.p3469_0
+    .uleb128 .p3469_10-.p3469_4
     .byte 0
     .byte 0
-.p3468_12:
+.p3469_12:
     .fnend
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEED2Ev:
@@ -130800,7 +131334,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEED2Ev:
     str r0, [r5, #4]
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3469_0:
+.p3470_0:
     .cantunwind
     .fnend
 
@@ -130831,7 +131365,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     bl _ZNSt8ios_baseD2Ev
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p3470_0:
+.p3471_0:
     .cantunwind
     .fnend
 
@@ -130861,7 +131395,7 @@ _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     mov r0, r5
     pop {r4, r5, r11, lr}
     b _ZNSt8ios_baseD2Ev
-.p3471_0:
+.p3472_0:
     .cantunwind
     .fnend
 
@@ -130893,7 +131427,7 @@ _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     mov r0, r5
     pop {r4, r5, r11, lr}
     b _ZNSt8ios_baseD2Ev
-.p3472_0:
+.p3473_0:
     .cantunwind
     .fnend
 
@@ -130925,7 +131459,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev:
     mov r0, r4
     pop {r4, r5, r11, lr}
     b _ZdlPv
-.p3473_0:
+.p3474_0:
     .cantunwind
     .fnend
 
@@ -130933,7 +131467,7 @@ _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED0Ev:
     .fnstart
     sub r0, r0, #8
     b _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev
-.p3474_0:
+.p3475_0:
     .cantunwind
     .fnend
 
@@ -130943,7 +131477,7 @@ _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED0Ev:
     ldr r1, [r1, #-12]
     add r0, r0, r1
     b _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev
-.p3475_0:
+.p3476_0:
     .cantunwind
     .fnend
 
@@ -130969,7 +131503,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEaSEOS2_:
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEEaSEOS2_
     mov r0, r5
     pop {r4, r5, r11, pc}
-.p3476_0:
+.p3477_0:
     .fnend
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEE4swapERS2_:
@@ -130993,14 +131527,14 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE4swapERS2_:
     add r0, r5, #12
     pop {r4, r5, r11, lr}
     b _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_
-.p3477_0:
+.p3478_0:
     .fnend
 
 _ZNKSt13basic_fstreamIwSt11char_traitsIwEE5rdbufEv:
     .fnstart
     add r0, r0, #12
     bx lr
-.p3478_0:
+.p3479_0:
     .cantunwind
     .fnend
 
@@ -131010,7 +131544,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3479_0:
+.p3480_0:
     .cantunwind
     .fnend
 
@@ -131020,7 +131554,7 @@ _ZNKSt13basic_fstreamIwSt11char_traitsIwEE7is_openEv:
     cmp r0, #0
     movwne r0, #1
     bx lr
-.p3480_0:
+.p3481_0:
     .cantunwind
     .fnend
 
@@ -131033,14 +131567,14 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE5closeEv:
     bl _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
     cmp r0, #0
     popne {r4, pc}
-.p3481_0:
+.p3482_0:
     ldr r0, [r4]
     mov r1, #4
     ldr r0, [r0, #-12]
     add r0, r4, r0
     pop {r4, lr}
     b _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3481_1:
+.p3482_1:
     .fnend
 
 _ZNSt12__basic_fileIcEC2EP15pthread_mutex_t:
@@ -131049,44 +131583,44 @@ _ZNSt12__basic_fileIcEC2EP15pthread_mutex_t:
     strb r1, [r0, #4]
     str r1, [r0]
     bx lr
-.p3482_0:
+.p3483_0:
     .cantunwind
     .fnend
 
 _ZNSt12__basic_fileIcED2Ev:
-.p3483_0:
+.p3484_0:
     .fnstart
     .save {r4, lr}
     push {r4, lr}
     mov r4, r0
-.p3483_1:
+.p3484_1:
     bl _ZNSt12__basic_fileIcE5closeEv
-.p3483_2:
+.p3484_2:
     mov r0, r4
     pop {r4, pc}
-.p3483_3:
-.p3483_4:
+.p3484_3:
+.p3484_4:
     bl __clang_call_terminate
-.p3483_5:
+.p3484_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3483_6:
+.p3484_6:
     .byte 255
     .byte 0
-    .uleb128 .p3483_7-.p3483_8
-.p3483_8:
+    .uleb128 .p3484_7-.p3484_8
+.p3484_8:
     .byte 1
-    .uleb128 .p3483_9-.p3483_10
-.p3483_10:
-    .uleb128 .p3483_1-.p3483_0
-    .uleb128 .p3483_2-.p3483_1
-    .uleb128 .p3483_4-.p3483_0
+    .uleb128 .p3484_9-.p3484_10
+.p3484_10:
+    .uleb128 .p3484_1-.p3484_0
+    .uleb128 .p3484_2-.p3484_1
+    .uleb128 .p3484_4-.p3484_0
     .byte 1
-.p3483_9:
+.p3484_9:
     .byte 1
     .byte 0
     .long 0
-.p3483_7:
+.p3484_7:
     .fnend
 
 _ZStL8flags_ofSt13_Ios_Openmode:
@@ -131100,38 +131634,38 @@ _ZStL8flags_ofSt13_Ios_Openmode:
     moveq r2, r1
     mvn r1, #0
     tst r0, #25
-    beq .p3484_0
+    beq .p3485_0
     tst r0, #32
-    bne .p3484_1
+    bne .p3485_1
     tst r0, #1
-    beq .p3484_2
+    beq .p3485_2
     orr r3, r2, #1088
-    b .p3484_3
-.p3484_1:
+    b .p3485_3
+.p3485_1:
     tst r0, #1
-    bne .p3484_0
+    bne .p3485_0
     cmp r3, #0
-    beq .p3484_0
-.p3484_2:
+    beq .p3485_0
+.p3485_2:
     and r1, r0, #40
     mov r3, r2
     cmp r1, #8
     orrne r3, r3, #576
     tst r0, #17
     moveq r3, r2
-.p3484_3:
+.p3485_3:
     tst r0, #64
-    bne .p3484_4
+    bne .p3485_4
     mov r1, r3
-    b .p3484_0
-.p3484_4:
+    b .p3485_0
+.p3485_4:
     orr r1, r3, #128
     tst r3, #64
     mvneq r1, #0
-.p3484_0:
+.p3485_0:
     mov r0, r1
     bx lr
-.p3484_5:
+.p3485_5:
     .cantunwind
     .fnend
 
@@ -131141,11 +131675,11 @@ _ZNSt12__basic_fileIcE8sys_openEiSt13_Ios_Openmode:
     push {r4, r5, r6, lr}
     mov r4, #0
     cmp r1, #0
-    bmi .p3485_0
+    bmi .p3486_0
     mov r5, r0
     ldr r0, [r0]
     cmp r0, #0
-    bne .p3485_0
+    bne .p3486_0
     mov r0, r2
     mov r6, r1
     bl _ZStL8flags_ofSt13_Ios_Openmode
@@ -131155,10 +131689,10 @@ _ZNSt12__basic_fileIcE8sys_openEiSt13_Ios_Openmode:
     strbpl r0, [r5, #4]
     addpl r0, r6, #1
     strpl r0, [r5]
-.p3485_0:
+.p3486_0:
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3485_1:
+.p3486_1:
     .fnend
 
 _ZNSt12__basic_fileIcE8sys_openEP8_IO_FILESt13_Ios_Openmode:
@@ -131170,7 +131704,7 @@ _ZNSt12__basic_fileIcE8sys_openEP8_IO_FILESt13_Ios_Openmode:
     mov r0, #0
     cmp r2, #0
     popne {r4, pc}
-.p3486_0:
+.p3487_0:
     mov r0, r1
     bl fileno
     add r0, r0, #1
@@ -131179,7 +131713,7 @@ _ZNSt12__basic_fileIcE8sys_openEP8_IO_FILESt13_Ios_Openmode:
     mov r0, r4
     strb r1, [r4, #4]
     pop {r4, pc}
-.p3486_1:
+.p3487_1:
     .cantunwind
     .fnend
 
@@ -131188,7 +131722,7 @@ _ZNSt12__basic_fileIcE2fdEv:
     ldr r0, [r0]
     sub r0, r0, #1
     bx lr
-.p3487_0:
+.p3488_0:
     .fnend
 
 _ZNSt12__basic_fileIcE4fileEv:
@@ -131196,14 +131730,14 @@ _ZNSt12__basic_fileIcE4fileEv:
     ldr r0, [r0]
     sub r0, r0, #1
     bx lr
-.p3488_0:
+.p3489_0:
     .fnend
 
 _ZNSt12__basic_fileIcE4syncEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3489_0:
+.p3490_0:
     .cantunwind
     .fnend
 
@@ -131232,189 +131766,229 @@ _ZNSt12__basic_fileIcED1Ev:
     b _ZNSt12__basic_fileIcED2Ev
 
 _ZTVSt13basic_filebufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long 0, _ZTISt13basic_filebufIcSt11char_traitsIcEE, _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev, _ZNSt13basic_filebufIcSt11char_traitsIcEED0Ev, _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt13basic_filebufIcSt11char_traitsIcEE6setbufEPci, _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .long _ZNSt13basic_filebufIcSt11char_traitsIcEE4syncEv, _ZNSt13basic_filebufIcSt11char_traitsIcEE9showmanycEv, _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci, _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE5uflowEv, _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi, _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci, _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi
     .balign 4
 
 _ZTVSt13basic_filebufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 0, _ZTISt13basic_filebufIwSt11char_traitsIwEE, _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev, _ZNSt13basic_filebufIwSt11char_traitsIwEED0Ev, _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale, _ZNSt13basic_filebufIwSt11char_traitsIwEE6setbufEPwi, _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .long _ZNSt13basic_filebufIwSt11char_traitsIwEE4syncEv, _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv, _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi, _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE5uflowEv, _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj, _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi, _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj
     .balign 4
 
 _ZTVSt14basic_ifstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long 144, 0, _ZTISt14basic_ifstreamIcSt11char_traitsIcEE, _ZNSt14basic_ifstreamIcSt11char_traitsIcEED1Ev, _ZNSt14basic_ifstreamIcSt11char_traitsIcEED0Ev, 4294967152, 4294967152, _ZTISt14basic_ifstreamIcSt11char_traitsIcEE
     .long _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED1Ev, _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED0Ev
     .balign 4
 
 _ZTTSt14basic_ifstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVSt14basic_ifstreamIcSt11char_traitsIcEE+12, _ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si+12, _ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si+32, _ZTVSt14basic_ifstreamIcSt11char_traitsIcEE+32
     .balign 4
 
 _ZTVSt14basic_ifstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 148, 0, _ZTISt14basic_ifstreamIwSt11char_traitsIwEE, _ZNSt14basic_ifstreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_ifstreamIwSt11char_traitsIwEED0Ev, 4294967148, 4294967148, _ZTISt14basic_ifstreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt14basic_ifstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVSt14basic_ifstreamIwSt11char_traitsIwEE+12, _ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+12, _ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+32, _ZTVSt14basic_ifstreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVSt14basic_ofstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long 140, 0, _ZTISt14basic_ofstreamIcSt11char_traitsIcEE, _ZNSt14basic_ofstreamIcSt11char_traitsIcEED1Ev, _ZNSt14basic_ofstreamIcSt11char_traitsIcEED0Ev, 4294967156, 4294967156, _ZTISt14basic_ofstreamIcSt11char_traitsIcEE
     .long _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED1Ev, _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED0Ev
     .balign 4
 
 _ZTTSt14basic_ofstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVSt14basic_ofstreamIcSt11char_traitsIcEE+12, _ZTCSt14basic_ofstreamIcSt11char_traitsIcEE0_So+12, _ZTCSt14basic_ofstreamIcSt11char_traitsIcEE0_So+32, _ZTVSt14basic_ofstreamIcSt11char_traitsIcEE+32
     .balign 4
 
 _ZTVSt14basic_ofstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 144, 0, _ZTISt14basic_ofstreamIwSt11char_traitsIwEE, _ZNSt14basic_ofstreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_ofstreamIwSt11char_traitsIwEED0Ev, 4294967152, 4294967152, _ZTISt14basic_ofstreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt14basic_ofstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVSt14basic_ofstreamIwSt11char_traitsIwEE+12, _ZTCSt14basic_ofstreamIwSt11char_traitsIwEE0_St13basic_ostreamIwS1_E+12, _ZTCSt14basic_ofstreamIwSt11char_traitsIwEE0_St13basic_ostreamIwS1_E+32, _ZTVSt14basic_ofstreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVSt13basic_fstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long 148, 0, _ZTISt13basic_fstreamIcSt11char_traitsIcEE, _ZNSt13basic_fstreamIcSt11char_traitsIcEED1Ev, _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev, 140, 4294967288, _ZTISt13basic_fstreamIcSt11char_traitsIcEE
     .long _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev, _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED0Ev, 4294967148, 4294967148, _ZTISt13basic_fstreamIcSt11char_traitsIcEE, _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev, _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED0Ev
     .balign 4
 
 _ZTTSt13basic_fstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVSt13basic_fstreamIcSt11char_traitsIcEE+12, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Sd+12, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si+12, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si+32, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE8_So+12, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE8_So+32, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Sd+52, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Sd+32
     .long _ZTVSt13basic_fstreamIcSt11char_traitsIcEE+52, _ZTVSt13basic_fstreamIcSt11char_traitsIcEE+32
     .balign 4
 
 _ZTVSt13basic_fstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long 152, 0, _ZTISt13basic_fstreamIwSt11char_traitsIwEE, _ZNSt13basic_fstreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev, 144, 4294967288, _ZTISt13basic_fstreamIwSt11char_traitsIwEE
     .long _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev, _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED0Ev, 4294967144, 4294967144, _ZTISt13basic_fstreamIwSt11char_traitsIwEE, _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt13basic_fstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVSt13basic_fstreamIwSt11char_traitsIwEE+12, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St14basic_iostreamIwS1_E+12, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+12, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+32, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E+12, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E+32, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St14basic_iostreamIwS1_E+52, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St14basic_iostreamIwS1_E+32
     .long _ZTVSt13basic_fstreamIwSt11char_traitsIwEE+52, _ZTVSt13basic_fstreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTSSt13basic_filebufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St13basic_filebufIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt13basic_filebufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13basic_filebufIcSt11char_traitsIcEE, _ZTISt15basic_streambufIcSt11char_traitsIcEE
     .balign 4
 
 _ZTSSt13basic_filebufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St13basic_filebufIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt13basic_filebufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13basic_filebufIwSt11char_traitsIwEE, _ZTISt15basic_streambufIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si:
+    .section .data.rel.ro
     .long 144, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967152, 4294967152, _ZTISi
     .long _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTSSt14basic_ifstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St14basic_ifstreamIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt14basic_ifstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14basic_ifstreamIcSt11char_traitsIcEE, _ZTISi
     .balign 4
 
 _ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E:
+    .section .data.rel.ro
     .long 148, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967148, 4294967148, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSSt14basic_ifstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St14basic_ifstreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt14basic_ifstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14basic_ifstreamIwSt11char_traitsIwEE, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCSt14basic_ofstreamIcSt11char_traitsIcEE0_So:
+    .section .data.rel.ro
     .long 140, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967156, 4294967156, _ZTISo
     .long _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSSt14basic_ofstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St14basic_ofstreamIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt14basic_ofstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14basic_ofstreamIcSt11char_traitsIcEE, _ZTISo
     .balign 4
 
 _ZTCSt14basic_ofstreamIwSt11char_traitsIwEE0_St13basic_ostreamIwS1_E:
+    .section .data.rel.ro
     .long 144, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967152, 4294967152, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSSt14basic_ofstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St14basic_ofstreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt14basic_ofstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14basic_ofstreamIwSt11char_traitsIwEE, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Sd:
+    .section .data.rel.ro
     .long 148, 0, _ZTISd, _ZNSdD1Ev, _ZNSdD0Ev, 140, 4294967288, _ZTISd
     .long _ZThn8_NSdD1Ev, _ZThn8_NSdD0Ev, 4294967148, 4294967148, _ZTISd, _ZTv0_n12_NSdD1Ev, _ZTv0_n12_NSdD0Ev
     .balign 4
 
 _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si:
+    .section .data.rel.ro
     .long 148, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967148, 4294967148, _ZTISi
     .long _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTCSt13basic_fstreamIcSt11char_traitsIcEE8_So:
+    .section .data.rel.ro
     .long 140, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967156, 4294967156, _ZTISo
     .long _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSSt13basic_fstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St13basic_fstreamIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt13basic_fstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13basic_fstreamIcSt11char_traitsIcEE, _ZTISd
     .balign 4
 
 _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St14basic_iostreamIwS1_E:
+    .section .data.rel.ro
     .long 152, 0, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZNSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 144, 4294967288, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .long _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 4294967144, 4294967144, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E:
+    .section .data.rel.ro
     .long 152, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967144, 4294967144, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCSt13basic_fstreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E:
+    .section .data.rel.ro
     .long 144, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967152, 4294967152, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .long _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSSt13basic_fstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St13basic_fstreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt13basic_fstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13basic_fstreamIwSt11char_traitsIwEE, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZNSt7codecvtIDsc11__mbstate_tED2Ev:
     .fnstart
     b _ZNSt6locale5facetD2Ev
-.p3634_0:
+.p3635_0:
     .cantunwind
     .fnend
 
@@ -131425,7 +131999,7 @@ _ZNSt7codecvtIDsc11__mbstate_tED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3635_0:
+.p3636_0:
     .cantunwind
     .fnend
 
@@ -131450,7 +132024,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE6do_outERS0_PKDsS4_RS4_PcS6_RS6_:
     bl _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3636_0:
+.p3637_0:
     .cantunwind
     .fnend
 
@@ -131464,79 +132038,79 @@ _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     mov r5, r2
     mov r6, r1
     tst r0, #2
-    beq .p3637_0
+    beq .p3638_0
     ldr r0, [r5]
     mov r8, #1
     sub r0, r10, r0
     cmp r0, #3
-    blo .p3637_1
+    blo .p3638_1
     movw r2, #65279
     mvn r0, #1
     mov r1, #2
-.p3637_2:
+.p3638_2:
     ldr r3, [r5]
     lsr r4, r2, #6
     bfi r2, r1, #6, #26
     strb r2, [r3, -r0]
     adds r0, r0, #1
     mov r2, r4
-    blo .p3637_2
+    blo .p3638_2
     ldr r0, [r5]
     mov r1, #239
     strb r1, [r0]
     ldr r0, [r5]
     add r0, r0, #3
     str r0, [r5]
-.p3637_0:
+.p3638_0:
     ldr r0, [r7]
     mov r8, #0
     cmp r0, r6
-    beq .p3637_1
+    beq .p3638_1
     ldr r9, [sp, #32]
-.p3637_3:
+.p3638_3:
     ldrh r2, [r0]
     sub r1, r2, #55296
     lsrs r3, r1, #11
-    bne .p3637_4
+    bne .p3638_4
     lsr r2, r2, #10
     cmp r2, #54
-    bhi .p3637_5
+    bhi .p3638_5
     sub r2, r6, r0
     cmp r2, #4
-    blt .p3637_6
+    blt .p3638_6
     ldrh r0, [r0, #2]
     mov r4, #2
     sub r0, r0, #56320
     lsrs r2, r0, #10
-    bne .p3637_5
+    bne .p3638_5
     add r0, r0, r1, lsl #10
     add r2, r0, #65536
-    b .p3637_7
-.p3637_4:
+    b .p3638_7
+.p3638_4:
     mov r4, #1
-.p3637_7:
+.p3638_7:
     cmp r2, r9
-    bhi .p3637_5
+    bhi .p3638_5
     mov r0, r5
     mov r1, r10
     bl _ZL17__lasm_write_utf8RPhS_Di
     cmp r0, #0
-    beq .p3637_6
+    beq .p3638_6
     ldr r0, [r7]
     add r0, r0, r4, lsl #1
     str r0, [r7]
     cmp r0, r6
-    bne .p3637_3
-    b .p3637_1
-.p3637_5:
+    bne .p3638_3
+    b .p3638_1
+.p3638_5:
     mov r8, #2
-    b .p3637_1
-.p3637_6:
+    b .p3638_1
+.p3638_6:
     mov r8, #1
-.p3637_1:
+.p3638_1:
     mov r0, r8
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3637_8:
+.p3638_8:
     .cantunwind
     .fnend
 
@@ -131546,7 +132120,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3638_0:
+.p3639_0:
     .cantunwind
     .fnend
 
@@ -131571,7 +132145,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE5do_inERS0_PKcS4_RS4_PDsS6_RS6_:
     bl _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3639_0:
+.p3640_0:
     .cantunwind
     .fnend
 
@@ -131588,39 +132162,39 @@ _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     mov r6, r2
     mov r7, r1
     tst r0, #4
-    beq .p3640_0
+    beq .p3641_0
     sub r0, r7, r4
     cmp r0, #3
-    blt .p3640_0
+    blt .p3641_0
     ldrb r0, [r4]
     cmp r0, #239
     ldrbeq r0, [r4, #1]
     cmpeq r0, #187
-    beq .p3640_1
-.p3640_0:
+    beq .p3641_1
+.p3641_0:
     cmp r4, r7
-    beq .p3640_2
+    beq .p3641_2
     ldr r8, [sp, #40]
     mov r11, #55
     mov r5, #1
-.p3640_3:
+.p3641_3:
     ldr r0, [r6]
     cmp r0, r9
-    beq .p3640_4
+    beq .p3641_4
     mov r0, r10
     mov r1, r7
     mov r2, r8
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn r0, #2
-    beq .p3640_4
+    beq .p3641_4
     cmp r0, r8
-    bhi .p3640_5
+    bhi .p3641_5
     cmp r0, #65536
-    blo .p3640_6
+    blo .p3641_6
     ldr r1, [r6]
     sub r2, r9, r1
     cmp r2, #4
-    blt .p3640_7
+    blt .p3641_7
     add r2, r1, #2
     str r2, [r6]
     movw r2, #55232
@@ -131629,37 +132203,37 @@ _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     strh r2, [r1]
     ldr r1, [r6]
     bfi r0, r11, #10, #22
-    b .p3640_8
-.p3640_6:
+    b .p3641_8
+.p3641_6:
     ldr r1, [r6]
-.p3640_8:
+.p3641_8:
     add r2, r1, #2
     str r2, [r6]
     strh r0, [r1]
     ldr r4, [r10]
     cmp r4, r7
-    bne .p3640_3
-.p3640_2:
+    bne .p3641_3
+.p3641_2:
     mov r5, #0
-    b .p3640_4
-.p3640_5:
+    b .p3641_4
+.p3641_5:
     mov r5, #2
-    b .p3640_9
-.p3640_1:
+    b .p3641_9
+.p3641_1:
     ldrb r0, [r4, #2]
     cmp r0, #191
     addeq r4, r4, #3
     streq r4, [r10]
-    b .p3640_0
-.p3640_7:
+    b .p3641_0
+.p3641_7:
     mov r5, #1
-.p3640_9:
+.p3641_9:
     str r4, [r10]
-.p3640_4:
+.p3641_4:
     mov r0, r5
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3640_10:
+.p3641_10:
     .cantunwind
     .fnend
 
@@ -131667,7 +132241,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3641_0:
+.p3642_0:
     .cantunwind
     .fnend
 
@@ -131675,7 +132249,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3642_0:
+.p3643_0:
     .cantunwind
     .fnend
 
@@ -131695,7 +132269,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE9do_lengthERS0_PKcS4_j:
     bl _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r11, pc}
-.p3643_0:
+.p3644_0:
     .cantunwind
     .fnend
 
@@ -131713,28 +132287,28 @@ _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii:
     mov r7, r1
     cmp r0, #3
     mov r4, r9
-    blt .p3644_0
+    blt .p3645_0
     ldr r0, [sp, #40]
     mov r4, r9
     ands r0, r0, #4
-    beq .p3644_0
+    beq .p3645_0
     ldrb r0, [r9]
     mov r4, r9
     cmp r0, #239
-    bne .p3644_0
+    bne .p3645_0
     ldrb r0, [r9, #1]
     mov r4, r9
     cmp r0, #187
-    bne .p3644_0
+    bne .p3645_0
     ldrb r0, [r9, #2]
     mov r4, r9
     cmp r0, #191
     addeq r4, r9, #3
     streq r4, [sp, #4]
-.p3644_0:
+.p3645_0:
     cmp r6, #0
     cmpne r4, r7
-    beq .p3644_1
+    beq .p3645_1
     add r0, sp, #4
     mov r1, r7
     mov r2, r5
@@ -131744,18 +132318,18 @@ _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii:
     movwne r1, #2
     cmp r0, r5
     cmpls r1, r6
-    bls .p3644_2
-.p3644_1:
+    bls .p3645_2
+.p3645_1:
     sub r0, r4, r9
     add sp, sp, #8
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3644_2:
+.p3645_2:
     add r8, sp, #4
-.p3644_3:
+.p3645_3:
     ldr r4, [sp, #4]
     subs r6, r6, r1
     cmpne r4, r7
-    beq .p3644_1
+    beq .p3645_1
     mov r0, r8
     mov r1, r7
     mov r2, r5
@@ -131765,9 +132339,9 @@ _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii:
     movwne r1, #2
     cmp r0, r5
     cmpls r1, r6
-    bls .p3644_3
-    b .p3644_1
-.p3644_4:
+    bls .p3645_3
+    b .p3645_1
+.p3645_4:
     .cantunwind
     .fnend
 
@@ -131775,14 +132349,14 @@ _ZNKSt7codecvtIDsc11__mbstate_tE13do_max_lengthEv:
     .fnstart
     mov r0, #4
     bx lr
-.p3645_0:
+.p3646_0:
     .cantunwind
     .fnend
 
 _ZNSt7codecvtIDic11__mbstate_tED2Ev:
     .fnstart
     b _ZNSt6locale5facetD2Ev
-.p3646_0:
+.p3647_0:
     .cantunwind
     .fnend
 
@@ -131793,7 +132367,7 @@ _ZNSt7codecvtIDic11__mbstate_tED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3647_0:
+.p3648_0:
     .cantunwind
     .fnend
 
@@ -131818,7 +132392,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE6do_outERS0_PKDiS4_RS4_PcS6_RS6_:
     bl _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3648_0:
+.p3649_0:
     .cantunwind
     .fnend
 
@@ -131832,61 +132406,61 @@ _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     mov r5, r2
     mov r6, r1
     tst r0, #2
-    beq .p3649_0
+    beq .p3650_0
     ldr r0, [r5]
     sub r1, r9, r0
     mov r0, #1
     cmp r1, #3
-    blo .p3649_1
+    blo .p3650_1
     movw r2, #65279
     mvn r0, #1
     mov r1, #2
-.p3649_2:
+.p3650_2:
     ldr r3, [r5]
     lsr r4, r2, #6
     bfi r2, r1, #6, #26
     strb r2, [r3, -r0]
     adds r0, r0, #1
     mov r2, r4
-    blo .p3649_2
+    blo .p3650_2
     ldr r0, [r5]
     mov r1, #239
     strb r1, [r0]
     ldr r0, [r5]
     add r0, r0, #3
     str r0, [r5]
-.p3649_0:
+.p3650_0:
     ldr r0, [r7]
     cmp r0, r6
-    beq .p3649_3
+    beq .p3650_3
     ldr r8, [sp, #32]
-.p3649_4:
+.p3650_4:
     ldr r2, [r0]
     mov r0, #2
     cmp r2, r8
-    bhi .p3649_1
+    bhi .p3650_1
     mov r1, r2
     bfc r1, #0, #11
     cmp r1, #55296
-    beq .p3649_1
+    beq .p3650_1
     mov r0, r5
     mov r1, r9
     bl _ZL17__lasm_write_utf8RPhS_Di
     cmp r0, #0
-    beq .p3649_5
+    beq .p3650_5
     ldr r0, [r7]
     add r0, r0, #4
     str r0, [r7]
     cmp r0, r6
-    bne .p3649_4
-.p3649_3:
+    bne .p3650_4
+.p3650_3:
     mov r0, #0
-.p3649_1:
+.p3650_1:
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3649_5:
+.p3650_5:
     mov r0, #1
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3649_6:
+.p3650_6:
     .cantunwind
     .fnend
 
@@ -131896,7 +132470,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE10do_unshiftERS0_PcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3650_0:
+.p3651_0:
     .cantunwind
     .fnend
 
@@ -131921,7 +132495,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE5do_inERS0_PKcS4_RS4_PDiS6_RS6_:
     bl _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3651_0:
+.p3652_0:
     .cantunwind
     .fnend
 
@@ -131936,55 +132510,55 @@ _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     mov r5, r2
     mov r7, r1
     tst r0, #4
-    beq .p3652_0
+    beq .p3653_0
     sub r0, r7, r6
     cmp r0, #3
-    blt .p3652_0
+    blt .p3653_0
     ldrb r0, [r6]
     cmp r0, #239
     ldrbeq r0, [r6, #1]
     cmpeq r0, #187
-    beq .p3652_1
-.p3652_0:
+    beq .p3653_1
+.p3653_0:
     cmp r6, r7
-    beq .p3652_2
+    beq .p3653_2
     ldr r9, [sp, #32]
     mov r4, #1
-.p3652_3:
+.p3653_3:
     ldr r0, [r5]
     cmp r0, r8
-    beq .p3652_4
+    beq .p3653_4
     mov r0, r10
     mov r1, r7
     mov r2, r9
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn r0, #2
-    beq .p3652_4
+    beq .p3653_4
     cmp r0, r9
-    bhi .p3652_5
+    bhi .p3653_5
     ldr r1, [r5]
     add r2, r1, #4
     str r2, [r5]
     str r0, [r1]
     ldr r6, [r10]
     cmp r6, r7
-    bne .p3652_3
-.p3652_2:
+    bne .p3653_3
+.p3653_2:
     mov r4, #0
-    b .p3652_4
-.p3652_5:
+    b .p3653_4
+.p3653_5:
     str r6, [r10]
     mov r4, #2
-.p3652_4:
+.p3653_4:
     mov r0, r4
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3652_1:
+.p3653_1:
     ldrb r0, [r6, #2]
     cmp r0, #191
     addeq r6, r6, #3
     streq r6, [r10]
-    b .p3652_0
-.p3652_6:
+    b .p3653_0
+.p3653_6:
     .cantunwind
     .fnend
 
@@ -131992,7 +132566,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3653_0:
+.p3654_0:
     .cantunwind
     .fnend
 
@@ -132000,7 +132574,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3654_0:
+.p3655_0:
     .cantunwind
     .fnend
 
@@ -132020,7 +132594,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE9do_lengthERS0_PKcS4_j:
     bl _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r11, pc}
-.p3655_0:
+.p3656_0:
     .cantunwind
     .fnend
 
@@ -132038,57 +132612,57 @@ _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii:
     mov r6, r1
     cmp r0, #3
     mov r4, r9
-    blt .p3656_0
+    blt .p3657_0
     ldr r0, [sp, #40]
     mov r4, r9
     ands r0, r0, #4
-    beq .p3656_0
+    beq .p3657_0
     ldrb r0, [r9]
     mov r4, r9
     cmp r0, #239
-    bne .p3656_0
+    bne .p3657_0
     ldrb r0, [r9, #1]
     mov r4, r9
     cmp r0, #187
-    bne .p3656_0
+    bne .p3657_0
     ldrb r0, [r9, #2]
     mov r4, r9
     cmp r0, #191
     addeq r4, r9, #3
     streq r4, [sp, #4]
-.p3656_0:
+.p3657_0:
     cmp r8, #0
     cmpne r4, r6
-    bne .p3656_1
-.p3656_2:
+    bne .p3657_1
+.p3657_2:
     sub r0, r4, r9
     add sp, sp, #8
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3656_1:
+.p3657_1:
     add r0, sp, #4
     mov r1, r6
     mov r2, r5
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmp r0, r5
-    bhi .p3656_2
+    bhi .p3657_2
     sub r0, r8, #1
     add r8, sp, #4
-.p3656_3:
+.p3657_3:
     ldr r4, [sp, #4]
     sub r7, r0, #1
     cmp r7, r0
-    bhs .p3656_2
+    bhs .p3657_2
     cmp r4, r6
-    beq .p3656_2
+    beq .p3657_2
     mov r0, r8
     mov r1, r6
     mov r2, r5
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmp r0, r5
     mov r0, r7
-    bls .p3656_3
-    b .p3656_2
-.p3656_4:
+    bls .p3657_3
+    b .p3657_2
+.p3657_4:
     .cantunwind
     .fnend
 
@@ -132096,14 +132670,14 @@ _ZNKSt7codecvtIDic11__mbstate_tE13do_max_lengthEv:
     .fnstart
     mov r0, #4
     bx lr
-.p3657_0:
+.p3658_0:
     .cantunwind
     .fnend
 
 _ZNSt7codecvtIDsDu11__mbstate_tED2Ev:
     .fnstart
     b _ZNSt6locale5facetD2Ev
-.p3658_0:
+.p3659_0:
     .cantunwind
     .fnend
 
@@ -132114,7 +132688,7 @@ _ZNSt7codecvtIDsDu11__mbstate_tED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3659_0:
+.p3660_0:
     .cantunwind
     .fnend
 
@@ -132139,7 +132713,7 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE6do_outERS0_PKDsS4_RS4_PDuS6_RS6_:
     bl _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3660_0:
+.p3661_0:
     .cantunwind
     .fnend
 
@@ -132149,7 +132723,7 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3661_0:
+.p3662_0:
     .cantunwind
     .fnend
 
@@ -132174,7 +132748,7 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDsS6_RS6_:
     bl _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3662_0:
+.p3663_0:
     .cantunwind
     .fnend
 
@@ -132182,7 +132756,7 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3663_0:
+.p3664_0:
     .cantunwind
     .fnend
 
@@ -132190,7 +132764,7 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3664_0:
+.p3665_0:
     .cantunwind
     .fnend
 
@@ -132210,7 +132784,7 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE9do_lengthERS0_PKDuS4_j:
     bl _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r11, pc}
-.p3665_0:
+.p3666_0:
     .cantunwind
     .fnend
 
@@ -132218,14 +132792,14 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE13do_max_lengthEv:
     .fnstart
     mov r0, #4
     bx lr
-.p3666_0:
+.p3667_0:
     .cantunwind
     .fnend
 
 _ZNSt7codecvtIDiDu11__mbstate_tED2Ev:
     .fnstart
     b _ZNSt6locale5facetD2Ev
-.p3667_0:
+.p3668_0:
     .cantunwind
     .fnend
 
@@ -132236,7 +132810,7 @@ _ZNSt7codecvtIDiDu11__mbstate_tED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3668_0:
+.p3669_0:
     .cantunwind
     .fnend
 
@@ -132261,7 +132835,7 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE6do_outERS0_PKDiS4_RS4_PDuS6_RS6_:
     bl _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3669_0:
+.p3670_0:
     .cantunwind
     .fnend
 
@@ -132271,7 +132845,7 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3670_0:
+.p3671_0:
     .cantunwind
     .fnend
 
@@ -132296,7 +132870,7 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDiS6_RS6_:
     bl _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3671_0:
+.p3672_0:
     .cantunwind
     .fnend
 
@@ -132304,7 +132878,7 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3672_0:
+.p3673_0:
     .cantunwind
     .fnend
 
@@ -132312,7 +132886,7 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3673_0:
+.p3674_0:
     .cantunwind
     .fnend
 
@@ -132332,7 +132906,7 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE9do_lengthERS0_PKDuS4_j:
     bl _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r11, pc}
-.p3674_0:
+.p3675_0:
     .cantunwind
     .fnend
 
@@ -132340,7 +132914,7 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE13do_max_lengthEv:
     .fnstart
     mov r0, #4
     bx lr
-.p3675_0:
+.p3676_0:
     .cantunwind
     .fnend
 
@@ -132351,7 +132925,7 @@ _ZNSt19__codecvt_utf8_baseIDsED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3676_0:
+.p3677_0:
     .cantunwind
     .fnend
 
@@ -132369,57 +132943,57 @@ _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     ldrb r0, [r0, #12]
     ldr r8, [sp, #40]
     tst r0, #2
-    beq .p3677_0
+    beq .p3678_0
     sub r1, r8, r1
     mov r0, #1
     cmp r1, #3
-    blo .p3677_1
+    blo .p3678_1
     movw r2, #65279
     mvn r0, #1
     mov r1, #2
-.p3677_2:
+.p3678_2:
     ldr r3, [r5]
     lsr r7, r2, #6
     bfi r2, r1, #6, #26
     strb r2, [r3, -r0]
     adds r0, r0, #1
     mov r2, r7
-    blo .p3677_2
+    blo .p3678_2
     ldr r0, [r5]
     mov r1, #239
     strb r1, [r0]
     ldr r0, [r5]
     add r0, r0, #3
     str r0, [r5]
-.p3677_0:
+.p3678_0:
     ldr r0, [r9]
-.p3677_3:
+.p3678_3:
     cmp r0, r4
-    beq .p3677_4
+    beq .p3678_4
     ldrh r2, [r0]
     mov r0, #2
     cmp r6, r2
-    blo .p3677_1
+    blo .p3678_1
     and r1, r2, #63488
     cmp r1, #55296
-    beq .p3677_1
+    beq .p3678_1
     mov r0, r5
     mov r1, r8
     bl _ZL17__lasm_write_utf8RPhS_Di
     cmp r0, #0
-    beq .p3677_5
+    beq .p3678_5
     ldr r0, [r9]
     add r0, r0, #2
     str r0, [r9]
-    b .p3677_3
-.p3677_4:
+    b .p3678_3
+.p3678_4:
     mov r0, #0
-.p3677_1:
+.p3678_1:
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3677_5:
+.p3678_5:
     mov r0, #1
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3677_6:
+.p3678_6:
     .cantunwind
     .fnend
 
@@ -132429,7 +133003,7 @@ _ZNKSt19__codecvt_utf8_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3678_0:
+.p3679_0:
     .cantunwind
     .fnend
 
@@ -132447,58 +133021,58 @@ _ZNKSt19__codecvt_utf8_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     ldrb r0, [r0, #12]
     ldr r5, [r8]
     tst r0, #4
-    beq .p3679_0
+    beq .p3680_0
     sub r0, r4, r5
     cmp r0, #3
-    blt .p3679_0
+    blt .p3680_0
     ldrb r0, [r5]
     cmp r0, #239
     ldrbeq r0, [r5, #1]
     cmpeq r0, #187
-    beq .p3679_1
-.p3679_0:
+    beq .p3680_1
+.p3680_0:
     movw r6, #65535
     cmp r1, r6
     movlo r6, r1
     cmp r5, r4
-    beq .p3679_2
+    beq .p3680_2
     ldr r10, [sp, #40]
     mov r7, #1
-.p3679_3:
+.p3680_3:
     ldr r0, [r9]
     cmp r0, r10
-    beq .p3679_4
+    beq .p3680_4
     mov r0, r8
     mov r1, r4
     mov r2, r6
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn r0, #2
-    beq .p3679_4
+    beq .p3680_4
     cmp r0, r6
-    bhi .p3679_5
+    bhi .p3680_5
     ldr r1, [r9]
     add r2, r1, #2
     str r2, [r9]
     strh r0, [r1]
     ldr r5, [r8]
     cmp r5, r4
-    bne .p3679_3
-.p3679_2:
+    bne .p3680_3
+.p3680_2:
     mov r7, #0
-    b .p3679_4
-.p3679_5:
+    b .p3680_4
+.p3680_5:
     str r5, [r8]
     mov r7, #2
-.p3679_4:
+.p3680_4:
     mov r0, r7
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3679_1:
+.p3680_1:
     ldrb r0, [r5, #2]
     cmp r0, #191
     addeq r5, r5, #3
     streq r5, [r8]
-    b .p3679_0
-.p3679_6:
+    b .p3680_0
+.p3680_6:
     .cantunwind
     .fnend
 
@@ -132506,7 +133080,7 @@ _ZNKSt19__codecvt_utf8_baseIDsE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3680_0:
+.p3681_0:
     .cantunwind
     .fnend
 
@@ -132514,7 +133088,7 @@ _ZNKSt19__codecvt_utf8_baseIDsE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3681_0:
+.p3682_0:
     .cantunwind
     .fnend
 
@@ -132532,59 +133106,59 @@ _ZNKSt19__codecvt_utf8_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     sub r2, r3, r2
     cmp r2, #3
     mov r4, r9
-    blt .p3682_0
+    blt .p3683_0
     ands r1, r1, #4
     mov r4, r9
-    beq .p3682_0
+    beq .p3683_0
     ldrb r1, [r9]
     mov r4, r9
     cmp r1, #239
-    bne .p3682_0
+    bne .p3683_0
     ldrb r1, [r9, #1]
     mov r4, r9
     cmp r1, #187
-    bne .p3682_0
+    bne .p3683_0
     ldrb r1, [r9, #2]
     mov r4, r9
     cmp r1, #191
     addeq r4, r9, #3
     streq r4, [sp, #4]
-.p3682_0:
+.p3683_0:
     movw r6, #65535
     cmp r0, r6
     movlo r6, r0
     cmp r8, #0
     cmpne r4, r5
-    bne .p3682_1
-.p3682_2:
+    bne .p3683_1
+.p3683_2:
     sub r0, r4, r9
     add sp, sp, #8
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3682_1:
+.p3683_1:
     add r0, sp, #4
     mov r1, r5
     mov r2, r6
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmp r0, r6
-    bhi .p3682_2
+    bhi .p3683_2
     sub r0, r8, #1
     add r8, sp, #4
-.p3682_3:
+.p3683_3:
     ldr r4, [sp, #4]
     sub r7, r0, #1
     cmp r7, r0
-    bhs .p3682_2
+    bhs .p3683_2
     cmp r4, r5
-    beq .p3682_2
+    beq .p3683_2
     mov r0, r8
     mov r1, r5
     mov r2, r6
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmp r0, r6
     mov r0, r7
-    bls .p3682_3
-    b .p3682_2
-.p3682_4:
+    bls .p3683_3
+    b .p3683_2
+.p3683_4:
     .cantunwind
     .fnend
 
@@ -132595,7 +133169,7 @@ _ZNKSt19__codecvt_utf8_baseIDsE13do_max_lengthEv:
     tst r1, #4
     movweq r0, #3
     bx lr
-.p3683_0:
+.p3684_0:
     .cantunwind
     .fnend
 
@@ -132606,7 +133180,7 @@ _ZNSt20__codecvt_utf16_baseIDsED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3684_0:
+.p3685_0:
     .cantunwind
     .fnend
 
@@ -132623,7 +133197,7 @@ _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     ldrd r8, r9, [r0, #8]
     tst r9, #2
     ldr r6, [sp, #40]
-    beq .p3685_0
+    beq .p3686_0
     mov r0, r5
     mov r1, r6
     movw r2, #65279
@@ -132632,40 +133206,40 @@ _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     mov r1, r0
     mov r0, #1
     cmp r1, #0
-    beq .p3685_1
-.p3685_0:
+    beq .p3686_1
+.p3686_0:
     ldr r1, [r7]
-.p3685_2:
+.p3686_2:
     cmp r1, r4
-    beq .p3685_3
+    beq .p3686_3
     ldr r0, [r5]
     sub r2, r6, r0
     mov r0, #1
     cmp r2, #2
-    blt .p3685_1
+    blt .p3686_1
     ldrh r2, [r1]
     mov r0, #2
     cmp r8, r2
-    blo .p3685_1
+    blo .p3686_1
     and r1, r2, #63488
     cmp r1, #55296
-    beq .p3685_1
+    beq .p3686_1
     mov r0, r5
     mov r1, r6
     mov r3, r9
     bl _ZL18__lasm_write_utf16RPhS_Dii
     cmp r0, #0
     mov r0, #1
-    beq .p3685_1
+    beq .p3686_1
     ldr r0, [r7]
     add r1, r0, #2
     str r1, [r7]
-    b .p3685_2
-.p3685_3:
+    b .p3686_2
+.p3686_3:
     mov r0, #0
-.p3685_1:
+.p3686_1:
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3685_4:
+.p3686_4:
     .cantunwind
     .fnend
 
@@ -132675,7 +133249,7 @@ _ZNKSt20__codecvt_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3686_0:
+.p3687_0:
     .cantunwind
     .fnend
 
@@ -132692,13 +133266,13 @@ _ZNKSt20__codecvt_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     ldr r2, [r12]
     ldr r4, [r0, #8]
     tst r7, #4
-    beq .p3687_0
+    beq .p3688_0
     sub r0, r3, r2
     cmp r0, #2
-    blt .p3687_0
+    blt .p3688_0
     ldrb r0, [r2]
     cmp r0, #254
-    blo .p3687_0
+    blo .p3688_0
     ldrb r5, [r2, #1]
     eor r5, r5, r0
     uxtb r5, r5
@@ -132708,49 +133282,49 @@ _ZNKSt20__codecvt_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     clzeq r0, r0
     streq r2, [r12]
     lsreq r7, r0, #5
-.p3687_0:
+.p3688_0:
     movw r5, #65535
     cmp r4, r5
     movlo r5, r4
     cmp r2, r3
-    beq .p3687_1
+    beq .p3688_1
     and r7, r7, #1
     ldr lr, [sp, #32]
     eor r4, r7, #1
-.p3687_2:
+.p3688_2:
     ldr r6, [r1]
     mov r0, #1
     cmp r6, lr
-    beq .p3687_3
+    beq .p3688_3
     sub r6, r3, r2
     cmp r6, #2
-    blt .p3687_3
+    blt .p3688_3
     ldrb r0, [r2, r7]
     and r6, r0, #248
     cmp r6, #216
-    beq .p3687_4
+    beq .p3688_4
     ldrb r6, [r2, r4]
     orr r0, r6, r0, lsl #8
     add r6, r2, #2
     cmp r0, r5
     str r6, [r12]
-    bhi .p3687_4
+    bhi .p3688_4
     ldr r2, [r1]
     add r6, r2, #2
     str r6, [r1]
     strh r0, [r2]
     ldr r2, [r12]
     cmp r2, r3
-    bne .p3687_2
-.p3687_1:
+    bne .p3688_2
+.p3688_1:
     mov r0, #0
-.p3687_3:
+.p3688_3:
     pop {r4, r5, r6, r7, r11, pc}
-.p3687_4:
+.p3688_4:
     mov r0, #2
     str r2, [r12]
     pop {r4, r5, r6, r7, r11, pc}
-.p3687_5:
+.p3688_5:
     .cantunwind
     .fnend
 
@@ -132758,7 +133332,7 @@ _ZNKSt20__codecvt_utf16_baseIDsE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3688_0:
+.p3689_0:
     .cantunwind
     .fnend
 
@@ -132766,7 +133340,7 @@ _ZNKSt20__codecvt_utf16_baseIDsE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3689_0:
+.p3690_0:
     .cantunwind
     .fnend
 
@@ -132779,12 +133353,12 @@ _ZNKSt20__codecvt_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     ldr r7, [r0, #12]
     cmp r1, #2
     ldr r12, [sp, #24]
-    blt .p3690_0
+    blt .p3691_0
     ands r0, r7, #4
-    beq .p3690_0
+    beq .p3691_0
     ldrb r5, [r2]
     cmp r5, #254
-    blo .p3690_0
+    blo .p3691_0
     ldrb r0, [r2, #1]
     eor r0, r0, r5
     uxtb r0, r0
@@ -132795,47 +133369,47 @@ _ZNKSt20__codecvt_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     addeq r0, r2, #2
     subeq r1, r3, r0
     lsreq r7, r7, #5
-    b .p3690_1
-.p3690_0:
+    b .p3691_1
+.p3691_0:
     mov r0, r2
-.p3690_1:
+.p3691_1:
     movw r5, #65535
     cmp r4, r5
     movlo r5, r4
     cmp r12, #0
     cmpne r0, r3
-    bne .p3690_2
-.p3690_3:
+    bne .p3691_2
+.p3691_3:
     sub r0, r0, r2
     pop {r4, r5, r6, r7, r11, pc}
-.p3690_2:
+.p3691_2:
     cmp r1, #2
-    blt .p3690_3
+    blt .p3691_3
     sub r1, r3, r0
     and lr, r7, #1
     sub r4, r12, #1
     sub r1, r1, #2
     eor r12, lr, #1
-.p3690_4:
+.p3691_4:
     ldrb r7, [r0, lr]
     and r6, r7, #248
     cmp r6, #216
-    beq .p3690_3
+    beq .p3691_3
     ldrb r6, [r0, r12]
     orr r6, r6, r7, lsl #8
     cmp r6, r5
-    bhi .p3690_3
+    bhi .p3691_3
     add r0, r0, #2
     cmp r4, #0
     cmpne r0, r3
-    beq .p3690_3
+    beq .p3691_3
     sub r6, r1, #2
     sub r4, r4, #1
     cmp r1, #1
     mov r1, r6
-    bgt .p3690_4
-    b .p3690_3
-.p3690_5:
+    bgt .p3691_4
+    b .p3691_3
+.p3691_5:
     .cantunwind
     .fnend
 
@@ -132846,7 +133420,7 @@ _ZNKSt20__codecvt_utf16_baseIDsE13do_max_lengthEv:
     and r0, r1, r0, lsr #1
     add r0, r0, #2
     bx lr
-.p3691_0:
+.p3692_0:
     .cantunwind
     .fnend
 
@@ -132857,7 +133431,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIDsED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3692_0:
+.p3693_0:
     .cantunwind
     .fnend
 
@@ -132882,7 +133456,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     bl _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
     add sp, sp, #8
     pop {r5, pc}
-.p3693_0:
+.p3694_0:
     .cantunwind
     .fnend
 
@@ -132892,7 +133466,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3694_0:
+.p3695_0:
     .cantunwind
     .fnend
 
@@ -132917,7 +133491,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     bl _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
     add sp, sp, #8
     pop {r5, pc}
-.p3695_0:
+.p3696_0:
     .cantunwind
     .fnend
 
@@ -132925,7 +133499,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3696_0:
+.p3697_0:
     .cantunwind
     .fnend
 
@@ -132933,7 +133507,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3697_0:
+.p3698_0:
     .cantunwind
     .fnend
 
@@ -132953,7 +133527,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     bl _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3698_0:
+.p3699_0:
     .cantunwind
     .fnend
 
@@ -132964,7 +133538,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE13do_max_lengthEv:
     tst r1, #4
     movweq r0, #4
     bx lr
-.p3699_0:
+.p3700_0:
     .cantunwind
     .fnend
 
@@ -132975,7 +133549,7 @@ _ZNSt19__codecvt_utf8_baseIDiED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3700_0:
+.p3701_0:
     .cantunwind
     .fnend
 
@@ -133000,7 +133574,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     bl _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
     add sp, sp, #8
     pop {r5, pc}
-.p3701_0:
+.p3702_0:
     .cantunwind
     .fnend
 
@@ -133010,7 +133584,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3702_0:
+.p3703_0:
     .cantunwind
     .fnend
 
@@ -133035,7 +133609,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     bl _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
     add sp, sp, #8
     pop {r5, pc}
-.p3703_0:
+.p3704_0:
     .cantunwind
     .fnend
 
@@ -133043,7 +133617,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3704_0:
+.p3705_0:
     .cantunwind
     .fnend
 
@@ -133051,7 +133625,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3705_0:
+.p3706_0:
     .cantunwind
     .fnend
 
@@ -133071,7 +133645,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     bl _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3706_0:
+.p3707_0:
     .cantunwind
     .fnend
 
@@ -133082,7 +133656,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE13do_max_lengthEv:
     tst r1, #4
     movweq r0, #4
     bx lr
-.p3707_0:
+.p3708_0:
     .cantunwind
     .fnend
 
@@ -133093,7 +133667,7 @@ _ZNSt20__codecvt_utf16_baseIDiED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3708_0:
+.p3709_0:
     .cantunwind
     .fnend
 
@@ -133110,7 +133684,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     ldrd r8, r9, [r0, #8]
     tst r9, #2
     ldr r6, [sp, #40]
-    beq .p3709_0
+    beq .p3710_0
     mov r0, r5
     mov r1, r6
     movw r2, #65279
@@ -133119,38 +133693,38 @@ _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     mov r1, r0
     mov r0, #1
     cmp r1, #0
-    beq .p3709_1
-.p3709_0:
+    beq .p3710_1
+.p3710_0:
     ldr r0, [r7]
-.p3709_2:
+.p3710_2:
     cmp r0, r4
-    beq .p3709_3
+    beq .p3710_3
     ldr r2, [r0]
     mov r0, #2
     cmp r2, r8
-    bhi .p3709_1
+    bhi .p3710_1
     mov r1, r2
     bfc r1, #0, #11
     cmp r1, #55296
-    beq .p3709_1
+    beq .p3710_1
     mov r0, r5
     mov r1, r6
     mov r3, r9
     bl _ZL18__lasm_write_utf16RPhS_Dii
     cmp r0, #0
-    beq .p3709_4
+    beq .p3710_4
     ldr r0, [r7]
     add r0, r0, #4
     str r0, [r7]
-    b .p3709_2
-.p3709_3:
+    b .p3710_2
+.p3710_3:
     mov r0, #0
-.p3709_1:
+.p3710_1:
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3709_4:
+.p3710_4:
     mov r0, #1
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3709_5:
+.p3710_5:
     .cantunwind
     .fnend
 
@@ -133160,7 +133734,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3710_0:
+.p3711_0:
     .cantunwind
     .fnend
 
@@ -133177,13 +133751,13 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     ldr r1, [r12]
     ldr r10, [r0, #8]
     tst r5, #4
-    beq .p3711_0
+    beq .p3712_0
     sub r0, r3, r1
     cmp r0, #2
-    blt .p3711_0
+    blt .p3712_0
     ldrb r0, [r1]
     cmp r0, #254
-    blo .p3711_0
+    blo .p3712_0
     ldrb r2, [r1, #1]
     eor r2, r2, r0
     uxtb r2, r2
@@ -133193,31 +133767,31 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     clzeq r0, r0
     streq r1, [r12]
     lsreq r5, r0, #5
-.p3711_0:
+.p3712_0:
     cmp r1, r3
-    beq .p3711_1
+    beq .p3712_1
     and r11, r5, #1
     ldr r8, [sp, #44]
     eor r9, r11, #1
-.p3711_2:
+.p3712_2:
     ldr r2, [lr]
     mov r0, #1
     cmp r2, r8
-    beq .p3711_3
+    beq .p3712_3
     sub r2, r3, r1
     cmp r2, #2
-    blt .p3711_3
+    blt .p3712_3
     ldrb r6, [r1, r11]
     ldrb r4, [r1, r9]
     orr r7, r4, r6, lsl #8
     sub r4, r7, #55296
     lsrs r5, r4, #10
-    bne .p3711_4
+    bne .p3712_4
     mvn r6, #0
     cmp r10, #65536
-    blo .p3711_5
+    blo .p3712_5
     cmp r2, #4
-    blo .p3711_3
+    blo .p3712_3
     cmp r11, #0
     mov r0, #3
     movweq r0, #2
@@ -133228,40 +133802,40 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     orr r0, r2, r0, lsl #8
     sub r2, r0, #56320
     lsrs r0, r2, #10
-    bne .p3711_5
+    bne .p3712_5
     add r2, r2, r4, lsl #10
     add r0, r1, #2
     add r7, r2, #65536
-    b .p3711_6
-.p3711_4:
+    b .p3712_6
+.p3712_4:
     and r0, r6, #252
     mvn r6, #0
     cmp r0, #220
     mov r0, r1
-    beq .p3711_5
-.p3711_6:
+    beq .p3712_5
+.p3712_6:
     mov r6, r7
     add r0, r0, #2
     str r0, [r12]
-.p3711_5:
+.p3712_5:
     cmp r6, r10
-    bhi .p3711_7
+    bhi .p3712_7
     ldr r0, [lr]
     add r1, r0, #4
     str r1, [lr]
     str r6, [r0]
     ldr r1, [r12]
     cmp r1, r3
-    bne .p3711_2
-.p3711_1:
+    bne .p3712_2
+.p3712_1:
     mov r0, #0
-.p3711_3:
+.p3712_3:
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3711_7:
+.p3712_7:
     mov r0, #2
     str r1, [r12]
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3711_8:
+.p3712_8:
     .cantunwind
     .fnend
 
@@ -133269,7 +133843,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3712_0:
+.p3713_0:
     .cantunwind
     .fnend
 
@@ -133277,7 +133851,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3713_0:
+.p3714_0:
     .cantunwind
     .fnend
 
@@ -133297,7 +133871,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     bl _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3714_0:
+.p3715_0:
     .cantunwind
     .fnend
 
@@ -133308,12 +133882,12 @@ _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii:
     ldr lr, [sp, #36]
     sub r7, r1, r0
     cmp r7, #2
-    blt .p3715_0
+    blt .p3716_0
     ands r7, lr, #4
-    beq .p3715_0
+    beq .p3716_0
     ldrb r4, [r0]
     cmp r4, #254
-    blo .p3715_0
+    blo .p3716_0
     ldrb r7, [r0, #1]
     mov r12, r0
     eor r7, r7, r4
@@ -133323,54 +133897,54 @@ _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii:
     addeq r12, r0, #2
     clzeq r7, r7
     lsreq lr, r7, #5
-    b .p3715_1
-.p3715_0:
+    b .p3716_1
+.p3716_0:
     mov r12, r0
-.p3715_1:
+.p3716_1:
     cmp r2, #0
     cmpne r12, r1
-    bne .p3715_2
-.p3715_3:
+    bne .p3716_2
+.p3716_3:
     sub r0, r12, r0
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3715_2:
+.p3716_2:
     and r8, lr, #1
     sub r4, r2, #1
     eor lr, r8, #1
-.p3715_4:
+.p3716_4:
     sub r6, r1, r12
     mvn r5, #1
     cmp r6, #2
-    bge .p3715_5
+    bge .p3716_5
     mov r6, r12
-    b .p3715_6
-.p3715_5:
+    b .p3716_6
+.p3716_5:
     ldrb r7, [r12, r8]
     ldrb r2, [r12, lr]
     orr r11, r2, r7, lsl #8
     sub r10, r11, #55296
     lsrs r2, r10, #10
-    bne .p3715_7
+    bne .p3716_7
     cmp r3, #65536
-    bhs .p3715_8
+    bhs .p3716_8
     mov r6, r12
     mvn r5, #0
-    b .p3715_6
-.p3715_7:
+    b .p3716_6
+.p3716_7:
     and r2, r7, #252
     mvn r5, #0
     cmp r2, #220
     mov r9, r12
     mov r6, r12
-    beq .p3715_6
-.p3715_9:
+    beq .p3716_6
+.p3716_9:
     add r6, r9, #2
     mov r5, r11
-    b .p3715_6
-.p3715_8:
+    b .p3716_6
+.p3716_8:
     cmp r6, #4
     mov r6, r12
-    blo .p3715_6
+    blo .p3716_6
     cmp r8, #0
     mov r2, #3
     movweq r2, #2
@@ -133383,26 +133957,26 @@ _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii:
     sub r2, r2, #56320
     lsrs r5, r2, #10
     mvn r5, #0
-    bne .p3715_6
+    bne .p3716_6
     add r2, r2, r10, lsl #10
     add r9, r12, #2
     add r11, r2, #65536
-    b .p3715_9
-.p3715_6:
+    b .p3716_9
+.p3716_6:
     cmp r5, r3
-    bhi .p3715_3
+    bhi .p3716_3
     sub r2, r4, #1
     cmp r2, r4
-    bhs .p3715_10
+    bhs .p3716_10
     cmp r6, r1
     mov r4, r2
     mov r12, r6
-    bne .p3715_4
-    b .p3715_3
-.p3715_10:
+    bne .p3716_4
+    b .p3716_3
+.p3716_10:
     mov r12, r6
-    b .p3715_3
-.p3715_11:
+    b .p3716_3
+.p3716_11:
     .cantunwind
     .fnend
 
@@ -133413,7 +133987,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE13do_max_lengthEv:
     and r0, r1, r0, lsr #1
     orr r0, r0, #4
     bx lr
-.p3716_0:
+.p3717_0:
     .cantunwind
     .fnend
 
@@ -133424,7 +133998,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIDiED0Ev:
     bl _ZNSt6locale5facetD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3717_0:
+.p3718_0:
     .cantunwind
     .fnend
 
@@ -133442,73 +134016,73 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     ldrb r0, [r0, #12]
     ldr r8, [sp, #40]
     tst r0, #2
-    beq .p3718_0
+    beq .p3719_0
     sub r0, r8, r1
     mov r9, #1
     cmp r0, #3
-    blo .p3718_1
+    blo .p3719_1
     movw r2, #65279
     mvn r0, #1
     mov r1, #2
-.p3718_2:
+.p3719_2:
     ldr r3, [r5]
     lsr r6, r2, #6
     bfi r2, r1, #6, #26
     strb r2, [r3, -r0]
     adds r0, r0, #1
     mov r2, r6
-    blo .p3718_2
+    blo .p3719_2
     ldr r0, [r5]
     mov r1, #239
     strb r1, [r0]
     ldr r0, [r5]
     add r0, r0, #3
     str r0, [r5]
-.p3718_0:
+.p3719_0:
     ldr r0, [r10]
     mov r9, #0
-.p3718_3:
+.p3719_3:
     cmp r0, r4
-    beq .p3718_1
+    beq .p3719_1
     ldr r2, [r0]
     mov r6, #1
     sub r1, r2, #55296
     lsrs r3, r1, #11
-    bne .p3718_4
+    bne .p3719_4
     lsr r2, r2, #10
     cmp r2, #54
-    bhi .p3718_5
+    bhi .p3719_5
     sub r2, r4, r0
     cmp r2, #8
-    blt .p3718_6
+    blt .p3719_6
     ldr r0, [r0, #4]
     mov r6, #2
     sub r0, r0, #56320
     lsrs r2, r0, #10
-    bne .p3718_5
+    bne .p3719_5
     add r0, r0, r1, lsl #10
     add r2, r0, #65536
-.p3718_4:
+.p3719_4:
     cmp r2, r7
-    bhi .p3718_5
+    bhi .p3719_5
     mov r0, r5
     mov r1, r8
     bl _ZL17__lasm_write_utf8RPhS_Di
     cmp r0, #0
-    beq .p3718_6
+    beq .p3719_6
     ldr r0, [r10]
     add r0, r0, r6, lsl #2
     str r0, [r10]
-    b .p3718_3
-.p3718_5:
+    b .p3719_3
+.p3719_5:
     mov r9, #2
-    b .p3718_1
-.p3718_6:
+    b .p3719_1
+.p3719_6:
     mov r9, #1
-.p3718_1:
+.p3719_1:
     mov r0, r9
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3718_7:
+.p3719_7:
     .cantunwind
     .fnend
 
@@ -133518,7 +134092,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3719_0:
+.p3720_0:
     .cantunwind
     .fnend
 
@@ -133538,39 +134112,39 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     ldrb r0, [r0, #12]
     ldr r4, [r8]
     tst r0, #4
-    beq .p3720_0
+    beq .p3721_0
     sub r0, r5, r4
     cmp r0, #3
-    blt .p3720_0
+    blt .p3721_0
     ldrb r0, [r4]
     cmp r0, #239
     ldrbeq r0, [r4, #1]
     cmpeq r0, #187
-    beq .p3720_1
-.p3720_0:
+    beq .p3721_1
+.p3721_0:
     cmp r4, r5
-    beq .p3720_2
+    beq .p3721_2
     ldr r10, [sp, #48]
     mov r11, #55
     mov r7, #1
-.p3720_3:
+.p3721_3:
     ldr r0, [r9]
     cmp r0, r10
-    beq .p3720_4
+    beq .p3721_4
     mov r0, r8
     mov r1, r5
     mov r2, r6
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn r0, #2
-    beq .p3720_4
+    beq .p3721_4
     cmp r0, r6
-    bhi .p3720_5
+    bhi .p3721_5
     ldr r1, [r9]
     cmp r0, #65536
-    blo .p3720_6
+    blo .p3721_6
     sub r2, r10, r1
     cmp r2, #8
-    blt .p3720_7
+    blt .p3721_7
     add r2, r1, #4
     str r2, [r9]
     movw r2, #55232
@@ -133578,34 +134152,34 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     str r2, [r1]
     ldr r1, [r9]
     bfi r0, r11, #10, #22
-.p3720_6:
+.p3721_6:
     add r2, r1, #4
     str r2, [r9]
     str r0, [r1]
     ldr r4, [r8]
     cmp r4, r5
-    bne .p3720_3
-.p3720_2:
+    bne .p3721_3
+.p3721_2:
     mov r7, #0
-    b .p3720_4
-.p3720_5:
+    b .p3721_4
+.p3721_5:
     mov r7, #2
-    b .p3720_8
-.p3720_1:
+    b .p3721_8
+.p3721_1:
     ldrb r0, [r4, #2]
     cmp r0, #191
     addeq r4, r4, #3
     streq r4, [r8]
-    b .p3720_0
-.p3720_7:
+    b .p3721_0
+.p3721_7:
     mov r7, #1
-.p3720_8:
+.p3721_8:
     str r4, [r8]
-.p3720_4:
+.p3721_4:
     mov r0, r7
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3720_9:
+.p3721_9:
     .cantunwind
     .fnend
 
@@ -133613,7 +134187,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3721_0:
+.p3722_0:
     .cantunwind
     .fnend
 
@@ -133621,7 +134195,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3722_0:
+.p3723_0:
     .cantunwind
     .fnend
 
@@ -133641,7 +134215,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     bl _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3723_0:
+.p3724_0:
     .cantunwind
     .fnend
 
@@ -133652,14 +134226,14 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE13do_max_lengthEv:
     tst r1, #4
     movweq r0, #4
     bx lr
-.p3724_0:
+.p3725_0:
     .cantunwind
     .fnend
 
 _ZNSt19__codecvt_utf8_baseIwED2Ev:
     .fnstart
     b _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3725_0:
+.p3726_0:
     .cantunwind
     .fnend
 
@@ -133670,7 +134244,7 @@ _ZNSt19__codecvt_utf8_baseIwED0Ev:
     bl _ZNSt7codecvtIwc11__mbstate_tED2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3726_0:
+.p3727_0:
     .cantunwind
     .fnend
 
@@ -133688,58 +134262,58 @@ _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     ldrb r0, [r0, #16]
     ldr r8, [sp, #40]
     tst r0, #2
-    beq .p3727_0
+    beq .p3728_0
     sub r1, r8, r1
     mov r0, #1
     cmp r1, #3
-    blo .p3727_1
+    blo .p3728_1
     movw r2, #65279
     mvn r0, #1
     mov r1, #2
-.p3727_2:
+.p3728_2:
     ldr r3, [r5]
     lsr r7, r2, #6
     bfi r2, r1, #6, #26
     strb r2, [r3, -r0]
     adds r0, r0, #1
     mov r2, r7
-    blo .p3727_2
+    blo .p3728_2
     ldr r0, [r5]
     mov r1, #239
     strb r1, [r0]
     ldr r0, [r5]
     add r0, r0, #3
     str r0, [r5]
-.p3727_0:
+.p3728_0:
     ldr r0, [r9]
-.p3727_3:
+.p3728_3:
     cmp r0, r4
-    beq .p3727_4
+    beq .p3728_4
     ldr r2, [r0]
     mov r0, #2
     cmp r2, r6
-    bhi .p3727_1
+    bhi .p3728_1
     mov r1, r2
     bfc r1, #0, #11
     cmp r1, #55296
-    beq .p3727_1
+    beq .p3728_1
     mov r0, r5
     mov r1, r8
     bl _ZL17__lasm_write_utf8RPhS_Di
     cmp r0, #0
-    beq .p3727_5
+    beq .p3728_5
     ldr r0, [r9]
     add r0, r0, #4
     str r0, [r9]
-    b .p3727_3
-.p3727_4:
+    b .p3728_3
+.p3728_4:
     mov r0, #0
-.p3727_1:
+.p3728_1:
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3727_5:
+.p3728_5:
     mov r0, #1
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3727_6:
+.p3728_6:
     .cantunwind
     .fnend
 
@@ -133749,7 +134323,7 @@ _ZNKSt19__codecvt_utf8_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3728_0:
+.p3729_0:
     .cantunwind
     .fnend
 
@@ -133767,55 +134341,55 @@ _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     ldrb r0, [r0, #16]
     ldr r5, [r8]
     tst r0, #4
-    beq .p3729_0
+    beq .p3730_0
     sub r0, r4, r5
     cmp r0, #3
-    blt .p3729_0
+    blt .p3730_0
     ldrb r0, [r5]
     cmp r0, #239
     ldrbeq r0, [r5, #1]
     cmpeq r0, #187
-    beq .p3729_1
-.p3729_0:
+    beq .p3730_1
+.p3730_0:
     cmp r5, r4
-    beq .p3729_2
+    beq .p3730_2
     ldr r10, [sp, #40]
     mov r7, #1
-.p3729_3:
+.p3730_3:
     ldr r0, [r9]
     cmp r0, r10
-    beq .p3729_4
+    beq .p3730_4
     mov r0, r8
     mov r1, r4
     mov r2, r6
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn r0, #2
-    beq .p3729_4
+    beq .p3730_4
     cmp r0, r6
-    bhi .p3729_5
+    bhi .p3730_5
     ldr r1, [r9]
     add r2, r1, #4
     str r2, [r9]
     str r0, [r1]
     ldr r5, [r8]
     cmp r5, r4
-    bne .p3729_3
-.p3729_2:
+    bne .p3730_3
+.p3730_2:
     mov r7, #0
-    b .p3729_4
-.p3729_5:
+    b .p3730_4
+.p3730_5:
     str r5, [r8]
     mov r7, #2
-.p3729_4:
+.p3730_4:
     mov r0, r7
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3729_1:
+.p3730_1:
     ldrb r0, [r5, #2]
     cmp r0, #191
     addeq r5, r5, #3
     streq r5, [r8]
-    b .p3729_0
-.p3729_6:
+    b .p3730_0
+.p3730_6:
     .cantunwind
     .fnend
 
@@ -133823,7 +134397,7 @@ _ZNKSt19__codecvt_utf8_baseIwE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3730_0:
+.p3731_0:
     .cantunwind
     .fnend
 
@@ -133831,7 +134405,7 @@ _ZNKSt19__codecvt_utf8_baseIwE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3731_0:
+.p3732_0:
     .cantunwind
     .fnend
 
@@ -133851,7 +134425,7 @@ _ZNKSt19__codecvt_utf8_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     bl _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3732_0:
+.p3733_0:
     .cantunwind
     .fnend
 
@@ -133862,14 +134436,14 @@ _ZNKSt19__codecvt_utf8_baseIwE13do_max_lengthEv:
     tst r1, #4
     movweq r0, #4
     bx lr
-.p3733_0:
+.p3734_0:
     .cantunwind
     .fnend
 
 _ZNSt20__codecvt_utf16_baseIwED2Ev:
     .fnstart
     b _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3734_0:
+.p3735_0:
     .cantunwind
     .fnend
 
@@ -133880,7 +134454,7 @@ _ZNSt20__codecvt_utf16_baseIwED0Ev:
     bl _ZNSt7codecvtIwc11__mbstate_tED2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3735_0:
+.p3736_0:
     .cantunwind
     .fnend
 
@@ -133897,7 +134471,7 @@ _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     ldrd r8, r9, [r0, #12]
     tst r9, #2
     ldr r6, [sp, #40]
-    beq .p3736_0
+    beq .p3737_0
     mov r0, r5
     mov r1, r6
     movw r2, #65279
@@ -133906,38 +134480,38 @@ _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     mov r1, r0
     mov r0, #1
     cmp r1, #0
-    beq .p3736_1
-.p3736_0:
+    beq .p3737_1
+.p3737_0:
     ldr r0, [r7]
-.p3736_2:
+.p3737_2:
     cmp r0, r4
-    beq .p3736_3
+    beq .p3737_3
     ldr r2, [r0]
     mov r0, #2
     cmp r2, r8
-    bhi .p3736_1
+    bhi .p3737_1
     mov r1, r2
     bfc r1, #0, #11
     cmp r1, #55296
-    beq .p3736_1
+    beq .p3737_1
     mov r0, r5
     mov r1, r6
     mov r3, r9
     bl _ZL18__lasm_write_utf16RPhS_Dii
     cmp r0, #0
-    beq .p3736_4
+    beq .p3737_4
     ldr r0, [r7]
     add r0, r0, #4
     str r0, [r7]
-    b .p3736_2
-.p3736_3:
+    b .p3737_2
+.p3737_3:
     mov r0, #0
-.p3736_1:
+.p3737_1:
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3736_4:
+.p3737_4:
     mov r0, #1
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3736_5:
+.p3737_5:
     .cantunwind
     .fnend
 
@@ -133947,7 +134521,7 @@ _ZNKSt20__codecvt_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3737_0:
+.p3738_0:
     .cantunwind
     .fnend
 
@@ -133964,13 +134538,13 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     ldr r1, [r12]
     ldr r10, [r0, #12]
     tst r5, #4
-    beq .p3738_0
+    beq .p3739_0
     sub r0, r3, r1
     cmp r0, #2
-    blt .p3738_0
+    blt .p3739_0
     ldrb r0, [r1]
     cmp r0, #254
-    blo .p3738_0
+    blo .p3739_0
     ldrb r2, [r1, #1]
     eor r2, r2, r0
     uxtb r2, r2
@@ -133980,31 +134554,31 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     clzeq r0, r0
     streq r1, [r12]
     lsreq r5, r0, #5
-.p3738_0:
+.p3739_0:
     cmp r1, r3
-    beq .p3738_1
+    beq .p3739_1
     and r11, r5, #1
     ldr r8, [sp, #44]
     eor r9, r11, #1
-.p3738_2:
+.p3739_2:
     ldr r2, [lr]
     mov r0, #1
     cmp r2, r8
-    beq .p3738_3
+    beq .p3739_3
     sub r2, r3, r1
     cmp r2, #2
-    blt .p3738_3
+    blt .p3739_3
     ldrb r6, [r1, r11]
     ldrb r4, [r1, r9]
     orr r7, r4, r6, lsl #8
     sub r4, r7, #55296
     lsrs r5, r4, #10
-    bne .p3738_4
+    bne .p3739_4
     mvn r6, #0
     cmp r10, #65536
-    blo .p3738_5
+    blo .p3739_5
     cmp r2, #4
-    blo .p3738_3
+    blo .p3739_3
     cmp r11, #0
     mov r0, #3
     movweq r0, #2
@@ -134015,40 +134589,40 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     orr r0, r2, r0, lsl #8
     sub r2, r0, #56320
     lsrs r0, r2, #10
-    bne .p3738_5
+    bne .p3739_5
     add r2, r2, r4, lsl #10
     add r0, r1, #2
     add r7, r2, #65536
-    b .p3738_6
-.p3738_4:
+    b .p3739_6
+.p3739_4:
     and r0, r6, #252
     mvn r6, #0
     cmp r0, #220
     mov r0, r1
-    beq .p3738_5
-.p3738_6:
+    beq .p3739_5
+.p3739_6:
     mov r6, r7
     add r0, r0, #2
     str r0, [r12]
-.p3738_5:
+.p3739_5:
     cmp r6, r10
-    bhi .p3738_7
+    bhi .p3739_7
     ldr r0, [lr]
     add r1, r0, #4
     str r1, [lr]
     str r6, [r0]
     ldr r1, [r12]
     cmp r1, r3
-    bne .p3738_2
-.p3738_1:
+    bne .p3739_2
+.p3739_1:
     mov r0, #0
-.p3738_3:
+.p3739_3:
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3738_7:
+.p3739_7:
     mov r0, #2
     str r1, [r12]
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3738_8:
+.p3739_8:
     .cantunwind
     .fnend
 
@@ -134056,7 +134630,7 @@ _ZNKSt20__codecvt_utf16_baseIwE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3739_0:
+.p3740_0:
     .cantunwind
     .fnend
 
@@ -134064,7 +134638,7 @@ _ZNKSt20__codecvt_utf16_baseIwE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3740_0:
+.p3741_0:
     .cantunwind
     .fnend
 
@@ -134084,7 +134658,7 @@ _ZNKSt20__codecvt_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     bl _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3741_0:
+.p3742_0:
     .cantunwind
     .fnend
 
@@ -134095,14 +134669,14 @@ _ZNKSt20__codecvt_utf16_baseIwE13do_max_lengthEv:
     and r0, r1, r0, lsr #1
     orr r0, r0, #4
     bx lr
-.p3742_0:
+.p3743_0:
     .cantunwind
     .fnend
 
 _ZNSt25__codecvt_utf8_utf16_baseIwED2Ev:
     .fnstart
     b _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3743_0:
+.p3744_0:
     .cantunwind
     .fnend
 
@@ -134113,7 +134687,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIwED0Ev:
     bl _ZNSt7codecvtIwc11__mbstate_tED2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3744_0:
+.p3745_0:
     .cantunwind
     .fnend
 
@@ -134131,73 +134705,73 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     ldrb r0, [r0, #16]
     ldr r8, [sp, #40]
     tst r0, #2
-    beq .p3745_0
+    beq .p3746_0
     sub r0, r8, r1
     mov r9, #1
     cmp r0, #3
-    blo .p3745_1
+    blo .p3746_1
     movw r2, #65279
     mvn r0, #1
     mov r1, #2
-.p3745_2:
+.p3746_2:
     ldr r3, [r5]
     lsr r6, r2, #6
     bfi r2, r1, #6, #26
     strb r2, [r3, -r0]
     adds r0, r0, #1
     mov r2, r6
-    blo .p3745_2
+    blo .p3746_2
     ldr r0, [r5]
     mov r1, #239
     strb r1, [r0]
     ldr r0, [r5]
     add r0, r0, #3
     str r0, [r5]
-.p3745_0:
+.p3746_0:
     ldr r0, [r10]
     mov r9, #0
-.p3745_3:
+.p3746_3:
     cmp r0, r4
-    beq .p3745_1
+    beq .p3746_1
     ldr r2, [r0]
     mov r6, #1
     sub r1, r2, #55296
     lsrs r3, r1, #11
-    bne .p3745_4
+    bne .p3746_4
     lsr r2, r2, #10
     cmp r2, #54
-    bhi .p3745_5
+    bhi .p3746_5
     sub r2, r4, r0
     cmp r2, #8
-    blt .p3745_6
+    blt .p3746_6
     ldr r0, [r0, #4]
     mov r6, #2
     sub r0, r0, #56320
     lsrs r2, r0, #10
-    bne .p3745_5
+    bne .p3746_5
     add r0, r0, r1, lsl #10
     add r2, r0, #65536
-.p3745_4:
+.p3746_4:
     cmp r2, r7
-    bhi .p3745_5
+    bhi .p3746_5
     mov r0, r5
     mov r1, r8
     bl _ZL17__lasm_write_utf8RPhS_Di
     cmp r0, #0
-    beq .p3745_6
+    beq .p3746_6
     ldr r0, [r10]
     add r0, r0, r6, lsl #2
     str r0, [r10]
-    b .p3745_3
-.p3745_5:
+    b .p3746_3
+.p3746_5:
     mov r9, #2
-    b .p3745_1
-.p3745_6:
+    b .p3746_1
+.p3746_6:
     mov r9, #1
-.p3745_1:
+.p3746_1:
     mov r0, r9
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3745_7:
+.p3746_7:
     .cantunwind
     .fnend
 
@@ -134207,7 +134781,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     str r2, [r0]
     mov r0, #3
     bx lr
-.p3746_0:
+.p3747_0:
     .cantunwind
     .fnend
 
@@ -134227,39 +134801,39 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     ldrb r0, [r0, #16]
     ldr r4, [r8]
     tst r0, #4
-    beq .p3747_0
+    beq .p3748_0
     sub r0, r5, r4
     cmp r0, #3
-    blt .p3747_0
+    blt .p3748_0
     ldrb r0, [r4]
     cmp r0, #239
     ldrbeq r0, [r4, #1]
     cmpeq r0, #187
-    beq .p3747_1
-.p3747_0:
+    beq .p3748_1
+.p3748_0:
     cmp r4, r5
-    beq .p3747_2
+    beq .p3748_2
     ldr r10, [sp, #48]
     mov r11, #55
     mov r7, #1
-.p3747_3:
+.p3748_3:
     ldr r0, [r9]
     cmp r0, r10
-    beq .p3747_4
+    beq .p3748_4
     mov r0, r8
     mov r1, r5
     mov r2, r6
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn r0, #2
-    beq .p3747_4
+    beq .p3748_4
     cmp r0, r6
-    bhi .p3747_5
+    bhi .p3748_5
     ldr r1, [r9]
     cmp r0, #65536
-    blo .p3747_6
+    blo .p3748_6
     sub r2, r10, r1
     cmp r2, #8
-    blt .p3747_7
+    blt .p3748_7
     add r2, r1, #4
     str r2, [r9]
     movw r2, #55232
@@ -134267,34 +134841,34 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     str r2, [r1]
     ldr r1, [r9]
     bfi r0, r11, #10, #22
-.p3747_6:
+.p3748_6:
     add r2, r1, #4
     str r2, [r9]
     str r0, [r1]
     ldr r4, [r8]
     cmp r4, r5
-    bne .p3747_3
-.p3747_2:
+    bne .p3748_3
+.p3748_2:
     mov r7, #0
-    b .p3747_4
-.p3747_5:
+    b .p3748_4
+.p3748_5:
     mov r7, #2
-    b .p3747_8
-.p3747_1:
+    b .p3748_8
+.p3748_1:
     ldrb r0, [r4, #2]
     cmp r0, #191
     addeq r4, r4, #3
     streq r4, [r8]
-    b .p3747_0
-.p3747_7:
+    b .p3748_0
+.p3748_7:
     mov r7, #1
-.p3747_8:
+.p3748_8:
     str r4, [r8]
-.p3747_4:
+.p3748_4:
     mov r0, r7
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3747_9:
+.p3748_9:
     .cantunwind
     .fnend
 
@@ -134302,7 +134876,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE11do_encodingEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3748_0:
+.p3749_0:
     .cantunwind
     .fnend
 
@@ -134310,7 +134884,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE16do_always_noconvEv:
     .fnstart
     mov r0, #0
     bx lr
-.p3749_0:
+.p3750_0:
     .cantunwind
     .fnend
 
@@ -134330,7 +134904,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     bl _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p3750_0:
+.p3751_0:
     .cantunwind
     .fnend
 
@@ -134341,7 +134915,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE13do_max_lengthEv:
     tst r1, #4
     movweq r0, #4
     bx lr
-.p3751_0:
+.p3752_0:
     .cantunwind
     .fnend
 
@@ -134365,39 +134939,39 @@ _ZL18__lasm_write_utf16RPhS_Dii:
     sub lr, r1, r4
     lsl r12, r2, #1
     cmp lr, r2, lsl #1
-    blt .p3752_0
+    blt .p3753_0
     mov r1, sp
-.p3752_1:
+.p3753_1:
     ldr r4, [r1], #4
     tst r3, #1
-    bne .p3752_2
+    bne .p3753_2
     ldr r5, [r0]
     add r6, r5, #1
     str r6, [r0]
     lsr r6, r4, #8
     strb r6, [r5]
     mov r5, r4
-    b .p3752_3
-.p3752_2:
+    b .p3753_3
+.p3753_2:
     ldr r6, [r0]
     lsr r5, r4, #8
     add r7, r6, #1
     str r7, [r0]
     strb r4, [r6]
-.p3752_3:
+.p3753_3:
     ldr r4, [r0]
     subs r2, r2, #1
     add r6, r4, #1
     str r6, [r0]
     strb r5, [r4]
-    bne .p3752_1
-.p3752_0:
+    bne .p3753_1
+.p3753_0:
     mov r0, #0
     cmp lr, r12
     movwge r0, #1
     add sp, sp, #8
     pop {r4, r5, r6, r7, r11, pc}
-.p3752_4:
+.p3753_4:
     .cantunwind
     .fnend
 
@@ -134407,39 +134981,39 @@ _ZL17__lasm_write_utf8RPhS_Di:
     push {r4, lr}
     mov r12, #1
     cmp r2, #128
-    blo .p3753_0
+    blo .p3754_0
     cmp r2, #2048
-    bhs .p3753_1
+    bhs .p3754_1
     ldr r3, [r0]
     sub r3, r1, r3
     mov r1, #0
     cmp r3, #1
-    bls .p3753_2
+    bls .p3754_2
     mov r12, #2
     mov r1, #1
-    b .p3753_3
-.p3753_1:
+    b .p3754_3
+.p3754_1:
     mov r12, #4
     cmp r2, #65536
     movwlo r12, #3
-.p3753_0:
+.p3754_0:
     ldr lr, [r0]
     sub r3, r1, lr
     mov r1, #0
     cmp r3, r12
-    blo .p3753_2
+    blo .p3754_2
     subs r1, r12, #1
-    beq .p3753_4
-.p3753_3:
+    beq .p3754_4
+.p3754_3:
     mov lr, #2
-.p3753_5:
+.p3754_5:
     ldr r4, [r0]
     lsr r3, r2, #6
     bfi r2, lr, #6, #26
     strb r2, [r4, r1]
     subs r1, r1, #1
     mov r2, r3
-    bne .p3753_5
+    bne .p3754_5
     ldr r1, [r0]
     mov r2, #3840
     orr r2, r3, r2, lsr r12
@@ -134447,17 +135021,17 @@ _ZL17__lasm_write_utf8RPhS_Di:
     ldr r1, [r0]
     add r1, r1, r12
     str r1, [r0]
-    b .p3753_6
-.p3753_4:
+    b .p3754_6
+.p3754_4:
     add r1, lr, #1
     str r1, [r0]
     strb r2, [lr]
-.p3753_6:
+.p3754_6:
     mov r1, #1
-.p3753_2:
+.p3754_2:
     mov r0, r1
     pop {r4, pc}
-.p3753_7:
+.p3754_7:
     .cantunwind
     .fnend
 
@@ -134470,24 +135044,24 @@ _ZL16__lasm_read_utf8RPKhS0_Di:
     ldrsb r4, [r3]
     cmn r4, #1
     uxtb r0, r4
-    ble .p3754_0
+    ble .p3755_0
     mov r1, #1
-.p3754_1:
+.p3755_1:
     add r1, r3, r1
     str r1, [r12]
     pop {r4, r5, r11, pc}
-.p3754_0:
+.p3755_0:
     cmp r0, #194
-    blo .p3754_2
+    blo .p3755_2
     lsrs r2, r2, #16
     mov r2, #239
     movwne r2, #244
     cmp r2, r0
-    bhs .p3754_3
-.p3754_2:
+    bhs .p3755_3
+.p3755_2:
     mvn r0, #0
     pop {r4, r5, r11, pc}
-.p3754_3:
+.p3755_3:
     sub lr, r1, r3
     mov r1, #4
     cmp r0, #240
@@ -134495,11 +135069,11 @@ _ZL16__lasm_read_utf8RPKhS0_Di:
     cmp r0, #224
     movwlo r1, #2
     cmp lr, #2
-    bhs .p3754_4
-.p3754_5:
+    bhs .p3755_4
+.p3755_5:
     mvn r0, #1
     pop {r4, r5, r11, pc}
-.p3754_4:
+.p3755_4:
     mov r2, #191
     cmp r0, #244
     movweq r2, #143
@@ -134512,26 +135086,26 @@ _ZL16__lasm_read_utf8RPKhS0_Di:
     cmp r0, #224
     movweq r5, #160
     cmp r5, r4
-    bhi .p3754_2
+    bhi .p3755_2
     cmp r2, r4
-    blo .p3754_2
+    blo .p3755_2
     mov r2, #127
     and r0, r0, r2, lsr r1
     mov r2, #1
-.p3754_6:
+.p3755_6:
     cmp lr, r2
-    beq .p3754_5
+    beq .p3755_5
     ldrb r4, [r3, r2]
     and r5, r4, #192
     cmp r5, #128
-    bne .p3754_2
+    bne .p3755_2
     and r4, r4, #63
     add r2, r2, #1
     orr r0, r4, r0, lsl #6
     cmp r1, r2
-    bne .p3754_6
-    b .p3754_1
-.p3754_7:
+    bne .p3755_6
+    b .p3755_1
+.p3755_7:
     .cantunwind
     .fnend
 
@@ -134593,203 +135167,250 @@ _ZNSt25__codecvt_utf8_utf16_baseIwED1Ev:
     b _ZNSt25__codecvt_utf8_utf16_baseIwED2Ev
 
 _ZTVSt7codecvtIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt7codecvtIDsc11__mbstate_tE, _ZNSt7codecvtIDsc11__mbstate_tED2Ev, _ZNSt7codecvtIDsc11__mbstate_tED0Ev, _ZNKSt7codecvtIDsc11__mbstate_tE6do_outERS0_PKDsS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIDsc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIDsc11__mbstate_tE5do_inERS0_PKcS4_RS4_PDsS6_RS6_, _ZNKSt7codecvtIDsc11__mbstate_tE11do_encodingEv
     .long _ZNKSt7codecvtIDsc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIDsc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIDsc11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTSSt7codecvtIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIDsc11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIDsc11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIDsc11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIDsc11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIDsc11__mbstate_tE
     .balign 4
 
 _ZTVSt7codecvtIDic11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt7codecvtIDic11__mbstate_tE, _ZNSt7codecvtIDic11__mbstate_tED2Ev, _ZNSt7codecvtIDic11__mbstate_tED0Ev, _ZNKSt7codecvtIDic11__mbstate_tE6do_outERS0_PKDiS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIDic11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIDic11__mbstate_tE5do_inERS0_PKcS4_RS4_PDiS6_RS6_, _ZNKSt7codecvtIDic11__mbstate_tE11do_encodingEv
     .long _ZNKSt7codecvtIDic11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIDic11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIDic11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTSSt7codecvtIDic11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIDic11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIDic11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIDic11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIDic11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIDic11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIDic11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIDic11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIDic11__mbstate_tE
     .balign 4
 
 _ZTVSt7codecvtIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt7codecvtIDsDu11__mbstate_tE, _ZNSt7codecvtIDsDu11__mbstate_tED2Ev, _ZNSt7codecvtIDsDu11__mbstate_tED0Ev, _ZNKSt7codecvtIDsDu11__mbstate_tE6do_outERS0_PKDsS4_RS4_PDuS6_RS6_, _ZNKSt7codecvtIDsDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_, _ZNKSt7codecvtIDsDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDsS6_RS6_, _ZNKSt7codecvtIDsDu11__mbstate_tE11do_encodingEv
     .long _ZNKSt7codecvtIDsDu11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIDsDu11__mbstate_tE9do_lengthERS0_PKDuS4_j, _ZNKSt7codecvtIDsDu11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTSSt7codecvtIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIDsDu11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIDsDu11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIDsDu11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIDsDu11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIDsDu11__mbstate_tE
     .balign 4
 
 _ZTVSt7codecvtIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .long 0, _ZTISt7codecvtIDiDu11__mbstate_tE, _ZNSt7codecvtIDiDu11__mbstate_tED2Ev, _ZNSt7codecvtIDiDu11__mbstate_tED0Ev, _ZNKSt7codecvtIDiDu11__mbstate_tE6do_outERS0_PKDiS4_RS4_PDuS6_RS6_, _ZNKSt7codecvtIDiDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_, _ZNKSt7codecvtIDiDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDiS6_RS6_, _ZNKSt7codecvtIDiDu11__mbstate_tE11do_encodingEv
     .long _ZNKSt7codecvtIDiDu11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIDiDu11__mbstate_tE9do_lengthERS0_PKDuS4_j, _ZNKSt7codecvtIDiDu11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTSSt7codecvtIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIDiDu11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIDiDu11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIDiDu11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIDiDu11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIDiDu11__mbstate_tE
     .balign 4
 
 _ZTVSt19__codecvt_utf8_baseIDsE:
+    .section .data.rel.ro
     .long 0, _ZTISt19__codecvt_utf8_baseIDsE, _ZNSt7codecvtIDsc11__mbstate_tED2Ev, _ZNSt19__codecvt_utf8_baseIDsED0Ev, _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_, _ZNKSt19__codecvt_utf8_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt19__codecvt_utf8_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_, _ZNKSt19__codecvt_utf8_baseIDsE11do_encodingEv
     .long _ZNKSt19__codecvt_utf8_baseIDsE16do_always_noconvEv, _ZNKSt19__codecvt_utf8_baseIDsE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt19__codecvt_utf8_baseIDsE13do_max_lengthEv
     .balign 4
 
 _ZTSSt19__codecvt_utf8_baseIDsE:
+    .section .data.rel.ro
     .asciz "St19__codecvt_utf8_baseIDsE"
     .balign 4
 
 _ZTISt19__codecvt_utf8_baseIDsE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt19__codecvt_utf8_baseIDsE, _ZTISt7codecvtIDsc11__mbstate_tE
     .balign 4
 
 _ZTVSt20__codecvt_utf16_baseIDsE:
+    .section .data.rel.ro
     .long 0, _ZTISt20__codecvt_utf16_baseIDsE, _ZNSt7codecvtIDsc11__mbstate_tED2Ev, _ZNSt20__codecvt_utf16_baseIDsED0Ev, _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_, _ZNKSt20__codecvt_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt20__codecvt_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_, _ZNKSt20__codecvt_utf16_baseIDsE11do_encodingEv
     .long _ZNKSt20__codecvt_utf16_baseIDsE16do_always_noconvEv, _ZNKSt20__codecvt_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt20__codecvt_utf16_baseIDsE13do_max_lengthEv
     .balign 4
 
 _ZTSSt20__codecvt_utf16_baseIDsE:
+    .section .data.rel.ro
     .asciz "St20__codecvt_utf16_baseIDsE"
     .balign 4
 
 _ZTISt20__codecvt_utf16_baseIDsE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt20__codecvt_utf16_baseIDsE, _ZTISt7codecvtIDsc11__mbstate_tE
     .balign 4
 
 _ZTVSt25__codecvt_utf8_utf16_baseIDsE:
+    .section .data.rel.ro
     .long 0, _ZTISt25__codecvt_utf8_utf16_baseIDsE, _ZNSt7codecvtIDsc11__mbstate_tED2Ev, _ZNSt25__codecvt_utf8_utf16_baseIDsED0Ev, _ZNKSt25__codecvt_utf8_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt25__codecvt_utf8_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIDsE11do_encodingEv
     .long _ZNKSt25__codecvt_utf8_utf16_baseIDsE16do_always_noconvEv, _ZNKSt25__codecvt_utf8_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt25__codecvt_utf8_utf16_baseIDsE13do_max_lengthEv
     .balign 4
 
 _ZTSSt25__codecvt_utf8_utf16_baseIDsE:
+    .section .data.rel.ro
     .asciz "St25__codecvt_utf8_utf16_baseIDsE"
     .balign 4
 
 _ZTISt25__codecvt_utf8_utf16_baseIDsE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt25__codecvt_utf8_utf16_baseIDsE, _ZTISt7codecvtIDsc11__mbstate_tE
     .balign 4
 
 _ZTVSt19__codecvt_utf8_baseIDiE:
+    .section .data.rel.ro
     .long 0, _ZTISt19__codecvt_utf8_baseIDiE, _ZNSt7codecvtIDic11__mbstate_tED2Ev, _ZNSt19__codecvt_utf8_baseIDiED0Ev, _ZNKSt19__codecvt_utf8_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_, _ZNKSt19__codecvt_utf8_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt19__codecvt_utf8_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_, _ZNKSt19__codecvt_utf8_baseIDiE11do_encodingEv
     .long _ZNKSt19__codecvt_utf8_baseIDiE16do_always_noconvEv, _ZNKSt19__codecvt_utf8_baseIDiE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt19__codecvt_utf8_baseIDiE13do_max_lengthEv
     .balign 4
 
 _ZTSSt19__codecvt_utf8_baseIDiE:
+    .section .data.rel.ro
     .asciz "St19__codecvt_utf8_baseIDiE"
     .balign 4
 
 _ZTISt19__codecvt_utf8_baseIDiE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt19__codecvt_utf8_baseIDiE, _ZTISt7codecvtIDic11__mbstate_tE
     .balign 4
 
 _ZTVSt20__codecvt_utf16_baseIDiE:
+    .section .data.rel.ro
     .long 0, _ZTISt20__codecvt_utf16_baseIDiE, _ZNSt7codecvtIDic11__mbstate_tED2Ev, _ZNSt20__codecvt_utf16_baseIDiED0Ev, _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_, _ZNKSt20__codecvt_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_, _ZNKSt20__codecvt_utf16_baseIDiE11do_encodingEv
     .long _ZNKSt20__codecvt_utf16_baseIDiE16do_always_noconvEv, _ZNKSt20__codecvt_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt20__codecvt_utf16_baseIDiE13do_max_lengthEv
     .balign 4
 
 _ZTSSt20__codecvt_utf16_baseIDiE:
+    .section .data.rel.ro
     .asciz "St20__codecvt_utf16_baseIDiE"
     .balign 4
 
 _ZTISt20__codecvt_utf16_baseIDiE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt20__codecvt_utf16_baseIDiE, _ZTISt7codecvtIDic11__mbstate_tE
     .balign 4
 
 _ZTVSt25__codecvt_utf8_utf16_baseIDiE:
+    .section .data.rel.ro
     .long 0, _ZTISt25__codecvt_utf8_utf16_baseIDiE, _ZNSt7codecvtIDic11__mbstate_tED2Ev, _ZNSt25__codecvt_utf8_utf16_baseIDiED0Ev, _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIDiE11do_encodingEv
     .long _ZNKSt25__codecvt_utf8_utf16_baseIDiE16do_always_noconvEv, _ZNKSt25__codecvt_utf8_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt25__codecvt_utf8_utf16_baseIDiE13do_max_lengthEv
     .balign 4
 
 _ZTSSt25__codecvt_utf8_utf16_baseIDiE:
+    .section .data.rel.ro
     .asciz "St25__codecvt_utf8_utf16_baseIDiE"
     .balign 4
 
 _ZTISt25__codecvt_utf8_utf16_baseIDiE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt25__codecvt_utf8_utf16_baseIDiE, _ZTISt7codecvtIDic11__mbstate_tE
     .balign 4
 
 _ZTVSt19__codecvt_utf8_baseIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt19__codecvt_utf8_baseIwE, _ZNSt19__codecvt_utf8_baseIwED2Ev, _ZNSt19__codecvt_utf8_baseIwED0Ev, _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_, _ZNKSt19__codecvt_utf8_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_, _ZNKSt19__codecvt_utf8_baseIwE11do_encodingEv
     .long _ZNKSt19__codecvt_utf8_baseIwE16do_always_noconvEv, _ZNKSt19__codecvt_utf8_baseIwE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt19__codecvt_utf8_baseIwE13do_max_lengthEv
     .balign 4
 
 _ZTSSt19__codecvt_utf8_baseIwE:
+    .section .data.rel.ro
     .asciz "St19__codecvt_utf8_baseIwE"
     .balign 4
 
 _ZTISt19__codecvt_utf8_baseIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt19__codecvt_utf8_baseIwE, _ZTISt7codecvtIwc11__mbstate_tE
     .balign 4
 
 _ZTVSt20__codecvt_utf16_baseIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt20__codecvt_utf16_baseIwE, _ZNSt20__codecvt_utf16_baseIwED2Ev, _ZNSt20__codecvt_utf16_baseIwED0Ev, _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_, _ZNKSt20__codecvt_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_, _ZNKSt20__codecvt_utf16_baseIwE11do_encodingEv
     .long _ZNKSt20__codecvt_utf16_baseIwE16do_always_noconvEv, _ZNKSt20__codecvt_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt20__codecvt_utf16_baseIwE13do_max_lengthEv
     .balign 4
 
 _ZTSSt20__codecvt_utf16_baseIwE:
+    .section .data.rel.ro
     .asciz "St20__codecvt_utf16_baseIwE"
     .balign 4
 
 _ZTISt20__codecvt_utf16_baseIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt20__codecvt_utf16_baseIwE, _ZTISt7codecvtIwc11__mbstate_tE
     .balign 4
 
 _ZTVSt25__codecvt_utf8_utf16_baseIwE:
+    .section .data.rel.ro
     .long 0, _ZTISt25__codecvt_utf8_utf16_baseIwE, _ZNSt25__codecvt_utf8_utf16_baseIwED2Ev, _ZNSt25__codecvt_utf8_utf16_baseIwED0Ev, _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIwE11do_encodingEv
     .long _ZNKSt25__codecvt_utf8_utf16_baseIwE16do_always_noconvEv, _ZNKSt25__codecvt_utf8_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt25__codecvt_utf8_utf16_baseIwE13do_max_lengthEv
     .balign 4
 
 _ZTSSt25__codecvt_utf8_utf16_baseIwE:
+    .section .data.rel.ro
     .asciz "St25__codecvt_utf8_utf16_baseIwE"
     .balign 4
 
 _ZTISt25__codecvt_utf8_utf16_baseIwE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt25__codecvt_utf8_utf16_baseIwE, _ZTISt7codecvtIwc11__mbstate_tE
     .balign 4
 
@@ -134800,7 +135421,7 @@ _ZSt8to_charsPcS_f:
     mov r3, #0
     bl _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3823_0:
+.p3824_0:
     .fnend
 
 _ZSt8to_charsPcS_f.soft:
@@ -134811,325 +135432,10 @@ _ZSt8to_charsPcS_f.soft:
     mov r3, #0
     bl _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3824_0:
+.p3825_0:
     .fnend
 
 _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8, d9, d10, d11}
-    vpush {d8, d9, d10, d11}
-    .pad #160
-    sub sp, sp, #160
-    movw r6, :lower16:__lasm_rules
-    mov r5, r2
-    mov r11, r0
-    add r0, sp, #92
-    add r2, sp, #80
-    mov r7, r3
-    movt r6, :upper16:__lasm_rules
-    str r1, [sp, #92]
-    mov r1, r5
-    mov r3, #0
-    ldr r10, [r6, #4]
-    vmov.f32 s18, s0
-    str r3, [r6, #4]
-    bl _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    cmp r0, #0
-    beq .p3825_0
-    ldr r0, [sp, #80]
-    ldr r1, [sp, #84]
-.p3825_1:
-    strd r0, r1, [r11]
-    b .p3825_2
-.p3825_0:
-    vabs.f32 s16, s18
-    cmp r7, #4
-    bne .p3825_3
-    vmov.f32 s0, s16
-    ldr r1, [sp, #92]
-    mov r0, r11
-    mov r2, r5
-    mvn r3, #0
-    bl _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-    b .p3825_2
-.p3825_3:
-    vcmp.f32 s18, #0
-    vmrs APSR_nzcv, fpscr
-    bne .p3825_4
-    mov r1, #1
-    mov r0, #0
-    str r1, [sp, #136]
-    mov r1, #48
-    str r0, [sp, #140]
-    strb r1, [sp, #96]
-    b .p3825_5
-.p3825_4:
-    mov r0, #8388608
-    str r10, [sp, #24]
-    vmov s0, r0
-    add r0, sp, #28
-    mov r10, #6
-    str r7, [sp, #12]
-    vcmp.f32 s16, s0
-    str r5, [sp, #16]
-    vmrs APSR_nzcv, fpscr
-    vmov.f32 s0, s16
-    str r11, [sp, #20]
-    vcvt.f64.f32 d10, s16
-    movwmi r10, #1
-    rsb r9, r10, #1
-    bl frexpf
-    vmov.f32 s18, s0
-    add r6, sp, #96
-    vmov.f32 s22, #5.000000e-01
-    add r7, sp, #32
-    add r11, r6, #2
-    orr r5, r7, #1
-    mov r8, #48
-.p3825_6:
-    mov r0, #101
-    sub r4, r10, #1
-    strh r0, [sp, #158]
-    movw r0, #11813
-    movt r0, #19498
-    add r2, sp, #154
-    str r0, [sp, #154]
-    mov r0, r6
-    mov r1, #56
-    mov r3, r4
-    vstr d10, [sp]
-    bl snprintf
-    ldrb r0, [sp, #96]
-    mov r1, r11
-    strb r0, [sp, #32]
-    mov r0, r5
-    mov r2, r4
-    bl memcpy
-    mov r0, r6
-    mov r1, #101
-    str r10, [sp, #72]
-    bl strchr
-    add r0, r0, #1
-    bl atoi
-    cmp r10, #9
-    str r0, [sp, #76]
-    beq .p3825_7
-    vmov.f32 s0, s16
-    mov r0, r7
-    bl _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    vcmp.f32 s18, s22
-    vmrs APSR_nzcv, fpscr
-    cmpeq r0, #0
-    bne .p3825_8
-    mov r0, r9
-.p3825_9:
-    ldrb r1, [r7, -r0]
-    cmp r1, #57
-    bne .p3825_10
-    strb r8, [r7, -r0]
-    add r0, r0, #1
-    cmp r0, #1
-    bne .p3825_9
-    ldr r0, [sp, #76]
-    mov r1, #49
-    strb r1, [sp, #32]
-    add r0, r0, #1
-    str r0, [sp, #76]
-    b .p3825_11
-.p3825_10:
-    add r1, r1, #1
-    strb r1, [r7, -r0]
-.p3825_11:
-    vmov.f32 s0, s16
-    mov r0, r7
-    bl _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-.p3825_8:
-    cmp r0, #0
-    bne .p3825_7
-    sub r9, r9, #1
-    add r10, r10, #1
-    b .p3825_6
-.p3825_7:
-    ldr r0, [sp, #72]
-    cmp r0, #2
-    blt .p3825_12
-    sub r0, r0, #1
-.p3825_13:
-    ldrb r1, [r7, r0]
-    cmp r1, #48
-    bne .p3825_12
-    sub r1, r0, #1
-    str r0, [sp, #72]
-    add r0, r0, #1
-    cmp r0, #2
-    mov r0, r1
-    bhi .p3825_13
-.p3825_12:
-    ldm r7!, {r0, r1, r2, r3, r4, r5}
-    stm r6!, {r0, r1, r2, r3, r4, r5}
-    ldm r7, {r0, r1, r2, r3, r4, r5}
-    stm r6, {r0, r1, r2, r3, r4, r5}
-    movw r6, :lower16:__lasm_rules
-    movt r6, :upper16:__lasm_rules
-    ldr r0, [sp, #140]
-    ldr r10, [sp, #24]
-    ldr r11, [sp, #20]
-    cmn r0, #1
-    ldr r5, [sp, #16]
-    ldr r7, [sp, #12]
-    ble .p3825_14
-.p3825_5:
-    ldr r4, [sp, #136]
-    add r1, r0, #1
-    mov r8, #43
-    cmp r4, r1
-    mov r9, r4
-    addgt r9, r9, #1
-    cmp r1, r9
-    movgt r9, r1
-.p3825_15:
-    bl abs
-    movw r2, :lower16:.p3825_16
-    str r0, [sp]
-    add r0, sp, #32
-    movt r2, :upper16:.p3825_16
-    mov r1, #12
-    mov r3, r8
-    bl snprintf
-    mov r8, r0
-    add r0, r4, r0
-    cmp r4, #1
-    addgt r0, r0, #1
-    cmp r7, #3
-    beq .p3825_17
-    cmp r7, #2
-    beq .p3825_18
-    cmp r7, #0
-    bne .p3825_19
-    cmp r9, r0
-    bgt .p3825_19
-.p3825_18:
-    ldr r8, [sp, #92]
-    sub r0, r5, r8
-    cmp r0, r9
-    blt .p3825_20
-    ldr r0, [sp, #140]
-    cmp r0, r4
-    bge .p3825_21
-    cmn r0, #1
-    ble .p3825_22
-    add r7, r0, #1
-    add r5, sp, #96
-    cmp r4, r7
-    mov r0, r8
-    movge r4, r7
-    mov r1, r5
-    mov r2, r4
-    bl memcpy
-    ldr r0, [sp, #136]
-    cmp r0, r7
-    ble .p3825_23
-    mov r0, #46
-    mov r1, r8
-    strb r0, [r1, r7]!
-    ldr r2, [sp, #136]
-    add r0, r1, #1
-    add r1, r5, r7
-    sub r2, r2, r7
-    b .p3825_24
-.p3825_17:
-    ldr r1, [sp, #140]
-    add r1, r1, #4
-    cmp r1, #10
-    blo .p3825_18
-.p3825_19:
-    ldr r1, [sp, #92]
-    sub r2, r5, r1
-    cmp r2, r0
-    bge .p3825_25
-.p3825_20:
-    mov r1, #75
-    str r5, [r11]
-    str r1, [r11, #4]
-.p3825_2:
-    str r10, [r6, #4]
-    add sp, sp, #160
-    vpop {d8, d9, d10, d11}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3825_25:
-    ldrb r0, [sp, #96]
-    mov r4, r1
-    strb r0, [r4], #1
-    ldr r0, [sp, #136]
-    cmp r0, #2
-    blt .p3825_26
-    mov r0, #46
-    add r4, r1, #2
-    strb r0, [r1, #1]
-    add r1, sp, #96
-    ldr r0, [sp, #136]
-    orr r1, r1, #1
-    sub r2, r0, #1
-    mov r0, r4
-    bl memcpy
-    ldr r0, [sp, #136]
-    add r0, r4, r0
-    sub r4, r0, #1
-.p3825_26:
-    add r1, sp, #32
-    mov r0, r4
-    mov r2, r8
-    bl memcpy
-    mov r1, #0
-    add r0, r4, r8
-    b .p3825_1
-.p3825_14:
-    ldr r4, [sp, #136]
-    mov r8, #45
-    sub r1, r4, r0
-    add r9, r1, #1
-    b .p3825_15
-.p3825_21:
-    vmov.f32 s0, s16
-    mov r0, #0
-    str r0, [sp]
-    mov r0, r11
-    mov r1, r8
-    mov r2, r5
-    mov r3, #102
-    bl _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-    b .p3825_2
-.p3825_22:
-    rsb r2, r0, #1
-    mov r0, r8
-    mov r1, #48
-    bl memset
-    mov r0, #46
-    mov r1, r8
-    strb r0, [r1, #1]!
-    ldr r0, [sp, #140]
-    ldr r2, [sp, #136]
-    sub r0, r1, r0
-    add r1, sp, #96
-.p3825_24:
-    bl memcpy
-.p3825_23:
-    add r0, r8, r9
-    mov r1, #0
-    b .p3825_1
-.p3825_27:
-    .fnend
-    .section .rodata
-.p3825_16:
-    .asciz "e%c%02d"
-    .balign 4
-
-_ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.soft:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -135183,28 +135489,28 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.soft:
     strb r1, [sp, #96]
     b .p3826_5
 .p3826_4:
-    vmov r0, s16
-    add r1, sp, #28
-    str r7, [sp, #12]
-    str r5, [sp, #16]
-    str r11, [sp, #20]
+    mov r0, #8388608
     str r10, [sp, #24]
-    bl frexpf
-    mov r1, #8388608
-    vmov.f32 s22, #5.000000e-01
-    vmov s0, r1
-    add r6, sp, #96
-    vcvt.f64.f32 d9, s16
-    add r7, sp, #32
+    vmov s0, r0
+    add r0, sp, #28
     mov r10, #6
+    str r7, [sp, #12]
+    vcmp.f32 s16, s0
+    str r5, [sp, #16]
+    vmrs APSR_nzcv, fpscr
+    vmov.f32 s0, s16
+    str r11, [sp, #20]
+    vcvt.f64.f32 d10, s16
+    movwmi r10, #1
+    rsb r9, r10, #1
+    bl frexpf
+    vmov.f32 s18, s0
+    add r6, sp, #96
+    vmov.f32 s22, #5.000000e-01
+    add r7, sp, #32
     add r11, r6, #2
     orr r5, r7, #1
     mov r8, #48
-    vcmp.f32 s16, s0
-    vmrs APSR_nzcv, fpscr
-    vmov s20, r0
-    movwmi r10, #1
-    rsb r9, r10, #1
 .p3826_6:
     mov r0, #101
     sub r4, r10, #1
@@ -135216,7 +135522,7 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.soft:
     mov r0, r6
     mov r1, #56
     mov r3, r4
-    vstr d9, [sp]
+    vstr d10, [sp]
     bl snprintf
     ldrb r0, [sp, #96]
     mov r1, r11
@@ -135236,7 +135542,7 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.soft:
     vmov.f32 s0, s16
     mov r0, r7
     bl _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    vcmp.f32 s20, s22
+    vcmp.f32 s18, s22
     vmrs APSR_nzcv, fpscr
     cmpeq r0, #0
     bne .p3826_8
@@ -135444,13 +135750,328 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.soft:
     .asciz "e%c%02d"
     .balign 4
 
+_ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8, d9, d10, d11}
+    vpush {d8, d9, d10, d11}
+    .pad #160
+    sub sp, sp, #160
+    movw r6, :lower16:__lasm_rules
+    mov r5, r2
+    mov r11, r0
+    add r0, sp, #92
+    add r2, sp, #80
+    mov r7, r3
+    movt r6, :upper16:__lasm_rules
+    str r1, [sp, #92]
+    mov r1, r5
+    mov r3, #0
+    ldr r10, [r6, #4]
+    vmov.f32 s18, s0
+    str r3, [r6, #4]
+    bl _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
+    cmp r0, #0
+    beq .p3827_0
+    ldr r0, [sp, #80]
+    ldr r1, [sp, #84]
+.p3827_1:
+    strd r0, r1, [r11]
+    b .p3827_2
+.p3827_0:
+    vabs.f32 s16, s18
+    cmp r7, #4
+    bne .p3827_3
+    vmov.f32 s0, s16
+    ldr r1, [sp, #92]
+    mov r0, r11
+    mov r2, r5
+    mvn r3, #0
+    bl _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
+    b .p3827_2
+.p3827_3:
+    vcmp.f32 s18, #0
+    vmrs APSR_nzcv, fpscr
+    bne .p3827_4
+    mov r1, #1
+    mov r0, #0
+    str r1, [sp, #136]
+    mov r1, #48
+    str r0, [sp, #140]
+    strb r1, [sp, #96]
+    b .p3827_5
+.p3827_4:
+    vmov r0, s16
+    add r1, sp, #28
+    str r7, [sp, #12]
+    str r5, [sp, #16]
+    str r11, [sp, #20]
+    str r10, [sp, #24]
+    bl frexpf
+    mov r1, #8388608
+    vmov.f32 s22, #5.000000e-01
+    vmov s0, r1
+    add r6, sp, #96
+    vcvt.f64.f32 d9, s16
+    add r7, sp, #32
+    mov r10, #6
+    add r11, r6, #2
+    orr r5, r7, #1
+    mov r8, #48
+    vcmp.f32 s16, s0
+    vmrs APSR_nzcv, fpscr
+    vmov s20, r0
+    movwmi r10, #1
+    rsb r9, r10, #1
+.p3827_6:
+    mov r0, #101
+    sub r4, r10, #1
+    strh r0, [sp, #158]
+    movw r0, #11813
+    movt r0, #19498
+    add r2, sp, #154
+    str r0, [sp, #154]
+    mov r0, r6
+    mov r1, #56
+    mov r3, r4
+    vstr d9, [sp]
+    bl snprintf
+    ldrb r0, [sp, #96]
+    mov r1, r11
+    strb r0, [sp, #32]
+    mov r0, r5
+    mov r2, r4
+    bl memcpy
+    mov r0, r6
+    mov r1, #101
+    str r10, [sp, #72]
+    bl strchr
+    add r0, r0, #1
+    bl atoi
+    cmp r10, #9
+    str r0, [sp, #76]
+    beq .p3827_7
+    vmov.f32 s0, s16
+    mov r0, r7
+    bl _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
+    vcmp.f32 s20, s22
+    vmrs APSR_nzcv, fpscr
+    cmpeq r0, #0
+    bne .p3827_8
+    mov r0, r9
+.p3827_9:
+    ldrb r1, [r7, -r0]
+    cmp r1, #57
+    bne .p3827_10
+    strb r8, [r7, -r0]
+    add r0, r0, #1
+    cmp r0, #1
+    bne .p3827_9
+    ldr r0, [sp, #76]
+    mov r1, #49
+    strb r1, [sp, #32]
+    add r0, r0, #1
+    str r0, [sp, #76]
+    b .p3827_11
+.p3827_10:
+    add r1, r1, #1
+    strb r1, [r7, -r0]
+.p3827_11:
+    vmov.f32 s0, s16
+    mov r0, r7
+    bl _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
+.p3827_8:
+    cmp r0, #0
+    bne .p3827_7
+    sub r9, r9, #1
+    add r10, r10, #1
+    b .p3827_6
+.p3827_7:
+    ldr r0, [sp, #72]
+    cmp r0, #2
+    blt .p3827_12
+    sub r0, r0, #1
+.p3827_13:
+    ldrb r1, [r7, r0]
+    cmp r1, #48
+    bne .p3827_12
+    sub r1, r0, #1
+    str r0, [sp, #72]
+    add r0, r0, #1
+    cmp r0, #2
+    mov r0, r1
+    bhi .p3827_13
+.p3827_12:
+    ldm r7!, {r0, r1, r2, r3, r4, r5}
+    stm r6!, {r0, r1, r2, r3, r4, r5}
+    ldm r7, {r0, r1, r2, r3, r4, r5}
+    stm r6, {r0, r1, r2, r3, r4, r5}
+    movw r6, :lower16:__lasm_rules
+    movt r6, :upper16:__lasm_rules
+    ldr r0, [sp, #140]
+    ldr r10, [sp, #24]
+    ldr r11, [sp, #20]
+    cmn r0, #1
+    ldr r5, [sp, #16]
+    ldr r7, [sp, #12]
+    ble .p3827_14
+.p3827_5:
+    ldr r4, [sp, #136]
+    add r1, r0, #1
+    mov r8, #43
+    cmp r4, r1
+    mov r9, r4
+    addgt r9, r9, #1
+    cmp r1, r9
+    movgt r9, r1
+.p3827_15:
+    bl abs
+    movw r2, :lower16:.p3827_16
+    str r0, [sp]
+    add r0, sp, #32
+    movt r2, :upper16:.p3827_16
+    mov r1, #12
+    mov r3, r8
+    bl snprintf
+    mov r8, r0
+    add r0, r4, r0
+    cmp r4, #1
+    addgt r0, r0, #1
+    cmp r7, #3
+    beq .p3827_17
+    cmp r7, #2
+    beq .p3827_18
+    cmp r7, #0
+    bne .p3827_19
+    cmp r9, r0
+    bgt .p3827_19
+.p3827_18:
+    ldr r8, [sp, #92]
+    sub r0, r5, r8
+    cmp r0, r9
+    blt .p3827_20
+    ldr r0, [sp, #140]
+    cmp r0, r4
+    bge .p3827_21
+    cmn r0, #1
+    ble .p3827_22
+    add r7, r0, #1
+    add r5, sp, #96
+    cmp r4, r7
+    mov r0, r8
+    movge r4, r7
+    mov r1, r5
+    mov r2, r4
+    bl memcpy
+    ldr r0, [sp, #136]
+    cmp r0, r7
+    ble .p3827_23
+    mov r0, #46
+    mov r1, r8
+    strb r0, [r1, r7]!
+    ldr r2, [sp, #136]
+    add r0, r1, #1
+    add r1, r5, r7
+    sub r2, r2, r7
+    b .p3827_24
+.p3827_17:
+    ldr r1, [sp, #140]
+    add r1, r1, #4
+    cmp r1, #10
+    blo .p3827_18
+.p3827_19:
+    ldr r1, [sp, #92]
+    sub r2, r5, r1
+    cmp r2, r0
+    bge .p3827_25
+.p3827_20:
+    mov r1, #75
+    str r5, [r11]
+    str r1, [r11, #4]
+.p3827_2:
+    str r10, [r6, #4]
+    add sp, sp, #160
+    vpop {d8, d9, d10, d11}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3827_25:
+    ldrb r0, [sp, #96]
+    mov r4, r1
+    strb r0, [r4], #1
+    ldr r0, [sp, #136]
+    cmp r0, #2
+    blt .p3827_26
+    mov r0, #46
+    add r4, r1, #2
+    strb r0, [r1, #1]
+    add r1, sp, #96
+    ldr r0, [sp, #136]
+    orr r1, r1, #1
+    sub r2, r0, #1
+    mov r0, r4
+    bl memcpy
+    ldr r0, [sp, #136]
+    add r0, r4, r0
+    sub r4, r0, #1
+.p3827_26:
+    add r1, sp, #32
+    mov r0, r4
+    mov r2, r8
+    bl memcpy
+    mov r1, #0
+    add r0, r4, r8
+    b .p3827_1
+.p3827_14:
+    ldr r4, [sp, #136]
+    mov r8, #45
+    sub r1, r4, r0
+    add r9, r1, #1
+    b .p3827_15
+.p3827_21:
+    vmov.f32 s0, s16
+    mov r0, #0
+    str r0, [sp]
+    mov r0, r11
+    mov r1, r8
+    mov r2, r5
+    mov r3, #102
+    bl _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
+    b .p3827_2
+.p3827_22:
+    rsb r2, r0, #1
+    mov r0, r8
+    mov r1, #48
+    bl memset
+    mov r0, #46
+    mov r1, r8
+    strb r0, [r1, #1]!
+    ldr r0, [sp, #140]
+    ldr r2, [sp, #136]
+    sub r0, r1, r0
+    add r1, sp, #96
+.p3827_24:
+    bl memcpy
+.p3827_23:
+    add r0, r8, r9
+    mov r1, #0
+    b .p3827_1
+.p3827_27:
+    .fnend
+    .section .rodata
+.p3827_16:
+    .asciz "e%c%02d"
+    .balign 4
+
 _ZSt8to_charsPcS_fSt12chars_format:
     .fnstart
     .save {r11, lr}
     push {r11, lr}
     bl _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3827_0:
+.p3828_0:
     .fnend
 
 _ZSt8to_charsPcS_fSt12chars_format.soft:
@@ -135462,7 +136083,7 @@ _ZSt8to_charsPcS_fSt12chars_format.soft:
     mov r3, r12
     bl _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3828_0:
+.p3829_0:
     .fnend
 
 _ZSt8to_charsPcS_fSt12chars_formati:
@@ -135491,42 +136112,42 @@ _ZSt8to_charsPcS_fSt12chars_formati:
     cmp r3, #0
     movwmi r3, #6
     cmp r0, #0
-    beq .p3829_0
+    beq .p3830_0
     ldr r1, [sp, #12]
     ldr r0, [sp, #8]
     strd r0, r1, [r5]
-    b .p3829_1
-.p3829_0:
+    b .p3830_1
+.p3830_0:
     vabs.f32 s0, s16
     cmp r6, #2
-    beq .p3829_2
+    beq .p3830_2
     cmp r6, #4
-    bne .p3829_3
+    bne .p3830_3
     ldr r1, [sp, #20]
     mov r0, r5
     mov r2, r4
     bl _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-    b .p3829_1
-.p3829_2:
+    b .p3830_1
+.p3830_2:
     mov r12, #102
-    b .p3829_4
-.p3829_3:
+    b .p3830_4
+.p3830_3:
     mov r12, #103
     cmp r6, #1
     movweq r12, #101
-.p3829_4:
+.p3830_4:
     ldr r1, [sp, #20]
     mov r0, r5
     str r3, [sp]
     mov r2, r4
     mov r3, r12
     bl _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-.p3829_1:
+.p3830_1:
     str r7, [r8, #4]
     add sp, sp, #24
     vpop {d8}
     pop {r4, r5, r6, r7, r8, pc}
-.p3829_5:
+.p3830_5:
     .fnend
 
 _ZSt8to_charsPcS_fSt12chars_formati.soft:
@@ -135555,386 +136176,46 @@ _ZSt8to_charsPcS_fSt12chars_formati.soft:
     cmp r3, #0
     movwmi r3, #6
     cmp r0, #0
-    beq .p3830_0
+    beq .p3831_0
     ldr r1, [sp, #12]
     ldr r0, [sp, #8]
     strd r0, r1, [r5]
-    b .p3830_1
-.p3830_0:
+    b .p3831_1
+.p3831_0:
     vabs.f32 s0, s16
     ldr r0, [sp, #56]
     cmp r0, #2
-    beq .p3830_2
+    beq .p3831_2
     cmp r0, #4
-    bne .p3830_3
+    bne .p3831_3
     ldr r1, [sp, #20]
     mov r0, r5
     mov r2, r4
     bl _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-    b .p3830_1
-.p3830_2:
+    b .p3831_1
+.p3831_2:
     mov r12, #102
-    b .p3830_4
-.p3830_3:
+    b .p3831_4
+.p3831_3:
     mov r12, #103
     cmp r0, #1
     movweq r12, #101
-.p3830_4:
+.p3831_4:
     ldr r1, [sp, #20]
     mov r0, r5
     str r3, [sp]
     mov r2, r4
     mov r3, r12
     bl _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-.p3830_1:
+.p3831_1:
     str r7, [r8, #4]
     add sp, sp, #24
     vpop {d8}
     pop {r4, r5, r6, r7, r8, pc}
-.p3830_5:
+.p3831_5:
     .fnend
 
 _ZSt10from_charsPKcS0_RfSt12chars_format:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8}
-    vpush {d8}
-    .pad #136
-    sub sp, sp, #136
-    mov r10, r1
-    mov r1, r0
-    cmp r10, r2
-    beq .p3831_0
-    ldrb r0, [r10]
-    sub r0, r0, #45
-    clz r0, r0
-    lsr r11, r0, #5
-    b .p3831_1
-.p3831_0:
-    mov r11, #0
-.p3831_1:
-    add r9, r10, r11
-    cmp r9, r2
-    beq .p3831_2
-    movw r7, :lower16:.p3831_3
-    add r0, sp, #8
-    movt r7, :upper16:.p3831_3
-    str r1, [sp, #4]
-    ldr r4, [sp, #184]
-    add r1, r10, r11
-    mov r12, r3
-    add r0, r0, #2
-    add r3, r1, #1
-    add r7, r7, #1
-    mov r6, #105
-.p3831_4:
-    ldrb r5, [r3, #-1]
-    orr r5, r5, #32
-    cmp r5, r6
-    bne .p3831_5
-    ldrb r6, [r7], #1
-    cmp r6, #0
-    beq .p3831_6
-    add r5, r3, #1
-    cmp r3, r2
-    mov r3, r5
-    bne .p3831_4
-.p3831_6:
-    cmp r6, #0
-    beq .p3831_7
-.p3831_5:
-    movw r3, :lower16:.p3831_8
-    add r1, r1, #1
-    movt r3, :upper16:.p3831_8
-    mov r7, #110
-    add r3, r3, #1
-.p3831_9:
-    ldrb r6, [r1, #-1]
-    orr r6, r6, #32
-    cmp r6, r7
-    bne .p3831_10
-    ldrb r7, [r3], #1
-    cmp r7, #0
-    beq .p3831_11
-    add r6, r1, #1
-    cmp r1, r2
-    mov r1, r6
-    bne .p3831_9
-.p3831_11:
-    cmp r7, #0
-    beq .p3831_12
-.p3831_10:
-    mov r1, #0
-    mov r6, r9
-    mov r8, #0
-    mov r3, #0
-.p3831_13:
-    ldrb r5, [r6]
-    cmp r5, #46
-    tsteq r3, #1
-    beq .p3831_14
-    sub r7, r5, #48
-    cmp r7, #10
-    blo .p3831_15
-    mov r7, #0
-    cmp r4, #4
-    bne .p3831_16
-    mov lr, r4
-    orr r4, r5, #32
-    sub r4, r4, #97
-    cmp r4, #5
-    mov r4, lr
-    bhi .p3831_16
-.p3831_15:
-    subs r1, r5, #48
-    movwne r1, #1
-    orr r8, r8, r1
-    mov r1, #1
-    b .p3831_17
-.p3831_14:
-    mov r3, #1
-.p3831_17:
-    add r6, r6, #1
-    cmp r6, r2
-    bne .p3831_13
-    mov r7, #1
-    mov r6, r2
-.p3831_16:
-    tst r1, #1
-    ldr r1, [sp, #4]
-    beq .p3831_2
-    sub r1, r4, #2
-    clz r1, r1
-    lsr r1, r1, #5
-    orrs r1, r1, r7
-    bne .p3831_18
-    ldrb r1, [r6]
-    mov r3, #101
-    cmp r4, #4
-    orr r1, r1, #32
-    movweq r3, #112
-    cmp r3, r1
-    bne .p3831_18
-    add r1, r6, #1
-    cmp r1, r2
-    beq .p3831_19
-    ldrb r7, [r1]
-    mov r3, #1
-    cmp r7, #43
-    subne r3, r7, #45
-    clzne r3, r3
-    lsrne r3, r3, #5
-    b .p3831_20
-.p3831_7:
-    movw r0, #0
-    cmp r11, #0
-    movt r0, #65408
-    mov r3, #105
-    vmov s0, r0
-    movw r0, #0
-    movt r0, #32640
-    vmov s2, r0
-    add r0, r1, #1
-    movw r1, :lower16:.p3831_21
-    vseleq.f32 s0, s2, s0
-    movt r1, :upper16:.p3831_21
-    vstr s0, [r12]
-    add r1, r1, #1
-.p3831_22:
-    ldrb r7, [r0, #-1]
-    uxtb r3, r3
-    orr r7, r7, #32
-    cmp r7, r3
-    bne .p3831_23
-    ldrb r3, [r1], #1
-    tst r3, #255
-    beq .p3831_24
-    add r7, r0, #1
-    cmp r0, r2
-    mov r0, r7
-    bne .p3831_22
-.p3831_24:
-    mov r0, #3
-    tst r3, #255
-    movweq r0, #8
-    b .p3831_25
-.p3831_12:
-    add r0, r9, #3
-    cmp r0, r2
-    beq .p3831_26
-    ldrb r1, [r9, #3]
-    cmp r1, #40
-    bne .p3831_27
-    add r1, r9, #4
-.p3831_28:
-    cmp r1, r2
-    beq .p3831_27
-    ldrb r3, [r1]
-    cmp r3, #95
-    beq .p3831_29
-    sub r7, r3, #48
-    cmp r7, #10
-    orrhs r7, r3, #32
-    subhs r7, r7, #97
-    cmphs r7, #25
-    bhi .p3831_30
-.p3831_29:
-    add r1, r1, #1
-    b .p3831_28
-.p3831_23:
-    mov r0, #3
-.p3831_25:
-    ldr r2, [sp, #4]
-    mov r1, #0
-    add r0, r9, r0
-    strd r0, r1, [r2]
-    b .p3831_31
-.p3831_26:
-    mov r0, r2
-    b .p3831_27
-.p3831_19:
-    mov r3, #0
-.p3831_20:
-    add r1, r1, r3
-    cmp r1, r2
-    beq .p3831_18
-    ldrb r3, [r1]
-    sub r3, r3, #48
-    cmp r3, #9
-    bhi .p3831_18
-.p3831_32:
-    ldrb r3, [r1]
-    sub r3, r3, #48
-    cmp r3, #9
-    bhi .p3831_33
-    add r1, r1, #1
-    cmp r1, r2
-    bne .p3831_32
-    mov r6, r2
-    b .p3831_34
-.p3831_18:
-    ldr r1, [sp, #4]
-    cmp r4, #1
-    bne .p3831_34
-.p3831_2:
-    mov r11, #22
-    strd r10, r11, [r1]
-.p3831_31:
-    add sp, sp, #136
-    vpop {d8}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3831_30:
-    cmp r3, #41
-    addeq r0, r1, #1
-.p3831_27:
-    ldr r2, [sp, #4]
-    mov r1, #0
-    cmp r11, #0
-    strd r0, r1, [r2]
-    movw r0, #0
-    movt r0, #65472
-    vmov s0, r0
-    movw r0, #0
-    movt r0, #32704
-    vmov s2, r0
-    vseleq.f32 s0, s2, s0
-    vstr s0, [r12]
-    b .p3831_31
-.p3831_33:
-    mov r6, r1
-.p3831_34:
-    sub r5, r6, r9
-    add r7, sp, #8
-    add r1, r5, #3
-    str r12, [sp]
-    cmp r1, #129
-    blo .p3831_35
-    mov r0, r1
-    bl malloc
-    cmp r0, #0
-    beq .p3831_36
-    mov r7, r0
-    add r0, r0, #2
-.p3831_35:
-    mov r1, #48
-    cmp r4, #4
-    strb r1, [r7]
-    movweq r1, #120
-    strb r1, [r7, #1]
-    mov r1, r9
-    mov r2, r5
-    bl memcpy
-    movw r1, :lower16:__lasm_rules
-    add r0, r5, r7
-    movt r1, :upper16:__lasm_rules
-    mov r4, #0
-    ldr r10, [r1, #4]
-    strb r4, [r0, #2]
-    str r4, [r1, #4]
-    bl __errno_location
-    mov r5, r0
-    ldr r9, [r0]
-    mov r0, r7
-    mov r1, #0
-    bl strtof
-    vmov.f32 s16, s0
-    movw r0, :lower16:__lasm_rules
-    movt r0, :upper16:__lasm_rules
-    str r9, [r5]
-    str r10, [r0, #4]
-    add r0, sp, #8
-    cmp r7, r0
-    beq .p3831_37
-    mov r0, r7
-    bl free
-.p3831_37:
-    vmov s2, r4
-    movw r0, #0
-    vabs.f32 s0, s16
-    movt r0, #32640
-    vcmp.f32 s16, s2
-    ldr r2, [sp, #4]
-    vmrs APSR_nzcv, fpscr
-    vmov s4, r0
-    mov r1, #34
-    vcmp.f32 s0, s4
-    movweq r4, #1
-    vmrs APSR_nzcv, fpscr
-    beq .p3831_38
-    ands r0, r4, r8
-    bne .p3831_38
-    ldr r0, [sp]
-    vneg.f32 s0, s16
-    cmp r11, #0
-    mov r1, #0
-    vseleq.f32 s0, s16, s0
-    vstr s0, [r0]
-.p3831_38:
-    mov r10, r6
-.p3831_39:
-    str r10, [r2]
-    str r1, [r2, #4]
-    b .p3831_31
-.p3831_36:
-    mov r1, #12
-    ldr r2, [sp, #4]
-    b .p3831_39
-.p3831_40:
-    .fnend
-    .section .rodata
-.p3831_3:
-    .asciz "inf"
-.p3831_8:
-    .asciz "nan"
-.p3831_21:
-    .asciz "infinity"
-    .balign 4
-
-_ZSt10from_charsPKcS0_RfSt12chars_format.soft:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -136221,7 +136502,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.soft:
     mov r0, r7
     mov r1, #0
     bl strtof
-    vmov s16, r0
+    vmov.f32 s16, s0
     movw r0, :lower16:__lasm_rules
     movt r0, :upper16:__lasm_rules
     str r9, [r5]
@@ -136237,10 +136518,10 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.soft:
     vabs.f32 s0, s16
     movt r0, #32640
     vcmp.f32 s16, s2
-    ldr r1, [sp, #4]
+    ldr r2, [sp, #4]
     vmrs APSR_nzcv, fpscr
     vmov s4, r0
-    mov r5, #34
+    mov r1, #34
     vcmp.f32 s0, s4
     movweq r4, #1
     vmrs APSR_nzcv, fpscr
@@ -136250,18 +136531,18 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.soft:
     ldr r0, [sp]
     vneg.f32 s0, s16
     cmp r11, #0
-    mov r5, #0
+    mov r1, #0
     vseleq.f32 s0, s16, s0
     vstr s0, [r0]
 .p3832_38:
     mov r10, r6
 .p3832_39:
-    str r10, [r1]
-    str r5, [r1, #4]
+    str r10, [r2]
+    str r1, [r2, #4]
     b .p3832_31
 .p3832_36:
-    mov r5, #12
-    ldr r1, [sp, #4]
+    mov r1, #12
+    ldr r2, [sp, #4]
     b .p3832_39
 .p3832_40:
     .fnend
@@ -136274,6 +136555,346 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.soft:
     .asciz "infinity"
     .balign 4
 
+_ZSt10from_charsPKcS0_RfSt12chars_format.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8}
+    vpush {d8}
+    .pad #136
+    sub sp, sp, #136
+    mov r10, r1
+    mov r1, r0
+    cmp r10, r2
+    beq .p3833_0
+    ldrb r0, [r10]
+    sub r0, r0, #45
+    clz r0, r0
+    lsr r11, r0, #5
+    b .p3833_1
+.p3833_0:
+    mov r11, #0
+.p3833_1:
+    add r9, r10, r11
+    cmp r9, r2
+    beq .p3833_2
+    movw r7, :lower16:.p3833_3
+    add r0, sp, #8
+    movt r7, :upper16:.p3833_3
+    str r1, [sp, #4]
+    ldr r4, [sp, #184]
+    add r1, r10, r11
+    mov r12, r3
+    add r0, r0, #2
+    add r3, r1, #1
+    add r7, r7, #1
+    mov r6, #105
+.p3833_4:
+    ldrb r5, [r3, #-1]
+    orr r5, r5, #32
+    cmp r5, r6
+    bne .p3833_5
+    ldrb r6, [r7], #1
+    cmp r6, #0
+    beq .p3833_6
+    add r5, r3, #1
+    cmp r3, r2
+    mov r3, r5
+    bne .p3833_4
+.p3833_6:
+    cmp r6, #0
+    beq .p3833_7
+.p3833_5:
+    movw r3, :lower16:.p3833_8
+    add r1, r1, #1
+    movt r3, :upper16:.p3833_8
+    mov r7, #110
+    add r3, r3, #1
+.p3833_9:
+    ldrb r6, [r1, #-1]
+    orr r6, r6, #32
+    cmp r6, r7
+    bne .p3833_10
+    ldrb r7, [r3], #1
+    cmp r7, #0
+    beq .p3833_11
+    add r6, r1, #1
+    cmp r1, r2
+    mov r1, r6
+    bne .p3833_9
+.p3833_11:
+    cmp r7, #0
+    beq .p3833_12
+.p3833_10:
+    mov r1, #0
+    mov r6, r9
+    mov r8, #0
+    mov r3, #0
+.p3833_13:
+    ldrb r5, [r6]
+    cmp r5, #46
+    tsteq r3, #1
+    beq .p3833_14
+    sub r7, r5, #48
+    cmp r7, #10
+    blo .p3833_15
+    mov r7, #0
+    cmp r4, #4
+    bne .p3833_16
+    mov lr, r4
+    orr r4, r5, #32
+    sub r4, r4, #97
+    cmp r4, #5
+    mov r4, lr
+    bhi .p3833_16
+.p3833_15:
+    subs r1, r5, #48
+    movwne r1, #1
+    orr r8, r8, r1
+    mov r1, #1
+    b .p3833_17
+.p3833_14:
+    mov r3, #1
+.p3833_17:
+    add r6, r6, #1
+    cmp r6, r2
+    bne .p3833_13
+    mov r7, #1
+    mov r6, r2
+.p3833_16:
+    tst r1, #1
+    ldr r1, [sp, #4]
+    beq .p3833_2
+    sub r1, r4, #2
+    clz r1, r1
+    lsr r1, r1, #5
+    orrs r1, r1, r7
+    bne .p3833_18
+    ldrb r1, [r6]
+    mov r3, #101
+    cmp r4, #4
+    orr r1, r1, #32
+    movweq r3, #112
+    cmp r3, r1
+    bne .p3833_18
+    add r1, r6, #1
+    cmp r1, r2
+    beq .p3833_19
+    ldrb r7, [r1]
+    mov r3, #1
+    cmp r7, #43
+    subne r3, r7, #45
+    clzne r3, r3
+    lsrne r3, r3, #5
+    b .p3833_20
+.p3833_7:
+    movw r0, #0
+    cmp r11, #0
+    movt r0, #65408
+    mov r3, #105
+    vmov s0, r0
+    movw r0, #0
+    movt r0, #32640
+    vmov s2, r0
+    add r0, r1, #1
+    movw r1, :lower16:.p3833_21
+    vseleq.f32 s0, s2, s0
+    movt r1, :upper16:.p3833_21
+    vstr s0, [r12]
+    add r1, r1, #1
+.p3833_22:
+    ldrb r7, [r0, #-1]
+    uxtb r3, r3
+    orr r7, r7, #32
+    cmp r7, r3
+    bne .p3833_23
+    ldrb r3, [r1], #1
+    tst r3, #255
+    beq .p3833_24
+    add r7, r0, #1
+    cmp r0, r2
+    mov r0, r7
+    bne .p3833_22
+.p3833_24:
+    mov r0, #3
+    tst r3, #255
+    movweq r0, #8
+    b .p3833_25
+.p3833_12:
+    add r0, r9, #3
+    cmp r0, r2
+    beq .p3833_26
+    ldrb r1, [r9, #3]
+    cmp r1, #40
+    bne .p3833_27
+    add r1, r9, #4
+.p3833_28:
+    cmp r1, r2
+    beq .p3833_27
+    ldrb r3, [r1]
+    cmp r3, #95
+    beq .p3833_29
+    sub r7, r3, #48
+    cmp r7, #10
+    orrhs r7, r3, #32
+    subhs r7, r7, #97
+    cmphs r7, #25
+    bhi .p3833_30
+.p3833_29:
+    add r1, r1, #1
+    b .p3833_28
+.p3833_23:
+    mov r0, #3
+.p3833_25:
+    ldr r2, [sp, #4]
+    mov r1, #0
+    add r0, r9, r0
+    strd r0, r1, [r2]
+    b .p3833_31
+.p3833_26:
+    mov r0, r2
+    b .p3833_27
+.p3833_19:
+    mov r3, #0
+.p3833_20:
+    add r1, r1, r3
+    cmp r1, r2
+    beq .p3833_18
+    ldrb r3, [r1]
+    sub r3, r3, #48
+    cmp r3, #9
+    bhi .p3833_18
+.p3833_32:
+    ldrb r3, [r1]
+    sub r3, r3, #48
+    cmp r3, #9
+    bhi .p3833_33
+    add r1, r1, #1
+    cmp r1, r2
+    bne .p3833_32
+    mov r6, r2
+    b .p3833_34
+.p3833_18:
+    ldr r1, [sp, #4]
+    cmp r4, #1
+    bne .p3833_34
+.p3833_2:
+    mov r11, #22
+    strd r10, r11, [r1]
+.p3833_31:
+    add sp, sp, #136
+    vpop {d8}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3833_30:
+    cmp r3, #41
+    addeq r0, r1, #1
+.p3833_27:
+    ldr r2, [sp, #4]
+    mov r1, #0
+    cmp r11, #0
+    strd r0, r1, [r2]
+    movw r0, #0
+    movt r0, #65472
+    vmov s0, r0
+    movw r0, #0
+    movt r0, #32704
+    vmov s2, r0
+    vseleq.f32 s0, s2, s0
+    vstr s0, [r12]
+    b .p3833_31
+.p3833_33:
+    mov r6, r1
+.p3833_34:
+    sub r5, r6, r9
+    add r7, sp, #8
+    add r1, r5, #3
+    str r12, [sp]
+    cmp r1, #129
+    blo .p3833_35
+    mov r0, r1
+    bl malloc
+    cmp r0, #0
+    beq .p3833_36
+    mov r7, r0
+    add r0, r0, #2
+.p3833_35:
+    mov r1, #48
+    cmp r4, #4
+    strb r1, [r7]
+    movweq r1, #120
+    strb r1, [r7, #1]
+    mov r1, r9
+    mov r2, r5
+    bl memcpy
+    movw r1, :lower16:__lasm_rules
+    add r0, r5, r7
+    movt r1, :upper16:__lasm_rules
+    mov r4, #0
+    ldr r10, [r1, #4]
+    strb r4, [r0, #2]
+    str r4, [r1, #4]
+    bl __errno_location
+    mov r5, r0
+    ldr r9, [r0]
+    mov r0, r7
+    mov r1, #0
+    bl strtof
+    vmov s16, r0
+    movw r0, :lower16:__lasm_rules
+    movt r0, :upper16:__lasm_rules
+    str r9, [r5]
+    str r10, [r0, #4]
+    add r0, sp, #8
+    cmp r7, r0
+    beq .p3833_37
+    mov r0, r7
+    bl free
+.p3833_37:
+    vmov s2, r4
+    movw r0, #0
+    vabs.f32 s0, s16
+    movt r0, #32640
+    vcmp.f32 s16, s2
+    ldr r1, [sp, #4]
+    vmrs APSR_nzcv, fpscr
+    vmov s4, r0
+    mov r5, #34
+    vcmp.f32 s0, s4
+    movweq r4, #1
+    vmrs APSR_nzcv, fpscr
+    beq .p3833_38
+    ands r0, r4, r8
+    bne .p3833_38
+    ldr r0, [sp]
+    vneg.f32 s0, s16
+    cmp r11, #0
+    mov r5, #0
+    vseleq.f32 s0, s16, s0
+    vstr s0, [r0]
+.p3833_38:
+    mov r10, r6
+.p3833_39:
+    str r10, [r1]
+    str r5, [r1, #4]
+    b .p3833_31
+.p3833_36:
+    mov r5, #12
+    ldr r1, [sp, #4]
+    b .p3833_39
+.p3833_40:
+    .fnend
+    .section .rodata
+.p3833_3:
+    .asciz "inf"
+.p3833_8:
+    .asciz "nan"
+.p3833_21:
+    .asciz "infinity"
+    .balign 4
+
 _ZSt8to_charsPcS_d:
     .fnstart
     .save {r11, lr}
@@ -136281,7 +136902,7 @@ _ZSt8to_charsPcS_d:
     mov r3, #0
     bl _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3833_0:
+.p3834_0:
     .fnend
 
 _ZSt8to_charsPcS_d.soft:
@@ -136292,327 +136913,10 @@ _ZSt8to_charsPcS_d.soft:
     mov r3, #0
     bl _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3834_0:
+.p3835_0:
     .fnend
 
 _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8, d9, d10}
-    vpush {d8, d9, d10}
-    .pad #160
-    sub sp, sp, #160
-    movw r6, :lower16:__lasm_rules
-    mov r5, r2
-    mov r11, r0
-    add r0, sp, #84
-    add r2, sp, #72
-    mov r7, r3
-    movt r6, :upper16:__lasm_rules
-    str r1, [sp, #84]
-    mov r1, r5
-    mov r3, #0
-    ldr r10, [r6, #4]
-    vmov.f64 d8, d0
-    str r3, [r6, #4]
-    bl _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result
-    cmp r0, #0
-    beq .p3835_0
-    ldr r0, [sp, #72]
-    ldr r1, [sp, #76]
-.p3835_1:
-    strd r0, r1, [r11]
-    b .p3835_2
-.p3835_0:
-    vmov.f64 d0, d8
-    bl fabs
-    vmov.f64 d8, d0
-    cmp r7, #4
-    bne .p3835_3
-    vmov.f64 d0, d8
-    ldr r1, [sp, #84]
-    mov r0, r11
-    mov r2, r5
-    mvn r3, #0
-    bl _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-    b .p3835_2
-.p3835_3:
-    vcmp.f64 d8, #0
-    vmrs APSR_nzcv, fpscr
-    bne .p3835_4
-    mov r1, #1
-    mov r0, #0
-    str r1, [sp, #128]
-    mov r1, #48
-    str r0, [sp, #132]
-    strb r1, [sp, #88]
-    b .p3835_5
-.p3835_4:
-    mov r0, #1048576
-    mov r1, #0
-    vmov d16, r1, r0
-    add r0, sp, #148
-    vmov.f64 d0, d8
-    str r10, [sp, #20]
-    mov r10, #15
-    str r7, [sp, #8]
-    str r5, [sp, #12]
-    str r11, [sp, #16]
-    vcmp.f64 d8, d16
-    vmrs APSR_nzcv, fpscr
-    movwmi r10, #1
-    bl frexp
-    vmov.f64 d9, d0
-    add r6, sp, #88
-    add r7, sp, #24
-    rsb r9, r10, #1
-    add r11, r6, #2
-    orr r5, r7, #1
-    mov r8, #48
-    vmov.f64 d10, #5.000000e-01
-.p3835_6:
-    mov r0, #101
-    sub r4, r10, #1
-    strh r0, [sp, #158]
-    movw r0, #11813
-    movt r0, #19498
-    add r2, sp, #154
-    str r0, [sp, #154]
-    mov r0, r6
-    mov r1, #56
-    mov r3, r4
-    vstr d8, [sp]
-    bl snprintf
-    ldrb r0, [sp, #88]
-    mov r1, r11
-    strb r0, [sp, #24]
-    mov r0, r5
-    mov r2, r4
-    bl memcpy
-    mov r0, r6
-    mov r1, #101
-    str r10, [sp, #64]
-    bl strchr
-    add r0, r0, #1
-    bl atoi
-    cmp r10, #17
-    str r0, [sp, #68]
-    beq .p3835_7
-    vmov.f64 d0, d8
-    mov r0, r7
-    bl _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
-    cmp r0, #0
-    vcmpeq.f64 d9, d10
-    vmrseq APSR_nzcv, fpscr
-    bne .p3835_8
-    mov r0, r9
-.p3835_9:
-    ldrb r1, [r7, -r0]
-    cmp r1, #57
-    bne .p3835_10
-    strb r8, [r7, -r0]
-    add r0, r0, #1
-    cmp r0, #1
-    bne .p3835_9
-    ldr r0, [sp, #68]
-    mov r1, #49
-    strb r1, [sp, #24]
-    add r0, r0, #1
-    str r0, [sp, #68]
-    b .p3835_11
-.p3835_10:
-    add r1, r1, #1
-    strb r1, [r7, -r0]
-.p3835_11:
-    vmov.f64 d0, d8
-    mov r0, r7
-    bl _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
-.p3835_8:
-    cmp r0, #0
-    bne .p3835_7
-    sub r9, r9, #1
-    add r10, r10, #1
-    b .p3835_6
-.p3835_7:
-    ldr r0, [sp, #64]
-    cmp r0, #2
-    blt .p3835_12
-    sub r0, r0, #1
-.p3835_13:
-    ldrb r1, [r7, r0]
-    cmp r1, #48
-    bne .p3835_12
-    sub r1, r0, #1
-    str r0, [sp, #64]
-    add r0, r0, #1
-    cmp r0, #2
-    mov r0, r1
-    bhi .p3835_13
-.p3835_12:
-    ldm r7!, {r0, r1, r2, r3, r4, r5}
-    stm r6!, {r0, r1, r2, r3, r4, r5}
-    ldm r7, {r0, r1, r2, r3, r4, r5}
-    stm r6, {r0, r1, r2, r3, r4, r5}
-    movw r6, :lower16:__lasm_rules
-    movt r6, :upper16:__lasm_rules
-    ldr r0, [sp, #132]
-    ldr r10, [sp, #20]
-    ldr r11, [sp, #16]
-    cmn r0, #1
-    ldr r5, [sp, #12]
-    ldr r7, [sp, #8]
-    ble .p3835_14
-.p3835_5:
-    ldr r4, [sp, #128]
-    add r1, r0, #1
-    mov r8, #43
-    cmp r4, r1
-    mov r9, r4
-    addgt r9, r9, #1
-    cmp r1, r9
-    movgt r9, r1
-.p3835_15:
-    bl abs
-    movw r2, :lower16:.p3835_16
-    str r0, [sp]
-    add r0, sp, #24
-    movt r2, :upper16:.p3835_16
-    mov r1, #12
-    mov r3, r8
-    bl snprintf
-    mov r8, r0
-    add r0, r4, r0
-    cmp r4, #1
-    addgt r0, r0, #1
-    cmp r7, #3
-    beq .p3835_17
-    cmp r7, #2
-    beq .p3835_18
-    cmp r7, #0
-    bne .p3835_19
-    cmp r9, r0
-    bgt .p3835_19
-.p3835_18:
-    ldr r8, [sp, #84]
-    sub r0, r5, r8
-    cmp r0, r9
-    blt .p3835_20
-    ldr r0, [sp, #132]
-    cmp r0, r4
-    bge .p3835_21
-    cmn r0, #1
-    ble .p3835_22
-    add r7, r0, #1
-    add r5, sp, #88
-    cmp r4, r7
-    mov r0, r8
-    movge r4, r7
-    mov r1, r5
-    mov r2, r4
-    bl memcpy
-    ldr r0, [sp, #128]
-    cmp r0, r7
-    ble .p3835_23
-    mov r0, #46
-    mov r1, r8
-    strb r0, [r1, r7]!
-    ldr r2, [sp, #128]
-    add r0, r1, #1
-    add r1, r5, r7
-    sub r2, r2, r7
-    b .p3835_24
-.p3835_17:
-    ldr r1, [sp, #132]
-    add r1, r1, #4
-    cmp r1, #10
-    blo .p3835_18
-.p3835_19:
-    ldr r1, [sp, #84]
-    sub r2, r5, r1
-    cmp r2, r0
-    bge .p3835_25
-.p3835_20:
-    mov r1, #75
-    str r5, [r11]
-    str r1, [r11, #4]
-.p3835_2:
-    str r10, [r6, #4]
-    add sp, sp, #160
-    vpop {d8, d9, d10}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3835_25:
-    ldrb r0, [sp, #88]
-    mov r4, r1
-    strb r0, [r4], #1
-    ldr r0, [sp, #128]
-    cmp r0, #2
-    blt .p3835_26
-    mov r0, #46
-    add r4, r1, #2
-    strb r0, [r1, #1]
-    add r1, sp, #88
-    ldr r0, [sp, #128]
-    orr r1, r1, #1
-    sub r2, r0, #1
-    mov r0, r4
-    bl memcpy
-    ldr r0, [sp, #128]
-    add r0, r4, r0
-    sub r4, r0, #1
-.p3835_26:
-    add r1, sp, #24
-    mov r0, r4
-    mov r2, r8
-    bl memcpy
-    mov r1, #0
-    add r0, r4, r8
-    b .p3835_1
-.p3835_14:
-    ldr r4, [sp, #128]
-    mov r8, #45
-    sub r1, r4, r0
-    add r9, r1, #1
-    b .p3835_15
-.p3835_21:
-    vmov.f64 d0, d8
-    mov r0, #0
-    str r0, [sp]
-    mov r0, r11
-    mov r1, r8
-    mov r2, r5
-    mov r3, #102
-    bl _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-    b .p3835_2
-.p3835_22:
-    rsb r2, r0, #1
-    mov r0, r8
-    mov r1, #48
-    bl memset
-    mov r0, #46
-    mov r1, r8
-    strb r0, [r1, #1]!
-    ldr r0, [sp, #132]
-    ldr r2, [sp, #128]
-    sub r0, r1, r0
-    add r1, sp, #88
-.p3835_24:
-    bl memcpy
-.p3835_23:
-    add r0, r8, r9
-    mov r1, #0
-    b .p3835_1
-.p3835_27:
-    .fnend
-    .section .rodata
-.p3835_16:
-    .asciz "e%c%02d"
-    .balign 4
-
-_ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.soft:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -136644,9 +136948,9 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.soft:
     strd r0, r1, [r11]
     b .p3836_2
 .p3836_0:
-    vmov r0, r1, d8
+    vmov.f64 d0, d8
     bl fabs
-    vmov d8, r0, r1
+    vmov.f64 d8, d0
     cmp r7, #4
     bne .p3836_3
     vmov.f64 d0, d8
@@ -136668,27 +136972,28 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.soft:
     strb r1, [sp, #88]
     b .p3836_5
 .p3836_4:
-    mov r2, #1048576
-    mov r3, #0
-    vmov d16, r3, r2
-    add r2, sp, #148
+    mov r0, #1048576
+    mov r1, #0
+    vmov d16, r1, r0
+    add r0, sp, #148
+    vmov.f64 d0, d8
     str r10, [sp, #20]
     mov r10, #15
-    vcmp.f64 d8, d16
     str r7, [sp, #8]
     str r5, [sp, #12]
     str r11, [sp, #16]
+    vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
     movwmi r10, #1
     bl frexp
-    vmov.f64 d10, #5.000000e-01
+    vmov.f64 d9, d0
     add r6, sp, #88
     add r7, sp, #24
     rsb r9, r10, #1
     add r11, r6, #2
     orr r5, r7, #1
     mov r8, #48
-    vmov d9, r0, r1
+    vmov.f64 d10, #5.000000e-01
 .p3836_6:
     mov r0, #101
     sub r4, r10, #1
@@ -136928,13 +137233,329 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.soft:
     .asciz "e%c%02d"
     .balign 4
 
+_ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8, d9, d10}
+    vpush {d8, d9, d10}
+    .pad #160
+    sub sp, sp, #160
+    movw r6, :lower16:__lasm_rules
+    mov r5, r2
+    mov r11, r0
+    add r0, sp, #84
+    add r2, sp, #72
+    mov r7, r3
+    movt r6, :upper16:__lasm_rules
+    str r1, [sp, #84]
+    mov r1, r5
+    mov r3, #0
+    ldr r10, [r6, #4]
+    vmov.f64 d8, d0
+    str r3, [r6, #4]
+    bl _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result
+    cmp r0, #0
+    beq .p3837_0
+    ldr r0, [sp, #72]
+    ldr r1, [sp, #76]
+.p3837_1:
+    strd r0, r1, [r11]
+    b .p3837_2
+.p3837_0:
+    vmov r0, r1, d8
+    bl fabs
+    vmov d8, r0, r1
+    cmp r7, #4
+    bne .p3837_3
+    vmov.f64 d0, d8
+    ldr r1, [sp, #84]
+    mov r0, r11
+    mov r2, r5
+    mvn r3, #0
+    bl _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
+    b .p3837_2
+.p3837_3:
+    vcmp.f64 d8, #0
+    vmrs APSR_nzcv, fpscr
+    bne .p3837_4
+    mov r1, #1
+    mov r0, #0
+    str r1, [sp, #128]
+    mov r1, #48
+    str r0, [sp, #132]
+    strb r1, [sp, #88]
+    b .p3837_5
+.p3837_4:
+    mov r2, #1048576
+    mov r3, #0
+    vmov d16, r3, r2
+    add r2, sp, #148
+    str r10, [sp, #20]
+    mov r10, #15
+    vcmp.f64 d8, d16
+    str r7, [sp, #8]
+    str r5, [sp, #12]
+    str r11, [sp, #16]
+    vmrs APSR_nzcv, fpscr
+    movwmi r10, #1
+    bl frexp
+    vmov.f64 d10, #5.000000e-01
+    add r6, sp, #88
+    add r7, sp, #24
+    rsb r9, r10, #1
+    add r11, r6, #2
+    orr r5, r7, #1
+    mov r8, #48
+    vmov d9, r0, r1
+.p3837_6:
+    mov r0, #101
+    sub r4, r10, #1
+    strh r0, [sp, #158]
+    movw r0, #11813
+    movt r0, #19498
+    add r2, sp, #154
+    str r0, [sp, #154]
+    mov r0, r6
+    mov r1, #56
+    mov r3, r4
+    vstr d8, [sp]
+    bl snprintf
+    ldrb r0, [sp, #88]
+    mov r1, r11
+    strb r0, [sp, #24]
+    mov r0, r5
+    mov r2, r4
+    bl memcpy
+    mov r0, r6
+    mov r1, #101
+    str r10, [sp, #64]
+    bl strchr
+    add r0, r0, #1
+    bl atoi
+    cmp r10, #17
+    str r0, [sp, #68]
+    beq .p3837_7
+    vmov.f64 d0, d8
+    mov r0, r7
+    bl _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
+    cmp r0, #0
+    vcmpeq.f64 d9, d10
+    vmrseq APSR_nzcv, fpscr
+    bne .p3837_8
+    mov r0, r9
+.p3837_9:
+    ldrb r1, [r7, -r0]
+    cmp r1, #57
+    bne .p3837_10
+    strb r8, [r7, -r0]
+    add r0, r0, #1
+    cmp r0, #1
+    bne .p3837_9
+    ldr r0, [sp, #68]
+    mov r1, #49
+    strb r1, [sp, #24]
+    add r0, r0, #1
+    str r0, [sp, #68]
+    b .p3837_11
+.p3837_10:
+    add r1, r1, #1
+    strb r1, [r7, -r0]
+.p3837_11:
+    vmov.f64 d0, d8
+    mov r0, r7
+    bl _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
+.p3837_8:
+    cmp r0, #0
+    bne .p3837_7
+    sub r9, r9, #1
+    add r10, r10, #1
+    b .p3837_6
+.p3837_7:
+    ldr r0, [sp, #64]
+    cmp r0, #2
+    blt .p3837_12
+    sub r0, r0, #1
+.p3837_13:
+    ldrb r1, [r7, r0]
+    cmp r1, #48
+    bne .p3837_12
+    sub r1, r0, #1
+    str r0, [sp, #64]
+    add r0, r0, #1
+    cmp r0, #2
+    mov r0, r1
+    bhi .p3837_13
+.p3837_12:
+    ldm r7!, {r0, r1, r2, r3, r4, r5}
+    stm r6!, {r0, r1, r2, r3, r4, r5}
+    ldm r7, {r0, r1, r2, r3, r4, r5}
+    stm r6, {r0, r1, r2, r3, r4, r5}
+    movw r6, :lower16:__lasm_rules
+    movt r6, :upper16:__lasm_rules
+    ldr r0, [sp, #132]
+    ldr r10, [sp, #20]
+    ldr r11, [sp, #16]
+    cmn r0, #1
+    ldr r5, [sp, #12]
+    ldr r7, [sp, #8]
+    ble .p3837_14
+.p3837_5:
+    ldr r4, [sp, #128]
+    add r1, r0, #1
+    mov r8, #43
+    cmp r4, r1
+    mov r9, r4
+    addgt r9, r9, #1
+    cmp r1, r9
+    movgt r9, r1
+.p3837_15:
+    bl abs
+    movw r2, :lower16:.p3837_16
+    str r0, [sp]
+    add r0, sp, #24
+    movt r2, :upper16:.p3837_16
+    mov r1, #12
+    mov r3, r8
+    bl snprintf
+    mov r8, r0
+    add r0, r4, r0
+    cmp r4, #1
+    addgt r0, r0, #1
+    cmp r7, #3
+    beq .p3837_17
+    cmp r7, #2
+    beq .p3837_18
+    cmp r7, #0
+    bne .p3837_19
+    cmp r9, r0
+    bgt .p3837_19
+.p3837_18:
+    ldr r8, [sp, #84]
+    sub r0, r5, r8
+    cmp r0, r9
+    blt .p3837_20
+    ldr r0, [sp, #132]
+    cmp r0, r4
+    bge .p3837_21
+    cmn r0, #1
+    ble .p3837_22
+    add r7, r0, #1
+    add r5, sp, #88
+    cmp r4, r7
+    mov r0, r8
+    movge r4, r7
+    mov r1, r5
+    mov r2, r4
+    bl memcpy
+    ldr r0, [sp, #128]
+    cmp r0, r7
+    ble .p3837_23
+    mov r0, #46
+    mov r1, r8
+    strb r0, [r1, r7]!
+    ldr r2, [sp, #128]
+    add r0, r1, #1
+    add r1, r5, r7
+    sub r2, r2, r7
+    b .p3837_24
+.p3837_17:
+    ldr r1, [sp, #132]
+    add r1, r1, #4
+    cmp r1, #10
+    blo .p3837_18
+.p3837_19:
+    ldr r1, [sp, #84]
+    sub r2, r5, r1
+    cmp r2, r0
+    bge .p3837_25
+.p3837_20:
+    mov r1, #75
+    str r5, [r11]
+    str r1, [r11, #4]
+.p3837_2:
+    str r10, [r6, #4]
+    add sp, sp, #160
+    vpop {d8, d9, d10}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3837_25:
+    ldrb r0, [sp, #88]
+    mov r4, r1
+    strb r0, [r4], #1
+    ldr r0, [sp, #128]
+    cmp r0, #2
+    blt .p3837_26
+    mov r0, #46
+    add r4, r1, #2
+    strb r0, [r1, #1]
+    add r1, sp, #88
+    ldr r0, [sp, #128]
+    orr r1, r1, #1
+    sub r2, r0, #1
+    mov r0, r4
+    bl memcpy
+    ldr r0, [sp, #128]
+    add r0, r4, r0
+    sub r4, r0, #1
+.p3837_26:
+    add r1, sp, #24
+    mov r0, r4
+    mov r2, r8
+    bl memcpy
+    mov r1, #0
+    add r0, r4, r8
+    b .p3837_1
+.p3837_14:
+    ldr r4, [sp, #128]
+    mov r8, #45
+    sub r1, r4, r0
+    add r9, r1, #1
+    b .p3837_15
+.p3837_21:
+    vmov.f64 d0, d8
+    mov r0, #0
+    str r0, [sp]
+    mov r0, r11
+    mov r1, r8
+    mov r2, r5
+    mov r3, #102
+    bl _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
+    b .p3837_2
+.p3837_22:
+    rsb r2, r0, #1
+    mov r0, r8
+    mov r1, #48
+    bl memset
+    mov r0, #46
+    mov r1, r8
+    strb r0, [r1, #1]!
+    ldr r0, [sp, #132]
+    ldr r2, [sp, #128]
+    sub r0, r1, r0
+    add r1, sp, #88
+.p3837_24:
+    bl memcpy
+.p3837_23:
+    add r0, r8, r9
+    mov r1, #0
+    b .p3837_1
+.p3837_27:
+    .fnend
+    .section .rodata
+.p3837_16:
+    .asciz "e%c%02d"
+    .balign 4
+
 _ZSt8to_charsPcS_dSt12chars_format:
     .fnstart
     .save {r11, lr}
     push {r11, lr}
     bl _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3837_0:
+.p3838_0:
     .fnend
 
 _ZSt8to_charsPcS_dSt12chars_format.soft:
@@ -136945,7 +137566,7 @@ _ZSt8to_charsPcS_dSt12chars_format.soft:
     vldr d0, [sp, #8]
     bl _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3838_0:
+.p3839_0:
     .fnend
 
 _ZSt8to_charsPcS_dSt12chars_formati:
@@ -136974,43 +137595,43 @@ _ZSt8to_charsPcS_dSt12chars_formati:
     cmp r6, #0
     movwmi r6, #6
     cmp r0, #0
-    beq .p3839_0
+    beq .p3840_0
     ldr r1, [sp, #12]
     ldr r0, [sp, #8]
     strd r0, r1, [r5]
-    b .p3839_1
-.p3839_0:
+    b .p3840_1
+.p3840_0:
     vmov.f64 d0, d8
     bl fabs
     cmp r7, #2
-    beq .p3839_2
+    beq .p3840_2
     cmp r7, #4
-    bne .p3839_3
+    bne .p3840_3
     ldr r1, [sp, #20]
     mov r0, r5
     mov r2, r4
     mov r3, r6
     bl _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-    b .p3839_1
-.p3839_2:
+    b .p3840_1
+.p3840_2:
     mov r3, #102
-    b .p3839_4
-.p3839_3:
+    b .p3840_4
+.p3840_3:
     mov r3, #103
     cmp r7, #1
     movweq r3, #101
-.p3839_4:
+.p3840_4:
     ldr r1, [sp, #20]
     mov r0, r5
     mov r2, r4
     str r6, [sp]
     bl _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-.p3839_1:
+.p3840_1:
     str r9, [r8, #4]
     add sp, sp, #24
     vpop {d8}
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3839_5:
+.p3840_5:
     .fnend
 
 _ZSt8to_charsPcS_dSt12chars_formati.soft:
@@ -137039,389 +137660,48 @@ _ZSt8to_charsPcS_dSt12chars_formati.soft:
     cmp r6, #0
     movwmi r6, #6
     cmp r0, #0
-    beq .p3840_0
+    beq .p3841_0
     ldr r1, [sp, #12]
     ldr r0, [sp, #8]
     strd r0, r1, [r5]
-    b .p3840_1
-.p3840_0:
+    b .p3841_1
+.p3841_0:
     vmov r0, r1, d8
     ldr r9, [sp, #72]
     bl fabs
     vmov d0, r0, r1
     cmp r9, #2
-    beq .p3840_2
+    beq .p3841_2
     cmp r9, #4
-    bne .p3840_3
+    bne .p3841_3
     ldr r1, [sp, #20]
     mov r0, r5
     mov r2, r4
     mov r3, r6
     bl _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-    b .p3840_1
-.p3840_2:
+    b .p3841_1
+.p3841_2:
     mov r3, #102
-    b .p3840_4
-.p3840_3:
+    b .p3841_4
+.p3841_3:
     mov r3, #103
     cmp r9, #1
     movweq r3, #101
-.p3840_4:
+.p3841_4:
     ldr r1, [sp, #20]
     mov r0, r5
     mov r2, r4
     str r6, [sp]
     bl _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-.p3840_1:
+.p3841_1:
     str r7, [r8, #4]
     add sp, sp, #24
     vpop {d8}
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3840_5:
+.p3841_5:
     .fnend
 
 _ZSt10from_charsPKcS0_RdSt12chars_format:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8}
-    vpush {d8}
-    .pad #136
-    sub sp, sp, #136
-    mov r10, r1
-    mov r1, r0
-    cmp r10, r2
-    beq .p3841_0
-    ldrb r0, [r10]
-    sub r0, r0, #45
-    clz r0, r0
-    lsr r11, r0, #5
-    b .p3841_1
-.p3841_0:
-    mov r11, #0
-.p3841_1:
-    add r9, r10, r11
-    cmp r9, r2
-    beq .p3841_2
-    movw r7, :lower16:.p3841_3
-    add r0, sp, #8
-    movt r7, :upper16:.p3841_3
-    str r1, [sp, #4]
-    ldr r4, [sp, #184]
-    add r1, r10, r11
-    mov r12, r3
-    add r0, r0, #2
-    add r3, r1, #1
-    add r7, r7, #1
-    mov r6, #105
-.p3841_4:
-    ldrb r5, [r3, #-1]
-    orr r5, r5, #32
-    cmp r5, r6
-    bne .p3841_5
-    ldrb r6, [r7], #1
-    cmp r6, #0
-    beq .p3841_6
-    add r5, r3, #1
-    cmp r3, r2
-    mov r3, r5
-    bne .p3841_4
-.p3841_6:
-    cmp r6, #0
-    beq .p3841_7
-.p3841_5:
-    movw r3, :lower16:.p3841_8
-    add r1, r1, #1
-    movt r3, :upper16:.p3841_8
-    mov r7, #110
-    add r3, r3, #1
-.p3841_9:
-    ldrb r6, [r1, #-1]
-    orr r6, r6, #32
-    cmp r6, r7
-    bne .p3841_10
-    ldrb r7, [r3], #1
-    cmp r7, #0
-    beq .p3841_11
-    add r6, r1, #1
-    cmp r1, r2
-    mov r1, r6
-    bne .p3841_9
-.p3841_11:
-    cmp r7, #0
-    beq .p3841_12
-.p3841_10:
-    mov r1, #0
-    mov r6, r9
-    mov r8, #0
-    mov r3, #0
-.p3841_13:
-    ldrb r5, [r6]
-    cmp r5, #46
-    tsteq r3, #1
-    beq .p3841_14
-    sub r7, r5, #48
-    cmp r7, #10
-    blo .p3841_15
-    mov r7, #0
-    cmp r4, #4
-    bne .p3841_16
-    mov lr, r4
-    orr r4, r5, #32
-    sub r4, r4, #97
-    cmp r4, #5
-    mov r4, lr
-    bhi .p3841_16
-.p3841_15:
-    subs r1, r5, #48
-    movwne r1, #1
-    orr r8, r8, r1
-    mov r1, #1
-    b .p3841_17
-.p3841_14:
-    mov r3, #1
-.p3841_17:
-    add r6, r6, #1
-    cmp r6, r2
-    bne .p3841_13
-    mov r7, #1
-    mov r6, r2
-.p3841_16:
-    tst r1, #1
-    ldr r1, [sp, #4]
-    beq .p3841_2
-    sub r1, r4, #2
-    clz r1, r1
-    lsr r1, r1, #5
-    orrs r1, r1, r7
-    bne .p3841_18
-    ldrb r1, [r6]
-    mov r3, #101
-    cmp r4, #4
-    orr r1, r1, #32
-    movweq r3, #112
-    cmp r3, r1
-    bne .p3841_18
-    add r1, r6, #1
-    cmp r1, r2
-    beq .p3841_19
-    ldrb r7, [r1]
-    mov r3, #1
-    cmp r7, #43
-    subne r3, r7, #45
-    clzne r3, r3
-    lsrne r3, r3, #5
-    b .p3841_20
-.p3841_7:
-    movw r0, #0
-    mov r3, #0
-    movt r0, #65520
-    cmp r11, #0
-    vmov d16, r3, r0
-    movw r0, #0
-    movt r0, #32752
-    vmov d17, r3, r0
-    add r0, r1, #1
-    movw r1, :lower16:.p3841_21
-    vseleq.f64 d16, d17, d16
-    movt r1, :upper16:.p3841_21
-    mov r3, #105
-    add r1, r1, #1
-    vstr d16, [r12]
-.p3841_22:
-    ldrb r7, [r0, #-1]
-    uxtb r3, r3
-    orr r7, r7, #32
-    cmp r7, r3
-    bne .p3841_23
-    ldrb r3, [r1], #1
-    tst r3, #255
-    beq .p3841_24
-    add r7, r0, #1
-    cmp r0, r2
-    mov r0, r7
-    bne .p3841_22
-.p3841_24:
-    mov r0, #3
-    tst r3, #255
-    movweq r0, #8
-    b .p3841_25
-.p3841_12:
-    add r0, r9, #3
-    cmp r0, r2
-    beq .p3841_26
-    ldrb r1, [r9, #3]
-    cmp r1, #40
-    bne .p3841_27
-    add r1, r9, #4
-.p3841_28:
-    cmp r1, r2
-    beq .p3841_27
-    ldrb r3, [r1]
-    cmp r3, #95
-    beq .p3841_29
-    sub r7, r3, #48
-    cmp r7, #10
-    orrhs r7, r3, #32
-    subhs r7, r7, #97
-    cmphs r7, #25
-    bhi .p3841_30
-.p3841_29:
-    add r1, r1, #1
-    b .p3841_28
-.p3841_23:
-    mov r0, #3
-.p3841_25:
-    ldr r2, [sp, #4]
-    mov r1, #0
-    add r0, r9, r0
-    strd r0, r1, [r2]
-    b .p3841_31
-.p3841_26:
-    mov r0, r2
-    b .p3841_27
-.p3841_19:
-    mov r3, #0
-.p3841_20:
-    add r1, r1, r3
-    cmp r1, r2
-    beq .p3841_18
-    ldrb r3, [r1]
-    sub r3, r3, #48
-    cmp r3, #9
-    bhi .p3841_18
-.p3841_32:
-    ldrb r3, [r1]
-    sub r3, r3, #48
-    cmp r3, #9
-    bhi .p3841_33
-    add r1, r1, #1
-    cmp r1, r2
-    bne .p3841_32
-    mov r6, r2
-    b .p3841_34
-.p3841_18:
-    ldr r1, [sp, #4]
-    cmp r4, #1
-    bne .p3841_34
-.p3841_2:
-    mov r11, #22
-    strd r10, r11, [r1]
-.p3841_31:
-    add sp, sp, #136
-    vpop {d8}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3841_30:
-    cmp r3, #41
-    addeq r0, r1, #1
-.p3841_27:
-    ldr r2, [sp, #4]
-    mov r1, #0
-    cmp r11, #0
-    strd r0, r1, [r2]
-    movw r0, #0
-    movt r0, #65528
-    vmov d16, r1, r0
-    movw r0, #0
-    movt r0, #32760
-    vmov d17, r1, r0
-    vseleq.f64 d16, d17, d16
-    vstr d16, [r12]
-    b .p3841_31
-.p3841_33:
-    mov r6, r1
-.p3841_34:
-    sub r5, r6, r9
-    add r7, sp, #8
-    add r1, r5, #3
-    str r12, [sp]
-    cmp r1, #129
-    blo .p3841_35
-    mov r0, r1
-    bl malloc
-    cmp r0, #0
-    beq .p3841_36
-    mov r7, r0
-    add r0, r0, #2
-.p3841_35:
-    mov r1, #48
-    cmp r4, #4
-    strb r1, [r7]
-    movweq r1, #120
-    strb r1, [r7, #1]
-    mov r1, r9
-    mov r2, r5
-    bl memcpy
-    movw r1, :lower16:__lasm_rules
-    add r0, r5, r7
-    movt r1, :upper16:__lasm_rules
-    mov r4, #0
-    ldr r10, [r1, #4]
-    strb r4, [r0, #2]
-    str r4, [r1, #4]
-    bl __errno_location
-    mov r5, r0
-    ldr r9, [r0]
-    mov r0, r7
-    mov r1, #0
-    bl strtod
-    movw r0, :lower16:__lasm_rules
-    vmov.f64 d8, d0
-    movt r0, :upper16:__lasm_rules
-    str r9, [r5]
-    str r10, [r0, #4]
-    add r0, sp, #8
-    cmp r7, r0
-    beq .p3841_37
-    mov r0, r7
-    bl free
-.p3841_37:
-    vmov d17, r4, r4
-    movw r0, #0
-    movt r0, #32752
-    vabs.f64 d16, d8
-    ldr r2, [sp, #4]
-    mov r1, #34
-    vcmp.f64 d8, d17
-    vmrs APSR_nzcv, fpscr
-    vmov d18, r4, r0
-    vcmp.f64 d16, d18
-    movweq r4, #1
-    vmrs APSR_nzcv, fpscr
-    beq .p3841_38
-    ands r0, r4, r8
-    bne .p3841_38
-    vneg.f64 d16, d8
-    ldr r0, [sp]
-    cmp r11, #0
-    mov r1, #0
-    vseleq.f64 d16, d8, d16
-    vstr d16, [r0]
-.p3841_38:
-    mov r10, r6
-.p3841_39:
-    str r10, [r2]
-    str r1, [r2, #4]
-    b .p3841_31
-.p3841_36:
-    mov r1, #12
-    ldr r2, [sp, #4]
-    b .p3841_39
-.p3841_40:
-    .fnend
-    .section .rodata
-.p3841_3:
-    .asciz "inf"
-.p3841_8:
-    .asciz "nan"
-.p3841_21:
-    .asciz "infinity"
-    .balign 4
-
-_ZSt10from_charsPKcS0_RdSt12chars_format.soft:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -137709,8 +137989,8 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.soft:
     mov r0, r7
     mov r1, #0
     bl strtod
-    vmov d8, r0, r1
     movw r0, :lower16:__lasm_rules
+    vmov.f64 d8, d0
     movt r0, :upper16:__lasm_rules
     str r9, [r5]
     str r10, [r0, #4]
@@ -137724,8 +138004,8 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.soft:
     movw r0, #0
     movt r0, #32752
     vabs.f64 d16, d8
-    ldr r1, [sp, #4]
-    mov r5, #34
+    ldr r2, [sp, #4]
+    mov r1, #34
     vcmp.f64 d8, d17
     vmrs APSR_nzcv, fpscr
     vmov d18, r4, r0
@@ -137738,18 +138018,18 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.soft:
     vneg.f64 d16, d8
     ldr r0, [sp]
     cmp r11, #0
-    mov r5, #0
+    mov r1, #0
     vseleq.f64 d16, d8, d16
     vstr d16, [r0]
 .p3842_38:
     mov r10, r6
 .p3842_39:
-    str r10, [r1]
-    str r5, [r1, #4]
+    str r10, [r2]
+    str r1, [r2, #4]
     b .p3842_31
 .p3842_36:
-    mov r5, #12
-    ldr r1, [sp, #4]
+    mov r1, #12
+    ldr r2, [sp, #4]
     b .p3842_39
 .p3842_40:
     .fnend
@@ -137762,6 +138042,347 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.soft:
     .asciz "infinity"
     .balign 4
 
+_ZSt10from_charsPKcS0_RdSt12chars_format.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8}
+    vpush {d8}
+    .pad #136
+    sub sp, sp, #136
+    mov r10, r1
+    mov r1, r0
+    cmp r10, r2
+    beq .p3843_0
+    ldrb r0, [r10]
+    sub r0, r0, #45
+    clz r0, r0
+    lsr r11, r0, #5
+    b .p3843_1
+.p3843_0:
+    mov r11, #0
+.p3843_1:
+    add r9, r10, r11
+    cmp r9, r2
+    beq .p3843_2
+    movw r7, :lower16:.p3843_3
+    add r0, sp, #8
+    movt r7, :upper16:.p3843_3
+    str r1, [sp, #4]
+    ldr r4, [sp, #184]
+    add r1, r10, r11
+    mov r12, r3
+    add r0, r0, #2
+    add r3, r1, #1
+    add r7, r7, #1
+    mov r6, #105
+.p3843_4:
+    ldrb r5, [r3, #-1]
+    orr r5, r5, #32
+    cmp r5, r6
+    bne .p3843_5
+    ldrb r6, [r7], #1
+    cmp r6, #0
+    beq .p3843_6
+    add r5, r3, #1
+    cmp r3, r2
+    mov r3, r5
+    bne .p3843_4
+.p3843_6:
+    cmp r6, #0
+    beq .p3843_7
+.p3843_5:
+    movw r3, :lower16:.p3843_8
+    add r1, r1, #1
+    movt r3, :upper16:.p3843_8
+    mov r7, #110
+    add r3, r3, #1
+.p3843_9:
+    ldrb r6, [r1, #-1]
+    orr r6, r6, #32
+    cmp r6, r7
+    bne .p3843_10
+    ldrb r7, [r3], #1
+    cmp r7, #0
+    beq .p3843_11
+    add r6, r1, #1
+    cmp r1, r2
+    mov r1, r6
+    bne .p3843_9
+.p3843_11:
+    cmp r7, #0
+    beq .p3843_12
+.p3843_10:
+    mov r1, #0
+    mov r6, r9
+    mov r8, #0
+    mov r3, #0
+.p3843_13:
+    ldrb r5, [r6]
+    cmp r5, #46
+    tsteq r3, #1
+    beq .p3843_14
+    sub r7, r5, #48
+    cmp r7, #10
+    blo .p3843_15
+    mov r7, #0
+    cmp r4, #4
+    bne .p3843_16
+    mov lr, r4
+    orr r4, r5, #32
+    sub r4, r4, #97
+    cmp r4, #5
+    mov r4, lr
+    bhi .p3843_16
+.p3843_15:
+    subs r1, r5, #48
+    movwne r1, #1
+    orr r8, r8, r1
+    mov r1, #1
+    b .p3843_17
+.p3843_14:
+    mov r3, #1
+.p3843_17:
+    add r6, r6, #1
+    cmp r6, r2
+    bne .p3843_13
+    mov r7, #1
+    mov r6, r2
+.p3843_16:
+    tst r1, #1
+    ldr r1, [sp, #4]
+    beq .p3843_2
+    sub r1, r4, #2
+    clz r1, r1
+    lsr r1, r1, #5
+    orrs r1, r1, r7
+    bne .p3843_18
+    ldrb r1, [r6]
+    mov r3, #101
+    cmp r4, #4
+    orr r1, r1, #32
+    movweq r3, #112
+    cmp r3, r1
+    bne .p3843_18
+    add r1, r6, #1
+    cmp r1, r2
+    beq .p3843_19
+    ldrb r7, [r1]
+    mov r3, #1
+    cmp r7, #43
+    subne r3, r7, #45
+    clzne r3, r3
+    lsrne r3, r3, #5
+    b .p3843_20
+.p3843_7:
+    movw r0, #0
+    mov r3, #0
+    movt r0, #65520
+    cmp r11, #0
+    vmov d16, r3, r0
+    movw r0, #0
+    movt r0, #32752
+    vmov d17, r3, r0
+    add r0, r1, #1
+    movw r1, :lower16:.p3843_21
+    vseleq.f64 d16, d17, d16
+    movt r1, :upper16:.p3843_21
+    mov r3, #105
+    add r1, r1, #1
+    vstr d16, [r12]
+.p3843_22:
+    ldrb r7, [r0, #-1]
+    uxtb r3, r3
+    orr r7, r7, #32
+    cmp r7, r3
+    bne .p3843_23
+    ldrb r3, [r1], #1
+    tst r3, #255
+    beq .p3843_24
+    add r7, r0, #1
+    cmp r0, r2
+    mov r0, r7
+    bne .p3843_22
+.p3843_24:
+    mov r0, #3
+    tst r3, #255
+    movweq r0, #8
+    b .p3843_25
+.p3843_12:
+    add r0, r9, #3
+    cmp r0, r2
+    beq .p3843_26
+    ldrb r1, [r9, #3]
+    cmp r1, #40
+    bne .p3843_27
+    add r1, r9, #4
+.p3843_28:
+    cmp r1, r2
+    beq .p3843_27
+    ldrb r3, [r1]
+    cmp r3, #95
+    beq .p3843_29
+    sub r7, r3, #48
+    cmp r7, #10
+    orrhs r7, r3, #32
+    subhs r7, r7, #97
+    cmphs r7, #25
+    bhi .p3843_30
+.p3843_29:
+    add r1, r1, #1
+    b .p3843_28
+.p3843_23:
+    mov r0, #3
+.p3843_25:
+    ldr r2, [sp, #4]
+    mov r1, #0
+    add r0, r9, r0
+    strd r0, r1, [r2]
+    b .p3843_31
+.p3843_26:
+    mov r0, r2
+    b .p3843_27
+.p3843_19:
+    mov r3, #0
+.p3843_20:
+    add r1, r1, r3
+    cmp r1, r2
+    beq .p3843_18
+    ldrb r3, [r1]
+    sub r3, r3, #48
+    cmp r3, #9
+    bhi .p3843_18
+.p3843_32:
+    ldrb r3, [r1]
+    sub r3, r3, #48
+    cmp r3, #9
+    bhi .p3843_33
+    add r1, r1, #1
+    cmp r1, r2
+    bne .p3843_32
+    mov r6, r2
+    b .p3843_34
+.p3843_18:
+    ldr r1, [sp, #4]
+    cmp r4, #1
+    bne .p3843_34
+.p3843_2:
+    mov r11, #22
+    strd r10, r11, [r1]
+.p3843_31:
+    add sp, sp, #136
+    vpop {d8}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3843_30:
+    cmp r3, #41
+    addeq r0, r1, #1
+.p3843_27:
+    ldr r2, [sp, #4]
+    mov r1, #0
+    cmp r11, #0
+    strd r0, r1, [r2]
+    movw r0, #0
+    movt r0, #65528
+    vmov d16, r1, r0
+    movw r0, #0
+    movt r0, #32760
+    vmov d17, r1, r0
+    vseleq.f64 d16, d17, d16
+    vstr d16, [r12]
+    b .p3843_31
+.p3843_33:
+    mov r6, r1
+.p3843_34:
+    sub r5, r6, r9
+    add r7, sp, #8
+    add r1, r5, #3
+    str r12, [sp]
+    cmp r1, #129
+    blo .p3843_35
+    mov r0, r1
+    bl malloc
+    cmp r0, #0
+    beq .p3843_36
+    mov r7, r0
+    add r0, r0, #2
+.p3843_35:
+    mov r1, #48
+    cmp r4, #4
+    strb r1, [r7]
+    movweq r1, #120
+    strb r1, [r7, #1]
+    mov r1, r9
+    mov r2, r5
+    bl memcpy
+    movw r1, :lower16:__lasm_rules
+    add r0, r5, r7
+    movt r1, :upper16:__lasm_rules
+    mov r4, #0
+    ldr r10, [r1, #4]
+    strb r4, [r0, #2]
+    str r4, [r1, #4]
+    bl __errno_location
+    mov r5, r0
+    ldr r9, [r0]
+    mov r0, r7
+    mov r1, #0
+    bl strtod
+    vmov d8, r0, r1
+    movw r0, :lower16:__lasm_rules
+    movt r0, :upper16:__lasm_rules
+    str r9, [r5]
+    str r10, [r0, #4]
+    add r0, sp, #8
+    cmp r7, r0
+    beq .p3843_37
+    mov r0, r7
+    bl free
+.p3843_37:
+    vmov d17, r4, r4
+    movw r0, #0
+    movt r0, #32752
+    vabs.f64 d16, d8
+    ldr r1, [sp, #4]
+    mov r5, #34
+    vcmp.f64 d8, d17
+    vmrs APSR_nzcv, fpscr
+    vmov d18, r4, r0
+    vcmp.f64 d16, d18
+    movweq r4, #1
+    vmrs APSR_nzcv, fpscr
+    beq .p3843_38
+    ands r0, r4, r8
+    bne .p3843_38
+    vneg.f64 d16, d8
+    ldr r0, [sp]
+    cmp r11, #0
+    mov r5, #0
+    vseleq.f64 d16, d8, d16
+    vstr d16, [r0]
+.p3843_38:
+    mov r10, r6
+.p3843_39:
+    str r10, [r1]
+    str r5, [r1, #4]
+    b .p3843_31
+.p3843_36:
+    mov r5, #12
+    ldr r1, [sp, #4]
+    b .p3843_39
+.p3843_40:
+    .fnend
+    .section .rodata
+.p3843_3:
+    .asciz "inf"
+.p3843_8:
+    .asciz "nan"
+.p3843_21:
+    .asciz "infinity"
+    .balign 4
+
 _ZSt8to_charsPcS_e:
     .fnstart
     .save {r11, lr}
@@ -137769,7 +138390,7 @@ _ZSt8to_charsPcS_e:
     mov r3, #0
     bl _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3843_0:
+.p3844_0:
     .fnend
 
 _ZSt8to_charsPcS_e.soft:
@@ -137780,325 +138401,10 @@ _ZSt8to_charsPcS_e.soft:
     mov r3, #0
     bl _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3844_0:
+.p3845_0:
     .fnend
 
 _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8, d9, d10}
-    vpush {d8, d9, d10}
-    .pad #160
-    sub sp, sp, #160
-    movw r6, :lower16:__lasm_rules
-    mov r5, r2
-    mov r11, r0
-    add r0, sp, #92
-    add r2, sp, #80
-    mov r7, r3
-    movt r6, :upper16:__lasm_rules
-    str r1, [sp, #92]
-    mov r1, r5
-    mov r3, #0
-    ldr r10, [r6, #4]
-    vmov.f64 d9, d0
-    str r3, [r6, #4]
-    bl _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result
-    cmp r0, #0
-    beq .p3845_0
-    ldr r0, [sp, #80]
-    ldr r1, [sp, #84]
-.p3845_1:
-    strd r0, r1, [r11]
-    b .p3845_2
-.p3845_0:
-    vabs.f64 d8, d9
-    cmp r7, #4
-    bne .p3845_3
-    vmov.f64 d0, d8
-    ldr r1, [sp, #92]
-    mov r0, r11
-    mov r2, r5
-    mvn r3, #0
-    bl _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i
-    b .p3845_2
-.p3845_3:
-    vcmp.f64 d9, #0
-    vmrs APSR_nzcv, fpscr
-    bne .p3845_4
-    mov r1, #1
-    mov r0, #0
-    str r1, [sp, #136]
-    mov r1, #48
-    str r0, [sp, #140]
-    strb r1, [sp, #96]
-    b .p3845_5
-.p3845_4:
-    mov r0, #1048576
-    mov r1, #0
-    vmov d16, r1, r0
-    add r0, sp, #28
-    vmov.f64 d0, d8
-    str r10, [sp, #24]
-    mov r10, #15
-    str r7, [sp, #12]
-    str r5, [sp, #16]
-    str r11, [sp, #20]
-    vcmp.f64 d8, d16
-    vmrs APSR_nzcv, fpscr
-    movwmi r10, #1
-    bl frexp
-    vmov.f64 d9, d0
-    add r6, sp, #96
-    add r7, sp, #32
-    rsb r9, r10, #1
-    add r11, r6, #2
-    orr r5, r7, #1
-    mov r8, #48
-    vmov.f64 d10, #5.000000e-01
-.p3845_6:
-    mov r0, #101
-    sub r4, r10, #1
-    strh r0, [sp, #158]
-    movw r0, #11813
-    movt r0, #19498
-    add r2, sp, #154
-    str r0, [sp, #154]
-    mov r0, r6
-    mov r1, #56
-    mov r3, r4
-    vstr d8, [sp]
-    bl snprintf
-    ldrb r0, [sp, #96]
-    mov r1, r11
-    strb r0, [sp, #32]
-    mov r0, r5
-    mov r2, r4
-    bl memcpy
-    mov r0, r6
-    mov r1, #101
-    str r10, [sp, #72]
-    bl strchr
-    add r0, r0, #1
-    bl atoi
-    cmp r10, #17
-    str r0, [sp, #76]
-    beq .p3845_7
-    vmov.f64 d0, d8
-    mov r0, r7
-    bl _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
-    vcmp.f64 d9, d10
-    vmrs APSR_nzcv, fpscr
-    cmpeq r0, #0
-    bne .p3845_8
-    mov r0, r9
-.p3845_9:
-    ldrb r1, [r7, -r0]
-    cmp r1, #57
-    bne .p3845_10
-    strb r8, [r7, -r0]
-    add r0, r0, #1
-    cmp r0, #1
-    bne .p3845_9
-    ldr r0, [sp, #76]
-    mov r1, #49
-    strb r1, [sp, #32]
-    add r0, r0, #1
-    str r0, [sp, #76]
-    b .p3845_11
-.p3845_10:
-    add r1, r1, #1
-    strb r1, [r7, -r0]
-.p3845_11:
-    vmov.f64 d0, d8
-    mov r0, r7
-    bl _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
-.p3845_8:
-    cmp r0, #0
-    bne .p3845_7
-    sub r9, r9, #1
-    add r10, r10, #1
-    b .p3845_6
-.p3845_7:
-    ldr r0, [sp, #72]
-    cmp r0, #2
-    blt .p3845_12
-    sub r0, r0, #1
-.p3845_13:
-    ldrb r1, [r7, r0]
-    cmp r1, #48
-    bne .p3845_12
-    sub r1, r0, #1
-    str r0, [sp, #72]
-    add r0, r0, #1
-    cmp r0, #2
-    mov r0, r1
-    bhi .p3845_13
-.p3845_12:
-    ldm r7!, {r0, r1, r2, r3, r4, r5}
-    stm r6!, {r0, r1, r2, r3, r4, r5}
-    ldm r7, {r0, r1, r2, r3, r4, r5}
-    stm r6, {r0, r1, r2, r3, r4, r5}
-    movw r6, :lower16:__lasm_rules
-    movt r6, :upper16:__lasm_rules
-    ldr r0, [sp, #140]
-    ldr r10, [sp, #24]
-    ldr r11, [sp, #20]
-    cmn r0, #1
-    ldr r5, [sp, #16]
-    ldr r7, [sp, #12]
-    ble .p3845_14
-.p3845_5:
-    ldr r4, [sp, #136]
-    add r1, r0, #1
-    mov r8, #43
-    cmp r4, r1
-    mov r9, r4
-    addgt r9, r9, #1
-    cmp r1, r9
-    movgt r9, r1
-.p3845_15:
-    bl abs
-    movw r2, :lower16:.p3845_16
-    str r0, [sp]
-    add r0, sp, #32
-    movt r2, :upper16:.p3845_16
-    mov r1, #12
-    mov r3, r8
-    bl snprintf
-    mov r8, r0
-    add r0, r4, r0
-    cmp r4, #1
-    addgt r0, r0, #1
-    cmp r7, #3
-    beq .p3845_17
-    cmp r7, #2
-    beq .p3845_18
-    cmp r7, #0
-    bne .p3845_19
-    cmp r9, r0
-    bgt .p3845_19
-.p3845_18:
-    ldr r8, [sp, #92]
-    sub r0, r5, r8
-    cmp r0, r9
-    blt .p3845_20
-    ldr r0, [sp, #140]
-    cmp r0, r4
-    bge .p3845_21
-    cmn r0, #1
-    ble .p3845_22
-    add r7, r0, #1
-    add r5, sp, #96
-    cmp r4, r7
-    mov r0, r8
-    movge r4, r7
-    mov r1, r5
-    mov r2, r4
-    bl memcpy
-    ldr r0, [sp, #136]
-    cmp r0, r7
-    ble .p3845_23
-    mov r0, #46
-    mov r1, r8
-    strb r0, [r1, r7]!
-    ldr r2, [sp, #136]
-    add r0, r1, #1
-    add r1, r5, r7
-    sub r2, r2, r7
-    b .p3845_24
-.p3845_17:
-    ldr r1, [sp, #140]
-    add r1, r1, #4
-    cmp r1, #10
-    blo .p3845_18
-.p3845_19:
-    ldr r1, [sp, #92]
-    sub r2, r5, r1
-    cmp r2, r0
-    bge .p3845_25
-.p3845_20:
-    mov r1, #75
-    str r5, [r11]
-    str r1, [r11, #4]
-.p3845_2:
-    str r10, [r6, #4]
-    add sp, sp, #160
-    vpop {d8, d9, d10}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3845_25:
-    ldrb r0, [sp, #96]
-    mov r4, r1
-    strb r0, [r4], #1
-    ldr r0, [sp, #136]
-    cmp r0, #2
-    blt .p3845_26
-    mov r0, #46
-    add r4, r1, #2
-    strb r0, [r1, #1]
-    add r1, sp, #96
-    ldr r0, [sp, #136]
-    orr r1, r1, #1
-    sub r2, r0, #1
-    mov r0, r4
-    bl memcpy
-    ldr r0, [sp, #136]
-    add r0, r4, r0
-    sub r4, r0, #1
-.p3845_26:
-    add r1, sp, #32
-    mov r0, r4
-    mov r2, r8
-    bl memcpy
-    mov r1, #0
-    add r0, r4, r8
-    b .p3845_1
-.p3845_14:
-    ldr r4, [sp, #136]
-    mov r8, #45
-    sub r1, r4, r0
-    add r9, r1, #1
-    b .p3845_15
-.p3845_21:
-    vmov.f64 d0, d8
-    mov r0, #0
-    str r0, [sp]
-    mov r0, r11
-    mov r1, r8
-    mov r2, r5
-    mov r3, #102
-    bl _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_
-    b .p3845_2
-.p3845_22:
-    rsb r2, r0, #1
-    mov r0, r8
-    mov r1, #48
-    bl memset
-    mov r0, #46
-    mov r1, r8
-    strb r0, [r1, #1]!
-    ldr r0, [sp, #140]
-    ldr r2, [sp, #136]
-    sub r0, r1, r0
-    add r1, sp, #96
-.p3845_24:
-    bl memcpy
-.p3845_23:
-    add r0, r8, r9
-    mov r1, #0
-    b .p3845_1
-.p3845_27:
-    .fnend
-    .section .rodata
-.p3845_16:
-    .asciz "e%c%02d"
-    .balign 4
-
-_ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format.soft:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -138152,28 +138458,28 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format.soft:
     strb r1, [sp, #96]
     b .p3846_5
 .p3846_4:
-    mov r2, #1048576
-    mov r3, #0
-    vmov d16, r3, r2
-    add r2, sp, #28
-    vmov r0, r1, d8
+    mov r0, #1048576
+    mov r1, #0
+    vmov d16, r1, r0
+    add r0, sp, #28
+    vmov.f64 d0, d8
     str r10, [sp, #24]
-    vcmp.f64 d8, d16
     mov r10, #15
     str r7, [sp, #12]
     str r5, [sp, #16]
     str r11, [sp, #20]
+    vcmp.f64 d8, d16
     vmrs APSR_nzcv, fpscr
     movwmi r10, #1
     bl frexp
-    vmov.f64 d10, #5.000000e-01
+    vmov.f64 d9, d0
     add r6, sp, #96
     add r7, sp, #32
     rsb r9, r10, #1
     add r11, r6, #2
     orr r5, r7, #1
     mov r8, #48
-    vmov d9, r0, r1
+    vmov.f64 d10, #5.000000e-01
 .p3846_6:
     mov r0, #101
     sub r4, r10, #1
@@ -138413,13 +138719,328 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format.soft:
     .asciz "e%c%02d"
     .balign 4
 
+_ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8, d9, d10}
+    vpush {d8, d9, d10}
+    .pad #160
+    sub sp, sp, #160
+    movw r6, :lower16:__lasm_rules
+    mov r5, r2
+    mov r11, r0
+    add r0, sp, #92
+    add r2, sp, #80
+    mov r7, r3
+    movt r6, :upper16:__lasm_rules
+    str r1, [sp, #92]
+    mov r1, r5
+    mov r3, #0
+    ldr r10, [r6, #4]
+    vmov.f64 d9, d0
+    str r3, [r6, #4]
+    bl _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result
+    cmp r0, #0
+    beq .p3847_0
+    ldr r0, [sp, #80]
+    ldr r1, [sp, #84]
+.p3847_1:
+    strd r0, r1, [r11]
+    b .p3847_2
+.p3847_0:
+    vabs.f64 d8, d9
+    cmp r7, #4
+    bne .p3847_3
+    vmov.f64 d0, d8
+    ldr r1, [sp, #92]
+    mov r0, r11
+    mov r2, r5
+    mvn r3, #0
+    bl _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i
+    b .p3847_2
+.p3847_3:
+    vcmp.f64 d9, #0
+    vmrs APSR_nzcv, fpscr
+    bne .p3847_4
+    mov r1, #1
+    mov r0, #0
+    str r1, [sp, #136]
+    mov r1, #48
+    str r0, [sp, #140]
+    strb r1, [sp, #96]
+    b .p3847_5
+.p3847_4:
+    mov r2, #1048576
+    mov r3, #0
+    vmov d16, r3, r2
+    add r2, sp, #28
+    vmov r0, r1, d8
+    str r10, [sp, #24]
+    vcmp.f64 d8, d16
+    mov r10, #15
+    str r7, [sp, #12]
+    str r5, [sp, #16]
+    str r11, [sp, #20]
+    vmrs APSR_nzcv, fpscr
+    movwmi r10, #1
+    bl frexp
+    vmov.f64 d10, #5.000000e-01
+    add r6, sp, #96
+    add r7, sp, #32
+    rsb r9, r10, #1
+    add r11, r6, #2
+    orr r5, r7, #1
+    mov r8, #48
+    vmov d9, r0, r1
+.p3847_6:
+    mov r0, #101
+    sub r4, r10, #1
+    strh r0, [sp, #158]
+    movw r0, #11813
+    movt r0, #19498
+    add r2, sp, #154
+    str r0, [sp, #154]
+    mov r0, r6
+    mov r1, #56
+    mov r3, r4
+    vstr d8, [sp]
+    bl snprintf
+    ldrb r0, [sp, #96]
+    mov r1, r11
+    strb r0, [sp, #32]
+    mov r0, r5
+    mov r2, r4
+    bl memcpy
+    mov r0, r6
+    mov r1, #101
+    str r10, [sp, #72]
+    bl strchr
+    add r0, r0, #1
+    bl atoi
+    cmp r10, #17
+    str r0, [sp, #76]
+    beq .p3847_7
+    vmov.f64 d0, d8
+    mov r0, r7
+    bl _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
+    vcmp.f64 d9, d10
+    vmrs APSR_nzcv, fpscr
+    cmpeq r0, #0
+    bne .p3847_8
+    mov r0, r9
+.p3847_9:
+    ldrb r1, [r7, -r0]
+    cmp r1, #57
+    bne .p3847_10
+    strb r8, [r7, -r0]
+    add r0, r0, #1
+    cmp r0, #1
+    bne .p3847_9
+    ldr r0, [sp, #76]
+    mov r1, #49
+    strb r1, [sp, #32]
+    add r0, r0, #1
+    str r0, [sp, #76]
+    b .p3847_11
+.p3847_10:
+    add r1, r1, #1
+    strb r1, [r7, -r0]
+.p3847_11:
+    vmov.f64 d0, d8
+    mov r0, r7
+    bl _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
+.p3847_8:
+    cmp r0, #0
+    bne .p3847_7
+    sub r9, r9, #1
+    add r10, r10, #1
+    b .p3847_6
+.p3847_7:
+    ldr r0, [sp, #72]
+    cmp r0, #2
+    blt .p3847_12
+    sub r0, r0, #1
+.p3847_13:
+    ldrb r1, [r7, r0]
+    cmp r1, #48
+    bne .p3847_12
+    sub r1, r0, #1
+    str r0, [sp, #72]
+    add r0, r0, #1
+    cmp r0, #2
+    mov r0, r1
+    bhi .p3847_13
+.p3847_12:
+    ldm r7!, {r0, r1, r2, r3, r4, r5}
+    stm r6!, {r0, r1, r2, r3, r4, r5}
+    ldm r7, {r0, r1, r2, r3, r4, r5}
+    stm r6, {r0, r1, r2, r3, r4, r5}
+    movw r6, :lower16:__lasm_rules
+    movt r6, :upper16:__lasm_rules
+    ldr r0, [sp, #140]
+    ldr r10, [sp, #24]
+    ldr r11, [sp, #20]
+    cmn r0, #1
+    ldr r5, [sp, #16]
+    ldr r7, [sp, #12]
+    ble .p3847_14
+.p3847_5:
+    ldr r4, [sp, #136]
+    add r1, r0, #1
+    mov r8, #43
+    cmp r4, r1
+    mov r9, r4
+    addgt r9, r9, #1
+    cmp r1, r9
+    movgt r9, r1
+.p3847_15:
+    bl abs
+    movw r2, :lower16:.p3847_16
+    str r0, [sp]
+    add r0, sp, #32
+    movt r2, :upper16:.p3847_16
+    mov r1, #12
+    mov r3, r8
+    bl snprintf
+    mov r8, r0
+    add r0, r4, r0
+    cmp r4, #1
+    addgt r0, r0, #1
+    cmp r7, #3
+    beq .p3847_17
+    cmp r7, #2
+    beq .p3847_18
+    cmp r7, #0
+    bne .p3847_19
+    cmp r9, r0
+    bgt .p3847_19
+.p3847_18:
+    ldr r8, [sp, #92]
+    sub r0, r5, r8
+    cmp r0, r9
+    blt .p3847_20
+    ldr r0, [sp, #140]
+    cmp r0, r4
+    bge .p3847_21
+    cmn r0, #1
+    ble .p3847_22
+    add r7, r0, #1
+    add r5, sp, #96
+    cmp r4, r7
+    mov r0, r8
+    movge r4, r7
+    mov r1, r5
+    mov r2, r4
+    bl memcpy
+    ldr r0, [sp, #136]
+    cmp r0, r7
+    ble .p3847_23
+    mov r0, #46
+    mov r1, r8
+    strb r0, [r1, r7]!
+    ldr r2, [sp, #136]
+    add r0, r1, #1
+    add r1, r5, r7
+    sub r2, r2, r7
+    b .p3847_24
+.p3847_17:
+    ldr r1, [sp, #140]
+    add r1, r1, #4
+    cmp r1, #10
+    blo .p3847_18
+.p3847_19:
+    ldr r1, [sp, #92]
+    sub r2, r5, r1
+    cmp r2, r0
+    bge .p3847_25
+.p3847_20:
+    mov r1, #75
+    str r5, [r11]
+    str r1, [r11, #4]
+.p3847_2:
+    str r10, [r6, #4]
+    add sp, sp, #160
+    vpop {d8, d9, d10}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3847_25:
+    ldrb r0, [sp, #96]
+    mov r4, r1
+    strb r0, [r4], #1
+    ldr r0, [sp, #136]
+    cmp r0, #2
+    blt .p3847_26
+    mov r0, #46
+    add r4, r1, #2
+    strb r0, [r1, #1]
+    add r1, sp, #96
+    ldr r0, [sp, #136]
+    orr r1, r1, #1
+    sub r2, r0, #1
+    mov r0, r4
+    bl memcpy
+    ldr r0, [sp, #136]
+    add r0, r4, r0
+    sub r4, r0, #1
+.p3847_26:
+    add r1, sp, #32
+    mov r0, r4
+    mov r2, r8
+    bl memcpy
+    mov r1, #0
+    add r0, r4, r8
+    b .p3847_1
+.p3847_14:
+    ldr r4, [sp, #136]
+    mov r8, #45
+    sub r1, r4, r0
+    add r9, r1, #1
+    b .p3847_15
+.p3847_21:
+    vmov.f64 d0, d8
+    mov r0, #0
+    str r0, [sp]
+    mov r0, r11
+    mov r1, r8
+    mov r2, r5
+    mov r3, #102
+    bl _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_
+    b .p3847_2
+.p3847_22:
+    rsb r2, r0, #1
+    mov r0, r8
+    mov r1, #48
+    bl memset
+    mov r0, #46
+    mov r1, r8
+    strb r0, [r1, #1]!
+    ldr r0, [sp, #140]
+    ldr r2, [sp, #136]
+    sub r0, r1, r0
+    add r1, sp, #96
+.p3847_24:
+    bl memcpy
+.p3847_23:
+    add r0, r8, r9
+    mov r1, #0
+    b .p3847_1
+.p3847_27:
+    .fnend
+    .section .rodata
+.p3847_16:
+    .asciz "e%c%02d"
+    .balign 4
+
 _ZSt8to_charsPcS_eSt12chars_format:
     .fnstart
     .save {r11, lr}
     push {r11, lr}
     bl _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3847_0:
+.p3848_0:
     .fnend
 
 _ZSt8to_charsPcS_eSt12chars_format.soft:
@@ -138430,7 +139051,7 @@ _ZSt8to_charsPcS_eSt12chars_format.soft:
     vldr d0, [sp, #8]
     bl _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
     pop {r11, pc}
-.p3848_0:
+.p3849_0:
     .fnend
 
 _ZSt8to_charsPcS_eSt12chars_formati:
@@ -138459,42 +139080,42 @@ _ZSt8to_charsPcS_eSt12chars_formati:
     cmp r3, #0
     movwmi r3, #6
     cmp r0, #0
-    beq .p3849_0
+    beq .p3850_0
     ldr r1, [sp, #12]
     ldr r0, [sp, #8]
     strd r0, r1, [r5]
-    b .p3849_1
-.p3849_0:
+    b .p3850_1
+.p3850_0:
     vabs.f64 d0, d8
     cmp r6, #2
-    beq .p3849_2
+    beq .p3850_2
     cmp r6, #4
-    bne .p3849_3
+    bne .p3850_3
     ldr r1, [sp, #20]
     mov r0, r5
     mov r2, r4
     bl _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i
-    b .p3849_1
-.p3849_2:
+    b .p3850_1
+.p3850_2:
     mov r12, #102
-    b .p3849_4
-.p3849_3:
+    b .p3850_4
+.p3850_3:
     mov r12, #103
     cmp r6, #1
     movweq r12, #101
-.p3849_4:
+.p3850_4:
     ldr r1, [sp, #20]
     mov r0, r5
     str r3, [sp]
     mov r2, r4
     mov r3, r12
     bl _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_
-.p3849_1:
+.p3850_1:
     str r7, [r8, #4]
     add sp, sp, #24
     vpop {d8}
     pop {r4, r5, r6, r7, r8, pc}
-.p3849_5:
+.p3850_5:
     .fnend
 
 _ZSt8to_charsPcS_eSt12chars_formati.soft:
@@ -138523,387 +139144,46 @@ _ZSt8to_charsPcS_eSt12chars_formati.soft:
     cmp r3, #0
     movwmi r3, #6
     cmp r0, #0
-    beq .p3850_0
+    beq .p3851_0
     ldr r1, [sp, #12]
     ldr r0, [sp, #8]
     strd r0, r1, [r5]
-    b .p3850_1
-.p3850_0:
+    b .p3851_1
+.p3851_0:
     vabs.f64 d0, d8
     ldr r0, [sp, #64]
     cmp r0, #2
-    beq .p3850_2
+    beq .p3851_2
     cmp r0, #4
-    bne .p3850_3
+    bne .p3851_3
     ldr r1, [sp, #20]
     mov r0, r5
     mov r2, r4
     bl _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i
-    b .p3850_1
-.p3850_2:
+    b .p3851_1
+.p3851_2:
     mov r12, #102
-    b .p3850_4
-.p3850_3:
+    b .p3851_4
+.p3851_3:
     mov r12, #103
     cmp r0, #1
     movweq r12, #101
-.p3850_4:
+.p3851_4:
     ldr r1, [sp, #20]
     mov r0, r5
     str r3, [sp]
     mov r2, r4
     mov r3, r12
     bl _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_
-.p3850_1:
+.p3851_1:
     str r7, [r6, #4]
     add sp, sp, #24
     vpop {d8}
     pop {r4, r5, r6, r7, r11, pc}
-.p3850_5:
+.p3851_5:
     .fnend
 
 _ZSt10from_charsPKcS0_ReSt12chars_format:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8}
-    vpush {d8}
-    .pad #136
-    sub sp, sp, #136
-    mov r10, r1
-    mov r1, r0
-    cmp r10, r2
-    beq .p3851_0
-    ldrb r0, [r10]
-    sub r0, r0, #45
-    clz r0, r0
-    lsr r11, r0, #5
-    b .p3851_1
-.p3851_0:
-    mov r11, #0
-.p3851_1:
-    add r9, r10, r11
-    cmp r9, r2
-    beq .p3851_2
-    movw r7, :lower16:.p3851_3
-    add r0, sp, #8
-    movt r7, :upper16:.p3851_3
-    str r1, [sp, #4]
-    ldr r4, [sp, #184]
-    add r1, r10, r11
-    mov r12, r3
-    add r0, r0, #2
-    add r3, r1, #1
-    add r7, r7, #1
-    mov r6, #105
-.p3851_4:
-    ldrb r5, [r3, #-1]
-    orr r5, r5, #32
-    cmp r5, r6
-    bne .p3851_5
-    ldrb r6, [r7], #1
-    cmp r6, #0
-    beq .p3851_6
-    add r5, r3, #1
-    cmp r3, r2
-    mov r3, r5
-    bne .p3851_4
-.p3851_6:
-    cmp r6, #0
-    beq .p3851_7
-.p3851_5:
-    movw r3, :lower16:.p3851_8
-    add r1, r1, #1
-    movt r3, :upper16:.p3851_8
-    mov r7, #110
-    add r3, r3, #1
-.p3851_9:
-    ldrb r6, [r1, #-1]
-    orr r6, r6, #32
-    cmp r6, r7
-    bne .p3851_10
-    ldrb r7, [r3], #1
-    cmp r7, #0
-    beq .p3851_11
-    add r6, r1, #1
-    cmp r1, r2
-    mov r1, r6
-    bne .p3851_9
-.p3851_11:
-    cmp r7, #0
-    beq .p3851_12
-.p3851_10:
-    mov r1, #0
-    mov r6, r9
-    mov r8, #0
-    mov r3, #0
-.p3851_13:
-    ldrb r5, [r6]
-    cmp r5, #46
-    tsteq r3, #1
-    beq .p3851_14
-    sub r7, r5, #48
-    cmp r7, #10
-    blo .p3851_15
-    mov r7, #0
-    cmp r4, #4
-    bne .p3851_16
-    mov lr, r4
-    orr r4, r5, #32
-    sub r4, r4, #97
-    cmp r4, #5
-    mov r4, lr
-    bhi .p3851_16
-.p3851_15:
-    subs r1, r5, #48
-    movwne r1, #1
-    orr r8, r8, r1
-    mov r1, #1
-    b .p3851_17
-.p3851_14:
-    mov r3, #1
-.p3851_17:
-    add r6, r6, #1
-    cmp r6, r2
-    bne .p3851_13
-    mov r7, #1
-    mov r6, r2
-.p3851_16:
-    tst r1, #1
-    ldr r1, [sp, #4]
-    beq .p3851_2
-    sub r1, r4, #2
-    clz r1, r1
-    lsr r1, r1, #5
-    orrs r1, r1, r7
-    bne .p3851_18
-    ldrb r1, [r6]
-    mov r3, #101
-    cmp r4, #4
-    orr r1, r1, #32
-    movweq r3, #112
-    cmp r3, r1
-    bne .p3851_18
-    add r1, r6, #1
-    cmp r1, r2
-    beq .p3851_19
-    ldrb r7, [r1]
-    mov r3, #1
-    cmp r7, #43
-    subne r3, r7, #45
-    clzne r3, r3
-    lsrne r3, r3, #5
-    b .p3851_20
-.p3851_7:
-    movw r0, #0
-    mov r3, #0
-    movt r0, #65520
-    cmp r11, #0
-    vmov d16, r3, r0
-    movw r0, #0
-    movt r0, #32752
-    vmov d17, r3, r0
-    add r0, r1, #1
-    movw r1, :lower16:.p3851_21
-    vseleq.f64 d16, d17, d16
-    movt r1, :upper16:.p3851_21
-    mov r3, #105
-    add r1, r1, #1
-    vstr d16, [r12]
-.p3851_22:
-    ldrb r7, [r0, #-1]
-    uxtb r3, r3
-    orr r7, r7, #32
-    cmp r7, r3
-    bne .p3851_23
-    ldrb r3, [r1], #1
-    tst r3, #255
-    beq .p3851_24
-    add r7, r0, #1
-    cmp r0, r2
-    mov r0, r7
-    bne .p3851_22
-.p3851_24:
-    mov r0, #3
-    tst r3, #255
-    movweq r0, #8
-    b .p3851_25
-.p3851_12:
-    add r0, r9, #3
-    cmp r0, r2
-    beq .p3851_26
-    ldrb r1, [r9, #3]
-    cmp r1, #40
-    bne .p3851_27
-    add r1, r9, #4
-.p3851_28:
-    cmp r1, r2
-    beq .p3851_27
-    ldrb r3, [r1]
-    cmp r3, #95
-    beq .p3851_29
-    sub r7, r3, #48
-    cmp r7, #10
-    orrhs r7, r3, #32
-    subhs r7, r7, #97
-    cmphs r7, #25
-    bhi .p3851_30
-.p3851_29:
-    add r1, r1, #1
-    b .p3851_28
-.p3851_23:
-    mov r0, #3
-.p3851_25:
-    ldr r2, [sp, #4]
-    mov r1, #0
-    add r0, r9, r0
-    strd r0, r1, [r2]
-    b .p3851_31
-.p3851_26:
-    mov r0, r2
-    b .p3851_27
-.p3851_19:
-    mov r3, #0
-.p3851_20:
-    add r1, r1, r3
-    cmp r1, r2
-    beq .p3851_18
-    ldrb r3, [r1]
-    sub r3, r3, #48
-    cmp r3, #9
-    bhi .p3851_18
-.p3851_32:
-    ldrb r3, [r1]
-    sub r3, r3, #48
-    cmp r3, #9
-    bhi .p3851_33
-    add r1, r1, #1
-    cmp r1, r2
-    bne .p3851_32
-    mov r6, r2
-    b .p3851_34
-.p3851_18:
-    ldr r1, [sp, #4]
-    cmp r4, #1
-    bne .p3851_34
-.p3851_2:
-    mov r11, #22
-    strd r10, r11, [r1]
-.p3851_31:
-    add sp, sp, #136
-    vpop {d8}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3851_30:
-    cmp r3, #41
-    addeq r0, r1, #1
-.p3851_27:
-    ldr r2, [sp, #4]
-    mov r1, #0
-    cmp r11, #0
-    strd r0, r1, [r2]
-    movw r0, #0
-    movt r0, #65528
-    vmov d16, r1, r0
-    movw r0, #0
-    movt r0, #32760
-    vmov d17, r1, r0
-    vseleq.f64 d16, d17, d16
-    vstr d16, [r12]
-    b .p3851_31
-.p3851_33:
-    mov r6, r1
-.p3851_34:
-    sub r5, r6, r9
-    add r7, sp, #8
-    add r1, r5, #3
-    str r12, [sp]
-    cmp r1, #129
-    blo .p3851_35
-    mov r0, r1
-    bl malloc
-    cmp r0, #0
-    beq .p3851_36
-    mov r7, r0
-    add r0, r0, #2
-.p3851_35:
-    mov r1, #48
-    cmp r4, #4
-    strb r1, [r7]
-    movweq r1, #120
-    strb r1, [r7, #1]
-    mov r1, r9
-    mov r2, r5
-    bl memcpy
-    movw r1, :lower16:__lasm_rules
-    add r0, r5, r7
-    movt r1, :upper16:__lasm_rules
-    mov r4, #0
-    ldr r10, [r1, #4]
-    strb r4, [r0, #2]
-    str r4, [r1, #4]
-    bl __errno_location
-    mov r5, r0
-    ldr r9, [r0]
-    mov r0, r7
-    mov r1, #0
-    bl strtold
-    movw r0, :lower16:__lasm_rules
-    vmov.f64 d8, d0
-    movt r0, :upper16:__lasm_rules
-    str r9, [r5]
-    str r10, [r0, #4]
-    add r0, sp, #8
-    cmp r7, r0
-    beq .p3851_37
-    mov r0, r7
-    bl free
-.p3851_37:
-    vmov d17, r4, r4
-    movw r0, #0
-    movt r0, #32752
-    vabs.f64 d16, d8
-    ldr r2, [sp, #4]
-    mov r1, #34
-    vcmp.f64 d8, d17
-    vmrs APSR_nzcv, fpscr
-    vmov d18, r4, r0
-    vcmp.f64 d16, d18
-    movweq r4, #1
-    vmrs APSR_nzcv, fpscr
-    beq .p3851_38
-    ands r0, r4, r8
-    bne .p3851_38
-    vneg.f64 d16, d8
-    ldr r0, [sp]
-    cmp r11, #0
-    mov r1, #0
-    vseleq.f64 d16, d8, d16
-    vstr d16, [r0]
-.p3851_38:
-    mov r10, r6
-.p3851_39:
-    str r10, [r2]
-    str r1, [r2, #4]
-    b .p3851_31
-.p3851_36:
-    mov r1, #12
-    ldr r2, [sp, #4]
-    b .p3851_39
-.p3851_40:
-    .fnend
-    .section .rodata
-.p3851_3:
-    .asciz "inf"
-.p3851_8:
-    .asciz "nan"
-.p3851_21:
-    .asciz "infinity"
-    .balign 4
-
-_ZSt10from_charsPKcS0_ReSt12chars_format.soft:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -139191,8 +139471,8 @@ _ZSt10from_charsPKcS0_ReSt12chars_format.soft:
     mov r0, r7
     mov r1, #0
     bl strtold
-    vmov d8, r0, r1
     movw r0, :lower16:__lasm_rules
+    vmov.f64 d8, d0
     movt r0, :upper16:__lasm_rules
     str r9, [r5]
     str r10, [r0, #4]
@@ -139206,8 +139486,8 @@ _ZSt10from_charsPKcS0_ReSt12chars_format.soft:
     movw r0, #0
     movt r0, #32752
     vabs.f64 d16, d8
-    ldr r1, [sp, #4]
-    mov r5, #34
+    ldr r2, [sp, #4]
+    mov r1, #34
     vcmp.f64 d8, d17
     vmrs APSR_nzcv, fpscr
     vmov d18, r4, r0
@@ -139220,18 +139500,18 @@ _ZSt10from_charsPKcS0_ReSt12chars_format.soft:
     vneg.f64 d16, d8
     ldr r0, [sp]
     cmp r11, #0
-    mov r5, #0
+    mov r1, #0
     vseleq.f64 d16, d8, d16
     vstr d16, [r0]
 .p3852_38:
     mov r10, r6
 .p3852_39:
-    str r10, [r1]
-    str r5, [r1, #4]
+    str r10, [r2]
+    str r1, [r2, #4]
     b .p3852_31
 .p3852_36:
-    mov r5, #12
-    ldr r1, [sp, #4]
+    mov r1, #12
+    ldr r2, [sp, #4]
     b .p3852_39
 .p3852_40:
     .fnend
@@ -139241,6 +139521,347 @@ _ZSt10from_charsPKcS0_ReSt12chars_format.soft:
 .p3852_8:
     .asciz "nan"
 .p3852_21:
+    .asciz "infinity"
+    .balign 4
+
+_ZSt10from_charsPKcS0_ReSt12chars_format.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8}
+    vpush {d8}
+    .pad #136
+    sub sp, sp, #136
+    mov r10, r1
+    mov r1, r0
+    cmp r10, r2
+    beq .p3853_0
+    ldrb r0, [r10]
+    sub r0, r0, #45
+    clz r0, r0
+    lsr r11, r0, #5
+    b .p3853_1
+.p3853_0:
+    mov r11, #0
+.p3853_1:
+    add r9, r10, r11
+    cmp r9, r2
+    beq .p3853_2
+    movw r7, :lower16:.p3853_3
+    add r0, sp, #8
+    movt r7, :upper16:.p3853_3
+    str r1, [sp, #4]
+    ldr r4, [sp, #184]
+    add r1, r10, r11
+    mov r12, r3
+    add r0, r0, #2
+    add r3, r1, #1
+    add r7, r7, #1
+    mov r6, #105
+.p3853_4:
+    ldrb r5, [r3, #-1]
+    orr r5, r5, #32
+    cmp r5, r6
+    bne .p3853_5
+    ldrb r6, [r7], #1
+    cmp r6, #0
+    beq .p3853_6
+    add r5, r3, #1
+    cmp r3, r2
+    mov r3, r5
+    bne .p3853_4
+.p3853_6:
+    cmp r6, #0
+    beq .p3853_7
+.p3853_5:
+    movw r3, :lower16:.p3853_8
+    add r1, r1, #1
+    movt r3, :upper16:.p3853_8
+    mov r7, #110
+    add r3, r3, #1
+.p3853_9:
+    ldrb r6, [r1, #-1]
+    orr r6, r6, #32
+    cmp r6, r7
+    bne .p3853_10
+    ldrb r7, [r3], #1
+    cmp r7, #0
+    beq .p3853_11
+    add r6, r1, #1
+    cmp r1, r2
+    mov r1, r6
+    bne .p3853_9
+.p3853_11:
+    cmp r7, #0
+    beq .p3853_12
+.p3853_10:
+    mov r1, #0
+    mov r6, r9
+    mov r8, #0
+    mov r3, #0
+.p3853_13:
+    ldrb r5, [r6]
+    cmp r5, #46
+    tsteq r3, #1
+    beq .p3853_14
+    sub r7, r5, #48
+    cmp r7, #10
+    blo .p3853_15
+    mov r7, #0
+    cmp r4, #4
+    bne .p3853_16
+    mov lr, r4
+    orr r4, r5, #32
+    sub r4, r4, #97
+    cmp r4, #5
+    mov r4, lr
+    bhi .p3853_16
+.p3853_15:
+    subs r1, r5, #48
+    movwne r1, #1
+    orr r8, r8, r1
+    mov r1, #1
+    b .p3853_17
+.p3853_14:
+    mov r3, #1
+.p3853_17:
+    add r6, r6, #1
+    cmp r6, r2
+    bne .p3853_13
+    mov r7, #1
+    mov r6, r2
+.p3853_16:
+    tst r1, #1
+    ldr r1, [sp, #4]
+    beq .p3853_2
+    sub r1, r4, #2
+    clz r1, r1
+    lsr r1, r1, #5
+    orrs r1, r1, r7
+    bne .p3853_18
+    ldrb r1, [r6]
+    mov r3, #101
+    cmp r4, #4
+    orr r1, r1, #32
+    movweq r3, #112
+    cmp r3, r1
+    bne .p3853_18
+    add r1, r6, #1
+    cmp r1, r2
+    beq .p3853_19
+    ldrb r7, [r1]
+    mov r3, #1
+    cmp r7, #43
+    subne r3, r7, #45
+    clzne r3, r3
+    lsrne r3, r3, #5
+    b .p3853_20
+.p3853_7:
+    movw r0, #0
+    mov r3, #0
+    movt r0, #65520
+    cmp r11, #0
+    vmov d16, r3, r0
+    movw r0, #0
+    movt r0, #32752
+    vmov d17, r3, r0
+    add r0, r1, #1
+    movw r1, :lower16:.p3853_21
+    vseleq.f64 d16, d17, d16
+    movt r1, :upper16:.p3853_21
+    mov r3, #105
+    add r1, r1, #1
+    vstr d16, [r12]
+.p3853_22:
+    ldrb r7, [r0, #-1]
+    uxtb r3, r3
+    orr r7, r7, #32
+    cmp r7, r3
+    bne .p3853_23
+    ldrb r3, [r1], #1
+    tst r3, #255
+    beq .p3853_24
+    add r7, r0, #1
+    cmp r0, r2
+    mov r0, r7
+    bne .p3853_22
+.p3853_24:
+    mov r0, #3
+    tst r3, #255
+    movweq r0, #8
+    b .p3853_25
+.p3853_12:
+    add r0, r9, #3
+    cmp r0, r2
+    beq .p3853_26
+    ldrb r1, [r9, #3]
+    cmp r1, #40
+    bne .p3853_27
+    add r1, r9, #4
+.p3853_28:
+    cmp r1, r2
+    beq .p3853_27
+    ldrb r3, [r1]
+    cmp r3, #95
+    beq .p3853_29
+    sub r7, r3, #48
+    cmp r7, #10
+    orrhs r7, r3, #32
+    subhs r7, r7, #97
+    cmphs r7, #25
+    bhi .p3853_30
+.p3853_29:
+    add r1, r1, #1
+    b .p3853_28
+.p3853_23:
+    mov r0, #3
+.p3853_25:
+    ldr r2, [sp, #4]
+    mov r1, #0
+    add r0, r9, r0
+    strd r0, r1, [r2]
+    b .p3853_31
+.p3853_26:
+    mov r0, r2
+    b .p3853_27
+.p3853_19:
+    mov r3, #0
+.p3853_20:
+    add r1, r1, r3
+    cmp r1, r2
+    beq .p3853_18
+    ldrb r3, [r1]
+    sub r3, r3, #48
+    cmp r3, #9
+    bhi .p3853_18
+.p3853_32:
+    ldrb r3, [r1]
+    sub r3, r3, #48
+    cmp r3, #9
+    bhi .p3853_33
+    add r1, r1, #1
+    cmp r1, r2
+    bne .p3853_32
+    mov r6, r2
+    b .p3853_34
+.p3853_18:
+    ldr r1, [sp, #4]
+    cmp r4, #1
+    bne .p3853_34
+.p3853_2:
+    mov r11, #22
+    strd r10, r11, [r1]
+.p3853_31:
+    add sp, sp, #136
+    vpop {d8}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3853_30:
+    cmp r3, #41
+    addeq r0, r1, #1
+.p3853_27:
+    ldr r2, [sp, #4]
+    mov r1, #0
+    cmp r11, #0
+    strd r0, r1, [r2]
+    movw r0, #0
+    movt r0, #65528
+    vmov d16, r1, r0
+    movw r0, #0
+    movt r0, #32760
+    vmov d17, r1, r0
+    vseleq.f64 d16, d17, d16
+    vstr d16, [r12]
+    b .p3853_31
+.p3853_33:
+    mov r6, r1
+.p3853_34:
+    sub r5, r6, r9
+    add r7, sp, #8
+    add r1, r5, #3
+    str r12, [sp]
+    cmp r1, #129
+    blo .p3853_35
+    mov r0, r1
+    bl malloc
+    cmp r0, #0
+    beq .p3853_36
+    mov r7, r0
+    add r0, r0, #2
+.p3853_35:
+    mov r1, #48
+    cmp r4, #4
+    strb r1, [r7]
+    movweq r1, #120
+    strb r1, [r7, #1]
+    mov r1, r9
+    mov r2, r5
+    bl memcpy
+    movw r1, :lower16:__lasm_rules
+    add r0, r5, r7
+    movt r1, :upper16:__lasm_rules
+    mov r4, #0
+    ldr r10, [r1, #4]
+    strb r4, [r0, #2]
+    str r4, [r1, #4]
+    bl __errno_location
+    mov r5, r0
+    ldr r9, [r0]
+    mov r0, r7
+    mov r1, #0
+    bl strtold
+    vmov d8, r0, r1
+    movw r0, :lower16:__lasm_rules
+    movt r0, :upper16:__lasm_rules
+    str r9, [r5]
+    str r10, [r0, #4]
+    add r0, sp, #8
+    cmp r7, r0
+    beq .p3853_37
+    mov r0, r7
+    bl free
+.p3853_37:
+    vmov d17, r4, r4
+    movw r0, #0
+    movt r0, #32752
+    vabs.f64 d16, d8
+    ldr r1, [sp, #4]
+    mov r5, #34
+    vcmp.f64 d8, d17
+    vmrs APSR_nzcv, fpscr
+    vmov d18, r4, r0
+    vcmp.f64 d16, d18
+    movweq r4, #1
+    vmrs APSR_nzcv, fpscr
+    beq .p3853_38
+    ands r0, r4, r8
+    bne .p3853_38
+    vneg.f64 d16, d8
+    ldr r0, [sp]
+    cmp r11, #0
+    mov r5, #0
+    vseleq.f64 d16, d8, d16
+    vstr d16, [r0]
+.p3853_38:
+    mov r10, r6
+.p3853_39:
+    str r10, [r1]
+    str r5, [r1, #4]
+    b .p3853_31
+.p3853_36:
+    mov r5, #12
+    ldr r1, [sp, #4]
+    b .p3853_39
+.p3853_40:
+    .fnend
+    .section .rodata
+.p3853_3:
+    .asciz "inf"
+.p3853_8:
+    .asciz "nan"
+.p3853_21:
     .asciz "infinity"
     .balign 4
 
@@ -139258,40 +139879,40 @@ _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result:
     vmov s4, r0
     vcmp.f32 s2, s4
     vmrs APSR_nzcv, fpscr
-    bmi .p3853_0
-    bgt .p3853_0
-    b .p3853_1
-.p3853_0:
+    bmi .p3854_0
+    bgt .p3854_0
+    b .p3854_1
+.p3854_0:
     mov r0, #0
     cmn r3, #1
     popgt {r4, r5, r6, pc}
-.p3853_2:
+.p3854_2:
     ldr r3, [r1]
     cmp r3, r2
-    beq .p3853_3
+    beq .p3854_3
     add r2, r3, #1
     str r2, [r1]
     mov r1, #45
     strb r1, [r3]
     pop {r4, r5, r6, pc}
-.p3853_1:
+.p3854_1:
     ldr r6, [r1]
     mov r5, #4
     cmn r3, #1
     sub r0, r2, r6
     movwgt r5, #3
     cmp r0, r5
-    bhs .p3853_4
-.p3853_3:
+    bhs .p3854_4
+.p3854_3:
     mov r3, #75
-    b .p3853_5
-.p3853_4:
+    b .p3854_5
+.p3854_4:
     vcmp.f32 s0, s0
-    movw r0, :lower16:.p3853_6
+    movw r0, :lower16:.p3854_6
     vmrs APSR_nzcv, fpscr
-    movw r1, :lower16:.p3853_7
-    movt r0, :upper16:.p3853_6
-    movt r1, :upper16:.p3853_7
+    movw r1, :lower16:.p3854_7
+    movt r0, :upper16:.p3854_6
+    movt r1, :upper16:.p3854_7
     mov r2, r5
     movvs r1, r0
     cmn r3, #1
@@ -139300,17 +139921,17 @@ _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result:
     bl memcpy
     add r2, r6, r5
     mov r3, #0
-.p3853_5:
+.p3854_5:
     mov r0, #1
     strd r2, r3, [r4]
     pop {r4, r5, r6, pc}
-.p3853_8:
+.p3854_8:
     .cantunwind
     .fnend
     .section .rodata
-.p3853_6:
+.p3854_6:
     .asciz "-nan"
-.p3853_7:
+.p3854_7:
     .asciz "-inf"
     .balign 4
 
@@ -139341,7 +139962,7 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     vmrs APSR_nzcv, fpscr
     mov r6, #0
     strb r0, [sp, #22]
-    beq .p3854_0
+    beq .p3855_0
     vmov.f32 s0, s16
     add r0, sp, #4
     bl frexpf
@@ -139349,168 +139970,21 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     ldr r0, [sp, #4]
     cmp r5, #0
     sub r4, r0, #1
-    bmi .p3854_1
+    bmi .p3855_1
     cmn r0, #126
-    bgt .p3854_1
+    bgt .p3855_1
     add r0, r0, #125
     bl ldexpf
     mvn r4, #125
-.p3854_1:
+.p3855_1:
     cmp r5, #5
-    bhi .p3854_2
+    bhi .p3855_2
     lsl r0, r5, #2
     bl ldexpf
     mov r0, #0
     vrintr.f32 s0, s0
     sub r0, r0, r5, lsl #2
     bl ldexpf
-.p3854_2:
-    vmov.f32 s2, #1.600000e+01
-    movw r1, :lower16:.p3854_3
-    mov r0, #0
-    movt r1, :upper16:.p3854_3
-.p3854_4:
-    vcvt.s32.f32 s4, s0
-    vmov r2, s4
-    vcvt.f32.s32 s4, s4
-    vsub.f32 s0, s0, s4
-    vmul.f32 s0, s0, s2
-    ldrb r2, [r1, r2]
-    strb r2, [r7, -r0]
-    sub r0, r0, #1
-    cmn r0, #7
-    bne .p3854_4
-    mov r0, #6
-.p3854_5:
-    add r1, r0, #1
-    cmp r1, #2
-    blo .p3854_6
-    ldrb r1, [r7, r0]
-    sub r0, r0, #1
-    cmp r1, #48
-    beq .p3854_5
-    add r6, r0, #1
-    b .p3854_0
-.p3854_6:
-    mov r6, #0
-.p3854_0:
-    movw r2, :lower16:.p3854_7
-    add r0, sp, #10
-    movt r2, :upper16:.p3854_7
-    mov r1, #12
-    mov r3, r4
-    bl snprintf
-    cmp r5, #0
-    mov r4, r0
-    movmi r5, r6
-    add r0, r5, #2
-    cmp r5, #0
-    sub r2, r11, r10
-    movweq r0, #1
-    mov r1, #75
-    add r0, r0, r4
-    cmp r2, r0
-    blo .p3854_8
-    ldrb r0, [sp, #22]
-    mov r7, r10
-    strb r0, [r7], #1
-    cmp r5, #0
-    beq .p3854_9
-    add r7, r10, #2
-    mov r0, #46
-    strb r0, [r10, #1]
-    mov r1, #48
-    mov r0, r7
-    mov r2, r5
-    bl memset
-    cmp r6, r5
-    mov r0, r7
-    movhs r6, r5
-    mov r1, r9
-    mov r2, r6
-    bl memcpy
-    add r7, r7, r5
-.p3854_9:
-    add r1, sp, #10
-    mov r0, r7
-    mov r2, r4
-    bl memcpy
-    add r11, r7, r4
-    mov r1, #0
-.p3854_8:
-    str r11, [r8]
-    str r1, [r8, #4]
-    add sp, sp, #56
-    vpop {d8}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3854_10:
-    .cantunwind
-    .fnend
-    .section .rodata
-.p3854_3:
-    .asciz "0123456789abcdef"
-.p3854_7:
-    .asciz "p%+d"
-    .balign 4
-
-_ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.soft:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8}
-    vpush {d8}
-    .pad #56
-    sub sp, sp, #56
-    add r7, sp, #22
-    mov r11, r2
-    add r9, r7, #1
-    mov r10, r1
-    mov r8, r0
-    mov r1, #0
-    mov r0, r9
-    mov r2, #33
-    mov r5, r3
-    vmov.f32 s16, s0
-    mov r4, #0
-    bl memset
-    vcmp.f32 s16, #0
-    mov r0, #48
-    vmrs APSR_nzcv, fpscr
-    mov r6, #0
-    strb r0, [sp, #22]
-    beq .p3855_0
-    vmov r0, s16
-    add r1, sp, #4
-    bl frexpf
-    vmov s0, r0
-    ldr r1, [sp, #4]
-    cmp r5, #0
-    vadd.f32 s0, s0, s0
-    sub r4, r1, #1
-    bmi .p3855_1
-    cmn r1, #126
-    bgt .p3855_1
-    vmov r0, s0
-    add r1, r1, #125
-    bl ldexpf
-    vmov s0, r0
-    mvn r4, #125
-.p3855_1:
-    cmp r5, #5
-    bhi .p3855_2
-    vmov r0, s0
-    lsl r1, r5, #2
-    bl ldexpf
-    vmov s0, r0
-    mov r1, #0
-    vrintr.f32 s0, s0
-    sub r1, r1, r5, lsl #2
-    vmov r0, s0
-    bl ldexpf
-    vmov s0, r0
 .p3855_2:
     vmov.f32 s2, #1.600000e+01
     movw r1, :lower16:.p3855_3
@@ -139601,6 +140075,153 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.soft:
     .asciz "p%+d"
     .balign 4
 
+_ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8}
+    vpush {d8}
+    .pad #56
+    sub sp, sp, #56
+    add r7, sp, #22
+    mov r11, r2
+    add r9, r7, #1
+    mov r10, r1
+    mov r8, r0
+    mov r1, #0
+    mov r0, r9
+    mov r2, #33
+    mov r5, r3
+    vmov.f32 s16, s0
+    mov r4, #0
+    bl memset
+    vcmp.f32 s16, #0
+    mov r0, #48
+    vmrs APSR_nzcv, fpscr
+    mov r6, #0
+    strb r0, [sp, #22]
+    beq .p3856_0
+    vmov r0, s16
+    add r1, sp, #4
+    bl frexpf
+    vmov s0, r0
+    ldr r1, [sp, #4]
+    cmp r5, #0
+    vadd.f32 s0, s0, s0
+    sub r4, r1, #1
+    bmi .p3856_1
+    cmn r1, #126
+    bgt .p3856_1
+    vmov r0, s0
+    add r1, r1, #125
+    bl ldexpf
+    vmov s0, r0
+    mvn r4, #125
+.p3856_1:
+    cmp r5, #5
+    bhi .p3856_2
+    vmov r0, s0
+    lsl r1, r5, #2
+    bl ldexpf
+    vmov s0, r0
+    mov r1, #0
+    vrintr.f32 s0, s0
+    sub r1, r1, r5, lsl #2
+    vmov r0, s0
+    bl ldexpf
+    vmov s0, r0
+.p3856_2:
+    vmov.f32 s2, #1.600000e+01
+    movw r1, :lower16:.p3856_3
+    mov r0, #0
+    movt r1, :upper16:.p3856_3
+.p3856_4:
+    vcvt.s32.f32 s4, s0
+    vmov r2, s4
+    vcvt.f32.s32 s4, s4
+    vsub.f32 s0, s0, s4
+    vmul.f32 s0, s0, s2
+    ldrb r2, [r1, r2]
+    strb r2, [r7, -r0]
+    sub r0, r0, #1
+    cmn r0, #7
+    bne .p3856_4
+    mov r0, #6
+.p3856_5:
+    add r1, r0, #1
+    cmp r1, #2
+    blo .p3856_6
+    ldrb r1, [r7, r0]
+    sub r0, r0, #1
+    cmp r1, #48
+    beq .p3856_5
+    add r6, r0, #1
+    b .p3856_0
+.p3856_6:
+    mov r6, #0
+.p3856_0:
+    movw r2, :lower16:.p3856_7
+    add r0, sp, #10
+    movt r2, :upper16:.p3856_7
+    mov r1, #12
+    mov r3, r4
+    bl snprintf
+    cmp r5, #0
+    mov r4, r0
+    movmi r5, r6
+    add r0, r5, #2
+    cmp r5, #0
+    sub r2, r11, r10
+    movweq r0, #1
+    mov r1, #75
+    add r0, r0, r4
+    cmp r2, r0
+    blo .p3856_8
+    ldrb r0, [sp, #22]
+    mov r7, r10
+    strb r0, [r7], #1
+    cmp r5, #0
+    beq .p3856_9
+    add r7, r10, #2
+    mov r0, #46
+    strb r0, [r10, #1]
+    mov r1, #48
+    mov r0, r7
+    mov r2, r5
+    bl memset
+    cmp r6, r5
+    mov r0, r7
+    movhs r6, r5
+    mov r1, r9
+    mov r2, r6
+    bl memcpy
+    add r7, r7, r5
+.p3856_9:
+    add r1, sp, #10
+    mov r0, r7
+    mov r2, r4
+    bl memcpy
+    add r11, r7, r4
+    mov r1, #0
+.p3856_8:
+    str r11, [r8]
+    str r1, [r8, #4]
+    add sp, sp, #56
+    vpop {d8}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3856_10:
+    .cantunwind
+    .fnend
+    .section .rodata
+.p3856_3:
+    .asciz "0123456789abcdef"
+.p3856_7:
+    .asciz "p%+d"
+    .balign 4
+
 _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -139631,17 +140252,17 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_:
     bl snprintf
     mov r6, r0
     cmp r0, r4
-    bhs .p3856_0
+    bhs .p3857_0
     add r8, r5, r6
-    b .p3856_1
-.p3856_0:
+    b .p3857_1
+.p3857_0:
     mov r9, #75
-    bhi .p3856_1
+    bhi .p3857_1
     add r4, r6, #1
     mov r0, r4
     bl malloc
     cmp r0, #0
-    beq .p3856_2
+    beq .p3857_2
     mov r10, r0
     movw r0, #11813
     ldr r3, [sp, #72]
@@ -139661,59 +140282,20 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_:
     bl memcpy
     mov r0, r10
     bl free
-    b .p3856_1
-.p3856_2:
+    b .p3857_1
+.p3857_2:
     mov r9, #12
-.p3856_1:
+.p3857_1:
     strd r8, r9, [r11]
     add sp, sp, #24
     vpop {d8}
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3856_3:
+.p3857_3:
     .cantunwind
     .fnend
 
 _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_:
-    .fnstart
-    .save {r4, r5, r6, r7, r11, lr}
-    push {r4, r5, r6, r7, r11, lr}
-    .vsave {d8}
-    vpush {d8}
-    .pad #64
-    sub sp, sp, #64
-    ldrd r6, r7, [r0, #40]
-    add r4, sp, #8
-    movw r2, :lower16:.p3857_0
-    vmov.f32 s16, s0
-    sub r1, r7, r6
-    movt r2, :upper16:.p3857_0
-    add r1, r1, #1
-    mov r3, r6
-    strd r0, r1, [sp]
-    mov r0, r4
-    mov r1, #56
-    bl snprintf
-    mov r0, r4
-    mov r1, #0
-    mov r5, #0
-    bl strtof
-    vcmp.f32 s0, s16
-    vmrs APSR_nzcv, fpscr
-    movweq r5, #1
-    mov r0, r5
-    add sp, sp, #64
-    vpop {d8}
-    pop {r4, r5, r6, r7, r11, pc}
-.p3857_1:
-    .cantunwind
-    .fnend
-    .section .rodata
-.p3857_0:
-    .asciz "%.*se%d"
-    .balign 4
-
-_ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_.soft:
     .fnstart
     .save {r4, r5, r6, r7, r11, lr}
     push {r4, r5, r6, r7, r11, lr}
@@ -139737,7 +140319,6 @@ _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_.soft:
     mov r1, #0
     mov r5, #0
     bl strtof
-    vmov s0, r0
     vcmp.f32 s0, s16
     vmrs APSR_nzcv, fpscr
     movweq r5, #1
@@ -139750,6 +140331,46 @@ _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_.soft:
     .fnend
     .section .rodata
 .p3858_0:
+    .asciz "%.*se%d"
+    .balign 4
+
+_ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r11, lr}
+    push {r4, r5, r6, r7, r11, lr}
+    .vsave {d8}
+    vpush {d8}
+    .pad #64
+    sub sp, sp, #64
+    ldrd r6, r7, [r0, #40]
+    add r4, sp, #8
+    movw r2, :lower16:.p3859_0
+    vmov.f32 s16, s0
+    sub r1, r7, r6
+    movt r2, :upper16:.p3859_0
+    add r1, r1, #1
+    mov r3, r6
+    strd r0, r1, [sp]
+    mov r0, r4
+    mov r1, #56
+    bl snprintf
+    mov r0, r4
+    mov r1, #0
+    mov r5, #0
+    bl strtof
+    vmov s0, r0
+    vcmp.f32 s0, s16
+    vmrs APSR_nzcv, fpscr
+    movweq r5, #1
+    mov r0, r5
+    add sp, sp, #64
+    vpop {d8}
+    pop {r4, r5, r6, r7, r11, pc}
+.p3859_1:
+    .cantunwind
+    .fnend
+    .section .rodata
+.p3859_0:
     .asciz "%.*se%d"
     .balign 4
 
@@ -139768,38 +140389,38 @@ _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result:
     vmov d16, r0, r6
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bmi .p3859_0
-    bgt .p3859_0
-    b .p3859_1
-.p3859_0:
+    bmi .p3860_0
+    bgt .p3860_0
+    b .p3860_1
+.p3860_0:
     cmn r3, #1
     popgt {r4, r5, r6, pc}
-.p3859_2:
+.p3860_2:
     ldr r3, [r1]
     cmp r3, r2
-    beq .p3859_3
+    beq .p3860_3
     add r2, r3, #1
     str r2, [r1]
     mov r1, #45
     strb r1, [r3]
     pop {r4, r5, r6, pc}
-.p3859_1:
+.p3860_1:
     ldr r6, [r1]
     mov r5, #4
     cmn r3, #1
     sub r0, r2, r6
     movwgt r5, #3
     cmp r0, r5
-    bhs .p3859_4
-.p3859_3:
+    bhs .p3860_4
+.p3860_3:
     mov r3, #75
-    b .p3859_5
-.p3859_4:
+    b .p3860_5
+.p3860_4:
     vcmp.f64 d0, d0
-    movw r0, :lower16:.p3859_6
-    movw r1, :lower16:.p3859_7
-    movt r0, :upper16:.p3859_6
-    movt r1, :upper16:.p3859_7
+    movw r0, :lower16:.p3860_6
+    movw r1, :lower16:.p3860_7
+    movt r0, :upper16:.p3860_6
+    movt r1, :upper16:.p3860_7
     mov r2, r5
     vmrs APSR_nzcv, fpscr
     movvs r1, r0
@@ -139809,17 +140430,17 @@ _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result:
     bl memcpy
     add r2, r6, r5
     mov r3, #0
-.p3859_5:
+.p3860_5:
     mov r0, #1
     strd r2, r3, [r4]
     pop {r4, r5, r6, pc}
-.p3859_8:
+.p3860_8:
     .cantunwind
     .fnend
     .section .rodata
-.p3859_6:
+.p3860_6:
     .asciz "-nan"
-.p3859_7:
+.p3860_7:
     .asciz "-inf"
     .balign 4
 
@@ -139851,7 +140472,7 @@ _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i:
     mov r4, #0
     strb r0, [sp, #18]
     vmrs APSR_nzcv, fpscr
-    beq .p3860_0
+    beq .p3861_0
     vmov.f64 d0, d8
     add r0, sp, #52
     bl frexp
@@ -139860,187 +140481,35 @@ _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i:
     cmp r5, #0
     sub r1, r0, #1
     str r1, [sp, #52]
-    bmi .p3860_1
+    bmi .p3861_1
     movw r4, #64514
     movt r4, #65535
     cmp r0, r4
-    bgt .p3860_1
+    bgt .p3861_1
     movw r1, #1021
     add r0, r0, r1
     bl ldexp
     str r4, [sp, #52]
-.p3860_1:
+.p3861_1:
     cmp r5, #12
-    bhi .p3860_2
+    bhi .p3861_2
     lsl r0, r5, #2
     bl ldexp
     bl nearbyint
     mov r0, #0
     sub r0, r0, r5, lsl #2
     bl ldexp
-.p3860_2:
+.p3861_2:
     vmov.f64 d16, #1.600000e+01
-    movw r1, :lower16:.p3860_3
+    movw r1, :lower16:.p3861_3
     mov r0, #0
-    movt r1, :upper16:.p3860_3
-.p3860_4:
+    movt r1, :upper16:.p3861_3
+.p3861_4:
     vcvt.s32.f64 s2, d0
     vcvt.f64.s32 d17, s2
     vmov r2, s2
     vsub.f64 d17, d0, d17
     vmul.f64 d0, d17, d16
-    ldrb r2, [r1, r2]
-    strb r2, [r7, -r0]
-    sub r0, r0, #1
-    cmn r0, #14
-    bne .p3860_4
-    mov r0, #13
-.p3860_5:
-    add r1, r0, #1
-    cmp r1, #2
-    blo .p3860_6
-    ldrb r1, [r7, r0]
-    sub r0, r0, #1
-    cmp r1, #48
-    beq .p3860_5
-    add r4, r0, #1
-    b .p3860_7
-.p3860_6:
-    mov r4, #0
-.p3860_7:
-    ldr r6, [sp, #52]
-.p3860_0:
-    movw r2, :lower16:.p3860_8
-    add r0, sp, #6
-    movt r2, :upper16:.p3860_8
-    mov r1, #12
-    mov r3, r6
-    bl snprintf
-    cmp r5, #0
-    mov r6, r0
-    movmi r5, r4
-    add r0, r5, #2
-    cmp r5, #0
-    sub r2, r11, r10
-    movweq r0, #1
-    mov r1, #75
-    add r0, r0, r6
-    cmp r2, r0
-    blo .p3860_9
-    ldrb r0, [sp, #18]
-    mov r7, r10
-    strb r0, [r7], #1
-    cmp r5, #0
-    beq .p3860_10
-    add r7, r10, #2
-    mov r0, #46
-    strb r0, [r10, #1]
-    mov r1, #48
-    mov r0, r7
-    mov r2, r5
-    bl memset
-    cmp r4, r5
-    mov r0, r7
-    movhs r4, r5
-    mov r1, r9
-    mov r2, r4
-    bl memcpy
-    add r7, r7, r5
-.p3860_10:
-    add r1, sp, #6
-    mov r0, r7
-    mov r2, r6
-    bl memcpy
-    add r11, r7, r6
-    mov r1, #0
-.p3860_9:
-    str r11, [r8]
-    str r1, [r8, #4]
-    add sp, sp, #56
-    vpop {d8}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3860_11:
-    .cantunwind
-    .fnend
-    .section .rodata
-.p3860_3:
-    .asciz "0123456789abcdef"
-.p3860_8:
-    .asciz "p%+d"
-    .balign 4
-
-_ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i.soft:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8}
-    vpush {d8}
-    .pad #56
-    sub sp, sp, #56
-    add r7, sp, #18
-    mov r11, r2
-    add r9, r7, #1
-    mov r10, r1
-    mov r8, r0
-    mov r6, #0
-    mov r0, r9
-    mov r1, #0
-    mov r2, #33
-    mov r5, r3
-    vmov.f64 d8, d0
-    str r6, [sp, #52]
-    bl memset
-    vcmp.f64 d8, #0
-    mov r0, #48
-    mov r4, #0
-    strb r0, [sp, #18]
-    vmrs APSR_nzcv, fpscr
-    beq .p3861_0
-    vmov r0, r1, d8
-    add r2, sp, #52
-    bl frexp
-    vmov d16, r0, r1
-    ldr r2, [sp, #52]
-    cmp r5, #0
-    vadd.f64 d16, d16, d16
-    sub r0, r2, #1
-    str r0, [sp, #52]
-    bmi .p3861_1
-    movw r4, #64514
-    movt r4, #65535
-    cmp r2, r4
-    bgt .p3861_1
-    vmov r0, r1, d16
-    movw r3, #1021
-    add r2, r2, r3
-    bl ldexp
-    vmov d16, r0, r1
-    str r4, [sp, #52]
-.p3861_1:
-    cmp r5, #12
-    bhi .p3861_2
-    vmov r0, r1, d16
-    lsl r2, r5, #2
-    bl ldexp
-    bl nearbyint
-    mov r2, #0
-    sub r2, r2, r5, lsl #2
-    bl ldexp
-    vmov d16, r0, r1
-.p3861_2:
-    vmov.f64 d17, #1.600000e+01
-    movw r1, :lower16:.p3861_3
-    mov r0, #0
-    movt r1, :upper16:.p3861_3
-.p3861_4:
-    vcvt.s32.f64 s0, d16
-    vcvt.f64.s32 d18, s0
-    vmov r2, s0
-    vsub.f64 d16, d16, d18
-    vmul.f64 d16, d16, d17
     ldrb r2, [r1, r2]
     strb r2, [r7, -r0]
     sub r0, r0, #1
@@ -140122,6 +140591,158 @@ _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i.soft:
     .asciz "p%+d"
     .balign 4
 
+_ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8}
+    vpush {d8}
+    .pad #56
+    sub sp, sp, #56
+    add r7, sp, #18
+    mov r11, r2
+    add r9, r7, #1
+    mov r10, r1
+    mov r8, r0
+    mov r6, #0
+    mov r0, r9
+    mov r1, #0
+    mov r2, #33
+    mov r5, r3
+    vmov.f64 d8, d0
+    str r6, [sp, #52]
+    bl memset
+    vcmp.f64 d8, #0
+    mov r0, #48
+    mov r4, #0
+    strb r0, [sp, #18]
+    vmrs APSR_nzcv, fpscr
+    beq .p3862_0
+    vmov r0, r1, d8
+    add r2, sp, #52
+    bl frexp
+    vmov d16, r0, r1
+    ldr r2, [sp, #52]
+    cmp r5, #0
+    vadd.f64 d16, d16, d16
+    sub r0, r2, #1
+    str r0, [sp, #52]
+    bmi .p3862_1
+    movw r4, #64514
+    movt r4, #65535
+    cmp r2, r4
+    bgt .p3862_1
+    vmov r0, r1, d16
+    movw r3, #1021
+    add r2, r2, r3
+    bl ldexp
+    vmov d16, r0, r1
+    str r4, [sp, #52]
+.p3862_1:
+    cmp r5, #12
+    bhi .p3862_2
+    vmov r0, r1, d16
+    lsl r2, r5, #2
+    bl ldexp
+    bl nearbyint
+    mov r2, #0
+    sub r2, r2, r5, lsl #2
+    bl ldexp
+    vmov d16, r0, r1
+.p3862_2:
+    vmov.f64 d17, #1.600000e+01
+    movw r1, :lower16:.p3862_3
+    mov r0, #0
+    movt r1, :upper16:.p3862_3
+.p3862_4:
+    vcvt.s32.f64 s0, d16
+    vcvt.f64.s32 d18, s0
+    vmov r2, s0
+    vsub.f64 d16, d16, d18
+    vmul.f64 d16, d16, d17
+    ldrb r2, [r1, r2]
+    strb r2, [r7, -r0]
+    sub r0, r0, #1
+    cmn r0, #14
+    bne .p3862_4
+    mov r0, #13
+.p3862_5:
+    add r1, r0, #1
+    cmp r1, #2
+    blo .p3862_6
+    ldrb r1, [r7, r0]
+    sub r0, r0, #1
+    cmp r1, #48
+    beq .p3862_5
+    add r4, r0, #1
+    b .p3862_7
+.p3862_6:
+    mov r4, #0
+.p3862_7:
+    ldr r6, [sp, #52]
+.p3862_0:
+    movw r2, :lower16:.p3862_8
+    add r0, sp, #6
+    movt r2, :upper16:.p3862_8
+    mov r1, #12
+    mov r3, r6
+    bl snprintf
+    cmp r5, #0
+    mov r6, r0
+    movmi r5, r4
+    add r0, r5, #2
+    cmp r5, #0
+    sub r2, r11, r10
+    movweq r0, #1
+    mov r1, #75
+    add r0, r0, r6
+    cmp r2, r0
+    blo .p3862_9
+    ldrb r0, [sp, #18]
+    mov r7, r10
+    strb r0, [r7], #1
+    cmp r5, #0
+    beq .p3862_10
+    add r7, r10, #2
+    mov r0, #46
+    strb r0, [r10, #1]
+    mov r1, #48
+    mov r0, r7
+    mov r2, r5
+    bl memset
+    cmp r4, r5
+    mov r0, r7
+    movhs r4, r5
+    mov r1, r9
+    mov r2, r4
+    bl memcpy
+    add r7, r7, r5
+.p3862_10:
+    add r1, sp, #6
+    mov r0, r7
+    mov r2, r6
+    bl memcpy
+    add r11, r7, r6
+    mov r1, #0
+.p3862_9:
+    str r11, [r8]
+    str r1, [r8, #4]
+    add sp, sp, #56
+    vpop {d8}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3862_11:
+    .cantunwind
+    .fnend
+    .section .rodata
+.p3862_3:
+    .asciz "0123456789abcdef"
+.p3862_8:
+    .asciz "p%+d"
+    .balign 4
+
 _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -140152,17 +140773,17 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     bl snprintf
     mov r6, r0
     cmp r0, r4
-    bhs .p3862_0
+    bhs .p3863_0
     add r8, r5, r6
-    b .p3862_1
-.p3862_0:
+    b .p3863_1
+.p3863_0:
     mov r9, #75
-    bhi .p3862_1
+    bhi .p3863_1
     add r4, r6, #1
     mov r0, r4
     bl malloc
     cmp r0, #0
-    beq .p3862_2
+    beq .p3863_2
     mov r10, r0
     movw r0, #11813
     ldr r3, [sp, #72]
@@ -140182,59 +140803,20 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     bl memcpy
     mov r0, r10
     bl free
-    b .p3862_1
-.p3862_2:
+    b .p3863_1
+.p3863_2:
     mov r9, #12
-.p3862_1:
+.p3863_1:
     strd r8, r9, [r11]
     add sp, sp, #24
     vpop {d8}
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3862_3:
+.p3863_3:
     .cantunwind
     .fnend
 
 _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_:
-    .fnstart
-    .save {r4, r5, r6, r7, r11, lr}
-    push {r4, r5, r6, r7, r11, lr}
-    .vsave {d8}
-    vpush {d8}
-    .pad #64
-    sub sp, sp, #64
-    ldrd r6, r7, [r0, #40]
-    add r4, sp, #8
-    movw r2, :lower16:.p3863_0
-    vmov.f64 d8, d0
-    sub r1, r7, r6
-    movt r2, :upper16:.p3863_0
-    add r1, r1, #1
-    mov r3, r6
-    strd r0, r1, [sp]
-    mov r0, r4
-    mov r1, #56
-    bl snprintf
-    mov r0, r4
-    mov r1, #0
-    mov r5, #0
-    bl strtod
-    vcmp.f64 d0, d8
-    vmrs APSR_nzcv, fpscr
-    movweq r5, #1
-    mov r0, r5
-    add sp, sp, #64
-    vpop {d8}
-    pop {r4, r5, r6, r7, r11, pc}
-.p3863_1:
-    .cantunwind
-    .fnend
-    .section .rodata
-.p3863_0:
-    .asciz "%.*se%d"
-    .balign 4
-
-_ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_.soft:
     .fnstart
     .save {r4, r5, r6, r7, r11, lr}
     push {r4, r5, r6, r7, r11, lr}
@@ -140258,8 +140840,7 @@ _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_.soft:
     mov r1, #0
     mov r5, #0
     bl strtod
-    vmov d16, r0, r1
-    vcmp.f64 d16, d8
+    vcmp.f64 d0, d8
     vmrs APSR_nzcv, fpscr
     movweq r5, #1
     mov r0, r5
@@ -140271,6 +140852,46 @@ _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_.soft:
     .fnend
     .section .rodata
 .p3864_0:
+    .asciz "%.*se%d"
+    .balign 4
+
+_ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r11, lr}
+    push {r4, r5, r6, r7, r11, lr}
+    .vsave {d8}
+    vpush {d8}
+    .pad #64
+    sub sp, sp, #64
+    ldrd r6, r7, [r0, #40]
+    add r4, sp, #8
+    movw r2, :lower16:.p3865_0
+    vmov.f64 d8, d0
+    sub r1, r7, r6
+    movt r2, :upper16:.p3865_0
+    add r1, r1, #1
+    mov r3, r6
+    strd r0, r1, [sp]
+    mov r0, r4
+    mov r1, #56
+    bl snprintf
+    mov r0, r4
+    mov r1, #0
+    mov r5, #0
+    bl strtod
+    vmov d16, r0, r1
+    vcmp.f64 d16, d8
+    vmrs APSR_nzcv, fpscr
+    movweq r5, #1
+    mov r0, r5
+    add sp, sp, #64
+    vpop {d8}
+    pop {r4, r5, r6, r7, r11, pc}
+.p3865_1:
+    .cantunwind
+    .fnend
+    .section .rodata
+.p3865_0:
     .asciz "%.*se%d"
     .balign 4
 
@@ -140289,38 +140910,38 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     vmov d16, r0, r6
     vcmp.f64 d17, d16
     vmrs APSR_nzcv, fpscr
-    bmi .p3865_0
-    bgt .p3865_0
-    b .p3865_1
-.p3865_0:
+    bmi .p3866_0
+    bgt .p3866_0
+    b .p3866_1
+.p3866_0:
     cmn r3, #1
     popgt {r4, r5, r6, pc}
-.p3865_2:
+.p3866_2:
     ldr r3, [r1]
     cmp r3, r2
-    beq .p3865_3
+    beq .p3866_3
     add r2, r3, #1
     str r2, [r1]
     mov r1, #45
     strb r1, [r3]
     pop {r4, r5, r6, pc}
-.p3865_1:
+.p3866_1:
     ldr r6, [r1]
     mov r5, #4
     cmn r3, #1
     sub r0, r2, r6
     movwgt r5, #3
     cmp r0, r5
-    bhs .p3865_4
-.p3865_3:
+    bhs .p3866_4
+.p3866_3:
     mov r3, #75
-    b .p3865_5
-.p3865_4:
+    b .p3866_5
+.p3866_4:
     vcmp.f64 d0, d0
-    movw r0, :lower16:.p3865_6
-    movw r1, :lower16:.p3865_7
-    movt r0, :upper16:.p3865_6
-    movt r1, :upper16:.p3865_7
+    movw r0, :lower16:.p3866_6
+    movw r1, :lower16:.p3866_7
+    movt r0, :upper16:.p3866_6
+    movt r1, :upper16:.p3866_7
     mov r2, r5
     vmrs APSR_nzcv, fpscr
     movvs r1, r0
@@ -140330,17 +140951,17 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     bl memcpy
     add r2, r6, r5
     mov r3, #0
-.p3865_5:
+.p3866_5:
     mov r0, #1
     strd r2, r3, [r4]
     pop {r4, r5, r6, pc}
-.p3865_8:
+.p3866_8:
     .cantunwind
     .fnend
     .section .rodata
-.p3865_6:
+.p3866_6:
     .asciz "-nan"
-.p3865_7:
+.p3866_7:
     .asciz "-inf"
     .balign 4
 
@@ -140371,7 +140992,7 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     mov r6, #0
     strb r0, [sp, #22]
     vmrs APSR_nzcv, fpscr
-    beq .p3866_0
+    beq .p3867_0
     vmov.f64 d0, d8
     add r0, sp, #4
     bl frexp
@@ -140379,189 +141000,37 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     ldr r0, [sp, #4]
     cmp r5, #0
     sub r1, r0, #1
-    bmi .p3866_1
+    bmi .p3867_1
     movw r4, #64514
     movt r4, #65535
     cmp r0, r4
-    bgt .p3866_1
+    bgt .p3867_1
     movw r1, #1021
     add r0, r0, r1
     bl ldexpl
-    b .p3866_2
-.p3866_1:
+    b .p3867_2
+.p3867_1:
     mov r4, r1
-.p3866_2:
+.p3867_2:
     cmp r5, #12
-    bhi .p3866_3
+    bhi .p3867_3
     lsl r0, r5, #2
     bl ldexpl
     mov r0, #0
     vrintr.f64 d0, d0
     sub r0, r0, r5, lsl #2
     bl ldexpl
-.p3866_3:
+.p3867_3:
     vmov.f64 d16, #1.600000e+01
-    movw r1, :lower16:.p3866_4
+    movw r1, :lower16:.p3867_4
     mov r0, #0
-    movt r1, :upper16:.p3866_4
-.p3866_5:
+    movt r1, :upper16:.p3867_4
+.p3867_5:
     vcvt.s32.f64 s2, d0
     vcvt.f64.s32 d17, s2
     vmov r2, s2
     vsub.f64 d17, d0, d17
     vmul.f64 d0, d17, d16
-    ldrb r2, [r1, r2]
-    strb r2, [r7, -r0]
-    sub r0, r0, #1
-    cmn r0, #14
-    bne .p3866_5
-    mov r0, #13
-.p3866_6:
-    add r1, r0, #1
-    cmp r1, #2
-    blo .p3866_7
-    ldrb r1, [r7, r0]
-    sub r0, r0, #1
-    cmp r1, #48
-    beq .p3866_6
-    add r6, r0, #1
-    b .p3866_0
-.p3866_7:
-    mov r6, #0
-.p3866_0:
-    movw r2, :lower16:.p3866_8
-    add r0, sp, #10
-    movt r2, :upper16:.p3866_8
-    mov r1, #12
-    mov r3, r4
-    bl snprintf
-    cmp r5, #0
-    mov r4, r0
-    movmi r5, r6
-    add r0, r5, #2
-    cmp r5, #0
-    sub r2, r11, r10
-    movweq r0, #1
-    mov r1, #75
-    add r0, r0, r4
-    cmp r2, r0
-    blo .p3866_9
-    ldrb r0, [sp, #22]
-    mov r7, r10
-    strb r0, [r7], #1
-    cmp r5, #0
-    beq .p3866_10
-    add r7, r10, #2
-    mov r0, #46
-    strb r0, [r10, #1]
-    mov r1, #48
-    mov r0, r7
-    mov r2, r5
-    bl memset
-    cmp r6, r5
-    mov r0, r7
-    movhs r6, r5
-    mov r1, r9
-    mov r2, r6
-    bl memcpy
-    add r7, r7, r5
-.p3866_10:
-    add r1, sp, #10
-    mov r0, r7
-    mov r2, r4
-    bl memcpy
-    add r11, r7, r4
-    mov r1, #0
-.p3866_9:
-    str r11, [r8]
-    str r1, [r8, #4]
-    add sp, sp, #56
-    vpop {d8}
-    add sp, sp, #4
-    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3866_11:
-    .cantunwind
-    .fnend
-    .section .rodata
-.p3866_4:
-    .asciz "0123456789abcdef"
-.p3866_8:
-    .asciz "p%+d"
-    .balign 4
-
-_ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i.soft:
-    .fnstart
-    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    .pad #4
-    sub sp, sp, #4
-    .vsave {d8}
-    vpush {d8}
-    .pad #56
-    sub sp, sp, #56
-    add r7, sp, #22
-    mov r11, r2
-    add r9, r7, #1
-    mov r10, r1
-    mov r8, r0
-    mov r1, #0
-    mov r0, r9
-    mov r2, #33
-    mov r5, r3
-    vmov.f64 d8, d0
-    mov r4, #0
-    bl memset
-    vcmp.f64 d8, #0
-    mov r0, #48
-    mov r6, #0
-    strb r0, [sp, #22]
-    vmrs APSR_nzcv, fpscr
-    beq .p3867_0
-    vmov r0, r1, d8
-    add r2, sp, #4
-    bl frexp
-    vmov d16, r0, r1
-    ldr r2, [sp, #4]
-    cmp r5, #0
-    vadd.f64 d16, d16, d16
-    sub r0, r2, #1
-    bmi .p3867_1
-    movw r4, #64514
-    movt r4, #65535
-    cmp r2, r4
-    bgt .p3867_1
-    vmov r0, r1, d16
-    movw r3, #1021
-    add r2, r2, r3
-    bl ldexpl
-    vmov d16, r0, r1
-    b .p3867_2
-.p3867_1:
-    mov r4, r0
-.p3867_2:
-    cmp r5, #12
-    bhi .p3867_3
-    vmov r0, r1, d16
-    lsl r2, r5, #2
-    bl ldexpl
-    vmov d16, r0, r1
-    mov r2, #0
-    vrintr.f64 d16, d16
-    sub r2, r2, r5, lsl #2
-    vmov r0, r1, d16
-    bl ldexpl
-    vmov d16, r0, r1
-.p3867_3:
-    vmov.f64 d17, #1.600000e+01
-    movw r1, :lower16:.p3867_4
-    mov r0, #0
-    movt r1, :upper16:.p3867_4
-.p3867_5:
-    vcvt.s32.f64 s0, d16
-    vcvt.f64.s32 d18, s0
-    vmov r2, s0
-    vsub.f64 d16, d16, d18
-    vmul.f64 d16, d16, d17
     ldrb r2, [r1, r2]
     strb r2, [r7, -r0]
     sub r0, r0, #1
@@ -140641,6 +141110,158 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i.soft:
     .asciz "p%+d"
     .balign 4
 
+_ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    push {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    .pad #4
+    sub sp, sp, #4
+    .vsave {d8}
+    vpush {d8}
+    .pad #56
+    sub sp, sp, #56
+    add r7, sp, #22
+    mov r11, r2
+    add r9, r7, #1
+    mov r10, r1
+    mov r8, r0
+    mov r1, #0
+    mov r0, r9
+    mov r2, #33
+    mov r5, r3
+    vmov.f64 d8, d0
+    mov r4, #0
+    bl memset
+    vcmp.f64 d8, #0
+    mov r0, #48
+    mov r6, #0
+    strb r0, [sp, #22]
+    vmrs APSR_nzcv, fpscr
+    beq .p3868_0
+    vmov r0, r1, d8
+    add r2, sp, #4
+    bl frexp
+    vmov d16, r0, r1
+    ldr r2, [sp, #4]
+    cmp r5, #0
+    vadd.f64 d16, d16, d16
+    sub r0, r2, #1
+    bmi .p3868_1
+    movw r4, #64514
+    movt r4, #65535
+    cmp r2, r4
+    bgt .p3868_1
+    vmov r0, r1, d16
+    movw r3, #1021
+    add r2, r2, r3
+    bl ldexpl
+    vmov d16, r0, r1
+    b .p3868_2
+.p3868_1:
+    mov r4, r0
+.p3868_2:
+    cmp r5, #12
+    bhi .p3868_3
+    vmov r0, r1, d16
+    lsl r2, r5, #2
+    bl ldexpl
+    vmov d16, r0, r1
+    mov r2, #0
+    vrintr.f64 d16, d16
+    sub r2, r2, r5, lsl #2
+    vmov r0, r1, d16
+    bl ldexpl
+    vmov d16, r0, r1
+.p3868_3:
+    vmov.f64 d17, #1.600000e+01
+    movw r1, :lower16:.p3868_4
+    mov r0, #0
+    movt r1, :upper16:.p3868_4
+.p3868_5:
+    vcvt.s32.f64 s0, d16
+    vcvt.f64.s32 d18, s0
+    vmov r2, s0
+    vsub.f64 d16, d16, d18
+    vmul.f64 d16, d16, d17
+    ldrb r2, [r1, r2]
+    strb r2, [r7, -r0]
+    sub r0, r0, #1
+    cmn r0, #14
+    bne .p3868_5
+    mov r0, #13
+.p3868_6:
+    add r1, r0, #1
+    cmp r1, #2
+    blo .p3868_7
+    ldrb r1, [r7, r0]
+    sub r0, r0, #1
+    cmp r1, #48
+    beq .p3868_6
+    add r6, r0, #1
+    b .p3868_0
+.p3868_7:
+    mov r6, #0
+.p3868_0:
+    movw r2, :lower16:.p3868_8
+    add r0, sp, #10
+    movt r2, :upper16:.p3868_8
+    mov r1, #12
+    mov r3, r4
+    bl snprintf
+    cmp r5, #0
+    mov r4, r0
+    movmi r5, r6
+    add r0, r5, #2
+    cmp r5, #0
+    sub r2, r11, r10
+    movweq r0, #1
+    mov r1, #75
+    add r0, r0, r4
+    cmp r2, r0
+    blo .p3868_9
+    ldrb r0, [sp, #22]
+    mov r7, r10
+    strb r0, [r7], #1
+    cmp r5, #0
+    beq .p3868_10
+    add r7, r10, #2
+    mov r0, #46
+    strb r0, [r10, #1]
+    mov r1, #48
+    mov r0, r7
+    mov r2, r5
+    bl memset
+    cmp r6, r5
+    mov r0, r7
+    movhs r6, r5
+    mov r1, r9
+    mov r2, r6
+    bl memcpy
+    add r7, r7, r5
+.p3868_10:
+    add r1, sp, #10
+    mov r0, r7
+    mov r2, r4
+    bl memcpy
+    add r11, r7, r4
+    mov r1, #0
+.p3868_9:
+    str r11, [r8]
+    str r1, [r8, #4]
+    add sp, sp, #56
+    vpop {d8}
+    add sp, sp, #4
+    pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+.p3868_11:
+    .cantunwind
+    .fnend
+    .section .rodata
+.p3868_4:
+    .asciz "0123456789abcdef"
+.p3868_8:
+    .asciz "p%+d"
+    .balign 4
+
 _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -140671,17 +141292,17 @@ _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     bl snprintf
     mov r6, r0
     cmp r0, r4
-    bhs .p3868_0
+    bhs .p3869_0
     add r8, r5, r6
-    b .p3868_1
-.p3868_0:
+    b .p3869_1
+.p3869_0:
     mov r9, #75
-    bhi .p3868_1
+    bhi .p3869_1
     add r4, r6, #1
     mov r0, r4
     bl malloc
     cmp r0, #0
-    beq .p3868_2
+    beq .p3869_2
     mov r10, r0
     movw r0, #11813
     ldr r3, [sp, #72]
@@ -140701,59 +141322,20 @@ _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     bl memcpy
     mov r0, r10
     bl free
-    b .p3868_1
-.p3868_2:
+    b .p3869_1
+.p3869_2:
     mov r9, #12
-.p3868_1:
+.p3869_1:
     strd r8, r9, [r11]
     add sp, sp, #24
     vpop {d8}
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3868_3:
+.p3869_3:
     .cantunwind
     .fnend
 
 _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_:
-    .fnstart
-    .save {r4, r5, r6, r7, r11, lr}
-    push {r4, r5, r6, r7, r11, lr}
-    .vsave {d8}
-    vpush {d8}
-    .pad #64
-    sub sp, sp, #64
-    ldrd r6, r7, [r0, #40]
-    add r4, sp, #8
-    movw r2, :lower16:.p3869_0
-    vmov.f64 d8, d0
-    sub r1, r7, r6
-    movt r2, :upper16:.p3869_0
-    add r1, r1, #1
-    mov r3, r6
-    strd r0, r1, [sp]
-    mov r0, r4
-    mov r1, #56
-    bl snprintf
-    mov r0, r4
-    mov r1, #0
-    mov r5, #0
-    bl strtold
-    vcmp.f64 d0, d8
-    vmrs APSR_nzcv, fpscr
-    movweq r5, #1
-    mov r0, r5
-    add sp, sp, #64
-    vpop {d8}
-    pop {r4, r5, r6, r7, r11, pc}
-.p3869_1:
-    .cantunwind
-    .fnend
-    .section .rodata
-.p3869_0:
-    .asciz "%.*se%d"
-    .balign 4
-
-_ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_.soft:
     .fnstart
     .save {r4, r5, r6, r7, r11, lr}
     push {r4, r5, r6, r7, r11, lr}
@@ -140777,8 +141359,7 @@ _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_.soft:
     mov r1, #0
     mov r5, #0
     bl strtold
-    vmov d16, r0, r1
-    vcmp.f64 d16, d8
+    vcmp.f64 d0, d8
     vmrs APSR_nzcv, fpscr
     movweq r5, #1
     mov r0, r5
@@ -140793,10 +141374,50 @@ _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_.soft:
     .asciz "%.*se%d"
     .balign 4
 
+_ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_.soft:
+    .fnstart
+    .save {r4, r5, r6, r7, r11, lr}
+    push {r4, r5, r6, r7, r11, lr}
+    .vsave {d8}
+    vpush {d8}
+    .pad #64
+    sub sp, sp, #64
+    ldrd r6, r7, [r0, #40]
+    add r4, sp, #8
+    movw r2, :lower16:.p3871_0
+    vmov.f64 d8, d0
+    sub r1, r7, r6
+    movt r2, :upper16:.p3871_0
+    add r1, r1, #1
+    mov r3, r6
+    strd r0, r1, [sp]
+    mov r0, r4
+    mov r1, #56
+    bl snprintf
+    mov r0, r4
+    mov r1, #0
+    mov r5, #0
+    bl strtold
+    vmov d16, r0, r1
+    vcmp.f64 d16, d8
+    vmrs APSR_nzcv, fpscr
+    movweq r5, #1
+    mov r0, r5
+    add sp, sp, #64
+    vpop {d8}
+    pop {r4, r5, r6, r7, r11, pc}
+.p3871_1:
+    .cantunwind
+    .fnend
+    .section .rodata
+.p3871_0:
+    .asciz "%.*se%d"
+    .balign 4
+
 _ZNSt3pmr15memory_resourceD0Ev:
     .fnstart
     .inst 0xe7ffdefe
-.p3871_0:
+.p3872_0:
     .cantunwind
     .fnend
     .balign 4
@@ -140806,7 +141427,7 @@ _ZNSt3pmr19new_delete_resourceEv:
     movw r0, :lower16:_ZNSt3pmr15__lasm_from_newE
     movt r0, :upper16:_ZNSt3pmr15__lasm_from_newE
     bx lr
-.p3872_0:
+.p3873_0:
     .cantunwind
     .fnend
 
@@ -140815,7 +141436,7 @@ _ZNSt3pmr20null_memory_resourceEv:
     movw r0, :lower16:_ZNSt3pmr19__lasm_from_nothingE
     movt r0, :upper16:_ZNSt3pmr19__lasm_from_nothingE
     bx lr
-.p3873_0:
+.p3874_0:
     .cantunwind
     .fnend
 
@@ -140825,7 +141446,7 @@ _ZNSt3pmr20get_default_resourceEv:
     movt r0, :upper16:__lasm_resource
     ldr r0, [r0]
     bx lr
-.p3874_0:
+.p3875_0:
     .cantunwind
     .fnend
 
@@ -140841,7 +141462,7 @@ _ZNSt3pmr20set_default_resourceEPNS_15memory_resourceE:
     str r2, [r3]
     mov r0, r1
     bx lr
-.p3875_0:
+.p3876_0:
     .cantunwind
     .fnend
 
@@ -140858,7 +141479,7 @@ _ZNSt3pmr25monotonic_buffer_resourceD2Ev:
     bl _ZNSt3pmr25monotonic_buffer_resource7releaseEv
     mov r0, r4
     pop {r4, pc}
-.p3876_0:
+.p3877_0:
     .cantunwind
     .fnend
 
@@ -140874,7 +141495,7 @@ _ZNSt3pmr25monotonic_buffer_resource7releaseEv:
     ldr r0, [r4, #20]
     str r0, [r4, #4]
     cmp r0, #0
-    beq .p3877_0
+    beq .p3878_0
     ldr r0, [r4, #24]
     vmov.f32 s0, #1.500000e+00
     str r0, [r4, #8]
@@ -140885,15 +141506,15 @@ _ZNSt3pmr25monotonic_buffer_resource7releaseEv:
     vmul.f32 s0, s2, s0
     vcvt.u32.f32 s0, s0
     vmov r0, s0
-    b .p3877_1
-.p3877_0:
+    b .p3878_1
+.p3878_0:
     ldr r0, [r4, #24]
     mov r1, #0
     str r1, [r4, #8]
-.p3877_1:
+.p3878_1:
     str r0, [r4, #12]
     pop {r4, pc}
-.p3877_2:
+.p3878_2:
     .cantunwind
     .fnend
 
@@ -140911,7 +141532,7 @@ _ZNSt3pmr25monotonic_buffer_resourceD0Ev:
     mov r0, r4
     pop {r4, lr}
     b _ZdlPv
-.p3878_0:
+.p3879_0:
     .cantunwind
     .fnend
 
@@ -140952,11 +141573,11 @@ _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEjj:
     vcvt.u32.f32 s0, s0
     vstr s0, [r4, #12]
     pop {r4, r5, r6, pc}
-.p3879_0:
+.p3880_0:
     .fnend
 
 _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
-.p3880_0:
+.p3881_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, lr}
     push {r4, r5, r6, r7, r8, lr}
@@ -140965,9 +141586,9 @@ _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
     mov r0, #0
     mov r8, #1
     str r0, [r4, #28]
-.p3880_1:
+.p3881_1:
     cmp r1, #0
-    beq .p3880_2
+    beq .p3881_2
     ldrd r6, r7, [r1]
     and r2, r7, #63
     ldr r0, [r4, #16]
@@ -140977,36 +141598,36 @@ _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
     ldr r5, [r0]
     add r1, r1, #8
     ldr r7, [r5, #12]
-.p3880_3:
+.p3881_3:
     blx r7
-.p3880_4:
+.p3881_4:
     mov r1, r6
-    b .p3880_1
-.p3880_2:
+    b .p3881_1
+.p3881_2:
     pop {r4, r5, r6, r7, r8, pc}
-.p3880_5:
-.p3880_6:
+.p3881_5:
+.p3881_6:
     bl __clang_call_terminate
-.p3880_7:
+.p3881_7:
     .personality __gxx_personality_v0
     .handlerdata
-.p3880_8:
+.p3881_8:
     .byte 255
     .byte 0
-    .uleb128 .p3880_9-.p3880_10
-.p3880_10:
+    .uleb128 .p3881_9-.p3881_10
+.p3881_10:
     .byte 1
-    .uleb128 .p3880_11-.p3880_12
-.p3880_12:
-    .uleb128 .p3880_3-.p3880_0
-    .uleb128 .p3880_4-.p3880_3
-    .uleb128 .p3880_6-.p3880_0
+    .uleb128 .p3881_11-.p3881_12
+.p3881_12:
+    .uleb128 .p3881_3-.p3881_0
+    .uleb128 .p3881_4-.p3881_3
+    .uleb128 .p3881_6-.p3881_0
     .byte 1
-.p3880_11:
+.p3881_11:
     .byte 1
     .byte 0
     .long 0
-.p3880_9:
+.p3881_9:
     .fnend
 
 _ZNSt3pmr15__pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -141042,7 +141663,7 @@ _ZNSt3pmr15__pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
     str r0, [r4, #24]
     mov r0, r4
     pop {r4, pc}
-.p3882_0:
+.p3883_0:
     .fnend
 
 _ZNSt3pmrL11__lasm_poolEj:
@@ -141052,7 +141673,7 @@ _ZNSt3pmrL11__lasm_poolEj:
     movw r1, :lower16:_ZNSt3pmrL5SIZESE
     mov r4, #22
     movt r1, :upper16:_ZNSt3pmrL5SIZESE
-.p3883_0:
+.p3884_0:
     bic r12, r4, #1
     mov lr, r1
     lsr r2, r4, #1
@@ -141063,7 +141684,7 @@ _ZNSt3pmrL11__lasm_poolEj:
     addlo r1, lr, #2
     cmp r2, #0
     mov r4, r2
-    bgt .p3883_0
+    bgt .p3884_0
     movw r2, :lower16:_ZNSt3pmrL5SIZESE
     sub r0, r0, #1
     movt r2, :upper16:_ZNSt3pmrL5SIZESE
@@ -141074,7 +141695,7 @@ _ZNSt3pmrL11__lasm_poolEj:
     add r0, r0, #19
     asrlo r0, r1, #1
     pop {r4, pc}
-.p3883_1:
+.p3884_1:
     .cantunwind
     .fnend
 
@@ -141088,11 +141709,11 @@ _ZNSt3pmr15__pool_resourceD2Ev:
     bl _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
     mov r0, r4
     pop {r4, pc}
-.p3884_0:
+.p3885_0:
     .fnend
 
 _ZNSt3pmr15__pool_resource7releaseEv:
-.p3885_0:
+.p3886_0:
     .fnstart
     .save {r4, r5, r6, r7, r11, lr}
     push {r4, r5, r6, r7, r11, lr}
@@ -141102,24 +141723,24 @@ _ZNSt3pmr15__pool_resource7releaseEv:
     mov r6, r0
     ldr r7, [r0, #16]
     cmp r5, r7
-    beq .p3885_1
-.p3885_2:
+    beq .p3886_1
+.p3886_2:
     ldr r0, [r6, #8]
     ldm r5, {r1, r2, r3}
     ldr r4, [r0]
     ldr r4, [r4, #12]
-.p3885_3:
+.p3886_3:
     blx r4
-.p3885_4:
+.p3886_4:
     add r5, r5, #12
     cmp r5, r7
-    bne .p3885_2
+    bne .p3886_2
     ldr r0, [r6, #12]
     ldr r5, [r6, #16]
-    b .p3885_5
-.p3885_1:
+    b .p3886_5
+.p3886_1:
     mov r0, r5
-.p3885_5:
+.p3886_5:
     mov r3, #0
     ldr r2, [r6, #20]
     ldr r1, [r6, #8]
@@ -141133,29 +141754,29 @@ _ZNSt3pmr15__pool_resource7releaseEv:
     bl _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
     add sp, sp, #16
     pop {r4, r5, r6, r7, r11, pc}
-.p3885_6:
-.p3885_7:
+.p3886_6:
+.p3886_7:
     bl __clang_call_terminate
-.p3885_8:
+.p3886_8:
     .personality __gxx_personality_v0
     .handlerdata
-.p3885_9:
+.p3886_9:
     .byte 255
     .byte 0
-    .uleb128 .p3885_10-.p3885_11
-.p3885_11:
+    .uleb128 .p3886_10-.p3886_11
+.p3886_11:
     .byte 1
-    .uleb128 .p3885_12-.p3885_13
-.p3885_13:
-    .uleb128 .p3885_3-.p3885_0
-    .uleb128 .p3885_4-.p3885_3
-    .uleb128 .p3885_7-.p3885_0
+    .uleb128 .p3886_12-.p3886_13
+.p3886_13:
+    .uleb128 .p3886_3-.p3886_0
+    .uleb128 .p3886_4-.p3886_3
+    .uleb128 .p3886_7-.p3886_0
     .byte 1
-.p3885_12:
+.p3886_12:
     .byte 1
     .byte 0
     .long 0
-.p3885_10:
+.p3886_10:
     .fnend
 
 _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv:
@@ -141172,13 +141793,13 @@ _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv:
     blx r3
     ldr r1, [r6, #24]
     cmp r1, #1
-    blt .p3886_0
+    blt .p3887_0
     movw r2, :lower16:_ZNSt3pmrL5SIZESE
     mov r1, #0
     movt r2, :upper16:_ZNSt3pmrL5SIZESE
     mov r12, #8192
     mov r3, #0
-.p3886_1:
+.p3887_1:
     cmp r3, #21
     mov r5, r0
     subhi r4, r3, #22
@@ -141192,14 +141813,14 @@ _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv:
     str r1, [r5, #12]
     ldr r5, [r6, #24]
     cmp r3, r5
-    blt .p3886_1
-.p3886_0:
+    blt .p3887_1
+.p3887_0:
     pop {r4, r5, r6, pc}
-.p3886_2:
+.p3887_2:
     .fnend
 
 _ZNSt3pmr15__pool_resource8allocateEjj:
-.p3887_0:
+.p3888_0:
     .fnstart
     .save {r4, r5, r6, r7, r8, r9, r11, lr}
     push {r4, r5, r6, r7, r8, r9, r11, lr}
@@ -141219,12 +141840,12 @@ _ZNSt3pmr15__pool_resource8allocateEjj:
     sub r0, r9, r8
     cmp r0, #1
     str r4, [sp, #12]
-    blt .p3887_1
+    blt .p3888_1
     movw r1, #43691
     movt r1, #43690
     umull r0, r1, r0, r1
     lsr r0, r1, #3
-.p3887_2:
+.p3888_2:
     lsr r1, r0, #1
     mov r3, r8
     add r1, r1, r1, lsl #1
@@ -141236,81 +141857,81 @@ _ZNSt3pmr15__pool_resource8allocateEjj:
     addhs r8, r3, #12
     cmp r2, #0
     mov r0, r2
-    bgt .p3887_2
-.p3887_1:
-.p3887_3:
+    bgt .p3888_2
+.p3888_1:
+.p3888_3:
     add r2, sp, #4
     mov r0, r6
     mov r1, r8
     bl _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE6insertEN9__gnu_cxx17__normal_iteratorIPKS2_S5_EERS8_
-.p3887_4:
+.p3888_4:
     mov r0, r7
     add sp, sp, #16
     pop {r4, r5, r6, r7, r8, r9, r11, pc}
-.p3887_5:
-.p3887_6:
+.p3888_5:
+.p3888_6:
     bl __cxa_begin_catch
     ldr r0, [r6]
     ldr r1, [r0]
     ldr r6, [r1, #12]
-.p3887_7:
+.p3888_7:
     mov r1, r7
     mov r2, r5
     mov r3, r4
     blx r6
-.p3887_8:
-.p3887_9:
+.p3888_8:
+.p3888_9:
     bl __cxa_rethrow
-.p3887_10:
-.p3887_11:
-.p3887_12:
-.p3887_13:
+.p3888_10:
+.p3888_11:
+.p3888_12:
+.p3888_13:
     bl __cxa_end_catch
-.p3887_14:
+.p3888_14:
     bl __cxa_end_cleanup
-.p3887_15:
-.p3887_16:
+.p3888_15:
+.p3888_16:
     bl __clang_call_terminate
-.p3887_17:
+.p3888_17:
     .personality __gxx_personality_v0
     .handlerdata
-.p3887_18:
+.p3888_18:
     .byte 255
     .byte 0
-    .uleb128 .p3887_19-.p3887_20
-.p3887_20:
+    .uleb128 .p3888_19-.p3888_20
+.p3888_20:
     .byte 1
-    .uleb128 .p3887_21-.p3887_22
-.p3887_22:
-    .uleb128 .p3887_0-.p3887_0
-    .uleb128 .p3887_3-.p3887_0
+    .uleb128 .p3888_21-.p3888_22
+.p3888_22:
+    .uleb128 .p3888_0-.p3888_0
+    .uleb128 .p3888_3-.p3888_0
     .byte 0
     .byte 0
-    .uleb128 .p3887_3-.p3887_0
-    .uleb128 .p3887_4-.p3887_3
-    .uleb128 .p3887_6-.p3887_0
+    .uleb128 .p3888_3-.p3888_0
+    .uleb128 .p3888_4-.p3888_3
+    .uleb128 .p3888_6-.p3888_0
     .byte 1
-    .uleb128 .p3887_4-.p3887_0
-    .uleb128 .p3887_7-.p3887_4
+    .uleb128 .p3888_4-.p3888_0
+    .uleb128 .p3888_7-.p3888_4
     .byte 0
     .byte 0
-    .uleb128 .p3887_7-.p3887_0
-    .uleb128 .p3887_10-.p3887_7
-    .uleb128 .p3887_12-.p3887_0
+    .uleb128 .p3888_7-.p3888_0
+    .uleb128 .p3888_10-.p3888_7
+    .uleb128 .p3888_12-.p3888_0
     .byte 0
-    .uleb128 .p3887_13-.p3887_0
-    .uleb128 .p3887_14-.p3887_13
-    .uleb128 .p3887_16-.p3887_0
+    .uleb128 .p3888_13-.p3888_0
+    .uleb128 .p3888_14-.p3888_13
+    .uleb128 .p3888_16-.p3888_0
     .byte 1
-    .uleb128 .p3887_14-.p3887_0
-    .uleb128 .p3887_17-.p3887_14
+    .uleb128 .p3888_14-.p3888_0
+    .uleb128 .p3888_17-.p3888_14
     .byte 0
     .byte 0
-.p3887_21:
+.p3888_21:
     .byte 1
     .byte 0
     .long 0
-.p3887_19:
+.p3888_19:
     .fnend
 
 _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE6insertEN9__gnu_cxx17__normal_iteratorIPKS2_S5_EERS8_:
@@ -141324,9 +141945,9 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     ldr r0, [r0, #12]
     sub r6, r1, r5
     cmp r7, r0
-    beq .p3888_0
+    beq .p3889_0
     cmp r7, r1
-    beq .p3888_1
+    beq .p3889_1
     ldrb r8, [r2], #1
     mov r0, sp
     mov r1, r2
@@ -141342,7 +141963,7 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     sub r1, r0, #12
     sub r2, r1, r5
     cmp r2, #13
-    blt .p3888_2
+    blt .p3889_2
     movw r1, #43691
     movt r1, #43690
     umull r1, r3, r2, r1
@@ -141352,37 +141973,37 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     add r0, r0, r1, lsl #2
     mov r1, r5
     bl memmove
-.p3888_3:
+.p3889_3:
     strb r8, [r5], #1
     mov r1, sp
     mov r2, #11
     mov r0, r5
     bl memcpy
-    b .p3888_4
-.p3888_0:
+    b .p3889_4
+.p3889_0:
     add r1, r5, r6
     mov r0, r4
     bl _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S5_EEDpOT_
-    b .p3888_4
-.p3888_1:
+    b .p3889_4
+.p3889_1:
     ldm r2, {r0, r1, r3}
     stm r7, {r0, r1, r3}
     ldr r0, [r4, #8]
     add r0, r0, #12
     str r0, [r4, #8]
-.p3888_4:
+.p3889_4:
     ldr r0, [r4, #4]
     add r0, r0, r6
     add sp, sp, #16
     pop {r4, r5, r6, r7, r8, pc}
-.p3888_2:
+.p3889_2:
     cmp r2, #12
-    bne .p3888_3
+    bne .p3889_3
     mov r0, r5
     ldm r0, {r2, r3, r7}
     stm r1, {r2, r3, r7}
-    b .p3888_3
-.p3888_5:
+    b .p3889_3
+.p3889_5:
     .fnend
 
 _ZNSt3pmr15__pool_resource10deallocateEPvjj:
@@ -141397,12 +142018,12 @@ _ZNSt3pmr15__pool_resource10deallocateEPvjj:
     mov r7, r0
     sub r1, r3, r10
     cmp r1, #1
-    blt .p3889_0
+    blt .p3890_0
     movw r2, #43691
     movt r2, #43690
     umull r1, r2, r1, r2
     lsr r1, r2, #3
-.p3889_1:
+.p3890_1:
     lsr r2, r1, #1
     mov r0, r10
     add r4, r2, r2, lsl #1
@@ -141413,25 +142034,25 @@ _ZNSt3pmr15__pool_resource10deallocateEPvjj:
     addlo r10, r0, #12
     cmp r2, #0
     mov r1, r2
-    bgt .p3889_1
-.p3889_0:
+    bgt .p3890_1
+.p3890_0:
     cmp r3, r10
-    beq .p3889_2
+    beq .p3890_2
     ldr r0, [r10]
     cmp r0, r6
-    beq .p3889_3
-.p3889_2:
+    beq .p3890_3
+.p3890_2:
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3889_3:
+.p3890_3:
     add r1, r10, #12
     cmp r1, r3
-    beq .p3889_4
+    beq .p3890_4
     sub r2, r3, r1
     cmp r2, #13
-    blt .p3889_5
+    blt .p3890_5
     mov r0, r10
     bl memmove
-.p3889_4:
+.p3890_4:
     ldr r1, [r7, #16]
     mov r2, r9
     ldr r0, [r7, #8]
@@ -141443,13 +142064,13 @@ _ZNSt3pmr15__pool_resource10deallocateEPvjj:
     mov r1, r6
     pop {r4, r5, r6, r7, r8, r9, r10, lr}
     bx r12
-.p3889_5:
+.p3890_5:
     cmp r2, #12
-    bne .p3889_4
+    bne .p3890_4
     ldm r1, {r0, r2, r3}
     stm r10, {r0, r2, r3}
-    b .p3889_4
-.p3889_6:
+    b .p3890_4
+.p3890_6:
     .fnend
 
 _ZNSt3pmr28unsynchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -141467,11 +142088,11 @@ _ZNSt3pmr28unsynchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resou
     str r0, [r4, #32]
     mov r0, r4
     pop {r4, pc}
-.p3890_0:
+.p3891_0:
     .fnend
 
 _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
-.p3891_0:
+.p3892_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -141483,10 +142104,10 @@ _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
     add r1, r1, #8
     str r1, [r4]
     ldr r2, [r4, #28]
-.p3891_1:
+.p3892_1:
     add r1, r4, #32
     bl _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_resourceERPT_i
-.p3891_2:
+.p3892_2:
     add r6, r4, #4
     mov r0, r6
     bl _ZNSt3pmr15__pool_resource7releaseEv
@@ -141496,29 +142117,29 @@ _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
     bl _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3891_3:
-.p3891_4:
+.p3892_3:
+.p3892_4:
     bl __clang_call_terminate
-.p3891_5:
+.p3892_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3891_6:
+.p3892_6:
     .byte 255
     .byte 0
-    .uleb128 .p3891_7-.p3891_8
-.p3891_8:
+    .uleb128 .p3892_7-.p3892_8
+.p3892_8:
     .byte 1
-    .uleb128 .p3891_9-.p3891_10
-.p3891_10:
-    .uleb128 .p3891_1-.p3891_0
-    .uleb128 .p3891_2-.p3891_1
-    .uleb128 .p3891_4-.p3891_0
+    .uleb128 .p3892_9-.p3892_10
+.p3892_10:
+    .uleb128 .p3892_1-.p3892_0
+    .uleb128 .p3892_2-.p3892_1
+    .uleb128 .p3892_4-.p3892_0
     .byte 1
-.p3891_9:
+.p3892_9:
     .byte 1
     .byte 0
     .long 0
-.p3891_7:
+.p3892_7:
     .fnend
 
 _ZNSt3pmr28unsynchronized_pool_resource7releaseEv:
@@ -141533,7 +142154,7 @@ _ZNSt3pmr28unsynchronized_pool_resource7releaseEv:
     add r0, r4, #4
     pop {r4, lr}
     b _ZNSt3pmr15__pool_resource7releaseEv
-.p3892_0:
+.p3893_0:
     .fnend
 
 _ZNSt3pmr28unsynchronized_pool_resourceD0Ev:
@@ -141543,7 +142164,7 @@ _ZNSt3pmr28unsynchronized_pool_resourceD0Ev:
     bl _ZNSt3pmr28unsynchronized_pool_resourceD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3893_0:
+.p3894_0:
     .cantunwind
     .fnend
 
@@ -141554,19 +142175,19 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     mov r6, r1
     ldr r1, [r1]
     cmp r1, #0
-    beq .p3894_0
+    beq .p3895_0
     mov r10, r2
     mov r4, r0
     cmp r2, #1
-    blt .p3894_1
+    blt .p3895_1
     mov r7, #0
-.p3894_2:
+.p3895_2:
     ldr r0, [r6]
     add r0, r0, r7, lsl #4
     ldr r0, [r0, #12]
     cmp r0, #0
-    beq .p3894_3
-.p3894_4:
+    beq .p3895_3
+.p3895_4:
     ldr r1, [r6]
     ldr r2, [r4]
     ldrd r8, r9, [r0]
@@ -141583,13 +142204,13 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     blx r5
     cmp r8, #0
     mov r0, r8
-    bne .p3894_4
-.p3894_3:
+    bne .p3895_4
+.p3895_3:
     add r7, r7, #1
     cmp r7, r10
-    bne .p3894_2
+    bne .p3895_2
     ldr r1, [r6]
-.p3894_1:
+.p3895_1:
     mov r0, #0
     lsl r2, r10, #4
     str r0, [r6]
@@ -141599,9 +142220,9 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     mov r0, r4
     pop {r4, r5, r6, r7, r8, r9, r10, lr}
     bx r12
-.p3894_0:
+.p3895_0:
     pop {r4, r5, r6, r7, r8, r9, r10, pc}
-.p3894_5:
+.p3895_5:
     .fnend
 
 _ZNSt3pmr26synchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -141623,11 +142244,11 @@ _ZNSt3pmr26synchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourc
     bl memset
     mov r0, r4
     pop {r4, pc}
-.p3895_0:
+.p3896_0:
     .fnend
 
 _ZNSt3pmr26synchronized_pool_resourceD2Ev:
-.p3896_0:
+.p3897_0:
     .fnstart
     .save {r4, r5, r6, lr}
     push {r4, r5, r6, lr}
@@ -141639,10 +142260,10 @@ _ZNSt3pmr26synchronized_pool_resourceD2Ev:
     add r1, r1, #8
     str r1, [r4]
     ldr r2, [r4, #28]
-.p3896_1:
+.p3897_1:
     add r1, r4, #36
     bl _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_resourceERPT_i
-.p3896_2:
+.p3897_2:
     add r6, r4, #4
     mov r0, r6
     bl _ZNSt3pmr15__pool_resource7releaseEv
@@ -141652,29 +142273,29 @@ _ZNSt3pmr26synchronized_pool_resourceD2Ev:
     bl _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
     mov r0, r4
     pop {r4, r5, r6, pc}
-.p3896_3:
-.p3896_4:
+.p3897_3:
+.p3897_4:
     bl __clang_call_terminate
-.p3896_5:
+.p3897_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3896_6:
+.p3897_6:
     .byte 255
     .byte 0
-    .uleb128 .p3896_7-.p3896_8
-.p3896_8:
+    .uleb128 .p3897_7-.p3897_8
+.p3897_8:
     .byte 1
-    .uleb128 .p3896_9-.p3896_10
-.p3896_10:
-    .uleb128 .p3896_1-.p3896_0
-    .uleb128 .p3896_2-.p3896_1
-    .uleb128 .p3896_4-.p3896_0
+    .uleb128 .p3897_9-.p3897_10
+.p3897_10:
+    .uleb128 .p3897_1-.p3897_0
+    .uleb128 .p3897_2-.p3897_1
+    .uleb128 .p3897_4-.p3897_0
     .byte 1
-.p3896_9:
+.p3897_9:
     .byte 1
     .byte 0
     .long 0
-.p3896_7:
+.p3897_7:
     .fnend
 
 _ZNSt3pmr26synchronized_pool_resource7releaseEv:
@@ -141689,7 +142310,7 @@ _ZNSt3pmr26synchronized_pool_resource7releaseEv:
     add r0, r4, #4
     pop {r4, lr}
     b _ZNSt3pmr15__pool_resource7releaseEv
-.p3897_0:
+.p3898_0:
     .fnend
 
 _ZNSt3pmr26synchronized_pool_resourceD0Ev:
@@ -141699,7 +142320,7 @@ _ZNSt3pmr26synchronized_pool_resourceD0Ev:
     bl _ZNSt3pmr26synchronized_pool_resourceD2Ev
     pop {r11, lr}
     b _ZdlPv
-.p3898_0:
+.p3899_0:
     .cantunwind
     .fnend
 
@@ -141718,17 +142339,17 @@ _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEjj:
     and r5, r0, r7
     add r0, r4, #4
     cmp r5, r3
-    bls .p3899_0
+    bls .p3900_0
     pop {r4, r5, r6, r7, r11, lr}
     b _ZNSt3pmr15__pool_resource8allocateEjj
-.p3899_0:
+.p3900_0:
     ldr r6, [r4, #32]
     cmp r6, #0
-    bne .p3899_1
+    bne .p3900_1
     bl _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv
     mov r6, r0
     str r0, [r4, #32]
-.p3899_1:
+.p3900_1:
     mov r0, r5
     ldr r7, [r4, #12]
     bl _ZNSt3pmrL11__lasm_poolEj
@@ -141737,7 +142358,7 @@ _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEjj:
     mov r0, r7
     pop {r4, r5, r6, r7, r11, lr}
     b _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_j
-.p3899_2:
+.p3900_2:
     .fnend
 
 _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_j:
@@ -141747,7 +142368,7 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     mov r4, r1
     ldr r1, [r1, #8]
     cmp r1, #0
-    bne .p3900_0
+    bne .p3901_0
     ldrd r6, r7, [r4]
     mov r1, #1024
     udiv r1, r1, r6
@@ -141777,9 +142398,9 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     ldmib r4, {r1, r2}
     cmp r1, #0
     str r3, [r4, #12]
-    beq .p3900_1
+    beq .p3901_1
     sub r3, r1, #1
-.p3900_2:
+.p3901_2:
     ldr r1, [r4]
     mul r7, r1, r3
     mov r1, r0
@@ -141788,16 +142409,16 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     str r2, [r1, r7]!
     str r1, [r4, #8]
     mov r2, r1
-    bne .p3900_2
-    b .p3900_0
-.p3900_1:
+    bne .p3901_2
+    b .p3901_0
+.p3901_1:
     mov r1, r2
-.p3900_0:
+.p3901_0:
     ldr r0, [r1]
     str r0, [r4, #8]
     mov r0, r1
     pop {r4, r5, r6, r7, r11, pc}
-.p3900_3:
+.p3901_3:
     .fnend
 
 _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj:
@@ -141814,12 +142435,12 @@ _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj:
     sub r1, r1, #1
     and r1, r1, r5
     cmp r1, r4
-    bls .p3901_0
+    bls .p3902_0
     add r0, r0, #4
     mov r1, r6
     pop {r4, r5, r6, lr}
     b _ZNSt3pmr15__pool_resource10deallocateEPvjj
-.p3901_0:
+.p3902_0:
     ldr r4, [r0, #32]
     mov r0, r1
     bl _ZNSt3pmrL11__lasm_poolEj
@@ -141828,7 +142449,7 @@ _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj:
     str r1, [r6]
     str r6, [r0, #8]
     pop {r4, r5, r6, pc}
-.p3901_1:
+.p3902_1:
     .fnend
 
 _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj:
@@ -141846,17 +142467,17 @@ _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj:
     and r5, r0, r7
     add r0, r4, #4
     cmp r5, r3
-    bls .p3902_0
+    bls .p3903_0
     pop {r4, r5, r6, r7, r11, lr}
     b _ZNSt3pmr15__pool_resource8allocateEjj
-.p3902_0:
+.p3903_0:
     ldr r6, [r4, #36]
     cmp r6, #0
-    bne .p3902_1
+    bne .p3903_1
     bl _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv
     mov r6, r0
     str r0, [r4, #36]
-.p3902_1:
+.p3903_1:
     mov r0, r5
     ldr r7, [r4, #12]
     bl _ZNSt3pmrL11__lasm_poolEj
@@ -141865,7 +142486,7 @@ _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj:
     mov r0, r7
     pop {r4, r5, r6, r7, r11, lr}
     b _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_j
-.p3902_2:
+.p3903_2:
     .fnend
 
 _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj:
@@ -141882,12 +142503,12 @@ _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj:
     sub r1, r1, #1
     and r1, r1, r5
     cmp r1, r4
-    bls .p3903_0
+    bls .p3904_0
     add r0, r0, #4
     mov r1, r6
     pop {r4, r5, r6, lr}
     b _ZNSt3pmr15__pool_resource10deallocateEPvjj
-.p3903_0:
+.p3904_0:
     ldr r4, [r0, #36]
     mov r0, r1
     bl _ZNSt3pmrL11__lasm_poolEj
@@ -141896,7 +142517,7 @@ _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj:
     str r1, [r6]
     str r6, [r0, #8]
     pop {r4, r5, r6, pc}
-.p3903_1:
+.p3904_1:
     .fnend
 
 _ZNKSt3pmr26synchronized_pool_resource11do_is_equalERKNS_15memory_resourceE:
@@ -141905,7 +142526,7 @@ _ZNKSt3pmr26synchronized_pool_resource11do_is_equalERKNS_15memory_resourceE:
     clz r0, r0
     lsr r0, r0, #5
     bx lr
-.p3904_0:
+.p3905_0:
     .cantunwind
     .fnend
 
@@ -141915,7 +142536,7 @@ _ZNKSt3pmr28unsynchronized_pool_resource11do_is_equalERKNS_15memory_resourceE:
     clz r0, r0
     lsr r0, r0, #5
     bx lr
-.p3905_0:
+.p3906_0:
     .cantunwind
     .fnend
 
@@ -141929,7 +142550,7 @@ _ZNSt3pmr25monotonic_buffer_resource11do_allocateEjj:
     ldr r1, [r4, #8]
     moveq r5, #1
     cmp r1, r5
-    blo .p3906_0
+    blo .p3907_0
     ldr r3, [r4, #4]
     add r0, r2, r3
     sub r12, r0, #1
@@ -141938,31 +142559,31 @@ _ZNSt3pmr25monotonic_buffer_resource11do_allocateEjj:
     sub r12, r0, r3
     sub r3, r1, r5
     cmp r12, r3
-    bls .p3906_1
-.p3906_0:
+    bls .p3907_1
+.p3907_0:
     mov r0, r4
     mov r1, r5
     bl _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEjj
     ldrd r0, r1, [r4, #4]
-    b .p3906_2
-.p3906_1:
+    b .p3907_2
+.p3907_1:
     sub r1, r1, r12
     cmp r0, #0
     strd r0, r1, [r4, #4]
-    beq .p3906_0
-.p3906_2:
+    beq .p3907_0
+.p3907_2:
     add r2, r0, r5
     sub r1, r1, r5
     str r2, [r4, #4]
     str r1, [r4, #8]
     pop {r4, r5, r11, pc}
-.p3906_3:
+.p3907_3:
     .fnend
 
 _ZNSt3pmr25monotonic_buffer_resource13do_deallocateEPvjj:
     .fnstart
     bx lr
-.p3907_0:
+.p3908_0:
     .cantunwind
     .fnend
 
@@ -141972,14 +142593,14 @@ _ZNKSt3pmr25monotonic_buffer_resource11do_is_equalERKNS_15memory_resourceE:
     clz r0, r0
     lsr r0, r0, #5
     bx lr
-.p3908_0:
+.p3909_0:
     .cantunwind
     .fnend
 
 _ZNSt3pmr12_GLOBAL__N_18from_newD0Ev:
     .fnstart
     bx lr
-.p3909_0:
+.p3910_0:
     .cantunwind
     .fnend
 
@@ -141988,7 +142609,7 @@ _ZNSt3pmr12_GLOBAL__N_18from_new11do_allocateEjj:
     mov r0, r1
     mov r1, r2
     b _ZnwjSt11align_val_t
-.p3910_0:
+.p3911_0:
     .fnend
 
 _ZNSt3pmr12_GLOBAL__N_18from_new13do_deallocateEPvjj:
@@ -141996,7 +142617,7 @@ _ZNSt3pmr12_GLOBAL__N_18from_new13do_deallocateEPvjj:
     mov r0, r1
     mov r1, r3
     b _ZdlPvSt11align_val_t
-.p3911_0:
+.p3912_0:
     .cantunwind
     .fnend
 
@@ -142006,21 +142627,21 @@ _ZNKSt3pmr12_GLOBAL__N_18from_new11do_is_equalERKNS_15memory_resourceE:
     clz r0, r0
     lsr r0, r0, #5
     bx lr
-.p3912_0:
+.p3913_0:
     .cantunwind
     .fnend
 
 _ZNSt3pmr15memory_resourceD2Ev:
     .fnstart
     bx lr
-.p3913_0:
+.p3914_0:
     .cantunwind
     .fnend
 
 _ZNSt3pmr12_GLOBAL__N_112from_nothingD0Ev:
     .fnstart
     bx lr
-.p3914_0:
+.p3915_0:
     .cantunwind
     .fnend
 
@@ -142029,13 +142650,13 @@ _ZNSt3pmr12_GLOBAL__N_112from_nothing11do_allocateEjj:
     .save {r11, lr}
     push {r11, lr}
     bl _ZSt17__throw_bad_allocv
-.p3915_0:
+.p3916_0:
     .fnend
 
 _ZNSt3pmr12_GLOBAL__N_112from_nothing13do_deallocateEPvjj:
     .fnstart
     bx lr
-.p3916_0:
+.p3917_0:
     .cantunwind
     .fnend
 
@@ -142045,12 +142666,12 @@ _ZNKSt3pmr12_GLOBAL__N_112from_nothing11do_is_equalERKNS_15memory_resourceE:
     clz r0, r0
     lsr r0, r0, #5
     bx lr
-.p3917_0:
+.p3918_0:
     .cantunwind
     .fnend
 
 _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev:
-.p3918_0:
+.p3919_0:
     .fnstart
     .save {r4, lr}
     push {r4, lr}
@@ -142062,78 +142683,78 @@ _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocat
     sub r0, r0, r1
     asr r0, r0, #2
     mul r2, r0, r2
-.p3918_1:
+.p3919_1:
     mov r0, r4
     bl _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE13_M_deallocateEPS2_j
-.p3918_2:
+.p3919_2:
     mov r0, r4
     pop {r4, pc}
-.p3918_3:
-.p3918_4:
+.p3919_3:
+.p3919_4:
     bl __clang_call_terminate
-.p3918_5:
+.p3919_5:
     .personality __gxx_personality_v0
     .handlerdata
-.p3918_6:
+.p3919_6:
     .byte 255
     .byte 0
-    .uleb128 .p3918_7-.p3918_8
-.p3918_8:
+    .uleb128 .p3919_7-.p3919_8
+.p3919_8:
     .byte 1
-    .uleb128 .p3918_9-.p3918_10
-.p3918_10:
-    .uleb128 .p3918_1-.p3918_0
-    .uleb128 .p3918_2-.p3918_1
-    .uleb128 .p3918_4-.p3918_0
+    .uleb128 .p3919_9-.p3919_10
+.p3919_10:
+    .uleb128 .p3919_1-.p3919_0
+    .uleb128 .p3919_2-.p3919_1
+    .uleb128 .p3919_4-.p3919_0
     .byte 1
-.p3918_9:
+.p3919_9:
     .byte 1
     .byte 0
     .long 0
-.p3918_7:
+.p3919_7:
     .fnend
 
 _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE13_M_deallocateEPS2_j:
-.p3919_0:
+.p3920_0:
     .fnstart
     .save {r11, lr}
     push {r11, lr}
     cmp r1, #0
     popeq {r11, pc}
-.p3919_1:
+.p3920_1:
     ldr r0, [r0]
     ldr r3, [r0]
     ldr r12, [r3, #12]
-.p3919_2:
+.p3920_2:
     add r2, r2, r2, lsl #1
     mov r3, #4
     lsl r2, r2, #2
     blx r12
-.p3919_3:
+.p3920_3:
     pop {r11, pc}
-.p3919_4:
-.p3919_5:
+.p3920_4:
+.p3920_5:
     bl __clang_call_terminate
-.p3919_6:
+.p3920_6:
     .personality __gxx_personality_v0
     .handlerdata
-.p3919_7:
+.p3920_7:
     .byte 255
     .byte 0
-    .uleb128 .p3919_8-.p3919_9
-.p3919_9:
+    .uleb128 .p3920_8-.p3920_9
+.p3920_9:
     .byte 1
-    .uleb128 .p3919_10-.p3919_11
-.p3919_11:
-    .uleb128 .p3919_2-.p3919_0
-    .uleb128 .p3919_3-.p3919_2
-    .uleb128 .p3919_5-.p3919_0
+    .uleb128 .p3920_10-.p3920_11
+.p3920_11:
+    .uleb128 .p3920_2-.p3920_0
+    .uleb128 .p3920_3-.p3920_2
+    .uleb128 .p3920_5-.p3920_0
     .byte 1
-.p3919_10:
+.p3920_10:
     .byte 1
     .byte 0
     .long 0
-.p3919_8:
+.p3920_8:
     .fnend
 
 _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S5_EEDpOT_:
@@ -142143,9 +142764,9 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     .pad #4
     sub sp, sp, #4
     mov r5, r2
-    movw r2, :lower16:.p3920_0
+    movw r2, :lower16:.p3921_0
     mov r7, r1
-    movt r2, :upper16:.p3920_0
+    movt r2, :upper16:.p3921_0
     mov r1, #1
     mov r8, r0
     bl _ZNKSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE12_M_check_lenEjPKc
@@ -142160,10 +142781,10 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     add r0, r9, r0
     stm r0, {r1, r2, r3}
     mov r0, r9
-    beq .p3920_1
+    beq .p3921_1
     mov r0, r9
     mov r1, r10
-.p3920_2:
+.p3921_2:
     mov r3, r1
     mov r2, r0
     ldm r3, {r4, r5, r6}
@@ -142171,12 +142792,12 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     add r0, r0, #12
     cmp r1, r7
     stm r2, {r4, r5, r6}
-    bne .p3920_2
-.p3920_1:
+    bne .p3921_2
+.p3921_1:
     add r5, r0, #12
     cmp r11, r7
-    beq .p3920_3
-.p3920_4:
+    beq .p3921_3
+.p3921_4:
     mov r1, r7
     mov r0, r5
     ldm r1, {r2, r3, r6}
@@ -142184,8 +142805,8 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     add r5, r5, #12
     cmp r7, r11
     stm r0, {r2, r3, r6}
-    bne .p3920_4
-.p3920_3:
+    bne .p3921_4
+.p3921_3:
     ldr r0, [r8, #12]
     movw r1, #43691
     movt r1, #43690
@@ -142203,10 +142824,10 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     str r0, [r8, #12]
     add sp, sp, #4
     pop {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-.p3920_5:
+.p3921_5:
     .fnend
     .section .rodata
-.p3920_0:
+.p3921_0:
     .asciz "vector::_M_realloc_insert"
     .balign 4
 
@@ -142224,7 +142845,7 @@ _ZNKSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_
     asr r0, r0, #2
     mls r3, r0, r12, lr
     cmp r3, r1
-    blo .p3921_0
+    blo .p3922_0
     mul r0, r0, r12
     cmp r0, r1
     movhi r1, r0
@@ -142235,10 +142856,10 @@ _ZNKSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_
     cmp r2, r1
     movlo r0, lr
     pop {r11, pc}
-.p3921_0:
+.p3922_0:
     mov r0, r2
     bl _ZSt20__throw_length_errorPKc
-.p3921_1:
+.p3922_1:
     .fnend
 
 _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE11_M_allocateEj:
@@ -142246,11 +142867,11 @@ _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocat
     cmp r1, #0
     moveq r0, #0
     bxeq lr
-.p3922_0:
+.p3923_0:
     movw r2, #21846
     movt r2, #5461
     cmp r1, r2
-    bhs .p3922_1
+    bhs .p3923_1
     ldr r0, [r0]
     add r1, r1, r1, lsl #1
     lsl r1, r1, #2
@@ -142258,11 +142879,11 @@ _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocat
     ldr r3, [r2, #8]
     mov r2, #4
     bx r3
-.p3922_1:
+.p3923_1:
     .save {r11, lr}
     push {r11, lr}
     bl _ZSt28__throw_bad_array_new_lengthv
-.p3922_2:
+.p3923_2:
     .fnend
 
 _ZNSt3pmr15memory_resourceD1Ev:
@@ -142294,54 +142915,67 @@ __lasm_resource:
     .balign 4
 
 _ZTVNSt3pmr25monotonic_buffer_resourceE:
+    .section .data.rel.ro
     .long 0, _ZTINSt3pmr25monotonic_buffer_resourceE, _ZNSt3pmr25monotonic_buffer_resourceD2Ev, _ZNSt3pmr25monotonic_buffer_resourceD0Ev, _ZNSt3pmr25monotonic_buffer_resource11do_allocateEjj, _ZNSt3pmr25monotonic_buffer_resource13do_deallocateEPvjj, _ZNKSt3pmr25monotonic_buffer_resource11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr28unsynchronized_pool_resourceE:
+    .section .data.rel.ro
     .long 0, _ZTINSt3pmr28unsynchronized_pool_resourceE, _ZNSt3pmr28unsynchronized_pool_resourceD2Ev, _ZNSt3pmr28unsynchronized_pool_resourceD0Ev, _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEjj, _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj, _ZNKSt3pmr28unsynchronized_pool_resource11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr26synchronized_pool_resourceE:
+    .section .data.rel.ro
     .long 0, _ZTINSt3pmr26synchronized_pool_resourceE, _ZNSt3pmr26synchronized_pool_resourceD2Ev, _ZNSt3pmr26synchronized_pool_resourceD0Ev, _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj, _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj, _ZNKSt3pmr26synchronized_pool_resource11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
 _ZTSNSt3pmr26synchronized_pool_resourceE:
+    .section .data.rel.ro
     .asciz "NSt3pmr26synchronized_pool_resourceE"
     .balign 4
 
 _ZTSNSt3pmr15memory_resourceE:
+    .section .data.rel.ro
     .asciz "NSt3pmr15memory_resourceE"
     .balign 4
 
 _ZTINSt3pmr15memory_resourceE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt3pmr15memory_resourceE
     .balign 4
 
 _ZTINSt3pmr26synchronized_pool_resourceE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr26synchronized_pool_resourceE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZTSNSt3pmr28unsynchronized_pool_resourceE:
+    .section .data.rel.ro
     .asciz "NSt3pmr28unsynchronized_pool_resourceE"
     .balign 4
 
 _ZTINSt3pmr28unsynchronized_pool_resourceE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr28unsynchronized_pool_resourceE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr15memory_resourceE:
+    .section .data.rel.ro
     .long 0, _ZTINSt3pmr15memory_resourceE, _ZNSt3pmr15memory_resourceD2Ev, _ZNSt3pmr15memory_resourceD0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
 
 _ZTSNSt3pmr25monotonic_buffer_resourceE:
+    .section .data.rel.ro
     .asciz "NSt3pmr25monotonic_buffer_resourceE"
     .balign 4
 
 _ZTINSt3pmr25monotonic_buffer_resourceE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr25monotonic_buffer_resourceE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr12_GLOBAL__N_18from_newE:
+    .section .data.rel.ro
     .long 0, _ZTINSt3pmr12_GLOBAL__N_18from_newE, _ZNSt3pmr15memory_resourceD2Ev, _ZNSt3pmr12_GLOBAL__N_18from_newD0Ev, _ZNSt3pmr12_GLOBAL__N_18from_new11do_allocateEjj, _ZNSt3pmr12_GLOBAL__N_18from_new13do_deallocateEPvjj, _ZNKSt3pmr12_GLOBAL__N_18from_new11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
@@ -142350,14 +142984,17 @@ _ZNSt3pmr15__lasm_from_newE:
     .balign 4
 
 _ZTSNSt3pmr12_GLOBAL__N_18from_newE:
+    .section .data.rel.ro
     .asciz "NSt3pmr12_GLOBAL__N_18from_newE"
     .balign 4
 
 _ZTINSt3pmr12_GLOBAL__N_18from_newE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr12_GLOBAL__N_18from_newE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr12_GLOBAL__N_112from_nothingE:
+    .section .data.rel.ro
     .long 0, _ZTINSt3pmr12_GLOBAL__N_112from_nothingE, _ZNSt3pmr15memory_resourceD2Ev, _ZNSt3pmr12_GLOBAL__N_112from_nothingD0Ev, _ZNSt3pmr12_GLOBAL__N_112from_nothing11do_allocateEjj, _ZNSt3pmr12_GLOBAL__N_112from_nothing13do_deallocateEPvjj, _ZNKSt3pmr12_GLOBAL__N_112from_nothing11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
@@ -142366,2211 +143003,2753 @@ _ZNSt3pmr19__lasm_from_nothingE:
     .balign 4
 
 _ZTSNSt3pmr12_GLOBAL__N_112from_nothingE:
+    .section .data.rel.ro
     .asciz "NSt3pmr12_GLOBAL__N_112from_nothingE"
     .balign 4
 
 _ZTINSt3pmr12_GLOBAL__N_112from_nothingE:
+    .section .data.rel.ro
     .long _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr12_GLOBAL__N_112from_nothingE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZNSt3pmrL5SIZESE:
+    .section .data.rel.ro
     .short 8, 16, 24, 32, 48, 64, 80, 96
     .short 112, 128, 192, 256, 320, 384, 448, 512
     .short 768, 1024, 1536, 2048, 3072, 4096
     .balign 4
 
 _ZNSt14numeric_limitsIbE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE6digitsE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE8digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIbE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt18__lasm_limits_bool:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIbE14is_specializedE, _ZNSt14numeric_limitsIbE6digitsE, _ZNSt14numeric_limitsIbE8digits10E, _ZNSt14numeric_limitsIbE12max_digits10E, _ZNSt14numeric_limitsIbE9is_signedE, _ZNSt14numeric_limitsIbE10is_integerE, _ZNSt14numeric_limitsIbE8is_exactE, _ZNSt14numeric_limitsIbE5radixE
     .long _ZNSt14numeric_limitsIbE12min_exponentE, _ZNSt14numeric_limitsIbE14min_exponent10E, _ZNSt14numeric_limitsIbE12max_exponentE, _ZNSt14numeric_limitsIbE14max_exponent10E, _ZNSt14numeric_limitsIbE12has_infinityE, _ZNSt14numeric_limitsIbE13has_quiet_NaNE, _ZNSt14numeric_limitsIbE17has_signaling_NaNE, _ZNSt14numeric_limitsIbE10has_denormE
     .long _ZNSt14numeric_limitsIbE15has_denorm_lossE, _ZNSt14numeric_limitsIbE9is_iec559E, _ZNSt14numeric_limitsIbE10is_boundedE, _ZNSt14numeric_limitsIbE9is_moduloE, _ZNSt14numeric_limitsIbE5trapsE, _ZNSt14numeric_limitsIbE15tinyness_beforeE, _ZNSt14numeric_limitsIbE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIcE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE6digitsE:
+    .section .data.rel.ro
     .long 8
     .balign 4
 
 _ZNSt14numeric_limitsIcE8digits10E:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIcE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIcE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt18__lasm_limits_char:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIcE14is_specializedE, _ZNSt14numeric_limitsIcE6digitsE, _ZNSt14numeric_limitsIcE8digits10E, _ZNSt14numeric_limitsIcE12max_digits10E, _ZNSt14numeric_limitsIcE9is_signedE, _ZNSt14numeric_limitsIcE10is_integerE, _ZNSt14numeric_limitsIcE8is_exactE, _ZNSt14numeric_limitsIcE5radixE
     .long _ZNSt14numeric_limitsIcE12min_exponentE, _ZNSt14numeric_limitsIcE14min_exponent10E, _ZNSt14numeric_limitsIcE12max_exponentE, _ZNSt14numeric_limitsIcE14max_exponent10E, _ZNSt14numeric_limitsIcE12has_infinityE, _ZNSt14numeric_limitsIcE13has_quiet_NaNE, _ZNSt14numeric_limitsIcE17has_signaling_NaNE, _ZNSt14numeric_limitsIcE10has_denormE
     .long _ZNSt14numeric_limitsIcE15has_denorm_lossE, _ZNSt14numeric_limitsIcE9is_iec559E, _ZNSt14numeric_limitsIcE10is_boundedE, _ZNSt14numeric_limitsIcE9is_moduloE, _ZNSt14numeric_limitsIcE5trapsE, _ZNSt14numeric_limitsIcE15tinyness_beforeE, _ZNSt14numeric_limitsIcE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIaE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE6digitsE:
+    .section .data.rel.ro
     .long 7
     .balign 4
 
 _ZNSt14numeric_limitsIaE8digits10E:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIaE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIaE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt25__lasm_limits_signed_char:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIaE14is_specializedE, _ZNSt14numeric_limitsIaE6digitsE, _ZNSt14numeric_limitsIaE8digits10E, _ZNSt14numeric_limitsIaE12max_digits10E, _ZNSt14numeric_limitsIaE9is_signedE, _ZNSt14numeric_limitsIaE10is_integerE, _ZNSt14numeric_limitsIaE8is_exactE, _ZNSt14numeric_limitsIaE5radixE
     .long _ZNSt14numeric_limitsIaE12min_exponentE, _ZNSt14numeric_limitsIaE14min_exponent10E, _ZNSt14numeric_limitsIaE12max_exponentE, _ZNSt14numeric_limitsIaE14max_exponent10E, _ZNSt14numeric_limitsIaE12has_infinityE, _ZNSt14numeric_limitsIaE13has_quiet_NaNE, _ZNSt14numeric_limitsIaE17has_signaling_NaNE, _ZNSt14numeric_limitsIaE10has_denormE
     .long _ZNSt14numeric_limitsIaE15has_denorm_lossE, _ZNSt14numeric_limitsIaE9is_iec559E, _ZNSt14numeric_limitsIaE10is_boundedE, _ZNSt14numeric_limitsIaE9is_moduloE, _ZNSt14numeric_limitsIaE5trapsE, _ZNSt14numeric_limitsIaE15tinyness_beforeE, _ZNSt14numeric_limitsIaE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIhE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE6digitsE:
+    .section .data.rel.ro
     .long 8
     .balign 4
 
 _ZNSt14numeric_limitsIhE8digits10E:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIhE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIhE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt27__lasm_limits_unsigned_char:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIhE14is_specializedE, _ZNSt14numeric_limitsIhE6digitsE, _ZNSt14numeric_limitsIhE8digits10E, _ZNSt14numeric_limitsIhE12max_digits10E, _ZNSt14numeric_limitsIhE9is_signedE, _ZNSt14numeric_limitsIhE10is_integerE, _ZNSt14numeric_limitsIhE8is_exactE, _ZNSt14numeric_limitsIhE5radixE
     .long _ZNSt14numeric_limitsIhE12min_exponentE, _ZNSt14numeric_limitsIhE14min_exponent10E, _ZNSt14numeric_limitsIhE12max_exponentE, _ZNSt14numeric_limitsIhE14max_exponent10E, _ZNSt14numeric_limitsIhE12has_infinityE, _ZNSt14numeric_limitsIhE13has_quiet_NaNE, _ZNSt14numeric_limitsIhE17has_signaling_NaNE, _ZNSt14numeric_limitsIhE10has_denormE
     .long _ZNSt14numeric_limitsIhE15has_denorm_lossE, _ZNSt14numeric_limitsIhE9is_iec559E, _ZNSt14numeric_limitsIhE10is_boundedE, _ZNSt14numeric_limitsIhE9is_moduloE, _ZNSt14numeric_limitsIhE5trapsE, _ZNSt14numeric_limitsIhE15tinyness_beforeE, _ZNSt14numeric_limitsIhE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIwE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE6digitsE:
+    .section .data.rel.ro
     .long 32
     .balign 4
 
 _ZNSt14numeric_limitsIwE8digits10E:
+    .section .data.rel.ro
     .long 9
     .balign 4
 
 _ZNSt14numeric_limitsIwE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIwE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt21__lasm_limits_wchar_t:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIwE14is_specializedE, _ZNSt14numeric_limitsIwE6digitsE, _ZNSt14numeric_limitsIwE8digits10E, _ZNSt14numeric_limitsIwE12max_digits10E, _ZNSt14numeric_limitsIwE9is_signedE, _ZNSt14numeric_limitsIwE10is_integerE, _ZNSt14numeric_limitsIwE8is_exactE, _ZNSt14numeric_limitsIwE5radixE
     .long _ZNSt14numeric_limitsIwE12min_exponentE, _ZNSt14numeric_limitsIwE14min_exponent10E, _ZNSt14numeric_limitsIwE12max_exponentE, _ZNSt14numeric_limitsIwE14max_exponent10E, _ZNSt14numeric_limitsIwE12has_infinityE, _ZNSt14numeric_limitsIwE13has_quiet_NaNE, _ZNSt14numeric_limitsIwE17has_signaling_NaNE, _ZNSt14numeric_limitsIwE10has_denormE
     .long _ZNSt14numeric_limitsIwE15has_denorm_lossE, _ZNSt14numeric_limitsIwE9is_iec559E, _ZNSt14numeric_limitsIwE10is_boundedE, _ZNSt14numeric_limitsIwE9is_moduloE, _ZNSt14numeric_limitsIwE5trapsE, _ZNSt14numeric_limitsIwE15tinyness_beforeE, _ZNSt14numeric_limitsIwE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIDuE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE6digitsE:
+    .section .data.rel.ro
     .long 8
     .balign 4
 
 _ZNSt14numeric_limitsIDuE8digits10E:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIDuE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIDuE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt21__lasm_limits_char8_t:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIDuE14is_specializedE, _ZNSt14numeric_limitsIDuE6digitsE, _ZNSt14numeric_limitsIDuE8digits10E, _ZNSt14numeric_limitsIDuE12max_digits10E, _ZNSt14numeric_limitsIDuE9is_signedE, _ZNSt14numeric_limitsIDuE10is_integerE, _ZNSt14numeric_limitsIDuE8is_exactE, _ZNSt14numeric_limitsIDuE5radixE
     .long _ZNSt14numeric_limitsIDuE12min_exponentE, _ZNSt14numeric_limitsIDuE14min_exponent10E, _ZNSt14numeric_limitsIDuE12max_exponentE, _ZNSt14numeric_limitsIDuE14max_exponent10E, _ZNSt14numeric_limitsIDuE12has_infinityE, _ZNSt14numeric_limitsIDuE13has_quiet_NaNE, _ZNSt14numeric_limitsIDuE17has_signaling_NaNE, _ZNSt14numeric_limitsIDuE10has_denormE
     .long _ZNSt14numeric_limitsIDuE15has_denorm_lossE, _ZNSt14numeric_limitsIDuE9is_iec559E, _ZNSt14numeric_limitsIDuE10is_boundedE, _ZNSt14numeric_limitsIDuE9is_moduloE, _ZNSt14numeric_limitsIDuE5trapsE, _ZNSt14numeric_limitsIDuE15tinyness_beforeE, _ZNSt14numeric_limitsIDuE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIDsE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE6digitsE:
+    .section .data.rel.ro
     .long 16
     .balign 4
 
 _ZNSt14numeric_limitsIDsE8digits10E:
+    .section .data.rel.ro
     .long 4
     .balign 4
 
 _ZNSt14numeric_limitsIDsE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIDsE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt22__lasm_limits_char16_t:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIDsE14is_specializedE, _ZNSt14numeric_limitsIDsE6digitsE, _ZNSt14numeric_limitsIDsE8digits10E, _ZNSt14numeric_limitsIDsE12max_digits10E, _ZNSt14numeric_limitsIDsE9is_signedE, _ZNSt14numeric_limitsIDsE10is_integerE, _ZNSt14numeric_limitsIDsE8is_exactE, _ZNSt14numeric_limitsIDsE5radixE
     .long _ZNSt14numeric_limitsIDsE12min_exponentE, _ZNSt14numeric_limitsIDsE14min_exponent10E, _ZNSt14numeric_limitsIDsE12max_exponentE, _ZNSt14numeric_limitsIDsE14max_exponent10E, _ZNSt14numeric_limitsIDsE12has_infinityE, _ZNSt14numeric_limitsIDsE13has_quiet_NaNE, _ZNSt14numeric_limitsIDsE17has_signaling_NaNE, _ZNSt14numeric_limitsIDsE10has_denormE
     .long _ZNSt14numeric_limitsIDsE15has_denorm_lossE, _ZNSt14numeric_limitsIDsE9is_iec559E, _ZNSt14numeric_limitsIDsE10is_boundedE, _ZNSt14numeric_limitsIDsE9is_moduloE, _ZNSt14numeric_limitsIDsE5trapsE, _ZNSt14numeric_limitsIDsE15tinyness_beforeE, _ZNSt14numeric_limitsIDsE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIDiE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE6digitsE:
+    .section .data.rel.ro
     .long 32
     .balign 4
 
 _ZNSt14numeric_limitsIDiE8digits10E:
+    .section .data.rel.ro
     .long 9
     .balign 4
 
 _ZNSt14numeric_limitsIDiE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIDiE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt22__lasm_limits_char32_t:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIDiE14is_specializedE, _ZNSt14numeric_limitsIDiE6digitsE, _ZNSt14numeric_limitsIDiE8digits10E, _ZNSt14numeric_limitsIDiE12max_digits10E, _ZNSt14numeric_limitsIDiE9is_signedE, _ZNSt14numeric_limitsIDiE10is_integerE, _ZNSt14numeric_limitsIDiE8is_exactE, _ZNSt14numeric_limitsIDiE5radixE
     .long _ZNSt14numeric_limitsIDiE12min_exponentE, _ZNSt14numeric_limitsIDiE14min_exponent10E, _ZNSt14numeric_limitsIDiE12max_exponentE, _ZNSt14numeric_limitsIDiE14max_exponent10E, _ZNSt14numeric_limitsIDiE12has_infinityE, _ZNSt14numeric_limitsIDiE13has_quiet_NaNE, _ZNSt14numeric_limitsIDiE17has_signaling_NaNE, _ZNSt14numeric_limitsIDiE10has_denormE
     .long _ZNSt14numeric_limitsIDiE15has_denorm_lossE, _ZNSt14numeric_limitsIDiE9is_iec559E, _ZNSt14numeric_limitsIDiE10is_boundedE, _ZNSt14numeric_limitsIDiE9is_moduloE, _ZNSt14numeric_limitsIDiE5trapsE, _ZNSt14numeric_limitsIDiE15tinyness_beforeE, _ZNSt14numeric_limitsIDiE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIsE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE6digitsE:
+    .section .data.rel.ro
     .long 15
     .balign 4
 
 _ZNSt14numeric_limitsIsE8digits10E:
+    .section .data.rel.ro
     .long 4
     .balign 4
 
 _ZNSt14numeric_limitsIsE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIsE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt19__lasm_limits_short:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIsE14is_specializedE, _ZNSt14numeric_limitsIsE6digitsE, _ZNSt14numeric_limitsIsE8digits10E, _ZNSt14numeric_limitsIsE12max_digits10E, _ZNSt14numeric_limitsIsE9is_signedE, _ZNSt14numeric_limitsIsE10is_integerE, _ZNSt14numeric_limitsIsE8is_exactE, _ZNSt14numeric_limitsIsE5radixE
     .long _ZNSt14numeric_limitsIsE12min_exponentE, _ZNSt14numeric_limitsIsE14min_exponent10E, _ZNSt14numeric_limitsIsE12max_exponentE, _ZNSt14numeric_limitsIsE14max_exponent10E, _ZNSt14numeric_limitsIsE12has_infinityE, _ZNSt14numeric_limitsIsE13has_quiet_NaNE, _ZNSt14numeric_limitsIsE17has_signaling_NaNE, _ZNSt14numeric_limitsIsE10has_denormE
     .long _ZNSt14numeric_limitsIsE15has_denorm_lossE, _ZNSt14numeric_limitsIsE9is_iec559E, _ZNSt14numeric_limitsIsE10is_boundedE, _ZNSt14numeric_limitsIsE9is_moduloE, _ZNSt14numeric_limitsIsE5trapsE, _ZNSt14numeric_limitsIsE15tinyness_beforeE, _ZNSt14numeric_limitsIsE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsItE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE6digitsE:
+    .section .data.rel.ro
     .long 16
     .balign 4
 
 _ZNSt14numeric_limitsItE8digits10E:
+    .section .data.rel.ro
     .long 4
     .balign 4
 
 _ZNSt14numeric_limitsItE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsItE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsItE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsItE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsItE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsItE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsItE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsItE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt28__lasm_limits_unsigned_short:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsItE14is_specializedE, _ZNSt14numeric_limitsItE6digitsE, _ZNSt14numeric_limitsItE8digits10E, _ZNSt14numeric_limitsItE12max_digits10E, _ZNSt14numeric_limitsItE9is_signedE, _ZNSt14numeric_limitsItE10is_integerE, _ZNSt14numeric_limitsItE8is_exactE, _ZNSt14numeric_limitsItE5radixE
     .long _ZNSt14numeric_limitsItE12min_exponentE, _ZNSt14numeric_limitsItE14min_exponent10E, _ZNSt14numeric_limitsItE12max_exponentE, _ZNSt14numeric_limitsItE14max_exponent10E, _ZNSt14numeric_limitsItE12has_infinityE, _ZNSt14numeric_limitsItE13has_quiet_NaNE, _ZNSt14numeric_limitsItE17has_signaling_NaNE, _ZNSt14numeric_limitsItE10has_denormE
     .long _ZNSt14numeric_limitsItE15has_denorm_lossE, _ZNSt14numeric_limitsItE9is_iec559E, _ZNSt14numeric_limitsItE10is_boundedE, _ZNSt14numeric_limitsItE9is_moduloE, _ZNSt14numeric_limitsItE5trapsE, _ZNSt14numeric_limitsItE15tinyness_beforeE, _ZNSt14numeric_limitsItE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIiE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE6digitsE:
+    .section .data.rel.ro
     .long 31
     .balign 4
 
 _ZNSt14numeric_limitsIiE8digits10E:
+    .section .data.rel.ro
     .long 9
     .balign 4
 
 _ZNSt14numeric_limitsIiE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIiE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt17__lasm_limits_int:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIiE14is_specializedE, _ZNSt14numeric_limitsIiE6digitsE, _ZNSt14numeric_limitsIiE8digits10E, _ZNSt14numeric_limitsIiE12max_digits10E, _ZNSt14numeric_limitsIiE9is_signedE, _ZNSt14numeric_limitsIiE10is_integerE, _ZNSt14numeric_limitsIiE8is_exactE, _ZNSt14numeric_limitsIiE5radixE
     .long _ZNSt14numeric_limitsIiE12min_exponentE, _ZNSt14numeric_limitsIiE14min_exponent10E, _ZNSt14numeric_limitsIiE12max_exponentE, _ZNSt14numeric_limitsIiE14max_exponent10E, _ZNSt14numeric_limitsIiE12has_infinityE, _ZNSt14numeric_limitsIiE13has_quiet_NaNE, _ZNSt14numeric_limitsIiE17has_signaling_NaNE, _ZNSt14numeric_limitsIiE10has_denormE
     .long _ZNSt14numeric_limitsIiE15has_denorm_lossE, _ZNSt14numeric_limitsIiE9is_iec559E, _ZNSt14numeric_limitsIiE10is_boundedE, _ZNSt14numeric_limitsIiE9is_moduloE, _ZNSt14numeric_limitsIiE5trapsE, _ZNSt14numeric_limitsIiE15tinyness_beforeE, _ZNSt14numeric_limitsIiE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIjE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE6digitsE:
+    .section .data.rel.ro
     .long 32
     .balign 4
 
 _ZNSt14numeric_limitsIjE8digits10E:
+    .section .data.rel.ro
     .long 9
     .balign 4
 
 _ZNSt14numeric_limitsIjE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIjE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt26__lasm_limits_unsigned_int:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIjE14is_specializedE, _ZNSt14numeric_limitsIjE6digitsE, _ZNSt14numeric_limitsIjE8digits10E, _ZNSt14numeric_limitsIjE12max_digits10E, _ZNSt14numeric_limitsIjE9is_signedE, _ZNSt14numeric_limitsIjE10is_integerE, _ZNSt14numeric_limitsIjE8is_exactE, _ZNSt14numeric_limitsIjE5radixE
     .long _ZNSt14numeric_limitsIjE12min_exponentE, _ZNSt14numeric_limitsIjE14min_exponent10E, _ZNSt14numeric_limitsIjE12max_exponentE, _ZNSt14numeric_limitsIjE14max_exponent10E, _ZNSt14numeric_limitsIjE12has_infinityE, _ZNSt14numeric_limitsIjE13has_quiet_NaNE, _ZNSt14numeric_limitsIjE17has_signaling_NaNE, _ZNSt14numeric_limitsIjE10has_denormE
     .long _ZNSt14numeric_limitsIjE15has_denorm_lossE, _ZNSt14numeric_limitsIjE9is_iec559E, _ZNSt14numeric_limitsIjE10is_boundedE, _ZNSt14numeric_limitsIjE9is_moduloE, _ZNSt14numeric_limitsIjE5trapsE, _ZNSt14numeric_limitsIjE15tinyness_beforeE, _ZNSt14numeric_limitsIjE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIlE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE6digitsE:
+    .section .data.rel.ro
     .long 31
     .balign 4
 
 _ZNSt14numeric_limitsIlE8digits10E:
+    .section .data.rel.ro
     .long 9
     .balign 4
 
 _ZNSt14numeric_limitsIlE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIlE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt18__lasm_limits_long:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIlE14is_specializedE, _ZNSt14numeric_limitsIlE6digitsE, _ZNSt14numeric_limitsIlE8digits10E, _ZNSt14numeric_limitsIlE12max_digits10E, _ZNSt14numeric_limitsIlE9is_signedE, _ZNSt14numeric_limitsIlE10is_integerE, _ZNSt14numeric_limitsIlE8is_exactE, _ZNSt14numeric_limitsIlE5radixE
     .long _ZNSt14numeric_limitsIlE12min_exponentE, _ZNSt14numeric_limitsIlE14min_exponent10E, _ZNSt14numeric_limitsIlE12max_exponentE, _ZNSt14numeric_limitsIlE14max_exponent10E, _ZNSt14numeric_limitsIlE12has_infinityE, _ZNSt14numeric_limitsIlE13has_quiet_NaNE, _ZNSt14numeric_limitsIlE17has_signaling_NaNE, _ZNSt14numeric_limitsIlE10has_denormE
     .long _ZNSt14numeric_limitsIlE15has_denorm_lossE, _ZNSt14numeric_limitsIlE9is_iec559E, _ZNSt14numeric_limitsIlE10is_boundedE, _ZNSt14numeric_limitsIlE9is_moduloE, _ZNSt14numeric_limitsIlE5trapsE, _ZNSt14numeric_limitsIlE15tinyness_beforeE, _ZNSt14numeric_limitsIlE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsImE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE6digitsE:
+    .section .data.rel.ro
     .long 32
     .balign 4
 
 _ZNSt14numeric_limitsImE8digits10E:
+    .section .data.rel.ro
     .long 9
     .balign 4
 
 _ZNSt14numeric_limitsImE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsImE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsImE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsImE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsImE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsImE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsImE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsImE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt27__lasm_limits_unsigned_long:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsImE14is_specializedE, _ZNSt14numeric_limitsImE6digitsE, _ZNSt14numeric_limitsImE8digits10E, _ZNSt14numeric_limitsImE12max_digits10E, _ZNSt14numeric_limitsImE9is_signedE, _ZNSt14numeric_limitsImE10is_integerE, _ZNSt14numeric_limitsImE8is_exactE, _ZNSt14numeric_limitsImE5radixE
     .long _ZNSt14numeric_limitsImE12min_exponentE, _ZNSt14numeric_limitsImE14min_exponent10E, _ZNSt14numeric_limitsImE12max_exponentE, _ZNSt14numeric_limitsImE14max_exponent10E, _ZNSt14numeric_limitsImE12has_infinityE, _ZNSt14numeric_limitsImE13has_quiet_NaNE, _ZNSt14numeric_limitsImE17has_signaling_NaNE, _ZNSt14numeric_limitsImE10has_denormE
     .long _ZNSt14numeric_limitsImE15has_denorm_lossE, _ZNSt14numeric_limitsImE9is_iec559E, _ZNSt14numeric_limitsImE10is_boundedE, _ZNSt14numeric_limitsImE9is_moduloE, _ZNSt14numeric_limitsImE5trapsE, _ZNSt14numeric_limitsImE15tinyness_beforeE, _ZNSt14numeric_limitsImE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIxE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE6digitsE:
+    .section .data.rel.ro
     .long 63
     .balign 4
 
 _ZNSt14numeric_limitsIxE8digits10E:
+    .section .data.rel.ro
     .long 18
     .balign 4
 
 _ZNSt14numeric_limitsIxE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIxE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt23__lasm_limits_long_long:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIxE14is_specializedE, _ZNSt14numeric_limitsIxE6digitsE, _ZNSt14numeric_limitsIxE8digits10E, _ZNSt14numeric_limitsIxE12max_digits10E, _ZNSt14numeric_limitsIxE9is_signedE, _ZNSt14numeric_limitsIxE10is_integerE, _ZNSt14numeric_limitsIxE8is_exactE, _ZNSt14numeric_limitsIxE5radixE
     .long _ZNSt14numeric_limitsIxE12min_exponentE, _ZNSt14numeric_limitsIxE14min_exponent10E, _ZNSt14numeric_limitsIxE12max_exponentE, _ZNSt14numeric_limitsIxE14max_exponent10E, _ZNSt14numeric_limitsIxE12has_infinityE, _ZNSt14numeric_limitsIxE13has_quiet_NaNE, _ZNSt14numeric_limitsIxE17has_signaling_NaNE, _ZNSt14numeric_limitsIxE10has_denormE
     .long _ZNSt14numeric_limitsIxE15has_denorm_lossE, _ZNSt14numeric_limitsIxE9is_iec559E, _ZNSt14numeric_limitsIxE10is_boundedE, _ZNSt14numeric_limitsIxE9is_moduloE, _ZNSt14numeric_limitsIxE5trapsE, _ZNSt14numeric_limitsIxE15tinyness_beforeE, _ZNSt14numeric_limitsIxE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIyE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE6digitsE:
+    .section .data.rel.ro
     .long 64
     .balign 4
 
 _ZNSt14numeric_limitsIyE8digits10E:
+    .section .data.rel.ro
     .long 19
     .balign 4
 
 _ZNSt14numeric_limitsIyE12max_digits10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIyE12min_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE14min_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE12max_exponentE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE14max_exponent10E:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE10has_denormE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE11round_styleE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZSt32__lasm_limits_unsigned_long_long:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIyE14is_specializedE, _ZNSt14numeric_limitsIyE6digitsE, _ZNSt14numeric_limitsIyE8digits10E, _ZNSt14numeric_limitsIyE12max_digits10E, _ZNSt14numeric_limitsIyE9is_signedE, _ZNSt14numeric_limitsIyE10is_integerE, _ZNSt14numeric_limitsIyE8is_exactE, _ZNSt14numeric_limitsIyE5radixE
     .long _ZNSt14numeric_limitsIyE12min_exponentE, _ZNSt14numeric_limitsIyE14min_exponent10E, _ZNSt14numeric_limitsIyE12max_exponentE, _ZNSt14numeric_limitsIyE14max_exponent10E, _ZNSt14numeric_limitsIyE12has_infinityE, _ZNSt14numeric_limitsIyE13has_quiet_NaNE, _ZNSt14numeric_limitsIyE17has_signaling_NaNE, _ZNSt14numeric_limitsIyE10has_denormE
     .long _ZNSt14numeric_limitsIyE15has_denorm_lossE, _ZNSt14numeric_limitsIyE9is_iec559E, _ZNSt14numeric_limitsIyE10is_boundedE, _ZNSt14numeric_limitsIyE9is_moduloE, _ZNSt14numeric_limitsIyE5trapsE, _ZNSt14numeric_limitsIyE15tinyness_beforeE, _ZNSt14numeric_limitsIyE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIfE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE6digitsE:
+    .section .data.rel.ro
     .long 24
     .balign 4
 
 _ZNSt14numeric_limitsIfE8digits10E:
+    .section .data.rel.ro
     .long 6
     .balign 4
 
 _ZNSt14numeric_limitsIfE12max_digits10E:
+    .section .data.rel.ro
     .long 9
     .balign 4
 
 _ZNSt14numeric_limitsIfE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE10is_integerE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE8is_exactE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIfE12min_exponentE:
+    .section .data.rel.ro
     .long 4294967171
     .balign 4
 
 _ZNSt14numeric_limitsIfE14min_exponent10E:
+    .section .data.rel.ro
     .long 4294967259
     .balign 4
 
 _ZNSt14numeric_limitsIfE12max_exponentE:
+    .section .data.rel.ro
     .long 128
     .balign 4
 
 _ZNSt14numeric_limitsIfE14max_exponent10E:
+    .section .data.rel.ro
     .long 38
     .balign 4
 
 _ZNSt14numeric_limitsIfE12has_infinityE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE10has_denormE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE9is_iec559E:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE11round_styleE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZSt19__lasm_limits_float:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIfE14is_specializedE, _ZNSt14numeric_limitsIfE6digitsE, _ZNSt14numeric_limitsIfE8digits10E, _ZNSt14numeric_limitsIfE12max_digits10E, _ZNSt14numeric_limitsIfE9is_signedE, _ZNSt14numeric_limitsIfE10is_integerE, _ZNSt14numeric_limitsIfE8is_exactE, _ZNSt14numeric_limitsIfE5radixE
     .long _ZNSt14numeric_limitsIfE12min_exponentE, _ZNSt14numeric_limitsIfE14min_exponent10E, _ZNSt14numeric_limitsIfE12max_exponentE, _ZNSt14numeric_limitsIfE14max_exponent10E, _ZNSt14numeric_limitsIfE12has_infinityE, _ZNSt14numeric_limitsIfE13has_quiet_NaNE, _ZNSt14numeric_limitsIfE17has_signaling_NaNE, _ZNSt14numeric_limitsIfE10has_denormE
     .long _ZNSt14numeric_limitsIfE15has_denorm_lossE, _ZNSt14numeric_limitsIfE9is_iec559E, _ZNSt14numeric_limitsIfE10is_boundedE, _ZNSt14numeric_limitsIfE9is_moduloE, _ZNSt14numeric_limitsIfE5trapsE, _ZNSt14numeric_limitsIfE15tinyness_beforeE, _ZNSt14numeric_limitsIfE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIdE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE6digitsE:
+    .section .data.rel.ro
     .long 53
     .balign 4
 
 _ZNSt14numeric_limitsIdE8digits10E:
+    .section .data.rel.ro
     .long 15
     .balign 4
 
 _ZNSt14numeric_limitsIdE12max_digits10E:
+    .section .data.rel.ro
     .long 17
     .balign 4
 
 _ZNSt14numeric_limitsIdE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE10is_integerE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE8is_exactE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIdE12min_exponentE:
+    .section .data.rel.ro
     .long 4294966275
     .balign 4
 
 _ZNSt14numeric_limitsIdE14min_exponent10E:
+    .section .data.rel.ro
     .long 4294966989
     .balign 4
 
 _ZNSt14numeric_limitsIdE12max_exponentE:
+    .section .data.rel.ro
     .long 1024
     .balign 4
 
 _ZNSt14numeric_limitsIdE14max_exponent10E:
+    .section .data.rel.ro
     .long 308
     .balign 4
 
 _ZNSt14numeric_limitsIdE12has_infinityE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE10has_denormE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE9is_iec559E:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE11round_styleE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZSt20__lasm_limits_double:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIdE14is_specializedE, _ZNSt14numeric_limitsIdE6digitsE, _ZNSt14numeric_limitsIdE8digits10E, _ZNSt14numeric_limitsIdE12max_digits10E, _ZNSt14numeric_limitsIdE9is_signedE, _ZNSt14numeric_limitsIdE10is_integerE, _ZNSt14numeric_limitsIdE8is_exactE, _ZNSt14numeric_limitsIdE5radixE
     .long _ZNSt14numeric_limitsIdE12min_exponentE, _ZNSt14numeric_limitsIdE14min_exponent10E, _ZNSt14numeric_limitsIdE12max_exponentE, _ZNSt14numeric_limitsIdE14max_exponent10E, _ZNSt14numeric_limitsIdE12has_infinityE, _ZNSt14numeric_limitsIdE13has_quiet_NaNE, _ZNSt14numeric_limitsIdE17has_signaling_NaNE, _ZNSt14numeric_limitsIdE10has_denormE
     .long _ZNSt14numeric_limitsIdE15has_denorm_lossE, _ZNSt14numeric_limitsIdE9is_iec559E, _ZNSt14numeric_limitsIdE10is_boundedE, _ZNSt14numeric_limitsIdE9is_moduloE, _ZNSt14numeric_limitsIdE5trapsE, _ZNSt14numeric_limitsIdE15tinyness_beforeE, _ZNSt14numeric_limitsIdE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIeE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE6digitsE:
+    .section .data.rel.ro
     .long 53
     .balign 4
 
 _ZNSt14numeric_limitsIeE8digits10E:
+    .section .data.rel.ro
     .long 15
     .balign 4
 
 _ZNSt14numeric_limitsIeE12max_digits10E:
+    .section .data.rel.ro
     .long 17
     .balign 4
 
 _ZNSt14numeric_limitsIeE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE10is_integerE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE8is_exactE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE5radixE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt14numeric_limitsIeE12min_exponentE:
+    .section .data.rel.ro
     .long 4294966275
     .balign 4
 
 _ZNSt14numeric_limitsIeE14min_exponent10E:
+    .section .data.rel.ro
     .long 4294966989
     .balign 4
 
 _ZNSt14numeric_limitsIeE12max_exponentE:
+    .section .data.rel.ro
     .long 1024
     .balign 4
 
 _ZNSt14numeric_limitsIeE14max_exponent10E:
+    .section .data.rel.ro
     .long 308
     .balign 4
 
 _ZNSt14numeric_limitsIeE12has_infinityE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE10has_denormE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE9is_iec559E:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE11round_styleE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZSt25__lasm_limits_long_double:
+    .section .data.rel.ro
     .long _ZNSt14numeric_limitsIeE14is_specializedE, _ZNSt14numeric_limitsIeE6digitsE, _ZNSt14numeric_limitsIeE8digits10E, _ZNSt14numeric_limitsIeE12max_digits10E, _ZNSt14numeric_limitsIeE9is_signedE, _ZNSt14numeric_limitsIeE10is_integerE, _ZNSt14numeric_limitsIeE8is_exactE, _ZNSt14numeric_limitsIeE5radixE
     .long _ZNSt14numeric_limitsIeE12min_exponentE, _ZNSt14numeric_limitsIeE14min_exponent10E, _ZNSt14numeric_limitsIeE12max_exponentE, _ZNSt14numeric_limitsIeE14max_exponent10E, _ZNSt14numeric_limitsIeE12has_infinityE, _ZNSt14numeric_limitsIeE13has_quiet_NaNE, _ZNSt14numeric_limitsIeE17has_signaling_NaNE, _ZNSt14numeric_limitsIeE10has_denormE
     .long _ZNSt14numeric_limitsIeE15has_denorm_lossE, _ZNSt14numeric_limitsIeE9is_iec559E, _ZNSt14numeric_limitsIeE10is_boundedE, _ZNSt14numeric_limitsIeE9is_moduloE, _ZNSt14numeric_limitsIeE5trapsE, _ZNSt14numeric_limitsIeE15tinyness_beforeE, _ZNSt14numeric_limitsIeE11round_styleE
     .balign 4
 
 _ZNSt8ios_base9boolalphaE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt8ios_base3decE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt8ios_base5fixedE:
+    .section .data.rel.ro
     .long 4
     .balign 4
 
 _ZNSt8ios_base3hexE:
+    .section .data.rel.ro
     .long 8
     .balign 4
 
 _ZNSt8ios_base8internalE:
+    .section .data.rel.ro
     .long 16
     .balign 4
 
 _ZNSt8ios_base4leftE:
+    .section .data.rel.ro
     .long 32
     .balign 4
 
 _ZNSt8ios_base3octE:
+    .section .data.rel.ro
     .long 64
     .balign 4
 
 _ZNSt8ios_base5rightE:
+    .section .data.rel.ro
     .long 128
     .balign 4
 
 _ZNSt8ios_base10scientificE:
+    .section .data.rel.ro
     .long 256
     .balign 4
 
 _ZNSt8ios_base8showbaseE:
+    .section .data.rel.ro
     .long 512
     .balign 4
 
 _ZNSt8ios_base9showpointE:
+    .section .data.rel.ro
     .long 1024
     .balign 4
 
 _ZNSt8ios_base7showposE:
+    .section .data.rel.ro
     .long 2048
     .balign 4
 
 _ZNSt8ios_base6skipwsE:
+    .section .data.rel.ro
     .long 4096
     .balign 4
 
 _ZNSt8ios_base7unitbufE:
+    .section .data.rel.ro
     .long 8192
     .balign 4
 
 _ZNSt8ios_base9uppercaseE:
+    .section .data.rel.ro
     .long 16384
     .balign 4
 
 _ZNSt8ios_base11adjustfieldE:
+    .section .data.rel.ro
     .long 176
     .balign 4
 
 _ZNSt8ios_base9basefieldE:
+    .section .data.rel.ro
     .long 74
     .balign 4
 
 _ZNSt8ios_base10floatfieldE:
+    .section .data.rel.ro
     .long 260
     .balign 4
 
 _ZNSt8ios_base6badbitE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt8ios_base6eofbitE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt8ios_base7failbitE:
+    .section .data.rel.ro
     .long 4
     .balign 4
 
 _ZNSt8ios_base7goodbitE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt8ios_base3appE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt8ios_base3ateE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt8ios_base6binaryE:
+    .section .data.rel.ro
     .long 4
     .balign 4
 
 _ZNSt8ios_base2inE:
+    .section .data.rel.ro
     .long 8
     .balign 4
 
 _ZNSt8ios_base3outE:
+    .section .data.rel.ro
     .long 16
     .balign 4
 
 _ZNSt8ios_base5truncE:
+    .section .data.rel.ro
     .long 32
     .balign 4
 
 _ZNSt8ios_base3begE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt8ios_base3curE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt8ios_base3endE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt10ctype_base5upperE:
+    .section .data.rel.ro
     .short 256
     .balign 4
 
 _ZNSt10ctype_base5lowerE:
+    .section .data.rel.ro
     .short 512
     .balign 4
 
 _ZNSt10ctype_base5alphaE:
+    .section .data.rel.ro
     .short 1024
     .balign 4
 
 _ZNSt10ctype_base5digitE:
+    .section .data.rel.ro
     .short 2048
     .balign 4
 
 _ZNSt10ctype_base6xdigitE:
+    .section .data.rel.ro
     .short 4096
     .balign 4
 
 _ZNSt10ctype_base5spaceE:
+    .section .data.rel.ro
     .short 8192
     .balign 4
 
 _ZNSt10ctype_base5printE:
+    .section .data.rel.ro
     .short 16384
     .balign 4
 
 _ZNSt10ctype_base5graphE:
+    .section .data.rel.ro
     .short 3076
     .balign 4
 
 _ZNSt10ctype_base5cntrlE:
+    .section .data.rel.ro
     .short 2
     .balign 4
 
 _ZNSt10ctype_base5punctE:
+    .section .data.rel.ro
     .short 4
     .balign 4
 
 _ZNSt10ctype_base5alnumE:
+    .section .data.rel.ro
     .short 3072
     .balign 4
 
 _ZNSt10ctype_base5blankE:
+    .section .data.rel.ro
     .short 1
     .balign 4
 
 _ZNSt5ctypeIcE10table_sizeE:
+    .section .data.rel.ro
     .long 256
     .balign 4
 
 _ZSt10adopt_lock:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt10defer_lock:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt11try_to_lock:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt13allocator_arg:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt19piecewise_construct:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt6ignore:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt6chrono3_V212system_clock9is_steadyE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt6chrono3_V212steady_clock9is_steadyE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZSt16__lasm_constants:
+    .section .data.rel.ro
     .long _ZSt10adopt_lock, _ZSt10defer_lock, _ZSt11try_to_lock, _ZSt13allocator_arg, _ZSt19piecewise_construct, _ZSt6ignore, _ZNSt6chrono3_V212system_clock9is_steadyE, _ZNSt6chrono3_V212steady_clock9is_steadyE
     .long _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE4nposE, _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE4nposE
     .balign 4
 
 _ZNSt12placeholders2_1E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_2E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_3E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_4E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_5E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_6E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_7E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_8E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_9E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_10E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_11E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_12E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_13E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_14E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_15E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_16E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_17E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_18E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_19E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_20E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_21E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_22E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_23E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_24E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_25E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_26E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_27E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_28E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_29E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt13__lasm_places:
+    .section .data.rel.ro
     .long _ZNSt12placeholders2_1E, _ZNSt12placeholders2_2E, _ZNSt12placeholders2_3E, _ZNSt12placeholders2_4E, _ZNSt12placeholders2_5E, _ZNSt12placeholders2_6E, _ZNSt12placeholders2_7E, _ZNSt12placeholders2_8E
     .long _ZNSt12placeholders2_9E, _ZNSt12placeholders3_10E, _ZNSt12placeholders3_11E, _ZNSt12placeholders3_12E, _ZNSt12placeholders3_13E, _ZNSt12placeholders3_14E, _ZNSt12placeholders3_15E, _ZNSt12placeholders3_16E
     .long _ZNSt12placeholders3_17E, _ZNSt12placeholders3_18E, _ZNSt12placeholders3_19E, _ZNSt12placeholders3_20E, _ZNSt12placeholders3_21E, _ZNSt12placeholders3_22E, _ZNSt12placeholders3_23E, _ZNSt12placeholders3_24E
@@ -144582,7 +145761,7 @@ _ZNSt15__exception_ptr13exception_ptrC1Ev:
     mov r1, #0
     str r1, [r0]
     bx lr
-.p4494_0:
+.p4495_0:
     .cantunwind
     .fnend
 
@@ -144591,23 +145770,11 @@ _ZNSt15__exception_ptr13exception_ptrC2Ev:
     mov r1, #0
     str r1, [r0]
     bx lr
-.p4495_0:
+.p4496_0:
     .cantunwind
     .fnend
 
 _ZNSt15__exception_ptr13exception_ptrC1ERKS0_:
-    .fnstart
-    mov r2, r0
-    ldr r0, [r1]
-    str r0, [r2]
-    cmp r0, #0
-    bxeq lr
-.p4496_0:
-    b __lasm_share
-.p4496_1:
-    .fnend
-
-_ZNSt15__exception_ptr13exception_ptrC2ERKS0_:
     .fnstart
     mov r2, r0
     ldr r0, [r1]
@@ -144619,6 +145786,18 @@ _ZNSt15__exception_ptr13exception_ptrC2ERKS0_:
 .p4497_1:
     .fnend
 
+_ZNSt15__exception_ptr13exception_ptrC2ERKS0_:
+    .fnstart
+    mov r2, r0
+    ldr r0, [r1]
+    str r0, [r2]
+    cmp r0, #0
+    bxeq lr
+.p4498_0:
+    b __lasm_share
+.p4498_1:
+    .fnend
+
 _ZNSt15__exception_ptr13exception_ptraSERKS0_:
     .fnstart
     .save {r4, r5, r11, lr}
@@ -144626,32 +145805,22 @@ _ZNSt15__exception_ptr13exception_ptraSERKS0_:
     ldr r5, [r1]
     mov r4, r0
     cmp r5, #0
-    beq .p4498_0
+    beq .p4499_0
     mov r0, r5
     bl __lasm_share
-.p4498_0:
+.p4499_0:
     ldr r0, [r4]
     cmp r0, #0
-    beq .p4498_1
+    beq .p4499_1
     bl __lasm_unshare
-.p4498_1:
+.p4499_1:
     mov r0, r4
     str r5, [r4]
     pop {r4, r5, r11, pc}
-.p4498_2:
+.p4499_2:
     .fnend
 
 _ZNSt15__exception_ptr13exception_ptrD1Ev:
-    .fnstart
-    ldr r0, [r0]
-    cmp r0, #0
-    bxeq lr
-.p4499_0:
-    b __lasm_unshare
-.p4499_1:
-    .fnend
-
-_ZNSt15__exception_ptr13exception_ptrD2Ev:
     .fnstart
     ldr r0, [r0]
     cmp r0, #0
@@ -144661,6 +145830,16 @@ _ZNSt15__exception_ptr13exception_ptrD2Ev:
 .p4500_1:
     .fnend
 
+_ZNSt15__exception_ptr13exception_ptrD2Ev:
+    .fnstart
+    ldr r0, [r0]
+    cmp r0, #0
+    bxeq lr
+.p4501_0:
+    b __lasm_unshare
+.p4501_1:
+    .fnend
+
 _ZNSt15__exception_ptr13exception_ptr4swapERS0_:
     .fnstart
     ldr r2, [r0]
@@ -144668,7 +145847,7 @@ _ZNSt15__exception_ptr13exception_ptr4swapERS0_:
     str r3, [r0]
     str r2, [r1]
     bx lr
-.p4501_0:
+.p4502_0:
     .cantunwind
     .fnend
 
@@ -144680,7 +145859,7 @@ _ZNSt15__exception_ptreqERKNS_13exception_ptrES2_:
     clz r0, r0
     lsr r0, r0, #5
     bx lr
-.p4502_0:
+.p4503_0:
     .cantunwind
     .fnend
 
@@ -144691,7 +145870,7 @@ _ZNSt15__exception_ptrneERKNS_13exception_ptrES2_:
     subs r0, r0, r1
     movwne r0, #1
     bx lr
-.p4503_0:
+.p4504_0:
     .cantunwind
     .fnend
 
@@ -144703,7 +145882,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcRKS3_:
     cmp r1, #0
     add r0, r0, #8
     str r0, [r4]
-    beq .p4552_0
+    beq .p4553_0
     mov r0, r1
     mov r5, r1
     bl strlen
@@ -144713,14 +145892,14 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcRKS3_:
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p4552_0:
-    movw r0, :lower16:.p4552_1
-    movt r0, :upper16:.p4552_1
+.p4553_0:
+    movw r0, :lower16:.p4553_1
+    movt r0, :upper16:.p4553_1
     bl _ZSt19__throw_logic_errorPKc
-.p4552_2:
+.p4553_2:
     .fnend
     .section .rodata
-.p4552_1:
+.p4553_1:
     .asciz "basic_string: construction from null is not valid"
     .balign 4
 
@@ -144735,11 +145914,11 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EjcRKS3_:
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEjc
     mov r0, r4
     pop {r4, pc}
-.p4553_0:
+.p4554_0:
     .fnend
 
 _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv:
-.p4690_0:
+.p4691_0:
     .fnstart
     .save {r4, r6, r7, lr}
     push {r4, r6, r7, lr}
@@ -144756,52 +145935,52 @@ _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv:
     cmp r2, #0
     cmpne r0, #0
     strd r6, r7, [r4]
-    bne .p4690_1
-.p4690_2:
+    bne .p4691_1
+.p4691_2:
     add r1, r1, #36
     mov r0, r4
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE9_M_assignERKS4_
-.p4690_3:
-    b .p4690_4
-.p4690_1:
+.p4691_3:
+    b .p4691_4
+.p4691_1:
     ldr r3, [r1, #16]
     sub r0, r0, r3
-.p4690_5:
+.p4691_5:
     str r0, [sp]
     mov r0, r4
     mov r1, #0
     mov r2, #0
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p4690_6:
-.p4690_4:
+.p4691_6:
+.p4691_4:
     add sp, sp, #8
     pop {r4, r6, r7, pc}
-.p4690_7:
-.p4690_8:
+.p4691_7:
+.p4691_8:
     ldr r0, [r4]
     cmp r0, r6
-    beq .p4690_9
+    beq .p4691_9
     bl _ZdlPv
-.p4690_9:
+.p4691_9:
     bl __cxa_end_cleanup
-.p4690_10:
+.p4691_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p4690_11:
+.p4691_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p4690_12-.p4690_13
-.p4690_13:
-    .uleb128 .p4690_2-.p4690_0
-    .uleb128 .p4690_6-.p4690_2
-    .uleb128 .p4690_8-.p4690_0
+    .uleb128 .p4691_12-.p4691_13
+.p4691_13:
+    .uleb128 .p4691_2-.p4691_0
+    .uleb128 .p4691_6-.p4691_2
+    .uleb128 .p4691_8-.p4691_0
     .byte 0
-    .uleb128 .p4690_6-.p4690_0
-    .uleb128 .p4690_10-.p4690_6
+    .uleb128 .p4691_6-.p4691_0
+    .uleb128 .p4691_10-.p4691_6
     .byte 0
     .byte 0
-.p4690_12:
+.p4691_12:
     .fnend
 
 _ZNKSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEE3strEv:
@@ -144811,7 +145990,7 @@ _ZNKSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEE3strEv:
     add r1, r1, #8
     bl _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv
     pop {r11, pc}
-.p4720_0:
+.p4721_0:
     .fnend
 
 _ZNKSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEE3strEv:
@@ -144821,7 +146000,7 @@ _ZNKSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEE3strEv:
     add r1, r1, #4
     bl _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv
     pop {r11, pc}
-.p4739_0:
+.p4740_0:
     .fnend
 
 _ZNKSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEE3strEv:
@@ -144831,7 +146010,7 @@ _ZNKSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEE3strEv:
     add r1, r1, #12
     bl _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv
     pop {r11, pc}
-.p4761_0:
+.p4762_0:
     .fnend
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2Ev:
@@ -144841,7 +146020,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2Ev:
     str r2, [r0]
     str r1, [r0, #4]
     bx lr
-.p4763_0:
+.p4764_0:
     .cantunwind
     .fnend
 
@@ -144854,7 +146033,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2ERSi:
     ldr r2, [r1, #120]
     strd r2, r3, [r0]
     bx lr
-.p4764_0:
+.p4765_0:
     .fnend
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
@@ -144863,7 +146042,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
     mvn r3, #0
     strd r2, r3, [r0]
     bx lr
-.p4765_0:
+.p4766_0:
     .cantunwind
     .fnend
 
@@ -144874,7 +146053,7 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEEdeEv:
     bl _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv
     uxtb r0, r0
     pop {r11, pc}
-.p4766_0:
+.p4767_0:
     .fnend
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv:
@@ -144884,17 +146063,17 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv:
     mov r4, r0
     ldrd r0, r1, [r0]
     cmp r0, #0
-    beq .p4767_0
+    beq .p4768_0
     cmn r1, #1
-    bne .p4767_0
+    bne .p4768_0
     ldrd r2, r3, [r0, #8]
     cmp r2, r3
-    bhs .p4767_1
+    bhs .p4768_1
     ldrb r1, [r2]
-.p4767_0:
+.p4768_0:
     mov r0, r1
     pop {r4, pc}
-.p4767_1:
+.p4768_1:
     ldr r1, [r0]
     ldr r1, [r1, #36]
     blx r1
@@ -144903,8 +146082,8 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv:
     moveq r0, #0
     mvneq r1, #0
     streq r0, [r4]
-    b .p4767_0
-.p4767_2:
+    b .p4768_0
+.p4768_2:
     .fnend
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEv:
@@ -144915,20 +146094,20 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEv:
     ldr r0, [r0]
     ldrd r2, r3, [r0, #8]
     cmp r2, r3
-    bhs .p4768_0
+    bhs .p4769_0
     add r1, r2, #1
     str r1, [r0, #8]
-.p4768_1:
+.p4769_1:
     mvn r0, #0
     str r0, [r4, #4]
     mov r0, r4
     pop {r4, pc}
-.p4768_0:
+.p4769_0:
     ldr r1, [r0]
     ldr r1, [r1, #40]
     blx r1
-    b .p4768_1
-.p4768_2:
+    b .p4769_1
+.p4769_2:
     .fnend
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEi:
@@ -144941,21 +146120,21 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEi:
     strd r2, r3, [r4]
     ldrd r6, r7, [r2, #8]
     cmp r6, r7
-    bhs .p4769_0
+    bhs .p4770_0
     ldrb r0, [r6], #1
     str r6, [r2, #8]
-.p4769_1:
+.p4770_1:
     mvn r1, #0
     str r0, [r4, #4]
     str r1, [r5, #4]
     pop {r4, r5, r6, r7, r11, pc}
-.p4769_0:
+.p4770_0:
     ldr r0, [r2]
     ldr r1, [r0, #40]
     mov r0, r2
     blx r1
-    b .p4769_1
-.p4769_2:
+    b .p4770_1
+.p4770_2:
     .fnend
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE5equalERKS2_:
@@ -144975,7 +146154,7 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE5equalERKS2_:
     lsr r1, r1, #5
     eor r0, r1, r0
     pop {r4, r5, r11, pc}
-.p4770_0:
+.p4771_0:
     .fnend
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE9_M_at_eofEv:
@@ -144987,7 +146166,7 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE9_M_at_eofEv:
     clz r0, r0
     lsr r0, r0, #5
     pop {r11, pc}
-.p4771_0:
+.p4772_0:
     .fnend
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEE9_S_is_eofEi:
@@ -144996,7 +146175,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEE9_S_is_eofEi:
     clz r0, r0
     lsr r0, r0, #5
     bx lr
-.p4772_0:
+.p4773_0:
     .cantunwind
     .fnend
 
@@ -145011,7 +146190,7 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2ERSo:
     lsr r1, r1, #5
     strb r1, [r0, #4]
     bx lr
-.p4773_0:
+.p4774_0:
     .fnend
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
@@ -145021,7 +146200,7 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
     lsr r1, r1, #5
     strb r1, [r0, #4]
     bx lr
-.p4774_0:
+.p4775_0:
     .cantunwind
     .fnend
 
@@ -145032,47 +146211,47 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEaSEc:
     mov r4, r0
     ldrb r0, [r0, #4]
     cmp r0, #0
-    bne .p4775_0
+    bne .p4776_0
     ldr r0, [r4]
     ldrd r2, r3, [r0, #20]
     cmp r2, r3
-    bhs .p4775_1
+    bhs .p4776_1
     strb r1, [r2]
     ldr r1, [r0, #20]
     add r1, r1, #1
     str r1, [r0, #20]
-.p4775_0:
+.p4776_0:
     mov r0, r4
     pop {r4, pc}
-.p4775_1:
+.p4776_1:
     ldr r2, [r0]
     ldr r2, [r2, #52]
     blx r2
     cmn r0, #1
     moveq r0, #1
     strbeq r0, [r4, #4]
-    b .p4775_0
-.p4775_2:
+    b .p4776_0
+.p4776_2:
     .fnend
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEdeEv:
-    .fnstart
-    bx lr
-.p4776_0:
-    .cantunwind
-    .fnend
-
-_ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEppEi:
     .fnstart
     bx lr
 .p4777_0:
     .cantunwind
     .fnend
 
-_ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEppEv:
+_ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEppEi:
     .fnstart
     bx lr
 .p4778_0:
+    .cantunwind
+    .fnend
+
+_ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEppEv:
+    .fnstart
+    bx lr
+.p4779_0:
     .cantunwind
     .fnend
 
@@ -145080,7 +146259,7 @@ _ZNKSt19ostreambuf_iteratorIcSt11char_traitsIcEE6failedEv:
     .fnstart
     ldrb r0, [r0, #4]
     bx lr
-.p4779_0:
+.p4780_0:
     .cantunwind
     .fnend
 
@@ -145091,7 +146270,7 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEE6_M_putEPKci:
     mov r4, r0
     ldrb r0, [r0, #4]
     cmp r0, #0
-    bne .p4780_0
+    bne .p4781_0
     ldr r0, [r4]
     mov r5, r2
     ldr r2, [r0]
@@ -145101,10 +146280,10 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEE6_M_putEPKci:
     cmp r0, r5
     movne r0, #1
     strbne r0, [r4, #4]
-.p4780_0:
+.p4781_0:
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p4780_1:
+.p4781_1:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPcvEET_S7_RKS3_:
@@ -145119,7 +146298,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPcvEET_S7_RKS3_:
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
     mov r0, r4
     pop {r4, pc}
-.p4781_0:
+.p4782_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPKcvEET_S8_RKS3_:
@@ -145134,7 +146313,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPKcvEET_S8_RKS3_:
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
     mov r0, r4
     pop {r4, pc}
-.p4782_0:
+.p4783_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IN9__gnu_cxx17__normal_iteratorIPcS4_EEvEET_SA_RKS3_:
@@ -145149,7 +146328,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IN9__gnu_cxx17__normal_it
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvT_SA_St20forward_iterator_tag
     mov r0, r4
     pop {r4, pc}
-.p4783_0:
+.p4784_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvT_SA_St20forward_iterator_tag:
@@ -145163,7 +146342,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     mov r4, r0
     cmp r6, #15
     str r6, [sp, #4]
-    bls .p4784_0
+    bls .p4785_0
     add r1, sp, #4
     mov r0, r4
     mov r2, #0
@@ -145171,22 +146350,22 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     ldr r1, [sp, #4]
     str r0, [r4]
     str r1, [r4, #8]
-    b .p4784_1
-.p4784_0:
+    b .p4785_1
+.p4785_0:
     ldr r0, [r4]
-.p4784_1:
+.p4785_1:
     cmp r6, #0
-    beq .p4784_2
+    beq .p4785_2
     cmp r6, #1
-    bne .p4784_3
+    bne .p4785_3
     ldrb r1, [r5]
     strb r1, [r0]
-    b .p4784_2
-.p4784_3:
+    b .p4785_2
+.p4785_3:
     mov r1, r5
     mov r2, r6
     bl memcpy
-.p4784_2:
+.p4785_2:
     ldr r0, [sp, #4]
     mov r2, #0
     ldr r1, [r4]
@@ -145194,7 +146373,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     strb r2, [r1, r0]
     add sp, sp, #8
     pop {r4, r5, r6, pc}
-.p4784_4:
+.p4785_4:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
@@ -145205,7 +146384,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
     cmp r1, #0
     add r0, r0, #8
     str r0, [r4]
-    beq .p4832_0
+    beq .p4833_0
     mov r0, r1
     mov r5, r1
     bl wcslen
@@ -145215,14 +146394,14 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPKwEEvT_S8_St20forward_iterator_tag
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p4832_0:
-    movw r0, :lower16:.p4832_1
-    movt r0, :upper16:.p4832_1
+.p4833_0:
+    movw r0, :lower16:.p4833_1
+    movt r0, :upper16:.p4833_1
     bl _ZSt19__throw_logic_errorPKc
-.p4832_2:
+.p4833_2:
     .fnend
     .section .rodata
-.p4832_1:
+.p4833_1:
     .asciz "basic_string: construction from null is not valid"
     .balign 4
 
@@ -145237,11 +146416,11 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EjwRKS3_:
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructEjw
     mov r0, r4
     pop {r4, pc}
-.p4833_0:
+.p4834_0:
     .fnend
 
 _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv:
-.p4970_0:
+.p4971_0:
     .fnstart
     .save {r4, r6, r7, lr}
     push {r4, r6, r7, lr}
@@ -145258,53 +146437,53 @@ _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv:
     cmp r2, #0
     cmpne r0, #0
     strd r6, r7, [r4]
-    bne .p4970_1
-.p4970_2:
+    bne .p4971_1
+.p4971_2:
     add r1, r1, #36
     mov r0, r4
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE9_M_assignERKS4_
-.p4970_3:
-    b .p4970_4
-.p4970_1:
+.p4971_3:
+    b .p4971_4
+.p4971_1:
     ldr r3, [r1, #16]
     sub r0, r0, r3
     asr r0, r0, #2
-.p4970_5:
+.p4971_5:
     str r0, [sp]
     mov r0, r4
     mov r1, #0
     mov r2, #0
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p4970_6:
-.p4970_4:
+.p4971_6:
+.p4971_4:
     add sp, sp, #8
     pop {r4, r6, r7, pc}
-.p4970_7:
-.p4970_8:
+.p4971_7:
+.p4971_8:
     ldr r0, [r4]
     cmp r0, r6
-    beq .p4970_9
+    beq .p4971_9
     bl _ZdlPv
-.p4970_9:
+.p4971_9:
     bl __cxa_end_cleanup
-.p4970_10:
+.p4971_10:
     .personality __gxx_personality_v0
     .handlerdata
-.p4970_11:
+.p4971_11:
     .byte 255
     .byte 255
     .byte 1
-    .uleb128 .p4970_12-.p4970_13
-.p4970_13:
-    .uleb128 .p4970_2-.p4970_0
-    .uleb128 .p4970_6-.p4970_2
-    .uleb128 .p4970_8-.p4970_0
+    .uleb128 .p4971_12-.p4971_13
+.p4971_13:
+    .uleb128 .p4971_2-.p4971_0
+    .uleb128 .p4971_6-.p4971_2
+    .uleb128 .p4971_8-.p4971_0
     .byte 0
-    .uleb128 .p4970_6-.p4970_0
-    .uleb128 .p4970_10-.p4970_6
+    .uleb128 .p4971_6-.p4971_0
+    .uleb128 .p4971_10-.p4971_6
     .byte 0
     .byte 0
-.p4970_12:
+.p4971_12:
     .fnend
 
 _ZNKSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEE3strEv:
@@ -145314,7 +146493,7 @@ _ZNKSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEE3strEv:
     add r1, r1, #8
     bl _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv
     pop {r11, pc}
-.p5000_0:
+.p5001_0:
     .fnend
 
 _ZNKSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEE3strEv:
@@ -145324,7 +146503,7 @@ _ZNKSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEE3strEv:
     add r1, r1, #4
     bl _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv
     pop {r11, pc}
-.p5019_0:
+.p5020_0:
     .fnend
 
 _ZNKSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEE3strEv:
@@ -145334,7 +146513,7 @@ _ZNKSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEE3strEv:
     add r1, r1, #12
     bl _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv
     pop {r11, pc}
-.p5041_0:
+.p5042_0:
     .fnend
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2Ev:
@@ -145344,7 +146523,7 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2Ev:
     str r2, [r0]
     str r1, [r0, #4]
     bx lr
-.p5043_0:
+.p5044_0:
     .cantunwind
     .fnend
 
@@ -145357,7 +146536,7 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_istreamIwS1_E:
     ldr r2, [r1, #124]
     strd r2, r3, [r0]
     bx lr
-.p5044_0:
+.p5045_0:
     .fnend
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
@@ -145366,7 +146545,7 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
     mvn r3, #0
     strd r2, r3, [r0]
     bx lr
-.p5045_0:
+.p5046_0:
     .cantunwind
     .fnend
 
@@ -145376,7 +146555,7 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEEdeEv:
     push {r11, lr}
     bl _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv
     pop {r11, pc}
-.p5046_0:
+.p5047_0:
     .fnend
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv:
@@ -145386,28 +146565,28 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv:
     mov r4, r0
     ldrd r0, r1, [r0]
     cmp r0, #0
-    beq .p5047_0
+    beq .p5048_0
     cmn r1, #1
-    bne .p5047_0
+    bne .p5048_0
     ldrd r2, r3, [r0, #8]
     cmp r2, r3
-    bhs .p5047_1
+    bhs .p5048_1
     ldr r1, [r2]
-.p5047_2:
+.p5048_2:
     cmn r1, #1
     moveq r0, #0
     mvneq r1, #0
     streq r0, [r4]
-.p5047_0:
+.p5048_0:
     mov r0, r1
     pop {r4, pc}
-.p5047_1:
+.p5048_1:
     ldr r1, [r0]
     ldr r1, [r1, #36]
     blx r1
     mov r1, r0
-    b .p5047_2
-.p5047_3:
+    b .p5048_2
+.p5048_3:
     .fnend
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEv:
@@ -145418,20 +146597,20 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEv:
     ldr r0, [r0]
     ldrd r2, r3, [r0, #8]
     cmp r2, r3
-    bhs .p5048_0
+    bhs .p5049_0
     add r1, r2, #4
     str r1, [r0, #8]
-.p5048_1:
+.p5049_1:
     mvn r0, #0
     str r0, [r4, #4]
     mov r0, r4
     pop {r4, pc}
-.p5048_0:
+.p5049_0:
     ldr r1, [r0]
     ldr r1, [r1, #40]
     blx r1
-    b .p5048_1
-.p5048_2:
+    b .p5049_1
+.p5049_2:
     .fnend
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEi:
@@ -145444,21 +146623,21 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEi:
     strd r2, r3, [r4]
     ldrd r6, r7, [r2, #8]
     cmp r6, r7
-    bhs .p5049_0
+    bhs .p5050_0
     ldr r0, [r6], #4
     str r6, [r2, #8]
-.p5049_1:
+.p5050_1:
     mvn r1, #0
     str r0, [r4, #4]
     str r1, [r5, #4]
     pop {r4, r5, r6, r7, r11, pc}
-.p5049_0:
+.p5050_0:
     ldr r0, [r2]
     ldr r1, [r0, #40]
     mov r0, r2
     blx r1
-    b .p5049_1
-.p5049_2:
+    b .p5050_1
+.p5050_2:
     .fnend
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE5equalERKS2_:
@@ -145478,7 +146657,7 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE5equalERKS2_:
     lsr r1, r1, #5
     eor r0, r1, r0
     pop {r4, r5, r11, pc}
-.p5050_0:
+.p5051_0:
     .fnend
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE9_M_at_eofEv:
@@ -145490,7 +146669,7 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE9_M_at_eofEv:
     clz r0, r0
     lsr r0, r0, #5
     pop {r11, pc}
-.p5051_0:
+.p5052_0:
     .fnend
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEE9_S_is_eofEj:
@@ -145499,7 +146678,7 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEE9_S_is_eofEj:
     clz r0, r0
     lsr r0, r0, #5
     bx lr
-.p5052_0:
+.p5053_0:
     .cantunwind
     .fnend
 
@@ -145514,7 +146693,7 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_ostreamIwS1_E:
     lsr r1, r1, #5
     strb r1, [r0, #4]
     bx lr
-.p5053_0:
+.p5054_0:
     .fnend
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
@@ -145524,7 +146703,7 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
     lsr r1, r1, #5
     strb r1, [r0, #4]
     bx lr
-.p5054_0:
+.p5055_0:
     .cantunwind
     .fnend
 
@@ -145535,49 +146714,49 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEaSEw:
     mov r4, r0
     ldrb r0, [r0, #4]
     cmp r0, #0
-    bne .p5055_0
+    bne .p5056_0
     ldr r0, [r4]
     ldrd r2, r3, [r0, #20]
     cmp r2, r3
-    bhs .p5055_1
+    bhs .p5056_1
     str r1, [r2]
     ldr r2, [r0, #20]
     add r2, r2, #4
     str r2, [r0, #20]
-.p5055_2:
+.p5056_2:
     cmn r1, #1
     moveq r0, #1
     strbeq r0, [r4, #4]
-.p5055_0:
+.p5056_0:
     mov r0, r4
     pop {r4, pc}
-.p5055_1:
+.p5056_1:
     ldr r2, [r0]
     ldr r2, [r2, #52]
     blx r2
     mov r1, r0
-    b .p5055_2
-.p5055_3:
+    b .p5056_2
+.p5056_3:
     .fnend
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEdeEv:
-    .fnstart
-    bx lr
-.p5056_0:
-    .cantunwind
-    .fnend
-
-_ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEppEi:
     .fnstart
     bx lr
 .p5057_0:
     .cantunwind
     .fnend
 
-_ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEppEv:
+_ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEppEi:
     .fnstart
     bx lr
 .p5058_0:
+    .cantunwind
+    .fnend
+
+_ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEppEv:
+    .fnstart
+    bx lr
+.p5059_0:
     .cantunwind
     .fnend
 
@@ -145585,7 +146764,7 @@ _ZNKSt19ostreambuf_iteratorIwSt11char_traitsIwEE6failedEv:
     .fnstart
     ldrb r0, [r0, #4]
     bx lr
-.p5059_0:
+.p5060_0:
     .cantunwind
     .fnend
 
@@ -145596,7 +146775,7 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEE6_M_putEPKwi:
     mov r4, r0
     ldrb r0, [r0, #4]
     cmp r0, #0
-    bne .p5060_0
+    bne .p5061_0
     ldr r0, [r4]
     mov r5, r2
     ldr r2, [r0]
@@ -145606,10 +146785,10 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEE6_M_putEPKwi:
     cmp r0, r5
     movne r0, #1
     strbne r0, [r4, #4]
-.p5060_0:
+.p5061_0:
     mov r0, r4
     pop {r4, r5, r11, pc}
-.p5060_1:
+.p5061_1:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPwvEET_S7_RKS3_:
@@ -145624,7 +146803,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPwvEET_S7_RKS3_:
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPwEEvT_S7_St20forward_iterator_tag
     mov r0, r4
     pop {r4, pc}
-.p5061_0:
+.p5062_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPKwvEET_S8_RKS3_:
@@ -145639,7 +146818,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPKwvEET_S8_RKS3_:
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPKwEEvT_S8_St20forward_iterator_tag
     mov r0, r4
     pop {r4, pc}
-.p5062_0:
+.p5063_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IN9__gnu_cxx17__normal_iteratorIPwS4_EEvEET_SA_RKS3_:
@@ -145654,7 +146833,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IN9__gnu_cxx17__normal_it
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvT_SA_St20forward_iterator_tag
     mov r0, r4
     pop {r4, pc}
-.p5063_0:
+.p5064_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvT_SA_St20forward_iterator_tag:
@@ -145669,7 +146848,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     asr r6, r0, #2
     cmp r6, #3
     str r6, [sp, #4]
-    bls .p5064_0
+    bls .p5065_0
     add r1, sp, #4
     mov r0, r4
     mov r2, #0
@@ -145677,22 +146856,22 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     ldr r1, [sp, #4]
     str r0, [r4]
     str r1, [r4, #8]
-    b .p5064_1
-.p5064_0:
+    b .p5065_1
+.p5065_0:
     ldr r0, [r4]
-.p5064_1:
+.p5065_1:
     cmp r6, #0
-    beq .p5064_2
+    beq .p5065_2
     cmp r6, #1
-    bne .p5064_3
+    bne .p5065_3
     ldr r1, [r5]
     str r1, [r0]
-    b .p5064_2
-.p5064_3:
+    b .p5065_2
+.p5065_3:
     mov r1, r5
     mov r2, r6
     bl wmemcpy
-.p5064_2:
+.p5065_2:
     ldr r0, [sp, #4]
     mov r2, #0
     ldr r1, [r4]
@@ -145700,7 +146879,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     str r2, [r1, r0, lsl #2]
     add sp, sp, #8
     pop {r4, r5, r6, pc}
-.p5064_4:
+.p5065_4:
     .fnend
 
 _ZStrsIcSt11char_traitsIcEERSt13basic_istreamIT_T0_ES6_PS3_:
@@ -145712,7 +146891,7 @@ _ZStrsIcSt11char_traitsIcEERSt13basic_istreamIT_T0_ES6_PS3_:
     bl _ZSt17__istream_extractRSiPci
     mov r0, r4
     pop {r4, pc}
-.p5065_0:
+.p5066_0:
     .fnend
 
 _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Pa:
@@ -145724,7 +146903,7 @@ _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Pa:
     bl _ZSt17__istream_extractRSiPci
     mov r0, r4
     pop {r4, pc}
-.p5066_0:
+.p5067_0:
     .fnend
 
 _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Ph:
@@ -145736,7 +146915,7 @@ _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Ph:
     bl _ZSt17__istream_extractRSiPci
     mov r0, r4
     pop {r4, pc}
-.p5067_0:
+.p5068_0:
     .fnend
 
 _ZStrsIwSt11char_traitsIwEERSt13basic_istreamIT_T0_ES6_PS3_:
@@ -145748,7 +146927,7 @@ _ZStrsIwSt11char_traitsIwEERSt13basic_istreamIT_T0_ES6_PS3_:
     bl _ZSt17__istream_extractIwSt11char_traitsIwEEvRSt13basic_istreamIT_T0_EPS3_i
     mov r0, r4
     pop {r4, pc}
-.p5068_0:
+.p5069_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1EPKcRKS3_:
@@ -145812,41 +146991,49 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC1IN9__gnu_cxx17__normal_it
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IN9__gnu_cxx17__normal_iteratorIPwS4_EEvEET_SA_RKS3_
 
 _ZNSt6locale4noneE:
+    .section .data.rel.ro
     .long 0
     .balign 4
 
 _ZNSt6locale5ctypeE:
+    .section .data.rel.ro
     .long 1
     .balign 4
 
 _ZNSt6locale7numericE:
+    .section .data.rel.ro
     .long 2
     .balign 4
 
 _ZNSt6locale7collateE:
+    .section .data.rel.ro
     .long 4
     .balign 4
 
 _ZNSt6locale4timeE:
+    .section .data.rel.ro
     .long 8
     .balign 4
 
 _ZNSt6locale8monetaryE:
+    .section .data.rel.ro
     .long 16
     .balign 4
 
 _ZNSt6locale8messagesE:
+    .section .data.rel.ro
     .long 32
     .balign 4
 
 _ZNSt6locale3allE:
+    .section .data.rel.ro
     .long 63
     .balign 4
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE18_M_construct_aux_2Ejc:
     .fnstart
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEjc
-.p5306_0:
+.p5307_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__normal_iteratorIPcS4_EEjc:
@@ -145864,7 +147051,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__norm
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE14_M_replace_auxEjjjc
     add sp, sp, #8
     pop {r11, pc}
-.p5380_0:
+.p5381_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_jc:
@@ -145881,7 +147068,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE14_M_replace_auxEjjjc
     add sp, sp, #8
     pop {r11, pc}
-.p5381_0:
+.p5382_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__normal_iteratorIPcS4_EEc:
@@ -145903,7 +147090,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__norm
     add r0, r0, r5
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p5388_0:
+.p5389_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__normal_iteratorIPcS4_EE:
@@ -145920,7 +147107,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__norma
     ldr r0, [r4]
     add r0, r0, r5
     pop {r4, r5, r11, pc}
-.p5390_0:
+.p5391_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_:
@@ -145932,21 +147119,21 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__norma
     add r3, r0, r3
     sub r5, r1, r0
     cmp r3, r2
-    beq .p5391_0
+    beq .p5392_0
     sub r2, r2, r1
     mov r0, r4
     mov r1, r5
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE8_M_eraseEjj
-    b .p5391_1
-.p5391_0:
+    b .p5392_1
+.p5392_0:
     mov r1, #0
     str r5, [r4, #4]
     strb r1, [r0, r5]
-.p5391_1:
+.p5392_1:
     ldr r0, [r4]
     add r0, r0, r5
     pop {r4, r5, r11, pc}
-.p5391_2:
+.p5392_2:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_RKS4_:
@@ -145964,7 +147151,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p5396_0:
+.p5397_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKcj:
@@ -145978,7 +147165,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub r1, r1, lr
     pop {r11, lr}
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5397_0:
+.p5398_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKc:
@@ -146002,7 +147189,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
     add sp, sp, #8
     pop {r4, r5, r6, r7, r11, pc}
-.p5398_0:
+.p5399_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_S7_S7_:
@@ -146020,7 +147207,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
     add sp, sp, #8
     pop {r11, pc}
-.p5399_0:
+.p5400_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKcSA_:
@@ -146038,7 +147225,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
     add sp, sp, #8
     pop {r11, pc}
-.p5400_0:
+.p5401_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_S8_S8_:
@@ -146056,7 +147243,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
     add sp, sp, #8
     pop {r11, pc}
-.p5401_0:
+.p5402_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_NS6_IPKcS4_EESB_:
@@ -146074,13 +147261,13 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
     add sp, sp, #8
     pop {r11, pc}
-.p5402_0:
+.p5403_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE18_M_construct_aux_2Ejw:
     .fnstart
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructEjw
-.p5455_0:
+.p5456_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__normal_iteratorIPwS4_EEjw:
@@ -146099,7 +147286,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__norm
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE14_M_replace_auxEjjjw
     add sp, sp, #8
     pop {r11, pc}
-.p5528_0:
+.p5529_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_jw:
@@ -146115,7 +147302,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     asr r1, r1, #2
     pop {r11, lr}
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE14_M_replace_auxEjjjw
-.p5529_0:
+.p5530_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__normal_iteratorIPwS4_EEw:
@@ -146137,7 +147324,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__norm
     add r0, r0, r5
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p5536_0:
+.p5537_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__normal_iteratorIPwS4_EE:
@@ -146154,7 +147341,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__norma
     ldr r0, [r4]
     add r0, r0, r5
     pop {r4, r5, r11, pc}
-.p5538_0:
+.p5539_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_:
@@ -146168,21 +147355,21 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__norma
     add r7, r0, r7, lsl #2
     cmp r7, r2
     asr r1, r5, #2
-    beq .p5539_0
+    beq .p5540_0
     sub r0, r2, r3
     asr r2, r0, #2
     mov r0, r4
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE8_M_eraseEjj
-    b .p5539_1
-.p5539_0:
+    b .p5540_1
+.p5540_0:
     str r1, [r4, #4]
     mov r1, #0
     str r1, [r0, r5]
-.p5539_1:
+.p5540_1:
     ldr r0, [r4]
     add r0, r0, r5
     pop {r4, r5, r7, pc}
-.p5539_2:
+.p5540_2:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_RKS4_:
@@ -146202,7 +147389,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
     add sp, sp, #8
     pop {r4, r5, r11, pc}
-.p5544_0:
+.p5545_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKwj:
@@ -146218,7 +147405,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     asr r1, r1, #2
     pop {r11, lr}
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5545_0:
+.p5546_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKw:
@@ -146244,7 +147431,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
     add sp, sp, #8
     pop {r4, r5, r6, r7, r11, pc}
-.p5546_0:
+.p5547_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_S7_S7_:
@@ -146265,7 +147452,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
     add sp, sp, #8
     pop {r11, pc}
-.p5547_0:
+.p5548_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKwSA_:
@@ -146286,7 +147473,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
     add sp, sp, #8
     pop {r11, pc}
-.p5548_0:
+.p5549_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_S8_S8_:
@@ -146307,7 +147494,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
     add sp, sp, #8
     pop {r11, pc}
-.p5549_0:
+.p5550_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_NS6_IPKwS4_EESB_:
@@ -146328,7 +147515,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
     add sp, sp, #8
     pop {r11, pc}
-.p5550_0:
+.p5551_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvS9_T_SA_:
@@ -146347,7 +147534,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertIN9__gnu_cxx17__norm
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
     add sp, sp, #8
     pop {r11, pc}
-.p5588_0:
+.p5589_0:
     .fnend
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvS9_T_SA_:
@@ -146368,5 +147555,5 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertIN9__gnu_cxx17__norm
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
     add sp, sp, #8
     pop {r11, pc}
-.p5589_0:
+.p5590_0:
     .fnend

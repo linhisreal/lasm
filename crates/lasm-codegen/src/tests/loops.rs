@@ -129,6 +129,7 @@ fn looped_lines_stay_within_100_columns() {
             vector: None,
             resizes: false,
             za: None,
+            threads: None,
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![Op::Wide {
@@ -419,4 +420,20 @@ fn a_loop_does_not_load_doubles_only_its_exit_tail_reads() {
     assert!(before.contains("local d32 = f64(s32, s33)"), "{out}");
     assert!(!before.contains("t48"), "{out}");
     assert!(body.contains("d40 = f64(s40, t48)"), "{out}");
+}
+
+#[test]
+fn a_thread_can_stop_before_a_block_that_syncs() {
+    let turns = "main:\n    call pthread_create\n    li t0, 9\nloop:\n    andi t1, t0, 1\n    beqz t1, next\n    amoadd.w a0, a1, (a2)\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+    let mut p = lasm_riscv::compile(turns).unwrap();
+    let out = emit(&p, "t.s", &PLAIN);
+    let table = out.split("threads = {").nth(1).expect(&out);
+    let table = &table[..table.find("\n\t},").unwrap()];
+    assert!(table.contains("library = 0x80000028"), "{table}");
+    assert!(table.contains("0x80000014, "), "{table}");
+    assert!(!table.contains("0x80000018,"), "{table}");
+    assert!(out.contains("return 0x80000014, turn"), "{out}");
+    p.threads = None;
+    let out = emit(&p, "t.s", &PLAIN);
+    assert!(!out.contains("return 0x80000014, turn"), "{out}");
 }

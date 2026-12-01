@@ -1099,10 +1099,12 @@ llrintf.soft:
     bx lr
 
 __tls_get_addr:
+    mrc p15, 0, r1, c13, c0, 3
+    add r0, r0, r1
     bx lr
 
 __aeabi_read_tp:
-    mov r0, #0
+    mrc p15, 0, r0, c13, c0, 3
     bx lr
 
 setjmp:
@@ -1159,6 +1161,10 @@ _Unwind_Resume_or_Rethrow_throws:
 
 _Unwind_Resume_throws:
     ldr ip, =__lasm_resume
+    b __lasm_enter
+
+__lasm_unwind_all_throws:
+    ldr ip, =__lasm_unwind_all_from
     b __lasm_enter
 
 _Unwind_Backtrace_throws:

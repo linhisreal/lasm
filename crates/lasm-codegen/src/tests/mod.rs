@@ -95,6 +95,7 @@ fn snapshot_wide_ops() {
         vector: None,
         resizes: false,
         za: None,
+        threads: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![
@@ -151,6 +152,7 @@ fn snapshot_float_ops() {
         vector: None,
         resizes: false,
         za: None,
+        threads: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![
@@ -219,6 +221,7 @@ fn snapshot_simd_ops() {
         vector: None,
         resizes: false,
         za: None,
+        threads: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![
@@ -279,6 +282,7 @@ fn named(registers: usize, temps: std::ops::Range<usize>, ops: Vec<Op>) -> Progr
         vector: None,
         resizes: false,
         za: None,
+        threads: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops,

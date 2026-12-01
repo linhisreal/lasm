@@ -1,6 +1,6 @@
 #include "base.h"
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 void *malloc(size_t n);
 void *realloc(void *p, size_t n);
 void free(void *p);

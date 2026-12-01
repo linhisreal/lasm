@@ -27,6 +27,7 @@ pub struct Instruction {
     pub src_size: Option<u8>,
     pub operands: Vec<Operand>,
     pub prefixes: u8,
+    pub locked: bool,
     pub evex: Option<bool>,
 }
 
@@ -126,6 +127,7 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
         thread: Thread::None,
         decor: Decor::default(),
         prefixes: 0,
+        locked: false,
         table: false,
     };
     let mut items = Vec::new();
@@ -179,6 +181,7 @@ struct Parser<'a> {
     thread: Thread,
     decor: Decor,
     prefixes: u8,
+    locked: bool,
     table: bool,
 }
 
@@ -244,6 +247,7 @@ impl Parser<'_> {
             ItemKind::Directive { name, args }
         } else {
             self.prefixes = 0;
+            self.locked = false;
             let mnemonic = self.prefixed(name)?;
             self.thread = Thread::None;
             let (mnemonic, size, src_size) = if self.intel {
@@ -317,6 +321,7 @@ impl Parser<'_> {
                     src_size,
                     operands,
                     prefixes: prefixes + longer as u8,
+                    locked: self.locked,
                     evex,
                 }),
                 operand_cols,
@@ -402,6 +407,7 @@ impl Parser<'_> {
             return Ok(format!("{lower} {next}"));
         }
         self.prefixes += 1;
+        self.locked |= lower == "lock";
         if lower == "data16" {
             let next = self.prefixed(next)?.to_ascii_lowercase();
             return Ok(match format!("{next}s") {

@@ -7,6 +7,7 @@ use lasm_asm::or_next;
 use lasm_asm::place::Code;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
+use lasm_asm::threads;
 use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Source, TEXT_BASE,
     Terminator, Value,
@@ -16,7 +17,7 @@ use super::data::DIALECT;
 use super::labels::taken;
 use super::layout::Layout;
 use super::prelude::PRELUDE;
-use super::{FIRST_TEMP, Instr, Lowerer, RAX, RDX, RSP, SAVED_FLAGS, resolve, slots};
+use super::{END_OF_TEXT, FIRST_TEMP, Instr, Lowerer, RAX, RDX, RSP, SAVED_FLAGS, resolve, slots};
 use crate::avx512::{Evex, needs};
 use crate::flags::{self, Plan};
 use crate::parser::{Instruction, Item, ItemKind, Operand, Segment, THREAD};
@@ -39,12 +40,13 @@ impl Traits {
         };
         let wide = |i: &Instruction| needs(&i.mnemonic, &i.decor, &i.operands);
         let prctl = (0..items.len()).any(|at| may_call_prctl(items, at));
+        let threads = threads::starts(items);
         Traits {
             mxcsr: uses(&|m| m.ends_with("mxcsr") || m.starts_with("fxrstor")),
             direction: uses(&|m| matches!(m, "std" | "popf" | "popfq")),
             adjust: uses(&flags::reads_every_flag),
             prctl,
-            moves_fs: prctl || uses(&|m| m == "wrfsbase"),
+            moves_fs: prctl || threads || uses(&|m| m == "wrfsbase"),
             moves_gs: prctl || uses(&|m| m == "wrgsbase"),
             wide: (items.iter()).any(|item| matches!(&item.kind, ItemKind::Instr(i) if wide(i))),
         }
@@ -170,6 +172,7 @@ impl<'a> Emitter<'a> {
             note: None,
             access: None,
             call: false,
+            syncs: false,
         });
         self.builder
             .push(pc, vec![source, trap], Some(Terminator::EndOfText));
@@ -252,6 +255,7 @@ impl<'a> Emitter<'a> {
             note: crate::describe::describe(&instr.mnemonic, &instr.operands),
             access: lowerer.access,
             call: instr.mnemonic == "call",
+            syncs: syncs(instr),
         });
         self.builder.push(pc, ops, term);
         self.builder.blocks.extend(lowerer.extra);
@@ -342,6 +346,7 @@ impl<'a> Emitter<'a> {
             vector: wide.then_some(64),
             resizes: false,
             za: None,
+            threads: threads::of(items, &layout.pcs, |i| i.mnemonic == END_OF_TEXT),
         })
     }
 }
@@ -399,4 +404,14 @@ fn may_call_prctl(items: &[Item], at: usize) -> bool {
         }
     }
     true
+}
+
+fn syncs(i: &Instruction) -> bool {
+    // An exchange with memory locks it without a prefix, and AMX keeps its state outside the slots.
+    let memory = || i.operands.iter().any(|o| matches!(o, Operand::Mem(_)));
+    i.locked
+        || i.mnemonic == "mfence"
+        || i.mnemonic == "pause"
+        || i.mnemonic.starts_with("xchg") && memory()
+        || crate::tiles::handles(&i.mnemonic)
 }

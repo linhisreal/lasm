@@ -5,7 +5,7 @@ use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Rewrites, Terminator};
 
 use crate::debug::debug_table;
 use crate::emitter::Emitter;
-use crate::loops::{Loops, regions};
+use crate::loops::{Loops, regions, syncs};
 use crate::names::{HELPERS, Helper, Uses};
 use crate::{Options, addr, escape, op_count};
 
@@ -47,7 +47,8 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         out.push_str(&rewrites_table(program, rewrites, &regions));
     }
     out.push_str(&debug_table(program, source_name, options, &regions));
-    let syncs = program.rewrites.is_some() && !emitter.order.is_empty();
+    let swaps = program.rewrites.is_some() || program.threads.is_some();
+    let syncs = swaps && !emitter.order.is_empty();
     signature(&mut out, program, &emitter, options.debug || syncs);
     if options.debug {
         out.push_str(
@@ -196,8 +197,19 @@ fn fields(out: &mut String, program: &Program, uses: &Uses) {
     if program.resizes {
         out.push_str("\tresizes = true,\n");
     }
+    if let Some(threads) = &program.threads {
+        let library = addr(threads.library);
+        let stops = program.blocks.iter().filter(|b| syncs(program, b));
+        let stops: Vec<String> = stops.map(|b| addr(b.addr)).collect();
+        out.push_str("\tthreads = {\n");
+        let _ = writeln!(out, "\t\tlibrary = {library},\n\t\tsyncs = {{");
+        for line in stops.chunks(8) {
+            let _ = writeln!(out, "\t\t\t{},", line.join(", "));
+        }
+        out.push_str("\t\t},\n\t},\n");
+    }
     if let Some(za) = program.za
-        && (program.resizes || program.rewrites.is_some())
+        && (program.resizes || program.rewrites.is_some() || program.threads.is_some())
     {
         let _ = writeln!(out, "\tza = {},", addr(za));
     }

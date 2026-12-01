@@ -1198,3 +1198,45 @@ fn neon_after_code_made_at_run_time_starts_streaming_mode_stops_the_program() {
         );
     }
 }
+
+#[test]
+fn threads_run_in_workers() {
+    let root = root();
+    let dir = std::env::temp_dir().join("lasm-e2e-workers");
+    fs::create_dir_all(&dir).unwrap();
+    let arches = [
+        ("x86_64", "x86-64"),
+        ("aarch64", "aarch64"),
+        ("arm", "armv7"),
+        ("riscv", "riscv"),
+    ];
+    std::thread::scope(|s| {
+        for (folder, arch) in arches {
+            let (root, dir) = (&root, &dir);
+            s.spawn(move || {
+                for name in ["parallel", "tasks", "pthreads"] {
+                    let input = root.join(format!("tests/programs/{folder}/libc/{name}.s"));
+                    let output = dir.join(format!("{folder}-{name}.luau"));
+                    assert!(build_for(arch, &input, &output).status.success());
+                    let ran = Command::new("lune")
+                        .args(["run", "runtime/tests/run-program"])
+                        .arg(&output)
+                        .args(["--workers=3", "--stats"])
+                        .current_dir(root)
+                        .stdin(Stdio::null())
+                        .output()
+                        .unwrap();
+                    let err = String::from_utf8_lossy(&ran.stderr);
+                    let want = fs::read_to_string(input.with_extension("out")).unwrap();
+                    let out = String::from_utf8_lossy(&ran.stdout);
+                    assert_eq!(out, want, "{arch} {name}: {err}");
+                    if name == "parallel" {
+                        let words: Vec<&str> = err.split_whitespace().collect();
+                        let [away, all] = [3, 5].map(|i| words[i].parse::<u64>().unwrap());
+                        assert!(away > all / 4, "{arch}: {err}");
+                    }
+                }
+            });
+        }
+    });
+}

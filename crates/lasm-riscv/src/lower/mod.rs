@@ -11,7 +11,7 @@ mod syscalls;
 use std::collections::HashMap;
 
 use lasm_asm::labels::{dots, resolve_local_labels};
-use lasm_asm::unwind;
+use lasm_asm::{threads, unwind};
 use lasm_ir::{Addr, BinOp, Diagnostic, Op, Program, Reg, Slot, SlotKind, Terminator, Value};
 
 use crate::ext::FIRST_TEMP;
@@ -56,6 +56,11 @@ pub(crate) fn lower(
             matches!(i.mnemonic.as_str(), "call" | "jal" | "jalr" | "cm.jalt")
         })
         .map_err(one)?;
+    }
+    if threads::starts(&items) {
+        let fence = crate::parser::parse("fence").expect("a fence parses");
+        items = threads::mark(items, user, prelude::referenced_symbols, &fence[0]);
+        (items, user) = threads::gather(&DIALECT, items, user, ".word", None).map_err(one)?;
     }
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
     let (layout, problems) = layout(&items);

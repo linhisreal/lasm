@@ -50,12 +50,30 @@ void *bsearch(const void *key, const void *base, size_t n, size_t size, compare 
     return 0;
 }
 
-int pthread_once(int *once, void (*f)(void))
+int __lasm_futex(int *at, int value, int clock, const void *until);
+void __lasm_wake_all(int *at);
+INLINE void again(int **once)
 {
     // One that throws can be called again.
+    if (*once) {
+        **once = 0;
+        __lasm_wake_all(*once);
+    }
+}
+int pthread_once(int *once, void (*f)(void))
+{
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    while (*once == 1)
+        if (__lasm_futex(once, 1, 1, 0) == 35)
+            return 0;
     if (*once != 2) {
+        __attribute__((cleanup(again))) int *running = once;
+        *once = 1;
         f();
+        running = 0;
         *once = 2;
+        __lasm_wake_all(once);
     }
     return 0;
 }
+void call_once(int *once, void (*f)(void)) { pthread_once(once, f); }

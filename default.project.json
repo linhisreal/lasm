@@ -16,8 +16,19 @@
 			}
 		},
 		"ServerScriptService": {
-			"RunPrograms": {
-				"$path": "studio/RunPrograms.server.luau"
+			"Lasm": {
+				"$className": "Actor",
+				"RunPrograms": {
+					"$path": "studio/RunPrograms.server.luau"
+				}
+			}
+		},
+		"ServerStorage": {
+			"LasmWorker": {
+				"$className": "Actor",
+				"RunJobs": {
+					"$path": "studio/RunJobs.server.luau"
+				}
 			}
 		},
 		"Workspace": {

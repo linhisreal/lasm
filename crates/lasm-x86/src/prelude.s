@@ -240,7 +240,12 @@ lrint:
     ret
 
 __tls_get_addr:
-    movq %rdi, %rax
+    # How far this thread's variables are from the first one's.
+    rdfsbase %rax
+    leaq __lasm_errno@tpoff(%rax), %rax
+    leaq __lasm_errno(%rip), %rdx
+    subq %rdx, %rax
+    addq %rdi, %rax
     ret
 
 __morestack:
@@ -318,6 +323,10 @@ _Unwind_Resume_or_Rethrow_throws:
 
 _Unwind_Resume_throws:
     leaq __lasm_resume(%rip), %rax
+    jmp __lasm_enter
+
+__lasm_unwind_all_throws:
+    leaq __lasm_unwind_all_from(%rip), %rax
     jmp __lasm_enter
 
 _Unwind_Backtrace_throws:

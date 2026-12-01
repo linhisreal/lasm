@@ -2,10 +2,12 @@
 local Errno = require("../Errno")
 local Files = require("../Files")
 local Guards = require("../../riscv/Guards")
+local Pages = require("../Pages")
 local Rights = require("../Rights")
 local ScalableState = require("../../arm/scalable/ScalableState")
 local SyscallAbis = require("./SyscallAbis")
 local Tags = require("../../arm/Tags")
+local Threads = require("../../run/Threads")
 
 -- Only the arguments a syscall takes are current, since RISC-V programs sync just those.
 export type Handler = (
@@ -30,7 +32,15 @@ export type SyscallOptions = {
 	free: number?,
 	stack: (() -> number)?,
 	clock: () -> number,
-	yield: () -> (),
+	-- The date the program started at.
+	began: number,
+	threads: Threads.Threads,
+	-- Makes a thread and returns what the system call does.
+	start: (entry: number, id: number, stack: number, own: number, monitor: number) -> number,
+	-- How many threads can run at the same time.
+	processors: number,
+	-- The memory calls' record of pages, which every thread's calls share.
+	pages: { made: Pages.Pages? },
 	-- The last argument is whether lasm has the call.
 	log: ((number: number, args: { number }, result: number?, handled: boolean) -> ())?,
 }

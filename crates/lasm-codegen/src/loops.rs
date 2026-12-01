@@ -16,11 +16,28 @@ pub(crate) fn targets(b: &Block) -> impl Iterator<Item = Addr> + '_ {
     b.exits().chain(b.term.targets())
 }
 
+pub(crate) fn syncs(program: &Program, b: &Block) -> bool {
+    b.ops.iter().any(|op| match *op {
+        Op::Source(index) => program.sources[index as usize].syncs,
+        Op::Syscall { .. }
+        | Op::Interpret { .. }
+        | Op::Extended { .. }
+        | Op::Tag { .. }
+        | Op::Guard { .. } => true,
+        _ => false,
+    })
+}
+
 pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
     let blocks = &program.blocks;
     let index: HashMap<Addr, usize> = blocks.iter().zip(0..).map(|(b, i)| (b.addr, i)).collect();
+    // A thread that runs elsewhere has to stop before such a block, so no function holds more.
+    let alone = |b: &Block| program.threads.is_some() && syncs(program, b);
     let edges: Vec<Vec<usize>> = (blocks.iter())
-        .map(|b| targets(b).filter_map(|t| index.get(&t).copied()).collect())
+        .map(|b| match alone(b) {
+            true => Vec::new(),
+            false => targets(b).filter_map(|t| index.get(&t).copied()).collect(),
+        })
         .collect();
     let mut regions = cycles(&edges);
     regions.retain(|members| {

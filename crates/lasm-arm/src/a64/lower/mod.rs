@@ -23,7 +23,7 @@ mod tags;
 mod vector;
 
 use lasm_asm::labels::resolve_local_labels;
-use lasm_asm::unwind;
+use lasm_asm::{threads, unwind};
 use lasm_ir::{Diagnostic, Program};
 
 use crate::a64::parser::{Instruction, Item};
@@ -54,6 +54,12 @@ pub(crate) fn lower(
     if catches {
         let calls = |i: &Instruction| calls(&i.mnemonic, isa);
         (items, user) = unwind::tables(items, user, machine(isa, vector), calls).map_err(one)?;
+    }
+    if threads::starts(&items) {
+        let fence = crate::a64::parser::parse_as("dmb ish", isa).expect("a fence parses");
+        items = threads::mark(items, user, prelude::referenced_symbols, &fence[0]);
+        let word = if isa == Isa::A64 { ".xword" } else { ".word" };
+        (items, user) = threads::gather(&DIALECT, items, user, word, None).map_err(one)?;
     }
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
     let sizes = native.then(|| crate::a32::native::sizes(&items, user));

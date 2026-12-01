@@ -9,7 +9,7 @@ typedef struct {
     u32 left;
 } state;
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 void *malloc(size_t n);
 void *memcpy(void *d, const void *s, size_t n);
 void *memmove(void *d, const void *s, size_t n);

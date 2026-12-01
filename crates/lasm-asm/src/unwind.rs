@@ -30,7 +30,20 @@ pub fn catches<'a, I: 'a>(
     let buffer = |name: &&String| name.starts_with("_ZTISt15basic_streambuf");
     let throws = |name: &&String| name.trim_end_matches("@PLT") == "__cxa_throw";
     let any = |is: &dyn Fn(&&String) -> bool| items.iter().any(|item| names(item).iter().any(is));
-    any(&looks) || any(&throws) && any(&buffer)
+    // A thread that ends in the middle of its functions cleans up after them.
+    let ends = |name: &&String| {
+        matches!(
+            name.trim_end_matches("@PLT"),
+            "pthread_exit" | "pthread_cancel" | "thrd_exit"
+        )
+    };
+    let cleans = |name: &&String| {
+        matches!(
+            name.trim_end_matches("@PLT"),
+            "_Unwind_Resume" | "__cxa_end_cleanup"
+        )
+    };
+    any(&looks) || any(&throws) && any(&buffer) || any(&ends) && any(&cleans)
 }
 
 pub fn drop_tables<I>(items: Vec<Item<I>>) -> Vec<Item<I>> {

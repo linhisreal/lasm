@@ -1115,3 +1115,20 @@ fn text_with_data_in_it_is_in_memory() {
     assert_eq!(at(36), program.entry);
     assert_eq!(program.taken, [program.rodata.start + 4, program.entry]);
 }
+
+#[test]
+fn threads_share_one_reservation_in_memory() {
+    let turns = "main:\n    lr.w a0, (a1)\n    sc.w a2, a3, (a1)\n    ret\n";
+    let alone = compile(turns).unwrap();
+    let threads = compile(&format!("{turns}    call pthread_create\n")).unwrap();
+    let stores = |p: &lasm_ir::Program| {
+        let main = &p.blocks[0];
+        main.ops
+            .iter()
+            .filter(|op| matches!(op, Op::Store { .. }))
+            .count()
+    };
+    // The load and the store each set it as well.
+    assert_eq!((stores(&alone), stores(&threads)), (1, 3));
+    assert!(alone.threads.is_none() && threads.threads.is_some());
+}

@@ -1,7 +1,7 @@
 #include "base.h"
 
 // There is no shell, so these answer as glibc does on a system without /bin/sh.
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 int access(const char *path, int wanted);
 int fclose(void *file);
 void *opendir(const char *path);

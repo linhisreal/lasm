@@ -29,10 +29,25 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 | `syscalls(text)` | gets one line per system call |
 | `profile` | a table that gets the turns of each block |
 | `bridge` | handlers for more system calls, by number |
+| `workers` | other Luau VMs for threads to run in, as below |
 
 The result has `exitCode`, `turns`, `yields`, `written` (bytes printed), `files` as the program left them, and `from`, the block it ended in.
 
 A crash raises a short error that ends with the place, such as `(fib.s:32-35, print_u64)`.
+
+## Threads
+
+Threads share the memory. Each has its own registers and its own copy of the generated functions, and runs until it waits or has done `yieldEvery` blocks. It never loses its turn inside the C library, so the library needs no locks of its own.
+
+With `workers`, a thread that ran `yieldEvery` blocks goes on in another Luau VM:
+
+1. The worker gets the registers and a copy of the memory.
+2. It runs until its time is up or it comes to a block that other threads may have to know about: an atomic instruction, a fence, a system call or a library function with variables of its own. The program's `threads.syncs` lists them.
+3. It answers with the registers and the bytes that changed. The runtime puts these into the shared memory and runs that block itself.
+
+So a program without data races does the same with and without workers. One that computes for a long time between locks gains the most. A thread whose jobs end early stays where it is for a while. Programs with `mprotect`, memory tags, SME, code made at run time or a `--debug` build don't use workers.
+
+`workers` has `count`, `seconds` (how long a job may take, 0.015 unless given) and `run(slot, job, done)`, which has to give the job to the worker of that slot and call `done` with the answer, or with nil if it failed. A worker is what `Runtime.worker(program)` returns: a function from a job to an answer. Jobs and answers are tables of numbers and buffers, so `Actor:SendMessage` can carry them. `studio/RunPrograms.server.luau` and `studio/RunJobs.server.luau` do it with four Actors.
 
 ## Files
 
@@ -51,6 +66,7 @@ Files live in memory. The program starts in `/`, and `/tmp` is always there. It 
 | `za` | where SME's storage is |
 | `tags`, `signed` | the program uses memory tags or signed pointers, and checks them at each access |
 | `copies` | the bytes behind each code label, to recognize a copy of the code |
+| `threads` | for programs that start threads: where the C library starts, and the blocks a worker stops at |
 | `rewrites` | the bytes behind every block, for programs that may write code |
 
 A `--debug` build skips the optimizer, keeps registers in a table instead of locals, and adds to `debug` what a dump needs to name the exact line, the cause and the calls.
@@ -109,8 +125,12 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 113 on AArch64, 403 on RISC-V | 228 | 263, 403 | `clock_gettime` | clock, pointer to seconds and nanoseconds, which are 64-bit each except for 263. Clocks 0, 5 and 11 give the date, the others the time since the program started |
 | 101 on AArch64 | 35 | 162 | `nanosleep` | pointer to seconds and nanoseconds, as `clock_gettime` writes them; waits by calling `yield` until the time has passed |
 | 115 on AArch64, 407 on RISC-V | 230 | 265, 407 | `clock_nanosleep` | clock, flags (1 when the time is one to wait for instead of a length), pointer to the time |
+| 98 on AArch64, 422 on RISC-V | 202 | 240, 422 | `futex` | address, operation (wait 0 or 9, wake 1 or 10), value or count, time |
+| 124 | 24 | 158 | `sched_yield` | |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, and grants AMX's tiles (0x1023 with 18), unless the number is a constant that is not 158 |
+| 0xFF9 | 0xFF9 | 0xFF9 | thread control | 0 ends the thread, 1 interrupts the wait of another, 2 returns how many threads can run at once. For the C library, as the next one |
+| 0xFFA | 0xFFA | 0xFFA | thread start | first address, the thread's number, its stack, its thread-local variables, the word that holds the exclusive access |
 | 0xFFB | 0xFFB | 0xFFB | `sigaction` | where a fault goes on, or 0 when no handler took the last one; where to write its signal, `si_code`, address and place. For the C library, as the next two |
 | 0xFFC | 0xFFC | 0xFFC | `strxfrm` | locale name, text, buffer, its length, bytes of a character (1 for UTF-8, 4 for `wchar_t`) |
 | 0xFFD | 0xFFD | 0xFFD | `strcoll` | locale name, two texts, bytes of a character; returns -1, 0 or 1 |

@@ -5,6 +5,81 @@ local ServerStorage = game:GetService("ServerStorage")
 local Lasm = ReplicatedStorage:WaitForChild("Lasm")
 local Runtime = require(Lasm:WaitForChild("Runtime"))
 local Programs = Lasm:WaitForChild("Programs")
+-- How many Actors run a program's threads beside this one.
+local WORKERS = 4
+
+type Pool = { workers: any, close: () -> () }
+type Reply = (result: any) -> ()
+
+local home = script:GetActor()
+local template = ServerStorage:FindFirstChild("LasmWorker")
+local pools: { [string]: { actors: { Actor }, ready: number, waiting: { [number]: Reply } } } = {}
+
+if home then
+	home:BindToMessage("bound", function(name: string, slot: number)
+		local pool = pools[name]
+		if pool then
+			pool.actors[slot]:SendMessage("load", Lasm.Runtime, Programs[name])
+		end
+	end)
+	home:BindToMessage("ready", function(name: string)
+		local pool = pools[name]
+		if pool then
+			pool.ready += 1
+		end
+	end)
+	home:BindToMessage("done", function(name: string, slot: number, result: any)
+		local pool = pools[name]
+		local reply = pool and pool.waiting[slot]
+		if reply then
+			pool.waiting[slot] = nil
+			reply(result or nil)
+		end
+	end)
+end
+
+local function hire(name: string): Pool?
+	if not (home and template) then
+		return nil
+	end
+	local pool = { actors = {}, ready = 0, waiting = {} }
+	pools[name] = pool
+	for slot = 1, WORKERS do
+		local actor = template:Clone() :: Actor
+		actor.Name = name
+		actor:SetAttribute("Slot", slot)
+		local from = Instance.new("ObjectValue")
+		from.Name = "Home"
+		from.Value = home
+		from.Parent = actor
+		pool.actors[slot] = actor
+		actor.Parent = home.Parent
+	end
+	local started = os.clock()
+	while pool.ready < WORKERS and os.clock() - started < 10 do
+		task.wait()
+	end
+	local function close()
+		pools[name] = nil
+		for _, actor in pool.actors do
+			actor:Destroy()
+		end
+	end
+	if pool.ready < WORKERS then
+		close()
+		return nil
+	end
+	return {
+		workers = {
+			count = WORKERS,
+			run = function(slot: number, job: any, done: Reply)
+				pool.waiting[slot] = done
+				pool.actors[slot]:SendMessage("job", job)
+			end,
+		},
+		close = close,
+	}
+end
 
 local function child(parent: Instance, name: string): Instance
 	local found = parent:FindFirstChild(name)
@@ -58,7 +133,9 @@ for _, module in Programs:GetChildren() do
 			end,
 			vector3 = Vector3.new,
 		})
-		local result = Runtime.run(require(module), {
+		local program = require(module)
+		local pool = if program.threads then hire(module.Name) else nil
+		local ok, result = pcall(Runtime.run, program, {
 			bridge = bridge,
 			yield = function()
 				task.wait()
@@ -66,7 +143,14 @@ for _, module in Programs:GetChildren() do
 			report = function(text)
 				report(module.Name, text)
 			end,
+			workers = if pool then pool.workers else nil,
 		})
+		if pool then
+			pool.close()
+		end
+		if not ok then
+			error(result, 0)
+		end
 		print(`[lasm] {module.Name} exited with code {result.exitCode}`)
 	end)
 end

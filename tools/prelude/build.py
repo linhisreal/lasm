@@ -13,13 +13,13 @@ FILES = ["string", "stdlib", "callbacks", "env", "stdio", "files", "folders", "p
 FLAGS = (
     "-S -Os -ffreestanding -fno-builtin -fno-math-errno -ffp-contract=off -fno-pic -fno-vectorize"
     " -fno-slp-vectorize -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector"
-    " -fno-asynchronous-unwind-tables -fno-jump-tables -w"
+    " -fno-asynchronous-unwind-tables -fno-jump-tables -ftls-model=local-exec -w"
 ).split()
 PLUS = [f"plus/{name}" for name in ("errors", "containers", "strings", "ids", "locale", "facets", "streams", "system", "files", "codecs", "numbers", "resources", "constants", "older", "oldest")]
 PLUS_FLAGS = (
     "-S -Os -fexceptions -fno-builtin -ffp-contract=off -fno-pic -fno-vectorize -fno-slp-vectorize"
     " -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector -fno-asynchronous-unwind-tables"
-    " -fno-jump-tables -fno-threadsafe-statics -fno-access-control -fno-strict-aliasing"
+    " -fno-jump-tables -ftls-model=local-exec -fno-threadsafe-statics -fno-access-control -fno-strict-aliasing"
     " -Xclang -fno-c++-static-destructors -w"
 ).split()
 # Nothing packages these headers for rv32, and Arm's have the same sizes.
@@ -33,7 +33,7 @@ RISCV_HEADERS = [
         STUBS.name, f"{ARM_HEADERS}/c++/13", f"{ARM_HEADERS}/c++/13/arm-linux-gnueabihf", ARM_HEADERS
     )),
 ]
-EXTRA = {"streaming": ["-mgeneral-regs-only"], "callbacks": ["-fexceptions"]}
+EXTRA = {"streaming": ["-mgeneral-regs-only"], "callbacks": ["-fexceptions"], "threads": ["-fexceptions"], "time": ["-fexceptions"]}
 DROP = re.compile(
     r"\.(globl|global|hidden|type|size|cfi_\w+|addrsig\w*|ident|file|text|fnstart|fnend|save|vsave"
     r"|setfp|pad|cantunwind|attribute|eabi_attribute|option|syntax|cpu|arch|fpu|code|arm|thumb"
@@ -70,7 +70,7 @@ def units(text, comment, plus, unwound, options):
     assert all("2idE,comdat" in line for line in re.findall(r"\.section\s+\.init_array.*", text))
     shown = set(re.findall(r"^\s*\.(?:globl|weak)\s+([\w.$]+)", text, re.M))
     functions, data, private = {}, {}, {}
-    in_text, align, current, handlers, skipped = True, 1, None, False, False
+    in_text, align, current, handlers, skipped, own_copy, constant = True, 1, None, False, False, False, False
     jump = "j" if "riscv" in options else {"//": "b", "@": "b"}.get(comment, "jmp")
     for line in text.splitlines():
         if '"' not in line:
@@ -88,6 +88,8 @@ def units(text, comment, plus, unwound, options):
             in_text = word.startswith((".text", ".section .text"))
             handlers = word.startswith(".section .gcc_except_table")
             skipped = word.startswith(".section .init_array")
+            own_copy = word.startswith((".section .tdata", ".section .tbss"))
+            constant = word.startswith((".section .rodata", ".section .data.rel.ro"))
             align, current = 1, None if not in_text else current
             continue
         alias = re.fullmatch(r"\.set ([\w.$]+), ([\w.$]+)", word)
@@ -105,7 +107,7 @@ def units(text, comment, plus, unwound, options):
         label = re.fullmatch(r"([\w.$]+):", word)
         if label:
             name = label[1]
-            if (not plus and name.startswith((".Lfunc_end", ".Ltmp"))) or name.startswith(("$", "GCC_except_table")):
+            if (not unwound and name.startswith((".Lfunc_end", ".Ltmp"))) or name.startswith(("$", "GCC_except_table")):
                 continue
             if handlers and not name.startswith(".Lexception"):
                 if current:
@@ -119,6 +121,10 @@ def units(text, comment, plus, unwound, options):
                 functions[name] = current
             else:
                 current.append(align)
+                if own_copy:
+                    current.append("    .section .tdata")
+                elif constant and not name.startswith("."):
+                    current.append("    .section .data.rel.ro")
                 if handlers:
                     tables.add(name)
                 (private if name.startswith(".") else data)[name] = current
@@ -132,6 +138,11 @@ def units(text, comment, plus, unwound, options):
             current += [f"{here}:", f"    .long {there}-{here}"]
             continue
         current.append("    " + re.sub(r" +", " ", word) if '"' not in word else "    " + word)
+    # ARM reaches thread-local variables through constants between its functions.
+    for body in functions.values():
+        for at in reversed([n for n, line in enumerate(body) if line.endswith("(TPOFF)")]):
+            private[body[at - 1][:-1]] = [4, body[at]]
+            del body[at - 1 : at + 1]
     # A name of a file's own could be one of the program's, or of another file here.
     own = {name for name in (*functions, *data) if name not in shown}
     assert plus or not {name for name in own if "." not in name and not name.startswith("__lasm_")}, own
@@ -215,7 +226,7 @@ def library(files, options, comment, others=()):
 def outline_atomics():
     # `gcc -moutline-atomics`, the default, calls these.
     out = []
-    for order, suffix in ("relax", ""), ("acq", "a"), ("rel", "l"), ("acq_rel", "al"):
+    for order, suffix in ("relax", ""), ("acq", "a"), ("rel", "l"), ("acq_rel", "al"), ("sync", "al"):
         for size, letter, reg in (1, "b", "w"), (2, "h", "w"), (4, "", "w"), (8, "", "x"):
             for op in "swp", "ldadd", "ldclr", "ldeor", "ldset":
                 name = f"__aarch64_{op}{size}_{order}"
@@ -249,7 +260,7 @@ def both(crate, comment, options, more=(), others=(), written=()):
     write(CRATES / crate / "libstdc++.s", comment, library(PLUS, options, comment, others))
 
 
-ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only"
+ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only -mtp=cp15"
 RISCV = "--target=riscv32-unknown-elf -march=rv32imafd_zfa -menable-experimental-extensions"
 JOBS = [
     ("lasm-x86/src", "#", "--target=x86_64-linux-gnu -msse4.1", ["quad", "start", "integers"]),

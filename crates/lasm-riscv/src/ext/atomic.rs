@@ -43,7 +43,7 @@ pub(crate) fn atomic(
         let rd = ctx.reg(ops, 0)?;
         let base = address(1)?;
         let old = word(&mut e, base);
-        e.set(RESERVATION, Value::Reg(base));
+        reserve(ctx, &mut e, Value::Reg(base));
         e.set(rd, old);
         return e.done().map(Some);
     }
@@ -63,9 +63,11 @@ pub(crate) fn atomic(
     let rd = ctx.reg(ops, 0)?;
     let src = ctx.value(ops, 1)?;
     let base = address(2)?;
-    // A single hart's reservation holds until the next sc.w, so only the address can break it.
     if name == "sc" {
-        let reserved = Value::Reg(RESERVATION);
+        let reserved = match monitor(ctx, &mut e) {
+            Some(cell) => e.load(cell, 0, 4),
+            None => Value::Reg(RESERVATION),
+        };
         let old = word(&mut e, base);
         let new = e.select(Cond::Eq, reserved, Value::Reg(base), src, old);
         let failed = e.select(
@@ -81,7 +83,7 @@ pub(crate) fn atomic(
             offset: 0,
             size: 4,
         });
-        e.set(RESERVATION, Value::Imm(0));
+        reserve(ctx, &mut e, Value::Imm(0));
         e.set(rd, failed);
         return e.done().map(Some);
     }
@@ -118,6 +120,27 @@ pub(crate) fn atomic(
     });
     e.set(rd, old);
     e.done().map(Some)
+}
+
+fn monitor(ctx: &Ctx, e: &mut Emit) -> Option<Reg> {
+    let address = ctx.monitor?;
+    let cell = e.temp();
+    e.set(cell, Value::Imm(address));
+    Some(cell)
+}
+
+fn reserve(ctx: &Ctx, e: &mut Emit, address: Value) {
+    // One thread's reservation holds until its next sc.w. With more of them it is in memory, where
+    // the runtime clears it when another one gets a turn.
+    match monitor(ctx, e) {
+        Some(base) => e.ops.push(Op::Store {
+            src: address,
+            base,
+            offset: 0,
+            size: 4,
+        }),
+        None => e.set(RESERVATION, address),
+    }
 }
 
 fn ordered_access(

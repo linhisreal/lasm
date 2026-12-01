@@ -270,7 +270,10 @@ impl Lowerer<'_> {
                 } else {
                     (GS_BASE, 0)
                 };
-                if instr.mnemonic.starts_with("rd") {
+                let moves = self.program.moves_fs || slot == GS_BASE;
+                if instr.mnemonic.starts_with("rd") && !moves {
+                    self.write(&ops[0], size, &[Value::Imm(hidden), Value::Imm(0)])?;
+                } else if instr.mnemonic.starts_with("rd") {
                     let low = self.bin(BinOp::Xor, reg(slot), Value::Imm(hidden));
                     self.write(&ops[0], size, &[low, reg(slot + 1)])?;
                 } else {

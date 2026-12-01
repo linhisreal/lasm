@@ -19,6 +19,7 @@ lasm build <INPUT>... --arch <riscv|x86-64|aarch64|armv7> (-o <FILE> | --out-dir
 - `--json` prints build errors as JSON on stdout instead of text on stderr.
 - `run-program <file.luau> one two` passes `one` and `two` to the program in `argv`.
 - `run-program --profile` prints the ten hottest blocks.
+- `run-program --workers=3` runs threads as Actors would.
 - `run-program --syscalls` logs each system call as a line, and `--stats` prints a summary when the program finishes. Both write to stderr.
 
 ```
@@ -50,7 +51,9 @@ Bad directives and sections are listed with the rest. A dim last line counts the
 
 ## Studio
 
-In Studio, run `rojo serve`, connect and press Play. `ServerScriptService.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
+In Studio, run `rojo serve`, connect and press Play. `ServerScriptService.Lasm.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
+
+That script is in an Actor, and so is `ServerStorage.LasmWorker.RunJobs`. Programs that start threads get four copies of the second to run in. Without either Actor their threads take turns in one.
 
 For a place file instead, build into `build` and open the result in Studio:
 

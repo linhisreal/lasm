@@ -4,6 +4,7 @@ use lasm_asm::data::{align_up, alignment, bss_directive, common, data_directive,
 use lasm_asm::labels::{alias, resolve_aliases};
 use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
+use lasm_asm::threads::BLOCK;
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::data::DIALECT;
@@ -15,7 +16,7 @@ const TLS_SIZE: u32 = 64;
 const LARGEST_TLS: i64 = 4096;
 
 // `-fsplit-stack` reads its stack's limit at `%fs:112`, which is 0 here.
-fn thread_size(items: &[Item]) -> u32 {
+pub(crate) fn thread_size(items: &[Item]) -> u32 {
     let ends = items.iter().flat_map(|item| match &item.kind {
         ItemKind::Instr(i) => i.operands.as_slice(),
         _ => &[],
@@ -183,15 +184,18 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
         })
         .collect();
     symbols.insert(GOT.to_string(), 0);
-    symbols.insert(THREAD.to_string(), (base + tls_offset) as Addr);
+    // A program with threads has the block after its thread-local variables.
+    let own = symbols.get(BLOCK).copied();
+    let tls_base = own.unwrap_or((base + tls_offset) as Addr);
+    symbols.insert(THREAD.to_string(), tls_base);
     problems.extend(resolve_aliases(aliases, &mut symbols, resolve));
     let layout = Layout {
         symbols,
         block_starts,
         rodata_base: (base + rodata_offset) as Addr,
-        tls_base: (base + tls_offset) as Addr,
+        tls_base,
         image_len: image_len as usize,
-        bss_size: (tls_offset - image_len) as u32 + thread_size(items),
+        bss_size: (tls_offset - image_len) as u32 + own.map_or_else(|| thread_size(items), |_| 0),
         pcs,
         in_memory,
     };

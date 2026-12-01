@@ -1,6 +1,6 @@
 #include "base.h"
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 _Noreturn void __chk_fail(void);
 void *realloc(void *p, size_t n);
 size_t strlen(const char *s);

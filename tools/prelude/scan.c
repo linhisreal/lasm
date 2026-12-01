@@ -1,7 +1,7 @@
 #include "base.h"
 
 int isspace(int c);
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 
 // The digits past `KEPT` can only break a tie, so one digit stands for them.
 #if __LDBL_MANT_DIG__ == 53

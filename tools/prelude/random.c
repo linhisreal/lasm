@@ -66,7 +66,7 @@ int rand_r(u32 *seed)
     return r;
 }
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 long getrandom(void *to, size_t n, unsigned flags)
 {
     long r = call(SYS_RANDOM, (long)to, n, flags);

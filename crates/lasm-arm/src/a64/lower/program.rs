@@ -43,7 +43,8 @@ impl Traits {
             Isa::A32 => crate::a32::dsp::sees(items),
             Isa::A64 => (false, false),
         };
-        let thread = a64 && status::sets_thread(items, plan.rewrites);
+        let threads = lasm_asm::threads::starts(items);
+        let thread = threads || a64 && status::sets_thread(items, plan.rewrites);
         let scalable = a64 && sve::uses(items);
         // Code the program writes may use SVE where the source doesn't.
         let wide = vector > sve::SHORT.into() && (scalable || plan.rewrites);
@@ -63,7 +64,7 @@ impl Traits {
             } else {
                 Signs::Nothing
             },
-            scalable: scalable || wide || thread,
+            scalable: scalable || wide || a64 && thread,
             vector: if wide { vector } else { sve::SHORT.into() },
             interprets: wide && (vector > sve::LONG.into() || sve::resizes(items)),
             // SME's own memory comes last.

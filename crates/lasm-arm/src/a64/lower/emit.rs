@@ -6,6 +6,7 @@ use lasm_asm::labels::{is_alias, shown};
 use lasm_asm::or_next;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
+use lasm_asm::threads;
 use lasm_ir::{
     Addr, Arch, Block, DATA_BASE, Diagnostic, Op, Program, Rewrites, Source, TEXT_BASE, Terminator,
     Value,
@@ -20,7 +21,7 @@ use super::ops::Lowerer;
 use super::pointers::Signs;
 use super::program::Traits;
 use super::syscalls::narrow_syscalls;
-use super::{prelude, slots, state, sve, xlo};
+use super::{END_OF_TEXT, prelude, slots, state, sve, xlo};
 use crate::a32::native::{Plan, is_align, is_data, reached};
 use crate::a32::sets_thumb;
 use crate::a64::parser::{Arg, Instruction, Item, ItemKind};
@@ -290,6 +291,7 @@ impl<'a> Emitter<'a> {
             note,
             access,
             call,
+            syncs: syncs(mnemonic, self.traits.isa),
         });
         self.falls = call || matches!(term, None | Some(Terminator::Branch { .. }));
         self.builder.push(pc, ops, term);
@@ -455,6 +457,7 @@ impl<'a> Emitter<'a> {
             flags: None,
             vector: self.traits.wide().then_some(vector),
             resizes: self.traits.interprets,
+            threads: threads::of(items, &layout.addresses, |i| i.mnemonic == END_OF_TEXT),
         })
     }
 }
@@ -494,4 +497,18 @@ fn offsets<'a>(
             .filter(|(_, offset)| *offset != 0)
             .filter_map(|(name, offset)| Some(symbols.get(name)?.wrapping_add(offset as u32) & !1))
     })
+}
+
+fn syncs(mnemonic: &str, isa: Isa) -> bool {
+    let both = ["dmb", "dsb", "yield", "wfe", "swp"];
+    let own: &[&str] = match isa {
+        Isa::A64 => &[
+            "ldar", "ldapr", "ldlar", "stlr", "stllr", "ldxr", "ldaxr", "ldxp", "ldaxp", "stxr",
+            "stlxr", "stxp", "stlxp", "cas", "ldadd", "ldclr", "ldset", "ldeor", "ldsmax",
+            "ldsmin", "ldumax", "ldumin", "stadd", "stclr", "stset", "steor", "stsmax", "stsmin",
+            "stumax", "stumin",
+        ],
+        Isa::A32 => &["ldrex", "strex", "lda", "stl", "mcr"],
+    };
+    (both.iter().chain(own)).any(|start| mnemonic.starts_with(start))
 }

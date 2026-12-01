@@ -26,7 +26,13 @@ keep() {
 arm=/usr/arm-linux-gnueabihf/include
 mkdir -p "$native/stubs/gnu" && touch "$native/stubs/gnu/stubs-soft.h"
 headers="-nostdinc++ -isystem $native/stubs -isystem $arm/c++/13 -isystem $arm/c++/13/arm-linux-gnueabihf -isystem $arm"
-linux="-D__linux__ -D__gnu_linux__ -D__unix__ -D_GNU_SOURCE"
+linux="-D__linux__ -D__gnu_linux__ -D__unix__ -D_GNU_SOURCE -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64"
+mkdir -p "$native/riscv/sys" && echo '#define SYS_futex 422' > "$native/riscv/sys/syscall.h"
+# RISC-V has no older functions with 32-bit times, so these have their plain names.
+plain() {
+    sed -E 's/\b__(pthread_[a-z_]+|sem_[a-z_]+|nanosleep|clock_gettime|time|gettimeofday)64\b/\1/g;
+        s/\b__clock_nanosleep_time64\b/clock_nanosleep/g'
+}
 # The counts are compared through the file that `gcov` reads, whose name comes from the compiler.
 coverage() {
     sed "s|\"[^\"]*[.]gcda|\"/tmp/lasm/coverage.gcda|" | keep "$1"
@@ -51,7 +57,7 @@ for src in ${*:-*.c *.cpp}; do
     fi
     plus= link= gnu=gcc soft= bare= free=-ffreestanding
     if [ "$src" != "$name.c" ]; then
-        plus=++ link=-lstdc++ gnu=g++ soft=$headers bare="$headers $linux" free=
+        plus=++ link=-lstdc++ gnu=g++ soft=$headers bare="-isystem $native/riscv $headers $linux" free=
     fi
     flags=$(sed -n '1s|^// flags: ||p' "$src")
     for arch in x86_64 riscv aarch64 arm; do
@@ -84,9 +90,9 @@ for src in ${*:-*.c *.cpp}; do
     clang$plus --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |
         keep "../aarch64/libc/$name.s"
     clang$plus $bare --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -w -S -O2 $flags -o - "$src" |
-        keep "../riscv/libc/$name.s"
+        plain | keep "../riscv/libc/$name.s"
     clang$plus $bare --target=riscv32-unknown-elf -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off $flags -o - "$src" |
-        keep "../riscv/libc/$name-fd.s"
+        plain | keep "../riscv/libc/$name-fd.s"
     arm-linux-gnueabihf-$gnu -S -w -O2 -march=armv7-a+vfpv3-d16 $free -fno-stack-protector $flags -o - "$src" |
         keep "../arm/libc/$name.s"
     clang$plus $soft --target=armv7a-linux-gnueabi -mfloat-abi=soft -w -S -O2 $flags -o - "$src" |

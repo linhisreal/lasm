@@ -15,6 +15,12 @@
 #include <regex>
 #include <system_error>
 
+extern "C" {
+int __lasm_futex(void *at, int value, int clock, const void *until);
+void __lasm_wake_all(void *at);
+int __lasm_processors(void);
+}
+
 namespace std {
 error_category::~error_category() { }
 __cow_string error_category::_M_message(int code) const { return __cow_string(message(code)); }
@@ -137,12 +143,34 @@ void __throw_regex_error(regex_constants::error_type code) { throw regex_error(c
 bad_weak_ptr::~bad_weak_ptr() noexcept { }
 const char *bad_weak_ptr::what() const noexcept { return "bad_weak_ptr"; }
 
-// One thread is all there is, so another can't start.
 thread::_State::~_State() = default;
-void thread::_M_start_thread(_State_ptr, void (*)()) { __throw_system_error(int(errc::resource_unavailable_try_again)); }
-void thread::join() { __throw_system_error(int(_M_id == id() ? errc::invalid_argument : errc::no_such_process)); }
-void thread::detach() { __throw_system_error(int(_M_id == id() ? errc::invalid_argument : errc::no_such_process)); }
-unsigned thread::hardware_concurrency() noexcept { return 1; }
+static void *__lasm_run_state(void *held)
+{
+    thread::_State_ptr state { static_cast<thread::_State *>(held) };
+    state->_M_run();
+    return 0;
+}
+void thread::_M_start_thread(_State_ptr state, void (*)())
+{
+    if (int code = __gthread_create(&_M_id._M_thread, __lasm_run_state, state.get()))
+        __throw_system_error(code);
+    state.release();
+}
+void thread::join()
+{
+    int code = _M_id == id() ? EINVAL : __gthread_join(_M_id._M_thread, 0);
+    if (code)
+        __throw_system_error(code);
+    _M_id = id();
+}
+void thread::detach()
+{
+    int code = _M_id == id() ? EINVAL : __gthread_detach(_M_id._M_thread);
+    if (code)
+        __throw_system_error(code);
+    _M_id = id();
+}
+unsigned thread::hardware_concurrency() noexcept { return __lasm_processors(); }
 namespace this_thread {
 void __sleep_for(chrono::seconds s, chrono::nanoseconds ns)
 {
@@ -153,25 +181,35 @@ void __sleep_for(chrono::seconds s, chrono::nanoseconds ns)
 condition_variable::condition_variable() noexcept = default;
 condition_variable::~condition_variable() noexcept = default;
 void condition_variable::wait(unique_lock<mutex> &lock) { _M_cond.wait(*lock.mutex()); }
-void condition_variable::notify_one() noexcept { }
-void condition_variable::notify_all() noexcept { }
-void notify_all_at_thread_exit(condition_variable &, unique_lock<mutex> lock)
+void condition_variable::notify_one() noexcept { _M_cond.notify_one(); }
+void condition_variable::notify_all() noexcept { _M_cond.notify_all(); }
+void notify_all_at_thread_exit(condition_variable &wakes, unique_lock<mutex> lock)
 {
-    __cxxabiv1::__cxa_thread_atexit([](void *held) { static_cast<mutex *>(held)->unlock(); }, lock.release(), 0);
+    struct last {
+        condition_variable &wakes;
+        mutex &held;
+    };
+    auto done = [](void *with) {
+        unique_ptr<last> l { static_cast<last *>(with) };
+        l->held.unlock();
+        l->wakes.notify_all();
+    };
+    __cxxabiv1::__cxa_thread_atexit(done, new last { wakes, *lock.release() }, 0);
 }
-bool __atomic_futex_unsigned_base::_M_futex_wait_until(unsigned *, unsigned, bool wait_for, chrono::seconds s, chrono::nanoseconds ns)
+static bool __lasm_wait_for(unsigned *at, unsigned value, int clock, bool ends, long long seconds, long nanoseconds)
 {
-    moment t = { wait_for ? s.count() : 0, wait_for ? long(ns.count()) : 1000000 };
-    clock_nanosleep(CLOCK_REALTIME, wait_for ? TIMER_ABSTIME : 0, t, 0);
-    return !wait_for;
+    moment t = { decltype(moment::seconds)(seconds), nanoseconds };
+    return __lasm_futex(at, value, clock, ends ? &t : 0) != ETIMEDOUT;
 }
-bool __atomic_futex_unsigned_base::_M_futex_wait_until_steady(unsigned *, unsigned, bool wait_for, chrono::seconds s, chrono::nanoseconds ns)
+bool __atomic_futex_unsigned_base::_M_futex_wait_until(unsigned *at, unsigned value, bool ends, chrono::seconds s, chrono::nanoseconds ns)
 {
-    moment t = { wait_for ? s.count() : 0, wait_for ? long(ns.count()) : 1000000 };
-    clock_nanosleep(CLOCK_MONOTONIC, wait_for ? TIMER_ABSTIME : 0, t, 0);
-    return !wait_for;
+    return __lasm_wait_for(at, value, CLOCK_REALTIME, ends, s.count(), ns.count());
 }
-void __atomic_futex_unsigned_base::_M_futex_notify_all(unsigned *) { }
+bool __atomic_futex_unsigned_base::_M_futex_wait_until_steady(unsigned *at, unsigned value, bool ends, chrono::seconds s, chrono::nanoseconds ns)
+{
+    return __lasm_wait_for(at, value, CLOCK_MONOTONIC, ends, s.count(), ns.count());
+}
+void __atomic_futex_unsigned_base::_M_futex_notify_all(unsigned *at) { __lasm_wake_all(at); }
 
 __thread void *__once_callable;
 __thread void (*__once_call)();

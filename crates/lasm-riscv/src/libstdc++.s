@@ -2244,206 +2244,257 @@ _ZNSt15underflow_errorD1Ev:
     j _ZNSt13runtime_errorD2Ev
 
 _ZTVSt16nested_exception:
+    .section .data.rel.ro
     .word 0, _ZTISt16nested_exception, _ZNSt16nested_exceptionD2Ev, _ZNSt16nested_exceptionD0Ev
     .balign 4
 
 _ZTVSt11logic_error:
+    .section .data.rel.ro
     .word 0, _ZTISt11logic_error, _ZNSt11logic_errorD2Ev, _ZNSt11logic_errorD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt13runtime_error:
+    .section .data.rel.ro
     .word 0, _ZTISt13runtime_error, _ZNSt13runtime_errorD2Ev, _ZNSt13runtime_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTVSt12domain_error:
+    .section .data.rel.ro
     .word 0, _ZTISt12domain_error, _ZNSt11logic_errorD2Ev, _ZNSt12domain_errorD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt16invalid_argument:
+    .section .data.rel.ro
     .word 0, _ZTISt16invalid_argument, _ZNSt11logic_errorD2Ev, _ZNSt16invalid_argumentD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt12length_error:
+    .section .data.rel.ro
     .word 0, _ZTISt12length_error, _ZNSt11logic_errorD2Ev, _ZNSt12length_errorD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt12out_of_range:
+    .section .data.rel.ro
     .word 0, _ZTISt12out_of_range, _ZNSt11logic_errorD2Ev, _ZNSt12out_of_rangeD0Ev, _ZNKSt11logic_error4whatEv
     .balign 4
 
 _ZTVSt11range_error:
+    .section .data.rel.ro
     .word 0, _ZTISt11range_error, _ZNSt13runtime_errorD2Ev, _ZNSt11range_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTVSt14overflow_error:
+    .section .data.rel.ro
     .word 0, _ZTISt14overflow_error, _ZNSt13runtime_errorD2Ev, _ZNSt14overflow_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTVSt15underflow_error:
+    .section .data.rel.ro
     .word 0, _ZTISt15underflow_error, _ZNSt13runtime_errorD2Ev, _ZNSt15underflow_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTSSt8bad_cast:
+    .section .data.rel.ro
     .asciz "St8bad_cast"
     .balign 4
 
 _ZTSSt9exception:
+    .section .data.rel.ro
     .asciz "St9exception"
     .balign 4
 
 _ZTISt9exception:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt9exception
     .balign 4
 
 _ZTISt8bad_cast:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt8bad_cast, _ZTISt9exception
     .balign 4
 
 _ZTSSt10bad_typeid:
+    .section .data.rel.ro
     .asciz "St10bad_typeid"
     .balign 4
 
 _ZTISt10bad_typeid:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt10bad_typeid, _ZTISt9exception
     .balign 4
 
 _ZTSSt20bad_array_new_length:
+    .section .data.rel.ro
     .asciz "St20bad_array_new_length"
     .balign 4
 
 _ZTSSt9bad_alloc:
+    .section .data.rel.ro
     .asciz "St9bad_alloc"
     .balign 4
 
 _ZTISt9bad_alloc:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt9bad_alloc, _ZTISt9exception
     .balign 4
 
 _ZTISt20bad_array_new_length:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt20bad_array_new_length, _ZTISt9bad_alloc
     .balign 4
 
 _ZTSSt13bad_exception:
+    .section .data.rel.ro
     .asciz "St13bad_exception"
     .balign 4
 
 _ZTISt13bad_exception:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13bad_exception, _ZTISt9exception
     .balign 4
 
 _ZTSSt17bad_function_call:
+    .section .data.rel.ro
     .asciz "St17bad_function_call"
     .balign 4
 
 _ZTISt17bad_function_call:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt17bad_function_call, _ZTISt9exception
     .balign 4
 
 _ZTSSt12length_error:
+    .section .data.rel.ro
     .asciz "St12length_error"
     .balign 4
 
 _ZTSSt11logic_error:
+    .section .data.rel.ro
     .asciz "St11logic_error"
     .balign 4
 
 _ZTISt11logic_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11logic_error, _ZTISt9exception
     .balign 4
 
 _ZTISt12length_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12length_error, _ZTISt11logic_error
     .balign 4
 
 _ZTSSt12out_of_range:
+    .section .data.rel.ro
     .asciz "St12out_of_range"
     .balign 4
 
 _ZTISt12out_of_range:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12out_of_range, _ZTISt11logic_error
     .balign 4
 
 _ZTSSt12domain_error:
+    .section .data.rel.ro
     .asciz "St12domain_error"
     .balign 4
 
 _ZTISt12domain_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12domain_error, _ZTISt11logic_error
     .balign 4
 
 _ZTSSt16invalid_argument:
+    .section .data.rel.ro
     .asciz "St16invalid_argument"
     .balign 4
 
 _ZTISt16invalid_argument:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt16invalid_argument, _ZTISt11logic_error
     .balign 4
 
 _ZTSSt13runtime_error:
+    .section .data.rel.ro
     .asciz "St13runtime_error"
     .balign 4
 
 _ZTISt13runtime_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13runtime_error, _ZTISt9exception
     .balign 4
 
 _ZTSSt11range_error:
+    .section .data.rel.ro
     .asciz "St11range_error"
     .balign 4
 
 _ZTISt11range_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11range_error, _ZTISt13runtime_error
     .balign 4
 
 _ZTSSt14overflow_error:
+    .section .data.rel.ro
     .asciz "St14overflow_error"
     .balign 4
 
 _ZTISt14overflow_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14overflow_error, _ZTISt13runtime_error
     .balign 4
 
 _ZTSSt15underflow_error:
+    .section .data.rel.ro
     .asciz "St15underflow_error"
     .balign 4
 
 _ZTISt15underflow_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt15underflow_error, _ZTISt13runtime_error
     .balign 4
 
 _ZTVSt9exception:
+    .section .data.rel.ro
     .word 0, _ZTISt9exception, _ZNSt9exceptionD2Ev, _ZNSt9exceptionD0Ev, _ZNKSt9exception4whatEv
     .balign 4
 
 _ZTVSt13bad_exception:
+    .section .data.rel.ro
     .word 0, _ZTISt13bad_exception, _ZNSt9exceptionD2Ev, _ZNSt13bad_exceptionD0Ev, _ZNKSt13bad_exception4whatEv
     .balign 4
 
 _ZTVSt8bad_cast:
+    .section .data.rel.ro
     .word 0, _ZTISt8bad_cast, _ZNSt9exceptionD2Ev, _ZNSt8bad_castD0Ev, _ZNKSt8bad_cast4whatEv
     .balign 4
 
 _ZTVSt10bad_typeid:
+    .section .data.rel.ro
     .word 0, _ZTISt10bad_typeid, _ZNSt9exceptionD2Ev, _ZNSt10bad_typeidD0Ev, _ZNKSt10bad_typeid4whatEv
     .balign 4
 
 _ZTVSt9bad_alloc:
+    .section .data.rel.ro
     .word 0, _ZTISt9bad_alloc, _ZNSt9exceptionD2Ev, _ZNSt9bad_allocD0Ev, _ZNKSt9bad_alloc4whatEv
     .balign 4
 
 _ZTVSt20bad_array_new_length:
+    .section .data.rel.ro
     .word 0, _ZTISt20bad_array_new_length, _ZNSt9exceptionD2Ev, _ZNSt20bad_array_new_lengthD0Ev, _ZNKSt20bad_array_new_length4whatEv
     .balign 4
 
 _ZTSSt16nested_exception:
+    .section .data.rel.ro
     .asciz "St16nested_exception"
     .balign 4
 
 _ZTISt16nested_exception:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt16nested_exception
     .balign 4
 
 _ZTVSt17bad_function_call:
+    .section .data.rel.ro
     .word 0, _ZTISt17bad_function_call, _ZNSt9exceptionD2Ev, _ZNSt17bad_function_callD0Ev, _ZNKSt17bad_function_call4whatEv
     .balign 4
 
@@ -3022,8 +3073,8 @@ _ZNKSt8__detail20_Prime_rehash_policy11_M_next_bktEj:
     beqz a1, .p215_0
     li a2, 0
     li a3, 256
-    lui a4, %hi(_ZL6primes)
-    addi a4, a4, %lo(_ZL6primes)
+    lui a4, %hi(_ZL13__lasm_primes)
+    addi a4, a4, %lo(_ZL13__lasm_primes)
 .p215_1:
     add a5, a2, a3
     srli a5, a5, 1
@@ -3066,8 +3117,8 @@ _ZNKSt8__detail20_Prime_rehash_policy11_M_next_bktEj:
     xori a2, a1, 5
 .p215_6:
     slli a2, a2, 2
-    lui a1, %hi(_ZL6primes)
-    addi a1, a1, %lo(_ZL6primes)
+    lui a1, %hi(_ZL13__lasm_primes)
+    addi a1, a1, %lo(_ZL13__lasm_primes)
     add a1, a1, a2
     lw a1, 0(a1)
     flw fa5, 0(a0)
@@ -3368,7 +3419,8 @@ _ZNKSt4hashIeEclEe:
     ret
 .p219_2:
 
-_ZL6primes:
+_ZL13__lasm_primes:
+    .section .data.rel.ro
     .word 2, 3, 5, 7, 11, 13, 17, 19
     .word 23, 29, 31, 37, 41, 43, 47, 53
     .word 59, 61, 67, 71, 73, 79, 83, 89
@@ -13049,10 +13101,12 @@ _ZNSaIwED1Ev:
     j _ZNSaIwED2Ev
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE4nposE:
+    .section .data.rel.ro
     .word 4294967295
     .balign 4
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE4nposE:
+    .section .data.rel.ro
     .word 4294967295
     .balign 4
 
@@ -17003,6 +17057,7 @@ _ZSt12__lasm_named:
     .balign 4
 
 _ZStL5kinds:
+    .section .data.rel.ro
     .asciz "LC_CTYPE\000\000\000\000\000\000\000\000\000"
     .asciz "LC_NUMERIC\000\000\000\000\000\000\000"
     .asciz "LC_TIME\000\000\000\000\000\000\000\000\000\000"
@@ -17018,22 +17073,27 @@ _ZStL5kinds:
     .balign 4
 
 _ZZNSt6locale5_Impl21_M_replace_categoriesEPKS0_iE7kind_of:
+    .section .data.rel.ro
     .ascii "\000\001\003\002\004\005"
     .balign 4
 
 _ZSt21__lasm_classic_locale:
+    .section .data.rel.ro
     .word _ZSt14__lasm_classic
     .balign 4
 
 _ZTVNSt6locale5facetE:
+    .section .data.rel.ro
     .word 0, _ZTINSt6locale5facetE, _ZNSt6locale5facetD2Ev, _ZNSt6locale5facetD0Ev
     .balign 4
 
 _ZTSNSt6locale5facetE:
+    .section .data.rel.ro
     .asciz "NSt6locale5facetE"
     .balign 4
 
 _ZTINSt6locale5facetE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt6locale5facetE
     .balign 4
 
@@ -72986,16 +73046,19 @@ _ZGVNSt7__cxx118numpunctIcE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118numpunctIcEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx118numpunctIcEE, _ZNSt7__cxx118numpunctIcED2Ev, _ZNSt7__cxx118numpunctIcED0Ev, _ZNKSt7__cxx118numpunctIcE16do_decimal_pointEv, _ZNKSt7__cxx118numpunctIcE16do_thousands_sepEv, _ZNKSt7__cxx118numpunctIcE11do_groupingEv, _ZNKSt7__cxx118numpunctIcE11do_truenameEv
     .word _ZNKSt7__cxx118numpunctIcE12do_falsenameEv
     .balign 4
 
 _ZTVNSt7__cxx1115numpunct_bynameIcEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1115numpunct_bynameIcEE, _ZNSt7__cxx1115numpunct_bynameIcED2Ev, _ZNSt7__cxx1115numpunct_bynameIcED0Ev, _ZNKSt7__cxx118numpunctIcE16do_decimal_pointEv, _ZNKSt7__cxx118numpunctIcE16do_thousands_sepEv, _ZNKSt7__cxx118numpunctIcE11do_groupingEv, _ZNKSt7__cxx118numpunctIcE11do_truenameEv
     .word _ZNKSt7__cxx118numpunctIcE12do_falsenameEv
     .balign 4
 
 _ZTVSt16__numpunct_cacheIcE:
+    .section .data.rel.ro
     .word 0, _ZTISt16__numpunct_cacheIcE, _ZNSt16__numpunct_cacheIcED2Ev, _ZNSt16__numpunct_cacheIcED0Ev
     .balign 4
 
@@ -73004,6 +73067,7 @@ _ZGVNSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word 0, _ZTISt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE, _ZNSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRb, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRl, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRt, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRj
     .word _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRm, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRx, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRy, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRf, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRd, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRe, _ZNKSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRPv
     .balign 4
@@ -73013,6 +73077,7 @@ _ZGVNSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word 0, _ZTISt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZNSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecb, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecl, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecm, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecx
     .word _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecy, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecd, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basece, _ZNKSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecPKv
     .balign 4
@@ -73022,14 +73087,17 @@ _ZGVNSt7__cxx117collateIcE2idE:
     .balign 4
 
 _ZTVNSt7__cxx117collateIcEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx117collateIcEE, _ZNSt7__cxx117collateIcED2Ev, _ZNSt7__cxx117collateIcED0Ev, _ZNKSt7__cxx117collateIcE10do_compareEPKcS3_S3_S3_, _ZNKSt7__cxx117collateIcE12do_transformEPKcS3_, _ZNKSt7__cxx117collateIcE7do_hashEPKcS3_
     .balign 4
 
 _ZTVNSt7__cxx1114collate_bynameIcEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1114collate_bynameIcEE, _ZNSt7__cxx1114collate_bynameIcED2Ev, _ZNSt7__cxx1114collate_bynameIcED0Ev, _ZNKSt7__cxx117collateIcE10do_compareEPKcS3_S3_S3_, _ZNKSt7__cxx117collateIcE12do_transformEPKcS3_, _ZNKSt7__cxx117collateIcE7do_hashEPKcS3_
     .balign 4
 
 _ZNSt7__cxx1110moneypunctIcLb0EE4intlE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
@@ -73038,11 +73106,13 @@ _ZGVNSt7__cxx1110moneypunctIcLb0EE2idE:
     .balign 4
 
 _ZTVNSt7__cxx1110moneypunctIcLb0EEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1110moneypunctIcLb0EEE, _ZNSt7__cxx1110moneypunctIcLb0EED2Ev, _ZNSt7__cxx1110moneypunctIcLb0EED0Ev, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIcLb0EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIcLb0EE14do_curr_symbolEv
     .word _ZNKSt7__cxx1110moneypunctIcLb0EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIcLb0EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIcLb0EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIcLb0EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1110moneypunctIcLb1EE4intlE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
@@ -73051,29 +73121,35 @@ _ZGVNSt7__cxx1110moneypunctIcLb1EE2idE:
     .balign 4
 
 _ZTVNSt7__cxx1110moneypunctIcLb1EEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1110moneypunctIcLb1EEE, _ZNSt7__cxx1110moneypunctIcLb1EED2Ev, _ZNSt7__cxx1110moneypunctIcLb1EED0Ev, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIcLb1EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIcLb1EE14do_curr_symbolEv
     .word _ZNKSt7__cxx1110moneypunctIcLb1EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIcLb1EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIcLb1EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIcLb1EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1117moneypunct_bynameIcLb0EE4intlE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZTVNSt7__cxx1117moneypunct_bynameIcLb0EEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1117moneypunct_bynameIcLb0EEE, _ZNSt7__cxx1117moneypunct_bynameIcLb0EED2Ev, _ZNSt7__cxx1117moneypunct_bynameIcLb0EED0Ev, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIcLb0EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIcLb0EE14do_curr_symbolEv
     .word _ZNKSt7__cxx1110moneypunctIcLb0EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIcLb0EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIcLb0EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIcLb0EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIcLb0EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1117moneypunct_bynameIcLb1EE4intlE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZTVNSt7__cxx1117moneypunct_bynameIcLb1EEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1117moneypunct_bynameIcLb1EEE, _ZNSt7__cxx1117moneypunct_bynameIcLb1EED2Ev, _ZNSt7__cxx1117moneypunct_bynameIcLb1EED0Ev, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIcLb1EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIcLb1EE14do_curr_symbolEv
     .word _ZNKSt7__cxx1110moneypunctIcLb1EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIcLb1EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIcLb1EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIcLb1EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIcLb1EE13do_neg_formatEv
     .balign 4
 
 _ZTVSt18__moneypunct_cacheIcLb0EE:
+    .section .data.rel.ro
     .word 0, _ZTISt18__moneypunct_cacheIcLb0EE, _ZNSt18__moneypunct_cacheIcLb0EED2Ev, _ZNSt18__moneypunct_cacheIcLb0EED0Ev
     .balign 4
 
@@ -73085,6 +73161,7 @@ _ZNSt10money_base8_S_atomsE:
     .balign 4
 
 _ZTVSt18__moneypunct_cacheIcLb1EE:
+    .section .data.rel.ro
     .word 0, _ZTISt18__moneypunct_cacheIcLb1EE, _ZNSt18__moneypunct_cacheIcLb1EED2Ev, _ZNSt18__moneypunct_cacheIcLb1EED0Ev
     .balign 4
 
@@ -73093,6 +73170,7 @@ _ZGVNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES4_S4_bRSt8ios_baseRSt12_Ios_IostateRe, _ZNKSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES4_S4_bRSt8ios_baseRSt12_Ios_IostateRNS_12basic_stringIcS3_SaIcEEE
     .balign 4
 
@@ -73101,6 +73179,7 @@ _ZGVNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE, _ZNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES4_bRSt8ios_basece, _ZNKSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES4_bRSt8ios_basecRKNS_12basic_stringIcS3_SaIcEEE
     .balign 4
 
@@ -73109,10 +73188,12 @@ _ZGVNSt11__timepunctIcE2idE:
     .balign 4
 
 _ZTVSt11__timepunctIcE:
+    .section .data.rel.ro
     .word 0, _ZTISt11__timepunctIcE, _ZNSt11__timepunctIcED2Ev, _ZNSt11__timepunctIcED0Ev
     .balign 4
 
 _ZTVSt17__timepunct_cacheIcE:
+    .section .data.rel.ro
     .word 0, _ZTISt17__timepunct_cacheIcE, _ZNSt17__timepunct_cacheIcED2Ev, _ZNSt17__timepunct_cacheIcED0Ev
     .balign 4
 
@@ -73121,6 +73202,7 @@ _ZGVNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE13do_date_orderEv, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_timeES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_dateES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE14do_get_weekdayES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm
     .word _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE16do_get_monthnameES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_yearES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tmcc
     .balign 4
@@ -73158,6 +73240,7 @@ _ZNSt17__timepunct_cacheIcE12_S_timezonesE:
     .balign 4
 
 _ZTVNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE13do_date_orderEv, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_timeES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_dateES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE14do_get_weekdayES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm
     .word _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE16do_get_monthnameES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE11do_get_yearES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tmcc
     .balign 4
@@ -73167,10 +73250,12 @@ _ZGVNSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE2idE:
     .balign 4
 
 _ZTVSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word 0, _ZTISt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZNSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecPK2tmcc
     .balign 4
 
 _ZTVSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word 0, _ZTISt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZNSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED2Ev, _ZNSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEED0Ev, _ZNKSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE6do_putES3_RSt8ios_basecPK2tmcc
     .balign 4
 
@@ -73179,24 +73264,29 @@ _ZGVNSt7__cxx118messagesIcE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118messagesIcEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx118messagesIcEE, _ZNSt7__cxx118messagesIcED2Ev, _ZNSt7__cxx118messagesIcED0Ev, _ZNKSt7__cxx118messagesIcE7do_openERKNS_12basic_stringIcSt11char_traitsIcESaIcEEERKSt6locale, _ZNKSt7__cxx118messagesIcE6do_getEiiiRKNS_12basic_stringIcSt11char_traitsIcESaIcEEE, _ZNKSt7__cxx118messagesIcE8do_closeEi
     .balign 4
 
 _ZTVNSt7__cxx1115messages_bynameIcEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1115messages_bynameIcEE, _ZNSt7__cxx1115messages_bynameIcED2Ev, _ZNSt7__cxx1115messages_bynameIcED0Ev, _ZNKSt7__cxx118messagesIcE7do_openERKNS_12basic_stringIcSt11char_traitsIcESaIcEEERKSt6locale, _ZNKSt7__cxx118messagesIcE6do_getEiiiRKNS_12basic_stringIcSt11char_traitsIcESaIcEEE, _ZNKSt7__cxx118messagesIcE8do_closeEi
     .balign 4
 
 _ZTVSt14codecvt_bynameIcc11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt14codecvt_bynameIcc11__mbstate_tE, _ZNSt14codecvt_bynameIcc11__mbstate_tED2Ev, _ZNSt14codecvt_bynameIcc11__mbstate_tED0Ev, _ZNKSt7codecvtIcc11__mbstate_tE6do_outERS0_PKcS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIcc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIcc11__mbstate_tE5do_inERS0_PKcS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIcc11__mbstate_tE11do_encodingEv
     .word _ZNKSt7codecvtIcc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIcc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIcc11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTVSt23__codecvt_abstract_baseIcc11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt23__codecvt_abstract_baseIcc11__mbstate_tE, _ZNSt23__codecvt_abstract_baseIcc11__mbstate_tED2Ev, _ZNSt23__codecvt_abstract_baseIcc11__mbstate_tED0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .word __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
 
 _ZTVSt21__ctype_abstract_baseIcE:
+    .section .data.rel.ro
     .word 0, _ZTISt21__ctype_abstract_baseIcE, _ZNSt21__ctype_abstract_baseIcED2Ev, _ZNSt21__ctype_abstract_baseIcED0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .word __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
@@ -73206,16 +73296,19 @@ _ZGVNSt7__cxx118numpunctIwE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118numpunctIwEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx118numpunctIwEE, _ZNSt7__cxx118numpunctIwED2Ev, _ZNSt7__cxx118numpunctIwED0Ev, _ZNKSt7__cxx118numpunctIwE16do_decimal_pointEv, _ZNKSt7__cxx118numpunctIwE16do_thousands_sepEv, _ZNKSt7__cxx118numpunctIwE11do_groupingEv, _ZNKSt7__cxx118numpunctIwE11do_truenameEv
     .word _ZNKSt7__cxx118numpunctIwE12do_falsenameEv
     .balign 4
 
 _ZTVNSt7__cxx1115numpunct_bynameIwEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1115numpunct_bynameIwEE, _ZNSt7__cxx1115numpunct_bynameIwED2Ev, _ZNSt7__cxx1115numpunct_bynameIwED0Ev, _ZNKSt7__cxx118numpunctIwE16do_decimal_pointEv, _ZNKSt7__cxx118numpunctIwE16do_thousands_sepEv, _ZNKSt7__cxx118numpunctIwE11do_groupingEv, _ZNKSt7__cxx118numpunctIwE11do_truenameEv
     .word _ZNKSt7__cxx118numpunctIwE12do_falsenameEv
     .balign 4
 
 _ZTVSt16__numpunct_cacheIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt16__numpunct_cacheIwE, _ZNSt16__numpunct_cacheIwED2Ev, _ZNSt16__numpunct_cacheIwED0Ev
     .balign 4
 
@@ -73224,6 +73317,7 @@ _ZGVNSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word 0, _ZTISt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE, _ZNSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRb, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRl, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRt, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRj
     .word _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRm, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRx, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRy, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRf, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRd, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRe, _ZNKSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES3_S3_RSt8ios_baseRSt12_Ios_IostateRPv
     .balign 4
@@ -73233,6 +73327,7 @@ _ZGVNSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word 0, _ZTISt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZNSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewb, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewl, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewm, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewx
     .word _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewy, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewd, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewe, _ZNKSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewPKv
     .balign 4
@@ -73242,14 +73337,17 @@ _ZGVNSt7__cxx117collateIwE2idE:
     .balign 4
 
 _ZTVNSt7__cxx117collateIwEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx117collateIwEE, _ZNSt7__cxx117collateIwED2Ev, _ZNSt7__cxx117collateIwED0Ev, _ZNKSt7__cxx117collateIwE10do_compareEPKwS3_S3_S3_, _ZNKSt7__cxx117collateIwE12do_transformEPKwS3_, _ZNKSt7__cxx117collateIwE7do_hashEPKwS3_
     .balign 4
 
 _ZTVNSt7__cxx1114collate_bynameIwEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1114collate_bynameIwEE, _ZNSt7__cxx1114collate_bynameIwED2Ev, _ZNSt7__cxx1114collate_bynameIwED0Ev, _ZNKSt7__cxx117collateIwE10do_compareEPKwS3_S3_S3_, _ZNKSt7__cxx117collateIwE12do_transformEPKwS3_, _ZNKSt7__cxx117collateIwE7do_hashEPKwS3_
     .balign 4
 
 _ZNSt7__cxx1110moneypunctIwLb0EE4intlE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
@@ -73258,11 +73356,13 @@ _ZGVNSt7__cxx1110moneypunctIwLb0EE2idE:
     .balign 4
 
 _ZTVNSt7__cxx1110moneypunctIwLb0EEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1110moneypunctIwLb0EEE, _ZNSt7__cxx1110moneypunctIwLb0EED2Ev, _ZNSt7__cxx1110moneypunctIwLb0EED0Ev, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIwLb0EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIwLb0EE14do_curr_symbolEv
     .word _ZNKSt7__cxx1110moneypunctIwLb0EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIwLb0EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIwLb0EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIwLb0EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1110moneypunctIwLb1EE4intlE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
@@ -73271,33 +73371,40 @@ _ZGVNSt7__cxx1110moneypunctIwLb1EE2idE:
     .balign 4
 
 _ZTVNSt7__cxx1110moneypunctIwLb1EEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1110moneypunctIwLb1EEE, _ZNSt7__cxx1110moneypunctIwLb1EED2Ev, _ZNSt7__cxx1110moneypunctIwLb1EED0Ev, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIwLb1EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIwLb1EE14do_curr_symbolEv
     .word _ZNKSt7__cxx1110moneypunctIwLb1EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIwLb1EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIwLb1EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIwLb1EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1117moneypunct_bynameIwLb0EE4intlE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZTVNSt7__cxx1117moneypunct_bynameIwLb0EEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1117moneypunct_bynameIwLb0EEE, _ZNSt7__cxx1117moneypunct_bynameIwLb0EED2Ev, _ZNSt7__cxx1117moneypunct_bynameIwLb0EED0Ev, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIwLb0EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIwLb0EE14do_curr_symbolEv
     .word _ZNKSt7__cxx1110moneypunctIwLb0EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIwLb0EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIwLb0EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIwLb0EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIwLb0EE13do_neg_formatEv
     .balign 4
 
 _ZNSt7__cxx1117moneypunct_bynameIwLb1EE4intlE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZTVNSt7__cxx1117moneypunct_bynameIwLb1EEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1117moneypunct_bynameIwLb1EEE, _ZNSt7__cxx1117moneypunct_bynameIwLb1EED2Ev, _ZNSt7__cxx1117moneypunct_bynameIwLb1EED0Ev, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_decimal_pointEv, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_thousands_sepEv, _ZNKSt7__cxx1110moneypunctIwLb1EE11do_groupingEv, _ZNKSt7__cxx1110moneypunctIwLb1EE14do_curr_symbolEv
     .word _ZNKSt7__cxx1110moneypunctIwLb1EE16do_positive_signEv, _ZNKSt7__cxx1110moneypunctIwLb1EE16do_negative_signEv, _ZNKSt7__cxx1110moneypunctIwLb1EE14do_frac_digitsEv, _ZNKSt7__cxx1110moneypunctIwLb1EE13do_pos_formatEv, _ZNKSt7__cxx1110moneypunctIwLb1EE13do_neg_formatEv
     .balign 4
 
 _ZTVSt18__moneypunct_cacheIwLb0EE:
+    .section .data.rel.ro
     .word 0, _ZTISt18__moneypunct_cacheIwLb0EE, _ZNSt18__moneypunct_cacheIwLb0EED2Ev, _ZNSt18__moneypunct_cacheIwLb0EED0Ev
     .balign 4
 
 _ZTVSt18__moneypunct_cacheIwLb1EE:
+    .section .data.rel.ro
     .word 0, _ZTISt18__moneypunct_cacheIwLb1EE, _ZNSt18__moneypunct_cacheIwLb1EED2Ev, _ZNSt18__moneypunct_cacheIwLb1EED0Ev
     .balign 4
 
@@ -73306,6 +73413,7 @@ _ZGVNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES4_S4_bRSt8ios_baseRSt12_Ios_IostateRe, _ZNKSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES4_S4_bRSt8ios_baseRSt12_Ios_IostateRNS_12basic_stringIwS3_SaIwEEE
     .balign 4
 
@@ -73314,6 +73422,7 @@ _ZGVNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE, _ZNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES4_bRSt8ios_basewe, _ZNKSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES4_bRSt8ios_basewRKNS_12basic_stringIwS3_SaIwEEE
     .balign 4
 
@@ -73322,10 +73431,12 @@ _ZGVNSt11__timepunctIwE2idE:
     .balign 4
 
 _ZTVSt11__timepunctIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt11__timepunctIwE, _ZNSt11__timepunctIwED2Ev, _ZNSt11__timepunctIwED0Ev
     .balign 4
 
 _ZTVSt17__timepunct_cacheIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt17__timepunct_cacheIwE, _ZNSt17__timepunct_cacheIwED2Ev, _ZNSt17__timepunct_cacheIwED0Ev
     .balign 4
 
@@ -73334,6 +73445,7 @@ _ZGVNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE13do_date_orderEv, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_timeES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_dateES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE14do_get_weekdayES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm
     .word _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE16do_get_monthnameES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_yearES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tmcc
     .balign 4
@@ -73384,6 +73496,7 @@ _ZNSt17__timepunct_cacheIwE12_S_timezonesE:
     .balign 4
 
 _ZTVNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE13do_date_orderEv, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_timeES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_dateES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE14do_get_weekdayES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm
     .word _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE16do_get_monthnameES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE11do_get_yearES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tm, _ZNKSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE6do_getES4_S4_RSt8ios_baseRSt12_Ios_IostateP2tmcc
     .balign 4
@@ -73393,10 +73506,12 @@ _ZGVNSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE2idE:
     .balign 4
 
 _ZTVSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word 0, _ZTISt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZNSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewPK2tmcc
     .balign 4
 
 _ZTVSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word 0, _ZTISt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZNSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED2Ev, _ZNSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEED0Ev, _ZNKSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE6do_putES3_RSt8ios_basewPK2tmcc
     .balign 4
 
@@ -73405,29 +73520,35 @@ _ZGVNSt7__cxx118messagesIwE2idE:
     .balign 4
 
 _ZTVNSt7__cxx118messagesIwEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx118messagesIwEE, _ZNSt7__cxx118messagesIwED2Ev, _ZNSt7__cxx118messagesIwED0Ev, _ZNKSt7__cxx118messagesIwE7do_openERKNS_12basic_stringIcSt11char_traitsIcESaIcEEERKSt6locale, _ZNKSt7__cxx118messagesIwE6do_getEiiiRKNS_12basic_stringIwSt11char_traitsIwESaIwEEE, _ZNKSt7__cxx118messagesIwE8do_closeEi
     .balign 4
 
 _ZTVNSt7__cxx1115messages_bynameIwEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1115messages_bynameIwEE, _ZNSt7__cxx1115messages_bynameIwED2Ev, _ZNSt7__cxx1115messages_bynameIwED0Ev, _ZNKSt7__cxx118messagesIwE7do_openERKNS_12basic_stringIcSt11char_traitsIcESaIcEEERKSt6locale, _ZNKSt7__cxx118messagesIwE6do_getEiiiRKNS_12basic_stringIwSt11char_traitsIwESaIwEEE, _ZNKSt7__cxx118messagesIwE8do_closeEi
     .balign 4
 
 _ZTVSt14codecvt_bynameIwc11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt14codecvt_bynameIwc11__mbstate_tE, _ZNSt14codecvt_bynameIwc11__mbstate_tED2Ev, _ZNSt14codecvt_bynameIwc11__mbstate_tED0Ev, _ZNKSt7codecvtIwc11__mbstate_tE6do_outERS0_PKwS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIwc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIwc11__mbstate_tE5do_inERS0_PKcS4_RS4_PwS6_RS6_, _ZNKSt7codecvtIwc11__mbstate_tE11do_encodingEv
     .word _ZNKSt7codecvtIwc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIwc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIwc11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTVSt23__codecvt_abstract_baseIwc11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt23__codecvt_abstract_baseIwc11__mbstate_tE, _ZNSt23__codecvt_abstract_baseIwc11__mbstate_tED2Ev, _ZNSt23__codecvt_abstract_baseIwc11__mbstate_tED0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .word __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
 
 _ZTVSt21__ctype_abstract_baseIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt21__ctype_abstract_baseIwE, _ZNSt21__ctype_abstract_baseIwED2Ev, _ZNSt21__ctype_abstract_baseIwED0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .word __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
 
 _ZNSt10money_base18_S_default_patternE:
+    .section .data.rel.ro
     .ascii "\002\003\000\004"
     .balign 4
 
@@ -73436,16 +73557,19 @@ _ZSt15__lasm_catalogs:
     .balign 4
 
 _ZTVSt5ctypeIcE:
+    .section .data.rel.ro
     .word 0, _ZTISt5ctypeIcE, _ZNSt5ctypeIcED2Ev, _ZNSt5ctypeIcED0Ev, _ZNKSt5ctypeIcE10do_toupperEc, _ZNKSt5ctypeIcE10do_toupperEPcPKc, _ZNKSt5ctypeIcE10do_tolowerEc, _ZNKSt5ctypeIcE10do_tolowerEPcPKc
     .word _ZNKSt5ctypeIcE8do_widenEc, _ZNKSt5ctypeIcE8do_widenEPKcS2_Pc, _ZNKSt5ctypeIcE9do_narrowEcc, _ZNKSt5ctypeIcE9do_narrowEPKcS2_cPc
     .balign 4
 
 _ZTVSt12ctype_bynameIcE:
+    .section .data.rel.ro
     .word 0, _ZTISt12ctype_bynameIcE, _ZNSt5ctypeIcED2Ev, _ZNSt12ctype_bynameIcED0Ev, _ZNKSt5ctypeIcE10do_toupperEc, _ZNKSt5ctypeIcE10do_toupperEPcPKc, _ZNKSt5ctypeIcE10do_tolowerEc, _ZNKSt5ctypeIcE10do_tolowerEPcPKc
     .word _ZNKSt5ctypeIcE8do_widenEc, _ZNKSt5ctypeIcE8do_widenEPKcS2_Pc, _ZNKSt5ctypeIcE9do_narrowEcc, _ZNKSt5ctypeIcE9do_narrowEPKcS2_cPc
     .balign 4
 
 _ZZNKSt5ctypeIwE19_M_convert_to_wmaskEtE5names:
+    .section .data.rel.ro
     .half 8192
     .asciz "space\000"
     .zero 1
@@ -73485,21 +73609,25 @@ _ZZNKSt5ctypeIwE19_M_convert_to_wmaskEtE5names:
     .balign 4
 
 _ZTVSt5ctypeIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt5ctypeIwE, _ZNSt5ctypeIwED2Ev, _ZNSt5ctypeIwED0Ev, _ZNKSt5ctypeIwE5do_isEtw, _ZNKSt5ctypeIwE5do_isEPKwS2_Pt, _ZNKSt5ctypeIwE10do_scan_isEtPKwS2_, _ZNKSt5ctypeIwE11do_scan_notEtPKwS2_
     .word _ZNKSt5ctypeIwE10do_toupperEw, _ZNKSt5ctypeIwE10do_toupperEPwPKw, _ZNKSt5ctypeIwE10do_tolowerEw, _ZNKSt5ctypeIwE10do_tolowerEPwPKw, _ZNKSt5ctypeIwE8do_widenEc, _ZNKSt5ctypeIwE8do_widenEPKcS2_Pw, _ZNKSt5ctypeIwE9do_narrowEwc, _ZNKSt5ctypeIwE9do_narrowEPKwS2_cPc
     .balign 4
 
 _ZTVSt12ctype_bynameIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt12ctype_bynameIwE, _ZNSt5ctypeIwED2Ev, _ZNSt12ctype_bynameIwED0Ev, _ZNKSt5ctypeIwE5do_isEtw, _ZNKSt5ctypeIwE5do_isEPKwS2_Pt, _ZNKSt5ctypeIwE10do_scan_isEtPKwS2_, _ZNKSt5ctypeIwE11do_scan_notEtPKwS2_
     .word _ZNKSt5ctypeIwE10do_toupperEw, _ZNKSt5ctypeIwE10do_toupperEPwPKw, _ZNKSt5ctypeIwE10do_tolowerEw, _ZNKSt5ctypeIwE10do_tolowerEPwPKw, _ZNKSt5ctypeIwE8do_widenEc, _ZNKSt5ctypeIwE8do_widenEPKcS2_Pw, _ZNKSt5ctypeIwE9do_narrowEwc, _ZNKSt5ctypeIwE9do_narrowEPKwS2_cPc
     .balign 4
 
 _ZTVSt7codecvtIcc11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt7codecvtIcc11__mbstate_tE, _ZNSt7codecvtIcc11__mbstate_tED2Ev, _ZNSt7codecvtIcc11__mbstate_tED0Ev, _ZNKSt7codecvtIcc11__mbstate_tE6do_outERS0_PKcS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIcc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIcc11__mbstate_tE5do_inERS0_PKcS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIcc11__mbstate_tE11do_encodingEv
     .word _ZNKSt7codecvtIcc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIcc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIcc11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTVSt7codecvtIwc11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt7codecvtIwc11__mbstate_tE, _ZNSt7codecvtIwc11__mbstate_tED2Ev, _ZNSt7codecvtIwc11__mbstate_tED0Ev, _ZNKSt7codecvtIwc11__mbstate_tE6do_outERS0_PKwS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIwc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIwc11__mbstate_tE5do_inERS0_PKcS4_RS4_PwS6_RS6_, _ZNKSt7codecvtIwc11__mbstate_tE11do_encodingEv
     .word _ZNKSt7codecvtIwc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIwc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIwc11__mbstate_tE13do_max_lengthEv
     .balign 4
@@ -73517,510 +73645,637 @@ __lasm_c_letters:
     .balign 4
 
 _ZTSSt11__timepunctIcE:
+    .section .data.rel.ro
     .asciz "St11__timepunctIcE"
     .balign 4
 
 _ZTISt11__timepunctIcE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11__timepunctIcE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt11__timepunctIwE:
+    .section .data.rel.ro
     .asciz "St11__timepunctIwE"
     .balign 4
 
 _ZTISt11__timepunctIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11__timepunctIwE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx118numpunctIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118numpunctIcEE"
     .balign 4
 
 _ZTINSt7__cxx118numpunctIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx118numpunctIcEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx118numpunctIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118numpunctIwEE"
     .balign 4
 
 _ZTINSt7__cxx118numpunctIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx118numpunctIwEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx1110moneypunctIcLb0EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1110moneypunctIcLb0EEE"
     .balign 4
 
 _ZTSSt10money_base:
+    .section .data.rel.ro
     .asciz "St10money_base"
     .balign 4
 
 _ZTISt10money_base:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt10money_base
     .balign 4
 
 _ZTINSt7__cxx1110moneypunctIcLb0EEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx1110moneypunctIcLb0EEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10money_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1110moneypunctIcLb1EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1110moneypunctIcLb1EEE"
     .balign 4
 
 _ZTINSt7__cxx1110moneypunctIcLb1EEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx1110moneypunctIcLb1EEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10money_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1110moneypunctIwLb0EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1110moneypunctIwLb0EEE"
     .balign 4
 
 _ZTINSt7__cxx1110moneypunctIwLb0EEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx1110moneypunctIwLb0EEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10money_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1110moneypunctIwLb1EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1110moneypunctIwLb1EEE"
     .balign 4
 
 _ZTINSt7__cxx1110moneypunctIwLb1EEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx1110moneypunctIwLb1EEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10money_base, 2
     .balign 4
 
 _ZTSSt5ctypeIcE:
+    .section .data.rel.ro
     .asciz "St5ctypeIcE"
     .balign 4
 
 _ZTSSt10ctype_base:
+    .section .data.rel.ro
     .asciz "St10ctype_base"
     .balign 4
 
 _ZTISt10ctype_base:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt10ctype_base
     .balign 4
 
 _ZTISt5ctypeIcE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt5ctypeIcE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10ctype_base, 2
     .balign 4
 
 _ZTSSt12ctype_bynameIcE:
+    .section .data.rel.ro
     .asciz "St12ctype_bynameIcE"
     .balign 4
 
 _ZTISt12ctype_bynameIcE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12ctype_bynameIcE, _ZTISt5ctypeIcE
     .balign 4
 
 _ZTSSt5ctypeIwE:
+    .section .data.rel.ro
     .asciz "St5ctypeIwE"
     .balign 4
 
 _ZTSSt21__ctype_abstract_baseIwE:
+    .section .data.rel.ro
     .asciz "St21__ctype_abstract_baseIwE"
     .balign 4
 
 _ZTISt21__ctype_abstract_baseIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt21__ctype_abstract_baseIwE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10ctype_base, 2
     .balign 4
 
 _ZTISt5ctypeIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt5ctypeIwE, _ZTISt21__ctype_abstract_baseIwE
     .balign 4
 
 _ZTSSt12ctype_bynameIwE:
+    .section .data.rel.ro
     .asciz "St12ctype_bynameIwE"
     .balign 4
 
 _ZTISt12ctype_bynameIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12ctype_bynameIwE, _ZTISt5ctypeIwE
     .balign 4
 
 _ZTSSt7codecvtIcc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIcc11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIcc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIcc11__mbstate_tE"
     .balign 4
 
 _ZTSSt12codecvt_base:
+    .section .data.rel.ro
     .asciz "St12codecvt_base"
     .balign 4
 
 _ZTISt12codecvt_base:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt12codecvt_base
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIcc11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIcc11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIcc11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIcc11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIcc11__mbstate_tE
     .balign 4
 
 _ZTSSt7codecvtIwc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIwc11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIwc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIwc11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIwc11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIwc11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIwc11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIwc11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIwc11__mbstate_tE
     .balign 4
 
 _ZTSNSt7__cxx1115numpunct_bynameIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115numpunct_bynameIcEE"
     .balign 4
 
 _ZTINSt7__cxx1115numpunct_bynameIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115numpunct_bynameIcEE, _ZTINSt7__cxx118numpunctIcEE
     .balign 4
 
 _ZTSSt16__numpunct_cacheIcE:
+    .section .data.rel.ro
     .asciz "St16__numpunct_cacheIcE"
     .balign 4
 
 _ZTISt16__numpunct_cacheIcE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt16__numpunct_cacheIcE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "St7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTISt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7num_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "St7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTISt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7num_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx117collateIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx117collateIcEE"
     .balign 4
 
 _ZTINSt7__cxx117collateIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx117collateIcEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx1114collate_bynameIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1114collate_bynameIcEE"
     .balign 4
 
 _ZTINSt7__cxx1114collate_bynameIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1114collate_bynameIcEE, _ZTINSt7__cxx117collateIcEE
     .balign 4
 
 _ZTSNSt7__cxx1117moneypunct_bynameIcLb0EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1117moneypunct_bynameIcLb0EEE"
     .balign 4
 
 _ZTINSt7__cxx1117moneypunct_bynameIcLb0EEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1117moneypunct_bynameIcLb0EEE, _ZTINSt7__cxx1110moneypunctIcLb0EEE
     .balign 4
 
 _ZTSNSt7__cxx1117moneypunct_bynameIcLb1EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1117moneypunct_bynameIcLb1EEE"
     .balign 4
 
 _ZTINSt7__cxx1117moneypunct_bynameIcLb1EEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1117moneypunct_bynameIcLb1EEE, _ZTINSt7__cxx1110moneypunctIcLb1EEE
     .balign 4
 
 _ZTSSt18__moneypunct_cacheIcLb0EE:
+    .section .data.rel.ro
     .asciz "St18__moneypunct_cacheIcLb0EE"
     .balign 4
 
 _ZTISt18__moneypunct_cacheIcLb0EE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt18__moneypunct_cacheIcLb0EE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt18__moneypunct_cacheIcLb1EE:
+    .section .data.rel.ro
     .asciz "St18__moneypunct_cacheIcLb1EE"
     .balign 4
 
 _ZTISt18__moneypunct_cacheIcLb1EE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt18__moneypunct_cacheIcLb1EE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE"
     .balign 4
 
 _ZTINSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx119money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE"
     .balign 4
 
 _ZTINSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx119money_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt17__timepunct_cacheIcE:
+    .section .data.rel.ro
     .asciz "St17__timepunct_cacheIcE"
     .balign 4
 
 _ZTISt17__timepunct_cacheIcE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt17__timepunct_cacheIcE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE"
     .balign 4
 
 _ZTSSt9time_base:
+    .section .data.rel.ro
     .asciz "St9time_base"
     .balign 4
 
 _ZTISt9time_base:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt9time_base
     .balign 4
 
 _ZTINSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt9time_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE"
     .balign 4
 
 _ZTINSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115time_get_bynameIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE, _ZTINSt7__cxx118time_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEEE
     .balign 4
 
 _ZTSSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "St8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTISt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "St15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTISt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt15time_put_bynameIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE, _ZTISt8time_putIcSt19ostreambuf_iteratorIcSt11char_traitsIcEEE
     .balign 4
 
 _ZTSNSt7__cxx118messagesIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118messagesIcEE"
     .balign 4
 
 _ZTSSt13messages_base:
+    .section .data.rel.ro
     .asciz "St13messages_base"
     .balign 4
 
 _ZTISt13messages_base:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt13messages_base
     .balign 4
 
 _ZTINSt7__cxx118messagesIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx118messagesIcEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt13messages_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115messages_bynameIcEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115messages_bynameIcEE"
     .balign 4
 
 _ZTINSt7__cxx1115messages_bynameIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115messages_bynameIcEE, _ZTINSt7__cxx118messagesIcEE
     .balign 4
 
 _ZTSSt14codecvt_bynameIcc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St14codecvt_bynameIcc11__mbstate_tE"
     .balign 4
 
 _ZTISt14codecvt_bynameIcc11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14codecvt_bynameIcc11__mbstate_tE, _ZTISt7codecvtIcc11__mbstate_tE
     .balign 4
 
 _ZTSSt21__ctype_abstract_baseIcE:
+    .section .data.rel.ro
     .asciz "St21__ctype_abstract_baseIcE"
     .balign 4
 
 _ZTISt21__ctype_abstract_baseIcE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt21__ctype_abstract_baseIcE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt10ctype_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115numpunct_bynameIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115numpunct_bynameIwEE"
     .balign 4
 
 _ZTINSt7__cxx1115numpunct_bynameIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115numpunct_bynameIwEE, _ZTINSt7__cxx118numpunctIwEE
     .balign 4
 
 _ZTSSt16__numpunct_cacheIwE:
+    .section .data.rel.ro
     .asciz "St16__numpunct_cacheIwE"
     .balign 4
 
 _ZTISt16__numpunct_cacheIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt16__numpunct_cacheIwE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "St7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTISt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7num_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "St7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTISt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7num_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx117collateIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx117collateIwEE"
     .balign 4
 
 _ZTINSt7__cxx117collateIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx117collateIwEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx1114collate_bynameIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1114collate_bynameIwEE"
     .balign 4
 
 _ZTINSt7__cxx1114collate_bynameIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1114collate_bynameIwEE, _ZTINSt7__cxx117collateIwEE
     .balign 4
 
 _ZTSNSt7__cxx1117moneypunct_bynameIwLb0EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1117moneypunct_bynameIwLb0EEE"
     .balign 4
 
 _ZTINSt7__cxx1117moneypunct_bynameIwLb0EEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1117moneypunct_bynameIwLb0EEE, _ZTINSt7__cxx1110moneypunctIwLb0EEE
     .balign 4
 
 _ZTSNSt7__cxx1117moneypunct_bynameIwLb1EEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1117moneypunct_bynameIwLb1EEE"
     .balign 4
 
 _ZTINSt7__cxx1117moneypunct_bynameIwLb1EEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1117moneypunct_bynameIwLb1EEE, _ZTINSt7__cxx1110moneypunctIwLb1EEE
     .balign 4
 
 _ZTSSt18__moneypunct_cacheIwLb0EE:
+    .section .data.rel.ro
     .asciz "St18__moneypunct_cacheIwLb0EE"
     .balign 4
 
 _ZTISt18__moneypunct_cacheIwLb0EE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt18__moneypunct_cacheIwLb0EE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt18__moneypunct_cacheIwLb1EE:
+    .section .data.rel.ro
     .asciz "St18__moneypunct_cacheIwLb1EE"
     .balign 4
 
 _ZTISt18__moneypunct_cacheIwLb1EE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt18__moneypunct_cacheIwLb1EE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE"
     .balign 4
 
 _ZTINSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx119money_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE"
     .balign 4
 
 _ZTINSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx119money_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt17__timepunct_cacheIwE:
+    .section .data.rel.ro
     .asciz "St17__timepunct_cacheIwE"
     .balign 4
 
 _ZTISt17__timepunct_cacheIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt17__timepunct_cacheIwE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE"
     .balign 4
 
 _ZTINSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt9time_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE"
     .balign 4
 
 _ZTINSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115time_get_bynameIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE, _ZTINSt7__cxx118time_getIwSt19istreambuf_iteratorIwSt11char_traitsIwEEEE
     .balign 4
 
 _ZTSSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "St8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTISt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZTINSt6locale5facetE
     .balign 4
 
 _ZTSSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "St15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTISt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt15time_put_bynameIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE, _ZTISt8time_putIwSt19ostreambuf_iteratorIwSt11char_traitsIwEEE
     .balign 4
 
 _ZTSNSt7__cxx118messagesIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx118messagesIwEE"
     .balign 4
 
 _ZTINSt7__cxx118messagesIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSNSt7__cxx118messagesIwEE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt13messages_base, 2
     .balign 4
 
 _ZTSNSt7__cxx1115messages_bynameIwEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115messages_bynameIwEE"
     .balign 4
 
 _ZTINSt7__cxx1115messages_bynameIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115messages_bynameIwEE, _ZTINSt7__cxx118messagesIwEE
     .balign 4
 
 _ZTSSt14codecvt_bynameIwc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St14codecvt_bynameIwc11__mbstate_tE"
     .balign 4
 
 _ZTISt14codecvt_bynameIwc11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14codecvt_bynameIwc11__mbstate_tE, _ZTISt7codecvtIwc11__mbstate_tE
     .balign 4
 
 _ZStL19__lasm_month_starts:
+    .section .data.rel.ro
     .half 0, 31, 59, 90, 120, 151, 181, 212
     .half 243, 273, 304, 334, 365, 0, 31, 60
     .half 91, 121, 152, 182, 213, 244, 274, 305
@@ -74044,11 +74299,13 @@ _ZStL13plain_numbersIwE:
     .balign 4
 
 _ZZStL4fillIwEvRPSt17__timepunct_cacheIT_EP15__locale_structE5items:
+    .section .data.rel.ro
     .word 131113, 131118, 131114, 131121, 131112, 131120, 131110, 131111
     .word 131115
     .balign 4
 
 _ZZStL4fillIwEvRPSt17__timepunct_cacheIT_EP15__locale_structE4runs:
+    .section .data.rel.ro
     .word 131079, 7, 131072, 7, 131098, 12, 131086, 12
     .balign 4
 
@@ -114314,6 +114571,7 @@ _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEC1EOS4_RKS3_ONS4_14__xfe
     j _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEC2EOS4_RKS3_ONS4_14__xfer_bufptrsE
 
 _ZTVSt8ios_base:
+    .section .data.rel.ro
     .word 0, _ZTISt8ios_base, _ZNSt8ios_baseD2Ev, _ZNSt8ios_baseD0Ev
     .balign 4
 
@@ -114326,149 +114584,181 @@ _ZSt13__lasm_synced:
     .balign 4
 
 _ZTVN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word 0, _ZTIN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE, _ZNSt15basic_streambufIcSt11char_traitsIcEED2Ev, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEED0Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt15basic_streambufIcSt11char_traitsIcEE6setbufEPci, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .word _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE4syncEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE9showmanycEv, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE6xsgetnEPci, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE9underflowEv, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE5uflowEv, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE9pbackfailEi, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE6xsputnEPKci, _ZN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEE8overflowEi
     .balign 4
 
 _ZTVN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word 0, _ZTIN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE, _ZNSt15basic_streambufIwSt11char_traitsIwEED2Ev, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEED0Ev, _ZNSt15basic_streambufIwSt11char_traitsIwEE5imbueERKSt6locale, _ZNSt15basic_streambufIwSt11char_traitsIwEE6setbufEPwi, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .word _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE4syncEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE9showmanycEv, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE6xsgetnEPwi, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE9underflowEv, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE5uflowEv, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE9pbackfailEj, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE6xsputnEPKwi, _ZN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEE8overflowEj
     .balign 4
 
 _ZTVSt9basic_iosIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word 0, _ZTISt9basic_iosIcSt11char_traitsIcEE, _ZNSt9basic_iosIcSt11char_traitsIcEED2Ev, _ZNSt9basic_iosIcSt11char_traitsIcEED0Ev
     .balign 4
 
 _ZTVSt15basic_streambufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word 0, _ZTISt15basic_streambufIcSt11char_traitsIcEE, _ZNSt15basic_streambufIcSt11char_traitsIcEED2Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEED0Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt15basic_streambufIcSt11char_traitsIcEE6setbufEPci, _ZNSt15basic_streambufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt15basic_streambufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .word _ZNSt15basic_streambufIcSt11char_traitsIcEE4syncEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE9showmanycEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsgetnEPci, _ZNSt15basic_streambufIcSt11char_traitsIcEE9underflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE5uflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE9pbackfailEi, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsputnEPKci, _ZNSt15basic_streambufIcSt11char_traitsIcEE8overflowEi
     .balign 4
 
 _ZTVSo:
+    .section .data.rel.ro
     .word 4, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967292, 4294967292, _ZTISo
     .word _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTTSo:
+    .section .data.rel.ro
     .word _ZTVSo+12, _ZTVSo+32
     .balign 4
 
 _ZTVSi:
+    .section .data.rel.ro
     .word 8, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967288, 4294967288, _ZTISi
     .word _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTTSi:
+    .section .data.rel.ro
     .word _ZTVSi+12, _ZTVSi+32
     .balign 4
 
 _ZTVSd:
+    .section .data.rel.ro
     .word 12, 0, _ZTISd, _ZNSdD1Ev, _ZNSdD0Ev, 4, 4294967288, _ZTISd
     .word _ZThn8_NSdD1Ev, _ZThn8_NSdD0Ev, 4294967284, 4294967284, _ZTISd, _ZTv0_n12_NSdD1Ev, _ZTv0_n12_NSdD0Ev
     .balign 4
 
 _ZTTSd:
+    .section .data.rel.ro
     .word _ZTVSd+12, _ZTCSd0_Si+12, _ZTCSd0_Si+32, _ZTCSd8_So+12, _ZTCSd8_So+32, _ZTVSd+52, _ZTVSd+32
     .balign 4
 
 _ZTVNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED2Ev, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED0Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE6setbufEPci, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .word _ZNSt15basic_streambufIcSt11char_traitsIcEE4syncEv, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE9showmanycEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsgetnEPci, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE9underflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE5uflowEv, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE9pbackfailEi, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsputnEPKci, _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE8overflowEi
     .balign 4
 
 _ZTVNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word 68, 0, _ZTINSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE, _ZNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEED0Ev, 4294967228, 4294967228, _ZTINSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE
     .word _ZTv0_n12_NSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZTv0_n12_NSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word _ZTVNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE+12, _ZTCNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE0_Si+12, _ZTCNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE0_Si+32, _ZTVNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE+32
     .balign 4
 
 _ZTVNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word 64, 0, _ZTINSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE, _ZNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED0Ev, 4294967232, 4294967232, _ZTINSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE
     .word _ZTv0_n12_NSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZTv0_n12_NSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word _ZTVNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE+12, _ZTCNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE0_So+12, _ZTCNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE0_So+32, _ZTVNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE+32
     .balign 4
 
 _ZTVNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word 72, 0, _ZTINSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE, _ZNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED0Ev, 64, 4294967288, _ZTINSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE
     .word _ZThn8_NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZThn8_NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED0Ev, 4294967224, 4294967224, _ZTINSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE, _ZTv0_n12_NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED1Ev, _ZTv0_n12_NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word _ZTVNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE+12, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Sd+12, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Si+12, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Si+32, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE8_So+12, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE8_So+32, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Sd+52, _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Sd+32
     .word _ZTVNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE+52, _ZTVNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE+32
     .balign 4
 
 _ZTVSt9basic_iosIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 0, _ZTISt9basic_iosIwSt11char_traitsIwEE, _ZNSt9basic_iosIwSt11char_traitsIwEED2Ev, _ZNSt9basic_iosIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTVSt15basic_streambufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 0, _ZTISt15basic_streambufIwSt11char_traitsIwEE, _ZNSt15basic_streambufIwSt11char_traitsIwEED2Ev, _ZNSt15basic_streambufIwSt11char_traitsIwEED0Ev, _ZNSt15basic_streambufIwSt11char_traitsIwEE5imbueERKSt6locale, _ZNSt15basic_streambufIwSt11char_traitsIwEE6setbufEPwi, _ZNSt15basic_streambufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt15basic_streambufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .word _ZNSt15basic_streambufIwSt11char_traitsIwEE4syncEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE9showmanycEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsgetnEPwi, _ZNSt15basic_streambufIwSt11char_traitsIwEE9underflowEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE5uflowEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE9pbackfailEj, _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsputnEPKwi, _ZNSt15basic_streambufIwSt11char_traitsIwEE8overflowEj
     .balign 4
 
 _ZTVSt13basic_ostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 4, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967292, 4294967292, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt13basic_ostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVSt13basic_ostreamIwSt11char_traitsIwEE+12, _ZTVSt13basic_ostreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVSt13basic_istreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 8, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967288, 4294967288, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt13basic_istreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVSt13basic_istreamIwSt11char_traitsIwEE+12, _ZTVSt13basic_istreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVSt14basic_iostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 12, 0, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZNSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 4, 4294967288, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .word _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 4294967284, 4294967284, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt14basic_iostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVSt14basic_iostreamIwSt11char_traitsIwEE+12, _ZTCSt14basic_iostreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+12, _ZTCSt14basic_iostreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+32, _ZTCSt14basic_iostreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E+12, _ZTCSt14basic_iostreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E+32, _ZTVSt14basic_iostreamIwSt11char_traitsIwEE+52, _ZTVSt14basic_iostreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word 0, _ZTINSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEED2Ev, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEED0Ev, _ZNSt15basic_streambufIwSt11char_traitsIwEE5imbueERKSt6locale, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE6setbufEPwi, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .word _ZNSt15basic_streambufIwSt11char_traitsIwEE4syncEv, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE9showmanycEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsgetnEPwi, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE9underflowEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE5uflowEv, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE9pbackfailEj, _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsputnEPKwi, _ZNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE8overflowEj
     .balign 4
 
 _ZTVNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word 68, 0, _ZTINSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE, _ZNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEED0Ev, 4294967228, 4294967228, _ZTINSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE
     .word _ZTv0_n12_NSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZTv0_n12_NSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word _ZTVNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE+12, _ZTCNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E+12, _ZTCNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E+32, _ZTVNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE+32
     .balign 4
 
 _ZTVNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word 64, 0, _ZTINSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE, _ZNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEED0Ev, 4294967232, 4294967232, _ZTINSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE
     .word _ZTv0_n12_NSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZTv0_n12_NSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word _ZTVNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE+12, _ZTCNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_ostreamIwS2_E+12, _ZTCNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_ostreamIwS2_E+32, _ZTVNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE+32
     .balign 4
 
 _ZTVNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word 72, 0, _ZTINSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE, _ZNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED0Ev, 64, 4294967288, _ZTINSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE
     .word _ZThn8_NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZThn8_NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED0Ev, 4294967224, 4294967224, _ZTINSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE, _ZTv0_n12_NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED1Ev, _ZTv0_n12_NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEED0Ev
     .balign 4
 
 _ZTTNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word _ZTVNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE+12, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St14basic_iostreamIwS2_E+12, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E+12, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E+32, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE8_St13basic_ostreamIwS2_E+12, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE8_St13basic_ostreamIwS2_E+32, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St14basic_iostreamIwS2_E+52, _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St14basic_iostreamIwS2_E+32
     .word _ZTVNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE+52, _ZTVNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE+32
     .balign 4
@@ -114604,240 +114894,296 @@ _ZSt4wcin:
     .balign 4
 
 _ZTSSt8ios_base:
+    .section .data.rel.ro
     .asciz "St8ios_base"
     .balign 4
 
 _ZTISt8ios_base:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt8ios_base
     .balign 4
 
 _ZTSN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .asciz "N9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE"
     .balign 4
 
 _ZTSSt15basic_streambufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St15basic_streambufIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt15basic_streambufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt15basic_streambufIcSt11char_traitsIcEE
     .balign 4
 
 _ZTIN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSN9__gnu_cxx18stdio_sync_filebufIcSt11char_traitsIcEEE, _ZTISt15basic_streambufIcSt11char_traitsIcEE
     .balign 4
 
 _ZTSN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .asciz "N9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE"
     .balign 4
 
 _ZTSSt15basic_streambufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St15basic_streambufIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt15basic_streambufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSSt15basic_streambufIwSt11char_traitsIwEE
     .balign 4
 
 _ZTIN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSN9__gnu_cxx18stdio_sync_filebufIwSt11char_traitsIwEEE, _ZTISt15basic_streambufIwSt11char_traitsIwEE
     .balign 4
 
 _ZTSSt9basic_iosIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St9basic_iosIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt9basic_iosIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt9basic_iosIcSt11char_traitsIcEE, _ZTISt8ios_base
     .balign 4
 
 _ZTSSo:
+    .section .data.rel.ro
     .asciz "So"
     .balign 4
 
 _ZTISo:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSo, 0, 1, _ZTISt9basic_iosIcSt11char_traitsIcEE, 4294964227
     .balign 4
 
 _ZTSSi:
+    .section .data.rel.ro
     .asciz "Si"
     .balign 4
 
 _ZTISi:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSi, 0, 1, _ZTISt9basic_iosIcSt11char_traitsIcEE, 4294964227
     .balign 4
 
 _ZTCSd0_Si:
+    .section .data.rel.ro
     .word 12, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967284, 4294967284, _ZTISi
     .word _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTCSd8_So:
+    .section .data.rel.ro
     .word 4, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967292, 4294967292, _ZTISo
     .word _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSSd:
+    .section .data.rel.ro
     .asciz "Sd"
     .balign 4
 
 _ZTISd:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSd, 3, 2, _ZTISi, 2, _ZTISo, 2050
     .balign 4
 
 _ZTSNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE"
     .balign 4
 
 _ZTINSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEEE, _ZTISt15basic_streambufIcSt11char_traitsIcEE
     .balign 4
 
 _ZTCNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE0_Si:
+    .section .data.rel.ro
     .word 68, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967228, 4294967228, _ZTISi
     .word _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTSNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE"
     .balign 4
 
 _ZTINSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEEE, _ZTISi
     .balign 4
 
 _ZTCNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE0_So:
+    .section .data.rel.ro
     .word 64, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967232, 4294967232, _ZTISo
     .word _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE"
     .balign 4
 
 _ZTINSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEEE, _ZTISo
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Sd:
+    .section .data.rel.ro
     .word 72, 0, _ZTISd, _ZNSdD1Ev, _ZNSdD0Ev, 64, 4294967288, _ZTISd
     .word _ZThn8_NSdD1Ev, _ZThn8_NSdD0Ev, 4294967224, 4294967224, _ZTISd, _ZTv0_n12_NSdD1Ev, _ZTv0_n12_NSdD0Ev
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE0_Si:
+    .section .data.rel.ro
     .word 72, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967224, 4294967224, _ZTISi
     .word _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE8_So:
+    .section .data.rel.ro
     .word 64, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967232, 4294967232, _ZTISo
     .word _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE"
     .balign 4
 
 _ZTINSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEEE, _ZTISd
     .balign 4
 
 _ZTSSt9basic_iosIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St9basic_iosIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt9basic_iosIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt9basic_iosIwSt11char_traitsIwEE, _ZTISt8ios_base
     .balign 4
 
 _ZTSSt13basic_ostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St13basic_ostreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt13basic_ostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt13basic_ostreamIwSt11char_traitsIwEE, 0, 1, _ZTISt9basic_iosIwSt11char_traitsIwEE, 4294964227
     .balign 4
 
 _ZTSSt13basic_istreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St13basic_istreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt13basic_istreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt13basic_istreamIwSt11char_traitsIwEE, 0, 1, _ZTISt9basic_iosIwSt11char_traitsIwEE, 4294964227
     .balign 4
 
 _ZTCSt14basic_iostreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E:
+    .section .data.rel.ro
     .word 12, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967284, 4294967284, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCSt14basic_iostreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E:
+    .section .data.rel.ro
     .word 4, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967292, 4294967292, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSSt14basic_iostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St14basic_iostreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt14basic_iostreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt14basic_iostreamIwSt11char_traitsIwEE, 3, 2, _ZTISt13basic_istreamIwSt11char_traitsIwEE, 2, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, 2050
     .balign 4
 
 _ZTSNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE"
     .balign 4
 
 _ZTINSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEEE, _ZTISt15basic_streambufIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E:
+    .section .data.rel.ro
     .word 68, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967228, 4294967228, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE"
     .balign 4
 
 _ZTINSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEEE, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_ostreamIwS2_E:
+    .section .data.rel.ro
     .word 64, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967232, 4294967232, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE"
     .balign 4
 
 _ZTINSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEEE, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St14basic_iostreamIwS2_E:
+    .section .data.rel.ro
     .word 72, 0, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZNSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 64, 4294967288, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .word _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 4294967224, 4294967224, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE0_St13basic_istreamIwS2_E:
+    .section .data.rel.ro
     .word 72, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967224, 4294967224, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE8_St13basic_ostreamIwS2_E:
+    .section .data.rel.ro
     .word 64, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967232, 4294967232, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .asciz "NSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE"
     .balign 4
 
 _ZTINSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEEE, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .balign 4
 
@@ -117567,55 +117913,92 @@ _ZNSt13__future_base12_Result_baseD0Ev:
 .p3092_0:
 
 _ZNSt13__future_base13_State_baseV211_Make_ready6_S_runEPv:
-    .cfi_startproc
-    addi sp, sp, -16
-    .cfi_def_cfa_offset 16
-    sw ra, 12(sp)
-    .cfi_offset ra, -4
-    mv a1, a0
-    lw a2, 12(a0)
-    sw a0, 8(sp)
-    addi a0, sp, 4
-    sw a2, 4(sp)
-    beqz a2, .p3093_0
-    lw a3, 4(a2)
-    addi a2, a2, 4
-.p3093_1:
-    beqz a3, .p3093_2
-    mv a4, a3
-    addi a5, a3, 1
-.p3093_3:
-    lr.w.aq a3, (a2)
-    bne a3, a4, .p3093_1
-    sc.w.rl a6, a5, (a2)
-    bnez a6, .p3093_3
-    lw a2, 4(sp)
-    beqz a2, .p3093_0
-    lw a2, 4(a2)
-    beqz a2, .p3093_0
-    lw a1, 8(a1)
-    sw a1, 0(sp)
-    beqz a1, .p3093_4
-    addi a1, a1, 8
-    li a2, 1
-    amoswap.w.rl zero, a2, (a1)
-    j .p3093_4
-.p3093_2:
-    sw zero, 4(sp)
 .p3093_0:
-    sw zero, 0(sp)
-.p3093_4:
-    call _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
-    lw a1, 8(sp)
-    beqz a1, .p3093_5
-    addi a0, sp, 8
-    call _ZNKSt14default_deleteINSt13__future_base13_State_baseV211_Make_readyEEclEPS2_
+    .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3093_1
+    addi sp, sp, -32
+    .cfi_def_cfa_offset 32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    lw a1, 12(a0)
+    sw a0, 16(sp)
+    addi s0, sp, 12
+    sw a1, 12(sp)
+    beqz a1, .p3093_2
+    lw a2, 4(a1)
+    addi a1, a1, 4
+.p3093_3:
+    beqz a2, .p3093_4
+    mv a3, a2
+    addi a4, a2, 1
 .p3093_5:
-    lw ra, 12(sp)
-    addi sp, sp, 16
-    ret
+    lr.w.aq a2, (a1)
+    bne a2, a3, .p3093_3
+    sc.w.rl a5, a4, (a1)
+    bnez a5, .p3093_5
+    lw a1, 12(sp)
+    beqz a1, .p3093_2
+    lw a1, 4(a1)
+    beqz a1, .p3093_2
+    lw a0, 8(a0)
+    sw a0, 8(sp)
+    beqz a0, .p3093_6
+    addi a0, a0, 8
+    li a1, 1
+    amoswap.w.rl a1, a1, (a0)
+    bgez a1, .p3093_6
+.p3093_7:
+    call __lasm_wake_all
+.p3093_8:
+    j .p3093_6
+.p3093_4:
+    sw zero, 12(sp)
+.p3093_2:
+    sw zero, 8(sp)
 .p3093_6:
+    mv a0, s0
+    call _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    lw a1, 16(sp)
+    beqz a1, .p3093_9
+    addi a0, sp, 16
+    call _ZNKSt14default_deleteINSt13__future_base13_State_baseV211_Make_readyEEclEPS2_
+.p3093_9:
+    lw ra, 28(sp)
+    lw s0, 24(sp)
+    lw s1, 20(sp)
+    addi sp, sp, 32
+    ret
+.p3093_10:
+.p3093_11:
+    mv s1, a0
+    mv a0, s0
+    call _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    lw a1, 16(sp)
+    beqz a1, .p3093_12
+    addi a0, sp, 16
+    call _ZNKSt14default_deleteINSt13__future_base13_State_baseV211_Make_readyEEclEPS2_
+.p3093_12:
+    mv a0, s1
+    call _Unwind_Resume
+.p3093_13:
     .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3093_1:
+    .byte 255, 255, 3
+    .uleb128 .p3093_14-.p3093_15
+.p3093_15:
+    .word .p3093_7-.p3093_0, .p3093_8-.p3093_7, .p3093_11-.p3093_0
+    .byte 0
+    .word .p3093_8-.p3093_0, .p3093_13-.p3093_8, 0
+    .byte 0
+.p3093_14:
+    .balign 4
 
 _ZNSt13__future_base13_State_baseV211_Make_ready6_M_setEv:
     lui a1, %hi(_ZNSt13__future_base13_State_baseV211_Make_ready6_S_runEPv)
@@ -117899,46 +118282,167 @@ _ZNSt6thread15_M_start_threadESt10unique_ptrINS_6_StateESt14default_deleteIS1_EE
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
+    sw s0, 8(sp)
     .cfi_offset ra, -4
-    li a0, 11
-    call _ZSt20__throw_system_errori
+    .cfi_offset s0, -8
+    mv s0, a1
+    lw a3, 0(a1)
+    lui a1, %hi(_ZStL16__lasm_run_statePv)
+    addi a2, a1, %lo(_ZStL16__lasm_run_statePv)
+    li a1, 0
+    call pthread_create
+    bnez a0, .p3104_0
+    sw zero, 0(s0)
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    addi sp, sp, 16
+    ret
 .p3104_0:
+    call _ZSt20__throw_system_errori
+.p3104_1:
     .cfi_endproc
 
-_ZNSt6thread4joinEv:
-    .cfi_startproc
-    lw a1, 0(a0)
-    li a0, 22
-    beqz a1, .p3105_0
-    li a0, 3
+_ZStL16__lasm_run_statePv:
 .p3105_0:
+    .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3105_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
+    sw s0, 8(sp)
+    sw s1, 4(sp)
     .cfi_offset ra, -4
-    call _ZSt20__throw_system_errori
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    mv s0, a0
+    lw a0, 0(a0)
+    lw a1, 8(a0)
+.p3105_2:
+    mv a0, s0
+    jalr a1
+.p3105_3:
+    lw a0, 0(s0)
+    lw a1, 4(a0)
+    mv a0, s0
+    jalr a1
+    li a0, 0
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    lw s1, 4(sp)
+    addi sp, sp, 16
+    ret
+.p3105_4:
+.p3105_5:
+    lw a1, 0(s0)
+    lw a1, 4(a1)
+    mv s1, a0
+    mv a0, s0
+    jalr a1
+    mv a0, s1
+    call _Unwind_Resume
+.p3105_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
 .p3105_1:
+    .byte 255, 255, 3
+    .uleb128 .p3105_7-.p3105_8
+.p3105_8:
+    .word .p3105_2-.p3105_0, .p3105_3-.p3105_2, .p3105_5-.p3105_0
+    .byte 0
+    .word .p3105_3-.p3105_0, .p3105_6-.p3105_3, 0
+    .byte 0
+.p3105_7:
+    .balign 4
+
+_ZNSt6thread4joinEv:
+    .cfi_startproc
+    addi sp, sp, -16
+    .cfi_def_cfa_offset 16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    mv s0, a0
+    lw a0, 0(a0)
+    beqz a0, .p3106_0
+    li a1, 0
+    call pthread_join
+    bnez a0, .p3106_1
+    sw zero, 0(s0)
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    addi sp, sp, 16
+    ret
+.p3106_0:
+    li a0, 22
+.p3106_1:
+    call _ZSt20__throw_system_errori
+.p3106_2:
     .cfi_endproc
 
 _ZNSt6thread6detachEv:
     .cfi_startproc
-    lw a1, 0(a0)
+    addi sp, sp, -16
+    .cfi_def_cfa_offset 16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    mv s0, a0
+    lw a0, 0(a0)
+    beqz a0, .p3107_0
+    call pthread_detach
+    bnez a0, .p3107_1
+    sw zero, 0(s0)
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    addi sp, sp, 16
+    ret
+.p3107_0:
     li a0, 22
-    beqz a1, .p3106_0
-    li a0, 3
-.p3106_0:
+.p3107_1:
+    call _ZSt20__throw_system_errori
+.p3107_2:
+    .cfi_endproc
+
+_ZNSt6thread20hardware_concurrencyEv:
+.p3108_0:
+    .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3108_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
     .cfi_offset ra, -4
-    call _ZSt20__throw_system_errori
-.p3106_1:
-    .cfi_endproc
-
-_ZNSt6thread20hardware_concurrencyEv:
-    li a0, 1
+.p3108_2:
+    call __lasm_processors
+.p3108_3:
+    lw ra, 12(sp)
+    addi sp, sp, 16
     ret
-.p3107_0:
+.p3108_4:
+.p3108_5:
+    call __clang_call_terminate
+.p3108_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3108_1:
+    .byte 255, 155
+    .uleb128 .p3108_7-.p3108_8
+.p3108_8:
+    .byte 3
+    .uleb128 .p3108_9-.p3108_10
+.p3108_10:
+    .word .p3108_2-.p3108_0, .p3108_3-.p3108_2, .p3108_5-.p3108_0
+    .byte 1
+.p3108_9:
+    .byte 1, 0
+    .word 0
+.p3108_7:
+    .balign 4
 
 _ZNSt11this_thread11__sleep_forENSt6chrono8durationIxSt5ratioILx1ELx1EEEENS1_IxS2_ILx1ELx1000000000EEEE:
     .cfi_startproc
@@ -117955,77 +118459,93 @@ _ZNSt11this_thread11__sleep_forENSt6chrono8durationIxSt5ratioILx1ELx1EEEENS1_IxS
     lw ra, 28(sp)
     addi sp, sp, 32
     ret
-.p3108_0:
+.p3109_0:
     .cfi_endproc
 
 _ZNSt18condition_variableC2Ev:
     li a2, 48
     li a1, 0
     tail memset
-.p3109_0:
+.p3110_0:
 
 _ZNSt18condition_variableD2Ev:
     .cfi_startproc
     tail pthread_cond_destroy
-.p3110_0:
+.p3111_0:
     .cfi_endproc
 
 _ZNSt18condition_variable4waitERSt11unique_lockISt5mutexE:
     .cfi_startproc
     lw a1, 0(a1)
     tail pthread_cond_wait
-.p3111_0:
+.p3112_0:
     .cfi_endproc
 
 _ZNSt18condition_variable10notify_oneEv:
-    ret
-.p3112_0:
+    .cfi_startproc
+    tail pthread_cond_signal
+.p3113_0:
+    .cfi_endproc
 
 _ZNSt18condition_variable10notify_allEv:
-    ret
-.p3113_0:
+    .cfi_startproc
+    tail pthread_cond_broadcast
+.p3114_0:
+    .cfi_endproc
 
 _ZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexE:
-    lw a2, 0(a1)
-    sw zero, 0(a1)
+    .cfi_startproc
+    addi sp, sp, -16
+    .cfi_def_cfa_offset 16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    sw s1, 4(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    mv s0, a1
+    mv s1, a0
+    li a0, 8
+    call _Znwj
+    mv a1, a0
+    sw s1, 0(a0)
+    lw a2, 0(s0)
+    sw zero, 0(s0)
+    sb zero, 4(s0)
     lui a0, %hi(_ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv)
     addi a0, a0, %lo(_ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv)
-    sb zero, 4(a1)
-    mv a1, a2
+    sw a2, 4(a1)
     li a2, 0
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    lw s1, 4(sp)
+    addi sp, sp, 16
     tail __cxa_thread_atexit
-.p3114_0:
+.p3115_0:
+    .cfi_endproc
 
 _ZNSt28__atomic_futex_unsigned_base19_M_futex_wait_untilEPjjbNSt6chrono8durationIxSt5ratioILx1ELx1EEEENS2_IxS3_ILx1ELx1000000000EEEE:
     .cfi_startproc
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
-    sw s0, 24(sp)
     .cfi_offset ra, -4
-    .cfi_offset s0, -8
-    mv s0, a3
-    neg a1, a3
-    and a0, a1, a4
-    and a1, a1, a5
-    bnez a3, .p3115_0
-    lui a2, 244
-    addi a6, a2, 576
-.p3115_0:
-    sw a1, 12(sp)
-    sw a0, 8(sp)
+    mv a0, a1
+    sw a5, 12(sp)
+    sw a4, 8(sp)
     sw a6, 16(sp)
-    addi a2, sp, 8
-    li a0, 0
-    mv a1, s0
-    li a3, 0
-    call clock_nanosleep
-    xori a0, s0, 1
+    neg a1, a3
+    addi a3, sp, 8
+    and a3, a1, a3
+    mv a1, a2
+    li a2, 0
+    call __lasm_futex
+    addi a0, a0, -110
+    snez a0, a0
     lw ra, 28(sp)
-    lw s0, 24(sp)
     addi sp, sp, 32
     ret
-.p3115_1:
+.p3116_0:
     .cfi_endproc
 
 _ZNSt28__atomic_futex_unsigned_base26_M_futex_wait_until_steadyEPjjbNSt6chrono8durationIxSt5ratioILx1ELx1EEEENS2_IxS3_ILx1ELx1000000000EEEE:
@@ -118033,36 +118553,31 @@ _ZNSt28__atomic_futex_unsigned_base26_M_futex_wait_until_steadyEPjjbNSt6chrono8d
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
-    sw s0, 24(sp)
     .cfi_offset ra, -4
-    .cfi_offset s0, -8
-    mv s0, a3
-    neg a1, a3
-    and a0, a1, a4
-    and a1, a1, a5
-    bnez a3, .p3116_0
-    lui a2, 244
-    addi a6, a2, 576
-.p3116_0:
-    sw a1, 12(sp)
-    sw a0, 8(sp)
+    mv a7, a2
+    mv a0, a1
+    sw a5, 12(sp)
+    sw a4, 8(sp)
     sw a6, 16(sp)
-    li a0, 1
-    addi a2, sp, 8
-    mv a1, s0
-    li a3, 0
-    call clock_nanosleep
-    xori a0, s0, 1
+    neg a1, a3
+    addi a3, sp, 8
+    and a3, a1, a3
+    li a2, 1
+    mv a1, a7
+    call __lasm_futex
+    addi a0, a0, -110
+    snez a0, a0
     lw ra, 28(sp)
-    lw s0, 24(sp)
     addi sp, sp, 32
     ret
-.p3116_1:
+.p3117_0:
     .cfi_endproc
 
 _ZNSt28__atomic_futex_unsigned_base19_M_futex_notify_allEPj:
-    ret
-.p3117_0:
+    .cfi_startproc
+    tail __lasm_wake_all
+.p3118_0:
+    .cfi_endproc
 
 __once_proxy:
     .cfi_startproc
@@ -118070,7 +118585,7 @@ __once_proxy:
     add a0, a0, tp, %tprel_add(_ZSt11__once_call)
     lw t1, %tprel_lo(_ZSt11__once_call)(a0)
     jr t1
-.p3118_0:
+.p3119_0:
     .cfi_endproc
 
 _ZNSt6chrono3_V212system_clock3nowEv:
@@ -118102,7 +118617,7 @@ _ZNSt6chrono3_V212system_clock3nowEv:
     lw ra, 28(sp)
     addi sp, sp, 32
     ret
-.p3119_0:
+.p3120_0:
     .cfi_endproc
 
 _ZNSt6chrono3_V212steady_clock3nowEv:
@@ -118134,7 +118649,7 @@ _ZNSt6chrono3_V212steady_clock3nowEv:
     lw ra, 28(sp)
     addi sp, sp, 32
     ret
-.p3120_0:
+.p3121_0:
     .cfi_endproc
 
 _ZNSt13random_device7_M_initERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE:
@@ -118154,29 +118669,29 @@ _ZNSt13random_device7_M_initERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIc
     .cfi_offset s3, -20
     .cfi_offset s4, -24
     mv s0, a1
-    lui a0, %hi(.p3121_0)
-    addi s2, a0, %lo(.p3121_0)
+    lui a0, %hi(.p3122_0)
+    addi s2, a0, %lo(.p3122_0)
     li s3, 48
-.p3121_1:
+.p3122_1:
     lw s1, 0(s2)
     lw s4, 4(s0)
     mv a0, s1
     call strlen
-    bne s4, a0, .p3121_2
+    bne s4, a0, .p3122_2
     lw a2, 4(s0)
-    beqz a2, .p3121_3
+    beqz a2, .p3122_3
     lw a0, 0(s0)
     mv a1, s1
     call memcmp
-    beqz a0, .p3121_3
-.p3121_2:
+    beqz a0, .p3122_3
+.p3122_2:
     addi s3, s3, -4
     addi s2, s2, 4
-    bnez s3, .p3121_1
-    lui a0, %hi(.p3121_4)
-    addi a0, a0, %lo(.p3121_4)
+    bnez s3, .p3122_1
+    lui a0, %hi(.p3122_4)
+    addi a0, a0, %lo(.p3122_4)
     call _ZSt21__throw_runtime_errorPKc
-.p3121_3:
+.p3122_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -118185,67 +118700,50 @@ _ZNSt13random_device7_M_initERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIc
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3121_5:
+.p3122_5:
     .cfi_endproc
     .section .rodata
     .balign 4
-.p3121_0:
-    .word .p3121_6, .p3121_7, .p3121_8, .p3121_9, .p3121_10, .p3121_11, .p3121_12, .p3121_13
-    .word .p3121_14, .p3121_15, .p3121_16, .p3121_17
-.p3121_4:
+.p3122_0:
+    .word .p3122_6, .p3122_7, .p3122_8, .p3122_9, .p3122_10, .p3122_11, .p3122_12, .p3122_13
+    .word .p3122_14, .p3122_15, .p3122_16, .p3122_17
+.p3122_4:
     .asciz "random_device::random_device(const std::string&): unsupported token"
-.p3121_6:
+.p3122_6:
     .asciz "default"
-.p3121_7:
+.p3122_7:
     .asciz "rand_s"
-.p3121_8:
+.p3122_8:
     .asciz "rdseed"
-.p3121_9:
+.p3122_9:
     .asciz "rdrand"
-.p3121_10:
+.p3122_10:
     .asciz "rdrnd"
-.p3121_11:
+.p3122_11:
     .asciz "darn"
-.p3121_12:
+.p3122_12:
     .asciz "getentropy"
-.p3121_13:
+.p3122_13:
     .asciz "arc4random"
-.p3121_14:
+.p3122_14:
     .asciz "hw"
-.p3121_15:
+.p3122_15:
     .asciz "hardware"
-.p3121_16:
+.p3122_16:
     .asciz "/dev/urandom"
-.p3121_17:
+.p3122_17:
     .asciz "/dev/random"
     .balign 4
 
 _ZNSt13random_device14_M_init_pretr1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE:
     ret
-.p3122_0:
+.p3123_0:
 
 _ZNSt13random_device7_M_finiEv:
     ret
-.p3123_0:
+.p3124_0:
 
 _ZNSt13random_device9_M_getvalEv:
-    .cfi_startproc
-    addi sp, sp, -16
-    .cfi_def_cfa_offset 16
-    sw ra, 12(sp)
-    .cfi_offset ra, -4
-    addi a0, sp, 8
-    li a1, 4
-    li a2, 0
-    call getrandom
-    lw a0, 8(sp)
-    lw ra, 12(sp)
-    addi sp, sp, 16
-    ret
-.p3124_0:
-    .cfi_endproc
-
-_ZNSt13random_device16_M_getval_pretr1Ev:
     .cfi_startproc
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
@@ -118262,14 +118760,31 @@ _ZNSt13random_device16_M_getval_pretr1Ev:
 .p3125_0:
     .cfi_endproc
 
-_ZNKSt13random_device13_M_getentropyEv:
-    lui a0, %hi(.p3126_0)
-    fld fa0, %lo(.p3126_0)(a0)
+_ZNSt13random_device16_M_getval_pretr1Ev:
+    .cfi_startproc
+    addi sp, sp, -16
+    .cfi_def_cfa_offset 16
+    sw ra, 12(sp)
+    .cfi_offset ra, -4
+    addi a0, sp, 8
+    li a1, 4
+    li a2, 0
+    call getrandom
+    lw a0, 8(sp)
+    lw ra, 12(sp)
+    addi sp, sp, 16
     ret
-.p3126_1:
+.p3126_0:
+    .cfi_endproc
+
+_ZNKSt13random_device13_M_getentropyEv:
+    lui a0, %hi(.p3127_0)
+    fld fa0, %lo(.p3127_0)(a0)
+    ret
+.p3127_1:
     .section .rodata
     .balign 8
-.p3126_0:
+.p3127_0:
     .quad 0x4040000000000000
     .balign 4
 
@@ -118277,34 +118792,34 @@ _ZNKSt13random_device13_M_getentropyEv.ilp32:
     lui a1, 263168
     li a0, 0
     ret
-.p3127_0:
+.p3128_0:
 
 _ZNSt10_Sp_lockerC2EPKv:
     ret
-.p3128_0:
+.p3129_0:
 
 _ZNSt10_Sp_lockerC2EPKvS1_:
     ret
-.p3129_0:
+.p3130_0:
 
 _ZNSt10_Sp_lockerD2Ev:
     ret
-.p3130_0:
+.p3131_0:
 
 _ZNSt19_Sp_make_shared_tag5_S_eqERKSt9type_info:
     lw a0, 4(a0)
     lui a1, %hi(_ZTSSt19_Sp_make_shared_tag)
     addi a1, a1, %lo(_ZTSSt19_Sp_make_shared_tag)
-    beq a0, a1, .p3131_0
+    beq a0, a1, .p3132_0
     lbu a1, 0(a0)
     li a2, 42
-    bne a1, a2, .p3131_1
+    bne a1, a2, .p3132_1
     li a0, 0
     ret
-.p3131_0:
+.p3132_0:
     li a0, 1
     ret
-.p3131_1:
+.p3132_1:
     addi sp, sp, -16
     sw ra, 12(sp)
     lui a1, %hi(_ZTSSt19_Sp_make_shared_tag)
@@ -118314,13 +118829,13 @@ _ZNSt19_Sp_make_shared_tag5_S_eqERKSt9type_info:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p3131_2:
+.p3132_2:
 
 _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
-.p3132_0:
+.p3133_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3132_1
+    .cfi_lsda 27, .p3133_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -118348,58 +118863,58 @@ _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
     call _Znwj
     sw a0, 12(s0)
     lw a1, 4(s1)
-    beqz a1, .p3132_2
+    beqz a1, .p3133_2
     lw a2, 8(s0)
     slli a2, a2, 2
     call memcpy
-.p3132_2:
+.p3133_2:
     lw a0, 0(s3)
     sw a0, 16(s0)
     slli a0, a0, 2
-.p3132_3:
+.p3133_3:
     call _Znwj
-.p3132_4:
+.p3133_4:
     sw a0, 20(s0)
     lw a1, 4(s3)
-    beqz a1, .p3132_5
+    beqz a1, .p3133_5
     lw a2, 16(s0)
     slli a2, a2, 2
     call memcpy
-.p3132_5:
+.p3133_5:
     lw a1, 0(s1)
-    beqz a1, .p3132_6
+    beqz a1, .p3133_6
     lw a0, 4(s1)
     slli a1, a1, 2
     li s4, 1
-.p3132_7:
+.p3133_7:
     lw a2, 0(a0)
     mul s4, a2, s4
     addi a1, a1, -4
     addi a0, a0, 4
-    bnez a1, .p3132_7
-    j .p3132_8
-.p3132_6:
+    bnez a1, .p3133_7
+    j .p3133_8
+.p3133_6:
     li s4, 0
-.p3132_8:
+.p3133_8:
     sw s4, 24(s0)
     slli s4, s4, 2
-.p3132_9:
+.p3133_9:
     mv a0, s4
     call _Znwj
-.p3132_10:
+.p3133_10:
     sw a0, 28(s0)
     li a1, 0
     mv a2, s4
     call memset
     lw a0, 24(s0)
-    beqz a0, .p3132_11
+    beqz a0, .p3133_11
     lw a0, 0(s1)
     li a1, 0
     slli a2, a0, 2
     addi a2, a2, -4
-.p3132_12:
+.p3133_12:
     mv a3, s2
-    beqz a0, .p3132_13
+    beqz a0, .p3133_13
     lw a4, 4(s3)
     lw a5, 4(s1)
     add a4, a4, a2
@@ -118407,7 +118922,7 @@ _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
     mv a6, a0
     mv a7, a1
     mv a3, s2
-.p3132_14:
+.p3133_14:
     lw t0, 0(a5)
     addi a6, a6, -1
     lw t1, 0(a4)
@@ -118419,16 +118934,16 @@ _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
     addi a4, a4, -4
     addi a5, a5, -4
     mv a7, t2
-    bnez a6, .p3132_14
-.p3132_13:
+    bnez a6, .p3133_14
+.p3133_13:
     lw a4, 28(s0)
     slli a5, a1, 2
     add a4, a4, a5
     sw a3, 0(a4)
     lw a3, 24(s0)
     addi a1, a1, 1
-    bltu a1, a3, .p3132_12
-.p3132_11:
+    bltu a1, a3, .p3133_12
+.p3133_11:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -118437,132 +118952,132 @@ _ZNSt6gslice8_IndexerC2EjRKSt8valarrayIjES4_:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3132_15:
-.p3132_16:
+.p3133_15:
+.p3133_16:
     lw a1, 20(s0)
     mv s1, a0
     mv a0, a1
     call _ZdlPv
-    j .p3132_17
-.p3132_18:
-.p3132_19:
+    j .p3133_17
+.p3133_18:
+.p3133_19:
     mv s1, a0
-.p3132_17:
+.p3133_17:
     lw a0, 12(s0)
     call _ZdlPv
     mv a0, s1
     call _Unwind_Resume
-.p3132_20:
+.p3133_20:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3132_1:
+.p3133_1:
     .byte 255, 255, 3
-    .uleb128 .p3132_21-.p3132_22
-.p3132_22:
-    .word .p3132_0-.p3132_0, .p3132_3-.p3132_0, 0
+    .uleb128 .p3133_21-.p3133_22
+.p3133_22:
+    .word .p3133_0-.p3133_0, .p3133_3-.p3133_0, 0
     .byte 0
-    .word .p3132_3-.p3132_0, .p3132_4-.p3132_3, .p3132_19-.p3132_0
+    .word .p3133_3-.p3133_0, .p3133_4-.p3133_3, .p3133_19-.p3133_0
     .byte 0
-    .word .p3132_4-.p3132_0, .p3132_9-.p3132_4, 0
+    .word .p3133_4-.p3133_0, .p3133_9-.p3133_4, 0
     .byte 0
-    .word .p3132_9-.p3132_0, .p3132_10-.p3132_9, .p3132_16-.p3132_0
+    .word .p3133_9-.p3133_0, .p3133_10-.p3133_9, .p3133_16-.p3133_0
     .byte 0
-    .word .p3132_10-.p3132_0, .p3132_20-.p3132_10, 0
+    .word .p3133_10-.p3133_0, .p3133_20-.p3133_10, 0
     .byte 0
-.p3132_21:
+.p3133_21:
     .balign 4
 
 _ZSt21__glibcxx_assert_failPKciS0_S0_:
-.p3133_0:
+.p3134_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3133_1
+    .cfi_lsda 27, .p3134_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
     .cfi_offset ra, -4
     mv a4, a2
-    beqz a2, .p3133_2
+    beqz a2, .p3134_2
     mv a2, a0
-    beqz a0, .p3133_2
+    beqz a0, .p3134_2
     mv a5, a3
-    beqz a3, .p3133_2
+    beqz a3, .p3134_2
     mv a3, a1
     lui a0, %hi(stderr)
     lw a0, %lo(stderr)(a0)
-.p3133_3:
-    lui a1, %hi(.p3133_4)
-    addi a1, a1, %lo(.p3133_4)
+.p3134_3:
+    lui a1, %hi(.p3134_4)
+    addi a1, a1, %lo(.p3134_4)
     call fprintf
-.p3133_5:
-    j .p3133_6
-.p3133_2:
-    beqz a4, .p3133_6
+.p3134_5:
+    j .p3134_6
+.p3134_2:
+    beqz a4, .p3134_6
     lui a0, %hi(stderr)
     lw a0, %lo(stderr)(a0)
-.p3133_7:
-    lui a1, %hi(.p3133_8)
-    addi a1, a1, %lo(.p3133_8)
+.p3134_7:
+    lui a1, %hi(.p3134_8)
+    addi a1, a1, %lo(.p3134_8)
     mv a2, a4
     call fprintf
-.p3133_9:
-.p3133_6:
+.p3134_9:
+.p3134_6:
     call abort
-.p3133_10:
-.p3133_11:
+.p3134_10:
+.p3134_11:
     call __clang_call_terminate
-.p3133_12:
+.p3134_12:
     .cfi_endproc
     .section .rodata
-.p3133_4:
+.p3134_4:
     .asciz "%s:%d: %s: Assertion '%s' failed.\n"
-.p3133_8:
+.p3134_8:
     .asciz "%s: Undefined behavior detected.\n"
     .section .gcc_except_table
     .balign 4
-.p3133_1:
+.p3134_1:
     .byte 255, 155
-    .uleb128 .p3133_13-.p3133_14
-.p3133_14:
+    .uleb128 .p3134_13-.p3134_14
+.p3134_14:
     .byte 3
-    .uleb128 .p3133_15-.p3133_16
-.p3133_16:
-    .word .p3133_3-.p3133_0, .p3133_9-.p3133_3, .p3133_11-.p3133_0
+    .uleb128 .p3134_15-.p3134_16
+.p3134_16:
+    .word .p3134_3-.p3134_0, .p3134_9-.p3134_3, .p3134_11-.p3134_0
     .byte 1
-.p3133_15:
+.p3134_15:
     .byte 1, 0
     .word 0
-.p3133_13:
+.p3134_13:
     .balign 4
 
 _ZN10__cxxabiv115__forced_unwindD2Ev:
     ret
-.p3134_0:
+.p3135_0:
 
 _ZN10__cxxabiv115__forced_unwindD0Ev:
     unimp
-.p3135_0:
+.p3136_0:
 
 _ZN10__cxxabiv119__foreign_exceptionD2Ev:
     ret
-.p3136_0:
+.p3137_0:
 
 _ZN10__cxxabiv119__foreign_exceptionD0Ev:
     unimp
-.p3137_0:
+.p3138_0:
 
 _ZNSt12_GLOBAL__N_17generalD0Ev:
     tail _ZdlPv
-.p3138_0:
+.p3139_0:
 
 _ZNKSt12_GLOBAL__N_17general4nameEv:
-    lui a0, %hi(.p3139_0)
-    addi a0, a0, %lo(.p3139_0)
+    lui a0, %hi(.p3140_0)
+    addi a0, a0, %lo(.p3140_0)
     ret
-.p3139_1:
+.p3140_1:
     .section .rodata
-.p3139_0:
+.p3140_0:
     .asciz "generic"
     .balign 4
 
@@ -118585,20 +119100,20 @@ _ZNKSt12_GLOBAL__N_17general7messageB5cxx11Ei:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3140_0:
+.p3141_0:
     .cfi_endproc
 
 _ZNSt12_GLOBAL__N_111system_kindD0Ev:
     tail _ZdlPv
-.p3144_0:
+.p3145_0:
 
 _ZNKSt12_GLOBAL__N_111system_kind4nameEv:
-    lui a0, %hi(.p3145_0)
-    addi a0, a0, %lo(.p3145_0)
+    lui a0, %hi(.p3146_0)
+    addi a0, a0, %lo(.p3146_0)
     ret
-.p3145_1:
+.p3146_1:
     .section .rodata
-.p3145_0:
+.p3146_0:
     .asciz "system"
     .balign 4
 
@@ -118621,7 +119136,7 @@ _ZNKSt12_GLOBAL__N_111system_kind7messageB5cxx11Ei:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3146_0:
+.p3147_0:
     .cfi_endproc
 
 _ZNKSt12_GLOBAL__N_111system_kind23default_error_conditionEi:
@@ -118633,27 +119148,27 @@ _ZNKSt12_GLOBAL__N_111system_kind23default_error_conditionEi:
     snez a3, a3
     and a2, a2, a3
     and a1, a2, a1
-    bnez a1, .p3147_0
+    bnez a1, .p3148_0
     lui a1, %hi(_ZSt13__lasm_system)
     addi a1, a1, %lo(_ZSt13__lasm_system)
     ret
-.p3147_0:
+.p3148_0:
     lui a1, %hi(_ZSt14__lasm_generic)
     addi a1, a1, %lo(_ZSt14__lasm_generic)
     ret
-.p3147_1:
+.p3148_1:
 
 _ZNSt12_GLOBAL__N_19streamingD0Ev:
     tail _ZdlPv
-.p3148_0:
+.p3149_0:
 
 _ZNKSt12_GLOBAL__N_19streaming4nameEv:
-    lui a0, %hi(.p3149_0)
-    addi a0, a0, %lo(.p3149_0)
+    lui a0, %hi(.p3150_0)
+    addi a0, a0, %lo(.p3150_0)
     ret
-.p3149_1:
+.p3150_1:
     .section .rodata
-.p3149_0:
+.p3150_0:
     .asciz "iostream"
     .balign 4
 
@@ -118669,14 +119184,14 @@ _ZNKSt12_GLOBAL__N_19streaming7messageB5cxx11Ei:
     .cfi_offset s1, -12
     li a1, 1
     mv s0, a0
-    beq a2, a1, .p3150_0
-    lui a0, %hi(.p3150_1)
-    addi s1, a0, %lo(.p3150_1)
-    j .p3150_2
-.p3150_0:
-    lui a0, %hi(.p3150_3)
-    addi s1, a0, %lo(.p3150_3)
-.p3150_2:
+    beq a2, a1, .p3151_0
+    lui a0, %hi(.p3151_1)
+    addi s1, a0, %lo(.p3151_1)
+    j .p3151_2
+.p3151_0:
+    lui a0, %hi(.p3151_3)
+    addi s1, a0, %lo(.p3151_3)
+.p3151_2:
     addi a0, s0, 8
     sw a0, 0(s0)
     mv a0, s1
@@ -118690,30 +119205,30 @@ _ZNKSt12_GLOBAL__N_19streaming7messageB5cxx11Ei:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3150_4:
+.p3151_4:
     .cfi_endproc
     .section .rodata
-.p3150_1:
+.p3151_1:
     .asciz "Unknown error"
-.p3150_3:
+.p3151_3:
     .asciz "iostream error"
     .balign 4
 
 _ZNSt3_V214error_categoryD2Ev:
     ret
-.p3151_0:
+.p3152_0:
 
 _ZNSt12_GLOBAL__N_15laterD0Ev:
     tail _ZdlPv
-.p3152_0:
+.p3153_0:
 
 _ZNKSt12_GLOBAL__N_15later4nameEv:
-    lui a0, %hi(.p3153_0)
-    addi a0, a0, %lo(.p3153_0)
+    lui a0, %hi(.p3154_0)
+    addi a0, a0, %lo(.p3154_0)
     ret
-.p3153_1:
+.p3154_1:
     .section .rodata
-.p3153_0:
+.p3154_0:
     .asciz "future"
     .balign 4
 
@@ -118731,34 +119246,34 @@ _ZNKSt12_GLOBAL__N_15later7messageB5cxx11Ei:
     addi a0, a0, 8
     li a1, 2
     sw a0, 0(s0)
-    blt a1, a2, .p3154_0
+    blt a1, a2, .p3155_0
     li a0, 1
-    beq a2, a0, .p3154_1
+    beq a2, a0, .p3155_1
     li a0, 2
-    bne a2, a0, .p3154_2
-    lui a0, %hi(.p3154_3)
-    addi s1, a0, %lo(.p3154_3)
-    j .p3154_4
-.p3154_0:
+    bne a2, a0, .p3155_2
+    lui a0, %hi(.p3155_3)
+    addi s1, a0, %lo(.p3155_3)
+    j .p3155_4
+.p3155_0:
     li a0, 3
-    beq a2, a0, .p3154_5
+    beq a2, a0, .p3155_5
     li a0, 4
-    bne a2, a0, .p3154_2
-    lui a0, %hi(.p3154_6)
-    addi s1, a0, %lo(.p3154_6)
-    j .p3154_4
-.p3154_2:
-    lui a0, %hi(.p3154_7)
-    addi s1, a0, %lo(.p3154_7)
-    j .p3154_4
-.p3154_1:
-    lui a0, %hi(.p3154_8)
-    addi s1, a0, %lo(.p3154_8)
-    j .p3154_4
-.p3154_5:
-    lui a0, %hi(.p3154_9)
-    addi s1, a0, %lo(.p3154_9)
-.p3154_4:
+    bne a2, a0, .p3155_2
+    lui a0, %hi(.p3155_6)
+    addi s1, a0, %lo(.p3155_6)
+    j .p3155_4
+.p3155_2:
+    lui a0, %hi(.p3155_7)
+    addi s1, a0, %lo(.p3155_7)
+    j .p3155_4
+.p3155_1:
+    lui a0, %hi(.p3155_8)
+    addi s1, a0, %lo(.p3155_8)
+    j .p3155_4
+.p3155_5:
+    lui a0, %hi(.p3155_9)
+    addi s1, a0, %lo(.p3155_9)
+.p3155_4:
     mv a0, s1
     call strlen
     add a2, s1, a0
@@ -118770,43 +119285,43 @@ _ZNKSt12_GLOBAL__N_15later7messageB5cxx11Ei:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3154_10:
+.p3155_10:
     .cfi_endproc
     .section .rodata
-.p3154_3:
+.p3155_3:
     .asciz "Promise already satisfied"
-.p3154_6:
+.p3155_6:
     .asciz "Broken promise"
-.p3154_7:
+.p3155_7:
     .asciz "Unknown error"
-.p3154_8:
+.p3155_8:
     .asciz "Future already retrieved"
-.p3154_9:
+.p3155_9:
     .asciz "No associated state"
     .balign 4
 
 _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev:
     .cfi_startproc
     lw a0, 0(a0)
-    beqz a0, .p3158_0
+    beqz a0, .p3159_0
     lui a1, %hi(__libc_single_threaded)
     lbu a1, %lo(__libc_single_threaded)(a1)
-    beqz a1, .p3158_1
+    beqz a1, .p3159_1
     lw a1, 4(a0)
     addi a2, a1, -1
     sw a2, 4(a0)
-    j .p3158_2
-.p3158_1:
+    j .p3159_2
+.p3159_1:
     addi a1, a0, 4
     li a2, -1
     amoadd.w.aqrl a1, a2, (a1)
-.p3158_2:
+.p3159_2:
     li a2, 1
-    bne a1, a2, .p3158_0
+    bne a1, a2, .p3159_0
     tail _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE19_M_release_last_useEv
-.p3158_0:
+.p3159_0:
     ret
-.p3158_3:
+.p3159_3:
     .cfi_endproc
 
 _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE19_M_release_last_useEv:
@@ -118824,18 +119339,18 @@ _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE19_M_release_last_useEv:
     jalr a1
     lui a0, %hi(__libc_single_threaded)
     lbu a0, %lo(__libc_single_threaded)(a0)
-    beqz a0, .p3159_0
+    beqz a0, .p3160_0
     lw a0, 8(s0)
     addi a1, a0, -1
     sw a1, 8(s0)
-    j .p3159_1
-.p3159_0:
+    j .p3160_1
+.p3160_0:
     addi a0, s0, 8
     li a1, -1
     amoadd.w.aqrl a0, a1, (a0)
-.p3159_1:
+.p3160_1:
     li a1, 1
-    bne a0, a1, .p3159_2
+    bne a0, a1, .p3160_2
     lw a0, 0(s0)
     lw t1, 12(a0)
     mv a0, s0
@@ -118843,20 +119358,37 @@ _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE19_M_release_last_useEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     jr t1
-.p3159_2:
+.p3160_2:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3159_3:
+.p3160_3:
     .cfi_endproc
     _ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv: # @"_ZZSt25notify_all_at_thread_exitRSt18condition_variableSt11unique_lockISt5mutexEEN3$_08__invokeEPv"
-    tail pthread_mutex_unlock
-.p3159_4:
+    .cfi_startproc
+    addi sp, sp, -16
+    .cfi_def_cfa_offset 16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    mv s0, a0
+    lw a0, 4(a0)
+    call pthread_mutex_unlock
+    lw a0, 0(s0)
+    call pthread_cond_broadcast
+    mv a0, s0
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    addi sp, sp, 16
+    tail _ZdlPv
+.p3160_4:
+    .cfi_endproc
 
 _ZNKSt14default_deleteINSt13__future_base13_State_baseV211_Make_readyEEclEPS2_:
     .cfi_startproc
-    beqz a1, .p3160_0
+    beqz a1, .p3161_0
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -118865,33 +119397,33 @@ _ZNKSt14default_deleteINSt13__future_base13_State_baseV211_Make_readyEEclEPS2_:
     .cfi_offset s0, -8
     mv s0, a1
     lw a0, 12(a1)
-    beqz a0, .p3160_1
+    beqz a0, .p3161_1
     lui a1, %hi(__libc_single_threaded)
     lbu a1, %lo(__libc_single_threaded)(a1)
-    beqz a1, .p3160_2
+    beqz a1, .p3161_2
     lw a1, 8(a0)
     addi a2, a1, -1
     sw a2, 8(a0)
-    j .p3160_3
-.p3160_0:
+    j .p3161_3
+.p3161_0:
     ret
-.p3160_2:
+.p3161_2:
     addi a1, a0, 8
     li a2, -1
     amoadd.w.aqrl a1, a2, (a1)
-.p3160_3:
+.p3161_3:
     li a2, 1
-    bne a1, a2, .p3160_1
+    bne a1, a2, .p3161_1
     lw a1, 0(a0)
     lw a1, 12(a1)
     jalr a1
-.p3160_1:
+.p3161_1:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3160_4:
+.p3161_4:
     .cfi_endproc
 
 _ZNSt8valarrayIjEC1Ev:
@@ -119000,151 +119532,188 @@ _ZN10__cxxabiv119__foreign_exceptionD1Ev:
     j _ZN10__cxxabiv119__foreign_exceptionD2Ev
 
 _ZTSSt12system_error:
+    .section .data.rel.ro
     .asciz "St12system_error"
     .balign 4
 
 _ZTISt12system_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12system_error, _ZTISt13runtime_error
     .balign 4
 
 _ZTVNSt8ios_base7failureB5cxx11E:
+    .section .data.rel.ro
     .word 0, _ZTINSt8ios_base7failureB5cxx11E, _ZNSt12system_errorD2Ev, _ZNSt8ios_base7failureB5cxx11D0Ev, _ZNKSt8ios_base7failureB5cxx114whatEv
     .balign 4
 
 _ZTSSt13__ios_failure:
+    .section .data.rel.ro
     .asciz "St13__ios_failure"
     .balign 4
 
 _ZTSNSt8ios_base7failureB5cxx11E:
+    .section .data.rel.ro
     .asciz "NSt8ios_base7failureB5cxx11E"
     .balign 4
 
 _ZTINSt8ios_base7failureB5cxx11E:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt8ios_base7failureB5cxx11E, _ZTISt12system_error
     .balign 4
 
 _ZTISt13__ios_failure:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13__ios_failure, _ZTINSt8ios_base7failureB5cxx11E
     .balign 4
 
 _ZTSSt12future_error:
+    .section .data.rel.ro
     .asciz "St12future_error"
     .balign 4
 
 _ZTISt12future_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12future_error, _ZTISt11logic_error
     .balign 4
 
 _ZTVNSt13__future_base12_Result_baseE:
+    .section .data.rel.ro
     .word 0, _ZTINSt13__future_base12_Result_baseE, __cxa_pure_virtual, _ZNSt13__future_base12_Result_baseD2Ev, _ZNSt13__future_base12_Result_baseD0Ev
     .balign 4
 
 _ZTVSt11regex_error:
+    .section .data.rel.ro
     .word 0, _ZTISt11regex_error, _ZNSt11regex_errorD2Ev, _ZNSt11regex_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTSSt11regex_error:
+    .section .data.rel.ro
     .asciz "St11regex_error"
     .balign 4
 
 _ZTISt11regex_error:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt11regex_error, _ZTISt13runtime_error
     .balign 4
 
 _ZSt15__once_callable:
+    .section .tdata
     .word 0
     .balign 4
 
 _ZSt11__once_call:
+    .section .tdata
     .word 0
     .balign 4
 
 _ZTSSt19_Sp_make_shared_tag:
+    .section .data.rel.ro
     .asciz "St19_Sp_make_shared_tag"
     .balign 4
 
 _ZTVSt12system_error:
+    .section .data.rel.ro
     .word 0, _ZTISt12system_error, _ZNSt12system_errorD2Ev, _ZNSt12system_errorD0Ev, _ZNKSt13runtime_error4whatEv
     .balign 4
 
 _ZTVSt12bad_weak_ptr:
+    .section .data.rel.ro
     .word 0, _ZTISt12bad_weak_ptr, _ZNSt12bad_weak_ptrD2Ev, _ZNSt12bad_weak_ptrD0Ev, _ZNKSt12bad_weak_ptr4whatEv
     .balign 4
 
 _ZTSSt12bad_weak_ptr:
+    .section .data.rel.ro
     .asciz "St12bad_weak_ptr"
     .balign 4
 
 _ZTISt12bad_weak_ptr:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt12bad_weak_ptr, _ZTISt9exception
     .balign 4
 
 _ZTVSt12future_error:
+    .section .data.rel.ro
     .word 0, _ZTISt12future_error, _ZNSt12future_errorD2Ev, _ZNSt12future_errorD0Ev, _ZNKSt12future_error4whatEv
     .balign 4
 
 _ZTVNSt3_V214error_categoryE:
+    .section .data.rel.ro
     .word 0, _ZTINSt3_V214error_categoryE, _ZNSt3_V214error_categoryD2Ev, _ZNSt3_V214error_categoryD0Ev, __cxa_pure_virtual, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, __cxa_pure_virtual, _ZNKSt3_V214error_category23default_error_conditionEi
     .word _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
 
 _ZTSNSt3_V214error_categoryE:
+    .section .data.rel.ro
     .asciz "NSt3_V214error_categoryE"
     .balign 4
 
 _ZTINSt3_V214error_categoryE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt3_V214error_categoryE
     .balign 4
 
 _ZTVSt13__ios_failure:
+    .section .data.rel.ro
     .word 0, _ZTISt13__ios_failure, _ZNSt12system_errorD2Ev, _ZNSt13__ios_failureD0Ev, _ZNKSt8ios_base7failureB5cxx114whatEv
     .balign 4
 
 _ZTSNSt13__future_base12_Result_baseE:
+    .section .data.rel.ro
     .asciz "NSt13__future_base12_Result_baseE"
     .balign 4
 
 _ZTINSt13__future_base12_Result_baseE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt13__future_base12_Result_baseE
     .balign 4
 
 _ZTVNSt6thread6_StateE:
+    .section .data.rel.ro
     .word 0, _ZTINSt6thread6_StateE, _ZNSt6thread6_StateD2Ev, _ZNSt6thread6_StateD0Ev, __cxa_pure_virtual
     .balign 4
 
 _ZTSNSt6thread6_StateE:
+    .section .data.rel.ro
     .asciz "NSt6thread6_StateE"
     .balign 4
 
 _ZTINSt6thread6_StateE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt6thread6_StateE
     .balign 4
 
 _ZTVN10__cxxabiv115__forced_unwindE:
+    .section .data.rel.ro
     .word 0, _ZTIN10__cxxabiv115__forced_unwindE, _ZN10__cxxabiv115__forced_unwindD2Ev, _ZN10__cxxabiv115__forced_unwindD0Ev, __cxa_pure_virtual
     .balign 4
 
 _ZTSN10__cxxabiv115__forced_unwindE:
+    .section .data.rel.ro
     .asciz "N10__cxxabiv115__forced_unwindE"
     .balign 4
 
 _ZTIN10__cxxabiv115__forced_unwindE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSN10__cxxabiv115__forced_unwindE
     .balign 4
 
 _ZTVN10__cxxabiv119__foreign_exceptionE:
+    .section .data.rel.ro
     .word 0, _ZTIN10__cxxabiv119__foreign_exceptionE, _ZN10__cxxabiv119__foreign_exceptionD2Ev, _ZN10__cxxabiv119__foreign_exceptionD0Ev, __cxa_pure_virtual
     .balign 4
 
 _ZTSN10__cxxabiv119__foreign_exceptionE:
+    .section .data.rel.ro
     .asciz "N10__cxxabiv119__foreign_exceptionE"
     .balign 4
 
 _ZTIN10__cxxabiv119__foreign_exceptionE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSN10__cxxabiv119__foreign_exceptionE
     .balign 4
 
 _ZTVNSt12_GLOBAL__N_17generalE:
+    .section .data.rel.ro
     .word 0, _ZTINSt12_GLOBAL__N_17generalE, _ZNSt3_V214error_categoryD2Ev, _ZNSt12_GLOBAL__N_17generalD0Ev, _ZNKSt12_GLOBAL__N_17general4nameEv, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_17general7messageB5cxx11Ei, _ZNKSt3_V214error_category23default_error_conditionEi
     .word _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
@@ -119154,14 +119723,17 @@ _ZSt14__lasm_generic:
     .balign 4
 
 _ZTSNSt12_GLOBAL__N_17generalE:
+    .section .data.rel.ro
     .asciz "NSt12_GLOBAL__N_17generalE"
     .balign 4
 
 _ZTINSt12_GLOBAL__N_17generalE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt12_GLOBAL__N_17generalE, _ZTINSt3_V214error_categoryE
     .balign 4
 
 _ZTVNSt12_GLOBAL__N_111system_kindE:
+    .section .data.rel.ro
     .word 0, _ZTINSt12_GLOBAL__N_111system_kindE, _ZNSt3_V214error_categoryD2Ev, _ZNSt12_GLOBAL__N_111system_kindD0Ev, _ZNKSt12_GLOBAL__N_111system_kind4nameEv, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_111system_kind7messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_111system_kind23default_error_conditionEi
     .word _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
@@ -119171,14 +119743,17 @@ _ZSt13__lasm_system:
     .balign 4
 
 _ZTSNSt12_GLOBAL__N_111system_kindE:
+    .section .data.rel.ro
     .asciz "NSt12_GLOBAL__N_111system_kindE"
     .balign 4
 
 _ZTINSt12_GLOBAL__N_111system_kindE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt12_GLOBAL__N_111system_kindE, _ZTINSt3_V214error_categoryE
     .balign 4
 
 _ZTVNSt12_GLOBAL__N_19streamingE:
+    .section .data.rel.ro
     .word 0, _ZTINSt12_GLOBAL__N_19streamingE, _ZNSt3_V214error_categoryD2Ev, _ZNSt12_GLOBAL__N_19streamingD0Ev, _ZNKSt12_GLOBAL__N_19streaming4nameEv, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_19streaming7messageB5cxx11Ei, _ZNKSt3_V214error_category23default_error_conditionEi
     .word _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
@@ -119188,14 +119763,17 @@ _ZSt15__lasm_iostream:
     .balign 4
 
 _ZTSNSt12_GLOBAL__N_19streamingE:
+    .section .data.rel.ro
     .asciz "NSt12_GLOBAL__N_19streamingE"
     .balign 4
 
 _ZTINSt12_GLOBAL__N_19streamingE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt12_GLOBAL__N_19streamingE, _ZTINSt3_V214error_categoryE
     .balign 4
 
 _ZTVNSt12_GLOBAL__N_15laterE:
+    .section .data.rel.ro
     .word 0, _ZTINSt12_GLOBAL__N_15laterE, _ZNSt3_V214error_categoryD2Ev, _ZNSt12_GLOBAL__N_15laterD0Ev, _ZNKSt12_GLOBAL__N_15later4nameEv, _ZNKSt3_V214error_category10_M_messageB5cxx11Ei, _ZNKSt12_GLOBAL__N_15later7messageB5cxx11Ei, _ZNKSt3_V214error_category23default_error_conditionEi
     .word _ZNKSt3_V214error_category10equivalentEiRKSt15error_condition, _ZNKSt3_V214error_category10equivalentERKSt10error_codei
     .balign 4
@@ -119205,19 +119783,21 @@ _ZSt13__lasm_future:
     .balign 4
 
 _ZTSNSt12_GLOBAL__N_15laterE:
+    .section .data.rel.ro
     .asciz "NSt12_GLOBAL__N_15laterE"
     .balign 4
 
 _ZTINSt12_GLOBAL__N_15laterE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt12_GLOBAL__N_15laterE, _ZTINSt3_V214error_categoryE
     .balign 4
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE15_M_create_pbackEv:
     .cfi_startproc
     lbu a1, 112(a0)
-    beqz a1, .p3249_0
+    beqz a1, .p3250_0
     ret
-.p3249_0:
+.p3250_0:
     lw a1, 8(a0)
     lw a2, 12(a0)
     addi a3, a0, 104
@@ -119230,13 +119810,13 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE15_M_create_pbackEv:
     li a1, 1
     sb a1, 112(a0)
     ret
-.p3249_1:
+.p3250_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE16_M_destroy_pbackEv:
     .cfi_startproc
     lbu a1, 112(a0)
-    beqz a1, .p3250_0
+    beqz a1, .p3251_0
     lw a1, 8(a0)
     lw a2, 4(a0)
     lw a3, 104(a0)
@@ -119250,9 +119830,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE16_M_destroy_pbackEv:
     sw a1, 8(a0)
     sw a3, 12(a0)
     sb zero, 112(a0)
-.p3250_0:
+.p3251_0:
     ret
-.p3250_1:
+.p3251_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev:
@@ -119314,7 +119894,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3252_0:
+.p3253_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_:
@@ -119426,15 +120006,15 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3253_0:
+.p3254_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE13_M_set_bufferEi:
     .cfi_startproc
     lw a4, 64(a0)
-    blez a1, .p3254_0
+    blez a1, .p3255_0
     andi a2, a4, 8
-    beqz a2, .p3254_0
+    beqz a2, .p3255_0
     lw a3, 92(a0)
     li a2, 0
     li a4, 0
@@ -119442,43 +120022,43 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE13_M_set_bufferEi:
     sw a3, 4(a0)
     sw a3, 8(a0)
     sw a1, 12(a0)
-.p3254_1:
+.p3255_1:
     sw a2, 20(a0)
     sw a2, 16(a0)
     sw a4, 24(a0)
     ret
-.p3254_0:
+.p3255_0:
     lw a3, 92(a0)
     li a2, 0
     sw a3, 4(a0)
     sw a3, 8(a0)
     sw a3, 12(a0)
-    bnez a1, .p3254_2
+    bnez a1, .p3255_2
     andi a1, a4, 17
     mv a4, a2
-    beqz a1, .p3254_1
+    beqz a1, .p3255_1
     lw a1, 96(a0)
     li a2, 2
-    bltu a1, a2, .p3254_3
+    bltu a1, a2, .p3255_3
     add a1, a3, a1
     addi a4, a1, -1
     mv a2, a3
-    j .p3254_1
-.p3254_2:
+    j .p3255_1
+.p3255_2:
     mv a4, a2
-    j .p3254_1
-.p3254_3:
+    j .p3255_1
+.p3255_3:
     li a2, 0
     li a4, 0
-    j .p3254_1
-.p3254_4:
+    j .p3255_1
+.p3255_4:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev:
-.p3255_0:
+.p3256_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3255_1
+    .cfi_lsda 27, .p3256_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -119489,15 +120069,15 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev:
     lui a0, %hi(_ZTVSt13basic_filebufIcSt11char_traitsIcEE+8)
     addi a0, a0, %lo(_ZTVSt13basic_filebufIcSt11char_traitsIcEE+8)
     sw a0, 0(s0)
-.p3255_2:
+.p3256_2:
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
-.p3255_3:
-.p3255_4:
+.p3256_3:
+.p3256_4:
     addi a0, s0, 56
-.p3255_5:
+.p3256_5:
     call _ZNSt12__basic_fileIcE5closeEv
-.p3255_6:
+.p3256_6:
     lui a0, %hi(_ZTVSt15basic_streambufIcSt11char_traitsIcEE+8)
     addi a1, a0, %lo(_ZTVSt15basic_streambufIcSt11char_traitsIcEE+8)
     addi a0, s0, 28
@@ -119506,49 +120086,49 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt6localeD1Ev
-.p3255_7:
-.p3255_8:
+.p3256_7:
+.p3256_8:
     call __clang_call_terminate
-.p3255_9:
-.p3255_10:
+.p3256_9:
+.p3256_10:
     call __cxa_begin_catch
-.p3255_11:
+.p3256_11:
     call __cxa_end_catch
-.p3255_12:
-    j .p3255_4
-.p3255_13:
-.p3255_14:
+.p3256_12:
+    j .p3256_4
+.p3256_13:
+.p3256_14:
     call __clang_call_terminate
-.p3255_15:
+.p3256_15:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3255_1:
+.p3256_1:
     .byte 255, 155
-    .uleb128 .p3255_16-.p3255_17
-.p3255_17:
+    .uleb128 .p3256_16-.p3256_17
+.p3256_17:
     .byte 3
-    .uleb128 .p3255_18-.p3255_19
-.p3255_19:
-    .word .p3255_2-.p3255_0, .p3255_3-.p3255_2, .p3255_10-.p3255_0
+    .uleb128 .p3256_18-.p3256_19
+.p3256_19:
+    .word .p3256_2-.p3256_0, .p3256_3-.p3256_2, .p3256_10-.p3256_0
     .byte 1
-    .word .p3255_5-.p3255_0, .p3255_6-.p3255_5, .p3255_8-.p3255_0
+    .word .p3256_5-.p3256_0, .p3256_6-.p3256_5, .p3256_8-.p3256_0
     .byte 1
-    .word .p3255_6-.p3255_0, .p3255_11-.p3255_6, 0
+    .word .p3256_6-.p3256_0, .p3256_11-.p3256_6, 0
     .byte 0
-    .word .p3255_11-.p3255_0, .p3255_12-.p3255_11, .p3255_14-.p3255_0
+    .word .p3256_11-.p3256_0, .p3256_12-.p3256_11, .p3256_14-.p3256_0
     .byte 1
-.p3255_18:
+.p3256_18:
     .byte 1, 0
     .word 0
-.p3255_16:
+.p3256_16:
     .balign 4
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv:
-.p3256_0:
+.p3257_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3256_1
+    .cfi_lsda 27, .p3257_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -119561,13 +120141,13 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv:
     .cfi_offset s2, -16
     mv s0, a0
     lw a0, 56(a0)
-    beqz a0, .p3256_2
+    beqz a0, .p3257_2
     addi s1, s0, 56
     sw s0, 12(sp)
-.p3256_3:
+.p3257_3:
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv
-.p3256_4:
+.p3257_4:
     mv s2, a0
     sw zero, 64(s0)
     sb zero, 112(s0)
@@ -119594,61 +120174,61 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv:
     and a0, s2, a0
     neg a0, a0
     and a0, a0, s0
-.p3256_2:
+.p3257_2:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3256_5:
-.p3256_6:
+.p3257_5:
+.p3257_6:
     call __cxa_begin_catch
-.p3256_7:
+.p3257_7:
     mv a0, s1
     call _ZNSt12__basic_fileIcE5closeEv
-.p3256_8:
-.p3256_9:
+.p3257_8:
+.p3257_9:
     call __cxa_rethrow
-.p3256_10:
-.p3256_11:
-.p3256_12:
+.p3257_10:
+.p3257_11:
+.p3257_12:
     mv s0, a0
-.p3256_13:
+.p3257_13:
     call __cxa_end_catch
-.p3256_14:
+.p3257_14:
     addi a0, sp, 12
     call _ZZNSt13basic_filebufIcSt11char_traitsIcEE5closeEvEN14__close_sentryD2Ev
     mv a0, s0
     call _Unwind_Resume
-.p3256_15:
-.p3256_16:
+.p3257_15:
+.p3257_16:
     call __clang_call_terminate
-.p3256_17:
+.p3257_17:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3256_1:
+.p3257_1:
     .byte 255, 155
-    .uleb128 .p3256_18-.p3256_19
-.p3256_19:
+    .uleb128 .p3257_18-.p3257_19
+.p3257_19:
     .byte 3
-    .uleb128 .p3256_20-.p3256_21
-.p3256_21:
-    .word .p3256_3-.p3256_0, .p3256_4-.p3256_3, .p3256_6-.p3256_0
+    .uleb128 .p3257_20-.p3257_21
+.p3257_21:
+    .word .p3257_3-.p3257_0, .p3257_4-.p3257_3, .p3257_6-.p3257_0
     .byte 1
-    .word .p3256_4-.p3256_0, .p3256_7-.p3256_4, 0
+    .word .p3257_4-.p3257_0, .p3257_7-.p3257_4, 0
     .byte 0
-    .word .p3256_7-.p3256_0, .p3256_10-.p3256_7, .p3256_12-.p3256_0
+    .word .p3257_7-.p3257_0, .p3257_10-.p3257_7, .p3257_12-.p3257_0
     .byte 0
-    .word .p3256_13-.p3256_0, .p3256_14-.p3256_13, .p3256_16-.p3256_0
+    .word .p3257_13-.p3257_0, .p3257_14-.p3257_13, .p3257_16-.p3257_0
     .byte 1
-    .word .p3256_14-.p3256_0, .p3256_17-.p3256_14, 0
+    .word .p3257_14-.p3257_0, .p3257_17-.p3257_14, 0
     .byte 0
-.p3256_20:
+.p3257_20:
     .byte 1, 0
     .word 0
-.p3256_18:
+.p3257_18:
     .balign 4
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEED0Ev:
@@ -119662,7 +120242,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3257_0:
+.p3258_0:
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEEaSEOS2_:
     .cfi_startproc
@@ -119763,7 +120343,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEEaSEOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3258_0:
+.p3259_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_:
@@ -119868,20 +120448,20 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3259_0:
+.p3260_0:
     .cfi_endproc
 
 _ZNKSt13basic_filebufIcSt11char_traitsIcEE7is_openEv:
     lw a0, 56(a0)
     snez a0, a0
     ret
-.p3261_0:
+.p3262_0:
 
 _ZNKSt12__basic_fileIcE7is_openEv:
     lw a0, 0(a0)
     snez a0, a0
     ret
-.p3262_0:
+.p3263_0:
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     .cfi_startproc
@@ -119897,10 +120477,10 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     .cfi_offset s2, -16
     mv s0, a0
     lw a0, 56(a0)
-    beqz a0, .p3263_0
-.p3263_1:
+    beqz a0, .p3264_0
+.p3264_1:
     li s0, 0
-.p3263_2:
+.p3264_2:
     mv a0, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -119908,23 +120488,23 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3263_0:
+.p3264_0:
     mv s1, a2
     addi s2, s0, 56
     mv a0, s2
     call _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei
     lw a0, 0(s2)
-    beqz a0, .p3263_1
+    beqz a0, .p3264_1
     lbu a1, 100(s0)
     lw a0, 92(s0)
-    bnez a1, .p3263_3
-    bnez a0, .p3263_3
+    bnez a1, .p3264_3
+    bnez a0, .p3264_3
     lw a0, 96(s0)
     call _Znaj
     sw a0, 92(s0)
     li a1, 1
     sb a1, 100(s0)
-.p3263_3:
+.p3264_3:
     sw s1, 64(s0)
     sb zero, 101(s0)
     sb zero, 102(s0)
@@ -119941,7 +120521,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     sw a0, 88(s0)
     andi a0, s1, 2
     sw a1, 84(s0)
-    beqz a0, .p3263_2
+    beqz a0, .p3264_2
     lw a0, 0(s0)
     lw a6, 16(a0)
     mv a0, sp
@@ -119955,11 +120535,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     lw a1, 0(sp)
     and a0, a1, a0
     li a1, -1
-    bne a0, a1, .p3263_2
+    bne a0, a1, .p3264_2
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
-    j .p3263_1
-.p3263_4:
+    j .p3264_1
+.p3264_4:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei:
@@ -119978,28 +120558,28 @@ _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei:
     call _ZStL8flags_ofSt13_Ios_Openmode
     mv a1, a0
     li a0, 0
-    bltz a1, .p3264_0
+    bltz a1, .p3265_0
     lw a2, 0(s0)
-    bnez a2, .p3264_0
+    bnez a2, .p3265_0
     li a2, 438
     mv a0, s1
     call open
-    bltz a0, .p3264_1
+    bltz a0, .p3265_1
     addi a0, a0, 1
     sw a0, 0(s0)
     li a0, 1
     sb a0, 4(s0)
     mv a0, s0
-    j .p3264_0
-.p3264_1:
+    j .p3265_0
+.p3265_1:
     li a0, 0
-.p3264_0:
+.p3265_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3264_2:
+.p3265_2:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE27_M_allocate_internal_bufferEv:
@@ -120012,27 +120592,27 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE27_M_allocate_internal_bufferEv:
     .cfi_offset s0, -8
     mv s0, a0
     lbu a0, 100(a0)
-    bnez a0, .p3265_0
+    bnez a0, .p3266_0
     lw a0, 92(s0)
-    bnez a0, .p3265_0
+    bnez a0, .p3266_0
     lw a0, 96(s0)
     call _Znaj
     sw a0, 92(s0)
     li a0, 1
     sb a0, 100(s0)
-.p3265_0:
+.p3266_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3265_1:
+.p3266_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
     .cfi_startproc
     lw a1, 0(a1)
     tail _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3266_0:
+.p3267_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
@@ -120065,30 +120645,30 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
     lw a0, 16(a0)
     lw a1, 20(s0)
     li s1, 1
-    bgeu a0, a1, .p3267_0
+    bgeu a0, a1, .p3268_0
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     mv a0, s0
     jalr a2
     sltiu s1, a0, -1
-.p3267_0:
+.p3268_0:
     lbu a0, 102(s0)
-    beqz a0, .p3267_1
+    beqz a0, .p3268_1
     lw a0, 116(s0)
-    beqz a0, .p3267_2
+    beqz a0, .p3268_2
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    bnez a0, .p3267_1
+    bnez a0, .p3268_1
     xori a0, s1, 1
-    bnez a0, .p3267_1
+    bnez a0, .p3268_1
     addi s2, s0, 76
     addi s3, sp, 132
     addi s5, sp, 4
     li s6, 2
     li s7, 1
-.p3267_3:
+.p3268_3:
     lw a0, 116(s0)
     lw a1, 0(a0)
     lw a5, 12(a1)
@@ -120097,46 +120677,46 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
     mv a1, s2
     mv a3, s3
     jalr a5
-    beq a0, s6, .p3267_4
+    beq a0, s6, .p3268_4
     mv s4, a0
-    bltu s7, a0, .p3267_5
+    bltu s7, a0, .p3268_5
     lw a0, 0(sp)
     sub s8, a0, s5
-    blez s8, .p3267_5
+    blez s8, .p3268_5
     li a1, 0
-.p3267_6:
+.p3268_6:
     mv s9, a1
-    bge a1, s8, .p3267_7
+    bge a1, s8, .p3268_7
     lw a0, 56(s0)
     addi a0, a0, -1
     add a1, s5, s9
     sub a2, s8, s9
     call write
     add a1, a0, s9
-    bgtz a0, .p3267_6
-.p3267_7:
+    bgtz a0, .p3268_6
+.p3268_7:
     xor a0, s8, s9
     seqz a0, a0
     and a0, a0, s1
     li s1, 1
-    bne s4, s1, .p3267_8
-    bnez a0, .p3267_3
-.p3267_8:
-    bnez a0, .p3267_9
-.p3267_4:
+    bne s4, s1, .p3268_8
+    bnez a0, .p3268_3
+.p3268_8:
+    bnez a0, .p3268_9
+.p3268_4:
     li s1, 0
-    j .p3267_1
-.p3267_5:
+    j .p3268_1
+.p3268_5:
     andi s1, s1, 1
-    beqz s1, .p3267_1
-.p3267_9:
+    beqz s1, .p3268_1
+.p3268_9:
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     mv a0, s0
     jalr a2
     sltiu s1, a0, -1
-.p3267_1:
+.p3268_1:
     mv a0, s1
     lw ra, 172(sp)
     lw s0, 168(sp)
@@ -120151,15 +120731,15 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv:
     lw s9, 132(sp)
     addi sp, sp, 176
     ret
-.p3267_2:
+.p3268_2:
     call _ZSt16__throw_bad_castv
-.p3267_10:
+.p3268_10:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE5closeEv:
     .cfi_startproc
     lw a1, 0(a0)
-    beqz a1, .p3268_0
+    beqz a1, .p3269_0
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -120168,22 +120748,22 @@ _ZNSt12__basic_fileIcE5closeEv:
     .cfi_offset s0, -8
     mv s0, a0
     lbu a2, 4(a0)
-    beqz a2, .p3268_1
+    beqz a2, .p3269_1
     addi a0, a1, -1
     call close
     snez a0, a0
     addi a0, a0, -1
     and a0, a0, s0
-.p3268_1:
+.p3269_1:
     sw zero, 0(s0)
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3268_0:
+.p3269_0:
     li a0, 0
     ret
-.p3268_2:
+.p3269_2:
     .cfi_endproc
 
 _ZZNSt13basic_filebufIcSt11char_traitsIcEE5closeEvEN14__close_sentryD2Ev:
@@ -120225,7 +120805,7 @@ _ZZNSt13basic_filebufIcSt11char_traitsIcEE5closeEvEN14__close_sentryD2Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3269_0:
+.p3270_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE26_M_destroy_internal_bufferEv:
@@ -120234,18 +120814,18 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE26_M_destroy_internal_bufferEv:
     sw s0, 8(sp)
     mv s0, a0
     lbu a0, 100(a0)
-    beqz a0, .p3270_0
+    beqz a0, .p3271_0
     lw a0, 92(s0)
-    beqz a0, .p3270_1
+    beqz a0, .p3271_1
     call _ZdaPv
-.p3270_1:
+.p3271_1:
     sw zero, 92(s0)
     sb zero, 100(s0)
-.p3270_0:
+.p3271_0:
     lw a0, 120(s0)
-    beqz a0, .p3270_2
+    beqz a0, .p3271_2
     call _ZdaPv
-.p3270_2:
+.p3271_2:
     sw zero, 120(s0)
     sw zero, 124(s0)
     sw zero, 128(s0)
@@ -120254,7 +120834,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE26_M_destroy_internal_bufferEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3270_3:
+.p3271_3:
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE9showmanycEv:
     .cfi_startproc
@@ -120270,18 +120850,18 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9showmanycEv:
     lbu a0, 64(a0)
     andi a0, a0, 8
     li s0, -1
-    beqz a0, .p3271_0
+    beqz a0, .p3272_0
     lw a0, 56(s1)
-    beqz a0, .p3271_0
+    beqz a0, .p3272_0
     lw a0, 116(s1)
-    beqz a0, .p3271_1
+    beqz a0, .p3272_1
     lw a1, 0(a0)
     lw a2, 12(s1)
     lw a3, 8(s1)
     lw a1, 20(a1)
     sub s0, a2, a3
     jalr a1
-    bltz a0, .p3271_0
+    bltz a0, .p3272_0
     addi a0, s1, 56
     call _ZNSt12__basic_fileIcE9showmanycEv
     lw a1, 116(s1)
@@ -120292,16 +120872,16 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9showmanycEv:
     jalr a2
     div a0, s1, a0
     add s0, a0, s0
-.p3271_0:
+.p3272_0:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3271_1:
+.p3272_1:
     call _ZSt16__throw_bad_castv
-.p3271_2:
+.p3272_2:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE9showmanycEv:
@@ -120320,7 +120900,7 @@ _ZNSt12__basic_fileIcE9showmanycEv:
     li a2, 1
     li a1, 0
     call lseek
-    bltz a0, .p3272_0
+    bltz a0, .p3273_0
     mv s1, a0
     lw a0, 0(s0)
     addi a0, a0, -1
@@ -120337,16 +120917,16 @@ _ZNSt12__basic_fileIcE9showmanycEv:
     sgtz a0, s0
     neg a0, a0
     and a0, a0, s0
-    j .p3272_1
-.p3272_0:
+    j .p3273_1
+.p3273_0:
     li a0, 0
-.p3272_1:
+.p3273_1:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3272_2:
+.p3273_2:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
@@ -120381,16 +120961,16 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     lbu a0, 64(a0)
     andi a0, a0, 8
     li s1, -1
-    beqz a0, .p3273_0
+    beqz a0, .p3274_0
     lbu a0, 102(s0)
-    beqz a0, .p3273_1
+    beqz a0, .p3274_1
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     li s1, -1
     mv a0, s0
     jalr a2
-    beq a0, s1, .p3273_0
+    beq a0, s1, .p3274_0
     lw a0, 92(s0)
     sw a0, 4(s0)
     sw a0, 8(s0)
@@ -120399,10 +120979,10 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     sw zero, 16(s0)
     sw zero, 24(s0)
     sb zero, 102(s0)
-.p3273_1:
+.p3274_1:
     lbu a1, 112(s0)
     lw a0, 8(s0)
-    beqz a1, .p3273_2
+    beqz a1, .p3274_2
     lw a1, 4(s0)
     lw a2, 104(s0)
     xor a0, a0, a1
@@ -120415,23 +120995,23 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     sw a0, 8(s0)
     sw a1, 12(s0)
     sb zero, 112(s0)
-    bgeu a0, a1, .p3273_3
-    j .p3273_4
-.p3273_2:
+    bgeu a0, a1, .p3274_3
+    j .p3274_4
+.p3274_2:
     lw a1, 12(s0)
-    bltu a0, a1, .p3273_4
-.p3273_3:
+    bltu a0, a1, .p3274_4
+.p3274_3:
     lw a0, 96(s0)
     li s1, 1
-    bgeu s1, a0, .p3273_5
+    bgeu s1, a0, .p3274_5
     addi s1, a0, -1
-.p3273_5:
+.p3274_5:
     lw a0, 116(s0)
-    beqz a0, .p3273_6
+    beqz a0, .p3274_6
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    beqz a0, .p3273_7
+    beqz a0, .p3274_7
     lw a0, 56(s0)
     lw a1, 4(s0)
     addi a0, a0, -1
@@ -120440,17 +121020,17 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     mv s6, a0
     li s4, 0
     seqz s10, a0
-    j .p3273_8
-.p3273_7:
+    j .p3274_8
+.p3274_7:
     lw a0, 116(s0)
     lw a1, 0(a0)
     lw a1, 20(a1)
     jalr a1
-    blez a0, .p3273_9
+    blez a0, .p3274_9
     mul s4, a0, s1
     mv a0, s4
-    j .p3273_10
-.p3273_9:
+    j .p3274_10
+.p3274_9:
     lw a0, 116(s0)
     lw a1, 0(a0)
     lw a1, 32(a1)
@@ -120458,7 +121038,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     add a0, s1, a0
     addi s4, a0, -1
     mv a0, s1
-.p3273_10:
+.p3274_10:
     lw s8, 132(s0)
     lw s6, 128(s0)
     sub s5, s8, s6
@@ -120467,7 +121047,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     sub a0, a0, s5
     neg a2, a2
     and s2, a2, a0
-    beqz a1, .p3273_11
+    beqz a1, .p3274_11
     lw a0, 12(s0)
     lw a1, 4(s0)
     xor a0, a0, a1
@@ -120477,33 +121057,33 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     and a0, a0, a1
     addi a0, a0, -1
     and s2, a0, s2
-.p3273_11:
+.p3274_11:
     lw a0, 124(s0)
     addi s3, s0, 128
-    bge a0, s4, .p3273_12
+    bge a0, s4, .p3274_12
     mv a0, s4
     call _Znaj
     mv s7, a0
-    beq s8, s6, .p3273_13
+    beq s8, s6, .p3274_13
     lw a1, 0(s3)
     mv a0, s7
     mv a2, s5
     call memcpy
-.p3273_13:
+.p3274_13:
     lw a0, 120(s0)
-    beqz a0, .p3273_14
+    beqz a0, .p3274_14
     call _ZdaPv
-.p3273_14:
+.p3274_14:
     sw s7, 120(s0)
     sw s4, 124(s0)
-    j .p3273_15
-.p3273_12:
-    beq s8, s6, .p3273_15
+    j .p3274_15
+.p3274_12:
+    beq s8, s6, .p3274_15
     lw a0, 120(s0)
     mv a1, s6
     mv a2, s5
     call memmove
-.p3273_15:
+.p3274_15:
     lw a0, 120(s0)
     li s4, 0
     sw a0, 128(s0)
@@ -120517,35 +121097,35 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     li s7, -1
     li s8, 3
     li s9, 2
-.p3273_16:
+.p3274_16:
     lw a3, 132(s0)
-    blez s2, .p3273_17
+    blez s2, .p3274_17
     lw a0, 120(s0)
     lw a1, 124(s0)
     add a2, s2, a3
     sub a2, a2, a0
-    blt a1, a2, .p3273_18
+    blt a1, a2, .p3274_18
     lw a0, 56(s0)
     addi a0, a0, -1
     mv a1, a3
     mv a2, s2
     call read
     li s10, 1
-    beqz a0, .p3273_19
-    beq a0, s7, .p3273_20
+    beqz a0, .p3274_19
+    beq a0, s7, .p3274_20
     li s10, 0
-.p3273_19:
+.p3274_19:
     lw a3, 132(s0)
     add a3, a3, a0
     sw a3, 132(s0)
-    j .p3273_21
-.p3273_17:
+    j .p3274_21
+.p3274_17:
     li s10, 0
-.p3273_21:
+.p3274_21:
     lw a5, 4(s0)
     lw a2, 128(s0)
     sw a5, 12(sp)
-    bgeu a2, a3, .p3273_22
+    bgeu a2, a3, .p3274_22
     lw a0, 116(s0)
     lw a1, 0(a0)
     lw t1, 16(a1)
@@ -120555,50 +121135,50 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     mv a4, s3
     jalr t1
     mv s4, a0
-.p3273_22:
-    bne s4, s8, .p3273_23
+.p3274_22:
+    bne s4, s8, .p3274_23
     lw a0, 132(s0)
     lw a1, 120(s0)
     sub a0, a0, a1
     mv s6, s1
-    bltu s1, a0, .p3273_24
+    bltu s1, a0, .p3274_24
     mv s6, a0
-.p3273_24:
-    beqz s6, .p3273_25
+.p3274_24:
+    beqz s6, .p3274_25
     lw a0, 4(s0)
     mv a2, s6
     call memcpy
     lw a1, 120(s0)
-.p3273_25:
+.p3274_25:
     add a1, a1, s6
     sw a1, 0(s3)
-    bne s4, s9, .p3273_26
-    j .p3273_27
-.p3273_23:
+    bne s4, s9, .p3274_26
+    j .p3274_27
+.p3274_23:
     lw a0, 12(sp)
     lw a1, 4(s0)
     sub s6, a0, a1
-    beq s4, s9, .p3273_27
-.p3273_26:
+    beq s4, s9, .p3274_27
+.p3274_26:
     li s2, 1
-.p3273_27:
+.p3274_27:
     addi a0, s4, -2
     seqz a0, a0
     snez a1, s6
     or a0, a0, s10
     or a0, a0, a1
-    beqz a0, .p3273_16
-.p3273_8:
-    blez s6, .p3273_28
+    beqz a0, .p3274_16
+.p3274_8:
+    blez s6, .p3274_28
     mv a0, s0
     mv a1, s6
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE13_M_set_bufferEi
     lw a0, 8(s0)
     li a1, 1
     sb a1, 101(s0)
-.p3273_4:
+.p3274_4:
     lbu s1, 0(a0)
-.p3273_0:
+.p3274_0:
     mv a0, s1
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -120614,8 +121194,8 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     lw s10, 16(sp)
     addi sp, sp, 64
     ret
-.p3273_28:
-    beqz s10, .p3273_29
+.p3274_28:
+    beqz s10, .p3274_29
     lw a0, 92(s0)
     sw a0, 4(s0)
     sw a0, 8(s0)
@@ -120626,38 +121206,38 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv:
     sb zero, 101(s0)
     li a0, 1
     li s1, -1
-    bne s4, a0, .p3273_0
-    lui a0, %hi(.p3273_30)
-    addi a0, a0, %lo(.p3273_30)
+    bne s4, a0, .p3274_0
+    lui a0, %hi(.p3274_30)
+    addi a0, a0, %lo(.p3274_30)
     call _ZSt19__throw_ios_failurePKc
-.p3273_18:
-    lui a0, %hi(.p3273_31)
-    addi a0, a0, %lo(.p3273_31)
+.p3274_18:
+    lui a0, %hi(.p3274_31)
+    addi a0, a0, %lo(.p3274_31)
     call _ZSt19__throw_ios_failurePKc
-.p3273_6:
+.p3274_6:
     call _ZSt16__throw_bad_castv
-.p3273_29:
+.p3274_29:
     li a0, 2
-    bne s4, a0, .p3273_20
-    lui a0, %hi(.p3273_32)
-    addi a0, a0, %lo(.p3273_32)
+    bne s4, a0, .p3274_20
+    lui a0, %hi(.p3274_32)
+    addi a0, a0, %lo(.p3274_32)
     call _ZSt19__throw_ios_failurePKc
-.p3273_20:
+.p3274_20:
     call __errno_location
     lw a1, 0(a0)
-    lui a0, %hi(.p3273_33)
-    addi a0, a0, %lo(.p3273_33)
+    lui a0, %hi(.p3274_33)
+    addi a0, a0, %lo(.p3274_33)
     call _ZSt19__throw_ios_failurePKci
-.p3273_34:
+.p3274_34:
     .cfi_endproc
     .section .rodata
-.p3273_30:
+.p3274_30:
     .asciz "basic_filebuf::underflow incomplete character in file"
-.p3273_31:
+.p3274_31:
     .asciz "basic_filebuf::underflow codecvt::max_length() is not valid"
-.p3273_32:
+.p3274_32:
     .asciz "basic_filebuf::underflow invalid byte sequence in file"
-.p3273_33:
+.p3274_33:
     .asciz "basic_filebuf::underflow error reading the file"
     .balign 4
 
@@ -120666,7 +121246,7 @@ _ZNSt12__basic_fileIcE6xsgetnEPci:
     lw a0, 0(a0)
     addi a0, a0, -1
     tail read
-.p3274_0:
+.p3275_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
@@ -120693,8 +121273,8 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     lbu a0, 64(a0)
     andi a0, a0, 8
     li s2, -1
-    bnez a0, .p3275_0
-.p3275_1:
+    bnez a0, .p3276_0
+.p3276_1:
     mv a0, s2
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -120706,17 +121286,17 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     lw s6, 16(sp)
     addi sp, sp, 48
     ret
-.p3275_0:
+.p3276_0:
     mv s1, a1
     lbu a0, 102(s0)
-    beqz a0, .p3275_2
+    beqz a0, .p3276_2
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     li s2, -1
     mv a0, s0
     jalr a2
-    beq a0, s2, .p3275_1
+    beq a0, s2, .p3276_1
     lw a0, 92(s0)
     sw a0, 4(s0)
     addi s3, s0, 8
@@ -120729,22 +121309,22 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     sb zero, 102(s0)
     addi s4, s0, 112
     snez s5, a0
-    j .p3275_3
-.p3275_2:
+    j .p3276_3
+.p3276_2:
     lw a1, 4(s0)
     lw a0, 8(s0)
     lbu a2, 112(s0)
     addi s3, s0, 8
     addi s4, s0, 112
     snez s5, a2
-    bgeu a1, a0, .p3275_3
+    bgeu a1, a0, .p3276_3
     addi a1, a0, -1
     li a2, -1
     sw a1, 0(s3)
-    beq s1, a2, .p3275_4
+    beq s1, a2, .p3276_4
     lbu a0, -1(a0)
-    j .p3275_5
-.p3275_3:
+    j .p3276_5
+.p3276_3:
     addi a0, s1, 1
     seqz s6, a0
     lw a0, 0(s0)
@@ -120760,7 +121340,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     lw a0, 4(sp)
     lw a1, 0(sp)
     and a0, a1, a0
-    beq a0, s2, .p3275_1
+    beq a0, s2, .p3276_1
     lw a0, 0(s0)
     lw a1, 36(a0)
     mv a0, s0
@@ -120768,19 +121348,19 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     addi a1, a0, 1
     seqz a1, a1
     or a2, a1, s6
-    beqz a2, .p3275_5
+    beqz a2, .p3276_5
     neg s2, a1
-    j .p3275_1
-.p3275_5:
+    j .p3276_1
+.p3276_5:
     xor a1, a0, s1
     seqz a1, a1
     addi a1, a1, -1
     or s2, a1, s1
-    bnez s5, .p3275_1
-    beq a0, s1, .p3275_1
+    bnez s5, .p3276_1
+    beq a0, s1, .p3276_1
     lbu a1, 0(s4)
     lw a0, 0(s3)
-    bnez a1, .p3275_6
+    bnez a1, .p3276_6
     lw a1, 12(s0)
     addi a2, s0, 104
     sw a0, 104(s0)
@@ -120791,16 +121371,16 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi:
     sw a2, 12(s0)
     li a1, 1
     sb a1, 112(s0)
-.p3275_6:
+.p3276_6:
     li a1, 1
     sb a1, 101(s0)
     sb s1, 0(a0)
     mv s2, s1
-    j .p3275_1
-.p3275_4:
+    j .p3276_1
+.p3276_4:
     li s2, 0
-    j .p3275_1
-.p3275_7:
+    j .p3276_1
+.p3276_7:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
@@ -120818,12 +121398,12 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     mv s0, a0
     lbu a0, 64(a0)
     andi a0, a0, 17
-    beqz a0, .p3276_0
+    beqz a0, .p3277_0
     mv s1, a1
     lbu a0, 101(s0)
-    beqz a0, .p3276_1
+    beqz a0, .p3277_1
     lbu a0, 112(s0)
-    beqz a0, .p3276_2
+    beqz a0, .p3277_2
     lw a0, 8(s0)
     lw a1, 4(s0)
     lw a2, 104(s0)
@@ -120837,7 +121417,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     sw a0, 8(s0)
     sw a2, 12(s0)
     sb zero, 112(s0)
-.p3276_2:
+.p3277_2:
     addi a1, s0, 84
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t
@@ -120853,43 +121433,43 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     lw a1, 0(sp)
     and a0, a1, a0
     li s2, -1
-    beq a0, s2, .p3276_3
-.p3276_1:
+    beq a0, s2, .p3277_3
+.p3277_1:
     lw a1, 16(s0)
     lw a2, 20(s0)
-    bgeu a1, a2, .p3276_4
+    bgeu a1, a2, .p3277_4
     li s2, -1
-    beq s1, s2, .p3276_5
+    beq s1, s2, .p3277_5
     sb s1, 0(a2)
     lw a2, 20(s0)
     lw a1, 16(s0)
     addi a2, a2, 1
     sw a2, 20(s0)
-.p3276_5:
+.p3277_5:
     sub a2, a2, a1
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci
-    beqz a0, .p3276_3
+    beqz a0, .p3277_3
     lw a1, 64(s0)
     lw a0, 92(s0)
     andi a1, a1, 17
     sw a0, 4(s0)
     sw a0, 8(s0)
     sw a0, 12(s0)
-    beqz a1, .p3276_6
+    beqz a1, .p3277_6
     lw a1, 96(s0)
     li a2, 2
-    bltu a1, a2, .p3276_7
+    bltu a1, a2, .p3277_7
     add a1, a0, a1
     addi a1, a1, -1
-    j .p3276_8
-.p3276_0:
+    j .p3277_8
+.p3277_0:
     li s2, -1
-    j .p3276_3
-.p3276_4:
+    j .p3277_3
+.p3277_4:
     lw a0, 96(s0)
     li a1, 2
-    bltu a0, a1, .p3276_9
+    bltu a0, a1, .p3277_9
     lw a1, 64(s0)
     lw a2, 92(s0)
     andi a1, a1, 17
@@ -120908,40 +121488,40 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     li a1, 1
     li a2, -1
     sb a1, 102(s0)
-    beq s1, a2, .p3276_10
+    beq s1, a2, .p3277_10
     sb s1, 0(a0)
     lw a0, 20(s0)
     addi a0, a0, 1
     sw a0, 20(s0)
-    j .p3276_11
-.p3276_9:
+    j .p3277_11
+.p3277_9:
     li s2, -1
     sb s1, 0(sp)
-    beq s1, s2, .p3276_12
+    beq s1, s2, .p3277_12
     mv a1, sp
     li a2, 1
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci
-    bnez a0, .p3276_13
-    j .p3276_3
-.p3276_6:
+    bnez a0, .p3277_13
+    j .p3277_3
+.p3277_6:
     li a0, 0
-    j .p3276_8
-.p3276_10:
+    j .p3277_8
+.p3277_10:
     li s2, 0
-    j .p3276_3
-.p3276_12:
+    j .p3277_3
+.p3277_12:
     li s1, 0
-.p3276_13:
+.p3277_13:
     li a0, 1
     sb a0, 102(s0)
-.p3276_11:
+.p3277_11:
     mv s2, s1
-    j .p3276_3
-.p3276_7:
+    j .p3277_3
+.p3277_7:
     li a0, 0
     li a1, 0
-.p3276_8:
+.p3277_8:
     addi a2, s1, 1
     seqz a2, a2
     sw a0, 20(s0)
@@ -120949,7 +121529,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     sw a1, 24(s0)
     addi a2, a2, -1
     and s2, a2, s1
-.p3276_3:
+.p3277_3:
     mv a0, s2
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -120957,7 +121537,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi:
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3276_14:
+.p3277_14:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t:
@@ -120976,11 +121556,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t:
     lw a2, 24(a2)
     mv s1, a1
     jalr a2
-    beqz a0, .p3277_0
+    beqz a0, .p3278_0
     lw a0, 8(s0)
     addi s0, s0, 12
-    j .p3277_1
-.p3277_0:
+    j .p3278_1
+.p3278_0:
     lw a0, 116(s0)
     lw a2, 120(s0)
     lw a1, 0(a0)
@@ -120994,7 +121574,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t:
     lw a1, 120(s0)
     add a0, a1, a0
     addi s0, s0, 132
-.p3277_1:
+.p3278_1:
     lw a1, 0(s0)
     sub a0, a0, a1
     lw ra, 12(sp)
@@ -121002,7 +121582,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE14_M_get_ext_posER11__mbstate_t:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3277_2:
+.p3278_2:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t:
@@ -121039,16 +121619,16 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     sw zero, 8(s2)
     mv a0, a1
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv
-    beqz a0, .p3278_0
+    beqz a0, .p3279_0
     srai a0, s5, 31
-    bne a0, s6, .p3278_0
+    bne a0, s6, .p3279_0
     lw a0, 56(s3)
     addi a0, a0, -1
     mv a1, s5
     mv a2, s4
     call lseek
     li a1, -1
-    beq a0, a1, .p3278_0
+    beq a0, a1, .p3279_0
     lw a1, 120(s3)
     sw a1, 132(s3)
     sw a1, 128(s3)
@@ -121068,7 +121648,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     sw a2, 4(s2)
     sw s1, 8(s2)
     sw s0, 12(s2)
-.p3278_0:
+.p3279_0:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -121079,7 +121659,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     lw s6, 0(sp)
     addi sp, sp, 32
     ret
-.p3278_1:
+.p3279_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
@@ -121106,26 +121686,26 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     .cfi_def_cfa s0, 0
     mv s1, a0
     lw a0, 116(a0)
-    beqz a0, .p3279_0
+    beqz a0, .p3280_0
     mv s2, a2
     mv s3, a1
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    beqz a0, .p3279_1
+    beqz a0, .p3280_1
     li a1, 0
-.p3279_2:
+.p3280_2:
     mv s6, a1
-    bge a1, s2, .p3279_3
+    bge a1, s2, .p3280_3
     lw a0, 56(s1)
     addi a0, a0, -1
     add a1, s3, s6
     sub a2, s2, s6
     call write
     add a1, a0, s6
-    bgtz a0, .p3279_2
-    j .p3279_3
-.p3279_1:
+    bgtz a0, .p3280_2
+    j .p3280_3
+.p3280_1:
     lw a0, 116(s1)
     lw a1, 0(a0)
     lw a1, 32(a1)
@@ -121149,30 +121729,30 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     jalr t1
     li a1, 1
     mv s5, a0
-    bltu a1, a0, .p3279_4
+    bltu a1, a0, .p3280_4
     lw a0, -36(s0)
     sub s2, a0, s6
     mv s3, s6
-    j .p3279_5
-.p3279_4:
+    j .p3280_5
+.p3280_4:
     li a0, 3
-    bne s5, a0, .p3279_6
-.p3279_5:
+    bne s5, a0, .p3280_6
+.p3280_5:
     li a1, 0
-.p3279_7:
+.p3280_7:
     mv s6, a1
-    bge a1, s2, .p3279_8
+    bge a1, s2, .p3280_8
     lw a0, 56(s1)
     addi a0, a0, -1
     add a1, s3, s6
     sub a2, s2, s6
     call write
     add a1, a0, s6
-    bgtz a0, .p3279_7
-.p3279_8:
+    bgtz a0, .p3280_7
+.p3280_8:
     li a0, 1
-    bne s5, a0, .p3279_3
-    bne s2, s6, .p3279_3
+    bne s5, a0, .p3280_3
+    bne s2, s6, .p3280_3
     lw a0, 116(s1)
     lw a1, 0(a0)
     lw a2, -40(s0)
@@ -121185,21 +121765,21 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     mv a5, s3
     jalr t1
     li a1, 2
-    beq a0, a1, .p3279_6
+    beq a0, a1, .p3280_6
     lw a0, -36(s0)
     li a1, 0
     sub s2, a0, s3
-.p3279_9:
+.p3280_9:
     mv s6, a1
-    bge a1, s2, .p3279_3
+    bge a1, s2, .p3280_3
     lw a0, 56(s1)
     addi a0, a0, -1
     add a1, s3, s6
     sub a2, s2, s6
     call write
     add a1, a0, s6
-    bgtz a0, .p3279_9
-.p3279_3:
+    bgtz a0, .p3280_9
+.p3280_3:
     xor a0, s6, s2
     seqz a0, a0
     addi sp, s0, -48
@@ -121213,16 +121793,16 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE22_M_convert_to_externalEPci:
     lw s6, 16(sp)
     addi sp, sp, 48
     ret
-.p3279_0:
+.p3280_0:
     call _ZSt16__throw_bad_castv
-.p3279_6:
-    lui a0, %hi(.p3279_10)
-    addi a0, a0, %lo(.p3279_10)
+.p3280_6:
+    lui a0, %hi(.p3280_10)
+    addi a0, a0, %lo(.p3280_10)
     call _ZSt19__throw_ios_failurePKc
-.p3279_11:
+.p3280_11:
     .cfi_endproc
     .section .rodata
-.p3279_10:
+.p3280_10:
     .asciz "basic_filebuf::_M_convert_to_external conversion error"
     .balign 4
 
@@ -121244,17 +121824,17 @@ _ZNSt12__basic_fileIcE6xsputnEPKci:
     mv s1, a1
     mv s2, a0
     li a1, 0
-.p3280_0:
+.p3281_0:
     mv s3, a1
-    bge a1, s0, .p3280_1
+    bge a1, s0, .p3281_1
     lw a0, 0(s2)
     addi a0, a0, -1
     add a1, s1, s3
     sub a2, s0, s3
     call write
     add a1, a0, s3
-    bgtz a0, .p3280_0
-.p3280_1:
+    bgtz a0, .p3281_0
+.p3281_1:
     mv a0, s3
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -121263,27 +121843,27 @@ _ZNSt12__basic_fileIcE6xsputnEPKci:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3280_2:
+.p3281_2:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE6setbufEPci:
     lw a3, 56(a0)
-    beqz a3, .p3281_0
-.p3281_1:
+    beqz a3, .p3282_0
+.p3282_1:
     ret
-.p3281_0:
-    bnez a1, .p3281_2
+.p3282_0:
+    bnez a1, .p3282_2
     li a3, 1
-    beqz a2, .p3281_3
-.p3281_2:
-    beqz a1, .p3281_1
-    blez a2, .p3281_1
+    beqz a2, .p3282_3
+.p3282_2:
+    beqz a1, .p3282_1
+    blez a2, .p3282_1
     sw a1, 92(a0)
     mv a3, a2
-.p3281_3:
+.p3282_3:
     sw a3, 96(a0)
     ret
-.p3281_4:
+.p3282_4:
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode:
     .cfi_startproc
@@ -121311,42 +121891,42 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mv s4, a3
     mv s3, a2
     mv s0, a0
-    beqz a1, .p3282_0
+    beqz a1, .p3283_0
     lw a0, 0(a1)
     lw a2, 20(a0)
     mv a0, a1
     jalr a2
-    j .p3282_1
-.p3282_0:
+    j .p3283_1
+.p3283_0:
     li a0, 0
-.p3282_1:
+.p3283_1:
     li a1, -1
     lw a2, 56(s1)
     sw a1, 4(s0)
     sw a1, 0(s0)
     sw zero, 12(s0)
     sw zero, 8(s0)
-    beqz a2, .p3282_2
+    beqz a2, .p3283_2
     or a1, s3, s4
-    beqz a1, .p3282_3
-    blez a0, .p3282_2
-.p3282_3:
+    beqz a1, .p3283_3
+    blez a0, .p3283_2
+.p3283_3:
     sgtz a2, a0
     neg a2, a2
     and s6, a2, a0
-    bnez a1, .p3282_4
+    bnez a1, .p3283_4
     li s5, 1
-    bne s2, s5, .p3282_4
+    bne s2, s5, .p3283_4
     lbu a0, 102(s1)
-    beqz a0, .p3282_5
+    beqz a0, .p3283_5
     lw a0, 116(s1)
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    bnez a0, .p3282_5
-.p3282_4:
+    bnez a0, .p3283_5
+.p3283_4:
     lbu a0, 112(s1)
-    beqz a0, .p3282_6
+    beqz a0, .p3283_6
     lw a0, 8(s1)
     lw a1, 4(s1)
     li s5, 0
@@ -121361,10 +121941,10 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     sw a0, 8(s1)
     sw a2, 12(s1)
     sb zero, 112(s1)
-    j .p3282_5
-.p3282_6:
+    j .p3283_5
+.p3283_6:
     li s5, 0
-.p3282_5:
+.p3283_5:
     lw a0, 72(s1)
     lw a1, 68(s1)
     sw a0, 12(sp)
@@ -121374,9 +121954,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     add s4, a0, s4
     li a0, 1
     mul s3, s6, s3
-    bne s2, a0, .p3282_7
+    bne s2, a0, .p3283_7
     lbu a0, 101(s1)
-    beqz a0, .p3282_7
+    beqz a0, .p3283_7
     lw a0, 88(s1)
     lw a1, 84(s1)
     sw a0, 12(sp)
@@ -121390,8 +121970,8 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     add a1, s4, a1
     add s4, a1, a2
     mv s3, a0
-.p3282_7:
-    beqz s5, .p3282_8
+.p3283_7:
+    beqz s5, .p3283_8
     lbu s5, 102(s1)
     lw s2, 20(s1)
     lw a0, 56(s1)
@@ -121401,12 +121981,12 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     li a1, 0
     call lseek
     li a1, -1
-    beq a0, a1, .p3282_2
+    beq a0, a1, .p3283_2
     srai a1, a0, 31
-    beqz s5, .p3282_9
+    beqz s5, .p3283_9
     sub s3, s2, s1
     srai s4, s3, 31
-.p3282_9:
+.p3283_9:
     add a0, s3, a0
     sltu a2, a0, s3
     add a1, s4, a1
@@ -121417,8 +121997,8 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     sw a1, 4(s0)
     sw a2, 8(s0)
     sw a3, 12(s0)
-    j .p3282_2
-.p3282_8:
+    j .p3283_2
+.p3283_8:
     lw a5, 8(sp)
     lw a6, 12(sp)
     mv a0, s0
@@ -121427,7 +122007,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mv a3, s4
     mv a4, s2
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
-.p3282_2:
+.p3283_2:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -121438,7 +122018,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     lw s6, 16(sp)
     addi sp, sp, 48
     ret
-.p3282_10:
+.p3283_10:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE7seekoffExSt12_Ios_Seekdir:
@@ -121446,7 +122026,7 @@ _ZNSt12__basic_fileIcE7seekoffExSt12_Ios_Seekdir:
     mv a4, a0
     srai a5, a1, 31
     li a0, -1
-    bne a5, a2, .p3283_0
+    bne a5, a2, .p3284_0
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -121457,10 +122037,10 @@ _ZNSt12__basic_fileIcE7seekoffExSt12_Ios_Seekdir:
     call lseek
     lw ra, 12(sp)
     addi sp, sp, 16
-.p3283_0:
+.p3284_0:
     srai a1, a0, 31
     ret
-.p3283_1:
+.p3284_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode:
@@ -121471,9 +122051,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios
     sw a3, 0(a0)
     sw zero, 12(a0)
     sw zero, 8(a0)
-    beqz a4, .p3284_0
+    beqz a4, .p3285_0
     lbu a3, 112(a1)
-    beqz a3, .p3284_1
+    beqz a3, .p3285_1
     lw a3, 8(a1)
     lw a4, 4(a1)
     lw a5, 104(a1)
@@ -121487,7 +122067,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios
     sw a3, 8(a1)
     sw a5, 12(a1)
     sb zero, 112(a1)
-.p3284_1:
+.p3285_1:
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -121501,16 +122081,16 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     lw ra, 12(sp)
     addi sp, sp, 16
-.p3284_0:
+.p3285_0:
     ret
-.p3284_2:
+.p3285_2:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE4syncEv:
     .cfi_startproc
     lw a1, 16(a0)
     lw a2, 20(a0)
-    bgeu a1, a2, .p3285_0
+    bgeu a1, a2, .p3286_0
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -121524,10 +122104,10 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE4syncEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p3285_0:
+.p3286_0:
     li a0, 0
     ret
-.p3285_1:
+.p3286_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
@@ -121553,32 +122133,32 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     add a0, a1, a0
     lw a1, 56(s0)
     lw s1, 0(a0)
-    beqz a1, .p3286_0
+    beqz a1, .p3287_0
     lbu a0, 101(s0)
     lbu a1, 102(s0)
     or a0, a0, a1
-    beqz a0, .p3286_0
+    beqz a0, .p3287_0
     lw a0, 116(s0)
-    beqz a0, .p3286_1
+    beqz a0, .p3287_1
     lw a1, 0(a0)
     lw a1, 20(a1)
     jalr a1
     li a1, -1
-    beq a0, a1, .p3286_2
+    beq a0, a1, .p3287_2
     lbu a0, 101(s0)
-    beqz a0, .p3286_3
+    beqz a0, .p3287_3
     lw a0, 116(s0)
-    beqz a0, .p3286_1
+    beqz a0, .p3287_1
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    beqz a0, .p3286_4
-    beqz s1, .p3286_0
+    beqz a0, .p3287_4
+    beqz s1, .p3287_0
     lw a0, 0(s1)
     lw a1, 24(a0)
     mv a0, s1
     jalr a1
-    bnez a0, .p3286_0
+    bnez a0, .p3287_0
     lw a0, 0(s0)
     lw a5, 64(s0)
     lw a6, 16(a0)
@@ -121592,14 +122172,14 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     lw a1, 0(sp)
     and a0, a1, a0
     li a1, -1
-    bne a0, a1, .p3286_0
-    j .p3286_2
-.p3286_3:
+    bne a0, a1, .p3287_0
+    j .p3287_2
+.p3287_3:
     lbu a0, 102(s0)
-    beqz a0, .p3286_0
+    beqz a0, .p3287_0
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE19_M_terminate_outputEv
-    beqz a0, .p3286_2
+    beqz a0, .p3287_2
     lw a0, 92(s0)
     sw a0, 4(s0)
     sw a0, 8(s0)
@@ -121607,11 +122187,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     sw zero, 20(s0)
     sw zero, 16(s0)
     sw zero, 24(s0)
-    j .p3286_0
-.p3286_2:
+    j .p3287_0
+.p3287_2:
     li s1, 0
-    j .p3286_0
-.p3286_4:
+    j .p3287_0
+.p3287_4:
     lw a0, 116(s0)
     lw s2, 120(s0)
     lw a1, 0(a0)
@@ -121627,11 +122207,11 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     add a1, s2, a0
     sw a1, 128(s0)
     sub s2, a2, a1
-    beq a2, a1, .p3286_5
+    beq a2, a1, .p3287_5
     lw a0, 120(s0)
     mv a2, s2
     call memmove
-.p3286_5:
+.p3287_5:
     lw a0, 120(s0)
     lw a1, 92(s0)
     sw a0, 128(s0)
@@ -121649,7 +122229,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     sw a1, 76(s0)
     sw a0, 88(s0)
     sw a1, 84(s0)
-.p3286_0:
+.p3287_0:
     sw s1, 116(s0)
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -121657,9 +122237,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale:
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3286_1:
+.p3287_1:
     call _ZSt16__throw_bad_castv
-.p3286_6:
+.p3287_6:
     .cfi_endproc
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
@@ -121682,12 +122262,12 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     lbu a0, 112(a0)
     mv s1, a2
     mv s2, a1
-    beqz a0, .p3287_0
+    beqz a0, .p3288_0
     lw a0, 8(s0)
     li s3, 0
-    blez s1, .p3287_1
+    blez s1, .p3288_1
     lw a1, 4(s0)
-    bne a0, a1, .p3287_1
+    bne a0, a1, .p3288_1
     lbu a0, 0(a0)
     sb a0, 0(s2)
     lw a0, 8(s0)
@@ -121697,8 +122277,8 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     sw a0, 8(s0)
     addi s1, s1, -1
     li s3, 1
-    beqz a1, .p3287_2
-.p3287_1:
+    beqz a1, .p3288_2
+.p3288_1:
     lw a1, 4(s0)
     lw a2, 104(s0)
     xor a0, a0, a1
@@ -121711,17 +122291,17 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     sw a0, 8(s0)
     sw a2, 12(s0)
     sb zero, 112(s0)
-    j .p3287_2
-.p3287_0:
+    j .p3288_2
+.p3288_0:
     lbu a0, 102(s0)
-    beqz a0, .p3287_3
+    beqz a0, .p3288_3
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     li s3, -1
     mv a0, s0
     jalr a2
-    beq a0, s3, .p3287_4
+    beq a0, s3, .p3288_4
     lw a0, 92(s0)
     li s3, 0
     sw a0, 4(s0)
@@ -121731,28 +122311,28 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     sw zero, 16(s0)
     sw zero, 24(s0)
     sb zero, 102(s0)
-    j .p3287_2
-.p3287_3:
+    j .p3288_2
+.p3288_3:
     li s3, 0
-.p3287_2:
+.p3288_2:
     lw a1, 96(s0)
     li a0, 1
-    bgeu a0, a1, .p3287_5
+    bgeu a0, a1, .p3288_5
     addi a0, a1, -1
-.p3287_5:
-    bge a0, s1, .p3287_6
+.p3288_5:
+    bge a0, s1, .p3288_6
     lw a0, 116(s0)
-    beqz a0, .p3287_7
+    beqz a0, .p3288_7
     lw a1, 0(a0)
     lw a2, 64(s0)
     lw a1, 24(a1)
     andi s4, a2, 8
     jalr a1
-    beqz s4, .p3287_6
-    beqz a0, .p3287_6
+    beqz s4, .p3288_6
+    beqz a0, .p3288_6
     lw a0, 12(s0)
     lw a1, 8(s0)
-    beq a0, a1, .p3287_8
+    beq a0, a1, .p3288_8
     sub s4, a0, a1
     mv a0, s2
     mv a2, s4
@@ -121763,28 +122343,28 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     sw a0, 8(s0)
     add s3, s4, s3
     sub s1, s1, s4
-.p3287_8:
+.p3288_8:
     li s4, -1
-.p3287_9:
+.p3288_9:
     lw a0, 56(s0)
     addi a0, a0, -1
     mv a1, s2
     mv a2, s1
     call read
-    beqz a0, .p3287_10
-    beq a0, s4, .p3287_11
+    beqz a0, .p3288_10
+    beq a0, s4, .p3288_11
     sub s1, s1, a0
     add s3, a0, s3
-    beqz s1, .p3287_12
+    beqz s1, .p3288_12
     add s2, s2, a0
-    j .p3287_9
-.p3287_6:
+    j .p3288_9
+.p3288_6:
     mv a0, s0
     mv a1, s2
     mv a2, s1
     call _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsgetnEPci
     add s3, a0, s3
-.p3287_13:
+.p3288_13:
     mv a0, s3
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -121794,8 +122374,8 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3287_10:
-    beqz s1, .p3287_12
+.p3288_10:
+    beqz s1, .p3288_12
     lw a0, 92(s0)
     sw a0, 4(s0)
     sw a0, 8(s0)
@@ -121804,26 +122384,26 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci:
     sw zero, 16(s0)
     sw zero, 24(s0)
     sb zero, 101(s0)
-    j .p3287_13
-.p3287_12:
+    j .p3288_13
+.p3288_12:
     li a0, 1
     sb a0, 101(s0)
-    j .p3287_13
-.p3287_4:
+    j .p3288_13
+.p3288_4:
     li s3, 0
-    j .p3287_13
-.p3287_11:
+    j .p3288_13
+.p3288_11:
     call __errno_location
     lw a1, 0(a0)
-    lui a0, %hi(.p3287_14)
-    addi a0, a0, %lo(.p3287_14)
+    lui a0, %hi(.p3288_14)
+    addi a0, a0, %lo(.p3288_14)
     call _ZSt19__throw_ios_failurePKci
-.p3287_7:
+.p3288_7:
     call _ZSt16__throw_bad_castv
-.p3287_15:
+.p3288_15:
     .cfi_endproc
     .section .rodata
-.p3287_14:
+.p3288_14:
     .asciz "basic_filebuf::xsgetn error reading the file"
     .balign 4
 
@@ -121843,7 +122423,7 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     .cfi_offset s3, -20
     mv s0, a0
     lw a0, 116(a0)
-    beqz a0, .p3289_0
+    beqz a0, .p3290_0
     mv s1, a2
     mv s2, a1
     lw a1, 0(a0)
@@ -121851,21 +122431,21 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     lw a1, 24(a1)
     andi s3, a2, 17
     jalr a1
-    beqz s3, .p3289_1
-    beqz a0, .p3289_1
+    beqz s3, .p3290_1
+    beqz a0, .p3290_1
     lbu a0, 101(s0)
-    bnez a0, .p3289_1
+    bnez a0, .p3290_1
     lbu a2, 102(s0)
     lw a1, 96(s0)
     lw a0, 20(s0)
     snez a2, a2
     sltiu a3, a1, 2
     or a2, a2, a3
-    beqz a2, .p3289_2
+    beqz a2, .p3290_2
     lw a1, 24(s0)
     sub a1, a1, a0
-    blt s1, a1, .p3289_1
-.p3289_3:
+    blt s1, a1, .p3290_1
+.p3290_3:
     lw a1, 16(s0)
     sub s3, a0, a1
     addi a0, s0, 56
@@ -121874,24 +122454,24 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     mv a4, s1
     call _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i
     add s1, s3, s1
-    bne a0, s1, .p3289_4
+    bne a0, s1, .p3290_4
     lw a2, 64(s0)
     lw a1, 92(s0)
     andi a2, a2, 17
     sw a1, 4(s0)
     sw a1, 8(s0)
     sw a1, 12(s0)
-    beqz a2, .p3289_5
+    beqz a2, .p3290_5
     lw a2, 96(s0)
     li a3, 2
-    bltu a2, a3, .p3289_6
+    bltu a2, a3, .p3290_6
     add a2, a1, a2
     addi a2, a2, -1
-    j .p3289_7
-.p3289_2:
+    j .p3290_7
+.p3290_2:
     addi a1, a1, -1
-    bge s1, a1, .p3289_3
-.p3289_1:
+    bge s1, a1, .p3290_3
+.p3290_1:
     mv a0, s0
     mv a1, s2
     mv a2, s1
@@ -121902,19 +122482,19 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     lw s3, 12(sp)
     addi sp, sp, 32
     tail _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsputnEPKci
-.p3289_5:
+.p3290_5:
     li a1, 0
-    j .p3289_7
-.p3289_6:
+    j .p3290_7
+.p3290_6:
     li a1, 0
     li a2, 0
-.p3289_7:
+.p3290_7:
     sw a1, 20(s0)
     sw a1, 16(s0)
     sw a2, 24(s0)
     li a1, 1
     sb a1, 102(s0)
-.p3289_4:
+.p3290_4:
     slt a1, s3, a0
     sub a0, a0, s3
     neg a1, a1
@@ -121926,9 +122506,9 @@ _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3289_0:
+.p3290_0:
     call _ZSt16__throw_bad_castv
-.p3289_8:
+.p3290_8:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i:
@@ -121955,32 +122535,32 @@ _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i:
     mv s5, a1
     mv s3, a0
     li a1, 0
-.p3290_0:
+.p3291_0:
     mv s2, a1
-    bge a1, s4, .p3290_1
+    bge a1, s4, .p3291_1
     lw a0, 0(s3)
     addi a0, a0, -1
     add a1, s5, s2
     sub a2, s4, s2
     call write
     add a1, a0, s2
-    bgtz a0, .p3290_0
-    j .p3290_2
-.p3290_1:
+    bgtz a0, .p3291_0
+    j .p3291_2
+.p3291_1:
     li a1, 0
-.p3290_3:
+.p3291_3:
     mv s4, a1
-    bge a1, s0, .p3290_4
+    bge a1, s0, .p3291_4
     lw a0, 0(s3)
     addi a0, a0, -1
     add a1, s1, s4
     sub a2, s0, s4
     call write
     add a1, a0, s4
-    bgtz a0, .p3290_3
-.p3290_4:
+    bgtz a0, .p3291_3
+.p3291_4:
     add s2, s4, s2
-.p3290_2:
+.p3291_2:
     mv a0, s2
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -121991,15 +122571,15 @@ _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3290_5:
+.p3291_5:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE15_M_create_pbackEv:
     .cfi_startproc
     lbu a1, 116(a0)
-    beqz a1, .p3292_0
+    beqz a1, .p3293_0
     ret
-.p3292_0:
+.p3293_0:
     lw a1, 8(a0)
     lw a2, 12(a0)
     addi a3, a0, 108
@@ -122012,13 +122592,13 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE15_M_create_pbackEv:
     li a1, 1
     sb a1, 116(a0)
     ret
-.p3292_1:
+.p3293_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE16_M_destroy_pbackEv:
     .cfi_startproc
     lbu a1, 116(a0)
-    beqz a1, .p3293_0
+    beqz a1, .p3294_0
     lw a1, 8(a0)
     lw a2, 4(a0)
     xor a1, a1, a2
@@ -122033,9 +122613,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE16_M_destroy_pbackEv:
     sw a1, 8(a0)
     sw a2, 12(a0)
     sb zero, 116(a0)
-.p3293_0:
+.p3294_0:
     ret
-.p3293_1:
+.p3294_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev:
@@ -122099,7 +122679,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3294_0:
+.p3295_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_:
@@ -122211,15 +122791,15 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3295_0:
+.p3296_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE13_M_set_bufferEi:
     .cfi_startproc
     lw a4, 64(a0)
-    blez a1, .p3296_0
+    blez a1, .p3297_0
     andi a2, a4, 8
-    beqz a2, .p3296_0
+    beqz a2, .p3297_0
     lw a3, 92(a0)
     li a2, 0
     li a4, 0
@@ -122228,44 +122808,44 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE13_M_set_bufferEi:
     sw a3, 4(a0)
     sw a3, 8(a0)
     sw a1, 12(a0)
-.p3296_1:
+.p3297_1:
     sw a2, 20(a0)
     sw a2, 16(a0)
     sw a4, 24(a0)
     ret
-.p3296_0:
+.p3297_0:
     lw a3, 92(a0)
     li a2, 0
     sw a3, 4(a0)
     sw a3, 8(a0)
     sw a3, 12(a0)
-    bnez a1, .p3296_2
+    bnez a1, .p3297_2
     andi a1, a4, 17
     mv a4, a2
-    beqz a1, .p3296_1
+    beqz a1, .p3297_1
     lw a1, 96(a0)
     li a2, 2
-    bltu a1, a2, .p3296_3
+    bltu a1, a2, .p3297_3
     slli a1, a1, 2
     add a1, a3, a1
     addi a4, a1, -4
     mv a2, a3
-    j .p3296_1
-.p3296_2:
+    j .p3297_1
+.p3297_2:
     mv a4, a2
-    j .p3296_1
-.p3296_3:
+    j .p3297_1
+.p3297_3:
     li a2, 0
     li a4, 0
-    j .p3296_1
-.p3296_4:
+    j .p3297_1
+.p3297_4:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev:
-.p3297_0:
+.p3298_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3297_1
+    .cfi_lsda 27, .p3298_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -122276,15 +122856,15 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev:
     lui a0, %hi(_ZTVSt13basic_filebufIwSt11char_traitsIwEE+8)
     addi a0, a0, %lo(_ZTVSt13basic_filebufIwSt11char_traitsIwEE+8)
     sw a0, 0(s0)
-.p3297_2:
+.p3298_2:
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
-.p3297_3:
-.p3297_4:
+.p3298_3:
+.p3298_4:
     addi a0, s0, 56
-.p3297_5:
+.p3298_5:
     call _ZNSt12__basic_fileIcE5closeEv
-.p3297_6:
+.p3298_6:
     lui a0, %hi(_ZTVSt15basic_streambufIwSt11char_traitsIwEE+8)
     addi a1, a0, %lo(_ZTVSt15basic_streambufIwSt11char_traitsIwEE+8)
     addi a0, s0, 28
@@ -122293,49 +122873,49 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt6localeD1Ev
-.p3297_7:
-.p3297_8:
+.p3298_7:
+.p3298_8:
     call __clang_call_terminate
-.p3297_9:
-.p3297_10:
+.p3298_9:
+.p3298_10:
     call __cxa_begin_catch
-.p3297_11:
+.p3298_11:
     call __cxa_end_catch
-.p3297_12:
-    j .p3297_4
-.p3297_13:
-.p3297_14:
+.p3298_12:
+    j .p3298_4
+.p3298_13:
+.p3298_14:
     call __clang_call_terminate
-.p3297_15:
+.p3298_15:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3297_1:
+.p3298_1:
     .byte 255, 155
-    .uleb128 .p3297_16-.p3297_17
-.p3297_17:
+    .uleb128 .p3298_16-.p3298_17
+.p3298_17:
     .byte 3
-    .uleb128 .p3297_18-.p3297_19
-.p3297_19:
-    .word .p3297_2-.p3297_0, .p3297_3-.p3297_2, .p3297_10-.p3297_0
+    .uleb128 .p3298_18-.p3298_19
+.p3298_19:
+    .word .p3298_2-.p3298_0, .p3298_3-.p3298_2, .p3298_10-.p3298_0
     .byte 1
-    .word .p3297_5-.p3297_0, .p3297_6-.p3297_5, .p3297_8-.p3297_0
+    .word .p3298_5-.p3298_0, .p3298_6-.p3298_5, .p3298_8-.p3298_0
     .byte 1
-    .word .p3297_6-.p3297_0, .p3297_11-.p3297_6, 0
+    .word .p3298_6-.p3298_0, .p3298_11-.p3298_6, 0
     .byte 0
-    .word .p3297_11-.p3297_0, .p3297_12-.p3297_11, .p3297_14-.p3297_0
+    .word .p3298_11-.p3298_0, .p3298_12-.p3298_11, .p3298_14-.p3298_0
     .byte 1
-.p3297_18:
+.p3298_18:
     .byte 1, 0
     .word 0
-.p3297_16:
+.p3298_16:
     .balign 4
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv:
-.p3298_0:
+.p3299_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3298_1
+    .cfi_lsda 27, .p3299_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -122348,13 +122928,13 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv:
     .cfi_offset s2, -16
     mv s0, a0
     lw a0, 56(a0)
-    beqz a0, .p3298_2
+    beqz a0, .p3299_2
     addi s1, s0, 56
     sw s0, 12(sp)
-.p3298_3:
+.p3299_3:
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv
-.p3298_4:
+.p3299_4:
     mv s2, a0
     sw zero, 64(s0)
     sb zero, 116(s0)
@@ -122381,61 +122961,61 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv:
     and a0, s2, a0
     neg a0, a0
     and a0, a0, s0
-.p3298_2:
+.p3299_2:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3298_5:
-.p3298_6:
+.p3299_5:
+.p3299_6:
     call __cxa_begin_catch
-.p3298_7:
+.p3299_7:
     mv a0, s1
     call _ZNSt12__basic_fileIcE5closeEv
-.p3298_8:
-.p3298_9:
+.p3299_8:
+.p3299_9:
     call __cxa_rethrow
-.p3298_10:
-.p3298_11:
-.p3298_12:
+.p3299_10:
+.p3299_11:
+.p3299_12:
     mv s0, a0
-.p3298_13:
+.p3299_13:
     call __cxa_end_catch
-.p3298_14:
+.p3299_14:
     addi a0, sp, 12
     call _ZZNSt13basic_filebufIwSt11char_traitsIwEE5closeEvEN14__close_sentryD2Ev
     mv a0, s0
     call _Unwind_Resume
-.p3298_15:
-.p3298_16:
+.p3299_15:
+.p3299_16:
     call __clang_call_terminate
-.p3298_17:
+.p3299_17:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3298_1:
+.p3299_1:
     .byte 255, 155
-    .uleb128 .p3298_18-.p3298_19
-.p3298_19:
+    .uleb128 .p3299_18-.p3299_19
+.p3299_19:
     .byte 3
-    .uleb128 .p3298_20-.p3298_21
-.p3298_21:
-    .word .p3298_3-.p3298_0, .p3298_4-.p3298_3, .p3298_6-.p3298_0
+    .uleb128 .p3299_20-.p3299_21
+.p3299_21:
+    .word .p3299_3-.p3299_0, .p3299_4-.p3299_3, .p3299_6-.p3299_0
     .byte 1
-    .word .p3298_4-.p3298_0, .p3298_7-.p3298_4, 0
+    .word .p3299_4-.p3299_0, .p3299_7-.p3299_4, 0
     .byte 0
-    .word .p3298_7-.p3298_0, .p3298_10-.p3298_7, .p3298_12-.p3298_0
+    .word .p3299_7-.p3299_0, .p3299_10-.p3299_7, .p3299_12-.p3299_0
     .byte 0
-    .word .p3298_13-.p3298_0, .p3298_14-.p3298_13, .p3298_16-.p3298_0
+    .word .p3299_13-.p3299_0, .p3299_14-.p3299_13, .p3299_16-.p3299_0
     .byte 1
-    .word .p3298_14-.p3298_0, .p3298_17-.p3298_14, 0
+    .word .p3299_14-.p3299_0, .p3299_17-.p3299_14, 0
     .byte 0
-.p3298_20:
+.p3299_20:
     .byte 1, 0
     .word 0
-.p3298_18:
+.p3299_18:
     .balign 4
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEED0Ev:
@@ -122449,7 +123029,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3299_0:
+.p3300_0:
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEEaSEOS2_:
     .cfi_startproc
@@ -122550,7 +123130,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEEaSEOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3300_0:
+.p3301_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_:
@@ -122655,14 +123235,14 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3301_0:
+.p3302_0:
     .cfi_endproc
 
 _ZNKSt13basic_filebufIwSt11char_traitsIwEE7is_openEv:
     lw a0, 56(a0)
     snez a0, a0
     ret
-.p3303_0:
+.p3304_0:
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     .cfi_startproc
@@ -122678,10 +123258,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     .cfi_offset s2, -16
     mv s0, a0
     lw a0, 56(a0)
-    beqz a0, .p3304_0
-.p3304_1:
+    beqz a0, .p3305_0
+.p3305_1:
     li s0, 0
-.p3304_2:
+.p3305_2:
     mv a0, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -122689,13 +123269,13 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3304_0:
+.p3305_0:
     mv s1, a2
     addi s2, s0, 56
     mv a0, s2
     call _ZNSt12__basic_fileIcE4openEPKcSt13_Ios_Openmodei
     lw a0, 0(s2)
-    beqz a0, .p3304_1
+    beqz a0, .p3305_1
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE27_M_allocate_internal_bufferEv
     lw a0, 92(s0)
@@ -122715,7 +123295,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     sw a0, 88(s0)
     andi a0, s1, 2
     sw a1, 84(s0)
-    beqz a0, .p3304_2
+    beqz a0, .p3305_2
     lw a0, 0(s0)
     lw a6, 16(a0)
     mv a0, sp
@@ -122729,11 +123309,11 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     lw a1, 0(sp)
     and a0, a1, a0
     li a1, -1
-    bne a0, a1, .p3304_2
+    bne a0, a1, .p3305_2
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
-    j .p3304_1
-.p3304_3:
+    j .p3305_1
+.p3305_3:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE27_M_allocate_internal_bufferEv:
@@ -122746,9 +123326,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE27_M_allocate_internal_bufferEv:
     .cfi_offset s0, -8
     mv s0, a0
     lbu a0, 100(a0)
-    bnez a0, .p3305_0
+    bnez a0, .p3306_0
     lw a0, 92(s0)
-    bnez a0, .p3305_0
+    bnez a0, .p3306_0
     lw a0, 96(s0)
     srli a1, a0, 30
     seqz a1, a1
@@ -122759,19 +123339,19 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE27_M_allocate_internal_bufferEv:
     sw a0, 92(s0)
     li a0, 1
     sb a0, 100(s0)
-.p3305_0:
+.p3306_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3305_1:
+.p3306_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
     .cfi_startproc
     lw a1, 0(a1)
     tail _ZNSt13basic_filebufIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3306_0:
+.p3307_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
@@ -122804,30 +123384,30 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
     lw a0, 16(a0)
     lw a1, 20(s0)
     li s1, 1
-    bgeu a0, a1, .p3307_0
+    bgeu a0, a1, .p3308_0
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     mv a0, s0
     jalr a2
     sltiu s1, a0, -1
-.p3307_0:
+.p3308_0:
     lbu a0, 102(s0)
-    beqz a0, .p3307_1
+    beqz a0, .p3308_1
     lw a0, 120(s0)
-    beqz a0, .p3307_2
+    beqz a0, .p3308_2
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    bnez a0, .p3307_1
+    bnez a0, .p3308_1
     xori a0, s1, 1
-    bnez a0, .p3307_1
+    bnez a0, .p3308_1
     addi s2, s0, 76
     addi s3, sp, 132
     addi s5, sp, 4
     li s6, 2
     li s7, 1
-.p3307_3:
+.p3308_3:
     lw a0, 120(s0)
     lw a1, 0(a0)
     lw a5, 12(a1)
@@ -122836,46 +123416,46 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
     mv a1, s2
     mv a3, s3
     jalr a5
-    beq a0, s6, .p3307_4
+    beq a0, s6, .p3308_4
     mv s4, a0
-    bltu s7, a0, .p3307_5
+    bltu s7, a0, .p3308_5
     lw a0, 0(sp)
     sub s8, a0, s5
-    blez s8, .p3307_5
+    blez s8, .p3308_5
     li a1, 0
-.p3307_6:
+.p3308_6:
     mv s9, a1
-    bge a1, s8, .p3307_7
+    bge a1, s8, .p3308_7
     lw a0, 56(s0)
     addi a0, a0, -1
     add a1, s5, s9
     sub a2, s8, s9
     call write
     add a1, a0, s9
-    bgtz a0, .p3307_6
-.p3307_7:
+    bgtz a0, .p3308_6
+.p3308_7:
     xor a0, s8, s9
     seqz a0, a0
     and a0, a0, s1
     li s1, 1
-    bne s4, s1, .p3307_8
-    bnez a0, .p3307_3
-.p3307_8:
-    bnez a0, .p3307_9
-.p3307_4:
+    bne s4, s1, .p3308_8
+    bnez a0, .p3308_3
+.p3308_8:
+    bnez a0, .p3308_9
+.p3308_4:
     li s1, 0
-    j .p3307_1
-.p3307_5:
+    j .p3308_1
+.p3308_5:
     andi s1, s1, 1
-    beqz s1, .p3307_1
-.p3307_9:
+    beqz s1, .p3308_1
+.p3308_9:
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     mv a0, s0
     jalr a2
     sltiu s1, a0, -1
-.p3307_1:
+.p3308_1:
     mv a0, s1
     lw ra, 172(sp)
     lw s0, 168(sp)
@@ -122890,9 +123470,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv:
     lw s9, 132(sp)
     addi sp, sp, 176
     ret
-.p3307_2:
+.p3308_2:
     call _ZSt16__throw_bad_castv
-.p3307_10:
+.p3308_10:
     .cfi_endproc
 
 _ZZNSt13basic_filebufIwSt11char_traitsIwEE5closeEvEN14__close_sentryD2Ev:
@@ -122934,7 +123514,7 @@ _ZZNSt13basic_filebufIwSt11char_traitsIwEE5closeEvEN14__close_sentryD2Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3308_0:
+.p3309_0:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE26_M_destroy_internal_bufferEv:
@@ -122943,18 +123523,18 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE26_M_destroy_internal_bufferEv:
     sw s0, 8(sp)
     mv s0, a0
     lbu a0, 100(a0)
-    beqz a0, .p3309_0
+    beqz a0, .p3310_0
     lw a0, 92(s0)
-    beqz a0, .p3309_1
+    beqz a0, .p3310_1
     call _ZdaPv
-.p3309_1:
+.p3310_1:
     sw zero, 92(s0)
     sb zero, 100(s0)
-.p3309_0:
+.p3310_0:
     lw a0, 124(s0)
-    beqz a0, .p3309_2
+    beqz a0, .p3310_2
     call _ZdaPv
-.p3309_2:
+.p3310_2:
     sw zero, 124(s0)
     sw zero, 128(s0)
     sw zero, 132(s0)
@@ -122963,7 +123543,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE26_M_destroy_internal_bufferEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3309_3:
+.p3310_3:
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv:
     .cfi_startproc
@@ -122979,11 +123559,11 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv:
     lbu a0, 64(a0)
     andi a0, a0, 8
     li s0, -1
-    beqz a0, .p3310_0
+    beqz a0, .p3311_0
     lw a0, 56(s1)
-    beqz a0, .p3310_0
+    beqz a0, .p3311_0
     lw a0, 120(s1)
-    beqz a0, .p3310_1
+    beqz a0, .p3311_1
     lw a1, 0(a0)
     lw a2, 12(s1)
     lw a3, 8(s1)
@@ -122991,7 +123571,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv:
     sub a2, a2, a3
     srai s0, a2, 2
     jalr a1
-    bltz a0, .p3310_0
+    bltz a0, .p3311_0
     addi a0, s1, 56
     call _ZNSt12__basic_fileIcE9showmanycEv
     lw a1, 120(s1)
@@ -123002,16 +123582,16 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv:
     jalr a2
     div a0, s1, a0
     add s0, a0, s0
-.p3310_0:
+.p3311_0:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3310_1:
+.p3311_1:
     call _ZSt16__throw_bad_castv
-.p3310_2:
+.p3311_2:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
@@ -123048,16 +123628,16 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     lbu a0, 64(a0)
     andi a0, a0, 8
     li s1, -1
-    beqz a0, .p3311_0
+    beqz a0, .p3312_0
     lbu a0, 102(s0)
-    beqz a0, .p3311_1
+    beqz a0, .p3312_1
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     li s1, -1
     mv a0, s0
     jalr a2
-    beq a0, s1, .p3311_0
+    beq a0, s1, .p3312_0
     lw a0, 92(s0)
     sw a0, 4(s0)
     sw a0, 8(s0)
@@ -123066,10 +123646,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     sw zero, 16(s0)
     sw zero, 24(s0)
     sb zero, 102(s0)
-.p3311_1:
+.p3312_1:
     lbu a1, 116(s0)
     lw a0, 8(s0)
-    beqz a1, .p3311_2
+    beqz a1, .p3312_2
     lw a1, 4(s0)
     xor a0, a0, a1
     lw a1, 108(s0)
@@ -123083,23 +123663,23 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     sw a0, 8(s0)
     sw a1, 12(s0)
     sb zero, 116(s0)
-    bgeu a0, a1, .p3311_3
-    j .p3311_4
-.p3311_2:
+    bgeu a0, a1, .p3312_3
+    j .p3312_4
+.p3312_2:
     lw a1, 12(s0)
-    bltu a0, a1, .p3311_4
-.p3311_3:
+    bltu a0, a1, .p3312_4
+.p3312_3:
     lw a0, 96(s0)
     li s1, 1
-    bgeu s1, a0, .p3311_5
+    bgeu s1, a0, .p3312_5
     addi s1, a0, -1
-.p3311_5:
+.p3312_5:
     lw a0, 120(s0)
-    beqz a0, .p3311_6
+    beqz a0, .p3312_6
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    beqz a0, .p3311_7
+    beqz a0, .p3312_7
     lw a0, 56(s0)
     lw a1, 4(s0)
     addi a0, a0, -1
@@ -123108,17 +123688,17 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     mv s6, a0
     li s4, 0
     seqz s11, a0
-    j .p3311_8
-.p3311_7:
+    j .p3312_8
+.p3312_7:
     lw a0, 120(s0)
     lw a1, 0(a0)
     lw a1, 20(a1)
     jalr a1
-    blez a0, .p3311_9
+    blez a0, .p3312_9
     mul s4, a0, s1
     mv a0, s4
-    j .p3311_10
-.p3311_9:
+    j .p3312_10
+.p3312_9:
     lw a0, 120(s0)
     lw a1, 0(a0)
     lw a1, 32(a1)
@@ -123126,7 +123706,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     add a0, s1, a0
     addi s4, a0, -1
     mv a0, s1
-.p3311_10:
+.p3312_10:
     lw s8, 136(s0)
     lw s6, 132(s0)
     sub s5, s8, s6
@@ -123135,7 +123715,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     sub a0, a0, s5
     neg a2, a2
     and s2, a2, a0
-    beqz a1, .p3311_11
+    beqz a1, .p3312_11
     lw a0, 12(s0)
     lw a1, 4(s0)
     xor a0, a0, a1
@@ -123145,33 +123725,33 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     and a0, a0, a1
     addi a0, a0, -1
     and s2, a0, s2
-.p3311_11:
+.p3312_11:
     lw a0, 128(s0)
     addi s3, s0, 132
-    bge a0, s4, .p3311_12
+    bge a0, s4, .p3312_12
     mv a0, s4
     call _Znaj
     mv s7, a0
-    beq s8, s6, .p3311_13
+    beq s8, s6, .p3312_13
     lw a1, 0(s3)
     mv a0, s7
     mv a2, s5
     call memcpy
-.p3311_13:
+.p3312_13:
     lw a0, 124(s0)
-    beqz a0, .p3311_14
+    beqz a0, .p3312_14
     call _ZdaPv
-.p3311_14:
+.p3312_14:
     sw s7, 124(s0)
     sw s4, 128(s0)
-    j .p3311_15
-.p3311_12:
-    beq s8, s6, .p3311_15
+    j .p3312_15
+.p3312_12:
+    beq s8, s6, .p3312_15
     lw a0, 124(s0)
     mv a1, s6
     mv a2, s5
     call memmove
-.p3311_15:
+.p3312_15:
     lw a0, 124(s0)
     li s4, 0
     sw a0, 132(s0)
@@ -123186,35 +123766,35 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     slli s8, s1, 2
     li s9, 3
     li s10, 2
-.p3311_16:
+.p3312_16:
     lw a3, 136(s0)
-    blez s2, .p3311_17
+    blez s2, .p3312_17
     lw a0, 124(s0)
     lw a1, 128(s0)
     add a2, s2, a3
     sub a2, a2, a0
-    blt a1, a2, .p3311_18
+    blt a1, a2, .p3312_18
     lw a0, 56(s0)
     addi a0, a0, -1
     mv a1, a3
     mv a2, s2
     call read
     li s11, 1
-    beqz a0, .p3311_19
-    beq a0, s7, .p3311_20
+    beqz a0, .p3312_19
+    beq a0, s7, .p3312_20
     li s11, 0
-.p3311_19:
+.p3312_19:
     lw a3, 136(s0)
     add a3, a3, a0
     sw a3, 136(s0)
-    j .p3311_21
-.p3311_17:
+    j .p3312_21
+.p3312_17:
     li s11, 0
-.p3311_21:
+.p3312_21:
     lw a5, 4(s0)
     lw a2, 132(s0)
     sw a5, 8(sp)
-    bgeu a2, a3, .p3311_22
+    bgeu a2, a3, .p3312_22
     lw a0, 120(s0)
     lw a1, 0(a0)
     lw t1, 16(a1)
@@ -123224,51 +123804,51 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     mv a4, s3
     jalr t1
     mv s4, a0
-.p3311_22:
-    bne s4, s9, .p3311_23
+.p3312_22:
+    bne s4, s9, .p3312_23
     lw a0, 136(s0)
     lw a1, 124(s0)
     sub a0, a0, a1
     mv s6, s1
-    bltu s1, a0, .p3311_24
+    bltu s1, a0, .p3312_24
     mv s6, a0
-.p3311_24:
-    beqz s6, .p3311_25
+.p3312_24:
+    beqz s6, .p3312_25
     lw a0, 4(s0)
     mv a2, s6
     call wmemcpy
     lw a1, 124(s0)
-.p3311_25:
+.p3312_25:
     add a1, a1, s6
     sw a1, 0(s3)
-    bne s4, s10, .p3311_26
-    j .p3311_27
-.p3311_23:
+    bne s4, s10, .p3312_26
+    j .p3312_27
+.p3312_23:
     lw a0, 8(sp)
     lw a1, 4(s0)
     sub a0, a0, a1
     srai s6, a0, 2
-    beq s4, s10, .p3311_27
-.p3311_26:
+    beq s4, s10, .p3312_27
+.p3312_26:
     li s2, 1
-.p3311_27:
+.p3312_27:
     addi a0, s4, -2
     seqz a0, a0
     snez a1, s6
     or a0, a0, s11
     or a0, a0, a1
-    beqz a0, .p3311_16
-.p3311_8:
-    blez s6, .p3311_28
+    beqz a0, .p3312_16
+.p3312_8:
+    blez s6, .p3312_28
     mv a0, s0
     mv a1, s6
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE13_M_set_bufferEi
     lw a0, 8(s0)
     li a1, 1
     sb a1, 101(s0)
-.p3311_4:
+.p3312_4:
     lw s1, 0(a0)
-.p3311_0:
+.p3312_0:
     mv a0, s1
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -123285,8 +123865,8 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     lw s11, 12(sp)
     addi sp, sp, 64
     ret
-.p3311_28:
-    beqz s11, .p3311_29
+.p3312_28:
+    beqz s11, .p3312_29
     lw a0, 92(s0)
     sw a0, 4(s0)
     sw a0, 8(s0)
@@ -123297,38 +123877,38 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv:
     sb zero, 101(s0)
     li a0, 1
     li s1, -1
-    bne s4, a0, .p3311_0
-    lui a0, %hi(.p3311_30)
-    addi a0, a0, %lo(.p3311_30)
+    bne s4, a0, .p3312_0
+    lui a0, %hi(.p3312_30)
+    addi a0, a0, %lo(.p3312_30)
     call _ZSt19__throw_ios_failurePKc
-.p3311_18:
-    lui a0, %hi(.p3311_31)
-    addi a0, a0, %lo(.p3311_31)
+.p3312_18:
+    lui a0, %hi(.p3312_31)
+    addi a0, a0, %lo(.p3312_31)
     call _ZSt19__throw_ios_failurePKc
-.p3311_6:
+.p3312_6:
     call _ZSt16__throw_bad_castv
-.p3311_29:
+.p3312_29:
     li a0, 2
-    bne s4, a0, .p3311_20
-    lui a0, %hi(.p3311_32)
-    addi a0, a0, %lo(.p3311_32)
+    bne s4, a0, .p3312_20
+    lui a0, %hi(.p3312_32)
+    addi a0, a0, %lo(.p3312_32)
     call _ZSt19__throw_ios_failurePKc
-.p3311_20:
+.p3312_20:
     call __errno_location
     lw a1, 0(a0)
-    lui a0, %hi(.p3311_33)
-    addi a0, a0, %lo(.p3311_33)
+    lui a0, %hi(.p3312_33)
+    addi a0, a0, %lo(.p3312_33)
     call _ZSt19__throw_ios_failurePKci
-.p3311_34:
+.p3312_34:
     .cfi_endproc
     .section .rodata
-.p3311_30:
+.p3312_30:
     .asciz "basic_filebuf::underflow incomplete character in file"
-.p3311_31:
+.p3312_31:
     .asciz "basic_filebuf::underflow codecvt::max_length() is not valid"
-.p3311_32:
+.p3312_32:
     .asciz "basic_filebuf::underflow invalid byte sequence in file"
-.p3311_33:
+.p3312_33:
     .asciz "basic_filebuf::underflow error reading the file"
     .balign 4
 
@@ -123356,8 +123936,8 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     lbu a0, 64(a0)
     andi a0, a0, 8
     li s2, -1
-    bnez a0, .p3312_0
-.p3312_1:
+    bnez a0, .p3313_0
+.p3313_1:
     mv a0, s2
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -123369,17 +123949,17 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     lw s6, 16(sp)
     addi sp, sp, 48
     ret
-.p3312_0:
+.p3313_0:
     mv s1, a1
     lbu a0, 102(s0)
-    beqz a0, .p3312_2
+    beqz a0, .p3313_2
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     li s2, -1
     mv a0, s0
     jalr a2
-    beq a0, s2, .p3312_1
+    beq a0, s2, .p3313_1
     lw a0, 92(s0)
     sw a0, 4(s0)
     addi s3, s0, 8
@@ -123392,22 +123972,22 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     sb zero, 102(s0)
     addi s4, s0, 116
     snez s5, a0
-    j .p3312_3
-.p3312_2:
+    j .p3313_3
+.p3313_2:
     lw a1, 4(s0)
     lw a0, 8(s0)
     lbu a2, 116(s0)
     addi s3, s0, 8
     addi s4, s0, 116
     snez s5, a2
-    bgeu a1, a0, .p3312_3
+    bgeu a1, a0, .p3313_3
     addi a1, a0, -4
     li a2, -1
     sw a1, 0(s3)
-    beq s1, a2, .p3312_4
+    beq s1, a2, .p3313_4
     lw a0, -4(a0)
-    j .p3312_5
-.p3312_3:
+    j .p3313_5
+.p3313_3:
     addi a0, s1, 1
     seqz s6, a0
     lw a0, 0(s0)
@@ -123423,7 +124003,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     lw a0, 4(sp)
     lw a1, 0(sp)
     and a0, a1, a0
-    beq a0, s2, .p3312_1
+    beq a0, s2, .p3313_1
     lw a0, 0(s0)
     lw a1, 36(a0)
     mv a0, s0
@@ -123431,19 +124011,19 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     addi a1, a0, 1
     seqz a1, a1
     or a2, a1, s6
-    beqz a2, .p3312_5
+    beqz a2, .p3313_5
     neg s2, a1
-    j .p3312_1
-.p3312_5:
+    j .p3313_1
+.p3313_5:
     xor a1, a0, s1
     seqz a1, a1
     addi a1, a1, -1
     or s2, a1, s1
-    bnez s5, .p3312_1
-    beq a0, s1, .p3312_1
+    bnez s5, .p3313_1
+    beq a0, s1, .p3313_1
     lbu a1, 0(s4)
     lw a0, 0(s3)
-    bnez a1, .p3312_6
+    bnez a1, .p3313_6
     lw a1, 12(s0)
     addi a2, s0, 108
     sw a0, 108(s0)
@@ -123454,16 +124034,16 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj:
     sw a2, 12(s0)
     li a1, 1
     sb a1, 116(s0)
-.p3312_6:
+.p3313_6:
     li a1, 1
     sb a1, 101(s0)
     sw s1, 0(a0)
     mv s2, s1
-    j .p3312_1
-.p3312_4:
+    j .p3313_1
+.p3313_4:
     li s2, 0
-    j .p3312_1
-.p3312_7:
+    j .p3313_1
+.p3313_7:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
@@ -123481,12 +124061,12 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     mv s0, a0
     lbu a0, 64(a0)
     andi a0, a0, 17
-    beqz a0, .p3313_0
+    beqz a0, .p3314_0
     mv s1, a1
     lbu a0, 101(s0)
-    beqz a0, .p3313_1
+    beqz a0, .p3314_1
     lbu a0, 116(s0)
-    beqz a0, .p3313_2
+    beqz a0, .p3314_2
     lw a0, 8(s0)
     lw a1, 4(s0)
     xor a0, a0, a1
@@ -123501,7 +124081,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     sw a0, 8(s0)
     sw a1, 12(s0)
     sb zero, 116(s0)
-.p3313_2:
+.p3314_2:
     addi a1, s0, 84
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t
@@ -123517,45 +124097,45 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     lw a1, 0(sp)
     and a0, a1, a0
     li s2, -1
-    beq a0, s2, .p3313_3
-.p3313_1:
+    beq a0, s2, .p3314_3
+.p3314_1:
     lw a1, 16(s0)
     lw a0, 20(s0)
-    bgeu a1, a0, .p3313_4
+    bgeu a1, a0, .p3314_4
     li s2, -1
-    beq s1, s2, .p3313_5
+    beq s1, s2, .p3314_5
     sw s1, 0(a0)
     lw a0, 20(s0)
     lw a1, 16(s0)
     addi a0, a0, 4
     sw a0, 20(s0)
-.p3313_5:
+.p3314_5:
     sub a0, a0, a1
     srai a2, a0, 2
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi
-    beqz a0, .p3313_3
+    beqz a0, .p3314_3
     lw a1, 64(s0)
     lw a0, 92(s0)
     andi a1, a1, 17
     sw a0, 4(s0)
     sw a0, 8(s0)
     sw a0, 12(s0)
-    beqz a1, .p3313_6
+    beqz a1, .p3314_6
     lw a1, 96(s0)
     li a2, 2
-    bltu a1, a2, .p3313_7
+    bltu a1, a2, .p3314_7
     slli a1, a1, 2
     add a1, a0, a1
     addi a1, a1, -4
-    j .p3313_8
-.p3313_0:
+    j .p3314_8
+.p3314_0:
     li s2, -1
-    j .p3313_3
-.p3313_4:
+    j .p3314_3
+.p3314_4:
     lw a0, 96(s0)
     li a1, 2
-    bltu a0, a1, .p3313_9
+    bltu a0, a1, .p3314_9
     lw a1, 64(s0)
     lw a2, 92(s0)
     andi a1, a1, 17
@@ -123575,40 +124155,40 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     li a1, 1
     li a2, -1
     sb a1, 102(s0)
-    beq s1, a2, .p3313_10
+    beq s1, a2, .p3314_10
     sw s1, 0(a0)
     lw a0, 20(s0)
     addi a0, a0, 4
     sw a0, 20(s0)
-    j .p3313_11
-.p3313_9:
+    j .p3314_11
+.p3314_9:
     li s2, -1
     sw s1, 0(sp)
-    beq s1, s2, .p3313_12
+    beq s1, s2, .p3314_12
     mv a1, sp
     li a2, 1
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi
-    bnez a0, .p3313_13
-    j .p3313_3
-.p3313_6:
+    bnez a0, .p3314_13
+    j .p3314_3
+.p3314_6:
     li a0, 0
-    j .p3313_8
-.p3313_10:
+    j .p3314_8
+.p3314_10:
     li s2, 0
-    j .p3313_3
-.p3313_12:
+    j .p3314_3
+.p3314_12:
     li s1, 0
-.p3313_13:
+.p3314_13:
     li a0, 1
     sb a0, 102(s0)
-.p3313_11:
+.p3314_11:
     mv s2, s1
-    j .p3313_3
-.p3313_7:
+    j .p3314_3
+.p3314_7:
     li a0, 0
     li a1, 0
-.p3313_8:
+.p3314_8:
     addi a2, s1, 1
     seqz a2, a2
     sw a0, 20(s0)
@@ -123616,7 +124196,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     sw a1, 24(s0)
     addi a2, a2, -1
     and s2, a2, s1
-.p3313_3:
+.p3314_3:
     mv a0, s2
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -123624,7 +124204,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj:
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3313_14:
+.p3314_14:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t:
@@ -123643,13 +124223,13 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t:
     lw a2, 24(a2)
     mv s1, a1
     jalr a2
-    beqz a0, .p3314_0
+    beqz a0, .p3315_0
     lw a0, 8(s0)
     lw a1, 12(s0)
     sub a0, a0, a1
     srai a0, a0, 2
-    j .p3314_1
-.p3314_0:
+    j .p3315_1
+.p3315_0:
     lw a0, 120(s0)
     lw a2, 124(s0)
     lw a1, 0(a0)
@@ -123665,13 +124245,13 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE14_M_get_ext_posER11__mbstate_t:
     lw a2, 136(s0)
     sub a1, a1, a2
     add a0, a1, a0
-.p3314_1:
+.p3315_1:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3314_2:
+.p3315_2:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t:
@@ -123708,16 +124288,16 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     sw zero, 8(s2)
     mv a0, a1
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv
-    beqz a0, .p3315_0
+    beqz a0, .p3316_0
     srai a0, s5, 31
-    bne a0, s6, .p3315_0
+    bne a0, s6, .p3316_0
     lw a0, 56(s3)
     addi a0, a0, -1
     mv a1, s5
     mv a2, s4
     call lseek
     li a1, -1
-    beq a0, a1, .p3315_0
+    beq a0, a1, .p3316_0
     lw a1, 124(s3)
     sw a1, 136(s3)
     sw a1, 132(s3)
@@ -123737,7 +124317,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     sw a2, 4(s2)
     sw s1, 8(s2)
     sw s0, 12(s2)
-.p3315_0:
+.p3316_0:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -123748,7 +124328,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     lw s6, 0(sp)
     addi sp, sp, 32
     ret
-.p3315_1:
+.p3316_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
@@ -123775,26 +124355,26 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     .cfi_def_cfa s0, 0
     mv s1, a0
     lw a0, 120(a0)
-    beqz a0, .p3316_0
+    beqz a0, .p3317_0
     mv s2, a2
     mv s3, a1
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    beqz a0, .p3316_1
+    beqz a0, .p3317_1
     li a1, 0
-.p3316_2:
+.p3317_2:
     mv s6, a1
-    bge a1, s2, .p3316_3
+    bge a1, s2, .p3317_3
     lw a0, 56(s1)
     addi a0, a0, -1
     add a1, s3, s6
     sub a2, s2, s6
     call write
     add a1, a0, s6
-    bgtz a0, .p3316_2
-    j .p3316_3
-.p3316_1:
+    bgtz a0, .p3317_2
+    j .p3317_3
+.p3317_1:
     lw a0, 120(s1)
     lw a1, 0(a0)
     lw a1, 32(a1)
@@ -123819,30 +124399,30 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     jalr t1
     li a1, 1
     mv s5, a0
-    bltu a1, a0, .p3316_4
+    bltu a1, a0, .p3317_4
     lw a0, -36(s0)
     sub s2, a0, s6
     mv s3, s6
-    j .p3316_5
-.p3316_4:
+    j .p3317_5
+.p3317_4:
     li a0, 3
-    bne s5, a0, .p3316_6
-.p3316_5:
+    bne s5, a0, .p3317_6
+.p3317_5:
     li a1, 0
-.p3316_7:
+.p3317_7:
     mv s6, a1
-    bge a1, s2, .p3316_8
+    bge a1, s2, .p3317_8
     lw a0, 56(s1)
     addi a0, a0, -1
     add a1, s3, s6
     sub a2, s2, s6
     call write
     add a1, a0, s6
-    bgtz a0, .p3316_7
-.p3316_8:
+    bgtz a0, .p3317_7
+.p3317_8:
     li a0, 1
-    bne s5, a0, .p3316_3
-    bne s2, s6, .p3316_3
+    bne s5, a0, .p3317_3
+    bne s2, s6, .p3317_3
     lw a0, 120(s1)
     lw a1, 0(a0)
     lw a2, -40(s0)
@@ -123855,21 +124435,21 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     mv a5, s3
     jalr t1
     li a1, 2
-    beq a0, a1, .p3316_6
+    beq a0, a1, .p3317_6
     lw a0, -36(s0)
     li a1, 0
     sub s2, a0, s3
-.p3316_9:
+.p3317_9:
     mv s6, a1
-    bge a1, s2, .p3316_3
+    bge a1, s2, .p3317_3
     lw a0, 56(s1)
     addi a0, a0, -1
     add a1, s3, s6
     sub a2, s2, s6
     call write
     add a1, a0, s6
-    bgtz a0, .p3316_9
-.p3316_3:
+    bgtz a0, .p3317_9
+.p3317_3:
     xor a0, s6, s2
     seqz a0, a0
     addi sp, s0, -48
@@ -123883,37 +124463,37 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE22_M_convert_to_externalEPwi:
     lw s6, 16(sp)
     addi sp, sp, 48
     ret
-.p3316_0:
+.p3317_0:
     call _ZSt16__throw_bad_castv
-.p3316_6:
-    lui a0, %hi(.p3316_10)
-    addi a0, a0, %lo(.p3316_10)
+.p3317_6:
+    lui a0, %hi(.p3317_10)
+    addi a0, a0, %lo(.p3317_10)
     call _ZSt19__throw_ios_failurePKc
-.p3316_11:
+.p3317_11:
     .cfi_endproc
     .section .rodata
-.p3316_10:
+.p3317_10:
     .asciz "basic_filebuf::_M_convert_to_external conversion error"
     .balign 4
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE6setbufEPwi:
     lw a3, 56(a0)
-    beqz a3, .p3317_0
-.p3317_1:
+    beqz a3, .p3318_0
+.p3318_1:
     ret
-.p3317_0:
-    bnez a1, .p3317_2
+.p3318_0:
+    bnez a1, .p3318_2
     li a3, 1
-    beqz a2, .p3317_3
-.p3317_2:
-    beqz a1, .p3317_1
-    blez a2, .p3317_1
+    beqz a2, .p3318_3
+.p3318_2:
+    beqz a1, .p3318_1
+    blez a2, .p3318_1
     sw a1, 92(a0)
     mv a3, a2
-.p3317_3:
+.p3318_3:
     sw a3, 96(a0)
     ret
-.p3317_4:
+.p3318_4:
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode:
     .cfi_startproc
@@ -123941,42 +124521,42 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mv s4, a3
     mv s3, a2
     mv s0, a0
-    beqz a1, .p3318_0
+    beqz a1, .p3319_0
     lw a0, 0(a1)
     lw a2, 20(a0)
     mv a0, a1
     jalr a2
-    j .p3318_1
-.p3318_0:
+    j .p3319_1
+.p3319_0:
     li a0, 0
-.p3318_1:
+.p3319_1:
     li a1, -1
     lw a2, 56(s1)
     sw a1, 4(s0)
     sw a1, 0(s0)
     sw zero, 12(s0)
     sw zero, 8(s0)
-    beqz a2, .p3318_2
+    beqz a2, .p3319_2
     or a1, s3, s4
-    beqz a1, .p3318_3
-    blez a0, .p3318_2
-.p3318_3:
+    beqz a1, .p3319_3
+    blez a0, .p3319_2
+.p3319_3:
     sgtz a2, a0
     neg a2, a2
     and s6, a2, a0
-    bnez a1, .p3318_4
+    bnez a1, .p3319_4
     li s5, 1
-    bne s2, s5, .p3318_4
+    bne s2, s5, .p3319_4
     lbu a0, 102(s1)
-    beqz a0, .p3318_5
+    beqz a0, .p3319_5
     lw a0, 120(s1)
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    bnez a0, .p3318_5
-.p3318_4:
+    bnez a0, .p3319_5
+.p3319_4:
     lbu a0, 116(s1)
-    beqz a0, .p3318_6
+    beqz a0, .p3319_6
     lw a0, 8(s1)
     lw a1, 4(s1)
     li s5, 0
@@ -123992,10 +124572,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     sw a0, 8(s1)
     sw a1, 12(s1)
     sb zero, 116(s1)
-    j .p3318_5
-.p3318_6:
+    j .p3319_5
+.p3319_6:
     li s5, 0
-.p3318_5:
+.p3319_5:
     lw a0, 72(s1)
     lw a1, 68(s1)
     sw a0, 12(sp)
@@ -124005,9 +124585,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     add s4, a0, s4
     li a0, 1
     mul s3, s6, s3
-    bne s2, a0, .p3318_7
+    bne s2, a0, .p3319_7
     lbu a0, 101(s1)
-    beqz a0, .p3318_7
+    beqz a0, .p3319_7
     lw a0, 88(s1)
     lw a1, 84(s1)
     sw a0, 12(sp)
@@ -124021,23 +124601,23 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     add a1, s4, a1
     add s4, a1, a2
     mv s3, a0
-.p3318_7:
-    beqz s5, .p3318_8
+.p3319_7:
+    beqz s5, .p3319_8
     lbu a0, 102(s1)
-    beqz a0, .p3318_9
+    beqz a0, .p3319_9
     lw a0, 20(s1)
     lw a1, 16(s1)
     sub a0, a0, a1
     srai s3, a0, 2
     srai s4, a0, 31
-.p3318_9:
+.p3319_9:
     lw a0, 56(s1)
     addi a0, a0, -1
     li a2, 1
     li a1, 0
     call lseek
     li a1, -1
-    beq a0, a1, .p3318_2
+    beq a0, a1, .p3319_2
     srai a1, a0, 31
     add a0, s3, a0
     sltu a2, a0, s3
@@ -124049,8 +124629,8 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     sw a1, 4(s0)
     sw a2, 8(s0)
     sw a3, 12(s0)
-    j .p3318_2
-.p3318_8:
+    j .p3319_2
+.p3319_8:
     lw a5, 8(sp)
     lw a6, 12(sp)
     mv a0, s0
@@ -124059,7 +124639,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     mv a3, s4
     mv a4, s2
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
-.p3318_2:
+.p3319_2:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -124070,7 +124650,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Open
     lw s6, 16(sp)
     addi sp, sp, 48
     ret
-.p3318_10:
+.p3319_10:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode:
@@ -124081,9 +124661,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios
     sw a3, 0(a0)
     sw zero, 12(a0)
     sw zero, 8(a0)
-    beqz a4, .p3319_0
+    beqz a4, .p3320_0
     lbu a3, 116(a1)
-    beqz a3, .p3319_1
+    beqz a3, .p3320_1
     lw a3, 8(a1)
     lw a4, 4(a1)
     xor a3, a3, a4
@@ -124098,7 +124678,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios
     sw a3, 8(a1)
     sw a4, 12(a1)
     sb zero, 116(a1)
-.p3319_1:
+.p3320_1:
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -124112,16 +124692,16 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE7_M_seekExSt12_Ios_Seekdir11__mbstate_t
     lw ra, 12(sp)
     addi sp, sp, 16
-.p3319_0:
+.p3320_0:
     ret
-.p3319_2:
+.p3320_2:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE4syncEv:
     .cfi_startproc
     lw a1, 16(a0)
     lw a2, 20(a0)
-    bgeu a1, a2, .p3320_0
+    bgeu a1, a2, .p3321_0
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -124135,10 +124715,10 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE4syncEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p3320_0:
+.p3321_0:
     li a0, 0
     ret
-.p3320_1:
+.p3321_1:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
@@ -124164,32 +124744,32 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     add a0, a1, a0
     lw a1, 56(s0)
     lw s1, 0(a0)
-    beqz a1, .p3321_0
+    beqz a1, .p3322_0
     lbu a0, 101(s0)
     lbu a1, 102(s0)
     or a0, a0, a1
-    beqz a0, .p3321_0
+    beqz a0, .p3322_0
     lw a0, 120(s0)
-    beqz a0, .p3321_1
+    beqz a0, .p3322_1
     lw a1, 0(a0)
     lw a1, 20(a1)
     jalr a1
     li a1, -1
-    beq a0, a1, .p3321_2
+    beq a0, a1, .p3322_2
     lbu a0, 101(s0)
-    beqz a0, .p3321_3
+    beqz a0, .p3322_3
     lw a0, 120(s0)
-    beqz a0, .p3321_1
+    beqz a0, .p3322_1
     lw a1, 0(a0)
     lw a1, 24(a1)
     jalr a1
-    beqz a0, .p3321_4
-    beqz s1, .p3321_0
+    beqz a0, .p3322_4
+    beqz s1, .p3322_0
     lw a0, 0(s1)
     lw a1, 24(a0)
     mv a0, s1
     jalr a1
-    bnez a0, .p3321_0
+    bnez a0, .p3322_0
     lw a0, 0(s0)
     lw a5, 64(s0)
     lw a6, 16(a0)
@@ -124203,14 +124783,14 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     lw a1, 0(sp)
     and a0, a1, a0
     li a1, -1
-    bne a0, a1, .p3321_0
-    j .p3321_2
-.p3321_3:
+    bne a0, a1, .p3322_0
+    j .p3322_2
+.p3322_3:
     lbu a0, 102(s0)
-    beqz a0, .p3321_0
+    beqz a0, .p3322_0
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE19_M_terminate_outputEv
-    beqz a0, .p3321_2
+    beqz a0, .p3322_2
     lw a0, 92(s0)
     sw a0, 4(s0)
     sw a0, 8(s0)
@@ -124218,11 +124798,11 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     sw zero, 20(s0)
     sw zero, 16(s0)
     sw zero, 24(s0)
-    j .p3321_0
-.p3321_2:
+    j .p3322_0
+.p3322_2:
     li s1, 0
-    j .p3321_0
-.p3321_4:
+    j .p3322_0
+.p3322_4:
     lw a0, 120(s0)
     lw s2, 124(s0)
     lw a1, 0(a0)
@@ -124239,11 +124819,11 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     add a1, s2, a0
     sw a1, 132(s0)
     sub s2, a2, a1
-    beq a2, a1, .p3321_5
+    beq a2, a1, .p3322_5
     lw a0, 124(s0)
     mv a2, s2
     call memmove
-.p3321_5:
+.p3322_5:
     lw a0, 124(s0)
     lw a1, 92(s0)
     sw a0, 132(s0)
@@ -124261,7 +124841,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     sw a1, 76(s0)
     sw a0, 88(s0)
     sw a1, 84(s0)
-.p3321_0:
+.p3322_0:
     sw s1, 120(s0)
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -124269,9 +124849,9 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale:
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3321_1:
+.p3322_1:
     call _ZSt16__throw_bad_castv
-.p3321_6:
+.p3322_6:
     .cfi_endproc
 
 _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
@@ -124296,12 +124876,12 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     lbu a0, 116(a0)
     mv s1, a2
     mv s2, a1
-    beqz a0, .p3322_0
+    beqz a0, .p3323_0
     lw a0, 8(s0)
     li s3, 0
-    blez s1, .p3322_1
+    blez s1, .p3323_1
     lw a1, 4(s0)
-    bne a0, a1, .p3322_1
+    bne a0, a1, .p3323_1
     lw a0, 0(a0)
     sw a0, 0(s2)
     lw a0, 8(s0)
@@ -124311,8 +124891,8 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     sw a0, 8(s0)
     addi s1, s1, -1
     li s3, 1
-    beqz a1, .p3322_2
-.p3322_1:
+    beqz a1, .p3323_2
+.p3323_1:
     lw a1, 4(s0)
     xor a0, a0, a1
     lw a1, 108(s0)
@@ -124326,17 +124906,17 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     sw a0, 8(s0)
     sw a1, 12(s0)
     sb zero, 116(s0)
-    j .p3322_2
-.p3322_0:
+    j .p3323_2
+.p3323_0:
     lbu a0, 102(s0)
-    beqz a0, .p3322_3
+    beqz a0, .p3323_3
     lw a0, 0(s0)
     lw a2, 52(a0)
     li a1, -1
     li s3, -1
     mv a0, s0
     jalr a2
-    beq a0, s3, .p3322_4
+    beq a0, s3, .p3323_4
     lw a0, 92(s0)
     li s3, 0
     sw a0, 4(s0)
@@ -124346,28 +124926,28 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     sw zero, 16(s0)
     sw zero, 24(s0)
     sb zero, 102(s0)
-    j .p3322_2
-.p3322_3:
+    j .p3323_2
+.p3323_3:
     li s3, 0
-.p3322_2:
+.p3323_2:
     lw a1, 96(s0)
     li a0, 1
-    bgeu a0, a1, .p3322_5
+    bgeu a0, a1, .p3323_5
     addi a0, a1, -1
-.p3322_5:
-    bge a0, s1, .p3322_6
+.p3323_5:
+    bge a0, s1, .p3323_6
     lw a0, 120(s0)
-    beqz a0, .p3322_7
+    beqz a0, .p3323_7
     lw a1, 0(a0)
     lw a2, 64(s0)
     lw a1, 24(a1)
     andi s4, a2, 8
     jalr a1
-    beqz s4, .p3322_6
-    beqz a0, .p3322_6
+    beqz s4, .p3323_6
+    beqz a0, .p3323_6
     lw a0, 12(s0)
     lw a1, 8(s0)
-    beq a0, a1, .p3322_8
+    beq a0, a1, .p3323_8
     sub s5, a0, a1
     srai s4, s5, 2
     mv a0, s2
@@ -124379,29 +124959,29 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     sw a0, 8(s0)
     add s3, s4, s3
     sub s1, s1, s4
-.p3322_8:
+.p3323_8:
     li s4, -1
-.p3322_9:
+.p3323_9:
     lw a0, 56(s0)
     addi a0, a0, -1
     mv a1, s2
     mv a2, s1
     call read
-    beqz a0, .p3322_10
-    beq a0, s4, .p3322_11
+    beqz a0, .p3323_10
+    beq a0, s4, .p3323_11
     sub s1, s1, a0
     add s3, a0, s3
-    beqz s1, .p3322_12
+    beqz s1, .p3323_12
     slli a0, a0, 2
     add s2, s2, a0
-    j .p3322_9
-.p3322_6:
+    j .p3323_9
+.p3323_6:
     mv a0, s0
     mv a1, s2
     mv a2, s1
     call _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsgetnEPwi
     add s3, a0, s3
-.p3322_13:
+.p3323_13:
     mv a0, s3
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -124412,8 +124992,8 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3322_10:
-    beqz s1, .p3322_12
+.p3323_10:
+    beqz s1, .p3323_12
     lw a0, 92(s0)
     sw a0, 4(s0)
     sw a0, 8(s0)
@@ -124422,26 +125002,26 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi:
     sw zero, 16(s0)
     sw zero, 24(s0)
     sb zero, 101(s0)
-    j .p3322_13
-.p3322_12:
+    j .p3323_13
+.p3323_12:
     li a0, 1
     sb a0, 101(s0)
-    j .p3322_13
-.p3322_4:
+    j .p3323_13
+.p3323_4:
     li s3, 0
-    j .p3322_13
-.p3322_11:
+    j .p3323_13
+.p3323_11:
     call __errno_location
     lw a1, 0(a0)
-    lui a0, %hi(.p3322_14)
-    addi a0, a0, %lo(.p3322_14)
+    lui a0, %hi(.p3323_14)
+    addi a0, a0, %lo(.p3323_14)
     call _ZSt19__throw_ios_failurePKci
-.p3322_7:
+.p3323_7:
     call _ZSt16__throw_bad_castv
-.p3322_15:
+.p3323_15:
     .cfi_endproc
     .section .rodata
-.p3322_14:
+.p3323_14:
     .asciz "basic_filebuf::xsgetn error reading the file"
     .balign 4
 
@@ -124461,7 +125041,7 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     .cfi_offset s3, -20
     mv s0, a0
     lw a0, 120(a0)
-    beqz a0, .p3324_0
+    beqz a0, .p3325_0
     mv s1, a2
     mv s2, a1
     lw a1, 0(a0)
@@ -124469,22 +125049,22 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     lw a1, 24(a1)
     andi s3, a2, 17
     jalr a1
-    beqz s3, .p3324_1
-    beqz a0, .p3324_1
+    beqz s3, .p3325_1
+    beqz a0, .p3325_1
     lbu a0, 101(s0)
-    bnez a0, .p3324_1
+    bnez a0, .p3325_1
     lbu a2, 102(s0)
     lw a1, 96(s0)
     lw a0, 20(s0)
     snez a2, a2
     sltiu a3, a1, 2
     or a2, a2, a3
-    beqz a2, .p3324_2
+    beqz a2, .p3325_2
     lw a1, 24(s0)
     sub a1, a1, a0
     srai a1, a1, 2
-    blt s1, a1, .p3324_1
-.p3324_3:
+    blt s1, a1, .p3325_1
+.p3325_3:
     lw a1, 16(s0)
     sub a0, a0, a1
     srai s3, a0, 2
@@ -124494,25 +125074,25 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     mv a4, s1
     call _ZNSt12__basic_fileIcE8xsputn_2EPKciS2_i
     add s1, s3, s1
-    bne a0, s1, .p3324_4
+    bne a0, s1, .p3325_4
     lw a2, 64(s0)
     lw a1, 92(s0)
     andi a2, a2, 17
     sw a1, 4(s0)
     sw a1, 8(s0)
     sw a1, 12(s0)
-    beqz a2, .p3324_5
+    beqz a2, .p3325_5
     lw a2, 96(s0)
     li a3, 2
-    bltu a2, a3, .p3324_6
+    bltu a2, a3, .p3325_6
     slli a2, a2, 2
     add a2, a1, a2
     addi a2, a2, -4
-    j .p3324_7
-.p3324_2:
+    j .p3325_7
+.p3325_2:
     addi a1, a1, -1
-    bge s1, a1, .p3324_3
-.p3324_1:
+    bge s1, a1, .p3325_3
+.p3325_1:
     mv a0, s0
     mv a1, s2
     mv a2, s1
@@ -124523,19 +125103,19 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     lw s3, 12(sp)
     addi sp, sp, 32
     tail _ZNSt15basic_streambufIwSt11char_traitsIwEE6xsputnEPKwi
-.p3324_5:
+.p3325_5:
     li a1, 0
-    j .p3324_7
-.p3324_6:
+    j .p3325_7
+.p3325_6:
     li a1, 0
     li a2, 0
-.p3324_7:
+.p3325_7:
     sw a1, 20(s0)
     sw a1, 16(s0)
     sw a2, 24(s0)
     li a1, 1
     sb a1, 102(s0)
-.p3324_4:
+.p3325_4:
     slt a1, s3, a0
     sub a0, a0, s3
     neg a1, a1
@@ -124547,16 +125127,16 @@ _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3324_0:
+.p3325_0:
     call _ZSt16__throw_bad_castv
-.p3324_8:
+.p3325_8:
     .cfi_endproc
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2Ev:
-.p3326_0:
+.p3327_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3326_1
+    .cfi_lsda 27, .p3327_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -124578,10 +125158,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2Ev:
     add a0, s0, a0
     sw a1, 0(a0)
     addi s2, s0, 8
-.p3326_2:
+.p3327_2:
     mv a0, s2
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3326_3:
+.p3327_3:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add s0, s0, a0
@@ -124601,8 +125181,8 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3326_4:
-.p3326_5:
+.p3327_4:
+.p3327_5:
     lw a1, 4(s1)
     sw a1, 0(s0)
     lw a1, -12(a1)
@@ -124611,28 +125191,28 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2Ev:
     sw a2, 0(a1)
     sw zero, 4(s0)
     call _Unwind_Resume
-.p3326_6:
+.p3327_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3326_1:
+.p3327_1:
     .byte 255, 255, 3
-    .uleb128 .p3326_7-.p3326_8
-.p3326_8:
-    .word .p3326_0-.p3326_0, .p3326_2-.p3326_0, 0
+    .uleb128 .p3327_7-.p3327_8
+.p3327_8:
+    .word .p3327_0-.p3327_0, .p3327_2-.p3327_0, 0
     .byte 0
-    .word .p3326_2-.p3326_0, .p3326_3-.p3326_2, .p3326_5-.p3326_0
+    .word .p3327_2-.p3327_0, .p3327_3-.p3327_2, .p3327_5-.p3327_0
     .byte 0
-    .word .p3326_3-.p3326_0, .p3326_6-.p3326_3, 0
+    .word .p3327_3-.p3327_0, .p3327_6-.p3327_3, 0
     .byte 0
-.p3326_7:
+.p3327_7:
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
-.p3329_0:
+.p3330_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3329_1
+    .cfi_lsda 27, .p3330_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -124656,12 +125236,12 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
     sw zero, 268(s1)
     sw zero, 272(s1)
     sw zero, 276(s1)
-.p3329_2:
+.p3330_2:
     lui a0, %hi(_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE+4)
     mv a0, s1
     call _ZNSiC2Ev
-.p3329_3:
+.p3330_3:
     lui a0, %hi(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -124669,10 +125249,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
     addi a0, a0, 32
     sw a0, 144(s1)
     addi s2, s1, 8
-.p3329_4:
+.p3330_4:
     mv a0, s2
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3329_5:
+.p3330_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add s1, s1, a0
@@ -124692,8 +125272,8 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3329_6:
-.p3329_7:
+.p3330_6:
+.p3330_7:
     mv s2, a0
     lui a0, %hi(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
     addi a0, a0, %lo(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
@@ -124702,37 +125282,37 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1Ev:
     addi a0, a0, 32
     sw a0, 144(s1)
     sw zero, 4(s1)
-    j .p3329_8
-.p3329_9:
-.p3329_10:
+    j .p3330_8
+.p3330_9:
+.p3330_10:
     mv s2, a0
-.p3329_8:
+.p3330_8:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3329_11:
+.p3330_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3329_1:
+.p3330_1:
     .byte 255, 255, 3
-    .uleb128 .p3329_12-.p3329_13
-.p3329_13:
-    .word .p3329_2-.p3329_0, .p3329_3-.p3329_2, .p3329_10-.p3329_0
+    .uleb128 .p3330_12-.p3330_13
+.p3330_13:
+    .word .p3330_2-.p3330_0, .p3330_3-.p3330_2, .p3330_10-.p3330_0
     .byte 0
-    .word .p3329_4-.p3329_0, .p3329_5-.p3329_4, .p3329_7-.p3329_0
+    .word .p3330_4-.p3330_0, .p3330_5-.p3330_4, .p3330_7-.p3330_0
     .byte 0
-    .word .p3329_5-.p3329_0, .p3329_11-.p3329_5, 0
+    .word .p3330_5-.p3330_0, .p3330_11-.p3330_5, 0
     .byte 0
-.p3329_12:
+.p3330_12:
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
-.p3330_0:
+.p3331_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3330_1
+    .cfi_lsda 27, .p3331_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -124762,10 +125342,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     add a0, s0, a0
     sw a1, 0(a0)
     addi s4, s0, 8
-.p3330_2:
+.p3331_2:
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3330_3:
+.p3331_3:
     lw a0, 0(s0)
     lw s5, -12(a0)
     add s5, s0, s5
@@ -124779,12 +125359,12 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     sw zero, 16(s5)
     sw s4, 120(s5)
     sw zero, 20(s5)
-.p3330_4:
+.p3331_4:
     mv a0, s0
     mv a1, s3
     mv a2, s2
     call _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3330_5:
+.p3331_5:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -124794,16 +125374,16 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3330_6:
-.p3330_7:
+.p3331_6:
+.p3331_7:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3330_8
-.p3330_9:
-.p3330_10:
+    j .p3331_8
+.p3331_9:
+.p3331_10:
     mv s2, a0
-.p3330_8:
+.p3331_8:
     lw a0, 4(s1)
     sw a0, 0(s0)
     lw a0, -12(a0)
@@ -124813,23 +125393,23 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     sw zero, 4(s0)
     mv a0, s2
     call _Unwind_Resume
-.p3330_11:
+.p3331_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3330_1:
+.p3331_1:
     .byte 255, 255, 3
-    .uleb128 .p3330_12-.p3330_13
-.p3330_13:
-    .word .p3330_0-.p3330_0, .p3330_2-.p3330_0, 0
+    .uleb128 .p3331_12-.p3331_13
+.p3331_13:
+    .word .p3331_0-.p3331_0, .p3331_2-.p3331_0, 0
     .byte 0
-    .word .p3330_2-.p3330_0, .p3330_3-.p3330_2, .p3330_10-.p3330_0
+    .word .p3331_2-.p3331_0, .p3331_3-.p3331_2, .p3331_10-.p3331_0
     .byte 0
-    .word .p3330_4-.p3330_0, .p3330_5-.p3330_4, .p3330_7-.p3330_0
+    .word .p3331_4-.p3331_0, .p3331_5-.p3331_4, .p3331_7-.p3331_0
     .byte 0
-    .word .p3330_5-.p3330_0, .p3330_11-.p3330_5, 0
+    .word .p3331_5-.p3331_0, .p3331_11-.p3331_5, 0
     .byte 0
-.p3330_12:
+.p3331_12:
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
@@ -124848,161 +125428,35 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3331_0
+    beqz a1, .p3332_0
     lw a1, 120(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3331_1
+    bnez a2, .p3332_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3331_0:
+.p3332_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3331_1:
-    lui a0, %hi(.p3331_2)
-    addi a0, a0, %lo(.p3331_2)
+.p3332_1:
+    lui a0, %hi(.p3332_2)
+    addi a0, a0, %lo(.p3332_2)
     call _ZSt19__throw_ios_failurePKc
-.p3331_3:
+.p3332_3:
     .cfi_endproc
     .section .rodata
-.p3331_2:
+.p3332_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
-.p3332_0:
-    .cfi_startproc
-    .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3332_1
-    addi sp, sp, -32
-    .cfi_def_cfa_offset 32
-    sw ra, 28(sp)
-    sw s0, 24(sp)
-    sw s1, 20(sp)
-    sw s2, 16(sp)
-    sw s3, 12(sp)
-    sw s4, 8(sp)
-    sw s5, 4(sp)
-    .cfi_offset ra, -4
-    .cfi_offset s0, -8
-    .cfi_offset s1, -12
-    .cfi_offset s2, -16
-    .cfi_offset s3, -20
-    .cfi_offset s4, -24
-    .cfi_offset s5, -28
-    mv s2, a2
-    mv s3, a1
-    mv s1, a0
-    addi s0, a0, 144
-    mv a0, s0
-    call _ZNSt8ios_baseC2Ev
-    lui a0, %hi(_ZTVSt9basic_iosIcSt11char_traitsIcEE+8)
-    addi a0, a0, %lo(_ZTVSt9basic_iosIcSt11char_traitsIcEE+8)
-    sw a0, 144(s1)
-    sw zero, 256(s1)
-    sh zero, 260(s1)
-    sw zero, 264(s1)
-    sw zero, 268(s1)
-    sw zero, 272(s1)
-    sw zero, 276(s1)
-.p3332_2:
-    lui a0, %hi(_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE+4)
-    addi a1, a0, %lo(_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE+4)
-    mv a0, s1
-    call _ZNSiC2Ev
-.p3332_3:
-    lui a0, %hi(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
-    addi a0, a0, %lo(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
-    addi a1, a0, 12
-    sw a1, 0(s1)
-    addi a0, a0, 32
-    sw a0, 144(s1)
-    addi s4, s1, 8
-.p3332_4:
-    mv a0, s4
-    call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3332_5:
-    lw a0, 0(s1)
-    lw s5, -12(a0)
-    add s5, s1, s5
-    mv a0, s5
-    call _ZNSt8ios_base7_M_initEv
-    addi a1, s5, 108
-    mv a0, s5
-    call _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
-    sh zero, 116(s5)
-    sw zero, 112(s5)
-    sw zero, 16(s5)
-    sw s4, 120(s5)
-    sw zero, 20(s5)
-.p3332_6:
-    mv a0, s1
-    mv a1, s3
-    mv a2, s2
-    call _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3332_7:
-    lw ra, 28(sp)
-    lw s0, 24(sp)
-    lw s1, 20(sp)
-    lw s2, 16(sp)
-    lw s3, 12(sp)
-    lw s4, 8(sp)
-    lw s5, 4(sp)
-    addi sp, sp, 32
-    ret
-.p3332_8:
-.p3332_9:
-    mv s2, a0
-    mv a0, s4
-    call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3332_10
-.p3332_11:
-.p3332_12:
-    mv s2, a0
-.p3332_10:
-    lui a0, %hi(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
-    addi a0, a0, %lo(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
-    addi a1, a0, 12
-    sw a1, 0(s1)
-    addi a0, a0, 32
-    sw a0, 144(s1)
-    sw zero, 4(s1)
-    j .p3332_13
-.p3332_14:
-.p3332_15:
-    mv s2, a0
-.p3332_13:
-    mv a0, s0
-    call _ZNSt8ios_baseD2Ev
-    mv a0, s2
-    call _Unwind_Resume
-.p3332_16:
-    .cfi_endproc
-    .section .gcc_except_table
-    .balign 4
-.p3332_1:
-    .byte 255, 255, 3
-    .uleb128 .p3332_17-.p3332_18
-.p3332_18:
-    .word .p3332_2-.p3332_0, .p3332_3-.p3332_2, .p3332_15-.p3332_0
-    .byte 0
-    .word .p3332_4-.p3332_0, .p3332_5-.p3332_4, .p3332_12-.p3332_0
-    .byte 0
-    .word .p3332_6-.p3332_0, .p3332_7-.p3332_6, .p3332_9-.p3332_0
-    .byte 0
-    .word .p3332_7-.p3332_0, .p3332_16-.p3332_7, 0
-    .byte 0
-.p3332_17:
-    .balign 4
-
-_ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
 .p3333_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
@@ -125023,6 +125477,132 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     .cfi_offset s3, -20
     .cfi_offset s4, -24
     .cfi_offset s5, -28
+    mv s2, a2
+    mv s3, a1
+    mv s1, a0
+    addi s0, a0, 144
+    mv a0, s0
+    call _ZNSt8ios_baseC2Ev
+    lui a0, %hi(_ZTVSt9basic_iosIcSt11char_traitsIcEE+8)
+    addi a0, a0, %lo(_ZTVSt9basic_iosIcSt11char_traitsIcEE+8)
+    sw a0, 144(s1)
+    sw zero, 256(s1)
+    sh zero, 260(s1)
+    sw zero, 264(s1)
+    sw zero, 268(s1)
+    sw zero, 272(s1)
+    sw zero, 276(s1)
+.p3333_2:
+    lui a0, %hi(_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE+4)
+    addi a1, a0, %lo(_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE+4)
+    mv a0, s1
+    call _ZNSiC2Ev
+.p3333_3:
+    lui a0, %hi(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
+    addi a0, a0, %lo(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
+    addi a1, a0, 12
+    sw a1, 0(s1)
+    addi a0, a0, 32
+    sw a0, 144(s1)
+    addi s4, s1, 8
+.p3333_4:
+    mv a0, s4
+    call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
+.p3333_5:
+    lw a0, 0(s1)
+    lw s5, -12(a0)
+    add s5, s1, s5
+    mv a0, s5
+    call _ZNSt8ios_base7_M_initEv
+    addi a1, s5, 108
+    mv a0, s5
+    call _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
+    sh zero, 116(s5)
+    sw zero, 112(s5)
+    sw zero, 16(s5)
+    sw s4, 120(s5)
+    sw zero, 20(s5)
+.p3333_6:
+    mv a0, s1
+    mv a1, s3
+    mv a2, s2
+    call _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
+.p3333_7:
+    lw ra, 28(sp)
+    lw s0, 24(sp)
+    lw s1, 20(sp)
+    lw s2, 16(sp)
+    lw s3, 12(sp)
+    lw s4, 8(sp)
+    lw s5, 4(sp)
+    addi sp, sp, 32
+    ret
+.p3333_8:
+.p3333_9:
+    mv s2, a0
+    mv a0, s4
+    call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
+    j .p3333_10
+.p3333_11:
+.p3333_12:
+    mv s2, a0
+.p3333_10:
+    lui a0, %hi(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
+    addi a0, a0, %lo(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
+    addi a1, a0, 12
+    sw a1, 0(s1)
+    addi a0, a0, 32
+    sw a0, 144(s1)
+    sw zero, 4(s1)
+    j .p3333_13
+.p3333_14:
+.p3333_15:
+    mv s2, a0
+.p3333_13:
+    mv a0, s0
+    call _ZNSt8ios_baseD2Ev
+    mv a0, s2
+    call _Unwind_Resume
+.p3333_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3333_1:
+    .byte 255, 255, 3
+    .uleb128 .p3333_17-.p3333_18
+.p3333_18:
+    .word .p3333_2-.p3333_0, .p3333_3-.p3333_2, .p3333_15-.p3333_0
+    .byte 0
+    .word .p3333_4-.p3333_0, .p3333_5-.p3333_4, .p3333_12-.p3333_0
+    .byte 0
+    .word .p3333_6-.p3333_0, .p3333_7-.p3333_6, .p3333_9-.p3333_0
+    .byte 0
+    .word .p3333_7-.p3333_0, .p3333_16-.p3333_7, 0
+    .byte 0
+.p3333_17:
+    .balign 4
+
+_ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
+.p3334_0:
+    .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3334_1
+    addi sp, sp, -32
+    .cfi_def_cfa_offset 32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    sw s3, 12(sp)
+    sw s4, 8(sp)
+    sw s5, 4(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    .cfi_offset s2, -16
+    .cfi_offset s3, -20
+    .cfi_offset s4, -24
+    .cfi_offset s5, -28
     mv s2, a3
     mv s3, a2
     mv s1, a1
@@ -125036,10 +125616,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     add a0, s0, a0
     sw a1, 0(a0)
     addi s4, s0, 8
-.p3333_2:
+.p3334_2:
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3333_3:
+.p3334_3:
     lw a0, 0(s0)
     lw s5, -12(a0)
     add s5, s0, s5
@@ -125053,12 +125633,12 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     sw zero, 16(s5)
     sw s4, 120(s5)
     sw zero, 20(s5)
-.p3333_4:
+.p3334_4:
     mv a0, s0
     mv a1, s3
     mv a2, s2
     call _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3333_5:
+.p3334_5:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -125068,16 +125648,16 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3333_6:
-.p3333_7:
+.p3334_6:
+.p3334_7:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3333_8
-.p3333_9:
-.p3333_10:
+    j .p3334_8
+.p3334_9:
+.p3334_10:
     mv s2, a0
-.p3333_8:
+.p3334_8:
     lw a0, 4(s1)
     sw a0, 0(s0)
     lw a0, -12(a0)
@@ -125087,23 +125667,23 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     sw zero, 4(s0)
     mv a0, s2
     call _Unwind_Resume
-.p3333_11:
+.p3334_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3333_1:
+.p3334_1:
     .byte 255, 255, 3
-    .uleb128 .p3333_12-.p3333_13
-.p3333_13:
-    .word .p3333_0-.p3333_0, .p3333_2-.p3333_0, 0
+    .uleb128 .p3334_12-.p3334_13
+.p3334_13:
+    .word .p3334_0-.p3334_0, .p3334_2-.p3334_0, 0
     .byte 0
-    .word .p3333_2-.p3333_0, .p3333_3-.p3333_2, .p3333_10-.p3333_0
+    .word .p3334_2-.p3334_0, .p3334_3-.p3334_2, .p3334_10-.p3334_0
     .byte 0
-    .word .p3333_4-.p3333_0, .p3333_5-.p3333_4, .p3333_7-.p3333_0
+    .word .p3334_4-.p3334_0, .p3334_5-.p3334_4, .p3334_7-.p3334_0
     .byte 0
-    .word .p3333_5-.p3333_0, .p3333_11-.p3333_5, 0
+    .word .p3334_5-.p3334_0, .p3334_11-.p3334_5, 0
     .byte 0
-.p3333_12:
+.p3334_12:
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
@@ -125123,39 +125703,39 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3334_0
+    beqz a1, .p3335_0
     lw a1, 120(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3334_1
+    bnez a2, .p3335_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3334_0:
+.p3335_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3334_1:
-    lui a0, %hi(.p3334_2)
-    addi a0, a0, %lo(.p3334_2)
+.p3335_1:
+    lui a0, %hi(.p3335_2)
+    addi a0, a0, %lo(.p3335_2)
     call _ZSt19__throw_ios_failurePKc
-.p3334_3:
+.p3335_3:
     .cfi_endproc
     .section .rodata
-.p3334_2:
+.p3335_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3335_0:
+.p3336_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3335_1
+    .cfi_lsda 27, .p3336_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -125187,12 +125767,12 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     sw zero, 268(s1)
     sw zero, 272(s1)
     sw zero, 276(s1)
-.p3335_2:
+.p3336_2:
     lui a0, %hi(_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ifstreamIcSt11char_traitsIcEE+4)
     mv a0, s1
     call _ZNSiC2Ev
-.p3335_3:
+.p3336_3:
     lui a0, %hi(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -125200,10 +125780,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     addi a0, a0, 32
     sw a0, 144(s1)
     addi s4, s1, 8
-.p3335_4:
+.p3336_4:
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3335_5:
+.p3336_5:
     lw a0, 0(s1)
     lw s5, -12(a0)
     add s5, s1, s5
@@ -125217,12 +125797,12 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     sw zero, 16(s5)
     sw s4, 120(s5)
     sw zero, 20(s5)
-.p3335_6:
+.p3336_6:
     mv a0, s1
     mv a1, s3
     mv a2, s2
     call _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3335_7:
+.p3336_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -125232,16 +125812,16 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3335_8:
-.p3335_9:
+.p3336_8:
+.p3336_9:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3335_10
-.p3335_11:
-.p3335_12:
+    j .p3336_10
+.p3336_11:
+.p3336_12:
     mv s2, a0
-.p3335_10:
+.p3336_10:
     lui a0, %hi(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
     addi a0, a0, %lo(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
     addi a1, a0, 12
@@ -125249,39 +125829,39 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     addi a0, a0, 32
     sw a0, 144(s1)
     sw zero, 4(s1)
-    j .p3335_13
-.p3335_14:
-.p3335_15:
+    j .p3336_13
+.p3336_14:
+.p3336_15:
     mv s2, a0
-.p3335_13:
+.p3336_13:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3335_16:
+.p3336_16:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3335_1:
+.p3336_1:
     .byte 255, 255, 3
-    .uleb128 .p3335_17-.p3335_18
-.p3335_18:
-    .word .p3335_2-.p3335_0, .p3335_3-.p3335_2, .p3335_15-.p3335_0
+    .uleb128 .p3336_17-.p3336_18
+.p3336_18:
+    .word .p3336_2-.p3336_0, .p3336_3-.p3336_2, .p3336_15-.p3336_0
     .byte 0
-    .word .p3335_4-.p3335_0, .p3335_5-.p3335_4, .p3335_12-.p3335_0
+    .word .p3336_4-.p3336_0, .p3336_5-.p3336_4, .p3336_12-.p3336_0
     .byte 0
-    .word .p3335_6-.p3335_0, .p3335_7-.p3335_6, .p3335_9-.p3335_0
+    .word .p3336_6-.p3336_0, .p3336_7-.p3336_6, .p3336_9-.p3336_0
     .byte 0
-    .word .p3335_7-.p3335_0, .p3335_16-.p3335_7, 0
+    .word .p3336_7-.p3336_0, .p3336_16-.p3336_7, 0
     .byte 0
-.p3335_17:
+.p3336_17:
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EOS2_:
-.p3336_0:
+.p3337_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3336_1
+    .cfi_lsda 27, .p3337_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -125321,10 +125901,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EOS2_:
     sw a1, 0(a0)
     addi s2, s0, 8
     addi a1, s3, 8
-.p3336_2:
+.p3337_2:
     mv a0, s2
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3336_3:
+.p3337_3:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -125336,8 +125916,8 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3336_4:
-.p3336_5:
+.p3337_4:
+.p3337_5:
     lw a1, 4(s1)
     sw a1, 0(s0)
     lw a1, -12(a1)
@@ -125346,28 +125926,28 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC2EOS2_:
     sw a2, 0(a1)
     sw zero, 4(s0)
     call _Unwind_Resume
-.p3336_6:
+.p3337_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3336_1:
+.p3337_1:
     .byte 255, 255, 3
-    .uleb128 .p3336_7-.p3336_8
-.p3336_8:
-    .word .p3336_0-.p3336_0, .p3336_2-.p3336_0, 0
+    .uleb128 .p3337_7-.p3337_8
+.p3337_8:
+    .word .p3337_0-.p3337_0, .p3337_2-.p3337_0, 0
     .byte 0
-    .word .p3336_2-.p3336_0, .p3336_3-.p3336_2, .p3336_5-.p3336_0
+    .word .p3337_2-.p3337_0, .p3337_3-.p3337_2, .p3337_5-.p3337_0
     .byte 0
-    .word .p3336_3-.p3336_0, .p3336_6-.p3336_3, 0
+    .word .p3337_3-.p3337_0, .p3337_6-.p3337_3, 0
     .byte 0
-.p3336_7:
+.p3337_7:
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EOS2_:
-.p3337_0:
+.p3338_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3337_1
+    .cfi_lsda 27, .p3338_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -125402,10 +125982,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EOS2_:
     lw a0, 0(s2)
     lw a1, -12(a0)
     add a1, s2, a1
-.p3337_2:
+.p3338_2:
     mv a0, s0
     call _ZNSt9basic_iosIcSt11char_traitsIcEE4moveERS2_
-.p3337_3:
+.p3338_3:
     sw zero, 4(s2)
     lui a0, %hi(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt14basic_ifstreamIcSt11char_traitsIcEE)
@@ -125415,10 +125995,10 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EOS2_:
     sw a0, 144(s1)
     addi s3, s1, 8
     addi a1, s2, 8
-.p3337_4:
+.p3338_4:
     mv a0, s3
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3337_5:
+.p3338_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add a0, s1, a0
@@ -125430,8 +126010,8 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3337_6:
-.p3337_7:
+.p3338_6:
+.p3338_7:
     mv s2, a0
     lui a0, %hi(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
     addi a0, a0, %lo(_ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si)
@@ -125440,30 +126020,30 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEC1EOS2_:
     addi a0, a0, 32
     sw a0, 144(s1)
     sw zero, 4(s1)
-    j .p3337_8
-.p3337_9:
-.p3337_10:
+    j .p3338_8
+.p3338_9:
+.p3338_10:
     mv s2, a0
-.p3337_8:
+.p3338_8:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3337_11:
+.p3338_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3337_1:
+.p3338_1:
     .byte 255, 255, 3
-    .uleb128 .p3337_12-.p3337_13
-.p3337_13:
-    .word .p3337_2-.p3337_0, .p3337_3-.p3337_2, .p3337_10-.p3337_0
+    .uleb128 .p3338_12-.p3338_13
+.p3338_13:
+    .word .p3338_2-.p3338_0, .p3338_3-.p3338_2, .p3338_10-.p3338_0
     .byte 0
-    .word .p3337_4-.p3337_0, .p3337_5-.p3337_4, .p3337_7-.p3337_0
+    .word .p3338_4-.p3338_0, .p3338_5-.p3338_4, .p3338_7-.p3338_0
     .byte 0
-    .word .p3337_5-.p3337_0, .p3337_11-.p3337_5, 0
+    .word .p3338_5-.p3338_0, .p3338_11-.p3338_5, 0
     .byte 0
-.p3337_12:
+.p3338_12:
     .balign 4
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEED2Ev:
@@ -125493,7 +126073,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEED2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3338_0:
+.p3339_0:
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEED1Ev:
     addi sp, sp, -16
@@ -125523,7 +126103,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3339_0:
+.p3340_0:
 
 _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED1Ev:
     addi sp, sp, -16
@@ -125555,7 +126135,7 @@ _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3340_0:
+.p3341_0:
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEED0Ev:
     addi sp, sp, -16
@@ -125587,14 +126167,14 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEED0Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3341_0:
+.p3342_0:
 
 _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED0Ev:
     lw a1, 0(a0)
     lw a1, -12(a1)
     add a0, a0, a1
     tail _ZNSt14basic_ifstreamIcSt11char_traitsIcEED0Ev
-.p3342_0:
+.p3343_0:
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEEaSEOS2_:
     .cfi_startproc
@@ -125628,7 +126208,7 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEEaSEOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3343_0:
+.p3344_0:
     .cfi_endproc
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4swapERS2_:
@@ -125661,25 +126241,25 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE4swapERS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_
-.p3344_0:
+.p3345_0:
     .cfi_endproc
 
 _ZNKSt14basic_ifstreamIcSt11char_traitsIcEE5rdbufEv:
     addi a0, a0, 8
     ret
-.p3345_0:
+.p3346_0:
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEE7is_openEv:
     lw a0, 64(a0)
     snez a0, a0
     ret
-.p3346_0:
+.p3347_0:
 
 _ZNKSt14basic_ifstreamIcSt11char_traitsIcEE7is_openEv:
     lw a0, 64(a0)
     snez a0, a0
     ret
-.p3347_0:
+.p3348_0:
 
 _ZNSt14basic_ifstreamIcSt11char_traitsIcEE5closeEv:
     .cfi_startproc
@@ -125692,12 +126272,12 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE5closeEv:
     mv s0, a0
     addi a0, a0, 8
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
-    beqz a0, .p3349_0
+    beqz a0, .p3350_0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3349_0:
+.p3350_0:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -125706,14 +126286,14 @@ _ZNSt14basic_ifstreamIcSt11char_traitsIcEE5closeEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3349_1:
+.p3350_1:
     .cfi_endproc
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2Ev:
-.p3350_0:
+.p3351_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3350_1
+    .cfi_lsda 27, .p3351_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -125735,10 +126315,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2Ev:
     add a0, s0, a0
     sw a1, 0(a0)
     addi s2, s0, 8
-.p3350_2:
+.p3351_2:
     mv a0, s2
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3350_3:
+.p3351_3:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add s0, s0, a0
@@ -125759,8 +126339,8 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3350_4:
-.p3350_5:
+.p3351_4:
+.p3351_5:
     lw a1, 4(s1)
     sw a1, 0(s0)
     lw a1, -12(a1)
@@ -125769,28 +126349,28 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2Ev:
     sw a2, 0(a1)
     sw zero, 4(s0)
     call _Unwind_Resume
-.p3350_6:
+.p3351_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3350_1:
+.p3351_1:
     .byte 255, 255, 3
-    .uleb128 .p3350_7-.p3350_8
-.p3350_8:
-    .word .p3350_0-.p3350_0, .p3350_2-.p3350_0, 0
+    .uleb128 .p3351_7-.p3351_8
+.p3351_8:
+    .word .p3351_0-.p3351_0, .p3351_2-.p3351_0, 0
     .byte 0
-    .word .p3350_2-.p3350_0, .p3350_3-.p3350_2, .p3350_5-.p3350_0
+    .word .p3351_2-.p3351_0, .p3351_3-.p3351_2, .p3351_5-.p3351_0
     .byte 0
-    .word .p3350_3-.p3350_0, .p3350_6-.p3350_3, 0
+    .word .p3351_3-.p3351_0, .p3351_6-.p3351_3, 0
     .byte 0
-.p3350_7:
+.p3351_7:
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
-.p3353_0:
+.p3354_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3353_1
+    .cfi_lsda 27, .p3354_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -125815,12 +126395,12 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
     sw zero, 276(s1)
     sw zero, 280(s1)
     sw zero, 284(s1)
-.p3353_2:
+.p3354_2:
     lui a0, %hi(_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE+4)
     mv a0, s1
     call _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
-.p3353_3:
+.p3354_3:
     lui a0, %hi(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -125828,10 +126408,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
     addi a0, a0, 32
     sw a0, 148(s1)
     addi s2, s1, 8
-.p3353_4:
+.p3354_4:
     mv a0, s2
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3353_5:
+.p3354_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add s1, s1, a0
@@ -125852,8 +126432,8 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3353_6:
-.p3353_7:
+.p3354_6:
+.p3354_7:
     mv s2, a0
     lui a0, %hi(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
     addi a0, a0, %lo(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
@@ -125862,37 +126442,37 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1Ev:
     addi a0, a0, 32
     sw a0, 148(s1)
     sw zero, 4(s1)
-    j .p3353_8
-.p3353_9:
-.p3353_10:
+    j .p3354_8
+.p3354_9:
+.p3354_10:
     mv s2, a0
-.p3353_8:
+.p3354_8:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3353_11:
+.p3354_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3353_1:
+.p3354_1:
     .byte 255, 255, 3
-    .uleb128 .p3353_12-.p3353_13
-.p3353_13:
-    .word .p3353_2-.p3353_0, .p3353_3-.p3353_2, .p3353_10-.p3353_0
+    .uleb128 .p3354_12-.p3354_13
+.p3354_13:
+    .word .p3354_2-.p3354_0, .p3354_3-.p3354_2, .p3354_10-.p3354_0
     .byte 0
-    .word .p3353_4-.p3353_0, .p3353_5-.p3353_4, .p3353_7-.p3353_0
+    .word .p3354_4-.p3354_0, .p3354_5-.p3354_4, .p3354_7-.p3354_0
     .byte 0
-    .word .p3353_5-.p3353_0, .p3353_11-.p3353_5, 0
+    .word .p3354_5-.p3354_0, .p3354_11-.p3354_5, 0
     .byte 0
-.p3353_12:
+.p3354_12:
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
-.p3354_0:
+.p3355_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3354_1
+    .cfi_lsda 27, .p3355_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -125922,10 +126502,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     add a0, s0, a0
     sw a1, 0(a0)
     addi s4, s0, 8
-.p3354_2:
+.p3355_2:
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3354_3:
+.p3355_3:
     lw a0, 0(s0)
     lw s5, -12(a0)
     add s5, s0, s5
@@ -125940,12 +126520,12 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     sw zero, 16(s5)
     sw s4, 124(s5)
     sw zero, 20(s5)
-.p3354_4:
+.p3355_4:
     mv a0, s0
     mv a1, s3
     mv a2, s2
     call _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3354_5:
+.p3355_5:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -125955,16 +126535,16 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3354_6:
-.p3354_7:
+.p3355_6:
+.p3355_7:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3354_8
-.p3354_9:
-.p3354_10:
+    j .p3355_8
+.p3355_9:
+.p3355_10:
     mv s2, a0
-.p3354_8:
+.p3355_8:
     lw a0, 4(s1)
     sw a0, 0(s0)
     lw a0, -12(a0)
@@ -125974,23 +126554,23 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     sw zero, 4(s0)
     mv a0, s2
     call _Unwind_Resume
-.p3354_11:
+.p3355_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3354_1:
+.p3355_1:
     .byte 255, 255, 3
-    .uleb128 .p3354_12-.p3354_13
-.p3354_13:
-    .word .p3354_0-.p3354_0, .p3354_2-.p3354_0, 0
+    .uleb128 .p3355_12-.p3355_13
+.p3355_13:
+    .word .p3355_0-.p3355_0, .p3355_2-.p3355_0, 0
     .byte 0
-    .word .p3354_2-.p3354_0, .p3354_3-.p3354_2, .p3354_10-.p3354_0
+    .word .p3355_2-.p3355_0, .p3355_3-.p3355_2, .p3355_10-.p3355_0
     .byte 0
-    .word .p3354_4-.p3354_0, .p3354_5-.p3354_4, .p3354_7-.p3354_0
+    .word .p3355_4-.p3355_0, .p3355_5-.p3355_4, .p3355_7-.p3355_0
     .byte 0
-    .word .p3354_5-.p3354_0, .p3354_11-.p3354_5, 0
+    .word .p3355_5-.p3355_0, .p3355_11-.p3355_5, 0
     .byte 0
-.p3354_12:
+.p3355_12:
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
@@ -126009,163 +126589,35 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3355_0
+    beqz a1, .p3356_0
     lw a1, 124(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3355_1
+    bnez a2, .p3356_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3355_0:
+.p3356_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3355_1:
-    lui a0, %hi(.p3355_2)
-    addi a0, a0, %lo(.p3355_2)
+.p3356_1:
+    lui a0, %hi(.p3356_2)
+    addi a0, a0, %lo(.p3356_2)
     call _ZSt19__throw_ios_failurePKc
-.p3355_3:
+.p3356_3:
     .cfi_endproc
     .section .rodata
-.p3355_2:
+.p3356_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
-.p3356_0:
-    .cfi_startproc
-    .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3356_1
-    addi sp, sp, -32
-    .cfi_def_cfa_offset 32
-    sw ra, 28(sp)
-    sw s0, 24(sp)
-    sw s1, 20(sp)
-    sw s2, 16(sp)
-    sw s3, 12(sp)
-    sw s4, 8(sp)
-    sw s5, 4(sp)
-    .cfi_offset ra, -4
-    .cfi_offset s0, -8
-    .cfi_offset s1, -12
-    .cfi_offset s2, -16
-    .cfi_offset s3, -20
-    .cfi_offset s4, -24
-    .cfi_offset s5, -28
-    mv s2, a2
-    mv s3, a1
-    mv s1, a0
-    addi s0, a0, 148
-    mv a0, s0
-    call _ZNSt8ios_baseC2Ev
-    lui a0, %hi(_ZTVSt9basic_iosIwSt11char_traitsIwEE+8)
-    addi a0, a0, %lo(_ZTVSt9basic_iosIwSt11char_traitsIwEE+8)
-    sw a0, 148(s1)
-    sw zero, 260(s1)
-    sw zero, 264(s1)
-    sb zero, 268(s1)
-    sw zero, 272(s1)
-    sw zero, 276(s1)
-    sw zero, 280(s1)
-    sw zero, 284(s1)
-.p3356_2:
-    lui a0, %hi(_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE+4)
-    addi a1, a0, %lo(_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE+4)
-    mv a0, s1
-    call _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
-.p3356_3:
-    lui a0, %hi(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
-    addi a0, a0, %lo(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
-    addi a1, a0, 12
-    sw a1, 0(s1)
-    addi a0, a0, 32
-    sw a0, 148(s1)
-    addi s4, s1, 8
-.p3356_4:
-    mv a0, s4
-    call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3356_5:
-    lw a0, 0(s1)
-    lw s5, -12(a0)
-    add s5, s1, s5
-    mv a0, s5
-    call _ZNSt8ios_base7_M_initEv
-    addi a1, s5, 108
-    mv a0, s5
-    call _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
-    sw zero, 116(s5)
-    sb zero, 120(s5)
-    sw zero, 112(s5)
-    sw zero, 16(s5)
-    sw s4, 124(s5)
-    sw zero, 20(s5)
-.p3356_6:
-    mv a0, s1
-    mv a1, s3
-    mv a2, s2
-    call _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3356_7:
-    lw ra, 28(sp)
-    lw s0, 24(sp)
-    lw s1, 20(sp)
-    lw s2, 16(sp)
-    lw s3, 12(sp)
-    lw s4, 8(sp)
-    lw s5, 4(sp)
-    addi sp, sp, 32
-    ret
-.p3356_8:
-.p3356_9:
-    mv s2, a0
-    mv a0, s4
-    call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3356_10
-.p3356_11:
-.p3356_12:
-    mv s2, a0
-.p3356_10:
-    lui a0, %hi(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
-    addi a0, a0, %lo(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
-    addi a1, a0, 12
-    sw a1, 0(s1)
-    addi a0, a0, 32
-    sw a0, 148(s1)
-    sw zero, 4(s1)
-    j .p3356_13
-.p3356_14:
-.p3356_15:
-    mv s2, a0
-.p3356_13:
-    mv a0, s0
-    call _ZNSt8ios_baseD2Ev
-    mv a0, s2
-    call _Unwind_Resume
-.p3356_16:
-    .cfi_endproc
-    .section .gcc_except_table
-    .balign 4
-.p3356_1:
-    .byte 255, 255, 3
-    .uleb128 .p3356_17-.p3356_18
-.p3356_18:
-    .word .p3356_2-.p3356_0, .p3356_3-.p3356_2, .p3356_15-.p3356_0
-    .byte 0
-    .word .p3356_4-.p3356_0, .p3356_5-.p3356_4, .p3356_12-.p3356_0
-    .byte 0
-    .word .p3356_6-.p3356_0, .p3356_7-.p3356_6, .p3356_9-.p3356_0
-    .byte 0
-    .word .p3356_7-.p3356_0, .p3356_16-.p3356_7, 0
-    .byte 0
-.p3356_17:
-    .balign 4
-
-_ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
 .p3357_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
@@ -126186,6 +126638,134 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     .cfi_offset s3, -20
     .cfi_offset s4, -24
     .cfi_offset s5, -28
+    mv s2, a2
+    mv s3, a1
+    mv s1, a0
+    addi s0, a0, 148
+    mv a0, s0
+    call _ZNSt8ios_baseC2Ev
+    lui a0, %hi(_ZTVSt9basic_iosIwSt11char_traitsIwEE+8)
+    addi a0, a0, %lo(_ZTVSt9basic_iosIwSt11char_traitsIwEE+8)
+    sw a0, 148(s1)
+    sw zero, 260(s1)
+    sw zero, 264(s1)
+    sb zero, 268(s1)
+    sw zero, 272(s1)
+    sw zero, 276(s1)
+    sw zero, 280(s1)
+    sw zero, 284(s1)
+.p3357_2:
+    lui a0, %hi(_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE+4)
+    addi a1, a0, %lo(_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE+4)
+    mv a0, s1
+    call _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
+.p3357_3:
+    lui a0, %hi(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
+    addi a0, a0, %lo(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
+    addi a1, a0, 12
+    sw a1, 0(s1)
+    addi a0, a0, 32
+    sw a0, 148(s1)
+    addi s4, s1, 8
+.p3357_4:
+    mv a0, s4
+    call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
+.p3357_5:
+    lw a0, 0(s1)
+    lw s5, -12(a0)
+    add s5, s1, s5
+    mv a0, s5
+    call _ZNSt8ios_base7_M_initEv
+    addi a1, s5, 108
+    mv a0, s5
+    call _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
+    sw zero, 116(s5)
+    sb zero, 120(s5)
+    sw zero, 112(s5)
+    sw zero, 16(s5)
+    sw s4, 124(s5)
+    sw zero, 20(s5)
+.p3357_6:
+    mv a0, s1
+    mv a1, s3
+    mv a2, s2
+    call _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
+.p3357_7:
+    lw ra, 28(sp)
+    lw s0, 24(sp)
+    lw s1, 20(sp)
+    lw s2, 16(sp)
+    lw s3, 12(sp)
+    lw s4, 8(sp)
+    lw s5, 4(sp)
+    addi sp, sp, 32
+    ret
+.p3357_8:
+.p3357_9:
+    mv s2, a0
+    mv a0, s4
+    call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
+    j .p3357_10
+.p3357_11:
+.p3357_12:
+    mv s2, a0
+.p3357_10:
+    lui a0, %hi(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
+    addi a0, a0, %lo(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
+    addi a1, a0, 12
+    sw a1, 0(s1)
+    addi a0, a0, 32
+    sw a0, 148(s1)
+    sw zero, 4(s1)
+    j .p3357_13
+.p3357_14:
+.p3357_15:
+    mv s2, a0
+.p3357_13:
+    mv a0, s0
+    call _ZNSt8ios_baseD2Ev
+    mv a0, s2
+    call _Unwind_Resume
+.p3357_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3357_1:
+    .byte 255, 255, 3
+    .uleb128 .p3357_17-.p3357_18
+.p3357_18:
+    .word .p3357_2-.p3357_0, .p3357_3-.p3357_2, .p3357_15-.p3357_0
+    .byte 0
+    .word .p3357_4-.p3357_0, .p3357_5-.p3357_4, .p3357_12-.p3357_0
+    .byte 0
+    .word .p3357_6-.p3357_0, .p3357_7-.p3357_6, .p3357_9-.p3357_0
+    .byte 0
+    .word .p3357_7-.p3357_0, .p3357_16-.p3357_7, 0
+    .byte 0
+.p3357_17:
+    .balign 4
+
+_ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
+.p3358_0:
+    .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3358_1
+    addi sp, sp, -32
+    .cfi_def_cfa_offset 32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    sw s3, 12(sp)
+    sw s4, 8(sp)
+    sw s5, 4(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    .cfi_offset s2, -16
+    .cfi_offset s3, -20
+    .cfi_offset s4, -24
+    .cfi_offset s5, -28
     mv s2, a3
     mv s3, a2
     mv s1, a1
@@ -126199,10 +126779,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     add a0, s0, a0
     sw a1, 0(a0)
     addi s4, s0, 8
-.p3357_2:
+.p3358_2:
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3357_3:
+.p3358_3:
     lw a0, 0(s0)
     lw s5, -12(a0)
     add s5, s0, s5
@@ -126217,12 +126797,12 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     sw zero, 16(s5)
     sw s4, 124(s5)
     sw zero, 20(s5)
-.p3357_4:
+.p3358_4:
     mv a0, s0
     mv a1, s3
     mv a2, s2
     call _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3357_5:
+.p3358_5:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -126232,16 +126812,16 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3357_6:
-.p3357_7:
+.p3358_6:
+.p3358_7:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3357_8
-.p3357_9:
-.p3357_10:
+    j .p3358_8
+.p3358_9:
+.p3358_10:
     mv s2, a0
-.p3357_8:
+.p3358_8:
     lw a0, 4(s1)
     sw a0, 0(s0)
     lw a0, -12(a0)
@@ -126251,23 +126831,23 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     sw zero, 4(s0)
     mv a0, s2
     call _Unwind_Resume
-.p3357_11:
+.p3358_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3357_1:
+.p3358_1:
     .byte 255, 255, 3
-    .uleb128 .p3357_12-.p3357_13
-.p3357_13:
-    .word .p3357_0-.p3357_0, .p3357_2-.p3357_0, 0
+    .uleb128 .p3358_12-.p3358_13
+.p3358_13:
+    .word .p3358_0-.p3358_0, .p3358_2-.p3358_0, 0
     .byte 0
-    .word .p3357_2-.p3357_0, .p3357_3-.p3357_2, .p3357_10-.p3357_0
+    .word .p3358_2-.p3358_0, .p3358_3-.p3358_2, .p3358_10-.p3358_0
     .byte 0
-    .word .p3357_4-.p3357_0, .p3357_5-.p3357_4, .p3357_7-.p3357_0
+    .word .p3358_4-.p3358_0, .p3358_5-.p3358_4, .p3358_7-.p3358_0
     .byte 0
-    .word .p3357_5-.p3357_0, .p3357_11-.p3357_5, 0
+    .word .p3358_5-.p3358_0, .p3358_11-.p3358_5, 0
     .byte 0
-.p3357_12:
+.p3358_12:
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
@@ -126287,39 +126867,39 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3358_0
+    beqz a1, .p3359_0
     lw a1, 124(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3358_1
+    bnez a2, .p3359_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3358_0:
+.p3359_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3358_1:
-    lui a0, %hi(.p3358_2)
-    addi a0, a0, %lo(.p3358_2)
+.p3359_1:
+    lui a0, %hi(.p3359_2)
+    addi a0, a0, %lo(.p3359_2)
     call _ZSt19__throw_ios_failurePKc
-.p3358_3:
+.p3359_3:
     .cfi_endproc
     .section .rodata
-.p3358_2:
+.p3359_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3359_0:
+.p3360_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3359_1
+    .cfi_lsda 27, .p3360_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -126352,12 +126932,12 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     sw zero, 276(s1)
     sw zero, 280(s1)
     sw zero, 284(s1)
-.p3359_2:
+.p3360_2:
     lui a0, %hi(_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ifstreamIwSt11char_traitsIwEE+4)
     mv a0, s1
     call _ZNSt13basic_istreamIwSt11char_traitsIwEEC2Ev
-.p3359_3:
+.p3360_3:
     lui a0, %hi(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -126365,10 +126945,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     addi a0, a0, 32
     sw a0, 148(s1)
     addi s4, s1, 8
-.p3359_4:
+.p3360_4:
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3359_5:
+.p3360_5:
     lw a0, 0(s1)
     lw s5, -12(a0)
     add s5, s1, s5
@@ -126383,12 +126963,12 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     sw zero, 16(s5)
     sw s4, 124(s5)
     sw zero, 20(s5)
-.p3359_6:
+.p3360_6:
     mv a0, s1
     mv a1, s3
     mv a2, s2
     call _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3359_7:
+.p3360_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -126398,16 +126978,16 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3359_8:
-.p3359_9:
+.p3360_8:
+.p3360_9:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3359_10
-.p3359_11:
-.p3359_12:
+    j .p3360_10
+.p3360_11:
+.p3360_12:
     mv s2, a0
-.p3359_10:
+.p3360_10:
     lui a0, %hi(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
     addi a0, a0, %lo(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
     addi a1, a0, 12
@@ -126415,39 +126995,39 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     addi a0, a0, 32
     sw a0, 148(s1)
     sw zero, 4(s1)
-    j .p3359_13
-.p3359_14:
-.p3359_15:
+    j .p3360_13
+.p3360_14:
+.p3360_15:
     mv s2, a0
-.p3359_13:
+.p3360_13:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3359_16:
+.p3360_16:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3359_1:
+.p3360_1:
     .byte 255, 255, 3
-    .uleb128 .p3359_17-.p3359_18
-.p3359_18:
-    .word .p3359_2-.p3359_0, .p3359_3-.p3359_2, .p3359_15-.p3359_0
+    .uleb128 .p3360_17-.p3360_18
+.p3360_18:
+    .word .p3360_2-.p3360_0, .p3360_3-.p3360_2, .p3360_15-.p3360_0
     .byte 0
-    .word .p3359_4-.p3359_0, .p3359_5-.p3359_4, .p3359_12-.p3359_0
+    .word .p3360_4-.p3360_0, .p3360_5-.p3360_4, .p3360_12-.p3360_0
     .byte 0
-    .word .p3359_6-.p3359_0, .p3359_7-.p3359_6, .p3359_9-.p3359_0
+    .word .p3360_6-.p3360_0, .p3360_7-.p3360_6, .p3360_9-.p3360_0
     .byte 0
-    .word .p3359_7-.p3359_0, .p3359_16-.p3359_7, 0
+    .word .p3360_7-.p3360_0, .p3360_16-.p3360_7, 0
     .byte 0
-.p3359_17:
+.p3360_17:
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EOS2_:
-.p3360_0:
+.p3361_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3360_1
+    .cfi_lsda 27, .p3361_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -126487,10 +127067,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EOS2_:
     sw a1, 0(a0)
     addi s2, s0, 8
     addi a1, s3, 8
-.p3360_2:
+.p3361_2:
     mv a0, s2
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3360_3:
+.p3361_3:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -126502,8 +127082,8 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3360_4:
-.p3360_5:
+.p3361_4:
+.p3361_5:
     lw a1, 4(s1)
     sw a1, 0(s0)
     lw a1, -12(a1)
@@ -126512,28 +127092,28 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC2EOS2_:
     sw a2, 0(a1)
     sw zero, 4(s0)
     call _Unwind_Resume
-.p3360_6:
+.p3361_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3360_1:
+.p3361_1:
     .byte 255, 255, 3
-    .uleb128 .p3360_7-.p3360_8
-.p3360_8:
-    .word .p3360_0-.p3360_0, .p3360_2-.p3360_0, 0
+    .uleb128 .p3361_7-.p3361_8
+.p3361_8:
+    .word .p3361_0-.p3361_0, .p3361_2-.p3361_0, 0
     .byte 0
-    .word .p3360_2-.p3360_0, .p3360_3-.p3360_2, .p3360_5-.p3360_0
+    .word .p3361_2-.p3361_0, .p3361_3-.p3361_2, .p3361_5-.p3361_0
     .byte 0
-    .word .p3360_3-.p3360_0, .p3360_6-.p3360_3, 0
+    .word .p3361_3-.p3361_0, .p3361_6-.p3361_3, 0
     .byte 0
-.p3360_7:
+.p3361_7:
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EOS2_:
-.p3361_0:
+.p3362_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3361_1
+    .cfi_lsda 27, .p3362_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -126569,10 +127149,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EOS2_:
     lw a0, 0(s2)
     lw a1, -12(a0)
     add a1, s2, a1
-.p3361_2:
+.p3362_2:
     mv a0, s0
     call _ZNSt9basic_iosIwSt11char_traitsIwEE4moveERS2_
-.p3361_3:
+.p3362_3:
     sw zero, 4(s2)
     lui a0, %hi(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt14basic_ifstreamIwSt11char_traitsIwEE)
@@ -126582,10 +127162,10 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EOS2_:
     sw a0, 148(s1)
     addi s3, s1, 8
     addi a1, s2, 8
-.p3361_4:
+.p3362_4:
     mv a0, s3
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3361_5:
+.p3362_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add a0, s1, a0
@@ -126597,8 +127177,8 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3361_6:
-.p3361_7:
+.p3362_6:
+.p3362_7:
     mv s2, a0
     lui a0, %hi(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
     addi a0, a0, %lo(_ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
@@ -126607,30 +127187,30 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEC1EOS2_:
     addi a0, a0, 32
     sw a0, 148(s1)
     sw zero, 4(s1)
-    j .p3361_8
-.p3361_9:
-.p3361_10:
+    j .p3362_8
+.p3362_9:
+.p3362_10:
     mv s2, a0
-.p3361_8:
+.p3362_8:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3361_11:
+.p3362_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3361_1:
+.p3362_1:
     .byte 255, 255, 3
-    .uleb128 .p3361_12-.p3361_13
-.p3361_13:
-    .word .p3361_2-.p3361_0, .p3361_3-.p3361_2, .p3361_10-.p3361_0
+    .uleb128 .p3362_12-.p3362_13
+.p3362_13:
+    .word .p3362_2-.p3362_0, .p3362_3-.p3362_2, .p3362_10-.p3362_0
     .byte 0
-    .word .p3361_4-.p3361_0, .p3361_5-.p3361_4, .p3361_7-.p3361_0
+    .word .p3362_4-.p3362_0, .p3362_5-.p3362_4, .p3362_7-.p3362_0
     .byte 0
-    .word .p3361_5-.p3361_0, .p3361_11-.p3361_5, 0
+    .word .p3362_5-.p3362_0, .p3362_11-.p3362_5, 0
     .byte 0
-.p3361_12:
+.p3362_12:
     .balign 4
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEED2Ev:
@@ -126660,7 +127240,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEED2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3362_0:
+.p3363_0:
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEED1Ev:
     addi sp, sp, -16
@@ -126690,7 +127270,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3363_0:
+.p3364_0:
 
 _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED1Ev:
     addi sp, sp, -16
@@ -126722,7 +127302,7 @@ _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3364_0:
+.p3365_0:
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEED0Ev:
     addi sp, sp, -16
@@ -126754,14 +127334,14 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEED0Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3365_0:
+.p3366_0:
 
 _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED0Ev:
     lw a1, 0(a0)
     lw a1, -12(a1)
     add a0, a0, a1
     tail _ZNSt14basic_ifstreamIwSt11char_traitsIwEED0Ev
-.p3366_0:
+.p3367_0:
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEEaSEOS2_:
     .cfi_startproc
@@ -126795,7 +127375,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEEaSEOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3367_0:
+.p3368_0:
     .cfi_endproc
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4swapERS2_:
@@ -126828,25 +127408,25 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE4swapERS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_
-.p3368_0:
+.p3369_0:
     .cfi_endproc
 
 _ZNKSt14basic_ifstreamIwSt11char_traitsIwEE5rdbufEv:
     addi a0, a0, 8
     ret
-.p3369_0:
+.p3370_0:
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEE7is_openEv:
     lw a0, 64(a0)
     snez a0, a0
     ret
-.p3370_0:
+.p3371_0:
 
 _ZNKSt14basic_ifstreamIwSt11char_traitsIwEE7is_openEv:
     lw a0, 64(a0)
     snez a0, a0
     ret
-.p3371_0:
+.p3372_0:
 
 _ZNSt14basic_ifstreamIwSt11char_traitsIwEE5closeEv:
     .cfi_startproc
@@ -126859,12 +127439,12 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE5closeEv:
     mv s0, a0
     addi a0, a0, 8
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
-    beqz a0, .p3373_0
+    beqz a0, .p3374_0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3373_0:
+.p3374_0:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -126873,7 +127453,7 @@ _ZNSt14basic_ifstreamIwSt11char_traitsIwEE5closeEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3373_1:
+.p3374_1:
     .cfi_endproc
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2Ev:
@@ -126917,14 +127497,14 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3374_0:
+.p3375_0:
     .cfi_endproc
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1Ev:
-.p3376_0:
+.p3377_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3376_1
+    .cfi_lsda 27, .p3377_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -126948,12 +127528,12 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1Ev:
     sw zero, 264(s1)
     sw zero, 268(s1)
     sw zero, 272(s1)
-.p3376_2:
+.p3377_2:
     lui a0, %hi(_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE+4)
     mv a0, s1
     call _ZNSoC2Ev
-.p3376_3:
+.p3377_3:
     lui a0, %hi(_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -126961,10 +127541,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1Ev:
     addi a0, a0, 32
     sw a0, 140(s1)
     addi s2, s1, 4
-.p3376_4:
+.p3377_4:
     mv a0, s2
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3376_5:
+.p3377_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add s1, s1, a0
@@ -126984,39 +127564,39 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3376_6:
-.p3376_7:
-    j .p3376_8
-.p3376_9:
-.p3376_10:
-.p3376_8:
+.p3377_6:
+.p3377_7:
+    j .p3377_8
+.p3377_9:
+.p3377_10:
+.p3377_8:
     mv s1, a0
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3376_11:
+.p3377_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3376_1:
+.p3377_1:
     .byte 255, 255, 3
-    .uleb128 .p3376_12-.p3376_13
-.p3376_13:
-    .word .p3376_2-.p3376_0, .p3376_3-.p3376_2, .p3376_10-.p3376_0
+    .uleb128 .p3377_12-.p3377_13
+.p3377_13:
+    .word .p3377_2-.p3377_0, .p3377_3-.p3377_2, .p3377_10-.p3377_0
     .byte 0
-    .word .p3376_4-.p3376_0, .p3376_5-.p3376_4, .p3376_7-.p3376_0
+    .word .p3377_4-.p3377_0, .p3377_5-.p3377_4, .p3377_7-.p3377_0
     .byte 0
-    .word .p3376_5-.p3376_0, .p3376_11-.p3376_5, 0
+    .word .p3377_5-.p3377_0, .p3377_11-.p3377_5, 0
     .byte 0
-.p3376_12:
+.p3377_12:
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
-.p3377_0:
+.p3378_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3377_1
+    .cfi_lsda 27, .p3378_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -127059,12 +127639,12 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     sw zero, 16(s4)
     sw s0, 120(s4)
     sw zero, 20(s4)
-.p3377_2:
+.p3378_2:
     mv a0, s3
     mv a1, s2
     mv a2, s1
     call _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3377_3:
+.p3378_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -127073,28 +127653,28 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3377_4:
-.p3377_5:
+.p3378_4:
+.p3378_5:
     mv s1, a0
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3377_6:
+.p3378_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3377_1:
+.p3378_1:
     .byte 255, 255, 3
-    .uleb128 .p3377_7-.p3377_8
-.p3377_8:
-    .word .p3377_0-.p3377_0, .p3377_2-.p3377_0, 0
+    .uleb128 .p3378_7-.p3378_8
+.p3378_8:
+    .word .p3378_0-.p3378_0, .p3378_2-.p3378_0, 0
     .byte 0
-    .word .p3377_2-.p3377_0, .p3377_3-.p3377_2, .p3377_5-.p3377_0
+    .word .p3378_2-.p3378_0, .p3378_3-.p3378_2, .p3378_5-.p3378_0
     .byte 0
-    .word .p3377_3-.p3377_0, .p3377_6-.p3377_3, 0
+    .word .p3378_3-.p3378_0, .p3378_6-.p3378_3, 0
     .byte 0
-.p3377_7:
+.p3378_7:
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
@@ -127113,39 +127693,39 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3378_0
+    beqz a1, .p3379_0
     lw a1, 120(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3378_1
+    bnez a2, .p3379_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3378_0:
+.p3379_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3378_1:
-    lui a0, %hi(.p3378_2)
-    addi a0, a0, %lo(.p3378_2)
+.p3379_1:
+    lui a0, %hi(.p3379_2)
+    addi a0, a0, %lo(.p3379_2)
     call _ZSt19__throw_ios_failurePKc
-.p3378_3:
+.p3379_3:
     .cfi_endproc
     .section .rodata
-.p3378_2:
+.p3379_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
-.p3379_0:
+.p3380_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3379_1
+    .cfi_lsda 27, .p3380_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -127177,12 +127757,12 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     sw zero, 264(s3)
     sw zero, 268(s3)
     sw zero, 272(s3)
-.p3379_2:
+.p3380_2:
     lui a0, %hi(_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE+4)
     mv a0, s3
     call _ZNSoC2Ev
-.p3379_3:
+.p3380_3:
     lui a0, %hi(_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -127190,10 +127770,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     addi a0, a0, 32
     sw a0, 140(s3)
     addi s4, s3, 4
-.p3379_4:
+.p3380_4:
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3379_5:
+.p3380_5:
     lw a0, 0(s3)
     lw s5, -12(a0)
     add s5, s3, s5
@@ -127207,12 +127787,12 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     sw zero, 16(s5)
     sw s4, 120(s5)
     sw zero, 20(s5)
-.p3379_6:
+.p3380_6:
     mv a0, s3
     mv a1, s2
     mv a2, s1
     call _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3379_7:
+.p3380_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -127222,48 +127802,48 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3379_8:
-.p3379_9:
+.p3380_8:
+.p3380_9:
     mv s1, a0
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3379_10
-.p3379_11:
-.p3379_12:
-    j .p3379_13
-.p3379_14:
-.p3379_15:
-.p3379_13:
+    j .p3380_10
+.p3380_11:
+.p3380_12:
+    j .p3380_13
+.p3380_14:
+.p3380_15:
+.p3380_13:
     mv s1, a0
-.p3379_10:
+.p3380_10:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3379_16:
+.p3380_16:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3379_1:
+.p3380_1:
     .byte 255, 255, 3
-    .uleb128 .p3379_17-.p3379_18
-.p3379_18:
-    .word .p3379_2-.p3379_0, .p3379_3-.p3379_2, .p3379_15-.p3379_0
+    .uleb128 .p3380_17-.p3380_18
+.p3380_18:
+    .word .p3380_2-.p3380_0, .p3380_3-.p3380_2, .p3380_15-.p3380_0
     .byte 0
-    .word .p3379_4-.p3379_0, .p3379_5-.p3379_4, .p3379_12-.p3379_0
+    .word .p3380_4-.p3380_0, .p3380_5-.p3380_4, .p3380_12-.p3380_0
     .byte 0
-    .word .p3379_6-.p3379_0, .p3379_7-.p3379_6, .p3379_9-.p3379_0
+    .word .p3380_6-.p3380_0, .p3380_7-.p3380_6, .p3380_9-.p3380_0
     .byte 0
-    .word .p3379_7-.p3379_0, .p3379_16-.p3379_7, 0
+    .word .p3380_7-.p3380_0, .p3380_16-.p3380_7, 0
     .byte 0
-.p3379_17:
+.p3380_17:
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3380_0:
+.p3381_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3380_1
+    .cfi_lsda 27, .p3381_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -127306,12 +127886,12 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     sw zero, 16(s4)
     sw s0, 120(s4)
     sw zero, 20(s4)
-.p3380_2:
+.p3381_2:
     mv a0, s3
     mv a1, s2
     mv a2, s1
     call _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3380_3:
+.p3381_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -127320,28 +127900,28 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaI
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3380_4:
-.p3380_5:
+.p3381_4:
+.p3381_5:
     mv s1, a0
     mv a0, s0
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3380_6:
+.p3381_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3380_1:
+.p3381_1:
     .byte 255, 255, 3
-    .uleb128 .p3380_7-.p3380_8
-.p3380_8:
-    .word .p3380_0-.p3380_0, .p3380_2-.p3380_0, 0
+    .uleb128 .p3381_7-.p3381_8
+.p3381_8:
+    .word .p3381_0-.p3381_0, .p3381_2-.p3381_0, 0
     .byte 0
-    .word .p3380_2-.p3380_0, .p3380_3-.p3380_2, .p3380_5-.p3380_0
+    .word .p3381_2-.p3381_0, .p3381_3-.p3381_2, .p3381_5-.p3381_0
     .byte 0
-    .word .p3380_3-.p3380_0, .p3380_6-.p3380_3, 0
+    .word .p3381_3-.p3381_0, .p3381_6-.p3381_3, 0
     .byte 0
-.p3380_7:
+.p3381_7:
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
@@ -127361,39 +127941,39 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3381_0
+    beqz a1, .p3382_0
     lw a1, 120(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3381_1
+    bnez a2, .p3382_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3381_0:
+.p3382_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3381_1:
-    lui a0, %hi(.p3381_2)
-    addi a0, a0, %lo(.p3381_2)
+.p3382_1:
+    lui a0, %hi(.p3382_2)
+    addi a0, a0, %lo(.p3382_2)
     call _ZSt19__throw_ios_failurePKc
-.p3381_3:
+.p3382_3:
     .cfi_endproc
     .section .rodata
-.p3381_2:
+.p3382_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3382_0:
+.p3383_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3382_1
+    .cfi_lsda 27, .p3383_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -127425,12 +128005,12 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     sw zero, 264(s3)
     sw zero, 268(s3)
     sw zero, 272(s3)
-.p3382_2:
+.p3383_2:
     lui a0, %hi(_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ofstreamIcSt11char_traitsIcEE+4)
     mv a0, s3
     call _ZNSoC2Ev
-.p3382_3:
+.p3383_3:
     lui a0, %hi(_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -127438,10 +128018,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     addi a0, a0, 32
     sw a0, 140(s3)
     addi s4, s3, 4
-.p3382_4:
+.p3383_4:
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3382_5:
+.p3383_5:
     lw a0, 0(s3)
     lw s5, -12(a0)
     add s5, s3, s5
@@ -127455,12 +128035,12 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     sw zero, 16(s5)
     sw s4, 120(s5)
     sw zero, 20(s5)
-.p3382_6:
+.p3383_6:
     mv a0, s3
     mv a1, s2
     mv a2, s1
     call _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3382_7:
+.p3383_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -127470,41 +128050,41 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaI
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3382_8:
-.p3382_9:
+.p3383_8:
+.p3383_9:
     mv s1, a0
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3382_10
-.p3382_11:
-.p3382_12:
-    j .p3382_13
-.p3382_14:
-.p3382_15:
-.p3382_13:
+    j .p3383_10
+.p3383_11:
+.p3383_12:
+    j .p3383_13
+.p3383_14:
+.p3383_15:
+.p3383_13:
     mv s1, a0
-.p3382_10:
+.p3383_10:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3382_16:
+.p3383_16:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3382_1:
+.p3383_1:
     .byte 255, 255, 3
-    .uleb128 .p3382_17-.p3382_18
-.p3382_18:
-    .word .p3382_2-.p3382_0, .p3382_3-.p3382_2, .p3382_15-.p3382_0
+    .uleb128 .p3383_17-.p3383_18
+.p3383_18:
+    .word .p3383_2-.p3383_0, .p3383_3-.p3383_2, .p3383_15-.p3383_0
     .byte 0
-    .word .p3382_4-.p3382_0, .p3382_5-.p3382_4, .p3382_12-.p3382_0
+    .word .p3383_4-.p3383_0, .p3383_5-.p3383_4, .p3383_12-.p3383_0
     .byte 0
-    .word .p3382_6-.p3382_0, .p3382_7-.p3382_6, .p3382_9-.p3382_0
+    .word .p3383_6-.p3383_0, .p3383_7-.p3383_6, .p3383_9-.p3383_0
     .byte 0
-    .word .p3382_7-.p3382_0, .p3382_16-.p3382_7, 0
+    .word .p3383_7-.p3383_0, .p3383_16-.p3383_7, 0
     .byte 0
-.p3382_17:
+.p3383_17:
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EOS2_:
@@ -127555,14 +128135,14 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC2EOS2_:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3383_0:
+.p3384_0:
     .cfi_endproc
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EOS2_:
-.p3384_0:
+.p3385_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3384_1
+    .cfi_lsda 27, .p3385_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -127595,10 +128175,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EOS2_:
     lw a0, 0(s2)
     lw a1, -12(a0)
     add a1, s2, a1
-.p3384_2:
+.p3385_2:
     mv a0, s0
     call _ZNSt9basic_iosIcSt11char_traitsIcEE4moveERS2_
-.p3384_3:
+.p3385_3:
     lui a0, %hi(_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt14basic_ofstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -127607,10 +128187,10 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EOS2_:
     sw a0, 140(s1)
     addi s3, s1, 4
     addi a1, s2, 4
-.p3384_4:
+.p3385_4:
     mv a0, s3
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3384_5:
+.p3385_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add a0, s1, a0
@@ -127622,32 +128202,32 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEC1EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3384_6:
-.p3384_7:
-    j .p3384_8
-.p3384_9:
-.p3384_10:
-.p3384_8:
+.p3385_6:
+.p3385_7:
+    j .p3385_8
+.p3385_9:
+.p3385_10:
+.p3385_8:
     mv s1, a0
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3384_11:
+.p3385_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3384_1:
+.p3385_1:
     .byte 255, 255, 3
-    .uleb128 .p3384_12-.p3384_13
-.p3384_13:
-    .word .p3384_2-.p3384_0, .p3384_3-.p3384_2, .p3384_10-.p3384_0
+    .uleb128 .p3385_12-.p3385_13
+.p3385_13:
+    .word .p3385_2-.p3385_0, .p3385_3-.p3385_2, .p3385_10-.p3385_0
     .byte 0
-    .word .p3384_4-.p3384_0, .p3384_5-.p3384_4, .p3384_7-.p3384_0
+    .word .p3385_4-.p3385_0, .p3385_5-.p3385_4, .p3385_7-.p3385_0
     .byte 0
-    .word .p3384_5-.p3384_0, .p3384_11-.p3384_5, 0
+    .word .p3385_5-.p3385_0, .p3385_11-.p3385_5, 0
     .byte 0
-.p3384_12:
+.p3385_12:
     .balign 4
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEED2Ev:
@@ -127659,7 +128239,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEED2Ev:
     addi a0, a0, 4
     sw a1, 0(a2)
     tail _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-.p3385_0:
+.p3386_0:
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEED1Ev:
     addi sp, sp, -16
@@ -127679,7 +128259,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEED1Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3386_0:
+.p3387_0:
 
 _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED1Ev:
     addi sp, sp, -16
@@ -127702,7 +128282,7 @@ _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED1Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3387_0:
+.p3388_0:
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEED0Ev:
     addi sp, sp, -16
@@ -127727,14 +128307,14 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEED0Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3388_0:
+.p3389_0:
 
 _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED0Ev:
     lw a1, 0(a0)
     lw a1, -12(a1)
     add a0, a0, a1
     tail _ZNSt14basic_ofstreamIcSt11char_traitsIcEED0Ev
-.p3389_0:
+.p3390_0:
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEEaSEOS2_:
     .cfi_startproc
@@ -127764,7 +128344,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEEaSEOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3390_0:
+.p3391_0:
     .cfi_endproc
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4swapERS2_:
@@ -127793,25 +128373,25 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE4swapERS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_
-.p3391_0:
+.p3392_0:
     .cfi_endproc
 
 _ZNKSt14basic_ofstreamIcSt11char_traitsIcEE5rdbufEv:
     addi a0, a0, 4
     ret
-.p3392_0:
+.p3393_0:
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEE7is_openEv:
     lw a0, 60(a0)
     snez a0, a0
     ret
-.p3393_0:
+.p3394_0:
 
 _ZNKSt14basic_ofstreamIcSt11char_traitsIcEE7is_openEv:
     lw a0, 60(a0)
     snez a0, a0
     ret
-.p3394_0:
+.p3395_0:
 
 _ZNSt14basic_ofstreamIcSt11char_traitsIcEE5closeEv:
     .cfi_startproc
@@ -127824,12 +128404,12 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE5closeEv:
     mv s0, a0
     addi a0, a0, 4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
-    beqz a0, .p3395_0
+    beqz a0, .p3396_0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3395_0:
+.p3396_0:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -127838,7 +128418,7 @@ _ZNSt14basic_ofstreamIcSt11char_traitsIcEE5closeEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3395_1:
+.p3396_1:
     .cfi_endproc
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2Ev:
@@ -127883,14 +128463,14 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3396_0:
+.p3397_0:
     .cfi_endproc
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1Ev:
-.p3398_0:
+.p3399_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3398_1
+    .cfi_lsda 27, .p3399_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -127915,12 +128495,12 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1Ev:
     sw zero, 272(s1)
     sw zero, 276(s1)
     sw zero, 280(s1)
-.p3398_2:
+.p3399_2:
     lui a0, %hi(_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE+4)
     mv a0, s1
     call _ZNSt13basic_ostreamIwSt11char_traitsIwEEC2Ev
-.p3398_3:
+.p3399_3:
     lui a0, %hi(_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -127928,10 +128508,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1Ev:
     addi a0, a0, 32
     sw a0, 144(s1)
     addi s2, s1, 4
-.p3398_4:
+.p3399_4:
     mv a0, s2
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3398_5:
+.p3399_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add s1, s1, a0
@@ -127952,39 +128532,39 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3398_6:
-.p3398_7:
-    j .p3398_8
-.p3398_9:
-.p3398_10:
-.p3398_8:
+.p3399_6:
+.p3399_7:
+    j .p3399_8
+.p3399_9:
+.p3399_10:
+.p3399_8:
     mv s1, a0
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3398_11:
+.p3399_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3398_1:
+.p3399_1:
     .byte 255, 255, 3
-    .uleb128 .p3398_12-.p3398_13
-.p3398_13:
-    .word .p3398_2-.p3398_0, .p3398_3-.p3398_2, .p3398_10-.p3398_0
+    .uleb128 .p3399_12-.p3399_13
+.p3399_13:
+    .word .p3399_2-.p3399_0, .p3399_3-.p3399_2, .p3399_10-.p3399_0
     .byte 0
-    .word .p3398_4-.p3398_0, .p3398_5-.p3398_4, .p3398_7-.p3398_0
+    .word .p3399_4-.p3399_0, .p3399_5-.p3399_4, .p3399_7-.p3399_0
     .byte 0
-    .word .p3398_5-.p3398_0, .p3398_11-.p3398_5, 0
+    .word .p3399_5-.p3399_0, .p3399_11-.p3399_5, 0
     .byte 0
-.p3398_12:
+.p3399_12:
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
-.p3399_0:
+.p3400_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3399_1
+    .cfi_lsda 27, .p3400_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -128028,12 +128608,12 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     sw zero, 16(s4)
     sw s0, 124(s4)
     sw zero, 20(s4)
-.p3399_2:
+.p3400_2:
     mv a0, s3
     mv a1, s2
     mv a2, s1
     call _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3399_3:
+.p3400_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -128042,28 +128622,28 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3399_4:
-.p3399_5:
+.p3400_4:
+.p3400_5:
     mv s1, a0
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3399_6:
+.p3400_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3399_1:
+.p3400_1:
     .byte 255, 255, 3
-    .uleb128 .p3399_7-.p3399_8
-.p3399_8:
-    .word .p3399_0-.p3399_0, .p3399_2-.p3399_0, 0
+    .uleb128 .p3400_7-.p3400_8
+.p3400_8:
+    .word .p3400_0-.p3400_0, .p3400_2-.p3400_0, 0
     .byte 0
-    .word .p3399_2-.p3399_0, .p3399_3-.p3399_2, .p3399_5-.p3399_0
+    .word .p3400_2-.p3400_0, .p3400_3-.p3400_2, .p3400_5-.p3400_0
     .byte 0
-    .word .p3399_3-.p3399_0, .p3399_6-.p3399_3, 0
+    .word .p3400_3-.p3400_0, .p3400_6-.p3400_3, 0
     .byte 0
-.p3399_7:
+.p3400_7:
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
@@ -128082,39 +128662,39 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3400_0
+    beqz a1, .p3401_0
     lw a1, 124(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3400_1
+    bnez a2, .p3401_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3400_0:
+.p3401_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3400_1:
-    lui a0, %hi(.p3400_2)
-    addi a0, a0, %lo(.p3400_2)
+.p3401_1:
+    lui a0, %hi(.p3401_2)
+    addi a0, a0, %lo(.p3401_2)
     call _ZSt19__throw_ios_failurePKc
-.p3400_3:
+.p3401_3:
     .cfi_endproc
     .section .rodata
-.p3400_2:
+.p3401_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
-.p3401_0:
+.p3402_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3401_1
+    .cfi_lsda 27, .p3402_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -128147,12 +128727,12 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     sw zero, 272(s3)
     sw zero, 276(s3)
     sw zero, 280(s3)
-.p3401_2:
+.p3402_2:
     lui a0, %hi(_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE+4)
     mv a0, s3
     call _ZNSt13basic_ostreamIwSt11char_traitsIwEEC2Ev
-.p3401_3:
+.p3402_3:
     lui a0, %hi(_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -128160,10 +128740,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     addi a0, a0, 32
     sw a0, 144(s3)
     addi s4, s3, 4
-.p3401_4:
+.p3402_4:
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3401_5:
+.p3402_5:
     lw a0, 0(s3)
     lw s5, -12(a0)
     add s5, s3, s5
@@ -128178,12 +128758,12 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     sw zero, 16(s5)
     sw s4, 124(s5)
     sw zero, 20(s5)
-.p3401_6:
+.p3402_6:
     mv a0, s3
     mv a1, s2
     mv a2, s1
     call _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3401_7:
+.p3402_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -128193,48 +128773,48 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3401_8:
-.p3401_9:
+.p3402_8:
+.p3402_9:
     mv s1, a0
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3401_10
-.p3401_11:
-.p3401_12:
-    j .p3401_13
-.p3401_14:
-.p3401_15:
-.p3401_13:
+    j .p3402_10
+.p3402_11:
+.p3402_12:
+    j .p3402_13
+.p3402_14:
+.p3402_15:
+.p3402_13:
     mv s1, a0
-.p3401_10:
+.p3402_10:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3401_16:
+.p3402_16:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3401_1:
+.p3402_1:
     .byte 255, 255, 3
-    .uleb128 .p3401_17-.p3401_18
-.p3401_18:
-    .word .p3401_2-.p3401_0, .p3401_3-.p3401_2, .p3401_15-.p3401_0
+    .uleb128 .p3402_17-.p3402_18
+.p3402_18:
+    .word .p3402_2-.p3402_0, .p3402_3-.p3402_2, .p3402_15-.p3402_0
     .byte 0
-    .word .p3401_4-.p3401_0, .p3401_5-.p3401_4, .p3401_12-.p3401_0
+    .word .p3402_4-.p3402_0, .p3402_5-.p3402_4, .p3402_12-.p3402_0
     .byte 0
-    .word .p3401_6-.p3401_0, .p3401_7-.p3401_6, .p3401_9-.p3401_0
+    .word .p3402_6-.p3402_0, .p3402_7-.p3402_6, .p3402_9-.p3402_0
     .byte 0
-    .word .p3401_7-.p3401_0, .p3401_16-.p3401_7, 0
+    .word .p3402_7-.p3402_0, .p3402_16-.p3402_7, 0
     .byte 0
-.p3401_17:
+.p3402_17:
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3402_0:
+.p3403_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3402_1
+    .cfi_lsda 27, .p3403_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -128278,12 +128858,12 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     sw zero, 16(s4)
     sw s0, 124(s4)
     sw zero, 20(s4)
-.p3402_2:
+.p3403_2:
     mv a0, s3
     mv a1, s2
     mv a2, s1
     call _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3402_3:
+.p3403_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -128292,28 +128872,28 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcE
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3402_4:
-.p3402_5:
+.p3403_4:
+.p3403_5:
     mv s1, a0
     mv a0, s0
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3402_6:
+.p3403_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3402_1:
+.p3403_1:
     .byte 255, 255, 3
-    .uleb128 .p3402_7-.p3402_8
-.p3402_8:
-    .word .p3402_0-.p3402_0, .p3402_2-.p3402_0, 0
+    .uleb128 .p3403_7-.p3403_8
+.p3403_8:
+    .word .p3403_0-.p3403_0, .p3403_2-.p3403_0, 0
     .byte 0
-    .word .p3402_2-.p3402_0, .p3402_3-.p3402_2, .p3402_5-.p3402_0
+    .word .p3403_2-.p3403_0, .p3403_3-.p3403_2, .p3403_5-.p3403_0
     .byte 0
-    .word .p3402_3-.p3402_0, .p3402_6-.p3402_3, 0
+    .word .p3403_3-.p3403_0, .p3403_6-.p3403_3, 0
     .byte 0
-.p3402_7:
+.p3403_7:
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
@@ -128333,39 +128913,39 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3403_0
+    beqz a1, .p3404_0
     lw a1, 124(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3403_1
+    bnez a2, .p3404_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3403_0:
+.p3404_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3403_1:
-    lui a0, %hi(.p3403_2)
-    addi a0, a0, %lo(.p3403_2)
+.p3404_1:
+    lui a0, %hi(.p3404_2)
+    addi a0, a0, %lo(.p3404_2)
     call _ZSt19__throw_ios_failurePKc
-.p3403_3:
+.p3404_3:
     .cfi_endproc
     .section .rodata
-.p3403_2:
+.p3404_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3404_0:
+.p3405_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3404_1
+    .cfi_lsda 27, .p3405_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -128398,12 +128978,12 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     sw zero, 272(s3)
     sw zero, 276(s3)
     sw zero, 280(s3)
-.p3404_2:
+.p3405_2:
     lui a0, %hi(_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE+4)
     addi a1, a0, %lo(_ZTTSt14basic_ofstreamIwSt11char_traitsIwEE+4)
     mv a0, s3
     call _ZNSt13basic_ostreamIwSt11char_traitsIwEEC2Ev
-.p3404_3:
+.p3405_3:
     lui a0, %hi(_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -128411,10 +128991,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     addi a0, a0, 32
     sw a0, 144(s3)
     addi s4, s3, 4
-.p3404_4:
+.p3405_4:
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3404_5:
+.p3405_5:
     lw a0, 0(s3)
     lw s5, -12(a0)
     add s5, s3, s5
@@ -128429,12 +129009,12 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     sw zero, 16(s5)
     sw s4, 124(s5)
     sw zero, 20(s5)
-.p3404_6:
+.p3405_6:
     mv a0, s3
     mv a1, s2
     mv a2, s1
     call _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3404_7:
+.p3405_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -128444,41 +129024,41 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcE
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3404_8:
-.p3404_9:
+.p3405_8:
+.p3405_9:
     mv s1, a0
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3404_10
-.p3404_11:
-.p3404_12:
-    j .p3404_13
-.p3404_14:
-.p3404_15:
-.p3404_13:
+    j .p3405_10
+.p3405_11:
+.p3405_12:
+    j .p3405_13
+.p3405_14:
+.p3405_15:
+.p3405_13:
     mv s1, a0
-.p3404_10:
+.p3405_10:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3404_16:
+.p3405_16:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3404_1:
+.p3405_1:
     .byte 255, 255, 3
-    .uleb128 .p3404_17-.p3404_18
-.p3404_18:
-    .word .p3404_2-.p3404_0, .p3404_3-.p3404_2, .p3404_15-.p3404_0
+    .uleb128 .p3405_17-.p3405_18
+.p3405_18:
+    .word .p3405_2-.p3405_0, .p3405_3-.p3405_2, .p3405_15-.p3405_0
     .byte 0
-    .word .p3404_4-.p3404_0, .p3404_5-.p3404_4, .p3404_12-.p3404_0
+    .word .p3405_4-.p3405_0, .p3405_5-.p3405_4, .p3405_12-.p3405_0
     .byte 0
-    .word .p3404_6-.p3404_0, .p3404_7-.p3404_6, .p3404_9-.p3404_0
+    .word .p3405_6-.p3405_0, .p3405_7-.p3405_6, .p3405_9-.p3405_0
     .byte 0
-    .word .p3404_7-.p3404_0, .p3404_16-.p3404_7, 0
+    .word .p3405_7-.p3405_0, .p3405_16-.p3405_7, 0
     .byte 0
-.p3404_17:
+.p3405_17:
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EOS2_:
@@ -128529,14 +129109,14 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC2EOS2_:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3405_0:
+.p3406_0:
     .cfi_endproc
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EOS2_:
-.p3406_0:
+.p3407_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3406_1
+    .cfi_lsda 27, .p3407_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -128570,10 +129150,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EOS2_:
     lw a0, 0(s2)
     lw a1, -12(a0)
     add a1, s2, a1
-.p3406_2:
+.p3407_2:
     mv a0, s0
     call _ZNSt9basic_iosIwSt11char_traitsIwEE4moveERS2_
-.p3406_3:
+.p3407_3:
     lui a0, %hi(_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt14basic_ofstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -128582,10 +129162,10 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EOS2_:
     sw a0, 144(s1)
     addi s3, s1, 4
     addi a1, s2, 4
-.p3406_4:
+.p3407_4:
     mv a0, s3
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3406_5:
+.p3407_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add a0, s1, a0
@@ -128597,32 +129177,32 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEC1EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3406_6:
-.p3406_7:
-    j .p3406_8
-.p3406_9:
-.p3406_10:
-.p3406_8:
+.p3407_6:
+.p3407_7:
+    j .p3407_8
+.p3407_9:
+.p3407_10:
+.p3407_8:
     mv s1, a0
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s1
     call _Unwind_Resume
-.p3406_11:
+.p3407_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3406_1:
+.p3407_1:
     .byte 255, 255, 3
-    .uleb128 .p3406_12-.p3406_13
-.p3406_13:
-    .word .p3406_2-.p3406_0, .p3406_3-.p3406_2, .p3406_10-.p3406_0
+    .uleb128 .p3407_12-.p3407_13
+.p3407_13:
+    .word .p3407_2-.p3407_0, .p3407_3-.p3407_2, .p3407_10-.p3407_0
     .byte 0
-    .word .p3406_4-.p3406_0, .p3406_5-.p3406_4, .p3406_7-.p3406_0
+    .word .p3407_4-.p3407_0, .p3407_5-.p3407_4, .p3407_7-.p3407_0
     .byte 0
-    .word .p3406_5-.p3406_0, .p3406_11-.p3406_5, 0
+    .word .p3407_5-.p3407_0, .p3407_11-.p3407_5, 0
     .byte 0
-.p3406_12:
+.p3407_12:
     .balign 4
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEED2Ev:
@@ -128634,7 +129214,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEED2Ev:
     addi a0, a0, 4
     sw a1, 0(a2)
     tail _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-.p3407_0:
+.p3408_0:
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEED1Ev:
     addi sp, sp, -16
@@ -128654,7 +129234,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEED1Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3408_0:
+.p3409_0:
 
 _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED1Ev:
     addi sp, sp, -16
@@ -128677,7 +129257,7 @@ _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED1Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3409_0:
+.p3410_0:
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEED0Ev:
     addi sp, sp, -16
@@ -128702,14 +129282,14 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEED0Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3410_0:
+.p3411_0:
 
 _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED0Ev:
     lw a1, 0(a0)
     lw a1, -12(a1)
     add a0, a0, a1
     tail _ZNSt14basic_ofstreamIwSt11char_traitsIwEED0Ev
-.p3411_0:
+.p3412_0:
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEEaSEOS2_:
     .cfi_startproc
@@ -128739,7 +129319,7 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEEaSEOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3412_0:
+.p3413_0:
     .cfi_endproc
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4swapERS2_:
@@ -128768,25 +129348,25 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE4swapERS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_
-.p3413_0:
+.p3414_0:
     .cfi_endproc
 
 _ZNKSt14basic_ofstreamIwSt11char_traitsIwEE5rdbufEv:
     addi a0, a0, 4
     ret
-.p3414_0:
+.p3415_0:
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEE7is_openEv:
     lw a0, 60(a0)
     snez a0, a0
     ret
-.p3415_0:
+.p3416_0:
 
 _ZNKSt14basic_ofstreamIwSt11char_traitsIwEE7is_openEv:
     lw a0, 60(a0)
     snez a0, a0
     ret
-.p3416_0:
+.p3417_0:
 
 _ZNSt14basic_ofstreamIwSt11char_traitsIwEE5closeEv:
     .cfi_startproc
@@ -128799,12 +129379,12 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE5closeEv:
     mv s0, a0
     addi a0, a0, 4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
-    beqz a0, .p3417_0
+    beqz a0, .p3418_0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3417_0:
+.p3418_0:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -128813,14 +129393,14 @@ _ZNSt14basic_ofstreamIwSt11char_traitsIwEE5closeEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3417_1:
+.p3418_1:
     .cfi_endproc
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2Ev:
-.p3418_0:
+.p3419_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3418_1
+    .cfi_lsda 27, .p3419_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -128844,10 +129424,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2Ev:
     lw a0, 36(s1)
     sw a0, 8(s0)
     addi s2, s0, 12
-.p3418_2:
+.p3419_2:
     mv a0, s2
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3418_3:
+.p3419_3:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add s0, s0, a0
@@ -128867,8 +129447,8 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3418_4:
-.p3418_5:
+.p3419_4:
+.p3419_5:
     lw a1, 8(s1)
     sw a1, 0(s0)
     lw a1, -12(a1)
@@ -128877,28 +129457,28 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2Ev:
     sw a2, 0(a1)
     sw zero, 4(s0)
     call _Unwind_Resume
-.p3418_6:
+.p3419_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3418_1:
+.p3419_1:
     .byte 255, 255, 3
-    .uleb128 .p3418_7-.p3418_8
-.p3418_8:
-    .word .p3418_0-.p3418_0, .p3418_2-.p3418_0, 0
+    .uleb128 .p3419_7-.p3419_8
+.p3419_8:
+    .word .p3419_0-.p3419_0, .p3419_2-.p3419_0, 0
     .byte 0
-    .word .p3418_2-.p3418_0, .p3418_3-.p3418_2, .p3418_5-.p3418_0
+    .word .p3419_2-.p3419_0, .p3419_3-.p3419_2, .p3419_5-.p3419_0
     .byte 0
-    .word .p3418_3-.p3418_0, .p3418_6-.p3418_3, 0
+    .word .p3419_3-.p3419_0, .p3419_6-.p3419_3, 0
     .byte 0
-.p3418_7:
+.p3419_7:
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
-.p3420_0:
+.p3421_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3420_1
+    .cfi_lsda 27, .p3421_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -128922,12 +129502,12 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
     sw zero, 272(s1)
     sw zero, 276(s1)
     sw zero, 280(s1)
-.p3420_2:
+.p3421_2:
     lui a0, %hi(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
     addi a1, a0, %lo(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
     mv a0, s1
     call _ZNSdC2Ev
-.p3420_3:
+.p3421_3:
     lui a0, %hi(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -128937,10 +129517,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
     addi a0, a0, 32
     sw a0, 8(s1)
     addi s2, s1, 12
-.p3420_4:
+.p3421_4:
     mv a0, s2
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3420_5:
+.p3421_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add s1, s1, a0
@@ -128960,8 +129540,8 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3420_6:
-.p3420_7:
+.p3421_6:
+.p3421_7:
     mv s2, a0
     lui a0, %hi(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
     addi a0, a0, %lo(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
@@ -128970,37 +129550,37 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1Ev:
     addi a0, a0, 32
     sw a0, 148(s1)
     sw zero, 4(s1)
-    j .p3420_8
-.p3420_9:
-.p3420_10:
+    j .p3421_8
+.p3421_9:
+.p3421_10:
     mv s2, a0
-.p3420_8:
+.p3421_8:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3420_11:
+.p3421_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3420_1:
+.p3421_1:
     .byte 255, 255, 3
-    .uleb128 .p3420_12-.p3420_13
-.p3420_13:
-    .word .p3420_2-.p3420_0, .p3420_3-.p3420_2, .p3420_10-.p3420_0
+    .uleb128 .p3421_12-.p3421_13
+.p3421_13:
+    .word .p3421_2-.p3421_0, .p3421_3-.p3421_2, .p3421_10-.p3421_0
     .byte 0
-    .word .p3420_4-.p3420_0, .p3420_5-.p3420_4, .p3420_7-.p3420_0
+    .word .p3421_4-.p3421_0, .p3421_5-.p3421_4, .p3421_7-.p3421_0
     .byte 0
-    .word .p3420_5-.p3420_0, .p3420_11-.p3420_5, 0
+    .word .p3421_5-.p3421_0, .p3421_11-.p3421_5, 0
     .byte 0
-.p3420_12:
+.p3421_12:
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
-.p3421_0:
+.p3422_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3421_1
+    .cfi_lsda 27, .p3422_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -129033,10 +129613,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     lw a0, 36(s1)
     sw a0, 8(s0)
     addi s4, s0, 12
-.p3421_2:
+.p3422_2:
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3421_3:
+.p3422_3:
     lw a0, 0(s0)
     lw s5, -12(a0)
     add s5, s0, s5
@@ -129050,12 +129630,12 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     sw zero, 16(s5)
     sw s4, 120(s5)
     sw zero, 20(s5)
-.p3421_4:
+.p3422_4:
     mv a0, s0
     mv a1, s3
     mv a2, s2
     call _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3421_5:
+.p3422_5:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -129065,16 +129645,16 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3421_6:
-.p3421_7:
+.p3422_6:
+.p3422_7:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3421_8
-.p3421_9:
-.p3421_10:
+    j .p3422_8
+.p3422_9:
+.p3422_10:
     mv s2, a0
-.p3421_8:
+.p3422_8:
     lw a0, 8(s1)
     sw a0, 0(s0)
     lw a0, -12(a0)
@@ -129084,23 +129664,23 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EPKcSt13_Ios_Openmode:
     sw zero, 4(s0)
     mv a0, s2
     call _Unwind_Resume
-.p3421_11:
+.p3422_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3421_1:
+.p3422_1:
     .byte 255, 255, 3
-    .uleb128 .p3421_12-.p3421_13
-.p3421_13:
-    .word .p3421_0-.p3421_0, .p3421_2-.p3421_0, 0
+    .uleb128 .p3422_12-.p3422_13
+.p3422_13:
+    .word .p3422_0-.p3422_0, .p3422_2-.p3422_0, 0
     .byte 0
-    .word .p3421_2-.p3421_0, .p3421_3-.p3421_2, .p3421_10-.p3421_0
+    .word .p3422_2-.p3422_0, .p3422_3-.p3422_2, .p3422_10-.p3422_0
     .byte 0
-    .word .p3421_4-.p3421_0, .p3421_5-.p3421_4, .p3421_7-.p3421_0
+    .word .p3422_4-.p3422_0, .p3422_5-.p3422_4, .p3422_7-.p3422_0
     .byte 0
-    .word .p3421_5-.p3421_0, .p3421_11-.p3421_5, 0
+    .word .p3422_5-.p3422_0, .p3422_11-.p3422_5, 0
     .byte 0
-.p3421_12:
+.p3422_12:
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
@@ -129118,164 +129698,35 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode:
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3423_0
+    beqz a1, .p3424_0
     lw a1, 120(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3423_1
+    bnez a2, .p3424_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3423_0:
+.p3424_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3423_1:
-    lui a0, %hi(.p3423_2)
-    addi a0, a0, %lo(.p3423_2)
+.p3424_1:
+    lui a0, %hi(.p3424_2)
+    addi a0, a0, %lo(.p3424_2)
     call _ZSt19__throw_ios_failurePKc
-.p3423_3:
+.p3424_3:
     .cfi_endproc
     .section .rodata
-.p3423_2:
+.p3424_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EPKcSt13_Ios_Openmode:
-.p3424_0:
-    .cfi_startproc
-    .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3424_1
-    addi sp, sp, -32
-    .cfi_def_cfa_offset 32
-    sw ra, 28(sp)
-    sw s0, 24(sp)
-    sw s1, 20(sp)
-    sw s2, 16(sp)
-    sw s3, 12(sp)
-    sw s4, 8(sp)
-    sw s5, 4(sp)
-    .cfi_offset ra, -4
-    .cfi_offset s0, -8
-    .cfi_offset s1, -12
-    .cfi_offset s2, -16
-    .cfi_offset s3, -20
-    .cfi_offset s4, -24
-    .cfi_offset s5, -28
-    mv s2, a2
-    mv s3, a1
-    mv s1, a0
-    addi s0, a0, 148
-    mv a0, s0
-    call _ZNSt8ios_baseC2Ev
-    lui a0, %hi(_ZTVSt9basic_iosIcSt11char_traitsIcEE+8)
-    addi a0, a0, %lo(_ZTVSt9basic_iosIcSt11char_traitsIcEE+8)
-    sw a0, 148(s1)
-    sw zero, 260(s1)
-    sh zero, 264(s1)
-    sw zero, 268(s1)
-    sw zero, 272(s1)
-    sw zero, 276(s1)
-    sw zero, 280(s1)
-.p3424_2:
-    lui a0, %hi(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
-    addi a1, a0, %lo(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
-    mv a0, s1
-    li a2, 0
-    call _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
-.p3424_3:
-    lui a0, %hi(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
-    addi a0, a0, %lo(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
-    addi a1, a0, 12
-    sw a1, 0(s1)
-    addi a1, a0, 52
-    sw a1, 148(s1)
-    addi a0, a0, 32
-    sw a0, 8(s1)
-    addi s4, s1, 12
-.p3424_4:
-    mv a0, s4
-    call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3424_5:
-    lw a0, 0(s1)
-    lw s5, -12(a0)
-    add s5, s1, s5
-    mv a0, s5
-    call _ZNSt8ios_base7_M_initEv
-    addi a1, s5, 108
-    mv a0, s5
-    call _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
-    sh zero, 116(s5)
-    sw zero, 112(s5)
-    sw zero, 16(s5)
-    sw s4, 120(s5)
-    sw zero, 20(s5)
-.p3424_6:
-    mv a0, s1
-    mv a1, s3
-    mv a2, s2
-    call _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
-.p3424_7:
-    lw ra, 28(sp)
-    lw s0, 24(sp)
-    lw s1, 20(sp)
-    lw s2, 16(sp)
-    lw s3, 12(sp)
-    lw s4, 8(sp)
-    lw s5, 4(sp)
-    addi sp, sp, 32
-    ret
-.p3424_8:
-.p3424_9:
-    mv s2, a0
-    mv a0, s4
-    call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3424_10
-.p3424_11:
-.p3424_12:
-    mv s2, a0
-.p3424_10:
-    lui a0, %hi(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
-    addi a0, a0, %lo(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
-    addi a1, a0, 12
-    sw a1, 0(s1)
-    addi a0, a0, 32
-    sw a0, 148(s1)
-    sw zero, 4(s1)
-    j .p3424_13
-.p3424_14:
-.p3424_15:
-    mv s2, a0
-.p3424_13:
-    mv a0, s0
-    call _ZNSt8ios_baseD2Ev
-    mv a0, s2
-    call _Unwind_Resume
-.p3424_16:
-    .cfi_endproc
-    .section .gcc_except_table
-    .balign 4
-.p3424_1:
-    .byte 255, 255, 3
-    .uleb128 .p3424_17-.p3424_18
-.p3424_18:
-    .word .p3424_2-.p3424_0, .p3424_3-.p3424_2, .p3424_15-.p3424_0
-    .byte 0
-    .word .p3424_4-.p3424_0, .p3424_5-.p3424_4, .p3424_12-.p3424_0
-    .byte 0
-    .word .p3424_6-.p3424_0, .p3424_7-.p3424_6, .p3424_9-.p3424_0
-    .byte 0
-    .word .p3424_7-.p3424_0, .p3424_16-.p3424_7, 0
-    .byte 0
-.p3424_17:
-    .balign 4
-
-_ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
 .p3425_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
@@ -129296,6 +129747,135 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIc
     .cfi_offset s3, -20
     .cfi_offset s4, -24
     .cfi_offset s5, -28
+    mv s2, a2
+    mv s3, a1
+    mv s1, a0
+    addi s0, a0, 148
+    mv a0, s0
+    call _ZNSt8ios_baseC2Ev
+    lui a0, %hi(_ZTVSt9basic_iosIcSt11char_traitsIcEE+8)
+    addi a0, a0, %lo(_ZTVSt9basic_iosIcSt11char_traitsIcEE+8)
+    sw a0, 148(s1)
+    sw zero, 260(s1)
+    sh zero, 264(s1)
+    sw zero, 268(s1)
+    sw zero, 272(s1)
+    sw zero, 276(s1)
+    sw zero, 280(s1)
+.p3425_2:
+    lui a0, %hi(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
+    addi a1, a0, %lo(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
+    mv a0, s1
+    li a2, 0
+    call _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
+.p3425_3:
+    lui a0, %hi(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
+    addi a0, a0, %lo(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
+    addi a1, a0, 12
+    sw a1, 0(s1)
+    addi a1, a0, 52
+    sw a1, 148(s1)
+    addi a0, a0, 32
+    sw a0, 8(s1)
+    addi s4, s1, 12
+.p3425_4:
+    mv a0, s4
+    call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
+.p3425_5:
+    lw a0, 0(s1)
+    lw s5, -12(a0)
+    add s5, s1, s5
+    mv a0, s5
+    call _ZNSt8ios_base7_M_initEv
+    addi a1, s5, 108
+    mv a0, s5
+    call _ZNSt9basic_iosIcSt11char_traitsIcEE15_M_cache_localeERKSt6locale
+    sh zero, 116(s5)
+    sw zero, 112(s5)
+    sw zero, 16(s5)
+    sw s4, 120(s5)
+    sw zero, 20(s5)
+.p3425_6:
+    mv a0, s1
+    mv a1, s3
+    mv a2, s2
+    call _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode
+.p3425_7:
+    lw ra, 28(sp)
+    lw s0, 24(sp)
+    lw s1, 20(sp)
+    lw s2, 16(sp)
+    lw s3, 12(sp)
+    lw s4, 8(sp)
+    lw s5, 4(sp)
+    addi sp, sp, 32
+    ret
+.p3425_8:
+.p3425_9:
+    mv s2, a0
+    mv a0, s4
+    call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
+    j .p3425_10
+.p3425_11:
+.p3425_12:
+    mv s2, a0
+.p3425_10:
+    lui a0, %hi(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
+    addi a0, a0, %lo(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
+    addi a1, a0, 12
+    sw a1, 0(s1)
+    addi a0, a0, 32
+    sw a0, 148(s1)
+    sw zero, 4(s1)
+    j .p3425_13
+.p3425_14:
+.p3425_15:
+    mv s2, a0
+.p3425_13:
+    mv a0, s0
+    call _ZNSt8ios_baseD2Ev
+    mv a0, s2
+    call _Unwind_Resume
+.p3425_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3425_1:
+    .byte 255, 255, 3
+    .uleb128 .p3425_17-.p3425_18
+.p3425_18:
+    .word .p3425_2-.p3425_0, .p3425_3-.p3425_2, .p3425_15-.p3425_0
+    .byte 0
+    .word .p3425_4-.p3425_0, .p3425_5-.p3425_4, .p3425_12-.p3425_0
+    .byte 0
+    .word .p3425_6-.p3425_0, .p3425_7-.p3425_6, .p3425_9-.p3425_0
+    .byte 0
+    .word .p3425_7-.p3425_0, .p3425_16-.p3425_7, 0
+    .byte 0
+.p3425_17:
+    .balign 4
+
+_ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
+.p3426_0:
+    .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3426_1
+    addi sp, sp, -32
+    .cfi_def_cfa_offset 32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    sw s3, 12(sp)
+    sw s4, 8(sp)
+    sw s5, 4(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    .cfi_offset s2, -16
+    .cfi_offset s3, -20
+    .cfi_offset s4, -24
+    .cfi_offset s5, -28
     mv s2, a3
     mv s3, a2
     mv s1, a1
@@ -129312,10 +129892,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIc
     lw a0, 36(s1)
     sw a0, 8(s0)
     addi s4, s0, 12
-.p3425_2:
+.p3426_2:
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3425_3:
+.p3426_3:
     lw a0, 0(s0)
     lw s5, -12(a0)
     add s5, s0, s5
@@ -129329,12 +129909,12 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIc
     sw zero, 16(s5)
     sw s4, 120(s5)
     sw zero, 20(s5)
-.p3425_4:
+.p3426_4:
     mv a0, s0
     mv a1, s3
     mv a2, s2
     call _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3425_5:
+.p3426_5:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -129344,16 +129924,16 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIc
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3425_6:
-.p3425_7:
+.p3426_6:
+.p3426_7:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3425_8
-.p3425_9:
-.p3425_10:
+    j .p3426_8
+.p3426_9:
+.p3426_10:
     mv s2, a0
-.p3425_8:
+.p3426_8:
     lw a0, 8(s1)
     sw a0, 0(s0)
     lw a0, -12(a0)
@@ -129363,23 +129943,23 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2ERKNSt7__cxx1112basic_stringIcS1_SaIc
     sw zero, 4(s0)
     mv a0, s2
     call _Unwind_Resume
-.p3425_11:
+.p3426_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3425_1:
+.p3426_1:
     .byte 255, 255, 3
-    .uleb128 .p3425_12-.p3425_13
-.p3425_13:
-    .word .p3425_0-.p3425_0, .p3425_2-.p3425_0, 0
+    .uleb128 .p3426_12-.p3426_13
+.p3426_13:
+    .word .p3426_0-.p3426_0, .p3426_2-.p3426_0, 0
     .byte 0
-    .word .p3425_2-.p3425_0, .p3425_3-.p3425_2, .p3425_10-.p3425_0
+    .word .p3426_2-.p3426_0, .p3426_3-.p3426_2, .p3426_10-.p3426_0
     .byte 0
-    .word .p3425_4-.p3425_0, .p3425_5-.p3425_4, .p3425_7-.p3425_0
+    .word .p3426_4-.p3426_0, .p3426_5-.p3426_4, .p3426_7-.p3426_0
     .byte 0
-    .word .p3425_5-.p3425_0, .p3425_11-.p3425_5, 0
+    .word .p3426_5-.p3426_0, .p3426_11-.p3426_5, 0
     .byte 0
-.p3425_12:
+.p3426_12:
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
@@ -129398,39 +129978,39 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_S
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3426_0
+    beqz a1, .p3427_0
     lw a1, 120(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3426_1
+    bnez a2, .p3427_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3426_0:
+.p3427_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3426_1:
-    lui a0, %hi(.p3426_2)
-    addi a0, a0, %lo(.p3426_2)
+.p3427_1:
+    lui a0, %hi(.p3427_2)
+    addi a0, a0, %lo(.p3427_2)
     call _ZSt19__throw_ios_failurePKc
-.p3426_3:
+.p3427_3:
     .cfi_endproc
     .section .rodata
-.p3426_2:
+.p3427_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode:
-.p3427_0:
+.p3428_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3427_1
+    .cfi_lsda 27, .p3428_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -129462,13 +130042,13 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     sw zero, 272(s1)
     sw zero, 276(s1)
     sw zero, 280(s1)
-.p3427_2:
+.p3428_2:
     lui a0, %hi(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
     addi a1, a0, %lo(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
     mv a0, s1
     li a2, 0
     call _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
-.p3427_3:
+.p3428_3:
     lui a0, %hi(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -129478,10 +130058,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     addi a0, a0, 32
     sw a0, 8(s1)
     addi s4, s1, 12
-.p3427_4:
+.p3428_4:
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
-.p3427_5:
+.p3428_5:
     lw a0, 0(s1)
     lw s5, -12(a0)
     add s5, s1, s5
@@ -129495,12 +130075,12 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     sw zero, 16(s5)
     sw s4, 120(s5)
     sw zero, 20(s5)
-.p3427_6:
+.p3428_6:
     mv a0, s1
     mv a1, s3
     mv a2, s2
     call _ZNSt13basic_fstreamIcSt11char_traitsIcEE4openERKNSt7__cxx1112basic_stringIcS1_SaIcEEESt13_Ios_Openmode
-.p3427_7:
+.p3428_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -129510,16 +130090,16 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3427_8:
-.p3427_9:
+.p3428_8:
+.p3428_9:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev
-    j .p3427_10
-.p3427_11:
-.p3427_12:
+    j .p3428_10
+.p3428_11:
+.p3428_12:
     mv s2, a0
-.p3427_10:
+.p3428_10:
     lui a0, %hi(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
     addi a0, a0, %lo(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
     addi a1, a0, 12
@@ -129527,39 +130107,39 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1ERKNSt7__cxx1112basic_stringIcS1_SaIc
     addi a0, a0, 32
     sw a0, 148(s1)
     sw zero, 4(s1)
-    j .p3427_13
-.p3427_14:
-.p3427_15:
+    j .p3428_13
+.p3428_14:
+.p3428_15:
     mv s2, a0
-.p3427_13:
+.p3428_13:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3427_16:
+.p3428_16:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3427_1:
+.p3428_1:
     .byte 255, 255, 3
-    .uleb128 .p3427_17-.p3427_18
-.p3427_18:
-    .word .p3427_2-.p3427_0, .p3427_3-.p3427_2, .p3427_15-.p3427_0
+    .uleb128 .p3428_17-.p3428_18
+.p3428_18:
+    .word .p3428_2-.p3428_0, .p3428_3-.p3428_2, .p3428_15-.p3428_0
     .byte 0
-    .word .p3427_4-.p3427_0, .p3427_5-.p3427_4, .p3427_12-.p3427_0
+    .word .p3428_4-.p3428_0, .p3428_5-.p3428_4, .p3428_12-.p3428_0
     .byte 0
-    .word .p3427_6-.p3427_0, .p3427_7-.p3427_6, .p3427_9-.p3427_0
+    .word .p3428_6-.p3428_0, .p3428_7-.p3428_6, .p3428_9-.p3428_0
     .byte 0
-    .word .p3427_7-.p3427_0, .p3427_16-.p3427_7, 0
+    .word .p3428_7-.p3428_0, .p3428_16-.p3428_7, 0
     .byte 0
-.p3427_17:
+.p3428_17:
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EOS2_:
-.p3428_0:
+.p3429_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3428_1
+    .cfi_lsda 27, .p3429_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -129587,10 +130167,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EOS2_:
     sw a0, 8(s0)
     addi s2, s0, 12
     addi a1, s3, 12
-.p3428_2:
+.p3429_2:
     mv a0, s2
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3428_3:
+.p3429_3:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -129602,8 +130182,8 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3428_4:
-.p3428_5:
+.p3429_4:
+.p3429_5:
     lw a1, 8(s1)
     sw a1, 0(s0)
     lw a1, -12(a1)
@@ -129612,28 +130192,28 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC2EOS2_:
     sw a2, 0(a1)
     sw zero, 4(s0)
     call _Unwind_Resume
-.p3428_6:
+.p3429_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3428_1:
+.p3429_1:
     .byte 255, 255, 3
-    .uleb128 .p3428_7-.p3428_8
-.p3428_8:
-    .word .p3428_0-.p3428_0, .p3428_2-.p3428_0, 0
+    .uleb128 .p3429_7-.p3429_8
+.p3429_8:
+    .word .p3429_0-.p3429_0, .p3429_2-.p3429_0, 0
     .byte 0
-    .word .p3428_2-.p3428_0, .p3428_3-.p3428_2, .p3428_5-.p3428_0
+    .word .p3429_2-.p3429_0, .p3429_3-.p3429_2, .p3429_5-.p3429_0
     .byte 0
-    .word .p3428_3-.p3428_0, .p3428_6-.p3428_3, 0
+    .word .p3429_3-.p3429_0, .p3429_6-.p3429_3, 0
     .byte 0
-.p3428_7:
+.p3429_7:
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
-.p3430_0:
+.p3431_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3430_1
+    .cfi_lsda 27, .p3431_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -129660,13 +130240,13 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
     sw zero, 272(s1)
     sw zero, 276(s1)
     sw zero, 280(s1)
-.p3430_2:
+.p3431_2:
     lui a0, %hi(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
     addi a1, a0, %lo(_ZTTSt13basic_fstreamIcSt11char_traitsIcEE+4)
     mv a0, s1
     mv a2, s2
     call _ZNSdC2EOSd
-.p3430_3:
+.p3431_3:
     lui a0, %hi(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
     addi a0, a0, %lo(_ZTVSt13basic_fstreamIcSt11char_traitsIcEE)
     addi a1, a0, 12
@@ -129677,10 +130257,10 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
     sw a0, 8(s1)
     addi s3, s1, 12
     addi a1, s2, 12
-.p3430_4:
+.p3431_4:
     mv a0, s3
     call _ZNSt13basic_filebufIcSt11char_traitsIcEEC2EOS2_
-.p3430_5:
+.p3431_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add a0, s1, a0
@@ -129692,8 +130272,8 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3430_6:
-.p3430_7:
+.p3431_6:
+.p3431_7:
     mv s2, a0
     lui a0, %hi(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
     addi a0, a0, %lo(_ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si)
@@ -129702,30 +130282,30 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEC1EOS2_:
     addi a0, a0, 32
     sw a0, 148(s1)
     sw zero, 4(s1)
-    j .p3430_8
-.p3430_9:
-.p3430_10:
+    j .p3431_8
+.p3431_9:
+.p3431_10:
     mv s2, a0
-.p3430_8:
+.p3431_8:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3430_11:
+.p3431_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3430_1:
+.p3431_1:
     .byte 255, 255, 3
-    .uleb128 .p3430_12-.p3430_13
-.p3430_13:
-    .word .p3430_2-.p3430_0, .p3430_3-.p3430_2, .p3430_10-.p3430_0
+    .uleb128 .p3431_12-.p3431_13
+.p3431_13:
+    .word .p3431_2-.p3431_0, .p3431_3-.p3431_2, .p3431_10-.p3431_0
     .byte 0
-    .word .p3430_4-.p3430_0, .p3430_5-.p3430_4, .p3430_7-.p3430_0
+    .word .p3431_4-.p3431_0, .p3431_5-.p3431_4, .p3431_7-.p3431_0
     .byte 0
-    .word .p3430_5-.p3430_0, .p3430_11-.p3430_5, 0
+    .word .p3431_5-.p3431_0, .p3431_11-.p3431_5, 0
     .byte 0
-.p3430_12:
+.p3431_12:
     .balign 4
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEED2Ev:
@@ -129757,7 +130337,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEED2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3431_0:
+.p3432_0:
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     addi sp, sp, -16
@@ -129789,7 +130369,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3432_0:
+.p3433_0:
 
 _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     addi sp, sp, -16
@@ -129821,7 +130401,7 @@ _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3433_0:
+.p3434_0:
 
 _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     addi sp, sp, -16
@@ -129855,7 +130435,7 @@ _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3434_0:
+.p3435_0:
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev:
     addi sp, sp, -16
@@ -129889,19 +130469,19 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3435_0:
+.p3436_0:
 
 _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED0Ev:
     addi a0, a0, -8
     tail _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev
-.p3436_0:
+.p3437_0:
 
 _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED0Ev:
     lw a1, 0(a0)
     lw a1, -12(a1)
     add a0, a0, a1
     tail _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev
-.p3437_0:
+.p3438_0:
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEEaSEOS2_:
     .cfi_startproc
@@ -129935,7 +130515,7 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEEaSEOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3438_0:
+.p3439_0:
     .cfi_endproc
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEE4swapERS2_:
@@ -129968,25 +130548,25 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE4swapERS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt13basic_filebufIcSt11char_traitsIcEE4swapERS2_
-.p3439_0:
+.p3440_0:
     .cfi_endproc
 
 _ZNKSt13basic_fstreamIcSt11char_traitsIcEE5rdbufEv:
     addi a0, a0, 12
     ret
-.p3440_0:
+.p3441_0:
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEE7is_openEv:
     lw a0, 68(a0)
     snez a0, a0
     ret
-.p3441_0:
+.p3442_0:
 
 _ZNKSt13basic_fstreamIcSt11char_traitsIcEE7is_openEv:
     lw a0, 68(a0)
     snez a0, a0
     ret
-.p3442_0:
+.p3443_0:
 
 _ZNSt13basic_fstreamIcSt11char_traitsIcEE5closeEv:
     .cfi_startproc
@@ -129999,12 +130579,12 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE5closeEv:
     mv s0, a0
     addi a0, a0, 12
     call _ZNSt13basic_filebufIcSt11char_traitsIcEE5closeEv
-    beqz a0, .p3443_0
+    beqz a0, .p3444_0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3443_0:
+.p3444_0:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -130013,14 +130593,14 @@ _ZNSt13basic_fstreamIcSt11char_traitsIcEE5closeEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIcSt11char_traitsIcEE8setstateESt12_Ios_Iostate
-.p3443_1:
+.p3444_1:
     .cfi_endproc
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2Ev:
-.p3444_0:
+.p3445_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3444_1
+    .cfi_lsda 27, .p3445_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -130044,10 +130624,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2Ev:
     lw a0, 36(s1)
     sw a0, 8(s0)
     addi s2, s0, 12
-.p3444_2:
+.p3445_2:
     mv a0, s2
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3444_3:
+.p3445_3:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add s0, s0, a0
@@ -130068,8 +130648,8 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3444_4:
-.p3444_5:
+.p3445_4:
+.p3445_5:
     lw a1, 8(s1)
     sw a1, 0(s0)
     lw a1, -12(a1)
@@ -130078,28 +130658,28 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2Ev:
     sw a2, 0(a1)
     sw zero, 4(s0)
     call _Unwind_Resume
-.p3444_6:
+.p3445_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3444_1:
+.p3445_1:
     .byte 255, 255, 3
-    .uleb128 .p3444_7-.p3444_8
-.p3444_8:
-    .word .p3444_0-.p3444_0, .p3444_2-.p3444_0, 0
+    .uleb128 .p3445_7-.p3445_8
+.p3445_8:
+    .word .p3445_0-.p3445_0, .p3445_2-.p3445_0, 0
     .byte 0
-    .word .p3444_2-.p3444_0, .p3444_3-.p3444_2, .p3444_5-.p3444_0
+    .word .p3445_2-.p3445_0, .p3445_3-.p3445_2, .p3445_5-.p3445_0
     .byte 0
-    .word .p3444_3-.p3444_0, .p3444_6-.p3444_3, 0
+    .word .p3445_3-.p3445_0, .p3445_6-.p3445_3, 0
     .byte 0
-.p3444_7:
+.p3445_7:
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
-.p3446_0:
+.p3447_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3446_1
+    .cfi_lsda 27, .p3447_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -130124,12 +130704,12 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
     sw zero, 280(s1)
     sw zero, 284(s1)
     sw zero, 288(s1)
-.p3446_2:
+.p3447_2:
     lui a0, %hi(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
     addi a1, a0, %lo(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
     mv a0, s1
     call _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2Ev
-.p3446_3:
+.p3447_3:
     lui a0, %hi(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -130139,10 +130719,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
     addi a0, a0, 32
     sw a0, 8(s1)
     addi s2, s1, 12
-.p3446_4:
+.p3447_4:
     mv a0, s2
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3446_5:
+.p3447_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add s1, s1, a0
@@ -130163,8 +130743,8 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3446_6:
-.p3446_7:
+.p3447_6:
+.p3447_7:
     mv s2, a0
     lui a0, %hi(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
     addi a0, a0, %lo(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
@@ -130173,37 +130753,37 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1Ev:
     addi a0, a0, 32
     sw a0, 152(s1)
     sw zero, 4(s1)
-    j .p3446_8
-.p3446_9:
-.p3446_10:
+    j .p3447_8
+.p3447_9:
+.p3447_10:
     mv s2, a0
-.p3446_8:
+.p3447_8:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3446_11:
+.p3447_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3446_1:
+.p3447_1:
     .byte 255, 255, 3
-    .uleb128 .p3446_12-.p3446_13
-.p3446_13:
-    .word .p3446_2-.p3446_0, .p3446_3-.p3446_2, .p3446_10-.p3446_0
+    .uleb128 .p3447_12-.p3447_13
+.p3447_13:
+    .word .p3447_2-.p3447_0, .p3447_3-.p3447_2, .p3447_10-.p3447_0
     .byte 0
-    .word .p3446_4-.p3446_0, .p3446_5-.p3446_4, .p3446_7-.p3446_0
+    .word .p3447_4-.p3447_0, .p3447_5-.p3447_4, .p3447_7-.p3447_0
     .byte 0
-    .word .p3446_5-.p3446_0, .p3446_11-.p3446_5, 0
+    .word .p3447_5-.p3447_0, .p3447_11-.p3447_5, 0
     .byte 0
-.p3446_12:
+.p3447_12:
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
-.p3447_0:
+.p3448_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3447_1
+    .cfi_lsda 27, .p3448_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -130236,10 +130816,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     lw a0, 36(s1)
     sw a0, 8(s0)
     addi s4, s0, 12
-.p3447_2:
+.p3448_2:
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3447_3:
+.p3448_3:
     lw a0, 0(s0)
     lw s5, -12(a0)
     add s5, s0, s5
@@ -130254,12 +130834,12 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     sw zero, 16(s5)
     sw s4, 124(s5)
     sw zero, 20(s5)
-.p3447_4:
+.p3448_4:
     mv a0, s0
     mv a1, s3
     mv a2, s2
     call _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3447_5:
+.p3448_5:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -130269,16 +130849,16 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3447_6:
-.p3447_7:
+.p3448_6:
+.p3448_7:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3447_8
-.p3447_9:
-.p3447_10:
+    j .p3448_8
+.p3448_9:
+.p3448_10:
     mv s2, a0
-.p3447_8:
+.p3448_8:
     lw a0, 8(s1)
     sw a0, 0(s0)
     lw a0, -12(a0)
@@ -130288,23 +130868,23 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EPKcSt13_Ios_Openmode:
     sw zero, 4(s0)
     mv a0, s2
     call _Unwind_Resume
-.p3447_11:
+.p3448_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3447_1:
+.p3448_1:
     .byte 255, 255, 3
-    .uleb128 .p3447_12-.p3447_13
-.p3447_13:
-    .word .p3447_0-.p3447_0, .p3447_2-.p3447_0, 0
+    .uleb128 .p3448_12-.p3448_13
+.p3448_13:
+    .word .p3448_0-.p3448_0, .p3448_2-.p3448_0, 0
     .byte 0
-    .word .p3447_2-.p3447_0, .p3447_3-.p3447_2, .p3447_10-.p3447_0
+    .word .p3448_2-.p3448_0, .p3448_3-.p3448_2, .p3448_10-.p3448_0
     .byte 0
-    .word .p3447_4-.p3447_0, .p3447_5-.p3447_4, .p3447_7-.p3447_0
+    .word .p3448_4-.p3448_0, .p3448_5-.p3448_4, .p3448_7-.p3448_0
     .byte 0
-    .word .p3447_5-.p3447_0, .p3447_11-.p3447_5, 0
+    .word .p3448_5-.p3448_0, .p3448_11-.p3448_5, 0
     .byte 0
-.p3447_12:
+.p3448_12:
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
@@ -130322,166 +130902,35 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode:
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3449_0
+    beqz a1, .p3450_0
     lw a1, 124(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3449_1
+    bnez a2, .p3450_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3449_0:
+.p3450_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3449_1:
-    lui a0, %hi(.p3449_2)
-    addi a0, a0, %lo(.p3449_2)
+.p3450_1:
+    lui a0, %hi(.p3450_2)
+    addi a0, a0, %lo(.p3450_2)
     call _ZSt19__throw_ios_failurePKc
-.p3449_3:
+.p3450_3:
     .cfi_endproc
     .section .rodata
-.p3449_2:
+.p3450_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EPKcSt13_Ios_Openmode:
-.p3450_0:
-    .cfi_startproc
-    .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3450_1
-    addi sp, sp, -32
-    .cfi_def_cfa_offset 32
-    sw ra, 28(sp)
-    sw s0, 24(sp)
-    sw s1, 20(sp)
-    sw s2, 16(sp)
-    sw s3, 12(sp)
-    sw s4, 8(sp)
-    sw s5, 4(sp)
-    .cfi_offset ra, -4
-    .cfi_offset s0, -8
-    .cfi_offset s1, -12
-    .cfi_offset s2, -16
-    .cfi_offset s3, -20
-    .cfi_offset s4, -24
-    .cfi_offset s5, -28
-    mv s2, a2
-    mv s3, a1
-    mv s1, a0
-    addi s0, a0, 152
-    mv a0, s0
-    call _ZNSt8ios_baseC2Ev
-    lui a0, %hi(_ZTVSt9basic_iosIwSt11char_traitsIwEE+8)
-    addi a0, a0, %lo(_ZTVSt9basic_iosIwSt11char_traitsIwEE+8)
-    sw a0, 152(s1)
-    sw zero, 264(s1)
-    sw zero, 268(s1)
-    sb zero, 272(s1)
-    sw zero, 276(s1)
-    sw zero, 280(s1)
-    sw zero, 284(s1)
-    sw zero, 288(s1)
-.p3450_2:
-    lui a0, %hi(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
-    addi a1, a0, %lo(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
-    mv a0, s1
-    li a2, 0
-    call _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E
-.p3450_3:
-    lui a0, %hi(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
-    addi a0, a0, %lo(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
-    addi a1, a0, 12
-    sw a1, 0(s1)
-    addi a1, a0, 52
-    sw a1, 152(s1)
-    addi a0, a0, 32
-    sw a0, 8(s1)
-    addi s4, s1, 12
-.p3450_4:
-    mv a0, s4
-    call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3450_5:
-    lw a0, 0(s1)
-    lw s5, -12(a0)
-    add s5, s1, s5
-    mv a0, s5
-    call _ZNSt8ios_base7_M_initEv
-    addi a1, s5, 108
-    mv a0, s5
-    call _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
-    sw zero, 116(s5)
-    sb zero, 120(s5)
-    sw zero, 112(s5)
-    sw zero, 16(s5)
-    sw s4, 124(s5)
-    sw zero, 20(s5)
-.p3450_6:
-    mv a0, s1
-    mv a1, s3
-    mv a2, s2
-    call _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
-.p3450_7:
-    lw ra, 28(sp)
-    lw s0, 24(sp)
-    lw s1, 20(sp)
-    lw s2, 16(sp)
-    lw s3, 12(sp)
-    lw s4, 8(sp)
-    lw s5, 4(sp)
-    addi sp, sp, 32
-    ret
-.p3450_8:
-.p3450_9:
-    mv s2, a0
-    mv a0, s4
-    call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3450_10
-.p3450_11:
-.p3450_12:
-    mv s2, a0
-.p3450_10:
-    lui a0, %hi(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
-    addi a0, a0, %lo(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
-    addi a1, a0, 12
-    sw a1, 0(s1)
-    addi a0, a0, 32
-    sw a0, 152(s1)
-    sw zero, 4(s1)
-    j .p3450_13
-.p3450_14:
-.p3450_15:
-    mv s2, a0
-.p3450_13:
-    mv a0, s0
-    call _ZNSt8ios_baseD2Ev
-    mv a0, s2
-    call _Unwind_Resume
-.p3450_16:
-    .cfi_endproc
-    .section .gcc_except_table
-    .balign 4
-.p3450_1:
-    .byte 255, 255, 3
-    .uleb128 .p3450_17-.p3450_18
-.p3450_18:
-    .word .p3450_2-.p3450_0, .p3450_3-.p3450_2, .p3450_15-.p3450_0
-    .byte 0
-    .word .p3450_4-.p3450_0, .p3450_5-.p3450_4, .p3450_12-.p3450_0
-    .byte 0
-    .word .p3450_6-.p3450_0, .p3450_7-.p3450_6, .p3450_9-.p3450_0
-    .byte 0
-    .word .p3450_7-.p3450_0, .p3450_16-.p3450_7, 0
-    .byte 0
-.p3450_17:
-    .balign 4
-
-_ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
 .p3451_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
@@ -130502,6 +130951,137 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcES
     .cfi_offset s3, -20
     .cfi_offset s4, -24
     .cfi_offset s5, -28
+    mv s2, a2
+    mv s3, a1
+    mv s1, a0
+    addi s0, a0, 152
+    mv a0, s0
+    call _ZNSt8ios_baseC2Ev
+    lui a0, %hi(_ZTVSt9basic_iosIwSt11char_traitsIwEE+8)
+    addi a0, a0, %lo(_ZTVSt9basic_iosIwSt11char_traitsIwEE+8)
+    sw a0, 152(s1)
+    sw zero, 264(s1)
+    sw zero, 268(s1)
+    sb zero, 272(s1)
+    sw zero, 276(s1)
+    sw zero, 280(s1)
+    sw zero, 284(s1)
+    sw zero, 288(s1)
+.p3451_2:
+    lui a0, %hi(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
+    addi a1, a0, %lo(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
+    mv a0, s1
+    li a2, 0
+    call _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E
+.p3451_3:
+    lui a0, %hi(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
+    addi a0, a0, %lo(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
+    addi a1, a0, 12
+    sw a1, 0(s1)
+    addi a1, a0, 52
+    sw a1, 152(s1)
+    addi a0, a0, 32
+    sw a0, 8(s1)
+    addi s4, s1, 12
+.p3451_4:
+    mv a0, s4
+    call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
+.p3451_5:
+    lw a0, 0(s1)
+    lw s5, -12(a0)
+    add s5, s1, s5
+    mv a0, s5
+    call _ZNSt8ios_base7_M_initEv
+    addi a1, s5, 108
+    mv a0, s5
+    call _ZNSt9basic_iosIwSt11char_traitsIwEE15_M_cache_localeERKSt6locale
+    sw zero, 116(s5)
+    sb zero, 120(s5)
+    sw zero, 112(s5)
+    sw zero, 16(s5)
+    sw s4, 124(s5)
+    sw zero, 20(s5)
+.p3451_6:
+    mv a0, s1
+    mv a1, s3
+    mv a2, s2
+    call _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openEPKcSt13_Ios_Openmode
+.p3451_7:
+    lw ra, 28(sp)
+    lw s0, 24(sp)
+    lw s1, 20(sp)
+    lw s2, 16(sp)
+    lw s3, 12(sp)
+    lw s4, 8(sp)
+    lw s5, 4(sp)
+    addi sp, sp, 32
+    ret
+.p3451_8:
+.p3451_9:
+    mv s2, a0
+    mv a0, s4
+    call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
+    j .p3451_10
+.p3451_11:
+.p3451_12:
+    mv s2, a0
+.p3451_10:
+    lui a0, %hi(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
+    addi a0, a0, %lo(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
+    addi a1, a0, 12
+    sw a1, 0(s1)
+    addi a0, a0, 32
+    sw a0, 152(s1)
+    sw zero, 4(s1)
+    j .p3451_13
+.p3451_14:
+.p3451_15:
+    mv s2, a0
+.p3451_13:
+    mv a0, s0
+    call _ZNSt8ios_baseD2Ev
+    mv a0, s2
+    call _Unwind_Resume
+.p3451_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3451_1:
+    .byte 255, 255, 3
+    .uleb128 .p3451_17-.p3451_18
+.p3451_18:
+    .word .p3451_2-.p3451_0, .p3451_3-.p3451_2, .p3451_15-.p3451_0
+    .byte 0
+    .word .p3451_4-.p3451_0, .p3451_5-.p3451_4, .p3451_12-.p3451_0
+    .byte 0
+    .word .p3451_6-.p3451_0, .p3451_7-.p3451_6, .p3451_9-.p3451_0
+    .byte 0
+    .word .p3451_7-.p3451_0, .p3451_16-.p3451_7, 0
+    .byte 0
+.p3451_17:
+    .balign 4
+
+_ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
+.p3452_0:
+    .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3452_1
+    addi sp, sp, -32
+    .cfi_def_cfa_offset 32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    sw s3, 12(sp)
+    sw s4, 8(sp)
+    sw s5, 4(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    .cfi_offset s2, -16
+    .cfi_offset s3, -20
+    .cfi_offset s4, -24
+    .cfi_offset s5, -28
     mv s2, a3
     mv s3, a2
     mv s1, a1
@@ -130518,10 +131098,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcES
     lw a0, 36(s1)
     sw a0, 8(s0)
     addi s4, s0, 12
-.p3451_2:
+.p3452_2:
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3451_3:
+.p3452_3:
     lw a0, 0(s0)
     lw s5, -12(a0)
     add s5, s0, s5
@@ -130536,12 +131116,12 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcES
     sw zero, 16(s5)
     sw s4, 124(s5)
     sw zero, 20(s5)
-.p3451_4:
+.p3452_4:
     mv a0, s0
     mv a1, s3
     mv a2, s2
     call _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3451_5:
+.p3452_5:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -130551,16 +131131,16 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcES
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3451_6:
-.p3451_7:
+.p3452_6:
+.p3452_7:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3451_8
-.p3451_9:
-.p3451_10:
+    j .p3452_8
+.p3452_9:
+.p3452_10:
     mv s2, a0
-.p3451_8:
+.p3452_8:
     lw a0, 8(s1)
     sw a0, 0(s0)
     lw a0, -12(a0)
@@ -130570,23 +131150,23 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2ERKNSt7__cxx1112basic_stringIcS0_IcES
     sw zero, 4(s0)
     mv a0, s2
     call _Unwind_Resume
-.p3451_11:
+.p3452_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3451_1:
+.p3452_1:
     .byte 255, 255, 3
-    .uleb128 .p3451_12-.p3451_13
-.p3451_13:
-    .word .p3451_0-.p3451_0, .p3451_2-.p3451_0, 0
+    .uleb128 .p3452_12-.p3452_13
+.p3452_13:
+    .word .p3452_0-.p3452_0, .p3452_2-.p3452_0, 0
     .byte 0
-    .word .p3451_2-.p3451_0, .p3451_3-.p3451_2, .p3451_10-.p3451_0
+    .word .p3452_2-.p3452_0, .p3452_3-.p3452_2, .p3452_10-.p3452_0
     .byte 0
-    .word .p3451_4-.p3451_0, .p3451_5-.p3451_4, .p3451_7-.p3451_0
+    .word .p3452_4-.p3452_0, .p3452_5-.p3452_4, .p3452_7-.p3452_0
     .byte 0
-    .word .p3451_5-.p3451_0, .p3451_11-.p3451_5, 0
+    .word .p3452_5-.p3452_0, .p3452_11-.p3452_5, 0
     .byte 0
-.p3451_12:
+.p3452_12:
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
@@ -130605,39 +131185,39 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_I
     lw a2, -12(a1)
     mv a1, a0
     add a0, s0, a2
-    beqz a1, .p3452_0
+    beqz a1, .p3453_0
     lw a1, 124(a0)
     lw a2, 16(a0)
     seqz a1, a1
     and a2, a2, a1
     sw a1, 20(a0)
-    bnez a2, .p3452_1
+    bnez a2, .p3453_1
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3452_0:
+.p3453_0:
     li a1, 4
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3452_1:
-    lui a0, %hi(.p3452_2)
-    addi a0, a0, %lo(.p3452_2)
+.p3453_1:
+    lui a0, %hi(.p3453_2)
+    addi a0, a0, %lo(.p3453_2)
     call _ZSt19__throw_ios_failurePKc
-.p3452_3:
+.p3453_3:
     .cfi_endproc
     .section .rodata
-.p3452_2:
+.p3453_2:
     .asciz "basic_ios::clear"
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode:
-.p3453_0:
+.p3454_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3453_1
+    .cfi_lsda 27, .p3454_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -130670,13 +131250,13 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     sw zero, 280(s1)
     sw zero, 284(s1)
     sw zero, 288(s1)
-.p3453_2:
+.p3454_2:
     lui a0, %hi(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
     addi a1, a0, %lo(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
     mv a0, s1
     li a2, 0
     call _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E
-.p3453_3:
+.p3454_3:
     lui a0, %hi(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -130686,10 +131266,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     addi a0, a0, 32
     sw a0, 8(s1)
     addi s4, s1, 12
-.p3453_4:
+.p3454_4:
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2Ev
-.p3453_5:
+.p3454_5:
     lw a0, 0(s1)
     lw s5, -12(a0)
     add s5, s1, s5
@@ -130704,12 +131284,12 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     sw zero, 16(s5)
     sw s4, 124(s5)
     sw zero, 20(s5)
-.p3453_6:
+.p3454_6:
     mv a0, s1
     mv a1, s3
     mv a2, s2
     call _ZNSt13basic_fstreamIwSt11char_traitsIwEE4openERKNSt7__cxx1112basic_stringIcS0_IcESaIcEEESt13_Ios_Openmode
-.p3453_7:
+.p3454_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -130719,16 +131299,16 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3453_8:
-.p3453_9:
+.p3454_8:
+.p3454_9:
     mv s2, a0
     mv a0, s4
     call _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev
-    j .p3453_10
-.p3453_11:
-.p3453_12:
+    j .p3454_10
+.p3454_11:
+.p3454_12:
     mv s2, a0
-.p3453_10:
+.p3454_10:
     lui a0, %hi(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
     addi a0, a0, %lo(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
     addi a1, a0, 12
@@ -130736,39 +131316,39 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1ERKNSt7__cxx1112basic_stringIcS0_IcES
     addi a0, a0, 32
     sw a0, 152(s1)
     sw zero, 4(s1)
-    j .p3453_13
-.p3453_14:
-.p3453_15:
+    j .p3454_13
+.p3454_14:
+.p3454_15:
     mv s2, a0
-.p3453_13:
+.p3454_13:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3453_16:
+.p3454_16:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3453_1:
+.p3454_1:
     .byte 255, 255, 3
-    .uleb128 .p3453_17-.p3453_18
-.p3453_18:
-    .word .p3453_2-.p3453_0, .p3453_3-.p3453_2, .p3453_15-.p3453_0
+    .uleb128 .p3454_17-.p3454_18
+.p3454_18:
+    .word .p3454_2-.p3454_0, .p3454_3-.p3454_2, .p3454_15-.p3454_0
     .byte 0
-    .word .p3453_4-.p3453_0, .p3453_5-.p3453_4, .p3453_12-.p3453_0
+    .word .p3454_4-.p3454_0, .p3454_5-.p3454_4, .p3454_12-.p3454_0
     .byte 0
-    .word .p3453_6-.p3453_0, .p3453_7-.p3453_6, .p3453_9-.p3453_0
+    .word .p3454_6-.p3454_0, .p3454_7-.p3454_6, .p3454_9-.p3454_0
     .byte 0
-    .word .p3453_7-.p3453_0, .p3453_16-.p3453_7, 0
+    .word .p3454_7-.p3454_0, .p3454_16-.p3454_7, 0
     .byte 0
-.p3453_17:
+.p3454_17:
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EOS2_:
-.p3454_0:
+.p3455_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3454_1
+    .cfi_lsda 27, .p3455_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -130796,10 +131376,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EOS2_:
     sw a0, 8(s0)
     addi s2, s0, 12
     addi a1, s3, 12
-.p3454_2:
+.p3455_2:
     mv a0, s2
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3454_3:
+.p3455_3:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -130811,8 +131391,8 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3454_4:
-.p3454_5:
+.p3455_4:
+.p3455_5:
     lw a1, 8(s1)
     sw a1, 0(s0)
     lw a1, -12(a1)
@@ -130821,28 +131401,28 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC2EOS2_:
     sw a2, 0(a1)
     sw zero, 4(s0)
     call _Unwind_Resume
-.p3454_6:
+.p3455_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3454_1:
+.p3455_1:
     .byte 255, 255, 3
-    .uleb128 .p3454_7-.p3454_8
-.p3454_8:
-    .word .p3454_0-.p3454_0, .p3454_2-.p3454_0, 0
+    .uleb128 .p3455_7-.p3455_8
+.p3455_8:
+    .word .p3455_0-.p3455_0, .p3455_2-.p3455_0, 0
     .byte 0
-    .word .p3454_2-.p3454_0, .p3454_3-.p3454_2, .p3454_5-.p3454_0
+    .word .p3455_2-.p3455_0, .p3455_3-.p3455_2, .p3455_5-.p3455_0
     .byte 0
-    .word .p3454_3-.p3454_0, .p3454_6-.p3454_3, 0
+    .word .p3455_3-.p3455_0, .p3455_6-.p3455_3, 0
     .byte 0
-.p3454_7:
+.p3455_7:
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
-.p3456_0:
+.p3457_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3456_1
+    .cfi_lsda 27, .p3457_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -130870,13 +131450,13 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
     sw zero, 280(s1)
     sw zero, 284(s1)
     sw zero, 288(s1)
-.p3456_2:
+.p3457_2:
     lui a0, %hi(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
     addi a1, a0, %lo(_ZTTSt13basic_fstreamIwSt11char_traitsIwEE+4)
     mv a0, s1
     mv a2, s2
     call _ZNSt14basic_iostreamIwSt11char_traitsIwEEC2EOS2_
-.p3456_3:
+.p3457_3:
     lui a0, %hi(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
     addi a0, a0, %lo(_ZTVSt13basic_fstreamIwSt11char_traitsIwEE)
     addi a1, a0, 12
@@ -130887,10 +131467,10 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
     sw a0, 8(s1)
     addi s3, s1, 12
     addi a1, s2, 12
-.p3456_4:
+.p3457_4:
     mv a0, s3
     call _ZNSt13basic_filebufIwSt11char_traitsIwEEC2EOS2_
-.p3456_5:
+.p3457_5:
     lw a0, 0(s1)
     lw a0, -12(a0)
     add a0, s1, a0
@@ -130902,8 +131482,8 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3456_6:
-.p3456_7:
+.p3457_6:
+.p3457_7:
     mv s2, a0
     lui a0, %hi(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
     addi a0, a0, %lo(_ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E)
@@ -130912,30 +131492,30 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEC1EOS2_:
     addi a0, a0, 32
     sw a0, 152(s1)
     sw zero, 4(s1)
-    j .p3456_8
-.p3456_9:
-.p3456_10:
+    j .p3457_8
+.p3457_9:
+.p3457_10:
     mv s2, a0
-.p3456_8:
+.p3457_8:
     mv a0, s0
     call _ZNSt8ios_baseD2Ev
     mv a0, s2
     call _Unwind_Resume
-.p3456_11:
+.p3457_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3456_1:
+.p3457_1:
     .byte 255, 255, 3
-    .uleb128 .p3456_12-.p3456_13
-.p3456_13:
-    .word .p3456_2-.p3456_0, .p3456_3-.p3456_2, .p3456_10-.p3456_0
+    .uleb128 .p3457_12-.p3457_13
+.p3457_13:
+    .word .p3457_2-.p3457_0, .p3457_3-.p3457_2, .p3457_10-.p3457_0
     .byte 0
-    .word .p3456_4-.p3456_0, .p3456_5-.p3456_4, .p3456_7-.p3456_0
+    .word .p3457_4-.p3457_0, .p3457_5-.p3457_4, .p3457_7-.p3457_0
     .byte 0
-    .word .p3456_5-.p3456_0, .p3456_11-.p3456_5, 0
+    .word .p3457_5-.p3457_0, .p3457_11-.p3457_5, 0
     .byte 0
-.p3456_12:
+.p3457_12:
     .balign 4
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEED2Ev:
@@ -130967,7 +131547,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEED2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3457_0:
+.p3458_0:
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     addi sp, sp, -16
@@ -130999,7 +131579,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3458_0:
+.p3459_0:
 
 _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     addi sp, sp, -16
@@ -131031,7 +131611,7 @@ _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3459_0:
+.p3460_0:
 
 _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     addi sp, sp, -16
@@ -131065,7 +131645,7 @@ _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt8ios_baseD2Ev
-.p3460_0:
+.p3461_0:
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev:
     addi sp, sp, -16
@@ -131099,19 +131679,19 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3461_0:
+.p3462_0:
 
 _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED0Ev:
     addi a0, a0, -8
     tail _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev
-.p3462_0:
+.p3463_0:
 
 _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED0Ev:
     lw a1, 0(a0)
     lw a1, -12(a1)
     add a0, a0, a1
     tail _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev
-.p3463_0:
+.p3464_0:
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEEaSEOS2_:
     .cfi_startproc
@@ -131145,7 +131725,7 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEEaSEOS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3464_0:
+.p3465_0:
     .cfi_endproc
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEE4swapERS2_:
@@ -131178,25 +131758,25 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE4swapERS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt13basic_filebufIwSt11char_traitsIwEE4swapERS2_
-.p3465_0:
+.p3466_0:
     .cfi_endproc
 
 _ZNKSt13basic_fstreamIwSt11char_traitsIwEE5rdbufEv:
     addi a0, a0, 12
     ret
-.p3466_0:
+.p3467_0:
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEE7is_openEv:
     lw a0, 68(a0)
     snez a0, a0
     ret
-.p3467_0:
+.p3468_0:
 
 _ZNKSt13basic_fstreamIwSt11char_traitsIwEE7is_openEv:
     lw a0, 68(a0)
     snez a0, a0
     ret
-.p3468_0:
+.p3469_0:
 
 _ZNSt13basic_fstreamIwSt11char_traitsIwEE5closeEv:
     .cfi_startproc
@@ -131209,12 +131789,12 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE5closeEv:
     mv s0, a0
     addi a0, a0, 12
     call _ZNSt13basic_filebufIwSt11char_traitsIwEE5closeEv
-    beqz a0, .p3469_0
+    beqz a0, .p3470_0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3469_0:
+.p3470_0:
     lw a0, 0(s0)
     lw a0, -12(a0)
     add a0, s0, a0
@@ -131223,50 +131803,50 @@ _ZNSt13basic_fstreamIwSt11char_traitsIwEE5closeEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt9basic_iosIwSt11char_traitsIwEE8setstateESt12_Ios_Iostate
-.p3469_1:
+.p3470_1:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcEC2EP15pthread_mutex_t:
     sw zero, 0(a0)
     sb zero, 4(a0)
     ret
-.p3470_0:
+.p3471_0:
 
 _ZNSt12__basic_fileIcED2Ev:
-.p3471_0:
+.p3472_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3471_1
+    .cfi_lsda 27, .p3472_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
     .cfi_offset ra, -4
-.p3471_2:
+.p3472_2:
     call _ZNSt12__basic_fileIcE5closeEv
-.p3471_3:
+.p3472_3:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p3471_4:
-.p3471_5:
+.p3472_4:
+.p3472_5:
     call __clang_call_terminate
-.p3471_6:
+.p3472_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3471_1:
+.p3472_1:
     .byte 255, 155
-    .uleb128 .p3471_7-.p3471_8
-.p3471_8:
+    .uleb128 .p3472_7-.p3472_8
+.p3472_8:
     .byte 3
-    .uleb128 .p3471_9-.p3471_10
-.p3471_10:
-    .word .p3471_2-.p3471_0, .p3471_3-.p3471_2, .p3471_5-.p3471_0
+    .uleb128 .p3472_9-.p3472_10
+.p3472_10:
+    .word .p3472_2-.p3472_0, .p3472_3-.p3472_2, .p3472_5-.p3472_0
     .byte 1
-.p3471_9:
+.p3472_9:
     .byte 1, 0
     .word 0
-.p3471_7:
+.p3472_7:
     .balign 4
 
 _ZStL8flags_ofSt13_Ios_Openmode:
@@ -131276,22 +131856,22 @@ _ZStL8flags_ofSt13_Ios_Openmode:
     snez a1, a3
     and a4, a1, a2
     li a2, 2
-    bnez a4, .p3472_0
+    bnez a4, .p3473_0
     mv a2, a1
-.p3472_0:
+.p3473_0:
     andi a4, a0, 25
     li a1, -1
-    beqz a4, .p3472_1
+    beqz a4, .p3473_1
     andi a5, a0, 32
     andi a4, a0, 1
-    bnez a5, .p3472_2
-    beqz a4, .p3472_3
+    bnez a5, .p3473_2
+    beqz a4, .p3473_3
     addi a1, a2, 1088
-    j .p3472_4
-.p3472_2:
-    bnez a4, .p3472_1
-    beqz a3, .p3472_1
-.p3472_3:
+    j .p3473_4
+.p3473_2:
+    bnez a4, .p3473_1
+    beqz a3, .p3473_1
+.p3473_3:
     snez a1, a3
     andi a3, a0, 40
     addi a3, a3, -8
@@ -131300,18 +131880,18 @@ _ZStL8flags_ofSt13_Ios_Openmode:
     neg a1, a1
     andi a1, a1, 576
     or a1, a2, a1
-.p3472_4:
+.p3473_4:
     andi a0, a0, 64
-    beqz a0, .p3472_1
+    beqz a0, .p3473_1
     slli a0, a1, 25
     srli a0, a0, 31
     addi a0, a0, -1
     or a0, a1, a0
     ori a1, a0, 128
-.p3472_1:
+.p3473_1:
     mv a0, a1
     ret
-.p3472_5:
+.p3473_5:
 
 _ZNSt12__basic_fileIcE8sys_openEiSt13_Ios_Openmode:
     .cfi_startproc
@@ -131325,28 +131905,28 @@ _ZNSt12__basic_fileIcE8sys_openEiSt13_Ios_Openmode:
     .cfi_offset s1, -12
     mv s0, a0
     li a0, 0
-    bltz a1, .p3473_0
+    bltz a1, .p3474_0
     mv s1, a1
     lw a1, 0(s0)
-    bnez a1, .p3473_0
+    bnez a1, .p3474_0
     mv a0, a2
     call _ZStL8flags_ofSt13_Ios_Openmode
-    bltz a0, .p3473_1
+    bltz a0, .p3474_1
     addi s1, s1, 1
     sw s1, 0(s0)
     li a0, 1
     sb a0, 4(s0)
     mv a0, s0
-    j .p3473_0
-.p3473_1:
+    j .p3474_0
+.p3474_1:
     li a0, 0
-.p3473_0:
+.p3474_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3473_2:
+.p3474_2:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE8sys_openEP8_IO_FILESt13_Ios_Openmode:
@@ -131355,32 +131935,24 @@ _ZNSt12__basic_fileIcE8sys_openEP8_IO_FILESt13_Ios_Openmode:
     sw s0, 8(sp)
     mv s0, a0
     lw a0, 0(a0)
-    beqz a0, .p3474_0
+    beqz a0, .p3475_0
     li s0, 0
-    j .p3474_1
-.p3474_0:
+    j .p3475_1
+.p3475_0:
     mv a0, a1
     call fileno
     addi a0, a0, 1
     sw a0, 0(s0)
     sb zero, 4(s0)
-.p3474_1:
+.p3475_1:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3474_2:
+.p3475_2:
 
 _ZNSt12__basic_fileIcE2fdEv:
-    .cfi_startproc
-    lw a0, 0(a0)
-    addi a0, a0, -1
-    ret
-.p3475_0:
-    .cfi_endproc
-
-_ZNSt12__basic_fileIcE4fileEv:
     .cfi_startproc
     lw a0, 0(a0)
     addi a0, a0, -1
@@ -131388,10 +131960,18 @@ _ZNSt12__basic_fileIcE4fileEv:
 .p3476_0:
     .cfi_endproc
 
+_ZNSt12__basic_fileIcE4fileEv:
+    .cfi_startproc
+    lw a0, 0(a0)
+    addi a0, a0, -1
+    ret
+.p3477_0:
+    .cfi_endproc
+
 _ZNSt12__basic_fileIcE4syncEv:
     li a0, 0
     ret
-.p3477_0:
+.p3478_0:
 
 _ZNSt13basic_filebufIcSt11char_traitsIcEEC1Ev:
     j _ZNSt13basic_filebufIcSt11char_traitsIcEEC2Ev
@@ -131418,188 +131998,228 @@ _ZNSt12__basic_fileIcED1Ev:
     j _ZNSt12__basic_fileIcED2Ev
 
 _ZTVSt13basic_filebufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word 0, _ZTISt13basic_filebufIcSt11char_traitsIcEE, _ZNSt13basic_filebufIcSt11char_traitsIcEED2Ev, _ZNSt13basic_filebufIcSt11char_traitsIcEED0Ev, _ZNSt13basic_filebufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt13basic_filebufIcSt11char_traitsIcEE6setbufEPci, _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt13basic_filebufIcSt11char_traitsIcEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .word _ZNSt13basic_filebufIcSt11char_traitsIcEE4syncEv, _ZNSt13basic_filebufIcSt11char_traitsIcEE9showmanycEv, _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsgetnEPci, _ZNSt13basic_filebufIcSt11char_traitsIcEE9underflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE5uflowEv, _ZNSt13basic_filebufIcSt11char_traitsIcEE9pbackfailEi, _ZNSt13basic_filebufIcSt11char_traitsIcEE6xsputnEPKci, _ZNSt13basic_filebufIcSt11char_traitsIcEE8overflowEi
     .balign 4
 
 _ZTVSt13basic_filebufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 0, _ZTISt13basic_filebufIwSt11char_traitsIwEE, _ZNSt13basic_filebufIwSt11char_traitsIwEED2Ev, _ZNSt13basic_filebufIwSt11char_traitsIwEED0Ev, _ZNSt13basic_filebufIwSt11char_traitsIwEE5imbueERKSt6locale, _ZNSt13basic_filebufIwSt11char_traitsIwEE6setbufEPwi, _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt13basic_filebufIwSt11char_traitsIwEE7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
     .word _ZNSt13basic_filebufIwSt11char_traitsIwEE4syncEv, _ZNSt13basic_filebufIwSt11char_traitsIwEE9showmanycEv, _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsgetnEPwi, _ZNSt13basic_filebufIwSt11char_traitsIwEE9underflowEv, _ZNSt15basic_streambufIwSt11char_traitsIwEE5uflowEv, _ZNSt13basic_filebufIwSt11char_traitsIwEE9pbackfailEj, _ZNSt13basic_filebufIwSt11char_traitsIwEE6xsputnEPKwi, _ZNSt13basic_filebufIwSt11char_traitsIwEE8overflowEj
     .balign 4
 
 _ZTVSt14basic_ifstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word 144, 0, _ZTISt14basic_ifstreamIcSt11char_traitsIcEE, _ZNSt14basic_ifstreamIcSt11char_traitsIcEED1Ev, _ZNSt14basic_ifstreamIcSt11char_traitsIcEED0Ev, 4294967152, 4294967152, _ZTISt14basic_ifstreamIcSt11char_traitsIcEE
     .word _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED1Ev, _ZTv0_n12_NSt14basic_ifstreamIcSt11char_traitsIcEED0Ev
     .balign 4
 
 _ZTTSt14basic_ifstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVSt14basic_ifstreamIcSt11char_traitsIcEE+12, _ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si+12, _ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si+32, _ZTVSt14basic_ifstreamIcSt11char_traitsIcEE+32
     .balign 4
 
 _ZTVSt14basic_ifstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 148, 0, _ZTISt14basic_ifstreamIwSt11char_traitsIwEE, _ZNSt14basic_ifstreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_ifstreamIwSt11char_traitsIwEED0Ev, 4294967148, 4294967148, _ZTISt14basic_ifstreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_ifstreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt14basic_ifstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVSt14basic_ifstreamIwSt11char_traitsIwEE+12, _ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+12, _ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+32, _ZTVSt14basic_ifstreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVSt14basic_ofstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word 140, 0, _ZTISt14basic_ofstreamIcSt11char_traitsIcEE, _ZNSt14basic_ofstreamIcSt11char_traitsIcEED1Ev, _ZNSt14basic_ofstreamIcSt11char_traitsIcEED0Ev, 4294967156, 4294967156, _ZTISt14basic_ofstreamIcSt11char_traitsIcEE
     .word _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED1Ev, _ZTv0_n12_NSt14basic_ofstreamIcSt11char_traitsIcEED0Ev
     .balign 4
 
 _ZTTSt14basic_ofstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVSt14basic_ofstreamIcSt11char_traitsIcEE+12, _ZTCSt14basic_ofstreamIcSt11char_traitsIcEE0_So+12, _ZTCSt14basic_ofstreamIcSt11char_traitsIcEE0_So+32, _ZTVSt14basic_ofstreamIcSt11char_traitsIcEE+32
     .balign 4
 
 _ZTVSt14basic_ofstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 144, 0, _ZTISt14basic_ofstreamIwSt11char_traitsIwEE, _ZNSt14basic_ofstreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_ofstreamIwSt11char_traitsIwEED0Ev, 4294967152, 4294967152, _ZTISt14basic_ofstreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_ofstreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt14basic_ofstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVSt14basic_ofstreamIwSt11char_traitsIwEE+12, _ZTCSt14basic_ofstreamIwSt11char_traitsIwEE0_St13basic_ostreamIwS1_E+12, _ZTCSt14basic_ofstreamIwSt11char_traitsIwEE0_St13basic_ostreamIwS1_E+32, _ZTVSt14basic_ofstreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTVSt13basic_fstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word 148, 0, _ZTISt13basic_fstreamIcSt11char_traitsIcEE, _ZNSt13basic_fstreamIcSt11char_traitsIcEED1Ev, _ZNSt13basic_fstreamIcSt11char_traitsIcEED0Ev, 140, 4294967288, _ZTISt13basic_fstreamIcSt11char_traitsIcEE
     .word _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev, _ZThn8_NSt13basic_fstreamIcSt11char_traitsIcEED0Ev, 4294967148, 4294967148, _ZTISt13basic_fstreamIcSt11char_traitsIcEE, _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED1Ev, _ZTv0_n12_NSt13basic_fstreamIcSt11char_traitsIcEED0Ev
     .balign 4
 
 _ZTTSt13basic_fstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVSt13basic_fstreamIcSt11char_traitsIcEE+12, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Sd+12, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si+12, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si+32, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE8_So+12, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE8_So+32, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Sd+52, _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Sd+32
     .word _ZTVSt13basic_fstreamIcSt11char_traitsIcEE+52, _ZTVSt13basic_fstreamIcSt11char_traitsIcEE+32
     .balign 4
 
 _ZTVSt13basic_fstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word 152, 0, _ZTISt13basic_fstreamIwSt11char_traitsIwEE, _ZNSt13basic_fstreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_fstreamIwSt11char_traitsIwEED0Ev, 144, 4294967288, _ZTISt13basic_fstreamIwSt11char_traitsIwEE
     .word _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev, _ZThn8_NSt13basic_fstreamIwSt11char_traitsIwEED0Ev, 4294967144, 4294967144, _ZTISt13basic_fstreamIwSt11char_traitsIwEE, _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_fstreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTTSt13basic_fstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVSt13basic_fstreamIwSt11char_traitsIwEE+12, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St14basic_iostreamIwS1_E+12, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+12, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E+32, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E+12, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E+32, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St14basic_iostreamIwS1_E+52, _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St14basic_iostreamIwS1_E+32
     .word _ZTVSt13basic_fstreamIwSt11char_traitsIwEE+52, _ZTVSt13basic_fstreamIwSt11char_traitsIwEE+32
     .balign 4
 
 _ZTSSt13basic_filebufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St13basic_filebufIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt13basic_filebufIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13basic_filebufIcSt11char_traitsIcEE, _ZTISt15basic_streambufIcSt11char_traitsIcEE
     .balign 4
 
 _ZTSSt13basic_filebufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St13basic_filebufIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt13basic_filebufIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13basic_filebufIwSt11char_traitsIwEE, _ZTISt15basic_streambufIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCSt14basic_ifstreamIcSt11char_traitsIcEE0_Si:
+    .section .data.rel.ro
     .word 144, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967152, 4294967152, _ZTISi
     .word _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTSSt14basic_ifstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St14basic_ifstreamIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt14basic_ifstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14basic_ifstreamIcSt11char_traitsIcEE, _ZTISi
     .balign 4
 
 _ZTCSt14basic_ifstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E:
+    .section .data.rel.ro
     .word 148, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967148, 4294967148, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSSt14basic_ifstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St14basic_ifstreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt14basic_ifstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14basic_ifstreamIwSt11char_traitsIwEE, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCSt14basic_ofstreamIcSt11char_traitsIcEE0_So:
+    .section .data.rel.ro
     .word 140, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967156, 4294967156, _ZTISo
     .word _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSSt14basic_ofstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St14basic_ofstreamIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt14basic_ofstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14basic_ofstreamIcSt11char_traitsIcEE, _ZTISo
     .balign 4
 
 _ZTCSt14basic_ofstreamIwSt11char_traitsIwEE0_St13basic_ostreamIwS1_E:
+    .section .data.rel.ro
     .word 144, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967152, 4294967152, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSSt14basic_ofstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St14basic_ofstreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt14basic_ofstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt14basic_ofstreamIwSt11char_traitsIwEE, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Sd:
+    .section .data.rel.ro
     .word 148, 0, _ZTISd, _ZNSdD1Ev, _ZNSdD0Ev, 140, 4294967288, _ZTISd
     .word _ZThn8_NSdD1Ev, _ZThn8_NSdD0Ev, 4294967148, 4294967148, _ZTISd, _ZTv0_n12_NSdD1Ev, _ZTv0_n12_NSdD0Ev
     .balign 4
 
 _ZTCSt13basic_fstreamIcSt11char_traitsIcEE0_Si:
+    .section .data.rel.ro
     .word 148, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, 4294967148, 4294967148, _ZTISi
     .word _ZTv0_n12_NSiD1Ev, _ZTv0_n12_NSiD0Ev
     .balign 4
 
 _ZTCSt13basic_fstreamIcSt11char_traitsIcEE8_So:
+    .section .data.rel.ro
     .word 140, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, 4294967156, 4294967156, _ZTISo
     .word _ZTv0_n12_NSoD1Ev, _ZTv0_n12_NSoD0Ev
     .balign 4
 
 _ZTSSt13basic_fstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .asciz "St13basic_fstreamIcSt11char_traitsIcEE"
     .balign 4
 
 _ZTISt13basic_fstreamIcSt11char_traitsIcEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13basic_fstreamIcSt11char_traitsIcEE, _ZTISd
     .balign 4
 
 _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St14basic_iostreamIwS1_E:
+    .section .data.rel.ro
     .word 152, 0, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZNSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZNSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 144, 4294967288, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .word _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZThn8_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev, 4294967144, 4294967144, _ZTISt14basic_iostreamIwSt11char_traitsIwEE, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt14basic_iostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCSt13basic_fstreamIwSt11char_traitsIwEE0_St13basic_istreamIwS1_E:
+    .section .data.rel.ro
     .word 152, 0, _ZTISt13basic_istreamIwSt11char_traitsIwEE, _ZNSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_istreamIwSt11char_traitsIwEED0Ev, 4294967144, 4294967144, _ZTISt13basic_istreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_istreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTCSt13basic_fstreamIwSt11char_traitsIwEE8_St13basic_ostreamIwS1_E:
+    .section .data.rel.ro
     .word 144, 0, _ZTISt13basic_ostreamIwSt11char_traitsIwEE, _ZNSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZNSt13basic_ostreamIwSt11char_traitsIwEED0Ev, 4294967152, 4294967152, _ZTISt13basic_ostreamIwSt11char_traitsIwEE
     .word _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED1Ev, _ZTv0_n12_NSt13basic_ostreamIwSt11char_traitsIwEED0Ev
     .balign 4
 
 _ZTSSt13basic_fstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .asciz "St13basic_fstreamIwSt11char_traitsIwEE"
     .balign 4
 
 _ZTISt13basic_fstreamIwSt11char_traitsIwEE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt13basic_fstreamIwSt11char_traitsIwEE, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .balign 4
 
 _ZNSt7codecvtIDsc11__mbstate_tED2Ev:
     tail _ZNSt6locale5facetD2Ev
-.p3623_0:
+.p3624_0:
 
 _ZNSt7codecvtIDsc11__mbstate_tED0Ev:
     addi sp, sp, -16
@@ -131612,7 +132232,7 @@ _ZNSt7codecvtIDsc11__mbstate_tED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3624_0:
+.p3625_0:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE6do_outERS0_PKDsS4_RS4_PcS6_RS6_:
     mv a0, a4
@@ -131625,7 +132245,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE6do_outERS0_PKDsS4_RS4_PcS6_RS6_:
     mv a3, a6
     li a5, 0
     tail _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3625_0:
+.p3626_0:
 
 _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     addi sp, sp, -64
@@ -131648,16 +132268,16 @@ _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     mv s2, a2
     mv s3, a1
     mv s4, a0
-    beqz a5, .p3626_0
+    beqz a5, .p3627_0
     lw a0, 0(s2)
     sub a0, s1, a0
     li a1, 3
     li s5, 1
-    bltu a0, a1, .p3626_1
+    bltu a0, a1, .p3627_1
     li a0, 2
     lui a1, 16
     addi a1, a1, -257
-.p3626_2:
+.p3627_2:
     lw a2, 0(s2)
     andi a3, a1, 63
     addi a3, a3, 128
@@ -131665,16 +132285,16 @@ _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     sb a3, 0(a2)
     addi a0, a0, -1
     srli a1, a1, 6
-    bnez a0, .p3626_2
+    bnez a0, .p3627_2
     lw a0, 0(s2)
     li a1, 239
     sb a1, 0(a0)
     lw a0, 0(s2)
     addi a0, a0, 3
     sw a0, 0(s2)
-.p3626_0:
+.p3627_0:
     lw a0, 0(s4)
-    beq a0, s3, .p3626_3
+    beq a0, s3, .p3627_3
     lui a1, 1048562
     addi s6, a1, 1024
     li s7, 2047
@@ -131682,46 +132302,46 @@ _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     li s9, 4
     lui s10, 16
     li s11, 1023
-.p3626_4:
+.p3627_4:
     lhu a2, 0(a0)
     add a1, s6, a2
     addi a1, a1, 1024
-    bltu s7, a1, .p3626_5
+    bltu s7, a1, .p3627_5
     srli a2, a2, 10
-    bltu s8, a2, .p3626_6
+    bltu s8, a2, .p3627_6
     sub a2, s3, a0
-    blt a2, s9, .p3626_7
+    blt a2, s9, .p3627_7
     lhu a0, 2(a0)
     add a0, a0, s6
     li s5, 2
-    bltu s11, a0, .p3626_1
+    bltu s11, a0, .p3627_1
     slli a1, a1, 10
     add a0, a0, s10
     add a2, a1, a0
-    bgeu s0, a2, .p3626_8
-    j .p3626_6
-.p3626_5:
+    bgeu s0, a2, .p3627_8
+    j .p3627_6
+.p3627_5:
     li s5, 1
-    bltu s0, a2, .p3626_6
-.p3626_8:
+    bltu s0, a2, .p3627_6
+.p3627_8:
     mv a0, s2
     mv a1, s1
     call _ZL17__lasm_write_utf8RPhS_Di
-    beqz a0, .p3626_7
+    beqz a0, .p3627_7
     lw a0, 0(s4)
     slli s5, s5, 1
     add a0, a0, s5
     sw a0, 0(s4)
-    bne a0, s3, .p3626_4
-.p3626_3:
+    bne a0, s3, .p3627_4
+.p3627_3:
     li s5, 0
-    j .p3626_1
-.p3626_6:
+    j .p3627_1
+.p3627_6:
     li s5, 2
-    j .p3626_1
-.p3626_7:
+    j .p3627_1
+.p3627_7:
     li s5, 1
-.p3626_1:
+.p3627_1:
     mv a0, s5
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -131738,13 +132358,13 @@ _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     lw s11, 12(sp)
     addi sp, sp, 64
     ret
-.p3626_9:
+.p3627_9:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3627_0:
+.p3628_0:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE5do_inERS0_PKcS4_RS4_PDsS6_RS6_:
     mv a0, a4
@@ -131757,7 +132377,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE5do_inERS0_PKcS4_RS4_PDsS6_RS6_:
     mv a3, a6
     li a5, 0
     tail _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3628_0:
+.p3629_0:
 
 _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     addi sp, sp, -48
@@ -131779,42 +132399,42 @@ _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     mv s2, a3
     mv s3, a2
     mv s4, a1
-    beqz a5, .p3629_0
+    beqz a5, .p3630_0
     sub a0, s4, s6
     li a1, 3
-    blt a0, a1, .p3629_0
+    blt a0, a1, .p3630_0
     lbu a0, 0(s6)
     li a1, 239
-    bne a0, a1, .p3629_0
+    bne a0, a1, .p3630_0
     lbu a0, 1(s6)
     li a1, 187
-    bne a0, a1, .p3629_0
+    bne a0, a1, .p3630_0
     lbu a0, 2(s6)
     li a1, 191
-    bne a0, a1, .p3629_0
+    bne a0, a1, .p3630_0
     addi s6, s6, 3
     sw s6, 0(s0)
-.p3629_0:
-    beq s6, s4, .p3629_1
+.p3630_0:
+    beq s6, s4, .p3630_1
     lui a0, 13
     addi s7, a0, 1984
     li s8, -2
     li s9, 4
     li s5, 1
-.p3629_2:
+.p3630_2:
     lw a0, 0(s3)
-    beq a0, s2, .p3629_3
+    beq a0, s2, .p3630_3
     mv a0, s0
     mv a1, s4
     mv a2, s1
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    beq a0, s8, .p3629_3
-    bltu s1, a0, .p3629_4
+    beq a0, s8, .p3630_3
+    bltu s1, a0, .p3630_4
     srli a1, a0, 16
-    beqz a1, .p3629_5
+    beqz a1, .p3630_5
     lw a1, 0(s3)
     sub a2, s2, a1
-    blt a2, s9, .p3629_6
+    blt a2, s9, .p3630_6
     srli a2, a0, 10
     add a2, a2, s7
     addi a3, a1, 2
@@ -131824,26 +132444,26 @@ _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     andi a0, a0, 1023
     add a0, s7, a0
     addi a0, a0, 1088
-    j .p3629_7
-.p3629_5:
+    j .p3630_7
+.p3630_5:
     lw a1, 0(s3)
-.p3629_7:
+.p3630_7:
     addi a2, a1, 2
     sw a2, 0(s3)
     sh a0, 0(a1)
     lw s6, 0(s0)
-    bne s6, s4, .p3629_2
-.p3629_1:
+    bne s6, s4, .p3630_2
+.p3630_1:
     li s5, 0
-    j .p3629_3
-.p3629_4:
+    j .p3630_3
+.p3630_4:
     li s5, 2
-    j .p3629_8
-.p3629_6:
+    j .p3630_8
+.p3630_6:
     li s5, 1
-.p3629_8:
+.p3630_8:
     sw s6, 0(s0)
-.p3629_3:
+.p3630_3:
     mv a0, s5
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -131858,17 +132478,17 @@ _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     lw s9, 4(sp)
     addi sp, sp, 48
     ret
-.p3629_9:
+.p3630_9:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE11do_encodingEv:
     li a0, 0
     ret
-.p3630_0:
+.p3631_0:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE16do_always_noconvEv:
     li a0, 0
     ret
-.p3631_0:
+.p3632_0:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE9do_lengthERS0_PKcS4_j:
     lui a5, 272
@@ -131879,7 +132499,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE9do_lengthERS0_PKcS4_j:
     mv a3, a5
     li a4, 0
     tail _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
-.p3632_0:
+.p3633_0:
 
 _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii:
     addi sp, sp, -32
@@ -131897,42 +132517,42 @@ _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii:
     li a1, 3
     sw s0, 4(sp)
     mv s4, s0
-    blt a0, a1, .p3633_0
+    blt a0, a1, .p3634_0
     andi a4, a4, 4
     mv s4, s0
-    beqz a4, .p3633_0
+    beqz a4, .p3634_0
     lbu a0, 0(s0)
     li a1, 239
     mv s4, s0
-    bne a0, a1, .p3633_0
+    bne a0, a1, .p3634_0
     lbu a0, 1(s0)
     li a1, 187
     mv s4, s0
-    bne a0, a1, .p3633_0
+    bne a0, a1, .p3634_0
     lbu a0, 2(s0)
     li a1, 191
     mv s4, s0
-    bne a0, a1, .p3633_0
+    bne a0, a1, .p3634_0
     addi s4, s0, 3
     sw s4, 4(sp)
-.p3633_0:
-    beqz s2, .p3633_1
-    beq s4, s3, .p3633_1
-.p3633_2:
+.p3634_0:
+    beqz s2, .p3634_1
+    beq s4, s3, .p3634_1
+.p3634_2:
     addi a0, sp, 4
     mv a1, s3
     mv a2, s1
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    bltu s1, a0, .p3633_1
+    bltu s1, a0, .p3634_1
     srli a0, a0, 16
     snez a0, a0
     addi a0, a0, 1
-    bltu s2, a0, .p3633_1
+    bltu s2, a0, .p3634_1
     lw s4, 4(sp)
     sub s2, s2, a0
-    beqz s2, .p3633_1
-    bne s4, s3, .p3633_2
-.p3633_1:
+    beqz s2, .p3634_1
+    bne s4, s3, .p3634_2
+.p3634_1:
     sub a0, s4, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -131942,16 +132562,16 @@ _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3633_3:
+.p3634_3:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE13do_max_lengthEv:
     li a0, 4
     ret
-.p3634_0:
+.p3635_0:
 
 _ZNSt7codecvtIDic11__mbstate_tED2Ev:
     tail _ZNSt6locale5facetD2Ev
-.p3635_0:
+.p3636_0:
 
 _ZNSt7codecvtIDic11__mbstate_tED0Ev:
     addi sp, sp, -16
@@ -131964,7 +132584,7 @@ _ZNSt7codecvtIDic11__mbstate_tED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3636_0:
+.p3637_0:
 
 _ZNKSt7codecvtIDic11__mbstate_tE6do_outERS0_PKDiS4_RS4_PcS6_RS6_:
     mv a0, a4
@@ -131977,7 +132597,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE6do_outERS0_PKDiS4_RS4_PcS6_RS6_:
     mv a3, a6
     li a5, 0
     tail _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3637_0:
+.p3638_0:
 
 _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     addi sp, sp, -32
@@ -131994,16 +132614,16 @@ _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     mv s2, a2
     mv s3, a1
     mv s4, a0
-    beqz a5, .p3638_0
+    beqz a5, .p3639_0
     lw a0, 0(s2)
     sub a1, s1, a0
     li a2, 3
     li a0, 1
-    bltu a1, a2, .p3638_1
+    bltu a1, a2, .p3639_1
     li a0, 2
     lui a1, 16
     addi a1, a1, -257
-.p3638_2:
+.p3639_2:
     lw a2, 0(s2)
     andi a3, a1, 63
     addi a3, a3, 128
@@ -132011,38 +132631,38 @@ _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     sb a3, 0(a2)
     addi a0, a0, -1
     srli a1, a1, 6
-    bnez a0, .p3638_2
+    bnez a0, .p3639_2
     lw a0, 0(s2)
     li a1, 239
     sb a1, 0(a0)
     lw a0, 0(s2)
     addi a0, a0, 3
     sw a0, 0(s2)
-.p3638_0:
+.p3639_0:
     lw a0, 0(s4)
-    beq a0, s3, .p3638_3
+    beq a0, s3, .p3639_3
     li s5, 27
     slli s5, s5, 11
-.p3638_4:
+.p3639_4:
     lw a2, 0(a0)
     li a0, 2
-    bltu s0, a2, .p3638_1
+    bltu s0, a2, .p3639_1
     andi a1, a2, -2048
-    beq a1, s5, .p3638_1
+    beq a1, s5, .p3639_1
     mv a0, s2
     mv a1, s1
     call _ZL17__lasm_write_utf8RPhS_Di
-    beqz a0, .p3638_5
+    beqz a0, .p3639_5
     lw a0, 0(s4)
     addi a0, a0, 4
     sw a0, 0(s4)
-    bne a0, s3, .p3638_4
-.p3638_3:
+    bne a0, s3, .p3639_4
+.p3639_3:
     li a0, 0
-    j .p3638_1
-.p3638_5:
+    j .p3639_1
+.p3639_5:
     li a0, 1
-.p3638_1:
+.p3639_1:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -132052,13 +132672,13 @@ _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3638_6:
+.p3639_6:
 
 _ZNKSt7codecvtIDic11__mbstate_tE10do_unshiftERS0_PcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3639_0:
+.p3640_0:
 
 _ZNKSt7codecvtIDic11__mbstate_tE5do_inERS0_PKcS4_RS4_PDiS6_RS6_:
     mv a0, a4
@@ -132071,7 +132691,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE5do_inERS0_PKcS4_RS4_PDiS6_RS6_:
     mv a3, a6
     li a5, 0
     tail _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3640_0:
+.p3641_0:
 
 _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     addi sp, sp, -48
@@ -132091,47 +132711,47 @@ _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     mv s2, a3
     mv s3, a2
     mv s4, a1
-    beqz a5, .p3641_0
+    beqz a5, .p3642_0
     sub a0, s4, s6
     li a1, 3
-    blt a0, a1, .p3641_0
+    blt a0, a1, .p3642_0
     lbu a0, 0(s6)
     li a1, 239
-    bne a0, a1, .p3641_0
+    bne a0, a1, .p3642_0
     lbu a0, 1(s6)
     li a1, 187
-    bne a0, a1, .p3641_0
+    bne a0, a1, .p3642_0
     lbu a0, 2(s6)
     li a1, 191
-    bne a0, a1, .p3641_0
+    bne a0, a1, .p3642_0
     addi s6, s6, 3
     sw s6, 0(s0)
-.p3641_0:
-    beq s6, s4, .p3641_1
+.p3642_0:
+    beq s6, s4, .p3642_1
     li s7, -2
     li s5, 1
-.p3641_2:
+.p3642_2:
     lw a0, 0(s3)
-    beq a0, s2, .p3641_3
+    beq a0, s2, .p3642_3
     mv a0, s0
     mv a1, s4
     mv a2, s1
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    beq a0, s7, .p3641_3
-    bltu s1, a0, .p3641_4
+    beq a0, s7, .p3642_3
+    bltu s1, a0, .p3642_4
     lw a1, 0(s3)
     addi a2, a1, 4
     sw a2, 0(s3)
     sw a0, 0(a1)
     lw s6, 0(s0)
-    bne s6, s4, .p3641_2
-.p3641_1:
+    bne s6, s4, .p3642_2
+.p3642_1:
     li s5, 0
-    j .p3641_3
-.p3641_4:
+    j .p3642_3
+.p3642_4:
     sw s6, 0(s0)
     li s5, 2
-.p3641_3:
+.p3642_3:
     mv a0, s5
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -132144,17 +132764,17 @@ _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     lw s7, 12(sp)
     addi sp, sp, 48
     ret
-.p3641_5:
+.p3642_5:
 
 _ZNKSt7codecvtIDic11__mbstate_tE11do_encodingEv:
     li a0, 0
     ret
-.p3642_0:
+.p3643_0:
 
 _ZNKSt7codecvtIDic11__mbstate_tE16do_always_noconvEv:
     li a0, 0
     ret
-.p3643_0:
+.p3644_0:
 
 _ZNKSt7codecvtIDic11__mbstate_tE9do_lengthERS0_PKcS4_j:
     lui a5, 272
@@ -132165,7 +132785,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE9do_lengthERS0_PKcS4_j:
     mv a3, a5
     li a4, 0
     tail _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii
-.p3644_0:
+.p3645_0:
 
 _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii:
     addi sp, sp, -32
@@ -132183,44 +132803,44 @@ _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii:
     li a1, 3
     sw s0, 4(sp)
     mv s4, s0
-    blt a0, a1, .p3645_0
+    blt a0, a1, .p3646_0
     andi a4, a4, 4
     mv s4, s0
-    beqz a4, .p3645_0
+    beqz a4, .p3646_0
     lbu a0, 0(s0)
     li a1, 239
     mv s4, s0
-    bne a0, a1, .p3645_0
+    bne a0, a1, .p3646_0
     lbu a0, 1(s0)
     li a1, 187
     mv s4, s0
-    bne a0, a1, .p3645_0
+    bne a0, a1, .p3646_0
     lbu a0, 2(s0)
     li a1, 191
     mv s4, s0
-    bne a0, a1, .p3645_0
+    bne a0, a1, .p3646_0
     addi s4, s0, 3
     sw s4, 4(sp)
-.p3645_0:
-    beqz s3, .p3645_1
-    beq s4, s2, .p3645_1
+.p3646_0:
+    beqz s3, .p3646_1
+    beq s4, s2, .p3646_1
     addi a0, sp, 4
     mv a1, s2
     mv a2, s1
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    bltu s1, a0, .p3645_1
+    bltu s1, a0, .p3646_1
     addi s3, s3, -1
-.p3645_2:
+.p3646_2:
     lw s4, 4(sp)
-    beqz s3, .p3645_1
-    beq s4, s2, .p3645_1
+    beqz s3, .p3646_1
+    beq s4, s2, .p3646_1
     addi s3, s3, -1
     addi a0, sp, 4
     mv a1, s2
     mv a2, s1
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    bgeu s1, a0, .p3645_2
-.p3645_1:
+    bgeu s1, a0, .p3646_2
+.p3646_1:
     sub a0, s4, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -132230,16 +132850,16 @@ _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3645_3:
+.p3646_3:
 
 _ZNKSt7codecvtIDic11__mbstate_tE13do_max_lengthEv:
     li a0, 4
     ret
-.p3646_0:
+.p3647_0:
 
 _ZNSt7codecvtIDsDu11__mbstate_tED2Ev:
     tail _ZNSt6locale5facetD2Ev
-.p3647_0:
+.p3648_0:
 
 _ZNSt7codecvtIDsDu11__mbstate_tED0Ev:
     addi sp, sp, -16
@@ -132252,7 +132872,7 @@ _ZNSt7codecvtIDsDu11__mbstate_tED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3648_0:
+.p3649_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE6do_outERS0_PKDsS4_RS4_PDuS6_RS6_:
     mv a0, a4
@@ -132265,13 +132885,13 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE6do_outERS0_PKDsS4_RS4_PDuS6_RS6_:
     mv a3, a6
     li a5, 0
     tail _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3649_0:
+.p3650_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3650_0:
+.p3651_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDsS6_RS6_:
     mv a0, a4
@@ -132284,17 +132904,17 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDsS6_RS6_:
     mv a3, a6
     li a5, 0
     tail _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3651_0:
+.p3652_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE11do_encodingEv:
     li a0, 0
     ret
-.p3652_0:
+.p3653_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE16do_always_noconvEv:
     li a0, 0
     ret
-.p3653_0:
+.p3654_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE9do_lengthERS0_PKDuS4_j:
     lui a5, 272
@@ -132305,16 +132925,16 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE9do_lengthERS0_PKDuS4_j:
     mv a3, a5
     li a4, 0
     tail _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
-.p3654_0:
+.p3655_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE13do_max_lengthEv:
     li a0, 4
     ret
-.p3655_0:
+.p3656_0:
 
 _ZNSt7codecvtIDiDu11__mbstate_tED2Ev:
     tail _ZNSt6locale5facetD2Ev
-.p3656_0:
+.p3657_0:
 
 _ZNSt7codecvtIDiDu11__mbstate_tED0Ev:
     addi sp, sp, -16
@@ -132327,7 +132947,7 @@ _ZNSt7codecvtIDiDu11__mbstate_tED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3657_0:
+.p3658_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE6do_outERS0_PKDiS4_RS4_PDuS6_RS6_:
     mv a0, a4
@@ -132340,13 +132960,13 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE6do_outERS0_PKDiS4_RS4_PDuS6_RS6_:
     mv a3, a6
     li a5, 0
     tail _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3658_0:
+.p3659_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3659_0:
+.p3660_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDiS6_RS6_:
     mv a0, a4
@@ -132359,17 +132979,17 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDiS6_RS6_:
     mv a3, a6
     li a5, 0
     tail _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3660_0:
+.p3661_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE11do_encodingEv:
     li a0, 0
     ret
-.p3661_0:
+.p3662_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE16do_always_noconvEv:
     li a0, 0
     ret
-.p3662_0:
+.p3663_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE9do_lengthERS0_PKDuS4_j:
     lui a5, 272
@@ -132380,12 +133000,12 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE9do_lengthERS0_PKDuS4_j:
     mv a3, a5
     li a4, 0
     tail _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii
-.p3663_0:
+.p3664_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE13do_max_lengthEv:
     li a0, 4
     ret
-.p3664_0:
+.p3665_0:
 
 _ZNSt19__codecvt_utf8_baseIDsED0Ev:
     addi sp, sp, -16
@@ -132398,7 +133018,7 @@ _ZNSt19__codecvt_utf8_baseIDsED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3665_0:
+.p3666_0:
 
 _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     addi sp, sp, -32
@@ -132418,15 +133038,15 @@ _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     andi a1, a1, 2
     mv s2, a6
     mv s3, a3
-    beqz a1, .p3666_0
+    beqz a1, .p3667_0
     sub a1, s2, a5
     li a2, 3
     li a0, 1
-    bltu a1, a2, .p3666_1
+    bltu a1, a2, .p3667_1
     li a0, 2
     lui a1, 16
     addi a1, a1, -257
-.p3666_2:
+.p3667_2:
     lw a2, 0(s0)
     andi a3, a1, 63
     addi a3, a3, 128
@@ -132434,38 +133054,38 @@ _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     sb a3, 0(a2)
     addi a0, a0, -1
     srli a1, a1, 6
-    bnez a0, .p3666_2
+    bnez a0, .p3667_2
     lw a0, 0(s0)
     li a1, 239
     sb a1, 0(a0)
     lw a0, 0(s0)
     addi a0, a0, 3
     sw a0, 0(s0)
-.p3666_0:
+.p3667_0:
     lw a0, 0(s1)
-    beq a0, s3, .p3666_3
+    beq a0, s3, .p3667_3
     li s5, 27
     slli s5, s5, 11
-.p3666_4:
+.p3667_4:
     lhu a2, 0(a0)
     li a0, 2
-    bltu s4, a2, .p3666_1
+    bltu s4, a2, .p3667_1
     andi a1, a2, -2048
-    beq a1, s5, .p3666_1
+    beq a1, s5, .p3667_1
     mv a0, s0
     mv a1, s2
     call _ZL17__lasm_write_utf8RPhS_Di
-    beqz a0, .p3666_5
+    beqz a0, .p3667_5
     lw a0, 0(s1)
     addi a0, a0, 2
     sw a0, 0(s1)
-    bne a0, s3, .p3666_4
-.p3666_3:
+    bne a0, s3, .p3667_4
+.p3667_3:
     li a0, 0
-    j .p3666_1
-.p3666_5:
+    j .p3667_1
+.p3667_5:
     li a0, 1
-.p3666_1:
+.p3667_1:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -132475,13 +133095,13 @@ _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3666_6:
+.p3667_6:
 
 _ZNKSt19__codecvt_utf8_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3667_0:
+.p3668_0:
 
 _ZNKSt19__codecvt_utf8_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     addi sp, sp, -48
@@ -132504,52 +133124,52 @@ _ZNKSt19__codecvt_utf8_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     andi a1, a1, 4
     mv s3, a6
     mv s4, a3
-    beqz a1, .p3668_0
+    beqz a1, .p3669_0
     sub a0, s4, s6
     li a1, 3
-    blt a0, a1, .p3668_0
+    blt a0, a1, .p3669_0
     lbu a0, 0(s6)
     li a1, 239
-    bne a0, a1, .p3668_0
+    bne a0, a1, .p3669_0
     lbu a0, 1(s6)
     li a1, 187
-    bne a0, a1, .p3668_0
+    bne a0, a1, .p3669_0
     lbu a0, 2(s6)
     li a1, 191
-    bne a0, a1, .p3668_0
+    bne a0, a1, .p3669_0
     addi s6, s6, 3
     sw s6, 0(s1)
-.p3668_0:
+.p3669_0:
     lui a0, 16
     addi a0, a0, -1
-    bltu s2, a0, .p3668_1
+    bltu s2, a0, .p3669_1
     mv s2, a0
-.p3668_1:
-    beq s6, s4, .p3668_2
+.p3669_1:
+    beq s6, s4, .p3669_2
     li s7, -2
     li s5, 1
-.p3668_3:
+.p3669_3:
     lw a0, 0(s0)
-    beq a0, s3, .p3668_4
+    beq a0, s3, .p3669_4
     mv a0, s1
     mv a1, s4
     mv a2, s2
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    beq a0, s7, .p3668_4
-    bltu s2, a0, .p3668_5
+    beq a0, s7, .p3669_4
+    bltu s2, a0, .p3669_5
     lw a1, 0(s0)
     addi a2, a1, 2
     sw a2, 0(s0)
     sh a0, 0(a1)
     lw s6, 0(s1)
-    bne s6, s4, .p3668_3
-.p3668_2:
+    bne s6, s4, .p3669_3
+.p3669_2:
     li s5, 0
-    j .p3668_4
-.p3668_5:
+    j .p3669_4
+.p3669_5:
     sw s6, 0(s1)
     li s5, 2
-.p3668_4:
+.p3669_4:
     mv a0, s5
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -132562,17 +133182,17 @@ _ZNKSt19__codecvt_utf8_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     lw s7, 12(sp)
     addi sp, sp, 48
     ret
-.p3668_6:
+.p3669_6:
 
 _ZNKSt19__codecvt_utf8_baseIDsE11do_encodingEv:
     li a0, 0
     ret
-.p3669_0:
+.p3670_0:
 
 _ZNKSt19__codecvt_utf8_baseIDsE16do_always_noconvEv:
     li a0, 0
     ret
-.p3670_0:
+.p3671_0:
 
 _ZNKSt19__codecvt_utf8_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     addi sp, sp, -32
@@ -132591,49 +133211,49 @@ _ZNKSt19__codecvt_utf8_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     li a2, 3
     sw s0, 4(sp)
     mv s4, s0
-    blt a1, a2, .p3671_0
+    blt a1, a2, .p3672_0
     andi a0, a0, 4
     mv s4, s0
-    beqz a0, .p3671_0
+    beqz a0, .p3672_0
     lbu a0, 0(s0)
     li a1, 239
     mv s4, s0
-    bne a0, a1, .p3671_0
+    bne a0, a1, .p3672_0
     lbu a0, 1(s0)
     li a1, 187
     mv s4, s0
-    bne a0, a1, .p3671_0
+    bne a0, a1, .p3672_0
     lbu a0, 2(s0)
     li a1, 191
     mv s4, s0
-    bne a0, a1, .p3671_0
+    bne a0, a1, .p3672_0
     addi s4, s0, 3
     sw s4, 4(sp)
-.p3671_0:
+.p3672_0:
     lui a0, 16
     addi a0, a0, -1
-    bltu s2, a0, .p3671_1
+    bltu s2, a0, .p3672_1
     mv s2, a0
-.p3671_1:
-    beqz s3, .p3671_2
-    beq s4, s1, .p3671_2
+.p3672_1:
+    beqz s3, .p3672_2
+    beq s4, s1, .p3672_2
     addi a0, sp, 4
     mv a1, s1
     mv a2, s2
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    bltu s2, a0, .p3671_2
+    bltu s2, a0, .p3672_2
     addi s3, s3, -1
-.p3671_3:
+.p3672_3:
     lw s4, 4(sp)
-    beqz s3, .p3671_2
-    beq s4, s1, .p3671_2
+    beqz s3, .p3672_2
+    beq s4, s1, .p3672_2
     addi s3, s3, -1
     addi a0, sp, 4
     mv a1, s1
     mv a2, s2
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    bgeu s2, a0, .p3671_3
-.p3671_2:
+    bgeu s2, a0, .p3672_3
+.p3672_2:
     sub a0, s4, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -132643,17 +133263,17 @@ _ZNKSt19__codecvt_utf8_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.p3671_4:
+.p3672_4:
 
 _ZNKSt19__codecvt_utf8_baseIDsE13do_max_lengthEv:
     lbu a0, 12(a0)
     andi a1, a0, 4
     li a0, 3
-    beqz a1, .p3672_0
+    beqz a1, .p3673_0
     li a0, 6
-.p3672_0:
+.p3673_0:
     ret
-.p3672_1:
+.p3673_1:
 
 _ZNSt20__codecvt_utf16_baseIDsED0Ev:
     addi sp, sp, -16
@@ -132666,7 +133286,7 @@ _ZNSt20__codecvt_utf16_baseIDsED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3673_0:
+.p3674_0:
 
 _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     addi sp, sp, -32
@@ -132687,7 +133307,7 @@ _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     andi a0, s2, 2
     mv s3, a6
     mv s4, a3
-    beqz a0, .p3674_0
+    beqz a0, .p3675_0
     lui a0, 16
     addi a2, a0, -257
     mv a0, s0
@@ -132696,36 +133316,36 @@ _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     call _ZL18__lasm_write_utf16RPhS_Dii
     mv a1, a0
     li a0, 1
-    beqz a1, .p3674_1
-.p3674_0:
+    beqz a1, .p3675_1
+.p3675_0:
     lw a1, 0(s1)
-    beq a1, s4, .p3674_2
+    beq a1, s4, .p3675_2
     li s6, 27
     slli s6, s6, 11
-.p3674_3:
+.p3675_3:
     lw a0, 0(s0)
     sub a2, s3, a0
     li a0, 1
-    bge a0, a2, .p3674_1
+    bge a0, a2, .p3675_1
     lhu a2, 0(a1)
     li a0, 2
-    bltu s5, a2, .p3674_1
+    bltu s5, a2, .p3675_1
     andi a1, a2, -2048
-    beq a1, s6, .p3674_1
+    beq a1, s6, .p3675_1
     mv a0, s0
     mv a1, s3
     mv a3, s2
     call _ZL18__lasm_write_utf16RPhS_Dii
     mv a1, a0
     li a0, 1
-    beqz a1, .p3674_1
+    beqz a1, .p3675_1
     lw a1, 0(s1)
     addi a1, a1, 2
     sw a1, 0(s1)
-    bne a1, s4, .p3674_3
-.p3674_2:
+    bne a1, s4, .p3675_3
+.p3675_2:
     li a0, 0
-.p3674_1:
+.p3675_1:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -132736,13 +133356,13 @@ _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     lw s6, 0(sp)
     addi sp, sp, 32
     ret
-.p3674_4:
+.p3675_4:
 
 _ZNKSt20__codecvt_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3675_0:
+.p3676_0:
 
 _ZNKSt20__codecvt_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     sw a2, 0(a4)
@@ -132751,110 +133371,110 @@ _ZNKSt20__codecvt_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     lw a1, 8(a0)
     lw a2, 0(a4)
     andi a0, a5, 4
-    beqz a0, .p3676_0
+    beqz a0, .p3677_0
     sub a0, a3, a2
     li t0, 2
-    blt a0, t0, .p3676_0
+    blt a0, t0, .p3677_0
     lbu a0, 0(a2)
     li t0, 254
-    bltu a0, t0, .p3676_0
+    bltu a0, t0, .p3677_0
     lbu t0, 1(a2)
     xor t0, t0, a0
     andi t0, t0, 255
     li t1, 1
-    bne t0, t1, .p3676_0
+    bne t0, t1, .p3677_0
     addi a0, a0, -255
     seqz a5, a0
     addi a2, a2, 2
     sw a2, 0(a4)
-.p3676_0:
+.p3677_0:
     lui a0, 16
     addi a0, a0, -1
-    bltu a1, a0, .p3676_1
+    bltu a1, a0, .p3677_1
     mv a1, a0
-.p3676_1:
-    beq a2, a3, .p3676_2
+.p3677_1:
+    beq a2, a3, .p3677_2
     andi a5, a5, 1
     xori t0, a5, 1
     li t1, 2
     li t2, 216
-.p3676_3:
+.p3677_3:
     lw t3, 0(a7)
     li a0, 1
-    beq t3, a6, .p3676_4
+    beq t3, a6, .p3677_4
     sub t3, a3, a2
-    blt t3, t1, .p3676_4
+    blt t3, t1, .p3677_4
     add a0, a2, a5
     lbu a0, 0(a0)
     andi t3, a0, 248
-    beq t3, t2, .p3676_5
+    beq t3, t2, .p3677_5
     add t3, a2, t0
     lbu t3, 0(t3)
     slli a0, a0, 8
     or a0, a0, t3
     addi t3, a2, 2
     sw t3, 0(a4)
-    bltu a1, a0, .p3676_5
+    bltu a1, a0, .p3677_5
     lw a2, 0(a7)
     addi t3, a2, 2
     sw t3, 0(a7)
     sh a0, 0(a2)
     lw a2, 0(a4)
-    bne a2, a3, .p3676_3
-.p3676_2:
+    bne a2, a3, .p3677_3
+.p3677_2:
     li a0, 0
-.p3676_4:
+.p3677_4:
     ret
-.p3676_5:
+.p3677_5:
     sw a2, 0(a4)
     li a0, 2
     ret
-.p3676_6:
+.p3677_6:
 
 _ZNKSt20__codecvt_utf16_baseIDsE11do_encodingEv:
     li a0, 0
     ret
-.p3677_0:
+.p3678_0:
 
 _ZNKSt20__codecvt_utf16_baseIDsE16do_always_noconvEv:
     li a0, 0
     ret
-.p3678_0:
+.p3679_0:
 
 _ZNKSt20__codecvt_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     lw a1, 8(a0)
     lw a5, 12(a0)
     sub a6, a3, a2
     li a0, 2
-    blt a6, a0, .p3679_0
+    blt a6, a0, .p3680_0
     andi a0, a5, 4
-    beqz a0, .p3679_0
+    beqz a0, .p3680_0
     lbu a7, 0(a2)
     li a0, 254
-    bltu a7, a0, .p3679_0
+    bltu a7, a0, .p3680_0
     lbu a0, 1(a2)
     xor a0, a0, a7
     andi t0, a0, 255
     li t1, 1
     mv a0, a2
-    bne t0, t1, .p3679_1
+    bne t0, t1, .p3680_1
     addi a0, a7, -255
     seqz a5, a0
     addi a0, a2, 2
     sub a6, a3, a0
-    j .p3679_1
-.p3679_0:
+    j .p3680_1
+.p3680_0:
     mv a0, a2
-.p3679_1:
+.p3680_1:
     lui a7, 16
     addi a7, a7, -1
-    bltu a1, a7, .p3679_2
+    bltu a1, a7, .p3680_2
     mv a1, a7
-.p3679_2:
-    beqz a4, .p3679_3
-    beq a0, a3, .p3679_3
+.p3680_2:
+    beqz a4, .p3680_3
+    beq a0, a3, .p3680_3
     li a7, 2
-    blt a6, a7, .p3679_3
+    blt a6, a7, .p3680_3
     andi a5, a5, 1
     xori a6, a5, 1
     addi a4, a4, -1
@@ -132862,27 +133482,27 @@ _ZNKSt20__codecvt_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     addi t2, t2, -2
     li a7, 216
     li t0, 1
-.p3679_4:
+.p3680_4:
     add t1, a0, a5
     lbu t3, 0(t1)
     andi t4, t3, 248
-    beq t4, a7, .p3679_3
+    beq t4, a7, .p3680_3
     mv t1, t2
     add t2, a0, a6
     lbu t2, 0(t2)
     slli t3, t3, 8
     or t2, t3, t2
-    bltu a1, t2, .p3679_3
+    bltu a1, t2, .p3680_3
     addi a0, a0, 2
-    beqz a4, .p3679_3
-    beq a0, a3, .p3679_3
+    beqz a4, .p3680_3
+    beq a0, a3, .p3680_3
     addi a4, a4, -1
     addi t2, t1, -2
-    blt t0, t1, .p3679_4
-.p3679_3:
+    blt t0, t1, .p3680_4
+.p3680_3:
     sub a0, a0, a2
     ret
-.p3679_5:
+.p3680_5:
 
 _ZNKSt20__codecvt_utf16_baseIDsE13do_max_lengthEv:
     lw a0, 12(a0)
@@ -132890,7 +133510,7 @@ _ZNKSt20__codecvt_utf16_baseIDsE13do_max_lengthEv:
     andi a0, a0, 2
     addi a0, a0, 2
     ret
-.p3680_0:
+.p3681_0:
 
 _ZNSt25__codecvt_utf8_utf16_baseIDsED0Ev:
     addi sp, sp, -16
@@ -132903,7 +133523,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIDsED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3681_0:
+.p3682_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     mv a1, a4
@@ -132916,13 +133536,13 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     mv a2, a7
     mv a3, a6
     tail _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3682_0:
+.p3683_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3683_0:
+.p3684_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     mv a1, a4
@@ -132935,17 +133555,17 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     mv a2, a7
     mv a3, a6
     tail _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3684_0:
+.p3685_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE11do_encodingEv:
     li a0, 0
     ret
-.p3685_0:
+.p3686_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE16do_always_noconvEv:
     li a0, 0
     ret
-.p3686_0:
+.p3687_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     lw a5, 8(a0)
@@ -132956,17 +133576,17 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j:
     mv a3, a5
     mv a4, a6
     tail _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
-.p3687_0:
+.p3688_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE13do_max_lengthEv:
     lbu a0, 12(a0)
     andi a1, a0, 4
     li a0, 4
-    beqz a1, .p3688_0
+    beqz a1, .p3689_0
     li a0, 7
-.p3688_0:
+.p3689_0:
     ret
-.p3688_1:
+.p3689_1:
 
 _ZNSt19__codecvt_utf8_baseIDiED0Ev:
     addi sp, sp, -16
@@ -132979,7 +133599,7 @@ _ZNSt19__codecvt_utf8_baseIDiED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3689_0:
+.p3690_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     mv a1, a4
@@ -132992,13 +133612,13 @@ _ZNKSt19__codecvt_utf8_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     mv a2, a7
     mv a3, a6
     tail _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3690_0:
+.p3691_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3691_0:
+.p3692_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     mv a1, a4
@@ -133011,17 +133631,17 @@ _ZNKSt19__codecvt_utf8_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     mv a2, a7
     mv a3, a6
     tail _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3692_0:
+.p3693_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE11do_encodingEv:
     li a0, 0
     ret
-.p3693_0:
+.p3694_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE16do_always_noconvEv:
     li a0, 0
     ret
-.p3694_0:
+.p3695_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     lw a5, 8(a0)
@@ -133032,17 +133652,17 @@ _ZNKSt19__codecvt_utf8_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     mv a3, a5
     mv a4, a6
     tail _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii
-.p3695_0:
+.p3696_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE13do_max_lengthEv:
     lbu a0, 12(a0)
     andi a1, a0, 4
     li a0, 4
-    beqz a1, .p3696_0
+    beqz a1, .p3697_0
     li a0, 7
-.p3696_0:
+.p3697_0:
     ret
-.p3696_1:
+.p3697_1:
 
 _ZNSt20__codecvt_utf16_baseIDiED0Ev:
     addi sp, sp, -16
@@ -133055,7 +133675,7 @@ _ZNSt20__codecvt_utf16_baseIDiED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3697_0:
+.p3698_0:
 
 _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     addi sp, sp, -32
@@ -133076,7 +133696,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     andi a0, s2, 2
     mv s3, a6
     mv s4, a3
-    beqz a0, .p3698_0
+    beqz a0, .p3699_0
     lui a0, 16
     addi a2, a0, -257
     mv a0, s0
@@ -133085,33 +133705,33 @@ _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     call _ZL18__lasm_write_utf16RPhS_Dii
     mv a1, a0
     li a0, 1
-    beqz a1, .p3698_1
-.p3698_0:
+    beqz a1, .p3699_1
+.p3699_0:
     lw a0, 0(s1)
-    beq a0, s4, .p3698_2
+    beq a0, s4, .p3699_2
     li s6, 27
     slli s6, s6, 11
-.p3698_3:
+.p3699_3:
     lw a2, 0(a0)
     li a0, 2
-    bltu s5, a2, .p3698_1
+    bltu s5, a2, .p3699_1
     andi a1, a2, -2048
-    beq a1, s6, .p3698_1
+    beq a1, s6, .p3699_1
     mv a0, s0
     mv a1, s3
     mv a3, s2
     call _ZL18__lasm_write_utf16RPhS_Dii
-    beqz a0, .p3698_4
+    beqz a0, .p3699_4
     lw a0, 0(s1)
     addi a0, a0, 4
     sw a0, 0(s1)
-    bne a0, s4, .p3698_3
-.p3698_2:
+    bne a0, s4, .p3699_3
+.p3699_2:
     li a0, 0
-    j .p3698_1
-.p3698_4:
+    j .p3699_1
+.p3699_4:
     li a0, 1
-.p3698_1:
+.p3699_1:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -133122,13 +133742,13 @@ _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     lw s6, 0(sp)
     addi sp, sp, 32
     ret
-.p3698_5:
+.p3699_5:
 
 _ZNKSt20__codecvt_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3699_0:
+.p3700_0:
 
 _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     sw a2, 0(a4)
@@ -133137,23 +133757,23 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     lw a1, 8(a0)
     lw a2, 0(a4)
     andi a0, t0, 4
-    beqz a0, .p3700_0
+    beqz a0, .p3701_0
     sub a0, a3, a2
     li a5, 2
-    blt a0, a5, .p3700_0
+    blt a0, a5, .p3701_0
     lbu a0, 0(a2)
     li a5, 254
-    bltu a0, a5, .p3700_0
+    bltu a0, a5, .p3701_0
     lbu a5, 1(a2)
     xor a5, a5, a0
     andi a5, a5, 255
     li t1, 1
-    bne a5, t1, .p3700_0
+    bne a5, t1, .p3701_0
     addi a0, a0, -255
     seqz t0, a0
     addi a2, a2, 2
     sw a2, 0(a4)
-.p3700_0:
+.p3701_0:
     addi sp, sp, -32
     sw s0, 28(sp)
     sw s1, 24(sp)
@@ -133162,7 +133782,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     sw s4, 12(sp)
     sw s5, 8(sp)
     sw s6, 4(sp)
-    beq a2, a3, .p3700_1
+    beq a2, a3, .p3701_1
     lui a0, 1048562
     addi a5, a0, 1024
     andi t0, t0, 1
@@ -133175,12 +133795,12 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     xori s0, t6, 3
     lui s1, 16
     li s2, 220
-.p3700_2:
+.p3701_2:
     lw s3, 0(a7)
     li a0, 1
-    beq s3, a6, .p3700_3
+    beq s3, a6, .p3701_3
     sub s6, a3, a2
-    blt s6, t2, .p3700_3
+    blt s6, t2, .p3701_3
     add s4, a2, t1
     add s3, a2, t0
     lbu s3, 0(s3)
@@ -133189,10 +133809,10 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     or s5, s5, s4
     add s4, a5, s5
     addi s4, s4, 1024
-    bltu t3, s4, .p3700_4
+    bltu t3, s4, .p3701_4
     li s3, -1
-    beqz t4, .p3700_5
-    bltu s6, t5, .p3700_3
+    beqz t4, .p3701_5
+    bltu s6, t5, .p3701_3
     add a0, a2, s0
     lbu a0, 0(a0)
     add s5, a2, t6
@@ -133200,36 +133820,36 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     slli a0, a0, 8
     or s5, a0, s5
     add s5, s5, a5
-    bltu t3, s5, .p3700_5
+    bltu t3, s5, .p3701_5
     addi a0, a2, 2
     slli s4, s4, 10
     add s5, s5, s1
     add s5, s4, s5
-    j .p3700_6
-.p3700_4:
+    j .p3701_6
+.p3701_4:
     andi s4, s3, 252
     li s3, -1
     mv a0, a2
-    beq s4, s2, .p3700_5
-.p3700_6:
+    beq s4, s2, .p3701_5
+.p3701_6:
     addi a0, a0, 2
     sw a0, 0(a4)
     mv s3, s5
-.p3700_5:
-    bltu a1, s3, .p3700_7
+.p3701_5:
+    bltu a1, s3, .p3701_7
     lw a0, 0(a7)
     addi a2, a0, 4
     sw a2, 0(a7)
     sw s3, 0(a0)
     lw a2, 0(a4)
-    bne a2, a3, .p3700_2
-.p3700_1:
+    bne a2, a3, .p3701_2
+.p3701_1:
     li a0, 0
-    j .p3700_3
-.p3700_7:
+    j .p3701_3
+.p3701_7:
     sw a2, 0(a4)
     li a0, 2
-.p3700_3:
+.p3701_3:
     lw s0, 28(sp)
     lw s1, 24(sp)
     lw s2, 20(sp)
@@ -133239,17 +133859,17 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     lw s6, 4(sp)
     addi sp, sp, 32
     ret
-.p3700_8:
+.p3701_8:
 
 _ZNKSt20__codecvt_utf16_baseIDiE11do_encodingEv:
     li a0, 0
     ret
-.p3701_0:
+.p3702_0:
 
 _ZNKSt20__codecvt_utf16_baseIDiE16do_always_noconvEv:
     li a0, 0
     ret
-.p3702_0:
+.p3703_0:
 
 _ZNKSt20__codecvt_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     lw a5, 8(a0)
@@ -133260,32 +133880,32 @@ _ZNKSt20__codecvt_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     mv a3, a5
     mv a4, a6
     tail _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii
-.p3703_0:
+.p3704_0:
 
 _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii:
     sub a5, a1, a0
     li a6, 2
-    blt a5, a6, .p3704_0
+    blt a5, a6, .p3705_0
     andi a5, a4, 4
-    beqz a5, .p3704_0
+    beqz a5, .p3705_0
     lbu a6, 0(a0)
     li a5, 254
-    bltu a6, a5, .p3704_0
+    bltu a6, a5, .p3705_0
     lbu a5, 1(a0)
     xor a5, a5, a6
     andi a7, a5, 255
     li t0, 1
     mv a5, a0
-    bne a7, t0, .p3704_1
+    bne a7, t0, .p3705_1
     addi a4, a6, -255
     seqz a4, a4
     addi a5, a0, 2
-    j .p3704_1
-.p3704_0:
+    j .p3705_1
+.p3705_0:
     mv a5, a0
-.p3704_1:
-    beqz a2, .p3704_2
-    beq a5, a1, .p3704_2
+.p3705_1:
+    beqz a2, .p3705_2
+    beq a5, a1, .p3705_2
     addi sp, sp, -32
     sw s0, 28(sp)
     sw s1, 24(sp)
@@ -133306,13 +133926,13 @@ _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii:
     xori t5, t4, 3
     lui t6, 16
     li s0, 220
-.p3704_3:
+.p3705_3:
     sub s5, a1, a5
     li s1, -2
-    bge s5, t0, .p3704_4
+    bge s5, t0, .p3705_4
     mv s2, a5
-    j .p3704_5
-.p3704_4:
+    j .p3705_5
+.p3705_4:
     add s3, a5, a7
     add s2, a5, a4
     lbu s2, 0(s2)
@@ -133321,23 +133941,23 @@ _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii:
     or s4, s4, s3
     add s3, a6, s4
     addi s3, s3, 1024
-    bltu t1, s3, .p3704_6
+    bltu t1, s3, .p3705_6
     mv s2, a5
-    bnez t2, .p3704_7
+    bnez t2, .p3705_7
     li s1, -1
-    j .p3704_5
-.p3704_6:
+    j .p3705_5
+.p3705_6:
     andi s3, s2, 252
     li s1, -1
     mv s5, a5
     mv s2, a5
-    beq s3, s0, .p3704_5
-.p3704_8:
+    beq s3, s0, .p3705_5
+.p3705_8:
     addi s2, s5, 2
     mv s1, s4
-    j .p3704_5
-.p3704_7:
-    bltu s5, t3, .p3704_5
+    j .p3705_5
+.p3705_7:
+    bltu s5, t3, .p3705_5
     add s1, a5, t5
     lbu s1, 0(s1)
     add s2, a5, t4
@@ -133347,22 +133967,22 @@ _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii:
     add s4, s4, a6
     mv s2, a5
     li s1, -1
-    bltu t1, s4, .p3704_5
+    bltu t1, s4, .p3705_5
     addi s5, a5, 2
     slli s3, s3, 10
     add s4, s4, t6
     add s4, s3, s4
-    j .p3704_8
-.p3704_5:
-    bltu a3, s1, .p3704_9
-    beqz a2, .p3704_10
+    j .p3705_8
+.p3705_5:
+    bltu a3, s1, .p3705_9
+    beqz a2, .p3705_10
     addi a2, a2, -1
     mv a5, s2
-    bne s2, a1, .p3704_3
-    j .p3704_9
-.p3704_10:
+    bne s2, a1, .p3705_3
+    j .p3705_9
+.p3705_10:
     mv a5, s2
-.p3704_9:
+.p3705_9:
     lw s0, 28(sp)
     lw s1, 24(sp)
     lw s2, 20(sp)
@@ -133370,10 +133990,10 @@ _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii:
     lw s4, 12(sp)
     lw s5, 8(sp)
     addi sp, sp, 32
-.p3704_2:
+.p3705_2:
     sub a0, a5, a0
     ret
-.p3704_11:
+.p3705_11:
 
 _ZNKSt20__codecvt_utf16_baseIDiE13do_max_lengthEv:
     lw a0, 12(a0)
@@ -133381,7 +134001,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE13do_max_lengthEv:
     andi a0, a0, 2
     addi a0, a0, 4
     ret
-.p3705_0:
+.p3706_0:
 
 _ZNSt25__codecvt_utf8_utf16_baseIDiED0Ev:
     addi sp, sp, -16
@@ -133394,7 +134014,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIDiED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3706_0:
+.p3707_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     addi sp, sp, -64
@@ -133420,15 +134040,15 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     andi a1, a1, 2
     mv s2, a6
     mv s3, a3
-    beqz a1, .p3707_0
+    beqz a1, .p3708_0
     sub a0, s2, a5
     li a1, 3
     li s4, 1
-    bltu a0, a1, .p3707_1
+    bltu a0, a1, .p3708_1
     li a0, 2
     lui a1, 16
     addi a1, a1, -257
-.p3707_2:
+.p3708_2:
     lw a2, 0(s0)
     andi a3, a1, 63
     addi a3, a3, 128
@@ -133436,16 +134056,16 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     sb a3, 0(a2)
     addi a0, a0, -1
     srli a1, a1, 6
-    bnez a0, .p3707_2
+    bnez a0, .p3708_2
     lw a0, 0(s0)
     li a1, 239
     sb a1, 0(a0)
     lw a0, 0(s0)
     addi a0, a0, 3
     sw a0, 0(s0)
-.p3707_0:
+.p3708_0:
     lw a0, 0(s1)
-    beq a0, s3, .p3707_3
+    beq a0, s3, .p3708_3
     lui a1, 1048562
     addi s6, a1, 1024
     li s7, 2047
@@ -133453,43 +134073,43 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     li s9, 8
     lui s10, 16
     li s11, 1023
-.p3707_4:
+.p3708_4:
     lw a2, 0(a0)
     add a1, s6, a2
     addi a1, a1, 1024
     li s4, 1
-    bltu s7, a1, .p3707_5
+    bltu s7, a1, .p3708_5
     srli a2, a2, 10
-    bltu s8, a2, .p3707_6
+    bltu s8, a2, .p3708_6
     sub a2, s3, a0
-    blt a2, s9, .p3707_7
+    blt a2, s9, .p3708_7
     lw a0, 4(a0)
     add a0, a0, s6
     li s4, 2
-    bltu s11, a0, .p3707_1
+    bltu s11, a0, .p3708_1
     slli a1, a1, 10
     add a0, a0, s10
     add a2, a1, a0
-.p3707_5:
-    bltu s5, a2, .p3707_6
+.p3708_5:
+    bltu s5, a2, .p3708_6
     mv a0, s0
     mv a1, s2
     call _ZL17__lasm_write_utf8RPhS_Di
-    beqz a0, .p3707_7
+    beqz a0, .p3708_7
     lw a0, 0(s1)
     slli s4, s4, 2
     add a0, a0, s4
     sw a0, 0(s1)
-    bne a0, s3, .p3707_4
-.p3707_3:
+    bne a0, s3, .p3708_4
+.p3708_3:
     li s4, 0
-    j .p3707_1
-.p3707_6:
+    j .p3708_1
+.p3708_6:
     li s4, 2
-    j .p3707_1
-.p3707_7:
+    j .p3708_1
+.p3708_7:
     li s4, 1
-.p3707_1:
+.p3708_1:
     mv a0, s4
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -133506,13 +134126,13 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     lw s11, 12(sp)
     addi sp, sp, 64
     ret
-.p3707_8:
+.p3708_8:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3708_0:
+.p3709_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     addi sp, sp, -48
@@ -133537,42 +134157,42 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     andi a1, a1, 4
     mv s3, a6
     mv s4, a3
-    beqz a1, .p3709_0
+    beqz a1, .p3710_0
     sub a0, s4, s6
     li a1, 3
-    blt a0, a1, .p3709_0
+    blt a0, a1, .p3710_0
     lbu a0, 0(s6)
     li a1, 239
-    bne a0, a1, .p3709_0
+    bne a0, a1, .p3710_0
     lbu a0, 1(s6)
     li a1, 187
-    bne a0, a1, .p3709_0
+    bne a0, a1, .p3710_0
     lbu a0, 2(s6)
     li a1, 191
-    bne a0, a1, .p3709_0
+    bne a0, a1, .p3710_0
     addi s6, s6, 3
     sw s6, 0(s0)
-.p3709_0:
-    beq s6, s4, .p3709_1
+.p3710_0:
+    beq s6, s4, .p3710_1
     lui a0, 13
     addi s7, a0, 1984
     li s8, -2
     li s9, 8
     li s5, 1
-.p3709_2:
+.p3710_2:
     lw a0, 0(s1)
-    beq a0, s3, .p3709_3
+    beq a0, s3, .p3710_3
     mv a0, s0
     mv a1, s4
     mv a2, s2
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    beq a0, s8, .p3709_3
-    bltu s2, a0, .p3709_4
+    beq a0, s8, .p3710_3
+    bltu s2, a0, .p3710_4
     lw a1, 0(s1)
     srli a2, a0, 16
-    beqz a2, .p3709_5
+    beqz a2, .p3710_5
     sub a2, s3, a1
-    blt a2, s9, .p3709_6
+    blt a2, s9, .p3710_6
     srli a2, a0, 10
     add a2, a2, s7
     addi a3, a1, 4
@@ -133582,23 +134202,23 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     andi a0, a0, 1023
     add a0, s7, a0
     addi a0, a0, 1088
-.p3709_5:
+.p3710_5:
     addi a2, a1, 4
     sw a2, 0(s1)
     sw a0, 0(a1)
     lw s6, 0(s0)
-    bne s6, s4, .p3709_2
-.p3709_1:
+    bne s6, s4, .p3710_2
+.p3710_1:
     li s5, 0
-    j .p3709_3
-.p3709_4:
+    j .p3710_3
+.p3710_4:
     li s5, 2
-    j .p3709_7
-.p3709_6:
+    j .p3710_7
+.p3710_6:
     li s5, 1
-.p3709_7:
+.p3710_7:
     sw s6, 0(s0)
-.p3709_3:
+.p3710_3:
     mv a0, s5
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -133613,17 +134233,17 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     lw s9, 4(sp)
     addi sp, sp, 48
     ret
-.p3709_8:
+.p3710_8:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE11do_encodingEv:
     li a0, 0
     ret
-.p3710_0:
+.p3711_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE16do_always_noconvEv:
     li a0, 0
     ret
-.p3711_0:
+.p3712_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     lw a5, 8(a0)
@@ -133634,21 +134254,21 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j:
     mv a3, a5
     mv a4, a6
     tail _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
-.p3712_0:
+.p3713_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE13do_max_lengthEv:
     lbu a0, 12(a0)
     andi a1, a0, 4
     li a0, 4
-    beqz a1, .p3713_0
+    beqz a1, .p3714_0
     li a0, 7
-.p3713_0:
+.p3714_0:
     ret
-.p3713_1:
+.p3714_1:
 
 _ZNSt19__codecvt_utf8_baseIwED2Ev:
     tail _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3714_0:
+.p3715_0:
 
 _ZNSt19__codecvt_utf8_baseIwED0Ev:
     addi sp, sp, -16
@@ -133661,7 +134281,7 @@ _ZNSt19__codecvt_utf8_baseIwED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3715_0:
+.p3716_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     addi sp, sp, -32
@@ -133681,15 +134301,15 @@ _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     andi a1, a1, 2
     mv s2, a6
     mv s3, a3
-    beqz a1, .p3716_0
+    beqz a1, .p3717_0
     sub a1, s2, a5
     li a2, 3
     li a0, 1
-    bltu a1, a2, .p3716_1
+    bltu a1, a2, .p3717_1
     li a0, 2
     lui a1, 16
     addi a1, a1, -257
-.p3716_2:
+.p3717_2:
     lw a2, 0(s0)
     andi a3, a1, 63
     addi a3, a3, 128
@@ -133697,38 +134317,38 @@ _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     sb a3, 0(a2)
     addi a0, a0, -1
     srli a1, a1, 6
-    bnez a0, .p3716_2
+    bnez a0, .p3717_2
     lw a0, 0(s0)
     li a1, 239
     sb a1, 0(a0)
     lw a0, 0(s0)
     addi a0, a0, 3
     sw a0, 0(s0)
-.p3716_0:
+.p3717_0:
     lw a0, 0(s1)
-    beq a0, s3, .p3716_3
+    beq a0, s3, .p3717_3
     li s5, 27
     slli s5, s5, 11
-.p3716_4:
+.p3717_4:
     lw a2, 0(a0)
     li a0, 2
-    bltu s4, a2, .p3716_1
+    bltu s4, a2, .p3717_1
     andi a1, a2, -2048
-    beq a1, s5, .p3716_1
+    beq a1, s5, .p3717_1
     mv a0, s0
     mv a1, s2
     call _ZL17__lasm_write_utf8RPhS_Di
-    beqz a0, .p3716_5
+    beqz a0, .p3717_5
     lw a0, 0(s1)
     addi a0, a0, 4
     sw a0, 0(s1)
-    bne a0, s3, .p3716_4
-.p3716_3:
+    bne a0, s3, .p3717_4
+.p3717_3:
     li a0, 0
-    j .p3716_1
-.p3716_5:
+    j .p3717_1
+.p3717_5:
     li a0, 1
-.p3716_1:
+.p3717_1:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -133738,13 +134358,13 @@ _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3716_6:
+.p3717_6:
 
 _ZNKSt19__codecvt_utf8_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3717_0:
+.p3718_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     addi sp, sp, -48
@@ -133767,47 +134387,47 @@ _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     andi a1, a1, 4
     mv s3, a6
     mv s4, a3
-    beqz a1, .p3718_0
+    beqz a1, .p3719_0
     sub a0, s4, s6
     li a1, 3
-    blt a0, a1, .p3718_0
+    blt a0, a1, .p3719_0
     lbu a0, 0(s6)
     li a1, 239
-    bne a0, a1, .p3718_0
+    bne a0, a1, .p3719_0
     lbu a0, 1(s6)
     li a1, 187
-    bne a0, a1, .p3718_0
+    bne a0, a1, .p3719_0
     lbu a0, 2(s6)
     li a1, 191
-    bne a0, a1, .p3718_0
+    bne a0, a1, .p3719_0
     addi s6, s6, 3
     sw s6, 0(s1)
-.p3718_0:
-    beq s6, s4, .p3718_1
+.p3719_0:
+    beq s6, s4, .p3719_1
     li s7, -2
     li s5, 1
-.p3718_2:
+.p3719_2:
     lw a0, 0(s0)
-    beq a0, s3, .p3718_3
+    beq a0, s3, .p3719_3
     mv a0, s1
     mv a1, s4
     mv a2, s2
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    beq a0, s7, .p3718_3
-    bltu s2, a0, .p3718_4
+    beq a0, s7, .p3719_3
+    bltu s2, a0, .p3719_4
     lw a1, 0(s0)
     addi a2, a1, 4
     sw a2, 0(s0)
     sw a0, 0(a1)
     lw s6, 0(s1)
-    bne s6, s4, .p3718_2
-.p3718_1:
+    bne s6, s4, .p3719_2
+.p3719_1:
     li s5, 0
-    j .p3718_3
-.p3718_4:
+    j .p3719_3
+.p3719_4:
     sw s6, 0(s1)
     li s5, 2
-.p3718_3:
+.p3719_3:
     mv a0, s5
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -133820,17 +134440,17 @@ _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     lw s7, 12(sp)
     addi sp, sp, 48
     ret
-.p3718_5:
+.p3719_5:
 
 _ZNKSt19__codecvt_utf8_baseIwE11do_encodingEv:
     li a0, 0
     ret
-.p3719_0:
+.p3720_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE16do_always_noconvEv:
     li a0, 0
     ret
-.p3720_0:
+.p3721_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     lw a5, 12(a0)
@@ -133841,21 +134461,21 @@ _ZNKSt19__codecvt_utf8_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     mv a3, a5
     mv a4, a6
     tail _ZL13__lasm_lengthILi0ELb0EEiPKhS1_jDii
-.p3721_0:
+.p3722_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE13do_max_lengthEv:
     lbu a0, 16(a0)
     andi a1, a0, 4
     li a0, 4
-    beqz a1, .p3722_0
+    beqz a1, .p3723_0
     li a0, 7
-.p3722_0:
+.p3723_0:
     ret
-.p3722_1:
+.p3723_1:
 
 _ZNSt20__codecvt_utf16_baseIwED2Ev:
     tail _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3723_0:
+.p3724_0:
 
 _ZNSt20__codecvt_utf16_baseIwED0Ev:
     addi sp, sp, -16
@@ -133868,7 +134488,7 @@ _ZNSt20__codecvt_utf16_baseIwED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3724_0:
+.p3725_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     addi sp, sp, -32
@@ -133889,7 +134509,7 @@ _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     andi a0, s2, 2
     mv s3, a6
     mv s4, a3
-    beqz a0, .p3725_0
+    beqz a0, .p3726_0
     lui a0, 16
     addi a2, a0, -257
     mv a0, s0
@@ -133898,33 +134518,33 @@ _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     call _ZL18__lasm_write_utf16RPhS_Dii
     mv a1, a0
     li a0, 1
-    beqz a1, .p3725_1
-.p3725_0:
+    beqz a1, .p3726_1
+.p3726_0:
     lw a0, 0(s1)
-    beq a0, s4, .p3725_2
+    beq a0, s4, .p3726_2
     li s6, 27
     slli s6, s6, 11
-.p3725_3:
+.p3726_3:
     lw a2, 0(a0)
     li a0, 2
-    bltu s5, a2, .p3725_1
+    bltu s5, a2, .p3726_1
     andi a1, a2, -2048
-    beq a1, s6, .p3725_1
+    beq a1, s6, .p3726_1
     mv a0, s0
     mv a1, s3
     mv a3, s2
     call _ZL18__lasm_write_utf16RPhS_Dii
-    beqz a0, .p3725_4
+    beqz a0, .p3726_4
     lw a0, 0(s1)
     addi a0, a0, 4
     sw a0, 0(s1)
-    bne a0, s4, .p3725_3
-.p3725_2:
+    bne a0, s4, .p3726_3
+.p3726_2:
     li a0, 0
-    j .p3725_1
-.p3725_4:
+    j .p3726_1
+.p3726_4:
     li a0, 1
-.p3725_1:
+.p3726_1:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -133935,13 +134555,13 @@ _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     lw s6, 0(sp)
     addi sp, sp, 32
     ret
-.p3725_5:
+.p3726_5:
 
 _ZNKSt20__codecvt_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3726_0:
+.p3727_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     sw a2, 0(a4)
@@ -133950,23 +134570,23 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     lw a1, 12(a0)
     lw a2, 0(a4)
     andi a0, t0, 4
-    beqz a0, .p3727_0
+    beqz a0, .p3728_0
     sub a0, a3, a2
     li a5, 2
-    blt a0, a5, .p3727_0
+    blt a0, a5, .p3728_0
     lbu a0, 0(a2)
     li a5, 254
-    bltu a0, a5, .p3727_0
+    bltu a0, a5, .p3728_0
     lbu a5, 1(a2)
     xor a5, a5, a0
     andi a5, a5, 255
     li t1, 1
-    bne a5, t1, .p3727_0
+    bne a5, t1, .p3728_0
     addi a0, a0, -255
     seqz t0, a0
     addi a2, a2, 2
     sw a2, 0(a4)
-.p3727_0:
+.p3728_0:
     addi sp, sp, -32
     sw s0, 28(sp)
     sw s1, 24(sp)
@@ -133975,7 +134595,7 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     sw s4, 12(sp)
     sw s5, 8(sp)
     sw s6, 4(sp)
-    beq a2, a3, .p3727_1
+    beq a2, a3, .p3728_1
     lui a0, 1048562
     addi a5, a0, 1024
     andi t0, t0, 1
@@ -133988,12 +134608,12 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     xori s0, t6, 3
     lui s1, 16
     li s2, 220
-.p3727_2:
+.p3728_2:
     lw s3, 0(a7)
     li a0, 1
-    beq s3, a6, .p3727_3
+    beq s3, a6, .p3728_3
     sub s6, a3, a2
-    blt s6, t2, .p3727_3
+    blt s6, t2, .p3728_3
     add s4, a2, t1
     add s3, a2, t0
     lbu s3, 0(s3)
@@ -134002,10 +134622,10 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     or s5, s5, s4
     add s4, a5, s5
     addi s4, s4, 1024
-    bltu t3, s4, .p3727_4
+    bltu t3, s4, .p3728_4
     li s3, -1
-    beqz t4, .p3727_5
-    bltu s6, t5, .p3727_3
+    beqz t4, .p3728_5
+    bltu s6, t5, .p3728_3
     add a0, a2, s0
     lbu a0, 0(a0)
     add s5, a2, t6
@@ -134013,36 +134633,36 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     slli a0, a0, 8
     or s5, a0, s5
     add s5, s5, a5
-    bltu t3, s5, .p3727_5
+    bltu t3, s5, .p3728_5
     addi a0, a2, 2
     slli s4, s4, 10
     add s5, s5, s1
     add s5, s4, s5
-    j .p3727_6
-.p3727_4:
+    j .p3728_6
+.p3728_4:
     andi s4, s3, 252
     li s3, -1
     mv a0, a2
-    beq s4, s2, .p3727_5
-.p3727_6:
+    beq s4, s2, .p3728_5
+.p3728_6:
     addi a0, a0, 2
     sw a0, 0(a4)
     mv s3, s5
-.p3727_5:
-    bltu a1, s3, .p3727_7
+.p3728_5:
+    bltu a1, s3, .p3728_7
     lw a0, 0(a7)
     addi a2, a0, 4
     sw a2, 0(a7)
     sw s3, 0(a0)
     lw a2, 0(a4)
-    bne a2, a3, .p3727_2
-.p3727_1:
+    bne a2, a3, .p3728_2
+.p3728_1:
     li a0, 0
-    j .p3727_3
-.p3727_7:
+    j .p3728_3
+.p3728_7:
     sw a2, 0(a4)
     li a0, 2
-.p3727_3:
+.p3728_3:
     lw s0, 28(sp)
     lw s1, 24(sp)
     lw s2, 20(sp)
@@ -134052,17 +134672,17 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     lw s6, 4(sp)
     addi sp, sp, 32
     ret
-.p3727_8:
+.p3728_8:
 
 _ZNKSt20__codecvt_utf16_baseIwE11do_encodingEv:
     li a0, 0
     ret
-.p3728_0:
+.p3729_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE16do_always_noconvEv:
     li a0, 0
     ret
-.p3729_0:
+.p3730_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     lw a5, 12(a0)
@@ -134073,7 +134693,7 @@ _ZNKSt20__codecvt_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     mv a3, a5
     mv a4, a6
     tail _ZL13__lasm_lengthILi1ELb0EEiPKhS1_jDii
-.p3730_0:
+.p3731_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE13do_max_lengthEv:
     lw a0, 16(a0)
@@ -134081,11 +134701,11 @@ _ZNKSt20__codecvt_utf16_baseIwE13do_max_lengthEv:
     andi a0, a0, 2
     addi a0, a0, 4
     ret
-.p3731_0:
+.p3732_0:
 
 _ZNSt25__codecvt_utf8_utf16_baseIwED2Ev:
     tail _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3732_0:
+.p3733_0:
 
 _ZNSt25__codecvt_utf8_utf16_baseIwED0Ev:
     addi sp, sp, -16
@@ -134098,7 +134718,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIwED0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3733_0:
+.p3734_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     addi sp, sp, -64
@@ -134124,15 +134744,15 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     andi a1, a1, 2
     mv s2, a6
     mv s3, a3
-    beqz a1, .p3734_0
+    beqz a1, .p3735_0
     sub a0, s2, a5
     li a1, 3
     li s4, 1
-    bltu a0, a1, .p3734_1
+    bltu a0, a1, .p3735_1
     li a0, 2
     lui a1, 16
     addi a1, a1, -257
-.p3734_2:
+.p3735_2:
     lw a2, 0(s0)
     andi a3, a1, 63
     addi a3, a3, 128
@@ -134140,16 +134760,16 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     sb a3, 0(a2)
     addi a0, a0, -1
     srli a1, a1, 6
-    bnez a0, .p3734_2
+    bnez a0, .p3735_2
     lw a0, 0(s0)
     li a1, 239
     sb a1, 0(a0)
     lw a0, 0(s0)
     addi a0, a0, 3
     sw a0, 0(s0)
-.p3734_0:
+.p3735_0:
     lw a0, 0(s1)
-    beq a0, s3, .p3734_3
+    beq a0, s3, .p3735_3
     lui a1, 1048562
     addi s6, a1, 1024
     li s7, 2047
@@ -134157,43 +134777,43 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     li s9, 8
     lui s10, 16
     li s11, 1023
-.p3734_4:
+.p3735_4:
     lw a2, 0(a0)
     add a1, s6, a2
     addi a1, a1, 1024
     li s4, 1
-    bltu s7, a1, .p3734_5
+    bltu s7, a1, .p3735_5
     srli a2, a2, 10
-    bltu s8, a2, .p3734_6
+    bltu s8, a2, .p3735_6
     sub a2, s3, a0
-    blt a2, s9, .p3734_7
+    blt a2, s9, .p3735_7
     lw a0, 4(a0)
     add a0, a0, s6
     li s4, 2
-    bltu s11, a0, .p3734_1
+    bltu s11, a0, .p3735_1
     slli a1, a1, 10
     add a0, a0, s10
     add a2, a1, a0
-.p3734_5:
-    bltu s5, a2, .p3734_6
+.p3735_5:
+    bltu s5, a2, .p3735_6
     mv a0, s0
     mv a1, s2
     call _ZL17__lasm_write_utf8RPhS_Di
-    beqz a0, .p3734_7
+    beqz a0, .p3735_7
     lw a0, 0(s1)
     slli s4, s4, 2
     add a0, a0, s4
     sw a0, 0(s1)
-    bne a0, s3, .p3734_4
-.p3734_3:
+    bne a0, s3, .p3735_4
+.p3735_3:
     li s4, 0
-    j .p3734_1
-.p3734_6:
+    j .p3735_1
+.p3735_6:
     li s4, 2
-    j .p3734_1
-.p3734_7:
+    j .p3735_1
+.p3735_7:
     li s4, 1
-.p3734_1:
+.p3735_1:
     mv a0, s4
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -134210,13 +134830,13 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     lw s11, 12(sp)
     addi sp, sp, 64
     ret
-.p3734_8:
+.p3735_8:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     li a0, 3
     sw a2, 0(a4)
     ret
-.p3735_0:
+.p3736_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     addi sp, sp, -48
@@ -134241,42 +134861,42 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     andi a1, a1, 4
     mv s3, a6
     mv s4, a3
-    beqz a1, .p3736_0
+    beqz a1, .p3737_0
     sub a0, s4, s6
     li a1, 3
-    blt a0, a1, .p3736_0
+    blt a0, a1, .p3737_0
     lbu a0, 0(s6)
     li a1, 239
-    bne a0, a1, .p3736_0
+    bne a0, a1, .p3737_0
     lbu a0, 1(s6)
     li a1, 187
-    bne a0, a1, .p3736_0
+    bne a0, a1, .p3737_0
     lbu a0, 2(s6)
     li a1, 191
-    bne a0, a1, .p3736_0
+    bne a0, a1, .p3737_0
     addi s6, s6, 3
     sw s6, 0(s0)
-.p3736_0:
-    beq s6, s4, .p3736_1
+.p3737_0:
+    beq s6, s4, .p3737_1
     lui a0, 13
     addi s7, a0, 1984
     li s8, -2
     li s9, 8
     li s5, 1
-.p3736_2:
+.p3737_2:
     lw a0, 0(s1)
-    beq a0, s3, .p3736_3
+    beq a0, s3, .p3737_3
     mv a0, s0
     mv a1, s4
     mv a2, s2
     call _ZL16__lasm_read_utf8RPKhS0_Di
-    beq a0, s8, .p3736_3
-    bltu s2, a0, .p3736_4
+    beq a0, s8, .p3737_3
+    bltu s2, a0, .p3737_4
     lw a1, 0(s1)
     srli a2, a0, 16
-    beqz a2, .p3736_5
+    beqz a2, .p3737_5
     sub a2, s3, a1
-    blt a2, s9, .p3736_6
+    blt a2, s9, .p3737_6
     srli a2, a0, 10
     add a2, a2, s7
     addi a3, a1, 4
@@ -134286,23 +134906,23 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     andi a0, a0, 1023
     add a0, s7, a0
     addi a0, a0, 1088
-.p3736_5:
+.p3737_5:
     addi a2, a1, 4
     sw a2, 0(s1)
     sw a0, 0(a1)
     lw s6, 0(s0)
-    bne s6, s4, .p3736_2
-.p3736_1:
+    bne s6, s4, .p3737_2
+.p3737_1:
     li s5, 0
-    j .p3736_3
-.p3736_4:
+    j .p3737_3
+.p3737_4:
     li s5, 2
-    j .p3736_7
-.p3736_6:
+    j .p3737_7
+.p3737_6:
     li s5, 1
-.p3736_7:
+.p3737_7:
     sw s6, 0(s0)
-.p3736_3:
+.p3737_3:
     mv a0, s5
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -134317,17 +134937,17 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     lw s9, 4(sp)
     addi sp, sp, 48
     ret
-.p3736_8:
+.p3737_8:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE11do_encodingEv:
     li a0, 0
     ret
-.p3737_0:
+.p3738_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE16do_always_noconvEv:
     li a0, 0
     ret
-.p3738_0:
+.p3739_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     lw a5, 12(a0)
@@ -134338,17 +134958,17 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j:
     mv a3, a5
     mv a4, a6
     tail _ZL13__lasm_lengthILi2ELb0EEiPKhS1_jDii
-.p3739_0:
+.p3740_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE13do_max_lengthEv:
     lbu a0, 16(a0)
     andi a1, a0, 4
     li a0, 4
-    beqz a1, .p3740_0
+    beqz a1, .p3741_0
     li a0, 7
-.p3740_0:
+.p3741_0:
     ret
-.p3740_1:
+.p3741_1:
 
 _ZL18__lasm_write_utf16RPhS_Dii:
     srli a7, a2, 16
@@ -134356,10 +134976,10 @@ _ZL18__lasm_write_utf16RPhS_Dii:
     lui a5, 13
     addi a5, a5, 1984
     mv a6, a2
-    beqz a7, .p3741_0
+    beqz a7, .p3742_0
     srli a6, a2, 10
     add a6, a6, a5
-.p3741_0:
+.p3742_0:
     addi sp, sp, -16
     sw a6, 8(sp)
     andi a2, a2, 1023
@@ -134370,68 +134990,68 @@ _ZL18__lasm_write_utf16RPhS_Dii:
     sub a1, a1, a6
     slli a2, a4, 1
     sw a5, 12(sp)
-    blt a1, a2, .p3741_1
+    blt a1, a2, .p3742_1
     andi a3, a3, 1
     slli a5, a4, 2
     addi a4, sp, 8
     add a5, a4, a5
-.p3741_2:
+.p3742_2:
     lw a6, 0(a4)
-    bnez a3, .p3741_3
+    bnez a3, .p3742_3
     lw a7, 0(a0)
     srli t0, a6, 8
     addi t1, a7, 1
     sw t1, 0(a0)
     sb t0, 0(a7)
-    j .p3741_4
-.p3741_3:
+    j .p3742_4
+.p3742_3:
     lw a7, 0(a0)
     srli t0, a6, 8
     addi t1, a7, 1
     sw t1, 0(a0)
     sb a6, 0(a7)
     mv a6, t0
-.p3741_4:
+.p3742_4:
     lw a7, 0(a0)
     addi t0, a7, 1
     sw t0, 0(a0)
     addi a4, a4, 4
     sb a6, 0(a7)
-    bne a4, a5, .p3741_2
-.p3741_1:
+    bne a4, a5, .p3742_2
+.p3742_1:
     slt a0, a1, a2
     xori a0, a0, 1
     addi sp, sp, 16
     ret
-.p3741_5:
+.p3742_5:
 
 _ZL17__lasm_write_utf8RPhS_Di:
     li a4, 128
     li a3, 1
-    bltu a2, a4, .p3742_0
+    bltu a2, a4, .p3743_0
     srli a3, a2, 11
-    bnez a3, .p3742_1
+    bnez a3, .p3743_1
     lw a3, 0(a0)
     sub a4, a1, a3
     li a1, 1
     li a3, 2
-    bltu a1, a4, .p3742_2
-    j .p3742_3
-.p3742_1:
+    bltu a1, a4, .p3743_2
+    j .p3743_3
+.p3743_1:
     srli a3, a2, 16
     snez a3, a3
     addi a3, a3, 3
-.p3742_0:
+.p3743_0:
     lw a4, 0(a0)
     sub a1, a1, a4
-    bgeu a1, a3, .p3742_4
-.p3742_3:
+    bgeu a1, a3, .p3743_4
+.p3743_3:
     li a0, 0
     ret
-.p3742_4:
+.p3743_4:
     addi a1, a3, -1
-    beqz a1, .p3742_5
-.p3742_2:
+    beqz a1, .p3743_5
+.p3743_2:
     lw a4, 0(a0)
     andi a5, a2, 63
     addi a5, a5, 128
@@ -134439,7 +135059,7 @@ _ZL17__lasm_write_utf8RPhS_Di:
     sb a5, 0(a4)
     addi a1, a1, -1
     srli a2, a2, 6
-    bnez a1, .p3742_2
+    bnez a1, .p3743_2
     lw a1, 0(a0)
     li a4, 15
     slli a4, a4, 8
@@ -134449,76 +135069,76 @@ _ZL17__lasm_write_utf8RPhS_Di:
     lw a1, 0(a0)
     add a1, a1, a3
     sw a1, 0(a0)
-    j .p3742_6
-.p3742_5:
+    j .p3743_6
+.p3743_5:
     addi a1, a4, 1
     sw a1, 0(a0)
     sb a2, 0(a4)
-.p3742_6:
+.p3743_6:
     li a0, 1
     ret
-.p3742_7:
+.p3743_7:
 
 _ZL16__lasm_read_utf8RPKhS0_Di:
     lw a4, 0(a0)
     lb a3, 0(a4)
     andi a5, a3, 255
     li a6, 1
-    bltz a3, .p3743_0
-.p3743_1:
+    bltz a3, .p3744_0
+.p3744_1:
     add a4, a4, a6
     sw a4, 0(a0)
     mv a3, a5
-    j .p3743_2
-.p3743_0:
+    j .p3744_2
+.p3744_0:
     li a6, 194
     li a3, -1
-    bltu a5, a6, .p3743_2
+    bltu a5, a6, .p3744_2
     srli a6, a2, 16
     li a2, 244
-    bnez a6, .p3743_3
+    bnez a6, .p3744_3
     li a2, 239
-.p3743_3:
-    bltu a2, a5, .p3743_2
+.p3744_3:
+    bltu a2, a5, .p3744_2
     sub a2, a1, a4
     li a6, 224
     li a7, 2
-    bgeu a5, a6, .p3743_4
+    bgeu a5, a6, .p3744_4
     li a6, 2
-    bltu a2, a7, .p3743_5
-    j .p3743_6
-.p3743_4:
+    bltu a2, a7, .p3744_5
+    j .p3744_6
+.p3744_4:
     sltiu a6, a5, 240
     li t0, 4
     sub a6, t0, a6
-    bgeu a2, a7, .p3743_6
-.p3743_5:
+    bgeu a2, a7, .p3744_6
+.p3744_5:
     li a3, -2
-.p3743_2:
+.p3744_2:
     mv a0, a3
     ret
-.p3743_6:
+.p3744_6:
     li a7, 240
     li a2, 144
-    beq a5, a7, .p3743_7
+    beq a5, a7, .p3744_7
     li a2, 128
-.p3743_7:
+.p3744_7:
     li a7, 224
-    bne a5, a7, .p3743_8
+    bne a5, a7, .p3744_8
     li a2, 160
-.p3743_8:
+.p3744_8:
     li t0, 244
     li a7, 143
-    beq a5, t0, .p3743_9
+    beq a5, t0, .p3744_9
     li a7, 191
-.p3743_9:
+.p3744_9:
     li t0, 237
-    bne a5, t0, .p3743_10
+    bne a5, t0, .p3744_10
     li a7, 159
-.p3743_10:
+.p3744_10:
     lbu t0, 1(a4)
-    bltu t0, a2, .p3743_2
-    bltu a7, t0, .p3743_2
+    bltu t0, a2, .p3744_2
+    bltu a7, t0, .p3744_2
     li a2, 127
     srl a2, a2, a6
     and a5, a2, a5
@@ -134527,20 +135147,20 @@ _ZL16__lasm_read_utf8RPKhS0_Di:
     addi a2, a6, -1
     addi a7, a4, 1
     li t0, 128
-.p3743_11:
-    beqz a1, .p3743_5
+.p3744_11:
+    beqz a1, .p3744_5
     lbu t1, 0(a7)
     andi t2, t1, 192
-    bne t2, t0, .p3743_2
+    bne t2, t0, .p3744_2
     slli a5, a5, 6
     andi t1, t1, 63
     or a5, t1, a5
     addi a1, a1, -1
     addi a2, a2, -1
     addi a7, a7, 1
-    bnez a2, .p3743_11
-    j .p3743_1
-.p3743_12:
+    bnez a2, .p3744_11
+    j .p3744_1
+.p3744_12:
 
 _ZNSt7codecvtIDsc11__mbstate_tED1Ev:
     j _ZNSt7codecvtIDsc11__mbstate_tED2Ev
@@ -134600,203 +135220,250 @@ _ZNSt25__codecvt_utf8_utf16_baseIwED1Ev:
     j _ZNSt25__codecvt_utf8_utf16_baseIwED2Ev
 
 _ZTVSt7codecvtIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt7codecvtIDsc11__mbstate_tE, _ZNSt7codecvtIDsc11__mbstate_tED2Ev, _ZNSt7codecvtIDsc11__mbstate_tED0Ev, _ZNKSt7codecvtIDsc11__mbstate_tE6do_outERS0_PKDsS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIDsc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIDsc11__mbstate_tE5do_inERS0_PKcS4_RS4_PDsS6_RS6_, _ZNKSt7codecvtIDsc11__mbstate_tE11do_encodingEv
     .word _ZNKSt7codecvtIDsc11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIDsc11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIDsc11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTSSt7codecvtIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIDsc11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIDsc11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIDsc11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIDsc11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIDsc11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIDsc11__mbstate_tE
     .balign 4
 
 _ZTVSt7codecvtIDic11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt7codecvtIDic11__mbstate_tE, _ZNSt7codecvtIDic11__mbstate_tED2Ev, _ZNSt7codecvtIDic11__mbstate_tED0Ev, _ZNKSt7codecvtIDic11__mbstate_tE6do_outERS0_PKDiS4_RS4_PcS6_RS6_, _ZNKSt7codecvtIDic11__mbstate_tE10do_unshiftERS0_PcS3_RS3_, _ZNKSt7codecvtIDic11__mbstate_tE5do_inERS0_PKcS4_RS4_PDiS6_RS6_, _ZNKSt7codecvtIDic11__mbstate_tE11do_encodingEv
     .word _ZNKSt7codecvtIDic11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIDic11__mbstate_tE9do_lengthERS0_PKcS4_j, _ZNKSt7codecvtIDic11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTSSt7codecvtIDic11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIDic11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIDic11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIDic11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIDic11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIDic11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIDic11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIDic11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIDic11__mbstate_tE
     .balign 4
 
 _ZTVSt7codecvtIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt7codecvtIDsDu11__mbstate_tE, _ZNSt7codecvtIDsDu11__mbstate_tED2Ev, _ZNSt7codecvtIDsDu11__mbstate_tED0Ev, _ZNKSt7codecvtIDsDu11__mbstate_tE6do_outERS0_PKDsS4_RS4_PDuS6_RS6_, _ZNKSt7codecvtIDsDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_, _ZNKSt7codecvtIDsDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDsS6_RS6_, _ZNKSt7codecvtIDsDu11__mbstate_tE11do_encodingEv
     .word _ZNKSt7codecvtIDsDu11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIDsDu11__mbstate_tE9do_lengthERS0_PKDuS4_j, _ZNKSt7codecvtIDsDu11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTSSt7codecvtIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIDsDu11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIDsDu11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIDsDu11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIDsDu11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIDsDu11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIDsDu11__mbstate_tE
     .balign 4
 
 _ZTVSt7codecvtIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .word 0, _ZTISt7codecvtIDiDu11__mbstate_tE, _ZNSt7codecvtIDiDu11__mbstate_tED2Ev, _ZNSt7codecvtIDiDu11__mbstate_tED0Ev, _ZNKSt7codecvtIDiDu11__mbstate_tE6do_outERS0_PKDiS4_RS4_PDuS6_RS6_, _ZNKSt7codecvtIDiDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_, _ZNKSt7codecvtIDiDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDiS6_RS6_, _ZNKSt7codecvtIDiDu11__mbstate_tE11do_encodingEv
     .word _ZNKSt7codecvtIDiDu11__mbstate_tE16do_always_noconvEv, _ZNKSt7codecvtIDiDu11__mbstate_tE9do_lengthERS0_PKDuS4_j, _ZNKSt7codecvtIDiDu11__mbstate_tE13do_max_lengthEv
     .balign 4
 
 _ZTSSt7codecvtIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St7codecvtIDiDu11__mbstate_tE"
     .balign 4
 
 _ZTSSt23__codecvt_abstract_baseIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .asciz "St23__codecvt_abstract_baseIDiDu11__mbstate_tE"
     .balign 4
 
 _ZTISt23__codecvt_abstract_baseIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv121__vmi_class_type_infoE+8, _ZTSSt23__codecvt_abstract_baseIDiDu11__mbstate_tE, 0, 2, _ZTINSt6locale5facetE, 2, _ZTISt12codecvt_base, 2
     .balign 4
 
 _ZTISt7codecvtIDiDu11__mbstate_tE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt7codecvtIDiDu11__mbstate_tE, _ZTISt23__codecvt_abstract_baseIDiDu11__mbstate_tE
     .balign 4
 
 _ZTVSt19__codecvt_utf8_baseIDsE:
+    .section .data.rel.ro
     .word 0, _ZTISt19__codecvt_utf8_baseIDsE, _ZNSt7codecvtIDsc11__mbstate_tED2Ev, _ZNSt19__codecvt_utf8_baseIDsED0Ev, _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_, _ZNKSt19__codecvt_utf8_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt19__codecvt_utf8_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_, _ZNKSt19__codecvt_utf8_baseIDsE11do_encodingEv
     .word _ZNKSt19__codecvt_utf8_baseIDsE16do_always_noconvEv, _ZNKSt19__codecvt_utf8_baseIDsE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt19__codecvt_utf8_baseIDsE13do_max_lengthEv
     .balign 4
 
 _ZTSSt19__codecvt_utf8_baseIDsE:
+    .section .data.rel.ro
     .asciz "St19__codecvt_utf8_baseIDsE"
     .balign 4
 
 _ZTISt19__codecvt_utf8_baseIDsE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt19__codecvt_utf8_baseIDsE, _ZTISt7codecvtIDsc11__mbstate_tE
     .balign 4
 
 _ZTVSt20__codecvt_utf16_baseIDsE:
+    .section .data.rel.ro
     .word 0, _ZTISt20__codecvt_utf16_baseIDsE, _ZNSt7codecvtIDsc11__mbstate_tED2Ev, _ZNSt20__codecvt_utf16_baseIDsED0Ev, _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_, _ZNKSt20__codecvt_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt20__codecvt_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_, _ZNKSt20__codecvt_utf16_baseIDsE11do_encodingEv
     .word _ZNKSt20__codecvt_utf16_baseIDsE16do_always_noconvEv, _ZNKSt20__codecvt_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt20__codecvt_utf16_baseIDsE13do_max_lengthEv
     .balign 4
 
 _ZTSSt20__codecvt_utf16_baseIDsE:
+    .section .data.rel.ro
     .asciz "St20__codecvt_utf16_baseIDsE"
     .balign 4
 
 _ZTISt20__codecvt_utf16_baseIDsE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt20__codecvt_utf16_baseIDsE, _ZTISt7codecvtIDsc11__mbstate_tE
     .balign 4
 
 _ZTVSt25__codecvt_utf8_utf16_baseIDsE:
+    .section .data.rel.ro
     .word 0, _ZTISt25__codecvt_utf8_utf16_baseIDsE, _ZNSt7codecvtIDsc11__mbstate_tED2Ev, _ZNSt25__codecvt_utf8_utf16_baseIDsED0Ev, _ZNKSt25__codecvt_utf8_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt25__codecvt_utf8_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIDsE11do_encodingEv
     .word _ZNKSt25__codecvt_utf8_utf16_baseIDsE16do_always_noconvEv, _ZNKSt25__codecvt_utf8_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt25__codecvt_utf8_utf16_baseIDsE13do_max_lengthEv
     .balign 4
 
 _ZTSSt25__codecvt_utf8_utf16_baseIDsE:
+    .section .data.rel.ro
     .asciz "St25__codecvt_utf8_utf16_baseIDsE"
     .balign 4
 
 _ZTISt25__codecvt_utf8_utf16_baseIDsE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt25__codecvt_utf8_utf16_baseIDsE, _ZTISt7codecvtIDsc11__mbstate_tE
     .balign 4
 
 _ZTVSt19__codecvt_utf8_baseIDiE:
+    .section .data.rel.ro
     .word 0, _ZTISt19__codecvt_utf8_baseIDiE, _ZNSt7codecvtIDic11__mbstate_tED2Ev, _ZNSt19__codecvt_utf8_baseIDiED0Ev, _ZNKSt19__codecvt_utf8_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_, _ZNKSt19__codecvt_utf8_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt19__codecvt_utf8_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_, _ZNKSt19__codecvt_utf8_baseIDiE11do_encodingEv
     .word _ZNKSt19__codecvt_utf8_baseIDiE16do_always_noconvEv, _ZNKSt19__codecvt_utf8_baseIDiE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt19__codecvt_utf8_baseIDiE13do_max_lengthEv
     .balign 4
 
 _ZTSSt19__codecvt_utf8_baseIDiE:
+    .section .data.rel.ro
     .asciz "St19__codecvt_utf8_baseIDiE"
     .balign 4
 
 _ZTISt19__codecvt_utf8_baseIDiE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt19__codecvt_utf8_baseIDiE, _ZTISt7codecvtIDic11__mbstate_tE
     .balign 4
 
 _ZTVSt20__codecvt_utf16_baseIDiE:
+    .section .data.rel.ro
     .word 0, _ZTISt20__codecvt_utf16_baseIDiE, _ZNSt7codecvtIDic11__mbstate_tED2Ev, _ZNSt20__codecvt_utf16_baseIDiED0Ev, _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_, _ZNKSt20__codecvt_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_, _ZNKSt20__codecvt_utf16_baseIDiE11do_encodingEv
     .word _ZNKSt20__codecvt_utf16_baseIDiE16do_always_noconvEv, _ZNKSt20__codecvt_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt20__codecvt_utf16_baseIDiE13do_max_lengthEv
     .balign 4
 
 _ZTSSt20__codecvt_utf16_baseIDiE:
+    .section .data.rel.ro
     .asciz "St20__codecvt_utf16_baseIDiE"
     .balign 4
 
 _ZTISt20__codecvt_utf16_baseIDiE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt20__codecvt_utf16_baseIDiE, _ZTISt7codecvtIDic11__mbstate_tE
     .balign 4
 
 _ZTVSt25__codecvt_utf8_utf16_baseIDiE:
+    .section .data.rel.ro
     .word 0, _ZTISt25__codecvt_utf8_utf16_baseIDiE, _ZNSt7codecvtIDic11__mbstate_tED2Ev, _ZNSt25__codecvt_utf8_utf16_baseIDiED0Ev, _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIDiE11do_encodingEv
     .word _ZNKSt25__codecvt_utf8_utf16_baseIDiE16do_always_noconvEv, _ZNKSt25__codecvt_utf8_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt25__codecvt_utf8_utf16_baseIDiE13do_max_lengthEv
     .balign 4
 
 _ZTSSt25__codecvt_utf8_utf16_baseIDiE:
+    .section .data.rel.ro
     .asciz "St25__codecvt_utf8_utf16_baseIDiE"
     .balign 4
 
 _ZTISt25__codecvt_utf8_utf16_baseIDiE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt25__codecvt_utf8_utf16_baseIDiE, _ZTISt7codecvtIDic11__mbstate_tE
     .balign 4
 
 _ZTVSt19__codecvt_utf8_baseIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt19__codecvt_utf8_baseIwE, _ZNSt19__codecvt_utf8_baseIwED2Ev, _ZNSt19__codecvt_utf8_baseIwED0Ev, _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_, _ZNKSt19__codecvt_utf8_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_, _ZNKSt19__codecvt_utf8_baseIwE11do_encodingEv
     .word _ZNKSt19__codecvt_utf8_baseIwE16do_always_noconvEv, _ZNKSt19__codecvt_utf8_baseIwE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt19__codecvt_utf8_baseIwE13do_max_lengthEv
     .balign 4
 
 _ZTSSt19__codecvt_utf8_baseIwE:
+    .section .data.rel.ro
     .asciz "St19__codecvt_utf8_baseIwE"
     .balign 4
 
 _ZTISt19__codecvt_utf8_baseIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt19__codecvt_utf8_baseIwE, _ZTISt7codecvtIwc11__mbstate_tE
     .balign 4
 
 _ZTVSt20__codecvt_utf16_baseIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt20__codecvt_utf16_baseIwE, _ZNSt20__codecvt_utf16_baseIwED2Ev, _ZNSt20__codecvt_utf16_baseIwED0Ev, _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_, _ZNKSt20__codecvt_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_, _ZNKSt20__codecvt_utf16_baseIwE11do_encodingEv
     .word _ZNKSt20__codecvt_utf16_baseIwE16do_always_noconvEv, _ZNKSt20__codecvt_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt20__codecvt_utf16_baseIwE13do_max_lengthEv
     .balign 4
 
 _ZTSSt20__codecvt_utf16_baseIwE:
+    .section .data.rel.ro
     .asciz "St20__codecvt_utf16_baseIwE"
     .balign 4
 
 _ZTISt20__codecvt_utf16_baseIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt20__codecvt_utf16_baseIwE, _ZTISt7codecvtIwc11__mbstate_tE
     .balign 4
 
 _ZTVSt25__codecvt_utf8_utf16_baseIwE:
+    .section .data.rel.ro
     .word 0, _ZTISt25__codecvt_utf8_utf16_baseIwE, _ZNSt25__codecvt_utf8_utf16_baseIwED2Ev, _ZNSt25__codecvt_utf8_utf16_baseIwED0Ev, _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_, _ZNKSt25__codecvt_utf8_utf16_baseIwE11do_encodingEv
     .word _ZNKSt25__codecvt_utf8_utf16_baseIwE16do_always_noconvEv, _ZNKSt25__codecvt_utf8_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_j, _ZNKSt25__codecvt_utf8_utf16_baseIwE13do_max_lengthEv
     .balign 4
 
 _ZTSSt25__codecvt_utf8_utf16_baseIwE:
+    .section .data.rel.ro
     .asciz "St25__codecvt_utf8_utf16_baseIwE"
     .balign 4
 
 _ZTISt25__codecvt_utf8_utf16_baseIwE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSSt25__codecvt_utf8_utf16_baseIwE, _ZTISt7codecvtIwc11__mbstate_tE
     .balign 4
 
@@ -134804,7 +135471,7 @@ _ZSt8to_charsPcS_f:
     .cfi_startproc
     li a2, 0
     tail _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
-.p3812_0:
+.p3813_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_f.ilp32:
@@ -134812,14 +135479,14 @@ _ZSt8to_charsPcS_f.ilp32:
     fmv.w.x fa0, a2
     li a2, 0
     tail _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
-.p3813_0:
+.p3814_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_f.ilp32f:
     .cfi_startproc
     li a2, 0
     tail _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
-.p3814_0:
+.p3815_0:
     .cfi_endproc
 
 _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
@@ -134866,22 +135533,22 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     addi a0, sp, 116
     addi a2, sp, 108
     call _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3815_0
+    beqz a0, .p3816_0
     lw s0, 108(sp)
     lw a1, 112(sp)
-    j .p3815_1
-.p3815_0:
+    j .p3816_1
+.p3816_0:
     li a0, 4
     fabs.s fs0, fs1
-    bne s1, a0, .p3815_2
+    bne s1, a0, .p3816_2
     lw a0, 116(sp)
     li a2, -1
     mv a1, s0
     fmv.s fa0, fs0
     call _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-.p3815_3:
+.p3816_3:
     mv s0, a0
-.p3815_1:
+.p3816_1:
     lui a0, %hi(__lasm_rules+4)
     sw s5, %lo(__lasm_rules+4)(a0)
     mv a0, s0
@@ -134902,26 +135569,26 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     fld fs1, 184(sp)
     addi sp, sp, 256
     ret
-.p3815_2:
+.p3816_2:
     fmv.w.x fa5, zero
     feq.s a0, fs1, fa5
-    beqz a0, .p3815_4
+    beqz a0, .p3816_4
     li a0, 0
     li a1, 48
     sb a1, 120(sp)
     li a1, 1
     sw a1, 160(sp)
     sw zero, 164(sp)
-    j .p3815_5
-.p3815_4:
+    j .p3816_5
+.p3816_4:
     sw s1, 8(sp)
     sw s5, 12(sp)
     fli.s fa5, min
     flt.s a0, fs0, fa5
     li s6, 1
-    bnez a0, .p3815_6
+    bnez a0, .p3816_6
     li s6, 6
-.p3815_6:
+.p3816_6:
     addi a0, sp, 36
     fmv.s fa0, fs0
     call frexpf
@@ -134941,7 +135608,7 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     feq.s s2, fs1, fa5
     li s3, 57
     li s1, 48
-.p3815_7:
+.p3816_7:
     addi s4, s6, -1
     li a0, 37
     sb a0, 178(sp)
@@ -134978,60 +135645,60 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     call atoi
     sw a0, 104(sp)
     li a0, 9
-    beq s6, a0, .p3815_8
+    beq s6, a0, .p3816_8
     addi a0, sp, 60
     fmv.s fa0, fs0
     call _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    beqz s2, .p3815_9
-    bnez a0, .p3815_9
+    beqz s2, .p3816_9
+    bnez a0, .p3816_9
     mv a0, s5
     mv a1, s11
-.p3815_10:
+.p3816_10:
     lbu a2, 0(a0)
-    bne a2, s3, .p3815_11
+    bne a2, s3, .p3816_11
     sb s1, 0(a0)
     addi a1, a1, 1
     addi a0, a0, -1
-    bnez a1, .p3815_10
+    bnez a1, .p3816_10
     lw a0, 104(sp)
     li a1, 49
     sb a1, 60(sp)
     addi a0, a0, 1
     sw a0, 104(sp)
-    j .p3815_12
-.p3815_9:
-    beqz a0, .p3815_13
-    j .p3815_8
-.p3815_11:
+    j .p3816_12
+.p3816_9:
+    beqz a0, .p3816_13
+    j .p3816_8
+.p3816_11:
     addi a2, a2, 1
     sb a2, 0(a0)
-.p3815_12:
+.p3816_12:
     addi a0, sp, 60
     fmv.s fa0, fs0
     call _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    bnez a0, .p3815_8
-.p3815_13:
+    bnez a0, .p3816_8
+.p3816_13:
     addi s6, s6, 1
     addi s11, s11, -1
     addi s5, s5, 1
-    j .p3815_7
-.p3815_8:
+    j .p3816_7
+.p3816_8:
     lw a2, 100(sp)
     li a0, 2
-    blt a2, a0, .p3815_14
+    blt a2, a0, .p3816_14
     addi a2, a2, -1
     addi a1, sp, 60
     li a3, 48
-.p3815_15:
+.p3816_15:
     add a4, a1, a2
     lbu a4, 0(a4)
-    bne a4, a3, .p3815_14
+    bne a4, a3, .p3816_14
     addi a4, a2, 1
     addi a5, a2, -1
     sw a2, 100(sp)
     mv a2, a5
-    bltu a0, a4, .p3815_15
-.p3815_14:
+    bltu a0, a4, .p3816_15
+.p3816_14:
     addi a0, sp, 120
     addi a1, sp, 60
     li a2, 48
@@ -135039,21 +135706,21 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     lw a0, 164(sp)
     lw s5, 12(sp)
     lw s1, 8(sp)
-    bltz a0, .p3815_16
-.p3815_5:
+    bltz a0, .p3816_16
+.p3816_5:
     lw s2, 160(sp)
     addi s4, a0, 1
     slt a1, s4, s2
     add a1, s2, a1
-    blt a1, s4, .p3815_17
+    blt a1, s4, .p3816_17
     mv s4, a1
-.p3815_17:
+.p3816_17:
     li s3, 43
-.p3815_18:
+.p3816_18:
     call abs
     mv a4, a0
-    lui a0, %hi(.p3815_19)
-    addi a2, a0, %lo(.p3815_19)
+    lui a0, %hi(.p3816_19)
+    addi a2, a0, %lo(.p3816_19)
     addi a0, sp, 60
     li a1, 12
     mv a3, s3
@@ -135064,30 +135731,30 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     add a1, s2, s3
     li a2, 3
     add a0, a1, a0
-    beq s1, a2, .p3815_20
+    beq s1, a2, .p3816_20
     li a1, 2
-    beq s1, a1, .p3815_21
-    bnez s1, .p3815_22
-    blt a0, s4, .p3815_22
-.p3815_21:
+    beq s1, a1, .p3816_21
+    bnez s1, .p3816_22
+    blt a0, s4, .p3816_22
+.p3816_21:
     lw s1, 116(sp)
     sub a0, s0, s1
     li a1, 75
-    blt a0, s4, .p3815_1
+    blt a0, s4, .p3816_1
     lw a0, 164(sp)
-    bge a0, s2, .p3815_23
-    bltz a0, .p3815_24
+    bge a0, s2, .p3816_23
+    bltz a0, .p3816_24
     addi s0, a0, 1
-    blt s2, s0, .p3815_25
+    blt s2, s0, .p3816_25
     mv s2, s0
-.p3815_25:
+.p3816_25:
     addi a1, sp, 120
     addi s3, sp, 120
     mv a0, s1
     mv a2, s2
     call memcpy
     lw a0, 160(sp)
-    bge s0, a0, .p3815_26
+    bge s0, a0, .p3816_26
     add a0, s1, s0
     li a1, 46
     sb a1, 0(a0)
@@ -135095,22 +135762,22 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     addi a0, a0, 1
     add a1, s3, s0
     sub a2, a2, s0
-    j .p3815_27
-.p3815_20:
+    j .p3816_27
+.p3816_20:
     lw a1, 164(sp)
     addi a1, a1, 4
     li a2, 10
-    bltu a1, a2, .p3815_21
-.p3815_22:
+    bltu a1, a2, .p3816_21
+.p3816_22:
     lw a2, 116(sp)
     sub a3, s0, a2
     li a1, 75
-    blt a3, a0, .p3815_1
+    blt a3, a0, .p3816_1
     lbu a0, 120(sp)
     sb a0, 0(a2)
     lw a0, 160(sp)
     li a1, 2
-    blt a0, a1, .p3815_28
+    blt a0, a1, .p3816_28
     li a0, 46
     sb a0, 1(a2)
     lw a0, 160(sp)
@@ -135122,32 +135789,32 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     lw a0, 160(sp)
     add a0, s0, a0
     addi s0, a0, -1
-    j .p3815_29
-.p3815_16:
+    j .p3816_29
+.p3816_16:
     lw s2, 160(sp)
     sub s4, s2, a0
     addi s4, s4, 1
     li s3, 45
-    j .p3815_18
-.p3815_23:
+    j .p3816_18
+.p3816_23:
     li a2, 102
     mv a0, s1
     mv a1, s0
     li a3, 0
     fmv.s fa0, fs0
     call _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-    j .p3815_3
-.p3815_28:
+    j .p3816_3
+.p3816_28:
     addi s0, a2, 1
-.p3815_29:
+.p3816_29:
     addi a1, sp, 60
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-    j .p3815_1
-.p3815_24:
+    j .p3816_1
+.p3816_24:
     li a2, 1
     sub a2, a2, a0
     li a1, 48
@@ -135160,16 +135827,16 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     addi a1, s1, 1
     sub a0, a1, a0
     addi a1, sp, 120
-.p3815_27:
+.p3816_27:
     call memcpy
-.p3815_26:
+.p3816_26:
     li a1, 0
     add s0, s1, s4
-    j .p3815_1
-.p3815_30:
+    j .p3816_1
+.p3816_30:
     .cfi_endproc
     .section .rodata
-.p3815_19:
+.p3816_19:
     .asciz "e%c%02d"
     .balign 4
 
@@ -135213,22 +135880,22 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     addi a2, sp, 112
     fsw fa0, 12(sp)
     call _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3816_0
+    beqz a0, .p3817_0
     lw s0, 112(sp)
     lw a1, 116(sp)
-    j .p3816_1
-.p3816_0:
+    j .p3817_1
+.p3817_0:
     li a0, 4
     flw fa4, 12(sp)
     fabs.s fa0, fa4
-    bne s1, a0, .p3816_2
+    bne s1, a0, .p3817_2
     lw a0, 120(sp)
     li a2, -1
     mv a1, s0
     call _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-.p3816_3:
+.p3817_3:
     mv s0, a0
-.p3816_1:
+.p3817_1:
     lui a0, %hi(__lasm_rules+4)
     sw s5, %lo(__lasm_rules+4)(a0)
     mv a0, s0
@@ -135247,27 +135914,27 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     lw s11, 188(sp)
     addi sp, sp, 240
     ret
-.p3816_2:
+.p3817_2:
     fmv.w.x fa5, zero
     feq.s a0, fa4, fa5
     fsw fa0, 12(sp)
-    beqz a0, .p3816_4
+    beqz a0, .p3817_4
     li a0, 0
     li a1, 48
     sb a1, 124(sp)
     li a1, 1
     sw a1, 164(sp)
     sw zero, 168(sp)
-    j .p3816_5
-.p3816_4:
+    j .p3817_5
+.p3817_4:
     sw s1, 4(sp)
     sw s5, 8(sp)
     fli.s fa5, min
     flt.s a0, fa0, fa5
     li s6, 1
-    bnez a0, .p3816_6
+    bnez a0, .p3817_6
     li s6, 6
-.p3816_6:
+.p3817_6:
     fmv.x.w s2, fa0
     addi a1, sp, 44
     mv a0, s2
@@ -135290,7 +135957,7 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     feq.s s2, fa4, fa5
     li s3, 57
     li s1, 48
-.p3816_7:
+.p3817_7:
     addi s4, s6, -1
     li a0, 37
     sb a0, 182(sp)
@@ -135327,60 +135994,60 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     call atoi
     sw a0, 108(sp)
     li a0, 9
-    beq s6, a0, .p3816_8
+    beq s6, a0, .p3817_8
     addi a0, sp, 64
     flw fa0, 12(sp)
     call _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    beqz s2, .p3816_9
-    bnez a0, .p3816_9
+    beqz s2, .p3817_9
+    bnez a0, .p3817_9
     mv a0, s5
     mv a1, s11
     flw fa0, 12(sp)
-.p3816_10:
+.p3817_10:
     lbu a2, 0(a0)
-    bne a2, s3, .p3816_11
+    bne a2, s3, .p3817_11
     sb s1, 0(a0)
     addi a1, a1, 1
     addi a0, a0, -1
-    bnez a1, .p3816_10
+    bnez a1, .p3817_10
     lw a0, 108(sp)
     li a1, 49
     sb a1, 64(sp)
     addi a0, a0, 1
     sw a0, 108(sp)
-    j .p3816_12
-.p3816_9:
-    beqz a0, .p3816_13
-    j .p3816_8
-.p3816_11:
+    j .p3817_12
+.p3817_9:
+    beqz a0, .p3817_13
+    j .p3817_8
+.p3817_11:
     addi a2, a2, 1
     sb a2, 0(a0)
-.p3816_12:
+.p3817_12:
     addi a0, sp, 64
     call _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    bnez a0, .p3816_8
-.p3816_13:
+    bnez a0, .p3817_8
+.p3817_13:
     addi s6, s6, 1
     addi s11, s11, -1
     addi s5, s5, 1
-    j .p3816_7
-.p3816_8:
+    j .p3817_7
+.p3817_8:
     lw a2, 104(sp)
     li a0, 2
-    blt a2, a0, .p3816_14
+    blt a2, a0, .p3817_14
     addi a2, a2, -1
     addi a1, sp, 64
     li a3, 48
-.p3816_15:
+.p3817_15:
     add a4, a1, a2
     lbu a4, 0(a4)
-    bne a4, a3, .p3816_14
+    bne a4, a3, .p3817_14
     addi a4, a2, 1
     addi a5, a2, -1
     sw a2, 104(sp)
     mv a2, a5
-    bltu a0, a4, .p3816_15
-.p3816_14:
+    bltu a0, a4, .p3817_15
+.p3817_14:
     addi a0, sp, 124
     addi a1, sp, 64
     li a2, 48
@@ -135388,21 +136055,21 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     lw a0, 168(sp)
     lw s5, 8(sp)
     lw s1, 4(sp)
-    bltz a0, .p3816_16
-.p3816_5:
+    bltz a0, .p3817_16
+.p3817_5:
     lw s2, 164(sp)
     addi s4, a0, 1
     slt a1, s4, s2
     add a1, s2, a1
-    blt a1, s4, .p3816_17
+    blt a1, s4, .p3817_17
     mv s4, a1
-.p3816_17:
+.p3817_17:
     li s3, 43
-.p3816_18:
+.p3817_18:
     call abs
     mv a4, a0
-    lui a0, %hi(.p3816_19)
-    addi a2, a0, %lo(.p3816_19)
+    lui a0, %hi(.p3817_19)
+    addi a2, a0, %lo(.p3817_19)
     addi a0, sp, 64
     li a1, 12
     mv a3, s3
@@ -135413,31 +136080,31 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     add a1, s2, s3
     li a2, 3
     add a0, a1, a0
-    beq s1, a2, .p3816_20
+    beq s1, a2, .p3817_20
     li a1, 2
     flw fa0, 12(sp)
-    beq s1, a1, .p3816_21
-    bnez s1, .p3816_22
-    blt a0, s4, .p3816_22
-.p3816_21:
+    beq s1, a1, .p3817_21
+    bnez s1, .p3817_22
+    blt a0, s4, .p3817_22
+.p3817_21:
     lw s1, 120(sp)
     sub a0, s0, s1
     li a1, 75
-    blt a0, s4, .p3816_1
+    blt a0, s4, .p3817_1
     lw a0, 168(sp)
-    bge a0, s2, .p3816_23
-    bltz a0, .p3816_24
+    bge a0, s2, .p3817_23
+    bltz a0, .p3817_24
     addi s0, a0, 1
-    blt s2, s0, .p3816_25
+    blt s2, s0, .p3817_25
     mv s2, s0
-.p3816_25:
+.p3817_25:
     addi a1, sp, 124
     addi s3, sp, 124
     mv a0, s1
     mv a2, s2
     call memcpy
     lw a0, 164(sp)
-    bge s0, a0, .p3816_26
+    bge s0, a0, .p3817_26
     add a0, s1, s0
     li a1, 46
     sb a1, 0(a0)
@@ -135445,23 +136112,23 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     addi a0, a0, 1
     add a1, s3, s0
     sub a2, a2, s0
-    j .p3816_27
-.p3816_20:
+    j .p3817_27
+.p3817_20:
     lw a1, 168(sp)
     addi a1, a1, 4
     li a2, 10
     flw fa0, 12(sp)
-    bltu a1, a2, .p3816_21
-.p3816_22:
+    bltu a1, a2, .p3817_21
+.p3817_22:
     lw a2, 120(sp)
     sub a3, s0, a2
     li a1, 75
-    blt a3, a0, .p3816_1
+    blt a3, a0, .p3817_1
     lbu a0, 124(sp)
     sb a0, 0(a2)
     lw a0, 164(sp)
     li a1, 2
-    blt a0, a1, .p3816_28
+    blt a0, a1, .p3817_28
     li a0, 46
     sb a0, 1(a2)
     lw a0, 164(sp)
@@ -135473,31 +136140,31 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     lw a0, 164(sp)
     add a0, s0, a0
     addi s0, a0, -1
-    j .p3816_29
-.p3816_16:
+    j .p3817_29
+.p3817_16:
     lw s2, 164(sp)
     sub s4, s2, a0
     addi s4, s4, 1
     li s3, 45
-    j .p3816_18
-.p3816_23:
+    j .p3817_18
+.p3817_23:
     li a2, 102
     mv a0, s1
     mv a1, s0
     li a3, 0
     call _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-    j .p3816_3
-.p3816_28:
+    j .p3817_3
+.p3817_28:
     addi s0, a2, 1
-.p3816_29:
+.p3817_29:
     addi a1, sp, 64
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-    j .p3816_1
-.p3816_24:
+    j .p3817_1
+.p3817_24:
     li a2, 1
     sub a2, a2, a0
     li a1, 48
@@ -135510,16 +136177,16 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     addi a1, s1, 1
     sub a0, a1, a0
     addi a1, sp, 124
-.p3816_27:
+.p3817_27:
     call memcpy
-.p3816_26:
+.p3817_26:
     li a1, 0
     add s0, s1, s4
-    j .p3816_1
-.p3816_30:
+    j .p3817_1
+.p3817_30:
     .cfi_endproc
     .section .rodata
-.p3816_19:
+.p3817_19:
     .asciz "e%c%02d"
     .balign 4
 
@@ -135567,22 +136234,22 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     addi a0, sp, 112
     addi a2, sp, 104
     call _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3817_0
+    beqz a0, .p3818_0
     lw s0, 104(sp)
     lw a1, 108(sp)
-    j .p3817_1
-.p3817_0:
+    j .p3818_1
+.p3818_0:
     li a0, 4
     fabs.s fs0, fs1
-    bne s1, a0, .p3817_2
+    bne s1, a0, .p3818_2
     lw a0, 112(sp)
     li a2, -1
     mv a1, s0
     fmv.s fa0, fs0
     call _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-.p3817_3:
+.p3818_3:
     mv s0, a0
-.p3817_1:
+.p3818_1:
     lui a0, %hi(__lasm_rules+4)
     sw s5, %lo(__lasm_rules+4)(a0)
     mv a0, s0
@@ -135603,26 +136270,26 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     flw fs1, 180(sp)
     addi sp, sp, 240
     ret
-.p3817_2:
+.p3818_2:
     fmv.w.x fa5, zero
     feq.s a0, fs1, fa5
-    beqz a0, .p3817_4
+    beqz a0, .p3818_4
     li a0, 0
     li a1, 48
     sb a1, 116(sp)
     li a1, 1
     sw a1, 156(sp)
     sw zero, 160(sp)
-    j .p3817_5
-.p3817_4:
+    j .p3818_5
+.p3818_4:
     sw s1, 8(sp)
     sw s5, 12(sp)
     fli.s fa5, min
     flt.s a0, fs0, fa5
     li s6, 1
-    bnez a0, .p3817_6
+    bnez a0, .p3818_6
     li s6, 6
-.p3817_6:
+.p3818_6:
     addi a0, sp, 36
     fmv.s fa0, fs0
     call frexpf
@@ -135642,7 +136309,7 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     feq.s s2, fs1, fa5
     li s3, 57
     li s1, 48
-.p3817_7:
+.p3818_7:
     addi s4, s6, -1
     li a0, 37
     sb a0, 174(sp)
@@ -135679,60 +136346,60 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     call atoi
     sw a0, 100(sp)
     li a0, 9
-    beq s6, a0, .p3817_8
+    beq s6, a0, .p3818_8
     addi a0, sp, 56
     fmv.s fa0, fs0
     call _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    beqz s2, .p3817_9
-    bnez a0, .p3817_9
+    beqz s2, .p3818_9
+    bnez a0, .p3818_9
     mv a0, s5
     mv a1, s11
-.p3817_10:
+.p3818_10:
     lbu a2, 0(a0)
-    bne a2, s3, .p3817_11
+    bne a2, s3, .p3818_11
     sb s1, 0(a0)
     addi a1, a1, 1
     addi a0, a0, -1
-    bnez a1, .p3817_10
+    bnez a1, .p3818_10
     lw a0, 100(sp)
     li a1, 49
     sb a1, 56(sp)
     addi a0, a0, 1
     sw a0, 100(sp)
-    j .p3817_12
-.p3817_9:
-    beqz a0, .p3817_13
-    j .p3817_8
-.p3817_11:
+    j .p3818_12
+.p3818_9:
+    beqz a0, .p3818_13
+    j .p3818_8
+.p3818_11:
     addi a2, a2, 1
     sb a2, 0(a0)
-.p3817_12:
+.p3818_12:
     addi a0, sp, 56
     fmv.s fa0, fs0
     call _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    bnez a0, .p3817_8
-.p3817_13:
+    bnez a0, .p3818_8
+.p3818_13:
     addi s6, s6, 1
     addi s11, s11, -1
     addi s5, s5, 1
-    j .p3817_7
-.p3817_8:
+    j .p3818_7
+.p3818_8:
     lw a2, 96(sp)
     li a0, 2
-    blt a2, a0, .p3817_14
+    blt a2, a0, .p3818_14
     addi a2, a2, -1
     addi a1, sp, 56
     li a3, 48
-.p3817_15:
+.p3818_15:
     add a4, a1, a2
     lbu a4, 0(a4)
-    bne a4, a3, .p3817_14
+    bne a4, a3, .p3818_14
     addi a4, a2, 1
     addi a5, a2, -1
     sw a2, 96(sp)
     mv a2, a5
-    bltu a0, a4, .p3817_15
-.p3817_14:
+    bltu a0, a4, .p3818_15
+.p3818_14:
     addi a0, sp, 116
     addi a1, sp, 56
     li a2, 48
@@ -135740,21 +136407,21 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     lw a0, 160(sp)
     lw s5, 12(sp)
     lw s1, 8(sp)
-    bltz a0, .p3817_16
-.p3817_5:
+    bltz a0, .p3818_16
+.p3818_5:
     lw s2, 156(sp)
     addi s4, a0, 1
     slt a1, s4, s2
     add a1, s2, a1
-    blt a1, s4, .p3817_17
+    blt a1, s4, .p3818_17
     mv s4, a1
-.p3817_17:
+.p3818_17:
     li s3, 43
-.p3817_18:
+.p3818_18:
     call abs
     mv a4, a0
-    lui a0, %hi(.p3817_19)
-    addi a2, a0, %lo(.p3817_19)
+    lui a0, %hi(.p3818_19)
+    addi a2, a0, %lo(.p3818_19)
     addi a0, sp, 56
     li a1, 12
     mv a3, s3
@@ -135765,30 +136432,30 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     add a1, s2, s3
     li a2, 3
     add a0, a1, a0
-    beq s1, a2, .p3817_20
+    beq s1, a2, .p3818_20
     li a1, 2
-    beq s1, a1, .p3817_21
-    bnez s1, .p3817_22
-    blt a0, s4, .p3817_22
-.p3817_21:
+    beq s1, a1, .p3818_21
+    bnez s1, .p3818_22
+    blt a0, s4, .p3818_22
+.p3818_21:
     lw s1, 112(sp)
     sub a0, s0, s1
     li a1, 75
-    blt a0, s4, .p3817_1
+    blt a0, s4, .p3818_1
     lw a0, 160(sp)
-    bge a0, s2, .p3817_23
-    bltz a0, .p3817_24
+    bge a0, s2, .p3818_23
+    bltz a0, .p3818_24
     addi s0, a0, 1
-    blt s2, s0, .p3817_25
+    blt s2, s0, .p3818_25
     mv s2, s0
-.p3817_25:
+.p3818_25:
     addi a1, sp, 116
     addi s3, sp, 116
     mv a0, s1
     mv a2, s2
     call memcpy
     lw a0, 156(sp)
-    bge s0, a0, .p3817_26
+    bge s0, a0, .p3818_26
     add a0, s1, s0
     li a1, 46
     sb a1, 0(a0)
@@ -135796,22 +136463,22 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     addi a0, a0, 1
     add a1, s3, s0
     sub a2, a2, s0
-    j .p3817_27
-.p3817_20:
+    j .p3818_27
+.p3818_20:
     lw a1, 160(sp)
     addi a1, a1, 4
     li a2, 10
-    bltu a1, a2, .p3817_21
-.p3817_22:
+    bltu a1, a2, .p3818_21
+.p3818_22:
     lw a2, 112(sp)
     sub a3, s0, a2
     li a1, 75
-    blt a3, a0, .p3817_1
+    blt a3, a0, .p3818_1
     lbu a0, 116(sp)
     sb a0, 0(a2)
     lw a0, 156(sp)
     li a1, 2
-    blt a0, a1, .p3817_28
+    blt a0, a1, .p3818_28
     li a0, 46
     sb a0, 1(a2)
     lw a0, 156(sp)
@@ -135823,32 +136490,32 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     lw a0, 156(sp)
     add a0, s0, a0
     addi s0, a0, -1
-    j .p3817_29
-.p3817_16:
+    j .p3818_29
+.p3818_16:
     lw s2, 156(sp)
     sub s4, s2, a0
     addi s4, s4, 1
     li s3, 45
-    j .p3817_18
-.p3817_23:
+    j .p3818_18
+.p3818_23:
     li a2, 102
     mv a0, s1
     mv a1, s0
     li a3, 0
     fmv.s fa0, fs0
     call _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-    j .p3817_3
-.p3817_28:
+    j .p3818_3
+.p3818_28:
     addi s0, a2, 1
-.p3817_29:
+.p3818_29:
     addi a1, sp, 56
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-    j .p3817_1
-.p3817_24:
+    j .p3818_1
+.p3818_24:
     li a2, 1
     sub a2, a2, a0
     li a1, 48
@@ -135861,23 +136528,23 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format.ilp32f:
     addi a1, s1, 1
     sub a0, a1, a0
     addi a1, sp, 116
-.p3817_27:
+.p3818_27:
     call memcpy
-.p3817_26:
+.p3818_26:
     li a1, 0
     add s0, s1, s4
-    j .p3817_1
-.p3817_30:
+    j .p3818_1
+.p3818_30:
     .cfi_endproc
     .section .rodata
-.p3817_19:
+.p3818_19:
     .asciz "e%c%02d"
     .balign 4
 
 _ZSt8to_charsPcS_fSt12chars_format:
     .cfi_startproc
     tail _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
-.p3818_0:
+.p3819_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_fSt12chars_format.ilp32:
@@ -135885,13 +136552,13 @@ _ZSt8to_charsPcS_fSt12chars_format.ilp32:
     fmv.w.x fa0, a2
     mv a2, a3
     tail _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
-.p3819_0:
+.p3820_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_fSt12chars_format.ilp32f:
     .cfi_startproc
     tail _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
-.p3820_0:
+.p3821_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_fSt12chars_formati:
@@ -135918,43 +136585,43 @@ _ZSt8to_charsPcS_fSt12chars_formati:
     mv s1, a1
     sw a0, 12(sp)
     sw zero, %lo(__lasm_rules+4)(a4)
-    bgez a3, .p3821_0
+    bgez a3, .p3822_0
     li s0, 6
-.p3821_0:
+.p3822_0:
     addi a0, sp, 12
     addi a2, sp, 4
     mv a1, s1
     fmv.s fa0, fs0
     call _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3821_1
+    beqz a0, .p3822_1
     lw a0, 4(sp)
     lw a1, 8(sp)
-    j .p3821_2
-.p3821_1:
+    j .p3822_2
+.p3822_1:
     li a0, 2
     fabs.s fa0, fs0
-    beq s2, a0, .p3821_3
+    beq s2, a0, .p3822_3
     li a0, 4
-    bne s2, a0, .p3821_4
+    bne s2, a0, .p3822_4
     lw a0, 12(sp)
     mv a1, s1
     mv a2, s0
     call _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-    j .p3821_2
-.p3821_3:
+    j .p3822_2
+.p3822_3:
     li a2, 102
-    j .p3821_5
-.p3821_4:
+    j .p3822_5
+.p3822_4:
     li a0, 1
     li a2, 101
-    beq s2, a0, .p3821_5
+    beq s2, a0, .p3822_5
     li a2, 103
-.p3821_5:
+.p3822_5:
     lw a0, 12(sp)
     mv a1, s1
     mv a3, s0
     call _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-.p3821_2:
+.p3822_2:
     lui a2, %hi(__lasm_rules+4)
     sw s3, %lo(__lasm_rules+4)(a2)
     lw ra, 44(sp)
@@ -135965,7 +136632,7 @@ _ZSt8to_charsPcS_fSt12chars_formati:
     fld fs0, 16(sp)
     addi sp, sp, 48
     ret
-.p3821_6:
+.p3822_6:
     .cfi_endproc
 
 _ZSt8to_charsPcS_fSt12chars_formati.ilp32:
@@ -135990,45 +136657,45 @@ _ZSt8to_charsPcS_fSt12chars_formati.ilp32:
     fmv.w.x fa5, a2
     sw a0, 24(sp)
     sw zero, %lo(__lasm_rules+4)(a1)
-    bgez a4, .p3822_0
+    bgez a4, .p3823_0
     li s0, 6
-.p3822_0:
+.p3823_0:
     addi a0, sp, 24
     addi a2, sp, 16
     mv a1, s1
     fmv.s fa0, fa5
     fsw fa5, 12(sp)
     call _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3822_1
+    beqz a0, .p3823_1
     lw a0, 16(sp)
     lw a1, 20(sp)
-    j .p3822_2
-.p3822_1:
+    j .p3823_2
+.p3823_1:
     li a0, 2
     flw fa5, 12(sp)
     fabs.s fa0, fa5
-    beq s2, a0, .p3822_3
+    beq s2, a0, .p3823_3
     li a0, 4
-    bne s2, a0, .p3822_4
+    bne s2, a0, .p3823_4
     lw a0, 24(sp)
     mv a1, s1
     mv a2, s0
     call _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-    j .p3822_2
-.p3822_3:
+    j .p3823_2
+.p3823_3:
     li a2, 102
-    j .p3822_5
-.p3822_4:
+    j .p3823_5
+.p3823_4:
     li a0, 1
     li a2, 101
-    beq s2, a0, .p3822_5
+    beq s2, a0, .p3823_5
     li a2, 103
-.p3822_5:
+.p3823_5:
     lw a0, 24(sp)
     mv a1, s1
     mv a3, s0
     call _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-.p3822_2:
+.p3823_2:
     lui a2, %hi(__lasm_rules+4)
     sw s3, %lo(__lasm_rules+4)(a2)
     lw ra, 44(sp)
@@ -136038,7 +136705,7 @@ _ZSt8to_charsPcS_fSt12chars_formati.ilp32:
     lw s3, 28(sp)
     addi sp, sp, 48
     ret
-.p3822_6:
+.p3823_6:
     .cfi_endproc
 
 _ZSt8to_charsPcS_fSt12chars_formati.ilp32f:
@@ -136065,43 +136732,43 @@ _ZSt8to_charsPcS_fSt12chars_formati.ilp32f:
     mv s1, a1
     sw a0, 20(sp)
     sw zero, %lo(__lasm_rules+4)(a4)
-    bgez a3, .p3823_0
+    bgez a3, .p3824_0
     li s0, 6
-.p3823_0:
+.p3824_0:
     addi a0, sp, 20
     addi a2, sp, 12
     mv a1, s1
     fmv.s fa0, fs0
     call _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3823_1
+    beqz a0, .p3824_1
     lw a0, 12(sp)
     lw a1, 16(sp)
-    j .p3823_2
-.p3823_1:
+    j .p3824_2
+.p3824_1:
     li a0, 2
     fabs.s fa0, fs0
-    beq s2, a0, .p3823_3
+    beq s2, a0, .p3824_3
     li a0, 4
-    bne s2, a0, .p3823_4
+    bne s2, a0, .p3824_4
     lw a0, 20(sp)
     mv a1, s1
     mv a2, s0
     call _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-    j .p3823_2
-.p3823_3:
+    j .p3824_2
+.p3824_3:
     li a2, 102
-    j .p3823_5
-.p3823_4:
+    j .p3824_5
+.p3824_4:
     li a0, 1
     li a2, 101
-    beq s2, a0, .p3823_5
+    beq s2, a0, .p3824_5
     li a2, 103
-.p3823_5:
+.p3824_5:
     lw a0, 20(sp)
     mv a1, s1
     mv a3, s0
     call _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-.p3823_2:
+.p3824_2:
     lui a2, %hi(__lasm_rules+4)
     sw s3, %lo(__lasm_rules+4)(a2)
     lw ra, 44(sp)
@@ -136112,7 +136779,7 @@ _ZSt8to_charsPcS_fSt12chars_formati.ilp32f:
     flw fs0, 24(sp)
     addi sp, sp, 48
     ret
-.p3823_6:
+.p3824_6:
     .cfi_endproc
 
 _ZSt10from_charsPKcS0_RfSt12chars_format:
@@ -136145,322 +136812,6 @@ _ZSt10from_charsPKcS0_RfSt12chars_format:
     mv s0, a2
     mv a2, a1
     mv s3, a0
-    beq a0, a1, .p3824_0
-    lbu a0, 0(s3)
-    addi a0, a0, -45
-    seqz s6, a0
-    j .p3824_1
-.p3824_0:
-    li s6, 0
-.p3824_1:
-    add s1, s3, s6
-    li a1, 22
-    beq s1, a2, .p3824_2
-    addi a0, sp, 2
-    add a3, s3, s6
-    addi a7, a3, 1
-    lui a4, %hi(.p3824_3+1)
-    addi a4, a4, %lo(.p3824_3+1)
-    li a5, 105
-.p3824_4:
-    mv a6, a7
-    lbu a7, -1(a7)
-    ori a7, a7, 32
-    andi a5, a5, 255
-    bne a7, a5, .p3824_5
-    lbu a5, 0(a4)
-    beqz a5, .p3824_6
-    addi a4, a4, 1
-    addi a7, a6, 1
-    bne a6, a2, .p3824_4
-.p3824_6:
-    beqz a5, .p3824_7
-.p3824_5:
-    addi a5, a3, 1
-    lui a3, %hi(.p3824_8+1)
-    addi a3, a3, %lo(.p3824_8+1)
-    li a4, 110
-.p3824_9:
-    mv a6, a5
-    lbu a5, -1(a5)
-    ori a5, a5, 32
-    andi a4, a4, 255
-    bne a5, a4, .p3824_10
-    lbu a4, 0(a3)
-    beqz a4, .p3824_11
-    addi a3, a3, 1
-    addi a5, a6, 1
-    bne a6, a2, .p3824_9
-.p3824_11:
-    beqz a4, .p3824_12
-.p3824_10:
-    li s8, 0
-    li a5, 0
-    li a3, 0
-    li a4, 46
-    li a6, 10
-    li a7, 4
-    li t0, 5
-    mv s7, s1
-.p3824_13:
-    lbu t1, 0(s7)
-    bne t1, a4, .p3824_14
-    andi t2, a5, 1
-    bnez t2, .p3824_14
-    li a5, 1
-    j .p3824_15
-.p3824_14:
-    addi t2, t1, -48
-    bltu t2, a6, .p3824_16
-    bne s2, a7, .p3824_17
-    ori t1, t1, 32
-    addi t1, t1, -97
-    bltu t0, t1, .p3824_17
-.p3824_16:
-    snez a3, t2
-    or s8, s8, a3
-    li a3, 1
-.p3824_15:
-    addi s7, s7, 1
-    bne s7, a2, .p3824_13
-    li a4, 1
-    mv s7, a2
-    j .p3824_18
-.p3824_7:
-    fli.s fa5, inf
-    beqz s6, .p3824_19
-    fneg.s fa5, fa5
-.p3824_19:
-    fsw fa5, 0(s0)
-    addi a4, a3, 1
-    lui a0, %hi(.p3824_20+1)
-    addi a0, a0, %lo(.p3824_20+1)
-    li a1, 105
-.p3824_21:
-    mv a3, a4
-    lbu a4, -1(a4)
-    ori a4, a4, 32
-    andi a1, a1, 255
-    bne a4, a1, .p3824_22
-    lbu a1, 0(a0)
-    andi a5, a1, 255
-    beqz a5, .p3824_23
-    addi a0, a0, 1
-    addi a4, a3, 1
-    bne a3, a2, .p3824_21
-.p3824_23:
-    li a2, 8
-    beqz a5, .p3824_24
-.p3824_22:
-    li a2, 3
-.p3824_24:
-    li a1, 0
-    add a2, s1, a2
-    j .p3824_25
-.p3824_12:
-    addi a0, s1, 3
-    beq a0, a2, .p3824_26
-    lbu a1, 3(s1)
-    li a3, 40
-    bne a1, a3, .p3824_27
-    addi s1, s1, 4
-    beq s1, a2, .p3824_27
-    li a1, 95
-    li a3, 10
-    li a4, 25
-.p3824_28:
-    lbu a5, 0(s1)
-    beq a5, a1, .p3824_29
-    addi a6, a5, -48
-    bltu a6, a3, .p3824_29
-    ori a6, a5, 32
-    addi a6, a6, -97
-    bltu a4, a6, .p3824_30
-.p3824_29:
-    addi s1, s1, 1
-    bne s1, a2, .p3824_28
-    j .p3824_27
-.p3824_17:
-    li a4, 0
-.p3824_18:
-    andi a3, a3, 1
-    beqz a3, .p3824_2
-    addi a3, s2, -2
-    seqz a3, a3
-    or a3, a3, a4
-    bnez a3, .p3824_31
-    lbu a3, 0(s7)
-    ori a3, a3, 32
-    li a5, 4
-    li a4, 112
-    beq s2, a5, .p3824_32
-    li a4, 101
-.p3824_32:
-    bne a4, a3, .p3824_31
-    addi a3, s7, 1
-    beq a3, a2, .p3824_33
-    lbu a5, 0(a3)
-    li a6, 43
-    li a4, 1
-    beq a5, a6, .p3824_34
-    addi a4, a5, -45
-    seqz a4, a4
-    j .p3824_34
-.p3824_33:
-    li a4, 0
-.p3824_34:
-    add a3, a3, a4
-    beq a3, a2, .p3824_31
-    lbu a4, 0(a3)
-    addi a5, a4, -48
-    li a4, 9
-    bltu a4, a5, .p3824_31
-.p3824_35:
-    lbu a1, 0(a3)
-    addi a1, a1, -48
-    bltu a4, a1, .p3824_36
-    addi a3, a3, 1
-    bne a3, a2, .p3824_35
-    mv a3, a2
-.p3824_36:
-    mv s7, a3
-    j .p3824_37
-.p3824_31:
-    li a2, 1
-    bne s2, a2, .p3824_37
-.p3824_2:
-    mv a2, s3
-.p3824_25:
-    mv a0, a2
-    lw ra, 172(sp)
-    lw s0, 168(sp)
-    lw s1, 164(sp)
-    lw s2, 160(sp)
-    lw s3, 156(sp)
-    lw s4, 152(sp)
-    lw s5, 148(sp)
-    lw s6, 144(sp)
-    lw s7, 140(sp)
-    lw s8, 136(sp)
-    fld fs0, 128(sp)
-    addi sp, sp, 176
-    ret
-.p3824_37:
-    sub s5, s7, s1
-    addi a1, s5, 3
-    li a2, 129
-    mv s4, sp
-    bltu a1, a2, .p3824_38
-    mv a0, a1
-    call malloc
-    beqz a0, .p3824_39
-    mv s4, a0
-    addi a0, a0, 2
-.p3824_38:
-    li a1, 48
-    sb a1, 0(s4)
-    li a2, 4
-    li a1, 120
-    beq s2, a2, .p3824_40
-    li a1, 48
-.p3824_40:
-    sb a1, 1(s4)
-    mv a1, s1
-    mv a2, s5
-    call memcpy
-    lui s2, %hi(__lasm_rules+4)
-    lw s3, %lo(__lasm_rules+4)(s2)
-    add s5, s5, s4
-    sb zero, 2(s5)
-    sw zero, %lo(__lasm_rules+4)(s2)
-    call __errno_location
-    mv s1, a0
-    lw s5, 0(a0)
-    mv a0, s4
-    li a1, 0
-    call strtof
-    fmv.s fs0, fa0
-    sw s5, 0(s1)
-    mv a0, sp
-    sw s3, %lo(__lasm_rules+4)(s2)
-    beq s4, a0, .p3824_41
-    mv a0, s4
-    call free
-.p3824_41:
-    fabs.s fa5, fs0
-    fli.s fa4, inf
-    feq.s a0, fa5, fa4
-    li a1, 34
-    bnez a0, .p3824_42
-    fmv.w.x fa5, zero
-    feq.s a0, fs0, fa5
-    and a0, a0, s8
-    bnez a0, .p3824_42
-    beqz s6, .p3824_43
-    fneg.s fs0, fs0
-.p3824_43:
-    li a1, 0
-    fsw fs0, 0(s0)
-    j .p3824_42
-.p3824_39:
-    li a1, 12
-    mv s7, s3
-.p3824_42:
-    mv a2, s7
-    j .p3824_25
-.p3824_30:
-    li a1, 41
-    bne a5, a1, .p3824_27
-    addi a0, s1, 1
-.p3824_27:
-    mv a2, a0
-.p3824_26:
-    fli.s fa5, nan
-    beqz s6, .p3824_44
-    fneg.s fa5, fa5
-.p3824_44:
-    li a1, 0
-    fsw fa5, 0(s0)
-    j .p3824_25
-.p3824_45:
-    .cfi_endproc
-    .section .rodata
-.p3824_3:
-    .asciz "inf"
-.p3824_8:
-    .asciz "nan"
-.p3824_20:
-    .asciz "infinity"
-    .balign 4
-
-_ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
-    .cfi_startproc
-    addi sp, sp, -176
-    .cfi_def_cfa_offset 176
-    sw ra, 172(sp)
-    sw s0, 168(sp)
-    sw s1, 164(sp)
-    sw s2, 160(sp)
-    sw s3, 156(sp)
-    sw s4, 152(sp)
-    sw s5, 148(sp)
-    sw s6, 144(sp)
-    sw s7, 140(sp)
-    sw s8, 136(sp)
-    .cfi_offset ra, -4
-    .cfi_offset s0, -8
-    .cfi_offset s1, -12
-    .cfi_offset s2, -16
-    .cfi_offset s3, -20
-    .cfi_offset s4, -24
-    .cfi_offset s5, -28
-    .cfi_offset s6, -32
-    .cfi_offset s7, -36
-    .cfi_offset s8, -40
-    mv s2, a3
-    mv s0, a2
-    mv a2, a1
-    mv s3, a0
     beq a0, a1, .p3825_0
     lbu a0, 0(s3)
     addi a0, a0, -45
@@ -136472,7 +136823,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     add s1, s3, s6
     li a1, 22
     beq s1, a2, .p3825_2
-    addi a0, sp, 10
+    addi a0, sp, 2
     add a3, s3, s6
     addi a7, a3, 1
     lui a4, %hi(.p3825_3+1)
@@ -136510,16 +136861,16 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
 .p3825_11:
     beqz a4, .p3825_12
 .p3825_10:
-    li s7, 0
+    li s8, 0
     li a5, 0
     li a3, 0
     li a4, 46
     li a6, 10
     li a7, 4
     li t0, 5
-    mv s8, s1
+    mv s7, s1
 .p3825_13:
-    lbu t1, 0(s8)
+    lbu t1, 0(s7)
     bne t1, a4, .p3825_14
     andi t2, a5, 1
     bnez t2, .p3825_14
@@ -136534,13 +136885,13 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     bltu t0, t1, .p3825_17
 .p3825_16:
     snez a3, t2
-    or s7, s7, a3
+    or s8, s8, a3
     li a3, 1
 .p3825_15:
-    addi s8, s8, 1
-    bne s8, a2, .p3825_13
+    addi s7, s7, 1
+    bne s7, a2, .p3825_13
     li a4, 1
-    mv s8, a2
+    mv s7, a2
     j .p3825_18
 .p3825_7:
     fli.s fa5, inf
@@ -136605,7 +136956,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     seqz a3, a3
     or a3, a3, a4
     bnez a3, .p3825_31
-    lbu a3, 0(s8)
+    lbu a3, 0(s7)
     ori a3, a3, 32
     li a5, 4
     li a4, 112
@@ -136613,7 +136964,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     li a4, 101
 .p3825_32:
     bne a4, a3, .p3825_31
-    addi a3, s8, 1
+    addi a3, s7, 1
     beq a3, a2, .p3825_33
     lbu a5, 0(a3)
     li a6, 43
@@ -136639,7 +136990,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     bne a3, a2, .p3825_35
     mv a3, a2
 .p3825_36:
-    mv s8, a3
+    mv s7, a3
     j .p3825_37
 .p3825_31:
     li a2, 1
@@ -136658,13 +137009,14 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     lw s6, 144(sp)
     lw s7, 140(sp)
     lw s8, 136(sp)
+    fld fs0, 128(sp)
     addi sp, sp, 176
     ret
 .p3825_37:
-    sub s5, s8, s1
+    sub s5, s7, s1
     addi a1, s5, 3
     li a2, 129
-    addi s4, sp, 8
+    mv s4, sp
     bltu a1, a2, .p3825_38
     mv a0, a1
     call malloc
@@ -136694,36 +137046,34 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     mv a0, s4
     li a1, 0
     call strtof
-    fmv.w.x fa3, a0
+    fmv.s fs0, fa0
     sw s5, 0(s1)
-    addi a0, sp, 8
+    mv a0, sp
     sw s3, %lo(__lasm_rules+4)(s2)
     beq s4, a0, .p3825_41
     mv a0, s4
-    fsw fa3, 4(sp)
     call free
-    flw fa3, 4(sp)
 .p3825_41:
-    fabs.s fa5, fa3
+    fabs.s fa5, fs0
     fli.s fa4, inf
     feq.s a0, fa5, fa4
     li a1, 34
     bnez a0, .p3825_42
     fmv.w.x fa5, zero
-    feq.s a0, fa3, fa5
-    and a0, a0, s7
+    feq.s a0, fs0, fa5
+    and a0, a0, s8
     bnez a0, .p3825_42
     beqz s6, .p3825_43
-    fneg.s fa3, fa3
+    fneg.s fs0, fs0
 .p3825_43:
     li a1, 0
-    fsw fa3, 0(s0)
+    fsw fs0, 0(s0)
     j .p3825_42
 .p3825_39:
     li a1, 12
-    mv s8, s3
+    mv s7, s3
 .p3825_42:
-    mv a2, s8
+    mv a2, s7
     j .p3825_25
 .p3825_30:
     li a1, 41
@@ -136750,7 +137100,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     .asciz "infinity"
     .balign 4
 
-_ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
+_ZSt10from_charsPKcS0_RfSt12chars_format.ilp32:
     .cfi_startproc
     addi sp, sp, -176
     .cfi_def_cfa_offset 176
@@ -136764,7 +137114,6 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     sw s6, 144(sp)
     sw s7, 140(sp)
     sw s8, 136(sp)
-    fsw fs0, 132(sp)
     .cfi_offset ra, -4
     .cfi_offset s0, -8
     .cfi_offset s1, -12
@@ -136775,7 +137124,6 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     .cfi_offset s6, -32
     .cfi_offset s7, -36
     .cfi_offset s8, -40
-    .cfi_offset fs0, -44
     mv s2, a3
     mv s0, a2
     mv a2, a1
@@ -136791,7 +137139,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     add s1, s3, s6
     li a1, 22
     beq s1, a2, .p3826_2
-    addi a0, sp, 6
+    addi a0, sp, 10
     add a3, s3, s6
     addi a7, a3, 1
     lui a4, %hi(.p3826_3+1)
@@ -136829,16 +137177,16 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
 .p3826_11:
     beqz a4, .p3826_12
 .p3826_10:
-    li s8, 0
+    li s7, 0
     li a5, 0
     li a3, 0
     li a4, 46
     li a6, 10
     li a7, 4
     li t0, 5
-    mv s7, s1
+    mv s8, s1
 .p3826_13:
-    lbu t1, 0(s7)
+    lbu t1, 0(s8)
     bne t1, a4, .p3826_14
     andi t2, a5, 1
     bnez t2, .p3826_14
@@ -136853,13 +137201,13 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     bltu t0, t1, .p3826_17
 .p3826_16:
     snez a3, t2
-    or s8, s8, a3
+    or s7, s7, a3
     li a3, 1
 .p3826_15:
-    addi s7, s7, 1
-    bne s7, a2, .p3826_13
+    addi s8, s8, 1
+    bne s8, a2, .p3826_13
     li a4, 1
-    mv s7, a2
+    mv s8, a2
     j .p3826_18
 .p3826_7:
     fli.s fa5, inf
@@ -136924,7 +137272,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     seqz a3, a3
     or a3, a3, a4
     bnez a3, .p3826_31
-    lbu a3, 0(s7)
+    lbu a3, 0(s8)
     ori a3, a3, 32
     li a5, 4
     li a4, 112
@@ -136932,7 +137280,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     li a4, 101
 .p3826_32:
     bne a4, a3, .p3826_31
-    addi a3, s7, 1
+    addi a3, s8, 1
     beq a3, a2, .p3826_33
     lbu a5, 0(a3)
     li a6, 43
@@ -136958,7 +137306,7 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     bne a3, a2, .p3826_35
     mv a3, a2
 .p3826_36:
-    mv s7, a3
+    mv s8, a3
     j .p3826_37
 .p3826_31:
     li a2, 1
@@ -136977,14 +137325,13 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     lw s6, 144(sp)
     lw s7, 140(sp)
     lw s8, 136(sp)
-    flw fs0, 132(sp)
     addi sp, sp, 176
     ret
 .p3826_37:
-    sub s5, s7, s1
+    sub s5, s8, s1
     addi a1, s5, 3
     li a2, 129
-    addi s4, sp, 4
+    addi s4, sp, 8
     bltu a1, a2, .p3826_38
     mv a0, a1
     call malloc
@@ -137014,34 +137361,36 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     mv a0, s4
     li a1, 0
     call strtof
-    fmv.s fs0, fa0
+    fmv.w.x fa3, a0
     sw s5, 0(s1)
-    addi a0, sp, 4
+    addi a0, sp, 8
     sw s3, %lo(__lasm_rules+4)(s2)
     beq s4, a0, .p3826_41
     mv a0, s4
+    fsw fa3, 4(sp)
     call free
+    flw fa3, 4(sp)
 .p3826_41:
-    fabs.s fa5, fs0
+    fabs.s fa5, fa3
     fli.s fa4, inf
     feq.s a0, fa5, fa4
     li a1, 34
     bnez a0, .p3826_42
     fmv.w.x fa5, zero
-    feq.s a0, fs0, fa5
-    and a0, a0, s8
+    feq.s a0, fa3, fa5
+    and a0, a0, s7
     bnez a0, .p3826_42
     beqz s6, .p3826_43
-    fneg.s fs0, fs0
+    fneg.s fa3, fa3
 .p3826_43:
     li a1, 0
-    fsw fs0, 0(s0)
+    fsw fa3, 0(s0)
     j .p3826_42
 .p3826_39:
     li a1, 12
-    mv s7, s3
+    mv s8, s3
 .p3826_42:
-    mv a2, s7
+    mv a2, s8
     j .p3826_25
 .p3826_30:
     li a1, 41
@@ -137068,11 +137417,329 @@ _ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
     .asciz "infinity"
     .balign 4
 
+_ZSt10from_charsPKcS0_RfSt12chars_format.ilp32f:
+    .cfi_startproc
+    addi sp, sp, -176
+    .cfi_def_cfa_offset 176
+    sw ra, 172(sp)
+    sw s0, 168(sp)
+    sw s1, 164(sp)
+    sw s2, 160(sp)
+    sw s3, 156(sp)
+    sw s4, 152(sp)
+    sw s5, 148(sp)
+    sw s6, 144(sp)
+    sw s7, 140(sp)
+    sw s8, 136(sp)
+    fsw fs0, 132(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    .cfi_offset s2, -16
+    .cfi_offset s3, -20
+    .cfi_offset s4, -24
+    .cfi_offset s5, -28
+    .cfi_offset s6, -32
+    .cfi_offset s7, -36
+    .cfi_offset s8, -40
+    .cfi_offset fs0, -44
+    mv s2, a3
+    mv s0, a2
+    mv a2, a1
+    mv s3, a0
+    beq a0, a1, .p3827_0
+    lbu a0, 0(s3)
+    addi a0, a0, -45
+    seqz s6, a0
+    j .p3827_1
+.p3827_0:
+    li s6, 0
+.p3827_1:
+    add s1, s3, s6
+    li a1, 22
+    beq s1, a2, .p3827_2
+    addi a0, sp, 6
+    add a3, s3, s6
+    addi a7, a3, 1
+    lui a4, %hi(.p3827_3+1)
+    addi a4, a4, %lo(.p3827_3+1)
+    li a5, 105
+.p3827_4:
+    mv a6, a7
+    lbu a7, -1(a7)
+    ori a7, a7, 32
+    andi a5, a5, 255
+    bne a7, a5, .p3827_5
+    lbu a5, 0(a4)
+    beqz a5, .p3827_6
+    addi a4, a4, 1
+    addi a7, a6, 1
+    bne a6, a2, .p3827_4
+.p3827_6:
+    beqz a5, .p3827_7
+.p3827_5:
+    addi a5, a3, 1
+    lui a3, %hi(.p3827_8+1)
+    addi a3, a3, %lo(.p3827_8+1)
+    li a4, 110
+.p3827_9:
+    mv a6, a5
+    lbu a5, -1(a5)
+    ori a5, a5, 32
+    andi a4, a4, 255
+    bne a5, a4, .p3827_10
+    lbu a4, 0(a3)
+    beqz a4, .p3827_11
+    addi a3, a3, 1
+    addi a5, a6, 1
+    bne a6, a2, .p3827_9
+.p3827_11:
+    beqz a4, .p3827_12
+.p3827_10:
+    li s8, 0
+    li a5, 0
+    li a3, 0
+    li a4, 46
+    li a6, 10
+    li a7, 4
+    li t0, 5
+    mv s7, s1
+.p3827_13:
+    lbu t1, 0(s7)
+    bne t1, a4, .p3827_14
+    andi t2, a5, 1
+    bnez t2, .p3827_14
+    li a5, 1
+    j .p3827_15
+.p3827_14:
+    addi t2, t1, -48
+    bltu t2, a6, .p3827_16
+    bne s2, a7, .p3827_17
+    ori t1, t1, 32
+    addi t1, t1, -97
+    bltu t0, t1, .p3827_17
+.p3827_16:
+    snez a3, t2
+    or s8, s8, a3
+    li a3, 1
+.p3827_15:
+    addi s7, s7, 1
+    bne s7, a2, .p3827_13
+    li a4, 1
+    mv s7, a2
+    j .p3827_18
+.p3827_7:
+    fli.s fa5, inf
+    beqz s6, .p3827_19
+    fneg.s fa5, fa5
+.p3827_19:
+    fsw fa5, 0(s0)
+    addi a4, a3, 1
+    lui a0, %hi(.p3827_20+1)
+    addi a0, a0, %lo(.p3827_20+1)
+    li a1, 105
+.p3827_21:
+    mv a3, a4
+    lbu a4, -1(a4)
+    ori a4, a4, 32
+    andi a1, a1, 255
+    bne a4, a1, .p3827_22
+    lbu a1, 0(a0)
+    andi a5, a1, 255
+    beqz a5, .p3827_23
+    addi a0, a0, 1
+    addi a4, a3, 1
+    bne a3, a2, .p3827_21
+.p3827_23:
+    li a2, 8
+    beqz a5, .p3827_24
+.p3827_22:
+    li a2, 3
+.p3827_24:
+    li a1, 0
+    add a2, s1, a2
+    j .p3827_25
+.p3827_12:
+    addi a0, s1, 3
+    beq a0, a2, .p3827_26
+    lbu a1, 3(s1)
+    li a3, 40
+    bne a1, a3, .p3827_27
+    addi s1, s1, 4
+    beq s1, a2, .p3827_27
+    li a1, 95
+    li a3, 10
+    li a4, 25
+.p3827_28:
+    lbu a5, 0(s1)
+    beq a5, a1, .p3827_29
+    addi a6, a5, -48
+    bltu a6, a3, .p3827_29
+    ori a6, a5, 32
+    addi a6, a6, -97
+    bltu a4, a6, .p3827_30
+.p3827_29:
+    addi s1, s1, 1
+    bne s1, a2, .p3827_28
+    j .p3827_27
+.p3827_17:
+    li a4, 0
+.p3827_18:
+    andi a3, a3, 1
+    beqz a3, .p3827_2
+    addi a3, s2, -2
+    seqz a3, a3
+    or a3, a3, a4
+    bnez a3, .p3827_31
+    lbu a3, 0(s7)
+    ori a3, a3, 32
+    li a5, 4
+    li a4, 112
+    beq s2, a5, .p3827_32
+    li a4, 101
+.p3827_32:
+    bne a4, a3, .p3827_31
+    addi a3, s7, 1
+    beq a3, a2, .p3827_33
+    lbu a5, 0(a3)
+    li a6, 43
+    li a4, 1
+    beq a5, a6, .p3827_34
+    addi a4, a5, -45
+    seqz a4, a4
+    j .p3827_34
+.p3827_33:
+    li a4, 0
+.p3827_34:
+    add a3, a3, a4
+    beq a3, a2, .p3827_31
+    lbu a4, 0(a3)
+    addi a5, a4, -48
+    li a4, 9
+    bltu a4, a5, .p3827_31
+.p3827_35:
+    lbu a1, 0(a3)
+    addi a1, a1, -48
+    bltu a4, a1, .p3827_36
+    addi a3, a3, 1
+    bne a3, a2, .p3827_35
+    mv a3, a2
+.p3827_36:
+    mv s7, a3
+    j .p3827_37
+.p3827_31:
+    li a2, 1
+    bne s2, a2, .p3827_37
+.p3827_2:
+    mv a2, s3
+.p3827_25:
+    mv a0, a2
+    lw ra, 172(sp)
+    lw s0, 168(sp)
+    lw s1, 164(sp)
+    lw s2, 160(sp)
+    lw s3, 156(sp)
+    lw s4, 152(sp)
+    lw s5, 148(sp)
+    lw s6, 144(sp)
+    lw s7, 140(sp)
+    lw s8, 136(sp)
+    flw fs0, 132(sp)
+    addi sp, sp, 176
+    ret
+.p3827_37:
+    sub s5, s7, s1
+    addi a1, s5, 3
+    li a2, 129
+    addi s4, sp, 4
+    bltu a1, a2, .p3827_38
+    mv a0, a1
+    call malloc
+    beqz a0, .p3827_39
+    mv s4, a0
+    addi a0, a0, 2
+.p3827_38:
+    li a1, 48
+    sb a1, 0(s4)
+    li a2, 4
+    li a1, 120
+    beq s2, a2, .p3827_40
+    li a1, 48
+.p3827_40:
+    sb a1, 1(s4)
+    mv a1, s1
+    mv a2, s5
+    call memcpy
+    lui s2, %hi(__lasm_rules+4)
+    lw s3, %lo(__lasm_rules+4)(s2)
+    add s5, s5, s4
+    sb zero, 2(s5)
+    sw zero, %lo(__lasm_rules+4)(s2)
+    call __errno_location
+    mv s1, a0
+    lw s5, 0(a0)
+    mv a0, s4
+    li a1, 0
+    call strtof
+    fmv.s fs0, fa0
+    sw s5, 0(s1)
+    addi a0, sp, 4
+    sw s3, %lo(__lasm_rules+4)(s2)
+    beq s4, a0, .p3827_41
+    mv a0, s4
+    call free
+.p3827_41:
+    fabs.s fa5, fs0
+    fli.s fa4, inf
+    feq.s a0, fa5, fa4
+    li a1, 34
+    bnez a0, .p3827_42
+    fmv.w.x fa5, zero
+    feq.s a0, fs0, fa5
+    and a0, a0, s8
+    bnez a0, .p3827_42
+    beqz s6, .p3827_43
+    fneg.s fs0, fs0
+.p3827_43:
+    li a1, 0
+    fsw fs0, 0(s0)
+    j .p3827_42
+.p3827_39:
+    li a1, 12
+    mv s7, s3
+.p3827_42:
+    mv a2, s7
+    j .p3827_25
+.p3827_30:
+    li a1, 41
+    bne a5, a1, .p3827_27
+    addi a0, s1, 1
+.p3827_27:
+    mv a2, a0
+.p3827_26:
+    fli.s fa5, nan
+    beqz s6, .p3827_44
+    fneg.s fa5, fa5
+.p3827_44:
+    li a1, 0
+    fsw fa5, 0(s0)
+    j .p3827_25
+.p3827_45:
+    .cfi_endproc
+    .section .rodata
+.p3827_3:
+    .asciz "inf"
+.p3827_8:
+    .asciz "nan"
+.p3827_20:
+    .asciz "infinity"
+    .balign 4
+
 _ZSt8to_charsPcS_d:
     .cfi_startproc
     li a2, 0
     tail _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
-.p3827_0:
+.p3828_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_d.ilp32:
@@ -137080,7 +137747,7 @@ _ZSt8to_charsPcS_d.ilp32:
     fmvp.d.x fa0, a2, a3
     li a2, 0
     tail _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
-.p3828_0:
+.p3829_0:
     .cfi_endproc
 
 _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
@@ -137127,24 +137794,24 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     addi a0, sp, 112
     addi a2, sp, 104
     call _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3829_0
+    beqz a0, .p3830_0
     lw s0, 104(sp)
     lw a1, 108(sp)
-    j .p3829_1
-.p3829_0:
+    j .p3830_1
+.p3830_0:
     fmv.d fa0, fs0
     call fabs
     li a0, 4
     fmv.d fs0, fa0
-    bne s1, a0, .p3829_2
+    bne s1, a0, .p3830_2
     lw a0, 112(sp)
     li a2, -1
     mv a1, s0
     fmv.d fa0, fs0
     call _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-.p3829_3:
+.p3830_3:
     mv s0, a0
-.p3829_1:
+.p3830_1:
     lui a0, %hi(__lasm_rules+4)
     sw s5, %lo(__lasm_rules+4)(a0)
     mv a0, s0
@@ -137165,26 +137832,26 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     fld fs1, 184(sp)
     addi sp, sp, 256
     ret
-.p3829_2:
+.p3830_2:
     fcvt.d.w fa5, zero
     feq.d a0, fs0, fa5
-    beqz a0, .p3829_4
+    beqz a0, .p3830_4
     li a0, 0
     li a1, 48
     sb a1, 116(sp)
     li a1, 1
     sw a1, 156(sp)
     sw zero, 160(sp)
-    j .p3829_5
-.p3829_4:
+    j .p3830_5
+.p3830_4:
     sw s1, 8(sp)
     sw s5, 12(sp)
     fli.d fa5, min
     flt.d a0, fs0, fa5
     li s6, 1
-    bnez a0, .p3829_6
+    bnez a0, .p3830_6
     li s6, 15
-.p3829_6:
+.p3830_6:
     addi a0, sp, 172
     fmv.d fa0, fs0
     call frexp
@@ -137204,7 +137871,7 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     feq.d s2, fs1, fa5
     li s3, 57
     li s1, 48
-.p3829_7:
+.p3830_7:
     addi s4, s6, -1
     li a0, 37
     sb a0, 178(sp)
@@ -137241,60 +137908,60 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     call atoi
     sw a0, 100(sp)
     li a0, 17
-    beq s6, a0, .p3829_8
+    beq s6, a0, .p3830_8
     addi a0, sp, 56
     fmv.d fa0, fs0
     call _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
-    bnez a0, .p3829_9
-    beqz s2, .p3829_9
+    bnez a0, .p3830_9
+    beqz s2, .p3830_9
     mv a0, s5
     mv a1, s11
-.p3829_10:
+.p3830_10:
     lbu a2, 0(a0)
-    bne a2, s3, .p3829_11
+    bne a2, s3, .p3830_11
     sb s1, 0(a0)
     addi a1, a1, 1
     addi a0, a0, -1
-    bnez a1, .p3829_10
+    bnez a1, .p3830_10
     lw a0, 100(sp)
     li a1, 49
     sb a1, 56(sp)
     addi a0, a0, 1
     sw a0, 100(sp)
-    j .p3829_12
-.p3829_9:
-    beqz a0, .p3829_13
-    j .p3829_8
-.p3829_11:
+    j .p3830_12
+.p3830_9:
+    beqz a0, .p3830_13
+    j .p3830_8
+.p3830_11:
     addi a2, a2, 1
     sb a2, 0(a0)
-.p3829_12:
+.p3830_12:
     addi a0, sp, 56
     fmv.d fa0, fs0
     call _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
-    bnez a0, .p3829_8
-.p3829_13:
+    bnez a0, .p3830_8
+.p3830_13:
     addi s6, s6, 1
     addi s11, s11, -1
     addi s5, s5, 1
-    j .p3829_7
-.p3829_8:
+    j .p3830_7
+.p3830_8:
     lw a2, 96(sp)
     li a0, 2
-    blt a2, a0, .p3829_14
+    blt a2, a0, .p3830_14
     addi a2, a2, -1
     addi a1, sp, 56
     li a3, 48
-.p3829_15:
+.p3830_15:
     add a4, a1, a2
     lbu a4, 0(a4)
-    bne a4, a3, .p3829_14
+    bne a4, a3, .p3830_14
     addi a4, a2, 1
     addi a5, a2, -1
     sw a2, 96(sp)
     mv a2, a5
-    bltu a0, a4, .p3829_15
-.p3829_14:
+    bltu a0, a4, .p3830_15
+.p3830_14:
     addi a0, sp, 116
     addi a1, sp, 56
     li a2, 48
@@ -137302,21 +137969,21 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     lw a0, 160(sp)
     lw s5, 12(sp)
     lw s1, 8(sp)
-    bltz a0, .p3829_16
-.p3829_5:
+    bltz a0, .p3830_16
+.p3830_5:
     lw s2, 156(sp)
     addi s4, a0, 1
     slt a1, s4, s2
     add a1, s2, a1
-    blt a1, s4, .p3829_17
+    blt a1, s4, .p3830_17
     mv s4, a1
-.p3829_17:
+.p3830_17:
     li s3, 43
-.p3829_18:
+.p3830_18:
     call abs
     mv a4, a0
-    lui a0, %hi(.p3829_19)
-    addi a2, a0, %lo(.p3829_19)
+    lui a0, %hi(.p3830_19)
+    addi a2, a0, %lo(.p3830_19)
     addi a0, sp, 56
     li a1, 12
     mv a3, s3
@@ -137327,30 +137994,30 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     add a1, s2, s3
     li a2, 3
     add a0, a1, a0
-    beq s1, a2, .p3829_20
+    beq s1, a2, .p3830_20
     li a1, 2
-    beq s1, a1, .p3829_21
-    bnez s1, .p3829_22
-    blt a0, s4, .p3829_22
-.p3829_21:
+    beq s1, a1, .p3830_21
+    bnez s1, .p3830_22
+    blt a0, s4, .p3830_22
+.p3830_21:
     lw s1, 112(sp)
     sub a0, s0, s1
     li a1, 75
-    blt a0, s4, .p3829_1
+    blt a0, s4, .p3830_1
     lw a0, 160(sp)
-    bge a0, s2, .p3829_23
-    bltz a0, .p3829_24
+    bge a0, s2, .p3830_23
+    bltz a0, .p3830_24
     addi s0, a0, 1
-    blt s2, s0, .p3829_25
+    blt s2, s0, .p3830_25
     mv s2, s0
-.p3829_25:
+.p3830_25:
     addi a1, sp, 116
     addi s3, sp, 116
     mv a0, s1
     mv a2, s2
     call memcpy
     lw a0, 156(sp)
-    bge s0, a0, .p3829_26
+    bge s0, a0, .p3830_26
     add a0, s1, s0
     li a1, 46
     sb a1, 0(a0)
@@ -137358,22 +138025,22 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     addi a0, a0, 1
     add a1, s3, s0
     sub a2, a2, s0
-    j .p3829_27
-.p3829_20:
+    j .p3830_27
+.p3830_20:
     lw a1, 160(sp)
     addi a1, a1, 4
     li a2, 10
-    bltu a1, a2, .p3829_21
-.p3829_22:
+    bltu a1, a2, .p3830_21
+.p3830_22:
     lw a2, 112(sp)
     sub a3, s0, a2
     li a1, 75
-    blt a3, a0, .p3829_1
+    blt a3, a0, .p3830_1
     lbu a0, 116(sp)
     sb a0, 0(a2)
     lw a0, 156(sp)
     li a1, 2
-    blt a0, a1, .p3829_28
+    blt a0, a1, .p3830_28
     li a0, 46
     sb a0, 1(a2)
     lw a0, 156(sp)
@@ -137385,32 +138052,32 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     lw a0, 156(sp)
     add a0, s0, a0
     addi s0, a0, -1
-    j .p3829_29
-.p3829_16:
+    j .p3830_29
+.p3830_16:
     lw s2, 156(sp)
     sub s4, s2, a0
     addi s4, s4, 1
     li s3, 45
-    j .p3829_18
-.p3829_23:
+    j .p3830_18
+.p3830_23:
     li a2, 102
     mv a0, s1
     mv a1, s0
     li a3, 0
     fmv.d fa0, fs0
     call _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-    j .p3829_3
-.p3829_28:
+    j .p3830_3
+.p3830_28:
     addi s0, a2, 1
-.p3829_29:
+.p3830_29:
     addi a1, sp, 56
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-    j .p3829_1
-.p3829_24:
+    j .p3830_1
+.p3830_24:
     li a2, 1
     sub a2, a2, a0
     li a1, 48
@@ -137423,16 +138090,16 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     addi a1, s1, 1
     sub a0, a1, a0
     addi a1, sp, 116
-.p3829_27:
+.p3830_27:
     call memcpy
-.p3829_26:
+.p3830_26:
     li a1, 0
     add s0, s1, s4
-    j .p3829_1
-.p3829_30:
+    j .p3830_1
+.p3830_30:
     .cfi_endproc
     .section .rodata
-.p3829_19:
+.p3830_19:
     .asciz "e%c%02d"
     .balign 4
 
@@ -137476,25 +138143,25 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     addi a2, sp, 124
     fsd fa0, 24(sp)
     call _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3830_0
+    beqz a0, .p3831_0
     lw s0, 124(sp)
     lw a1, 128(sp)
-    j .p3830_1
-.p3830_0:
+    j .p3831_1
+.p3831_0:
     fld fa5, 24(sp)
     fmv.x.w a0, fa5
     fmvh.x.d a1, fa5
     call fabs
     li a2, 4
     fmvp.d.x fa0, a0, a1
-    bne s1, a2, .p3830_2
+    bne s1, a2, .p3831_2
     lw a0, 132(sp)
     li a2, -1
     mv a1, s0
     call _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-.p3830_3:
+.p3831_3:
     mv s0, a0
-.p3830_1:
+.p3831_1:
     lui a0, %hi(__lasm_rules+4)
     sw s5, %lo(__lasm_rules+4)(a0)
     mv a0, s0
@@ -137513,27 +138180,27 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     lw s11, 204(sp)
     addi sp, sp, 256
     ret
-.p3830_2:
+.p3831_2:
     fcvt.d.w fa5, zero
     feq.d a0, fa0, fa5
     fsd fa0, 24(sp)
-    beqz a0, .p3830_4
+    beqz a0, .p3831_4
     li a0, 0
     li a1, 48
     sb a1, 136(sp)
     li a1, 1
     sw a1, 176(sp)
     sw zero, 180(sp)
-    j .p3830_5
-.p3830_4:
+    j .p3831_5
+.p3831_4:
     sw s1, 16(sp)
     sw s5, 20(sp)
     fli.d fa5, min
     flt.d a0, fa0, fa5
     li s6, 1
-    bnez a0, .p3830_6
+    bnez a0, .p3831_6
     li s6, 15
-.p3830_6:
+.p3831_6:
     fmv.x.w s2, fa0
     fmvh.x.d s3, fa0
     addi a2, sp, 192
@@ -137559,7 +138226,7 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     feq.d s2, fa4, fa5
     li s3, 57
     li s1, 48
-.p3830_7:
+.p3831_7:
     addi s4, s6, -1
     li a0, 37
     sb a0, 198(sp)
@@ -137596,60 +138263,60 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     call atoi
     sw a0, 120(sp)
     li a0, 17
-    beq s6, a0, .p3830_8
+    beq s6, a0, .p3831_8
     addi a0, sp, 76
     fld fa0, 24(sp)
     call _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
-    bnez a0, .p3830_9
-    beqz s2, .p3830_9
+    bnez a0, .p3831_9
+    beqz s2, .p3831_9
     mv a0, s5
     mv a1, s11
     fld fa0, 24(sp)
-.p3830_10:
+.p3831_10:
     lbu a2, 0(a0)
-    bne a2, s3, .p3830_11
+    bne a2, s3, .p3831_11
     sb s1, 0(a0)
     addi a1, a1, 1
     addi a0, a0, -1
-    bnez a1, .p3830_10
+    bnez a1, .p3831_10
     lw a0, 120(sp)
     li a1, 49
     sb a1, 76(sp)
     addi a0, a0, 1
     sw a0, 120(sp)
-    j .p3830_12
-.p3830_9:
-    beqz a0, .p3830_13
-    j .p3830_8
-.p3830_11:
+    j .p3831_12
+.p3831_9:
+    beqz a0, .p3831_13
+    j .p3831_8
+.p3831_11:
     addi a2, a2, 1
     sb a2, 0(a0)
-.p3830_12:
+.p3831_12:
     addi a0, sp, 76
     call _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
-    bnez a0, .p3830_8
-.p3830_13:
+    bnez a0, .p3831_8
+.p3831_13:
     addi s6, s6, 1
     addi s11, s11, -1
     addi s5, s5, 1
-    j .p3830_7
-.p3830_8:
+    j .p3831_7
+.p3831_8:
     lw a2, 116(sp)
     li a0, 2
-    blt a2, a0, .p3830_14
+    blt a2, a0, .p3831_14
     addi a2, a2, -1
     addi a1, sp, 76
     li a3, 48
-.p3830_15:
+.p3831_15:
     add a4, a1, a2
     lbu a4, 0(a4)
-    bne a4, a3, .p3830_14
+    bne a4, a3, .p3831_14
     addi a4, a2, 1
     addi a5, a2, -1
     sw a2, 116(sp)
     mv a2, a5
-    bltu a0, a4, .p3830_15
-.p3830_14:
+    bltu a0, a4, .p3831_15
+.p3831_14:
     addi a0, sp, 136
     addi a1, sp, 76
     li a2, 48
@@ -137657,21 +138324,21 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     lw a0, 180(sp)
     lw s5, 20(sp)
     lw s1, 16(sp)
-    bltz a0, .p3830_16
-.p3830_5:
+    bltz a0, .p3831_16
+.p3831_5:
     lw s2, 176(sp)
     addi s4, a0, 1
     slt a1, s4, s2
     add a1, s2, a1
-    blt a1, s4, .p3830_17
+    blt a1, s4, .p3831_17
     mv s4, a1
-.p3830_17:
+.p3831_17:
     li s3, 43
-.p3830_18:
+.p3831_18:
     call abs
     mv a4, a0
-    lui a0, %hi(.p3830_19)
-    addi a2, a0, %lo(.p3830_19)
+    lui a0, %hi(.p3831_19)
+    addi a2, a0, %lo(.p3831_19)
     addi a0, sp, 76
     li a1, 12
     mv a3, s3
@@ -137682,31 +138349,31 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     add a1, s2, s3
     li a2, 3
     add a0, a1, a0
-    beq s1, a2, .p3830_20
+    beq s1, a2, .p3831_20
     li a1, 2
     fld fa0, 24(sp)
-    beq s1, a1, .p3830_21
-    bnez s1, .p3830_22
-    blt a0, s4, .p3830_22
-.p3830_21:
+    beq s1, a1, .p3831_21
+    bnez s1, .p3831_22
+    blt a0, s4, .p3831_22
+.p3831_21:
     lw s1, 132(sp)
     sub a0, s0, s1
     li a1, 75
-    blt a0, s4, .p3830_1
+    blt a0, s4, .p3831_1
     lw a0, 180(sp)
-    bge a0, s2, .p3830_23
-    bltz a0, .p3830_24
+    bge a0, s2, .p3831_23
+    bltz a0, .p3831_24
     addi s0, a0, 1
-    blt s2, s0, .p3830_25
+    blt s2, s0, .p3831_25
     mv s2, s0
-.p3830_25:
+.p3831_25:
     addi a1, sp, 136
     addi s3, sp, 136
     mv a0, s1
     mv a2, s2
     call memcpy
     lw a0, 176(sp)
-    bge s0, a0, .p3830_26
+    bge s0, a0, .p3831_26
     add a0, s1, s0
     li a1, 46
     sb a1, 0(a0)
@@ -137714,23 +138381,23 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     addi a0, a0, 1
     add a1, s3, s0
     sub a2, a2, s0
-    j .p3830_27
-.p3830_20:
+    j .p3831_27
+.p3831_20:
     lw a1, 180(sp)
     addi a1, a1, 4
     li a2, 10
     fld fa0, 24(sp)
-    bltu a1, a2, .p3830_21
-.p3830_22:
+    bltu a1, a2, .p3831_21
+.p3831_22:
     lw a2, 132(sp)
     sub a3, s0, a2
     li a1, 75
-    blt a3, a0, .p3830_1
+    blt a3, a0, .p3831_1
     lbu a0, 136(sp)
     sb a0, 0(a2)
     lw a0, 176(sp)
     li a1, 2
-    blt a0, a1, .p3830_28
+    blt a0, a1, .p3831_28
     li a0, 46
     sb a0, 1(a2)
     lw a0, 176(sp)
@@ -137742,31 +138409,31 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     lw a0, 176(sp)
     add a0, s0, a0
     addi s0, a0, -1
-    j .p3830_29
-.p3830_16:
+    j .p3831_29
+.p3831_16:
     lw s2, 176(sp)
     sub s4, s2, a0
     addi s4, s4, 1
     li s3, 45
-    j .p3830_18
-.p3830_23:
+    j .p3831_18
+.p3831_23:
     li a2, 102
     mv a0, s1
     mv a1, s0
     li a3, 0
     call _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-    j .p3830_3
-.p3830_28:
+    j .p3831_3
+.p3831_28:
     addi s0, a2, 1
-.p3830_29:
+.p3831_29:
     addi a1, sp, 76
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-    j .p3830_1
-.p3830_24:
+    j .p3831_1
+.p3831_24:
     li a2, 1
     sub a2, a2, a0
     li a1, 48
@@ -137779,23 +138446,23 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format.ilp32:
     addi a1, s1, 1
     sub a0, a1, a0
     addi a1, sp, 136
-.p3830_27:
+.p3831_27:
     call memcpy
-.p3830_26:
+.p3831_26:
     li a1, 0
     add s0, s1, s4
-    j .p3830_1
-.p3830_30:
+    j .p3831_1
+.p3831_30:
     .cfi_endproc
     .section .rodata
-.p3830_19:
+.p3831_19:
     .asciz "e%c%02d"
     .balign 4
 
 _ZSt8to_charsPcS_dSt12chars_format:
     .cfi_startproc
     tail _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
-.p3831_0:
+.p3832_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_dSt12chars_format.ilp32:
@@ -137803,7 +138470,7 @@ _ZSt8to_charsPcS_dSt12chars_format.ilp32:
     fmvp.d.x fa0, a2, a3
     mv a2, a4
     tail _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
-.p3832_0:
+.p3833_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_dSt12chars_formati:
@@ -137830,44 +138497,44 @@ _ZSt8to_charsPcS_dSt12chars_formati:
     mv s1, a1
     sw a0, 12(sp)
     sw zero, %lo(__lasm_rules+4)(a4)
-    bgez a3, .p3833_0
+    bgez a3, .p3834_0
     li s0, 6
-.p3833_0:
+.p3834_0:
     addi a0, sp, 12
     addi a2, sp, 4
     mv a1, s1
     fmv.d fa0, fs0
     call _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3833_1
+    beqz a0, .p3834_1
     lw a0, 4(sp)
     lw a1, 8(sp)
-    j .p3833_2
-.p3833_1:
+    j .p3834_2
+.p3834_1:
     fmv.d fa0, fs0
     call fabs
     li a0, 2
-    beq s2, a0, .p3833_3
+    beq s2, a0, .p3834_3
     li a0, 4
-    bne s2, a0, .p3833_4
+    bne s2, a0, .p3834_4
     lw a0, 12(sp)
     mv a1, s1
     mv a2, s0
     call _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-    j .p3833_2
-.p3833_3:
+    j .p3834_2
+.p3834_3:
     li a2, 102
-    j .p3833_5
-.p3833_4:
+    j .p3834_5
+.p3834_4:
     li a0, 1
     li a2, 101
-    beq s2, a0, .p3833_5
+    beq s2, a0, .p3834_5
     li a2, 103
-.p3833_5:
+.p3834_5:
     lw a0, 12(sp)
     mv a1, s1
     mv a3, s0
     call _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-.p3833_2:
+.p3834_2:
     lui a2, %hi(__lasm_rules+4)
     sw s3, %lo(__lasm_rules+4)(a2)
     lw ra, 44(sp)
@@ -137878,7 +138545,7 @@ _ZSt8to_charsPcS_dSt12chars_formati:
     fld fs0, 16(sp)
     addi sp, sp, 48
     ret
-.p3833_6:
+.p3834_6:
     .cfi_endproc
 
 _ZSt8to_charsPcS_dSt12chars_formati.ilp32:
@@ -137903,48 +138570,48 @@ _ZSt8to_charsPcS_dSt12chars_formati.ilp32:
     fmvp.d.x fa5, a2, a3
     sw a0, 24(sp)
     sw zero, %lo(__lasm_rules+4)(a1)
-    bgez a5, .p3834_0
+    bgez a5, .p3835_0
     li s0, 6
-.p3834_0:
+.p3835_0:
     addi a0, sp, 24
     addi a2, sp, 16
     mv a1, s1
     fmv.d fa0, fa5
     fsd fa5, 8(sp)
     call _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3834_1
+    beqz a0, .p3835_1
     lw a0, 16(sp)
     lw a1, 20(sp)
-    j .p3834_2
-.p3834_1:
+    j .p3835_2
+.p3835_1:
     fld fa5, 8(sp)
     fmv.x.w a0, fa5
     fmvh.x.d a1, fa5
     call fabs
     li a2, 2
     fmvp.d.x fa0, a0, a1
-    beq s2, a2, .p3834_3
+    beq s2, a2, .p3835_3
     li a0, 4
-    bne s2, a0, .p3834_4
+    bne s2, a0, .p3835_4
     lw a0, 24(sp)
     mv a1, s1
     mv a2, s0
     call _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-    j .p3834_2
-.p3834_3:
+    j .p3835_2
+.p3835_3:
     li a2, 102
-    j .p3834_5
-.p3834_4:
+    j .p3835_5
+.p3835_4:
     li a0, 1
     li a2, 101
-    beq s2, a0, .p3834_5
+    beq s2, a0, .p3835_5
     li a2, 103
-.p3834_5:
+.p3835_5:
     lw a0, 24(sp)
     mv a1, s1
     mv a3, s0
     call _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-.p3834_2:
+.p3835_2:
     lui a2, %hi(__lasm_rules+4)
     sw s3, %lo(__lasm_rules+4)(a2)
     lw ra, 44(sp)
@@ -137954,7 +138621,7 @@ _ZSt8to_charsPcS_dSt12chars_formati.ilp32:
     lw s3, 28(sp)
     addi sp, sp, 48
     ret
-.p3834_6:
+.p3835_6:
     .cfi_endproc
 
 _ZSt10from_charsPKcS0_RdSt12chars_format:
@@ -137987,322 +138654,6 @@ _ZSt10from_charsPKcS0_RdSt12chars_format:
     mv s0, a2
     mv a2, a1
     mv s3, a0
-    beq a0, a1, .p3835_0
-    lbu a0, 0(s3)
-    addi a0, a0, -45
-    seqz s6, a0
-    j .p3835_1
-.p3835_0:
-    li s6, 0
-.p3835_1:
-    add s1, s3, s6
-    li a1, 22
-    beq s1, a2, .p3835_2
-    addi a0, sp, 2
-    add a3, s3, s6
-    addi a7, a3, 1
-    lui a4, %hi(.p3835_3+1)
-    addi a4, a4, %lo(.p3835_3+1)
-    li a5, 105
-.p3835_4:
-    mv a6, a7
-    lbu a7, -1(a7)
-    ori a7, a7, 32
-    andi a5, a5, 255
-    bne a7, a5, .p3835_5
-    lbu a5, 0(a4)
-    beqz a5, .p3835_6
-    addi a4, a4, 1
-    addi a7, a6, 1
-    bne a6, a2, .p3835_4
-.p3835_6:
-    beqz a5, .p3835_7
-.p3835_5:
-    addi a5, a3, 1
-    lui a3, %hi(.p3835_8+1)
-    addi a3, a3, %lo(.p3835_8+1)
-    li a4, 110
-.p3835_9:
-    mv a6, a5
-    lbu a5, -1(a5)
-    ori a5, a5, 32
-    andi a4, a4, 255
-    bne a5, a4, .p3835_10
-    lbu a4, 0(a3)
-    beqz a4, .p3835_11
-    addi a3, a3, 1
-    addi a5, a6, 1
-    bne a6, a2, .p3835_9
-.p3835_11:
-    beqz a4, .p3835_12
-.p3835_10:
-    li s8, 0
-    li a5, 0
-    li a3, 0
-    li a4, 46
-    li a6, 10
-    li a7, 4
-    li t0, 5
-    mv s7, s1
-.p3835_13:
-    lbu t1, 0(s7)
-    bne t1, a4, .p3835_14
-    andi t2, a5, 1
-    bnez t2, .p3835_14
-    li a5, 1
-    j .p3835_15
-.p3835_14:
-    addi t2, t1, -48
-    bltu t2, a6, .p3835_16
-    bne s2, a7, .p3835_17
-    ori t1, t1, 32
-    addi t1, t1, -97
-    bltu t0, t1, .p3835_17
-.p3835_16:
-    snez a3, t2
-    or s8, s8, a3
-    li a3, 1
-.p3835_15:
-    addi s7, s7, 1
-    bne s7, a2, .p3835_13
-    li a4, 1
-    mv s7, a2
-    j .p3835_18
-.p3835_7:
-    fli.d fa5, inf
-    beqz s6, .p3835_19
-    fneg.d fa5, fa5
-.p3835_19:
-    fsd fa5, 0(s0)
-    addi a4, a3, 1
-    lui a0, %hi(.p3835_20+1)
-    addi a0, a0, %lo(.p3835_20+1)
-    li a1, 105
-.p3835_21:
-    mv a3, a4
-    lbu a4, -1(a4)
-    ori a4, a4, 32
-    andi a1, a1, 255
-    bne a4, a1, .p3835_22
-    lbu a1, 0(a0)
-    andi a5, a1, 255
-    beqz a5, .p3835_23
-    addi a0, a0, 1
-    addi a4, a3, 1
-    bne a3, a2, .p3835_21
-.p3835_23:
-    li a2, 8
-    beqz a5, .p3835_24
-.p3835_22:
-    li a2, 3
-.p3835_24:
-    li a1, 0
-    add a2, s1, a2
-    j .p3835_25
-.p3835_12:
-    addi a0, s1, 3
-    beq a0, a2, .p3835_26
-    lbu a1, 3(s1)
-    li a3, 40
-    bne a1, a3, .p3835_27
-    addi s1, s1, 4
-    beq s1, a2, .p3835_27
-    li a1, 95
-    li a3, 10
-    li a4, 25
-.p3835_28:
-    lbu a5, 0(s1)
-    beq a5, a1, .p3835_29
-    addi a6, a5, -48
-    bltu a6, a3, .p3835_29
-    ori a6, a5, 32
-    addi a6, a6, -97
-    bltu a4, a6, .p3835_30
-.p3835_29:
-    addi s1, s1, 1
-    bne s1, a2, .p3835_28
-    j .p3835_27
-.p3835_17:
-    li a4, 0
-.p3835_18:
-    andi a3, a3, 1
-    beqz a3, .p3835_2
-    addi a3, s2, -2
-    seqz a3, a3
-    or a3, a3, a4
-    bnez a3, .p3835_31
-    lbu a3, 0(s7)
-    ori a3, a3, 32
-    li a5, 4
-    li a4, 112
-    beq s2, a5, .p3835_32
-    li a4, 101
-.p3835_32:
-    bne a4, a3, .p3835_31
-    addi a3, s7, 1
-    beq a3, a2, .p3835_33
-    lbu a5, 0(a3)
-    li a6, 43
-    li a4, 1
-    beq a5, a6, .p3835_34
-    addi a4, a5, -45
-    seqz a4, a4
-    j .p3835_34
-.p3835_33:
-    li a4, 0
-.p3835_34:
-    add a3, a3, a4
-    beq a3, a2, .p3835_31
-    lbu a4, 0(a3)
-    addi a5, a4, -48
-    li a4, 9
-    bltu a4, a5, .p3835_31
-.p3835_35:
-    lbu a1, 0(a3)
-    addi a1, a1, -48
-    bltu a4, a1, .p3835_36
-    addi a3, a3, 1
-    bne a3, a2, .p3835_35
-    mv a3, a2
-.p3835_36:
-    mv s7, a3
-    j .p3835_37
-.p3835_31:
-    li a2, 1
-    bne s2, a2, .p3835_37
-.p3835_2:
-    mv a2, s3
-.p3835_25:
-    mv a0, a2
-    lw ra, 172(sp)
-    lw s0, 168(sp)
-    lw s1, 164(sp)
-    lw s2, 160(sp)
-    lw s3, 156(sp)
-    lw s4, 152(sp)
-    lw s5, 148(sp)
-    lw s6, 144(sp)
-    lw s7, 140(sp)
-    lw s8, 136(sp)
-    fld fs0, 128(sp)
-    addi sp, sp, 176
-    ret
-.p3835_37:
-    sub s5, s7, s1
-    addi a1, s5, 3
-    li a2, 129
-    mv s4, sp
-    bltu a1, a2, .p3835_38
-    mv a0, a1
-    call malloc
-    beqz a0, .p3835_39
-    mv s4, a0
-    addi a0, a0, 2
-.p3835_38:
-    li a1, 48
-    sb a1, 0(s4)
-    li a2, 4
-    li a1, 120
-    beq s2, a2, .p3835_40
-    li a1, 48
-.p3835_40:
-    sb a1, 1(s4)
-    mv a1, s1
-    mv a2, s5
-    call memcpy
-    lui s2, %hi(__lasm_rules+4)
-    lw s3, %lo(__lasm_rules+4)(s2)
-    add s5, s5, s4
-    sb zero, 2(s5)
-    sw zero, %lo(__lasm_rules+4)(s2)
-    call __errno_location
-    mv s1, a0
-    lw s5, 0(a0)
-    mv a0, s4
-    li a1, 0
-    call strtod
-    fmv.d fs0, fa0
-    sw s5, 0(s1)
-    mv a0, sp
-    sw s3, %lo(__lasm_rules+4)(s2)
-    beq s4, a0, .p3835_41
-    mv a0, s4
-    call free
-.p3835_41:
-    fabs.d fa5, fs0
-    fli.d fa4, inf
-    feq.d a0, fa5, fa4
-    fcvt.d.w fa5, zero
-    li a1, 34
-    bnez a0, .p3835_42
-    feq.d a0, fs0, fa5
-    and a0, a0, s8
-    bnez a0, .p3835_42
-    beqz s6, .p3835_43
-    fneg.d fs0, fs0
-.p3835_43:
-    li a1, 0
-    fsd fs0, 0(s0)
-    j .p3835_42
-.p3835_39:
-    li a1, 12
-    mv s7, s3
-.p3835_42:
-    mv a2, s7
-    j .p3835_25
-.p3835_30:
-    li a1, 41
-    bne a5, a1, .p3835_27
-    addi a0, s1, 1
-.p3835_27:
-    mv a2, a0
-.p3835_26:
-    fli.d fa5, nan
-    beqz s6, .p3835_44
-    fneg.d fa5, fa5
-.p3835_44:
-    li a1, 0
-    fsd fa5, 0(s0)
-    j .p3835_25
-.p3835_45:
-    .cfi_endproc
-    .section .rodata
-.p3835_3:
-    .asciz "inf"
-.p3835_8:
-    .asciz "nan"
-.p3835_20:
-    .asciz "infinity"
-    .balign 4
-
-_ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
-    .cfi_startproc
-    addi sp, sp, -176
-    .cfi_def_cfa_offset 176
-    sw ra, 172(sp)
-    sw s0, 168(sp)
-    sw s1, 164(sp)
-    sw s2, 160(sp)
-    sw s3, 156(sp)
-    sw s4, 152(sp)
-    sw s5, 148(sp)
-    sw s6, 144(sp)
-    sw s7, 140(sp)
-    sw s8, 136(sp)
-    .cfi_offset ra, -4
-    .cfi_offset s0, -8
-    .cfi_offset s1, -12
-    .cfi_offset s2, -16
-    .cfi_offset s3, -20
-    .cfi_offset s4, -24
-    .cfi_offset s5, -28
-    .cfi_offset s6, -32
-    .cfi_offset s7, -36
-    .cfi_offset s8, -40
-    mv s2, a3
-    mv s0, a2
-    mv a2, a1
-    mv s3, a0
     beq a0, a1, .p3836_0
     lbu a0, 0(s3)
     addi a0, a0, -45
@@ -138314,7 +138665,7 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
     add s1, s3, s6
     li a1, 22
     beq s1, a2, .p3836_2
-    addi a0, sp, 10
+    addi a0, sp, 2
     add a3, s3, s6
     addi a7, a3, 1
     lui a4, %hi(.p3836_3+1)
@@ -138352,16 +138703,16 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
 .p3836_11:
     beqz a4, .p3836_12
 .p3836_10:
-    li s7, 0
+    li s8, 0
     li a5, 0
     li a3, 0
     li a4, 46
     li a6, 10
     li a7, 4
     li t0, 5
-    mv s8, s1
+    mv s7, s1
 .p3836_13:
-    lbu t1, 0(s8)
+    lbu t1, 0(s7)
     bne t1, a4, .p3836_14
     andi t2, a5, 1
     bnez t2, .p3836_14
@@ -138376,13 +138727,13 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
     bltu t0, t1, .p3836_17
 .p3836_16:
     snez a3, t2
-    or s7, s7, a3
+    or s8, s8, a3
     li a3, 1
 .p3836_15:
-    addi s8, s8, 1
-    bne s8, a2, .p3836_13
+    addi s7, s7, 1
+    bne s7, a2, .p3836_13
     li a4, 1
-    mv s8, a2
+    mv s7, a2
     j .p3836_18
 .p3836_7:
     fli.d fa5, inf
@@ -138447,7 +138798,7 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
     seqz a3, a3
     or a3, a3, a4
     bnez a3, .p3836_31
-    lbu a3, 0(s8)
+    lbu a3, 0(s7)
     ori a3, a3, 32
     li a5, 4
     li a4, 112
@@ -138455,7 +138806,7 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
     li a4, 101
 .p3836_32:
     bne a4, a3, .p3836_31
-    addi a3, s8, 1
+    addi a3, s7, 1
     beq a3, a2, .p3836_33
     lbu a5, 0(a3)
     li a6, 43
@@ -138481,7 +138832,7 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
     bne a3, a2, .p3836_35
     mv a3, a2
 .p3836_36:
-    mv s8, a3
+    mv s7, a3
     j .p3836_37
 .p3836_31:
     li a2, 1
@@ -138500,13 +138851,14 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
     lw s6, 144(sp)
     lw s7, 140(sp)
     lw s8, 136(sp)
+    fld fs0, 128(sp)
     addi sp, sp, 176
     ret
 .p3836_37:
-    sub s5, s8, s1
+    sub s5, s7, s1
     addi a1, s5, 3
     li a2, 129
-    addi s4, sp, 8
+    mv s4, sp
     bltu a1, a2, .p3836_38
     mv a0, a1
     call malloc
@@ -138536,36 +138888,34 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
     mv a0, s4
     li a1, 0
     call strtod
-    fmvp.d.x fa3, a0, a1
+    fmv.d fs0, fa0
     sw s5, 0(s1)
-    addi a0, sp, 8
+    mv a0, sp
     sw s3, %lo(__lasm_rules+4)(s2)
     beq s4, a0, .p3836_41
     mv a0, s4
-    fsd fa3, 0(sp)
     call free
-    fld fa3, 0(sp)
 .p3836_41:
-    fabs.d fa5, fa3
+    fabs.d fa5, fs0
     fli.d fa4, inf
     feq.d a0, fa5, fa4
     fcvt.d.w fa5, zero
     li a1, 34
     bnez a0, .p3836_42
-    feq.d a0, fa3, fa5
-    and a0, a0, s7
+    feq.d a0, fs0, fa5
+    and a0, a0, s8
     bnez a0, .p3836_42
     beqz s6, .p3836_43
-    fneg.d fa3, fa3
+    fneg.d fs0, fs0
 .p3836_43:
     li a1, 0
-    fsd fa3, 0(s0)
+    fsd fs0, 0(s0)
     j .p3836_42
 .p3836_39:
     li a1, 12
-    mv s8, s3
+    mv s7, s3
 .p3836_42:
-    mv a2, s8
+    mv a2, s7
     j .p3836_25
 .p3836_30:
     li a1, 41
@@ -138592,6 +138942,323 @@ _ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
     .asciz "infinity"
     .balign 4
 
+_ZSt10from_charsPKcS0_RdSt12chars_format.ilp32:
+    .cfi_startproc
+    addi sp, sp, -176
+    .cfi_def_cfa_offset 176
+    sw ra, 172(sp)
+    sw s0, 168(sp)
+    sw s1, 164(sp)
+    sw s2, 160(sp)
+    sw s3, 156(sp)
+    sw s4, 152(sp)
+    sw s5, 148(sp)
+    sw s6, 144(sp)
+    sw s7, 140(sp)
+    sw s8, 136(sp)
+    .cfi_offset ra, -4
+    .cfi_offset s0, -8
+    .cfi_offset s1, -12
+    .cfi_offset s2, -16
+    .cfi_offset s3, -20
+    .cfi_offset s4, -24
+    .cfi_offset s5, -28
+    .cfi_offset s6, -32
+    .cfi_offset s7, -36
+    .cfi_offset s8, -40
+    mv s2, a3
+    mv s0, a2
+    mv a2, a1
+    mv s3, a0
+    beq a0, a1, .p3837_0
+    lbu a0, 0(s3)
+    addi a0, a0, -45
+    seqz s6, a0
+    j .p3837_1
+.p3837_0:
+    li s6, 0
+.p3837_1:
+    add s1, s3, s6
+    li a1, 22
+    beq s1, a2, .p3837_2
+    addi a0, sp, 10
+    add a3, s3, s6
+    addi a7, a3, 1
+    lui a4, %hi(.p3837_3+1)
+    addi a4, a4, %lo(.p3837_3+1)
+    li a5, 105
+.p3837_4:
+    mv a6, a7
+    lbu a7, -1(a7)
+    ori a7, a7, 32
+    andi a5, a5, 255
+    bne a7, a5, .p3837_5
+    lbu a5, 0(a4)
+    beqz a5, .p3837_6
+    addi a4, a4, 1
+    addi a7, a6, 1
+    bne a6, a2, .p3837_4
+.p3837_6:
+    beqz a5, .p3837_7
+.p3837_5:
+    addi a5, a3, 1
+    lui a3, %hi(.p3837_8+1)
+    addi a3, a3, %lo(.p3837_8+1)
+    li a4, 110
+.p3837_9:
+    mv a6, a5
+    lbu a5, -1(a5)
+    ori a5, a5, 32
+    andi a4, a4, 255
+    bne a5, a4, .p3837_10
+    lbu a4, 0(a3)
+    beqz a4, .p3837_11
+    addi a3, a3, 1
+    addi a5, a6, 1
+    bne a6, a2, .p3837_9
+.p3837_11:
+    beqz a4, .p3837_12
+.p3837_10:
+    li s7, 0
+    li a5, 0
+    li a3, 0
+    li a4, 46
+    li a6, 10
+    li a7, 4
+    li t0, 5
+    mv s8, s1
+.p3837_13:
+    lbu t1, 0(s8)
+    bne t1, a4, .p3837_14
+    andi t2, a5, 1
+    bnez t2, .p3837_14
+    li a5, 1
+    j .p3837_15
+.p3837_14:
+    addi t2, t1, -48
+    bltu t2, a6, .p3837_16
+    bne s2, a7, .p3837_17
+    ori t1, t1, 32
+    addi t1, t1, -97
+    bltu t0, t1, .p3837_17
+.p3837_16:
+    snez a3, t2
+    or s7, s7, a3
+    li a3, 1
+.p3837_15:
+    addi s8, s8, 1
+    bne s8, a2, .p3837_13
+    li a4, 1
+    mv s8, a2
+    j .p3837_18
+.p3837_7:
+    fli.d fa5, inf
+    beqz s6, .p3837_19
+    fneg.d fa5, fa5
+.p3837_19:
+    fsd fa5, 0(s0)
+    addi a4, a3, 1
+    lui a0, %hi(.p3837_20+1)
+    addi a0, a0, %lo(.p3837_20+1)
+    li a1, 105
+.p3837_21:
+    mv a3, a4
+    lbu a4, -1(a4)
+    ori a4, a4, 32
+    andi a1, a1, 255
+    bne a4, a1, .p3837_22
+    lbu a1, 0(a0)
+    andi a5, a1, 255
+    beqz a5, .p3837_23
+    addi a0, a0, 1
+    addi a4, a3, 1
+    bne a3, a2, .p3837_21
+.p3837_23:
+    li a2, 8
+    beqz a5, .p3837_24
+.p3837_22:
+    li a2, 3
+.p3837_24:
+    li a1, 0
+    add a2, s1, a2
+    j .p3837_25
+.p3837_12:
+    addi a0, s1, 3
+    beq a0, a2, .p3837_26
+    lbu a1, 3(s1)
+    li a3, 40
+    bne a1, a3, .p3837_27
+    addi s1, s1, 4
+    beq s1, a2, .p3837_27
+    li a1, 95
+    li a3, 10
+    li a4, 25
+.p3837_28:
+    lbu a5, 0(s1)
+    beq a5, a1, .p3837_29
+    addi a6, a5, -48
+    bltu a6, a3, .p3837_29
+    ori a6, a5, 32
+    addi a6, a6, -97
+    bltu a4, a6, .p3837_30
+.p3837_29:
+    addi s1, s1, 1
+    bne s1, a2, .p3837_28
+    j .p3837_27
+.p3837_17:
+    li a4, 0
+.p3837_18:
+    andi a3, a3, 1
+    beqz a3, .p3837_2
+    addi a3, s2, -2
+    seqz a3, a3
+    or a3, a3, a4
+    bnez a3, .p3837_31
+    lbu a3, 0(s8)
+    ori a3, a3, 32
+    li a5, 4
+    li a4, 112
+    beq s2, a5, .p3837_32
+    li a4, 101
+.p3837_32:
+    bne a4, a3, .p3837_31
+    addi a3, s8, 1
+    beq a3, a2, .p3837_33
+    lbu a5, 0(a3)
+    li a6, 43
+    li a4, 1
+    beq a5, a6, .p3837_34
+    addi a4, a5, -45
+    seqz a4, a4
+    j .p3837_34
+.p3837_33:
+    li a4, 0
+.p3837_34:
+    add a3, a3, a4
+    beq a3, a2, .p3837_31
+    lbu a4, 0(a3)
+    addi a5, a4, -48
+    li a4, 9
+    bltu a4, a5, .p3837_31
+.p3837_35:
+    lbu a1, 0(a3)
+    addi a1, a1, -48
+    bltu a4, a1, .p3837_36
+    addi a3, a3, 1
+    bne a3, a2, .p3837_35
+    mv a3, a2
+.p3837_36:
+    mv s8, a3
+    j .p3837_37
+.p3837_31:
+    li a2, 1
+    bne s2, a2, .p3837_37
+.p3837_2:
+    mv a2, s3
+.p3837_25:
+    mv a0, a2
+    lw ra, 172(sp)
+    lw s0, 168(sp)
+    lw s1, 164(sp)
+    lw s2, 160(sp)
+    lw s3, 156(sp)
+    lw s4, 152(sp)
+    lw s5, 148(sp)
+    lw s6, 144(sp)
+    lw s7, 140(sp)
+    lw s8, 136(sp)
+    addi sp, sp, 176
+    ret
+.p3837_37:
+    sub s5, s8, s1
+    addi a1, s5, 3
+    li a2, 129
+    addi s4, sp, 8
+    bltu a1, a2, .p3837_38
+    mv a0, a1
+    call malloc
+    beqz a0, .p3837_39
+    mv s4, a0
+    addi a0, a0, 2
+.p3837_38:
+    li a1, 48
+    sb a1, 0(s4)
+    li a2, 4
+    li a1, 120
+    beq s2, a2, .p3837_40
+    li a1, 48
+.p3837_40:
+    sb a1, 1(s4)
+    mv a1, s1
+    mv a2, s5
+    call memcpy
+    lui s2, %hi(__lasm_rules+4)
+    lw s3, %lo(__lasm_rules+4)(s2)
+    add s5, s5, s4
+    sb zero, 2(s5)
+    sw zero, %lo(__lasm_rules+4)(s2)
+    call __errno_location
+    mv s1, a0
+    lw s5, 0(a0)
+    mv a0, s4
+    li a1, 0
+    call strtod
+    fmvp.d.x fa3, a0, a1
+    sw s5, 0(s1)
+    addi a0, sp, 8
+    sw s3, %lo(__lasm_rules+4)(s2)
+    beq s4, a0, .p3837_41
+    mv a0, s4
+    fsd fa3, 0(sp)
+    call free
+    fld fa3, 0(sp)
+.p3837_41:
+    fabs.d fa5, fa3
+    fli.d fa4, inf
+    feq.d a0, fa5, fa4
+    fcvt.d.w fa5, zero
+    li a1, 34
+    bnez a0, .p3837_42
+    feq.d a0, fa3, fa5
+    and a0, a0, s7
+    bnez a0, .p3837_42
+    beqz s6, .p3837_43
+    fneg.d fa3, fa3
+.p3837_43:
+    li a1, 0
+    fsd fa3, 0(s0)
+    j .p3837_42
+.p3837_39:
+    li a1, 12
+    mv s8, s3
+.p3837_42:
+    mv a2, s8
+    j .p3837_25
+.p3837_30:
+    li a1, 41
+    bne a5, a1, .p3837_27
+    addi a0, s1, 1
+.p3837_27:
+    mv a2, a0
+.p3837_26:
+    fli.d fa5, nan
+    beqz s6, .p3837_44
+    fneg.d fa5, fa5
+.p3837_44:
+    li a1, 0
+    fsd fa5, 0(s0)
+    j .p3837_25
+.p3837_45:
+    .cfi_endproc
+    .section .rodata
+.p3837_3:
+    .asciz "inf"
+.p3837_8:
+    .asciz "nan"
+.p3837_20:
+    .asciz "infinity"
+    .balign 4
+
 _ZSt8to_charsPcS_e:
     .cfi_startproc
     lw a6, 0(a2)
@@ -138601,7 +139268,7 @@ _ZSt8to_charsPcS_e:
     mv a2, a6
     li a6, 0
     tail _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
-.p3837_0:
+.p3838_0:
     .cfi_endproc
 
 _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
@@ -138647,15 +139314,15 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     addi a0, sp, 248
     addi a6, sp, 240
     call _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3838_0
+    beqz a0, .p3839_0
     lw s0, 240(sp)
     lw a1, 244(sp)
-    j .p3838_1
-.p3838_0:
+    j .p3839_1
+.p3839_0:
     slli a0, s6, 1
     li a1, 4
     srli s4, a0, 1
-    bne s5, a1, .p3838_2
+    bne s5, a1, .p3839_2
     lw a0, 248(sp)
     li a6, -1
     mv a1, s0
@@ -138664,9 +139331,9 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     mv a4, s1
     mv a5, s4
     call _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i
-.p3838_3:
+.p3839_3:
     mv s0, a0
-.p3838_1:
+.p3839_1:
     lui a0, %hi(__lasm_rules+4)
     sw s9, %lo(__lasm_rules+4)(a0)
     mv a0, s0
@@ -138685,7 +139352,7 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     lw s11, 316(sp)
     addi sp, sp, 368
     ret
-.p3838_2:
+.p3839_2:
     sw zero, 172(sp)
     sw zero, 168(sp)
     sw zero, 164(sp)
@@ -138697,14 +139364,14 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     addi a1, sp, 160
     sw s6, 188(sp)
     call __netf2
-    bnez a0, .p3838_4
+    bnez a0, .p3839_4
     li a1, 48
     sb a1, 252(sp)
     li a1, 1
     sw a1, 292(sp)
     sw zero, 296(sp)
-    j .p3838_5
-.p3838_4:
+    j .p3839_5
+.p3839_4:
     sw s5, 12(sp)
     sw s9, 16(sp)
     lui a0, 16
@@ -138744,7 +139411,7 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     addi s11, a0, -1
     li s9, 57
     li s6, 48
-.p3838_6:
+.p3839_6:
     addi s8, s10, -1
     li a0, 37
     sb a0, 310(sp)
@@ -138781,7 +139448,7 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     call atoi
     sw a0, 236(sp)
     li a0, 36
-    beq s10, a0, .p3838_7
+    beq s10, a0, .p3839_7
     lui a0, 262112
     sw a0, 44(sp)
     sw zero, 40(sp)
@@ -138804,59 +139471,59 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     mv a3, s1
     mv a4, s4
     call _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
-    bnez s8, .p3838_8
-    bnez a0, .p3838_8
+    bnez s8, .p3839_8
+    bnez a0, .p3839_8
     mv a0, s11
     mv a1, s5
-.p3838_9:
+.p3839_9:
     lbu a2, 0(a0)
-    bne a2, s9, .p3838_10
+    bne a2, s9, .p3839_10
     sb s6, 0(a0)
     addi a1, a1, 1
     addi a0, a0, -1
-    bnez a1, .p3838_9
+    bnez a1, .p3839_9
     lw a0, 236(sp)
     li a1, 49
     sb a1, 192(sp)
     addi a0, a0, 1
     sw a0, 236(sp)
-    j .p3838_11
-.p3838_8:
-    beqz a0, .p3838_12
-    j .p3838_7
-.p3838_10:
+    j .p3839_11
+.p3839_8:
+    beqz a0, .p3839_12
+    j .p3839_7
+.p3839_10:
     addi a2, a2, 1
     sb a2, 0(a0)
-.p3838_11:
+.p3839_11:
     addi a0, sp, 192
     mv a1, s3
     mv a2, s2
     mv a3, s1
     mv a4, s4
     call _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
-    bnez a0, .p3838_7
-.p3838_12:
+    bnez a0, .p3839_7
+.p3839_12:
     addi s10, s10, 1
     addi s5, s5, -1
     addi s11, s11, 1
-    j .p3838_6
-.p3838_7:
+    j .p3839_6
+.p3839_7:
     lw a2, 232(sp)
     li a0, 2
-    blt a2, a0, .p3838_13
+    blt a2, a0, .p3839_13
     addi a2, a2, -1
     addi a1, sp, 192
     li a3, 48
-.p3838_14:
+.p3839_14:
     add a4, a1, a2
     lbu a4, 0(a4)
-    bne a4, a3, .p3838_13
+    bne a4, a3, .p3839_13
     addi a4, a2, 1
     addi a5, a2, -1
     sw a2, 232(sp)
     mv a2, a5
-    bltu a0, a4, .p3838_14
-.p3838_13:
+    bltu a0, a4, .p3839_14
+.p3839_13:
     addi a0, sp, 252
     addi a1, sp, 192
     li a2, 48
@@ -138864,21 +139531,21 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     lw a0, 296(sp)
     lw s9, 16(sp)
     lw s5, 12(sp)
-    bltz a0, .p3838_15
-.p3838_5:
+    bltz a0, .p3839_15
+.p3839_5:
     lw s6, 292(sp)
     addi s8, a0, 1
     slt a1, s8, s6
     add a1, s6, a1
-    blt a1, s8, .p3838_16
+    blt a1, s8, .p3839_16
     mv s8, a1
-.p3838_16:
+.p3839_16:
     li s7, 43
-.p3838_17:
+.p3839_17:
     call abs
     mv a4, a0
-    lui a0, %hi(.p3838_18)
-    addi a2, a0, %lo(.p3838_18)
+    lui a0, %hi(.p3839_18)
+    addi a2, a0, %lo(.p3839_18)
     addi a0, sp, 192
     li a1, 12
     mv a3, s7
@@ -138889,30 +139556,30 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     add a1, s6, s7
     li a2, 3
     add a0, a1, a0
-    beq s5, a2, .p3838_19
+    beq s5, a2, .p3839_19
     li a1, 2
-    beq s5, a1, .p3838_20
-    bnez s5, .p3838_21
-    blt a0, s8, .p3838_21
-.p3838_20:
+    beq s5, a1, .p3839_20
+    bnez s5, .p3839_21
+    blt a0, s8, .p3839_21
+.p3839_20:
     lw s5, 248(sp)
     sub a0, s0, s5
     li a1, 75
-    blt a0, s8, .p3838_1
+    blt a0, s8, .p3839_1
     lw a0, 296(sp)
-    bge a0, s6, .p3838_22
-    bltz a0, .p3838_23
+    bge a0, s6, .p3839_22
+    bltz a0, .p3839_23
     addi s0, a0, 1
-    blt s6, s0, .p3838_24
+    blt s6, s0, .p3839_24
     mv s6, s0
-.p3838_24:
+.p3839_24:
     addi a1, sp, 252
     addi s1, sp, 252
     mv a0, s5
     mv a2, s6
     call memcpy
     lw a0, 292(sp)
-    bge s0, a0, .p3838_25
+    bge s0, a0, .p3839_25
     add a0, s5, s0
     li a1, 46
     sb a1, 0(a0)
@@ -138920,22 +139587,22 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     addi a0, a0, 1
     add a1, s1, s0
     sub a2, a2, s0
-    j .p3838_26
-.p3838_19:
+    j .p3839_26
+.p3839_19:
     lw a1, 296(sp)
     addi a1, a1, 4
     li a2, 10
-    bltu a1, a2, .p3838_20
-.p3838_21:
+    bltu a1, a2, .p3839_20
+.p3839_21:
     lw a2, 248(sp)
     sub a3, s0, a2
     li a1, 75
-    blt a3, a0, .p3838_1
+    blt a3, a0, .p3839_1
     lbu a0, 252(sp)
     sb a0, 0(a2)
     lw a0, 292(sp)
     li a1, 2
-    blt a0, a1, .p3838_27
+    blt a0, a1, .p3839_27
     li a0, 46
     sb a0, 1(a2)
     lw a0, 292(sp)
@@ -138947,14 +139614,14 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     lw a0, 292(sp)
     add a0, s0, a0
     addi s0, a0, -1
-    j .p3838_28
-.p3838_15:
+    j .p3839_28
+.p3839_15:
     lw s6, 292(sp)
     sub s8, s6, a0
     addi s8, s8, 1
     li s7, 45
-    j .p3838_17
-.p3838_22:
+    j .p3839_17
+.p3839_22:
     li a2, 102
     mv a0, s5
     mv a1, s0
@@ -138964,18 +139631,18 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     mv a6, s1
     mv a7, s4
     call _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_
-    j .p3838_3
-.p3838_27:
+    j .p3839_3
+.p3839_27:
     addi s0, a2, 1
-.p3838_28:
+.p3839_28:
     addi a1, sp, 192
     mv a0, s0
     mv a2, s7
     call memcpy
     li a1, 0
     add s0, s0, s7
-    j .p3838_1
-.p3838_23:
+    j .p3839_1
+.p3839_23:
     li a2, 1
     sub a2, a2, a0
     li a1, 48
@@ -138988,16 +139655,16 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     addi a1, s5, 1
     sub a0, a1, a0
     addi a1, sp, 252
-.p3838_26:
+.p3839_26:
     call memcpy
-.p3838_25:
+.p3839_25:
     li a1, 0
     add s0, s5, s8
-    j .p3838_1
-.p3838_29:
+    j .p3839_1
+.p3839_29:
     .cfi_endproc
     .section .rodata
-.p3838_18:
+.p3839_18:
     .asciz "e%c%02d"
     .balign 4
 
@@ -139012,7 +139679,7 @@ _ZSt8to_charsPcS_eSt12chars_format:
     mv a3, a7
     mv a6, t0
     tail _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
-.p3839_0:
+.p3840_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_eSt12chars_formati:
@@ -139029,7 +139696,7 @@ _ZSt8to_charsPcS_eSt12chars_formati:
     mv a6, t2
     mv a7, t1
     tail _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati
-.p3840_0:
+.p3841_0:
     .cfi_endproc
 
 _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
@@ -139065,9 +139732,9 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
     mv s4, a1
     sw a0, 8(sp)
     sw zero, %lo(__lasm_rules+4)(t0)
-    bgez a7, .p3841_0
+    bgez a7, .p3842_0
     li s0, 6
-.p3841_0:
+.p3842_0:
     addi a0, sp, 8
     mv a6, sp
     mv a1, s4
@@ -139076,17 +139743,17 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
     mv a4, s1
     mv a5, s6
     call _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result
-    beqz a0, .p3841_1
+    beqz a0, .p3842_1
     lw a0, 0(sp)
     lw a1, 4(sp)
-    j .p3841_2
-.p3841_1:
+    j .p3842_2
+.p3842_1:
     slli s6, s6, 1
     li a0, 2
     srli a7, s6, 1
-    beq s5, a0, .p3841_3
+    beq s5, a0, .p3842_3
     li a0, 4
-    bne s5, a0, .p3841_4
+    bne s5, a0, .p3842_4
     lw a0, 8(sp)
     mv a1, s4
     mv a2, s3
@@ -139095,16 +139762,16 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
     mv a5, a7
     mv a6, s0
     call _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i
-    j .p3841_2
-.p3841_3:
+    j .p3842_2
+.p3842_3:
     li a2, 102
-    j .p3841_5
-.p3841_4:
+    j .p3842_5
+.p3842_4:
     li a0, 1
     li a2, 101
-    beq s5, a0, .p3841_5
+    beq s5, a0, .p3842_5
     li a2, 103
-.p3841_5:
+.p3842_5:
     lw a0, 8(sp)
     mv a1, s4
     mv a3, s0
@@ -139112,7 +139779,7 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
     mv a5, s2
     mv a6, s1
     call _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_
-.p3841_2:
+.p3842_2:
     lui a2, %hi(__lasm_rules+4)
     sw s7, %lo(__lasm_rules+4)(a2)
     lw ra, 44(sp)
@@ -139126,13 +139793,13 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
     lw s7, 12(sp)
     addi sp, sp, 48
     ret
-.p3841_6:
+.p3842_6:
     .cfi_endproc
 
 _ZSt10from_charsPKcS0_ReSt12chars_format:
     .cfi_startproc
     tail _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format
-.p3842_0:
+.p3843_0:
     .cfi_endproc
 
 _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
@@ -139154,56 +139821,56 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     mv s0, a2
     mv a2, a1
     mv s2, a0
-    beq a0, a1, .p3843_0
+    beq a0, a1, .p3844_0
     lbu a0, 0(s2)
     addi a0, a0, -45
     seqz s6, a0
-    j .p3843_1
-.p3843_0:
+    j .p3844_1
+.p3844_0:
     li s6, 0
-.p3843_1:
+.p3844_1:
     add s1, s2, s6
     li a1, 22
-    beq s1, a2, .p3843_2
+    beq s1, a2, .p3844_2
     addi a0, sp, 110
     add a3, s2, s6
     addi a7, a3, 1
-    lui a4, %hi(.p3843_3+1)
-    addi a4, a4, %lo(.p3843_3+1)
+    lui a4, %hi(.p3844_3+1)
+    addi a4, a4, %lo(.p3844_3+1)
     li a5, 105
-.p3843_4:
+.p3844_4:
     mv a6, a7
     lbu a7, -1(a7)
     ori a7, a7, 32
     andi a5, a5, 255
-    bne a7, a5, .p3843_5
+    bne a7, a5, .p3844_5
     lbu a5, 0(a4)
-    beqz a5, .p3843_6
+    beqz a5, .p3844_6
     addi a4, a4, 1
     addi a7, a6, 1
-    bne a6, a2, .p3843_4
-.p3843_6:
-    beqz a5, .p3843_7
-.p3843_5:
+    bne a6, a2, .p3844_4
+.p3844_6:
+    beqz a5, .p3844_7
+.p3844_5:
     addi a5, a3, 1
-    lui a3, %hi(.p3843_8+1)
-    addi a3, a3, %lo(.p3843_8+1)
+    lui a3, %hi(.p3844_8+1)
+    addi a3, a3, %lo(.p3844_8+1)
     li a4, 110
-.p3843_9:
+.p3844_9:
     mv a6, a5
     lbu a5, -1(a5)
     ori a5, a5, 32
     andi a4, a4, 255
-    bne a5, a4, .p3843_10
+    bne a5, a4, .p3844_10
     lbu a4, 0(a3)
-    beqz a4, .p3843_11
+    beqz a4, .p3844_11
     addi a3, a3, 1
     addi a5, a6, 1
-    bne a6, a2, .p3843_9
-.p3843_11:
-    beqz a4, .p3843_12
-.p3843_10:
-    beq s1, a2, .p3843_2
+    bne a6, a2, .p3844_9
+.p3844_11:
+    beqz a4, .p3844_12
+.p3844_10:
+    beq s1, a2, .p3844_2
     li s7, 0
     li a5, 0
     li a3, 0
@@ -139212,152 +139879,152 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     li a7, 4
     li t0, 5
     mv s8, s1
-.p3843_13:
+.p3844_13:
     lbu t1, 0(s8)
-    bne t1, a4, .p3843_14
+    bne t1, a4, .p3844_14
     andi t2, a5, 1
-    bnez t2, .p3843_14
+    bnez t2, .p3844_14
     li a5, 1
-    j .p3843_15
-.p3843_14:
+    j .p3844_15
+.p3844_14:
     addi t2, t1, -48
-    bltu t2, a6, .p3843_16
-    bne s3, a7, .p3843_17
+    bltu t2, a6, .p3844_16
+    bne s3, a7, .p3844_17
     ori t1, t1, 32
     addi t1, t1, -97
-    bltu t0, t1, .p3843_17
-.p3843_16:
+    bltu t0, t1, .p3844_17
+.p3844_16:
     snez a3, t2
     or s7, s7, a3
     li a3, 1
-.p3843_15:
+.p3844_15:
     addi s8, s8, 1
-    bne s8, a2, .p3843_13
+    bne s8, a2, .p3844_13
     li a4, 1
     mv s8, a2
-    j .p3843_18
-.p3843_7:
+    j .p3844_18
+.p3844_7:
     lui a0, 1048560
-    bnez s6, .p3843_19
+    bnez s6, .p3844_19
     lui a0, 524272
-.p3843_19:
+.p3844_19:
     sw zero, 8(s0)
     sw zero, 4(s0)
     sw zero, 0(s0)
     sw a0, 12(s0)
     addi a4, a3, 1
-    lui a0, %hi(.p3843_20+1)
-    addi a0, a0, %lo(.p3843_20+1)
+    lui a0, %hi(.p3844_20+1)
+    addi a0, a0, %lo(.p3844_20+1)
     li a1, 105
-.p3843_21:
+.p3844_21:
     mv a3, a4
     lbu a4, -1(a4)
     ori a4, a4, 32
     andi a1, a1, 255
-    bne a4, a1, .p3843_22
+    bne a4, a1, .p3844_22
     lbu a1, 0(a0)
     andi a5, a1, 255
-    beqz a5, .p3843_23
+    beqz a5, .p3844_23
     addi a0, a0, 1
     addi a4, a3, 1
-    bne a3, a2, .p3843_21
-.p3843_23:
+    bne a3, a2, .p3844_21
+.p3844_23:
     li a2, 8
-    beqz a5, .p3843_24
-.p3843_22:
+    beqz a5, .p3844_24
+.p3844_22:
     li a2, 3
-.p3843_24:
+.p3844_24:
     li a1, 0
     add a2, s1, a2
-    j .p3843_25
-.p3843_12:
+    j .p3844_25
+.p3844_12:
     addi a0, s1, 3
-    beq a0, a2, .p3843_26
+    beq a0, a2, .p3844_26
     lbu a1, 3(s1)
     li a3, 40
-    bne a1, a3, .p3843_27
+    bne a1, a3, .p3844_27
     addi s1, s1, 4
-    beq s1, a2, .p3843_27
+    beq s1, a2, .p3844_27
     li a1, 95
     li a3, 10
     li a4, 25
-.p3843_28:
+.p3844_28:
     lbu a5, 0(s1)
-    beq a5, a1, .p3843_29
+    beq a5, a1, .p3844_29
     addi a6, a5, -48
-    bltu a6, a3, .p3843_29
+    bltu a6, a3, .p3844_29
     ori a6, a5, 32
     addi a6, a6, -97
-    bltu a4, a6, .p3843_30
-.p3843_29:
+    bltu a4, a6, .p3844_30
+.p3844_29:
     addi s1, s1, 1
-    bne s1, a2, .p3843_28
-    j .p3843_27
-.p3843_17:
+    bne s1, a2, .p3844_28
+    j .p3844_27
+.p3844_17:
     li a4, 0
-.p3843_18:
+.p3844_18:
     andi a3, a3, 1
-    beqz a3, .p3843_2
+    beqz a3, .p3844_2
     addi a3, s3, -2
     seqz a3, a3
     or a3, a3, a4
-    bnez a3, .p3843_31
+    bnez a3, .p3844_31
     lbu a3, 0(s8)
     ori a3, a3, 32
     li a5, 4
     li a4, 112
-    beq s3, a5, .p3843_32
+    beq s3, a5, .p3844_32
     li a4, 101
-.p3843_32:
-    bne a4, a3, .p3843_31
+.p3844_32:
+    bne a4, a3, .p3844_31
     addi a3, s8, 1
-    beq a3, a2, .p3843_33
+    beq a3, a2, .p3844_33
     lbu a5, 0(a3)
     li a6, 43
     li a4, 1
-    beq a5, a6, .p3843_34
+    beq a5, a6, .p3844_34
     addi a4, a5, -45
     seqz a4, a4
-    j .p3843_34
-.p3843_33:
+    j .p3844_34
+.p3844_33:
     li a4, 0
-.p3843_34:
+.p3844_34:
     add a3, a3, a4
-    beq a3, a2, .p3843_31
+    beq a3, a2, .p3844_31
     lbu a4, 0(a3)
     addi a5, a4, -48
     li a4, 9
-    bltu a4, a5, .p3843_31
-.p3843_35:
+    bltu a4, a5, .p3844_31
+.p3844_35:
     lbu a1, 0(a3)
     addi a1, a1, -48
-    bltu a4, a1, .p3843_36
+    bltu a4, a1, .p3844_36
     addi a3, a3, 1
-    bne a3, a2, .p3843_35
+    bne a3, a2, .p3844_35
     mv s8, a2
-    j .p3843_37
-.p3843_31:
+    j .p3844_37
+.p3844_31:
     li a2, 1
-    beq s3, a2, .p3843_2
-.p3843_37:
+    beq s3, a2, .p3844_2
+.p3844_37:
     sub s5, s8, s1
     addi a1, s5, 3
     li a2, 129
     addi s4, sp, 108
-    bltu a1, a2, .p3843_38
+    bltu a1, a2, .p3844_38
     mv a0, a1
     call malloc
-    beqz a0, .p3843_39
+    beqz a0, .p3844_39
     mv s4, a0
     addi a0, a0, 2
-.p3843_38:
+.p3844_38:
     li a1, 48
     sb a1, 0(s4)
     li a2, 4
     li a1, 120
-    beq s3, a2, .p3843_40
+    beq s3, a2, .p3844_40
     li a1, 48
-.p3843_40:
+.p3844_40:
     sb a1, 1(s4)
     mv a1, s1
     mv a2, s5
@@ -139382,10 +140049,10 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     sw s2, 0(s1)
     addi a0, sp, 108
     sw s11, %lo(__lasm_rules+4)(s3)
-    beq s4, a0, .p3843_41
+    beq s4, a0, .p3844_41
     mv a0, s4
     call free
-.p3843_41:
+.p3844_41:
     slli a0, s10, 1
     srli a2, a0, 1
     lui a0, 524272
@@ -139414,10 +140081,10 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     sw s10, 44(sp)
     call __eqtf2
     li a1, 34
-    beqz s1, .p3843_42
+    beqz s1, .p3844_42
     seqz a0, a0
     and a0, a0, s7
-    bnez a0, .p3843_42
+    bnez a0, .p3844_42
     li a1, 0
     neg a0, s6
     lui a2, 524288
@@ -139427,11 +140094,11 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     sw s5, 4(s0)
     sw s2, 8(s0)
     sw a0, 12(s0)
-.p3843_42:
+.p3844_42:
     mv s2, s8
-.p3843_2:
+.p3844_2:
     mv a2, s2
-.p3843_25:
+.p3844_25:
     mv a0, a2
     lw ra, 284(sp)
     lw s0, 280(sp)
@@ -139448,36 +140115,36 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     lw s11, 236(sp)
     addi sp, sp, 288
     ret
-.p3843_39:
+.p3844_39:
     li a1, 12
-    j .p3843_2
-.p3843_30:
+    j .p3844_2
+.p3844_30:
     li a1, 41
-    bne a5, a1, .p3843_27
+    bne a5, a1, .p3844_27
     addi a0, s1, 1
-.p3843_27:
+.p3844_27:
     mv a2, a0
-.p3843_26:
+.p3844_26:
     lui a0, 1048568
-    bnez s6, .p3843_43
+    bnez s6, .p3844_43
     lui a0, 524280
-.p3843_43:
+.p3844_43:
     li a1, 0
     sw zero, 8(s0)
     sw zero, 4(s0)
     sw zero, 0(s0)
     sw a0, 12(s0)
-    j .p3843_25
-.p3843_36:
+    j .p3844_25
+.p3844_36:
     mv s8, a3
-    j .p3843_37
-.p3843_44:
+    j .p3844_37
+.p3844_44:
     .section .rodata
-.p3843_3:
+.p3844_3:
     .asciz "inf"
-.p3843_8:
+.p3844_8:
     .asciz "nan"
-.p3843_20:
+.p3844_20:
     .asciz "infinity"
     .balign 4
 
@@ -139489,7 +140156,7 @@ _ZSt8to_charsPcS_DF128_:
     mv a2, a6
     li a6, 0
     tail _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
-.p3844_0:
+.p3845_0:
 
 _ZSt8to_charsPcS_DF128_St12chars_format:
     lw a6, 0(a2)
@@ -139501,7 +140168,7 @@ _ZSt8to_charsPcS_DF128_St12chars_format:
     mv a3, a7
     mv a6, t0
     tail _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
-.p3845_0:
+.p3846_0:
 
 _ZSt8to_charsPcS_DF128_St12chars_formati:
     lw t0, 0(a2)
@@ -139516,11 +140183,11 @@ _ZSt8to_charsPcS_DF128_St12chars_formati:
     mv a6, t2
     mv a7, t1
     tail _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati
-.p3846_0:
+.p3847_0:
 
 _ZSt10from_charsPKcS0_RDF128_St12chars_format:
     tail _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format
-.p3847_0:
+.p3848_0:
 
 _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result:
     addi sp, sp, -16
@@ -139533,51 +140200,51 @@ _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result:
     fli.s fa4, inf
     flt.s a3, fa5, fa4
     fmv.x.w a2, fa0
-    beqz a3, .p3848_0
-    bltz a2, .p3848_1
+    beqz a3, .p3849_0
+    bltz a2, .p3849_1
     li a1, 0
-    j .p3848_2
-.p3848_0:
+    j .p3849_2
+.p3849_0:
     lw s1, 0(a0)
     srli s2, a2, 31
     addi s2, s2, 3
     sub a0, a1, s1
-    bgeu a0, s2, .p3848_3
+    bgeu a0, s2, .p3849_3
     li a0, 75
-    j .p3848_4
-.p3848_1:
+    j .p3849_4
+.p3849_1:
     lw a2, 0(a0)
-    beq a2, a1, .p3848_5
+    beq a2, a1, .p3849_5
     li a1, 0
     addi a3, a2, 1
     sw a3, 0(a0)
     li a0, 45
     sb a0, 0(a2)
-    j .p3848_2
-.p3848_3:
+    j .p3849_2
+.p3849_3:
     feq.s a0, fa0, fa0
     not a1, a2
     srli a1, a1, 31
-    beqz a0, .p3848_6
-    lui a0, %hi(.p3848_7)
-    addi a0, a0, %lo(.p3848_7)
-    j .p3848_8
-.p3848_6:
-    lui a0, %hi(.p3848_9)
-    addi a0, a0, %lo(.p3848_9)
-.p3848_8:
+    beqz a0, .p3849_6
+    lui a0, %hi(.p3849_7)
+    addi a0, a0, %lo(.p3849_7)
+    j .p3849_8
+.p3849_6:
+    lui a0, %hi(.p3849_9)
+    addi a0, a0, %lo(.p3849_9)
+.p3849_8:
     add a1, a0, a1
     mv a0, s1
     mv a2, s2
     call memcpy
     li a0, 0
     add a1, s1, s2
-.p3848_4:
+.p3849_4:
     sw a1, 0(s0)
-.p3848_10:
+.p3849_10:
     sw a0, 4(s0)
     li a1, 1
-.p3848_2:
+.p3849_2:
     mv a0, a1
     lw ra, 12(sp)
     lw s0, 8(sp)
@@ -139585,15 +140252,15 @@ _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3848_5:
+.p3849_5:
     sw a1, 0(s0)
     li a0, 75
-    j .p3848_10
-.p3848_11:
+    j .p3849_10
+.p3849_11:
     .section .rodata
-.p3848_7:
+.p3849_7:
     .asciz "-inf"
-.p3848_9:
+.p3849_9:
     .asciz "-nan"
     .balign 4
 
@@ -139619,42 +140286,42 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     fmv.w.x fa5, zero
     feq.s a1, fs0, fa5
     sb a0, 22(sp)
-    bnez a1, .p3849_0
+    bnez a1, .p3850_0
     addi a0, sp, 4
     fmv.s fa0, fs0
     call frexpf
     lw a0, 4(sp)
     fadd.s fa0, fa0, fa0
     addi a1, a0, -1
-    bltz s2, .p3849_1
+    bltz s2, .p3850_1
     li s3, -126
-    blt s3, a0, .p3849_1
+    blt s3, a0, .p3850_1
     addi a0, a0, 125
     call ldexpf
-    j .p3849_2
-.p3849_0:
+    j .p3850_2
+.p3850_0:
     li s3, 0
-.p3849_3:
+.p3850_3:
     li s4, 0
-    j .p3849_4
-.p3849_1:
+    j .p3850_4
+.p3850_1:
     mv s3, a1
-.p3849_2:
+.p3850_2:
     li a0, 5
-    bltu a0, s2, .p3849_5
+    bltu a0, s2, .p3850_5
     slli s4, s2, 2
     mv a0, s4
     call ldexpf
     fround.s fa0, fa0
     neg a0, s4
     call ldexpf
-.p3849_5:
+.p3850_5:
     addi a0, sp, 22
     addi a1, sp, 29
-    lui a2, %hi(.p3849_6)
-    addi a2, a2, %lo(.p3849_6)
+    lui a2, %hi(.p3850_6)
+    addi a2, a2, %lo(.p3850_6)
     fli.s fa5, 16.0
-.p3849_7:
+.p3850_7:
     fcvt.w.s a3, fa0, rtz
     add a4, a2, a3
     lbu a4, 0(a4)
@@ -139663,46 +140330,46 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     fsub.s fa4, fa0, fa4
     addi a0, a0, 1
     fmul.s fa0, fa4, fa5
-    bne a0, a1, .p3849_7
+    bne a0, a1, .p3850_7
     li s4, 6
     li a0, 2
     addi a1, sp, 22
     li a2, 48
-.p3849_8:
+.p3850_8:
     addi a3, s4, 1
-    bltu a3, a0, .p3849_3
+    bltu a3, a0, .p3850_3
     add a3, a1, s4
     lbu a3, 0(a3)
     addi s4, s4, -1
-    beq a3, a2, .p3849_8
+    beq a3, a2, .p3850_8
     addi s4, s4, 1
-.p3849_4:
-    lui a0, %hi(.p3849_9)
-    addi a2, a0, %lo(.p3849_9)
+.p3850_4:
+    lui a0, %hi(.p3850_9)
+    addi a2, a0, %lo(.p3850_9)
     addi a0, sp, 10
     li a1, 12
     mv a3, s3
     call snprintf
     mv s3, a0
     mv s5, s4
-    bltz s2, .p3849_10
+    bltz s2, .p3850_10
     mv s5, s2
-.p3849_10:
+.p3850_10:
     sub a0, s0, s1
-    bnez s5, .p3849_11
+    bnez s5, .p3850_11
     li a1, 1
-    j .p3849_12
-.p3849_11:
+    j .p3850_12
+.p3850_11:
     addi a1, s5, 2
-.p3849_12:
+.p3850_12:
     add a1, a1, s3
-    bgeu a0, a1, .p3849_13
+    bgeu a0, a1, .p3850_13
     li a1, 75
-    j .p3849_14
-.p3849_13:
+    j .p3850_14
+.p3850_13:
     lbu a0, 22(sp)
     sb a0, 0(s1)
-    beqz s5, .p3849_15
+    beqz s5, .p3850_15
     addi s0, s1, 2
     li a0, 46
     sb a0, 1(s1)
@@ -139711,24 +140378,24 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     mv a2, s5
     call memset
     addi a1, sp, 23
-    bltu s4, s5, .p3849_16
+    bltu s4, s5, .p3850_16
     mv s4, s5
-.p3849_16:
+.p3850_16:
     mv a0, s0
     mv a2, s4
     call memcpy
     add s0, s0, s5
-    j .p3849_17
-.p3849_15:
+    j .p3850_17
+.p3850_15:
     addi s0, s1, 1
-.p3849_17:
+.p3850_17:
     addi a1, sp, 10
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-.p3849_14:
+.p3850_14:
     mv a0, s0
     lw ra, 92(sp)
     lw s0, 88(sp)
@@ -139740,11 +140407,11 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     fld fs0, 56(sp)
     addi sp, sp, 96
     ret
-.p3849_18:
+.p3850_18:
     .section .rodata
-.p3849_6:
+.p3850_6:
     .asciz "0123456789abcdef"
-.p3849_9:
+.p3850_9:
     .asciz "p%+d"
     .balign 4
 
@@ -139770,7 +140437,7 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32:
     fmv.w.x fa5, zero
     feq.s a1, fa4, fa5
     sb a0, 34(sp)
-    bnez a1, .p3850_0
+    bnez a1, .p3851_0
     fmv.x.w a0, fa4
     addi a1, sp, 16
     call frexpf
@@ -139778,24 +140445,24 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32:
     fmv.w.x fa5, a0
     fadd.s fa5, fa5, fa5
     addi a0, a1, -1
-    bltz s2, .p3850_1
+    bltz s2, .p3851_1
     li s3, -126
-    blt s3, a1, .p3850_1
+    blt s3, a1, .p3851_1
     addi a1, a1, 125
     fmv.x.w a0, fa5
     call ldexpf
     fmv.w.x fa5, a0
-    j .p3850_2
-.p3850_0:
+    j .p3851_2
+.p3851_0:
     li s3, 0
-.p3850_3:
+.p3851_3:
     li s4, 0
-    j .p3850_4
-.p3850_1:
+    j .p3851_4
+.p3851_1:
     mv s3, a0
-.p3850_2:
+.p3851_2:
     li a0, 5
-    bltu a0, s2, .p3850_5
+    bltu a0, s2, .p3851_5
     slli s4, s2, 2
     fmv.x.w a0, fa5
     mv a1, s4
@@ -139806,13 +140473,13 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32:
     fmv.x.w a0, fa5
     call ldexpf
     fmv.w.x fa5, a0
-.p3850_5:
+.p3851_5:
     addi a0, sp, 34
     addi a1, sp, 41
-    lui a2, %hi(.p3850_6)
-    addi a2, a2, %lo(.p3850_6)
+    lui a2, %hi(.p3851_6)
+    addi a2, a2, %lo(.p3851_6)
     fli.s fa4, 16.0
-.p3850_7:
+.p3851_7:
     fcvt.w.s a3, fa5, rtz
     add a4, a2, a3
     lbu a4, 0(a4)
@@ -139821,46 +140488,46 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32:
     fsub.s fa5, fa5, fa3
     addi a0, a0, 1
     fmul.s fa5, fa5, fa4
-    bne a0, a1, .p3850_7
+    bne a0, a1, .p3851_7
     li s4, 6
     li a0, 2
     addi a1, sp, 34
     li a2, 48
-.p3850_8:
+.p3851_8:
     addi a3, s4, 1
-    bltu a3, a0, .p3850_3
+    bltu a3, a0, .p3851_3
     add a3, a1, s4
     lbu a3, 0(a3)
     addi s4, s4, -1
-    beq a3, a2, .p3850_8
+    beq a3, a2, .p3851_8
     addi s4, s4, 1
-.p3850_4:
-    lui a0, %hi(.p3850_9)
-    addi a2, a0, %lo(.p3850_9)
+.p3851_4:
+    lui a0, %hi(.p3851_9)
+    addi a2, a0, %lo(.p3851_9)
     addi a0, sp, 22
     li a1, 12
     mv a3, s3
     call snprintf
     mv s3, a0
     mv s5, s4
-    bltz s2, .p3850_10
+    bltz s2, .p3851_10
     mv s5, s2
-.p3850_10:
+.p3851_10:
     sub a0, s0, s1
-    bnez s5, .p3850_11
+    bnez s5, .p3851_11
     li a1, 1
-    j .p3850_12
-.p3850_11:
+    j .p3851_12
+.p3851_11:
     addi a1, s5, 2
-.p3850_12:
+.p3851_12:
     add a1, a1, s3
-    bgeu a0, a1, .p3850_13
+    bgeu a0, a1, .p3851_13
     li a1, 75
-    j .p3850_14
-.p3850_13:
+    j .p3851_14
+.p3851_13:
     lbu a0, 34(sp)
     sb a0, 0(s1)
-    beqz s5, .p3850_15
+    beqz s5, .p3851_15
     addi s0, s1, 2
     li a0, 46
     sb a0, 1(s1)
@@ -139869,24 +140536,24 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32:
     mv a2, s5
     call memset
     addi a1, sp, 35
-    bltu s4, s5, .p3850_16
+    bltu s4, s5, .p3851_16
     mv s4, s5
-.p3850_16:
+.p3851_16:
     mv a0, s0
     mv a2, s4
     call memcpy
     add s0, s0, s5
-    j .p3850_17
-.p3850_15:
+    j .p3851_17
+.p3851_15:
     addi s0, s1, 1
-.p3850_17:
+.p3851_17:
     addi a1, sp, 22
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-.p3850_14:
+.p3851_14:
     mv a0, s0
     lw ra, 92(sp)
     lw s0, 88(sp)
@@ -139897,11 +140564,11 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32:
     lw s5, 68(sp)
     addi sp, sp, 96
     ret
-.p3850_18:
+.p3851_18:
     .section .rodata
-.p3850_6:
+.p3851_6:
     .asciz "0123456789abcdef"
-.p3850_9:
+.p3851_9:
     .asciz "p%+d"
     .balign 4
 
@@ -139927,42 +140594,42 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32f:
     fmv.w.x fa5, zero
     feq.s a1, fs0, fa5
     sb a0, 30(sp)
-    bnez a1, .p3851_0
+    bnez a1, .p3852_0
     addi a0, sp, 12
     fmv.s fa0, fs0
     call frexpf
     lw a0, 12(sp)
     fadd.s fa0, fa0, fa0
     addi a1, a0, -1
-    bltz s2, .p3851_1
+    bltz s2, .p3852_1
     li s3, -126
-    blt s3, a0, .p3851_1
+    blt s3, a0, .p3852_1
     addi a0, a0, 125
     call ldexpf
-    j .p3851_2
-.p3851_0:
+    j .p3852_2
+.p3852_0:
     li s3, 0
-.p3851_3:
+.p3852_3:
     li s4, 0
-    j .p3851_4
-.p3851_1:
+    j .p3852_4
+.p3852_1:
     mv s3, a1
-.p3851_2:
+.p3852_2:
     li a0, 5
-    bltu a0, s2, .p3851_5
+    bltu a0, s2, .p3852_5
     slli s4, s2, 2
     mv a0, s4
     call ldexpf
     fround.s fa0, fa0
     neg a0, s4
     call ldexpf
-.p3851_5:
+.p3852_5:
     addi a0, sp, 30
     addi a1, sp, 37
-    lui a2, %hi(.p3851_6)
-    addi a2, a2, %lo(.p3851_6)
+    lui a2, %hi(.p3852_6)
+    addi a2, a2, %lo(.p3852_6)
     fli.s fa5, 16.0
-.p3851_7:
+.p3852_7:
     fcvt.w.s a3, fa0, rtz
     add a4, a2, a3
     lbu a4, 0(a4)
@@ -139971,46 +140638,46 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32f:
     fsub.s fa4, fa0, fa4
     addi a0, a0, 1
     fmul.s fa0, fa4, fa5
-    bne a0, a1, .p3851_7
+    bne a0, a1, .p3852_7
     li s4, 6
     li a0, 2
     addi a1, sp, 30
     li a2, 48
-.p3851_8:
+.p3852_8:
     addi a3, s4, 1
-    bltu a3, a0, .p3851_3
+    bltu a3, a0, .p3852_3
     add a3, a1, s4
     lbu a3, 0(a3)
     addi s4, s4, -1
-    beq a3, a2, .p3851_8
+    beq a3, a2, .p3852_8
     addi s4, s4, 1
-.p3851_4:
-    lui a0, %hi(.p3851_9)
-    addi a2, a0, %lo(.p3851_9)
+.p3852_4:
+    lui a0, %hi(.p3852_9)
+    addi a2, a0, %lo(.p3852_9)
     addi a0, sp, 18
     li a1, 12
     mv a3, s3
     call snprintf
     mv s3, a0
     mv s5, s4
-    bltz s2, .p3851_10
+    bltz s2, .p3852_10
     mv s5, s2
-.p3851_10:
+.p3852_10:
     sub a0, s0, s1
-    bnez s5, .p3851_11
+    bnez s5, .p3852_11
     li a1, 1
-    j .p3851_12
-.p3851_11:
+    j .p3852_12
+.p3852_11:
     addi a1, s5, 2
-.p3851_12:
+.p3852_12:
     add a1, a1, s3
-    bgeu a0, a1, .p3851_13
+    bgeu a0, a1, .p3852_13
     li a1, 75
-    j .p3851_14
-.p3851_13:
+    j .p3852_14
+.p3852_13:
     lbu a0, 30(sp)
     sb a0, 0(s1)
-    beqz s5, .p3851_15
+    beqz s5, .p3852_15
     addi s0, s1, 2
     li a0, 46
     sb a0, 1(s1)
@@ -140019,24 +140686,24 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32f:
     mv a2, s5
     call memset
     addi a1, sp, 31
-    bltu s4, s5, .p3851_16
+    bltu s4, s5, .p3852_16
     mv s4, s5
-.p3851_16:
+.p3852_16:
     mv a0, s0
     mv a2, s4
     call memcpy
     add s0, s0, s5
-    j .p3851_17
-.p3851_15:
+    j .p3852_17
+.p3852_15:
     addi s0, s1, 1
-.p3851_17:
+.p3852_17:
     addi a1, sp, 18
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-.p3851_14:
+.p3852_14:
     mv a0, s0
     lw ra, 92(sp)
     lw s0, 88(sp)
@@ -140048,11 +140715,11 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i.ilp32f:
     flw fs0, 64(sp)
     addi sp, sp, 96
     ret
-.p3851_18:
+.p3852_18:
     .section .rodata
-.p3851_6:
+.p3852_6:
     .asciz "0123456789abcdef"
-.p3851_9:
+.p3852_9:
     .asciz "p%+d"
     .balign 4
 
@@ -140075,115 +140742,6 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_:
     mv s0, a1
     mv s1, a0
     sub s5, a1, a0
-    addi a0, sp, 16
-    call __extendsftf2
-    lw s7, 28(sp)
-    lw s10, 24(sp)
-    lw s9, 20(sp)
-    lw s8, 16(sp)
-    li a0, 37
-    sb a0, 58(sp)
-    li a0, 46
-    sb a0, 59(sp)
-    li a0, 42
-    sb a0, 60(sp)
-    li a0, 76
-    sb a0, 61(sp)
-    sb s3, 62(sp)
-    sb zero, 63(sp)
-    sw s7, 44(sp)
-    sw s10, 40(sp)
-    sw s9, 36(sp)
-    addi a2, sp, 58
-    addi a4, sp, 32
-    sw s8, 32(sp)
-    mv a0, s1
-    mv a1, s5
-    mv a3, s2
-    call snprintf
-    mv s4, a0
-    bgeu a0, s5, .p3852_0
-    li a1, 0
-    add s0, s1, s4
-    j .p3852_1
-.p3852_0:
-    bgeu s5, s4, .p3852_2
-    li a1, 75
-    j .p3852_1
-.p3852_2:
-    addi s6, s4, 1
-    mv a0, s6
-    call malloc
-    beqz a0, .p3852_3
-    mv s5, a0
-    li a0, 37
-    sb a0, 58(sp)
-    li a0, 46
-    sb a0, 59(sp)
-    li a0, 42
-    sb a0, 60(sp)
-    li a0, 76
-    sb a0, 61(sp)
-    sb s3, 62(sp)
-    sb zero, 63(sp)
-    sw s10, 8(sp)
-    sw s9, 4(sp)
-    sw s8, 0(sp)
-    addi a2, sp, 58
-    mv a4, sp
-    sw s7, 12(sp)
-    mv a0, s5
-    mv a1, s6
-    mv a3, s2
-    call snprintf
-    mv a0, s1
-    mv a1, s5
-    mv a2, s4
-    call memcpy
-    mv a0, s5
-    call free
-    li a1, 0
-    j .p3852_1
-.p3852_3:
-    li a1, 12
-.p3852_1:
-    mv a0, s0
-    lw ra, 108(sp)
-    lw s0, 104(sp)
-    lw s1, 100(sp)
-    lw s2, 96(sp)
-    lw s3, 92(sp)
-    lw s4, 88(sp)
-    lw s5, 84(sp)
-    lw s6, 80(sp)
-    lw s7, 76(sp)
-    lw s8, 72(sp)
-    lw s9, 68(sp)
-    lw s10, 64(sp)
-    addi sp, sp, 112
-    ret
-.p3852_4:
-
-_ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_.ilp32:
-    addi sp, sp, -112
-    sw ra, 108(sp)
-    sw s0, 104(sp)
-    sw s1, 100(sp)
-    sw s2, 96(sp)
-    sw s3, 92(sp)
-    sw s4, 88(sp)
-    sw s5, 84(sp)
-    sw s6, 80(sp)
-    sw s7, 76(sp)
-    sw s8, 72(sp)
-    sw s9, 68(sp)
-    sw s10, 64(sp)
-    mv s2, a3
-    mv s3, a2
-    mv s0, a1
-    mv s1, a0
-    sub s5, a1, a0
-    fmv.x.w a1, fa0
     addi a0, sp, 16
     call __extendsftf2
     lw s7, 28(sp)
@@ -140273,7 +140831,7 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_.ilp32:
     ret
 .p3853_4:
 
-_ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_.ilp32f:
+_ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_.ilp32:
     addi sp, sp, -112
     sw ra, 108(sp)
     sw s0, 104(sp)
@@ -140292,6 +140850,7 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_.ilp32f:
     mv s0, a1
     mv s1, a0
     sub s5, a1, a0
+    fmv.x.w a1, fa0
     addi a0, sp, 16
     call __extendsftf2
     lw s7, 28(sp)
@@ -140381,483 +140940,7 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_.ilp32f:
     ret
 .p3854_4:
 
-_ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_:
-    addi sp, sp, -80
-    sw ra, 76(sp)
-    fsd fs0, 64(sp)
-    mv a4, a0
-    lw a3, 40(a0)
-    lw a0, 44(a0)
-    fmv.s fs0, fa0
-    sub a0, a0, a3
-    addi a5, a0, 1
-    lui a0, %hi(.p3855_0)
-    addi a2, a0, %lo(.p3855_0)
-    addi a0, sp, 8
-    li a1, 56
-    call snprintf
-    addi a0, sp, 8
-    li a1, 0
-    call strtof
-    feq.s a0, fa0, fs0
-    lw ra, 76(sp)
-    fld fs0, 64(sp)
-    addi sp, sp, 80
-    ret
-.p3855_1:
-    .section .rodata
-.p3855_0:
-    .asciz "%.*se%d"
-    .balign 4
-
-_ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_.ilp32:
-    addi sp, sp, -64
-    sw ra, 60(sp)
-    mv a4, a0
-    lw a3, 40(a0)
-    lw a0, 44(a0)
-    fsw fa0, 0(sp)
-    sub a0, a0, a3
-    addi a5, a0, 1
-    lui a0, %hi(.p3856_0)
-    addi a2, a0, %lo(.p3856_0)
-    addi a0, sp, 4
-    li a1, 56
-    call snprintf
-    addi a0, sp, 4
-    li a1, 0
-    call strtof
-    fmv.w.x fa5, a0
-    flw fa4, 0(sp)
-    feq.s a0, fa5, fa4
-    lw ra, 60(sp)
-    addi sp, sp, 64
-    ret
-.p3856_1:
-    .section .rodata
-.p3856_0:
-    .asciz "%.*se%d"
-    .balign 4
-
-_ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_.ilp32f:
-    addi sp, sp, -64
-    sw ra, 60(sp)
-    fsw fs0, 56(sp)
-    mv a4, a0
-    lw a3, 40(a0)
-    lw a0, 44(a0)
-    fmv.s fs0, fa0
-    sub a0, a0, a3
-    addi a5, a0, 1
-    lui a0, %hi(.p3857_0)
-    addi a2, a0, %lo(.p3857_0)
-    mv a0, sp
-    li a1, 56
-    call snprintf
-    mv a0, sp
-    li a1, 0
-    call strtof
-    feq.s a0, fa0, fs0
-    lw ra, 60(sp)
-    flw fs0, 56(sp)
-    addi sp, sp, 64
-    ret
-.p3857_1:
-    .section .rodata
-.p3857_0:
-    .asciz "%.*se%d"
-    .balign 4
-
-_ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result:
-    addi sp, sp, -16
-    sw ra, 12(sp)
-    sw s0, 8(sp)
-    sw s1, 4(sp)
-    sw s2, 0(sp)
-    mv s0, a2
-    fabs.d fa5, fa0
-    fli.d fa4, inf
-    flt.d a3, fa5, fa4
-    fmvh.x.d a2, fa0
-    beqz a3, .p3858_0
-    bltz a2, .p3858_1
-    li a1, 0
-    j .p3858_2
-.p3858_0:
-    lw s1, 0(a0)
-    slti a0, a2, 0
-    addi s2, a0, 3
-    sub a2, a1, s1
-    bgeu a2, s2, .p3858_3
-    li a0, 75
-    j .p3858_4
-.p3858_1:
-    lw a2, 0(a0)
-    beq a2, a1, .p3858_5
-    li a1, 0
-    addi a3, a2, 1
-    sw a3, 0(a0)
-    li a0, 45
-    sb a0, 0(a2)
-    j .p3858_2
-.p3858_3:
-    feq.d a2, fa0, fa0
-    xori a1, a0, 1
-    beqz a2, .p3858_6
-    lui a0, %hi(.p3858_7)
-    addi a0, a0, %lo(.p3858_7)
-    j .p3858_8
-.p3858_6:
-    lui a0, %hi(.p3858_9)
-    addi a0, a0, %lo(.p3858_9)
-.p3858_8:
-    add a1, a0, a1
-    mv a0, s1
-    mv a2, s2
-    call memcpy
-    li a0, 0
-    add a1, s1, s2
-.p3858_4:
-    sw a1, 0(s0)
-.p3858_10:
-    sw a0, 4(s0)
-    li a1, 1
-.p3858_2:
-    mv a0, a1
-    lw ra, 12(sp)
-    lw s0, 8(sp)
-    lw s1, 4(sp)
-    lw s2, 0(sp)
-    addi sp, sp, 16
-    ret
-.p3858_5:
-    sw a1, 0(s0)
-    li a0, 75
-    j .p3858_10
-.p3858_11:
-    .section .rodata
-.p3858_7:
-    .asciz "-inf"
-.p3858_9:
-    .asciz "-nan"
-    .balign 4
-
-_ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i:
-    addi sp, sp, -96
-    sw ra, 92(sp)
-    sw s0, 88(sp)
-    sw s1, 84(sp)
-    sw s2, 80(sp)
-    sw s3, 76(sp)
-    sw s4, 72(sp)
-    sw s5, 68(sp)
-    fsd fs0, 56(sp)
-    mv s2, a2
-    fmv.d fs0, fa0
-    mv s0, a1
-    mv s1, a0
-    sw zero, 52(sp)
-    addi a0, sp, 19
-    li a2, 33
-    li a1, 0
-    call memset
-    li a0, 48
-    fcvt.d.w fa5, zero
-    feq.d a1, fs0, fa5
-    sb a0, 18(sp)
-    bnez a1, .p3859_0
-    addi a0, sp, 52
-    fmv.d fa0, fs0
-    call frexp
-    lw a0, 52(sp)
-    fadd.d fa0, fa0, fa0
-    addi a1, a0, -1
-    sw a1, 52(sp)
-    bltz s2, .p3859_1
-    li s3, -1022
-    blt s3, a0, .p3859_1
-    addi a0, a0, 1021
-    call ldexp
-    sw s3, 52(sp)
-.p3859_1:
-    li a0, 12
-    bltu a0, s2, .p3859_2
-    slli s3, s2, 2
-    mv a0, s3
-    call ldexp
-    call nearbyint
-    neg a0, s3
-    call ldexp
-.p3859_2:
-    addi a0, sp, 18
-    addi a1, sp, 32
-    lui a2, %hi(.p3859_3)
-    addi a2, a2, %lo(.p3859_3)
-    fli.d fa5, 16.0
-.p3859_4:
-    fcvt.w.d a3, fa0, rtz
-    add a4, a2, a3
-    lbu a4, 0(a4)
-    sb a4, 0(a0)
-    fcvt.d.w fa4, a3
-    fsub.d fa4, fa0, fa4
-    addi a0, a0, 1
-    fmul.d fa0, fa4, fa5
-    bne a0, a1, .p3859_4
-    li s4, 13
-    li a0, 2
-    addi a1, sp, 18
-    li a2, 48
-.p3859_5:
-    addi a3, s4, 1
-    bltu a3, a0, .p3859_6
-    add a3, a1, s4
-    lbu a3, 0(a3)
-    addi s4, s4, -1
-    beq a3, a2, .p3859_5
-    addi s4, s4, 1
-    j .p3859_7
-.p3859_0:
-    li a3, 0
-    li s4, 0
-    j .p3859_8
-.p3859_6:
-    li s4, 0
-.p3859_7:
-    lw a3, 52(sp)
-.p3859_8:
-    lui a0, %hi(.p3859_9)
-    addi a2, a0, %lo(.p3859_9)
-    addi a0, sp, 6
-    li a1, 12
-    call snprintf
-    mv s3, a0
-    mv s5, s4
-    bltz s2, .p3859_10
-    mv s5, s2
-.p3859_10:
-    sub a0, s0, s1
-    bnez s5, .p3859_11
-    li a1, 1
-    j .p3859_12
-.p3859_11:
-    addi a1, s5, 2
-.p3859_12:
-    add a1, a1, s3
-    bgeu a0, a1, .p3859_13
-    li a1, 75
-    j .p3859_14
-.p3859_13:
-    lbu a0, 18(sp)
-    sb a0, 0(s1)
-    beqz s5, .p3859_15
-    addi s0, s1, 2
-    li a0, 46
-    sb a0, 1(s1)
-    li a1, 48
-    mv a0, s0
-    mv a2, s5
-    call memset
-    addi a1, sp, 19
-    bltu s4, s5, .p3859_16
-    mv s4, s5
-.p3859_16:
-    mv a0, s0
-    mv a2, s4
-    call memcpy
-    add s0, s0, s5
-    j .p3859_17
-.p3859_15:
-    addi s0, s1, 1
-.p3859_17:
-    addi a1, sp, 6
-    mv a0, s0
-    mv a2, s3
-    call memcpy
-    li a1, 0
-    add s0, s0, s3
-.p3859_14:
-    mv a0, s0
-    lw ra, 92(sp)
-    lw s0, 88(sp)
-    lw s1, 84(sp)
-    lw s2, 80(sp)
-    lw s3, 76(sp)
-    lw s4, 72(sp)
-    lw s5, 68(sp)
-    fld fs0, 56(sp)
-    addi sp, sp, 96
-    ret
-.p3859_18:
-    .section .rodata
-.p3859_3:
-    .asciz "0123456789abcdef"
-.p3859_9:
-    .asciz "p%+d"
-    .balign 4
-
-_ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i.ilp32:
-    addi sp, sp, -96
-    sw ra, 92(sp)
-    sw s0, 88(sp)
-    sw s1, 84(sp)
-    sw s2, 80(sp)
-    sw s3, 76(sp)
-    sw s4, 72(sp)
-    sw s5, 68(sp)
-    mv s2, a2
-    fsd fa0, 8(sp)
-    mv s0, a1
-    mv s1, a0
-    sw zero, 64(sp)
-    addi a0, sp, 31
-    li a2, 33
-    li a1, 0
-    call memset
-    fld fa4, 8(sp)
-    li a0, 48
-    fcvt.d.w fa5, zero
-    feq.d a1, fa4, fa5
-    sb a0, 30(sp)
-    bnez a1, .p3860_0
-    fmv.x.w a0, fa4
-    fmvh.x.d a1, fa4
-    addi a2, sp, 64
-    call frexp
-    lw a2, 64(sp)
-    fmvp.d.x fa5, a0, a1
-    fadd.d fa5, fa5, fa5
-    addi a0, a2, -1
-    sw a0, 64(sp)
-    bltz s2, .p3860_1
-    li s3, -1022
-    blt s3, a2, .p3860_1
-    addi a2, a2, 1021
-    fmv.x.w a0, fa5
-    fmvh.x.d a1, fa5
-    call ldexp
-    fmvp.d.x fa5, a0, a1
-    sw s3, 64(sp)
-.p3860_1:
-    li a0, 12
-    bltu a0, s2, .p3860_2
-    slli s3, s2, 2
-    fmv.x.w a0, fa5
-    fmvh.x.d a1, fa5
-    mv a2, s3
-    call ldexp
-    call nearbyint
-    neg a2, s3
-    call ldexp
-    fmvp.d.x fa5, a0, a1
-.p3860_2:
-    addi a0, sp, 30
-    addi a1, sp, 44
-    lui a2, %hi(.p3860_3)
-    addi a2, a2, %lo(.p3860_3)
-    fli.d fa4, 16.0
-.p3860_4:
-    fcvt.w.d a3, fa5, rtz
-    add a4, a2, a3
-    lbu a4, 0(a4)
-    sb a4, 0(a0)
-    fcvt.d.w fa3, a3
-    fsub.d fa5, fa5, fa3
-    addi a0, a0, 1
-    fmul.d fa5, fa5, fa4
-    bne a0, a1, .p3860_4
-    li s4, 13
-    li a0, 2
-    addi a1, sp, 30
-    li a2, 48
-.p3860_5:
-    addi a3, s4, 1
-    bltu a3, a0, .p3860_6
-    add a3, a1, s4
-    lbu a3, 0(a3)
-    addi s4, s4, -1
-    beq a3, a2, .p3860_5
-    addi s4, s4, 1
-    j .p3860_7
-.p3860_0:
-    li a3, 0
-    li s4, 0
-    j .p3860_8
-.p3860_6:
-    li s4, 0
-.p3860_7:
-    lw a3, 64(sp)
-.p3860_8:
-    lui a0, %hi(.p3860_9)
-    addi a2, a0, %lo(.p3860_9)
-    addi a0, sp, 18
-    li a1, 12
-    call snprintf
-    mv s3, a0
-    mv s5, s4
-    bltz s2, .p3860_10
-    mv s5, s2
-.p3860_10:
-    sub a0, s0, s1
-    bnez s5, .p3860_11
-    li a1, 1
-    j .p3860_12
-.p3860_11:
-    addi a1, s5, 2
-.p3860_12:
-    add a1, a1, s3
-    bgeu a0, a1, .p3860_13
-    li a1, 75
-    j .p3860_14
-.p3860_13:
-    lbu a0, 30(sp)
-    sb a0, 0(s1)
-    beqz s5, .p3860_15
-    addi s0, s1, 2
-    li a0, 46
-    sb a0, 1(s1)
-    li a1, 48
-    mv a0, s0
-    mv a2, s5
-    call memset
-    addi a1, sp, 31
-    bltu s4, s5, .p3860_16
-    mv s4, s5
-.p3860_16:
-    mv a0, s0
-    mv a2, s4
-    call memcpy
-    add s0, s0, s5
-    j .p3860_17
-.p3860_15:
-    addi s0, s1, 1
-.p3860_17:
-    addi a1, sp, 18
-    mv a0, s0
-    mv a2, s3
-    call memcpy
-    li a1, 0
-    add s0, s0, s3
-.p3860_14:
-    mv a0, s0
-    lw ra, 92(sp)
-    lw s0, 88(sp)
-    lw s1, 84(sp)
-    lw s2, 80(sp)
-    lw s3, 76(sp)
-    lw s4, 72(sp)
-    lw s5, 68(sp)
-    addi sp, sp, 96
-    ret
-.p3860_18:
-    .section .rodata
-.p3860_3:
-    .asciz "0123456789abcdef"
-.p3860_9:
-    .asciz "p%+d"
-    .balign 4
-
-_ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
+_ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_.ilp32f:
     addi sp, sp, -112
     sw ra, 108(sp)
     sw s0, 104(sp)
@@ -140877,7 +140960,7 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     mv s1, a0
     sub s5, a1, a0
     addi a0, sp, 16
-    call __extenddftf2
+    call __extendsftf2
     lw s7, 28(sp)
     lw s10, 24(sp)
     lw s9, 20(sp)
@@ -140903,19 +140986,19 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     mv a3, s2
     call snprintf
     mv s4, a0
-    bgeu a0, s5, .p3861_0
+    bgeu a0, s5, .p3855_0
     li a1, 0
     add s0, s1, s4
-    j .p3861_1
-.p3861_0:
-    bgeu s5, s4, .p3861_2
+    j .p3855_1
+.p3855_0:
+    bgeu s5, s4, .p3855_2
     li a1, 75
-    j .p3861_1
-.p3861_2:
+    j .p3855_1
+.p3855_2:
     addi s6, s4, 1
     mv a0, s6
     call malloc
-    beqz a0, .p3861_3
+    beqz a0, .p3855_3
     mv s5, a0
     li a0, 37
     sb a0, 58(sp)
@@ -140944,10 +141027,10 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     mv a0, s5
     call free
     li a1, 0
-    j .p3861_1
-.p3861_3:
+    j .p3855_1
+.p3855_3:
     li a1, 12
-.p3861_1:
+.p3855_1:
     mv a0, s0
     lw ra, 108(sp)
     lw s0, 104(sp)
@@ -140963,9 +141046,485 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     lw s10, 64(sp)
     addi sp, sp, 112
     ret
-.p3861_4:
+.p3855_4:
 
-_ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_.ilp32:
+_ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_:
+    addi sp, sp, -80
+    sw ra, 76(sp)
+    fsd fs0, 64(sp)
+    mv a4, a0
+    lw a3, 40(a0)
+    lw a0, 44(a0)
+    fmv.s fs0, fa0
+    sub a0, a0, a3
+    addi a5, a0, 1
+    lui a0, %hi(.p3856_0)
+    addi a2, a0, %lo(.p3856_0)
+    addi a0, sp, 8
+    li a1, 56
+    call snprintf
+    addi a0, sp, 8
+    li a1, 0
+    call strtof
+    feq.s a0, fa0, fs0
+    lw ra, 76(sp)
+    fld fs0, 64(sp)
+    addi sp, sp, 80
+    ret
+.p3856_1:
+    .section .rodata
+.p3856_0:
+    .asciz "%.*se%d"
+    .balign 4
+
+_ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_.ilp32:
+    addi sp, sp, -64
+    sw ra, 60(sp)
+    mv a4, a0
+    lw a3, 40(a0)
+    lw a0, 44(a0)
+    fsw fa0, 0(sp)
+    sub a0, a0, a3
+    addi a5, a0, 1
+    lui a0, %hi(.p3857_0)
+    addi a2, a0, %lo(.p3857_0)
+    addi a0, sp, 4
+    li a1, 56
+    call snprintf
+    addi a0, sp, 4
+    li a1, 0
+    call strtof
+    fmv.w.x fa5, a0
+    flw fa4, 0(sp)
+    feq.s a0, fa5, fa4
+    lw ra, 60(sp)
+    addi sp, sp, 64
+    ret
+.p3857_1:
+    .section .rodata
+.p3857_0:
+    .asciz "%.*se%d"
+    .balign 4
+
+_ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_.ilp32f:
+    addi sp, sp, -64
+    sw ra, 60(sp)
+    fsw fs0, 56(sp)
+    mv a4, a0
+    lw a3, 40(a0)
+    lw a0, 44(a0)
+    fmv.s fs0, fa0
+    sub a0, a0, a3
+    addi a5, a0, 1
+    lui a0, %hi(.p3858_0)
+    addi a2, a0, %lo(.p3858_0)
+    mv a0, sp
+    li a1, 56
+    call snprintf
+    mv a0, sp
+    li a1, 0
+    call strtof
+    feq.s a0, fa0, fs0
+    lw ra, 60(sp)
+    flw fs0, 56(sp)
+    addi sp, sp, 64
+    ret
+.p3858_1:
+    .section .rodata
+.p3858_0:
+    .asciz "%.*se%d"
+    .balign 4
+
+_ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    sw s1, 4(sp)
+    sw s2, 0(sp)
+    mv s0, a2
+    fabs.d fa5, fa0
+    fli.d fa4, inf
+    flt.d a3, fa5, fa4
+    fmvh.x.d a2, fa0
+    beqz a3, .p3859_0
+    bltz a2, .p3859_1
+    li a1, 0
+    j .p3859_2
+.p3859_0:
+    lw s1, 0(a0)
+    slti a0, a2, 0
+    addi s2, a0, 3
+    sub a2, a1, s1
+    bgeu a2, s2, .p3859_3
+    li a0, 75
+    j .p3859_4
+.p3859_1:
+    lw a2, 0(a0)
+    beq a2, a1, .p3859_5
+    li a1, 0
+    addi a3, a2, 1
+    sw a3, 0(a0)
+    li a0, 45
+    sb a0, 0(a2)
+    j .p3859_2
+.p3859_3:
+    feq.d a2, fa0, fa0
+    xori a1, a0, 1
+    beqz a2, .p3859_6
+    lui a0, %hi(.p3859_7)
+    addi a0, a0, %lo(.p3859_7)
+    j .p3859_8
+.p3859_6:
+    lui a0, %hi(.p3859_9)
+    addi a0, a0, %lo(.p3859_9)
+.p3859_8:
+    add a1, a0, a1
+    mv a0, s1
+    mv a2, s2
+    call memcpy
+    li a0, 0
+    add a1, s1, s2
+.p3859_4:
+    sw a1, 0(s0)
+.p3859_10:
+    sw a0, 4(s0)
+    li a1, 1
+.p3859_2:
+    mv a0, a1
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    lw s1, 4(sp)
+    lw s2, 0(sp)
+    addi sp, sp, 16
+    ret
+.p3859_5:
+    sw a1, 0(s0)
+    li a0, 75
+    j .p3859_10
+.p3859_11:
+    .section .rodata
+.p3859_7:
+    .asciz "-inf"
+.p3859_9:
+    .asciz "-nan"
+    .balign 4
+
+_ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i:
+    addi sp, sp, -96
+    sw ra, 92(sp)
+    sw s0, 88(sp)
+    sw s1, 84(sp)
+    sw s2, 80(sp)
+    sw s3, 76(sp)
+    sw s4, 72(sp)
+    sw s5, 68(sp)
+    fsd fs0, 56(sp)
+    mv s2, a2
+    fmv.d fs0, fa0
+    mv s0, a1
+    mv s1, a0
+    sw zero, 52(sp)
+    addi a0, sp, 19
+    li a2, 33
+    li a1, 0
+    call memset
+    li a0, 48
+    fcvt.d.w fa5, zero
+    feq.d a1, fs0, fa5
+    sb a0, 18(sp)
+    bnez a1, .p3860_0
+    addi a0, sp, 52
+    fmv.d fa0, fs0
+    call frexp
+    lw a0, 52(sp)
+    fadd.d fa0, fa0, fa0
+    addi a1, a0, -1
+    sw a1, 52(sp)
+    bltz s2, .p3860_1
+    li s3, -1022
+    blt s3, a0, .p3860_1
+    addi a0, a0, 1021
+    call ldexp
+    sw s3, 52(sp)
+.p3860_1:
+    li a0, 12
+    bltu a0, s2, .p3860_2
+    slli s3, s2, 2
+    mv a0, s3
+    call ldexp
+    call nearbyint
+    neg a0, s3
+    call ldexp
+.p3860_2:
+    addi a0, sp, 18
+    addi a1, sp, 32
+    lui a2, %hi(.p3860_3)
+    addi a2, a2, %lo(.p3860_3)
+    fli.d fa5, 16.0
+.p3860_4:
+    fcvt.w.d a3, fa0, rtz
+    add a4, a2, a3
+    lbu a4, 0(a4)
+    sb a4, 0(a0)
+    fcvt.d.w fa4, a3
+    fsub.d fa4, fa0, fa4
+    addi a0, a0, 1
+    fmul.d fa0, fa4, fa5
+    bne a0, a1, .p3860_4
+    li s4, 13
+    li a0, 2
+    addi a1, sp, 18
+    li a2, 48
+.p3860_5:
+    addi a3, s4, 1
+    bltu a3, a0, .p3860_6
+    add a3, a1, s4
+    lbu a3, 0(a3)
+    addi s4, s4, -1
+    beq a3, a2, .p3860_5
+    addi s4, s4, 1
+    j .p3860_7
+.p3860_0:
+    li a3, 0
+    li s4, 0
+    j .p3860_8
+.p3860_6:
+    li s4, 0
+.p3860_7:
+    lw a3, 52(sp)
+.p3860_8:
+    lui a0, %hi(.p3860_9)
+    addi a2, a0, %lo(.p3860_9)
+    addi a0, sp, 6
+    li a1, 12
+    call snprintf
+    mv s3, a0
+    mv s5, s4
+    bltz s2, .p3860_10
+    mv s5, s2
+.p3860_10:
+    sub a0, s0, s1
+    bnez s5, .p3860_11
+    li a1, 1
+    j .p3860_12
+.p3860_11:
+    addi a1, s5, 2
+.p3860_12:
+    add a1, a1, s3
+    bgeu a0, a1, .p3860_13
+    li a1, 75
+    j .p3860_14
+.p3860_13:
+    lbu a0, 18(sp)
+    sb a0, 0(s1)
+    beqz s5, .p3860_15
+    addi s0, s1, 2
+    li a0, 46
+    sb a0, 1(s1)
+    li a1, 48
+    mv a0, s0
+    mv a2, s5
+    call memset
+    addi a1, sp, 19
+    bltu s4, s5, .p3860_16
+    mv s4, s5
+.p3860_16:
+    mv a0, s0
+    mv a2, s4
+    call memcpy
+    add s0, s0, s5
+    j .p3860_17
+.p3860_15:
+    addi s0, s1, 1
+.p3860_17:
+    addi a1, sp, 6
+    mv a0, s0
+    mv a2, s3
+    call memcpy
+    li a1, 0
+    add s0, s0, s3
+.p3860_14:
+    mv a0, s0
+    lw ra, 92(sp)
+    lw s0, 88(sp)
+    lw s1, 84(sp)
+    lw s2, 80(sp)
+    lw s3, 76(sp)
+    lw s4, 72(sp)
+    lw s5, 68(sp)
+    fld fs0, 56(sp)
+    addi sp, sp, 96
+    ret
+.p3860_18:
+    .section .rodata
+.p3860_3:
+    .asciz "0123456789abcdef"
+.p3860_9:
+    .asciz "p%+d"
+    .balign 4
+
+_ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i.ilp32:
+    addi sp, sp, -96
+    sw ra, 92(sp)
+    sw s0, 88(sp)
+    sw s1, 84(sp)
+    sw s2, 80(sp)
+    sw s3, 76(sp)
+    sw s4, 72(sp)
+    sw s5, 68(sp)
+    mv s2, a2
+    fsd fa0, 8(sp)
+    mv s0, a1
+    mv s1, a0
+    sw zero, 64(sp)
+    addi a0, sp, 31
+    li a2, 33
+    li a1, 0
+    call memset
+    fld fa4, 8(sp)
+    li a0, 48
+    fcvt.d.w fa5, zero
+    feq.d a1, fa4, fa5
+    sb a0, 30(sp)
+    bnez a1, .p3861_0
+    fmv.x.w a0, fa4
+    fmvh.x.d a1, fa4
+    addi a2, sp, 64
+    call frexp
+    lw a2, 64(sp)
+    fmvp.d.x fa5, a0, a1
+    fadd.d fa5, fa5, fa5
+    addi a0, a2, -1
+    sw a0, 64(sp)
+    bltz s2, .p3861_1
+    li s3, -1022
+    blt s3, a2, .p3861_1
+    addi a2, a2, 1021
+    fmv.x.w a0, fa5
+    fmvh.x.d a1, fa5
+    call ldexp
+    fmvp.d.x fa5, a0, a1
+    sw s3, 64(sp)
+.p3861_1:
+    li a0, 12
+    bltu a0, s2, .p3861_2
+    slli s3, s2, 2
+    fmv.x.w a0, fa5
+    fmvh.x.d a1, fa5
+    mv a2, s3
+    call ldexp
+    call nearbyint
+    neg a2, s3
+    call ldexp
+    fmvp.d.x fa5, a0, a1
+.p3861_2:
+    addi a0, sp, 30
+    addi a1, sp, 44
+    lui a2, %hi(.p3861_3)
+    addi a2, a2, %lo(.p3861_3)
+    fli.d fa4, 16.0
+.p3861_4:
+    fcvt.w.d a3, fa5, rtz
+    add a4, a2, a3
+    lbu a4, 0(a4)
+    sb a4, 0(a0)
+    fcvt.d.w fa3, a3
+    fsub.d fa5, fa5, fa3
+    addi a0, a0, 1
+    fmul.d fa5, fa5, fa4
+    bne a0, a1, .p3861_4
+    li s4, 13
+    li a0, 2
+    addi a1, sp, 30
+    li a2, 48
+.p3861_5:
+    addi a3, s4, 1
+    bltu a3, a0, .p3861_6
+    add a3, a1, s4
+    lbu a3, 0(a3)
+    addi s4, s4, -1
+    beq a3, a2, .p3861_5
+    addi s4, s4, 1
+    j .p3861_7
+.p3861_0:
+    li a3, 0
+    li s4, 0
+    j .p3861_8
+.p3861_6:
+    li s4, 0
+.p3861_7:
+    lw a3, 64(sp)
+.p3861_8:
+    lui a0, %hi(.p3861_9)
+    addi a2, a0, %lo(.p3861_9)
+    addi a0, sp, 18
+    li a1, 12
+    call snprintf
+    mv s3, a0
+    mv s5, s4
+    bltz s2, .p3861_10
+    mv s5, s2
+.p3861_10:
+    sub a0, s0, s1
+    bnez s5, .p3861_11
+    li a1, 1
+    j .p3861_12
+.p3861_11:
+    addi a1, s5, 2
+.p3861_12:
+    add a1, a1, s3
+    bgeu a0, a1, .p3861_13
+    li a1, 75
+    j .p3861_14
+.p3861_13:
+    lbu a0, 30(sp)
+    sb a0, 0(s1)
+    beqz s5, .p3861_15
+    addi s0, s1, 2
+    li a0, 46
+    sb a0, 1(s1)
+    li a1, 48
+    mv a0, s0
+    mv a2, s5
+    call memset
+    addi a1, sp, 31
+    bltu s4, s5, .p3861_16
+    mv s4, s5
+.p3861_16:
+    mv a0, s0
+    mv a2, s4
+    call memcpy
+    add s0, s0, s5
+    j .p3861_17
+.p3861_15:
+    addi s0, s1, 1
+.p3861_17:
+    addi a1, sp, 18
+    mv a0, s0
+    mv a2, s3
+    call memcpy
+    li a1, 0
+    add s0, s0, s3
+.p3861_14:
+    mv a0, s0
+    lw ra, 92(sp)
+    lw s0, 88(sp)
+    lw s1, 84(sp)
+    lw s2, 80(sp)
+    lw s3, 76(sp)
+    lw s4, 72(sp)
+    lw s5, 68(sp)
+    addi sp, sp, 96
+    ret
+.p3861_18:
+    .section .rodata
+.p3861_3:
+    .asciz "0123456789abcdef"
+.p3861_9:
+    .asciz "p%+d"
+    .balign 4
+
+_ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     addi sp, sp, -112
     sw ra, 108(sp)
     sw s0, 104(sp)
@@ -140984,8 +141543,6 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_.ilp32:
     mv s0, a1
     mv s1, a0
     sub s5, a1, a0
-    fmv.x.w a1, fa0
-    fmvh.x.d a2, fa0
     addi a0, sp, 16
     call __extenddftf2
     lw s7, 28(sp)
@@ -141075,6 +141632,116 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_.ilp32:
     ret
 .p3862_4:
 
+_ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_.ilp32:
+    addi sp, sp, -112
+    sw ra, 108(sp)
+    sw s0, 104(sp)
+    sw s1, 100(sp)
+    sw s2, 96(sp)
+    sw s3, 92(sp)
+    sw s4, 88(sp)
+    sw s5, 84(sp)
+    sw s6, 80(sp)
+    sw s7, 76(sp)
+    sw s8, 72(sp)
+    sw s9, 68(sp)
+    sw s10, 64(sp)
+    mv s2, a3
+    mv s3, a2
+    mv s0, a1
+    mv s1, a0
+    sub s5, a1, a0
+    fmv.x.w a1, fa0
+    fmvh.x.d a2, fa0
+    addi a0, sp, 16
+    call __extenddftf2
+    lw s7, 28(sp)
+    lw s10, 24(sp)
+    lw s9, 20(sp)
+    lw s8, 16(sp)
+    li a0, 37
+    sb a0, 58(sp)
+    li a0, 46
+    sb a0, 59(sp)
+    li a0, 42
+    sb a0, 60(sp)
+    li a0, 76
+    sb a0, 61(sp)
+    sb s3, 62(sp)
+    sb zero, 63(sp)
+    sw s7, 44(sp)
+    sw s10, 40(sp)
+    sw s9, 36(sp)
+    addi a2, sp, 58
+    addi a4, sp, 32
+    sw s8, 32(sp)
+    mv a0, s1
+    mv a1, s5
+    mv a3, s2
+    call snprintf
+    mv s4, a0
+    bgeu a0, s5, .p3863_0
+    li a1, 0
+    add s0, s1, s4
+    j .p3863_1
+.p3863_0:
+    bgeu s5, s4, .p3863_2
+    li a1, 75
+    j .p3863_1
+.p3863_2:
+    addi s6, s4, 1
+    mv a0, s6
+    call malloc
+    beqz a0, .p3863_3
+    mv s5, a0
+    li a0, 37
+    sb a0, 58(sp)
+    li a0, 46
+    sb a0, 59(sp)
+    li a0, 42
+    sb a0, 60(sp)
+    li a0, 76
+    sb a0, 61(sp)
+    sb s3, 62(sp)
+    sb zero, 63(sp)
+    sw s10, 8(sp)
+    sw s9, 4(sp)
+    sw s8, 0(sp)
+    addi a2, sp, 58
+    mv a4, sp
+    sw s7, 12(sp)
+    mv a0, s5
+    mv a1, s6
+    mv a3, s2
+    call snprintf
+    mv a0, s1
+    mv a1, s5
+    mv a2, s4
+    call memcpy
+    mv a0, s5
+    call free
+    li a1, 0
+    j .p3863_1
+.p3863_3:
+    li a1, 12
+.p3863_1:
+    mv a0, s0
+    lw ra, 108(sp)
+    lw s0, 104(sp)
+    lw s1, 100(sp)
+    lw s2, 96(sp)
+    lw s3, 92(sp)
+    lw s4, 88(sp)
+    lw s5, 84(sp)
+    lw s6, 80(sp)
+    lw s7, 76(sp)
+    lw s8, 72(sp)
+    lw s9, 68(sp)
+    lw s10, 64(sp)
+    addi sp, sp, 112
+    ret
+.p3863_4:
+
 _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_:
     addi sp, sp, -80
     sw ra, 76(sp)
@@ -141085,8 +141752,8 @@ _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_:
     fmv.d fs0, fa0
     sub a0, a0, a3
     addi a5, a0, 1
-    lui a0, %hi(.p3863_0)
-    addi a2, a0, %lo(.p3863_0)
+    lui a0, %hi(.p3864_0)
+    addi a2, a0, %lo(.p3864_0)
     addi a0, sp, 8
     li a1, 56
     call snprintf
@@ -141098,9 +141765,9 @@ _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_:
     fld fs0, 64(sp)
     addi sp, sp, 80
     ret
-.p3863_1:
+.p3864_1:
     .section .rodata
-.p3863_0:
+.p3864_0:
     .asciz "%.*se%d"
     .balign 4
 
@@ -141113,8 +141780,8 @@ _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_.ilp32:
     fsd fa0, 8(sp)
     sub a0, a0, a3
     addi a5, a0, 1
-    lui a0, %hi(.p3864_0)
-    addi a2, a0, %lo(.p3864_0)
+    lui a0, %hi(.p3865_0)
+    addi a2, a0, %lo(.p3865_0)
     addi a0, sp, 20
     li a1, 56
     call snprintf
@@ -141127,9 +141794,9 @@ _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_.ilp32:
     lw ra, 76(sp)
     addi sp, sp, 80
     ret
-.p3864_1:
+.p3865_1:
     .section .rodata
-.p3864_0:
+.p3865_0:
     .asciz "%.*se%d"
     .balign 4
 
@@ -141181,28 +141848,28 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     call __unordtf2
     seqz a0, a0
     and a0, a0, s7
-    beqz a0, .p3865_0
-    bltz s1, .p3865_1
+    beqz a0, .p3866_0
+    bltz s1, .p3866_1
     li a0, 0
-    j .p3865_2
-.p3865_0:
+    j .p3866_2
+.p3866_0:
     lw s5, 0(s5)
     slti a0, s1, 0
     addi s7, a0, 3
     sub a1, s2, s5
-    bgeu a1, s7, .p3865_3
+    bgeu a1, s7, .p3866_3
     li a0, 75
-    j .p3865_4
-.p3865_1:
+    j .p3866_4
+.p3866_1:
     lw a1, 0(s5)
-    beq a1, s2, .p3865_5
+    beq a1, s2, .p3866_5
     li a0, 0
     addi a2, a1, 1
     sw a2, 0(s5)
     li a2, 45
     sb a2, 0(a1)
-    j .p3865_2
-.p3865_3:
+    j .p3866_2
+.p3866_3:
     xori s2, a0, 1
     sw s6, 8(sp)
     sw s6, 24(sp)
@@ -141215,26 +141882,26 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     addi a1, sp, 8
     sw s1, 36(sp)
     call __unordtf2
-    bnez a0, .p3865_6
-    lui a0, %hi(.p3865_7)
-    addi a1, a0, %lo(.p3865_7)
-    j .p3865_8
-.p3865_6:
-    lui a0, %hi(.p3865_9)
-    addi a1, a0, %lo(.p3865_9)
-.p3865_8:
+    bnez a0, .p3866_6
+    lui a0, %hi(.p3866_7)
+    addi a1, a0, %lo(.p3866_7)
+    j .p3866_8
+.p3866_6:
+    lui a0, %hi(.p3866_9)
+    addi a1, a0, %lo(.p3866_9)
+.p3866_8:
     add a1, a1, s2
     mv a0, s5
     mv a2, s7
     call memcpy
     li a0, 0
     add s2, s5, s7
-.p3865_4:
+.p3866_4:
     sw s2, 0(s0)
-.p3865_10:
+.p3866_10:
     sw a0, 4(s0)
     li a0, 1
-.p3865_2:
+.p3866_2:
     lw ra, 140(sp)
     lw s0, 136(sp)
     lw s1, 132(sp)
@@ -141247,15 +141914,15 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     lw s8, 104(sp)
     addi sp, sp, 144
     ret
-.p3865_5:
+.p3866_5:
     sw s2, 0(s0)
     li a0, 75
-    j .p3865_10
-.p3865_11:
+    j .p3866_10
+.p3866_11:
     .section .rodata
-.p3865_7:
+.p3866_7:
     .asciz "-inf"
-.p3865_9:
+.p3866_9:
     .asciz "-nan"
     .balign 4
 
@@ -141298,7 +141965,7 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     addi a1, sp, 344
     sw s6, 360(sp)
     call __eqtf2
-    beqz a0, .p3866_0
+    beqz a0, .p3867_0
     sw s6, 304(sp)
     sw s5, 308(sp)
     sw s4, 312(sp)
@@ -141329,10 +141996,10 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     lw s7, 292(sp)
     lw s8, 288(sp)
     addi a0, s4, -1
-    bltz s2, .p3866_1
+    bltz s2, .p3867_1
     lui s3, 1048572
     addi s3, s3, 2
-    blt s3, s4, .p3866_1
+    blt s3, s4, .p3867_1
     lui a0, 4
     addi a0, a0, -3
     add a2, s4, a0
@@ -141347,17 +142014,17 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     lw s6, 248(sp)
     lw s7, 244(sp)
     lw s8, 240(sp)
-    j .p3866_2
-.p3866_0:
+    j .p3867_2
+.p3867_0:
     li s3, 0
-.p3866_3:
+.p3867_3:
     li s4, 0
-    j .p3866_4
-.p3866_1:
+    j .p3867_4
+.p3867_1:
     mv s3, a0
-.p3866_2:
+.p3867_2:
     li a0, 27
-    bltu a0, s2, .p3866_5
+    bltu a0, s2, .p3867_5
     slli s4, s2, 2
     sw s8, 192(sp)
     sw s7, 196(sp)
@@ -141394,13 +142061,13 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     lw s6, 184(sp)
     lw s7, 180(sp)
     lw s8, 176(sp)
-.p3866_5:
+.p3867_5:
     addi s4, sp, 394
     addi s9, sp, 423
-    lui a0, %hi(.p3866_6)
-    addi s10, a0, %lo(.p3866_6)
+    lui a0, %hi(.p3867_6)
+    addi s10, a0, %lo(.p3867_6)
     lui s11, 262192
-.p3866_7:
+.p3867_7:
     sw s8, 112(sp)
     sw s7, 116(sp)
     sw s6, 120(sp)
@@ -141450,46 +142117,46 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     lw s7, 36(sp)
     lw s8, 32(sp)
     addi s4, s4, 1
-    bne s4, s9, .p3866_7
+    bne s4, s9, .p3867_7
     li s4, 28
     li a0, 2
     addi a1, sp, 394
     li a2, 48
-.p3866_8:
+.p3867_8:
     addi a3, s4, 1
-    bltu a3, a0, .p3866_3
+    bltu a3, a0, .p3867_3
     add a3, a1, s4
     lbu a3, 0(a3)
     addi s4, s4, -1
-    beq a3, a2, .p3866_8
+    beq a3, a2, .p3867_8
     addi s4, s4, 1
-.p3866_4:
-    lui a0, %hi(.p3866_9)
-    addi a2, a0, %lo(.p3866_9)
+.p3867_4:
+    lui a0, %hi(.p3867_9)
+    addi a2, a0, %lo(.p3867_9)
     addi a0, sp, 382
     li a1, 12
     mv a3, s3
     call snprintf
     mv s3, a0
     mv s5, s4
-    bltz s2, .p3866_10
+    bltz s2, .p3867_10
     mv s5, s2
-.p3866_10:
+.p3867_10:
     sub a0, s0, s1
-    bnez s5, .p3866_11
+    bnez s5, .p3867_11
     li a1, 1
-    j .p3866_12
-.p3866_11:
+    j .p3867_12
+.p3867_11:
     addi a1, s5, 2
-.p3866_12:
+.p3867_12:
     add a1, a1, s3
-    bgeu a0, a1, .p3866_13
+    bgeu a0, a1, .p3867_13
     li a1, 75
-    j .p3866_14
-.p3866_13:
+    j .p3867_14
+.p3867_13:
     lbu a0, 394(sp)
     sb a0, 0(s1)
-    beqz s5, .p3866_15
+    beqz s5, .p3867_15
     addi s0, s1, 2
     li a0, 46
     sb a0, 1(s1)
@@ -141498,24 +142165,24 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     mv a2, s5
     call memset
     addi a1, sp, 395
-    bltu s4, s5, .p3866_16
+    bltu s4, s5, .p3867_16
     mv s4, s5
-.p3866_16:
+.p3867_16:
     mv a0, s0
     mv a2, s4
     call memcpy
     add s0, s0, s5
-    j .p3866_17
-.p3866_15:
+    j .p3867_17
+.p3867_15:
     addi s0, s1, 1
-.p3866_17:
+.p3867_17:
     addi a1, sp, 382
     mv a0, s0
     mv a2, s3
     call memcpy
     li a1, 0
     add s0, s0, s3
-.p3866_14:
+.p3867_14:
     mv a0, s0
     lw ra, 476(sp)
     lw s0, 472(sp)
@@ -141532,11 +142199,11 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     lw s11, 428(sp)
     addi sp, sp, 480
     ret
-.p3866_18:
+.p3867_18:
     .section .rodata
-.p3866_6:
+.p3867_6:
     .asciz "0123456789abcdef"
-.p3866_9:
+.p3867_9:
     .asciz "p%+d"
     .balign 4
 
@@ -141583,19 +142250,19 @@ _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     mv a1, s9
     call snprintf
     mv s8, a0
-    bgeu a0, s9, .p3867_0
+    bgeu a0, s9, .p3868_0
     li a1, 0
     add s0, s1, s8
-    j .p3867_1
-.p3867_0:
-    bgeu s9, s8, .p3867_2
+    j .p3868_1
+.p3868_0:
+    bgeu s9, s8, .p3868_2
     li a1, 75
-    j .p3867_1
-.p3867_2:
+    j .p3868_1
+.p3868_2:
     addi s10, s8, 1
     mv a0, s10
     call malloc
-    beqz a0, .p3867_3
+    beqz a0, .p3868_3
     mv s9, a0
     li a0, 37
     sb a0, 42(sp)
@@ -141624,10 +142291,10 @@ _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     mv a0, s9
     call free
     li a1, 0
-    j .p3867_1
-.p3867_3:
+    j .p3868_1
+.p3868_3:
     li a1, 12
-.p3867_1:
+.p3868_1:
     mv a0, s0
     lw ra, 92(sp)
     lw s0, 88(sp)
@@ -141643,7 +142310,7 @@ _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     lw s10, 48(sp)
     addi sp, sp, 96
     ret
-.p3867_4:
+.p3868_4:
 
 _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_:
     addi sp, sp, -128
@@ -141661,8 +142328,8 @@ _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_:
     mv s3, a1
     sub a5, a0, a6
     addi a5, a5, 1
-    lui a0, %hi(.p3868_0)
-    addi a2, a0, %lo(.p3868_0)
+    lui a0, %hi(.p3869_0)
+    addi a2, a0, %lo(.p3869_0)
     addi a0, sp, 52
     li a1, 56
     mv a3, a6
@@ -141695,52 +142362,52 @@ _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_:
     lw s3, 108(sp)
     addi sp, sp, 128
     ret
-.p3868_1:
+.p3869_1:
     .section .rodata
-.p3868_0:
+.p3869_0:
     .asciz "%.*se%d"
     .balign 4
 
 _ZNSt3pmr15memory_resourceD0Ev:
     unimp
-.p3869_0:
+.p3870_0:
 
 _ZNSt3pmr19new_delete_resourceEv:
     lui a0, %hi(_ZNSt3pmr15__lasm_from_newE)
     addi a0, a0, %lo(_ZNSt3pmr15__lasm_from_newE)
     ret
-.p3870_0:
+.p3871_0:
 
 _ZNSt3pmr20null_memory_resourceEv:
     lui a0, %hi(_ZNSt3pmr19__lasm_from_nothingE)
     addi a0, a0, %lo(_ZNSt3pmr19__lasm_from_nothingE)
     ret
-.p3871_0:
+.p3872_0:
 
 _ZNSt3pmr20get_default_resourceEv:
     lui a0, %hi(__lasm_resource)
     lw a0, %lo(__lasm_resource)(a0)
     ret
-.p3872_0:
+.p3873_0:
 
 _ZNSt3pmr20set_default_resourceEPNS_15memory_resourceE:
     lui a2, %hi(__lasm_resource)
     lw a1, %lo(__lasm_resource)(a2)
-    bnez a0, .p3873_0
+    bnez a0, .p3874_0
     lui a0, %hi(_ZNSt3pmr15__lasm_from_newE)
     addi a0, a0, %lo(_ZNSt3pmr15__lasm_from_newE)
-.p3873_0:
+.p3874_0:
     sw a0, %lo(__lasm_resource)(a2)
     mv a0, a1
     ret
-.p3873_1:
+.p3874_1:
 
 _ZNSt3pmr25monotonic_buffer_resourceD2Ev:
     lui a1, %hi(_ZTVNSt3pmr25monotonic_buffer_resourceE+8)
     addi a1, a1, %lo(_ZTVNSt3pmr25monotonic_buffer_resourceE+8)
     sw a1, 0(a0)
     tail _ZNSt3pmr25monotonic_buffer_resource7releaseEv
-.p3874_0:
+.p3875_0:
 
 _ZNSt3pmr25monotonic_buffer_resource7releaseEv:
     addi sp, sp, -16
@@ -141748,35 +142415,35 @@ _ZNSt3pmr25monotonic_buffer_resource7releaseEv:
     sw s0, 8(sp)
     mv s0, a0
     lw a0, 28(a0)
-    beqz a0, .p3875_0
+    beqz a0, .p3876_0
     mv a0, s0
     call _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv
-.p3875_0:
+.p3876_0:
     lw a0, 20(s0)
     sw a0, 4(s0)
-    beqz a0, .p3875_1
+    beqz a0, .p3876_1
     lw a0, 24(s0)
     sw a0, 8(s0)
-    beqz a0, .p3875_2
-.p3875_3:
+    beqz a0, .p3876_2
+.p3876_3:
     fcvt.s.wu fa5, a0
     fli.s fa4, 1.5
     fmul.s fa5, fa5, fa4
     fcvt.wu.s a0, fa5, rtz
-    j .p3875_4
-.p3875_1:
+    j .p3876_4
+.p3876_1:
     lw a0, 24(s0)
     sw zero, 8(s0)
-.p3875_4:
+.p3876_4:
     sw a0, 12(s0)
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3875_2:
+.p3876_2:
     li a0, 1
-    j .p3875_3
-.p3875_5:
+    j .p3876_3
+.p3876_5:
 
 _ZNSt3pmr25monotonic_buffer_resourceD0Ev:
     addi sp, sp, -16
@@ -141793,7 +142460,7 @@ _ZNSt3pmr25monotonic_buffer_resourceD0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3876_0:
+.p3877_0:
 
 _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEjj:
     .cfi_startproc
@@ -141810,15 +142477,15 @@ _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEjj:
     mv s0, a0
     lw a0, 12(a0)
     mv s2, a2
-    bltu a1, a0, .p3877_0
+    bltu a1, a0, .p3878_0
     mv a0, a1
-.p3877_0:
+.p3878_0:
     addi a0, a0, 71
     li a1, 16
     andi s1, a0, -64
-    bltu a1, s2, .p3877_1
+    bltu a1, s2, .p3878_1
     li s2, 16
-.p3877_1:
+.p3878_1:
     lw a0, 16(s0)
     lw a1, 0(a0)
     lw a3, 8(a1)
@@ -141879,14 +142546,14 @@ _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEjj:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3877_2:
+.p3878_2:
     .cfi_endproc
 
 _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
-.p3878_0:
+.p3879_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3878_1
+    .cfi_lsda 27, .p3879_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -141901,8 +142568,8 @@ _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
     lw a1, 28(a0)
     sw zero, 28(a0)
     li s1, 1
-.p3878_2:
-    beqz a1, .p3878_3
+.p3879_2:
+    beqz a1, .p3879_3
     lw a0, 16(s0)
     lw a3, 4(a1)
     lw a4, 0(a0)
@@ -141912,38 +142579,38 @@ _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
     sub a1, a1, a2
     addi a1, a1, 8
     sll a3, s1, a3
-.p3878_4:
+.p3879_4:
     jalr a4
-.p3878_5:
+.p3879_5:
     mv a1, s2
-    j .p3878_2
-.p3878_3:
+    j .p3879_2
+.p3879_3:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.p3878_6:
-.p3878_7:
+.p3879_6:
+.p3879_7:
     call __clang_call_terminate
-.p3878_8:
+.p3879_8:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3878_1:
+.p3879_1:
     .byte 255, 155
-    .uleb128 .p3878_9-.p3878_10
-.p3878_10:
+    .uleb128 .p3879_9-.p3879_10
+.p3879_10:
     .byte 3
-    .uleb128 .p3878_11-.p3878_12
-.p3878_12:
-    .word .p3878_4-.p3878_0, .p3878_5-.p3878_4, .p3878_7-.p3878_0
+    .uleb128 .p3879_11-.p3879_12
+.p3879_12:
+    .word .p3879_4-.p3879_0, .p3879_5-.p3879_4, .p3879_7-.p3879_0
     .byte 1
-.p3878_11:
+.p3879_11:
     .byte 1, 0
     .word 0
-.p3878_9:
+.p3879_9:
     .balign 4
 
 _ZNSt3pmr15__pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -141956,34 +142623,34 @@ _ZNSt3pmr15__pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
     .cfi_offset s0, -8
     lw a4, 0(a1)
     mv s0, a0
-    bnez a4, .p3880_0
+    bnez a4, .p3881_0
     lui a4, 4
-.p3880_0:
+.p3881_0:
     lw a3, 4(a1)
     srli a1, a4, 12
     lui a0, 1
-    beqz a1, .p3880_1
+    beqz a1, .p3881_1
     addi a1, a0, -1
-    j .p3880_2
-.p3880_1:
+    j .p3881_2
+.p3881_1:
     addi a1, a4, 3
     andi a1, a1, -4
-.p3880_2:
+.p3881_2:
     li a5, 64
     mv a4, a3
-    bltu a5, a3, .p3880_3
+    bltu a5, a3, .p3881_3
     li a4, 64
-.p3880_3:
+.p3881_3:
     lui a5, 64
-    bltu a4, a5, .p3880_4
+    bltu a4, a5, .p3881_4
     lui a4, 64
-.p3880_4:
-    beqz a3, .p3880_5
+.p3881_4:
+    beqz a3, .p3881_5
     addi a4, a4, 7
     lui a0, 256
     addi a0, a0, -8
     and a0, a4, a0
-.p3880_5:
+.p3881_5:
     sw a1, 0(s0)
     sw a0, 4(s0)
     sw a2, 8(s0)
@@ -141997,7 +142664,7 @@ _ZNSt3pmr15__pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3880_6:
+.p3881_6:
     .cfi_endproc
 
 _ZNSt3pmrL11__lasm_poolEj:
@@ -142005,26 +142672,26 @@ _ZNSt3pmrL11__lasm_poolEj:
     lui a0, %hi(_ZNSt3pmrL5SIZESE)
     addi a0, a0, %lo(_ZNSt3pmrL5SIZESE)
     li a2, 22
-.p3881_0:
+.p3882_0:
     andi a4, a2, -2
     add a4, a0, a4
     lhu a5, 0(a4)
     srli a3, a2, 1
-    bgeu a5, a1, .p3881_1
+    bgeu a5, a1, .p3882_1
     addi a0, a4, 2
     not a3, a3
     add a3, a2, a3
-.p3881_1:
+.p3882_1:
     mv a2, a3
-    bgtz a3, .p3881_0
+    bgtz a3, .p3882_0
     lui a2, %hi(_ZNSt3pmrL5SIZESE)
     addi a2, a2, %lo(_ZNSt3pmrL5SIZESE)
     sub a2, a0, a2
     li a3, 44
     srai a0, a2, 1
-    bltu a2, a3, .p3881_2
+    bltu a2, a3, .p3882_2
     addi a1, a1, -1
-    beqz a1, .p3881_3
+    beqz a1, .p3882_3
     srli a2, a1, 1
     or a1, a1, a2
     srli a2, a1, 2
@@ -142056,15 +142723,15 @@ _ZNSt3pmrL11__lasm_poolEj:
     addi a2, a2, 257
     mul a1, a1, a2
     srli a1, a1, 24
-    j .p3881_4
-.p3881_3:
+    j .p3882_4
+.p3882_3:
     li a1, 32
-.p3881_4:
+.p3882_4:
     sub a0, a0, a1
     addi a0, a0, 19
-.p3881_2:
+.p3882_2:
     ret
-.p3881_5:
+.p3882_5:
 
 _ZNSt3pmr15__pool_resourceD2Ev:
     .cfi_startproc
@@ -142081,14 +142748,14 @@ _ZNSt3pmr15__pool_resourceD2Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
-.p3882_0:
+.p3883_0:
     .cfi_endproc
 
 _ZNSt3pmr15__pool_resource7releaseEv:
-.p3883_0:
+.p3884_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3883_1
+    .cfi_lsda 27, .p3884_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -142102,25 +142769,25 @@ _ZNSt3pmr15__pool_resource7releaseEv:
     mv s0, a0
     lw s1, 12(a0)
     lw s2, 16(a0)
-    beq s1, s2, .p3883_2
-.p3883_3:
+    beq s1, s2, .p3884_2
+.p3884_3:
     lw a0, 8(s0)
     lw a4, 0(a0)
     lw a1, 0(s1)
     lw a2, 4(s1)
     lw a3, 8(s1)
     lw a4, 12(a4)
-.p3883_4:
+.p3884_4:
     jalr a4
-.p3883_5:
+.p3884_5:
     addi s1, s1, 12
-    bne s1, s2, .p3883_3
+    bne s1, s2, .p3884_3
     lw a0, 12(s0)
     lw s1, 16(s0)
-    j .p3883_6
-.p3883_2:
+    j .p3884_6
+.p3884_2:
     mv a0, s1
-.p3883_6:
+.p3884_6:
     lw a1, 8(s0)
     lw a2, 20(s0)
     sw a1, 0(sp)
@@ -142138,26 +142805,26 @@ _ZNSt3pmr15__pool_resource7releaseEv:
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p3883_7:
-.p3883_8:
+.p3884_7:
+.p3884_8:
     call __clang_call_terminate
-.p3883_9:
+.p3884_9:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3883_1:
+.p3884_1:
     .byte 255, 155
-    .uleb128 .p3883_10-.p3883_11
-.p3883_11:
+    .uleb128 .p3884_10-.p3884_11
+.p3884_11:
     .byte 3
-    .uleb128 .p3883_12-.p3883_13
-.p3883_13:
-    .word .p3883_4-.p3883_0, .p3883_5-.p3883_4, .p3883_8-.p3883_0
+    .uleb128 .p3884_12-.p3884_13
+.p3884_13:
+    .word .p3884_4-.p3884_0, .p3884_5-.p3884_4, .p3884_8-.p3884_0
     .byte 1
-.p3883_12:
+.p3884_12:
     .byte 1, 0
     .word 0
-.p3883_10:
+.p3884_10:
     .balign 4
 
 _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv:
@@ -142177,21 +142844,21 @@ _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv:
     li a2, 4
     jalr a3
     lw a1, 24(s0)
-    blez a1, .p3884_0
+    blez a1, .p3885_0
     li a1, 0
     lui a2, %hi(_ZNSt3pmrL5SIZESE)
     addi a2, a2, %lo(_ZNSt3pmrL5SIZESE)
     addi a3, a0, 8
     li a4, 21
     lui a5, 2
-.p3884_1:
-    bltu a4, a1, .p3884_2
+.p3885_1:
+    bltu a4, a1, .p3885_2
     lhu a6, 0(a2)
-    j .p3884_3
-.p3884_2:
+    j .p3885_3
+.p3885_2:
     addi a6, a1, -22
     sll a6, a5, a6
-.p3884_3:
+.p3885_3:
     sw a6, -8(a3)
     sw zero, -4(a3)
     sw zero, 0(a3)
@@ -142200,20 +142867,20 @@ _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv:
     addi a1, a1, 1
     addi a3, a3, 16
     addi a2, a2, 2
-    blt a1, a6, .p3884_1
-.p3884_0:
+    blt a1, a6, .p3885_1
+.p3885_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3884_4:
+.p3885_4:
     .cfi_endproc
 
 _ZNSt3pmr15__pool_resource8allocateEjj:
-.p3885_0:
+.p3886_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3885_1
+    .cfi_lsda 27, .p3886_1
     addi sp, sp, -32
     .cfi_def_cfa_offset 32
     sw ra, 28(sp)
@@ -142241,30 +142908,30 @@ _ZNSt3pmr15__pool_resource8allocateEjj:
     sw s1, 4(sp)
     sub a0, a2, a1
     sw s0, 8(sp)
-    blez a0, .p3885_2
+    blez a0, .p3886_2
     lui a2, 699051
     addi a2, a2, -1365
     mulhu a3, a0, a2
     srli a3, a3, 3
     li a0, 12
-.p3885_3:
+.p3886_3:
     srli a2, a3, 1
     mul a4, a2, a0
     add a4, a1, a4
     lw a5, 0(a4)
-    bltu s3, a5, .p3885_4
+    bltu s3, a5, .p3886_4
     addi a1, a4, 12
     not a2, a2
     add a2, a3, a2
-.p3885_4:
+.p3886_4:
     mv a3, a2
-    bgtz a2, .p3885_3
-.p3885_2:
-.p3885_5:
+    bgtz a2, .p3886_3
+.p3886_2:
+.p3886_5:
     mv a2, sp
     mv a0, s2
     call _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE6insertEN9__gnu_cxx17__normal_iteratorIPKS2_S5_EERS8_
-.p3885_6:
+.p3886_6:
     mv a0, s3
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -142273,59 +142940,59 @@ _ZNSt3pmr15__pool_resource8allocateEjj:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3885_7:
-.p3885_8:
+.p3886_7:
+.p3886_8:
     call __cxa_begin_catch
     lw a0, 0(s2)
     lw a1, 0(a0)
     lw a4, 12(a1)
-.p3885_9:
+.p3886_9:
     mv a1, s3
     mv a2, s1
     mv a3, s0
     jalr a4
-.p3885_10:
-.p3885_11:
+.p3886_10:
+.p3886_11:
     call __cxa_rethrow
-.p3885_12:
-.p3885_13:
-.p3885_14:
+.p3886_12:
+.p3886_13:
+.p3886_14:
     mv s0, a0
-.p3885_15:
+.p3886_15:
     call __cxa_end_catch
-.p3885_16:
+.p3886_16:
     mv a0, s0
     call _Unwind_Resume
-.p3885_17:
-.p3885_18:
+.p3886_17:
+.p3886_18:
     call __clang_call_terminate
-.p3885_19:
+.p3886_19:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3885_1:
+.p3886_1:
     .byte 255, 155
-    .uleb128 .p3885_20-.p3885_21
-.p3885_21:
+    .uleb128 .p3886_20-.p3886_21
+.p3886_21:
     .byte 3
-    .uleb128 .p3885_22-.p3885_23
-.p3885_23:
-    .word .p3885_0-.p3885_0, .p3885_5-.p3885_0, 0
+    .uleb128 .p3886_22-.p3886_23
+.p3886_23:
+    .word .p3886_0-.p3886_0, .p3886_5-.p3886_0, 0
     .byte 0
-    .word .p3885_5-.p3885_0, .p3885_6-.p3885_5, .p3885_8-.p3885_0
+    .word .p3886_5-.p3886_0, .p3886_6-.p3886_5, .p3886_8-.p3886_0
     .byte 1
-    .word .p3885_6-.p3885_0, .p3885_9-.p3885_6, 0
+    .word .p3886_6-.p3886_0, .p3886_9-.p3886_6, 0
     .byte 0
-    .word .p3885_9-.p3885_0, .p3885_12-.p3885_9, .p3885_14-.p3885_0
+    .word .p3886_9-.p3886_0, .p3886_12-.p3886_9, .p3886_14-.p3886_0
     .byte 0
-    .word .p3885_15-.p3885_0, .p3885_16-.p3885_15, .p3885_18-.p3885_0
+    .word .p3886_15-.p3886_0, .p3886_16-.p3886_15, .p3886_18-.p3886_0
     .byte 1
-    .word .p3885_16-.p3885_0, .p3885_19-.p3885_16, 0
+    .word .p3886_16-.p3886_0, .p3886_19-.p3886_16, 0
     .byte 0
-.p3885_22:
+.p3886_22:
     .byte 1, 0
     .word 0
-.p3885_20:
+.p3886_20:
     .balign 4
 
 _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE6insertEN9__gnu_cxx17__normal_iteratorIPKS2_S5_EERS8_:
@@ -142347,8 +143014,8 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     lw a0, 8(a0)
     lw a3, 12(s0)
     sub s2, a1, s1
-    beq a0, a3, .p3886_0
-    beq a0, a1, .p3886_1
+    beq a0, a3, .p3887_0
+    beq a0, a1, .p3887_1
     lbu a1, 11(a2)
     lbu a3, 10(a2)
     lbu a4, 9(a2)
@@ -142392,7 +143059,7 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     sub a2, a1, s1
     li a4, 13
     sw a3, 8(s0)
-    blt a2, a4, .p3886_2
+    blt a2, a4, .p3887_2
     lui a1, 699051
     addi a1, a1, -1365
     mulhu a1, a2, a1
@@ -142403,19 +143070,19 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     add a0, a0, a1
     mv a1, s1
     call memmove
-.p3886_3:
+.p3887_3:
     sb s3, 0(s1)
     addi a0, s1, 1
     mv a1, sp
     li a2, 11
     call memcpy
-    j .p3886_4
-.p3886_0:
+    j .p3887_4
+.p3887_0:
     add a1, s1, s2
     mv a0, s0
     call _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S5_EEDpOT_
-    j .p3886_4
-.p3886_1:
+    j .p3887_4
+.p3887_1:
     lw a1, 8(a2)
     sw a1, 8(a0)
     lw a1, 4(a2)
@@ -142425,7 +143092,7 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     lw a0, 8(s0)
     addi a0, a0, 12
     sw a0, 8(s0)
-.p3886_4:
+.p3887_4:
     lw a0, 4(s0)
     add a0, a0, s2
     lw ra, 28(sp)
@@ -142435,17 +143102,17 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3886_2:
+.p3887_2:
     li a0, 12
-    bne a2, a0, .p3886_3
+    bne a2, a0, .p3887_3
     lw a0, 8(s1)
     sw a0, 8(a1)
     lw a0, 4(s1)
     sw a0, 4(a1)
     lw a0, 0(s1)
     sw a0, 0(a1)
-    j .p3886_3
-.p3886_5:
+    j .p3887_3
+.p3887_5:
     .cfi_endproc
 
 _ZNSt3pmr15__pool_resource10deallocateEPvjj:
@@ -142469,29 +143136,29 @@ _ZNSt3pmr15__pool_resource10deallocateEPvjj:
     mv s0, a3
     mv s2, a2
     mv s3, a1
-    blez a5, .p3887_0
+    blez a5, .p3888_0
     lui a1, 699051
     addi a1, a1, -1365
     mulhu a3, a5, a1
     srli a3, a3, 3
     li a1, 12
-.p3887_1:
+.p3888_1:
     srli a2, a3, 1
     mul a5, a2, a1
     add a5, a0, a5
     lw a6, 0(a5)
-    bgeu a6, s3, .p3887_2
+    bgeu a6, s3, .p3888_2
     addi a0, a5, 12
     not a2, a2
     add a2, a3, a2
-.p3887_2:
+.p3888_2:
     mv a3, a2
-    bgtz a2, .p3887_1
-.p3887_0:
-    beq a4, a0, .p3887_3
+    bgtz a2, .p3888_1
+.p3888_0:
+    beq a4, a0, .p3888_3
     lw a1, 0(a0)
-    beq a1, s3, .p3887_4
-.p3887_3:
+    beq a1, s3, .p3888_4
+.p3888_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -142499,14 +143166,14 @@ _ZNSt3pmr15__pool_resource10deallocateEPvjj:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.p3887_4:
+.p3888_4:
     addi a1, a0, 12
-    beq a1, a4, .p3887_5
+    beq a1, a4, .p3888_5
     sub a2, a4, a1
     li a3, 13
-    blt a2, a3, .p3887_6
+    blt a2, a3, .p3888_6
     call memmove
-.p3887_5:
+.p3888_5:
     lw a1, 16(s1)
     lw a0, 8(s1)
     addi a1, a1, -12
@@ -142523,17 +143190,17 @@ _ZNSt3pmr15__pool_resource10deallocateEPvjj:
     lw s3, 12(sp)
     addi sp, sp, 32
     jr t1
-.p3887_6:
+.p3888_6:
     li a3, 12
-    bne a2, a3, .p3887_5
+    bne a2, a3, .p3888_5
     lw a2, 8(a1)
     lw a3, 4(a1)
     lw a1, 0(a1)
     sw a2, 8(a0)
     sw a3, 4(a0)
     sw a1, 0(a0)
-    j .p3887_5
-.p3887_7:
+    j .p3888_5
+.p3888_7:
     .cfi_endproc
 
 _ZNSt3pmr28unsynchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -142555,14 +143222,14 @@ _ZNSt3pmr28unsynchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resou
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p3888_0:
+.p3889_0:
     .cfi_endproc
 
 _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
-.p3889_0:
+.p3890_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3889_1
+    .cfi_lsda 27, .p3890_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -142578,9 +143245,9 @@ _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
     addi a1, a1, %lo(_ZTVNSt3pmr28unsynchronized_pool_resourceE+8)
     sw a1, 0(s0)
     addi a1, s0, 32
-.p3889_2:
+.p3890_2:
     call _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_resourceERPT_i
-.p3889_3:
+.p3890_3:
     addi s1, s0, 12
     addi s0, s0, 4
     mv a0, s0
@@ -142593,26 +143260,26 @@ _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
-.p3889_4:
-.p3889_5:
+.p3890_4:
+.p3890_5:
     call __clang_call_terminate
-.p3889_6:
+.p3890_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3889_1:
+.p3890_1:
     .byte 255, 155
-    .uleb128 .p3889_7-.p3889_8
-.p3889_8:
+    .uleb128 .p3890_7-.p3890_8
+.p3890_8:
     .byte 3
-    .uleb128 .p3889_9-.p3889_10
-.p3889_10:
-    .word .p3889_2-.p3889_0, .p3889_3-.p3889_2, .p3889_5-.p3889_0
+    .uleb128 .p3890_9-.p3890_10
+.p3890_10:
+    .word .p3890_2-.p3890_0, .p3890_3-.p3890_2, .p3890_5-.p3890_0
     .byte 1
-.p3889_9:
+.p3890_9:
     .byte 1, 0
     .word 0
-.p3889_7:
+.p3890_7:
     .balign 4
 
 _ZNSt3pmr28unsynchronized_pool_resource7releaseEv:
@@ -142634,7 +143301,7 @@ _ZNSt3pmr28unsynchronized_pool_resource7releaseEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt3pmr15__pool_resource7releaseEv
-.p3890_0:
+.p3891_0:
     .cfi_endproc
 
 _ZNSt3pmr28unsynchronized_pool_resourceD0Ev:
@@ -142648,7 +143315,7 @@ _ZNSt3pmr28unsynchronized_pool_resourceD0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3891_0:
+.p3892_0:
 
 _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_resourceERPT_i:
     .cfi_startproc
@@ -142670,27 +143337,27 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     .cfi_offset s5, -28
     mv s2, a1
     lw a1, 0(a1)
-    beqz a1, .p3892_0
+    beqz a1, .p3893_0
     mv s1, a2
     mv s0, a0
-    blez a2, .p3892_1
+    blez a2, .p3893_1
     li s3, 0
-.p3892_2:
+.p3893_2:
     lw a0, 0(s2)
     slli s4, s3, 4
     add a0, a0, s4
     lw a0, 12(a0)
-    beqz a0, .p3892_3
-.p3892_4:
+    beqz a0, .p3893_3
+.p3893_4:
     lw a1, 0(s2)
     add a1, a1, s4
     lw a1, 0(a1)
     neg a3, a1
     and a3, a1, a3
     lui a1, 1
-    bltu a3, a1, .p3892_5
+    bltu a3, a1, .p3893_5
     lui a3, 1
-.p3892_5:
+.p3893_5:
     lw a1, 0(s0)
     lw a2, 4(a0)
     lw s5, 0(a0)
@@ -142700,12 +143367,12 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     mv a0, s0
     jalr a4
     mv a0, s5
-    bnez s5, .p3892_4
-.p3892_3:
+    bnez s5, .p3893_4
+.p3893_3:
     addi s3, s3, 1
-    bne s3, s1, .p3892_2
+    bne s3, s1, .p3893_2
     lw a1, 0(s2)
-.p3892_1:
+.p3893_1:
     sw zero, 0(s2)
     lw a0, 0(s0)
     lw t1, 12(a0)
@@ -142721,7 +143388,7 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     lw s5, 4(sp)
     addi sp, sp, 32
     jr t1
-.p3892_0:
+.p3893_0:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -142731,7 +143398,7 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     lw s5, 4(sp)
     addi sp, sp, 32
     ret
-.p3892_6:
+.p3893_6:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -142756,14 +143423,14 @@ _ZNSt3pmr26synchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourc
     lw s0, 8(sp)
     addi sp, sp, 16
     tail memset
-.p3893_0:
+.p3894_0:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resourceD2Ev:
-.p3894_0:
+.p3895_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3894_1
+    .cfi_lsda 27, .p3895_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -142779,9 +143446,9 @@ _ZNSt3pmr26synchronized_pool_resourceD2Ev:
     addi a1, a1, %lo(_ZTVNSt3pmr26synchronized_pool_resourceE+8)
     sw a1, 0(s0)
     addi a1, s0, 36
-.p3894_2:
+.p3895_2:
     call _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_resourceERPT_i
-.p3894_3:
+.p3895_3:
     addi s1, s0, 12
     addi s0, s0, 4
     mv a0, s0
@@ -142794,26 +143461,26 @@ _ZNSt3pmr26synchronized_pool_resourceD2Ev:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
-.p3894_4:
-.p3894_5:
+.p3895_4:
+.p3895_5:
     call __clang_call_terminate
-.p3894_6:
+.p3895_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3894_1:
+.p3895_1:
     .byte 255, 155
-    .uleb128 .p3894_7-.p3894_8
-.p3894_8:
+    .uleb128 .p3895_7-.p3895_8
+.p3895_8:
     .byte 3
-    .uleb128 .p3894_9-.p3894_10
-.p3894_10:
-    .word .p3894_2-.p3894_0, .p3894_3-.p3894_2, .p3894_5-.p3894_0
+    .uleb128 .p3895_9-.p3895_10
+.p3895_10:
+    .word .p3895_2-.p3895_0, .p3895_3-.p3895_2, .p3895_5-.p3895_0
     .byte 1
-.p3894_9:
+.p3895_9:
     .byte 1, 0
     .word 0
-.p3894_7:
+.p3895_7:
     .balign 4
 
 _ZNSt3pmr26synchronized_pool_resource7releaseEv:
@@ -142835,7 +143502,7 @@ _ZNSt3pmr26synchronized_pool_resource7releaseEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZNSt3pmr15__pool_resource7releaseEv
-.p3895_0:
+.p3896_0:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resourceD0Ev:
@@ -142849,7 +143516,7 @@ _ZNSt3pmr26synchronized_pool_resourceD0Ev:
     lw s0, 8(sp)
     addi sp, sp, 16
     tail _ZdlPv
-.p3896_0:
+.p3897_0:
 
 _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEjj:
     .cfi_startproc
@@ -142874,7 +143541,7 @@ _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEjj:
     neg s1, a2
     and s1, a0, s1
     addi a0, s0, 4
-    bgeu a3, s1, .p3897_0
+    bgeu a3, s1, .p3898_0
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -142882,13 +143549,13 @@ _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEjj:
     lw s3, 12(sp)
     addi sp, sp, 32
     tail _ZNSt3pmr15__pool_resource8allocateEjj
-.p3897_0:
+.p3898_0:
     lw s2, 32(s0)
-    bnez s2, .p3897_1
+    bnez s2, .p3898_1
     call _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv
     mv s2, a0
     sw a0, 32(s0)
-.p3897_1:
+.p3898_1:
     lw s3, 12(s0)
     mv a0, s1
     call _ZNSt3pmrL11__lasm_poolEj
@@ -142903,7 +143570,7 @@ _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEjj:
     lw s3, 12(sp)
     addi sp, sp, 32
     tail _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_j
-.p3897_2:
+.p3898_2:
     .cfi_endproc
 
 _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_j:
@@ -142918,38 +143585,38 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     .cfi_offset s1, -12
     mv s0, a1
     lw a1, 8(a1)
-    bnez a1, .p3898_0
+    bnez a1, .p3899_0
     lw a3, 4(s0)
     lw a1, 0(s0)
     li a4, 1024
     slli a3, a3, 1
-    bgeu a4, a1, .p3898_1
+    bgeu a4, a1, .p3899_1
     li a4, 1
-    bgeu a4, a3, .p3898_2
-    j .p3898_3
-.p3898_1:
+    bgeu a4, a3, .p3899_2
+    j .p3899_3
+.p3899_1:
     divu a4, a4, a1
-    bltu a4, a3, .p3898_3
-.p3898_2:
+    bltu a4, a3, .p3899_3
+.p3899_2:
     mv a3, a4
-.p3898_3:
-    bltu a3, a2, .p3898_4
+.p3899_3:
+    bltu a3, a2, .p3899_4
     mv a3, a2
-.p3898_4:
+.p3899_4:
     sw a3, 4(s0)
     neg a2, a1
     and a2, a1, a2
     li a4, 8
     mul s1, a3, a1
     mv a1, a2
-    bltu a4, a2, .p3898_5
+    bltu a4, a2, .p3899_5
     li a1, 8
-.p3898_5:
+.p3899_5:
     lui a3, 1
     add s1, s1, a1
-    bltu a2, a3, .p3898_6
+    bltu a2, a3, .p3899_6
     lui a2, 1
-.p3898_6:
+.p3899_6:
     lw a1, 0(a0)
     lw a3, 8(a1)
     mv a1, s1
@@ -142962,10 +143629,10 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     lw a2, 8(s0)
     addi a4, a4, -8
     sw a4, 12(s0)
-    beqz a3, .p3898_7
+    beqz a3, .p3899_7
     addi a3, a3, -1
     li a4, -1
-.p3898_8:
+.p3899_8:
     lw a1, 0(s0)
     mul a1, a1, a3
     add a1, a0, a1
@@ -142973,11 +143640,11 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     addi a3, a3, -1
     sw a1, 8(s0)
     mv a2, a1
-    bne a3, a4, .p3898_8
-    j .p3898_0
-.p3898_7:
+    bne a3, a4, .p3899_8
+    j .p3899_0
+.p3899_7:
     mv a1, a2
-.p3898_0:
+.p3899_0:
     lw a0, 0(a1)
     sw a0, 8(s0)
     mv a0, a1
@@ -142986,7 +143653,7 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3898_9:
+.p3899_9:
     .cfi_endproc
 
 _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj:
@@ -143007,7 +143674,7 @@ _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj:
     neg a6, a3
     and a4, a4, a6
     mv s0, a1
-    bgeu a5, a4, .p3899_0
+    bgeu a5, a4, .p3900_0
     addi a0, a0, 4
     mv a1, s0
     lw ra, 12(sp)
@@ -143015,7 +143682,7 @@ _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt3pmr15__pool_resource10deallocateEPvjj
-.p3899_0:
+.p3900_0:
     lw s1, 32(a0)
     mv a0, a4
     call _ZNSt3pmrL11__lasm_poolEj
@@ -143029,7 +143696,7 @@ _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3899_1:
+.p3900_1:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj:
@@ -143055,7 +143722,7 @@ _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj:
     neg s1, a2
     and s1, a0, s1
     addi a0, s0, 4
-    bgeu a3, s1, .p3900_0
+    bgeu a3, s1, .p3901_0
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -143063,13 +143730,13 @@ _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj:
     lw s3, 12(sp)
     addi sp, sp, 32
     tail _ZNSt3pmr15__pool_resource8allocateEjj
-.p3900_0:
+.p3901_0:
     lw s2, 36(s0)
-    bnez s2, .p3900_1
+    bnez s2, .p3901_1
     call _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv
     mv s2, a0
     sw a0, 36(s0)
-.p3900_1:
+.p3901_1:
     lw s3, 12(s0)
     mv a0, s1
     call _ZNSt3pmrL11__lasm_poolEj
@@ -143084,7 +143751,7 @@ _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj:
     lw s3, 12(sp)
     addi sp, sp, 32
     tail _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_j
-.p3900_2:
+.p3901_2:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj:
@@ -143105,7 +143772,7 @@ _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj:
     neg a6, a3
     and a4, a4, a6
     mv s0, a1
-    bgeu a5, a4, .p3901_0
+    bgeu a5, a4, .p3902_0
     addi a0, a0, 4
     mv a1, s0
     lw ra, 12(sp)
@@ -143113,7 +143780,7 @@ _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt3pmr15__pool_resource10deallocateEPvjj
-.p3901_0:
+.p3902_0:
     lw s1, 36(a0)
     mv a0, a4
     call _ZNSt3pmrL11__lasm_poolEj
@@ -143127,20 +143794,20 @@ _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3901_1:
+.p3902_1:
     .cfi_endproc
 
 _ZNKSt3pmr26synchronized_pool_resource11do_is_equalERKNS_15memory_resourceE:
     xor a0, a0, a1
     seqz a0, a0
     ret
-.p3902_0:
+.p3903_0:
 
 _ZNKSt3pmr28unsynchronized_pool_resource11do_is_equalERKNS_15memory_resourceE:
     xor a0, a0, a1
     seqz a0, a0
     ret
-.p3903_0:
+.p3904_0:
 
 _ZNSt3pmr25monotonic_buffer_resource11do_allocateEjj:
     .cfi_startproc
@@ -143154,10 +143821,10 @@ _ZNSt3pmr25monotonic_buffer_resource11do_allocateEjj:
     .cfi_offset s1, -12
     mv s1, a1
     mv s0, a0
-    beqz a1, .p3904_0
-.p3904_1:
+    beqz a1, .p3905_0
+.p3905_1:
     lw a1, 8(s0)
-    bltu a1, s1, .p3904_2
+    bltu a1, s1, .p3905_2
     lw a3, 4(s0)
     add a0, a2, a3
     addi a0, a0, -1
@@ -143165,20 +143832,20 @@ _ZNSt3pmr25monotonic_buffer_resource11do_allocateEjj:
     and a0, a0, a4
     sub a3, a0, a3
     sub a4, a1, s1
-    bgeu a4, a3, .p3904_3
-.p3904_2:
+    bgeu a4, a3, .p3905_3
+.p3905_2:
     mv a0, s0
     mv a1, s1
     call _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEjj
     lw a0, 4(s0)
     lw a1, 8(s0)
-    j .p3904_4
-.p3904_3:
+    j .p3905_4
+.p3905_3:
     sub a1, a1, a3
     sw a1, 8(s0)
     sw a0, 4(s0)
-    beqz a0, .p3904_2
-.p3904_4:
+    beqz a0, .p3905_2
+.p3905_4:
     add a2, a0, s1
     sw a2, 4(s0)
     sub a1, a1, s1
@@ -143188,53 +143855,53 @@ _ZNSt3pmr25monotonic_buffer_resource11do_allocateEjj:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p3904_0:
+.p3905_0:
     li s1, 1
-    j .p3904_1
-.p3904_5:
+    j .p3905_1
+.p3905_5:
     .cfi_endproc
 
 _ZNSt3pmr25monotonic_buffer_resource13do_deallocateEPvjj:
     ret
-.p3905_0:
+.p3906_0:
 
 _ZNKSt3pmr25monotonic_buffer_resource11do_is_equalERKNS_15memory_resourceE:
     xor a0, a0, a1
     seqz a0, a0
     ret
-.p3906_0:
+.p3907_0:
 
 _ZNSt3pmr12_GLOBAL__N_18from_newD0Ev:
     ret
-.p3907_0:
+.p3908_0:
 
 _ZNSt3pmr12_GLOBAL__N_18from_new11do_allocateEjj:
     .cfi_startproc
     mv a0, a1
     mv a1, a2
     tail _ZnwjSt11align_val_t
-.p3908_0:
+.p3909_0:
     .cfi_endproc
 
 _ZNSt3pmr12_GLOBAL__N_18from_new13do_deallocateEPvjj:
     mv a0, a1
     mv a1, a3
     tail _ZdlPvSt11align_val_t
-.p3909_0:
+.p3910_0:
 
 _ZNKSt3pmr12_GLOBAL__N_18from_new11do_is_equalERKNS_15memory_resourceE:
     xor a0, a0, a1
     seqz a0, a0
     ret
-.p3910_0:
+.p3911_0:
 
 _ZNSt3pmr15memory_resourceD2Ev:
     ret
-.p3911_0:
+.p3912_0:
 
 _ZNSt3pmr12_GLOBAL__N_112from_nothingD0Ev:
     ret
-.p3912_0:
+.p3913_0:
 
 _ZNSt3pmr12_GLOBAL__N_112from_nothing11do_allocateEjj:
     .cfi_startproc
@@ -143243,24 +143910,24 @@ _ZNSt3pmr12_GLOBAL__N_112from_nothing11do_allocateEjj:
     sw ra, 12(sp)
     .cfi_offset ra, -4
     call _ZSt17__throw_bad_allocv
-.p3913_0:
+.p3914_0:
     .cfi_endproc
 
 _ZNSt3pmr12_GLOBAL__N_112from_nothing13do_deallocateEPvjj:
     ret
-.p3914_0:
+.p3915_0:
 
 _ZNKSt3pmr12_GLOBAL__N_112from_nothing11do_is_equalERKNS_15memory_resourceE:
     xor a0, a0, a1
     seqz a0, a0
     ret
-.p3915_0:
+.p3916_0:
 
 _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev:
-.p3916_0:
+.p3917_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3916_1
+    .cfi_lsda 27, .p3917_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -143272,77 +143939,77 @@ _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocat
     lui a3, 699051
     addi a3, a3, -1365
     mul a2, a2, a3
-.p3916_2:
-    call _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE13_M_deallocateEPS2_j
-.p3916_3:
-    lw ra, 12(sp)
-    addi sp, sp, 16
-    ret
-.p3916_4:
-.p3916_5:
-    call __clang_call_terminate
-.p3916_6:
-    .cfi_endproc
-    .section .gcc_except_table
-    .balign 4
-.p3916_1:
-    .byte 255, 155
-    .uleb128 .p3916_7-.p3916_8
-.p3916_8:
-    .byte 3
-    .uleb128 .p3916_9-.p3916_10
-.p3916_10:
-    .word .p3916_2-.p3916_0, .p3916_3-.p3916_2, .p3916_5-.p3916_0
-    .byte 1
-.p3916_9:
-    .byte 1, 0
-    .word 0
-.p3916_7:
-    .balign 4
-
-_ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE13_M_deallocateEPS2_j:
-.p3917_0:
-    .cfi_startproc
-    .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p3917_1
-    addi sp, sp, -16
-    .cfi_def_cfa_offset 16
-    sw ra, 12(sp)
-    .cfi_offset ra, -4
-    beqz a1, .p3917_2
-    lw a0, 0(a0)
-    lw a3, 0(a0)
-    lw a4, 12(a3)
-    li a3, 12
-    mul a2, a2, a3
-.p3917_3:
-    li a3, 4
-    jalr a4
-.p3917_4:
 .p3917_2:
+    call _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE13_M_deallocateEPS2_j
+.p3917_3:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
+.p3917_4:
 .p3917_5:
-.p3917_6:
     call __clang_call_terminate
-.p3917_7:
+.p3917_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
 .p3917_1:
     .byte 255, 155
-    .uleb128 .p3917_8-.p3917_9
-.p3917_9:
+    .uleb128 .p3917_7-.p3917_8
+.p3917_8:
     .byte 3
-    .uleb128 .p3917_10-.p3917_11
-.p3917_11:
-    .word .p3917_3-.p3917_0, .p3917_4-.p3917_3, .p3917_6-.p3917_0
-    .byte 1
+    .uleb128 .p3917_9-.p3917_10
 .p3917_10:
+    .word .p3917_2-.p3917_0, .p3917_3-.p3917_2, .p3917_5-.p3917_0
+    .byte 1
+.p3917_9:
     .byte 1, 0
     .word 0
-.p3917_8:
+.p3917_7:
+    .balign 4
+
+_ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE13_M_deallocateEPS2_j:
+.p3918_0:
+    .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3918_1
+    addi sp, sp, -16
+    .cfi_def_cfa_offset 16
+    sw ra, 12(sp)
+    .cfi_offset ra, -4
+    beqz a1, .p3918_2
+    lw a0, 0(a0)
+    lw a3, 0(a0)
+    lw a4, 12(a3)
+    li a3, 12
+    mul a2, a2, a3
+.p3918_3:
+    li a3, 4
+    jalr a4
+.p3918_4:
+.p3918_2:
+    lw ra, 12(sp)
+    addi sp, sp, 16
+    ret
+.p3918_5:
+.p3918_6:
+    call __clang_call_terminate
+.p3918_7:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3918_1:
+    .byte 255, 155
+    .uleb128 .p3918_8-.p3918_9
+.p3918_9:
+    .byte 3
+    .uleb128 .p3918_10-.p3918_11
+.p3918_11:
+    .word .p3918_3-.p3918_0, .p3918_4-.p3918_3, .p3918_6-.p3918_0
+    .byte 1
+.p3918_10:
+    .byte 1, 0
+    .word 0
+.p3918_8:
     .balign 4
 
 _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S5_EEDpOT_:
@@ -143370,8 +144037,8 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     mv s5, a2
     mv s3, a1
     mv s0, a0
-    lui a0, %hi(.p3918_0)
-    addi a2, a0, %lo(.p3918_0)
+    lui a0, %hi(.p3919_0)
+    addi a2, a0, %lo(.p3919_0)
     li a1, 1
     mv a0, s0
     call _ZNKSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE12_M_check_lenEjPKc
@@ -143391,10 +144058,10 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     lw a0, 8(s5)
     sw a0, 8(s7)
     mv s5, s4
-    beq s3, s2, .p3918_1
+    beq s3, s2, .p3919_1
     mv s5, s4
     mv a0, s2
-.p3918_2:
+.p3919_2:
     lw a1, 8(a0)
     sw a1, 8(s5)
     lw a1, 4(a0)
@@ -143403,11 +144070,11 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     sw a1, 0(s5)
     addi a0, a0, 12
     addi s5, s5, 12
-    bne a0, s3, .p3918_2
-.p3918_1:
+    bne a0, s3, .p3919_2
+.p3919_1:
     addi s5, s5, 12
-    beq s6, s3, .p3918_3
-.p3918_4:
+    beq s6, s3, .p3919_3
+.p3919_4:
     lw a0, 8(s3)
     sw a0, 8(s5)
     lw a0, 4(s3)
@@ -143416,8 +144083,8 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     sw a0, 0(s5)
     addi s3, s3, 12
     addi s5, s5, 12
-    bne s3, s6, .p3918_4
-.p3918_3:
+    bne s3, s6, .p3919_4
+.p3919_3:
     lw a0, 12(s0)
     sub a0, a0, s2
     srai a0, a0, 2
@@ -143444,10 +144111,10 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     lw s7, 12(sp)
     addi sp, sp, 48
     ret
-.p3918_5:
+.p3919_5:
     .cfi_endproc
     .section .rodata
-.p3918_0:
+.p3919_0:
     .asciz "vector::_M_realloc_insert"
     .balign 4
 
@@ -143463,41 +144130,41 @@ _ZNKSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_
     lui a3, 43691
     addi a3, a3, -1366
     sub a3, a3, a0
-    bltu a3, a1, .p3919_0
+    bltu a3, a1, .p3920_0
     mv a2, a0
-    bltu a1, a0, .p3919_1
+    bltu a1, a0, .p3920_1
     mv a2, a1
-.p3919_1:
+.p3920_1:
     add a1, a2, a0
     lui a0, 43691
     addi a0, a0, -1366
     mv a3, a1
-    bgeu a1, a0, .p3919_2
-    bgeu a1, a2, .p3919_3
-.p3919_4:
+    bgeu a1, a0, .p3920_2
+    bgeu a1, a2, .p3920_3
+.p3920_4:
     ret
-.p3919_2:
+.p3920_2:
     mv a3, a0
-    bltu a1, a2, .p3919_4
-.p3919_3:
+    bltu a1, a2, .p3920_4
+.p3920_3:
     mv a0, a3
     ret
-.p3919_0:
+.p3920_0:
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
     .cfi_offset ra, -4
     mv a0, a2
     call _ZSt20__throw_length_errorPKc
-.p3919_5:
+.p3920_5:
     .cfi_endproc
 
 _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE11_M_allocateEj:
     .cfi_startproc
-    beqz a1, .p3920_0
+    beqz a1, .p3921_0
     lui a2, 87381
     addi a2, a2, 1366
-    bgeu a1, a2, .p3920_1
+    bgeu a1, a2, .p3921_1
     lw a0, 0(a0)
     lw a2, 0(a0)
     lw t1, 8(a2)
@@ -143505,16 +144172,16 @@ _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocat
     mul a1, a1, a2
     li a2, 4
     jr t1
-.p3920_0:
+.p3921_0:
     li a0, 0
     ret
-.p3920_1:
+.p3921_1:
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
     .cfi_offset ra, -4
     call _ZSt28__throw_bad_array_new_lengthv
-.p3920_2:
+.p3921_2:
     .cfi_endproc
 
 _ZNSt3pmr15memory_resourceD1Ev:
@@ -143546,54 +144213,67 @@ __lasm_resource:
     .balign 4
 
 _ZTVNSt3pmr25monotonic_buffer_resourceE:
+    .section .data.rel.ro
     .word 0, _ZTINSt3pmr25monotonic_buffer_resourceE, _ZNSt3pmr25monotonic_buffer_resourceD2Ev, _ZNSt3pmr25monotonic_buffer_resourceD0Ev, _ZNSt3pmr25monotonic_buffer_resource11do_allocateEjj, _ZNSt3pmr25monotonic_buffer_resource13do_deallocateEPvjj, _ZNKSt3pmr25monotonic_buffer_resource11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr28unsynchronized_pool_resourceE:
+    .section .data.rel.ro
     .word 0, _ZTINSt3pmr28unsynchronized_pool_resourceE, _ZNSt3pmr28unsynchronized_pool_resourceD2Ev, _ZNSt3pmr28unsynchronized_pool_resourceD0Ev, _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEjj, _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvjj, _ZNKSt3pmr28unsynchronized_pool_resource11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr26synchronized_pool_resourceE:
+    .section .data.rel.ro
     .word 0, _ZTINSt3pmr26synchronized_pool_resourceE, _ZNSt3pmr26synchronized_pool_resourceD2Ev, _ZNSt3pmr26synchronized_pool_resourceD0Ev, _ZNSt3pmr26synchronized_pool_resource11do_allocateEjj, _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvjj, _ZNKSt3pmr26synchronized_pool_resource11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
 _ZTSNSt3pmr26synchronized_pool_resourceE:
+    .section .data.rel.ro
     .asciz "NSt3pmr26synchronized_pool_resourceE"
     .balign 4
 
 _ZTSNSt3pmr15memory_resourceE:
+    .section .data.rel.ro
     .asciz "NSt3pmr15memory_resourceE"
     .balign 4
 
 _ZTINSt3pmr15memory_resourceE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv117__class_type_infoE+8, _ZTSNSt3pmr15memory_resourceE
     .balign 4
 
 _ZTINSt3pmr26synchronized_pool_resourceE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr26synchronized_pool_resourceE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZTSNSt3pmr28unsynchronized_pool_resourceE:
+    .section .data.rel.ro
     .asciz "NSt3pmr28unsynchronized_pool_resourceE"
     .balign 4
 
 _ZTINSt3pmr28unsynchronized_pool_resourceE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr28unsynchronized_pool_resourceE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr15memory_resourceE:
+    .section .data.rel.ro
     .word 0, _ZTINSt3pmr15memory_resourceE, _ZNSt3pmr15memory_resourceD2Ev, _ZNSt3pmr15memory_resourceD0Ev, __cxa_pure_virtual, __cxa_pure_virtual, __cxa_pure_virtual
     .balign 4
 
 _ZTSNSt3pmr25monotonic_buffer_resourceE:
+    .section .data.rel.ro
     .asciz "NSt3pmr25monotonic_buffer_resourceE"
     .balign 4
 
 _ZTINSt3pmr25monotonic_buffer_resourceE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr25monotonic_buffer_resourceE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr12_GLOBAL__N_18from_newE:
+    .section .data.rel.ro
     .word 0, _ZTINSt3pmr12_GLOBAL__N_18from_newE, _ZNSt3pmr15memory_resourceD2Ev, _ZNSt3pmr12_GLOBAL__N_18from_newD0Ev, _ZNSt3pmr12_GLOBAL__N_18from_new11do_allocateEjj, _ZNSt3pmr12_GLOBAL__N_18from_new13do_deallocateEPvjj, _ZNKSt3pmr12_GLOBAL__N_18from_new11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
@@ -143602,14 +144282,17 @@ _ZNSt3pmr15__lasm_from_newE:
     .balign 4
 
 _ZTSNSt3pmr12_GLOBAL__N_18from_newE:
+    .section .data.rel.ro
     .asciz "NSt3pmr12_GLOBAL__N_18from_newE"
     .balign 4
 
 _ZTINSt3pmr12_GLOBAL__N_18from_newE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr12_GLOBAL__N_18from_newE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZTVNSt3pmr12_GLOBAL__N_112from_nothingE:
+    .section .data.rel.ro
     .word 0, _ZTINSt3pmr12_GLOBAL__N_112from_nothingE, _ZNSt3pmr15memory_resourceD2Ev, _ZNSt3pmr12_GLOBAL__N_112from_nothingD0Ev, _ZNSt3pmr12_GLOBAL__N_112from_nothing11do_allocateEjj, _ZNSt3pmr12_GLOBAL__N_112from_nothing13do_deallocateEPvjj, _ZNKSt3pmr12_GLOBAL__N_112from_nothing11do_is_equalERKNS_15memory_resourceE
     .balign 4
 
@@ -143618,2211 +144301,2753 @@ _ZNSt3pmr19__lasm_from_nothingE:
     .balign 4
 
 _ZTSNSt3pmr12_GLOBAL__N_112from_nothingE:
+    .section .data.rel.ro
     .asciz "NSt3pmr12_GLOBAL__N_112from_nothingE"
     .balign 4
 
 _ZTINSt3pmr12_GLOBAL__N_112from_nothingE:
+    .section .data.rel.ro
     .word _ZTVN10__cxxabiv120__si_class_type_infoE+8, _ZTSNSt3pmr12_GLOBAL__N_112from_nothingE, _ZTINSt3pmr15memory_resourceE
     .balign 4
 
 _ZNSt3pmrL5SIZESE:
+    .section .data.rel.ro
     .half 8, 16, 24, 32, 48, 64, 80, 96
     .half 112, 128, 192, 256, 320, 384, 448, 512
     .half 768, 1024, 1536, 2048, 3072, 4096
     .balign 4
 
 _ZNSt14numeric_limitsIbE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE6digitsE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE8digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIbE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIbE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIbE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt18__lasm_limits_bool:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIbE14is_specializedE, _ZNSt14numeric_limitsIbE6digitsE, _ZNSt14numeric_limitsIbE8digits10E, _ZNSt14numeric_limitsIbE12max_digits10E, _ZNSt14numeric_limitsIbE9is_signedE, _ZNSt14numeric_limitsIbE10is_integerE, _ZNSt14numeric_limitsIbE8is_exactE, _ZNSt14numeric_limitsIbE5radixE
     .word _ZNSt14numeric_limitsIbE12min_exponentE, _ZNSt14numeric_limitsIbE14min_exponent10E, _ZNSt14numeric_limitsIbE12max_exponentE, _ZNSt14numeric_limitsIbE14max_exponent10E, _ZNSt14numeric_limitsIbE12has_infinityE, _ZNSt14numeric_limitsIbE13has_quiet_NaNE, _ZNSt14numeric_limitsIbE17has_signaling_NaNE, _ZNSt14numeric_limitsIbE10has_denormE
     .word _ZNSt14numeric_limitsIbE15has_denorm_lossE, _ZNSt14numeric_limitsIbE9is_iec559E, _ZNSt14numeric_limitsIbE10is_boundedE, _ZNSt14numeric_limitsIbE9is_moduloE, _ZNSt14numeric_limitsIbE5trapsE, _ZNSt14numeric_limitsIbE15tinyness_beforeE, _ZNSt14numeric_limitsIbE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIcE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE6digitsE:
+    .section .data.rel.ro
     .word 8
     .balign 4
 
 _ZNSt14numeric_limitsIcE8digits10E:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIcE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIcE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIcE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIcE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt18__lasm_limits_char:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIcE14is_specializedE, _ZNSt14numeric_limitsIcE6digitsE, _ZNSt14numeric_limitsIcE8digits10E, _ZNSt14numeric_limitsIcE12max_digits10E, _ZNSt14numeric_limitsIcE9is_signedE, _ZNSt14numeric_limitsIcE10is_integerE, _ZNSt14numeric_limitsIcE8is_exactE, _ZNSt14numeric_limitsIcE5radixE
     .word _ZNSt14numeric_limitsIcE12min_exponentE, _ZNSt14numeric_limitsIcE14min_exponent10E, _ZNSt14numeric_limitsIcE12max_exponentE, _ZNSt14numeric_limitsIcE14max_exponent10E, _ZNSt14numeric_limitsIcE12has_infinityE, _ZNSt14numeric_limitsIcE13has_quiet_NaNE, _ZNSt14numeric_limitsIcE17has_signaling_NaNE, _ZNSt14numeric_limitsIcE10has_denormE
     .word _ZNSt14numeric_limitsIcE15has_denorm_lossE, _ZNSt14numeric_limitsIcE9is_iec559E, _ZNSt14numeric_limitsIcE10is_boundedE, _ZNSt14numeric_limitsIcE9is_moduloE, _ZNSt14numeric_limitsIcE5trapsE, _ZNSt14numeric_limitsIcE15tinyness_beforeE, _ZNSt14numeric_limitsIcE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIaE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE6digitsE:
+    .section .data.rel.ro
     .word 7
     .balign 4
 
 _ZNSt14numeric_limitsIaE8digits10E:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIaE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIaE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIaE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIaE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt25__lasm_limits_signed_char:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIaE14is_specializedE, _ZNSt14numeric_limitsIaE6digitsE, _ZNSt14numeric_limitsIaE8digits10E, _ZNSt14numeric_limitsIaE12max_digits10E, _ZNSt14numeric_limitsIaE9is_signedE, _ZNSt14numeric_limitsIaE10is_integerE, _ZNSt14numeric_limitsIaE8is_exactE, _ZNSt14numeric_limitsIaE5radixE
     .word _ZNSt14numeric_limitsIaE12min_exponentE, _ZNSt14numeric_limitsIaE14min_exponent10E, _ZNSt14numeric_limitsIaE12max_exponentE, _ZNSt14numeric_limitsIaE14max_exponent10E, _ZNSt14numeric_limitsIaE12has_infinityE, _ZNSt14numeric_limitsIaE13has_quiet_NaNE, _ZNSt14numeric_limitsIaE17has_signaling_NaNE, _ZNSt14numeric_limitsIaE10has_denormE
     .word _ZNSt14numeric_limitsIaE15has_denorm_lossE, _ZNSt14numeric_limitsIaE9is_iec559E, _ZNSt14numeric_limitsIaE10is_boundedE, _ZNSt14numeric_limitsIaE9is_moduloE, _ZNSt14numeric_limitsIaE5trapsE, _ZNSt14numeric_limitsIaE15tinyness_beforeE, _ZNSt14numeric_limitsIaE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIhE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE6digitsE:
+    .section .data.rel.ro
     .word 8
     .balign 4
 
 _ZNSt14numeric_limitsIhE8digits10E:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIhE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIhE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIhE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIhE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt27__lasm_limits_unsigned_char:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIhE14is_specializedE, _ZNSt14numeric_limitsIhE6digitsE, _ZNSt14numeric_limitsIhE8digits10E, _ZNSt14numeric_limitsIhE12max_digits10E, _ZNSt14numeric_limitsIhE9is_signedE, _ZNSt14numeric_limitsIhE10is_integerE, _ZNSt14numeric_limitsIhE8is_exactE, _ZNSt14numeric_limitsIhE5radixE
     .word _ZNSt14numeric_limitsIhE12min_exponentE, _ZNSt14numeric_limitsIhE14min_exponent10E, _ZNSt14numeric_limitsIhE12max_exponentE, _ZNSt14numeric_limitsIhE14max_exponent10E, _ZNSt14numeric_limitsIhE12has_infinityE, _ZNSt14numeric_limitsIhE13has_quiet_NaNE, _ZNSt14numeric_limitsIhE17has_signaling_NaNE, _ZNSt14numeric_limitsIhE10has_denormE
     .word _ZNSt14numeric_limitsIhE15has_denorm_lossE, _ZNSt14numeric_limitsIhE9is_iec559E, _ZNSt14numeric_limitsIhE10is_boundedE, _ZNSt14numeric_limitsIhE9is_moduloE, _ZNSt14numeric_limitsIhE5trapsE, _ZNSt14numeric_limitsIhE15tinyness_beforeE, _ZNSt14numeric_limitsIhE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIwE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE6digitsE:
+    .section .data.rel.ro
     .word 31
     .balign 4
 
 _ZNSt14numeric_limitsIwE8digits10E:
+    .section .data.rel.ro
     .word 9
     .balign 4
 
 _ZNSt14numeric_limitsIwE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIwE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIwE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIwE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt21__lasm_limits_wchar_t:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIwE14is_specializedE, _ZNSt14numeric_limitsIwE6digitsE, _ZNSt14numeric_limitsIwE8digits10E, _ZNSt14numeric_limitsIwE12max_digits10E, _ZNSt14numeric_limitsIwE9is_signedE, _ZNSt14numeric_limitsIwE10is_integerE, _ZNSt14numeric_limitsIwE8is_exactE, _ZNSt14numeric_limitsIwE5radixE
     .word _ZNSt14numeric_limitsIwE12min_exponentE, _ZNSt14numeric_limitsIwE14min_exponent10E, _ZNSt14numeric_limitsIwE12max_exponentE, _ZNSt14numeric_limitsIwE14max_exponent10E, _ZNSt14numeric_limitsIwE12has_infinityE, _ZNSt14numeric_limitsIwE13has_quiet_NaNE, _ZNSt14numeric_limitsIwE17has_signaling_NaNE, _ZNSt14numeric_limitsIwE10has_denormE
     .word _ZNSt14numeric_limitsIwE15has_denorm_lossE, _ZNSt14numeric_limitsIwE9is_iec559E, _ZNSt14numeric_limitsIwE10is_boundedE, _ZNSt14numeric_limitsIwE9is_moduloE, _ZNSt14numeric_limitsIwE5trapsE, _ZNSt14numeric_limitsIwE15tinyness_beforeE, _ZNSt14numeric_limitsIwE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIDuE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE6digitsE:
+    .section .data.rel.ro
     .word 8
     .balign 4
 
 _ZNSt14numeric_limitsIDuE8digits10E:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIDuE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIDuE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDuE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDuE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt21__lasm_limits_char8_t:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIDuE14is_specializedE, _ZNSt14numeric_limitsIDuE6digitsE, _ZNSt14numeric_limitsIDuE8digits10E, _ZNSt14numeric_limitsIDuE12max_digits10E, _ZNSt14numeric_limitsIDuE9is_signedE, _ZNSt14numeric_limitsIDuE10is_integerE, _ZNSt14numeric_limitsIDuE8is_exactE, _ZNSt14numeric_limitsIDuE5radixE
     .word _ZNSt14numeric_limitsIDuE12min_exponentE, _ZNSt14numeric_limitsIDuE14min_exponent10E, _ZNSt14numeric_limitsIDuE12max_exponentE, _ZNSt14numeric_limitsIDuE14max_exponent10E, _ZNSt14numeric_limitsIDuE12has_infinityE, _ZNSt14numeric_limitsIDuE13has_quiet_NaNE, _ZNSt14numeric_limitsIDuE17has_signaling_NaNE, _ZNSt14numeric_limitsIDuE10has_denormE
     .word _ZNSt14numeric_limitsIDuE15has_denorm_lossE, _ZNSt14numeric_limitsIDuE9is_iec559E, _ZNSt14numeric_limitsIDuE10is_boundedE, _ZNSt14numeric_limitsIDuE9is_moduloE, _ZNSt14numeric_limitsIDuE5trapsE, _ZNSt14numeric_limitsIDuE15tinyness_beforeE, _ZNSt14numeric_limitsIDuE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIDsE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE6digitsE:
+    .section .data.rel.ro
     .word 16
     .balign 4
 
 _ZNSt14numeric_limitsIDsE8digits10E:
+    .section .data.rel.ro
     .word 4
     .balign 4
 
 _ZNSt14numeric_limitsIDsE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIDsE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDsE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDsE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt22__lasm_limits_char16_t:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIDsE14is_specializedE, _ZNSt14numeric_limitsIDsE6digitsE, _ZNSt14numeric_limitsIDsE8digits10E, _ZNSt14numeric_limitsIDsE12max_digits10E, _ZNSt14numeric_limitsIDsE9is_signedE, _ZNSt14numeric_limitsIDsE10is_integerE, _ZNSt14numeric_limitsIDsE8is_exactE, _ZNSt14numeric_limitsIDsE5radixE
     .word _ZNSt14numeric_limitsIDsE12min_exponentE, _ZNSt14numeric_limitsIDsE14min_exponent10E, _ZNSt14numeric_limitsIDsE12max_exponentE, _ZNSt14numeric_limitsIDsE14max_exponent10E, _ZNSt14numeric_limitsIDsE12has_infinityE, _ZNSt14numeric_limitsIDsE13has_quiet_NaNE, _ZNSt14numeric_limitsIDsE17has_signaling_NaNE, _ZNSt14numeric_limitsIDsE10has_denormE
     .word _ZNSt14numeric_limitsIDsE15has_denorm_lossE, _ZNSt14numeric_limitsIDsE9is_iec559E, _ZNSt14numeric_limitsIDsE10is_boundedE, _ZNSt14numeric_limitsIDsE9is_moduloE, _ZNSt14numeric_limitsIDsE5trapsE, _ZNSt14numeric_limitsIDsE15tinyness_beforeE, _ZNSt14numeric_limitsIDsE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIDiE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE6digitsE:
+    .section .data.rel.ro
     .word 32
     .balign 4
 
 _ZNSt14numeric_limitsIDiE8digits10E:
+    .section .data.rel.ro
     .word 9
     .balign 4
 
 _ZNSt14numeric_limitsIDiE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIDiE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIDiE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIDiE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt22__lasm_limits_char32_t:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIDiE14is_specializedE, _ZNSt14numeric_limitsIDiE6digitsE, _ZNSt14numeric_limitsIDiE8digits10E, _ZNSt14numeric_limitsIDiE12max_digits10E, _ZNSt14numeric_limitsIDiE9is_signedE, _ZNSt14numeric_limitsIDiE10is_integerE, _ZNSt14numeric_limitsIDiE8is_exactE, _ZNSt14numeric_limitsIDiE5radixE
     .word _ZNSt14numeric_limitsIDiE12min_exponentE, _ZNSt14numeric_limitsIDiE14min_exponent10E, _ZNSt14numeric_limitsIDiE12max_exponentE, _ZNSt14numeric_limitsIDiE14max_exponent10E, _ZNSt14numeric_limitsIDiE12has_infinityE, _ZNSt14numeric_limitsIDiE13has_quiet_NaNE, _ZNSt14numeric_limitsIDiE17has_signaling_NaNE, _ZNSt14numeric_limitsIDiE10has_denormE
     .word _ZNSt14numeric_limitsIDiE15has_denorm_lossE, _ZNSt14numeric_limitsIDiE9is_iec559E, _ZNSt14numeric_limitsIDiE10is_boundedE, _ZNSt14numeric_limitsIDiE9is_moduloE, _ZNSt14numeric_limitsIDiE5trapsE, _ZNSt14numeric_limitsIDiE15tinyness_beforeE, _ZNSt14numeric_limitsIDiE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIsE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE6digitsE:
+    .section .data.rel.ro
     .word 15
     .balign 4
 
 _ZNSt14numeric_limitsIsE8digits10E:
+    .section .data.rel.ro
     .word 4
     .balign 4
 
 _ZNSt14numeric_limitsIsE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIsE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIsE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIsE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt19__lasm_limits_short:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIsE14is_specializedE, _ZNSt14numeric_limitsIsE6digitsE, _ZNSt14numeric_limitsIsE8digits10E, _ZNSt14numeric_limitsIsE12max_digits10E, _ZNSt14numeric_limitsIsE9is_signedE, _ZNSt14numeric_limitsIsE10is_integerE, _ZNSt14numeric_limitsIsE8is_exactE, _ZNSt14numeric_limitsIsE5radixE
     .word _ZNSt14numeric_limitsIsE12min_exponentE, _ZNSt14numeric_limitsIsE14min_exponent10E, _ZNSt14numeric_limitsIsE12max_exponentE, _ZNSt14numeric_limitsIsE14max_exponent10E, _ZNSt14numeric_limitsIsE12has_infinityE, _ZNSt14numeric_limitsIsE13has_quiet_NaNE, _ZNSt14numeric_limitsIsE17has_signaling_NaNE, _ZNSt14numeric_limitsIsE10has_denormE
     .word _ZNSt14numeric_limitsIsE15has_denorm_lossE, _ZNSt14numeric_limitsIsE9is_iec559E, _ZNSt14numeric_limitsIsE10is_boundedE, _ZNSt14numeric_limitsIsE9is_moduloE, _ZNSt14numeric_limitsIsE5trapsE, _ZNSt14numeric_limitsIsE15tinyness_beforeE, _ZNSt14numeric_limitsIsE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsItE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE6digitsE:
+    .section .data.rel.ro
     .word 16
     .balign 4
 
 _ZNSt14numeric_limitsItE8digits10E:
+    .section .data.rel.ro
     .word 4
     .balign 4
 
 _ZNSt14numeric_limitsItE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsItE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsItE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsItE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsItE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsItE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsItE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsItE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsItE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsItE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt28__lasm_limits_unsigned_short:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsItE14is_specializedE, _ZNSt14numeric_limitsItE6digitsE, _ZNSt14numeric_limitsItE8digits10E, _ZNSt14numeric_limitsItE12max_digits10E, _ZNSt14numeric_limitsItE9is_signedE, _ZNSt14numeric_limitsItE10is_integerE, _ZNSt14numeric_limitsItE8is_exactE, _ZNSt14numeric_limitsItE5radixE
     .word _ZNSt14numeric_limitsItE12min_exponentE, _ZNSt14numeric_limitsItE14min_exponent10E, _ZNSt14numeric_limitsItE12max_exponentE, _ZNSt14numeric_limitsItE14max_exponent10E, _ZNSt14numeric_limitsItE12has_infinityE, _ZNSt14numeric_limitsItE13has_quiet_NaNE, _ZNSt14numeric_limitsItE17has_signaling_NaNE, _ZNSt14numeric_limitsItE10has_denormE
     .word _ZNSt14numeric_limitsItE15has_denorm_lossE, _ZNSt14numeric_limitsItE9is_iec559E, _ZNSt14numeric_limitsItE10is_boundedE, _ZNSt14numeric_limitsItE9is_moduloE, _ZNSt14numeric_limitsItE5trapsE, _ZNSt14numeric_limitsItE15tinyness_beforeE, _ZNSt14numeric_limitsItE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIiE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE6digitsE:
+    .section .data.rel.ro
     .word 31
     .balign 4
 
 _ZNSt14numeric_limitsIiE8digits10E:
+    .section .data.rel.ro
     .word 9
     .balign 4
 
 _ZNSt14numeric_limitsIiE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIiE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIiE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIiE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt17__lasm_limits_int:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIiE14is_specializedE, _ZNSt14numeric_limitsIiE6digitsE, _ZNSt14numeric_limitsIiE8digits10E, _ZNSt14numeric_limitsIiE12max_digits10E, _ZNSt14numeric_limitsIiE9is_signedE, _ZNSt14numeric_limitsIiE10is_integerE, _ZNSt14numeric_limitsIiE8is_exactE, _ZNSt14numeric_limitsIiE5radixE
     .word _ZNSt14numeric_limitsIiE12min_exponentE, _ZNSt14numeric_limitsIiE14min_exponent10E, _ZNSt14numeric_limitsIiE12max_exponentE, _ZNSt14numeric_limitsIiE14max_exponent10E, _ZNSt14numeric_limitsIiE12has_infinityE, _ZNSt14numeric_limitsIiE13has_quiet_NaNE, _ZNSt14numeric_limitsIiE17has_signaling_NaNE, _ZNSt14numeric_limitsIiE10has_denormE
     .word _ZNSt14numeric_limitsIiE15has_denorm_lossE, _ZNSt14numeric_limitsIiE9is_iec559E, _ZNSt14numeric_limitsIiE10is_boundedE, _ZNSt14numeric_limitsIiE9is_moduloE, _ZNSt14numeric_limitsIiE5trapsE, _ZNSt14numeric_limitsIiE15tinyness_beforeE, _ZNSt14numeric_limitsIiE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIjE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE6digitsE:
+    .section .data.rel.ro
     .word 32
     .balign 4
 
 _ZNSt14numeric_limitsIjE8digits10E:
+    .section .data.rel.ro
     .word 9
     .balign 4
 
 _ZNSt14numeric_limitsIjE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIjE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIjE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIjE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt26__lasm_limits_unsigned_int:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIjE14is_specializedE, _ZNSt14numeric_limitsIjE6digitsE, _ZNSt14numeric_limitsIjE8digits10E, _ZNSt14numeric_limitsIjE12max_digits10E, _ZNSt14numeric_limitsIjE9is_signedE, _ZNSt14numeric_limitsIjE10is_integerE, _ZNSt14numeric_limitsIjE8is_exactE, _ZNSt14numeric_limitsIjE5radixE
     .word _ZNSt14numeric_limitsIjE12min_exponentE, _ZNSt14numeric_limitsIjE14min_exponent10E, _ZNSt14numeric_limitsIjE12max_exponentE, _ZNSt14numeric_limitsIjE14max_exponent10E, _ZNSt14numeric_limitsIjE12has_infinityE, _ZNSt14numeric_limitsIjE13has_quiet_NaNE, _ZNSt14numeric_limitsIjE17has_signaling_NaNE, _ZNSt14numeric_limitsIjE10has_denormE
     .word _ZNSt14numeric_limitsIjE15has_denorm_lossE, _ZNSt14numeric_limitsIjE9is_iec559E, _ZNSt14numeric_limitsIjE10is_boundedE, _ZNSt14numeric_limitsIjE9is_moduloE, _ZNSt14numeric_limitsIjE5trapsE, _ZNSt14numeric_limitsIjE15tinyness_beforeE, _ZNSt14numeric_limitsIjE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIlE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE6digitsE:
+    .section .data.rel.ro
     .word 31
     .balign 4
 
 _ZNSt14numeric_limitsIlE8digits10E:
+    .section .data.rel.ro
     .word 9
     .balign 4
 
 _ZNSt14numeric_limitsIlE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIlE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIlE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIlE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt18__lasm_limits_long:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIlE14is_specializedE, _ZNSt14numeric_limitsIlE6digitsE, _ZNSt14numeric_limitsIlE8digits10E, _ZNSt14numeric_limitsIlE12max_digits10E, _ZNSt14numeric_limitsIlE9is_signedE, _ZNSt14numeric_limitsIlE10is_integerE, _ZNSt14numeric_limitsIlE8is_exactE, _ZNSt14numeric_limitsIlE5radixE
     .word _ZNSt14numeric_limitsIlE12min_exponentE, _ZNSt14numeric_limitsIlE14min_exponent10E, _ZNSt14numeric_limitsIlE12max_exponentE, _ZNSt14numeric_limitsIlE14max_exponent10E, _ZNSt14numeric_limitsIlE12has_infinityE, _ZNSt14numeric_limitsIlE13has_quiet_NaNE, _ZNSt14numeric_limitsIlE17has_signaling_NaNE, _ZNSt14numeric_limitsIlE10has_denormE
     .word _ZNSt14numeric_limitsIlE15has_denorm_lossE, _ZNSt14numeric_limitsIlE9is_iec559E, _ZNSt14numeric_limitsIlE10is_boundedE, _ZNSt14numeric_limitsIlE9is_moduloE, _ZNSt14numeric_limitsIlE5trapsE, _ZNSt14numeric_limitsIlE15tinyness_beforeE, _ZNSt14numeric_limitsIlE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsImE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE6digitsE:
+    .section .data.rel.ro
     .word 32
     .balign 4
 
 _ZNSt14numeric_limitsImE8digits10E:
+    .section .data.rel.ro
     .word 9
     .balign 4
 
 _ZNSt14numeric_limitsImE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsImE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsImE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsImE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsImE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsImE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsImE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsImE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsImE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsImE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt27__lasm_limits_unsigned_long:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsImE14is_specializedE, _ZNSt14numeric_limitsImE6digitsE, _ZNSt14numeric_limitsImE8digits10E, _ZNSt14numeric_limitsImE12max_digits10E, _ZNSt14numeric_limitsImE9is_signedE, _ZNSt14numeric_limitsImE10is_integerE, _ZNSt14numeric_limitsImE8is_exactE, _ZNSt14numeric_limitsImE5radixE
     .word _ZNSt14numeric_limitsImE12min_exponentE, _ZNSt14numeric_limitsImE14min_exponent10E, _ZNSt14numeric_limitsImE12max_exponentE, _ZNSt14numeric_limitsImE14max_exponent10E, _ZNSt14numeric_limitsImE12has_infinityE, _ZNSt14numeric_limitsImE13has_quiet_NaNE, _ZNSt14numeric_limitsImE17has_signaling_NaNE, _ZNSt14numeric_limitsImE10has_denormE
     .word _ZNSt14numeric_limitsImE15has_denorm_lossE, _ZNSt14numeric_limitsImE9is_iec559E, _ZNSt14numeric_limitsImE10is_boundedE, _ZNSt14numeric_limitsImE9is_moduloE, _ZNSt14numeric_limitsImE5trapsE, _ZNSt14numeric_limitsImE15tinyness_beforeE, _ZNSt14numeric_limitsImE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIxE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE6digitsE:
+    .section .data.rel.ro
     .word 63
     .balign 4
 
 _ZNSt14numeric_limitsIxE8digits10E:
+    .section .data.rel.ro
     .word 18
     .balign 4
 
 _ZNSt14numeric_limitsIxE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIxE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIxE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIxE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt23__lasm_limits_long_long:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIxE14is_specializedE, _ZNSt14numeric_limitsIxE6digitsE, _ZNSt14numeric_limitsIxE8digits10E, _ZNSt14numeric_limitsIxE12max_digits10E, _ZNSt14numeric_limitsIxE9is_signedE, _ZNSt14numeric_limitsIxE10is_integerE, _ZNSt14numeric_limitsIxE8is_exactE, _ZNSt14numeric_limitsIxE5radixE
     .word _ZNSt14numeric_limitsIxE12min_exponentE, _ZNSt14numeric_limitsIxE14min_exponent10E, _ZNSt14numeric_limitsIxE12max_exponentE, _ZNSt14numeric_limitsIxE14max_exponent10E, _ZNSt14numeric_limitsIxE12has_infinityE, _ZNSt14numeric_limitsIxE13has_quiet_NaNE, _ZNSt14numeric_limitsIxE17has_signaling_NaNE, _ZNSt14numeric_limitsIxE10has_denormE
     .word _ZNSt14numeric_limitsIxE15has_denorm_lossE, _ZNSt14numeric_limitsIxE9is_iec559E, _ZNSt14numeric_limitsIxE10is_boundedE, _ZNSt14numeric_limitsIxE9is_moduloE, _ZNSt14numeric_limitsIxE5trapsE, _ZNSt14numeric_limitsIxE15tinyness_beforeE, _ZNSt14numeric_limitsIxE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIyE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE6digitsE:
+    .section .data.rel.ro
     .word 64
     .balign 4
 
 _ZNSt14numeric_limitsIyE8digits10E:
+    .section .data.rel.ro
     .word 19
     .balign 4
 
 _ZNSt14numeric_limitsIyE12max_digits10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE9is_signedE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE10is_integerE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE8is_exactE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIyE12min_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE14min_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE12max_exponentE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE14max_exponent10E:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE12has_infinityE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE10has_denormE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE9is_iec559E:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE9is_moduloE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE5trapsE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIyE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIyE11round_styleE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZSt32__lasm_limits_unsigned_long_long:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIyE14is_specializedE, _ZNSt14numeric_limitsIyE6digitsE, _ZNSt14numeric_limitsIyE8digits10E, _ZNSt14numeric_limitsIyE12max_digits10E, _ZNSt14numeric_limitsIyE9is_signedE, _ZNSt14numeric_limitsIyE10is_integerE, _ZNSt14numeric_limitsIyE8is_exactE, _ZNSt14numeric_limitsIyE5radixE
     .word _ZNSt14numeric_limitsIyE12min_exponentE, _ZNSt14numeric_limitsIyE14min_exponent10E, _ZNSt14numeric_limitsIyE12max_exponentE, _ZNSt14numeric_limitsIyE14max_exponent10E, _ZNSt14numeric_limitsIyE12has_infinityE, _ZNSt14numeric_limitsIyE13has_quiet_NaNE, _ZNSt14numeric_limitsIyE17has_signaling_NaNE, _ZNSt14numeric_limitsIyE10has_denormE
     .word _ZNSt14numeric_limitsIyE15has_denorm_lossE, _ZNSt14numeric_limitsIyE9is_iec559E, _ZNSt14numeric_limitsIyE10is_boundedE, _ZNSt14numeric_limitsIyE9is_moduloE, _ZNSt14numeric_limitsIyE5trapsE, _ZNSt14numeric_limitsIyE15tinyness_beforeE, _ZNSt14numeric_limitsIyE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIfE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE6digitsE:
+    .section .data.rel.ro
     .word 24
     .balign 4
 
 _ZNSt14numeric_limitsIfE8digits10E:
+    .section .data.rel.ro
     .word 6
     .balign 4
 
 _ZNSt14numeric_limitsIfE12max_digits10E:
+    .section .data.rel.ro
     .word 9
     .balign 4
 
 _ZNSt14numeric_limitsIfE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE10is_integerE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE8is_exactE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIfE12min_exponentE:
+    .section .data.rel.ro
     .word 4294967171
     .balign 4
 
 _ZNSt14numeric_limitsIfE14min_exponent10E:
+    .section .data.rel.ro
     .word 4294967259
     .balign 4
 
 _ZNSt14numeric_limitsIfE12max_exponentE:
+    .section .data.rel.ro
     .word 128
     .balign 4
 
 _ZNSt14numeric_limitsIfE14max_exponent10E:
+    .section .data.rel.ro
     .word 38
     .balign 4
 
 _ZNSt14numeric_limitsIfE12has_infinityE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE10has_denormE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE9is_iec559E:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIfE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIfE11round_styleE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZSt19__lasm_limits_float:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIfE14is_specializedE, _ZNSt14numeric_limitsIfE6digitsE, _ZNSt14numeric_limitsIfE8digits10E, _ZNSt14numeric_limitsIfE12max_digits10E, _ZNSt14numeric_limitsIfE9is_signedE, _ZNSt14numeric_limitsIfE10is_integerE, _ZNSt14numeric_limitsIfE8is_exactE, _ZNSt14numeric_limitsIfE5radixE
     .word _ZNSt14numeric_limitsIfE12min_exponentE, _ZNSt14numeric_limitsIfE14min_exponent10E, _ZNSt14numeric_limitsIfE12max_exponentE, _ZNSt14numeric_limitsIfE14max_exponent10E, _ZNSt14numeric_limitsIfE12has_infinityE, _ZNSt14numeric_limitsIfE13has_quiet_NaNE, _ZNSt14numeric_limitsIfE17has_signaling_NaNE, _ZNSt14numeric_limitsIfE10has_denormE
     .word _ZNSt14numeric_limitsIfE15has_denorm_lossE, _ZNSt14numeric_limitsIfE9is_iec559E, _ZNSt14numeric_limitsIfE10is_boundedE, _ZNSt14numeric_limitsIfE9is_moduloE, _ZNSt14numeric_limitsIfE5trapsE, _ZNSt14numeric_limitsIfE15tinyness_beforeE, _ZNSt14numeric_limitsIfE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIdE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE6digitsE:
+    .section .data.rel.ro
     .word 53
     .balign 4
 
 _ZNSt14numeric_limitsIdE8digits10E:
+    .section .data.rel.ro
     .word 15
     .balign 4
 
 _ZNSt14numeric_limitsIdE12max_digits10E:
+    .section .data.rel.ro
     .word 17
     .balign 4
 
 _ZNSt14numeric_limitsIdE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE10is_integerE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE8is_exactE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIdE12min_exponentE:
+    .section .data.rel.ro
     .word 4294966275
     .balign 4
 
 _ZNSt14numeric_limitsIdE14min_exponent10E:
+    .section .data.rel.ro
     .word 4294966989
     .balign 4
 
 _ZNSt14numeric_limitsIdE12max_exponentE:
+    .section .data.rel.ro
     .word 1024
     .balign 4
 
 _ZNSt14numeric_limitsIdE14max_exponent10E:
+    .section .data.rel.ro
     .word 308
     .balign 4
 
 _ZNSt14numeric_limitsIdE12has_infinityE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE10has_denormE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE9is_iec559E:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIdE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIdE11round_styleE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZSt20__lasm_limits_double:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIdE14is_specializedE, _ZNSt14numeric_limitsIdE6digitsE, _ZNSt14numeric_limitsIdE8digits10E, _ZNSt14numeric_limitsIdE12max_digits10E, _ZNSt14numeric_limitsIdE9is_signedE, _ZNSt14numeric_limitsIdE10is_integerE, _ZNSt14numeric_limitsIdE8is_exactE, _ZNSt14numeric_limitsIdE5radixE
     .word _ZNSt14numeric_limitsIdE12min_exponentE, _ZNSt14numeric_limitsIdE14min_exponent10E, _ZNSt14numeric_limitsIdE12max_exponentE, _ZNSt14numeric_limitsIdE14max_exponent10E, _ZNSt14numeric_limitsIdE12has_infinityE, _ZNSt14numeric_limitsIdE13has_quiet_NaNE, _ZNSt14numeric_limitsIdE17has_signaling_NaNE, _ZNSt14numeric_limitsIdE10has_denormE
     .word _ZNSt14numeric_limitsIdE15has_denorm_lossE, _ZNSt14numeric_limitsIdE9is_iec559E, _ZNSt14numeric_limitsIdE10is_boundedE, _ZNSt14numeric_limitsIdE9is_moduloE, _ZNSt14numeric_limitsIdE5trapsE, _ZNSt14numeric_limitsIdE15tinyness_beforeE, _ZNSt14numeric_limitsIdE11round_styleE
     .balign 4
 
 _ZNSt14numeric_limitsIeE14is_specializedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE6digitsE:
+    .section .data.rel.ro
     .word 113
     .balign 4
 
 _ZNSt14numeric_limitsIeE8digits10E:
+    .section .data.rel.ro
     .word 33
     .balign 4
 
 _ZNSt14numeric_limitsIeE12max_digits10E:
+    .section .data.rel.ro
     .word 36
     .balign 4
 
 _ZNSt14numeric_limitsIeE9is_signedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE10is_integerE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE8is_exactE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE5radixE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt14numeric_limitsIeE12min_exponentE:
+    .section .data.rel.ro
     .word 4294950915
     .balign 4
 
 _ZNSt14numeric_limitsIeE14min_exponent10E:
+    .section .data.rel.ro
     .word 4294962365
     .balign 4
 
 _ZNSt14numeric_limitsIeE12max_exponentE:
+    .section .data.rel.ro
     .word 16384
     .balign 4
 
 _ZNSt14numeric_limitsIeE14max_exponent10E:
+    .section .data.rel.ro
     .word 4932
     .balign 4
 
 _ZNSt14numeric_limitsIeE12has_infinityE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE13has_quiet_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE17has_signaling_NaNE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE10has_denormE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE15has_denorm_lossE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE9is_iec559E:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE10is_boundedE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZNSt14numeric_limitsIeE9is_moduloE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE5trapsE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE15tinyness_beforeE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt14numeric_limitsIeE11round_styleE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZSt25__lasm_limits_long_double:
+    .section .data.rel.ro
     .word _ZNSt14numeric_limitsIeE14is_specializedE, _ZNSt14numeric_limitsIeE6digitsE, _ZNSt14numeric_limitsIeE8digits10E, _ZNSt14numeric_limitsIeE12max_digits10E, _ZNSt14numeric_limitsIeE9is_signedE, _ZNSt14numeric_limitsIeE10is_integerE, _ZNSt14numeric_limitsIeE8is_exactE, _ZNSt14numeric_limitsIeE5radixE
     .word _ZNSt14numeric_limitsIeE12min_exponentE, _ZNSt14numeric_limitsIeE14min_exponent10E, _ZNSt14numeric_limitsIeE12max_exponentE, _ZNSt14numeric_limitsIeE14max_exponent10E, _ZNSt14numeric_limitsIeE12has_infinityE, _ZNSt14numeric_limitsIeE13has_quiet_NaNE, _ZNSt14numeric_limitsIeE17has_signaling_NaNE, _ZNSt14numeric_limitsIeE10has_denormE
     .word _ZNSt14numeric_limitsIeE15has_denorm_lossE, _ZNSt14numeric_limitsIeE9is_iec559E, _ZNSt14numeric_limitsIeE10is_boundedE, _ZNSt14numeric_limitsIeE9is_moduloE, _ZNSt14numeric_limitsIeE5trapsE, _ZNSt14numeric_limitsIeE15tinyness_beforeE, _ZNSt14numeric_limitsIeE11round_styleE
     .balign 4
 
 _ZNSt8ios_base9boolalphaE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt8ios_base3decE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt8ios_base5fixedE:
+    .section .data.rel.ro
     .word 4
     .balign 4
 
 _ZNSt8ios_base3hexE:
+    .section .data.rel.ro
     .word 8
     .balign 4
 
 _ZNSt8ios_base8internalE:
+    .section .data.rel.ro
     .word 16
     .balign 4
 
 _ZNSt8ios_base4leftE:
+    .section .data.rel.ro
     .word 32
     .balign 4
 
 _ZNSt8ios_base3octE:
+    .section .data.rel.ro
     .word 64
     .balign 4
 
 _ZNSt8ios_base5rightE:
+    .section .data.rel.ro
     .word 128
     .balign 4
 
 _ZNSt8ios_base10scientificE:
+    .section .data.rel.ro
     .word 256
     .balign 4
 
 _ZNSt8ios_base8showbaseE:
+    .section .data.rel.ro
     .word 512
     .balign 4
 
 _ZNSt8ios_base9showpointE:
+    .section .data.rel.ro
     .word 1024
     .balign 4
 
 _ZNSt8ios_base7showposE:
+    .section .data.rel.ro
     .word 2048
     .balign 4
 
 _ZNSt8ios_base6skipwsE:
+    .section .data.rel.ro
     .word 4096
     .balign 4
 
 _ZNSt8ios_base7unitbufE:
+    .section .data.rel.ro
     .word 8192
     .balign 4
 
 _ZNSt8ios_base9uppercaseE:
+    .section .data.rel.ro
     .word 16384
     .balign 4
 
 _ZNSt8ios_base11adjustfieldE:
+    .section .data.rel.ro
     .word 176
     .balign 4
 
 _ZNSt8ios_base9basefieldE:
+    .section .data.rel.ro
     .word 74
     .balign 4
 
 _ZNSt8ios_base10floatfieldE:
+    .section .data.rel.ro
     .word 260
     .balign 4
 
 _ZNSt8ios_base6badbitE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt8ios_base6eofbitE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt8ios_base7failbitE:
+    .section .data.rel.ro
     .word 4
     .balign 4
 
 _ZNSt8ios_base7goodbitE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt8ios_base3appE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt8ios_base3ateE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt8ios_base6binaryE:
+    .section .data.rel.ro
     .word 4
     .balign 4
 
 _ZNSt8ios_base2inE:
+    .section .data.rel.ro
     .word 8
     .balign 4
 
 _ZNSt8ios_base3outE:
+    .section .data.rel.ro
     .word 16
     .balign 4
 
 _ZNSt8ios_base5truncE:
+    .section .data.rel.ro
     .word 32
     .balign 4
 
 _ZNSt8ios_base3begE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt8ios_base3curE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt8ios_base3endE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt10ctype_base5upperE:
+    .section .data.rel.ro
     .half 256
     .balign 4
 
 _ZNSt10ctype_base5lowerE:
+    .section .data.rel.ro
     .half 512
     .balign 4
 
 _ZNSt10ctype_base5alphaE:
+    .section .data.rel.ro
     .half 1024
     .balign 4
 
 _ZNSt10ctype_base5digitE:
+    .section .data.rel.ro
     .half 2048
     .balign 4
 
 _ZNSt10ctype_base6xdigitE:
+    .section .data.rel.ro
     .half 4096
     .balign 4
 
 _ZNSt10ctype_base5spaceE:
+    .section .data.rel.ro
     .half 8192
     .balign 4
 
 _ZNSt10ctype_base5printE:
+    .section .data.rel.ro
     .half 16384
     .balign 4
 
 _ZNSt10ctype_base5graphE:
+    .section .data.rel.ro
     .half 3076
     .balign 4
 
 _ZNSt10ctype_base5cntrlE:
+    .section .data.rel.ro
     .half 2
     .balign 4
 
 _ZNSt10ctype_base5punctE:
+    .section .data.rel.ro
     .half 4
     .balign 4
 
 _ZNSt10ctype_base5alnumE:
+    .section .data.rel.ro
     .half 3072
     .balign 4
 
 _ZNSt10ctype_base5blankE:
+    .section .data.rel.ro
     .half 1
     .balign 4
 
 _ZNSt5ctypeIcE10table_sizeE:
+    .section .data.rel.ro
     .word 256
     .balign 4
 
 _ZSt10adopt_lock:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt10defer_lock:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt11try_to_lock:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt13allocator_arg:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt19piecewise_construct:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt6ignore:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt6chrono3_V212system_clock9is_steadyE:
+    .section .data.rel.ro
     .byte 0
     .balign 4
 
 _ZNSt6chrono3_V212steady_clock9is_steadyE:
+    .section .data.rel.ro
     .byte 1
     .balign 4
 
 _ZSt16__lasm_constants:
+    .section .data.rel.ro
     .word _ZSt10adopt_lock, _ZSt10defer_lock, _ZSt11try_to_lock, _ZSt13allocator_arg, _ZSt19piecewise_construct, _ZSt6ignore, _ZNSt6chrono3_V212system_clock9is_steadyE, _ZNSt6chrono3_V212steady_clock9is_steadyE
     .word _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE4nposE, _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE4nposE
     .balign 4
 
 _ZNSt12placeholders2_1E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_2E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_3E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_4E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_5E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_6E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_7E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_8E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders2_9E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_10E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_11E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_12E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_13E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_14E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_15E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_16E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_17E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_18E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_19E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_20E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_21E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_22E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_23E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_24E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_25E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_26E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_27E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_28E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZNSt12placeholders3_29E:
+    .section .data.rel.ro
     .zero 1
     .balign 4
 
 _ZSt13__lasm_places:
+    .section .data.rel.ro
     .word _ZNSt12placeholders2_1E, _ZNSt12placeholders2_2E, _ZNSt12placeholders2_3E, _ZNSt12placeholders2_4E, _ZNSt12placeholders2_5E, _ZNSt12placeholders2_6E, _ZNSt12placeholders2_7E, _ZNSt12placeholders2_8E
     .word _ZNSt12placeholders2_9E, _ZNSt12placeholders3_10E, _ZNSt12placeholders3_11E, _ZNSt12placeholders3_12E, _ZNSt12placeholders3_13E, _ZNSt12placeholders3_14E, _ZNSt12placeholders3_15E, _ZNSt12placeholders3_16E
     .word _ZNSt12placeholders3_17E, _ZNSt12placeholders3_18E, _ZNSt12placeholders3_19E, _ZNSt12placeholders3_20E, _ZNSt12placeholders3_21E, _ZNSt12placeholders3_22E, _ZNSt12placeholders3_23E, _ZNSt12placeholders3_24E
@@ -145832,26 +147057,14 @@ _ZSt13__lasm_places:
 _ZNSt15__exception_ptr13exception_ptrC1Ev:
     sw zero, 0(a0)
     ret
-.p4493_0:
+.p4494_0:
 
 _ZNSt15__exception_ptr13exception_ptrC2Ev:
     sw zero, 0(a0)
     ret
-.p4494_0:
+.p4495_0:
 
 _ZNSt15__exception_ptr13exception_ptrC1ERKS0_:
-    .cfi_startproc
-    lw a1, 0(a1)
-    sw a1, 0(a0)
-    beqz a1, .p4495_0
-    mv a0, a1
-    tail __lasm_share
-.p4495_0:
-    ret
-.p4495_1:
-    .cfi_endproc
-
-_ZNSt15__exception_ptr13exception_ptrC2ERKS0_:
     .cfi_startproc
     lw a1, 0(a1)
     sw a1, 0(a0)
@@ -145861,6 +147074,18 @@ _ZNSt15__exception_ptr13exception_ptrC2ERKS0_:
 .p4496_0:
     ret
 .p4496_1:
+    .cfi_endproc
+
+_ZNSt15__exception_ptr13exception_ptrC2ERKS0_:
+    .cfi_startproc
+    lw a1, 0(a1)
+    sw a1, 0(a0)
+    beqz a1, .p4497_0
+    mv a0, a1
+    tail __lasm_share
+.p4497_0:
+    ret
+.p4497_1:
     .cfi_endproc
 
 _ZNSt15__exception_ptr13exception_ptraSERKS0_:
@@ -145875,14 +147100,14 @@ _ZNSt15__exception_ptr13exception_ptraSERKS0_:
     .cfi_offset s1, -12
     lw s0, 0(a1)
     mv s1, a0
-    beqz s0, .p4497_0
+    beqz s0, .p4498_0
     mv a0, s0
     call __lasm_share
-.p4497_0:
+.p4498_0:
     lw a0, 0(s1)
-    beqz a0, .p4497_1
+    beqz a0, .p4498_1
     call __lasm_unshare
-.p4497_1:
+.p4498_1:
     sw s0, 0(s1)
     mv a0, s1
     lw ra, 12(sp)
@@ -145890,20 +147115,10 @@ _ZNSt15__exception_ptr13exception_ptraSERKS0_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p4497_2:
+.p4498_2:
     .cfi_endproc
 
 _ZNSt15__exception_ptr13exception_ptrD1Ev:
-    .cfi_startproc
-    lw a0, 0(a0)
-    beqz a0, .p4498_0
-    tail __lasm_unshare
-.p4498_0:
-    ret
-.p4498_1:
-    .cfi_endproc
-
-_ZNSt15__exception_ptr13exception_ptrD2Ev:
     .cfi_startproc
     lw a0, 0(a0)
     beqz a0, .p4499_0
@@ -145913,13 +147128,23 @@ _ZNSt15__exception_ptr13exception_ptrD2Ev:
 .p4499_1:
     .cfi_endproc
 
+_ZNSt15__exception_ptr13exception_ptrD2Ev:
+    .cfi_startproc
+    lw a0, 0(a0)
+    beqz a0, .p4500_0
+    tail __lasm_unshare
+.p4500_0:
+    ret
+.p4500_1:
+    .cfi_endproc
+
 _ZNSt15__exception_ptr13exception_ptr4swapERS0_:
     lw a2, 0(a1)
     lw a3, 0(a0)
     sw a2, 0(a0)
     sw a3, 0(a1)
     ret
-.p4500_0:
+.p4501_0:
 
 _ZNSt15__exception_ptreqERKNS_13exception_ptrES2_:
     lw a0, 0(a0)
@@ -145927,7 +147152,7 @@ _ZNSt15__exception_ptreqERKNS_13exception_ptrES2_:
     xor a0, a0, a1
     seqz a0, a0
     ret
-.p4501_0:
+.p4502_0:
 
 _ZNSt15__exception_ptrneERKNS_13exception_ptrES2_:
     lw a0, 0(a0)
@@ -145935,7 +147160,7 @@ _ZNSt15__exception_ptrneERKNS_13exception_ptrES2_:
     xor a0, a0, a1
     snez a0, a0
     ret
-.p4502_0:
+.p4503_0:
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcRKS3_:
     .cfi_startproc
@@ -145950,7 +147175,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcRKS3_:
     mv s1, a0
     addi a0, a0, 8
     sw a0, 0(s1)
-    beqz a1, .p4551_0
+    beqz a1, .p4552_0
     mv s0, a1
     mv a0, a1
     call strlen
@@ -145962,14 +147187,14 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcRKS3_:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
-.p4551_0:
-    lui a0, %hi(.p4551_1)
-    addi a0, a0, %lo(.p4551_1)
+.p4552_0:
+    lui a0, %hi(.p4552_1)
+    addi a0, a0, %lo(.p4552_1)
     call _ZSt19__throw_logic_errorPKc
-.p4551_2:
+.p4552_2:
     .cfi_endproc
     .section .rodata
-.p4551_1:
+.p4552_1:
     .asciz "basic_string: construction from null is not valid"
     .balign 4
 
@@ -145978,14 +147203,14 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EjcRKS3_:
     addi a3, a0, 8
     sw a3, 0(a0)
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEjc
-.p4552_0:
+.p4553_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv:
-.p4689_0:
+.p4690_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p4689_1
+    .cfi_lsda 27, .p4690_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -146002,55 +147227,55 @@ _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv:
     sw zero, 4(s0)
     sb zero, 8(s0)
     mv a4, a0
-    bltu a2, a0, .p4689_2
+    bltu a2, a0, .p4690_2
     mv a4, a2
-.p4689_2:
-    beqz a0, .p4689_3
-    beqz a4, .p4689_3
+.p4690_2:
+    beqz a0, .p4690_3
+    beqz a4, .p4690_3
     lw a3, 16(a1)
     sub a4, a4, a3
-.p4689_4:
+.p4690_4:
     mv a0, s0
     li a1, 0
     li a2, 0
     call _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p4689_5:
-    j .p4689_6
-.p4689_3:
+.p4690_5:
+    j .p4690_6
+.p4690_3:
     addi a1, a1, 36
-.p4689_7:
+.p4690_7:
     mv a0, s0
     call _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE9_M_assignERKS4_
-.p4689_8:
-.p4689_6:
+.p4690_8:
+.p4690_6:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p4689_9:
-.p4689_10:
+.p4690_9:
+.p4690_10:
     lw a1, 0(s0)
     mv s0, a0
-    beq a1, s1, .p4689_11
+    beq a1, s1, .p4690_11
     mv a0, a1
     call _ZdlPv
-.p4689_11:
+.p4690_11:
     mv a0, s0
     call _Unwind_Resume
-.p4689_12:
+.p4690_12:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p4689_1:
+.p4690_1:
     .byte 255, 255, 3
-    .uleb128 .p4689_13-.p4689_14
-.p4689_14:
-    .word .p4689_4-.p4689_0, .p4689_8-.p4689_4, .p4689_10-.p4689_0
+    .uleb128 .p4690_13-.p4690_14
+.p4690_14:
+    .word .p4690_4-.p4690_0, .p4690_8-.p4690_4, .p4690_10-.p4690_0
     .byte 0
-    .word .p4689_8-.p4689_0, .p4689_12-.p4689_8, 0
+    .word .p4690_8-.p4690_0, .p4690_12-.p4690_8, 0
     .byte 0
-.p4689_13:
+.p4690_13:
     .balign 4
 
 _ZNKSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEE3strEv:
@@ -146064,7 +147289,7 @@ _ZNKSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEE3strEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p4718_0:
+.p4719_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEE3strEv:
@@ -146078,7 +147303,7 @@ _ZNKSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEE3strEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p4737_0:
+.p4738_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEE3strEv:
@@ -146092,7 +147317,7 @@ _ZNKSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEE3strEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p4759_0:
+.p4760_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2Ev:
@@ -146100,7 +147325,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2Ev:
     li a1, -1
     sw a1, 4(a0)
     ret
-.p4761_0:
+.p4762_0:
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2ERSi:
     .cfi_startproc
@@ -146112,7 +147337,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2ERSi:
     li a1, -1
     sw a1, 4(a0)
     ret
-.p4762_0:
+.p4763_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
@@ -146120,7 +147345,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
     li a1, -1
     sw a1, 4(a0)
     ret
-.p4763_0:
+.p4764_0:
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEEdeEv:
     .cfi_startproc
@@ -146133,7 +147358,7 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEEdeEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p4764_0:
+.p4765_0:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv:
@@ -146147,29 +147372,29 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv:
     mv s0, a0
     lw a1, 0(a0)
     lw a0, 4(a0)
-    beqz a1, .p4765_0
+    beqz a1, .p4766_0
     li a2, -1
-    bne a0, a2, .p4765_0
+    bne a0, a2, .p4766_0
     lw a0, 8(a1)
     lw a2, 12(a1)
-    bgeu a0, a2, .p4765_1
+    bgeu a0, a2, .p4766_1
     lbu a0, 0(a0)
-.p4765_0:
+.p4766_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p4765_1:
+.p4766_1:
     lw a0, 0(a1)
     lw a2, 36(a0)
     mv a0, a1
     jalr a2
     li a1, -1
-    bne a0, a1, .p4765_0
+    bne a0, a1, .p4766_0
     sw zero, 0(s0)
     li a0, -1
-    j .p4765_0
-.p4765_2:
+    j .p4766_0
+.p4766_2:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEv:
@@ -146184,10 +147409,10 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEv:
     lw a0, 0(a0)
     lw a1, 8(a0)
     lw a2, 12(a0)
-    bgeu a1, a2, .p4766_0
+    bgeu a1, a2, .p4767_0
     addi a1, a1, 1
     sw a1, 8(a0)
-.p4766_1:
+.p4767_1:
     li a0, -1
     sw a0, 4(s0)
     mv a0, s0
@@ -146195,12 +147420,12 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p4766_0:
+.p4767_0:
     lw a1, 0(a0)
     lw a1, 40(a1)
     jalr a1
-    j .p4766_1
-.p4766_2:
+    j .p4767_1
+.p4767_2:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEi:
@@ -146217,11 +147442,11 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEi:
     lw s0, 0(a0)
     lw a0, 8(s0)
     lw a1, 12(s0)
-    bgeu a0, a1, .p4767_0
+    bgeu a0, a1, .p4768_0
     lbu a1, 0(a0)
     addi a0, a0, 1
     sw a0, 8(s0)
-.p4767_1:
+.p4768_1:
     li a0, -1
     sw a0, 4(s1)
     mv a0, s0
@@ -146230,14 +147455,14 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEi:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p4767_0:
+.p4768_0:
     lw a0, 0(s0)
     lw a1, 40(a0)
     mv a0, s0
     jalr a1
     mv a1, a0
-    j .p4767_1
-.p4767_2:
+    j .p4768_1
+.p4768_2:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE5equalERKS2_:
@@ -146263,7 +147488,7 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE5equalERKS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p4768_0:
+.p4769_0:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE9_M_at_eofEv:
@@ -146278,14 +147503,14 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE9_M_at_eofEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p4769_0:
+.p4770_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEE9_S_is_eofEi:
     addi a0, a0, 1
     seqz a0, a0
     ret
-.p4770_0:
+.p4771_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2ERSo:
     .cfi_startproc
@@ -146297,7 +147522,7 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2ERSo:
     seqz a1, a1
     sb a1, 4(a0)
     ret
-.p4771_0:
+.p4772_0:
     .cfi_endproc
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
@@ -146305,7 +147530,7 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
     seqz a1, a1
     sb a1, 4(a0)
     ret
-.p4772_0:
+.p4773_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEaSEc:
     .cfi_startproc
@@ -146317,49 +147542,49 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEaSEc:
     .cfi_offset s0, -8
     mv s0, a0
     lbu a0, 4(a0)
-    bnez a0, .p4773_0
+    bnez a0, .p4774_0
     lw a0, 0(s0)
     lw a2, 20(a0)
     lw a3, 24(a0)
-    bgeu a2, a3, .p4773_1
+    bgeu a2, a3, .p4774_1
     sb a1, 0(a2)
     lw a1, 20(a0)
     addi a1, a1, 1
     sw a1, 20(a0)
-.p4773_0:
+.p4774_0:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p4773_1:
+.p4774_1:
     lw a2, 0(a0)
     lw a2, 52(a2)
     jalr a2
     li a1, -1
-    bne a0, a1, .p4773_0
+    bne a0, a1, .p4774_0
     li a0, 1
     sb a0, 4(s0)
-    j .p4773_0
-.p4773_2:
+    j .p4774_0
+.p4774_2:
     .cfi_endproc
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEdeEv:
     ret
-.p4774_0:
+.p4775_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEppEi:
     ret
-.p4775_0:
+.p4776_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEppEv:
     ret
-.p4776_0:
+.p4777_0:
 
 _ZNKSt19ostreambuf_iteratorIcSt11char_traitsIcEE6failedEv:
     lbu a0, 4(a0)
     ret
-.p4777_0:
+.p4778_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEE6_M_putEPKci:
     .cfi_startproc
@@ -146373,26 +147598,26 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEE6_M_putEPKci:
     .cfi_offset s1, -12
     mv s0, a0
     lbu a0, 4(a0)
-    bnez a0, .p4778_0
+    bnez a0, .p4779_0
     mv s1, a2
     lw a0, 0(s0)
     lw a2, 0(a0)
     lw a3, 48(a2)
     mv a2, s1
     jalr a3
-    bne a0, s1, .p4778_1
-.p4778_0:
+    bne a0, s1, .p4779_1
+.p4779_0:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p4778_1:
+.p4779_1:
     li a0, 1
     sb a0, 4(s0)
-    j .p4778_0
-.p4778_2:
+    j .p4779_0
+.p4779_2:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPcvEET_S7_RKS3_:
@@ -146401,7 +147626,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPcvEET_S7_RKS3_:
     sw a3, 0(a0)
     sw zero, 4(a0)
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
-.p4779_0:
+.p4780_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPKcvEET_S8_RKS3_:
@@ -146410,7 +147635,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPKcvEET_S8_RKS3_:
     sw a3, 0(a0)
     sw zero, 4(a0)
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
-.p4780_0:
+.p4781_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IN9__gnu_cxx17__normal_iteratorIPcS4_EEvEET_SA_RKS3_:
@@ -146419,7 +147644,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IN9__gnu_cxx17__normal_it
     sw a3, 0(a0)
     sw zero, 4(a0)
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvT_SA_St20forward_iterator_tag
-.p4781_0:
+.p4782_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvT_SA_St20forward_iterator_tag:
@@ -146439,7 +147664,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     sub s2, a2, a1
     li a0, 15
     sw s2, 12(sp)
-    bgeu a0, s2, .p4782_0
+    bgeu a0, s2, .p4783_0
     addi a1, sp, 12
     mv a0, s0
     li a2, 0
@@ -146447,22 +147672,22 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     lw a1, 12(sp)
     sw a0, 0(s0)
     sw a1, 8(s0)
-    bnez s2, .p4782_1
-    j .p4782_2
-.p4782_0:
+    bnez s2, .p4783_1
+    j .p4783_2
+.p4783_0:
     lw a0, 0(s0)
-    beqz s2, .p4782_2
-.p4782_1:
+    beqz s2, .p4783_2
+.p4783_1:
     li a1, 1
-    bne s2, a1, .p4782_3
+    bne s2, a1, .p4783_3
     lbu a1, 0(s1)
     sb a1, 0(a0)
-    j .p4782_2
-.p4782_3:
+    j .p4783_2
+.p4783_3:
     mv a1, s1
     mv a2, s2
     call memcpy
-.p4782_2:
+.p4783_2:
     lw a0, 12(sp)
     lw a1, 0(s0)
     sw a0, 4(s0)
@@ -146474,7 +147699,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p4782_4:
+.p4783_4:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
@@ -146490,7 +147715,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
     mv s1, a0
     addi a0, a0, 8
     sw a0, 0(s1)
-    beqz a1, .p4830_0
+    beqz a1, .p4831_0
     mv s0, a1
     mv a0, a1
     call wcslen
@@ -146503,14 +147728,14 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
     lw s1, 4(sp)
     addi sp, sp, 16
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPKwEEvT_S8_St20forward_iterator_tag
-.p4830_0:
-    lui a0, %hi(.p4830_1)
-    addi a0, a0, %lo(.p4830_1)
+.p4831_0:
+    lui a0, %hi(.p4831_1)
+    addi a0, a0, %lo(.p4831_1)
     call _ZSt19__throw_logic_errorPKc
-.p4830_2:
+.p4831_2:
     .cfi_endproc
     .section .rodata
-.p4830_1:
+.p4831_1:
     .asciz "basic_string: construction from null is not valid"
     .balign 4
 
@@ -146519,14 +147744,14 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EjwRKS3_:
     addi a3, a0, 8
     sw a3, 0(a0)
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructEjw
-.p4831_0:
+.p4832_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv:
-.p4968_0:
+.p4969_0:
     .cfi_startproc
     .cfi_personality 155, DW.ref.__gxx_personality_v0
-    .cfi_lsda 27, .p4968_1
+    .cfi_lsda 27, .p4969_1
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -146543,56 +147768,56 @@ _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv:
     sw zero, 4(s0)
     sw zero, 8(s0)
     mv a2, a0
-    bltu a3, a0, .p4968_2
+    bltu a3, a0, .p4969_2
     mv a2, a3
-.p4968_2:
-    beqz a0, .p4968_3
-    beqz a2, .p4968_3
+.p4969_2:
+    beqz a0, .p4969_3
+    beqz a2, .p4969_3
     lw a3, 16(a1)
     sub a2, a2, a3
     srai a4, a2, 2
-.p4968_4:
+.p4969_4:
     mv a0, s0
     li a1, 0
     li a2, 0
     call _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p4968_5:
-    j .p4968_6
-.p4968_3:
+.p4969_5:
+    j .p4969_6
+.p4969_3:
     addi a1, a1, 36
-.p4968_7:
+.p4969_7:
     mv a0, s0
     call _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE9_M_assignERKS4_
-.p4968_8:
-.p4968_6:
+.p4969_8:
+.p4969_6:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p4968_9:
-.p4968_10:
+.p4969_9:
+.p4969_10:
     lw a1, 0(s0)
     mv s0, a0
-    beq a1, s1, .p4968_11
+    beq a1, s1, .p4969_11
     mv a0, a1
     call _ZdlPv
-.p4968_11:
+.p4969_11:
     mv a0, s0
     call _Unwind_Resume
-.p4968_12:
+.p4969_12:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p4968_1:
+.p4969_1:
     .byte 255, 255, 3
-    .uleb128 .p4968_13-.p4968_14
-.p4968_14:
-    .word .p4968_4-.p4968_0, .p4968_8-.p4968_4, .p4968_10-.p4968_0
+    .uleb128 .p4969_13-.p4969_14
+.p4969_14:
+    .word .p4969_4-.p4969_0, .p4969_8-.p4969_4, .p4969_10-.p4969_0
     .byte 0
-    .word .p4968_8-.p4968_0, .p4968_12-.p4968_8, 0
+    .word .p4969_8-.p4969_0, .p4969_12-.p4969_8, 0
     .byte 0
-.p4968_13:
+.p4969_13:
     .balign 4
 
 _ZNKSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEE3strEv:
@@ -146606,7 +147831,7 @@ _ZNKSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEE3strEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p4997_0:
+.p4998_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEE3strEv:
@@ -146620,7 +147845,7 @@ _ZNKSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEE3strEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p5016_0:
+.p5017_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEE3strEv:
@@ -146634,7 +147859,7 @@ _ZNKSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEE3strEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p5038_0:
+.p5039_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2Ev:
@@ -146642,7 +147867,7 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2Ev:
     li a1, -1
     sw a1, 4(a0)
     ret
-.p5040_0:
+.p5041_0:
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_istreamIwS1_E:
     .cfi_startproc
@@ -146654,7 +147879,7 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_istreamIwS1_E:
     li a1, -1
     sw a1, 4(a0)
     ret
-.p5041_0:
+.p5042_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
@@ -146662,12 +147887,12 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
     li a1, -1
     sw a1, 4(a0)
     ret
-.p5042_0:
+.p5043_0:
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEEdeEv:
     .cfi_startproc
     tail _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv
-.p5043_0:
+.p5044_0:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv:
@@ -146681,30 +147906,30 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv:
     mv s0, a0
     lw a1, 0(a0)
     lw a0, 4(a0)
-    beqz a1, .p5044_0
+    beqz a1, .p5045_0
     li a2, -1
-    bne a0, a2, .p5044_0
+    bne a0, a2, .p5045_0
     lw a0, 8(a1)
     lw a2, 12(a1)
-    bgeu a0, a2, .p5044_1
+    bgeu a0, a2, .p5045_1
     lw a0, 0(a0)
-.p5044_2:
+.p5045_2:
     li a1, -1
-    bne a0, a1, .p5044_0
+    bne a0, a1, .p5045_0
     sw zero, 0(s0)
     li a0, -1
-.p5044_0:
+.p5045_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p5044_1:
+.p5045_1:
     lw a0, 0(a1)
     lw a2, 36(a0)
     mv a0, a1
     jalr a2
-    j .p5044_2
-.p5044_3:
+    j .p5045_2
+.p5045_3:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEv:
@@ -146719,10 +147944,10 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEv:
     lw a0, 0(a0)
     lw a1, 8(a0)
     lw a2, 12(a0)
-    bgeu a1, a2, .p5045_0
+    bgeu a1, a2, .p5046_0
     addi a1, a1, 4
     sw a1, 8(a0)
-.p5045_1:
+.p5046_1:
     li a0, -1
     sw a0, 4(s0)
     mv a0, s0
@@ -146730,12 +147955,12 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEv:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p5045_0:
+.p5046_0:
     lw a1, 0(a0)
     lw a1, 40(a1)
     jalr a1
-    j .p5045_1
-.p5045_2:
+    j .p5046_1
+.p5046_2:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEi:
@@ -146752,11 +147977,11 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEi:
     lw s0, 0(a0)
     lw a0, 8(s0)
     lw a1, 12(s0)
-    bgeu a0, a1, .p5046_0
+    bgeu a0, a1, .p5047_0
     lw a1, 0(a0)
     addi a0, a0, 4
     sw a0, 8(s0)
-.p5046_1:
+.p5047_1:
     li a0, -1
     sw a0, 4(s1)
     mv a0, s0
@@ -146765,14 +147990,14 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEi:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5046_0:
+.p5047_0:
     lw a0, 0(s0)
     lw a1, 40(a0)
     mv a0, s0
     jalr a1
     mv a1, a0
-    j .p5046_1
-.p5046_2:
+    j .p5047_1
+.p5047_2:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE5equalERKS2_:
@@ -146798,7 +148023,7 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE5equalERKS2_:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5047_0:
+.p5048_0:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE9_M_at_eofEv:
@@ -146813,14 +148038,14 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE9_M_at_eofEv:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.p5048_0:
+.p5049_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEE9_S_is_eofEj:
     addi a0, a0, 1
     seqz a0, a0
     ret
-.p5049_0:
+.p5050_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_ostreamIwS1_E:
     .cfi_startproc
@@ -146832,7 +148057,7 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_ostreamIwS1_E:
     seqz a1, a1
     sb a1, 4(a0)
     ret
-.p5050_0:
+.p5051_0:
     .cfi_endproc
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
@@ -146840,7 +148065,7 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
     seqz a1, a1
     sb a1, 4(a0)
     ret
-.p5051_0:
+.p5052_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEaSEw:
     .cfi_startproc
@@ -146852,51 +148077,51 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEaSEw:
     .cfi_offset s0, -8
     mv s0, a0
     lbu a0, 4(a0)
-    bnez a0, .p5052_0
+    bnez a0, .p5053_0
     lw a0, 0(s0)
     lw a2, 20(a0)
     lw a3, 24(a0)
-    bgeu a2, a3, .p5052_1
+    bgeu a2, a3, .p5053_1
     sw a1, 0(a2)
     lw a2, 20(a0)
     addi a2, a2, 4
     sw a2, 20(a0)
-.p5052_2:
+.p5053_2:
     li a0, -1
-    bne a1, a0, .p5052_0
+    bne a1, a0, .p5053_0
     li a0, 1
     sb a0, 4(s0)
-.p5052_0:
+.p5053_0:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p5052_1:
+.p5053_1:
     lw a2, 0(a0)
     lw a2, 52(a2)
     jalr a2
     mv a1, a0
-    j .p5052_2
-.p5052_3:
+    j .p5053_2
+.p5053_3:
     .cfi_endproc
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEdeEv:
     ret
-.p5053_0:
+.p5054_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEppEi:
     ret
-.p5054_0:
+.p5055_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEppEv:
     ret
-.p5055_0:
+.p5056_0:
 
 _ZNKSt19ostreambuf_iteratorIwSt11char_traitsIwEE6failedEv:
     lbu a0, 4(a0)
     ret
-.p5056_0:
+.p5057_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEE6_M_putEPKwi:
     .cfi_startproc
@@ -146910,26 +148135,26 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEE6_M_putEPKwi:
     .cfi_offset s1, -12
     mv s0, a0
     lbu a0, 4(a0)
-    bnez a0, .p5057_0
+    bnez a0, .p5058_0
     mv s1, a2
     lw a0, 0(s0)
     lw a2, 0(a0)
     lw a3, 48(a2)
     mv a2, s1
     jalr a3
-    bne a0, s1, .p5057_1
-.p5057_0:
+    bne a0, s1, .p5058_1
+.p5058_0:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5057_1:
+.p5058_1:
     li a0, 1
     sb a0, 4(s0)
-    j .p5057_0
-.p5057_2:
+    j .p5058_0
+.p5058_2:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPwvEET_S7_RKS3_:
@@ -146938,7 +148163,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPwvEET_S7_RKS3_:
     sw a3, 0(a0)
     sw zero, 4(a0)
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPwEEvT_S7_St20forward_iterator_tag
-.p5058_0:
+.p5059_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPKwvEET_S8_RKS3_:
@@ -146947,7 +148172,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPKwvEET_S8_RKS3_:
     sw a3, 0(a0)
     sw zero, 4(a0)
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPKwEEvT_S8_St20forward_iterator_tag
-.p5059_0:
+.p5060_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IN9__gnu_cxx17__normal_iteratorIPwS4_EEvEET_SA_RKS3_:
@@ -146956,7 +148181,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IN9__gnu_cxx17__normal_it
     sw a3, 0(a0)
     sw zero, 4(a0)
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvT_SA_St20forward_iterator_tag
-.p5060_0:
+.p5061_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvT_SA_St20forward_iterator_tag:
@@ -146977,7 +148202,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     srai s2, a2, 2
     li a0, 3
     sw s2, 12(sp)
-    bgeu a0, s2, .p5061_0
+    bgeu a0, s2, .p5062_0
     addi a1, sp, 12
     mv a0, s0
     li a2, 0
@@ -146985,22 +148210,22 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     lw a1, 12(sp)
     sw a0, 0(s0)
     sw a1, 8(s0)
-    bnez s2, .p5061_1
-    j .p5061_2
-.p5061_0:
+    bnez s2, .p5062_1
+    j .p5062_2
+.p5062_0:
     lw a0, 0(s0)
-    beqz s2, .p5061_2
-.p5061_1:
+    beqz s2, .p5062_2
+.p5062_1:
     li a1, 1
-    bne s2, a1, .p5061_3
+    bne s2, a1, .p5062_3
     lw a1, 0(s1)
     sw a1, 0(a0)
-    j .p5061_2
-.p5061_3:
+    j .p5062_2
+.p5062_3:
     mv a1, s1
     mv a2, s2
     call wmemcpy
-.p5061_2:
+.p5062_2:
     lw a0, 12(sp)
     lw a1, 0(s0)
     sw a0, 4(s0)
@@ -147013,7 +148238,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     lw s2, 16(sp)
     addi sp, sp, 32
     ret
-.p5061_4:
+.p5062_4:
     .cfi_endproc
 
 _ZStrsIcSt11char_traitsIcEERSt13basic_istreamIT_T0_ES6_PS3_:
@@ -147033,7 +148258,7 @@ _ZStrsIcSt11char_traitsIcEERSt13basic_istreamIT_T0_ES6_PS3_:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p5062_0:
+.p5063_0:
     .cfi_endproc
 
 _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Pa:
@@ -147053,7 +148278,7 @@ _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Pa:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p5063_0:
+.p5064_0:
     .cfi_endproc
 
 _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Ph:
@@ -147073,7 +148298,7 @@ _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Ph:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p5064_0:
+.p5065_0:
     .cfi_endproc
 
 _ZStrsIwSt11char_traitsIwEERSt13basic_istreamIT_T0_ES6_PS3_:
@@ -147093,7 +148318,7 @@ _ZStrsIwSt11char_traitsIwEERSt13basic_istreamIT_T0_ES6_PS3_:
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.p5065_0:
+.p5066_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1EPKcRKS3_:
@@ -147157,41 +148382,49 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC1IN9__gnu_cxx17__normal_it
     j _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IN9__gnu_cxx17__normal_iteratorIPwS4_EEvEET_SA_RKS3_
 
 _ZNSt6locale4noneE:
+    .section .data.rel.ro
     .word 0
     .balign 4
 
 _ZNSt6locale5ctypeE:
+    .section .data.rel.ro
     .word 1
     .balign 4
 
 _ZNSt6locale7numericE:
+    .section .data.rel.ro
     .word 2
     .balign 4
 
 _ZNSt6locale7collateE:
+    .section .data.rel.ro
     .word 4
     .balign 4
 
 _ZNSt6locale4timeE:
+    .section .data.rel.ro
     .word 8
     .balign 4
 
 _ZNSt6locale8monetaryE:
+    .section .data.rel.ro
     .word 16
     .balign 4
 
 _ZNSt6locale8messagesE:
+    .section .data.rel.ro
     .word 32
     .balign 4
 
 _ZNSt6locale3allE:
+    .section .data.rel.ro
     .word 63
     .balign 4
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE18_M_construct_aux_2Ejc:
     .cfi_startproc
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEjc
-.p5304_0:
+.p5305_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__normal_iteratorIPcS4_EEjc:
@@ -147202,7 +148435,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__norm
     mv a3, a2
     li a2, 0
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE14_M_replace_auxEjjjc
-.p5378_0:
+.p5379_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_jc:
@@ -147212,7 +148445,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub a2, a2, a1
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE14_M_replace_auxEjjjc
-.p5379_0:
+.p5380_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__normal_iteratorIPcS4_EEc:
@@ -147241,7 +148474,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__norm
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5386_0:
+.p5387_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__normal_iteratorIPcS4_EE:
@@ -147268,7 +148501,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__norma
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5388_0:
+.p5389_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_:
@@ -147286,17 +148519,17 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__norma
     lw a3, 4(s0)
     add a3, a0, a3
     sub s1, a1, a0
-    beq a3, a2, .p5389_0
+    beq a3, a2, .p5390_0
     sub a2, a2, a1
     mv a0, s0
     mv a1, s1
     call _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE8_M_eraseEjj
-    j .p5389_1
-.p5389_0:
+    j .p5390_1
+.p5390_0:
     sw s1, 4(s0)
     add a0, a0, s1
     sb zero, 0(a0)
-.p5389_1:
+.p5390_1:
     lw a0, 0(s0)
     add a0, a0, s1
     lw ra, 12(sp)
@@ -147304,7 +148537,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__norma
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5389_2:
+.p5390_2:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_RKS4_:
@@ -147317,7 +148550,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     mv a1, a3
     mv a3, a5
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5394_0:
+.p5395_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKcj:
@@ -147327,7 +148560,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub a2, a2, a1
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5395_0:
+.p5396_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKc:
@@ -147363,7 +148596,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     lw s3, 12(sp)
     addi sp, sp, 32
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5396_0:
+.p5397_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_S7_S7_:
@@ -147374,7 +148607,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub a4, a4, a3
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5397_0:
+.p5398_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKcSA_:
@@ -147385,7 +148618,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub a4, a4, a3
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5398_0:
+.p5399_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_S8_S8_:
@@ -147396,7 +148629,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub a4, a4, a3
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5399_0:
+.p5400_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_NS6_IPKcS4_EESB_:
@@ -147407,13 +148640,13 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub a4, a4, a3
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5400_0:
+.p5401_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE18_M_construct_aux_2Ejw:
     .cfi_startproc
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructEjw
-.p5453_0:
+.p5454_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__normal_iteratorIPwS4_EEjw:
@@ -147425,7 +148658,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__norm
     mv a3, a2
     li a2, 0
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE14_M_replace_auxEjjjw
-.p5526_0:
+.p5527_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_jw:
@@ -147437,7 +148670,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     srai a2, a2, 2
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE14_M_replace_auxEjjjw
-.p5527_0:
+.p5528_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__normal_iteratorIPwS4_EEw:
@@ -147466,7 +148699,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__norm
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5534_0:
+.p5535_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__normal_iteratorIPwS4_EE:
@@ -147493,7 +148726,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__norma
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5536_0:
+.p5537_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_:
@@ -147514,17 +148747,17 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__norma
     slli a4, a4, 2
     add a4, a3, a4
     srai a1, s1, 2
-    beq a4, a2, .p5537_0
+    beq a4, a2, .p5538_0
     sub a2, a2, a0
     srai a2, a2, 2
     mv a0, s0
     call _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE8_M_eraseEjj
-    j .p5537_1
-.p5537_0:
+    j .p5538_1
+.p5538_0:
     sw a1, 4(s0)
     add a3, a3, s1
     sw zero, 0(a3)
-.p5537_1:
+.p5538_1:
     lw a0, 0(s0)
     add a0, a0, s1
     lw ra, 12(sp)
@@ -147532,7 +148765,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__norma
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.p5537_2:
+.p5538_2:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_RKS4_:
@@ -147547,7 +148780,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     mv a1, a3
     mv a3, a5
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5542_0:
+.p5543_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKwj:
@@ -147559,7 +148792,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     srai a2, a2, 2
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5543_0:
+.p5544_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKw:
@@ -147597,7 +148830,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     lw s3, 12(sp)
     addi sp, sp, 32
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5544_0:
+.p5545_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_S7_S7_:
@@ -147611,7 +148844,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     srai a4, a4, 2
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5545_0:
+.p5546_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKwSA_:
@@ -147625,7 +148858,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     srai a4, a4, 2
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5546_0:
+.p5547_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_S8_S8_:
@@ -147639,7 +148872,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     srai a4, a4, 2
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5547_0:
+.p5548_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_NS6_IPKwS4_EESB_:
@@ -147653,7 +148886,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     srai a4, a4, 2
     mv a1, a5
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5548_0:
+.p5549_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvS9_T_SA_:
@@ -147665,7 +148898,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertIN9__gnu_cxx17__norm
     li a2, 0
     mv a3, a5
     tail _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEjjPKcj
-.p5586_0:
+.p5587_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvS9_T_SA_:
@@ -147679,5 +148912,5 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertIN9__gnu_cxx17__norm
     li a2, 0
     mv a3, a5
     tail _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEjjPKwj
-.p5587_0:
+.p5588_0:
     .cfi_endproc

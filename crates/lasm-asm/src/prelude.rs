@@ -128,6 +128,12 @@ pub fn link<I>(
     let mut missing: HashSet<String> = HashSet::new();
     let mut end_of_text = Some(end_of_text);
     let mut data = Vec::new();
+    let number = |offset| {
+        Arg::Expr(Expr {
+            offset,
+            ..Expr::default()
+        })
+    };
     loop {
         let defined: HashSet<&str> = items
             .iter()
@@ -175,14 +181,21 @@ pub fn link<I>(
         for chunk in found {
             if chunk.iter().any(|i| matches!(i.kind, ItemKind::Instr(_))) {
                 items.push(directive(".text", Vec::new()));
+                // A pointer to a C++ member function that is odd means a virtual one on x86-64.
+                if matches!(chunk.first().map(|i| &i.kind), Some(ItemKind::Label(name)) if name.starts_with("_ZN"))
+                {
+                    items.push(directive(".balign", vec![number(2)]));
+                }
                 items.extend(chunk);
             } else {
-                let sixteen = Expr {
-                    offset: 16,
-                    ..Expr::default()
+                // A thread-local variable says so after its label.
+                let own = |item: &&Item<I>| matches!(&item.kind, ItemKind::Directive { name, args } if name == ".section" && !args.is_empty() && !is_rodata(item));
+                let section = match chunk.iter().find(own).map(|item| &item.kind) {
+                    Some(ItemKind::Directive { name, args }) => directive(name, args.clone()),
+                    _ => directive(".data", Vec::new()),
                 };
-                data.push(directive(".data", Vec::new()));
-                data.push(directive(".balign", vec![Arg::Expr(sixteen)]));
+                data.push(section);
+                data.push(directive(".balign", vec![number(16)]));
                 // What comes before the last constant can't be written on ARM.
                 data.extend(chunk.into_iter().filter(|item| !is_rodata(item)));
             }

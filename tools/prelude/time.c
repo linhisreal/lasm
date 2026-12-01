@@ -1,6 +1,6 @@
 #include "base.h"
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 
 #if __SIZEOF_POINTER__ == 8 || defined(__arm__)
 typedef long seconds;
@@ -26,8 +26,11 @@ typedef struct {
     }
 CLOCK(clock_gettime, timespec, SYS_CLOCK)
 
+void (*__lasm_on_wait)(void);
 int clock_nanosleep(int which, int flags, const timespec *t, timespec *left)
 {
+    if (__lasm_on_wait)
+        __lasm_on_wait();
     return -call5(SYS_SLEEP, which, flags, (long)t, (long)left, 0);
 }
 int nanosleep(const timespec *t, timespec *left)

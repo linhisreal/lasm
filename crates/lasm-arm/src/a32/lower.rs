@@ -2,7 +2,7 @@ use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Va
 
 use super::decode::{Decoded, System, counter, decode, is_barrier, plain, system_register};
 use super::native::pc_value;
-use super::{covered_by, skips, writes_pc};
+use super::{THREAD, covered_by, skips, writes_pc};
 use crate::a64::lower::flags::{CARRY, Kind};
 use crate::a64::lower::ops::{Lowerer, ZERO, slot};
 use crate::a64::lower::{END_OF_TEXT, NZCV, xlo};
@@ -151,6 +151,7 @@ impl Lowerer<'_> {
             "mrc" if let Some((from, rd)) = system_register(ops) => {
                 let value = match from {
                     // There is one thread, so its pointer is 0.
+                    System::Thread if self.program.thread => Value::Reg(Reg(THREAD)),
                     System::Thread => ZERO,
                     System::Frequency => Value::Imm(1_000_000),
                 };
@@ -751,7 +752,11 @@ impl Lowerer<'_> {
             .map(|i| self.reg(ops, i))
             .collect::<Result<_>>()?;
         let mut loaded = Vec::new();
-        // One thread, so an exclusive store always succeeds.
+        let held = store.then(|| self.reserved(base));
+        if !store {
+            self.reserve(base);
+        }
+        let from = self.ops.len();
         for (k, &g) in regs.iter().enumerate() {
             let offset = offset + 4 * k as i32;
             if store {
@@ -769,8 +774,8 @@ impl Lowerer<'_> {
         for (g, v) in loaded {
             self.write(g, &v);
         }
-        if let Some(status) = status {
-            self.write(status, &[ZERO]);
+        if let (Some(status), Some(held)) = (status, held) {
+            self.end_reservation(status, held, from);
         }
         Ok(None)
     }

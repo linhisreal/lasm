@@ -1,6 +1,6 @@
 #include "base.h"
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 void *memcpy(void *to, const void *from, size_t n);
 long read(int fd, void *to, size_t n);
 long write(int fd, const void *from, size_t n);

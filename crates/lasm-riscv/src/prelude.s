@@ -717,6 +717,7 @@ fmaf.ilp32f:
     ret
 
 __tls_get_addr:
+    add a0, a0, tp
     ret
 
 __riscv_save_0:
@@ -1199,6 +1200,10 @@ _Unwind_Resume_or_Rethrow_throws:
 
 _Unwind_Resume_throws:
     la t0, __lasm_resume
+    j __lasm_enter
+
+__lasm_unwind_all_throws:
+    la t0, __lasm_unwind_all_from
     j __lasm_enter
 
 _Unwind_Backtrace_throws:

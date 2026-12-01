@@ -152,6 +152,8 @@ __stack_chk_guard:
 
 
 __tls_get_addr:
+    mrs x1, tpidr_el0
+    add x0, x0, x1
     ret
 
 __arm_sme_state:
@@ -285,6 +287,11 @@ _Unwind_Resume_or_Rethrow_throws:
 _Unwind_Resume_throws:
     adrp x9, __lasm_resume
     add x9, x9, :lo12:__lasm_resume
+    b __lasm_enter
+
+__lasm_unwind_all_throws:
+    adrp x9, __lasm_unwind_all_from
+    add x9, x9, :lo12:__lasm_unwind_all_from
     b __lasm_enter
 
 _Unwind_Backtrace_throws:

@@ -8,7 +8,8 @@ int strcmp(const char *a, const char *b);
 char *setlocale(int kind, const char *name);
 
 enum { NAME = 32, NO_ENTRY = 2, INVALID = 22 };
-extern int __lasm_errno, __lasm_utf8;
+extern __thread int __lasm_errno;
+extern int __lasm_utf8;
 extern char __lasm_locale_names[LC_KINDS][NAME];
 extern const unsigned short __lasm_class[384];
 extern const int __lasm_lower[384], __lasm_upper[384];

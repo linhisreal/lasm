@@ -13,7 +13,7 @@ void free(void *p);
 u8 *__lasm_whole_file(const char *path, long *size);
 typedef __WCHAR_TYPE__ wchar;
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 const u32 *__lasm_rules[LC_KINDS];
 int __lasm_alphabet;
 // Whether characters are more than ASCII.

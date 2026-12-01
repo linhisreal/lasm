@@ -1,6 +1,6 @@
 #include "base.h"
 
-extern int __lasm_errno;
+extern __thread int __lasm_errno;
 
 #if __SIZEOF_POINTER__ == 4 && !defined(__arm__)
 typedef i64 offset;
@@ -46,6 +46,7 @@ void *mremap(void *at, size_t size, size_t wanted, int flags, ...)
     return (void *)checked(call5(SYS_MREMAP, (long)at, size, wanted, flags, to));
 }
 
+int __lasm_processors(void);
 int getpagesize(void) { return PAGE; }
 
 long sysconf(int name)
@@ -95,7 +96,7 @@ long sysconf(int name)
         return 32;
     case 83: // _SC_NPROCESSORS_CONF, _SC_NPROCESSORS_ONLN
     case 84:
-        return 1;
+        return __lasm_processors();
     case 85: // _SC_PHYS_PAGES
     case 86: // _SC_AVPHYS_PAGES
         // The stack starts at the top of memory, and memory comes in 64 KiB.

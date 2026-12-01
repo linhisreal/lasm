@@ -105,14 +105,22 @@ impl Lowerer<'_> {
             "ldr" | "ldrb" | "ldrh" | "ldrsb" | "ldrsh" | "ldrsw" | "ldur" | "ldurb" | "ldurh"
             | "ldursb" | "ldursh" | "ldursw" | "ldp" | "ldpsw" | "ldnp" | "ldar" | "ldarb"
             | "ldarh" | "ldxr" | "ldxrb" | "ldxrh" | "ldaxr" | "ldaxrb" | "ldaxrh" | "ldapr"
-            | "ldxp" | "ldaxp" => self.load(mnemonic, ops)?,
+            | "ldxp" | "ldaxp" => {
+                if mnemonic.contains('x') {
+                    let (base, ..) = self.address(ops, ops.len() - 1)?;
+                    self.reserve(base);
+                }
+                self.load(mnemonic, ops)?;
+            }
             "str" | "strb" | "strh" | "stur" | "sturb" | "sturh" | "stp" | "stnp" | "stlr"
             | "stlrb" | "stlrh" => self.store(mnemonic, ops, 0)?,
             "stxr" | "stxrb" | "stxrh" | "stlxr" | "stlxrb" | "stlxrh" | "stxp" | "stlxp" => {
-                // One thread: an exclusive store always succeeds.
                 let status = self.reg(ops, 0)?;
+                let (base, ..) = self.address(ops, ops.len() - 1)?;
+                let held = self.reserved(base);
+                let from = self.ops.len();
                 self.store(mnemonic, ops, 1)?;
-                self.write(status, &[ZERO]);
+                self.end_reservation(status, held, from);
             }
             "b" => {
                 self.count(ops, &[1])?;

@@ -114,3 +114,25 @@ fn examples_compile() {
         );
     }
 }
+
+#[test]
+fn null_pointer_reports_address() {
+    let dir = std::env::temp_dir().join("lasm-e2e-null");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("null.s");
+    fs::write(&input, "main:\n    lw a0, 0(zero)\n    ret\n").unwrap();
+    let output = dir.join("null.luau");
+    assert!(build(&input, &output).status.success());
+    let ran = Command::new("lune")
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert!(!ran.status.success());
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert!(
+        stderr.contains("memory access at 0x00000000 is out of bounds"),
+        "{stderr}"
+    );
+}

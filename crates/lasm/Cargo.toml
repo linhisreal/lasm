@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 lasm-ir.workspace = true
 lasm-riscv.workspace = true
+lasm-x86.workspace = true
 lasm-codegen.workspace = true
 anyhow.workspace = true
 clap.workspace = true

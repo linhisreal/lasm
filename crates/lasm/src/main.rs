@@ -37,6 +37,8 @@ enum Command {
 #[derive(Clone, Copy, ValueEnum)]
 enum Arch {
     Riscv,
+    #[value(name = "x86-64", alias = "x86_64")]
+    X86_64,
 }
 
 fn main() -> ExitCode {
@@ -80,6 +82,7 @@ fn build(input: &Path, output: &Path, arch: Arch) -> Result<()> {
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
         Arch::Riscv => lasm_riscv::compile(&source),
+        Arch::X86_64 => lasm_x86::compile(&source),
     }
     .map_err(|d| {
         anyhow::anyhow!(

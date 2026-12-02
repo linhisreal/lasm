@@ -10,6 +10,7 @@ license = "MIT"
 [workspace.dependencies]
 lasm-ir = { path = "crates/lasm-ir" }
 lasm-riscv = { path = "crates/lasm-riscv" }
+lasm-x86 = { path = "crates/lasm-x86" }
 lasm-codegen = { path = "crates/lasm-codegen" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

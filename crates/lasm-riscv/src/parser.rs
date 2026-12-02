@@ -27,9 +27,9 @@ pub enum ItemKind {
 pub enum Operand {
     Reg(u8),
     Imm(i64),
-    Sym(String),
-    Hi(String),
-    Lo(String),
+    Sym(String, i64),
+    Hi(String, i64),
+    Lo(String, i64),
     Mem { offset: Box<Operand>, base: u8 },
     Str(Vec<u8>),
 }
@@ -107,12 +107,17 @@ impl Parser<'_> {
     }
 
     fn statement(&mut self, items: &mut Vec<Item>) -> Result<(), Diagnostic> {
-        while let (Tok::Ident(name), Some(Tok::Colon)) = (&self.peek().tok, self.peek_at(1)) {
+        loop {
+            let name = match (&self.peek().tok, self.peek_at(1)) {
+                (Tok::Ident(name), Some(Tok::Colon)) => name.clone(),
+                (Tok::Int(n), Some(Tok::Colon)) if *n >= 0 => n.to_string(),
+                _ => break,
+            };
             let token = self.peek();
             items.push(Item {
                 line: token.line,
                 col: token.col,
-                kind: ItemKind::Label(name.clone()),
+                kind: ItemKind::Label(name),
                 operand_cols: Vec::new(),
             });
             self.pos += 2;
@@ -185,7 +190,7 @@ impl Parser<'_> {
                         format!("unknown register `{name}`"),
                     ));
                 }
-                Operand::Sym(name)
+                Operand::Sym(name, self.symbol_offset()?)
             }
             Tok::Int(value) => Operand::Imm(value),
             Tok::Minus => match self.next().tok {
@@ -228,6 +233,22 @@ impl Parser<'_> {
         })
     }
 
+    fn symbol_offset(&mut self) -> Result<i64, Diagnostic> {
+        let sign = match self.peek().tok {
+            Tok::Plus => 1,
+            Tok::Minus => -1,
+            _ => return Ok(0),
+        };
+        self.pos += 1;
+        match self.next().tok {
+            Tok::Int(value) => Ok(sign * value),
+            _ => {
+                self.pos -= 1;
+                Err(self.error("expected a number after the symbol's `+` or `-`"))
+            }
+        }
+    }
+
     fn relocation(&mut self) -> Result<Operand, Diagnostic> {
         let kind = match &self.peek().tok {
             Tok::Ident(kind) if kind == "hi" || kind == "lo" => kind.clone(),
@@ -239,11 +260,12 @@ impl Parser<'_> {
             return Err(self.error("expected a symbol"));
         };
         self.pos += 1;
+        let offset = self.symbol_offset()?;
         self.expect(Tok::RParen, "`)`")?;
         Ok(if kind == "hi" {
-            Operand::Hi(symbol)
+            Operand::Hi(symbol, offset)
         } else {
-            Operand::Lo(symbol)
+            Operand::Lo(symbol, offset)
         })
     }
 }
@@ -314,8 +336,8 @@ mod tests {
         else {
             panic!()
         };
-        assert_eq!(first[1], Operand::Hi("msg".into()));
-        assert_eq!(second[2], Operand::Lo("msg".into()));
+        assert_eq!(first[1], Operand::Hi("msg".into(), 0));
+        assert_eq!(second[2], Operand::Lo("msg".into(), 0));
         assert_eq!(items[1].line, 2);
     }
 
@@ -355,6 +377,25 @@ mod tests {
         let err = parse("add a0, a9, a1").unwrap_err();
         assert_eq!((err.line, err.col), (1, 9));
         assert!(err.message.contains("a9"), "{}", err.message);
+    }
+
+    #[test]
+    fn parses_symbol_offsets() {
+        assert_eq!(instr("la a0, msg+4")[1], Operand::Sym("msg".into(), 4));
+        assert_eq!(
+            instr("lui a0, %hi(msg-8)")[1],
+            Operand::Hi("msg".into(), -8)
+        );
+    }
+
+    #[test]
+    fn parses_numeric_labels() {
+        let items = parse("1: j 1b").unwrap();
+        assert_eq!(items[0].kind, ItemKind::Label("1".into()));
+        let ItemKind::Instr { operands, .. } = &items[1].kind else {
+            panic!()
+        };
+        assert_eq!(operands[0], Operand::Sym("1b".into(), 0));
     }
 
     #[test]

@@ -9,6 +9,8 @@ local SyscallAbis = require("./SyscallAbis")
 local Tags = require("../../arm/Tags")
 local Threads = require("../../run/Threads")
 
+local TWO_32 = 4294967296
+
 -- Only the arguments a syscall takes are current, since RISC-V programs sync just those.
 export type Handler = (
 	args: { number },
@@ -60,6 +62,8 @@ export type Context = {
 	high: (i: number) -> number?,
 	huge: (i: number) -> boolean,
 	text: (mem: buffer, at: number) -> string?,
+	-- Seconds, or nil out of memory, and nanoseconds, `offset` past what argument `i` points to.
+	moment: (mem: buffer, i: number, offset: number, size: number) -> (number?, number),
 	named: (mem: buffer, at: number, act: (path: string) -> number) -> number,
 }
 
@@ -88,6 +92,20 @@ function CallContext.new(
 		return nil
 	end
 
+	local function moment(mem: buffer, i: number, offset: number, size: number): (number?, number)
+		local at = regs[abi.args[i]] + offset
+		if (high(i) or 0) ~= 0 or at + size > buffer.len(mem) then
+			return nil, 0
+		elseif rights and rights.stops(at, size, false) then
+			return nil, 0
+		end
+		local seconds = buffer.readi32(mem, at)
+		if size == 16 then
+			seconds = buffer.readi32(mem, at + 4) * TWO_32 + buffer.readu32(mem, at)
+		end
+		return seconds, buffer.readu32(mem, at + size // 2)
+	end
+
 	return {
 		abi = abi,
 		regs = regs,
@@ -97,6 +115,7 @@ function CallContext.new(
 			return (high(i) or 0) ~= 0
 		end,
 		text = text,
+		moment = moment,
 		named = function(mem, at, act)
 			local path = text(mem, at)
 			return if path then act(path) else Errno.EFAULT

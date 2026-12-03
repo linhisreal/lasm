@@ -7,6 +7,7 @@ local MOST_LINKS = 40
 local SEARCH = 1
 local FILE, FOLDER, SHARED, READ_FILE, READ_FOLDER = 0x1A4, 0x1ED, 0x3FF, 0x124, 0x16D
 
+export type Moment = { seconds: number, nanoseconds: number }
 export type Node = {
 	entries: { [string]: Node }?,
 	parent: Node?,
@@ -18,6 +19,9 @@ export type Node = {
 	mode: number,
 	id: number,
 	changed: number,
+	modified: number,
+	-- The times a program gave the file, exact to the nanosecond.
+	given: { read: Moment, written: Moment }?,
 	links: number,
 }
 
@@ -25,6 +29,7 @@ export type FileTree = {
 	root: Node,
 	make: (parent: Node?, mode: number, entries: { [string]: Node }?) -> Node,
 	touch: (node: Node) -> (),
+	now: () -> number,
 	-- `still` follows a link at the end only before a slash, and "never" not even then.
 	find: (path: string, start: Node, still: (boolean | "never")?) -> (number, Node, string, Node?),
 }
@@ -57,6 +62,7 @@ function FileTree.new(given: { [string]: string }, now: () -> number): FileTree
 
 	local function make(parent: Node?, mode: number, entries: { [string]: Node }?): Node
 		count += 1
+		local time = now()
 		return {
 			entries = entries,
 			parent = parent,
@@ -64,7 +70,8 @@ function FileTree.new(given: { [string]: string }, now: () -> number): FileTree
 			size = 0,
 			mode = mode,
 			id = count,
-			changed = now(),
+			changed = time,
+			modified = time,
 			links = 1,
 		}
 	end
@@ -179,8 +186,10 @@ function FileTree.new(given: { [string]: string }, now: () -> number): FileTree
 	return {
 		root = root,
 		make = make,
+		now = now,
 		touch = function(node)
-			node.changed = now()
+			local time = now()
+			node.changed, node.modified, node.given = time, time, nil
 		end,
 		find = find,
 	}

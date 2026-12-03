@@ -622,18 +622,31 @@ int __eqhf2(_Float16 a, _Float16 b)
 }
 int __nehf2(_Float16 a, _Float16 b) { return __eqhf2(a, b); }
 #endif
+#define BRAIN(word) ((union { unsigned short u; __bf16 f; }) { (unsigned short)(word) }.f)
 #ifdef __x86_64__
 long double __extendhfxf2(_Float16 x) { return __lasm_from_half(HALF_BITS(x)); }
-_Float16 __truncxfhf2(long double x)
+INLINE u64 odd(long double x)
 {
-    // Round to odd first, so that the second rounding is the only one that counts.
+    // Rounded to odd, so that the second rounding is the only one that counts.
     double d = (double)x;
     u64 u = from_double(d);
     if (d == d && d != x && !(u & 1))
         u += (d < 0 ? d > x : d < x) ? 1 : -1;
-    return HALF(__lasm_narrow(u, 10, 31));
+    return u;
 }
-#define BRAIN(word) ((union { unsigned short u; __bf16 f; }) { (unsigned short)(word) }.f)
+_Float16 __truncxfhf2(long double x) { return HALF(__lasm_narrow(odd(x), 10, 31)); }
+__bf16 __truncxfbf2(long double x) { return BRAIN(__lasm_narrow(odd(x), 7, 255)); }
+#endif
+#if defined(__x86_64__) || defined(__aarch64__)
+float __extendbfsf2(__bf16 x)
+{
+    u32 word = (u32)((union { __bf16 f; unsigned short u; }) { x }.u) << 16;
+    return to_float((word & 0x7FFFFFFF) > 0x7F800000 ? word | 1 << 22 : word);
+}
+__bf16 __trunchfbf2(_Float16 x)
+{
+    return BRAIN(__lasm_narrow(from_double(__lasm_from_half((union { _Float16 f; unsigned short u; }) { x }.u)), 7, 255));
+}
 __bf16 __truncsfbf2(float x) { return BRAIN(__lasm_narrow(from_double(x), 7, 255)); }
 __bf16 __truncdfbf2(double x) { return BRAIN(__lasm_narrow(from_double(x), 7, 255)); }
 #endif

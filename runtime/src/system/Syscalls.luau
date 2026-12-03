@@ -56,31 +56,24 @@ end
 
 local function sleeps(context: CallContext.Context, began: number): CallContext.Calls
 	local options = context.options
-	local rights = options.rights
 	local calls: CallContext.Calls = {}
 	for number, form in context.abi.sleeps do
 		local size, from = form.size, form.from
-		local half = size // 2
 		calls[number] = function(args, mem)
 			local which, flags = 1, 0
 			if from == 3 then
 				which, flags = args[1], args[2]
 			end
-			local at = args[from]
 			if which > LAST_CLOCK or which == OWN_THREAD then
 				return Errno.EINVAL
-			elseif context.huge(from) or at + size > buffer.len(mem) then
-				return Errno.EFAULT
-			elseif rights and rights.stops(at, size, false) then
-				return Errno.EFAULT
 			end
-			local seconds, nanoseconds = buffer.readu32(mem, at), buffer.readu32(mem, at + half)
-			local high = if size == 16 then buffer.readi32(mem, at + 4) else 0
-			local negative = high < 0 or size == 8 and seconds >= 0x80000000
-			if negative or nanoseconds >= 1e9 then
+			local seconds, nanoseconds = context.moment(mem, from, 0, size)
+			if not seconds then
+				return Errno.EFAULT
+			elseif seconds < 0 or nanoseconds >= 1e9 then
 				return Errno.EINVAL
 			end
-			local wanted = seconds + high * TWO_32 + nanoseconds / 1e9
+			local wanted = seconds + nanoseconds / 1e9
 			if flags % 2 == 0 then
 				wanted += options.clock()
 			elseif DATES[which] then

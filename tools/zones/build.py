@@ -82,4 +82,7 @@ for data, names in sorted(groups.items(), key=lambda g: g[1]):
     lines.append(f'\t\t["{" ".join(names)}"] = "{packed} {letters}|{rule}",')
 lines += ["\t} :: { [string]: string },", "}", ""]
 OUT.write_text("\n".join(lines))
+text = pathlib.Path(SOURCE).read_text()
+assert "]]" not in text
+OUT.with_name("ZoneSource.luau").write_text("--!strict\nreturn [[\n" + text + "]]\n")
 print(len(files), "names,", len(groups), "zones,", OUT.stat().st_size, "bytes")

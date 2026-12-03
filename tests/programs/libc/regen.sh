@@ -5,10 +5,10 @@ native=$(mktemp -d)
 trap 'rm -rf "$native"' EXIT
 # The time zones as the runtime has them.
 zic -b slim -d "$native/zones" /usr/share/zoneinfo/tzdata.zi
-# The locales that locales.c uses.
+# The locales that the program uses.
 locales() {
     mkdir "$native/locales"
-    grep -o '"[a-z]*_[A-Z]*\(.UTF-8\)\?"' locales.c | tr -d '"' | sort -u | while read -r name; do
+    grep -o '"[a-z]*_[A-Z]*\(.UTF-8\)\?"' "$src" | tr -d '"' | sort -u | while read -r name; do
         [ ! -e "/usr/share/i18n/locales/${name%.*}" ] ||
             localedef --no-archive -i "${name%.*}" -f UTF-8 "$native/locales/${name%.UTF-8}$(echo "$name" | sed -n 's/.*[.]UTF-8/.utf8/p')"
     done
@@ -39,6 +39,7 @@ coverage() {
 }
 for src in ${*:-*.c *.cpp}; do
     name=${src%.c*}
+    rm -rf "$native/locales"
     if [ "$name" = coverage ]; then
         gcc -S -w -O1 --coverage -o "$native/run.s" "$src"
         coverage ../x86_64/libc/coverage.s < "$native/run.s"
@@ -70,15 +71,22 @@ for src in ${*:-*.c *.cpp}; do
         overflow-riscv | overflow-arm) define="-DNARROW" ;;
         esac
         run="env TZ=UTC0 TZDIR=$native/zones LANG=C.UTF-8 $user ./run"
-        if [ "$name" = locales ]; then
+        case $name in
+        locales | translations)
             [ -e "$native/locales" ] || locales
             run="env TZ=UTC0 LOCPATH=$native/locales $user ./run"
-        fi
+            ;;
+        esac
         # Where there is no shell.
         if [ "$name" = process ]; then
             define=-static
             mkdir -p "$native/root" && chown 1000 "$native/root"
             run="env -i /usr/sbin/chroot --userspec=1000 root /run"
+        fi
+        # libstdc++ 13 gets some times wrong ("-0:16:8" loses its minus), so this runs with the file lasm uses.
+        if [ "$name" = zones_cpp ]; then
+            clang++ -std=gnu++20 -w -O1 -fno-access-control -c -o "$native/zones.o" ../../../tools/prelude/plus/zones.cpp
+            link="$native/zones.o -lstdc++"
         fi
         $gnu -O1 -w -fno-builtin -DNATIVE $define $flags -o "$native/run" "$src" $link -lquadmath -lm
         [ "$name" != process ] || cp "$native/run" "$native/root/run"

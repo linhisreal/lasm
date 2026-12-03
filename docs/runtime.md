@@ -106,6 +106,8 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 291 | 332 | 397 | `statx` | folder, path, flags, mask (ignored), buffer |
 | 48, 439 | 269, 439 | 334, 439 | `faccessat`, `faccessat2` | folder, path, mode |
 | 53, 52 | 268, 91 | 333, 94 | `fchmodat`, `fchmod` | folder and path, or fd; mode |
+| 412 on RISC-V, 88 on AArch64 | 280 | 348, 412 | `utimensat` | folder, path (or 0 to change the fd given as the folder), two times (or 0 for now), flags (0x100 for the link itself) |
+| 43, 44 | 137, 138 | 266, 267 | `statfs`, `fstatfs` | path or fd, buffer (its size first on 32-bit); there is one 1 GiB `tmpfs` |
 | 45, 46 | 76, 77 | 92, 93 | `truncate`, `ftruncate` | path or fd, length (two registers on RISC-V) |
 | 49, 50 | 80, 81 | 12, 133 | `chdir`, `fchdir` | path or fd |
 | 17 | 79 | 183 | `getcwd` | buffer, length |

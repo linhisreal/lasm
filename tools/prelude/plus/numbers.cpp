@@ -83,6 +83,74 @@ quad nearbyint(quad v)
 #elif __LDBL_MANT_DIG__ == 113
 using quad = long double;
 #endif
+
+// The 16-bit formats, whose numbers the headers pass as `float`.
+template <int Digits, int Lowest, int Highest> struct narrow {
+    float value;
+    narrow(float v = 0) : value(v) { }
+    operator float() const { return value; }
+    narrow operator-() const { return -value; }
+};
+using half = narrow<11, -14, 16>;
+using brain = narrow<8, -126, 128>;
+template <int D, int L, int H> struct limits<narrow<D, L, H>> : numeric_limits<float> {
+    static constexpr int digits10 = (D - 1) * 30103 / 100000, max_digits10 = D * 30103 / 100000 + 2;
+    static float min() { return std::ldexp(1.0f, L); }
+    static narrow<D, L, H> infinity() { return numeric_limits<float>::infinity(); }
+    static narrow<D, L, H> quiet_NaN() { return numeric_limits<float>::quiet_NaN(); }
+};
+// Whether the number in `s` is above (1) or below (-1) `v`, the `double` next to it.
+int side(const char *s, double v)
+{
+    const bool hex = s[1] == 'x';
+    char exact[200];
+    snprintf(exact, sizeof exact, "%.180e", v);
+    exact[1] = exact[0];
+    const char *digits = exact + 1;
+    s += strspn(s, "0x.");
+    // 0.99... is below 1, whose first digit is less.
+    if (!hex && *s == '9' && *digits == '1')
+        return -1;
+    for (; *s && *s != 'e' && *s != 'E'; s++) {
+        if (*s == '.')
+            continue;
+        const char other = *digits == 'e' ? '0' : *digits++;
+        if (*s != other)
+            return *s > other ? 1 : -1;
+    }
+    return strspn(digits, "0") < strcspn(digits, "e") ? -1 : 0;
+}
+template <int D, int L, int H> narrow<D, L, H> read(const char *s, narrow<D, L, H>)
+{
+    int lean = 0;
+    double v;
+    if (s[1] == 'x') {
+        // 13 digits fit a `double`, and of the others only whether they are all 0 counts.
+        char *text = strdup(s), *at = text + 2 + strspn(text + 2, "0.");
+        for (int n = 0; *at && (*at | 0x20) != 'p'; at++)
+            if (*at != '.' && n++ >= 13) {
+                lean |= *at != '0';
+                *at = '0';
+            }
+        v = strtod(text, 0);
+        free(text);
+    } else {
+        v = strtod(s, 0);
+    }
+    int power;
+    std::frexp(v, &power);
+    if (!v || power > H)
+        return v ? numeric_limits<float>::infinity() : 0;
+    const double step = std::ldexp(1.0, max(power - 1, L) - (D - 1)), count = v / step, whole = std::floor(count);
+    double over = count - whole;
+    if (over == 0.5) {
+        if (s[1] != 'x')
+            lean = side(s, v);
+        over += lean ? lean : std::fmod(whole, 2) - 0.5;
+    }
+    const float made = float((whole + (over > 0.5)) * step);
+    return std::frexp(made, &power), power > H ? numeric_limits<float>::infinity() : made;
+}
 using std::fabs;
 using std::frexp;
 using std::isfinite;
@@ -139,6 +207,14 @@ template <class T> static shortest __lasm_shortest(T v)
     }
     while (s.count > 1 && s.digits[s.count - 1] == '0')
         s.count--;
+    if (s.count == 1 && s.digits[0] >= '5') {
+        // GCC takes 1e-40 over 9e-41 where both read as it.
+        shortest up = s;
+        up.digits[0] = '1';
+        up.power++;
+        if (__lasm_reads_as(up, v))
+            return up;
+    }
     return s;
 }
 
@@ -400,6 +476,22 @@ namespace std {
 NUMBERS(float)
 NUMBERS(double)
 NUMBERS(long double)
+
+#define NARROW(T, to_text, from_text)                                                                          \
+    to_chars_result to_text(char *first, char *last, float v, chars_format f) noexcept                         \
+    {                                                                                                          \
+        return __lasm_to_chars(first, last, T(v), f);                                                          \
+    }                                                                                                          \
+    from_chars_result from_text(const char *first, const char *last, float &v, chars_format f) noexcept        \
+    {                                                                                                          \
+        T read;                                                                                                \
+        const from_chars_result r = __lasm_from_chars(first, last, read, f);                                   \
+        if (r.ec == errc{})                                                                                    \
+            v = read;                                                                                          \
+        return r;                                                                                              \
+    }
+NARROW(half, __to_chars_float16_t, __from_chars_float16_t)
+NARROW(brain, __to_chars_bfloat16_t, __from_chars_bfloat16_t)
 }
 
 #if __LDBL_MANT_DIG__ != 53

@@ -123,4 +123,26 @@ return {
 		expect.eq(files.resize("a", 4), 0)
 		expect.eq(files.contents().a, "12\0\0")
 	end,
+	["a time given to a file stays until its text changes"] = function()
+		local files, mem = made({ a = "text" })
+		local time = { seconds = 1700000000, nanoseconds = 123456789 }
+		expect.eq(files.stamp("/a", nil, time), 0)
+		files.permit("/a", 0x180)
+		local _, status: any = files.status("/a")
+		expect.eq(status.written.nanoseconds, 123456789)
+		expect.eq(status.read.seconds, 0)
+		files.write(files.open("/a", 1), mem, 0, 1)
+		_, status = files.status("/a")
+		expect.eq(status.written.seconds, 0)
+		expect.eq(files.stamp("/b", time, time), -2)
+	end,
+	["space counts a file with two names once"] = function()
+		local files = made({ a = string.rep("x", 5000) })
+		local _, before: any = files.space("/")
+		files.link("/a", "/b")
+		local _, after: any = files.space("/b")
+		expect.eq(after.files, before.files)
+		expect.eq(after.bytes, before.bytes)
+		expect.eq((files.space("/none")), -2)
+	end,
 }

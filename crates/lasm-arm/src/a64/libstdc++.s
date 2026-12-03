@@ -122476,9 +122476,12935 @@ _ZTISt13basic_fstreamIwSt11char_traitsIwEE:
     .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt13basic_fstreamIwSt11char_traitsIwEE, _ZTISt14basic_iostreamIwSt11char_traitsIwEE
     .balign 4
 
+_ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ands x19, x1, #0xfffffffffffffffc
+    b.eq .p3604_0
+    ldr w8, [x19]
+    cmp w8, #1
+    b.lt .p3604_1
+    add x20, x19, #8
+    add w21, w8, #1
+.p3604_2:
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    sub w21, w21, #1
+    add x20, x20, #48
+    cmp w21, #1
+    b.hi .p3604_2
+.p3604_1:
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    b _ZdlPv
+.p3604_0:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p3604_3:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114path5_ListC2Ev:
+    .cfi_startproc
+    mov w8, #3
+    str x8, [x0]
+    ret
+.p3606_0:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114path5_ListC2ERKS2_:
+.p3607_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3607_1
+    str x30, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w30, -64
+    str xzr, [x0]
+    mov x19, x0
+    ldr x8, [x1]
+    ands x20, x8, #0xfffffffffffffffc
+    b.eq .p3607_2
+    ldrsw x8, [x20]
+    mov w9, #8
+    add x8, x8, x8, lsl #1
+    orr x0, x9, x8, lsl #4
+.p3607_3:
+    bl _Znwm
+.p3607_4:
+    ldr x1, [x19]
+    str wzr, [x0]
+    str x0, [x19]
+    cbz x1, .p3607_5
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+    ldr x0, [x19]
+.p3607_5:
+    and x21, x0, #0xfffffffffffffffc
+    ldr w8, [x20]
+    ldr w23, [x21]
+    cmp w23, w8
+    b.ge .p3607_6
+    add x22, x21, #8
+    add x24, x20, #8
+.p3607_7:
+    sbfiz x8, x23, #1, #32
+    add x8, x8, w23, sxtw
+    add x0, x22, x8, lsl #4
+    add x1, x24, x8, lsl #4
+.p3607_8:
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3607_9:
+    sxtw x8, w23
+    add x8, x8, x8, lsl #1
+    add x9, x24, x8, lsl #4
+    add x8, x22, x8, lsl #4
+    ldr x9, [x9, #40]
+    str x9, [x8, #40]
+    ldr w8, [x21]
+    add w23, w8, #1
+    str w23, [x21]
+    ldr w8, [x20]
+    cmp w23, w8
+    b.lt .p3607_7
+    b .p3607_6
+.p3607_2:
+    str x8, [x19]
+.p3607_6:
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x24, x23, [sp, #16]
+    ldr x30, [sp], #64
+    ret
+.p3607_10:
+.p3607_11:
+    b .p3607_12
+.p3607_13:
+.p3607_14:
+.p3607_12:
+    ldr x1, [x19]
+    mov x20, x0
+    cbz x1, .p3607_15
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3607_15:
+    mov x0, x20
+    str xzr, [x19]
+    bl _Unwind_Resume
+.p3607_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3607_1:
+    .byte 255, 255, 1
+    .uleb128 .p3607_17-.p3607_18
+.p3607_18:
+    .uleb128 .p3607_3-.p3607_0
+    .uleb128 .p3607_4-.p3607_3
+    .uleb128 .p3607_11-.p3607_0
+    .byte 0
+    .uleb128 .p3607_8-.p3607_0
+    .uleb128 .p3607_9-.p3607_8
+    .uleb128 .p3607_14-.p3607_0
+    .byte 0
+    .uleb128 .p3607_9-.p3607_0
+    .uleb128 .p3607_16-.p3607_9
+    .byte 0, 0
+.p3607_17:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114path5_ListaSERKS2_:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    cmp x0, x1
+    b.eq .p3608_0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114path5_ListC2ERKS2_
+    ldr x8, [sp, #8]
+    ldr x1, [x19]
+    str x8, [x19]
+    cbz x1, .p3608_0
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3608_0:
+    mov x0, x19
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3608_1:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path5_List5beginEv:
+    .cfi_startproc
+    ldr x8, [x0]
+    ands x8, x8, #0xfffffffffffffffc
+    add x8, x8, #8
+    csel x0, xzr, x8, eq
+    ret
+.p3609_0:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path5_List3endEv:
+    .cfi_startproc
+    ldr x8, [x0]
+    ands x8, x8, #0xfffffffffffffffc
+    b.eq .p3610_0
+    ldrsw x9, [x8]
+    mov w10, #48
+    smaddl x8, w9, w10, x8
+    add x0, x8, #8
+    ret
+.p3610_0:
+    mov x0, xzr
+    ret
+.p3610_1:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114pathC2ESt17basic_string_viewIcSt11char_traitsIcEENS1_5_TypeE:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x8, x1
+    mov w19, w3
+    add x3, sp, #15
+    mov x1, x2
+    mov x2, x8
+    mov x20, x0
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+    and x8, x19, #0xff
+    mov w1, #3
+    str x8, [x20, #32]
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3611_0:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114path5_CmptC2ESt17basic_string_viewIcSt11char_traitsIcEENS1_5_TypeEm:
+    .cfi_startproc
+    sub sp, sp, #48
+    stp x30, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x8, x1
+    mov w20, w3
+    add x3, sp, #15
+    mov x1, x2
+    mov x2, x8
+    mov x19, x4
+    mov x21, x0
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+    and x8, x20, #0xff
+    stp x8, x19, [x21, #32]
+    ldp x20, x19, [sp, #32]
+    ldp x30, x21, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3612_0:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114path14_M_split_cmptsEv:
+.p3613_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3613_1
+    sub sp, sp, #128
+    stp x29, x30, [sp, #32]
+    stp x28, x27, [sp, #48]
+    stp x26, x25, [sp, #64]
+    stp x24, x23, [sp, #80]
+    stp x22, x21, [sp, #96]
+    stp x20, x19, [sp, #112]
+    .cfi_def_cfa_offset 128
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    ldr x24, [x0, #8]
+    mov x19, x0
+    cbz x24, .p3613_2
+    ldr x20, [x19]
+    ldrb w8, [x20]
+    cmp w8, #47
+    b.ne .p3613_3
+    mov x25, xzr
+    mov w8, #2
+.p3613_4:
+    ldrb w9, [x20, x25]
+    cmp w9, #47
+    b.ne .p3613_5
+    add x25, x25, #1
+    cmp x24, x25
+    b.ne .p3613_4
+    b .p3613_6
+.p3613_3:
+    mov x25, xzr
+.p3613_7:
+    sub x2, x24, x25
+    add x0, x20, x25
+    mov w1, #47
+    bl memchr
+    cbz x0, .p3613_8
+    sub x8, x0, x20
+    cmn x8, #1
+    mov x8, x25
+    b.ne .p3613_9
+    b .p3613_10
+.p3613_5:
+    cmn x25, #1
+    mov x8, x24
+    b.eq .p3613_10
+    cmp x24, x25
+    mov x8, x25
+    b.hi .p3613_7
+.p3613_10:
+    cbz x8, .p3613_2
+.p3613_11:
+    cmp x8, x24
+    mov x25, x8
+    b.ne .p3613_9
+    mov w8, #2
+    b .p3613_6
+.p3613_9:
+    add x26, x20, x24
+    ldrb w9, [x20]
+    ldurb w8, [x26, #-1]
+    cmp w8, #47
+    cset w8, eq
+    cmp w9, #47
+    cinc x8, x8, eq
+    subs x9, x24, x25
+    b.ls .p3613_12
+    mov x10, xzr
+    add x11, x20, x25
+.p3613_13:
+    ldrb w12, [x11, x10]
+    cmp w12, #47
+    b.ne .p3613_14
+    mov w12, wzr
+    b .p3613_15
+.p3613_14:
+    cbz x10, .p3613_16
+    add x12, x11, x10
+    ldurb w12, [x12, #-1]
+    cmp w12, #47
+    cset w12, eq
+    b .p3613_15
+.p3613_16:
+    mov w12, #1
+.p3613_15:
+    add x10, x10, #1
+    add x8, x8, w12, uxtw
+    cmp x9, x10
+    b.ne .p3613_13
+.p3613_12:
+    add x8, x8, x8, lsl #1
+    mov w9, #8
+    orr x0, x9, x8, lsl #4
+.p3613_17:
+    bl _Znwm
+.p3613_18:
+    mov w1, #3
+    mov x21, x0
+    str wzr, [x0]
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+    and x27, x21, #0xfffffffffffffffc
+    cbz x25, .p3613_19
+    mov x23, x27
+    mov w8, #48
+    ldrsw x28, [x23], #8
+    smaddl x22, w28, w8, x23
+.p3613_20:
+    add x3, sp, #29
+    mov x0, x22
+    mov x1, x20
+    mov w2, #1
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+.p3613_21:
+    mov w8, #48
+    mov w9, #2
+    smaddl x8, w28, w8, x23
+    str x9, [x22, #32]
+    str xzr, [x8, #40]
+    ldr w8, [x27]
+    add w8, w8, #1
+    str w8, [x27]
+.p3613_19:
+    cmp x24, x25
+    b.ls .p3613_22
+    add x22, x27, #8
+    stp x19, x21, [sp, #8]
+.p3613_23:
+    sub x23, x24, x25
+    add x0, x20, x25
+    mov w1, #47
+    mov x2, x23
+    mov x21, x26
+    bl memchr
+    sub x8, x0, x20
+    ldrsw x26, [x27]
+    mov w19, #48
+    cmn x8, #1
+    ccmp x0, #0, #4, ne
+    smaddl x28, w26, w19, x22
+    csel x29, x24, x8, eq
+    sub x8, x29, x25
+    cmp x23, x8
+    csel x2, x23, x8, lo
+.p3613_24:
+    add x1, x20, x25
+    add x3, sp, #30
+    mov x0, x28
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+.p3613_25:
+    smaddl x8, w26, w19, x22
+    mov w9, #3
+    mov x26, x21
+    str x9, [x28, #32]
+    ldp x19, x21, [sp, #8]
+    cmp x24, x29
+    str x25, [x8, #40]
+    ldr w8, [x27]
+    add w8, w8, #1
+    str w8, [x27]
+    b.ls .p3613_22
+.p3613_26:
+    ldrb w8, [x20, x29]
+    cmp w8, #47
+    b.ne .p3613_27
+    add x29, x29, #1
+    cmp x24, x29
+    b.ne .p3613_26
+    b .p3613_22
+.p3613_27:
+    cmp x24, x29
+    csel x25, x24, x29, lo
+    cmp x29, x24
+    b.lo .p3613_23
+.p3613_22:
+    ldurb w8, [x26, #-1]
+    cmp w8, #47
+    b.ne .p3613_28
+    mov x22, x27
+    mov w8, #48
+    ldrsw x23, [x22], #8
+    smaddl x20, w23, w8, x22
+.p3613_29:
+    add x3, sp, #31
+    mov x0, x20
+    mov x1, xzr
+    mov x2, xzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+.p3613_30:
+    mov w8, #48
+    mov w9, #3
+    smaddl x8, w23, w8, x22
+    str x9, [x20, #32]
+    str x24, [x8, #40]
+    ldr w8, [x27]
+    add w8, w8, #1
+    str w8, [x27]
+.p3613_28:
+    ldr x1, [x19, #32]
+    str x21, [x19, #32]
+    cbz x1, .p3613_31
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+    b .p3613_31
+.p3613_8:
+    mov x8, x25
+    cbnz x8, .p3613_11
+.p3613_2:
+    mov w8, #3
+.p3613_6:
+    ldr x1, [x19, #32]
+    str x8, [x19, #32]
+    cbz x1, .p3613_31
+    ldp x20, x19, [sp, #112]
+    ldp x22, x21, [sp, #96]
+    ldp x24, x23, [sp, #80]
+    ldp x26, x25, [sp, #64]
+    ldp x28, x27, [sp, #48]
+    ldp x29, x30, [sp, #32]
+    add sp, sp, #128
+    b _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3613_31:
+    ldp x20, x19, [sp, #112]
+    ldp x22, x21, [sp, #96]
+    ldp x24, x23, [sp, #80]
+    ldp x26, x25, [sp, #64]
+    ldp x28, x27, [sp, #48]
+    ldp x29, x30, [sp, #32]
+    add sp, sp, #128
+    ret
+.p3613_32:
+.p3613_33:
+    b .p3613_34
+.p3613_35:
+.p3613_36:
+    mov x19, x0
+    mov w8, #3
+    str x8, [sp, #16]
+    b .p3613_37
+.p3613_38:
+.p3613_39:
+    str x21, [sp, #16]
+.p3613_34:
+    mov x19, x0
+.p3613_37:
+    ldr x1, [sp, #16]
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+    mov x0, x19
+    bl _Unwind_Resume
+.p3613_40:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3613_1:
+    .byte 255, 255, 1
+    .uleb128 .p3613_41-.p3613_42
+.p3613_42:
+    .uleb128 .p3613_17-.p3613_0
+    .uleb128 .p3613_18-.p3613_17
+    .uleb128 .p3613_36-.p3613_0
+    .byte 0
+    .uleb128 .p3613_20-.p3613_0
+    .uleb128 .p3613_21-.p3613_20
+    .uleb128 .p3613_39-.p3613_0
+    .byte 0
+    .uleb128 .p3613_24-.p3613_0
+    .uleb128 .p3613_25-.p3613_24
+    .uleb128 .p3613_33-.p3613_0
+    .byte 0
+    .uleb128 .p3613_29-.p3613_0
+    .uleb128 .p3613_30-.p3613_29
+    .uleb128 .p3613_39-.p3613_0
+    .byte 0
+    .uleb128 .p3613_30-.p3613_0
+    .uleb128 .p3613_40-.p3613_30
+    .byte 0, 0
+.p3613_41:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathaSERKS1_:
+    .cfi_startproc
+    sub sp, sp, #80
+    str x30, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    cmp x0, x1
+    b.eq .p3614_0
+    add x0, sp, #8
+    add x20, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+    cmp x20, x19
+    b.eq .p3614_1
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x8, [sp, #40]
+    ldr x1, [x19, #32]
+    str xzr, [sp, #40]
+    str x8, [x19, #32]
+    cbz x1, .p3614_2
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3614_2:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114path5clearEv
+.p3614_1:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+.p3614_0:
+    mov x0, x19
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3614_3:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114pathC2ERKS1_:
+.p3615_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3615_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    add x22, x0, #16
+    mov x21, x0
+    mov x20, x1
+    str x22, [x21], #32
+    mov x19, x0
+    ldr x1, [x1]
+    ldr x8, [x20, #8]
+    add x2, x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p3615_2:
+    add x1, x20, #32
+    mov x0, x21
+    bl _ZNSt10filesystem7__cxx114path5_ListC2ERKS2_
+.p3615_3:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p3615_4:
+.p3615_5:
+    ldr x8, [x19]
+    mov x19, x0
+    cmp x8, x22
+    b.eq .p3615_6
+    mov x0, x8
+    bl _ZdlPv
+.p3615_6:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3615_7:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3615_1:
+    .byte 255, 255, 1
+    .uleb128 .p3615_8-.p3615_9
+.p3615_9:
+    .uleb128 .p3615_0-.p3615_0
+    .uleb128 .p3615_2-.p3615_0
+    .byte 0, 0
+    .uleb128 .p3615_2-.p3615_0
+    .uleb128 .p3615_3-.p3615_2
+    .uleb128 .p3615_5-.p3615_0
+    .byte 0
+    .uleb128 .p3615_3-.p3615_0
+    .uleb128 .p3615_7-.p3615_3
+    .byte 0, 0
+.p3615_8:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathD2Ev:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    ldr x1, [x0, #32]
+    mov x19, x0
+    cbz x1, .p3616_0
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3616_0:
+    ldr x0, [x19]
+    add x8, x19, #16
+    str xzr, [x19, #32]
+    cmp x0, x8
+    b.eq .p3616_1
+    ldp x30, x19, [sp], #16
+    b _ZdlPv
+.p3616_1:
+    ldp x30, x19, [sp], #16
+    ret
+.p3616_2:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114pathdVERKS1_:
+.p3617_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3617_1
+    sub sp, sp, #64
+    stp x30, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    cmp x0, x1
+    b.eq .p3617_2
+    ldp x2, x1, [x1]
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path9_M_appendESt17basic_string_viewIcSt11char_traitsIcEE
+    b .p3617_3
+.p3617_2:
+    add x0, sp, #8
+    mov x1, x19
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3617_4:
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathdVERKS1_
+.p3617_5:
+    mov x19, x0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+.p3617_3:
+    mov x0, x19
+    ldp x30, x19, [sp, #48]
+    add sp, sp, #64
+    ret
+.p3617_6:
+.p3617_7:
+    mov x19, x0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3617_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3617_1:
+    .byte 255, 255, 1
+    .uleb128 .p3617_9-.p3617_10
+.p3617_10:
+    .uleb128 .p3617_0-.p3617_0
+    .uleb128 .p3617_4-.p3617_0
+    .byte 0, 0
+    .uleb128 .p3617_4-.p3617_0
+    .uleb128 .p3617_5-.p3617_4
+    .uleb128 .p3617_7-.p3617_0
+    .byte 0
+    .uleb128 .p3617_5-.p3617_0
+    .uleb128 .p3617_8-.p3617_5
+    .byte 0, 0
+.p3617_9:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114path9_M_appendESt17basic_string_viewIcSt11char_traitsIcEE:
+.p3618_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3618_1
+    sub sp, sp, #112
+    str x30, [sp, #64]
+    stp x22, x21, [sp, #80]
+    stp x20, x19, [sp, #96]
+    .cfi_def_cfa_offset 112
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x21, x1
+    mov x20, x2
+    mov x19, x0
+    add x0, sp, #32
+    mov x3, sp
+    mov x1, x2
+    mov x2, x21
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+    cbz x21, .p3618_2
+    ldrb w8, [x20]
+    cmp w8, #47
+    b.eq .p3618_3
+.p3618_2:
+    ldp x21, x20, [x19]
+    cbz x20, .p3618_4
+    add x8, x21, x20
+    ldurb w8, [x8, #-1]
+    cmp w8, #47
+    b.ne .p3618_5
+.p3618_4:
+    mov x8, sp
+    add x8, x8, #16
+    str x8, [sp]
+.p3618_6:
+    mov x0, sp
+    add x2, x21, x20
+    mov x1, x21
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p3618_7:
+    b .p3618_8
+.p3618_5:
+    mov x9, sp
+    mov w8, #47
+    strb wzr, [sp, #16]
+    add x22, x9, #16
+    strb w8, [sp, #76]
+    stp x22, xzr, [sp]
+.p3618_9:
+    mov x0, sp
+    add x1, x20, #1
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7reserveEm
+.p3618_10:
+.p3618_11:
+    mov x0, sp
+    mov x1, x21
+    mov x2, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p3618_12:
+.p3618_13:
+    mov x0, sp
+    add x1, sp, #76
+    mov w2, #1
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p3618_14:
+.p3618_8:
+    ldp x3, x4, [sp]
+.p3618_15:
+    add x0, sp, #32
+    mov x1, xzr
+    mov x2, xzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
+.p3618_16:
+    ldr x0, [sp]
+    mov x8, sp
+    add x8, x8, #16
+    cmp x0, x8
+    b.eq .p3618_3
+    bl _ZdlPv
+.p3618_3:
+    add x1, sp, #32
+    mov x0, x19
+    add x20, sp, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+.p3618_17:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3618_18:
+    ldr x0, [sp, #32]
+    add x8, x20, #16
+    cmp x0, x8
+    b.eq .p3618_19
+    bl _ZdlPv
+.p3618_19:
+    ldp x20, x19, [sp, #96]
+    ldr x30, [sp, #64]
+    ldp x22, x21, [sp, #80]
+    add sp, sp, #112
+    ret
+.p3618_20:
+.p3618_21:
+    b .p3618_22
+.p3618_23:
+.p3618_24:
+    ldr x8, [sp]
+    cmp x8, x22
+    b .p3618_25
+.p3618_26:
+.p3618_27:
+    ldr x8, [sp]
+    mov x9, sp
+    add x9, x9, #16
+    cmp x8, x9
+.p3618_25:
+    mov x19, x0
+    b.eq .p3618_28
+    mov x0, x8
+    bl _ZdlPv
+    b .p3618_28
+.p3618_29:
+.p3618_30:
+.p3618_22:
+    mov x19, x0
+.p3618_28:
+    ldr x0, [sp, #32]
+    add x8, sp, #32
+    add x8, x8, #16
+    cmp x0, x8
+    b.eq .p3618_31
+    bl _ZdlPv
+.p3618_31:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3618_32:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3618_1:
+    .byte 255, 255, 1
+    .uleb128 .p3618_33-.p3618_34
+.p3618_34:
+    .uleb128 .p3618_0-.p3618_0
+    .uleb128 .p3618_6-.p3618_0
+    .byte 0, 0
+    .uleb128 .p3618_6-.p3618_0
+    .uleb128 .p3618_7-.p3618_6
+    .uleb128 .p3618_21-.p3618_0
+    .byte 0
+    .uleb128 .p3618_9-.p3618_0
+    .uleb128 .p3618_14-.p3618_9
+    .uleb128 .p3618_24-.p3618_0
+    .byte 0
+    .uleb128 .p3618_15-.p3618_0
+    .uleb128 .p3618_16-.p3618_15
+    .uleb128 .p3618_27-.p3618_0
+    .byte 0
+    .uleb128 .p3618_17-.p3618_0
+    .uleb128 .p3618_18-.p3618_17
+    .uleb128 .p3618_30-.p3618_0
+    .byte 0
+    .uleb128 .p3618_18-.p3618_0
+    .uleb128 .p3618_32-.p3618_18
+    .byte 0, 0
+.p3618_33:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathpLERKS1_:
+.p3619_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3619_1
+    sub sp, sp, #64
+    str x30, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x8, sp
+    mov x19, x0
+    mov x0, sp
+    add x20, x8, #16
+    ldp x8, x9, [x1]
+    str x20, [sp]
+    add x2, x8, x9
+    mov x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+    ldp x1, x2, [sp]
+.p3619_2:
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p3619_3:
+.p3619_4:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3619_5:
+    ldr x0, [sp]
+    cmp x0, x20
+    b.eq .p3619_6
+    bl _ZdlPv
+.p3619_6:
+    mov x0, x19
+    ldp x20, x19, [sp, #48]
+    ldr x30, [sp, #32]
+    add sp, sp, #64
+    ret
+.p3619_7:
+.p3619_8:
+    ldr x8, [sp]
+    mov x19, x0
+    cmp x8, x20
+    b.eq .p3619_9
+    mov x0, x8
+    bl _ZdlPv
+.p3619_9:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3619_10:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3619_1:
+    .byte 255, 255, 1
+    .uleb128 .p3619_11-.p3619_12
+.p3619_12:
+    .uleb128 .p3619_0-.p3619_0
+    .uleb128 .p3619_2-.p3619_0
+    .byte 0, 0
+    .uleb128 .p3619_2-.p3619_0
+    .uleb128 .p3619_5-.p3619_2
+    .uleb128 .p3619_8-.p3619_0
+    .byte 0
+    .uleb128 .p3619_5-.p3619_0
+    .uleb128 .p3619_10-.p3619_5
+    .byte 0, 0
+.p3619_11:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114path9_M_concatESt17basic_string_viewIcSt11char_traitsIcEE:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x8, x1
+    mov x1, x2
+    mov x19, x0
+    mov x2, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    b _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3620_0:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path12has_filenameEv:
+    ldr x8, [x0, #8]
+    cbz x8, .p3621_0
+    ldr x9, [x0]
+    add x8, x9, x8
+    ldurb w8, [x8, #-1]
+    cmp w8, #47
+    cset w0, ne
+    ret
+.p3621_0:
+    mov w0, wzr
+    ret
+.p3621_1:
+
+_ZNSt10filesystem7__cxx114path15remove_filenameEv:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    ldr x8, [x0, #8]
+    mov x19, x0
+    cbz x8, .p3623_0
+    ldr x9, [x19]
+    add x8, x9, x8
+    ldurb w8, [x8, #-1]
+    cmp w8, #47
+    b.eq .p3623_0
+    ldr x8, [x19, #32]
+    tst x8, #0x3
+    b.eq .p3623_1
+    mov x1, xzr
+    b .p3623_2
+.p3623_1:
+    ldrsw x9, [x8]
+    mov w10, #48
+    smull x9, w9, w10
+    ldr x1, [x8, x9]
+.p3623_2:
+    mov x0, x19
+    mov w2, wzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6resizeEmc
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3623_0:
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    ret
+.p3623_3:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114path16replace_filenameERKS1_:
+.p3624_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3624_1
+    sub sp, sp, #64
+    stp x30, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3624_2:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path15remove_filenameEv
+.p3624_3:
+.p3624_4:
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathdVERKS1_
+.p3624_5:
+    mov x19, x0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    ldp x30, x19, [sp, #48]
+    add sp, sp, #64
+    ret
+.p3624_6:
+.p3624_7:
+    mov x19, x0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3624_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3624_1:
+    .byte 255, 255, 1
+    .uleb128 .p3624_9-.p3624_10
+.p3624_10:
+    .uleb128 .p3624_0-.p3624_0
+    .uleb128 .p3624_2-.p3624_0
+    .byte 0, 0
+    .uleb128 .p3624_2-.p3624_0
+    .uleb128 .p3624_5-.p3624_2
+    .uleb128 .p3624_7-.p3624_0
+    .byte 0
+    .uleb128 .p3624_5-.p3624_0
+    .uleb128 .p3624_8-.p3624_5
+    .byte 0, 0
+.p3624_9:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114path17replace_extensionERKS1_:
+.p3625_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3625_1
+    sub sp, sp, #64
+    str x30, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x8, sp
+    mov x19, x0
+    mov x0, sp
+    add x20, x8, #16
+    ldp x8, x9, [x1]
+    str x20, [sp]
+    add x2, x8, x9
+    mov x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+    mov x0, x19
+    bl _ZNKSt10filesystem7__cxx114path17_M_find_extensionEv
+    cbz x0, .p3625_2
+    cmn x1, #1
+    b.eq .p3625_2
+    ldr x8, [x19, #8]
+    ldr x9, [x0, #8]
+    add x8, x8, x1
+    sub x1, x8, x9
+.p3625_3:
+    mov x0, x19
+    mov w2, wzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6resizeEmc
+.p3625_4:
+.p3625_2:
+    ldp x1, x2, [sp]
+    cbz x2, .p3625_5
+    ldrb w8, [x1]
+    cmp w8, #46
+    b.eq .p3625_5
+.p3625_6:
+    mov x0, sp
+    mov x1, xzr
+    mov w2, #1
+    mov w3, #46
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEmmc
+.p3625_7:
+    ldp x1, x2, [sp]
+.p3625_5:
+.p3625_8:
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p3625_9:
+.p3625_10:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3625_11:
+    ldr x0, [sp]
+    cmp x0, x20
+    b.eq .p3625_12
+    bl _ZdlPv
+.p3625_12:
+    mov x0, x19
+    ldp x20, x19, [sp, #48]
+    ldr x30, [sp, #32]
+    add sp, sp, #64
+    ret
+.p3625_13:
+.p3625_14:
+    b .p3625_15
+.p3625_16:
+.p3625_17:
+.p3625_15:
+    mov x19, x0
+    ldr x0, [sp]
+    cmp x0, x20
+    b.eq .p3625_18
+    bl _ZdlPv
+.p3625_18:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3625_19:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3625_1:
+    .byte 255, 255, 1
+    .uleb128 .p3625_20-.p3625_21
+.p3625_21:
+    .uleb128 .p3625_0-.p3625_0
+    .uleb128 .p3625_3-.p3625_0
+    .byte 0, 0
+    .uleb128 .p3625_3-.p3625_0
+    .uleb128 .p3625_4-.p3625_3
+    .uleb128 .p3625_14-.p3625_0
+    .byte 0
+    .uleb128 .p3625_6-.p3625_0
+    .uleb128 .p3625_11-.p3625_6
+    .uleb128 .p3625_17-.p3625_0
+    .byte 0
+    .uleb128 .p3625_11-.p3625_0
+    .uleb128 .p3625_19-.p3625_11
+    .byte 0, 0
+.p3625_20:
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path17_M_find_extensionEv:
+    .cfi_startproc
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    ldr x21, [x0, #8]
+    cbz x21, .p3626_0
+    ldr x8, [x0]
+    mov x19, x0
+    add x8, x8, x21
+    ldurb w8, [x8, #-1]
+    cmp w8, #47
+    b.ne .p3626_1
+.p3626_0:
+    mov x19, xzr
+.p3626_2:
+    mov x20, #-1
+.p3626_3:
+    mov x0, x19
+    mov x1, x20
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p3626_1:
+    ldr x8, [x19, #32]
+    tst x8, #0x3
+    b.eq .p3626_4
+    add x22, x19, #8
+    b .p3626_5
+.p3626_4:
+    ldrsw x9, [x8]
+    mov w10, #48
+    smaddl x22, w9, w10, x8
+    ldr x21, [x22, #-32]!
+    sub x19, x22, #8
+    cbz x21, .p3626_6
+.p3626_5:
+    ldr x8, [x19]
+    mov x9, x21
+    sub x8, x8, #1
+.p3626_7:
+    cbz x9, .p3626_6
+    ldrb w10, [x8, x9]
+    sub x20, x9, #1
+    mov x9, x20
+    cmp w10, #46
+    b.ne .p3626_7
+    cbnz x20, .p3626_8
+    b .p3626_2
+.p3626_6:
+    mov x20, #-1
+.p3626_8:
+    adrp x0, .p3626_9
+    add x0, x0, :lo12:.p3626_9
+    bl strlen
+    cmp x21, x0
+    b.ne .p3626_3
+    ldr x2, [x22]
+    cbz x2, .p3626_2
+    ldr x0, [x19]
+    adrp x1, .p3626_9
+    add x1, x1, :lo12:.p3626_9
+    bl memcmp
+    cbnz w0, .p3626_3
+    b .p3626_2
+.p3626_10:
+    .cfi_endproc
+    .section .rodata
+.p3626_9:
+    .asciz ".."
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path7compareERKS1_:
+.p3628_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3628_1
+    stp x30, x25, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w30, -64
+    ldp x9, x8, [x0]
+    mov x19, x1
+    ldr x10, [x1, #8]
+    mov x20, x0
+    cbz x8, .p3628_2
+    ldrb w11, [x9]
+    cmp w11, #47
+    cset w11, eq
+    cbz x10, .p3628_3
+.p3628_4:
+    ldr x12, [x19]
+    ldrb w12, [x12]
+    cmp w12, #47
+    cset w12, eq
+    b .p3628_5
+.p3628_2:
+    mov x11, xzr
+    cbnz x10, .p3628_4
+.p3628_3:
+    mov x12, xzr
+.p3628_5:
+    cmp x11, x12
+    b.ne .p3628_6
+    cmp x10, #0
+    ldr x9, [x20, #32]
+    mov w25, #48
+    cset w10, eq
+    cmp x8, #0
+    cset w8, eq
+    tst x9, #0x3
+    add x12, x9, #8
+    cset w11, ne
+    csel w24, wzr, w8, eq
+    cmp x9, #0
+    csinc w11, w11, wzr, ne
+    ldr x8, [x19, #32]
+    cmp w11, #0
+    csel x23, xzr, x12, ne
+    tst x8, #0x3
+    cset w11, ne
+    csel w22, wzr, w10, eq
+    cmp x8, #0
+    csinc w10, w11, wzr, ne
+    add x11, x8, #8
+    cmp w10, #0
+    csel x21, xzr, x11, ne
+.p3628_7:
+    ands x10, x9, #0x3
+    b.eq .p3628_8
+    and w11, w24, #0xff
+    cmp w11, #1
+    b.ne .p3628_9
+    b .p3628_10
+.p3628_8:
+    cbz x9, .p3628_11
+    ldrsw x11, [x9]
+    smaddl x11, w11, w25, x9
+    add x11, x11, #8
+    b .p3628_12
+.p3628_11:
+    mov x11, xzr
+.p3628_12:
+    cmp x23, x11
+    b.eq .p3628_13
+.p3628_9:
+    ands x11, x8, #0x3
+    b.eq .p3628_14
+    and w12, w22, #0xff
+    cmp w12, #1
+    b.ne .p3628_15
+    b .p3628_16
+.p3628_14:
+    cbz x8, .p3628_17
+    ldrsw x12, [x8]
+    smaddl x12, w12, w25, x8
+    add x12, x12, #8
+    b .p3628_18
+.p3628_17:
+    mov x12, xzr
+.p3628_18:
+    cmp x21, x12
+    b.eq .p3628_16
+.p3628_15:
+    cmp x10, #0
+    csel x0, x23, x20, eq
+    ldr x12, [x0, #32]
+    and x12, x12, #0x3
+    cmp x12, #2
+    b.eq .p3628_19
+    cmp x11, #0
+    csel x1, x21, x19, eq
+.p3628_20:
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+.p3628_21:
+    cbnz w0, .p3628_22
+    ldr x9, [x20, #32]
+    ldr x8, [x19, #32]
+    and x10, x9, #0x3
+    and x11, x8, #0x3
+.p3628_19:
+    cmp x10, #0
+    cset w10, eq
+    csinc w24, w24, wzr, eq
+    cmp x11, #0
+    umaddl x23, w10, w25, x23
+    cset w10, eq
+    csinc w22, w22, wzr, eq
+    umaddl x21, w10, w25, x21
+    b .p3628_7
+.p3628_6:
+    cbz x8, .p3628_23
+    ldrb w8, [x9]
+    cmp w8, #47
+    b.ne .p3628_23
+    mov w0, #1
+    b .p3628_22
+.p3628_23:
+    mov w0, #-1
+    b .p3628_22
+.p3628_16:
+    cbz x10, .p3628_13
+.p3628_10:
+    and w9, w24, #0xff
+    cmp w9, #1
+    b .p3628_24
+.p3628_13:
+    cbz x9, .p3628_25
+    ldrsw x10, [x9]
+    mov w11, #48
+    smaddl x9, w10, w11, x9
+    add x9, x9, #8
+.p3628_25:
+    cmp x23, x9
+.p3628_24:
+    cset w9, eq
+    tst x8, #0x3
+    eor w9, w9, #0x1
+    b.eq .p3628_26
+    and w8, w22, #0xff
+    cmp w8, #1
+    b .p3628_27
+.p3628_26:
+    cbz x8, .p3628_28
+    ldrsw x10, [x8]
+    mov w11, #48
+    smaddl x8, w10, w11, x8
+    add x8, x8, #8
+.p3628_28:
+    cmp x21, x8
+.p3628_27:
+    cset w8, eq
+    eor w8, w8, #0x1
+    sub w0, w9, w8
+.p3628_22:
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x24, x23, [sp, #16]
+    ldp x30, x25, [sp], #64
+    ret
+.p3628_29:
+.p3628_30:
+    bl __clang_call_terminate
+.p3628_31:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3628_1:
+    .byte 255, 156
+    .uleb128 .p3628_32-.p3628_33
+.p3628_33:
+    .byte 1
+    .uleb128 .p3628_34-.p3628_35
+.p3628_35:
+    .uleb128 .p3628_20-.p3628_0
+    .uleb128 .p3628_21-.p3628_20
+    .uleb128 .p3628_30-.p3628_0
+    .byte 1
+.p3628_34:
+    .byte 1, 0
+    .xword 0
+.p3628_32:
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path7compareESt17basic_string_viewIcSt11char_traitsIcEE:
+.p3630_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3630_1
+    sub sp, sp, #80
+    stp x30, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    stp x1, x2, [sp, #48]
+.p3630_2:
+    add x0, sp, #8
+    add x1, sp, #48
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2ISt17basic_string_viewIcSt11char_traitsIcEES1_EERKT_NS1_6formatE
+.p3630_3:
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNKSt10filesystem7__cxx114path7compareERKS1_
+    mov w19, w0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov w0, w19
+    ldp x30, x19, [sp, #64]
+    add sp, sp, #80
+    ret
+.p3630_4:
+.p3630_5:
+    bl __clang_call_terminate
+.p3630_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3630_1:
+    .byte 255, 156
+    .uleb128 .p3630_7-.p3630_8
+.p3630_8:
+    .byte 1
+    .uleb128 .p3630_9-.p3630_10
+.p3630_10:
+    .uleb128 .p3630_2-.p3630_0
+    .uleb128 .p3630_3-.p3630_2
+    .uleb128 .p3630_5-.p3630_0
+    .byte 1
+.p3630_9:
+    .byte 1, 0
+    .xword 0
+.p3630_7:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathC2ISt17basic_string_viewIcSt11char_traitsIcEES1_EERKT_NS1_6formatE:
+.p3631_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3631_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldp x2, x1, [x1]
+    add x3, sp, #15
+    mov x19, x0
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+    mov w8, #3
+    str x8, [x19, #32]
+.p3631_2:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3631_3:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3631_4:
+.p3631_5:
+    ldr x1, [x19, #32]
+    mov x20, x0
+    cbz x1, .p3631_6
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3631_6:
+    ldr x0, [x19]
+    add x8, x19, #16
+    str xzr, [x19, #32]
+    cmp x0, x8
+    b.eq .p3631_7
+    bl _ZdlPv
+.p3631_7:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3631_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3631_1:
+    .byte 255, 255, 1
+    .uleb128 .p3631_9-.p3631_10
+.p3631_10:
+    .uleb128 .p3631_0-.p3631_0
+    .uleb128 .p3631_2-.p3631_0
+    .byte 0, 0
+    .uleb128 .p3631_2-.p3631_0
+    .uleb128 .p3631_3-.p3631_2
+    .uleb128 .p3631_5-.p3631_0
+    .byte 0
+    .uleb128 .p3631_3-.p3631_0
+    .uleb128 .p3631_8-.p3631_3
+    .byte 0, 0
+.p3631_9:
+    .balign 4
+
+_ZNSt10filesystem10hash_valueERKNS_7__cxx114pathE:
+    .cfi_startproc
+    str x30, [sp, #-80]!
+    stp x26, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    ldr x8, [x0, #32]
+    mov x19, x0
+    ands x9, x8, #0x3
+    b.eq .p3632_0
+    ldr x10, [x19, #8]
+    mov x21, xzr
+    mov x23, xzr
+    mov w24, #1
+    cmp x10, #0
+    cset w22, eq
+    b .p3632_1
+.p3632_0:
+    mov w22, wzr
+    cbz x8, .p3632_2
+    mov x21, x8
+    mov w11, #48
+    ldrsw x10, [x21], #8
+    smaddl x23, w10, w11, x21
+    b .p3632_3
+.p3632_2:
+    mov x21, xzr
+    mov x23, xzr
+.p3632_3:
+    mov w24, wzr
+.p3632_1:
+    cmp x21, x23
+    cset w10, ne
+    cmp w22, w24
+    cset w11, ne
+    cmp x9, #0
+    csel w9, w10, w11, eq
+    cmp w9, #1
+    b.ne .p3632_4
+    mov w26, #31161
+    mov x20, xzr
+    mov w25, #48
+    movk w26, #40503, lsl #16
+.p3632_5:
+    tst x8, #0x3
+    add x0, sp, #15
+    csel x1, x21, x19, eq
+    bl _ZNKSt15__str_hash_baseIcSaIcENSt7__cxx1112basic_stringIcSt11char_traitsIcES0_EEEclERKS5_
+    ldr x8, [x19, #32]
+    add x12, x0, x26
+    tst x8, #0x3
+    cset w9, eq
+    csinc w22, w22, wzr, eq
+    umaddl x21, w9, w25, x21
+    lsl x9, x20, #6
+    add x9, x9, x20, lsr #2
+    cmp x21, x23
+    cset w10, ne
+    cmp w24, w22, uxtb
+    add x9, x9, x12
+    cset w11, ne
+    tst x8, #0x3
+    eor x20, x9, x20
+    csel w10, w10, w11, eq
+    tbnz w10, #0, .p3632_5
+    b .p3632_6
+.p3632_4:
+    mov x20, xzr
+.p3632_6:
+    mov x0, x20
+    ldp x20, x19, [sp, #64]
+    ldp x22, x21, [sp, #48]
+    ldp x24, x23, [sp, #32]
+    ldp x26, x25, [sp, #16]
+    ldr x30, [sp], #80
+    ret
+.p3632_7:
+    .cfi_endproc
+
+_ZNKSt15__str_hash_baseIcSaIcENSt7__cxx1112basic_stringIcSt11char_traitsIcES0_EEEclERKS5_:
+.p3633_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3633_1
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    ldp x0, x1, [x1]
+.p3633_2:
+    mov w2, #26887
+    movk w2, #50959, lsl #16
+    bl _ZSt11_Hash_bytesPKvmm
+.p3633_3:
+    ldr x30, [sp], #16
+    ret
+.p3633_4:
+.p3633_5:
+    bl __clang_call_terminate
+.p3633_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3633_1:
+    .byte 255, 156
+    .uleb128 .p3633_7-.p3633_8
+.p3633_8:
+    .byte 1
+    .uleb128 .p3633_9-.p3633_10
+.p3633_10:
+    .uleb128 .p3633_2-.p3633_0
+    .uleb128 .p3633_3-.p3633_2
+    .uleb128 .p3633_5-.p3633_0
+    .byte 1
+.p3633_9:
+    .byte 1, 0
+    .xword 0
+.p3633_7:
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path9root_nameEv:
+    .cfi_startproc
+    mov w9, #3
+    mov x10, x8
+    strb wzr, [x10, #16]!
+    stp x10, xzr, [x8]
+    str x9, [x8, #32]
+    ret
+.p3634_0:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path14root_directoryEv:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x9, [x0, #8]
+    mov x19, x8
+    cbz x9, .p3635_0
+    ldr x8, [x0]
+    ldrb w8, [x8]
+    cmp w8, #47
+    b.ne .p3635_0
+    adrp x20, .p3635_1
+    add x20, x20, :lo12:.p3635_1
+    mov x0, x20
+    bl strlen
+    mov x2, x0
+    add x3, sp, #15
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+    mov w8, #2
+    b .p3635_2
+.p3635_0:
+    mov x8, x19
+    strb wzr, [x8, #16]!
+    stp x8, xzr, [x19]
+    mov w8, #3
+.p3635_2:
+    str x8, [x19, #32]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3635_3:
+    .cfi_endproc
+    .section .rodata
+.p3635_1:
+    .asciz "/"
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path18has_root_directoryEv:
+    .cfi_startproc
+    ldr x8, [x0, #8]
+    cbz x8, .p3636_0
+    ldr x8, [x0]
+    ldrb w8, [x8]
+    cmp w8, #47
+    cset w0, eq
+    ret
+.p3636_0:
+    mov w0, wzr
+    ret
+.p3636_1:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path9root_pathEv:
+    .cfi_startproc
+    b _ZNKSt10filesystem7__cxx114path14root_directoryEv
+.p3637_0:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path13relative_pathEv:
+    .cfi_startproc
+    sub sp, sp, #32
+    str x30, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w30, -16
+    ldp x9, x3, [x0]
+    cbz x3, .p3638_0
+    ldrb w10, [x9]
+    cmp w10, #47
+    b.ne .p3638_0
+    mov x2, xzr
+.p3638_1:
+    ldrb w10, [x9, x2]
+    cmp w10, #47
+    b.ne .p3638_2
+    add x2, x2, #1
+    cmp x3, x2
+    b.ne .p3638_1
+    b .p3638_3
+.p3638_0:
+    mov x2, xzr
+    b .p3638_4
+.p3638_2:
+    cmn x2, #1
+    b.eq .p3638_3
+    cmp x3, x2
+    b.hs .p3638_4
+    adrp x0, .p3638_5
+    add x0, x0, :lo12:.p3638_5
+    adrp x1, .p3638_6
+    add x1, x1, :lo12:.p3638_6
+    bl _ZSt24__throw_out_of_range_fmtPKcz
+.p3638_3:
+    mov x2, x3
+.p3638_4:
+    sub x10, x3, x2
+    add x9, x9, x2
+    mov x1, sp
+    mov x0, x8
+    mov w2, #2
+    stp x10, x9, [sp]
+    bl _ZNSt10filesystem7__cxx114pathC2ISt17basic_string_viewIcSt11char_traitsIcEES1_EERKT_NS1_6formatE
+    ldr x30, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3638_7:
+    .cfi_endproc
+    .section .rodata
+.p3638_5:
+    .asciz "%s: __pos (which is %zu) > __size (which is %zu)"
+.p3638_6:
+    .asciz "basic_string_view::substr"
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path11parent_pathEv:
+    .cfi_startproc
+    sub sp, sp, #32
+    str x30, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w30, -16
+    ldp x9, x10, [x0]
+    mov x1, x0
+    cbz x10, .p3639_0
+    ldrb w11, [x9]
+    cmp w11, #47
+    b.ne .p3639_0
+    mov x11, xzr
+.p3639_1:
+    ldrb w12, [x9, x11]
+    cmp w12, #47
+    b.ne .p3639_2
+    add x11, x11, #1
+    cmp x10, x11
+    b.ne .p3639_1
+    b .p3639_3
+.p3639_0:
+    mov x11, xzr
+.p3639_4:
+    cmp x11, x10
+    b.hs .p3639_3
+    ldr x11, [x1, #32]
+    tst x11, #0x3
+    b.eq .p3639_5
+    mov x9, x8
+    strb wzr, [x9, #16]!
+    stp x9, xzr, [x8]
+    mov w9, #3
+    str x9, [x8, #32]
+    b .p3639_6
+.p3639_2:
+    cmn x11, #1
+    b.ne .p3639_4
+.p3639_3:
+    ldr x30, [sp, #16]
+    mov x0, x8
+    add sp, sp, #32
+    b _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3639_5:
+    ldrsw x12, [x11]
+    mov w13, #48
+    mov x1, sp
+    mov x0, x8
+    mov w2, #2
+    smaddl x11, w12, w13, x11
+    ldur x12, [x11, #-48]
+    ldur x11, [x11, #-80]
+    add x11, x11, x12
+    cmp x10, x11
+    csel x10, x10, x11, lo
+    stp x10, x9, [sp]
+    bl _ZNSt10filesystem7__cxx114pathC2ISt17basic_string_viewIcSt11char_traitsIcEES1_EERKT_NS1_6formatE
+.p3639_6:
+    ldr x30, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3639_7:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path17has_relative_pathEv:
+    .cfi_startproc
+    ldr x8, [x0, #8]
+    cbz x8, .p3640_0
+    ldr x10, [x0]
+    ldrb w9, [x10]
+    cmp w9, #47
+    b.ne .p3640_0
+    mov x9, xzr
+.p3640_1:
+    ldrb w11, [x10, x9]
+    cmp w11, #47
+    b.ne .p3640_2
+    add x9, x9, #1
+    cmp x8, x9
+    b.ne .p3640_1
+    b .p3640_3
+.p3640_0:
+    mov x9, xzr
+    b .p3640_4
+.p3640_2:
+    cmn x9, #1
+    b.ne .p3640_4
+.p3640_3:
+    mov x9, x8
+.p3640_4:
+    cmp x9, x8
+    cset w0, lo
+    ret
+.p3640_5:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path13has_root_nameEv:
+    mov w0, wzr
+    ret
+.p3641_0:
+
+_ZNKSt10filesystem7__cxx114path13has_root_pathEv:
+    .cfi_startproc
+    ldr x8, [x0, #8]
+    cbz x8, .p3642_0
+    ldr x8, [x0]
+    ldrb w8, [x8]
+    cmp w8, #47
+    cset w0, eq
+    ret
+.p3642_0:
+    mov w0, wzr
+    ret
+.p3642_1:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path15has_parent_pathEv:
+    .cfi_startproc
+    ldr x8, [x0, #8]
+    cbz x8, .p3643_0
+    ldr x8, [x0]
+    ldrb w8, [x8]
+    cmp w8, #47
+    b.ne .p3643_0
+    mov w0, #1
+    ret
+.p3643_0:
+    ldrb w8, [x0, #32]
+    tst w8, #0x3
+    cset w0, eq
+    ret
+.p3643_1:
+    .cfi_endproc
+
+_ZNKSt10filesystem7__cxx114path16lexically_normalEv:
+.p3644_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3644_1
+    sub sp, sp, #144
+    stp x29, x30, [sp, #48]
+    stp x28, x27, [sp, #64]
+    stp x26, x25, [sp, #80]
+    stp x24, x23, [sp, #96]
+    stp x22, x21, [sp, #112]
+    stp x20, x19, [sp, #128]
+    .cfi_def_cfa_offset 144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    ldr x9, [x0, #32]
+    mov x20, x0
+    and x9, x9, #0x3
+    cmp x9, #2
+    b.ne .p3644_2
+    mov x1, x20
+    ldp x20, x19, [sp, #128]
+    ldp x22, x21, [sp, #112]
+    mov x0, x8
+    ldp x24, x23, [sp, #96]
+    ldp x26, x25, [sp, #80]
+    ldp x28, x27, [sp, #64]
+    ldp x29, x30, [sp, #48]
+    add sp, sp, #144
+    b _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3644_2:
+    str x8, [sp]
+    ldr x8, [x20, #8]
+    cbz x8, .p3644_3
+    ldr x8, [x20]
+    ldrb w8, [x8]
+    cmp w8, #47
+    cset w1, eq
+    b .p3644_4
+.p3644_3:
+    mov x1, xzr
+.p3644_4:
+    add x8, sp, #16
+    add x0, sp, #16
+    mov w2, #47
+    add x8, x8, #16
+    stp x8, x8, [sp, #8]
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEmc
+    ldr x8, [x20, #32]
+    ands x9, x8, #0x3
+    b.eq .p3644_5
+    ldr x10, [x20, #8]
+    mov x27, xzr
+    mov x29, xzr
+    mov w26, #1
+    cmp x10, #0
+    cset w28, eq
+    b .p3644_6
+.p3644_5:
+    mov w28, wzr
+    cbz x8, .p3644_7
+    mov x27, x8
+    mov w11, #48
+    ldrsw x10, [x27], #8
+    smaddl x29, w10, w11, x27
+    b .p3644_8
+.p3644_7:
+    mov x27, xzr
+    mov x29, xzr
+.p3644_8:
+    mov w26, wzr
+.p3644_6:
+    cmp x27, x29
+    cset w10, ne
+    cmp w28, w26
+    cset w11, ne
+    cmp x9, #0
+    csel w9, w10, w11, eq
+    cmp w9, #1
+    b.ne .p3644_9
+    adrp x21, .p3644_10
+    add x21, x21, :lo12:.p3644_10
+    mov w19, #48
+.p3644_11:
+    tst x8, #0x3
+    csel x8, x27, x20, eq
+    ldr x9, [x8, #32]
+    and x9, x9, #0x3
+    cmp x9, #2
+    b.eq .p3644_12
+    ldr x25, [sp, #24]
+    cbz x25, .p3644_13
+    ldr x9, [sp, #16]
+    add x10, x9, x25
+    ldurb w10, [x10, #-1]
+    cmp w10, #47
+    cset w10, eq
+    subs x10, x25, x10
+    b.eq .p3644_13
+    sub x10, x10, #1
+    sub x11, x25, #1
+    cmp x10, x11
+    csel x10, x10, x11, lo
+.p3644_14:
+    cmn x10, #1
+    b.eq .p3644_15
+    ldrb w11, [x9, x10]
+    sub x10, x10, #1
+    cmp w11, #47
+    b.ne .p3644_14
+    add x25, x10, #2
+    b .p3644_13
+.p3644_15:
+    mov x25, xzr
+.p3644_13:
+.p3644_16:
+    ldp x23, x24, [x8]
+    add x0, sp, #16
+    mov x1, x25
+    mov w2, #2
+    mov x3, x21
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareEmmPKc
+.p3644_17:
+    cbz w0, .p3644_18
+    mov w22, wzr
+    b .p3644_19
+.p3644_18:
+    ldr x9, [sp, #24]
+    add x8, x25, #2
+    cmp x9, x8
+    b.ne .p3644_20
+    mov w22, #1
+    b .p3644_19
+.p3644_20:
+    ldr x9, [sp, #16]
+    ldrb w8, [x9, x8]
+    cmp w8, #47
+    cset w22, eq
+.p3644_19:
+    mov x0, x21
+    bl strlen
+    cmp x24, x0
+    b.ne .p3644_21
+    cbz x24, .p3644_22
+    mov x0, x23
+    mov x1, x21
+    mov x2, x24
+    bl memcmp
+    cbnz w0, .p3644_21
+.p3644_22:
+    ldr x8, [sp, #24]
+    cmp x25, x8
+    csinc w8, w22, wzr, lo
+    tbz w8, #0, .p3644_23
+.p3644_21:
+    mov x0, x21
+    bl strlen
+    cmp x24, x0
+    b.ne .p3644_24
+    cbz x24, .p3644_25
+    mov x0, x23
+    mov x1, x21
+    mov x2, x24
+    bl memcmp
+    cbnz w0, .p3644_24
+.p3644_25:
+    ldr x8, [x20, #8]
+    cbz x8, .p3644_24
+    ldr x8, [x20]
+    ldrb w8, [x8]
+    cmp w8, #47
+    b.eq .p3644_12
+.p3644_24:
+    ldr x8, [sp, #24]
+    cbz x8, .p3644_26
+    ldr x9, [sp, #16]
+    add x8, x9, x8
+    ldurb w8, [x8, #-1]
+    cmp w8, #47
+    b.eq .p3644_26
+.p3644_27:
+    add x0, sp, #16
+    mov w1, #47
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE9push_backEc
+.p3644_28:
+.p3644_26:
+    adrp x0, .p3644_29
+    add x0, x0, :lo12:.p3644_29
+    bl strlen
+    cmp x24, x0
+    b.ne .p3644_30
+    cbz x24, .p3644_12
+    mov x0, x23
+    adrp x1, .p3644_29
+    add x1, x1, :lo12:.p3644_29
+    mov x2, x24
+    bl memcmp
+    cbz w0, .p3644_12
+.p3644_30:
+.p3644_31:
+    add x0, sp, #16
+    mov x1, x23
+    mov x2, x24
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p3644_32:
+    b .p3644_12
+.p3644_23:
+.p3644_33:
+    add x0, sp, #16
+    mov x1, x25
+    mov w2, wzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6resizeEmc
+.p3644_34:
+.p3644_12:
+    ldr x8, [x20, #32]
+    tst x8, #0x3
+    cset w9, eq
+    csinc w28, w28, wzr, eq
+    umaddl x27, w9, w19, x27
+    cmp x27, x29
+    cset w9, ne
+    cmp w26, w28, uxtb
+    cset w10, ne
+    tst x8, #0x3
+    csel w9, w9, w10, eq
+    tbnz w9, #0, .p3644_11
+.p3644_9:
+    ldr x1, [sp, #24]
+    cbz x1, .p3644_35
+    ldr x8, [sp, #16]
+    add x9, x8, x1
+    ldurb w9, [x9, #-1]
+    cmp w9, #47
+    cset w9, eq
+    subs x9, x1, x9
+    b.eq .p3644_35
+    sub x9, x9, #1
+    sub x10, x1, #1
+    cmp x9, x10
+    csel x9, x9, x10, lo
+.p3644_36:
+    cmn x9, #1
+    b.eq .p3644_37
+    ldrb w10, [x8, x9]
+    sub x9, x9, #1
+    cmp w10, #47
+    b.ne .p3644_36
+    add x1, x9, #2
+    b .p3644_35
+.p3644_37:
+    mov x1, xzr
+.p3644_35:
+.p3644_38:
+    adrp x3, .p3644_39
+    add x3, x3, :lo12:.p3644_39
+    add x0, sp, #16
+    mov x2, #-1
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareEmmPKc
+.p3644_40:
+    cbnz w0, .p3644_41
+    add x0, sp, #16
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE8pop_backEv
+.p3644_41:
+    ldr x8, [sp, #24]
+    cbnz x8, .p3644_42
+    ldr x8, [x20, #8]
+    cbz x8, .p3644_42
+.p3644_43:
+    ldr x0, [sp]
+    adrp x1, .p3644_29
+    add x1, x1, :lo12:.p3644_29
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2IA2_cS1_EERKT_NS1_6formatE
+.p3644_44:
+    b .p3644_45
+.p3644_42:
+.p3644_46:
+    ldr x0, [sp]
+    add x1, sp, #16
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2EONSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEENS1_6formatE
+.p3644_47:
+.p3644_45:
+    ldp x8, x0, [sp, #8]
+    cmp x0, x8
+    b.eq .p3644_48
+    bl _ZdlPv
+.p3644_48:
+    ldp x20, x19, [sp, #128]
+    ldp x22, x21, [sp, #112]
+    ldp x24, x23, [sp, #96]
+    ldp x26, x25, [sp, #80]
+    ldp x28, x27, [sp, #64]
+    ldp x29, x30, [sp, #48]
+    add sp, sp, #144
+    ret
+.p3644_49:
+.p3644_50:
+    b .p3644_51
+.p3644_52:
+.p3644_53:
+.p3644_51:
+    mov x19, x0
+    ldp x8, x0, [sp, #8]
+    cmp x0, x8
+    b.eq .p3644_54
+    bl _ZdlPv
+.p3644_54:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3644_55:
+    .cfi_endproc
+    .section .rodata
+.p3644_10:
+    .asciz ".."
+.p3644_29:
+    .asciz "."
+.p3644_39:
+    .asciz "../"
+    .section .gcc_except_table
+    .balign 4
+.p3644_1:
+    .byte 255, 255, 1
+    .uleb128 .p3644_56-.p3644_57
+.p3644_57:
+    .uleb128 .p3644_0-.p3644_0
+    .uleb128 .p3644_16-.p3644_0
+    .byte 0, 0
+    .uleb128 .p3644_16-.p3644_0
+    .uleb128 .p3644_34-.p3644_16
+    .uleb128 .p3644_53-.p3644_0
+    .byte 0
+    .uleb128 .p3644_38-.p3644_0
+    .uleb128 .p3644_47-.p3644_38
+    .uleb128 .p3644_50-.p3644_0
+    .byte 0
+    .uleb128 .p3644_47-.p3644_0
+    .uleb128 .p3644_55-.p3644_47
+    .byte 0, 0
+.p3644_56:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathC2IA2_cS1_EERKT_NS1_6formatE:
+.p3647_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3647_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    mov x0, x1
+    mov x20, x1
+    bl strlen
+    mov x2, x0
+    add x3, sp, #15
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+    mov w8, #3
+    str x8, [x19, #32]
+.p3647_2:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3647_3:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3647_4:
+.p3647_5:
+    ldr x1, [x19, #32]
+    mov x20, x0
+    cbz x1, .p3647_6
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3647_6:
+    ldr x0, [x19]
+    add x8, x19, #16
+    str xzr, [x19, #32]
+    cmp x0, x8
+    b.eq .p3647_7
+    bl _ZdlPv
+.p3647_7:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3647_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3647_1:
+    .byte 255, 255, 1
+    .uleb128 .p3647_9-.p3647_10
+.p3647_10:
+    .uleb128 .p3647_0-.p3647_0
+    .uleb128 .p3647_2-.p3647_0
+    .byte 0, 0
+    .uleb128 .p3647_2-.p3647_0
+    .uleb128 .p3647_3-.p3647_2
+    .uleb128 .p3647_5-.p3647_0
+    .byte 0
+    .uleb128 .p3647_3-.p3647_0
+    .uleb128 .p3647_8-.p3647_3
+    .byte 0, 0
+.p3647_9:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathC2EONSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEENS1_6formatE:
+.p3648_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3648_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    add x20, x0, #16
+    mov x22, x1
+    mov x21, x1
+    str x20, [x0]
+    mov x19, x0
+    ldr x1, [x22], #16
+    cmp x1, x22
+    b.eq .p3648_2
+    str x1, [x19]
+    ldr x8, [x22]
+    str x8, [x19, #16]
+    b .p3648_3
+.p3648_2:
+    ldr x8, [x21, #8]
+    mov x0, x20
+    add x2, x8, #1
+    bl memcpy
+.p3648_3:
+    ldr x8, [x21, #8]
+    str x8, [x19, #8]
+    mov w8, #3
+    stp x22, xzr, [x21]
+    strb wzr, [x21, #16]
+    str x8, [x19, #32]
+.p3648_4:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3648_5:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p3648_6:
+.p3648_7:
+    ldr x1, [x19, #32]
+    mov x21, x0
+    cbz x1, .p3648_8
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3648_8:
+    ldr x0, [x19]
+    str xzr, [x19, #32]
+    cmp x0, x20
+    b.eq .p3648_9
+    bl _ZdlPv
+.p3648_9:
+    mov x0, x21
+    bl _Unwind_Resume
+.p3648_10:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3648_1:
+    .byte 255, 255, 1
+    .uleb128 .p3648_11-.p3648_12
+.p3648_12:
+    .uleb128 .p3648_0-.p3648_0
+    .uleb128 .p3648_4-.p3648_0
+    .byte 0, 0
+    .uleb128 .p3648_4-.p3648_0
+    .uleb128 .p3648_5-.p3648_4
+    .uleb128 .p3648_7-.p3648_0
+    .byte 0
+    .uleb128 .p3648_5-.p3648_0
+    .uleb128 .p3648_10-.p3648_5
+    .byte 0, 0
+.p3648_11:
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path18lexically_relativeERKS1_:
+.p3649_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3649_1
+    sub sp, sp, #272
+    str x29, [sp, #176]
+    stp x30, x27, [sp, #192]
+    stp x26, x25, [sp, #208]
+    stp x24, x23, [sp, #224]
+    stp x22, x21, [sp, #240]
+    stp x20, x19, [sp, #256]
+    .cfi_def_cfa_offset 272
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w30, -80
+    .cfi_offset w29, -96
+    ldr x10, [x0, #8]
+    mov x21, x1
+    mov x20, x0
+    mov x19, x8
+    cbz x10, .p3649_2
+    ldr x8, [x20]
+    ldr x9, [x21, #8]
+    ldrb w8, [x8]
+    cbz x9, .p3649_3
+    ldr x9, [x21]
+    cmp w8, #47
+    cset w8, eq
+    ldrb w9, [x9]
+    cmp w9, #47
+    cset w9, eq
+    cmp w8, w9
+    b.eq .p3649_4
+    b .p3649_5
+.p3649_2:
+    ldr x8, [x21, #8]
+    cbz x8, .p3649_6
+    ldr x8, [x21]
+    ldrb w8, [x8]
+    cmp w8, #47
+    b.eq .p3649_5
+.p3649_4:
+    mov w8, wzr
+    b .p3649_7
+.p3649_3:
+    cmp w8, #47
+    b.eq .p3649_5
+.p3649_6:
+    mov w8, #1
+.p3649_7:
+    ldr x9, [x20, #32]
+    tst x9, #0x3
+    b.eq .p3649_8
+    cmp x10, #0
+    mov x9, xzr
+    mov x11, xzr
+    cset w10, eq
+    mov w12, #1
+    b .p3649_9
+.p3649_8:
+    mov w10, wzr
+    cbz x9, .p3649_10
+    ldrsw x11, [x9], #8
+    mov w12, #48
+    smaddl x11, w11, w12, x9
+    b .p3649_11
+.p3649_10:
+    mov x11, xzr
+.p3649_11:
+    mov w12, wzr
+.p3649_9:
+    ldr x13, [x21, #32]
+    tst x13, #0x3
+    b.eq .p3649_12
+    mov x13, xzr
+    mov x14, xzr
+    mov w15, #1
+    b .p3649_13
+.p3649_12:
+    mov w8, wzr
+    cbz x13, .p3649_14
+    ldrsw x14, [x13], #8
+    mov w15, #48
+    smaddl x14, w14, w15, x13
+    b .p3649_15
+.p3649_14:
+    mov x14, xzr
+.p3649_15:
+    mov w15, wzr
+.p3649_13:
+    strb w8, [sp, #168]
+    add x8, sp, #80
+    add x0, sp, #40
+    mov x1, sp
+    add x2, sp, #152
+    add x3, sp, #128
+    stp x20, x9, [sp, #40]
+    strb w10, [sp, #56]
+    stp x20, x11, [sp]
+    strb w12, [sp, #16]
+    stp x21, x13, [sp, #152]
+    stp x21, x14, [sp, #128]
+    strb w15, [sp, #144]
+    bl _ZSt10__mismatchINSt10filesystem7__cxx114path8iteratorES3_N9__gnu_cxx5__ops19_Iter_equal_to_iterEESt4pairIT_T0_ES8_S8_S9_S9_T1_
+    ldr x8, [x20, #32]
+    tst x8, #0x3
+    b.eq .p3649_16
+    ldr x8, [sp, #80]
+    cmp x8, x20
+    b.ne .p3649_17
+    ldrb w8, [sp, #96]
+    cbnz w8, .p3649_18
+    b .p3649_17
+.p3649_16:
+    cbz x8, .p3649_19
+    ldrsw x9, [x8]
+    mov w10, #48
+    smaddl x8, w9, w10, x8
+    add x8, x8, #8
+.p3649_19:
+    ldr x9, [sp, #80]
+    cmp x9, x20
+    b.ne .p3649_17
+    ldr x9, [sp, #88]
+    cmp x9, x8
+    b.ne .p3649_17
+.p3649_18:
+    ldr x8, [x21, #32]
+    tst x8, #0x3
+    b.eq .p3649_20
+    ldr x8, [sp, #104]
+    cmp x8, x21
+    b.ne .p3649_17
+    ldrb w8, [sp, #120]
+    cbnz w8, .p3649_21
+    b .p3649_17
+.p3649_20:
+    cbz x8, .p3649_22
+    ldrsw x9, [x8]
+    mov w10, #48
+    smaddl x8, w9, w10, x8
+    add x8, x8, #8
+.p3649_22:
+    ldr x9, [sp, #104]
+    cmp x9, x21
+    b.ne .p3649_17
+    ldr x9, [sp, #112]
+    cmp x9, x8
+    b.eq .p3649_21
+.p3649_17:
+    mov w25, wzr
+    mov w26, #48
+    adrp x22, .p3649_23
+    add x22, x22, :lo12:.p3649_23
+    mov w27, #1
+    adrp x23, .p3649_24
+    add x23, x23, :lo12:.p3649_24
+.p3649_25:
+    ldr x8, [x21, #32]
+    tst x8, #0x3
+    b.eq .p3649_26
+    ldr x8, [sp, #104]
+    cmp x8, x21
+    b.ne .p3649_27
+    ldrb w9, [sp, #120]
+    mov x8, x21
+    cbz w9, .p3649_27
+    b .p3649_28
+.p3649_26:
+    cbz x8, .p3649_29
+    ldrsw x9, [x8]
+    smaddl x8, w9, w26, x8
+    add x9, x8, #8
+    b .p3649_30
+.p3649_29:
+    mov x9, xzr
+.p3649_30:
+    ldr x8, [sp, #104]
+    cmp x8, x21
+    b.ne .p3649_27
+    ldr x8, [sp, #112]
+    cmp x8, x9
+    mov x8, x21
+    b.eq .p3649_28
+.p3649_27:
+    ldr x9, [x8, #32]
+    ldr x10, [sp, #112]
+    add x0, sp, #40
+    mov x1, x22
+    mov w2, #2
+    tst x9, #0x3
+    csel x24, x10, x8, eq
+    bl _ZNSt10filesystem7__cxx114pathC2IA3_cS1_EERKT_NS1_6formatE
+    add x1, sp, #40
+    mov x0, x24
+    bl _ZNKSt10filesystem7__cxx114path7compareERKS1_
+    cbz w0, .p3649_31
+    ldp x8, x9, [sp, #104]
+    ldrb w10, [x8, #32]
+    tst w10, #0x3
+    csel x24, x9, x8, eq
+    ldr x8, [x24, #8]
+    cbz x8, .p3649_32
+.p3649_33:
+    mov x0, sp
+    mov x1, x23
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2IA2_cS1_EERKT_NS1_6formatE
+.p3649_34:
+    mov x1, sp
+    mov x0, x24
+    bl _ZNKSt10filesystem7__cxx114path7compareERKS1_
+    cmp w0, #0
+    mov x0, sp
+    cinc w25, w25, ne
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3649_32
+.p3649_31:
+    sub w25, w25, #1
+.p3649_32:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldr x8, [sp, #104]
+    ldrb w8, [x8, #32]
+    tst w8, #0x3
+    b.eq .p3649_35
+    strb w27, [sp, #120]
+    b .p3649_25
+.p3649_35:
+    ldr x8, [sp, #112]
+    add x8, x8, #48
+    str x8, [sp, #112]
+    b .p3649_25
+.p3649_28:
+    tbnz w25, #31, .p3649_5
+    cbz w25, .p3649_36
+.p3649_37:
+    mov x8, x19
+    add w22, w25, #1
+    adrp x21, .p3649_23
+    add x21, x21, :lo12:.p3649_23
+    strb wzr, [x8, #16]!
+    stp x8, xzr, [x19]
+    mov w8, #3
+    str x8, [x19, #32]
+.p3649_38:
+    subs w22, w22, #1
+    b.eq .p3649_39
+    mov x0, x21
+    bl strlen
+    mov x1, x0
+.p3649_40:
+    mov x0, x19
+    mov x2, x21
+    bl _ZNSt10filesystem7__cxx114path9_M_appendESt17basic_string_viewIcSt11char_traitsIcEE
+.p3649_41:
+    b .p3649_38
+.p3649_5:
+    mov x8, x19
+    strb wzr, [x8, #16]!
+    stp x8, xzr, [x19]
+    mov w8, #3
+    str x8, [x19, #32]
+    b .p3649_42
+.p3649_39:
+    mov w21, #48
+    mov w22, #1
+.p3649_43:
+    ldr x8, [x20, #32]
+    tst x8, #0x3
+    b.eq .p3649_44
+    ldr x8, [sp, #80]
+    cmp x8, x20
+    b.ne .p3649_45
+    ldrb w9, [sp, #96]
+    mov x8, x20
+    cbz w9, .p3649_45
+    b .p3649_42
+.p3649_44:
+    cbz x8, .p3649_46
+    ldrsw x9, [x8]
+    smaddl x8, w9, w21, x8
+    add x9, x8, #8
+    b .p3649_47
+.p3649_46:
+    mov x9, xzr
+.p3649_47:
+    ldr x8, [sp, #80]
+    cmp x8, x20
+    b.ne .p3649_45
+    ldr x8, [sp, #88]
+    cmp x8, x9
+    mov x8, x20
+    b.eq .p3649_42
+.p3649_45:
+    ldr x9, [x8, #32]
+    ldr x10, [sp, #88]
+    tst x9, #0x3
+    csel x1, x10, x8, eq
+.p3649_48:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathdVERKS1_
+.p3649_49:
+    ldr x8, [sp, #80]
+    ldrb w8, [x8, #32]
+    tst w8, #0x3
+    b.eq .p3649_50
+    strb w22, [sp, #96]
+    b .p3649_43
+.p3649_50:
+    ldr x8, [sp, #88]
+    add x8, x8, #48
+    str x8, [sp, #88]
+    b .p3649_43
+.p3649_36:
+    ldr x8, [x20, #32]
+    tst x8, #0x3
+    b.eq .p3649_51
+    ldr x8, [sp, #80]
+    cmp x8, x20
+    b.ne .p3649_52
+    ldrb w9, [sp, #96]
+    cbnz w9, .p3649_21
+.p3649_52:
+    ldr x9, [sp, #88]
+    b .p3649_53
+.p3649_51:
+    cbz x8, .p3649_54
+    ldrsw x9, [x8]
+    mov w10, #48
+    smaddl x8, w9, w10, x8
+    add x10, x8, #8
+    b .p3649_55
+.p3649_54:
+    mov x10, xzr
+.p3649_55:
+    ldp x8, x9, [sp, #80]
+    cmp x8, x20
+    b.ne .p3649_53
+    cmp x9, x10
+    b.eq .p3649_21
+.p3649_53:
+    ldrb w10, [x8, #32]
+    tst w10, #0x3
+    csel x8, x9, x8, eq
+    ldr x8, [x8, #8]
+    cbnz x8, .p3649_37
+.p3649_21:
+    adrp x1, .p3649_24
+    add x1, x1, :lo12:.p3649_24
+    mov x0, x19
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2IA2_cS1_EERKT_NS1_6formatE
+.p3649_42:
+    ldp x20, x19, [sp, #256]
+    ldr x29, [sp, #176]
+    ldp x22, x21, [sp, #240]
+    ldp x24, x23, [sp, #224]
+    ldp x26, x25, [sp, #208]
+    ldp x30, x27, [sp, #192]
+    add sp, sp, #272
+    ret
+.p3649_56:
+.p3649_57:
+    b .p3649_58
+.p3649_59:
+.p3649_60:
+    mov x20, x0
+    add x0, sp, #40
+    b .p3649_61
+.p3649_62:
+.p3649_63:
+.p3649_58:
+    mov x20, x0
+    mov x0, x19
+.p3649_61:
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3649_64:
+    .cfi_endproc
+    .section .rodata
+.p3649_23:
+    .asciz ".."
+.p3649_24:
+    .asciz "."
+    .section .gcc_except_table
+    .balign 4
+.p3649_1:
+    .byte 255, 255, 1
+    .uleb128 .p3649_65-.p3649_66
+.p3649_66:
+    .uleb128 .p3649_0-.p3649_0
+    .uleb128 .p3649_33-.p3649_0
+    .byte 0, 0
+    .uleb128 .p3649_33-.p3649_0
+    .uleb128 .p3649_34-.p3649_33
+    .uleb128 .p3649_60-.p3649_0
+    .byte 0
+    .uleb128 .p3649_40-.p3649_0
+    .uleb128 .p3649_41-.p3649_40
+    .uleb128 .p3649_57-.p3649_0
+    .byte 0
+    .uleb128 .p3649_48-.p3649_0
+    .uleb128 .p3649_49-.p3649_48
+    .uleb128 .p3649_63-.p3649_0
+    .byte 0
+    .uleb128 .p3649_49-.p3649_0
+    .uleb128 .p3649_64-.p3649_49
+    .byte 0, 0
+.p3649_65:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathC2IA3_cS1_EERKT_NS1_6formatE:
+.p3650_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3650_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    mov x0, x1
+    mov x20, x1
+    bl strlen
+    mov x2, x0
+    add x3, sp, #15
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+    mov w8, #3
+    str x8, [x19, #32]
+.p3650_2:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3650_3:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3650_4:
+.p3650_5:
+    ldr x1, [x19, #32]
+    mov x20, x0
+    cbz x1, .p3650_6
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3650_6:
+    ldr x0, [x19]
+    add x8, x19, #16
+    str xzr, [x19, #32]
+    cmp x0, x8
+    b.eq .p3650_7
+    bl _ZdlPv
+.p3650_7:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3650_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3650_1:
+    .byte 255, 255, 1
+    .uleb128 .p3650_9-.p3650_10
+.p3650_10:
+    .uleb128 .p3650_0-.p3650_0
+    .uleb128 .p3650_2-.p3650_0
+    .byte 0, 0
+    .uleb128 .p3650_2-.p3650_0
+    .uleb128 .p3650_3-.p3650_2
+    .uleb128 .p3650_5-.p3650_0
+    .byte 0
+    .uleb128 .p3650_3-.p3650_0
+    .uleb128 .p3650_8-.p3650_3
+    .byte 0, 0
+.p3650_9:
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path19lexically_proximateERKS1_:
+.p3651_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3651_1
+    sub sp, sp, #80
+    stp x30, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x20, x8
+    add x8, sp, #8
+    mov x19, x0
+    add x21, sp, #8
+    bl _ZNKSt10filesystem7__cxx114path18lexically_relativeERKS1_
+    ldr x8, [sp, #16]
+    cmp x8, #0
+    csel x1, x19, x21, eq
+.p3651_2:
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3651_3:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #64]
+    ldp x30, x21, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3651_4:
+.p3651_5:
+    mov x19, x0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3651_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3651_1:
+    .byte 255, 255, 1
+    .uleb128 .p3651_7-.p3651_8
+.p3651_8:
+    .uleb128 .p3651_0-.p3651_0
+    .uleb128 .p3651_2-.p3651_0
+    .byte 0, 0
+    .uleb128 .p3651_2-.p3651_0
+    .uleb128 .p3651_3-.p3651_2
+    .uleb128 .p3651_5-.p3651_0
+    .byte 0
+    .uleb128 .p3651_3-.p3651_0
+    .uleb128 .p3651_6-.p3651_3
+    .byte 0, 0
+.p3651_7:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114path14_S_convert_locEPKcS3_RKSt6locale:
+.p3652_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3652_1
+    sub sp, sp, #96
+    str x30, [sp, #48]
+    stp x22, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x21, x0
+    adrp x0, _ZNSt7codecvtIwc11__mbstate_tE2idE
+    add x0, x0, :lo12:_ZNSt7codecvtIwc11__mbstate_tE2idE
+    mov x22, x2
+    mov x20, x1
+    mov x19, x8
+    bl _ZNKSt6locale2id5_M_idEv
+    ldr x8, [x22]
+    ldr x8, [x8, #8]
+    ldr x3, [x8, x0, lsl #3]
+    cbz x3, .p3652_2
+    add x8, sp, #8
+    str wzr, [sp, #24]
+    add x22, x8, #16
+    str xzr, [sp, #56]
+    stp x22, xzr, [sp, #8]
+.p3652_3:
+    adrp x6, _ZNKSt23__codecvt_abstract_baseIwc11__mbstate_tE2inERS0_PKcS4_RS4_PwS6_RS6_
+    add x6, x6, :lo12:_ZNKSt23__codecvt_abstract_baseIwc11__mbstate_tE2inERS0_PKcS4_RS4_PwS6_RS6_
+    add x2, sp, #8
+    add x4, sp, #56
+    add x5, sp, #40
+    mov x0, x21
+    mov x1, x20
+    mov x7, xzr
+    bl _ZSt16__do_str_codecvtINSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEEcSt7codecvtIwc11__mbstate_tES7_MS8_KFNSt12codecvt_base6resultERS7_PKcSD_RSD_PwSF_RSF_EEbPKT0_SL_RT_RKT1_RT2_RmT3_
+.p3652_4:
+    ldr x8, [sp, #40]
+    sub x9, x20, x21
+    cmp x8, x9
+    cset w8, eq
+    and w8, w0, w8
+    tbz w8, #0, .p3652_5
+    ldp x0, x8, [sp, #8]
+    add x1, x0, x8, lsl #2
+.p3652_6:
+    mov x8, x19
+    bl _ZNSt10filesystem7__cxx114path10_S_convertIwEEDaPKT_S5_
+.p3652_7:
+    ldr x0, [sp, #8]
+    cmp x0, x22
+    b.eq .p3652_8
+    bl _ZdlPv
+.p3652_8:
+    ldp x20, x19, [sp, #80]
+    ldr x30, [sp, #48]
+    ldp x22, x21, [sp, #64]
+    add sp, sp, #96
+    ret
+.p3652_2:
+    bl _ZSt16__throw_bad_castv
+.p3652_5:
+.p3652_9:
+    bl _ZNSt10filesystem7__cxx118__detail24__throw_conversion_errorEv
+.p3652_10:
+.p3652_11:
+.p3652_12:
+    ldr x8, [sp, #8]
+    mov x19, x0
+    cmp x8, x22
+    b.eq .p3652_13
+    mov x0, x8
+    bl _ZdlPv
+.p3652_13:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3652_14:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3652_1:
+    .byte 255, 255, 1
+    .uleb128 .p3652_15-.p3652_16
+.p3652_16:
+    .uleb128 .p3652_3-.p3652_0
+    .uleb128 .p3652_7-.p3652_3
+    .uleb128 .p3652_12-.p3652_0
+    .byte 0
+    .uleb128 .p3652_7-.p3652_0
+    .uleb128 .p3652_9-.p3652_7
+    .byte 0, 0
+    .uleb128 .p3652_9-.p3652_0
+    .uleb128 .p3652_10-.p3652_9
+    .uleb128 .p3652_12-.p3652_0
+    .byte 0
+    .uleb128 .p3652_10-.p3652_0
+    .uleb128 .p3652_14-.p3652_10
+    .byte 0, 0
+.p3652_15:
+    .balign 4
+
+_ZNSt10filesystem7__cxx118__detail24__throw_conversion_errorEv:
+.p3653_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3653_1
+    sub sp, sp, #80
+    str x30, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov w0, #48
+    bl __cxa_allocate_exception
+    mov x8, sp
+    adrp x20, .p3653_2
+    add x20, x20, :lo12:.p3653_2
+    mov x19, x0
+    add x21, x8, #16
+    mov x0, x20
+    str x21, [sp]
+    bl strlen
+    mov x8, x0
+.p3653_3:
+    mov x0, sp
+    add x2, x20, x8
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
+.p3653_4:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w22, #1
+    mov x3, x0
+.p3653_5:
+    mov x1, sp
+    mov x0, x19
+    mov w2, #84
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code
+.p3653_6:
+.p3653_7:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD2Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD2Ev
+    mov x0, x19
+    mov w22, wzr
+    bl __cxa_throw
+.p3653_8:
+.p3653_9:
+.p3653_10:
+    ldr x8, [sp]
+    mov x20, x0
+    cmp x8, x21
+    b.ne .p3653_11
+    tbnz w22, #0, .p3653_12
+    b .p3653_13
+.p3653_11:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w22, .p3653_12
+    b .p3653_13
+.p3653_14:
+.p3653_15:
+    mov x20, x0
+.p3653_12:
+    mov x0, x19
+    bl __cxa_free_exception
+.p3653_13:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3653_16:
+    .cfi_endproc
+    .section .rodata
+.p3653_2:
+    .asciz "Cannot convert character sequence"
+    .section .gcc_except_table
+    .balign 4
+.p3653_1:
+    .byte 255, 255, 1
+    .uleb128 .p3653_17-.p3653_18
+.p3653_18:
+    .uleb128 .p3653_0-.p3653_0
+    .uleb128 .p3653_3-.p3653_0
+    .byte 0, 0
+    .uleb128 .p3653_3-.p3653_0
+    .uleb128 .p3653_4-.p3653_3
+    .uleb128 .p3653_15-.p3653_0
+    .byte 0
+    .uleb128 .p3653_5-.p3653_0
+    .uleb128 .p3653_8-.p3653_5
+    .uleb128 .p3653_10-.p3653_0
+    .byte 0
+    .uleb128 .p3653_8-.p3653_0
+    .uleb128 .p3653_16-.p3653_8
+    .byte 0, 0
+.p3653_17:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114path10_S_convertIwEEDaPKT_S5_:
+.p3654_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3654_1
+    sub sp, sp, #128
+    str x30, [sp, #80]
+    stp x22, x21, [sp, #96]
+    stp x20, x19, [sp, #112]
+    .cfi_def_cfa_offset 128
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x21, x1
+    mov x22, x0
+    add x0, sp, #32
+    mov x1, xzr
+    mov x19, x8
+    bl _ZNSt7codecvtIwc11__mbstate_tEC2Em
+    mov x10, sp
+    mov w8, #1114111
+    adrp x9, _ZTVNSt10filesystem7__cxx114path8_CodecvtIwEE+16
+    add x9, x9, :lo12:_ZTVNSt10filesystem7__cxx114path8_CodecvtIwEE+16
+    add x20, x10, #16
+    str wzr, [sp, #64]
+    str x8, [sp, #56]
+    str x9, [sp, #32]
+    stp x20, xzr, [sp]
+    strb wzr, [sp, #16]
+    str xzr, [sp, #88]
+.p3654_2:
+    adrp x6, _ZNKSt23__codecvt_abstract_baseIwc11__mbstate_tE3outERS0_PKwS4_RS4_PcS6_RS6_
+    add x6, x6, :lo12:_ZNKSt23__codecvt_abstract_baseIwc11__mbstate_tE3outERS0_PKwS4_RS4_PcS6_RS6_
+    mov x2, sp
+    add x3, sp, #32
+    add x4, sp, #88
+    add x5, sp, #72
+    mov x0, x22
+    mov x1, x21
+    mov x7, xzr
+    bl _ZSt16__do_str_codecvtINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEwSt7codecvtIwc11__mbstate_tES7_MS8_KFNSt12codecvt_base6resultERS7_PKwSD_RSD_PcSF_RSF_EEbPKT0_SL_RT_RKT1_RT2_RmT3_
+.p3654_3:
+    ldr x8, [sp, #72]
+    sub x9, x21, x22
+    cmp x8, x9, asr #2
+    cset w8, eq
+    and w8, w0, w8
+    ldr x0, [sp]
+    cmp w8, #1
+    b.ne .p3654_4
+    add x8, x19, #16
+    cmp x0, x20
+    str x8, [x19]
+    b.eq .p3654_5
+    ldp x21, x8, [sp, #8]
+    str x0, [x19]
+    str x8, [x19, #16]
+    b .p3654_6
+.p3654_5:
+    ldr x21, [sp, #8]
+    mov x0, x8
+    mov x1, x20
+    add x2, x21, #1
+    bl memcpy
+.p3654_6:
+    add x0, sp, #32
+    str x21, [x19, #8]
+    bl _ZNSt19__codecvt_utf8_baseIwED2Ev
+    ldp x20, x19, [sp, #112]
+    ldr x30, [sp, #80]
+    ldp x22, x21, [sp, #96]
+    add sp, sp, #128
+    ret
+.p3654_4:
+    cmp x0, x20
+    b.eq .p3654_7
+    bl _ZdlPv
+.p3654_7:
+    add x0, sp, #32
+    bl _ZNSt19__codecvt_utf8_baseIwED2Ev
+    bl _ZNSt10filesystem7__cxx118__detail24__throw_conversion_errorEv
+.p3654_8:
+.p3654_9:
+    ldr x8, [sp]
+    mov x19, x0
+    cmp x8, x20
+    b.eq .p3654_10
+    mov x0, x8
+    bl _ZdlPv
+.p3654_10:
+    add x0, sp, #32
+    bl _ZNSt19__codecvt_utf8_baseIwED2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3654_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3654_1:
+    .byte 255, 255, 1
+    .uleb128 .p3654_12-.p3654_13
+.p3654_13:
+    .uleb128 .p3654_0-.p3654_0
+    .uleb128 .p3654_2-.p3654_0
+    .byte 0, 0
+    .uleb128 .p3654_2-.p3654_0
+    .uleb128 .p3654_3-.p3654_2
+    .uleb128 .p3654_9-.p3654_0
+    .byte 0
+    .uleb128 .p3654_3-.p3654_0
+    .uleb128 .p3654_11-.p3654_3
+    .byte 0, 0
+.p3654_12:
+    .balign 4
+
+_ZNSt10filesystem7__cxx1116filesystem_errorC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code:
+.p3655_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3655_1
+    sub sp, sp, #80
+    str x30, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x8, x1
+    mov x1, x2
+    mov x2, x3
+    mov x3, x8
+    mov x19, x0
+    bl _ZNSt12system_errorC2ESt10error_codeRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE
+    adrp x8, _ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    add x8, x8, :lo12:_ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    mov x0, x19
+    str x8, [x19]
+    bl _ZNKSt13runtime_error4whatEv
+    add x20, sp, #32
+    stp xzr, x0, [sp, #16]
+    str xzr, [sp, #8]
+    str xzr, [sp, #32]
+.p3655_2:
+    add x0, x20, #8
+    add x1, sp, #32
+    add x2, sp, #63
+    add x3, sp, #24
+    add x4, sp, #16
+    add x5, sp, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEC2INSt10filesystem7__cxx1116filesystem_error5_ImplESaIvEJPKcDnDnEEERPT_St20_Sp_alloc_shared_tagIT0_EDpOT1_
+.p3655_3:
+    ldp x8, x9, [sp, #32]
+    add x0, x20, #8
+    stp xzr, xzr, [sp, #32]
+    stp x8, x9, [x19, #32]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3655_4:
+.p3655_5:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt12system_errorD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3655_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3655_1:
+    .byte 255, 255, 1
+    .uleb128 .p3655_7-.p3655_8
+.p3655_8:
+    .uleb128 .p3655_0-.p3655_0
+    .uleb128 .p3655_2-.p3655_0
+    .byte 0, 0
+    .uleb128 .p3655_2-.p3655_0
+    .uleb128 .p3655_3-.p3655_2
+    .uleb128 .p3655_5-.p3655_0
+    .byte 0
+    .uleb128 .p3655_3-.p3655_0
+    .uleb128 .p3655_6-.p3655_3
+    .byte 0, 0
+.p3655_7:
+    .balign 4
+
+_ZNSt10filesystem7__cxx1116filesystem_errorC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS0_4pathESt10error_code:
+.p3657_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3657_1
+    sub sp, sp, #80
+    str x30, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x8, x1
+    mov x20, x2
+    mov x1, x3
+    mov x2, x4
+    mov x3, x8
+    mov x19, x0
+    bl _ZNSt12system_errorC2ESt10error_codeRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE
+    adrp x8, _ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    add x8, x8, :lo12:_ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    mov x0, x19
+    str x8, [x19]
+    bl _ZNKSt13runtime_error4whatEv
+    stp x20, x0, [sp, #16]
+    add x20, sp, #32
+    str xzr, [sp, #8]
+    str xzr, [sp, #32]
+.p3657_2:
+    add x0, x20, #8
+    add x1, sp, #32
+    add x2, sp, #63
+    add x3, sp, #24
+    add x4, sp, #16
+    add x5, sp, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEC2INSt10filesystem7__cxx1116filesystem_error5_ImplESaIvEJPKcPKNS5_4pathEDnEEERPT_St20_Sp_alloc_shared_tagIT0_EDpOT1_
+.p3657_3:
+    ldp x8, x9, [sp, #32]
+    add x0, x20, #8
+    stp xzr, xzr, [sp, #32]
+    stp x8, x9, [x19, #32]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3657_4:
+.p3657_5:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt12system_errorD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3657_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3657_1:
+    .byte 255, 255, 1
+    .uleb128 .p3657_7-.p3657_8
+.p3657_8:
+    .uleb128 .p3657_0-.p3657_0
+    .uleb128 .p3657_2-.p3657_0
+    .byte 0, 0
+    .uleb128 .p3657_2-.p3657_0
+    .uleb128 .p3657_3-.p3657_2
+    .uleb128 .p3657_5-.p3657_0
+    .byte 0
+    .uleb128 .p3657_3-.p3657_0
+    .uleb128 .p3657_6-.p3657_3
+    .byte 0, 0
+.p3657_7:
+    .balign 4
+
+_ZNSt10filesystem7__cxx1116filesystem_errorC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS0_4pathESC_St10error_code:
+.p3658_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3658_1
+    sub sp, sp, #80
+    stp x30, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x20, x3
+    mov x21, x2
+    mov x3, x1
+    mov x1, x4
+    mov x2, x5
+    mov x19, x0
+    bl _ZNSt12system_errorC2ESt10error_codeRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE
+    adrp x8, _ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    add x8, x8, :lo12:_ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    mov x0, x19
+    str x8, [x19]
+    bl _ZNKSt13runtime_error4whatEv
+    str x20, [sp]
+    add x20, sp, #24
+    stp x21, x0, [sp, #8]
+    str xzr, [sp, #24]
+.p3658_2:
+    add x0, x20, #8
+    add x1, sp, #24
+    add x2, sp, #47
+    add x3, sp, #16
+    add x4, sp, #8
+    mov x5, sp
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEC2INSt10filesystem7__cxx1116filesystem_error5_ImplESaIvEJPKcPKNS5_4pathESD_EEERPT_St20_Sp_alloc_shared_tagIT0_EDpOT1_
+.p3658_3:
+    ldp x8, x9, [sp, #24]
+    add x0, x20, #8
+    stp xzr, xzr, [sp, #24]
+    stp x8, x9, [x19, #32]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldp x20, x19, [sp, #64]
+    ldp x30, x21, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3658_4:
+.p3658_5:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt12system_errorD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3658_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3658_1:
+    .byte 255, 255, 1
+    .uleb128 .p3658_7-.p3658_8
+.p3658_8:
+    .uleb128 .p3658_0-.p3658_0
+    .uleb128 .p3658_2-.p3658_0
+    .byte 0, 0
+    .uleb128 .p3658_2-.p3658_0
+    .uleb128 .p3658_3-.p3658_2
+    .uleb128 .p3658_5-.p3658_0
+    .byte 0
+    .uleb128 .p3658_3-.p3658_0
+    .uleb128 .p3658_6-.p3658_3
+    .byte 0, 0
+.p3658_7:
+    .balign 4
+
+_ZNSt10filesystem7__cxx1116filesystem_errorD2Ev:
+    stp x30, x19, [sp, #-16]!
+    adrp x8, _ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    add x8, x8, :lo12:_ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    mov x19, x0
+    str x8, [x0], #40
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    b _ZNSt12system_errorD2Ev
+.p3659_0:
+
+_ZNSt10filesystem7__cxx1116filesystem_errorD0Ev:
+    stp x30, x19, [sp, #-16]!
+    adrp x8, _ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    add x8, x8, :lo12:_ZTVNSt10filesystem7__cxx1116filesystem_errorE+16
+    mov x19, x0
+    str x8, [x0], #40
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x19
+    bl _ZNSt12system_errorD2Ev
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    b _ZdlPv
+.p3660_0:
+
+_ZNKSt10filesystem7__cxx1116filesystem_error5path1Ev:
+    ldr x0, [x0, #32]
+    ret
+.p3661_0:
+
+_ZNKSt10filesystem7__cxx1116filesystem_error5path2Ev:
+    ldr x8, [x0, #32]
+    add x0, x8, #40
+    ret
+.p3662_0:
+
+_ZNKSt10filesystem7__cxx1116filesystem_error4whatEv:
+    ldr x8, [x0, #32]
+    ldr x0, [x8, #80]
+    ret
+.p3663_0:
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC2Ev:
+    stp xzr, xzr, [x0]
+    ret
+.p3664_0:
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC2EOS7_:
+    ldr x8, [x1]
+    stp x8, xzr, [x0]
+    ldr x8, [x1, #8]
+    str xzr, [x1, #8]
+    str x8, [x0, #8]
+    str xzr, [x1]
+    ret
+.p3665_0:
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC2EDn:
+    stp xzr, xzr, [x0]
+    ret
+.p3666_0:
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEaSEOS7_:
+    sub sp, sp, #32
+    ldp x9, x10, [x1]
+    mov x8, sp
+    stp xzr, xzr, [x1]
+    ldp x11, x12, [x0]
+    stp x30, x19, [sp, #16]
+    mov x19, x0
+    stp x9, x10, [x0]
+    add x0, x8, #8
+    stp x11, x12, [sp]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x19
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3667_0:
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EE4swapERS7_:
+    ldr x8, [x1]
+    ldr x9, [x0]
+    str x8, [x0]
+    str x9, [x1]
+    ldr x9, [x1, #8]
+    ldr x8, [x0, #8]
+    str x8, [x1, #8]
+    str x9, [x0, #8]
+    ret
+.p3668_0:
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EE5resetEv:
+    sub sp, sp, #32
+    ldp x9, x10, [x0]
+    mov x8, sp
+    stp xzr, xzr, [x0]
+    add x0, x8, #8
+    str x9, [sp]
+    stp x10, x30, [sp, #8]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldr x30, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3669_0:
+
+_ZNKSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EE3getEv:
+    ldr x0, [x0]
+    ret
+.p3670_0:
+
+_ZNKSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEcvbEv:
+    ldr x8, [x0]
+    cmp x8, #0
+    cset w0, ne
+    ret
+.p3671_0:
+
+_ZNKSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EE6uniqueEv:
+    ldr x8, [x0, #8]
+    cbz x8, .p3672_0
+    ldr w8, [x8, #8]
+    cmp w8, #1
+    cset w0, eq
+    ret
+.p3672_0:
+    mov w0, wzr
+    ret
+.p3672_1:
+
+_ZNKSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EE9use_countEv:
+    ldr x8, [x0, #8]
+    cbz x8, .p3673_0
+    ldr w8, [x8, #8]
+    sxtw x0, w8
+    ret
+.p3673_0:
+    mov x0, xzr
+    ret
+.p3673_1:
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC2ERKSt10__weak_ptrIS4_LS6_2EESt9nothrow_t:
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    ldr x22, [x1, #8]
+    stp x20, x19, [sp, #32]
+    mov x19, x0
+    str x22, [x0, #8]
+    cbz x22, .p3674_0
+    ldr w21, [x22, #8]
+    mov x20, x1
+.p3674_1:
+    cbz w21, .p3674_2
+    add w1, w21, #1
+    add x2, x22, #8
+    mov w0, w21
+    bl __aarch64_cas4_acq_rel
+    cmp w0, w21
+    mov w21, w0
+    b.ne .p3674_1
+    ldr x8, [x19, #8]
+    cbz x8, .p3674_0
+    ldr w8, [x8, #8]
+    cbz w8, .p3674_0
+    ldr x8, [x20]
+    b .p3674_3
+.p3674_2:
+    str xzr, [x19, #8]
+.p3674_0:
+    mov x8, xzr
+.p3674_3:
+    str x8, [x19]
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p3674_4:
+
+_ZNKSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info:
+    ldr x0, [x0, #8]
+    cbz x0, .p3675_0
+    ldr x8, [x0]
+    ldr x2, [x8, #32]
+    br x2
+.p3675_0:
+    ret
+.p3675_1:
+
+_ZNSt10filesystem7__cxx114path5clearEv:
+.p3679_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3679_1
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    ldr x8, [x0]
+    str xzr, [x0, #8]
+    strb wzr, [x8]
+.p3679_2:
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3679_3:
+    ldr x30, [sp], #16
+    ret
+.p3679_4:
+.p3679_5:
+    bl __clang_call_terminate
+.p3679_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3679_1:
+    .byte 255, 156
+    .uleb128 .p3679_7-.p3679_8
+.p3679_8:
+    .byte 1
+    .uleb128 .p3679_9-.p3679_10
+.p3679_10:
+    .uleb128 .p3679_2-.p3679_0
+    .uleb128 .p3679_3-.p3679_2
+    .uleb128 .p3679_5-.p3679_0
+    .byte 1
+.p3679_9:
+    .byte 1, 0
+    .xword 0
+.p3679_7:
+    .balign 4
+
+_ZSt10__mismatchINSt10filesystem7__cxx114path8iteratorES3_N9__gnu_cxx5__ops19_Iter_equal_to_iterEESt4pairIT_T0_ES8_S8_S9_S9_T1_:
+    .cfi_startproc
+    str x30, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w30, -64
+    mov x22, x3
+    mov x20, x2
+    mov x23, x1
+    mov x21, x0
+    mov x19, x8
+    mov w24, #1
+.p3692_0:
+    ldr x9, [x23]
+    ldr x8, [x21]
+    cmp x8, x9
+    b.ne .p3692_1
+    cbz x9, .p3692_2
+    ldrb w9, [x9, #32]
+    tst w9, #0x3
+    b.eq .p3692_3
+    ldrb w9, [x23, #16]
+    ldrb w10, [x21, #16]
+    cmp w10, w9
+    b.ne .p3692_1
+    b .p3692_2
+.p3692_3:
+    ldr x9, [x23, #8]
+    ldr x10, [x21, #8]
+    cmp x10, x9
+    b.eq .p3692_2
+.p3692_1:
+    ldr x10, [x22]
+    ldr x9, [x20]
+    cmp x9, x10
+    b.ne .p3692_4
+    cbz x10, .p3692_2
+    ldrb w10, [x10, #32]
+    tst w10, #0x3
+    b.eq .p3692_5
+    ldrb w10, [x22, #16]
+    ldrb w11, [x20, #16]
+    cmp w11, w10
+    b.ne .p3692_4
+    b .p3692_2
+.p3692_5:
+    ldr x10, [x22, #8]
+    ldr x11, [x20, #8]
+    cmp x11, x10
+    b.eq .p3692_2
+.p3692_4:
+    ldr x10, [x8, #32]
+    ldr x11, [x21, #8]
+    ldr x12, [x9, #32]
+    ldr x13, [x20, #8]
+    tst x10, #0x3
+    csel x0, x11, x8, eq
+    tst x12, #0x3
+    csel x1, x13, x9, eq
+    bl _ZNKSt10filesystem7__cxx114path7compareERKS1_
+    cbnz w0, .p3692_2
+    ldr x8, [x21]
+    ldrb w8, [x8, #32]
+    tst w8, #0x3
+    b.eq .p3692_6
+    strb w24, [x21, #16]
+    b .p3692_7
+.p3692_6:
+    ldr x8, [x21, #8]
+    add x8, x8, #48
+    str x8, [x21, #8]
+.p3692_7:
+    ldr x8, [x20]
+    ldrb w8, [x8, #32]
+    tst w8, #0x3
+    b.eq .p3692_8
+    strb w24, [x20, #16]
+    b .p3692_0
+.p3692_8:
+    ldr x8, [x20, #8]
+    add x8, x8, #48
+    str x8, [x20, #8]
+    b .p3692_0
+.p3692_2:
+    ldr q0, [x21]
+    ldr x8, [x21, #16]
+    ldr q1, [x20]
+    ldr x9, [x20, #16]
+    ldp x22, x21, [sp, #32]
+    str q0, [x19]
+    ldp x24, x23, [sp, #16]
+    str x8, [x19, #16]
+    stur q1, [x19, #24]
+    str x9, [x19, #40]
+    ldp x20, x19, [sp, #48]
+    ldr x30, [sp], #64
+    ret
+.p3692_9:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114path8_CodecvtIwED0Ev:
+    stp x30, x19, [sp, #-16]!
+    mov x19, x0
+    bl _ZNSt19__codecvt_utf8_baseIwED2Ev
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    b _ZdlPv
+.p3693_0:
+
+_ZSt16__do_str_codecvtINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEwSt7codecvtIwc11__mbstate_tES7_MS8_KFNSt12codecvt_base6resultERS7_PKwSD_RSD_PcSF_RSF_EEbPKT0_SL_RT_RKT1_RT2_RmT3_:
+    .cfi_startproc
+    sub sp, sp, #112
+    str x30, [sp, #16]
+    stp x28, x27, [sp, #32]
+    stp x26, x25, [sp, #48]
+    stp x24, x23, [sp, #64]
+    stp x22, x21, [sp, #80]
+    stp x20, x19, [sp, #96]
+    .cfi_def_cfa_offset 112
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -96
+    mov x19, x5
+    cmp x0, x1
+    mov x22, x2
+    b.eq .p3695_0
+    ldr x8, [x3]
+    mov x20, x0
+    str x0, [sp, #24]
+    mov x0, x3
+    mov x21, x7
+    mov x23, x6
+    ldr x8, [x8, #64]
+    mov x24, x1
+    mov x25, x4
+    mov x26, x3
+    blr x8
+    add w8, w0, #1
+    add x26, x26, x21, asr #1
+    ldr x9, [x22, #8]
+    sxtw x28, w8
+    mov x27, xzr
+    mov x8, x20
+.p3695_1:
+    sub x8, x24, x8
+    mov x0, x22
+    mov w2, wzr
+    asr x8, x8, #2
+    madd x1, x8, x28, x9
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6resizeEmc
+    ldr x9, [x22]
+    mov x8, x23
+    add x5, x9, x27
+    str x5, [sp, #8]
+    tbz w21, #0, .p3695_2
+    ldr x8, [x26]
+    ldr x8, [x8, x23]
+.p3695_2:
+    ldr x10, [x22, #8]
+    ldr x2, [sp, #24]
+    add x4, sp, #24
+    add x7, sp, #8
+    mov x0, x26
+    mov x1, x25
+    add x6, x9, x10
+    mov x3, x24
+    blr x8
+    ldr x9, [sp, #8]
+    ldr x10, [x22]
+    cmp w0, #1
+    ldr x8, [sp, #24]
+    sub x27, x9, x10
+    b.ne .p3695_3
+    cmp x8, x24
+    b.eq .p3695_3
+    ldr x9, [x22, #8]
+    sub x10, x9, x27
+    cmp x10, x28
+    b.lt .p3695_1
+    b .p3695_4
+.p3695_0:
+    ldr x8, [x22]
+    str xzr, [x22, #8]
+    mov w0, #1
+    strb wzr, [x8]
+    str xzr, [x19]
+    b .p3695_5
+.p3695_3:
+    cmp w0, #2
+    b.ne .p3695_4
+    mov w0, wzr
+    b .p3695_6
+.p3695_4:
+    mov x0, x22
+    mov x1, x27
+    mov w2, wzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6resizeEmc
+    ldr x8, [sp, #24]
+    mov w0, #1
+.p3695_6:
+    sub x8, x8, x20
+    asr x8, x8, #2
+    str x8, [x19]
+.p3695_5:
+    ldp x20, x19, [sp, #96]
+    ldr x30, [sp, #16]
+    ldp x22, x21, [sp, #80]
+    ldp x24, x23, [sp, #64]
+    ldp x26, x25, [sp, #48]
+    ldp x28, x27, [sp, #32]
+    add sp, sp, #112
+    ret
+.p3695_7:
+    .cfi_endproc
+
+_ZSt16__do_str_codecvtINSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEEcSt7codecvtIwc11__mbstate_tES7_MS8_KFNSt12codecvt_base6resultERS7_PKcSD_RSD_PwSF_RSF_EEbPKT0_SL_RT_RKT1_RT2_RmT3_:
+    .cfi_startproc
+    sub sp, sp, #112
+    str x30, [sp, #16]
+    stp x28, x27, [sp, #32]
+    stp x26, x25, [sp, #48]
+    stp x24, x23, [sp, #64]
+    stp x22, x21, [sp, #80]
+    stp x20, x19, [sp, #96]
+    .cfi_def_cfa_offset 112
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -96
+    mov x19, x5
+    cmp x0, x1
+    mov x22, x2
+    b.eq .p3700_0
+    ldr x8, [x3]
+    mov x20, x0
+    str x0, [sp, #24]
+    mov x0, x3
+    mov x21, x7
+    mov x23, x6
+    ldr x8, [x8, #64]
+    mov x24, x1
+    mov x25, x4
+    mov x26, x3
+    blr x8
+    add w8, w0, #1
+    add x26, x26, x21, asr #1
+    ldr x9, [x22, #8]
+    sxtw x28, w8
+    mov x27, xzr
+    mov x8, x20
+.p3700_1:
+    sub x8, x24, x8
+    mov x0, x22
+    mov w2, wzr
+    madd x1, x8, x28, x9
+    bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6resizeEmw
+    ldr x9, [x22]
+    mov x8, x23
+    add x5, x9, x27, lsl #2
+    str x5, [sp, #8]
+    tbz w21, #0, .p3700_2
+    ldr x8, [x26]
+    ldr x8, [x8, x23]
+.p3700_2:
+    ldr x10, [x22, #8]
+    ldr x2, [sp, #24]
+    add x4, sp, #24
+    add x7, sp, #8
+    mov x0, x26
+    mov x1, x25
+    add x6, x9, x10, lsl #2
+    mov x3, x24
+    blr x8
+    ldr x8, [sp, #8]
+    ldr x9, [x22]
+    cmp w0, #1
+    sub x8, x8, x9
+    asr x27, x8, #2
+    ldr x8, [sp, #24]
+    b.ne .p3700_3
+    cmp x8, x24
+    b.eq .p3700_3
+    ldr x9, [x22, #8]
+    sub x10, x9, x27
+    cmp x10, x28
+    b.lt .p3700_1
+    b .p3700_4
+.p3700_0:
+    ldr x8, [x22]
+    str xzr, [x22, #8]
+    mov w0, #1
+    str wzr, [x8]
+    str xzr, [x19]
+    b .p3700_5
+.p3700_3:
+    cmp w0, #2
+    b.ne .p3700_4
+    mov w0, wzr
+    b .p3700_6
+.p3700_4:
+    mov x0, x22
+    mov x1, x27
+    mov w2, wzr
+    bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6resizeEmw
+    ldr x8, [sp, #24]
+    mov w0, #1
+.p3700_6:
+    sub x8, x8, x20
+    str x8, [x19]
+.p3700_5:
+    ldp x20, x19, [sp, #96]
+    ldr x30, [sp, #16]
+    ldp x22, x21, [sp, #80]
+    ldp x24, x23, [sp, #64]
+    ldp x26, x25, [sp, #48]
+    ldp x28, x27, [sp, #32]
+    add sp, sp, #112
+    ret
+.p3700_7:
+    .cfi_endproc
+
+_ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEC2INSt10filesystem7__cxx1116filesystem_error5_ImplESaIvEJPKcDnDnEEERPT_St20_Sp_alloc_shared_tagIT0_EDpOT1_:
+.p3706_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3706_1
+    stp x30, x23, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    mov x20, x0
+    mov w0, #128
+    mov x22, x3
+    mov x19, x1
+    bl _Znwm
+    ldr x23, [x22]
+    mov x8, #4294967297
+    adrp x9, _ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    add x9, x9, :lo12:_ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    mov x21, x0
+    add x22, x0, #16
+    stp x9, x8, [x0]
+    mov x0, x23
+    bl strlen
+    mov x1, x0
+.p3706_2:
+    mov x0, x22
+    mov x2, x23
+    mov x3, xzr
+    mov x4, xzr
+    bl _ZNSt10filesystem7__cxx1116filesystem_error5_ImplC2ESt17basic_string_viewIcSt11char_traitsIcEEPKNS0_4pathES9_
+.p3706_3:
+    str x21, [x20]
+    str x22, [x19]
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldp x30, x23, [sp], #48
+    ret
+.p3706_4:
+.p3706_5:
+    mov x19, x0
+    mov x0, x21
+    bl _ZdlPv
+    mov x0, x19
+    bl _Unwind_Resume
+.p3706_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3706_1:
+    .byte 255, 255, 1
+    .uleb128 .p3706_7-.p3706_8
+.p3706_8:
+    .uleb128 .p3706_0-.p3706_0
+    .uleb128 .p3706_2-.p3706_0
+    .byte 0, 0
+    .uleb128 .p3706_2-.p3706_0
+    .uleb128 .p3706_3-.p3706_2
+    .uleb128 .p3706_5-.p3706_0
+    .byte 0
+    .uleb128 .p3706_3-.p3706_0
+    .uleb128 .p3706_6-.p3706_3
+    .byte 0, 0
+.p3706_7:
+    .balign 4
+
+_ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EED2Ev:
+    ret
+.p3707_0:
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EED0Ev:
+    b _ZdlPv
+.p3708_0:
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_disposeEv:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    ldr x0, [x0, #96]
+    add x8, x19, #112
+    cmp x0, x8
+    b.eq .p3709_0
+    bl _ZdlPv
+.p3709_0:
+    add x0, x19, #56
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x0, x19, #16
+    ldp x30, x19, [sp], #16
+    b _ZNSt10filesystem7__cxx114pathD2Ev
+.p3709_1:
+    .cfi_endproc
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_destroyEv:
+    .cfi_startproc
+    b _ZdlPv
+.p3710_0:
+    .cfi_endproc
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info:
+    stp x30, x19, [sp, #-16]!
+    adrp x8, _ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag
+    add x8, x8, :lo12:_ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag
+    add x19, x0, #16
+    cmp x1, x8
+    b.eq .p3711_0
+    ldr x0, [x1, #8]
+    adrp x8, _ZTSSt19_Sp_make_shared_tag
+    add x8, x8, :lo12:_ZTSSt19_Sp_make_shared_tag
+    cmp x0, x8
+    b.eq .p3711_0
+    ldrb w8, [x0]
+    cmp w8, #42
+    b.eq .p3711_1
+    adrp x1, _ZTSSt19_Sp_make_shared_tag
+    add x1, x1, :lo12:_ZTSSt19_Sp_make_shared_tag
+    bl strcmp
+    cbz w0, .p3711_0
+.p3711_1:
+    mov x19, xzr
+.p3711_0:
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    ret
+.p3711_2:
+
+_ZNSt10filesystem7__cxx1116filesystem_error5_ImplC2ESt17basic_string_viewIcSt11char_traitsIcEEPKNS0_4pathES9_:
+.p3712_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3712_1
+    str x30, [sp, #-80]!
+    stp x26, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x9, x0
+    mov x22, x4
+    mov x23, x3
+    strb wzr, [x9, #16]!
+    mov x25, x2
+    mov x24, x1
+    mov x19, x0
+    mov w8, #3
+    stp x9, xzr, [x0]
+    mov x9, x0
+    mov x20, x0
+    mov x26, x0
+    mov x21, x0
+    str x8, [x0, #32]
+    strb wzr, [x9, #56]!
+    str x9, [x20, #40]!
+    str xzr, [x0, #48]
+    str x8, [x0, #72]
+    strb wzr, [x26, #96]!
+    str x26, [x21, #80]!
+    str xzr, [x0, #88]
+.p3712_2:
+    adrp x1, .p3712_3
+    add x1, x1, :lo12:.p3712_3
+    mov x0, x21
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKc
+.p3712_4:
+.p3712_5:
+    mov x1, x25
+    mov x2, x24
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p3712_6:
+    cbz x23, .p3712_7
+.p3712_8:
+    adrp x1, .p3712_9
+    add x1, x1, :lo12:.p3712_9
+    mov x0, x21
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKc
+.p3712_10:
+.p3712_11:
+    mov x24, x0
+    mov x0, x19
+    mov x1, x23
+    bl _ZNSt10filesystem7__cxx114pathaSERKS1_
+.p3712_12:
+    ldp x1, x2, [x19]
+.p3712_13:
+    mov x0, x24
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p3712_14:
+.p3712_15:
+    adrp x1, .p3712_16
+    add x1, x1, :lo12:.p3712_16
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKc
+.p3712_17:
+.p3712_7:
+    cbz x22, .p3712_18
+.p3712_19:
+    adrp x1, .p3712_9
+    add x1, x1, :lo12:.p3712_9
+    mov x0, x21
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKc
+.p3712_20:
+.p3712_21:
+    mov x23, x0
+    mov x0, x20
+    mov x1, x22
+    bl _ZNSt10filesystem7__cxx114pathaSERKS1_
+.p3712_22:
+    ldp x1, x2, [x19, #40]
+.p3712_23:
+    mov x0, x23
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p3712_24:
+.p3712_25:
+    adrp x1, .p3712_16
+    add x1, x1, :lo12:.p3712_16
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKc
+.p3712_26:
+.p3712_18:
+    ldp x20, x19, [sp, #64]
+    ldp x22, x21, [sp, #48]
+    ldp x24, x23, [sp, #32]
+    ldp x26, x25, [sp, #16]
+    ldr x30, [sp], #80
+    ret
+.p3712_27:
+.p3712_28:
+    ldr x8, [x21]
+    mov x21, x0
+    cmp x8, x26
+    b.eq .p3712_29
+    mov x0, x8
+    bl _ZdlPv
+.p3712_29:
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x21
+    bl _Unwind_Resume
+.p3712_30:
+    .cfi_endproc
+    .section .rodata
+.p3712_3:
+    .asciz "filesystem error: "
+.p3712_9:
+    .asciz " ["
+.p3712_16:
+    .asciz "]"
+    .section .gcc_except_table
+    .balign 4
+.p3712_1:
+    .byte 255, 255, 1
+    .uleb128 .p3712_31-.p3712_32
+.p3712_32:
+    .uleb128 .p3712_2-.p3712_0
+    .uleb128 .p3712_26-.p3712_2
+    .uleb128 .p3712_28-.p3712_0
+    .byte 0
+    .uleb128 .p3712_26-.p3712_0
+    .uleb128 .p3712_30-.p3712_26
+    .byte 0, 0
+.p3712_31:
+    .balign 4
+
+_ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEC2INSt10filesystem7__cxx1116filesystem_error5_ImplESaIvEJPKcPKNS5_4pathEDnEEERPT_St20_Sp_alloc_shared_tagIT0_EDpOT1_:
+.p3714_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3714_1
+    str x30, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w30, -64
+    mov x20, x0
+    mov w0, #128
+    mov x23, x4
+    mov x22, x3
+    mov x19, x1
+    bl _Znwm
+    ldr x24, [x22]
+    mov x8, #4294967297
+    adrp x9, _ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    add x9, x9, :lo12:_ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    mov x21, x0
+    add x22, x0, #16
+    stp x9, x8, [x0]
+    mov x0, x24
+    bl strlen
+    ldr x3, [x23]
+    mov x1, x0
+.p3714_2:
+    mov x0, x22
+    mov x2, x24
+    mov x4, xzr
+    bl _ZNSt10filesystem7__cxx1116filesystem_error5_ImplC2ESt17basic_string_viewIcSt11char_traitsIcEEPKNS0_4pathES9_
+.p3714_3:
+    str x21, [x20]
+    ldp x24, x23, [sp, #16]
+    str x22, [x19]
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldr x30, [sp], #64
+    ret
+.p3714_4:
+.p3714_5:
+    mov x19, x0
+    mov x0, x21
+    bl _ZdlPv
+    mov x0, x19
+    bl _Unwind_Resume
+.p3714_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3714_1:
+    .byte 255, 255, 1
+    .uleb128 .p3714_7-.p3714_8
+.p3714_8:
+    .uleb128 .p3714_0-.p3714_0
+    .uleb128 .p3714_2-.p3714_0
+    .byte 0, 0
+    .uleb128 .p3714_2-.p3714_0
+    .uleb128 .p3714_3-.p3714_2
+    .uleb128 .p3714_5-.p3714_0
+    .byte 0
+    .uleb128 .p3714_3-.p3714_0
+    .uleb128 .p3714_6-.p3714_3
+    .byte 0, 0
+.p3714_7:
+    .balign 4
+
+_ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEC2INSt10filesystem7__cxx1116filesystem_error5_ImplESaIvEJPKcPKNS5_4pathESD_EEERPT_St20_Sp_alloc_shared_tagIT0_EDpOT1_:
+.p3715_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3715_1
+    stp x30, x25, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w30, -64
+    mov x20, x0
+    mov w0, #128
+    mov x23, x5
+    mov x24, x4
+    mov x22, x3
+    mov x19, x1
+    bl _Znwm
+    ldr x25, [x22]
+    mov x8, #4294967297
+    adrp x9, _ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    add x9, x9, :lo12:_ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    mov x21, x0
+    add x22, x0, #16
+    stp x9, x8, [x0]
+    mov x0, x25
+    bl strlen
+    ldr x3, [x24]
+    ldr x4, [x23]
+    mov x1, x0
+.p3715_2:
+    mov x0, x22
+    mov x2, x25
+    bl _ZNSt10filesystem7__cxx1116filesystem_error5_ImplC2ESt17basic_string_viewIcSt11char_traitsIcEEPKNS0_4pathES9_
+.p3715_3:
+    str x21, [x20]
+    ldp x24, x23, [sp, #16]
+    str x22, [x19]
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x30, x25, [sp], #64
+    ret
+.p3715_4:
+.p3715_5:
+    mov x19, x0
+    mov x0, x21
+    bl _ZdlPv
+    mov x0, x19
+    bl _Unwind_Resume
+.p3715_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3715_1:
+    .byte 255, 255, 1
+    .uleb128 .p3715_7-.p3715_8
+.p3715_8:
+    .uleb128 .p3715_0-.p3715_0
+    .uleb128 .p3715_2-.p3715_0
+    .byte 0, 0
+    .uleb128 .p3715_2-.p3715_0
+    .uleb128 .p3715_3-.p3715_2
+    .uleb128 .p3715_5-.p3715_0
+    .byte 0
+    .uleb128 .p3715_3-.p3715_0
+    .uleb128 .p3715_6-.p3715_3
+    .byte 0, 0
+.p3715_7:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114path5_ListC1Ev:
+    b _ZNSt10filesystem7__cxx114path5_ListC2Ev
+
+_ZNSt10filesystem7__cxx114path5_ListC1ERKS2_:
+    b _ZNSt10filesystem7__cxx114path5_ListC2ERKS2_
+
+_ZNSt10filesystem7__cxx114pathC1ESt17basic_string_viewIcSt11char_traitsIcEENS1_5_TypeE:
+    b _ZNSt10filesystem7__cxx114pathC2ESt17basic_string_viewIcSt11char_traitsIcEENS1_5_TypeE
+
+_ZNSt10filesystem7__cxx114path5_CmptC1ESt17basic_string_viewIcSt11char_traitsIcEENS1_5_TypeEm:
+    b _ZNSt10filesystem7__cxx114path5_CmptC2ESt17basic_string_viewIcSt11char_traitsIcEENS1_5_TypeEm
+
+_ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code:
+    b _ZNSt10filesystem7__cxx1116filesystem_errorC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code
+
+_ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS0_4pathESt10error_code:
+    b _ZNSt10filesystem7__cxx1116filesystem_errorC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS0_4pathESt10error_code
+
+_ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS0_4pathESC_St10error_code:
+    b _ZNSt10filesystem7__cxx1116filesystem_errorC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS0_4pathESC_St10error_code
+
+_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev:
+    b _ZNSt10filesystem7__cxx1116filesystem_errorD2Ev
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC1Ev:
+    b _ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC2Ev
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC1EOS7_:
+    b _ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC2EOS7_
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC1EDn:
+    b _ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC2EDn
+
+_ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC1ERKSt10__weak_ptrIS4_LS6_2EESt9nothrow_t:
+    b _ZNSt12__shared_ptrIKNSt10filesystem7__cxx1116filesystem_error5_ImplELN9__gnu_cxx12_Lock_policyE2EEC2ERKSt10__weak_ptrIS4_LS6_2EESt9nothrow_t
+
+_ZTVNSt10filesystem7__cxx1116filesystem_errorE:
+    .section .data.rel.ro
+    .xword 0, _ZTINSt10filesystem7__cxx1116filesystem_errorE, _ZNSt10filesystem7__cxx1116filesystem_errorD2Ev, _ZNSt10filesystem7__cxx1116filesystem_errorD0Ev, _ZNKSt10filesystem7__cxx1116filesystem_error4whatEv
+    .balign 4
+
+_ZTSNSt10filesystem7__cxx1116filesystem_errorE:
+    .section .data.rel.ro
+    .asciz "NSt10filesystem7__cxx1116filesystem_errorE"
+    .balign 4
+
+_ZTINSt10filesystem7__cxx1116filesystem_errorE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSNSt10filesystem7__cxx1116filesystem_errorE, _ZTISt12system_error
+    .balign 4
+
+_ZTVNSt10filesystem7__cxx114path8_CodecvtIwEE:
+    .section .data.rel.ro
+    .xword 0, _ZTINSt10filesystem7__cxx114path8_CodecvtIwEE, _ZNSt19__codecvt_utf8_baseIwED2Ev, _ZNSt10filesystem7__cxx114path8_CodecvtIwED0Ev, _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_, _ZNKSt19__codecvt_utf8_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_, _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_, _ZNKSt19__codecvt_utf8_baseIwE11do_encodingEv
+    .xword _ZNKSt19__codecvt_utf8_baseIwE16do_always_noconvEv, _ZNKSt19__codecvt_utf8_baseIwE9do_lengthER11__mbstate_tPKcS4_m, _ZNKSt19__codecvt_utf8_baseIwE13do_max_lengthEv
+    .balign 4
+
+_ZTSNSt10filesystem7__cxx114path8_CodecvtIwEE:
+    .section .data.rel.ro
+    .asciz "NSt10filesystem7__cxx114path8_CodecvtIwEE"
+    .balign 4
+
+_ZTSSt12codecvt_utf8IwLm1114111ELSt12codecvt_mode0EE:
+    .section .data.rel.ro
+    .asciz "St12codecvt_utf8IwLm1114111ELSt12codecvt_mode0EE"
+    .balign 4
+
+_ZTISt12codecvt_utf8IwLm1114111ELSt12codecvt_mode0EE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt12codecvt_utf8IwLm1114111ELSt12codecvt_mode0EE, _ZTISt19__codecvt_utf8_baseIwE
+    .balign 4
+
+_ZTINSt10filesystem7__cxx114path8_CodecvtIwEE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSNSt10filesystem7__cxx114path8_CodecvtIwEE, _ZTISt12codecvt_utf8IwLm1114111ELSt12codecvt_mode0EE
+    .balign 4
+
+_ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword 0, _ZTISt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE, _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EED2Ev, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EED0Ev, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_disposeEv, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_destroyEv, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info
+    .balign 4
+
+_ZTSSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .asciz "St23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE"
+    .balign 4
+
+_ZTSSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .asciz "St16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE"
+    .balign 4
+
+_ZTSSt11_Mutex_baseILN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .asciz "St11_Mutex_baseILN9__gnu_cxx12_Lock_policyE2EE"
+    .balign 4
+
+_ZTISt11_Mutex_baseILN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv117__class_type_infoE+16, _ZTSSt11_Mutex_baseILN9__gnu_cxx12_Lock_policyE2EE
+    .balign 4
+
+_ZTISt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE, _ZTISt11_Mutex_baseILN9__gnu_cxx12_Lock_policyE2EE
+    .balign 4
+
+_ZTISt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1116filesystem_error5_ImplESaIvELN9__gnu_cxx12_Lock_policyE2EE, _ZTISt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE
+    .balign 4
+
+_ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag:
+    .section .data.rel.ro
+    .zero 16
+    .balign 4
+
+_ZNSt10filesystem6statusERKNS_7__cxx114pathERSt10error_code:
+.p3746_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3746_1
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+.p3746_2:
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3746_3:
+    ldr x30, [sp], #16
+    ret
+.p3746_4:
+.p3746_5:
+    bl __clang_call_terminate
+.p3746_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3746_1:
+    .byte 255, 156
+    .uleb128 .p3746_7-.p3746_8
+.p3746_8:
+    .byte 1
+    .uleb128 .p3746_9-.p3746_10
+.p3746_10:
+    .uleb128 .p3746_2-.p3746_0
+    .uleb128 .p3746_3-.p3746_2
+    .uleb128 .p3746_5-.p3746_0
+    .byte 1
+.p3746_9:
+    .byte 1, 0
+    .xword 0
+.p3746_7:
+    .balign 4
+
+_ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei:
+    .cfi_startproc
+    sub sp, sp, #288
+    str x29, [sp, #256]
+    stp x30, x19, [sp, #272]
+    .cfi_def_cfa_offset 288
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    .cfi_offset w29, -32
+    mov x19, x1
+    mov w3, w2
+    mov x1, sp
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+    tbz w0, #0, .p3747_0
+    ldrh w19, [sp, #28]
+    mov w0, w19
+    bl _ZNSt10filesystem12_GLOBAL__N_17type_ofEj
+    and w8, w19, #0xfff
+    lsl x8, x8, #32
+    b .p3747_1
+.p3747_0:
+    ldr w9, [x19]
+    mov w0, #255
+    mov x8, #281470681743360
+    cmp w9, #2
+    b.eq .p3747_1
+    cmp w9, #20
+    b.eq .p3747_1
+    cmp w9, #75
+    cset w8, eq
+    lsl w0, w8, #3
+    mov x8, #281470681743360
+.p3747_1:
+    ldp x30, x19, [sp, #272]
+    and x9, x0, #0xff
+    ldr x29, [sp, #256]
+    orr x0, x8, x9
+    add sp, sp, #288
+    ret
+.p3747_2:
+    .cfi_endproc
+
+_ZNSt10filesystem14symlink_statusERKNS_7__cxx114pathERSt10error_code:
+.p3749_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3749_1
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+.p3749_2:
+    mov w2, #256
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3749_3:
+    ldr x30, [sp], #16
+    ret
+.p3749_4:
+.p3749_5:
+    bl __clang_call_terminate
+.p3749_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3749_1:
+    .byte 255, 156
+    .uleb128 .p3749_7-.p3749_8
+.p3749_8:
+    .byte 1
+    .uleb128 .p3749_9-.p3749_10
+.p3749_10:
+    .uleb128 .p3749_2-.p3749_0
+    .uleb128 .p3749_3-.p3749_2
+    .uleb128 .p3749_5-.p3749_0
+    .byte 1
+.p3749_9:
+    .byte 1, 0
+    .xword 0
+.p3749_7:
+    .balign 4
+
+_ZNSt10filesystem6statusERKNS_7__cxx114pathE:
+.p3750_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3750_1
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+.p3750_2:
+    mov x1, sp
+    mov x0, x19
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3750_3:
+    tst x0, #0xff
+    b.eq .p3750_4
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3750_4:
+    adrp x0, .p3750_5
+    add x0, x0, :lo12:.p3750_5
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3750_6:
+.p3750_7:
+    bl __clang_call_terminate
+.p3750_8:
+    .cfi_endproc
+    .section .rodata
+.p3750_5:
+    .asciz "status"
+    .section .gcc_except_table
+    .balign 4
+.p3750_1:
+    .byte 255, 156
+    .uleb128 .p3750_9-.p3750_10
+.p3750_10:
+    .byte 1
+    .uleb128 .p3750_11-.p3750_12
+.p3750_12:
+    .uleb128 .p3750_2-.p3750_0
+    .uleb128 .p3750_3-.p3750_2
+    .uleb128 .p3750_7-.p3750_0
+    .byte 1
+    .uleb128 .p3750_3-.p3750_0
+    .uleb128 .p3750_8-.p3750_3
+    .byte 0, 0
+.p3750_11:
+    .byte 1, 0
+    .xword 0
+.p3750_9:
+    .balign 4
+
+_ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code:
+.p3751_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3751_1
+    sub sp, sp, #80
+    str x30, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x22, x0
+    mov w0, #48
+    mov x21, x2
+    mov x20, x1
+    bl __cxa_allocate_exception
+    mov x19, x0
+.p3751_2:
+    mov x0, sp
+    add x2, sp, #47
+    mov x1, x22
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p3751_3:
+    ldp x3, x4, [x21]
+    mov w21, #1
+.p3751_4:
+    mov x1, sp
+    mov x0, x19
+    mov x2, x20
+    mov x20, sp
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS0_4pathESt10error_code
+.p3751_5:
+.p3751_6:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    mov x0, x19
+    mov w21, wzr
+    bl __cxa_throw
+.p3751_7:
+.p3751_8:
+.p3751_9:
+    ldr x8, [sp]
+    add x9, x20, #16
+    mov x20, x0
+    cmp x8, x9
+    b.ne .p3751_10
+    tbnz w21, #0, .p3751_11
+    b .p3751_12
+.p3751_10:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w21, .p3751_11
+    b .p3751_12
+.p3751_13:
+.p3751_14:
+    mov x20, x0
+.p3751_11:
+    mov x0, x19
+    bl __cxa_free_exception
+.p3751_12:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3751_15:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3751_1:
+    .byte 255, 255, 1
+    .uleb128 .p3751_16-.p3751_17
+.p3751_17:
+    .uleb128 .p3751_0-.p3751_0
+    .uleb128 .p3751_2-.p3751_0
+    .byte 0, 0
+    .uleb128 .p3751_2-.p3751_0
+    .uleb128 .p3751_3-.p3751_2
+    .uleb128 .p3751_14-.p3751_0
+    .byte 0
+    .uleb128 .p3751_4-.p3751_0
+    .uleb128 .p3751_7-.p3751_4
+    .uleb128 .p3751_9-.p3751_0
+    .byte 0
+    .uleb128 .p3751_7-.p3751_0
+    .uleb128 .p3751_15-.p3751_7
+    .byte 0, 0
+.p3751_16:
+    .balign 4
+
+_ZNSt10filesystem14symlink_statusERKNS_7__cxx114pathE:
+.p3752_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3752_1
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+.p3752_2:
+    mov x1, sp
+    mov x0, x19
+    mov w2, #256
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3752_3:
+    tst x0, #0xff
+    b.eq .p3752_4
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3752_4:
+    adrp x0, .p3752_5
+    add x0, x0, :lo12:.p3752_5
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3752_6:
+.p3752_7:
+    bl __clang_call_terminate
+.p3752_8:
+    .cfi_endproc
+    .section .rodata
+.p3752_5:
+    .asciz "symlink_status"
+    .section .gcc_except_table
+    .balign 4
+.p3752_1:
+    .byte 255, 156
+    .uleb128 .p3752_9-.p3752_10
+.p3752_10:
+    .byte 1
+    .uleb128 .p3752_11-.p3752_12
+.p3752_12:
+    .uleb128 .p3752_2-.p3752_0
+    .uleb128 .p3752_3-.p3752_2
+    .uleb128 .p3752_7-.p3752_0
+    .byte 1
+    .uleb128 .p3752_3-.p3752_0
+    .uleb128 .p3752_8-.p3752_3
+    .byte 0, 0
+.p3752_11:
+    .byte 1, 0
+    .xword 0
+.p3752_9:
+    .balign 4
+
+_ZNSt10filesystem12current_pathB5cxx11ERSt10error_code:
+.p3753_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3753_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x0
+    mov x0, x8
+    mov x19, x8
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    mov x0, xzr
+    mov x1, xzr
+    bl getcwd
+    str x0, [sp, #8]
+    cbz x0, .p3753_2
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x20]
+    str x0, [x20, #8]
+.p3753_3:
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathaSIPcEERNSt9enable_ifIX13__is_path_srcIT_EES1_E4typeERKS5_
+.p3753_4:
+    ldr x0, [sp, #8]
+    b .p3753_5
+.p3753_2:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w19, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    mov x8, x0
+    mov x0, xzr
+    str w19, [x20]
+    str x8, [x20, #8]
+.p3753_5:
+    bl free
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3753_6:
+.p3753_7:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3753_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3753_1:
+    .byte 255, 255, 1
+    .uleb128 .p3753_9-.p3753_10
+.p3753_10:
+    .uleb128 .p3753_3-.p3753_0
+    .uleb128 .p3753_4-.p3753_3
+    .uleb128 .p3753_7-.p3753_0
+    .byte 0
+    .uleb128 .p3753_4-.p3753_0
+    .uleb128 .p3753_8-.p3753_4
+    .byte 0, 0
+.p3753_9:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathC2Ev:
+.p3754_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3754_1
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x8, x0
+    strb wzr, [x8, #16]!
+    stp x8, xzr, [x0], #32
+.p3754_2:
+    bl _ZNSt10filesystem7__cxx114path5_ListC1Ev
+.p3754_3:
+    ldr x30, [sp], #16
+    ret
+.p3754_4:
+.p3754_5:
+    bl __clang_call_terminate
+.p3754_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3754_1:
+    .byte 255, 156
+    .uleb128 .p3754_7-.p3754_8
+.p3754_8:
+    .byte 1
+    .uleb128 .p3754_9-.p3754_10
+.p3754_10:
+    .uleb128 .p3754_2-.p3754_0
+    .uleb128 .p3754_3-.p3754_2
+    .uleb128 .p3754_5-.p3754_0
+    .byte 1
+.p3754_9:
+    .byte 1, 0
+    .xword 0
+.p3754_7:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathaSIPcEERNSt9enable_ifIX13__is_path_srcIT_EES1_E4typeERKS5_:
+    .cfi_startproc
+    sub sp, sp, #80
+    str x30, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    add x0, sp, #8
+    mov w2, #2
+    add x20, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathC2IPcS1_EERKT_NS1_6formatE
+    cmp x20, x19
+    b.eq .p3755_0
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    mov x0, x19
+    ldr x8, [sp, #40]
+    str xzr, [sp, #40]
+    ldr x1, [x0, #32]!
+    str x8, [x0]
+    cbz x1, .p3755_1
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3755_1:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114path5clearEv
+.p3755_0:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3755_2:
+    .cfi_endproc
+
+_ZNSt10filesystem12current_pathB5cxx11Ev:
+.p3757_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3757_1
+    sub sp, sp, #96
+    str x30, [sp, #48]
+    stp x22, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x19, x8
+    str wzr, [sp, #32]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #40]
+    add x0, sp, #32
+    mov x8, x19
+    bl _ZNSt10filesystem12current_pathB5cxx11ERSt10error_code
+    ldr w8, [sp, #32]
+    cbnz w8, .p3757_2
+    ldp x20, x19, [sp, #80]
+    ldr x30, [sp, #48]
+    ldp x22, x21, [sp, #64]
+    add sp, sp, #96
+    ret
+.p3757_2:
+    mov w0, #48
+    bl __cxa_allocate_exception
+    mov x20, x0
+.p3757_3:
+    adrp x1, .p3757_4
+    add x1, x1, :lo12:.p3757_4
+    mov x0, sp
+    add x2, sp, #63
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p3757_5:
+    ldp x2, x3, [sp, #32]
+    mov w22, #1
+.p3757_6:
+    mov x1, sp
+    mov x0, x20
+    mov x21, sp
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code
+.p3757_7:
+.p3757_8:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    mov x0, x20
+    mov w22, wzr
+    bl __cxa_throw
+.p3757_9:
+.p3757_10:
+.p3757_11:
+    ldr x8, [sp]
+    add x9, x21, #16
+    mov x21, x0
+    cmp x8, x9
+    b.ne .p3757_12
+    tbnz w22, #0, .p3757_13
+    b .p3757_14
+.p3757_12:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w22, .p3757_13
+    b .p3757_14
+.p3757_15:
+.p3757_16:
+    mov x21, x0
+.p3757_13:
+    mov x0, x20
+    bl __cxa_free_exception
+.p3757_14:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x21
+    bl _Unwind_Resume
+.p3757_17:
+    .cfi_endproc
+    .section .rodata
+.p3757_4:
+    .asciz "cannot get current path"
+    .section .gcc_except_table
+    .balign 4
+.p3757_1:
+    .byte 255, 255, 1
+    .uleb128 .p3757_18-.p3757_19
+.p3757_19:
+    .uleb128 .p3757_0-.p3757_0
+    .uleb128 .p3757_3-.p3757_0
+    .byte 0, 0
+    .uleb128 .p3757_3-.p3757_0
+    .uleb128 .p3757_5-.p3757_3
+    .uleb128 .p3757_16-.p3757_0
+    .byte 0
+    .uleb128 .p3757_6-.p3757_0
+    .uleb128 .p3757_9-.p3757_6
+    .uleb128 .p3757_11-.p3757_0
+    .byte 0
+    .uleb128 .p3757_9-.p3757_0
+    .uleb128 .p3757_17-.p3757_9
+    .byte 0, 0
+.p3757_18:
+    .balign 4
+
+_ZNSt10filesystem12current_pathERKNS_7__cxx114pathERSt10error_code:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x0, [x0]
+    mov x19, x1
+    bl chdir
+    tbnz w0, #31, .p3759_0
+    bl _ZNSt3_V215system_categoryEv
+    mov w20, wzr
+    b .p3759_1
+.p3759_0:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+.p3759_1:
+    str w20, [x19]
+    str x0, [x19, #8]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3759_2:
+    .cfi_endproc
+
+_ZNSt10filesystem12current_pathERKNS_7__cxx114pathE:
+.p3760_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3760_1
+    sub sp, sp, #96
+    stp x30, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x19, x0
+    str wzr, [sp, #48]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #56]
+    add x1, sp, #48
+    mov x0, x19
+    bl _ZNSt10filesystem12current_pathERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp, #48]
+    cbnz w8, .p3760_2
+    ldp x20, x19, [sp, #80]
+    ldp x30, x21, [sp, #64]
+    add sp, sp, #96
+    ret
+.p3760_2:
+    mov w0, #48
+    bl __cxa_allocate_exception
+    mov x19, x0
+.p3760_3:
+    adrp x1, .p3760_4
+    add x1, x1, :lo12:.p3760_4
+    add x0, sp, #16
+    add x2, sp, #15
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p3760_5:
+    ldp x2, x3, [sp, #48]
+    mov w21, #1
+.p3760_6:
+    add x1, sp, #16
+    mov x0, x19
+    add x20, sp, #16
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code
+.p3760_7:
+.p3760_8:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    mov x0, x19
+    mov w21, wzr
+    bl __cxa_throw
+.p3760_9:
+.p3760_10:
+.p3760_11:
+    ldr x8, [sp, #16]
+    add x9, x20, #16
+    mov x20, x0
+    cmp x8, x9
+    b.ne .p3760_12
+    tbnz w21, #0, .p3760_13
+    b .p3760_14
+.p3760_12:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w21, .p3760_13
+    b .p3760_14
+.p3760_15:
+.p3760_16:
+    mov x20, x0
+.p3760_13:
+    mov x0, x19
+    bl __cxa_free_exception
+.p3760_14:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3760_17:
+    .cfi_endproc
+    .section .rodata
+.p3760_4:
+    .asciz "cannot set current path"
+    .section .gcc_except_table
+    .balign 4
+.p3760_1:
+    .byte 255, 255, 1
+    .uleb128 .p3760_18-.p3760_19
+.p3760_19:
+    .uleb128 .p3760_0-.p3760_0
+    .uleb128 .p3760_3-.p3760_0
+    .byte 0, 0
+    .uleb128 .p3760_3-.p3760_0
+    .uleb128 .p3760_5-.p3760_3
+    .uleb128 .p3760_16-.p3760_0
+    .byte 0
+    .uleb128 .p3760_6-.p3760_0
+    .uleb128 .p3760_9-.p3760_6
+    .uleb128 .p3760_11-.p3760_0
+    .byte 0
+    .uleb128 .p3760_9-.p3760_0
+    .uleb128 .p3760_17-.p3760_9
+    .byte 0, 0
+.p3760_18:
+    .balign 4
+
+_ZNSt10filesystem8absoluteERKNS_7__cxx114pathERSt10error_code:
+.p3761_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3761_1
+    sub sp, sp, #80
+    stp x30, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldr x9, [x0, #8]
+    mov x20, x1
+    mov x19, x8
+    cbz x9, .p3761_2
+    mov x21, x0
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [x20, #8]
+    mov x0, x21
+    str wzr, [x20]
+    bl _ZNKSt10filesystem7__cxx114path18has_root_directoryEv
+    tbz w0, #0, .p3761_3
+    mov x0, x19
+    mov x1, x21
+    ldp x20, x19, [sp, #64]
+    ldp x30, x21, [sp, #48]
+    add sp, sp, #80
+    b _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3761_2:
+    bl _ZNSt3_V216generic_categoryEv
+    mov x8, x0
+    mov w9, #22
+    mov x0, x19
+    stp x9, x8, [x20]
+    ldp x20, x19, [sp, #64]
+    ldp x30, x21, [sp, #48]
+    add sp, sp, #80
+    b _ZNSt10filesystem7__cxx114pathC2Ev
+.p3761_3:
+    add x8, sp, #8
+    mov x0, x20
+    bl _ZNSt10filesystem12current_pathB5cxx11ERSt10error_code
+    ldr w8, [x20]
+    cbz w8, .p3761_4
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    b .p3761_5
+.p3761_4:
+.p3761_6:
+    add x0, sp, #8
+    mov x1, x21
+    bl _ZNSt10filesystem7__cxx114pathdVERKS1_
+    mov x1, x0
+.p3761_7:
+.p3761_8:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3761_9:
+.p3761_5:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #64]
+    ldp x30, x21, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3761_10:
+.p3761_11:
+    mov x19, x0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3761_12:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3761_1:
+    .byte 255, 255, 1
+    .uleb128 .p3761_13-.p3761_14
+.p3761_14:
+    .uleb128 .p3761_0-.p3761_0
+    .uleb128 .p3761_6-.p3761_0
+    .byte 0, 0
+    .uleb128 .p3761_6-.p3761_0
+    .uleb128 .p3761_9-.p3761_6
+    .uleb128 .p3761_11-.p3761_0
+    .byte 0
+    .uleb128 .p3761_9-.p3761_0
+    .uleb128 .p3761_12-.p3761_9
+    .byte 0, 0
+.p3761_13:
+    .balign 4
+
+_ZNSt10filesystem8absoluteERKNS_7__cxx114pathE:
+.p3763_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3763_1
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x0
+    mov x19, x8
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x8, x19
+    mov x0, x20
+    bl _ZNSt10filesystem8absoluteERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3763_2
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3763_2:
+.p3763_3:
+    adrp x0, .p3763_4
+    add x0, x0, :lo12:.p3763_4
+    mov x2, sp
+    mov x1, x20
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3763_5:
+.p3763_6:
+.p3763_7:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3763_8:
+    .cfi_endproc
+    .section .rodata
+.p3763_4:
+    .asciz "cannot make absolute path"
+    .section .gcc_except_table
+    .balign 4
+.p3763_1:
+    .byte 255, 255, 1
+    .uleb128 .p3763_9-.p3763_10
+.p3763_10:
+    .uleb128 .p3763_0-.p3763_0
+    .uleb128 .p3763_3-.p3763_0
+    .byte 0, 0
+    .uleb128 .p3763_3-.p3763_0
+    .uleb128 .p3763_5-.p3763_3
+    .uleb128 .p3763_7-.p3763_0
+    .byte 0
+    .uleb128 .p3763_5-.p3763_0
+    .uleb128 .p3763_8-.p3763_5
+    .byte 0, 0
+.p3763_9:
+    .balign 4
+
+_ZNSt10filesystem9canonicalERKNS_7__cxx114pathERSt10error_code:
+.p3764_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3764_1
+    sub sp, sp, #48
+    stp x30, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x21, x0
+    mov x0, x8
+    mov x20, x1
+    mov x19, x8
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    ldr x0, [x21]
+    mov x1, xzr
+    bl realpath
+    str x0, [sp, #8]
+    cbz x0, .p3764_2
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x20]
+    str x0, [x20, #8]
+.p3764_3:
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathaSIPcEERNSt9enable_ifIX13__is_path_srcIT_EES1_E4typeERKS5_
+.p3764_4:
+    ldr x0, [sp, #8]
+    b .p3764_5
+.p3764_2:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w19, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    mov x8, x0
+    mov x0, xzr
+    str w19, [x20]
+    str x8, [x20, #8]
+.p3764_5:
+    bl free
+    ldp x20, x19, [sp, #32]
+    ldp x30, x21, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3764_6:
+.p3764_7:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3764_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3764_1:
+    .byte 255, 255, 1
+    .uleb128 .p3764_9-.p3764_10
+.p3764_10:
+    .uleb128 .p3764_3-.p3764_0
+    .uleb128 .p3764_4-.p3764_3
+    .uleb128 .p3764_7-.p3764_0
+    .byte 0
+    .uleb128 .p3764_4-.p3764_0
+    .uleb128 .p3764_8-.p3764_4
+    .byte 0, 0
+.p3764_9:
+    .balign 4
+
+_ZNSt10filesystem9canonicalERKNS_7__cxx114pathE:
+.p3765_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3765_1
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x0
+    mov x19, x8
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x8, x19
+    mov x0, x20
+    bl _ZNSt10filesystem9canonicalERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3765_2
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3765_2:
+.p3765_3:
+    adrp x0, .p3765_4
+    add x0, x0, :lo12:.p3765_4
+    mov x2, sp
+    mov x1, x20
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3765_5:
+.p3765_6:
+.p3765_7:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3765_8:
+    .cfi_endproc
+    .section .rodata
+.p3765_4:
+    .asciz "cannot make canonical path"
+    .section .gcc_except_table
+    .balign 4
+.p3765_1:
+    .byte 255, 255, 1
+    .uleb128 .p3765_9-.p3765_10
+.p3765_10:
+    .uleb128 .p3765_0-.p3765_0
+    .uleb128 .p3765_3-.p3765_0
+    .byte 0, 0
+    .uleb128 .p3765_3-.p3765_0
+    .uleb128 .p3765_5-.p3765_3
+    .uleb128 .p3765_7-.p3765_0
+    .byte 0
+    .uleb128 .p3765_5-.p3765_0
+    .uleb128 .p3765_8-.p3765_5
+    .byte 0, 0
+.p3765_9:
+    .balign 4
+
+_ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathERSt10error_code:
+.p3766_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3766_1
+    sub sp, sp, #160
+    str x30, [sp, #80]
+    stp x26, x25, [sp, #96]
+    stp x24, x23, [sp, #112]
+    stp x22, x21, [sp, #128]
+    stp x20, x19, [sp, #144]
+    .cfi_def_cfa_offset 160
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x20, x0
+    add x0, sp, #40
+    mov x23, x1
+    mov x19, x8
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+.p3766_2:
+    mov x0, x20
+    mov x1, x23
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_15foundERKNS_7__cxx114pathERSt10error_codei
+.p3766_3:
+    ands w8, w0, #0xff
+    b.eq .p3766_4
+    cmp w8, #255
+    b.ne .p3766_5
+.p3766_4:
+    ldr w8, [x23]
+    cbz w8, .p3766_6
+    add x1, sp, #40
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    b .p3766_7
+.p3766_5:
+.p3766_8:
+    mov x8, x19
+    mov x0, x20
+    mov x1, x23
+    bl _ZNSt10filesystem9canonicalERKNS_7__cxx114pathERSt10error_code
+.p3766_9:
+    b .p3766_7
+.p3766_6:
+    mov x21, x20
+    ldr x8, [x21, #32]!
+    tst x8, #0x3
+    b.eq .p3766_10
+    ldr x9, [x20, #8]
+    mov x22, xzr
+    cmp x9, #0
+    cset w24, eq
+    b .p3766_11
+.p3766_10:
+    mov x0, x21
+    bl _ZNKSt10filesystem7__cxx114path5_List5beginEv
+    ldr x8, [x21]
+    mov x22, x0
+    mov w24, wzr
+.p3766_11:
+    add x25, sp, #40
+    mov w26, #48
+.p3766_12:
+    ands x8, x8, #0x3
+    b.eq .p3766_13
+    mov x0, xzr
+    mov w9, #1
+    b .p3766_14
+.p3766_13:
+    mov x0, x21
+    bl _ZNKSt10filesystem7__cxx114path5_List3endEv
+    ldr x8, [x21]
+    mov w9, wzr
+    and x8, x8, #0x3
+.p3766_14:
+    cmp x22, x0
+    cset w10, ne
+    cmp w9, w24, uxtb
+    cset w9, ne
+    cmp x8, #0
+    csel w9, w10, w9, eq
+    cmp w9, #1
+    b.ne .p3766_15
+    cmp x8, #0
+    csel x1, x22, x20, eq
+.p3766_16:
+    mov x8, sp
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx11dvERKNS0_4pathES3_
+.p3766_17:
+.p3766_18:
+    mov x0, sp
+    mov x1, x23
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_15foundERKNS_7__cxx114pathERSt10error_codei
+.p3766_19:
+    ands w8, w0, #0xff
+    b.eq .p3766_20
+    cmp w8, #255
+    b.eq .p3766_20
+    add x0, sp, #40
+    mov x1, sp
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE4swapERS4_
+    ldr x8, [sp, #32]
+    ldr x9, [sp, #72]
+    mov x0, sp
+    str x8, [sp, #72]
+    str x9, [sp, #32]
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldr x8, [x21]
+    tst x8, #0x3
+    cset w9, eq
+    csinc w24, w24, wzr, eq
+    umaddl x22, w9, w26, x22
+    b .p3766_12
+.p3766_20:
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+.p3766_15:
+    ldr w8, [x23]
+    cbz w8, .p3766_21
+.p3766_22:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    b .p3766_7
+.p3766_21:
+    ldr x8, [sp, #48]
+    cbz x8, .p3766_23
+.p3766_24:
+    mov x8, sp
+    add x0, sp, #40
+    mov x1, x23
+    bl _ZNSt10filesystem9canonicalERKNS_7__cxx114pathERSt10error_code
+.p3766_25:
+    add x0, sp, #40
+    mov x1, sp
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x8, [sp, #32]
+    ldr x1, [sp, #72]
+    str xzr, [sp, #32]
+    str x8, [sp, #72]
+    cbz x1, .p3766_26
+    add x0, x25, #32
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3766_26:
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114path5clearEv
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldr w8, [x23]
+    cbnz w8, .p3766_22
+.p3766_23:
+    ldr x8, [x21]
+    mov w23, #48
+.p3766_27:
+    ands x8, x8, #0x3
+    b.eq .p3766_28
+    mov x0, xzr
+    mov w9, #1
+    b .p3766_29
+.p3766_28:
+    mov x0, x21
+    bl _ZNKSt10filesystem7__cxx114path5_List3endEv
+    ldr x8, [x21]
+    mov w9, wzr
+    and x8, x8, #0x3
+.p3766_29:
+    cmp x22, x0
+    cset w10, ne
+    cmp w9, w24, uxtb
+    cset w9, ne
+    cmp x8, #0
+    csel w9, w10, w9, eq
+    cmp w9, #1
+    b.ne .p3766_30
+    cmp x8, #0
+    csel x1, x22, x20, eq
+.p3766_31:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathdVERKS1_
+.p3766_32:
+    ldr x8, [x21]
+    tst x8, #0x3
+    cset w9, eq
+    csinc w24, w24, wzr, eq
+    umaddl x22, w9, w23, x22
+    b .p3766_27
+.p3766_30:
+.p3766_33:
+    add x0, sp, #40
+    mov x8, x19
+    bl _ZNKSt10filesystem7__cxx114path16lexically_normalEv
+.p3766_34:
+.p3766_7:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #144]
+    ldr x30, [sp, #80]
+    ldp x22, x21, [sp, #128]
+    ldp x24, x23, [sp, #112]
+    ldp x26, x25, [sp, #96]
+    add sp, sp, #160
+    ret
+.p3766_35:
+.p3766_36:
+    b .p3766_37
+.p3766_38:
+.p3766_39:
+    b .p3766_37
+.p3766_40:
+.p3766_41:
+    b .p3766_37
+.p3766_42:
+.p3766_43:
+    b .p3766_37
+.p3766_44:
+.p3766_45:
+.p3766_37:
+    mov x19, x0
+    b .p3766_46
+.p3766_47:
+.p3766_48:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+.p3766_46:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3766_49:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3766_1:
+    .byte 255, 255, 1
+    .uleb128 .p3766_50-.p3766_51
+.p3766_51:
+    .uleb128 .p3766_2-.p3766_0
+    .uleb128 .p3766_9-.p3766_2
+    .uleb128 .p3766_41-.p3766_0
+    .byte 0
+    .uleb128 .p3766_16-.p3766_0
+    .uleb128 .p3766_17-.p3766_16
+    .uleb128 .p3766_45-.p3766_0
+    .byte 0
+    .uleb128 .p3766_18-.p3766_0
+    .uleb128 .p3766_19-.p3766_18
+    .uleb128 .p3766_48-.p3766_0
+    .byte 0
+    .uleb128 .p3766_24-.p3766_0
+    .uleb128 .p3766_25-.p3766_24
+    .uleb128 .p3766_39-.p3766_0
+    .byte 0
+    .uleb128 .p3766_31-.p3766_0
+    .uleb128 .p3766_32-.p3766_31
+    .uleb128 .p3766_43-.p3766_0
+    .byte 0
+    .uleb128 .p3766_33-.p3766_0
+    .uleb128 .p3766_34-.p3766_33
+    .uleb128 .p3766_36-.p3766_0
+    .byte 0
+    .uleb128 .p3766_34-.p3766_0
+    .uleb128 .p3766_49-.p3766_34
+    .byte 0, 0
+.p3766_50:
+    .balign 4
+
+_ZNSt10filesystem12_GLOBAL__N_15foundERKNS_7__cxx114pathERSt10error_codei:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+    mov x20, x0
+    mvn w8, w20
+    tst x8, #0xff
+    b.ne .p3767_0
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x19]
+    str x0, [x19, #8]
+.p3767_0:
+    mov x0, x20
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3767_1:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114pathC2EOS1_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x20, x0
+    add x0, x0, #16
+    mov x21, x1
+    str x0, [x20]
+    mov x19, x1
+    ldr x1, [x21], #16
+    cmp x1, x21
+    b.eq .p3768_0
+    str x1, [x20]
+    ldr x8, [x21]
+    str x8, [x20, #16]
+    b .p3768_1
+.p3768_0:
+    ldr x8, [x19, #8]
+    add x2, x8, #1
+    bl memcpy
+.p3768_1:
+    ldr x8, [x19, #8]
+    mov x0, x19
+    str x8, [x20, #8]
+    ldr x8, [x19, #32]
+    stp x21, xzr, [x19]
+    strb wzr, [x19, #16]
+    str x8, [x20, #32]
+    str xzr, [x19, #32]
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    b _ZNSt10filesystem7__cxx114path5clearEv
+.p3768_2:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx11dvERKNS0_4pathES3_:
+.p3769_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3769_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x1
+    mov x1, x0
+    mov x0, x8
+    mov x19, x8
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3769_2:
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt10filesystem7__cxx114pathdVERKS1_
+.p3769_3:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3769_4:
+.p3769_5:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3769_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3769_1:
+    .byte 255, 255, 1
+    .uleb128 .p3769_7-.p3769_8
+.p3769_8:
+    .uleb128 .p3769_0-.p3769_0
+    .uleb128 .p3769_2-.p3769_0
+    .byte 0, 0
+    .uleb128 .p3769_2-.p3769_0
+    .uleb128 .p3769_3-.p3769_2
+    .uleb128 .p3769_5-.p3769_0
+    .byte 0
+    .uleb128 .p3769_3-.p3769_0
+    .uleb128 .p3769_6-.p3769_3
+    .byte 0, 0
+.p3769_7:
+    .balign 4
+
+_ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathE:
+.p3770_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3770_1
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x0
+    mov x19, x8
+    bl _ZNSt10filesystem6statusERKNS_7__cxx114pathE
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x8, x19
+    mov x0, x20
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3770_2
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3770_2:
+.p3770_3:
+    adrp x0, .p3770_4
+    add x0, x0, :lo12:.p3770_4
+    mov x2, sp
+    mov x1, x20
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3770_5:
+.p3770_6:
+.p3770_7:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3770_8:
+    .cfi_endproc
+    .section .rodata
+.p3770_4:
+    .asciz "weakly_canonical"
+    .section .gcc_except_table
+    .balign 4
+.p3770_1:
+    .byte 255, 255, 1
+    .uleb128 .p3770_9-.p3770_10
+.p3770_10:
+    .uleb128 .p3770_0-.p3770_0
+    .uleb128 .p3770_3-.p3770_0
+    .byte 0, 0
+    .uleb128 .p3770_3-.p3770_0
+    .uleb128 .p3770_5-.p3770_3
+    .uleb128 .p3770_7-.p3770_0
+    .byte 0
+    .uleb128 .p3770_5-.p3770_0
+    .uleb128 .p3770_8-.p3770_5
+    .byte 0, 0
+.p3770_9:
+    .balign 4
+
+_ZNSt10filesystem8relativeERKNS_7__cxx114pathES3_RSt10error_code:
+.p3771_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3771_1
+    sub sp, sp, #112
+    stp x30, x21, [sp, #80]
+    stp x20, x19, [sp, #96]
+    .cfi_def_cfa_offset 112
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x21, x1
+    mov x19, x8
+    add x8, sp, #40
+    mov x1, x2
+    mov x20, x2
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [x20]
+    cbz w8, .p3771_2
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    b .p3771_3
+.p3771_2:
+.p3771_4:
+    mov x8, sp
+    mov x0, x21
+    mov x1, x20
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathERSt10error_code
+.p3771_5:
+    ldr w8, [x20]
+    cbz w8, .p3771_6
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    b .p3771_7
+.p3771_6:
+.p3771_8:
+    add x0, sp, #40
+    mov x1, sp
+    mov x8, x19
+    bl _ZNKSt10filesystem7__cxx114path18lexically_relativeERKS1_
+.p3771_9:
+.p3771_7:
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+.p3771_3:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #96]
+    ldp x30, x21, [sp, #80]
+    add sp, sp, #112
+    ret
+.p3771_10:
+.p3771_11:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3771_12
+.p3771_13:
+.p3771_14:
+    mov x19, x0
+.p3771_12:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3771_15:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3771_1:
+    .byte 255, 255, 1
+    .uleb128 .p3771_16-.p3771_17
+.p3771_17:
+    .uleb128 .p3771_0-.p3771_0
+    .uleb128 .p3771_4-.p3771_0
+    .byte 0, 0
+    .uleb128 .p3771_4-.p3771_0
+    .uleb128 .p3771_5-.p3771_4
+    .uleb128 .p3771_14-.p3771_0
+    .byte 0
+    .uleb128 .p3771_8-.p3771_0
+    .uleb128 .p3771_9-.p3771_8
+    .uleb128 .p3771_11-.p3771_0
+    .byte 0
+    .uleb128 .p3771_9-.p3771_0
+    .uleb128 .p3771_15-.p3771_9
+    .byte 0, 0
+.p3771_16:
+    .balign 4
+
+_ZNSt10filesystem8relativeERKNS_7__cxx114pathES3_:
+.p3772_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3772_1
+    sub sp, sp, #112
+    str x30, [sp, #80]
+    stp x20, x19, [sp, #96]
+    .cfi_def_cfa_offset 112
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x8
+    add x8, sp, #40
+    mov x20, x1
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathE
+.p3772_2:
+    mov x8, sp
+    mov x0, x20
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathE
+.p3772_3:
+.p3772_4:
+    add x0, sp, #40
+    mov x1, sp
+    mov x8, x19
+    bl _ZNKSt10filesystem7__cxx114path18lexically_relativeERKS1_
+.p3772_5:
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #96]
+    ldr x30, [sp, #80]
+    add sp, sp, #112
+    ret
+.p3772_6:
+.p3772_7:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3772_8
+.p3772_9:
+.p3772_10:
+    mov x19, x0
+.p3772_8:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3772_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3772_1:
+    .byte 255, 255, 1
+    .uleb128 .p3772_12-.p3772_13
+.p3772_13:
+    .uleb128 .p3772_0-.p3772_0
+    .uleb128 .p3772_2-.p3772_0
+    .byte 0, 0
+    .uleb128 .p3772_2-.p3772_0
+    .uleb128 .p3772_3-.p3772_2
+    .uleb128 .p3772_10-.p3772_0
+    .byte 0
+    .uleb128 .p3772_4-.p3772_0
+    .uleb128 .p3772_5-.p3772_4
+    .uleb128 .p3772_7-.p3772_0
+    .byte 0
+    .uleb128 .p3772_5-.p3772_0
+    .uleb128 .p3772_11-.p3772_5
+    .byte 0, 0
+.p3772_12:
+    .balign 4
+
+_ZNSt10filesystem9proximateERKNS_7__cxx114pathES3_RSt10error_code:
+.p3773_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3773_1
+    sub sp, sp, #112
+    stp x30, x21, [sp, #80]
+    stp x20, x19, [sp, #96]
+    .cfi_def_cfa_offset 112
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x21, x1
+    mov x19, x8
+    add x8, sp, #40
+    mov x1, x2
+    mov x20, x2
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [x20]
+    cbz w8, .p3773_2
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    b .p3773_3
+.p3773_2:
+.p3773_4:
+    mov x8, sp
+    mov x0, x21
+    mov x1, x20
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathERSt10error_code
+.p3773_5:
+    ldr w8, [x20]
+    cbz w8, .p3773_6
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    b .p3773_7
+.p3773_6:
+.p3773_8:
+    add x0, sp, #40
+    mov x1, sp
+    mov x8, x19
+    bl _ZNKSt10filesystem7__cxx114path19lexically_proximateERKS1_
+.p3773_9:
+.p3773_7:
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+.p3773_3:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #96]
+    ldp x30, x21, [sp, #80]
+    add sp, sp, #112
+    ret
+.p3773_10:
+.p3773_11:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3773_12
+.p3773_13:
+.p3773_14:
+    mov x19, x0
+.p3773_12:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3773_15:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3773_1:
+    .byte 255, 255, 1
+    .uleb128 .p3773_16-.p3773_17
+.p3773_17:
+    .uleb128 .p3773_0-.p3773_0
+    .uleb128 .p3773_4-.p3773_0
+    .byte 0, 0
+    .uleb128 .p3773_4-.p3773_0
+    .uleb128 .p3773_5-.p3773_4
+    .uleb128 .p3773_14-.p3773_0
+    .byte 0
+    .uleb128 .p3773_8-.p3773_0
+    .uleb128 .p3773_9-.p3773_8
+    .uleb128 .p3773_11-.p3773_0
+    .byte 0
+    .uleb128 .p3773_9-.p3773_0
+    .uleb128 .p3773_15-.p3773_9
+    .byte 0, 0
+.p3773_16:
+    .balign 4
+
+_ZNSt10filesystem9proximateERKNS_7__cxx114pathES3_:
+.p3774_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3774_1
+    sub sp, sp, #112
+    str x30, [sp, #80]
+    stp x20, x19, [sp, #96]
+    .cfi_def_cfa_offset 112
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x8
+    add x8, sp, #40
+    mov x20, x1
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathE
+.p3774_2:
+    mov x8, sp
+    mov x0, x20
+    bl _ZNSt10filesystem16weakly_canonicalERKNS_7__cxx114pathE
+.p3774_3:
+.p3774_4:
+    add x0, sp, #40
+    mov x1, sp
+    mov x8, x19
+    bl _ZNKSt10filesystem7__cxx114path19lexically_proximateERKS1_
+.p3774_5:
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #96]
+    ldr x30, [sp, #80]
+    add sp, sp, #112
+    ret
+.p3774_6:
+.p3774_7:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3774_8
+.p3774_9:
+.p3774_10:
+    mov x19, x0
+.p3774_8:
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3774_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3774_1:
+    .byte 255, 255, 1
+    .uleb128 .p3774_12-.p3774_13
+.p3774_13:
+    .uleb128 .p3774_0-.p3774_0
+    .uleb128 .p3774_2-.p3774_0
+    .byte 0, 0
+    .uleb128 .p3774_2-.p3774_0
+    .uleb128 .p3774_3-.p3774_2
+    .uleb128 .p3774_10-.p3774_0
+    .byte 0
+    .uleb128 .p3774_4-.p3774_0
+    .uleb128 .p3774_5-.p3774_4
+    .uleb128 .p3774_7-.p3774_0
+    .byte 0
+    .uleb128 .p3774_5-.p3774_0
+    .uleb128 .p3774_11-.p3774_5
+    .byte 0, 0
+.p3774_12:
+    .balign 4
+
+_ZNSt10filesystem19temp_directory_pathB5cxx11ERSt10error_code:
+.p3775_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3775_1
+    sub sp, sp, #80
+    str x30, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x8
+    add x8, sp, #8
+    mov x20, x0
+    bl _ZNSt10filesystemL9temporaryB5cxx11ERSt10error_code
+    ldr w8, [x20]
+    cbz w8, .p3775_2
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    b .p3775_3
+.p3775_2:
+.p3775_4:
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3775_5:
+.p3775_3:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3775_6:
+.p3775_7:
+    mov x19, x0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3775_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3775_1:
+    .byte 255, 255, 1
+    .uleb128 .p3775_9-.p3775_10
+.p3775_10:
+    .uleb128 .p3775_0-.p3775_0
+    .uleb128 .p3775_4-.p3775_0
+    .byte 0, 0
+    .uleb128 .p3775_4-.p3775_0
+    .uleb128 .p3775_5-.p3775_4
+    .uleb128 .p3775_7-.p3775_0
+    .byte 0
+    .uleb128 .p3775_5-.p3775_0
+    .uleb128 .p3775_8-.p3775_5
+    .byte 0, 0
+.p3775_9:
+    .balign 4
+
+_ZNSt10filesystemL9temporaryB5cxx11ERSt10error_code:
+.p3776_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3776_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x19, x0
+    adrp x1, .p3776_2
+    add x1, x1, :lo12:.p3776_2
+    mov x0, x8
+    mov w2, #2
+    mov x20, x8
+    bl _ZNSt10filesystem7__cxx114pathC2IA5_cS1_EERKT_NS1_6formatE
+    mov x21, xzr
+    adrp x22, .p3776_3
+    add x22, x22, :lo12:.p3776_3
+.p3776_4:
+    ldr x0, [x22, x21]
+    bl getenv
+    str x0, [sp, #8]
+    cbnz x0, .p3776_5
+    add x21, x21, #8
+    cmp x21, #32
+    b.ne .p3776_4
+    b .p3776_6
+.p3776_5:
+.p3776_7:
+    add x1, sp, #8
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114pathaSIPKcEERNSt9enable_ifIX13__is_path_srcIT_EES1_E4typeERKS6_
+.p3776_8:
+.p3776_6:
+.p3776_9:
+    mov x0, x20
+    mov x1, x19
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3776_10:
+    ldr w8, [x19]
+    cbnz w8, .p3776_11
+    and x8, x0, #0xff
+    cmp x8, #2
+    b.eq .p3776_11
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #20
+    stp x8, x0, [x19]
+.p3776_11:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p3776_12:
+.p3776_13:
+    mov x19, x0
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3776_14:
+.p3776_15:
+    bl __clang_call_terminate
+.p3776_16:
+    .cfi_endproc
+    .section .rodata
+.p3776_2:
+    .asciz "/tmp"
+    .balign 8
+.p3776_3:
+    .xword .p3776_17, .p3776_18, .p3776_19, .p3776_20
+.p3776_17:
+    .asciz "TMPDIR"
+.p3776_18:
+    .asciz "TMP"
+.p3776_19:
+    .asciz "TEMP"
+.p3776_20:
+    .asciz "TEMPDIR"
+    .section .gcc_except_table
+    .balign 4
+.p3776_1:
+    .byte 255, 156
+    .uleb128 .p3776_21-.p3776_22
+.p3776_22:
+    .byte 1
+    .uleb128 .p3776_23-.p3776_24
+.p3776_24:
+    .uleb128 .p3776_0-.p3776_0
+    .uleb128 .p3776_7-.p3776_0
+    .byte 0, 0
+    .uleb128 .p3776_7-.p3776_0
+    .uleb128 .p3776_8-.p3776_7
+    .uleb128 .p3776_13-.p3776_0
+    .byte 0
+    .uleb128 .p3776_9-.p3776_0
+    .uleb128 .p3776_10-.p3776_9
+    .uleb128 .p3776_15-.p3776_0
+    .byte 1
+    .uleb128 .p3776_10-.p3776_0
+    .uleb128 .p3776_16-.p3776_10
+    .byte 0, 0
+.p3776_23:
+    .byte 1, 0
+    .xword 0
+.p3776_21:
+    .balign 4
+
+_ZNSt10filesystem19temp_directory_pathB5cxx11Ev:
+.p3777_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3777_1
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x8
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x0, sp
+    mov x8, x19
+    bl _ZNSt10filesystemL9temporaryB5cxx11ERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3777_2
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3777_2:
+.p3777_3:
+    adrp x0, .p3777_4
+    add x0, x0, :lo12:.p3777_4
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3777_5:
+.p3777_6:
+.p3777_7:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3777_8:
+    .cfi_endproc
+    .section .rodata
+.p3777_4:
+    .asciz "temp_directory_path"
+    .section .gcc_except_table
+    .balign 4
+.p3777_1:
+    .byte 255, 255, 1
+    .uleb128 .p3777_9-.p3777_10
+.p3777_10:
+    .uleb128 .p3777_0-.p3777_0
+    .uleb128 .p3777_3-.p3777_0
+    .byte 0, 0
+    .uleb128 .p3777_3-.p3777_0
+    .uleb128 .p3777_5-.p3777_3
+    .uleb128 .p3777_7-.p3777_0
+    .byte 0
+    .uleb128 .p3777_5-.p3777_0
+    .uleb128 .p3777_8-.p3777_5
+    .byte 0, 0
+.p3777_9:
+    .balign 4
+
+_ZNSt10filesystem12read_symlinkERKNS_7__cxx114pathERSt10error_code:
+.p3778_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3778_1
+    sub sp, sp, #336
+    stp x29, x30, [sp, #288]
+    stp x22, x21, [sp, #304]
+    stp x20, x19, [sp, #320]
+    .cfi_def_cfa_offset 336
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -40
+    .cfi_offset w29, -48
+    mov x20, x1
+    add x1, sp, #32
+    mov w3, #256
+    mov x2, x20
+    mov x21, x0
+    mov x19, x8
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+    tbz w0, #0, .p3778_2
+    ldrh w0, [sp, #60]
+    bl _ZNSt10filesystem12_GLOBAL__N_17type_ofEj
+    and w8, w0, #0xff
+    cmp w8, #3
+    b.ne .p3778_3
+    ldr x9, [sp, #72]
+    mov x8, sp
+    mov x0, sp
+    add x22, x8, #16
+    mov w2, wzr
+    add x1, x9, #1
+    str x22, [sp]
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEmc
+    ldp x1, x2, [sp]
+    ldr x0, [x21]
+    bl readlink
+    tbnz x0, #63, .p3778_4
+    mov x21, x0
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x20]
+    str x0, [x20, #8]
+.p3778_5:
+    mov x0, sp
+    mov x1, x21
+    mov w2, wzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6resizeEmc
+.p3778_6:
+.p3778_7:
+    mov x1, sp
+    mov x0, x19
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2EONSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEENS1_6formatE
+.p3778_8:
+    b .p3778_9
+.p3778_3:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #22
+    stp x8, x0, [x20]
+.p3778_2:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+.p3778_10:
+    ldp x20, x19, [sp, #320]
+    ldp x22, x21, [sp, #304]
+    ldp x29, x30, [sp, #288]
+    add sp, sp, #336
+    ret
+.p3778_4:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w21, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    str x0, [x20, #8]
+    mov x0, x19
+    str w21, [x20]
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+.p3778_9:
+    ldr x0, [sp]
+    cmp x0, x22
+    b.eq .p3778_10
+    bl _ZdlPv
+    b .p3778_10
+.p3778_11:
+.p3778_12:
+    ldr x8, [sp]
+    mov x19, x0
+    cmp x8, x22
+    b.eq .p3778_13
+    mov x0, x8
+    bl _ZdlPv
+.p3778_13:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3778_14:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3778_1:
+    .byte 255, 255, 1
+    .uleb128 .p3778_15-.p3778_16
+.p3778_16:
+    .uleb128 .p3778_0-.p3778_0
+    .uleb128 .p3778_5-.p3778_0
+    .byte 0, 0
+    .uleb128 .p3778_5-.p3778_0
+    .uleb128 .p3778_8-.p3778_5
+    .uleb128 .p3778_12-.p3778_0
+    .byte 0
+    .uleb128 .p3778_8-.p3778_0
+    .uleb128 .p3778_14-.p3778_8
+    .byte 0, 0
+.p3778_15:
+    .balign 4
+
+_ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldr x8, [x0]
+    mov x9, x1
+    mov x19, x2
+    mov w0, #-100
+    mov w2, w3
+    mov x3, x9
+    mov x1, x8
+    bl __lasm_statx
+    mov w20, w0
+    tbnz w0, #31, .p3779_0
+    bl _ZNSt3_V215system_categoryEv
+    mov x8, x0
+    mov w21, wzr
+    b .p3779_1
+.p3779_0:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w21, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    mov x8, x0
+.p3779_1:
+    mvn w9, w20
+    str w21, [x19]
+    str x8, [x19, #8]
+    ldp x20, x19, [sp, #16]
+    lsr w0, w9, #31
+    ldp x30, x21, [sp], #32
+    ret
+.p3779_2:
+    .cfi_endproc
+
+_ZNSt10filesystem12_GLOBAL__N_17type_ofEj:
+    lsr w8, w0, #12
+    cmp w8, #5
+    b.le .p3780_0
+    cmp w8, #9
+    b.gt .p3780_1
+    cmp w8, #6
+    b.eq .p3780_2
+    cmp w8, #8
+    b.ne .p3780_3
+    mov w0, #1
+    ret
+.p3780_0:
+    cmp w8, #1
+    b.eq .p3780_4
+    cmp w8, #2
+    b.eq .p3780_5
+    cmp w8, #4
+    b.ne .p3780_3
+    mov w0, #2
+    ret
+.p3780_1:
+    cmp w8, #10
+    b.eq .p3780_6
+    cmp w8, #12
+    b.ne .p3780_3
+    mov w0, #7
+    ret
+.p3780_4:
+    mov w0, #6
+    ret
+.p3780_3:
+    mov w0, #8
+    ret
+.p3780_2:
+    mov w0, #4
+    ret
+.p3780_6:
+    mov w0, #3
+    ret
+.p3780_5:
+    mov w0, #5
+    ret
+.p3780_7:
+
+_ZNSt10filesystem12read_symlinkERKNS_7__cxx114pathE:
+.p3782_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3782_1
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x0
+    mov x19, x8
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x8, x19
+    mov x0, x20
+    bl _ZNSt10filesystem12read_symlinkERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3782_2
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3782_2:
+.p3782_3:
+    adrp x0, .p3782_4
+    add x0, x0, :lo12:.p3782_4
+    mov x2, sp
+    mov x1, x20
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3782_5:
+.p3782_6:
+.p3782_7:
+    mov x20, x0
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3782_8:
+    .cfi_endproc
+    .section .rodata
+.p3782_4:
+    .asciz "read_symlink"
+    .section .gcc_except_table
+    .balign 4
+.p3782_1:
+    .byte 255, 255, 1
+    .uleb128 .p3782_9-.p3782_10
+.p3782_10:
+    .uleb128 .p3782_0-.p3782_0
+    .uleb128 .p3782_3-.p3782_0
+    .byte 0, 0
+    .uleb128 .p3782_3-.p3782_0
+    .uleb128 .p3782_5-.p3782_3
+    .uleb128 .p3782_7-.p3782_0
+    .byte 0
+    .uleb128 .p3782_5-.p3782_0
+    .uleb128 .p3782_8-.p3782_5
+    .byte 0, 0
+.p3782_9:
+    .balign 4
+
+_ZNSt10filesystem9file_sizeERKNS_7__cxx114pathERSt10error_code:
+.p3783_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3783_1
+    sub sp, sp, #288
+    stp x29, x30, [sp, #256]
+    stp x20, x19, [sp, #272]
+    .cfi_def_cfa_offset 288
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -24
+    .cfi_offset w29, -32
+    mov x19, x1
+.p3783_2:
+    mov x1, sp
+    mov x2, x19
+    mov w3, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+.p3783_3:
+    tbz w0, #0, .p3783_4
+    ldrh w0, [sp, #28]
+    bl _ZNSt10filesystem12_GLOBAL__N_17type_ofEj
+    and w20, w0, #0xff
+    cmp w20, #1
+    b.ne .p3783_5
+    ldr x0, [sp, #40]
+    b .p3783_6
+.p3783_5:
+    bl _ZNSt3_V216generic_categoryEv
+    cmp w20, #2
+    mov w8, #95
+    mov w9, #21
+    csel x8, x9, x8, eq
+    stp x8, x0, [x19]
+.p3783_4:
+    mov x0, #-1
+.p3783_6:
+    ldp x20, x19, [sp, #272]
+    ldp x29, x30, [sp, #256]
+    add sp, sp, #288
+    ret
+.p3783_7:
+.p3783_8:
+    bl __clang_call_terminate
+.p3783_9:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3783_1:
+    .byte 255, 156
+    .uleb128 .p3783_10-.p3783_11
+.p3783_11:
+    .byte 1
+    .uleb128 .p3783_12-.p3783_13
+.p3783_13:
+    .uleb128 .p3783_2-.p3783_0
+    .uleb128 .p3783_3-.p3783_2
+    .uleb128 .p3783_8-.p3783_0
+    .byte 1
+.p3783_12:
+    .byte 1, 0
+    .xword 0
+.p3783_10:
+    .balign 4
+
+_ZNSt10filesystem9file_sizeERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt10filesystem9file_sizeERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3784_0
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3784_0:
+    adrp x0, .p3784_1
+    add x0, x0, :lo12:.p3784_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3784_2:
+    .cfi_endproc
+    .section .rodata
+.p3784_1:
+    .asciz "cannot get file size"
+    .balign 4
+
+_ZNSt10filesystem15hard_link_countERKNS_7__cxx114pathERSt10error_code:
+.p3785_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3785_1
+    sub sp, sp, #272
+    stp x29, x30, [sp, #256]
+    .cfi_def_cfa_offset 272
+    .cfi_offset w30, -8
+    .cfi_offset w29, -16
+    mov x2, x1
+.p3785_2:
+    mov x1, sp
+    mov w3, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+.p3785_3:
+    ldr w8, [sp, #16]
+    ldp x29, x30, [sp, #256]
+    tst w0, #0x1
+    mov w9, #-1
+    csel x0, x8, x9, ne
+    add sp, sp, #272
+    ret
+.p3785_4:
+.p3785_5:
+    bl __clang_call_terminate
+.p3785_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3785_1:
+    .byte 255, 156
+    .uleb128 .p3785_7-.p3785_8
+.p3785_8:
+    .byte 1
+    .uleb128 .p3785_9-.p3785_10
+.p3785_10:
+    .uleb128 .p3785_2-.p3785_0
+    .uleb128 .p3785_3-.p3785_2
+    .uleb128 .p3785_5-.p3785_0
+    .byte 1
+.p3785_9:
+    .byte 1, 0
+    .xword 0
+.p3785_7:
+    .balign 4
+
+_ZNSt10filesystem15hard_link_countERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt10filesystem15hard_link_countERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3786_0
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3786_0:
+    adrp x0, .p3786_1
+    add x0, x0, :lo12:.p3786_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3786_2:
+    .cfi_endproc
+    .section .rodata
+.p3786_1:
+    .asciz "cannot get link count"
+    .balign 4
+
+_ZNSt10filesystem15last_write_timeERKNS_7__cxx114pathERSt10error_code:
+.p3787_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3787_1
+    sub sp, sp, #272
+    stp x29, x30, [sp, #256]
+    .cfi_def_cfa_offset 272
+    .cfi_offset w30, -8
+    .cfi_offset w29, -16
+    mov x2, x1
+.p3787_2:
+    mov x1, sp
+    mov w3, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+.p3787_3:
+    tbz w0, #0, .p3787_4
+    ldr x8, [sp, #112]
+    mov w9, #51712
+    ldr w10, [sp, #120]
+    movk w9, #15258, lsl #16
+    madd x8, x8, x9, x10
+    mov x9, #1085145088
+    movk x9, #53939, lsl #32
+    movk x9, #42664, lsl #48
+    add x0, x8, x9
+    b .p3787_5
+.p3787_4:
+    mov x0, #-9223372036854775808
+.p3787_5:
+    ldp x29, x30, [sp, #256]
+    add sp, sp, #272
+    ret
+.p3787_6:
+.p3787_7:
+    bl __clang_call_terminate
+.p3787_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3787_1:
+    .byte 255, 156
+    .uleb128 .p3787_9-.p3787_10
+.p3787_10:
+    .byte 1
+    .uleb128 .p3787_11-.p3787_12
+.p3787_12:
+    .uleb128 .p3787_2-.p3787_0
+    .uleb128 .p3787_3-.p3787_2
+    .uleb128 .p3787_7-.p3787_0
+    .byte 1
+.p3787_11:
+    .byte 1, 0
+    .xword 0
+.p3787_9:
+    .balign 4
+
+_ZNSt10filesystem15last_write_timeERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt10filesystem15last_write_timeERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3788_0
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3788_0:
+    adrp x0, .p3788_1
+    add x0, x0, :lo12:.p3788_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3788_2:
+    .cfi_endproc
+    .section .rodata
+.p3788_1:
+    .asciz "cannot get file time"
+    .balign 4
+
+_ZNSt10filesystem15last_write_timeERKNS_7__cxx114pathENSt6chrono10time_pointINS_12__file_clockENS4_8durationIlSt5ratioILl1ELl1000000000EEEEEERSt10error_code:
+.p3789_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3789_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x8, #38067
+    mov x19, x2
+    ldr x0, [x0]
+    movk x8, #9942, lsl #16
+    movk x8, #3048, lsl #32
+    movk x8, #4398, lsl #48
+    smulh x8, x1, x8
+    asr x9, x8, #26
+    add x8, x9, x8, lsr #63
+    mov w9, #51712
+    movk w9, #15258, lsl #16
+    mul x9, x8, x9
+    cmp x9, x1
+    cset w9, gt
+    sub x8, x8, x9
+    mov x9, #-51712
+    movk x9, #50277, lsl #16
+    madd x2, x8, x9, x1
+    mov x9, #62720
+    movk x9, #32694, lsl #16
+    movk x9, #1, lsl #32
+.p3789_2:
+    add x1, x8, x9
+    bl __lasm_stamp
+.p3789_3:
+    tbnz w0, #31, .p3789_4
+    bl _ZNSt3_V215system_categoryEv
+    mov w20, wzr
+    b .p3789_5
+.p3789_4:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+.p3789_5:
+    str w20, [x19]
+    str x0, [x19, #8]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3789_6:
+.p3789_7:
+    bl __clang_call_terminate
+.p3789_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3789_1:
+    .byte 255, 156
+    .uleb128 .p3789_9-.p3789_10
+.p3789_10:
+    .byte 1
+    .uleb128 .p3789_11-.p3789_12
+.p3789_12:
+    .uleb128 .p3789_2-.p3789_0
+    .uleb128 .p3789_3-.p3789_2
+    .uleb128 .p3789_7-.p3789_0
+    .byte 1
+.p3789_11:
+    .byte 1, 0
+    .xword 0
+.p3789_9:
+    .balign 4
+
+_ZNSt10filesystem15last_write_timeERKNS_7__cxx114pathENSt6chrono10time_pointINS_12__file_clockENS4_8durationIlSt5ratioILl1ELl1000000000EEEEEE:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x1
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt10filesystem15last_write_timeERKNS_7__cxx114pathENSt6chrono10time_pointINS_12__file_clockENS4_8durationIlSt5ratioILl1ELl1000000000EEEEEERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3790_0
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3790_0:
+    adrp x0, .p3790_1
+    add x0, x0, :lo12:.p3790_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3790_2:
+    .cfi_endproc
+    .section .rodata
+.p3790_1:
+    .asciz "cannot set file time"
+    .balign 4
+
+_ZNSt10filesystem5spaceERKNS_7__cxx114pathERSt10error_code:
+.p3791_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3791_1
+    sub sp, sp, #80
+    str x30, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    ldr x0, [x0]
+    mov x19, x1
+    mov x20, x8
+.p3791_2:
+    add x1, sp, #8
+    bl __lasm_space
+.p3791_3:
+    tbnz w0, #31, .p3791_4
+    bl _ZNSt3_V215system_categoryEv
+    ldp x21, x8, [sp, #8]
+    mov w22, wzr
+    ldr x9, [sp, #24]
+    b .p3791_5
+.p3791_4:
+    mrs x8, TPIDR_EL0
+    mov x21, #-1
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w22, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    mov x8, #-1
+    mov x9, #-1
+.p3791_5:
+    str w22, [x19]
+    ldr x30, [sp, #32]
+    str x0, [x19, #8]
+    stp x21, x8, [x20]
+    ldp x22, x21, [sp, #48]
+    str x9, [x20, #16]
+    ldp x20, x19, [sp, #64]
+    add sp, sp, #80
+    ret
+.p3791_6:
+.p3791_7:
+    bl __clang_call_terminate
+.p3791_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3791_1:
+    .byte 255, 156
+    .uleb128 .p3791_9-.p3791_10
+.p3791_10:
+    .byte 1
+    .uleb128 .p3791_11-.p3791_12
+.p3791_12:
+    .uleb128 .p3791_2-.p3791_0
+    .uleb128 .p3791_3-.p3791_2
+    .uleb128 .p3791_7-.p3791_0
+    .byte 1
+.p3791_11:
+    .byte 1, 0
+    .xword 0
+.p3791_9:
+    .balign 4
+
+_ZNSt10filesystem5spaceERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    mov x20, x8
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x8, x20
+    mov x0, x19
+    bl _ZNSt10filesystem5spaceERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3792_0
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3792_0:
+    adrp x0, .p3792_1
+    add x0, x0, :lo12:.p3792_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3792_2:
+    .cfi_endproc
+    .section .rodata
+.p3792_1:
+    .asciz "cannot get free space"
+    .balign 4
+
+_ZNSt10filesystem10equivalentERKNS_7__cxx114pathES3_RSt10error_code:
+.p3793_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3793_1
+    stp x29, x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    sub sp, sp, #512
+    .cfi_def_cfa_offset 544
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -24
+    .cfi_offset w29, -32
+    mov x19, x2
+    mov x20, x1
+.p3793_2:
+    add x1, sp, #256
+    mov w3, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+.p3793_3:
+    tbz w0, #0, .p3793_4
+.p3793_5:
+    mov x1, sp
+    mov x0, x20
+    mov x2, x19
+    mov w3, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+.p3793_6:
+    tbz w0, #0, .p3793_4
+    ldr x8, [sp, #288]
+    ldr x9, [sp, #32]
+    cmp x8, x9
+    cset w0, eq
+    b .p3793_7
+.p3793_4:
+    mov w0, wzr
+.p3793_7:
+    add sp, sp, #512
+    ldp x20, x19, [sp, #16]
+    ldp x29, x30, [sp], #32
+    ret
+.p3793_8:
+.p3793_9:
+    bl __clang_call_terminate
+.p3793_10:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3793_1:
+    .byte 255, 156
+    .uleb128 .p3793_11-.p3793_12
+.p3793_12:
+    .byte 1
+    .uleb128 .p3793_13-.p3793_14
+.p3793_14:
+    .uleb128 .p3793_2-.p3793_0
+    .uleb128 .p3793_6-.p3793_2
+    .uleb128 .p3793_9-.p3793_0
+    .byte 1
+.p3793_13:
+    .byte 1, 0
+    .xword 0
+.p3793_11:
+    .balign 4
+
+_ZNSt10filesystem10equivalentERKNS_7__cxx114pathES3_:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt10filesystem10equivalentERKNS_7__cxx114pathES3_RSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3794_0
+    ldp x20, x19, [sp, #32]
+    and w0, w0, #0x1
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3794_0:
+    adrp x0, .p3794_1
+    add x0, x0, :lo12:.p3794_1
+    mov x3, sp
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code
+.p3794_2:
+    .cfi_endproc
+    .section .rodata
+.p3794_1:
+    .asciz "cannot check file equivalence"
+    .balign 4
+
+_ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code:
+.p3795_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3795_1
+    sub sp, sp, #96
+    stp x30, x23, [sp, #48]
+    stp x22, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    mov x23, x0
+    mov w0, #48
+    mov x22, x3
+    mov x20, x2
+    mov x21, x1
+    bl __cxa_allocate_exception
+    mov x19, x0
+.p3795_2:
+    add x0, sp, #16
+    add x2, sp, #15
+    mov x1, x23
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p3795_3:
+    ldp x4, x5, [x22]
+    mov w22, #1
+.p3795_4:
+    add x1, sp, #16
+    mov x0, x19
+    mov x2, x21
+    mov x3, x20
+    add x20, sp, #16
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS0_4pathESC_St10error_code
+.p3795_5:
+.p3795_6:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    mov x0, x19
+    mov w22, wzr
+    bl __cxa_throw
+.p3795_7:
+.p3795_8:
+.p3795_9:
+    ldr x8, [sp, #16]
+    add x9, x20, #16
+    mov x20, x0
+    cmp x8, x9
+    b.ne .p3795_10
+    tbnz w22, #0, .p3795_11
+    b .p3795_12
+.p3795_10:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w22, .p3795_11
+    b .p3795_12
+.p3795_13:
+.p3795_14:
+    mov x20, x0
+.p3795_11:
+    mov x0, x19
+    bl __cxa_free_exception
+.p3795_12:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3795_15:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3795_1:
+    .byte 255, 255, 1
+    .uleb128 .p3795_16-.p3795_17
+.p3795_17:
+    .uleb128 .p3795_0-.p3795_0
+    .uleb128 .p3795_2-.p3795_0
+    .byte 0, 0
+    .uleb128 .p3795_2-.p3795_0
+    .uleb128 .p3795_3-.p3795_2
+    .uleb128 .p3795_14-.p3795_0
+    .byte 0
+    .uleb128 .p3795_4-.p3795_0
+    .uleb128 .p3795_7-.p3795_4
+    .uleb128 .p3795_9-.p3795_0
+    .byte 0
+    .uleb128 .p3795_7-.p3795_0
+    .uleb128 .p3795_15-.p3795_7
+    .byte 0, 0
+.p3795_16:
+    .balign 4
+
+_ZNSt10filesystem8is_emptyERKNS_7__cxx114pathERSt10error_code:
+.p3796_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3796_1
+    sub sp, sp, #64
+    str x30, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+.p3796_2:
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3796_3:
+    ldr w8, [x19]
+    cbz w8, .p3796_4
+    mov w19, wzr
+    b .p3796_5
+.p3796_4:
+    and x8, x0, #0xff
+    cmp x8, #2
+    b.ne .p3796_6
+    add x0, sp, #16
+    mov x1, x20
+    mov w2, wzr
+    mov x3, x19
+    add x20, sp, #16
+    bl _ZNSt10filesystem7__cxx1118directory_iteratorC2ERKNS0_4pathENS_17directory_optionsEPSt10error_code
+    ldr w8, [x19]
+    mov w19, wzr
+    cbnz w8, .p3796_7
+    ldr x8, [sp, #24]
+    stp xzr, xzr, [sp]
+    cmp x8, #0
+    mov x8, sp
+    add x0, x8, #8
+    cset w19, eq
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+.p3796_7:
+    add x0, x20, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    b .p3796_5
+.p3796_6:
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt10filesystem9file_sizeERKNS_7__cxx114pathERSt10error_code
+    cmp x0, #0
+    cset w19, eq
+.p3796_5:
+    mov w0, w19
+    ldp x20, x19, [sp, #48]
+    ldr x30, [sp, #32]
+    add sp, sp, #64
+    ret
+.p3796_8:
+.p3796_9:
+    bl __clang_call_terminate
+.p3796_10:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3796_1:
+    .byte 255, 156
+    .uleb128 .p3796_11-.p3796_12
+.p3796_12:
+    .byte 1
+    .uleb128 .p3796_13-.p3796_14
+.p3796_14:
+    .uleb128 .p3796_2-.p3796_0
+    .uleb128 .p3796_3-.p3796_2
+    .uleb128 .p3796_9-.p3796_0
+    .byte 1
+    .uleb128 .p3796_3-.p3796_0
+    .uleb128 .p3796_10-.p3796_3
+    .byte 0, 0
+.p3796_13:
+    .byte 1, 0
+    .xword 0
+.p3796_11:
+    .balign 4
+
+_ZNSt10filesystem8is_emptyERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt10filesystem8is_emptyERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3797_0
+    ldp x30, x19, [sp, #16]
+    and w0, w0, #0x1
+    add sp, sp, #32
+    ret
+.p3797_0:
+    adrp x0, .p3797_1
+    add x0, x0, :lo12:.p3797_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3797_2:
+    .cfi_endproc
+    .section .rodata
+.p3797_1:
+    .asciz "cannot check if file is empty"
+    .balign 4
+
+_ZNSt10filesystem11permissionsERKNS_7__cxx114pathENS_5permsENS_12perm_optionsERSt10error_code:
+.p3798_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3798_1
+    stp x30, x23, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    and w22, w2, #0xfffffff7
+    mov x19, x3
+    mov w20, w1
+    cmp w22, #2
+    mov x21, x0
+    b.eq .p3798_2
+    cmp w22, #1
+    b.eq .p3798_2
+    cmp w22, #4
+    b.ne .p3798_3
+.p3798_2:
+    and w23, w2, #0x8
+    lsl w2, w23, #5
+.p3798_4:
+    mov x0, x21
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3798_5:
+    ldr w8, [x19]
+    cbnz w8, .p3798_6
+    cbz w23, .p3798_7
+    and x8, x0, #0xff
+    cmp x8, #3
+    b.ne .p3798_7
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #95
+    b .p3798_8
+.p3798_3:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #22
+.p3798_8:
+    str x8, [x19]
+    b .p3798_9
+.p3798_7:
+    lsr x8, x0, #32
+    cmp w22, #2
+    b.ne .p3798_10
+    orr w20, w8, w20
+    b .p3798_11
+.p3798_10:
+    cmp w22, #4
+    b.ne .p3798_11
+    bic w20, w8, w20
+.p3798_11:
+    ldr x1, [x21]
+    mov w0, #-100
+    mov w2, w20
+    mov w3, wzr
+    bl fchmodat
+    tbnz w0, #31, .p3798_12
+    bl _ZNSt3_V215system_categoryEv
+    mov w20, wzr
+    b .p3798_13
+.p3798_12:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+.p3798_13:
+    str w20, [x19]
+.p3798_9:
+    str x0, [x19, #8]
+.p3798_6:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldp x30, x23, [sp], #48
+    ret
+.p3798_14:
+.p3798_15:
+    bl __clang_call_terminate
+.p3798_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3798_1:
+    .byte 255, 156
+    .uleb128 .p3798_17-.p3798_18
+.p3798_18:
+    .byte 1
+    .uleb128 .p3798_19-.p3798_20
+.p3798_20:
+    .uleb128 .p3798_4-.p3798_0
+    .uleb128 .p3798_5-.p3798_4
+    .uleb128 .p3798_15-.p3798_0
+    .byte 1
+.p3798_19:
+    .byte 1, 0
+    .xword 0
+.p3798_17:
+    .balign 4
+
+_ZNSt10filesystem11permissionsERKNS_7__cxx114pathENS_5permsENS_12perm_optionsE:
+    .cfi_startproc
+    sub sp, sp, #48
+    stp x30, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov w20, w2
+    mov w21, w1
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x3, sp
+    mov x0, x19
+    mov w1, w21
+    mov w2, w20
+    bl _ZNSt10filesystem11permissionsERKNS_7__cxx114pathENS_5permsENS_12perm_optionsERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3799_0
+    ldp x20, x19, [sp, #32]
+    ldp x30, x21, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3799_0:
+    adrp x0, .p3799_1
+    add x0, x0, :lo12:.p3799_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3799_2:
+    .cfi_endproc
+    .section .rodata
+.p3799_1:
+    .asciz "cannot set permissions"
+    .balign 4
+
+_ZNSt10filesystem6renameERKNS_7__cxx114pathES3_RSt10error_code:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x0, [x0]
+    ldr x1, [x1]
+    mov x19, x2
+    bl rename
+    tbnz w0, #31, .p3800_0
+    bl _ZNSt3_V215system_categoryEv
+    mov w20, wzr
+    b .p3800_1
+.p3800_0:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+.p3800_1:
+    str w20, [x19]
+    str x0, [x19, #8]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3800_2:
+    .cfi_endproc
+
+_ZNSt10filesystem6renameERKNS_7__cxx114pathES3_:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt10filesystem6renameERKNS_7__cxx114pathES3_RSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3801_0
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3801_0:
+    adrp x0, .p3801_1
+    add x0, x0, :lo12:.p3801_1
+    mov x3, sp
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code
+.p3801_2:
+    .cfi_endproc
+    .section .rodata
+.p3801_1:
+    .asciz "cannot rename"
+    .balign 4
+
+_ZNSt10filesystem11resize_fileERKNS_7__cxx114pathEmRSt10error_code:
+.p3802_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3802_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x2
+    tbnz x1, #63, .p3802_2
+    ldr x0, [x0]
+.p3802_3:
+    bl __lasm_resize
+.p3802_4:
+    tbnz w0, #31, .p3802_5
+    bl _ZNSt3_V215system_categoryEv
+    mov w20, wzr
+    b .p3802_6
+.p3802_2:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #22
+    str x8, [x19]
+    b .p3802_7
+.p3802_5:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+.p3802_6:
+    str w20, [x19]
+.p3802_7:
+    str x0, [x19, #8]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3802_8:
+.p3802_9:
+    bl __clang_call_terminate
+.p3802_10:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3802_1:
+    .byte 255, 156
+    .uleb128 .p3802_11-.p3802_12
+.p3802_12:
+    .byte 1
+    .uleb128 .p3802_13-.p3802_14
+.p3802_14:
+    .uleb128 .p3802_3-.p3802_0
+    .uleb128 .p3802_4-.p3802_3
+    .uleb128 .p3802_9-.p3802_0
+    .byte 1
+.p3802_13:
+    .byte 1, 0
+    .xword 0
+.p3802_11:
+    .balign 4
+
+_ZNSt10filesystem11resize_fileERKNS_7__cxx114pathEm:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x1
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt10filesystem11resize_fileERKNS_7__cxx114pathEmRSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3803_0
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3803_0:
+    adrp x0, .p3803_1
+    add x0, x0, :lo12:.p3803_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3803_2:
+    .cfi_endproc
+    .section .rodata
+.p3803_1:
+    .asciz "cannot resize file"
+    .balign 4
+
+_ZNSt10filesystem6removeERKNS_7__cxx114pathERSt10error_code:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldr x0, [x0]
+    mov x19, x1
+    bl remove
+    mov w20, w0
+    tbz w0, #31, .p3804_0
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w21, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    cmp w21, #2
+    str w21, [x19]
+    str x0, [x19, #8]
+    b.ne .p3804_1
+.p3804_0:
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x19]
+    str x0, [x19, #8]
+.p3804_1:
+    mvn w8, w20
+    ldp x20, x19, [sp, #16]
+    lsr w0, w8, #31
+    ldp x30, x21, [sp], #32
+    ret
+.p3804_2:
+    .cfi_endproc
+
+_ZNSt10filesystem6removeERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt10filesystem6removeERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3805_0
+    ldp x30, x19, [sp, #16]
+    and w0, w0, #0x1
+    add sp, sp, #32
+    ret
+.p3805_0:
+    adrp x0, .p3805_1
+    add x0, x0, :lo12:.p3805_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3805_2:
+    .cfi_endproc
+    .section .rodata
+.p3805_1:
+    .asciz "cannot remove"
+    .balign 4
+
+_ZNSt10filesystem10remove_allERKNS_7__cxx114pathERSt10error_code:
+.p3806_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3806_1
+    sub sp, sp, #128
+    str x30, [sp, #64]
+    stp x24, x23, [sp, #80]
+    stp x22, x21, [sp, #96]
+    stp x20, x19, [sp, #112]
+    .cfi_def_cfa_offset 128
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w30, -64
+    mov x19, x1
+    mov x20, x0
+.p3806_2:
+    mov w2, #256
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3806_3:
+    ldr w8, [x19]
+    cbz w8, .p3806_4
+    cmp w8, #2
+    b.ne .p3806_5
+    bl _ZNSt3_V215system_categoryEv
+    mov x8, x0
+    mov x0, xzr
+    str wzr, [x19]
+    str x8, [x19, #8]
+    b .p3806_6
+.p3806_4:
+    and x8, x0, #0xff
+    cmp x8, #2
+    b.ne .p3806_7
+    stp xzr, xzr, [sp, #40]
+    str xzr, [sp, #56]
+.p3806_8:
+    add x0, sp, #24
+    mov x1, x20
+    mov w2, wzr
+    mov x3, x19
+    add x21, sp, #24
+    bl _ZNSt10filesystem7__cxx1118directory_iteratorC2ERKNS0_4pathENS_17directory_optionsEPSt10error_code
+.p3806_9:
+    add x22, sp, #8
+.p3806_10:
+    ldr w8, [x19]
+    cbnz w8, .p3806_11
+    ldr x23, [sp, #32]
+    add x0, x22, #8
+    stp xzr, xzr, [sp, #8]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    cbz x23, .p3806_11
+    ldr x8, [sp, #24]
+.p3806_12:
+    add x0, sp, #40
+    add x1, x8, #48
+    bl _ZNSt6vectorINSt10filesystem7__cxx114pathESaIS2_EE9push_backERKS2_
+.p3806_13:
+.p3806_14:
+    add x0, sp, #24
+    mov x1, x19
+    bl _ZNSt10filesystem7__cxx1118directory_iterator9incrementERSt10error_code
+.p3806_15:
+    b .p3806_10
+.p3806_7:
+    mov x21, xzr
+    b .p3806_16
+.p3806_11:
+    add x0, x21, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldr w8, [x19]
+    cbz w8, .p3806_17
+    mov x21, xzr
+    b .p3806_18
+.p3806_17:
+    mov x24, #-3689348814741910324
+    mov x22, xzr
+    mov x21, xzr
+    mov x23, #-1
+    movk x24, #52429
+.p3806_19:
+    ldp x8, x9, [sp, #40]
+    add x23, x23, #1
+    sub x9, x9, x8
+    asr x9, x9, #3
+    mul x9, x9, x24
+    cmp x23, x9
+    b.hs .p3806_18
+.p3806_20:
+    add x0, x8, x22
+    mov x1, x19
+    bl _ZNSt10filesystem10remove_allERKNS_7__cxx114pathERSt10error_code
+.p3806_21:
+    ldr w8, [x19]
+    add x22, x22, #40
+    add x21, x0, x21
+    cbz w8, .p3806_19
+.p3806_18:
+    add x0, sp, #40
+    bl _ZNSt6vectorINSt10filesystem7__cxx114pathESaIS2_EED2Ev
+    ldr w8, [x19]
+    cbz w8, .p3806_16
+.p3806_5:
+    mov x0, #-1
+    b .p3806_6
+.p3806_16:
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt10filesystem6removeERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [x19]
+    and x9, x0, #0x1
+    add x9, x21, x9
+    cmp w8, #0
+    csinv x0, x9, xzr, eq
+.p3806_6:
+    ldp x20, x19, [sp, #112]
+    ldr x30, [sp, #64]
+    ldp x22, x21, [sp, #96]
+    ldp x24, x23, [sp, #80]
+    add sp, sp, #128
+    ret
+.p3806_22:
+.p3806_23:
+    b .p3806_24
+.p3806_25:
+.p3806_26:
+.p3806_24:
+    mov x19, x0
+    b .p3806_27
+.p3806_28:
+.p3806_29:
+    bl __clang_call_terminate
+.p3806_30:
+.p3806_31:
+    mov x19, x0
+    add x0, x21, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+.p3806_27:
+    add x0, sp, #40
+    bl _ZNSt6vectorINSt10filesystem7__cxx114pathESaIS2_EED2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3806_32:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3806_1:
+    .byte 255, 156
+    .uleb128 .p3806_33-.p3806_34
+.p3806_34:
+    .byte 1
+    .uleb128 .p3806_35-.p3806_36
+.p3806_36:
+    .uleb128 .p3806_2-.p3806_0
+    .uleb128 .p3806_3-.p3806_2
+    .uleb128 .p3806_29-.p3806_0
+    .byte 1
+    .uleb128 .p3806_8-.p3806_0
+    .uleb128 .p3806_9-.p3806_8
+    .uleb128 .p3806_23-.p3806_0
+    .byte 0
+    .uleb128 .p3806_12-.p3806_0
+    .uleb128 .p3806_15-.p3806_12
+    .uleb128 .p3806_31-.p3806_0
+    .byte 0
+    .uleb128 .p3806_20-.p3806_0
+    .uleb128 .p3806_21-.p3806_20
+    .uleb128 .p3806_26-.p3806_0
+    .byte 0
+    .uleb128 .p3806_21-.p3806_0
+    .uleb128 .p3806_32-.p3806_21
+    .byte 0, 0
+.p3806_35:
+    .byte 1, 0
+    .xword 0
+.p3806_33:
+    .balign 4
+
+_ZNSt6vectorINSt10filesystem7__cxx114pathESaIS2_EE9push_backERKS2_:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    ldp x8, x9, [x0, #8]
+    mov x19, x0
+    mov x2, x1
+    cmp x8, x9
+    b.eq .p3807_0
+    mov x0, x8
+    mov x1, x2
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+    ldr x8, [x19, #8]
+    add x8, x8, #40
+    str x8, [x19, #8]
+    ldp x30, x19, [sp], #16
+    ret
+.p3807_0:
+    mov x0, x19
+    mov x1, x8
+    ldp x30, x19, [sp], #16
+    b _ZNSt6vectorINSt10filesystem7__cxx114pathESaIS2_EE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S4_EEDpOT_
+.p3807_1:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx1118directory_iterator9incrementERSt10error_code:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    ldr x0, [x0]
+    mov x20, x1
+    cbz x0, .p3808_0
+    mov x1, x20
+    bl _ZNSt10filesystem7__cxx114_Dir4nextERSt10error_code
+    tbnz w0, #0, .p3808_1
+    ldp x8, x9, [x19]
+    stp xzr, xzr, [x19]
+    stp x8, x9, [sp]
+    mov x8, sp
+    add x0, x8, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    b .p3808_1
+.p3808_0:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #22
+    stp x8, x0, [x20]
+.p3808_1:
+    mov x0, x19
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3808_2:
+    .cfi_endproc
+
+_ZNSt6vectorINSt10filesystem7__cxx114pathESaIS2_EED2Ev:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldp x19, x21, [x0]
+    cmp x19, x21
+    b.eq .p3809_0
+    mov x20, x0
+.p3809_1:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x19, x19, #40
+    cmp x19, x21
+    b.ne .p3809_1
+    ldr x19, [x20]
+.p3809_0:
+    cbz x19, .p3809_2
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    b _ZdlPv
+.p3809_2:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p3809_3:
+    .cfi_endproc
+
+_ZNSt10filesystem10remove_allERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x0, x19
+    mov w2, #256
+    bl _ZNSt10filesystem12_GLOBAL__N_15foundERKNS_7__cxx114pathERSt10error_codei
+    ldr w8, [sp]
+    cbnz w8, .p3810_0
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt10filesystem10remove_allERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3810_1
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3810_0:
+    adrp x0, .p3810_2
+    add x0, x0, :lo12:.p3810_2
+    b .p3810_3
+.p3810_1:
+    adrp x0, .p3810_4
+    add x0, x0, :lo12:.p3810_4
+.p3810_3:
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3810_5:
+    .cfi_endproc
+    .section .rodata
+.p3810_2:
+    .asciz "cannot remove"
+.p3810_4:
+    .asciz "cannot remove all"
+    .balign 4
+
+_ZNSt10filesystem16create_directoryERKNS_7__cxx114pathERSt10error_code:
+    .cfi_startproc
+    mov x2, x1
+    mov w1, #511
+    b _ZNSt10filesystem12_GLOBAL__N_111make_folderERKNS_7__cxx114pathEjRSt10error_code
+.p3811_0:
+    .cfi_endproc
+
+_ZNSt10filesystem12_GLOBAL__N_111make_folderERKNS_7__cxx114pathEjRSt10error_code:
+.p3812_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3812_1
+    sub sp, sp, #64
+    str x30, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x21, x0
+    ldr x0, [x0]
+    mov x19, x2
+    bl mkdir
+    mov w20, w0
+    tbnz w0, #31, .p3812_2
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x19]
+    str x0, [x19, #8]
+    b .p3812_3
+.p3812_2:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w22, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    cmp w22, #17
+    str w22, [x19]
+    str x0, [x19, #8]
+    b.ne .p3812_3
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    mov x22, x0
+    str x0, [sp, #8]
+.p3812_4:
+    mov x1, sp
+    mov x0, x21
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_111status_withERKNS_7__cxx114pathERSt10error_codei
+.p3812_5:
+    and x8, x0, #0xff
+    cmp x8, #2
+    b.ne .p3812_3
+    str wzr, [x19]
+    str x22, [x19, #8]
+.p3812_3:
+    mvn w8, w20
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    lsr w0, w8, #31
+    ldr x30, [sp, #16]
+    add sp, sp, #64
+    ret
+.p3812_6:
+.p3812_7:
+    bl __clang_call_terminate
+.p3812_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3812_1:
+    .byte 255, 156
+    .uleb128 .p3812_9-.p3812_10
+.p3812_10:
+    .byte 1
+    .uleb128 .p3812_11-.p3812_12
+.p3812_12:
+    .uleb128 .p3812_4-.p3812_0
+    .uleb128 .p3812_5-.p3812_4
+    .uleb128 .p3812_7-.p3812_0
+    .byte 1
+.p3812_11:
+    .byte 1, 0
+    .xword 0
+.p3812_9:
+    .balign 4
+
+_ZNSt10filesystem16create_directoryERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x19
+    mov w1, #511
+    bl _ZNSt10filesystem12_GLOBAL__N_111make_folderERKNS_7__cxx114pathEjRSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3813_0
+    ldp x30, x19, [sp, #16]
+    and w0, w0, #0x1
+    add sp, sp, #32
+    ret
+.p3813_0:
+    adrp x0, .p3813_1
+    add x0, x0, :lo12:.p3813_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3813_2:
+    .cfi_endproc
+    .section .rodata
+.p3813_1:
+    .asciz "cannot create directory"
+    .balign 4
+
+_ZNSt10filesystem16create_directoryERKNS_7__cxx114pathES3_RSt10error_code:
+.p3814_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3814_1
+    sub sp, sp, #288
+    stp x29, x30, [sp, #256]
+    stp x20, x19, [sp, #272]
+    .cfi_def_cfa_offset 288
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -24
+    .cfi_offset w29, -32
+    mov x19, x2
+    mov x20, x0
+    mov x8, x1
+.p3814_2:
+    mov x1, sp
+    mov x0, x8
+    mov w3, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+.p3814_3:
+    tbz w0, #0, .p3814_4
+    ldrh w8, [sp, #28]
+    mov x0, x20
+    mov x2, x19
+    and w1, w8, #0xfff
+    bl _ZNSt10filesystem12_GLOBAL__N_111make_folderERKNS_7__cxx114pathEjRSt10error_code
+    b .p3814_5
+.p3814_4:
+    mov w0, wzr
+.p3814_5:
+    ldp x20, x19, [sp, #272]
+    and w0, w0, #0x1
+    ldp x29, x30, [sp, #256]
+    add sp, sp, #288
+    ret
+.p3814_6:
+.p3814_7:
+    bl __clang_call_terminate
+.p3814_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3814_1:
+    .byte 255, 156
+    .uleb128 .p3814_9-.p3814_10
+.p3814_10:
+    .byte 1
+    .uleb128 .p3814_11-.p3814_12
+.p3814_12:
+    .uleb128 .p3814_2-.p3814_0
+    .uleb128 .p3814_3-.p3814_2
+    .uleb128 .p3814_7-.p3814_0
+    .byte 1
+.p3814_11:
+    .byte 1, 0
+    .xword 0
+.p3814_9:
+    .balign 4
+
+_ZNSt10filesystem16create_directoryERKNS_7__cxx114pathES3_:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x1
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt10filesystem16create_directoryERKNS_7__cxx114pathES3_RSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3815_0
+    ldp x20, x19, [sp, #32]
+    and w0, w0, #0x1
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3815_0:
+    adrp x0, .p3815_1
+    add x0, x0, :lo12:.p3815_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3815_2:
+    .cfi_endproc
+    .section .rodata
+.p3815_1:
+    .asciz "cannot create directory"
+    .balign 4
+
+_ZNSt10filesystem18create_directoriesERKNS_7__cxx114pathERSt10error_code:
+.p3816_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3816_1
+    sub sp, sp, #224
+    stp x29, x30, [sp, #128]
+    stp x28, x27, [sp, #144]
+    stp x26, x25, [sp, #160]
+    stp x24, x23, [sp, #176]
+    stp x22, x21, [sp, #192]
+    stp x20, x19, [sp, #208]
+    .cfi_def_cfa_offset 224
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    mov x19, x1
+    mov x20, x0
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x19]
+    str x0, [x19, #8]
+    ldr x8, [x20, #8]
+    cbz x8, .p3816_2
+    mov x0, x20
+    mov x1, x19
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_15foundERKNS_7__cxx114pathERSt10error_codei
+    ands w8, w0, #0xff
+    b.eq .p3816_3
+    cmp w8, #2
+    b.eq .p3816_4
+    cmp w8, #255
+    b.ne .p3816_5
+.p3816_3:
+    ldr w8, [x19]
+    cbz w8, .p3816_6
+.p3816_4:
+    mov w24, wzr
+    b .p3816_7
+.p3816_2:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w24, wzr
+    mov w8, #22
+    b .p3816_8
+.p3816_5:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w24, wzr
+    mov w8, #20
+.p3816_8:
+    stp x8, x0, [x19]
+.p3816_7:
+    and w0, w24, #0x1
+    ldp x20, x19, [sp, #208]
+    ldp x22, x21, [sp, #192]
+    ldp x24, x23, [sp, #176]
+    ldp x26, x25, [sp, #160]
+    ldp x28, x27, [sp, #144]
+    ldp x29, x30, [sp, #128]
+    add sp, sp, #224
+    ret
+.p3816_6:
+    add x0, sp, #88
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    mov x21, x20
+    ldr x8, [x21, #32]!
+    tst x8, #0x3
+    b.eq .p3816_9
+    ldr x9, [x20, #8]
+    cmp x9, #0
+    cset w28, eq
+    tst x8, #0x3
+    b.eq .p3816_10
+    cbz x9, .p3816_11
+    mov w28, wzr
+    mov x22, xzr
+    b .p3816_12
+.p3816_9:
+    mov x0, x21
+    bl _ZNKSt10filesystem7__cxx114path5_List5beginEv
+    ldr x8, [x21]
+    mov x22, x0
+    mov w28, wzr
+    tst x8, #0x3
+    b.eq .p3816_13
+.p3816_12:
+    mov x23, xzr
+    mov w29, #1
+    b .p3816_14
+.p3816_10:
+    mov x22, xzr
+.p3816_13:
+    mov x0, x21
+    bl _ZNKSt10filesystem7__cxx114path5_List3endEv
+    ldr x8, [x21]
+    mov x23, x0
+    tst x8, #0x3
+    b.eq .p3816_15
+    mov w29, wzr
+    cbnz w28, .p3816_14
+    b .p3816_11
+.p3816_15:
+    cmp x22, x23
+    mov w29, wzr
+    b.eq .p3816_11
+.p3816_14:
+    mov w24, wzr
+    adrp x25, .p3816_16
+    add x25, x25, :lo12:.p3816_16
+    mov w26, #48
+.p3816_17:
+    tst x8, #0x3
+    csel x27, x22, x20, eq
+.p3816_18:
+    add x0, sp, #88
+    mov x1, x27
+    bl _ZNSt10filesystem7__cxx114pathdVERKS1_
+.p3816_19:
+    ldr x8, [x27, #8]
+    cbz x8, .p3816_20
+.p3816_21:
+    add x0, sp, #48
+    mov x1, x25
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2IA2_cS1_EERKT_NS1_6formatE
+.p3816_22:
+    add x1, sp, #48
+    mov x0, x27
+    bl _ZNKSt10filesystem7__cxx114path7compareERKS1_
+    cbz w0, .p3816_23
+.p3816_24:
+    add x0, sp, #8
+    adrp x1, .p3816_25
+    add x1, x1, :lo12:.p3816_25
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2IA3_cS1_EERKT_NS1_6formatE
+.p3816_26:
+    add x1, sp, #8
+    mov x0, x27
+    bl _ZNKSt10filesystem7__cxx114path7compareERKS1_
+    mov w27, w0
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x0, sp, #48
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    cbz w27, .p3816_20
+.p3816_27:
+    add x0, sp, #88
+    mov x1, x19
+    mov w2, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_15foundERKNS_7__cxx114pathERSt10error_codei
+.p3816_28:
+    ldr w8, [x19]
+    cbnz w8, .p3816_11
+    ands w8, w0, #0xff
+    b.eq .p3816_29
+    cmp w8, #2
+    b.eq .p3816_20
+    cmp w8, #255
+    b.ne .p3816_30
+.p3816_29:
+    add x0, sp, #88
+    mov w1, #511
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_111make_folderERKNS_7__cxx114pathEjRSt10error_code
+    ldr w8, [x19]
+    cbnz w8, .p3816_11
+    mov w24, w0
+    b .p3816_20
+.p3816_23:
+    add x0, sp, #48
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+.p3816_20:
+    ldr x8, [x21]
+    tst x8, #0x3
+    cset w9, eq
+    csinc w28, w28, wzr, eq
+    umaddl x22, w9, w26, x22
+    cmp x22, x23
+    cset w9, ne
+    cmp w29, w28, uxtb
+    cset w10, ne
+    tst x8, #0x3
+    csel w9, w9, w10, eq
+    tbnz w9, #0, .p3816_17
+    b .p3816_31
+.p3816_11:
+    mov w24, wzr
+.p3816_31:
+    add x0, sp, #88
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3816_7
+.p3816_30:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w24, wzr
+    mov w8, #20
+    stp x8, x0, [x19]
+    b .p3816_31
+.p3816_32:
+.p3816_33:
+    b .p3816_34
+.p3816_35:
+.p3816_36:
+    mov x19, x0
+    add x0, sp, #48
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3816_37
+.p3816_38:
+.p3816_39:
+    b .p3816_34
+.p3816_40:
+.p3816_41:
+.p3816_34:
+    mov x19, x0
+.p3816_37:
+    add x0, sp, #88
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3816_42:
+    .cfi_endproc
+    .section .rodata
+.p3816_16:
+    .asciz "."
+.p3816_25:
+    .asciz ".."
+    .section .gcc_except_table
+    .balign 4
+.p3816_1:
+    .byte 255, 255, 1
+    .uleb128 .p3816_43-.p3816_44
+.p3816_44:
+    .uleb128 .p3816_0-.p3816_0
+    .uleb128 .p3816_18-.p3816_0
+    .byte 0, 0
+    .uleb128 .p3816_18-.p3816_0
+    .uleb128 .p3816_19-.p3816_18
+    .uleb128 .p3816_41-.p3816_0
+    .byte 0
+    .uleb128 .p3816_21-.p3816_0
+    .uleb128 .p3816_22-.p3816_21
+    .uleb128 .p3816_39-.p3816_0
+    .byte 0
+    .uleb128 .p3816_24-.p3816_0
+    .uleb128 .p3816_26-.p3816_24
+    .uleb128 .p3816_36-.p3816_0
+    .byte 0
+    .uleb128 .p3816_27-.p3816_0
+    .uleb128 .p3816_28-.p3816_27
+    .uleb128 .p3816_33-.p3816_0
+    .byte 0
+    .uleb128 .p3816_28-.p3816_0
+    .uleb128 .p3816_42-.p3816_28
+    .byte 0, 0
+.p3816_43:
+    .balign 4
+
+_ZNSt10filesystem18create_directoriesERKNS_7__cxx114pathE:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt10filesystem18create_directoriesERKNS_7__cxx114pathERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3819_0
+    ldp x30, x19, [sp, #16]
+    and w0, w0, #0x1
+    add sp, sp, #32
+    ret
+.p3819_0:
+    adrp x0, .p3819_1
+    add x0, x0, :lo12:.p3819_1
+    mov x2, sp
+    mov x1, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3819_2:
+    .cfi_endproc
+    .section .rodata
+.p3819_1:
+    .asciz "cannot create directories"
+    .balign 4
+
+_ZNSt10filesystem14create_symlinkERKNS_7__cxx114pathES3_RSt10error_code:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x0, [x0]
+    ldr x1, [x1]
+    mov x19, x2
+    bl symlink
+    tbnz w0, #31, .p3820_0
+    bl _ZNSt3_V215system_categoryEv
+    mov w20, wzr
+    b .p3820_1
+.p3820_0:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+.p3820_1:
+    str w20, [x19]
+    str x0, [x19, #8]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3820_2:
+    .cfi_endproc
+
+_ZNSt10filesystem14create_symlinkERKNS_7__cxx114pathES3_:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt10filesystem14create_symlinkERKNS_7__cxx114pathES3_RSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3821_0
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3821_0:
+    adrp x0, .p3821_1
+    add x0, x0, :lo12:.p3821_1
+    mov x3, sp
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code
+.p3821_2:
+    .cfi_endproc
+    .section .rodata
+.p3821_1:
+    .asciz "cannot create symlink"
+    .balign 4
+
+_ZNSt10filesystem24create_directory_symlinkERKNS_7__cxx114pathES3_RSt10error_code:
+    b _ZNSt10filesystem14create_symlinkERKNS_7__cxx114pathES3_RSt10error_code
+.p3822_0:
+
+_ZNSt10filesystem24create_directory_symlinkERKNS_7__cxx114pathES3_:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt10filesystem14create_symlinkERKNS_7__cxx114pathES3_RSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3823_0
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3823_0:
+    adrp x0, .p3823_1
+    add x0, x0, :lo12:.p3823_1
+    mov x3, sp
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code
+.p3823_2:
+    .cfi_endproc
+    .section .rodata
+.p3823_1:
+    .asciz "cannot create directory symlink"
+    .balign 4
+
+_ZNSt10filesystem16create_hard_linkERKNS_7__cxx114pathES3_RSt10error_code:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x0, [x0]
+    ldr x1, [x1]
+    mov x19, x2
+    bl link
+    tbnz w0, #31, .p3824_0
+    bl _ZNSt3_V215system_categoryEv
+    mov w20, wzr
+    b .p3824_1
+.p3824_0:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+.p3824_1:
+    str w20, [x19]
+    str x0, [x19, #8]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3824_2:
+    .cfi_endproc
+
+_ZNSt10filesystem16create_hard_linkERKNS_7__cxx114pathES3_:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt10filesystem16create_hard_linkERKNS_7__cxx114pathES3_RSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3825_0
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3825_0:
+    adrp x0, .p3825_1
+    add x0, x0, :lo12:.p3825_1
+    mov x3, sp
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code
+.p3825_2:
+    .cfi_endproc
+    .section .rodata
+.p3825_1:
+    .asciz "cannot create hard link"
+    .balign 4
+
+_ZNSt10filesystem12copy_symlinkERKNS_7__cxx114pathES3_RSt10error_code:
+.p3826_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3826_1
+    sub sp, sp, #80
+    str x30, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x2
+    mov x20, x1
+.p3826_2:
+    add x8, sp, #8
+    mov x1, x2
+    bl _ZNSt10filesystem12read_symlinkERKNS_7__cxx114pathERSt10error_code
+.p3826_3:
+    ldr w8, [x19]
+    cbnz w8, .p3826_4
+    add x0, sp, #8
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem14create_symlinkERKNS_7__cxx114pathES3_RSt10error_code
+.p3826_4:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3826_5:
+.p3826_6:
+    bl __clang_call_terminate
+.p3826_7:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3826_1:
+    .byte 255, 156
+    .uleb128 .p3826_8-.p3826_9
+.p3826_9:
+    .byte 1
+    .uleb128 .p3826_10-.p3826_11
+.p3826_11:
+    .uleb128 .p3826_2-.p3826_0
+    .uleb128 .p3826_3-.p3826_2
+    .uleb128 .p3826_6-.p3826_0
+    .byte 1
+.p3826_10:
+    .byte 1, 0
+    .xword 0
+.p3826_8:
+    .balign 4
+
+_ZNSt10filesystem12copy_symlinkERKNS_7__cxx114pathES3_:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x2, sp
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt10filesystem12copy_symlinkERKNS_7__cxx114pathES3_RSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3827_0
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3827_0:
+    adrp x0, .p3827_1
+    add x0, x0, :lo12:.p3827_1
+    mov x3, sp
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code
+.p3827_2:
+    .cfi_endproc
+    .section .rodata
+.p3827_1:
+    .asciz "cannot copy symlink"
+    .balign 4
+
+_ZNSt10filesystem9copy_fileERKNS_7__cxx114pathES3_NS_12copy_optionsERSt10error_code:
+    .cfi_startproc
+    str x29, [sp, #-80]!
+    stp x30, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    sub sp, sp, #1, lsl #12
+    sub sp, sp, #528
+    .cfi_def_cfa_offset 4704
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w30, -64
+    .cfi_offset w29, -80
+    mov x19, x3
+    mov w25, w2
+    mov x23, x1
+    mov x22, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    mov x20, x0
+    str x0, [sp, #8]
+    add x1, sp, #16
+    mov x2, sp
+    mov x0, x23
+    mov w3, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+    mov w24, w0
+    tbnz w0, #0, .p3828_0
+    ldr w8, [sp]
+    cmp w8, #2
+    b.eq .p3828_0
+    cmp w8, #20
+    b.ne .p3828_1
+.p3828_0:
+    add x1, sp, #272
+    mov x0, x22
+    mov x2, x19
+    mov w3, wzr
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+    mov w8, w0
+    mov w0, wzr
+    tbz w8, #0, .p3828_2
+    ldrh w21, [sp, #300]
+    mov w0, w21
+    bl _ZNSt10filesystem12_GLOBAL__N_17type_ofEj
+    and w8, w0, #0xff
+    cmp w8, #1
+    b.ne .p3828_3
+    tbz w24, #0, .p3828_4
+    ldrh w0, [sp, #44]
+    bl _ZNSt10filesystem12_GLOBAL__N_17type_ofEj
+    and w8, w0, #0xff
+    cmp w8, #1
+    b.ne .p3828_3
+    ldr x8, [sp, #304]
+    ldr x9, [sp, #48]
+    cmp x8, x9
+    b.ne .p3828_5
+.p3828_6:
+    bl _ZNSt3_V216generic_categoryEv
+    mov x8, x0
+    mov w0, wzr
+    mov w9, #17
+    b .p3828_7
+.p3828_3:
+    bl _ZNSt3_V216generic_categoryEv
+    mov x8, x0
+    mov w0, wzr
+    mov w9, #22
+.p3828_7:
+    stp x9, x8, [x19]
+    b .p3828_2
+.p3828_1:
+    ldr q0, [sp]
+    mov w0, wzr
+    str q0, [x19]
+    b .p3828_2
+.p3828_5:
+    and w8, w25, #0xffff
+    tbnz w8, #0, .p3828_8
+    tbnz w8, #2, .p3828_9
+    tbz w8, #1, .p3828_6
+    b .p3828_4
+.p3828_9:
+    ldr x8, [sp, #384]
+    mov w9, #51712
+    ldr x11, [sp, #128]
+    movk w9, #15258, lsl #16
+    ldr w10, [sp, #392]
+    madd x8, x8, x9, x10
+    ldr w10, [sp, #136]
+    madd x9, x11, x9, x10
+    mov x10, #1085145088
+    movk x10, #53939, lsl #32
+    movk x10, #42664, lsl #48
+    add x8, x8, x10
+    add x9, x9, x10
+    cmp x8, x9
+    b.le .p3828_8
+.p3828_4:
+    ldr x0, [x22]
+    mov w1, wzr
+    bl open
+    tbnz w0, #31, .p3828_10
+    str wzr, [x19]
+    mov w22, w0
+    tst w24, #0x1
+    str x20, [x19, #8]
+    mov w8, #193
+    mov w9, #577
+    ldr x0, [x23]
+    csel w1, w9, w8, ne
+    and w2, w21, #0x1ff
+    bl open
+    tbnz w0, #31, .p3828_11
+    mov w23, w0
+    add x1, sp, #528
+    mov w0, w22
+    mov w2, #4096
+    str wzr, [x19]
+    str x20, [x19, #8]
+    bl read
+    tbnz x0, #63, .p3828_12
+    mov x2, x0
+.p3828_13:
+    str wzr, [x19]
+    str x20, [x19, #8]
+    cbz x2, .p3828_14
+    add x1, sp, #528
+    mov w0, w23
+    bl write
+    tbnz x0, #63, .p3828_12
+    add x1, sp, #528
+    mov w0, w22
+    mov w2, #4096
+    str wzr, [x19]
+    str x20, [x19, #8]
+    bl read
+    mov x2, x0
+    tbz x0, #63, .p3828_13
+    b .p3828_12
+.p3828_10:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    mov x8, x0
+    mov w0, wzr
+    str w20, [x19]
+    str x8, [x19, #8]
+    b .p3828_2
+.p3828_11:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w20, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    str w20, [x19]
+    mov w23, w22
+    str x0, [x19, #8]
+    b .p3828_15
+.p3828_8:
+    mov w0, wzr
+    b .p3828_2
+.p3828_14:
+    and w1, w21, #0xfff
+    mov w0, w23
+    bl fchmod
+    tbnz w0, #31, .p3828_12
+    mov w21, wzr
+    b .p3828_16
+.p3828_12:
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w21, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    mov x20, x0
+.p3828_16:
+    mov w0, w22
+    str w21, [x19]
+    str x20, [x19, #8]
+    bl close
+.p3828_15:
+    mov w0, w23
+    bl close
+    ldr w8, [x19]
+    cmp w8, #0
+    cset w0, eq
+.p3828_2:
+    add sp, sp, #1, lsl #12
+    add sp, sp, #528
+    ldp x20, x19, [sp, #64]
+    ldp x22, x21, [sp, #48]
+    ldp x24, x23, [sp, #32]
+    ldp x30, x25, [sp, #16]
+    ldr x29, [sp], #80
+    ret
+.p3828_17:
+    .cfi_endproc
+
+_ZNSt10filesystem9copy_fileERKNS_7__cxx114pathES3_NS_12copy_optionsE:
+    .cfi_startproc
+    sub sp, sp, #48
+    stp x30, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov w21, w2
+    mov x19, x1
+    mov x20, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x3, sp
+    mov x0, x20
+    mov x1, x19
+    mov w2, w21
+    bl _ZNSt10filesystem9copy_fileERKNS_7__cxx114pathES3_NS_12copy_optionsERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3829_0
+    ldp x20, x19, [sp, #32]
+    and w0, w0, #0x1
+    ldp x30, x21, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3829_0:
+    adrp x0, .p3829_1
+    add x0, x0, :lo12:.p3829_1
+    mov x3, sp
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code
+.p3829_2:
+    .cfi_endproc
+    .section .rodata
+.p3829_1:
+    .asciz "cannot copy file"
+    .balign 4
+
+_ZNSt10filesystem4copyERKNS_7__cxx114pathES3_NS_12copy_optionsERSt10error_code:
+.p3830_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3830_1
+    str x29, [sp, #-80]!
+    stp x30, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    sub sp, sp, #608
+    .cfi_def_cfa_offset 688
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w30, -64
+    .cfi_offset w29, -80
+    and w8, w2, #0x30
+    mov x19, x3
+    sub w9, w8, #1
+    tst w8, w9
+    b.ne .p3830_2
+    and w8, w2, #0x1c0
+    mov w22, w2
+    sub w9, w8, #1
+    tst w8, w9
+    b.eq .p3830_3
+.p3830_2:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #22
+.p3830_4:
+    stp x8, x0, [x19]
+.p3830_5:
+    add sp, sp, #608
+    ldp x20, x19, [sp, #64]
+    ldp x22, x21, [sp, #48]
+    ldp x24, x23, [sp, #32]
+    ldp x30, x25, [sp, #16]
+    ldr x29, [sp], #80
+    ret
+.p3830_3:
+    mov w8, #176
+    mov x20, x1
+    mov x21, x0
+    tst w22, w8
+    add x0, sp, #96
+    mov w1, wzr
+    mov w2, #256
+    cset w23, ne
+    bl memset
+    lsl w3, w23, #8
+    add x1, sp, #352
+    mov x0, x21
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+    tbz w0, #0, .p3830_5
+    mov w8, #160
+    add x1, sp, #96
+    mov x0, x20
+    tst w22, w8
+    mov x2, x19
+    cset w8, ne
+    lsl w3, w8, #8
+    bl _ZNSt10filesystem12_GLOBAL__N_14lookERKNS_7__cxx114pathER5aboutRSt10error_codei
+    tbnz w0, #0, .p3830_6
+    ldr w8, [x19]
+    cmp w8, #20
+    b.eq .p3830_6
+    cmp w8, #2
+    b.ne .p3830_5
+.p3830_6:
+    ldrh w0, [sp, #380]
+    bl _ZNSt10filesystem12_GLOBAL__N_17type_ofEj
+    ldrh w8, [sp, #124]
+    mov w24, w0
+    cbz w8, .p3830_7
+    mov w0, w8
+    bl _ZNSt10filesystem12_GLOBAL__N_17type_ofEj
+    mov w23, w0
+    b .p3830_8
+.p3830_7:
+    mov w23, #255
+.p3830_8:
+    ldr x8, [sp, #384]
+    ldr x9, [sp, #128]
+    cmp x8, x9
+    b.ne .p3830_9
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #17
+    b .p3830_4
+.p3830_9:
+    and w8, w24, #0xff
+    cmp w8, #3
+    b.hi .p3830_2
+    and w8, w23, #0xff
+    cmp w8, #4
+    b.lo .p3830_10
+    cmp w8, #255
+    b.ne .p3830_2
+.p3830_10:
+    and w25, w24, #0xff
+    cmp w25, #2
+    b.ne .p3830_11
+    and w8, w23, #0xff
+    cmp w8, #1
+    b.ne .p3830_11
+.p3830_12:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #21
+    b .p3830_4
+.p3830_11:
+    bl _ZNSt3_V215system_categoryEv
+    cmp w25, #1
+    str wzr, [x19]
+    str x0, [x19, #8]
+    b.eq .p3830_13
+    cmp w25, #3
+    b.ne .p3830_14
+    tbnz w22, #5, .p3830_5
+    and w8, w23, #0xff
+    cmp w8, #255
+    b.eq .p3830_15
+    cbnz w8, .p3830_2
+.p3830_15:
+    tbz w22, #4, .p3830_2
+    mov x0, x21
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12copy_symlinkERKNS_7__cxx114pathES3_RSt10error_code
+    b .p3830_5
+.p3830_13:
+    tbnz w22, #6, .p3830_5
+    tbnz w22, #7, .p3830_16
+    tbnz w22, #8, .p3830_17
+    and w8, w23, #0xff
+    cmp w8, #2
+    b.ne .p3830_18
+    add x8, sp, #16
+    mov x0, x21
+    bl _ZNKSt10filesystem7__cxx114path8filenameEv
+.p3830_19:
+    add x8, sp, #56
+    add x1, sp, #16
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx11dvERKNS0_4pathES3_
+.p3830_20:
+    b .p3830_21
+.p3830_14:
+    and w8, w24, #0xff
+    cmp w8, #2
+    b.ne .p3830_5
+    tbnz w22, #7, .p3830_12
+    tst w22, #0xffff
+    b.eq .p3830_22
+    tbz w22, #3, .p3830_5
+.p3830_22:
+    and w8, w23, #0xff
+    cmp w8, #255
+    b.eq .p3830_23
+    cbnz w8, .p3830_24
+.p3830_23:
+    mov x0, x20
+    mov x1, x21
+    mov x2, x19
+    bl _ZNSt10filesystem16create_directoryERKNS_7__cxx114pathES3_RSt10error_code
+    ldr w8, [x19]
+    cbnz w8, .p3830_5
+.p3830_24:
+    orr w8, w22, #0x1000
+    tst w22, #0x8
+    mov x0, sp
+    mov x1, x21
+    mov w2, wzr
+    mov x3, x19
+    csel w22, w22, w8, ne
+    mov x21, sp
+    bl _ZNSt10filesystem7__cxx1118directory_iteratorC2ERKNS0_4pathENS_17directory_optionsEPSt10error_code
+    add x23, sp, #56
+.p3830_25:
+    ldr w8, [x19]
+    cbnz w8, .p3830_26
+    ldr x24, [sp, #8]
+    add x0, x23, #8
+    stp xzr, xzr, [sp, #56]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    cbz x24, .p3830_26
+    ldr x24, [sp]
+.p3830_27:
+    add x8, sp, #16
+    add x0, x24, #48
+    bl _ZNKSt10filesystem7__cxx114path8filenameEv
+.p3830_28:
+.p3830_29:
+    add x8, sp, #56
+    add x1, sp, #16
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx11dvERKNS0_4pathES3_
+.p3830_30:
+.p3830_31:
+    add x0, x24, #48
+    add x1, sp, #56
+    mov w2, w22
+    mov x3, x19
+    bl _ZNSt10filesystem4copyERKNS_7__cxx114pathES3_NS_12copy_optionsERSt10error_code
+.p3830_32:
+    add x0, sp, #56
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x0, sp, #16
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    ldr w8, [x19]
+    cbnz w8, .p3830_26
+.p3830_33:
+    mov x0, sp
+    mov x1, x19
+    bl _ZNSt10filesystem7__cxx1118directory_iterator9incrementERSt10error_code
+.p3830_34:
+    b .p3830_25
+.p3830_16:
+    mov x0, x21
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem14create_symlinkERKNS_7__cxx114pathES3_RSt10error_code
+    b .p3830_5
+.p3830_17:
+    mov x0, x21
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem16create_hard_linkERKNS_7__cxx114pathES3_RSt10error_code
+    b .p3830_5
+.p3830_26:
+    add x0, x21, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    b .p3830_5
+.p3830_18:
+.p3830_35:
+    add x0, sp, #56
+    mov x1, x20
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3830_36:
+.p3830_21:
+.p3830_37:
+    add x1, sp, #56
+    mov x0, x21
+    mov w2, w22
+    mov x3, x19
+    bl _ZNSt10filesystem9copy_fileERKNS_7__cxx114pathES3_NS_12copy_optionsERSt10error_code
+.p3830_38:
+    add x0, sp, #56
+    and w19, w23, #0xff
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    cmp w19, #2
+    b.ne .p3830_5
+    add x0, sp, #16
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3830_5
+.p3830_39:
+.p3830_40:
+    mov x19, x0
+    add x0, sp, #56
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3830_41
+.p3830_42:
+.p3830_43:
+    mov x19, x0
+.p3830_41:
+    and w8, w23, #0xff
+    cmp w8, #2
+    b.ne .p3830_44
+    add x0, sp, #16
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3830_44
+.p3830_45:
+.p3830_46:
+    b .p3830_47
+.p3830_48:
+.p3830_49:
+    mov x19, x0
+    add x0, sp, #56
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3830_50
+.p3830_51:
+.p3830_52:
+    mov x19, x0
+.p3830_50:
+    add x0, sp, #16
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3830_53
+.p3830_54:
+.p3830_55:
+.p3830_47:
+    mov x19, x0
+.p3830_53:
+    add x0, x21, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+.p3830_44:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3830_56:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3830_1:
+    .byte 255, 255, 1
+    .uleb128 .p3830_57-.p3830_58
+.p3830_58:
+    .uleb128 .p3830_0-.p3830_0
+    .uleb128 .p3830_19-.p3830_0
+    .byte 0, 0
+    .uleb128 .p3830_19-.p3830_0
+    .uleb128 .p3830_20-.p3830_19
+    .uleb128 .p3830_43-.p3830_0
+    .byte 0
+    .uleb128 .p3830_20-.p3830_0
+    .uleb128 .p3830_27-.p3830_20
+    .byte 0, 0
+    .uleb128 .p3830_27-.p3830_0
+    .uleb128 .p3830_28-.p3830_27
+    .uleb128 .p3830_55-.p3830_0
+    .byte 0
+    .uleb128 .p3830_29-.p3830_0
+    .uleb128 .p3830_30-.p3830_29
+    .uleb128 .p3830_52-.p3830_0
+    .byte 0
+    .uleb128 .p3830_31-.p3830_0
+    .uleb128 .p3830_32-.p3830_31
+    .uleb128 .p3830_49-.p3830_0
+    .byte 0
+    .uleb128 .p3830_33-.p3830_0
+    .uleb128 .p3830_34-.p3830_33
+    .uleb128 .p3830_46-.p3830_0
+    .byte 0
+    .uleb128 .p3830_35-.p3830_0
+    .uleb128 .p3830_36-.p3830_35
+    .uleb128 .p3830_43-.p3830_0
+    .byte 0
+    .uleb128 .p3830_37-.p3830_0
+    .uleb128 .p3830_38-.p3830_37
+    .uleb128 .p3830_40-.p3830_0
+    .byte 0
+    .uleb128 .p3830_38-.p3830_0
+    .uleb128 .p3830_56-.p3830_38
+    .byte 0, 0
+.p3830_57:
+    .balign 4
+
+_ZNKSt10filesystem7__cxx114path8filenameEv:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x9, [x0, #8]
+    mov x20, x8
+    cbz x9, .p3831_0
+    mov x19, x0
+    ldr x8, [x0, #32]!
+    ands w10, w8, #0x3
+    b.eq .p3831_1
+    cmp w10, #3
+    b.ne .p3831_0
+.p3831_2:
+    mov x0, x20
+    mov x1, x19
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3831_1:
+    ldr x10, [x19]
+    add x9, x10, x9
+    ldurb w9, [x9, #-1]
+    cmp w9, #47
+    b.eq .p3831_0
+    tst x8, #0x3
+    b.ne .p3831_3
+    bl _ZNKSt10filesystem7__cxx114path5_List3endEv
+    ldr x8, [x19, #32]
+    mov w9, #48
+    tst x8, #0x3
+    csetm x8, eq
+    madd x8, x8, x9, x0
+    csel x19, x8, x19, eq
+.p3831_3:
+    ldr w8, [x19, #32]
+    mvn w8, w8
+    tst x8, #0x3
+    b.eq .p3831_2
+.p3831_0:
+    mov x0, x20
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZNSt10filesystem7__cxx114pathC2Ev
+.p3831_4:
+    .cfi_endproc
+
+_ZNSt10filesystem4copyERKNS_7__cxx114pathES3_NS_12copy_optionsE:
+    .cfi_startproc
+    sub sp, sp, #48
+    stp x30, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov w21, w2
+    mov x19, x1
+    mov x20, x0
+    str wzr, [sp]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #8]
+    mov x3, sp
+    mov x0, x20
+    mov x1, x19
+    mov w2, w21
+    bl _ZNSt10filesystem4copyERKNS_7__cxx114pathES3_NS_12copy_optionsERSt10error_code
+    ldr w8, [sp]
+    cbnz w8, .p3832_0
+    ldp x20, x19, [sp, #32]
+    ldp x30, x21, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3832_0:
+    adrp x0, .p3832_1
+    add x0, x0, :lo12:.p3832_1
+    mov x3, sp
+    mov x1, x20
+    mov x2, x19
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathES6_RKSt10error_code
+.p3832_2:
+    .cfi_endproc
+    .section .rodata
+.p3832_1:
+    .asciz "cannot copy"
+    .balign 4
+
+_ZNSt10filesystem7__cxx1118directory_iteratorC2ERKNS0_4pathENS_17directory_optionsEPSt10error_code:
+.p3833_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3833_1
+    sub sp, sp, #96
+    stp x30, x23, [sp, #48]
+    stp x22, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    mov x19, x0
+    mov x21, x3
+    mov w23, w2
+    mov x20, x1
+    mov x22, x0
+    str wzr, [sp, #24]
+    str xzr, [x0]
+    str xzr, [x19, #8]!
+    bl _ZNSt3_V215system_categoryEv
+    ubfx w1, w23, #1, #1
+    str x0, [sp, #32]
+.p3833_2:
+    add x2, sp, #24
+    mov x0, x20
+    bl _ZNSt10filesystem12_GLOBAL__N_15enterERKNS_7__cxx114pathEbRSt10error_code
+.p3833_3:
+    str x0, [sp, #16]
+    cbz x0, .p3833_4
+    mov x23, sp
+    str xzr, [sp]
+.p3833_5:
+    add x0, x23, #8
+    mov x1, sp
+    add x2, sp, #47
+    add x3, sp, #16
+    mov x4, x20
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEC2INSt10filesystem7__cxx114_DirESaIvEJRP6folderRKNS5_4pathEEEERPT_St20_Sp_alloc_shared_tagIT0_EDpOT1_
+.p3833_6:
+    ldr x0, [sp]
+.p3833_7:
+    add x1, sp, #24
+    bl _ZNSt10filesystem7__cxx114_Dir4nextERSt10error_code
+.p3833_8:
+    tbz w0, #0, .p3833_9
+    ldp x8, x9, [x22]
+    ldp x10, x11, [sp]
+    stp x8, x9, [sp]
+    stp x10, x11, [x22]
+.p3833_9:
+    add x0, x23, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+.p3833_4:
+    cbz x21, .p3833_10
+    ldur q0, [sp, #24]
+    str q0, [x21]
+    b .p3833_11
+.p3833_10:
+    ldr w8, [sp, #24]
+    cbnz w8, .p3833_12
+.p3833_11:
+    ldp x20, x19, [sp, #80]
+    ldp x22, x21, [sp, #64]
+    ldp x30, x23, [sp, #48]
+    add sp, sp, #96
+    ret
+.p3833_12:
+.p3833_13:
+    adrp x0, .p3833_14
+    add x0, x0, :lo12:.p3833_14
+    add x2, sp, #24
+    mov x1, x20
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3833_15:
+.p3833_16:
+.p3833_17:
+    b .p3833_18
+.p3833_19:
+.p3833_20:
+    mov x20, x0
+    add x0, x23, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    b .p3833_21
+.p3833_22:
+.p3833_23:
+    b .p3833_18
+.p3833_24:
+.p3833_25:
+.p3833_18:
+    mov x20, x0
+.p3833_21:
+    mov x0, x19
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3833_26:
+    .cfi_endproc
+    .section .rodata
+.p3833_14:
+    .asciz "directory iterator cannot open directory"
+    .section .gcc_except_table
+    .balign 4
+.p3833_1:
+    .byte 255, 255, 1
+    .uleb128 .p3833_27-.p3833_28
+.p3833_28:
+    .uleb128 .p3833_2-.p3833_0
+    .uleb128 .p3833_3-.p3833_2
+    .uleb128 .p3833_25-.p3833_0
+    .byte 0
+    .uleb128 .p3833_5-.p3833_0
+    .uleb128 .p3833_6-.p3833_5
+    .uleb128 .p3833_23-.p3833_0
+    .byte 0
+    .uleb128 .p3833_7-.p3833_0
+    .uleb128 .p3833_8-.p3833_7
+    .uleb128 .p3833_20-.p3833_0
+    .byte 0
+    .uleb128 .p3833_13-.p3833_0
+    .uleb128 .p3833_15-.p3833_13
+    .uleb128 .p3833_17-.p3833_0
+    .byte 0
+    .uleb128 .p3833_15-.p3833_0
+    .uleb128 .p3833_26-.p3833_15
+    .byte 0, 0
+.p3833_27:
+    .balign 4
+
+_ZNSt10filesystem12_GLOBAL__N_15enterERKNS_7__cxx114pathEbRSt10error_code:
+    .cfi_startproc
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    ldr x0, [x0]
+    mov x19, x2
+    mov w21, w1
+    bl opendir
+    mov x20, x0
+    cbnz x0, .p3834_0
+    mrs x8, TPIDR_EL0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    add x8, x8, :tprel_lo12_nc:__lasm_errno
+    ldr w22, [x8]
+    bl _ZNSt3_V216generic_categoryEv
+    str w22, [x19]
+    str x0, [x19, #8]
+    tbz w21, #0, .p3834_1
+    cmp w22, #13
+    b.ne .p3834_1
+.p3834_0:
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x19]
+    str x0, [x19, #8]
+.p3834_1:
+    mov x0, x20
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p3834_2:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114_Dir4nextERSt10error_code:
+.p3835_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3835_1
+    sub sp, sp, #224
+    stp x30, x27, [sp, #144]
+    stp x26, x25, [sp, #160]
+    stp x24, x23, [sp, #176]
+    stp x22, x21, [sp, #192]
+    stp x20, x19, [sp, #208]
+    .cfi_def_cfa_offset 224
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w30, -80
+    mov x20, x1
+    mov x19, x0
+    bl _ZNSt3_V215system_categoryEv
+    mrs x8, TPIDR_EL0
+    str wzr, [x20]
+    mov x21, x0
+    add x8, x8, :tprel_hi12:__lasm_errno
+    str x0, [x20, #8]
+    add x27, x8, :tprel_lo12_nc:__lasm_errno
+    str wzr, [x27]
+    ldr x0, [x19]
+    bl readdir64
+    cbz x0, .p3835_2
+    mov x22, x0
+    adrp x23, .p3835_3
+    add x23, x23, :lo12:.p3835_3
+    adrp x24, .p3835_4
+    add x24, x24, :lo12:.p3835_4
+.p3835_5:
+    add x25, x22, #19
+    mov x0, x25
+    bl strlen
+    mov x26, x0
+    stp x0, x25, [sp, #80]
+    mov x0, x23
+    bl strlen
+    cmp x26, x0
+    b.ne .p3835_6
+    cbz x26, .p3835_7
+    mov x0, x25
+    mov x1, x23
+    mov x2, x26
+    bl memcmp
+    cbz w0, .p3835_7
+.p3835_6:
+    mov x0, x24
+    bl strlen
+    cmp x26, x0
+    b.ne .p3835_8
+    cbz x26, .p3835_7
+    mov x0, x25
+    mov x1, x24
+    mov x2, x26
+    bl memcmp
+    cbnz w0, .p3835_8
+.p3835_7:
+    str wzr, [x27]
+    ldr x0, [x19]
+    bl readdir64
+    mov x22, x0
+    cbnz x0, .p3835_5
+.p3835_2:
+    ldr w22, [x27]
+    cbz w22, .p3835_9
+    bl _ZNSt3_V216generic_categoryEv
+    mov x21, x0
+.p3835_9:
+    movi v0.2d, #0000000000000000
+    add x0, sp, #96
+    str w22, [x20]
+    str x21, [x20, #8]
+    stp q0, q0, [sp, #112]
+    str q0, [sp, #96]
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    add x0, x19, #48
+    add x1, sp, #96
+    strb wzr, [sp, #136]
+    bl _ZNSt10filesystem7__cxx1115directory_entryaSEOS1_
+    add x0, sp, #96
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov w0, wzr
+    b .p3835_10
+.p3835_8:
+    mov x0, sp
+    add x1, sp, #80
+    mov w2, #2
+    bl _ZNSt10filesystem7__cxx114pathC2ISt17basic_string_viewIcSt11char_traitsIcEES1_EERKT_NS1_6formatE
+.p3835_11:
+    add x8, sp, #40
+    add x0, x19, #8
+    mov x1, sp
+    bl _ZNSt10filesystem7__cxx11dvERKNS0_4pathES3_
+.p3835_12:
+    ldrb w8, [x22, #18]
+    cbz w8, .p3835_13
+    lsl w0, w8, #12
+    bl _ZNSt10filesystem12_GLOBAL__N_17type_ofEj
+    mov w20, w0
+    b .p3835_14
+.p3835_13:
+    mov w20, wzr
+.p3835_14:
+.p3835_15:
+    add x0, sp, #96
+    add x1, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3835_16:
+    add x0, x19, #48
+    add x1, sp, #96
+    strb w20, [sp, #136]
+    bl _ZNSt10filesystem7__cxx1115directory_entryaSEOS1_
+    add x0, sp, #96
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov w0, #1
+.p3835_10:
+    ldp x20, x19, [sp, #208]
+    ldp x22, x21, [sp, #192]
+    ldp x24, x23, [sp, #176]
+    ldp x26, x25, [sp, #160]
+    ldp x30, x27, [sp, #144]
+    add sp, sp, #224
+    ret
+.p3835_17:
+.p3835_18:
+    mov x19, x0
+    add x0, sp, #40
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3835_19
+.p3835_20:
+.p3835_21:
+    mov x19, x0
+.p3835_19:
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3835_22:
+    .cfi_endproc
+    .section .rodata
+.p3835_3:
+    .asciz "."
+.p3835_4:
+    .asciz ".."
+    .section .gcc_except_table
+    .balign 4
+.p3835_1:
+    .byte 255, 255, 1
+    .uleb128 .p3835_23-.p3835_24
+.p3835_24:
+    .uleb128 .p3835_0-.p3835_0
+    .uleb128 .p3835_11-.p3835_0
+    .byte 0, 0
+    .uleb128 .p3835_11-.p3835_0
+    .uleb128 .p3835_12-.p3835_11
+    .uleb128 .p3835_21-.p3835_0
+    .byte 0
+    .uleb128 .p3835_15-.p3835_0
+    .uleb128 .p3835_16-.p3835_15
+    .uleb128 .p3835_18-.p3835_0
+    .byte 0
+    .uleb128 .p3835_16-.p3835_0
+    .uleb128 .p3835_22-.p3835_16
+    .byte 0, 0
+.p3835_23:
+    .balign 4
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EE4swapERS5_:
+    ldr x8, [x1]
+    ldr x9, [x0]
+    str x8, [x0]
+    str x9, [x1]
+    ldr x9, [x1, #8]
+    ldr x8, [x0, #8]
+    str x8, [x1, #8]
+    str x9, [x0, #8]
+    ret
+.p3836_0:
+
+_ZNKSt10filesystem7__cxx1118directory_iteratordeEv:
+    ldr x8, [x0]
+    add x0, x8, #48
+    ret
+.p3837_0:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEcvbEv:
+    ldr x8, [x0]
+    cmp x8, #0
+    cset w0, ne
+    ret
+.p3838_0:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EE5resetEv:
+    sub sp, sp, #32
+    ldp x9, x10, [x0]
+    mov x8, sp
+    stp xzr, xzr, [x0]
+    add x0, x8, #8
+    str x9, [sp]
+    stp x10, x30, [sp, #8]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldr x30, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3839_0:
+
+_ZNSt10filesystem7__cxx1118directory_iteratorppEv:
+.p3840_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3840_1
+    sub sp, sp, #96
+    stp x30, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldr x8, [x0]
+    cbz x8, .p3840_2
+    mov x19, x0
+    str wzr, [sp, #16]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #24]
+    add x1, sp, #16
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx1118directory_iterator9incrementERSt10error_code
+    ldr w8, [sp, #16]
+    cbnz w8, .p3840_3
+    mov x0, x19
+    ldp x20, x19, [sp, #80]
+    ldp x30, x21, [sp, #64]
+    add sp, sp, #96
+    ret
+.p3840_2:
+    mov w0, #48
+    bl __cxa_allocate_exception
+    mov x19, x0
+.p3840_4:
+    adrp x1, .p3840_5
+    add x1, x1, :lo12:.p3840_5
+    add x0, sp, #32
+    add x2, sp, #16
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p3840_6:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w21, #1
+    mov x3, x0
+.p3840_7:
+    add x1, sp, #32
+    mov x0, x19
+    mov w2, #22
+    add x20, sp, #32
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code
+.p3840_8:
+.p3840_9:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    mov x0, x19
+    mov w21, wzr
+    bl __cxa_throw
+.p3840_10:
+    b .p3840_11
+.p3840_3:
+    mov w0, #48
+    bl __cxa_allocate_exception
+    mov x19, x0
+.p3840_12:
+    adrp x1, .p3840_13
+    add x1, x1, :lo12:.p3840_13
+    add x0, sp, #32
+    add x2, sp, #15
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p3840_14:
+    ldp x2, x3, [sp, #16]
+    mov w21, #1
+.p3840_15:
+    add x1, sp, #32
+    mov x0, x19
+    add x20, sp, #32
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code
+.p3840_16:
+.p3840_17:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    mov x0, x19
+    mov w21, wzr
+    bl __cxa_throw
+.p3840_18:
+.p3840_11:
+.p3840_19:
+.p3840_20:
+    b .p3840_21
+.p3840_22:
+.p3840_23:
+    b .p3840_24
+.p3840_25:
+.p3840_26:
+.p3840_21:
+    ldr x8, [sp, #32]
+    add x9, x20, #16
+    mov x20, x0
+    cmp x8, x9
+    b.ne .p3840_27
+    tbnz w21, #0, .p3840_28
+    b .p3840_29
+.p3840_27:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w21, .p3840_28
+    b .p3840_29
+.p3840_30:
+.p3840_31:
+.p3840_24:
+    mov x20, x0
+.p3840_28:
+    mov x0, x19
+    bl __cxa_free_exception
+.p3840_29:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3840_32:
+    .cfi_endproc
+    .section .rodata
+.p3840_5:
+    .asciz "cannot advance non-dereferenceable directory iterator"
+.p3840_13:
+    .asciz "directory iterator cannot advance"
+    .section .gcc_except_table
+    .balign 4
+.p3840_1:
+    .byte 255, 255, 1
+    .uleb128 .p3840_33-.p3840_34
+.p3840_34:
+    .uleb128 .p3840_0-.p3840_0
+    .uleb128 .p3840_4-.p3840_0
+    .byte 0, 0
+    .uleb128 .p3840_4-.p3840_0
+    .uleb128 .p3840_6-.p3840_4
+    .uleb128 .p3840_31-.p3840_0
+    .byte 0
+    .uleb128 .p3840_7-.p3840_0
+    .uleb128 .p3840_10-.p3840_7
+    .uleb128 .p3840_26-.p3840_0
+    .byte 0
+    .uleb128 .p3840_10-.p3840_0
+    .uleb128 .p3840_12-.p3840_10
+    .byte 0, 0
+    .uleb128 .p3840_12-.p3840_0
+    .uleb128 .p3840_14-.p3840_12
+    .uleb128 .p3840_23-.p3840_0
+    .byte 0
+    .uleb128 .p3840_15-.p3840_0
+    .uleb128 .p3840_18-.p3840_15
+    .uleb128 .p3840_20-.p3840_0
+    .byte 0
+    .uleb128 .p3840_18-.p3840_0
+    .uleb128 .p3840_32-.p3840_18
+    .byte 0, 0
+.p3840_33:
+    .balign 4
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iteratorC2ERKNS0_4pathENS_17directory_optionsEPSt10error_code:
+.p3841_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3841_1
+    sub sp, sp, #96
+    str x30, [sp, #32]
+    stp x24, x23, [sp, #48]
+    stp x22, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w30, -64
+    mov x19, x0
+    mov x21, x3
+    mov w23, w2
+    mov x20, x1
+    mov x22, x0
+    str wzr, [sp, #16]
+    str xzr, [x0]
+    str xzr, [x19, #8]!
+    bl _ZNSt3_V215system_categoryEv
+    ubfx w1, w23, #1, #1
+    str x0, [sp, #24]
+.p3841_2:
+    add x2, sp, #16
+    mov x0, x20
+    bl _ZNSt10filesystem12_GLOBAL__N_15enterERKNS_7__cxx114pathEbRSt10error_code
+.p3841_3:
+    str x0, [sp, #40]
+    cbz x0, .p3841_4
+.p3841_5:
+    mov w0, #48
+    bl _Znwm
+.p3841_6:
+    movi v0.2d, #0000000000000000
+    mov x8, #4294967297
+    adrp x9, _ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    add x9, x9, :lo12:_ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    mov x24, x0
+    stp x9, x8, [x0]
+    mov w8, #1
+    str q0, [x0, #32]
+    strb w8, [x24, #41]
+    and w8, w23, #0xff
+    mov x23, sp
+    str q0, [x0, #16]!
+    stp x0, x24, [sp]
+    strb w8, [x24, #40]
+.p3841_7:
+    add x1, sp, #40
+    mov x2, x20
+    bl _ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE12emplace_backIJRP6folderRKNS1_4pathEEEERS2_DpOT_
+.p3841_8:
+    ldr x8, [x24, #24]
+    sub x0, x8, #96
+.p3841_9:
+    add x1, sp, #16
+    bl _ZNSt10filesystem7__cxx114_Dir4nextERSt10error_code
+.p3841_10:
+    tbz w0, #0, .p3841_11
+    ldp x8, x9, [x22]
+    ldp x10, x11, [sp]
+    stp x8, x9, [sp]
+    stp x10, x11, [x22]
+.p3841_11:
+    add x0, x23, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+.p3841_4:
+    cbz x21, .p3841_12
+    ldr q0, [sp, #16]
+    str q0, [x21]
+    b .p3841_13
+.p3841_12:
+    ldr w8, [sp, #16]
+    cbnz w8, .p3841_14
+.p3841_13:
+    ldp x20, x19, [sp, #80]
+    ldr x30, [sp, #32]
+    ldp x22, x21, [sp, #64]
+    ldp x24, x23, [sp, #48]
+    add sp, sp, #96
+    ret
+.p3841_14:
+.p3841_15:
+    adrp x0, .p3841_16
+    add x0, x0, :lo12:.p3841_16
+    add x2, sp, #16
+    mov x1, x20
+    bl _ZNSt10filesystem12_GLOBAL__N_14failEPKcRKNS_7__cxx114pathERKSt10error_code
+.p3841_17:
+.p3841_18:
+.p3841_19:
+    b .p3841_20
+.p3841_21:
+.p3841_22:
+    b .p3841_20
+.p3841_23:
+.p3841_24:
+.p3841_20:
+    mov x20, x0
+    b .p3841_25
+.p3841_26:
+.p3841_27:
+    mov x20, x0
+    add x0, x23, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+.p3841_25:
+    mov x0, x19
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p3841_28:
+    .cfi_endproc
+    .section .rodata
+.p3841_16:
+    .asciz "recursive directory iterator cannot open directory"
+    .section .gcc_except_table
+    .balign 4
+.p3841_1:
+    .byte 255, 255, 1
+    .uleb128 .p3841_29-.p3841_30
+.p3841_30:
+    .uleb128 .p3841_2-.p3841_0
+    .uleb128 .p3841_3-.p3841_2
+    .uleb128 .p3841_24-.p3841_0
+    .byte 0
+    .uleb128 .p3841_5-.p3841_0
+    .uleb128 .p3841_6-.p3841_5
+    .uleb128 .p3841_22-.p3841_0
+    .byte 0
+    .uleb128 .p3841_7-.p3841_0
+    .uleb128 .p3841_10-.p3841_7
+    .uleb128 .p3841_27-.p3841_0
+    .byte 0
+    .uleb128 .p3841_15-.p3841_0
+    .uleb128 .p3841_17-.p3841_15
+    .uleb128 .p3841_19-.p3841_0
+    .byte 0
+    .uleb128 .p3841_17-.p3841_0
+    .uleb128 .p3841_28-.p3841_17
+    .byte 0, 0
+.p3841_29:
+    .balign 4
+
+_ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE12emplace_backIJRP6folderRKNS1_4pathEEEERS2_DpOT_:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldp x20, x8, [x0, #8]
+    mov x3, x2
+    mov x19, x0
+    mov x2, x1
+    cmp x20, x8
+    b.eq .p3842_0
+    ldr x8, [x2]
+    add x0, x20, #8
+    mov x1, x3
+    str x8, [x20]
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+    add x0, x20, #48
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    strb wzr, [x20, #88]
+    ldr x8, [x19, #8]
+    add x8, x8, #96
+    str x8, [x19, #8]
+    b .p3842_1
+.p3842_0:
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE17_M_realloc_insertIJRP6folderRKNS1_4pathEEEEvN9__gnu_cxx17__normal_iteratorIPS2_S4_EEDpOT_
+    ldr x8, [x19, #8]
+.p3842_1:
+    ldp x20, x19, [sp, #16]
+    sub x0, x8, #96
+    ldr x30, [sp], #32
+    ret
+.p3842_2:
+    .cfi_endproc
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE4swapERS6_:
+    ldr x8, [x1]
+    ldr x9, [x0]
+    str x8, [x0]
+    str x9, [x1]
+    ldr x9, [x1, #8]
+    ldr x8, [x0, #8]
+    str x8, [x1, #8]
+    str x9, [x0, #8]
+    ret
+.p3843_0:
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iteratorD2Ev:
+    add x0, x0, #8
+    b _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+.p3844_0:
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iteratoraSERKS1_:
+    stp x30, x19, [sp, #-16]!
+    ldr x8, [x1], #8
+    mov x19, x0
+    str x8, [x0], #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEaSERKS2_
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    ret
+.p3845_0:
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iteratoraSEOS1_:
+    sub sp, sp, #32
+    ldp x9, x10, [x1]
+    mov x8, sp
+    stp xzr, xzr, [x1]
+    ldp x11, x12, [x0]
+    stp x30, x19, [sp, #16]
+    mov x19, x0
+    stp x9, x10, [x0]
+    add x0, x8, #8
+    stp x11, x12, [sp]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x19
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3846_0:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEaSEOS6_:
+    sub sp, sp, #32
+    ldp x9, x10, [x1]
+    mov x8, sp
+    stp xzr, xzr, [x1]
+    ldp x11, x12, [x0]
+    stp x30, x19, [sp, #16]
+    mov x19, x0
+    stp x9, x10, [x0]
+    add x0, x8, #8
+    stp x11, x12, [sp]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x19
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3847_0:
+
+_ZNKSt10filesystem7__cxx1128recursive_directory_iterator7optionsEv:
+    ldr x8, [x0]
+    ldrb w0, [x8, #24]
+    ret
+.p3848_0:
+
+_ZNKSt10filesystem7__cxx1128recursive_directory_iterator5depthEv:
+    ldr x8, [x0]
+    mov w10, #-1
+    ldp x8, x9, [x8]
+    sub x8, x9, x8
+    mov w9, #43691
+    lsr x8, x8, #5
+    movk w9, #43690, lsl #16
+    madd w0, w8, w9, w10
+    ret
+.p3849_0:
+
+_ZNKSt10filesystem7__cxx1128recursive_directory_iterator17recursion_pendingEv:
+    ldr x8, [x0]
+    ldrb w0, [x8, #25]
+    ret
+.p3850_0:
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iterator25disable_recursion_pendingEv:
+    ldr x8, [x0]
+    strb wzr, [x8, #25]
+    ret
+.p3851_0:
+
+_ZNKSt10filesystem7__cxx1128recursive_directory_iteratordeEv:
+    ldr x8, [x0]
+    ldr x8, [x8, #8]
+    sub x0, x8, #48
+    ret
+.p3852_0:
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iterator9incrementERSt10error_code:
+.p3853_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3853_1
+    sub sp, sp, #144
+    stp x30, x23, [sp, #96]
+    stp x22, x21, [sp, #112]
+    stp x20, x19, [sp, #128]
+    .cfi_def_cfa_offset 144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    ldr x8, [x0]
+    mov x19, x0
+    mov x20, x1
+    cbz x8, .p3853_2
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x20]
+    mov w10, #1
+    str x0, [x20, #8]
+    ldr x21, [x19]
+    ldrb w9, [x21, #25]
+    ldr x8, [x21, #8]
+    strb w10, [x21, #25]
+    cbz w9, .p3853_3
+    ldrb w9, [x21, #24]
+    sub x22, x8, #48
+    mov x1, x20
+    mov x0, x22
+    and w9, w9, #0x1
+    lsl w9, w9, #8
+    eor w2, w9, #0x100
+    bl _ZNSt10filesystem12_GLOBAL__N_15foundERKNS_7__cxx114pathERSt10error_codei
+    ldr w8, [x20]
+    cbnz w8, .p3853_4
+    and x8, x0, #0xff
+    cmp x8, #2
+    b.ne .p3853_5
+    ldrb w8, [x21, #24]
+    mov x0, x22
+    mov x2, x20
+    ubfx w1, w8, #1, #1
+    bl _ZNSt10filesystem12_GLOBAL__N_15enterERKNS_7__cxx114pathEbRSt10error_code
+    cbz x0, .p3853_3
+    mov x23, sp
+    str x0, [sp]
+    mov x1, x22
+    add x0, x23, #8
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+    add x0, x23, #48
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    strb wzr, [sp, #88]
+.p3853_6:
+    mov x1, sp
+    mov x0, x21
+    bl _ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE12emplace_backIJS2_EEERS2_DpOT_
+.p3853_7:
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+.p3853_3:
+    ldr w8, [x20]
+    cbnz w8, .p3853_4
+.p3853_5:
+    mov x0, x21
+    mov x1, x20
+    bl _ZNSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stack4riseERSt10error_code
+    tbnz w0, #0, .p3853_8
+.p3853_4:
+    ldp x8, x9, [x19]
+    stp xzr, xzr, [x19]
+    stp x8, x9, [sp]
+    mov x8, sp
+    add x0, x8, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    b .p3853_8
+.p3853_2:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #22
+    stp x8, x0, [x20]
+.p3853_8:
+    mov x0, x19
+    ldp x20, x19, [sp, #128]
+    ldp x22, x21, [sp, #112]
+    ldp x30, x23, [sp, #96]
+    add sp, sp, #144
+    ret
+.p3853_9:
+.p3853_10:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p3853_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3853_1:
+    .byte 255, 255, 1
+    .uleb128 .p3853_12-.p3853_13
+.p3853_13:
+    .uleb128 .p3853_0-.p3853_0
+    .uleb128 .p3853_6-.p3853_0
+    .byte 0, 0
+    .uleb128 .p3853_6-.p3853_0
+    .uleb128 .p3853_7-.p3853_6
+    .uleb128 .p3853_10-.p3853_0
+    .byte 0
+    .uleb128 .p3853_7-.p3853_0
+    .uleb128 .p3853_11-.p3853_7
+    .byte 0, 0
+.p3853_12:
+    .balign 4
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEcvbEv:
+    ldr x8, [x0]
+    cmp x8, #0
+    cset w0, ne
+    ret
+.p3854_0:
+
+_ZNSt10filesystem7__cxx114_DirD2Ev:
+.p3855_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3855_1
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    ldr x0, [x0]
+    cbz x0, .p3855_2
+.p3855_3:
+    bl closedir
+.p3855_4:
+.p3855_2:
+    add x0, x19, #48
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x0, x19, #8
+    ldp x30, x19, [sp], #16
+    b _ZNSt10filesystem7__cxx114pathD2Ev
+.p3855_5:
+.p3855_6:
+    bl __clang_call_terminate
+.p3855_7:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3855_1:
+    .byte 255, 156
+    .uleb128 .p3855_8-.p3855_9
+.p3855_9:
+    .byte 1
+    .uleb128 .p3855_10-.p3855_11
+.p3855_11:
+    .uleb128 .p3855_3-.p3855_0
+    .uleb128 .p3855_4-.p3855_3
+    .uleb128 .p3855_6-.p3855_0
+    .byte 1
+.p3855_10:
+    .byte 1, 0
+    .xword 0
+.p3855_8:
+    .balign 4
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stack4riseERSt10error_code:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x8, [x0, #8]
+    mov x19, x0
+    mov x20, x1
+.p3856_0:
+    sub x0, x8, #96
+    mov x1, x20
+    bl _ZNSt10filesystem7__cxx114_Dir4nextERSt10error_code
+    tbnz w0, #0, .p3856_1
+    ldr w8, [x20]
+    cbnz w8, .p3856_1
+    ldr x8, [x19, #8]
+    sub x0, x8, #96
+    str x0, [x19, #8]
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    ldp x9, x8, [x19]
+    cmp x9, x8
+    b.ne .p3856_0
+    mov w0, wzr
+.p3856_1:
+    ldp x20, x19, [sp, #16]
+    and w0, w0, #0x1
+    ldr x30, [sp], #32
+    ret
+.p3856_2:
+    .cfi_endproc
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE5resetEv:
+    sub sp, sp, #32
+    ldp x9, x10, [x0]
+    mov x8, sp
+    stp xzr, xzr, [x0]
+    add x0, x8, #8
+    str x9, [sp]
+    stp x10, x30, [sp, #8]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldr x30, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3857_0:
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iteratorppEv:
+.p3858_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3858_1
+    sub sp, sp, #96
+    stp x30, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x19, x0
+    str wzr, [sp, #48]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #56]
+    add x1, sp, #48
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx1128recursive_directory_iterator9incrementERSt10error_code
+    ldr w8, [sp, #48]
+    cbnz w8, .p3858_2
+    mov x0, x19
+    ldp x20, x19, [sp, #80]
+    ldp x30, x21, [sp, #64]
+    add sp, sp, #96
+    ret
+.p3858_2:
+    mov w0, #48
+    bl __cxa_allocate_exception
+    mov x19, x0
+.p3858_3:
+    adrp x1, .p3858_4
+    add x1, x1, :lo12:.p3858_4
+    add x0, sp, #16
+    add x2, sp, #15
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p3858_5:
+    ldp x2, x3, [sp, #48]
+    mov w21, #1
+.p3858_6:
+    add x1, sp, #16
+    mov x0, x19
+    add x20, sp, #16
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code
+.p3858_7:
+.p3858_8:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    mov x0, x19
+    mov w21, wzr
+    bl __cxa_throw
+.p3858_9:
+.p3858_10:
+.p3858_11:
+    ldr x8, [sp, #16]
+    add x9, x20, #16
+    mov x20, x0
+    cmp x8, x9
+    b.ne .p3858_12
+    tbnz w21, #0, .p3858_13
+    b .p3858_14
+.p3858_12:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w21, .p3858_13
+    b .p3858_14
+.p3858_15:
+.p3858_16:
+    mov x20, x0
+.p3858_13:
+    mov x0, x19
+    bl __cxa_free_exception
+.p3858_14:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3858_17:
+    .cfi_endproc
+    .section .rodata
+.p3858_4:
+    .asciz "cannot increment recursive directory iterator"
+    .section .gcc_except_table
+    .balign 4
+.p3858_1:
+    .byte 255, 255, 1
+    .uleb128 .p3858_18-.p3858_19
+.p3858_19:
+    .uleb128 .p3858_0-.p3858_0
+    .uleb128 .p3858_3-.p3858_0
+    .byte 0, 0
+    .uleb128 .p3858_3-.p3858_0
+    .uleb128 .p3858_5-.p3858_3
+    .uleb128 .p3858_16-.p3858_0
+    .byte 0
+    .uleb128 .p3858_6-.p3858_0
+    .uleb128 .p3858_9-.p3858_6
+    .uleb128 .p3858_11-.p3858_0
+    .byte 0
+    .uleb128 .p3858_9-.p3858_0
+    .uleb128 .p3858_17-.p3858_9
+    .byte 0, 0
+.p3858_18:
+    .balign 4
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iterator3popERSt10error_code:
+    .cfi_startproc
+    sub sp, sp, #48
+    str x30, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x8, [x0]
+    mov x20, x1
+    cbz x8, .p3859_0
+    mov x19, x0
+    bl _ZNSt3_V215system_categoryEv
+    str wzr, [x20]
+    str x0, [x20, #8]
+    ldr x8, [x19]
+    ldr x9, [x8, #8]
+    sub x0, x9, #96
+    str x0, [x8, #8]
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    ldr x0, [x19]
+    ldp x8, x9, [x0]
+    cmp x8, x9
+    b.eq .p3859_1
+    mov x1, x20
+    bl _ZNSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stack4riseERSt10error_code
+    tbnz w0, #0, .p3859_2
+    ldr x0, [x19]
+.p3859_1:
+    ldr x8, [x19, #8]
+    mov x9, sp
+    stp xzr, xzr, [x19]
+    stp x0, x8, [sp]
+    add x0, x9, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    b .p3859_2
+.p3859_0:
+    bl _ZNSt3_V216generic_categoryEv
+    mov w8, #22
+    stp x8, x0, [x20]
+.p3859_2:
+    ldp x20, x19, [sp, #32]
+    ldr x30, [sp, #16]
+    add sp, sp, #48
+    ret
+.p3859_3:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iterator3popEv:
+.p3860_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3860_1
+    sub sp, sp, #96
+    stp x30, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldr x20, [x0]
+    mov x19, x0
+    str wzr, [sp, #48]
+    bl _ZNSt3_V215system_categoryEv
+    str x0, [sp, #56]
+    add x1, sp, #48
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx1128recursive_directory_iterator3popERSt10error_code
+    ldr w8, [sp, #48]
+    cbnz w8, .p3860_2
+    ldp x20, x19, [sp, #80]
+    ldp x30, x21, [sp, #64]
+    add sp, sp, #96
+    ret
+.p3860_2:
+    mov w0, #48
+    bl __cxa_allocate_exception
+    adrp x8, .p3860_3
+    add x8, x8, :lo12:.p3860_3
+    cmp x20, #0
+    adrp x9, .p3860_4
+    add x9, x9, :lo12:.p3860_4
+    mov x19, x0
+    csel x1, x9, x8, eq
+.p3860_5:
+    add x0, sp, #16
+    add x2, sp, #15
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p3860_6:
+    ldp x2, x3, [sp, #48]
+    mov w21, #1
+.p3860_7:
+    add x1, sp, #16
+    mov x0, x19
+    add x20, sp, #16
+    bl _ZNSt10filesystem7__cxx1116filesystem_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt10error_code
+.p3860_8:
+.p3860_9:
+    adrp x1, _ZTINSt10filesystem7__cxx1116filesystem_errorE
+    add x1, x1, :lo12:_ZTINSt10filesystem7__cxx1116filesystem_errorE
+    adrp x2, _ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    add x2, x2, :lo12:_ZNSt10filesystem7__cxx1116filesystem_errorD1Ev
+    mov x0, x19
+    mov w21, wzr
+    bl __cxa_throw
+.p3860_10:
+.p3860_11:
+.p3860_12:
+    ldr x8, [sp, #16]
+    add x9, x20, #16
+    mov x20, x0
+    cmp x8, x9
+    b.ne .p3860_13
+    tbnz w21, #0, .p3860_14
+    b .p3860_15
+.p3860_13:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w21, .p3860_14
+    b .p3860_15
+.p3860_16:
+.p3860_17:
+    mov x20, x0
+.p3860_14:
+    mov x0, x19
+    bl __cxa_free_exception
+.p3860_15:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3860_18:
+    .cfi_endproc
+    .section .rodata
+.p3860_3:
+    .asciz "recursive directory iterator cannot pop"
+.p3860_4:
+    .asciz "non-dereferenceable recursive directory iterator cannot pop"
+    .section .gcc_except_table
+    .balign 4
+.p3860_1:
+    .byte 255, 255, 1
+    .uleb128 .p3860_19-.p3860_20
+.p3860_20:
+    .uleb128 .p3860_0-.p3860_0
+    .uleb128 .p3860_5-.p3860_0
+    .byte 0, 0
+    .uleb128 .p3860_5-.p3860_0
+    .uleb128 .p3860_6-.p3860_5
+    .uleb128 .p3860_17-.p3860_0
+    .byte 0
+    .uleb128 .p3860_7-.p3860_0
+    .uleb128 .p3860_10-.p3860_7
+    .uleb128 .p3860_12-.p3860_0
+    .byte 0
+    .uleb128 .p3860_10-.p3860_0
+    .uleb128 .p3860_18-.p3860_10
+    .byte 0, 0
+.p3860_19:
+    .balign 4
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC2Ev:
+    stp xzr, xzr, [x0]
+    ret
+.p3861_0:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC2EOS5_:
+    ldr x8, [x1]
+    stp x8, xzr, [x0]
+    ldr x8, [x1, #8]
+    str xzr, [x1, #8]
+    str x8, [x0, #8]
+    str xzr, [x1]
+    ret
+.p3862_0:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC2EDn:
+    stp xzr, xzr, [x0]
+    ret
+.p3863_0:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEaSEOS5_:
+    sub sp, sp, #32
+    ldp x9, x10, [x1]
+    mov x8, sp
+    stp xzr, xzr, [x1]
+    ldp x11, x12, [x0]
+    stp x30, x19, [sp, #16]
+    mov x19, x0
+    stp x9, x10, [x0]
+    add x0, x8, #8
+    stp x11, x12, [sp]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x19
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p3864_0:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EE3getEv:
+    ldr x0, [x0]
+    ret
+.p3865_0:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EE6uniqueEv:
+    ldr x8, [x0, #8]
+    cbz x8, .p3866_0
+    ldr w8, [x8, #8]
+    cmp w8, #1
+    cset w0, eq
+    ret
+.p3866_0:
+    mov w0, wzr
+    ret
+.p3866_1:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EE9use_countEv:
+    ldr x8, [x0, #8]
+    cbz x8, .p3867_0
+    ldr w8, [x8, #8]
+    sxtw x0, w8
+    ret
+.p3867_0:
+    mov x0, xzr
+    ret
+.p3867_1:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC2ERKSt10__weak_ptrIS2_LS4_2EESt9nothrow_t:
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    ldr x22, [x1, #8]
+    stp x20, x19, [sp, #32]
+    mov x19, x0
+    str x22, [x0, #8]
+    cbz x22, .p3868_0
+    ldr w21, [x22, #8]
+    mov x20, x1
+.p3868_1:
+    cbz w21, .p3868_2
+    add w1, w21, #1
+    add x2, x22, #8
+    mov w0, w21
+    bl __aarch64_cas4_acq_rel
+    cmp w0, w21
+    mov w21, w0
+    b.ne .p3868_1
+    ldr x8, [x19, #8]
+    cbz x8, .p3868_0
+    ldr w8, [x8, #8]
+    cbz w8, .p3868_0
+    ldr x8, [x20]
+    b .p3868_3
+.p3868_2:
+    str xzr, [x19, #8]
+.p3868_0:
+    mov x8, xzr
+.p3868_3:
+    str x8, [x19]
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p3868_4:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info:
+    ldr x0, [x0, #8]
+    cbz x0, .p3869_0
+    ldr x8, [x0]
+    ldr x2, [x8, #32]
+    br x2
+.p3869_0:
+    ret
+.p3869_1:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC2Ev:
+    stp xzr, xzr, [x0]
+    ret
+.p3870_0:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC2EOS6_:
+    ldr x8, [x1]
+    stp x8, xzr, [x0]
+    ldr x8, [x1, #8]
+    str xzr, [x1, #8]
+    str x8, [x0, #8]
+    str xzr, [x1]
+    ret
+.p3871_0:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC2EDn:
+    stp xzr, xzr, [x0]
+    ret
+.p3872_0:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE3getEv:
+    ldr x0, [x0]
+    ret
+.p3873_0:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE6uniqueEv:
+    ldr x8, [x0, #8]
+    cbz x8, .p3874_0
+    ldr w8, [x8, #8]
+    cmp w8, #1
+    cset w0, eq
+    ret
+.p3874_0:
+    mov w0, wzr
+    ret
+.p3874_1:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE9use_countEv:
+    ldr x8, [x0, #8]
+    cbz x8, .p3875_0
+    ldr w8, [x8, #8]
+    sxtw x0, w8
+    ret
+.p3875_0:
+    mov x0, xzr
+    ret
+.p3875_1:
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC2ERKSt10__weak_ptrIS3_LS5_2EESt9nothrow_t:
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    ldr x22, [x1, #8]
+    stp x20, x19, [sp, #32]
+    mov x19, x0
+    str x22, [x0, #8]
+    cbz x22, .p3876_0
+    ldr w21, [x22, #8]
+    mov x20, x1
+.p3876_1:
+    cbz w21, .p3876_2
+    add w1, w21, #1
+    add x2, x22, #8
+    mov w0, w21
+    bl __aarch64_cas4_acq_rel
+    cmp w0, w21
+    mov w21, w0
+    b.ne .p3876_1
+    ldr x8, [x19, #8]
+    cbz x8, .p3876_0
+    ldr w8, [x8, #8]
+    cbz w8, .p3876_0
+    ldr x8, [x20]
+    b .p3876_3
+.p3876_2:
+    str xzr, [x19, #8]
+.p3876_0:
+    mov x8, xzr
+.p3876_3:
+    str x8, [x19]
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p3876_4:
+
+_ZNKSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info:
+    ldr x0, [x0, #8]
+    cbz x0, .p3877_0
+    ldr x8, [x0]
+    ldr x2, [x8, #32]
+    br x2
+.p3877_0:
+    ret
+.p3877_1:
+
+_ZNSt10filesystem7__cxx114pathC2IA5_cS1_EERKT_NS1_6formatE:
+.p3884_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3884_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    mov x0, x1
+    mov x20, x1
+    bl strlen
+    mov x2, x0
+    add x3, sp, #15
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+.p3884_2:
+    add x0, x19, #32
+    bl _ZNSt10filesystem7__cxx114path5_ListC1Ev
+.p3884_3:
+.p3884_4:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3884_5:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3884_6:
+.p3884_7:
+    ldur x1, [x19, #32]
+    mov x20, x0
+    cbz x1, .p3884_8
+    add x0, x19, #32
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3884_8:
+    stur xzr, [x19, #32]
+    b .p3884_9
+.p3884_10:
+.p3884_11:
+    mov x20, x0
+.p3884_9:
+    ldr x0, [x19], #16
+    cmp x0, x19
+    b.eq .p3884_12
+    bl _ZdlPv
+.p3884_12:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3884_13:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3884_1:
+    .byte 255, 255, 1
+    .uleb128 .p3884_14-.p3884_15
+.p3884_15:
+    .uleb128 .p3884_0-.p3884_0
+    .uleb128 .p3884_2-.p3884_0
+    .byte 0, 0
+    .uleb128 .p3884_2-.p3884_0
+    .uleb128 .p3884_3-.p3884_2
+    .uleb128 .p3884_11-.p3884_0
+    .byte 0
+    .uleb128 .p3884_4-.p3884_0
+    .uleb128 .p3884_5-.p3884_4
+    .uleb128 .p3884_7-.p3884_0
+    .byte 0
+    .uleb128 .p3884_5-.p3884_0
+    .uleb128 .p3884_13-.p3884_5
+    .byte 0, 0
+.p3884_14:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathaSIPKcEERNSt9enable_ifIX13__is_path_srcIT_EES1_E4typeERKS6_:
+    .cfi_startproc
+    sub sp, sp, #80
+    str x30, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    add x0, sp, #8
+    mov w2, #2
+    add x20, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathC2IPKcS1_EERKT_NS1_6formatE
+    cmp x20, x19
+    b.eq .p3885_0
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    mov x0, x19
+    ldr x8, [sp, #40]
+    str xzr, [sp, #40]
+    ldr x1, [x0, #32]!
+    str x8, [x0]
+    cbz x1, .p3885_1
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3885_1:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114path5clearEv
+.p3885_0:
+    add x0, sp, #8
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    mov x0, x19
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp, #48]
+    add sp, sp, #80
+    ret
+.p3885_2:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx114pathC2IPKcS1_EERKT_NS1_6formatE:
+.p3887_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3887_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x20, [x1]
+    mov x19, x0
+    mov x0, x20
+    bl strlen
+    mov x2, x0
+    add x3, sp, #15
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+.p3887_2:
+    add x0, x19, #32
+    bl _ZNSt10filesystem7__cxx114path5_ListC1Ev
+.p3887_3:
+.p3887_4:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3887_5:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3887_6:
+.p3887_7:
+    ldur x1, [x19, #32]
+    mov x20, x0
+    cbz x1, .p3887_8
+    add x0, x19, #32
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3887_8:
+    stur xzr, [x19, #32]
+    b .p3887_9
+.p3887_10:
+.p3887_11:
+    mov x20, x0
+.p3887_9:
+    ldr x0, [x19], #16
+    cmp x0, x19
+    b.eq .p3887_12
+    bl _ZdlPv
+.p3887_12:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3887_13:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3887_1:
+    .byte 255, 255, 1
+    .uleb128 .p3887_14-.p3887_15
+.p3887_15:
+    .uleb128 .p3887_0-.p3887_0
+    .uleb128 .p3887_2-.p3887_0
+    .byte 0, 0
+    .uleb128 .p3887_2-.p3887_0
+    .uleb128 .p3887_3-.p3887_2
+    .uleb128 .p3887_11-.p3887_0
+    .byte 0
+    .uleb128 .p3887_4-.p3887_0
+    .uleb128 .p3887_5-.p3887_4
+    .uleb128 .p3887_7-.p3887_0
+    .byte 0
+    .uleb128 .p3887_5-.p3887_0
+    .uleb128 .p3887_13-.p3887_5
+    .byte 0, 0
+.p3887_14:
+    .balign 4
+
+_ZNSt6vectorINSt10filesystem7__cxx114pathESaIS2_EE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S4_EEDpOT_:
+.p3892_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3892_1
+    str x30, [sp, #-80]!
+    stp x26, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x24, x2
+    mov x20, x1
+    adrp x2, .p3892_2
+    add x2, x2, :lo12:.p3892_2
+    mov w1, #1
+    mov x19, x0
+    bl _ZNKSt6vectorINSt10filesystem7__cxx114pathESaIS2_EE12_M_check_lenEmPKc
+    ldp x22, x26, [x19]
+    mov x9, #-3689348814741910324
+    movk x9, #52429
+    mov x21, x0
+    sub x8, x20, x22
+    asr x8, x8, #3
+    mul x25, x8, x9
+    cbz x0, .p3892_3
+    mov x0, x19
+    mov x1, x21
+    mov x2, xzr
+    bl _ZNSt15__new_allocatorINSt10filesystem7__cxx114pathEE8allocateEmPKv
+    mov x23, x0
+    b .p3892_4
+.p3892_3:
+    mov x23, xzr
+.p3892_4:
+    mov w8, #40
+    madd x25, x25, x8, x23
+.p3892_5:
+    mov x0, x25
+    mov x1, x24
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3892_6:
+    cmp x22, x20
+    mov x24, x23
+    b.eq .p3892_7
+    mov x24, x23
+    mov x25, x22
+.p3892_8:
+    mov x0, x24
+    mov x1, x25
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    mov x0, x25
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x25, x25, #40
+    add x24, x24, #40
+    cmp x25, x20
+    b.ne .p3892_8
+.p3892_7:
+    cmp x26, x20
+.p3892_9:
+    add x24, x24, #40
+    b.eq .p3892_10
+    mov x0, x24
+    mov x1, x20
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    add x20, x20, #40
+    cmp x20, x26
+    b .p3892_9
+.p3892_10:
+    cbz x22, .p3892_11
+    mov x0, x22
+    bl _ZdlPv
+.p3892_11:
+    mov w8, #40
+    stp x23, x24, [x19]
+    madd x8, x21, x8, x23
+    ldp x22, x21, [sp, #48]
+    ldp x24, x23, [sp, #32]
+    ldp x26, x25, [sp, #16]
+    str x8, [x19, #16]
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp], #80
+    ret
+.p3892_12:
+.p3892_13:
+    bl __cxa_begin_catch
+    cbnz x23, .p3892_14
+    mov x0, x25
+    bl _ZNSt10filesystem7__cxx114pathD2Ev
+    b .p3892_15
+.p3892_14:
+    mov x0, x23
+    bl _ZdlPv
+.p3892_15:
+.p3892_16:
+    bl __cxa_rethrow
+.p3892_17:
+.p3892_18:
+.p3892_19:
+    mov x19, x0
+.p3892_20:
+    bl __cxa_end_catch
+.p3892_21:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3892_22:
+.p3892_23:
+    bl __clang_call_terminate
+.p3892_24:
+    .cfi_endproc
+    .section .rodata
+.p3892_2:
+    .asciz "vector::_M_realloc_insert"
+    .section .gcc_except_table
+    .balign 4
+.p3892_1:
+    .byte 255, 156
+    .uleb128 .p3892_25-.p3892_26
+.p3892_26:
+    .byte 1
+    .uleb128 .p3892_27-.p3892_28
+.p3892_28:
+    .uleb128 .p3892_0-.p3892_0
+    .uleb128 .p3892_5-.p3892_0
+    .byte 0, 0
+    .uleb128 .p3892_5-.p3892_0
+    .uleb128 .p3892_6-.p3892_5
+    .uleb128 .p3892_13-.p3892_0
+    .byte 1
+    .uleb128 .p3892_6-.p3892_0
+    .uleb128 .p3892_16-.p3892_6
+    .byte 0, 0
+    .uleb128 .p3892_16-.p3892_0
+    .uleb128 .p3892_17-.p3892_16
+    .uleb128 .p3892_19-.p3892_0
+    .byte 0
+    .uleb128 .p3892_20-.p3892_0
+    .uleb128 .p3892_21-.p3892_20
+    .uleb128 .p3892_23-.p3892_0
+    .byte 1
+    .uleb128 .p3892_21-.p3892_0
+    .uleb128 .p3892_24-.p3892_21
+    .byte 0, 0
+.p3892_27:
+    .byte 1, 0
+    .xword 0
+.p3892_25:
+    .balign 4
+
+_ZNKSt6vectorINSt10filesystem7__cxx114pathESaIS2_EE12_M_check_lenEmPKc:
+    .cfi_startproc
+    ldp x9, x8, [x0]
+    sub x8, x8, x9
+    mov x9, #-3689348814741910324
+    asr x8, x8, #3
+    movk x9, #52429
+    mul x9, x8, x9
+    mov x8, #3689348814741910323
+    movk x8, #819, lsl #48
+    sub x10, x8, x9
+    cmp x10, x1
+    b.lo .p3893_0
+    cmp x9, x1
+    csel x10, x9, x1, hi
+    adds x11, x10, x9
+    cmp x11, x8
+    csel x11, x11, x8, lo
+    cmn x10, x9
+    csel x0, x8, x11, hs
+    ret
+.p3893_0:
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x0, x2
+    bl _ZSt20__throw_length_errorPKc
+.p3893_1:
+    .cfi_endproc
+
+_ZNSt15__new_allocatorINSt10filesystem7__cxx114pathEE8allocateEmPKv:
+    .cfi_startproc
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x8, #3689348814741910323
+    movk x8, #13108
+    movk x8, #819, lsl #48
+    cmp x1, x8
+    b.hs .p3894_0
+    add x8, x1, x1, lsl #2
+    lsl x0, x8, #3
+    ldr x30, [sp], #16
+    b _Znwm
+.p3894_0:
+    mov x8, #7378697629483820646
+    movk x8, #26215
+    movk x8, #1638, lsl #48
+    cmp x1, x8
+    b.lo .p3894_1
+    bl _ZSt28__throw_bad_array_new_lengthv
+.p3894_1:
+    bl _ZSt17__throw_bad_allocv
+.p3894_2:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx1115directory_entryaSEOS1_:
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    mov x20, x1
+    mov x19, x0
+    cmp x1, x0
+    b.eq .p3895_0
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x8, [x20, #32]
+    str xzr, [x20, #32]
+    mov x0, x19
+    ldr x1, [x0, #32]!
+    str x8, [x0]
+    cbz x1, .p3895_1
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3895_1:
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114path5clearEv
+.p3895_0:
+    ldrb w8, [x20, #40]
+    mov x0, x19
+    strb w8, [x19, #40]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3895_2:
+
+_ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE17_M_realloc_insertIJRP6folderRKNS1_4pathEEEEvN9__gnu_cxx17__normal_iteratorIPS2_S4_EEDpOT_:
+.p3900_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3900_1
+    str x30, [sp, #-96]!
+    stp x28, x27, [sp, #16]
+    stp x26, x25, [sp, #32]
+    stp x24, x23, [sp, #48]
+    stp x22, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -96
+    mov x27, x2
+    mov x24, x1
+    adrp x2, .p3900_2
+    add x2, x2, :lo12:.p3900_2
+    mov w1, #1
+    mov x25, x3
+    mov x20, x0
+    bl _ZNKSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE12_M_check_lenEmPKc
+    ldp x22, x23, [x20]
+    mov x9, #-6148914691236517206
+    movk x9, #43691
+    mov x21, x0
+    sub x8, x24, x22
+    asr x8, x8, #5
+    mul x28, x8, x9
+    cbz x0, .p3900_3
+    mov x0, x20
+    mov x1, x21
+    mov x2, xzr
+    bl _ZNSt15__new_allocatorINSt10filesystem7__cxx114_DirEE8allocateEmPKv
+    mov x19, x0
+    b .p3900_4
+.p3900_3:
+    mov x19, xzr
+.p3900_4:
+    mov w8, #96
+    madd x26, x28, x8, x19
+    ldr x8, [x27]
+    mov x0, x26
+    str x8, [x0], #8
+.p3900_5:
+    mov x1, x25
+    mov x25, x19
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3900_6:
+    mov w8, #96
+    madd x25, x28, x8, x19
+    add x0, x25, #48
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    strb wzr, [x25, #88]
+.p3900_7:
+    mov x0, x22
+    mov x1, x24
+    mov x2, x19
+    bl _ZSt16__do_uninit_copyISt13move_iteratorIPNSt10filesystem7__cxx114_DirEES4_ET0_T_S7_S6_
+.p3900_8:
+    add x25, x0, #96
+.p3900_9:
+    mov x0, x24
+    mov x1, x23
+    mov x2, x25
+    bl _ZSt16__do_uninit_copyISt13move_iteratorIPNSt10filesystem7__cxx114_DirEES4_ET0_T_S7_S6_
+.p3900_10:
+    mov x24, x0
+    cmp x22, x23
+    b.eq .p3900_11
+    mov x25, x22
+.p3900_12:
+    mov x0, x25
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    add x25, x25, #96
+    cmp x25, x23
+    b.ne .p3900_12
+.p3900_11:
+    cbz x22, .p3900_13
+    mov x0, x22
+    bl _ZdlPv
+.p3900_13:
+    mov w8, #96
+    stp x19, x24, [x20]
+    madd x8, x21, x8, x19
+    ldp x22, x21, [sp, #64]
+    ldp x24, x23, [sp, #48]
+    ldp x26, x25, [sp, #32]
+    ldp x28, x27, [sp, #16]
+    str x8, [x20, #16]
+    ldp x20, x19, [sp, #80]
+    ldr x30, [sp], #96
+    ret
+.p3900_14:
+.p3900_15:
+    bl __cxa_begin_catch
+    mov x0, x26
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    b .p3900_16
+.p3900_17:
+.p3900_18:
+    bl __cxa_begin_catch
+    cmp x19, x25
+    b.eq .p3900_16
+    mov x20, x19
+.p3900_19:
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    add x20, x20, #96
+    cmp x20, x25
+    b.ne .p3900_19
+    cbz x19, .p3900_20
+.p3900_16:
+    mov x0, x19
+    bl _ZdlPv
+.p3900_20:
+.p3900_21:
+    bl __cxa_rethrow
+.p3900_22:
+.p3900_23:
+.p3900_24:
+    mov x19, x0
+.p3900_25:
+    bl __cxa_end_catch
+.p3900_26:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3900_27:
+.p3900_28:
+    bl __clang_call_terminate
+.p3900_29:
+    .cfi_endproc
+    .section .rodata
+.p3900_2:
+    .asciz "vector::_M_realloc_insert"
+    .section .gcc_except_table
+    .balign 4
+.p3900_1:
+    .byte 255, 156
+    .uleb128 .p3900_30-.p3900_31
+.p3900_31:
+    .byte 1
+    .uleb128 .p3900_32-.p3900_33
+.p3900_33:
+    .uleb128 .p3900_0-.p3900_0
+    .uleb128 .p3900_5-.p3900_0
+    .byte 0, 0
+    .uleb128 .p3900_5-.p3900_0
+    .uleb128 .p3900_6-.p3900_5
+    .uleb128 .p3900_18-.p3900_0
+    .byte 1
+    .uleb128 .p3900_7-.p3900_0
+    .uleb128 .p3900_8-.p3900_7
+    .uleb128 .p3900_15-.p3900_0
+    .byte 1
+    .uleb128 .p3900_9-.p3900_0
+    .uleb128 .p3900_10-.p3900_9
+    .uleb128 .p3900_18-.p3900_0
+    .byte 1
+    .uleb128 .p3900_10-.p3900_0
+    .uleb128 .p3900_21-.p3900_10
+    .byte 0, 0
+    .uleb128 .p3900_21-.p3900_0
+    .uleb128 .p3900_22-.p3900_21
+    .uleb128 .p3900_24-.p3900_0
+    .byte 0
+    .uleb128 .p3900_25-.p3900_0
+    .uleb128 .p3900_26-.p3900_25
+    .uleb128 .p3900_28-.p3900_0
+    .byte 1
+    .uleb128 .p3900_26-.p3900_0
+    .uleb128 .p3900_29-.p3900_26
+    .byte 0, 0
+.p3900_32:
+    .byte 1, 0
+    .xword 0
+.p3900_30:
+    .balign 4
+
+_ZNKSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE12_M_check_lenEmPKc:
+    .cfi_startproc
+    ldp x9, x8, [x0]
+    sub x8, x8, x9
+    mov x9, #-6148914691236517206
+    asr x8, x8, #5
+    movk x9, #43691
+    mul x9, x8, x9
+    mov x8, #6148914691236517205
+    movk x8, #341, lsl #48
+    sub x10, x8, x9
+    cmp x10, x1
+    b.lo .p3901_0
+    cmp x9, x1
+    csel x10, x9, x1, hi
+    adds x11, x10, x9
+    cmp x11, x8
+    csel x11, x11, x8, lo
+    cmn x10, x9
+    csel x0, x8, x11, hs
+    ret
+.p3901_0:
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x0, x2
+    bl _ZSt20__throw_length_errorPKc
+.p3901_1:
+    .cfi_endproc
+
+_ZNSt15__new_allocatorINSt10filesystem7__cxx114_DirEE8allocateEmPKv:
+    .cfi_startproc
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x8, #6148914691236517205
+    movk x8, #21846
+    movk x8, #341, lsl #48
+    cmp x1, x8
+    b.hs .p3902_0
+    add x8, x1, x1, lsl #1
+    lsl x0, x8, #5
+    ldr x30, [sp], #16
+    b _Znwm
+.p3902_0:
+    mov x8, #-6148914691236517206
+    movk x8, #43691
+    movk x8, #682, lsl #48
+    cmp x1, x8
+    b.lo .p3902_1
+    bl _ZSt28__throw_bad_array_new_lengthv
+.p3902_1:
+    bl _ZSt17__throw_bad_allocv
+.p3902_2:
+    .cfi_endproc
+
+_ZSt16__do_uninit_copyISt13move_iteratorIPNSt10filesystem7__cxx114_DirEES4_ET0_T_S7_S6_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    cmp x0, x1
+    mov x19, x2
+    b.eq .p3903_0
+    mov x20, x1
+    mov x21, x0
+.p3903_1:
+    ldr x8, [x21]
+    add x0, x19, #8
+    add x1, x21, #8
+    str xzr, [x21]
+    str x8, [x19]
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    add x0, x19, #48
+    add x1, x21, #48
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    ldrb w8, [x21, #88]
+    add x21, x21, #96
+    cmp x21, x20
+    strb w8, [x19, #88]
+    add x19, x19, #96
+    b.ne .p3903_1
+.p3903_0:
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p3903_2:
+    .cfi_endproc
+
+_ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEaSERKS2_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldr x21, [x1]
+    ldr x20, [x0]
+    mov x19, x0
+    cmp x21, x20
+    b.eq .p3904_0
+    cbz x21, .p3904_1
+    adrp x8, __libc_single_threaded
+    ldrb w8, [x8, :lo12:__libc_single_threaded]
+    cbz w8, .p3904_2
+    ldr w8, [x21, #8]
+    add w8, w8, #1
+    str w8, [x21, #8]
+    b .p3904_3
+.p3904_2:
+    add x1, x21, #8
+    mov w0, #1
+    bl __aarch64_ldadd4_acq_rel
+.p3904_3:
+    ldr x20, [x19]
+.p3904_1:
+    cbz x20, .p3904_4
+    add x8, x20, #8
+    ldar x0, [x8]
+    mov x8, #4294967297
+    cmp x0, x8
+    b.ne .p3904_5
+    ldr x8, [x20]
+    str xzr, [x20, #8]
+    mov x0, x20
+    ldr x8, [x8, #16]
+    blr x8
+    ldr x8, [x20]
+    mov x0, x20
+    ldr x8, [x8, #24]
+    blr x8
+    b .p3904_4
+.p3904_5:
+    adrp x8, __libc_single_threaded
+    ldrb w8, [x8, :lo12:__libc_single_threaded]
+    cbz w8, .p3904_6
+    sub w8, w0, #1
+    str w8, [x20, #8]
+    b .p3904_7
+.p3904_6:
+    add x1, x20, #8
+    mov w0, #-1
+    bl __aarch64_ldadd4_acq_rel
+.p3904_7:
+    cmp w0, #1
+    b.eq .p3904_8
+.p3904_4:
+    str x21, [x19]
+.p3904_0:
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p3904_8:
+    mov x0, x20
+    bl _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE24_M_release_last_use_coldEv
+    b .p3904_4
+.p3904_9:
+    .cfi_endproc
+
+_ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE12emplace_backIJS2_EEERS2_DpOT_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldp x20, x8, [x0, #8]
+    mov x19, x0
+    mov x21, x1
+    cmp x20, x8
+    b.eq .p3905_0
+    ldr x8, [x21]
+    add x0, x20, #8
+    add x1, x21, #8
+    str xzr, [x21]
+    str x8, [x20]
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    add x0, x20, #48
+    add x1, x21, #48
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    ldrb w8, [x21, #88]
+    strb w8, [x20, #88]
+    ldr x8, [x19, #8]
+    add x8, x8, #96
+    str x8, [x19, #8]
+    b .p3905_1
+.p3905_0:
+    mov x0, x19
+    mov x1, x20
+    mov x2, x21
+    bl _ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE17_M_realloc_insertIJS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S4_EEDpOT_
+    ldr x8, [x19, #8]
+.p3905_1:
+    ldp x20, x19, [sp, #16]
+    sub x0, x8, #96
+    ldp x30, x21, [sp], #32
+    ret
+.p3905_2:
+    .cfi_endproc
+
+_ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE17_M_realloc_insertIJS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S4_EEDpOT_:
+.p3906_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3906_1
+    str x30, [sp, #-80]!
+    stp x26, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x25, x2
+    mov x24, x1
+    adrp x2, .p3906_2
+    add x2, x2, :lo12:.p3906_2
+    mov w1, #1
+    mov x20, x0
+    bl _ZNKSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EE12_M_check_lenEmPKc
+    ldp x22, x23, [x20]
+    mov x9, #-6148914691236517206
+    movk x9, #43691
+    mov x21, x0
+    sub x8, x24, x22
+    asr x8, x8, #5
+    mul x26, x8, x9
+    cbz x0, .p3906_3
+    mov x0, x20
+    mov x1, x21
+    mov x2, xzr
+    bl _ZNSt15__new_allocatorINSt10filesystem7__cxx114_DirEE8allocateEmPKv
+    mov x19, x0
+    b .p3906_4
+.p3906_3:
+    mov x19, xzr
+.p3906_4:
+    mov w8, #96
+    add x1, x25, #8
+    madd x26, x26, x8, x19
+    ldr x8, [x25]
+    str xzr, [x25]
+    add x0, x26, #8
+    str x8, [x26]
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    add x0, x26, #48
+    add x1, x25, #48
+    bl _ZNSt10filesystem7__cxx114pathC2EOS1_
+    ldrb w8, [x25, #88]
+    strb w8, [x26, #88]
+.p3906_5:
+    mov x0, x22
+    mov x1, x24
+    mov x2, x19
+    bl _ZSt16__do_uninit_copyISt13move_iteratorIPNSt10filesystem7__cxx114_DirEES4_ET0_T_S7_S6_
+.p3906_6:
+    mov x25, x0
+    add x26, x0, #96
+.p3906_7:
+    mov x0, x24
+    mov x1, x23
+    mov x2, x26
+    bl _ZSt16__do_uninit_copyISt13move_iteratorIPNSt10filesystem7__cxx114_DirEES4_ET0_T_S7_S6_
+.p3906_8:
+    mov x24, x0
+    cmp x22, x23
+    b.eq .p3906_9
+    mov x25, x22
+.p3906_10:
+    mov x0, x25
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    add x25, x25, #96
+    cmp x25, x23
+    b.ne .p3906_10
+.p3906_9:
+    cbz x22, .p3906_11
+    mov x0, x22
+    bl _ZdlPv
+.p3906_11:
+    mov w8, #96
+    stp x19, x24, [x20]
+    madd x8, x21, x8, x19
+    ldp x22, x21, [sp, #48]
+    ldp x24, x23, [sp, #32]
+    ldp x26, x25, [sp, #16]
+    str x8, [x20, #16]
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp], #80
+    ret
+.p3906_12:
+.p3906_13:
+    bl __cxa_begin_catch
+    cmp x19, x26
+    b.eq .p3906_14
+    mov x20, x19
+.p3906_15:
+    mov x0, x20
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    cmp x20, x25
+    add x20, x20, #96
+    b.ne .p3906_15
+    cbnz x19, .p3906_14
+    b .p3906_16
+.p3906_17:
+.p3906_18:
+    bl __cxa_begin_catch
+    mov x0, x26
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+.p3906_14:
+    mov x0, x19
+    bl _ZdlPv
+.p3906_16:
+.p3906_19:
+    bl __cxa_rethrow
+.p3906_20:
+.p3906_21:
+.p3906_22:
+    mov x19, x0
+.p3906_23:
+    bl __cxa_end_catch
+.p3906_24:
+    mov x0, x19
+    bl _Unwind_Resume
+.p3906_25:
+.p3906_26:
+    bl __clang_call_terminate
+.p3906_27:
+    .cfi_endproc
+    .section .rodata
+.p3906_2:
+    .asciz "vector::_M_realloc_insert"
+    .section .gcc_except_table
+    .balign 4
+.p3906_1:
+    .byte 255, 156
+    .uleb128 .p3906_28-.p3906_29
+.p3906_29:
+    .byte 1
+    .uleb128 .p3906_30-.p3906_31
+.p3906_31:
+    .uleb128 .p3906_0-.p3906_0
+    .uleb128 .p3906_5-.p3906_0
+    .byte 0, 0
+    .uleb128 .p3906_5-.p3906_0
+    .uleb128 .p3906_6-.p3906_5
+    .uleb128 .p3906_18-.p3906_0
+    .byte 1
+    .uleb128 .p3906_7-.p3906_0
+    .uleb128 .p3906_8-.p3906_7
+    .uleb128 .p3906_13-.p3906_0
+    .byte 1
+    .uleb128 .p3906_8-.p3906_0
+    .uleb128 .p3906_19-.p3906_8
+    .byte 0, 0
+    .uleb128 .p3906_19-.p3906_0
+    .uleb128 .p3906_20-.p3906_19
+    .uleb128 .p3906_22-.p3906_0
+    .byte 0
+    .uleb128 .p3906_23-.p3906_0
+    .uleb128 .p3906_24-.p3906_23
+    .uleb128 .p3906_26-.p3906_0
+    .byte 1
+    .uleb128 .p3906_24-.p3906_0
+    .uleb128 .p3906_27-.p3906_24
+    .byte 0, 0
+.p3906_30:
+    .byte 1, 0
+    .xword 0
+.p3906_28:
+    .balign 4
+
+_ZNSt10filesystem7__cxx114pathC2IPcS1_EERKT_NS1_6formatE:
+.p3907_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3907_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x20, [x1]
+    mov x19, x0
+    mov x0, x20
+    bl strlen
+    mov x2, x0
+    add x3, sp, #15
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+.p3907_2:
+    add x0, x19, #32
+    bl _ZNSt10filesystem7__cxx114path5_ListC1Ev
+.p3907_3:
+.p3907_4:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114path14_M_split_cmptsEv
+.p3907_5:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p3907_6:
+.p3907_7:
+    ldur x1, [x19, #32]
+    mov x20, x0
+    cbz x1, .p3907_8
+    add x0, x19, #32
+    bl _ZNKSt10filesystem7__cxx114path5_List13_Impl_deleterclEPNS2_5_ImplE
+.p3907_8:
+    stur xzr, [x19, #32]
+    b .p3907_9
+.p3907_10:
+.p3907_11:
+    mov x20, x0
+.p3907_9:
+    ldr x0, [x19], #16
+    cmp x0, x19
+    b.eq .p3907_12
+    bl _ZdlPv
+.p3907_12:
+    mov x0, x20
+    bl _Unwind_Resume
+.p3907_13:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3907_1:
+    .byte 255, 255, 1
+    .uleb128 .p3907_14-.p3907_15
+.p3907_15:
+    .uleb128 .p3907_0-.p3907_0
+    .uleb128 .p3907_2-.p3907_0
+    .byte 0, 0
+    .uleb128 .p3907_2-.p3907_0
+    .uleb128 .p3907_3-.p3907_2
+    .uleb128 .p3907_11-.p3907_0
+    .byte 0
+    .uleb128 .p3907_4-.p3907_0
+    .uleb128 .p3907_5-.p3907_4
+    .uleb128 .p3907_7-.p3907_0
+    .byte 0
+    .uleb128 .p3907_5-.p3907_0
+    .uleb128 .p3907_13-.p3907_5
+    .byte 0, 0
+.p3907_14:
+    .balign 4
+
+_ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEC2INSt10filesystem7__cxx114_DirESaIvEJRP6folderRKNS5_4pathEEEERPT_St20_Sp_alloc_shared_tagIT0_EDpOT1_:
+.p3908_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3908_1
+    stp x30, x23, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    mov x20, x0
+    mov w0, #112
+    mov x22, x4
+    mov x23, x3
+    mov x19, x1
+    bl _Znwm
+    ldr x10, [x23]
+    mov x21, x0
+    mov x8, #4294967297
+    adrp x9, _ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    add x9, x9, :lo12:_ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    mov x23, x0
+    stp x9, x8, [x0]
+    str x10, [x23, #16]!
+.p3908_2:
+    add x0, x0, #24
+    mov x1, x22
+    bl _ZNSt10filesystem7__cxx114pathC2ERKS1_
+.p3908_3:
+    add x0, x21, #64
+    bl _ZNSt10filesystem7__cxx114pathC2Ev
+    strb wzr, [x21, #104]
+    str x21, [x20]
+    ldp x22, x21, [sp, #16]
+    str x23, [x19]
+    ldp x20, x19, [sp, #32]
+    ldp x30, x23, [sp], #48
+    ret
+.p3908_4:
+.p3908_5:
+    mov x19, x0
+    mov x0, x21
+    bl _ZdlPv
+    mov x0, x19
+    bl _Unwind_Resume
+.p3908_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3908_1:
+    .byte 255, 255, 1
+    .uleb128 .p3908_7-.p3908_8
+.p3908_8:
+    .uleb128 .p3908_0-.p3908_0
+    .uleb128 .p3908_2-.p3908_0
+    .byte 0, 0
+    .uleb128 .p3908_2-.p3908_0
+    .uleb128 .p3908_3-.p3908_2
+    .uleb128 .p3908_5-.p3908_0
+    .byte 0
+    .uleb128 .p3908_3-.p3908_0
+    .uleb128 .p3908_6-.p3908_3
+    .byte 0, 0
+.p3908_7:
+    .balign 4
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EED0Ev:
+    b _ZdlPv
+.p3909_0:
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_disposeEv:
+    .cfi_startproc
+    add x0, x0, #16
+    b _ZNSt10filesystem7__cxx114_DirD2Ev
+.p3910_0:
+    .cfi_endproc
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_destroyEv:
+    .cfi_startproc
+    b _ZdlPv
+.p3911_0:
+    .cfi_endproc
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info:
+    stp x30, x19, [sp, #-16]!
+    adrp x8, _ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag
+    add x8, x8, :lo12:_ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag
+    add x19, x0, #16
+    cmp x1, x8
+    b.eq .p3912_0
+    ldr x0, [x1, #8]
+    adrp x8, _ZTSSt19_Sp_make_shared_tag
+    add x8, x8, :lo12:_ZTSSt19_Sp_make_shared_tag
+    cmp x0, x8
+    b.eq .p3912_0
+    ldrb w8, [x0]
+    cmp w8, #42
+    b.eq .p3912_1
+    adrp x1, _ZTSSt19_Sp_make_shared_tag
+    add x1, x1, :lo12:_ZTSSt19_Sp_make_shared_tag
+    bl strcmp
+    cbz w0, .p3912_0
+.p3912_1:
+    mov x19, xzr
+.p3912_0:
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    ret
+.p3912_2:
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EED0Ev:
+    b _ZdlPv
+.p3914_0:
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_disposeEv:
+    .cfi_startproc
+    add x0, x0, #16
+    b _ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EED2Ev
+.p3915_0:
+    .cfi_endproc
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_destroyEv:
+    .cfi_startproc
+    b _ZdlPv
+.p3916_0:
+    .cfi_endproc
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info:
+    stp x30, x19, [sp, #-16]!
+    adrp x8, _ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag
+    add x8, x8, :lo12:_ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag
+    add x19, x0, #16
+    cmp x1, x8
+    b.eq .p3917_0
+    ldr x0, [x1, #8]
+    adrp x8, _ZTSSt19_Sp_make_shared_tag
+    add x8, x8, :lo12:_ZTSSt19_Sp_make_shared_tag
+    cmp x0, x8
+    b.eq .p3917_0
+    ldrb w8, [x0]
+    cmp w8, #42
+    b.eq .p3917_1
+    adrp x1, _ZTSSt19_Sp_make_shared_tag
+    add x1, x1, :lo12:_ZTSSt19_Sp_make_shared_tag
+    bl strcmp
+    cbz w0, .p3917_0
+.p3917_1:
+    mov x19, xzr
+.p3917_0:
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    ret
+.p3917_2:
+
+_ZNSt6vectorINSt10filesystem7__cxx114_DirESaIS2_EED2Ev:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldp x19, x21, [x0]
+    cmp x19, x21
+    b.eq .p3918_0
+    mov x20, x0
+.p3918_1:
+    mov x0, x19
+    bl _ZNSt10filesystem7__cxx114_DirD2Ev
+    add x19, x19, #96
+    cmp x19, x21
+    b.ne .p3918_1
+    ldr x19, [x20]
+.p3918_0:
+    cbz x19, .p3918_2
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    b _ZdlPv
+.p3918_2:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p3918_3:
+    .cfi_endproc
+
+_ZNSt10filesystem7__cxx1118directory_iteratorC1ERKNS0_4pathENS_17directory_optionsEPSt10error_code:
+    b _ZNSt10filesystem7__cxx1118directory_iteratorC2ERKNS0_4pathENS_17directory_optionsEPSt10error_code
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iteratorC1ERKNS0_4pathENS_17directory_optionsEPSt10error_code:
+    b _ZNSt10filesystem7__cxx1128recursive_directory_iteratorC2ERKNS0_4pathENS_17directory_optionsEPSt10error_code
+
+_ZNSt10filesystem7__cxx1128recursive_directory_iteratorD1Ev:
+    b _ZNSt10filesystem7__cxx1128recursive_directory_iteratorD2Ev
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC1Ev:
+    b _ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC2Ev
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC1EOS5_:
+    b _ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC2EOS5_
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC1EDn:
+    b _ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC2EDn
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC1ERKSt10__weak_ptrIS2_LS4_2EESt9nothrow_t:
+    b _ZNSt12__shared_ptrINSt10filesystem7__cxx114_DirELN9__gnu_cxx12_Lock_policyE2EEC2ERKSt10__weak_ptrIS2_LS4_2EESt9nothrow_t
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC1Ev:
+    b _ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC2Ev
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC1EOS6_:
+    b _ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC2EOS6_
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC1EDn:
+    b _ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC2EDn
+
+_ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC1ERKSt10__weak_ptrIS3_LS5_2EESt9nothrow_t:
+    b _ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEC2ERKSt10__weak_ptrIS3_LS5_2EESt9nothrow_t
+
+_ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword 0, _ZTISt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE, _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EED2Ev, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EED0Ev, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_disposeEv, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_destroyEv, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info
+    .balign 4
+
+_ZTSSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .asciz "St23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE"
+    .balign 4
+
+_ZTISt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx114_DirESaIvELN9__gnu_cxx12_Lock_policyE2EE, _ZTISt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE
+    .balign 4
+
+_ZTVSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword 0, _ZTISt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE, _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EED2Ev, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EED0Ev, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_disposeEv, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_destroyEv, _ZNSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info
+    .balign 4
+
+_ZTSSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .asciz "St23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE"
+    .balign 4
+
+_ZTISt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt23_Sp_counted_ptr_inplaceINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackESaIvELN9__gnu_cxx12_Lock_policyE2EE, _ZTISt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE
+    .balign 4
+
 _ZNSt7codecvtIDsc11__mbstate_tED2Ev:
     b _ZNSt6locale5facetD2Ev
-.p3604_0:
+.p3943_0:
 
 _ZNSt7codecvtIDsc11__mbstate_tED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -122487,7 +135413,7 @@ _ZNSt7codecvtIDsc11__mbstate_tED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3605_0:
+.p3944_0:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE6do_outERS0_PKDsS4_RS4_PcS6_RS6_:
     mov x8, x5
@@ -122500,7 +135426,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE6do_outERS0_PKDsS4_RS4_PcS6_RS6_:
     mov w5, wzr
     str x8, [x7]
     b _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3606_0:
+.p3945_0:
 
 _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     str x30, [sp, #-80]!
@@ -122513,76 +135439,76 @@ _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     mov w19, w4
     mov x20, x3
     stp x26, x25, [sp, #16]
-    tbz w5, #1, .p3607_0
+    tbz w5, #1, .p3946_0
     ldr x8, [x21]
     sub x8, x20, x8
     cmp x8, #3
-    b.hs .p3607_1
-.p3607_2:
+    b.hs .p3946_1
+.p3946_2:
     mov w24, #1
-    b .p3607_3
-.p3607_1:
+    b .p3946_3
+.p3946_1:
     mov w8, #65279
     mov w9, #2
-.p3607_4:
+.p3946_4:
     mov w10, #128
     ldr x11, [x21]
     bfxil w10, w8, #0, #6
     lsr w8, w8, #6
     strb w10, [x11, x9]
     subs x9, x9, #1
-    b.ne .p3607_4
+    b.ne .p3946_4
     ldr x8, [x21]
     mov w9, #239
     strb w9, [x8]
     ldr x8, [x21]
     add x8, x8, #3
     str x8, [x21]
-.p3607_0:
+.p3946_0:
     ldr x8, [x23]
     cmp x8, x22
-    b.eq .p3607_5
+    b.eq .p3946_5
     mov w25, #-55296
     mov w26, #-56320
-.p3607_6:
+.p3946_6:
     ldrh w2, [x8]
     add w9, w2, w25
     cmp w9, #2047
-    b.hi .p3607_7
+    b.hi .p3946_7
     lsr w10, w2, #10
     cmp w10, #54
-    b.hi .p3607_8
+    b.hi .p3946_8
     sub x10, x22, x8
     cmp x10, #4
-    b.lt .p3607_2
+    b.lt .p3946_2
     ldrh w8, [x8, #2]
     mov w24, #2
     add w8, w8, w26
     cmp w8, #1023
-    b.hi .p3607_3
+    b.hi .p3946_3
     add w8, w8, w9, lsl #10
     add w2, w8, #16, lsl #12
-    b .p3607_9
-.p3607_7:
+    b .p3946_9
+.p3946_7:
     mov w24, #1
-.p3607_9:
+.p3946_9:
     cmp w2, w19
-    b.hi .p3607_8
+    b.hi .p3946_8
     mov x0, x21
     mov x1, x20
     bl _ZL17__lasm_write_utf8RPhS_Di
-    tbz w0, #0, .p3607_2
+    tbz w0, #0, .p3946_2
     ldr x8, [x23]
     add x8, x8, x24, lsl #1
     cmp x8, x22
     str x8, [x23]
-    b.ne .p3607_6
-.p3607_5:
+    b.ne .p3946_6
+.p3946_5:
     mov w24, wzr
-    b .p3607_3
-.p3607_8:
+    b .p3946_3
+.p3946_8:
     mov w24, #2
-.p3607_3:
+.p3946_3:
     mov w0, w24
     ldp x20, x19, [sp, #64]
     ldp x22, x21, [sp, #48]
@@ -122590,13 +135516,13 @@ _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     ldp x26, x25, [sp, #16]
     ldr x30, [sp], #80
     ret
-.p3607_10:
+.p3946_10:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE10do_unshiftERS0_PcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3608_0:
+.p3947_0:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE5do_inERS0_PKcS4_RS4_PDsS6_RS6_:
     mov x8, x5
@@ -122609,7 +135535,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE5do_inERS0_PKcS4_RS4_PDsS6_RS6_:
     mov w5, wzr
     str x8, [x7]
     b _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3609_0:
+.p3948_0:
 
 _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     stp x30, x25, [sp, #-64]!
@@ -122622,43 +135548,43 @@ _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     stp x20, x19, [sp, #48]
     mov w20, w4
     mov x19, x0
-    tbz w5, #2, .p3610_0
+    tbz w5, #2, .p3949_0
     sub x8, x23, x24
     cmp x8, #3
-    b.lt .p3610_0
+    b.lt .p3949_0
     ldrb w8, [x24]
     cmp w8, #239
-    b.ne .p3610_0
+    b.ne .p3949_0
     ldrb w8, [x24, #1]
     cmp w8, #187
-    b.ne .p3610_0
+    b.ne .p3949_0
     ldrb w8, [x24, #2]
     cmp w8, #191
-    b.ne .p3610_0
+    b.ne .p3949_0
     add x24, x24, #3
     str x24, [x19]
-.p3610_0:
+.p3949_0:
     cmp x24, x23
-    b.eq .p3610_1
+    b.eq .p3949_1
     mov w25, #-10304
-.p3610_2:
+.p3949_2:
     ldr x8, [x22]
     cmp x8, x21
-    b.eq .p3610_3
+    b.eq .p3949_3
     mov x0, x19
     mov x1, x23
     mov w2, w20
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn w0, #2
-    b.eq .p3610_3
+    b.eq .p3949_3
     cmp w0, w20
-    b.hi .p3610_4
+    b.hi .p3949_4
     cmp w0, #16, lsl #12
-    b.lo .p3610_5
+    b.lo .p3949_5
     ldr x8, [x22]
     sub x9, x21, x8
     cmp x9, #4
-    b.lt .p3610_6
+    b.lt .p3949_6
     add w9, w25, w0, lsr #10
     add x10, x8, #2
     str x10, [x22]
@@ -122669,46 +135595,46 @@ _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     add x10, x8, #2
     str x10, [x22]
     strh w9, [x8]
-    b .p3610_7
-.p3610_5:
+    b .p3949_7
+.p3949_5:
     ldr x8, [x22]
     add x9, x8, #2
     str x9, [x22]
     strh w0, [x8]
-.p3610_7:
+.p3949_7:
     ldr x24, [x19]
     cmp x24, x23
-    b.ne .p3610_2
-.p3610_1:
+    b.ne .p3949_2
+.p3949_1:
     mov w0, wzr
-    b .p3610_8
-.p3610_3:
+    b .p3949_8
+.p3949_3:
     mov w0, #1
-    b .p3610_8
-.p3610_4:
+    b .p3949_8
+.p3949_4:
     mov w0, #2
-    b .p3610_9
-.p3610_6:
+    b .p3949_9
+.p3949_6:
     mov w0, #1
-.p3610_9:
+.p3949_9:
     str x24, [x19]
-.p3610_8:
+.p3949_8:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldp x30, x25, [sp], #64
     ret
-.p3610_10:
+.p3949_10:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE11do_encodingEv:
     mov w0, wzr
     ret
-.p3611_0:
+.p3950_0:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3612_0:
+.p3951_0:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE9do_lengthERS0_PKcS4_m:
     mov x1, x3
@@ -122717,7 +135643,7 @@ _ZNKSt7codecvtIDsc11__mbstate_tE9do_lengthERS0_PKcS4_m:
     mov w3, #1114111
     mov w4, wzr
     b _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii
-.p3613_0:
+.p3952_0:
 
 _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii:
     str x30, [sp, #-64]!
@@ -122732,27 +135658,27 @@ _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii:
     mov x19, x0
     cmp x8, #3
     str x0, [sp, #8]
-    b.lt .p3614_0
+    b.lt .p3953_0
     mov x23, x19
-    tbz w4, #2, .p3614_0
+    tbz w4, #2, .p3953_0
     ldrb w8, [x19]
     mov x23, x19
     cmp w8, #239
-    b.ne .p3614_0
+    b.ne .p3953_0
     ldrb w8, [x19, #1]
     mov x23, x19
     cmp w8, #187
-    b.ne .p3614_0
+    b.ne .p3953_0
     ldrb w8, [x19, #2]
     mov x23, x19
     cmp w8, #191
-    b.ne .p3614_0
+    b.ne .p3953_0
     add x23, x19, #3
     str x23, [sp, #8]
-.p3614_0:
-    cbz x21, .p3614_1
+.p3953_0:
+    cbz x21, .p3953_1
     cmp x23, x22
-    b.eq .p3614_1
+    b.eq .p3953_1
     add x0, sp, #8
     mov x1, x22
     mov w2, w20
@@ -122762,16 +135688,16 @@ _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii:
     cmp w9, #0
     cinc x8, x8, ne
     cmp w0, w20
-    b.hi .p3614_1
+    b.hi .p3953_1
     cmp x8, x21
-    b.hi .p3614_1
+    b.hi .p3953_1
     mov w24, #1
-.p3614_2:
+.p3953_2:
     ldr x23, [sp, #8]
     subs x21, x21, x8
-    b.eq .p3614_1
+    b.eq .p3953_1
     cmp x23, x22
-    b.eq .p3614_1
+    b.eq .p3953_1
     add x0, sp, #8
     mov x1, x22
     mov w2, w20
@@ -122780,26 +135706,26 @@ _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii:
     cmp w8, #0
     cinc x8, x24, ne
     cmp w0, w20
-    b.hi .p3614_1
+    b.hi .p3953_1
     cmp x8, x21
-    b.ls .p3614_2
-.p3614_1:
+    b.ls .p3953_2
+.p3953_1:
     sub w0, w23, w19
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldr x30, [sp], #64
     ret
-.p3614_3:
+.p3953_3:
 
 _ZNKSt7codecvtIDsc11__mbstate_tE13do_max_lengthEv:
     mov w0, #4
     ret
-.p3615_0:
+.p3954_0:
 
 _ZNSt7codecvtIDic11__mbstate_tED2Ev:
     b _ZNSt6locale5facetD2Ev
-.p3616_0:
+.p3955_0:
 
 _ZNSt7codecvtIDic11__mbstate_tED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -122808,7 +135734,7 @@ _ZNSt7codecvtIDic11__mbstate_tED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3617_0:
+.p3956_0:
 
 _ZNKSt7codecvtIDic11__mbstate_tE6do_outERS0_PKDiS4_RS4_PcS6_RS6_:
     mov x8, x5
@@ -122821,7 +135747,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE6do_outERS0_PKDiS4_RS4_PcS6_RS6_:
     mov w5, wzr
     str x8, [x7]
     b _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3618_0:
+.p3957_0:
 
 _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     str x30, [sp, #-64]!
@@ -122833,68 +135759,68 @@ _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii:
     stp x20, x19, [sp, #48]
     mov w19, w4
     mov x20, x3
-    tbz w5, #1, .p3619_0
+    tbz w5, #1, .p3958_0
     ldr x8, [x21]
     sub x8, x20, x8
     cmp x8, #3
-    b.hs .p3619_1
-.p3619_2:
+    b.hs .p3958_1
+.p3958_2:
     mov w0, #1
-    b .p3619_3
-.p3619_1:
+    b .p3958_3
+.p3958_1:
     mov w8, #65279
     mov w9, #2
-.p3619_4:
+.p3958_4:
     mov w10, #128
     ldr x11, [x21]
     bfxil w10, w8, #0, #6
     lsr w8, w8, #6
     strb w10, [x11, x9]
     subs x9, x9, #1
-    b.ne .p3619_4
+    b.ne .p3958_4
     ldr x8, [x21]
     mov w9, #239
     strb w9, [x8]
     ldr x8, [x21]
     add x8, x8, #3
     str x8, [x21]
-.p3619_0:
+.p3958_0:
     ldr x8, [x23]
     cmp x8, x22
-    b.eq .p3619_5
+    b.eq .p3958_5
     mov w24, #55296
-.p3619_6:
+.p3958_6:
     ldr w2, [x8]
     mov w0, #2
     cmp w2, w19
-    b.hi .p3619_3
+    b.hi .p3958_3
     and w8, w2, #0xfffff800
     cmp w8, w24
-    b.eq .p3619_3
+    b.eq .p3958_3
     mov x0, x21
     mov x1, x20
     bl _ZL17__lasm_write_utf8RPhS_Di
-    tbz w0, #0, .p3619_2
+    tbz w0, #0, .p3958_2
     ldr x8, [x23]
     add x8, x8, #4
     cmp x8, x22
     str x8, [x23]
-    b.ne .p3619_6
-.p3619_5:
+    b.ne .p3958_6
+.p3958_5:
     mov w0, wzr
-.p3619_3:
+.p3958_3:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldr x30, [sp], #64
     ret
-.p3619_7:
+.p3958_7:
 
 _ZNKSt7codecvtIDic11__mbstate_tE10do_unshiftERS0_PcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3620_0:
+.p3959_0:
 
 _ZNKSt7codecvtIDic11__mbstate_tE5do_inERS0_PKcS4_RS4_PDiS6_RS6_:
     mov x8, x5
@@ -122907,7 +135833,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE5do_inERS0_PKcS4_RS4_PDiS6_RS6_:
     mov w5, wzr
     str x8, [x7]
     b _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3621_0:
+.p3960_0:
 
 _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     str x30, [sp, #-64]!
@@ -122920,67 +135846,67 @@ _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii:
     stp x20, x19, [sp, #48]
     mov w19, w4
     mov x20, x0
-    tbz w5, #2, .p3622_0
+    tbz w5, #2, .p3961_0
     sub x8, x23, x24
     cmp x8, #3
-    b.lt .p3622_0
+    b.lt .p3961_0
     ldrb w8, [x24]
     cmp w8, #239
-    b.ne .p3622_0
+    b.ne .p3961_0
     ldrb w8, [x24, #1]
     cmp w8, #187
-    b.ne .p3622_0
+    b.ne .p3961_0
     ldrb w8, [x24, #2]
     cmp w8, #191
-    b.ne .p3622_0
+    b.ne .p3961_0
     add x24, x24, #3
     str x24, [x20]
-    b .p3622_0
-.p3622_1:
+    b .p3961_0
+.p3961_1:
     ldr x8, [x22]
     cmp x8, x21
-    b.eq .p3622_2
+    b.eq .p3961_2
     mov x0, x20
     mov x1, x23
     mov w2, w19
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn w0, #2
-    b.eq .p3622_2
+    b.eq .p3961_2
     cmp w0, w19
-    b.hi .p3622_3
+    b.hi .p3961_3
     ldr x8, [x22]
     add x9, x8, #4
     str x9, [x22]
     str w0, [x8]
     ldr x24, [x20]
-.p3622_0:
+.p3961_0:
     cmp x24, x23
-    b.ne .p3622_1
+    b.ne .p3961_1
     mov w0, wzr
-    b .p3622_4
-.p3622_2:
+    b .p3961_4
+.p3961_2:
     mov w0, #1
-    b .p3622_4
-.p3622_3:
+    b .p3961_4
+.p3961_3:
     str x24, [x20]
     mov w0, #2
-.p3622_4:
+.p3961_4:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldr x30, [sp], #64
     ret
-.p3622_5:
+.p3961_5:
 
 _ZNKSt7codecvtIDic11__mbstate_tE11do_encodingEv:
     mov w0, wzr
     ret
-.p3623_0:
+.p3962_0:
 
 _ZNKSt7codecvtIDic11__mbstate_tE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3624_0:
+.p3963_0:
 
 _ZNKSt7codecvtIDic11__mbstate_tE9do_lengthERS0_PKcS4_m:
     mov x1, x3
@@ -122989,7 +135915,7 @@ _ZNKSt7codecvtIDic11__mbstate_tE9do_lengthERS0_PKcS4_m:
     mov w3, #1114111
     mov w4, wzr
     b _ZL13__lasm_lengthILi0ELb0EEiPKhS1_mDii
-.p3625_0:
+.p3964_0:
 
 _ZL13__lasm_lengthILi0ELb0EEiPKhS1_mDii:
     sub sp, sp, #64
@@ -123004,63 +135930,63 @@ _ZL13__lasm_lengthILi0ELb0EEiPKhS1_mDii:
     mov x19, x0
     cmp x8, #3
     str x0, [sp, #8]
-    b.lt .p3626_0
+    b.lt .p3965_0
     mov x23, x19
-    tbz w4, #2, .p3626_0
+    tbz w4, #2, .p3965_0
     ldrb w8, [x19]
     mov x23, x19
     cmp w8, #239
-    b.ne .p3626_0
+    b.ne .p3965_0
     ldrb w8, [x19, #1]
     mov x23, x19
     cmp w8, #187
-    b.ne .p3626_0
+    b.ne .p3965_0
     ldrb w8, [x19, #2]
     mov x23, x19
     cmp w8, #191
-    b.ne .p3626_0
+    b.ne .p3965_0
     add x23, x19, #3
     str x23, [sp, #8]
-.p3626_0:
-    cbz x22, .p3626_1
+.p3965_0:
+    cbz x22, .p3965_1
     cmp x23, x21
-    b.eq .p3626_1
+    b.eq .p3965_1
     add x0, sp, #8
     mov x1, x21
     mov w2, w20
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmp w0, w20
-    b.hi .p3626_1
+    b.hi .p3965_1
     sub x22, x22, #1
-.p3626_2:
+.p3965_2:
     ldr x23, [sp, #8]
     subs x22, x22, #1
-    b.lo .p3626_1
+    b.lo .p3965_1
     cmp x23, x21
-    b.eq .p3626_1
+    b.eq .p3965_1
     add x0, sp, #8
     mov x1, x21
     mov w2, w20
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmp w0, w20
-    b.ls .p3626_2
-.p3626_1:
+    b.ls .p3965_2
+.p3965_1:
     sub w0, w23, w19
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x30, x23, [sp, #16]
     add sp, sp, #64
     ret
-.p3626_3:
+.p3965_3:
 
 _ZNKSt7codecvtIDic11__mbstate_tE13do_max_lengthEv:
     mov w0, #4
     ret
-.p3627_0:
+.p3966_0:
 
 _ZNSt7codecvtIDsDu11__mbstate_tED2Ev:
     b _ZNSt6locale5facetD2Ev
-.p3628_0:
+.p3967_0:
 
 _ZNSt7codecvtIDsDu11__mbstate_tED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -123069,7 +135995,7 @@ _ZNSt7codecvtIDsDu11__mbstate_tED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3629_0:
+.p3968_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE6do_outERS0_PKDsS4_RS4_PDuS6_RS6_:
     mov x8, x5
@@ -123082,13 +136008,13 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE6do_outERS0_PKDsS4_RS4_PDuS6_RS6_:
     mov w5, wzr
     str x8, [x7]
     b _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3630_0:
+.p3969_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3631_0:
+.p3970_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDsS6_RS6_:
     mov x8, x5
@@ -123101,17 +136027,17 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDsS6_RS6_:
     mov w5, wzr
     str x8, [x7]
     b _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3632_0:
+.p3971_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE11do_encodingEv:
     mov w0, wzr
     ret
-.p3633_0:
+.p3972_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3634_0:
+.p3973_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE9do_lengthERS0_PKDuS4_m:
     mov x1, x3
@@ -123120,16 +136046,16 @@ _ZNKSt7codecvtIDsDu11__mbstate_tE9do_lengthERS0_PKDuS4_m:
     mov w3, #1114111
     mov w4, wzr
     b _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii
-.p3635_0:
+.p3974_0:
 
 _ZNKSt7codecvtIDsDu11__mbstate_tE13do_max_lengthEv:
     mov w0, #4
     ret
-.p3636_0:
+.p3975_0:
 
 _ZNSt7codecvtIDiDu11__mbstate_tED2Ev:
     b _ZNSt6locale5facetD2Ev
-.p3637_0:
+.p3976_0:
 
 _ZNSt7codecvtIDiDu11__mbstate_tED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -123138,7 +136064,7 @@ _ZNSt7codecvtIDiDu11__mbstate_tED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3638_0:
+.p3977_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE6do_outERS0_PKDiS4_RS4_PDuS6_RS6_:
     mov x8, x5
@@ -123151,13 +136077,13 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE6do_outERS0_PKDiS4_RS4_PDuS6_RS6_:
     mov w5, wzr
     str x8, [x7]
     b _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3639_0:
+.p3978_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE10do_unshiftERS0_PDuS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3640_0:
+.p3979_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDiS6_RS6_:
     mov x8, x5
@@ -123170,17 +136096,17 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE5do_inERS0_PKDuS4_RS4_PDiS6_RS6_:
     mov w5, wzr
     str x8, [x7]
     b _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3641_0:
+.p3980_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE11do_encodingEv:
     mov w0, wzr
     ret
-.p3642_0:
+.p3981_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3643_0:
+.p3982_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE9do_lengthERS0_PKDuS4_m:
     mov x1, x3
@@ -123189,12 +136115,12 @@ _ZNKSt7codecvtIDiDu11__mbstate_tE9do_lengthERS0_PKDuS4_m:
     mov w3, #1114111
     mov w4, wzr
     b _ZL13__lasm_lengthILi0ELb0EEiPKhS1_mDii
-.p3644_0:
+.p3983_0:
 
 _ZNKSt7codecvtIDiDu11__mbstate_tE13do_max_lengthEv:
     mov w0, #4
     ret
-.p3645_0:
+.p3984_0:
 
 _ZNSt19__codecvt_utf8_baseIDsED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -123203,7 +136129,7 @@ _ZNSt19__codecvt_utf8_baseIDsED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3646_0:
+.p3985_0:
 
 _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     str x30, [sp, #-64]!
@@ -123218,67 +136144,67 @@ _ZNKSt19__codecvt_utf8_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     stp x20, x19, [sp, #48]
     mov x19, x7
     mov x20, x6
-    tbz w8, #1, .p3647_0
+    tbz w8, #1, .p3986_0
     sub x8, x20, x5
     cmp x8, #3
-    b.hs .p3647_1
-.p3647_2:
+    b.hs .p3986_1
+.p3986_2:
     mov w0, #1
-    b .p3647_3
-.p3647_1:
+    b .p3986_3
+.p3986_1:
     mov w8, #65279
     mov w9, #2
-.p3647_4:
+.p3986_4:
     mov w10, #128
     ldr x11, [x19]
     bfxil w10, w8, #0, #6
     lsr w8, w8, #6
     strb w10, [x11, x9]
     subs x9, x9, #1
-    b.ne .p3647_4
+    b.ne .p3986_4
     ldr x8, [x19]
     mov w9, #239
     strb w9, [x8]
     ldr x8, [x19]
     add x8, x8, #3
     str x8, [x19]
-.p3647_0:
+.p3986_0:
     ldr x8, [x21]
     cmp x8, x22
-    b.eq .p3647_5
+    b.eq .p3986_5
     mov w24, #55296
-.p3647_6:
+.p3986_6:
     ldrh w2, [x8]
     mov w0, #2
     cmp w2, w23
-    b.hi .p3647_3
+    b.hi .p3986_3
     and w8, w2, #0xf800
     cmp w8, w24
-    b.eq .p3647_3
+    b.eq .p3986_3
     mov x0, x19
     mov x1, x20
     bl _ZL17__lasm_write_utf8RPhS_Di
-    tbz w0, #0, .p3647_2
+    tbz w0, #0, .p3986_2
     ldr x8, [x21]
     add x8, x8, #2
     cmp x8, x22
     str x8, [x21]
-    b.ne .p3647_6
-.p3647_5:
+    b.ne .p3986_6
+.p3986_5:
     mov w0, wzr
-.p3647_3:
+.p3986_3:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldr x30, [sp], #64
     ret
-.p3647_7:
+.p3986_7:
 
 _ZNKSt19__codecvt_utf8_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3648_0:
+.p3987_0:
 
 _ZNKSt19__codecvt_utf8_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     str x30, [sp, #-64]!
@@ -123294,71 +136220,71 @@ _ZNKSt19__codecvt_utf8_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     mov x19, x7
     mov x20, x6
     mov x22, x3
-    tbz w9, #2, .p3649_0
+    tbz w9, #2, .p3988_0
     sub x9, x22, x24
     cmp x9, #3
-    b.lt .p3649_0
+    b.lt .p3988_0
     ldrb w9, [x24]
     cmp w9, #239
-    b.ne .p3649_0
+    b.ne .p3988_0
     ldrb w9, [x24, #1]
     cmp w9, #187
-    b.ne .p3649_0
+    b.ne .p3988_0
     ldrb w9, [x24, #2]
     cmp w9, #191
-    b.ne .p3649_0
+    b.ne .p3988_0
     add x24, x24, #3
     str x24, [x21]
-.p3649_0:
+.p3988_0:
     mov w9, #65535
     cmp w8, w9
     csel w23, w8, w9, lo
-.p3649_1:
+.p3988_1:
     cmp x24, x22
-    b.eq .p3649_2
+    b.eq .p3988_2
     ldr x8, [x19]
     cmp x8, x20
-    b.eq .p3649_3
+    b.eq .p3988_3
     mov x0, x21
     mov x1, x22
     mov w2, w23
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn w0, #2
-    b.eq .p3649_3
+    b.eq .p3988_3
     cmp w0, w23
-    b.hi .p3649_4
+    b.hi .p3988_4
     ldr x8, [x19]
     add x9, x8, #2
     str x9, [x19]
     strh w0, [x8]
     ldr x24, [x21]
-    b .p3649_1
-.p3649_2:
+    b .p3988_1
+.p3988_2:
     mov w0, wzr
-    b .p3649_5
-.p3649_3:
+    b .p3988_5
+.p3988_3:
     mov w0, #1
-    b .p3649_5
-.p3649_4:
+    b .p3988_5
+.p3988_4:
     str x24, [x21]
     mov w0, #2
-.p3649_5:
+.p3988_5:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldr x30, [sp], #64
     ret
-.p3649_6:
+.p3988_6:
 
 _ZNKSt19__codecvt_utf8_baseIDsE11do_encodingEv:
     mov w0, wzr
     ret
-.p3650_0:
+.p3989_0:
 
 _ZNKSt19__codecvt_utf8_baseIDsE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3651_0:
+.p3990_0:
 
 _ZNKSt19__codecvt_utf8_baseIDsE9do_lengthER11__mbstate_tPKcS4_m:
     sub sp, sp, #64
@@ -123374,57 +136300,57 @@ _ZNKSt19__codecvt_utf8_baseIDsE9do_lengthER11__mbstate_tPKcS4_m:
     mov x20, x3
     mov x19, x2
     str x2, [sp, #8]
-    b.lt .p3652_0
+    b.lt .p3991_0
     mov x23, x19
-    tbz w9, #2, .p3652_0
+    tbz w9, #2, .p3991_0
     ldrb w9, [x19]
     mov x23, x19
     cmp w9, #239
-    b.ne .p3652_0
+    b.ne .p3991_0
     ldrb w9, [x19, #1]
     mov x23, x19
     cmp w9, #187
-    b.ne .p3652_0
+    b.ne .p3991_0
     ldrb w9, [x19, #2]
     mov x23, x19
     cmp w9, #191
-    b.ne .p3652_0
+    b.ne .p3991_0
     add x23, x19, #3
     str x23, [sp, #8]
-.p3652_0:
+.p3991_0:
     mov w9, #65535
     cmp w8, w9
     csel w22, w8, w9, lo
-    cbz x21, .p3652_1
+    cbz x21, .p3991_1
     cmp x23, x20
-    b.eq .p3652_1
+    b.eq .p3991_1
     add x0, sp, #8
     mov x1, x20
     mov w2, w22
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmp w0, w22
-    b.hi .p3652_1
+    b.hi .p3991_1
     sub x21, x21, #1
-.p3652_2:
+.p3991_2:
     ldr x23, [sp, #8]
     subs x21, x21, #1
-    b.lo .p3652_1
+    b.lo .p3991_1
     cmp x23, x20
-    b.eq .p3652_1
+    b.eq .p3991_1
     add x0, sp, #8
     mov x1, x20
     mov w2, w22
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmp w0, w22
-    b.ls .p3652_2
-.p3652_1:
+    b.ls .p3991_2
+.p3991_1:
     sub w0, w23, w19
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x30, x23, [sp, #16]
     add sp, sp, #64
     ret
-.p3652_3:
+.p3991_3:
 
 _ZNKSt19__codecvt_utf8_baseIDsE13do_max_lengthEv:
     ldrb w9, [x0, #24]
@@ -123433,7 +136359,7 @@ _ZNKSt19__codecvt_utf8_baseIDsE13do_max_lengthEv:
     mov w9, #3
     csel w0, w9, w8, eq
     ret
-.p3653_0:
+.p3992_0:
 
 _ZNSt20__codecvt_utf16_baseIDsED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -123442,7 +136368,7 @@ _ZNSt20__codecvt_utf16_baseIDsED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3654_0:
+.p3993_0:
 
 _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     stp x30, x25, [sp, #-64]!
@@ -123457,58 +136383,58 @@ _ZNKSt20__codecvt_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     stp x20, x19, [sp, #48]
     mov x19, x7
     mov x20, x6
-    tbz w22, #1, .p3655_0
+    tbz w22, #1, .p3994_0
     mov x0, x19
     mov x1, x20
     mov w2, #65279
     mov w3, w22
     bl _ZL18__lasm_write_utf16RPhS_Dii
-    tbz w0, #0, .p3655_1
-.p3655_0:
+    tbz w0, #0, .p3994_1
+.p3994_0:
     ldr x8, [x21]
     cmp x8, x23
-    b.eq .p3655_2
+    b.eq .p3994_2
     mov w25, #55296
-.p3655_3:
+.p3994_3:
     ldr x9, [x19]
     sub x9, x20, x9
     cmp x9, #2
-    b.lt .p3655_1
+    b.lt .p3994_1
     ldrh w2, [x8]
     mov w0, #2
     cmp w2, w24
-    b.hi .p3655_4
+    b.hi .p3994_4
     and w8, w2, #0xf800
     cmp w8, w25
-    b.eq .p3655_4
+    b.eq .p3994_4
     mov x0, x19
     mov x1, x20
     mov w3, w22
     bl _ZL18__lasm_write_utf16RPhS_Dii
-    tbz w0, #0, .p3655_1
+    tbz w0, #0, .p3994_1
     ldr x8, [x21]
     add x8, x8, #2
     cmp x8, x23
     str x8, [x21]
-    b.ne .p3655_3
-.p3655_2:
+    b.ne .p3994_3
+.p3994_2:
     mov w0, wzr
-    b .p3655_4
-.p3655_1:
+    b .p3994_4
+.p3994_1:
     mov w0, #1
-.p3655_4:
+.p3994_4:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldp x30, x25, [sp], #64
     ret
-.p3655_5:
+.p3994_5:
 
 _ZNKSt20__codecvt_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3656_0:
+.p3995_0:
 
 _ZNKSt20__codecvt_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     str x2, [x4]
@@ -123516,133 +136442,133 @@ _ZNKSt20__codecvt_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     ldr w9, [x0, #24]
     ldr w10, [x0, #16]
     ldr x8, [x4]
-    tbz w9, #2, .p3657_0
+    tbz w9, #2, .p3996_0
     sub x11, x3, x8
     cmp x11, #2
-    b.lt .p3657_0
+    b.lt .p3996_0
     ldrb w11, [x8]
     cmp w11, #254
-    b.lo .p3657_0
+    b.lo .p3996_0
     ldrb w12, [x8, #1]
     eor w12, w12, w11
     and w12, w12, #0xff
     cmp w12, #1
-    b.ne .p3657_0
+    b.ne .p3996_0
     cmp w11, #255
     add x8, x8, #2
     cset w9, eq
     str x8, [x4]
-.p3657_0:
+.p3996_0:
     mov w11, #65535
     cmp w10, w11
     csel w10, w10, w11, lo
     cmp x8, x3
-    b.eq .p3657_1
+    b.eq .p3996_1
     and x9, x9, #0x1
     mov w0, #1
     eor x11, x9, #0x1
-.p3657_2:
+.p3996_2:
     ldr x12, [x7]
     cmp x12, x6
-    b.eq .p3657_3
+    b.eq .p3996_3
     sub x12, x3, x8
     cmp x12, #2
-    b.lt .p3657_3
+    b.lt .p3996_3
     ldrb w12, [x8, x9]
     and w13, w12, #0xf8
     cmp w13, #216
-    b.eq .p3657_4
+    b.eq .p3996_4
     ldrb w13, [x8, x11]
     orr w12, w13, w12, lsl #8
     add x13, x8, #2
     str x13, [x4]
     cmp w12, w10
-    b.hi .p3657_4
+    b.hi .p3996_4
     ldr x8, [x7]
     add x13, x8, #2
     str x13, [x7]
     strh w12, [x8]
     ldr x8, [x4]
     cmp x8, x3
-    b.ne .p3657_2
-.p3657_1:
+    b.ne .p3996_2
+.p3996_1:
     mov w0, wzr
-.p3657_3:
+.p3996_3:
     ret
-.p3657_4:
+.p3996_4:
     mov w0, #2
     str x8, [x4]
     ret
-.p3657_5:
+.p3996_5:
 
 _ZNKSt20__codecvt_utf16_baseIDsE11do_encodingEv:
     mov w0, wzr
     ret
-.p3658_0:
+.p3997_0:
 
 _ZNKSt20__codecvt_utf16_baseIDsE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3659_0:
+.p3998_0:
 
 _ZNKSt20__codecvt_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_m:
     sub x11, x3, x2
     ldr w10, [x0, #16]
     ldr w9, [x0, #24]
     cmp x11, #2
-    b.lt .p3660_0
-    tbz w9, #2, .p3660_0
+    b.lt .p3999_0
+    tbz w9, #2, .p3999_0
     ldrb w12, [x2]
     cmp w12, #254
-    b.lo .p3660_0
+    b.lo .p3999_0
     ldrb w8, [x2, #1]
     eor w8, w8, w12
     and w8, w8, #0xff
     cmp w8, #1
     mov x8, x2
-    b.ne .p3660_1
+    b.ne .p3999_1
     cmp w12, #255
     add x8, x2, #2
     cset w9, eq
     sub x11, x3, x8
-    b .p3660_1
-.p3660_0:
+    b .p3999_1
+.p3999_0:
     mov x8, x2
-.p3660_1:
+.p3999_1:
     mov w12, #65535
     cmp w10, w12
     csel w10, w10, w12, lo
-    cbz x4, .p3660_2
+    cbz x4, .p3999_2
     cmp x8, x3
-    b.eq .p3660_2
+    b.eq .p3999_2
     cmp x11, #2
-    b.lt .p3660_2
+    b.lt .p3999_2
     and x9, x9, #0x1
     sub x13, x3, x8
     sub x12, x4, #1
     eor x11, x9, #0x1
     sub x13, x13, #2
-.p3660_3:
+.p3999_3:
     ldrb w14, [x8, x9]
     and w15, w14, #0xf8
     cmp w15, #216
-    b.eq .p3660_2
+    b.eq .p3999_2
     ldrb w15, [x8, x11]
     orr w14, w15, w14, lsl #8
     cmp w14, w10
-    b.hi .p3660_2
+    b.hi .p3999_2
     add x8, x8, #2
-    cbz x12, .p3660_2
+    cbz x12, .p3999_2
     cmp x8, x3
-    b.eq .p3660_2
+    b.eq .p3999_2
     cmp x13, #1
     sub x13, x13, #2
     sub x12, x12, #1
-    b.gt .p3660_3
-.p3660_2:
+    b.gt .p3999_3
+.p3999_2:
     sub w0, w8, w2
     ret
-.p3660_4:
+.p3999_4:
 
 _ZNKSt20__codecvt_utf16_baseIDsE13do_max_lengthEv:
     ldr w8, [x0, #24]
@@ -123650,7 +136576,7 @@ _ZNKSt20__codecvt_utf16_baseIDsE13do_max_lengthEv:
     and w8, w8, #0x2
     add w0, w8, #2
     ret
-.p3661_0:
+.p4000_0:
 
 _ZNSt25__codecvt_utf8_utf16_baseIDsED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -123659,7 +136585,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIDsED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3662_0:
+.p4001_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     str x2, [x4]
@@ -123672,13 +136598,13 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE6do_outER11__mbstate_tPKDsS4_RS4_PcS6_RS6_:
     ldr w5, [x0, #24]
     mov x0, x8
     b _ZL10__lasm_outIDsLi2EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3663_0:
+.p4002_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3664_0:
+.p4003_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     str x2, [x4]
@@ -123691,17 +136617,17 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE5do_inER11__mbstate_tPKcS4_RS4_PDsS6_RS6_:
     ldr w5, [x0, #24]
     mov x0, x8
     b _ZL9__lasm_inIDsLi2EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3665_0:
+.p4004_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE11do_encodingEv:
     mov w0, wzr
     ret
-.p3666_0:
+.p4005_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3667_0:
+.p4006_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_m:
     ldr w8, [x0, #24]
@@ -123711,7 +136637,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE9do_lengthER11__mbstate_tPKcS4_m:
     mov x2, x4
     mov w4, w8
     b _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii
-.p3668_0:
+.p4007_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDsE13do_max_lengthEv:
     ldrb w9, [x0, #24]
@@ -123720,7 +136646,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDsE13do_max_lengthEv:
     mov w9, #4
     csel w0, w9, w8, eq
     ret
-.p3669_0:
+.p4008_0:
 
 _ZNSt19__codecvt_utf8_baseIDiED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -123729,7 +136655,7 @@ _ZNSt19__codecvt_utf8_baseIDiED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3670_0:
+.p4009_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     str x2, [x4]
@@ -123742,13 +136668,13 @@ _ZNKSt19__codecvt_utf8_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     ldr w5, [x0, #24]
     mov x0, x8
     b _ZL10__lasm_outIDiLi0EENSt12codecvt_base6resultERPKT_S4_RPhS6_Dii
-.p3671_0:
+.p4010_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3672_0:
+.p4011_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     str x2, [x4]
@@ -123761,17 +136687,17 @@ _ZNKSt19__codecvt_utf8_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     ldr w5, [x0, #24]
     mov x0, x8
     b _ZL9__lasm_inIDiLi0EENSt12codecvt_base6resultERPKhS3_RPT_S6_Dii
-.p3673_0:
+.p4012_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE11do_encodingEv:
     mov w0, wzr
     ret
-.p3674_0:
+.p4013_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3675_0:
+.p4014_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE9do_lengthER11__mbstate_tPKcS4_m:
     ldr w8, [x0, #24]
@@ -123781,7 +136707,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE9do_lengthER11__mbstate_tPKcS4_m:
     mov x2, x4
     mov w4, w8
     b _ZL13__lasm_lengthILi0ELb0EEiPKhS1_mDii
-.p3676_0:
+.p4015_0:
 
 _ZNKSt19__codecvt_utf8_baseIDiE13do_max_lengthEv:
     ldrb w9, [x0, #24]
@@ -123790,7 +136716,7 @@ _ZNKSt19__codecvt_utf8_baseIDiE13do_max_lengthEv:
     mov w9, #4
     csel w0, w9, w8, eq
     ret
-.p3677_0:
+.p4016_0:
 
 _ZNSt20__codecvt_utf16_baseIDiED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -123799,7 +136725,7 @@ _ZNSt20__codecvt_utf16_baseIDiED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3678_0:
+.p4017_0:
 
 _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     stp x30, x25, [sp, #-64]!
@@ -123814,54 +136740,54 @@ _ZNKSt20__codecvt_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     stp x20, x19, [sp, #48]
     mov x19, x7
     mov x20, x6
-    tbz w22, #1, .p3679_0
+    tbz w22, #1, .p4018_0
     mov x0, x19
     mov x1, x20
     mov w2, #65279
     mov w3, w22
     bl _ZL18__lasm_write_utf16RPhS_Dii
-    tbz w0, #0, .p3679_1
-.p3679_0:
+    tbz w0, #0, .p4018_1
+.p4018_0:
     ldr x8, [x21]
     cmp x8, x23
-    b.eq .p3679_2
+    b.eq .p4018_2
     mov w25, #55296
-.p3679_3:
+.p4018_3:
     ldr w2, [x8]
     mov w0, #2
     cmp w2, w24
-    b.hi .p3679_4
+    b.hi .p4018_4
     and w8, w2, #0xfffff800
     cmp w8, w25
-    b.eq .p3679_4
+    b.eq .p4018_4
     mov x0, x19
     mov x1, x20
     mov w3, w22
     bl _ZL18__lasm_write_utf16RPhS_Dii
-    tbz w0, #0, .p3679_1
+    tbz w0, #0, .p4018_1
     ldr x8, [x21]
     add x8, x8, #4
     cmp x8, x23
     str x8, [x21]
-    b.ne .p3679_3
-.p3679_2:
+    b.ne .p4018_3
+.p4018_2:
     mov w0, wzr
-    b .p3679_4
-.p3679_1:
+    b .p4018_4
+.p4018_1:
     mov w0, #1
-.p3679_4:
+.p4018_4:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldp x30, x25, [sp], #64
     ret
-.p3679_5:
+.p4018_5:
 
 _ZNKSt20__codecvt_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3680_0:
+.p4019_0:
 
 _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     str x2, [x4]
@@ -123869,47 +136795,47 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     ldr w10, [x0, #24]
     ldr w8, [x0, #16]
     ldr x9, [x4]
-    tbz w10, #2, .p3681_0
+    tbz w10, #2, .p4020_0
     sub x11, x3, x9
     cmp x11, #2
-    b.lt .p3681_0
+    b.lt .p4020_0
     ldrb w11, [x9]
     cmp w11, #254
-    b.lo .p3681_0
+    b.lo .p4020_0
     ldrb w12, [x9, #1]
     eor w12, w12, w11
     and w12, w12, #0xff
     cmp w12, #1
-    b.ne .p3681_0
+    b.ne .p4020_0
     cmp w11, #255
     add x9, x9, #2
     cset w10, eq
     str x9, [x4]
-.p3681_0:
+.p4020_0:
     cmp x9, x3
-    b.eq .p3681_1
+    b.eq .p4020_1
     and x10, x10, #0x1
     mov w12, #-55296
     mov w13, #2
     eor x11, x10, #0x1
     mov w14, #-56320
-.p3681_2:
+.p4020_2:
     ldr x15, [x7]
     cmp x15, x6
-    b.eq .p3681_3
+    b.eq .p4020_3
     sub x17, x3, x9
     cmp x17, #2
-    b.lt .p3681_3
+    b.lt .p4020_3
     ldrb w18, [x9, x10]
     ldrb w15, [x9, x11]
     orr w15, w15, w18, lsl #8
     add w16, w15, w12
     cmp w16, #1023
-    b.hi .p3681_4
+    b.hi .p4020_4
     cmp w8, #16, lsl #12
-    b.lo .p3681_5
+    b.lo .p4020_5
     cmp x17, #4
-    b.lo .p3681_3
+    b.lo .p4020_3
     cmp w10, #0
     cinc x15, x13, eq
     cinc x17, x13, ne
@@ -123918,53 +136844,53 @@ _ZNKSt20__codecvt_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     orr w15, w15, w17, lsl #8
     add w15, w15, w14
     cmp w15, #1023
-    b.hi .p3681_5
+    b.hi .p4020_5
     add w15, w15, w16, lsl #10
     add x16, x9, #2
     add w15, w15, #16, lsl #12
-    b .p3681_6
-.p3681_4:
+    b .p4020_6
+.p4020_4:
     and w16, w18, #0xfc
     cmp w16, #220
     mov x16, x9
-    b.ne .p3681_6
-.p3681_5:
+    b.ne .p4020_6
+.p4020_5:
     mov w15, #-1
-    b .p3681_7
-.p3681_6:
+    b .p4020_7
+.p4020_6:
     add x16, x16, #2
     str x16, [x4]
-.p3681_7:
+.p4020_7:
     cmp w15, w8
-    b.hi .p3681_8
+    b.hi .p4020_8
     ldr x9, [x7]
     add x16, x9, #4
     str x16, [x7]
     str w15, [x9]
     ldr x9, [x4]
     cmp x9, x3
-    b.ne .p3681_2
-.p3681_1:
+    b.ne .p4020_2
+.p4020_1:
     mov w0, wzr
     ret
-.p3681_3:
+.p4020_3:
     mov w0, #1
     ret
-.p3681_8:
+.p4020_8:
     mov w0, #2
     str x9, [x4]
     ret
-.p3681_9:
+.p4020_9:
 
 _ZNKSt20__codecvt_utf16_baseIDiE11do_encodingEv:
     mov w0, wzr
     ret
-.p3682_0:
+.p4021_0:
 
 _ZNKSt20__codecvt_utf16_baseIDiE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3683_0:
+.p4022_0:
 
 _ZNKSt20__codecvt_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_m:
     ldr w8, [x0, #24]
@@ -123974,56 +136900,56 @@ _ZNKSt20__codecvt_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_m:
     mov x2, x4
     mov w4, w8
     b _ZL13__lasm_lengthILi1ELb0EEiPKhS1_mDii
-.p3684_0:
+.p4023_0:
 
 _ZL13__lasm_lengthILi1ELb0EEiPKhS1_mDii:
     sub x8, x1, x0
     cmp x8, #2
-    b.lt .p3685_0
-    tbz w4, #2, .p3685_0
+    b.lt .p4024_0
+    tbz w4, #2, .p4024_0
     ldrb w9, [x0]
     cmp w9, #254
-    b.lo .p3685_0
+    b.lo .p4024_0
     ldrb w8, [x0, #1]
     eor w8, w8, w9
     and w8, w8, #0xff
     cmp w8, #1
     mov x8, x0
-    b.ne .p3685_1
+    b.ne .p4024_1
     cmp w9, #255
     add x8, x0, #2
     cset w4, eq
-    b .p3685_1
-.p3685_0:
+    b .p4024_1
+.p4024_0:
     mov x8, x0
-.p3685_1:
-    cbz x2, .p3685_2
+.p4024_1:
+    cbz x2, .p4024_2
     cmp x8, x1
-    b.eq .p3685_2
+    b.eq .p4024_2
     and x9, x4, #0x1
     sub x10, x2, #1
     mov w12, #-55296
     eor x11, x9, #0x1
     mov w13, #2
     mov w14, #-56320
-.p3685_3:
+.p4024_3:
     sub x17, x1, x8
     cmp x17, #2
-    b.ge .p3685_4
-.p3685_5:
+    b.ge .p4024_4
+.p4024_5:
     mov w15, #-2
-    b .p3685_6
-.p3685_4:
+    b .p4024_6
+.p4024_4:
     ldrb w18, [x8, x9]
     ldrb w15, [x8, x11]
     orr w15, w15, w18, lsl #8
     add w16, w15, w12
     cmp w16, #1023
-    b.hi .p3685_7
+    b.hi .p4024_7
     cmp w3, #16, lsl #12
-    b.lo .p3685_8
+    b.lo .p4024_8
     cmp x17, #4
-    b.lo .p3685_5
+    b.lo .p4024_5
     cmp w9, #0
     cinc x15, x13, eq
     cinc x17, x13, ne
@@ -124032,38 +136958,38 @@ _ZL13__lasm_lengthILi1ELb0EEiPKhS1_mDii:
     orr w15, w15, w17, lsl #8
     add w15, w15, w14
     cmp w15, #1023
-    b.hi .p3685_8
+    b.hi .p4024_8
     add w15, w15, w16, lsl #10
     add x16, x8, #2
     add w15, w15, #16, lsl #12
-    b .p3685_9
-.p3685_7:
+    b .p4024_9
+.p4024_7:
     and w16, w18, #0xfc
     cmp w16, #220
     mov x16, x8
-    b.ne .p3685_9
-.p3685_8:
+    b.ne .p4024_9
+.p4024_8:
     mov w15, #-1
-.p3685_6:
+.p4024_6:
     mov x16, x8
-.p3685_10:
+.p4024_10:
     cmp w15, w3
-    b.hi .p3685_2
+    b.hi .p4024_2
     subs x10, x10, #1
-    b.lo .p3685_11
+    b.lo .p4024_11
     cmp x16, x1
     mov x8, x16
-    b.ne .p3685_3
-    b .p3685_2
-.p3685_9:
+    b.ne .p4024_3
+    b .p4024_2
+.p4024_9:
     add x16, x16, #2
-    b .p3685_10
-.p3685_11:
+    b .p4024_10
+.p4024_11:
     mov x8, x16
-.p3685_2:
+.p4024_2:
     sub w0, w8, w0
     ret
-.p3685_12:
+.p4024_12:
 
 _ZNKSt20__codecvt_utf16_baseIDiE13do_max_lengthEv:
     ldr w8, [x0, #24]
@@ -124071,7 +136997,7 @@ _ZNKSt20__codecvt_utf16_baseIDiE13do_max_lengthEv:
     and w8, w8, #0x2
     orr w0, w8, #0x4
     ret
-.p3686_0:
+.p4025_0:
 
 _ZNSt25__codecvt_utf8_utf16_baseIDiED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -124080,7 +137006,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIDiED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3687_0:
+.p4026_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     str x30, [sp, #-80]!
@@ -124096,75 +137022,75 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     mov x19, x7
     mov x20, x6
     stp x26, x25, [sp, #16]
-    tbz w8, #1, .p3688_0
+    tbz w8, #1, .p4027_0
     sub x8, x20, x5
     cmp x8, #3
-    b.hs .p3688_1
-.p3688_2:
+    b.hs .p4027_1
+.p4027_2:
     mov w23, #1
-    b .p3688_3
-.p3688_1:
+    b .p4027_3
+.p4027_1:
     mov w8, #65279
     mov w9, #2
-.p3688_4:
+.p4027_4:
     mov w10, #128
     ldr x11, [x19]
     bfxil w10, w8, #0, #6
     lsr w8, w8, #6
     strb w10, [x11, x9]
     subs x9, x9, #1
-    b.ne .p3688_4
+    b.ne .p4027_4
     ldr x8, [x19]
     mov w9, #239
     strb w9, [x8]
     ldr x8, [x19]
     add x8, x8, #3
     str x8, [x19]
-.p3688_0:
+.p4027_0:
     ldr x8, [x21]
     cmp x8, x22
-    b.eq .p3688_5
+    b.eq .p4027_5
     mov w25, #-55296
     mov w26, #-56320
-.p3688_6:
+.p4027_6:
     ldr w2, [x8]
     add w9, w2, w25
     cmp w9, #2047
-    b.hi .p3688_7
+    b.hi .p4027_7
     lsr w10, w2, #10
     cmp w10, #54
-    b.hi .p3688_8
+    b.hi .p4027_8
     sub x10, x22, x8
     cmp x10, #8
-    b.lt .p3688_2
+    b.lt .p4027_2
     ldr w8, [x8, #4]
     mov w23, #2
     add w8, w8, w26
     cmp w8, #1023
-    b.hi .p3688_3
+    b.hi .p4027_3
     add w8, w8, w9, lsl #10
     add w2, w8, #16, lsl #12
-    b .p3688_9
-.p3688_7:
+    b .p4027_9
+.p4027_7:
     mov w23, #1
-.p3688_9:
+.p4027_9:
     cmp w2, w24
-    b.hi .p3688_8
+    b.hi .p4027_8
     mov x0, x19
     mov x1, x20
     bl _ZL17__lasm_write_utf8RPhS_Di
-    tbz w0, #0, .p3688_2
+    tbz w0, #0, .p4027_2
     ldr x8, [x21]
     add x8, x8, x23, lsl #2
     cmp x8, x22
     str x8, [x21]
-    b.ne .p3688_6
-.p3688_5:
+    b.ne .p4027_6
+.p4027_5:
     mov w23, wzr
-    b .p3688_3
-.p3688_8:
+    b .p4027_3
+.p4027_8:
     mov w23, #2
-.p3688_3:
+.p4027_3:
     mov w0, w23
     ldp x20, x19, [sp, #64]
     ldp x22, x21, [sp, #48]
@@ -124172,13 +137098,13 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE6do_outER11__mbstate_tPKDiS4_RS4_PcS6_RS6_:
     ldp x26, x25, [sp, #16]
     ldr x30, [sp], #80
     ret
-.p3688_10:
+.p4027_10:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3689_0:
+.p4028_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     stp x30, x25, [sp, #-64]!
@@ -124194,43 +137120,43 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     mov x20, x7
     mov x19, x4
     mov x23, x3
-    tbz w8, #2, .p3690_0
+    tbz w8, #2, .p4029_0
     sub x8, x23, x24
     cmp x8, #3
-    b.lt .p3690_0
+    b.lt .p4029_0
     ldrb w8, [x24]
     cmp w8, #239
-    b.ne .p3690_0
+    b.ne .p4029_0
     ldrb w8, [x24, #1]
     cmp w8, #187
-    b.ne .p3690_0
+    b.ne .p4029_0
     ldrb w8, [x24, #2]
     cmp w8, #191
-    b.ne .p3690_0
+    b.ne .p4029_0
     add x24, x24, #3
     str x24, [x19]
-.p3690_0:
+.p4029_0:
     cmp x24, x23
-    b.eq .p3690_1
+    b.eq .p4029_1
     mov w25, #55232
-.p3690_2:
+.p4029_2:
     ldr x8, [x20]
     cmp x8, x21
-    b.eq .p3690_3
+    b.eq .p4029_3
     mov x0, x19
     mov x1, x23
     mov w2, w22
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn w0, #2
-    b.eq .p3690_3
+    b.eq .p4029_3
     cmp w0, w22
-    b.hi .p3690_4
+    b.hi .p4029_4
     ldr x8, [x20]
     cmp w0, #16, lsl #12
-    b.lo .p3690_5
+    b.lo .p4029_5
     sub x9, x21, x8
     cmp x9, #8
-    b.lt .p3690_6
+    b.lt .p4029_6
     add w9, w25, w0, lsr #10
     add x10, x8, #4
     str x10, [x20]
@@ -124241,45 +137167,45 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE5do_inER11__mbstate_tPKcS4_RS4_PDiS6_RS6_:
     add x10, x8, #4
     str x10, [x20]
     str w9, [x8]
-    b .p3690_7
-.p3690_5:
+    b .p4029_7
+.p4029_5:
     add x9, x8, #4
     str x9, [x20]
     str w0, [x8]
-.p3690_7:
+.p4029_7:
     ldr x24, [x19]
     cmp x24, x23
-    b.ne .p3690_2
-.p3690_1:
+    b.ne .p4029_2
+.p4029_1:
     mov w0, wzr
-    b .p3690_8
-.p3690_3:
+    b .p4029_8
+.p4029_3:
     mov w0, #1
-    b .p3690_8
-.p3690_4:
+    b .p4029_8
+.p4029_4:
     mov w0, #2
-    b .p3690_9
-.p3690_6:
+    b .p4029_9
+.p4029_6:
     mov w0, #1
-.p3690_9:
+.p4029_9:
     str x24, [x19]
-.p3690_8:
+.p4029_8:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldp x30, x25, [sp], #64
     ret
-.p3690_10:
+.p4029_10:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE11do_encodingEv:
     mov w0, wzr
     ret
-.p3691_0:
+.p4030_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3692_0:
+.p4031_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_m:
     ldr w8, [x0, #24]
@@ -124289,7 +137215,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE9do_lengthER11__mbstate_tPKcS4_m:
     mov x2, x4
     mov w4, w8
     b _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii
-.p3693_0:
+.p4032_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIDiE13do_max_lengthEv:
     ldrb w9, [x0, #24]
@@ -124298,11 +137224,11 @@ _ZNKSt25__codecvt_utf8_utf16_baseIDiE13do_max_lengthEv:
     mov w9, #4
     csel w0, w9, w8, eq
     ret
-.p3694_0:
+.p4033_0:
 
 _ZNSt19__codecvt_utf8_baseIwED2Ev:
     b _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3695_0:
+.p4034_0:
 
 _ZNSt19__codecvt_utf8_baseIwED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -124311,7 +137237,7 @@ _ZNSt19__codecvt_utf8_baseIwED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3696_0:
+.p4035_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     str x30, [sp, #-64]!
@@ -124326,67 +137252,67 @@ _ZNKSt19__codecvt_utf8_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     stp x20, x19, [sp, #48]
     mov x19, x7
     mov x20, x6
-    tbz w8, #1, .p3697_0
+    tbz w8, #1, .p4036_0
     sub x8, x20, x5
     cmp x8, #3
-    b.hs .p3697_1
-.p3697_2:
+    b.hs .p4036_1
+.p4036_2:
     mov w0, #1
-    b .p3697_3
-.p3697_1:
+    b .p4036_3
+.p4036_1:
     mov w8, #65279
     mov w9, #2
-.p3697_4:
+.p4036_4:
     mov w10, #128
     ldr x11, [x19]
     bfxil w10, w8, #0, #6
     lsr w8, w8, #6
     strb w10, [x11, x9]
     subs x9, x9, #1
-    b.ne .p3697_4
+    b.ne .p4036_4
     ldr x8, [x19]
     mov w9, #239
     strb w9, [x8]
     ldr x8, [x19]
     add x8, x8, #3
     str x8, [x19]
-.p3697_0:
+.p4036_0:
     ldr x8, [x21]
     cmp x8, x22
-    b.eq .p3697_5
+    b.eq .p4036_5
     mov w24, #55296
-.p3697_6:
+.p4036_6:
     ldr w2, [x8]
     mov w0, #2
     cmp w2, w23
-    b.hi .p3697_3
+    b.hi .p4036_3
     and w8, w2, #0xfffff800
     cmp w8, w24
-    b.eq .p3697_3
+    b.eq .p4036_3
     mov x0, x19
     mov x1, x20
     bl _ZL17__lasm_write_utf8RPhS_Di
-    tbz w0, #0, .p3697_2
+    tbz w0, #0, .p4036_2
     ldr x8, [x21]
     add x8, x8, #4
     cmp x8, x22
     str x8, [x21]
-    b.ne .p3697_6
-.p3697_5:
+    b.ne .p4036_6
+.p4036_5:
     mov w0, wzr
-.p3697_3:
+.p4036_3:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldr x30, [sp], #64
     ret
-.p3697_7:
+.p4036_7:
 
 _ZNKSt19__codecvt_utf8_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3698_0:
+.p4037_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     str x30, [sp, #-64]!
@@ -124402,67 +137328,67 @@ _ZNKSt19__codecvt_utf8_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     mov x19, x7
     mov x20, x6
     mov x23, x3
-    tbz w8, #2, .p3699_0
+    tbz w8, #2, .p4038_0
     sub x8, x23, x24
     cmp x8, #3
-    b.lt .p3699_0
+    b.lt .p4038_0
     ldrb w8, [x24]
     cmp w8, #239
-    b.ne .p3699_0
+    b.ne .p4038_0
     ldrb w8, [x24, #1]
     cmp w8, #187
-    b.ne .p3699_0
+    b.ne .p4038_0
     ldrb w8, [x24, #2]
     cmp w8, #191
-    b.ne .p3699_0
+    b.ne .p4038_0
     add x24, x24, #3
     str x24, [x21]
-    b .p3699_0
-.p3699_1:
+    b .p4038_0
+.p4038_1:
     ldr x8, [x19]
     cmp x8, x20
-    b.eq .p3699_2
+    b.eq .p4038_2
     mov x0, x21
     mov x1, x23
     mov w2, w22
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn w0, #2
-    b.eq .p3699_2
+    b.eq .p4038_2
     cmp w0, w22
-    b.hi .p3699_3
+    b.hi .p4038_3
     ldr x8, [x19]
     add x9, x8, #4
     str x9, [x19]
     str w0, [x8]
     ldr x24, [x21]
-.p3699_0:
+.p4038_0:
     cmp x24, x23
-    b.ne .p3699_1
+    b.ne .p4038_1
     mov w0, wzr
-    b .p3699_4
-.p3699_2:
+    b .p4038_4
+.p4038_2:
     mov w0, #1
-    b .p3699_4
-.p3699_3:
+    b .p4038_4
+.p4038_3:
     str x24, [x21]
     mov w0, #2
-.p3699_4:
+.p4038_4:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldr x30, [sp], #64
     ret
-.p3699_5:
+.p4038_5:
 
 _ZNKSt19__codecvt_utf8_baseIwE11do_encodingEv:
     mov w0, wzr
     ret
-.p3700_0:
+.p4039_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3701_0:
+.p4040_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE9do_lengthER11__mbstate_tPKcS4_m:
     ldr w8, [x0, #32]
@@ -124472,7 +137398,7 @@ _ZNKSt19__codecvt_utf8_baseIwE9do_lengthER11__mbstate_tPKcS4_m:
     mov x2, x4
     mov w4, w8
     b _ZL13__lasm_lengthILi0ELb0EEiPKhS1_mDii
-.p3702_0:
+.p4041_0:
 
 _ZNKSt19__codecvt_utf8_baseIwE13do_max_lengthEv:
     ldrb w9, [x0, #32]
@@ -124481,11 +137407,11 @@ _ZNKSt19__codecvt_utf8_baseIwE13do_max_lengthEv:
     mov w9, #4
     csel w0, w9, w8, eq
     ret
-.p3703_0:
+.p4042_0:
 
 _ZNSt20__codecvt_utf16_baseIwED2Ev:
     b _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3704_0:
+.p4043_0:
 
 _ZNSt20__codecvt_utf16_baseIwED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -124494,7 +137420,7 @@ _ZNSt20__codecvt_utf16_baseIwED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3705_0:
+.p4044_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     stp x30, x25, [sp, #-64]!
@@ -124509,54 +137435,54 @@ _ZNKSt20__codecvt_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     stp x20, x19, [sp, #48]
     mov x19, x7
     mov x20, x6
-    tbz w22, #1, .p3706_0
+    tbz w22, #1, .p4045_0
     mov x0, x19
     mov x1, x20
     mov w2, #65279
     mov w3, w22
     bl _ZL18__lasm_write_utf16RPhS_Dii
-    tbz w0, #0, .p3706_1
-.p3706_0:
+    tbz w0, #0, .p4045_1
+.p4045_0:
     ldr x8, [x21]
     cmp x8, x23
-    b.eq .p3706_2
+    b.eq .p4045_2
     mov w25, #55296
-.p3706_3:
+.p4045_3:
     ldr w2, [x8]
     mov w0, #2
     cmp w2, w24
-    b.hi .p3706_4
+    b.hi .p4045_4
     and w8, w2, #0xfffff800
     cmp w8, w25
-    b.eq .p3706_4
+    b.eq .p4045_4
     mov x0, x19
     mov x1, x20
     mov w3, w22
     bl _ZL18__lasm_write_utf16RPhS_Dii
-    tbz w0, #0, .p3706_1
+    tbz w0, #0, .p4045_1
     ldr x8, [x21]
     add x8, x8, #4
     cmp x8, x23
     str x8, [x21]
-    b.ne .p3706_3
-.p3706_2:
+    b.ne .p4045_3
+.p4045_2:
     mov w0, wzr
-    b .p3706_4
-.p3706_1:
+    b .p4045_4
+.p4045_1:
     mov w0, #1
-.p3706_4:
+.p4045_4:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldp x30, x25, [sp], #64
     ret
-.p3706_5:
+.p4045_5:
 
 _ZNKSt20__codecvt_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3707_0:
+.p4046_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     str x2, [x4]
@@ -124564,47 +137490,47 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     ldr w10, [x0, #32]
     ldr w8, [x0, #24]
     ldr x9, [x4]
-    tbz w10, #2, .p3708_0
+    tbz w10, #2, .p4047_0
     sub x11, x3, x9
     cmp x11, #2
-    b.lt .p3708_0
+    b.lt .p4047_0
     ldrb w11, [x9]
     cmp w11, #254
-    b.lo .p3708_0
+    b.lo .p4047_0
     ldrb w12, [x9, #1]
     eor w12, w12, w11
     and w12, w12, #0xff
     cmp w12, #1
-    b.ne .p3708_0
+    b.ne .p4047_0
     cmp w11, #255
     add x9, x9, #2
     cset w10, eq
     str x9, [x4]
-.p3708_0:
+.p4047_0:
     cmp x9, x3
-    b.eq .p3708_1
+    b.eq .p4047_1
     and x10, x10, #0x1
     mov w12, #-55296
     mov w13, #2
     eor x11, x10, #0x1
     mov w14, #-56320
-.p3708_2:
+.p4047_2:
     ldr x15, [x7]
     cmp x15, x6
-    b.eq .p3708_3
+    b.eq .p4047_3
     sub x17, x3, x9
     cmp x17, #2
-    b.lt .p3708_3
+    b.lt .p4047_3
     ldrb w18, [x9, x10]
     ldrb w15, [x9, x11]
     orr w15, w15, w18, lsl #8
     add w16, w15, w12
     cmp w16, #1023
-    b.hi .p3708_4
+    b.hi .p4047_4
     cmp w8, #16, lsl #12
-    b.lo .p3708_5
+    b.lo .p4047_5
     cmp x17, #4
-    b.lo .p3708_3
+    b.lo .p4047_3
     cmp w10, #0
     cinc x15, x13, eq
     cinc x17, x13, ne
@@ -124613,53 +137539,53 @@ _ZNKSt20__codecvt_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     orr w15, w15, w17, lsl #8
     add w15, w15, w14
     cmp w15, #1023
-    b.hi .p3708_5
+    b.hi .p4047_5
     add w15, w15, w16, lsl #10
     add x16, x9, #2
     add w15, w15, #16, lsl #12
-    b .p3708_6
-.p3708_4:
+    b .p4047_6
+.p4047_4:
     and w16, w18, #0xfc
     cmp w16, #220
     mov x16, x9
-    b.ne .p3708_6
-.p3708_5:
+    b.ne .p4047_6
+.p4047_5:
     mov w15, #-1
-    b .p3708_7
-.p3708_6:
+    b .p4047_7
+.p4047_6:
     add x16, x16, #2
     str x16, [x4]
-.p3708_7:
+.p4047_7:
     cmp w15, w8
-    b.hi .p3708_8
+    b.hi .p4047_8
     ldr x9, [x7]
     add x16, x9, #4
     str x16, [x7]
     str w15, [x9]
     ldr x9, [x4]
     cmp x9, x3
-    b.ne .p3708_2
-.p3708_1:
+    b.ne .p4047_2
+.p4047_1:
     mov w0, wzr
     ret
-.p3708_3:
+.p4047_3:
     mov w0, #1
     ret
-.p3708_8:
+.p4047_8:
     mov w0, #2
     str x9, [x4]
     ret
-.p3708_9:
+.p4047_9:
 
 _ZNKSt20__codecvt_utf16_baseIwE11do_encodingEv:
     mov w0, wzr
     ret
-.p3709_0:
+.p4048_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3710_0:
+.p4049_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_m:
     ldr w8, [x0, #32]
@@ -124669,7 +137595,7 @@ _ZNKSt20__codecvt_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_m:
     mov x2, x4
     mov w4, w8
     b _ZL13__lasm_lengthILi1ELb0EEiPKhS1_mDii
-.p3711_0:
+.p4050_0:
 
 _ZNKSt20__codecvt_utf16_baseIwE13do_max_lengthEv:
     ldr w8, [x0, #32]
@@ -124677,11 +137603,11 @@ _ZNKSt20__codecvt_utf16_baseIwE13do_max_lengthEv:
     and w8, w8, #0x2
     orr w0, w8, #0x4
     ret
-.p3712_0:
+.p4051_0:
 
 _ZNSt25__codecvt_utf8_utf16_baseIwED2Ev:
     b _ZNSt7codecvtIwc11__mbstate_tED2Ev
-.p3713_0:
+.p4052_0:
 
 _ZNSt25__codecvt_utf8_utf16_baseIwED0Ev:
     stp x30, x19, [sp, #-16]!
@@ -124690,7 +137616,7 @@ _ZNSt25__codecvt_utf8_utf16_baseIwED0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3714_0:
+.p4053_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     str x30, [sp, #-80]!
@@ -124706,75 +137632,75 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     mov x19, x7
     mov x20, x6
     stp x26, x25, [sp, #16]
-    tbz w8, #1, .p3715_0
+    tbz w8, #1, .p4054_0
     sub x8, x20, x5
     cmp x8, #3
-    b.hs .p3715_1
-.p3715_2:
+    b.hs .p4054_1
+.p4054_2:
     mov w23, #1
-    b .p3715_3
-.p3715_1:
+    b .p4054_3
+.p4054_1:
     mov w8, #65279
     mov w9, #2
-.p3715_4:
+.p4054_4:
     mov w10, #128
     ldr x11, [x19]
     bfxil w10, w8, #0, #6
     lsr w8, w8, #6
     strb w10, [x11, x9]
     subs x9, x9, #1
-    b.ne .p3715_4
+    b.ne .p4054_4
     ldr x8, [x19]
     mov w9, #239
     strb w9, [x8]
     ldr x8, [x19]
     add x8, x8, #3
     str x8, [x19]
-.p3715_0:
+.p4054_0:
     ldr x8, [x21]
     cmp x8, x22
-    b.eq .p3715_5
+    b.eq .p4054_5
     mov w25, #-55296
     mov w26, #-56320
-.p3715_6:
+.p4054_6:
     ldr w2, [x8]
     add w9, w2, w25
     cmp w9, #2047
-    b.hi .p3715_7
+    b.hi .p4054_7
     lsr w10, w2, #10
     cmp w10, #54
-    b.hi .p3715_8
+    b.hi .p4054_8
     sub x10, x22, x8
     cmp x10, #8
-    b.lt .p3715_2
+    b.lt .p4054_2
     ldr w8, [x8, #4]
     mov w23, #2
     add w8, w8, w26
     cmp w8, #1023
-    b.hi .p3715_3
+    b.hi .p4054_3
     add w8, w8, w9, lsl #10
     add w2, w8, #16, lsl #12
-    b .p3715_9
-.p3715_7:
+    b .p4054_9
+.p4054_7:
     mov w23, #1
-.p3715_9:
+.p4054_9:
     cmp w2, w24
-    b.hi .p3715_8
+    b.hi .p4054_8
     mov x0, x19
     mov x1, x20
     bl _ZL17__lasm_write_utf8RPhS_Di
-    tbz w0, #0, .p3715_2
+    tbz w0, #0, .p4054_2
     ldr x8, [x21]
     add x8, x8, x23, lsl #2
     cmp x8, x22
     str x8, [x21]
-    b.ne .p3715_6
-.p3715_5:
+    b.ne .p4054_6
+.p4054_5:
     mov w23, wzr
-    b .p3715_3
-.p3715_8:
+    b .p4054_3
+.p4054_8:
     mov w23, #2
-.p3715_3:
+.p4054_3:
     mov w0, w23
     ldp x20, x19, [sp, #64]
     ldp x22, x21, [sp, #48]
@@ -124782,13 +137708,13 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE6do_outER11__mbstate_tPKwS4_RS4_PcS6_RS6_:
     ldp x26, x25, [sp, #16]
     ldr x30, [sp], #80
     ret
-.p3715_10:
+.p4054_10:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE10do_unshiftER11__mbstate_tPcS3_RS3_:
     mov w0, #3
     str x2, [x4]
     ret
-.p3716_0:
+.p4055_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     stp x30, x25, [sp, #-64]!
@@ -124804,43 +137730,43 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     mov x20, x7
     mov x19, x4
     mov x23, x3
-    tbz w8, #2, .p3717_0
+    tbz w8, #2, .p4056_0
     sub x8, x23, x24
     cmp x8, #3
-    b.lt .p3717_0
+    b.lt .p4056_0
     ldrb w8, [x24]
     cmp w8, #239
-    b.ne .p3717_0
+    b.ne .p4056_0
     ldrb w8, [x24, #1]
     cmp w8, #187
-    b.ne .p3717_0
+    b.ne .p4056_0
     ldrb w8, [x24, #2]
     cmp w8, #191
-    b.ne .p3717_0
+    b.ne .p4056_0
     add x24, x24, #3
     str x24, [x19]
-.p3717_0:
+.p4056_0:
     cmp x24, x23
-    b.eq .p3717_1
+    b.eq .p4056_1
     mov w25, #55232
-.p3717_2:
+.p4056_2:
     ldr x8, [x20]
     cmp x8, x21
-    b.eq .p3717_3
+    b.eq .p4056_3
     mov x0, x19
     mov x1, x23
     mov w2, w22
     bl _ZL16__lasm_read_utf8RPKhS0_Di
     cmn w0, #2
-    b.eq .p3717_3
+    b.eq .p4056_3
     cmp w0, w22
-    b.hi .p3717_4
+    b.hi .p4056_4
     ldr x8, [x20]
     cmp w0, #16, lsl #12
-    b.lo .p3717_5
+    b.lo .p4056_5
     sub x9, x21, x8
     cmp x9, #8
-    b.lt .p3717_6
+    b.lt .p4056_6
     add w9, w25, w0, lsr #10
     add x10, x8, #4
     str x10, [x20]
@@ -124851,45 +137777,45 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE5do_inER11__mbstate_tPKcS4_RS4_PwS6_RS6_:
     add x10, x8, #4
     str x10, [x20]
     str w9, [x8]
-    b .p3717_7
-.p3717_5:
+    b .p4056_7
+.p4056_5:
     add x9, x8, #4
     str x9, [x20]
     str w0, [x8]
-.p3717_7:
+.p4056_7:
     ldr x24, [x19]
     cmp x24, x23
-    b.ne .p3717_2
-.p3717_1:
+    b.ne .p4056_2
+.p4056_1:
     mov w0, wzr
-    b .p3717_8
-.p3717_3:
+    b .p4056_8
+.p4056_3:
     mov w0, #1
-    b .p3717_8
-.p3717_4:
+    b .p4056_8
+.p4056_4:
     mov w0, #2
-    b .p3717_9
-.p3717_6:
+    b .p4056_9
+.p4056_6:
     mov w0, #1
-.p3717_9:
+.p4056_9:
     str x24, [x19]
-.p3717_8:
+.p4056_8:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldp x30, x25, [sp], #64
     ret
-.p3717_10:
+.p4056_10:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE11do_encodingEv:
     mov w0, wzr
     ret
-.p3718_0:
+.p4057_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE16do_always_noconvEv:
     mov w0, wzr
     ret
-.p3719_0:
+.p4058_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_m:
     ldr w8, [x0, #32]
@@ -124899,7 +137825,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE9do_lengthER11__mbstate_tPKcS4_m:
     mov x2, x4
     mov w4, w8
     b _ZL13__lasm_lengthILi2ELb0EEiPKhS1_mDii
-.p3720_0:
+.p4059_0:
 
 _ZNKSt25__codecvt_utf8_utf16_baseIwE13do_max_lengthEv:
     ldrb w9, [x0, #32]
@@ -124908,7 +137834,7 @@ _ZNKSt25__codecvt_utf8_utf16_baseIwE13do_max_lengthEv:
     mov w9, #4
     csel w0, w9, w8, eq
     ret
-.p3721_0:
+.p4060_0:
 
 _ZL18__lasm_write_utf16RPhS_Dii:
     sub sp, sp, #16
@@ -124925,86 +137851,86 @@ _ZL18__lasm_write_utf16RPhS_Dii:
     sub x10, x1, x11
     cmp x10, x9
     stp w13, w12, [sp, #8]
-    b.lt .p3722_0
+    b.lt .p4061_0
     add x11, sp, #8
-.p3722_1:
+.p4061_1:
     ldr w12, [x11], #4
     lsr w13, w12, #8
-    tbnz w3, #0, .p3722_2
+    tbnz w3, #0, .p4061_2
     ldr x14, [x0]
     add x15, x14, #1
     str x15, [x0]
     strb w13, [x14]
-    b .p3722_3
-.p3722_2:
+    b .p4061_3
+.p4061_2:
     ldr x14, [x0]
     add x15, x14, #1
     str x15, [x0]
     strb w12, [x14]
     mov w12, w13
-.p3722_3:
+.p4061_3:
     ldr x13, [x0]
     subs x8, x8, #1
     add x14, x13, #1
     str x14, [x0]
     strb w12, [x13]
-    b.ne .p3722_1
-.p3722_0:
+    b.ne .p4061_1
+.p4061_0:
     cmp x10, x9
     cset w0, ge
     add sp, sp, #16
     ret
-.p3722_4:
+.p4061_4:
 
 _ZL17__lasm_write_utf8RPhS_Di:
     cmp w2, #128
-    b.hs .p3723_0
+    b.hs .p4062_0
     mov w8, #1
-    b .p3723_1
-.p3723_0:
+    b .p4062_1
+.p4062_0:
     cmp w2, #2048
-    b.hs .p3723_2
+    b.hs .p4062_2
     ldr x8, [x0]
     sub x8, x1, x8
     cmp x8, #1
-    b.ls .p3723_3
+    b.ls .p4062_3
     mov w9, #2
     mov w11, #1
     mov w8, #2
-    b .p3723_4
-.p3723_2:
+    b .p4062_4
+.p4062_2:
     cmp w2, #16, lsl #12
     mov w8, #3
     cinc w8, w8, hs
-.p3723_1:
+.p4062_1:
     ldr x10, [x0]
     sub x9, x1, x10
     cmp x9, w8, uxtw
-    b.hs .p3723_5
-.p3723_3:
+    b.hs .p4062_5
+.p4062_3:
     mov w0, wzr
     ret
-.p3723_5:
+.p4062_5:
     cmp w8, #1
-    b.ne .p3723_6
+    b.ne .p4062_6
     add x8, x10, #1
     str x8, [x0]
     strb w2, [x10]
-    b .p3723_7
-.p3723_6:
+    b .p4062_7
+.p4062_6:
     mov w9, w8
     subs x11, x9, #1
-    b.eq .p3723_8
-.p3723_4:
+    b.eq .p4062_8
+.p4062_4:
     mov w10, #128
     ldr x12, [x0]
     bfxil w10, w2, #0, #6
     lsr w2, w2, #6
     strb w10, [x12, x11]
     subs x11, x11, #1
-    b.ne .p3723_4
+    b.ne .p4062_4
     ldr x10, [x0]
-.p3723_8:
+.p4062_8:
     mov w11, #3840
     lsr w8, w11, w8
     orr w8, w2, w8
@@ -125012,38 +137938,38 @@ _ZL17__lasm_write_utf8RPhS_Di:
     ldr x8, [x0]
     add x8, x8, x9
     str x8, [x0]
-.p3723_7:
+.p4062_7:
     mov w0, #1
     ret
-.p3723_9:
+.p4062_9:
 
 _ZL16__lasm_read_utf8RPKhS0_Di:
     ldr x9, [x0]
     ldrsb w8, [x9]
     and w11, w8, #0xff
-    tbnz w8, #31, .p3724_0
+    tbnz w8, #31, .p4063_0
     mov w10, #1
     mov w8, w11
-.p3724_1:
+.p4063_1:
     add x9, x9, x10
     str x9, [x0]
-    b .p3724_2
-.p3724_0:
+    b .p4063_2
+.p4063_0:
     cmp w11, #194
-    b.lo .p3724_3
+    b.lo .p4063_3
     lsr w8, w2, #16
     mov w10, #244
     cmp w8, #0
     mov w8, #239
     csel w8, w10, w8, ne
     cmp w8, w11
-    b.hs .p3724_4
-.p3724_3:
+    b.hs .p4063_4
+.p4063_3:
     mov w8, #-1
-.p3724_2:
+.p4063_2:
     mov w0, w8
     ret
-.p3724_4:
+.p4063_4:
     cmp w11, #240
     mov w10, #3
     sub x8, x1, x9
@@ -125052,11 +137978,11 @@ _ZL16__lasm_read_utf8RPKhS0_Di:
     mov w12, #2
     csel w10, w12, w10, lo
     cmp x8, #2
-    b.hs .p3724_5
-.p3724_6:
+    b.hs .p4063_5
+.p4063_6:
     mov w8, #-2
-    b .p3724_2
-.p3724_5:
+    b .p4063_2
+.p4063_5:
     cmp w11, #240
     mov w8, #128
     mov w12, #144
@@ -125074,9 +138000,9 @@ _ZL16__lasm_read_utf8RPKhS0_Di:
     csel w13, w14, w13, eq
     cmp w8, w12
     mov w8, #-1
-    b.hi .p3724_2
+    b.hi .p4063_2
     cmp w13, w12
-    b.lo .p3724_2
+    b.lo .p4063_2
     mov w8, #127
     mvn x12, x9
     add x13, x9, #1
@@ -125084,20 +138010,20 @@ _ZL16__lasm_read_utf8RPKhS0_Di:
     and w8, w8, w11
     add x11, x12, x1
     sub x12, x10, #1
-.p3724_7:
-    cbz x11, .p3724_6
+.p4063_7:
+    cbz x11, .p4063_6
     ldrb w14, [x13]
     and w15, w14, #0xc0
     cmp w15, #128
-    b.ne .p3724_3
+    b.ne .p4063_3
     bfi w14, w8, #6, #26
     subs x12, x12, #1
     sub x11, x11, #1
     add x13, x13, #1
     mov w8, w14
-    b.ne .p3724_7
-    b .p3724_1
-.p3724_8:
+    b.ne .p4063_7
+    b .p4063_1
+.p4063_8:
 
 _ZNSt7codecvtIDsc11__mbstate_tED1Ev:
     b _ZNSt7codecvtIDsc11__mbstate_tED2Ev
@@ -125416,21 +138342,21 @@ _ZSt8to_charsPcS_f:
     .cfi_startproc
     mov w2, wzr
     b _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
-.p3793_0:
+.p4132_0:
     .cfi_endproc
 
 _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     .cfi_startproc
-    sub sp, sp, #304
-    str d10, [sp, #176]
-    stp d9, d8, [sp, #192]
-    stp x29, x30, [sp, #208]
-    stp x28, x27, [sp, #224]
-    stp x26, x25, [sp, #240]
-    stp x24, x23, [sp, #256]
-    stp x22, x21, [sp, #272]
-    stp x20, x19, [sp, #288]
-    .cfi_def_cfa_offset 304
+    sub sp, sp, #368
+    str d10, [sp, #240]
+    stp d9, d8, [sp, #256]
+    stp x29, x30, [sp, #272]
+    stp x28, x27, [sp, #288]
+    stp x26, x25, [sp, #304]
+    stp x24, x23, [sp, #320]
+    stp x22, x21, [sp, #336]
+    stp x20, x19, [sp, #352]
+    .cfi_def_cfa_offset 368
     .cfi_offset w19, -8
     .cfi_offset w20, -16
     .cfi_offset w21, -24
@@ -125449,41 +138375,41 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     adrp x22, __lasm_rules
     add x22, x22, :lo12:__lasm_rules
     mov w20, w2
-    str x0, [sp, #104]
+    str x0, [sp, #120]
     ldr x23, [x22, #8]
-    add x0, sp, #104
-    add x2, sp, #88
+    add x0, sp, #120
+    add x2, sp, #104
     fmov s9, s0
     mov x19, x1
     str xzr, [x22, #8]
     bl _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    tbz w0, #0, .p3794_0
-    ldp x19, x1, [sp, #88]
-    b .p3794_1
-.p3794_0:
+    tbz w0, #0, .p4133_0
+    ldp x19, x1, [sp, #104]
+    b .p4133_1
+.p4133_0:
     fabs s8, s9
     cmp w20, #4
-    b.ne .p3794_2
+    b.ne .p4133_2
     fmov s0, s8
-    ldr x0, [sp, #104]
+    ldr x0, [sp, #120]
     mov x1, x19
     mov w2, #-1
     bl _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-.p3794_3:
+.p4133_3:
     mov x19, x0
-    b .p3794_1
-.p3794_2:
+    b .p4133_1
+.p4133_2:
     fcmp s9, #0.0
-    b.ne .p3794_4
+    b.ne .p4133_4
     mov w0, wzr
     mov w8, #48
     mov w9, #1
-    strb w8, [sp, #112]
-    str x9, [sp, #152]
-    b .p3794_5
-.p3794_4:
+    strb w8, [sp, #128]
+    str x9, [sp, #168]
+    b .p4133_5
+.p4133_4:
     fmov s0, s8
-    add x0, sp, #36
+    add x0, sp, #44
     bl frexpf
     fmov s9, s0
     fmov s0, s8
@@ -125493,113 +138419,138 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     fmov s10, #0.50000000
     fmov s0, w8
     mov w8, #6
-    mov w26, #11813
-    add x24, sp, #40
-    add x25, sp, #112
-    movk w26, #19498, lsl #16
-    mov w28, #101
-    mov w29, #48
+    mov w27, #11813
+    add x25, sp, #192
+    add x26, sp, #128
+    movk w27, #19498, lsl #16
+    mov w29, #101
+    mov w24, #48
     fcmp s8, s0
-    csinc x27, x8, xzr, pl
-.p3794_6:
-    sub x21, x27, #1
+    csinc x28, x8, xzr, pl
+.p4133_6:
+    sub x21, x28, #1
     ldr q0, [sp, #16]
-    add x0, sp, #112
-    add x2, sp, #184
+    add x0, sp, #128
+    add x2, sp, #48
     mov w1, #56
     mov w3, w21
-    str w26, [sp, #184]
-    strh w28, [sp, #188]
+    str w27, [sp, #48]
+    strh w29, [sp, #52]
     bl snprintf
-    ldrb w8, [sp, #112]
-    orr x0, x24, #0x1
-    orr x1, x25, #0x2
+    ldrb w8, [sp, #128]
+    orr x0, x25, #0x1
+    orr x1, x26, #0x2
     mov x2, x21
-    strb w8, [sp, #40]
+    strb w8, [sp, #192]
     bl memcpy
-    add x0, sp, #112
+    add x0, sp, #128
     mov w1, #101
-    str w27, [sp, #80]
+    str w28, [sp, #232]
     bl strchr
     add x0, x0, #1
     bl atoi
-    cmp x27, #9
-    str w0, [sp, #84]
-    b.eq .p3794_7
+    cmp x28, #9
+    str w0, [sp, #236]
+    b.eq .p4133_7
     fmov s0, s8
-    add x0, sp, #40
+    add x0, sp, #192
     bl _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
     fcmp s9, s10
-    b.ne .p3794_8
-    tbnz w0, #0, .p3794_8
-    mov x8, x27
-.p3794_9:
-    add x9, x24, x8
+    b.ne .p4133_8
+    tbnz w0, #0, .p4133_8
+    mov x8, x28
+.p4133_9:
+    add x9, x25, x8
     ldurb w10, [x9, #-1]
     cmp w10, #57
-    b.ne .p3794_10
+    b.ne .p4133_10
     sub x8, x8, #1
-    sturb w29, [x9, #-1]
-    cbnz x8, .p3794_9
-    ldr w8, [sp, #84]
+    sturb w24, [x9, #-1]
+    cbnz x8, .p4133_9
+    ldr w8, [sp, #236]
     mov w9, #49
-    strb w9, [sp, #40]
+    strb w9, [sp, #192]
     add w8, w8, #1
-    str w8, [sp, #84]
-    b .p3794_11
-.p3794_8:
-    tbz w0, #0, .p3794_12
-    b .p3794_7
-.p3794_10:
+    str w8, [sp, #236]
+    b .p4133_11
+.p4133_8:
+    tbz w0, #0, .p4133_12
+    b .p4133_7
+.p4133_10:
     add w8, w10, #1
     sturb w8, [x9, #-1]
-.p3794_11:
+.p4133_11:
     fmov s0, s8
-    add x0, sp, #40
+    add x0, sp, #192
     bl _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
-    tbnz w0, #0, .p3794_7
-.p3794_12:
-    add x27, x27, #1
-    b .p3794_6
-.p3794_7:
-    ldr w8, [sp, #80]
+    tbnz w0, #0, .p4133_7
+.p4133_12:
+    add x28, x28, #1
+    b .p4133_6
+.p4133_7:
+    ldr w8, [sp, #232]
+    add x21, sp, #192
     cmp w8, #2
-    b.lt .p3794_13
-    add x9, sp, #40
-    sub x9, x9, #1
-.p3794_14:
-    ldrb w10, [x9, x8]
-    cmp w10, #48
-    b.ne .p3794_13
-    sub x10, x8, #1
-    sub w8, w8, #1
-    add x11, x10, #1
-    str w8, [sp, #80]
-    mov x8, x10
+    b.lt .p4133_13
+    add x10, sp, #192
+    sub w9, w8, #1
+    sub x10, x10, #1
+.p4133_14:
+    ldrb w11, [x10, x8]
+    cmp w11, #48
+    b.ne .p4133_15
+    sub x8, x8, #1
+    str w9, [sp, #232]
+    sub w9, w9, #1
+    add x11, x8, #1
     cmp x11, #2
-    b.hi .p3794_14
-.p3794_13:
-    ldur q0, [sp, #72]
-    ldur q1, [sp, #56]
-    str q0, [sp, #144]
-    ldur q0, [sp, #40]
-    ldr w0, [sp, #156]
-    stp q0, q1, [sp, #112]
-    tbnz w0, #31, .p3794_15
-.p3794_5:
-    ldr w24, [sp, #152]
+    b.hi .p4133_14
+    add w8, w9, #1
+.p4133_13:
+    cmp w8, #1
+    b.ne .p4133_15
+    ldrb w8, [sp, #192]
+    cmp w8, #53
+    b.lo .p4133_15
+    ldp q0, q2, [x21, #16]
+    mov w9, #49
+    ldr q1, [x21]
+    add x0, sp, #48
+    stp q0, q2, [sp, #64]
+    fmov s0, s8
+    ldr w8, [sp, #92]
+    str q1, [sp, #48]
+    strb w9, [sp, #48]
+    add w8, w8, #1
+    str w8, [sp, #92]
+    bl _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_
+    tbnz w0, #0, .p4133_16
+.p4133_15:
+    ldp q0, q1, [x21]
+    ldr q2, [x21, #32]
+    str q2, [sp, #80]
+    stp q0, q1, [sp, #48]
+.p4133_16:
+    ldp q1, q0, [sp, #64]
+    stp q1, q0, [sp, #144]
+    ldr q0, [sp, #48]
+    ldr w0, [sp, #172]
+    str q0, [sp, #128]
+    tbnz w0, #31, .p4133_17
+.p4133_5:
+    ldr w24, [sp, #168]
     add w8, w0, #1
     mov w21, #43
     cmp w24, w8
     cinc w9, w24, gt
     cmp w8, w9
     csinc w25, w9, w0, le
-.p3794_16:
+.p4133_18:
     bl abs
     mov w4, w0
-    adrp x2, .p3794_17
-    add x2, x2, :lo12:.p3794_17
-    add x0, sp, #40
+    adrp x2, .p4133_19
+    add x2, x2, :lo12:.p4133_19
+    add x0, sp, #192
     mov w1, #12
     mov w3, w21
     bl snprintf
@@ -125608,95 +138559,95 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     mov w21, w0
     cinc w8, w8, gt
     cmp w20, #3
-    b.eq .p3794_18
+    b.eq .p4133_20
     cmp w20, #2
-    b.eq .p3794_19
-    cbnz w20, .p3794_20
+    b.eq .p4133_21
+    cbnz w20, .p4133_22
     cmp w25, w8
-    b.gt .p3794_20
-.p3794_19:
-    ldr x20, [sp, #104]
+    b.gt .p4133_22
+.p4133_21:
+    ldr x20, [sp, #120]
     sub x8, x19, x20
     cmp x8, w25, sxtw
-    b.lt .p3794_21
-    ldr w8, [sp, #156]
+    b.lt .p4133_23
+    ldr w8, [sp, #172]
     cmp w8, w24
-    b.ge .p3794_22
+    b.ge .p4133_24
     sxtw x19, w25
-    tbnz w8, #31, .p3794_23
+    tbnz w8, #31, .p4133_25
     add x21, x8, #1
-    add x1, sp, #112
+    add x1, sp, #128
     mov x0, x20
     cmp w24, w21
     csel w8, w24, w21, lt
-    add x24, sp, #112
+    add x24, sp, #128
     sxtw x2, w8
     bl memcpy
-    ldr w8, [sp, #152]
+    ldr w8, [sp, #168]
     cmp w8, w21
-    b.le .p3794_24
+    b.le .p4133_26
     add x0, x20, x21
     mov w8, #46
     add x1, x24, x21
     strb w8, [x0], #1
-    ldrsw x8, [sp, #152]
+    ldrsw x8, [sp, #168]
     sub x2, x8, w21, sxtw
-    b .p3794_25
-.p3794_18:
-    ldr w9, [sp, #156]
+    b .p4133_27
+.p4133_20:
+    ldr w9, [sp, #172]
     add w9, w9, #4
     cmp w9, #10
-    b.lo .p3794_19
-.p3794_20:
-    ldr x9, [sp, #104]
+    b.lo .p4133_21
+.p4133_22:
+    ldr x9, [sp, #120]
     sub x10, x19, x9
     cmp x10, w8, sxtw
-    b.ge .p3794_26
-.p3794_21:
+    b.ge .p4133_28
+.p4133_23:
     mov w1, #75
-    b .p3794_1
-.p3794_26:
-    ldrb w8, [sp, #112]
+    b .p4133_1
+.p4133_28:
+    ldrb w8, [sp, #128]
     mov x19, x9
     strb w8, [x19], #1
-    ldr w8, [sp, #152]
+    ldr w8, [sp, #168]
     cmp w8, #2
-    b.lt .p3794_27
+    b.lt .p4133_29
     mov w8, #46
     add x19, x9, #2
     strb w8, [x9, #1]
-    add x9, sp, #112
+    add x9, sp, #128
     mov x0, x19
-    ldrsw x8, [sp, #152]
+    ldrsw x8, [sp, #168]
     orr x1, x9, #0x1
     sub x2, x8, #1
     bl memcpy
-    ldrsw x8, [sp, #152]
+    ldrsw x8, [sp, #168]
     add x8, x19, x8
     sub x19, x8, #1
-.p3794_27:
+.p4133_29:
     sxtw x2, w21
-    add x1, sp, #40
+    add x1, sp, #192
     mov x0, x19
     bl memcpy
     add x19, x19, w21, sxtw
     mov x1, xzr
-    b .p3794_1
-.p3794_15:
-    ldr w24, [sp, #152]
+    b .p4133_1
+.p4133_17:
+    ldr w24, [sp, #168]
     mov w21, #45
     sub w8, w24, w0
     add w25, w8, #1
-    b .p3794_16
-.p3794_22:
+    b .p4133_18
+.p4133_24:
     fmov s0, s8
     mov x0, x20
     mov x1, x19
     mov w2, #102
     mov w3, wzr
     bl _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-    b .p3794_3
-.p3794_23:
+    b .p4133_3
+.p4133_25:
     mov w9, #1
     mov x0, x20
     mov w1, #48
@@ -125704,39 +138655,39 @@ _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format:
     bl memset
     mov w8, #46
     mov x9, x20
-    add x1, sp, #112
+    add x1, sp, #128
     strb w8, [x9, #1]!
-    ldpsw x2, x8, [sp, #152]
+    ldpsw x2, x8, [sp, #168]
     sub x0, x9, x8
-.p3794_25:
+.p4133_27:
     bl memcpy
-.p3794_24:
+.p4133_26:
     mov x1, xzr
     add x19, x20, x19
-.p3794_1:
+.p4133_1:
     mov x0, x19
     str x23, [x22, #8]
-    ldr d10, [sp, #176]
-    ldp x20, x19, [sp, #288]
-    ldp x22, x21, [sp, #272]
-    ldp x24, x23, [sp, #256]
-    ldp x26, x25, [sp, #240]
-    ldp x28, x27, [sp, #224]
-    ldp x29, x30, [sp, #208]
-    ldp d9, d8, [sp, #192]
-    add sp, sp, #304
+    ldr d10, [sp, #240]
+    ldp x20, x19, [sp, #352]
+    ldp x22, x21, [sp, #336]
+    ldp x24, x23, [sp, #320]
+    ldp x26, x25, [sp, #304]
+    ldp x28, x27, [sp, #288]
+    ldp x29, x30, [sp, #272]
+    ldp d9, d8, [sp, #256]
+    add sp, sp, #368
     ret
-.p3794_28:
+.p4133_30:
     .cfi_endproc
     .section .rodata
-.p3794_17:
+.p4133_19:
     .asciz "e%c%02d"
     .balign 4
 
 _ZSt8to_charsPcS_fSt12chars_format:
     .cfi_startproc
     b _ZL15__lasm_to_charsIfESt15to_chars_resultPcS1_T_St12chars_format
-.p3795_0:
+.p4134_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_fSt12chars_formati:
@@ -125768,34 +138719,34 @@ _ZSt8to_charsPcS_fSt12chars_formati:
     str xzr, [x22, #8]
     csel w20, w8, w3, lt
     bl _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result
-    tbz w0, #0, .p3796_0
+    tbz w0, #0, .p4135_0
     ldp x0, x1, [sp]
-    b .p3796_1
-.p3796_0:
+    b .p4135_1
+.p4135_0:
     fabs s0, s8
     cmp w21, #2
-    b.eq .p3796_2
+    b.eq .p4135_2
     cmp w21, #4
-    b.ne .p3796_3
+    b.ne .p4135_3
     ldr x0, [sp, #24]
     mov x1, x19
     mov w2, w20
     bl _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i
-    b .p3796_1
-.p3796_2:
+    b .p4135_1
+.p4135_2:
     mov w2, #102
-    b .p3796_4
-.p3796_3:
+    b .p4135_4
+.p4135_3:
     cmp w21, #1
     mov w8, #103
     mov w9, #101
     csel w2, w9, w8, eq
-.p3796_4:
+.p4135_4:
     ldr x0, [sp, #24]
     mov x1, x19
     mov w3, w20
     bl _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_
-.p3796_1:
+.p4135_1:
     str x23, [x22, #8]
     ldp x20, x19, [sp, #64]
     ldp x22, x21, [sp, #48]
@@ -125803,7 +138754,7 @@ _ZSt8to_charsPcS_fSt12chars_formati:
     ldp x30, x23, [sp, #32]
     add sp, sp, #80
     ret
-.p3796_5:
+.p4135_5:
     .cfi_endproc
 
 _ZSt10from_charsPKcS0_RfSt12chars_format:
@@ -125833,91 +138784,91 @@ _ZSt10from_charsPKcS0_RfSt12chars_format:
     mov x21, x0
     cmp x0, x1
     mov x19, x2
-    b.eq .p3797_0
+    b.eq .p4136_0
     ldrb w8, [x21]
     cmp w8, #45
     cset w8, eq
-    b .p3797_1
-.p3797_0:
+    b .p4136_1
+.p4136_0:
     mov w8, wzr
-.p3797_1:
+.p4136_1:
     add x20, x21, w8, uxtw
     cmp x20, x1
-    b.eq .p3797_2
+    b.eq .p4136_2
     mov w25, w8
     mov x8, sp
     mov w10, #105
     add x9, x25, x21
     add x0, x8, #2
     add x8, x9, #1
-    adrp x9, .p3797_3+1
-    add x9, x9, :lo12:.p3797_3+1
-.p3797_4:
+    adrp x9, .p4136_3+1
+    add x9, x9, :lo12:.p4136_3+1
+.p4136_4:
     ldurb w11, [x8, #-1]
     orr w11, w11, #0x20
     cmp w11, w10
-    b.ne .p3797_5
+    b.ne .p4136_5
     ldrb w10, [x9], #1
-    cbz w10, .p3797_6
+    cbz w10, .p4136_6
     cmp x8, x1
     add x8, x8, #1
-    b.ne .p3797_4
-.p3797_6:
-    cbz w10, .p3797_7
-.p3797_5:
+    b.ne .p4136_4
+.p4136_6:
+    cbz w10, .p4136_7
+.p4136_5:
     add x8, x25, x21
     mov w10, #110
-    adrp x9, .p3797_8+1
-    add x9, x9, :lo12:.p3797_8+1
+    adrp x9, .p4136_8+1
+    add x9, x9, :lo12:.p4136_8+1
     add x8, x8, #1
-.p3797_9:
+.p4136_9:
     ldurb w11, [x8, #-1]
     orr w11, w11, #0x20
     cmp w11, w10
-    b.ne .p3797_10
+    b.ne .p4136_10
     ldrb w10, [x9], #1
-    cbz w10, .p3797_11
+    cbz w10, .p4136_11
     cmp x8, x1
     add x8, x8, #1
-    b.ne .p3797_9
-.p3797_11:
-    cbz w10, .p3797_12
-.p3797_10:
+    b.ne .p4136_9
+.p4136_11:
+    cbz w10, .p4136_12
+.p4136_10:
     mov w26, wzr
     mov w9, wzr
     mov w8, wzr
     mov x27, x20
-.p3797_13:
+.p4136_13:
     ldrb w10, [x27]
     cmp w10, #46
-    b.ne .p3797_14
-    tbnz w9, #0, .p3797_14
+    b.ne .p4136_14
+    tbnz w9, #0, .p4136_14
     mov w9, #1
-    b .p3797_15
-.p3797_14:
+    b .p4136_15
+.p4136_14:
     sub w11, w10, #48
     cmp w11, #10
-    b.lo .p3797_16
+    b.lo .p4136_16
     cmp w22, #4
-    b.ne .p3797_17
+    b.ne .p4136_17
     orr w11, w10, #0x20
     sub w11, w11, #97
     cmp w11, #5
-    b.hi .p3797_17
-.p3797_16:
+    b.hi .p4136_17
+.p4136_16:
     cmp w10, #48
     cset w8, ne
     orr w26, w26, w8
     mov w8, #1
-.p3797_15:
+.p4136_15:
     add x27, x27, #1
     cmp x27, x1
-    b.ne .p3797_13
+    b.ne .p4136_13
     mov w9, #1
     mov x27, x1
-    tbnz w8, #0, .p3797_18
-    b .p3797_2
-.p3797_7:
+    tbnz w8, #0, .p4136_18
+    b .p4136_2
+.p4136_7:
     mov w8, #2139095040
     mov w9, #-8388608
     cmp w25, #0
@@ -125926,62 +138877,62 @@ _ZSt10from_charsPKcS0_RfSt12chars_format:
     add x8, x25, x21
     mov w10, #105
     add x8, x8, #1
-    adrp x11, .p3797_19+1
-    add x11, x11, :lo12:.p3797_19+1
+    adrp x11, .p4136_19+1
+    add x11, x11, :lo12:.p4136_19+1
     mov w9, #3
     fcsel s0, s1, s0, ne
     str s0, [x19]
-.p3797_20:
+.p4136_20:
     ldurb w12, [x8, #-1]
     orr w12, w12, #0x20
     cmp w12, w10, uxtb
-    b.ne .p3797_21
+    b.ne .p4136_21
     ldrb w10, [x11], #1
     tst w10, #0xff
-    b.eq .p3797_22
+    b.eq .p4136_22
     cmp x8, x1
     add x8, x8, #1
-    b.ne .p3797_20
-.p3797_22:
+    b.ne .p4136_20
+.p4136_22:
     tst w10, #0xff
     mov w8, #3
     mov w9, #8
     csel x9, x9, x8, eq
-.p3797_21:
+.p4136_21:
     mov x8, xzr
     add x21, x20, x9
-    b .p3797_23
-.p3797_12:
+    b .p4136_23
+.p4136_12:
     add x8, x20, #3
     cmp x8, x1
-    b.eq .p3797_24
+    b.eq .p4136_24
     ldrb w9, [x20, #3]
     cmp w9, #40
-    b.ne .p3797_25
+    b.ne .p4136_25
     add x9, x20, #4
-.p3797_26:
+.p4136_26:
     cmp x9, x1
-    b.eq .p3797_25
+    b.eq .p4136_25
     ldrb w10, [x9]
     cmp w10, #95
-    b.eq .p3797_27
+    b.eq .p4136_27
     sub w11, w10, #48
     cmp w11, #10
-    b.lo .p3797_27
+    b.lo .p4136_27
     orr w11, w10, #0x20
     sub w11, w11, #97
     cmp w11, #25
-    b.hi .p3797_28
-.p3797_27:
+    b.hi .p4136_28
+.p4136_27:
     add x9, x9, #1
-    b .p3797_26
-.p3797_17:
+    b .p4136_26
+.p4136_17:
     mov w9, wzr
-    tbz w8, #0, .p3797_2
-.p3797_18:
+    tbz w8, #0, .p4136_2
+.p4136_18:
     cmp w22, #2
     csinc w8, w9, wzr, ne
-    tbnz w8, #0, .p3797_29
+    tbnz w8, #0, .p4136_29
     ldrb w8, [x27]
     cmp w22, #4
     mov w9, #101
@@ -125989,18 +138940,18 @@ _ZSt10from_charsPKcS0_RfSt12chars_format:
     orr w8, w8, #0x20
     csel w9, w10, w9, eq
     cmp w9, w8
-    b.ne .p3797_29
+    b.ne .p4136_29
     add x8, x27, #1
     cmp x8, x1
-    b.eq .p3797_30
+    b.eq .p4136_30
     ldrb w9, [x8]
     cmp w9, #43
-    b.ne .p3797_31
+    b.ne .p4136_31
     mov w9, #1
-    b .p3797_32
-.p3797_25:
+    b .p4136_32
+.p4136_25:
     mov x1, x8
-.p3797_24:
+.p4136_24:
     mov w9, #2143289344
     mov w10, #-4194304
     cmp w25, #0
@@ -126010,39 +138961,39 @@ _ZSt10from_charsPKcS0_RfSt12chars_format:
     mov x21, x1
     fcsel s0, s1, s0, ne
     str s0, [x19]
-    b .p3797_23
-.p3797_30:
+    b .p4136_23
+.p4136_30:
     mov x9, xzr
-    b .p3797_32
-.p3797_31:
+    b .p4136_32
+.p4136_31:
     cmp w9, #45
     cset w9, eq
-.p3797_32:
+.p4136_32:
     add x8, x8, x9
     cmp x8, x1
-    b.eq .p3797_29
+    b.eq .p4136_29
     ldrb w9, [x8]
     sub w9, w9, #48
     cmp w9, #9
-    b.hi .p3797_29
-.p3797_33:
+    b.hi .p4136_29
+.p4136_33:
     ldrb w9, [x8]
     sub w9, w9, #48
     cmp w9, #9
-    b.hi .p3797_34
+    b.hi .p4136_34
     add x8, x8, #1
     cmp x8, x1
-    b.ne .p3797_33
+    b.ne .p4136_33
     mov x8, x1
-.p3797_34:
+.p4136_34:
     mov x27, x8
-    b .p3797_35
-.p3797_29:
+    b .p4136_35
+.p4136_29:
     cmp w22, #1
-    b.ne .p3797_35
-.p3797_2:
+    b.ne .p4136_35
+.p4136_2:
     mov w8, #22
-.p3797_23:
+.p4136_23:
     mov x0, x21
     ldp x20, x19, [sp, #208]
     ldp x22, x21, [sp, #192]
@@ -126054,19 +139005,19 @@ _ZSt10from_charsPKcS0_RfSt12chars_format:
     ldp x28, x27, [sp, #144]
     add sp, sp, #224
     ret
-.p3797_35:
+.p4136_35:
     sub x24, x27, x20
     mov x28, sp
     mov x23, sp
     add x8, x24, #3
     cmp x8, #129
-    b.lo .p3797_36
+    b.lo .p4136_36
     mov x0, x8
     bl malloc
-    cbz x0, .p3797_37
+    cbz x0, .p4136_37
     mov x23, x0
     add x0, x0, #2
-.p3797_36:
+.p4136_36:
     mov w8, #48
     cmp w22, #4
     mov w9, #120
@@ -126092,10 +139043,10 @@ _ZSt10from_charsPKcS0_RfSt12chars_format:
     cmp x23, x28
     str w24, [x20]
     str x22, [x21, #8]
-    b.eq .p3797_38
+    b.eq .p4136_38
     mov x0, x23
     bl free
-.p3797_38:
+.p4136_38:
     fabs s0, s8
     mov w8, #2139095040
     fcmp s8, #0.0
@@ -126103,32 +139054,32 @@ _ZSt10from_charsPKcS0_RfSt12chars_format:
     mov w8, #34
     cset w9, eq
     fcmp s0, s1
-    b.eq .p3797_39
+    b.eq .p4136_39
     and w9, w9, w26
-    tbnz w9, #0, .p3797_39
+    tbnz w9, #0, .p4136_39
     fneg s0, s8
     cmp w25, #0
     mov x8, xzr
     fcsel s0, s0, s8, ne
     str s0, [x19]
-.p3797_39:
+.p4136_39:
     mov x21, x27
-    b .p3797_23
-.p3797_37:
+    b .p4136_23
+.p4136_37:
     mov w8, #12
-    b .p3797_23
-.p3797_28:
+    b .p4136_23
+.p4136_28:
     cmp w10, #41
     csinc x1, x8, x9, ne
-    b .p3797_24
-.p3797_40:
+    b .p4136_24
+.p4136_40:
     .cfi_endproc
     .section .rodata
-.p3797_3:
+.p4136_3:
     .asciz "inf"
-.p3797_8:
+.p4136_8:
     .asciz "nan"
-.p3797_19:
+.p4136_19:
     .asciz "infinity"
     .balign 4
 
@@ -126136,21 +139087,21 @@ _ZSt8to_charsPcS_d:
     .cfi_startproc
     mov w2, wzr
     b _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
-.p3798_0:
+.p4137_0:
     .cfi_endproc
 
 _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     .cfi_startproc
-    sub sp, sp, #304
-    str d10, [sp, #176]
-    stp d9, d8, [sp, #192]
-    stp x29, x30, [sp, #208]
-    stp x28, x27, [sp, #224]
-    stp x26, x25, [sp, #240]
-    stp x24, x23, [sp, #256]
-    stp x22, x21, [sp, #272]
-    stp x20, x19, [sp, #288]
-    .cfi_def_cfa_offset 304
+    sub sp, sp, #352
+    str d10, [sp, #224]
+    stp d9, d8, [sp, #240]
+    stp x29, x30, [sp, #256]
+    stp x28, x27, [sp, #272]
+    stp x26, x25, [sp, #288]
+    stp x24, x23, [sp, #304]
+    stp x22, x21, [sp, #320]
+    stp x20, x19, [sp, #336]
+    .cfi_def_cfa_offset 352
     .cfi_offset w19, -8
     .cfi_offset w20, -16
     .cfi_offset w21, -24
@@ -126177,35 +139128,35 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     mov x19, x1
     str xzr, [x22, #8]
     bl _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result
-    tbz w0, #0, .p3799_0
+    tbz w0, #0, .p4138_0
     ldp x19, x1, [sp, #88]
-    b .p3799_1
-.p3799_0:
+    b .p4138_1
+.p4138_0:
     fmov d0, d8
     bl fabs
     fmov d8, d0
     cmp w20, #4
-    b.ne .p3799_2
+    b.ne .p4138_2
     fmov d0, d8
     ldr x0, [sp, #104]
     mov x1, x19
     mov w2, #-1
     bl _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-.p3799_3:
+.p4138_3:
     mov x19, x0
-    b .p3799_1
-.p3799_2:
+    b .p4138_1
+.p4138_2:
     fcmp d8, #0.0
-    b.ne .p3799_4
+    b.ne .p4138_4
     mov w0, wzr
     mov w8, #48
     mov w9, #1
     strb w8, [sp, #112]
     str x9, [sp, #152]
-    b .p3799_5
-.p3799_4:
+    b .p4138_5
+.p4138_4:
     fmov d0, d8
-    add x0, sp, #172
+    add x0, sp, #236
     bl frexp
     fmov d9, d0
     fmov d0, d8
@@ -126216,99 +139167,123 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     fmov d0, x8
     mov w8, #15
     mov w26, #11813
-    add x24, sp, #40
+    add x24, sp, #176
     add x25, sp, #112
     movk w26, #19498, lsl #16
     mov w28, #101
     mov w29, #48
     fcmp d8, d0
     csinc x27, x8, xzr, pl
-.p3799_6:
+.p4138_6:
     sub x21, x27, #1
     ldr q0, [sp, #16]
     add x0, sp, #112
-    add x2, sp, #184
+    add x2, sp, #32
     mov w1, #56
     mov w3, w21
-    str w26, [sp, #184]
-    strh w28, [sp, #188]
+    str w26, [sp, #32]
+    strh w28, [sp, #36]
     bl snprintf
     ldrb w8, [sp, #112]
     orr x0, x24, #0x1
     orr x1, x25, #0x2
     mov x2, x21
-    strb w8, [sp, #40]
+    strb w8, [sp, #176]
     bl memcpy
     add x0, sp, #112
     mov w1, #101
-    str w27, [sp, #80]
+    str w27, [sp, #216]
     bl strchr
     add x0, x0, #1
     bl atoi
     cmp x27, #17
-    str w0, [sp, #84]
-    b.eq .p3799_7
+    str w0, [sp, #220]
+    b.eq .p4138_7
     fmov d0, d8
-    add x0, sp, #40
+    add x0, sp, #176
     bl _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
-    tbnz w0, #0, .p3799_8
+    tbnz w0, #0, .p4138_8
     fcmp d9, d10
-    b.ne .p3799_8
+    b.ne .p4138_8
     mov x8, x27
-.p3799_9:
+.p4138_9:
     add x9, x24, x8
     ldurb w10, [x9, #-1]
     cmp w10, #57
-    b.ne .p3799_10
+    b.ne .p4138_10
     sub x8, x8, #1
     sturb w29, [x9, #-1]
-    cbnz x8, .p3799_9
-    ldr w8, [sp, #84]
+    cbnz x8, .p4138_9
+    ldr w8, [sp, #220]
     mov w9, #49
-    strb w9, [sp, #40]
+    strb w9, [sp, #176]
     add w8, w8, #1
-    str w8, [sp, #84]
-    b .p3799_11
-.p3799_8:
-    tbz w0, #0, .p3799_12
-    b .p3799_7
-.p3799_10:
+    str w8, [sp, #220]
+    b .p4138_11
+.p4138_8:
+    tbz w0, #0, .p4138_12
+    b .p4138_7
+.p4138_10:
     add w8, w10, #1
     sturb w8, [x9, #-1]
-.p3799_11:
+.p4138_11:
     fmov d0, d8
-    add x0, sp, #40
+    add x0, sp, #176
     bl _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
-    tbnz w0, #0, .p3799_7
-.p3799_12:
+    tbnz w0, #0, .p4138_7
+.p4138_12:
     add x27, x27, #1
-    b .p3799_6
-.p3799_7:
-    ldr w8, [sp, #80]
+    b .p4138_6
+.p4138_7:
+    ldr w8, [sp, #216]
     cmp w8, #2
-    b.lt .p3799_13
-    add x9, sp, #40
-    sub x9, x9, #1
-.p3799_14:
-    ldrb w10, [x9, x8]
-    cmp w10, #48
-    b.ne .p3799_13
-    sub x10, x8, #1
-    sub w8, w8, #1
-    add x11, x10, #1
-    str w8, [sp, #80]
-    mov x8, x10
+    b.lt .p4138_13
+    add x10, sp, #176
+    sub w9, w8, #1
+    sub x10, x10, #1
+.p4138_14:
+    ldrb w11, [x10, x8]
+    cmp w11, #48
+    b.ne .p4138_15
+    sub x8, x8, #1
+    str w9, [sp, #216]
+    sub w9, w9, #1
+    add x11, x8, #1
     cmp x11, #2
-    b.hi .p3799_14
-.p3799_13:
-    ldur q0, [sp, #72]
-    ldur q1, [sp, #56]
-    str q0, [sp, #144]
-    ldur q0, [sp, #40]
+    b.hi .p4138_14
+    add w8, w9, #1
+.p4138_13:
+    cmp w8, #1
+    b.ne .p4138_15
+    ldrb w8, [sp, #176]
+    cmp w8, #53
+    b.lo .p4138_15
+    ldp q0, q2, [sp, #192]
+    mov w9, #49
+    ldr q1, [sp, #176]
+    add x0, sp, #32
+    stp q0, q2, [sp, #48]
+    fmov d0, d8
+    ldr w8, [sp, #76]
+    str q1, [sp, #32]
+    strb w9, [sp, #32]
+    add w8, w8, #1
+    str w8, [sp, #76]
+    bl _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_
+    tbnz w0, #0, .p4138_16
+.p4138_15:
+    ldp q0, q1, [sp, #176]
+    ldr q2, [sp, #208]
+    str q2, [sp, #64]
+    stp q0, q1, [sp, #32]
+.p4138_16:
+    ldp q1, q0, [sp, #48]
+    stp q1, q0, [sp, #128]
+    ldr q0, [sp, #32]
     ldr w0, [sp, #156]
-    stp q0, q1, [sp, #112]
-    tbnz w0, #31, .p3799_15
-.p3799_5:
+    str q0, [sp, #112]
+    tbnz w0, #31, .p4138_17
+.p4138_5:
     ldr w24, [sp, #152]
     add w8, w0, #1
     mov w21, #43
@@ -126316,12 +139291,12 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     cinc w9, w24, gt
     cmp w8, w9
     csinc w25, w9, w0, le
-.p3799_16:
+.p4138_18:
     bl abs
     mov w4, w0
-    adrp x2, .p3799_17
-    add x2, x2, :lo12:.p3799_17
-    add x0, sp, #40
+    adrp x2, .p4138_19
+    add x2, x2, :lo12:.p4138_19
+    add x0, sp, #176
     mov w1, #12
     mov w3, w21
     bl snprintf
@@ -126330,22 +139305,22 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     mov w21, w0
     cinc w8, w8, gt
     cmp w20, #3
-    b.eq .p3799_18
+    b.eq .p4138_20
     cmp w20, #2
-    b.eq .p3799_19
-    cbnz w20, .p3799_20
+    b.eq .p4138_21
+    cbnz w20, .p4138_22
     cmp w25, w8
-    b.gt .p3799_20
-.p3799_19:
+    b.gt .p4138_22
+.p4138_21:
     ldr x20, [sp, #104]
     sub x8, x19, x20
     cmp x8, w25, sxtw
-    b.lt .p3799_21
+    b.lt .p4138_23
     ldr w8, [sp, #156]
     cmp w8, w24
-    b.ge .p3799_22
+    b.ge .p4138_24
     sxtw x19, w25
-    tbnz w8, #31, .p3799_23
+    tbnz w8, #31, .p4138_25
     add x21, x8, #1
     add x1, sp, #112
     mov x0, x20
@@ -126356,34 +139331,34 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     bl memcpy
     ldr w8, [sp, #152]
     cmp w8, w21
-    b.le .p3799_24
+    b.le .p4138_26
     add x0, x20, x21
     mov w8, #46
     add x1, x24, x21
     strb w8, [x0], #1
     ldrsw x8, [sp, #152]
     sub x2, x8, w21, sxtw
-    b .p3799_25
-.p3799_18:
+    b .p4138_27
+.p4138_20:
     ldr w9, [sp, #156]
     add w9, w9, #4
     cmp w9, #10
-    b.lo .p3799_19
-.p3799_20:
+    b.lo .p4138_21
+.p4138_22:
     ldr x9, [sp, #104]
     sub x10, x19, x9
     cmp x10, w8, sxtw
-    b.ge .p3799_26
-.p3799_21:
+    b.ge .p4138_28
+.p4138_23:
     mov w1, #75
-    b .p3799_1
-.p3799_26:
+    b .p4138_1
+.p4138_28:
     ldrb w8, [sp, #112]
     mov x19, x9
     strb w8, [x19], #1
     ldr w8, [sp, #152]
     cmp w8, #2
-    b.lt .p3799_27
+    b.lt .p4138_29
     mov w8, #46
     add x19, x9, #2
     strb w8, [x9, #1]
@@ -126396,29 +139371,29 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     ldrsw x8, [sp, #152]
     add x8, x19, x8
     sub x19, x8, #1
-.p3799_27:
+.p4138_29:
     sxtw x2, w21
-    add x1, sp, #40
+    add x1, sp, #176
     mov x0, x19
     bl memcpy
     add x19, x19, w21, sxtw
     mov x1, xzr
-    b .p3799_1
-.p3799_15:
+    b .p4138_1
+.p4138_17:
     ldr w24, [sp, #152]
     mov w21, #45
     sub w8, w24, w0
     add w25, w8, #1
-    b .p3799_16
-.p3799_22:
+    b .p4138_18
+.p4138_24:
     fmov d0, d8
     mov x0, x20
     mov x1, x19
     mov w2, #102
     mov w3, wzr
     bl _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-    b .p3799_3
-.p3799_23:
+    b .p4138_3
+.p4138_25:
     mov w9, #1
     mov x0, x20
     mov w1, #48
@@ -126430,35 +139405,35 @@ _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format:
     strb w8, [x9, #1]!
     ldpsw x2, x8, [sp, #152]
     sub x0, x9, x8
-.p3799_25:
+.p4138_27:
     bl memcpy
-.p3799_24:
+.p4138_26:
     mov x1, xzr
     add x19, x20, x19
-.p3799_1:
+.p4138_1:
     mov x0, x19
     str x23, [x22, #8]
-    ldr d10, [sp, #176]
-    ldp x20, x19, [sp, #288]
-    ldp x22, x21, [sp, #272]
-    ldp x24, x23, [sp, #256]
-    ldp x26, x25, [sp, #240]
-    ldp x28, x27, [sp, #224]
-    ldp x29, x30, [sp, #208]
-    ldp d9, d8, [sp, #192]
-    add sp, sp, #304
+    ldr d10, [sp, #224]
+    ldp x20, x19, [sp, #336]
+    ldp x22, x21, [sp, #320]
+    ldp x24, x23, [sp, #304]
+    ldp x26, x25, [sp, #288]
+    ldp x28, x27, [sp, #272]
+    ldp x29, x30, [sp, #256]
+    ldp d9, d8, [sp, #240]
+    add sp, sp, #352
     ret
-.p3799_28:
+.p4138_30:
     .cfi_endproc
     .section .rodata
-.p3799_17:
+.p4138_19:
     .asciz "e%c%02d"
     .balign 4
 
 _ZSt8to_charsPcS_dSt12chars_format:
     .cfi_startproc
     b _ZL15__lasm_to_charsIdESt15to_chars_resultPcS1_T_St12chars_format
-.p3800_0:
+.p4139_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_dSt12chars_formati:
@@ -126490,35 +139465,35 @@ _ZSt8to_charsPcS_dSt12chars_formati:
     str xzr, [x22, #8]
     csel w20, w8, w3, lt
     bl _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result
-    tbz w0, #0, .p3801_0
+    tbz w0, #0, .p4140_0
     ldp x0, x1, [sp]
-    b .p3801_1
-.p3801_0:
+    b .p4140_1
+.p4140_0:
     fmov d0, d8
     bl fabs
     cmp w21, #2
-    b.eq .p3801_2
+    b.eq .p4140_2
     cmp w21, #4
-    b.ne .p3801_3
+    b.ne .p4140_3
     ldr x0, [sp, #24]
     mov x1, x19
     mov w2, w20
     bl _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i
-    b .p3801_1
-.p3801_2:
+    b .p4140_1
+.p4140_2:
     mov w2, #102
-    b .p3801_4
-.p3801_3:
+    b .p4140_4
+.p4140_3:
     cmp w21, #1
     mov w8, #103
     mov w9, #101
     csel w2, w9, w8, eq
-.p3801_4:
+.p4140_4:
     ldr x0, [sp, #24]
     mov x1, x19
     mov w3, w20
     bl _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_
-.p3801_1:
+.p4140_1:
     str x23, [x22, #8]
     ldp x20, x19, [sp, #64]
     ldp x22, x21, [sp, #48]
@@ -126526,7 +139501,7 @@ _ZSt8to_charsPcS_dSt12chars_formati:
     ldp x30, x23, [sp, #32]
     add sp, sp, #80
     ret
-.p3801_5:
+.p4140_5:
     .cfi_endproc
 
 _ZSt10from_charsPKcS0_RdSt12chars_format:
@@ -126556,91 +139531,91 @@ _ZSt10from_charsPKcS0_RdSt12chars_format:
     mov x21, x0
     cmp x0, x1
     mov x19, x2
-    b.eq .p3802_0
+    b.eq .p4141_0
     ldrb w8, [x21]
     cmp w8, #45
     cset w8, eq
-    b .p3802_1
-.p3802_0:
+    b .p4141_1
+.p4141_0:
     mov w8, wzr
-.p3802_1:
+.p4141_1:
     add x20, x21, w8, uxtw
     cmp x20, x1
-    b.eq .p3802_2
+    b.eq .p4141_2
     mov w25, w8
     mov x8, sp
     mov w10, #105
     add x9, x25, x21
     add x0, x8, #2
     add x8, x9, #1
-    adrp x9, .p3802_3+1
-    add x9, x9, :lo12:.p3802_3+1
-.p3802_4:
+    adrp x9, .p4141_3+1
+    add x9, x9, :lo12:.p4141_3+1
+.p4141_4:
     ldurb w11, [x8, #-1]
     orr w11, w11, #0x20
     cmp w11, w10
-    b.ne .p3802_5
+    b.ne .p4141_5
     ldrb w10, [x9], #1
-    cbz w10, .p3802_6
+    cbz w10, .p4141_6
     cmp x8, x1
     add x8, x8, #1
-    b.ne .p3802_4
-.p3802_6:
-    cbz w10, .p3802_7
-.p3802_5:
+    b.ne .p4141_4
+.p4141_6:
+    cbz w10, .p4141_7
+.p4141_5:
     add x8, x25, x21
     mov w10, #110
-    adrp x9, .p3802_8+1
-    add x9, x9, :lo12:.p3802_8+1
+    adrp x9, .p4141_8+1
+    add x9, x9, :lo12:.p4141_8+1
     add x8, x8, #1
-.p3802_9:
+.p4141_9:
     ldurb w11, [x8, #-1]
     orr w11, w11, #0x20
     cmp w11, w10
-    b.ne .p3802_10
+    b.ne .p4141_10
     ldrb w10, [x9], #1
-    cbz w10, .p3802_11
+    cbz w10, .p4141_11
     cmp x8, x1
     add x8, x8, #1
-    b.ne .p3802_9
-.p3802_11:
-    cbz w10, .p3802_12
-.p3802_10:
+    b.ne .p4141_9
+.p4141_11:
+    cbz w10, .p4141_12
+.p4141_10:
     mov w26, wzr
     mov w9, wzr
     mov w8, wzr
     mov x27, x20
-.p3802_13:
+.p4141_13:
     ldrb w10, [x27]
     cmp w10, #46
-    b.ne .p3802_14
-    tbnz w9, #0, .p3802_14
+    b.ne .p4141_14
+    tbnz w9, #0, .p4141_14
     mov w9, #1
-    b .p3802_15
-.p3802_14:
+    b .p4141_15
+.p4141_14:
     sub w11, w10, #48
     cmp w11, #10
-    b.lo .p3802_16
+    b.lo .p4141_16
     cmp w22, #4
-    b.ne .p3802_17
+    b.ne .p4141_17
     orr w11, w10, #0x20
     sub w11, w11, #97
     cmp w11, #5
-    b.hi .p3802_17
-.p3802_16:
+    b.hi .p4141_17
+.p4141_16:
     cmp w10, #48
     cset w8, ne
     orr w26, w26, w8
     mov w8, #1
-.p3802_15:
+.p4141_15:
     add x27, x27, #1
     cmp x27, x1
-    b.ne .p3802_13
+    b.ne .p4141_13
     mov w9, #1
     mov x27, x1
-    tbnz w8, #0, .p3802_18
-    b .p3802_2
-.p3802_7:
+    tbnz w8, #0, .p4141_18
+    b .p4141_2
+.p4141_7:
     mov x8, #9218868437227405312
     mov x9, #-4503599627370496
     cmp w25, #0
@@ -126649,62 +139624,62 @@ _ZSt10from_charsPKcS0_RdSt12chars_format:
     add x8, x25, x21
     mov w10, #105
     add x8, x8, #1
-    adrp x11, .p3802_19+1
-    add x11, x11, :lo12:.p3802_19+1
+    adrp x11, .p4141_19+1
+    add x11, x11, :lo12:.p4141_19+1
     mov w9, #3
     fcsel d0, d1, d0, ne
     str d0, [x19]
-.p3802_20:
+.p4141_20:
     ldurb w12, [x8, #-1]
     orr w12, w12, #0x20
     cmp w12, w10, uxtb
-    b.ne .p3802_21
+    b.ne .p4141_21
     ldrb w10, [x11], #1
     tst w10, #0xff
-    b.eq .p3802_22
+    b.eq .p4141_22
     cmp x8, x1
     add x8, x8, #1
-    b.ne .p3802_20
-.p3802_22:
+    b.ne .p4141_20
+.p4141_22:
     tst w10, #0xff
     mov w8, #3
     mov w9, #8
     csel x9, x9, x8, eq
-.p3802_21:
+.p4141_21:
     mov x8, xzr
     add x21, x20, x9
-    b .p3802_23
-.p3802_12:
+    b .p4141_23
+.p4141_12:
     add x8, x20, #3
     cmp x8, x1
-    b.eq .p3802_24
+    b.eq .p4141_24
     ldrb w9, [x20, #3]
     cmp w9, #40
-    b.ne .p3802_25
+    b.ne .p4141_25
     add x9, x20, #4
-.p3802_26:
+.p4141_26:
     cmp x9, x1
-    b.eq .p3802_25
+    b.eq .p4141_25
     ldrb w10, [x9]
     cmp w10, #95
-    b.eq .p3802_27
+    b.eq .p4141_27
     sub w11, w10, #48
     cmp w11, #10
-    b.lo .p3802_27
+    b.lo .p4141_27
     orr w11, w10, #0x20
     sub w11, w11, #97
     cmp w11, #25
-    b.hi .p3802_28
-.p3802_27:
+    b.hi .p4141_28
+.p4141_27:
     add x9, x9, #1
-    b .p3802_26
-.p3802_17:
+    b .p4141_26
+.p4141_17:
     mov w9, wzr
-    tbz w8, #0, .p3802_2
-.p3802_18:
+    tbz w8, #0, .p4141_2
+.p4141_18:
     cmp w22, #2
     csinc w8, w9, wzr, ne
-    tbnz w8, #0, .p3802_29
+    tbnz w8, #0, .p4141_29
     ldrb w8, [x27]
     cmp w22, #4
     mov w9, #101
@@ -126712,18 +139687,18 @@ _ZSt10from_charsPKcS0_RdSt12chars_format:
     orr w8, w8, #0x20
     csel w9, w10, w9, eq
     cmp w9, w8
-    b.ne .p3802_29
+    b.ne .p4141_29
     add x8, x27, #1
     cmp x8, x1
-    b.eq .p3802_30
+    b.eq .p4141_30
     ldrb w9, [x8]
     cmp w9, #43
-    b.ne .p3802_31
+    b.ne .p4141_31
     mov w9, #1
-    b .p3802_32
-.p3802_25:
+    b .p4141_32
+.p4141_25:
     mov x1, x8
-.p3802_24:
+.p4141_24:
     mov x9, #9221120237041090560
     mov x10, #-2251799813685248
     cmp w25, #0
@@ -126733,39 +139708,39 @@ _ZSt10from_charsPKcS0_RdSt12chars_format:
     mov x21, x1
     fcsel d0, d1, d0, ne
     str d0, [x19]
-    b .p3802_23
-.p3802_30:
+    b .p4141_23
+.p4141_30:
     mov x9, xzr
-    b .p3802_32
-.p3802_31:
+    b .p4141_32
+.p4141_31:
     cmp w9, #45
     cset w9, eq
-.p3802_32:
+.p4141_32:
     add x8, x8, x9
     cmp x8, x1
-    b.eq .p3802_29
+    b.eq .p4141_29
     ldrb w9, [x8]
     sub w9, w9, #48
     cmp w9, #9
-    b.hi .p3802_29
-.p3802_33:
+    b.hi .p4141_29
+.p4141_33:
     ldrb w9, [x8]
     sub w9, w9, #48
     cmp w9, #9
-    b.hi .p3802_34
+    b.hi .p4141_34
     add x8, x8, #1
     cmp x8, x1
-    b.ne .p3802_33
+    b.ne .p4141_33
     mov x8, x1
-.p3802_34:
+.p4141_34:
     mov x27, x8
-    b .p3802_35
-.p3802_29:
+    b .p4141_35
+.p4141_29:
     cmp w22, #1
-    b.ne .p3802_35
-.p3802_2:
+    b.ne .p4141_35
+.p4141_2:
     mov w8, #22
-.p3802_23:
+.p4141_23:
     mov x0, x21
     ldp x20, x19, [sp, #208]
     ldp x22, x21, [sp, #192]
@@ -126777,19 +139752,19 @@ _ZSt10from_charsPKcS0_RdSt12chars_format:
     ldp x28, x27, [sp, #144]
     add sp, sp, #224
     ret
-.p3802_35:
+.p4141_35:
     sub x24, x27, x20
     mov x28, sp
     mov x23, sp
     add x8, x24, #3
     cmp x8, #129
-    b.lo .p3802_36
+    b.lo .p4141_36
     mov x0, x8
     bl malloc
-    cbz x0, .p3802_37
+    cbz x0, .p4141_37
     mov x23, x0
     add x0, x0, #2
-.p3802_36:
+.p4141_36:
     mov w8, #48
     cmp w22, #4
     mov w9, #120
@@ -126815,10 +139790,10 @@ _ZSt10from_charsPKcS0_RdSt12chars_format:
     cmp x23, x28
     str w24, [x20]
     str x22, [x21, #8]
-    b.eq .p3802_38
+    b.eq .p4141_38
     mov x0, x23
     bl free
-.p3802_38:
+.p4141_38:
     fabs d0, d8
     mov x8, #9218868437227405312
     fcmp d8, #0.0
@@ -126826,32 +139801,32 @@ _ZSt10from_charsPKcS0_RdSt12chars_format:
     mov w8, #34
     cset w9, eq
     fcmp d0, d1
-    b.eq .p3802_39
+    b.eq .p4141_39
     and w9, w9, w26
-    tbnz w9, #0, .p3802_39
+    tbnz w9, #0, .p4141_39
     fneg d0, d8
     cmp w25, #0
     mov x8, xzr
     fcsel d0, d0, d8, ne
     str d0, [x19]
-.p3802_39:
+.p4141_39:
     mov x21, x27
-    b .p3802_23
-.p3802_37:
+    b .p4141_23
+.p4141_37:
     mov w8, #12
-    b .p3802_23
-.p3802_28:
+    b .p4141_23
+.p4141_28:
     cmp w10, #41
     csinc x1, x8, x9, ne
-    b .p3802_24
-.p3802_40:
+    b .p4141_24
+.p4141_40:
     .cfi_endproc
     .section .rodata
-.p3802_3:
+.p4141_3:
     .asciz "inf"
-.p3802_8:
+.p4141_8:
     .asciz "nan"
-.p3802_19:
+.p4141_19:
     .asciz "infinity"
     .balign 4
 
@@ -126859,19 +139834,19 @@ _ZSt8to_charsPcS_e:
     .cfi_startproc
     mov w2, wzr
     b _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
-.p3803_0:
+.p4142_0:
     .cfi_endproc
 
 _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     .cfi_startproc
-    sub sp, sp, #336
-    stp x29, x30, [sp, #240]
-    stp x28, x27, [sp, #256]
-    stp x26, x25, [sp, #272]
-    stp x24, x23, [sp, #288]
-    stp x22, x21, [sp, #304]
-    stp x20, x19, [sp, #320]
-    .cfi_def_cfa_offset 336
+    sub sp, sp, #384
+    stp x29, x30, [sp, #288]
+    stp x28, x27, [sp, #304]
+    stp x26, x25, [sp, #320]
+    stp x24, x23, [sp, #336]
+    stp x22, x21, [sp, #352]
+    stp x20, x19, [sp, #368]
+    .cfi_def_cfa_offset 384
     .cfi_offset w19, -8
     .cfi_offset w20, -16
     .cfi_offset w21, -24
@@ -126895,10 +139870,10 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     str xzr, [x22, #8]
     str q0, [sp, #32]
     bl _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result
-    tbz w0, #0, .p3804_0
+    tbz w0, #0, .p4143_0
     ldp x19, x1, [sp, #152]
-    b .p3804_1
-.p3804_0:
+    b .p4143_1
+.p4143_0:
     ldr q2, [sp, #32]
     cmp w20, #4
     str q2, [sp, #80]
@@ -126906,138 +139881,162 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     and w8, w8, #0x7f
     strb w8, [sp, #95]
     ldr q0, [sp, #80]
-    b.ne .p3804_2
+    b.ne .p4143_2
     ldr x0, [sp, #168]
     mov x1, x19
     mov w2, #-1
     bl _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i
-.p3804_3:
+.p4143_3:
     mov x19, x0
-    b .p3804_1
-.p3804_2:
+    b .p4143_1
+.p4143_2:
     str q0, [sp, #48]
-    adrp x8, .p3804_4
+    adrp x8, .p4143_4
     mov v0.16b, v2.16b
-    ldr q1, [x8, :lo12:.p3804_4]
+    ldr q1, [x8, :lo12:.p4143_4]
     add x21, sp, #176
     bl __netf2
-    cbnz w0, .p3804_5
+    cbnz w0, .p4143_5
     mov w8, #48
     mov w9, #1
     strb w8, [sp, #176]
     str x9, [x21, #40]
-    b .p3804_6
-.p3804_5:
+    b .p4143_6
+.p4143_5:
     ldr q0, [sp, #48]
     add x0, sp, #76
     bl frexpl
-    adrp x8, .p3804_7
+    adrp x8, .p4143_7
     str q0, [sp, #32]
     ldr q0, [sp, #48]
-    ldr q1, [x8, :lo12:.p3804_7]
-    add x25, sp, #104
+    ldr q1, [x8, :lo12:.p4143_7]
+    add x25, sp, #240
     add x26, sp, #176
     bl __lttf2
-    adrp x9, .p3804_8
+    adrp x9, .p4143_8
     ldr q0, [sp, #48]
     mov w8, #33
     cmp w0, #0
     mov w27, #11813
-    ldr q1, [x9, :lo12:.p3804_8]
+    ldr q1, [x9, :lo12:.p4143_8]
     movk w27, #19498, lsl #16
     csinc x28, x8, xzr, ge
     mov w29, #101
     mov w24, #48
     str q1, [sp, #16]
-.p3804_9:
+.p4143_9:
     sub x21, x28, #1
     add x0, sp, #176
-    add x2, sp, #232
+    add x2, sp, #96
     mov w1, #56
     mov w3, w21
-    str w27, [sp, #232]
-    strh w29, [sp, #236]
+    str w27, [sp, #96]
+    strh w29, [sp, #100]
     bl snprintf
     ldrb w8, [sp, #176]
     orr x0, x25, #0x1
     orr x1, x26, #0x2
     mov x2, x21
-    strb w8, [sp, #104]
+    strb w8, [sp, #240]
     bl memcpy
     add x0, sp, #176
     mov w1, #101
-    str w28, [sp, #144]
+    str w28, [sp, #280]
     bl strchr
     add x0, x0, #1
     bl atoi
     cmp x28, #36
-    str w0, [sp, #148]
-    b.eq .p3804_10
+    str w0, [sp, #284]
+    b.eq .p4143_10
     ldr q0, [sp, #48]
-    add x0, sp, #104
+    add x0, sp, #240
     bl _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
     ldp q1, q0, [sp, #16]
     mov w21, w0
     bl __netf2
-    cbnz w0, .p3804_11
-    tbnz w21, #0, .p3804_11
+    cbnz w0, .p4143_11
+    tbnz w21, #0, .p4143_11
     ldr q0, [sp, #48]
     mov x8, x28
-.p3804_12:
+.p4143_12:
     add x9, x25, x8
     ldurb w10, [x9, #-1]
     cmp w10, #57
-    b.ne .p3804_13
+    b.ne .p4143_13
     sub x8, x8, #1
     sturb w24, [x9, #-1]
-    cbnz x8, .p3804_12
-    ldr w8, [sp, #148]
+    cbnz x8, .p4143_12
+    ldr w8, [sp, #284]
     mov w9, #49
-    strb w9, [sp, #104]
+    strb w9, [sp, #240]
     add w8, w8, #1
-    str w8, [sp, #148]
-    b .p3804_14
-.p3804_11:
-    tbz w21, #0, .p3804_15
-    b .p3804_10
-.p3804_13:
+    str w8, [sp, #284]
+    b .p4143_14
+.p4143_11:
+    tbz w21, #0, .p4143_15
+    b .p4143_10
+.p4143_13:
     add w8, w10, #1
     sturb w8, [x9, #-1]
-.p3804_14:
-    add x0, sp, #104
+.p4143_14:
+    add x0, sp, #240
     bl _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
-    tbnz w0, #0, .p3804_10
-.p3804_15:
+    tbnz w0, #0, .p4143_10
+.p4143_15:
     ldr q0, [sp, #48]
     add x28, x28, #1
-    b .p3804_9
-.p3804_10:
-    ldr w8, [sp, #144]
+    b .p4143_9
+.p4143_10:
+    ldr w8, [sp, #280]
+    add x21, sp, #176
     cmp w8, #2
-    b.lt .p3804_16
-    add x9, sp, #104
-    sub x9, x9, #1
-.p3804_17:
-    ldrb w10, [x9, x8]
-    cmp w10, #48
-    b.ne .p3804_16
-    sub x10, x8, #1
-    sub w8, w8, #1
-    add x11, x10, #1
-    str w8, [sp, #144]
-    mov x8, x10
+    b.lt .p4143_16
+    add x10, sp, #240
+    sub w9, w8, #1
+    sub x10, x10, #1
+.p4143_17:
+    ldrb w11, [x10, x8]
+    cmp w11, #48
+    b.ne .p4143_18
+    sub x8, x8, #1
+    str w9, [sp, #280]
+    sub w9, w9, #1
+    add x11, x8, #1
     cmp x11, #2
-    b.hi .p3804_17
-.p3804_16:
-    ldur q0, [sp, #136]
-    add x8, sp, #176
-    ldur q1, [sp, #120]
-    str q0, [x8, #32]
-    ldur q0, [sp, #104]
+    b.hi .p4143_17
+    add w8, w9, #1
+.p4143_16:
+    cmp w8, #1
+    b.ne .p4143_18
+    ldrb w8, [sp, #240]
+    cmp w8, #53
+    b.lo .p4143_18
+    ldp q0, q2, [x21, #80]
+    mov w9, #49
+    ldr q1, [x21, #64]
+    add x0, sp, #96
+    stp q0, q2, [sp, #112]
+    ldr q0, [sp, #48]
+    ldr w8, [sp, #140]
+    str q1, [sp, #96]
+    strb w9, [sp, #96]
+    add w8, w8, #1
+    str w8, [sp, #140]
+    bl _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_
+    tbnz w0, #0, .p4143_19
+.p4143_18:
+    ldp q0, q1, [x21, #64]
+    ldr q2, [x21, #96]
+    str q2, [sp, #128]
+    stp q0, q1, [sp, #96]
+.p4143_19:
+    ldp q1, q0, [sp, #112]
+    str q0, [x21, #32]
+    ldr q0, [sp, #96]
     ldr w0, [sp, #220]
     stp q0, q1, [sp, #176]
-    tbnz w0, #31, .p3804_18
-.p3804_6:
+    tbnz w0, #31, .p4143_20
+.p4143_6:
     ldr w24, [sp, #216]
     add w8, w0, #1
     mov w21, #43
@@ -127045,12 +140044,12 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     cinc w9, w24, gt
     cmp w8, w9
     csinc w25, w9, w0, le
-.p3804_19:
+.p4143_21:
     bl abs
     mov w4, w0
-    adrp x2, .p3804_20
-    add x2, x2, :lo12:.p3804_20
-    add x0, sp, #104
+    adrp x2, .p4143_22
+    add x2, x2, :lo12:.p4143_22
+    add x0, sp, #240
     mov w1, #12
     mov w3, w21
     bl snprintf
@@ -127059,23 +140058,23 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     mov w21, w0
     cinc w8, w8, gt
     cmp w20, #3
-    b.eq .p3804_21
+    b.eq .p4143_23
     ldr q0, [sp, #48]
     cmp w20, #2
-    b.eq .p3804_22
-    cbnz w20, .p3804_23
+    b.eq .p4143_24
+    cbnz w20, .p4143_25
     cmp w25, w8
-    b.gt .p3804_23
-.p3804_22:
+    b.gt .p4143_25
+.p4143_24:
     ldr x20, [sp, #168]
     sub x8, x19, x20
     cmp x8, w25, sxtw
-    b.lt .p3804_24
+    b.lt .p4143_26
     ldr w8, [sp, #220]
     cmp w8, w24
-    b.ge .p3804_25
+    b.ge .p4143_27
     sxtw x19, w25
-    tbnz w8, #31, .p3804_26
+    tbnz w8, #31, .p4143_28
     add x21, x8, #1
     add x1, sp, #176
     mov x0, x20
@@ -127086,35 +140085,35 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     bl memcpy
     ldr w8, [sp, #216]
     cmp w8, w21
-    b.le .p3804_27
+    b.le .p4143_29
     add x0, x20, x21
     mov w8, #46
     add x1, x24, x21
     strb w8, [x0], #1
     ldrsw x8, [sp, #216]
     sub x2, x8, w21, sxtw
-    b .p3804_28
-.p3804_21:
+    b .p4143_30
+.p4143_23:
     ldr w9, [sp, #220]
     ldr q0, [sp, #48]
     add w9, w9, #4
     cmp w9, #10
-    b.lo .p3804_22
-.p3804_23:
+    b.lo .p4143_24
+.p4143_25:
     ldr x9, [sp, #168]
     sub x10, x19, x9
     cmp x10, w8, sxtw
-    b.ge .p3804_29
-.p3804_24:
+    b.ge .p4143_31
+.p4143_26:
     mov w1, #75
-    b .p3804_1
-.p3804_29:
+    b .p4143_1
+.p4143_31:
     ldrb w8, [sp, #176]
     mov x19, x9
     strb w8, [x19], #1
     ldr w8, [sp, #216]
     cmp w8, #2
-    b.lt .p3804_30
+    b.lt .p4143_32
     mov w8, #46
     add x19, x9, #2
     strb w8, [x9, #1]
@@ -127127,28 +140126,28 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     ldrsw x8, [sp, #216]
     add x8, x19, x8
     sub x19, x8, #1
-.p3804_30:
+.p4143_32:
     sxtw x2, w21
-    add x1, sp, #104
+    add x1, sp, #240
     mov x0, x19
     bl memcpy
     add x19, x19, w21, sxtw
     mov x1, xzr
-    b .p3804_1
-.p3804_18:
+    b .p4143_1
+.p4143_20:
     ldr w24, [sp, #216]
     mov w21, #45
     sub w8, w24, w0
     add w25, w8, #1
-    b .p3804_19
-.p3804_25:
+    b .p4143_21
+.p4143_27:
     mov x0, x20
     mov x1, x19
     mov w2, #102
     mov w3, wzr
     bl _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_
-    b .p3804_3
-.p3804_26:
+    b .p4143_3
+.p4143_28:
     mov w9, #1
     mov x0, x20
     mov w1, #48
@@ -127160,46 +140159,46 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format:
     strb w8, [x9, #1]!
     ldpsw x2, x8, [sp, #216]
     sub x0, x9, x8
-.p3804_28:
+.p4143_30:
     bl memcpy
-.p3804_27:
+.p4143_29:
     mov x1, xzr
     add x19, x20, x19
-.p3804_1:
+.p4143_1:
     mov x0, x19
     str x23, [x22, #8]
-    ldp x20, x19, [sp, #320]
-    ldp x22, x21, [sp, #304]
-    ldp x24, x23, [sp, #288]
-    ldp x26, x25, [sp, #272]
-    ldp x28, x27, [sp, #256]
-    ldp x29, x30, [sp, #240]
-    add sp, sp, #336
+    ldp x20, x19, [sp, #368]
+    ldp x22, x21, [sp, #352]
+    ldp x24, x23, [sp, #336]
+    ldp x26, x25, [sp, #320]
+    ldp x28, x27, [sp, #304]
+    ldp x29, x30, [sp, #288]
+    add sp, sp, #384
     ret
-.p3804_31:
+.p4143_33:
     .cfi_endproc
     .section .rodata
     .balign 16
-.p3804_4:
+.p4143_4:
     .xword 0x0000000000000000, 0x0000000000000000
-.p3804_7:
+.p4143_7:
     .xword 0x0000000000000000, 0x0001000000000000
-.p3804_8:
+.p4143_8:
     .xword 0x0000000000000000, 0x3ffe000000000000
-.p3804_20:
+.p4143_22:
     .asciz "e%c%02d"
     .balign 4
 
 _ZSt8to_charsPcS_eSt12chars_format:
     .cfi_startproc
     b _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
-.p3805_0:
+.p4144_0:
     .cfi_endproc
 
 _ZSt8to_charsPcS_eSt12chars_formati:
     .cfi_startproc
     b _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati
-.p3806_0:
+.p4145_0:
     .cfi_endproc
 
 _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
@@ -127229,10 +140228,10 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
     csel w20, w8, w3, lt
     str q0, [sp]
     bl _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result
-    tbz w0, #0, .p3807_0
+    tbz w0, #0, .p4146_0
     ldp x0, x1, [sp, #40]
-    b .p3807_1
-.p3807_0:
+    b .p4146_1
+.p4146_0:
     ldr q0, [sp]
     cmp w21, #2
     str q0, [sp, #16]
@@ -127240,41 +140239,41 @@ _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati:
     and w8, w8, #0x7f
     strb w8, [sp, #31]
     ldr q0, [sp, #16]
-    b.eq .p3807_2
+    b.eq .p4146_2
     cmp w21, #4
-    b.ne .p3807_3
+    b.ne .p4146_3
     ldr x0, [sp, #56]
     mov x1, x19
     mov w2, w20
     bl _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i
-    b .p3807_1
-.p3807_2:
+    b .p4146_1
+.p4146_2:
     mov w2, #102
-    b .p3807_4
-.p3807_3:
+    b .p4146_4
+.p4146_3:
     cmp w21, #1
     mov w8, #103
     mov w9, #101
     csel w2, w9, w8, eq
-.p3807_4:
+.p4146_4:
     ldr x0, [sp, #56]
     mov x1, x19
     mov w3, w20
     bl _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_
-.p3807_1:
+.p4146_1:
     str x23, [x22, #8]
     ldp x20, x19, [sp, #96]
     ldp x22, x21, [sp, #80]
     ldp x30, x23, [sp, #64]
     add sp, sp, #112
     ret
-.p3807_5:
+.p4146_5:
     .cfi_endproc
 
 _ZSt10from_charsPKcS0_ReSt12chars_format:
     .cfi_startproc
     b _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format
-.p3808_0:
+.p4147_0:
     .cfi_endproc
 
 _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
@@ -127289,160 +140288,160 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     stp x28, x27, [sp, #208]
     stp x26, x25, [sp, #224]
     stp x24, x23, [sp, #240]
-    b.eq .p3809_0
+    b.eq .p4148_0
     ldrb w8, [x20]
     cmp w8, #45
     cset w8, eq
-    b .p3809_1
-.p3809_0:
+    b .p4148_1
+.p4148_0:
     mov w8, wzr
-.p3809_1:
+.p4148_1:
     add x21, x20, w8, uxtw
     cmp x21, x1
-    b.eq .p3809_2
+    b.eq .p4148_2
     mov w25, w8
     add x8, sp, #64
     mov w10, #105
     add x9, x25, x20
     add x0, x8, #2
     add x8, x9, #1
-    adrp x9, .p3809_3+1
-    add x9, x9, :lo12:.p3809_3+1
-.p3809_4:
+    adrp x9, .p4148_3+1
+    add x9, x9, :lo12:.p4148_3+1
+.p4148_4:
     ldurb w11, [x8, #-1]
     orr w11, w11, #0x20
     cmp w11, w10
-    b.ne .p3809_5
+    b.ne .p4148_5
     ldrb w10, [x9], #1
-    cbz w10, .p3809_6
+    cbz w10, .p4148_6
     cmp x8, x1
     add x8, x8, #1
-    b.ne .p3809_4
-.p3809_6:
-    cbz w10, .p3809_7
-.p3809_5:
+    b.ne .p4148_4
+.p4148_6:
+    cbz w10, .p4148_7
+.p4148_5:
     add x8, x25, x20
     mov w10, #110
-    adrp x9, .p3809_8+1
-    add x9, x9, :lo12:.p3809_8+1
+    adrp x9, .p4148_8+1
+    add x9, x9, :lo12:.p4148_8+1
     add x8, x8, #1
-.p3809_9:
+.p4148_9:
     ldurb w11, [x8, #-1]
     orr w11, w11, #0x20
     cmp w11, w10
-    b.ne .p3809_10
+    b.ne .p4148_10
     ldrb w10, [x9], #1
-    cbz w10, .p3809_11
+    cbz w10, .p4148_11
     cmp x8, x1
     add x8, x8, #1
-    b.ne .p3809_9
-.p3809_11:
-    cbz w10, .p3809_12
-.p3809_10:
+    b.ne .p4148_9
+.p4148_11:
+    cbz w10, .p4148_12
+.p4148_10:
     cmp x21, x1
-    b.eq .p3809_2
+    b.eq .p4148_2
     mov w27, wzr
     mov w9, wzr
     mov w8, wzr
     mov x26, x21
-.p3809_13:
+.p4148_13:
     ldrb w10, [x26]
     cmp w10, #46
-    b.ne .p3809_14
-    tbnz w9, #0, .p3809_14
+    b.ne .p4148_14
+    tbnz w9, #0, .p4148_14
     mov w9, #1
-    b .p3809_15
-.p3809_14:
+    b .p4148_15
+.p4148_14:
     sub w11, w10, #48
     cmp w11, #10
-    b.lo .p3809_16
+    b.lo .p4148_16
     cmp w22, #4
-    b.ne .p3809_17
+    b.ne .p4148_17
     orr w11, w10, #0x20
     sub w11, w11, #97
     cmp w11, #5
-    b.hi .p3809_17
-.p3809_16:
+    b.hi .p4148_17
+.p4148_16:
     cmp w10, #48
     cset w8, ne
     orr w27, w27, w8
     mov w8, #1
-.p3809_15:
+.p4148_15:
     add x26, x26, #1
     cmp x26, x1
-    b.ne .p3809_13
+    b.ne .p4148_13
     mov w9, #1
     mov x26, x1
-    tbnz w8, #0, .p3809_18
-    b .p3809_2
-.p3809_7:
+    tbnz w8, #0, .p4148_18
+    b .p4148_2
+.p4148_7:
     cmp w25, #0
-    b.eq .p3809_19
-    adrp x8, .p3809_20
-    ldr q0, [x8, :lo12:.p3809_20]
-    b .p3809_21
-.p3809_12:
+    b.eq .p4148_19
+    adrp x8, .p4148_20
+    ldr q0, [x8, :lo12:.p4148_20]
+    b .p4148_21
+.p4148_12:
     add x20, x21, #3
     cmp x20, x1
-    b.eq .p3809_22
+    b.eq .p4148_22
     ldrb w8, [x21, #3]
     cmp w8, #40
-    b.ne .p3809_23
+    b.ne .p4148_23
     add x8, x21, #4
-.p3809_24:
+.p4148_24:
     cmp x8, x1
-    b.eq .p3809_23
+    b.eq .p4148_23
     ldrb w9, [x8]
     cmp w9, #95
-    b.eq .p3809_25
+    b.eq .p4148_25
     sub w10, w9, #48
     cmp w10, #10
-    b.lo .p3809_25
+    b.lo .p4148_25
     orr w10, w9, #0x20
     sub w10, w10, #97
     cmp w10, #25
-    b.hi .p3809_26
-.p3809_25:
+    b.hi .p4148_26
+.p4148_25:
     add x8, x8, #1
-    b .p3809_24
-.p3809_19:
-    adrp x8, .p3809_27
-    ldr q0, [x8, :lo12:.p3809_27]
-.p3809_21:
+    b .p4148_24
+.p4148_19:
+    adrp x8, .p4148_27
+    ldr q0, [x8, :lo12:.p4148_27]
+.p4148_21:
     add x8, x25, x20
     mov w10, #105
-    adrp x11, .p3809_28+1
-    add x11, x11, :lo12:.p3809_28+1
+    adrp x11, .p4148_28+1
+    add x11, x11, :lo12:.p4148_28+1
     add x9, x8, #1
     mov w8, #3
     str q0, [x19]
-.p3809_29:
+.p4148_29:
     ldurb w12, [x9, #-1]
     orr w12, w12, #0x20
     cmp w12, w10, uxtb
-    b.ne .p3809_30
+    b.ne .p4148_30
     ldrb w10, [x11], #1
     tst w10, #0xff
-    b.eq .p3809_31
+    b.eq .p4148_31
     cmp x9, x1
     add x9, x9, #1
-    b.ne .p3809_29
-.p3809_31:
+    b.ne .p4148_29
+.p4148_31:
     tst w10, #0xff
     mov w8, #3
     mov w9, #8
     csel x8, x9, x8, eq
-.p3809_30:
+.p4148_30:
     mov x22, xzr
     add x20, x21, x8
-    b .p3809_32
-.p3809_17:
+    b .p4148_32
+.p4148_17:
     mov w9, wzr
-    tbz w8, #0, .p3809_2
-.p3809_18:
+    tbz w8, #0, .p4148_2
+.p4148_18:
     cmp w22, #2
     csinc w8, w9, wzr, ne
-    tbnz w8, #0, .p3809_33
+    tbnz w8, #0, .p4148_33
     ldrb w8, [x26]
     cmp w22, #4
     mov w9, #101
@@ -127450,48 +140449,48 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     orr w8, w8, #0x20
     csel w9, w10, w9, eq
     cmp w9, w8
-    b.ne .p3809_33
+    b.ne .p4148_33
     add x8, x26, #1
     cmp x8, x1
-    b.eq .p3809_34
+    b.eq .p4148_34
     ldrb w9, [x8]
     cmp w9, #43
-    b.ne .p3809_35
+    b.ne .p4148_35
     mov w9, #1
-    b .p3809_36
-.p3809_22:
+    b .p4148_36
+.p4148_22:
     mov x20, x1
-    b .p3809_23
-.p3809_34:
+    b .p4148_23
+.p4148_34:
     mov x9, xzr
-    b .p3809_36
-.p3809_35:
+    b .p4148_36
+.p4148_35:
     cmp w9, #45
     cset w9, eq
-.p3809_36:
+.p4148_36:
     add x8, x8, x9
     cmp x8, x1
-    b.eq .p3809_33
+    b.eq .p4148_33
     ldrb w9, [x8]
     sub w9, w9, #48
     cmp w9, #9
-    b.hi .p3809_33
-.p3809_37:
+    b.hi .p4148_33
+.p4148_37:
     ldrb w9, [x8]
     sub w9, w9, #48
     cmp w9, #9
-    b.hi .p3809_38
+    b.hi .p4148_38
     add x8, x8, #1
     cmp x8, x1
-    b.ne .p3809_37
+    b.ne .p4148_37
     mov x26, x1
-    b .p3809_39
-.p3809_33:
+    b .p4148_39
+.p4148_33:
     cmp w22, #1
-    b.ne .p3809_39
-.p3809_2:
+    b.ne .p4148_39
+.p4148_2:
     mov w22, #22
-.p3809_32:
+.p4148_32:
     mov x0, x20
     mov x1, x22
     ldp x20, x19, [sp, #272]
@@ -127502,37 +140501,37 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     ldp x29, x30, [sp, #192]
     add sp, sp, #288
     ret
-.p3809_26:
+.p4148_26:
     cmp w9, #41
     csinc x20, x20, x8, ne
-.p3809_23:
+.p4148_23:
     cmp w25, #0
-    b.eq .p3809_40
-    adrp x8, .p3809_41
-    ldr q0, [x8, :lo12:.p3809_41]
-    b .p3809_42
-.p3809_40:
-    adrp x8, .p3809_43
-    ldr q0, [x8, :lo12:.p3809_43]
-.p3809_42:
+    b.eq .p4148_40
+    adrp x8, .p4148_41
+    ldr q0, [x8, :lo12:.p4148_41]
+    b .p4148_42
+.p4148_40:
+    adrp x8, .p4148_43
+    ldr q0, [x8, :lo12:.p4148_43]
+.p4148_42:
     mov x22, xzr
     str q0, [x19]
-    b .p3809_32
-.p3809_38:
+    b .p4148_32
+.p4148_38:
     mov x26, x8
-.p3809_39:
+.p4148_39:
     sub x24, x26, x21
     add x28, sp, #64
     add x23, sp, #64
     add x8, x24, #3
     cmp x8, #129
-    b.lo .p3809_44
+    b.lo .p4148_44
     mov x0, x8
     bl malloc
-    cbz x0, .p3809_45
+    cbz x0, .p4148_45
     mov x23, x0
     add x0, x0, #2
-.p3809_44:
+.p4148_44:
     mov w8, #48
     cmp w22, #4
     mov w9, #120
@@ -127558,85 +140557,1713 @@ _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format:
     str w24, [x20]
     str x22, [x21, #8]
     str q0, [sp, #16]
-    b.eq .p3809_46
+    b.eq .p4148_46
     mov x0, x23
     bl free
     ldr q0, [sp, #16]
-.p3809_46:
+.p4148_46:
     str q0, [sp, #48]
     ldrb w8, [sp, #63]
     and w8, w8, #0x7f
     strb w8, [sp, #63]
-    adrp x8, .p3809_47
+    adrp x8, .p4148_47
     ldr q1, [sp, #48]
     str q1, [sp]
-    ldr q1, [x8, :lo12:.p3809_47]
+    ldr q1, [x8, :lo12:.p4148_47]
     bl __eqtf2
-    adrp x8, .p3809_27
+    adrp x8, .p4148_27
     ldr q0, [sp]
     cmp w0, #0
-    ldr q1, [x8, :lo12:.p3809_27]
+    ldr q1, [x8, :lo12:.p4148_27]
     mov w22, #34
     cset w20, eq
     bl __eqtf2
-    cbz w0, .p3809_48
+    cbz w0, .p4148_48
     and w8, w20, w27
-    tbnz w8, #0, .p3809_48
+    tbnz w8, #0, .p4148_48
     ldr q0, [sp, #16]
     cmp w25, #0
     str q0, [sp, #32]
     ldrb w8, [sp, #47]
     eor w8, w8, #0x80
     strb w8, [sp, #47]
-    b.eq .p3809_49
+    b.eq .p4148_49
     ldr q0, [sp, #32]
-.p3809_49:
+.p4148_49:
     mov x22, xzr
     str q0, [x19]
-    b .p3809_48
-.p3809_45:
+    b .p4148_48
+.p4148_45:
     mov w22, #12
     mov x26, x20
-.p3809_48:
+.p4148_48:
     mov x20, x26
-    b .p3809_32
-.p3809_50:
+    b .p4148_32
+.p4148_50:
     .section .rodata
-.p3809_3:
+.p4148_3:
     .asciz "inf"
-.p3809_8:
+.p4148_8:
     .asciz "nan"
-.p3809_20:
+.p4148_20:
     .xword 0x0000000000000000, 0xffff000000000000
-.p3809_27:
+.p4148_27:
     .xword 0x0000000000000000, 0x7fff000000000000
-.p3809_28:
+.p4148_28:
     .asciz "infinity"
-.p3809_41:
+.p4148_41:
     .xword 0x0000000000000000, 0xffff800000000000
-.p3809_43:
+.p4148_43:
     .xword 0x0000000000000000, 0x7fff800000000000
     .balign 16
-.p3809_47:
+.p4148_47:
     .xword 0x0000000000000000, 0x0000000000000000
+    .balign 4
+
+_ZSt20__to_chars_float16_tPcS_fSt12chars_format:
+    .cfi_startproc
+    sub sp, sp, #336
+    str d10, [sp, #208]
+    stp d9, d8, [sp, #224]
+    stp x29, x30, [sp, #240]
+    stp x28, x27, [sp, #256]
+    stp x26, x25, [sp, #272]
+    stp x24, x23, [sp, #288]
+    stp x22, x21, [sp, #304]
+    stp x20, x19, [sp, #320]
+    .cfi_def_cfa_offset 336
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    .cfi_offset b8, -104
+    .cfi_offset b9, -112
+    .cfi_offset b10, -128
+    fabs s8, s0
+    mov w8, #2139095040
+    adrp x26, __lasm_rules
+    add x26, x26, :lo12:__lasm_rules
+    fmov s1, w8
+    fmov w8, s0
+    ldr x24, [x26, #8]
+    mov x20, x1
+    mov x19, x0
+    str xzr, [x26, #8]
+    fcmp s8, s1
+    b.mi .p4149_0
+    b.gt .p4149_0
+    cmp w8, #0
+    mov w9, #3
+    cinc x21, x9, lt
+    sub x9, x20, x19
+    cmp x9, x21
+    b.lo .p4149_1
+    fcmp s0, s0
+    mvn w8, w8
+    adrp x9, .p4149_2
+    add x9, x9, :lo12:.p4149_2
+    lsr w8, w8, #31
+    adrp x10, .p4149_3
+    add x10, x10, :lo12:.p4149_3
+    mov x0, x19
+    mov x2, x21
+    csel x9, x10, x9, vs
+    add x1, x9, x8
+    bl memcpy
+    mov x1, xzr
+    add x20, x19, x21
+    b .p4149_4
+.p4149_0:
+    mov w21, w2
+    tbz w8, #31, .p4149_5
+    cmp x19, x20
+    b.eq .p4149_6
+    mov w8, #45
+    strb w8, [x19], #1
+.p4149_5:
+    cmp w21, #4
+    b.ne .p4149_7
+    movi v1.2d, #0000000000000000
+    fcmp s0, #0.0
+    mov w8, #48
+    add x25, sp, #96
+    strb wzr, [sp, #129]
+    strb w8, [sp, #96]
+    stur q1, [sp, #113]
+    stur q1, [sp, #97]
+    b.eq .p4149_8
+    fmov s0, s8
+    add x0, sp, #40
+    bl frexpf
+    fadd s0, s0, s0
+    fmov s1, #16.00000000
+    ldr w9, [sp, #40]
+    mov x8, xzr
+    adrp x10, .p4149_9
+    add x10, x10, :lo12:.p4149_9
+.p4149_10:
+    fcvtzs s2, s0
+    fcvtzs w11, s0
+    scvtf s2, s2
+    ldrb w11, [x10, w11, sxtw]
+    strb w11, [x25, x8]
+    add x8, x8, #1
+    cmp x8, #7
+    fsub s0, s0, s2
+    fmul s0, s0, s1
+    b.ne .p4149_10
+    sub w3, w9, #1
+    mov w9, #6
+    mov w8, #1
+    add x10, sp, #96
+.p4149_11:
+    add x11, x9, #1
+    cmp x11, #2
+    b.lo .p4149_12
+    ldrb w11, [x10, x9]
+    sub x9, x9, #1
+    cmp w11, #48
+    b.eq .p4149_11
+    add x8, x9, #2
+.p4149_12:
+    sub w8, w8, #1
+    sxtw x21, w8
+    b .p4149_13
+.p4149_7:
+    fcmp s0, #0.0
+    b.ne .p4149_14
+    mov w0, wzr
+    mov w8, #48
+    mov w25, #1
+    strb w8, [sp, #96]
+    str x25, [sp, #136]
+    b .p4149_15
+.p4149_8:
+    mov w3, wzr
+    mov x21, xzr
+.p4149_13:
+    adrp x2, .p4149_16
+    add x2, x2, :lo12:.p4149_16
+    add x0, sp, #160
+    mov w1, #12
+    bl snprintf
+    add x8, x21, #2
+    cmp x21, #0
+    sub x9, x20, x19
+    csinc x8, x8, xzr, ne
+    add x8, x8, w0, sxtw
+    cmp x9, x8
+    b.lo .p4149_1
+    ldrb w8, [sp, #96]
+    sxtw x20, w0
+    mov x22, x19
+    strb w8, [x22], #1
+    cbz x21, .p4149_17
+    add x22, x19, #2
+    mov w8, #46
+    mov w1, #48
+    mov x0, x22
+    mov x2, x21
+    strb w8, [x19, #1]
+    bl memset
+    orr x1, x25, #0x1
+    mov x0, x22
+    mov x2, x21
+    bl memcpy
+    add x22, x22, x21
+.p4149_17:
+    add x1, sp, #160
+    mov x0, x22
+    mov x2, x20
+    bl memcpy
+    mov x1, xzr
+    add x20, x22, x20
+    b .p4149_4
+.p4149_14:
+    fmov s0, #1.00000000
+    mov w0, #-14
+    bl ldexpf
+    fmov s10, s0
+    fmov s0, s8
+    add x0, sp, #44
+    bl frexpf
+    fmov s9, s0
+    fmov s0, s8
+    bl __extendsftf2
+    fcmp s8, s10
+    fmov s10, #0.50000000
+    mov w8, #3
+    mov w28, #11813
+    add x26, sp, #160
+    add x27, sp, #96
+    movk w28, #19498, lsl #16
+    mov w25, #101
+    mov w23, #48
+    csinc x29, x8, xzr, pl
+    str q0, [sp, #16]
+.p4149_18:
+    sub x22, x29, #1
+    ldr q0, [sp, #16]
+    add x0, sp, #96
+    add x2, sp, #48
+    mov w1, #56
+    mov w3, w22
+    str w28, [sp, #48]
+    strh w25, [sp, #52]
+    bl snprintf
+    ldrb w8, [sp, #96]
+    orr x0, x26, #0x1
+    orr x1, x27, #0x2
+    mov x2, x22
+    strb w8, [sp, #160]
+    bl memcpy
+    add x0, sp, #96
+    mov w1, #101
+    str w29, [sp, #200]
+    bl strchr
+    add x0, x0, #1
+    bl atoi
+    cmp x29, #5
+    str w0, [sp, #204]
+    b.eq .p4149_19
+    fmov s0, s8
+    add x0, sp, #160
+    bl _ZL15__lasm_reads_asIN12_GLOBAL__N_16narrowILi11ELin14ELi16EEEEbRKNS0_8shortestET_
+    fcmp s9, s10
+    b.ne .p4149_20
+    tbnz w0, #0, .p4149_20
+    mov x8, x29
+.p4149_21:
+    add x9, x26, x8
+    ldurb w10, [x9, #-1]
+    cmp w10, #57
+    b.ne .p4149_22
+    sub x8, x8, #1
+    sturb w23, [x9, #-1]
+    cbnz x8, .p4149_21
+    ldr w8, [sp, #204]
+    mov w9, #49
+    strb w9, [sp, #160]
+    add w8, w8, #1
+    str w8, [sp, #204]
+    b .p4149_23
+.p4149_20:
+    tbz w0, #0, .p4149_24
+    b .p4149_19
+.p4149_22:
+    add w8, w10, #1
+    sturb w8, [x9, #-1]
+.p4149_23:
+    fmov s0, s8
+    add x0, sp, #160
+    bl _ZL15__lasm_reads_asIN12_GLOBAL__N_16narrowILi11ELin14ELi16EEEEbRKNS0_8shortestET_
+    tbnz w0, #0, .p4149_19
+.p4149_24:
+    add x29, x29, #1
+    b .p4149_18
+.p4149_19:
+    ldr w8, [sp, #200]
+    adrp x26, __lasm_rules
+    add x26, x26, :lo12:__lasm_rules
+    add x22, sp, #160
+    cmp w8, #2
+    b.lt .p4149_25
+    add x10, sp, #160
+    sub w9, w8, #1
+    sub x10, x10, #1
+.p4149_26:
+    ldrb w11, [x10, x8]
+    cmp w11, #48
+    b.ne .p4149_27
+    sub x8, x8, #1
+    str w9, [sp, #200]
+    sub w9, w9, #1
+    add x11, x8, #1
+    cmp x11, #2
+    b.hi .p4149_26
+    add w8, w9, #1
+.p4149_25:
+    cmp w8, #1
+    b.ne .p4149_27
+    ldrb w8, [sp, #160]
+    cmp w8, #53
+    b.lo .p4149_27
+    ldp q2, q0, [x22, #16]
+    mov w9, #49
+    ldr q1, [sp, #160]
+    add x0, sp, #48
+    stp q2, q0, [sp, #64]
+    fmov s0, s8
+    ldr w8, [sp, #92]
+    str q1, [sp, #48]
+    strb w9, [sp, #48]
+    add w8, w8, #1
+    str w8, [sp, #92]
+    bl _ZL15__lasm_reads_asIN12_GLOBAL__N_16narrowILi11ELin14ELi16EEEEbRKNS0_8shortestET_
+    tbnz w0, #0, .p4149_28
+.p4149_27:
+    ldp q1, q2, [x22, #16]
+    ldr q0, [sp, #160]
+    stp q0, q1, [sp, #48]
+    str q2, [sp, #80]
+.p4149_28:
+    ldp q1, q0, [sp, #64]
+    stp q1, q0, [sp, #112]
+    ldr q0, [sp, #48]
+    ldp w25, w0, [sp, #136]
+    str q0, [sp, #96]
+    tbnz w0, #31, .p4149_29
+.p4149_15:
+    add w8, w0, #1
+    mov w22, #43
+    cmp w25, w8
+    cinc w9, w25, gt
+    cmp w8, w9
+    csinc w23, w9, w0, le
+.p4149_30:
+    bl abs
+    mov w4, w0
+    adrp x2, .p4149_31
+    add x2, x2, :lo12:.p4149_31
+    add x0, sp, #160
+    mov w1, #12
+    mov w3, w22
+    bl snprintf
+    subs w2, w25, #1
+    mov w22, w0
+    cinc w8, w25, gt
+    cmp w21, #3
+    add w8, w8, w0
+    b.eq .p4149_32
+    cmp w21, #2
+    b.eq .p4149_33
+    cbnz w21, .p4149_34
+    cmp w23, w8
+    b.gt .p4149_34
+.p4149_33:
+    sub x21, x20, x19
+    cmp x21, w23, sxtw
+    b.lt .p4149_1
+    ldr w8, [sp, #140]
+    cmp w8, w25
+    b.ge .p4149_35
+    sxtw x20, w23
+    tbnz w8, #31, .p4149_36
+    add x21, x8, #1
+    add x1, sp, #96
+    mov x0, x19
+    cmp w25, w21
+    add x22, sp, #96
+    csel w8, w25, w21, lt
+    sxtw x2, w8
+    bl memcpy
+    ldr w8, [sp, #136]
+    subs w8, w8, w21
+    b.le .p4149_37
+    sxtw x2, w8
+    add x0, x19, x21
+    mov w9, #46
+    add x1, x22, x21
+    strb w9, [x0], #1
+    b .p4149_38
+.p4149_6:
+    mov w1, #75
+    mov x20, x19
+    b .p4149_4
+.p4149_32:
+    ldr w9, [sp, #140]
+    add w9, w9, #4
+    cmp w9, #10
+    b.lo .p4149_33
+.p4149_34:
+    sub x9, x20, x19
+    cmp x9, w8, sxtw
+    b.ge .p4149_39
+.p4149_1:
+    mov w1, #75
+.p4149_4:
+    mov x0, x20
+    str x24, [x26, #8]
+    ldr d10, [sp, #208]
+    ldp x20, x19, [sp, #320]
+    ldp x22, x21, [sp, #304]
+    ldp x24, x23, [sp, #288]
+    ldp x26, x25, [sp, #272]
+    ldp x28, x27, [sp, #256]
+    ldp x29, x30, [sp, #240]
+    ldp d9, d8, [sp, #224]
+    add sp, sp, #336
+    ret
+.p4149_39:
+    ldrb w8, [sp, #96]
+    mov x20, x19
+    cmp w25, #2
+    strb w8, [x20], #1
+    b.lt .p4149_40
+    mov w8, #46
+    add x20, x19, #2
+    strb w8, [x19, #1]
+    add x8, sp, #96
+    mov x0, x20
+    orr x1, x8, #0x1
+    bl memcpy
+    ldrsw x8, [sp, #136]
+    add x8, x20, x8
+    sub x20, x8, #1
+.p4149_40:
+    sxtw x2, w22
+    add x1, sp, #160
+    mov x0, x20
+    bl memcpy
+    add x20, x20, w22, sxtw
+.p4149_41:
+    mov x1, xzr
+    b .p4149_4
+.p4149_29:
+    sub w8, w25, w0
+    mov w22, #45
+    add w23, w8, #1
+    b .p4149_30
+.p4149_35:
+    fmov s0, s8
+    bl __extendsftf2
+    mov w8, #11813
+    mov w9, #102
+    add x2, sp, #48
+    movk w8, #19498, lsl #16
+    mov x0, x19
+    mov x1, x21
+    mov w3, wzr
+    str w8, [sp, #48]
+    strh w9, [sp, #52]
+    str q0, [sp, #16]
+    bl snprintf
+    sxtw x22, w0
+    cmp x21, w0, sxtw
+    b.ls .p4149_42
+    mov x1, xzr
+    add x20, x19, x22
+    b .p4149_4
+.p4149_42:
+    cmp x21, x22
+    b.lo .p4149_1
+    add x0, x22, #1
+    bl malloc
+    cbz x0, .p4149_43
+    mov w8, #11813
+    ldr q0, [sp, #16]
+    mov w9, #102
+    movk w8, #19498, lsl #16
+    add x1, x22, #1
+    add x2, sp, #48
+    mov w3, wzr
+    mov x21, x0
+    str w8, [sp, #48]
+    strh w9, [sp, #52]
+    bl snprintf
+    mov x0, x19
+    mov x1, x21
+    mov x2, x22
+    bl memcpy
+    mov x0, x21
+    bl free
+    b .p4149_41
+.p4149_36:
+    mov w9, #1
+    mov x0, x19
+    mov w1, #48
+    sub w2, w9, w8
+    bl memset
+    ldpsw x2, x8, [sp, #136]
+    mov w9, #46
+    mov x10, x19
+    add x1, sp, #96
+    strb w9, [x10, #1]!
+    sub x0, x10, x8
+.p4149_38:
+    bl memcpy
+.p4149_37:
+    mov x1, xzr
+    add x20, x19, x20
+    b .p4149_4
+.p4149_43:
+    mov w1, #12
+    b .p4149_4
+.p4149_44:
+    .cfi_endproc
+    .section .rodata
+.p4149_2:
+    .asciz "-inf"
+.p4149_3:
+    .asciz "-nan"
+.p4149_9:
+    .asciz "0123456789abcdef"
+.p4149_16:
+    .asciz "p%+d"
+.p4149_31:
+    .asciz "e%c%02d"
+    .balign 4
+
+_ZSt22__from_chars_float16_tPKcS0_RfSt12chars_format:
+    .cfi_startproc
+    sub sp, sp, #224
+    str d8, [sp, #128]
+    str x30, [sp, #136]
+    stp x28, x27, [sp, #144]
+    stp x26, x25, [sp, #160]
+    stp x24, x23, [sp, #176]
+    stp x22, x21, [sp, #192]
+    stp x20, x19, [sp, #208]
+    .cfi_def_cfa_offset 224
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset b8, -96
+    mov w22, w3
+    mov x21, x0
+    cmp x0, x1
+    mov x19, x2
+    b.eq .p4150_0
+    ldrb w8, [x21]
+    cmp w8, #45
+    cset w8, eq
+    b .p4150_1
+.p4150_0:
+    mov w8, wzr
+.p4150_1:
+    add x20, x21, w8, uxtw
+    cmp x20, x1
+    b.eq .p4150_2
+    mov w25, w8
+    mov x8, sp
+    mov w10, #105
+    add x9, x25, x21
+    add x0, x8, #2
+    add x8, x9, #1
+    adrp x9, .p4150_3+1
+    add x9, x9, :lo12:.p4150_3+1
+.p4150_4:
+    ldurb w11, [x8, #-1]
+    orr w11, w11, #0x20
+    cmp w11, w10
+    b.ne .p4150_5
+    ldrb w10, [x9], #1
+    cbz w10, .p4150_6
+    cmp x8, x1
+    add x8, x8, #1
+    b.ne .p4150_4
+.p4150_6:
+    cbz w10, .p4150_7
+.p4150_5:
+    add x8, x25, x21
+    mov w10, #110
+    adrp x9, .p4150_8+1
+    add x9, x9, :lo12:.p4150_8+1
+    add x8, x8, #1
+.p4150_9:
+    ldurb w11, [x8, #-1]
+    orr w11, w11, #0x20
+    cmp w11, w10
+    b.ne .p4150_10
+    ldrb w10, [x9], #1
+    cbz w10, .p4150_11
+    cmp x8, x1
+    add x8, x8, #1
+    b.ne .p4150_9
+.p4150_11:
+    cbz w10, .p4150_12
+.p4150_10:
+    mov w26, wzr
+    mov w9, wzr
+    mov w8, wzr
+    mov x27, x20
+.p4150_13:
+    ldrb w10, [x27]
+    cmp w10, #46
+    b.ne .p4150_14
+    tbnz w9, #0, .p4150_14
+    mov w9, #1
+    b .p4150_15
+.p4150_14:
+    sub w11, w10, #48
+    cmp w11, #10
+    b.lo .p4150_16
+    cmp w22, #4
+    b.ne .p4150_17
+    orr w11, w10, #0x20
+    sub w11, w11, #97
+    cmp w11, #5
+    b.hi .p4150_17
+.p4150_16:
+    cmp w10, #48
+    cset w8, ne
+    orr w26, w26, w8
+    mov w8, #1
+.p4150_15:
+    add x27, x27, #1
+    cmp x27, x1
+    b.ne .p4150_13
+    mov w9, #1
+    mov x27, x1
+    tbnz w8, #0, .p4150_18
+    b .p4150_2
+.p4150_7:
+    mov w8, #2139095040
+    mov w9, #-8388608
+    cmp w25, #0
+    fmov s0, w8
+    fmov s1, w9
+    add x8, x25, x21
+    add x9, x8, #1
+    mov w11, #105
+    adrp x10, .p4150_19+1
+    add x10, x10, :lo12:.p4150_19+1
+    mov w8, #3
+    fcsel s0, s1, s0, ne
+.p4150_20:
+    ldurb w12, [x9, #-1]
+    orr w12, w12, #0x20
+    cmp w12, w11, uxtb
+    b.ne .p4150_21
+    ldrb w11, [x10], #1
+    tst w11, #0xff
+    b.eq .p4150_22
+    cmp x9, x1
+    add x9, x9, #1
+    b.ne .p4150_20
+.p4150_22:
+    tst w11, #0xff
+    mov w8, #3
+    mov w9, #8
+    csel x8, x9, x8, eq
+.p4150_21:
+    add x1, x20, x8
+    b .p4150_23
+.p4150_12:
+    add x8, x20, #3
+    cmp x8, x1
+    b.eq .p4150_24
+    ldrb w9, [x20, #3]
+    cmp w9, #40
+    b.ne .p4150_25
+    add x9, x20, #4
+.p4150_26:
+    cmp x9, x1
+    b.eq .p4150_25
+    ldrb w10, [x9]
+    cmp w10, #95
+    b.eq .p4150_27
+    sub w11, w10, #48
+    cmp w11, #10
+    b.lo .p4150_27
+    orr w11, w10, #0x20
+    sub w11, w11, #97
+    cmp w11, #25
+    b.hi .p4150_28
+.p4150_27:
+    add x9, x9, #1
+    b .p4150_26
+.p4150_17:
+    mov w9, wzr
+    tbz w8, #0, .p4150_2
+.p4150_18:
+    cmp w22, #2
+    csinc w8, w9, wzr, ne
+    tbnz w8, #0, .p4150_29
+    ldrb w8, [x27]
+    cmp w22, #4
+    mov w9, #101
+    mov w10, #112
+    orr w8, w8, #0x20
+    csel w9, w10, w9, eq
+    cmp w9, w8
+    b.ne .p4150_29
+    add x8, x27, #1
+    cmp x8, x1
+    b.eq .p4150_30
+    ldrb w9, [x8]
+    cmp w9, #43
+    b.ne .p4150_31
+    mov w9, #1
+    b .p4150_32
+.p4150_25:
+    mov x1, x8
+.p4150_24:
+    mov w8, #2143289344
+    mov w9, #-4194304
+    cmp w25, #0
+    fmov s0, w8
+    fmov s1, w9
+    fcsel s0, s1, s0, ne
+.p4150_23:
+    mov x27, x1
+.p4150_33:
+    mov x1, xzr
+    str s0, [x19]
+.p4150_34:
+    mov x21, x27
+    b .p4150_35
+.p4150_30:
+    mov x9, xzr
+    b .p4150_32
+.p4150_31:
+    cmp w9, #45
+    cset w9, eq
+.p4150_32:
+    add x8, x8, x9
+    cmp x8, x1
+    b.eq .p4150_29
+    ldrb w9, [x8]
+    sub w9, w9, #48
+    cmp w9, #9
+    b.hi .p4150_29
+.p4150_36:
+    ldrb w9, [x8]
+    sub w9, w9, #48
+    cmp w9, #9
+    b.hi .p4150_37
+    add x8, x8, #1
+    cmp x8, x1
+    b.ne .p4150_36
+    mov x8, x1
+.p4150_37:
+    mov x27, x8
+    b .p4150_38
+.p4150_29:
+    cmp w22, #1
+    b.ne .p4150_38
+.p4150_2:
+    mov w1, #22
+.p4150_35:
+    mov x0, x21
+    ldp x20, x19, [sp, #208]
+    ldp x22, x21, [sp, #192]
+    ldr x30, [sp, #136]
+    ldp x24, x23, [sp, #176]
+    ldr d8, [sp, #128]
+    ldp x26, x25, [sp, #160]
+    ldp x28, x27, [sp, #144]
+    add sp, sp, #224
+    ret
+.p4150_38:
+    sub x24, x27, x20
+    mov x28, sp
+    mov x23, sp
+    add x8, x24, #3
+    cmp x8, #129
+    b.lo .p4150_39
+    mov x0, x8
+    bl malloc
+    cbz x0, .p4150_40
+    mov x23, x0
+    add x0, x0, #2
+.p4150_39:
+    mov w8, #48
+    cmp w22, #4
+    mov w9, #120
+    strb w8, [x23]
+    csel w8, w9, w8, eq
+    mov x1, x20
+    mov x2, x24
+    strb w8, [x23, #1]
+    bl memcpy
+    adrp x21, __lasm_rules
+    add x21, x21, :lo12:__lasm_rules
+    add x8, x24, x23
+    ldr x22, [x21, #8]
+    strb wzr, [x8, #2]
+    str xzr, [x21, #8]
+    bl __errno_location
+    mov x20, x0
+    ldr w24, [x0]
+    mov x0, x23
+    bl _ZN12_GLOBAL__N_14readILi11ELin14ELi16EEENS_6narrowIXT_EXT0_EXT1_EEEPKcS2_
+    fmov s8, s0
+    cmp x23, x28
+    str w24, [x20]
+    str x22, [x21, #8]
+    b.eq .p4150_41
+    mov x0, x23
+    bl free
+.p4150_41:
+    fabs s0, s8
+    mov w8, #2139095040
+    fcmp s8, #0.0
+    fmov s1, w8
+    mov w1, #34
+    cset w8, eq
+    fcmp s0, s1
+    b.eq .p4150_34
+    and w8, w8, w26
+    tbnz w8, #0, .p4150_34
+    fneg s0, s8
+    cmp w25, #0
+    fcsel s0, s0, s8, ne
+    b .p4150_33
+.p4150_40:
+    mov w1, #12
+    b .p4150_35
+.p4150_28:
+    cmp w10, #41
+    csinc x1, x8, x9, ne
+    b .p4150_24
+.p4150_42:
+    .cfi_endproc
+    .section .rodata
+.p4150_3:
+    .asciz "inf"
+.p4150_8:
+    .asciz "nan"
+.p4150_19:
+    .asciz "infinity"
+    .balign 4
+
+_ZSt21__to_chars_bfloat16_tPcS_fSt12chars_format:
+    .cfi_startproc
+    sub sp, sp, #336
+    str d10, [sp, #208]
+    stp d9, d8, [sp, #224]
+    stp x29, x30, [sp, #240]
+    stp x28, x27, [sp, #256]
+    stp x26, x25, [sp, #272]
+    stp x24, x23, [sp, #288]
+    stp x22, x21, [sp, #304]
+    stp x20, x19, [sp, #320]
+    .cfi_def_cfa_offset 336
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    .cfi_offset b8, -104
+    .cfi_offset b9, -112
+    .cfi_offset b10, -128
+    fabs s8, s0
+    mov w8, #2139095040
+    adrp x26, __lasm_rules
+    add x26, x26, :lo12:__lasm_rules
+    fmov s1, w8
+    fmov w8, s0
+    ldr x24, [x26, #8]
+    mov x20, x1
+    mov x19, x0
+    str xzr, [x26, #8]
+    fcmp s8, s1
+    b.mi .p4151_0
+    b.gt .p4151_0
+    cmp w8, #0
+    mov w9, #3
+    cinc x21, x9, lt
+    sub x9, x20, x19
+    cmp x9, x21
+    b.lo .p4151_1
+    fcmp s0, s0
+    mvn w8, w8
+    adrp x9, .p4151_2
+    add x9, x9, :lo12:.p4151_2
+    lsr w8, w8, #31
+    adrp x10, .p4151_3
+    add x10, x10, :lo12:.p4151_3
+    mov x0, x19
+    mov x2, x21
+    csel x9, x10, x9, vs
+    add x1, x9, x8
+    bl memcpy
+    mov x1, xzr
+    add x20, x19, x21
+    b .p4151_4
+.p4151_0:
+    mov w21, w2
+    tbz w8, #31, .p4151_5
+    cmp x19, x20
+    b.eq .p4151_6
+    mov w8, #45
+    strb w8, [x19], #1
+.p4151_5:
+    cmp w21, #4
+    b.ne .p4151_7
+    movi v1.2d, #0000000000000000
+    fcmp s0, #0.0
+    mov w8, #48
+    add x25, sp, #96
+    strb wzr, [sp, #129]
+    strb w8, [sp, #96]
+    stur q1, [sp, #113]
+    stur q1, [sp, #97]
+    b.eq .p4151_8
+    fmov s0, s8
+    add x0, sp, #40
+    bl frexpf
+    fadd s0, s0, s0
+    fmov s1, #16.00000000
+    ldr w9, [sp, #40]
+    mov x8, xzr
+    adrp x10, .p4151_9
+    add x10, x10, :lo12:.p4151_9
+.p4151_10:
+    fcvtzs s2, s0
+    fcvtzs w11, s0
+    scvtf s2, s2
+    ldrb w11, [x10, w11, sxtw]
+    strb w11, [x25, x8]
+    add x8, x8, #1
+    cmp x8, #7
+    fsub s0, s0, s2
+    fmul s0, s0, s1
+    b.ne .p4151_10
+    sub w3, w9, #1
+    mov w9, #6
+    mov w8, #1
+    add x10, sp, #96
+.p4151_11:
+    add x11, x9, #1
+    cmp x11, #2
+    b.lo .p4151_12
+    ldrb w11, [x10, x9]
+    sub x9, x9, #1
+    cmp w11, #48
+    b.eq .p4151_11
+    add x8, x9, #2
+.p4151_12:
+    sub w8, w8, #1
+    sxtw x21, w8
+    b .p4151_13
+.p4151_7:
+    fcmp s0, #0.0
+    b.ne .p4151_14
+    mov w0, wzr
+    mov w8, #48
+    mov w25, #1
+    strb w8, [sp, #96]
+    str x25, [sp, #136]
+    b .p4151_15
+.p4151_8:
+    mov w3, wzr
+    mov x21, xzr
+.p4151_13:
+    adrp x2, .p4151_16
+    add x2, x2, :lo12:.p4151_16
+    add x0, sp, #160
+    mov w1, #12
+    bl snprintf
+    add x8, x21, #2
+    cmp x21, #0
+    sub x9, x20, x19
+    csinc x8, x8, xzr, ne
+    add x8, x8, w0, sxtw
+    cmp x9, x8
+    b.lo .p4151_1
+    ldrb w8, [sp, #96]
+    sxtw x20, w0
+    mov x22, x19
+    strb w8, [x22], #1
+    cbz x21, .p4151_17
+    add x22, x19, #2
+    mov w8, #46
+    mov w1, #48
+    mov x0, x22
+    mov x2, x21
+    strb w8, [x19, #1]
+    bl memset
+    orr x1, x25, #0x1
+    mov x0, x22
+    mov x2, x21
+    bl memcpy
+    add x22, x22, x21
+.p4151_17:
+    add x1, sp, #160
+    mov x0, x22
+    mov x2, x20
+    bl memcpy
+    mov x1, xzr
+    add x20, x22, x20
+    b .p4151_4
+.p4151_14:
+    fmov s0, #1.00000000
+    mov w0, #-126
+    bl ldexpf
+    fmov s10, s0
+    fmov s0, s8
+    add x0, sp, #44
+    bl frexpf
+    fmov s9, s0
+    fmov s0, s8
+    bl __extendsftf2
+    fcmp s8, s10
+    fmov s10, #0.50000000
+    mov w8, #2
+    mov w28, #11813
+    add x26, sp, #160
+    add x27, sp, #96
+    movk w28, #19498, lsl #16
+    mov w25, #101
+    mov w23, #48
+    csinc x29, x8, xzr, pl
+    str q0, [sp, #16]
+.p4151_18:
+    sub x22, x29, #1
+    ldr q0, [sp, #16]
+    add x0, sp, #96
+    add x2, sp, #48
+    mov w1, #56
+    mov w3, w22
+    str w28, [sp, #48]
+    strh w25, [sp, #52]
+    bl snprintf
+    ldrb w8, [sp, #96]
+    orr x0, x26, #0x1
+    orr x1, x27, #0x2
+    mov x2, x22
+    strb w8, [sp, #160]
+    bl memcpy
+    add x0, sp, #96
+    mov w1, #101
+    str w29, [sp, #200]
+    bl strchr
+    add x0, x0, #1
+    bl atoi
+    cmp x29, #4
+    str w0, [sp, #204]
+    b.eq .p4151_19
+    fmov s0, s8
+    add x0, sp, #160
+    bl _ZL15__lasm_reads_asIN12_GLOBAL__N_16narrowILi8ELin126ELi128EEEEbRKNS0_8shortestET_
+    fcmp s9, s10
+    b.ne .p4151_20
+    tbnz w0, #0, .p4151_20
+    mov x8, x29
+.p4151_21:
+    add x9, x26, x8
+    ldurb w10, [x9, #-1]
+    cmp w10, #57
+    b.ne .p4151_22
+    sub x8, x8, #1
+    sturb w23, [x9, #-1]
+    cbnz x8, .p4151_21
+    ldr w8, [sp, #204]
+    mov w9, #49
+    strb w9, [sp, #160]
+    add w8, w8, #1
+    str w8, [sp, #204]
+    b .p4151_23
+.p4151_20:
+    tbz w0, #0, .p4151_24
+    b .p4151_19
+.p4151_22:
+    add w8, w10, #1
+    sturb w8, [x9, #-1]
+.p4151_23:
+    fmov s0, s8
+    add x0, sp, #160
+    bl _ZL15__lasm_reads_asIN12_GLOBAL__N_16narrowILi8ELin126ELi128EEEEbRKNS0_8shortestET_
+    tbnz w0, #0, .p4151_19
+.p4151_24:
+    add x29, x29, #1
+    b .p4151_18
+.p4151_19:
+    ldr w8, [sp, #200]
+    adrp x26, __lasm_rules
+    add x26, x26, :lo12:__lasm_rules
+    add x22, sp, #160
+    cmp w8, #2
+    b.lt .p4151_25
+    add x10, sp, #160
+    sub w9, w8, #1
+    sub x10, x10, #1
+.p4151_26:
+    ldrb w11, [x10, x8]
+    cmp w11, #48
+    b.ne .p4151_27
+    sub x8, x8, #1
+    str w9, [sp, #200]
+    sub w9, w9, #1
+    add x11, x8, #1
+    cmp x11, #2
+    b.hi .p4151_26
+    add w8, w9, #1
+.p4151_25:
+    cmp w8, #1
+    b.ne .p4151_27
+    ldrb w8, [sp, #160]
+    cmp w8, #53
+    b.lo .p4151_27
+    ldp q2, q0, [x22, #16]
+    mov w9, #49
+    ldr q1, [sp, #160]
+    add x0, sp, #48
+    stp q2, q0, [sp, #64]
+    fmov s0, s8
+    ldr w8, [sp, #92]
+    str q1, [sp, #48]
+    strb w9, [sp, #48]
+    add w8, w8, #1
+    str w8, [sp, #92]
+    bl _ZL15__lasm_reads_asIN12_GLOBAL__N_16narrowILi8ELin126ELi128EEEEbRKNS0_8shortestET_
+    tbnz w0, #0, .p4151_28
+.p4151_27:
+    ldp q1, q2, [x22, #16]
+    ldr q0, [sp, #160]
+    stp q0, q1, [sp, #48]
+    str q2, [sp, #80]
+.p4151_28:
+    ldp q1, q0, [sp, #64]
+    stp q1, q0, [sp, #112]
+    ldr q0, [sp, #48]
+    ldp w25, w0, [sp, #136]
+    str q0, [sp, #96]
+    tbnz w0, #31, .p4151_29
+.p4151_15:
+    add w8, w0, #1
+    mov w22, #43
+    cmp w25, w8
+    cinc w9, w25, gt
+    cmp w8, w9
+    csinc w23, w9, w0, le
+.p4151_30:
+    bl abs
+    mov w4, w0
+    adrp x2, .p4151_31
+    add x2, x2, :lo12:.p4151_31
+    add x0, sp, #160
+    mov w1, #12
+    mov w3, w22
+    bl snprintf
+    subs w2, w25, #1
+    mov w22, w0
+    cinc w8, w25, gt
+    cmp w21, #3
+    add w8, w8, w0
+    b.eq .p4151_32
+    cmp w21, #2
+    b.eq .p4151_33
+    cbnz w21, .p4151_34
+    cmp w23, w8
+    b.gt .p4151_34
+.p4151_33:
+    sub x21, x20, x19
+    cmp x21, w23, sxtw
+    b.lt .p4151_1
+    ldr w8, [sp, #140]
+    cmp w8, w25
+    b.ge .p4151_35
+    sxtw x20, w23
+    tbnz w8, #31, .p4151_36
+    add x21, x8, #1
+    add x1, sp, #96
+    mov x0, x19
+    cmp w25, w21
+    add x22, sp, #96
+    csel w8, w25, w21, lt
+    sxtw x2, w8
+    bl memcpy
+    ldr w8, [sp, #136]
+    subs w8, w8, w21
+    b.le .p4151_37
+    sxtw x2, w8
+    add x0, x19, x21
+    mov w9, #46
+    add x1, x22, x21
+    strb w9, [x0], #1
+    b .p4151_38
+.p4151_6:
+    mov w1, #75
+    mov x20, x19
+    b .p4151_4
+.p4151_32:
+    ldr w9, [sp, #140]
+    add w9, w9, #4
+    cmp w9, #10
+    b.lo .p4151_33
+.p4151_34:
+    sub x9, x20, x19
+    cmp x9, w8, sxtw
+    b.ge .p4151_39
+.p4151_1:
+    mov w1, #75
+.p4151_4:
+    mov x0, x20
+    str x24, [x26, #8]
+    ldr d10, [sp, #208]
+    ldp x20, x19, [sp, #320]
+    ldp x22, x21, [sp, #304]
+    ldp x24, x23, [sp, #288]
+    ldp x26, x25, [sp, #272]
+    ldp x28, x27, [sp, #256]
+    ldp x29, x30, [sp, #240]
+    ldp d9, d8, [sp, #224]
+    add sp, sp, #336
+    ret
+.p4151_39:
+    ldrb w8, [sp, #96]
+    mov x20, x19
+    cmp w25, #2
+    strb w8, [x20], #1
+    b.lt .p4151_40
+    mov w8, #46
+    add x20, x19, #2
+    strb w8, [x19, #1]
+    add x8, sp, #96
+    mov x0, x20
+    orr x1, x8, #0x1
+    bl memcpy
+    ldrsw x8, [sp, #136]
+    add x8, x20, x8
+    sub x20, x8, #1
+.p4151_40:
+    sxtw x2, w22
+    add x1, sp, #160
+    mov x0, x20
+    bl memcpy
+    add x20, x20, w22, sxtw
+.p4151_41:
+    mov x1, xzr
+    b .p4151_4
+.p4151_29:
+    sub w8, w25, w0
+    mov w22, #45
+    add w23, w8, #1
+    b .p4151_30
+.p4151_35:
+    fmov s0, s8
+    bl __extendsftf2
+    mov w8, #11813
+    mov w9, #102
+    add x2, sp, #48
+    movk w8, #19498, lsl #16
+    mov x0, x19
+    mov x1, x21
+    mov w3, wzr
+    str w8, [sp, #48]
+    strh w9, [sp, #52]
+    str q0, [sp, #16]
+    bl snprintf
+    sxtw x22, w0
+    cmp x21, w0, sxtw
+    b.ls .p4151_42
+    mov x1, xzr
+    add x20, x19, x22
+    b .p4151_4
+.p4151_42:
+    cmp x21, x22
+    b.lo .p4151_1
+    add x0, x22, #1
+    bl malloc
+    cbz x0, .p4151_43
+    mov w8, #11813
+    ldr q0, [sp, #16]
+    mov w9, #102
+    movk w8, #19498, lsl #16
+    add x1, x22, #1
+    add x2, sp, #48
+    mov w3, wzr
+    mov x21, x0
+    str w8, [sp, #48]
+    strh w9, [sp, #52]
+    bl snprintf
+    mov x0, x19
+    mov x1, x21
+    mov x2, x22
+    bl memcpy
+    mov x0, x21
+    bl free
+    b .p4151_41
+.p4151_36:
+    mov w9, #1
+    mov x0, x19
+    mov w1, #48
+    sub w2, w9, w8
+    bl memset
+    ldpsw x2, x8, [sp, #136]
+    mov w9, #46
+    mov x10, x19
+    add x1, sp, #96
+    strb w9, [x10, #1]!
+    sub x0, x10, x8
+.p4151_38:
+    bl memcpy
+.p4151_37:
+    mov x1, xzr
+    add x20, x19, x20
+    b .p4151_4
+.p4151_43:
+    mov w1, #12
+    b .p4151_4
+.p4151_44:
+    .cfi_endproc
+    .section .rodata
+.p4151_2:
+    .asciz "-inf"
+.p4151_3:
+    .asciz "-nan"
+.p4151_9:
+    .asciz "0123456789abcdef"
+.p4151_16:
+    .asciz "p%+d"
+.p4151_31:
+    .asciz "e%c%02d"
+    .balign 4
+
+_ZSt23__from_chars_bfloat16_tPKcS0_RfSt12chars_format:
+    .cfi_startproc
+    sub sp, sp, #224
+    str d8, [sp, #128]
+    str x30, [sp, #136]
+    stp x28, x27, [sp, #144]
+    stp x26, x25, [sp, #160]
+    stp x24, x23, [sp, #176]
+    stp x22, x21, [sp, #192]
+    stp x20, x19, [sp, #208]
+    .cfi_def_cfa_offset 224
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset b8, -96
+    mov w22, w3
+    mov x21, x0
+    cmp x0, x1
+    mov x19, x2
+    b.eq .p4152_0
+    ldrb w8, [x21]
+    cmp w8, #45
+    cset w8, eq
+    b .p4152_1
+.p4152_0:
+    mov w8, wzr
+.p4152_1:
+    add x20, x21, w8, uxtw
+    cmp x20, x1
+    b.eq .p4152_2
+    mov w25, w8
+    mov x8, sp
+    mov w10, #105
+    add x9, x25, x21
+    add x0, x8, #2
+    add x8, x9, #1
+    adrp x9, .p4152_3+1
+    add x9, x9, :lo12:.p4152_3+1
+.p4152_4:
+    ldurb w11, [x8, #-1]
+    orr w11, w11, #0x20
+    cmp w11, w10
+    b.ne .p4152_5
+    ldrb w10, [x9], #1
+    cbz w10, .p4152_6
+    cmp x8, x1
+    add x8, x8, #1
+    b.ne .p4152_4
+.p4152_6:
+    cbz w10, .p4152_7
+.p4152_5:
+    add x8, x25, x21
+    mov w10, #110
+    adrp x9, .p4152_8+1
+    add x9, x9, :lo12:.p4152_8+1
+    add x8, x8, #1
+.p4152_9:
+    ldurb w11, [x8, #-1]
+    orr w11, w11, #0x20
+    cmp w11, w10
+    b.ne .p4152_10
+    ldrb w10, [x9], #1
+    cbz w10, .p4152_11
+    cmp x8, x1
+    add x8, x8, #1
+    b.ne .p4152_9
+.p4152_11:
+    cbz w10, .p4152_12
+.p4152_10:
+    mov w26, wzr
+    mov w9, wzr
+    mov w8, wzr
+    mov x27, x20
+.p4152_13:
+    ldrb w10, [x27]
+    cmp w10, #46
+    b.ne .p4152_14
+    tbnz w9, #0, .p4152_14
+    mov w9, #1
+    b .p4152_15
+.p4152_14:
+    sub w11, w10, #48
+    cmp w11, #10
+    b.lo .p4152_16
+    cmp w22, #4
+    b.ne .p4152_17
+    orr w11, w10, #0x20
+    sub w11, w11, #97
+    cmp w11, #5
+    b.hi .p4152_17
+.p4152_16:
+    cmp w10, #48
+    cset w8, ne
+    orr w26, w26, w8
+    mov w8, #1
+.p4152_15:
+    add x27, x27, #1
+    cmp x27, x1
+    b.ne .p4152_13
+    mov w9, #1
+    mov x27, x1
+    tbnz w8, #0, .p4152_18
+    b .p4152_2
+.p4152_7:
+    mov w8, #2139095040
+    mov w9, #-8388608
+    cmp w25, #0
+    fmov s0, w8
+    fmov s1, w9
+    add x8, x25, x21
+    add x9, x8, #1
+    mov w11, #105
+    adrp x10, .p4152_19+1
+    add x10, x10, :lo12:.p4152_19+1
+    mov w8, #3
+    fcsel s0, s1, s0, ne
+.p4152_20:
+    ldurb w12, [x9, #-1]
+    orr w12, w12, #0x20
+    cmp w12, w11, uxtb
+    b.ne .p4152_21
+    ldrb w11, [x10], #1
+    tst w11, #0xff
+    b.eq .p4152_22
+    cmp x9, x1
+    add x9, x9, #1
+    b.ne .p4152_20
+.p4152_22:
+    tst w11, #0xff
+    mov w8, #3
+    mov w9, #8
+    csel x8, x9, x8, eq
+.p4152_21:
+    add x1, x20, x8
+    b .p4152_23
+.p4152_12:
+    add x8, x20, #3
+    cmp x8, x1
+    b.eq .p4152_24
+    ldrb w9, [x20, #3]
+    cmp w9, #40
+    b.ne .p4152_25
+    add x9, x20, #4
+.p4152_26:
+    cmp x9, x1
+    b.eq .p4152_25
+    ldrb w10, [x9]
+    cmp w10, #95
+    b.eq .p4152_27
+    sub w11, w10, #48
+    cmp w11, #10
+    b.lo .p4152_27
+    orr w11, w10, #0x20
+    sub w11, w11, #97
+    cmp w11, #25
+    b.hi .p4152_28
+.p4152_27:
+    add x9, x9, #1
+    b .p4152_26
+.p4152_17:
+    mov w9, wzr
+    tbz w8, #0, .p4152_2
+.p4152_18:
+    cmp w22, #2
+    csinc w8, w9, wzr, ne
+    tbnz w8, #0, .p4152_29
+    ldrb w8, [x27]
+    cmp w22, #4
+    mov w9, #101
+    mov w10, #112
+    orr w8, w8, #0x20
+    csel w9, w10, w9, eq
+    cmp w9, w8
+    b.ne .p4152_29
+    add x8, x27, #1
+    cmp x8, x1
+    b.eq .p4152_30
+    ldrb w9, [x8]
+    cmp w9, #43
+    b.ne .p4152_31
+    mov w9, #1
+    b .p4152_32
+.p4152_25:
+    mov x1, x8
+.p4152_24:
+    mov w8, #2143289344
+    mov w9, #-4194304
+    cmp w25, #0
+    fmov s0, w8
+    fmov s1, w9
+    fcsel s0, s1, s0, ne
+.p4152_23:
+    mov x27, x1
+.p4152_33:
+    mov x1, xzr
+    str s0, [x19]
+.p4152_34:
+    mov x21, x27
+    b .p4152_35
+.p4152_30:
+    mov x9, xzr
+    b .p4152_32
+.p4152_31:
+    cmp w9, #45
+    cset w9, eq
+.p4152_32:
+    add x8, x8, x9
+    cmp x8, x1
+    b.eq .p4152_29
+    ldrb w9, [x8]
+    sub w9, w9, #48
+    cmp w9, #9
+    b.hi .p4152_29
+.p4152_36:
+    ldrb w9, [x8]
+    sub w9, w9, #48
+    cmp w9, #9
+    b.hi .p4152_37
+    add x8, x8, #1
+    cmp x8, x1
+    b.ne .p4152_36
+    mov x8, x1
+.p4152_37:
+    mov x27, x8
+    b .p4152_38
+.p4152_29:
+    cmp w22, #1
+    b.ne .p4152_38
+.p4152_2:
+    mov w1, #22
+.p4152_35:
+    mov x0, x21
+    ldp x20, x19, [sp, #208]
+    ldp x22, x21, [sp, #192]
+    ldr x30, [sp, #136]
+    ldp x24, x23, [sp, #176]
+    ldr d8, [sp, #128]
+    ldp x26, x25, [sp, #160]
+    ldp x28, x27, [sp, #144]
+    add sp, sp, #224
+    ret
+.p4152_38:
+    sub x24, x27, x20
+    mov x28, sp
+    mov x23, sp
+    add x8, x24, #3
+    cmp x8, #129
+    b.lo .p4152_39
+    mov x0, x8
+    bl malloc
+    cbz x0, .p4152_40
+    mov x23, x0
+    add x0, x0, #2
+.p4152_39:
+    mov w8, #48
+    cmp w22, #4
+    mov w9, #120
+    strb w8, [x23]
+    csel w8, w9, w8, eq
+    mov x1, x20
+    mov x2, x24
+    strb w8, [x23, #1]
+    bl memcpy
+    adrp x21, __lasm_rules
+    add x21, x21, :lo12:__lasm_rules
+    add x8, x24, x23
+    ldr x22, [x21, #8]
+    strb wzr, [x8, #2]
+    str xzr, [x21, #8]
+    bl __errno_location
+    mov x20, x0
+    ldr w24, [x0]
+    mov x0, x23
+    bl _ZN12_GLOBAL__N_14readILi8ELin126ELi128EEENS_6narrowIXT_EXT0_EXT1_EEEPKcS2_
+    fmov s8, s0
+    cmp x23, x28
+    str w24, [x20]
+    str x22, [x21, #8]
+    b.eq .p4152_41
+    mov x0, x23
+    bl free
+.p4152_41:
+    fabs s0, s8
+    mov w8, #2139095040
+    fcmp s8, #0.0
+    fmov s1, w8
+    mov w1, #34
+    cset w8, eq
+    fcmp s0, s1
+    b.eq .p4152_34
+    and w8, w8, w26
+    tbnz w8, #0, .p4152_34
+    fneg s0, s8
+    cmp w25, #0
+    fcsel s0, s0, s8, ne
+    b .p4152_33
+.p4152_40:
+    mov w1, #12
+    b .p4152_35
+.p4152_28:
+    cmp w10, #41
+    csinc x1, x8, x9, ne
+    b .p4152_24
+.p4152_42:
+    .cfi_endproc
+    .section .rodata
+.p4152_3:
+    .asciz "inf"
+.p4152_8:
+    .asciz "nan"
+.p4152_19:
+    .asciz "infinity"
     .balign 4
 
 _ZSt8to_charsPcS_DF128_:
     mov w2, wzr
     b _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
-.p3810_0:
+.p4153_0:
 
 _ZSt8to_charsPcS_DF128_St12chars_format:
     b _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_format
-.p3811_0:
+.p4154_0:
 
 _ZSt8to_charsPcS_DF128_St12chars_formati:
     b _ZL15__lasm_to_charsIeESt15to_chars_resultPcS1_T_St12chars_formati
-.p3812_0:
+.p4155_0:
 
 _ZSt10from_charsPKcS0_RDF128_St12chars_format:
     b _ZL17__lasm_from_charsIeESt17from_chars_resultPKcS2_RT_St12chars_format
-.p3813_0:
+.p4156_0:
 
 _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result:
     stp x30, x21, [sp, #-32]!
@@ -127647,39 +142274,39 @@ _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result:
     fmov w8, s0
     mov x19, x2
     fcmp s1, s2
-    b.mi .p3814_0
-    b.gt .p3814_0
+    b.mi .p4157_0
+    b.gt .p4157_0
     ldr x20, [x0]
     cmp w8, #0
     mov w9, #3
     cinc x21, x9, lt
     sub x9, x1, x20
     cmp x9, x21
-    b.hs .p3814_1
+    b.hs .p4157_1
     mov w9, #75
-    b .p3814_2
-.p3814_0:
-    tbnz w8, #31, .p3814_3
+    b .p4157_2
+.p4157_0:
+    tbnz w8, #31, .p4157_3
     mov w8, wzr
-    b .p3814_4
-.p3814_3:
+    b .p4157_4
+.p4157_3:
     ldr x9, [x0]
     cmp x9, x1
-    b.eq .p3814_5
+    b.eq .p4157_5
     mov w8, wzr
     add x10, x9, #1
     mov w11, #45
     str x10, [x0]
     strb w11, [x9]
-    b .p3814_4
-.p3814_1:
+    b .p4157_4
+.p4157_1:
     fcmp s0, s0
     mvn w8, w8
-    adrp x9, .p3814_6
-    add x9, x9, :lo12:.p3814_6
+    adrp x9, .p4157_6
+    add x9, x9, :lo12:.p4157_6
     lsr w8, w8, #31
-    adrp x10, .p3814_7
-    add x10, x10, :lo12:.p3814_7
+    adrp x10, .p4157_7
+    add x10, x10, :lo12:.p4157_7
     mov x0, x20
     mov x2, x21
     csel x9, x10, x9, vs
@@ -127687,25 +142314,25 @@ _ZL14__lasm_specialIfEbRPcS0_T_RSt15to_chars_result:
     bl memcpy
     mov x9, xzr
     add x1, x20, x21
-.p3814_2:
+.p4157_2:
     stp x1, x9, [x19]
-.p3814_8:
+.p4157_8:
     mov w8, #1
-.p3814_4:
+.p4157_4:
     ldp x20, x19, [sp, #16]
     mov w0, w8
     ldp x30, x21, [sp], #32
     ret
-.p3814_5:
+.p4157_5:
     mov w8, #75
     str x1, [x19]
     str w8, [x19, #8]
-    b .p3814_8
-.p3814_9:
+    b .p4157_8
+.p4157_9:
     .section .rodata
-.p3814_6:
+.p4157_6:
     .asciz "-inf"
-.p3814_7:
+.p4157_7:
     .asciz "-nan"
     .balign 4
 
@@ -127724,33 +142351,33 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     stur q1, [sp, #45]
     stur q1, [sp, #29]
     strb w8, [sp, #28]
-    b.eq .p3815_0
+    b.eq .p4158_0
     add x0, sp, #12
     bl frexpf
     fadd s0, s0, s0
     ldr w8, [sp, #12]
     sub w22, w8, #1
-    tbnz w21, #31, .p3815_1
+    tbnz w21, #31, .p4158_1
     cmn w8, #126
-    b.gt .p3815_1
+    b.gt .p4158_1
     add w0, w8, #125
     bl ldexpf
     mov w22, #-126
-.p3815_1:
+.p4158_1:
     cmp w21, #5
-    b.hi .p3815_2
+    b.hi .p4158_2
     lsl w0, w21, #2
     bl ldexpf
     frinti s0, s0
     neg w0, w21, lsl #2
     bl ldexpf
-.p3815_2:
+.p4158_2:
     fmov s1, #16.00000000
     mov x8, xzr
-    adrp x9, .p3815_3
-    add x9, x9, :lo12:.p3815_3
+    adrp x9, .p4158_3
+    add x9, x9, :lo12:.p4158_3
     add x10, sp, #28
-.p3815_4:
+.p4158_4:
     fcvtzs s2, s0
     fcvtzs w11, s0
     scvtf s2, s2
@@ -127760,26 +142387,26 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     cmp x8, #7
     fsub s0, s0, s2
     fmul s0, s0, s1
-    b.ne .p3815_4
+    b.ne .p4158_4
     mov w8, #6
     add x9, sp, #28
-.p3815_5:
+.p4158_5:
     add x10, x8, #1
     cmp x10, #2
-    b.lo .p3815_6
+    b.lo .p4158_6
     ldrb w10, [x9, x8]
     sub x8, x8, #1
     cmp w10, #48
-    b.eq .p3815_5
+    b.eq .p4158_5
     add w23, w8, #1
-    b .p3815_7
-.p3815_0:
+    b .p4158_7
+.p4158_0:
     mov w22, wzr
-.p3815_6:
+.p4158_6:
     mov w23, wzr
-.p3815_7:
-    adrp x2, .p3815_8
-    add x2, x2, :lo12:.p3815_8
+.p4158_7:
+    adrp x2, .p4158_8
+    add x2, x2, :lo12:.p4158_8
     add x0, sp, #16
     mov w1, #12
     mov w3, w22
@@ -127793,15 +142420,15 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     sub x9, x19, x20
     add x8, x8, w0, sxtw
     cmp x9, x8
-    b.hs .p3815_9
+    b.hs .p4158_9
     mov w1, #75
-    b .p3815_10
-.p3815_9:
+    b .p4158_10
+.p4158_9:
     ldrb w8, [sp, #28]
     sxtw x19, w0
     mov x22, x20
     strb w8, [x22], #1
-    cbz w21, .p3815_11
+    cbz w21, .p4158_11
     add x22, x20, #2
     mov w8, #46
     mov w1, #48
@@ -127817,25 +142444,25 @@ _ZL10__lasm_hexIfESt15to_chars_resultPcS1_T_i:
     orr x1, x8, #0x1
     bl memcpy
     add x22, x22, x21
-.p3815_11:
+.p4158_11:
     add x1, sp, #16
     mov x0, x22
     mov x2, x19
     bl memcpy
     mov x1, xzr
     add x19, x22, x19
-.p3815_10:
+.p4158_10:
     mov x0, x19
     ldp x20, x19, [sp, #96]
     ldp x22, x21, [sp, #80]
     ldp x30, x23, [sp, #64]
     add sp, sp, #112
     ret
-.p3815_12:
+.p4158_12:
     .section .rodata
-.p3815_3:
+.p4158_3:
     .asciz "0123456789abcdef"
-.p3815_8:
+.p4158_8:
     .asciz "p%+d"
     .balign 4
 
@@ -127864,19 +142491,19 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_:
     bl snprintf
     sxtw x23, w0
     cmp x24, w0, sxtw
-    b.ls .p3816_0
+    b.ls .p4159_0
     mov x1, xzr
     add x19, x20, x23
-    b .p3816_1
-.p3816_0:
+    b .p4159_1
+.p4159_0:
     cmp x24, x23
-    b.hs .p3816_2
+    b.hs .p4159_2
     mov w1, #75
-    b .p3816_1
-.p3816_2:
+    b .p4159_1
+.p4159_2:
     add x0, x23, #1
     bl malloc
-    cbz x0, .p3816_3
+    cbz x0, .p4159_3
     mov w8, #11813
     ldr q0, [sp]
     add x1, x23, #1
@@ -127895,10 +142522,10 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_:
     mov x0, x24
     bl free
     mov x1, xzr
-    b .p3816_1
-.p3816_3:
+    b .p4159_1
+.p4159_3:
     mov w1, #12
-.p3816_1:
+.p4159_1:
     mov x0, x19
     ldp x20, x19, [sp, #80]
     ldp x22, x21, [sp, #64]
@@ -127906,14 +142533,14 @@ _ZL12__lasm_printIfESt15to_chars_resultPcS1_ciT_:
     ldp x24, x23, [sp, #48]
     add sp, sp, #96
     ret
-.p3816_4:
+.p4159_4:
 
 _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_:
     sub sp, sp, #80
     ldp w3, w8, [x0, #40]
     mov x4, x0
-    adrp x2, .p3817_0
-    add x2, x2, :lo12:.p3817_0
+    adrp x2, .p4160_0
+    add x2, x2, :lo12:.p4160_0
     add x0, sp, #8
     mov w1, #56
     str d8, [sp, #64]
@@ -127931,9 +142558,9 @@ _ZL15__lasm_reads_asIfEbRKN12_GLOBAL__N_18shortestET_:
     cset w0, eq
     add sp, sp, #80
     ret
-.p3817_1:
+.p4160_1:
     .section .rodata
-.p3817_0:
+.p4160_0:
     .asciz "%.*se%d"
     .balign 4
 
@@ -127946,37 +142573,37 @@ _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result:
     fmov x8, d0
     mov x19, x2
     fcmp d1, d2
-    b.mi .p3818_0
-    b.gt .p3818_0
+    b.mi .p4161_0
+    b.gt .p4161_0
     ldr x20, [x0]
     cmp x8, #0
     mov w9, #3
     cinc x21, x9, lt
     sub x9, x1, x20
     cmp x9, x21
-    b.hs .p3818_1
+    b.hs .p4161_1
     mov w9, #75
-    b .p3818_2
-.p3818_0:
-    tbnz x8, #63, .p3818_3
+    b .p4161_2
+.p4161_0:
+    tbnz x8, #63, .p4161_3
     mov w8, wzr
-    b .p3818_4
-.p3818_3:
+    b .p4161_4
+.p4161_3:
     ldr x9, [x0]
     cmp x9, x1
-    b.eq .p3818_5
+    b.eq .p4161_5
     mov w8, wzr
     add x10, x9, #1
     mov w11, #45
     str x10, [x0]
     strb w11, [x9]
-    b .p3818_4
-.p3818_1:
+    b .p4161_4
+.p4161_1:
     fcmp d0, d0
-    adrp x9, .p3818_6
-    add x9, x9, :lo12:.p3818_6
-    adrp x10, .p3818_7
-    add x10, x10, :lo12:.p3818_7
+    adrp x9, .p4161_6
+    add x9, x9, :lo12:.p4161_6
+    adrp x10, .p4161_7
+    add x10, x10, :lo12:.p4161_7
     mvn x8, x8
     mov x0, x20
     mov x2, x21
@@ -127985,25 +142612,25 @@ _ZL14__lasm_specialIdEbRPcS0_T_RSt15to_chars_result:
     bl memcpy
     mov x9, xzr
     add x1, x20, x21
-.p3818_2:
+.p4161_2:
     stp x1, x9, [x19]
-.p3818_8:
+.p4161_8:
     mov w8, #1
-.p3818_4:
+.p4161_4:
     ldp x20, x19, [sp, #16]
     mov w0, w8
     ldp x30, x21, [sp], #32
     ret
-.p3818_5:
+.p4161_5:
     mov w8, #75
     str x1, [x19]
     str w8, [x19, #8]
-    b .p3818_8
-.p3818_9:
+    b .p4161_8
+.p4161_9:
     .section .rodata
-.p3818_6:
+.p4161_6:
     .asciz "-inf"
-.p3818_7:
+.p4161_7:
     .asciz "-nan"
     .balign 4
 
@@ -128023,35 +142650,35 @@ _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i:
     stur q1, [sp, #41]
     stur q1, [sp, #25]
     strb w8, [sp, #24]
-    b.eq .p3819_0
+    b.eq .p4162_0
     add x0, sp, #60
     bl frexp
     fadd d0, d0, d0
     ldr w8, [sp, #60]
     sub w9, w8, #1
     str w9, [sp, #60]
-    tbnz w21, #31, .p3819_1
+    tbnz w21, #31, .p4162_1
     cmn w8, #1022
-    b.gt .p3819_1
+    b.gt .p4162_1
     add w0, w8, #1021
     bl ldexp
     mov w8, #-1022
     str w8, [sp, #60]
-.p3819_1:
+.p4162_1:
     cmp w21, #12
-    b.hi .p3819_2
+    b.hi .p4162_2
     lsl w0, w21, #2
     bl ldexp
     bl nearbyint
     neg w0, w21, lsl #2
     bl ldexp
-.p3819_2:
+.p4162_2:
     fmov d1, #16.00000000
     mov x8, xzr
-    adrp x9, .p3819_3
-    add x9, x9, :lo12:.p3819_3
+    adrp x9, .p4162_3
+    add x9, x9, :lo12:.p4162_3
     add x10, sp, #24
-.p3819_4:
+.p4162_4:
     fcvtzs w11, d0
     scvtf d2, w11
     ldrb w11, [x9, w11, sxtw]
@@ -128060,30 +142687,30 @@ _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i:
     cmp x8, #14
     fsub d0, d0, d2
     fmul d0, d0, d1
-    b.ne .p3819_4
+    b.ne .p4162_4
     mov w8, #13
     add x9, sp, #24
-.p3819_5:
+.p4162_5:
     add x10, x8, #1
     cmp x10, #2
-    b.lo .p3819_6
+    b.lo .p4162_6
     ldrb w10, [x9, x8]
     sub x8, x8, #1
     cmp w10, #48
-    b.eq .p3819_5
+    b.eq .p4162_5
     add w23, w8, #1
-    b .p3819_7
-.p3819_0:
+    b .p4162_7
+.p4162_0:
     mov w3, wzr
     mov w23, wzr
-    b .p3819_8
-.p3819_6:
+    b .p4162_8
+.p4162_6:
     mov w23, wzr
-.p3819_7:
+.p4162_7:
     ldr w3, [sp, #60]
-.p3819_8:
-    adrp x2, .p3819_9
-    add x2, x2, :lo12:.p3819_9
+.p4162_8:
+    adrp x2, .p4162_9
+    add x2, x2, :lo12:.p4162_9
     add x0, sp, #12
     mov w1, #12
     bl snprintf
@@ -128096,15 +142723,15 @@ _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i:
     sub x9, x19, x20
     add x8, x8, w0, sxtw
     cmp x9, x8
-    b.hs .p3819_10
+    b.hs .p4162_10
     mov w1, #75
-    b .p3819_11
-.p3819_10:
+    b .p4162_11
+.p4162_10:
     ldrb w8, [sp, #24]
     sxtw x19, w0
     mov x22, x20
     strb w8, [x22], #1
-    cbz w21, .p3819_12
+    cbz w21, .p4162_12
     add x22, x20, #2
     mov w8, #46
     mov w1, #48
@@ -128120,25 +142747,25 @@ _ZL10__lasm_hexIdESt15to_chars_resultPcS1_T_i:
     orr x1, x8, #0x1
     bl memcpy
     add x22, x22, x21
-.p3819_12:
+.p4162_12:
     add x1, sp, #12
     mov x0, x22
     mov x2, x19
     bl memcpy
     mov x1, xzr
     add x19, x22, x19
-.p3819_11:
+.p4162_11:
     mov x0, x19
     ldp x20, x19, [sp, #96]
     ldp x22, x21, [sp, #80]
     ldp x30, x23, [sp, #64]
     add sp, sp, #112
     ret
-.p3819_13:
+.p4162_13:
     .section .rodata
-.p3819_3:
+.p4162_3:
     .asciz "0123456789abcdef"
-.p3819_9:
+.p4162_9:
     .asciz "p%+d"
     .balign 4
 
@@ -128167,19 +142794,19 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     bl snprintf
     sxtw x23, w0
     cmp x24, w0, sxtw
-    b.ls .p3820_0
+    b.ls .p4163_0
     mov x1, xzr
     add x19, x20, x23
-    b .p3820_1
-.p3820_0:
+    b .p4163_1
+.p4163_0:
     cmp x24, x23
-    b.hs .p3820_2
+    b.hs .p4163_2
     mov w1, #75
-    b .p3820_1
-.p3820_2:
+    b .p4163_1
+.p4163_2:
     add x0, x23, #1
     bl malloc
-    cbz x0, .p3820_3
+    cbz x0, .p4163_3
     mov w8, #11813
     ldr q0, [sp]
     add x1, x23, #1
@@ -128198,10 +142825,10 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     mov x0, x24
     bl free
     mov x1, xzr
-    b .p3820_1
-.p3820_3:
+    b .p4163_1
+.p4163_3:
     mov w1, #12
-.p3820_1:
+.p4163_1:
     mov x0, x19
     ldp x20, x19, [sp, #80]
     ldp x22, x21, [sp, #64]
@@ -128209,14 +142836,14 @@ _ZL12__lasm_printIdESt15to_chars_resultPcS1_ciT_:
     ldp x24, x23, [sp, #48]
     add sp, sp, #96
     ret
-.p3820_4:
+.p4163_4:
 
 _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_:
     sub sp, sp, #80
     ldp w3, w8, [x0, #40]
     mov x4, x0
-    adrp x2, .p3821_0
-    add x2, x2, :lo12:.p3821_0
+    adrp x2, .p4164_0
+    add x2, x2, :lo12:.p4164_0
     add x0, sp, #8
     mov w1, #56
     str d8, [sp, #64]
@@ -128234,9 +142861,9 @@ _ZL15__lasm_reads_asIdEbRKN12_GLOBAL__N_18shortestET_:
     cset w0, eq
     add sp, sp, #80
     ret
-.p3821_1:
+.p4164_1:
     .section .rodata
-.p3821_0:
+.p4164_0:
     .asciz "%.*se%d"
     .balign 4
 
@@ -128251,9 +142878,9 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     stp x22, x21, [sp, #96]
     mov x21, x0
     strb w8, [sp, #63]
-    adrp x8, .p3822_0
+    adrp x8, .p4165_0
     ldr q2, [sp, #48]
-    ldr q1, [x8, :lo12:.p3822_0]
+    ldr q1, [x8, :lo12:.p4165_0]
     stp x20, x19, [sp, #112]
     mov x19, x2
     mov x20, x1
@@ -128266,11 +142893,11 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     bl __unordtf2
     cmp w0, #0
     ccmp w22, #0, #4, eq
-    b.eq .p3822_1
-    tbnz x23, #63, .p3822_2
+    b.eq .p4165_1
+    tbnz x23, #63, .p4165_2
     mov w0, wzr
-    b .p3822_3
-.p3822_1:
+    b .p4165_3
+.p4165_1:
     ldr x21, [x21]
     cmp x23, #0
     mov w8, #3
@@ -128278,29 +142905,29 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     cinc x22, x8, lt
     sub x8, x20, x21
     cmp x8, x22
-    b.hs .p3822_4
+    b.hs .p4165_4
     mov w8, #75
-    b .p3822_5
-.p3822_2:
+    b .p4165_5
+.p4165_2:
     ldr x8, [x21]
     cmp x8, x20
-    b.eq .p3822_6
+    b.eq .p4165_6
     mov w0, wzr
     add x9, x8, #1
     mov w10, #45
     str x9, [x21]
     strb w10, [x8]
-    b .p3822_3
-.p3822_4:
+    b .p4165_3
+.p4165_4:
     mov v1.16b, v0.16b
     lsr x8, x23, #63
     eor w20, w8, #0x1
     bl __unordtf2
-    adrp x8, .p3822_7
-    add x8, x8, :lo12:.p3822_7
+    adrp x8, .p4165_7
+    add x8, x8, :lo12:.p4165_7
     cmp w0, #0
-    adrp x9, .p3822_8
-    add x9, x9, :lo12:.p3822_8
+    adrp x9, .p4165_8
+    add x9, x9, :lo12:.p4165_8
     mov x0, x21
     csel x8, x9, x8, ne
     mov x2, x22
@@ -128308,29 +142935,29 @@ _ZL14__lasm_specialIeEbRPcS0_T_RSt15to_chars_result:
     bl memcpy
     mov x8, xzr
     add x20, x21, x22
-.p3822_5:
+.p4165_5:
     stp x20, x8, [x19]
     mov w0, #1
-.p3822_3:
+.p4165_3:
     ldp x20, x19, [sp, #112]
     ldp x22, x21, [sp, #96]
     ldp x30, x23, [sp, #80]
     add sp, sp, #128
     ret
-.p3822_6:
+.p4165_6:
     mov w8, #75
     str x20, [x19]
     mov w0, #1
     str w8, [x19, #8]
-    b .p3822_3
-.p3822_9:
+    b .p4165_3
+.p4165_9:
     .section .rodata
     .balign 16
-.p3822_0:
+.p4165_0:
     .xword 0x0000000000000000, 0x7fff000000000000
-.p3822_7:
+.p4165_7:
     .asciz "-inf"
-.p3822_8:
+.p4165_8:
     .asciz "-nan"
     .balign 4
 
@@ -128340,20 +142967,20 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     mov w8, #48
     stp x30, x25, [sp, #96]
     strb w8, [sp, #60]
-    adrp x8, .p3823_0
+    adrp x8, .p4166_0
     stp x24, x23, [sp, #112]
     stp x22, x21, [sp, #128]
     mov w21, w2
     stur q1, [sp, #77]
     stur q1, [sp, #61]
-    ldr q1, [x8, :lo12:.p3823_0]
+    ldr q1, [x8, :lo12:.p4166_0]
     stp x20, x19, [sp, #144]
     mov x19, x1
     mov x20, x0
     strb wzr, [sp, #93]
     str q0, [sp, #16]
     bl __eqtf2
-    cbz w0, .p3823_1
+    cbz w0, .p4166_1
     ldr q0, [sp, #16]
     add x0, sp, #44
     bl frexpl
@@ -128361,31 +142988,31 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     ldr w23, [sp, #44]
     bl __addtf3
     sub w22, w23, #1
-    tbnz w21, #31, .p3823_2
+    tbnz w21, #31, .p4166_2
     mov w8, #-16382
     cmp w23, w8
-    b.gt .p3823_2
+    b.gt .p4166_2
     mov w8, #16381
     add w0, w23, w8
     bl ldexpl
     mov w22, #-16382
-.p3823_2:
+.p4166_2:
     cmp w21, #27
-    b.hi .p3823_3
+    b.hi .p4166_3
     lsl w0, w21, #2
     bl ldexpl
     bl nearbyintl
     neg w0, w21, lsl #2
     bl ldexpl
-.p3823_3:
-    adrp x8, .p3823_4
+.p4166_3:
+    adrp x8, .p4166_4
     mov x23, xzr
-    adrp x24, .p3823_5
-    add x24, x24, :lo12:.p3823_5
-    ldr q1, [x8, :lo12:.p3823_4]
+    adrp x24, .p4166_5
+    add x24, x24, :lo12:.p4166_5
+    ldr q1, [x8, :lo12:.p4166_4]
     add x25, sp, #60
     str q1, [sp]
-.p3823_6:
+.p4166_6:
     str q0, [sp, #16]
     bl __fixtfsi
     ldrb w8, [x24, w0, sxtw]
@@ -128398,26 +143025,26 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     bl __multf3
     add x23, x23, #1
     cmp x23, #29
-    b.ne .p3823_6
+    b.ne .p4166_6
     mov w8, #28
     add x9, sp, #60
-.p3823_7:
+.p4166_7:
     add x10, x8, #1
     cmp x10, #2
-    b.lo .p3823_8
+    b.lo .p4166_8
     ldrb w10, [x9, x8]
     sub x8, x8, #1
     cmp w10, #48
-    b.eq .p3823_7
+    b.eq .p4166_7
     add w23, w8, #1
-    b .p3823_9
-.p3823_1:
+    b .p4166_9
+.p4166_1:
     mov w22, wzr
-.p3823_8:
+.p4166_8:
     mov w23, wzr
-.p3823_9:
-    adrp x2, .p3823_10
-    add x2, x2, :lo12:.p3823_10
+.p4166_9:
+    adrp x2, .p4166_10
+    add x2, x2, :lo12:.p4166_10
     add x0, sp, #48
     mov w1, #12
     mov w3, w22
@@ -128431,15 +143058,15 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     sub x9, x19, x20
     add x8, x8, w0, sxtw
     cmp x9, x8
-    b.hs .p3823_11
+    b.hs .p4166_11
     mov w1, #75
-    b .p3823_12
-.p3823_11:
+    b .p4166_12
+.p4166_11:
     ldrb w8, [sp, #60]
     sxtw x19, w0
     mov x22, x20
     strb w8, [x22], #1
-    cbz w21, .p3823_13
+    cbz w21, .p4166_13
     add x22, x20, #2
     mov w8, #46
     mov w1, #48
@@ -128455,14 +143082,14 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     orr x1, x8, #0x1
     bl memcpy
     add x22, x22, x21
-.p3823_13:
+.p4166_13:
     add x1, sp, #48
     mov x0, x22
     mov x2, x19
     bl memcpy
     mov x1, xzr
     add x19, x22, x19
-.p3823_12:
+.p4166_12:
     mov x0, x19
     ldp x20, x19, [sp, #144]
     ldp x22, x21, [sp, #128]
@@ -128470,16 +143097,16 @@ _ZL10__lasm_hexIeESt15to_chars_resultPcS1_T_i:
     ldp x30, x25, [sp, #96]
     add sp, sp, #160
     ret
-.p3823_14:
+.p4166_14:
     .section .rodata
     .balign 16
-.p3823_0:
+.p4166_0:
     .xword 0x0000000000000000, 0x0000000000000000
-.p3823_4:
+.p4166_4:
     .xword 0x0000000000000000, 0x4003000000000000
-.p3823_5:
+.p4166_5:
     .asciz "0123456789abcdef"
-.p3823_10:
+.p4166_10:
     .asciz "p%+d"
     .balign 4
 
@@ -128505,19 +143132,19 @@ _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     bl snprintf
     sxtw x23, w0
     cmp x24, w0, sxtw
-    b.ls .p3824_0
+    b.ls .p4167_0
     mov x1, xzr
     add x19, x20, x23
-    b .p3824_1
-.p3824_0:
+    b .p4167_1
+.p4167_0:
     cmp x24, x23
-    b.hs .p3824_2
+    b.hs .p4167_2
     mov w1, #75
-    b .p3824_1
-.p3824_2:
+    b .p4167_1
+.p4167_2:
     add x0, x23, #1
     bl malloc
-    cbz x0, .p3824_3
+    cbz x0, .p4167_3
     mov w8, #11813
     ldr q0, [sp]
     add x1, x23, #1
@@ -128536,10 +143163,10 @@ _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     mov x0, x24
     bl free
     mov x1, xzr
-    b .p3824_1
-.p3824_3:
+    b .p4167_1
+.p4167_3:
     mov w1, #12
-.p3824_1:
+.p4167_1:
     mov x0, x19
     ldp x20, x19, [sp, #80]
     ldp x22, x21, [sp, #64]
@@ -128547,14 +143174,14 @@ _ZL12__lasm_printIeESt15to_chars_resultPcS1_ciT_:
     ldp x24, x23, [sp, #48]
     add sp, sp, #96
     ret
-.p3824_4:
+.p4167_4:
 
 _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_:
     sub sp, sp, #96
     ldp w3, w8, [x0, #40]
     mov x4, x0
-    adrp x2, .p3825_0
-    add x2, x2, :lo12:.p3825_0
+    adrp x2, .p4168_0
+    add x2, x2, :lo12:.p4168_0
     add x0, sp, #24
     mov w1, #56
     str x30, [sp, #80]
@@ -128572,33 +143199,10268 @@ _ZL15__lasm_reads_asIeEbRKN12_GLOBAL__N_18shortestET_:
     cset w0, eq
     add sp, sp, #96
     ret
-.p3825_1:
+.p4168_1:
     .section .rodata
-.p3825_0:
+.p4168_0:
     .asciz "%.*se%d"
+    .balign 4
+
+_ZL15__lasm_reads_asIN12_GLOBAL__N_16narrowILi11ELin14ELi16EEEEbRKNS0_8shortestET_:
+    sub sp, sp, #80
+    ldp w3, w8, [x0, #40]
+    mov x4, x0
+    adrp x2, .p4169_0
+    add x2, x2, :lo12:.p4169_0
+    add x0, sp, #8
+    mov w1, #56
+    str d8, [sp, #64]
+    sub w8, w8, w3
+    str x30, [sp, #72]
+    fmov s8, s0
+    add w5, w8, #1
+    bl snprintf
+    add x0, sp, #8
+    bl _ZN12_GLOBAL__N_14readILi11ELin14ELi16EEENS_6narrowIXT_EXT0_EXT1_EEEPKcS2_
+    fcmp s0, s8
+    ldr x30, [sp, #72]
+    ldr d8, [sp, #64]
+    cset w0, eq
+    add sp, sp, #80
+    ret
+.p4169_1:
+    .section .rodata
+.p4169_0:
+    .asciz "%.*se%d"
+    .balign 4
+
+_ZN12_GLOBAL__N_14readILi11ELin14ELi16EEENS_6narrowIXT_EXT0_EXT1_EEEPKcS2_:
+    str d12, [sp, #-80]!
+    ldrb w8, [x0, #1]
+    stp x20, x19, [sp, #64]
+    mov x19, x0
+    stp d11, d10, [sp, #16]
+    cmp w8, #120
+    stp d9, d8, [sp, #32]
+    stp x30, x21, [sp, #48]
+    b.ne .p4170_0
+    bl strdup
+    mov x21, x0
+    adrp x1, .p4170_1
+    add x1, x1, :lo12:.p4170_1
+    add x0, x0, #2
+    bl strspn
+    mov w10, wzr
+    mov w20, wzr
+    add x8, x0, #2
+    mov w9, #48
+.p4170_2:
+    ldrb w11, [x21, x8]
+    cmp w11, #79
+    b.gt .p4170_3
+    cmp w11, #46
+    b.eq .p4170_4
+    cbnz w11, .p4170_5
+    b .p4170_6
+.p4170_3:
+    cmp w11, #112
+    b.eq .p4170_6
+    cmp w11, #80
+    b.eq .p4170_6
+.p4170_5:
+    cmp w10, #13
+    add w10, w10, #1
+    b.lt .p4170_4
+    cmp w11, #48
+    strb w9, [x21, x8]
+    cset w11, ne
+    orr w20, w20, w11
+.p4170_4:
+    add x8, x8, #1
+    b .p4170_2
+.p4170_0:
+    mov x1, xzr
+    bl strtod
+    fmov d8, d0
+    mov w20, wzr
+    b .p4170_7
+.p4170_6:
+    mov x0, x21
+    mov x1, xzr
+    bl strtod
+    mov x0, x21
+    fmov d8, d0
+    bl free
+.p4170_7:
+    fmov d0, d8
+    add x0, sp, #12
+    bl frexp
+    fcmp d8, #0.0
+    b.eq .p4170_8
+    ldr w8, [sp, #12]
+    cmp w8, #17
+    b.ge .p4170_8
+    cmn w8, #13
+    mov w9, #-13
+    fmov d0, #1.00000000
+    csel w8, w8, w9, gt
+    fmov d12, #1.00000000
+    sub w0, w8, #11
+    bl ldexp
+    fdiv d11, d8, d0
+    fmov d9, d0
+    fmov d0, d11
+    bl floor
+    fmov d10, d0
+    fsub d0, d11, d0
+    fmov d11, #0.50000000
+    fcmp d0, d11
+    b.ne .p4170_9
+    ldrb w8, [x19, #1]
+    cmp w8, #120
+    b.eq .p4170_10
+    fmov d0, d8
+    mov x0, x19
+    bl _ZN12_GLOBAL__N_14sideEPKcd
+    mov w20, w0
+.p4170_10:
+    cbz w20, .p4170_11
+    scvtf d0, w20
+    b .p4170_12
+.p4170_8:
+    movi d0, #0000000000000000
+    mov w8, #2139095040
+    fcmp d8, #0.0
+    fmov s1, w8
+    fcsel s0, s1, s0, ne
+    b .p4170_13
+.p4170_11:
+    fmov d0, d10
+    fmov d1, #2.00000000
+    bl fmod
+    fmov d1, #-0.50000000
+    fadd d0, d0, d1
+.p4170_12:
+    fmov d1, #0.50000000
+    fadd d0, d0, d1
+.p4170_9:
+    movi d1, #0000000000000000
+    fcmp d0, d11
+    add x0, sp, #8
+    fcsel d0, d12, d1, gt
+    fadd d0, d10, d0
+    fmul d0, d9, d0
+    fcvt s8, d0
+    fmov s0, s8
+    bl frexpf
+    mov w9, #2139095040
+    ldr w8, [sp, #8]
+    fmov s0, w9
+    cmp w8, #16
+    fcsel s0, s0, s8, gt
+.p4170_13:
+    ldp x20, x19, [sp, #64]
+    ldp x30, x21, [sp, #48]
+    ldp d9, d8, [sp, #32]
+    ldp d11, d10, [sp, #16]
+    ldr d12, [sp], #80
+    ret
+.p4170_14:
+    .section .rodata
+.p4170_1:
+    .asciz "0."
+    .balign 4
+
+_ZN12_GLOBAL__N_14sideEPKcd:
+    sub sp, sp, #256
+    stp x22, x21, [sp, #224]
+    ldrb w22, [x0, #1]
+    adrp x2, .p4171_0
+    add x2, x2, :lo12:.p4171_0
+    stp x20, x19, [sp, #240]
+    mov x19, x0
+    add x0, sp, #8
+    mov w1, #200
+    str x30, [sp, #208]
+    add x20, sp, #8
+    bl snprintf
+    ldrb w21, [sp, #8]
+    adrp x1, .p4171_1
+    add x1, x1, :lo12:.p4171_1
+    mov x0, x19
+    strb w21, [sp, #9]
+    bl strspn
+    cmp w22, #120
+    add x8, x19, x0
+    b.ne .p4171_2
+.p4171_3:
+    orr x19, x20, #0x1
+    mov w9, #48
+.p4171_4:
+    ldrb w10, [x8]
+    cmp w10, #68
+    b.gt .p4171_5
+    cmp w10, #46
+    b.eq .p4171_6
+    cbnz w10, .p4171_7
+    b .p4171_8
+.p4171_5:
+    cmp w10, #69
+    b.eq .p4171_8
+    cmp w10, #101
+    b.eq .p4171_8
+.p4171_7:
+    mov x11, x19
+    ldrb w12, [x11], #1
+    cmp w12, #101
+    csel w12, w12, w9, ne
+    csel x19, x19, x11, eq
+    cmp w10, w12
+    b.ne .p4171_9
+.p4171_6:
+    add x8, x8, #1
+    b .p4171_4
+.p4171_8:
+    adrp x1, .p4171_10
+    add x1, x1, :lo12:.p4171_10
+    mov x0, x19
+    bl strspn
+    mov x20, x0
+    adrp x1, .p4171_11
+    add x1, x1, :lo12:.p4171_11
+    mov x0, x19
+    bl strcspn
+    cmp x20, x0
+    csetm w0, lo
+    b .p4171_12
+.p4171_2:
+    ldrb w9, [x8]
+    cmp w9, #57
+    b.ne .p4171_3
+    cmp w21, #49
+    b.ne .p4171_3
+    mov w0, #-1
+    b .p4171_12
+.p4171_9:
+    mov w8, #1
+    cneg w0, w8, ls
+.p4171_12:
+    ldp x20, x19, [sp, #240]
+    ldr x30, [sp, #208]
+    ldp x22, x21, [sp, #224]
+    add sp, sp, #256
+    ret
+.p4171_13:
+    .section .rodata
+.p4171_0:
+    .asciz "%.180e"
+.p4171_1:
+    .asciz "0x."
+.p4171_10:
+    .asciz "0"
+.p4171_11:
+    .asciz "e"
+    .balign 4
+
+_ZL15__lasm_reads_asIN12_GLOBAL__N_16narrowILi8ELin126ELi128EEEEbRKNS0_8shortestET_:
+    sub sp, sp, #80
+    ldp w3, w8, [x0, #40]
+    mov x4, x0
+    adrp x2, .p4172_0
+    add x2, x2, :lo12:.p4172_0
+    add x0, sp, #8
+    mov w1, #56
+    str d8, [sp, #64]
+    sub w8, w8, w3
+    str x30, [sp, #72]
+    fmov s8, s0
+    add w5, w8, #1
+    bl snprintf
+    add x0, sp, #8
+    bl _ZN12_GLOBAL__N_14readILi8ELin126ELi128EEENS_6narrowIXT_EXT0_EXT1_EEEPKcS2_
+    fcmp s0, s8
+    ldr x30, [sp, #72]
+    ldr d8, [sp, #64]
+    cset w0, eq
+    add sp, sp, #80
+    ret
+.p4172_1:
+    .section .rodata
+.p4172_0:
+    .asciz "%.*se%d"
+    .balign 4
+
+_ZN12_GLOBAL__N_14readILi8ELin126ELi128EEENS_6narrowIXT_EXT0_EXT1_EEEPKcS2_:
+    str d12, [sp, #-80]!
+    ldrb w8, [x0, #1]
+    stp x20, x19, [sp, #64]
+    mov x19, x0
+    stp d11, d10, [sp, #16]
+    cmp w8, #120
+    stp d9, d8, [sp, #32]
+    stp x30, x21, [sp, #48]
+    b.ne .p4173_0
+    bl strdup
+    mov x21, x0
+    adrp x1, .p4173_1
+    add x1, x1, :lo12:.p4173_1
+    add x0, x0, #2
+    bl strspn
+    mov w10, wzr
+    mov w20, wzr
+    add x8, x0, #2
+    mov w9, #48
+.p4173_2:
+    ldrb w11, [x21, x8]
+    cmp w11, #79
+    b.gt .p4173_3
+    cmp w11, #46
+    b.eq .p4173_4
+    cbnz w11, .p4173_5
+    b .p4173_6
+.p4173_3:
+    cmp w11, #112
+    b.eq .p4173_6
+    cmp w11, #80
+    b.eq .p4173_6
+.p4173_5:
+    cmp w10, #13
+    add w10, w10, #1
+    b.lt .p4173_4
+    cmp w11, #48
+    strb w9, [x21, x8]
+    cset w11, ne
+    orr w20, w20, w11
+.p4173_4:
+    add x8, x8, #1
+    b .p4173_2
+.p4173_0:
+    mov x1, xzr
+    bl strtod
+    fmov d8, d0
+    mov w20, wzr
+    b .p4173_7
+.p4173_6:
+    mov x0, x21
+    mov x1, xzr
+    bl strtod
+    mov x0, x21
+    fmov d8, d0
+    bl free
+.p4173_7:
+    fmov d0, d8
+    add x0, sp, #12
+    bl frexp
+    fcmp d8, #0.0
+    b.eq .p4173_8
+    ldr w8, [sp, #12]
+    cmp w8, #129
+    b.ge .p4173_8
+    cmn w8, #125
+    mov w9, #-125
+    fmov d0, #1.00000000
+    csel w8, w8, w9, gt
+    fmov d12, #1.00000000
+    sub w0, w8, #8
+    bl ldexp
+    fdiv d11, d8, d0
+    fmov d9, d0
+    fmov d0, d11
+    bl floor
+    fmov d10, d0
+    fsub d0, d11, d0
+    fmov d11, #0.50000000
+    fcmp d0, d11
+    b.ne .p4173_9
+    ldrb w8, [x19, #1]
+    cmp w8, #120
+    b.eq .p4173_10
+    fmov d0, d8
+    mov x0, x19
+    bl _ZN12_GLOBAL__N_14sideEPKcd
+    mov w20, w0
+.p4173_10:
+    cbz w20, .p4173_11
+    scvtf d0, w20
+    b .p4173_12
+.p4173_8:
+    movi d0, #0000000000000000
+    mov w8, #2139095040
+    fcmp d8, #0.0
+    fmov s1, w8
+    fcsel s0, s1, s0, ne
+    b .p4173_13
+.p4173_11:
+    fmov d0, d10
+    fmov d1, #2.00000000
+    bl fmod
+    fmov d1, #-0.50000000
+    fadd d0, d0, d1
+.p4173_12:
+    fmov d1, #0.50000000
+    fadd d0, d0, d1
+.p4173_9:
+    movi d1, #0000000000000000
+    fcmp d0, d11
+    add x0, sp, #8
+    fcsel d0, d12, d1, gt
+    fadd d0, d10, d0
+    fmul d0, d9, d0
+    fcvt s8, d0
+    fmov s0, s8
+    bl frexpf
+    mov w9, #2139095040
+    ldr w8, [sp, #8]
+    fmov s0, w9
+    cmp w8, #128
+    fcsel s0, s0, s8, gt
+.p4173_13:
+    ldp x20, x19, [sp, #64]
+    ldp x30, x21, [sp, #48]
+    ldp d9, d8, [sp, #32]
+    ldp d11, d10, [sp, #16]
+    ldr d12, [sp], #80
+    ret
+.p4173_14:
+    .section .rodata
+.p4173_1:
+    .asciz "0."
+    .balign 4
+
+_ZNSt12strstreambuf8_M_allocEm:
+    .cfi_startproc
+    ldr x2, [x0, #64]
+    mov x0, x1
+    cbz x2, .p4174_0
+    br x2
+.p4174_0:
+    b _Znam
+.p4174_1:
+    .cfi_endproc
+
+_ZNSt12strstreambuf7_M_freeEPc:
+    .cfi_startproc
+    cbz x1, .p4175_0
+    ldr x2, [x0, #72]
+    cbz x2, .p4175_1
+    mov x0, x1
+    br x2
+.p4175_0:
+    ret
+.p4175_1:
+    mov x0, x1
+    b _ZdaPv
+.p4175_2:
+    .cfi_endproc
+
+_ZNSt12strstreambuf8_M_setupEPcS0_l:
+    .cfi_startproc
+    cbz x1, .p4176_0
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x19, x2
+    mov x21, x1
+    mov x20, x0
+    cmp x3, #0
+    b.gt .p4176_1
+    cbz x3, .p4176_2
+    mov w3, #2147483647
+    b .p4176_1
+.p4176_2:
+    mov x0, x21
+    bl strlen
+    mov x3, x0
+.p4176_1:
+    add x8, x21, x3
+    cmp x19, #0
+    stp x21, x21, [x20, #8]
+    csel x8, x8, x19, eq
+    str x8, [x20, #24]
+    cbz x19, .p4176_3
+    add x8, x19, x3
+    stp x19, x19, [x20, #32]
+    str x8, [x20, #48]
+.p4176_3:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+.p4176_0:
+    ret
+.p4176_4:
+    .cfi_endproc
+
+_ZNSt12strstreambufC2El:
+.p4178_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4178_1
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    movi v0.2d, #0000000000000000
+    adrp x21, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x21, x21, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    mov x19, x0
+    str x21, [x0]
+    mov x20, x1
+    stur q0, [x0, #8]
+    stur q0, [x0, #24]
+    stur q0, [x0, #40]
+    add x0, x0, #56
+    bl _ZNSt6localeC1Ev
+    adrp x8, _ZTVSt12strstreambuf+16
+    add x8, x8, :lo12:_ZTVSt12strstreambuf+16
+    cmp x20, #16
+    str x8, [x19]
+    ldrb w8, [x19, #80]
+    mov w9, #16
+    csel x20, x20, x9, gt
+    stp xzr, xzr, [x19, #64]
+    and w8, w8, #0xf8
+    orr w8, w8, #0x1
+    strb w8, [x19, #80]
+.p4178_2:
+    mov x0, x20
+    bl _Znam
+.p4178_3:
+    add x8, x0, x20
+    stp x0, x0, [x19, #8]
+    stp x0, x8, [x19, #40]
+    stp x0, x0, [x19, #24]
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4178_4:
+.p4178_5:
+    mov x20, x0
+    add x0, x19, #56
+    str x21, [x19]
+    bl _ZNSt6localeD1Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4178_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4178_1:
+    .byte 255, 255, 1
+    .uleb128 .p4178_7-.p4178_8
+.p4178_8:
+    .uleb128 .p4178_2-.p4178_0
+    .uleb128 .p4178_3-.p4178_2
+    .uleb128 .p4178_5-.p4178_0
+    .byte 0
+    .uleb128 .p4178_3-.p4178_0
+    .uleb128 .p4178_6-.p4178_3
+    .byte 0, 0
+.p4178_7:
+    .balign 4
+
+_ZNSt12strstreambufC2EPFPvmEPFvS0_E:
+.p4179_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4179_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    movi v0.2d, #0000000000000000
+    adrp x22, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x22, x22, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    mov x19, x0
+    str x22, [x0]
+    mov x21, x2
+    mov x20, x1
+    stur q0, [x0, #8]
+    stur q0, [x0, #24]
+    stur q0, [x0, #40]
+    add x0, x0, #56
+    bl _ZNSt6localeC1Ev
+    ldrb w8, [x19, #80]
+    adrp x9, _ZTVSt12strstreambuf+16
+    add x9, x9, :lo12:_ZTVSt12strstreambuf+16
+    str x9, [x19]
+    and w8, w8, #0xf8
+    stp x20, x21, [x19, #64]
+    orr w8, w8, #0x1
+    strb w8, [x19, #80]
+    cbz x20, .p4179_2
+.p4179_3:
+    mov w0, #16
+    blr x20
+.p4179_4:
+    cbnz x0, .p4179_5
+    b .p4179_6
+.p4179_2:
+.p4179_7:
+    mov w0, #16
+    bl _Znam
+.p4179_8:
+.p4179_5:
+    add x8, x0, #16
+    stp x0, x0, [x19, #8]
+    stp x0, x8, [x19, #40]
+    stp x0, x0, [x19, #24]
+.p4179_6:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p4179_9:
+.p4179_10:
+    mov x20, x0
+    add x0, x19, #56
+    str x22, [x19]
+    bl _ZNSt6localeD1Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4179_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4179_1:
+    .byte 255, 255, 1
+    .uleb128 .p4179_12-.p4179_13
+.p4179_13:
+    .uleb128 .p4179_3-.p4179_0
+    .uleb128 .p4179_8-.p4179_3
+    .uleb128 .p4179_10-.p4179_0
+    .byte 0
+    .uleb128 .p4179_8-.p4179_0
+    .uleb128 .p4179_11-.p4179_8
+    .byte 0, 0
+.p4179_12:
+    .balign 4
+
+_ZNSt12strstreambufC2EPclS0_:
+    .cfi_startproc
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    movi v0.2d, #0000000000000000
+    adrp x8, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    mov x22, x0
+    str x8, [x0]
+    mov x19, x3
+    mov x20, x2
+    mov x21, x1
+    stur q0, [x0, #8]
+    stur q0, [x0, #24]
+    stur q0, [x0, #40]
+    add x0, x0, #56
+    bl _ZNSt6localeC1Ev
+    adrp x8, _ZTVSt12strstreambuf+16
+    add x8, x8, :lo12:_ZTVSt12strstreambuf+16
+    stp xzr, xzr, [x22, #64]
+    str x8, [x22]
+    ldrb w8, [x22, #80]
+    mov x0, x22
+    mov x1, x21
+    mov x2, x19
+    mov x3, x20
+    and w8, w8, #0xf8
+    ldp x20, x19, [sp, #32]
+    strb w8, [x22, #80]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    b _ZNSt12strstreambuf8_M_setupEPcS0_l
+.p4180_0:
+    .cfi_endproc
+
+_ZNSt12strstreambufC2EPalS0_:
+    .cfi_startproc
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    movi v0.2d, #0000000000000000
+    adrp x8, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    mov x22, x0
+    str x8, [x0]
+    mov x19, x3
+    mov x20, x2
+    mov x21, x1
+    stur q0, [x0, #8]
+    stur q0, [x0, #24]
+    stur q0, [x0, #40]
+    add x0, x0, #56
+    bl _ZNSt6localeC1Ev
+    adrp x8, _ZTVSt12strstreambuf+16
+    add x8, x8, :lo12:_ZTVSt12strstreambuf+16
+    stp xzr, xzr, [x22, #64]
+    str x8, [x22]
+    ldrb w8, [x22, #80]
+    mov x0, x22
+    mov x1, x21
+    mov x2, x19
+    mov x3, x20
+    and w8, w8, #0xf8
+    ldp x20, x19, [sp, #32]
+    strb w8, [x22, #80]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    b _ZNSt12strstreambuf8_M_setupEPcS0_l
+.p4181_0:
+    .cfi_endproc
+
+_ZNSt12strstreambufC2EPhlS0_:
+    .cfi_startproc
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    movi v0.2d, #0000000000000000
+    adrp x8, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    mov x22, x0
+    str x8, [x0]
+    mov x19, x3
+    mov x20, x2
+    mov x21, x1
+    stur q0, [x0, #8]
+    stur q0, [x0, #24]
+    stur q0, [x0, #40]
+    add x0, x0, #56
+    bl _ZNSt6localeC1Ev
+    adrp x8, _ZTVSt12strstreambuf+16
+    add x8, x8, :lo12:_ZTVSt12strstreambuf+16
+    stp xzr, xzr, [x22, #64]
+    str x8, [x22]
+    ldrb w8, [x22, #80]
+    mov x0, x22
+    mov x1, x21
+    mov x2, x19
+    mov x3, x20
+    and w8, w8, #0xf8
+    ldp x20, x19, [sp, #32]
+    strb w8, [x22, #80]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    b _ZNSt12strstreambuf8_M_setupEPcS0_l
+.p4182_0:
+    .cfi_endproc
+
+_ZNSt12strstreambufC2EPKcl:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    movi v0.2d, #0000000000000000
+    adrp x8, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    mov x19, x0
+    str x8, [x0]
+    mov x21, x2
+    mov x20, x1
+    stur q0, [x0, #8]
+    stur q0, [x0, #24]
+    stur q0, [x0, #40]
+    add x0, x0, #56
+    bl _ZNSt6localeC1Ev
+    ldrb w8, [x19, #80]
+    adrp x9, _ZTVSt12strstreambuf+16
+    add x9, x9, :lo12:_ZTVSt12strstreambuf+16
+    str x9, [x19]
+    and w8, w8, #0xf8
+    stp xzr, xzr, [x19, #64]
+    orr w8, w8, #0x4
+    strb w8, [x19, #80]
+    cbz x20, .p4183_0
+    cmp x21, #0
+    b.gt .p4183_1
+    cbz x21, .p4183_2
+    mov w21, #2147483647
+    b .p4183_1
+.p4183_2:
+    mov x0, x20
+    bl strlen
+    mov x21, x0
+.p4183_1:
+    add x8, x20, x21
+    stp x20, x20, [x19, #8]
+    str x8, [x19, #24]
+.p4183_0:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4183_3:
+    .cfi_endproc
+
+_ZNSt12strstreambufC2EPKal:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    movi v0.2d, #0000000000000000
+    adrp x8, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    mov x19, x0
+    str x8, [x0]
+    mov x21, x2
+    mov x20, x1
+    stur q0, [x0, #8]
+    stur q0, [x0, #24]
+    stur q0, [x0, #40]
+    add x0, x0, #56
+    bl _ZNSt6localeC1Ev
+    ldrb w8, [x19, #80]
+    adrp x9, _ZTVSt12strstreambuf+16
+    add x9, x9, :lo12:_ZTVSt12strstreambuf+16
+    str x9, [x19]
+    and w8, w8, #0xf8
+    stp xzr, xzr, [x19, #64]
+    orr w8, w8, #0x4
+    strb w8, [x19, #80]
+    cbz x20, .p4184_0
+    cmp x21, #0
+    b.gt .p4184_1
+    cbz x21, .p4184_2
+    mov w21, #2147483647
+    b .p4184_1
+.p4184_2:
+    mov x0, x20
+    bl strlen
+    mov x21, x0
+.p4184_1:
+    add x8, x20, x21
+    stp x20, x20, [x19, #8]
+    str x8, [x19, #24]
+.p4184_0:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4184_3:
+    .cfi_endproc
+
+_ZNSt12strstreambufC2EPKhl:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    movi v0.2d, #0000000000000000
+    adrp x8, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    mov x19, x0
+    str x8, [x0]
+    mov x21, x2
+    mov x20, x1
+    stur q0, [x0, #8]
+    stur q0, [x0, #24]
+    stur q0, [x0, #40]
+    add x0, x0, #56
+    bl _ZNSt6localeC1Ev
+    ldrb w8, [x19, #80]
+    adrp x9, _ZTVSt12strstreambuf+16
+    add x9, x9, :lo12:_ZTVSt12strstreambuf+16
+    str x9, [x19]
+    and w8, w8, #0xf8
+    stp xzr, xzr, [x19, #64]
+    orr w8, w8, #0x4
+    strb w8, [x19, #80]
+    cbz x20, .p4185_0
+    cmp x21, #0
+    b.gt .p4185_1
+    cbz x21, .p4185_2
+    mov w21, #2147483647
+    b .p4185_1
+.p4185_2:
+    mov x0, x20
+    bl strlen
+    mov x21, x0
+.p4185_1:
+    add x8, x20, x21
+    stp x20, x20, [x19, #8]
+    str x8, [x19, #24]
+.p4185_0:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4185_3:
+    .cfi_endproc
+
+_ZNSt12strstreambufD2Ev:
+.p4186_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4186_1
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    ldrb w8, [x0, #80]
+    mov x19, x0
+    and w8, w8, #0x3
+    cmp w8, #1
+    adrp x8, _ZTVSt12strstreambuf+16
+    add x8, x8, :lo12:_ZTVSt12strstreambuf+16
+    str x8, [x0]
+    b.ne .p4186_2
+    ldr x0, [x19, #8]
+    cbz x0, .p4186_2
+    ldr x8, [x19, #72]
+    cbz x8, .p4186_3
+.p4186_4:
+    blr x8
+.p4186_5:
+    b .p4186_2
+.p4186_3:
+    bl _ZdaPv
+.p4186_2:
+    adrp x8, _ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt15basic_streambufIcSt11char_traitsIcEE+16
+    str x8, [x19], #56
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    b _ZNSt6localeD1Ev
+.p4186_6:
+.p4186_7:
+    bl __clang_call_terminate
+.p4186_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4186_1:
+    .byte 255, 156
+    .uleb128 .p4186_9-.p4186_10
+.p4186_10:
+    .byte 1
+    .uleb128 .p4186_11-.p4186_12
+.p4186_12:
+    .uleb128 .p4186_4-.p4186_0
+    .uleb128 .p4186_5-.p4186_4
+    .uleb128 .p4186_7-.p4186_0
+    .byte 1
+.p4186_11:
+    .byte 1, 0
+    .xword 0
+.p4186_9:
+    .balign 4
+
+_ZNSt12strstreambufD0Ev:
+    stp x30, x19, [sp, #-16]!
+    mov x19, x0
+    bl _ZNSt12strstreambufD2Ev
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    b _ZdlPv
+.p4187_0:
+
+_ZNSt12strstreambuf6freezeEb:
+    ldrb w8, [x0, #80]
+    tbz w8, #0, .p4188_0
+    tst w1, #0x1
+    mov w9, #2
+    and w8, w8, #0xfffffffd
+    csel w9, w9, wzr, ne
+    orr w8, w8, w9
+    strb w8, [x0, #80]
+.p4188_0:
+    ret
+.p4188_1:
+
+_ZNSt12strstreambuf3strEv:
+    .cfi_startproc
+    ldrb w8, [x0, #80]
+    tbz w8, #0, .p4189_0
+    orr w8, w8, #0x2
+    strb w8, [x0, #80]
+.p4189_0:
+    ldr x0, [x0, #8]
+    ret
+.p4189_1:
+    .cfi_endproc
+
+_ZNKSt12strstreambuf6pcountEv:
+    .cfi_startproc
+    ldr x8, [x0, #40]
+    ldr w9, [x0, #32]
+    sub w9, w8, w9
+    cmp x8, #0
+    csel w0, wzr, w9, eq
+    ret
+.p4190_0:
+    .cfi_endproc
+
+_ZNSt12strstreambuf8overflowEi:
+    .cfi_startproc
+    str x30, [sp, #-80]!
+    stp x26, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    cmn w1, #1
+    b.eq .p4191_0
+    ldp x8, x9, [x0, #40]
+    mov w19, w1
+    mov x20, x0
+    cmp x8, x9
+    b.ne .p4191_1
+    ldrb w9, [x20, #80]
+    and w9, w9, #0x7
+    cmp w9, #1
+    b.ne .p4191_1
+    ldr x9, [x20, #32]
+    ldp x26, x25, [x20, #8]
+    sub x21, x8, x9
+    ldr x8, [x20, #64]
+    lsl x9, x21, #1
+    cmp x9, #1
+    csinc x24, x9, xzr, gt
+    mov x0, x24
+    cbz x8, .p4191_2
+    blr x8
+    mov x22, x0
+    cbnz x0, .p4191_3
+    b .p4191_1
+.p4191_0:
+    mov w19, wzr
+    b .p4191_4
+.p4191_2:
+    bl _Znam
+    mov x22, x0
+.p4191_3:
+    ldr x1, [x20, #32]
+    ldr x23, [x20, #8]
+    mov x0, x22
+    mov x2, x21
+    bl memcpy
+    add x9, x22, w21, sxtw
+    add x8, x22, x24
+    str x22, [x20, #32]
+    stp x9, x8, [x20, #40]
+    cbz x23, .p4191_5
+    sub x8, x25, x26
+    mov x0, x23
+    cmp x8, x21
+    add x9, x22, x8
+    csel x10, x8, x21, gt
+    ldr x8, [x20, #72]
+    stp x22, x9, [x20, #8]
+    add x10, x22, x10
+    str x10, [x20, #24]
+    cbz x8, .p4191_6
+    blr x8
+    b .p4191_1
+.p4191_5:
+    stp x22, x22, [x20, #8]
+    str x22, [x20, #24]
+    b .p4191_1
+.p4191_6:
+    bl _ZdaPv
+.p4191_1:
+    ldp x8, x9, [x20, #40]
+    cmp x8, x9
+    b.eq .p4191_7
+    strb w19, [x8]
+    ldr x8, [x20, #40]
+    add x8, x8, #1
+    str x8, [x20, #40]
+    b .p4191_4
+.p4191_7:
+    mov w19, #-1
+.p4191_4:
+    mov w0, w19
+    ldp x20, x19, [sp, #64]
+    ldp x22, x21, [sp, #48]
+    ldp x24, x23, [sp, #32]
+    ldp x26, x25, [sp, #16]
+    ldr x30, [sp], #80
+    ret
+.p4191_8:
+    .cfi_endproc
+
+_ZNSt12strstreambuf9pbackfailEi:
+    ldp x9, x10, [x0, #8]
+    cmp x10, x9
+    b.eq .p4192_0
+    mov x8, x0
+    mov w0, w1
+    cmn w1, #1
+    sub x9, x10, #1
+    b.eq .p4192_1
+    ldrb w11, [x9]
+    cmp w11, w0
+    b.eq .p4192_2
+    ldrb w10, [x8, #80]
+    tbnz w10, #2, .p4192_0
+    strb w0, [x9]
+    ldr x10, [x8, #16]
+.p4192_2:
+    sub x9, x10, #1
+    b .p4192_3
+.p4192_0:
+    mov w0, #-1
+    ret
+.p4192_1:
+    mov w0, wzr
+.p4192_3:
+    str x9, [x8, #16]
+    ret
+.p4192_4:
+
+_ZNSt12strstreambuf9underflowEv:
+    ldp x8, x9, [x0, #16]
+    cmp x8, x9
+    b.ne .p4193_0
+    ldr x9, [x0, #40]
+    cmp x9, x8
+    b.ls .p4193_1
+    str x9, [x0, #24]
+.p4193_0:
+    cmp x8, x9
+    b.eq .p4193_1
+    ldrb w0, [x8]
+    ret
+.p4193_1:
+    mov w0, #-1
+    ret
+.p4193_2:
+
+_ZNSt12strstreambuf6setbufEPcl:
+    ret
+.p4194_0:
+
+_ZNSt12strstreambuf7seekoffElSt12_Ios_SeekdirSt13_Ios_Openmode:
+    ands w8, w3, #0x18
+    b.eq .p4195_0
+    cmp w2, #1
+    b.ne .p4195_1
+    cmp w8, #24
+    b.eq .p4195_0
+.p4195_1:
+    ldr x10, [x0, #40]
+    tbz w3, #4, .p4195_2
+    cbz x10, .p4195_0
+.p4195_2:
+    ldr x8, [x0, #16]
+    cbz x8, .p4195_0
+    ldr x11, [x0, #48]
+    ldr x9, [x0, #24]
+    ldr x12, [x0, #8]
+    cmp x11, #0
+    csel x13, x9, x11, eq
+    cbz w2, .p4195_3
+    cmp w2, #2
+    b.ne .p4195_4
+    sub x8, x13, x12
+    b .p4195_5
+.p4195_3:
+    mov w8, w2
+    b .p4195_5
+.p4195_4:
+    tst w3, #0x10
+    csel x8, x10, x8, ne
+    sub x8, x8, x12
+.p4195_5:
+    adds x8, x8, x1
+    b.mi .p4195_0
+    sub x13, x13, x12
+    cmp x8, x13
+    b.le .p4195_6
+.p4195_0:
+    mov x8, #-1
+.p4195_7:
+    mov x0, x8
+    mov x1, xzr
+    ret
+.p4195_6:
+    tbz w3, #4, .p4195_8
+    ldr x10, [x0, #32]
+    add x13, x12, x8
+    cmp x13, x10
+    csel x14, x12, x10, lo
+    sub w10, w13, w14
+    add x10, x14, w10, sxtw
+    stp x14, x10, [x0, #32]
+.p4195_8:
+    tbz w3, #3, .p4195_7
+    sub x13, x10, x12
+    sub x14, x9, x12
+    add x12, x12, x8
+    cmp x8, x13
+    csel x10, x11, x10, gt
+    cmp x8, x14
+    csel x9, x10, x9, gt
+    stp x12, x9, [x0, #16]
+    b .p4195_7
+.p4195_9:
+
+_ZNSt12strstreambuf7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode:
+    .cfi_startproc
+    ldr x8, [x0]
+    mov w2, wzr
+    ldr x4, [x8, #32]
+    br x4
+.p4196_0:
+    .cfi_endproc
+
+_ZNSt10istrstreamC2EPc:
+.p4197_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4197_1
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldr x8, [x1, #8]
+    mov x20, x1
+    mov x19, x0
+    mov x21, x2
+    str x8, [x0]
+    ldur x8, [x8, #-24]
+    ldr x9, [x1, #16]
+    mov x1, xzr
+    str x9, [x0, x8]
+    ldr x8, [x0]
+    str xzr, [x0, #8]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+    ldr x8, [x20]
+    add x0, x19, #16
+    mov x1, x21
+    mov x2, xzr
+    mov x3, xzr
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #24]
+    str x9, [x19, x8]
+    bl _ZNSt12strstreambufC2EPclS0_
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4197_2:
+    add x0, x19, x8
+    add x1, x19, #16
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4197_3:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4197_4:
+.p4197_5:
+    mov x21, x0
+    add x0, x19, #16
+    bl _ZNSt12strstreambufD2Ev
+    ldr x8, [x20, #8]
+    mov x0, x21
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #16]
+    str x9, [x19, x8]
+    str xzr, [x19, #8]
+    bl _Unwind_Resume
+.p4197_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4197_1:
+    .byte 255, 255, 1
+    .uleb128 .p4197_7-.p4197_8
+.p4197_8:
+    .uleb128 .p4197_0-.p4197_0
+    .uleb128 .p4197_2-.p4197_0
+    .byte 0, 0
+    .uleb128 .p4197_2-.p4197_0
+    .uleb128 .p4197_3-.p4197_2
+    .uleb128 .p4197_5-.p4197_0
+    .byte 0
+    .uleb128 .p4197_3-.p4197_0
+    .uleb128 .p4197_6-.p4197_3
+    .byte 0, 0
+.p4197_7:
+    .balign 4
+
+_ZNSt10istrstreamC1EPc:
+.p4198_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4198_1
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x19, x0
+    add x0, x0, #104
+    mov x20, x1
+    bl _ZNSt8ios_baseC2Ev
+    movi v0.2d, #0000000000000000
+    adrp x21, _ZTCSt10istrstream0_Si+24
+    add x21, x21, :lo12:_ZTCSt10istrstream0_Si+24
+    add x8, x21, #40
+    str xzr, [x19, #320]
+    strh wzr, [x19, #328]
+    str x8, [x19, #104]
+    stp q0, q0, [x19, #336]
+    stp x21, xzr, [x19]
+.p4198_2:
+    add x0, x19, #104
+    mov x1, xzr
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4198_3:
+    adrp x8, _ZTVSt10istrstream+24
+    add x8, x8, :lo12:_ZTVSt10istrstream+24
+    add x0, x19, #16
+    str x8, [x19]
+    add x8, x8, #40
+    mov x1, x20
+    mov x2, xzr
+    mov x3, xzr
+    str x8, [x19, #104]
+    bl _ZNSt12strstreambufC2EPclS0_
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4198_4:
+    add x0, x19, x8
+    add x1, x19, #16
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4198_5:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4198_6:
+.p4198_7:
+    mov x20, x0
+    add x0, x19, #16
+    bl _ZNSt12strstreambufD2Ev
+    add x8, x21, #40
+    stp x21, xzr, [x19]
+    str x8, [x19, #104]
+    b .p4198_8
+.p4198_9:
+.p4198_10:
+    mov x20, x0
+.p4198_8:
+    add x0, x19, #104
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4198_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4198_1:
+    .byte 255, 255, 1
+    .uleb128 .p4198_12-.p4198_13
+.p4198_13:
+    .uleb128 .p4198_2-.p4198_0
+    .uleb128 .p4198_3-.p4198_2
+    .uleb128 .p4198_10-.p4198_0
+    .byte 0
+    .uleb128 .p4198_4-.p4198_0
+    .uleb128 .p4198_5-.p4198_4
+    .uleb128 .p4198_7-.p4198_0
+    .byte 0
+    .uleb128 .p4198_5-.p4198_0
+    .uleb128 .p4198_11-.p4198_5
+    .byte 0, 0
+.p4198_12:
+    .balign 4
+
+_ZNSt10istrstreamC2EPKc:
+.p4199_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4199_1
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldr x8, [x1, #8]
+    mov x20, x1
+    mov x19, x0
+    mov x21, x2
+    str x8, [x0]
+    ldur x8, [x8, #-24]
+    ldr x9, [x1, #16]
+    mov x1, xzr
+    str x9, [x0, x8]
+    ldr x8, [x0]
+    str xzr, [x0, #8]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+    ldr x8, [x20]
+    add x0, x19, #16
+    mov x1, x21
+    mov x2, xzr
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #24]
+    str x9, [x19, x8]
+    bl _ZNSt12strstreambufC2EPKcl
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4199_2:
+    add x0, x19, x8
+    add x1, x19, #16
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4199_3:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4199_4:
+.p4199_5:
+    mov x21, x0
+    add x0, x19, #16
+    bl _ZNSt12strstreambufD2Ev
+    ldr x8, [x20, #8]
+    mov x0, x21
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #16]
+    str x9, [x19, x8]
+    str xzr, [x19, #8]
+    bl _Unwind_Resume
+.p4199_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4199_1:
+    .byte 255, 255, 1
+    .uleb128 .p4199_7-.p4199_8
+.p4199_8:
+    .uleb128 .p4199_0-.p4199_0
+    .uleb128 .p4199_2-.p4199_0
+    .byte 0, 0
+    .uleb128 .p4199_2-.p4199_0
+    .uleb128 .p4199_3-.p4199_2
+    .uleb128 .p4199_5-.p4199_0
+    .byte 0
+    .uleb128 .p4199_3-.p4199_0
+    .uleb128 .p4199_6-.p4199_3
+    .byte 0, 0
+.p4199_7:
+    .balign 4
+
+_ZNSt10istrstreamC1EPKc:
+.p4200_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4200_1
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x19, x0
+    add x0, x0, #104
+    mov x20, x1
+    bl _ZNSt8ios_baseC2Ev
+    movi v0.2d, #0000000000000000
+    adrp x21, _ZTCSt10istrstream0_Si+24
+    add x21, x21, :lo12:_ZTCSt10istrstream0_Si+24
+    add x8, x21, #40
+    str xzr, [x19, #320]
+    strh wzr, [x19, #328]
+    str x8, [x19, #104]
+    stp q0, q0, [x19, #336]
+    stp x21, xzr, [x19]
+.p4200_2:
+    add x0, x19, #104
+    mov x1, xzr
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4200_3:
+    adrp x8, _ZTVSt10istrstream+24
+    add x8, x8, :lo12:_ZTVSt10istrstream+24
+    add x0, x19, #16
+    str x8, [x19]
+    add x8, x8, #40
+    mov x1, x20
+    mov x2, xzr
+    str x8, [x19, #104]
+    bl _ZNSt12strstreambufC2EPKcl
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4200_4:
+    add x0, x19, x8
+    add x1, x19, #16
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4200_5:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4200_6:
+.p4200_7:
+    mov x20, x0
+    add x0, x19, #16
+    bl _ZNSt12strstreambufD2Ev
+    add x8, x21, #40
+    stp x21, xzr, [x19]
+    str x8, [x19, #104]
+    b .p4200_8
+.p4200_9:
+.p4200_10:
+    mov x20, x0
+.p4200_8:
+    add x0, x19, #104
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4200_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4200_1:
+    .byte 255, 255, 1
+    .uleb128 .p4200_12-.p4200_13
+.p4200_13:
+    .uleb128 .p4200_2-.p4200_0
+    .uleb128 .p4200_3-.p4200_2
+    .uleb128 .p4200_10-.p4200_0
+    .byte 0
+    .uleb128 .p4200_4-.p4200_0
+    .uleb128 .p4200_5-.p4200_4
+    .uleb128 .p4200_7-.p4200_0
+    .byte 0
+    .uleb128 .p4200_5-.p4200_0
+    .uleb128 .p4200_11-.p4200_5
+    .byte 0, 0
+.p4200_12:
+    .balign 4
+
+_ZNSt10istrstreamC2EPcl:
+.p4201_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4201_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    ldr x8, [x1, #8]
+    mov x20, x1
+    mov x19, x0
+    mov x21, x3
+    mov x22, x2
+    str x8, [x0]
+    ldur x8, [x8, #-24]
+    ldr x9, [x1, #16]
+    mov x1, xzr
+    str x9, [x0, x8]
+    ldr x8, [x0]
+    str xzr, [x0, #8]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+    ldr x8, [x20]
+    add x0, x19, #16
+    mov x1, x22
+    mov x2, x21
+    mov x3, xzr
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #24]
+    str x9, [x19, x8]
+    bl _ZNSt12strstreambufC2EPclS0_
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4201_2:
+    add x0, x19, x8
+    add x1, x19, #16
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4201_3:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p4201_4:
+.p4201_5:
+    mov x21, x0
+    add x0, x19, #16
+    bl _ZNSt12strstreambufD2Ev
+    ldr x8, [x20, #8]
+    mov x0, x21
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #16]
+    str x9, [x19, x8]
+    str xzr, [x19, #8]
+    bl _Unwind_Resume
+.p4201_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4201_1:
+    .byte 255, 255, 1
+    .uleb128 .p4201_7-.p4201_8
+.p4201_8:
+    .uleb128 .p4201_0-.p4201_0
+    .uleb128 .p4201_2-.p4201_0
+    .byte 0, 0
+    .uleb128 .p4201_2-.p4201_0
+    .uleb128 .p4201_3-.p4201_2
+    .uleb128 .p4201_5-.p4201_0
+    .byte 0
+    .uleb128 .p4201_3-.p4201_0
+    .uleb128 .p4201_6-.p4201_3
+    .byte 0, 0
+.p4201_7:
+    .balign 4
+
+_ZNSt10istrstreamC1EPcl:
+.p4202_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4202_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x19, x0
+    add x0, x0, #104
+    mov x20, x2
+    mov x21, x1
+    bl _ZNSt8ios_baseC2Ev
+    movi v0.2d, #0000000000000000
+    adrp x22, _ZTCSt10istrstream0_Si+24
+    add x22, x22, :lo12:_ZTCSt10istrstream0_Si+24
+    add x8, x22, #40
+    str xzr, [x19, #320]
+    strh wzr, [x19, #328]
+    str x8, [x19, #104]
+    stp q0, q0, [x19, #336]
+    stp x22, xzr, [x19]
+.p4202_2:
+    add x0, x19, #104
+    mov x1, xzr
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4202_3:
+    adrp x8, _ZTVSt10istrstream+24
+    add x8, x8, :lo12:_ZTVSt10istrstream+24
+    add x0, x19, #16
+    str x8, [x19]
+    add x8, x8, #40
+    mov x1, x21
+    mov x2, x20
+    mov x3, xzr
+    str x8, [x19, #104]
+    bl _ZNSt12strstreambufC2EPclS0_
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4202_4:
+    add x0, x19, x8
+    add x1, x19, #16
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4202_5:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p4202_6:
+.p4202_7:
+    mov x20, x0
+    add x0, x19, #16
+    bl _ZNSt12strstreambufD2Ev
+    add x8, x22, #40
+    stp x22, xzr, [x19]
+    str x8, [x19, #104]
+    b .p4202_8
+.p4202_9:
+.p4202_10:
+    mov x20, x0
+.p4202_8:
+    add x0, x19, #104
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4202_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4202_1:
+    .byte 255, 255, 1
+    .uleb128 .p4202_12-.p4202_13
+.p4202_13:
+    .uleb128 .p4202_2-.p4202_0
+    .uleb128 .p4202_3-.p4202_2
+    .uleb128 .p4202_10-.p4202_0
+    .byte 0
+    .uleb128 .p4202_4-.p4202_0
+    .uleb128 .p4202_5-.p4202_4
+    .uleb128 .p4202_7-.p4202_0
+    .byte 0
+    .uleb128 .p4202_5-.p4202_0
+    .uleb128 .p4202_11-.p4202_5
+    .byte 0, 0
+.p4202_12:
+    .balign 4
+
+_ZNSt10istrstreamC2EPKcl:
+.p4203_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4203_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    ldr x8, [x1, #8]
+    mov x20, x1
+    mov x19, x0
+    mov x21, x3
+    mov x22, x2
+    str x8, [x0]
+    ldur x8, [x8, #-24]
+    ldr x9, [x1, #16]
+    mov x1, xzr
+    str x9, [x0, x8]
+    ldr x8, [x0]
+    str xzr, [x0, #8]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+    ldr x8, [x20]
+    add x0, x19, #16
+    mov x1, x22
+    mov x2, x21
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #24]
+    str x9, [x19, x8]
+    bl _ZNSt12strstreambufC2EPKcl
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4203_2:
+    add x0, x19, x8
+    add x1, x19, #16
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4203_3:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p4203_4:
+.p4203_5:
+    mov x21, x0
+    add x0, x19, #16
+    bl _ZNSt12strstreambufD2Ev
+    ldr x8, [x20, #8]
+    mov x0, x21
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #16]
+    str x9, [x19, x8]
+    str xzr, [x19, #8]
+    bl _Unwind_Resume
+.p4203_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4203_1:
+    .byte 255, 255, 1
+    .uleb128 .p4203_7-.p4203_8
+.p4203_8:
+    .uleb128 .p4203_0-.p4203_0
+    .uleb128 .p4203_2-.p4203_0
+    .byte 0, 0
+    .uleb128 .p4203_2-.p4203_0
+    .uleb128 .p4203_3-.p4203_2
+    .uleb128 .p4203_5-.p4203_0
+    .byte 0
+    .uleb128 .p4203_3-.p4203_0
+    .uleb128 .p4203_6-.p4203_3
+    .byte 0, 0
+.p4203_7:
+    .balign 4
+
+_ZNSt10istrstreamC1EPKcl:
+.p4204_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4204_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x19, x0
+    add x0, x0, #104
+    mov x20, x2
+    mov x21, x1
+    bl _ZNSt8ios_baseC2Ev
+    movi v0.2d, #0000000000000000
+    adrp x22, _ZTCSt10istrstream0_Si+24
+    add x22, x22, :lo12:_ZTCSt10istrstream0_Si+24
+    add x8, x22, #40
+    str xzr, [x19, #320]
+    strh wzr, [x19, #328]
+    str x8, [x19, #104]
+    stp q0, q0, [x19, #336]
+    stp x22, xzr, [x19]
+.p4204_2:
+    add x0, x19, #104
+    mov x1, xzr
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4204_3:
+    adrp x8, _ZTVSt10istrstream+24
+    add x8, x8, :lo12:_ZTVSt10istrstream+24
+    add x0, x19, #16
+    str x8, [x19]
+    add x8, x8, #40
+    mov x1, x21
+    mov x2, x20
+    str x8, [x19, #104]
+    bl _ZNSt12strstreambufC2EPKcl
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4204_4:
+    add x0, x19, x8
+    add x1, x19, #16
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4204_5:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p4204_6:
+.p4204_7:
+    mov x20, x0
+    add x0, x19, #16
+    bl _ZNSt12strstreambufD2Ev
+    add x8, x22, #40
+    stp x22, xzr, [x19]
+    str x8, [x19, #104]
+    b .p4204_8
+.p4204_9:
+.p4204_10:
+    mov x20, x0
+.p4204_8:
+    add x0, x19, #104
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4204_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4204_1:
+    .byte 255, 255, 1
+    .uleb128 .p4204_12-.p4204_13
+.p4204_13:
+    .uleb128 .p4204_2-.p4204_0
+    .uleb128 .p4204_3-.p4204_2
+    .uleb128 .p4204_10-.p4204_0
+    .byte 0
+    .uleb128 .p4204_4-.p4204_0
+    .uleb128 .p4204_5-.p4204_4
+    .uleb128 .p4204_7-.p4204_0
+    .byte 0
+    .uleb128 .p4204_5-.p4204_0
+    .uleb128 .p4204_11-.p4204_5
+    .byte 0, 0
+.p4204_12:
+    .balign 4
+
+_ZNSt10istrstreamD2Ev:
+    str x30, [sp, #-32]!
+    ldr x8, [x1]
+    stp x20, x19, [sp, #16]
+    mov x20, x0
+    mov x19, x1
+    str x8, [x0]
+    ldur x8, [x8, #-24]
+    ldr x9, [x1, #24]
+    str x9, [x0, x8]
+    add x0, x0, #16
+    bl _ZNSt12strstreambufD2Ev
+    ldr x8, [x19, #8]
+    str x8, [x20]
+    ldur x8, [x8, #-24]
+    ldr x9, [x19, #16]
+    str x9, [x20, x8]
+    str xzr, [x20, #8]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p4205_0:
+
+_ZNSt10istrstreamD1Ev:
+    str x30, [sp, #-32]!
+    adrp x8, _ZTVSt10istrstream+24
+    add x8, x8, :lo12:_ZTVSt10istrstream+24
+    stp x20, x19, [sp, #16]
+    mov x19, x0
+    str x8, [x0]
+    add x8, x8, #40
+    mov x20, x0
+    add x0, x0, #16
+    str x8, [x20, #104]!
+    bl _ZNSt12strstreambufD2Ev
+    adrp x8, _ZTCSt10istrstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt10istrstream0_Si+24
+    mov x0, x20
+    add x9, x8, #40
+    stp x8, xzr, [x19]
+    str x9, [x20]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZNSt8ios_baseD2Ev
+.p4206_0:
+
+_ZTv0_n24_NSt10istrstreamD1Ev:
+    str x30, [sp, #-32]!
+    ldr x9, [x0]
+    stp x20, x19, [sp, #16]
+    adrp x8, _ZTVSt10istrstream+24
+    add x8, x8, :lo12:_ZTVSt10istrstream+24
+    ldur x9, [x9, #-24]
+    add x20, x0, x9
+    str x8, [x20]
+    add x8, x8, #40
+    mov x19, x20
+    add x0, x20, #16
+    str x8, [x19, #104]!
+    bl _ZNSt12strstreambufD2Ev
+    adrp x8, _ZTCSt10istrstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt10istrstream0_Si+24
+    mov x0, x19
+    add x9, x8, #40
+    stp x8, xzr, [x20]
+    str x9, [x19]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZNSt8ios_baseD2Ev
+.p4207_0:
+
+_ZNSt10istrstreamD0Ev:
+    str x30, [sp, #-32]!
+    adrp x8, _ZTVSt10istrstream+24
+    add x8, x8, :lo12:_ZTVSt10istrstream+24
+    stp x20, x19, [sp, #16]
+    mov x19, x0
+    str x8, [x0]
+    add x8, x8, #40
+    mov x20, x0
+    add x0, x0, #16
+    str x8, [x20, #104]!
+    bl _ZNSt12strstreambufD2Ev
+    adrp x8, _ZTCSt10istrstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt10istrstream0_Si+24
+    mov x0, x20
+    add x9, x8, #40
+    stp x8, xzr, [x19]
+    str x9, [x20]
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZdlPv
+.p4208_0:
+
+_ZTv0_n24_NSt10istrstreamD0Ev:
+    ldr x8, [x0]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    b _ZNSt10istrstreamD0Ev
+.p4209_0:
+
+_ZNKSt10istrstream5rdbufEv:
+    add x0, x0, #16
+    ret
+.p4210_0:
+
+_ZNSt10istrstream3strEv:
+    .cfi_startproc
+    ldrb w8, [x0, #96]
+    tbz w8, #0, .p4211_0
+    orr w8, w8, #0x2
+    strb w8, [x0, #96]
+.p4211_0:
+    ldr x0, [x0, #24]
+    ret
+.p4211_1:
+    .cfi_endproc
+
+_ZNSt10ostrstreamC2Ev:
+.p4212_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4212_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr x8, [x1, #8]
+    mov x20, x1
+    mov x19, x0
+    str x8, [x0]
+    ldur x8, [x8, #-24]
+    ldr x9, [x1, #16]
+    mov x1, xzr
+    str x9, [x0, x8]
+    ldr x8, [x0]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+    ldr x8, [x20]
+    add x0, x19, #8
+    mov x1, xzr
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #24]
+    str x9, [x19, x8]
+    bl _ZNSt12strstreambufC2El
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4212_2:
+    add x0, x19, x8
+    add x1, x19, #8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4212_3:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p4212_4:
+.p4212_5:
+    mov x20, x0
+    add x0, x19, #8
+    bl _ZNSt12strstreambufD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4212_6:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4212_1:
+    .byte 255, 255, 1
+    .uleb128 .p4212_7-.p4212_8
+.p4212_8:
+    .uleb128 .p4212_0-.p4212_0
+    .uleb128 .p4212_2-.p4212_0
+    .byte 0, 0
+    .uleb128 .p4212_2-.p4212_0
+    .uleb128 .p4212_3-.p4212_2
+    .uleb128 .p4212_5-.p4212_0
+    .byte 0
+    .uleb128 .p4212_3-.p4212_0
+    .uleb128 .p4212_6-.p4212_3
+    .byte 0, 0
+.p4212_7:
+    .balign 4
+
+_ZNSt10ostrstreamC1Ev:
+.p4213_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4213_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    add x0, x0, #96
+    bl _ZNSt8ios_baseC2Ev
+    movi v0.2d, #0000000000000000
+    add x8, x19, #328
+    adrp x9, _ZTCSt10ostrstream0_So+24
+    add x9, x9, :lo12:_ZTCSt10ostrstream0_So+24
+    add x10, x19, #344
+    str xzr, [x19, #312]
+    strh wzr, [x19, #320]
+    str x9, [x19]
+    str q0, [x8]
+    add x8, x9, #40
+    str q0, [x10]
+    str x8, [x19, #96]
+.p4213_2:
+    add x0, x19, #96
+    mov x1, xzr
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4213_3:
+    adrp x8, _ZTVSt10ostrstream+24
+    add x8, x8, :lo12:_ZTVSt10ostrstream+24
+    str x8, [x19]
+    add x8, x8, #40
+    str x8, [x19, #96]
+.p4213_4:
+    add x0, x19, #8
+    mov x1, xzr
+    bl _ZNSt12strstreambufC2El
+.p4213_5:
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4213_6:
+    add x0, x19, x8
+    add x1, x19, #8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4213_7:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p4213_8:
+.p4213_9:
+    mov x20, x0
+    add x0, x19, #8
+    bl _ZNSt12strstreambufD2Ev
+    b .p4213_10
+.p4213_11:
+.p4213_12:
+    b .p4213_13
+.p4213_14:
+.p4213_15:
+.p4213_13:
+    mov x20, x0
+.p4213_10:
+    add x0, x19, #96
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4213_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4213_1:
+    .byte 255, 255, 1
+    .uleb128 .p4213_17-.p4213_18
+.p4213_18:
+    .uleb128 .p4213_2-.p4213_0
+    .uleb128 .p4213_3-.p4213_2
+    .uleb128 .p4213_15-.p4213_0
+    .byte 0
+    .uleb128 .p4213_4-.p4213_0
+    .uleb128 .p4213_5-.p4213_4
+    .uleb128 .p4213_12-.p4213_0
+    .byte 0
+    .uleb128 .p4213_6-.p4213_0
+    .uleb128 .p4213_7-.p4213_6
+    .uleb128 .p4213_9-.p4213_0
+    .byte 0
+    .uleb128 .p4213_7-.p4213_0
+    .uleb128 .p4213_16-.p4213_7
+    .byte 0, 0
+.p4213_17:
+    .balign 4
+
+_ZNSt10ostrstreamC2EPciSt13_Ios_Openmode:
+.p4214_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4214_1
+    stp x30, x23, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    ldr x8, [x1, #8]
+    mov x23, x1
+    mov x19, x0
+    mov w22, w4
+    mov w21, w3
+    mov x20, x2
+    str x8, [x0]
+    ldur x8, [x8, #-24]
+    ldr x9, [x1, #16]
+    mov x1, xzr
+    str x9, [x0, x8]
+    ldr x8, [x0]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+    ldr x8, [x23]
+    sxtw x21, w21
+    mov x3, x20
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x23, #24]
+    str x9, [x19, x8]
+    tbz w22, #0, .p4214_2
+    mov x0, x20
+    bl strlen
+    add x3, x20, x0
+.p4214_2:
+    add x0, x19, #8
+    mov x1, x20
+    mov x2, x21
+    bl _ZNSt12strstreambufC2EPclS0_
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4214_3:
+    add x0, x19, x8
+    add x1, x19, #8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4214_4:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldp x30, x23, [sp], #48
+    ret
+.p4214_5:
+.p4214_6:
+    mov x20, x0
+    add x0, x19, #8
+    bl _ZNSt12strstreambufD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4214_7:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4214_1:
+    .byte 255, 255, 1
+    .uleb128 .p4214_8-.p4214_9
+.p4214_9:
+    .uleb128 .p4214_0-.p4214_0
+    .uleb128 .p4214_3-.p4214_0
+    .byte 0, 0
+    .uleb128 .p4214_3-.p4214_0
+    .uleb128 .p4214_4-.p4214_3
+    .uleb128 .p4214_6-.p4214_0
+    .byte 0
+    .uleb128 .p4214_4-.p4214_0
+    .uleb128 .p4214_7-.p4214_4
+    .byte 0, 0
+.p4214_8:
+    .balign 4
+
+_ZNSt10ostrstreamC1EPciSt13_Ios_Openmode:
+.p4215_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4215_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x19, x0
+    add x0, x0, #96
+    mov w21, w3
+    mov w22, w2
+    mov x20, x1
+    bl _ZNSt8ios_baseC2Ev
+    movi v0.2d, #0000000000000000
+    add x8, x19, #328
+    adrp x9, _ZTCSt10ostrstream0_So+24
+    add x9, x9, :lo12:_ZTCSt10ostrstream0_So+24
+    add x10, x19, #344
+    str xzr, [x19, #312]
+    strh wzr, [x19, #320]
+    str x9, [x19]
+    str q0, [x8]
+    add x8, x9, #40
+    str q0, [x10]
+    str x8, [x19, #96]
+.p4215_2:
+    add x0, x19, #96
+    mov x1, xzr
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4215_3:
+    adrp x8, _ZTVSt10ostrstream+24
+    add x8, x8, :lo12:_ZTVSt10ostrstream+24
+    sxtw x22, w22
+    str x8, [x19]
+    add x8, x8, #40
+    mov x3, x20
+    str x8, [x19, #96]
+    tbz w21, #0, .p4215_4
+    mov x0, x20
+    bl strlen
+    add x3, x20, x0
+.p4215_4:
+    add x0, x19, #8
+    mov x1, x20
+    mov x2, x22
+    bl _ZNSt12strstreambufC2EPclS0_
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4215_5:
+    add x0, x19, x8
+    add x1, x19, #8
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4215_6:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p4215_7:
+.p4215_8:
+    mov x20, x0
+    add x0, x19, #8
+    bl _ZNSt12strstreambufD2Ev
+    b .p4215_9
+.p4215_10:
+.p4215_11:
+    mov x20, x0
+.p4215_9:
+    add x0, x19, #96
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4215_12:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4215_1:
+    .byte 255, 255, 1
+    .uleb128 .p4215_13-.p4215_14
+.p4215_14:
+    .uleb128 .p4215_2-.p4215_0
+    .uleb128 .p4215_3-.p4215_2
+    .uleb128 .p4215_11-.p4215_0
+    .byte 0
+    .uleb128 .p4215_5-.p4215_0
+    .uleb128 .p4215_6-.p4215_5
+    .uleb128 .p4215_8-.p4215_0
+    .byte 0
+    .uleb128 .p4215_6-.p4215_0
+    .uleb128 .p4215_12-.p4215_6
+    .byte 0, 0
+.p4215_13:
+    .balign 4
+
+_ZNSt10ostrstreamD2Ev:
+    ldr x9, [x1]
+    mov x8, x0
+    str x9, [x0], #8
+    ldur x9, [x9, #-24]
+    ldr x10, [x1, #24]
+    str x10, [x8, x9]
+    b _ZNSt12strstreambufD2Ev
+.p4216_0:
+
+_ZNSt10ostrstreamD1Ev:
+    stp x30, x19, [sp, #-16]!
+    adrp x8, _ZTVSt10ostrstream+24
+    add x8, x8, :lo12:_ZTVSt10ostrstream+24
+    mov x19, x0
+    add x9, x8, #40
+    str x8, [x0], #8
+    str x9, [x19, #96]!
+    bl _ZNSt12strstreambufD2Ev
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    b _ZNSt8ios_baseD2Ev
+.p4217_0:
+
+_ZTv0_n24_NSt10ostrstreamD1Ev:
+    stp x30, x19, [sp, #-16]!
+    ldr x9, [x0]
+    adrp x8, _ZTVSt10ostrstream+24
+    add x8, x8, :lo12:_ZTVSt10ostrstream+24
+    ldur x9, [x9, #-24]
+    add x19, x0, x9
+    add x9, x8, #40
+    mov x0, x19
+    str x9, [x19, #96]!
+    str x8, [x0], #8
+    bl _ZNSt12strstreambufD2Ev
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    b _ZNSt8ios_baseD2Ev
+.p4218_0:
+
+_ZNSt10ostrstreamD0Ev:
+    str x30, [sp, #-32]!
+    adrp x8, _ZTVSt10ostrstream+24
+    add x8, x8, :lo12:_ZTVSt10ostrstream+24
+    stp x20, x19, [sp, #16]
+    add x9, x8, #40
+    mov x20, x0
+    mov x19, x0
+    str x8, [x0], #8
+    str x9, [x20, #96]!
+    bl _ZNSt12strstreambufD2Ev
+    mov x0, x20
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZdlPv
+.p4219_0:
+
+_ZTv0_n24_NSt10ostrstreamD0Ev:
+    ldr x8, [x0]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    b _ZNSt10ostrstreamD0Ev
+.p4220_0:
+
+_ZNKSt10ostrstream5rdbufEv:
+    add x0, x0, #8
+    ret
+.p4221_0:
+
+_ZNSt10ostrstream6freezeEb:
+    ldrb w8, [x0, #88]
+    tbz w8, #0, .p4222_0
+    tst w1, #0x1
+    mov w9, #2
+    and w8, w8, #0xfffffffd
+    csel w9, w9, wzr, ne
+    orr w8, w8, w9
+    strb w8, [x0, #88]
+.p4222_0:
+    ret
+.p4222_1:
+
+_ZNSt10ostrstream3strEv:
+    .cfi_startproc
+    ldrb w8, [x0, #88]
+    tbz w8, #0, .p4223_0
+    orr w8, w8, #0x2
+    strb w8, [x0, #88]
+.p4223_0:
+    ldr x0, [x0, #16]
+    ret
+.p4223_1:
+    .cfi_endproc
+
+_ZNKSt10ostrstream6pcountEv:
+    .cfi_startproc
+    ldr x8, [x0, #48]
+    ldr w9, [x0, #40]
+    sub w9, w8, w9
+    cmp x8, #0
+    csel w0, wzr, w9, eq
+    ret
+.p4224_0:
+    .cfi_endproc
+
+_ZNSt9strstreamC2Ev:
+.p4225_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4225_1
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x20, x1
+    add x1, x1, #8
+    mov x2, xzr
+    mov x19, x0
+    bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
+    ldr x8, [x20]
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #64]
+    str x9, [x19, x8]
+    ldr x8, [x20, #72]
+    str x8, [x19, #16]
+.p4225_2:
+    add x0, x19, #24
+    mov x1, xzr
+    bl _ZNSt12strstreambufC2El
+.p4225_3:
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4225_4:
+    add x0, x19, x8
+    add x1, x19, #24
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4225_5:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4225_6:
+.p4225_7:
+    mov x21, x0
+    add x0, x19, #24
+    bl _ZNSt12strstreambufD2Ev
+    b .p4225_8
+.p4225_9:
+.p4225_10:
+    mov x21, x0
+.p4225_8:
+    ldr x8, [x20, #16]
+    mov x0, x21
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #24]
+    str x9, [x19, x8]
+    str xzr, [x19, #8]
+    bl _Unwind_Resume
+.p4225_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4225_1:
+    .byte 255, 255, 1
+    .uleb128 .p4225_12-.p4225_13
+.p4225_13:
+    .uleb128 .p4225_0-.p4225_0
+    .uleb128 .p4225_2-.p4225_0
+    .byte 0, 0
+    .uleb128 .p4225_2-.p4225_0
+    .uleb128 .p4225_3-.p4225_2
+    .uleb128 .p4225_10-.p4225_0
+    .byte 0
+    .uleb128 .p4225_4-.p4225_0
+    .uleb128 .p4225_5-.p4225_4
+    .uleb128 .p4225_7-.p4225_0
+    .byte 0
+    .uleb128 .p4225_5-.p4225_0
+    .uleb128 .p4225_11-.p4225_5
+    .byte 0, 0
+.p4225_12:
+    .balign 4
+
+_ZNSt9strstreamC1Ev:
+.p4226_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4226_1
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x0
+    add x0, x0, #112
+    bl _ZNSt8ios_baseC2Ev
+    movi v0.2d, #0000000000000000
+    adrp x8, _ZTVSt9basic_iosIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt9basic_iosIcSt11char_traitsIcEE+16
+    str x8, [x19, #112]
+    add x8, x19, #344
+    add x9, x19, #360
+    str xzr, [x19, #328]
+    strh wzr, [x19, #336]
+    str q0, [x8]
+    str q0, [x9]
+.p4226_2:
+    adrp x1, _ZTTSt9strstream+8
+    add x1, x1, :lo12:_ZTTSt9strstream+8
+    mov x0, x19
+    mov x2, xzr
+    bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
+.p4226_3:
+    adrp x8, _ZTVSt9strstream+24
+    add x8, x8, :lo12:_ZTVSt9strstream+24
+    str x8, [x19]
+    add x9, x8, #80
+    add x8, x8, #40
+    str x9, [x19, #112]
+    str x8, [x19, #16]
+.p4226_4:
+    add x0, x19, #24
+    mov x1, xzr
+    bl _ZNSt12strstreambufC2El
+.p4226_5:
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4226_6:
+    add x0, x19, x8
+    add x1, x19, #24
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4226_7:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p4226_8:
+.p4226_9:
+    mov x20, x0
+    add x0, x19, #24
+    bl _ZNSt12strstreambufD2Ev
+    b .p4226_10
+.p4226_11:
+.p4226_12:
+    mov x20, x0
+.p4226_10:
+    adrp x8, _ZTCSt9strstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt9strstream0_Si+24
+    add x9, x8, #40
+    stp x8, xzr, [x19]
+    str x9, [x19, #112]
+    b .p4226_13
+.p4226_14:
+.p4226_15:
+    mov x20, x0
+.p4226_13:
+    add x0, x19, #112
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4226_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4226_1:
+    .byte 255, 255, 1
+    .uleb128 .p4226_17-.p4226_18
+.p4226_18:
+    .uleb128 .p4226_2-.p4226_0
+    .uleb128 .p4226_3-.p4226_2
+    .uleb128 .p4226_15-.p4226_0
+    .byte 0
+    .uleb128 .p4226_4-.p4226_0
+    .uleb128 .p4226_5-.p4226_4
+    .uleb128 .p4226_12-.p4226_0
+    .byte 0
+    .uleb128 .p4226_6-.p4226_0
+    .uleb128 .p4226_7-.p4226_6
+    .uleb128 .p4226_9-.p4226_0
+    .byte 0
+    .uleb128 .p4226_7-.p4226_0
+    .uleb128 .p4226_16-.p4226_7
+    .byte 0, 0
+.p4226_17:
+    .balign 4
+
+_ZNSt9strstreamC2EPciSt13_Ios_Openmode:
+.p4227_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4227_1
+    stp x30, x23, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    mov x21, x2
+    mov x20, x1
+    add x1, x1, #8
+    mov x2, xzr
+    mov w23, w4
+    mov w22, w3
+    mov x19, x0
+    bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
+    ldr x8, [x20]
+    sxtw x22, w22
+    mov x3, x21
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #64]
+    str x9, [x19, x8]
+    ldr x8, [x20, #72]
+    str x8, [x19, #16]
+    tbz w23, #0, .p4227_2
+    mov x0, x21
+    bl strlen
+    add x3, x21, x0
+.p4227_2:
+    add x0, x19, #24
+    mov x1, x21
+    mov x2, x22
+    bl _ZNSt12strstreambufC2EPclS0_
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4227_3:
+    add x0, x19, x8
+    add x1, x19, #24
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4227_4:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldp x30, x23, [sp], #48
+    ret
+.p4227_5:
+.p4227_6:
+    mov x21, x0
+    add x0, x19, #24
+    bl _ZNSt12strstreambufD2Ev
+    ldr x8, [x20, #16]
+    mov x0, x21
+    str x8, [x19]
+    ldur x8, [x8, #-24]
+    ldr x9, [x20, #24]
+    str x9, [x19, x8]
+    str xzr, [x19, #8]
+    bl _Unwind_Resume
+.p4227_7:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4227_1:
+    .byte 255, 255, 1
+    .uleb128 .p4227_8-.p4227_9
+.p4227_9:
+    .uleb128 .p4227_0-.p4227_0
+    .uleb128 .p4227_3-.p4227_0
+    .byte 0, 0
+    .uleb128 .p4227_3-.p4227_0
+    .uleb128 .p4227_4-.p4227_3
+    .uleb128 .p4227_6-.p4227_0
+    .byte 0
+    .uleb128 .p4227_4-.p4227_0
+    .uleb128 .p4227_7-.p4227_4
+    .byte 0, 0
+.p4227_8:
+    .balign 4
+
+_ZNSt9strstreamC1EPciSt13_Ios_Openmode:
+.p4228_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4228_1
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x19, x0
+    add x0, x0, #112
+    mov w21, w3
+    mov w22, w2
+    mov x20, x1
+    bl _ZNSt8ios_baseC2Ev
+    movi v0.2d, #0000000000000000
+    adrp x8, _ZTVSt9basic_iosIcSt11char_traitsIcEE+16
+    add x8, x8, :lo12:_ZTVSt9basic_iosIcSt11char_traitsIcEE+16
+    str x8, [x19, #112]
+    add x8, x19, #344
+    add x9, x19, #360
+    str xzr, [x19, #328]
+    strh wzr, [x19, #336]
+    str q0, [x8]
+    str q0, [x9]
+.p4228_2:
+    adrp x1, _ZTTSt9strstream+8
+    add x1, x1, :lo12:_ZTTSt9strstream+8
+    mov x0, x19
+    mov x2, xzr
+    bl _ZNSdC2EPSt15basic_streambufIcSt11char_traitsIcEE
+.p4228_3:
+    adrp x8, _ZTVSt9strstream+24
+    add x8, x8, :lo12:_ZTVSt9strstream+24
+    sxtw x22, w22
+    str x8, [x19]
+    add x9, x8, #80
+    add x8, x8, #40
+    mov x3, x20
+    str x9, [x19, #112]
+    str x8, [x19, #16]
+    tbz w21, #0, .p4228_4
+    mov x0, x20
+    bl strlen
+    add x3, x20, x0
+.p4228_4:
+    add x0, x19, #24
+    mov x1, x20
+    mov x2, x22
+    bl _ZNSt12strstreambufC2EPclS0_
+    ldr x8, [x19]
+    ldur x8, [x8, #-24]
+.p4228_5:
+    add x0, x19, x8
+    add x1, x19, #24
+    bl _ZNSt9basic_iosIcSt11char_traitsIcEE4initEPSt15basic_streambufIcS1_E
+.p4228_6:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p4228_7:
+.p4228_8:
+    mov x20, x0
+    add x0, x19, #24
+    bl _ZNSt12strstreambufD2Ev
+    adrp x8, _ZTCSt9strstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt9strstream0_Si+24
+    add x9, x8, #40
+    stp x8, xzr, [x19]
+    str x9, [x19, #112]
+    b .p4228_9
+.p4228_10:
+.p4228_11:
+    mov x20, x0
+.p4228_9:
+    add x0, x19, #112
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x20
+    bl _Unwind_Resume
+.p4228_12:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4228_1:
+    .byte 255, 255, 1
+    .uleb128 .p4228_13-.p4228_14
+.p4228_14:
+    .uleb128 .p4228_2-.p4228_0
+    .uleb128 .p4228_3-.p4228_2
+    .uleb128 .p4228_11-.p4228_0
+    .byte 0
+    .uleb128 .p4228_5-.p4228_0
+    .uleb128 .p4228_6-.p4228_5
+    .uleb128 .p4228_8-.p4228_0
+    .byte 0
+    .uleb128 .p4228_6-.p4228_0
+    .uleb128 .p4228_12-.p4228_6
+    .byte 0, 0
+.p4228_13:
+    .balign 4
+
+_ZNSt9strstreamD2Ev:
+    str x30, [sp, #-32]!
+    ldr x8, [x1]
+    stp x20, x19, [sp, #16]
+    mov x20, x0
+    mov x19, x1
+    str x8, [x0]
+    ldur x8, [x8, #-24]
+    ldr x9, [x1, #64]
+    str x9, [x0, x8]
+    ldr x8, [x1, #72]
+    str x8, [x0, #16]
+    add x0, x0, #24
+    bl _ZNSt12strstreambufD2Ev
+    ldr x8, [x19, #16]
+    str x8, [x20]
+    ldur x8, [x8, #-24]
+    ldr x9, [x19, #24]
+    str x9, [x20, x8]
+    str xzr, [x20, #8]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p4229_0:
+
+_ZNSt9strstreamD1Ev:
+    str x30, [sp, #-32]!
+    adrp x8, _ZTVSt9strstream+24
+    add x8, x8, :lo12:_ZTVSt9strstream+24
+    stp x20, x19, [sp, #16]
+    add x9, x8, #80
+    str x8, [x0]
+    add x8, x8, #40
+    mov x19, x0
+    mov x20, x0
+    str x8, [x0, #16]
+    add x0, x0, #24
+    str x9, [x20, #112]!
+    bl _ZNSt12strstreambufD2Ev
+    adrp x8, _ZTCSt9strstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt9strstream0_Si+24
+    mov x0, x20
+    add x9, x8, #40
+    stp x8, xzr, [x19]
+    str x9, [x20]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZNSt8ios_baseD2Ev
+.p4230_0:
+
+_ZThn16_NSt9strstreamD1Ev:
+    str x30, [sp, #-32]!
+    adrp x8, _ZTVSt9strstream+24
+    add x8, x8, :lo12:_ZTVSt9strstream+24
+    stp x20, x19, [sp, #16]
+    add x9, x8, #80
+    stur x8, [x0, #-16]
+    mov x20, x0
+    add x8, x8, #40
+    mov x19, x0
+    str x9, [x20, #96]!
+    str x8, [x0], #8
+    bl _ZNSt12strstreambufD2Ev
+    adrp x8, _ZTCSt9strstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt9strstream0_Si+24
+    mov x0, x20
+    add x9, x8, #40
+    stp x8, xzr, [x19, #-16]
+    str x9, [x20]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZNSt8ios_baseD2Ev
+.p4231_0:
+
+_ZTv0_n24_NSt9strstreamD1Ev:
+    str x30, [sp, #-32]!
+    ldr x9, [x0]
+    stp x20, x19, [sp, #16]
+    adrp x8, _ZTVSt9strstream+24
+    add x8, x8, :lo12:_ZTVSt9strstream+24
+    ldur x9, [x9, #-24]
+    add x20, x0, x9
+    add x9, x8, #80
+    str x8, [x20]
+    mov x19, x20
+    add x8, x8, #40
+    add x0, x20, #24
+    str x9, [x19, #112]!
+    str x8, [x20, #16]
+    bl _ZNSt12strstreambufD2Ev
+    adrp x8, _ZTCSt9strstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt9strstream0_Si+24
+    mov x0, x19
+    add x9, x8, #40
+    stp x8, xzr, [x20]
+    str x9, [x19]
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZNSt8ios_baseD2Ev
+.p4232_0:
+
+_ZNSt9strstreamD0Ev:
+    str x30, [sp, #-32]!
+    adrp x8, _ZTVSt9strstream+24
+    add x8, x8, :lo12:_ZTVSt9strstream+24
+    stp x20, x19, [sp, #16]
+    add x9, x8, #80
+    str x8, [x0]
+    add x8, x8, #40
+    mov x19, x0
+    mov x20, x0
+    str x8, [x0, #16]
+    add x0, x0, #24
+    str x9, [x20, #112]!
+    bl _ZNSt12strstreambufD2Ev
+    adrp x8, _ZTCSt9strstream0_Si+24
+    add x8, x8, :lo12:_ZTCSt9strstream0_Si+24
+    mov x0, x20
+    add x9, x8, #40
+    stp x8, xzr, [x19]
+    str x9, [x20]
+    bl _ZNSt8ios_baseD2Ev
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    b _ZdlPv
+.p4233_0:
+
+_ZThn16_NSt9strstreamD0Ev:
+    sub x0, x0, #16
+    b _ZNSt9strstreamD0Ev
+.p4234_0:
+
+_ZTv0_n24_NSt9strstreamD0Ev:
+    ldr x8, [x0]
+    ldur x8, [x8, #-24]
+    add x0, x0, x8
+    b _ZNSt9strstreamD0Ev
+.p4235_0:
+
+_ZNKSt9strstream5rdbufEv:
+    add x0, x0, #24
+    ret
+.p4236_0:
+
+_ZNSt9strstream6freezeEb:
+    ldrb w8, [x0, #104]
+    tbz w8, #0, .p4237_0
+    tst w1, #0x1
+    mov w9, #2
+    and w8, w8, #0xfffffffd
+    csel w9, w9, wzr, ne
+    orr w8, w8, w9
+    strb w8, [x0, #104]
+.p4237_0:
+    ret
+.p4237_1:
+
+_ZNKSt9strstream6pcountEv:
+    .cfi_startproc
+    ldr x8, [x0, #64]
+    ldr w9, [x0, #56]
+    sub w9, w8, w9
+    cmp x8, #0
+    csel w0, wzr, w9, eq
+    ret
+.p4238_0:
+    .cfi_endproc
+
+_ZNSt9strstream3strEv:
+    .cfi_startproc
+    ldrb w8, [x0, #104]
+    tbz w8, #0, .p4239_0
+    orr w8, w8, #0x2
+    strb w8, [x0, #104]
+.p4239_0:
+    ldr x0, [x0, #32]
+    ret
+.p4239_1:
+    .cfi_endproc
+
+_ZNSt12strstreambufC1El:
+    b _ZNSt12strstreambufC2El
+
+_ZNSt12strstreambufC1EPFPvmEPFvS0_E:
+    b _ZNSt12strstreambufC2EPFPvmEPFvS0_E
+
+_ZNSt12strstreambufC1EPclS0_:
+    b _ZNSt12strstreambufC2EPclS0_
+
+_ZNSt12strstreambufC1EPalS0_:
+    b _ZNSt12strstreambufC2EPalS0_
+
+_ZNSt12strstreambufC1EPhlS0_:
+    b _ZNSt12strstreambufC2EPhlS0_
+
+_ZNSt12strstreambufC1EPKcl:
+    b _ZNSt12strstreambufC2EPKcl
+
+_ZNSt12strstreambufC1EPKal:
+    b _ZNSt12strstreambufC2EPKal
+
+_ZNSt12strstreambufC1EPKhl:
+    b _ZNSt12strstreambufC2EPKhl
+
+_ZNSt12strstreambufD1Ev:
+    b _ZNSt12strstreambufD2Ev
+
+_ZTVSt12strstreambuf:
+    .section .data.rel.ro
+    .xword 0, _ZTISt12strstreambuf, _ZNSt12strstreambufD2Ev, _ZNSt12strstreambufD0Ev, _ZNSt15basic_streambufIcSt11char_traitsIcEE5imbueERKSt6locale, _ZNSt12strstreambuf6setbufEPcl, _ZNSt12strstreambuf7seekoffElSt12_Ios_SeekdirSt13_Ios_Openmode, _ZNSt12strstreambuf7seekposESt4fposI11__mbstate_tESt13_Ios_Openmode
+    .xword _ZNSt15basic_streambufIcSt11char_traitsIcEE4syncEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE9showmanycEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsgetnEPcl, _ZNSt12strstreambuf9underflowEv, _ZNSt15basic_streambufIcSt11char_traitsIcEE5uflowEv, _ZNSt12strstreambuf9pbackfailEi, _ZNSt15basic_streambufIcSt11char_traitsIcEE6xsputnEPKcl, _ZNSt12strstreambuf8overflowEi
+    .balign 4
+
+_ZTVSt10istrstream:
+    .section .data.rel.ro
+    .xword 104, 0, _ZTISt10istrstream, _ZNSt10istrstreamD1Ev, _ZNSt10istrstreamD0Ev, -104, -104, _ZTISt10istrstream
+    .xword _ZTv0_n24_NSt10istrstreamD1Ev, _ZTv0_n24_NSt10istrstreamD0Ev
+    .balign 4
+
+_ZTTSt10istrstream:
+    .section .data.rel.ro
+    .xword _ZTVSt10istrstream+24, _ZTCSt10istrstream0_Si+24, _ZTCSt10istrstream0_Si+64, _ZTVSt10istrstream+64
+    .balign 4
+
+_ZTVSt10ostrstream:
+    .section .data.rel.ro
+    .xword 96, 0, _ZTISt10ostrstream, _ZNSt10ostrstreamD1Ev, _ZNSt10ostrstreamD0Ev, -96, -96, _ZTISt10ostrstream
+    .xword _ZTv0_n24_NSt10ostrstreamD1Ev, _ZTv0_n24_NSt10ostrstreamD0Ev
+    .balign 4
+
+_ZTTSt10ostrstream:
+    .section .data.rel.ro
+    .xword _ZTVSt10ostrstream+24, _ZTCSt10ostrstream0_So+24, _ZTCSt10ostrstream0_So+64, _ZTVSt10ostrstream+64
+    .balign 4
+
+_ZTVSt9strstream:
+    .section .data.rel.ro
+    .xword 112, 0, _ZTISt9strstream, _ZNSt9strstreamD1Ev, _ZNSt9strstreamD0Ev, 96, -16, _ZTISt9strstream
+    .xword _ZThn16_NSt9strstreamD1Ev, _ZThn16_NSt9strstreamD0Ev, -112, -112, _ZTISt9strstream, _ZTv0_n24_NSt9strstreamD1Ev, _ZTv0_n24_NSt9strstreamD0Ev
+    .balign 4
+
+_ZTTSt9strstream:
+    .section .data.rel.ro
+    .xword _ZTVSt9strstream+24, _ZTCSt9strstream0_Sd+24, _ZTCSt9strstream0_Si+24, _ZTCSt9strstream0_Si+64, _ZTCSt9strstream16_So+24, _ZTCSt9strstream16_So+64, _ZTCSt9strstream0_Sd+104, _ZTCSt9strstream0_Sd+64
+    .xword _ZTVSt9strstream+104, _ZTVSt9strstream+64
+    .balign 4
+
+_ZTSSt12strstreambuf:
+    .section .data.rel.ro
+    .asciz "St12strstreambuf"
+    .balign 4
+
+_ZTISt12strstreambuf:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt12strstreambuf, _ZTISt15basic_streambufIcSt11char_traitsIcEE
+    .balign 4
+
+_ZTCSt10istrstream0_Si:
+    .section .data.rel.ro
+    .xword 104, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, -104, -104, _ZTISi
+    .xword _ZTv0_n24_NSiD1Ev, _ZTv0_n24_NSiD0Ev
+    .balign 4
+
+_ZTSSt10istrstream:
+    .section .data.rel.ro
+    .asciz "St10istrstream"
+    .balign 4
+
+_ZTISt10istrstream:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt10istrstream, _ZTISi
+    .balign 4
+
+_ZTCSt10ostrstream0_So:
+    .section .data.rel.ro
+    .xword 96, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, -96, -96, _ZTISo
+    .xword _ZTv0_n24_NSoD1Ev, _ZTv0_n24_NSoD0Ev
+    .balign 4
+
+_ZTSSt10ostrstream:
+    .section .data.rel.ro
+    .asciz "St10ostrstream"
+    .balign 4
+
+_ZTISt10ostrstream:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt10ostrstream, _ZTISo
+    .balign 4
+
+_ZTCSt9strstream0_Sd:
+    .section .data.rel.ro
+    .xword 112, 0, _ZTISd, _ZNSdD1Ev, _ZNSdD0Ev, 96, -16, _ZTISd
+    .xword _ZThn16_NSdD1Ev, _ZThn16_NSdD0Ev, -112, -112, _ZTISd, _ZTv0_n24_NSdD1Ev, _ZTv0_n24_NSdD0Ev
+    .balign 4
+
+_ZTCSt9strstream0_Si:
+    .section .data.rel.ro
+    .xword 112, 0, _ZTISi, _ZNSiD1Ev, _ZNSiD0Ev, -112, -112, _ZTISi
+    .xword _ZTv0_n24_NSiD1Ev, _ZTv0_n24_NSiD0Ev
+    .balign 4
+
+_ZTCSt9strstream16_So:
+    .section .data.rel.ro
+    .xword 96, 0, _ZTISo, _ZNSoD1Ev, _ZNSoD0Ev, -96, -96, _ZTISo
+    .xword _ZTv0_n24_NSoD1Ev, _ZTv0_n24_NSoD0Ev
+    .balign 4
+
+_ZTSSt9strstream:
+    .section .data.rel.ro
+    .asciz "St9strstream"
+    .balign 4
+
+_ZTISt9strstream:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt9strstream, _ZTISd
+    .balign 4
+
+_ZNSt6chrono9time_zoneC2ESt10unique_ptrINS0_5_ImplESt14default_deleteIS2_EE:
+    .cfi_startproc
+    mov x8, x0
+    strb wzr, [x8, #16]!
+    stp x8, xzr, [x0]
+    ldr x8, [x1]
+    str x8, [x0, #32]
+    str xzr, [x1]
+    ret
+.p4270_0:
+    .cfi_endproc
+
+_ZNSt6chrono9time_zoneD2Ev:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    ldr x1, [x0, #32]!
+    cbz x1, .p4271_0
+    bl _ZNKSt14default_deleteINSt6chrono9time_zone5_ImplEEclEPS2_
+.p4271_0:
+    ldr x0, [x19]
+    add x8, x19, #16
+    str xzr, [x19, #32]
+    cmp x0, x8
+    b.eq .p4271_1
+    ldp x30, x19, [sp], #16
+    b _ZdlPv
+.p4271_1:
+    ldp x30, x19, [sp], #16
+    ret
+.p4271_2:
+    .cfi_endproc
+
+_ZNKSt6chrono9time_zone15_M_get_sys_infoENS_10time_pointINS_3_V212system_clockENS_8durationIlSt5ratioILl1ELl1EEEEEE:
+.p4272_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4272_1
+    sub sp, sp, #176
+    str x30, [sp, #96]
+    stp x26, x25, [sp, #112]
+    stp x24, x23, [sp, #128]
+    stp x22, x21, [sp, #144]
+    stp x20, x19, [sp, #160]
+    .cfi_def_cfa_offset 176
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x21, x0
+    ldr x0, [x0, #32]
+    mov x20, x1
+    mov x19, x8
+    ldp x10, x9, [x0, #24]
+    cmp x10, x9
+    b.ne .p4272_2
+    bl _ZNSt6chrono9time_zone5_Impl4readEv
+    ldr x8, [x21, #32]
+    ldp x10, x9, [x8, #24]
+.p4272_2:
+    add x8, x10, #40
+.p4272_3:
+    mov x24, x8
+    add x8, x8, #32
+    cmp x8, x9
+    b.eq .p4272_4
+    ldur x8, [x24, #-32]
+    cmp x8, x20
+    add x8, x24, #72
+    b.le .p4272_3
+.p4272_4:
+    ldur x8, [x24, #-24]
+    sub x21, x24, #40
+    mov x0, x21
+    cmp x8, x20
+    csel x1, x8, x20, gt
+    add x8, sp, #56
+    bl _ZNSt6chrono12_GLOBAL__N_18state_atERKNS0_3eraEx
+    add x8, sp, #24
+    ldrsw x26, [sp, #72]
+    add x23, x8, #16
+    ldursw x8, [x24, #-16]
+    strb wzr, [sp, #40]
+    stp x23, xzr, [sp, #24]
+    ldp x2, x3, [x24, #-8]
+    add x25, x26, x8
+    cbz x2, .p4272_5
+    mov x0, x3
+    mov w1, #47
+    bl memchr
+    ldr x3, [x24]
+    cbz x0, .p4272_6
+    sub x9, x0, x3
+    cmn x9, #1
+    b.eq .p4272_6
+    cbz w26, .p4272_7
+    ldur x8, [x24, #-8]
+    add x2, x9, #1
+    cmp x8, x9
+    b.ls .p4272_8
+    sub x4, x8, x2
+    add x3, x3, x2
+    b .p4272_9
+.p4272_6:
+    ldur x2, [x24, #-8]
+    cbz x2, .p4272_5
+    mov x0, x3
+    mov w1, #37
+    bl memchr
+    ldr x3, [x24]
+    cbz x0, .p4272_10
+    sub x22, x0, x3
+    cmn x22, #1
+    b.eq .p4272_10
+    add x8, x3, x22
+    ldrb w8, [x8, #1]
+    cmp w8, #115
+    b.ne .p4272_11
+    ldur x8, [x24, #-8]
+    cmp x8, x22
+    csel x2, x8, x22, lo
+.p4272_12:
+    add x0, sp, #24
+    mov x1, x3
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p4272_13:
+    ldp x2, x1, [sp, #80]
+.p4272_14:
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p4272_15:
+    ldur x3, [x24, #-8]
+    add x2, x22, #2
+    subs x8, x3, x2
+    b.lo .p4272_16
+    ldr x9, [x24]
+.p4272_17:
+    add x1, x9, x2
+    mov x2, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p4272_18:
+    b .p4272_19
+.p4272_5:
+    mov x4, xzr
+.p4272_20:
+    ldr x2, [sp, #32]
+.p4272_21:
+    add x0, sp, #24
+    mov x1, xzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm
+.p4272_22:
+    b .p4272_19
+.p4272_7:
+    ldur x8, [x24, #-8]
+    cmp x8, x9
+    csel x4, x8, x9, lo
+.p4272_9:
+    ldr x2, [sp, #32]
+.p4272_23:
+    add x0, sp, #24
+    mov x1, xzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm
+.p4272_24:
+.p4272_19:
+    ldp x9, x11, [sp, #56]
+    mov w10, #34953
+    ldur x8, [x24, #-24]
+    movk w10, #34952, lsl #16
+    cmp x9, x8
+    smull x9, w26, w10
+    mov x10, x19
+    ccmp x8, x20, #0, gt
+    add x8, sp, #56
+    csel x8, x8, x21, le
+    ldr x8, [x8]
+    lsr x9, x9, #32
+    str x8, [x10], #48
+    add w9, w9, w26
+    ldur x12, [x24, #-32]
+    asr w8, w9, #5
+    str x10, [x19, #32]!
+    cmp x12, x11
+    add w8, w8, w9, lsr #31
+    csel x9, x12, x11, lt
+    stp x9, x25, [x19, #-24]
+    ldp x1, x9, [sp, #24]
+    sxtw x8, w8
+    stur x8, [x19, #-8]
+.p4272_25:
+    add x2, x1, x9
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p4272_26:
+    ldr x0, [sp, #24]
+    cmp x0, x23
+    b.eq .p4272_27
+    bl _ZdlPv
+.p4272_27:
+    ldp x20, x19, [sp, #160]
+    ldr x30, [sp, #96]
+    ldp x22, x21, [sp, #144]
+    ldp x24, x23, [sp, #128]
+    ldp x26, x25, [sp, #112]
+    add sp, sp, #176
+    ret
+.p4272_10:
+    ldur x4, [x24, #-8]
+    b .p4272_20
+.p4272_11:
+    cmp w25, #0
+    mov w9, #34953
+    mov w10, #46021
+    cneg w8, w25, mi
+    movk w9, #34952, lsl #16
+    movk w10, #37282, lsl #16
+    umull x9, w8, w9
+    mov w11, #34953
+    mov w12, #60
+    umull x10, w8, w10
+    movk w11, #2184, lsl #16
+    mov w13, #43
+    add x0, sp, #12
+    mov w1, #12
+    lsr x9, x9, #37
+    lsr x4, x10, #43
+    mov w10, #3600
+    umull x11, w9, w11
+    msub w8, w4, w10, w8
+    lsr x10, x11, #33
+    adrp x11, .p4272_28
+    add x11, x11, :lo12:.p4272_28
+    msub w5, w10, w12, w9
+    mov w9, #45
+    csel w3, w9, w13, lt
+    cmp w8, #0
+    adrp x8, .p4272_29
+    add x8, x8, :lo12:.p4272_29
+    csel x2, x11, x8, eq
+    bl snprintf
+    ldr x22, [sp, #32]
+    add x0, sp, #12
+    bl strlen
+    mov x4, x0
+.p4272_30:
+    add x0, sp, #24
+    add x3, sp, #12
+    mov x1, xzr
+    mov x2, x22
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm
+.p4272_31:
+    b .p4272_19
+.p4272_8:
+.p4272_32:
+    adrp x0, .p4272_33
+    add x0, x0, :lo12:.p4272_33
+    adrp x1, .p4272_34
+    add x1, x1, :lo12:.p4272_34
+    mov x3, x8
+    bl _ZSt24__throw_out_of_range_fmtPKcz
+.p4272_35:
+.p4272_16:
+.p4272_36:
+    adrp x0, .p4272_33
+    add x0, x0, :lo12:.p4272_33
+    adrp x1, .p4272_34
+    add x1, x1, :lo12:.p4272_34
+    bl _ZSt24__throw_out_of_range_fmtPKcz
+.p4272_37:
+.p4272_38:
+.p4272_39:
+    b .p4272_40
+.p4272_41:
+.p4272_42:
+    b .p4272_40
+.p4272_43:
+.p4272_44:
+    b .p4272_40
+.p4272_45:
+.p4272_46:
+    b .p4272_40
+.p4272_47:
+.p4272_48:
+    b .p4272_40
+.p4272_49:
+.p4272_50:
+.p4272_40:
+    mov x19, x0
+    ldr x0, [sp, #24]
+    cmp x0, x23
+    b.eq .p4272_51
+    bl _ZdlPv
+.p4272_51:
+    mov x0, x19
+    bl _Unwind_Resume
+.p4272_52:
+    .cfi_endproc
+    .section .rodata
+.p4272_28:
+    .asciz "%c%02d"
+.p4272_29:
+    .asciz "%c%02d%02d"
+.p4272_33:
+    .asciz "%s: __pos (which is %zu) > __size (which is %zu)"
+.p4272_34:
+    .asciz "basic_string_view::substr"
+    .section .gcc_except_table
+    .balign 4
+.p4272_1:
+    .byte 255, 255, 1
+    .uleb128 .p4272_53-.p4272_54
+.p4272_54:
+    .uleb128 .p4272_0-.p4272_0
+    .uleb128 .p4272_12-.p4272_0
+    .byte 0, 0
+    .uleb128 .p4272_12-.p4272_0
+    .uleb128 .p4272_15-.p4272_12
+    .uleb128 .p4272_44-.p4272_0
+    .byte 0
+    .uleb128 .p4272_17-.p4272_0
+    .uleb128 .p4272_18-.p4272_17
+    .uleb128 .p4272_42-.p4272_0
+    .byte 0
+    .uleb128 .p4272_21-.p4272_0
+    .uleb128 .p4272_22-.p4272_21
+    .uleb128 .p4272_48-.p4272_0
+    .byte 0
+    .uleb128 .p4272_23-.p4272_0
+    .uleb128 .p4272_24-.p4272_23
+    .uleb128 .p4272_46-.p4272_0
+    .byte 0
+    .uleb128 .p4272_25-.p4272_0
+    .uleb128 .p4272_26-.p4272_25
+    .uleb128 .p4272_50-.p4272_0
+    .byte 0
+    .uleb128 .p4272_30-.p4272_0
+    .uleb128 .p4272_31-.p4272_30
+    .uleb128 .p4272_39-.p4272_0
+    .byte 0
+    .uleb128 .p4272_32-.p4272_0
+    .uleb128 .p4272_35-.p4272_32
+    .uleb128 .p4272_46-.p4272_0
+    .byte 0
+    .uleb128 .p4272_36-.p4272_0
+    .uleb128 .p4272_37-.p4272_36
+    .uleb128 .p4272_42-.p4272_0
+    .byte 0
+    .uleb128 .p4272_37-.p4272_0
+    .uleb128 .p4272_52-.p4272_37
+    .byte 0, 0
+.p4272_53:
+    .balign 4
+
+_ZNSt6chrono9time_zone5_Impl4readEv:
+.p4273_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4273_1
+    sub sp, sp, #368
+    stp x29, x30, [sp, #272]
+    stp x28, x27, [sp, #288]
+    stp x26, x25, [sp, #304]
+    stp x24, x23, [sp, #320]
+    stp x22, x21, [sp, #336]
+    stp x20, x19, [sp, #352]
+    .cfi_def_cfa_offset 368
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    ldr x20, [x0, #8]
+    cbz x20, .p4273_2
+    mov x23, #-42496
+    ldr x21, [x0, #16]
+    mov x29, x0
+    movk x23, #50626, lsl #16
+    add x19, sp, #216
+    mov w22, #10
+    movk x23, #65280, lsl #32
+    stp x0, xzr, [sp, #16]
+.p4273_3:
+    mov x0, x21
+    mov w1, #10
+    mov x2, x20
+    bl memchr
+    sub x8, x0, x21
+    cmp x0, #0
+    movi v0.2d, #0000000000000000
+    csinv x8, x8, xzr, ne
+    add x0, sp, #200
+    str wzr, [sp, #156]
+    cmp x20, x8
+    str xzr, [sp, #192]
+    csel x8, x20, x8, lo
+    str x23, [sp, #128]
+    add x9, x21, x8
+    stp q0, q0, [sp, #160]
+    stp x21, x9, [sp, #200]
+    add x9, x8, #1
+    cmp x20, x9
+    csinc x24, x20, x8, lo
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x2, xzr
+    bl _ZNSt6chrono12_GLOBAL__N_14spanESt17basic_string_viewIcSt11char_traitsIcEEPc
+    str w0, [sp, #152]
+    add x0, sp, #200
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x25, x0
+    adrp x0, .p4273_4
+    add x0, x0, :lo12:.p4273_4
+    mov x26, x1
+    bl strlen
+    cmp x25, x0
+    stp x24, x21, [sp, #32]
+    b.ne .p4273_5
+    cbz x25, .p4273_6
+    mov x0, x26
+    adrp x1, .p4273_4
+    add x1, x1, :lo12:.p4273_4
+    mov x2, x25
+    bl memcmp
+    cbz w0, .p4273_6
+.p4273_5:
+    ldrb w8, [x26]
+    cmp w8, #45
+    b.eq .p4273_7
+    sub w8, w8, #48
+    cmp w8, #9
+    b.ls .p4273_7
+    ldr x8, [x29]
+    ldp x29, x24, [x8, #136]
+    cmp x29, x24
+    b.eq .p4273_8
+    mov x21, xzr
+    stp xzr, xzr, [sp, #48]
+.p4273_9:
+    ldr x8, [x29]
+    cmp x8, x25
+    b.ne .p4273_10
+    cbz x25, .p4273_11
+    ldr x0, [x29, #8]
+    mov x1, x26
+    mov x2, x25
+    bl memcmp
+    cbnz w0, .p4273_10
+.p4273_11:
+    ldp x9, x8, [x29, #16]
+    mov x10, #4294967297
+    stur x10, [x19, #20]
+    mov w10, #-1
+    add x0, sp, #64
+    str w10, [sp, #244]
+    add x9, x8, x9
+    stp xzr, xzr, [sp, #256]
+    stp x8, x9, [sp, #64]
+    mov w8, #1
+    strb w8, [sp, #248]
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x27, x0
+    add x0, sp, #64
+    mov x28, x1
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov w8, wzr
+    cbz x27, .p4273_12
+.p4273_13:
+    ldrb w9, [x28]
+    sub w9, w9, #48
+    cmp w9, #9
+    b.hi .p4273_12
+    madd w8, w8, w22, w9
+    subs x27, x27, #1
+    add x28, x28, #1
+    b.ne .p4273_13
+.p4273_12:
+    str w8, [sp, #216]
+    ldrb w9, [x1]
+    cmp w9, #109
+    b.eq .p4273_14
+    cmp w9, #111
+    b.eq .p4273_15
+    mov w8, wzr
+    cbz x0, .p4273_15
+.p4273_16:
+    ldrb w9, [x1]
+    sub w9, w9, #48
+    cmp w9, #9
+    b.hi .p4273_15
+    madd w8, w8, w22, w9
+    subs x0, x0, #1
+    add x1, x1, #1
+    b.ne .p4273_16
+    b .p4273_15
+.p4273_14:
+    mov w8, #32767
+.p4273_15:
+    add x0, sp, #64
+    str w8, [sp, #220]
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    add x0, sp, #64
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x27, x0
+    add x0, sp, #64
+    mov x28, x1
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x3, x0
+    mov x4, x1
+.p4273_17:
+    add x0, x19, #20
+    mov x1, x27
+    mov x2, x28
+    bl _ZNSt6chrono12_GLOBAL__N_18day_rule4readESt17basic_string_viewIcSt11char_traitsIcEES5_
+.p4273_18:
+    add x19, sp, #216
+    add x0, sp, #64
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    add x2, x19, #16
+    bl _ZNSt6chrono12_GLOBAL__N_14spanESt17basic_string_viewIcSt11char_traitsIcEEPc
+    str w0, [sp, #224]
+    add x0, sp, #64
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x2, xzr
+    bl _ZNSt6chrono12_GLOBAL__N_14spanESt17basic_string_viewIcSt11char_traitsIcEEPc
+    str w0, [sp, #228]
+    add x0, sp, #64
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x27, x0
+    stp x0, x1, [sp, #256]
+    adrp x0, .p4273_4
+    add x0, x0, :lo12:.p4273_4
+    mov x28, x1
+    bl strlen
+    cmp x27, x0
+    add x19, sp, #216
+    b.ne .p4273_19
+    cbz x27, .p4273_20
+    mov x0, x28
+    adrp x1, .p4273_4
+    add x1, x1, :lo12:.p4273_4
+    mov x2, x27
+    bl memcmp
+    cbnz w0, .p4273_19
+.p4273_20:
+    stp xzr, xzr, [sp, #256]
+.p4273_19:
+    ldr x8, [sp, #48]
+    cmp x21, x8
+    b.eq .p4273_21
+    ldp q2, q0, [x19, #16]
+    ldr x8, [sp, #264]
+    ldr q1, [x19]
+    mov x19, x21
+    str x8, [x21, #48]
+    stp q2, q0, [x21, #16]
+    str q1, [x21]
+    b .p4273_22
+.p4273_21:
+    ldr x10, [sp, #56]
+    mov x9, #9223372036854775800
+    sub x8, x21, x10
+    cmp x8, x9
+    b.eq .p4273_23
+    mov x9, #28087
+    asr x8, x8, #3
+    cmp x21, x10
+    movk x9, #46811, lsl #16
+    mov x10, #37449
+    movk x9, #56173, lsl #32
+    movk x10, #18724, lsl #16
+    movk x9, #28086, lsl #48
+    movk x10, #9362, lsl #32
+    mul x19, x8, x9
+    movk x10, #585, lsl #48
+    csinc x8, x19, xzr, ne
+    adds x9, x8, x19
+    cmp x9, x10
+    csel x9, x9, x10, lo
+    cmn x8, x19
+    csel x28, x10, x9, hs
+    cbz x28, .p4273_24
+    lsl x8, x28, #6
+    sub x0, x8, x28, lsl #3
+.p4273_25:
+    bl _Znwm
+.p4273_26:
+    mov x27, x0
+    b .p4273_27
+.p4273_24:
+    mov x27, xzr
+.p4273_27:
+    mov w8, #56
+    add x9, sp, #216
+    ldr x10, [sp, #56]
+    madd x8, x19, x8, x27
+    ldp q0, q1, [x9]
+    ldr q2, [x9, #32]
+    ldr x9, [sp, #264]
+    cmp x21, x10
+    mov x19, x27
+    stp q0, q1, [x8]
+    str q2, [x8, #32]
+    str x9, [x8, #48]
+    b.eq .p4273_28
+    ldr x8, [sp, #56]
+    mov x19, x27
+.p4273_29:
+    ldp q2, q0, [x8, #16]
+    ldr x9, [x8, #48]
+    ldr q1, [x8], #56
+    cmp x8, x21
+    str x9, [x19, #48]
+    stp q2, q0, [x19, #16]
+    str q1, [x19], #56
+    b.ne .p4273_29
+.p4273_28:
+    ldr x0, [sp, #56]
+    cbz x0, .p4273_30
+    bl _ZdlPv
+.p4273_30:
+    mov w8, #56
+    madd x8, x28, x8, x27
+    stp x8, x27, [sp, #48]
+.p4273_22:
+    add x21, x19, #56
+    add x19, sp, #216
+.p4273_10:
+    add x29, x29, #32
+    cmp x29, x24
+    b.ne .p4273_9
+    ldp x8, x9, [sp, #48]
+    ldr x0, [sp, #176]
+    stp x9, x21, [sp, #176]
+    str x8, [sp, #192]
+    cbz x0, .p4273_31
+    bl _ZdlPv
+    b .p4273_31
+.p4273_7:
+    mov x0, x25
+    mov x1, x26
+    mov x2, xzr
+    bl _ZNSt6chrono12_GLOBAL__N_14spanESt17basic_string_viewIcSt11char_traitsIcEEPc
+    stp xzr, xzr, [sp, #48]
+    mov x21, xzr
+    str w0, [sp, #156]
+    b .p4273_32
+.p4273_6:
+    stp xzr, xzr, [sp, #48]
+    mov x21, xzr
+    b .p4273_32
+.p4273_8:
+    stp xzr, xzr, [sp, #48]
+    mov x21, xzr
+    stp xzr, xzr, [sp, #176]
+    str xzr, [sp, #192]
+.p4273_31:
+    ldr x29, [sp, #16]
+.p4273_32:
+    add x0, sp, #200
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x8, #57728
+    stp x0, x1, [sp, #160]
+    movk x8, #18741, lsl #16
+    movk x8, #226, lsl #32
+    stp x8, x23, [sp, #136]
+.p4273_33:
+    add x8, sp, #216
+    add x0, sp, #128
+    mov x1, x23
+    bl _ZNSt6chrono12_GLOBAL__N_18state_atERKNS0_3eraEx
+.p4273_34:
+    mov x8, #-42496
+    movk x8, #50626, lsl #16
+    movk x8, #65280, lsl #32
+    cmp x23, x8
+    b.eq .p4273_35
+    ldr x8, [sp, #224]
+    ldrsw x9, [sp, #152]
+    ldrsw x10, [sp, #232]
+    add x9, x8, x9
+    add x9, x9, x10
+    ldr x10, [sp, #24]
+    cmp x9, x10
+    b.gt .p4273_35
+    str x8, [sp, #144]
+.p4273_35:
+    add x0, sp, #200
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x23, #57728
+    add x19, sp, #216
+    movk x23, #18741, lsl #16
+    movk x23, #226, lsl #32
+    cbz x0, .p4273_36
+    mov x8, #4294967297
+    mov x25, x0
+    add x0, sp, #200
+    str x8, [sp, #112]
+    mov w8, #-1
+    mov x26, x1
+    str w8, [sp, #120]
+    mov w8, #1
+    strb w8, [sp, #124]
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x23, x0
+    add x0, sp, #200
+    mov x27, x1
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x3, x0
+    mov x4, x1
+.p4273_37:
+    add x0, sp, #112
+    mov x1, x23
+    mov x2, x27
+    bl _ZNSt6chrono12_GLOBAL__N_18day_rule4readESt17basic_string_viewIcSt11char_traitsIcEES5_
+.p4273_38:
+    mov w8, #119
+    add x0, sp, #200
+    strb w8, [sp, #108]
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x23, x0
+    mov x27, x1
+    mov w1, wzr
+.p4273_39:
+    ldrb w8, [x26]
+    sub w8, w8, #48
+    cmp w8, #9
+    b.hi .p4273_40
+    madd w1, w1, w22, w8
+    subs x25, x25, #1
+    add x26, x26, #1
+    b.ne .p4273_39
+.p4273_40:
+    add x0, sp, #112
+    bl _ZNKSt6chrono12_GLOBAL__N_18day_rule10seconds_inEi
+    mov x25, x0
+    cbz x23, .p4273_41
+    add x2, sp, #108
+    mov x0, x23
+    mov x1, x27
+    bl _ZNSt6chrono12_GLOBAL__N_14spanESt17basic_string_viewIcSt11char_traitsIcEEPc
+    b .p4273_42
+.p4273_41:
+    mov w0, wzr
+.p4273_42:
+    ldrb w8, [sp, #108]
+    add x23, x25, w0, sxtw
+    ldrsw x24, [sp, #152]
+    cmp w8, #119
+    b.ne .p4273_43
+    sub x8, x23, x24
+    mov x9, #-10800
+    add x1, x8, x9
+.p4273_44:
+.p4273_45:
+    add x8, sp, #64
+    add x0, sp, #128
+    bl _ZNSt6chrono12_GLOBAL__N_18state_atERKNS0_3eraEx
+.p4273_46:
+    ldrsw x9, [sp, #80]
+    ldr x1, [sp, #72]
+    sub x8, x23, x24
+    sub x10, x8, x9
+    ldrb w8, [sp, #108]
+    cmp x1, x10
+    b.ge .p4273_47
+    cmp w8, #119
+    b.eq .p4273_44
+    b .p4273_47
+.p4273_43:
+    ldr w9, [sp, #156]
+.p4273_47:
+    cmp w8, #115
+    add w9, w9, w24
+    csel w10, w24, wzr, eq
+    cmp w8, #119
+    csel w8, w9, w10, eq
+    sub x23, x23, w8, sxtw
+    sub x1, x23, #1
+    str x23, [sp, #136]
+.p4273_48:
+    add x8, sp, #64
+    add x0, sp, #128
+    bl _ZNSt6chrono12_GLOBAL__N_18state_atERKNS0_3eraEx
+.p4273_49:
+    ldrsw x8, [sp, #80]
+    add x9, x23, x24
+    add x8, x9, x8
+    str x8, [sp, #24]
+.p4273_36:
+    ldp x24, x8, [x29, #32]
+    cmp x24, x8
+    b.eq .p4273_50
+    ldp q0, q1, [sp, #128]
+    ldr q2, [sp, #160]
+    ldp x8, x9, [sp, #48]
+    str xzr, [sp, #192]
+    str q2, [x24, #32]
+    stp q0, q1, [x24]
+    stp x9, x21, [x24, #48]
+    ldr x21, [sp, #40]
+    str x8, [x24, #64]
+    ldr x8, [x29, #32]
+    add x8, x8, #72
+    str x8, [x29, #32]
+    b .p4273_51
+.p4273_50:
+    ldr x25, [x29, #24]
+    mov x8, #9223372036854775800
+    sub x19, x24, x25
+    cmp x19, x8
+    b.eq .p4273_52
+    mov x9, #36409
+    asr x8, x19, #3
+    mov x10, #29127
+    movk x9, #14563, lsl #16
+    cmp x24, x25
+    movk x10, #50972, lsl #16
+    movk x9, #58254, lsl #32
+    movk x10, #7281, lsl #32
+    movk x9, #36408, lsl #48
+    movk x10, #455, lsl #48
+    mul x28, x8, x9
+    csinc x8, x28, xzr, ne
+    adds x9, x8, x28
+    cmp x9, x10
+    csel x9, x9, x10, lo
+    cmn x8, x28
+    csel x27, x10, x9, hs
+    add x8, x27, x27, lsl #3
+    lsl x0, x8, #3
+.p4273_53:
+    bl _Znwm
+.p4273_54:
+    mov w8, #72
+    ldp q0, q1, [sp, #128]
+    madd x8, x28, x8, x0
+    ldr q2, [sp, #160]
+    add x9, x0, x19
+    mov x26, x0
+    cmp x24, x25
+    mov x19, x0
+    stp q0, q1, [x9]
+    str q2, [x9, #32]
+    ldp x9, x10, [sp, #48]
+    stp xzr, xzr, [sp, #184]
+    stp x10, x21, [x8, #48]
+    ldr x21, [sp, #40]
+    str x9, [x8, #64]
+    b.eq .p4273_55
+    mov x19, x26
+    mov x8, x25
+.p4273_56:
+    ldp q1, q0, [x8, #16]
+    ldr q2, [x8]
+    str q2, [x19]
+    stp q1, q0, [x19, #16]
+    ldr q0, [x8, #48]
+    str q0, [x19, #48]
+    ldr x9, [x8, #64]
+    str x9, [x19, #64]
+    add x19, x19, #72
+    stp xzr, xzr, [x8, #56]
+    str xzr, [x8, #48]
+    add x8, x8, #72
+    cmp x8, x24
+    b.ne .p4273_56
+.p4273_55:
+    cbz x25, .p4273_57
+    mov x0, x25
+    bl _ZdlPv
+.p4273_57:
+    mov w8, #72
+    add x9, x19, #72
+    add x19, sp, #216
+    madd x8, x27, x8, x26
+    stp x26, x9, [x29, #24]
+    str x8, [x29, #40]
+.p4273_51:
+    ldr x8, [sp, #32]
+    sub x20, x20, x8
+    add x21, x21, x8
+    cbnz x20, .p4273_3
+.p4273_2:
+    ldp x20, x19, [sp, #352]
+    ldp x22, x21, [sp, #336]
+    ldp x24, x23, [sp, #320]
+    ldp x26, x25, [sp, #304]
+    ldp x28, x27, [sp, #288]
+    ldp x29, x30, [sp, #272]
+    add sp, sp, #368
+    ret
+.p4273_23:
+.p4273_58:
+    adrp x0, .p4273_59
+    add x0, x0, :lo12:.p4273_59
+    bl _ZSt20__throw_length_errorPKc
+.p4273_60:
+.p4273_52:
+.p4273_61:
+    adrp x0, .p4273_59
+    add x0, x0, :lo12:.p4273_59
+    bl _ZSt20__throw_length_errorPKc
+.p4273_62:
+.p4273_63:
+.p4273_64:
+    b .p4273_65
+.p4273_66:
+.p4273_67:
+    b .p4273_65
+.p4273_68:
+.p4273_69:
+    b .p4273_65
+.p4273_70:
+.p4273_71:
+    b .p4273_72
+.p4273_73:
+.p4273_74:
+    b .p4273_65
+.p4273_75:
+.p4273_76:
+.p4273_72:
+    ldr x8, [sp, #56]
+    mov x19, x0
+    cbz x8, .p4273_77
+    ldr x0, [sp, #56]
+    bl _ZdlPv
+    b .p4273_77
+.p4273_78:
+.p4273_79:
+.p4273_65:
+    mov x19, x0
+.p4273_77:
+    ldr x0, [sp, #176]
+    cbz x0, .p4273_80
+    bl _ZdlPv
+.p4273_80:
+    mov x0, x19
+    bl _Unwind_Resume
+.p4273_81:
+    .cfi_endproc
+    .section .rodata
+.p4273_4:
+    .asciz "-"
+.p4273_59:
+    .asciz "vector::_M_realloc_insert"
+    .section .gcc_except_table
+    .balign 4
+.p4273_1:
+    .byte 255, 255, 1
+    .uleb128 .p4273_82-.p4273_83
+.p4273_83:
+    .uleb128 .p4273_17-.p4273_0
+    .uleb128 .p4273_26-.p4273_17
+    .uleb128 .p4273_76-.p4273_0
+    .byte 0
+    .uleb128 .p4273_33-.p4273_0
+    .uleb128 .p4273_34-.p4273_33
+    .uleb128 .p4273_74-.p4273_0
+    .byte 0
+    .uleb128 .p4273_37-.p4273_0
+    .uleb128 .p4273_38-.p4273_37
+    .uleb128 .p4273_67-.p4273_0
+    .byte 0
+    .uleb128 .p4273_45-.p4273_0
+    .uleb128 .p4273_46-.p4273_45
+    .uleb128 .p4273_79-.p4273_0
+    .byte 0
+    .uleb128 .p4273_48-.p4273_0
+    .uleb128 .p4273_49-.p4273_48
+    .uleb128 .p4273_69-.p4273_0
+    .byte 0
+    .uleb128 .p4273_53-.p4273_0
+    .uleb128 .p4273_54-.p4273_53
+    .uleb128 .p4273_74-.p4273_0
+    .byte 0
+    .uleb128 .p4273_58-.p4273_0
+    .uleb128 .p4273_60-.p4273_58
+    .uleb128 .p4273_71-.p4273_0
+    .byte 0
+    .uleb128 .p4273_61-.p4273_0
+    .uleb128 .p4273_62-.p4273_61
+    .uleb128 .p4273_64-.p4273_0
+    .byte 0
+    .uleb128 .p4273_62-.p4273_0
+    .uleb128 .p4273_81-.p4273_62
+    .byte 0, 0
+.p4273_82:
+    .balign 4
+
+_ZNSt6chrono12_GLOBAL__N_18state_atERKNS0_3eraEx:
+.p4274_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4274_1
+    sub sp, sp, #144
+    stp x29, x30, [sp, #48]
+    stp x28, x27, [sp, #64]
+    stp x26, x25, [sp, #80]
+    stp x24, x23, [sp, #96]
+    stp x22, x21, [sp, #112]
+    stp x20, x19, [sp, #128]
+    .cfi_def_cfa_offset 144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    mov x19, x8
+    mov x27, #-42496
+    mov x8, #57728
+    movk x27, #50626, lsl #16
+    movk x8, #18741, lsl #16
+    ldr w26, [x0, #28]
+    movk x27, #65280, lsl #32
+    movk x8, #226, lsl #32
+    mov x25, x19
+    stp x27, x8, [x19]
+    ldp x8, x9, [x0, #48]
+    str w26, [x19, #16]
+    str xzr, [x25, #24]!
+    cmp x8, x9
+    str xzr, [x19, #32]
+    b.eq .p4274_2
+    mov x8, #10583
+    mov x21, x0
+    add x0, sp, #8
+    movk x8, #52817, lsl #16
+    mov x20, x1
+    stp xzr, xzr, [sp, #24]
+    movk x8, #51360, lsl #32
+    str xzr, [sp, #40]
+    movk x8, #6213, lsl #48
+    smulh x8, x1, x8
+    asr x9, x8, #13
+    add x8, x9, x8, lsr #63
+    mov w9, #20864
+    movk w9, #1, lsl #16
+    mul x9, x8, x9
+    cmp x9, x1
+    cset w9, gt
+    sub x8, x8, x9
+    str x8, [sp, #8]
+    bl _ZNSt6chrono14year_month_day12_S_from_daysERKNS_8durationIlSt5ratioILl86400ELl1EEEE
+    ldp x23, x24, [x21, #48]
+    cmp x23, x24
+    b.eq .p4274_3
+    sxth w8, w0
+    mov w9, #-32766
+    cmp w8, w9
+    csel w8, w8, w9, gt
+    mov w9, #32766
+    cmp w8, w9
+    csel w8, w8, w9, lt
+    sub w28, w8, #1
+    add w29, w8, #1
+.p4274_4:
+    ldr w1, [x23, #4]
+    cmp w1, w28
+    b.ge .p4274_5
+    add x0, x23, #20
+    bl _ZNKSt6chrono12_GLOBAL__N_18day_rule10seconds_inEi
+    ldrsw x8, [x23, #8]
+    add x8, x0, x8
+    stp x8, x23, [sp, #8]
+.p4274_6:
+    add x0, sp, #24
+    add x1, sp, #8
+    bl _ZNSt6vectorIZNSt6chrono12_GLOBAL__N_18state_atERKNS1_3eraExE6changeSaIS5_EE9push_backEOS5_
+.p4274_7:
+    ldr w1, [x23, #4]
+.p4274_5:
+    ldr w8, [x23]
+    cmp w8, w28
+    csel w9, w8, w28, gt
+    cmp w29, w1
+    csel w10, w29, w1, lt
+    cmp w9, w10
+    b.gt .p4274_8
+    sub w22, w9, #1
+.p4274_9:
+    add w22, w22, #1
+    add x0, x23, #20
+    mov w1, w22
+    bl _ZNKSt6chrono12_GLOBAL__N_18day_rule10seconds_inEi
+    ldrsw x8, [x23, #8]
+    add x8, x0, x8
+    stp x8, x23, [sp, #8]
+.p4274_10:
+    add x0, sp, #24
+    add x1, sp, #8
+    bl _ZNSt6vectorIZNSt6chrono12_GLOBAL__N_18state_atERKNS1_3eraExE6changeSaIS5_EE9push_backEOS5_
+.p4274_11:
+    ldr w8, [x23, #4]
+    cmp w29, w8
+    csel w8, w29, w8, lt
+    cmp w22, w8
+    b.lt .p4274_9
+    ldr w8, [x23]
+.p4274_8:
+    cmp w8, w29
+    b.le .p4274_12
+    add x0, x23, #20
+    mov w1, w8
+    bl _ZNKSt6chrono12_GLOBAL__N_18day_rule10seconds_inEi
+    ldrsw x8, [x23, #8]
+    add x8, x0, x8
+    stp x8, x23, [sp, #8]
+.p4274_13:
+    add x0, sp, #24
+    add x1, sp, #8
+    bl _ZNSt6vectorIZNSt6chrono12_GLOBAL__N_18state_atERKNS1_3eraExE6changeSaIS5_EE9push_backEOS5_
+.p4274_14:
+.p4274_12:
+    add x23, x23, #56
+    cmp x23, x24
+    b.ne .p4274_4
+    ldp x23, x22, [sp, #24]
+    cmp x23, x22
+    b.eq .p4274_15
+    sub x24, x22, x23
+    mov w9, #126
+    mov x0, x23
+    asr x8, x24, #4
+    mov x1, x22
+    clz x8, x8
+    sub x2, x9, x8, lsl #1
+    bl _ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEElNS0_5__ops15_Iter_less_iterEEvT_SF_T0_T1_
+    cmp x24, #257
+    b.lt .p4274_16
+    add x24, x23, #256
+    mov x0, x23
+    mov x1, x24
+    bl _ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEENS0_5__ops15_Iter_less_iterEEvT_SF_T0_
+    cmp x24, x22
+    b.eq .p4274_17
+.p4274_18:
+    ldp x8, x9, [x24]
+    ldur x10, [x24, #-16]
+    cmp x8, x10
+    mov x10, x24
+    b.ge .p4274_19
+    mov x11, x24
+.p4274_20:
+    ldur x12, [x11, #-32]
+    ldur q0, [x11, #-16]
+    sub x10, x11, #16
+    cmp x8, x12
+    str q0, [x11]
+    mov x11, x10
+    b.lt .p4274_20
+.p4274_19:
+    add x24, x24, #16
+    stp x8, x9, [x10]
+    cmp x24, x22
+    b.ne .p4274_18
+    ldp x23, x22, [sp, #24]
+    ldr x27, [x19]
+    ldr w26, [x19, #16]
+    b .p4274_17
+.p4274_3:
+    mov x22, xzr
+.p4274_15:
+    str x27, [x19]
+    mov x23, x22
+.p4274_21:
+    str w26, [x19, #16]
+.p4274_22:
+    cbz x23, .p4274_2
+    mov x0, x23
+    bl _ZdlPv
+.p4274_2:
+    ldp x20, x19, [sp, #128]
+    ldp x22, x21, [sp, #112]
+    ldp x24, x23, [sp, #96]
+    ldp x26, x25, [sp, #80]
+    ldp x28, x27, [sp, #64]
+    ldp x29, x30, [sp, #48]
+    add sp, sp, #144
+    ret
+.p4274_16:
+    mov x0, x23
+    mov x1, x22
+    bl _ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEENS0_5__ops15_Iter_less_iterEEvT_SF_T0_
+.p4274_17:
+    cmp x23, x22
+    b.eq .p4274_23
+    ldp x11, x10, [x23]
+    ldrsw x9, [x21, #24]
+    ldrb w8, [x10, #16]
+    and w8, w8, #0xfffffffb
+    cmp w8, #115
+    csel x8, x9, xzr, eq
+    sub x8, x11, x8
+    cmp x8, x20
+    b.gt .p4274_24
+    add x11, x23, #16
+    mov x12, x8
+.p4274_25:
+    ldur q0, [x10, #40]
+    ldr w26, [x10, #12]
+    cmp x11, x22
+    str q0, [x25]
+    b.eq .p4274_26
+    ldp x14, x10, [x11], #16
+    add w15, w9, w26
+    mov x27, x12
+    ldrb w13, [x10, #16]
+    cmp w13, #115
+    csel w16, w9, wzr, eq
+    cmp w13, #119
+    csel w13, w15, w16, eq
+    sub x13, x14, w13, sxtw
+    cmp x13, x20
+    mov x12, x13
+    b.le .p4274_25
+    b .p4274_27
+.p4274_23:
+    str x27, [x19]
+    b .p4274_21
+.p4274_24:
+    mov x13, x8
+.p4274_27:
+    cmp x8, x20
+    str w26, [x19, #16]
+    stp x27, x13, [x19]
+    b.le .p4274_22
+    cmp x23, x22
+    b.eq .p4274_22
+    mov x8, xzr
+    mov x9, x23
+.p4274_28:
+    ldr x10, [x9, #8]
+    cmp x8, #0
+    add x9, x9, #16
+    ldr w11, [x10, #12]
+    ccmp w11, #0, #0, eq
+    csel x8, x8, x10, ne
+    cmp x9, x22
+    b.ne .p4274_28
+    cbz x8, .p4274_22
+    ldur q0, [x8, #40]
+    str q0, [x25]
+    b .p4274_22
+.p4274_26:
+    str x12, [x19]
+    b .p4274_21
+.p4274_29:
+.p4274_30:
+    b .p4274_31
+.p4274_32:
+.p4274_33:
+    b .p4274_31
+.p4274_34:
+.p4274_35:
+.p4274_31:
+    mov x19, x0
+    ldr x0, [sp, #24]
+    cbz x0, .p4274_36
+    bl _ZdlPv
+.p4274_36:
+    mov x0, x19
+    bl _Unwind_Resume
+.p4274_37:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4274_1:
+    .byte 255, 255, 1
+    .uleb128 .p4274_38-.p4274_39
+.p4274_39:
+    .uleb128 .p4274_6-.p4274_0
+    .uleb128 .p4274_7-.p4274_6
+    .uleb128 .p4274_33-.p4274_0
+    .byte 0
+    .uleb128 .p4274_10-.p4274_0
+    .uleb128 .p4274_11-.p4274_10
+    .uleb128 .p4274_35-.p4274_0
+    .byte 0
+    .uleb128 .p4274_13-.p4274_0
+    .uleb128 .p4274_14-.p4274_13
+    .uleb128 .p4274_30-.p4274_0
+    .byte 0
+    .uleb128 .p4274_14-.p4274_0
+    .uleb128 .p4274_37-.p4274_14
+    .byte 0, 0
+.p4274_38:
+    .balign 4
+
+_ZNKSt6chrono9time_zone17_M_get_local_infoENS_10time_pointINS_7local_tENS_8durationIlSt5ratioILl1ELl1EEEEEE:
+.p4275_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4275_1
+    sub sp, sp, #240
+    stp x29, x30, [sp, #144]
+    stp x28, x27, [sp, #160]
+    stp x26, x25, [sp, #176]
+    stp x24, x23, [sp, #192]
+    stp x22, x21, [sp, #208]
+    stp x20, x19, [sp, #224]
+    .cfi_def_cfa_offset 240
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    mov x24, #-42496
+    mov x19, x8
+    add x8, sp, #80
+    movk x24, #50626, lsl #16
+    mov x20, x1
+    mov x21, x0
+    movk x24, #65280, lsl #32
+    add x25, sp, #80
+    bl _ZNKSt6chrono9time_zone15_M_get_sys_infoENS_10time_pointINS_3_V212system_clockENS_8durationIlSt5ratioILl1ELl1EEEEEE
+    ldr x8, [sp, #80]
+    cmp x8, x24
+    b.eq .p4275_2
+    add x22, sp, #16
+    add x23, x22, #48
+.p4275_3:
+    ldr x9, [sp, #96]
+    add x9, x9, x8
+    cmp x9, x20
+    b.le .p4275_2
+    sub x1, x8, #1
+.p4275_4:
+    add x8, sp, #16
+    mov x0, x21
+    bl _ZNKSt6chrono9time_zone15_M_get_sys_infoENS_10time_pointINS_3_V212system_clockENS_8durationIlSt5ratioILl1ELl1EEEEEE
+.p4275_5:
+    ldp x8, x9, [sp, #32]
+    add x0, x25, #32
+    ldr q0, [sp, #16]
+    add x1, x22, #32
+    str q0, [sp, #80]
+    stp x8, x9, [sp, #96]
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x0, [sp, #48]
+    cmp x0, x23
+    b.eq .p4275_6
+    bl _ZdlPv
+.p4275_6:
+    ldr x8, [sp, #80]
+    cmp x8, x24
+    b.ne .p4275_3
+.p4275_2:
+    mov x26, #57728
+    add x28, sp, #16
+    add x8, x19, #56
+    movk x26, #18741, lsl #16
+    add x23, x19, #120
+    add x27, x28, #48
+    movk x26, #226, lsl #32
+    mov w29, #1
+    str x8, [sp, #8]
+.p4275_7:
+    ldr x1, [sp, #88]
+    cmp x1, x26
+    b.eq .p4275_8
+    ldr x8, [sp, #96]
+    add x8, x8, x1
+    cmp x8, x20
+    b.gt .p4275_8
+.p4275_9:
+    add x8, sp, #16
+    mov x0, x21
+    bl _ZNKSt6chrono9time_zone15_M_get_sys_infoENS_10time_pointINS_3_V212system_clockENS_8durationIlSt5ratioILl1ELl1EEEEEE
+.p4275_10:
+    ldr x8, [sp, #16]
+    cmp x8, x24
+    b.eq .p4275_11
+    ldr x9, [sp, #32]
+    add x8, x9, x8
+    cmp x8, x20
+    b.le .p4275_11
+    ldp q0, q1, [sp, #80]
+    ldr x9, [sp, #8]
+    ldp x1, x8, [sp, #112]
+    str w29, [x19]
+    str x9, [x19, #40]
+    stur q0, [x19, #8]
+    stur q1, [x19, #24]
+.p4275_12:
+    add x0, x19, #40
+    add x2, x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p4275_13:
+    ldp q0, q1, [sp, #16]
+    stur x23, [x19, #104]
+    ldp x1, x8, [sp, #48]
+    stur q0, [x19, #72]
+    stur q1, [x19, #88]
+.p4275_14:
+    add x0, x19, #104
+    add x2, x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p4275_15:
+    mov w22, wzr
+    b .p4275_16
+.p4275_11:
+    ldp q0, q1, [sp, #16]
+    stp q0, q1, [sp, #80]
+.p4275_17:
+    add x0, x25, #32
+    add x1, x28, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE9_M_assignERKS4_
+.p4275_18:
+    mov w22, #1
+.p4275_16:
+    ldr x0, [sp, #48]
+    cmp x0, x27
+    b.eq .p4275_19
+    bl _ZdlPv
+.p4275_19:
+    tbnz w22, #0, .p4275_7
+    b .p4275_20
+.p4275_8:
+    ldr x8, [sp, #80]
+    cmp x8, x24
+    b.ne .p4275_21
+.p4275_22:
+    cmp x1, x26
+    b.ne .p4275_23
+.p4275_24:
+    ldp q0, q1, [sp, #80]
+    ldr x9, [sp, #8]
+    ldp x1, x8, [sp, #112]
+    str wzr, [x19]
+    str x9, [x19, #40]
+    stur q0, [x19, #8]
+    stur q1, [x19, #24]
+.p4275_25:
+    add x0, x19, #40
+    add x2, x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p4275_26:
+    movi v0.2d, #0000000000000000
+    stp x23, xzr, [x19, #104]
+    strb wzr, [x19, #120]
+    stur q0, [x19, #72]
+    stur q0, [x19, #88]
+    b .p4275_20
+.p4275_21:
+    sub x1, x8, #1
+.p4275_27:
+    add x8, sp, #16
+    mov x0, x21
+    bl _ZNKSt6chrono9time_zone15_M_get_sys_infoENS_10time_pointINS_3_V212system_clockENS_8durationIlSt5ratioILl1ELl1EEEEEE
+.p4275_28:
+    ldr x8, [sp, #24]
+    cmp x8, x26
+    b.eq .p4275_29
+    ldr x9, [sp, #32]
+    add x8, x9, x8
+    cmp x8, x20
+    b.le .p4275_30
+.p4275_29:
+    mov w8, #2
+    ldp q0, q1, [sp, #16]
+    str w8, [x19]
+    ldp x1, x8, [sp, #48]
+    ldr x9, [sp, #8]
+    stur q0, [x19, #8]
+    stur q1, [x19, #24]
+    str x9, [x19, #40]
+.p4275_31:
+    add x0, x19, #40
+    add x2, x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p4275_32:
+    ldp q0, q1, [sp, #80]
+    stur x23, [x19, #104]
+    ldp x1, x8, [sp, #112]
+    stur q0, [x19, #72]
+    stur q1, [x19, #88]
+.p4275_33:
+    add x0, x19, #104
+    add x2, x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p4275_34:
+    b .p4275_35
+.p4275_23:
+.p4275_36:
+    add x8, sp, #16
+    mov x0, x21
+    bl _ZNKSt6chrono9time_zone15_M_get_sys_infoENS_10time_pointINS_3_V212system_clockENS_8durationIlSt5ratioILl1ELl1EEEEEE
+.p4275_37:
+    ldr x8, [sp, #16]
+    cmp x8, x24
+    b.eq .p4275_38
+    ldr x9, [sp, #32]
+    add x8, x9, x8
+    cmp x8, x20
+    b.le .p4275_38
+    ldr x0, [sp, #48]
+    add x8, sp, #16
+    add x8, x8, #48
+    cmp x0, x8
+    b.eq .p4275_24
+    bl _ZdlPv
+    b .p4275_24
+.p4275_38:
+    mov w8, #2
+    ldp q0, q1, [sp, #80]
+    str w8, [x19]
+    ldp x1, x8, [sp, #112]
+    ldr x9, [sp, #8]
+    stur q0, [x19, #8]
+    stur q1, [x19, #24]
+    str x9, [x19, #40]
+.p4275_39:
+    add x0, x19, #40
+    add x2, x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p4275_40:
+    ldp q0, q1, [sp, #16]
+    stur x23, [x19, #104]
+    ldp x1, x8, [sp, #48]
+    stur q0, [x19, #72]
+    stur q1, [x19, #88]
+.p4275_41:
+    add x0, x19, #104
+    add x2, x1, x8
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
+.p4275_42:
+.p4275_35:
+    ldr x0, [sp, #48]
+    add x8, sp, #16
+    add x8, x8, #48
+    cmp x0, x8
+    b.eq .p4275_20
+    bl _ZdlPv
+.p4275_20:
+    ldr x0, [sp, #112]
+    add x8, sp, #80
+    add x8, x8, #48
+    cmp x0, x8
+    b.eq .p4275_43
+    bl _ZdlPv
+.p4275_43:
+    ldp x20, x19, [sp, #224]
+    ldp x22, x21, [sp, #208]
+    ldp x24, x23, [sp, #192]
+    ldp x26, x25, [sp, #176]
+    ldp x28, x27, [sp, #160]
+    ldp x29, x30, [sp, #144]
+    add sp, sp, #240
+    ret
+.p4275_30:
+    ldr x0, [sp, #48]
+    add x8, sp, #16
+    add x8, x8, #48
+    cmp x0, x8
+    b.eq .p4275_44
+    bl _ZdlPv
+.p4275_44:
+    ldr x1, [sp, #88]
+    b .p4275_22
+.p4275_45:
+.p4275_46:
+    b .p4275_47
+.p4275_48:
+.p4275_49:
+    b .p4275_50
+.p4275_51:
+.p4275_52:
+    b .p4275_53
+.p4275_54:
+.p4275_55:
+.p4275_47:
+    ldur x8, [x19, #40]
+    ldr x9, [sp, #8]
+    mov x19, x0
+    cmp x8, x9
+    b.eq .p4275_56
+    mov x0, x8
+    bl _ZdlPv
+    b .p4275_56
+.p4275_57:
+.p4275_58:
+.p4275_50:
+    mov x19, x0
+.p4275_56:
+    ldr x0, [sp, #48]
+    add x8, sp, #16
+    add x8, x8, #48
+    cmp x0, x8
+    b.ne .p4275_59
+    b .p4275_60
+.p4275_61:
+.p4275_62:
+    b .p4275_53
+.p4275_63:
+.p4275_64:
+    b .p4275_53
+.p4275_65:
+.p4275_66:
+    ldur x8, [x19, #40]
+    ldr x9, [sp, #8]
+    mov x19, x0
+    cmp x8, x9
+    b.eq .p4275_67
+    mov x0, x8
+    bl _ZdlPv
+    b .p4275_67
+.p4275_68:
+.p4275_69:
+    b .p4275_53
+.p4275_70:
+.p4275_71:
+    mov x19, x0
+.p4275_67:
+    ldr x0, [sp, #48]
+    cmp x0, x27
+    b.eq .p4275_60
+.p4275_59:
+    bl _ZdlPv
+    b .p4275_60
+.p4275_72:
+.p4275_73:
+.p4275_53:
+    mov x19, x0
+.p4275_60:
+    ldr x0, [sp, #112]
+    add x8, sp, #80
+    add x8, x8, #48
+    cmp x0, x8
+    b.eq .p4275_74
+    bl _ZdlPv
+.p4275_74:
+    mov x0, x19
+    bl _Unwind_Resume
+.p4275_75:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4275_1:
+    .byte 255, 255, 1
+    .uleb128 .p4275_76-.p4275_77
+.p4275_77:
+    .uleb128 .p4275_0-.p4275_0
+    .uleb128 .p4275_4-.p4275_0
+    .byte 0, 0
+    .uleb128 .p4275_4-.p4275_0
+    .uleb128 .p4275_5-.p4275_4
+    .uleb128 .p4275_69-.p4275_0
+    .byte 0
+    .uleb128 .p4275_9-.p4275_0
+    .uleb128 .p4275_10-.p4275_9
+    .uleb128 .p4275_73-.p4275_0
+    .byte 0
+    .uleb128 .p4275_12-.p4275_0
+    .uleb128 .p4275_13-.p4275_12
+    .uleb128 .p4275_71-.p4275_0
+    .byte 0
+    .uleb128 .p4275_14-.p4275_0
+    .uleb128 .p4275_15-.p4275_14
+    .uleb128 .p4275_66-.p4275_0
+    .byte 0
+    .uleb128 .p4275_17-.p4275_0
+    .uleb128 .p4275_18-.p4275_17
+    .uleb128 .p4275_71-.p4275_0
+    .byte 0
+    .uleb128 .p4275_25-.p4275_0
+    .uleb128 .p4275_26-.p4275_25
+    .uleb128 .p4275_62-.p4275_0
+    .byte 0
+    .uleb128 .p4275_27-.p4275_0
+    .uleb128 .p4275_28-.p4275_27
+    .uleb128 .p4275_64-.p4275_0
+    .byte 0
+    .uleb128 .p4275_31-.p4275_0
+    .uleb128 .p4275_32-.p4275_31
+    .uleb128 .p4275_58-.p4275_0
+    .byte 0
+    .uleb128 .p4275_33-.p4275_0
+    .uleb128 .p4275_34-.p4275_33
+    .uleb128 .p4275_55-.p4275_0
+    .byte 0
+    .uleb128 .p4275_36-.p4275_0
+    .uleb128 .p4275_37-.p4275_36
+    .uleb128 .p4275_52-.p4275_0
+    .byte 0
+    .uleb128 .p4275_39-.p4275_0
+    .uleb128 .p4275_40-.p4275_39
+    .uleb128 .p4275_49-.p4275_0
+    .byte 0
+    .uleb128 .p4275_41-.p4275_0
+    .uleb128 .p4275_42-.p4275_41
+    .uleb128 .p4275_46-.p4275_0
+    .byte 0
+    .uleb128 .p4275_42-.p4275_0
+    .uleb128 .p4275_75-.p4275_42
+    .byte 0, 0
+.p4275_76:
+    .balign 4
+
+_ZNSt6chrono13get_tzdb_listEv:
+.p4276_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4276_1
+    sub sp, sp, #240
+    stp x29, x30, [sp, #144]
+    stp x28, x27, [sp, #160]
+    stp x26, x25, [sp, #176]
+    stp x24, x23, [sp, #192]
+    stp x22, x21, [sp, #208]
+    stp x20, x19, [sp, #224]
+    .cfi_def_cfa_offset 240
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    adrp x8, _ZNSt6chrono12_GLOBAL__N_16loadedE
+    ldr x8, [x8, :lo12:_ZNSt6chrono12_GLOBAL__N_16loadedE]
+    cbnz x8, .p4276_2
+    mov w0, #176
+    add x22, sp, #128
+    bl _Znwm
+    movi v0.2d, #0000000000000000
+    mov x8, #4294967297
+    adrp x9, _ZTVSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    add x9, x9, :lo12:_ZTVSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE+16
+    str xzr, [x0, #24]
+    stp x9, x8, [x0]
+    add x8, x0, #136
+    stp xzr, xzr, [x0, #144]
+    stp q0, q0, [x0, #48]
+    stp q0, q0, [x0, #80]
+    stp q0, q0, [x0, #112]
+    str x8, [x0, #120]
+    mov x8, x0
+    stp xzr, xzr, [x0, #160]
+    str x0, [sp, #136]
+    str q0, [x8, #32]!
+    str x8, [x0, #16]!
+    str x0, [sp, #128]
+.p4276_3:
+    adrp x0, _ZNSt6chrono12_GLOBAL__N_16sourceE
+    add x0, x0, :lo12:_ZNSt6chrono12_GLOBAL__N_16sourceE
+    add x8, sp, #48
+    add x19, sp, #48
+    bl _ZNSt6chrono12_GLOBAL__N_18contentsB5cxx11EPKc
+.p4276_4:
+    ldr x8, [sp, #128]
+    add x1, sp, #48
+    add x0, x8, #104
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x0, [sp, #48]
+    add x8, x19, #16
+    cmp x0, x8
+    b.eq .p4276_5
+    bl _ZdlPv
+.p4276_5:
+    ldr x8, [sp, #128]
+    ldr x0, [x8, #112]
+    cbz x0, .p4276_6
+    ldr x1, [x8, #104]
+    bl _ZNSt6chrono12_GLOBAL__N_110version_inESt17basic_string_viewIcSt11char_traitsIcEE
+    mov x4, x0
+    ldr x0, [sp, #128]
+    mov x3, x1
+    ldr x2, [x0, #8]
+.p4276_7:
+    mov x1, xzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm
+.p4276_8:
+    ldr x8, [sp, #128]
+    ldr x19, [x8, #112]
+    cbz x19, .p4276_9
+    add x9, sp, #48
+    ldr x21, [x8, #104]
+    adrp x23, .p4276_10
+    add x23, x23, :lo12:.p4276_10
+    add x8, x9, #16
+    stp x8, xzr, [sp, #32]
+    add x8, x9, #48
+    str x8, [sp, #24]
+.p4276_11:
+    mov x0, x21
+    mov w1, #10
+    mov x2, x19
+    bl memchr
+    sub x8, x0, x21
+    cmp x0, #0
+    add x0, sp, #112
+    csinv x8, x8, xzr, ne
+    cmp x19, x8
+    csel x8, x19, x8, lo
+    add x9, x8, #1
+    add x20, x21, x8
+    cmp x19, x9
+    stp x21, x20, [sp, #112]
+    csinc x22, x19, x8, lo
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    mov x29, x0
+    mov x0, x23
+    mov x24, x1
+    bl strlen
+    cmp x29, x0
+    b.ne .p4276_12
+    mov x2, x0
+    cbz x0, .p4276_13
+    mov x0, x24
+    mov x1, x23
+    bl memcmp
+    cbz w0, .p4276_13
+.p4276_12:
+    add x0, sp, #112
+    bl _ZNSt6chrono12_GLOBAL__N_15words4nextEv
+    ldp x8, x9, [sp, #112]
+    mov x25, x0
+    adrp x0, .p4276_14
+    add x0, x0, :lo12:.p4276_14
+    mov x26, x1
+    add x10, x8, #1
+    cmp x9, x10
+    csinc x27, x9, x8, lo
+    sub x28, x9, x27
+    bl strlen
+    cmp x29, x0
+    b.ne .p4276_15
+    cbz x29, .p4276_16
+    mov x0, x24
+    adrp x1, .p4276_14
+    add x1, x1, :lo12:.p4276_14
+    mov x2, x29
+    bl memcmp
+    cbz w0, .p4276_16
+.p4276_15:
+    adrp x0, .p4276_17
+    add x0, x0, :lo12:.p4276_17
+    bl strlen
+    cmp x29, x0
+    b.ne .p4276_18
+    cbz x29, .p4276_19
+    mov x0, x24
+    adrp x1, .p4276_17
+    add x1, x1, :lo12:.p4276_17
+    mov x2, x29
+    bl memcmp
+    cbz w0, .p4276_19
+.p4276_18:
+    adrp x0, .p4276_20
+    add x0, x0, :lo12:.p4276_20
+    bl strlen
+    cmp x29, x0
+    b.ne .p4276_21
+    cbz x29, .p4276_22
+    mov x0, x24
+    adrp x1, .p4276_20
+    add x1, x1, :lo12:.p4276_20
+    mov x2, x29
+    bl memcmp
+    cbz w0, .p4276_22
+.p4276_21:
+    ldr x9, [sp, #40]
+    cbz x9, .p4276_23
+    ldr x8, [x9, #16]
+    sub x8, x20, x8
+    str x8, [x9, #8]
+    b .p4276_13
+.p4276_16:
+    ldr x20, [sp, #128]
+    ldp x23, x8, [x20, #144]
+    cmp x23, x8
+    b.eq .p4276_24
+    stp x25, x26, [x23]
+    stp x28, x27, [x23, #16]
+    adrp x23, .p4276_10
+    add x23, x23, :lo12:.p4276_10
+    ldr x8, [x20, #144]
+    add x8, x8, #32
+    str x8, [x20, #144]
+    b .p4276_13
+.p4276_19:
+    ldp x8, x9, [sp, #24]
+    strb wzr, [sp, #64]
+    strb wzr, [sp, #96]
+    stp x9, xzr, [sp, #48]
+    stp x8, xzr, [sp, #80]
+.p4276_25:
+    add x0, sp, #48
+    mov x1, xzr
+    mov x2, xzr
+    mov x3, x27
+    mov x4, x28
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm
+.p4276_26:
+    ldr x2, [sp, #88]
+.p4276_27:
+    add x8, sp, #48
+    mov x1, xzr
+    mov x3, x26
+    add x0, x8, #32
+    mov x4, x25
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm
+.p4276_28:
+    ldr x8, [sp, #128]
+.p4276_29:
+    add x0, x8, #56
+    add x1, sp, #48
+    bl _ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_
+.p4276_30:
+    ldr x0, [sp, #80]
+    ldr x8, [sp, #24]
+    cmp x0, x8
+    b.eq .p4276_31
+    bl _ZdlPv
+.p4276_31:
+    ldr x0, [sp, #48]
+    ldr x8, [sp, #32]
+    cmp x0, x8
+    b.eq .p4276_13
+    bl _ZdlPv
+    b .p4276_13
+.p4276_22:
+.p4276_32:
+    mov w0, #48
+    bl _Znwm
+.p4276_33:
+    movi v0.2d, #0000000000000000
+    ldr x8, [sp, #32]
+    strb wzr, [sp, #64]
+    str x0, [sp, #80]
+    stp x8, xzr, [sp, #48]
+    stp q0, q0, [x0, #16]
+    str q0, [x0]
+.p4276_34:
+    add x0, sp, #48
+    mov x1, xzr
+    mov x2, xzr
+    mov x3, x26
+    mov x4, x25
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm
+.p4276_35:
+    ldr x9, [sp, #80]
+    ldr x8, [sp, #128]
+    stp x8, x28, [x9]
+    str x9, [sp, #40]
+    str x27, [x9, #16]
+.p4276_36:
+    add x0, x8, #32
+    add x1, sp, #48
+    bl _ZNSt6vectorINSt6chrono9time_zoneESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_
+.p4276_37:
+    add x0, sp, #48
+    bl _ZNSt6chrono9time_zoneD2Ev
+    b .p4276_13
+.p4276_23:
+    str xzr, [sp, #40]
+    b .p4276_13
+.p4276_24:
+    ldr x24, [x20, #136]
+    mov x9, #9223372036854775776
+    sub x8, x23, x24
+    cmp x8, x9
+    b.eq .p4276_38
+    asr x12, x8, #5
+    cmp x23, x24
+    mov x11, #288230376151711743
+    csinc x9, x12, xzr, ne
+    adds x10, x9, x8, asr #5
+    cmp x10, x11
+    csel x10, x10, x11, lo
+    cmn x9, x8, asr #5
+    csel x8, x11, x10, hs
+    str x8, [sp, #16]
+    cbz x8, .p4276_39
+    lsl x0, x8, #5
+    str x12, [sp, #8]
+.p4276_40:
+    bl _Znwm
+.p4276_41:
+    ldr x12, [sp, #8]
+    mov x29, x0
+    b .p4276_42
+.p4276_39:
+    mov x29, xzr
+.p4276_42:
+    add x8, x29, x12, lsl #5
+    cmp x23, x24
+    stp x25, x26, [x8]
+    mov x25, x29
+    stp x28, x27, [x8, #16]
+    b.eq .p4276_43
+    mov x25, x29
+    mov x8, x24
+.p4276_44:
+    ldp q1, q0, [x8], #32
+    cmp x8, x23
+    stp q1, q0, [x25], #32
+    b.ne .p4276_44
+.p4276_43:
+    cbz x24, .p4276_45
+    mov x0, x24
+    bl _ZdlPv
+.p4276_45:
+    ldr x9, [sp, #16]
+    add x8, x25, #32
+    adrp x23, .p4276_10
+    add x23, x23, :lo12:.p4276_10
+    stp x29, x8, [x20, #136]
+    add x9, x29, x9, lsl #5
+    str x9, [x20, #152]
+.p4276_13:
+    sub x19, x19, x22
+    add x21, x21, x22
+    cbnz x19, .p4276_11
+    ldr x8, [sp, #128]
+    add x22, sp, #128
+.p4276_9:
+    ldp x19, x20, [x8, #32]
+    cmp x19, x20
+    b.eq .p4276_46
+    sub x8, x20, x19
+    mov x9, #-3689348814741910324
+    asr x8, x8, #3
+    movk x9, #52429
+    mul x8, x8, x9
+    mov w9, #126
+    clz x8, x8
+    sub x2, x9, x8, lsl #1
+.p4276_47:
+    mov x0, x19
+    mov x1, x20
+    bl _ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEElNS0_5__ops15_Iter_less_iterEEvT_SB_T0_T1_
+.p4276_48:
+.p4276_49:
+    mov x0, x19
+    mov x1, x20
+    bl _ZSt22__final_insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_
+.p4276_50:
+    ldr x8, [sp, #128]
+.p4276_46:
+    ldp x19, x20, [x8, #56]
+    cmp x19, x20
+    b.eq .p4276_51
+    sub x8, x20, x19
+    mov w9, #126
+    asr x8, x8, #6
+    clz x8, x8
+    sub x2, x9, x8, lsl #1
+.p4276_52:
+    mov x0, x19
+    mov x1, x20
+    bl _ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEElNS0_5__ops15_Iter_less_iterEEvT_SB_T0_T1_
+.p4276_53:
+.p4276_54:
+    mov x0, x19
+    mov x1, x20
+    bl _ZSt22__final_insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_
+.p4276_55:
+.p4276_51:
+    mov w21, #20864
+    mov x19, xzr
+    adrp x20, .p4276_56
+    add x20, x20, :lo12:.p4276_56
+    movk w21, #1, lsl #16
+.p4276_57:
+    ldrsh w8, [x20, x19]
+    ldr x9, [sp, #128]
+    mul w8, w8, w21
+    sxtw x8, w8
+    str x8, [sp, #48]
+.p4276_58:
+    add x0, x9, #80
+    add x1, sp, #48
+    bl _ZNSt6vectorINSt6chrono11leap_secondESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_
+.p4276_59:
+    add x19, x19, #4
+    cmp x19, #108
+    b.ne .p4276_57
+    ldr x8, [sp, #128]
+    adrp x0, _ZNSt6chrono12_GLOBAL__N_16loadedE
+    add x0, x0, :lo12:_ZNSt6chrono12_GLOBAL__N_16loadedE
+    add x1, x22, #8
+    str x8, [x0], #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEaSERKS2_
+    add x0, x22, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+.p4276_2:
+    ldp x20, x19, [sp, #224]
+    adrp x0, _ZZNSt6chrono13get_tzdb_listEvE4only
+    add x0, x0, :lo12:_ZZNSt6chrono13get_tzdb_listEvE4only
+    ldp x22, x21, [sp, #208]
+    ldp x24, x23, [sp, #192]
+    ldp x26, x25, [sp, #176]
+    ldp x28, x27, [sp, #160]
+    ldp x29, x30, [sp, #144]
+    add sp, sp, #240
+    ret
+.p4276_38:
+.p4276_60:
+    adrp x0, .p4276_61
+    add x0, x0, :lo12:.p4276_61
+    bl _ZSt20__throw_length_errorPKc
+.p4276_62:
+.p4276_6:
+    mov w0, #16
+    bl __cxa_allocate_exception
+    mov x20, x0
+.p4276_63:
+    adrp x1, .p4276_64
+    add x1, x1, :lo12:.p4276_64
+    bl _ZNSt13runtime_errorC1EPKc
+.p4276_65:
+.p4276_66:
+    adrp x1, _ZTISt13runtime_error
+    add x1, x1, :lo12:_ZTISt13runtime_error
+    adrp x2, _ZNSt13runtime_errorD1Ev
+    add x2, x2, :lo12:_ZNSt13runtime_errorD1Ev
+    mov x0, x20
+    bl __cxa_throw
+.p4276_67:
+.p4276_68:
+.p4276_69:
+    b .p4276_70
+.p4276_71:
+.p4276_72:
+    mov x19, x0
+    mov x0, x20
+    bl __cxa_free_exception
+    b .p4276_73
+.p4276_74:
+.p4276_75:
+    b .p4276_70
+.p4276_76:
+.p4276_77:
+    b .p4276_70
+.p4276_78:
+.p4276_79:
+    b .p4276_70
+.p4276_80:
+.p4276_81:
+    b .p4276_70
+.p4276_82:
+.p4276_83:
+    b .p4276_70
+.p4276_84:
+.p4276_85:
+    b .p4276_70
+.p4276_86:
+.p4276_87:
+    mov x19, x0
+    add x0, sp, #48
+    bl _ZNSt6chrono9time_zoneD2Ev
+    b .p4276_73
+.p4276_88:
+.p4276_89:
+    mov x19, x0
+    add x0, sp, #48
+    bl _ZNSt6chrono14time_zone_linkD2Ev
+    b .p4276_73
+.p4276_90:
+.p4276_91:
+.p4276_70:
+    mov x19, x0
+.p4276_73:
+    add x8, sp, #128
+    add x0, x8, #8
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p4276_92:
+    .cfi_endproc
+    .section .rodata
+.p4276_10:
+    .asciz "#"
+.p4276_14:
+    .asciz "R"
+.p4276_17:
+    .asciz "L"
+.p4276_20:
+    .asciz "Z"
+    .balign 4
+.p4276_56:
+    .word 912, 1096, 1461, 1826, 2191, 2557, 2922, 3287
+    .word 3652, 4199, 4564, 4929, 5660, 6574, 7305, 7670
+    .word 8217, 8582, 8947, 9496, 10043, 10592, 13149, 14245
+    .word 15522, 16617, 17167
+.p4276_61:
+    .asciz "vector::_M_realloc_insert"
+.p4276_64:
+    .asciz "tzdb: cannot open tzdata.zi"
+    .section .gcc_except_table
+    .balign 4
+.p4276_1:
+    .byte 255, 255, 1
+    .uleb128 .p4276_93-.p4276_94
+.p4276_94:
+    .uleb128 .p4276_0-.p4276_0
+    .uleb128 .p4276_3-.p4276_0
+    .byte 0, 0
+    .uleb128 .p4276_3-.p4276_0
+    .uleb128 .p4276_4-.p4276_3
+    .uleb128 .p4276_79-.p4276_0
+    .byte 0
+    .uleb128 .p4276_7-.p4276_0
+    .uleb128 .p4276_8-.p4276_7
+    .uleb128 .p4276_77-.p4276_0
+    .byte 0
+    .uleb128 .p4276_25-.p4276_0
+    .uleb128 .p4276_30-.p4276_25
+    .uleb128 .p4276_89-.p4276_0
+    .byte 0
+    .uleb128 .p4276_32-.p4276_0
+    .uleb128 .p4276_33-.p4276_32
+    .uleb128 .p4276_83-.p4276_0
+    .byte 0
+    .uleb128 .p4276_34-.p4276_0
+    .uleb128 .p4276_37-.p4276_34
+    .uleb128 .p4276_87-.p4276_0
+    .byte 0
+    .uleb128 .p4276_40-.p4276_0
+    .uleb128 .p4276_41-.p4276_40
+    .uleb128 .p4276_75-.p4276_0
+    .byte 0
+    .uleb128 .p4276_47-.p4276_0
+    .uleb128 .p4276_55-.p4276_47
+    .uleb128 .p4276_85-.p4276_0
+    .byte 0
+    .uleb128 .p4276_58-.p4276_0
+    .uleb128 .p4276_59-.p4276_58
+    .uleb128 .p4276_91-.p4276_0
+    .byte 0
+    .uleb128 .p4276_60-.p4276_0
+    .uleb128 .p4276_62-.p4276_60
+    .uleb128 .p4276_81-.p4276_0
+    .byte 0
+    .uleb128 .p4276_62-.p4276_0
+    .uleb128 .p4276_63-.p4276_62
+    .byte 0, 0
+    .uleb128 .p4276_63-.p4276_0
+    .uleb128 .p4276_65-.p4276_63
+    .uleb128 .p4276_72-.p4276_0
+    .byte 0
+    .uleb128 .p4276_66-.p4276_0
+    .uleb128 .p4276_67-.p4276_66
+    .uleb128 .p4276_69-.p4276_0
+    .byte 0
+    .uleb128 .p4276_67-.p4276_0
+    .uleb128 .p4276_92-.p4276_67
+    .byte 0, 0
+.p4276_93:
+    .balign 4
+
+_ZNSt6chrono12_GLOBAL__N_18contentsB5cxx11EPKc:
+.p4277_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4277_1
+    str x29, [sp, #-48]!
+    stp x30, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    sub sp, sp, #1, lsl #12
+    .cfi_def_cfa_offset 4144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    .cfi_offset w29, -48
+    mov x19, x8
+    mov x21, x8
+    strb wzr, [x21, #16]!
+    stp x21, xzr, [x8]
+.p4277_2:
+    adrp x1, .p4277_3
+    add x1, x1, :lo12:.p4277_3
+    bl fopen
+.p4277_4:
+    mov x20, x0
+    cbz x0, .p4277_5
+.p4277_6:
+.p4277_7:
+    mov x0, sp
+    mov w1, #1
+    mov w2, #4096
+    mov x3, x20
+    bl fread
+.p4277_8:
+    mov x2, x0
+    cbz x0, .p4277_9
+.p4277_10:
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+.p4277_11:
+    b .p4277_6
+.p4277_9:
+.p4277_12:
+    mov x0, x20
+    bl fclose
+.p4277_13:
+.p4277_5:
+    add sp, sp, #1, lsl #12
+    ldp x20, x19, [sp, #32]
+    ldp x30, x21, [sp, #16]
+    ldr x29, [sp], #48
+    ret
+.p4277_14:
+.p4277_15:
+    b .p4277_16
+.p4277_17:
+.p4277_18:
+    b .p4277_16
+.p4277_19:
+.p4277_20:
+.p4277_16:
+    mov x20, x0
+    ldr x0, [x19]
+    cmp x0, x21
+    b.eq .p4277_21
+    bl _ZdlPv
+.p4277_21:
+    mov x0, x20
+    bl _Unwind_Resume
+.p4277_22:
+    .cfi_endproc
+    .section .rodata
+.p4277_3:
+    .asciz "r"
+    .section .gcc_except_table
+    .balign 4
+.p4277_1:
+    .byte 255, 255, 1
+    .uleb128 .p4277_23-.p4277_24
+.p4277_24:
+    .uleb128 .p4277_2-.p4277_0
+    .uleb128 .p4277_4-.p4277_2
+    .uleb128 .p4277_18-.p4277_0
+    .byte 0
+    .uleb128 .p4277_7-.p4277_0
+    .uleb128 .p4277_11-.p4277_7
+    .uleb128 .p4277_20-.p4277_0
+    .byte 0
+    .uleb128 .p4277_12-.p4277_0
+    .uleb128 .p4277_13-.p4277_12
+    .uleb128 .p4277_15-.p4277_0
+    .byte 0
+    .uleb128 .p4277_13-.p4277_0
+    .uleb128 .p4277_22-.p4277_13
+    .byte 0, 0
+.p4277_23:
+    .balign 4
+
+_ZNSt6chrono12_GLOBAL__N_110version_inESt17basic_string_viewIcSt11char_traitsIcEE:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x20, x0
+    adrp x0, .p4279_0
+    add x0, x0, :lo12:.p4279_0
+    mov x19, x1
+    bl strlen
+    cmp x20, x0
+    csel x2, x20, x0, lo
+    b.lo .p4279_1
+    mov x21, x0
+    cbz x2, .p4279_2
+    adrp x1, .p4279_0
+    add x1, x1, :lo12:.p4279_0
+    mov x0, x19
+    bl memcmp
+    cbz w0, .p4279_2
+.p4279_1:
+    mov x0, xzr
+    mov x19, xzr
+    b .p4279_3
+.p4279_2:
+    subs x20, x20, x21
+    add x19, x19, x21
+    b.ne .p4279_4
+    mov x8, #-1
+    b .p4279_5
+.p4279_4:
+    mov x0, x19
+    mov w1, #10
+    mov x2, x20
+    bl memchr
+    sub x8, x0, x19
+    cmp x0, #0
+    csinv x8, x8, xzr, ne
+.p4279_5:
+    cmp x20, x8
+    csel x0, x20, x8, lo
+.p4279_3:
+    mov x1, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4279_6:
+    .cfi_endproc
+    .section .rodata
+.p4279_0:
+    .asciz "# version "
+    .balign 4
+
+_ZNSt6chrono12_GLOBAL__N_15words4nextEv:
+    ldp x1, x8, [x0]
+    cmp x1, x8
+    b.hs .p4280_0
+.p4280_1:
+    ldrb w9, [x1]
+    cmp w9, #32
+    b.ne .p4280_0
+    add x1, x1, #1
+    cmp x1, x8
+    str x1, [x0]
+    b.ne .p4280_1
+    mov x1, x8
+.p4280_0:
+    mov x9, x1
+    cmp x1, x8
+    mov x10, x1
+    b.hs .p4280_2
+    sub x8, x8, x1
+    add x10, x9, x8
+.p4280_3:
+    ldrb w11, [x9]
+    cmp w11, #32
+    b.eq .p4280_4
+    add x9, x9, #1
+    subs x8, x8, #1
+    str x9, [x0]
+    b.ne .p4280_3
+    mov x9, x10
+.p4280_4:
+    mov x10, x9
+.p4280_2:
+    sub x0, x10, x1
+    ret
+.p4280_5:
+
+_ZNSt6chrono14time_zone_linkD2Ev:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    ldr x0, [x0, #32]
+    add x8, x19, #48
+    cmp x0, x8
+    b.eq .p4281_0
+    bl _ZdlPv
+.p4281_0:
+    ldr x0, [x19], #16
+    cmp x0, x19
+    b.eq .p4281_1
+    ldp x30, x19, [sp], #16
+    b _ZdlPv
+.p4281_1:
+    ldp x30, x19, [sp], #16
+    ret
+.p4281_2:
+    .cfi_endproc
+
+_ZNSt6chrono8get_tzdbEv:
+    .cfi_startproc
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    bl _ZNSt6chrono13get_tzdb_listEv
+    adrp x8, _ZNSt6chrono12_GLOBAL__N_16loadedE
+    ldr x0, [x8, :lo12:_ZNSt6chrono12_GLOBAL__N_16loadedE]
+    ldr x30, [sp], #16
+    ret
+.p4282_0:
+    .cfi_endproc
+
+_ZNKSt6chrono9tzdb_list5frontEv:
+    adrp x8, _ZNSt6chrono12_GLOBAL__N_16loadedE
+    ldr x0, [x8, :lo12:_ZNSt6chrono12_GLOBAL__N_16loadedE]
+    ret
+.p4283_0:
+
+_ZNSt6chrono11reload_tzdbEv:
+    .cfi_startproc
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    bl _ZNSt6chrono13get_tzdb_listEv
+    adrp x8, _ZNSt6chrono12_GLOBAL__N_16loadedE
+    ldr x0, [x8, :lo12:_ZNSt6chrono12_GLOBAL__N_16loadedE]
+    ldr x30, [sp], #16
+    ret
+.p4284_0:
+    .cfi_endproc
+
+_ZNSt6chrono14remote_versionB5cxx11Ev:
+.p4285_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4285_1
+    sub sp, sp, #64
+    str x30, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x8
+    adrp x0, _ZNSt6chrono12_GLOBAL__N_16sourceE
+    add x0, x0, :lo12:_ZNSt6chrono12_GLOBAL__N_16sourceE
+    mov x8, sp
+    mov x20, sp
+    bl _ZNSt6chrono12_GLOBAL__N_18contentsB5cxx11EPKc
+    ldp x1, x0, [sp]
+    bl _ZNSt6chrono12_GLOBAL__N_110version_inESt17basic_string_viewIcSt11char_traitsIcEE
+    mov x2, x0
+.p4285_2:
+    add x3, sp, #47
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcmRKS3_
+.p4285_3:
+    ldr x0, [sp]
+    add x8, x20, #16
+    cmp x0, x8
+    b.eq .p4285_4
+    bl _ZdlPv
+.p4285_4:
+    ldp x20, x19, [sp, #48]
+    ldr x30, [sp, #32]
+    add sp, sp, #64
+    ret
+.p4285_5:
+.p4285_6:
+    ldr x8, [sp]
+    add x9, x20, #16
+    mov x19, x0
+    cmp x8, x9
+    b.eq .p4285_7
+    mov x0, x8
+    bl _ZdlPv
+.p4285_7:
+    mov x0, x19
+    bl _Unwind_Resume
+.p4285_8:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4285_1:
+    .byte 255, 255, 1
+    .uleb128 .p4285_9-.p4285_10
+.p4285_10:
+    .uleb128 .p4285_0-.p4285_0
+    .uleb128 .p4285_2-.p4285_0
+    .byte 0, 0
+    .uleb128 .p4285_2-.p4285_0
+    .uleb128 .p4285_3-.p4285_2
+    .uleb128 .p4285_6-.p4285_0
+    .byte 0
+    .uleb128 .p4285_3-.p4285_0
+    .uleb128 .p4285_8-.p4285_3
+    .byte 0, 0
+.p4285_9:
+    .balign 4
+
+_ZNKSt6chrono9tzdb_list5beginEv:
+    adrp x1, _ZNSt6chrono12_GLOBAL__N_16loadedE
+    add x1, x1, :lo12:_ZNSt6chrono12_GLOBAL__N_16loadedE
+    mov x0, x8
+    ldr x9, [x1], #8
+    str xzr, [x8, #16]
+    str xzr, [x0, #8]!
+    str x9, [x8]
+    b _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EEaSERKS2_
+.p4286_0:
+
+_ZNSt6chrono9tzdb_list11erase_afterENS0_14const_iteratorE:
+    stp xzr, xzr, [x8]
+    str xzr, [x8, #16]
+    ret
+.p4287_0:
+
+_ZNKSt6chrono9tzdb_list14const_iteratordeEv:
+    ldr x0, [x0]
+    ret
+.p4288_0:
+
+_ZNSt6chrono9tzdb_list14const_iteratorppEv:
+    sub sp, sp, #32
+    ldp x9, x10, [x0]
+    mov x8, sp
+    stp x30, x19, [sp, #16]
+    mov x19, x0
+    stp xzr, xzr, [x0]
+    add x0, x8, #8
+    stp x9, x10, [sp]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    mov x0, x19
+    ldp x30, x19, [sp, #16]
+    add sp, sp, #32
+    ret
+.p4289_0:
+
+_ZNSt6chrono9tzdb_list14const_iteratorppEi:
+    .cfi_startproc
+    sub sp, sp, #80
+    stp xzr, x30, [sp, #40]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    ldr q0, [x0]
+    ldr x9, [x0, #16]
+    mov x19, x0
+    stp xzr, xzr, [x0]
+    add x20, sp, #8
+    str q0, [x8]
+    str x9, [x8, #16]
+    add x8, sp, #32
+    add x0, x8, #8
+    stp xzr, xzr, [sp, #16]
+    str xzr, [sp, #8]
+    str xzr, [sp, #32]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    add x0, x20, #8
+    str xzr, [x19, #16]
+    bl _ZNSt14__shared_countILN9__gnu_cxx12_Lock_policyE2EED2Ev
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp, #48]
+    add sp, sp, #80
+    ret
+.p4290_0:
+    .cfi_endproc
+
+_ZNKSt6chrono4tzdb11locate_zoneESt17basic_string_viewIcSt11char_traitsIcEE:
+.p4291_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4291_1
+    sub sp, sp, #160
+    stp x29, x30, [sp, #64]
+    stp x28, x27, [sp, #80]
+    stp x26, x25, [sp, #96]
+    stp x24, x23, [sp, #112]
+    stp x22, x21, [sp, #128]
+    stp x20, x19, [sp, #144]
+    .cfi_def_cfa_offset 160
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -88
+    .cfi_offset w29, -96
+    mov x22, x2
+    mov x21, x0
+    mov w23, wzr
+    mov x24, #-2147483648
+    mov w25, #2147483647
+    mov w27, #40
+    mov x28, x1
+    stp x2, x1, [sp, #8]
+.p4291_2:
+    ldp x9, x8, [x21, #32]
+    subs x8, x8, x9
+    b.eq .p4291_3
+    asr x8, x8, #3
+    mov x9, #-3689348814741910324
+    mov x19, xzr
+    movk x9, #52429
+    mul x29, x8, x9
+.p4291_4:
+    add x8, x29, x19
+    lsr x20, x8, #1
+    ldr x8, [x21, #32]
+    madd x8, x20, x27, x8
+    ldr x26, [x8, #8]
+    cmp x26, x28
+    csel x2, x26, x28, lo
+    cbz x2, .p4291_5
+    ldr x1, [x8]
+    mov x0, x22
+    bl memcmp
+    cbnz w0, .p4291_6
+.p4291_5:
+    sub x8, x28, x26
+    cmp x8, x24
+    csel x8, x8, x24, gt
+    cmp x8, x25
+    csel x0, x8, x25, lt
+    cbz w0, .p4291_7
+.p4291_6:
+    mvn w8, w0
+    cmp w0, #0
+    lsr w8, w8, #31
+    csel x29, x29, x20, ge
+    add x8, x20, x8
+    csel x19, x8, x19, ge
+    cmp x19, x29
+    b.lo .p4291_4
+    b .p4291_3
+.p4291_7:
+    ldr x8, [x21, #32]
+    cbnz x8, .p4291_8
+.p4291_3:
+    ldp x9, x8, [x21, #56]
+    subs x8, x8, x9
+    b.eq .p4291_9
+    asr x29, x8, #6
+    mov x19, xzr
+.p4291_10:
+    add x8, x29, x19
+    lsr x20, x8, #1
+    ldr x8, [x21, #56]
+    add x8, x8, x20, lsl #6
+    ldr x26, [x8, #8]
+    cmp x26, x28
+    csel x2, x26, x28, lo
+    cbz x2, .p4291_11
+    ldr x1, [x8]
+    mov x0, x22
+    bl memcmp
+    cbnz w0, .p4291_12
+.p4291_11:
+    sub x8, x28, x26
+    cmp x8, x24
+    csel x8, x8, x24, gt
+    cmp x8, x25
+    csel x0, x8, x25, lt
+    cbz w0, .p4291_13
+.p4291_12:
+    mvn w8, w0
+    cmp w0, #0
+    lsr w8, w8, #31
+    csel x29, x29, x20, ge
+    add x8, x20, x8
+    csel x19, x8, x19, ge
+    cmp x19, x29
+    b.lo .p4291_10
+    b .p4291_9
+.p4291_13:
+    ldr x8, [x21, #56]
+    cbz x8, .p4291_9
+    add x8, x8, x20, lsl #6
+    add w23, w23, #1
+    cmp w23, #9
+    ldp x22, x28, [x8, #32]
+    b.ne .p4291_2
+.p4291_9:
+    mov w0, #16
+    bl __cxa_allocate_exception
+    mov x21, x0
+.p4291_14:
+    adrp x1, .p4291_15
+    add x1, x1, :lo12:.p4291_15
+    add x0, sp, #32
+    add x2, sp, #31
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_
+.p4291_16:
+    mov w22, #1
+.p4291_17:
+    ldp x1, x2, [sp, #8]
+    add x0, sp, #32
+    add x19, sp, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6appendEPKcm
+    mov x1, x0
+.p4291_18:
+    mov w22, #1
+.p4291_19:
+    mov x0, x21
+    bl _ZNSt13runtime_errorC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE
+.p4291_20:
+.p4291_21:
+    adrp x1, _ZTISt13runtime_error
+    add x1, x1, :lo12:_ZTISt13runtime_error
+    adrp x2, _ZNSt13runtime_errorD1Ev
+    add x2, x2, :lo12:_ZNSt13runtime_errorD1Ev
+    mov x0, x21
+    mov w22, wzr
+    bl __cxa_throw
+.p4291_22:
+.p4291_8:
+    mov w9, #40
+    ldp x22, x21, [sp, #128]
+    madd x0, x20, x9, x8
+    ldp x20, x19, [sp, #144]
+    ldp x24, x23, [sp, #112]
+    ldp x26, x25, [sp, #96]
+    ldp x28, x27, [sp, #80]
+    ldp x29, x30, [sp, #64]
+    add sp, sp, #160
+    ret
+.p4291_23:
+.p4291_24:
+    ldr x8, [sp, #32]
+    add x9, x19, #16
+    mov x19, x0
+    cmp x8, x9
+    b.ne .p4291_25
+    tbnz w22, #0, .p4291_26
+    b .p4291_27
+.p4291_25:
+    mov x0, x8
+    bl _ZdlPv
+    cbnz w22, .p4291_26
+    b .p4291_27
+.p4291_28:
+.p4291_29:
+    mov x19, x0
+.p4291_26:
+    mov x0, x21
+    bl __cxa_free_exception
+.p4291_27:
+    mov x0, x19
+    bl _Unwind_Resume
+.p4291_30:
+    .cfi_endproc
+    .section .rodata
+.p4291_15:
+    .asciz "std::chrono::tzdb: cannot locate zone: "
+    .section .gcc_except_table
+    .balign 4
+.p4291_1:
+    .byte 255, 255, 1
+    .uleb128 .p4291_31-.p4291_32
+.p4291_32:
+    .uleb128 .p4291_0-.p4291_0
+    .uleb128 .p4291_14-.p4291_0
+    .byte 0, 0
+    .uleb128 .p4291_14-.p4291_0
+    .uleb128 .p4291_16-.p4291_14
+    .uleb128 .p4291_29-.p4291_0
+    .byte 0
+    .uleb128 .p4291_17-.p4291_0
+    .uleb128 .p4291_22-.p4291_17
+    .uleb128 .p4291_24-.p4291_0
+    .byte 0
+    .uleb128 .p4291_22-.p4291_0
+    .uleb128 .p4291_30-.p4291_22
+    .byte 0, 0
+.p4291_31:
+    .balign 4
+
+_ZNKSt6chrono4tzdb12current_zoneEv:
+.p4293_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4293_1
+    sub sp, sp, #80
+    str x30, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x19, x0
+    adrp x0, .p4293_2
+    add x0, x0, :lo12:.p4293_2
+    mov x1, xzr
+    bl realpath
+    cbz x0, .p4293_3
+    mov x20, x0
+    bl strlen
+    adrp x22, .p4293_4
+    add x22, x22, :lo12:.p4293_4
+    stp x0, x20, [sp]
+    mov x0, x22
+    bl strlen
+    mov x21, x0
+    mov x0, sp
+    mov x1, x22
+    mov x2, xzr
+    mov x3, x21
+    bl _ZNKSt17basic_string_viewIcSt11char_traitsIcEE4findEPKcmm
+    cmn x0, #1
+    b.eq .p4293_5
+    ldr x3, [sp]
+    add x2, x0, x21
+    subs x1, x3, x2
+    b.lo .p4293_6
+    ldr x8, [sp, #8]
+.p4293_7:
+    add x2, x8, x2
+    mov x0, x19
+    bl _ZNKSt6chrono4tzdb11locate_zoneESt17basic_string_viewIcSt11char_traitsIcEE
+.p4293_8:
+    mov x21, x0
+    mov x0, x20
+    bl free
+    cbnz x21, .p4293_9
+    b .p4293_3
+.p4293_6:
+    adrp x0, .p4293_10
+    add x0, x0, :lo12:.p4293_10
+    adrp x1, .p4293_11
+    add x1, x1, :lo12:.p4293_11
+    bl _ZSt24__throw_out_of_range_fmtPKcz
+.p4293_12:
+.p4293_13:
+    cmp w1, #1
+    mov x21, x0
+    b.ne .p4293_14
+    mov x0, x21
+    bl __cxa_begin_catch
+    bl __cxa_end_catch
+.p4293_5:
+    mov x0, x20
+    bl free
+.p4293_3:
+    adrp x0, .p4293_15
+    add x0, x0, :lo12:.p4293_15
+    mov x8, sp
+    bl _ZNSt6chrono12_GLOBAL__N_18contentsB5cxx11EPKc
+    ldr x2, [sp, #8]
+    cbz x2, .p4293_16
+    ldr x20, [sp]
+    mov w1, #10
+    mov x0, x20
+    bl memchr
+    ldr x8, [sp, #8]
+    sub x9, x0, x20
+    cmp x0, #0
+    csinv x9, x9, xzr, ne
+    b .p4293_17
+.p4293_16:
+    mov x8, xzr
+    mov x9, #-1
+.p4293_17:
+    cmp x8, x9
+    csel x1, x8, x9, lo
+.p4293_18:
+    mov x0, sp
+    mov w2, wzr
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6resizeEmc
+.p4293_19:
+    adrp x0, .p4293_20
+    add x0, x0, :lo12:.p4293_20
+    bl getenv
+    ldr x1, [sp, #8]
+    cbnz x1, .p4293_21
+    cbz x0, .p4293_21
+    mov x8, x0
+    ldrb w9, [x8], #1
+    cmp w9, #58
+    csel x20, x0, x8, ne
+    mov x0, x20
+    bl strlen
+    mov x4, x0
+.p4293_22:
+    mov x0, sp
+    mov x1, xzr
+    mov x2, xzr
+    mov x3, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm
+.p4293_23:
+    ldr x1, [sp, #8]
+.p4293_21:
+    cbz x1, .p4293_24
+    ldr x2, [sp]
+.p4293_25:
+    mov x0, x19
+    bl _ZNKSt6chrono4tzdb11locate_zoneESt17basic_string_viewIcSt11char_traitsIcEE
+.p4293_26:
+    mov x21, x0
+    cbnz x0, .p4293_27
+.p4293_24:
+    adrp x20, .p4293_28
+    add x20, x20, :lo12:.p4293_28
+    mov x0, x20
+    bl strlen
+    mov x1, x0
+.p4293_29:
+    mov x0, x19
+    mov x2, x20
+    bl _ZNKSt6chrono4tzdb11locate_zoneESt17basic_string_viewIcSt11char_traitsIcEE
+.p4293_30:
+    mov x21, x0
+.p4293_27:
+    ldr x0, [sp]
+    mov x8, sp
+    add x8, x8, #16
+    cmp x0, x8
+    b.eq .p4293_9
+    bl _ZdlPv
+.p4293_9:
+    mov x0, x21
+    ldp x20, x19, [sp, #64]
+    ldp x22, x21, [sp, #48]
+    ldr x30, [sp, #32]
+    add sp, sp, #80
+    ret
+.p4293_31:
+.p4293_32:
+    b .p4293_33
+.p4293_34:
+.p4293_35:
+    cmp w1, #1
+    mov x21, x0
+    b.ne .p4293_36
+    mov x0, x21
+    bl __cxa_begin_catch
+.p4293_37:
+    bl __cxa_end_catch
+.p4293_38:
+    b .p4293_24
+.p4293_39:
+.p4293_40:
+    b .p4293_33
+.p4293_41:
+.p4293_42:
+.p4293_33:
+    mov x21, x0
+.p4293_36:
+    ldr x0, [sp]
+    mov x8, sp
+    add x8, x8, #16
+    cmp x0, x8
+    b.eq .p4293_14
+    bl _ZdlPv
+.p4293_14:
+    mov x0, x21
+    bl _Unwind_Resume
+.p4293_43:
+    .cfi_endproc
+    .section .rodata
+.p4293_2:
+    .asciz "/etc/localtime"
+.p4293_4:
+    .asciz "/zoneinfo/"
+.p4293_10:
+    .asciz "%s: __pos (which is %zu) > __size (which is %zu)"
+.p4293_11:
+    .asciz "basic_string_view::substr"
+.p4293_15:
+    .asciz "/etc/timezone"
+.p4293_20:
+    .asciz "TZ"
+.p4293_28:
+    .asciz "UTC"
+    .balign 8
+.p4293_44:
+    .xword _ZTISt13runtime_error
+    .section .gcc_except_table
+    .balign 4
+.p4293_1:
+    .byte 255, 156
+    .uleb128 .p4293_45-.p4293_46
+.p4293_46:
+    .byte 1
+    .uleb128 .p4293_47-.p4293_48
+.p4293_48:
+    .uleb128 .p4293_7-.p4293_0
+    .uleb128 .p4293_8-.p4293_7
+    .uleb128 .p4293_13-.p4293_0
+    .byte 5
+    .uleb128 .p4293_8-.p4293_0
+    .uleb128 .p4293_18-.p4293_8
+    .byte 0, 0
+    .uleb128 .p4293_18-.p4293_0
+    .uleb128 .p4293_19-.p4293_18
+    .uleb128 .p4293_42-.p4293_0
+    .byte 0
+    .uleb128 .p4293_22-.p4293_0
+    .uleb128 .p4293_23-.p4293_22
+    .uleb128 .p4293_32-.p4293_0
+    .byte 0
+    .uleb128 .p4293_25-.p4293_0
+    .uleb128 .p4293_26-.p4293_25
+    .uleb128 .p4293_35-.p4293_0
+    .byte 3
+    .uleb128 .p4293_29-.p4293_0
+    .uleb128 .p4293_30-.p4293_29
+    .uleb128 .p4293_40-.p4293_0
+    .byte 0
+    .uleb128 .p4293_30-.p4293_0
+    .uleb128 .p4293_37-.p4293_30
+    .byte 0, 0
+    .uleb128 .p4293_37-.p4293_0
+    .uleb128 .p4293_38-.p4293_37
+    .uleb128 .p4293_40-.p4293_0
+    .byte 0
+    .uleb128 .p4293_38-.p4293_0
+    .uleb128 .p4293_43-.p4293_38
+    .byte 0, 0
+.p4293_47:
+    .byte 0, 0, 1, 125, 1, 0
+.p4293_49:
+    .xword .p4293_44-.p4293_49
+.p4293_45:
+    .balign 4
+
+_ZNSt6chrono11locate_zoneESt17basic_string_viewIcSt11char_traitsIcEE:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+    bl _ZNSt6chrono13get_tzdb_listEv
+    adrp x8, _ZNSt6chrono12_GLOBAL__N_16loadedE
+    mov x1, x20
+    mov x2, x19
+    ldp x20, x19, [sp, #16]
+    ldr x0, [x8, :lo12:_ZNSt6chrono12_GLOBAL__N_16loadedE]
+    ldr x30, [sp], #32
+    b _ZNKSt6chrono4tzdb11locate_zoneESt17basic_string_viewIcSt11char_traitsIcEE
+.p4294_0:
+    .cfi_endproc
+
+_ZNSt6chrono12current_zoneEv:
+    .cfi_startproc
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    bl _ZNSt6chrono13get_tzdb_listEv
+    adrp x8, _ZNSt6chrono12_GLOBAL__N_16loadedE
+    ldr x0, [x8, :lo12:_ZNSt6chrono12_GLOBAL__N_16loadedE]
+    ldr x30, [sp], #16
+    b _ZNKSt6chrono4tzdb12current_zoneEv
+.p4295_0:
+    .cfi_endproc
+
+_ZNSt6chrono12_GLOBAL__N_14spanESt17basic_string_viewIcSt11char_traitsIcEEPc:
+    cbz x0, .p4297_0
+    ldrb w8, [x1]
+    cmp w8, #45
+    cset w8, eq
+    b .p4297_1
+.p4297_0:
+    mov w8, wzr
+.p4297_1:
+    add x10, x1, w8, uxtw
+    sub x17, x0, w8, uxtw
+    mov w14, #34953
+    mov w9, wzr
+    mov w12, #3600
+    mov w11, #1
+    mov w13, #10
+    movk w14, #34952, lsl #16
+.p4297_2:
+    mov w16, wzr
+    cbz x17, .p4297_3
+    sub x15, x11, x17
+.p4297_4:
+    ldrb w17, [x10]
+    sub w18, w17, #48
+    cmp w18, #9
+    b.hi .p4297_5
+    madd w16, w16, w13, w18
+    add x15, x15, #1
+    add x10, x10, #1
+    cmp x15, #1
+    b.ne .p4297_4
+    b .p4297_3
+.p4297_5:
+    madd w9, w16, w12, w9
+    cmp w17, #58
+    b.ne .p4297_6
+    smull x16, w12, w14
+    add x10, x10, #1
+    lsr x16, x16, #32
+    add w16, w16, w12
+    add w12, w12, #59
+    asr w17, w16, #5
+    cmp w12, #118
+    add w16, w17, w16, lsr #31
+    neg x17, x15
+    mov w12, w16
+    b.hi .p4297_2
+    neg x11, x15
+.p4297_6:
+    cbz x2, .p4297_7
+    cbz x11, .p4297_8
+    ldrb w10, [x10]
+    b .p4297_9
+.p4297_3:
+    madd w9, w16, w12, w9
+    cbz x2, .p4297_7
+.p4297_8:
+    mov w10, #119
+.p4297_9:
+    strb w10, [x2]
+.p4297_7:
+    cmp w8, #0
+    cneg w0, w9, ne
+    ret
+.p4297_10:
+
+_ZNSt6chrono12_GLOBAL__N_18day_rule4readESt17basic_string_viewIcSt11char_traitsIcEES5_:
+    .cfi_startproc
+    stp x30, x23, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    mov x20, x4
+    mov x21, x3
+    mov x19, x0
+    cbz x1, .p4298_0
+    adrp x8, .p4298_1
+    add x8, x8, :lo12:.p4298_1
+    mov x0, x1
+    mov x1, x2
+    mov x2, x8
+    bl _ZNSt6chrono12_GLOBAL__N_15namedESt17basic_string_viewIcSt11char_traitsIcEEPKc
+    add w8, w0, #1
+    b .p4298_2
+.p4298_0:
+    mov w8, #1
+.p4298_2:
+    str w8, [x19]
+    cbz x21, .p4298_3
+    adrp x0, .p4298_4
+    add x0, x0, :lo12:.p4298_4
+    bl strlen
+    cmp x21, x0
+    csel x2, x21, x0, lo
+    cmp x0, x21
+    b.hi .p4298_5
+    cbz x0, .p4298_6
+    adrp x1, .p4298_4
+    add x1, x1, :lo12:.p4298_4
+    mov x0, x20
+    bl memcmp
+    cbz w0, .p4298_6
+.p4298_5:
+    mov x0, x20
+    mov w1, #61
+    mov x2, x21
+    bl memchr
+    cbz x0, .p4298_7
+    sub x22, x0, x20
+    cmn x22, #1
+    b.eq .p4298_7
+    sub x23, x22, #1
+    adrp x2, .p4298_8
+    add x2, x2, :lo12:.p4298_8
+    cmp x21, x23
+    mov x1, x20
+    csel x0, x21, x23, lo
+    bl _ZNSt6chrono12_GLOBAL__N_15namedESt17basic_string_viewIcSt11char_traitsIcEEPKc
+    str w0, [x19, #8]
+    add x10, x22, #1
+    ldrb w8, [x20, x23]
+    cmp w8, #62
+    cset w8, eq
+    subs x9, x21, x10
+    strb w8, [x19, #12]
+    mov w8, wzr
+    b.eq .p4298_9
+    add x10, x20, x10
+    mov w11, #10
+.p4298_10:
+    ldrb w12, [x10]
+    sub w12, w12, #48
+    cmp w12, #9
+    b.hi .p4298_9
+    madd w8, w8, w11, w12
+    subs x9, x9, #1
+    add x10, x10, #1
+    b.ne .p4298_10
+    b .p4298_9
+.p4298_7:
+    mov w8, wzr
+    mov w9, #10
+.p4298_11:
+    ldrb w10, [x20]
+    sub w10, w10, #48
+    cmp w10, #9
+    b.hi .p4298_9
+    madd w8, w8, w9, w10
+    subs x21, x21, #1
+    add x20, x20, #1
+    b.ne .p4298_11
+    b .p4298_9
+.p4298_6:
+    cmp x21, #3
+    b.ls .p4298_12
+    sub x0, x21, #4
+    adrp x2, .p4298_8
+    add x2, x2, :lo12:.p4298_8
+    add x1, x20, #4
+    bl _ZNSt6chrono12_GLOBAL__N_15namedESt17basic_string_viewIcSt11char_traitsIcEEPKc
+    mov w8, wzr
+    str w0, [x19, #8]
+.p4298_9:
+    str w8, [x19, #4]
+.p4298_3:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldp x30, x23, [sp], #48
+    ret
+.p4298_12:
+    adrp x0, .p4298_13
+    add x0, x0, :lo12:.p4298_13
+    adrp x1, .p4298_14
+    add x1, x1, :lo12:.p4298_14
+    mov w2, #4
+    mov x3, x21
+    bl _ZSt24__throw_out_of_range_fmtPKcz
+.p4298_15:
+    .cfi_endproc
+    .section .rodata
+.p4298_1:
+    .asciz "January\000February\000March\000April\000May\000June\000July\000August\000September\000October\000November\000December\000"
+.p4298_4:
+    .asciz "last"
+.p4298_8:
+    .asciz "Sunday\000Monday\000Tuesday\000Wednesday\000Thursday\000Friday\000Saturday\000"
+.p4298_13:
+    .asciz "%s: __pos (which is %zu) > __size (which is %zu)"
+.p4298_14:
+    .asciz "basic_string_view::substr"
+    .balign 4
+
+_ZNKSt6chrono12_GLOBAL__N_18day_rule10seconds_inEi:
+    .cfi_startproc
+    sub sp, sp, #32
+    stp x30, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    ldrsw x8, [x0, #4]
+    mov x19, x0
+    cbz w8, .p4299_0
+    ldrb w9, [x19]
+    sxth w10, w1
+    mov w13, #1461
+    cmp w9, #3
+    add w12, w9, #12
+    cset w11, lo
+    csel w9, w12, w9, lo
+    mov w12, #979
+    sub w10, w10, w11
+    mov w11, #34079
+    add w10, w10, #358, lsl #12
+    movk w11, #20971, lsl #16
+    add w10, w10, #1632
+    umull x11, w10, w11
+    mul w10, w10, w13
+    mov w13, #-2919
+    madd w9, w9, w12, w13
+    lsr x14, x11, #37
+    lsr x11, x11, #39
+    sub w11, w11, w14
+    add w10, w11, w10, lsr #2
+    add w9, w10, w9, lsr #5
+    mov w10, #40990
+    movk w10, #57343, lsl #16
+    add w9, w9, w10
+    add x8, x8, w9, sxtw
+    ldr w9, [x19, #8]
+    sub x8, x8, #1
+    tbnz w9, #31, .p4299_1
+    mov x10, #-261
+    mov x11, #9363
+    and x10, x10, x8, asr #63
+    movk x11, #37449, lsl #16
+    movk x11, #18724, lsl #32
+    add x10, x8, x10
+    movk x11, #9362, lsl #48
+    add x10, x10, #4
+    umulh x11, x10, x11
+    sub x12, x10, x11
+    add x11, x11, x12, lsr #1
+    mov w12, #9363
+    movk w12, #37449, lsl #16
+    lsr x11, x11, #2
+    sub w11, w11, w11, lsl #3
+    add w10, w10, w11
+    sub w11, w10, w9
+    sub w9, w9, w10
+    add w11, w11, #7
+    add w9, w9, #7
+    smull x10, w11, w12
+    mov w12, #18725
+    movk w12, #9362, lsl #16
+    umull x12, w9, w12
+    lsr x10, x10, #32
+    lsr x12, x12, #32
+    add w10, w10, w11
+    asr w13, w10, #2
+    sub w14, w9, w12
+    add w12, w12, w14, lsr #1
+    add w10, w13, w10, lsr #31
+    ldrb w14, [x19, #12]
+    lsr w12, w12, #2
+    lsl w13, w10, #3
+    cmp w14, #0
+    sub w12, w12, w12, lsl #3
+    sub w10, w13, w10
+    sub w10, w10, w11
+    add w9, w9, w12
+    csel w9, w10, w9, eq
+    add x8, x8, w9, sxtw
+    b .p4299_1
+.p4299_0:
+    ldr w8, [x19]
+    and w9, w1, #0xffff
+    add x0, sp, #12
+    bfi w9, w8, #16, #8
+    str w9, [sp, #12]
+    bl _ZNKSt6chrono19year_month_day_lastcvNS_10time_pointINS_3_V212system_clockENS_8durationIlSt5ratioILl86400ELl1EEEEEEEv
+    mov x8, #-261
+    mov x9, #9363
+    and x8, x8, x0, asr #63
+    movk x9, #37449, lsl #16
+    movk x9, #18724, lsl #32
+    add x8, x0, x8
+    movk x9, #9362, lsl #48
+    add x8, x8, #4
+    umulh x9, x8, x9
+    sub x10, x8, x9
+    add x9, x9, x10, lsr #1
+    ldr w10, [x19, #8]
+    lsr x9, x9, #2
+    sub w9, w9, w9, lsl #3
+    add w8, w8, w9
+    mov w9, #9363
+    sub w8, w8, w10
+    movk w9, #37449, lsl #16
+    add w8, w8, #7
+    smull x9, w8, w9
+    lsr x9, x9, #32
+    add w9, w9, w8
+    asr w10, w9, #2
+    add w9, w10, w9, lsr #31
+    sub w9, w9, w9, lsl #3
+    add w8, w8, w9
+    sub x8, x0, w8, sxtw
+.p4299_1:
+    mov w9, #20864
+    ldp x30, x19, [sp, #16]
+    movk w9, #1, lsl #16
+    mul x0, x8, x9
+    add sp, sp, #32
+    ret
+.p4299_2:
+    .cfi_endproc
+
+_ZNSt6chrono12_GLOBAL__N_15namedESt17basic_string_viewIcSt11char_traitsIcEEPKc:
+    .cfi_startproc
+    stp x30, x23, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    ldrb w8, [x2]
+    cbz w8, .p4300_0
+    mov x19, x2
+    mov x21, x1
+    mov x22, x0
+    mov w20, wzr
+.p4300_1:
+    mov x0, x19
+    bl strlen
+    cmp x0, x22
+    mov x23, x0
+    csel x2, x0, x22, lo
+    cmp x22, x0
+    b.hi .p4300_2
+    cbz x2, .p4300_3
+    mov x0, x19
+    mov x1, x21
+    bl memcmp
+    cbz w0, .p4300_3
+.p4300_2:
+    add x19, x23, x19
+    add w20, w20, #1
+    ldrb w8, [x19, #1]!
+    cbnz w8, .p4300_1
+.p4300_0:
+    mov w20, wzr
+.p4300_3:
+    mov w0, w20
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldp x30, x23, [sp], #48
+    ret
+.p4300_4:
+    .cfi_endproc
+
+_ZNKSt6chrono19year_month_day_lastcvNS_10time_pointINS_3_V212system_clockENS_8durationIlSt5ratioILl86400ELl1EEEEEEEv:
+    .cfi_startproc
+    ldrh w8, [x0]
+    mov w9, #23593
+    mov w10, #1310
+    mov w11, #15
+    mov w13, #1461
+    madd w9, w8, w9, w10
+    ldrb w10, [x0, #2]
+    add w12, w10, #12
+    and w9, w9, #0xffff
+    cmp w9, #2621
+    mov w9, #3
+    csel w9, w11, w9, lo
+    eor w11, w10, w10, lsr #3
+    tst w9, w8
+    mov w9, #28
+    sxth w8, w8
+    cinc w9, w9, eq
+    orr w11, w11, #0x1e
+    cmp w10, #2
+    csel w9, w9, w11, eq
+    cmp w10, #3
+    cset w11, lo
+    csel w10, w12, w10, lo
+    mov w12, #979
+    sub w8, w8, w11
+    mov w11, #34079
+    add w8, w8, #358, lsl #12
+    movk w11, #20971, lsl #16
+    add w8, w8, #1632
+    umull x11, w8, w11
+    mul w8, w8, w13
+    mov w13, #-2919
+    madd w10, w10, w12, w13
+    lsr x14, x11, #37
+    lsr x11, x11, #39
+    sub w11, w11, w14
+    add w8, w11, w8, lsr #2
+    add w8, w8, w10, lsr #5
+    add w8, w8, w9, uxtb
+    mov w9, #40989
+    movk w9, #57343, lsl #16
+    add w8, w8, w9
+    sxtw x0, w8
+    ret
+.p4301_0:
+    .cfi_endproc
+
+_ZNSt6vectorIZNSt6chrono12_GLOBAL__N_18state_atERKNS1_3eraExE6changeSaIS5_EE9push_backEOS5_:
+    .cfi_startproc
+    stp x30, x25, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w30, -64
+    ldp x8, x9, [x0, #8]
+    mov x19, x0
+    mov x22, x1
+    cmp x8, x9
+    b.eq .p4302_0
+    ldr q0, [x22]
+    str q0, [x8]
+    ldr x8, [x19, #8]
+    add x8, x8, #16
+    str x8, [x19, #8]
+    b .p4302_1
+.p4302_0:
+    ldr x20, [x19]
+    mov x9, #9223372036854775792
+    sub x21, x8, x20
+    cmp x21, x9
+    b.eq .p4302_2
+    asr x25, x21, #4
+    cmp x8, x20
+    mov x10, #576460752303423487
+    csinc x8, x25, xzr, ne
+    adds x9, x8, x21, asr #4
+    cmp x9, x10
+    csel x9, x9, x10, lo
+    cmn x8, x21, asr #4
+    csel x24, x10, x9, hs
+    cbz x24, .p4302_3
+    lsl x0, x24, #4
+    bl _Znwm
+    mov x23, x0
+    b .p4302_4
+.p4302_3:
+    mov x23, xzr
+.p4302_4:
+    ldr q0, [x22]
+    cmp x21, #1
+    str q0, [x23, x25, lsl #4]
+    b.lt .p4302_5
+    mov x0, x23
+    mov x1, x20
+    mov x2, x21
+    bl memmove
+.p4302_5:
+    add x8, x23, x21
+    add x21, x8, #16
+    cbz x20, .p4302_6
+    mov x0, x20
+    bl _ZdlPv
+.p4302_6:
+    add x8, x23, x24, lsl #4
+    stp x23, x21, [x19]
+    str x8, [x19, #16]
+.p4302_1:
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x24, x23, [sp, #16]
+    ldp x30, x25, [sp], #64
+    ret
+.p4302_2:
+    adrp x0, .p4302_7
+    add x0, x0, :lo12:.p4302_7
+    bl _ZSt20__throw_length_errorPKc
+.p4302_8:
+    .cfi_endproc
+    .section .rodata
+.p4302_7:
+    .asciz "vector::_M_realloc_insert"
+    .balign 4
+
+_ZNSt6chrono14year_month_day12_S_from_daysERKNS_8durationIlSt5ratioILl86400ELl1EEEE:
+    ldr x8, [x0]
+    mov w9, #32651
+    mov w10, #15025
+    movk w9, #32769, lsl #16
+    movk w10, #2, lsl #16
+    mov w11, #65483
+    add w8, w9, w8, lsl #2
+    mov w9, #1725
+    movk w11, #23375, lsl #16
+    movk w9, #14699, lsl #16
+    mov w12, #1305
+    mov w14, #100
+    umull x9, w8, w9
+    movk w12, #3, lsl #16
+    lsr x9, x9, #47
+    msub w8, w9, w10, w8
+    mov w10, #56161
+    movk w10, #44, lsl #16
+    orr w8, w8, #0x3
+    umull x8, w8, w10
+    and x10, x8, #0xffffffff
+    umull x10, w10, w11
+    mov w11, #2141
+    lsr x10, x10, #54
+    madd w10, w10, w11, w12
+    mov w12, #31345
+    and w11, w10, #0xffff
+    and w13, w10, #0x3f0000
+    mul w11, w11, w12
+    lsr x12, x8, #32
+    madd w9, w9, w14, w12
+    mov w12, #59335
+    movk w12, #54904, lsl #16
+    lsr w11, w11, #2
+    cmp w8, w12
+    add w8, w13, #3904, lsl #12
+    csel w8, w8, w10, hi
+    cinc w9, w9, hi
+    mov w10, #39328
+    and w11, w11, #0x1f000000
+    bfxil w11, w8, #0, #24
+    add w8, w9, w10
+    bfxil w11, w8, #0, #16
+    mov w8, #16777216
+    add w0, w11, w8
+    ret
+.p4303_0:
+
+_ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEElNS0_5__ops15_Iter_less_iterEEvT_SF_T0_T1_:
+    sub sp, sp, #144
+    stp x22, x21, [sp, #112]
+    sub x22, x1, x0
+    asr x21, x22, #4
+    stp x30, x25, [sp, #80]
+    stp x24, x23, [sp, #96]
+    cmp x21, #17
+    stp x20, x19, [sp, #128]
+    b.lt .p4304_0
+    mov x19, x0
+    mov x20, x2
+    cbz x2, .p4304_1
+    add x23, x19, #16
+    neg x24, x19
+    mov x8, x1
+.p4304_2:
+    lsr x9, x21, #1
+    ldr x12, [x19, #16]
+    mov x10, x8
+    ldr x11, [x10, #-16]!
+    add x9, x19, x9, lsl #4
+    ldr x13, [x9]
+    cmp x12, x13
+    b.ge .p4304_3
+    cmp x13, x11
+    b.lt .p4304_4
+    cmp x12, x11
+    b.ge .p4304_5
+    b .p4304_6
+.p4304_3:
+    cmp x12, x11
+    b.ge .p4304_7
+.p4304_5:
+    ldr q0, [x23]
+    ldr q1, [x19]
+    str q0, [x19]
+    str q1, [x23]
+    b .p4304_8
+.p4304_7:
+    cmp x13, x11
+    b.ge .p4304_4
+.p4304_6:
+    ldr q0, [x19]
+    str q0, [sp, #64]
+    ldr q1, [x10]
+    str q1, [x19]
+    str q0, [x10]
+    b .p4304_8
+.p4304_4:
+    ldr q0, [x9]
+    ldr q1, [x19]
+    str q0, [x19]
+    str q1, [x9]
+.p4304_8:
+    sub x20, x20, #1
+    mov x10, x23
+.p4304_9:
+    ldr x9, [x19]
+    sub x22, x10, #16
+    mov x25, x22
+.p4304_10:
+    ldr x10, [x25, #16]!
+    add x22, x22, #16
+    cmp x10, x9
+    b.lt .p4304_10
+    add x10, x25, #16
+.p4304_11:
+    ldr x11, [x8, #-16]!
+    cmp x9, x11
+    b.lt .p4304_11
+    cmp x25, x8
+    b.hs .p4304_12
+    ldr q0, [x25]
+    str q0, [sp, #64]
+    ldr q0, [x8]
+    str q0, [x25]
+    ldr q0, [sp, #64]
+    str q0, [x8]
+    b .p4304_9
+.p4304_12:
+    mov x0, x22
+    mov x2, x20
+    bl _ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEElNS0_5__ops15_Iter_less_iterEEvT_SF_T0_T1_
+    add x8, x24, x22
+    asr x21, x8, #4
+    cmp x21, #16
+    b.le .p4304_0
+    mov x8, x25
+    mov x1, x22
+    cbnz x20, .p4304_2
+    sub x22, x22, x19
+    b .p4304_13
+.p4304_1:
+    mov x25, x1
+.p4304_13:
+    sub x8, x21, #2
+    lsr x20, x8, #1
+    add x8, x19, x20, lsl #4
+    add x23, x8, #8
+.p4304_14:
+    ldp x3, x4, [x23, #-8]
+    mov x0, x19
+    mov x1, x20
+    mov x2, x21
+    bl _ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEElS7_NS0_5__ops15_Iter_less_iterEEvT_T0_SG_T1_T2_
+    sub x20, x20, #1
+    sub x23, x23, #16
+    cmn x20, #1
+    b.ne .p4304_14
+    cmp x22, #17
+    b.lt .p4304_0
+    sub x20, x25, #16
+    sub x21, x25, x19
+.p4304_15:
+    sub x21, x21, #16
+    ldp x3, x4, [x20]
+    ldr q0, [x19]
+    asr x2, x21, #4
+    mov x0, x19
+    mov x1, xzr
+    str q0, [x20], #-16
+    bl _ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEElS7_NS0_5__ops15_Iter_less_iterEEvT_T0_SG_T1_T2_
+    cmp x21, #16
+    b.gt .p4304_15
+.p4304_0:
+    ldp x20, x19, [sp, #128]
+    ldp x22, x21, [sp, #112]
+    ldp x24, x23, [sp, #96]
+    ldp x30, x25, [sp, #80]
+    add sp, sp, #144
+    ret
+.p4304_16:
+
+_ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEElS7_NS0_5__ops15_Iter_less_iterEEvT_T0_SG_T1_T2_:
+    subs x8, x2, #1
+    csel x8, x2, x8, lt
+    asr x9, x8, #1
+    mov x8, x1
+    cmp x9, x1
+    b.le .p4305_0
+    mov x10, x1
+.p4305_1:
+    lsl x8, x10, #1
+    mov w11, #1
+    bfi x11, x10, #1, #63
+    add x8, x8, #2
+    lsl x12, x8, #4
+    lsl x13, x11, #4
+    ldr x12, [x0, x12]
+    ldr x13, [x0, x13]
+    cmp x12, x13
+    csel x8, x11, x8, lt
+    ldr q0, [x0, x8, lsl #4]
+    cmp x8, x9
+    str q0, [x0, x10, lsl #4]
+    mov x10, x8
+    b.lt .p4305_1
+.p4305_0:
+    tbnz w2, #0, .p4305_2
+    sub x9, x2, #2
+    cmp x8, x9, asr #1
+    b.ne .p4305_2
+    mov w9, #1
+    orr x9, x9, x8, lsl #1
+    ldr q0, [x0, x9, lsl #4]
+    str q0, [x0, x8, lsl #4]
+    mov x8, x9
+.p4305_2:
+    cmp x8, x1
+    b.le .p4305_3
+.p4305_4:
+    subs x9, x8, #1
+    csel x9, x8, x9, lt
+    asr x9, x9, #1
+    add x10, x0, x9, lsl #4
+    ldr x11, [x10]
+    cmp x11, x3
+    b.ge .p4305_3
+    ldr q0, [x10]
+    cmp x9, x1
+    str q0, [x0, x8, lsl #4]
+    mov x8, x9
+    b.gt .p4305_4
+    b .p4305_5
+.p4305_3:
+    mov x9, x8
+.p4305_5:
+    add x8, x0, x9, lsl #4
+    stp x3, x4, [x8]
+    ret
+.p4305_6:
+
+_ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPZNSt6chrono12_GLOBAL__N_18state_atERKNS3_3eraExE6changeSt6vectorIS7_SaIS7_EEEENS0_5__ops15_Iter_less_iterEEvT_SF_T0_:
+    cmp x0, x1
+    b.eq .p4306_0
+    sub sp, sp, #48
+    add x9, x0, #16
+    stp x20, x19, [sp, #32]
+    mov x19, x1
+    mov x20, x0
+    cmp x9, x1
+    stp x30, x21, [sp, #16]
+    b.eq .p4306_1
+    mov x8, x20
+.p4306_2:
+    mov x21, x9
+    ldr x9, [x9]
+    ldr x10, [x20]
+    cmp x9, x10
+    b.ge .p4306_3
+    sub x2, x21, x20
+    ldr q0, [x21]
+    asr x9, x2, #4
+    str q0, [sp]
+    cmp x9, #2
+    b.lt .p4306_4
+    sub x8, x8, x9, lsl #4
+    mov x1, x20
+    add x0, x8, #32
+    bl memmove
+.p4306_5:
+    ldr q0, [sp]
+    str q0, [x20]
+    b .p4306_6
+.p4306_3:
+    ldr x10, [x8]
+    ldr x8, [x8, #24]
+    mov x11, x21
+    cmp x9, x10
+    b.ge .p4306_7
+    mov x10, x21
+.p4306_8:
+    ldur x12, [x10, #-32]
+    ldur q0, [x10, #-16]
+    sub x11, x10, #16
+    cmp x9, x12
+    str q0, [x10]
+    mov x10, x11
+    b.lt .p4306_8
+.p4306_7:
+    stp x9, x8, [x11]
+.p4306_6:
+    add x9, x21, #16
+    mov x8, x21
+    cmp x9, x19
+    b.ne .p4306_2
+    b .p4306_1
+.p4306_4:
+    cmp x2, #16
+    b.ne .p4306_5
+    ldr q0, [x20]
+    str q0, [x8, #16]
+    b .p4306_5
+.p4306_1:
+    ldp x20, x19, [sp, #32]
+    ldp x30, x21, [sp, #16]
+    add sp, sp, #48
+.p4306_0:
+    ret
+.p4306_9:
+
+_ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    ldp x8, x9, [x0, #8]
+    mov x19, x0
+    mov x2, x1
+    cmp x8, x9
+    b.eq .p4314_0
+    mov x0, x8
+    mov x1, x2
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    ldr x8, [x19, #8]
+    add x8, x8, #64
+    str x8, [x19, #8]
+    b .p4314_1
+.p4314_0:
+    mov x0, x19
+    mov x1, x8
+    bl _ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_
+    ldr x8, [x19, #8]
+.p4314_1:
+    sub x0, x8, #64
+    ldp x30, x19, [sp], #16
+    ret
+.p4314_2:
+    .cfi_endproc
+
+_ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_:
+    .cfi_startproc
+    str x30, [sp, #-80]!
+    stp x26, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x25, x2
+    mov x21, x1
+    adrp x2, .p4315_0
+    add x2, x2, :lo12:.p4315_0
+    mov w1, #1
+    mov x19, x0
+    bl _ZNKSt6vectorINSt6chrono14time_zone_linkESaIS1_EE12_M_check_lenEmPKc
+    ldp x22, x23, [x19]
+    mov x20, x0
+    sub x8, x21, x22
+    asr x26, x8, #6
+    cbz x0, .p4315_1
+    mov x0, x19
+    mov x1, x20
+    mov x2, xzr
+    bl _ZNSt15__new_allocatorINSt6chrono14time_zone_linkEE8allocateEmPKv
+    mov x24, x0
+    b .p4315_2
+.p4315_1:
+    mov x24, xzr
+.p4315_2:
+    add x0, x24, x26, lsl #6
+    mov x1, x25
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    mov x0, x22
+    mov x1, x21
+    mov x2, x24
+    mov x3, x19
+    bl _ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EE11_S_relocateEPS1_S4_S4_RS2_
+    add x2, x0, #64
+    mov x0, x21
+    mov x1, x23
+    mov x3, x19
+    bl _ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EE11_S_relocateEPS1_S4_S4_RS2_
+    mov x21, x0
+    cbz x22, .p4315_3
+    mov x0, x22
+    bl _ZdlPv
+.p4315_3:
+    add x8, x24, x20, lsl #6
+    stp x24, x21, [x19]
+    ldp x22, x21, [sp, #48]
+    str x8, [x19, #16]
+    ldp x20, x19, [sp, #64]
+    ldp x24, x23, [sp, #32]
+    ldp x26, x25, [sp, #16]
+    ldr x30, [sp], #80
+    ret
+.p4315_4:
+    .cfi_endproc
+    .section .rodata
+.p4315_0:
+    .asciz "vector::_M_realloc_insert"
+    .balign 4
+
+_ZNSt6chrono14time_zone_linkC2EOS0_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x20, x0
+    add x0, x0, #16
+    mov x21, x1
+    str x0, [x20]
+    mov x19, x1
+    ldr x1, [x21], #16
+    cmp x1, x21
+    b.eq .p4316_0
+    str x1, [x20]
+    ldr x8, [x21]
+    str x8, [x20, #16]
+    b .p4316_1
+.p4316_0:
+    ldr x8, [x19, #8]
+    add x2, x8, #1
+    bl memcpy
+.p4316_1:
+    ldr x8, [x19, #8]
+    add x0, x20, #48
+    str x8, [x20, #8]
+    stp x21, xzr, [x19]
+    add x21, x19, #48
+    strb wzr, [x19, #16]
+    str x0, [x20, #32]
+    ldr x1, [x19, #32]
+    cmp x1, x21
+    b.eq .p4316_2
+    str x1, [x20, #32]
+    ldr x8, [x21]
+    str x8, [x20, #48]
+    b .p4316_3
+.p4316_2:
+    ldr x8, [x19, #40]
+    add x2, x8, #1
+    bl memcpy
+.p4316_3:
+    ldr x8, [x19, #40]
+    str x8, [x20, #40]
+    stp x21, xzr, [x19, #32]
+    strb wzr, [x19, #48]
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4316_4:
+    .cfi_endproc
+
+_ZNKSt6vectorINSt6chrono14time_zone_linkESaIS1_EE12_M_check_lenEmPKc:
+    .cfi_startproc
+    ldp x10, x9, [x0]
+    mov x8, #144115188075855871
+    sub x9, x9, x10
+    sub x10, x8, x9, asr #6
+    cmp x10, x1
+    b.lo .p4317_0
+    asr x9, x9, #6
+    cmp x9, x1
+    csel x10, x9, x1, hi
+    adds x11, x10, x9
+    cmp x11, x8
+    csel x11, x11, x8, lo
+    cmn x10, x9
+    csel x0, x8, x11, hs
+    ret
+.p4317_0:
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x0, x2
+    bl _ZSt20__throw_length_errorPKc
+.p4317_1:
+    .cfi_endproc
+
+_ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EE11_S_relocateEPS1_S4_S4_RS2_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    cmp x0, x1
+    mov x19, x2
+    b.eq .p4318_0
+    mov x20, x1
+    mov x21, x0
+.p4318_1:
+    mov x0, x19
+    mov x1, x21
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    ldr x0, [x21, #32]
+    add x21, x21, #48
+    cmp x0, x21
+    b.eq .p4318_2
+    bl _ZdlPv
+.p4318_2:
+    ldur x0, [x21, #-48]
+    sub x21, x21, #32
+    cmp x0, x21
+    b.eq .p4318_3
+    bl _ZdlPv
+.p4318_3:
+    add x21, x21, #48
+    add x19, x19, #64
+    cmp x21, x20
+    b.ne .p4318_1
+.p4318_0:
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4318_4:
+    .cfi_endproc
+
+_ZNSt15__new_allocatorINSt6chrono14time_zone_linkEE8allocateEmPKv:
+    .cfi_startproc
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    lsr x8, x1, #57
+    cbnz x8, .p4319_0
+    lsl x0, x1, #6
+    ldr x30, [sp], #16
+    b _Znwm
+.p4319_0:
+    lsr x8, x1, #58
+    cbz x8, .p4319_1
+    bl _ZSt28__throw_bad_array_new_lengthv
+.p4319_1:
+    bl _ZSt17__throw_bad_allocv
+.p4319_2:
+    .cfi_endproc
+
+_ZNSt6vectorINSt6chrono9time_zoneESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    ldp x8, x9, [x0, #8]
+    mov x19, x0
+    mov x2, x1
+    cmp x8, x9
+    b.eq .p4320_0
+    mov x0, x8
+    mov x1, x2
+    bl _ZNSt6chrono9time_zoneC2EOS0_
+    ldr x8, [x19, #8]
+    add x8, x8, #40
+    str x8, [x19, #8]
+    b .p4320_1
+.p4320_0:
+    mov x0, x19
+    mov x1, x8
+    bl _ZNSt6vectorINSt6chrono9time_zoneESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_
+    ldr x8, [x19, #8]
+.p4320_1:
+    sub x0, x8, #40
+    ldp x30, x19, [sp], #16
+    ret
+.p4320_2:
+    .cfi_endproc
+
+_ZNSt6vectorINSt6chrono9time_zoneESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_:
+    .cfi_startproc
+    str x30, [sp, #-80]!
+    stp x26, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x24, x2
+    mov x20, x1
+    adrp x2, .p4321_0
+    add x2, x2, :lo12:.p4321_0
+    mov w1, #1
+    mov x19, x0
+    bl _ZNKSt6vectorINSt6chrono9time_zoneESaIS1_EE12_M_check_lenEmPKc
+    ldp x22, x26, [x19]
+    mov x9, #-3689348814741910324
+    movk x9, #52429
+    mov x21, x0
+    sub x8, x20, x22
+    asr x8, x8, #3
+    mul x25, x8, x9
+    cbz x0, .p4321_1
+    mov x0, x19
+    mov x1, x21
+    mov x2, xzr
+    bl _ZNSt15__new_allocatorINSt6chrono9time_zoneEE8allocateEmPKv
+    mov x23, x0
+    b .p4321_2
+.p4321_1:
+    mov x23, xzr
+.p4321_2:
+    mov w8, #40
+    mov x1, x24
+    madd x0, x25, x8, x23
+    bl _ZNSt6chrono9time_zoneC2EOS0_
+    cmp x22, x20
+    mov x24, x23
+    b.eq .p4321_3
+    mov x24, x23
+    mov x25, x22
+.p4321_4:
+    mov x0, x24
+    mov x1, x25
+    bl _ZNSt6chrono9time_zoneC2EOS0_
+    mov x0, x25
+    bl _ZNSt6chrono9time_zoneD2Ev
+    add x25, x25, #40
+    add x24, x24, #40
+    cmp x25, x20
+    b.ne .p4321_4
+.p4321_3:
+    cmp x26, x20
+.p4321_5:
+    add x24, x24, #40
+    b.eq .p4321_6
+    mov x0, x24
+    mov x1, x20
+    bl _ZNSt6chrono9time_zoneC2EOS0_
+    mov x0, x20
+    bl _ZNSt6chrono9time_zoneD2Ev
+    add x20, x20, #40
+    cmp x20, x26
+    b .p4321_5
+.p4321_6:
+    cbz x22, .p4321_7
+    mov x0, x22
+    bl _ZdlPv
+.p4321_7:
+    mov w8, #40
+    stp x23, x24, [x19]
+    madd x8, x21, x8, x23
+    ldp x22, x21, [sp, #48]
+    ldp x24, x23, [sp, #32]
+    ldp x26, x25, [sp, #16]
+    str x8, [x19, #16]
+    ldp x20, x19, [sp, #64]
+    ldr x30, [sp], #80
+    ret
+.p4321_8:
+    .cfi_endproc
+    .section .rodata
+.p4321_0:
+    .asciz "vector::_M_realloc_insert"
+    .balign 4
+
+_ZNSt6chrono9time_zoneC2EOS0_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x20, x0
+    add x0, x0, #16
+    mov x21, x1
+    str x0, [x20]
+    mov x19, x1
+    ldr x1, [x21], #16
+    cmp x1, x21
+    b.eq .p4322_0
+    str x1, [x20]
+    ldr x8, [x21]
+    str x8, [x20, #16]
+    b .p4322_1
+.p4322_0:
+    ldr x8, [x19, #8]
+    add x2, x8, #1
+    bl memcpy
+.p4322_1:
+    ldr x8, [x19, #8]
+    str x8, [x20, #8]
+    ldr x8, [x19, #32]
+    stp x21, xzr, [x19]
+    strb wzr, [x19, #16]
+    str x8, [x20, #32]
+    str xzr, [x19, #32]
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4322_2:
+    .cfi_endproc
+
+_ZNKSt6vectorINSt6chrono9time_zoneESaIS1_EE12_M_check_lenEmPKc:
+    .cfi_startproc
+    ldp x9, x8, [x0]
+    sub x8, x8, x9
+    mov x9, #-3689348814741910324
+    asr x8, x8, #3
+    movk x9, #52429
+    mul x9, x8, x9
+    mov x8, #3689348814741910323
+    movk x8, #819, lsl #48
+    sub x10, x8, x9
+    cmp x10, x1
+    b.lo .p4323_0
+    cmp x9, x1
+    csel x10, x9, x1, hi
+    adds x11, x10, x9
+    cmp x11, x8
+    csel x11, x11, x8, lo
+    cmn x10, x9
+    csel x0, x8, x11, hs
+    ret
+.p4323_0:
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x0, x2
+    bl _ZSt20__throw_length_errorPKc
+.p4323_1:
+    .cfi_endproc
+
+_ZNSt15__new_allocatorINSt6chrono9time_zoneEE8allocateEmPKv:
+    .cfi_startproc
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x8, #3689348814741910323
+    movk x8, #13108
+    movk x8, #819, lsl #48
+    cmp x1, x8
+    b.hs .p4324_0
+    add x8, x1, x1, lsl #2
+    lsl x0, x8, #3
+    ldr x30, [sp], #16
+    b _Znwm
+.p4324_0:
+    mov x8, #7378697629483820646
+    movk x8, #26215
+    movk x8, #1638, lsl #48
+    cmp x1, x8
+    b.lo .p4324_1
+    bl _ZSt28__throw_bad_array_new_lengthv
+.p4324_1:
+    bl _ZSt17__throw_bad_allocv
+.p4324_2:
+    .cfi_endproc
+
+_ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEElNS0_5__ops15_Iter_less_iterEEvT_SB_T0_T1_:
+    .cfi_startproc
+    sub x8, x1, x0
+    cmp x8, #641
+    b.lt .p4325_0
+    str x30, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w30, -64
+    mov x23, #-3689348814741910324
+    mov x20, x1
+    mov x19, x0
+    sub x21, x2, #1
+    movk x23, #52429
+    mov w24, #40
+.p4325_1:
+    cmn x21, #1
+    b.eq .p4325_2
+    umulh x8, x8, x23
+    sub x3, x20, #40
+    add x1, x19, #40
+    mov x0, x19
+    lsr x8, x8, #6
+    madd x2, x8, x24, x19
+    bl _ZSt22__move_median_to_firstIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_SB_T0_
+    add x0, x19, #40
+    mov x1, x20
+    mov x2, x19
+    bl _ZSt21__unguarded_partitionIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEET_SB_SB_SB_T0_
+    mov x1, x20
+    mov x2, x21
+    mov x22, x0
+    bl _ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEElNS0_5__ops15_Iter_less_iterEEvT_SB_T0_T1_
+    sub x8, x22, x19
+    sub x21, x21, #1
+    mov x20, x22
+    cmp x8, #640
+    b.gt .p4325_1
+    b .p4325_3
+.p4325_2:
+    mov x0, x19
+    mov x1, x20
+    mov x2, x20
+    bl _ZSt13__heap_selectIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_T0_
+    neg x21, x19
+.p4325_4:
+    sub x20, x20, #40
+    add x3, sp, #15
+    mov x0, x19
+    mov x1, x20
+    mov x2, x20
+    bl _ZSt10__pop_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_RT0_
+    add x8, x21, x20
+    cmp x8, #40
+    b.gt .p4325_4
+.p4325_3:
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x24, x23, [sp, #16]
+    ldr x30, [sp], #64
+.p4325_0:
+    ret
+.p4325_5:
+    .cfi_endproc
+
+_ZSt22__final_insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    sub x8, x1, x0
+    mov x19, x1
+    cmp x8, #641
+    b.lt .p4326_0
+    add x20, x0, #640
+    mov x1, x20
+    bl _ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_
+    cmp x20, x19
+    b.eq .p4326_1
+    mov x21, x20
+.p4326_2:
+    mov x0, x20
+    bl _ZSt25__unguarded_linear_insertIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops14_Val_less_iterEEvT_T0_
+    add x21, x21, #40
+    add x20, x20, #40
+    cmp x21, x19
+    b.ne .p4326_2
+.p4326_1:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4326_0:
+    mov x1, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    b _ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_
+.p4326_3:
+    .cfi_endproc
+
+_ZSt13__heap_selectIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_T0_:
+    .cfi_startproc
+    sub sp, sp, #64
+    stp x30, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    mov x19, x2
+    add x2, sp, #12
+    mov x20, x1
+    mov x21, x0
+    strb w3, [sp, #12]
+    bl _ZSt11__make_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_RT0_
+    cmp x20, x19
+    b.hs .p4327_0
+    mov x22, x20
+    mov x23, x20
+.p4327_1:
+    mov x0, x23
+    mov x1, x21
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    tbz w0, #31, .p4327_2
+    add x3, sp, #12
+    mov x0, x21
+    mov x1, x20
+    mov x2, x22
+    bl _ZSt10__pop_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_RT0_
+.p4327_2:
+    add x23, x23, #40
+    add x22, x22, #40
+    cmp x23, x19
+    b.lo .p4327_1
+.p4327_0:
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x30, x23, [sp, #16]
+    add sp, sp, #64
+    ret
+.p4327_3:
+    .cfi_endproc
+
+_ZSt11__make_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_RT0_:
+.p4328_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4328_1
+    sub sp, sp, #160
+    str x30, [sp, #80]
+    stp x26, x25, [sp, #96]
+    stp x24, x23, [sp, #112]
+    stp x22, x21, [sp, #128]
+    stp x20, x19, [sp, #144]
+    .cfi_def_cfa_offset 160
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    sub x8, x1, x0
+    cmp x8, #80
+    b.lt .p4328_2
+    asr x8, x8, #3
+    mov x9, #-3689348814741910324
+    mov x10, sp
+    movk x9, #52429
+    mov x19, x0
+    add x23, x10, #16
+    mul x20, x8, x9
+    add x9, sp, #40
+    add x22, x9, #16
+    sub x8, x20, #2
+    lsr x21, x8, #1
+    mov w8, #40
+    madd x8, x21, x8, x0
+    add x24, x8, #32
+.p4328_3:
+    str x22, [sp, #40]
+    sub x26, x24, #16
+    ldur x1, [x24, #-32]
+    cmp x26, x1
+    b.eq .p4328_4
+    str x1, [sp, #40]
+    ldur x8, [x24, #-16]
+    str x8, [sp, #56]
+    ldur x25, [x24, #-24]
+    b .p4328_5
+.p4328_4:
+    ldur x25, [x24, #-24]
+    mov x0, x22
+    add x2, x25, #1
+    bl memcpy
+    mov x1, x22
+.p4328_5:
+    stp x26, xzr, [x24, #-32]
+    ldr x26, [x24]
+    cmp x1, x22
+    sturb wzr, [x24, #-16]
+    str x26, [sp, #72]
+    str xzr, [x24]
+    str x23, [sp]
+    b.eq .p4328_6
+    ldr x8, [sp, #56]
+    str x1, [sp]
+    str x8, [sp, #16]
+    b .p4328_7
+.p4328_6:
+    add x2, x25, #1
+    mov x0, x23
+    mov x1, x22
+    bl memcpy
+.p4328_7:
+    stp x22, xzr, [sp, #40]
+    strb wzr, [sp, #56]
+    str x25, [sp, #8]
+    str x26, [sp, #32]
+    str xzr, [sp, #72]
+.p4328_8:
+    mov x3, sp
+    mov x0, x19
+    mov x1, x21
+    mov x2, x20
+    bl _ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops15_Iter_less_iterEEvT_T0_SC_T1_T2_
+.p4328_9:
+    mov x0, sp
+    bl _ZNSt6chrono9time_zoneD2Ev
+    add x0, sp, #40
+    sub x21, x21, #1
+    bl _ZNSt6chrono9time_zoneD2Ev
+    cmn x21, #1
+    sub x24, x24, #40
+    b.ne .p4328_3
+.p4328_2:
+    ldp x20, x19, [sp, #144]
+    ldr x30, [sp, #80]
+    ldp x22, x21, [sp, #128]
+    ldp x24, x23, [sp, #112]
+    ldp x26, x25, [sp, #96]
+    add sp, sp, #160
+    ret
+.p4328_10:
+.p4328_11:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt6chrono9time_zoneD2Ev
+    add x0, sp, #40
+    bl _ZNSt6chrono9time_zoneD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p4328_12:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4328_1:
+    .byte 255, 255, 1
+    .uleb128 .p4328_13-.p4328_14
+.p4328_14:
+    .uleb128 .p4328_0-.p4328_0
+    .uleb128 .p4328_8-.p4328_0
+    .byte 0, 0
+    .uleb128 .p4328_8-.p4328_0
+    .uleb128 .p4328_9-.p4328_8
+    .uleb128 .p4328_11-.p4328_0
+    .byte 0
+    .uleb128 .p4328_9-.p4328_0
+    .uleb128 .p4328_12-.p4328_9
+    .byte 0, 0
+.p4328_13:
+    .balign 4
+
+_ZSt10__pop_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_RT0_:
+.p4329_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4329_1
+    sub sp, sp, #144
+    str x30, [sp, #80]
+    stp x24, x23, [sp, #96]
+    stp x22, x21, [sp, #112]
+    stp x20, x19, [sp, #128]
+    .cfi_def_cfa_offset 144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w30, -64
+    add x8, sp, #40
+    mov x23, x2
+    mov x21, x1
+    add x20, x8, #16
+    mov x22, x2
+    mov x19, x0
+    str x20, [sp, #40]
+    ldr x1, [x23], #16
+    cmp x1, x23
+    b.eq .p4329_2
+    ldr x8, [x22, #16]
+    str x1, [sp, #40]
+    str x8, [sp, #56]
+    ldr x24, [x22, #8]
+    b .p4329_3
+.p4329_2:
+    ldr x24, [x22, #8]
+    mov x0, x20
+    add x2, x24, #1
+    bl memcpy
+.p4329_3:
+    ldr x8, [x22, #32]
+    mov x0, x22
+    mov x1, x19
+    str x24, [sp, #48]
+    stp x23, xzr, [x22]
+    strb wzr, [x22, #16]
+    str x8, [sp, #72]
+    str xzr, [x22, #32]
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    sub x8, x21, x19
+    mov x9, #-3689348814741910324
+    asr x8, x8, #3
+    movk x9, #52429
+    mul x21, x8, x9
+    ldr x8, [sp, #40]
+    mov x9, sp
+    add x0, x9, #16
+    cmp x8, x20
+    str x0, [sp]
+    b.eq .p4329_4
+    ldp x22, x9, [sp, #48]
+    str x8, [sp]
+    str x9, [sp, #16]
+    b .p4329_5
+.p4329_4:
+    ldr x22, [sp, #48]
+    mov x1, x20
+    add x2, x22, #1
+    bl memcpy
+.p4329_5:
+    ldr x8, [sp, #72]
+    stp x20, xzr, [sp, #40]
+    strb wzr, [sp, #56]
+    str x22, [sp, #8]
+    str x8, [sp, #32]
+    str xzr, [sp, #72]
+.p4329_6:
+    mov x3, sp
+    mov x0, x19
+    mov x1, xzr
+    mov x2, x21
+    bl _ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops15_Iter_less_iterEEvT_T0_SC_T1_T2_
+.p4329_7:
+    mov x0, sp
+    bl _ZNSt6chrono9time_zoneD2Ev
+    add x0, sp, #40
+    bl _ZNSt6chrono9time_zoneD2Ev
+    ldp x20, x19, [sp, #128]
+    ldr x30, [sp, #80]
+    ldp x22, x21, [sp, #112]
+    ldp x24, x23, [sp, #96]
+    add sp, sp, #144
+    ret
+.p4329_8:
+.p4329_9:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt6chrono9time_zoneD2Ev
+    add x0, sp, #40
+    bl _ZNSt6chrono9time_zoneD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p4329_10:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4329_1:
+    .byte 255, 255, 1
+    .uleb128 .p4329_11-.p4329_12
+.p4329_12:
+    .uleb128 .p4329_0-.p4329_0
+    .uleb128 .p4329_6-.p4329_0
+    .byte 0, 0
+    .uleb128 .p4329_6-.p4329_0
+    .uleb128 .p4329_7-.p4329_6
+    .uleb128 .p4329_9-.p4329_0
+    .byte 0
+    .uleb128 .p4329_7-.p4329_0
+    .uleb128 .p4329_10-.p4329_7
+    .byte 0, 0
+.p4329_11:
+    .balign 4
+
+_ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops15_Iter_less_iterEEvT_T0_SC_T1_T2_:
+.p4330_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4330_1
+    sub sp, sp, #128
+    stp x30, x27, [sp, #48]
+    stp x26, x25, [sp, #64]
+    stp x24, x23, [sp, #80]
+    stp x22, x21, [sp, #96]
+    stp x20, x19, [sp, #112]
+    .cfi_def_cfa_offset 128
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w30, -80
+    subs x8, x2, #1
+    mov x21, x3
+    mov x23, x2
+    csel x8, x2, x8, lt
+    mov x19, x1
+    mov x20, x0
+    asr x24, x8, #1
+    mov x22, x1
+    cmp x24, x1
+    b.le .p4330_2
+    mov w25, #40
+    mov x26, x19
+.p4330_3:
+    lsl x8, x26, #1
+    mov w22, #1
+    bfi x22, x26, #1, #63
+    add x27, x8, #2
+    madd x0, x27, x25, x20
+    madd x1, x22, x25, x20
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    cmp w0, #0
+    madd x8, x26, x25, x20
+    csel x22, x22, x27, lt
+    madd x1, x22, x25, x20
+    mov x0, x8
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    cmp x22, x24
+    mov x26, x22
+    b.lt .p4330_3
+.p4330_2:
+    tbnz w23, #0, .p4330_4
+    sub x8, x23, #2
+    cmp x22, x8, asr #1
+    b.ne .p4330_4
+    mov w8, #1
+    orr x23, x8, x22, lsl #1
+    mov w8, #40
+    madd x0, x22, x8, x20
+    madd x1, x23, x8, x20
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    mov x22, x23
+.p4330_4:
+    mov x23, x21
+    mov x8, sp
+    ldr x1, [x23], #16
+    add x0, x8, #16
+    str x0, [sp]
+    cmp x1, x23
+    b.eq .p4330_5
+    ldp x24, x8, [x21, #8]
+    str x1, [sp]
+    str x8, [sp, #16]
+    b .p4330_6
+.p4330_5:
+    ldr x24, [x21, #8]
+    add x2, x24, #1
+    bl memcpy
+.p4330_6:
+    ldr x8, [x21, #32]
+    stp x23, xzr, [x21]
+    strb wzr, [x21, #16]
+    str x24, [sp, #8]
+    str x8, [sp, #32]
+    str xzr, [x21, #32]
+.p4330_7:
+    mov x3, sp
+    add x4, sp, #47
+    mov x0, x20
+    mov x1, x22
+    mov x2, x19
+    bl _ZSt11__push_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops14_Iter_less_valEEvT_T0_SC_T1_RT2_
+.p4330_8:
+    mov x0, sp
+    bl _ZNSt6chrono9time_zoneD2Ev
+    ldp x20, x19, [sp, #112]
+    ldp x22, x21, [sp, #96]
+    ldp x24, x23, [sp, #80]
+    ldp x26, x25, [sp, #64]
+    ldp x30, x27, [sp, #48]
+    add sp, sp, #128
+    ret
+.p4330_9:
+.p4330_10:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt6chrono9time_zoneD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p4330_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4330_1:
+    .byte 255, 255, 1
+    .uleb128 .p4330_12-.p4330_13
+.p4330_13:
+    .uleb128 .p4330_0-.p4330_0
+    .uleb128 .p4330_7-.p4330_0
+    .byte 0, 0
+    .uleb128 .p4330_7-.p4330_0
+    .uleb128 .p4330_8-.p4330_7
+    .uleb128 .p4330_10-.p4330_0
+    .byte 0
+    .uleb128 .p4330_8-.p4330_0
+    .uleb128 .p4330_11-.p4330_8
+    .byte 0, 0
+.p4330_12:
+    .balign 4
+
+_ZNSt6chrono9time_zoneaSEOS0_:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x20, x1
+    mov x19, x0
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x8, [x20, #32]
+    str xzr, [x20, #32]
+    mov x0, x19
+    ldr x1, [x0, #32]!
+    str x8, [x0]
+    cbz x1, .p4331_0
+    bl _ZNKSt14default_deleteINSt6chrono9time_zone5_ImplEEclEPS2_
+.p4331_0:
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+.p4331_1:
+    .cfi_endproc
+
+_ZSt11__push_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops14_Iter_less_valEEvT_T0_SC_T1_RT2_:
+    .cfi_startproc
+    stp x30, x25, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w30, -64
+    mov x19, x3
+    mov x22, x1
+    cmp x1, x2
+    mov x20, x0
+    b.le .p4332_0
+    mov x21, x2
+    mov w25, #40
+.p4332_1:
+    subs x8, x22, #1
+    mov x1, x19
+    csel x8, x22, x8, lt
+    asr x24, x8, #1
+    madd x23, x24, x25, x20
+    mov x0, x23
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    tbz w0, #31, .p4332_0
+    madd x0, x22, x25, x20
+    mov x1, x23
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    cmp x24, x21
+    mov x22, x24
+    b.gt .p4332_1
+    b .p4332_2
+.p4332_0:
+    mov x24, x22
+.p4332_2:
+    mov w8, #40
+    mov x1, x19
+    madd x0, x24, x8, x20
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x24, x23, [sp, #16]
+    ldp x30, x25, [sp], #64
+    b _ZNSt6chrono9time_zoneaSEOS0_
+.p4332_3:
+    .cfi_endproc
+
+_ZNKSt14default_deleteINSt6chrono9time_zone5_ImplEEclEPS2_:
+    .cfi_startproc
+    cbz x1, .p4333_0
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldp x20, x21, [x1, #24]
+    mov x19, x1
+    cmp x20, x21
+    b.eq .p4333_1
+.p4333_2:
+    ldr x0, [x20, #48]
+    cbz x0, .p4333_3
+    bl _ZdlPv
+.p4333_3:
+    add x20, x20, #72
+    cmp x20, x21
+    b.ne .p4333_2
+    ldr x20, [x19, #24]
+.p4333_1:
+    cbz x20, .p4333_4
+    mov x0, x20
+    bl _ZdlPv
+.p4333_4:
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    b _ZdlPv
+.p4333_0:
+    ret
+.p4333_5:
+    .cfi_endproc
+
+_ZSt22__move_median_to_firstIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_SB_T0_:
+    .cfi_startproc
+    sub sp, sp, #96
+    str x30, [sp, #48]
+    stp x22, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x22, x1
+    mov x19, x0
+    mov x0, x1
+    mov x1, x2
+    mov x20, x3
+    mov x21, x2
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    tbnz w0, #31, .p4335_0
+    mov x0, x22
+    mov x1, x20
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    tbnz w0, #31, .p4335_1
+    mov x0, x21
+    mov x1, x20
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    add x22, x19, #16
+    add x8, sp, #8
+    tbnz w0, #31, .p4335_2
+    add x0, x8, #16
+    str x0, [sp, #8]
+    ldr x1, [x19]
+    cmp x1, x22
+    b.eq .p4335_3
+    ldr x8, [x19, #16]
+    str x1, [sp, #8]
+    str x8, [sp, #24]
+    ldr x20, [x19, #8]
+    b .p4335_4
+.p4335_0:
+    mov x0, x21
+    mov x1, x20
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    tbnz w0, #31, .p4335_5
+    mov x0, x22
+    mov x1, x20
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    add x21, x19, #16
+    add x8, sp, #8
+    tbnz w0, #31, .p4335_6
+    add x0, x8, #16
+    str x0, [sp, #8]
+    ldr x8, [x19]
+    cmp x8, x21
+    b.eq .p4335_7
+    ldr x9, [x19, #16]
+    str x8, [sp, #8]
+    str x9, [sp, #24]
+    ldr x20, [x19, #8]
+    b .p4335_8
+.p4335_1:
+    add x8, sp, #8
+    mov x20, x19
+    add x0, x8, #16
+    str x0, [sp, #8]
+    ldr x8, [x20], #16
+    cmp x8, x20
+    b.eq .p4335_9
+    ldr x9, [x19, #16]
+    str x8, [sp, #8]
+    str x9, [sp, #24]
+    ldr x21, [x19, #8]
+    b .p4335_10
+.p4335_2:
+    add x0, x8, #16
+    str x0, [sp, #8]
+    ldr x8, [x19]
+    cmp x8, x22
+    b.eq .p4335_11
+    ldr x9, [x19, #16]
+    str x8, [sp, #8]
+    str x9, [sp, #24]
+    ldr x21, [x19, #8]
+    b .p4335_12
+.p4335_5:
+    add x8, sp, #8
+    mov x20, x19
+    add x0, x8, #16
+    str x0, [sp, #8]
+    ldr x8, [x20], #16
+    cmp x8, x20
+    b.eq .p4335_13
+    ldr x9, [x19, #16]
+    str x8, [sp, #8]
+    str x9, [sp, #24]
+    ldr x22, [x19, #8]
+    b .p4335_14
+.p4335_3:
+    ldr x20, [x19, #8]
+    add x2, x20, #1
+    bl memcpy
+.p4335_4:
+    str x20, [sp, #16]
+    str x22, [x19]
+    b .p4335_15
+.p4335_6:
+    add x0, x8, #16
+    str x0, [sp, #8]
+    ldr x8, [x19]
+    cmp x8, x21
+    b.eq .p4335_16
+    ldr x9, [x19, #16]
+    str x8, [sp, #8]
+    str x9, [sp, #24]
+    ldr x22, [x19, #8]
+    b .p4335_17
+.p4335_9:
+    ldr x21, [x19, #8]
+    mov x1, x20
+    add x2, x21, #1
+    bl memcpy
+.p4335_10:
+    str x21, [sp, #16]
+    str x20, [x19]
+    b .p4335_18
+.p4335_7:
+    ldr x20, [x19, #8]
+    mov x1, x21
+    add x2, x20, #1
+    bl memcpy
+.p4335_8:
+    str x20, [sp, #16]
+    str x21, [x19]
+.p4335_18:
+    ldr x8, [x19, #32]
+    mov x0, x19
+    mov x1, x22
+    str xzr, [x19, #8]
+    strb wzr, [x19, #16]
+    str x8, [sp, #40]
+    str xzr, [x19, #32]
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    add x1, sp, #8
+    mov x0, x22
+    b .p4335_19
+.p4335_11:
+    ldr x21, [x19, #8]
+    mov x1, x22
+    add x2, x21, #1
+    bl memcpy
+.p4335_12:
+    str x21, [sp, #16]
+    str x22, [x19]
+    b .p4335_20
+.p4335_13:
+    ldr x22, [x19, #8]
+    mov x1, x20
+    add x2, x22, #1
+    bl memcpy
+.p4335_14:
+    str x22, [sp, #16]
+    str x20, [x19]
+.p4335_15:
+    ldr x8, [x19, #32]
+    mov x0, x19
+    mov x1, x21
+    str xzr, [x19, #8]
+    strb wzr, [x19, #16]
+    str x8, [sp, #40]
+    str xzr, [x19, #32]
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    add x1, sp, #8
+    mov x0, x21
+    b .p4335_19
+.p4335_16:
+    ldr x22, [x19, #8]
+    mov x1, x21
+    add x2, x22, #1
+    bl memcpy
+.p4335_17:
+    str x22, [sp, #16]
+    str x21, [x19]
+.p4335_20:
+    ldr x8, [x19, #32]
+    mov x0, x19
+    mov x1, x20
+    str xzr, [x19, #8]
+    strb wzr, [x19, #16]
+    str x8, [sp, #40]
+    str xzr, [x19, #32]
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    add x1, sp, #8
+    mov x0, x20
+.p4335_19:
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    add x0, sp, #8
+    bl _ZNSt6chrono9time_zoneD2Ev
+    ldp x20, x19, [sp, #80]
+    ldr x30, [sp, #48]
+    ldp x22, x21, [sp, #64]
+    add sp, sp, #96
+    ret
+.p4335_21:
+    .cfi_endproc
+
+_ZSt21__unguarded_partitionIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEET_SB_SB_SB_T0_:
+    .cfi_startproc
+    sub sp, sp, #144
+    str x30, [sp, #48]
+    stp x28, x27, [sp, #64]
+    stp x26, x25, [sp, #80]
+    stp x24, x23, [sp, #96]
+    stp x22, x21, [sp, #112]
+    stp x20, x19, [sp, #128]
+    .cfi_def_cfa_offset 144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w28, -80
+    .cfi_offset w30, -96
+    add x8, sp, #8
+    mov x19, x2
+    mov x20, x1
+    mov x22, x0
+    add x21, x8, #16
+.p4336_0:
+    mov x25, xzr
+.p4336_1:
+    add x0, x22, x25
+    mov x1, x19
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    add x25, x25, #40
+    tbnz w0, #31, .p4336_1
+    add x24, x22, x25
+    sub x23, x24, #40
+.p4336_2:
+    sub x20, x20, #40
+    mov x0, x19
+    mov x1, x20
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    tbnz w0, #31, .p4336_2
+    cmp x23, x20
+    b.hs .p4336_3
+    str x21, [sp, #8]
+    add x26, x22, x25
+    ldr x1, [x23]
+    sub x27, x26, #24
+    cmp x27, x1
+    b.eq .p4336_4
+    str x1, [sp, #8]
+    ldur x8, [x26, #-24]
+    str x8, [sp, #24]
+    ldur x28, [x26, #-32]
+    b .p4336_5
+.p4336_4:
+    ldur x28, [x26, #-32]
+    mov x0, x21
+    add x2, x28, #1
+    bl memcpy
+.p4336_5:
+    str x28, [sp, #16]
+    add x8, x22, x25
+    mov x0, x23
+    ldur x9, [x8, #-8]
+    mov x1, x20
+    str x27, [x23]
+    stur xzr, [x8, #-32]
+    sturb wzr, [x26, #-24]
+    str x9, [sp, #40]
+    stur xzr, [x8, #-8]
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    add x1, sp, #8
+    mov x0, x20
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    add x0, sp, #8
+    bl _ZNSt6chrono9time_zoneD2Ev
+    mov x22, x24
+    b .p4336_0
+.p4336_3:
+    add x8, x22, x25
+    ldp x20, x19, [sp, #128]
+    ldp x22, x21, [sp, #112]
+    sub x0, x8, #40
+    ldp x24, x23, [sp, #96]
+    ldr x30, [sp, #48]
+    ldp x26, x25, [sp, #80]
+    ldp x28, x27, [sp, #64]
+    add sp, sp, #144
+    ret
+.p4336_6:
+    .cfi_endproc
+
+_ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_:
+    .cfi_startproc
+    cmp x0, x1
+    b.eq .p4337_0
+    sub sp, sp, #128
+    stp x30, x27, [sp, #48]
+    stp x26, x25, [sp, #64]
+    stp x24, x23, [sp, #80]
+    stp x22, x21, [sp, #96]
+    stp x20, x19, [sp, #112]
+    .cfi_def_cfa_offset 128
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w30, -80
+    add x21, x0, #40
+    mov x19, x1
+    mov x20, x0
+    cmp x21, x1
+    b.eq .p4337_1
+    add x8, sp, #8
+    mov x25, #-3689348814741910324
+    mov w24, #40
+    add x22, x8, #16
+    movk x25, #52429
+    mov x26, x20
+.p4337_2:
+    mov x0, x21
+    mov x1, x20
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    tbnz w0, #31, .p4337_3
+    mov x0, x21
+    bl _ZSt25__unguarded_linear_insertIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops14_Val_less_iterEEvT_T0_
+    b .p4337_4
+.p4337_3:
+    str x22, [sp, #8]
+    add x23, x26, #56
+    ldr x1, [x21]
+    cmp x1, x23
+    b.eq .p4337_5
+    ldr x8, [x23]
+    str x1, [sp, #8]
+    str x8, [sp, #24]
+    b .p4337_6
+.p4337_5:
+    ldr x8, [x26, #48]
+    mov x0, x22
+    add x2, x8, #1
+    bl memcpy
+.p4337_6:
+    ldr x8, [x26, #48]
+    sub x9, x21, x20
+    cmp x9, #1
+    str x8, [sp, #16]
+    str x23, [x21]
+    ldr x8, [x26, #72]
+    str xzr, [x26, #48]
+    strb wzr, [x26, #56]
+    str x8, [sp, #40]
+    str xzr, [x26, #72]
+    b.lt .p4337_7
+    umulh x8, x24, x25
+    mov x23, x26
+    lsr x8, x8, #5
+    add x27, x8, #1
+.p4337_8:
+    add x0, x23, #40
+    mov x1, x23
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    sub x27, x27, #1
+    sub x23, x23, #40
+    cmp x27, #1
+    b.hi .p4337_8
+.p4337_7:
+    add x1, sp, #8
+    mov x0, x20
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    add x0, sp, #8
+    bl _ZNSt6chrono9time_zoneD2Ev
+.p4337_4:
+    add x21, x21, #40
+    add x24, x24, #40
+    add x26, x26, #40
+    cmp x21, x19
+    b.ne .p4337_2
+.p4337_1:
+    ldp x20, x19, [sp, #112]
+    ldp x22, x21, [sp, #96]
+    ldp x24, x23, [sp, #80]
+    ldp x26, x25, [sp, #64]
+    ldp x30, x27, [sp, #48]
+    add sp, sp, #128
+.p4337_0:
+    ret
+.p4337_9:
+    .cfi_endproc
+
+_ZSt25__unguarded_linear_insertIN9__gnu_cxx17__normal_iteratorIPNSt6chrono9time_zoneESt6vectorIS3_SaIS3_EEEENS0_5__ops14_Val_less_iterEEvT_T0_:
+    .cfi_startproc
+    sub sp, sp, #80
+    stp x30, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    add x8, sp, #8
+    mov x19, x0
+    add x0, x8, #16
+    mov x20, x19
+    str x0, [sp, #8]
+    ldr x1, [x20], #16
+    cmp x1, x20
+    b.eq .p4338_0
+    ldr x8, [x19, #16]
+    str x1, [sp, #8]
+    str x8, [sp, #24]
+    ldr x21, [x19, #8]
+    b .p4338_1
+.p4338_0:
+    ldr x21, [x19, #8]
+    add x2, x21, #1
+    bl memcpy
+.p4338_1:
+    ldr x8, [x19, #32]
+    sub x1, x19, #40
+    add x0, sp, #8
+    str x21, [sp, #16]
+    stp x20, xzr, [x19]
+    strb wzr, [x19, #16]
+    str x8, [sp, #40]
+    str xzr, [x19, #32]
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    tbz w0, #31, .p4338_2
+    mov x20, x19
+.p4338_3:
+    sub x19, x20, #40
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    sub x1, x20, #80
+    add x0, sp, #8
+    bl _ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareERKS4_
+    mov x20, x19
+    tbnz w0, #31, .p4338_3
+.p4338_2:
+    add x1, sp, #8
+    mov x0, x19
+    bl _ZNSt6chrono9time_zoneaSEOS0_
+    add x0, sp, #8
+    bl _ZNSt6chrono9time_zoneD2Ev
+    ldp x20, x19, [sp, #64]
+    ldp x30, x21, [sp, #48]
+    add sp, sp, #80
+    ret
+.p4338_4:
+    .cfi_endproc
+
+_ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEElNS0_5__ops15_Iter_less_iterEEvT_SB_T0_T1_:
+    .cfi_startproc
+    sub x8, x1, x0
+    asr x8, x8, #6
+    cmp x8, #17
+    b.lt .p4339_0
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    stp x20, x19, [sp, #32]
+    .cfi_def_cfa_offset 48
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x20, x1
+    mov x19, x0
+    sub x21, x2, #1
+.p4339_1:
+    cmn x21, #1
+    b.eq .p4339_2
+    lsr x8, x8, #1
+    sub x3, x20, #64
+    add x1, x19, #64
+    mov x0, x19
+    add x2, x19, x8, lsl #6
+    bl _ZSt22__move_median_to_firstIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_SB_T0_
+    add x0, x19, #64
+    mov x1, x20
+    mov x2, x19
+    bl _ZSt21__unguarded_partitionIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEET_SB_SB_SB_T0_
+    mov x1, x20
+    mov x2, x21
+    mov x22, x0
+    bl _ZSt16__introsort_loopIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEElNS0_5__ops15_Iter_less_iterEEvT_SB_T0_T1_
+    sub x8, x22, x19
+    sub x21, x21, #1
+    mov x20, x22
+    asr x8, x8, #6
+    cmp x8, #16
+    b.gt .p4339_1
+    b .p4339_3
+.p4339_2:
+    mov x0, x19
+    mov x1, x20
+    mov x2, x20
+    bl _ZSt13__heap_selectIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_T0_
+    neg x21, x19
+.p4339_4:
+    sub x20, x20, #64
+    add x3, sp, #15
+    mov x0, x19
+    mov x1, x20
+    mov x2, x20
+    bl _ZSt10__pop_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_RT0_
+    add x8, x21, x20
+    cmp x8, #64
+    b.gt .p4339_4
+.p4339_3:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+.p4339_0:
+    ret
+.p4339_5:
+    .cfi_endproc
+
+_ZSt22__final_insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    sub x8, x1, x0
+    mov x19, x1
+    cmp x8, #1025
+    b.lt .p4340_0
+    add x20, x0, #1024
+    mov x1, x20
+    bl _ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_
+    cmp x20, x19
+    b.eq .p4340_1
+    mov x21, x20
+.p4340_2:
+    mov x0, x20
+    bl _ZSt25__unguarded_linear_insertIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops14_Val_less_iterEEvT_T0_
+    add x21, x21, #64
+    add x20, x20, #64
+    cmp x21, x19
+    b.ne .p4340_2
+.p4340_1:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4340_0:
+    mov x1, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    b _ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_
+.p4340_3:
+    .cfi_endproc
+
+_ZSt13__heap_selectIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_T0_:
+    .cfi_startproc
+    sub sp, sp, #64
+    stp x30, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w30, -48
+    mov x19, x2
+    add x2, sp, #12
+    mov x20, x1
+    mov x21, x0
+    strb w3, [sp, #12]
+    bl _ZSt11__make_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_RT0_
+    cmp x20, x19
+    b.hs .p4341_0
+    mov x22, x20
+    mov x23, x20
+.p4341_1:
+    ldp x1, x0, [x23]
+    ldp x3, x2, [x21]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbz w0, #7, .p4341_2
+    add x3, sp, #12
+    mov x0, x21
+    mov x1, x20
+    mov x2, x22
+    bl _ZSt10__pop_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_RT0_
+.p4341_2:
+    add x23, x23, #64
+    add x22, x22, #64
+    cmp x23, x19
+    b.lo .p4341_1
+.p4341_0:
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x30, x23, [sp, #16]
+    add sp, sp, #64
+    ret
+.p4341_3:
+    .cfi_endproc
+
+_ZSt11__make_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_RT0_:
+.p4342_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4342_1
+    sub sp, sp, #208
+    stp x30, x27, [sp, #128]
+    stp x26, x25, [sp, #144]
+    stp x24, x23, [sp, #160]
+    stp x22, x21, [sp, #176]
+    stp x20, x19, [sp, #192]
+    .cfi_def_cfa_offset 208
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w30, -80
+    sub x8, x1, x0
+    asr x20, x8, #6
+    subs x8, x20, #2
+    b.lt .p4342_2
+    lsr x21, x8, #1
+    mov x8, sp
+    add x9, sp, #64
+    mov x19, x0
+    add x22, x8, #16
+    add x24, x9, #16
+    add x23, x0, x21, lsl #6
+    add x25, x8, #48
+    add x26, x9, #48
+.p4342_3:
+    add x0, sp, #64
+    mov x1, x23
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    ldr x8, [sp, #64]
+    str x22, [sp]
+    cmp x8, x24
+    b.eq .p4342_4
+    ldp x27, x9, [sp, #72]
+    str x8, [sp]
+    str x9, [sp, #16]
+    b .p4342_5
+.p4342_4:
+    ldr x27, [sp, #72]
+    mov x0, x22
+    mov x1, x24
+    add x2, x27, #1
+    bl memcpy
+.p4342_5:
+    ldr x8, [sp, #96]
+    stp x24, xzr, [sp, #64]
+    strb wzr, [sp, #80]
+    cmp x8, x26
+    str x27, [sp, #8]
+    str x25, [sp, #32]
+    b.eq .p4342_6
+    ldp x27, x9, [sp, #104]
+    str x8, [sp, #32]
+    str x9, [sp, #48]
+    b .p4342_7
+.p4342_6:
+    ldr x27, [sp, #104]
+    mov x0, x25
+    mov x1, x26
+    add x2, x27, #1
+    bl memcpy
+.p4342_7:
+    str x27, [sp, #40]
+    stp x26, xzr, [sp, #96]
+    strb wzr, [sp, #112]
+.p4342_8:
+    mov x3, sp
+    mov x0, x19
+    mov x1, x21
+    mov x2, x20
+    bl _ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops15_Iter_less_iterEEvT_T0_SC_T1_T2_
+.p4342_9:
+    ldr x0, [sp, #32]
+    cmp x0, x25
+    b.eq .p4342_10
+    bl _ZdlPv
+.p4342_10:
+    ldr x0, [sp]
+    cmp x0, x22
+    b.eq .p4342_11
+    bl _ZdlPv
+.p4342_11:
+    ldr x0, [sp, #96]
+    cmp x0, x26
+    b.eq .p4342_12
+    bl _ZdlPv
+.p4342_12:
+    ldr x0, [sp, #64]
+    cmp x0, x24
+    b.eq .p4342_13
+    bl _ZdlPv
+.p4342_13:
+    sub x21, x21, #1
+    sub x23, x23, #64
+    cmn x21, #1
+    b.ne .p4342_3
+.p4342_2:
+    ldp x20, x19, [sp, #192]
+    ldp x22, x21, [sp, #176]
+    ldp x24, x23, [sp, #160]
+    ldp x26, x25, [sp, #144]
+    ldp x30, x27, [sp, #128]
+    add sp, sp, #208
+    ret
+.p4342_14:
+.p4342_15:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt6chrono14time_zone_linkD2Ev
+    add x0, sp, #64
+    bl _ZNSt6chrono14time_zone_linkD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p4342_16:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4342_1:
+    .byte 255, 255, 1
+    .uleb128 .p4342_17-.p4342_18
+.p4342_18:
+    .uleb128 .p4342_0-.p4342_0
+    .uleb128 .p4342_8-.p4342_0
+    .byte 0, 0
+    .uleb128 .p4342_8-.p4342_0
+    .uleb128 .p4342_9-.p4342_8
+    .uleb128 .p4342_15-.p4342_0
+    .byte 0
+    .uleb128 .p4342_9-.p4342_0
+    .uleb128 .p4342_16-.p4342_9
+    .byte 0, 0
+.p4342_17:
+    .balign 4
+
+_ZSt10__pop_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_RT0_:
+.p4343_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4343_1
+    sub sp, sp, #192
+    stp x30, x25, [sp, #128]
+    stp x24, x23, [sp, #144]
+    stp x22, x21, [sp, #160]
+    stp x20, x19, [sp, #176]
+    .cfi_def_cfa_offset 192
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w30, -64
+    mov x21, x1
+    mov x19, x0
+    add x0, sp, #64
+    mov x1, x2
+    mov x20, x2
+    add x22, sp, #64
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x20, #32
+    add x1, x19, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x1, [sp, #64]
+    sub x8, x21, x19
+    mov x9, sp
+    add x23, x22, #16
+    asr x21, x8, #6
+    add x20, x9, #16
+    cmp x1, x23
+    str x20, [sp]
+    b.eq .p4343_2
+    ldp x25, x8, [sp, #72]
+    str x1, [sp]
+    str x8, [sp, #16]
+    b .p4343_3
+.p4343_2:
+    ldr x25, [sp, #72]
+    mov x0, x20
+    add x2, x25, #1
+    bl memcpy
+.p4343_3:
+    ldr x1, [sp, #96]
+    add x8, sp, #64
+    mov x9, sp
+    add x24, x8, #48
+    add x22, x9, #48
+    stp x23, xzr, [sp, #64]
+    cmp x1, x24
+    strb wzr, [sp, #80]
+    str x25, [sp, #8]
+    str x22, [sp, #32]
+    b.eq .p4343_4
+    ldp x25, x8, [sp, #104]
+    str x1, [sp, #32]
+    str x8, [sp, #48]
+    b .p4343_5
+.p4343_4:
+    ldr x25, [sp, #104]
+    mov x0, x22
+    add x2, x25, #1
+    bl memcpy
+.p4343_5:
+    str x25, [sp, #40]
+    stp x24, xzr, [sp, #96]
+    strb wzr, [sp, #112]
+.p4343_6:
+    mov x3, sp
+    mov x0, x19
+    mov x1, xzr
+    mov x2, x21
+    bl _ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops15_Iter_less_iterEEvT_T0_SC_T1_T2_
+.p4343_7:
+    ldr x0, [sp, #32]
+    cmp x0, x22
+    b.eq .p4343_8
+    bl _ZdlPv
+.p4343_8:
+    ldr x0, [sp]
+    cmp x0, x20
+    b.eq .p4343_9
+    bl _ZdlPv
+.p4343_9:
+    ldr x0, [sp, #96]
+    cmp x0, x24
+    b.eq .p4343_10
+    bl _ZdlPv
+.p4343_10:
+    ldr x0, [sp, #64]
+    cmp x0, x23
+    b.eq .p4343_11
+    bl _ZdlPv
+.p4343_11:
+    ldp x20, x19, [sp, #176]
+    ldp x22, x21, [sp, #160]
+    ldp x24, x23, [sp, #144]
+    ldp x30, x25, [sp, #128]
+    add sp, sp, #192
+    ret
+.p4343_12:
+.p4343_13:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt6chrono14time_zone_linkD2Ev
+    add x0, sp, #64
+    bl _ZNSt6chrono14time_zone_linkD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p4343_14:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4343_1:
+    .byte 255, 255, 1
+    .uleb128 .p4343_15-.p4343_16
+.p4343_16:
+    .uleb128 .p4343_0-.p4343_0
+    .uleb128 .p4343_6-.p4343_0
+    .byte 0, 0
+    .uleb128 .p4343_6-.p4343_0
+    .uleb128 .p4343_7-.p4343_6
+    .uleb128 .p4343_13-.p4343_0
+    .byte 0
+    .uleb128 .p4343_7-.p4343_0
+    .uleb128 .p4343_14-.p4343_7
+    .byte 0, 0
+.p4343_15:
+    .balign 4
+
+_ZSt13__adjust_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops15_Iter_less_iterEEvT_T0_SC_T1_T2_:
+.p4344_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4344_1
+    sub sp, sp, #144
+    str x30, [sp, #64]
+    stp x26, x25, [sp, #80]
+    stp x24, x23, [sp, #96]
+    stp x22, x21, [sp, #112]
+    stp x20, x19, [sp, #128]
+    .cfi_def_cfa_offset 144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    subs x8, x2, #1
+    mov x21, x3
+    mov x22, x2
+    csel x8, x2, x8, lt
+    mov x19, x1
+    mov x20, x0
+    asr x26, x8, #1
+    mov x23, x1
+    cmp x26, x1
+    b.le .p4344_2
+    mov x24, x19
+.p4344_3:
+    lsl x8, x24, #1
+    mov w23, #1
+    bfi x23, x24, #1, #63
+    add x25, x8, #2
+    add x8, x20, x25, lsl #6
+    add x9, x20, x23, lsl #6
+    ldp x1, x0, [x8]
+    ldp x3, x2, [x9]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    sxtb w8, w0
+    add x24, x20, x24, lsl #6
+    cmp w8, #0
+    mov x0, x24
+    csel x23, x23, x25, lt
+    add x25, x20, x23, lsl #6
+    mov x1, x25
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x24, #32
+    add x1, x25, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    cmp x23, x26
+    mov x24, x23
+    b.lt .p4344_3
+.p4344_2:
+    tbnz w22, #0, .p4344_4
+    sub x8, x22, #2
+    cmp x23, x8, asr #1
+    b.ne .p4344_4
+    mov w8, #1
+    orr x24, x8, x23, lsl #1
+    add x23, x20, x23, lsl #6
+    add x22, x20, x24, lsl #6
+    mov x0, x23
+    mov x1, x22
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x23, #32
+    add x1, x22, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    mov x23, x24
+.p4344_4:
+    mov x0, sp
+    mov x1, x21
+    mov x21, sp
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+.p4344_5:
+    mov x3, sp
+    add x4, sp, #79
+    mov x0, x20
+    mov x1, x23
+    mov x2, x19
+    bl _ZSt11__push_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops14_Iter_less_valEEvT_T0_SC_T1_RT2_
+.p4344_6:
+    ldr x0, [sp, #32]
+    add x8, x21, #48
+    cmp x0, x8
+    b.eq .p4344_7
+    bl _ZdlPv
+.p4344_7:
+    ldr x0, [sp]
+    mov x8, sp
+    add x8, x8, #16
+    cmp x0, x8
+    b.eq .p4344_8
+    bl _ZdlPv
+.p4344_8:
+    ldp x20, x19, [sp, #128]
+    ldr x30, [sp, #64]
+    ldp x22, x21, [sp, #112]
+    ldp x24, x23, [sp, #96]
+    ldp x26, x25, [sp, #80]
+    add sp, sp, #144
+    ret
+.p4344_9:
+.p4344_10:
+    mov x19, x0
+    mov x0, sp
+    bl _ZNSt6chrono14time_zone_linkD2Ev
+    mov x0, x19
+    bl _Unwind_Resume
+.p4344_11:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4344_1:
+    .byte 255, 255, 1
+    .uleb128 .p4344_12-.p4344_13
+.p4344_13:
+    .uleb128 .p4344_5-.p4344_0
+    .uleb128 .p4344_6-.p4344_5
+    .uleb128 .p4344_10-.p4344_0
+    .byte 0
+    .uleb128 .p4344_6-.p4344_0
+    .uleb128 .p4344_11-.p4344_6
+    .byte 0, 0
+.p4344_12:
+    .balign 4
+
+_ZSt11__push_heapIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEElS3_NS0_5__ops14_Iter_less_valEEvT_T0_SC_T1_RT2_:
+    .cfi_startproc
+    str x30, [sp, #-64]!
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    stp x20, x19, [sp, #48]
+    .cfi_def_cfa_offset 64
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w30, -64
+    mov x19, x3
+    mov x22, x1
+    cmp x1, x2
+    mov x20, x0
+    b.le .p4345_0
+    mov x21, x2
+.p4345_1:
+    subs x8, x22, #1
+    ldp x3, x2, [x19]
+    csel x8, x22, x8, lt
+    asr x24, x8, #1
+    add x23, x20, x24, lsl #6
+    ldp x1, x0, [x23]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbz w0, #7, .p4345_0
+    add x22, x20, x22, lsl #6
+    mov x1, x23
+    mov x0, x22
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x22, #32
+    add x1, x23, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    cmp x24, x21
+    mov x22, x24
+    b.gt .p4345_1
+    b .p4345_2
+.p4345_0:
+    mov x24, x22
+.p4345_2:
+    add x20, x20, x24, lsl #6
+    mov x1, x19
+    mov x0, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x20, #32
+    add x1, x19, #32
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x24, x23, [sp, #16]
+    ldr x30, [sp], #64
+    b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+.p4345_3:
+    .cfi_endproc
+
+_ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_:
+    .cfi_startproc
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    cmp x2, x0
+    mov x19, x2
+    mov x20, x0
+    csel x2, x2, x0, lo
+    cbz x2, .p4346_0
+    mov x0, x1
+    mov x1, x3
+    bl memcmp
+    cbnz w0, .p4346_1
+.p4346_0:
+    sub x8, x20, x19
+    mov x9, #-2147483648
+    cmp x8, x9
+    csel x8, x8, x9, gt
+    mov w9, #2147483647
+    cmp x8, x9
+    csel x0, x8, x9, lt
+.p4346_1:
+    cmp w0, #0
+    mov w8, #-1
+    ldp x20, x19, [sp, #16]
+    cneg w8, w8, ge
+    csel w0, wzr, w8, eq
+    ldr x30, [sp], #32
+    ret
+.p4346_2:
+    .cfi_endproc
+
+_ZSt22__move_median_to_firstIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_SB_SB_T0_:
+    .cfi_startproc
+    sub sp, sp, #112
+    str x30, [sp, #64]
+    stp x22, x21, [sp, #80]
+    stp x20, x19, [sp, #96]
+    .cfi_def_cfa_offset 112
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w30, -48
+    mov x22, x1
+    mov x20, x3
+    mov x21, x2
+    ldr x8, [x22, #8]
+    ldp x3, x2, [x2]
+    ldr x1, [x1]
+    mov x19, x0
+    mov x0, x8
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    ldp x3, x2, [x20]
+    tbnz w0, #7, .p4347_0
+    ldp x1, x0, [x22]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbnz w0, #7, .p4347_1
+    ldp x1, x0, [x21]
+    ldp x3, x2, [x20]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbz w0, #7, .p4347_2
+    b .p4347_3
+.p4347_0:
+    ldp x1, x0, [x21]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbnz w0, #7, .p4347_2
+    ldp x1, x0, [x22]
+    ldp x3, x2, [x20]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbnz w0, #7, .p4347_3
+.p4347_1:
+    mov x0, sp
+    mov x1, x19
+    mov x20, sp
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    mov x0, x19
+    mov x1, x22
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x19, #32
+    add x1, x22, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    mov x1, sp
+    mov x0, x22
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x22, #32
+    b .p4347_4
+.p4347_2:
+    mov x0, sp
+    mov x1, x19
+    mov x20, sp
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    mov x0, x19
+    mov x1, x21
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x19, #32
+    add x1, x21, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    mov x1, sp
+    mov x0, x21
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x21, #32
+.p4347_4:
+    add x1, x20, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x0, [sp, #32]
+    add x8, x20, #48
+    cmp x0, x8
+    b.eq .p4347_5
+    bl _ZdlPv
+.p4347_5:
+    ldr x0, [sp]
+    add x8, x20, #16
+    b .p4347_6
+.p4347_3:
+    mov x0, sp
+    mov x1, x19
+    mov x21, sp
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    mov x0, x19
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x19, #32
+    add x1, x20, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    mov x1, sp
+    mov x0, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x20, #32
+    add x1, x21, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x0, [sp, #32]
+    add x8, x21, #48
+    cmp x0, x8
+    b.eq .p4347_7
+    bl _ZdlPv
+.p4347_7:
+    ldr x0, [sp]
+    add x8, x21, #16
+.p4347_6:
+    cmp x0, x8
+    b.eq .p4347_8
+    bl _ZdlPv
+.p4347_8:
+    ldp x20, x19, [sp, #96]
+    ldr x30, [sp, #64]
+    ldp x22, x21, [sp, #80]
+    add sp, sp, #112
+    ret
+.p4347_9:
+    .cfi_endproc
+
+_ZSt21__unguarded_partitionIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEET_SB_SB_SB_T0_:
+    .cfi_startproc
+    sub sp, sp, #144
+    str x30, [sp, #64]
+    stp x26, x25, [sp, #80]
+    stp x24, x23, [sp, #96]
+    stp x22, x21, [sp, #112]
+    stp x20, x19, [sp, #128]
+    .cfi_def_cfa_offset 144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x24, sp
+    mov x19, x2
+    mov x20, x1
+    mov x21, x0
+    add x25, x24, #48
+    add x26, x24, #16
+.p4348_0:
+    sub x22, x21, #64
+.p4348_1:
+    ldp x1, x0, [x21], #64
+    ldp x3, x2, [x19]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    add x22, x22, #64
+    tbnz w0, #7, .p4348_1
+    sub x23, x21, #64
+.p4348_2:
+    ldp x3, x2, [x20, #-64]!
+    ldp x1, x0, [x19]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbnz w0, #7, .p4348_2
+    cmp x23, x20
+    b.hs .p4348_3
+    mov x0, sp
+    mov x1, x23
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    mov x0, x23
+    mov x1, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    sub x0, x21, #32
+    add x1, x20, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    mov x1, sp
+    mov x0, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x20, #32
+    add x1, x24, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x0, [sp, #32]
+    cmp x0, x25
+    b.eq .p4348_4
+    bl _ZdlPv
+.p4348_4:
+    ldr x0, [sp]
+    cmp x0, x26
+    b.eq .p4348_0
+    bl _ZdlPv
+    b .p4348_0
+.p4348_3:
+    mov x0, x22
+    ldp x20, x19, [sp, #128]
+    ldp x22, x21, [sp, #112]
+    ldr x30, [sp, #64]
+    ldp x24, x23, [sp, #96]
+    ldp x26, x25, [sp, #80]
+    add sp, sp, #144
+    ret
+.p4348_5:
+    .cfi_endproc
+
+_ZSt16__insertion_sortIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops15_Iter_less_iterEEvT_SB_T0_:
+    .cfi_startproc
+    cmp x0, x1
+    b.eq .p4349_0
+    sub sp, sp, #144
+    stp x30, x27, [sp, #64]
+    stp x26, x25, [sp, #80]
+    stp x24, x23, [sp, #96]
+    stp x22, x21, [sp, #112]
+    stp x20, x19, [sp, #128]
+    .cfi_def_cfa_offset 144
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w27, -72
+    .cfi_offset w30, -80
+    add x22, x0, #64
+    mov x19, x1
+    mov x20, x0
+    cmp x22, x1
+    b.eq .p4349_1
+    mov x24, sp
+    mov x23, xzr
+    add x25, x24, #48
+    add x26, x24, #16
+.p4349_2:
+    add x27, x20, x23
+    ldp x3, x2, [x20]
+    mov x21, x27
+    ldp x1, x0, [x21, #64]!
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbnz w0, #7, .p4349_3
+    add x0, x22, x23
+    bl _ZSt25__unguarded_linear_insertIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops14_Val_less_iterEEvT_T0_
+    b .p4349_4
+.p4349_3:
+    mov x0, sp
+    mov x1, x21
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    add x2, x27, #128
+    mov x0, x20
+    mov x1, x21
+    bl _ZNSt20__copy_move_backwardILb1ELb0ESt26random_access_iterator_tagE13__copy_move_bIPNSt6chrono14time_zone_linkES5_EET0_T_S7_S6_
+    mov x1, sp
+    mov x0, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x20, #32
+    add x1, x24, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x0, [sp, #32]
+    cmp x0, x25
+    b.eq .p4349_5
+    bl _ZdlPv
+.p4349_5:
+    ldr x0, [sp]
+    cmp x0, x26
+    b.eq .p4349_4
+    bl _ZdlPv
+.p4349_4:
+    add x23, x23, #64
+    add x8, x20, x23
+    add x8, x8, #64
+    cmp x8, x19
+    b.ne .p4349_2
+.p4349_1:
+    ldp x20, x19, [sp, #128]
+    ldp x22, x21, [sp, #112]
+    ldp x24, x23, [sp, #96]
+    ldp x26, x25, [sp, #80]
+    ldp x30, x27, [sp, #64]
+    add sp, sp, #144
+.p4349_0:
+    ret
+.p4349_6:
+    .cfi_endproc
+
+_ZSt25__unguarded_linear_insertIN9__gnu_cxx17__normal_iteratorIPNSt6chrono14time_zone_linkESt6vectorIS3_SaIS3_EEEENS0_5__ops14_Val_less_iterEEvT_T0_:
+    .cfi_startproc
+    sub sp, sp, #96
+    stp x30, x21, [sp, #64]
+    stp x20, x19, [sp, #80]
+    .cfi_def_cfa_offset 96
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    mov x19, x0
+    mov x0, sp
+    mov x21, sp
+    mov x1, x19
+    bl _ZNSt6chrono14time_zone_linkC2EOS0_
+    ldp x1, x0, [sp]
+    ldp x3, x2, [x19, #-64]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    tbz w0, #7, .p4350_0
+    mov x20, x19
+.p4350_1:
+    sub x19, x20, #64
+    mov x0, x20
+    mov x1, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    sub x1, x20, #32
+    add x0, x20, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldp x1, x0, [sp]
+    ldp x3, x2, [x20, #-128]
+    bl _ZStssIcSt11char_traitsIcEEDTclsr8__detailE21__char_traits_cmp_catIT0_ELi0EEESt17basic_string_viewIT_S2_ES6_
+    mov x20, x19
+    tbnz w0, #7, .p4350_1
+.p4350_0:
+    mov x1, sp
+    mov x0, x19
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    add x0, x19, #32
+    add x1, x21, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    ldr x0, [sp, #32]
+    add x8, x21, #48
+    cmp x0, x8
+    b.eq .p4350_2
+    bl _ZdlPv
+.p4350_2:
+    ldr x0, [sp]
+    mov x8, sp
+    add x8, x8, #16
+    cmp x0, x8
+    b.eq .p4350_3
+    bl _ZdlPv
+.p4350_3:
+    ldp x20, x19, [sp, #80]
+    ldp x30, x21, [sp, #64]
+    add sp, sp, #96
+    ret
+.p4350_4:
+    .cfi_endproc
+
+_ZNSt20__copy_move_backwardILb1ELb0ESt26random_access_iterator_tagE13__copy_move_bIPNSt6chrono14time_zone_linkES5_EET0_T_S7_S6_:
+    str x30, [sp, #-48]!
+    sub x8, x1, x0
+    stp x22, x21, [sp, #16]
+    mov x21, x2
+    asr x8, x8, #6
+    stp x20, x19, [sp, #32]
+    cmp x8, #1
+    b.lt .p4351_0
+    add x22, x8, #1
+    sub x19, x1, #64
+.p4351_1:
+    sub x20, x21, #64
+    mov x1, x19
+    mov x0, x20
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    sub x0, x21, #32
+    add x1, x19, #32
+    bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEaSEOS4_
+    sub x22, x22, #1
+    sub x19, x19, #64
+    mov x21, x20
+    cmp x22, #1
+    b.hi .p4351_1
+    b .p4351_2
+.p4351_0:
+    mov x20, x21
+.p4351_2:
+    mov x0, x20
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.p4351_3:
+
+_ZNSt6vectorINSt6chrono11leap_secondESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    ldp x8, x9, [x0, #8]
+    mov x19, x0
+    mov x2, x1
+    cmp x8, x9
+    b.eq .p4352_0
+    ldr x9, [x2]
+    str x9, [x8]
+    ldr x8, [x19, #8]
+    add x8, x8, #8
+    str x8, [x19, #8]
+    b .p4352_1
+.p4352_0:
+    mov x0, x19
+    mov x1, x8
+    bl _ZNSt6vectorINSt6chrono11leap_secondESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_
+    ldr x8, [x19, #8]
+.p4352_1:
+    sub x0, x8, #8
+    ldp x30, x19, [sp], #16
+    ret
+.p4352_2:
+    .cfi_endproc
+
+_ZNSt6vectorINSt6chrono11leap_secondESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_:
+    .cfi_startproc
+    str x30, [sp, #-80]!
+    stp x26, x25, [sp, #16]
+    stp x24, x23, [sp, #32]
+    stp x22, x21, [sp, #48]
+    stp x20, x19, [sp, #64]
+    .cfi_def_cfa_offset 80
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w22, -32
+    .cfi_offset w23, -40
+    .cfi_offset w24, -48
+    .cfi_offset w25, -56
+    .cfi_offset w26, -64
+    .cfi_offset w30, -80
+    mov x24, x2
+    mov x21, x1
+    adrp x2, .p4353_0
+    add x2, x2, :lo12:.p4353_0
+    mov w1, #1
+    mov x19, x0
+    bl _ZNKSt6vectorINSt6chrono11leap_secondESaIS1_EE12_M_check_lenEmPKc
+    ldp x22, x25, [x19]
+    mov x20, x0
+    sub x8, x21, x22
+    asr x26, x8, #3
+    cbz x0, .p4353_1
+    mov x0, x19
+    mov x1, x20
+    mov x2, xzr
+    bl _ZNSt15__new_allocatorINSt6chrono11leap_secondEE8allocateEmPKv
+    mov x23, x0
+    b .p4353_2
+.p4353_1:
+    mov x23, xzr
+.p4353_2:
+    ldr x8, [x24]
+    cmp x22, x21
+    str x8, [x23, x26, lsl #3]
+    mov x8, x23
+    b.eq .p4353_3
+    mov x8, x23
+    mov x9, x22
+.p4353_4:
+    ldr x10, [x9], #8
+    cmp x9, x21
+    str x10, [x8], #8
+    b.ne .p4353_4
+.p4353_3:
+    cmp x25, x21
+    add x24, x8, #8
+    b.eq .p4353_5
+.p4353_6:
+    ldr x8, [x21], #8
+    cmp x21, x25
+    str x8, [x24], #8
+    b.ne .p4353_6
+.p4353_5:
+    cbz x22, .p4353_7
+    mov x0, x22
+    bl _ZdlPv
+.p4353_7:
+    add x8, x23, x20, lsl #3
+    stp x23, x24, [x19]
+    ldp x22, x21, [sp, #48]
+    str x8, [x19, #16]
+    ldp x20, x19, [sp, #64]
+    ldp x24, x23, [sp, #32]
+    ldp x26, x25, [sp, #16]
+    ldr x30, [sp], #80
+    ret
+.p4353_8:
+    .cfi_endproc
+    .section .rodata
+.p4353_0:
+    .asciz "vector::_M_realloc_insert"
+    .balign 4
+
+_ZNKSt6vectorINSt6chrono11leap_secondESaIS1_EE12_M_check_lenEmPKc:
+    .cfi_startproc
+    ldp x10, x9, [x0]
+    mov x8, #1152921504606846975
+    sub x9, x9, x10
+    sub x10, x8, x9, asr #3
+    cmp x10, x1
+    b.lo .p4354_0
+    asr x9, x9, #3
+    cmp x9, x1
+    csel x10, x9, x1, hi
+    adds x11, x10, x9
+    cmp x11, x8
+    csel x11, x11, x8, lo
+    cmn x10, x9
+    csel x0, x8, x11, hs
+    ret
+.p4354_0:
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    mov x0, x2
+    bl _ZSt20__throw_length_errorPKc
+.p4354_1:
+    .cfi_endproc
+
+_ZNSt15__new_allocatorINSt6chrono11leap_secondEE8allocateEmPKv:
+    .cfi_startproc
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    lsr x8, x1, #60
+    cbnz x8, .p4355_0
+    lsl x0, x1, #3
+    ldr x30, [sp], #16
+    b _Znwm
+.p4355_0:
+    lsr x8, x1, #61
+    cbz x8, .p4355_1
+    bl _ZSt28__throw_bad_array_new_lengthv
+.p4355_1:
+    bl _ZSt17__throw_bad_allocv
+.p4355_2:
+    .cfi_endproc
+
+_ZNKSt17basic_string_viewIcSt11char_traitsIcEE4findEPKcmm:
+    ldr x9, [x0]
+    cbz x3, .p4362_0
+    subs x8, x9, x2
+    b.ls .p4362_1
+    str x30, [sp, #-64]!
+    stp x20, x19, [sp, #48]
+    mov x19, x3
+    cmp x8, x3
+    stp x24, x23, [sp, #16]
+    stp x22, x21, [sp, #32]
+    b.hs .p4362_2
+.p4362_3:
+    mov x0, #-1
+.p4362_4:
+    ldp x20, x19, [sp, #48]
+    ldp x22, x21, [sp, #32]
+    ldp x24, x23, [sp, #16]
+    ldr x30, [sp], #64
+    ret
+.p4362_0:
+    cmp x9, x2
+    csinv x0, x2, xzr, hs
+    ret
+.p4362_1:
+    mov x0, #-1
+    ret
+.p4362_2:
+    ldr x10, [x0, #8]
+    ldrb w22, [x1]
+    mov x20, x0
+    mov x21, x1
+    add x24, x10, x9
+    add x0, x10, x2
+.p4362_5:
+    sub x8, x8, x19
+    adds x2, x8, #1
+    b.hs .p4362_3
+    mov w1, w22
+    bl memchr
+    cbz x0, .p4362_3
+    mov x1, x21
+    mov x2, x19
+    mov x23, x0
+    bl memcmp
+    cbz w0, .p4362_6
+    add x0, x23, #1
+    sub x8, x24, x0
+    cmp x8, x19
+    b.hs .p4362_5
+    b .p4362_3
+.p4362_6:
+    ldr x8, [x20, #8]
+    sub x0, x23, x8
+    b .p4362_4
+.p4362_7:
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EED0Ev:
+    b _ZdlPv
+.p4366_0:
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_disposeEv:
+    .cfi_startproc
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    ldr x0, [x0, #152]
+    cbz x0, .p4367_0
+    bl _ZdlPv
+.p4367_0:
+    ldr x0, [x19, #120]
+    add x8, x19, #136
+    cmp x0, x8
+    b.eq .p4367_1
+    bl _ZdlPv
+.p4367_1:
+    ldr x0, [x19, #96]
+    cbz x0, .p4367_2
+    bl _ZdlPv
+.p4367_2:
+    add x0, x19, #72
+    bl _ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EED2Ev
+    add x0, x19, #48
+    bl _ZNSt6vectorINSt6chrono9time_zoneESaIS1_EED2Ev
+    ldr x0, [x19, #16]
+    add x8, x19, #32
+    cmp x0, x8
+    b.eq .p4367_3
+    ldp x30, x19, [sp], #16
+    b _ZdlPv
+.p4367_3:
+    ldp x30, x19, [sp], #16
+    ret
+.p4367_4:
+    .cfi_endproc
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_destroyEv:
+    .cfi_startproc
+    b _ZdlPv
+.p4368_0:
+    .cfi_endproc
+
+_ZNSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info:
+    stp x30, x19, [sp, #-16]!
+    adrp x8, _ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag
+    add x8, x8, :lo12:_ZZNSt19_Sp_make_shared_tag5_S_tiEvE5__tag
+    add x19, x0, #16
+    cmp x1, x8
+    b.eq .p4369_0
+    ldr x0, [x1, #8]
+    adrp x8, _ZTSSt19_Sp_make_shared_tag
+    add x8, x8, :lo12:_ZTSSt19_Sp_make_shared_tag
+    cmp x0, x8
+    b.eq .p4369_0
+    ldrb w8, [x0]
+    cmp w8, #42
+    b.eq .p4369_1
+    adrp x1, _ZTSSt19_Sp_make_shared_tag
+    add x1, x1, :lo12:_ZTSSt19_Sp_make_shared_tag
+    bl strcmp
+    cbz w0, .p4369_0
+.p4369_1:
+    mov x19, xzr
+.p4369_0:
+    mov x0, x19
+    ldp x30, x19, [sp], #16
+    ret
+.p4369_2:
+
+_ZNSt6vectorINSt6chrono14time_zone_linkESaIS1_EED2Ev:
+.p4370_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p4370_1
+    stp x30, x19, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w19, -8
+    .cfi_offset w30, -16
+    mov x19, x0
+    ldr x0, [x0]
+    ldr x1, [x19, #8]
+.p4370_2:
+    bl _ZNSt12_Destroy_auxILb0EE9__destroyIPNSt6chrono14time_zone_linkEEEvT_S5_
+.p4370_3:
+    ldr x0, [x19]
+    cbz x0, .p4370_4
+    ldp x30, x19, [sp], #16
+    b _ZdlPv
+.p4370_4:
+    ldp x30, x19, [sp], #16
+    ret
+.p4370_5:
+.p4370_6:
+    bl __clang_call_terminate
+.p4370_7:
+    .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p4370_1:
+    .byte 255, 156
+    .uleb128 .p4370_8-.p4370_9
+.p4370_9:
+    .byte 1
+    .uleb128 .p4370_10-.p4370_11
+.p4370_11:
+    .uleb128 .p4370_2-.p4370_0
+    .uleb128 .p4370_3-.p4370_2
+    .uleb128 .p4370_6-.p4370_0
+    .byte 1
+.p4370_10:
+    .byte 1, 0
+    .xword 0
+.p4370_8:
+    .balign 4
+
+_ZNSt6vectorINSt6chrono9time_zoneESaIS1_EED2Ev:
+    .cfi_startproc
+    stp x30, x21, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w21, -24
+    .cfi_offset w30, -32
+    ldp x19, x21, [x0]
+    cmp x19, x21
+    b.eq .p4371_0
+    mov x20, x0
+.p4371_1:
+    mov x0, x19
+    bl _ZNSt6chrono9time_zoneD2Ev
+    add x19, x19, #40
+    cmp x19, x21
+    b.ne .p4371_1
+    ldr x19, [x20]
+.p4371_0:
+    cbz x19, .p4371_2
+    mov x0, x19
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    b _ZdlPv
+.p4371_2:
+    ldp x20, x19, [sp, #16]
+    ldp x30, x21, [sp], #32
+    ret
+.p4371_3:
+    .cfi_endproc
+
+_ZNSt12_Destroy_auxILb0EE9__destroyIPNSt6chrono14time_zone_linkEEEvT_S5_:
+    .cfi_startproc
+    cmp x0, x1
+    b.eq .p4372_0
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    .cfi_def_cfa_offset 32
+    .cfi_offset w19, -8
+    .cfi_offset w20, -16
+    .cfi_offset w30, -32
+    mov x19, x1
+    mov x20, x0
+.p4372_1:
+    ldr x0, [x20, #32]
+    add x8, x20, #48
+    cmp x8, x0
+    b.eq .p4372_2
+    bl _ZdlPv
+.p4372_2:
+    mov x8, x20
+    ldr x0, [x8], #16
+    cmp x8, x0
+    b.eq .p4372_3
+    bl _ZdlPv
+.p4372_3:
+    add x20, x20, #64
+    cmp x20, x19
+    b.ne .p4372_1
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+.p4372_0:
+    ret
+.p4372_4:
+    .cfi_endproc
+
+_ZNSt6chrono9time_zoneC1ESt10unique_ptrINS0_5_ImplESt14default_deleteIS2_EE:
+    b _ZNSt6chrono9time_zoneC2ESt10unique_ptrINS0_5_ImplESt14default_deleteIS2_EE
+
+_ZNSt6chrono9time_zoneD1Ev:
+    b _ZNSt6chrono9time_zoneD2Ev
+
+_ZZNSt6chrono13get_tzdb_listEvE4only:
+    .zero 1
+    .balign 4
+
+_ZNSt6chrono12_GLOBAL__N_16sourceE:
+    .section .data.rel.ro
+    .asciz "/usr/share/zoneinfo/tzdata.zi"
+    .balign 4
+
+_ZNSt6chrono12_GLOBAL__N_16loadedE:
+    .zero 16
+    .balign 4
+
+_ZTVSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword 0, _ZTISt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE, _ZNSt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EED2Ev, _ZNSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EED0Ev, _ZNSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_disposeEv, _ZNSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE10_M_destroyEv, _ZNSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE14_M_get_deleterERKSt9type_info
+    .balign 4
+
+_ZTSSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .asciz "St23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE"
+    .balign 4
+
+_ZTISt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE:
+    .section .data.rel.ro
+    .xword _ZTVN10__cxxabiv120__si_class_type_infoE+16, _ZTSSt23_Sp_counted_ptr_inplaceINSt6chrono9tzdb_list5_NodeESaIvELN9__gnu_cxx12_Lock_policyE2EE, _ZTISt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE
     .balign 4
 
 _ZNSt3pmr15memory_resourceD0Ev:
     brk #0x1
-.p3826_0:
+.p4388_0:
 
 _ZNSt3pmr19new_delete_resourceEv:
     adrp x0, _ZNSt3pmr15__lasm_from_newE
     add x0, x0, :lo12:_ZNSt3pmr15__lasm_from_newE
     ret
-.p3827_0:
+.p4389_0:
 
 _ZNSt3pmr20null_memory_resourceEv:
     adrp x0, _ZNSt3pmr19__lasm_from_nothingE
     add x0, x0, :lo12:_ZNSt3pmr19__lasm_from_nothingE
     ret
-.p3828_0:
+.p4390_0:
 
 _ZNSt3pmr20get_default_resourceEv:
     adrp x8, __lasm_resource
     ldr x0, [x8, :lo12:__lasm_resource]
     ret
-.p3829_0:
+.p4391_0:
 
 _ZNSt3pmr20set_default_resourceEPNS_15memory_resourceE:
     adrp x9, __lasm_resource
@@ -128610,26 +153472,26 @@ _ZNSt3pmr20set_default_resourceEPNS_15memory_resourceE:
     mov x0, x8
     str x10, [x9, :lo12:__lasm_resource]
     ret
-.p3830_0:
+.p4392_0:
 
 _ZNSt3pmr25monotonic_buffer_resourceD2Ev:
     adrp x8, _ZTVNSt3pmr25monotonic_buffer_resourceE+16
     add x8, x8, :lo12:_ZTVNSt3pmr25monotonic_buffer_resourceE+16
     str x8, [x0]
     b _ZNSt3pmr25monotonic_buffer_resource7releaseEv
-.p3831_0:
+.p4393_0:
 
 _ZNSt3pmr25monotonic_buffer_resource7releaseEv:
     stp x30, x19, [sp, #-16]!
     ldr x8, [x0, #56]
     mov x19, x0
-    cbz x8, .p3832_0
+    cbz x8, .p4394_0
     mov x0, x19
     bl _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv
-.p3832_0:
+.p4394_0:
     ldr x8, [x19, #40]
     str x8, [x19, #8]
-    cbz x8, .p3832_1
+    cbz x8, .p4394_1
     ldr x9, [x19, #48]
     mov w8, #1
     fmov s1, #1.50000000
@@ -128639,15 +153501,15 @@ _ZNSt3pmr25monotonic_buffer_resource7releaseEv:
     ucvtf s0, x8
     fmul s0, s0, s1
     fcvtzu x8, s0
-    b .p3832_2
-.p3832_1:
+    b .p4394_2
+.p4394_1:
     ldr x8, [x19, #48]
     str xzr, [x19, #16]
-.p3832_2:
+.p4394_2:
     str x8, [x19, #24]
     ldp x30, x19, [sp], #16
     ret
-.p3832_3:
+.p4394_3:
 
 _ZNSt3pmr25monotonic_buffer_resourceD0Ev:
     stp x30, x19, [sp, #-16]!
@@ -128659,7 +153521,7 @@ _ZNSt3pmr25monotonic_buffer_resourceD0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3833_0:
+.p4395_0:
 
 _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEmm:
     .cfi_startproc
@@ -128702,14 +153564,14 @@ _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEmm:
     ldp x20, x19, [sp, #16]
     ldp x30, x21, [sp], #32
     ret
-.p3834_0:
+.p4396_0:
     .cfi_endproc
 
 _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
-.p3835_0:
+.p4397_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p3835_1
+    .cfi_lsda 28, .p4397_1
     stp x30, x21, [sp, #-32]!
     stp x20, x19, [sp, #16]
     .cfi_def_cfa_offset 32
@@ -128721,8 +153583,8 @@ _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
     mov x19, x0
     mov w20, #1
     str xzr, [x0, #56]
-.p3835_2:
-    cbz x8, .p3835_3
+.p4397_2:
+    cbz x8, .p4397_3
     ldr x0, [x19, #32]
     ldp x21, x9, [x8]
     ldr x10, [x0]
@@ -128730,38 +153592,38 @@ _ZNSt3pmr25monotonic_buffer_resource18_M_release_buffersEv:
     lsl x3, x20, x9
     ldr x9, [x10, #24]
     sub x8, x8, x2
-.p3835_4:
+.p4397_4:
     add x1, x8, #16
     blr x9
-.p3835_5:
+.p4397_5:
     mov x8, x21
-    b .p3835_2
-.p3835_3:
+    b .p4397_2
+.p4397_3:
     ldp x20, x19, [sp, #16]
     ldp x30, x21, [sp], #32
     ret
-.p3835_6:
-.p3835_7:
+.p4397_6:
+.p4397_7:
     bl __clang_call_terminate
-.p3835_8:
+.p4397_8:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3835_1:
+.p4397_1:
     .byte 255, 156
-    .uleb128 .p3835_9-.p3835_10
-.p3835_10:
+    .uleb128 .p4397_9-.p4397_10
+.p4397_10:
     .byte 1
-    .uleb128 .p3835_11-.p3835_12
-.p3835_12:
-    .uleb128 .p3835_4-.p3835_0
-    .uleb128 .p3835_5-.p3835_4
-    .uleb128 .p3835_7-.p3835_0
+    .uleb128 .p4397_11-.p4397_12
+.p4397_12:
+    .uleb128 .p4397_4-.p4397_0
+    .uleb128 .p4397_5-.p4397_4
+    .uleb128 .p4397_7-.p4397_0
     .byte 1
-.p3835_11:
+.p4397_11:
     .byte 1, 0
     .xword 0
-.p3835_9:
+.p4397_9:
     .balign 4
 
 _ZNSt3pmr15__pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -128800,7 +153662,7 @@ _ZNSt3pmr15__pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
     str w8, [x19, #48]
     ldp x30, x19, [sp], #16
     ret
-.p3837_0:
+.p4399_0:
     .cfi_endproc
 
 _ZNSt3pmrL11__lasm_poolEm:
@@ -128809,7 +153671,7 @@ _ZNSt3pmrL11__lasm_poolEm:
     mov w11, #22
     mov x10, #-1
     mov x9, x8
-.p3838_0:
+.p4400_0:
     lsr x12, x11, #1
     eor x15, x10, x11, lsr #1
     add x13, x9, x12, lsl #1
@@ -128819,7 +153681,7 @@ _ZNSt3pmrL11__lasm_poolEm:
     csel x11, x11, x12, lo
     csel x9, x13, x9, lo
     cmp x11, #0
-    b.gt .p3838_0
+    b.gt .p4400_0
     sub x8, x9, x8
     sub x10, x0, #1
     asr x9, x8, #1
@@ -128829,7 +153691,7 @@ _ZNSt3pmrL11__lasm_poolEm:
     add x10, x10, #51
     csel x0, x9, x10, lo
     ret
-.p3838_1:
+.p4400_1:
 
 _ZNSt3pmr15__pool_resourceD2Ev:
     .cfi_startproc
@@ -128842,14 +153704,14 @@ _ZNSt3pmr15__pool_resourceD2Ev:
     add x0, x19, #16
     ldp x30, x19, [sp], #16
     b _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
-.p3839_0:
+.p4401_0:
     .cfi_endproc
 
 _ZNSt3pmr15__pool_resource7releaseEv:
-.p3840_0:
+.p4402_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p3840_1
+    .cfi_lsda 28, .p4402_1
     sub sp, sp, #64
     stp x30, x21, [sp, #32]
     stp x20, x19, [sp, #48]
@@ -128861,24 +153723,24 @@ _ZNSt3pmr15__pool_resource7releaseEv:
     ldp x20, x21, [x0, #24]
     mov x19, x0
     cmp x20, x21
-    b.eq .p3840_2
-.p3840_3:
+    b.eq .p4402_2
+.p4402_3:
     ldr x0, [x19, #16]
     ldp x1, x2, [x20]
     ldr x3, [x20, #16]
     ldr x8, [x0]
     ldr x8, [x8, #24]
-.p3840_4:
+.p4402_4:
     blr x8
-.p3840_5:
+.p4402_5:
     add x20, x20, #24
     cmp x20, x21
-    b.ne .p3840_3
+    b.ne .p4402_3
     ldp x8, x20, [x19, #24]
-    b .p3840_6
-.p3840_2:
+    b .p4402_6
+.p4402_2:
     mov x8, x20
-.p3840_6:
+.p4402_6:
     ldr x9, [x19, #16]
     mov x0, sp
     stp xzr, xzr, [x19, #24]
@@ -128891,28 +153753,28 @@ _ZNSt3pmr15__pool_resource7releaseEv:
     ldp x30, x21, [sp, #32]
     add sp, sp, #64
     ret
-.p3840_7:
-.p3840_8:
+.p4402_7:
+.p4402_8:
     bl __clang_call_terminate
-.p3840_9:
+.p4402_9:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3840_1:
+.p4402_1:
     .byte 255, 156
-    .uleb128 .p3840_10-.p3840_11
-.p3840_11:
+    .uleb128 .p4402_10-.p4402_11
+.p4402_11:
     .byte 1
-    .uleb128 .p3840_12-.p3840_13
-.p3840_13:
-    .uleb128 .p3840_4-.p3840_0
-    .uleb128 .p3840_5-.p3840_4
-    .uleb128 .p3840_8-.p3840_0
+    .uleb128 .p4402_12-.p4402_13
+.p4402_13:
+    .uleb128 .p4402_4-.p4402_0
+    .uleb128 .p4402_5-.p4402_4
+    .uleb128 .p4402_8-.p4402_0
     .byte 1
-.p3840_12:
+.p4402_12:
     .byte 1, 0
     .xword 0
-.p3840_10:
+.p4402_10:
     .balign 4
 
 _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv:
@@ -128931,39 +153793,39 @@ _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv:
     blr x8
     ldr w8, [x19, #48]
     cmp w8, #1
-    b.lt .p3841_0
+    b.lt .p4403_0
     mov x8, xzr
     add x9, x0, #8
     adrp x10, _ZNSt3pmrL5SIZESE
     add x10, x10, :lo12:_ZNSt3pmrL5SIZESE
     mov w11, #8192
-.p3841_1:
+.p4403_1:
     cmp x8, #21
-    b.hi .p3841_2
+    b.hi .p4403_2
     ldrh w12, [x10, x8, lsl #1]
-    b .p3841_3
-.p3841_2:
+    b .p4403_3
+.p4403_2:
     sub x12, x8, #22
     lsl x12, x11, x12
-.p3841_3:
+.p4403_3:
     stp x12, xzr, [x9, #-8]
     add x8, x8, #1
     stp xzr, xzr, [x9, #8]
     add x9, x9, #32
     ldrsw x12, [x19, #48]
     cmp x8, x12
-    b.lt .p3841_1
-.p3841_0:
+    b.lt .p4403_1
+.p4403_0:
     ldp x30, x19, [sp], #16
     ret
-.p3841_4:
+.p4403_4:
     .cfi_endproc
 
 _ZNSt3pmr15__pool_resource8allocateEmm:
-.p3842_0:
+.p4404_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p3842_1
+    .cfi_lsda 28, .p4404_1
     sub sp, sp, #80
     str x30, [sp, #32]
     stp x22, x21, [sp, #48]
@@ -128987,14 +153849,14 @@ _ZNSt3pmr15__pool_resource8allocateEmm:
     str x19, [sp, #24]
     sub x8, x8, x1
     cmp x8, #1
-    b.lt .p3842_2
+    b.lt .p4404_2
     mov x9, #-6148914691236517206
     movk x9, #43691
     umulh x8, x8, x9
     mov x9, #-1
     lsr x10, x8, #4
     mov w8, #24
-.p3842_3:
+.p4404_3:
     lsr x11, x10, #1
     eor x14, x9, x10, lsr #1
     madd x12, x11, x8, x1
@@ -129004,81 +153866,81 @@ _ZNSt3pmr15__pool_resource8allocateEmm:
     csel x10, x11, x10, lo
     csel x1, x1, x12, lo
     cmp x10, #0
-    b.gt .p3842_3
-.p3842_2:
-.p3842_4:
+    b.gt .p4404_3
+.p4404_2:
+.p4404_4:
     add x2, sp, #8
     mov x0, x21
     bl _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE6insertEN9__gnu_cxx17__normal_iteratorIPKS2_S5_EERS8_
-.p3842_5:
+.p4404_5:
     mov x0, x22
     ldp x20, x19, [sp, #64]
     ldp x22, x21, [sp, #48]
     ldr x30, [sp, #32]
     add sp, sp, #80
     ret
-.p3842_6:
-.p3842_7:
+.p4404_6:
+.p4404_7:
     bl __cxa_begin_catch
     ldr x0, [x21]
     ldr x8, [x0]
     ldr x8, [x8, #24]
-.p3842_8:
+.p4404_8:
     mov x1, x22
     mov x2, x20
     mov x3, x19
     blr x8
-.p3842_9:
-.p3842_10:
+.p4404_9:
+.p4404_10:
     bl __cxa_rethrow
-.p3842_11:
-.p3842_12:
-.p3842_13:
+.p4404_11:
+.p4404_12:
+.p4404_13:
     mov x19, x0
-.p3842_14:
+.p4404_14:
     bl __cxa_end_catch
-.p3842_15:
+.p4404_15:
     mov x0, x19
     bl _Unwind_Resume
-.p3842_16:
-.p3842_17:
+.p4404_16:
+.p4404_17:
     bl __clang_call_terminate
-.p3842_18:
+.p4404_18:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3842_1:
+.p4404_1:
     .byte 255, 156
-    .uleb128 .p3842_19-.p3842_20
-.p3842_20:
+    .uleb128 .p4404_19-.p4404_20
+.p4404_20:
     .byte 1
-    .uleb128 .p3842_21-.p3842_22
-.p3842_22:
-    .uleb128 .p3842_0-.p3842_0
-    .uleb128 .p3842_4-.p3842_0
+    .uleb128 .p4404_21-.p4404_22
+.p4404_22:
+    .uleb128 .p4404_0-.p4404_0
+    .uleb128 .p4404_4-.p4404_0
     .byte 0, 0
-    .uleb128 .p3842_4-.p3842_0
-    .uleb128 .p3842_5-.p3842_4
-    .uleb128 .p3842_7-.p3842_0
+    .uleb128 .p4404_4-.p4404_0
+    .uleb128 .p4404_5-.p4404_4
+    .uleb128 .p4404_7-.p4404_0
     .byte 1
-    .uleb128 .p3842_5-.p3842_0
-    .uleb128 .p3842_8-.p3842_5
+    .uleb128 .p4404_5-.p4404_0
+    .uleb128 .p4404_8-.p4404_5
     .byte 0, 0
-    .uleb128 .p3842_8-.p3842_0
-    .uleb128 .p3842_11-.p3842_8
-    .uleb128 .p3842_13-.p3842_0
+    .uleb128 .p4404_8-.p4404_0
+    .uleb128 .p4404_11-.p4404_8
+    .uleb128 .p4404_13-.p4404_0
     .byte 0
-    .uleb128 .p3842_14-.p3842_0
-    .uleb128 .p3842_15-.p3842_14
-    .uleb128 .p3842_17-.p3842_0
+    .uleb128 .p4404_14-.p4404_0
+    .uleb128 .p4404_15-.p4404_14
+    .uleb128 .p4404_17-.p4404_0
     .byte 1
-    .uleb128 .p3842_15-.p3842_0
-    .uleb128 .p3842_18-.p3842_15
+    .uleb128 .p4404_15-.p4404_0
+    .uleb128 .p4404_18-.p4404_15
     .byte 0, 0
-.p3842_21:
+.p4404_21:
     .byte 1, 0
     .xword 0
-.p3842_19:
+.p4404_19:
     .balign 4
 
 _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE6insertEN9__gnu_cxx17__normal_iteratorIPKS2_S5_EERS8_:
@@ -129098,9 +153960,9 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     ldr x9, [x0, #8]
     cmp x8, x10
     sub x21, x1, x9
-    b.eq .p3843_0
+    b.eq .p4405_0
     cmp x8, x1
-    b.eq .p3843_1
+    b.eq .p4405_1
     ldur q0, [x8, #-24]
     ldur x10, [x8, #-8]
     add x20, x9, x21
@@ -129117,7 +153979,7 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     sub x2, x9, x20
     str x10, [x19, #16]
     cmp x2, #25
-    b.lt .p3843_2
+    b.lt .p4405_2
     mov x9, #-6148914691236517206
     mov w10, #24
     mov x1, x20
@@ -129127,19 +153989,19 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     mneg x9, x9, x10
     add x0, x8, x9
     bl memmove
-.p3843_3:
+.p4405_3:
     ldr q0, [sp]
     ldur x8, [sp, #15]
     strb w22, [x20]
     stur q0, [x20, #1]
     str x8, [x20, #16]
-    b .p3843_4
-.p3843_0:
+    b .p4405_4
+.p4405_0:
     add x1, x9, x21
     mov x0, x19
     bl _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S5_EEDpOT_
-    b .p3843_4
-.p3843_1:
+    b .p4405_4
+.p4405_1:
     ldr x9, [x2, #16]
     ldr q0, [x2]
     str x9, [x8, #16]
@@ -129147,7 +154009,7 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     ldr x8, [x19, #16]
     add x8, x8, #24
     str x8, [x19, #16]
-.p3843_4:
+.p4405_4:
     ldr x8, [x19, #8]
     ldp x20, x19, [sp, #64]
     ldr x30, [sp, #32]
@@ -129155,15 +154017,15 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     ldp x22, x21, [sp, #48]
     add sp, sp, #80
     ret
-.p3843_2:
+.p4405_2:
     cmp x2, #24
-    b.ne .p3843_3
+    b.ne .p4405_3
     ldr x8, [x20, #16]
     ldr q0, [x20]
     str x8, [x9, #16]
     str q0, [x9]
-    b .p3843_3
-.p3843_5:
+    b .p4405_3
+.p4405_5:
     .cfi_endproc
 
 _ZNSt3pmr15__pool_resource10deallocateEPvmm:
@@ -129185,14 +154047,14 @@ _ZNSt3pmr15__pool_resource10deallocateEPvmm:
     mov x22, x1
     sub x9, x8, x0
     cmp x9, #1
-    b.lt .p3844_0
+    b.lt .p4406_0
     mov x10, #-6148914691236517206
     movk x10, #43691
     umulh x9, x9, x10
     mov x10, #-1
     lsr x11, x9, #4
     mov w9, #24
-.p3844_1:
+.p4406_1:
     lsr x12, x11, #1
     eor x15, x10, x11, lsr #1
     madd x13, x12, x9, x0
@@ -129202,27 +154064,27 @@ _ZNSt3pmr15__pool_resource10deallocateEPvmm:
     csel x11, x11, x12, lo
     csel x0, x13, x0, lo
     cmp x11, #0
-    b.gt .p3844_1
-.p3844_0:
+    b.gt .p4406_1
+.p4406_0:
     cmp x8, x0
-    b.eq .p3844_2
+    b.eq .p4406_2
     ldr x9, [x0]
     cmp x9, x22
-    b.eq .p3844_3
-.p3844_2:
+    b.eq .p4406_3
+.p4406_2:
     ldp x20, x19, [sp, #32]
     ldp x22, x21, [sp, #16]
     ldr x30, [sp], #48
     ret
-.p3844_3:
+.p4406_3:
     add x1, x0, #24
     cmp x1, x8
-    b.eq .p3844_4
+    b.eq .p4406_4
     sub x2, x8, x1
     cmp x2, #25
-    b.lt .p3844_5
+    b.lt .p4406_5
     bl memmove
-.p3844_4:
+.p4406_4:
     ldr x8, [x21, #32]
     ldr x0, [x21, #16]
     mov x1, x22
@@ -129236,15 +154098,15 @@ _ZNSt3pmr15__pool_resource10deallocateEPvmm:
     ldr x4, [x8, #24]
     ldr x30, [sp], #48
     br x4
-.p3844_5:
+.p4406_5:
     cmp x2, #24
-    b.ne .p3844_4
+    b.ne .p4406_4
     ldr q0, [x1]
     ldr x8, [x1, #16]
     str q0, [x0]
     str x8, [x0, #16]
-    b .p3844_4
-.p3844_6:
+    b .p4406_4
+.p4406_6:
     .cfi_endproc
 
 _ZNSt3pmr28unsynchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -129261,14 +154123,14 @@ _ZNSt3pmr28unsynchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resou
     str xzr, [x19, #64]
     ldp x30, x19, [sp], #16
     ret
-.p3845_0:
+.p4407_0:
     .cfi_endproc
 
 _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
-.p3846_0:
+.p4408_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p3846_1
+    .cfi_lsda 28, .p4408_1
     str x30, [sp, #-32]!
     stp x20, x19, [sp, #16]
     .cfi_def_cfa_offset 32
@@ -129282,10 +154144,10 @@ _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
     ldr x0, [x20, #24]!
     ldr w2, [x19, #56]
     str x8, [x19]
-.p3846_2:
+.p4408_2:
     add x1, x19, #64
     bl _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_resourceERPT_i
-.p3846_3:
+.p4408_3:
     add x0, x19, #8
     bl _ZNSt3pmr15__pool_resource7releaseEv
     add x0, x19, #8
@@ -129294,28 +154156,28 @@ _ZNSt3pmr28unsynchronized_pool_resourceD2Ev:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     b _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
-.p3846_4:
-.p3846_5:
+.p4408_4:
+.p4408_5:
     bl __clang_call_terminate
-.p3846_6:
+.p4408_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3846_1:
+.p4408_1:
     .byte 255, 156
-    .uleb128 .p3846_7-.p3846_8
-.p3846_8:
+    .uleb128 .p4408_7-.p4408_8
+.p4408_8:
     .byte 1
-    .uleb128 .p3846_9-.p3846_10
-.p3846_10:
-    .uleb128 .p3846_2-.p3846_0
-    .uleb128 .p3846_3-.p3846_2
-    .uleb128 .p3846_5-.p3846_0
+    .uleb128 .p4408_9-.p4408_10
+.p4408_10:
+    .uleb128 .p4408_2-.p4408_0
+    .uleb128 .p4408_3-.p4408_2
+    .uleb128 .p4408_5-.p4408_0
     .byte 1
-.p3846_9:
+.p4408_9:
     .byte 1, 0
     .xword 0
-.p3846_7:
+.p4408_7:
     .balign 4
 
 _ZNSt3pmr28unsynchronized_pool_resource7releaseEv:
@@ -129332,7 +154194,7 @@ _ZNSt3pmr28unsynchronized_pool_resource7releaseEv:
     add x0, x19, #8
     ldp x30, x19, [sp], #16
     b _ZNSt3pmr15__pool_resource7releaseEv
-.p3847_0:
+.p4409_0:
     .cfi_endproc
 
 _ZNSt3pmr28unsynchronized_pool_resourceD0Ev:
@@ -129342,7 +154204,7 @@ _ZNSt3pmr28unsynchronized_pool_resourceD0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3848_0:
+.p4410_0:
 
 _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_resourceERPT_i:
     .cfi_startproc
@@ -129361,20 +154223,20 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     .cfi_offset w30, -64
     mov x21, x1
     ldr x1, [x1]
-    cbz x1, .p3849_0
+    cbz x1, .p4411_0
     mov w20, w2
     mov x19, x0
     cmp w2, #1
-    b.lt .p3849_1
+    b.lt .p4411_1
     mov x22, xzr
     mov w23, w20
     mov w24, #4096
-.p3849_2:
+.p4411_2:
     ldr x8, [x21]
     add x8, x8, x22, lsl #5
     ldr x8, [x8, #24]
-    cbz x8, .p3849_3
-.p3849_4:
+    cbz x8, .p4411_3
+.p4411_4:
     ldr x9, [x21]
     lsl x10, x22, #5
     ldr x11, [x19]
@@ -129390,13 +154252,13 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     csel x3, x9, x24, lo
     blr x10
     mov x8, x25
-    cbnz x25, .p3849_4
-.p3849_3:
+    cbnz x25, .p4411_4
+.p4411_3:
     add x22, x22, #1
     cmp x22, x23
-    b.ne .p3849_2
+    b.ne .p4411_2
     ldr x1, [x21]
-.p3849_1:
+.p4411_1:
     str xzr, [x21]
     sbfiz x2, x20, #5, #32
     mov x0, x19
@@ -129408,13 +154270,13 @@ _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_reso
     ldr x4, [x8, #24]
     ldp x30, x25, [sp], #64
     br x4
-.p3849_0:
+.p4411_0:
     ldp x20, x19, [sp, #48]
     ldp x22, x21, [sp, #32]
     ldp x24, x23, [sp, #16]
     ldp x30, x25, [sp], #64
     ret
-.p3849_5:
+.p4411_5:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourceE:
@@ -129435,14 +154297,14 @@ _ZNSt3pmr26synchronized_pool_resourceC2ERKNS_12pool_optionsEPNS_15memory_resourc
     str q0, [x19, #112]
     ldp x30, x19, [sp], #16
     ret
-.p3850_0:
+.p4412_0:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resourceD2Ev:
-.p3851_0:
+.p4413_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p3851_1
+    .cfi_lsda 28, .p4413_1
     str x30, [sp, #-32]!
     stp x20, x19, [sp, #16]
     .cfi_def_cfa_offset 32
@@ -129456,10 +154318,10 @@ _ZNSt3pmr26synchronized_pool_resourceD2Ev:
     ldr x0, [x20, #24]!
     ldr w2, [x19, #56]
     str x8, [x19]
-.p3851_2:
+.p4413_2:
     add x1, x19, #72
     bl _ZNSt3pmrL20__lasm_release_poolsINS_15__pool_resource5_PoolEEEvPNS_15memory_resourceERPT_i
-.p3851_3:
+.p4413_3:
     add x0, x19, #8
     bl _ZNSt3pmr15__pool_resource7releaseEv
     add x0, x19, #8
@@ -129468,28 +154330,28 @@ _ZNSt3pmr26synchronized_pool_resourceD2Ev:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     b _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev
-.p3851_4:
-.p3851_5:
+.p4413_4:
+.p4413_5:
     bl __clang_call_terminate
-.p3851_6:
+.p4413_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3851_1:
+.p4413_1:
     .byte 255, 156
-    .uleb128 .p3851_7-.p3851_8
-.p3851_8:
+    .uleb128 .p4413_7-.p4413_8
+.p4413_8:
     .byte 1
-    .uleb128 .p3851_9-.p3851_10
-.p3851_10:
-    .uleb128 .p3851_2-.p3851_0
-    .uleb128 .p3851_3-.p3851_2
-    .uleb128 .p3851_5-.p3851_0
+    .uleb128 .p4413_9-.p4413_10
+.p4413_10:
+    .uleb128 .p4413_2-.p4413_0
+    .uleb128 .p4413_3-.p4413_2
+    .uleb128 .p4413_5-.p4413_0
     .byte 1
-.p3851_9:
+.p4413_9:
     .byte 1, 0
     .xword 0
-.p3851_7:
+.p4413_7:
     .balign 4
 
 _ZNSt3pmr26synchronized_pool_resource7releaseEv:
@@ -129506,7 +154368,7 @@ _ZNSt3pmr26synchronized_pool_resource7releaseEv:
     add x0, x19, #8
     ldp x30, x19, [sp], #16
     b _ZNSt3pmr15__pool_resource7releaseEv
-.p3852_0:
+.p4414_0:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resourceD0Ev:
@@ -129516,7 +154378,7 @@ _ZNSt3pmr26synchronized_pool_resourceD0Ev:
     mov x0, x19
     ldp x30, x19, [sp], #16
     b _ZdlPv
-.p3853_0:
+.p4415_0:
 
 _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEmm:
     .cfi_startproc
@@ -129538,20 +154400,20 @@ _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEmm:
     sub x8, x8, #1
     and x20, x8, x9
     cmp x20, x10
-    b.ls .p3854_0
+    b.ls .p4416_0
     add x0, x19, #8
     ldp x20, x19, [sp, #32]
     ldp x22, x21, [sp, #16]
     ldr x30, [sp], #48
     b _ZNSt3pmr15__pool_resource8allocateEmm
-.p3854_0:
+.p4416_0:
     ldr x21, [x19, #64]
-    cbnz x21, .p3854_1
+    cbnz x21, .p4416_1
     add x0, x19, #8
     bl _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv
     mov x21, x0
     str x0, [x19, #64]
-.p3854_1:
+.p4416_1:
     ldr x22, [x19, #24]
     mov x0, x20
     bl _ZNSt3pmrL11__lasm_poolEm
@@ -129562,7 +154424,7 @@ _ZNSt3pmr28unsynchronized_pool_resource11do_allocateEmm:
     ldp x22, x21, [sp, #16]
     ldr x30, [sp], #48
     b _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_m
-.p3854_2:
+.p4416_2:
     .cfi_endproc
 
 _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_m:
@@ -129575,7 +154437,7 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     .cfi_offset w30, -32
     ldr x8, [x1, #16]
     mov x19, x1
-    cbnz x8, .p3855_0
+    cbnz x8, .p4417_0
     ldp x8, x10, [x19]
     mov w9, #1024
     mov w11, #16
@@ -129605,9 +154467,9 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     stp x8, x20, [x10, #-16]!
     ldp x8, x9, [x19, #8]
     str x10, [x19, #24]
-    cbz x8, .p3855_1
+    cbz x8, .p4417_1
     sub x10, x8, #1
-.p3855_2:
+.p4417_2:
     ldr x8, [x19]
     madd x8, x8, x10, x0
     sub x10, x10, #1
@@ -129615,18 +154477,18 @@ _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceER
     str x9, [x8]
     mov x9, x8
     str x8, [x19, #16]
-    b.ne .p3855_2
-    b .p3855_0
-.p3855_1:
+    b.ne .p4417_2
+    b .p4417_0
+.p4417_1:
     mov x8, x9
-.p3855_0:
+.p4417_0:
     ldr x9, [x8]
     mov x0, x8
     str x9, [x19, #16]
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p3855_3:
+.p4417_3:
     .cfi_endproc
 
 _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvmm:
@@ -129646,13 +154508,13 @@ _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvmm:
     sub x8, x8, #1
     and x8, x8, x9
     cmp x8, x10
-    b.ls .p3856_0
+    b.ls .p4418_0
     mov x1, x19
     ldp x20, x19, [sp, #16]
     add x0, x0, #8
     ldr x30, [sp], #32
     b _ZNSt3pmr15__pool_resource10deallocateEPvmm
-.p3856_0:
+.p4418_0:
     ldr x20, [x0, #64]
     mov x0, x8
     bl _ZNSt3pmrL11__lasm_poolEm
@@ -129663,7 +154525,7 @@ _ZNSt3pmr28unsynchronized_pool_resource13do_deallocateEPvmm:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p3856_1:
+.p4418_1:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resource11do_allocateEmm:
@@ -129686,20 +154548,20 @@ _ZNSt3pmr26synchronized_pool_resource11do_allocateEmm:
     sub x8, x8, #1
     and x20, x8, x9
     cmp x20, x10
-    b.ls .p3857_0
+    b.ls .p4419_0
     add x0, x19, #8
     ldp x20, x19, [sp, #32]
     ldp x22, x21, [sp, #16]
     ldr x30, [sp], #48
     b _ZNSt3pmr15__pool_resource8allocateEmm
-.p3857_0:
+.p4419_0:
     ldr x21, [x19, #72]
-    cbnz x21, .p3857_1
+    cbnz x21, .p4419_1
     add x0, x19, #8
     bl _ZNSt3pmr15__pool_resource14_M_alloc_poolsEv
     mov x21, x0
     str x0, [x19, #72]
-.p3857_1:
+.p4419_1:
     ldr x22, [x19, #24]
     mov x0, x20
     bl _ZNSt3pmrL11__lasm_poolEm
@@ -129710,7 +154572,7 @@ _ZNSt3pmr26synchronized_pool_resource11do_allocateEmm:
     ldp x22, x21, [sp, #16]
     ldr x30, [sp], #48
     b _ZNSt3pmrL13__lasm_pooledINS_15__pool_resource5_PoolEEEPvPNS_15memory_resourceERT_m
-.p3857_2:
+.p4419_2:
     .cfi_endproc
 
 _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvmm:
@@ -129730,13 +154592,13 @@ _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvmm:
     sub x8, x8, #1
     and x8, x8, x9
     cmp x8, x10
-    b.ls .p3858_0
+    b.ls .p4420_0
     mov x1, x19
     ldp x20, x19, [sp, #16]
     add x0, x0, #8
     ldr x30, [sp], #32
     b _ZNSt3pmr15__pool_resource10deallocateEPvmm
-.p3858_0:
+.p4420_0:
     ldr x20, [x0, #72]
     mov x0, x8
     bl _ZNSt3pmrL11__lasm_poolEm
@@ -129747,20 +154609,20 @@ _ZNSt3pmr26synchronized_pool_resource13do_deallocateEPvmm:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p3858_1:
+.p4420_1:
     .cfi_endproc
 
 _ZNKSt3pmr26synchronized_pool_resource11do_is_equalERKNS_15memory_resourceE:
     cmp x0, x1
     cset w0, eq
     ret
-.p3859_0:
+.p4421_0:
 
 _ZNKSt3pmr28unsynchronized_pool_resource11do_is_equalERKNS_15memory_resourceE:
     cmp x0, x1
     cset w0, eq
     ret
-.p3860_0:
+.p4422_0:
 
 _ZNSt3pmr25monotonic_buffer_resource11do_allocateEmm:
     .cfi_startproc
@@ -129776,7 +154638,7 @@ _ZNSt3pmr25monotonic_buffer_resource11do_allocateEmm:
     csel x20, x1, x9, ne
     mov x19, x0
     subs x9, x8, x20
-    b.lo .p3861_0
+    b.lo .p4423_0
     ldr x10, [x19, #8]
     neg x12, x2
     add x11, x2, x10
@@ -129784,68 +154646,68 @@ _ZNSt3pmr25monotonic_buffer_resource11do_allocateEmm:
     and x0, x11, x12
     sub x10, x0, x10
     cmp x10, x9
-    b.ls .p3861_1
-.p3861_0:
+    b.ls .p4423_1
+.p4423_0:
     mov x0, x19
     mov x1, x20
     bl _ZNSt3pmr25monotonic_buffer_resource13_M_new_bufferEmm
     ldp x0, x8, [x19, #8]
-    b .p3861_2
-.p3861_1:
+    b .p4423_2
+.p4423_1:
     sub x8, x8, x10
     stp x0, x8, [x19, #8]
-    cbz x0, .p3861_0
-.p3861_2:
+    cbz x0, .p4423_0
+.p4423_2:
     add x9, x0, x20
     sub x8, x8, x20
     stp x9, x8, [x19, #8]
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p3861_3:
+.p4423_3:
     .cfi_endproc
 
 _ZNSt3pmr25monotonic_buffer_resource13do_deallocateEPvmm:
     ret
-.p3862_0:
+.p4424_0:
 
 _ZNKSt3pmr25monotonic_buffer_resource11do_is_equalERKNS_15memory_resourceE:
     cmp x0, x1
     cset w0, eq
     ret
-.p3863_0:
+.p4425_0:
 
 _ZNSt3pmr12_GLOBAL__N_18from_newD0Ev:
     ret
-.p3864_0:
+.p4426_0:
 
 _ZNSt3pmr12_GLOBAL__N_18from_new11do_allocateEmm:
     .cfi_startproc
     mov x0, x1
     mov x1, x2
     b _ZnwmSt11align_val_t
-.p3865_0:
+.p4427_0:
     .cfi_endproc
 
 _ZNSt3pmr12_GLOBAL__N_18from_new13do_deallocateEPvmm:
     mov x0, x1
     mov x1, x3
     b _ZdlPvSt11align_val_t
-.p3866_0:
+.p4428_0:
 
 _ZNKSt3pmr12_GLOBAL__N_18from_new11do_is_equalERKNS_15memory_resourceE:
     cmp x0, x1
     cset w0, eq
     ret
-.p3867_0:
+.p4429_0:
 
 _ZNSt3pmr15memory_resourceD2Ev:
     ret
-.p3868_0:
+.p4430_0:
 
 _ZNSt3pmr12_GLOBAL__N_112from_nothingD0Ev:
     ret
-.p3869_0:
+.p4431_0:
 
 _ZNSt3pmr12_GLOBAL__N_112from_nothing11do_allocateEmm:
     .cfi_startproc
@@ -129853,24 +154715,24 @@ _ZNSt3pmr12_GLOBAL__N_112from_nothing11do_allocateEmm:
     .cfi_def_cfa_offset 16
     .cfi_offset w30, -16
     bl _ZSt17__throw_bad_allocv
-.p3870_0:
+.p4432_0:
     .cfi_endproc
 
 _ZNSt3pmr12_GLOBAL__N_112from_nothing13do_deallocateEPvmm:
     ret
-.p3871_0:
+.p4433_0:
 
 _ZNKSt3pmr12_GLOBAL__N_112from_nothing11do_is_equalERKNS_15memory_resourceE:
     cmp x0, x1
     cset w0, eq
     ret
-.p3872_0:
+.p4434_0:
 
 _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEED2Ev:
-.p3873_0:
+.p4435_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p3873_1
+    .cfi_lsda 28, .p4435_1
     str x30, [sp, #-16]!
     .cfi_def_cfa_offset 16
     .cfi_offset w30, -16
@@ -129881,78 +154743,78 @@ _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocat
     sub x8, x8, x1
     asr x8, x8, #3
     mul x2, x8, x9
-.p3873_2:
+.p4435_2:
     bl _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE13_M_deallocateEPS2_m
-.p3873_3:
+.p4435_3:
     ldr x30, [sp], #16
     ret
-.p3873_4:
-.p3873_5:
+.p4435_4:
+.p4435_5:
     bl __clang_call_terminate
-.p3873_6:
+.p4435_6:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3873_1:
+.p4435_1:
     .byte 255, 156
-    .uleb128 .p3873_7-.p3873_8
-.p3873_8:
+    .uleb128 .p4435_7-.p4435_8
+.p4435_8:
     .byte 1
-    .uleb128 .p3873_9-.p3873_10
-.p3873_10:
-    .uleb128 .p3873_2-.p3873_0
-    .uleb128 .p3873_3-.p3873_2
-    .uleb128 .p3873_5-.p3873_0
+    .uleb128 .p4435_9-.p4435_10
+.p4435_10:
+    .uleb128 .p4435_2-.p4435_0
+    .uleb128 .p4435_3-.p4435_2
+    .uleb128 .p4435_5-.p4435_0
     .byte 1
-.p3873_9:
+.p4435_9:
     .byte 1, 0
     .xword 0
-.p3873_7:
+.p4435_7:
     .balign 4
 
 _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE13_M_deallocateEPS2_m:
-.p3874_0:
+.p4436_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p3874_1
+    .cfi_lsda 28, .p4436_1
     str x30, [sp, #-16]!
     .cfi_def_cfa_offset 16
     .cfi_offset w30, -16
-    cbz x1, .p3874_2
+    cbz x1, .p4436_2
     ldr x0, [x0]
     add x8, x2, x2, lsl #1
     ldr x9, [x0]
     lsl x2, x8, #3
     ldr x8, [x9, #24]
-.p3874_3:
+.p4436_3:
     mov w3, #8
     blr x8
-.p3874_4:
-.p3874_2:
+.p4436_4:
+.p4436_2:
     ldr x30, [sp], #16
     ret
-.p3874_5:
-.p3874_6:
+.p4436_5:
+.p4436_6:
     bl __clang_call_terminate
-.p3874_7:
+.p4436_7:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p3874_1:
+.p4436_1:
     .byte 255, 156
-    .uleb128 .p3874_8-.p3874_9
-.p3874_9:
+    .uleb128 .p4436_8-.p4436_9
+.p4436_9:
     .byte 1
-    .uleb128 .p3874_10-.p3874_11
-.p3874_11:
-    .uleb128 .p3874_3-.p3874_0
-    .uleb128 .p3874_4-.p3874_3
-    .uleb128 .p3874_6-.p3874_0
+    .uleb128 .p4436_10-.p4436_11
+.p4436_11:
+    .uleb128 .p4436_3-.p4436_0
+    .uleb128 .p4436_4-.p4436_3
+    .uleb128 .p4436_6-.p4436_0
     .byte 1
-.p3874_10:
+.p4436_10:
     .byte 1, 0
     .xword 0
-.p3874_8:
+.p4436_8:
     .balign 4
 
 _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S5_EEDpOT_:
@@ -129972,8 +154834,8 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     .cfi_offset w30, -64
     mov x24, x2
     mov x23, x1
-    adrp x2, .p3875_0
-    add x2, x2, :lo12:.p3875_0
+    adrp x2, .p4437_0
+    add x2, x2, :lo12:.p4437_0
     mov w1, #1
     mov x19, x0
     bl _ZNKSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE12_M_check_lenEmPKc
@@ -129990,28 +154852,28 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     str q0, [x8]
     str x9, [x8, #16]
     mov x8, x0
-    b.eq .p3875_1
+    b.eq .p4437_1
     mov x8, x22
     mov x9, x21
-.p3875_2:
+.p4437_2:
     ldr x10, [x9, #16]
     ldr q0, [x9], #24
     cmp x9, x23
     str x10, [x8, #16]
     str q0, [x8], #24
-    b.ne .p3875_2
-.p3875_1:
+    b.ne .p4437_2
+.p4437_1:
     cmp x25, x23
     add x24, x8, #24
-    b.eq .p3875_3
-.p3875_4:
+    b.eq .p4437_3
+.p4437_4:
     ldr x8, [x23, #16]
     ldr q0, [x23], #24
     cmp x23, x25
     str x8, [x24, #16]
     str q0, [x24], #24
-    b.ne .p3875_4
-.p3875_3:
+    b.ne .p4437_4
+.p4437_3:
     ldr x8, [x19, #24]
     mov x9, #-6148914691236517206
     mov x0, x19
@@ -130030,10 +154892,10 @@ _ZNSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_E
     ldp x20, x19, [sp, #48]
     ldp x30, x25, [sp], #64
     ret
-.p3875_5:
+.p4437_5:
     .cfi_endproc
     .section .rodata
-.p3875_0:
+.p4437_0:
     .asciz "vector::_M_realloc_insert"
     .balign 4
 
@@ -130049,7 +154911,7 @@ _ZNKSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_
     movk x8, #1365, lsl #48
     sub x10, x8, x9
     cmp x10, x1
-    b.lo .p3876_0
+    b.lo .p4438_0
     cmp x9, x1
     csel x10, x9, x1, hi
     adds x11, x10, x9
@@ -130058,23 +154920,23 @@ _ZNKSt6vectorINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_
     cmn x10, x9
     csel x0, x8, x11, hs
     ret
-.p3876_0:
+.p4438_0:
     str x30, [sp, #-16]!
     .cfi_def_cfa_offset 16
     .cfi_offset w30, -16
     mov x0, x2
     bl _ZSt20__throw_length_errorPKc
-.p3876_1:
+.p4438_1:
     .cfi_endproc
 
 _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocatorIS2_EEE11_M_allocateEm:
     .cfi_startproc
-    cbz x1, .p3877_0
+    cbz x1, .p4439_0
     mov x8, #-6148914691236517206
     movk x8, #43691
     movk x8, #2730, lsl #48
     cmp x1, x8
-    b.hs .p3877_1
+    b.hs .p4439_1
     ldr x0, [x0]
     add x8, x1, x1, lsl #1
     mov w2, #8
@@ -130082,15 +154944,15 @@ _ZNSt12_Vector_baseINSt3pmr15__pool_resource9_BigBlockENS0_21polymorphic_allocat
     lsl x1, x8, #3
     ldr x3, [x9, #16]
     br x3
-.p3877_0:
+.p4439_0:
     mov x0, xzr
     ret
-.p3877_1:
+.p4439_1:
     str x30, [sp, #-16]!
     .cfi_def_cfa_offset 16
     .cfi_offset w30, -16
     bl _ZSt28__throw_bad_array_new_lengthv
-.p3877_2:
+.p4439_2:
     .cfi_endproc
 
 _ZNSt3pmr15memory_resourceD1Ev:
@@ -132966,35 +157828,35 @@ _ZSt13__lasm_places:
 _ZNSt15__exception_ptr13exception_ptrC1Ev:
     str xzr, [x0]
     ret
-.p4450_0:
+.p5012_0:
 
 _ZNSt15__exception_ptr13exception_ptrC2Ev:
     str xzr, [x0]
     ret
-.p4451_0:
+.p5013_0:
 
 _ZNSt15__exception_ptr13exception_ptrC1ERKS0_:
     .cfi_startproc
     ldr x8, [x1]
     str x8, [x0]
-    cbz x8, .p4452_0
+    cbz x8, .p5014_0
     mov x0, x8
     b __lasm_share
-.p4452_0:
+.p5014_0:
     ret
-.p4452_1:
+.p5014_1:
     .cfi_endproc
 
 _ZNSt15__exception_ptr13exception_ptrC2ERKS0_:
     .cfi_startproc
     ldr x8, [x1]
     str x8, [x0]
-    cbz x8, .p4453_0
+    cbz x8, .p5015_0
     mov x0, x8
     b __lasm_share
-.p4453_0:
+.p5015_0:
     ret
-.p4453_1:
+.p5015_1:
     .cfi_endproc
 
 _ZNSt15__exception_ptr13exception_ptraSERKS0_:
@@ -133007,40 +157869,40 @@ _ZNSt15__exception_ptr13exception_ptraSERKS0_:
     .cfi_offset w30, -32
     ldr x19, [x1]
     mov x20, x0
-    cbz x19, .p4454_0
+    cbz x19, .p5016_0
     mov x0, x19
     bl __lasm_share
-.p4454_0:
+.p5016_0:
     ldr x0, [x20]
-    cbz x0, .p4454_1
+    cbz x0, .p5016_1
     bl __lasm_unshare
-.p4454_1:
+.p5016_1:
     mov x0, x20
     str x19, [x20]
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p4454_2:
+.p5016_2:
     .cfi_endproc
 
 _ZNSt15__exception_ptr13exception_ptrD1Ev:
     .cfi_startproc
     ldr x0, [x0]
-    cbz x0, .p4455_0
+    cbz x0, .p5017_0
     b __lasm_unshare
-.p4455_0:
+.p5017_0:
     ret
-.p4455_1:
+.p5017_1:
     .cfi_endproc
 
 _ZNSt15__exception_ptr13exception_ptrD2Ev:
     .cfi_startproc
     ldr x0, [x0]
-    cbz x0, .p4456_0
+    cbz x0, .p5018_0
     b __lasm_unshare
-.p4456_0:
+.p5018_0:
     ret
-.p4456_1:
+.p5018_1:
     .cfi_endproc
 
 _ZNSt15__exception_ptr13exception_ptr4swapERS0_:
@@ -133049,7 +157911,7 @@ _ZNSt15__exception_ptr13exception_ptr4swapERS0_:
     str x8, [x0]
     str x9, [x1]
     ret
-.p4457_0:
+.p5019_0:
 
 _ZNSt15__exception_ptreqERKNS_13exception_ptrES2_:
     ldr x8, [x0]
@@ -133057,7 +157919,7 @@ _ZNSt15__exception_ptreqERKNS_13exception_ptrES2_:
     cmp x8, x9
     cset w0, eq
     ret
-.p4458_0:
+.p5020_0:
 
 _ZNSt15__exception_ptrneERKNS_13exception_ptrES2_:
     ldr x8, [x0]
@@ -133065,7 +157927,7 @@ _ZNSt15__exception_ptrneERKNS_13exception_ptrES2_:
     cmp x8, x9
     cset w0, ne
     ret
-.p4459_0:
+.p5021_0:
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcRKS3_:
     .cfi_startproc
@@ -133077,7 +157939,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcRKS3_:
     .cfi_offset w30, -32
     add x8, x0, #16
     str x8, [x0]
-    cbz x1, .p4508_0
+    cbz x1, .p5070_0
     mov x20, x0
     mov x0, x1
     mov x19, x1
@@ -133089,14 +157951,14 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EPKcRKS3_:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
-.p4508_0:
-    adrp x0, .p4508_1
-    add x0, x0, :lo12:.p4508_1
+.p5070_0:
+    adrp x0, .p5070_1
+    add x0, x0, :lo12:.p5070_1
     bl _ZSt19__throw_logic_errorPKc
-.p4508_2:
+.p5070_2:
     .cfi_endproc
     .section .rodata
-.p4508_1:
+.p5070_1:
     .asciz "basic_string: construction from null is not valid"
     .balign 4
 
@@ -133105,14 +157967,14 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2EmcRKS3_:
     add x8, x0, #16
     str x8, [x0]
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEmc
-.p4509_0:
+.p5071_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv:
-.p4646_0:
+.p5208_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p4646_1
+    .cfi_lsda 28, .p5208_1
     str x30, [sp, #-32]!
     stp x20, x19, [sp, #16]
     .cfi_def_cfa_offset 32
@@ -133127,75 +157989,75 @@ _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv:
     stp x20, xzr, [x19]
     cmp x9, x8
     csel x8, x9, x8, hi
-    cbz x9, .p4646_2
-    cbz x8, .p4646_2
+    cbz x9, .p5208_2
+    cbz x8, .p5208_2
     ldr x3, [x0, #32]
     sub x4, x8, x3
-.p4646_3:
+.p5208_3:
     mov x0, x19
     mov x1, xzr
     mov x2, xzr
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p4646_4:
-    b .p4646_5
-.p4646_2:
-.p4646_6:
+.p5208_4:
+    b .p5208_5
+.p5208_2:
+.p5208_6:
     add x1, x0, #72
     mov x0, x19
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE9_M_assignERKS4_
-.p4646_7:
-.p4646_5:
+.p5208_7:
+.p5208_5:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p4646_8:
-.p4646_9:
+.p5208_8:
+.p5208_9:
     ldr x8, [x19]
     mov x19, x0
     cmp x8, x20
-    b.eq .p4646_10
+    b.eq .p5208_10
     mov x0, x8
     bl _ZdlPv
-.p4646_10:
+.p5208_10:
     mov x0, x19
     bl _Unwind_Resume
-.p4646_11:
+.p5208_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p4646_1:
+.p5208_1:
     .byte 255, 255, 1
-    .uleb128 .p4646_12-.p4646_13
-.p4646_13:
-    .uleb128 .p4646_3-.p4646_0
-    .uleb128 .p4646_7-.p4646_3
-    .uleb128 .p4646_9-.p4646_0
+    .uleb128 .p5208_12-.p5208_13
+.p5208_13:
+    .uleb128 .p5208_3-.p5208_0
+    .uleb128 .p5208_7-.p5208_3
+    .uleb128 .p5208_9-.p5208_0
     .byte 0
-    .uleb128 .p4646_7-.p4646_0
-    .uleb128 .p4646_11-.p4646_7
+    .uleb128 .p5208_7-.p5208_0
+    .uleb128 .p5208_11-.p5208_7
     .byte 0, 0
-.p4646_12:
+.p5208_12:
     .balign 4
 
 _ZNKSt7__cxx1119basic_istringstreamIcSt11char_traitsIcESaIcEE3strEv:
     .cfi_startproc
     add x0, x0, #16
     b _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv
-.p4675_0:
+.p5237_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1119basic_ostringstreamIcSt11char_traitsIcESaIcEE3strEv:
     .cfi_startproc
     add x0, x0, #8
     b _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv
-.p4694_0:
+.p5256_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1118basic_stringstreamIcSt11char_traitsIcESaIcEE3strEv:
     .cfi_startproc
     add x0, x0, #24
     b _ZNKSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEE3strEv
-.p4716_0:
+.p5278_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2Ev:
@@ -133203,7 +158065,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2Ev:
     str xzr, [x0]
     str w8, [x0, #8]
     ret
-.p4718_0:
+.p5280_0:
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2ERSi:
     .cfi_startproc
@@ -133215,7 +158077,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2ERSi:
     str w8, [x0, #8]
     str x9, [x0]
     ret
-.p4719_0:
+.p5281_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
@@ -133223,7 +158085,7 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
     str x1, [x0]
     str w8, [x0, #8]
     ret
-.p4720_0:
+.p5282_0:
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEEdeEv:
     .cfi_startproc
@@ -133233,7 +158095,7 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEEdeEv:
     bl _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv
     ldr x30, [sp], #16
     ret
-.p4721_0:
+.p5283_0:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv:
@@ -133245,26 +158107,26 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE6_M_getEv:
     mov x19, x0
     ldr x8, [x0]
     ldr w0, [x0, #8]
-    cbz x8, .p4722_0
+    cbz x8, .p5284_0
     cmn w0, #1
-    b.ne .p4722_0
+    b.ne .p5284_0
     ldp x9, x10, [x8, #16]
     cmp x9, x10
-    b.hs .p4722_1
+    b.hs .p5284_1
     ldrb w0, [x9]
-.p4722_0:
+.p5284_0:
     ldp x30, x19, [sp], #16
     ret
-.p4722_1:
+.p5284_1:
     ldr x9, [x8]
     mov x0, x8
     ldr x9, [x9, #72]
     blr x9
     cmn w0, #1
-    b.ne .p4722_0
+    b.ne .p5284_0
     str xzr, [x19]
-    b .p4722_0
-.p4722_2:
+    b .p5284_0
+.p5284_2:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEv:
@@ -133277,21 +158139,21 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEv:
     ldr x0, [x0]
     ldp x8, x9, [x0, #16]
     cmp x8, x9
-    b.hs .p4723_0
+    b.hs .p5285_0
     add x8, x8, #1
     str x8, [x0, #16]
-.p4723_1:
+.p5285_1:
     mov w8, #-1
     mov x0, x19
     str w8, [x19, #8]
     ldp x30, x19, [sp], #16
     ret
-.p4723_0:
+.p5285_0:
     ldr x8, [x0]
     ldr x8, [x8, #80]
     blr x8
-    b .p4723_1
-.p4723_2:
+    b .p5285_1
+.p5285_2:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEi:
@@ -133307,10 +158169,10 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEi:
     mov x19, x0
     ldp x8, x9, [x20, #16]
     cmp x8, x9
-    b.hs .p4724_0
+    b.hs .p5286_0
     ldrb w0, [x8], #1
     str x8, [x20, #16]
-.p4724_1:
+.p5286_1:
     mov w10, #-1
     mov w8, w0
     mov x0, x20
@@ -133320,13 +158182,13 @@ _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEEppEi:
     orr x1, x9, x8
     ldp x30, x21, [sp], #32
     ret
-.p4724_0:
+.p5286_0:
     ldr x8, [x20]
     mov x0, x20
     ldr x8, [x8, #80]
     blr x8
-    b .p4724_1
-.p4724_2:
+    b .p5286_1
+.p5286_2:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE5equalERKS2_:
@@ -133349,7 +158211,7 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE5equalERKS2_:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p4725_0:
+.p5287_0:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE9_M_at_eofEv:
@@ -133362,14 +158224,14 @@ _ZNKSt19istreambuf_iteratorIcSt11char_traitsIcEE9_M_at_eofEv:
     cset w0, eq
     ldr x30, [sp], #16
     ret
-.p4726_0:
+.p5288_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIcSt11char_traitsIcEE9_S_is_eofEi:
     cmn w0, #1
     cset w0, eq
     ret
-.p4727_0:
+.p5289_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2ERSo:
     .cfi_startproc
@@ -133382,7 +158244,7 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2ERSo:
     cset w8, eq
     strb w8, [x0, #8]
     ret
-.p4728_0:
+.p5290_0:
     .cfi_endproc
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
@@ -133391,7 +158253,7 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEC2EPSt15basic_streambufIcS1_E:
     cset w8, eq
     strb w8, [x0, #8]
     ret
-.p4729_0:
+.p5291_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEaSEc:
     .cfi_startproc
@@ -133401,48 +158263,48 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEaSEc:
     .cfi_offset w30, -16
     ldrb w8, [x0, #8]
     mov x19, x0
-    cbnz w8, .p4730_0
+    cbnz w8, .p5292_0
     ldr x0, [x19]
     ldp x8, x9, [x0, #40]
     cmp x8, x9
-    b.hs .p4730_1
+    b.hs .p5292_1
     strb w1, [x8]
     ldr x8, [x0, #40]
     add x8, x8, #1
     str x8, [x0, #40]
-.p4730_0:
+.p5292_0:
     mov x0, x19
     ldp x30, x19, [sp], #16
     ret
-.p4730_1:
+.p5292_1:
     ldr x8, [x0]
     and w1, w1, #0xff
     ldr x8, [x8, #104]
     blr x8
     cmn w0, #1
-    b.ne .p4730_0
+    b.ne .p5292_0
     mov w8, #1
     strb w8, [x19, #8]
-    b .p4730_0
-.p4730_2:
+    b .p5292_0
+.p5292_2:
     .cfi_endproc
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEdeEv:
     ret
-.p4731_0:
+.p5293_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEppEi:
     ret
-.p4732_0:
+.p5294_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEEppEv:
     ret
-.p4733_0:
+.p5295_0:
 
 _ZNKSt19ostreambuf_iteratorIcSt11char_traitsIcEE6failedEv:
     ldrb w0, [x0, #8]
     ret
-.p4734_0:
+.p5296_0:
 
 _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEE6_M_putEPKcl:
     .cfi_startproc
@@ -133454,24 +158316,24 @@ _ZNSt19ostreambuf_iteratorIcSt11char_traitsIcEE6_M_putEPKcl:
     .cfi_offset w30, -32
     ldrb w8, [x0, #8]
     mov x19, x0
-    cbnz w8, .p4735_0
+    cbnz w8, .p5297_0
     ldr x0, [x19]
     mov x20, x2
     ldr x8, [x0]
     ldr x8, [x8, #96]
     blr x8
     cmp x0, x20
-    b.ne .p4735_1
-.p4735_0:
+    b.ne .p5297_1
+.p5297_0:
     mov x0, x19
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p4735_1:
+.p5297_1:
     mov w8, #1
     strb w8, [x19, #8]
-    b .p4735_0
-.p4735_2:
+    b .p5297_0
+.p5297_2:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPcvEET_S7_RKS3_:
@@ -133479,7 +158341,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPcvEET_S7_RKS3_:
     add x8, x0, #16
     stp x8, xzr, [x0]
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPcEEvT_S7_St20forward_iterator_tag
-.p4736_0:
+.p5298_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPKcvEET_S8_RKS3_:
@@ -133487,7 +158349,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IPKcvEET_S8_RKS3_:
     add x8, x0, #16
     stp x8, xzr, [x0]
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
-.p4737_0:
+.p5299_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IN9__gnu_cxx17__normal_iteratorIPcS4_EEvEET_SA_RKS3_:
@@ -133495,7 +158357,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IN9__gnu_cxx17__normal_it
     add x8, x0, #16
     stp x8, xzr, [x0]
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvT_SA_St20forward_iterator_tag
-.p4738_0:
+.p5300_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvT_SA_St20forward_iterator_tag:
@@ -133513,7 +158375,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     mov x19, x0
     cmp x21, #15
     str x21, [sp, #8]
-    b.ls .p4739_0
+    b.ls .p5301_0
     add x1, sp, #8
     mov x0, x19
     mov x2, xzr
@@ -133521,22 +158383,22 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     ldr x8, [sp, #8]
     str x0, [x19]
     str x8, [x19, #16]
-    cbnz x21, .p4739_1
-    b .p4739_2
-.p4739_0:
+    cbnz x21, .p5301_1
+    b .p5301_2
+.p5301_0:
     ldr x0, [x19]
-    cbz x21, .p4739_2
-.p4739_1:
+    cbz x21, .p5301_2
+.p5301_1:
     cmp x21, #1
-    b.ne .p4739_3
+    b.ne .p5301_3
     ldrb w8, [x20]
     strb w8, [x0]
-    b .p4739_2
-.p4739_3:
+    b .p5301_2
+.p5301_3:
     mov x1, x20
     mov x2, x21
     bl memcpy
-.p4739_2:
+.p5301_2:
     ldr x8, [sp, #8]
     ldr x9, [x19]
     ldp x30, x21, [sp, #16]
@@ -133545,7 +158407,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIN9__gnu_cxx1
     strb wzr, [x9, x8]
     add sp, sp, #48
     ret
-.p4739_4:
+.p5301_4:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
@@ -133558,7 +158420,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
     .cfi_offset w30, -32
     add x8, x0, #16
     str x8, [x0]
-    cbz x1, .p4787_0
+    cbz x1, .p5349_0
     mov x20, x0
     mov x0, x1
     mov x19, x1
@@ -133569,14 +158431,14 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EPKwRKS3_:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPKwEEvT_S8_St20forward_iterator_tag
-.p4787_0:
-    adrp x0, .p4787_1
-    add x0, x0, :lo12:.p4787_1
+.p5349_0:
+    adrp x0, .p5349_1
+    add x0, x0, :lo12:.p5349_1
     bl _ZSt19__throw_logic_errorPKc
-.p4787_2:
+.p5349_2:
     .cfi_endproc
     .section .rodata
-.p4787_1:
+.p5349_1:
     .asciz "basic_string: construction from null is not valid"
     .balign 4
 
@@ -133585,14 +158447,14 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2EmwRKS3_:
     add x8, x0, #16
     str x8, [x0]
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructEmw
-.p4788_0:
+.p5350_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv:
-.p4925_0:
+.p5487_0:
     .cfi_startproc
     .cfi_personality 156, DW.ref.__gxx_personality_v0
-    .cfi_lsda 28, .p4925_1
+    .cfi_lsda 28, .p5487_1
     str x30, [sp, #-32]!
     stp x20, x19, [sp, #16]
     .cfi_def_cfa_offset 32
@@ -133607,76 +158469,76 @@ _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv:
     stp x20, xzr, [x19]
     cmp x9, x8
     csel x8, x9, x8, hi
-    cbz x9, .p4925_2
-    cbz x8, .p4925_2
+    cbz x9, .p5487_2
+    cbz x8, .p5487_2
     ldr x3, [x0, #32]
     sub x8, x8, x3
     asr x4, x8, #2
-.p4925_3:
+.p5487_3:
     mov x0, x19
     mov x1, xzr
     mov x2, xzr
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p4925_4:
-    b .p4925_5
-.p4925_2:
-.p4925_6:
+.p5487_4:
+    b .p5487_5
+.p5487_2:
+.p5487_6:
     add x1, x0, #72
     mov x0, x19
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE9_M_assignERKS4_
-.p4925_7:
-.p4925_5:
+.p5487_7:
+.p5487_5:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p4925_8:
-.p4925_9:
+.p5487_8:
+.p5487_9:
     ldr x8, [x19]
     mov x19, x0
     cmp x8, x20
-    b.eq .p4925_10
+    b.eq .p5487_10
     mov x0, x8
     bl _ZdlPv
-.p4925_10:
+.p5487_10:
     mov x0, x19
     bl _Unwind_Resume
-.p4925_11:
+.p5487_11:
     .cfi_endproc
     .section .gcc_except_table
     .balign 4
-.p4925_1:
+.p5487_1:
     .byte 255, 255, 1
-    .uleb128 .p4925_12-.p4925_13
-.p4925_13:
-    .uleb128 .p4925_3-.p4925_0
-    .uleb128 .p4925_7-.p4925_3
-    .uleb128 .p4925_9-.p4925_0
+    .uleb128 .p5487_12-.p5487_13
+.p5487_13:
+    .uleb128 .p5487_3-.p5487_0
+    .uleb128 .p5487_7-.p5487_3
+    .uleb128 .p5487_9-.p5487_0
     .byte 0
-    .uleb128 .p4925_7-.p4925_0
-    .uleb128 .p4925_11-.p4925_7
+    .uleb128 .p5487_7-.p5487_0
+    .uleb128 .p5487_11-.p5487_7
     .byte 0, 0
-.p4925_12:
+.p5487_12:
     .balign 4
 
 _ZNKSt7__cxx1119basic_istringstreamIwSt11char_traitsIwESaIwEE3strEv:
     .cfi_startproc
     add x0, x0, #16
     b _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv
-.p4954_0:
+.p5516_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1119basic_ostringstreamIwSt11char_traitsIwESaIwEE3strEv:
     .cfi_startproc
     add x0, x0, #8
     b _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv
-.p4973_0:
+.p5535_0:
     .cfi_endproc
 
 _ZNKSt7__cxx1118basic_stringstreamIwSt11char_traitsIwESaIwEE3strEv:
     .cfi_startproc
     add x0, x0, #24
     b _ZNKSt7__cxx1115basic_stringbufIwSt11char_traitsIwESaIwEE3strEv
-.p4995_0:
+.p5557_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2Ev:
@@ -133684,7 +158546,7 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2Ev:
     str xzr, [x0]
     str w8, [x0, #8]
     ret
-.p4997_0:
+.p5559_0:
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_istreamIwS1_E:
     .cfi_startproc
@@ -133696,7 +158558,7 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_istreamIwS1_E:
     str w8, [x0, #8]
     str x9, [x0]
     ret
-.p4998_0:
+.p5560_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
@@ -133704,12 +158566,12 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
     str x1, [x0]
     str w8, [x0, #8]
     ret
-.p4999_0:
+.p5561_0:
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEEdeEv:
     .cfi_startproc
     b _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv
-.p5000_0:
+.p5562_0:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv:
@@ -133721,27 +158583,27 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE6_M_getEv:
     mov x19, x0
     ldr x8, [x0]
     ldr w0, [x0, #8]
-    cbz x8, .p5001_0
+    cbz x8, .p5563_0
     cmn w0, #1
-    b.ne .p5001_0
+    b.ne .p5563_0
     ldp x9, x10, [x8, #16]
     cmp x9, x10
-    b.hs .p5001_1
+    b.hs .p5563_1
     ldr w0, [x9]
-.p5001_2:
+.p5563_2:
     cmn w0, #1
-    b.ne .p5001_0
+    b.ne .p5563_0
     str xzr, [x19]
-.p5001_0:
+.p5563_0:
     ldp x30, x19, [sp], #16
     ret
-.p5001_1:
+.p5563_1:
     ldr x9, [x8]
     mov x0, x8
     ldr x9, [x9, #72]
     blr x9
-    b .p5001_2
-.p5001_3:
+    b .p5563_2
+.p5563_3:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEv:
@@ -133754,21 +158616,21 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEv:
     ldr x0, [x0]
     ldp x8, x9, [x0, #16]
     cmp x8, x9
-    b.hs .p5002_0
+    b.hs .p5564_0
     add x8, x8, #4
     str x8, [x0, #16]
-.p5002_1:
+.p5564_1:
     mov w8, #-1
     mov x0, x19
     str w8, [x19, #8]
     ldp x30, x19, [sp], #16
     ret
-.p5002_0:
+.p5564_0:
     ldr x8, [x0]
     ldr x8, [x8, #80]
     blr x8
-    b .p5002_1
-.p5002_2:
+    b .p5564_1
+.p5564_2:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEi:
@@ -133784,10 +158646,10 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEi:
     mov x19, x0
     ldp x8, x9, [x20, #16]
     cmp x8, x9
-    b.hs .p5003_0
+    b.hs .p5565_0
     ldr w0, [x8], #4
     str x8, [x20, #16]
-.p5003_1:
+.p5565_1:
     mov w10, #-1
     mov w8, w0
     mov x0, x20
@@ -133797,13 +158659,13 @@ _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEEppEi:
     orr x1, x9, x8
     ldp x30, x21, [sp], #32
     ret
-.p5003_0:
+.p5565_0:
     ldr x8, [x20]
     mov x0, x20
     ldr x8, [x8, #80]
     blr x8
-    b .p5003_1
-.p5003_2:
+    b .p5565_1
+.p5565_2:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE5equalERKS2_:
@@ -133826,7 +158688,7 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE5equalERKS2_:
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p5004_0:
+.p5566_0:
     .cfi_endproc
 
 _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE9_M_at_eofEv:
@@ -133839,14 +158701,14 @@ _ZNKSt19istreambuf_iteratorIwSt11char_traitsIwEE9_M_at_eofEv:
     cset w0, eq
     ldr x30, [sp], #16
     ret
-.p5005_0:
+.p5567_0:
     .cfi_endproc
 
 _ZNSt19istreambuf_iteratorIwSt11char_traitsIwEE9_S_is_eofEj:
     cmn w0, #1
     cset w0, eq
     ret
-.p5006_0:
+.p5568_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_ostreamIwS1_E:
     .cfi_startproc
@@ -133859,7 +158721,7 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2ERSt13basic_ostreamIwS1_E:
     cset w8, eq
     strb w8, [x0, #8]
     ret
-.p5007_0:
+.p5569_0:
     .cfi_endproc
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
@@ -133868,7 +158730,7 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEC2EPSt15basic_streambufIwS1_E:
     cset w8, eq
     strb w8, [x0, #8]
     ret
-.p5008_0:
+.p5570_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEaSEw:
     .cfi_startproc
@@ -133878,49 +158740,49 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEaSEw:
     .cfi_offset w30, -16
     ldrb w8, [x0, #8]
     mov x19, x0
-    cbnz w8, .p5009_0
+    cbnz w8, .p5571_0
     ldr x0, [x19]
     ldp x8, x9, [x0, #40]
     cmp x8, x9
-    b.hs .p5009_1
+    b.hs .p5571_1
     str w1, [x8]
     ldr x8, [x0, #40]
     add x8, x8, #4
     str x8, [x0, #40]
-.p5009_2:
+.p5571_2:
     cmn w1, #1
-    b.ne .p5009_0
+    b.ne .p5571_0
     mov w8, #1
     strb w8, [x19, #8]
-.p5009_0:
+.p5571_0:
     mov x0, x19
     ldp x30, x19, [sp], #16
     ret
-.p5009_1:
+.p5571_1:
     ldr x8, [x0]
     ldr x8, [x8, #104]
     blr x8
     mov w1, w0
-    b .p5009_2
-.p5009_3:
+    b .p5571_2
+.p5571_3:
     .cfi_endproc
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEdeEv:
     ret
-.p5010_0:
+.p5572_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEppEi:
     ret
-.p5011_0:
+.p5573_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEEppEv:
     ret
-.p5012_0:
+.p5574_0:
 
 _ZNKSt19ostreambuf_iteratorIwSt11char_traitsIwEE6failedEv:
     ldrb w0, [x0, #8]
     ret
-.p5013_0:
+.p5575_0:
 
 _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEE6_M_putEPKwl:
     .cfi_startproc
@@ -133932,24 +158794,24 @@ _ZNSt19ostreambuf_iteratorIwSt11char_traitsIwEE6_M_putEPKwl:
     .cfi_offset w30, -32
     ldrb w8, [x0, #8]
     mov x19, x0
-    cbnz w8, .p5014_0
+    cbnz w8, .p5576_0
     ldr x0, [x19]
     mov x20, x2
     ldr x8, [x0]
     ldr x8, [x8, #96]
     blr x8
     cmp x0, x20
-    b.ne .p5014_1
-.p5014_0:
+    b.ne .p5576_1
+.p5576_0:
     mov x0, x19
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p5014_1:
+.p5576_1:
     mov w8, #1
     strb w8, [x19, #8]
-    b .p5014_0
-.p5014_2:
+    b .p5576_0
+.p5576_2:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPwvEET_S7_RKS3_:
@@ -133957,7 +158819,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPwvEET_S7_RKS3_:
     add x8, x0, #16
     stp x8, xzr, [x0]
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPwEEvT_S7_St20forward_iterator_tag
-.p5015_0:
+.p5577_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPKwvEET_S8_RKS3_:
@@ -133965,7 +158827,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IPKwvEET_S8_RKS3_:
     add x8, x0, #16
     stp x8, xzr, [x0]
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIPKwEEvT_S8_St20forward_iterator_tag
-.p5016_0:
+.p5578_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IN9__gnu_cxx17__normal_iteratorIPwS4_EEvEET_SA_RKS3_:
@@ -133973,7 +158835,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEEC2IN9__gnu_cxx17__normal_it
     add x8, x0, #16
     stp x8, xzr, [x0]
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvT_SA_St20forward_iterator_tag
-.p5017_0:
+.p5579_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvT_SA_St20forward_iterator_tag:
@@ -133992,7 +158854,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     asr x21, x8, #2
     cmp x21, #3
     str x21, [sp, #8]
-    b.ls .p5018_0
+    b.ls .p5580_0
     add x1, sp, #8
     mov x0, x19
     mov x2, xzr
@@ -134000,22 +158862,22 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     ldr x8, [sp, #8]
     str x0, [x19]
     str x8, [x19, #16]
-    cbnz x21, .p5018_1
-    b .p5018_2
-.p5018_0:
+    cbnz x21, .p5580_1
+    b .p5580_2
+.p5580_0:
     ldr x0, [x19]
-    cbz x21, .p5018_2
-.p5018_1:
+    cbz x21, .p5580_2
+.p5580_1:
     cmp x21, #1
-    b.ne .p5018_3
+    b.ne .p5580_3
     ldr w8, [x20]
     str w8, [x0]
-    b .p5018_2
-.p5018_3:
+    b .p5580_2
+.p5580_3:
     mov x1, x20
     mov x2, x21
     bl wmemcpy
-.p5018_2:
+.p5580_2:
     ldr x8, [sp, #8]
     ldr x9, [x19]
     ldp x30, x21, [sp, #16]
@@ -134024,7 +158886,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructIN9__gnu_cxx1
     str wzr, [x9, x8, lsl #2]
     add sp, sp, #48
     ret
-.p5018_4:
+.p5580_4:
     .cfi_endproc
 
 _ZStrsIcSt11char_traitsIcEERSt13basic_istreamIT_T0_ES6_PS3_:
@@ -134039,7 +158901,7 @@ _ZStrsIcSt11char_traitsIcEERSt13basic_istreamIT_T0_ES6_PS3_:
     mov x0, x19
     ldp x30, x19, [sp], #16
     ret
-.p5019_0:
+.p5581_0:
     .cfi_endproc
 
 _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Pa:
@@ -134054,7 +158916,7 @@ _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Pa:
     mov x0, x19
     ldp x30, x19, [sp], #16
     ret
-.p5020_0:
+.p5582_0:
     .cfi_endproc
 
 _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Ph:
@@ -134069,7 +158931,7 @@ _ZStrsISt11char_traitsIcEERSt13basic_istreamIcT_ES5_Ph:
     mov x0, x19
     ldp x30, x19, [sp], #16
     ret
-.p5021_0:
+.p5583_0:
     .cfi_endproc
 
 _ZStrsIwSt11char_traitsIwEERSt13basic_istreamIT_T0_ES6_PS3_:
@@ -134084,7 +158946,7 @@ _ZStrsIwSt11char_traitsIwEERSt13basic_istreamIT_T0_ES6_PS3_:
     mov x0, x19
     ldp x30, x19, [sp], #16
     ret
-.p5022_0:
+.p5584_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1EPKcRKS3_:
@@ -134190,7 +159052,7 @@ _ZNSt6locale3allE:
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE18_M_construct_aux_2Emc:
     .cfi_startproc
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEmc
-.p5261_0:
+.p5823_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__normal_iteratorIPcS4_EEmc:
@@ -134201,7 +159063,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__norm
     mov x2, xzr
     sub x1, x1, x8
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE14_M_replace_auxEmmmc
-.p5335_0:
+.p5897_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_mc:
@@ -134211,7 +159073,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub x8, x1, x8
     mov x1, x8
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE14_M_replace_auxEmmmc
-.p5336_0:
+.p5898_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__normal_iteratorIPcS4_EEc:
@@ -134235,7 +159097,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertEN9__gnu_cxx17__norm
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p5343_0:
+.p5905_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__normal_iteratorIPcS4_EE:
@@ -134257,7 +159119,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__norma
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p5345_0:
+.p5907_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_:
@@ -134273,22 +159135,22 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE5eraseEN9__gnu_cxx17__norma
     add x9, x8, x9
     sub x20, x1, x8
     cmp x9, x2
-    b.eq .p5346_0
+    b.eq .p5908_0
     sub x2, x2, x1
     mov x0, x19
     mov x1, x20
     bl _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE8_M_eraseEmm
-    b .p5346_1
-.p5346_0:
+    b .p5908_1
+.p5908_0:
     str x20, [x19, #8]
     strb wzr, [x8, x20]
-.p5346_1:
+.p5908_1:
     ldr x8, [x19]
     add x0, x8, x20
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p5346_2:
+.p5908_2:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_RKS4_:
@@ -134300,7 +159162,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     mov x1, x9
     mov x3, x8
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p5351_0:
+.p5913_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKcm:
@@ -134310,7 +159172,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub x8, x1, x8
     mov x1, x8
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p5352_0:
+.p5914_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKc:
@@ -134340,7 +159202,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     ldp x22, x21, [sp, #16]
     ldr x30, [sp], #48
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p5353_0:
+.p5915_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_S7_S7_:
@@ -134351,7 +159213,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub x8, x1, x8
     mov x1, x8
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p5354_0:
+.p5916_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_PKcSA_:
@@ -134362,7 +159224,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub x8, x1, x8
     mov x1, x8
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p5355_0:
+.p5917_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_S8_S8_:
@@ -134373,7 +159235,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub x8, x1, x8
     mov x1, x8
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p5356_0:
+.p5918_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__normal_iteratorIPcS4_EES8_NS6_IPKcS4_EESB_:
@@ -134384,13 +159246,13 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEN9__gnu_cxx17__nor
     sub x8, x1, x8
     mov x1, x8
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p5357_0:
+.p5919_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE18_M_construct_aux_2Emw:
     .cfi_startproc
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE12_M_constructEmw
-.p5410_0:
+.p5972_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__normal_iteratorIPwS4_EEmw:
@@ -134402,7 +159264,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__norm
     sub x8, x1, x8
     asr x1, x8, #2
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE14_M_replace_auxEmmmw
-.p5483_0:
+.p6045_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_mw:
@@ -134413,7 +159275,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     sub x9, x1, x9
     asr x1, x9, #2
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE14_M_replace_auxEmmmw
-.p5484_0:
+.p6046_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__normal_iteratorIPwS4_EEw:
@@ -134437,7 +159299,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertEN9__gnu_cxx17__norm
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p5491_0:
+.p6053_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__normal_iteratorIPwS4_EE:
@@ -134459,7 +159321,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__norma
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p5493_0:
+.p6055_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_:
@@ -134476,23 +159338,23 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE5eraseEN9__gnu_cxx17__norma
     sub x20, x1, x9
     asr x8, x20, #2
     cmp x10, x2
-    b.eq .p5494_0
+    b.eq .p6056_0
     sub x9, x2, x1
     mov x0, x19
     mov x1, x8
     asr x2, x9, #2
     bl _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE8_M_eraseEmm
-    b .p5494_1
-.p5494_0:
+    b .p6056_1
+.p6056_0:
     str x8, [x19, #8]
     str wzr, [x9, x20]
-.p5494_1:
+.p6056_1:
     ldr x8, [x19]
     add x0, x8, x20
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32
     ret
-.p5494_2:
+.p6056_2:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_RKS4_:
@@ -134505,7 +159367,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     ldp x8, x4, [x3]
     mov x3, x8
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p5499_0:
+.p6061_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKwm:
@@ -134516,7 +159378,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     sub x9, x1, x9
     asr x1, x9, #2
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p5500_0:
+.p6062_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKw:
@@ -134548,7 +159410,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     asr x1, x8, #2
     ldr x30, [sp], #48
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p5501_0:
+.p6063_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_S7_S7_:
@@ -134561,7 +159423,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     sub x9, x1, x9
     asr x1, x9, #2
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p5502_0:
+.p6064_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_PKwSA_:
@@ -134574,7 +159436,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     sub x9, x1, x9
     asr x1, x9, #2
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p5503_0:
+.p6065_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_S8_S8_:
@@ -134587,7 +159449,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     sub x9, x1, x9
     asr x1, x9, #2
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p5504_0:
+.p6066_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__normal_iteratorIPwS4_EES8_NS6_IPKwS4_EESB_:
@@ -134600,7 +159462,7 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEN9__gnu_cxx17__nor
     sub x9, x1, x9
     asr x1, x9, #2
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p5505_0:
+.p6067_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertIN9__gnu_cxx17__normal_iteratorIPcS4_EEEEvS9_T_SA_:
@@ -134612,7 +159474,7 @@ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE6insertIN9__gnu_cxx17__norm
     mov x3, x8
     sub x1, x1, x9
     b _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7replaceEmmPKcm
-.p5543_0:
+.p6105_0:
     .cfi_endproc
 
 _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertIN9__gnu_cxx17__normal_iteratorIPwS4_EEEEvS9_T_SA_:
@@ -134626,5 +159488,5 @@ _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE6insertIN9__gnu_cxx17__norm
     sub x10, x1, x10
     asr x1, x10, #2
     b _ZNSt7__cxx1112basic_stringIwSt11char_traitsIwESaIwEE7replaceEmmPKwm
-.p5544_0:
+.p6106_0:
     .cfi_endproc

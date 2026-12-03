@@ -12,6 +12,10 @@ local REMOVE_FOLDER, EMPTY_PATH = 0x200, 0x1000
 -- AT_FDCWD, AT_SYMLINK_NOFOLLOW and AT_SYMLINK_FOLLOW.
 local HERE, NO_FOLLOW, FOLLOW = 0xFFFFFF9C, 0x100, 0x400
 local USER = 1000
+-- UTIME_NOW and UTIME_OMIT.
+local NOW, OMIT = 0x3FFFFFFF, 0x3FFFFFFE
+-- What `statfs` tells: a tmpfs of 1 GiB.
+local TMPFS, BLOCK, BLOCKS = 0x1021994, 4096, 262144
 
 local FileCalls = {}
 
@@ -27,10 +31,30 @@ local function writeStatus(mem: buffer, at: number, status: Files.Status)
 	buffer.writeu32(mem, at + 32, status.id)
 	buffer.writeu32(mem, at + 40, status.size)
 	buffer.writeu32(mem, at + 48, math.ceil(status.size / 4096) * 8)
-	for time = 64, 112, 16 do
+	for time = 80, 96, 16 do
 		buffer.writeu32(mem, at + time, math.floor(status.changed))
 		buffer.writeu32(mem, at + time + 8, math.floor(status.changed % 1 * 1e9))
 	end
+	for time, moment in { [64] = status.read, [112] = status.written } do
+		buffer.writeu32(mem, at + time, moment.seconds % TWO_32)
+		buffer.writei32(mem, at + time + 4, math.floor(moment.seconds / TWO_32))
+		buffer.writeu32(mem, at + time + 8, moment.nanoseconds)
+	end
+end
+
+local function writeSpace(mem: buffer, at: number, space: Files.Space, word: number)
+	local free = math.max(0, BLOCKS - space.bytes / BLOCK)
+	-- struct statfs64 with 32-bit words, and struct statfs with 64-bit ones.
+	buffer.fill(mem, at, 0, if word == 8 then 120 else 84)
+	buffer.writeu32(mem, at, TMPFS)
+	buffer.writeu32(mem, at + word, BLOCK)
+	for i, count in { BLOCKS, free, free, BLOCKS, BLOCKS - space.files } do
+		buffer.writeu32(mem, at + 2 * word + 8 * i - 8, count)
+	end
+	-- The size of a name and of a block follow the volume's number.
+	local rest = at + 2 * word + 48
+	buffer.writeu32(mem, rest, 255)
+	buffer.writeu32(mem, rest + word, BLOCK)
 end
 
 local function byName(context: CallContext.Context): { [string]: Call }
@@ -250,6 +274,56 @@ local function byName(context: CallContext.Context): { [string]: Call }
 		local at = store(args[5], 256)
 		writeStatus(mem, at, status)
 		return 0
+	end
+
+	local function stamp(size: number): Call
+		return function(args, mem)
+			local name = if args[2] == 0 then "" else text(mem, args[2])
+			if not name then
+				return Errno.EFAULT
+			end
+			local times: { any } = { "now", "now" }
+			if args[3] ~= 0 then
+				for i = 1, 2 do
+					local seconds, nanoseconds = context.moment(mem, 3, (i - 1) * size, size)
+					if not seconds then
+						return Errno.EFAULT
+					elseif nanoseconds > NOW or nanoseconds < OMIT and nanoseconds >= 1e9 then
+						return Errno.EINVAL
+					end
+					times[i] = if nanoseconds == NOW
+						then "now"
+						elseif nanoseconds == OMIT then nil
+						else { seconds = seconds, nanoseconds = nanoseconds }
+				end
+			end
+			if args[2] == 0 or name == "" and bit32.btest(args[4], EMPTY_PATH) then
+				return files.stamp(args[1], times[1], times[2])
+			end
+			local still = bit32.btest(args[4], NO_FOLLOW)
+			return files.stamp(name, times[1], times[2], args[1], still)
+		end
+	end
+	calls.utimensat, calls.utimensat32 = stamp(16), stamp(8)
+
+	-- 32-bit programs pass the size of the structure before its address.
+	local word = if abi.resultHigh then 8 else 4
+	local function tell(file: string | number, args: { number }, mem: buffer, store: any): number
+		local bad, space = files.space(file)
+		if not space then
+			return bad
+		end
+		local size = if word == 8 then 120 else 84
+		writeSpace(mem, store(args[if word == 8 then 2 else 3], size), space, word)
+		return 0
+	end
+	function calls.statfs(args, mem, store)
+		return named(mem, args[1], function(name)
+			return tell(name, args, mem, store)
+		end)
+	end
+	function calls.fstatfs(args, mem, store)
+		return tell(args[1], args, mem, store)
 	end
 
 	return calls

@@ -57,6 +57,9 @@ function ZoneFiles.files(): { [string]: () -> string }
 			end
 		end
 	end
+	all["tzdata.zi"] = function()
+		return require("./data/ZoneSource")
+	end
 	return all
 end
 

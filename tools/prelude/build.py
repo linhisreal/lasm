@@ -9,13 +9,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CRATES = HERE.parent.parent / "crates"
-FILES = ["string", "stdlib", "callbacks", "env", "stdio", "files", "folders", "process", "scan", "wide", "checked", "locale", "uselocale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "threads", "texts", "options", "random", "complex", "regex", "coverage"]
+FILES = ["string", "stdlib", "callbacks", "env", "stdio", "files", "folders", "stamps", "process", "scan", "wide", "checked", "locale", "uselocale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "threads", "texts", "options", "random", "complex", "regex", "coverage"]
 FLAGS = (
     "-S -Os -ffreestanding -fno-builtin -fno-math-errno -ffp-contract=off -fno-pic -fno-vectorize"
     " -fno-slp-vectorize -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector"
     " -fno-asynchronous-unwind-tables -fno-jump-tables -ftls-model=local-exec -w"
 ).split()
-PLUS = [f"plus/{name}" for name in ("errors", "containers", "strings", "ids", "locale", "facets", "streams", "system", "files", "codecs", "numbers", "resources", "constants", "older", "oldest")]
+PLUS = [f"plus/{name}" for name in ("errors", "containers", "strings", "ids", "locale", "facets", "streams", "system", "files", "paths", "filesystem", "codecs", "numbers", "strstreams", "zones", "resources", "constants", "older", "oldest")]
 PLUS_FLAGS = (
     "-S -Os -fexceptions -fno-builtin -ffp-contract=off -fno-pic -fno-vectorize -fno-slp-vectorize"
     " -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector -fno-asynchronous-unwind-tables"

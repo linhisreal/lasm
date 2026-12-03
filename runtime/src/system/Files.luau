@@ -22,7 +22,17 @@ export type Options = {
 	now: (() -> number)?,
 }
 
-export type Status = { mode: number, size: number, id: number, links: number, changed: number }
+type Moment = FileTree.Moment
+export type Status = {
+	mode: number,
+	size: number,
+	id: number,
+	links: number,
+	changed: number,
+	read: Moment,
+	written: Moment,
+}
+export type Space = { bytes: number, files: number }
 
 export type Files = {
 	open: (
@@ -52,10 +62,23 @@ export type Files = {
 	allows: (path: string, wanted: number, from: number?) -> number,
 	mask: (mode: number) -> number,
 	status: (file: string | number, from: number?, still: boolean?) -> (number, Status?),
+	-- "now" is the time it is, and nil leaves the one there was.
+	stamp: (
+		file: string | number,
+		read: (Moment | "now")?,
+		written: (Moment | "now")?,
+		from: number?,
+		still: boolean?
+	) -> number,
+	space: (file: string | number) -> (number, Space?),
 	contents: () -> { [string]: string },
 }
 
 local Files = {}
+
+local function moment(time: number): Moment
+	return { seconds = math.floor(time), nanoseconds = math.floor(time % 1 * 1e9) }
+end
 
 local function statusOf(node: Node): Status
 	local links, kind = node.links, REGULAR
@@ -76,6 +99,8 @@ local function statusOf(node: Node): Status
 		id = node.id,
 		links = links,
 		changed = node.changed,
+		read = if node.given then node.given.read else moment(node.modified),
+		written = if node.given then node.given.written else moment(node.modified),
 	}
 end
 
@@ -327,7 +352,7 @@ function Files.new(options: Options): Files
 		end
 		(parent.entries :: any)[name] = nil
 		node.links -= 1
-		touch(node)
+		node.changed = tree.now()
 		touch(parent)
 		return 0
 	end
@@ -399,7 +424,7 @@ function Files.new(options: Options): Files
 		end
 		(parent.entries :: any)[name] = node
 		node.links += 1
-		touch(node)
+		node.changed = tree.now()
 		touch(parent)
 		return 0
 	end
@@ -518,7 +543,7 @@ function Files.new(options: Options): Files
 		local bad, node = get(file, from)
 		if bad == 0 and node then
 			node.mode = mode % 0x1000
-			touch(node)
+			node.changed = tree.now()
 		end
 		return bad
 	end
@@ -544,9 +569,55 @@ function Files.new(options: Options): Files
 		if bad ~= 0 then
 			return bad, nil
 		elseif not node then
-			return 0, { mode = TERMINAL + 0x190, size = 0, id = 1, links = 1, changed = 0 }
+			return 0,
+				{
+					mode = TERMINAL + 0x190,
+					size = 0,
+					id = 1,
+					links = 1,
+					changed = 0,
+					read = moment(0),
+					written = moment(0),
+				}
 		end
 		return 0, statusOf(node)
+	end
+
+	function self.stamp(file, read, written, from, still)
+		local bad, node = get(file, from, still)
+		if bad ~= 0 or not node then
+			return bad
+		end
+		local time = tree.now()
+		local old = statusOf(node)
+		local function pick(new: (Moment | "now")?, before: Moment): Moment
+			return if not new then before elseif type(new) == "string" then moment(time) else new
+		end
+		node.given = { read = pick(read, old.read), written = pick(written, old.written) }
+		node.changed = time
+		return 0
+	end
+
+	function self.space(file)
+		local bad = get(file)
+		if bad ~= 0 then
+			return bad, nil
+		end
+		local bytes, count = 0, 0
+		local seen: { [Node]: boolean } = {}
+		local function walk(node: Node)
+			if seen[node] or node.system then
+				return
+			end
+			seen[node] = true
+			bytes += math.ceil(node.size / 4096) * 4096
+			count += 1
+			for _, entry in node.entries or {} do
+				walk(entry)
+			end
+		end
+		walk(root)
+		return 0, { bytes = bytes, files = count }
 	end
 
 	function self.contents()

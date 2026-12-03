@@ -1,0 +1,26 @@
+America/New_York: 1710054000 to 1730613600, -14400 s, saving 60 min, EDT
+Europe/London: 1711846800 to 1729990800, 3600 s, saving 60 min, BST
+Asia/Kolkata: -764145000 to 971890876800, 19800 s, saving 0 min, IST
+Australia/Lord_Howe: 1712415600 to 1728142200, 37800 s, saving 0 min, +1030
+Etc/UTC: -1096193779200 to 971890876800, 0 s, saving 0 min, UTC
+Asia/Ho_Chi_Minh: 171820800 to 971890876800, 25200 s, saving 0 min, +07
+America/Los_Angeles: 1710064800 to 1730624400, -25200 s, saving 60 min, PDT
+Accra 1914: -1096193779200 to -1709337548, -52 s, saving 0 min, LMT
+Adak 1983: 436363200 to 439034400, -36000 s, saving 0 min, AHST
+Buenos Aires 1999: 938919600 to 952052400, -10800 s, saving 60 min, -03
+London 1850: -3852662325 to -1691964000, 0 s, saving 0 min, GMT
+America/New_York 1710037800 is skipped
+ first: 1699164000 to 1710054000, -18000 s, saving 0 min, EST
+ second: 1710054000 to 1730613600, -14400 s, saving 60 min, EDT
+ earliest 1710054000, latest 1710054000
+America/New_York 1730597400 is ambiguous
+ first: 1710054000 to 1730613600, -14400 s, saving 60 min, EDT
+ second: 1730613600 to 1741503600, -18000 s, saving 0 min, EST
+ earliest 1730611800, latest 1730615400
+Europe/Paris 1717200000 is unique
+ first: 1711846800 to 1729990800, 7200 s, saving 60 min, CEST
+ earliest 1717192800, latest 1717192800
+std::chrono::tzdb: cannot locate zone: Mars/Olympus
+27 leap seconds, the last on 1483228800
+many zones, one list
+Tokyo 1720126800

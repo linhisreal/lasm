@@ -7,6 +7,8 @@ local ArmUnit = require("./ArmUnit")
 local Int32 = require("./Int32")
 local ScalableCode = require("./ScalableCode")
 local ScalableMemory = require("./ScalableMemory")
+local ScalableNumbers = require("./ScalableNumbers")
+local ScalableReals = require("./ScalableReals")
 local ScalableState = require("./ScalableState")
 
 type Step = ArmState.Step
@@ -23,8 +25,6 @@ local extract = bit32.extract
 -- Exceptions are tracked.
 local TRACKED = 0x20000
 local INEXACT, INVALID = 32, 1
--- The smallest normal `float`.
-local LEAST = 2 ^ -126
 
 -- What each word becomes, whatever the lanes are.
 local BITWISE: { [string]: Word } = {
@@ -172,22 +172,7 @@ local PAIRS: { [string]: Pair } = {
 }
 
 -- Those that take their operands the other way round.
-local REVERSED: { [string]: string } =
-	{ subr = "sub", lslr = "lsl", lsrr = "lsr", asrr = "asr", fsubr = "fsub", fdivr = "fdiv" }
-
-local FLOATS: { [string]: string } =
-	{ fadd = "add", fsub = "sub", fmul = "mul", fdiv = "div", fmax = "max", fmin = "min" }
--- Whether the first register is what is added, and what negates the product (1) and that (2).
-local FUSED: { [string]: { own: boolean, neg: number } } = {
-	fmla = { own = true, neg = 0 },
-	fmls = { own = true, neg = 1 },
-	fnmla = { own = true, neg = 3 },
-	fnmls = { own = true, neg = 2 },
-	fmad = { own = false, neg = 0 },
-	fmsb = { own = false, neg = 1 },
-	fnmad = { own = false, neg = 3 },
-	fnmsb = { own = false, neg = 2 },
-}
+local REVERSED: { [string]: string } = { subr = "sub", lslr = "lsl", lsrr = "lsr", asrr = "asr" }
 
 -- Whether a comparison's operands swap, whether the lanes are signed, and whether equal ones match.
 local ORDERS: { [string]: { swaps: boolean, signed: boolean, equal: boolean } } = {
@@ -224,17 +209,7 @@ function ScalableWhole.new(
 		place[bits] = { slots = slots, bits = at }
 	end
 
-	-- Whether every lane is on in the predicate at slot `p`.
-	local function full(p: number, bits: number): boolean
-		local every = state.every[bits]
-		for w = 0, state.past, PART do
-			local all = if SIZE - w // 8 >= 32 then every else band(every, state.lowest(SIZE, w))
-			if band(r[p + w], all) ~= all then
-				return false
-			end
-		end
-		return true
-	end
+	local full = state.full
 
 	-- An operand's words are those of a table from a slot on: the registers, or a number's own.
 	local function source(
@@ -337,82 +312,7 @@ function ScalableWhole.new(
 
 	local scratch = buffer.create(8)
 
-	local function float32(op: string): Word
-		local run = fp[op .. "32"]
-		local function whole(a: number, b: number): number
-			local w, flags = run(a, b, TRACKED)
-			if flags ~= 0 then
-				r[FPSR] = bor(r[FPSR], flags)
-			end
-			return w
-		end
-		if op ~= "add" and op ~= "sub" and op ~= "mul" then
-			return whole
-		end
-		local product, turn = op == "mul", if op == "sub" then SIGN else 0
-		-- A normal result is right as doubles give it, once it is known whether it was rounded.
-		return function(a, b)
-			buffer.writeu32(scratch, 0, a)
-			buffer.writeu32(scratch, 4, bxor(b, turn))
-			local x, y = buffer.readf32(scratch, 0), buffer.readf32(scratch, 4)
-			local z = if product then x * y else x + y
-			buffer.writef32(scratch, 0, z)
-			local w = buffer.readf32(scratch, 0)
-			local size = math.abs(w)
-			if
-				size > LEAST
-				and size < math.huge
-				and (
-					band(r[FPSR], INEXACT) ~= 0
-					or z == w and (product or z - x == y and z - y == x)
-				)
-			then
-				return buffer.readu32(scratch, 0)
-			end
-			return whole(a, b)
-		end
-	end
-
-	local function fused32(own: boolean, neg: number): Word
-		local run = fp.fma32
-		return function(a, b, c)
-			if not own then
-				a, b, c = c, a, b
-			end
-			local w, flags = run(a, b, c, neg, TRACKED)
-			if flags ~= 0 then
-				r[FPSR] = bor(r[FPSR], flags)
-			end
-			return w
-		end
-	end
-
-	local function float64(op: string): Pair
-		local run = fp[op .. "64"]
-		return function(alo, ahi, blo, bhi)
-			local lo, hi, flags = run(alo, ahi, blo, bhi, TRACKED)
-			if flags ~= 0 then
-				r[FPSR] = bor(r[FPSR], flags)
-			end
-			return lo, hi
-		end
-	end
-
-	local function fused64(own: boolean, neg: number): Pair
-		local run = fp.fma64
-		return function(alo, ahi, blo, bhi, clo, chi)
-			if not own then
-				alo, ahi, blo, bhi, clo, chi = clo, chi, alo, ahi, blo, bhi
-			end
-			local lo, hi, flags = run(alo, ahi, blo, bhi, clo, chi, neg, TRACKED)
-			if flags ~= 0 then
-				r[FPSR] = bor(r[FPSR], flags)
-			end
-			return lo, hi
-		end
-	end
-
-	local function lanes(name: string, ops: { Operand }, general: Step): Step?
+	local function lanes(name: string, ops: { Operand }): Step?
 		local own, p = ScalableState.governed(ops)
 		local d, n, k = own[1], own[2], own[3]
 		if #own ~= 3 or d.bits < 8 or d.bits > 64 then
@@ -424,29 +324,14 @@ function ScalableWhole.new(
 		if plain then
 			name, n, k = plain, k, n
 		end
-		local op, fused = FLOATS[name], FUSED[name]
-		local float = op ~= nil or fused ~= nil
-		local x, a = source(n, bits, float)
-		local y, b = source(k, bits, float)
-		if not x or not y or float and bits < 32 then
+		local x, a = source(n, bits)
+		local y, b = source(k, bits)
+		if not x or not y then
 			return nil
 		elseif bits < 32 and string.sub(name, 1, 2) == "ls" and k.kind ~= "imm" then
 			return nil
 		end
 		local to = slot(d)
-		if float then
-			local step: Step
-			if bits == 32 then
-				local f = if op then float32(op) else fused32(fused.own, fused.neg)
-				step = each(f, to, on, zeroes, bits, x, a, y, b)
-			else
-				local f = if op then float64(op) else fused64(fused.own, fused.neg)
-				step = pairs64(f, to, on, zeroes, x, a, y, b)
-			end
-			return function()
-				return if r[FPCR] == 0 then step() else general()
-			end
-		end
 		local bitwise = BITWISE[name]
 		if bitwise then
 			return each(bitwise, to, on, zeroes, bits, x, a, y, b)
@@ -456,6 +341,43 @@ function ScalableWhole.new(
 		end
 		local f = (if bits == 32 then WORDS else NARROW[bits])[name]
 		return if f then each(f, to, on, zeroes, bits, x, a, y, b) else nil
+	end
+
+	-- What only changes some bits of each lane, or none.
+	local function changed(name: string, ops: { Operand }): Step?
+		local own, p = ScalableState.governed(ops)
+		local d, n = own[1], own[2]
+		local moves = name == "mov" or name == "movprfx"
+		if #own ~= 2 or d.bits < 8 or d.bits > 64 then
+			return nil
+		elseif not moves and name ~= "fneg" and name ~= "fabs" and name ~= "not" then
+			return nil
+		end
+		local bits = d.bits
+		local x, a = source(n, bits)
+		if not x or n.kind == "imm" and not moves then
+			return nil
+		end
+		local mask: { [number]: number } = {}
+		local sign = if bits == 8 then 0x80808080 elseif bits == 16 then 0x80008000 else SIGN
+		for i, w in words do
+			mask[w] = if moves or bits == 64 and i % 2 == 1 then 0 else sign
+			if name == "not" then
+				mask[w] = ONES
+			end
+		end
+		local f = if name == "fabs" then BITWISE.bic else BITWISE.eor
+		return each(
+			f,
+			slot(d),
+			if p then slot(p) else nil,
+			p ~= nil and p.how == "z",
+			bits,
+			x,
+			a,
+			mask,
+			0
+		)
 	end
 
 	-- Conversions of numbers with 32 bits on one side at least, and square roots.
@@ -672,13 +594,17 @@ function ScalableWhole.new(
 
 	-- Loads and stores of lanes in a row, as wide in memory as in the register or narrower.
 	local function row(name: string, ops: { Operand }, general: Step): Step?
-		local way, sign, letter = string.match(name, "^([ls][dt])1(s?)([bhwd])$")
+		local way, how, sign, letter = string.match(name, "^([ls][dt])(%a-)1(s?)([bhwd])$")
 		local reg, mem = ops[1], ops[3]
 		if not way or cpu.signed or cpu.expect or #ops ~= 3 or reg.count ~= 1 or reg.bits > 64 then
 			return nil
 		end
 		local base, offset = mem.base :: Operand, mem.offset
 		if base.kind ~= "r" or offset and offset.kind == "z" then
+			return nil
+		end
+		-- The ones that stop at the first fault do the same when there is none.
+		if how ~= "" and how ~= "nt" and how ~= "nf" and how ~= "ff" then
 			return nil
 		end
 		local size = ({ b = 1, h = 2, w = 4, d = 8 })[letter :: string]
@@ -850,12 +776,20 @@ function ScalableWhole.new(
 			return nil
 		end
 		local d, p, n, k = ops[1], slot(ops[2]), ops[3], ops[4]
-		if d.kind ~= "z" or n.kind ~= "z" or k.kind ~= "z" or d.bits < 32 or d.bits > 64 then
+		if d.kind ~= "z" or n.kind ~= "z" or k.kind ~= "z" or d.bits < 8 or d.bits > 64 then
 			return nil
 		end
 		local to, a, b = slot(d), slot(n), slot(k)
-		local slots, at = place[d.bits].slots, place[d.bits].bits
+		local where, masks = place[math.max(d.bits, 32)], MASKS[d.bits]
+		local slots, at = where.slots, where.bits
 		return function()
+			if masks then
+				for i, w in words do
+					local mask = masks[extract(r[p + slots[i]], at[i], 4)]
+					r[to + w] = bor(band(r[a + w], mask), band(r[b + w], bnot(mask)))
+				end
+				return nil
+			end
 			for i, w in words do
 				r[to + w] = r[(if extract(r[p + slots[i]], at[i]) == 1 then a else b) + w]
 			end
@@ -863,20 +797,29 @@ function ScalableWhole.new(
 		end
 	end
 
+	local reals = ScalableReals.new(state)
+	local numbers = ScalableNumbers.new(state, memory)
+
 	return function(name, ops, general)
 		local d = ops[1]
-		if #ops < 2 or d.count > 1 then
+		if #ops < 2 then
 			return general
 		elseif d.kind == "p" then
-			return comparison(name, ops) or ordered(name, ops, general) or general
-		elseif d.kind ~= "z" then
-			return general
+			return comparison(name, ops)
+				or ordered(name, ops, general)
+				or numbers(name, ops, general)
+				or general
+		elseif d.kind ~= "z" or d.count > 1 then
+			return numbers(name, ops, general) or general
 		end
 		return row(name, ops, general)
 			or filled(name, ops)
 			or chosen(name, ops)
-			or lanes(name, ops, general)
+			or changed(name, ops)
+			or lanes(name, ops)
+			or reals(name, ops, general)
 			or single(name, ops, general)
+			or numbers(name, ops, general)
 			or general
 	end
 end

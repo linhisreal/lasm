@@ -2,9 +2,10 @@ use std::collections::HashMap;
 
 use lasm_ir::{Addr, DATA_BASE, Diagnostic};
 
-use crate::data::{Dialect, bss_directive, common, data_directive, text_directive};
-use crate::sections::Section;
-use crate::{Arg, Expr, Item};
+use crate::data::{Dialect, bss_directive, common, data_directive, is_common, text_directive};
+use crate::labels::is_alias;
+use crate::sections::{Section, Sections};
+use crate::{Arg, Expr, Item, ItemKind};
 
 #[derive(Default)]
 pub struct Image {
@@ -15,6 +16,38 @@ pub struct Image {
 impl Image {
     pub fn end(&self) -> Addr {
         DATA_BASE + self.data.len() as Addr
+    }
+
+    // Constants come first in memory, so that a store has only one address to compare with.
+    pub fn constants<I>(
+        &mut self,
+        dialect: &Dialect,
+        items: &[Item<I>],
+        resolve: &dyn Fn(&Expr) -> Result<i64, String>,
+    ) -> (std::vec::IntoIter<Addr>, Vec<Diagnostic>) {
+        // Where each of its labels is, in order.
+        let mut places = Vec::new();
+        let mut problems = Vec::new();
+        let mut sections = Sections::new();
+        for item in items {
+            if sections.apply(item).unwrap_or(true) || sections.current != Section::Rodata {
+                continue;
+            }
+            let done = match &item.kind {
+                ItemKind::Label(_) => {
+                    places.push(self.end());
+                    Ok(())
+                }
+                ItemKind::Directive { name, .. } if is_alias(name) || is_common(name) => Ok(()),
+                ItemKind::Directive { name, args } => {
+                    data_directive(dialect, item, name, args, &mut self.data, resolve)
+                }
+                ItemKind::Instr(_) => Ok(()),
+            };
+            problems.extend(done.err());
+        }
+        self.data.resize(self.data.len().next_multiple_of(16), 0);
+        (places.into_iter(), problems)
     }
 
     pub fn common<'a, I>(
@@ -38,13 +71,13 @@ impl Image {
     ) -> Result<(), Diagnostic> {
         match section {
             Section::Text => text_directive(dialect, item, name)?,
-            Section::Data | Section::Rodata => {
+            Section::Data => {
                 data_directive(dialect, item, name, args, &mut self.data, resolve)?;
             }
             Section::Bss => {
                 self.bss = bss_directive(dialect, item, name, args, self.bss.into())? as u32;
             }
-            Section::Drop => {}
+            Section::Rodata | Section::Drop => {}
         }
         Ok(())
     }

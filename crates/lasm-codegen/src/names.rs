@@ -6,6 +6,7 @@ pub(crate) enum Helper {
     At,
     AtStore,
     Span,
+    Stores,
     Int64,
     Float,
     Tags,
@@ -19,11 +20,12 @@ pub(crate) enum Helper {
     Simd,
 }
 
-pub(crate) const HELPERS: [(Helper, &str, &str); 15] = [
+pub(crate) const HELPERS: [(Helper, &str, &str); 16] = [
     (Helper::Int32, "i32", "Int32"),
     (Helper::At, "at", "at"),
     (Helper::AtStore, "atStore", "atStore"),
     (Helper::Span, "span", "span"),
+    (Helper::Stores, "stores", "stores"),
     (Helper::Int64, "i64", "Int64"),
     (Helper::Float, "fp", "Float"),
     (Helper::Tags, "tags", "Tags"),

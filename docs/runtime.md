@@ -7,7 +7,7 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 - Each block of code is a Luau function that returns the address to run next.
 - Registers are unsigned 32-bit numbers in Luau locals. A 64-bit register is two of them, low word first.
 - Floats are stored as IEEE bits. Most float instructions run on Luau's doubles, and the rest go through `Float.luau` or its RISC-V and ARM versions.
-- Memory is one `buffer`, 1 MiB unless `memorySize` says otherwise. Data starts at `0x1000` and code at `0x80000000`, outside memory. An access below `0x1000` or past the end stops the program, or calls its SIGSEGV handler if it set one. `.rodata` is read-only on x86-64.
+- Memory is one `buffer`, 1 MiB unless `memorySize` says otherwise. Data starts at `0x1000` and code at `0x80000000`, outside memory. An access below `0x1000` or past the end stops the program, or calls its SIGSEGV handler if it set one. `.rodata` comes first in it and is read-only.
 - Some ARM programs have their code in memory too, after the data. [Supported](supported.md#arm-code-as-data) says which.
 - `main` gets `argc`, `argv` and an empty `envp`, kept after `.bss`. `argv[0]` is the name of the source file without `.s`. A program that starts at `_start` gets nothing.
 - Constructors (`.preinit_array`, then `.init_array` by priority) run before `main`. When it returns or calls `exit`, `atexit` functions and then `.fini_array` run. A program with its own `_start` has to do that itself, between `__init_array_start` and `__init_array_end`.
@@ -49,6 +49,12 @@ So a program without data races does the same with and without workers. One that
 
 `workers` has `count`, `seconds` (how long a job may take, 0.015 unless given) and `run(slot, job, done)`, which has to give the job to the worker of that slot and call `done` with the answer, or with nil if it failed. A worker is what `Runtime.worker(program)` returns: a function from a job to an answer. Jobs and answers are tables of numbers and buffers, so `Actor:SendMessage` can carry them. `studio/RunPrograms.server.luau` and `studio/RunJobs.server.luau` do it with four Actors.
 
+## Processes
+
+A child of `fork` is a coroutine with a copy of the memory, its own registers and its own functions. It shares open files, their positions and pipes with its parent. The processes take turns: one runs until it waits for a pipe or a child, or has done `yieldEvery` blocks. After the first process ends, the runtime finishes the others before `run` returns.
+
+A wait that no process is left to end returns EDEADLK. Each process takes as much memory as the program, 1 MiB unless `memorySize` says otherwise. `maxTurns` counts for each one, and `turns` in the result is for all of them.
+
 ## Files
 
 Files live in memory. The program starts in `/`, and `/tmp` is always there. It owns every file but isn't root, so modes are checked as on Linux.
@@ -58,7 +64,9 @@ Files live in memory. The program starts in `/`, and `/tmp` is always there. It 
 | Field | |
 |---|---|
 | `arch`, `entry` | the architecture and the first address |
-| `data`, `dataBase`, `bssSize`, `rodata` | memory at the start |
+| `data`, `dataBase`, `bssSize` | memory at the start |
+| `constants` | where the read-only data that memory starts with ends |
+| `rodata` | other read-only memory: code in memory, or RISC-V's shadow stack |
 | `blocks` | makes the functions, by address |
 | `debug` | file name, lines, source text and labels, for crash dumps |
 | `vector` | bytes in a vector register, for SVE over 128 bits, AVX-512 and RISC-V vectors |
@@ -113,6 +121,8 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 17 | 79 | 183 | `getcwd` | buffer, length |
 | 23, 24 | 32, 292 | 41, 358 | `dup`, `dup3` | fd, new fd |
 | 166 | 95 | 60 | `umask` | mode |
+| 59 | 22, 293 | 42, 359 | `pipe`, `pipe2` | two fds, flags |
+| 260 | 61 | 114 | `wait4` | process, status, options, usage |
 | | 83, 84, 21, 90, 33 | 39, 40, 33, 15, 63 | `mkdir`, `rmdir`, `access`, `chmod`, `dup2` | as on Linux |
 | 93 (and 94 on AArch64) | 60, 231 | 1, 248 | `exit` | code |
 | 214 | 12 | 45 | `brk` | the new end of the heap, or 0 to ask; the heap starts after .bss |

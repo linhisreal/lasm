@@ -8,7 +8,8 @@ int __lasm_openat(int folder, const char *path, int flags, int mode);
 int rmdir(const char *path);
 int fprintf(void *file, const char *format, ...);
 
-enum { EBADF = 9, EINVAL = 22, EMFILE = 24, ERANGE = 34 };
+enum { EBADF = 9, EINVAL = 22, EMFILE = 24, EPIPE = 32, ERANGE = 34 };
+extern void (*__lasm_on_broken)(void);
 enum { WRITES = 1, BOTH = 2, CREATE = 0x40, EXCLUSIVE = 0x80, EMPTY = 0x200, APPEND = 0x400 };
 enum { AT_CWD = -100, STREAMS = 64, BACK = 8, EISDIR = 21 };
 enum { ENDED = 1, FAILED = 2 };
@@ -44,7 +45,13 @@ long syscall(long n, ...)
 }
 
 long read(int fd, void *to, size_t n) { return checked(call(SYS_READ, fd, (long)to, n)); }
-long write(int fd, const void *from, size_t n) { return checked(call(SYS_WRITE, fd, (long)from, n)); }
+long write(int fd, const void *from, size_t n)
+{
+    long done = call(SYS_WRITE, fd, (long)from, n);
+    if (done == -EPIPE && __lasm_on_broken)
+        __lasm_on_broken();
+    return checked(done);
+}
 int close(int fd) { return checked(call(SYS_CLOSE, fd, 0, 0)); }
 
 int __lasm_openat(int folder, const char *path, int flags, int mode)
@@ -282,6 +289,21 @@ i64 lseek64(int fd, i64 offset, int whence)
     }
     return lseek(fd, offset, whence);
 }
+
+#define MOVED(name, type, act, bytes)                    \
+    long name(int fd, bytes at, size_t n, type offset)   \
+    {                                                    \
+        long before = lseek(fd, 0, 1);                   \
+        if (before < 0 || lseek(fd, offset, 0) < 0)      \
+            return -1;                                   \
+        long done = act(fd, at, n);                      \
+        lseek(fd, before, 0);                            \
+        return done;                                     \
+    }
+MOVED(pread, long, read, void *)
+MOVED(pwrite, long, write, const void *)
+MOVED(pread64, i64, read, void *)
+MOVED(pwrite64, i64, write, const void *)
 #endif
 int fseeko64(void *file, i64 offset, int whence)
 {

@@ -287,10 +287,10 @@ fn intel_symbol_named_like_a_register() {
 }
 
 #[test]
-fn rodata_range_covers_the_rodata_section() {
+fn constants_come_first_in_memory() {
     let p =
         compile(".data\nv: .long 1\n.section .rodata\nw: .long 3\n.text\nmain:\nret\n").unwrap();
-    assert_eq!(p.rodata, 0x1010..0x1014);
+    assert_eq!((p.constants, p.data[16]), (0x1010, 1));
 }
 
 #[test]

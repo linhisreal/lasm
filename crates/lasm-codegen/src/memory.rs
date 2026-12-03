@@ -127,11 +127,11 @@ impl Emitter {
         if (store && self.rodata)
             || o.writes().contains(&base)
             || self.fused.as_ref().is_some_and(|(r, _)| *r == base)
-            || self.proven(base, offset, size, store && self.rodata)
+            || self.proven(base, offset, size, store && self.constants)
         {
             return String::new();
         }
-        let mut accesses = vec![(base, i64::from(offset), size)];
+        let mut accesses = vec![(base, i64::from(offset), size, store)];
         let mut written = o.writes().to_vec();
         let mut shift = 0;
         for op in rest {
@@ -153,7 +153,8 @@ impl Emitter {
                         break;
                     }
                     let moved = if b == base { shift } else { 0 };
-                    accesses.push((b, moved + i64::from(offset), size));
+                    let store = matches!(op, Op::Store { .. });
+                    accesses.push((b, moved + i64::from(offset), size, store));
                 }
                 Op::Mov { .. } | Op::Bin { .. } | Op::Set { .. } | Op::Select { .. } => {}
                 _ => break,
@@ -186,22 +187,31 @@ impl Emitter {
             new
         });
         let name = self.reg(base);
-        self.uses.add(Helper::Span);
-        self.uses.add(Helper::At);
-        let mut guard = format!("if not span({name}, {lo}, {}) then", hi - lo);
-        for (b, k, n) in accesses {
+        // The constants at the start of memory make the lowest address of a store higher.
+        let stores = self.constants && accesses.iter().any(|a| a.3);
+        let test = if stores { "stores" } else { "span" };
+        self.uses
+            .add(if stores { Helper::Stores } else { Helper::Span });
+        let mut guard = format!("if not {test}({name}, {lo}, {}) then", hi - lo);
+        for (b, k, n, store) in accesses {
             let b = self.reg(b);
-            let _ = write!(guard, "\n\t\t\t\t\tat({b}, {k}, {n})");
+            let (at, helper) = if store && self.constants {
+                ("atStore", Helper::AtStore)
+            } else {
+                ("at", Helper::At)
+            };
+            self.uses.add(helper);
+            let _ = write!(guard, "\n\t\t\t\t\t{at}({b}, {k}, {n})");
         }
         guard.push_str("\n\t\t\t\tend\n\t\t\t\t");
         self.checked
-            .push((base, lo as i32, (hi - lo) as u32, false));
+            .push((base, lo as i32, (hi - lo) as u32, stores));
         guard
     }
 
     pub(crate) fn address(&mut self, base: Reg, offset: i32, size: u8, store: bool) -> String {
         // A store into .rodata must trap, so a range checked for a load proves no store.
-        let store = store && self.rodata;
+        let store = store && (self.rodata || self.constants);
         if let Some((_, sum)) = self.fused.take_if(|(r, _)| *r == base) {
             if store {
                 self.uses.add(Helper::AtStore);

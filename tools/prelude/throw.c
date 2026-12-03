@@ -3,6 +3,7 @@
 void *calloc(size_t n, size_t size);
 void free(void *p);
 int fputs(const char *s, void *file);
+int strcmp(const char *a, const char *b);
 _Noreturn void abort(void);
 _Noreturn void _ZSt9terminatev(void);
 
@@ -351,8 +352,17 @@ NOINLINE int __lasm_catches(const type *wanted, const type *t, void **object)
         *object = pointers ? 0 : (void *)none;
         return 1;
     }
-    if (is_class(wanted))
-        return is_class(t) && up(wanted, t, object);
+    if (is_class(wanted)) {
+        if (!is_class(t))
+            return 0;
+        if (up(wanted, t, object))
+            return 1;
+        // What streams throw holds one for programs with strings from before C++11, after four words.
+        if (strcmp(t->name, "St13__ios_failure") || strcmp(wanted->name, "NSt8ios_base7failureE"))
+            return 0;
+        *object = (long *)*object + 4;
+        return 1;
+    }
     while (is_pointer(wanted) && is_pointer(t)) {
         const pointer *to = (const pointer *)wanted, *from = (const pointer *)t;
         const int kept = 7, promises = 0x60;

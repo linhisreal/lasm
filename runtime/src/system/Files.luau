@@ -7,12 +7,32 @@ local CREATE, EXCLUSIVE, TRUNCATE, APPEND = 0x40, 0x80, 0x200, 0x400
 -- AT_FDCWD.
 local HERE = 0xFFFFFF9C
 local READ, WRITE, SEARCH = 4, 2, 1
-local FOLDER, REGULAR, TERMINAL, LINK = 0x4000, 0x8000, 0x2000, 0xA000
+local FOLDER, REGULAR, TERMINAL, LINK, QUEUE = 0x4000, 0x8000, 0x2000, 0xA000, 0x1000
+-- The bytes a pipe holds, and how many go in as one.
+local PIPE, TOGETHER = 0x10000, 4096
 local MOST_OPEN = 1024
 local LARGEST = 0x4000000
 
 type Node = FileTree.Node
-type Open = { node: Node, at: number, reads: boolean, writes: boolean, appends: boolean }
+type Open = {
+	node: Node,
+	at: number,
+	reads: boolean,
+	writes: boolean,
+	appends: boolean,
+	-- O_NONBLOCK, for a pipe.
+	quick: boolean?,
+}
+type Table = { [number]: Open | "in" | "out" }
+-- What processes have in common, and what a new one gets a copy of.
+type Family = {
+	tree: FileTree.FileTree,
+	input: { typed: string, taken: number, ended: boolean },
+	tables: { [Table]: true },
+	opened: Table,
+	current: Node,
+	mask: number,
+}
 
 export type Options = {
 	stdout: (text: string) -> (),
@@ -45,8 +65,10 @@ export type Files = {
 	) -> number,
 	close: (fd: number) -> number,
 	copy: (fd: number, to: number?) -> number,
-	read: (fd: number, mem: buffer, at: number, size: number) -> number,
-	write: (fd: number, mem: buffer, at: number, size: number) -> number,
+	-- Both give nil if a pipe has nothing to read or no room yet.
+	read: (fd: number, mem: buffer, at: number, size: number) -> number?,
+	write: (fd: number, mem: buffer, at: number, size: number) -> number?,
+	pipe: (quick: boolean) -> (number, number),
 	seek: (fd: number, offset: number, whence: number) -> number,
 	resize: (file: string | number, size: number) -> number,
 	remove: (path: string, from: number?, folder: boolean?) -> number,
@@ -72,6 +94,9 @@ export type Files = {
 	) -> number,
 	space: (file: string | number) -> (number, Space?),
 	contents: () -> { [string]: string },
+	fork: (options: Options) -> Files,
+	-- Closes what a process that ends had open.
+	leave: () -> (),
 }
 
 local Files = {}
@@ -82,7 +107,9 @@ end
 
 local function statusOf(node: Node): Status
 	local links, kind = node.links, REGULAR
-	if node.target then
+	if node.pipe then
+		kind = QUEUE
+	elseif node.target then
 		kind = LINK
 	elseif node.entries then
 		kind = FOLDER
@@ -104,17 +131,23 @@ local function statusOf(node: Node): Status
 	}
 end
 
-function Files.new(options: Options): Files
-	local tree = FileTree.new(options.files or {}, options.now or function()
-		return 0
-	end)
+function Files.new(options: Options, family: Family?): Files
+	local tree = if family
+		then family.tree
+		else FileTree.new(options.files or {}, options.now or function()
+			return 0
+		end)
 	local root, make, touch, may = tree.root, tree.make, tree.touch, FileTree.may
-	local current = root
-	local mask = 0x12
+	local current = if family then family.current else root
+	local mask = if family then family.mask else 0x12
 
 	-- Standard input and output stand in the table for no node.
-	local opened: { [number]: Open | "in" | "out" } = { [0] = "in", [1] = "out", [2] = "out" }
-	local typed, taken, ended = "", 0, false
+	local opened: Table = if family
+		then table.clone(family.opened)
+		else { [0] = "in", [1] = "out", [2] = "out" }
+	local input = if family then family.input else { typed = "", taken = 0, ended = false }
+	local tables: { [Table]: true } = if family then family.tables else {}
+	tables[opened] = true
 	local self = {} :: Files
 
 	local function find(
@@ -232,23 +265,84 @@ function Files.new(options: Options): Files
 		return new
 	end
 
+	function self.pipe(quick)
+		local from = free(0)
+		local to = if from < 0 then from else free(from + 1)
+		if to < 0 then
+			return to, to
+		end
+		local node = make(nil, 0x180, nil)
+		node.pipe = ""
+		for fd, writes in { [from] = false, [to] = true } do
+			opened[fd] = {
+				node = node,
+				at = 0,
+				reads = not writes,
+				writes = writes,
+				appends = false,
+				quick = quick,
+			}
+		end
+		return from, to
+	end
+
+	-- Whether any process still has an end of a pipe.
+	local function held(node: Node, writes: boolean): boolean
+		for each in tables do
+			for _, open in each do
+				if type(open) ~= "string" and open.node == node and open.writes == writes then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local function drain(open: Open, mem: buffer, at: number, size: number): number?
+		local text = open.node.pipe :: string
+		if text == "" and size > 0 and held(open.node, true) then
+			return if open.quick then Errno.EAGAIN else nil
+		end
+		local some = math.min(size, #text)
+		buffer.writestring(mem, at, text, some)
+		open.node.pipe = string.sub(text, some + 1)
+		return some
+	end
+
+	local function fill(open: Open, mem: buffer, at: number, size: number): number?
+		local text = open.node.pipe :: string
+		if not held(open.node, false) then
+			return Errno.EPIPE
+		end
+		-- Few bytes go in together or not at all.
+		local some = math.min(size, PIPE - #text)
+		if some < size and (some == 0 or size <= TOGETHER) then
+			return if open.quick then Errno.EAGAIN else nil
+		end
+		open.node.pipe = text .. buffer.readstring(mem, at, some)
+		return some
+	end
+
 	function self.read(fd, mem, at, size)
 		local open = opened[fd]
 		if open == "in" then
-			if taken == #typed and not ended and size > 0 then
-				typed, taken = if options.stdin then options.stdin() or "" else "", 0
-				ended = typed == ""
+			if input.taken == #input.typed and not input.ended and size > 0 then
+				input.typed, input.taken = if options.stdin then options.stdin() or "" else "", 0
+				input.ended = input.typed == ""
 			end
-			local some = math.min(size, #typed - taken)
+			local some = math.min(size, #input.typed - input.taken)
 			if some > 0 then
-				buffer.writestring(mem, at, string.sub(typed, taken + 1, taken + some))
-				taken += some
+				local from = input.taken
+				buffer.writestring(mem, at, string.sub(input.typed, from + 1, from + some))
+				input.taken += some
 			end
 			return some
 		elseif not open or open == "out" or not open.reads then
 			return Errno.EBADF
 		elseif open.node.entries then
 			return Errno.EISDIR
+		elseif open.node.pipe then
+			return drain(open, mem, at, size)
 		end
 		local some = math.clamp(open.node.size - open.at, 0, size)
 		if some > 0 then
@@ -267,6 +361,9 @@ function Files.new(options: Options): Files
 			return Errno.EBADF
 		end
 		local node = open.node
+		if node.pipe then
+			return fill(open, mem, at, size)
+		end
 		local from = if open.appends then node.size else open.at
 		if from + size > LARGEST then
 			return Errno.EFBIG
@@ -284,7 +381,7 @@ function Files.new(options: Options): Files
 		local open = opened[fd]
 		if not open then
 			return Errno.EBADF
-		elseif type(open) == "string" then
+		elseif type(open) == "string" or open.node.pipe then
 			return Errno.ESPIPE
 		end
 		local from = if whence == 0
@@ -634,6 +731,21 @@ function Files.new(options: Options): Files
 
 		walk(root, "")
 		return all
+	end
+
+	function self.fork(given)
+		return Files.new(given, {
+			tree = tree,
+			input = input,
+			tables = tables,
+			opened = opened,
+			current = current,
+			mask = mask,
+		})
+	end
+
+	function self.leave()
+		tables[opened] = nil
 	end
 
 	return self

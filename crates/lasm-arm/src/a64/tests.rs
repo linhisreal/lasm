@@ -1229,6 +1229,7 @@ fn every_library_function_links() {
         include_str!("prelude.s"),
         include_str!("libc.s"),
         include_str!("libstdc++.s"),
+        include_str!("cow.s"),
     ]
     .into_iter()
     .flat_map(str::lines)

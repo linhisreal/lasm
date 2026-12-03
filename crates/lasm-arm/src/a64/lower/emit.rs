@@ -149,10 +149,13 @@ impl<'a> Emitter<'a> {
     }
 
     pub(super) fn run(&mut self) {
+        let resolve = |e: &_| value(&self.layout.symbols, e, self.traits.isa);
+        let (_, problems) = self.image.constants(&DIALECT, self.items, &resolve);
+        self.problems.extend(problems);
         let mut sections = Sections::new();
         for (index, item) in self.items.iter().enumerate() {
             // The kernel maps .text read-only. Prelude data the program writes comes after it.
-            if sections.current != Section::Data {
+            if sections.current == Section::Text {
                 self.read_only = self.image.data.len();
             }
             if or_next!(self.problems, sections.apply(item)) {
@@ -187,7 +190,7 @@ impl<'a> Emitter<'a> {
                 }
             }
         }
-        if sections.current != Section::Data {
+        if sections.current == Section::Text {
             self.read_only = self.image.data.len();
         }
     }
@@ -440,6 +443,7 @@ impl<'a> Emitter<'a> {
             data: self.image.data,
             bss_size: self.image.bss,
             rodata: self.text_start.map_or(0..0, |start| start..read_only),
+            constants: layout.constants,
             protects,
             blocks,
             slots: slots(isa, scalable, long),

@@ -158,8 +158,9 @@ template <typename C> static void fill(__numpunct_cache<C> *&d, __c_locale l)
 template <typename C> alignas(__numpunct_cache<C>) static char plain_numbers[sizeof(__numpunct_cache<C>)];
 template <typename C> static const __numpunct_cache<C> *numbers_of(const locale &l)
 {
-    const auto *f = static_cast<const numpunct<C> *>(made<C>(l, NUMPUNCT));
-    if (!f) {
+    if (l._M_impl->_M_facets[OLD_NUMPUNCT - 1 + (sizeof(C) > 1 ? OLD_WIDE_FACETS : 0)])
+        return static_cast<const __numpunct_cache<C> *>(__lasm_numbers[2 + (sizeof(C) > 1)](l));
+    if (!made<C>(l, NUMPUNCT)) {
         // Nothing but the C locale can be without it.
         static __numpunct_cache<C> *made;
         if (!made) {
@@ -183,16 +184,42 @@ template <typename C> static void drop(__numpunct_cache<C> *d)
     delete d;
 }
 }
-const std::locale::facet *(*__lasm_numbers[2])(const std::locale &);
+numbers_reader *__lasm_numbers[4];
+#if !_GLIBCXX_USE_CXX11_ABI
+template <class C> static const C *lasting(const std::basic_string<C> &s, size_t &size)
+{
+    C *to = new C[(size = s.size()) + 1]();
+    s.copy(to, size);
+    return to;
+}
+// `__numpunct_cache::_M_cache` has the same name with the newer facets.
+template <class C> static void read_with(std::__numpunct_cache<C> *to, const std::numpunct<C> &how, const std::ctype<C> &letters)
+{
+    using std::__num_base;
+    to->_M_allocated = true;
+    to->_M_decimal_point = how.decimal_point();
+    to->_M_thousands_sep = how.thousands_sep();
+    to->_M_grouping = lasting(how.grouping(), to->_M_grouping_size);
+    to->_M_use_grouping = to->_M_grouping_size && (signed char)*to->_M_grouping > 0 && *to->_M_grouping != 127;
+    to->_M_truename = lasting(how.truename(), to->_M_truename_size);
+    to->_M_falsename = lasting(how.falsename(), to->_M_falsename_size);
+    letters.widen(__num_base::_S_atoms_out, __num_base::_S_atoms_out + __num_base::_S_oend, to->_M_atoms_out);
+    letters.widen(__num_base::_S_atoms_in, __num_base::_S_atoms_in + __num_base::_S_iend, to->_M_atoms_in);
+}
+#endif
 template <class C> const std::locale::facet *own_numbers(const std::locale &l)
 {
     using namespace std;
-    const size_t index = NUMPUNCT - 1 + (sizeof(C) == 1 ? 0 : WIDE_FACETS);
+    const size_t index = THIS_NUMPUNCT - 1 + (sizeof(C) == 1 ? 0 : THIS_WIDE);
     const std::locale::facet *&cache = l._M_impl->_M_caches[index];
     if (!cache) {
         auto *made = new __numpunct_cache<C>;
         try {
+#if _GLIBCXX_USE_CXX11_ABI
             made->_M_cache(l);
+#else
+            read_with(made, use_facet<numpunct<C>>(l), use_facet<ctype<C>>(l));
+#endif
         } catch (...) {
             delete made;
             throw;
@@ -377,6 +404,7 @@ template <typename C, typename I = istreambuf_iterator<C>>
 static I read_date(const time_get<C> &facet, I at, I end, ios_base &in, ios_base::iostate &state, tm *t, const C *format, const C *stop)
 {
     // Parts such as `%I` and `%p` need each other, so one state is kept unless a class of its own reads each part.
+#if _GLIBCXX_USE_CXX11_ABI
     union {
         I (time_get<C>::*method)(I, I, ios_base &, ios_base::iostate &, tm *, char, char) const;
         ptrdiff_t place;
@@ -386,6 +414,9 @@ static I read_date(const time_get<C> &facet, I at, I end, ios_base &in, ios_base
     };
     const time_get<C> plain(1);
     const bool whole = method(&facet) == method(&plain);
+#else
+    const bool whole = true;
+#endif
     __time_get_state all = {};
     const ctype<C> &kinds = use_facet<ctype<C>>(in.getloc());
     state = ios_base::goodbit;

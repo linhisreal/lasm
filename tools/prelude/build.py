@@ -16,6 +16,8 @@ FLAGS = (
     " -fno-asynchronous-unwind-tables -fno-jump-tables -ftls-model=local-exec -w"
 ).split()
 PLUS = [f"plus/{name}" for name in ("errors", "containers", "strings", "ids", "locale", "facets", "streams", "system", "files", "paths", "filesystem", "codecs", "numbers", "strstreams", "zones", "resources", "constants", "older", "oldest")]
+# What has strings in it, once more for programs whose strings are the ones from before C++11.
+OLD = [name.replace("plus/", "old/") for name in PLUS if name[5:] in ("errors", "strings", "ids", "locale", "facets", "streams", "system", "files", "paths", "filesystem")]
 PLUS_FLAGS = (
     "-S -Os -fexceptions -fno-builtin -ffp-contract=off -fno-pic -fno-vectorize -fno-slp-vectorize"
     " -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector -fno-asynchronous-unwind-tables"
@@ -46,12 +48,13 @@ LOCAL = re.compile(r"\.L[\w.$]+")
 @cache
 def compiled(name, options):
     source = HERE / f"{name}.c"
-    if name in PLUS:
-        source = HERE / f"{name}.cpp"
+    if name in PLUS or name in OLD:
+        source = HERE / f"{name.replace('old/', 'plus/')}.cpp"
         headers = RISCV_HEADERS if "riscv" in options else [f"-isystem{STUBS.name}"]
         standard = "-std=" + {"plus/older": "gnu++11", "plus/oldest": "gnu++98"}.get(name, "gnu++20")
+        abi = "-D_GLIBCXX_USE_CXX11_ABI=" + ("0" if name in OLD else "1")
         return subprocess.run(
-            ["clang++", *options.split(), *headers, *PLUS_FLAGS, standard, "-o", "-", str(source)],
+            ["clang++", *options.split(), *headers, *PLUS_FLAGS, standard, abi, "-o", "-", str(source)],
             check=True, stdout=subprocess.PIPE, text=True,
         ).stdout
     return subprocess.run(
@@ -65,7 +68,7 @@ def compiled(name, options):
 tables = set()
 
 
-def units(text, comment, plus, unwound, options):
+def units(text, comment, plus, unwound, options, old=False):
     # Nothing runs before `main` for the library, and only the ids that `ids.cpp` has would need it.
     assert all("2idE,comdat" in line for line in re.findall(r"\.section\s+\.init_array.*", text))
     shown = set(re.findall(r"^\s*\.(?:globl|weak)\s+([\w.$]+)", text, re.M))
@@ -145,6 +148,11 @@ def units(text, comment, plus, unwound, options):
             del body[at - 1 : at + 1]
     # A name of a file's own could be one of the program's, or of another file here.
     own = {name for name in (*functions, *data) if name not in shown}
+    if old:
+        # These may have the same names as the ones of the newer strings and be laid out otherwise.
+        renamed = re.compile("(?<![\\w.$])(" + "|".join(map(re.escape, sorted(own))) + ")(?![\\w.$])") if own else None
+        new = lambda line: renamed.sub(r"\1.old", line) if own and isinstance(line, str) else line
+        functions, data, private = ({new(n): [*map(new, body)] for n, body in part.items()} for part in (functions, data, private))
     assert plus or not {name for name in own if "." not in name and not name.startswith("__lasm_")}, own
     return functions, data, private
 
@@ -199,11 +207,11 @@ def library(files, options, comment, others=()):
     with ThreadPoolExecutor() as pool:
         list(pool.map(lambda job: compiled(*job), [(f, o) for f in files for o in (options, *(m for _, m in others))]))
     for file in files:
-        plus = file in PLUS
+        plus = file in PLUS or file in OLD
         unwound = plus or "-fexceptions" in EXTRA.get(file, [])
-        letter = "p" if plus else "l"
-        functions, data, private = units(compiled(file, options), comment, plus, unwound, options)
-        variants = [(suffix, units(compiled(file, more), comment, plus, unwound, more)) for suffix, more in others]
+        letter = "o" if file in OLD else "p" if plus else "l"
+        functions, data, private = units(compiled(file, options), comment, plus, unwound, options, file in OLD)
+        variants = [(suffix, units(compiled(file, more), comment, plus, unwound, more, file in OLD)) for suffix, more in others]
         for name, body in functions.items():
             if name.startswith(("__cxx_global_var_init", "_GLOBAL__sub_I")):
                 continue
@@ -240,13 +248,14 @@ def outline_atomics():
 
 def write(path, comment, chunks):
     have, written = set(), set()
-    for earlier in "prelude.s", "libc.s":
-        if earlier != path.name:
-            have |= set(re.findall(r"^([\w.]+):", (path.parent / earlier).read_text(), re.M))
+    for earlier in ("prelude.s", "libc.s", "libstdc++.s", "cow.s"):
+        if earlier == path.name:
+            break
+        have |= set(re.findall(r"^([\w.]+):", (path.parent / earlier).read_text(), re.M))
     text = f"{comment} Written by tools/prelude/build.py from the C files beside it.\n"
     for name, body in chunks:
         label = body.partition(":")[0]
-        assert path.name == "libc.s" or name not in have or not name.startswith("__lasm_"), f"{name} is taken"
+        assert path.name in ("libc.s", "cow.s") or name not in have or not name.startswith("__lasm_"), f"{name} is taken"
         if name not in have and label not in written:
             written.add(label)
             assert not re.search(rf":\n    \S+ {re.escape(name)}$", body), f"{name} is only itself"
@@ -258,6 +267,7 @@ def write(path, comment, chunks):
 def both(crate, comment, options, more=(), others=(), written=()):
     write(CRATES / crate / "libc.s", comment, library([*FILES, *more], options, comment, others) + list(written))
     write(CRATES / crate / "libstdc++.s", comment, library(PLUS, options, comment, others))
+    write(CRATES / crate / "cow.s", comment, library(OLD, options, comment, others))
 
 
 ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only -mtp=cp15"

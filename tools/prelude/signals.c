@@ -53,7 +53,10 @@ enum { TELLS = 4, ONCE = 0x80000000, NESTS = 0x40000000, RESTARTS = 0x10000000, 
 enum { FAULTS = 1 << 3 | 1 << 4 | 1 << 6 | 1 << 7 | 1 << 10 };
 enum { SYS_FAULT = 0xFFB };
 enum { ABORT = 6, KILL = 9, STOP = 19, LAST = 64, EINVAL = 22, ESRCH = 3 };
-enum { SENT_TO_THREAD = -6, SELF = 1 };
+enum { SENT_TO_THREAD = -6 };
+enum { SYS_PROCESS = 0xFF8, KILL_OTHER = 1 };
+// This process, and the one that made it. A child writes its own.
+int __lasm_process = 1, __lasm_parent = 0;
 
 action __lasm_actions[LAST + 1];
 __thread u64 __lasm_mask;
@@ -94,7 +97,7 @@ __attribute__((noinline)) void __lasm_deliver(int signal, int code, const fault 
     if (now.run == IGNORE || (now.run == DEFAULT && signal < 32 && QUIET >> signal & 1))
         return;
     if (now.run == DEFAULT)
-        _exit(128 + signal);
+        _exit(ended_by(signal));
     u64 before = __lasm_mask;
     __lasm_mask |= read_set(&now.mask);
     if (!(now.flags & NESTS))
@@ -109,7 +112,7 @@ __attribute__((noinline)) void __lasm_deliver(int signal, int code, const fault 
             i.place = from->place;
             context[SAVED_PC / sizeof(long)] = from->at;
         } else {
-            i.rest[0] = i.rest[1] = SELF;
+            i.rest[0] = i.rest[1] = __lasm_process;
         }
         now.tell(signal, &i, context);
     } else {
@@ -173,10 +176,14 @@ __attribute__((noinline)) int __lasm_send(int signal, int code)
 }
 
 int raise(int signal) { return __lasm_send(signal, SENT_TO_THREAD); }
-int getpid(void) { return SELF; }
+int getpid(void) { return __lasm_process; }
+int getppid(void) { return __lasm_parent; }
 int kill(int who, int signal)
 {
-    return who == SELF || who == 0 || who == -1 ? __lasm_send(signal, 0) : failed(ESRCH);
+    if (who == __lasm_process || who == 0 || who == -1)
+        return __lasm_send(signal, 0);
+    int answer = call(SYS_PROCESS, KILL_OTHER, who, signal);
+    return answer < 0 ? failed(-answer) : 0;
 }
 
 void __lasm_raise_abort(void)

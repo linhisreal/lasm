@@ -216,9 +216,6 @@ write_file:
 	.align	2
 .LC52:
 	.ascii	"%d %d\012\000"
-	.align	2
-.LC53:
-	.ascii	"fork()\000"
 	.section	.text.startup,"ax",%progbits
 	.align	1
 	.p2align 2,,3
@@ -859,10 +856,11 @@ main:
 	bl	execvp(PLT)
 	mov	r6, r0
 	bl	__errno_location(PLT)
+	mov	r3, r0
 	mov	r2, r6
-	ldr	r3, [r0]
 	mov	r1, r10
 	mov	r0, r5
+	ldr	r3, [r3]
 	bl	printf(PLT)
 	mov	r0, r4
 	bl	fflush(PLT)
@@ -871,21 +869,6 @@ main:
 .LPIC113:
 	add	r0, pc
 	bl	printf(PLT)
-	bl	__errno_location(PLT)
-	str	r4, [r0]
-	bl	fork(PLT)
-	mov	r6, r0
-	bl	__errno_location(PLT)
-	mov	r3, r0
-	ldr	r1, .L8+212
-	mov	r2, r6
-	mov	r0, r5
-	ldr	r3, [r3]
-.LPIC114:
-	add	r1, pc
-	bl	printf(PLT)
-	mov	r0, r4
-	bl	fflush(PLT)
 	mov	r0, r4
 	add	sp, sp, #52
 	@ sp needed
@@ -946,7 +929,6 @@ main:
 	.word	.LC51-(.LPIC101+4)
 	.word	.LC50-(.LPIC100+4)
 	.word	.LC52-(.LPIC113+4)
-	.word	.LC53-(.LPIC114+4)
 	.size	main, .-main
 	.ident	"GCC: (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
 	.section	.note.GNU-stack,"",%progbits

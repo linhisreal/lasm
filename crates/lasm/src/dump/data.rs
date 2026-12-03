@@ -20,15 +20,10 @@ fn size(n: Addr) -> String {
 
 pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'static str)> {
     let image = DATA_BASE + program.data.len() as Addr;
-    let ro = &program.rodata;
     let native = program.text().start < TEXT_BASE;
     // RISC-V's shadow stack, which only its own instructions write, comes after the bss.
+    let ro = &program.rodata;
     let shadow = !native && ro.start >= image && !ro.is_empty();
-    let (data_end, ro_range) = if ro.is_empty() || native || shadow {
-        (image, None)
-    } else {
-        (ro.start, Some(ro.clone()))
-    };
     let tls = if program.arch == Arch::X86_64 {
         TLS.min(program.bss_size)
     } else {
@@ -41,8 +36,11 @@ pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'st
     };
     let text = program.text();
     let mut out = Vec::new();
+    let constants = ("rodata", DATA_BASE, program.constants, "read-only");
+    let data = program.constants;
     if native {
-        out.push(("data", DATA_BASE, text.start, ""));
+        out.extend(Some(constants).filter(|r| r.1 < r.2));
+        out.push(("data", data, text.start, ""));
         out.push((
             "text",
             text.start,
@@ -51,10 +49,8 @@ pub(crate) fn sections(program: &Program) -> Vec<(&'static str, Addr, Addr, &'st
         ));
     } else {
         out.push(("text", text.start, text.end, "code; not in memory"));
-        out.push(("data", DATA_BASE, data_end, ""));
-    }
-    if let Some(r) = ro_range {
-        out.push(("rodata", r.start, r.end, "read-only"));
+        out.extend(Some(constants).filter(|r| r.1 < r.2));
+        out.push(("data", data, image, ""));
     }
     out.push(("bss", image, bss_end, "zero when the program starts"));
     if shadow {

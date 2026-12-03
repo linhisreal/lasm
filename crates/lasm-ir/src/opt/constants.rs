@@ -7,7 +7,7 @@ use crate::{Addr, Op, Program, Reg, SlotKind, Value};
 
 pub(crate) struct Rom<'a> {
     pub(crate) data: &'a [u8],
-    pub(crate) range: std::ops::Range<Addr>,
+    pub(crate) ranges: [std::ops::Range<Addr>; 2],
 }
 
 pub(crate) fn constants(program: &Program) -> HashMap<Addr, Values> {
@@ -72,7 +72,8 @@ pub(crate) fn constants(program: &Program) -> HashMap<Addr, Values> {
 impl Rom<'_> {
     pub(crate) fn read(&self, addr: Addr, size: u8, signed: bool) -> Option<u32> {
         let end = u64::from(addr) + u64::from(size);
-        if addr < self.range.start || end > u64::from(self.range.end) {
+        let inside = |r: &std::ops::Range<Addr>| addr >= r.start && end <= u64::from(r.end);
+        if !self.ranges.iter().any(inside) {
             return None;
         }
         let at = (addr - crate::DATA_BASE) as usize;

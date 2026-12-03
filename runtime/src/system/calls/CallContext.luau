@@ -3,6 +3,7 @@ local Errno = require("../Errno")
 local Files = require("../Files")
 local Guards = require("../../riscv/Guards")
 local Pages = require("../Pages")
+local Processes = require("../../run/Processes")
 local Rights = require("../Rights")
 local ScalableState = require("../../arm/scalable/ScalableState")
 local SyscallAbis = require("./SyscallAbis")
@@ -39,6 +40,10 @@ export type SyscallOptions = {
 	threads: Threads.Threads,
 	-- Makes a thread and returns what the system call does.
 	start: (entry: number, id: number, stack: number, own: number, monitor: number) -> number,
+	-- This process, and what starts one like it and returns what the system call does.
+	id: number,
+	processes: Processes.Processes,
+	fork: (entry: number, with: number, stack: number) -> number,
 	-- How many threads can run at the same time.
 	processors: number,
 	-- The memory calls' record of pages, which every thread's calls share.

@@ -22,7 +22,6 @@ int posix_spawnp(int *, const char *, const void *, const void *, char *const *,
 int setenv(const char *, const char *, int);
 int mkdir(const char *, unsigned);
 int chmod(const char *, unsigned);
-int fork(void);
 #define errno (*__errno_location())
 
 static void write_file(const char *path, unsigned mode)
@@ -83,10 +82,5 @@ int main(void)
     setenv("PATH", "", 1);
     SHOW(execvp("text", words));
     printf("%d %d\n", status, id);
-#ifndef NATIVE
-    SHOW(fork());
-#else
-    printf("fork() = -1, errno 38\n");
-#endif
     return 0;
 }

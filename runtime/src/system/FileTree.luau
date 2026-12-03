@@ -23,6 +23,8 @@ export type Node = {
 	-- The times a program gave the file, exact to the nanosecond.
 	given: { read: Moment, written: Moment }?,
 	links: number,
+	-- What was written to a pipe and not read yet.
+	pipe: string?,
 }
 
 export type FileTree = {

@@ -721,20 +721,6 @@ main:
 .LPC0_64:
 	add	r0, pc, r0
 	bl	printf
-	bl	__errno_location
-	str	r9, [r0]
-	bl	fork
-	mov	r5, r0
-	bl	__errno_location
-	ldr	r3, [r0]
-	mov	r0, r11
-	ldr	r1, .LCPI0_65
-	mov	r2, r5
-.LPC0_65:
-	add	r1, pc, r1
-	bl	printf
-	mov	r0, #0
-	bl	fflush
 	mov	r0, #0
 	add	sp, sp, #28
 	pop	{r4, r5, r6, r7, r8, r9, r10, r11, pc}
@@ -787,9 +773,9 @@ main:
 .LCPI0_22:
 	.long	.L.str.20-(.LPC0_22+8)
 .LCPI0_23:
-	.long	.L.str.52-(.LPC0_23+8)
+	.long	.L.str.51-(.LPC0_23+8)
 .LCPI0_24:
-	.long	.L.str.53-(.LPC0_24+8)
+	.long	.L.str.52-(.LPC0_24+8)
 .LCPI0_25:
 	.long	.L.str.21-(.LPC0_25+8)
 .LCPI0_26:
@@ -871,8 +857,6 @@ main:
 	.long	.L.str.11-(.LPC0_63+8)
 .LCPI0_64:
 	.long	.L.str.50-(.LPC0_64+8)
-.LCPI0_65:
-	.long	.L.str.51-(.LPC0_65+8)
 .Lfunc_end0:
 	.size	main, .Lfunc_end0-main
 	.cantunwind
@@ -1145,18 +1129,13 @@ main:
 
 	.type	.L.str.51,%object               @ @.str.51
 .L.str.51:
-	.asciz	"fork()"
-	.size	.L.str.51, 7
+	.asciz	"a script\n"
+	.size	.L.str.51, 10
 
 	.type	.L.str.52,%object               @ @.str.52
 .L.str.52:
-	.asciz	"a script\n"
-	.size	.L.str.52, 10
-
-	.type	.L.str.53,%object               @ @.str.53
-.L.str.53:
 	.asciz	"pclose %d\n"
-	.size	.L.str.53, 11
+	.size	.L.str.52, 11
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",%progbits

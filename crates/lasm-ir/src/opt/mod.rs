@@ -36,9 +36,11 @@ pub fn run_observed(program: &mut Program, observe: &mut dyn FnMut(&str, &Progra
         let rom = Rom {
             data: &program.data,
             // Code can be made writable while the program runs.
-            range: match program.rewrites {
-                Some(_) => 0..0,
-                None => program.rodata.clone(),
+            ranges: match program.rewrites {
+                Some(_) => [0..0, 0..0],
+                // `mprotect` can make constants writable.
+                None if program.protects => [program.rodata.clone(), 0..0],
+                None => [program.rodata.clone(), crate::DATA_BASE..program.constants],
             },
         };
         for block in &mut program.blocks {

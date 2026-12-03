@@ -16,6 +16,7 @@ pub(crate) struct Layout {
     pub(crate) pcrel: HashMap<Addr, Addr>,
     pub(crate) pcs: Vec<Addr>,
     pub(crate) image_len: usize,
+    pub(crate) constants: Addr,
     // Whether .text is in memory, as it holds data.
     pub(crate) in_memory: bool,
 }
@@ -45,6 +46,10 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
     let mut image = Image::default();
     let mut sections = Sections::new();
     let pcs = super::length::place(items, start);
+    let zero = &|_: &_| Ok(0);
+    let (mut places, wrong) = image.constants(&DIALECT, items, zero);
+    problems.extend(wrong);
+    let constants = image.end();
 
     for (index, item) in items.iter().enumerate() {
         let (pc, next) = (pcs[index], pcs[index + 1]);
@@ -62,6 +67,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
                 let defined = match section {
                     Section::Text => symbols.define(item, name, pc),
                     Section::Bss => symbols.define_bss(item, name, image.bss),
+                    Section::Rodata => symbols.define(item, name, places.next().unwrap_or(0)),
                     _ => symbols.define(item, name, image.end()),
                 };
                 or_next!(problems, defined);
@@ -77,7 +83,6 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
                     or_next!(problems, symbols.define_bss(item, label, start));
                     continue;
                 }
-                let zero = &|_: &_| Ok(0);
                 or_next!(
                     problems,
                     image.directive(&DIALECT, section, (item, name, args), zero)
@@ -120,6 +125,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
         pcrel,
         pcs,
         image_len: image.data.len(),
+        constants,
         in_memory,
     };
     (layout, problems)

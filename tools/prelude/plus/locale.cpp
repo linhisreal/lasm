@@ -21,7 +21,8 @@ struct impl {
     const char **names;
 };
 extern impl __lasm_classic;
-impl __lasm_classic = { 2, own_facets, ROOM, own_caches, own_names };
+// The streams that are there from the start hold it uncounted, so it is never given back.
+impl __lasm_classic = { 1 << 30, own_facets, ROOM, own_caches, own_names };
 extern impl *__lasm_global;
 impl *__lasm_global = &__lasm_classic;
 extern const known *__lasm_seen[KNOWN_FACETS];

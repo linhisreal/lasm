@@ -30,7 +30,7 @@ linux="-D__linux__ -D__gnu_linux__ -D__unix__ -D_GNU_SOURCE -D_TIME_BITS=64 -D_F
 mkdir -p "$native/riscv/sys" && echo '#define SYS_futex 422' > "$native/riscv/sys/syscall.h"
 # RISC-V has no older functions with 32-bit times, so these have their plain names.
 plain() {
-    sed -E 's/\b__(pthread_[a-z_]+|sem_[a-z_]+|nanosleep|clock_gettime|time|gettimeofday)64\b/\1/g;
+    sed -E 's/\b__(pthread_[a-z_]+|sem_[a-z_]+|nanosleep|clock_gettime|time|gettimeofday|gmtime|localtime|mktime)64\b/\1/g;
         s/\b__clock_nanosleep_time64\b/clock_nanosleep/g'
 }
 # The counts are compared through the file that `gcov` reads, whose name comes from the compiler.

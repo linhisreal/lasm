@@ -161,8 +161,6 @@ write_file:
 	.string	"PATH"
 .LC52:
 	.string	"%d %d\n"
-.LC53:
-	.string	"fork()"
 	.section	.text.startup,"ax",@progbits
 	.p2align 4
 	.globl	main
@@ -749,19 +747,6 @@ main:
 	xorl	%eax, %eax
 	leaq	.LC52(%rip), %rdi
 	call	printf@PLT
-	call	__errno_location@PLT
-	movl	$0, (%rax)
-	call	fork@PLT
-	movl	%eax, %ebp
-	call	__errno_location@PLT
-	movq	%rbx, %rdi
-	movl	%ebp, %edx
-	leaq	.LC53(%rip), %rsi
-	movl	(%rax), %ecx
-	xorl	%eax, %eax
-	call	printf@PLT
-	xorl	%edi, %edi
-	call	fflush@PLT
 	movq	40(%rsp), %rax
 	subq	%fs:40, %rax
 	jne	.L7

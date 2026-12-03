@@ -25,6 +25,8 @@ pub(crate) struct Emitter {
     pub(crate) region: bool,
     pub(crate) checked: Vec<(Reg, i32, u32, bool)>,
     pub(crate) rodata: bool,
+    // Whether stores have a higher lowest address than loads.
+    pub(crate) constants: bool,
     pub(crate) whole_targets: bool,
     pub(crate) store_ahead: bool,
     pub(crate) reread: bool,
@@ -104,6 +106,7 @@ impl Emitter {
             region: false,
             checked: Vec::new(),
             rodata: !program.rodata.is_empty() || program.protects || debug,
+            constants: program.constants > lasm_ir::DATA_BASE,
             whole_targets: program.rewrites.is_some() || program.jumps_to_odd(),
             store_ahead: false,
             reread: false,

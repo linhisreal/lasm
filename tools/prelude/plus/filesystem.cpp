@@ -744,7 +744,8 @@ void copy(const path &from, const path &to, copy_options how)
         fail("cannot copy", from, to, why);
 }
 
-struct __cxx11::_Dir {
+_GLIBCXX_BEGIN_NAMESPACE_CXX11
+struct _Dir {
     folder *stream;
     path at;
     directory_entry now;
@@ -774,6 +775,7 @@ struct __cxx11::_Dir {
         }
     }
 };
+_GLIBCXX_END_NAMESPACE_CXX11
 namespace {
 folder *enter(const path &p, bool skips, error_code &why)
 {

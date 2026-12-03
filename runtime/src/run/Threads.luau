@@ -34,6 +34,8 @@ export type Threads = {
 	-- Runs something that may suspend the caller, as Roblox's own functions do.
 	outside: (act: () -> ...any) -> ...any,
 	alone: () -> boolean,
+	-- Whether the first thread runs.
+	first: () -> boolean,
 	-- Sets the thread aside until `back`, which `start` gets, is called.
 	away: (start: (back: () -> ()) -> ()) -> (),
 }
@@ -253,6 +255,9 @@ function Threads.new(
 		end,
 		alone = function()
 			return #others == 0
+		end,
+		first = function()
+			return current == main
 		end,
 	}
 end

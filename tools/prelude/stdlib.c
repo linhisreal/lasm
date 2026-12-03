@@ -42,7 +42,7 @@ _Noreturn void abort(void)
     if (__lasm_on_abort)
         __lasm_on_abort();
     // A shell's number for a program that SIGABRT ended.
-    _exit(134);
+    _exit(ended_by(6));
 }
 
 _Noreturn void __assert_fail(const char *what, const char *file, unsigned line, const char *f)

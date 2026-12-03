@@ -33,9 +33,9 @@ function DumpCause.happened(trap: Trap, program: Program, memorySize: number): s
 	elseif kind == "belowData" then
 		return `{access} at {at}, below the start of data`
 	elseif kind == "readOnly" then
-		local part = if DumpProgram.codeIsReadOnly(program)
+		local part = if DumpProgram.codeIsReadOnly(program, trap.addr or 0)
 			then "read-only .text"
-			else DumpProgram.readOnlyPart(program)
+			else DumpProgram.readOnlyPart(program, trap.addr or 0)
 		return `{access} at {at}, in {part}`
 	elseif DumpProgram.PAGES[kind] then
 		return `{access} at {at}, in {DumpProgram.PAGES[kind]}`
@@ -205,9 +205,9 @@ local function verdict(
 	end
 	local found
 	if kind == "readOnly" then
-		found = `inside {if DumpProgram.codeIsReadOnly(program)
+		found = `inside {if DumpProgram.codeIsReadOnly(program, addr)
 			then ".text"
-			else DumpProgram.readOnlyPart(program)}`
+			else DumpProgram.readOnlyPart(program, addr)}`
 	elseif DumpProgram.PAGES[kind] then
 		found = `inside {DumpProgram.PAGES[kind]}`
 	elseif kind == "belowData" then
@@ -411,9 +411,9 @@ local function jumpHint(program: Program, addr: number, memorySize: number): str
 end
 
 local function readOnlyHint(program: Program, addr: number): string
-	if DumpProgram.codeIsReadOnly(program) then
+	if DumpProgram.codeIsReadOnly(program, addr) then
 		return `{DumpText.hex(addr)} is in .text; make it writable with mprotect first, or put data in .data`
-	elseif program.arch == "riscv32" then
+	elseif addr >= (program.constants or 0) and program.arch == "riscv32" then
 		return "only sspush and ssamoswap write the shadow stack"
 	end
 	return `{DumpText.hex(addr)} is in .rodata; write to a copy in .data`

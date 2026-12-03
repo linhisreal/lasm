@@ -16,6 +16,8 @@ export type Program = {
 	dataBase: number,
 	data: string,
 	bssSize: number,
+	-- Where the constants at the start of the data end.
+	constants: number?,
 	rodata: { base: number, size: number }?,
 	-- Set if it may make memory read-only, so its stores are checked for that.
 	protects: boolean?,

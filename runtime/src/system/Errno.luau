@@ -3,8 +3,10 @@
 return {
 	EPERM = -1,
 	ENOENT = -2,
+	ESRCH = -3,
 	EINTR = -4,
 	EBADF = -9,
+	ECHILD = -10,
 	EAGAIN = -11,
 	ENOMEM = -12,
 	EACCES = -13,
@@ -19,6 +21,7 @@ return {
 	ENOSPC = -28,
 	ESPIPE = -29,
 	EMLINK = -31,
+	EPIPE = -32,
 	ERANGE = -34,
 	EDEADLK = -35,
 	ENOSYS = -38,

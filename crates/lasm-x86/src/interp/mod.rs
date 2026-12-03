@@ -18,7 +18,7 @@ pub(crate) struct Machine {
     pub out: Vec<u8>,
     pub exit: Option<i32>,
     pub dispatches: usize,
-    read_only: std::ops::Range<usize>,
+    read_only: [std::ops::Range<usize>; 2],
 }
 
 pub(crate) fn run(src: &str) -> Result<Machine, String> {
@@ -71,7 +71,10 @@ pub(crate) fn execute(program: &Program) -> Result<Machine, String> {
         out: Vec::new(),
         exit: None,
         dispatches: 0,
-        read_only: program.rodata.start as usize..program.rodata.end as usize,
+        read_only: [
+            program.rodata.start as usize..program.rodata.end as usize,
+            DATA_BASE as usize..program.constants as usize,
+        ],
     };
     let base = DATA_BASE as usize;
     m.mem[base..base + program.data.len()].copy_from_slice(&program.data);
@@ -273,7 +276,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
         } => {
             let size = *size as usize;
             let at = addr(m, base.0, *offset, size)?;
-            if at < m.read_only.end && at + size > m.read_only.start {
+            if (m.read_only.iter()).any(|r| at < r.end && at + size > r.start) {
                 return Err(format!("write to read-only memory at {at:#010x}"));
             }
             let bytes = val(m, *src).to_le_bytes();

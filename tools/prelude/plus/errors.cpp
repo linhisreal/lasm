@@ -63,25 +63,28 @@ exception_ptr current_exception() noexcept
     return p;
 }
 
+#if _GLIBCXX_USE_CXX11_ABI
+// Copies of a message share it, after what strings had before C++11: a count of the other owners.
+struct shared {
+    size_t size, room;
+    int others;
+};
+static int &others_of(const __cow_string &s) { return reinterpret_cast<shared *>(const_cast<char *>(s._M_p))[-1].others; }
 __cow_string::__cow_string(const char *text, size_t n)
 {
-    // Copies of a message share it, after a count of them.
-    int *count = static_cast<int *>(::operator new(sizeof(int) + n + 1));
-    *count = 1;
-    char *to = reinterpret_cast<char *>(count + 1);
+    shared *head = static_cast<shared *>(::operator new(sizeof(shared) + n + 1));
+    *head = { n, n, 0 };
+    char *to = reinterpret_cast<char *>(head + 1);
     memcpy(to, text, n);
     to[n] = 0;
     _M_p = to;
 }
 __cow_string::__cow_string(const string &text) : __cow_string(text.data(), text.size()) { }
 __cow_string::__cow_string() : __cow_string("", 0) { }
-__cow_string::__cow_string(const __cow_string &other) noexcept : _M_p(other._M_p)
-{
-    ++reinterpret_cast<int *>(const_cast<char *>(_M_p))[-1];
-}
+__cow_string::__cow_string(const __cow_string &other) noexcept : _M_p(other._M_p) { ++others_of(*this); }
 __cow_string &__cow_string::operator=(const __cow_string &other) noexcept
 {
-    ++reinterpret_cast<int *>(const_cast<char *>(other._M_p))[-1];
+    ++others_of(other);
     this->~__cow_string();
     _M_p = other._M_p;
     return *this;
@@ -90,11 +93,26 @@ __cow_string::__cow_string(__cow_string &&other) noexcept : __cow_string(other) 
 __cow_string &__cow_string::operator=(__cow_string &&other) noexcept { return *this = other; }
 __cow_string::~__cow_string()
 {
-    int *count = reinterpret_cast<int *>(const_cast<char *>(_M_p)) - 1;
-    if (!--*count)
-        ::operator delete(count);
+    if (others_of(*this)-- <= 0)
+        ::operator delete(reinterpret_cast<shared *>(const_cast<char *>(_M_p)) - 1);
 }
+#define TEXT_OF(message) message._M_p
+#else
+__sso_string::__sso_string(const char *text, size_t n)
+{
+    _M_s._M_p = n > 15 ? static_cast<char *>(::operator new(n + 1)) : _M_s._M_local_buf;
+    if (n > 15)
+        memcpy(_M_s._M_local_buf, &n, sizeof n);
+    char *to = const_cast<char *>(_M_s._M_p);
+    memcpy(to, text, n);
+    to[n] = 0;
+    _M_s._M_string_length = n;
+}
+__sso_string::__sso_string(const string &text) : __sso_string(text.data(), text.size()) { }
+#define TEXT_OF(message) message.c_str()
+#endif
 
+#if _GLIBCXX_USE_CXX11_ABI
 #define TOLD(name)                                                                                 \
     name::name(const string &text) : _M_msg(text) { }                                              \
     name::name(const char *text) : _M_msg(text, strlen(text)) { }                                  \
@@ -107,7 +125,10 @@ __cow_string::~__cow_string()
     }                                                                                              \
     name &name::operator=(name &&other) noexcept { return *this = other; }                         \
     name::~name() noexcept { }                                                                     \
-    const char *name::what() const noexcept { return _M_msg._M_p; }
+    const char *name::what() const noexcept { return TEXT_OF(_M_msg); }
+#else
+#define TOLD(name) name::name(const string &text) : _M_msg(text) { }
+#endif
 TOLD(logic_error)
 TOLD(runtime_error)
 

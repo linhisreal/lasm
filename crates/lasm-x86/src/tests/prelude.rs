@@ -8,7 +8,8 @@ fn fortify_checks() {
         leaq d(%rip), %rdi\nleaq 1(%rdi), %rsi\nmovl $2, %edx\nmovl $8, %ecx\ncall __memmove_chk\n\
         xorl %eax, %eax\nret\n";
     let m = run(src).unwrap();
-    assert_eq!(&m.mem[0x1000..0x1008], b"bccdzz\0\0");
+    let d = compile(src).unwrap().constants as usize;
+    assert_eq!(&m.mem[d..d + 8], b"bccdzz\0\0");
     let m = run(&src.replace(
         "movl $8, %ecx\ncall __memcpy_chk",
         "movl $2, %ecx\ncall __memcpy_chk",
@@ -157,6 +158,7 @@ fn every_library_function_links() {
         include_str!("../prelude.s"),
         include_str!("../libc.s"),
         include_str!("../libstdc++.s"),
+        include_str!("../cow.s"),
     ]
     .into_iter()
     .flat_map(str::lines)

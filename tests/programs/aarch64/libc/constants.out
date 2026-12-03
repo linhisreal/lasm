@@ -1,0 +1,11 @@
+table: fault
+text: fault
+memcpy: fault
+data: written
+3 words 10
+0
+table: written
+other: fault
+9 20
+0
+table: fault

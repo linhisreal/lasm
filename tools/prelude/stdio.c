@@ -17,6 +17,8 @@ long stdout = 1;
 long stderr = 2;
 // The files a write failed on, a bit each.
 u64 __lasm_unwritten = 0;
+// Sends SIGPIPE, in programs that make pipes.
+void (*__lasm_on_broken)(void) = 0;
 
 size_t fwrite(const void *p, size_t size, size_t n, void *file)
 {
@@ -24,6 +26,8 @@ size_t fwrite(const void *p, size_t size, size_t n, void *file)
     while (done < all) {
         long some = call(SYS_WRITE, (long)file, (long)((const char *)p + done), all - done);
         if (some <= 0) {
+            if (some == -32 && __lasm_on_broken)
+                __lasm_on_broken();
             if ((uptr)file < 64)
                 __lasm_unwritten |= 1ULL << (uptr)file;
             break;

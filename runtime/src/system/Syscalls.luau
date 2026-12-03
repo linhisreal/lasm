@@ -6,6 +6,7 @@ local FileCalls = require("./calls/FileCalls")
 local Int32 = require("../math/Int32")
 local MemoryCalls = require("./calls/MemoryCalls")
 local OrderCalls = require("./calls/OrderCalls")
+local ProcessCalls = require("./calls/ProcessCalls")
 local SyscallAbis = require("./calls/SyscallAbis")
 local ThreadCalls = require("./calls/ThreadCalls")
 
@@ -20,6 +21,28 @@ local OWN_THREAD = 3
 
 local Syscalls = {}
 
+local function rest(
+	context: CallContext.Context,
+	fd: number,
+	mem: buffer,
+	addr: number,
+	size: number,
+	done: number
+): number
+	-- A pipe takes the rest when it has room.
+	local files, processes = context.options.files, context.options.processes
+	return processes.wait(context.options.threads, function()
+		local some = files.write(fd, mem, addr + done, size - done)
+		if some and some < 0 then
+			return if done > 0 then done else some
+		elseif some then
+			processes.moved()
+			done += some
+		end
+		return if done == size then size else nil
+	end)
+end
+
 local function writes(context: CallContext.Context): CallContext.Call
 	local abi, regs, options = context.abi, context.regs, context.options
 	local tags, rights, files = options.tags, options.rights, options.files
@@ -30,7 +53,14 @@ local function writes(context: CallContext.Context): CallContext.Call
 		end
 		local high = if abi.from then regs[abi.from] else 0
 		local reaches = if tags then tags.reaches(addr, high, size) else high == 0
-		return if reaches then files.write(fd, mem, addr, size) else Errno.EFAULT
+		if not reaches then
+			return Errno.EFAULT
+		end
+		local done = files.write(fd, mem, addr, size)
+		if not done or done > 0 and done < size then
+			done = rest(context, fd, mem, addr, size, done or 0)
+		end
+		return done :: number
 	end
 end
 
@@ -106,6 +136,7 @@ local function linux(context: CallContext.Context): { [number]: Handler }
 			clocks(context, options.began),
 			sleeps(context, options.began),
 			ThreadCalls.new(context),
+			ProcessCalls.new(context),
 			ControlCalls.new(context),
 			FileCalls.new(context),
 			MemoryCalls.new(context),

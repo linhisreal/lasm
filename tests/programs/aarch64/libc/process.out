@@ -33,4 +33,3 @@ execvp("text", words) = -1, errno 13
 execvp("script", words) = -1, errno 2
 execvp("text", words) = -1, errno 2
 5 7
-fork() = -1, errno 38

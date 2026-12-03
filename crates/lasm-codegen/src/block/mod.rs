@@ -155,7 +155,8 @@ impl Emitter {
         let mut slot = (0, 0);
         let mut end = 0;
         for (i, o) in b.ops.iter().enumerate() {
-            self.store_ahead = self.rodata && !self.debug && stored_later(o, &b.ops[i + 1..]);
+            self.store_ahead =
+                (self.rodata || self.constants) && !self.debug && stored_later(o, &b.ops[i + 1..]);
             if self.compare.as_ref().is_some_and(|f| f.replaced_by(o)) {
                 self.compare = None;
             }

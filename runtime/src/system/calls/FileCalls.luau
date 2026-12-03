@@ -12,6 +12,8 @@ local REMOVE_FOLDER, EMPTY_PATH = 0x200, 0x1000
 -- AT_FDCWD, AT_SYMLINK_NOFOLLOW and AT_SYMLINK_FOLLOW.
 local HERE, NO_FOLLOW, FOLLOW = 0xFFFFFF9C, 0x100, 0x400
 local USER = 1000
+-- O_NONBLOCK.
+local QUICK = 0x800
 -- UTIME_NOW and UTIME_OMIT.
 local NOW, OMIT = 0x3FFFFFFF, 0x3FFFFFFE
 -- What `statfs` tells: a tmpfs of 1 GiB.
@@ -59,6 +61,7 @@ end
 
 local function byName(context: CallContext.Context): { [string]: Call }
 	local abi, files = context.abi, context.options.files
+	local processes, threads = context.options.processes, context.options.threads
 	local named, text = context.named, context.text
 	local calls: { [string]: Call } = {}
 
@@ -196,7 +199,26 @@ local function byName(context: CallContext.Context): { [string]: Call }
 
 	function calls.read(args, mem, store)
 		local size = args[3]
-		return files.read(args[1], mem, if size > 0 then store(args[2], size) else 0, size)
+		local at = if size > 0 then store(args[2], size) else 0
+		return files.read(args[1], mem, at, size)
+			or processes.wait(threads, function()
+				return files.read(args[1], mem, at, size)
+			end)
+	end
+
+	function calls.pipe2(args, mem, store)
+		local at = store(args[1], 8)
+		local from, to = files.pipe(bit32.btest(args[2], QUICK))
+		if from < 0 or to < 0 then
+			return math.min(from, to)
+		end
+		buffer.writeu32(mem, at, from)
+		buffer.writeu32(mem, at + 4, to)
+		return 0
+	end
+
+	function calls.pipe(args, mem, store)
+		return calls.pipe2({ args[1], 0 }, mem, store)
 	end
 
 	function calls.lseek(args)

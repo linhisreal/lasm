@@ -88,6 +88,23 @@ fn stores_check_rodata_and_a_load_check_proves_no_store() {
 }
 
 #[test]
+fn constants_give_stores_a_higher_lowest_address() {
+    let store = |offset| Op::Store {
+        src: Value::Reg(Reg(1)),
+        base: Reg(2),
+        offset,
+        size: 4,
+    };
+    let mut program = named(4, 0..0, vec![store(0), store(4), word(3, 2, 4, 4)]);
+    program.constants = 0x1010;
+    let out = emit(&program, "c.s", &PLAIN);
+    assert!(out.contains("\tconstants = 0x00001010,"), "{out}");
+    assert!(out.contains("local stores = rt.stores"), "{out}");
+    assert_eq!(out.matches("if not stores(r[2], 0, 8) then").count(), 1);
+    assert!(out.contains("atStore(r[2], 4, 4)"), "{out}");
+}
+
+#[test]
 fn a_load_before_its_store_takes_the_store_check() {
     let store = Op::Store {
         src: Value::Reg(Reg(1)),

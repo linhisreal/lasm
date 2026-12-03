@@ -513,7 +513,7 @@ return {
 		local trap: Dump.Trap =
 			{ kind = "readOnly", addr = 0x1010, size = 4, store = true, message = "" }
 		local program = fib(true)
-		program.rodata = { base = 0x1000, size = 64 }
+		program.constants = 0x1040
 		local text = Dump.crash(program, 0x80000054, trap, nil, 0x100000)
 		expect.eq(
 			string.find(

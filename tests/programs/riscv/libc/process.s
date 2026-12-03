@@ -216,8 +216,8 @@ main:                                   # @main
 	mv	a1, s3
 	call	fopen
 	mv	s0, a0
-	lui	a0, %hi(.L.str.52)
-	addi	s5, a0, %lo(.L.str.52)
+	lui	a0, %hi(.L.str.51)
+	addi	s5, a0, %lo(.L.str.51)
 	li	a1, 9
 	li	a2, 1
 	mv	a0, s5
@@ -226,8 +226,8 @@ main:                                   # @main
 	mv	a0, s0
 	call	pclose
 	mv	a1, a0
-	lui	a0, %hi(.L.str.53)
-	addi	s0, a0, %lo(.L.str.53)
+	lui	a0, %hi(.L.str.52)
+	addi	s0, a0, %lo(.L.str.52)
 	mv	a0, s0
 	call	printf
 	li	a1, 493
@@ -615,19 +615,6 @@ main:                                   # @main
 	lui	a0, %hi(.L.str.50)
 	addi	a0, a0, %lo(.L.str.50)
 	call	printf
-	call	__errno_location
-	sw	zero, 0(a0)
-	call	fork
-	mv	s0, a0
-	call	__errno_location
-	lw	a3, 0(a0)
-	lui	a0, %hi(.L.str.51)
-	addi	a1, a0, %lo(.L.str.51)
-	mv	a0, s10
-	mv	a2, s0
-	call	printf
-	li	a0, 0
-	call	fflush
 	li	a0, 0
 	lw	ra, 60(sp)                      # 4-byte Folded Reload
 	lw	s0, 56(sp)                      # 4-byte Folded Reload
@@ -913,18 +900,13 @@ main:                                   # @main
 
 	.type	.L.str.51,@object               # @.str.51
 .L.str.51:
-	.asciz	"fork()"
-	.size	.L.str.51, 7
+	.asciz	"a script\n"
+	.size	.L.str.51, 10
 
 	.type	.L.str.52,@object               # @.str.52
 .L.str.52:
-	.asciz	"a script\n"
-	.size	.L.str.52, 10
-
-	.type	.L.str.53,@object               # @.str.53
-.L.str.53:
 	.asciz	"pclose %d\n"
-	.size	.L.str.53, 11
+	.size	.L.str.52, 11
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits

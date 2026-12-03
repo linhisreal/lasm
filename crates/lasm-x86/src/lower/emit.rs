@@ -9,8 +9,7 @@ use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::threads;
 use lasm_ir::{
-    Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Source, TEXT_BASE,
-    Terminator, Value,
+    Addr, Arch, BinOp, Block, Diagnostic, Op, Program, Reg, Source, TEXT_BASE, Terminator, Value,
 };
 
 use super::data::DIALECT;
@@ -315,11 +314,13 @@ impl<'a> Emitter<'a> {
             });
             entry = addr;
         }
-        let mut data = self.data;
+        let mut data = self.rodata;
         data.resize(data.len().next_multiple_of(16), 0);
-        data.extend(self.rodata);
+        data.extend(self.data);
+        let mut rodata = 0..0;
         if layout.in_memory {
             self.code.append(end, &mut data);
+            rodata = layout.pcs[0]..end;
         }
         debug_assert_eq!(data.len(), layout.image_len);
         let mut data_labels = lasm_asm::data::data_labels(symbols);
@@ -328,7 +329,8 @@ impl<'a> Emitter<'a> {
         Ok(Program {
             arch: Arch::X86_64,
             entry,
-            rodata: layout.rodata_base..(DATA_BASE + layout.image_len as Addr),
+            rodata,
+            constants: layout.constants,
             data,
             bss_size: layout.bss_size,
             // The last two are for `int 0x80`.

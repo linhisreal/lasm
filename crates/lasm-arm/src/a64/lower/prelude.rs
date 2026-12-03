@@ -11,7 +11,7 @@ use crate::common::Isa;
 static A64: LazyLock<Prelude> = LazyLock::new(|| {
     Prelude::new(
         concat!(include_str!("../prelude.s"), include_str!("../libc.s")),
-        include_str!("../libstdc++.s"),
+        &[include_str!("../libstdc++.s"), include_str!("../cow.s")],
     )
 });
 static A32: LazyLock<Prelude> = LazyLock::new(|| {
@@ -20,7 +20,10 @@ static A32: LazyLock<Prelude> = LazyLock::new(|| {
             include_str!("../../a32/prelude.s"),
             include_str!("../../a32/libc.s")
         ),
-        include_str!("../../a32/libstdc++.s"),
+        &[
+            include_str!("../../a32/libstdc++.s"),
+            include_str!("../../a32/cow.s"),
+        ],
     )
 });
 

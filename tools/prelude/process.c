@@ -8,9 +8,22 @@ void *opendir(const char *path);
 int closedir(void *folder);
 char *getenv(const char *name);
 size_t strlen(const char *s);
+int _setjmp(void *at) __attribute__((returns_twice));
+_Noreturn void longjmp(void *at, int value);
+int raise(int signal);
+extern int __lasm_parent;
+extern void (*__lasm_on_broken)(void);
 void *memcpy(void *to, const void *from, size_t n);
 
-enum { ENOENT = 2, ENOEXEC = 8, ECHILD = 10, EACCES = 13, EINVAL = 22, ENAMETOOLONG = 36, ENOSYS = 38 };
+enum { ENOENT = 2, ENOEXEC = 8, ECHILD = 10, EACCES = 13, EINVAL = 22, ENAMETOOLONG = 36, SIGPIPE = 13 };
+enum { SYS_PROCESS = 0xFF8, FORK = 0 };
+#if defined(__x86_64__)
+enum { SYS_WAIT = 61, SYS_PIPE2 = 293 };
+#elif defined(__arm__)
+enum { SYS_WAIT = 114, SYS_PIPE2 = 359 };
+#else
+enum { SYS_WAIT = 260, SYS_PIPE2 = 59 };
+#endif
 
 INLINE long failed(int code)
 {
@@ -40,10 +53,36 @@ int system(const char *command)
     return command ? 127 << 8 : 0;
 }
 
-int fork(void) { return failed(ENOSYS); }
-int vfork(void) { return failed(ENOSYS); }
-int wait(int *status) { return failed(ECHILD); }
-int waitpid(int id, int *status, int options) { return failed(ECHILD); }
+INLINE int answered(long n) { return n < 0 ? failed(-n) : n; }
+
+NOINLINE void __lasm_begun(void *at, int id) { longjmp(at, id); }
+NOINLINE int fork(void)
+{
+    // The child has a copy of the memory, so it can go on from the registers kept here.
+    char kept[512] __attribute__((aligned(16))), stack[1024] __attribute__((aligned(16)));
+    int id = _setjmp(kept);
+    if (!id)
+        return answered(call6(SYS_PROCESS, FORK, (long)__lasm_begun, (long)kept, (long)(stack + sizeof stack), 0, 0));
+    __lasm_parent = __lasm_process;
+    __lasm_process = id;
+    return 0;
+}
+int vfork(void) { return fork(); }
+int wait4(int id, int *status, int options, void *used)
+{
+    return answered(call6(SYS_WAIT, id, (long)status, options, (long)used, 0, 0));
+}
+int waitpid(int id, int *status, int options) { return wait4(id, status, options, 0); }
+int wait(int *status) { return wait4(-1, status, 0, 0); }
+int wait3(int *status, int options, void *used) { return wait4(-1, status, options, used); }
+
+void __lasm_send_broken(void) { raise(SIGPIPE); }
+int pipe2(int *ends, int flags)
+{
+    __lasm_on_broken = __lasm_send_broken;
+    return answered(call(SYS_PIPE2, (long)ends, flags, 0));
+}
+int pipe(int *ends) { return pipe2(ends, 0); }
 
 int execve(const char *path, char *const *arguments, char *const *variables)
 {

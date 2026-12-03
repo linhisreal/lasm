@@ -18,6 +18,7 @@ pub(crate) struct Layout {
     pub(crate) block_starts: HashSet<Addr>,
     pub(crate) addresses: Vec<Addr>,
     pub(crate) end: Addr,
+    pub(crate) constants: Addr,
 }
 
 pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout, Vec<Diagnostic>) {
@@ -29,6 +30,10 @@ pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout
     let mut image = Image::default();
     let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
+    let zero = &|_: &_| Ok(0);
+    let (mut places, wrong) = image.constants(&DIALECT, items, zero);
+    problems.extend(wrong);
+    let constants = image.end();
     let mut aliases = Vec::new();
 
     for (index, item) in items.iter().enumerate() {
@@ -54,6 +59,7 @@ pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout
                 let defined = match section {
                     Section::Text => symbols.define(item, name, pc),
                     Section::Bss => symbols.define_bss(item, name, image.bss),
+                    Section::Rodata => symbols.define(item, name, places.next().unwrap_or(0)),
                     _ => symbols.define(item, name, image.end()),
                 };
                 or_next!(problems, defined);
@@ -66,7 +72,6 @@ pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout
                     or_next!(problems, symbols.define_bss(item, label, start));
                     continue;
                 }
-                let zero = &|_: &_| Ok(0);
                 let line = (item, name.as_str(), args.as_slice());
                 let done = match native {
                     Some(sizes) => {
@@ -104,6 +109,7 @@ pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout
         block_starts,
         addresses,
         end: image.end() + image.bss,
+        constants,
     };
     (layout, problems)
 }

@@ -58,6 +58,8 @@ pub struct Program {
     pub bss_size: u32,
     /// Addresses of read-only data inside the image; a store there traps.
     pub rodata: std::ops::Range<Addr>,
+    /// Where the constants that memory starts with end; DATA_BASE if there are none.
+    pub constants: Addr,
     /// Set if the program may make other memory read-only while it runs.
     pub protects: bool,
     pub blocks: Vec<Block>,

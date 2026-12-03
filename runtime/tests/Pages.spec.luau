@@ -92,7 +92,7 @@ return {
 	["pages remember what they allow until they are handed out again"] = function()
 		local limit: number? = nil
 		local mem = buffer.create(0x40000)
-		local rights = Rights.new(0x40000, nil, function(addr)
+		local rights = Rights.new(0x40000, nil, nil, function(addr)
 			limit = addr
 		end)
 		local pages = Pages.new(mem, 0x1234, function()
@@ -116,7 +116,7 @@ return {
 	end,
 
 	["the pages with .rodata keep their own rules"] = function()
-		local rights = Rights.new(0x40000, { base = 0x2100, size = 0x1000 }, function() end)
+		local rights = Rights.new(0x40000, { base = 0x2100, size = 0x1000 }, nil, function() end)
 		rights.set(0x1000, 4 * PAGE, "none")
 		expect.eq(rights.get(0x1000), "none")
 		expect.eq(rights.get(0x3000), nil)

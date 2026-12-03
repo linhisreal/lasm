@@ -8,7 +8,10 @@ local Guards = require("../riscv/Guards")
 local Hart = require("./Hart")
 local Int32 = require("../math/Int32")
 local Memory = require("../system/Memory")
+local Pages = require("../system/Pages")
 local Printer = require("./Printer")
+local Processes = require("./Processes")
+local Rights = require("../system/Rights")
 local Tags = require("../arm/Tags")
 local Team = require("./Team")
 local Threads = require("./Threads")
@@ -19,9 +22,31 @@ type Registers = { [number]: number }
 
 type Stop = { message: string, trap: Dump.Trap, block: number, pos: number?, hart: Hart.Hart }
 
+-- What a new process gets from the one that made it.
+type Birth = {
+	id: number,
+	mem: buffer,
+	entry: number,
+	with: number,
+	stack: number,
+	free: number,
+	rights: Rights.Rights,
+	pages: Pages.Pages?,
+	files: Files.Files,
+	handler: number,
+	record: number,
+	processes: Processes.Processes,
+	started: number,
+	began: number,
+}
+
 local TWO_32 = 4294967296
 local DEFAULT_MEMORY = 0x100000
 local DEFAULT_YIELD_EVERY = 10000
+-- SIGABRT, for a process that lasm had to stop.
+local ABORTED = 6
+-- The upper half of the exit code of a child that a signal ended.
+local SIGNALLED = 0x4C53
 -- Roblox's own call to wait.
 local WAIT = 0x1000
 -- What the first thread stops with once another one ended the program.
@@ -140,12 +165,14 @@ end
 local function bridged(
 	bridge: { [number]: Types.Handler },
 	threads: Threads.Threads,
+	outside: (act: () -> ...any) -> ...any,
+	alone: () -> boolean,
 	clock: () -> number
 ): { [number]: Types.Handler }
 	local calls: { [number]: Types.Handler } = {}
 	for number, handler in bridge do
 		calls[number] = function(args: { number }, mem, store): (boolean, number?)
-			return threads.outside(function()
+			return outside(function()
 				return handler(args, mem, store)
 			end)
 		end
@@ -154,7 +181,7 @@ local function bridged(
 	if wait then
 		-- The others run while one waits.
 		calls[WAIT] = function(args: { number }, mem, store): (boolean, number?)
-			if threads.alone() then
+			if threads.alone() and alone() then
 				return wait(args, mem, store)
 			end
 			threads.sleep(clock() + args[1] / 1000)
@@ -164,18 +191,19 @@ local function bridged(
 	return calls
 end
 
-local Run = {}
-
-function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
-	local opts: Types.RunOptions = options or {}
+local function prepare(
+	program: Program,
+	opts: Types.RunOptions,
+	birth: Birth?
+): () -> (Types.RunResult?, number)
 	local memorySize = opts.memorySize or DEFAULT_MEMORY
 	local yieldEvery = opts.yieldEvery or DEFAULT_YIELD_EVERY
 	if yieldEvery < 1 then
-		error("lasm: yieldEvery must be at least 1", 2)
+		error("lasm: yieldEvery must be at least 1", 3)
 	end
 	local setup = SETUPS[program.arch]
 	if not setup then
-		error(`lasm: unsupported arch {program.arch}`, 2)
+		error(`lasm: unsupported arch {program.arch}`, 3)
 	end
 
 	local write, flush = opts.stdout, function() end
@@ -183,7 +211,6 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 		write, flush = Printer.new()
 	end
 	local out = write :: (string) -> ()
-	local written = 0
 
 	local fault: Dump.Trap? = nil
 	local function raise(trap: Dump.Trap): ()
@@ -191,11 +218,17 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 		error(trap.message, 0)
 	end
 
-	local mem = Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
+	local mem = if birth
+		then birth.mem
+		else Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
 	local regs = registers(program, setup, memorySize)
 	local free = program.dataBase + #program.data + program.bssSize
 	local given = arguments(program, opts.args)
-	if given then
+	if birth then
+		regs[setup.sp] = birth.stack
+		regs[setup.args[1]], regs[setup.args[2]] = birth.with, birth.id
+		free = birth.free
+	elseif given then
 		local argc, argv, envp = unpack(setup.args)
 		regs[argc] = #given
 		regs[argv], regs[envp], free = Memory.arguments(mem, free, given, setup.pointer)
@@ -207,6 +240,12 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 	local access = Access.new(program, memorySize, guards, raise)
 	local tags = if program.tags then Tags.new(memorySize, access.at, access.atStore) else nil
 	local started, began = os.clock(), os.time()
+	-- Where the C library takes over after a fault, and where it reads what happened.
+	local handler, record = 0, 0
+	if birth then
+		access.rights.adopt(birth.rights.state())
+		started, began, handler, record = birth.started, birth.began, birth.handler, birth.record
+	end
 	local function elapsed(): number
 		return os.clock() - started
 	end
@@ -215,18 +254,18 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 		return us % TWO_32, us // TWO_32
 	end
 
-	-- Where the C library takes over after a fault, and where it reads what happened.
-	local handler, record = 0, 0
 	local stopped: Stop? = nil
 	local refused = false
 	local exitCode: number? = nil
 	local first: Hart.Hart
-	local turns, yields = 0, 0
 
+	local process = if birth then birth.id else 1
+	local processes = if birth then birth.processes else Processes.new(opts.yield or function() end)
+	local totals = processes.totals
 	local threads = Threads.new({
 		mem = mem,
 		clock = elapsed,
-		yield = opts.yield or function() end,
+		yield = processes.pause,
 		ended = function(): boolean
 			return exitCode ~= nil or stopped ~= nil
 		end,
@@ -234,24 +273,30 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 			error(ENDED, 0)
 		end,
 	})
+	local function outside(act: () -> ...any): ...any
+		return threads.outside(function()
+			return processes.outside(act)
+		end)
+	end
 	local stdin = opts.stdin
-	local files = Files.new({
+	local open: Files.Options = {
 		stdout = function(text: string)
-			written += #text
-			threads.outside(function()
+			totals.written += #text
+			outside(function()
 				out(text)
 			end)
 		end,
 		stdin = if stdin
 			then function(): string?
-				return threads.outside(stdin)
+				return outside(stdin)
 			end
 			else nil,
 		files = opts.files,
 		now = function(): number
 			return os.time()
 		end,
-	})
+	}
+	local files = if birth then birth.files.fork(open) else Files.new(open)
 	local syscalls = opts.syscalls
 	local function log(
 		pc: number,
@@ -266,7 +311,7 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 			pcall(Dump.syscall, program, pc, position, number, args, result, handled, mem)
 		local tell = syscalls
 		if tell then
-			threads.outside(function()
+			outside(function()
 				tell(if ok then line else `syscall {number}`)
 			end)
 		end
@@ -276,10 +321,19 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 	local threaded = program.threads
 	-- Workers know nothing of a program's own rules for its memory and code.
 	local plain = threaded
+		and not birth
 		and not (program.tags or program.rewrites or program.protects or program.za)
 		and not (program.resizes or guards or opts.profile)
 		and not (program.debug and program.debug.build == "debug")
 	local start: (number, number, number, number, number) -> number
+	local fork: (number, number, number) -> number
+	local pages: { made: Pages.Pages? } = {}
+	local function top(): number
+		return regs[setup.sp]
+	end
+	if birth and birth.pages then
+		pages.made = birth.pages.fork(mem, top, access.rights)
+	end
 	local machine: Hart.Machine = {
 		program = program,
 		mem = mem,
@@ -303,7 +357,9 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 			onExit = function(code)
 				exitCode = code
 			end,
-			bridge = if opts.bridge then bridged(opts.bridge, threads, elapsed) else nil,
+			bridge = if opts.bridge
+				then bridged(opts.bridge, threads, outside, processes.alone, elapsed)
+				else nil,
 			store = function(addr: number, size: number): number
 				return access.atStore(addr, 0, size)
 			end,
@@ -319,9 +375,7 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 			guards = guards,
 			resizes = program.resizes,
 			free = free,
-			stack = function(): number
-				return regs[setup.sp]
-			end,
+			stack = top,
 			clock = elapsed,
 			began = began,
 			threads = threads,
@@ -329,7 +383,12 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 				return start(entry, id, stack, own, monitor)
 			end,
 			processors = if workers and plain then workers.count + 1 else 1,
-			pages = {},
+			pages = pages,
+			id = process,
+			processes = processes,
+			fork = function(entry, with, stack)
+				return fork(entry, with, stack)
+			end,
 		},
 		loop = {
 			yieldEvery = yieldEvery,
@@ -400,8 +459,8 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 			end)
 		end
 		local spent, rests = hart.loop.totals()
-		turns += spent
-		yields += rests
+		totals.turns += spent
+		totals.yields += rests
 	end
 
 	start = function(entry, id, stack, own, monitor)
@@ -419,42 +478,96 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 		return 0
 	end
 
-	first = Hart.new(machine, regs, program.entry)
-	live(first)
-	flush()
-	if stopped then
-		local why = stopped :: Stop
-		local hart = why.hart
-		local ring = hart.ring
-		local state: Dump.State? = if hart.rt.position
-			then {
-				pos = why.pos,
-				regs = hart.regs,
-				ring = if ring then ring.calls else {},
-				cut = ring ~= nil and ring.cut,
-				memory = mem,
-			}
-			else nil
-		local message, block = why.message, why.block
-		local place = placed(program, block, why.pos)
-		if place then
-			report(program, block, why.trap, state, memorySize, opts)
-			message ..= ` ({place})`
-		elseif not string.find(message, "lasm: jump to", 1, true) then
-			message ..= string.format(" (in block 0x%08x)", block)
+	fork = function(entry, with, stack)
+		if not threads.first() or program.rewrites or program.za or guards or tags then
+			return Errno.EAGAIN
 		end
-		error(message, 0)
+		local copy = buffer.create(memorySize)
+		buffer.copy(copy, 0, mem)
+		return processes.start(process, function(child)
+			-- What the two have in common is copied now, before the child's first turn.
+			local go = prepare(program, opts, {
+				id = child,
+				mem = copy,
+				entry = entry,
+				with = with,
+				stack = stack,
+				free = free,
+				rights = access.rights,
+				pages = pages.made,
+				files = files,
+				handler = handler,
+				record = record,
+				processes = processes,
+				started = started,
+				began = began,
+			})
+			return function()
+				local _, status = go()
+				return status
+			end
+		end)
 	end
 
-	local _, _, from = first.loop.totals()
-	return {
-		exitCode = exitCode or 0,
-		turns = turns,
-		yields = yields,
-		written = written,
-		files = files.contents(),
-		from = from,
-	}
+	first = Hart.new(machine, regs, if birth then birth.entry else program.entry)
+	if birth then
+		processes.leaving(process, files.leave)
+	end
+	return function()
+		live(first)
+		files.leave()
+		if not birth then
+			processes.finish()
+		end
+		flush()
+		if stopped then
+			local why = stopped :: Stop
+			local hart = why.hart
+			local ring = hart.ring
+			local state: Dump.State? = if hart.rt.position
+				then {
+					pos = why.pos,
+					regs = hart.regs,
+					ring = if ring then ring.calls else {},
+					cut = ring ~= nil and ring.cut,
+					memory = mem,
+				}
+				else nil
+			local message, block = why.message, why.block
+			local place = placed(program, block, why.pos)
+			if place then
+				outside(function()
+					report(program, block, why.trap, state, memorySize, opts)
+				end)
+				message ..= ` ({place})`
+			elseif not string.find(message, "lasm: jump to", 1, true) then
+				message ..= string.format(" (in block 0x%08x)", block)
+			end
+			if birth then
+				return nil, Faults.signal(why.trap) or ABORTED
+			end
+			error(message, 0)
+		end
+
+		local code = exitCode or 0
+		local _, _, from = first.loop.totals()
+		return {
+			exitCode = code,
+			turns = totals.turns,
+			yields = totals.yields,
+			written = totals.written,
+			files = files.contents(),
+			from = from,
+		},
+			if code // 0x10000 == SIGNALLED then code % 256 else code % 256 * 256
+	end
+end
+
+local Run = {}
+
+function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
+	local result = prepare(program, options or {})()
+	return result :: Types.RunResult
 end
 
 return Run

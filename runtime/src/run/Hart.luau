@@ -184,6 +184,7 @@ function Hart.new(machine: Machine, regs: Registers, entry: number): Hart
 		position = nil :: (() -> number)?,
 		random = random,
 		span = access.span,
+		stores = access.stores,
 		step = function(code: number)
 			local each = step or ArmCode.steps(cpu)
 			step = each

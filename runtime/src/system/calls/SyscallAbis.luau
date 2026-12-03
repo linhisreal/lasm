@@ -32,6 +32,9 @@ export type Abi = {
 	-- futex by its number, with the bytes of the time it takes, and sched_yield.
 	futexes: { [number]: number },
 	switch: number,
+	-- wait4, and the bytes of the times and counts it gives.
+	wait: number,
+	usage: number,
 	-- cacheflush, and x86-64's arch_prctl once its generated code has done the work.
 	nothing: number?,
 }
@@ -39,6 +42,8 @@ export type Abi = {
 local ABIS: { [string]: Abi } = {
 	riscv32 = {
 		futexes = { [422] = 16 },
+		wait = 260,
+		usage = 136,
 		switch = 124,
 		number = 17,
 		args = { 10, 11, 12, 13, 14, 15 },
@@ -56,6 +61,7 @@ local ABIS: { [string]: Abi } = {
 		folder = 0x10000,
 		longLengths = true,
 		files = {
+			[59] = "pipe2",
 			[17] = "getcwd",
 			[23] = "dup",
 			[24] = "dup3",
@@ -89,6 +95,8 @@ local ABIS: { [string]: Abi } = {
 	},
 	x86_64 = {
 		futexes = { [202] = 16 },
+		wait = 61,
+		usage = 144,
 		switch = 24,
 		number = 0,
 		args = { 14, 12, 4, 20, 16, 18 },
@@ -104,6 +112,8 @@ local ABIS: { [string]: Abi } = {
 		random = 318,
 		folder = 0x10000,
 		files = {
+			[22] = "pipe",
+			[293] = "pipe2",
 			[0] = "read",
 			[2] = "open",
 			[3] = "close",
@@ -151,6 +161,8 @@ local ABIS: { [string]: Abi } = {
 	-- AArch64 Linux uses the generic numbers, as RISC-V does: x8 holds it, x0 to x5 the arguments.
 	aarch64 = {
 		futexes = { [98] = 16 },
+		wait = 260,
+		usage = 144,
 		switch = 124,
 		number = 16,
 		args = { 0, 2, 4, 6, 8, 10 },
@@ -168,6 +180,7 @@ local ABIS: { [string]: Abi } = {
 		control = 167,
 		folder = 0x4000,
 		files = {
+			[59] = "pipe2",
 			[17] = "getcwd",
 			[23] = "dup",
 			[24] = "dup3",
@@ -203,6 +216,8 @@ local ABIS: { [string]: Abi } = {
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
 		futexes = { [240] = 8, [422] = 16 },
+		wait = 114,
+		usage = 72,
 		switch = 158,
 		number = 14,
 		args = { 0, 2, 4, 6, 8, 10 },
@@ -217,6 +232,8 @@ local ABIS: { [string]: Abi } = {
 		random = 384,
 		folder = 0x4000,
 		files = {
+			[42] = "pipe",
+			[359] = "pipe2",
 			[3] = "read",
 			[5] = "open",
 			[6] = "close",

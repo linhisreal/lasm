@@ -61,6 +61,9 @@ impl<'a> Emitter<'a> {
     }
 
     pub(super) fn run(&mut self) {
+        let resolve = |e: &_| value(&self.layout.symbols, e);
+        let (_, problems) = self.image.constants(&DIALECT, self.items, &resolve);
+        self.problems.extend(problems);
         let mut sections = Sections::new();
         for (index, item) in self.items.iter().enumerate() {
             if or_next!(self.problems, sections.apply(item)) {
@@ -242,6 +245,7 @@ impl<'a> Emitter<'a> {
             data: self.image.data,
             bss_size: self.image.bss,
             rodata,
+            constants: self.layout.constants,
             protects: lasm_ir::protects(&blocks, Reg(17), Reg(12), &[222, 226]),
             blocks,
             slots: slots(),

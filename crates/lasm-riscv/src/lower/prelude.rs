@@ -12,7 +12,7 @@ use crate::parser::{Arg, Instruction, Item, ItemKind, Operand};
 pub(crate) static PRELUDE: LazyLock<Prelude> = LazyLock::new(|| {
     Prelude::new(
         concat!(include_str!("../prelude.s"), include_str!("../libc.s")),
-        include_str!("../libstdc++.s"),
+        &[include_str!("../libstdc++.s"), include_str!("../cow.s")],
     )
 });
 

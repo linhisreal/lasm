@@ -14,6 +14,8 @@ export type Pages = {
 	map: (addr: number, size: number, flags: number, right: Rights.Right?) -> number,
 	unmap: (addr: number, size: number) -> number,
 	remap: (addr: number, old: number, size: number, flags: number, to: number) -> number,
+	-- The same record for a copy of the memory.
+	fork: (mem: buffer, stack: () -> number, rights: Rights.Rights?) -> Pages,
 }
 
 local function up(size: number): number
@@ -22,10 +24,16 @@ end
 
 local Pages = {}
 
-function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Rights.Rights?): Pages
+function Pages.new(
+	mem: buffer,
+	free: number,
+	stack: () -> number,
+	rights: Rights.Rights?,
+	copied: { heap: number, taken: { [number]: true } }?
+): Pages
 	local first = up(free)
-	local heap = first
-	local taken: { [number]: true } = {}
+	local heap = if copied then copied.heap else first
+	local taken: { [number]: true } = if copied then copied.taken else {}
 
 	local function last(): number
 		return math.min(stack(), buffer.len(mem)) - STACK
@@ -186,6 +194,10 @@ function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Right
 			return Errno.ENOMEM
 		end
 		return move(addr, place, old, size, flags)
+	end
+
+	function pages.fork(copy, sp, allowed)
+		return Pages.new(copy, free, sp, allowed, { heap = heap, taken = table.clone(taken) })
 	end
 
 	return pages

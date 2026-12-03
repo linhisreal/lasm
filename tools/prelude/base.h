@@ -55,6 +55,10 @@ INLINE int leaning(int minus)
     return !way ? 0 : way == 3 || (way == 1) != !!minus ? -1 : 1;
 }
 
+// How a process a signal ends leaves: the first as a shell shows it, a child so that `wait` can tell.
+extern int __lasm_process;
+INLINE int ended_by(int signal) { return __lasm_process > 1 ? 0x4C530000 | signal : 128 + signal; }
+
 INLINE long call6(long n, long a, long b, long c, long d, long e, long f)
 {
 #if defined(__x86_64__)

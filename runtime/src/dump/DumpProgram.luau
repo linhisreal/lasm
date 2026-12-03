@@ -70,6 +70,7 @@ export type State = {
 export type Program = {
 	entry: number,
 	rewrites: any?,
+	constants: number?,
 	rodata: { base: number, size: number }?,
 	arch: "riscv32" | "x86_64" | "aarch64" | "arm",
 	dataBase: number,
@@ -112,15 +113,17 @@ function DumpProgram.slotName(debug: Debug?, slot: number): string
 	return debug and debug.names and debug.names[slot] or `r{slot}`
 end
 
-function DumpProgram.readOnlyPart(program: Program): string
-	-- RISC-V has only a shadow stack there.
-	return if program.arch == "riscv32" then "the shadow stack" else "read-only data"
+function DumpProgram.readOnlyPart(program: Program, addr: number): string
+	-- After its constants, RISC-V has only a shadow stack there.
+	return if addr >= (program.constants or 0) and program.arch == "riscv32"
+		then "the shadow stack"
+		else "read-only data"
 end
 
-function DumpProgram.codeIsReadOnly(program: Program): boolean
+function DumpProgram.codeIsReadOnly(program: Program, addr: number): boolean
 	-- ARM programs that count bytes from pc have .text in memory.
 	local ro, entry = program.rodata, program.entry
-	return ro ~= nil and entry >= ro.base and entry < ro.base + ro.size
+	return ro ~= nil and addr >= ro.base and entry >= ro.base and entry < ro.base + ro.size
 end
 
 function DumpProgram.isWritten(program: Program, block: number): boolean

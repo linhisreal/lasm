@@ -55,7 +55,7 @@ fn ends_block(mnemonic: &str) -> bool {
 pub(crate) struct Layout {
     pub(crate) symbols: HashMap<String, Addr>,
     pub(crate) block_starts: HashSet<Addr>,
-    pub(crate) rodata_base: Addr,
+    pub(crate) constants: Addr,
     pub(crate) tls_base: Addr,
     pub(crate) image_len: usize,
     pub(crate) bss_size: u32,
@@ -160,8 +160,9 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
         }
     }
 
-    let rodata_offset = align_up(data.len() as u64, 16);
-    let mut image_len = rodata_offset + rodata.len() as u64;
+    // Constants come first, so that a store has only one address to compare with.
+    let data_offset = align_up(rodata.len() as u64, 16);
+    let mut image_len = data_offset + data.len() as u64;
     let base = u64::from(DATA_BASE);
     let in_memory = start < TEXT_BASE;
     if in_memory {
@@ -175,8 +176,8 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
         .filter_map(|(name, (section, offset))| {
             let start = match section {
                 Section::Text => start.into(),
-                Section::Data => base,
-                Section::Rodata => base + rodata_offset,
+                Section::Data => base + data_offset,
+                Section::Rodata => base,
                 Section::Bss => base + bss_offset,
                 Section::Drop => return None,
             };
@@ -192,7 +193,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
     let layout = Layout {
         symbols,
         block_starts,
-        rodata_base: (base + rodata_offset) as Addr,
+        constants: (base + data_offset) as Addr,
         tls_base,
         image_len: image_len as usize,
         bss_size: (tls_offset - image_len) as u32 + own.map_or_else(|| thread_size(items), |_| 0),

@@ -173,6 +173,9 @@ fn fields(out: &mut String, program: &Program, uses: &Uses) {
     let _ = writeln!(out, "\tdataBase = {},", addr(DATA_BASE));
     let _ = writeln!(out, "\tdata = \"{}\",", escape(&program.data));
     let _ = writeln!(out, "\tbssSize = {},", program.bss_size);
+    if program.constants > DATA_BASE {
+        let _ = writeln!(out, "\tconstants = {},", addr(program.constants));
+    }
     if !program.rodata.is_empty() {
         let (base, size) = (addr(program.rodata.start), program.rodata.len());
         let _ = writeln!(out, "\trodata = {{ base = {base}, size = {size} }},");

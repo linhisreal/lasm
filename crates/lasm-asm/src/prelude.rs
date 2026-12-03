@@ -9,10 +9,12 @@ use crate::{Arg, Expr, Item, ItemKind};
 // Prelude lines are numbered from here, so they never look like a line of the user's file.
 pub const PRELUDE_LINE: u32 = 1 << 24;
 
+type Later = LazyLock<Part, Box<dyn FnOnce() -> Part + Send + Sync>>;
+
 pub struct Prelude {
     first: Part,
-    // The C++ library, which few programs name.
-    second: LazyLock<Part, Box<dyn FnOnce() -> Part + Send + Sync>>,
+    // The C++ library and its strings from before C++11, which few programs name.
+    later: Vec<Later>,
 }
 
 struct Part {
@@ -21,25 +23,38 @@ struct Part {
 }
 
 impl Prelude {
-    pub fn new(text: &'static str, more: &'static str) -> Self {
+    pub fn new(text: &'static str, later: &[&'static str]) -> Self {
+        let part =
+            |&text: &&'static str| -> Later { LazyLock::new(Box::new(move || Part::new(text))) };
         Prelude {
             first: Part::new(text),
-            second: LazyLock::new(Box::new(move || Part::new(more))),
+            later: later.iter().map(part).collect(),
         }
     }
 
+    fn parts(&self) -> impl Iterator<Item = &Part> {
+        std::iter::once(&self.first).chain(self.later.iter().map(|part| &**part))
+    }
+
     fn chunk(&self, name: &str) -> Option<(u32, &'static str)> {
-        let first = self.first.chunks.get(name).copied();
-        first.or_else(|| {
-            let &(before, chunk) = self.second.chunks.get(name)?;
-            Some((self.first.lines.len() as u32 + before, chunk))
+        let mut lines = 0;
+        self.parts().find_map(|part| {
+            let found = part.chunks.get(name);
+            let before = lines;
+            lines += part.lines.len() as u32;
+            found.map(|&(at, chunk)| (before + at, chunk))
         })
     }
 
     fn line(&self, n: u32) -> &'static str {
-        let n = n as usize - 1;
-        let more = || self.second.lines.get(n - self.first.lines.len());
-        self.first.lines.get(n).or_else(more).copied().unwrap_or("")
+        let mut n = n as usize - 1;
+        self.parts()
+            .find_map(|part| {
+                let line = part.lines.get(n).copied();
+                n = n.saturating_sub(part.lines.len());
+                line
+            })
+            .unwrap_or("")
     }
 }
 
@@ -331,7 +346,7 @@ table:
 
     #[test]
     fn a_function_is_found_by_its_global_label() {
-        let prelude = Prelude::new(PRELUDE, "");
+        let prelude = Prelude::new(PRELUDE, &[]);
         let mut find = prelude.finder(Vec::new(), parse);
         let a = find("a").unwrap();
         assert_eq!(shape(&a), ["a:", "call b", ".La:"]);
@@ -342,7 +357,7 @@ table:
 
     #[test]
     fn a_suffix_picks_the_other_version_where_there_is_one() {
-        let prelude = Prelude::new(PRELUDE, "");
+        let prelude = Prelude::new(PRELUDE, &[]);
         let mut find = prelude.finder(vec![".soft"], parse);
         assert_eq!(shape(&find("b").unwrap()), ["b:", "call c"]);
         assert_eq!(shape(&find("a").unwrap()), ["a:", "call b", ".La:"]);
@@ -353,7 +368,7 @@ table:
         let program = vec![label("main"), call(&["a", "table"])];
         let linked = link(
             program,
-            Prelude::new(PRELUDE, "").finder(Vec::new(), parse),
+            Prelude::new(PRELUDE, &[]).finder(Vec::new(), parse),
             named,
             vec!["END".into()],
         );
@@ -390,7 +405,7 @@ table:
         let set = directive(".set", vec![name("b"), name("main")]);
         let linked = link(
             vec![label("main"), call(&["b"]), set],
-            Prelude::new(PRELUDE, "").finder(Vec::new(), parse),
+            Prelude::new(PRELUDE, &[]).finder(Vec::new(), parse),
             named,
             vec!["END".into()],
         );
@@ -405,7 +420,7 @@ table:
         assert_eq!(linked, program);
         let linked = link(
             vec![call(&["x"])],
-            Prelude::new(PRELUDE, "").finder(Vec::new(), parse),
+            Prelude::new(PRELUDE, &[]).finder(Vec::new(), parse),
             named,
             vec!["END".into()],
         );

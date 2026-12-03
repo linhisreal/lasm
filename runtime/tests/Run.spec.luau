@@ -506,6 +506,25 @@ return {
 		Runtime.run(p)
 	end,
 
+	store_to_constants_traps = function()
+		local p = x86(function(_, m, _, rt)
+			return {
+				[ENTRY] = function()
+					buffer.writeu32(m, rt.atStore(0x1000, 4, 4), 1)
+					expect.eq(rt.stores(0x1000, 4, 4), true)
+					expect.eq(rt.stores(0x1000, 0, 8), false)
+					expect.eq(rt.span(0x1000, 0, 8), true)
+					buffer.writeu8(m, rt.atStore(0x1000, 3, 1), 1)
+					return 0
+				end,
+			}
+		end, "abcdefgh")
+		p.constants = 0x1004
+		expect.errors(function()
+			Runtime.run(p)
+		end, "write to read-only memory at 0x00001003")
+	end,
+
 	bridge_store_checks_rodata = function()
 		local p = x86(function(r, _, sys)
 			return {

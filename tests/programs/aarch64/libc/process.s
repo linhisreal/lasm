@@ -227,8 +227,8 @@ main:                                   // @main
 	mov	x0, x24
 	bl	fopen
 	mov	x23, x0
-	adrp	x25, .L.str.52
-	add	x25, x25, :lo12:.L.str.52
+	adrp	x25, .L.str.51
+	add	x25, x25, :lo12:.L.str.51
 	mov	x0, x25
 	mov	w1, #9                          // =0x9
 	mov	w2, #1                          // =0x1
@@ -236,8 +236,8 @@ main:                                   // @main
 	bl	fwrite
 	mov	x0, x23
 	bl	pclose
-	adrp	x23, .L.str.53
-	add	x23, x23, :lo12:.L.str.53
+	adrp	x23, .L.str.52
+	add	x23, x23, :lo12:.L.str.52
 	mov	w1, w0
 	mov	x0, x23
 	bl	printf
@@ -627,19 +627,6 @@ main:                                   // @main
 	adrp	x0, .L.str.50
 	add	x0, x0, :lo12:.L.str.50
 	bl	printf
-	bl	__errno_location
-	str	wzr, [x0]
-	bl	fork
-	mov	w20, w0
-	bl	__errno_location
-	ldr	w3, [x0]
-	adrp	x1, .L.str.51
-	add	x1, x1, :lo12:.L.str.51
-	mov	x0, x19
-	mov	w2, w20
-	bl	printf
-	mov	x0, xzr
-	bl	fflush
 	mov	w0, wzr
 	.cfi_def_cfa wsp, 128
 	ldp	x20, x19, [sp, #112]            // 16-byte Folded Reload
@@ -934,18 +921,13 @@ main:                                   // @main
 
 	.type	.L.str.51,@object               // @.str.51
 .L.str.51:
-	.asciz	"fork()"
-	.size	.L.str.51, 7
+	.asciz	"a script\n"
+	.size	.L.str.51, 10
 
 	.type	.L.str.52,@object               // @.str.52
 .L.str.52:
-	.asciz	"a script\n"
-	.size	.L.str.52, 10
-
-	.type	.L.str.53,@object               // @.str.53
-.L.str.53:
 	.asciz	"pclose %d\n"
-	.size	.L.str.53, 11
+	.size	.L.str.52, 11
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits

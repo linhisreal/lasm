@@ -112,7 +112,7 @@ lasm has its own, and links only the functions a program calls. It is the same o
 |---|---|
 | Strings and memory | `<string.h>`, `<strings.h>`, `<ctype.h>` |
 | Output and input | the `printf` and `scanf` families, `getline`, `fgets`, `puts` and the like |
-| Files and folders | `fopen` to `fclose`, `open` to `close`, `stat`, `readdir`, `mkstemp`, `realpath`, links, `utimensat`, `statvfs` |
+| Files and folders | `fopen` to `fclose`, `open` to `close`, `pread`, `pwrite`, `stat`, `readdir`, `mkstemp`, `realpath`, links, `utimensat`, `statvfs` |
 | Wide characters | `<wchar.h>` and `<wctype.h>`, in UTF-8 |
 | Time | `<time.h>`, with every zone of the tz database |
 | Locales | the C locale and glibc's 326 UTF-8 ones |
@@ -124,6 +124,7 @@ lasm has its own, and links only the functions a program calls. It is the same o
 | Command lines | `getopt`, `getopt_long` and `getopt_long_only` |
 | Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals the program sends itself and for its faults |
 | Memory and time | `mmap`, `munmap`, `mremap`, `mprotect`, `nanosleep`, `sleep`, `sysconf` |
+| Processes | `fork`, `vfork`, `wait`, `waitpid`, `wait3`, `wait4`, `pipe`, `pipe2`, `kill`, `getpid`, `getppid` |
 | Threads | `<pthread.h>`, `<threads.h>`, `<semaphore.h>`, and C++'s `<thread>`, `<mutex>`, `<condition_variable>`, `<future>`, `<atomic>`, `<latch>`, `<barrier>`, `<semaphore>` and `<stop_token>` |
 | Compiler helpers | libgcc, the counts of `--coverage` from GCC and clang, the `_chk` functions, the stack protector, `__aeabi_*`, outlined atomics |
 | C++ | global objects and `static` ones in functions, `new` and `delete`, `typeid` and `dynamic_cast`, exceptions, and libstdc++: streams, strings, containers, locales, `<regex>`, `<format>`, `<random>`, `<charconv>`, `<memory_resource>`, `<filesystem>`, `<chrono>` with its time zones, `<strstream>` and the rest |
@@ -131,13 +132,14 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - Nothing is buffered. `getchar` makes a system call for each character.
 - `rand` and `random` give glibc's numbers.
 - Environment variables start empty, so local time is UTC until `TZ` is set.
-- There is one process and no shell. `fork`, `system`, `popen` and `exec` build and then fail with an `errno`.
+- `fork` works, with `wait`, `pipe` and `kill`, but not from a second thread, nor in programs that write their own code or use memory tags, a shadow stack or SME. SIGCHLD isn't sent, and a signal from another process ends the one it is for, whatever handler it set.
+- There is no shell and no other program, so `system`, `popen` and `exec` build and then fail with an `errno`.
 - `strxfrm` sorts like glibc's but gives other bytes. `strerror` and the library's other messages stay in English.
 - `long double` has each architecture's own format. Its functions are slower than the `double` ones.
 - A call in a C++ program that catches gets a row in a table that says how to undo it, which makes the program bigger but not slower. An exception that nothing catches prints libstdc++'s message.
-- libstdc++ is built from version 13's headers, which fall under GCC's Runtime Library Exception. Strings from before C++11's ABI (`_GLIBCXX_USE_CXX11_ABI=0`) aren't there.
+- libstdc++ is built from version 13's headers, which fall under GCC's Runtime Library Exception. Programs built with the strings from before C++11's ABI (`_GLIBCXX_USE_CXX11_ABI=0`) work too.
 - A handler gets SIGSEGV for a bad address or jump, SIGFPE for a division by zero on x86-64 or a float exception the program asked for, SIGILL for an illegal instruction and SIGTRAP for a breakpoint. It may leave with `siglongjmp` or `exit`. If it returns, the program stops as it would have without it, since what failed can't be tried again. `sigaltstack` works. In the context it gets, only the address of the code is filled in, and that is where the block starts.
-- A write to a constant faults on x86-64 only. On the others `.rodata` can be written.
+- A write to a constant faults, unless `mprotect` made it writable first.
 - AArch64 code built with `-mgeneral-regs-only` can't use floating point. GCC refuses it, and clang calls helpers that no library has.
 - `sleep` and the like call `yield` from the run options until the time has passed.
 

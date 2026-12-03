@@ -43,6 +43,7 @@ fn bare(blocks: Vec<Block>) -> Program {
         data: Vec::new(),
         bss_size: 0,
         rodata: 0..0,
+        constants: crate::DATA_BASE,
         protects: false,
         blocks,
         slots: (0..8)

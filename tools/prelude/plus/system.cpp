@@ -23,7 +23,11 @@ int __lasm_processors(void);
 
 namespace std {
 error_category::~error_category() { }
+#if _GLIBCXX_USE_CXX11_ABI
 __cow_string error_category::_M_message(int code) const { return __cow_string(message(code)); }
+#else
+__sso_string error_category::_M_message(int code) const { return __sso_string(message(code)); }
+#endif
 error_condition error_category::default_error_condition(int code) const noexcept { return error_condition(code, *this); }
 bool error_category::equivalent(int code, const error_condition &with) const noexcept { return default_error_condition(code) == with; }
 bool error_category::equivalent(const error_code &code, int with) const noexcept { return *this == code.category() && code.value() == with; }
@@ -86,21 +90,36 @@ const error_category &future_category() noexcept { return __lasm_future; }
 system_error::~system_error() noexcept { }
 extern "C" [[noreturn]] void _ZSt20__throw_system_errori_throws(int code) { throw system_error(error_code(code, generic_category())); }
 
+#if _GLIBCXX_USE_CXX11_ABI
+extern "C" void __lasm_older_failure(void *at, const char *what);
+extern "C" void __lasm_no_older_failure(void *at);
 ios_base::failure::failure(const string &what) : system_error(io_errc::stream, what) { }
 ios_base::failure::failure(const string &what, const error_code &code) : system_error(code, what) { }
 ios_base::failure::failure(const char *what, const error_code &code) : system_error(code, what) { }
 ios_base::failure::~failure() { }
 const char *ios_base::failure::what() const throw() { return runtime_error::what(); }
 struct __ios_failure : ios_base::failure {
-    __ios_failure(const char *what, const error_code &code) : failure(what, code) { }
+    // What a program with strings from before C++11 catches.
+    alignas(void *) char older[2 * sizeof(void *)];
+    __ios_failure(const char *what, const error_code &code) : failure(what, code) { __lasm_older_failure(older, this->what()); }
+    __ios_failure(const __ios_failure &from) : failure(from) { __lasm_older_failure(older, what()); }
     ~__ios_failure();
 };
-__ios_failure::~__ios_failure() { }
+static_assert(sizeof(ios_base::failure) == 4 * sizeof(void *));
+__ios_failure::~__ios_failure() { __lasm_no_older_failure(older); }
 extern "C" [[noreturn]] void _ZSt19__throw_ios_failurePKc_throws(const char *what) { throw __ios_failure(what, io_errc::stream); }
 extern "C" [[noreturn]] void _ZSt19__throw_ios_failurePKci_throws(const char *what, int code)
 {
     throw __ios_failure(what, code ? error_code(code, system_category()) : error_code(io_errc::stream));
 }
+
+#else
+ios_base::failure::failure(const string &what) throw() : _M_msg(what) { }
+ios_base::failure::~failure() throw() { }
+const char *ios_base::failure::what() const throw() { return _M_msg.c_str(); }
+extern "C" void __lasm_older_failure(void *at, const char *what) { new (at) ios_base::failure(what); }
+extern "C" void __lasm_no_older_failure(void *at) { static_cast<ios_base::failure *>(at)->~failure(); }
+#endif
 
 future_error::~future_error() noexcept { }
 const char *future_error::what() const noexcept { return logic_error::what(); }

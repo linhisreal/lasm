@@ -1,0 +1,27 @@
+child has 6, a parent 1
+1
+changed: exit 3
+parent has 5
+-1 1
+wrote 200000
+25 200000 bytes, 2119398496
+then 0
+sum: exit 0
+7: line 0
+7: line 1
+7: line 2
+7: line 3
+7: line 4
+abort: signal 6
+fault: signal 11
+0
+0
+0
+loop: signal 9
+-1 1
+broken: signal 13
+-1 1
+-1 1
+after mapped 1
+before mapped child parent
+100

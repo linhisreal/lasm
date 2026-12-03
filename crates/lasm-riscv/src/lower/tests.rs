@@ -154,11 +154,13 @@ fn compiler_data_directives() {
         .text\nmain: la a0, c\nla a1, z";
     let p = code(src).unwrap();
     let mut want = vec![1, 8, 0, b'7', 0];
+    want.resize(16, 0);
     want.extend(0x8000_0000_0000_0001u64.to_le_bytes());
     want.extend((-2i64).to_le_bytes());
     want.extend(0x1000u64.to_le_bytes());
     want.extend([3, 0, 0, 0, 4, 0]);
     assert_eq!(p.data, want);
+    assert_eq!(p.constants, 0x1010);
     assert_eq!(p.bss_size, 16);
     let bss = 0x1000 + want.len() as u32;
     assert_eq!(
@@ -999,6 +1001,7 @@ fn every_library_function_links() {
         include_str!("../prelude.s"),
         include_str!("../libc.s"),
         include_str!("../libstdc++.s"),
+        include_str!("../cow.s"),
     ]
     .into_iter()
     .flat_map(str::lines)

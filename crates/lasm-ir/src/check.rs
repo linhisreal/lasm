@@ -57,6 +57,7 @@ mod tests {
             data: Vec::new(),
             bss_size: 0,
             rodata: 0..0,
+            constants: crate::DATA_BASE,
             protects: false,
             blocks: vec![Block {
                 addr: 0x8000_0000,

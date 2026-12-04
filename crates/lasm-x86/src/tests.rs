@@ -277,7 +277,7 @@ fn writes_flag_slots(src: &str) -> bool {
         .any(|op| match op {
             lasm_ir::Op::Mov { dst, .. }
             | lasm_ir::Op::Bin { dst, .. }
-            | lasm_ir::Op::Set { dst, .. } => (112..120).contains(&dst.0),
+            | lasm_ir::Op::Set { dst, .. } => (96..104).contains(&dst.0),
             _ => false,
         })
 }
@@ -355,4 +355,296 @@ fn adc_uses_carry() {
     let m = ok(src);
     assert_eq!(m.reg64(4), 1);
     assert_eq!(m.reg64(RCX), 0);
+}
+
+const RDX: usize = 4;
+
+fn wide_ops(src: &str) -> Vec<lasm_ir::Op> {
+    compile(src)
+        .unwrap()
+        .blocks
+        .into_iter()
+        .flat_map(|b| b.ops)
+        .filter(|op| matches!(op, lasm_ir::Op::Wide { .. }))
+        .collect()
+}
+
+#[test]
+fn idiv_64_uses_wide() {
+    let ops = wide_ops("main:\ncqto\nidivq %rcx\nret");
+    assert_eq!(ops.len(), 1);
+    let lasm_ir::Op::Wide { op, args, .. } = &ops[0] else {
+        unreachable!()
+    };
+    assert_eq!(*op, lasm_ir::WideOp::DivS);
+    assert_eq!(args.len(), 7);
+}
+
+#[test]
+fn shl_by_cl_uses_wide() {
+    assert_eq!(wide_ops("main:\nshlq %cl, %rax\nret").len(), 1);
+    assert!(wide_ops("main:\nshlq $3, %rax\nret").is_empty());
+}
+
+const SAMPLES: [u64; 10] = [
+    0,
+    1,
+    7,
+    0x80,
+    0xFFFF,
+    0x8000_0000,
+    0xFFFF_FFFF,
+    0x1234_5678_9ABC_DEF0,
+    0x8000_0000_0000_0000,
+    u64::MAX,
+];
+
+const WIDTHS: [(u32, &str, &str); 4] = [
+    (8, "b", "al"),
+    (16, "w", "ax"),
+    (32, "l", "eax"),
+    (64, "q", "rax"),
+];
+
+fn width_mask(bits: u32) -> u64 {
+    if bits == 64 {
+        u64::MAX
+    } else {
+        (1 << bits) - 1
+    }
+}
+
+fn shift_reference(op: &str, value: u64, count: u32, bits: u32) -> u64 {
+    let mask = width_mask(bits);
+    let v = value & mask;
+    let n = count & if bits == 64 { 63 } else { 31 };
+    let signed = ((v << (64 - bits)) as i64) >> (64 - bits);
+    let out = match op {
+        "shl" => v.checked_shl(n).unwrap_or(0),
+        "shr" => v.checked_shr(n).unwrap_or(0),
+        "sar" => signed.checked_shr(n).unwrap_or(signed >> 63) as u64,
+        "rol" | "ror" => {
+            let n = n % bits;
+            let n = if op == "ror" && n != 0 { bits - n } else { n };
+            if n == 0 {
+                v
+            } else {
+                (v << n) | (v >> (bits - n))
+            }
+        }
+        _ => unreachable!(),
+    };
+    out & mask
+}
+
+#[test]
+fn shifts_match_x86() {
+    for op in ["shl", "shr", "sar", "rol", "ror"] {
+        for (bits, suffix, reg) in WIDTHS {
+            for value in SAMPLES {
+                for count in [0u32, 1, 4, 7, 8, 15, 16, 31, 32, 33, 63, 64] {
+                    let keep = value.rotate_left(17);
+                    for by_cl in [false, true] {
+                        let amount = if by_cl {
+                            "%cl, ".to_string()
+                        } else {
+                            format!("${count}, ")
+                        };
+                        let src = format!(
+                            "main:\nmovabsq ${keep}, %rax\nmovabsq ${value}, %rdx\nmov{suffix} %{}, %{reg}\n\
+                             movl ${count}, %ecx\n{op}{suffix} {amount}%{reg}\nret\n",
+                            match bits {
+                                8 => "dl",
+                                16 => "dx",
+                                32 => "edx",
+                                _ => "rdx",
+                            }
+                        );
+                        let m = run(&src).unwrap_or_else(|e| panic!("{e}\n{src}"));
+                        let base = if bits == 32 {
+                            0
+                        } else {
+                            keep & !width_mask(bits)
+                        };
+                        let want = base | shift_reference(op, value, count, bits);
+                        assert_eq!(
+                            m.reg64(RAX),
+                            want,
+                            "{op}{suffix} {value:#x} by {count} cl={by_cl}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn shift_by_one_without_count() {
+    assert_eq!(ok("movl $6, %eax\nsarl %eax").reg64(RAX), 3);
+}
+
+#[test]
+fn multiply_matches_x86() {
+    for (bits, suffix, _) in WIDTHS {
+        for a in SAMPLES {
+            for b in SAMPLES {
+                let mask = width_mask(bits);
+                let (am, bm) = (a & mask, b & mask);
+                let sx = |v: u64| (((v << (64 - bits)) as i64) >> (64 - bits)) as i128;
+                let src = format!(
+                    "main:\nmovabsq ${a}, %rax\nmovabsq ${b}, %rcx\nmovabsq ${a}, %rdi\nmovabsq ${b}, %rsi\n\
+                     mul{suffix} {}\nmovq %rax, %r8\nmovq %rdx, %r9\nmovq %rdi, %rax\nmovabsq ${a}, %rdx\n\
+                     imul{suffix} {}\n{}\nret\n",
+                    reg_name("rcx", bits),
+                    reg_name("rsi", bits),
+                    if bits == 8 {
+                        "nop".to_string()
+                    } else {
+                        format!(
+                            "imul{suffix} {}, {}",
+                            reg_name("rsi", bits),
+                            reg_name("rdi", bits)
+                        )
+                    },
+                );
+                let m = run(&src).unwrap_or_else(|e| panic!("{e}\n{src}"));
+                let unsigned = am as u128 * bm as u128;
+                let signed = (sx(am) * sx(bm)) as u128;
+                let (lo_u, hi_u, lo_s, hi_s) = match bits {
+                    8 => {
+                        let ax = |p: u128, base: u64| (base & !0xFFFF) | (p as u64 & 0xFFFF);
+                        (ax(unsigned, a), None, ax(signed, a), None)
+                    }
+                    _ => {
+                        let lo = |p: u128, base: u64| {
+                            if bits == 32 {
+                                p as u64 & mask
+                            } else {
+                                (base & !mask) | (p as u64 & mask)
+                            }
+                        };
+                        let hi = |p: u128, base: u64| {
+                            let h = (p >> bits) as u64 & mask;
+                            if bits == 32 { h } else { (base & !mask) | h }
+                        };
+                        (
+                            lo(unsigned, a),
+                            Some(hi(unsigned, 0)),
+                            lo(signed, a),
+                            Some(hi(signed, a)),
+                        )
+                    }
+                };
+                let ctx = format!("{bits} {a:#x}*{b:#x}");
+                assert_eq!(m.reg64(16), lo_u, "mul low {ctx}");
+                if let Some(h) = hi_u {
+                    assert_eq!(m.reg64(18), h, "mul high {ctx}");
+                }
+                assert_eq!(m.reg64(RAX), lo_s, "imul low {ctx}");
+                if let Some(h) = hi_s {
+                    assert_eq!(m.reg64(RDX), h, "imul high {ctx}");
+                    let two = (sx(am).wrapping_mul(sx(bm))) as u64 & mask;
+                    let want = if bits == 32 { two } else { (a & !mask) | two };
+                    assert_eq!(m.reg64(14), want, "imul two-operand {ctx}");
+                }
+            }
+        }
+    }
+}
+
+fn reg_name(reg64: &str, bits: u32) -> String {
+    let n = ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"]
+        .iter()
+        .position(|r| *r == reg64)
+        .unwrap();
+    let names: [&[&str]; 4] = [
+        &["al", "cl", "dl", "bl", "spl", "bpl", "sil", "dil"],
+        &["ax", "cx", "dx", "bx", "sp", "bp", "si", "di"],
+        &["eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"],
+        &["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"],
+    ];
+    format!("%{}", names[bits.trailing_zeros() as usize - 3][n])
+}
+
+#[test]
+fn divide_matches_x86() {
+    let values: [i64; 9] = [0, 1, -1, 7, -7, 100, i32::MIN as i64, i64::MAX, i64::MIN];
+    let divisors: [i64; 6] = [1, -1, 2, -3, 1000, i64::MIN];
+    for (bits, suffix, _) in WIDTHS {
+        let mask = width_mask(bits);
+        let sx = |v: u64| ((v << (64 - bits)) as i64) >> (64 - bits);
+        for &n in &values {
+            for &d in &divisors {
+                let (nm, dm) = (n as u64 & mask, d as u64 & mask);
+                if dm == 0 {
+                    continue;
+                }
+                let (setup, signed_setup) = match bits {
+                    8 => ("movzbl %al, %eax", "movsbw %al, %ax"),
+                    16 => ("xorl %edx, %edx", "cwtd"),
+                    32 => ("xorl %edx, %edx", "cltd"),
+                    _ => ("xorl %edx, %edx", "cqto"),
+                };
+                let divisor = reg_name("rcx", bits);
+                let src = format!(
+                    "main:\nmovabsq ${n}, %rax\nmovabsq ${d}, %rcx\n{setup}\ndiv{suffix} {divisor}\n\
+                     movq %rax, %r8\nmovq %rdx, %r9\nmovabsq ${n}, %rax\n{signed_setup}\n\
+                     idiv{suffix} {divisor}\nret\n"
+                );
+                let result = run(&src);
+                let ctx = format!("{bits} {n}/{d}");
+                let (sn, sd) = (sx(nm), sx(dm));
+                let signed_fits = sn.checked_div(sd).is_some_and(|q| q == sx(q as u64 & mask));
+                let m = match result {
+                    Err(e) => {
+                        assert!(!signed_fits, "{ctx}: {e}");
+                        assert!(e.contains("divide error"), "{ctx}: {e}");
+                        continue;
+                    }
+                    Ok(m) => m,
+                };
+                assert!(signed_fits, "{ctx} should trap");
+                let (uq, ur) = (nm / dm, nm % dm);
+                let (sq, sr) = ((sn / sd) as u64 & mask, (sn % sd) as u64 & mask);
+                if bits == 8 {
+                    assert_eq!(m.reg64(16) & 0xFFFF, uq | ur << 8, "div {ctx}");
+                    assert_eq!(m.reg64(RAX) & 0xFFFF, sq | sr << 8, "idiv {ctx}");
+                } else {
+                    assert_eq!(m.reg64(16) & mask, uq, "div q {ctx}");
+                    assert_eq!(m.reg64(18) & mask, ur, "div r {ctx}");
+                    assert_eq!(m.reg64(RAX) & mask, sq, "idiv q {ctx}");
+                    assert_eq!(m.reg64(RDX) & mask, sr, "idiv r {ctx}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn quotient_overflow_traps() {
+    let err =
+        run("main:\nmovl $0, %eax\nmovl $1, %edx\nmovl $1, %ecx\ndivl %ecx\nret").unwrap_err();
+    assert!(err.contains("divide error"), "{err}");
+    let err =
+        run("main:\nxorl %edx, %edx\nmovq $5, %rax\nxorl %ecx, %ecx\ndivq %rcx\nret").unwrap_err();
+    assert!(err.contains("divide error"), "{err}");
+}
+
+#[test]
+fn sign_extensions() {
+    let m = ok(
+        "movl $0x80, %eax\ncbtw\nmovq %rax, %rbx\nmovl $0x8000, %eax\ncwtl\nmovq %rax, %rcx\n\
+         movl $0x80000000, %eax\ncltq\nmovq %rax, %rsi\ncqto",
+    );
+    assert_eq!(m.reg64(RBX), 0xFF80);
+    assert_eq!(m.reg64(RCX), 0xFFFF_8000);
+    assert_eq!(m.reg64(12), 0xFFFF_FFFF_8000_0000);
+    assert_eq!(m.reg64(RDX), u64::MAX);
+}
+
+#[test]
+fn shift_sets_zero_flag() {
+    let m = ok("movl $16, %edi\nxorl %eax, %eax\nagain: incl %eax\nshrl $1, %edi\njne again");
+    assert_eq!(m.reg64(RAX), 5);
 }

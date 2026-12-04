@@ -57,7 +57,7 @@ local function linux(abi: Abi, options: SyscallOptions): { [number]: Handler }
 	for _, number in abi.exits do
 		handlers[number] = function(args)
 			options.onExit(Int32.signed(args[1]))
-			return false
+			return false, nil
 		end
 	end
 	return handlers

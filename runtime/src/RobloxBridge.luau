@@ -31,7 +31,7 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 	return {
 		[0x1000] = function(args)
 			env.wait(args[1] / 1000)
-			return true
+			return true, nil
 		end,
 		[0x1001] = function(args, mem)
 			local node = env.root
@@ -52,12 +52,12 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 		[0x1002] = function(args, mem)
 			local inst, name = property(args, mem)
 			buffer.writef64(mem, args[4], inst[name])
-			return true
+			return true, nil
 		end,
 		[0x1003] = function(args, mem)
 			local inst, name = property(args, mem)
 			inst[name] = buffer.readf64(mem, args[4])
-			return true
+			return true, nil
 		end,
 		[0x1004] = function(args, mem)
 			local inst, name = property(args, mem)
@@ -67,7 +67,7 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 				buffer.readf64(mem, at + 8),
 				buffer.readf64(mem, at + 16)
 			)
-			return true
+			return true, nil
 		end,
 	}
 end

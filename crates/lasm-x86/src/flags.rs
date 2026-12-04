@@ -28,6 +28,9 @@ pub enum Kind {
 }
 
 fn producer(mnemonic: &str) -> Option<Kind> {
+    if let Some(op) = crate::lower::string_op(mnemonic) {
+        return matches!(op.name, "cmps" | "scas").then_some(Kind::Sub { carry: true });
+    }
     Some(match mnemonic {
         "cmp" | "sub" | "neg" => Kind::Sub { carry: true },
         "dec" => Kind::Sub { carry: false },
@@ -342,7 +345,7 @@ impl Lowerer<'_> {
         self.truthy(bit)
     }
 
-    fn zero(&mut self, words: &[Value]) -> Test {
+    pub fn zero(&mut self, words: &[Value]) -> Test {
         let zeros = vec![Value::Imm(0); words.len()];
         self.equal(words, &zeros)
     }

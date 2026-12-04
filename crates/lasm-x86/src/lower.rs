@@ -1565,8 +1565,8 @@ impl Lowerer<'_> {
         self.write(&ops[0], size, &result)
     }
 
-    // A shift by a zero `%cl` leaves the flags alone. Shift readers only see ZF and SF, so the
-    // previous producer's ZF and SF are folded into a stand-in result.
+    // A shift by a zero `%cl` leaves the flags alone. Shift readers see ZF, SF and PF of the
+    // result, so the previous producer's three flags are folded into a stand-in result.
     fn keep_flags_if_zero(
         &mut self,
         cl: Value,
@@ -1575,23 +1575,28 @@ impl Lowerer<'_> {
         size: u8,
     ) -> Result<Vec<Value>, Diagnostic> {
         let old = self.producer_flags(previous, false)?;
-        let zero = self.test("e", &old)?;
-        let zero = self.set(zero);
-        let sign = self.test("s", &old)?;
-        let sign = self.set(sign);
-        let nonzero = self.bin(BinOp::Xor, zero, Value::Imm(1));
-        let sign_bit = if size >= 4 {
-            0x8000_0000
-        } else {
-            1 << (8 * size - 1)
+        let flag = |this: &mut Self, name: &str| -> Result<Value, Diagnostic> {
+            let test = this.test(name, &old)?;
+            Ok(this.set(test))
         };
-        let stand_in = if size == 8 {
-            vec![
-                self.select(sign, Value::Imm(0), nonzero),
-                self.select(sign, Value::Imm(sign_bit), Value::Imm(0)),
-            ]
-        } else {
-            vec![self.select(sign, Value::Imm(sign_bit), nonzero)]
+        let zero = flag(self, "e")?;
+        let sign = flag(self, "s")?;
+        let even = flag(self, "p")?;
+        let low = self.select(even, Value::Imm(3), Value::Imm(1));
+        let low = self.select(zero, Value::Imm(0), low);
+        let stand_in = match size {
+            1 => {
+                let signed = self.select(even, Value::Imm(0x81), Value::Imm(0x80));
+                vec![self.select(sign, signed, low)]
+            }
+            8 => vec![
+                low,
+                self.select(sign, Value::Imm(0x8000_0000), Value::Imm(0)),
+            ],
+            _ => {
+                let bit = self.select(sign, Value::Imm(1 << (8 * size - 1)), Value::Imm(0));
+                vec![self.bin(BinOp::Or, low, bit)]
+            }
         };
         let mask = if size == 8 { 63 } else { 31 };
         let count = self.bin(BinOp::And, cl, Value::Imm(mask));

@@ -352,11 +352,48 @@ fn adc_uses_carry() {
     let src = "movq $5, %rdi\nmovq $3, %rsi\nmovq $10, %rdx\nmovq $1, %rcx\n\
          cmpq %rdi, %rsi\nmovq %rcx, %rax\nadcq %rdx, %rax";
     assert_eq!(ok(src).reg64(RAX), 12);
-    let src =
-        "movl $0xFFFFFFFF, %eax\nmovl $0, %edx\naddl $1, %eax\nadcl $0, %edx\nsbbq %rcx, %rcx";
-    let m = ok(src);
+    let m = ok("movl $0xFFFFFFFF, %eax\nmovl $0, %edx\naddl $1, %eax\nadcl $0, %edx");
     assert_eq!(m.reg64(4), 1);
-    assert_eq!(m.reg64(RCX), 0);
+}
+
+#[test]
+fn flags_after_adc_or_sbb_error() {
+    for src in [
+        "main:\nmovq $1, %rax\nxorl %edx, %edx\ncmpq %rax, %rdx\nsbbl %edx, %eax\nsete %cl\nret",
+        "main:\naddl $1, %eax\nadcl $0, %edx\nsbbq %rcx, %rcx\nret",
+    ] {
+        assert!(error(src).contains("is not supported"), "{src}");
+    }
+}
+
+#[test]
+fn intel_outer_brackets() {
+    let att =
+        compile("main:\ncall *8(%rbp)\njmp *table(,%rax,8)\n.data\ntable: .quad 0\n").unwrap();
+    let intel = compile(
+        ".intel_syntax noprefix\nmain:\ncall [QWORD PTR 8[rbp]]\n\
+         notrack jmp [QWORD PTR table[0+rax*8]]\n.data\ntable: .quad 0\n",
+    )
+    .unwrap();
+    assert_eq!(att, intel);
+}
+
+#[test]
+fn fortify_checks() {
+    let src = ".data\nd: .zero 8\ns: .ascii \"abcdefgh\"\n.text\nmain:\n\
+        leaq d(%rip), %rdi\nleaq s(%rip), %rsi\nmovl $4, %edx\nmovl $8, %ecx\ncall __memcpy_chk\n\
+        leaq d+4(%rip), %rdi\nmovl $'z', %esi\nmovl $2, %edx\nmovl $4, %ecx\ncall __memset_chk\n\
+        leaq d(%rip), %rdi\nleaq 1(%rdi), %rsi\nmovl $2, %edx\nmovl $8, %ecx\ncall __memmove_chk\n\
+        xorl %eax, %eax\nret\n";
+    let m = run(src).unwrap();
+    assert_eq!(&m.mem[0x1000..0x1008], b"bccdzz\0\0");
+    let m = run(&src.replace(
+        "movl $8, %ecx\ncall __memcpy_chk",
+        "movl $2, %ecx\ncall __memcpy_chk",
+    ))
+    .unwrap();
+    assert_eq!(m.out, b"buffer overflow detected\n");
+    assert_eq!(m.exit, Some(134));
 }
 
 const RDX: usize = 4;

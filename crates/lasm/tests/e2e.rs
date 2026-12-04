@@ -31,6 +31,16 @@ fn expected_exit_code(source: &str) -> i32 {
         .map_or(0, |code| code.trim().parse().unwrap())
 }
 
+// gcc output in `c/` is named `<program>-<flags>.s` and shares `<program>.out`.
+fn expected_output(input: &Path) -> PathBuf {
+    if input.parent().and_then(Path::file_name) == Some("c".as_ref()) {
+        let stem = input.file_stem().unwrap().to_string_lossy();
+        let program = stem.split('-').next().unwrap();
+        return input.with_file_name(format!("{program}.out"));
+    }
+    input.with_extension("out")
+}
+
 #[test]
 fn programs_produce_expected_output() {
     let root = root();
@@ -42,6 +52,7 @@ fn programs_produce_expected_output() {
     let mut inputs: Vec<_> = [
         ("tests/programs", "riscv"),
         ("tests/programs/x86_64", "x86-64"),
+        ("tests/programs/x86_64/c", "x86-64"),
     ]
     .into_iter()
     .flat_map(|(dir, arch)| {
@@ -73,7 +84,7 @@ fn programs_produce_expected_output() {
             .output()
             .expect("could not start `lune`; install the tools with `rokit install`");
         let stdout = String::from_utf8_lossy(&ran.stdout);
-        let expected = fs::read_to_string(input.with_extension("out")).unwrap_or_default();
+        let expected = fs::read_to_string(expected_output(&input)).unwrap_or_default();
         if stdout != expected {
             failures.push(format!(
                 "{name}: stdout {stdout:?}, expected {expected:?}; stderr: {}",

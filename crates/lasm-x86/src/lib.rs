@@ -3,7 +3,6 @@ mod describe;
 mod flags;
 #[cfg(test)]
 mod interp;
-mod lexer;
 mod lower;
 pub mod parser;
 mod simd;

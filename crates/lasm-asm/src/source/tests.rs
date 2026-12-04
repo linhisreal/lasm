@@ -4,6 +4,7 @@ use super::{Dialect, expand};
 
 const PLAIN: Dialect = Dialect {
     comments: &["//"],
+    marks: "",
     dollar_names: true,
     percent_registers: false,
     operand_chars: "",

@@ -1,6 +1,7 @@
 //! Splits a line into pieces without knowing any instruction.
 
 use super::Dialect;
+use crate::lex::{escaped, integer};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Tok {
@@ -58,29 +59,13 @@ pub(super) fn quoted(text: &str, at: usize) -> usize {
 pub(super) fn character(text: &str) -> i64 {
     let inner = text[1..].strip_suffix('\'').unwrap_or(&text[1..]);
     let inner = if inner.is_empty() { "'" } else { inner };
-    match inner.strip_prefix('\\') {
-        Some("n") => 10,
-        Some("t") => 9,
-        Some("r") => 13,
-        Some("b") => 8,
-        Some("f") => 12,
-        Some(octal) if octal.starts_with(|c: char| c.is_digit(8)) => {
-            i64::from_str_radix(octal, 8).unwrap_or(0)
-        }
-        Some(c) => c.chars().next().map_or(92, |c| c as i64),
-        None => inner.chars().next().map_or(0, |c| c as i64),
+    if let Some(escape) = inner.strip_prefix('\\') {
+        return match escaped(escape) {
+            Some((byte, _)) => byte.unwrap_or(0).into(),
+            None => escape.chars().next().map_or(92, |c| c as i64),
+        };
     }
-}
-
-fn integer(word: &str) -> Option<i64> {
-    let lower = word.to_ascii_lowercase();
-    let (digits, radix) = match lower.as_bytes() {
-        [b'0', b'x', ..] => (&lower[2..], 16),
-        [b'0', b'b', _, ..] => (&lower[2..], 2),
-        [b'0', _, ..] => (&lower[1..], 8),
-        _ => (&lower[..], 10),
-    };
-    u64::from_str_radix(digits, radix).ok().map(|n| n as i64)
+    inner.chars().next().map_or(0, |c| c as i64)
 }
 
 pub(super) fn pieces(text: &str, dialect: &Dialect) -> Vec<Piece> {

@@ -6,12 +6,12 @@ use std::ops::Range;
 
 use lasm_asm::labels::resolve_local_labels;
 
-use super::lexer::{Tok, Token, lex};
 use super::lower::labels::{dots, instruction_symbols};
 use super::lower::layout::{is_alias, layout};
 use super::parser::{number, parse_tokens};
 use crate::a32::native::{arrange, sizes};
 use crate::common::Isa;
+use lasm_asm::lex::{Tok, Token, lex};
 
 type Values = HashMap<String, i64>;
 
@@ -458,7 +458,7 @@ fn addresses(
 
 /// Where the labels are with the lengths an assembler gives instructions.
 pub(crate) fn label_addresses(text: &str, isa: Isa) -> Option<HashMap<String, u32>> {
-    let (tokens, _) = resolve(lex(text, isa == Isa::A32).ok()?, isa);
+    let (tokens, _) = resolve(lex(text, super::parser::dialect(isa)).ok()?, isa);
     let items = dots(parse_tokens(&tokens, isa).ok()?);
     let items = arrange(resolve_local_labels(items, instruction_symbols).ok()?, isa);
     let sizes = sizes(&items, items.len());

@@ -2,7 +2,6 @@
 
 mod constants;
 mod describe;
-mod lexer;
 pub(crate) mod lower;
 pub(crate) mod native;
 pub mod parser;

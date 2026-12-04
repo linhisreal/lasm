@@ -124,16 +124,21 @@ fn examples_compile() {
     let root = root();
     let out_dir = std::env::temp_dir().join("lasm-e2e-examples");
     fs::create_dir_all(&out_dir).unwrap();
-    for entry in fs::read_dir(root.join("examples/riscv")).unwrap() {
-        let input = entry.unwrap().path();
-        let output = out_dir.join(input.with_extension("luau").file_name().unwrap());
-        let built = build(&input, &output);
-        assert!(
-            built.status.success(),
-            "{}: {}",
-            input.display(),
-            String::from_utf8_lossy(&built.stderr)
-        );
+    for (dir, arch) in [("examples/riscv", "riscv"), ("examples/x86_64", "x86-64")] {
+        let mut count = 0;
+        for entry in fs::read_dir(root.join(dir)).unwrap() {
+            let input = entry.unwrap().path();
+            let output = out_dir.join(input.with_extension("luau").file_name().unwrap());
+            let built = build_for(arch, &input, &output);
+            assert!(
+                built.status.success(),
+                "{}: {}",
+                input.display(),
+                String::from_utf8_lossy(&built.stderr)
+            );
+            count += 1;
+        }
+        assert!(count > 0, "no examples in {dir}");
     }
 }
 

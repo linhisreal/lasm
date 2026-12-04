@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value};
 
 use crate::lower::Lowerer;
-use crate::parser::{Item, ItemKind};
+use crate::parser::{Expr, Item, ItemKind, Operand};
 
 const SLOTS: u8 = 96;
 
@@ -17,6 +17,10 @@ pub enum Kind {
     Add {
         carry: bool,
     },
+    /// `adc` and `sbb`: the incoming carry is recovered from the low bit of `a`, `b` and `r`.
+    Carried {
+        sub: bool,
+    },
     Logic,
     /// Only ZF and SF are modeled after a shift.
     Shift,
@@ -28,10 +32,12 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         "cmp" | "sub" | "neg" => Kind::Sub { carry: true },
         "dec" => Kind::Sub { carry: false },
         "add" => Kind::Add { carry: true },
+        "adc" => Kind::Carried { sub: false },
+        "sbb" => Kind::Carried { sub: true },
         "inc" => Kind::Add { carry: false },
         "and" | "or" | "xor" | "test" => Kind::Logic,
         "shl" | "sal" | "shr" | "sar" => Kind::Shift,
-        "adc" | "sbb" | "imul" | "mul" | "div" | "idiv" | "rol" | "ror" => Kind::Opaque,
+        "imul" | "mul" | "div" | "idiv" | "rol" | "ror" => Kind::Opaque,
         _ => return None,
     })
 }
@@ -53,6 +59,47 @@ pub struct Plan {
     pub readers: HashMap<usize, (usize, bool)>,
     pub live: HashSet<usize>,
     pub snapshot: HashSet<usize>,
+    /// For a shift by `%cl`: the producer whose flags it keeps when the count is 0.
+    pub previous: HashMap<usize, Option<usize>>,
+}
+
+enum Count {
+    Zero,
+    Register,
+    Other,
+}
+
+fn shift_count(item: &Item) -> Count {
+    let ItemKind::Instr {
+        mnemonic,
+        size,
+        operands,
+        ..
+    } = &item.kind
+    else {
+        return Count::Other;
+    };
+    if !matches!(
+        mnemonic.as_str(),
+        "shl" | "sal" | "shr" | "sar" | "rol" | "ror"
+    ) {
+        return Count::Other;
+    }
+    let width = size.or(match operands.first() {
+        Some(Operand::Reg(r)) => Some(r.size),
+        Some(Operand::Mem(m)) => m.size,
+        _ => None,
+    });
+    let mask = if width == Some(8) { 63 } else { 31 };
+    match operands.get(1) {
+        Some(Operand::Imm(Expr {
+            sym: None,
+            minus: None,
+            offset,
+        })) if offset & mask == 0 => Count::Zero,
+        Some(Operand::Reg(_)) => Count::Register,
+        _ => Count::Other,
+    }
 }
 
 // Flags are tracked along straight-line code, which may run through the fall-through of a
@@ -84,6 +131,20 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
             if !fusable {
                 plan.snapshot.insert(producer);
             }
+            let mut shift = producer;
+            while let Some(&previous) = plan.previous.get(&shift) {
+                let Some(previous) = previous else {
+                    return Err(Diagnostic::new(
+                        item.line,
+                        item.col,
+                        "flags read here may come from before a label, because the shift count \
+                         in `%cl` can be 0",
+                    ));
+                };
+                plan.live.insert(previous);
+                plan.snapshot.insert(previous);
+                shift = previous;
+            }
         }
         if let Some((_, clean)) = &mut current
             && !mnemonic.starts_with('j')
@@ -91,7 +152,14 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
             *clean = false;
         }
         if producer(mnemonic).is_some() {
-            current = Some((index, true));
+            match shift_count(item) {
+                Count::Zero => {}
+                Count::Register => {
+                    plan.previous.insert(index, current.map(|(p, _)| p));
+                    current = Some((index, true));
+                }
+                Count::Other => current = Some((index, true)),
+            }
         }
         if matches!(mnemonic, "call" | "ret" | "jmp") {
             current = None;
@@ -305,7 +373,7 @@ impl Lowerer<'_> {
         );
         let ar = self.bin(BinOp::Xor, a, r);
         let other = match f.kind {
-            Kind::Add { .. } => {
+            Kind::Add { .. } | Kind::Carried { sub: false } => {
                 let br = self.bin(BinOp::Xor, b, r);
                 self.bin(BinOp::And, ar, br)
             }
@@ -381,6 +449,31 @@ impl Lowerer<'_> {
                     _ => unreachable!("base conditions are listed above"),
                 }
             }
+            Kind::Carried { sub } => {
+                let r = f.r.clone();
+                match base {
+                    "e" => self.zero(&r),
+                    "s" => self.negative(&r, f.size),
+                    "o" => self.overflow(f),
+                    "b" => self.carry_out(f, sub),
+                    "be" => {
+                        let carry = self.carry_out(f, sub);
+                        let zero = self.zero(&r);
+                        self.either(carry, zero)
+                    }
+                    _ => {
+                        let sign = self.negative(&r, f.size);
+                        let over = self.overflow(f);
+                        let less = self.differ(sign, over);
+                        if base == "l" {
+                            less
+                        } else {
+                            let zero = self.zero(&r);
+                            self.either(less, zero)
+                        }
+                    }
+                }
+            }
             Kind::Logic | Kind::Shift => {
                 let r = f.r.clone();
                 match base {
@@ -396,6 +489,27 @@ impl Lowerer<'_> {
             }
         };
         Ok(if negated { test.not() } else { test })
+    }
+
+    /// CF of `adc`/`sbb`. For `sbb` it is `a < b`, or `a == b` with a borrow in;
+    /// for `adc`, `r < a`, or `r == a` with a carry in.
+    fn carry_out(&mut self, f: &Flags, sub: bool) -> Test {
+        let (x, y) = if sub {
+            (f.a.clone(), f.b.clone())
+        } else {
+            (f.r.clone(), f.a.clone())
+        };
+        let other = if sub { f.r[0] } else { f.b[0] };
+        let diff = self.bin(BinOp::Sub, x[0], y[0]);
+        let diff = self.bin(BinOp::Sub, diff, other);
+        let carry_in = self.bin(BinOp::And, diff, Value::Imm(1));
+        let below = self.less(&x, &y, false);
+        let below = self.set(below);
+        let same = self.equal(&x, &y);
+        let same = self.set(same);
+        let tie = self.bin(BinOp::And, same, carry_in);
+        let any = self.bin(BinOp::Or, below, tie);
+        self.truthy(any)
     }
 
     /// Records a producer's flags into the flag slots when a later reader can't re-read them.

@@ -1,6 +1,8 @@
 use std::fmt::Write;
 
-use lasm_ir::{Arch, BinOp, Block, Cond, DATA_BASE, Op, Program, Reg, Terminator, Value, WideOp};
+use lasm_ir::{
+    Arch, BinOp, Block, Cond, DATA_BASE, FloatOp, Op, Program, Reg, Terminator, Value, WideOp,
+};
 
 /// Renders a program as a Luau module that `Runtime.run` from `runtime/` can execute.
 pub fn emit(program: &Program, source_name: &str) -> String {
@@ -40,7 +42,7 @@ pub fn emit(program: &Program, source_name: &str) -> String {
         param("r", uses.regs),
         param("m", uses.mem),
         param("sys", uses.sys),
-        param("rt", uses.int32 || uses.int64 || uses.at),
+        param("rt", uses.int32 || uses.int64 || uses.float || uses.at),
     );
     if uses.int32 {
         let _ = writeln!(out, "\t\tlocal i32 = rt.Int32");
@@ -50,6 +52,9 @@ pub fn emit(program: &Program, source_name: &str) -> String {
     }
     if uses.int64 {
         let _ = writeln!(out, "\t\tlocal i64 = rt.Int64");
+    }
+    if uses.float {
+        let _ = writeln!(out, "\t\tlocal fp = rt.Float");
     }
     let _ = writeln!(out, "\t\treturn {{");
     out.push_str(&body);
@@ -90,6 +95,7 @@ struct Uses {
     sys: bool,
     int32: bool,
     int64: bool,
+    float: bool,
     at: bool,
     modulo: bool,
 }
@@ -296,20 +302,48 @@ impl Emitter {
                     WideOp::Rol => "rol",
                     WideOp::Ror => "ror",
                 };
-                let dst: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
-                let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
-                let dst = dst.join(", ");
-                let call = format!("i64.{name}({})", args.join(", "));
-                if 16 + dst.len() + 3 + call.len() > 100 {
-                    format!("{dst} =\n\t\t\t\t\t{call}")
-                } else {
-                    format!("{dst} = {call}")
-                }
+                self.call(dst, &format!("i64.{name}"), args)
+            }
+            Op::Float {
+                op,
+                bits,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.float = true;
+                let name = match op {
+                    FloatOp::Add => "add",
+                    FloatOp::Sub => "sub",
+                    FloatOp::Mul => "mul",
+                    FloatOp::Div => "div",
+                    FloatOp::Min => "min",
+                    FloatOp::Max => "max",
+                    FloatOp::Sqrt => "sqrt",
+                    FloatOp::Compare => "compare",
+                    FloatOp::FromInt => "fromInt",
+                    FloatOp::Truncate => "truncate",
+                    FloatOp::Round => "round",
+                    FloatOp::Widen => "widen",
+                    FloatOp::Narrow => "narrow",
+                };
+                self.call(dst, &format!("fp.{name}{bits}"), args)
             }
             Op::Trap(ref message) => {
                 let message = escape(format!("lasm: {message}").as_bytes());
                 format!("error(\"{message}\", 0)")
             }
+        }
+    }
+
+    fn call(&mut self, dst: &[Reg], function: &str, args: &[Value]) -> String {
+        let dst: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
+        let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
+        let dst = dst.join(", ");
+        let call = format!("{function}({})", args.join(", "));
+        if 16 + dst.len() + 3 + call.len() > 100 {
+            format!("{dst} =\n\t\t\t\t\t{call}")
+        } else {
+            format!("{dst} = {call}")
         }
     }
 
@@ -467,6 +501,54 @@ done:
             }],
         };
         insta::assert_snapshot!(emit(&program, "wide.s"));
+    }
+
+    #[test]
+    fn snapshot_float_ops() {
+        let (r, imm) = (|n| Value::Reg(Reg(n)), Value::Imm);
+        let program = Program {
+            arch: Arch::X86_64,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops: vec![
+                    Op::Float {
+                        op: FloatOp::Add,
+                        bits: 64,
+                        dst: vec![Reg(32), Reg(33)],
+                        args: vec![r(32), r(33), r(36), r(37)],
+                    },
+                    Op::Float {
+                        op: FloatOp::Sqrt,
+                        bits: 32,
+                        dst: vec![Reg(32)],
+                        args: vec![r(36)],
+                    },
+                    Op::Float {
+                        op: FloatOp::Compare,
+                        bits: 64,
+                        dst: vec![Reg(96)],
+                        args: vec![r(32), r(33), r(36), r(37)],
+                    },
+                    Op::Float {
+                        op: FloatOp::Truncate,
+                        bits: 64,
+                        dst: vec![Reg(0), Reg(1)],
+                        args: vec![r(32), r(33), imm(32)],
+                    },
+                    Op::Float {
+                        op: FloatOp::FromInt,
+                        bits: 32,
+                        dst: vec![Reg(40)],
+                        args: vec![r(0), r(1), imm(64)],
+                    },
+                ],
+                term: Terminator::Next(0x8000_0004),
+            }],
+        };
+        insta::assert_snapshot!(emit(&program, "float.s"));
     }
 
     #[test]

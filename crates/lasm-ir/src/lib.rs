@@ -92,6 +92,32 @@ pub enum WideOp {
     Ror,
 }
 
+/// IEEE float operations on bit patterns held in register words: a 64-bit float is two words,
+/// low first, and a 32-bit float is one. `Op::Float::bits` is the width of the float operand.
+/// `Add` through `Max` take `[a.., b..]`, `Sqrt` takes `[a..]`, and they write one float.
+/// `Min` is `a < b ? a : b` and `Max` is `a > b ? a : b`, so an unordered pair gives `b`.
+/// `Compare` takes `[a.., b..]` and writes one word: 0 greater, 1 less, 2 equal, 3 unordered.
+/// `FromInt` takes `[lo, hi, intbits]`, a signed integer of that width, and writes a float.
+/// `Truncate` and `Round` (to nearest even) take `[a.., intbits]` and write `[lo, hi]`, a signed
+/// integer of that width, zero-extended; NaN or a result out of range gives its most negative value.
+/// `Widen` turns a 32-bit float into a 64-bit one and `Narrow` a 64-bit float into a 32-bit one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FloatOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Min,
+    Max,
+    Sqrt,
+    Compare,
+    FromInt,
+    Truncate,
+    Round,
+    Widen,
+    Narrow,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Op {
     Mov {
@@ -134,6 +160,12 @@ pub enum Op {
     },
     Wide {
         op: WideOp,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
+    Float {
+        op: FloatOp,
+        bits: u8,
         dst: Vec<Reg>,
         args: Vec<Value>,
     },

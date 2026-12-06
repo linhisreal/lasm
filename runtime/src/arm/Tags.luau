@@ -1,7 +1,7 @@
 --!strict
-local TWO_32 = 4294967296
-local GRANULE = 16
-local PLAIN = 0
+const TWO_32 = 4294967296
+const GRANULE = 16
+const PLAIN = 0
 
 export type Tags = {
 	check: (base: number, offset: number, high: number, size: number) -> (),
@@ -20,24 +20,22 @@ export type Tags = {
 	control: (word: number?) -> number,
 }
 
-local Tags = {}
-
-function Tags.new(
+export function new(
 	size: number,
 	at: (number, number, number) -> number,
 	atStore: (number, number, number) -> number
 ): Tags
-	local tags = buffer.create(math.ceil(size / GRANULE))
+	const tags = buffer.create(math.ceil(size / GRANULE))
 	local word, off, left = 0, 0, 0xFFFF
 	local start, noise = 0, 0xACE1
 	local checks = false
 
-	local function step(tag: number, by: number): number
+	const function step(tag: number, by: number): number
 		if left == 0xFFFF then
 			return 0
 		end
 
-		local function skip()
+		const function skip()
 			while bit32.btest(left, bit32.lshift(1, tag)) do
 				tag = (tag + 1) % 16
 			end
@@ -53,9 +51,9 @@ function Tags.new(
 		return tag
 	end
 
-	local function mismatch(addr: number, tag: number, bytes: number): number?
+	const function mismatch(addr: number, tag: number, bytes: number): number?
 		for k = addr // GRANULE, (addr + bytes - 1) // GRANULE do
-			local held = buffer.readu8(tags, k)
+			const held = buffer.readu8(tags, k)
 			if held ~= tag and held ~= PLAIN then
 				return held
 			end
@@ -63,14 +61,14 @@ function Tags.new(
 		return nil
 	end
 
-	local function tested(
+	const function tested(
 		base: number,
 		offset: number,
 		high: number,
 		bytes: number
 	): (number, number, number?)
-		local addr = (base + offset) % TWO_32
-		local tag = GRANULE + bit32.extract(high, 24, 4)
+		const addr = (base + offset) % TWO_32
+		const tag = GRANULE + bit32.extract(high, 24, 4)
 		if not checks or bytes == 0 or addr + bytes > size then
 			return addr, tag, nil
 		end
@@ -79,11 +77,11 @@ function Tags.new(
 
 	return {
 		matches = function(base, offset, high, bytes)
-			local _, _, held = tested(base, offset, high, bytes)
+			const _, _, held = tested(base, offset, high, bytes)
 			return if held then 0 else 1
 		end,
 		check = function(base, offset, high, bytes)
-			local addr, tag, held = tested(base, offset, high, bytes)
+			const addr, tag, held = tested(base, offset, high, bytes)
 			if held then
 				error(
 					string.format(
@@ -105,7 +103,7 @@ function Tags.new(
 			return mismatch(addr, GRANULE + bit32.extract(high, 24, 4), bytes) == nil
 		end,
 		get = function(addr)
-			local held = buffer.readu8(tags, at(addr, 0, 1) // GRANULE)
+			const held = buffer.readu8(tags, at(addr, 0, 1) // GRANULE)
 			return if held == PLAIN then 0 else held - GRANULE
 		end,
 		set = function(addr, tag, bytes)
@@ -114,7 +112,7 @@ function Tags.new(
 			elseif addr % GRANULE ~= 0 or bytes % GRANULE ~= 0 then
 				error(string.format("lasm: storing a tag at 0x%08x, not 16-byte aligned", addr), 0)
 			end
-			local first = atStore(addr, 0, bytes) // GRANULE
+			const first = atStore(addr, 0, bytes) // GRANULE
 			for k = first, first + bytes // GRANULE - 1 do
 				if buffer.readu8(tags, k) ~= PLAIN then
 					buffer.writeu8(tags, k, GRANULE + tag)
@@ -124,7 +122,7 @@ function Tags.new(
 		pick = function(mask)
 			local by = 0
 			for bit = 0, 3 do
-				local top = bit32.extract(
+				const top = bit32.extract(
 					bit32.bxor(
 						noise,
 						bit32.rshift(noise, 2),
@@ -136,7 +134,7 @@ function Tags.new(
 				noise = noise // 2 + top * 0x8000
 				by += top * 2 ^ bit
 			end
-			local before = left
+			const before = left
 			left = bit32.bor(left, mask % 0x10000)
 			start = step(start, by)
 			left = before
@@ -167,5 +165,3 @@ function Tags.new(
 		end,
 	}
 end
-
-return Tags

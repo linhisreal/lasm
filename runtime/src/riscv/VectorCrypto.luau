@@ -1,8 +1,8 @@
 --!strict
-local Crypto = require("../math/Crypto")
-local Int64 = require("../math/Int64")
-local Simd = require("../math/Simd")
-local VectorInt = require("./VectorInt")
+const VectorInt = require("./VectorInt")
+const Crypto = require("@lasm/math/Crypto")
+const Int64 = require("@lasm/math/Int64")
+const Simd = require("@lasm/math/Simd")
 
 type Words = { number }
 
@@ -17,41 +17,45 @@ export type File = {
 	bytes: number,
 }
 
-local simd: { [string]: (...number) -> ...number } = Simd :: any
-local crypto: { [string]: (...number) -> ...number } = Crypto :: any
+const simd: { [string]: (...number) -> ...number } = Simd :: any
+const crypto: { [string]: (...number) -> ...number } = Crypto :: any
 
-local TWO_32 = 4294967296
-local bxor, band, lrotate, rrotate = bit32.bxor, bit32.band, bit32.lrotate, bit32.rrotate
-local bor, btest, byteswap, lshift, rshift =
-	bit32.bor, bit32.btest, bit32.byteswap, bit32.lshift, bit32.rshift
+const TWO_32 = 4294967296
+const bxor, band, lrotate, rrotate = bit32.bxor, bit32.band, bit32.lrotate, bit32.rrotate
+const bor, btest, byteswap, lshift, rshift =
+	bit32.bor,
+	bit32.btest,
+	bit32.byteswap,
+	bit32.lshift,
+	bit32.rshift
 
-local function aes(name: string, d: Words, key: Words): Words
+const function aes(name: string, d: Words, key: Words): Words
 	return { simd[name](d[1], d[2], d[3], d[4], key[1], key[2], key[3], key[4]) }
 end
 
-local function substitute(w: number, turn: boolean): number
-	local plain, turned = simd.aeskeygen8(0, w, 0, 0, 0)
+const function substitute(w: number, turn: boolean): number
+	const plain, turned = simd.aeskeygen8(0, w, 0, 0, 0)
 	return if turn then turned else plain
 end
 
-local RCON: { number } = { 1, 2, 4, 8, 16, 32, 64, 128, 0x1B, 0x36 }
+const RCON: { number } = { 1, 2, 4, 8, 16, 32, 64, 128, 0x1B, 0x36 }
 
-local function chain(first: number, d: Words): Words
-	local a = bxor(first, d[1])
-	local b = bxor(a, d[2])
-	local c = bxor(b, d[3])
+const function chain(first: number, d: Words): Words
+	const a = bxor(first, d[1])
+	const b = bxor(a, d[2])
+	const c = bxor(b, d[3])
 	return { a, b, c, bxor(c, d[4]) }
 end
 
-local function brev(w: number): number
+const function brev(w: number): number
 	return VectorInt.narrow.brev8(w, 0, 0, 0, 0)
 end
 
-local function multiply(y: Words, h: Words, _: Words?): Words
+const function multiply(y: Words, h: Words, _: Words?): Words
 	local z0, z1, z2, z3 = 0, 0, 0, 0
 	local h0, h1, h2, h3 = brev(h[1]), brev(h[2]), brev(h[3]), brev(h[4])
 	for i = 1, 4 do
-		local s = brev(y[i])
+		const s = brev(y[i])
 		for bit = 0, 31 do
 			if btest(s, lshift(1, bit)) then
 				z0 = bxor(z0, h0)
@@ -59,7 +63,7 @@ local function multiply(y: Words, h: Words, _: Words?): Words
 				z2 = bxor(z2, h2)
 				z3 = bxor(z3, h3)
 			end
-			local out = rshift(h3, 31)
+			const out = rshift(h3, 31)
 			h3 = lshift(h3, 1) + rshift(h2, 31)
 			h2 = lshift(h2, 1) + rshift(h1, 31)
 			h1 = lshift(h1, 1) + rshift(h0, 31)
@@ -74,15 +78,15 @@ local function multiply(y: Words, h: Words, _: Words?): Words
 	}
 end
 
-local function sigma(w: number, a: number, b: number, shift: number): number
+const function sigma(w: number, a: number, b: number, shift: number): number
 	return bxor(rrotate(w, a), rrotate(w, b), rshift(w, shift))
 end
 
-local function sum(w: number, a: number, b: number, c: number): number
+const function sum(w: number, a: number, b: number, c: number): number
 	return bxor(rrotate(w, a), rrotate(w, b), rrotate(w, c))
 end
 
-local function mixed(
+const function mixed(
 	lo: number,
 	hi: number,
 	a: number,
@@ -90,14 +94,14 @@ local function mixed(
 	c: number,
 	shift: boolean
 ): (number, number)
-	local alo, ahi = Int64.ror(lo, hi, a, 64)
-	local blo, bhi = Int64.ror(lo, hi, b, 64)
-	local clo, chi = (if shift then Int64.shr else Int64.ror)(lo, hi, c, 64)
+	const alo, ahi = Int64.ror(lo, hi, a, 64)
+	const blo, bhi = Int64.ror(lo, hi, b, 64)
+	const clo, chi = (if shift then Int64.shr else Int64.ror)(lo, hi, c, 64)
 	return bxor(alo, blo, clo), bxor(ahi, bhi, chi)
 end
 
-local function total(...: number): (number, number)
-	local all = { ... }
+const function total(...: number): (number, number)
+	const all = { ... }
 	local lo, hi = 0, 0
 	for i = 1, #all, 2 do
 		lo += all[i]
@@ -106,31 +110,31 @@ local function total(...: number): (number, number)
 	return lo % TWO_32, (hi + lo // TWO_32) % TWO_32
 end
 
-local function schedule32(d: Words, s: Words, m: Words): Words
-	local function s0(w: number): number
+const function schedule32(d: Words, s: Words, m: Words): Words
+	const function s0(w: number): number
 		return sigma(w, 7, 18, 3)
 	end
 
-	local function s1(w: number): number
+	const function s1(w: number): number
 		return sigma(w, 17, 19, 10)
 	end
 
-	local a = (s1(m[3]) + s[2] + s0(d[2]) + d[1]) % TWO_32
-	local b = (s1(m[4]) + s[3] + s0(d[3]) + d[2]) % TWO_32
-	local c = (s1(a) + s[4] + s0(d[4]) + d[3]) % TWO_32
+	const a = (s1(m[3]) + s[2] + s0(d[2]) + d[1]) % TWO_32
+	const b = (s1(m[4]) + s[3] + s0(d[3]) + d[2]) % TWO_32
+	const c = (s1(a) + s[4] + s0(d[4]) + d[3]) % TWO_32
 	return { a, b, c, (s1(b) + m[1] + s0(s[1]) + d[4]) % TWO_32 }
 end
 
-local function schedule64(d: Words, s: Words, m: Words): Words
-	local function s0(w: Words, at: number): (number, number)
+const function schedule64(d: Words, s: Words, m: Words): Words
+	const function s0(w: Words, at: number): (number, number)
 		return mixed(w[at], w[at + 1], 1, 8, 7, true)
 	end
 
-	local function s1(lo: number, hi: number): (number, number)
+	const function s1(lo: number, hi: number): (number, number)
 		return mixed(lo, hi, 19, 61, 6, true)
 	end
 
-	local function word(
+	const function word(
 		lo: number,
 		hi: number,
 		from: Words,
@@ -139,37 +143,37 @@ local function schedule64(d: Words, s: Words, m: Words): Words
 		nearAt: number,
 		i: number
 	): (number, number)
-		local xlo, xhi = s1(lo, hi)
-		local ylo, yhi = s0(near, nearAt)
+		const xlo, xhi = s1(lo, hi)
+		const ylo, yhi = s0(near, nearAt)
 		return total(xlo, xhi, from[at], from[at + 1], ylo, yhi, d[i], d[i + 1])
 	end
 
-	local a0, a1 = word(m[5], m[6], s, 3, d, 3, 1)
-	local b0, b1 = word(m[7], m[8], s, 5, d, 5, 3)
-	local c0, c1 = word(a0, a1, s, 7, d, 7, 5)
-	local e0, e1 = word(b0, b1, m, 1, s, 1, 7)
+	const a0, a1 = word(m[5], m[6], s, 3, d, 3, 1)
+	const b0, b1 = word(m[7], m[8], s, 5, d, 5, 3)
+	const c0, c1 = word(a0, a1, s, 7, d, 7, 5)
+	const e0, e1 = word(b0, b1, m, 1, s, 1, 7)
 	return { a0, a1, b0, b1, c0, c1, e0, e1 }
 end
 
-local function rounds32(d: Words, s: Words, m: Words, from: number): Words
+const function rounds32(d: Words, s: Words, m: Words, from: number): Words
 	local a, b, e, f = s[4], s[3], s[2], s[1]
 	local c, dd, g, h = d[4], d[3], d[2], d[1]
 	for i = 1, 2 do
-		local t1 = h + sum(e, 6, 11, 25) + bxor(band(e, f), band(TWO_32 - 1 - e, g)) + m[from + i]
-		local t2 = sum(a, 2, 13, 22) + bxor(band(a, b), band(a, c), band(b, c))
+		const t1 = h + sum(e, 6, 11, 25) + bxor(band(e, f), band(TWO_32 - 1 - e, g)) + m[from + i]
+		const t2 = sum(a, 2, 13, 22) + bxor(band(a, b), band(a, c), band(b, c))
 		h, g, f, e = g, f, e, (dd + t1) % TWO_32
 		dd, c, b, a = c, b, a, (t1 + t2) % TWO_32
 	end
 	return { f, e, b, a }
 end
 
-local function rounds64(d: Words, s: Words, m: Words, from: number): Words
+const function rounds64(d: Words, s: Words, m: Words, from: number): Words
 	local a0, a1, b0, b1, e0, e1, f0, f1 = s[7], s[8], s[5], s[6], s[3], s[4], s[1], s[2]
 	local c0, c1, d0, d1, g0, g1, h0, h1 = d[7], d[8], d[5], d[6], d[3], d[4], d[1], d[2]
 	for i = 1, 2 do
-		local x0, x1 = mixed(e0, e1, 14, 18, 41, false)
-		local at = 2 * (from + i) - 1
-		local t0, t1 = total(
+		const x0, x1 = mixed(e0, e1, 14, 18, 41, false)
+		const at = 2 * (from + i) - 1
+		const t0, t1 = total(
 			h0,
 			h1,
 			x0,
@@ -179,9 +183,9 @@ local function rounds64(d: Words, s: Words, m: Words, from: number): Words
 			m[at],
 			m[at + 1]
 		)
-		local y0, y1 = mixed(a0, a1, 28, 34, 39, false)
-		local z0 = bxor(band(a0, b0), band(a0, c0), band(b0, c0))
-		local z1 = bxor(band(a1, b1), band(a1, c1), band(b1, c1))
+		const y0, y1 = mixed(a0, a1, 28, 34, 39, false)
+		const z0 = bxor(band(a0, b0), band(a0, c0), band(b0, c0))
+		const z1 = bxor(band(a1, b1), band(a1, c1), band(b1, c1))
 		h0, h1, g0, g1, f0, f1 = g0, g1, f0, f1, e0, e1
 		e0, e1 = total(d0, d1, t0, t1)
 		d0, d1, c0, c1, b0, b1 = c0, c1, b0, b1, a0, a1
@@ -190,16 +194,16 @@ local function rounds64(d: Words, s: Words, m: Words, from: number): Words
 	return { f0, f1, e0, e1, b0, b1, a0, a1 }
 end
 
-local function swapped(words: Words): Words
-	local out = table.create(#words, 0)
+const function swapped(words: Words): Words
+	const out = table.create(#words, 0)
 	for i, w in words do
 		out[i] = byteswap(w)
 	end
 	return out
 end
 
-local function expand(s: Words, m: Words): Words
-	local w = swapped(m)
+const function expand(s: Words, m: Words): Words
+	const w = swapped(m)
 	table.move(swapped(s), 1, 8, 9, w)
 	for t = 17, 24 do
 		local x = bxor(w[t - 16], w[t - 9], lrotate(w[t - 3], 15))
@@ -209,19 +213,19 @@ local function expand(s: Words, m: Words): Words
 	return swapped(table.move(w, 17, 24, 1, {}))
 end
 
-local function compress(state: Words, words: Words, round: number): Words
-	local s, w = swapped(state), swapped(words)
+const function compress(state: Words, words: Words, round: number): Words
+	const s, w = swapped(state), swapped(words)
 	local a, b, c, d, e, f, g, h = s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8]
 	for i = 0, 1 do
-		local j = 2 * round + i
-		local early = j < 16
-		local t = lrotate(if early then 0x79CC4519 else 0x7A879D8A, j % 32)
-		local ss1 = lrotate((lrotate(a, 12) + e + t) % TWO_32, 7)
-		local ss2 = bxor(ss1, lrotate(a, 12))
-		local ff = if early then bxor(a, b, c) else bor(band(a, b), band(a, c), band(b, c))
-		local gg = if early then bxor(e, f, g) else bor(band(e, f), band(TWO_32 - 1 - e, g))
-		local t1 = (ff + d + ss2 + bxor(w[1 + i], w[5 + i])) % TWO_32
-		local t2 = (gg + h + ss1 + w[1 + i]) % TWO_32
+		const j = 2 * round + i
+		const early = j < 16
+		const t = lrotate(if early then 0x79CC4519 else 0x7A879D8A, j % 32)
+		const ss1 = lrotate((lrotate(a, 12) + e + t) % TWO_32, 7)
+		const ss2 = bxor(ss1, lrotate(a, 12))
+		const ff = if early then bxor(a, b, c) else bor(band(a, b), band(a, c), band(b, c))
+		const gg = if early then bxor(e, f, g) else bor(band(e, f), band(TWO_32 - 1 - e, g))
+		const t1 = (ff + d + ss2 + bxor(w[1 + i], w[5 + i])) % TWO_32
+		const t2 = (gg + h + ss1 + w[1 + i]) % TWO_32
 		d, c, b, a = c, lrotate(b, 9), a, t1
 		h, g, f = g, lrotate(f, 19), e
 		e = bxor(t2, lrotate(t2, 9), lrotate(t2, 17))
@@ -229,21 +233,19 @@ local function compress(state: Words, words: Words, round: number): Words
 	return swapped({ a, b, c, d, e, f, g, h })
 end
 
-local VectorCrypto = {}
+export function install(unit: { [string]: any }, r: File)
+	const file = r.file
 
-function VectorCrypto.install(unit: { [string]: any }, r: File)
-	local file = r.file
-
-	local function read(at: number, words: number): Words
-		local out = table.create(words, 0)
+	const function read(at: number, words: number): Words
+		const out = table.create(words, 0)
 		for i = 1, words do
 			out[i] = buffer.readu32(file, at + 4 * i - 4)
 		end
 		return out
 	end
 
-	local function groups(size: number, wide: boolean): number
-		local sew, vl = r.sew(), r.vl()
+	const function groups(size: number, wide: boolean): number
+		const sew, vl = r.sew(), r.vl()
 		if sew ~= 32 and not (wide and sew == 64) then
 			error(`lasm: illegal vector instruction: no cryptography on {sew}-bit elements`, 0)
 		elseif
@@ -256,7 +258,7 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 		return vl / size
 	end
 
-	local function each(
+	const function each(
 		size: number,
 		wide: boolean,
 		vd: number,
@@ -265,29 +267,29 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 		one: boolean,
 		f: (Words, Words, Words) -> Words
 	)
-		local n = r.sew()
-		local d = r.group(vd, n)
-		local count = groups(size, wide)
-		local a = if one then vs2 * r.bytes else r.group(vs2, n)
-		local b = if vs1 then r.group(vs1, n) else 0
+		const n = r.sew()
+		const d = r.group(vd, n)
+		const count = groups(size, wide)
+		const a = if one then vs2 * r.bytes else r.group(vs2, n)
+		const b = if vs1 then r.group(vs1, n) else 0
 		if one or wide or size == 8 then
 			r.overlap(vd, vs2, n, if one then 1 else n)
 			if vs1 and wide then
 				r.overlap(vd, vs1, n, n)
 			end
 		end
-		local words = size * n / 32
+		const words = size * n / 32
 		for i = r.start() / size, count - 1 do
-			local at = i * words * 4
-			local s = read(a + (if one then 0 else at), words)
-			local out = f(read(d + at, words), s, if vs1 then read(b + at, words) else {})
+			const at = i * words * 4
+			const s = read(a + (if one then 0 else at), words)
+			const out = f(read(d + at, words), s, if vs1 then read(b + at, words) else {})
 			for k, w in out do
 				buffer.writeu32(file, d + at + 4 * k - 4, w)
 			end
 		end
 	end
 
-	local function rounds(name: string, f: (Words, Words, Words) -> Words)
+	const function rounds(name: string, f: (Words, Words, Words) -> Words)
 		unit[`{name}_vv`] = function(vd: number, vs2: number)
 			each(4, false, vd, vs2, nil, false, f)
 		end
@@ -327,15 +329,15 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 		if round < 2 or round > 14 then
 			round = bxor(round, 8)
 		end
-		local even = round % 2 == 0
+		const even = round % 2 == 0
 		each(4, false, vd, vs2, nil, false, function(d, s)
-			local first = substitute(s[4], even)
+			const first = substitute(s[4], even)
 			return chain(if even then bxor(first, RCON[round // 2]) else first, d)
 		end)
 	end
 
 	function unit.vsm4k_vi(vd: number, vs2: number, round: number)
-		local constants = table.create(4, 0)
+		const constants = table.create(4, 0)
 		for i = 0, 3 do
 			for j = 0, 3 do
 				constants[i + 1] = constants[i + 1] * 256
@@ -360,10 +362,12 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 
 	function unit.vghsh_vv(vd: number, vs2: number, vs1: number)
 		each(4, false, vd, vs2, vs1, false, function(d, h, x)
-			return multiply(
-				{ bxor(d[1], x[1]), bxor(d[2], x[2]), bxor(d[3], x[3]), bxor(d[4], x[4]) },
-				h
-			)
+			return multiply({
+				bxor(d[1], x[1]),
+				bxor(d[2], x[2]),
+				bxor(d[3], x[3]),
+				bxor(d[4], x[4])
+			}, h)
 		end)
 	end
 
@@ -377,7 +381,7 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 
 	for name, from in { vsha2cl_vv = 0, vsha2ch_vv = 2 } :: { [string]: number } do
 		unit[name] = function(vd: number, vs2: number, vs1: number)
-			local f = if r.sew() == 64 then rounds64 else rounds32
+			const f = if r.sew() == 64 then rounds64 else rounds32
 			each(4, true, vd, vs2, vs1, false, function(d, s, m)
 				return f(d, s, m, from)
 			end)
@@ -396,5 +400,3 @@ function VectorCrypto.install(unit: { [string]: any }, r: File)
 		end)
 	end
 end
-
-return VectorCrypto

@@ -225,7 +225,7 @@ fn fields(out: &mut String, program: &Program, uses: &Uses) {
 }
 
 fn signature(out: &mut String, program: &Program, emitter: &Emitter, runtime: bool) {
-    // Selene wants an unused parameter to start with `_`.
+    // instar wants an unused parameter to start with `_`.
     let (uses, regs) = (&emitter.uses, !emitter.order.is_empty());
     let (open, comma, close) = if program.blocks.len() > INFERRED_BLOCKS {
         let close = "\n\t): { [number]: () -> ...number? }";

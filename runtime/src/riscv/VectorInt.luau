@@ -1,25 +1,25 @@
 --!strict
-local Int32 = require("../math/Int32")
-local Int64 = require("../math/Int64")
+const Int32 = require("@lasm/math/Int32")
+const Int64 = require("@lasm/math/Int64")
 
-local TWO_32 = 4294967296
-local SIGN = 0x80000000
-local ONES = 0xFFFFFFFF
+const TWO_32 = 4294967296
+const SIGN = 0x80000000
+const ONES = 0xFFFFFFFF
 
-local band, bor, bxor = bit32.band, bit32.bor, bit32.bxor
-local lshift, rshift, arshift = bit32.lshift, bit32.rshift, bit32.arshift
-local btest, byteswap, countlz, countrz = bit32.btest, bit32.byteswap, bit32.countlz, bit32.countrz
+const band, bor, bxor = bit32.band, bit32.bor, bit32.bxor
+const lshift, rshift, arshift = bit32.lshift, bit32.rshift, bit32.arshift
+const btest, byteswap, countlz, countrz = bit32.btest, bit32.byteswap, bit32.countlz, bit32.countrz
 
 -- `f(a, b, 2^bits, bits, rounding mode)`; the second result is true if it saturated.
 export type Narrow = (number, number, number, number, number) -> ...any
 -- `f(a low, a high, b low, b high, rounding mode)`.
 export type Wide = (number, number, number, number, number) -> ...any
 
-local function signed(x: number, m: number): number
+const function signed(x: number, m: number): number
 	return if x >= m / 2 then x - m else x
 end
 
-local function clamp(x: number, m: number): (number, boolean?)
+const function clamp(x: number, m: number): (number, boolean?)
 	if x >= m / 2 then
 		return m / 2 - 1, true
 	elseif x < -m / 2 then
@@ -28,8 +28,8 @@ local function clamp(x: number, m: number): (number, boolean?)
 	return x % m, nil
 end
 
-local function increment(mode: number, odd: boolean, half: boolean, rest: boolean): number
-	-- What a right shift adds: `half` is the last bit shifted out, `rest` whether any below it is set.
+const function increment(mode: number, odd: boolean, half: boolean, rest: boolean): number
+	-- `half` is the last bit shifted out, and `rest` whether any below it is set.
 	local up
 	if mode == 0 then
 		up = half
@@ -43,36 +43,36 @@ local function increment(mode: number, odd: boolean, half: boolean, rest: boolea
 	return if up then 1 else 0
 end
 
-local function rounded(x: number, by: number, mode: number): number
+const function rounded(x: number, by: number, mode: number): number
 	-- `x` is exact, so it may be negative.
 	if by == 0 then
 		return x
 	end
-	local scale = 2 ^ by
-	local down = x // scale
-	local out = x - down * scale
+	const scale = 2 ^ by
+	const down = x // scale
+	const out = x - down * scale
 	return down + increment(mode, down % 2 == 1, out >= scale / 2, out % (scale / 2) ~= 0)
 end
 
-local function add(al: number, ah: number, bl: number, bh: number): (number, number)
-	local lo = al + bl
+export function add(al: number, ah: number, bl: number, bh: number): (number, number)
+	const lo = al + bl
 	return lo % TWO_32, (ah + bh + lo // TWO_32) % TWO_32
 end
 
-local function sub(al: number, ah: number, bl: number, bh: number): (number, number)
-	local lo = al - bl
+export function sub(al: number, ah: number, bl: number, bh: number): (number, number)
+	const lo = al - bl
 	return lo % TWO_32, (ah - bh + lo // TWO_32) % TWO_32
 end
 
-local function below(al: number, ah: number, bl: number, bh: number): boolean
+export function below(al: number, ah: number, bl: number, bh: number): boolean
 	return ah < bh or (ah == bh and al < bl)
 end
 
-local function less(al: number, ah: number, bl: number, bh: number): boolean
+const function less(al: number, ah: number, bl: number, bh: number): boolean
 	return below(al, (ah + SIGN) % TWO_32, bl, (bh + SIGN) % TWO_32)
 end
 
-local function shl(lo: number, hi: number, n: number): (number, number)
+const function shl(lo: number, hi: number, n: number): (number, number)
 	if n == 0 then
 		return lo, hi
 	elseif n >= 32 then
@@ -81,7 +81,7 @@ local function shl(lo: number, hi: number, n: number): (number, number)
 	return lshift(lo, n), bor(lshift(hi, n), rshift(lo, 32 - n))
 end
 
-local function shr(lo: number, hi: number, n: number): (number, number)
+const function shr(lo: number, hi: number, n: number): (number, number)
 	if n == 0 then
 		return lo, hi
 	elseif n >= 32 then
@@ -90,7 +90,7 @@ local function shr(lo: number, hi: number, n: number): (number, number)
 	return bor(rshift(lo, n), lshift(hi, 32 - n)), rshift(hi, n)
 end
 
-local function sar(lo: number, hi: number, n: number): (number, number)
+const function sar(lo: number, hi: number, n: number): (number, number)
 	if n == 0 then
 		return lo, hi
 	elseif n >= 32 then
@@ -99,17 +99,17 @@ local function sar(lo: number, hi: number, n: number): (number, number)
 	return bor(rshift(lo, n), lshift(hi, 32 - n)), arshift(hi, n)
 end
 
-local function carried(lo: number, hi: number, by: number): (number, number)
+const function carried(lo: number, hi: number, by: number): (number, number)
 	return if by == 0 then lo else (lo + 1) % TWO_32,
 		if by == 1 and lo == ONES then (hi + 1) % TWO_32 else hi
 end
 
-local function lost(lo: number, hi: number, n: number, mode: number): number
+const function lost(lo: number, hi: number, n: number, mode: number): number
 	if n == 0 then
 		return 0
 	end
-	local outLo, outHi = shl(lo, hi, 64 - n)
-	local keptLo = shr(lo, hi, n)
+	const outLo, outHi = shl(lo, hi, 64 - n)
+	const keptLo = shr(lo, hi, n)
 	return increment(
 		mode,
 		if n == 64 then false else keptLo % 2 == 1,
@@ -118,40 +118,40 @@ local function lost(lo: number, hi: number, n: number, mode: number): number
 	)
 end
 
-local function divu(al: number, ah: number, bl: number, bh: number): ...number
+const function divu(al: number, ah: number, bl: number, bh: number): ...number
 	return Int64.divu(al, ah, 0, 0, bl, bh, 64)
 end
 
-local function divs(al: number, ah: number, bl: number, bh: number): ...number
+const function divs(al: number, ah: number, bl: number, bh: number): ...number
 	if ah == SIGN and al == 0 and bl == ONES and bh == ONES then
 		return 0, SIGN, 0, 0
 	end
-	local sign = if ah >= SIGN then ONES else 0
+	const sign = if ah >= SIGN then ONES else 0
 	return Int64.divs(al, ah, sign, sign, bl, bh, 64)
 end
 
-local function reverse(x: number): number
+const function reverse(x: number): number
 	x = bor(rshift(band(x, 0xAAAAAAAA), 1), lshift(band(x, 0x55555555), 1))
 	x = bor(rshift(band(x, 0xCCCCCCCC), 2), lshift(band(x, 0x33333333), 2))
 	return bor(rshift(band(x, 0xF0F0F0F0), 4), lshift(band(x, 0x0F0F0F0F), 4))
 end
 
-local function ones(x: number): number
+const function ones(x: number): number
 	x -= band(rshift(x, 1), 0x55555555)
 	x = band(x, 0x33333333) + band(rshift(x, 2), 0x33333333)
 	x = band(x + rshift(x, 4), 0x0F0F0F0F)
 	return (x * 0x01010101 // 0x1000000) % 256
 end
 
-local function clmul(al: number, ah: number, bl: number, bh: number): ...number
+const function clmul(al: number, ah: number, bl: number, bh: number): ...number
 	local r0, r1, r2, r3 = 0, 0, 0, 0
 	for i = 0, 63 do
 		if btest(if i < 32 then bl else bh, lshift(1, i % 32)) then
-			local l0, l1 = shl(al, ah, i)
+			const l0, l1 = shl(al, ah, i)
 			r0 = bxor(r0, l0)
 			r1 = bxor(r1, l1)
 			if i > 0 then
-				local h0, h1 = shr(al, ah, 64 - i)
+				const h0, h1 = shr(al, ah, 64 - i)
 				r2 = bxor(r2, h0)
 				r3 = bxor(r3, h1)
 			end
@@ -160,7 +160,7 @@ local function clmul(al: number, ah: number, bl: number, bh: number): ...number
 	return r0, r1, r2, r3
 end
 
-local narrow: { [string]: Narrow } = {
+export const narrow: { [string]: Narrow } = {
 	add = function(a, b, m)
 		return (a + b) % m
 	end,
@@ -192,11 +192,11 @@ local narrow: { [string]: Narrow } = {
 		return signed(a, m) // 2 ^ (b % n) % m
 	end,
 	rol = function(a, b, m, n)
-		local by = b % n
+		const by = b % n
 		return lshift(a, by) % m + (if by == 0 then 0 else rshift(a, n - by))
 	end,
 	ror = function(a, b, m, n)
-		local by = b % n
+		const by = b % n
 		return rshift(a, by) + (if by == 0 then 0 else lshift(a, n - by) % m)
 	end,
 	minu = function(a, b)
@@ -233,14 +233,14 @@ local narrow: { [string]: Narrow } = {
 		if b == 0 then
 			return m - 1
 		end
-		local x, y = signed(a, m), signed(b, m)
+		const x, y = signed(a, m), signed(b, m)
 		return (x - math.fmod(x, y)) / y % m
 	end,
 	rem = function(a, b, m)
 		return if b == 0 then a else math.fmod(signed(a, m), signed(b, m)) % m
 	end,
 	saddu = function(a, b, m)
-		local r = a + b
+		const r = a + b
 		if r >= m then
 			return m - 1, true
 		end
@@ -276,8 +276,8 @@ local narrow: { [string]: Narrow } = {
 		elseif a == SIGN and b == SIGN then
 			return SIGN - 1, true
 		end
-		local lo, hi = Int32.mul(a, b), Int32.mulh(a, b)
-		local r = shr(lo, hi, 31)
+		const lo, hi = Int32.mul(a, b), Int32.mulh(a, b)
+		const r = shr(lo, hi, 31)
 		return (r + lost(lo, hi, 31, mode)) % TWO_32
 	end,
 	ssrl = function(a, b, _, n, mode)
@@ -287,8 +287,8 @@ local narrow: { [string]: Narrow } = {
 		return rounded(signed(a, m), b % n, mode) % m
 	end,
 	clipu = function(a, b, m, n, mode)
-		local r = rounded(a, b % n, mode)
-		local top = math.sqrt(m) - 1
+		const r = rounded(a, b % n, mode)
+		const top = math.sqrt(m) - 1
 		if r > top then
 			return top, true
 		end
@@ -317,7 +317,7 @@ local narrow: { [string]: Narrow } = {
 	end,
 }
 
-local wide: { [string]: Wide } = {
+export const wide: { [string]: Wide } = {
 	add = add,
 	sub = sub,
 	rsub = function(al, ah, bl, bh)
@@ -375,19 +375,19 @@ local wide: { [string]: Wide } = {
 		return al, ah
 	end,
 	mul = function(al, ah, bl, bh)
-		local lo, hi = Int32.mul(al, bl), Int32.mulhu(al, bl)
+		const lo, hi = Int32.mul(al, bl), Int32.mulhu(al, bl)
 		return lo, (hi + Int32.mul(al, bh) + Int32.mul(ah, bl)) % TWO_32
 	end,
 	mulhu = function(al, ah, bl, bh)
-		local _, _, lo, hi = Int64.mulu(al, ah, bl, bh)
+		const _, _, lo, hi = Int64.mulu(al, ah, bl, bh)
 		return lo, hi
 	end,
 	mulh = function(al, ah, bl, bh)
-		local _, _, lo, hi = Int64.muls(al, ah, bl, bh)
+		const _, _, lo, hi = Int64.muls(al, ah, bl, bh)
 		return lo, hi
 	end,
 	mulhsu = function(al, ah, bl, bh)
-		local _, _, lo, hi = Int64.mulu(al, ah, bl, bh)
+		const _, _, lo, hi = Int64.mulu(al, ah, bl, bh)
 		if ah >= SIGN then
 			return sub(lo, hi, bl, bh)
 		end
@@ -397,39 +397,39 @@ local wide: { [string]: Wide } = {
 		if bl == 0 and bh == 0 then
 			return ONES, ONES
 		end
-		local lo, hi = divu(al, ah, bl, bh)
+		const lo, hi = divu(al, ah, bl, bh)
 		return lo, hi
 	end,
 	remu = function(al, ah, bl, bh)
 		if bl == 0 and bh == 0 then
 			return al, ah
 		end
-		local _, _, lo, hi = divu(al, ah, bl, bh)
+		const _, _, lo, hi = divu(al, ah, bl, bh)
 		return lo, hi
 	end,
 	div = function(al, ah, bl, bh)
 		if bl == 0 and bh == 0 then
 			return ONES, ONES
 		end
-		local lo, hi = divs(al, ah, bl, bh)
+		const lo, hi = divs(al, ah, bl, bh)
 		return lo, hi
 	end,
 	rem = function(al, ah, bl, bh)
 		if bl == 0 and bh == 0 then
 			return al, ah
 		end
-		local _, _, lo, hi = divs(al, ah, bl, bh)
+		const _, _, lo, hi = divs(al, ah, bl, bh)
 		return lo, hi
 	end,
 	saddu = function(al, ah, bl, bh)
-		local lo, hi = add(al, ah, bl, bh)
+		const lo, hi = add(al, ah, bl, bh)
 		if below(lo, hi, al, ah) then
 			return ONES, ONES, true
 		end
 		return lo, hi
 	end,
 	sadd = function(al, ah, bl, bh)
-		local lo, hi = add(al, ah, bl, bh)
+		const lo, hi = add(al, ah, bl, bh)
 		if (ah >= SIGN) == (bh >= SIGN) and (hi >= SIGN) ~= (ah >= SIGN) then
 			return if ah >= SIGN then 0 else ONES, if ah >= SIGN then SIGN else SIGN - 1, true
 		end
@@ -442,15 +442,15 @@ local wide: { [string]: Wide } = {
 		return sub(al, ah, bl, bh)
 	end,
 	ssub = function(al, ah, bl, bh)
-		local lo, hi = sub(al, ah, bl, bh)
+		const lo, hi = sub(al, ah, bl, bh)
 		if (ah >= SIGN) ~= (bh >= SIGN) and (hi >= SIGN) ~= (ah >= SIGN) then
 			return if ah >= SIGN then 0 else ONES, if ah >= SIGN then SIGN else SIGN - 1, true
 		end
 		return lo, hi
 	end,
 	aaddu = function(al, ah, bl, bh, mode)
-		local lo, hi = add(al, ah, bl, bh)
-		local up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
+		const lo, hi = add(al, ah, bl, bh)
+		const up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
 		local rlo, rhi = shr(lo, hi, 1)
 		if below(lo, hi, al, ah) then
 			rhi += SIGN
@@ -458,8 +458,8 @@ local wide: { [string]: Wide } = {
 		return carried(rlo, rhi, up)
 	end,
 	aadd = function(al, ah, bl, bh, mode)
-		local lo, hi = add(al, ah, bl, bh)
-		local up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
+		const lo, hi = add(al, ah, bl, bh)
+		const up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
 		local rlo, rhi = shr(lo, hi, 1)
 		-- The sum's sign as a 65-bit number.
 		if ah >= SIGN and bh >= SIGN or (ah >= SIGN) ~= (bh >= SIGN) and hi >= SIGN then
@@ -468,8 +468,8 @@ local wide: { [string]: Wide } = {
 		return carried(rlo, rhi, up)
 	end,
 	asubu = function(al, ah, bl, bh, mode)
-		local lo, hi = sub(al, ah, bl, bh)
-		local up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
+		const lo, hi = sub(al, ah, bl, bh)
+		const up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
 		local rlo, rhi = shr(lo, hi, 1)
 		if below(al, ah, bl, bh) then
 			rhi += SIGN
@@ -477,8 +477,8 @@ local wide: { [string]: Wide } = {
 		return carried(rlo, rhi, up)
 	end,
 	asub = function(al, ah, bl, bh, mode)
-		local lo, hi = sub(al, ah, bl, bh)
-		local up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
+		const lo, hi = sub(al, ah, bl, bh)
+		const up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
 		local rlo, rhi = shr(lo, hi, 1)
 		if less(al, ah, bl, bh) then
 			rhi += SIGN
@@ -489,25 +489,29 @@ local wide: { [string]: Wide } = {
 		if al == 0 and ah == SIGN and bl == 0 and bh == SIGN then
 			return ONES, SIGN - 1, true
 		end
-		local w0, w1, w2, w3 = Int64.muls(al, ah, bl, bh)
+		const w0, w1, w2, w3 = Int64.muls(al, ah, bl, bh)
 		local lo, hi = shl(w2, w3, 1)
 		lo += rshift(w1, 31)
-		local up =
-			increment(mode, lo % 2 == 1, btest(w1, 0x40000000), w0 ~= 0 or w1 % 0x40000000 ~= 0)
+		const up = increment(
+			mode,
+			lo % 2 == 1,
+			btest(w1, 0x40000000),
+			w0 ~= 0 or w1 % 0x40000000 ~= 0
+		)
 		return carried(lo, hi, up)
 	end,
 	ssrl = function(al, ah, bl, _, mode)
-		local n = bl % 64
-		local lo, hi = shr(al, ah, n)
+		const n = bl % 64
+		const lo, hi = shr(al, ah, n)
 		return carried(lo, hi, lost(al, ah, n, mode))
 	end,
 	ssra = function(al, ah, bl, _, mode)
-		local n = bl % 64
-		local lo, hi = sar(al, ah, n)
+		const n = bl % 64
+		const lo, hi = sar(al, ah, n)
 		return carried(lo, hi, lost(al, ah, n, mode))
 	end,
 	clipu = function(al, ah, bl, _, mode)
-		local n = bl % 64
+		const n = bl % 64
 		local lo, hi = shr(al, ah, n)
 		lo, hi = carried(lo, hi, lost(al, ah, n, mode))
 		if hi ~= 0 then
@@ -516,7 +520,7 @@ local wide: { [string]: Wide } = {
 		return lo, 0
 	end,
 	clip = function(al, ah, bl, _, mode)
-		local n = bl % 64
+		const n = bl % 64
 		local lo, hi = sar(al, ah, n)
 		lo, hi = carried(lo, hi, lost(al, ah, n, mode))
 		if hi ~= (if lo >= SIGN then ONES else 0) then
@@ -525,11 +529,11 @@ local wide: { [string]: Wide } = {
 		return lo, 0
 	end,
 	clmul = function(al, ah, bl, bh)
-		local lo, hi = clmul(al, ah, bl, bh)
+		const lo, hi = clmul(al, ah, bl, bh)
 		return lo, hi
 	end,
 	clmulh = function(al, ah, bl, bh)
-		local _, _, lo, hi = clmul(al, ah, bl, bh)
+		const _, _, lo, hi = clmul(al, ah, bl, bh)
 		return lo, hi
 	end,
 	brev8 = function(al, ah)
@@ -555,7 +559,7 @@ local wide: { [string]: Wide } = {
 type NarrowTest = (number, number, number) -> boolean
 type WideTest = (number, number, number, number) -> boolean
 
-local narrowTests: { [string]: NarrowTest } = {
+export const narrowTests: { [string]: NarrowTest } = {
 	seq = function(a, b)
 		return a == b
 	end,
@@ -588,7 +592,7 @@ local narrowTests: { [string]: NarrowTest } = {
 	end,
 }
 
-local wideTests: { [string]: WideTest } = {
+export const wideTests: { [string]: WideTest } = {
 	seq = function(al, ah, bl, bh)
 		return al == bl and ah == bh
 	end,
@@ -615,14 +619,4 @@ local wideTests: { [string]: WideTest } = {
 	sge = function(al, ah, bl, bh)
 		return not less(al, ah, bl, bh)
 	end,
-}
-
-return {
-	narrow = narrow,
-	wide = wide,
-	narrowTests = narrowTests,
-	wideTests = wideTests,
-	add = add,
-	sub = sub,
-	below = below,
 }

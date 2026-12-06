@@ -1,16 +1,17 @@
 --!strict
-local ArmExtension = require("../ArmExtension")
-local ArmState = require("../ArmState")
-local ArmUnit = require("../ArmUnit")
-local ScalableCode = require("./ScalableCode")
-local ScalableState = require("./ScalableState")
+const ScalableCode = require("./ScalableCode")
+const ScalableState = require("./ScalableState")
+const ArmExtension = require("@lasm/arm/ArmExtension")
+const ArmState = require("@lasm/arm/ArmState")
+const ArmUnit = require("@lasm/arm/ArmUnit")
 
-type Step = ArmState.Step
 type Operand = ScalableCode.Operand
 
-local SIGN = 0x80000000
+type Step = ArmState.Step
 
-local TWO: { [string]: boolean } = {
+const SIGN = 0x80000000
+
+const TWO: { [string]: boolean } = {
 	add = true,
 	sub = true,
 	mul = true,
@@ -25,7 +26,7 @@ local TWO: { [string]: boolean } = {
 	rsqrts = true,
 }
 
-local FUSED: { [string]: { own: boolean, neg: number } } = {
+const FUSED: { [string]: { own: boolean, neg: number } } = {
 	fmla = { own = true, neg = 0 },
 	fmls = { own = true, neg = 1 },
 	fnmla = { own = true, neg = 3 },
@@ -37,7 +38,7 @@ local FUSED: { [string]: { own: boolean, neg: number } } = {
 }
 
 -- The fraction bits of 2^(i / 64), which `fexpa` looks up.
-local POWERS = [[
+const POWERS = [[
 0000000000000 02C9A3E778061 059B0D3158574 0874518759BC8 0B5586CF9890F 0E3EC32D3D1A2 11301D0125B51
 1429AAEA92DE0 172B83C7D517B 1A35BEB6FCB75 1D4873168B9AA 2063B88628CD6 2387A6E756238 26B4565E27CDD
 29E9DF51FDEE1 2D285A6E4030B 306FE0A31B715 33C08B26416FF 371A7373AA9CB 3A7DB34E59FF7 3DEA64C123422
@@ -51,7 +52,7 @@ FA7C1819E90D8
 ]]
 
 -- `ftmad`'s steps of the series for the sine, then for the cosine.
-local STEPS: { [number]: { string } } = {
+const STEPS: { [number]: { string } } = {
 	[16] = { "3C00", "B155", "2030", "0", "0", "0", "0", "0", "3C00", "B800", "293A" },
 	[32] = {
 		"3F800000",
@@ -88,21 +89,19 @@ local STEPS: { [number]: { string } } = {
 	},
 }
 
-local function words(hex: string): (number, number)
-	local lo = tonumber(string.sub(hex, -8), 16) :: number
+const function words(hex: string): (number, number)
+	const lo = tonumber(string.sub(hex, -8), 16) :: number
 	return lo, tonumber("0" .. string.sub(hex, 1, -9), 16) :: number
 end
 
-local ScalableFloats = {}
+export function new(state: ScalableState.State)
+	const r, vector, unit = state.r, state.vector, state.unit
+	const lanes, slot = state.lanes, state.slot
+	const extension = ArmExtension.new(state.cpu, vector)
 
-function ScalableFloats.new(state: ScalableState.State)
-	local r, vector, unit = state.r, state.vector, state.unit
-	local lanes, slot = state.lanes, state.slot
-	local extension = ArmExtension.new(state.cpu, vector)
-
-	local function values(op: Operand, bits: number): ScalableState.Lane
+	const function values(op: Operand, bits: number): ScalableState.Lane
 		if op.kind == "imm" then
-			local lo, hi = ArmUnit.float(op.value, bits)
+			const lo, hi = ArmUnit.float(op.value, bits)
 			return function()
 				return lo, hi
 			end
@@ -110,24 +109,24 @@ function ScalableFloats.new(state: ScalableState.State)
 		return lanes(op, bits, false)
 	end
 
-	local function signed(lo: number, hi: number, bits: number, when: boolean): (number, number)
+	const function signed(lo: number, hi: number, bits: number, when: boolean): (number, number)
 		if not when then
 			return lo, hi
 		end
 		return unit.neg(bits)(lo, hi)
 	end
 
-	local function isNan(lo: number, hi: number, bits: number): boolean
+	const function isNan(lo: number, hi: number, bits: number): boolean
 		if bits == 64 then
-			local size = hi % SIGN
+			const size = hi % SIGN
 			return size > 0x7FF00000 or size == 0x7FF00000 and lo > 0
 		end
 		return lo % 2 ^ (bits - 1) > (if bits == 16 then 0x7C00 else 0x7F800000)
 	end
 
-	local function conversion(name: string, d: Operand, p: Operand?, n: Operand): Step?
-		local to, from = d.bits, n.bits
-		local bits = math.max(to, from)
+	const function conversion(name: string, d: Operand, p: Operand?, n: Operand): Step?
+		const to, from = d.bits, n.bits
+		const bits = math.max(to, from)
 		local f: ArmUnit.Pair
 		if name == "fcvtx" or name == "fcvtxnt" then
 			f = unit.narrowOdd
@@ -143,14 +142,14 @@ function ScalableFloats.new(state: ScalableState.State)
 			return nil
 		end
 		-- `nt` writes the high part of each lane, `lt` reads it.
-		local writesTop = string.sub(name, -2) == "nt"
-		local per = bits // from
-		local first = if name == "fcvtlt" then per - 1 else 0
-		local a, old = lanes(n, from, name == "scvtf"), lanes(d, to, false)
+		const writesTop = string.sub(name, -2) == "nt"
+		const per = bits // from
+		const first = if name == "fcvtlt" then per - 1 else 0
+		const a, old = lanes(n, from, name == "scvtf"), lanes(d, to, false)
 		return state.lanesInto(d, p, bits, function(k)
-			local lo, hi = f(a(k * per + first))
+			const lo, hi = f(a(k * per + first))
 			if writesTop then
-				local below = old(2 * k)
+				const below = old(2 * k)
 				if to == 32 then
 					return below, lo
 				end
@@ -160,8 +159,8 @@ function ScalableFloats.new(state: ScalableState.State)
 		end)
 	end
 
-	local function one(name: string, bits: number): ArmUnit.Pair?
-		local rest = string.sub(name, 2)
+	const function one(name: string, bits: number): ArmUnit.Pair?
+		const rest = string.sub(name, 2)
 		if rest == "abs" then
 			return unit.abs(bits)
 		elseif rest == "neg" then
@@ -182,48 +181,52 @@ function ScalableFloats.new(state: ScalableState.State)
 		return nil
 	end
 
-	local function series(name: string, own: { Operand }): Step?
-		local d, n, m = own[1], own[2], own[3]
-		local bits = d.bits
-		local a = lanes(n, bits, false)
+	const function series(name: string, own: { Operand }): Step?
+		const d, n, m = own[1], own[2], own[3]
+		const bits = d.bits
+		const a = lanes(n, bits, false)
 		if name == "fexpa" then
-			local entries = {}
+			const entries = {}
 			for hex in string.gmatch(POWERS, "%x+") do
 				table.insert(entries, { words(hex) })
 			end
-			local index = if bits == 16 then 5 else 6
-			local fraction = if bits == 16 then 10 else 23
+			const index = if bits == 16 then 5 else 6
+			const fraction = if bits == 16 then 10 else 23
 			return state.lanesInto(d, nil, bits, function(k)
-				local x = a(k)
-				local entry =
-					entries[bit32.extract(x, 0, index) * (if bits == 16 then 2 else 1) + 1]
+				const x = a(k)
+				const entry = entries[
+					bit32.extract(x, 0, index) * (if bits == 16 then 2 else 1) + 1
+				]
 				if bits == 64 then
 					return entry[1], bit32.replace(entry[2], bit32.extract(x, 6, 11), 20, 11)
 				end
-				local whole = entry[2] * 4096 + entry[1] / 0x100000
-				local low = math.floor(whole / 2 ^ (32 - fraction) + 0.5)
-				local power = bit32.extract(x, index, bits - 1 - fraction)
+				const whole = entry[2] * 4096 + entry[1] / 0x100000
+				const low = math.floor(whole / 2 ^ (32 - fraction) + 0.5)
+				const power = bit32.extract(x, index, bits - 1 - fraction)
 				return low + power * 2 ^ fraction, 0
 			end)
 		end
-		local b = lanes(m, bits, false)
+		const b = lanes(m, bits, false)
 		if name == "ftmad" then
-			local at, steps, fused, abs =
-				own[4].value, STEPS[bits], unit.fma(bits, 0), unit.abs(bits)
+			const at, steps, fused, abs =
+				own[4].value,
+				STEPS[bits],
+				unit.fma(bits, 0),
+				unit.abs(bits)
 			return state.lanesInto(d, nil, bits, function(k)
-				local alo, ahi = a(k)
+				const alo, ahi = a(k)
 				local blo, bhi = b(k)
-				local negative = (if bits == 64 then bhi // SIGN else blo // 2 ^ (bits - 1)) == 1
-				local clo, chi = words(steps[at + (if negative then 9 else 1)] or "0")
+				const negative = (if bits == 64 then bhi // SIGN else blo // 2 ^ (bits - 1)) == 1
+				const clo, chi = words(steps[at + (if negative then 9 else 1)] or "0")
 				blo, bhi = abs(blo, bhi)
 				return fused(alo, ahi, blo, bhi, clo, chi)
 			end)
 		end
-		local multiply, abs = unit.two("mul", bits), unit.abs(bits)
-		local oneLow, oneHigh = ArmUnit.float(1, bits)
+		const multiply, abs = unit.two("mul", bits), unit.abs(bits)
+		const oneLow, oneHigh = ArmUnit.float(1, bits)
 		return state.lanesInto(d, nil, bits, function(k)
 			local lo, hi = a(k)
-			local how = b(k)
+			const how = b(k)
 			if name == "ftssel" then
 				if how % 2 == 1 then
 					lo, hi = oneLow, oneHigh
@@ -239,66 +242,66 @@ function ScalableFloats.new(state: ScalableState.State)
 		end)
 	end
 
-	local function complex(name: string, d: Operand, p: Operand?, own: { Operand }): Step
-		local n, m, turn, bits = own[2], own[3], own[4].value // 90, d.bits
-		local a, b = lanes(n, bits, false), vector.lane(slot(m), bits, false)
+	const function complex(name: string, d: Operand, p: Operand?, own: { Operand }): Step
+		const n, m, turn, bits = own[2], own[3], own[4].value // 90, d.bits
+		const a, b = lanes(n, bits, false), vector.lane(slot(m), bits, false)
 		if name == "fcadd" then
-			local sum = unit.two("add", bits)
+			const sum = unit.two("add", bits)
 			return state.lanesInto(d, p, bits, function(k)
-				local alo, ahi = a(k)
+				const alo, ahi = a(k)
 				local blo, bhi = b(bit32.bxor(k, 1))
 				blo, bhi = signed(blo, bhi, bits, (k % 2 == 0) == (turn == 1))
 				return sum(alo, ahi, blo, bhi)
 			end)
 		end
-		local c, fused, odd = lanes(d, bits, false), unit.fma(bits, 0), turn % 2
+		const c, fused, odd = lanes(d, bits, false), unit.fma(bits, 0), turn % 2
 		return state.lanesInto(d, p, bits, function(k)
-			local pair, imaginary = k // 2, k % 2
-			local alo, ahi = a(2 * pair + odd)
+			const pair, imaginary = k // 2, k % 2
+			const alo, ahi = a(2 * pair + odd)
 			local blo, bhi = b(2 * (m.index or pair) + bit32.bxor(odd, imaginary))
-			local minus = if imaginary == 0 then turn == 1 or turn == 2 else turn >= 2
+			const minus = if imaginary == 0 then turn == 1 or turn == 2 else turn >= 2
 			blo, bhi = signed(blo, bhi, bits, minus)
-			local clo, chi = c(k)
+			const clo, chi = c(k)
 			return fused(alo, ahi, blo, bhi, clo, chi)
 		end)
 	end
 
-	local function widening(name: string, own: { Operand }): Step?
-		local d, n, m = own[1], own[2], own[3]
-		local first = if string.sub(name, -1) == "t" then 1 else 0
+	const function widening(name: string, own: { Operand }): Step?
+		const d, n, m = own[1], own[2], own[3]
+		const first = if string.sub(name, -1) == "t" then 1 else 0
 		if name == "bfdot" or name == "bfmmla" then
 			return extension.brain(name == "bfmmla", 16, true, slot(d), slot(n), slot(m), m.index)
 		elseif string.find(name, "^bfml[as]l[bt]$") then
-			local minus = string.sub(name, 5, 5) == "s"
+			const minus = string.sub(name, 5, 5) == "s"
 			return vector.brainLong(slot(d), slot(n), slot(m), first, m.index, minus)
 		elseif string.find(name, "^fml[as]l[bt]$") then
-			local fused = unit.fmaHalves(string.sub(name, 4, 4) == "s")
-			local a, b, c = lanes(n, 16, false), lanes(m, 16, false), slot(d)
+			const fused = unit.fmaHalves(string.sub(name, 4, 4) == "s")
+			const a, b, c = lanes(n, 16, false), lanes(m, 16, false), slot(d)
 			return state.lanesInto(d, nil, 32, function(k)
-				local x, y = a(2 * k + first), b(2 * k + first)
+				const x, y = a(2 * k + first), b(2 * k + first)
 				return fused(x, y, r[c + k]), 0
 			end)
 		elseif name == "fmmla" and d.bits * 4 <= state.size * 8 then
-			local bits = d.bits
-			local multiply, sum = unit.two("mul", bits), unit.two("add", bits)
-			local a, b, c = lanes(n, bits, false), lanes(m, bits, false), lanes(d, bits, false)
+			const bits = d.bits
+			const multiply, sum = unit.two("mul", bits), unit.two("add", bits)
+			const a, b, c = lanes(n, bits, false), lanes(m, bits, false), lanes(d, bits, false)
 			return state.lanesInto(d, nil, bits, function(k)
-				local row, column = k // 2 * 2, k - k % 4 + k % 2 * 2
-				local function times(i: number): (number, number)
-					local alo, ahi = a(row + i)
+				const row, column = k // 2 * 2, k - k % 4 + k % 2 * 2
+				const function times(i: number): (number, number)
+					const alo, ahi = a(row + i)
 					return multiply(alo, ahi, b(column + i))
 				end
 
 				local xlo, xhi = times(0)
 				xlo, xhi = sum(xlo, xhi, times(1))
-				local lo, hi = c(k)
+				const lo, hi = c(k)
 				return sum(lo, hi, xlo, xhi)
 			end)
 		end
 		return nil
 	end
 
-	local function firstNan(...: number): number?
+	const function firstNan(...: number): number?
 		-- The first signaling one wins, else the first quiet one.
 		local quiet
 		for _, x in { ... } do
@@ -312,14 +315,14 @@ function ScalableFloats.new(state: ScalableState.State)
 		return quiet
 	end
 
-	local function dot(d: Operand, n: Operand, m: Operand): Step
-		local a, b, c = lanes(n, 16, false), vector.lane(slot(m), 16, false), slot(d)
-		local sum, widen = unit.two("add", 32), unit.convert(16, 32, true)
+	const function dot(d: Operand, n: Operand, m: Operand): Step
+		const a, b, c = lanes(n, 16, false), vector.lane(slot(m), 16, false), slot(d)
+		const sum, widen = unit.two("add", 32), unit.convert(16, 32, true)
 		return state.lanesInto(d, nil, 32, function(k)
-			local at = 2 * (m.index or k)
-			local x, y, z, w = a(2 * k), a(2 * k + 1), b(at), b(at + 1)
+			const at = 2 * (m.index or k)
+			const x, y, z, w = a(2 * k), a(2 * k + 1), b(at), b(at + 1)
 			local products = unit.dotHalves(x, z, y, w)
-			local nan = firstNan(x, y, z, w)
+			const nan = firstNan(x, y, z, w)
 			if nan then
 				products = widen(nan, 0)
 			end
@@ -327,44 +330,44 @@ function ScalableFloats.new(state: ScalableState.State)
 		end)
 	end
 
-	local function brain(name: string, d: Operand, p: Operand?, n: Operand, m: Operand): Step?
+	const function brain(name: string, d: Operand, p: Operand?, n: Operand, m: Operand): Step?
 		-- Rounding twice is the same as once: an f32 has more than twice the bits of a bf16.
-		local kind = string.sub(name, 3)
-		local a, b, c = lanes(n, 16, false), lanes(m, 16, false), lanes(d, 16, false)
+		const kind = string.sub(name, 3)
+		const a, b, c = lanes(n, 16, false), lanes(m, 16, false), lanes(d, 16, false)
 		if kind == "mla" or kind == "mls" then
 			return state.lanesInto(d, p, 16, function(k)
 				return unit.brainSum(a(k), b(k), c(k), kind == "mls"), 0
 			end)
 		elseif kind == "clamp" then
-			local top = vector.floatTwo("maxnm", 32) :: ArmUnit.Two
-			local low = vector.floatTwo("minnm", 32) :: ArmUnit.Two
+			const top = vector.floatTwo("maxnm", 32) :: ArmUnit.Two
+			const low = vector.floatTwo("minnm", 32) :: ArmUnit.Two
 			return state.lanesInto(d, p, 16, function(k)
-				local x = top(a(k) * 0x10000, 0, c(k) * 0x10000, 0)
+				const x = top(a(k) * 0x10000, 0, c(k) * 0x10000, 0)
 				return unit.brain((low(x, 0, b(k) * 0x10000, 0)))
 			end)
 		end
-		local f = if TWO[kind] then vector.floatTwo(kind, 32) else nil
+		const f = if TWO[kind] then vector.floatTwo(kind, 32) else nil
 		if not f then
 			return nil
 		end
-		local run = f
+		const run = f
 		return state.lanesInto(d, p, 16, function(k)
 			return unit.brain((run(a(k) * 0x10000, 0, b(k) * 0x10000, 0)))
 		end)
 	end
 
-	local function onLanes(name: string, ops: { Operand }): Step?
-		local own, p = ScalableState.governed(ops)
+	const function onLanes(name: string, ops: { Operand }): Step?
+		const own, p = ScalableState.governed(ops)
 		local d, n, m = own[1], own[2], own[3]
-		local bits = d.bits
+		const bits = d.bits
 		if name == "fexpa" or name == "ftmad" or name == "ftsmul" or name == "ftssel" then
 			return series(name, own)
 		elseif #own == 2 then
-			local f = one(name, bits)
+			const f = one(name, bits)
 			if not f then
 				return conversion(name, d, p, n)
 			end
-			local a = lanes(n, bits, false)
+			const a = lanes(n, bits, false)
 			return state.lanesInto(d, p, bits, function(k)
 				return f(a(k))
 			end)
@@ -373,39 +376,39 @@ function ScalableFloats.new(state: ScalableState.State)
 		elseif name == "fdot" then
 			return dot(d, n, m)
 		elseif name == "fclamp" then
-			local top = vector.floatTwo("maxnm", bits) :: ArmUnit.Two
-			local low = vector.floatTwo("minnm", bits) :: ArmUnit.Two
-			local a, b, c = lanes(n, bits, false), lanes(m, bits, false), lanes(d, bits, false)
+			const top = vector.floatTwo("maxnm", bits) :: ArmUnit.Two
+			const low = vector.floatTwo("minnm", bits) :: ArmUnit.Two
+			const a, b, c = lanes(n, bits, false), lanes(m, bits, false), lanes(d, bits, false)
 			return state.lanesInto(d, nil, bits, function(k)
 				local lo, hi = a(k)
-				local clo, chi = c(k)
+				const clo, chi = c(k)
 				lo, hi = top(lo, hi, clo, chi)
-				local blo, bhi = b(k)
+				const blo, bhi = b(k)
 				return low(lo, hi, blo, bhi)
 			end)
 		elseif bits == 16 and string.sub(name, 1, 1) == "b" then
 			return brain(name, d, p, n, m)
 		end
-		local mixed = widening(name, own)
+		const mixed = widening(name, own)
 		if mixed or #own ~= 3 then
 			return mixed
 		end
-		local fused = FUSED[name]
+		const fused = FUSED[name]
 		if fused then
-			local f = unit.fma(bits, fused.neg)
-			local a = lanes(if fused.own then n else d, bits, false)
-			local b = lanes(if fused.own then m else n, bits, false)
-			local c = lanes(if fused.own then d else m, bits, false)
+			const f = unit.fma(bits, fused.neg)
+			const a = lanes(if fused.own then n else d, bits, false)
+			const b = lanes(if fused.own then m else n, bits, false)
+			const c = lanes(if fused.own then d else m, bits, false)
 			return state.lanesInto(d, p, bits, function(k)
-				local alo, ahi = a(k)
-				local blo, bhi = b(k)
-				local clo, chi = c(k)
+				const alo, ahi = a(k)
+				const blo, bhi = b(k)
+				const clo, chi = c(k)
 				return f(alo, ahi, blo, bhi, clo, chi)
 			end)
 		elseif name == "fscale" then
-			local a, b, f = lanes(n, bits, false), lanes(m, bits, true), unit.scale(bits)
+			const a, b, f = lanes(n, bits, false), lanes(m, bits, true), unit.scale(bits)
 			return state.lanesInto(d, p, bits, function(k)
-				local lo, hi = a(k)
+				const lo, hi = a(k)
 				local by, high = b(k)
 				by += (if high >= SIGN then high - 2 ^ 32 else high) * 2 ^ 32
 				return f(lo, hi, math.clamp(by, -5000, 5000))
@@ -416,30 +419,30 @@ function ScalableFloats.new(state: ScalableState.State)
 			kind = string.sub(kind, 1, 3)
 			n, m = m, n
 		elseif p and string.sub(kind, -1) == "p" then
-			local f = vector.floatTwo(string.sub(kind, 1, -2), bits) :: ArmUnit.Two
-			local a, b = lanes(d, bits, false), lanes(m, bits, false)
+			const f = vector.floatTwo(string.sub(kind, 1, -2), bits) :: ArmUnit.Two
+			const a, b = lanes(d, bits, false), lanes(m, bits, false)
 			return state.lanesInto(d, p, bits, function(k)
-				local from = if k % 2 == 0 then a else b
-				local alo, ahi = from(k - k % 2)
-				local blo, bhi = from(k - k % 2 + 1)
+				const from = if k % 2 == 0 then a else b
+				const alo, ahi = from(k - k % 2)
+				const blo, bhi = from(k - k % 2 + 1)
 				return f(alo, ahi, blo, bhi)
 			end)
 		end
-		local f = if TWO[kind] then vector.floatTwo(kind, bits) else nil
+		const f = if TWO[kind] then vector.floatTwo(kind, bits) else nil
 		if not f then
 			return nil
 		end
-		local run, a, b = f, values(n, bits), values(m, bits)
+		const run, a, b = f, values(n, bits), values(m, bits)
 		return state.lanesInto(d, p, bits, function(k)
-			local alo, ahi = a(k)
-			local blo, bhi = b(k)
+			const alo, ahi = a(k)
+			const blo, bhi = b(k)
 			return run(alo, ahi, blo, bhi)
 		end)
 	end
 
-	local function comparison(name: string, ops: { Operand }): Step?
-		local kind, how = string.match(name, "^f(%a%a)(%a%a)$")
-		local holds: { [string]: (number) -> boolean } = {
+	const function comparison(name: string, ops: { Operand }): Step?
+		const kind, how = string.match(name, "^f(%a%a)(%a%a)$")
+		const holds: { [string]: (number) -> boolean } = {
 			eq = function(order)
 				return order == 2
 			end,
@@ -462,15 +465,15 @@ function ScalableFloats.new(state: ScalableState.State)
 				return order == 1 or order == 2
 			end,
 		}
-		local test = holds[how or ""]
+		const test = holds[how or ""]
 		if not kind or not test then
 			return nil
 		end
-		local d, p, n, m = ops[1], ops[2], ops[3], ops[4]
-		local bits = d.bits
-		local quiet = how == "eq" or how == "ne" or how == "uo"
-		local compare, abs = unit.compare(bits, not quiet), unit.abs(bits)
-		local a, b = values(n, bits), values(m, bits)
+		const d, p, n, m = ops[1], ops[2], ops[3], ops[4]
+		const bits = d.bits
+		const quiet = how == "eq" or how == "ne" or how == "uo"
+		const compare, abs = unit.compare(bits, not quiet), unit.abs(bits)
+		const a, b = values(n, bits), values(m, bits)
 		return state.flagged(d, p, bits, false, function(k)
 			local alo, ahi = a(k)
 			local blo, bhi = b(k)
@@ -482,18 +485,18 @@ function ScalableFloats.new(state: ScalableState.State)
 		end)
 	end
 
-	local function reduction(name: string, ops: { Operand }): Step?
-		local d, p, n = ops[1], ops[2], ops[#ops]
-		local bits, to = n.bits, slot(d)
-		local a, on = lanes(n, bits, false), slot(p)
-		local count = 8 * state.size // bits
+	const function reduction(name: string, ops: { Operand }): Step?
+		const d, p, n = ops[1], ops[2], ops[#ops]
+		const bits, to = n.bits, slot(d)
+		const a, on = lanes(n, bits, false), slot(p)
+		const count = 8 * state.size // bits
 		if name == "fadda" then
-			local sum, start = unit.two("add", bits), lanes(ops[3], bits, false)
+			const sum, start = unit.two("add", bits), lanes(ops[3], bits, false)
 			return function()
 				local lo, hi = start(0)
 				for k = 0, count - 1 do
 					if state.isOn(on, bits, k) then
-						local blo, bhi = a(k)
+						const blo, bhi = a(k)
 						lo, hi = sum(lo, hi, blo, bhi)
 					end
 				end
@@ -501,8 +504,8 @@ function ScalableFloats.new(state: ScalableState.State)
 				return nil
 			end
 		end
-		local kind, each = string.match(name, "^f(%a-)(q?)v$")
-		local f = if kind and TWO[kind] then vector.floatTwo(kind, bits) else nil
+		const kind, each = string.match(name, "^f(%a-)(q?)v$")
+		const f = if kind and TWO[kind] then vector.floatTwo(kind, bits) else nil
 		if not f then
 			return nil
 		end
@@ -512,34 +515,34 @@ function ScalableFloats.new(state: ScalableState.State)
 		elseif kind ~= "add" then
 			offLow, offHigh = ArmUnit.nan(bits)
 		end
-		local run = f
-		local function reduce(first: number, size: number): (number, number)
+		const run = f
+		const function reduce(first: number, size: number): (number, number)
 			if size == 1 then
 				if state.isOn(on, bits, first) then
 					return a(first)
 				end
 				return offLow, offHigh
 			end
-			local half = size // 2
-			local alo, ahi = reduce(first, half)
-			local blo, bhi = reduce(first + half, half)
+			const half = size // 2
+			const alo, ahi = reduce(first, half)
+			const blo, bhi = reduce(first + half, half)
 			return run(alo, ahi, blo, bhi)
 		end
 
 		if each == "q" then
 			-- Each lane is a reduction of its own.
-			local per = 128 // bits
-			local function across(first: number, parts: number): (number, number)
+			const per = 128 // bits
+			const function across(first: number, parts: number): (number, number)
 				if parts == 1 then
 					return reduce(first, 1)
 				end
-				local half = parts // 2
-				local alo, ahi = across(first, half)
+				const half = parts // 2
+				const alo, ahi = across(first, half)
 				return run(alo, ahi, across(first + half * per, half))
 			end
 
 			return function()
-				local out = {}
+				const out = {}
 				for k = 0, per - 1 do
 					out[k + 1] = { across(k, count // per) }
 				end
@@ -557,8 +560,8 @@ function ScalableFloats.new(state: ScalableState.State)
 	end
 
 	return function(name: string, ops: { Operand }): Step?
-		local first = string.sub(name, 1, 1)
-		local floats = first == "f" or first == "b" and string.sub(name, 2, 2) == "f"
+		const first = string.sub(name, 1, 1)
+		const floats = first == "f" or first == "b" and string.sub(name, 2, 2) == "f"
 		if #ops < 2 or not floats and name ~= "scvtf" and name ~= "ucvtf" or name == "fmov" then
 			return nil
 		elseif ops[1].kind == "p" then
@@ -571,5 +574,3 @@ function ScalableFloats.new(state: ScalableState.State)
 		return onLanes(name, ops)
 	end
 end
-
-return ScalableFloats

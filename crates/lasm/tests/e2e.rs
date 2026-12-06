@@ -15,6 +15,24 @@ fn build(input: &Path, output: &Path) -> std::process::Output {
     build_for("riscv", input, output)
 }
 
+fn lune() -> Command {
+    // Lune can't read `export` yet, so programs run on what larvae writes to `dist`.
+    static DIST: std::sync::Once = std::sync::Once::new();
+    DIST.call_once(|| {
+        let made = Command::new("larvae")
+            .arg("process")
+            .current_dir(root())
+            .output()
+            .expect("larvae is on PATH");
+        assert!(
+            made.status.success(),
+            "{}",
+            String::from_utf8_lossy(&made.stderr)
+        );
+    });
+    Command::new("lune")
+}
+
 fn build_for(arch: &str, input: &Path, output: &Path) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_lasm"))
         .arg("build")
@@ -138,7 +156,7 @@ fn failures_of(root: &Path, out_dir: &Path, input: &Path, arch: &str) -> Vec<Str
                 .unwrap(),
         );
         let stdin = fs::File::open(typed).map_or(Stdio::null(), Stdio::from);
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root)
@@ -303,7 +321,7 @@ fn a_string_can_hold_bytes_that_are_not_utf8() {
     let built = build(&input, &output);
     let stderr = String::from_utf8_lossy(&built.stderr);
     assert!(built.status.success(), "{stderr}");
-    let ran = Command::new("lune")
+    let ran = lune()
         .args(["run", "runtime/tests/run-program"])
         .arg(&output)
         .current_dir(root())
@@ -341,7 +359,7 @@ fn included_files() {
     let text = fs::read_to_string(&output).unwrap();
     assert!(text.contains("main.s:7  lb a0, 0(t0)"), "{text}");
     assert!(text.contains("main.s:1  add a0, a0, a1"), "{text}");
-    let ran = Command::new("lune")
+    let ran = lune()
         .args(["run", "runtime/tests/run-program"])
         .arg(&output)
         .current_dir(root())
@@ -396,7 +414,7 @@ fn null_pointer_reports_address() {
     fs::write(&input, "main:\n    lw a0, 0(zero)\n    ret\n").unwrap();
     let output = dir.join("null.luau");
     assert!(build(&input, &output).status.success());
-    let ran = Command::new("lune")
+    let ran = lune()
         .args(["run", "runtime/tests/run-program"])
         .arg(&output)
         .current_dir(root())
@@ -422,7 +440,7 @@ fn a_fault_off_another_base_inside_a_span_is_reported_first() {
     .unwrap();
     let output = dir.join("span.luau");
     assert!(build(&input, &output).status.success());
-    let ran = Command::new("lune")
+    let ran = lune()
         .args(["run", "runtime/tests/run-program"])
         .arg(&output)
         .current_dir(root())
@@ -450,7 +468,7 @@ fn a_span_across_a_base_step_reports_the_access_that_faults() {
     assert!(build(&input, &output).status.success());
     let luau = fs::read_to_string(&output).unwrap();
     assert_eq!(luau.matches("span(").count(), 1, "{luau}");
-    let ran = Command::new("lune")
+    let ran = lune()
         .args(["run", "runtime/tests/run-program"])
         .arg(&output)
         .current_dir(root())
@@ -478,7 +496,7 @@ fn a_spanned_check_reports_the_access_that_faults() {
     assert!(build(&input, &output).status.success());
     let luau = fs::read_to_string(&output).unwrap();
     assert!(luau.contains("span("), "{luau}");
-    let ran = Command::new("lune")
+    let ran = lune()
         .args(["run", "runtime/tests/run-program"])
         .arg(&output)
         .current_dir(root())
@@ -504,7 +522,7 @@ fn x86_divide_by_zero_traps() {
     .unwrap();
     let output = dir.join("div.luau");
     assert!(build_for("x86-64", &input, &output).status.success());
-    let ran = Command::new("lune")
+    let ran = lune()
         .args(["run", "runtime/tests/run-program"])
         .arg(&output)
         .current_dir(root())
@@ -537,7 +555,7 @@ fn checked_addresses_trap_past_4_gib() {
             .output()
             .unwrap();
         assert!(built.status.success(), "{built:?}");
-        Command::new("lune")
+        lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -576,7 +594,7 @@ fn float_abi_overrides_the_guess() {
             .output()
             .unwrap();
         assert!(built.status.success(), "{built:?}");
-        Command::new("lune")
+        lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -659,7 +677,7 @@ fn trap_after_a_branch_keeps_output_and_names_the_merged_block() {
     for flags in [&[][..], &["--no-opt"]] {
         let output = dir.join("trap.luau");
         assert!(build_with(&input, &output, flags).status.success());
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -701,7 +719,7 @@ fn code_in_memory_when_asked() {
             .output()
             .unwrap();
         assert!(built.status.success());
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -725,7 +743,7 @@ fn constructors_run_with_code_in_memory() {
             .output()
             .unwrap();
         assert!(built.status.success(), "{built:?}");
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -790,7 +808,7 @@ fn memory_a_program_limits_traps() {
                 "{}",
                 String::from_utf8_lossy(&built.stderr)
             );
-            let ran = Command::new("lune")
+            let ran = lune()
                 .args(["run", "runtime/tests/run-program"])
                 .arg(&output)
                 .current_dir(root())
@@ -823,7 +841,7 @@ fn store_to_rodata_traps_in_both_modes() {
             .output()
             .unwrap();
         assert!(built.status.success());
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -862,7 +880,7 @@ fn debug_crash_names_exact_line() {
             .output()
             .unwrap();
         assert!(built.status.success(), "{built:?}");
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -883,7 +901,7 @@ fn syscall_log_reads_as_sentences() {
     let input = root().join("tests/programs/hello.s");
     let output = std::env::temp_dir().join("lasm-syscall-log.luau");
     assert!(build(&input, &output).status.success());
-    let ran = Command::new("lune")
+    let ran = lune()
         .args(["run", "runtime/tests/run-program"])
         .arg(&output)
         .args(["--syscalls", "--stats"])
@@ -1041,7 +1059,7 @@ fn only_lanes_that_are_on_check_their_tag() {
         let (input, output) = (dir.join(format!("{n}.s")), dir.join(format!("{n}.luau")));
         fs::write(&input, format!("{setup} {access}\n mov w0, #0\n ret\n")).unwrap();
         assert!(build_for("aarch64", &input, &output).status.success());
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -1106,7 +1124,7 @@ fn an_address_with_a_signature_stops_the_program() {
         );
         fs::write(&input, src).unwrap();
         assert!(build_for("aarch64", &input, &output).status.success());
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -1157,7 +1175,7 @@ fn an_instruction_the_mode_lacks_stops_the_program() {
         );
         fs::write(&input, src).unwrap();
         assert!(build_for("aarch64", &input, &output).status.success());
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -1185,7 +1203,7 @@ fn neon_after_code_made_at_run_time_starts_streaming_mode_stops_the_program() {
             + "\n.text\nadds: add v0.4s, v0.4s, v0.4s\n ret\n";
         fs::write(&input, src).unwrap();
         assert!(build_for("aarch64", &input, &output).status.success());
-        let ran = Command::new("lune")
+        let ran = lune()
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root())
@@ -1218,7 +1236,7 @@ fn threads_run_in_workers() {
                     let input = root.join(format!("tests/programs/{folder}/libc/{name}.s"));
                     let output = dir.join(format!("{folder}-{name}.luau"));
                     assert!(build_for(arch, &input, &output).status.success());
-                    let ran = Command::new("lune")
+                    let ran = lune()
                         .args(["run", "runtime/tests/run-program"])
                         .arg(&output)
                         .args(["--workers=3", "--stats"])

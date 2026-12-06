@@ -1,0 +1,17 @@
+roblox = false
+
+[check]
+mode = "strict"
+# Lune's own modules have no types here.
+exclude = ["runtime/tests/run-*.luau", "runtime/tests/workers.luau"]
+
+[lint]
+prefer_const = "error"
+divide_by_zero = "off"
+
+[format]
+width = 100
+exclude = ["runtime/src/system/data"]
+
+[imports]
+order = "alphabetical"

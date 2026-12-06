@@ -1,18 +1,19 @@
 --!strict
-local ArmState = require("../ArmState")
-local ScalableCode = require("./ScalableCode")
-local ScalableState = require("./ScalableState")
+const ScalableCode = require("./ScalableCode")
+const ScalableState = require("./ScalableState")
+const ArmState = require("@lasm/arm/ArmState")
 
-type Step = ArmState.Step
 type Operand = ScalableCode.Operand
 
-local TWO_32 = 4294967296
-local SIGN, ONES = 0x80000000, 0xFFFFFFFF
-local FFR, PART = ScalableState.FFR, ScalableState.PART
+type Step = ArmState.Step
 
-local add, sub, below, less = ArmState.add, ArmState.sub, ArmState.below, ArmState.less
+const TWO_32 = 4294967296
+const SIGN, ONES = 0x80000000, 0xFFFFFFFF
+const FFR, PART = ScalableState.FFR, ScalableState.PART
 
-local LOGIC: { [string]: (number, number) -> number } = {
+const add, sub, below, less = ArmState.add, ArmState.sub, ArmState.below, ArmState.less
+
+const LOGIC: { [string]: (number, number) -> number } = {
 	["and"] = bit32.band,
 	bic = function(a, b)
 		return bit32.band(a, bit32.bnot(b))
@@ -36,10 +37,8 @@ local LOGIC: { [string]: (number, number) -> number } = {
 	end,
 }
 
-local ScalablePredicates = {}
-
-local function pattern(op: Operand?, lanes: number): number
-	local n = if op then op.value else 31
+const function pattern(op: Operand?, lanes: number): number
+	const n = if op then op.value else 31
 	if n == 0 or n == 31 then
 		return lanes
 	elseif n == 29 or n == 30 then
@@ -47,25 +46,25 @@ local function pattern(op: Operand?, lanes: number): number
 	elseif n > 13 then
 		return 0
 	end
-	local wants = if n <= 8 then n else 2 ^ (n - 5)
+	const wants = if n <= 8 then n else 2 ^ (n - 5)
 	return if wants <= lanes then wants else 0
 end
 
-function ScalablePredicates.new(state: ScalableState.State)
-	local r, slot, vector = state.r, state.slot, state.vector
-	local mask, bitsOf, ends = state.mask, state.read, state.ends
-	local SIZE, ALL, EVERY = state.size, state.all, state.every
+export function new(state: ScalableState.State)
+	const r, slot, vector = state.r, state.slot, state.vector
+	const mask, bitsOf, ends = state.mask, state.read, state.ends
+	const SIZE, ALL, EVERY = state.size, state.all, state.every
 
-	local function all(): number
+	const function all(): number
 		return ALL
 	end
 
-	local function tests(name: string, ops: { Operand }): Step?
-		local d, p, n = ops[1], ops[2], ops[3]
+	const function tests(name: string, ops: { Operand }): Step?
+		const d, p, n = ops[1], ops[2], ops[3]
 		if name == "ptrue" or name == "ptrues" then
-			local bits = d.bits
-			local some = pattern(p, 8 * SIZE // bits) * bits // 8
-			local function value(w: number): number
+			const bits = d.bits
+			const some = pattern(p, 8 * SIZE // bits) * bits // 8
+			const function value(w: number): number
 				return bit32.band(state.lowest(some, w), EVERY[bits])
 			end
 
@@ -79,31 +78,32 @@ function ScalablePredicates.new(state: ScalableState.State)
 		elseif name == "wrffr" then
 			return mask(FFR, bitsOf(slot(d)))
 		elseif name == "rdffr" or name == "rdffrs" then
-			local on = if p then bitsOf(slot(p)) else all
+			const on = if p then bitsOf(slot(p)) else all
 			return mask(slot(d), function(w)
 				return bit32.band(r[FFR + w], on(w))
 			end, if name == "rdffrs" then on else nil)
 		elseif name == "ptest" then
-			local on, from = bitsOf(slot(d)), bitsOf(slot(p))
+			const on, from = bitsOf(slot(d)), bitsOf(slot(p))
 			return function()
 				state.test(on, from)
 				return nil
 			end
 		elseif name == "cntp" then
-			local to, on, from = state.target(d), slot(p), bitsOf(slot(n), n.bits)
+			const to, on, from = state.target(d), slot(p), bitsOf(slot(n), n.bits)
 			return function()
 				r[to], r[to + 1] =
 					state.count(function(w)
 						return bit32.band(r[on + w], from(w))
-					end), 0
+					end),
+					0
 				return nil
 			end
 		elseif name == "ctermeq" or name == "ctermne" then
-			local a, b, wide = slot(d), slot(p), d.bits == 64
+			const a, b, wide = slot(d), slot(p), d.bits == 64
 			return function()
-				local same = r[a] == r[b] and (not wide or r[a + 1] == r[b + 1])
-				local z = ArmState.NZCV
-				local met = same == (name == "ctermeq")
+				const same = r[a] == r[b] and (not wide or r[a + 1] == r[b + 1])
+				const z = ArmState.NZCV
+				const met = same == (name == "ctermeq")
 				r[z] = if met then 1 else 0
 				r[z + 3] = if met or r[z + 2] == 1 then 0 else 1
 				return nil
@@ -112,15 +112,15 @@ function ScalablePredicates.new(state: ScalableState.State)
 		return nil
 	end
 
-	local function breaks(name: string, sets: boolean, ops: { Operand }): Step
+	const function breaks(name: string, sets: boolean, ops: { Operand }): Step
 		-- `brka` keeps the lane it stops at, `brkb` doesn't.
-		local to, p, n = slot(ops[1]), slot(ops[2]), slot(ops[3])
-		local m = if ops[4] then slot(ops[4]) else n
-		local kind, zeroes = string.sub(name, 4, 4), ops[2].how == "z"
-		local after = string.sub(name, -1) == "a"
-		local on = bitsOf(p)
-		local function lastIsOn(): boolean
-			local first, last = ends(on)
+		const to, p, n = slot(ops[1]), slot(ops[2]), slot(ops[3])
+		const m = if ops[4] then slot(ops[4]) else n
+		const kind, zeroes = string.sub(name, 4, 4), ops[2].how == "z"
+		const after = string.sub(name, -1) == "a"
+		const on = bitsOf(p)
+		const function lastIsOn(): boolean
+			const first, last = ends(on)
 			return first ~= nil and state.isOn(n, 8, last)
 		end
 
@@ -132,17 +132,18 @@ function ScalablePredicates.new(state: ScalableState.State)
 			if kind == "n" then
 				return if keeps then r[m + w] else 0
 			end
-			local here = on(w)
-			local hits = bit32.band(r[m + w], here)
-			local first = bit32.band(hits, -hits)
-			local before = if found
-				then 0
-				else bit32.band(if first == 0 then ONES else first - 1, ONES)
+			const here = on(w)
+			const hits = bit32.band(r[m + w], here)
+			const first = bit32.band(hits, -hits)
+			local before = if found then
+					0
+				else
+					bit32.band(if first == 0 then ONES else first - 1, ONES)
 			if after and not found then
 				before = bit32.bor(before, first)
 			end
 			found = found or first ~= 0
-			local value = bit32.band(before, here)
+			const value = bit32.band(before, here)
 			if kind == "p" then
 				return if keeps then value else 0
 			elseif not zeroes then
@@ -152,38 +153,38 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end, if not sets then nil elseif kind == "n" then all else on)
 	end
 
-	local function arranged(d: Operand, bits: number, f: (number) -> (number, number)): Step
-		local size = bits // 8
+	const function arranged(d: Operand, bits: number, f: (number) -> (number, number)): Step
+		const size = bits // 8
 		return mask(slot(d), function(w)
 			local value, first = 0, w // 8 // size
 			for k = 0, math.min(32, SIZE) // size - 1 do
-				local from, i = f(first + k)
-				local at = i * size
+				const from, i = f(first + k)
+				const at = i * size
 				value += bit32.extract(r[from + at // 32 * PART], at % 32, size) * 2 ^ (k * size)
 			end
 			return value
 		end)
 	end
 
-	local function between(name: string, ops: { Operand }): Step?
-		local d, p, n = ops[1], ops[2], ops[3]
-		local plain = string.match(name, "^(%a+)s$")
-		local sets = plain ~= nil and (LOGIC[plain] ~= nil or string.sub(name, 1, 3) == "brk")
-		local base = if sets then plain :: string else name
+	const function between(name: string, ops: { Operand }): Step?
+		const d, p, n = ops[1], ops[2], ops[3]
+		const plain = string.match(name, "^(%a+)s$")
+		const sets = plain ~= nil and (LOGIC[plain] ~= nil or string.sub(name, 1, 3) == "brk")
+		const base = if sets then plain :: string else name
 		if string.sub(base, 1, 3) == "brk" then
 			return breaks(base, sets, ops)
 		end
-		local logic = LOGIC[base]
-		local to = slot(d)
+		const logic = LOGIC[base]
+		const to = slot(d)
 		if logic then
 			if #ops == 2 then
-				local from = bitsOf(slot(p))
+				const from = bitsOf(slot(p))
 				return mask(to, from, if sets then from else nil)
 			end
-			local on, a, b = bitsOf(slot(p)), slot(n), slot(ops[4] or n)
-			local merges = p.how == "m"
+			const on, a, b = bitsOf(slot(p)), slot(n), slot(ops[4] or n)
+			const merges = p.how == "m"
 			return mask(to, function(w)
-				local here = on(w)
+				const here = on(w)
 				local value = bit32.band(logic(r[a + w], r[b + w]), here)
 				if merges then
 					value = bit32.bor(value, bit32.band(r[to + w], bit32.bnot(here)))
@@ -191,13 +192,13 @@ function ScalablePredicates.new(state: ScalableState.State)
 				return value
 			end, if sets then on else nil)
 		elseif base == "sel" then
-			local on, a, b = slot(p), slot(n), slot(ops[4])
+			const on, a, b = slot(p), slot(n), slot(ops[4])
 			return mask(to, function(w)
-				local here = r[on + w]
+				const here = r[on + w]
 				return bit32.bor(bit32.band(r[a + w], here), bit32.band(r[b + w], bit32.bnot(here)))
 			end)
 		elseif base == "pfirst" then
-			local on, a = bitsOf(slot(p)), slot(n)
+			const on, a = bitsOf(slot(p)), slot(n)
 			local first: number? = nil
 			return mask(to, function(w)
 				if w == 0 then
@@ -210,34 +211,35 @@ function ScalablePredicates.new(state: ScalableState.State)
 				return value
 			end, on)
 		elseif base == "pnext" then
-			local on, old = bitsOf(slot(p), d.bits), bitsOf(slot(n), d.bits)
+			const on, old = bitsOf(slot(p), d.bits), bitsOf(slot(n), d.bits)
 			local past, found = 0, false
 			return mask(to, function(w)
 				if w == 0 then
-					local first, last = ends(old)
+					const first, last = ends(old)
 					past, found = if first then last + 1 else 0, false
 				end
-				local left = if found
-					then 0
-					else bit32.band(on(w), bit32.bnot(state.lowest(past, w)))
+				const left = if found then
+						0
+					else
+						bit32.band(on(w), bit32.bnot(state.lowest(past, w)))
 				found = found or left ~= 0
 				return bit32.band(left, -left)
 			end, on)
 		elseif base == "psel" then
-			local a, b, by = slot(p), slot(n), 2 * (n.by :: number)
-			local size, at = n.bits // 8, n.index :: number
+			const a, b, by = slot(p), slot(n), 2 * (n.by :: number)
+			const size, at = n.bits // 8, n.index :: number
 			return mask(to, function(w)
-				local k = (r[by] + at) % (SIZE // size)
+				const k = (r[by] + at) % (SIZE // size)
 				return if state.isOn(b, n.bits, k) then r[a + w] else 0
 			end)
 		elseif base == "rev" then
-			local a, last = slot(p), 8 * SIZE // d.bits - 1
+			const a, last = slot(p), 8 * SIZE // d.bits - 1
 			return arranged(d, d.bits, function(k)
 				return a, last - k
 			end)
 		elseif base == "punpklo" or base == "punpkhi" then
-			local a, some = slot(p), SIZE // 2
-			local from = if base == "punpkhi" then some else 0
+			const a, some = slot(p), SIZE // 2
+			const from = if base == "punpkhi" then some else 0
 			return mask(to, function(w)
 				local value, first = 0, from + w // 16
 				for k = 0, math.min(some, 16) - 1 do
@@ -248,12 +250,12 @@ function ScalablePredicates.new(state: ScalableState.State)
 				return value
 			end)
 		end
-		local kind, second = string.match(base, "^(%a+)([12])$")
+		const kind, second = string.match(base, "^(%a+)([12])$")
 		if not kind then
 			return nil
 		end
-		local a, b, odd = slot(p), slot(n), if second == "2" then 1 else 0
-		local half = 4 * SIZE // d.bits
+		const a, b, odd = slot(p), slot(n), if second == "2" then 1 else 0
+		const half = 4 * SIZE // d.bits
 		return arranged(d, d.bits, function(k)
 			if kind == "uzp" then
 				return if k < half then a else b, k % half * 2 + odd
@@ -264,14 +266,14 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	local function steps(how: string, ops: { Operand }, lanes: number): (() -> number, boolean)
+	const function steps(how: string, ops: { Operand }, lanes: number): (() -> number, boolean)
 		-- One for each step the counter has left, and whether those are the last ones.
-		local a, b, wide, size = slot(ops[2]), slot(ops[3]), ops[2].bits == 64, ops[1].bits // 8
-		local signed = how == "lt" or how == "le" or how == "gt" or how == "ge"
-		local down = how == "gt" or how == "ge" or how == "hi" or how == "hs"
-		local equal = how == "le" or how == "ls" or how == "ge" or how == "hs"
-		local function read(at: number): (number, number)
-			local lo = r[at]
+		const a, b, wide, size = slot(ops[2]), slot(ops[3]), ops[2].bits == 64, ops[1].bits // 8
+		const signed = how == "lt" or how == "le" or how == "gt" or how == "ge"
+		const down = how == "gt" or how == "ge" or how == "hi" or how == "hs"
+		const equal = how == "le" or how == "ls" or how == "ge" or how == "hs"
+		const function read(at: number): (number, number)
+			const lo = r[at]
 			return lo, if wide then r[at + 1] elseif signed and lo >= SIGN then ONES else 0
 		end
 
@@ -294,17 +296,19 @@ function ScalablePredicates.new(state: ScalableState.State)
 				if down then
 					alo, ahi, blo, bhi = blo, bhi, alo, ahi
 				end
-				local before = if signed then less else below
-				local lo, hi = sub(blo, bhi, alo, ahi)
+				const before = if signed then less else below
+				const lo, hi = sub(blo, bhi, alo, ahi)
 				if equal then
 					-- Counting past the last number wraps, and the loop never ends.
-					local top = if down
-						then (if signed then SIGN else 0)
-						else (if signed then SIGN - 1 else ONES)
-					local limit = r[b]
-					local forever = if wide
-						then r[b + 1] == top and limit == (if down then 0 else ONES)
-						else limit == top
+					const top = if down then
+							(if signed then SIGN else 0)
+						else
+							(if signed then SIGN - 1 else ONES)
+					const limit = r[b]
+					const forever = if wide then
+							r[b + 1] == top and limit == (if down then 0 else ONES)
+						else
+							limit == top
 					if forever then
 						some = lanes
 					elseif before(blo, bhi, alo, ahi) then
@@ -319,20 +323,19 @@ function ScalablePredicates.new(state: ScalableState.State)
 				end
 			end
 			return some
-		end,
-			down
+		end, down
 	end
 
-	local function counting(how: string, ops: { Operand }): Step
-		local to, size, every = slot(ops[1]), ops[1].bits // 8, EVERY[ops[1].bits]
-		local left, down = steps(how, ops, SIZE // size)
+	const function counting(how: string, ops: { Operand }): Step
+		const to, size, every = slot(ops[1]), ops[1].bits // 8, EVERY[ops[1].bits]
+		const left, down = steps(how, ops, SIZE // size)
 		local some = 0
 		return mask(to, function(w)
 			if w == 0 then
 				some = left()
 			end
 			if down then
-				local off = state.lowest(SIZE - some * size, w)
+				const off = state.lowest(SIZE - some * size, w)
 				return bit32.band(bit32.bnot(off), every)
 			end
 			return bit32.band(state.lowest(some * size, w), every)
@@ -341,22 +344,22 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	local function compared(how: string, ops: { Operand }): Step?
-		local d, p, n, m = ops[1], ops[2], ops[3], ops[4]
-		local bits = d.bits
-		local signed = how == "eq" or how == "ne" or string.find(how, "^[gl][et]$") ~= nil
-		local before = if signed then less else below
-		local a = state.lanes(n, bits, signed)
+	const function compared(how: string, ops: { Operand }): Step?
+		const d, p, n, m = ops[1], ops[2], ops[3], ops[4]
+		const bits = d.bits
+		const signed = how == "eq" or how == "ne" or string.find(how, "^[gl][et]$") ~= nil
+		const before = if signed then less else below
+		const a = state.lanes(n, bits, signed)
 		local b = state.lanes(m, if m.kind == "z" then m.bits else bits, signed)
 		if m.kind == "z" and m.bits > bits then
-			local get, per = b, m.bits // bits
+			const get, per = b, m.bits // bits
 			b = function(k: number)
 				return get(k // per)
 			end
 		end
 		return state.flagged(d, p, bits, true, function(k)
-			local alo, ahi = a(k)
-			local blo, bhi = b(k)
+			const alo, ahi = a(k)
+			const blo, bhi = b(k)
 			if how == "eq" or how == "ne" then
 				return (alo == blo and ahi == bhi) == (how == "eq")
 			elseif how == "gt" or how == "hi" then
@@ -370,12 +373,12 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	local function matched(ops: { Operand }, wants: boolean): Step
-		local bits = ops[1].bits
-		local a, b = state.lanes(ops[3], bits, false), state.lanes(ops[4], bits, false)
+	const function matched(ops: { Operand }, wants: boolean): Step
+		const bits = ops[1].bits
+		const a, b = state.lanes(ops[3], bits, false), state.lanes(ops[4], bits, false)
 		return state.flagged(ops[1], ops[2], bits, true, function(k)
 			-- Each 128 bits look at their own.
-			local x, part = a(k), 128 // bits
+			const x, part = a(k), 128 // bits
 			for i = k - k % part, k - k % part + part - 1 do
 				if b(i) == x then
 					return wants
@@ -385,30 +388,34 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	local function counted(name: string, ops: { Operand }): Step?
-		local d, n = ops[1], ops[2]
-		local size = string.match(name, "([vp]l)$")
+	const function counted(name: string, ops: { Operand }): Step?
+		const d, n = ops[1], ops[2]
+		const size = string.match(name, "([vp]l)$")
 		if size then
-			local by = ops[#ops].value * (if size == "vl" then SIZE else SIZE // 8)
-			local reads = string.sub(name, 1, 2) == "rd"
-			local to, from =
+			const by = ops[#ops].value * (if size == "vl" then SIZE else SIZE // 8)
+			const reads = string.sub(name, 1, 2) == "rd"
+			const to, from =
 				if reads then state.target(d) else slot(d, true),
 				if reads then ArmState.ZERO else slot(n, true)
 			return function()
-				r[to], r[to + 1] =
-					add(r[from], r[from + 1], by % TWO_32, if by < 0 then ONES else 0)
+				r[to], r[to + 1] = add(
+					r[from],
+					r[from + 1],
+					by % TWO_32,
+					if by < 0 then ONES else 0
+				)
 				return nil
 			end
 		end
-		local kind, last = string.match(name, "^(%a+)([bhwdp])$")
-		local bits = ({ b = 8, h = 16, w = 32, d = 64 })[last or ""]
-		local how, way = string.match(kind or "", "^([su]?q?)([id][ne]c)$")
+		const kind, last = string.match(name, "^(%a+)([bhwdp])$")
+		const bits = ({ b = 8, h = 16, w = 32, d = 64 })[last or ""]
+		const how, way = string.match(kind or "", "^([su]?q?)([id][ne]c)$")
 		if kind ~= "cnt" and not how then
 			return nil
 		end
 		local by: () -> number
 		if last == "p" then
-			local from = bitsOf(slot(n), n.bits)
+			const from = bitsOf(slot(n), n.bits)
 			by = function()
 				return state.count(from)
 			end
@@ -417,21 +424,21 @@ function ScalablePredicates.new(state: ScalableState.State)
 			if ops[at] and ops[at].kind == "r" then
 				at += 1
 			end
-			local times = if ops[at + 1] then ops[at + 1].value else 1
-			local fixed = pattern(ops[at], 8 * SIZE // (bits :: number)) * times
+			const times = if ops[at + 1] then ops[at + 1].value else 1
+			const fixed = pattern(ops[at], 8 * SIZE // (bits :: number)) * times
 			by = function()
 				return fixed
 			end
 		end
-		local to = if d.kind == "r" then state.target(d) else 0
+		const to = if d.kind == "r" then state.target(d) else 0
 		if kind == "cnt" then
 			return function()
 				r[to], r[to + 1] = by(), 0
 				return nil
 			end
 		end
-		local signed, minus = how == "sq", way == "dec"
-		local function changed(lo: number, hi: number, width: number): (number, number)
+		const signed, minus = how == "sq", way == "dec"
+		const function changed(lo: number, hi: number, width: number): (number, number)
 			if how ~= "" then
 				return vector.saturatingAdd(lo, hi, by(), 0, width, signed, minus)
 			end
@@ -439,16 +446,16 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end
 
 		if d.kind == "z" then
-			local get = state.lanes(d, d.bits, signed)
+			const get = state.lanes(d, d.bits, signed)
 			return state.quietly(state.lanesInto(d, nil, d.bits, function(k)
-				local lo, hi = get(k)
+				const lo, hi = get(k)
 				return changed(lo, hi, d.bits)
 			end))
 		end
 		-- `sqincb x0, w0` counts in 32 bits and extends the result.
-		local other = ops[if last == "p" then 3 else 2]
-		local narrow = d.bits == 32 or other ~= nil and other.kind == "r" and other.bits == 32
-		local from = slot(d)
+		const other = ops[if last == "p" then 3 else 2]
+		const narrow = d.bits == 32 or other ~= nil and other.kind == "r" and other.bits == 32
+		const from = slot(d)
 		return state.quietly(function()
 			local lo, hi = r[from], r[from + 1]
 			if narrow then
@@ -459,25 +466,23 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	local function decode(name: string, ops: { Operand }): Step?
-		local step = tests(name, ops) or counted(name, ops)
-		local d, last = ops[1], ops[#ops]
+	const function decode(name: string, ops: { Operand }): Step?
+		const step = tests(name, ops) or counted(name, ops)
+		const d, last = ops[1], ops[#ops]
 		if step or not d or d.kind ~= "p" then
 			return step
 		elseif last.kind == "p" then
 			return between(name, ops)
 		end
-		local counts = string.match(name, "^while(%a%a)$")
+		const counts = string.match(name, "^while(%a%a)$")
 		if counts then
 			return counting(counts, ops)
 		elseif name == "match" or name == "nmatch" then
 			return matched(ops, name == "match")
 		end
-		local how = string.match(name, "^cmp(%a%a)$")
+		const how = string.match(name, "^cmp(%a%a)$")
 		return if how then compared(how, ops) else nil
 	end
 
 	return decode, steps
 end
-
-return ScalablePredicates

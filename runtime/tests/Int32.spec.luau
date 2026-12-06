@@ -1,8 +1,8 @@
 --!strict
-local Runtime = require("../src")
-local expect = require("./expect")
+const expect = require("./expect")
+const Runtime = require("@lasm")
 
-local Int32 = Runtime.Int32
+const Int32 = Runtime.Int32
 
 return {
 	mul = function()

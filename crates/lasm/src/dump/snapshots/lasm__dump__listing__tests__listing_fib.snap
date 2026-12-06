@@ -1,6 +1,5 @@
 ---
 source: crates/lasm/src/dump/listing.rs
-assertion_line: 467
 expression: listing(&dump(&program))
 ---
 main  block 1 of 2 · starts here because the program starts here
@@ -38,9 +37,10 @@ fib  block 1 of 4 · starts here because main and fib call it
         │                     │     t171 = if rdi_lo < 2 then 1 else 0
         │                     │     t172 = bit32.bor(rdi_hi - 0, 0) :: number
         │                     │     local _ = bit32.bor(t172 - t171, 0) :: number
-      7 │ jl 1f               │     local t174 = if (bit32.bxor(rdi_hi, 0x80000000) :: number) < 0x80000000
-        │                     │       then 1
-        │                     │       else 0
+      7 │ jl 1f               │     local t174 = if (bit32.bxor(rdi_hi, 0x80000000) :: number) < 0x80000000 then
+        │                     │         1
+        │                     │       else
+        │                     │         0
         │                     │     local t175 = if rdi_hi == 0 then 1 else 0
         │                     │     local t176 = if rdi_lo < 2 then 1 else 0
         │                     │     local t177 = bit32.band(t175, t176) :: number

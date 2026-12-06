@@ -6,7 +6,7 @@ use std::fmt::Write;
 use lasm_ir::{Addr, Block, MAX_SLOTS, Op, Source, Terminator, Value};
 
 use crate::addr;
-use crate::branch::{comparison, if_then};
+use crate::branch::{hang, if_then};
 use crate::emitter::Emitter;
 use crate::float::{Double, Leaves, reread_later};
 use crate::loops::{LOOP_BUDGET, counted, loops};
@@ -16,17 +16,18 @@ pub(crate) fn wrap_if(line: String, limit: usize) -> String {
     if 16 + line.len() <= limit {
         return line;
     }
-    // StyLua splits an if-expression assignment this way past `limit` columns.
+    // instar gives each part of an if-expression a line past `limit` columns.
     match line.split_once(" then ") {
         Some((test, rest)) if test.contains(" = if ") => {
             let (then, otherwise) = rest.split_once(" else ").expect("if has an else");
-            let test = match comparison(test) {
-                Some(at) if 16 + test.len() + " then".len() > limit => {
-                    format!("{}\n\t\t\t\t\t\t{}", &test[..at], &test[at + 1..])
-                }
-                _ => test.to_string(),
+            let start = if 16 + test.len() + " then".len() <= limit {
+                format!("{test} then")
+            } else {
+                let (head, test) = test.split_once(" = if ").expect("an if");
+                let test = hang(test, 24, limit).join("\n\t\t\t\t\t\t");
+                format!("{head} = if\n\t\t\t\t\t\t{test}\n\t\t\t\t\tthen")
             };
-            format!("{test}\n\t\t\t\t\tthen {then}\n\t\t\t\t\telse {otherwise}")
+            format!("{start}\n\t\t\t\t\t\t{then}\n\t\t\t\t\telse\n\t\t\t\t\t\t{otherwise}")
         }
         _ => line,
     }
@@ -246,7 +247,13 @@ impl Emitter {
                     let line = match o {
                         Op::Exit { .. } => {
                             let tail = closing(&mut out, &mut pending, &mut quiet, slot);
-                            line.replacen('\n', &format!("{tail}\n"), 1)
+                            // instar moves a comment after a bare `if` to its own line.
+                            match line.strip_prefix("if\n") {
+                                Some(test) if !tail.is_empty() => {
+                                    format!("if\n\t\t\t\t\t{}\n{test}", tail.trim_start())
+                                }
+                                _ => line.replacen('\n', &format!("{tail}\n"), 1),
+                            }
                         }
                         _ => line,
                     };

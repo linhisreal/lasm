@@ -25,13 +25,22 @@ return {
 		return {
 			[0x80000000] = function(): number?
 				r[96] = if r[0] > 5 then 1 else 0
-				r[2] = if (bit32.bxor(r[0], 0x80000000) :: number)
+				r[2] = if
+						(bit32.bxor(r[0], 0x80000000) :: number)
 						<= bit32.bxor(r[4], 0x80000000) :: number
-					then r[6]
-					else 0
+					then
+						r[6]
+					else
+						0
 				do
-					local w1: number, w2: number, w3: number, w4: number =
-						i64.divs(r[0], r[1], r[4], r[5], r[2], r[3])
+					local w1: number, w2: number, w3: number, w4: number = i64.divs(
+						r[0],
+						r[1],
+						r[4],
+						r[5],
+						r[2],
+						r[3]
+					)
 					r[0], r[1], r[4], r[5] = w1, w2, w3, w4
 				end
 				do

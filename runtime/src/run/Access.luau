@@ -1,9 +1,9 @@
 --!strict
-local Dump = require("../dump/Dump")
-local Guards = require("../riscv/Guards")
-local Rights = require("../system/Rights")
-local Types = require("./Types")
-local Unseen = require("../arm/Unseen")
+const Types = require("./Types")
+const Unseen = require("@lasm/arm/Unseen")
+const Dump = require("@lasm/dump/Dump")
+const Guards = require("@lasm/riscv/Guards")
+const Rights = require("@lasm/system/Rights")
 
 type Check = (base: number, offset: number, size: number) -> number
 type Test = (base: number, offset: number, size: number) -> boolean
@@ -21,30 +21,28 @@ export type Access = {
 	open: () -> boolean,
 }
 
-local TWO_32 = 4294967296
+const TWO_32 = 4294967296
 
-local Access = {}
-
-function Access.new(
+export function new(
 	program: Types.Program,
 	memorySize: number,
 	guards: Guards.Guards?,
 	raise: (trap: Dump.Trap) -> ()
 ): Access
 	-- Everything below the data base traps, so a null pointer fails instead of reading zeros.
-	local lowest = program.dataBase
+	const lowest = program.dataBase
 	local writable = math.max(lowest, program.constants or 0)
-	local rodata = program.rodata
-	local first = if rodata then rodata.base else 0
-	local past = if rodata then rodata.base + rodata.size else 0
+	const rodata = program.rodata
+	const first = if rodata then rodata.base else 0
+	const past = if rodata then rodata.base + rodata.size else 0
 	local copyFirst, copyPast = 0, 0
 	local unseen: Unseen.Unseen? = nil
-	local tracking = program.debug ~= nil and program.debug.build == "debug"
+	const tracking = program.debug ~= nil and program.debug.build == "debug"
 	-- Then stores go through atStore, so at only loads.
-	local loads = if rodata or tracking or program.constants or program.protects then false else nil
+	const loads = if rodata or tracking or program.constants or program.protects then false else nil
 	-- Where the slower check of each page starts: at the first that doesn't allow everything.
 	local limit = memorySize
-	local rights = Rights.new(memorySize, rodata, {
+	const rights = Rights.new(memorySize, rodata, {
 		base = lowest,
 		size = writable - lowest,
 		free = function()
@@ -54,21 +52,21 @@ function Access.new(
 		limit = addr or memorySize
 	end)
 
-	local function stop(kind: Dump.Kind, addr: number, size: number, store: boolean?, text: string)
-		local message = string.format(text, addr)
+	const function stop(kind: Dump.Kind, addr: number, size: number, store: boolean?, text: string)
+		const message = string.format(text, addr)
 		raise({ kind = kind, addr = addr, size = size, store = store, message = message })
 	end
 
-	local function readOnly(addr: number, size: number)
+	const function readOnly(addr: number, size: number)
 		stop("readOnly", addr, size, true, "lasm: write to read-only memory at 0x%08x")
 	end
 
-	local function outside(addr: number, size: number, store: boolean?)
+	const function outside(addr: number, size: number, store: boolean?)
 		if addr < lowest or addr + size > memorySize then
-			local kind: Dump.Kind = if addr < lowest then "belowData" else "outOfBounds"
+			const kind: Dump.Kind = if addr < lowest then "belowData" else "outOfBounds"
 			stop(kind, addr, size, store, "lasm: memory access at 0x%08x is out of bounds")
 		end
-		local right = rights.stops(addr, size, store == true)
+		const right = rights.stops(addr, size, store == true)
 		if right == "gone" then
 			stop("unmapped", addr, size, store, "lasm: use of unmapped memory at 0x%08x")
 		elseif right == "none" then
@@ -78,16 +76,16 @@ function Access.new(
 		end
 	end
 
-	local function at(base: number, offset: number, size: number): number
-		local addr = (base + offset) % TWO_32
+	const function at(base: number, offset: number, size: number): number
+		const addr = (base + offset) % TWO_32
 		if addr < lowest or addr + size > limit then
 			outside(addr, size, loads)
 		end
 		return addr
 	end
 
-	local function atStore(base: number, offset: number, size: number): number
-		local addr = (base + offset) % TWO_32
+	const function atStore(base: number, offset: number, size: number): number
+		const addr = (base + offset) % TWO_32
 		if addr < lowest or addr + size > limit then
 			outside(addr, size, true)
 		end
@@ -103,9 +101,9 @@ function Access.new(
 		return addr
 	end
 
-	-- Without other read-only memory, a store costs no more than a load.
-	local function atData(base: number, offset: number, size: number): number
-		local addr = (base + offset) % TWO_32
+	const function atData(base: number, offset: number, size: number): number
+		-- Without other read-only memory, a store costs no more than a load.
+		const addr = (base + offset) % TWO_32
 		if addr < writable or addr + size > limit then
 			outside(addr, size, true)
 			if addr < writable then
@@ -115,16 +113,16 @@ function Access.new(
 		return addr
 	end
 
-	local function atCopy(base: number, offset: number, size: number): number
-		local addr = atStore(base, offset, size)
+	const function atCopy(base: number, offset: number, size: number): number
+		const addr = atStore(base, offset, size)
 		if addr < copyPast and addr + size > copyFirst and unseen then
 			unseen.changed()
 		end
 		return addr
 	end
 
-	local function atGuarded(base: number, offset: number, size: number): number
-		local addr = atStore(base, offset, size)
+	const function atGuarded(base: number, offset: number, size: number): number
+		const addr = atStore(base, offset, size)
 		if (guards :: Guards.Guards).owns(addr, size) then
 			readOnly(addr, size)
 		end
@@ -136,14 +134,17 @@ function Access.new(
 			return limit == memorySize
 		end,
 		at = at,
-		atStore = if guards
-			then atGuarded
-			elseif program.rewrites and program.copies then atCopy
-			elseif rodata then atStore
-			else atData,
+		atStore = if guards then
+				atGuarded
+			elseif program.rewrites and program.copies then
+				atCopy
+			elseif rodata then
+				atStore
+			else
+				atData,
 		span = function(base, offset, size)
-			-- Codegen checks a block's accesses off one base at once and repeats the exact checks only on failure.
-			local addr = (base + offset) % TWO_32
+			-- Codegen repeats a block's exact checks only when this one fails.
+			const addr = (base + offset) % TWO_32
 			return addr >= lowest
 				and (
 					addr + size <= limit
@@ -151,7 +152,7 @@ function Access.new(
 				)
 		end,
 		stores = function(base, offset, size)
-			local addr = (base + offset) % TWO_32
+			const addr = (base + offset) % TWO_32
 			return addr >= writable
 				and addr + size <= limit
 				and (addr >= past or addr + size <= first)
@@ -166,5 +167,3 @@ function Access.new(
 		end,
 	}
 end
-
-return Access

@@ -1,36 +1,36 @@
 --!strict
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const ServerStorage = game:GetService("ServerStorage")
 
-local Lasm = ReplicatedStorage:WaitForChild("Lasm")
-local Runtime = require(Lasm:WaitForChild("Runtime"))
-local Programs = Lasm:WaitForChild("Programs")
+const Lasm = ReplicatedStorage:WaitForChild("Lasm")
+const Runtime = require(Lasm:WaitForChild("Runtime"))
+const Programs = Lasm:WaitForChild("Programs")
 -- How many Actors run a program's threads beside this one.
-local WORKERS = 4
+const WORKERS = 4
 
 type Pool = { workers: any, close: () -> () }
 type Reply = (result: any) -> ()
 
-local home = script:GetActor()
-local template = ServerStorage:FindFirstChild("LasmWorker")
-local pools: { [string]: { actors: { Actor }, ready: number, waiting: { [number]: Reply } } } = {}
+const home = script:GetActor()
+const template = ServerStorage:FindFirstChild("LasmWorker")
+const pools: { [string]: { actors: { Actor }, ready: number, waiting: { [number]: Reply } } } = {}
 
 if home then
 	home:BindToMessage("bound", function(name: string, slot: number)
-		local pool = pools[name]
+		const pool = pools[name]
 		if pool then
 			pool.actors[slot]:SendMessage("load", Lasm.Runtime, Programs[name])
 		end
 	end)
 	home:BindToMessage("ready", function(name: string)
-		local pool = pools[name]
+		const pool = pools[name]
 		if pool then
 			pool.ready += 1
 		end
 	end)
 	home:BindToMessage("done", function(name: string, slot: number, result: any)
-		local pool = pools[name]
-		local reply = pool and pool.waiting[slot]
+		const pool = pools[name]
+		const reply = pool and pool.waiting[slot]
 		if reply then
 			pool.waiting[slot] = nil
 			reply(result or nil)
@@ -38,28 +38,28 @@ if home then
 	end)
 end
 
-local function hire(name: string): Pool?
+const function hire(name: string): Pool?
 	if not (home and template) then
 		return nil
 	end
-	local pool = { actors = {}, ready = 0, waiting = {} }
+	const pool = { actors = {}, ready = 0, waiting = {} }
 	pools[name] = pool
 	for slot = 1, WORKERS do
-		local actor = template:Clone() :: Actor
+		const actor = template:Clone() :: Actor
 		actor.Name = name
 		actor:SetAttribute("Slot", slot)
-		local from = Instance.new("ObjectValue")
+		const from = Instance.new("ObjectValue")
 		from.Name = "Home"
 		from.Value = home
 		from.Parent = actor
 		pool.actors[slot] = actor
 		actor.Parent = home.Parent
 	end
-	local started = os.clock()
+	const started = os.clock()
 	while pool.ready < WORKERS and os.clock() - started < 10 do
 		task.wait()
 	end
-	local function close()
+	const function close()
 		pools[name] = nil
 		for _, actor in pool.actors do
 			actor:Destroy()
@@ -81,18 +81,18 @@ local function hire(name: string): Pool?
 	}
 end
 
-local function child(parent: Instance, name: string): Instance
-	local found = parent:FindFirstChild(name)
+const function child(parent: Instance, name: string): Instance
+	const found = parent:FindFirstChild(name)
 	if found then
 		return found
 	end
-	local folder = Instance.new("Folder")
+	const folder = Instance.new("Folder")
 	folder.Name = name
 	folder.Parent = parent
 	return folder
 end
 
-local function report(name: string, text: string)
+const function report(name: string, text: string)
 	-- Output gets only the headline, the error and the place; a StringValue has the whole dump.
 	for i, line in string.split(text, "\n") do
 		if
@@ -107,7 +107,7 @@ local function report(name: string, text: string)
 			print(`[lasm] {line}`)
 		end
 	end
-	local dumps = child(child(ServerStorage, "lasm"), "dumps")
+	const dumps = child(child(ServerStorage, "lasm"), "dumps")
 	local value = dumps:FindFirstChild(name)
 	if not (value and value:IsA("StringValue")) then
 		if value then
@@ -126,16 +126,16 @@ for _, module in Programs:GetChildren() do
 		continue
 	end
 	task.spawn(function()
-		local bridge = Runtime.RobloxBridge.new({
+		const bridge = Runtime.RobloxBridge.new({
 			root = game,
 			wait = function(seconds)
 				task.wait(seconds)
 			end,
 			vector3 = Vector3.new,
 		})
-		local program = require(module)
-		local pool = if program.threads then hire(module.Name) else nil
-		local ok, result = pcall(Runtime.run, program, {
+		const program = require(module)
+		const pool = if program.threads then hire(module.Name) else nil
+		const ok, result = pcall(Runtime.run, program, {
 			bridge = bridge,
 			yield = function()
 				task.wait()

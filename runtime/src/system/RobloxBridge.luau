@@ -1,5 +1,5 @@
 --!strict
-local Syscalls = require("./Syscalls")
+const Syscalls = require("./Syscalls")
 
 type Handler = Syscalls.Handler
 
@@ -10,21 +10,19 @@ export type BridgeEnv = {
 	vector3: (x: number, y: number, z: number) -> any,
 }
 
-local RobloxBridge = {}
+export function new(env: BridgeEnv): { [number]: Handler }
+	const handles: { any } = {}
+	const handleOf: { [any]: number } = {}
 
-function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
-	local handles: { any } = {}
-	local handleOf: { [any]: number } = {}
-
-	local function instance(handle: number): any
-		local inst = handles[handle]
+	const function instance(handle: number): any
+		const inst = handles[handle]
 		if inst == nil then
 			error(`lasm: invalid instance handle {handle}`, 0)
 		end
 		return inst
 	end
 
-	local function property(args: { number }, mem: buffer): (any, string)
+	const function property(args: { number }, mem: buffer): (any, string)
 		return instance(args[1]), buffer.readstring(mem, args[2], args[3])
 	end
 
@@ -50,18 +48,18 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 			return true, handleOf[node]
 		end,
 		[0x1002] = function(args, mem, store)
-			local inst, name = property(args, mem)
+			const inst, name = property(args, mem)
 			buffer.writef64(mem, store(args[4], 8), inst[name])
 			return true, nil
 		end,
 		[0x1003] = function(args, mem)
-			local inst, name = property(args, mem)
+			const inst, name = property(args, mem)
 			inst[name] = buffer.readf64(mem, args[4])
 			return true, nil
 		end,
 		[0x1004] = function(args, mem)
-			local inst, name = property(args, mem)
-			local at = args[4]
+			const inst, name = property(args, mem)
+			const at = args[4]
 			inst[name] = env.vector3(
 				buffer.readf64(mem, at),
 				buffer.readf64(mem, at + 8),
@@ -71,5 +69,3 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 		end,
 	}
 end
-
-return RobloxBridge

@@ -1,15 +1,15 @@
 --!strict
-local Float = require("@self/math/Float")
-local Int32 = require("@self/math/Int32")
-local Int64 = require("@self/math/Int64")
-local Jobs = require("@self/run/Jobs")
-local Memory = require("@self/system/Memory")
-local RobloxBridge = require("@self/system/RobloxBridge")
-local Run = require("@self/run/Run")
-local Simd = require("@self/math/Simd")
-local Syscalls = require("@self/system/Syscalls")
-local Types = require("@self/run/Types")
-local Worker = require("@self/run/Worker")
+export const Float = require("@self/math/Float")
+export const Int32 = require("@self/math/Int32")
+export const Int64 = require("@self/math/Int64")
+const Jobs = require("@self/run/Jobs")
+export const Memory = require("@self/system/Memory")
+export const RobloxBridge = require("@self/system/RobloxBridge")
+const Run = require("@self/run/Run")
+export const Simd = require("@self/math/Simd")
+export const Syscalls = require("@self/system/Syscalls")
+const Types = require("@self/run/Types")
+const Worker = require("@self/run/Worker")
 
 export type BridgeEnv = RobloxBridge.BridgeEnv
 export type Handler = Types.Handler
@@ -19,14 +19,5 @@ export type Program = Types.Program
 export type RunOptions = Types.RunOptions
 export type RunResult = Types.RunResult
 
-return {
-	Float = Float,
-	Int32 = Int32,
-	Int64 = Int64,
-	Memory = Memory,
-	RobloxBridge = RobloxBridge,
-	Simd = Simd,
-	Syscalls = Syscalls,
-	run = Run.run,
-	worker = Worker.new,
-}
+export const run = Run.run
+export const worker = Worker.new

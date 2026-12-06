@@ -1,11 +1,11 @@
 --!strict
-local DumpProgram = require("../dump/DumpProgram")
+const DumpProgram = require("@lasm/dump/DumpProgram")
 
 type Trap = DumpProgram.Trap
 
-local SIGILL, SIGTRAP, SIGFPE, SIGSEGV = 4, 5, 8, 11
-local FLOATS = { DE = 5, IE = 7, ZE = 3, OE = 4, UE = 5, PE = 6 }
-local MESSAGES: { { any } } = {
+const SIGILL, SIGTRAP, SIGFPE, SIGSEGV = 4, 5, 8, 11
+const FLOATS = { DE = 5, IE = 7, ZE = 3, OE = 4, UE = 5, PE = 6 }
+const MESSAGES: { { any } } = {
 	{ "has tag", SIGSEGV, 9 },
 	{ "4 GiB", SIGSEGV, 1 },
 	{ "signature", SIGSEGV, 1 },
@@ -16,7 +16,7 @@ local MESSAGES: { { any } } = {
 	{ "`brk", SIGTRAP, 1 },
 	{ "`bkpt", SIGTRAP, 1 },
 }
-local MEMORY = {
+const MEMORY = {
 	badJump = 1,
 	outOfBounds = 1,
 	belowData = 1,
@@ -26,11 +26,9 @@ local MEMORY = {
 	protected = 2,
 }
 
-local Faults = {}
-
-function Faults.signal(trap: Trap): (number?, number)
+export function signal(trap: Trap): (number?, number)
 	-- The signal and its `si_code` that Linux gives for what stopped the program.
-	local memory = MEMORY[trap.kind]
+	const memory = MEMORY[trap.kind]
 	if memory then
 		return SIGSEGV, memory
 	elseif trap.kind == "divide" then
@@ -46,5 +44,3 @@ function Faults.signal(trap: Trap): (number?, number)
 	end
 	return nil, 0
 end
-
-return Faults

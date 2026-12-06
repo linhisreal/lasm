@@ -1,10 +1,10 @@
 --!strict
-local Collate = require("../src/system/Collate")
-local Locales = require("../src/system/Locales")
-local expect = require("./expect")
+const expect = require("./expect")
+const Collate = require("@lasm/system/Collate")
+const Locales = require("@lasm/system/Locales")
 
-local function chars(text: string): { number }
-	local out = {}
+const function chars(text: string): { number }
+	const out = {}
 	for _, char in utf8.codes(text) do
 		table.insert(out, char)
 	end
@@ -16,8 +16,8 @@ type Case = { string | number }
 
 return {
 	sortsAsGlibcDoes = function()
-		local orders = Collate.new()
-		local cases: { Case } = {
+		const orders = Collate.new()
+		const cases: { Case } = {
 			{ "de_DE.utf8", "旟悶梼礲", "齅緝定瑸鮟腁", -1, -1, -1 },
 			{ "de_DE.utf8", "イトゼ𤡞𧆔", "トイゼ𧆔𤡞", -1, -1, -1 },
 			{ "cs_CZ.utf8", "ԨԅӺ", "ԨӂҴ", 1, 1, 1 },
@@ -41,10 +41,10 @@ return {
 			{ "hu_HU.utf8", "̓͏͌ͭ̄ͯ", "̓̔͌ͭ̄ͯ", 1, 1, -1 },
 		}
 		for _, case in cases do
-			local name, a, b = case[1] :: string, case[2] :: string, case[3] :: string
-			local order = Locales.order(name) :: number
-			local x, y = orders.key(order, chars(a), false), orders.key(order, chars(b), false)
-			local keys = if x < y then -1 elseif x > y then 1 else 0
+			const name, a, b = case[1] :: string, case[2] :: string, case[3] :: string
+			const order = Locales.order(name) :: number
+			const x, y = orders.key(order, chars(a), false), orders.key(order, chars(b), false)
+			const keys = if x < y then -1 elseif x > y then 1 else 0
 			expect.eq(orders.compare(order, chars(a), chars(b), false), case[4], `{name} {a} {b}`)
 			expect.eq(orders.compare(order, chars(a), chars(b), true), case[5], `{name} {a} {b}`)
 			expect.eq(keys, case[6], `{name} {a} {b}`)
@@ -52,18 +52,18 @@ return {
 	end,
 
 	findsALocaleByAnyOfItsNames = function()
-		local order = Locales.order("de_DE.utf8")
+		const order = Locales.order("de_DE.utf8")
 		expect.eq(Locales.order("de_DE.UTF-8"), order)
 		expect.eq(Locales.order("hi_IN"), Locales.order("hi_IN.UTF-8"))
 		expect.eq(Locales.order("xx_XX"), nil)
 	end,
 
 	aLocaleHasItsFiles = function()
-		local files = Locales.files()
-		local numbers = files["de_DE.utf8/LC_NUMERIC"]()
+		const files = Locales.files()
+		const numbers = files["de_DE.utf8/LC_NUMERIC"]()
 		expect.eq(string.unpack("<I4", numbers), 0x20031114)
 		expect.eq(
-			string.sub(numbers, string.unpack("<I4", numbers, 9) + 1, -1),
+			string.sub(numbers, (string.unpack("<I4", numbers, 9) :: any) + 1, -1),
 			",\0\0\0.\0\0\0\3\0\0\0UTF-8\0\0\0"
 		)
 		expect.eq(

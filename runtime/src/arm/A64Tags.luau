@@ -1,64 +1,67 @@
 --!strict
-local A64 = require("./A64")
-local ArmState = require("./ArmState")
-local Tags = require("./Tags")
+const A64 = require("./A64")
+const ArmState = require("./ArmState")
+const Tags = require("./Tags")
 
-local TWO_32 = 4294967296
-local ONES = 0xFFFFFFFF
-local SP = 31
-local NZCV = ArmState.NZCV
+const TWO_32 = 4294967296
+const ONES = 0xFFFFFFFF
+const SP = 31
+const NZCV = ArmState.NZCV
 
 type Step = ArmState.Step
 type Cpu = ArmState.Cpu
 
-local extract = bit32.extract
-local arshift, band, bor, bxor, lshift, replace =
-	bit32.arshift, bit32.band, bit32.bor, bit32.bxor, bit32.lshift, bit32.replace
+const extract = bit32.extract
+const arshift, band, bor, bxor, lshift, replace =
+	bit32.arshift,
+	bit32.band,
+	bit32.bor,
+	bit32.bxor,
+	bit32.lshift,
+	bit32.replace
 
-local A64Tags = {}
-
-local function signed(code: number, at: number, bits: number): number
-	local value = extract(code, at, bits)
+const function signed(code: number, at: number, bits: number): number
+	const value = extract(code, at, bits)
 	return if value >= 2 ^ (bits - 1) then value - 2 ^ bits else value
 end
 
-local function tagOf(high: number): number
+const function tagOf(high: number): number
 	return extract(high, 24, 4)
 end
 
-local function withTag(high: number, tag: number): number
+const function withTag(high: number, tag: number): number
 	return replace(high, tag, 24, 4)
 end
 
-local function plain(high: number): number
+const function plain(high: number): number
 	return arshift(lshift(high, 8), 8)
 end
 
-local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
-	local r, m = cpu.r, cpu.m
+const function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
+	const r, m = cpu.r, cpu.m
 
-	local function source(n: number): number
+	const function source(n: number): number
 		return if n == 31 then ArmState.ZERO else 2 * n
 	end
 
-	local function target(n: number): number
+	const function target(n: number): number
 		return if n == 31 then ArmState.NONE else 2 * n
 	end
 
-	local function two(code: number): Step?
-		local op, sets = extract(code, 10, 6), extract(code, 29) == 1
-		local rd, rn, rm = extract(code, 0, 5), extract(code, 5, 5), extract(code, 16, 5)
-		local d, n = target(rd), 2 * rn
+	const function two(code: number): Step?
+		const op, sets = extract(code, 10, 6), extract(code, 29) == 1
+		const rd, rn, rm = extract(code, 0, 5), extract(code, 5, 5), extract(code, 16, 5)
+		const d, n = target(rd), 2 * rn
 		if op == 0 then
-			local from = 2 * rm
+			const from = 2 * rm
 			return function()
-				local lo, hi = r[n], plain(r[n + 1])
-				local by, high = r[from], plain(r[from + 1])
-				local low = (lo - by) % TWO_32
-				local borrow = if lo < by then 1 else 0
-				local top = (hi - high - borrow) % TWO_32
+				const lo, hi = r[n], plain(r[n + 1])
+				const by, high = r[from], plain(r[from + 1])
+				const low = (lo - by) % TWO_32
+				const borrow = if lo < by then 1 else 0
+				const top = (hi - high - borrow) % TWO_32
 				if sets then
-					local differ = band(bxor(hi, high), bxor(hi, top))
+					const differ = band(bxor(hi, high), bxor(hi, top))
 					r[NZCV] = extract(top, 31)
 					r[NZCV + 1] = if low == 0 and top == 0 then 1 else 0
 					r[NZCV + 2] = if hi - high - borrow >= 0 then 1 else 0
@@ -70,16 +73,16 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 		elseif sets then
 			return nil
 		elseif op == 4 then
-			local without = source(rm)
+			const without = source(rm)
 			return function()
-				local tag = tags.pick(r[without])
+				const tag = tags.pick(r[without])
 				r[2 * rd], r[2 * rd + 1] = r[n], withTag(r[n + 1], tag)
 				return nil
 			end
 		elseif op == 5 then
-			local mask = source(rm)
+			const mask = source(rm)
 			return function()
-				local bit = lshift(1, tagOf(r[n + 1]))
+				const bit = lshift(1, tagOf(r[n + 1]))
 				r[d], r[d + 1] = bor(r[mask], bit), r[mask + 1]
 				return nil
 			end
@@ -87,32 +90,32 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 		return nil
 	end
 
-	local function zero(addr: number, bytes: number)
+	const function zero(addr: number, bytes: number)
 		buffer.fill(m, cpu.atStore(addr, 0, bytes), 0, bytes)
 	end
 
-	local function stepped(n: number, by: number)
+	const function stepped(n: number, by: number)
 		r[n], r[n + 1] = ArmState.add(r[n], r[n + 1], by % TWO_32, if by < 0 then ONES else 0)
 	end
 
-	local function store(code: number): Step?
-		local op, mode, by = extract(code, 22, 2), extract(code, 10, 2), 16 * signed(code, 12, 9)
-		local rt, n = extract(code, 0, 5), 2 * extract(code, 5, 5)
+	const function store(code: number): Step?
+		const op, mode, by = extract(code, 22, 2), extract(code, 10, 2), 16 * signed(code, 12, 9)
+		const rt, n = extract(code, 0, 5), 2 * extract(code, 5, 5)
 		if mode == 0 then
 			if op ~= 1 then
 				return nil
 			end
-			local t = target(rt)
-			local old = source(rt)
+			const t = target(rt)
+			const old = source(rt)
 			return function()
-				local tag = tags.get((r[n] + by) % TWO_32)
+				const tag = tags.get((r[n] + by) % TWO_32)
 				r[t], r[t + 1] = r[old], withTag(r[old + 1], tag)
 				return nil
 			end
 		end
-		local bytes, before = if op >= 2 then 32 else 16, if mode == 1 then 0 else by
+		const bytes, before = if op >= 2 then 32 else 16, if mode == 1 then 0 else by
 		return function()
-			local addr = (r[n] + before) % TWO_32
+			const addr = (r[n] + before) % TWO_32
 			tags.set(addr, tagOf(r[2 * rt + 1]), bytes)
 			if op % 2 == 1 then
 				zero(addr, bytes)
@@ -124,17 +127,17 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 		end
 	end
 
-	local function pair(code: number): Step?
-		local mode, by = extract(code, 23, 2), 16 * signed(code, 15, 7)
-		local n = 2 * extract(code, 5, 5)
-		local t, u = source(extract(code, 0, 5)), source(extract(code, 10, 5))
+	const function pair(code: number): Step?
+		const mode, by = extract(code, 23, 2), 16 * signed(code, 15, 7)
+		const n = 2 * extract(code, 5, 5)
+		const t, u = source(extract(code, 0, 5)), source(extract(code, 10, 5))
 		if mode == 0 then
 			return nil
 		end
 		return function()
-			local addr = (r[n] + (if mode == 1 then 0 else by)) % TWO_32
+			const addr = (r[n] + (if mode == 1 then 0 else by)) % TWO_32
 			tags.set(addr, tagOf(r[n + 1]), 16)
-			local at = cpu.atStore(addr, 0, 16)
+			const at = cpu.atStore(addr, 0, 16)
 			buffer.writeu32(m, at, r[t])
 			buffer.writeu32(m, at + 4, r[t + 1])
 			buffer.writeu32(m, at + 8, r[u])
@@ -147,14 +150,18 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 	end
 
 	return function(code)
-		local d, n = extract(code, 0, 5), extract(code, 5, 5)
+		const d, n = extract(code, 0, 5), extract(code, 5, 5)
 		if band(code, 0xBFC0C000) == 0x91800000 then
 			local by, step = 16 * extract(code, 16, 6), extract(code, 10, 4)
 			by = if code >= 0xC0000000 then -by else by
 			return function()
-				local tag = tags.step(tagOf(r[2 * n + 1]), step)
-				local lo, hi =
-					ArmState.add(r[2 * n], r[2 * n + 1], by % TWO_32, if by < 0 then ONES else 0)
+				const tag = tags.step(tagOf(r[2 * n + 1]), step)
+				const lo, hi = ArmState.add(
+					r[2 * n],
+					r[2 * n + 1],
+					by % TWO_32,
+					if by < 0 then ONES else 0
+				)
 				r[2 * d], r[2 * d + 1] = lo, withTag(hi, tag)
 				return nil
 			end
@@ -165,29 +172,29 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 		elseif band(code, 0xFE400000) == 0x68000000 then
 			return pair(code)
 		elseif band(code, 0xFFFFF0FF) == 0xD503409F then
-			local off = extract(code, 8)
+			const off = extract(code, 8)
 			return function()
 				tags.mask(off)
 				return nil
 			end
 		elseif band(code, 0xFFFFFFE0) == 0xD51B42E0 then
-			local from = source(d)
+			const from = source(d)
 			return function()
 				tags.mask(extract(r[from], 25))
 				return nil
 			end
 		elseif band(code, 0xFFFFFFE0) == 0xD53B42E0 then
-			local to = target(d)
+			const to = target(d)
 			return function()
 				r[to], r[to + 1] = tags.masked() * 0x2000000, 0
 				return nil
 			end
 		end
-		local dc = band(code, 0xFFFFFFE0)
+		const dc = band(code, 0xFFFFFFE0)
 		if dc == 0xD50B7460 or dc == 0xD50B7480 then
-			local at = source(d)
+			const at = source(d)
 			return function()
-				local addr = r[at] - r[at] % 64
+				const addr = r[at] - r[at] % 64
 				tags.set(addr, tagOf(r[at + 1]), 64)
 				if dc == 0xD50B7480 then
 					zero(addr, 64)
@@ -199,21 +206,21 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 	end
 end
 
-local function bases(code: number): (number?, number?)
-	local n = extract(code, 5, 5)
+const function bases(code: number): (number?, number?)
+	const n = extract(code, 5, 5)
 	if band(code, 0xFFFFFFE0) == 0xD50B7420 then
 		return nil, extract(code, 0, 5)
 	elseif extract(code, 27) == 0 or extract(code, 25) == 1 then
 		return nil, nil
 	elseif band(code, 0xFB200C00) == 0x19000400 then
-		local fills = extract(code, 22, 2) == 3
+		const fills = extract(code, 22, 2) == 3
 		return if fills then nil else extract(code, 16, 5), extract(code, 0, 5)
 	elseif extract(code, 28, 2) == 1 and extract(code, 24) == 0 then
 		return nil, nil
 	end
 	if n == SP then
 		-- A fixed distance from `sp` isn't checked.
-		local group, low = extract(code, 28, 2), extract(code, 10, 2)
+		const group, low = extract(code, 28, 2), extract(code, 10, 2)
 		local fixed = extract(code, 26) == 0 or extract(code, 23) == 0
 		if group == 3 then
 			fixed = extract(code, 24) == 1 or low == 0 or low == 2 - extract(code, 21)
@@ -227,11 +234,11 @@ local function bases(code: number): (number?, number?)
 	return n, n
 end
 
-function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> Step?
-	local r = cpu.r
+export function new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> Step?
+	const r = cpu.r
 	local loads: number?, stores: number? = nil, nil
-	local at, atStore = cpu.at, cpu.atStore
-	local checked = table.clone(cpu)
+	const at, atStore = cpu.at, cpu.atStore
+	const checked = table.clone(cpu)
 	checked.at = function(base, offset, size)
 		if loads then
 			tags.check(base, offset, loads, size)
@@ -244,7 +251,7 @@ function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> S
 		end
 		return atStore(base, offset, size)
 	end
-	local span = cpu.span
+	const span = cpu.span
 	function checked.span(base, offset, size)
 		return span(base, offset, size)
 			and (not loads or tags.matches(base, offset, loads, size) == 1)
@@ -254,22 +261,22 @@ function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> S
 		loads, stores = high, high
 	end
 
-	local tagging, decode = decoder(cpu, tags), A64.new(checked)
+	const tagging, decode = decoder(cpu, tags), A64.new(checked)
 
 	return function(code, pc)
-		local alone = tagging(code)
+		const alone = tagging(code)
 		if alone then
 			return alone
 		end
-		local sets = band(code, 0xFFE00C00) == 0x1DC00400
-		local step = decode(if sets then code - 0x04000000 else code, pc)
+		const sets = band(code, 0xFFE00C00) == 0x1DC00400
+		const step = decode(if sets then code - 0x04000000 else code, pc)
 		if not step then
 			return nil
 		end
-		local run = step
-		local from, to = bases(code)
+		const run = step
+		const from, to = bases(code)
 		if sets and extract(code, 14, 2) == 0 then
-			local d, n = 2 * extract(code, 0, 5), 2 * extract(code, 5, 5)
+			const d, n = 2 * extract(code, 0, 5), 2 * extract(code, 5, 5)
 			return function()
 				tags.set(r[d], tagOf(r[d + 1]), r[n])
 				return run()
@@ -282,5 +289,3 @@ function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> S
 		end
 	end
 end
-
-return A64Tags

@@ -1,17 +1,17 @@
 --!strict
-local Errno = require("./Errno")
-local FileTree = require("./FileTree")
+const Errno = require("./Errno")
+const FileTree = require("./FileTree")
 
-local WRITES, BOTH = 1, 2
-local CREATE, EXCLUSIVE, TRUNCATE, APPEND = 0x40, 0x80, 0x200, 0x400
+const WRITES, BOTH = 1, 2
+const CREATE, EXCLUSIVE, TRUNCATE, APPEND = 0x40, 0x80, 0x200, 0x400
 -- AT_FDCWD.
-local HERE = 0xFFFFFF9C
-local READ, WRITE, SEARCH = 4, 2, 1
-local FOLDER, REGULAR, TERMINAL, LINK, QUEUE = 0x4000, 0x8000, 0x2000, 0xA000, 0x1000
+const HERE = 0xFFFFFF9C
+const READ, WRITE, SEARCH = 4, 2, 1
+const FOLDER, REGULAR, TERMINAL, LINK, QUEUE = 0x4000, 0x8000, 0x2000, 0xA000, 0x1000
 -- The bytes a pipe holds, and how many go in as one.
-local PIPE, TOGETHER = 0x10000, 4096
-local MOST_OPEN = 1024
-local LARGEST = 0x4000000
+const PIPE, TOGETHER = 0x10000, 4096
+const MOST_OPEN = 1024
+const LARGEST = 0x4000000
 
 type Node = FileTree.Node
 type Open = {
@@ -99,13 +99,11 @@ export type Files = {
 	leave: () -> (),
 }
 
-local Files = {}
-
-local function moment(time: number): Moment
+const function moment(time: number): Moment
 	return { seconds = math.floor(time), nanoseconds = math.floor(time % 1 * 1e9) }
 end
 
-local function statusOf(node: Node): Status
+const function statusOf(node: Node): Status
 	local links, kind = node.links, REGULAR
 	if node.pipe then
 		kind = QUEUE
@@ -131,26 +129,28 @@ local function statusOf(node: Node): Status
 	}
 end
 
-function Files.new(options: Options, family: Family?): Files
-	local tree = if family
-		then family.tree
-		else FileTree.new(options.files or {}, options.now or function()
-			return 0
-		end)
-	local root, make, touch, may = tree.root, tree.make, tree.touch, FileTree.may
+export function new(options: Options, family: Family?): Files
+	const tree = if family then
+			family.tree
+		else
+			FileTree.new(options.files or {}, options.now or function()
+				return 0
+			end)
+	const root, make, touch, may = tree.root, tree.make, tree.touch, FileTree.may
 	local current = if family then family.current else root
 	local mask = if family then family.mask else 0x12
 
 	-- Standard input and output stand in the table for no node.
-	local opened: Table = if family
-		then table.clone(family.opened)
-		else { [0] = "in", [1] = "out", [2] = "out" }
-	local input = if family then family.input else { typed = "", taken = 0, ended = false }
-	local tables: { [Table]: true } = if family then family.tables else {}
+	const opened: Table = if family then
+			table.clone(family.opened)
+		else
+			{ [0] = "in", [1] = "out", [2] = "out" }
+	const input = if family then family.input else { typed = "", taken = 0, ended = false }
+	const tables: { [Table]: true } = if family then family.tables else {}
 	tables[opened] = true
-	local self = {} :: Files
+	const self = {} :: Files
 
-	local function find(
+	const function find(
 		path: string,
 		from: number?,
 		still: (boolean | "never")?
@@ -162,7 +162,7 @@ function Files.new(options: Options, family: Family?): Files
 		elseif not from or from == HERE then
 			return tree.find(path, current, still)
 		end
-		local open = opened[from]
+		const open = opened[from]
 		if not open then
 			return Errno.EBADF, current, "", nil
 		elseif type(open) == "string" or not open.node.entries then
@@ -171,12 +171,12 @@ function Files.new(options: Options, family: Family?): Files
 		return tree.find(path, open.node, still)
 	end
 
-	local function get(file: string | number, from: number?, still: boolean?): (number, Node?)
+	const function get(file: string | number, from: number?, still: boolean?): (number, Node?)
 		if type(file) == "string" then
-			local bad, _, _, node = find(file, from, still)
+			const bad, _, _, node = find(file, from, still)
 			return if bad == 0 and not node then Errno.ENOENT else bad, node
 		end
-		local open = opened[file]
+		const open = opened[file]
 		if not open then
 			return Errno.EBADF, nil
 		elseif type(open) == "string" then
@@ -185,7 +185,7 @@ function Files.new(options: Options, family: Family?): Files
 		return 0, open.node
 	end
 
-	local function free(first: number): number
+	const function free(first: number): number
 		local fd = first
 		while opened[fd] do
 			fd += 1
@@ -194,21 +194,21 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.open(path, flags, mode, from, folder, still)
-		local way = flags % 4
-		local new = bit32.btest(flags, CREATE) and bit32.btest(flags, EXCLUSIVE)
-		local bad, parent, name, node = find(path, from, still or new)
+		const way = flags % 4
+		const fresh = bit32.btest(flags, CREATE) and bit32.btest(flags, EXCLUSIVE)
+		local bad, parent, name, node = find(path, from, still or fresh)
 		if bad ~= 0 then
 			return bad
 		elseif way == 3 then
 			return Errno.EINVAL
-		elseif node and new then
+		elseif node and fresh then
 			return Errno.EEXIST
 		elseif node and node.target then
 			return if folder then Errno.ENOTDIR else Errno.ELOOP
 		elseif not node and not bit32.btest(flags, CREATE) then
 			return Errno.ENOENT
 		end
-		local fd = free(0)
+		const fd = free(0)
 		if fd < 0 then
 			return fd
 		end
@@ -218,13 +218,13 @@ function Files.new(options: Options, family: Family?): Files
 			elseif not may(parent, WRITE) then
 				return Errno.EACCES
 			end
-			local allowed = bit32.band(mode or 0x1B6, bit32.bnot(mask), 0xFFF)
-			local made = make(parent, allowed, nil);
+			const allowed = bit32.band(mode or 0x1B6, bit32.bnot(mask), 0xFFF)
+			const made = make(parent, allowed, nil);
 			(parent.entries :: any)[name] = made
 			touch(parent)
 			node = made
 		else
-			local writes = way ~= 0 or bit32.btest(flags, TRUNCATE)
+			const writes = way ~= 0 or bit32.btest(flags, TRUNCATE)
 			if node.entries and (writes or bit32.btest(flags, CREATE)) then
 				return Errno.EISDIR
 			elseif folder and not node.entries then
@@ -258,20 +258,20 @@ function Files.new(options: Options, family: Family?): Files
 		if not opened[fd] or to and to >= MOST_OPEN then
 			return Errno.EBADF
 		end
-		local new = to or free(0)
-		if new >= 0 then
-			opened[new] = opened[fd]
+		const copy = to or free(0)
+		if copy >= 0 then
+			opened[copy] = opened[fd]
 		end
-		return new
+		return copy
 	end
 
 	function self.pipe(quick)
-		local from = free(0)
-		local to = if from < 0 then from else free(from + 1)
+		const from = free(0)
+		const to = if from < 0 then from else free(from + 1)
 		if to < 0 then
 			return to, to
 		end
-		local node = make(nil, 0x180, nil)
+		const node = make(nil, 0x180, nil)
 		node.pipe = ""
 		for fd, writes in { [from] = false, [to] = true } do
 			opened[fd] = {
@@ -286,8 +286,7 @@ function Files.new(options: Options, family: Family?): Files
 		return from, to
 	end
 
-	-- Whether any process still has an end of a pipe.
-	local function held(node: Node, writes: boolean): boolean
+	const function held(node: Node, writes: boolean): boolean
 		for each in tables do
 			for _, open in each do
 				if type(open) ~= "string" and open.node == node and open.writes == writes then
@@ -298,24 +297,24 @@ function Files.new(options: Options, family: Family?): Files
 		return false
 	end
 
-	local function drain(open: Open, mem: buffer, at: number, size: number): number?
-		local text = open.node.pipe :: string
+	const function drain(open: Open, mem: buffer, at: number, size: number): number?
+		const text = open.node.pipe :: string
 		if text == "" and size > 0 and held(open.node, true) then
 			return if open.quick then Errno.EAGAIN else nil
 		end
-		local some = math.min(size, #text)
+		const some = math.min(size, #text)
 		buffer.writestring(mem, at, text, some)
 		open.node.pipe = string.sub(text, some + 1)
 		return some
 	end
 
-	local function fill(open: Open, mem: buffer, at: number, size: number): number?
-		local text = open.node.pipe :: string
+	const function fill(open: Open, mem: buffer, at: number, size: number): number?
+		const text = open.node.pipe :: string
 		if not held(open.node, false) then
 			return Errno.EPIPE
 		end
 		-- Few bytes go in together or not at all.
-		local some = math.min(size, PIPE - #text)
+		const some = math.min(size, PIPE - #text)
 		if some < size and (some == 0 or size <= TOGETHER) then
 			return if open.quick then Errno.EAGAIN else nil
 		end
@@ -324,15 +323,15 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.read(fd, mem, at, size)
-		local open = opened[fd]
+		const open = opened[fd]
 		if open == "in" then
 			if input.taken == #input.typed and not input.ended and size > 0 then
 				input.typed, input.taken = if options.stdin then options.stdin() or "" else "", 0
 				input.ended = input.typed == ""
 			end
-			local some = math.min(size, #input.typed - input.taken)
+			const some = math.min(size, #input.typed - input.taken)
 			if some > 0 then
-				local from = input.taken
+				const from = input.taken
 				buffer.writestring(mem, at, string.sub(input.typed, from + 1, from + some))
 				input.taken += some
 			end
@@ -344,7 +343,7 @@ function Files.new(options: Options, family: Family?): Files
 		elseif open.node.pipe then
 			return drain(open, mem, at, size)
 		end
-		local some = math.clamp(open.node.size - open.at, 0, size)
+		const some = math.clamp(open.node.size - open.at, 0, size)
 		if some > 0 then
 			buffer.copy(mem, at, open.node.data, open.at, some)
 			open.at += some
@@ -353,18 +352,18 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.write(fd, mem, at, size)
-		local open = opened[fd]
+		const open = opened[fd]
 		if open == "out" then
 			options.stdout(buffer.readstring(mem, at, size))
 			return size
 		elseif not open or open == "in" or not open.writes then
 			return Errno.EBADF
 		end
-		local node = open.node
+		const node = open.node
 		if node.pipe then
 			return fill(open, mem, at, size)
 		end
-		local from = if open.appends then node.size else open.at
+		const from = if open.appends then node.size else open.at
 		if from + size > LARGEST then
 			return Errno.EFBIG
 		elseif size > 0 then
@@ -378,17 +377,20 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.seek(fd, offset, whence)
-		local open = opened[fd]
+		const open = opened[fd]
 		if not open then
 			return Errno.EBADF
 		elseif type(open) == "string" or open.node.pipe then
 			return Errno.ESPIPE
 		end
-		local from = if whence == 0
-			then 0
-			elseif whence == 1 then open.at
-			elseif whence == 2 then open.node.size
-			else -math.huge
+		const from = if whence == 0 then
+				0
+			elseif whence == 1 then
+				open.at
+			elseif whence == 2 then
+				open.node.size
+			else
+				-math.huge
 		if from + offset < 0 or from + offset > 0x7FFFFFFF then
 			return Errno.EINVAL
 		end
@@ -397,11 +399,11 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.resize(file, size)
-		local bad, node = get(file)
+		const bad, node = get(file)
 		if bad ~= 0 then
 			return bad
 		elseif type(file) == "number" then
-			local open = opened[file]
+			const open = opened[file]
 			if type(open) == "string" or not open.writes then
 				return Errno.EINVAL
 			end
@@ -427,13 +429,13 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.remove(path, from, folder)
-		local bad, parent, name, node = find(path, from, "never")
+		const bad, parent, name, node = find(path, from, "never")
 		if bad ~= 0 then
 			return bad
 		elseif not node then
 			return Errno.ENOENT
 		end
-		local entries = node.entries
+		const entries = node.entries
 		if not folder and entries then
 			return Errno.EISDIR
 		elseif folder and not entries then
@@ -455,15 +457,15 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.rename(from, to, a, b, flags)
-		local bad, parent, name, node = find(from, a, "never")
-		local worse, target, new, old = find(to, b, "never")
+		const bad, parent, name, node = find(from, a, "never")
+		const worse, target, called, old = find(to, b, "never")
 		if bad ~= 0 or worse ~= 0 then
 			return if bad ~= 0 then bad else worse
 		elseif not node then
 			return Errno.ENOENT
 		elseif (flags or 0) > 1 then
 			return Errno.EINVAL
-		elseif name == "." or name == ".." or new == "." or new == ".." then
+		elseif name == "." or name == ".." or called == "." or called == ".." then
 			return Errno.EBUSY
 		elseif old and flags == 1 then
 			return Errno.EEXIST
@@ -494,7 +496,7 @@ function Files.new(options: Options, family: Family?): Files
 			old.links -= 1
 		end
 		(parent.entries :: any)[name] = nil
-		(target.entries :: any)[new] = node
+		(target.entries :: any)[called] = node
 		node.parent = target
 		touch(parent)
 		touch(target)
@@ -502,8 +504,8 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.link(from, to, a, b, follow)
-		local bad, _, _, node = find(from, a, not follow)
-		local worse, parent, name, old = find(to, b, "never")
+		const bad, _, _, node = find(from, a, not follow)
+		const worse, parent, name, old = find(to, b, "never")
 		if bad ~= 0 or worse ~= 0 then
 			return if bad ~= 0 then bad else worse
 		elseif not node or string.sub(to, -1) == "/" and not old then
@@ -527,7 +529,7 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.symlink(target, path, from)
-		local bad, parent, name, old = find(path, from, "never")
+		const bad, parent, name, old = find(path, from, "never")
 		if target == "" then
 			return Errno.ENOENT
 		elseif bad ~= 0 then
@@ -539,7 +541,7 @@ function Files.new(options: Options, family: Family?): Files
 		elseif not may(parent, WRITE) then
 			return Errno.EACCES
 		end
-		local node = make(parent, 0x1FF, nil)
+		const node = make(parent, 0x1FF, nil)
 		node.target, node.size = target, #target;
 		(parent.entries :: any)[name] = node
 		touch(parent)
@@ -547,12 +549,12 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.target(path, from)
-		local bad, node = get(path, from, true)
+		const bad, node = get(path, from, true)
 		return if bad ~= 0 then bad elseif node and node.target then node.target else Errno.EINVAL
 	end
 
 	function self.make(path, mode, from)
-		local bad, parent, name, node = find(path, from, "never")
+		const bad, parent, name, node = find(path, from, "never")
 		if bad ~= 0 then
 			return bad
 		elseif node then
@@ -560,22 +562,22 @@ function Files.new(options: Options, family: Family?): Files
 		elseif not may(parent, WRITE) then
 			return Errno.EACCES
 		end
-		local allowed = bit32.band(mode, bit32.bnot(mask), 0x3FF);
+		const allowed = bit32.band(mode, bit32.bnot(mask), 0x3FF);
 		(parent.entries :: any)[name] = make(parent, allowed, {})
 		touch(parent)
 		return 0
 	end
 
 	function self.list(fd, mem, at, size)
-		local open = opened[fd]
+		const open = opened[fd]
 		if not open then
 			return Errno.EBADF
 		elseif type(open) == "string" or not open.node.entries then
 			return Errno.ENOTDIR
 		end
-		local node = open.node
-		local entries = node.entries :: { [string]: Node }
-		local names = {}
+		const node = open.node
+		const entries = node.entries :: { [string]: Node }
+		const names = {}
 		for name in entries do
 			table.insert(names, name)
 		end
@@ -584,16 +586,18 @@ function Files.new(options: Options, family: Family?): Files
 		table.insert(names, 1, ".")
 		local used = 0
 		while open.at < #names do
-			local name = names[open.at + 1]
-			local length = math.ceil((#name + 20) / 8) * 8
+			const name = names[open.at + 1]
+			const length = math.ceil((#name + 20) / 8) * 8
 			if used + length > size then
 				return if used == 0 then Errno.EINVAL else used
 			end
-			local entry = if name == "."
-				then node
-				elseif name == ".." then node.parent or node
-				else entries[name]
-			local to = at + used
+			const entry = if name == "." then
+					node
+				elseif name == ".." then
+					node.parent or node
+				else
+					entries[name]
+			const to = at + used
 			open.at += 1
 			buffer.fill(mem, to, 0, length)
 			buffer.writeu32(mem, to, entry.id)
@@ -607,7 +611,7 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.enter(folder)
-		local bad, node = get(folder)
+		const bad, node = get(folder)
 		if bad ~= 0 then
 			return bad
 		elseif not node or not node.entries then
@@ -637,7 +641,7 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.permit(file, mode, from)
-		local bad, node = get(file, from)
+		const bad, node = get(file, from)
 		if bad == 0 and node then
 			node.mode = mode % 0x1000
 			node.changed = tree.now()
@@ -646,7 +650,7 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.allows(path, wanted, from)
-		local bad, node = get(path, from)
+		const bad, node = get(path, from)
 		if wanted > 7 then
 			return Errno.EINVAL
 		elseif bad ~= 0 or not node then
@@ -656,39 +660,43 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.mask(mode)
-		local old = mask
+		const old = mask
 		mask = mode % 0x200
 		return old
 	end
 
 	function self.status(file, from, still)
-		local bad, node = get(file, from, still)
+		const bad, node = get(file, from, still)
 		if bad ~= 0 then
 			return bad, nil
 		elseif not node then
-			return 0,
-				{
-					mode = TERMINAL + 0x190,
-					size = 0,
-					id = 1,
-					links = 1,
-					changed = 0,
-					read = moment(0),
-					written = moment(0),
-				}
+			return 0, {
+				mode = TERMINAL + 0x190,
+				size = 0,
+				id = 1,
+				links = 1,
+				changed = 0,
+				read = moment(0),
+				written = moment(0),
+			}
 		end
 		return 0, statusOf(node)
 	end
 
 	function self.stamp(file, read, written, from, still)
-		local bad, node = get(file, from, still)
+		const bad, node = get(file, from, still)
 		if bad ~= 0 or not node then
 			return bad
 		end
-		local time = tree.now()
-		local old = statusOf(node)
-		local function pick(new: (Moment | "now")?, before: Moment): Moment
-			return if not new then before elseif type(new) == "string" then moment(time) else new
+		const time = tree.now()
+		const old = statusOf(node)
+		const function pick(wanted: (Moment | "now")?, before: Moment): Moment
+			return if not wanted then
+					before
+				elseif type(wanted) == "string" then
+					moment(time)
+				else
+					wanted
 		end
 		node.given = { read = pick(read, old.read), written = pick(written, old.written) }
 		node.changed = time
@@ -696,13 +704,13 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.space(file)
-		local bad = get(file)
+		const bad = get(file)
 		if bad ~= 0 then
 			return bad, nil
 		end
 		local bytes, count = 0, 0
-		local seen: { [Node]: boolean } = {}
-		local function walk(node: Node)
+		const seen: { [Node]: boolean } = {}
+		const function walk(node: Node)
 			if seen[node] or node.system then
 				return
 			end
@@ -718,8 +726,8 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.contents()
-		local all = {}
-		local function walk(node: Node, path: string)
+		const all = {}
+		const function walk(node: Node, path: string)
 			for name, entry in node.entries or {} do
 				if entry.entries then
 					walk(entry, `{path}{name}/`)
@@ -734,7 +742,7 @@ function Files.new(options: Options, family: Family?): Files
 	end
 
 	function self.fork(given)
-		return Files.new(given, {
+		return new(given, {
 			tree = tree,
 			input = input,
 			tables = tables,
@@ -750,5 +758,3 @@ function Files.new(options: Options, family: Family?): Files
 
 	return self
 end
-
-return Files

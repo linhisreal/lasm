@@ -1,7 +1,5 @@
 --!strict
-
-export type Kind =
-	"outOfBounds"
+export type Kind = "outOfBounds"
 	| "belowData"
 	| "readOnly"
 	| "unmapped"
@@ -79,18 +77,16 @@ export type Program = {
 	debug: Debug?,
 }
 
-local DumpProgram = {}
-
-DumpProgram.ARCH = {
+export const ARCH = {
 	riscv32 = "riscv32",
 	x86_64 = "x86-64",
 	aarch64 = "aarch64",
 	arm = "armv7",
 } :: { [string]: string }
 
-DumpProgram.PAIRED = { x86_64 = 32, aarch64 = 64 } :: { [string]: number }
+export const PAIRED = { x86_64 = 32, aarch64 = 64 } :: { [string]: number }
 
-DumpProgram.EXCEPTIONS = {
+export const EXCEPTIONS = {
 	IE = { name = "invalid operation", bit = 7 },
 	DE = { name = "denormal operand", bit = 8 },
 	ZE = { name = "divide by zero", bit = 9 },
@@ -99,42 +95,43 @@ DumpProgram.EXCEPTIONS = {
 	PE = { name = "inexact result", bit = 12 },
 } :: { [string]: { name: string, bit: number } }
 
-DumpProgram.PAGES = {
+export const PAGES = {
 	unmapped = "memory it gave back",
 	noAccess = "memory with PROT_NONE",
 	protected = "memory it made read-only",
 } :: { [string]: string }
 
-function DumpProgram.dataEnd(program: Program): number
+export function dataEnd(program: Program): number
 	return program.dataBase + #program.data + program.bssSize
 end
 
-function DumpProgram.slotName(debug: Debug?, slot: number): string
+export function slotName(debug: Debug?, slot: number): string
 	return debug and debug.names and debug.names[slot] or `r{slot}`
 end
 
-function DumpProgram.readOnlyPart(program: Program, addr: number): string
+export function readOnlyPart(program: Program, addr: number): string
 	-- After its constants, RISC-V has only a shadow stack there.
-	return if addr >= (program.constants or 0) and program.arch == "riscv32"
-		then "the shadow stack"
-		else "read-only data"
+	return if addr >= (program.constants or 0) and program.arch == "riscv32" then
+			"the shadow stack"
+		else
+			"read-only data"
 end
 
-function DumpProgram.codeIsReadOnly(program: Program, addr: number): boolean
+export function codeIsReadOnly(program: Program, addr: number): boolean
 	-- ARM programs that count bytes from pc have .text in memory.
-	local ro, entry = program.rodata, program.entry
+	const ro, entry = program.rodata, program.entry
 	return ro ~= nil and addr >= ro.base and entry >= ro.base and entry < ro.base + ro.size
 end
 
-function DumpProgram.isWritten(program: Program, block: number): boolean
-	local debug = program.debug
+export function isWritten(program: Program, block: number): boolean
+	const debug = program.debug
 	return debug ~= nil
 		and debug.lines[block] == nil
 		and block >= program.dataBase
 		and block < 0x80000000
 end
 
-function DumpProgram.inCode(program: Program, addr: number): boolean
+export function inCode(program: Program, addr: number): boolean
 	local before, after = false, false
 	for at in if program.debug then program.debug.lines else {} do
 		before = before or at <= addr
@@ -143,11 +140,11 @@ function DumpProgram.inCode(program: Program, addr: number): boolean
 	return before and after
 end
 
-local function isLocal(name: string): boolean
+const function isLocal(name: string): boolean
 	return string.sub(name, 1, 2) == ".L" or string.find(name, "^%d+$") ~= nil
 end
 
-function DumpProgram.label(debug: Debug, block: number): (string?, number)
+export function label(debug: Debug, block: number): (string?, number)
 	-- Skips `.L` and numeric labels when another exists.
 	local best, name, any, anyName = -1, nil, -1, nil
 	for at, text in debug.labels do
@@ -166,17 +163,17 @@ function DumpProgram.label(debug: Debug, block: number): (string?, number)
 	return anyName, any
 end
 
-function DumpProgram.owner(program: Program, block: number): (string?, number)
-	local debug = program.debug
+export function owner(program: Program, block: number): (string?, number)
+	const debug = program.debug
 	if not debug then
 		return nil, block
 	end
-	return DumpProgram.label(debug, block)
+	return label(debug, block)
 end
 
-function DumpProgram.callBefore(program: Program, debug: Debug, value: number): number?
+export function callBefore(program: Program, debug: Debug, value: number): number?
 	-- Bit 0 is set in Thumb code.
-	local back = if program.arch == "arm" then value - value % 2 else value
+	const back = if program.arch == "arm" then value - value % 2 else value
 	for at, after in debug.calls or {} do
 		if after == back then
 			return at
@@ -185,14 +182,14 @@ function DumpProgram.callBefore(program: Program, debug: Debug, value: number): 
 	return nil
 end
 
-function DumpProgram.pointer(program: Program, value: number): string?
-	local labels = (program.debug :: Debug).dataLabels
-	if not labels or value < program.dataBase or value >= DumpProgram.dataEnd(program) then
+export function pointer(program: Program, value: number): string?
+	const labels = (program.debug :: Debug).dataLabels
+	if not labels or value < program.dataBase or value >= dataEnd(program) then
 		return nil
 	end
-	local debug = program.debug :: Debug
+	const debug = program.debug :: Debug
 	if debug.source and debug.source[value] then
-		local name, start = DumpProgram.label(debug, value)
+		const name, start = label(debug, value)
 		return if name and start < value then `{name}+{value - start}` else name
 	end
 	local best: number? = nil
@@ -204,8 +201,6 @@ function DumpProgram.pointer(program: Program, value: number): string?
 	if not best then
 		return nil
 	end
-	local name = labels[best]
+	const name = labels[best]
 	return if value == best then name else `{name}+{value - best}`
 end
-
-return DumpProgram

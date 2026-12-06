@@ -1,0 +1,9 @@
+name = "exports"
+api = 1
+form = "luau"
+entry = "init.luau"
+
+[rules.table]
+default = true
+description = "Return exported values in a table, for where Luau can't parse export yet"
+filter = ["Block"]

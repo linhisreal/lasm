@@ -1,9 +1,9 @@
 --!strict
-local RiscvFloat = require("../src/riscv/RiscvFloat")
-local expect = require("./expect")
+const expect = require("./expect")
+const RiscvFloat = require("@lasm/riscv/RiscvFloat")
 
-local function words(label: string, expected: { number }, ...: number)
-	local actual = { ... }
+const function words(label: string, expected: { number }, ...: number)
+	const actual = { ... }
 	for i, want in expected do
 		expect.eq(actual[i], want, `{label} word {i}`)
 	end
@@ -43,7 +43,7 @@ return {
 	end,
 	invalidProductPlusNan = function()
 		-- Infinity times zero is invalid even when a quiet NaN is added to it.
-		local infinity, nan = 0x7F800000, 0x7FC00000
+		const infinity, nan = 0x7F800000, 0x7FC00000
 		words("f32", { nan, 1 }, RiscvFloat.fma32(infinity, 0, nan, 0, 0))
 		words("f32 numbers", { nan, 0 }, RiscvFloat.fma32(infinity, infinity, nan, 0, 0))
 		words("f16", { 0x7E00, 1 }, RiscvFloat.fma16(0, 0x7C00, 0x7E00, 0, 0))

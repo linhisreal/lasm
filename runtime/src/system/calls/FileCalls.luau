@@ -1,27 +1,25 @@
 --!strict
-local CallContext = require("./CallContext")
-local Errno = require("../Errno")
-local Files = require("../Files")
-local Int32 = require("../../math/Int32")
+const CallContext = require("./CallContext")
+const Int32 = require("@lasm/math/Int32")
+const Errno = require("@lasm/system/Errno")
+const Files = require("@lasm/system/Files")
 
 type Call = CallContext.Call
 
-local TWO_32 = 4294967296
+const TWO_32 = 4294967296
 -- AT_REMOVEDIR and AT_EMPTY_PATH.
-local REMOVE_FOLDER, EMPTY_PATH = 0x200, 0x1000
+const REMOVE_FOLDER, EMPTY_PATH = 0x200, 0x1000
 -- AT_FDCWD, AT_SYMLINK_NOFOLLOW and AT_SYMLINK_FOLLOW.
-local HERE, NO_FOLLOW, FOLLOW = 0xFFFFFF9C, 0x100, 0x400
-local USER = 1000
+const HERE, NO_FOLLOW, FOLLOW = 0xFFFFFF9C, 0x100, 0x400
+const USER = 1000
 -- O_NONBLOCK.
-local QUICK = 0x800
+const QUICK = 0x800
 -- UTIME_NOW and UTIME_OMIT.
-local NOW, OMIT = 0x3FFFFFFF, 0x3FFFFFFE
+const NOW, OMIT = 0x3FFFFFFF, 0x3FFFFFFE
 -- What `statfs` tells: a tmpfs of 1 GiB.
-local TMPFS, BLOCK, BLOCKS = 0x1021994, 4096, 262144
+const TMPFS, BLOCK, BLOCKS = 0x1021994, 4096, 262144
 
-local FileCalls = {}
-
-local function writeStatus(mem: buffer, at: number, status: Files.Status)
+const function writeStatus(mem: buffer, at: number, status: Files.Status)
 	buffer.fill(mem, at, 0, 256)
 	-- STATX_BASIC_STATS and STATX_BTIME.
 	buffer.writeu32(mem, at, 0xFFF)
@@ -44,8 +42,8 @@ local function writeStatus(mem: buffer, at: number, status: Files.Status)
 	end
 end
 
-local function writeSpace(mem: buffer, at: number, space: Files.Space, word: number)
-	local free = math.max(0, BLOCKS - space.bytes / BLOCK)
+const function writeSpace(mem: buffer, at: number, space: Files.Space, word: number)
+	const free = math.max(0, BLOCKS - space.bytes / BLOCK)
 	-- struct statfs64 with 32-bit words, and struct statfs with 64-bit ones.
 	buffer.fill(mem, at, 0, if word == 8 then 120 else 84)
 	buffer.writeu32(mem, at, TMPFS)
@@ -54,27 +52,27 @@ local function writeSpace(mem: buffer, at: number, space: Files.Space, word: num
 		buffer.writeu32(mem, at + 2 * word + 8 * i - 8, count)
 	end
 	-- The size of a name and of a block follow the volume's number.
-	local rest = at + 2 * word + 48
+	const rest = at + 2 * word + 48
 	buffer.writeu32(mem, rest, 255)
 	buffer.writeu32(mem, rest + word, BLOCK)
 end
 
-local function byName(context: CallContext.Context): { [string]: Call }
-	local abi, files = context.abi, context.options.files
-	local processes, threads = context.options.processes, context.options.threads
-	local named, text = context.named, context.text
-	local calls: { [string]: Call } = {}
+const function byName(context: CallContext.Context): { [string]: Call }
+	const abi, files = context.abi, context.options.files
+	const processes, threads = context.options.processes, context.options.threads
+	const named, text = context.named, context.text
+	const calls: { [string]: Call } = {}
 
-	local function long(args: { number }, i: number): number
-		local high = context.high(i)
+	const function long(args: { number }, i: number): number
+		const high = context.high(i)
 		return if high then Int32.signed(high) * TWO_32 + args[i] else Int32.signed(args[i])
 	end
 
-	local function length(args: { number }): number
+	const function length(args: { number }): number
 		return if abi.longLengths then Int32.signed(args[3]) * TWO_32 + args[2] else long(args, 2)
 	end
 
-	local function pair(name: string, act: (string, { number }, number?) -> number)
+	const function pair(name: string, act: (string, { number }, number?) -> number)
 		calls[name] = function(args, mem)
 			return named(mem, args[1], function(path)
 				return act(path, args, nil)
@@ -90,8 +88,8 @@ local function byName(context: CallContext.Context): { [string]: Call }
 
 	pair("open", function(name, args, from)
 		-- O_NOFOLLOW is the bit after O_DIRECTORY.
-		local flags, folder = args[2], abi.folder
-		local still = bit32.btest(flags, 2 * folder)
+		const flags, folder = args[2], abi.folder
+		const still = bit32.btest(flags, 2 * folder)
 		return files.open(name, flags, args[3], from, bit32.btest(flags, folder), still)
 	end)
 
@@ -161,13 +159,13 @@ local function byName(context: CallContext.Context): { [string]: Call }
 
 	function calls.readlinkat(args, mem, store)
 		return named(mem, args[2], function(name)
-			local target = files.target(name, args[1])
+			const target = files.target(name, args[1])
 			if args[4] == 0 or args[4] >= 0x80000000 then
 				return Errno.EINVAL
 			elseif type(target) == "number" then
 				return target
 			end
-			local part = string.sub(target, 1, args[4])
+			const part = string.sub(target, 1, args[4])
 			buffer.writestring(mem, store(args[3], #part), part)
 			return #part
 		end)
@@ -198,17 +196,16 @@ local function byName(context: CallContext.Context): { [string]: Call }
 	end
 
 	function calls.read(args, mem, store)
-		local size = args[3]
-		local at = if size > 0 then store(args[2], size) else 0
-		return files.read(args[1], mem, at, size)
-			or processes.wait(threads, function()
-				return files.read(args[1], mem, at, size)
-			end)
+		const size = args[3]
+		const at = if size > 0 then store(args[2], size) else 0
+		return files.read(args[1], mem, at, size) or processes.wait(threads, function()
+			return files.read(args[1], mem, at, size)
+		end)
 	end
 
 	function calls.pipe2(args, mem, store)
-		local at = store(args[1], 8)
-		local from, to = files.pipe(bit32.btest(args[2], QUICK))
+		const at = store(args[1], 8)
+		const from, to = files.pipe(bit32.btest(args[2], QUICK))
 		if from < 0 or to < 0 then
 			return math.min(from, to)
 		end
@@ -226,12 +223,12 @@ local function byName(context: CallContext.Context): { [string]: Call }
 	end
 
 	function calls.llseek(args, mem, store)
-		local offset = Int32.signed(args[2]) * TWO_32 + args[3]
-		local result = files.seek(args[1], offset, args[5])
+		const offset = Int32.signed(args[2]) * TWO_32 + args[3]
+		const result = files.seek(args[1], offset, args[5])
 		if result < 0 then
 			return result
 		end
-		local at = store(args[4], 8)
+		const at = store(args[4], 8)
 		buffer.writeu32(mem, at, result)
 		buffer.writeu32(mem, at + 4, 0)
 		return 0
@@ -264,13 +261,13 @@ local function byName(context: CallContext.Context): { [string]: Call }
 	end
 
 	function calls.getcwd(args, mem, store)
-		local name = files.current()
+		const name = files.current()
 		if not name then
 			return Errno.ENOENT
 		elseif #name + 1 > args[2] then
 			return Errno.ERANGE
 		end
-		local at = store(args[1], #name + 1)
+		const at = store(args[1], #name + 1)
 		buffer.writestring(mem, at, name .. "\0")
 		return #name + 1
 	end
@@ -280,7 +277,7 @@ local function byName(context: CallContext.Context): { [string]: Call }
 	end
 
 	function calls.statx(args, mem, store)
-		local name = text(mem, args[2])
+		const name = text(mem, args[2])
 		if not name then
 			return Errno.EFAULT
 		end
@@ -293,49 +290,51 @@ local function byName(context: CallContext.Context): { [string]: Call }
 		if not status then
 			return bad
 		end
-		local at = store(args[5], 256)
+		const at = store(args[5], 256)
 		writeStatus(mem, at, status)
 		return 0
 	end
 
-	local function stamp(size: number): Call
+	const function stamp(size: number): Call
 		return function(args, mem)
-			local name = if args[2] == 0 then "" else text(mem, args[2])
+			const name = if args[2] == 0 then "" else text(mem, args[2])
 			if not name then
 				return Errno.EFAULT
 			end
-			local times: { any } = { "now", "now" }
+			const times: { any } = { "now", "now" }
 			if args[3] ~= 0 then
 				for i = 1, 2 do
-					local seconds, nanoseconds = context.moment(mem, 3, (i - 1) * size, size)
+					const seconds, nanoseconds = context.moment(mem, 3, (i - 1) * size, size)
 					if not seconds then
 						return Errno.EFAULT
 					elseif nanoseconds > NOW or nanoseconds < OMIT and nanoseconds >= 1e9 then
 						return Errno.EINVAL
 					end
-					times[i] = if nanoseconds == NOW
-						then "now"
-						elseif nanoseconds == OMIT then nil
-						else { seconds = seconds, nanoseconds = nanoseconds }
+					times[i] = if nanoseconds == NOW then
+							"now"
+						elseif nanoseconds == OMIT then
+							nil
+						else
+							{ seconds = seconds, nanoseconds = nanoseconds }
 				end
 			end
 			if args[2] == 0 or name == "" and bit32.btest(args[4], EMPTY_PATH) then
 				return files.stamp(args[1], times[1], times[2])
 			end
-			local still = bit32.btest(args[4], NO_FOLLOW)
+			const still = bit32.btest(args[4], NO_FOLLOW)
 			return files.stamp(name, times[1], times[2], args[1], still)
 		end
 	end
 	calls.utimensat, calls.utimensat32 = stamp(16), stamp(8)
 
 	-- 32-bit programs pass the size of the structure before its address.
-	local word = if abi.resultHigh then 8 else 4
-	local function tell(file: string | number, args: { number }, mem: buffer, store: any): number
-		local bad, space = files.space(file)
+	const word = if abi.resultHigh then 8 else 4
+	const function tell(file: string | number, args: { number }, mem: buffer, store: any): number
+		const bad, space = files.space(file)
 		if not space then
 			return bad
 		end
-		local size = if word == 8 then 120 else 84
+		const size = if word == 8 then 120 else 84
 		writeSpace(mem, store(args[if word == 8 then 2 else 3], size), space, word)
 		return 0
 	end
@@ -351,13 +350,11 @@ local function byName(context: CallContext.Context): { [string]: Call }
 	return calls
 end
 
-function FileCalls.new(context: CallContext.Context): CallContext.Calls
-	local calls = byName(context)
-	local numbered = {}
+export function new(context: CallContext.Context): CallContext.Calls
+	const calls = byName(context)
+	const numbered = {}
 	for number, name in context.abi.files do
 		numbered[number] = calls[name]
 	end
 	return numbered
 end
-
-return FileCalls

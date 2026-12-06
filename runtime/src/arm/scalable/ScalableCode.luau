@@ -1,10 +1,10 @@
 --!strict
-local FORMS = require("./ScalableForms")
+const FORMS = require("./ScalableForms")
 
-local TWO_32 = 4294967296
-local LANES = { "b", "h", "s", "d", "q" }
-local BITS: { [string]: number } = { b = 8, h = 16, s = 32, d = 64, q = 128 }
-local UPS: { [string]: number } = { T = 0, N = -1, O = -2, P = -3, W = 1, X = 2 }
+const TWO_32 = 4294967296
+const LANES = { "b", "h", "s", "d", "q" }
+const BITS: { [string]: number } = { b = 8, h = 16, s = 32, d = 64, q = 128 }
+const UPS: { [string]: number } = { T = 0, N = -1, O = -2, P = -3, W = 1, X = 2 }
 
 -- `kind` is `z`, `p`, `r`, `f`, `v` for a NEON register, `imm`, `mem`, `za` or `zt`.
 export type Operand = {
@@ -30,24 +30,27 @@ type Hole = (code: number) -> string?
 type Part = string | Hole | number
 type Row = { base: number, mask: number, sizes: string, parts: { Part } }
 
-local extract = bit32.extract
-local band, bnot, bor, bxor, countlz, lshift =
-	bit32.band, bit32.bnot, bit32.bor, bit32.bxor, bit32.countlz, bit32.lshift
+const extract = bit32.extract
+const band, bnot, bor, bxor, countlz, lshift =
+	bit32.band,
+	bit32.bnot,
+	bit32.bor,
+	bit32.bxor,
+	bit32.countlz,
+	bit32.lshift
 
-local ScalableCode = {}
-
-local function shown(x: number): string
+const function shown(x: number): string
 	return string.format("%.17g", x)
 end
 
-local function pattern(field: number): string?
+const function pattern(field: number): string?
 	local n, turn, size = extract(field, 12), extract(field, 6, 6), extract(field, 0, 6)
-	local top = 31 - countlz(n * 64 + 63 - size)
+	const top = 31 - countlz(n * 64 + 63 - size)
 	if top < 1 then
 		return nil
 	end
-	local bits = 2 ^ top
-	local ones = size % bits + 1
+	const bits = 2 ^ top
+	const ones = size % bits + 1
 	turn %= bits
 	if ones == bits then
 		return nil
@@ -65,7 +68,7 @@ local function pattern(field: number): string?
 	return string.format("M%08x%08x", hi, lo)
 end
 
-local SPECIAL: { [string]: (code: number) -> string? } = {
+const SPECIAL: { [string]: (code: number) -> string? } = {
 	zero = function()
 		return "0"
 	end,
@@ -79,15 +82,15 @@ local SPECIAL: { [string]: (code: number) -> string? } = {
 		return if extract(code, 5) == 1 then "1" else "0"
 	end,
 	float5 = function(code)
-		local power = bxor(extract(code, 9, 3), 4) - 3
-		local x = (16 + extract(code, 5, 4)) / 16 * 2 ^ power
+		const power = bxor(extract(code, 9, 3), 4) - 3
+		const x = (16 + extract(code, 5, 4)) / 16 * 2 ^ power
 		return shown(if extract(code, 12) == 1 then -x else x)
 	end,
 	wide5 = function(code)
 		return shown(extract(code, 5, 8) * 256 ^ extract(code, 13))
 	end,
 	swide5 = function(code)
-		local x = extract(code, 5, 8)
+		const x = extract(code, 5, 8)
 		return shown((if x > 127 then x - 256 else x) * 256 ^ extract(code, 13))
 	end,
 	mask5 = function(code)
@@ -95,28 +98,28 @@ local SPECIAL: { [string]: (code: number) -> string? } = {
 	end,
 }
 
-local WIDTHS: { [string]: number } = { zero = 0, float5 = 8, wide5 = 9, swide5 = 9, mask5 = 13 }
+const WIDTHS: { [string]: number } = { zero = 0, float5 = 8, wide5 = 9, swide5 = 9, mask5 = 13 }
 
-local function hole(text: string): (Hole, number)
-	local special = SPECIAL[text]
+const function hole(text: string): (Hole, number)
+	const special = SPECIAL[text]
 	if special then
-		local count = WIDTHS[text] or 1
+		const count = WIDTHS[text] or 1
 		return special, if count == 0 then 0 else lshift(2 ^ count - 1, 5)
 	end
-	local plus, sign, rest = string.match(text, "^(%d+)([%+%-])(.*)$")
+	const plus, sign, rest = string.match(text, "^(%d+)([%+%-])(.*)$")
 	local body, times = string.match(rest or text, "^(.-)%*(%d+)$")
 	body = body or rest or text
 	local start, scale = tonumber(plus or 0) :: number, tonumber(times or 1) :: number
 	if sign == "-" then
 		scale = -scale
 	end
-	local signed = string.find(body, "s$") ~= nil
-	local limited = string.find(body, "!$") ~= nil
-	local runs: { { number } } = {}
+	const signed = string.find(body, "s$") ~= nil
+	const limited = string.find(body, "!$") ~= nil
+	const runs: { { number } } = {}
 	local total, mask = 0, 0
 	for run in string.gmatch((string.gsub(body, "[s!]$", "")), "[^,]+") do
-		local low, count = string.match(run, "^(%d+)%.?(%d*)$")
-		local bits = if low then tonumber(if count == "" then 5 else count) :: number else 1
+		const low, count = string.match(run, "^(%d+)%.?(%d*)$")
+		const bits = if low then tonumber(if count == "" then 5 else count) :: number else 1
 		table.insert(runs, { tonumber(low or -1) :: number, bits, total })
 		if low then
 			mask = bor(mask, lshift(2 ^ bits - 1, tonumber(low) :: number))
@@ -136,31 +139,30 @@ local function hole(text: string): (Hole, number)
 			x -= 2 ^ total
 		end
 		return shown(start + scale * x)
-	end,
-		mask
+	end, mask
 end
 
-local function row(line: string): Row
+const function row(line: string): Row
 	local code, sizes, text = string.match(line, "^(%x+) (%d*) ?(.*)$")
-	local parts: { Part } = {}
+	const parts: { Part } = {}
 	local free = if sizes == "" then 0 else 0xC00000
 	local at = 1
 	text = text or ""
 	while true do
-		local open = string.find(text, "[<%.]", at)
+		const open = string.find(text, "[<%.]", at)
 		if not open then
 			break
 		end
 		if string.sub(text, open, open) == "<" then
 			table.insert(parts, string.sub(text, at, open - 1))
-			local close = string.find(text, ">", open, true) :: number
-			local read, mask = hole(string.sub(text, open + 1, close - 1))
+			const close = string.find(text, ">", open, true) :: number
+			const read, mask = hole(string.sub(text, open + 1, close - 1))
 			free = bor(free, mask)
 			table.insert(parts, read)
 			at = close + 1
 		else
 			table.insert(parts, string.sub(text, at, open))
-			local up = UPS[string.sub(text, open + 1, open + 1)]
+			const up = UPS[string.sub(text, open + 1, open + 1)]
 			at = open + 1
 			if up then
 				table.insert(parts, up)
@@ -177,8 +179,8 @@ local function row(line: string): Row
 	}
 end
 
-local function render(form: Row, code: number): string?
-	local out = {}
+const function render(form: Row, code: number): string?
+	const out = {}
 	for _, part in form.parts do
 		local text: string?
 		if type(part) == "string" then
@@ -196,8 +198,8 @@ local function render(form: Row, code: number): string?
 	return table.concat(out)
 end
 
-local function new(kind: string, n: number): Operand
-	local op: Operand = {
+const function blank(kind: string, n: number): Operand
+	const op: Operand = {
 		kind = kind,
 		n = n,
 		bits = 0,
@@ -212,51 +214,51 @@ local function new(kind: string, n: number): Operand
 	return op
 end
 
-local function number(text: string?): number
+const function number(text: string?): number
 	return tonumber(text or "0") or 0
 end
 
 local operand: (text: string) -> Operand
 
-local function address(text: string): Operand
-	local op = new("mem", 0)
-	local base, rest = string.match(text, "^([^,]+),? ?(.*)$")
+const function address(text: string): Operand
+	const op = blank("mem", 0)
+	const base, rest = string.match(text, "^([^,]+),? ?(.*)$")
 	op.base = operand(base :: string)
 	if rest ~= "" then
-		local offset, how = string.match(rest :: string, "^([^,]+),? ?(.*)$")
+		const offset, how = string.match(rest :: string, "^([^,]+),? ?(.*)$")
 		op.offset = operand(offset :: string)
-		local kind, by = string.match(how :: string, "^(%a+) ?#?(%w*)$")
+		const kind, by = string.match(how :: string, "^(%a+) ?#?(%w*)$")
 		op.how = kind
 		op.shift = number(by)
 	end
 	return op
 end
 
-local function tile(text: string): Operand
-	local op = new("za", 0)
-	local rows = string.match(text, "^za#(%d+)$")
+const function tile(text: string): Operand
+	const op = blank("za", 0)
+	const rows = string.match(text, "^za#(%d+)$")
 	if rows then
 		op.value = number(rows)
 		return op
 	end
-	local n, way, lane = string.match(text, "^za(%d*)([hv]?)%.?(%a?)")
+	const n, way, lane = string.match(text, "^za(%d*)([hv]?)%.?(%a?)")
 	op.n, op.bits = number(n), BITS[lane or ""] or 0
 	op.how = if way == "" then nil else way
-	local w, first, last = string.match(text, "%[w(%d+), (%d+):?(%d*)")
+	const w, first, last = string.match(text, "%[w(%d+), (%d+):?(%d*)")
 	if w then
 		op.by, op.index = number(w), number(first)
 		op.slices = if last == "" then 1 else number(last) - number(first) + 1
 	end
-	local group = string.match(text, "vgx(%d)")
+	const group = string.match(text, "vgx(%d)")
 	op.count = if group then number(group) else 1
 	return op
 end
 
 function operand(text: string): Operand
-	local first = string.sub(text, 1, 1)
+	const first = string.sub(text, 1, 1)
 	if first == "{" then
-		local inner, count, step = string.match(text, "^{([^*]+)%*?(%d*)%+?(%d*)}$")
-		local op = operand(inner :: string)
+		const inner, count, step = string.match(text, "^{([^*]+)%*?(%d*)%+?(%d*)}$")
+		const op = operand(inner :: string)
 		op.count = if count == "" then 1 else number(count)
 		op.step = if step == "" then 1 else number(step)
 		return op
@@ -265,40 +267,40 @@ function operand(text: string): Operand
 	elseif string.sub(text, 1, 2) == "za" then
 		return tile(text)
 	elseif string.sub(text, 1, 2) == "zt" then
-		local op = new("zt", 0)
+		const op = blank("zt", 0)
 		op.index = tonumber(string.match(text, "%[(%d+)%]") or "") or nil
 		return op
 	elseif first == "z" then
-		local n, lane, index = string.match(text, "^z(%d+)%.?(%a?)%[?(%d*)")
-		local op = new("z", number(n))
+		const n, lane, index = string.match(text, "^z(%d+)%.?(%a?)%[?(%d*)")
+		const op = blank("z", number(n))
 		op.bits = BITS[lane or ""] or 0
 		op.index = if index == "" then nil else number(index)
 		return op
 	elseif first == "p" then
-		local n, rest = string.match(text, "^pn?(%d+)(.*)$")
-		local op = new(if string.sub(text, 2, 2) == "n" then "pn" else "p", number(n))
+		const n, rest = string.match(text, "^pn?(%d+)(.*)$")
+		const op = blank(if string.sub(text, 2, 2) == "n" then "pn" else "p", number(n))
 		op.how = string.match(rest :: string, "^/(%a)")
 		op.bits = BITS[string.match(rest :: string, "^%.(%a)") or ""] or 0
-		local w, index = string.match(rest :: string, "%[w(%d+), (%d+)%]")
+		const w, index = string.match(rest :: string, "%[w(%d+), (%d+)%]")
 		op.by = if w then number(w) else nil
 		op.index = tonumber(index or string.match(rest :: string, "%[(%d+)%]") or "") or nil
 		return op
 	elseif first == "x" or first == "w" then
-		local op = new("r", number(string.sub(text, 2)))
+		const op = blank("r", number(string.sub(text, 2)))
 		op.bits = if first == "x" then 64 else 32
 		return op
 	elseif first == "v" and string.sub(text, 2, 2) ~= "l" then
-		local n, lane = string.match(text, "^v(%d+)%.%d+(%a)$")
-		local op = new("v", number(n))
+		const n, lane = string.match(text, "^v(%d+)%.%d+(%a)$")
+		const op = blank("v", number(n))
 		op.bits = BITS[lane :: string]
 		return op
 	elseif BITS[first] then
-		local op = new("f", number(string.sub(text, 2)))
+		const op = blank("f", number(string.sub(text, 2)))
 		op.bits = BITS[first]
 		return op
 	end
-	local op = new("imm", 0)
-	local high, low = string.match(text, "^#M(%x%x%x%x%x%x%x%x)(%x+)$")
+	const op = blank("imm", 0)
+	const high, low = string.match(text, "^#M(%x%x%x%x%x%x%x%x)(%x+)$")
 	if high then
 		op.hi, op.lo = tonumber(high, 16) :: number, tonumber(low, 16) :: number
 		return op
@@ -309,19 +311,19 @@ function operand(text: string): Operand
 	return op
 end
 
-local function split(text: string): (string, { Operand })
-	local name, rest = string.match(text, "^(%w+) ?(.*)$")
-	local ops: { Operand } = {}
+const function split(text: string): (string, { Operand })
+	const name, rest = string.match(text, "^(%w+) ?(.*)$")
+	const ops: { Operand } = {}
 	local depth, from = 0, 1
-	local all = (rest :: string) .. ","
+	const all = (rest :: string) .. ","
 	for at = 1, #all do
-		local c = string.sub(all, at, at)
+		const c = string.sub(all, at, at)
 		if c == "[" or c == "{" then
 			depth += 1
 		elseif c == "]" or c == "}" then
 			depth -= 1
 		elseif c == "," and depth == 0 then
-			local part = string.gsub(string.sub(all, from, at - 1), "^ ", "")
+			const part = string.gsub(string.sub(all, from, at - 1), "^ ", "")
 			if part ~= "" then
 				table.insert(ops, operand(part))
 			end
@@ -331,24 +333,24 @@ local function split(text: string): (string, { Operand })
 	return name :: string, ops
 end
 
-function ScalableCode.new(): (code: number) -> (string?, { Operand })
+export function new(): (code: number) -> (string?, { Operand })
 	-- By the top byte, which every form has whole.
-	local lines: { [string]: { string } } = {}
-	local function sorted()
+	const lines: { [string]: { string } } = {}
+	const function sorted()
 		for line in string.gmatch(FORMS, "[^\n]+") do
-			local key = string.sub(line, 1, 2)
-			local group = lines[key] or {}
+			const key = string.sub(line, 1, 2)
+			const group = lines[key] or {}
 			lines[key] = group
 			table.insert(group, line)
 		end
 	end
 
-	local rows: { [string]: { Row } } = {}
+	const rows: { [string]: { Row } } = {}
 	return function(code)
 		if next(lines) == nil then
 			sorted()
 		end
-		local key = string.format("%02x", code // 0x1000000)
+		const key = string.format("%02x", code // 0x1000000)
 		local group = rows[key]
 		if not group then
 			group = {}
@@ -360,7 +362,7 @@ function ScalableCode.new(): (code: number) -> (string?, { Operand })
 		local best: string?, most = nil, -1
 		for _, form in group do
 			if band(code, form.mask) == form.base then
-				local size = tostring(extract(code, 22, 2))
+				const size = tostring(extract(code, 22, 2))
 				if form.sizes == "" or string.find(form.sizes, size, 1, true) then
 					local fixed = 0
 					local mask = form.mask
@@ -368,7 +370,7 @@ function ScalableCode.new(): (code: number) -> (string?, { Operand })
 						fixed += mask % 2
 						mask //= 2
 					end
-					local text = if fixed > most then render(form, code) else nil
+					const text = if fixed > most then render(form, code) else nil
 					if text then
 						best, most = text, fixed
 					end
@@ -381,5 +383,3 @@ function ScalableCode.new(): (code: number) -> (string?, { Operand })
 		return split(best)
 	end
 end
-
-return ScalableCode

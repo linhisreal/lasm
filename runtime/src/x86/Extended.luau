@@ -1,25 +1,28 @@
 --!strict
-local ExtendedFunctions = require("./ExtendedFunctions")
-local Int64 = require("../math/Int64")
-local Numbers = require("./ExtendedNumbers")
+const ExtendedFunctions = require("./ExtendedFunctions")
+const Numbers = require("./ExtendedNumbers")
+const Int64 = require("@lasm/math/Int64")
 
-local TWO_32 = 4294967296
-local TOP, BIAS = Numbers.TOP, Numbers.BIAS
-local ZERO, NORMAL, DENORMAL = Numbers.ZERO, Numbers.NORMAL, Numbers.DENORMAL
-local INFINITE, NAN, INVALID = Numbers.INFINITE, Numbers.NAN, Numbers.INVALID
-local divide, from32, from64, fromInt =
-	Numbers.divide, Numbers.from32, Numbers.from64, Numbers.fromInt
-local jam, kind, left, less = Numbers.jam, Numbers.kind, Numbers.left, Numbers.less
-local normal, times = Numbers.normal, Numbers.times
+const TWO_32 = 4294967296
+const TOP, BIAS = Numbers.TOP, Numbers.BIAS
+const ZERO, NORMAL, DENORMAL = Numbers.ZERO, Numbers.NORMAL, Numbers.DENORMAL
+const INFINITE, NAN, INVALID = Numbers.INFINITE, Numbers.NAN, Numbers.INVALID
+const divide, from32, from64, fromInt =
+	Numbers.divide,
+	Numbers.from32,
+	Numbers.from64,
+	Numbers.fromInt
+const jam, kind, left, less = Numbers.jam, Numbers.kind, Numbers.left, Numbers.less
+const normal, times = Numbers.normal, Numbers.times
 
-local IE, DE, ZE, OE, UE, PE, SF = 1, 2, 4, 8, 16, 32, 64
-local C0, C1, C2, C3 = 0x100, 0x200, 0x400, 0x4000
-local CODES = { "IE", "DE", "ZE", "OE", "UE", "PE" }
+const IE, DE, ZE, OE, UE, PE, SF = 1, 2, 4, 8, 16, 32, 64
+const C0, C1, C2, C3 = 0x100, 0x200, 0x400, 0x4000
+const CODES = { "IE", "DE", "ZE", "OE", "UE", "PE" }
 
-local ADD, MUL, SUB, DIV = 0, 1, 2, 3
+const ADD, MUL, SUB, DIV = 0, 1, 2, 3
 
 -- 1, log2 10, log2 e, pi, log10 2, ln 2 and 0: exponent and three words, the last for rounding.
-local CONSTANTS = {
+const CONSTANTS = {
 	{ 0x3FFF, 0x80000000, 0, 0 },
 	{ 0x4000, 0xD49A784B, 0xCD1B8AFE, 0x492BF6FF },
 	{ 0x3FFF, 0xB8AA3B29, 0x5C17F0BB, 0xBE87FED0 },
@@ -29,23 +32,21 @@ local CONSTANTS = {
 	{ 0, 0, 0, 0 },
 }
 
-local Extended = {}
-
-function Extended.new()
-	local S, E, H, L = {}, {}, {}, {}
-	local empty = {}
+export function new()
+	const S, E, H, L = {}, {}, {}, {}
+	const empty = {}
 	for i = 0, 7 do
 		S[i], E[i], H[i], L[i], empty[i] = 0, 0, 0, 0, true
 	end
 	local top, cw, sw = 0, 0x37F, 0
 
-	local self = {}
+	const self = {}
 
-	local function raise(flags: number)
+	const function raise(flags: number)
 		sw = bit32.bor(sw, flags)
-		local unmasked = bit32.band(flags, bit32.bnot(cw), 0x3F)
+		const unmasked = bit32.band(flags, bit32.bnot(cw), 0x3F)
 		if unmasked ~= 0 then
-			local names = {}
+			const names = {}
 			for bit, code in CODES do
 				if bit32.extract(unmasked, bit - 1) == 1 then
 					table.insert(names, code)
@@ -55,16 +56,16 @@ function Extended.new()
 		end
 	end
 
-	local function condition(mask: number, bits: number)
+	const function condition(mask: number, bits: number)
 		sw = bit32.bor(bit32.band(sw, bit32.bnot(mask)), bits)
 	end
 
-	local function indefinite(): (number, number, number, number)
+	const function indefinite(): (number, number, number, number)
 		return 1, 0x7FFF, 0xC0000000, 0
 	end
 
-	local function read(i: number): (number, number, number, number)
-		local r = (top + i) % 8
+	const function read(i: number): (number, number, number, number)
+		const r = (top + i) % 8
 		if empty[r] then
 			condition(C1, 0)
 			raise(IE + SF)
@@ -73,13 +74,13 @@ function Extended.new()
 		return S[r], E[r], H[r], L[r]
 	end
 
-	local function write(i: number, s: number, e: number, h: number, l: number)
-		local r = (top + i) % 8
+	const function write(i: number, s: number, e: number, h: number, l: number)
+		const r = (top + i) % 8
 		S[r], E[r], H[r], L[r], empty[r] = s, e, h, l, false
 	end
 
-	local function push(s: number, e: number, h: number, l: number)
-		local r = (top - 1) % 8
+	const function push(s: number, e: number, h: number, l: number)
+		const r = (top - 1) % 8
 		if not empty[r] then
 			condition(C1, C1)
 			raise(IE + SF)
@@ -89,15 +90,15 @@ function Extended.new()
 		S[r], E[r], H[r], L[r], empty[r] = s, e, h, l, false
 	end
 
-	local function up(s: number, odd: boolean, rest: number, half: number): boolean
-		local mode = bit32.extract(cw, 10, 2)
+	const function up(s: number, odd: boolean, rest: number, half: number): boolean
+		const mode = bit32.extract(cw, 10, 2)
 		if mode == 0 then
 			return rest > half or (rest == half and odd)
 		end
 		return rest > 0 and ((mode == 1 and s == 1) or (mode == 2 and s == 0))
 	end
 
-	local function round(
+	const function round(
 		s: number,
 		h: number,
 		l: number,
@@ -111,13 +112,13 @@ function Extended.new()
 			rest, half, unit = (l % 2048) * TWO_32 + x, 2 ^ 42, 2048
 			l -= l % 2048
 		else
-			local low = h % 256
+			const low = h % 256
 			rest = (low * TWO_32 + l) * 2 + (if x ~= 0 then 1 else 0)
 			half, unit = 2 ^ 40, 256
 			h -= low
 			l = 0
 		end
-		local last = if bits == 24 then h else l
+		const last = if bits == 24 then h else l
 		if not up(s, last // unit % 2 == 1, rest, half) then
 			return h, l, false, false, rest ~= 0
 		end
@@ -136,7 +137,7 @@ function Extended.new()
 		return h, l, true, false, true
 	end
 
-	local function pack(
+	const function pack(
 		s: number,
 		e: number,
 		h: number,
@@ -144,14 +145,14 @@ function Extended.new()
 		x: number,
 		full: boolean?
 	): (number, number, number, number)
-		local control = bit32.extract(cw, 8, 2)
-		local bits = if full or control == 3 then 64 elseif control == 2 then 53 else 24
+		const control = bit32.extract(cw, 8, 2)
+		const bits = if full or control == 3 then 64 elseif control == 2 then 53 else 24
 		condition(C1, 0)
 		local flags = 0
 		local wentUp, over, inexact
 		if e <= 0 then
-			local _, _, _, carried = round(s, h, l, x, bits)
-			local tiny = e < 0 or not carried
+			const _, _, _, carried = round(s, h, l, x, bits)
+			const tiny = e < 0 or not carried
 			h, l, x = jam(h, l, x, 1 - e)
 			h, l, wentUp, over, inexact = round(s, h, l, x, bits)
 			e = if h >= TOP then 1 else 0
@@ -164,8 +165,8 @@ function Extended.new()
 				e += 1
 			end
 			if e >= 0x7FFF then
-				local mode = bit32.extract(cw, 10, 2)
-				local toInfinity = mode == 0 or (mode == 1 and s == 1) or (mode == 2 and s == 0)
+				const mode = bit32.extract(cw, 10, 2)
+				const toInfinity = mode == 0 or (mode == 1 and s == 1) or (mode == 2 and s == 0)
 				e, h, l = 0x7FFF, TOP, 0
 				if not toInfinity then
 					e = 0x7FFE
@@ -189,13 +190,13 @@ function Extended.new()
 		return s, e, h, l
 	end
 
-	local function invalid(): (number, number, number, number)
+	const function invalid(): (number, number, number, number)
 		condition(C1, 0)
 		raise(IE)
 		return indefinite()
 	end
 
-	local function pick(
+	const function pick(
 		sa: number,
 		ea: number,
 		ha: number,
@@ -205,8 +206,8 @@ function Extended.new()
 		hb: number,
 		lb: number
 	): (number, number, number, number)
-		local a, b = kind(ea, ha, la) == NAN, kind(eb, hb, lb) == NAN
-		local signalsA, signalsB = a and ha < 0xC0000000, b and hb < 0xC0000000
+		const a, b = kind(ea, ha, la) == NAN, kind(eb, hb, lb) == NAN
+		const signalsA, signalsB = a and ha < 0xC0000000, b and hb < 0xC0000000
 		condition(C1, 0)
 		if signalsA or signalsB then
 			raise(IE)
@@ -227,7 +228,7 @@ function Extended.new()
 		return sb, eb, bit32.bor(hb, 0x40000000), lb
 	end
 
-	local function plus(
+	const function plus(
 		sa: number,
 		ea: number,
 		ha: number,
@@ -269,15 +270,17 @@ function Extended.new()
 			condition(C1, 0)
 			return if bit32.extract(cw, 10, 2) == 1 then 1 else 0, 0, 0, 0
 		end
-		local n = if h ~= 0
-			then bit32.countlz(h)
-			elseif l ~= 0 then 32 + bit32.countlz(l)
-			else 64 + bit32.countlz(x)
+		const n = if h ~= 0 then
+				bit32.countlz(h)
+			elseif l ~= 0 then
+				32 + bit32.countlz(l)
+			else
+				64 + bit32.countlz(x)
 		h, l, x = left(h, l, x, n)
 		return pack(sa, ea - n, h, l, x)
 	end
 
-	local function added(
+	const function added(
 		a: number,
 		b: number,
 		sa: number,
@@ -294,7 +297,7 @@ function Extended.new()
 		elseif b == INFINITE then
 			return sb, eb, hb, lb
 		elseif a == ZERO and b == ZERO then
-			local down = bit32.extract(cw, 10, 2) == 1
+			const down = bit32.extract(cw, 10, 2) == 1
 			return if sa == sb then sa elseif down then 1 else 0, 0, 0, 0
 		elseif a == ZERO then
 			eb, hb, lb = normal(eb, hb, lb)
@@ -308,7 +311,7 @@ function Extended.new()
 		return plus(sa, ea, ha, la, sb, eb, hb, lb)
 	end
 
-	local function arithmetic(
+	const function arithmetic(
 		op: number,
 		sa: number,
 		ea: number,
@@ -320,7 +323,7 @@ function Extended.new()
 		lb: number,
 		forced: boolean?
 	): (number, number, number, number)
-		local a, b = kind(ea, ha, la), kind(eb, hb, lb)
+		const a, b = kind(ea, ha, la), kind(eb, hb, lb)
 		if a == INVALID or b == INVALID then
 			return invalid()
 		elseif a == NAN or b == NAN then
@@ -330,7 +333,7 @@ function Extended.new()
 			sb = 1 - sb
 			op = ADD
 		end
-		local s = if sa == sb then 0 else 1
+		const s = if sa == sb then 0 else 1
 		local impossible
 		if op == ADD then
 			impossible = a == INFINITE and b == INFINITE and sa ~= sb
@@ -359,12 +362,12 @@ function Extended.new()
 		end
 		ea, ha, la = normal(ea, ha, la)
 		eb, hb, lb = normal(eb, hb, lb)
-		local combine = if op == MUL then times else divide
-		local e, h, l, x = combine(ea, ha, la, eb, hb, lb)
+		const combine = if op == MUL then times else divide
+		const e, h, l, x = combine(ea, ha, la, eb, hb, lb)
 		return pack(s, e, h, l, x)
 	end
 
-	local function load(s: number, e: number, h: number, l: number, class: number)
+	const function load(s: number, e: number, h: number, l: number, class: number)
 		condition(C1, 0)
 		if class == DENORMAL then
 			raise(DE)
@@ -404,7 +407,7 @@ function Extended.new()
 			end
 		end
 		condition(C1, 0)
-		local _, e, h, l = fromInt(lo, hi)
+		const _, e, h, l = fromInt(lo, hi)
 		push(bit32.extract(c, 15), e, h, l)
 	end
 
@@ -422,9 +425,9 @@ function Extended.new()
 		push(read(i))
 	end
 
-	local function narrow(bits: number, max: number, bias: number): (number, number, number, number)
+	const function narrow(bits: number, max: number, bias: number): (number, number, number, number)
 		local s, e, h, l = read(0)
-		local class = kind(e, h, l)
+		const class = kind(e, h, l)
 		if class == INVALID then
 			raise(IE)
 			return 1, max, 0x40000000, 0
@@ -442,10 +445,10 @@ function Extended.new()
 		e, h, l = normal(e, h, l)
 		e += bias - BIAS
 		local x, flags = 0, 0
-		local wentUp, carried, inexact
+		local wentUp, carried, inexact, _
 		if e <= 0 then
 			carried = select(4, round(s, h, l, 0, bits))
-			local tiny = e < 0 or not carried
+			const tiny = e < 0 or not carried
 			h, l, x = jam(h, l, 0, 1 - e)
 			h, l, wentUp, _, inexact = round(s, h, l, x, bits)
 			e = if h >= TOP then 1 else 0
@@ -458,8 +461,8 @@ function Extended.new()
 				e += 1
 			end
 			if e >= max then
-				local mode = bit32.extract(cw, 10, 2)
-				local toInfinity = mode == 0 or (mode == 1 and s == 1) or (mode == 2 and s == 0)
+				const mode = bit32.extract(cw, 10, 2)
+				const toInfinity = mode == 0 or (mode == 1 and s == 1) or (mode == 2 and s == 0)
 				condition(C1, if toInfinity then C1 else 0)
 				raise(OE + PE)
 				if toInfinity then
@@ -481,25 +484,25 @@ function Extended.new()
 	end
 
 	function self.st32(): number
-		local s, e, h = narrow(24, 255, 127)
+		const s, e, h = narrow(24, 255, 127)
 		return s * TOP + e * 0x800000 + h // 256
 	end
 
 	function self.st64(): (number, number)
-		local s, e, h, l = narrow(53, 2047, 1023)
+		const s, e, h, l = narrow(53, 2047, 1023)
 		return (h % 2048) * 0x200000 + l // 2048, s * TOP + e * 0x100000 + h // 2048
 	end
 
 	function self.st80(): (number, number, number)
 		condition(C1, 0)
-		local s, e, h, l = read(0)
+		const s, e, h, l = read(0)
 		return l, h, s * 0x8000 + e
 	end
 
-	local function whole(truncate: boolean): (number, number?, number, boolean, boolean)
+	const function whole(truncate: boolean): (number, number?, number, boolean, boolean)
 		-- Nil past 64 bits; no flags yet.
 		local s, e, h, l = read(0)
-		local class = kind(e, h, l)
+		const class = kind(e, h, l)
 		if class == ZERO then
 			return s, 0, 0, false, false
 		elseif class ~= NORMAL and class ~= DENORMAL then
@@ -522,7 +525,7 @@ function Extended.new()
 		return s, h, l, x ~= 0, false
 	end
 
-	local function rounded(inexact: boolean, wentUp: boolean)
+	const function rounded(inexact: boolean, wentUp: boolean)
 		condition(C1, if wentUp then C1 else 0)
 		if inexact then
 			raise(PE)
@@ -530,8 +533,8 @@ function Extended.new()
 	end
 
 	function self.stint(bits: number, truncate: number): (number, number)
-		local s, h, l, inexact, wentUp = whole(truncate ~= 0)
-		local limit = 2 ^ (bits - 1)
+		const s, h, l, inexact, wentUp = whole(truncate ~= 0)
+		const limit = 2 ^ (bits - 1)
 		local fits = h ~= nil
 		if fits and bits == 64 then
 			fits = (h :: number) < TOP or (s == 1 and h == TOP and l == 0)
@@ -550,12 +553,12 @@ function Extended.new()
 		if s == 0 then
 			return l, h :: number
 		end
-		local lo = (TWO_32 - l) % TWO_32
+		const lo = (TWO_32 - l) % TWO_32
 		return lo, (TWO_32 - (h :: number) - (if lo == 0 then 0 else 1)) % TWO_32
 	end
 
 	function self.stbcd(): (number, number, number)
-		local s, h, l, inexact, wentUp = whole(false)
+		const s, h, l, inexact, wentUp = whole(false)
 		-- 10^18
 		if not h or not less(h, l, 0x0DE0B6B3, 0xA7640000) then
 			condition(C1, 0)
@@ -564,7 +567,7 @@ function Extended.new()
 		end
 		rounded(inexact, wentUp)
 		local q, _, r = Int64.divu(l, h, 0, 0, 1000000000, 0, 64)
-		local out = { 0, 0, 0 }
+		const out = { 0, 0, 0 }
 		for i = 0, 17 do
 			local digit
 			if i < 9 then
@@ -591,8 +594,8 @@ function Extended.new()
 
 	function self.exchange(i: number)
 		condition(C1, 0)
-		local sa, ea, ha, la = read(0)
-		local sb, eb, hb, lb = read(i)
+		const sa, ea, ha, la = read(0)
+		const sb, eb, hb, lb = read(i)
 		write(0, sb, eb, hb, lb)
 		write(i, sa, ea, ha, la)
 	end
@@ -608,7 +611,7 @@ function Extended.new()
 
 	function self.cmov(i: number, when: number)
 		local s, e, h, l = read(i)
-		local r = top
+		const r = top
 		if empty[r] then
 			raise(IE + SF)
 			s, e, h, l = indefinite()
@@ -620,8 +623,8 @@ function Extended.new()
 
 	function self.arith(op: number, dst: number, a: number, b: number)
 		-- `op` is 0 to 3 for add, mul, sub and div.
-		local sa, ea, ha, la = read(a)
-		local sb, eb, hb, lb = read(b)
+		const sa, ea, ha, la = read(a)
+		const sb, eb, hb, lb = read(b)
 		if empty[(top + a) % 8] or empty[(top + b) % 8] then
 			write(dst, indefinite())
 			return
@@ -629,7 +632,7 @@ function Extended.new()
 		write(dst, arithmetic(op, sa, ea, ha, la, sb, eb, hb, lb))
 	end
 
-	local function with(
+	const function with(
 		op: number,
 		reverse: number,
 		s: number,
@@ -661,7 +664,7 @@ function Extended.new()
 		with(op, reverse, fromInt(lo, hi))
 	end
 
-	local function order(
+	const function order(
 		quiet: boolean,
 		sa: number,
 		ea: number,
@@ -673,10 +676,10 @@ function Extended.new()
 		lb: number
 	): number
 		-- 0 greater, 1 less, 2 equal, 3 unordered.
-		local a, b = kind(ea, ha, la), kind(eb, hb, lb)
+		const a, b = kind(ea, ha, la), kind(eb, hb, lb)
 		condition(C1, 0)
 		if a >= NAN or b >= NAN then
-			local signals = a == INVALID
+			const signals = a == INVALID
 				or b == INVALID
 				or (a == NAN and ha < 0xC0000000)
 				or (b == NAN and hb < 0xC0000000)
@@ -696,19 +699,19 @@ function Extended.new()
 		if ea == eb and ha == hb and la == lb then
 			return 2
 		end
-		local xa, xb = math.max(ea, 1), math.max(eb, 1)
+		const xa, xb = math.max(ea, 1), math.max(eb, 1)
 		if xa == xb and ha == hb and la == lb then
 			return 2
 		end
-		local smaller = xa < xb or (xa == xb and less(ha, la, hb, lb))
+		const smaller = xa < xb or (xa == xb and less(ha, la, hb, lb))
 		return if smaller == (sa == 0) then 1 else 0
 	end
 
-	local FLAGS = { 0, C0, C3, C0 + C2 + C3 }
+	const FLAGS = { 0, C0, C3, C0 + C2 + C3 }
 
 	function self.order(quiet: number, i: number): number
-		local sa, ea, ha, la = read(0)
-		local sb, eb, hb, lb = read(i)
+		const sa, ea, ha, la = read(0)
+		const sb, eb, hb, lb = read(i)
 		if empty[top] or empty[(top + i) % 8] then
 			return 3
 		end
@@ -719,9 +722,9 @@ function Extended.new()
 		condition(C0 + C2 + C3, FLAGS[self.order(quiet, i) + 1])
 	end
 
-	local function against(s: number, e: number, h: number, l: number, class: number?)
-		local sa, ea, ha, la = read(0)
-		local code = if empty[top] then 3 else order(false, sa, ea, ha, la, s, e, h, l)
+	const function against(s: number, e: number, h: number, l: number, class: number?)
+		const sa, ea, ha, la = read(0)
+		const code = if empty[top] then 3 else order(false, sa, ea, ha, la, s, e, h, l)
 		if class == DENORMAL and code ~= 3 then
 			raise(DE)
 		end
@@ -745,27 +748,33 @@ function Extended.new()
 	end
 
 	function self.examine()
-		local s, e, h, l = S[top], E[top], H[top], L[top]
-		local class = kind(e, h, l)
-		local bits = if empty[top]
-			then C3 + C0
-			elseif class == ZERO then C3
-			elseif class == NORMAL then C2
-			elseif class == DENORMAL then C3 + C2
-			elseif class == INFINITE then C2 + C0
-			elseif class == NAN then C0
-			else 0
+		const s, e, h, l = S[top], E[top], H[top], L[top]
+		const class = kind(e, h, l)
+		const bits = if empty[top] then
+				C3 + C0
+			elseif class == ZERO then
+				C3
+			elseif class == NORMAL then
+				C2
+			elseif class == DENORMAL then
+				C3 + C2
+			elseif class == INFINITE then
+				C2 + C0
+			elseif class == NAN then
+				C0
+			else
+				0
 		condition(C0 + C1 + C2 + C3, bits + s * C1)
 	end
 
 	function self.negate()
-		local s, e, h, l = read(0)
+		const s, e, h, l = read(0)
 		condition(C1, 0)
 		write(0, if empty[top] then s else 1 - s, e, h, l)
 	end
 
 	function self.abs()
-		local s, e, h, l = read(0)
+		const s, e, h, l = read(0)
 		condition(C1, 0)
 		write(0, if empty[top] then s else 0, e, h, l)
 	end
@@ -824,12 +833,15 @@ function Extended.new()
 		-- 0 valid, 1 zero, 2 special, 3 empty.
 		local word = 0
 		for r = 0, 7 do
-			local class = kind(E[r], H[r], L[r])
-			local tag = if empty[r]
-				then 3
-				elseif class == ZERO then 1
-				elseif class == NORMAL then 0
-				else 2
+			const class = kind(E[r], H[r], L[r])
+			const tag = if empty[r] then
+					3
+				elseif class == ZERO then
+					1
+				elseif class == NORMAL then
+					0
+				else
+					2
 			word += tag * 4 ^ r
 		end
 		return word
@@ -854,19 +866,20 @@ function Extended.new()
 		sw = bit32.band(status, 0x477F)
 		top = bit32.extract(status, 11, 3)
 		for r = 0, 7 do
-			empty[r] = if short ~= 0
-				then bit32.extract(tags, r) == 0
-				else bit32.extract(tags, 2 * r, 2) == 3
+			empty[r] = if short ~= 0 then
+					bit32.extract(tags, r) == 0
+				else
+					bit32.extract(tags, 2 * r, 2) == 3
 		end
 	end
 
 	function self.raw(i: number): (number, number, number)
-		local r = (top + i) % 8
+		const r = (top + i) % 8
 		return L[r], H[r], S[r] * 0x8000 + E[r]
 	end
 
 	function self.setraw(i: number, lo: number, hi: number, se: number)
-		local r = (top + i) % 8
+		const r = (top + i) % 8
 		S[r], E[r], H[r], L[r] = se // 0x8000, se % 0x8000, hi, lo
 	end
 
@@ -896,5 +909,3 @@ function Extended.new()
 
 	return self
 end
-
-return Extended

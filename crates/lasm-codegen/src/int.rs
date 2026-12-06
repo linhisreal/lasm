@@ -18,9 +18,6 @@ pub(crate) fn assign(
     let tabs = |n: usize| "\t".repeat(n);
     if 4 * depth + head.len() + 1 + call.len() + tail.len() <= limit {
         format!("{head} {call}{tail}")
-    } else if 4 * (depth + 1) + call.len() + tail.len().min(3) <= limit {
-        // StyLua wraps at 100 columns and counts a hanging type assertion as three.
-        format!("{head}\n{}{call}{tail}", tabs(depth + 1))
     } else {
         let inline = 4 * depth + head.len() + 1 + function.len() < limit;
         let (start, at) = if inline {
@@ -67,9 +64,17 @@ impl Emitter {
         let x = side("x", self.value(a), op != BinOp::Mulhu);
         let y = side("y", self.value(b), op == BinOp::Mulh);
         let dst = self.reg(dst);
+        let halves = ["x % 65536", "x // 65536", "y % 65536", "y // 65536"];
+        let line = format!("local xl, xh, yl, yh = {}", halves.join(", "));
+        let line = if 20 + line.len() <= self.limit {
+            line
+        } else {
+            let halves = halves.join(",\n\t\t\t\t\t\t");
+            format!("local xl, xh, yl, yh =\n\t\t\t\t\t\t{halves}")
+        };
         format!(
             "{declare}do\n\t\t\t\t\t{x}\n\t\t\t\t\t{y}\n\t\t\t\t\t\
-             local xl, xh, yl, yh = x % 65536, x // 65536, y % 65536, y // 65536\n\t\t\t\t\t\
+             {line}\n\t\t\t\t\t\
              local mid = xl * yh + xh * yl + xl * yl // 65536\n\t\t\t\t\t\
              {dst} = bit32.bor(xh * yh + mid // 65536, 0)\n\t\t\t\tend"
         )

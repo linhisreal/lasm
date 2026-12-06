@@ -1,18 +1,18 @@
 --!strict
-local Packed = require("./Packed")
+const Packed = require("./Packed")
 
-local TWO_32 = 4294967296
+const TWO_32 = 4294967296
 
-local reader, signed = Packed.reader, Packed.signed
+const reader, signed = Packed.reader, Packed.signed
 
-local function unpacked(text: string, steps: { number }): string
-	local packed, letters, rule = string.match(text, "^(%S+) ([^|]*)|(.*)$")
-	local take = reader(packed :: string)
-	local version = string.char(48 + take())
-	local changes, kinds = take(), take()
-	local types = {}
+const function unpacked(text: string, steps: { number }): string
+	const packed, letters, rule = string.match(text, "^(%S+) ([^|]*)|(.*)$")
+	const take = reader(packed :: string)
+	const version = string.char(48 + take())
+	const changes, kinds = take(), take()
+	const types = {}
 	for i = 1, kinds do
-		local offset, name = signed(take()), take()
+		const offset, name = signed(take()), take()
 		types[i] = string.pack(">i4BB", offset, name % 2, name // 2)
 	end
 	local time, times, used = 0, table.create(changes, ""), table.create(changes, "")
@@ -21,8 +21,8 @@ local function unpacked(text: string, steps: { number }): string
 		times[i] = string.pack(">i4I4", time // TWO_32, time % TWO_32)
 		used[i] = string.char(take())
 	end
-	local names = string.gsub(letters :: string, " ", "\0") .. "\0"
-	local function head(...: number): string
+	const names = string.gsub(letters :: string, " ", "\0") .. "\0"
+	const function head(...: number): string
 		return "TZif" .. version .. string.rep("\0", 15) .. string.pack(">I4I4I4I4I4I4", ...)
 	end
 
@@ -38,17 +38,15 @@ local function unpacked(text: string, steps: { number }): string
 	})
 end
 
-local ZoneFiles = {}
-
-function ZoneFiles.files(): { [string]: () -> string }
-	local Zones = require("./data/Zones")
-	local steps: { number } = {}
-	local all = {}
+export function files(): { [string]: () -> string }
+	const Zones = require("./data/Zones")
+	const steps: { number } = {}
+	const all = {}
 	for list, text in Zones.zones do
 		for name in string.gmatch(list, "%S+") do
 			all[name] = function()
 				if #steps == 0 then
-					local take = reader(Zones.steps)
+					const take = reader(Zones.steps)
 					for i = 1, Zones.count do
 						steps[i] = signed(take())
 					end
@@ -62,5 +60,3 @@ function ZoneFiles.files(): { [string]: () -> string }
 	end
 	return all
 end
-
-return ZoneFiles

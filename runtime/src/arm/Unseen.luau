@@ -1,7 +1,7 @@
 --!strict
-local ArmCode = require("./ArmCode")
-local ArmState = require("./ArmState")
-local ScalableState = require("./scalable/ScalableState")
+const ArmCode = require("./ArmCode")
+const ArmState = require("./ArmState")
+const ScalableState = require("./scalable/ScalableState")
 
 type Block = () -> (number?, number?)
 export type Rewrites = {
@@ -19,12 +19,10 @@ export type Unseen = {
 	store: (addr: number, size: number) -> boolean,
 }
 
-local PAGE = 4096
-local LINE = 64
+const PAGE = 4096
+const LINE = 64
 
-local Unseen = {}
-
-function Unseen.new(
+export function new(
 	arm: boolean,
 	data: string,
 	base: number,
@@ -33,15 +31,15 @@ function Unseen.new(
 	cpu: ArmState.Cpu,
 	rt: any
 ): Unseen
-	local mem = cpu.m
-	local writable: { [number]: boolean } = {}
-	local retired: { [number]: Block } = {}
+	const mem = cpu.m
+	const writable: { [number]: boolean } = {}
+	const retired: { [number]: Block } = {}
 	-- The blocks set aside in streaming mode, which only code the compiler never saw can start.
-	local held: { [number]: Block } = {}
+	const held: { [number]: Block } = {}
 	local streaming = false
-	local lines: { [number]: { number } } = {}
+	const lines: { [number]: { number } } = {}
 
-	local function isThumb(addr: number): boolean
+	const function isThumb(addr: number): boolean
 		for k = 1, #rewrites.odd, 2 do
 			if addr >= rewrites.odd[k] and addr < rewrites.odd[k + 1] then
 				return true
@@ -50,8 +48,8 @@ function Unseen.new(
 		return false
 	end
 
-	local function set(entry: number, block: Block?)
-		-- A `b` from Thumb to A32 code comes with an odd address; a linker would have it change mode.
+	const function set(entry: number, block: Block?)
+		-- A `b` from Thumb to A32 code comes with an odd address, where a linker changes the mode.
 		blocks[entry] = block
 		if arm then
 			blocks[entry + 1] = block
@@ -64,7 +62,7 @@ function Unseen.new(
 		end
 		for k = 1, #code, 2 do
 			for line = code[k] // LINE, (code[k + 1] - 1) // LINE do
-				local entries = lines[line] or {}
+				const entries = lines[line] or {}
 				lines[line] = entries
 				if entries[#entries] ~= entry then
 					table.insert(entries, entry)
@@ -73,13 +71,13 @@ function Unseen.new(
 		end
 	end
 
-	local function revive(pc: number): Block?
-		local entry = if arm then pc - pc % 2 else pc
-		local block = retired[entry]
+	const function revive(pc: number): Block?
+		const entry = if arm then pc - pc % 2 else pc
+		const block = retired[entry]
 		if not block then
 			return nil
 		end
-		local code = rewrites.code[entry]
+		const code = rewrites.code[entry]
 		for k = 1, #code, 2 do
 			for addr = code[k], code[k + 1] - 1 do
 				if buffer.readu8(mem, addr) ~= string.byte(data, addr - base + 1) then
@@ -99,11 +97,11 @@ function Unseen.new(
 	-- Once it changes, `aside` has the blocks it ran, and `by` gives its addresses from theirs.
 	local copy: { base: number, past: number, by: number, aside: { [number]: Block }? }? = nil
 
-	local function inCopy(pc: number): boolean
+	const function inCopy(pc: number): boolean
 		return copy ~= nil and copy.aside ~= nil and pc >= copy.base and pc < copy.past
 	end
 
-	local function restore()
+	const function restore()
 		if copy and copy.aside then
 			for entry, block in copy.aside do
 				if streaming then
@@ -116,13 +114,13 @@ function Unseen.new(
 		end
 	end
 
-	local function afterCall(pc: number): boolean
+	const function afterCall(pc: number): boolean
 		if arm and (pc % 2 == 1 or isThumb(pc)) then
-			local at = pc - pc % 2
-			local first, second = buffer.readu16(mem, at - 4), buffer.readu16(mem, at - 2)
+			const at = pc - pc % 2
+			const first, second = buffer.readu16(mem, at - 4), buffer.readu16(mem, at - 2)
 			return first // 0x800 == 0x1E and second // 0x4000 == 3 or second // 0x80 == 0x8F
 		end
-		local word = buffer.readu32(mem, pc - 4)
+		const word = buffer.readu32(mem, pc - 4)
 		if not arm then
 			return word // 0x4000000 == 0x25 or bit32.band(word, 0xFEFFF000) == 0xD63F0000
 		end
@@ -131,13 +129,13 @@ function Unseen.new(
 			or bit32.band(word, 0x0FFFFFF0) == 0x012FFF30
 	end
 
-	local code = ArmCode.new(cpu, function(pc: number): boolean
+	const code = ArmCode.new(cpu, function(pc: number): boolean
 		return inCopy(pc) or (blocks[pc] or revive(pc)) ~= nil
 	end, if arm then isThumb else nil)
 
-	local function follow()
+	const function follow()
 		-- The blocks don't check the mode, so while it's on the interpreter, which does, runs them.
-		local now = not arm and not cpu.za and (cpu.r[ScalableState.SVCR] or 0) % 2 == 1
+		const now = not arm and not cpu.za and (cpu.r[ScalableState.SVCR] or 0) % 2 == 1
 		if now == streaming then
 			return
 		end
@@ -155,13 +153,13 @@ function Unseen.new(
 	end
 
 	local target, running = 0, false
-	local function interpret(): (number?, number?)
+	const function interpret(): (number?, number?)
 		running = true
-		local save, load = rt.save :: (() -> ())?, rt.load :: (() -> ())?
+		const save, load = rt.save :: (() -> ())?, rt.load :: (() -> ())?
 		if save then
 			save()
 		end
-		local to, turns = code.run(target)
+		const to, turns = code.run(target)
 		follow()
 		if load then
 			load()
@@ -174,14 +172,14 @@ function Unseen.new(
 		block = function(pc, from)
 			if copy and inCopy(pc) then
 				if inCopy(from) or afterCall(pc) then
-					local odd = arm and pc % 2 == 0 and isThumb(pc)
+					const odd = arm and pc % 2 == 0 and isThumb(pc)
 					pc += copy.by + (if odd then 1 else 0)
 				else
 					restore()
 					return blocks[pc]
 				end
 			end
-			local found = revive(pc)
+			const found = revive(pc)
 			if found then
 				return found
 			end
@@ -195,7 +193,7 @@ function Unseen.new(
 			local pc, from = code.at(), nil
 			for entry, ranges in rewrites.code do
 				for k = 1, #ranges, 2 do
-					local within = pc >= ranges[k] and pc < ranges[k + 1]
+					const within = pc >= ranges[k] and pc < ranges[k + 1]
 					if within and entry <= pc and (not from or entry > from) then
 						from = entry
 					end
@@ -216,9 +214,9 @@ function Unseen.new(
 			if not copy or copy.aside then
 				return
 			end
-			local aside = {}
+			const aside = {}
 			for entry in rewrites.code do
-				local block = blocks[entry]
+				const block = blocks[entry]
 				if block and entry >= copy.base and entry < copy.past then
 					aside[entry] = block
 					set(entry, nil)
@@ -227,7 +225,7 @@ function Unseen.new(
 			copy.aside = aside
 		end,
 		store = function(addr, size)
-			local past = addr + size
+			const past = addr + size
 			for page = addr // PAGE, (past - 1) // PAGE do
 				if not writable[page] then
 					return false
@@ -235,9 +233,9 @@ function Unseen.new(
 			end
 			for line = addr // LINE, (past - 1) // LINE do
 				for _, entry in lines[line] or {} do
-					local ranges = rewrites.code[entry]
+					const ranges = rewrites.code[entry]
 					for k = 1, #ranges, 2 do
-						local block = blocks[entry] or held[entry]
+						const block = blocks[entry] or held[entry]
 						if block and addr < ranges[k + 1] and past > ranges[k] then
 							retired[entry], held[entry] = block, nil
 							set(entry, nil)
@@ -249,5 +247,3 @@ function Unseen.new(
 		end,
 	}
 end
-
-return Unseen

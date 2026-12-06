@@ -84,7 +84,7 @@ fn escape(bytes: &[u8]) -> String {
             b'\t' => out.push_str("\\t"),
             b'\r' => out.push_str("\\r"),
             0x20..=0x7E if b != b'"' => out.push(b as char),
-            // Three digits so a following digit can't extend it; quotes too, or StyLua re-quotes.
+            // Three digits so a following digit can't extend it; quotes too, or a formatter re-quotes.
             _ => {
                 let _ = write!(out, "\\{b:03}");
             }

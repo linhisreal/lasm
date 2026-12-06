@@ -1,11 +1,11 @@
 --!strict
-local Runtime = require("../src")
-local expect = require("./expect")
+const expect = require("./expect")
+const Runtime = require("@lasm")
 
-local Simd = Runtime.Simd
+const Simd = Runtime.Simd
 
-local function words(label: string, expected: { number }, ...: number)
-	local actual = { ... }
+const function words(label: string, expected: { number }, ...: number)
+	const actual = { ... }
 	for i, want in expected do
 		expect.eq(actual[i], want, `{label} word {i}`)
 	end
@@ -66,8 +66,8 @@ return {
 			{ 0x00020001 },
 			Simd.minpos16(0x00050009, 0x00020001, 0x00070001, 0x00080006)
 		)
-		local a = { 0x094D03C8, 0x1200FF8C, 0x04FA3D63, 0xBE078021 }
-		local b = { 0x8C21FA0A, 0x11C96300, 0xDEB40740, 0x0331800F }
+		const a = { 0x094D03C8, 0x1200FF8C, 0x04FA3D63, 0xBE078021 }
+		const b = { 0x8C21FA0A, 0x11C96300, 0xDEB40740, 0x0331800F }
 		words(
 			"mpsadbw",
 			{ 0x026B01F2, 0x018700E3, 0x01A900C7, 0x00990270 },
@@ -76,33 +76,40 @@ return {
 	end,
 
 	strings = function()
-		local text = { 0x6C6C6568, 0x77202C6F, 0x646C726F, 0 }
-		local set = { 0x6F2C, 0, 0, 0 }
-		local function cmpstr(bits: number, a: { number }, b: { number }, ...: number): ...number
+		const text = { 0x6C6C6568, 0x77202C6F, 0x646C726F, 0 }
+		const set = { 0x6F2C, 0, 0, 0 }
+		const function cmpstr(bits: number, a: { number }, b: { number }, ...: number): ...number
 			return Simd["cmpstr" .. bits](a[1], a[2], a[3], a[4], b[1], b[2], b[3], b[4], ...)
 		end
 
 		words("first of a set", { 0x130, 0, 0, 0, 4, 7 }, cmpstr(8, set, text, 0, 0, 0x100))
-		words(
-			"substring",
-			{ 0x08, 0, 0, 0, 3, 7 },
-			cmpstr(8, { 0x6F6C, 0, 0, 0 }, text, 0, 0, 0x10C)
-		)
-		words(
-			"lowercase range, explicit lengths, byte mask",
-			{ 0xFFFFFFFF, 0xFF, 0, 0, 4, 15 },
-			cmpstr(8, { 0x7A61, 0, 0, 0 }, text, 2, 0xFFFFFFFB, 0x44)
-		)
-		words(
-			"words, masked negative, last index",
-			{ 0xFFFF0000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 7, 7 },
-			cmpstr(16, { 0x00620061, 0, 0, 0 }, { 0x00630061, 0, 0, 0 }, 0, 0, 0x179)
-		)
+		words("substring", { 0x08, 0, 0, 0, 3, 7 }, cmpstr(8, {
+			0x6F6C,
+			0,
+			0,
+			0
+		}, text, 0, 0, 0x10C))
+		words("lowercase range, explicit lengths, byte mask", {
+			0xFFFFFFFF,
+			0xFF,
+			0,
+			0,
+			4,
+			15
+		}, cmpstr(8, { 0x7A61, 0, 0, 0 }, text, 2, 0xFFFFFFFB, 0x44))
+		words("words, masked negative, last index", {
+			0xFFFF0000,
+			0xFFFFFFFF,
+			0xFFFFFFFF,
+			0xFFFFFFFF,
+			7,
+			7
+		}, cmpstr(16, { 0x00620061, 0, 0, 0 }, { 0x00630061, 0, 0, 0 }, 0, 0, 0x179))
 	end,
 	crypto = function()
-		local state = { 0x03020100, 0x07060504, 0x0B0A0908, 0x0F0E0D0C }
-		local key = { 0x13121110, 0x17161514, 0x1B1A1918, 0x1F1E1D1C }
-		local function round(name: string): ...number
+		const state = { 0x03020100, 0x07060504, 0x0B0A0908, 0x0F0E0D0C }
+		const key = { 0x13121110, 0x17161514, 0x1B1A1918, 0x1F1E1D1C }
+		const function round(name: string): ...number
 			return Simd[name](
 				state[1],
 				state[2],
@@ -132,31 +139,35 @@ return {
 			{ 0x0D080F0A, 0x090C0B0E, 0x05000702, 0x01040306 },
 			Simd.aesimc8(state[1], state[2], state[3], state[4])
 		)
-		words(
-			"aeskeygenassist",
-			{ 0xC56F6BF2, 0xF2C56F5D, 0x76ABD7FE, 0xFE76ABE1 },
-			Simd.aeskeygen8(state[1], state[2], state[3], state[4], 0x36)
-		)
-		words(
-			"pclmulqdq high by low",
-			{ 0x00A91880, 0x00CD18E4, 0x00B91890, 0x00DD18F4 },
-			Simd.clmul64(state[1], state[2], state[3], state[4], key[1], key[2], key[3], key[4], 1)
-		)
-		local ones = 0xFFFFFFFF
-		words(
-			"pclmulqdq all ones",
-			{ 0x55555555, 0x55555555, 0x55555555, 0x55555555 },
-			Simd.clmul64(ones, ones, ones, ones, ones, ones, ones, ones, 0)
-		)
+		words("aeskeygenassist", {
+			0xC56F6BF2,
+			0xF2C56F5D,
+			0x76ABD7FE,
+			0xFE76ABE1
+		}, Simd.aeskeygen8(state[1], state[2], state[3], state[4], 0x36))
+		words("pclmulqdq high by low", {
+			0x00A91880,
+			0x00CD18E4,
+			0x00B91890,
+			0x00DD18F4
+		}, Simd.clmul64(state[1], state[2], state[3], state[4], key[1], key[2], key[3], key[4], 1))
+		const ones = 0xFFFFFFFF
+		words("pclmulqdq all ones", {
+			0x55555555,
+			0x55555555,
+			0x55555555,
+			0x55555555
+		}, Simd.clmul64(ones, ones, ones, ones, ones, ones, ones, ones, 0))
 		words("crc32b", { 0x3E2FBCCF }, Simd.crc8(0xFFFFFFFF, 0x61, 0))
 		-- "12345678" then "9", the check value of zip's CRC.
-		local zip = Simd.crcieee64(0xFFFFFFFF, 0x34333231, 0x38373635)
-		words("crc32b", { 0xCBF43926 }, bit32.bnot(Simd.crcieee8(zip, 0x39, 0)))
-		words(
-			"aesmc undoes aesimc",
-			{ 0x03020100, 0x07060504, 0x0B0A0908, 0x0F0E0D0C },
-			Simd.aesmc8(Simd.aesimc8(0x03020100, 0x07060504, 0x0B0A0908, 0x0F0E0D0C))
-		)
+		const zip = Simd.crcieee64(0xFFFFFFFF, 0x34333231, 0x38373635)
+		words("crc32b", { 0xCBF43926 }, bit32.bnot((Simd.crcieee8(zip, 0x39, 0))))
+		words("aesmc undoes aesimc", {
+			0x03020100,
+			0x07060504,
+			0x0B0A0908,
+			0x0F0E0D0C
+		}, Simd.aesmc8(Simd.aesimc8(0x03020100, 0x07060504, 0x0B0A0908, 0x0F0E0D0C)))
 		words("crc32q", { 0x9F787F65 }, Simd.crc64(0xFFFFFFFF, 0x34333231, 0x38373635))
 	end,
 }

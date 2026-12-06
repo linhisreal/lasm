@@ -1,6 +1,6 @@
 --!strict
-local ExtendedMath = require("./ExtendedMath")
-local Numbers = require("./ExtendedNumbers")
+const ExtendedMath = require("./ExtendedMath")
+const Numbers = require("./ExtendedNumbers")
 
 export type Unit = {
 	raise: (flags: number) -> (),
@@ -36,36 +36,34 @@ export type Unit = {
 	rounded: (inexact: boolean, wentUp: boolean) -> (),
 }
 
-local TWO_32 = 4294967296
-local TOP, BIAS = Numbers.TOP, Numbers.BIAS
-local ZERO, NORMAL, DENORMAL = Numbers.ZERO, Numbers.NORMAL, Numbers.DENORMAL
-local INFINITE, NAN, INVALID = Numbers.INFINITE, Numbers.NAN, Numbers.INVALID
-local fromInt, jam, kind, left = Numbers.fromInt, Numbers.jam, Numbers.kind, Numbers.left
-local less, normal, reduce, root = Numbers.less, Numbers.normal, Numbers.reduce, Numbers.root
-local times = Numbers.times
-local DE, ZE, PE = 2, 4, 32
-local C0, C1, C2, C3 = 0x100, 0x200, 0x400, 0x4000
+const TWO_32 = 4294967296
+const TOP, BIAS = Numbers.TOP, Numbers.BIAS
+const ZERO, NORMAL, DENORMAL = Numbers.ZERO, Numbers.NORMAL, Numbers.DENORMAL
+const INFINITE, NAN, INVALID = Numbers.INFINITE, Numbers.NAN, Numbers.INVALID
+const fromInt, jam, kind, left = Numbers.fromInt, Numbers.jam, Numbers.kind, Numbers.left
+const less, normal, reduce, root = Numbers.less, Numbers.normal, Numbers.reduce, Numbers.root
+const times = Numbers.times
+const DE, ZE, PE = 2, 4, 32
+const C0, C1, C2, C3 = 0x100, 0x200, 0x400, 0x4000
 
-local ExtendedFunctions = {}
-
-local function double(h: number, l: number): (number, number)
+const function double(h: number, l: number): (number, number)
 	l *= 2
 	return h * 2 + l // TWO_32, l % TWO_32
 end
 
-function ExtendedFunctions.install(self: any, unit: Unit)
-	local raise, condition, invalid = unit.raise, unit.condition, unit.invalid
-	local read, write, push, pack = unit.read, unit.write, unit.push, unit.pack
-	local whole, rounded = unit.whole, unit.rounded
+export function install(self: any, unit: Unit)
+	const raise, condition, invalid = unit.raise, unit.condition, unit.invalid
+	const read, write, push, pack = unit.read, unit.write, unit.push, unit.pack
+	const whole, rounded = unit.whole, unit.rounded
 
-	local function operand(i: number): (number?, number, number, number, number)
-		local missing = unit.empty(i)
-		local s, e, h, l = read(i)
+	const function operand(i: number): (number?, number, number, number, number)
+		const missing = unit.empty(i)
+		const s, e, h, l = read(i)
 		if missing then
 			write(0, unit.indefinite())
 			return nil, 0, 0, 0, 0
 		end
-		local class = kind(e, h, l)
+		const class = kind(e, h, l)
 		if class == INVALID then
 			write(0, invalid())
 			return nil, 0, 0, 0, 0
@@ -110,7 +108,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		if e >= BIAS + 63 then
 			return
 		end
-		local _, high, low, inexact, wentUp = whole(false)
+		const _, high, low, inexact, wentUp = whole(false)
 		rounded(inexact, wentUp)
 		if high == 0 and low == 0 then
 			write(0, s, 0, 0, 0)
@@ -120,13 +118,13 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		write(0, s, e, h, l)
 	end
 
-	local function settle(s: number, a: number, b: number, e: number, partial: boolean?)
+	const function settle(s: number, a: number, b: number, e: number, partial: boolean?)
 		local _, n = math.frexp(a)
-		local scale = 2 ^ (32 - n)
+		const scale = 2 ^ (32 - n)
 		a *= scale
 		b *= scale * TWO_32
 		local h = a // 1
-		local below = b // 1
+		const below = b // 1
 		local l = (a - h) * TWO_32 + below
 		local x = (b - below) * TWO_32 // 1
 		h += l // TWO_32
@@ -144,7 +142,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		return pack(s, e + n - 1 + BIAS, h, l, x, not partial)
 	end
 
-	local function angle(): (number?, number, number, number, number)
+	const function angle(): (number?, number, number, number, number)
 		-- Too large an operand is left alone, which C2 says.
 		condition(C2, 0)
 		local class, s, e, h, l = operand(0)
@@ -163,31 +161,31 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		return class, s, e - BIAS, h, l
 	end
 
-	local function sign(s: number, flip: boolean): number
+	const function sign(s: number, flip: boolean): number
 		return if flip then 1 - s else s
 	end
 
 	function self.sin()
-		local class, s, e, h, l = angle()
+		const class, s, e, h, l = angle()
 		if class and class ~= ZERO then
-			local flip, a, b, scale = ExtendedMath.sincos(h, l, e)
+			const flip, a, b, scale = ExtendedMath.sincos(h, l, e)
 			write(0, settle(sign(s, flip), a, b, scale))
 		end
 	end
 
 	function self.cos()
-		local class, _, e, h, l = angle()
+		const class, _, e, h, l = angle()
 		if class == ZERO then
 			write(0, 0, BIAS, TOP, 0)
 		elseif class then
-			local _, _, _, _, flip, a, b, scale = ExtendedMath.sincos(h, l, e)
+			const _, _, _, _, flip, a, b, scale = ExtendedMath.sincos(h, l, e)
 			write(0, settle(sign(0, flip), a, b, scale))
 		end
 	end
 
-	local function again(one: boolean)
+	const function again(one: boolean)
 		if not unit.has(C2) then
-			local s, e, h, l = unit.peek()
+			const s, e, h, l = unit.peek()
 			if one and kind(e, h, l) ~= NAN then
 				push(0, BIAS, TOP, 0)
 			else
@@ -197,43 +195,34 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 	end
 
 	function self.sincos()
-		local class, s, e, h, l = angle()
+		const class, s, e, h, l = angle()
 		if not class then
 			again(false)
 		elseif class == ZERO then
 			push(0, BIAS, TOP, 0)
 		else
-			local sf, sa, sb, se, cf, ca, cb, ce = ExtendedMath.sincos(h, l, e)
+			const sf, sa, sb, se, cf, ca, cb, ce = ExtendedMath.sincos(h, l, e)
 			write(0, settle(sign(s, sf), sa, sb, se))
 			push(settle(sign(0, cf), ca, cb, ce))
 		end
 	end
 
 	function self.tan()
-		local class, s, e, h, l = angle()
+		const class, s, e, h, l = angle()
 		if class and class ~= ZERO then
-			local flip, a, b, scale = ExtendedMath.tan(h, l, e)
+			const flip, a, b, scale = ExtendedMath.tan(h, l, e)
 			write(0, settle(sign(s, flip), a, b, scale))
 		end
 		again(true)
 	end
 
-	local function pair(pops: boolean): (
-		number?,
-		number,
-		number,
-		number,
-		number,
-		number,
-		number,
-		number,
-		number,
-		number
-	)
-		local missing = unit.empty(0) or unit.empty(1)
-		local sy, ey, hy, ly = read(1)
-		local sx, ex, hx, lx = read(0)
-		local y, x = kind(ey, hy, ly), kind(ex, hx, lx)
+	const function pair(
+		pops: boolean
+	): (number?, number, number, number, number, number, number, number, number, number)
+		const missing = unit.empty(0) or unit.empty(1)
+		const sy, ey, hy, ly = read(1)
+		const sx, ex, hx, lx = read(0)
+		const y, x = kind(ey, hy, ly), kind(ex, hx, lx)
 		if missing or y >= NAN or x >= NAN then
 			if pops then
 				self.pop()
@@ -251,7 +240,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		return y, x, sy, ey, hy, ly, sx, ex, hx, lx
 	end
 
-	local function finish(s: number, e: number, h: number, l: number)
+	const function finish(s: number, e: number, h: number, l: number)
 		self.pop()
 		write(0, s, e, h, l)
 	end
@@ -271,13 +260,13 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 				finish(settle(sy, ExtendedMath.quarters(4)))
 			end
 		elseif y == INFINITE or x == ZERO then
-			local n = if x ~= INFINITE then 2 elseif sx == 0 then 1 else 3
+			const n = if x ~= INFINITE then 2 elseif sx == 0 then 1 else 3
 			finish(settle(sy, ExtendedMath.quarters(n)))
 		else
 			ey, hy, ly = normal(ey, hy, ly)
 			ex, hx, lx = normal(ex, hx, lx)
 			-- A quotient of equal mantissas is exact, and so is its tiny angle.
-			local a, b, e = ExtendedMath.atan(hy, ly, ey, hx, lx, ex, sx == 1)
+			const a, b, e = ExtendedMath.atan(hy, ly, ey, hx, lx, ex, sx == 1)
 			finish(settle(sy, a, b, e))
 		end
 	end
@@ -301,7 +290,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 			end
 			return
 		end
-		local one = x == NORMAL and ex == BIAS and hx == TOP and lx == 0
+		const one = x == NORMAL and ex == BIAS and hx == TOP and lx == 0
 		if (one and y == INFINITE) or (x == INFINITE and y == ZERO) then
 			finish(invalid())
 			return
@@ -309,7 +298,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		if y == DENORMAL or x == DENORMAL then
 			raise(DE)
 		end
-		local below = ex < BIAS
+		const below = ex < BIAS
 		if y == INFINITE or x == INFINITE then
 			finish(if below then 1 - sy else sy, 0x7FFF, TOP, 0)
 			return
@@ -321,8 +310,8 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		ey, hy, ly = normal(ey, hy, ly)
 		if hx == TOP and lx == 0 then
 			-- A power of two has an exact logarithm.
-			local s, e, h, l = fromInt((ex - BIAS) % TWO_32, if below then 0xFFFFFFFF else 0)
-			local re, rh, rl, rx = times(e, h, l, ey, hy, ly)
+			const s, e, h, l = fromInt((ex - BIAS) % TWO_32, if below then 0xFFFFFFFF else 0)
+			const re, rh, rl, rx = times(e, h, l, ey, hy, ly)
 			-- The processor reports it as inexact all the same.
 			finish(pack(if s == sy then 0 else 1, re, rh, rl, bit32.bor(rx, 1), true))
 			return
@@ -346,7 +335,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		if y == DENORMAL or x == DENORMAL then
 			raise(DE)
 		end
-		local s = if sx == sy then 0 else 1
+		const s = if sx == sy then 0 else 1
 		if y == INFINITE or x == INFINITE then
 			finish(s, 0x7FFF, TOP, 0)
 			return
@@ -364,7 +353,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 				return
 			end
 			local re, rh, rl = hx, hx, lx
-			local moved = ex - BIAS
+			const moved = ex - BIAS
 			local oh, ol, ox = jam(TOP, 0, 0, moved)
 			rl += ol
 			rh += oh + rl // TWO_32
@@ -374,11 +363,11 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 				rh, rl, ox = jam(rh, rl, ox, 1)
 				re += 1
 			end
-			local a, b = ExtendedMath.log2(rh, rl, re, hy, ly)
+			const a, b = ExtendedMath.log2(rh, rl, re, hy, ly)
 			finish(settle(s, a, b, ey - BIAS))
 			return
 		end
-		local a, b = ExtendedMath.log2p1(sx == 1, hx, lx, ex - BIAS, hy, ly)
+		const a, b = ExtendedMath.log2p1(sx == 1, hx, lx, ex - BIAS, hy, ly)
 		finish(settle(s, a, b, ey - BIAS + ex - BIAS))
 	end
 
@@ -404,7 +393,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 			raise(PE)
 			return
 		end
-		local a, b = ExtendedMath.exp2m1(s == 1, h, l, e - BIAS)
+		const a, b = ExtendedMath.exp2m1(s == 1, h, l, e - BIAS)
 		write(0, settle(s, a, b, e - BIAS))
 	end
 
@@ -456,12 +445,12 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 			raise(DE)
 		end
 		e, h, l = normal(e, h, l)
-		local power = e - BIAS
+		const power = e - BIAS
 		write(0, fromInt(power % TWO_32, if power < 0 then 0xFFFFFFFF else 0))
 		push(s, BIAS, h, l)
 	end
 
-	local function nearer(
+	const function nearer(
 		gap: number,
 		ha: number,
 		la: number,
@@ -487,7 +476,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		return true, h, l
 	end
 
-	local function remainder(nearest: boolean)
+	const function remainder(nearest: boolean)
 		-- At most 63 bits of quotient in one go.
 		if not unit.empty(0) and not unit.empty(1) then
 			condition(C0 + C1 + C2 + C3, 0)
@@ -508,7 +497,7 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		end
 		ea, ha, la = normal(ea, ha, la)
 		eb, hb, lb = normal(eb, hb, lb)
-		local gap = ea - eb
+		const gap = ea - eb
 		local steps = gap
 		if gap >= 64 then
 			steps = gap % 32 + 32
@@ -531,16 +520,16 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 			condition(
 				C0 + C1 + C3,
 				(if q >= 4 then C0 else 0)
-					+ (if q // 2 % 2 == 1 then C3 else 0)
-					+ (if q % 2 == 1 then C1 else 0)
+				+ (if q // 2 % 2 == 1 then C3 else 0)
+				+ (if q % 2 == 1 then C1 else 0)
 			)
 		end
 		if ha == 0 and la == 0 then
 			write(0, sa, 0, 0, 0)
 			return
 		end
-		local kept = if unit.has(C1) then C1 else 0
-		local n = if ha ~= 0 then bit32.countlz(ha) else 32 + bit32.countlz(la)
+		const kept = if unit.has(C1) then C1 else 0
+		const n = if ha ~= 0 then bit32.countlz(ha) else 32 + bit32.countlz(la)
 		ha, la = left(ha, la, 0, n)
 		write(0, pack(sa, ea - n, ha, la, 0, true))
 		condition(C1, kept)
@@ -554,5 +543,3 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		remainder(true)
 	end
 end
-
-return ExtendedFunctions

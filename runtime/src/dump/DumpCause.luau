@@ -1,7 +1,7 @@
 --!strict
-local DumpCalls = require("./DumpCalls")
-local DumpProgram = require("./DumpProgram")
-local DumpText = require("./DumpText")
+const DumpCalls = require("./DumpCalls")
+const DumpProgram = require("./DumpProgram")
+const DumpText = require("./DumpText")
 
 type Debug = DumpProgram.Debug
 type Program = DumpProgram.Program
@@ -9,14 +9,12 @@ type State = DumpProgram.State
 type Trap = DumpProgram.Trap
 type Tint = DumpText.Tint
 
-local TWO_32 = 4294967296
-local TEXT_BASE = 0x80000000
+const TWO_32 = 4294967296
+const TEXT_BASE = 0x80000000
 -- Addresses this close to the end of memory count as the stack.
-local STACK = 0x10000
+const STACK = 0x10000
 
-local DumpCause = {}
-
-local function verb(trap: Trap): string
+const function verb(trap: Trap): string
 	if trap.store == true then
 		return "write"
 	elseif trap.store == false then
@@ -25,17 +23,18 @@ local function verb(trap: Trap): string
 	return "access"
 end
 
-function DumpCause.happened(trap: Trap, program: Program, memorySize: number): string
-	local kind, at = trap.kind, DumpText.hex(trap.addr or 0)
-	local access = `{trap.size or 0}-byte {verb(trap)}`
+export function happened(trap: Trap, program: Program, memorySize: number): string
+	const kind, at = trap.kind, DumpText.hex(trap.addr or 0)
+	const access = `{trap.size or 0}-byte {verb(trap)}`
 	if kind == "outOfBounds" then
 		return `{access} at {at}, past the end of memory ({DumpText.hex(memorySize)})`
 	elseif kind == "belowData" then
 		return `{access} at {at}, below the start of data`
 	elseif kind == "readOnly" then
-		local part = if DumpProgram.codeIsReadOnly(program, trap.addr or 0)
-			then "read-only .text"
-			else DumpProgram.readOnlyPart(program, trap.addr or 0)
+		const part = if DumpProgram.codeIsReadOnly(program, trap.addr or 0) then
+				"read-only .text"
+			else
+				DumpProgram.readOnlyPart(program, trap.addr or 0)
 		return `{access} at {at}, in {part}`
 	elseif DumpProgram.PAGES[kind] then
 		return `{access} at {at}, in {DumpProgram.PAGES[kind]}`
@@ -49,7 +48,7 @@ function DumpCause.happened(trap: Trap, program: Program, memorySize: number): s
 		end
 		return "divide by zero, or the quotient doesn't fit"
 	elseif kind == "float" then
-		local raised = {}
+		const raised = {}
 		for _, code in trap.exceptions or {} do
 			table.insert(raised, `{DumpProgram.EXCEPTIONS[code].name} ({code})`)
 		end
@@ -65,36 +64,36 @@ function DumpCause.happened(trap: Trap, program: Program, memorySize: number): s
 	return (string.gsub(trap.message, "^lasm: ", ""))
 end
 
-local function divideWhy(program: Program, trap: Trap, state: State): { string }?
-	local debug = program.debug :: Debug
-	local dividend, divisor = trap.dividend, trap.divisor
+const function divideWhy(program: Program, trap: Trap, state: State): { string }?
+	const debug = program.debug :: Debug
+	const dividend, divisor = trap.dividend, trap.divisor
 	if not dividend or not divisor then
 		return nil
 	end
-	local info = debug.divides and state.pos and debug.divides[state.pos]
-	local function name(slot: number): string
-		local full = DumpProgram.slotName(debug, slot)
+	const info = debug.divides and state.pos and debug.divides[state.pos]
+	const function name(slot: number): string
+		const full = DumpProgram.slotName(debug, slot)
 		if program.arch ~= "x86_64" or trap.bits ~= 32 or slot >= 32 then
 			return full
 		end
 		return if string.find(full, "^r%d") then `{full}d` else (string.gsub(full, "^r", "e"))
 	end
 
-	local parts = {}
+	const parts = {}
 	for _, slot in if info then info.dividend else {} do
 		table.insert(parts, name(slot))
 	end
-	local top = if #parts > 0 then table.concat(parts, ":") else "dividend"
-	local below = if info and info.divisor then name(info.divisor) else "divisor"
+	const top = if #parts > 0 then table.concat(parts, ":") else "dividend"
+	const below = if info and info.divisor then name(info.divisor) else "divisor"
 	local what = "divisor"
 	if info and info.divisor and info.set then
 		what ..= ` (set on line {info.set})`
 	elseif not (info and info.divisor) then
 		what ..= " (memory or immediate)"
 	end
-	local left = math.max(DumpText.width(top), DumpText.width(below))
-	local right = math.max(#dividend, #divisor)
-	local kind = if trap.signed then "signed" else "unsigned"
+	const left = math.max(DumpText.width(top), DumpText.width(below))
+	const right = math.max(#dividend, #divisor)
+	const kind = if trap.signed then "signed" else "unsigned"
 	return {
 		`  {kind} divide`,
 		"",
@@ -103,29 +102,30 @@ local function divideWhy(program: Program, trap: Trap, state: State): { string }
 	}
 end
 
-local function floatWhy(program: Program, trap: Trap, state: State): { string }?
-	local debug = program.debug :: Debug
-	local codes = trap.exceptions
+const function floatWhy(program: Program, trap: Trap, state: State): { string }?
+	const debug = program.debug :: Debug
+	const codes = trap.exceptions
 	if not codes or #codes == 0 then
 		return nil
 	end
-	local info = debug.floats and state.pos and debug.floats[state.pos]
-	local size = if info then info.bits else 64
-	local rows: { { string } } = {}
+	const info = debug.floats and state.pos and debug.floats[state.pos]
+	const size = if info then info.bits else 64
+	const rows: { { string } } = {}
 	for _, slot in if info then info.args else {} do
-		local lo, hi = state.regs[slot] or 0, state.regs[slot + 1] or 0
-		local b = buffer.create(8)
+		const lo, hi = state.regs[slot] or 0, state.regs[slot + 1] or 0
+		const b = buffer.create(8)
 		buffer.writeu32(b, 0, lo)
 		buffer.writeu32(b, 4, hi)
-		local value: number = if size == 32 then buffer.readf32(b, 0) else buffer.readf64(b, 0)
-		local bits: string = if size == 32
-			then string.format("0x%08x", lo)
-			else string.format("0x%08x%08x", hi, lo)
+		const value: number = if size == 32 then buffer.readf32(b, 0) else buffer.readf64(b, 0)
+		const bits: string = if size == 32 then
+				string.format("0x%08x", lo)
+			else
+				string.format("0x%08x%08x", hi, lo)
 		table.insert(rows, { DumpProgram.slotName(debug, slot), tostring(value), bits })
 	end
 	local heading = ""
 	if program.arch == "x86_64" then
-		local mxcsr = bit32.bxor(state.regs[102] or 0, 0x1F80)
+		const mxcsr = bit32.bxor(state.regs[102] or 0, 0x1F80)
 		heading = `MXCSR {string.format("0x%04x", mxcsr)} unmasks {table.concat(codes, " ")}`
 	elseif #rows > 0 then
 		heading = "operands"
@@ -133,7 +133,7 @@ local function floatWhy(program: Program, trap: Trap, state: State): { string }?
 	if heading == "" then
 		return nil
 	end
-	local out = { `  {heading}` }
+	const out = { `  {heading}` }
 	if #rows > 0 then
 		table.insert(out, "")
 		for _, line in DumpText.columns(rows, 2, 2) do
@@ -145,31 +145,32 @@ end
 
 type Term = { sign: string, value: number, what: string, formula: string, full: string? }
 
-local function terms(
+const function terms(
 	program: Program,
 	access: DumpProgram.Access,
 	state: State
 ): ({ Term }, boolean)
-	local debug = program.debug
-	local out: { Term } = {}
+	const debug = program.debug
+	const out: { Term } = {}
 	local wide = false
-	local function register(slot: number, scale: number, what: string, formula: string)
+	const function register(slot: number, scale: number, what: string, formula: string)
 		local lo = state.regs[slot] * scale
-		local hi = if slot < (DumpProgram.PAIRED[program.arch] or 0)
-			then state.regs[slot + 1] or 0
-			else 0
+		const hi = if slot < (DumpProgram.PAIRED[program.arch] or 0) then
+				state.regs[slot + 1] or 0
+			else
+				0
 		local full: string? = nil
 		if hi ~= 0 then
 			wide = true
-			local high = (hi * scale + lo // TWO_32) % TWO_32
+			const high = (hi * scale + lo // TWO_32) % TWO_32
 			lo %= TWO_32
 			full = string.format("%x%08x", high, lo)
 		end
 		table.insert(out, { sign = "+", value = lo, what = what, formula = formula, full = full })
 	end
 
-	local function offset(sign: string, value: number)
-		local formula = string.format("0x%06x", value)
+	const function offset(sign: string, value: number)
+		const formula = string.format("0x%06x", value)
 		table.insert(out, { sign = sign, value = value, what = "offset", formula = formula })
 	end
 
@@ -177,13 +178,13 @@ local function terms(
 		offset("+", access.offset)
 	end
 	if access.base then
-		local name = DumpProgram.slotName(debug, access.base)
-		local set = if access.set then ` (set on line {access.set})` else ""
+		const name = DumpProgram.slotName(debug, access.base)
+		const set = if access.set then ` (set on line {access.set})` else ""
 		register(access.base, 1, name .. set, name)
 	end
 	if access.index then
-		local name, scale = DumpProgram.slotName(debug, access.index), access.scale or 1
-		local scaled = if scale == 1 then name else `{name} × {scale}`
+		const name, scale = DumpProgram.slotName(debug, access.index), access.scale or 1
+		const scaled = if scale == 1 then name else `{name} × {scale}`
 		register(access.index, scale, scaled, scaled)
 	end
 	if access.offset < 0 then
@@ -192,7 +193,7 @@ local function terms(
 	return out, wide
 end
 
-local function verdict(
+const function verdict(
 	program: Program,
 	kind: string,
 	addr: number,
@@ -205,9 +206,10 @@ local function verdict(
 	end
 	local found
 	if kind == "readOnly" then
-		found = `inside {if DumpProgram.codeIsReadOnly(program, addr)
-			then ".text"
-			else DumpProgram.readOnlyPart(program, addr)}`
+		found = `inside {if DumpProgram.codeIsReadOnly(program, addr) then
+				".text"
+			else
+				DumpProgram.readOnlyPart(program, addr)}`
 	elseif DumpProgram.PAGES[kind] then
 		found = `inside {DumpProgram.PAGES[kind]}`
 	elseif kind == "belowData" then
@@ -220,29 +222,30 @@ local function verdict(
 	return if wide or sum >= TWO_32 then `the low 32 bits; {found}` else found
 end
 
-local function sumLines(parts: { Term }, addr: number, found: string): { string }
+const function sumLines(parts: { Term }, addr: number, found: string): { string }
 	local digits = math.max(6, #string.format("%x", addr))
 	for _, term in parts do
 		digits = math.max(digits, #(term.full or string.format("%x", term.value)))
 	end
 
-	local function number(n: number): string
+	const function number(n: number): string
 		return string.format(`0x%0{digits}x`, n)
 	end
 
 	if #parts == 1 and parts[1].sign == "+" then
 		return { `  address = {parts[1].formula} = {number(addr)}, {found}`, "" }
 	end
-	local formula = {}
+	const formula = {}
 	for k, term in parts do
 		table.insert(formula, if k == 1 then term.formula else ` {term.sign} {term.formula}`)
 	end
-	local out = { `  address = {table.concat(formula)}`, "" }
+	const out = { `  address = {table.concat(formula)}`, "" }
 	for k, term in parts do
-		local sign = if k == 1 then " " else term.sign
-		local shown = if term.full
-			then `0x{string.rep("0", digits - #term.full)}{term.full}`
-			else number(term.value)
+		const sign = if k == 1 then " " else term.sign
+		const shown = if term.full then
+				`0x{string.rep("0", digits - #term.full)}{term.full}`
+			else
+				number(term.value)
 		table.insert(out, `    {sign} {shown}     {term.what}`)
 	end
 	table.insert(out, `    {string.rep("─", digits + 4)}`)
@@ -251,15 +254,15 @@ local function sumLines(parts: { Term }, addr: number, found: string): { string 
 	return out
 end
 
-local function memoryMap(program: Program, addr: number, memorySize: number, tint: Tint): { string }
-	local cells = 20
-	local past = DumpProgram.dataEnd(program)
-	local stack = memorySize - STACK
+const function memoryMap(program: Program, addr: number, memorySize: number, tint: Tint): { string }
+	const cells = 20
+	const past = DumpProgram.dataEnd(program)
+	const stack = memorySize - STACK
 	local bar, tinted, dataCell, stackCell = {}, {}, nil, nil
 	for c = 0, cells - 1 do
-		local lo, hi = c * memorySize / cells, (c + 1) * memorySize / cells
-		local data = lo < past and hi > program.dataBase
-		local top = hi > stack
+		const lo, hi = c * memorySize / cells, (c + 1) * memorySize / cells
+		const data = lo < past and hi > program.dataBase
+		const top = hi > stack
 		if data and not dataCell then
 			dataCell = c
 		end
@@ -269,15 +272,17 @@ local function memoryMap(program: Program, addr: number, memorySize: number, tin
 		table.insert(bar, if data or top then "█" else "░")
 		table.insert(
 			tinted,
-			if data
-				then tint(DumpText.BLUE, "█")
-				elseif top then tint(DumpText.GREEN, "█")
-				else tint(DumpText.DIM, "░")
+			if data then
+					tint(DumpText.BLUE, "█")
+				elseif top then
+					tint(DumpText.GREEN, "█")
+				else
+					tint(DumpText.DIM, "░")
 		)
 	end
-	local start = `  memory  {string.format("0x%06x", 0)} `
-	local finish = ` {string.format("0x%06x", memorySize)}`
-	local line = `{start}{table.concat(bar)}{finish}`
+	const start = `  memory  {string.format("0x%06x", 0)} `
+	const finish = ` {string.format("0x%06x", memorySize)}`
+	const line = `{start}{table.concat(bar)}{finish}`
 	local shown = `{start}{table.concat(tinted)}{finish}`
 	local here = nil
 	if addr >= memorySize then
@@ -288,7 +293,7 @@ local function memoryMap(program: Program, addr: number, memorySize: number, tin
 		)}`
 	end
 	local caption = ""
-	local function mark(col: number?, text: string)
+	const function mark(col: number?, text: string)
 		if col and col >= #caption + (if caption == "" then 0 else 1) then
 			caption ..= string.rep(" ", col - #caption) .. text
 		end
@@ -306,42 +311,42 @@ local function memoryMap(program: Program, addr: number, memorySize: number, tin
 	return { shown }
 end
 
-local function addressWhy(
+const function addressWhy(
 	program: Program,
 	trap: Trap,
 	state: State,
 	memorySize: number,
 	tint: Tint
 ): { string }?
-	local debug = program.debug :: Debug
-	local access = debug.accesses and state.pos and debug.accesses[state.pos]
+	const debug = program.debug :: Debug
+	const access = debug.accesses and state.pos and debug.accesses[state.pos]
 	if not access then
 		return nil
 	end
-	local parts, wide = terms(program, access, state)
+	const parts, wide = terms(program, access, state)
 	local sum = 0
 	for _, term in parts do
 		sum += if term.sign == "-" then -term.value else term.value
 	end
-	local addr = trap.addr or -1
+	const addr = trap.addr or -1
 	if #parts == 0 or sum % TWO_32 ~= addr then
 		return nil
 	end
-	local out = sumLines(parts, addr, verdict(program, trap.kind, addr, sum, wide, memorySize))
+	const out = sumLines(parts, addr, verdict(program, trap.kind, addr, sum, wide, memorySize))
 	for _, line in memoryMap(program, addr, memorySize, tint) do
 		table.insert(out, line)
 	end
 	return out
 end
 
-function DumpCause.why(
+export function why(
 	program: Program,
 	trap: Trap,
 	state: State,
 	memorySize: number,
 	tint: Tint
 ): { string }?
-	local kind = trap.kind
+	const kind = trap.kind
 	if kind == "divide" then
 		return divideWhy(program, trap, state)
 	elseif kind == "float" then
@@ -357,46 +362,46 @@ function DumpCause.why(
 	return nil
 end
 
-local function isArm(program: Program): boolean
+const function isArm(program: Program): boolean
 	return program.arch == "aarch64" or program.arch == "arm"
 end
 
-local function divideHint(trap: Trap): string?
-	local bits = trap.bits or 0
+const function divideHint(trap: Trap): string?
+	const bits = trap.bits or 0
 	if not trap.dividend or trap.divisor == "0x0" or (bits ~= 32 and bits ~= 64) then
 		return nil
 	end
-	local digits = string.rep("0", 32 - #trap.dividend + 2) .. string.sub(trap.dividend, 3)
-	local size = bits // 4
-	local high = string.sub(digits, 33 - 2 * size, 32 - size)
-	local low = string.sub(digits, 33 - size)
-	local hi, lo = if bits == 64 then "rdx" else "edx", if bits == 64 then "rax" else "eax"
-	local suffix = if bits == 64 then "q" else "l"
+	const digits = string.rep("0", 32 - #trap.dividend + 2) .. string.sub(trap.dividend, 3)
+	const size = bits // 4
+	const high = string.sub(digits, 33 - 2 * size, 32 - size)
+	const low = string.sub(digits, 33 - size)
+	const hi, lo = if bits == 64 then "rdx" else "edx", if bits == 64 then "rax" else "eax"
+	const suffix = if bits == 64 then "q" else "l"
 	if not trap.signed and string.find(high, "^0+$") == nil then
 		return `{hi} isn't 0; xorl %edx, %edx before div{suffix}`
 	end
-	local negative = tonumber(string.sub(low, 1, 1), 16) :: number >= 8
-	local sign = string.rep(if negative then "f" else "0", size)
+	const negative = tonumber(string.sub(low, 1, 1), 16) :: number >= 8
+	const sign = string.rep(if negative then "f" else "0", size)
 	if trap.signed and high ~= sign then
-		local op = if bits == 64 then "cqto" else "cltd"
+		const op = if bits == 64 then "cqto" else "cltd"
 		return `{hi} isn't the sign of {lo}; {op} before idiv{suffix}`
 	end
 	return nil
 end
 
-local function floatHint(trap: Trap): string?
-	local code = (trap.exceptions or {})[1]
+const function floatHint(trap: Trap): string?
+	const code = (trap.exceptions or {})[1]
 	if not code then
 		return nil
 	end
-	local mask = `set MXCSR bit {DumpProgram.EXCEPTIONS[code].bit} to mask {code}`
+	const mask = `set MXCSR bit {DumpProgram.EXCEPTIONS[code].bit} to mask {code}`
 	if code == "ZE" then
 		return `test the divisor for 0 first, or {mask}`
 	end
 	return `test the operands first, or {mask}`
 end
 
-local function jumpHint(program: Program, addr: number, memorySize: number): string?
+const function jumpHint(program: Program, addr: number, memorySize: number): string?
 	if addr >= program.dataBase and addr < memorySize then
 		if program.rewrites then
 			return nil
@@ -410,42 +415,43 @@ local function jumpHint(program: Program, addr: number, memorySize: number): str
 	return nil
 end
 
-local function readOnlyHint(program: Program, addr: number): string
+const function readOnlyHint(program: Program, addr: number): string
 	if DumpProgram.codeIsReadOnly(program, addr) then
-		return `{DumpText.hex(addr)} is in .text; make it writable with mprotect first, or put data in .data`
+		return `{DumpText.hex(
+			addr
+		)} is in .text; make it writable with mprotect first, or put data in .data`
 	elseif addr >= (program.constants or 0) and program.arch == "riscv32" then
 		return "only sspush and ssamoswap write the shadow stack"
 	end
 	return `{DumpText.hex(addr)} is in .rodata; write to a copy in .data`
 end
 
-local function boundsHint(
+const function boundsHint(
 	program: Program,
 	addr: number,
 	below: boolean,
 	state: State?,
 	memorySize: number
 ): string?
-	local debug = program.debug
-	local access = debug and debug.accesses and state and state.pos and debug.accesses[state.pos]
-	local base = access and access.base
-	local value = base and state and state.regs[base]
-	local wide = base
+	const debug = program.debug
+	const access = debug and debug.accesses and state and state.pos and debug.accesses[state.pos]
+	const base = access and access.base
+	const value = base and state and state.regs[base]
+	const wide = base
 		and state
 		and base < (DumpProgram.PAIRED[program.arch] or 0)
 		and state.regs[base + 1] ~= 0
 	if below then
-		return if base
-				and value == 0
-				and not wide
-			then `{DumpProgram.slotName(debug, base)} is 0, a null pointer`
-			else nil
+		return if base and value == 0 and not wide then
+				`{DumpProgram.slotName(debug, base)} is 0, a null pointer`
+			else
+				nil
 	end
-	local stack = base and debug and debug.roles and debug.roles[base] == "stack"
+	const stack = base and debug and debug.roles and debug.roles[base] == "stack"
 	if stack and addr >= memorySize and addr < memorySize + 64 then
 		return `one pop or ret too many; the stack ends at {DumpText.hex(memorySize)}`
 	elseif addr >= TEXT_BASE and DumpProgram.inCode(program, addr) then
-		local fix = if isArm(program) then "; build with --code-in-memory" else ""
+		const fix = if isArm(program) then "; build with --code-in-memory" else ""
 		return `{DumpText.hex(addr)} is an instruction, which lasm keeps out of memory{fix}`
 	elseif not access or not base or not value or wide then
 		return nil
@@ -454,16 +460,18 @@ local function boundsHint(
 	elseif math.abs(access.offset) < memorySize then
 		return nil
 	end
-	local into = if value < DumpProgram.dataEnd(program)
-		then "data"
-		elseif value >= memorySize - STACK then "the stack"
-		else "memory"
+	const into = if value < DumpProgram.dataEnd(program) then
+			"data"
+		elseif value >= memorySize - STACK then
+			"the stack"
+		else
+			"memory"
 	return `check the offset; {DumpProgram.slotName(debug, base)} already points into {into}`
 end
 
-function DumpCause.hint(program: Program, trap: Trap, state: State?, memorySize: number): string?
+export function hint(program: Program, trap: Trap, state: State?, memorySize: number): string?
 	-- No hint beats a wrong one.
-	local kind, addr = trap.kind, trap.addr or 0
+	const kind, addr = trap.kind, trap.addr or 0
 	if kind == "belowData" or kind == "outOfBounds" then
 		return boundsHint(program, addr, kind == "belowData", state, memorySize)
 	elseif kind == "readOnly" then
@@ -475,10 +483,8 @@ function DumpCause.hint(program: Program, trap: Trap, state: State?, memorySize:
 	elseif kind == "float" and program.arch == "x86_64" then
 		return floatHint(trap)
 	elseif kind == "syscall" then
-		local name = DumpCalls.missing(program.arch, trap.number or -1)
+		const name = DumpCalls.missing(program.arch, trap.number or -1)
 		return if name then `{name} isn't in lasm; docs/runtime.md lists the calls it has` else nil
 	end
 	return nil
 end
-
-return DumpCause

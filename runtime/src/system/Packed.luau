@@ -1,5 +1,5 @@
 --!strict
-local DIGITS: { [number]: number } = {}
+const DIGITS: { [number]: number } = {}
 do
 	local count = 0
 	for byte = 33, 126 do
@@ -10,15 +10,13 @@ do
 	end
 end
 
-local Packed = {}
-
-function Packed.reader(text: string, from: number?): () -> number
+export function reader(text: string, from: number?): () -> number
 	local at = (from or 1) - 1
 	return function()
 		local total, unit = 0, 1
 		while true do
 			at += 1
-			local digit = DIGITS[string.byte(text, at)]
+			const digit = DIGITS[string.byte(text, at)]
 			total += digit % 45 * unit
 			if digit < 45 then
 				return total
@@ -28,8 +26,6 @@ function Packed.reader(text: string, from: number?): () -> number
 	end
 end
 
-function Packed.signed(n: number): number
+export function signed(n: number): number
 	return if n % 2 == 0 then n / 2 else -(n + 1) / 2
 end
-
-return Packed

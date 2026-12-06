@@ -1,17 +1,17 @@
 --!strict
-local ArmState = require("./ArmState")
-local Int32 = require("../math/Int32")
+const ArmState = require("./ArmState")
+const Int32 = require("@lasm/math/Int32")
 
-local TWO_32 = 4294967296
-local SIGN, ONES = 0x80000000, 0xFFFFFFFF
-local N, Z, C, V = ArmState.NZCV, ArmState.NZCV + 1, ArmState.NZCV + 2, ArmState.NZCV + 3
-local PC, NEXT, NONE = ArmState.PC, ArmState.NEXT, ArmState.NONE
+const TWO_32 = 4294967296
+const SIGN, ONES = 0x80000000, 0xFFFFFFFF
+const N, Z, C, V = ArmState.NZCV, ArmState.NZCV + 1, ArmState.NZCV + 2, ArmState.NZCV + 3
+const PC, NEXT, NONE = ArmState.PC, ArmState.NEXT, ArmState.NONE
 
 type Step = ArmState.Step
 export type Operand = () -> (number, number?)
 
-local extract = bit32.extract
-local arshift, band, bnot, bor, btest, byteswap, countlz, lshift, replace, rrotate, rshift =
+const extract = bit32.extract
+const arshift, band, bnot, bor, btest, byteswap, countlz, lshift, replace, rrotate, rshift =
 	bit32.arshift,
 	bit32.band,
 	bit32.bnot,
@@ -25,7 +25,7 @@ local arshift, band, bnot, bor, btest, byteswap, countlz, lshift, replace, rrota
 	bit32.rshift
 
 -- By A32's opcode, with `orn` as 16.
-local LOGIC: { [number]: (number, number) -> number } = {
+const LOGIC: { [number]: (number, number) -> number } = {
 	[0] = bit32.band,
 	[1] = bit32.bxor,
 	[8] = bit32.band,
@@ -45,9 +45,7 @@ local LOGIC: { [number]: (number, number) -> number } = {
 	end,
 }
 
-local Arm32 = {}
-
-local function shift(kind: number, value: number, by: number): (number, number)
+const function shift(kind: number, value: number, by: number): (number, number)
 	if kind == 3 then
 		value = rrotate(value, by % 32)
 		return value, value // SIGN
@@ -61,22 +59,22 @@ local function shift(kind: number, value: number, by: number): (number, number)
 	return if by == 32 then 0 else lshift(value, by), extract(value, 32 - by)
 end
 
-local function high(value: number): number
+const function high(value: number): number
 	return if value >= SIGN then ONES else 0
 end
 
-local function half(value: number, top: boolean): number
-	local word = extract(value, if top then 16 else 0, 16)
+const function half(value: number, top: boolean): number
+	const word = extract(value, if top then 16 else 0, 16)
 	return if word >= 0x8000 then word + TWO_32 - 0x10000 else word
 end
 
-function Arm32.new(cpu: ArmState.Cpu)
-	local r = cpu.r
+export function new(cpu: ArmState.Cpu)
+	const r = cpu.r
 	local pc, ahead, thumb = 0, 8, false
 	local readsPc, writesPc, stays = false, false, false
 	local value = 0
 
-	local core = {}
+	const core = {}
 
 	function core.begin(at: number, isThumb: boolean)
 		pc, thumb, ahead = at, isThumb, if isThumb then 4 else 8
@@ -108,11 +106,11 @@ function Arm32.new(cpu: ArmState.Cpu)
 		if not readsPc and not writesPc then
 			return step
 		end
-		local here, leaves = value, writesPc
-		local odd = if stays and thumb then 1 else 0
+		const here, leaves = value, writesPc
+		const odd = if stays and thumb then 1 else 0
 		return function()
 			r[PC] = here
-			local to = step()
+			const to = step()
 			return if leaves then bor(r[NEXT], odd) else to
 		end
 	end
@@ -121,7 +119,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		return pc + bytes + (if thumb then 1 else 0)
 	end
 
-	local source, target = core.source, core.target
+	const source, target = core.source, core.target
 
 	function core.constant(constant: number, carry: number?): Operand
 		return function()
@@ -130,7 +128,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 	end
 
 	function core.shifted(m: number, kind: number, by: number): Operand
-		local at = source(m)
+		const at = source(m)
 		if kind == 0 and by == 0 then
 			return function()
 				return r[at], nil
@@ -140,16 +138,16 @@ function Arm32.new(cpu: ArmState.Cpu)
 				return r[C] * SIGN + r[at] // 2, r[at] % 2
 			end
 		end
-		local count = if by == 0 then 32 else by
+		const count = if by == 0 then 32 else by
 		return function()
 			return shift(kind, r[at], count)
 		end
 	end
 
 	function core.shiftedBy(m: number, kind: number, s: number): Operand
-		local at, from = source(m), source(s)
+		const at, from = source(m), source(s)
 		return function()
-			local by = r[from] % 256
+			const by = r[from] % 256
 			if by == 0 then
 				return r[at], nil
 			end
@@ -157,7 +155,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	local function signs(result: number)
+	const function signs(result: number)
 		r[N] = result // SIGN
 		r[Z] = if result == 0 then 1 else 0
 	end
@@ -170,7 +168,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		second: Operand,
 		aligned: boolean?
 	): Step?
-		local compares = op >= 8 and op <= 11
+		const compares = op >= 8 and op <= 11
 		if compares then
 			sets = true
 		elseif sets and rd == 15 then
@@ -178,19 +176,19 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 		-- A jump by arithmetic stays in Thumb whatever the address says.
 		stays = rd == 15
-		local d = if compares then NONE else target(rd)
-		local n = source(rn, aligned)
-		local f = LOGIC[op]
+		const d = if compares then NONE else target(rd)
+		const n = source(rn, aligned)
+		const f = LOGIC[op]
 		if f and not sets then
 			return function()
-				local b = second()
+				const b = second()
 				r[d] = f(r[n], b)
 				return nil
 			end
 		elseif f then
 			return function()
-				local b, carry = second()
-				local result = f(r[n], b)
+				const b, carry = second()
+				const result = f(r[n], b)
 				r[d] = result
 				signs(result)
 				if carry then
@@ -199,8 +197,8 @@ function Arm32.new(cpu: ArmState.Cpu)
 				return nil
 			end
 		end
-		local reverses, carries = op == 3 or op == 7, op >= 5 and op <= 7
-		local inverts = op ~= 4 and op ~= 5 and op ~= 11
+		const reverses, carries = op == 3 or op == 7, op >= 5 and op <= 7
+		const inverts = op ~= 4 and op ~= 5 and op ~= 11
 		return function()
 			local a, b = r[n], (second())
 			if reverses then
@@ -209,12 +207,12 @@ function Arm32.new(cpu: ArmState.Cpu)
 			if inverts then
 				b = bnot(b)
 			end
-			local carry = if carries then r[C] elseif inverts then 1 else 0
+			const carry = if carries then r[C] elseif inverts then 1 else 0
 			if not sets then
 				r[d] = (a + b + carry) % TWO_32
 				return nil
 			end
-			local result, _, c, v = ArmState.addCarry(a, 0, b, 0, carry, false)
+			const result, _, c, v = ArmState.addCarry(a, 0, b, 0, carry, false)
 			r[d] = result
 			signs(result)
 			r[C], r[V] = c, v
@@ -223,7 +221,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 	end
 
 	function core.moveTop(rd: number, constant: number): Step
-		local d = target(rd)
+		const d = target(rd)
 		return function()
 			r[d] = constant * 0x10000 + r[d] % 0x10000
 			return nil
@@ -243,12 +241,12 @@ function Arm32.new(cpu: ArmState.Cpu)
 		if rt == 15 and bytes < 4 or writes and rn == 15 then
 			return nil
 		end
-		local n = source(rn, true)
-		local t = if loads then target(rt) else source(rt)
-		local load, store = ArmState.loader(cpu, bytes, signed), ArmState.storer(cpu, bytes)
+		const n = source(rn, true)
+		const t = if loads then target(rt) else source(rt)
+		const load, store = ArmState.loader(cpu, bytes, signed), ArmState.storer(cpu, bytes)
 		return function()
-			local base, offset = r[n], by()
-			local first = if before then offset else 0
+			const base, offset = r[n], by()
+			const first = if before then offset else 0
 			local word = 0
 			if loads then
 				word = load(base, first)
@@ -277,11 +275,11 @@ function Arm32.new(cpu: ArmState.Cpu)
 		if rt == 15 or ru == 15 or writes and rn == 15 then
 			return nil
 		end
-		local t, u, n = ArmState.core(rt), ArmState.core(ru), source(rn, true)
-		local load, store = ArmState.loader(cpu, 8, false), ArmState.storer(cpu, 8)
+		const t, u, n = ArmState.core(rt), ArmState.core(ru), source(rn, true)
+		const load, store = ArmState.loader(cpu, 8, false), ArmState.storer(cpu, 8)
 		return function()
-			local base, offset = r[n], by()
-			local first = if before then offset else 0
+			const base, offset = r[n], by()
+			const first = if before then offset else 0
 			local lo, hi = 0, 0
 			if loads then
 				lo, hi = load(base, first)
@@ -303,7 +301,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		if not access or not rd then
 			return access
 		end
-		local step, d = access, target(rd)
+		const step, d = access, target(rd)
 		return function()
 			step()
 			r[d] = 0
@@ -319,23 +317,23 @@ function Arm32.new(cpu: ArmState.Cpu)
 		before: boolean,
 		writes: boolean
 	): Step?
-		local n = ArmState.core(rn)
-		local slots, words = {}, {}
+		const n = ArmState.core(rn)
+		const slots, words = {}, {}
 		for k = 0, 15 do
 			if btest(list, lshift(1, k)) then
 				table.insert(slots, if loads then target(k) else source(k))
 			end
 		end
-		local size = 4 * #slots
+		const size = 4 * #slots
 		if size == 0 or rn == 15 then
 			return nil
 		end
-		local first = (if up then 0 else -size) + (if before == up then 4 else 0)
-		local m, at, atStore = cpu.m, cpu.at, cpu.atStore
+		const first = (if up then 0 else -size) + (if before == up then 4 else 0)
+		const m, at, atStore = cpu.m, cpu.at, cpu.atStore
 		return function()
-			local base = r[n]
+			const base = r[n]
 			for k, slot in slots do
-				local offset = first + 4 * k - 4
+				const offset = first + 4 * k - 4
 				if loads then
 					words[k] = buffer.readu32(m, at(base, offset, 4))
 				else
@@ -362,7 +360,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		ra: number?,
 		minus: boolean
 	): Step
-		local d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
+		const d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
 		return function()
 			local product = Int32.mul(r[n], r[m])
 			if a then
@@ -386,11 +384,15 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rn: number,
 		rm: number
 	): Step
-		local l, h, n, m = target(rl), target(rh), source(rn), source(rm)
+		const l, h, n, m = target(rl), target(rh), source(rn), source(rm)
 		return function()
-			local a, b = r[n], r[m]
-			local lo, hi =
-				ArmState.mul(a, if signed then high(a) else 0, b, if signed then high(b) else 0)
+			const a, b = r[n], r[m]
+			local lo, hi = ArmState.mul(
+				a,
+				if signed then high(a) else 0,
+				b,
+				if signed then high(b) else 0
+			)
 			if both then
 				lo, hi = ArmState.add(lo, hi, r[l], 0)
 				lo, hi = ArmState.add(lo, hi, r[h], 0)
@@ -414,11 +416,11 @@ function Arm32.new(cpu: ArmState.Cpu)
 		ra: number?,
 		minus: boolean
 	): Step
-		local d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
+		const d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
 		return function()
-			local x, y = r[n], r[m]
+			const x, y = r[n], r[m]
 			local lo, hi = ArmState.mul(x, high(x), y, high(y))
-			local change = if minus then ArmState.sub else ArmState.add
+			const change = if minus then ArmState.sub else ArmState.add
 			lo, hi = change(0, if a then r[a] else 0, lo, hi)
 			if rounds then
 				lo, hi = ArmState.add(lo, hi, SIGN, 0)
@@ -428,14 +430,14 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	local function stick(over: boolean)
+	const function stick(over: boolean)
 		if over then
 			r[ArmState.STICKY] = 1
 		end
 	end
 
-	local function limited(word: number, bits: number): number
-		local most = 2 ^ (bits - 1)
+	const function limited(word: number, bits: number): number
+		const most = 2 ^ (bits - 1)
 		return math.clamp(word, -most, most - 1)
 	end
 
@@ -447,17 +449,17 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rm: number,
 		ra: number?
 	): Step
-		local d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
+		const d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
 		return function()
-			local y = half(r[m], second)
+			const y = half(r[m], second)
 			local product
 			if first == nil then
-				local lo, hi = ArmState.mul(r[n], high(r[n]), y, high(y))
+				const lo, hi = ArmState.mul(r[n], high(r[n]), y, high(y))
 				product = ArmState.shr(lo, hi, 16)
 			else
 				product = Int32.mul(half(r[n], first), y)
 			end
-			local sum = Int32.signed(product) + (if a then Int32.signed(r[a]) else 0)
+			const sum = Int32.signed(product) + (if a then Int32.signed(r[a]) else 0)
 			r[d] = sum % TWO_32
 			stick(sum ~= limited(sum, 32))
 			return nil
@@ -472,16 +474,16 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rn: number,
 		rm: number
 	): Step
-		local l, h, n, m = target(rl), target(rh), source(rn), source(rm)
+		const l, h, n, m = target(rl), target(rh), source(rn), source(rm)
 		return function()
-			local product = Int32.mul(half(r[n], first), half(r[m], second))
+			const product = Int32.mul(half(r[n], first), half(r[m], second))
 			r[l], r[h] = ArmState.add(r[l], r[h], product, high(product))
 			return nil
 		end
 	end
 
 	function core.divide(signed: boolean, rd: number, rn: number, rm: number): Step
-		local d, n, m = target(rd), source(rn), source(rm)
+		const d, n, m = target(rd), source(rn), source(rm)
 		return function()
 			local a, b = r[n], r[m]
 			if signed then
@@ -504,8 +506,8 @@ function Arm32.new(cpu: ArmState.Cpu)
 		turn: number
 	): Step
 		-- 15 for `rn` adds nothing.
-		local d, m = target(rd), source(rm)
-		local n = if rn == 15 then ArmState.ZERO else source(rn)
+		const d, m = target(rd), source(rm)
+		const n = if rn == 15 then ArmState.ZERO else source(rn)
 		return function()
 			local word = rrotate(r[m], turn) % 2 ^ bits
 			if signed and word >= 2 ^ (bits - 1) then
@@ -520,7 +522,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		if low + count > 32 then
 			return nil
 		end
-		local d, n = target(rd), source(rn)
+		const d, n = target(rd), source(rn)
 		return function()
 			local word = extract(r[n], low, count)
 			if signed and word >= 2 ^ (count - 1) then
@@ -535,8 +537,8 @@ function Arm32.new(cpu: ArmState.Cpu)
 		if last < low then
 			return nil
 		end
-		local d, count = target(rd), last - low + 1
-		local n = if rn == 15 then ArmState.ZERO else source(rn)
+		const d, count = target(rd), last - low + 1
+		const n = if rn == 15 then ArmState.ZERO else source(rn)
 		return function()
 			r[d] = replace(r[d], r[n] % 2 ^ count, low, count)
 			return nil
@@ -544,13 +546,13 @@ function Arm32.new(cpu: ArmState.Cpu)
 	end
 
 	function core.saturate(signed: boolean, bits: number, rd: number, second: Operand): Step
-		local d = target(rd)
-		local least = if signed then -(2 ^ (bits - 1)) else 0
-		local most = if signed then 2 ^ (bits - 1) - 1 else 2 ^ bits - 1
+		const d = target(rd)
+		const least = if signed then -(2 ^ (bits - 1)) else 0
+		const most = if signed then 2 ^ (bits - 1) - 1 else 2 ^ bits - 1
 		return function()
 			local word = second()
 			word = if word >= SIGN then word - TWO_32 else word
-			local held = math.clamp(word, least, most)
+			const held = math.clamp(word, least, most)
 			r[d] = held % TWO_32
 			stick(held ~= word)
 			return nil
@@ -558,14 +560,14 @@ function Arm32.new(cpu: ArmState.Cpu)
 	end
 
 	function core.saturateHalves(signed: boolean, bits: number, rd: number, rn: number): Step
-		local d, n = target(rd), source(rn)
-		local least = if signed then -(2 ^ (bits - 1)) else 0
-		local most = if signed then 2 ^ (bits - 1) - 1 else 2 ^ bits - 1
+		const d, n = target(rd), source(rn)
+		const least = if signed then -(2 ^ (bits - 1)) else 0
+		const most = if signed then 2 ^ (bits - 1) - 1 else 2 ^ bits - 1
 		return function()
 			local out = 0
 			for low = 0, 16, 16 do
-				local word = ArmState.signed(r[n], low, 16)
-				local held = math.clamp(word, least, most)
+				const word = ArmState.signed(r[n], low, 16)
+				const held = math.clamp(word, least, most)
 				stick(held ~= word)
 				out += held % 0x10000 * 2 ^ low
 			end
@@ -583,18 +585,18 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rm: number
 	): Step
 		-- `kind` wraps at 0, saturates at 1 and halves at 2; `asx` subtracts the low halves.
-		local d, n, m = target(rd), source(rn), source(rm)
-		local bits = if name == "add8" or name == "sub8" then 8 else 16
-		local crosses = name == "asx" or name == "sax"
+		const d, n, m = target(rd), source(rn), source(rm)
+		const bits = if name == "add8" or name == "sub8" then 8 else 16
+		const crosses = name == "asx" or name == "sax"
 		return function()
-			local a, b = r[n], if crosses then rrotate(r[m], 16) else r[m]
+			const a, b = r[n], if crosses then rrotate(r[m], 16) else r[m]
 			local out, reached = 0, 0
 			for low = 0, 31, bits do
 				local x, y = extract(a, low, bits), extract(b, low, bits)
 				if signed then
 					x, y = ArmState.signed(a, low, bits), ArmState.signed(b, low, bits)
 				end
-				local minus = name == "sub8"
+				const minus = name == "sub8"
 					or name == "sub16"
 					or name == (if low == 0 then "asx" else "sax")
 				local sum = if minus then x - y else x + y
@@ -626,16 +628,16 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rm: number,
 		rn: number
 	): Step
-		local d, m, n = target(rd), source(rm), source(rn)
+		const d, m, n = target(rd), source(rm), source(rn)
 		return function()
 			local by = Int32.signed(r[n])
 			if doubles then
-				local held = limited(2 * by, 32)
+				const held = limited(2 * by, 32)
 				stick(held ~= 2 * by)
 				by = held
 			end
-			local sum = Int32.signed(r[m]) + (if minus then -by else by)
-			local held = limited(sum, 32)
+			const sum = Int32.signed(r[m]) + (if minus then -by else by)
+			const held = limited(sum, 32)
 			stick(held ~= sum)
 			r[d] = held % TWO_32
 			return nil
@@ -643,19 +645,19 @@ function Arm32.new(cpu: ArmState.Cpu)
 	end
 
 	function core.select(rd: number, rn: number, rm: number): Step
-		local d, n, m = target(rd), source(rn), source(rm)
+		const d, n, m = target(rd), source(rn), source(rm)
 		return function()
-			local mask = r[ArmState.GREATER]
+			const mask = r[ArmState.GREATER]
 			r[d] = bor(band(r[n], mask), band(r[m], bnot(mask)))
 			return nil
 		end
 	end
 
 	function core.pack(topFirst: boolean, rd: number, rn: number, second: Operand): Step
-		local d, n = target(rd), source(rn)
+		const d, n = target(rd), source(rn)
 		return function()
-			local a, b = r[n], (second())
-			local top, low = if topFirst then a else b, if topFirst then b else a
+			const a, b = r[n], (second())
+			const top, low = if topFirst then a else b, if topFirst then b else a
 			r[d] = top - top % 0x10000 + low % 0x10000
 			return nil
 		end
@@ -668,12 +670,12 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rm: number,
 		turn: number
 	): Step
-		local d, m = target(rd), source(rm)
-		local n = if rn == 15 then ArmState.ZERO else source(rn)
+		const d, m = target(rd), source(rm)
+		const n = if rn == 15 then ArmState.ZERO else source(rn)
 		return function()
 			local word, out = rrotate(r[m], turn), 0
 			for low = 0, 16, 16 do
-				local byte = if signed then ArmState.signed(word, low, 8) else extract(word, low, 8)
+				const byte = if signed then ArmState.signed(word, low, 8) else extract(word, low, 8)
 				out += (extract(r[n], low, 16) + byte) % 0x10000 * 2 ^ low
 			end
 			r[d] = out
@@ -682,7 +684,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 	end
 
 	function core.distance(rd: number, rn: number, rm: number, ra: number?): Step
-		local d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
+		const d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
 		return function()
 			local sum = if a then r[a] else 0
 			for low = 0, 24, 8 do
@@ -693,10 +695,10 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	local function products(a: number, b: number, crossed: boolean, minus: boolean): number
+	const function products(a: number, b: number, crossed: boolean, minus: boolean): number
 		b = if crossed then rrotate(b, 16) else b
-		local low = ArmState.signed(a, 0, 16) * ArmState.signed(b, 0, 16)
-		local top = ArmState.signed(a, 16, 16) * ArmState.signed(b, 16, 16)
+		const low = ArmState.signed(a, 0, 16) * ArmState.signed(b, 0, 16)
+		const top = ArmState.signed(a, 16, 16) * ArmState.signed(b, 16, 16)
 		return if minus then low - top else low + top
 	end
 
@@ -708,7 +710,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rm: number,
 		ra: number?
 	): Step
-		local d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
+		const d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
 		return function()
 			local sum = products(r[n], r[m], crossed, minus)
 			sum += if a then Int32.signed(r[a]) else 0
@@ -726,16 +728,16 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rn: number,
 		rm: number
 	): Step
-		local l, h, n, m = target(rl), target(rh), source(rn), source(rm)
+		const l, h, n, m = target(rl), target(rh), source(rn), source(rm)
 		return function()
-			local sum = products(r[n], r[m], crossed, minus)
+			const sum = products(r[n], r[m], crossed, minus)
 			r[l], r[h] = ArmState.add(r[l], r[h], sum % TWO_32, if sum < 0 then ONES else 0)
 			return nil
 		end
 	end
 
 	function core.turned(name: string, rd: number, rm: number): Step
-		local d, m = target(rd), source(rm)
+		const d, m = target(rd), source(rm)
 		return function()
 			local word = r[m]
 			if name == "clz" then
@@ -769,8 +771,8 @@ function Arm32.new(cpu: ArmState.Cpu)
 		if size > 2 then
 			return nil
 		end
-		local d, n, m = target(rd), source(rn), source(rm)
-		local crc = cpu.simd[(if castagnoli then "crc" else "crcieee") .. 8 * 2 ^ size]
+		const d, n, m = target(rd), source(rn), source(rm)
+		const crc = cpu.simd[(if castagnoli then "crc" else "crcieee") .. 8 * 2 ^ size]
 		return function()
 			r[d] = crc(r[n], r[m], 0)
 			return nil
@@ -788,9 +790,9 @@ function Arm32.new(cpu: ArmState.Cpu)
 	end
 
 	function core.jumpTo(rm: number, links: number?): Step
-		local m = source(rm)
+		const m = source(rm)
 		return function()
-			local to = r[m]
+			const to = r[m]
 			if links then
 				r[28] = links
 			end
@@ -812,14 +814,14 @@ function Arm32.new(cpu: ArmState.Cpu)
 
 	function core.refetch(): Step
 		-- The code may be new after `isb`, so it is looked up again.
-		local to = core.link(4)
+		const to = core.link(4)
 		return function()
 			return to
 		end
 	end
 
 	function core.flags(rd: number): Step
-		local d = target(rd)
+		const d = target(rd)
 		return function()
 			local word = ArmState.packFlags(r) + r[ArmState.STICKY] * 0x8000000
 			for byte = 0, 3 do
@@ -832,7 +834,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 
 	function core.isBarrier(code: number): boolean
 		-- `mcr` was a barrier before Armv7.
-		local kind = band(code, 0xFFF0FFF)
+		const kind = band(code, 0xFFF0FFF)
 		return kind == 0xE070F9A or kind == 0xE070FBA or kind == 0xE070F95
 	end
 
@@ -841,7 +843,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		if band(code, 0xFFF0FFF) ~= 0xE1D0F70 then
 			return nil
 		end
-		local to = 2 * extract(code, 12, 4)
+		const to = 2 * extract(code, 12, 4)
 		return function()
 			r[to] = 0
 			return nil
@@ -851,7 +853,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 	function core.setFlags(fields: number, second: Operand): Step
 		-- Bit 0 of `fields` is for the GE flags and bit 1 for the others.
 		return function()
-			local word = (second())
+			const word = (second())
 			if fields >= 2 then
 				ArmState.unpackFlags(r, word)
 				r[ArmState.STICKY] = extract(word, 27)
@@ -870,6 +872,4 @@ function Arm32.new(cpu: ArmState.Cpu)
 	return core
 end
 
-export type Core = typeof(Arm32.new((nil :: any) :: ArmState.Cpu))
-
-return Arm32
+export type Core = typeof(new((nil :: any) :: ArmState.Cpu))

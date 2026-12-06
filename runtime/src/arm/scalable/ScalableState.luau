@@ -1,57 +1,59 @@
 --!strict
-local ArmState = require("../ArmState")
-local ArmVector = require("../ArmVector")
-local ScalableCode = require("./ScalableCode")
+const ScalableCode = require("./ScalableCode")
+const ArmState = require("@lasm/arm/ArmState")
+const ArmVector = require("@lasm/arm/ArmVector")
+
+type Operand = ScalableCode.Operand
 
 type Step = ArmState.Step
-type Operand = ScalableCode.Operand
 export type Lane = (number) -> (number, number)
 export type Mask = (w: number) -> number
 
-local ZERO, NONE, VECTORS = ArmState.ZERO, ArmState.NONE, ArmState.VECTORS
+const ZERO, NONE, VECTORS = ArmState.ZERO, ArmState.NONE, ArmState.VECTORS
 
-local ScalableState = {
-	PREDICATES = 270,
-	FFR = 286,
-	SVCR = 287,
-	TPIDR2 = 288,
-	-- `tpidr_el0`, which programs without SVE have too.
-	TPIDR = 290,
-	PART = 256,
-	COPY = 220,
+export const PREDICATES = 270
+export const FFR = 286
+export const SVCR = 287
+export const TPIDR2 = 288
+-- `tpidr_el0`, which programs without SVE have too.
+export const TPIDR = 290
+export const PART = 256
+export const COPY = 220
+
+const EVERY: { [number]: number } = {
+	[8] = 0xFFFF,
+	[16] = 0x5555,
+	[32] = 0x1111,
+	[64] = 0x0101,
+	[128] = 1
 }
 
-local PART = ScalableState.PART
-
-local EVERY: { [number]: number } =
-	{ [8] = 0xFFFF, [16] = 0x5555, [32] = 0x1111, [64] = 0x0101, [128] = 1 }
-
-function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: number, part: number?)
+export function new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: number, part: number?)
 	-- With `part`, everything is that of one part of each register, as if it were all.
-	local r = cpu.r
+	const r = cpu.r
 	size = if part then 16 else size
-	local parts = size // 16
-	local bank = (part or 0) * PART
-	local predicates = ScalableState.PREDICATES + (if part then ScalableState.COPY else 0)
-	local every = {}
+	const parts = size // 16
+	const bank = (part or 0) * PART
+	const predicates = PREDICATES + (if part then COPY else 0)
+	const every = {}
 	for bits, mask in EVERY do
 		every[bits] = if parts > 1 then mask * 0x10001 else mask
 	end
-	local words = {}
+	const words = {}
 	for k = 0, 4 * parts - 1 do
 		table.insert(words, k // 4 * PART + k % 4)
 	end
-	local spots: { [number]: { slots: { number }, at: { number } } } = {}
+	const spots: { [number]: { slots: { number }, at: { number } } } = {}
 	for bits in EVERY do
-		local spot = { slots = {}, at = {} }
+		const spot = { slots = {}, at = {} }
 		for byte = 0, size - 1, bits // 8 do
 			table.insert(spot.slots, byte // 32 * PART)
 			table.insert(spot.at, byte % 32)
 		end
 		spots[bits] = spot
 	end
-	local past = (math.ceil(parts / 2) - 1) * PART
-	local state = {
+	const past = (math.ceil(parts / 2) - 1) * PART
+	const state = {
 		cpu = cpu,
 		r = r,
 		vector = vector,
@@ -65,30 +67,30 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	}
 
 	function state.lane(at: number, bits: number, signed: boolean, first: number?): Lane
-		local from: number = first or 0
+		const from: number = first or 0
 		if parts == 1 then
 			return vector.lane(at, bits, signed, from)
 		end
 		if bits == 64 then
 			return function(k)
 				k += from
-				local w = at + k // 2 * PART + k % 2 * 2
+				const w = at + k // 2 * PART + k % 2 * 2
 				return r[w], r[w + 1]
 			end
 		end
-		local per = 32 // bits
+		const per = 32 // bits
 		if not signed then
 			return function(k)
 				k += from
-				local w = k // per
+				const w = k // per
 				return bit32.extract(r[at + w // 4 * PART + w % 4], k % per * bits, bits), 0
 			end
 		end
-		local least, above = 2 ^ (bits - 1), 2 ^ 32 - 2 ^ bits
+		const least, above = 2 ^ (bits - 1), 2 ^ 32 - 2 ^ bits
 		return function(k)
 			k += from
-			local w = k // per
-			local value = bit32.extract(r[at + w // 4 * PART + w % 4], k % per * bits, bits)
+			const w = k // per
+			const value = bit32.extract(r[at + w // 4 * PART + w % 4], k % per * bits, bits)
 			if value >= least then
 				return value + above, 0xFFFFFFFF
 			end
@@ -97,7 +99,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.insert(d: number, bits: number, k: number, lo: number, hi: number)
-		local count = 128 // bits
+		const count = 128 // bits
 		vector.insert(d + k // count * PART, bits, k % count, lo, hi)
 	end
 
@@ -125,7 +127,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.lanes(op: Operand, bits: number, signed: boolean, stack: boolean?): Lane
-		local at = if op.kind == "imm" then 0 else state.slot(op, stack)
+		const at = if op.kind == "imm" then 0 else state.slot(op, stack)
 		if op.kind == "imm" then
 			return function()
 				return op.lo, op.hi
@@ -137,7 +139,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 		elseif op.kind == "f" then
 			return vector.each(at, bits, signed, 0)
 		elseif op.index then
-			local get, index = state.lane(at, bits, signed), op.index
+			const get, index = state.lane(at, bits, signed), op.index
 			return function()
 				return get(index)
 			end
@@ -147,10 +149,10 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 
 	function state.put(d: number, bits: number, p: number?, zeroes: boolean, f: Lane): Step
 		-- All are known before any is written; the others stay, or with `zeroes` become zero.
-		local count, on = state.size * 8 // bits, p or 0
-		local low: { number }, high: { number } = table.create(count, 0), table.create(count, 0)
-		local slots, at = spots[bits].slots, spots[bits].at
-		local per = 32 // bits
+		const count, on = state.size * 8 // bits, p or 0
+		const low: { number }, high: { number } = table.create(count, 0), table.create(count, 0)
+		const slots, at = spots[bits].slots, spots[bits].at
+		const per = 32 // bits
 		return function()
 			for k = 1, count do
 				if not p or bit32.extract(r[on + slots[k]], at[k]) == 1 then
@@ -159,7 +161,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 			end
 			if per == 0 then
 				for k = 1, count do
-					local to = d + words[2 * k - 1]
+					const to = d + words[2 * k - 1]
 					if not p or bit32.extract(r[on + slots[k]], at[k]) == 1 then
 						r[to], r[to + 1] = low[k], high[k]
 					elseif zeroes then
@@ -184,14 +186,14 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.lanesInto(d: Operand, p: Operand?, bits: number, f: Lane): Step
-		local on = if p then state.slot(p) else nil
+		const on = if p then state.slot(p) else nil
 		return state.put(state.slot(d), bits, on, p ~= nil and p.how == "z", f)
 	end
 
 	function state.quietly(step: Step): Step
 		-- SVE has no flag for the saturation that `step` notes.
 		return function()
-			local status = r[ArmState.FPSR]
+			const status = r[ArmState.FPSR]
 			step()
 			r[ArmState.FPSR] = status
 			return nil
@@ -203,10 +205,10 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.test(on: Mask, value: Mask)
-		local z = ArmState.NZCV
+		const z = ArmState.NZCV
 		local first, any, last = nil :: boolean?, false, false
 		for w = 0, past, PART do
-			local mask, set = on(w), value(w)
+			const mask, set = on(w), value(w)
 			if mask ~= 0 then
 				if first == nil then
 					first = bit32.btest(set, bit32.band(mask, -mask))
@@ -223,8 +225,8 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 
 	function state.mask(to: number, value: Mask, on: Mask?): Step
 		-- All of the predicate is known before any of it is written.
-		local out: { [number]: number } = {}
-		local function result(w: number): number
+		const out: { [number]: number } = {}
+		const function result(w: number): number
 			return out[w]
 		end
 
@@ -243,18 +245,19 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.read(p: number, bits: number?): Mask
-		local keeps = every[bits or 8]
+		const keeps = every[bits or 8]
 		return function(w)
 			return bit32.band(r[p + w], keeps)
 		end
 	end
 
 	function state.full(p: number, bits: number): boolean
-		local each = every[bits]
+		const each = every[bits]
 		for w = 0, past, PART do
-			local all = if size - w // 8 >= 32
-				then each
-				else bit32.band(each, state.lowest(size, w))
+			const all = if size - w // 8 >= 32 then
+					each
+				else
+					bit32.band(each, state.lowest(size, w))
 			if bit32.band(r[p + w], all) ~= all then
 				return false
 			end
@@ -265,7 +268,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	function state.ends(on: Mask): (number?, number)
 		local first, last = nil :: number?, 0
 		for w = 0, past, PART do
-			local mask = on(w)
+			const mask = on(w)
 			if mask ~= 0 then
 				first = first or w // 8 + bit32.countrz(mask)
 				last = w // 8 + 31 - bit32.countlz(mask)
@@ -291,7 +294,7 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	end
 
 	function state.isOn(p: number, bits: number, k: number): boolean
-		local bit = k * bits // 8
+		const bit = k * bits // 8
 		return bit32.extract(r[p + bit // 32 * PART], bit % 32) == 1
 	end
 
@@ -309,12 +312,12 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 		sets: boolean,
 		holds: (number) -> boolean
 	): Step
-		local to, on = state.slot(d), state.slot(p)
-		local bytes, mask = bits // 8, state.read(on, bits)
+		const to, on = state.slot(d), state.slot(p)
+		const bytes, mask = bits // 8, state.read(on, bits)
 		return state.mask(to, function(w)
 			local left, value = mask(w), 0
 			while left ~= 0 do
-				local bit = bit32.countrz(left)
+				const bit = bit32.countrz(left)
 				if holds((w // 8 + bit) // bytes) then
 					value += 2 ^ bit
 				end
@@ -327,81 +330,75 @@ function ScalableState.new(cpu: ArmState.Cpu, vector: ArmVector.Vector, size: nu
 	return state
 end
 
-function ScalableState.clearing(r: { [number]: number }, size: number): (n: number) -> ()
+export function clearing(r: { [number]: number }, size: number): (n: number) -> ()
 	return function(n)
 		for part = 1, size // 16 - 1 do
-			local at = VECTORS + 4 * n + part * PART
+			const at = VECTORS + 4 * n + part * PART
 			r[at], r[at + 1], r[at + 2], r[at + 3] = 0, 0, 0, 0
 		end
 	end
 end
 
-function ScalableState.shorten(r: { [number]: number }, size: number)
+export function shorten(r: { [number]: number }, size: number)
 	for part = 1, size // 16 - 1 do
 		for at = VECTORS + part * PART, VECTORS + part * PART + 127 do
 			r[at] = 0
 		end
 	end
 	for w = 0, size * 8 - 1, PART do
-		for at = ScalableState.PREDICATES, ScalableState.FFR do
+		for at = PREDICATES, FFR do
 			r[at + w] = 0
 		end
 	end
 end
 
-function ScalableState.clear(r: { [number]: number }, size: number)
+export function clear(r: { [number]: number }, size: number)
 	for at = VECTORS, VECTORS + 127 do
 		r[at] = 0
 	end
-	ScalableState.shorten(r, size)
+	shorten(r, size)
 	-- Every exception counts as raised.
 	r[ArmState.FPSR] = 0x0800003F
 end
 
-function ScalableState.lengths(r: { [number]: number }, longest: number)
-	local lengths = { normal = longest, streaming = longest, longest = longest }
+export function lengths(r: { [number]: number }, longest: number)
+	const held = { normal = longest, streaming = longest, longest = longest }
 
-	function lengths.set(streaming: boolean, size: number)
+	function held.set(streaming: boolean, size: number)
 		-- A new length clears what it leaves undefined, and SME's turns `za` off.
-		if streaming and size ~= lengths.streaming then
-			lengths.streaming = size
-			r[ScalableState.SVCR] = 0
-		elseif not streaming and size ~= lengths.normal then
-			lengths.normal = size
-			ScalableState.shorten(r, longest)
+		if streaming and size ~= held.streaming then
+			held.streaming = size
+			r[SVCR] = 0
+		elseif not streaming and size ~= held.normal then
+			held.normal = size
+			shorten(r, longest)
 		end
 	end
 
-	return lengths
+	return held
 end
 
-function ScalableState.neighbour(op: Operand, k: number): Operand
-	local next = table.clone(op)
+export function neighbour(op: Operand, k: number): Operand
+	const next = table.clone(op)
 	next.n = (op.n + k) % 16
 	return next
 end
 
-function ScalableState.after(at: number): number
+export function after(at: number): number
 	-- `z31` is followed by `z0`.
-	local first = at - (at - VECTORS) % PART
+	const first = at - (at - VECTORS) % PART
 	return first + (at + 4 - first) % 128
 end
 
-function ScalableState.governed(ops: { Operand }): ({ Operand }, Operand?)
-	local p = ops[2]
+export function governed(ops: { Operand }): ({ Operand }, Operand?)
+	const p = ops[2]
 	if not p or p.kind ~= "p" then
 		return ops, nil
 	end
-	local rest = table.clone(ops)
+	const rest = table.clone(ops)
 	table.remove(rest, 2)
 	return rest, p
 end
 
-export type Lengths = typeof(ScalableState.lengths({}, 16))
-export type State = typeof(ScalableState.new(
-	(nil :: any) :: ArmState.Cpu,
-	(nil :: any) :: ArmVector.Vector,
-	16
-))
-
-return ScalableState
+export type Lengths = typeof(lengths({}, 16))
+export type State = typeof(new((nil :: any) :: ArmState.Cpu, (nil :: any) :: ArmVector.Vector, 16))

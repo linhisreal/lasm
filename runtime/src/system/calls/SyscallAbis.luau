@@ -39,7 +39,7 @@ export type Abi = {
 	nothing: number?,
 }
 
-local ABIS: { [string]: Abi } = {
+const ABIS: { [string]: Abi } = {
 	riscv32 = {
 		futexes = { [422] = 16 },
 		wait = 260,

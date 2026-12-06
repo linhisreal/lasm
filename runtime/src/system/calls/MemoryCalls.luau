@@ -1,38 +1,35 @@
 --!strict
-local CallContext = require("./CallContext")
-local Errno = require("../Errno")
-local Pages = require("../Pages")
-local Rights = require("../Rights")
+const CallContext = require("./CallContext")
+const Errno = require("@lasm/system/Errno")
+const Pages = require("@lasm/system/Pages")
+const Rights = require("@lasm/system/Rights")
 
-local PAGE = 4096
+const PAGE = 4096
 -- PROT_WRITE and PROT_MTE.
-local WRITE, TAGGED = 2, 0x20
+const WRITE, TAGGED = 2, 0x20
 -- MAP_SHARED or MAP_PRIVATE, and MAP_ANONYMOUS.
-local KIND, ANONYMOUS = 3, 0x20
+const KIND, ANONYMOUS = 3, 0x20
 
-local MemoryCalls = {}
-
-local function right(prot: number): Rights.Right?
+const function right(prot: number): Rights.Right?
 	return if bit32.btest(prot, WRITE) then nil elseif prot % 8 == 0 then "none" else "read"
 end
 
-function MemoryCalls.new(context: CallContext.Context): CallContext.Calls
-	local abi, options, huge = context.abi, context.options, context.huge
-	local tags, rights, guards = options.tags, options.rights, options.guards
-	local calls: CallContext.Calls = {}
-	local pages = options.pages
+export function new(context: CallContext.Context): CallContext.Calls
+	const abi, options, huge = context.abi, context.options, context.huge
+	const tags, rights, guards = options.tags, options.rights, options.guards
+	const calls: CallContext.Calls = {}
+	const pages = options.pages
 
-	local function memory(mem: buffer): Pages.Pages
-		local made = pages.made
-			or Pages.new(mem, options.free or 0, options.stack or function()
-				return buffer.len(mem)
-			end, rights)
+	const function memory(mem: buffer): Pages.Pages
+		const made = pages.made or Pages.new(mem, options.free or 0, options.stack or function()
+			return buffer.len(mem)
+		end, rights)
 		pages.made = made
 		return made
 	end
 
 	calls[abi.protect] = function(args, mem)
-		local addr, size, prot = args[1], math.ceil(args[2] / PAGE) * PAGE, args[3]
+		const addr, size, prot = args[1], math.ceil(args[2] / PAGE) * PAGE, args[3]
 		if addr % PAGE ~= 0 then
 			return Errno.EINVAL
 		elseif rights and size > 0 then
@@ -57,7 +54,7 @@ function MemoryCalls.new(context: CallContext.Context): CallContext.Calls
 	end
 
 	calls[abi.map] = function(args, mem)
-		local size, prot, flags = args[2], args[3], args[4]
+		const size, prot, flags = args[2], args[3], args[4]
 		if not bit32.btest(flags, KIND) then
 			return Errno.EINVAL
 		elseif not bit32.btest(flags, ANONYMOUS) then
@@ -65,7 +62,7 @@ function MemoryCalls.new(context: CallContext.Context): CallContext.Calls
 		elseif huge(2) then
 			return Errno.ENOMEM
 		end
-		local addr = memory(mem).map(if huge(1) then 0 else args[1], size, flags, right(prot))
+		const addr = memory(mem).map(if huge(1) then 0 else args[1], size, flags, right(prot))
 		if addr < 0 then
 			return addr
 		end
@@ -82,7 +79,7 @@ function MemoryCalls.new(context: CallContext.Context): CallContext.Calls
 		if huge(2) then
 			return Errno.EINVAL
 		end
-		local result = memory(mem).unmap(args[1], args[2])
+		const result = memory(mem).unmap(args[1], args[2])
 		if guards and result == 0 then
 			guards.release(args[1], args[2])
 		end
@@ -108,5 +105,3 @@ function MemoryCalls.new(context: CallContext.Context): CallContext.Calls
 	end
 	return calls
 end
-
-return MemoryCalls

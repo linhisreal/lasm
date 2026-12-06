@@ -1,8 +1,8 @@
 --!strict
-local Dump = require("../dump/Dump")
-local Jobs = require("./Jobs")
-local Syscalls = require("../system/Syscalls")
-local Unseen = require("../arm/Unseen")
+const Jobs = require("./Jobs")
+const Unseen = require("@lasm/arm/Unseen")
+const Dump = require("@lasm/dump/Dump")
+const Syscalls = require("@lasm/system/Syscalls")
 
 export type Handler = Syscalls.Handler
 export type Debug = Dump.Debug
@@ -31,9 +31,12 @@ export type Program = {
 	copies: { Copy }?,
 	-- For a program that may run code it writes, or change its own.
 	rewrites: Unseen.Rewrites?,
-	-- For a program that starts threads: where the C library's code begins.
-	-- `syncs` are the blocks that other threads may have to know about at once.
-	threads: { library: number, syncs: { number } }?,
+	threads: {
+		-- Where the C library's code begins.
+		library: number,
+		-- The blocks that other threads may have to know about at once.
+		syncs: { number },
+	}?,
 	debug: Debug?,
 	blocks: (
 		regs: { [number]: number },

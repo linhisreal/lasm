@@ -1,27 +1,27 @@
 --!strict
-local Access = require("./Access")
-local ArmCode = require("../arm/ArmCode")
-local ArmFloat = require("../arm/ArmFloat")
-local ArmState = require("../arm/ArmState")
-local Avx512 = require("../x86/Avx512")
-local CallRing = require("./CallRing")
-local Dump = require("../dump/Dump")
-local Extended = require("../x86/Extended")
-local Float = require("../math/Float")
-local Guards = require("../riscv/Guards")
-local Int32 = require("../math/Int32")
-local Int64 = require("../math/Int64")
-local Loop = require("./Loop")
-local RiscvFloat = require("../riscv/RiscvFloat")
-local ScalableState = require("../arm/scalable/ScalableState")
-local Sign = require("../arm/Sign")
-local Simd = require("../math/Simd")
-local Syscalls = require("../system/Syscalls")
-local Tags = require("../arm/Tags")
-local Tiles = require("../x86/Tiles")
-local Types = require("./Types")
-local Unseen = require("../arm/Unseen")
-local Vector = require("../riscv/Vector")
+const Access = require("./Access")
+const CallRing = require("./CallRing")
+const Loop = require("./Loop")
+const Types = require("./Types")
+const ArmCode = require("@lasm/arm/ArmCode")
+const ArmFloat = require("@lasm/arm/ArmFloat")
+const ArmState = require("@lasm/arm/ArmState")
+const Sign = require("@lasm/arm/Sign")
+const Tags = require("@lasm/arm/Tags")
+const Unseen = require("@lasm/arm/Unseen")
+const ScalableState = require("@lasm/arm/scalable/ScalableState")
+const Dump = require("@lasm/dump/Dump")
+const Float = require("@lasm/math/Float")
+const Int32 = require("@lasm/math/Int32")
+const Int64 = require("@lasm/math/Int64")
+const Simd = require("@lasm/math/Simd")
+const Guards = require("@lasm/riscv/Guards")
+const RiscvFloat = require("@lasm/riscv/RiscvFloat")
+const Vector = require("@lasm/riscv/Vector")
+const Syscalls = require("@lasm/system/Syscalls")
+const Avx512 = require("@lasm/x86/Avx512")
+const Extended = require("@lasm/x86/Extended")
+const Tiles = require("@lasm/x86/Tiles")
 
 type Program = Types.Program
 type Registers = { [number]: number }
@@ -42,14 +42,16 @@ export type Machine = {
 	loop: Loop.Options,
 	raise: (trap: Dump.Trap) -> (),
 	-- `CallContext`'s `log`, told where the thread is.
-	log: ((
-		pc: number,
-		position: number?,
-		number: number,
-		args: { number },
-		result: number?,
-		handled: boolean
-	) -> ())?,
+	log: (
+		(
+			pc: number,
+			position: number?,
+			number: number,
+			args: { number },
+			result: number?,
+			handled: boolean
+		) -> ()
+	)?,
 }
 
 -- A thread: its registers, its own copy of the generated code, whose locals they are, and its loop.
@@ -64,12 +66,12 @@ export type Hart = {
 	position: () -> number?,
 }
 
-local function random(): (number, number)
+const function random(): (number, number)
 	return math.random(0, 65535) * 65536 + math.random(0, 65535),
 		math.random(0, 65535) * 65536 + math.random(0, 65535)
 end
 
-local function floats(program: Program): any
+const function floats(program: Program): any
 	if program.arch == "riscv32" then
 		return RiscvFloat
 	elseif program.arch == "x86_64" then
@@ -78,10 +80,10 @@ local function floats(program: Program): any
 	return ArmFloat
 end
 
-local function vectors(program: Program, regs: Registers, mem: buffer, access: Access.Access): any
-	local at, atStore = access.at, access.atStore
+const function vectors(program: Program, regs: Registers, mem: buffer, access: Access.Access): any
+	const at, atStore = access.at, access.atStore
 	if program.arch == "x86_64" then
-		local all = Tiles.new(mem, at, atStore)
+		const all = Tiles.new(mem, at, atStore)
 		if program.vector then
 			for name, method in Avx512.new(mem, at, atStore) do
 				all[name] = method
@@ -96,7 +98,7 @@ local function vectors(program: Program, regs: Registers, mem: buffer, access: A
 	return nil
 end
 
-local function leaveStreaming(
+const function leaveStreaming(
 	sys: () -> boolean,
 	regs: Registers,
 	rt: any,
@@ -114,30 +116,29 @@ local function leaveStreaming(
 	end
 end
 
-local Hart = {}
-
-function Hart.new(machine: Machine, regs: Registers, entry: number): Hart
-	local program, mem, access = machine.program, machine.mem, machine.access
-	local tags = machine.tags
-	local lengths = if program.arch == "aarch64"
-		then ScalableState.lengths(regs, program.vector or 16)
-		else nil
+export function new(machine: Machine, regs: Registers, entry: number): Hart
+	const program, mem, access = machine.program, machine.mem, machine.access
+	const tags = machine.tags
+	const lengths = if program.arch == "aarch64" then
+			ScalableState.lengths(regs, program.vector or 16)
+		else
+			nil
 	local loop: Loop.Loop
 	local rt: any
 	local unseen: Unseen.Unseen? = nil
-	local function position(): number?
-		local now = rt.position :: (() -> number)?
+	const function position(): number?
+		const now = rt.position :: (() -> number)?
 		return if now then now() else nil
 	end
 
-	local function dispatcher(): () -> boolean
-		local shared = machine.syscalls
+	const function dispatcher(): () -> boolean
+		const shared = machine.syscalls
 		if not shared then
 			return machine.sys :: () -> boolean
 		end
-		local calls = table.clone(shared)
+		const calls = table.clone(shared)
 		calls.lengths = lengths
-		local log = machine.log
+		const log = machine.log
 		if log then
 			calls.log = function(number, args, result, handled)
 				log(loop.pc(), position(), number, args, result, handled)
@@ -151,7 +152,7 @@ function Hart.new(machine: Machine, regs: Registers, entry: number): Hart
 		return Syscalls.dispatcher(program.arch, regs, mem, calls)
 	end
 	local sys = dispatcher()
-	local cpu: ArmState.Cpu = {
+	const cpu: ArmState.Cpu = {
 		r = regs,
 		m = mem,
 		at = access.at,
@@ -186,7 +187,7 @@ function Hart.new(machine: Machine, regs: Registers, entry: number): Hart
 		span = access.span,
 		stores = access.stores,
 		step = function(code: number)
-			local each = step or ArmCode.steps(cpu)
+			const each = step or ArmCode.steps(cpu)
 			step = each
 			each(code)
 		end,
@@ -196,20 +197,21 @@ function Hart.new(machine: Machine, regs: Registers, entry: number): Hart
 		cpu.sys = sys
 	end
 
-	local blocks = program.blocks(regs, mem, sys, rt)
-	local ring = if program.debug and program.debug.build == "debug"
-		then CallRing.new(program, regs, blocks, position)
-		else nil
+	const blocks = program.blocks(regs, mem, sys, rt)
+	const ring = if program.debug and program.debug.build == "debug" then
+			CallRing.new(program, regs, blocks, position)
+		else
+			nil
 	if program.rewrites then
-		local arm = program.arch == "arm"
+		const arm = program.arch == "arm"
 		unseen = Unseen.new(arm, program.data, program.dataBase, program.rewrites, blocks, cpu, rt)
 		access.watch(unseen :: Unseen.Unseen)
 	end
 	local hart: Hart
 	local options = machine.loop
-	local elsewhere = machine.elsewhere
+	const elsewhere = machine.elsewhere
 	if elsewhere then
-		local yield = options.yield
+		const yield = options.yield
 		options = table.clone(options)
 		options.yield = function()
 			if not elsewhere(hart) then
@@ -230,5 +232,3 @@ function Hart.new(machine: Machine, regs: Registers, entry: number): Hart
 	}
 	return hart
 end
-
-return Hart

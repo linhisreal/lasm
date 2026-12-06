@@ -1,16 +1,16 @@
 --!strict
-local Errno = require("../Errno")
-local Files = require("../Files")
-local Guards = require("../../riscv/Guards")
-local Pages = require("../Pages")
-local Processes = require("../../run/Processes")
-local Rights = require("../Rights")
-local ScalableState = require("../../arm/scalable/ScalableState")
-local SyscallAbis = require("./SyscallAbis")
-local Tags = require("../../arm/Tags")
-local Threads = require("../../run/Threads")
+const SyscallAbis = require("./SyscallAbis")
+const Tags = require("@lasm/arm/Tags")
+const ScalableState = require("@lasm/arm/scalable/ScalableState")
+const Guards = require("@lasm/riscv/Guards")
+const Processes = require("@lasm/run/Processes")
+const Threads = require("@lasm/run/Threads")
+const Errno = require("@lasm/system/Errno")
+const Files = require("@lasm/system/Files")
+const Pages = require("@lasm/system/Pages")
+const Rights = require("@lasm/system/Rights")
 
-local TWO_32 = 4294967296
+const TWO_32 = 4294967296
 
 -- Only the arguments a syscall takes are current, since RISC-V programs sync just those.
 export type Handler = (
@@ -72,20 +72,18 @@ export type Context = {
 	named: (mem: buffer, at: number, act: (path: string) -> number) -> number,
 }
 
-local CallContext = {}
-
-function CallContext.new(
+export function new(
 	abi: SyscallAbis.Abi,
 	regs: { [number]: number },
 	options: SyscallOptions
 ): Context
-	local rights = options.rights
+	const rights = options.rights
 
-	local function high(i: number): number?
+	const function high(i: number): number?
 		return if abi.resultHigh then regs[abi.args[i] + 1] else nil
 	end
 
-	local function text(mem: buffer, at: number): string?
+	const function text(mem: buffer, at: number): string?
 		if rights and rights.stops(at, 1, false) then
 			return nil
 		end
@@ -97,8 +95,8 @@ function CallContext.new(
 		return nil
 	end
 
-	local function moment(mem: buffer, i: number, offset: number, size: number): (number?, number)
-		local at = regs[abi.args[i]] + offset
+	const function moment(mem: buffer, i: number, offset: number, size: number): (number?, number)
+		const at = regs[abi.args[i]] + offset
 		if (high(i) or 0) ~= 0 or at + size > buffer.len(mem) then
 			return nil, 0
 		elseif rights and rights.stops(at, size, false) then
@@ -122,10 +120,8 @@ function CallContext.new(
 		text = text,
 		moment = moment,
 		named = function(mem, at, act)
-			local path = text(mem, at)
+			const path = text(mem, at)
 			return if path then act(path) else Errno.EFAULT
 		end,
 	}
 end
-
-return CallContext

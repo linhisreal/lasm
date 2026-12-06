@@ -1,9 +1,9 @@
 --!strict
-local ArmFloat = require("../src/arm/ArmFloat")
-local expect = require("./expect")
+const expect = require("./expect")
+const ArmFloat = require("@lasm/arm/ArmFloat")
 
-local function words(label: string, expected: { number }, ...: number)
-	local actual = { ... }
+const function words(label: string, expected: { number }, ...: number)
+	const actual = { ... }
 	for i, want in expected do
 		expect.eq(actual[i], want, `{label} word {i}`)
 	end
@@ -37,7 +37,7 @@ return {
 		)
 	end,
 	neon = function()
-		local neon = 0x400C
+		const neon = 0x400C
 		words("denormals are zero", { 0 }, ArmFloat.add32(1, 0x007FFFFF, neon))
 		words("the sign stays", { 0x80000000 }, ArmFloat.max32(0x80000001, 0x80000002, neon))
 		words("rounds up to normal", { 0 }, ArmFloat.mul32(0x3F000400, 0x00FFF800, neon))
@@ -48,7 +48,7 @@ return {
 		words("frintp denormal", { 0 }, ArmFloat.integral32(1, neon + 2))
 	end,
 	status = function()
-		local word = 0x20000
+		const word = 0x20000
 		words("1/3 is inexact", { 0x3EAAAAAB, 32 }, ArmFloat.div32(0x3F800000, 0x40400000, word))
 		words("up", { 0x3EAAAAAB }, ArmFloat.div32(0x3F800000, 0x40400000, word + 2))
 		words("down", { 0x3EAAAAAA }, ArmFloat.div32(0x3F800000, 0x40400000, word + 1))
@@ -66,7 +66,7 @@ return {
 	half = function()
 		for w = 0, 0xFFFF do
 			if bit32.band(w, 0x7FFF) <= 0x7C00 then
-				local back = ArmFloat.halve32((ArmFloat.widen16(w)))
+				const back = ArmFloat.halve32((ArmFloat.widen16(w)))
 				if back ~= w then
 					error(`{w} came back as {back}`)
 				end

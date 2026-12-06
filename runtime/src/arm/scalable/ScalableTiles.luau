@@ -1,46 +1,46 @@
 --!strict
-local ArmState = require("../ArmState")
-local ScalableCode = require("./ScalableCode")
-local ScalableMemory = require("./ScalableMemory")
-local ScalableProducts = require("./ScalableProducts")
-local ScalableState = require("./ScalableState")
+const ScalableCode = require("./ScalableCode")
+const ScalableMemory = require("./ScalableMemory")
+const ScalableProducts = require("./ScalableProducts")
+const ScalableState = require("./ScalableState")
+const ArmState = require("@lasm/arm/ArmState")
 
-type Step = ArmState.Step
+const SVCR = ScalableState.SVCR
+
 type Operand = ScalableCode.Operand
 
-local SVCR, STREAMING, STORAGE = ScalableState.SVCR, 1, 2
+type Step = ArmState.Step
 
-local ZT0 = 64
+export const STREAMING, STORAGE = 1, 2
+export const ZT0 = 64
 
-local ScalableTiles = {}
-
-function ScalableTiles.new(
+export function new(
 	state: ScalableState.State,
 	memory: ScalableMemory.Memory,
 	m: buffer,
 	za: number
 )
 	-- `m` holds `za` from `za` on, then `zt0`.
-	local r = state.r
-	local slot, lanes = state.slot, state.lanes
-	local SIZE = state.size
-	local longest = if state.cpu.lengths then state.cpu.lengths.longest else SIZE
-	local ZA = SIZE * SIZE
+	const r = state.r
+	const slot, lanes = state.slot, state.lanes
+	const SIZE = state.size
+	const longest = if state.cpu.lengths then state.cpu.lengths.longest else SIZE
+	const ZA = SIZE * SIZE
 
-	local tiles = { m = m, za = za }
+	const tiles = { m = m, za = za }
 
 	function tiles.enter(which: number, on: number)
 		-- A change of streaming mode clears the vectors, and turning `za` on clears it.
-		local old = r[SVCR]
-		local new = bit32.bor(bit32.band(old, bit32.bnot(which)), on)
-		local changed = bit32.bxor(old, new)
+		const old = r[SVCR]
+		const now = bit32.bor(bit32.band(old, bit32.bnot(which)), on)
+		const changed = bit32.bxor(old, now)
 		if bit32.btest(changed, STREAMING) then
 			ScalableState.clear(r, longest)
 		end
-		if bit32.btest(changed, STORAGE) and bit32.btest(new, STORAGE) then
+		if bit32.btest(changed, STORAGE) and bit32.btest(now, STORAGE) then
 			buffer.fill(m, za, 0, ZA + ZT0)
 		end
-		r[SVCR] = new
+		r[SVCR] = now
 	end
 
 	function tiles.read(at: number, bits: number): (number, number)
@@ -65,33 +65,32 @@ function ScalableTiles.new(
 		end
 	end
 
-	local read, write = tiles.read, tiles.write
+	const read, write = tiles.read, tiles.write
 
 	function tiles.slice(tile: Operand, nth: number?): (() -> number, number)
-		local size = math.max(tile.bits // 8, 1)
-		local vertical = tile.how == "v"
-		local by, index = 2 * (tile.by :: number), (tile.index :: number) + (nth or 0)
-		local apart, count = if vertical then size else SIZE * size, SIZE // size
+		const size = math.max(tile.bits // 8, 1)
+		const vertical = tile.how == "v"
+		const by, index = 2 * (tile.by :: number), (tile.index :: number) + (nth or 0)
+		const apart, count = if vertical then size else SIZE * size, SIZE // size
 		return function()
-			local from = r[by] - r[by] % tile.slices
+			const from = r[by] - r[by] % tile.slices
 			return za + SIZE * tile.n + (from + index) % count * apart
-		end,
-			if vertical then SIZE * size else size
+		end, if vertical then SIZE * size else size
 	end
 
-	local slice = tiles.slice
+	const slice = tiles.slice
 
-	local function moved(ops: { Operand }): Step
-		local out = ops[1].kind == "z"
-		local z, p, tile = if out then ops[1] else ops[3], ops[2], if out then ops[3] else ops[1]
-		local start, apart = slice(tile)
-		local bits, on, v = tile.bits, slot(p), slot(z)
+	const function moved(ops: { Operand }): Step
+		const out = ops[1].kind == "z"
+		const z, p, tile = if out then ops[1] else ops[3], ops[2], if out then ops[3] else ops[1]
+		const start, apart = slice(tile)
+		const bits, on, v = tile.bits, slot(p), slot(z)
 		if bits == 128 then
 			return function()
-				local at = start()
+				const at = start()
 				for k, w in state.words do
-					local lane = (k - 1) // 4
-					local spot = at + lane * apart + 4 * ((k - 1) % 4)
+					const lane = (k - 1) // 4
+					const spot = at + lane * apart + 4 * ((k - 1) % 4)
 					if not state.isOn(on, 128, lane) then
 						continue
 					elseif out then
@@ -104,7 +103,7 @@ function ScalableTiles.new(
 			end
 		elseif out then
 			local at = 0
-			local step = state.lanesInto(z, p, bits, function(k)
+			const step = state.lanesInto(z, p, bits, function(k)
 				return read(at + k * apart, bits)
 			end)
 			return function()
@@ -112,12 +111,12 @@ function ScalableTiles.new(
 				return step()
 			end
 		end
-		local lane = lanes(z, bits, false)
+		const lane = lanes(z, bits, false)
 		return function()
-			local at = start()
+			const at = start()
 			for k = 0, 8 * SIZE // bits - 1 do
 				if state.isOn(on, bits, k) then
-					local lo, hi = lane(k)
+					const lo, hi = lane(k)
 					write(at + k * apart, bits, lo, hi)
 				end
 			end
@@ -125,57 +124,57 @@ function ScalableTiles.new(
 		end
 	end
 
-	local function transfer(name: string, ops: { Operand }): Step?
-		local tile, mem = ops[1], ops[#ops]
-		local loads = string.sub(name, 1, 2) == "ld"
-		local start, apart = slice(tile)
+	const function transfer(name: string, ops: { Operand }): Step?
+		const tile, mem = ops[1], ops[#ops]
+		const loads = string.sub(name, 1, 2) == "ld"
+		const start, apart = slice(tile)
 		if tile.bits == 0 or tile.bits == 128 then
-			local place = memory.place(mem, 64, 16, SIZE)
-			local on = if #ops == 3 then slot(ops[2]) else nil
+			const place = memory.place(mem, 64, 16, SIZE)
+			const on = if #ops == 3 then slot(ops[2]) else nil
 			return memory.guarded(mem, place, on, 128, function()
 				for k = 0, SIZE // 16 - 1 do
-					local at = start() + k * (if on then apart else 16)
-					local off = if on then not state.isOn(on :: number, 128, k) else false
+					const at = start() + k * (if on then apart else 16)
+					const off = if on then not state.isOn(on :: number, 128, k) else false
 					if off then
 						if loads then
 							buffer.fill(m, at, 0, 16)
 						end
 					elseif loads then
-						local a, b, c, d = memory.loadRow(place.spot(k))
+						const a, b, c, d = memory.loadRow(place.spot(k))
 						buffer.writeu32(m, at, a)
 						buffer.writeu32(m, at + 4, b)
 						buffer.writeu32(m, at + 8, c)
 						buffer.writeu32(m, at + 12, d)
 					else
-						local a, b = read(at, 64)
-						local c, d = read(at + 8, 64)
+						const a, b = read(at, 64)
+						const c, d = read(at + 8, 64)
 						memory.storeRow(place.spot(k), a, b, c, d)
 					end
 				end
 				return nil
 			end)
 		end
-		local bits, on = tile.bits, slot(ops[2])
-		local size = bits // 8
-		local place = memory.place(mem, bits, size, SIZE)
-		local get = memory.loads(place, size, false, 1, 0)
+		const bits, on = tile.bits, slot(ops[2])
+		const size = bits // 8
+		const place = memory.place(mem, bits, size, SIZE)
+		const get = memory.loads(place, size, false, 1, 0)
 		return memory.guarded(mem, place, on, bits, function()
-			local at = start()
+			const at = start()
 			if not loads then
 				memory.store(place, size, on, bits, 1, 0, function(k)
 					return read(at + k * apart, bits)
 				end)
 				return nil
 			end
-			local new: { number } = {}
+			const rows: { number } = {}
 			for k = 0, 8 * SIZE // bits - 1 do
-				new[2 * k + 1], new[2 * k + 2] = 0, 0
+				rows[2 * k + 1], rows[2 * k + 2] = 0, 0
 				if state.isOn(on, bits, k) then
-					new[2 * k + 1], new[2 * k + 2] = get(k)
+					rows[2 * k + 1], rows[2 * k + 2] = get(k)
 				end
 			end
 			for k = 0, 8 * SIZE // bits - 1 do
-				write(at + k * apart, bits, new[2 * k + 1], new[2 * k + 2])
+				write(at + k * apart, bits, rows[2 * k + 1], rows[2 * k + 2])
 			end
 			return nil
 		end)
@@ -183,14 +182,14 @@ function ScalableTiles.new(
 
 	type Cell = (row: number, column: number, lo: number, hi: number) -> (number, number)
 
-	local function cells(tile: Operand, f: Cell): Step
-		local bits = tile.bits
-		local size = bits // 8
+	const function cells(tile: Operand, f: Cell): Step
+		const bits = tile.bits
+		const size = bits // 8
 		return function()
 			for row = 0, SIZE // size - 1 do
-				local from = za + SIZE * (tile.n + size * row)
+				const from = za + SIZE * (tile.n + size * row)
 				for column = 0, SIZE // size - 1 do
-					local at = from + size * column
+					const at = from + size * column
 					local lo, hi = read(at, bits)
 					lo, hi = f(row, column, lo, hi)
 					write(at, bits, lo, hi)
@@ -200,10 +199,10 @@ function ScalableTiles.new(
 		end
 	end
 
-	local product = ScalableProducts.new(state, m, za)
+	const product = ScalableProducts.new(state, m, za)
 
 	function tiles.step(name: string, ops: { Operand }): Step?
-		local first = ops[1]
+		const first = ops[1]
 		if not first then
 			return nil
 		elseif name == "zero" and first.kind == "za" then
@@ -222,13 +221,13 @@ function ScalableTiles.new(
 		elseif ops[#ops].kind == "mem" then
 			return transfer(name, ops)
 		elseif name == "addha" or name == "addva" then
-			local bits, rows, columns = first.bits, slot(ops[2]), slot(ops[3])
-			local lane = lanes(ops[4], bits, false)
+			const bits, rows, columns = first.bits, slot(ops[2]), slot(ops[3])
+			const lane = lanes(ops[4], bits, false)
 			return cells(first, function(row, column, lo, hi)
 				if not state.isOn(rows, bits, row) or not state.isOn(columns, bits, column) then
 					return lo, hi
 				end
-				local blo, bhi = lane(if name == "addha" then column else row)
+				const blo, bhi = lane(if name == "addha" then column else row)
 				return ArmState.add(lo, hi, blo, bhi)
 			end)
 		end
@@ -238,15 +237,11 @@ function ScalableTiles.new(
 	return tiles
 end
 
-export type Tiles = typeof(ScalableTiles.new(
-	(nil :: any) :: ScalableState.State,
-	(nil :: any) :: ScalableMemory.Memory,
-	(nil :: any) :: buffer,
-	0
-))
-
-ScalableTiles.ZT0 = ZT0
-ScalableTiles.STREAMING = STREAMING
-ScalableTiles.STORAGE = STORAGE
-
-return ScalableTiles
+export type Tiles = typeof(
+	new(
+		(nil :: any) :: ScalableState.State,
+		(nil :: any) :: ScalableMemory.Memory,
+		(nil :: any) :: buffer,
+		0
+	)
+)

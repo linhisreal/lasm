@@ -51,7 +51,7 @@ Bad directives and sections are listed with the rest. A dim last line counts the
 
 ## Studio
 
-In Studio, run `rojo serve`, connect and press Play. `ServerScriptService.Lasm.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
+Run `larvae process`, which writes the runtime to `dist`, then `rojo serve .larvae/build.project.json`. Connect in Studio and press Play. `ServerScriptService.Lasm.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
 
 That script is in an Actor, and so is `ServerStorage.LasmWorker.RunJobs`. Programs that start threads get four copies of the second to run in. Without either Actor their threads take turns in one.
 
@@ -59,7 +59,8 @@ For a place file instead, build into `build` and open the result in Studio:
 
 ```
 lasm build prog.s --arch x86-64 --out-dir build
-rojo build -o lasm.rbxl
+larvae process
+rojo build .larvae/build.project.json -o lasm.rbxl
 ```
 
 Setting `Script.Source` takes up to 200,000 characters, which a program with much of the C++ library is over. Rojo's plugin and `rojo build` don't set it that way, so both take longer scripts. A plugin or command of your own has to use [`ScriptEditorService:UpdateSourceAsync`](https://create.roblox.com/docs/reference/engine/classes/ScriptEditorService), which only Studio has.

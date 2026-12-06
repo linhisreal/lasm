@@ -1,7 +1,7 @@
 --!strict
-local Avx512Float = require("./Avx512Float")
-local Float = require("../math/Float")
-local Int64 = require("../math/Int64")
+const Avx512Float = require("./Avx512Float")
+const Float = require("@lasm/math/Float")
+const Int64 = require("@lasm/math/Int64")
 
 type Lane = Avx512Float.Lane
 type Method = (...number) -> ...number
@@ -9,54 +9,54 @@ type Method = (...number) -> ...number
 -- Lane operations take the number of lanes, an immediate and a control word, then their sources.
 export type Avx512 = { [string]: Method }
 
-local TWO_32 = 4294967296
-local SIGN = 0x80000000
-local ONES = 0xFFFFFFFF
+const TWO_32 = 4294967296
+const SIGN = 0x80000000
+const ONES = 0xFFFFFFFF
 
-local band, bor, bxor, btest = bit32.band, bit32.bor, bit32.bxor, bit32.btest
-local extract, lshift, rshift = bit32.extract, bit32.lshift, bit32.rshift
-local countlz = bit32.countlz
+const band, bor, bxor, btest = bit32.band, bit32.bor, bit32.bxor, bit32.btest
+const extract, lshift, rshift = bit32.extract, bit32.lshift, bit32.rshift
+const countlz = bit32.countlz
 
-local function get(t: { number }, from: number, bits: number, i: number): (number, number)
+const function get(t: { number }, from: number, bits: number, i: number): (number, number)
 	if bits == 32 then
 		return t[from + i + 1], 0
 	elseif bits == 64 then
 		return t[from + 2 * i + 1], t[from + 2 * i + 2]
 	end
-	local per = 32 // bits
+	const per = 32 // bits
 	return extract(t[from + i // per + 1], i % per * bits, bits), 0
 end
 
-local function put(t: { number }, bits: number, i: number, lo: number, hi: number)
+const function put(t: { number }, bits: number, i: number, lo: number, hi: number)
 	if bits == 32 then
 		t[i + 1] = lo
 	elseif bits == 64 then
 		t[2 * i + 1], t[2 * i + 2] = lo, hi
 	else
-		local per = 32 // bits
-		local word = i // per + 1
+		const per = 32 // bits
+		const word = i // per + 1
 		t[word] = (if i % per == 0 then 0 else t[word]) + lo * 2 ^ (i % per * bits)
 	end
 end
 
-local function wordsOf(n: number, bits: number): number
+const function wordsOf(n: number, bits: number): number
 	return math.max(1, math.ceil(n * bits / 32))
 end
 
-local function bitOf(lo: number, hi: number, i: number): boolean
+const function bitOf(lo: number, hi: number, i: number): boolean
 	return if i < 32 then btest(lo, lshift(1, i)) else btest(hi, lshift(1, i - 32))
 end
 
-local function lanewise(f: Lane, sources: { number }, to: number): Method
-	local a, b, c = sources[1], sources[2] or 0, sources[3] or 0
+const function lanewise(f: Lane, sources: { number }, to: number): Method
+	const a, b, c = sources[1], sources[2] or 0, sources[3] or 0
 	return function(n: number, imm: number, word: number, ...: number): ...number
-		local t = { ... }
-		local out = table.create(17, 0)
+		const t = { ... }
+		const out = table.create(17, 0)
 		local flags = 0
-		local second = wordsOf(n, a)
-		local third = second + (if b > 0 then wordsOf(n, b) else 0)
+		const second = wordsOf(n, a)
+		const third = second + (if b > 0 then wordsOf(n, b) else 0)
 		for i = 0, n - 1 do
-			local alo, ahi = get(t, 0, a, i)
+			const alo, ahi = get(t, 0, a, i)
 			local blo, bhi, clo, chi = 0, 0, 0, 0
 			if b > 0 then
 				blo, bhi = get(t, second, b, i)
@@ -64,30 +64,30 @@ local function lanewise(f: Lane, sources: { number }, to: number): Method
 					clo, chi = get(t, third, c, i)
 				end
 			end
-			local lo, hi, raised = f(imm, word, alo, ahi, blo, bhi, clo, chi)
+			const lo, hi, raised = f(imm, word, alo, ahi, blo, bhi, clo, chi)
 			put(out, to, i, lo, hi)
 			flags = bor(flags, raised)
 		end
-		local words = wordsOf(n, to)
+		const words = wordsOf(n, to)
 		out[words + 1] = flags
 		return table.unpack(out, 1, words + 1)
 	end
 end
 
-local function testing(f: Lane, bits: number): Method
+const function testing(f: Lane, bits: number): Method
 	return function(n: number, imm: number, word: number, ...: number): ...number
-		local t = { ... }
-		local second = wordsOf(n, bits)
-		local two = #t > second
-		local masks = { 0, 0 }
+		const t = { ... }
+		const second = wordsOf(n, bits)
+		const two = #t > second
+		const masks = { 0, 0 }
 		local flags = 0
 		for i = 0, n - 1 do
-			local alo, ahi = get(t, 0, bits, i)
+			const alo, ahi = get(t, 0, bits, i)
 			local blo, bhi = 0, 0
 			if two then
 				blo, bhi = get(t, second, bits, i)
 			end
-			local on, _, raised = f(imm, word, alo, ahi, blo, bhi, 0, 0)
+			const on, _, raised = f(imm, word, alo, ahi, blo, bhi, 0, 0)
 			if on ~= 0 then
 				masks[i // 32 + 1] += lshift(1, i % 32)
 			end
@@ -97,22 +97,22 @@ local function testing(f: Lane, bits: number): Method
 	end
 end
 
-local function less(alo: number, ahi: number, blo: number, bhi: number): boolean
+const function less(alo: number, ahi: number, blo: number, bhi: number): boolean
 	return if ahi == bhi then alo < blo else ahi < bhi
 end
 
-local function plain(f: (number, number, number, number, number) -> (number, number)): Lane
+const function plain(f: (number, number, number, number, number) -> (number, number)): Lane
 	return function(imm, _, alo, ahi, blo, bhi)
-		local lo, hi = f(alo, ahi, blo, bhi, imm)
+		const lo, hi = f(alo, ahi, blo, bhi, imm)
 		return lo, hi, 0
 	end
 end
 
-local function signed(x: number, bits: number): number
+const function signed(x: number, bits: number): number
 	return if x >= 2 ^ (bits - 1) then x - 2 ^ bits else x
 end
 
-local function funnel(
+const function funnel(
 	left: boolean,
 	bits: number,
 	first: { number },
@@ -125,62 +125,69 @@ local function funnel(
 		return first[1], first[2]
 	elseif bits == 64 then
 		if left then
-			local lo, hi = Int64.shl(first[1], first[2], by, 64)
-			local down, up = Int64.shr(second[1], second[2], 64 - by, 64)
+			const lo, hi = Int64.shl(first[1], first[2], by, 64)
+			const down, up = Int64.shr(second[1], second[2], 64 - by, 64)
 			return bor(lo, down), bor(hi, up)
 		end
-		local lo, hi = Int64.shr(first[1], first[2], by, 64)
-		local down, up = Int64.shl(second[1], second[2], 64 - by, 64)
+		const lo, hi = Int64.shr(first[1], first[2], by, 64)
+		const down, up = Int64.shl(second[1], second[2], 64 - by, 64)
 		return bor(lo, down), bor(hi, up)
 	end
-	local size = 2 ^ bits
+	const size = 2 ^ bits
 	if left then
 		return band(lshift(first[1], by), size - 1) + rshift(second[1], bits - by), 0
 	end
 	return rshift(first[1], by) + band(lshift(second[1], bits - by), size - 1), 0
 end
 
-local LIMB = 2 ^ 26
+const LIMB = 2 ^ 26
 
-local function madd52(high: boolean): Lane
+const function madd52(high: boolean): Lane
 	return function(_, _, slo, shi, alo, ahi, blo, bhi)
-		local a, b = band(ahi, 0xFFFFF) * TWO_32 + alo, band(bhi, 0xFFFFF) * TWO_32 + blo
-		local a1, b1 = a // LIMB, b // LIMB
-		local a0, b0 = a % LIMB, b % LIMB
-		local middle = a0 * b1 + a1 * b0
-		local low = a0 * b0 + middle % LIMB * LIMB
-		local r = if high then a1 * b1 + middle // LIMB + low // 2 ^ 52 else low % 2 ^ 52
-		local lo = slo + r % TWO_32
+		const a, b = band(ahi, 0xFFFFF) * TWO_32 + alo, band(bhi, 0xFFFFF) * TWO_32 + blo
+		const a1, b1 = a // LIMB, b // LIMB
+		const a0, b0 = a % LIMB, b % LIMB
+		const middle = a0 * b1 + a1 * b0
+		const low = a0 * b0 + middle % LIMB * LIMB
+		const r = if high then a1 * b1 + middle // LIMB + low // 2 ^ 52 else low % 2 ^ 52
+		const lo = slo + r % TWO_32
 		return lo % TWO_32, (shi + r // TWO_32 + lo // TWO_32) % TWO_32, 0
 	end
 end
 
-local function population(x: number): number
+const function population(x: number): number
 	x -= band(rshift(x, 1), 0x55555555)
 	x = band(x, 0x33333333) + band(rshift(x, 2), 0x33333333)
 	x = band(x + rshift(x, 4), 0x0F0F0F0F)
 	return x * 0x01010101 % TWO_32 // 0x1000000 % 64
 end
 
-local METHODS: { [string]: Method } = {}
+const METHODS: { [string]: Method } = {}
 
 for name, f in Avx512Float.lanes do
-	local count = if string.match(name, "^fc?maddc")
+	const count = if
+			string.match(name, "^fc?maddc")
 			or string.match(name, "^fma16")
 			or string.match(name, "^fixup")
 			or string.match(name, "^dotbf")
-		then 3
-		elseif string.match(name, "to") or string.match(name, "^sqrt") or string.match(
-			name,
-			"^getexp"
-		) or string.match(name, "^getmant") or string.match(name, "^rndscale") or string.match(
-			name,
-			"^reduce"
-		) or string.match(name, "^rcp") or string.match(name, "^rsqrt") then 1
-		else 2
-	local from, to = string.match(name, "^t?[fiu](%d+)to%a+(%d+)$")
-	local width = string.match(name, "(%d+)$")
-	local a = tonumber(from or width) :: number
+		then
+			3
+		elseif
+			string.match(name, "to")
+			or string.match(name, "^sqrt")
+			or string.match(name, "^getexp")
+			or string.match(name, "^getmant")
+			or string.match(name, "^rndscale")
+			or string.match(name, "^reduce")
+			or string.match(name, "^rcp")
+			or string.match(name, "^rsqrt")
+		then
+			1
+		else
+			2
+	const from, to = string.match(name, "^t?[fiu](%d+)to%a+(%d+)$")
+	const width = string.match(name, "(%d+)$")
+	const a = tonumber(from or width) :: number
 	METHODS[name] = lanewise(f, table.create(count, a), tonumber(to or width) :: number)
 end
 METHODS.order16 = lanewise(Avx512Float.lanes.order16, { 16, 16 }, 32)
@@ -189,9 +196,9 @@ for name, f in Avx512Float.tests do
 end
 
 -- `fma16` with the signs of odd lanes in bits 2 and 3.
-local fma16 = Avx512Float.lanes.fma16
+const fma16 = Avx512Float.lanes.fma16
 function METHODS.fma16(n: number, imm: number, word: number, ...: number): ...number
-	local even, odd = imm % 4, imm // 4
+	const even, odd = imm % 4, imm // 4
 	if even == odd or n == 1 then
 		return lanewise(fma16, { 16, 16, 16 }, 16)(n, even, word, ...)
 	end
@@ -202,11 +209,11 @@ function METHODS.fma16(n: number, imm: number, word: number, ...: number): ...nu
 	end, { 16, 16, 16 }, 16)(n, 0, word, ...)
 end
 
-local function binary(name: string, bits: number, f)
+const function binary(name: string, bits: number, f)
 	METHODS[name .. bits] = lanewise(plain(f), { bits, bits }, bits)
 end
 
-local function unary(name: string, bits: number, f)
+const function unary(name: string, bits: number, f)
 	METHODS[name .. bits] = lanewise(plain(f), { bits }, bits)
 end
 
@@ -231,7 +238,7 @@ for name, wanted in { min = true, max = false } :: { [string]: boolean } do
 	end)
 end
 binary("mul", 64, function(alo, ahi, blo, bhi)
-	local lo, hi = Int64.mulu(alo, ahi, blo, bhi)
+	const lo, hi = Int64.mulu(alo, ahi, blo, bhi)
 	return lo, hi
 end)
 
@@ -245,9 +252,9 @@ binary("sar", 16, function(a, _, by)
 	return signed(a, 16) // 2 ^ math.min(by, 15) % 65536, 0
 end)
 
-local function sar64(lo: number, hi: number, by: number): (number, number)
+const function sar64(lo: number, hi: number, by: number): (number, number)
 	if by > 63 then
-		local fill = if hi >= SIGN then ONES else 0
+		const fill = if hi >= SIGN then ONES else 0
 		return fill, fill
 	end
 	return Int64.sar(lo, hi, by, 64)
@@ -258,8 +265,8 @@ binary("sar", 64, function(alo, ahi, blo, bhi)
 end)
 
 function METHODS.sarall64(n: number, lo: number, hi: number, ...: number): ...number
-	local t = { ... }
-	local by = if hi > 0 then 64 else lo
+	const t = { ... }
+	const by = if hi > 0 then 64 else lo
 	for i = 0, n - 1 do
 		t[2 * i + 1], t[2 * i + 2] = sar64(t[2 * i + 1], t[2 * i + 2], by)
 	end
@@ -268,7 +275,7 @@ end
 
 for _, bits in { 32, 64 } do
 	for name, back in { rol = false, ror = true } :: { [string]: boolean } do
-		local function rotate(lo: number, hi: number, by: number): (number, number)
+		const function rotate(lo: number, hi: number, by: number): (number, number)
 			by %= bits
 			by = if back then (bits - by) % bits else by
 			return funnel(true, bits, { lo, hi }, { lo, hi }, by)
@@ -285,11 +292,11 @@ end
 for _, bits in { 16, 32, 64 } do
 	for name, left in { shld = true, shrd = false } :: { [string]: boolean } do
 		METHODS[`{name}i{bits}`] = lanewise(function(imm, _, alo, ahi, blo, bhi)
-			local lo, hi = funnel(left, bits, { alo, ahi }, { blo, bhi }, imm)
+			const lo, hi = funnel(left, bits, { alo, ahi }, { blo, bhi }, imm)
 			return lo, hi, 0
 		end, { bits, bits }, bits)
 		METHODS[name .. bits] = lanewise(function(_, _, alo, ahi, blo, bhi, by)
-			local lo, hi = funnel(left, bits, { alo, ahi }, { blo, bhi }, by)
+			const lo, hi = funnel(left, bits, { alo, ahi }, { blo, bhi }, by)
 			return lo, hi, 0
 		end, { bits, bits, bits }, bits)
 	end
@@ -311,10 +318,10 @@ METHODS.maddhi64 = lanewise(madd52(true), { 64, 64, 64 }, 64)
 
 -- Eight unaligned bytes of the second source, at the bit offsets in the first.
 binary("multishift", 64, function(alo, ahi, blo, bhi)
-	local out = { 0, 0 }
+	const out = { 0, 0 }
 	for i = 0, 7 do
-		local at = extract(if i < 4 then alo else ahi, i % 4 * 8, 6)
-		local lo = funnel(false, 64, { blo, bhi }, { blo, bhi }, at)
+		const at = extract(if i < 4 then alo else ahi, i % 4 * 8, 6)
+		const lo = funnel(false, 64, { blo, bhi }, { blo, bhi }, at)
 		out[i // 4 + 1] += lo % 256 * 256 ^ (i % 4)
 	end
 	return out[1], out[2]
@@ -322,11 +329,11 @@ end)
 
 METHODS.f32tobf16 = lanewise(Avx512Float.lanes.f32tobf16, { 32 }, 16)
 
-local function keepOrder(x: number, bits: number, isSigned: boolean): number
+const function keepOrder(x: number, bits: number, isSigned: boolean): number
 	return if isSigned then bxor(x, 2 ^ (math.min(bits, 32) - 1)) else x
 end
 
-local INTEGER_TESTS: { (order: number) -> boolean } = {
+const INTEGER_TESTS: { (order: number) -> boolean } = {
 	function(o)
 		return o == 2
 	end,
@@ -363,7 +370,7 @@ for _, bits in { 8, 16, 32, 64 } do
 				ahi, bhi = keepOrder(ahi, 64, isSigned), keepOrder(bhi, 64, isSigned)
 				order = if less(alo, ahi, blo, bhi) then 1 else 0
 			else
-				local a, b = keepOrder(alo, bits, isSigned), keepOrder(blo, bits, isSigned)
+				const a, b = keepOrder(alo, bits, isSigned), keepOrder(blo, bits, isSigned)
 				order = if a < b then 1 else 0
 			end
 			return if INTEGER_TESTS[imm + 1](order) then 1 else 0, 0, 0
@@ -372,10 +379,10 @@ for _, bits in { 8, 16, 32, 64 } do
 end
 
 METHODS.bits = function(n: number, _: number, _: number, ...: number): ...number
-	local t = { ... }
-	local masks = { 0, 0 }
+	const t = { ... }
+	const masks = { 0, 0 }
 	for i = 0, n - 1 do
-		local at = get(t, n // 4, 8, i) % 64
+		const at = get(t, n // 4, 8, i) % 64
 		if extract(t[i // 8 * 2 + at // 32 + 1], at % 32) == 1 then
 			masks[i // 32 + 1] += lshift(1, i % 32)
 		end
@@ -385,13 +392,13 @@ end
 
 for _, bits in { 32, 64 } do
 	METHODS["conflict" .. bits] = function(n: number, _: number, _: number, ...: number): ...number
-		local t = { ... }
-		local out = table.create(16, 0)
+		const t = { ... }
+		const out = table.create(16, 0)
 		for i = 0, n - 1 do
-			local lo, hi = get(t, 0, bits, i)
+			const lo, hi = get(t, 0, bits, i)
 			local found = 0
 			for j = 0, i - 1 do
-				local olo, ohi = get(t, 0, bits, j)
+				const olo, ohi = get(t, 0, bits, j)
 				if lo == olo and hi == ohi then
 					found += 2 ^ j
 				end
@@ -401,12 +408,12 @@ for _, bits in { 32, 64 } do
 		return table.unpack(out, 1, wordsOf(n, bits))
 	end
 	METHODS["intersect" .. bits] = function(n: number, _: number, _: number, ...: number): ...number
-		local t = { ... }
+		const t = { ... }
 		local first, second = 0, 0
 		for i = 0, n - 1 do
-			local lo, hi = get(t, 0, bits, i)
+			const lo, hi = get(t, 0, bits, i)
 			for j = 0, n - 1 do
-				local olo, ohi = get(t, wordsOf(n, bits), bits, j)
+				const olo, ohi = get(t, wordsOf(n, bits), bits, j)
 				if lo == olo and hi == ohi then
 					first = bor(first, 2 ^ i)
 					second = bor(second, 2 ^ j)
@@ -419,12 +426,12 @@ end
 
 for _, bits in { 8, 16, 32, 64 } do
 	METHODS["permute" .. bits] = function(n: number, _: number, _: number, ...: number): ...number
-		local t = { ... }
-		local words = wordsOf(n, bits)
-		local size = if #t > 2 * words then 2 * n else n
-		local out = table.create(16, 0)
+		const t = { ... }
+		const words = wordsOf(n, bits)
+		const size = if #t > 2 * words then 2 * n else n
+		const out = table.create(16, 0)
 		for i = 0, n - 1 do
-			local lo, hi = get(t, words, bits, get(t, 0, bits, i) % size)
+			const lo, hi = get(t, words, bits, get(t, 0, bits, i) % size)
 			put(out, bits, i, lo, hi)
 		end
 		return table.unpack(out, 1, words)
@@ -437,29 +444,29 @@ for _, from in { 16, 32, 64 } do
 		if to >= from then
 			continue
 		end
-		local size = 2 ^ to
+		const size = 2 ^ to
 		METHODS[`narrow{from}to{to}`] = lanewise(function(mode, _, lo, hi)
 			if mode == 0 then
 				return lo % size, 0, 0
 			elseif mode == 2 then
 				return if hi > 0 or lo >= size then size - 1 else lo, 0, 0
 			end
-			local value = if from == 64 then signed(hi, 32) * TWO_32 + lo else signed(lo, from)
+			const value = if from == 64 then signed(hi, 32) * TWO_32 + lo else signed(lo, from)
 			return math.clamp(value, -size / 2, size / 2 - 1) % size, 0, 0
 		end, { from }, to)
 	end
 end
 
 METHODS.sad = function(n: number, imm: number, _: number, ...: number): ...number
-	local t = { ... }
-	local out = table.create(16, 0)
+	const t = { ... }
+	const out = table.create(16, 0)
 	for lane = 0, n - 1 do
-		local shuffled = {}
+		const shuffled = {}
 		for i = 0, 3 do
 			shuffled[i + 1] = t[4 * (n + lane) + extract(imm, 2 * i, 2) + 1]
 		end
 		for i = 0, 7 do
-			local a, b = i // 2 * 4, i // 4 * 8 + i % 4
+			const a, b = i // 2 * 4, i // 4 * 8 + i % 4
 			local sum = 0
 			for k = 0, 3 do
 				sum += math.abs(get(t, 4 * lane, 8, a + k) - get(shuffled, 0, 8, b + k))
@@ -471,28 +478,28 @@ METHODS.sad = function(n: number, imm: number, _: number, ...: number): ...numbe
 end
 
 function METHODS.compress(bits: number, klo: number, khi: number, n: number, ...: number): ...number
-	local t = { ... }
-	local words = wordsOf(n, bits)
-	local out = table.create(16, 0)
+	const t = { ... }
+	const words = wordsOf(n, bits)
+	const out = table.create(16, 0)
 	local at = 0
 	for i = 0, n - 1 do
 		if bitOf(klo, khi, i) then
-			local lo, hi = get(t, 0, bits, i)
+			const lo, hi = get(t, 0, bits, i)
 			put(out, bits, at, lo, hi)
 			at += 1
 		end
 	end
 	for i = at, n - 1 do
-		local lo, hi = get(t, words, bits, i)
+		const lo, hi = get(t, words, bits, i)
 		put(out, bits, i, lo, hi)
 	end
 	return table.unpack(out, 1, words)
 end
 
 function METHODS.expand(bits: number, klo: number, khi: number, n: number, ...: number): ...number
-	local t = { ... }
-	local words = wordsOf(n, bits)
-	local out = table.create(16, 0)
+	const t = { ... }
+	const words = wordsOf(n, bits)
+	const out = table.create(16, 0)
 	local at = 0
 	for i = 0, n - 1 do
 		local lo, hi
@@ -507,17 +514,15 @@ function METHODS.expand(bits: number, klo: number, khi: number, n: number, ...: 
 	return table.unpack(out, 1, words)
 end
 
-local Avx512 = {}
-
-function Avx512.new(
+export function new(
 	mem: buffer,
 	at: (number, number, number) -> number,
 	atStore: (number, number, number) -> number
 ): Avx512
 	-- A lane that is off reads and writes nothing, so it can't fault.
-	local unit = table.clone(METHODS)
+	const unit = table.clone(METHODS)
 
-	local function read(where: number, size: number): (number, number)
+	const function read(where: number, size: number): (number, number)
 		if size == 4 then
 			return buffer.readu32(mem, where), 0
 		elseif size == 8 then
@@ -528,7 +533,7 @@ function Avx512.new(
 		return buffer.readu16(mem, where), 0
 	end
 
-	local function write(where: number, size: number, lo: number, hi: number)
+	const function write(where: number, size: number, lo: number, hi: number)
 		if size == 1 then
 			buffer.writeu8(mem, where, lo)
 		elseif size == 2 then
@@ -541,7 +546,7 @@ function Avx512.new(
 		end
 	end
 
-	local function whole(klo: number, khi: number, n: number): boolean
+	const function whole(klo: number, khi: number, n: number): boolean
 		if n > 32 then
 			return klo == ONES and band(khi, 2 ^ (n - 32) - 1) == 2 ^ (n - 32) - 1
 		end
@@ -557,10 +562,10 @@ function Avx512.new(
 		bytes: number
 	): ...number
 		-- Elements that are off give 0.
-		local n = bytes // size
-		local out = table.create(16, 0)
+		const n = bytes // size
+		const out = table.create(16, 0)
 		if whole(klo, khi, n) then
-			local where = at(base, offset, bytes)
+			const where = at(base, offset, bytes)
 			if bytes < 4 then
 				return (read(where, bytes))
 			end
@@ -588,10 +593,10 @@ function Avx512.new(
 		bytes: number,
 		...: number
 	): ...number
-		local t = { ... }
+		const t = { ... }
 		for i = 0, bytes // size - 1 do
 			if bitOf(klo, khi, i) then
-				local lo, hi = get(t, 0, 8 * size, i)
+				const lo, hi = get(t, 0, 8 * size, i)
 				write(atStore(base, offset + size * i, size), size, lo, hi)
 			end
 		end
@@ -607,11 +612,11 @@ function Avx512.new(
 		n: number,
 		...: number
 	): ...number
-		local t = { ... }
+		const t = { ... }
 		local size, done = bits // 8, 0
 		for i = 0, n - 1 do
 			if bitOf(klo, khi, i) then
-				local lo, hi = get(t, 0, bits, i)
+				const lo, hi = get(t, 0, bits, i)
 				write(atStore(base, offset + size * done, size), size, lo, hi)
 				done += 1
 			end
@@ -628,8 +633,8 @@ function Avx512.new(
 		n: number,
 		...: number
 	): ...number
-		local t = { ... }
-		local out = table.create(16, 0)
+		const t = { ... }
+		const out = table.create(16, 0)
 		local size, done = bits // 8, 0
 		for i = 0, n - 1 do
 			local lo, hi
@@ -644,7 +649,7 @@ function Avx512.new(
 		return table.unpack(out, 1, wordsOf(n, bits))
 	end
 
-	local function address(
+	const function address(
 		blo: number,
 		bhi: number,
 		scale: number,
@@ -653,9 +658,9 @@ function Avx512.new(
 		pc: number
 	): number
 		-- `pc` is 0 for programs that don't check addresses.
-		local lo = blo + ilo * scale
+		const lo = blo + ilo * scale
 		if pc ~= 0 then
-			local hi = (bhi + ihi * scale + lo // TWO_32) % TWO_32
+			const hi = (bhi + ihi * scale + lo // TWO_32) % TWO_32
 			if hi ~= 0 then
 				error(string.format("memory address past 4 GiB at 0x%08x", pc), 0)
 			end
@@ -663,7 +668,7 @@ function Avx512.new(
 		return lo % TWO_32
 	end
 
-	local function each(
+	const function each(
 		f: (i: number, where: number) -> (),
 		blo: number,
 		bhi: number,
@@ -700,23 +705,23 @@ function Avx512.new(
 		...: number
 	): ...number
 		-- Kind 0 is a fused multiply-add, 1 a dot product of halves and 2 one that saturates.
-		local t = { ... }
-		local by = { m0, m1, m2, m3 }
-		local out = table.move(t, 1, n, 1, table.create(n + 1, 0))
-		local w = if word == 0 then nil else word
+		const t = { ... }
+		const by = { m0, m1, m2, m3 }
+		const out = table.move(t, 1, n, 1, table.create(n + 1, 0))
+		const w = if word == 0 then nil else word
 		local flags = 0
 		for turn, b in by do
-			local low, high = signed(b % 65536, 16), signed(b // 65536, 16)
+			const low, high = signed(b % 65536, 16), signed(b // 65536, 16)
 			for i = 1, n do
 				if not bitOf(k, 0, i - 1) then
 					continue
 				end
-				local a = if turn == own then out[i] else t[turn * n + i]
+				const a = if turn == own then out[i] else t[turn * n + i]
 				if kind == 0 then
-					local r, raised = Float.fma32(a, b, out[i], neg, w)
+					const r, raised = Float.fma32(a, b, out[i], neg, w)
 					out[i], flags = r, bor(flags, raised)
 				else
-					local dot = signed(a % 65536, 16) * low + signed(a // 65536, 16) * high
+					const dot = signed(a % 65536, 16) * low + signed(a // 65536, 16) * high
 					local sum = signed(out[i], 32) + dot
 					if kind == 2 then
 						sum = math.clamp(sum, -SIGN, SIGN - 1)
@@ -742,10 +747,10 @@ function Avx512.new(
 		...: number
 	): ...number
 		-- The sources are the indexes, then the destination's old elements.
-		local t = { ... }
-		local out = table.move(t, wordsOf(n, index) + 1, #t, 1, table.create(16, 0))
+		const t = { ... }
+		const out = table.move(t, wordsOf(n, index) + 1, #t, 1, table.create(16, 0))
 		each(function(i, where)
-			local lo, hi = read(at(where, 0, bits // 8), bits // 8)
+			const lo, hi = read(at(where, 0, bits // 8), bits // 8)
 			put(out, bits, i, lo, hi)
 		end, blo, bhi, scale, index, n, klo, khi, pc, t)
 		return table.unpack(out, 1, wordsOf(n, bits))
@@ -763,9 +768,9 @@ function Avx512.new(
 		pc: number,
 		...: number
 	): ...number
-		local t = { ... }
+		const t = { ... }
 		each(function(i, where)
-			local lo, hi = get(t, wordsOf(n, index), bits, i)
+			const lo, hi = get(t, wordsOf(n, index), bits, i)
 			write(atStore(where, 0, bits // 8), bits // 8, lo, hi)
 		end, blo, bhi, scale, index, n, klo, khi, pc, t)
 		return
@@ -773,5 +778,3 @@ function Avx512.new(
 
 	return unit
 end
-
-return Avx512

@@ -1,24 +1,25 @@
 --!strict
-local ArmExtension = require("../ArmExtension")
-local ArmState = require("../ArmState")
-local Int64 = require("../../math/Int64")
-local ScalableCode = require("./ScalableCode")
-local ScalableState = require("./ScalableState")
+const ScalableCode = require("./ScalableCode")
+const ScalableState = require("./ScalableState")
+const ArmExtension = require("@lasm/arm/ArmExtension")
+const ArmState = require("@lasm/arm/ArmState")
+const Int64 = require("@lasm/math/Int64")
 
-type Step = ArmState.Step
 type Operand = ScalableCode.Operand
 type Lane = ScalableState.Lane
+
+type Step = ArmState.Step
 type Element = (number, number, number, number, number, number) -> (number, number)
 
-local TWO_32 = 4294967296
-local SIGN, ONES = 0x80000000, 0xFFFFFFFF
+const TWO_32 = 4294967296
+const SIGN, ONES = 0x80000000, 0xFFFFFFFF
 
-local add, sub, mul = ArmState.add, ArmState.sub, ArmState.mul
-local shl, shr, sar = ArmState.shl, ArmState.shr, ArmState.sar
-local less = ArmState.less
+const add, sub, mul = ArmState.add, ArmState.sub, ArmState.mul
+const shl, shr, sar = ArmState.shl, ArmState.shr, ArmState.sar
+const less = ArmState.less
 
 -- NEON's opcodes for three registers of one shape, 32 more for the unsigned half.
-local SAME: { [string]: number } = {
+const SAME: { [string]: number } = {
 	shadd = 0,
 	uhadd = 32,
 	sqadd = 1,
@@ -51,9 +52,9 @@ local SAME: { [string]: number } = {
 	uqrshl = 43,
 }
 
-local REVERSED: { [string]: string } = {}
-for _, name in
-	string.split(
+const REVERSED: { [string]: string } = {}
+for
+	_, name in string.split(
 		"sub sdiv udiv asr lsl lsr shsub uhsub sqsub uqsub srshl urshl sqshl uqshl sqrshl uqrshl",
 		" "
 	)
@@ -61,14 +62,12 @@ do
 	REVERSED[name .. "r"] = name
 end
 
-local ScalableLanes = {}
+export function new(state: ScalableState.State)
+	const r, vector, unit = state.r, state.vector, state.unit
+	const lanes, slot = state.lanes, state.slot
+	const extension = ArmExtension.new(state.cpu, vector)
 
-function ScalableLanes.new(state: ScalableState.State)
-	local r, vector, unit = state.r, state.vector, state.unit
-	local lanes, slot = state.lanes, state.slot
-	local extension = ArmExtension.new(state.cpu, vector)
-
-	local function doubledHigh(bits: number, rounds: boolean, minus: boolean): Element
+	const function doubledHigh(bits: number, rounds: boolean, minus: boolean): Element
 		-- `z` plus or minus the high half of twice `x * y`, saturated once.
 		if bits < 64 then
 			return function(alo, ahi, blo, bhi, clo, chi)
@@ -81,11 +80,11 @@ function ScalableLanes.new(state: ScalableState.State)
 			end
 		end
 		return function(alo, ahi, blo, bhi, clo, chi)
-			local p: { number } = { Int64.muls(alo, ahi, blo, bhi) }
+			const p: { number } = { Int64.muls(alo, ahi, blo, bhi) }
 			local carry = if minus then 1 else 0
 			for w = 1, 4 do
-				local word = if minus then bit32.bnot(p[w]) else p[w]
-				local sum = word + carry + (if rounds and w == 2 then 0x40000000 else 0)
+				const word = if minus then bit32.bnot(p[w]) else p[w]
+				const sum = word + carry + (if rounds and w == 2 then 0x40000000 else 0)
 				p[w], carry = sum % TWO_32, sum // TWO_32
 			end
 			local lo = bit32.bor(p[2] // SIGN, p[3] * 2 % TWO_32)
@@ -104,7 +103,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		end
 	end
 
-	local function near(lo: number, hi: number): number
+	const function near(lo: number, hi: number): number
 		-- How far a lane shifts: a signed amount that is past the lane's size is as far as it goes.
 		if hi >= SIGN then
 			return if hi == ONES and lo >= TWO_32 - 100 then lo - TWO_32 else -100
@@ -112,9 +111,9 @@ function ScalableLanes.new(state: ScalableState.State)
 		return if hi == 0 and lo < 100 then lo else 100
 	end
 
-	local function shifted(name: string, bits: number): Element
+	const function shifted(name: string, bits: number): Element
 		return function(alo, ahi, blo, bhi)
-			local by = if bhi > 0 or blo >= bits then bits else blo
+			const by = if bhi > 0 or blo >= bits then bits else blo
 			if name == "asr" then
 				return sar(alo, ahi, by)
 			end
@@ -122,7 +121,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		end
 	end
 
-	local function count(lo: number): number
+	const function count(lo: number): number
 		local n = 0
 		while lo > 0 do
 			lo = bit32.band(lo, lo - 1)
@@ -131,10 +130,10 @@ function ScalableLanes.new(state: ScalableState.State)
 		return n
 	end
 
-	local function gathered(name: string, bits: number): Element
-		local move = if name == "bdep" then Int64.pdep else Int64.pext
+	const function gathered(name: string, bits: number): Element
+		const move = if name == "bdep" then Int64.pdep else Int64.pext
 		return function(alo, ahi, blo, bhi)
-			local lo, hi = move(alo, ahi, blo, bhi)
+			const lo, hi = move(alo, ahi, blo, bhi)
 			if name == "bgrp" then
 				local rest, top = bit32.bnot(blo), bit32.bnot(bhi)
 				if bits < 64 then
@@ -148,9 +147,9 @@ function ScalableLanes.new(state: ScalableState.State)
 		end
 	end
 
-	local function logic(name: string): Element?
-		local inverts = name == "bic" or name == "orn" or name == "eon"
-		local f = ({
+	const function logic(name: string): Element?
+		const inverts = name == "bic" or name == "orn" or name == "eon"
+		const f = ({
 			["and"] = bit32.band,
 			bic = bit32.band,
 			orr = bit32.bor,
@@ -169,10 +168,10 @@ function ScalableLanes.new(state: ScalableState.State)
 		end
 	end
 
-	local function wide(name: string, signed: boolean): Element?
-		local before = if signed then less else ArmState.below
-		local half = if signed then sar else shr
-		local kind = string.sub(name, 2)
+	const function wide(name: string, signed: boolean): Element?
+		const before = if signed then less else ArmState.below
+		const half = if signed then sar else shr
+		const kind = string.sub(name, 2)
 		if kind == "max" or kind == "min" then
 			return function(alo, ahi, blo, bhi)
 				if before(alo, ahi, blo, bhi) == (kind == "max") then
@@ -185,7 +184,7 @@ function ScalableLanes.new(state: ScalableState.State)
 				if before(alo, ahi, blo, bhi) then
 					alo, ahi, blo, bhi = blo, bhi, alo, ahi
 				end
-				local lo, hi = sub(alo, ahi, blo, bhi)
+				const lo, hi = sub(alo, ahi, blo, bhi)
 				if kind == "aba" then
 					return add(clo, chi, lo, hi)
 				end
@@ -194,7 +193,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		elseif kind == "hadd" or kind == "rhadd" or kind == "hsub" then
 			-- The sum's top bit would be lost, so the halves are added.
 			return function(alo, ahi, blo, bhi)
-				local dlo, dhi = half(bit32.bxor(alo, blo), bit32.bxor(ahi, bhi), 1)
+				const dlo, dhi = half(bit32.bxor(alo, blo), bit32.bxor(ahi, bhi), 1)
 				if kind == "hadd" then
 					return add(bit32.band(alo, blo), bit32.band(ahi, bhi), dlo, dhi)
 				elseif kind == "rhadd" then
@@ -211,21 +210,20 @@ function ScalableLanes.new(state: ScalableState.State)
 		return nil
 	end
 
-	local function pair(name: string, bits: number): (Element?, boolean)
-		local signed = string.sub(name, 1, 1) == "s"
-		local alone = if bits == 64 then wide(name, signed) else nil
+	const function pair(name: string, bits: number): (Element?, boolean)
+		const signed = string.sub(name, 1, 1) == "s"
+		const alone = if bits == 64 then wide(name, signed) else nil
 		if alone then
 			return alone, signed
 		end
-		local op = SAME[name]
+		const op = SAME[name]
 		if op then
-			local f = vector.element(op >= 32, op % 32, bits)
+			const f = vector.element(op >= 32, op % 32, bits)
 			if f and op % 32 >= 9 and op % 32 <= 11 then
-				local run = f
+				const run = f
 				return function(alo, ahi, blo, bhi)
 					return run(alo, ahi, near(blo, bhi) % 256, 0, 0, 0)
-				end,
-					signed
+				end, signed
 			end
 			return f, signed
 		elseif name == "asr" or name == "lsl" or name == "lsr" then
@@ -233,24 +231,21 @@ function ScalableLanes.new(state: ScalableState.State)
 		elseif name == "sdiv" or name == "udiv" then
 			return function(alo, ahi, blo, bhi)
 				return ArmState.divide(alo, ahi, blo, bhi, signed)
-			end,
-				signed
+			end, signed
 		elseif name == "smulh" or name == "umulh" then
 			if bits < 64 then
 				return function(alo, ahi, blo, bhi)
-					local lo, hi = mul(alo, ahi, blo, bhi)
+					const lo, hi = mul(alo, ahi, blo, bhi)
 					return shr(lo, hi, bits)
-				end,
-					signed
+				end, signed
 			end
-			local multiply = if signed then Int64.muls else Int64.mulu
+			const multiply = if signed then Int64.muls else Int64.mulu
 			return function(alo, ahi, blo, bhi)
-				local _, _, lo, hi = multiply(alo, ahi, blo, bhi)
+				const _, _, lo, hi = multiply(alo, ahi, blo, bhi)
 				return lo, hi
-			end,
-				signed
+			end, signed
 		elseif name == "sqdmulh" or name == "sqrdmulh" then
-			local f = doubledHigh(bits, name == "sqrdmulh", false)
+			const f = doubledHigh(bits, name == "sqrdmulh", false)
 			return function(alo, ahi, blo, bhi)
 				return f(alo, ahi, blo, bhi, 0, 0)
 			end, true
@@ -262,7 +257,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		return logic(name), false
 	end
 
-	local function turned(lo: number, hi: number, bits: number): (number, number)
+	const function turned(lo: number, hi: number, bits: number): (number, number)
 		local rlo, rhi = 0, 0
 		for bit = 0, 31 do
 			rhi = bit32.replace(rhi, bit32.extract(lo, bit), 31 - bit)
@@ -271,21 +266,21 @@ function ScalableLanes.new(state: ScalableState.State)
 		return shr(rlo, rhi, 64 - bits)
 	end
 
-	local function zeros(lo: number, hi: number, bits: number): number
+	const function zeros(lo: number, hi: number, bits: number): number
 		if bits == 64 then
 			return if hi > 0 then bit32.countlz(hi) else 32 + bit32.countlz(lo)
 		end
 		return bit32.countlz(lo) - 32 + bits
 	end
 
-	local function single(
+	const function single(
 		name: string,
 		bits: number
 	): (((number, number) -> (number, number))?, boolean)
-		local size = ({ b = 8, h = 16, w = 32 })[string.sub(name, 4)]
+		const size = ({ b = 8, h = 16, w = 32 })[string.sub(name, 4)]
 		if name == "abs" or name == "neg" or name == "sqabs" or name == "sqneg" then
-			local saturates = string.sub(name, 1, 2) == "sq"
-			local always = string.sub(name, -1) == "g"
+			const saturates = string.sub(name, 1, 2) == "sq"
+			const always = string.sub(name, -1) == "g"
 			return function(lo, hi)
 				if always or hi >= SIGN then
 					if saturates then
@@ -294,8 +289,7 @@ function ScalableLanes.new(state: ScalableState.State)
 					return sub(0, 0, lo, hi)
 				end
 				return lo, hi
-			end,
-				true
+			end, true
 		elseif name == "not" then
 			return function(lo, hi)
 				return bit32.bnot(lo), bit32.bnot(hi)
@@ -314,16 +308,15 @@ function ScalableLanes.new(state: ScalableState.State)
 			end, false
 		elseif name == "cls" then
 			return function(lo, hi)
-				local sign = bit32.arshift(hi, 31)
+				const sign = bit32.arshift(hi, 31)
 				return zeros(bit32.bxor(lo, sign), bit32.bxor(hi, sign), bits) - 1, 0
-			end,
-				true
+			end, true
 		elseif name == "rbit" then
 			return function(lo, hi)
 				return turned(lo, hi, bits)
 			end, false
 		elseif name == "revb" or name == "revh" or name == "revw" then
-			local piece = size
+			const piece = size
 			return function(lo, hi)
 				local rlo, rhi = 0, 0
 				for _ = 1, bits // piece do
@@ -332,17 +325,15 @@ function ScalableLanes.new(state: ScalableState.State)
 					lo, hi = shr(lo, hi, piece)
 				end
 				return rlo, rhi
-			end,
-				false
+			end, false
 		elseif size and string.find(name, "^[su]xt") then
-			local extend = if string.sub(name, 1, 1) == "s" then sar else shr
+			const extend = if string.sub(name, 1, 1) == "s" then sar else shr
 			return function(lo, hi)
 				lo, hi = shl(lo, hi, 64 - size)
 				return extend(lo, hi, 64 - size)
-			end,
-				false
+			end, false
 		elseif name == "urecpe" or name == "ursqrte" then
-			local estimate = unit.estimate(name == "ursqrte")
+			const estimate = unit.estimate(name == "ursqrte")
 			return function(lo)
 				return estimate(lo), 0
 			end, false
@@ -350,7 +341,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		return nil, false
 	end
 
-	local function two(
+	const function two(
 		d: Operand,
 		p: Operand?,
 		bits: number,
@@ -360,34 +351,36 @@ function ScalableLanes.new(state: ScalableState.State)
 		c: Lane
 	): Step
 		return state.lanesInto(d, p, bits, function(k)
-			local alo, ahi = a(k)
-			local blo, bhi = b(k)
-			local clo, chi = c(k)
+			const alo, ahi = a(k)
+			const blo, bhi = b(k)
+			const clo, chi = c(k)
 			return f(alo, ahi, blo, bhi, clo, chi)
 		end)
 	end
 
-	local function dot(name: string, ops: { Operand }): Step?
-		local d, n, m = ops[1], ops[2], ops[3]
-		local first = string.sub(name, 1, 1) == "s"
-		local second = if string.sub(name, 1, 2) == "us"
-			then true
-			elseif string.sub(name, 1, 2) == "su" then false
-			else first
+	const function dot(name: string, ops: { Operand }): Step?
+		const d, n, m = ops[1], ops[2], ops[3]
+		const first = string.sub(name, 1, 1) == "s"
+		const second = if string.sub(name, 1, 2) == "us" then
+				true
+			elseif string.sub(name, 1, 2) == "su" then
+				false
+			else
+				first
 		if string.sub(name, -5) == "smmla" or name == "ummla" then
 			return extension.matrix(first, second, slot(d), slot(n), slot(m))
 		end
-		local bits, narrow = d.bits, n.bits
-		local per = bits // narrow
-		local a = lanes(n, narrow, first)
-		local b = state.lane(slot(m), narrow, second)
-		local c = lanes(d, bits, false)
+		const bits, narrow = d.bits, n.bits
+		const per = bits // narrow
+		const a = lanes(n, narrow, first)
+		const b = state.lane(slot(m), narrow, second)
+		const c = lanes(d, bits, false)
 		return state.lanesInto(d, nil, bits, function(k)
 			local lo, hi = c(k)
-			local from = per * (m.index or k)
+			const from = per * (m.index or k)
 			for i = 0, per - 1 do
 				local alo, ahi = a(per * k + i)
-				local blo, bhi = b(from + i)
+				const blo, bhi = b(from + i)
 				alo, ahi = mul(alo, ahi, blo, bhi)
 				lo, hi = add(lo, hi, alo, ahi)
 			end
@@ -395,47 +388,49 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	local function complex(name: string, ops: { Operand }): Step?
-		local d, n, m = ops[1], ops[2], ops[3]
-		local turn, bits = ops[4].value // 90, d.bits
-		local odd = turn % 2
+	const function complex(name: string, ops: { Operand }): Step?
+		const d, n, m = ops[1], ops[2], ops[3]
+		const turn, bits = ops[4].value // 90, d.bits
+		const odd = turn % 2
 		if name == "cdot" then
-			local narrow = bits // 4
-			local a, b = lanes(n, narrow, true), state.lane(slot(m), narrow, true)
-			local c = lanes(d, bits, false)
-			local minus = turn == 0 or turn == 3
+			const narrow = bits // 4
+			const a, b = lanes(n, narrow, true), state.lane(slot(m), narrow, true)
+			const c = lanes(d, bits, false)
+			const minus = turn == 0 or turn == 3
 			return state.lanesInto(d, nil, bits, function(k)
 				local lo, hi = c(k)
 				for i = 0, 3 do
 					local alo, ahi = a(4 * k + i)
-					local blo, bhi = b(4 * (m.index or k) + bit32.bxor(i, odd))
+					const blo, bhi = b(4 * (m.index or k) + bit32.bxor(i, odd))
 					alo, ahi = mul(alo, ahi, blo, bhi)
 					lo, hi = (if minus and i % 2 == 1 then sub else add)(lo, hi, alo, ahi)
 				end
 				return lo, hi
 			end)
 		end
-		local a, b = lanes(n, bits, true), state.lane(slot(m), bits, true)
-		local c = lanes(d, bits, true)
-		local plus = if name == "cmla"
-			then vector.element(false, 18, bits)
-			else doubledHigh(bits, true, false)
-		local minus = if name == "cmla"
-			then vector.element(true, 18, bits)
-			else doubledHigh(bits, true, true)
+		const a, b = lanes(n, bits, true), state.lane(slot(m), bits, true)
+		const c = lanes(d, bits, true)
+		const plus = if name == "cmla" then
+				vector.element(false, 18, bits)
+			else
+				doubledHigh(bits, true, false)
+		const minus = if name == "cmla" then
+				vector.element(true, 18, bits)
+			else
+				doubledHigh(bits, true, true)
 		return state.lanesInto(d, nil, bits, function(k)
-			local half, imaginary = k // 2, k % 2
-			local alo, ahi = a(2 * half + odd)
-			local blo, bhi = b(2 * (m.index or half) + bit32.bxor(odd, imaginary))
-			local clo, chi = c(k)
-			local takes = if imaginary == 0 then turn == 1 or turn == 2 else turn >= 2
+			const half, imaginary = k // 2, k % 2
+			const alo, ahi = a(2 * half + odd)
+			const blo, bhi = b(2 * (m.index or half) + bit32.bxor(odd, imaginary))
+			const clo, chi = c(k)
+			const takes = if imaginary == 0 then turn == 1 or turn == 2 else turn >= 2
 			return (if takes then minus else plus :: any)(alo, ahi, blo, bhi, clo, chi)
 		end)
 	end
 
-	local function bitwise(name: string, ops: { Operand }): Step?
-		local n, m, k = slot(ops[2]), slot(ops[3]), slot(ops[4])
-		local function f(a: number, b: number, c: number): number
+	const function bitwise(name: string, ops: { Operand }): Step?
+		const n, m, k = slot(ops[2]), slot(ops[3]), slot(ops[4])
+		const function f(a: number, b: number, c: number): number
 			if name == "eor3" then
 				return bit32.bxor(a, b, c)
 			elseif name == "bcax" then
@@ -446,7 +441,7 @@ function ScalableLanes.new(state: ScalableState.State)
 			elseif name == "bsl2n" then
 				b = bit32.bnot(b)
 			end
-			local word = bit32.bor(bit32.band(a, c), bit32.band(b, bit32.bnot(c)))
+			const word = bit32.bor(bit32.band(a, c), bit32.band(b, bit32.bnot(c)))
 			return if name == "nbsl" then bit32.bnot(word) else word
 		end
 
@@ -455,9 +450,9 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	local function apart(d: Operand, top: boolean, f: Lane): Step
+	const function apart(d: Operand, top: boolean, f: Lane): Step
 		-- In the even lanes above zeros, or in the odd ones above what was there.
-		local old = lanes(d, d.bits, false)
+		const old = lanes(d, d.bits, false)
 		return state.lanesInto(d, nil, d.bits, function(k)
 			if (k % 2 == 1) == top then
 				return f(k // 2)
@@ -468,23 +463,23 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	local function narrow(name: string, top: boolean, ops: { Operand }): Step?
-		local d, n = ops[1], ops[2]
-		local bits = d.bits
-		local takes, how = string.match(name, "^([su])qxt(u?)n$")
+	const function narrow(name: string, top: boolean, ops: { Operand }): Step?
+		const d, n = ops[1], ops[2]
+		const bits = d.bits
+		const takes, how = string.match(name, "^([su])qxt(u?)n$")
 		if takes then
-			local from = takes == "s"
-			local a = lanes(n, 2 * bits, from)
+			const from = takes == "s"
+			const a = lanes(n, 2 * bits, from)
 			return apart(d, top, function(k)
-				local lo, hi = a(k)
+				const lo, hi = a(k)
 				return vector.saturate(lo, hi, bits, from, from and how == "")
 			end)
 		end
-		local kind, rounds, unsigned = string.match(name, "^([su]?)q?(r?)shr(u?)n$")
+		const kind, rounds, unsigned = string.match(name, "^([su]?)q?(r?)shr(u?)n$")
 		if kind then
-			local from = kind == "s"
-			local by = ops[3].value
-			local a = lanes(n, 2 * bits, from)
+			const from = kind == "s"
+			const by = ops[3].value
+			const a = lanes(n, 2 * bits, from)
 			return apart(d, top, function(k)
 				local lo, hi = a(k)
 				lo, hi = vector.shiftBy(lo, hi, -by, 2 * bits, from, rounds == "r", false, from)
@@ -494,98 +489,100 @@ function ScalableLanes.new(state: ScalableState.State)
 				return vector.saturate(lo, hi, bits, from, from and unsigned == "")
 			end)
 		end
-		local up, op = string.match(name, "^(r?)(%a%a%a)hn$")
+		const up, op = string.match(name, "^(r?)(%a%a%a)hn$")
 		if not up then
 			return nil
 		end
-		local a, b = lanes(n, 2 * bits, false), lanes(ops[3], 2 * bits, false)
+		const a, b = lanes(n, 2 * bits, false), lanes(ops[3], 2 * bits, false)
 		return apart(d, top, function(k)
-			local alo, ahi = a(k)
-			local blo, bhi = b(k)
+			const alo, ahi = a(k)
+			const blo, bhi = b(k)
 			local lo, hi = (if op == "add" then add else sub)(alo, ahi, blo, bhi)
 			lo, hi = add(lo, hi, if up == "r" then 2 ^ (bits - 1) else 0, 0)
 			return shr(lo, hi, bits)
 		end)
 	end
 
-	local function long(name: string, first: number, second: number, ops: { Operand }): Step?
-		local d, n, m = ops[1], ops[2], ops[3]
-		local bits = d.bits
-		local half = bits // 2
-		local signed = string.sub(name, 1, 1) == "s"
-		local function every(op: Operand, from: number): Lane
-			local get = lanes(op, half, signed)
+	const function long(name: string, first: number, second: number, ops: { Operand }): Step?
+		const d, n, m = ops[1], ops[2], ops[3]
+		const bits = d.bits
+		const half = bits // 2
+		const signed = string.sub(name, 1, 1) == "s"
+		const function every(op: Operand, from: number): Lane
+			const get = lanes(op, half, signed)
 			return function(k)
 				return get(2 * k + from)
 			end
 		end
 
-		local adds = string.match(name, "^[su](%a%a%a)w$")
+		const adds = string.match(name, "^[su](%a%a%a)w$")
 		if adds then
-			local a, b = lanes(n, bits, signed), every(m, second)
+			const a, b = lanes(n, bits, signed), every(m, second)
 			return two(d, nil, bits, if adds == "add" then add else sub, a, b, a)
 		elseif string.sub(name, 2) == "shll" then
-			local a, by = every(n, first), m.value
+			const a, by = every(n, first), m.value
 			return state.lanesInto(d, nil, bits, function(k)
-				local lo, hi = a(k)
+				const lo, hi = a(k)
 				return shl(lo, hi, by)
 			end)
 		end
-		local doubles = string.sub(name, 1, 4) == "sqdm"
-		local kind = string.match(name, if doubles then "^sqdm(%a%a)l$" else "^[su](%a+)l$")
-		local function doubled(alo: number, ahi: number, blo: number, bhi: number): (number, number)
-			local lo, hi = mul(alo, ahi, blo, bhi)
+		const doubles = string.sub(name, 1, 4) == "sqdm"
+		const kind = string.match(name, if doubles then "^sqdm(%a%a)l$" else "^[su](%a+)l$")
+		const function doubled(alo: number, ahi: number, blo: number, bhi: number): (number, number)
+			const lo, hi = mul(alo, ahi, blo, bhi)
 			return vector.saturatingAdd(lo, hi, lo, hi, bits, true, false)
 		end
 
-		local f = ({
-			add = add,
-			sub = sub,
-			abd = vector.difference,
-			aba = function(alo, ahi, blo, bhi, clo, chi)
-				local lo, hi = vector.difference(alo, ahi, blo, bhi)
-				return add(clo, chi, lo, hi)
-			end,
-			ul = doubled,
-			mul = mul,
-			mla = function(alo, ahi, blo, bhi, clo, chi)
-				local lo, hi = mul(alo, ahi, blo, bhi)
-				return add(clo, chi, lo, hi)
-			end,
-			mls = function(alo, ahi, blo, bhi, clo, chi)
-				local lo, hi = mul(alo, ahi, blo, bhi)
-				return sub(clo, chi, lo, hi)
-			end,
-			la = function(alo, ahi, blo, bhi, clo, chi)
-				local lo, hi = doubled(alo, ahi, blo, bhi)
-				return vector.saturatingAdd(clo, chi, lo, hi, bits, true, false)
-			end,
-			ls = function(alo, ahi, blo, bhi, clo, chi)
-				local lo, hi = doubled(alo, ahi, blo, bhi)
-				return vector.saturatingAdd(clo, chi, lo, hi, bits, true, true)
-			end,
-		} :: { [string]: Element })[kind or ""]
+		const f = (
+			{
+				add = add,
+				sub = sub,
+				abd = vector.difference,
+				aba = function(alo, ahi, blo, bhi, clo, chi)
+					const lo, hi = vector.difference(alo, ahi, blo, bhi)
+					return add(clo, chi, lo, hi)
+				end,
+				ul = doubled,
+				mul = mul,
+				mla = function(alo, ahi, blo, bhi, clo, chi)
+					const lo, hi = mul(alo, ahi, blo, bhi)
+					return add(clo, chi, lo, hi)
+				end,
+				mls = function(alo, ahi, blo, bhi, clo, chi)
+					const lo, hi = mul(alo, ahi, blo, bhi)
+					return sub(clo, chi, lo, hi)
+				end,
+				la = function(alo, ahi, blo, bhi, clo, chi)
+					const lo, hi = doubled(alo, ahi, blo, bhi)
+					return vector.saturatingAdd(clo, chi, lo, hi, bits, true, false)
+				end,
+				ls = function(alo, ahi, blo, bhi, clo, chi)
+					const lo, hi = doubled(alo, ahi, blo, bhi)
+					return vector.saturatingAdd(clo, chi, lo, hi, bits, true, true)
+				end,
+			} :: { [string]: Element }
+		)[kind or ""]
 		if not f or not m then
 			return nil
 		end
-		local b = if m.index then lanes(m, half, signed) else every(m, second)
+		const b = if m.index then lanes(m, half, signed) else every(m, second)
 		return two(d, nil, bits, f, every(n, first), b, lanes(d, bits, true))
 	end
 
-	local function carried(minus: boolean, first: number, ops: { Operand }): Step
+	const function carried(minus: boolean, first: number, ops: { Operand }): Step
 		-- A carry goes in and out through odd lanes.
-		local d, n, m = ops[1], ops[2], ops[3]
-		local bits = d.bits
-		local a, b, c = lanes(d, bits, false), lanes(n, bits, false), lanes(m, bits, false)
+		const d, n, m = ops[1], ops[2], ops[3]
+		const bits = d.bits
+		const a, b, c = lanes(d, bits, false), lanes(n, bits, false), lanes(m, bits, false)
 		return state.lanesInto(d, nil, 64, function(k)
-			local i = if bits == 64 then 0 else 2 * k
-			local alo, ahi = a(i)
+			const i = if bits == 64 then 0 else 2 * k
+			const alo, ahi = a(i)
 			local blo: number, bhi: number = b(i + first)
-			local start = c(i + 1)
+			const start = c(i + 1)
 			if minus then
 				blo, bhi = bit32.bnot(blo), bit32.bnot(bhi)
 			end
-			local lo, hi, carry = ArmState.addCarry(alo, ahi, blo, bhi, start % 2, bits == 64)
+			const lo, hi, carry = ArmState.addCarry(alo, ahi, blo, bhi, start % 2, bits == 64)
 			if bits == 32 then
 				return lo, carry
 			elseif k == 1 then
@@ -595,31 +592,31 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	local function product(first: number, ops: { Operand }): Step
-		local d, n, m = ops[1], ops[2], ops[3]
-		local bits = d.bits
+	const function product(first: number, ops: { Operand }): Step
+		const d, n, m = ops[1], ops[2], ops[3]
+		const bits = d.bits
 		if bits == 128 then
-			local x, y, to = slot(n) + 2 * first, slot(m) + 2 * first, slot(d)
+			const x, y, to = slot(n) + 2 * first, slot(m) + 2 * first, slot(d)
 			return function()
-				local a, b, c, e = vector.polynomial(r[x], r[x + 1], r[y], r[y + 1])
+				const a, b, c, e = vector.polynomial(r[x], r[x + 1], r[y], r[y + 1])
 				r[to], r[to + 1], r[to + 2], r[to + 3] = a, b, c, e
 				return nil
 			end
 		end
-		local a, b = lanes(n, bits // 2, false), lanes(m, bits // 2, false)
+		const a, b = lanes(n, bits // 2, false), lanes(m, bits // 2, false)
 		return state.lanesInto(d, nil, bits, function(k)
-			local alo, ahi = a(2 * k + first)
-			local blo, bhi = b(2 * k + first)
-			local lo, hi = vector.polynomial(alo, ahi, blo, bhi)
+			const alo, ahi = a(2 * k + first)
+			const blo, bhi = b(2 * k + first)
+			const lo, hi = vector.polynomial(alo, ahi, blo, bhi)
 			return lo, hi
 		end)
 	end
 
-	local function widening(name: string, ops: { Operand }): Step?
-		local d, n, m = ops[1], ops[2], ops[3]
+	const function widening(name: string, ops: { Operand }): Step?
+		const d, n, m = ops[1], ops[2], ops[3]
 		if string.find(name, "^[su]unpk") then
-			local half = d.bits // 2
-			local from = if string.sub(name, -2) == "hi" then 8 * state.size // d.bits else 0
+			const half = d.bits // 2
+			const from = if string.sub(name, -2) == "hi" then 8 * state.size // d.bits else 0
 			return state.lanesInto(
 				d,
 				nil,
@@ -627,29 +624,31 @@ function ScalableLanes.new(state: ScalableState.State)
 				state.lane(slot(n), half, string.sub(name, 1, 1) == "s", from)
 			)
 		elseif name == "eorbt" or name == "eortb" then
-			local top = if name == "eortb" then 1 else 0
-			local a, b, c =
-				lanes(n, d.bits, false), lanes(m, d.bits, false), lanes(d, d.bits, false)
+			const top = if name == "eortb" then 1 else 0
+			const a, b, c =
+				lanes(n, d.bits, false),
+				lanes(m, d.bits, false),
+				lanes(d, d.bits, false)
 			return state.lanesInto(d, nil, d.bits, function(k)
 				if k % 2 ~= top then
 					return c(k)
 				end
-				local alo, ahi = a(k)
-				local blo, bhi = b(bit32.bxor(k, 1))
+				const alo, ahi = a(k)
+				const blo, bhi = b(bit32.bxor(k, 1))
 				return bit32.bxor(alo, blo), bit32.bxor(ahi, bhi)
 			end)
 		end
-		local both = string.match(name, "^(%a+l)bt$")
+		const both = string.match(name, "^(%a+l)bt$")
 		if both then
 			return long(both, 0, 1, ops)
 		elseif name == "ssubltb" then
 			return long("ssubl", 1, 0, ops)
 		end
-		local base, half = string.sub(name, 1, -2), string.sub(name, -1)
+		const base, half = string.sub(name, 1, -2), string.sub(name, -1)
 		if half ~= "b" and half ~= "t" then
 			return nil
 		end
-		local first = if half == "t" then 1 else 0
+		const first = if half == "t" then 1 else 0
 		if base == "adcl" or base == "sbcl" then
 			return carried(base == "sbcl", first, ops)
 		elseif base == "pmull" then
@@ -660,11 +659,11 @@ function ScalableLanes.new(state: ScalableState.State)
 		return long(base, first, first, ops)
 	end
 
-	local function byNumber(name: string, d: Operand, p: Operand?, n: Operand, by: number): Step?
-		local bits = d.bits
-		local signed = string.sub(name, 1, 1) == "s"
+	const function byNumber(name: string, d: Operand, p: Operand?, n: Operand, by: number): Step?
+		const bits = d.bits
+		const signed = string.sub(name, 1, 1) == "s"
 		if name == "asrd" then
-			local a = lanes(n, bits, true)
+			const a = lanes(n, bits, true)
 			return state.lanesInto(d, p, bits, function(k)
 				local lo, hi = a(k)
 				if by == bits then
@@ -677,8 +676,8 @@ function ScalableLanes.new(state: ScalableState.State)
 				return sar(lo, hi, by)
 			end)
 		elseif name == "sri" or name == "sli" then
-			local move = if name == "sri" then shr else shl
-			local a, c = lanes(n, bits, false), lanes(d, bits, false)
+			const move = if name == "sri" then shr else shl
+			const a, c = lanes(n, bits, false), lanes(d, bits, false)
 			local ones, top = ONES, ONES
 			if bits < 64 then
 				ones, top = 2 ^ bits - 1, 0
@@ -687,59 +686,59 @@ function ScalableLanes.new(state: ScalableState.State)
 			return state.lanesInto(d, p, bits, function(k)
 				local lo, hi = a(k)
 				lo, hi = move(lo, hi, by)
-				local clo, chi = c(k)
+				const clo, chi = c(k)
 				return bit32.bor(lo, bit32.band(clo, bit32.bnot(ones))),
 					bit32.bor(hi, bit32.band(chi, bit32.bnot(top)))
 			end)
 		elseif name == "sqshlu" then
-			local a = lanes(n, bits, signed)
+			const a = lanes(n, bits, signed)
 			return state.lanesInto(d, p, bits, function(k)
-				local lo, hi = a(k)
+				const lo, hi = a(k)
 				return vector.shiftBy(lo, hi, by, bits, true, false, true, false)
 			end)
 		end
-		local rounds, last = string.match(name, "^[su](r?)s([hr])[ra]$")
+		const rounds, last = string.match(name, "^[su](r?)s([hr])[ra]$")
 		if not rounds then
 			return nil
 		end
-		local a, c = lanes(n, bits, signed), lanes(d, bits, false)
+		const a, c = lanes(n, bits, signed), lanes(d, bits, false)
 		return state.lanesInto(d, p, bits, function(k)
 			local lo, hi = a(k)
 			lo, hi = vector.shiftBy(lo, hi, -by, bits, signed, rounds == "r", false, signed)
 			if last == "r" then
-				local clo, chi = c(k)
+				const clo, chi = c(k)
 				return add(lo, hi, clo, chi)
 			end
 			return lo, hi
 		end)
 	end
 
-	local function paired(name: string, d: Operand, p: Operand?, m: Operand): Step?
-		local f, signed = pair(name, d.bits)
+	const function paired(name: string, d: Operand, p: Operand?, m: Operand): Step?
+		const f, signed = pair(name, d.bits)
 		if not f then
 			return nil
 		end
-		local a, b = lanes(d, d.bits, signed), lanes(m, d.bits, signed)
+		const a, b = lanes(d, d.bits, signed), lanes(m, d.bits, signed)
 		return state.lanesInto(d, p, d.bits, function(k)
-			local from = if k % 2 == 0 then a else b
-			local alo, ahi = from(k - k % 2)
-			local blo, bhi = from(k - k % 2 + 1)
+			const from = if k % 2 == 0 then a else b
+			const alo, ahi = from(k - k % 2)
+			const blo, bhi = from(k - k % 2 + 1)
 			return f(alo, ahi, blo, bhi, 0, 0)
 		end)
 	end
 
-	local function mixedSigns(name: string, d: Operand, p: Operand?, m: Operand): Step
+	const function mixedSigns(name: string, d: Operand, p: Operand?, m: Operand): Step
 		-- Signed lanes with unsigned ones added, or the other way round.
-		local signed, bits = name == "suqadd", d.bits
-		local a, b = lanes(d, bits, signed), lanes(m, bits, not signed)
+		const signed, bits = name == "suqadd", d.bits
+		const a, b = lanes(d, bits, signed), lanes(m, bits, not signed)
 		return state.lanesInto(d, p, bits, function(k)
-			local alo, ahi = a(k)
-			local blo, bhi = b(k)
-			local lo, hi = add(alo, ahi, blo, bhi)
+			const alo, ahi = a(k)
+			const blo, bhi = b(k)
+			const lo, hi = add(alo, ahi, blo, bhi)
 			if bits < 64 then
 				return vector.saturate(lo, hi, bits, true, signed)
 			elseif signed then
-				local carry = ArmState.below(lo, hi, blo, bhi)
+				const carry = ArmState.below(lo, hi, blo, bhi)
 				local past = hi >= SIGN
 				if ahi >= SIGN then
 					past = past and carry
@@ -760,15 +759,15 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	local function turnedAdd(name: string, own: { Operand }, p: Operand?): Step
-		local d, n, m = own[1], own[2], own[3]
-		local bits = d.bits
-		local a, b = lanes(n, bits, true), lanes(m, bits, true)
-		local saturates, back = name == "sqcadd", own[4].value == 270
+	const function turnedAdd(name: string, own: { Operand }, p: Operand?): Step
+		const d, n, m = own[1], own[2], own[3]
+		const bits = d.bits
+		const a, b = lanes(n, bits, true), lanes(m, bits, true)
+		const saturates, back = name == "sqcadd", own[4].value == 270
 		return state.lanesInto(d, p, bits, function(k)
-			local alo, ahi = a(k)
-			local blo, bhi = b(bit32.bxor(k, 1))
-			local minus = (k % 2 == 0) ~= back
+			const alo, ahi = a(k)
+			const blo, bhi = b(bit32.bxor(k, 1))
+			const minus = (k % 2 == 0) ~= back
 			if saturates then
 				return vector.saturatingAdd(alo, ahi, blo, bhi, bits, true, minus)
 			end
@@ -776,10 +775,10 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	local function turnedXor(own: { Operand }, p: Operand?): Step
-		local d, n, m = own[1], own[2], own[3]
-		local bits = d.bits
-		local a, b, by = lanes(n, bits, false), lanes(m, bits, false), own[4].value
+	const function turnedXor(own: { Operand }, p: Operand?): Step
+		const d, n, m = own[1], own[2], own[3]
+		const bits = d.bits
+		const a, b, by = lanes(n, bits, false), lanes(m, bits, false), own[4].value
 		return state.lanesInto(d, p, bits, function(k)
 			local alo, ahi = a(k)
 			local blo, bhi = b(k)
@@ -790,15 +789,15 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	local function clamped(name: string, d: Operand, p: Operand?, n: Operand, m: Operand): Step
-		local bits = d.bits
-		local signed = name == "sclamp"
-		local before = if signed then less else ArmState.below
-		local a, b, c = lanes(d, bits, signed), lanes(n, bits, signed), lanes(m, bits, signed)
+	const function clamped(name: string, d: Operand, p: Operand?, n: Operand, m: Operand): Step
+		const bits = d.bits
+		const signed = name == "sclamp"
+		const before = if signed then less else ArmState.below
+		const a, b, c = lanes(d, bits, signed), lanes(n, bits, signed), lanes(m, bits, signed)
 		return state.lanesInto(d, p, bits, function(k)
 			local lo, hi = a(k)
-			local blo, bhi = b(k)
-			local clo, chi = c(k)
+			const blo, bhi = b(k)
+			const clo, chi = c(k)
 			if before(lo, hi, blo, bhi) then
 				lo, hi = blo, bhi
 			end
@@ -809,25 +808,25 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
-	local function addedPairs(name: string, d: Operand, p: Operand?, n: Operand): Step
-		local bits = d.bits
-		local get = lanes(n, bits // 2, name == "sadalp")
-		local c = lanes(d, bits, false)
+	const function addedPairs(name: string, d: Operand, p: Operand?, n: Operand): Step
+		const bits = d.bits
+		const get = lanes(n, bits // 2, name == "sadalp")
+		const c = lanes(d, bits, false)
 		return state.lanesInto(d, p, bits, function(k)
 			local alo, ahi = get(2 * k)
-			local blo, bhi = get(2 * k + 1)
-			local clo, chi = c(k)
+			const blo, bhi = get(2 * k + 1)
+			const clo, chi = c(k)
 			alo, ahi = add(alo, ahi, blo, bhi)
 			return add(clo, chi, alo, ahi)
 		end)
 	end
 
-	local function second(name: string, n: Operand, m: Operand, bits: number, signed: boolean): Lane
+	const function second(name: string, n: Operand, m: Operand, bits: number, signed: boolean): Lane
 		if m.kind == "imm" or n.kind == "imm" then
 			return lanes(m, bits, signed)
 		elseif m.bits > bits then
 			-- A shift's amounts may be in 64-bit lanes.
-			local get, per = lanes(m, m.bits, false), m.bits // bits
+			const get, per = lanes(m, m.bits, false), m.bits // bits
 			return function(k: number)
 				return get(k // per)
 			end
@@ -839,10 +838,10 @@ function ScalableLanes.new(state: ScalableState.State)
 		return lanes(m, m.bits, signed)
 	end
 
-	local function rest(name: string, ops: { Operand }): Step?
-		local own, p = ScalableState.governed(ops)
+	const function rest(name: string, ops: { Operand }): Step?
+		const own, p = ScalableState.governed(ops)
 		local d, n, m = own[1], own[2], own[3]
-		local bits = d.bits
+		const bits = d.bits
 		if string.find(name, "^[su][mu]?[su]?dot$") or string.find(name, "^u?[su]mmla$") then
 			return dot(name, own)
 		elseif name == "cdot" or name == "cmla" or name == "sqrdcmlah" then
@@ -860,7 +859,7 @@ function ScalableLanes.new(state: ScalableState.State)
 		elseif name == "suqadd" or name == "usqadd" then
 			return mixedSigns(name, d, p, m)
 		elseif name == "mad" or name == "msb" then
-			local f = pair(if name == "mad" then "mla" else "mls", bits) :: Element
+			const f = pair(if name == "mad" then "mla" else "mls", bits) :: Element
 			return two(
 				d,
 				p,
@@ -877,31 +876,31 @@ function ScalableLanes.new(state: ScalableState.State)
 		elseif name == "rax1" or name == "sm4ekey" then
 			return extension.crypto(name, slot(d), slot(n), slot(m))
 		elseif #own == 2 then
-			local f, signed = single(name, bits)
+			const f, signed = single(name, bits)
 			if not f then
 				return nil
 			end
-			local a = lanes(n, bits, signed)
+			const a = lanes(n, bits, signed)
 			return state.lanesInto(d, p, bits, function(k)
 				return f(a(k))
 			end)
 		elseif #own ~= 3 then
 			return nil
 		elseif m.kind == "imm" then
-			local step = byNumber(name, d, p, n, m.value)
+			const step = byNumber(name, d, p, n, m.value)
 			if step then
 				return step
 			end
 		end
-		local base = string.match(name, "^([%a]+)p$")
+		const base = string.match(name, "^([%a]+)p$")
 		if base and p then
 			return paired(base, d, p, m)
 		end
-		local plain = REVERSED[name]
+		const plain = REVERSED[name]
 		if plain then
 			n, m = m, n
 		end
-		local f, signed = pair(plain or name, bits)
+		const f, signed = pair(plain or name, bits)
 		if not f then
 			return nil
 		end
@@ -920,12 +919,10 @@ function ScalableLanes.new(state: ScalableState.State)
 		if #ops < 2 or ops[1].kind ~= "z" then
 			return nil
 		end
-		local step = widening(name, ops) or rest(name, ops)
+		const step = widening(name, ops) or rest(name, ops)
 		if step and string.find(name, "^[su]u?s?q") then
 			return state.quietly(step)
 		end
 		return step
 	end
 end
-
-return ScalableLanes

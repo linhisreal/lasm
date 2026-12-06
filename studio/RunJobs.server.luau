@@ -1,11 +1,11 @@
 --!strict
--- This VM's own copy of the runtime and the program. Only the serial phase may load them.
-local actor = script:GetActor() :: Actor
-local home = (actor:WaitForChild("Home") :: ObjectValue).Value :: Actor
-local slot = actor:GetAttribute("Slot")
+const actor = script:GetActor() :: Actor
+const home = (actor:WaitForChild("Home") :: ObjectValue).Value :: Actor
+const slot = actor:GetAttribute("Slot")
 local worker
 
 actor:BindToMessage("load", function(runtime: ModuleScript, module: ModuleScript)
+	-- Each VM loads its own copy, which only the serial phase may do.
 	worker = (require :: any)(runtime).worker((require :: any)(module))
 	home:SendMessage("ready", actor.Name, slot)
 end)

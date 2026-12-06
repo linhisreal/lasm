@@ -25,8 +25,16 @@ return {
 		return {
 			[0x80000000] = function(): number?
 				do
-					local w1: number, w2: number, w3: number, w4: number =
-						simd.adds16(r[32], r[33], r[34], r[35], r[36], r[37], r[38], r[39])
+					local w1: number, w2: number, w3: number, w4: number = simd.adds16(
+						r[32],
+						r[33],
+						r[34],
+						r[35],
+						r[36],
+						r[37],
+						r[38],
+						r[39]
+					)
 					r[168], r[169], r[170], r[171] = w1, w2, w3, w4
 				end
 				r[0] = simd.movemask8(r[32], r[33], r[34], r[35]) :: number

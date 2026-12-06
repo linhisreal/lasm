@@ -1,29 +1,33 @@
 --!strict
-local ArmState = require("../ArmState")
-local Int32 = require("../../math/Int32")
-local ScalableCode = require("./ScalableCode")
-local ScalableMemory = require("./ScalableMemory")
-local ScalableState = require("./ScalableState")
+const ScalableCode = require("./ScalableCode")
+const ScalableMemory = require("./ScalableMemory")
+const ScalableState = require("./ScalableState")
+const ArmState = require("@lasm/arm/ArmState")
+const Int32 = require("@lasm/math/Int32")
+
+type Operand = ScalableCode.Operand
 
 type Step = ArmState.Step
-type Operand = ScalableCode.Operand
 type Numbers = { number }
 type Element = (a: number, b: number, c: number) -> number
 type Way = { f: Element, a: boolean, b: boolean, c: boolean }
 
-local TWO_32 = 4294967296
-local PART = ScalableState.PART
-local band, bor, bxor, extract = bit32.band, bit32.bor, bit32.bxor, bit32.extract
-local byteswap, countlz, lrotate, rshift =
-	bit32.byteswap, bit32.countlz, bit32.lrotate, bit32.rshift
+const TWO_32 = 4294967296
+const PART = ScalableState.PART
+const band, bor, bxor, extract = bit32.band, bit32.bor, bit32.bxor, bit32.extract
+const byteswap, countlz, lrotate, rshift =
+	bit32.byteswap,
+	bit32.countlz,
+	bit32.lrotate,
+	bit32.rshift
 
-local REVERSED: { [string]: string } = {}
+const REVERSED: { [string]: string } = {}
 for name in string.gmatch("asr lsl lsr shsub uhsub sqsub uqsub srshl urshl sqrshl uqrshl", "%a+") do
 	REVERSED[name .. "r"] = name
 end
 REVERSED.sqshlr, REVERSED.uqshlr, REVERSED.sdivr, REVERSED.udivr = "sqshl", "uqshl", "sdiv", "udiv"
 
-local function moved(a: number, by: number, rounds: boolean): number
+const function moved(a: number, by: number, rounds: boolean): number
 	-- `a` times 2^`by`, or shifted right by minus that.
 	by = math.clamp(by, -64, 64)
 	if by >= 0 then
@@ -32,35 +36,36 @@ local function moved(a: number, by: number, rounds: boolean): number
 	return (a + (if rounds then 2 ^ (-by - 1) else 0)) // 2 ^ -by
 end
 
-local function count(x: number): number
+const function count(x: number): number
 	x -= band(rshift(x, 1), 0x55555555)
 	x = band(x, 0x33333333) + band(rshift(x, 2), 0x33333333)
 	x = band(x + rshift(x, 4), 0x0F0F0F0F)
 	return (x + x // 0x100 + x // 0x10000 + x // 0x1000000) % 0x40
 end
 
-local function turned(x: number): number
+const function turned(x: number): number
 	x = band(rshift(x, 1), 0x55555555) + band(x, 0x55555555) * 2
 	x = band(rshift(x, 2), 0x33333333) + band(x, 0x33333333) * 4
 	x = band(rshift(x, 4), 0x0F0F0F0F) + band(x, 0x0F0F0F0F) * 16
 	return byteswap(x)
 end
 
-local function towardZero(x: number): number
+const function towardZero(x: number): number
 	return if x < 0 then math.ceil(x) else math.floor(x)
 end
 
-local function ways(bits: number): { [string]: Way }
-	local size = 2 ^ bits
-	local all: { [string]: Way } = {}
-	local function way(name: string, signed: boolean, f: Element)
+const function ways(bits: number): { [string]: Way }
+	const size = 2 ^ bits
+	const all: { [string]: Way } = {}
+	const function way(name: string, signed: boolean, f: Element)
 		all[name] = { f = f, a = signed, b = signed, c = signed }
 	end
 
 	for _, s in { "s", "u" } do
-		local signed = s == "s"
-		local least, most =
-			if signed then -size / 2 else 0, if signed then size / 2 - 1 else size - 1
+		const signed = s == "s"
+		const least, most =
+			if signed then -size / 2 else 0,
+			if signed then size / 2 - 1 else size - 1
 		way(s .. "max", signed, function(a, b)
 			return math.max(a, b)
 		end)
@@ -95,7 +100,7 @@ local function ways(bits: number): { [string]: Way }
 			return if b == 0 then 0 else towardZero(a / b)
 		end)
 		for _, r in { "", "r" } do
-			local rounds = r == "r"
+			const rounds = r == "r"
 			way(s .. "q" .. r .. "shl", signed, function(a, b)
 				return math.clamp(moved(a, b, rounds), least, most)
 			end)
@@ -117,7 +122,7 @@ local function ways(bits: number): { [string]: Way }
 			end)
 		end
 	end
-	local least, most = -size / 2, size / 2 - 1
+	const least, most = -size / 2, size / 2 - 1
 	way("suqadd", true, function(a, b)
 		return math.clamp(a + b, least, most)
 	end)
@@ -172,10 +177,10 @@ local function ways(bits: number): { [string]: Way }
 	return all
 end
 
-local WAYS = { [8] = ways(8), [16] = ways(16), [32] = ways(32) }
+const WAYS = { [8] = ways(8), [16] = ways(16), [32] = ways(32) }
 
-local function single(name: string, bits: number): (((number) -> number)?, boolean)
-	local size = 2 ^ bits
+const function single(name: string, bits: number): (((number) -> number)?, boolean)
+	const size = 2 ^ bits
 	if name == "abs" then
 		return math.abs, true
 	elseif name == "neg" then
@@ -183,11 +188,10 @@ local function single(name: string, bits: number): (((number) -> number)?, boole
 			return -a
 		end, true
 	elseif name == "sqabs" or name == "sqneg" then
-		local most = size / 2 - 1
+		const most = size / 2 - 1
 		return function(a)
 			return math.min(if a < 0 or name == "sqneg" then -a else a, most)
-		end,
-			true
+		end, true
 	elseif name == "cnot" then
 		return function(a)
 			return if a == 0 then 1 else 0
@@ -215,20 +219,19 @@ local function single(name: string, bits: number): (((number) -> number)?, boole
 			return lrotate(a, 16)
 		end, false
 	end
-	local sign, letter = string.match(name, "^([su])xt([bh])$")
+	const sign, letter = string.match(name, "^([su])xt([bh])$")
 	if sign then
-		local from = if letter == "b" then 0x100 else 0x10000
+		const from = if letter == "b" then 0x100 else 0x10000
 		return function(a)
 			a %= from
 			return if sign == "s" and a >= from / 2 then a - from else a
-		end,
-			false
+		end, false
 	end
 	return nil, false
 end
 
-local function widened(kind: string, bits: number): (Element?, boolean)
-	local least, most = -2 ^ (bits - 1), 2 ^ (bits - 1) - 1
+const function widened(kind: string, bits: number): (Element?, boolean)
+	const least, most = -2 ^ (bits - 1), 2 ^ (bits - 1) - 1
 	if kind == "add" or kind == "addw" then
 		return function(a, b)
 			return a + b
@@ -266,22 +269,20 @@ local function widened(kind: string, bits: number): (Element?, boolean)
 	elseif kind == "qdmla" then
 		return function(a, b, c)
 			return math.clamp(c + math.min(2 * a * b, most), least, most)
-		end,
-			true
+		end, true
 	elseif kind == "qdmls" then
 		return function(a, b, c)
 			return math.clamp(c - math.min(2 * a * b, most), least, most)
-		end,
-			true
+		end, true
 	end
 	return nil, false
 end
 
-local function narrowed(base: string, bits: number, by: number): (Element?, boolean)
-	local size = 2 ^ bits
-	local up, op = string.match(base, "^(r?)(%a%a%a)hn$")
+const function narrowed(base: string, bits: number, by: number): (Element?, boolean)
+	const size = 2 ^ bits
+	const up, op = string.match(base, "^(r?)(%a%a%a)hn$")
 	if op == "add" or op == "sub" then
-		local sign, half = if op == "add" then 1 else -1, if up == "r" then size / 2 else 0
+		const sign, half = if op == "add" then 1 else -1, if up == "r" then size / 2 else 0
 		return function(a, b)
 			return (a + sign * b + half) // size % size
 		end, false
@@ -296,37 +297,35 @@ local function narrowed(base: string, bits: number, by: number): (Element?, bool
 	if not from then
 		return nil, false
 	end
-	local half, unit = if rounds == "r" then 2 ^ (by - 1) else 0, 2 ^ by
+	const half, unit = if rounds == "r" then 2 ^ (by - 1) else 0, 2 ^ by
 	if from == "" then
 		return function(a)
 			return (a + half) // unit % size
 		end, false
 	end
-	local signed = from == "s" and unsigned == ""
-	local least, most = if signed then -size / 2 else 0, if signed then size / 2 - 1 else size - 1
+	const signed = from == "s" and unsigned == ""
+	const least, most = if signed then -size / 2 else 0, if signed then size / 2 - 1 else size - 1
 	return function(a)
 		return math.clamp((a + half) // unit, least, most)
 	end, from == "s"
 end
 
-local ScalableNumbers = {}
-
-function ScalableNumbers.new(
+export function new(
 	state: ScalableState.State,
 	memory: ScalableMemory.Memory
 ): (name: string, ops: { Operand }, general: Step) -> Step?
 	-- `general` does the same for what a step can't.
-	local r, cpu, words, slot, full = state.r, state.cpu, state.words, state.slot, state.full
-	local m, SIZE = cpu.m, state.size
-	local bytes = buffer.create(SIZE)
-	local left: Numbers, right: Numbers, old: Numbers, out: Numbers = {}, {}, {}, {}
+	const r, cpu, words, slot, full = state.r, state.cpu, state.words, state.slot, state.full
+	const m, SIZE = cpu.m, state.size
+	const bytes = buffer.create(SIZE)
+	const left: Numbers, right: Numbers, old: Numbers, out: Numbers = {}, {}, {}, {}
 
-	local function loadLanes(to: Numbers, at: number, bits: number, signed: boolean, past: number?)
+	const function loadLanes(to: Numbers, at: number, bits: number, signed: boolean, past: number?)
 		local k = past or 0
 		if bits == 32 then
 			for _, w in words do
 				k += 1
-				local x = r[at + w]
+				const x = r[at + w]
 				to[k] = if signed and x >= 0x80000000 then x - TWO_32 else x
 			end
 			return
@@ -355,11 +354,11 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function storeLanes(at: number, from: Numbers, bits: number)
+	const function storeLanes(at: number, from: Numbers, bits: number)
 		-- What doesn't fit a lane wraps.
 		if bits == 64 then
 			for i = 1, #words, 2 do
-				local x, to = from[(i + 1) // 2], at + words[i]
+				const x, to = from[(i + 1) // 2], at + words[i]
 				r[to], r[to + 1] = x % TWO_32, x // TWO_32 % TWO_32
 			end
 			return
@@ -382,7 +381,7 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function reading(op: Operand, bits: number, signed: boolean): ((to: Numbers) -> ())?
+	const function reading(op: Operand, bits: number, signed: boolean): ((to: Numbers) -> ())?
 		-- An index is one of each 128 bits.
 		if op.kind == "imm" then
 			local x = if op.hi > 0 then op.lo - TWO_32 else op.lo
@@ -397,17 +396,17 @@ function ScalableNumbers.new(
 		elseif op.kind ~= "z" or op.bits ~= bits then
 			return nil
 		end
-		local at, index = slot(op), op.index
+		const at, index = slot(op), op.index
 		if not index then
 			return function(to)
 				loadLanes(to, at, bits, signed)
 			end
 		end
-		local per = 128 // bits
+		const per = 128 // bits
 		return function(to)
 			loadLanes(to, at, bits, signed)
 			for k = 1, 8 * SIZE // bits, per do
-				local x = to[k + index]
+				const x = to[k + index]
 				for i = k, k + per - 1 do
 					to[i] = x
 				end
@@ -415,7 +414,7 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function each(
+	const function each(
 		d: Operand,
 		p: Operand?,
 		f: Element,
@@ -423,10 +422,10 @@ function ScalableNumbers.new(
 		b: ((Numbers) -> ())?,
 		signed: boolean
 	): Step
-		local to, bits = slot(d), d.bits
-		local on, zeroes = if p then slot(p) else 0, p ~= nil and p.how == "z"
-		local lanes, slots, at = 8 * SIZE // bits, state.spots[bits].slots, state.spots[bits].at
-		local second, other = b or a, if b then right else left
+		const to, bits = slot(d), d.bits
+		const on, zeroes = if p then slot(p) else 0, p ~= nil and p.how == "z"
+		const lanes, slots, at = 8 * SIZE // bits, state.spots[bits].slots, state.spots[bits].at
+		const second, other = b or a, if b then right else left
 		return function()
 			a(left)
 			if other ~= left then
@@ -439,11 +438,13 @@ function ScalableNumbers.new(
 				end
 			else
 				for k = 1, lanes do
-					local c = old[k]
-					out[k] = if extract(r[on + slots[k]], at[k]) == 1
-						then f(left[k], other[k], c)
-						elseif zeroes then 0
-						else c
+					const c = old[k]
+					out[k] = if extract(r[on + slots[k]], at[k]) == 1 then
+							f(left[k], other[k], c)
+						elseif zeroes then
+							0
+						else
+							c
 				end
 			end
 			storeLanes(to, out, bits)
@@ -451,23 +452,23 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function lanewise(name: string, own: { Operand }, p: Operand?): Step?
+	const function lanewise(name: string, own: { Operand }, p: Operand?): Step?
 		local d, n, k = own[1], own[2], own[3]
-		local bits = d.bits
+		const bits = d.bits
 		if bits > 32 then
 			return nil
 		elseif #own == 2 then
-			local f, signed = single(name, bits)
-			local a = if n.index then nil else reading(n, bits, signed)
+			const f, signed = single(name, bits)
+			const a = if n.index then nil else reading(n, bits, signed)
 			return if f and a then each(d, p, f :: any, a, nil, signed) else nil
 		elseif #own ~= 3 then
 			return nil
 		end
-		local plain = REVERSED[name]
+		const plain = REVERSED[name]
 		if plain then
 			name, n, k = plain, k, n
 		end
-		local pairwise = p and string.match(name, "^([asu]%a+)p$")
+		const pairwise = p and string.match(name, "^([asu]%a+)p$")
 		local way = WAYS[bits][pairwise or name]
 		if pairwise == "add" then
 			way = {
@@ -482,12 +483,12 @@ function ScalableNumbers.new(
 		if not way or name == "sqshlu" and k.kind ~= "imm" then
 			return nil
 		end
-		local a, b = reading(n, bits, way.a), reading(k, bits, way.b)
+		const a, b = reading(n, bits, way.a), reading(k, bits, way.b)
 		if not a or not b then
 			return nil
 		elseif pairwise then
-			local lanes, first, second = 8 * SIZE // bits, a, b
-			local x: Numbers, y: Numbers = {}, {}
+			const lanes, first, second = 8 * SIZE // bits, a, b
+			const x: Numbers, y: Numbers = {}, {}
 			return each(d, p, way.f, function(to)
 				first(x)
 				second(y)
@@ -503,17 +504,17 @@ function ScalableNumbers.new(
 		return each(d, p, way.f, a, b, way.c)
 	end
 
-	local function halves(
+	const function halves(
 		op: Operand,
 		bits: number,
 		signed: boolean,
 		first: number
 	): ((to: Numbers) -> ())?
-		local read = reading(op, bits // 2, signed)
+		const read = reading(op, bits // 2, signed)
 		if not read then
 			return nil
 		end
-		local get, all: Numbers = read, {}
+		const get, all: Numbers = read, {}
 		return function(to: Numbers)
 			get(all)
 			for k = 1, 8 * SIZE // bits do
@@ -522,18 +523,18 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function widening(name: string, own: { Operand }): Step?
-		local d, n, k = own[1], own[2], own[3]
-		local bits = d.bits
+	const function widening(name: string, own: { Operand }): Step?
+		const d, n, k = own[1], own[2], own[3]
+		const bits = d.bits
 		if #own ~= 3 or bits < 16 or bits > 64 or not k then
 			return nil
 		end
-		local sign, whole, which = string.match(name, "^([su])(%a+)([bt])$")
+		const sign, whole, which = string.match(name, "^([su])(%a+)([bt])$")
 		if not sign or not whole then
 			return nil
 		end
 		local kind: string = whole
-		local signed = sign == "s"
+		const signed = sign == "s"
 		local first = if which == "t" then 1 else 0
 		local second = first
 		if string.sub(kind, -2) == "lb" and which == "t" then
@@ -543,15 +544,16 @@ function ScalableNumbers.new(
 			first = 1
 		end
 		if kind == "shll" then
-			local by = 2 ^ k.value
-			local a = halves(n, bits, signed, first)
-			return if a
-				then each(d, nil, function(x)
-					return x * by
-				end, a, nil, signed)
-				else nil
+			const by = 2 ^ k.value
+			const a = halves(n, bits, signed, first)
+			return if a then
+					each(d, nil, function(x)
+						return x * by
+					end, a, nil, signed)
+				else
+					nil
 		end
-		local wide = string.sub(kind, -1) == "w"
+		const wide = string.sub(kind, -1) == "w"
 		if not wide then
 			if string.sub(kind, -1) ~= "l" then
 				return nil
@@ -561,26 +563,26 @@ function ScalableNumbers.new(
 		if bits == 64 and wide then
 			return nil
 		end
-		local f, uses = widened(kind, bits)
-		local a = if wide then reading(n, bits, signed) else halves(n, bits, signed, first)
-		local b = halves(k, bits, signed, second)
+		const f, uses = widened(kind, bits)
+		const a = if wide then reading(n, bits, signed) else halves(n, bits, signed, first)
+		const b = halves(k, bits, signed, second)
 		return if f and a and b then each(d, nil, f, a, b, uses and signed) else nil
 	end
 
-	local function narrowing(name: string, own: { Operand }): Step?
-		local d, n, k = own[1], own[2], own[3]
-		local bits, top = d.bits, string.sub(name, -1) == "t"
+	const function narrowing(name: string, own: { Operand }): Step?
+		const d, n, k = own[1], own[2], own[3]
+		const bits, top = d.bits, string.sub(name, -1) == "t"
 		if bits > 16 or n.kind ~= "z" or n.bits ~= 2 * bits or n.count > 1 then
 			return nil
 		end
-		local f, signed = narrowed(string.sub(name, 1, -2), bits, if k then k.value else 0)
-		local a = reading(n, 2 * bits, signed)
-		local b = if k and k.kind == "z" then reading(k, 2 * bits, signed) else nil
+		const f, signed = narrowed(string.sub(name, 1, -2), bits, if k then k.value else 0)
+		const a = reading(n, 2 * bits, signed)
+		const b = if k and k.kind == "z" then reading(k, 2 * bits, signed) else nil
 		if not f or not a or not string.find(name, "n[bt]$") then
 			return nil
 		end
-		local first, second, run = a, b or a, f
-		local to, other = slot(d), if b then right else left
+		const first, second, run = a, b or a, f
+		const to, other = slot(d), if b then right else left
 		return function()
 			first(left)
 			if other ~= left then
@@ -590,7 +592,7 @@ function ScalableNumbers.new(
 				loadLanes(out, to, bits, false)
 			end
 			for i = 1, 4 * SIZE // bits do
-				local x = run(left[i], other[i], 0)
+				const x = run(left[i], other[i], 0)
 				if top then
 					out[2 * i] = x
 				else
@@ -602,41 +604,42 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function dot(name: string, own: { Operand }): Step?
-		local signs = string.match(name, "^([su]+)dot$")
-		local d, n, k = own[1], own[2], own[3]
+	const function dot(name: string, own: { Operand }): Step?
+		const signs = string.match(name, "^([su]+)dot$")
+		const d, n, k = own[1], own[2], own[3]
 		if not signs or #own ~= 3 or d.bits ~= 32 or n.bits ~= 8 or n.count > 1 then
 			return nil
 		end
-		local a = reading(n, 8, string.sub(signs, 1, 1) == "s")
-		local from, to = slot(k), slot(d)
-		local index = k.index :: number
-		local signed = string.sub(signs, -1) == "s"
+		const a = reading(n, 8, string.sub(signs, 1, 1) == "s")
+		const from, to = slot(k), slot(d)
+		const index = k.index :: number
+		const signed = string.sub(signs, -1) == "s"
 		if not a then
 			return nil
 		end
-		local first = a
+		const first = a
 		return function()
 			first(left)
 			loadLanes(right, from, 8, signed)
 			for i, w in words do
-				local at = 4 * i - 3
-				local x = if k.index then 4 * (i - 1 - (i - 1) % 4 + index) + 1 else at
+				const at = 4 * i - 3
+				const x = if k.index then 4 * (i - 1 - (i - 1) % 4 + index) + 1 else at
 				r[to + w] = (
 					r[to + w]
 					+ left[at] * right[x]
 					+ left[at + 1] * right[x + 1]
 					+ left[at + 2] * right[x + 2]
 					+ left[at + 3] * right[x + 3]
-				) % TWO_32
+				)
+					% TWO_32
 			end
 			return nil
 		end
 	end
 
-	local function placed(d: Operand, n: number, k: number, bits: number, order: Numbers): Step
-		local to = slot(d)
-		local lanes = 8 * SIZE // bits
+	const function placed(d: Operand, n: number, k: number, bits: number, order: Numbers): Step
+		const to = slot(d)
+		const lanes = 8 * SIZE // bits
 		return function()
 			loadLanes(left, n, bits, false)
 			if k ~= n then
@@ -650,16 +653,16 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function arranged(name: string, ops: { Operand }): Step?
-		local d, n, k = ops[1], ops[2], ops[3]
-		local bits = math.min(d.bits, 32)
-		local lanes, per = 8 * SIZE // d.bits, d.bits // bits
-		local kind, half = string.match(name, "^(%a+)([12])$")
-		local order: Numbers = {}
+	const function arranged(name: string, ops: { Operand }): Step?
+		const d, n, k = ops[1], ops[2], ops[3]
+		const bits = math.min(d.bits, 32)
+		const lanes, per = 8 * SIZE // d.bits, d.bits // bits
+		const kind, half = string.match(name, "^(%a+)([12])$")
+		const order: Numbers = {}
 		if lanes % 2 == 1 or n.kind ~= "z" or n.index then
 			return nil
 		elseif kind == "zip" or kind == "uzp" or kind == "trn" then
-			local more = if half == "2" then 1 else 0
+			const more = if half == "2" then 1 else 0
 			for i = 0, lanes - 1 do
 				local from
 				if kind == "uzp" then
@@ -672,7 +675,7 @@ function ScalableNumbers.new(
 					table.insert(order, from * per + part)
 				end
 			end
-			local a, b = slot(n), slot(k)
+			const a, b = slot(n), slot(k)
 			if a == b then
 				for i, from in order do
 					order[i] = (from - 1) % (lanes * per) + 1
@@ -688,10 +691,10 @@ function ScalableNumbers.new(
 			return placed(d, slot(n), slot(n), bits, order)
 		elseif name == "ext" then
 			local by, a = ops[#ops].value, slot(n)
-			local b = if #ops == 4 then slot(k) else ScalableState.after(a)
+			const b = if #ops == 4 then slot(k) else ScalableState.after(a)
 			by = if by < SIZE then by else 0
 			for i = 1, SIZE do
-				local from = i + by
+				const from = i + by
 				table.insert(order, if a == b then (from - 1) % SIZE + 1 else from)
 			end
 			return placed(d, a, b, 8, order)
@@ -701,25 +704,25 @@ function ScalableNumbers.new(
 				table.insert(tables, at)
 				at = ScalableState.after(at)
 			end
-			local to, indices = slot(d), slot(k)
+			const to, indices = slot(d), slot(k)
 			return function()
 				for i, from in tables do
 					loadLanes(left, from, bits, false, (i - 1) * lanes)
 				end
 				loadLanes(right, indices, bits, false)
-				local past = #tables * lanes
+				const past = #tables * lanes
 				for i = 1, lanes do
-					local from = right[i]
+					const from = right[i]
 					out[i] = if from < past then left[from + 1] else 0
 				end
 				storeLanes(to, out, bits)
 				return nil
 			end
 		end
-		local sign, which = string.match(name, "^([su])unpk(%a%a)$")
+		const sign, which = string.match(name, "^([su])unpk(%a%a)$")
 		if sign and d.bits <= 32 then
-			local from, to = slot(n), slot(d)
-			local past = if which == "hi" then lanes else 0
+			const from, to = slot(n), slot(d)
+			const past = if which == "hi" then lanes else 0
 			return function()
 				loadLanes(left, from, bits // 2, sign == "s")
 				for i = 1, lanes do
@@ -732,18 +735,19 @@ function ScalableNumbers.new(
 		return nil
 	end
 
-	local function counted(ops: { Operand }): Step?
-		local d, n, k = ops[1], ops[2], ops[3]
-		local bits = d.bits
+	const function counted(ops: { Operand }): Step?
+		const d, n, k = ops[1], ops[2], ops[3]
+		const bits = d.bits
 		if bits > 32 then
 			return nil
 		end
-		local to, x, y = slot(d), n.lo, k.lo
-		local from, by =
-			if n.kind == "r" then slot(n) else nil, if k.kind == "r" then slot(k) else nil
+		const to, x, y = slot(d), n.lo, k.lo
+		const from, by =
+			if n.kind == "r" then slot(n) else nil,
+			if k.kind == "r" then slot(k) else nil
 		return function()
 			local value = if from then r[from] else x
-			local step = (if by then r[by] else y) % 2 ^ bits
+			const step = (if by then r[by] else y) % 2 ^ bits
 			for i = 1, 8 * SIZE // bits do
 				out[i] = value
 				value = (value + step) % TWO_32
@@ -753,36 +757,43 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function reduction(name: string, ops: { Operand }): Step?
-		local d, p, n = ops[1], ops[2], ops[3]
-		local sign, how = string.match(name, "^([su]?)(%a%a%a?)v$")
+	const function reduction(name: string, ops: { Operand }): Step?
+		const d, p, n = ops[1], ops[2], ops[3]
+		const sign, how = string.match(name, "^([su]?)(%a%a%a?)v$")
 		if d.kind ~= "f" or not how or not n or n.kind ~= "z" or n.bits > 32 then
 			return nil
 		end
-		local bits, signed = n.bits, sign == "s"
+		const bits, signed = n.bits, sign == "s"
 		local least, most = if signed then -2 ^ (bits - 1) else 0, 2 ^ bits - 1
 		if signed then
 			most = -least - 1
 		end
-		local start = ({ add = 0, max = least, min = most, ["and"] = most, ["or"] = 0, eor = 0 })[how]
+		const start = ({ add = 0, max = least, min = most, ["and"] = most, ["or"] = 0, eor = 0 })[
+			how
+		]
 		if not start or (how == "add" or how == "max" or how == "min") ~= (sign ~= "") then
 			return nil
 		end
-		local to, from, on = slot(d), slot(n), slot(p)
-		local slots, at = state.spots[bits].slots, state.spots[bits].at
+		const to, from, on = slot(d), slot(n), slot(p)
+		const slots, at = state.spots[bits].slots, state.spots[bits].at
 		return function()
 			loadLanes(left, from, bits, signed)
 			local x = start
 			for k = 1, 8 * SIZE // bits do
 				if extract(r[on + slots[k]], at[k]) == 1 then
-					local y = left[k]
-					x = if how == "add"
-						then x + y
-						elseif how == "max" then math.max(x, y)
-						elseif how == "min" then math.min(x, y)
-						elseif how == "and" then band(x, y)
-						elseif how == "or" then bor(x, y)
-						else bxor(x, y)
+					const y = left[k]
+					x = if how == "add" then
+							x + y
+						elseif how == "max" then
+							math.max(x, y)
+						elseif how == "min" then
+							math.min(x, y)
+						elseif how == "and" then
+							band(x, y)
+						elseif how == "or" then
+							bor(x, y)
+						else
+							bxor(x, y)
 				end
 			end
 			state.single(to, d.bits, x % TWO_32, x // TWO_32 % TWO_32)
@@ -790,27 +801,27 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function comparison(name: string, ops: { Operand }): Step?
-		local how = string.match(name, "^cmp(%a%a)$")
+	const function comparison(name: string, ops: { Operand }): Step?
+		const how = string.match(name, "^cmp(%a%a)$")
 		local p, n, k = ops[2], ops[3], ops[4]
 		if not how or not k or n.bits > 16 then
 			return nil
 		end
-		local bits = n.bits
-		local signed = string.find("gt ge lt le", how) ~= nil
+		const bits = n.bits
+		const signed = string.find("gt ge lt le", how) ~= nil
 		if how == "lt" or how == "le" or how == "lo" or how == "ls" then
 			n, k = k, n
 		end
-		local a, b = reading(n, bits, signed), reading(k, bits, signed)
+		const a, b = reading(n, bits, signed), reading(k, bits, signed)
 		if not a or not b then
 			return nil
 		end
-		local first, second = a, b
-		local equal = how == "eq" or how == "ge" or how == "le" or how == "hs" or how == "ls"
-		local more, other = how ~= "eq", how == "ne"
-		local on, found = state.read(slot(p), bits), {} :: { [number]: number }
-		local slots, at = state.spots[bits].slots, state.spots[bits].at
-		local set = state.mask(slot(ops[1]), function(w)
+		const first, second = a, b
+		const equal = how == "eq" or how == "ge" or how == "le" or how == "hs" or how == "ls"
+		const more, other = how ~= "eq", how == "ne"
+		const on, found = state.read(slot(p), bits), {} :: { [number]: number }
+		const slots, at = state.spots[bits].slots, state.spots[bits].at
+		const set = state.mask(slot(ops[1]), function(w)
 			return band(found[w], on(w))
 		end, on)
 		return function()
@@ -820,7 +831,7 @@ function ScalableNumbers.new(
 				found[w] = 0
 			end
 			for i = 1, 8 * SIZE // bits do
-				local x, y = left[i], right[i]
+				const x, y = left[i], right[i]
 				if if x == y then equal elseif x > y then more else other then
 					found[slots[i]] += 2 ^ at[i]
 				end
@@ -829,41 +840,41 @@ function ScalableNumbers.new(
 		end
 	end
 
-	local function structures(name: string, ops: { Operand }, general: Step): Step?
-		local way, number, letter = string.match(name, "^([ls][dt])([234])([bhw])$")
-		local reg, mem = ops[1], ops[3]
+	const function structures(name: string, ops: { Operand }, general: Step): Step?
+		const way, number, letter = string.match(name, "^([ls][dt])([234])([bhw])$")
+		const reg, mem = ops[1], ops[3]
 		if not way or cpu.signed or cpu.expect or #ops ~= 3 then
 			return nil
 		end
-		local base, offset = mem.base :: Operand, mem.offset
+		const base, offset = mem.base :: Operand, mem.offset
 		if base.kind ~= "r" or offset and offset.kind == "z" then
 			return nil
 		end
 		local free: (number, number, number) -> boolean = cpu.span
 		if way == "st" then
-			local stores = cpu.stores
+			const stores = cpu.stores
 			if not stores then
 				return nil
 			end
 			free = stores
 		end
-		local many = tonumber(number) :: number
-		local size = ({ b = 1, h = 2, w = 4 })[letter :: string] :: number
-		local bits, lanes, apart = 8 * size, SIZE // size, many * size
-		local spot = memory.place(mem, bits, size, SIZE).spot
-		local on, slots, at = slot(ops[2]), state.spots[bits].slots, state.spots[bits].at
-		local regs = {}
+		const many = tonumber(number) :: number
+		const size = ({ b = 1, h = 2, w = 4 })[letter :: string] :: number
+		const bits, lanes, apart = 8 * size, SIZE // size, many * size
+		const spot = memory.place(mem, bits, size, SIZE).spot
+		const on, slots, at = slot(ops[2]), state.spots[bits].slots, state.spots[bits].at
+		const regs = {}
 		local to = slot(reg)
 		for _ = 1, many do
 			table.insert(regs, to)
 			to = ScalableState.after(to)
 		end
 		return function()
-			local from = spot(0)
+			const from = spot(0)
 			if not free(from, 0, many * SIZE) then
 				return general()
 			end
-			local all = full(on, bits)
+			const all = full(on, bits)
 			for j, one in regs do
 				local addr = from + (j - 1) * size
 				if way == "st" then
@@ -884,10 +895,12 @@ function ScalableNumbers.new(
 				end
 				for k = 1, lanes do
 					if all or extract(r[on + slots[k]], at[k]) == 1 then
-						out[k] = if size == 1
-							then buffer.readu8(m, addr)
-							elseif size == 2 then buffer.readu16(m, addr)
-							else buffer.readu32(m, addr)
+						out[k] = if size == 1 then
+								buffer.readu8(m, addr)
+							elseif size == 2 then
+								buffer.readu16(m, addr)
+							else
+								buffer.readu32(m, addr)
 					else
 						out[k] = 0
 					end
@@ -900,7 +913,7 @@ function ScalableNumbers.new(
 	end
 
 	return function(name, ops, general)
-		local d = ops[1]
+		const d = ops[1]
 		if d.kind == "p" then
 			return comparison(name, ops)
 		elseif d.kind == "f" then
@@ -912,11 +925,11 @@ function ScalableNumbers.new(
 		elseif name == "index" then
 			return counted(ops)
 		end
-		local step = arranged(name, ops)
+		const step = arranged(name, ops)
 		if step then
 			return step
 		end
-		local own, p = ScalableState.governed(ops)
+		const own, p = ScalableState.governed(ops)
 		if not own[2] or own[2].kind ~= "z" and own[2].kind ~= "imm" then
 			return nil
 		elseif own[2].count > 1 then
@@ -927,5 +940,3 @@ function ScalableNumbers.new(
 			or nil
 	end
 end
-
-return ScalableNumbers

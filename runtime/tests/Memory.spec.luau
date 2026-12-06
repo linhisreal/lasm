@@ -1,12 +1,12 @@
 --!strict
-local Runtime = require("../src")
-local expect = require("./expect")
+const expect = require("./expect")
+const Runtime = require("@lasm")
 
-local Memory = Runtime.Memory
+const Memory = Runtime.Memory
 
 return {
 	places_data = function()
-		local mem = Memory.new(0x2000, 0x1000, "hi", 4)
+		const mem = Memory.new(0x2000, 0x1000, "hi", 4)
 		expect.eq(buffer.readstring(mem, 0x1000, 2), "hi")
 		for addr = 0x1002, 0x1005 do
 			expect.eq(buffer.readu8(mem, addr), 0)

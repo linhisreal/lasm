@@ -1,22 +1,22 @@
 --!strict
-local Runtime = require("../src")
-local expect = require("./expect")
+const expect = require("./expect")
+const Runtime = require("@lasm")
 
-local CODE = 0x1000
-local PATCH, AFTER, ADD = CODE, CODE + 0x100, CODE + 0x200
-local MADE = 0x2000
+const CODE = 0x1000
+const PATCH, AFTER, ADD = CODE, CODE + 0x100, CODE + 0x200
+const MADE = 0x2000
 -- `add w0, w0, #1`, the same with 2, and `ret`.
-local ONE, TWO, RET = 0x11000400, 0x11000800, 0xD65F03C0
+const ONE, TWO, RET = 0x11000400, 0x11000800, 0xD65F03C0
 
-local function code(...: number): string
-	local out = buffer.create(0x208)
+const function code(...: number): string
+	const out = buffer.create(0x208)
 	for k, word in { ... } do
 		buffer.writeu32(out, 0x200 + 4 * k - 4, word)
 	end
 	return buffer.tostring(out)
 end
 
-local function run(to: number, patch: (m: buffer, store: any, sys: any, r: any) -> ()): number
+const function run(to: number, patch: (m: buffer, store: any, sys: any, r: any) -> ()): number
 	-- The block at ADD was compiled from the function at `to`.
 	return Runtime.run({
 		arch = "aarch64",
@@ -31,8 +31,8 @@ local function run(to: number, patch: (m: buffer, store: any, sys: any, r: any) 
 		},
 		debug = { file = "t.s", lines = {}, labels = {} },
 		blocks = function(r, m, sys, rt)
-			local x0, x30 = r[0], r[60]
-			local lib: any = rt
+			local x0: number, x30: number = r[0], r[60]
+			const lib: any = rt
 			lib.save = function()
 				r[0], r[60] = x0, x30
 			end
@@ -59,14 +59,14 @@ local function run(to: number, patch: (m: buffer, store: any, sys: any, r: any) 
 	} :: any).exitCode
 end
 
-local function open(sys: any, r: any)
+const function open(sys: any, r: any)
 	r[0], r[2], r[4], r[16], r[17] = CODE, 4096, 7, 226, 0
 	sys()
 end
 
 return {
 	code_the_program_wrote_runs = function()
-		local got = run(MADE, function(m, store)
+		const got = run(MADE, function(m, store)
 			buffer.writeu32(m, store(MADE, 0, 4), TWO)
 			buffer.writeu32(m, store(MADE, 4, 4), RET)
 		end)
@@ -74,7 +74,7 @@ return {
 	end,
 
 	changed_code_runs_instead_of_its_block = function()
-		local got = run(ADD, function(m, store, sys, r)
+		const got = run(ADD, function(m, store, sys, r)
 			open(sys, r)
 			buffer.writeu32(m, store(ADD, 0, 4), TWO)
 		end)
@@ -82,7 +82,7 @@ return {
 	end,
 
 	code_changed_back_runs_as_its_block_again = function()
-		local got = run(ADD, function(m, store, sys, r)
+		const got = run(ADD, function(m, store, sys, r)
 			open(sys, r)
 			buffer.writeu32(m, store(ADD, 0, 4), TWO)
 			buffer.writeu32(m, store(ADD, 0, 4), ONE)
@@ -100,10 +100,12 @@ return {
 
 	an_address_without_code_is_reported = function()
 		expect.errors(function()
-			run(MADE, function() end)
+			run(MADE, function()
+			end)
 		end, "lasm: jump to 0x00002000, which is not an instruction")
 		expect.errors(function()
-			run(0x7FFFFFF0, function() end)
+			run(0x7FFFFFF0, function()
+			end)
 		end, "lasm: jump to 0x7ffffff0, which is not an instruction")
 	end,
 

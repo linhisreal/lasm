@@ -1,14 +1,14 @@
 --!strict
-local DumpProgram = require("./DumpProgram")
-local DumpText = require("./DumpText")
-local Errno = require("../system/Errno")
-local Int32 = require("../math/Int32")
+const DumpProgram = require("./DumpProgram")
+const DumpText = require("./DumpText")
+const Int32 = require("@lasm/math/Int32")
+const Errno = require("@lasm/system/Errno")
 
 type Program = DumpProgram.Program
 
-local TWO_32 = 4294967296
+const TWO_32 = 4294967296
 
-local CALLS: { [string]: { [number]: string } } = {
+const CALLS: { [string]: { [number]: string } } = {
 	x86_64 = {
 		[0] = "read",
 		[1] = "write",
@@ -148,7 +148,7 @@ CALLS.arm = {
 	[439] = "faccessat2",
 }
 
-local MISSING: { [string]: { [number]: string } } = {
+const MISSING: { [string]: { [number]: string } } = {
 	x86_64 = {
 		[41] = "socket",
 		[56] = "clone",
@@ -170,7 +170,7 @@ MISSING.arm = {
 	[435] = "clone3",
 }
 
-local BRIDGE: { [number]: string } = {
+const BRIDGE: { [number]: string } = {
 	[0xFFB] = "sigaction",
 	[0xFFC] = "strxfrm",
 	[0xFFD] = "strcoll",
@@ -181,14 +181,14 @@ local BRIDGE: { [number]: string } = {
 	[0x1004] = "setvec3",
 }
 
-local ERRNO: { [number]: string } = {}
+const ERRNO: { [number]: string } = {}
 for name, number in Errno :: { [string]: number } do
 	ERRNO[-number] = name
 end
 
-local ESCAPES = { ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\t"] = "\\t", ["\r"] = "\\r" }
+const ESCAPES = { ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\t"] = "\\t", ["\r"] = "\\r" }
 
-local PATHS = {
+const PATHS = {
 	open = true,
 	unlink = true,
 	readlink = true,
@@ -200,7 +200,7 @@ local PATHS = {
 	truncate = true,
 }
 
-local PATHS_AT = {
+const PATHS_AT = {
 	openat = true,
 	unlinkat = true,
 	readlinkat = true,
@@ -211,7 +211,7 @@ local PATHS_AT = {
 	statx = true,
 }
 
-local STREAMS = {
+const STREAMS = {
 	lseek = true,
 	_llseek = true,
 	close = true,
@@ -222,11 +222,9 @@ local STREAMS = {
 	getdents64 = true,
 }
 
-local DumpCalls = {}
-
-local function quoted(mem: buffer, ptr: number, len: number?): string?
-	local limit = len or 25
-	local ok, raw = pcall(buffer.readstring, mem, ptr, math.min(limit, 25))
+const function quoted(mem: buffer, ptr: number, len: number?): string?
+	const limit = len or 25
+	const ok, raw = pcall(buffer.readstring, mem, ptr, math.min(limit, 25))
 	if not ok then
 		return nil
 	end
@@ -234,7 +232,7 @@ local function quoted(mem: buffer, ptr: number, len: number?): string?
 	if not len then
 		text = string.match(text, "^[^%z]*") :: string
 	end
-	local cut = #text > 24 or (len ~= nil and len > 24)
+	const cut = #text > 24 or (len ~= nil and len > 24)
 	text = string.sub(text, 1, 24)
 	text = string.gsub(text, '[%c\\"]', function(c: string): string
 		return ESCAPES[c] or string.format("\\x%02x", string.byte(c))
@@ -242,7 +240,7 @@ local function quoted(mem: buffer, ptr: number, len: number?): string?
 	return `"{text}{if cut then "…" else ""}"`
 end
 
-local function stream(fd: number): string
+const function stream(fd: number): string
 	if fd == 0 then
 		return "stdin"
 	elseif fd == 1 then
@@ -253,13 +251,13 @@ local function stream(fd: number): string
 	return `file {fd}`
 end
 
-local function f64(mem: buffer, ptr: number): string
-	local ok, value = pcall(buffer.readf64, mem, ptr)
+const function f64(mem: buffer, ptr: number): string
+	const ok, value = pcall(buffer.readf64, mem, ptr)
 	return if ok then tostring(value) else "?"
 end
 
-local function describe(name: string, args: { number }, mem: buffer): string
-	local a1, a2, a3, a4 = args[1] or 0, args[2] or 0, args[3] or 0, args[4] or 0
+const function describe(name: string, args: { number }, mem: buffer): string
+	const a1, a2, a3, a4 = args[1] or 0, args[2] or 0, args[3] or 0, args[4] or 0
 	if name == "write" then
 		return `{quoted(mem, a2, a3) or DumpText.hex(a2)} to {stream(a1)}`
 	elseif name == "read" then
@@ -303,7 +301,7 @@ local function describe(name: string, args: { number }, mem: buffer): string
 	elseif name == "find" then
 		return quoted(mem, a1, a2) or DumpText.hex(a1)
 	end
-	local field = quoted(mem, a2, a3) or DumpText.hex(a2)
+	const field = quoted(mem, a2, a3) or DumpText.hex(a2)
 	if name == "getnum" then
 		return `{field} of handle {a1}`
 	elseif name == "setnum" then
@@ -312,14 +310,15 @@ local function describe(name: string, args: { number }, mem: buffer): string
 	return `{field} of handle {a1} to ({f64(mem, a4)}, {f64(mem, a4 + 8)}, {f64(mem, a4 + 16)})`
 end
 
-local function outcome(name: string, result: number): string
+const function outcome(name: string, result: number): string
 	if result >= TWO_32 - 4095 then
-		local errno = TWO_32 - result
+		const errno = TWO_32 - result
 		return `error {ERRNO[errno] or errno}`
 	elseif name == "write" or name == "read" then
-		return if result == 0 and name == "read"
-			then "0 bytes, end of file"
-			else DumpText.bytes(result)
+		return if result == 0 and name == "read" then
+				"0 bytes, end of file"
+			else
+				DumpText.bytes(result)
 	elseif name == "open" or name == "openat" or name == "dup" then
 		return `file {result}`
 	elseif name == "find" then
@@ -330,11 +329,11 @@ local function outcome(name: string, result: number): string
 	return tostring(Int32.signed(result))
 end
 
-function DumpCalls.missing(arch: string, number: number): string?
+export function missing(arch: string, number: number): string?
 	return (MISSING[arch] or {})[number]
 end
 
-function DumpCalls.line(
+export function line(
 	program: Program,
 	block: number,
 	pos: number?,
@@ -344,16 +343,19 @@ function DumpCalls.line(
 	handled: boolean,
 	mem: buffer
 ): string
-	local debug = program.debug
+	const debug = program.debug
 	local place = ""
 	if debug then
-		local line = pos and debug.source and debug.source[pos]
-		local range = debug.lines[block]
-		place = if line and line > 0
-			then `line {line}`
-			elseif line == 0 or not range or range[1] == 0 then "prelude"
-			elseif range[1] == range[2] then `line {range[1]}`
-			else `lines {range[1]}–{range[2]}`
+		const at = pos and debug.source and debug.source[pos]
+		const range = debug.lines[block]
+		place = if at and at > 0 then
+				`line {at}`
+			elseif at == 0 or not range or range[1] == 0 then
+				"prelude"
+			elseif range[1] == range[2] then
+				`line {range[1]}`
+			else
+				`lines {range[1]}–{range[2]}`
 	end
 	local name = (CALLS[program.arch] or {})[number] or BRIDGE[number]
 	local text, arrow
@@ -365,14 +367,12 @@ function DumpCalls.line(
 		text = describe(name, args, mem)
 		arrow = if result then outcome(name, result) else nil
 	end
-	local line = DumpText.pad(place, math.max(12, DumpText.width(place) + 1))
+	local out = DumpText.pad(place, math.max(12, DumpText.width(place) + 1))
 		.. DumpText.pad(name, math.max(7, #name + 1))
 	if arrow then
-		line ..= DumpText.pad(text, math.max(40, DumpText.width(text) + 1)) .. `→ {arrow}`
+		out ..= DumpText.pad(text, math.max(40, DumpText.width(text) + 1)) .. `→ {arrow}`
 	else
-		line ..= text
+		out ..= text
 	end
-	return line
+	return out
 end
-
-return DumpCalls

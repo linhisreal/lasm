@@ -5,6 +5,7 @@ Compiles RISC-V (RV32), x86-64 and ARM (32-bit and 64-bit) assembly to Luau that
 ```sh
 rokit install
 cargo build --release
+larvae process
 ./target/release/lasm build examples/riscv/*.s --arch riscv --out-dir build
 lune run runtime/tests/run-program build/hello.luau
 ```

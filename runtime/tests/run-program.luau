@@ -1,17 +1,17 @@
 --!strict
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
-local process = require("@lune/process")
-local stdio = require("@lune/stdio")
-local task = require("@lune/task")
+const Workers = require("./workers")
+const Runtime = require("@lasm")
 
-local Dump = require("../src/dump/Dump")
-local Runtime = require("../src")
-local Workers = require("./workers")
+const Dump = require("@lasm/dump/Dump")
+const fs = require("@lune/fs")
+const luau = require("@lune/luau")
+const process = require("@lune/process")
+const stdio = require("@lune/stdio")
+const task = require("@lune/task")
 
 local path: string?, profile: { [number]: number }? = nil, nil
 local stats, syscalls, count = false, false, 0
-local args: { string } = {}
+const args: { string } = {}
 for _, arg in process.args do
 	if arg == "--profile" then
 		profile = {}
@@ -35,24 +35,24 @@ if not path then
 	return
 end
 
-local function colored(): boolean
+const function colored(): boolean
 	-- Lune can't ask whether stderr is a terminal, so on Linux look where fd 2 points.
-	local env = process.env
+	const env = process.env
 	if env.NO_COLOR then
 		return false
 	elseif env.FORCE_COLOR then
 		return true
 	end
-	local ok, result = pcall(process.exec, "sh", { "-c", 'readlink "/proc/$PPID/fd/2"' })
+	const ok, result = pcall(process.exec, "sh", { "-c", 'readlink "/proc/$PPID/fd/2"' })
 	return ok and string.find(result.stdout, "^/dev/pts/") ~= nil
 		or ok and string.find(result.stdout, "^/dev/tty") ~= nil
 end
 
-local program = luau.load(fs.readFile(path), { debugName = path })()
+const program = luau.load(fs.readFile(path), { debugName = path })()
 local jobs, away = 0, 0
 local reported = false
-local color = colored()
-local ok, result = pcall(Runtime.run, program, {
+const color = colored()
+const ok, result = pcall(Runtime.run, program, {
 	stdout = stdio.write,
 	stdin = stdio.readLine,
 	args = args,
@@ -63,17 +63,19 @@ local ok, result = pcall(Runtime.run, program, {
 	end,
 	color = color,
 	yield = if count > 0 then task.wait else nil,
-	workers = if count > 0
-		then Workers.new(program, count, function(turns)
-			jobs += 1
-			away += turns
-		end)
-		else nil,
-	syscalls = if syscalls
-		then function(text: string)
-			stdio.ewrite(text .. "\n")
-		end
-		else nil,
+	workers = if count > 0 then
+			Workers.new(program, count, function(turns)
+				jobs += 1
+				away += turns
+			end)
+		else
+			nil,
+	syscalls = if syscalls then
+			function(text: string)
+				stdio.ewrite(text .. "\n")
+			end
+		else
+			nil,
 })
 if not ok then
 	if not reported then
@@ -89,7 +91,7 @@ if stats then
 	stdio.ewrite(Dump.exit(program, result, result.from))
 end
 if profile then
-	local hot = {}
+	const hot: { { addr: number, turns: number } } = {}
 	for addr, turns in profile do
 		table.insert(hot, { addr = addr, turns = turns })
 	end

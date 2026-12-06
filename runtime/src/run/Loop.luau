@@ -1,7 +1,7 @@
 --!strict
-local Dump = require("../dump/Dump")
-local Types = require("./Types")
-local Unseen = require("../arm/Unseen")
+const Types = require("./Types")
+const Unseen = require("@lasm/arm/Unseen")
+const Dump = require("@lasm/dump/Dump")
 
 type Copy = Types.Copy
 type Program = Types.Program
@@ -13,7 +13,7 @@ export type Loop = {
 	-- Goes on at `addr`, after so many turns run elsewhere.
 	move: (addr: number, turns: number) -> (),
 	pc: () -> number,
-	-- The block to blame for an error, if not the one at `pc`: a bad jump is reported where it was made.
+	-- The block to blame if not the one at `pc`: a bad jump is reported where it was made.
 	blamed: () -> number?,
 	totals: () -> (number, number, number),
 }
@@ -29,19 +29,17 @@ export type Options = {
 	profile: { [number]: number }?,
 }
 
-local FAULT_TURNS = 1000
+const FAULT_TURNS = 1000
 
-local Loop = {}
-
-local function stopped(turns: number): Dump.Trap
+const function stopped(turns: number): Dump.Trap
 	return { kind = "turns", number = turns, message = `lasm: stopped after {turns} blocks` }
 end
 
-local function original(program: Program, mem: buffer, addr: number): Copy?
+const function original(program: Program, mem: buffer, addr: number): Copy?
 	-- Thumb code is entered at an odd address.
 	addr -= addr % 2
 	for _, copy in program.copies or {} do
-		local from, to = copy.base, addr + copy.base - copy.entry
+		const from, to = copy.base, addr + copy.base - copy.entry
 		if to < program.dataBase or to + copy.size > buffer.len(mem) then
 			continue
 		end
@@ -60,7 +58,7 @@ local function original(program: Program, mem: buffer, addr: number): Copy?
 	return nil
 end
 
-function Loop.new(
+export function new(
 	program: Program,
 	blocks: { [number]: Types.Block },
 	mem: buffer,
@@ -70,30 +68,30 @@ function Loop.new(
 	unseen: Unseen.Unseen?,
 	copied: (first: number, past: number) -> ()
 ): Loop
-	local yieldEvery, yield, hold = options.yieldEvery, options.yield, options.hold
-	local library = options.library or math.huge
-	local maxTurns = options.maxTurns
+	const yieldEvery, yield, hold = options.yieldEvery, options.yield, options.hold
+	const library = options.library or math.huge
+	const maxTurns = options.maxTurns
 	local pc = start
 	local from = pc
 	local jumpedFrom: number? = nil
 	local total, yields = 0, 0
 	local used, sinceYield = 0, 0
 
-	local function find(): Types.Block
-		local copy = original(program, mem, pc)
+	const function find(): Types.Block
+		const copy = original(program, mem, pc)
 		if copy then
-			local by = pc - pc % 2 - copy.entry
+			const by = pc - pc % 2 - copy.entry
 			if unseen then
 				unseen.copied(by, copy.base, copy.size)
 				copied(copy.base + by, copy.base + copy.size + by)
 			end
-			local block = blocks[copy.entry]
+			const block = blocks[copy.entry]
 			if block then
 				pc = copy.entry
 				return block
 			end
 		end
-		local block = if unseen then unseen.block(pc, from) else nil
+		const block = if unseen then unseen.block(pc, from) else nil
 		if not block then
 			jumpedFrom = from
 			raise({
@@ -105,18 +103,18 @@ function Loop.new(
 		return block :: Types.Block
 	end
 
-	local function go(): boolean
-		-- maxTurns is checked where the yield countdown runs out, so the loop does no extra work for it.
-		local period = if maxTurns then math.min(yieldEvery, maxTurns) else yieldEvery
-		local profile = options.profile
+	const function go(): boolean
+		-- `maxTurns` is checked only when a yield is due, to keep the loop fast.
+		const period = if maxTurns then math.min(yieldEvery, maxTurns) else yieldEvery
+		const profile = options.profile
 		local slice = period
 		local left = slice
 		while pc ~= 0 do
-			local block = blocks[pc] or find()
-			local nextPc, turns = block()
+			const block = blocks[pc] or find()
+			const nextPc, turns = block()
 			if profile then
 				-- Thumb code may be entered at an odd address.
-				local entry = pc - pc % 2
+				const entry = pc - pc % 2
 				profile[entry] = (profile[entry] or 0) + (turns or 1)
 			end
 			left -= turns or 1
@@ -186,5 +184,3 @@ function Loop.new(
 		end,
 	}
 end
-
-return Loop

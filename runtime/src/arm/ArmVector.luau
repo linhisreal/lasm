@@ -1,50 +1,48 @@
 --!strict
-local ArmState = require("./ArmState")
-local ArmUnit = require("./ArmUnit")
+const ArmState = require("./ArmState")
+const ArmUnit = require("./ArmUnit")
 
-local TWO_32 = 4294967296
-local SIGN, ONES = 0x80000000, 0xFFFFFFFF
-local SATURATED = 0x8000000
+const TWO_32 = 4294967296
+const SIGN, ONES = 0x80000000, 0xFFFFFFFF
+const SATURATED = 0x8000000
 
 type Step = ArmState.Step
 type Pair = ArmUnit.Pair
 type Lane = (number) -> (number, number)
 type Element = (number, number, number, number, number, number) -> (number, number)
 
-local add, sub, mul = ArmState.add, ArmState.sub, ArmState.mul
-local shl, shr, sar = ArmState.shl, ArmState.shr, ArmState.sar
-local below, less = ArmState.below, ArmState.less
+const add, sub, mul = ArmState.add, ArmState.sub, ArmState.mul
+const shl, shr, sar = ArmState.shl, ArmState.shr, ArmState.sar
+const below, less = ArmState.below, ArmState.less
 
-local ArmVector = {}
+export function new(cpu: ArmState.Cpu, neon: boolean)
+	const r = cpu.r
+	const unit = ArmUnit.new(cpu, neon)
+	const out = { 0, 0, 0, 0 }
 
-function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
-	local r = cpu.r
-	local unit = ArmUnit.new(cpu, neon)
-	local out = { 0, 0, 0, 0 }
-
-	local function saturated()
+	const function saturated()
 		r[ArmState.FPSR] = bit32.bor(r[ArmState.FPSR], SATURATED)
 	end
 
-	local function lane(at: number, bits: number, signed: boolean, first: number?): Lane
-		local from = first or 0
+	const function lane(at: number, bits: number, signed: boolean, first: number?): Lane
+		const from = first or 0
 		if bits == 64 then
 			return function(i)
-				local w = at + 2 * (from + i)
+				const w = at + 2 * (from + i)
 				return r[w], r[w + 1]
 			end
 		end
-		local per = 32 // bits
+		const per = 32 // bits
 		if not signed then
 			return function(i)
 				i += from
 				return bit32.extract(r[at + i // per], i % per * bits, bits), 0
 			end
 		end
-		local least, above = 2 ^ (bits - 1), TWO_32 - 2 ^ bits
+		const least, above = 2 ^ (bits - 1), TWO_32 - 2 ^ bits
 		return function(i)
 			i += from
-			local value = bit32.extract(r[at + i // per], i % per * bits, bits)
+			const value = bit32.extract(r[at + i // per], i % per * bits, bits)
 			if value >= least then
 				return value + above, ONES
 			end
@@ -52,15 +50,15 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	local function each(at: number, bits: number, signed: boolean, index: number): Lane
-		local get = lane(at, bits, signed)
+	const function each(at: number, bits: number, signed: boolean, index: number): Lane
+		const get = lane(at, bits, signed)
 		return function()
 			return get(index)
 		end
 	end
 
-	local function write(d: number, bytes: number, clear: boolean)
-		local words = bytes // 4
+	const function write(d: number, bytes: number, clear: boolean)
+		const words = bytes // 4
 		for w = 0, words - 1 do
 			r[d + w] = out[w + 1]
 		end
@@ -74,25 +72,25 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	local function build(d: number, bits: number, bytes: number, clear: boolean, f: Lane): Step
-		local count = math.max(bytes * 8 // bits, 1)
-		local per = 32 // bits
+	const function build(d: number, bits: number, bytes: number, clear: boolean, f: Lane): Step
+		const count = math.max(bytes * 8 // bits, 1)
+		const per = 32 // bits
 		return function()
 			if bits == 64 then
-				local lo, hi = f(0)
+				const lo, hi = f(0)
 				if count == 2 then
 					out[3], out[4] = f(1)
 				end
 				out[1], out[2] = lo, hi
 			elseif bits == 32 then
 				for i = 0, count - 1 do
-					local lo = f(i)
+					const lo = f(i)
 					out[i + 1] = lo
 				end
 			else
 				local at, word = 1, 0
 				for i = 0, count - 1 do
-					local lo = f(i)
+					const lo = f(i)
 					word = bit32.replace(word, lo % 2 ^ bits, i % per * bits, bits)
 					if i % per == per - 1 or i == count - 1 then
 						out[at] = word
@@ -105,18 +103,18 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	local function narrowed(d: number, bits: number, high: boolean, clear: boolean, f: Lane): Step
+	const function narrowed(d: number, bits: number, high: boolean, clear: boolean, f: Lane): Step
 		return build(if high then d + 2 else d, bits, 8, clear and not high, f)
 	end
 
-	local function saturate(
+	const function saturate(
 		lo: number,
 		hi: number,
 		bits: number,
 		from: boolean,
 		to: boolean
 	): (number, number)
-		local negative = from and hi >= SIGN
+		const negative = from and hi >= SIGN
 		if not to then
 			if negative then
 				saturated()
@@ -132,8 +130,8 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			topHigh = SIGN - 1
 		end
 		if negative then
-			local least = bit32.bnot(topLow)
-			local leastHigh = bit32.bnot(topHigh)
+			const least = bit32.bnot(topLow)
+			const leastHigh = bit32.bnot(topHigh)
 			if below(lo, hi, least, leastHigh) then
 				saturated()
 				return least, leastHigh
@@ -145,7 +143,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return lo, hi
 	end
 
-	local function saturatingAdd(
+	const function saturatingAdd(
 		alo: number,
 		ahi: number,
 		blo: number,
@@ -155,13 +153,13 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		minus: boolean
 	): (number, number)
 		-- What overflows 64 bits goes to the far end the operands were heading for.
-		local f = if minus then sub else add
-		local lo, hi = f(alo, ahi, blo, bhi)
+		const f = if minus then sub else add
+		const lo, hi = f(alo, ahi, blo, bhi)
 		if bits < 64 then
 			-- Unsigned differences below zero look like signed ones.
 			return saturate(lo, hi, bits, signed or minus, signed)
 		elseif signed then
-			local other = if minus then bit32.bnot(bhi) else bhi
+			const other = if minus then bit32.bnot(bhi) else bhi
 			if bit32.band(bit32.bxor(ahi, hi), bit32.bxor(other, hi)) >= SIGN then
 				saturated()
 				if ahi >= SIGN then
@@ -179,7 +177,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return lo, hi
 	end
 
-	local function shiftBy(
+	const function shiftBy(
 		lo: number,
 		hi: number,
 		by: number,
@@ -190,16 +188,16 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		to: boolean
 	): (number, number)
 		-- `by` is the signed low byte of the second operand; negative shifts right.
-		local back = if signed then sar else shr
+		const back = if signed then sar else shr
 		if by < 0 then
 			local rlo, rhi = back(lo, hi, -by)
 			if rounds then
-				local dropped = back(lo, hi, -by - 1)
+				const dropped = back(lo, hi, -by - 1)
 				rlo, rhi = add(rlo, rhi, dropped % 2, 0)
 			end
 			return rlo, rhi
 		end
-		local rlo, rhi = shl(lo, hi, by)
+		const rlo, rhi = shl(lo, hi, by)
 		if saturates then
 			if lo == 0 and hi == 0 then
 				return 0, 0
@@ -210,10 +208,10 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			local over = by >= bits
 			if not over then
 				if bits < 64 then
-					local before = if to then saturate(rlo, rhi, bits, signed, true) else rlo
+					const before = if to then saturate(rlo, rhi, bits, signed, true) else rlo
 					over = if to then before ~= rlo else rhi ~= 0 or rlo >= 2 ^ bits
 				else
-					local blo, bhi = (if to then sar else shr)(rlo, rhi, by)
+					const blo, bhi = (if to then sar else shr)(rlo, rhi, by)
 					over = blo ~= lo or bhi ~= hi
 				end
 			end
@@ -235,26 +233,26 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return rlo, rhi
 	end
 
-	local function lowByte(lo: number): number
-		local by = lo % 256
+	const function lowByte(lo: number): number
+		const by = lo % 256
 		return if by >= 128 then by - 256 else by
 	end
 
-	local function pick(test: boolean): (number, number)
+	const function pick(test: boolean): (number, number)
 		if test then
 			return ONES, ONES
 		end
 		return 0, 0
 	end
 
-	local function difference(alo: number, ahi: number, blo: number, bhi: number): (number, number)
+	const function difference(alo: number, ahi: number, blo: number, bhi: number): (number, number)
 		if less(alo, ahi, blo, bhi) then
 			return sub(blo, bhi, alo, ahi)
 		end
 		return sub(alo, ahi, blo, bhi)
 	end
 
-	local function polynomial(
+	const function polynomial(
 		alo: number,
 		ahi: number,
 		blo: number,
@@ -262,12 +260,12 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 	): (number, number, number, number)
 		local w0, w1, w2, w3 = 0, 0, 0, 0
 		for bit = 0, 63 do
-			local word = if bit < 32 then blo else bhi
+			const word = if bit < 32 then blo else bhi
 			if bit32.extract(word, bit % 32) == 1 then
-				local lo, hi = shl(alo, ahi, bit)
+				const lo, hi = shl(alo, ahi, bit)
 				w0, w1 = bit32.bxor(w0, lo), bit32.bxor(w1, hi)
 				if bit > 0 then
-					local up, top = shr(alo, ahi, 64 - bit)
+					const up, top = shr(alo, ahi, 64 - bit)
 					w2 = bit32.bxor(w2, up)
 					w3 = bit32.bxor(w3, top)
 				end
@@ -276,7 +274,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return w0, w1, w2, w3
 	end
 
-	local function doubledHigh(
+	const function doubledHigh(
 		alo: number,
 		ahi: number,
 		blo: number,
@@ -297,7 +295,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return saturate(lo, hi, bits, true, true)
 	end
 
-	local vector = {
+	const vector = {
 		unit = unit,
 		lane = lane,
 		each = each,
@@ -310,7 +308,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		polynomial = polynomial,
 	}
 
-	local function isSigned(u: boolean, op: number): boolean
+	const function isSigned(u: boolean, op: number): boolean
 		if op == 22 then
 			return true
 		elseif op >= 16 and op <= 19 or op == 23 then
@@ -320,10 +318,10 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 	end
 
 	function vector.element(u: boolean, op: number, bits: number): Element?
-		local signed = isSigned(u, op)
+		const signed = isSigned(u, op)
 		if op == 0 or op == 2 or op == 4 then
-			local f = if op == 4 then sub else add
-			local rounds = if op == 2 then 1 else 0
+			const f = if op == 4 then sub else add
+			const rounds = if op == 2 then 1 else 0
 			return function(alo, ahi, blo, bhi)
 				local lo, hi = f(alo, ahi, blo, bhi)
 				lo, hi = add(lo, hi, rounds, 0)
@@ -334,7 +332,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 				return saturatingAdd(alo, ahi, blo, bhi, bits, signed, op == 5)
 			end
 		elseif op == 6 or op == 7 then
-			local above = if u then below else less
+			const above = if u then below else less
 			return function(alo, ahi, blo, bhi)
 				if op == 6 then
 					return pick(above(blo, bhi, alo, ahi))
@@ -342,12 +340,12 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 				return pick(not above(alo, ahi, blo, bhi))
 			end
 		elseif op >= 8 and op <= 11 then
-			local rounds, saturates = op >= 10, op % 2 == 1
+			const rounds, saturates = op >= 10, op % 2 == 1
 			return function(alo, ahi, blo)
 				return shiftBy(alo, ahi, lowByte(blo), bits, signed, rounds, saturates, signed)
 			end
 		elseif op == 12 or op == 13 or op == 20 or op == 21 then
-			local max = op % 2 == 0
+			const max = op % 2 == 0
 			return function(alo, ahi, blo, bhi)
 				if less(alo, ahi, blo, bhi) == max then
 					return blo, bhi
@@ -356,7 +354,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 		elseif op == 14 or op == 15 then
 			return function(alo, ahi, blo, bhi, dlo, dhi)
-				local lo, hi = difference(alo, ahi, blo, bhi)
+				const lo, hi = difference(alo, ahi, blo, bhi)
 				if op == 15 then
 					return add(lo, hi, dlo, dhi)
 				end
@@ -373,13 +371,13 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 		elseif op == 18 then
 			return function(alo, ahi, blo, bhi, dlo, dhi)
-				local lo, hi = mul(alo, ahi, blo, bhi)
+				const lo, hi = mul(alo, ahi, blo, bhi)
 				return (if u then sub else add)(dlo, dhi, lo, hi)
 			end
 		elseif op == 19 then
 			if u then
 				return function(alo, ahi, blo, bhi)
-					local lo, hi = polynomial(alo, ahi, blo, bhi)
+					const lo, hi = polynomial(alo, ahi, blo, bhi)
 					return lo, hi
 				end
 			end
@@ -403,25 +401,25 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number
 	): Step?
 		-- Opcodes 20, 21 and 23 work on adjacent pairs.
-		local f, signed = vector.element(u, op, bits), isSigned(u, op)
+		const f, signed = vector.element(u, op, bits), isSigned(u, op)
 		if not f or (op == 23 and u) then
 			return nil
 		end
-		local a, b, c = lane(n, bits, signed), lane(m, bits, signed), lane(d, bits, false)
+		const a, b, c = lane(n, bits, signed), lane(m, bits, signed), lane(d, bits, false)
 		if op == 20 or op == 21 or op == 23 then
-			local half = bytes * 8 // bits // 2
+			const half = bytes * 8 // bits // 2
 			return build(d, bits, bytes, clear, function(i)
-				local from = if i < half then a else b
+				const from = if i < half then a else b
 				i = i % half * 2
-				local alo, ahi = from(i)
-				local blo, bhi = from(i + 1)
+				const alo, ahi = from(i)
+				const blo, bhi = from(i + 1)
 				return f(alo, ahi, blo, bhi, 0, 0)
 			end)
 		end
 		return build(d, bits, bytes, clear, function(i)
-			local alo, ahi = a(i)
-			local blo, bhi = b(i)
-			local dlo, dhi = c(i)
+			const alo, ahi = a(i)
+			const blo, bhi = b(i)
+			const dlo, dhi = c(i)
 			return f(alo, ahi, blo, bhi, dlo, dhi)
 		end)
 	end
@@ -444,7 +442,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 				elseif op == 1 then
 					return bit32.bxor(b, bit32.band(bit32.bxor(b, a), c)), 0
 				end
-				local mask = if op == 2 then b else bit32.bnot(b)
+				const mask = if op == 2 then b else bit32.bnot(b)
 				return bit32.bxor(c, bit32.band(bit32.bxor(c, a), mask)), 0
 			end
 			if op % 2 == 1 then
@@ -454,14 +452,14 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	local function doubled(
+	const function doubled(
 		alo: number,
 		ahi: number,
 		blo: number,
 		bhi: number,
 		wide: number
 	): (number, number)
-		local lo, hi = mul(alo, ahi, blo, bhi)
+		const lo, hi = mul(alo, ahi, blo, bhi)
 		return saturatingAdd(lo, hi, lo, hi, wide, true, false)
 	end
 
@@ -477,16 +475,20 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		index: number?,
 		scalar: boolean?
 	): Step?
-		local signed = not u and op ~= 14
-		local wide = 2 * bits
+		const signed = not u and op ~= 14
+		const wide = 2 * bits
 		if op == 14 then
 			if u then
 				return nil
 			elseif bits == 64 then
-				local at = if high then 2 else 0
+				const at = if high then 2 else 0
 				return function()
-					local w0, w1, w2, w3 =
-						polynomial(r[n + at], r[n + at + 1], r[m + at], r[m + at + 1])
+					const w0, w1, w2, w3 = polynomial(
+						r[n + at],
+						r[n + at + 1],
+						r[m + at],
+						r[m + at + 1]
+					)
 					r[d], r[d + 1], r[d + 2], r[d + 3] = w0, w1, w2, w3
 					return nil
 				end
@@ -496,11 +498,11 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			return nil
 		end
 		if op == 4 or op == 6 then
-			local a, b = lane(n, wide, false), lane(m, wide, false)
-			local f = if op == 4 then add else sub
+			const a, b = lane(n, wide, false), lane(m, wide, false)
+			const f = if op == 4 then add else sub
 			return narrowed(d, bits, high, clear, function(i)
-				local alo, ahi = a(i)
-				local blo, bhi = b(i)
+				const alo, ahi = a(i)
+				const blo, bhi = b(i)
 				local lo, hi = f(alo, ahi, blo, bhi)
 				if u then
 					lo, hi = add(lo, hi, 2 ^ (bits - 1), 0)
@@ -511,14 +513,14 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		elseif u and (op == 9 or op == 11 or op == 13) then
 			return nil
 		end
-		local first = if high then 64 // bits else 0
-		local wideFirst = op == 1 or op == 3
-		local a = if wideFirst then lane(n, wide, signed) else lane(n, bits, signed, first)
-		local b = if index then each(m, bits, signed, index) else lane(m, bits, signed, first)
-		local c = lane(d, wide, op == 9 or op == 11)
+		const first = if high then 64 // bits else 0
+		const wideFirst = op == 1 or op == 3
+		const a = if wideFirst then lane(n, wide, signed) else lane(n, bits, signed, first)
+		const b = if index then each(m, bits, signed, index) else lane(m, bits, signed, first)
+		const c = lane(d, wide, op == 9 or op == 11)
 		return build(d, wide, if scalar then wide // 8 else 16, clear, function(i)
 			local alo, ahi = a(i)
-			local blo, bhi = b(i)
+			const blo, bhi = b(i)
 			if op <= 3 then
 				return (if op <= 1 then add else sub)(alo, ahi, blo, bhi)
 			elseif op == 7 then
@@ -528,10 +530,10 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			elseif op == 13 then
 				return doubled(alo, ahi, blo, bhi, wide)
 			elseif op == 14 then
-				local lo, hi = polynomial(alo, ahi, blo, bhi)
+				const lo, hi = polynomial(alo, ahi, blo, bhi)
 				return lo, hi
 			end
-			local dlo, dhi = c(i)
+			const dlo, dhi = c(i)
 			if op == 5 then
 				alo, ahi = difference(alo, ahi, blo, bhi)
 				return add(dlo, dhi, alo, ahi)
@@ -555,15 +557,15 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number,
 		index: number
 	): Step?
-		local f, signed = vector.element(u, op, bits), isSigned(u, op)
+		const f, signed = vector.element(u, op, bits), isSigned(u, op)
 		if not f then
 			return nil
 		end
-		local a, b, c = lane(n, bits, signed), each(m, bits, signed, index), lane(d, bits, false)
+		const a, b, c = lane(n, bits, signed), each(m, bits, signed, index), lane(d, bits, false)
 		return build(d, bits, bytes, clear, function(i)
-			local alo, ahi = a(i)
-			local blo, bhi = b(i)
-			local dlo, dhi = c(i)
+			const alo, ahi = a(i)
+			const blo, bhi = b(i)
+			const dlo, dhi = c(i)
 			return f(alo, ahi, blo, bhi, dlo, dhi)
 		end)
 	end
@@ -578,11 +580,11 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number,
 		index: number?
 	): Step
-		local a, c = lane(n, bits, true), lane(d, bits, true)
-		local b = if index then each(m, bits, true, index) else lane(m, bits, true)
+		const a, c = lane(n, bits, true), lane(d, bits, true)
+		const b = if index then each(m, bits, true, index) else lane(m, bits, true)
 		return build(d, bits, bytes, clear, function(i)
-			local alo, ahi = a(i)
-			local blo, bhi = b(i)
+			const alo, ahi = a(i)
+			const blo, bhi = b(i)
 			local dlo, dhi = c(i)
 			-- Halved throughout, so the sum fits 64 bits.
 			local lo, hi = mul(alo, ahi, blo, bhi)
@@ -594,7 +596,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	local function zeros(lo: number, hi: number, bits: number): number
+	const function zeros(lo: number, hi: number, bits: number): number
 		if bits == 64 then
 			return if hi ~= 0 then bit32.countlz(hi) else 32 + bit32.countlz(lo)
 		end
@@ -612,21 +614,21 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 	): Step?
 		if op <= 1 then
 			-- `rev64`, `rev32` and `rev16`.
-			local group = if op == 1 then 16 elseif u then 32 else 64
-			local count = group // bits
+			const group = if op == 1 then 16 elseif u then 32 else 64
+			const count = group // bits
 			if count < 2 or (op == 1 and u) then
 				return nil
 			end
-			local a = lane(n, bits, false)
+			const a = lane(n, bits, false)
 			return build(d, bits, bytes, clear, function(i)
 				return a(i - i % count + count - 1 - i % count)
 			end)
 		elseif op == 2 or op == 6 then
-			local a, c = lane(n, bits, not u), lane(d, 2 * bits, false)
+			const a, c = lane(n, bits, not u), lane(d, 2 * bits, false)
 			return build(d, 2 * bits, bytes, clear, function(i)
 				local alo, ahi = a(2 * i)
-				local blo, bhi = a(2 * i + 1)
-				local lo, hi = add(alo, ahi, blo, bhi)
+				const blo, bhi = a(2 * i + 1)
+				const lo, hi = add(alo, ahi, blo, bhi)
 				if op == 6 then
 					alo, ahi = c(i)
 					return add(lo, hi, alo, ahi)
@@ -635,9 +637,9 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end)
 		elseif op == 5 then
 			if u then
-				local reverses = bits == 16
+				const reverses = bits == 16
 				return build(d, 8, bytes, clear, function(i)
-					local value = bit32.extract(r[n + i // 4], i % 4 * 8, 8)
+					const value = bit32.extract(r[n + i // 4], i % 4 * 8, 8)
 					if not reverses then
 						return 255 - value, 0
 					end
@@ -648,7 +650,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 					return turned, 0
 				end)
 			end
-			local a = lane(n, 8, false)
+			const a = lane(n, 8, false)
 			return build(d, 8, bytes, clear, function(i)
 				local value, count = a(i), 0
 				while value > 0 do
@@ -658,18 +660,18 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 				return count, 0
 			end)
 		end
-		local a, c = lane(n, bits, true), lane(d, bits, not u)
-		local other = lane(n, bits, u)
+		const a, c = lane(n, bits, true), lane(d, bits, not u)
+		const other = lane(n, bits, u)
 		local f: Lane?
 		if op == 3 then
 			f = function(i)
-				local alo, ahi = other(i)
-				local dlo, dhi = c(i)
-				local lo, hi = add(alo, ahi, dlo, dhi)
+				const alo, ahi = other(i)
+				const dlo, dhi = c(i)
+				const lo, hi = add(alo, ahi, dlo, dhi)
 				if bits < 64 then
 					return saturate(lo, hi, bits, true, not u)
 				elseif not u then
-					local carried = below(lo, hi, dlo, dhi)
+					const carried = below(lo, hi, dlo, dhi)
 					if hi >= SIGN and (carried or dhi < SIGN) or carried and dhi < SIGN then
 						saturated()
 						return ONES, SIGN - 1
@@ -687,7 +689,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 				return lo, hi
 			end
 		elseif op == 4 then
-			local plain = lane(n, bits, false)
+			const plain = lane(n, bits, false)
 			f = function(i)
 				local lo, hi = plain(i)
 				if u then
@@ -702,7 +704,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 		elseif op == 7 or op == 11 then
 			f = function(i)
-				local lo, hi = a(i)
+				const lo, hi = a(i)
 				if u or hi >= SIGN then
 					if op == 7 then
 						return saturatingAdd(0, 0, lo, hi, bits, true, true)
@@ -713,8 +715,8 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 		elseif op >= 8 and op <= 10 then
 			f = function(i)
-				local lo, hi = a(i)
-				local negative, zero = hi >= SIGN, lo == 0 and hi == 0
+				const lo, hi = a(i)
+				const negative, zero = hi >= SIGN, lo == 0 and hi == 0
 				if op == 8 then
 					return pick(not negative and (u or not zero))
 				elseif op == 9 then
@@ -740,9 +742,9 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		to: boolean,
 		scalar: boolean?
 	): Step
-		local a = lane(n, 2 * bits, from)
-		local function f(i: number): (number, number)
-			local lo, hi = a(i)
+		const a = lane(n, 2 * bits, from)
+		const function f(i: number): (number, number)
+			const lo, hi = a(i)
 			if saturates then
 				return saturate(lo, hi, bits, from, to)
 			end
@@ -764,9 +766,9 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number,
 		by: number
 	): Step
-		local a = lane(n, bits, signed, if high then 64 // bits else 0)
+		const a = lane(n, bits, signed, if high then 64 // bits else 0)
 		return build(d, 2 * bits, 16, clear, function(i)
-			local lo, hi = a(i)
+			const lo, hi = a(i)
 			return shl(lo, hi, by)
 		end)
 	end
@@ -782,15 +784,15 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		by: number
 	): Step?
 		-- `sshr` 0, `ssra` 2, `srshr` 4, `srsra` 6, `sri` 8, `sli` 10, `sqshlu` 12, `sqshl` 14.
-		local signed = not u or op == 12
-		local a, c = lane(n, bits, signed), lane(d, bits, false)
+		const signed = not u or op == 12
+		const a, c = lane(n, bits, signed), lane(d, bits, false)
 		local f: Lane
 		if op <= 6 then
 			f = function(i)
 				local lo, hi = a(i)
 				lo, hi = shiftBy(lo, hi, -by, bits, signed, op >= 4, false, signed)
 				if op % 4 == 2 then
-					local dlo, dhi = c(i)
+					const dlo, dhi = c(i)
 					return add(lo, hi, dlo, dhi)
 				end
 				return lo, hi
@@ -799,18 +801,18 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			if op == 8 and not u then
 				return nil
 			end
-			local plain = lane(n, bits, false)
-			local move = if op == 8 then shr else shl
+			const plain = lane(n, bits, false)
+			const move = if op == 8 then shr else shl
 			local ones, top = ONES, ONES
 			if bits < 64 then
 				ones, top = 2 ^ bits - 1, 0
 			end
-			local maskLow, maskHigh = move(ones, top, by)
+			const maskLow, maskHigh = move(ones, top, by)
 			f = function(i)
 				local lo, hi = plain(i)
 				lo, hi = move(lo, hi, by)
 				if u then
-					local dlo, dhi = c(i)
+					const dlo, dhi = c(i)
 					return bit32.bor(lo, bit32.band(dlo, bit32.bnot(maskLow))),
 						bit32.bor(hi, bit32.band(dhi, bit32.bnot(maskHigh)))
 				end
@@ -821,7 +823,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 				return nil
 			end
 			f = function(i)
-				local lo, hi = a(i)
+				const lo, hi = a(i)
 				return shiftBy(lo, hi, by, bits, signed, false, true, not u)
 			end
 		else
@@ -842,12 +844,12 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		scalar: boolean?
 	): Step
 		-- `shrn` is 16 and 17 rounded, with `u` `sqshrun`; `sqshrn` and `uqshrn` are 18 and 19.
-		local saturates = u or op >= 18
-		local from = if op >= 18 then not u else true
-		local to = op >= 18 and not u
-		local a = lane(n, 2 * bits, from)
-		local rounds = op % 2 == 1
-		local function f(i: number): (number, number)
+		const saturates = u or op >= 18
+		const from = if op >= 18 then not u else true
+		const to = op >= 18 and not u
+		const a = lane(n, 2 * bits, from)
+		const rounds = op % 2 == 1
+		const function f(i: number): (number, number)
 			local lo, hi = a(i)
 			lo, hi = shiftBy(lo, hi, -by, 2 * bits, from, rounds, false, from)
 			if saturates then
@@ -872,12 +874,12 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number
 	): Step
 		-- 0 adds, 1 is the maximum and 2 the minimum.
-		local a = lane(n, bits, signed)
-		local count = bytes * 8 // bits
+		const a = lane(n, bits, signed)
+		const count = bytes * 8 // bits
 		return build(d, to, to // 8, true, function()
 			local lo, hi = a(0)
 			for i = 1, count - 1 do
-				local blo, bhi = a(i)
+				const blo, bhi = a(i)
 				if kind == 0 then
 					lo, hi = add(lo, hi, blo, bhi)
 				elseif less(lo, hi, blo, bhi) == (kind == 1) then
@@ -897,9 +899,9 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number
 	): Lane
 		-- 1 is `uzp`, 2 `trn` and 3 `zip`; `second` gives the `2` forms.
-		local a, b = lane(n, bits, false), lane(m, bits, false)
-		local count = bytes * 8 // bits
-		local half, more = count // 2, if second then 1 else 0
+		const a, b = lane(n, bits, false), lane(m, bits, false)
+		const count = bytes * 8 // bits
+		const half, more = count // 2, if second then 1 else 0
 		return function(i)
 			if kind == 1 then
 				return (if i < half then a else b)(i % half * 2 + more)
@@ -918,7 +920,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number,
 		by: number
 	): Step
-		local a, b = lane(n, 8, false), lane(m, 8, false)
+		const a, b = lane(n, 8, false), lane(m, 8, false)
 		return build(d, 8, bytes, clear, function(i)
 			i += by
 			if i < bytes then
@@ -937,10 +939,10 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number,
 		keeps: boolean
 	): Step
-		local index, old = lane(m, 8, false), lane(d, 8, false)
+		const index, old = lane(m, 8, false), lane(d, 8, false)
 		return build(d, 8, bytes, clear, function(i)
 			local at = index(i)
-			local from = tables[at // each16 + 1]
+			const from = tables[at // each16 + 1]
 			if from then
 				at %= each16
 				return bit32.extract(r[from + at // 4], at % 4 * 8, 8), 0
@@ -962,11 +964,12 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			r[d + 2 * index], r[d + 2 * index + 1] = lo, hi
 			return
 		end
-		local per = 32 // bits
-		local w = d + index // per
-		r[w] = if bits == 32
-			then lo
-			else bit32.replace(r[w], lo % 2 ^ bits, index % per * bits, bits)
+		const per = 32 // bits
+		const w = d + index // per
+		r[w] = if bits == 32 then
+				lo
+			else
+				bit32.replace(r[w], lo % 2 ^ bits, index % per * bits, bits)
 	end
 
 	function vector.immediate(
@@ -979,7 +982,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		half: boolean?
 	): Step
 		local lo: number, hi: number?
-		local merges = cmode < 12 and cmode % 2 == 1
+		const merges = cmode < 12 and cmode % 2 == 1
 		if cmode < 8 then
 			lo = value * 2 ^ (cmode // 2 * 8)
 		elseif cmode < 12 then
@@ -1005,7 +1008,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		if inverts and cmode < 14 then
 			lo = bit32.bnot(lo)
 		end
-		local top = hi or lo
+		const top = hi or lo
 		return build(d, 32, bytes, clear, function(i)
 			local word = if i % 2 == 0 then lo else top
 			if merges then
@@ -1022,15 +1025,15 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		bytes: number,
 		clear: boolean
 	): (number) -> ()
-		local size, count = bits // 8, bytes * 8 // bits
-		local load, store = ArmState.loader(cpu, size, false), ArmState.storer(cpu, size)
+		const size, count = bits // 8, bytes * 8 // bits
+		const load, store = ArmState.loader(cpu, size, false), ArmState.storer(cpu, size)
 		return function(base)
 			local offset = 0
 			for _, group in groups do
 				for i = 0, count - 1 do
 					for _, at in group do
 						if loads then
-							local lo, hi = load(base, offset)
+							const lo, hi = load(base, offset)
 							vector.insert(at, bits, i, lo, hi)
 						else
 							store(base, offset, lane(at, bits, false)(i))
@@ -1055,16 +1058,16 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		bytes: number,
 		clear: boolean
 	): (number) -> ()
-		local size, one = bits // 8, index or 0
-		local load, store = ArmState.loader(cpu, size, false), ArmState.storer(cpu, size)
+		const size, one = bits // 8, index or 0
+		const load, store = ArmState.loader(cpu, size, false), ArmState.storer(cpu, size)
 		return function(base)
 			for k, at in registers do
-				local offset = (k - 1) * size
+				const offset = (k - 1) * size
 				if not loads then
 					store(base, offset, lane(at, bits, false)(one))
 					continue
 				end
-				local lo, hi = load(base, offset)
+				const lo, hi = load(base, offset)
 				if index then
 					vector.insert(at, bits, one, lo, hi)
 				else
@@ -1076,7 +1079,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	local comparisons: { [string]: (number) -> boolean } = {
+	const comparisons: { [string]: (number) -> boolean } = {
 		eq = function(order)
 			return order == 2
 		end,
@@ -1094,9 +1097,9 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end,
 	}
 
-	local function compared(kind: string, bits: number, magnitudes: boolean): ArmUnit.Two
-		local compare, holds = unit.compare(bits, kind ~= "eq"), comparisons[kind]
-		local abs = unit.abs(bits)
+	const function compared(kind: string, bits: number, magnitudes: boolean): ArmUnit.Two
+		const compare, holds = unit.compare(bits, kind ~= "eq"), comparisons[kind]
+		const abs = unit.abs(bits)
 		return function(alo, ahi, blo, bhi)
 			if magnitudes then
 				alo, ahi = abs(alo, ahi)
@@ -1110,7 +1113,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		if name == "maxnm" or name == "minnm" then
 			return unit.two(string.sub(name, 1, 3), bits, ArmUnit.NUMBER)
 		elseif name == "abd" then
-			local subtract, abs = unit.two("sub", bits), unit.abs(bits)
+			const subtract, abs = unit.two("sub", bits), unit.abs(bits)
 			return function(alo, ahi, blo, bhi)
 				return abs(subtract(alo, ahi, blo, bhi))
 			end
@@ -1134,24 +1137,24 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number,
 		index: number?
 	): Step?
-		local a, c = lane(n, bits, false), lane(d, bits, false)
-		local b = if index then each(m, bits, false, index) else lane(m, bits, false)
+		const a, c = lane(n, bits, false), lane(d, bits, false)
+		const b = if index then each(m, bits, false, index) else lane(m, bits, false)
 		if name == "mla" or name == "mls" then
-			local fused = unit.fma(bits, if name == "mls" then 1 else 0)
+			const fused = unit.fma(bits, if name == "mls" then 1 else 0)
 			return build(d, bits, bytes, clear, function(i)
-				local alo, ahi = a(i)
-				local blo, bhi = b(i)
-				local clo, chi = c(i)
+				const alo, ahi = a(i)
+				const blo, bhi = b(i)
+				const clo, chi = c(i)
 				return fused(alo, ahi, blo, bhi, clo, chi)
 			end)
 		end
-		local f = vector.floatTwo(name, bits)
+		const f = vector.floatTwo(name, bits)
 		if not f then
 			return nil
 		end
 		return build(d, bits, bytes, clear, function(i)
-			local alo, ahi = a(i)
-			local blo, bhi = b(i)
+			const alo, ahi = a(i)
+			const blo, bhi = b(i)
 			return f(alo, ahi, blo, bhi)
 		end)
 	end
@@ -1166,12 +1169,12 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		m: number,
 		index: number?
 	): Step
-		local first = if high then bytes // 4 else 0
-		local a = lane(n, 16, false, first)
-		local b = if index then each(m, 16, false, index) else lane(m, 16, false, first)
-		local fused = unit.fmaHalves(minus)
+		const first = if high then bytes // 4 else 0
+		const a = lane(n, 16, false, first)
+		const b = if index then each(m, 16, false, index) else lane(m, 16, false, first)
+		const fused = unit.fmaHalves(minus)
 		return build(d, 32, bytes, clear, function(i)
-			local x, y = a(i), b(i)
+			const x, y = a(i), b(i)
 			return fused(x, y, r[d + i]), 0
 		end)
 	end
@@ -1184,11 +1187,11 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		index: number?,
 		minus: boolean?
 	): Step
-		local a = lane(n, 16, false)
-		local b = if index then each(m, 16, false, index) else lane(m, 16, false)
-		local fused = unit.fma(32, if minus then 1 else 0)
+		const a = lane(n, 16, false)
+		const b = if index then each(m, 16, false, index) else lane(m, 16, false)
+		const fused = unit.fma(32, if minus then 1 else 0)
 		return build(d, 32, 16, true, function(i)
-			local at = 2 * i + first
+			const at = 2 * i + first
 			return fused(a(at) * 0x10000, 0, b(at) * 0x10000, 0, r[d + i], 0)
 		end)
 	end
@@ -1208,17 +1211,17 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number,
 		m: number
 	): Step?
-		local a, b = lane(n, bits, false), lane(m, bits, false)
-		local f = vector.floatTwo(name, bits)
-		local half = bytes * 8 // bits // 2
+		const a, b = lane(n, bits, false), lane(m, bits, false)
+		const f = vector.floatTwo(name, bits)
+		const half = bytes * 8 // bits // 2
 		if not f then
 			return nil
 		end
 		return build(d, bits, bytes, clear, function(i)
-			local from = if i < half then a else b
+			const from = if i < half then a else b
 			i = i % half * 2
-			local alo, ahi = from(i)
-			local blo, bhi = from(i + 1)
+			const alo, ahi = from(i)
+			const blo, bhi = from(i + 1)
 			return f(alo, ahi, blo, bhi)
 		end)
 	end
@@ -1231,18 +1234,18 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number
 	): Step?
 		-- In pairs, as the hardware goes.
-		local f = vector.floatTwo(name, bits)
+		const f = vector.floatTwo(name, bits)
 		if not f then
 			return nil
 		end
-		local a = lane(n, bits, false)
-		local function reduce(first: number, count: number): (number, number)
+		const a = lane(n, bits, false)
+		const function reduce(first: number, count: number): (number, number)
 			if count == 1 then
 				return a(first)
 			end
-			local half = count // 2
-			local alo, ahi = reduce(first, half)
-			local blo, bhi = reduce(first + half, half)
+			const half = count // 2
+			const alo, ahi = reduce(first, half)
+			const blo, bhi = reduce(first + half, half)
 			return f(alo, ahi, blo, bhi)
 		end
 
@@ -1260,7 +1263,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		signed: boolean,
 		f: Pair
 	): Step
-		local a = lane(n, bits, signed)
+		const a = lane(n, bits, signed)
 		return build(d, bits, bytes, clear, function(i)
 			return f(a(i))
 		end)
@@ -1274,7 +1277,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		d: number,
 		n: number
 	): Step
-		local f = compared(kind, bits, false)
+		const f = compared(kind, bits, false)
 		return vector.each1(d, bits, bytes, clear, n, false, function(lo, hi)
 			return f(lo, hi, 0, 0)
 		end)
@@ -1287,8 +1290,8 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		d: number,
 		n: number
 	): Step
-		local a = lane(n, from, false, if high then 64 // from else 0)
-		local f = unit.convert(from, 2 * from)
+		const a = lane(n, from, false, if high then 64 // from else 0)
+		const f = unit.convert(from, 2 * from)
 		return build(d, 2 * from, 16, clear, function(i)
 			return f(a(i))
 		end)
@@ -1302,8 +1305,8 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number,
 		odd: boolean
 	): Step
-		local a = lane(n, 2 * to, false)
-		local f = if odd then unit.narrowOdd else unit.convert(2 * to, to)
+		const a = lane(n, 2 * to, false)
+		const f = if odd then unit.narrowOdd else unit.convert(2 * to, to)
 		return narrowed(d, to, high, clear, function(i)
 			return f(a(i))
 		end)
@@ -1312,6 +1315,4 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 	return vector
 end
 
-export type Vector = typeof(ArmVector.new((nil :: any) :: ArmState.Cpu, false))
-
-return ArmVector
+export type Vector = typeof(new((nil :: any) :: ArmState.Cpu, false))

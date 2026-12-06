@@ -1,12 +1,12 @@
 --!strict
-local Runtime = require("../src")
-local expect = require("./expect")
+const expect = require("./expect")
+const Runtime = require("@lasm")
 
-local Int64 = Runtime.Int64
-local MAX = 0xFFFFFFFF
+const Int64 = Runtime.Int64
+const MAX = 0xFFFFFFFF
 
-local function words(label: string, expected: { number }, ...: number)
-	local actual = { ... }
+const function words(label: string, expected: { number }, ...: number)
+	const actual = { ... }
 	for i, want in expected do
 		expect.eq(actual[i], want, `{label} word {i}`)
 	end

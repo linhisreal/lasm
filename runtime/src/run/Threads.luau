@@ -1,5 +1,5 @@
 --!strict
-local Errno = require("../system/Errno")
+const Errno = require("@lasm/system/Errno")
 
 -- What a thread waits for. The first one runs outside any coroutine, so `id` 0 has no `co`.
 type Thread = {
@@ -41,52 +41,50 @@ export type Threads = {
 }
 
 -- How many short turns go by before the engine gets one.
-local SHORT_TURNS = 100
+const SHORT_TURNS = 100
 
-local Threads = {}
-
-function Threads.new(
+export function new(
 	options: {
 		mem: buffer,
 		clock: () -> number,
 		yield: () -> (),
-		-- Whether the program ended while another thread ran, which the first one has to hear about.
+		-- Whether the program ended while another thread ran, which the first has to know.
 		ended: () -> boolean,
 		stop: () -> (),
 	}
 ): Threads
-	local mem, clock, yield = options.mem, options.clock, options.yield
-	local main: Thread = { id = 0, result = 0, waits = false, long = false }
-	local others: { Thread } = {}
+	const mem, clock, yield = options.mem, options.clock, options.yield
+	const main: Thread = { id = 0, result = 0, waits = false, long = false }
+	const others: { Thread } = {}
 	local current = main
 	local cell: number? = nil
 	local short = 0
 
-	local function clear()
+	const function clear()
 		-- An exclusive store fails if another thread ran since the load.
 		if cell then
 			buffer.writeu32(mem, cell, 0)
 		end
 	end
 
-	local function wakeUp(thread: Thread, result: number)
+	const function wakeUp(thread: Thread, result: number)
 		thread.waits, thread.at, thread.past, thread.result = false, nil, nil, result
 	end
 
-	local function late(thread: Thread)
-		local past = thread.past
+	const function late(thread: Thread)
+		const past = thread.past
 		if thread.waits and past and clock() >= past then
 			wakeUp(thread, if thread.at then Errno.ETIMEDOUT else 0)
 		end
 	end
 
-	local function resume(thread: Thread)
-		local co = thread.co :: thread
+	const function resume(thread: Thread)
+		const co = thread.co :: thread
 		clear()
 		current = thread
 		local ok, err = coroutine.resume(co)
 		while ok and thread.asked do
-			local act = thread.asked :: () -> ...any
+			const act = thread.asked :: () -> ...any
 			thread.asked = nil
 			current = main
 			thread.answer = table.pack(act())
@@ -96,7 +94,7 @@ function Threads.new(
 		current = main
 		clear()
 		if coroutine.status(co) == "dead" then
-			local place = table.find(others, thread)
+			const place = table.find(others, thread)
 			if place then
 				table.remove(others, place)
 			end
@@ -108,12 +106,12 @@ function Threads.new(
 		end
 	end
 
-	local function breathe()
+	const function breathe()
 		short = 0
 		yield()
 	end
 
-	local function round(): boolean
+	const function round(): boolean
 		local ran = false
 		for _, thread in table.clone(others) do
 			late(thread)
@@ -129,7 +127,7 @@ function Threads.new(
 		return ran
 	end
 
-	local function rest()
+	const function rest()
 		-- Only the first thread gets here: the others run until it can go on.
 		while main.waits do
 			if round() then
@@ -152,7 +150,7 @@ function Threads.new(
 		end
 	end
 
-	local function rejoin(thread: Thread)
+	const function rejoin(thread: Thread)
 		if thread == main then
 			rest()
 		else
@@ -160,15 +158,15 @@ function Threads.new(
 		end
 	end
 
-	local function suspend(at: number?, past: number?): number
-		local thread = current
+	const function suspend(at: number?, past: number?): number
+		const thread = current
 		thread.waits, thread.at, thread.past = true, at, past
 		rejoin(thread)
 		return thread.result
 	end
 
-	local function outside(act: () -> ...any): ...any
-		local thread = current
+	const function outside(act: () -> ...any): ...any
+		const thread = current
 		if thread == main then
 			return act()
 		end
@@ -180,7 +178,7 @@ function Threads.new(
 	return {
 		start = function(id, monitor, body)
 			cell = monitor
-			local co = coroutine.create(body)
+			const co = coroutine.create(body)
 			table.insert(others, { id = id, co = co, result = 0, waits = false, long = false })
 		end,
 		wait = function(at, value, past)
@@ -191,7 +189,7 @@ function Threads.new(
 		end,
 		wake = function(at, count)
 			local woken = 0
-			local function try(thread: Thread)
+			const function try(thread: Thread)
 				if woken < count and thread.waits and thread.at == at then
 					wakeUp(thread, 0)
 					woken += 1
@@ -243,7 +241,7 @@ function Threads.new(
 		end,
 		outside = outside,
 		away = function(start)
-			local thread = current
+			const thread = current
 			thread.waits, thread.away = true, true
 			start(function()
 				thread.away = false
@@ -261,5 +259,3 @@ function Threads.new(
 		end,
 	}
 end
-
-return Threads

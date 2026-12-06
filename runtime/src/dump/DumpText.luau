@@ -1,70 +1,68 @@
 --!strict
-
 export type Tint = (code: string, text: string) -> string
 
-local DumpText = {}
+export const RED = "\27[31m"
+export const BOLD_RED = "\27[1;31m"
+export const YELLOW = "\27[33m"
+export const DIM = "\27[2m"
+export const BOLD = "\27[1m"
+export const RESET = "\27[0m"
+export const GREEN = "\27[32m"
+export const BLUE = "\27[34m"
+export const CYAN = "\27[36m"
 
-DumpText.RED = "\27[31m"
-DumpText.BOLD_RED = "\27[1;31m"
-DumpText.YELLOW = "\27[33m"
-DumpText.DIM = "\27[2m"
-DumpText.BOLD = "\27[1m"
-DumpText.RESET = "\27[0m"
-DumpText.GREEN = "\27[32m"
-DumpText.BLUE = "\27[34m"
-DumpText.CYAN = "\27[36m"
-
-function DumpText.hex(n: number): string
+export function hex(n: number): string
 	return string.format("0x%08x", n)
 end
 
-function DumpText.width(text: string): number
+export function width(text: string): number
 	-- Text that isn't valid UTF-8 counts in bytes.
 	return utf8.len(text) or #text
 end
 
-function DumpText.pad(text: string, size: number): string
-	return text .. string.rep(" ", size - DumpText.width(text))
+export function pad(text: string, size: number): string
+	return text .. string.rep(" ", size - width(text))
 end
 
-local function widest(rows: { { string } }, column: number): number
+const function widest(rows: { { string } }, column: number): number
 	local most = 0
 	for _, row in rows do
 		if column < #row then
-			most = math.max(most, DumpText.width(row[column]))
+			most = math.max(most, width(row[column]))
 		end
 	end
 	return most
 end
 
-function DumpText.columns(
+export function columns(
 	rows: { { string } },
 	first: number,
 	gap: number,
 	tints: { [number]: (string) -> string }?
 ): { string }
-	local out = {}
+	const out = {}
 	for _, row in rows do
 		local line = "  "
 		for c, cell in row do
-			local space = if c == 1 then first else gap
-			local tinted = if tints and tints[c] and cell ~= "" then tints[c](cell) else cell
-			line ..= if c == #row
-				then tinted
-				else tinted .. string.rep(" ", widest(rows, c) + space - DumpText.width(cell))
+			const space = if c == 1 then first else gap
+			const tinted = if tints and tints[c] and cell ~= "" then tints[c](cell) else cell
+			line ..= if c == #row then
+					tinted
+				else
+					tinted .. string.rep(" ", widest(rows, c) + space - width(cell))
 		end
 		table.insert(out, (string.gsub(line, "%s+$", "")))
 	end
 	return out
 end
 
-function DumpText.thousands(n: number): string
-	local text = tostring(math.floor(n))
-	local out = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1,")))
+export function thousands(n: number): string
+	const text = tostring(math.floor(n))
+	const out = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1,")))
 	return (string.gsub(out, "^,", ""))
 end
 
-function DumpText.bytes(n: number): string
+export function bytes(n: number): string
 	if n == 1 then
 		return "1 byte"
 	elseif n < 1024 then
@@ -75,11 +73,9 @@ function DumpText.bytes(n: number): string
 	return `{n // 1048576} MiB`
 end
 
-function DumpText.plain(lo: number, hi: number?): string
+export function plain(lo: number, hi: number?): string
 	if (hi or 0) == 0 then
 		return if lo < 1000000 then tostring(lo) else string.format("0x%x", lo)
 	end
 	return string.format("0x%x%08x", hi :: number, lo)
 end
-
-return DumpText

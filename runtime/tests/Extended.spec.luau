@@ -1,17 +1,17 @@
 --!strict
-local Extended = require("../src/x86/Extended")
-local expect = require("./expect")
+const expect = require("./expect")
+const Extended = require("@lasm/x86/Extended")
 
-local ONE, LOG2_10, PI = 0, 1, 3
+const ONE, LOG2_10, PI = 0, 1, 3
 
-local function top(x87: any): string
-	local lo, hi, se = x87.st80()
+const function top(x87: any): string
+	const lo, hi, se = x87.st80()
 	return string.format("%04x:%08x%08x", se, hi, lo)
 end
 
 return {
 	constantsRound = function()
-		local x87 = Extended.new()
+		const x87 = Extended.new() :: any
 		x87.ldconst(PI)
 		expect.eq(top(x87), "4000:c90fdaa22168c235")
 		x87.setcontrol(0xB7F)
@@ -19,7 +19,7 @@ return {
 		expect.eq(top(x87), "4000:d49a784bcd1b8aff")
 	end,
 	functions = function()
-		local x87 = Extended.new()
+		const x87 = Extended.new() :: any
 		x87.ldconst(ONE)
 		x87.dup(0)
 		x87.atan()
@@ -30,7 +30,7 @@ return {
 		expect.eq(top(x87), "3ffe:a1ed48c0d3950e52")
 	end,
 	popAndTags = function()
-		local x87 = Extended.new()
+		const x87 = Extended.new() :: any
 		expect.eq(x87.tags(), 0xFFFF)
 		x87.ldconst(6)
 		expect.eq(x87.tags(), 0x7FFF)
@@ -41,7 +41,7 @@ return {
 		expect.eq(x87.status(), 0x41)
 	end,
 	mmxSharesTheRegisters = function()
-		local x87 = Extended.new()
+		const x87 = Extended.new() :: any
 		x87.usemmx()
 		x87.setmmx(0, 0x01234567, 0x89ABCDEF)
 		expect.eq(top(x87), "ffff:89abcdef01234567")
@@ -49,7 +49,7 @@ return {
 		expect.eq(x87.tags(), 0xFFFF)
 	end,
 	unmaskedExceptionsStop = function()
-		local x87 = Extended.new()
+		const x87 = Extended.new() :: any
 		x87.setcontrol(0x37B)
 		x87.ldconst(6)
 		x87.ldconst(ONE)

@@ -1,18 +1,28 @@
 --!strict
-local Runtime = require("../src")
-local expect = require("./expect")
+const expect = require("./expect")
+const Runtime = require("@lasm")
 
-local Float = Runtime.Float
-local MAX = 0xFFFFFFFF
+const ArmFloat = require("@lasm/arm/ArmFloat")
+const RiscvFloat = require("@lasm/riscv/RiscvFloat")
 
-local function words(label: string, expected: { number }, ...: number)
-	local actual = { ... }
+const Float = Runtime.Float
+const MAX = 0xFFFFFFFF
+
+const function words(label: string, expected: { number }, ...: number)
+	const actual = { ... }
 	for i, want in expected do
 		expect.eq(actual[i], want, `{label} word {i}`)
 	end
 end
 
 return {
+	everyArchHasEveryFunction = function()
+		const all: { [string]: any } = Float :: any
+		for name, value in all do
+			expect.eq(type((ArmFloat :: any)[name]), type(value), `ArmFloat.{name}`)
+			expect.eq(type((RiscvFloat :: any)[name]), type(value), `RiscvFloat.{name}`)
+		end
+	end,
 	arithmetic64 = function()
 		words("1.5+2.25", { 0, 0x400E0000 }, Float.add64(0, 0x3FF80000, 0, 0x40020000))
 		words(
@@ -164,7 +174,7 @@ return {
 		)
 	end,
 	fma = function()
-		local tenth, ten, one = 0x9999999A, 0x40240000, 0x3FF00000
+		const tenth, ten, one = 0x9999999A, 0x40240000, 0x3FF00000
 		words(
 			"0.1*10-1 rounds once",
 			{ 0, 0x3C900000 },
@@ -188,7 +198,7 @@ return {
 		)
 	end,
 	control = function()
-		local one = 0x3FF00000
+		const one = 0x3FF00000
 		words("1/0 raises divide by zero", { 0, 0x7FF00000, 4 }, Float.div64(0, one, 0, 0, 0))
 		words("0/0 raises invalid", { 0, 0xFFF80000, 1 }, Float.div64(0, 0, 0, 0, 0))
 		words(
@@ -209,7 +219,7 @@ return {
 		end, "lasm: floating-point exception: ZE")
 	end,
 	approximate = function()
-		local inputs = {
+		const inputs = {
 			0x40400000,
 			0xBDCCCCCD,
 			1,
@@ -219,8 +229,8 @@ return {
 			0x40800000,
 			0xBF800000,
 		}
-		local rcp = { 0x3EAAA000, 0xC1200000, 0x7F800000, 0, 0x7FC00001, 0, 0x3E7FF000, 0xBF7FF000 }
-		local rsqrt = {
+		const rcp = { 0x3EAAA000, 0xC1200000, 0x7F800000, 0, 0x7FC00001, 0, 0x3E7FF000, 0xBF7FF000 }
+		const rsqrt = {
 			0x3F13C800,
 			0xFFC00000,
 			0x7F800000,

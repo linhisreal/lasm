@@ -212,7 +212,14 @@ impl Emitter {
                 ref message,
             } => {
                 let test = format!("bit32.band({}, {mask}) ~= {is}", self.value(value));
-                only_if(&test, &error(message))
+                let line = error(message);
+                if 20 + line.len() <= self.limit {
+                    only_if(&test, &line)
+                } else {
+                    let line =
+                        format!("error(\n\t\t\t\t\t\t\"{message}\",\n\t\t\t\t\t\t0\n\t\t\t\t\t)");
+                    only_if(&test, &line)
+                }
             }
             Op::Clock { ref dst } => {
                 self.uses.add(Helper::Clock);

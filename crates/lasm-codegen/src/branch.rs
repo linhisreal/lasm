@@ -19,7 +19,7 @@ pub(crate) fn comparison(test: &str) -> Option<usize> {
             b'(' => depth += 1,
             b')' => depth -= 1,
             b' ' if depth == 0 => {
-                // StyLua breaks a condition before its comparison operator outside parentheses.
+                // instar breaks a condition before its comparison operator outside parentheses.
                 let rest = &test[i + 1..];
                 if ["== ", "~= ", "< ", "> ", "<= ", ">= "]
                     .iter()
@@ -138,7 +138,7 @@ pub(crate) fn if_then(test: &str, limit: usize) -> Vec<String> {
     lines
 }
 
-fn hang(test: &str, column: usize, limit: usize) -> Vec<String> {
+pub(crate) fn hang(test: &str, column: usize, limit: usize) -> Vec<String> {
     let both = test.find(" and ");
     if both.is_none() && column + test.len() <= limit {
         return vec![test.to_string()];

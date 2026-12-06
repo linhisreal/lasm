@@ -12,21 +12,21 @@ fn header_asks_for_native_code() {
 }
 
 #[test]
-fn long_if_conditions_split_like_stylua() {
-    let line = "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaaaa) :: number then rdx_lo else rax_lo";
+fn long_if_conditions_split_as_instar_does() {
+    let line = "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaaaaaaaaaaa) :: number then rdx_lo else rax_lo";
     assert_eq!(
         wrap_if(line.to_string(), 92),
-        "t169 = if (i32.signed(rdx_lo) :: number)\n\t\t\t\t\t\t>= i32.signed(aaaaaa) :: number\n\t\t\t\t\tthen rdx_lo\n\t\t\t\t\telse rax_lo"
+        "t169 = if\n\t\t\t\t\t\t(i32.signed(rdx_lo) :: number)\n\t\t\t\t\t\t>= i32.signed(aaaaaaaaaaaaa) :: number\n\t\t\t\t\tthen\n\t\t\t\t\t\trdx_lo\n\t\t\t\t\telse\n\t\t\t\t\t\trax_lo"
     );
     let fits = "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaa) :: number then rdx_lo else rax_lo";
     assert_eq!(
         wrap_if(fits.to_string(), 92),
-        "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaa) :: number\n\t\t\t\t\tthen rdx_lo\n\t\t\t\t\telse rax_lo"
+        "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaa) :: number then\n\t\t\t\t\t\trdx_lo\n\t\t\t\t\telse\n\t\t\t\t\t\trax_lo"
     );
 }
 
 #[test]
-fn long_if_statements_split_like_stylua() {
+fn long_if_statements_split_as_instar_does() {
     let test = "(bit32.bxor(cmp_a, 0x80000000) :: number) >= bit32.bxor(x9, 0x80000000) :: number";
     let split =
         "\t(bit32.bxor(cmp_a, 0x80000000) :: number)\n\t>= bit32.bxor(x9, 0x80000000) :: number";
@@ -45,7 +45,7 @@ fn long_if_statements_split_like_stylua() {
 }
 
 #[test]
-fn long_wide_lines_wrap_like_stylua() {
+fn long_wide_lines_wrap_as_instar_does() {
     let r = |n| Value::Reg(Reg(n));
     let program = Program {
         arch: Arch::X86_64,
@@ -80,7 +80,7 @@ fn long_wide_lines_wrap_like_stylua() {
     };
     let out = emit(&program, "w.s", &PLAIN);
     assert!(
-        out.contains("w4: number =\n\t\t\t\t\t\ti64.divs(r[0], r[4]"),
+        out.contains("w4: number = i64.divs(\n\t\t\t\t\t\tr[0],\n\t\t\t\t\t\tr[4],"),
         "{out}"
     );
     assert!(out.lines().all(|l| l.replace('\t', "    ").len() <= 100));
@@ -267,12 +267,12 @@ fn registers_past_the_local_limit_stay_in_the_table() {
 }
 
 #[test]
-fn hanging_call_counts_its_type_assertion_as_three_columns() {
+fn long_calls_put_each_argument_on_its_own_line() {
     let args: Vec<String> = (0..8).map(|i| format!("xmm{}_{}", i / 4, i % 4)).collect();
     let line = assign(4, 100, "t168 =", "simd.test8", &args, " :: number");
     assert_eq!(
         line,
-        "t168 =\n\t\t\t\t\tsimd.test8(xmm0_0, xmm0_1, xmm0_2, xmm0_3, xmm1_0, xmm1_1, xmm1_2, xmm1_3) :: number"
+        "t168 = simd.test8(\n\t\t\t\t\txmm0_0,\n\t\t\t\t\txmm0_1,\n\t\t\t\t\txmm0_2,\n\t\t\t\t\txmm0_3,\n\t\t\t\t\txmm1_0,\n\t\t\t\t\txmm1_1,\n\t\t\t\t\txmm1_2,\n\t\t\t\t\txmm1_3\n\t\t\t\t) :: number"
     );
 }
 

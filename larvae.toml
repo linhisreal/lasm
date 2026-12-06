@@ -1,0 +1,16 @@
+[process]
+input = "runtime/src"
+output = "dist"
+
+[requires]
+target = "path"
+
+[fmt]
+enabled = false
+
+[lint]
+enabled = false
+
+[worms.exports]
+path = "tools/exports"
+run_order = 0

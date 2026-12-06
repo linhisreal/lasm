@@ -1,24 +1,12 @@
 --!strict
-local Int64 = require("../math/Int64")
+const Int64 = require("@lasm/math/Int64")
 
-local TWO_32 = 4294967296
-local TOP = 0x80000000
-local BIAS = 16383
-local ZERO, NORMAL, DENORMAL, INFINITE, NAN, INVALID = 0, 1, 2, 3, 4, 5
+const TWO_32 = 4294967296
+export const TOP = 0x80000000
+export const BIAS = 16383
+export const ZERO, NORMAL, DENORMAL, INFINITE, NAN, INVALID = 0, 1, 2, 3, 4, 5
 
--- `x` is a third word below the mantissa's two; its lowest bit is set if anything past it was lost.
-local Numbers = {
-	TOP = TOP,
-	BIAS = BIAS,
-	ZERO = ZERO,
-	NORMAL = NORMAL,
-	DENORMAL = DENORMAL,
-	INFINITE = INFINITE,
-	NAN = NAN,
-	INVALID = INVALID,
-}
-
-function Numbers.kind(e: number, h: number, l: number): number
+export function kind(e: number, h: number, l: number): number
 	if e == 0 then
 		return if h == 0 and l == 0 then ZERO else DENORMAL
 	elseif h < TOP then
@@ -29,7 +17,8 @@ function Numbers.kind(e: number, h: number, l: number): number
 	return NORMAL
 end
 
-function Numbers.jam(h: number, l: number, x: number, n: number): (number, number, number)
+export function jam(h: number, l: number, x: number, n: number): (number, number, number)
+	-- `x` is a third word below the mantissa's two, with its lowest bit set if more was lost.
 	if n >= 96 then
 		return 0, 0, if h ~= 0 or l ~= 0 or x ~= 0 then 1 else 0
 	end
@@ -40,8 +29,8 @@ function Numbers.jam(h: number, l: number, x: number, n: number): (number, numbe
 		n -= 32
 	end
 	if n > 0 then
-		local unit = 2 ^ n
-		local up = TWO_32 / unit
+		const unit = 2 ^ n
+		const up = TWO_32 / unit
 		lost = lost or x % unit ~= 0
 		x = (l % unit) * up + x // unit
 		l = (h % unit) * up + l // unit
@@ -53,14 +42,14 @@ function Numbers.jam(h: number, l: number, x: number, n: number): (number, numbe
 	return h, l, x
 end
 
-function Numbers.left(h: number, l: number, x: number, n: number): (number, number, number)
+export function left(h: number, l: number, x: number, n: number): (number, number, number)
 	while n >= 32 do
 		h, l, x = l, x, 0
 		n -= 32
 	end
 	if n > 0 then
-		local unit = 2 ^ n
-		local down = TWO_32 / unit
+		const unit = 2 ^ n
+		const down = TWO_32 / unit
 		h = (h * unit) % TWO_32 + l // down
 		l = (l * unit) % TWO_32 + x // down
 		x = (x * unit) % TWO_32
@@ -68,21 +57,21 @@ function Numbers.left(h: number, l: number, x: number, n: number): (number, numb
 	return h, l, x
 end
 
-function Numbers.normal(e: number, h: number, l: number): (number, number, number)
+export function normal(e: number, h: number, l: number): (number, number, number)
 	-- A denormal's exponent counts as 1.
 	if e == 0 then
 		e = 1
 	end
-	local n = if h ~= 0 then bit32.countlz(h) else 32 + bit32.countlz(l)
-	h, l = Numbers.left(h, l, 0, n)
+	const n = if h ~= 0 then bit32.countlz(h) else 32 + bit32.countlz(l)
+	h, l = left(h, l, 0, n)
 	return e - n, h, l
 end
 
-function Numbers.less(ah: number, al: number, bh: number, bl: number): boolean
+export function less(ah: number, al: number, bh: number, bl: number): boolean
 	return ah < bh or (ah == bh and al < bl)
 end
 
-function Numbers.times(
+export function times(
 	ea: number,
 	ha: number,
 	la: number,
@@ -93,7 +82,7 @@ function Numbers.times(
 	local w0, w1, w2, w3 = Int64.mulu(la, ha, lb, hb)
 	local e = ea + eb - BIAS + 1
 	if w3 < TOP then
-		w3, w2, w1 = Numbers.left(w3, w2, w1, 1)
+		w3, w2, w1 = left(w3, w2, w1, 1)
 		w1 += w0 // TOP
 		w0 = w0 * 2 % TWO_32
 		e -= 1
@@ -104,7 +93,7 @@ function Numbers.times(
 	return e, w3, w2, w1
 end
 
-function Numbers.divide(
+export function divide(
 	ea: number,
 	ha: number,
 	la: number,
@@ -114,40 +103,42 @@ function Numbers.divide(
 ): (number, number, number, number)
 	local e = ea - eb + BIAS
 	local n1, n2, n3 = 0, la, ha
-	if Numbers.less(ha, la, hb, lb) then
+	if less(ha, la, hb, lb) then
 		e -= 1
 	else
-		n3, n2, n1 = Numbers.jam(ha, la, 0, 1)
+		n3, n2, n1 = jam(ha, la, 0, 1)
 	end
-	local l, h, rl, rh = Int64.divu(0, n1, n2, n3, lb, hb, 64)
+	const l, h, rl, rh = Int64.divu(0, n1, n2, n3, lb, hb, 64)
 	local x = 0
 	if rl ~= 0 or rh ~= 0 then
 		local dl = rl * 2
-		local dh = rh * 2 + dl // TWO_32
+		const dh = rh * 2 + dl // TWO_32
 		dl %= TWO_32
-		x = if dh == hb and dl == lb
-			then TOP
-			elseif Numbers.less(dh, dl, hb, lb) then 0x40000000
-			else 0xC0000000
+		x = if dh == hb and dl == lb then
+				TOP
+			elseif less(dh, dl, hb, lb) then
+				0x40000000
+			else
+				0xC0000000
 	end
 	return e, h, l, x
 end
 
-function Numbers.root(h: number, l: number, x: number): (number, number, number)
-	local words = { h, l, x, 0 }
+export function root(h: number, l: number, x: number): (number, number, number)
+	const words = { h, l, x, 0 }
 	local rh, rl, qh, ql = 0, 0, 0, 0
 	for i = 0, 63 do
-		local pair = bit32.extract(words[i // 16 + 1], 30 - i % 16 * 2, 2)
+		const pair = bit32.extract(words[i // 16 + 1], 30 - i % 16 * 2, 2)
 		rl = rl * 4 + pair
 		rh = rh * 4 + rl // TWO_32
 		rl %= TWO_32
 		local tl = ql * 4 + 1
-		local th = qh * 4 + tl // TWO_32
+		const th = qh * 4 + tl // TWO_32
 		tl %= TWO_32
 		ql *= 2
 		qh = qh * 2 + ql // TWO_32
 		ql %= TWO_32
-		if not Numbers.less(rh, rl, th, tl) then
+		if not less(rh, rl, th, tl) then
 			rl -= tl
 			rh -= th
 			if rl < 0 then
@@ -157,14 +148,16 @@ function Numbers.root(h: number, l: number, x: number): (number, number, number)
 			ql += 1
 		end
 	end
-	local rest = if rh == 0 and rl == 0
-		then 0
-		elseif Numbers.less(qh, ql, rh, rl) then 0xC0000000
-		else 0x40000000
+	const rest = if rh == 0 and rl == 0 then
+			0
+		elseif less(qh, ql, rh, rl) then
+			0xC0000000
+		else
+			0x40000000
 	return qh, ql, rest
 end
 
-function Numbers.reduce(
+export function reduce(
 	ha: number,
 	la: number,
 	hb: number,
@@ -180,7 +173,7 @@ function Numbers.reduce(
 		end
 		q = q * 2 % 8
 		-- The remainder doubled may pass 2^64, so `ha` holds one bit more.
-		if not Numbers.less(ha, la, hb, lb) then
+		if not less(ha, la, hb, lb) then
 			la -= lb
 			ha -= hb
 			if la < 0 then
@@ -193,7 +186,7 @@ function Numbers.reduce(
 	return ha, la, q
 end
 
-local function widen(
+const function widen(
 	s: number,
 	e: number,
 	h: number,
@@ -207,23 +200,23 @@ local function widen(
 		if h == 0 and l == 0 then
 			return s, 0, 0, 0, ZERO
 		end
-		e, h, l = Numbers.normal(0, h, l)
+		e, h, l = normal(0, h, l)
 		return s, e + BIAS - bias, h, l, DENORMAL
 	end
 	return s, e + BIAS - bias, h + TOP, l, NORMAL
 end
 
-function Numbers.from32(w: number): (number, number, number, number, number)
+export function from32(w: number): (number, number, number, number, number)
 	return widen(w // TOP, w // 0x800000 % 256, w % 0x800000 * 256, 0, 255, 127)
 end
 
-function Numbers.from64(lo: number, hi: number): (number, number, number, number, number)
-	local h = hi % 0x100000 * 2048 + lo // 0x200000
+export function from64(lo: number, hi: number): (number, number, number, number, number)
+	const h = hi % 0x100000 * 2048 + lo // 0x200000
 	return widen(hi // TOP, hi // 0x100000 % 2048, h, lo % 0x200000 * 2048, 2047, 1023)
 end
 
-function Numbers.fromInt(lo: number, hi: number): (number, number, number, number)
-	local s = hi // TOP
+export function fromInt(lo: number, hi: number): (number, number, number, number)
+	const s = hi // TOP
 	if s == 1 then
 		lo = (TWO_32 - lo) % TWO_32
 		hi = (TWO_32 - hi - (if lo == 0 then 0 else 1)) % TWO_32
@@ -231,8 +224,6 @@ function Numbers.fromInt(lo: number, hi: number): (number, number, number, numbe
 	if lo == 0 and hi == 0 then
 		return 0, 0, 0, 0
 	end
-	local e, h, l = Numbers.normal(BIAS + 63, hi, lo)
+	const e, h, l = normal(BIAS + 63, hi, lo)
 	return s, e, h, l
 end
-
-return Numbers

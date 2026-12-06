@@ -1,17 +1,15 @@
 --!strict
-local Dump = require("../dump/Dump")
-local Types = require("./Types")
+const Types = require("./Types")
+const Dump = require("@lasm/dump/Dump")
 
 type Frame = { label: string, back: number, call: Dump.Call, outer: boolean }
 
 export type CallRing = { calls: { Dump.Call }, cut: boolean }
 
-local ROWS = 64
-local DEEPEST = 4096
+const ROWS = 64
+const DEEPEST = 4096
 
-local CallRing = {}
-
-local function slots(debug: Dump.Debug): (number, number)
+const function slots(debug: Dump.Debug): (number, number)
 	local arg, ret = 0, 0
 	for slot, role in debug.roles or {} do
 		if string.find(role, "1st argument", 1, true) then
@@ -24,20 +22,20 @@ local function slots(debug: Dump.Debug): (number, number)
 	return arg, ret
 end
 
-function CallRing.new(
+export function new(
 	program: Types.Program,
 	regs: { [number]: number },
 	blocks: { [number]: Types.Block },
 	position: () -> number?
 ): CallRing
-	local debug = program.debug :: Dump.Debug
-	local arg, ret = slots(debug)
-	local returns, source = debug.calls or {}, debug.source or {}
-	local self: CallRing = { calls = {}, cut = false }
-	local frames: { Frame } = {}
+	const debug = program.debug :: Dump.Debug
+	const arg, ret = slots(debug)
+	const returns, source = debug.calls or {}, debug.source or {}
+	const self: CallRing = { calls = {}, cut = false }
+	const frames: { Frame } = {}
 
-	local names: { [number]: string } = {}
-	local function name(addr: number): string
+	const names: { [number]: string } = {}
+	const function name(addr: number): string
 		local found = names[addr]
 		if not found then
 			found = Dump.owner(program, addr) or string.format("0x%08x", addr)
@@ -46,15 +44,15 @@ function CallRing.new(
 		return found
 	end
 
-	local function row(callee: string, pos: number): Dump.Call
-		local caller = name(pos)
-		local last = self.calls[#self.calls]
+	const function row(callee: string, pos: number): Dump.Call
+		const caller = name(pos)
+		const last = self.calls[#self.calls]
 		if last and last.returned and last.label == callee and last.caller == caller then
 			last.turns += 1
 			last.returned = false
 			return last
 		end
-		local call: Dump.Call = {
+		const call: Dump.Call = {
 			label = callee,
 			caller = caller,
 			line = source[pos] or 0,
@@ -70,8 +68,8 @@ function CallRing.new(
 		return call
 	end
 
-	local function enter(addr: number)
-		local top = frames[#frames]
+	const function enter(addr: number)
+		const top = frames[#frames]
 		if top and addr == top.back then
 			table.remove(frames)
 			if top.outer then
@@ -80,14 +78,14 @@ function CallRing.new(
 			end
 			return
 		end
-		local pos = position()
-		local back: number? = if pos then returns[pos] else nil
+		const pos = position()
+		const back: number? = if pos then returns[pos] else nil
 		if not pos or not back then
 			return
 		end
-		local callee = name(addr)
+		const callee = name(addr)
 		for k = #frames, 1, -1 do
-			local call = frames[k].call
+			const call = frames[k].call
 			if frames[k].label == callee then
 				call.turns += 1
 				table.insert(frames, { label = callee, back = back, call = call, outer = false })
@@ -111,5 +109,3 @@ function CallRing.new(
 	end
 	return self
 end
-
-return CallRing

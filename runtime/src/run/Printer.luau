@@ -1,13 +1,11 @@
 --!strict
-local Printer = {}
-
-function Printer.new(): ((text: string) -> (), () -> ())
+export function new(): ((text: string) -> (), () -> ())
 	-- print() always ends the line, so hold partial writes until a newline arrives.
 	local pending = ""
-	local function write(text: string)
+	const function write(text: string)
 		pending ..= text
 		while true do
-			local newline = string.find(pending, "\n", 1, true)
+			const newline = string.find(pending, "\n", 1, true)
 			if not newline then
 				break
 			end
@@ -16,7 +14,7 @@ function Printer.new(): ((text: string) -> (), () -> ())
 		end
 	end
 
-	local function flush()
+	const function flush()
 		if pending ~= "" then
 			print(pending)
 			pending = ""
@@ -25,5 +23,3 @@ function Printer.new(): ((text: string) -> (), () -> ())
 
 	return write, flush
 end
-
-return Printer

@@ -1,28 +1,26 @@
 --!strict
-local TWO_32 = 4294967296
-local SIGN = 0x80000000
+const TWO_32 = 4294967296
+const SIGN = 0x80000000
 
-local Int32 = {}
-
-function Int32.signed(x: number): number
+export function signed(x: number): number
 	return if x >= SIGN then x - TWO_32 else x
 end
 
-function Int32.mul(a: number, b: number): number
+export function mul(a: number, b: number): number
 	-- Products of 32-bit values pass 2^53, so this multiplies 16-bit halves.
-	local aLow, aHigh = a % 65536, a // 65536
+	const aLow, aHigh = a % 65536, a // 65536
 	return (aLow * b + ((aHigh * b) % 65536) * 65536) % TWO_32
 end
 
-function Int32.mulhu(a: number, b: number): number
-	local a0, a1 = a % 65536, a // 65536
-	local b0, b1 = b % 65536, b // 65536
-	local middle = a0 * b1 + a1 * b0 + (a0 * b0) // 65536
+export function mulhu(a: number, b: number): number
+	const a0, a1 = a % 65536, a // 65536
+	const b0, b1 = b % 65536, b // 65536
+	const middle = a0 * b1 + a1 * b0 + (a0 * b0) // 65536
 	return (a1 * b1 + middle // 65536) % TWO_32
 end
 
-function Int32.mulh(a: number, b: number): number
-	local high = Int32.mulhu(a, b)
+export function mulh(a: number, b: number): number
+	local high = mulhu(a, b)
 	if a >= SIGN then
 		high -= b
 	end
@@ -32,16 +30,16 @@ function Int32.mulh(a: number, b: number): number
 	return high % TWO_32
 end
 
-function Int32.mulhsu(a: number, b: number): number
-	local high = Int32.mulhu(a, b)
+export function mulhsu(a: number, b: number): number
+	local high = mulhu(a, b)
 	if a >= SIGN then
 		high -= b
 	end
 	return high % TWO_32
 end
 
-local function divmod(a: number, b: number): (number, number)
-	-- Float division can land one off for large operands, so fix the quotient up from the remainder.
+const function divmod(a: number, b: number): (number, number)
+	-- Float division can land one off for large operands, which the remainder shows.
 	local q = a // b
 	local r = a - q * b
 	if r < 0 then
@@ -54,27 +52,27 @@ local function divmod(a: number, b: number): (number, number)
 	return q, r
 end
 
-function Int32.divu(a: number, b: number): number
+export function divu(a: number, b: number): number
 	if b == 0 then
 		return 0xFFFFFFFF
 	end
 	return (divmod(a, b))
 end
 
-function Int32.remu(a: number, b: number): number
+export function remu(a: number, b: number): number
 	if b == 0 then
 		return a
 	end
-	local _, r = divmod(a, b)
+	const _, r = divmod(a, b)
 	return r
 end
 
-function Int32.div(a: number, b: number): number
+export function div(a: number, b: number): number
 	-- RISC-V doesn't trap: x / 0 is all ones, INT_MIN / -1 is INT_MIN remainder 0.
 	if b == 0 then
 		return 0xFFFFFFFF
 	end
-	local sa, sb = Int32.signed(a), Int32.signed(b)
+	const sa, sb = signed(a), signed(b)
 	if sa == -SIGN and sb == -1 then
 		return a
 	end
@@ -85,11 +83,11 @@ function Int32.div(a: number, b: number): number
 	return q % TWO_32
 end
 
-function Int32.rem(a: number, b: number): number
+export function rem(a: number, b: number): number
 	if b == 0 then
 		return a
 	end
-	local sa, sb = Int32.signed(a), Int32.signed(b)
+	const sa, sb = signed(a), signed(b)
 	if sa == -SIGN and sb == -1 then
 		return 0
 	end
@@ -99,5 +97,3 @@ function Int32.rem(a: number, b: number): number
 	end
 	return r % TWO_32
 end
-
-return Int32

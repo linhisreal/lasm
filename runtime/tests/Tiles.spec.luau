@@ -1,14 +1,14 @@
 --!strict
-local Tiles = require("../src/x86/Tiles")
-local expect = require("./expect")
+const expect = require("./expect")
+const Tiles = require("@lasm/x86/Tiles")
 
-local NAN = 0xFFC00000
+const NAN = 0xFFC00000
 
 type Shape = { rows: number, width: number }
 
-local function start(shapes: { Shape }, firstRow: number?)
-	local mem = buffer.create(8192)
-	local function at(base: number, offset: number): number
+const function start(shapes: { Shape }, firstRow: number?)
+	const mem = buffer.create(8192)
+	const function at(base: number, offset: number): number
 		return base + offset
 	end
 
@@ -18,14 +18,14 @@ local function start(shapes: { Shape }, firstRow: number?)
 		buffer.writeu16(mem, 14 + 2 * i, shape.width)
 		buffer.writeu8(mem, 47 + i, shape.rows)
 	end
-	local tiles = Tiles.new(mem, at, at)
+	const tiles = Tiles.new(mem, at, at)
 	tiles.tile_configure(0)
 	return mem, tiles
 end
 
-local function one(name: string, to: number, a: number, b: number): number
-	local word = { rows = 1, width = 4 }
-	local mem, tiles = start({ word, word, word })
+const function one(name: string, to: number, a: number, b: number): number
+	const word = { rows = 1, width = 4 }
+	const mem, tiles = start({ word, word, word })
 	for i, value in { to, a, b } do
 		buffer.writeu32(mem, 64, value)
 		tiles.tile_load(i - 1, 64, 0)
@@ -37,16 +37,16 @@ end
 
 return {
 	aRowOutsideTheTileIsZeros = function()
-		local mem, tiles = start({ { rows = 3, width = 8 } })
+		const mem, tiles = start({ { rows = 3, width = 8 } })
 		for i = 0, 5 do
 			buffer.writeu32(mem, 64 + 4 * i, i + 1)
 		end
 		tiles.tile_load(0, 64, 8)
-		local function row(which: number): string
+		const function row(which: number): string
 			return table.concat({ tiles.tile_row(0, which) }, " ")
 		end
 
-		local zeros = string.rep(" 0", 14)
+		const zeros = string.rep(" 0", 14)
 		expect.eq(row(2), "5 6" .. zeros)
 		expect.eq(row(3), "0 0" .. zeros)
 		expect.eq(row(0x10011), "3 4" .. zeros)
@@ -67,8 +67,8 @@ return {
 	end,
 
 	theFirstRowIsClearedByWhatFinishes = function()
-		for _, use in
-			{
+		for
+			_, use in {
 				function(tiles: any)
 					tiles.tile_zero(0)
 				end,
@@ -80,8 +80,8 @@ return {
 				end,
 			}
 		do
-			local word = { rows = 1, width = 4 }
-			local mem, tiles = start({ word, word, word }, 5)
+			const word = { rows = 1, width = 4 }
+			const mem, tiles = start({ word, word, word }, 5)
 			use(tiles)
 			tiles.tile_configuration(0)
 			expect.eq(buffer.readu8(mem, 1), 0)
@@ -89,12 +89,12 @@ return {
 	end,
 
 	aLoadOrStoreNeedsWholeWordsAndARowToStartAt = function()
-		local _, narrow = start({ { rows = 1, width = 6 } })
+		const _, narrow = start({ { rows = 1, width = 6 } })
 		for _, name in { "tile_load", "tile_store" } do
 			expect.errors(function()
 				narrow[name](0, 64, 0)
 			end, "tmm0 has rows of 6 bytes")
-			local _, late = start({ { rows = 2, width = 4 } }, 2)
+			const _, late = start({ { rows = 2, width = 4 } }, 2)
 			expect.errors(function()
 				late[name](0, 64, 0)
 			end, "tmm0 starts at row 2 but has 2")

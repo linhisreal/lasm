@@ -18,6 +18,7 @@ runtime/src/riscv    what only RISC-V programs need
 runtime/src/x86      what only x86-64 programs need
 runtime/src/dump     crash dumps, the exit summary and the system call log
 studio/              Studio runner
+tools/exports/       larvae rule that turns `export` into a returned table
 tools/prelude/       C source of the built-in library; build.py compiles it into each libc.s
 tests/programs/      end-to-end programs with expected output
 ```
@@ -27,9 +28,16 @@ tests/programs/      end-to-end programs with expected output
 ```sh
 cargo test --workspace
 lune run runtime/tests/run-tests
-stylua --check runtime studio
-selene runtime
+instar format --check runtime studio tools
+instar check runtime
+instar lint runtime studio tools
 ```
+
+## The runtime's Luau
+
+Modules in `runtime/src` use `export function` and `export const`, `const` for anything never assigned again, and string requires: `./X` in the same folder, `@lasm/folder/X` elsewhere, `@self/X` in `init.luau`. [instar](https://github.com/instar-luau/instar) formats, checks and lints them.
+
+`export` for values is still a Studio beta and Lune can't read it. [larvae](https://github.com/larvae-luau/larvae) therefore writes plain modules to `dist`, which Rojo, the tests and `run-program` use. Run `larvae process` after editing `runtime/src`; `cargo test` does it by itself. Files in `runtime/tests` aren't processed, so they don't use `export`.
 
 ## Generated files
 

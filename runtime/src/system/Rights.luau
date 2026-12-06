@@ -1,5 +1,5 @@
 --!strict
-local PAGE = 4096
+const PAGE = 4096
 
 -- `gone` was given back, `none` allows nothing and `read` no writes.
 export type Right = "gone" | "none" | "read"
@@ -7,14 +7,12 @@ export type Rights = {
 	set: (addr: number, size: number, right: Right?) -> (),
 	get: (addr: number) -> Right?,
 	stops: (addr: number, size: number, store: boolean) -> (Right?, number),
-	-- What a new process starts with: each page's right, and whether constants have none of their own.
+	-- For a new process: each page's right, and whether constants have none of their own.
 	state: () -> ({ [number]: Right }, boolean),
 	adopt: (pages: { [number]: Right }, freed: boolean) -> (),
 }
 
-local Rights = {}
-
-function Rights.new(
+export function new(
 	memorySize: number,
 	fixed: { base: number, size: number }?,
 	constants: { base: number, size: number, free: () -> () }?,
@@ -22,7 +20,7 @@ function Rights.new(
 ): Rights
 	-- The pages of `fixed` have their own rules and stay as they are.
 	local pages: { [number]: Right } = {}
-	local kept: { [number]: boolean } = {}
+	const kept: { [number]: boolean } = {}
 	if fixed then
 		for page = fixed.base // PAGE, (fixed.base + fixed.size - 1) // PAGE do
 			kept[page] = true
@@ -30,7 +28,7 @@ function Rights.new(
 	end
 
 	local freed = false
-	local function limit()
+	const function limit()
 		local lowest: number? = nil
 		for page in pages do
 			lowest = math.min(lowest or page, page)
@@ -40,7 +38,7 @@ function Rights.new(
 
 	return {
 		set = function(addr, size, right)
-			local own = constants
+			const own = constants
 			if own and not freed and addr < own.base + own.size and right ~= "read" then
 				-- From here the program says which of its constants can be written.
 				freed = true
@@ -61,7 +59,7 @@ function Rights.new(
 		end,
 		stops = function(addr, size, store)
 			for page = addr // PAGE, (addr + size - 1) // PAGE do
-				local right = pages[page]
+				const right = pages[page]
 				if right and (store or right ~= "read") then
 					return right, math.max(addr, page * PAGE)
 				end
@@ -80,5 +78,3 @@ function Rights.new(
 		end,
 	}
 end
-
-return Rights

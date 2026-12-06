@@ -1,6 +1,6 @@
 --!strict
-local Errno = require("../system/Errno")
-local Threads = require("./Threads")
+const Threads = require("./Threads")
+const Errno = require("@lasm/system/Errno")
 
 type Process = {
 	id: number,
@@ -13,8 +13,7 @@ type Process = {
 }
 
 export type Processes = {
-	-- Makes a process that runs when the others wait or have had their turn.
-	-- `prepare` is called at once, and what it returns runs and gives the status.
+	-- `prepare` is called at once, and what it returns runs in turns and gives the status.
 	start: (parent: number, prepare: (id: number) -> () -> number) -> number,
 	-- What to call when a process ends early.
 	leaving: (id: number, leave: () -> ()) -> (),
@@ -33,26 +32,24 @@ export type Processes = {
 	totals: { turns: number, yields: number, written: number },
 }
 
-local FIRST = 1
+const FIRST = 1
 -- SIGCHLD, SIGCONT, SIGURG and SIGWINCH end no process, and the four stops can't be done.
-local IGNORED = { [17] = true, [18] = true, [23] = true, [28] = true }
-local STOPS = { [19] = true, [20] = true, [21] = true, [22] = true }
+const IGNORED = { [17] = true, [18] = true, [23] = true, [28] = true }
+const STOPS = { [19] = true, [20] = true, [21] = true, [22] = true }
 
-local Processes = {}
-
-function Processes.new(yield: () -> ()): Processes
+export function new(yield: () -> ()): Processes
 	-- Every process but the first is a coroutine that the first one resumes.
-	local others: { Process } = {}
+	const others: { Process } = {}
 	local current = FIRST
 	local last = FIRST
 	local progress = false
 	local rounds = false
 
-	local function resume(process: Process)
+	const function resume(process: Process)
 		local answer: { [any]: any } = table.pack(process.body)
 		while true do
 			current = process.id
-			local ok, what: any = coroutine.resume(process.co, table.unpack(answer, 1, answer.n))
+			const ok, what: any = coroutine.resume(process.co, table.unpack(answer, 1, answer.n))
 			current = FIRST
 			if not ok then
 				error(what, 0)
@@ -70,7 +67,7 @@ function Processes.new(yield: () -> ()): Processes
 		end
 	end
 
-	local function round(): boolean
+	const function round(): boolean
 		progress = false
 		rounds = true
 		for _, process in table.clone(others) do
@@ -82,7 +79,7 @@ function Processes.new(yield: () -> ()): Processes
 		return progress
 	end
 
-	local function rest(): boolean
+	const function rest(): boolean
 		if current == FIRST then
 			return round()
 		end
@@ -90,7 +87,7 @@ function Processes.new(yield: () -> ()): Processes
 		return true
 	end
 
-	local function find(id: number): Process?
+	const function find(id: number): Process?
 		for _, process in others do
 			if process.id == id then
 				return process
@@ -102,8 +99,8 @@ function Processes.new(yield: () -> ()): Processes
 	return {
 		start = function(parent, prepare)
 			last += 1
-			local id = last
-			local process = { id = id, parent = parent } :: Process
+			const id = last
+			const process = { id = id, parent = parent } :: Process
 			process.co = coroutine.create(function(body: () -> number)
 				process.status = body()
 			end)
@@ -112,7 +109,7 @@ function Processes.new(yield: () -> ()): Processes
 			return id
 		end,
 		leaving = function(id, leave)
-			local process = find(id)
+			const process = find(id)
 			if process then
 				process.leave = leave
 			end
@@ -131,7 +128,7 @@ function Processes.new(yield: () -> ()): Processes
 			return if any then 0 else Errno.ECHILD, 0
 		end,
 		kill = function(id, signal)
-			local process = find(id)
+			const process = find(id)
 			if id == FIRST or STOPS[signal] then
 				return Errno.EPERM
 			elseif not process then
@@ -166,7 +163,7 @@ function Processes.new(yield: () -> ()): Processes
 		wait = function(threads, try)
 			local idle = 0
 			while true do
-				local result = try()
+				const result = try()
 				if result then
 					progress = true
 					return result
@@ -193,5 +190,3 @@ function Processes.new(yield: () -> ()): Processes
 		totals = { turns = 0, yields = 0, written = 0 },
 	}
 end
-
-return Processes

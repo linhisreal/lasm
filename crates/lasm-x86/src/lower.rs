@@ -1236,7 +1236,8 @@ impl Lowerer<'_> {
         let ops = instr.operands;
         let mnemonic = instr.mnemonic;
         match mnemonic {
-            "nop" | "endbr64" => {}
+            "nop" | "endbr64" | "cld" => {}
+            "std" => return Err(self.error("setting the direction flag is not supported")),
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
             "syscall" => self.push(Op::Syscall),
             "ud2" | "hlt" => self.push(Op::Trap(format!("illegal instruction `{mnemonic}`"))),

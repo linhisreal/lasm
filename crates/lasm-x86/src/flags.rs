@@ -24,6 +24,8 @@ pub enum Kind {
     Logic,
     /// Only ZF and SF are modeled after a shift.
     Shift,
+    /// `ucomisd` and friends: `r` holds the `FloatOp::Compare` code.
+    Compare,
     Opaque,
 }
 
@@ -40,6 +42,7 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         "inc" => Kind::Add { carry: false },
         "and" | "or" | "xor" | "test" => Kind::Logic,
         "shl" | "sal" | "shr" | "sar" => Kind::Shift,
+        "ucomisd" | "comisd" | "ucomiss" | "comiss" => Kind::Compare,
         "imul" | "mul" | "div" | "idiv" | "rol" | "ror" => Kind::Opaque,
         _ => return None,
     })
@@ -398,6 +401,27 @@ impl Lowerer<'_> {
         let reads_carry = matches!(base, "b" | "be");
         let test = match f.kind {
             Kind::Opaque => return Err(self.error(unsupported())),
+            Kind::Compare => {
+                let code = f.r[0];
+                match base {
+                    "e" | "le" => Test {
+                        cond: Cond::Geu,
+                        a: code,
+                        b: Value::Imm(2),
+                    },
+                    "b" => {
+                        let odd = self.bin(BinOp::And, code, Value::Imm(1));
+                        self.truthy(odd)
+                    }
+                    "be" => self.truthy(code),
+                    "p" => Test {
+                        cond: Cond::Eq,
+                        a: code,
+                        b: Value::Imm(3),
+                    },
+                    _ => Test::always(false),
+                }
+            }
             _ if base == "p" => self.parity(f.r[0]),
             Kind::Shift if !matches!(base, "e" | "s") => return Err(self.error(unsupported())),
             Kind::Sub { carry: false } | Kind::Add { carry: false } if reads_carry => {

@@ -32,3 +32,7 @@ redundant_closure_for_method_calls = "warn"
 semicolon_if_nothing_returned = "warn"
 stable_sort_primitive = "warn"
 unnested_or_patterns = "warn"
+
+# The end-to-end tests compile hundreds of programs.
+[profile.dev]
+opt-level = 1

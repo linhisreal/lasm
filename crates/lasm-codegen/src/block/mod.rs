@@ -328,7 +328,7 @@ impl Emitter {
         let after = self.unload();
         let (body, turn) = counted(&out, 1);
         format!(
-            "\t\t\t[{0}] = function(): (number?, number)\n{before}\t\t\t\tfor {turn} = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n{after}\t\t\t\treturn {0}, {LOOP_BUDGET}\n\t\t\tend,\n",
+            "\t\t\t[{0}] = function(): ...number?\n{before}\t\t\t\tfor {turn} = 1, {LOOP_BUDGET} do\n{body}\t\t\t\tend\n{after}\t\t\t\treturn {0}, {LOOP_BUDGET}\n\t\t\tend,\n",
             addr(b.addr)
         )
     }

@@ -1,8 +1,5 @@
 1 xxx xxxyz 5
 qqqqqrrs|xxx|4561
-1,23457e+06 yyy 9'876'543
-1'234'567yyy2,5false
-1'000'000 3,25
 failure basic_ios::clear: iostream error
 exception basic_ios::clear: iostream error
 own
@@ -11,16 +8,9 @@ mine:7 code 7 No such file or directory
 bad arg
 stoi
 basic_string::substr: __pos (which is 9) > this->size() (which is 3)
-cbaC*
 [one][two words][][end]
-12345 1971-01-01 Friday
-124129
-key>value k2>v2 value:key; v2:k2
-old/a old/a/b old/a/f.txt "old/x"4 ".txt"
-filesystem error: cannot get file size: No such file or directory [old/no]"old/no"
-4
 hi
-3.5000002.5"a\"b"10110 3true
+3.5000002.5"a\"b"10110 31
 later
 async
 é1

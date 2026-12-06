@@ -11,8 +11,8 @@ use crate::{Options, addr, escape, op_count};
 
 // Luau's type checker gives up on a table with more functions than this.
 const INFERRED_BLOCKS: usize = 1500;
-// Luau allows 32768 functions directly inside one.
-const FUNCTIONS: usize = 30000;
+// Luau allows 32768 functions directly inside one, and its type checker about 10000 in a table.
+const FUNCTIONS: usize = 8000;
 
 pub(crate) fn regions_of(program: &Program, options: &Options) -> Vec<Vec<usize>> {
     // A debug build runs every block through the dispatcher, so the call ring sees each one.
@@ -132,7 +132,7 @@ fn body(program: &Program, options: &Options, emitter: &mut Emitter, loops: &Loo
             Some(k) => {
                 let _ = writeln!(
                     out,
-                    "\t\t\t[{0}] = function(): (number?, number)\n\t\t\t\treturn loops[{k}]({0})\n\t\t\tend,",
+                    "\t\t\t[{0}] = function(): ...number?\n\t\t\t\treturn loops[{k}]({0})\n\t\t\tend,",
                     addr(b.addr)
                 );
             }

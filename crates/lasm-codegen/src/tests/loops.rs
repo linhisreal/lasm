@@ -5,7 +5,7 @@ fn self_loop_stays_in_its_function() {
     let out = emit(&lasm_riscv::compile(BRANCHES).unwrap(), "b.s", &PLAIN);
     let start = out.find("[0x80000008] = function").expect(&out);
     let body = &out[start..start + out[start..].find("\t\t\tend,").unwrap()];
-    assert!(body.contains("function(): (number?, number)"), "{body}");
+    assert!(body.contains("function(): ...number?"), "{body}");
     assert!(body.contains("for turn = 1, 64 do"), "{body}");
     assert!(body.contains("continue"), "{body}");
     assert!(body.contains("return 0x80000010, turn"), "{body}");
@@ -92,9 +92,7 @@ fn loop_regions_run_their_blocks_in_one_function() {
         assert!(body.contains(want), "{want}\n{body}");
     }
     assert!(
-        out.contains(
-            "[0x80000004] = function(): (number?, number)\n\t\t\t\treturn loops[1](0x80000004)"
-        ),
+        out.contains("[0x80000004] = function(): ...number?\n\t\t\t\treturn loops[1](0x80000004)"),
         "{out}"
     );
     let code = &out[out.find("blocks = function").unwrap()..];
@@ -369,7 +367,7 @@ fn a_taken_loop_member_keeps_its_entry() {
     for at in ["0x80000000", "0x80000004"] {
         assert!(
             out.contains(&format!(
-                "\t\t\t[{at}] = function(): (number?, number)\n\t\t\t\treturn loops[1]({at})\n\t\t\tend,\n"
+                "\t\t\t[{at}] = function(): ...number?\n\t\t\t\treturn loops[1]({at})\n\t\t\tend,\n"
             )),
             "{out}"
         );

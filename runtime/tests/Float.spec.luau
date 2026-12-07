@@ -141,4 +141,25 @@ return {
 			Float.fma64(MAX, 0x7FEFFFFF, 0, 0x40000000, 0, 0, 0, 3)
 		)
 	end,
+	control = function()
+		local one = 0x3FF00000
+		words("1/0 raises divide by zero", { 0, 0x7FF00000, 4 }, Float.div64(0, one, 0, 0, 0))
+		words("0/0 raises invalid", { 0, 0xFFF80000, 1 }, Float.div64(0, 0, 0, 0, 0))
+		words(
+			"MAX*2 overflows",
+			{ 0, 0x7FF00000, 0x28 },
+			Float.mul64(MAX, 0x7FEFFFFF, 0, 0x40000000, 0)
+		)
+		words("tiny*0.5 underflows", { 0, 0x32 }, Float.mul32(1, 0x3F000000, 0))
+		words("tiny+0 is a denormal operand", { 1, 0, 2 }, Float.add64(1, 0, 0, 0, 0))
+		words("FTZ flushes", { 0, 0, 0x30 }, Float.mul64(0, 0x00100000, 0, 0x3FE00000, 4))
+		words("DAZ reads zero", { 0, 0, 0 }, Float.add64(1, 0, 0, 0, 8))
+		words("quiet compare", { 3, 0 }, Float.compare32(0x7FC00000, 0, 0))
+		words("signaling compare", { 3, 1 }, Float.compare32(0x7FC00000, 0, 16))
+		words("roundsd without inexact", { 0, 0x40000000, 0 }, Float.integral64(0, 0x40040000, 32))
+		words("cvttsd2si of NaN", { 0, 0x80000000, 1 }, Float.truncate64(0, 0x7FF80000, 64, 0))
+		expect.errors(function()
+			Float.div64(0, one, 0, 0, 0x400)
+		end, "lasm: floating-point exception")
+	end,
 }

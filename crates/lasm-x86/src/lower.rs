@@ -841,7 +841,7 @@ fn emit(
                     addr: pc,
                     line: item.line,
                     text: text(index, item.line),
-                    note: None,
+                    note: crate::describe::describe(mnemonic, operands),
                 });
                 builder.push(pc, ops, term);
                 builder.blocks.extend(lowerer.extra);

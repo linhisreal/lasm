@@ -1,5 +1,6 @@
 use crate::compile;
 use crate::interp::{MEMORY, Machine, run};
+use lasm_ir::{Op, Reg, SlotKind};
 
 const RAX: usize = 0;
 const RCX: usize = 2;
@@ -458,7 +459,7 @@ fn intel_outer_brackets() {
          notrack jmp [QWORD PTR table[0+rax*8]]\n.data\ntable: .quad 0\n",
     )
     .unwrap();
-    assert_eq!(att, intel);
+    assert_eq!(att.blocks, intel.blocks);
 }
 
 #[test]
@@ -830,7 +831,7 @@ fn att_and_intel_lower_identically() {
         let att_program = compile(&wrap(att)).unwrap_or_else(|e| panic!("{att}: {e}"));
         let intel_src = wrap(&format!(".intel_syntax noprefix\n{intel}\n.att_syntax"));
         let intel_program = compile(&intel_src).unwrap_or_else(|e| panic!("{intel}: {e}"));
-        assert_eq!(att_program, intel_program, "{att} vs {intel}");
+        assert_eq!(att_program.blocks, intel_program.blocks, "{att} vs {intel}");
     }
 }
 
@@ -1721,7 +1722,7 @@ fn intel_ymmword_operands() {
         ".intel_syntax noprefix\n{VECTORS}main:\nvmovupd ymm0, YMMWORD PTR v1[rip]\nvaddpd ymm1, ymm0, ymm0\nret"
     ))
     .unwrap();
-    assert_eq!(format!("{att:?}"), format!("{intel:?}"));
+    assert_eq!(att.blocks, intel.blocks);
 }
 
 #[test]
@@ -2067,4 +2068,55 @@ fn fma_prelude() {
         set_ss(2, -1.0)
     ));
     assert_eq!(f32::from_bits(xmm(&m, 0)[0]), 0.1f32.mul_add(10.0, -1.0));
+}
+
+#[test]
+fn syscall_lists_abi_registers() {
+    let p = compile("main:\nmovl $1, %eax\nsyscall\nret").unwrap();
+    let call = p
+        .blocks
+        .iter()
+        .flat_map(|b| &b.ops)
+        .find_map(|o| match o {
+            Op::Syscall { reads, writes } => Some((reads.clone(), writes.clone())),
+            _ => None,
+        })
+        .unwrap();
+    let regs = |s: &[u8]| s.iter().map(|&r| Reg(r)).collect::<Vec<_>>();
+    assert_eq!(
+        call.0,
+        regs(&[0, 1, 14, 15, 12, 13, 4, 5, 20, 21, 16, 17, 18, 19])
+    );
+    assert_eq!(call.1, regs(&[0, 1]));
+}
+
+#[test]
+fn slots_are_named() {
+    let p = compile("main:\nret").unwrap();
+    assert_eq!(p.slots[0].name, "rax_lo");
+    assert_eq!(p.slots[15].name, "rdi_hi");
+    assert_eq!(p.slots[33].name, "xmm0_1");
+    assert_eq!(p.slots[104].name, "ymm0_4");
+    assert_eq!(p.slots[0].kind, SlotKind::Register);
+    assert_eq!(p.slots[168].kind, SlotKind::Temp);
+    assert_eq!(p.slots.len(), 256);
+    assert_eq!(p.exit, Reg(0));
+}
+
+#[test]
+fn sources_mark_each_instruction() {
+    let p = compile("main:\n  movl $1, %eax   # one\nret").unwrap();
+    let marks: Vec<u32> = p.blocks[0]
+        .ops
+        .iter()
+        .filter_map(|o| match o {
+            Op::Source(i) => Some(*i),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(marks.len(), 2);
+    let first = &p.sources[marks[0] as usize];
+    assert_eq!((first.addr, first.line), (0x8000_0000, 2));
+    assert_eq!(first.text, "movl $1, %eax # one");
+    assert_eq!(p.sources[marks[1] as usize].text, "ret");
 }

@@ -1,5 +1,6 @@
 ---
 source: crates/lasm-codegen/src/lib.rs
+assertion_line: 633
 expression: "emit(&program, \"float.s\")"
 ---
 --!strict
@@ -19,6 +20,7 @@ return {
 				r[96] = fp.compare64(r[32], r[33], r[36], r[37])
 				r[0], r[1] = fp.truncate64(r[32], r[33], 32)
 				r[40] = fp.fromInt32(r[0], r[1], 64)
+				r[40] = fp.fma32(r[40], r[44], r[48], 2, r[103])
 				return 0x80000004
 			end,
 		}

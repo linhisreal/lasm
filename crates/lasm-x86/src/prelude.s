@@ -226,6 +226,14 @@ trunc:
     roundsd $11, %xmm0, %xmm0
     ret
 
+fma:
+    vfmadd213sd %xmm2, %xmm1, %xmm0
+    ret
+
+fmaf:
+    vfmadd213ss %xmm2, %xmm1, %xmm0
+    ret
+
 lrint:
     cvtsd2si %xmm0, %rax
     ret

@@ -125,6 +125,93 @@ pub enum FloatOp {
     Narrow,
 }
 
+/// Integer operations on a 128-bit vector held in four words, low word first, split into
+/// elements of `Op::Simd::bits`. Unless noted, an operation takes `[a0..a3, b0..b3]`, works
+/// element by element, and writes four words.
+///
+/// - `Add`, `Sub` wrap; `AddS`, `SubS` saturate signed and `AddU`, `SubU` unsigned.
+/// - `MulLo`, `MulHi`, `MulHiU` keep the low half, the signed or the unsigned high half.
+///   `MulHrs` is `pmulhrsw`. `MulWide` and `MulWideS` multiply elements 0 and 2 into two
+///   64-bit products. `MaddWd` is `pmaddwd` and `MaddUbs` is `pmaddubsw`.
+/// - `Eq` and `Gt` (signed) give all ones or zero. `Min`, `Max` are signed, `MinU`, `MaxU`
+///   unsigned. `Abs` takes `[a..]`. `Sign` is `psign`. `Avg` rounds up. `Sad` is `psadbw`.
+/// - `Shl`, `Shr`, `Sar` take `[a.., countlo, counthi]`; a count of `bits` or more clears the
+///   element, or fills it with the sign. `ShlV`, `ShrV`, `SarV` take one count per element of `b`.
+/// - `ShlBytes`, `ShrBytes` take `[a.., n]` and shift the whole vector by `n` bytes.
+/// - `PackS`, `PackU` narrow the elements of `a` then `b` to half width with signed or unsigned
+///   saturation. `UnpackLo`, `UnpackHi` interleave the low or high halves of `a` and `b`.
+/// - `ShuffleBytes` is `pshufb`. `AlignRight` takes `[a.., b.., n]` and is `palignr`.
+///   `ShuffleLow`, `ShuffleHigh` take `[a.., imm]` and are `pshuflw`, `pshufhw`.
+/// - `HAdd`, `HSub` add or subtract adjacent pairs of `a` then `b`; `HAddS`, `HSubS` saturate.
+/// - `MoveMask` takes `[a..]` and writes one word of sign bits.
+/// - `ExtendS`, `ExtendU` take `[a.., tobits, first]` and widen elements from `first` on.
+/// - `Blend` takes `[a.., b.., mask]` and picks `b` where the mask bit is set; `BlendV` picks
+///   `b` where the element of a third vector `[.., m..]` is negative.
+/// - `PermuteV` takes `[a.., c..]` and picks elements of `a` by `c` (`vpermilps`, `vpermilpd`).
+///   `Permute8` takes eight words of `a` and of `c` and writes eight (`vpermd`).
+/// - `Insert` takes `[a.., lo, hi, index]`; `Extract` takes `[a.., index]` and writes `[lo, hi]`.
+/// - `Test` takes `[a.., b..]` (four or eight words each) and writes `2 * ZF + CF` as `ptest`
+///   sets them; with `bits` 32 or 64 only sign bits count, as `vtestps`, `vtestpd`.
+/// - `MinPos` is `phminposuw`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SimdOp {
+    Add,
+    Sub,
+    AddS,
+    SubS,
+    AddU,
+    SubU,
+    MulLo,
+    MulHi,
+    MulHiU,
+    MulHrs,
+    MulWide,
+    MulWideS,
+    MaddWd,
+    MaddUbs,
+    Eq,
+    Gt,
+    Min,
+    Max,
+    MinU,
+    MaxU,
+    Abs,
+    Sign,
+    Avg,
+    Sad,
+    Shl,
+    Shr,
+    Sar,
+    ShlV,
+    ShrV,
+    SarV,
+    ShlBytes,
+    ShrBytes,
+    PackS,
+    PackU,
+    UnpackLo,
+    UnpackHi,
+    ShuffleBytes,
+    AlignRight,
+    ShuffleLow,
+    ShuffleHigh,
+    HAdd,
+    HSub,
+    HAddS,
+    HSubS,
+    MoveMask,
+    ExtendS,
+    ExtendU,
+    Blend,
+    BlendV,
+    PermuteV,
+    Permute8,
+    Insert,
+    Extract,
+    Test,
+    MinPos,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Op {
     Mov {
@@ -172,6 +259,13 @@ pub enum Op {
     },
     Float {
         op: FloatOp,
+        bits: u8,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
+    /// Integer lanes, done by the runtime's `Simd` module. See [`SimdOp`].
+    Simd {
+        op: SimdOp,
         bits: u8,
         dst: Vec<Reg>,
         args: Vec<Value>,

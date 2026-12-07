@@ -26,6 +26,8 @@ pub enum Kind {
     Shift,
     /// `ucomisd` and friends: `r` holds the `FloatOp::Compare` code.
     Compare,
+    /// `ptest` and `vtestps`: `r` holds `2 * ZF + CF`, and PF is clear.
+    Test,
     Opaque,
 }
 
@@ -44,6 +46,7 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         "shl" | "sal" | "shr" | "sar" => Kind::Shift,
         "ucomisd" | "comisd" | "ucomiss" | "comiss" | "vucomisd" | "vcomisd" | "vucomiss"
         | "vcomiss" => Kind::Compare,
+        "ptest" | "vptest" | "vtestps" | "vtestpd" => Kind::Test,
         "imul" | "mul" | "div" | "idiv" | "rol" | "ror" | "bts" | "btr" | "btc" => Kind::Opaque,
         _ => return None,
     })
@@ -402,7 +405,8 @@ impl Lowerer<'_> {
         let reads_carry = matches!(base, "b" | "be");
         let test = match f.kind {
             Kind::Opaque => return Err(self.error(unsupported())),
-            Kind::Compare => {
+            Kind::Test if base == "p" => Test::always(false),
+            Kind::Compare | Kind::Test => {
                 let code = f.r[0];
                 match base {
                     "e" | "le" => Test {

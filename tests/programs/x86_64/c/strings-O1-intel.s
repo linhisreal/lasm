@@ -179,6 +179,7 @@ main:
 	pcmpestrm	xmm0, XMMWORD PTR .LC4[rip], 4
 	movd	edi, xmm0
 	movzx	edi, di
+	popcnt	edi, edi
 	call	print_num
 	movdqa	xmm0, XMMWORD PTR .LC5[rip]
 	mov	ebx, 16

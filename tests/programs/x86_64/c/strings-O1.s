@@ -178,6 +178,7 @@ main:
 	pcmpestrm	$4, .LC4(%rip), %xmm0
 	movd	%xmm0, %edi
 	movzwl	%di, %edi
+	popcntl	%edi, %edi
 	call	print_num
 	movdqa	.LC5(%rip), %xmm0
 	movl	$16, %ebx

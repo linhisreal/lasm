@@ -187,6 +187,7 @@ const TABLE: &[(&str, Entry)] = &[
     ("testps", v(S::Test, 32, Test)),
     ("testpd", v(S::Test, 64, Test)),
     ("phminposuw", e(S::MinPos, 16, Unary)),
+    ("mpsadbw", e(S::MpSad, 8, BinaryImm)),
     ("pbroadcastb", v(S::Add, 8, Broadcast)),
     ("pbroadcastw", v(S::Add, 16, Broadcast)),
     ("pbroadcastd", v(S::Add, 32, Broadcast)),
@@ -320,10 +321,10 @@ impl Lowerer<'_> {
                     Binary => self.per_lane(e, &[&a, &b], &[]),
                     BinaryImm => {
                         let imm = self.imm(Some(&ops[n - 1]), n - 1)? as u32;
-                        let per = if e.op == SimdOp::Blend && e.bits != 16 {
-                            128 / e.bits as u32
-                        } else {
-                            0
+                        let per = match e.op {
+                            SimdOp::Blend if e.bits != 16 => 128 / e.bits as u32,
+                            SimdOp::MpSad => 3,
+                            _ => 0,
                         };
                         let mut out = Vec::new();
                         for h in 0..a.len() / 4 {

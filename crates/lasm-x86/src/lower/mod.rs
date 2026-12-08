@@ -15,10 +15,8 @@ mod string;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::labels::{dots, resolve_local_labels};
-use lasm_asm::prelude::PRELUDE_LINE;
-use lasm_ir::{
-    Access, Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value, source_text,
-};
+use lasm_asm::prelude::{Listing, locate};
+use lasm_ir::{Access, Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value};
 
 use crate::avx512::Evex;
 use crate::parser::{Expr, HIGH_XMM, Item, K, Mem, Operand, RegRef, vector};
@@ -101,34 +99,13 @@ pub fn lower(
     let items = link_prelude(items);
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
     let (layout, early) = layout(&items);
-    let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
-        (src.lines().collect(), PRELUDE.lines().collect());
-    let text = |index: usize, line: u32| -> String {
-        if line == 0 {
-            return "prelude: end of .text".to_string();
-        }
-        let (lines, prefix, line) = if index < user {
-            (&user_lines, "", line)
-        } else {
-            (&prelude_lines, "prelude: ", line - PRELUDE_LINE)
-        };
-        let line = lines.get(line as usize - 1).copied().unwrap_or("");
-        format!("{prefix}{}", source_text(line))
-    };
-    let mut program =
-        emit(&items, &layout, early, &text, check_addresses, debug).map_err(|problems| {
-            let labels = &items[..user.min(items.len())];
-            problems
-                .into_iter()
-                .map(|d| lasm_asm::near::suggest_label(lasm_asm::prelude::locate(d), labels))
-                .collect::<Vec<_>>()
-        })?;
-    for source in &mut program.sources {
-        if source.text.starts_with("prelude: ") {
-            source.line = 0;
-        }
-    }
-    Ok(program)
+    let listing = Listing::new(src, PRELUDE);
+    emit(&items, &layout, early, &listing, check_addresses, debug).map_err(|problems| {
+        let labels = &items[..user.min(items.len())];
+        (problems.into_iter())
+            .map(|d| lasm_asm::near::suggest_label(locate(d), labels))
+            .collect()
+    })
 }
 
 const GPRS: [&str; 16] = [
@@ -188,10 +165,6 @@ fn slots(wide: bool) -> Vec<Slot> {
 // The parser reads a name starting with `.` as a directive, so no source can write this.
 const END_OF_TEXT: &str = ".end_of_text";
 
-fn err(item: &Item, message: impl Into<String>) -> Diagnostic {
-    Diagnostic::new(item.line, item.col, message)
-}
-
 pub fn is_vector(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.size >= 16)
 }
@@ -214,20 +187,8 @@ fn is_temp(slot: u16) -> bool {
 }
 
 fn resolve(symbols: &HashMap<String, Addr>, expr: &Expr) -> Result<i64, String> {
-    let lookup = |name: &String| -> Result<i64, String> {
-        symbols
-            .get(name)
-            .map(|&a| a as i64)
-            .ok_or_else(|| format!("undefined symbol `{name}` (not in lasm's C library either)"))
-    };
-    let mut value = expr.offset;
-    if let Some(sym) = &expr.sym {
-        value = value.wrapping_add(lookup(sym)?);
-    }
-    if let Some(minus) = &expr.minus {
-        value = value.wrapping_sub(lookup(minus)?);
-    }
-    Ok(value)
+    let undefined = |name| format!("undefined symbol `{name}` (not in lasm's C library either)");
+    expr.value(symbols).map_err(undefined)
 }
 
 pub struct Instr<'a> {
@@ -298,17 +259,11 @@ fn mask(size: u8) -> u32 {
 
 impl Lowerer<'_> {
     pub fn error(&self, message: impl Into<String>) -> Diagnostic {
-        err(self.item, message)
+        self.item.error(message)
     }
 
     pub fn error_at(&self, operand: usize, message: impl Into<String>) -> Diagnostic {
-        let col = self
-            .item
-            .operand_cols
-            .get(operand)
-            .copied()
-            .unwrap_or(self.item.col);
-        Diagnostic::new(self.item.line, col, message)
+        self.item.error_at(operand, message)
     }
 
     pub fn temp(&mut self) -> Reg {

@@ -19,17 +19,11 @@ pub(crate) struct Ctx<'a> {
 
 impl Ctx<'_> {
     pub(crate) fn error_at_item(&self, message: impl Into<String>) -> Diagnostic {
-        Diagnostic::new(self.item.line, self.item.col, message)
+        self.item.error(message)
     }
 
     pub(crate) fn error_at(&self, index: usize, message: impl Into<String>) -> Diagnostic {
-        let col = self
-            .item
-            .operand_cols
-            .get(index)
-            .copied()
-            .unwrap_or(self.item.col);
-        Diagnostic::new(self.item.line, col, message)
+        self.item.error_at(index, message)
     }
 
     // During layout symbols are not known yet; any address works because only sizes matter.

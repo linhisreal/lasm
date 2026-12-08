@@ -8,12 +8,17 @@ use crate::{Arg, Expr, Item, ItemKind};
 /// A name that `.set` gives a value, and the line that does.
 pub type Alias<'a, I> = (&'a Item<I>, String, Expr);
 
+/// Whether a directive gives a name a value.
+pub fn is_alias(name: &str) -> bool {
+    matches!(name, ".set" | ".equ" | ".equiv")
+}
+
 /// The name and the value of a `.set`, `.equ` or `.equiv`.
 pub fn alias<I>(item: &Item<I>) -> Result<Option<Alias<'_, I>>, Diagnostic> {
     let ItemKind::Directive { name, args } = &item.kind else {
         return Ok(None);
     };
-    if !matches!(name.as_str(), ".set" | ".equ" | ".equiv") {
+    if !is_alias(name) {
         return Ok(None);
     }
     let [
@@ -26,36 +31,46 @@ pub fn alias<I>(item: &Item<I>) -> Result<Option<Alias<'_, I>>, Diagnostic> {
         Arg::Expr(value),
     ] = &args[..]
     else {
-        let message = format!("`{name}` takes a symbol and a value");
-        return Err(Diagnostic::new(item.line, item.col, message));
+        return Err(item.error(format!("`{name}` takes a symbol and a value")));
     };
     Ok(Some((item, alias.clone(), value.clone())))
 }
 
-/// Adds names to `symbols` in the order their values become known.
+/// Adds names to `symbols` as their values become known, since one may be given in terms of another.
 pub fn resolve_aliases<I>(
     mut aliases: Vec<Alias<I>>,
     symbols: &mut HashMap<String, Addr>,
     resolve: impl Fn(&HashMap<String, Addr>, &Expr) -> Result<i64, String>,
-) -> Result<(), Diagnostic> {
+) -> Vec<Diagnostic> {
+    let mut problems = Vec::new();
     while !aliases.is_empty() {
         let before = aliases.len();
-        let mut failure = None;
+        let mut failures = Vec::new();
         aliases.retain(|(item, alias, value)| match resolve(symbols, value) {
-            Ok(v) => {
-                symbols.insert(alias.clone(), v as Addr);
+            Ok(_) if symbols.contains_key(alias) => {
+                problems.push(item.error(format!("`{alias}` is defined twice")));
+                false
+            }
+            Ok(value) => {
+                symbols.insert(alias.clone(), value as Addr);
                 false
             }
             Err(message) => {
-                failure = Some(Diagnostic::new(item.line, item.col, message));
+                failures.push(item.error(message));
                 true
             }
         });
         if aliases.len() == before {
-            return Err(failure.expect("an alias failed"));
+            problems.append(&mut failures);
+            break;
         }
     }
-    Ok(())
+    problems
+}
+
+/// A label as the source has it, without the `#` part that tells numeric ones apart.
+pub fn shown(name: &str) -> &str {
+    name.split_once('#').map_or(name, |(name, _)| name)
 }
 
 /// Gives each line that names `.`, its own address, a label for it to name instead.
@@ -160,13 +175,9 @@ pub fn resolve_local_labels<I>(
                 _ => defs.iter().find(|&&d| d > index),
             });
             let Some(&definition) = found else {
-                let col = item.operand_cols.get(position).copied().unwrap_or(item.col);
                 let side = if direction == "b" { "before" } else { "after" };
-                return Err(Diagnostic::new(
-                    item.line,
-                    col,
-                    format!("no `{label}:` label {side} `{name}`"),
-                ));
+                let message = format!("no `{label}:` label {side} `{name}`");
+                return Err(item.error_at(position, message));
             };
             *name = unique(label, definition);
         }
@@ -228,5 +239,30 @@ mod tests {
         let err = resolve(vec![label("1"), jump(&["x", "1f"])]).unwrap_err();
         assert_eq!(err.col, 13);
         assert_eq!(err.message, "no `1:` label after `1f`");
+    }
+
+    #[test]
+    fn aliases_resolve_in_any_order_and_a_label_keeps_its_name() {
+        let line = label("");
+        let alias = |name: &str, sym: &str| {
+            let sym = Some(sym.to_string());
+            (
+                &line,
+                name.to_string(),
+                Expr {
+                    sym,
+                    ..Expr::default()
+                },
+            )
+        };
+        let mut symbols = HashMap::from([("main".to_string(), 16)]);
+        let problems = resolve_aliases(
+            vec![alias("b", "a"), alias("a", "main"), alias("main", "a")],
+            &mut symbols,
+            |symbols, e| e.value(symbols).map_err(str::to_string),
+        );
+        assert_eq!((symbols["a"], symbols["b"], symbols["main"]), (16, 16, 16));
+        let messages: Vec<&str> = problems.iter().map(|d| d.message.as_str()).collect();
+        assert_eq!(messages, ["`main` is defined twice"]);
     }
 }

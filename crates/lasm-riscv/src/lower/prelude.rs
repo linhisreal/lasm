@@ -1,7 +1,8 @@
-use lasm_asm::prelude::{ROUNDS, uses_fenv};
+use lasm_asm::prelude::{ROUNDS, unhide, uses_fenv};
 
+use super::labels::named;
 use super::{END_OF_TEXT, touches_fcsr};
-use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
+use crate::parser::{Arg, Instruction, Item, ItemKind, Operand};
 
 pub(crate) const PRELUDE: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
 
@@ -53,43 +54,19 @@ fn uses_float_registers(item: &Item) -> bool {
 fn parsed(text: &str) -> Vec<Item> {
     let mut items = crate::parser::parse(text).expect("the prelude parses");
     for item in &mut items {
-        if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind
-            && let Some(internal) = mnemonic.strip_prefix("__lasm_")
-        {
-            *mnemonic = format!(".{internal}");
+        if let ItemKind::Instr(Instruction { mnemonic, .. }) = &mut item.kind {
+            unhide(mnemonic);
         }
     }
     items
 }
 
 fn referenced_symbols(item: &Item) -> Vec<&String> {
-    let operands = match &item.kind {
-        ItemKind::Instr(Instruction { operands, .. }) => operands,
-        ItemKind::Directive { args, .. } => {
-            return args
-                .iter()
-                .filter_map(|arg| match arg {
-                    Arg::Expr(Expr {
-                        sym: Some(name), ..
-                    }) => Some(name),
-                    _ => None,
-                })
-                .collect();
+    match &item.kind {
+        ItemKind::Instr(Instruction { operands, .. }) => {
+            operands.iter().filter_map(named).map(|(n, _)| n).collect()
         }
-        ItemKind::Label(_) => return Vec::new(),
-    };
-    operands
-        .iter()
-        .filter_map(|operand| match operand {
-            Operand::Sym(name, _)
-            | Operand::Hi(name, _)
-            | Operand::Lo(name, _)
-            | Operand::PcrelHi(name, _) => Some(name),
-            Operand::Mem { offset, .. } => match offset.as_ref() {
-                Operand::Sym(name, _) | Operand::Lo(name, _) => Some(name),
-                _ => None,
-            },
-            _ => None,
-        })
-        .collect()
+        ItemKind::Directive { args, .. } => lasm_asm::named(args).map(|(n, _)| n).collect(),
+        ItemKind::Label(_) => Vec::new(),
+    }
 }

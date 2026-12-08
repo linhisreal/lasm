@@ -22,14 +22,14 @@ mod vector;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::blocks::BlockBuilder;
-use lasm_asm::data::{bss_directive, data_directive, text_directive};
-use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::image::Image;
+use lasm_asm::labels::{is_alias, resolve_local_labels, shown};
 use lasm_asm::or_next;
-use lasm_asm::prelude::locate;
+use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
     Access, Addr, Arch, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Rewrites, Slot, SlotKind,
-    Source, TEXT_BASE, Terminator, Value, source_text,
+    Source, TEXT_BASE, Terminator, Value,
 };
 
 use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
@@ -38,7 +38,7 @@ use data::DIALECT;
 use extension::plain;
 use flags::Fusion;
 use labels::{instruction_symbols, taken};
-use layout::{common, is_alias, layout, native_directive, synchronizes};
+use layout::{layout, native_directive, synchronizes, value};
 use ops::Lowerer;
 use pointers::Signs;
 use prelude::link_prelude;
@@ -114,7 +114,7 @@ pub fn lower(
         layout.block_starts.extend(&landings);
     }
     let layout = layout;
-    let image = native.then(|| {
+    let encoded = native.then(|| {
         let user = user.min(items.len());
         crate::encode::Image::new(items, user, isa, &plan, &layout.symbols, &layout.addresses)
     });
@@ -122,35 +122,13 @@ pub fn lower(
     let mut blocks_inside = Vec::new();
     let mut falls = false;
     problems.extend(early.into_iter().map(locate));
-    let mut data = Vec::new();
-    let mut bss_size = 0;
+    let mut image = Image::default();
     let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
     let mut text_start = None;
-    let resolve = |e: &Expr| -> Result<i64, String> {
-        let addr = |name: &String| {
-            layout
-                .symbols
-                .get(name)
-                .copied()
-                .ok_or_else(|| format!("undefined symbol `{name}`"))
-        };
-        let mut value = e.offset;
-        if let Some(sym) = &e.sym {
-            value = value.wrapping_add(addr(sym)? as i64);
-        }
-        if let Some(minus) = &e.minus {
-            value = value.wrapping_sub(addr(minus)? as i64);
-        }
-        // A32 addresses are 32 bits, so a difference of them wraps.
-        if isa == Isa::A32 && e.sym.is_some() && e.minus.is_some() {
-            value = value as i32 as i64;
-        }
-        Ok(value >> e.shift)
-    };
+    let resolve = |e: &Expr| value(&layout.symbols, e, isa);
     let mut builder = BlockBuilder::default();
-    let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
-        (src.lines().collect(), prelude::text(isa).lines().collect());
+    let listing = Listing::new(src, prelude::text(isa));
     let mut sources = Vec::new();
     let mut labels = Vec::new();
     let mut fusion: Option<Fusion> = None;
@@ -186,14 +164,14 @@ pub fn lower(
 
     for (index, item) in items.iter().enumerate() {
         if sections.current != Section::Data {
-            read_only = data.len();
+            read_only = image.data.len();
         }
         if or_next!(problems, sections.apply(item).map_err(locate)) {
             continue;
         }
         let section = sections.current;
         if native && section == Section::Text {
-            pc = DATA_BASE + data.len() as Addr;
+            pc = image.end();
             text_start.get_or_insert(pc);
         }
         let bytes = sizes.as_ref().map_or(4, |s| s[index]);
@@ -202,27 +180,27 @@ pub fn lower(
         match &item.kind {
             ItemKind::Label(name) => {
                 if section == Section::Text && layout.block_starts.contains(&pc) {
-                    labels.push((pc, shown_label(name)));
+                    labels.push((pc, shown(name).to_string()));
                 }
             }
             _ if section == Section::Drop => {}
             ItemKind::Directive { name, .. } if is_alias(name) => {}
             ItemKind::Directive { name, args } => {
-                if let Some((_, _, end)) =
-                    or_next!(problems, common(item, name, args, bss_size).map_err(locate))
-                {
-                    bss_size = end;
+                let placed = image.common(item, name, args).map_err(locate);
+                if or_next!(problems, placed).is_some() {
                     continue;
                 }
                 match section {
                     Section::Text if native => {
-                        let from = data.len();
-                        let done = native_directive(item, name, args, &mut data, bytes, &resolve);
+                        let from = image.data.len();
+                        let done =
+                            native_directive((item, name, args), &mut image.data, bytes, &resolve);
                         or_next!(problems, done.map_err(locate));
-                        if let Some(image) = &image
+                        if let Some(encoded) = &encoded
                             && crate::a32::native::is_align(name)
                         {
-                            data[from..].copy_from_slice(&image.padding(args, bytes, thumb));
+                            image.data[from..]
+                                .copy_from_slice(&encoded.padding(args, bytes, thumb));
                         }
                         if crate::a32::native::is_data(name) {
                             if falls {
@@ -245,25 +223,15 @@ pub fn lower(
                             fusion = None;
                         }
                     }
-                    Section::Text => or_next!(
-                        problems,
-                        text_directive(&DIALECT, item, name).map_err(locate)
-                    ),
-                    Section::Data | Section::Rodata => {
-                        let done = data_directive(&DIALECT, item, name, args, &mut data, &resolve);
-                        or_next!(problems, done.map_err(locate))
+                    _ => {
+                        let done = image.directive(&DIALECT, section, (item, name, args), &resolve);
+                        or_next!(problems, done.map_err(locate));
                     }
-                    Section::Bss => {
-                        let end = bss_directive(&DIALECT, item, name, args, bss_size as u64);
-                        bss_size = or_next!(problems, end.map_err(locate)) as u32
-                    }
-                    Section::Drop => {}
                 }
             }
             ItemKind::Instr(instr @ Instruction { mnemonic, operands }) => {
                 if section != Section::Text {
-                    let d = Diagnostic::new(item.line, item.col, "instructions belong in .text");
-                    problems.push(locate(d));
+                    problems.push(locate(item.error("instructions belong in .text")));
                     pc += 4;
                     continue;
                 }
@@ -290,8 +258,8 @@ pub fn lower(
                     lowerer.thread = thread;
                     lowerer.signs = signs;
                     lowerer.next = pc + bytes;
-                    lowerer.pool = (image.as_ref().filter(|_| plan.rewrites))
-                        .and_then(|image| image.pool(index));
+                    lowerer.pool = (encoded.as_ref().filter(|_| plan.rewrites))
+                        .and_then(|encoded| encoded.pool(index));
                     // The data after such a call starts at `lr`, with the Thumb bit as on hardware.
                     let odd = thumb && (plan.rewrites || plan.inline_data.contains(&index));
                     lowerer.link = lowerer.next | u32::from(odd);
@@ -335,10 +303,10 @@ pub fn lower(
                         term: term.unwrap_or(Terminator::Next(pc + bytes)),
                     });
                 }
-                if let Some(image) = &image {
-                    let code = image.instruction(instr, index, pc, bytes, thumb);
-                    data.extend(code.unwrap_or_else(|message| {
-                        problems.push(locate(Diagnostic::new(item.line, item.col, message)));
+                if let Some(encoded) = &encoded {
+                    let code = encoded.instruction(instr, index, pc, bytes, thumb);
+                    image.data.extend(code.unwrap_or_else(|message| {
+                        problems.push(locate(item.error(message)));
                         vec![0; bytes as usize]
                     }));
                 }
@@ -356,18 +324,7 @@ pub fn lower(
                 fusion = lowerer.fusion_after(&ops);
                 let access: Option<Access> = lowerer.access;
                 ops.insert(0, Op::Source(sources.len() as u32));
-                let (line, text) = match (index < user, item.line) {
-                    (_, 0) => (0, "prelude: end of .text".to_string()),
-                    (true, line) => {
-                        let text = user_lines.get(line as usize - 1).copied().unwrap_or("");
-                        (line, source_text(text))
-                    }
-                    (false, line) => {
-                        let line = line - lasm_asm::prelude::PRELUDE_LINE;
-                        let text = prelude_lines.get(line as usize - 1).copied().unwrap_or("");
-                        (0, format!("prelude: {}", source_text(text)))
-                    }
-                };
+                let (line, text) = listing.line(item.line);
                 let (call, note) = match isa {
                     Isa::A64 => (
                         matches!(plain(mnemonic), "bl" | "blr"),
@@ -410,7 +367,7 @@ pub fn lower(
     } else {
         let place = |index: usize| {
             let bytes = sizes.as_ref().map_or(4, |s| s[index]);
-            let pool = image.as_ref().and_then(|image| image.pool(index));
+            let pool = encoded.as_ref().and_then(|encoded| encoded.pool(index));
             (layout.addresses[index], bytes, pool)
         };
         crate::reads::copies(
@@ -447,12 +404,11 @@ pub fn lower(
     data_labels.retain(|(at, name)| !layout.block_starts.contains(at) && !name.contains("#pool"));
     // The kernel maps .text read-only.
     if sections.current != Section::Data {
-        read_only = data.len();
+        read_only = image.data.len();
     }
-    let end = DATA_BASE + data.len() as Addr;
     let rodata = text_start.map_or(0..0, |start| start..DATA_BASE + read_only as Addr);
     if let Some(za) = za {
-        bss_size = za + sve::hidden(vector) - end;
+        image.bss = za + sve::hidden(vector) - image.end();
     }
     Ok(Program {
         arch: match isa {
@@ -460,8 +416,8 @@ pub fn lower(
             Isa::A32 => Arch::Arm,
         },
         entry,
-        data,
-        bss_size,
+        data: image.data,
+        bss_size: image.bss,
         rodata,
         protects: match isa {
             Isa::A64 => lasm_ir::protects(&builder.blocks, xlo(8), xlo(2), &[222, 226]),
@@ -626,10 +582,6 @@ pub(crate) fn slots(isa: Isa, scalable: bool, long: bool) -> Vec<Slot> {
         slots.extend((sve::MORE_TEMPS..sve::LONG_SLOTS).map(temp));
     }
     slots
-}
-
-fn shown_label(name: &str) -> String {
-    name.split_once('#').map_or(name, |(n, _)| n).to_string()
 }
 
 pub(crate) fn ignored(items: &[Item]) -> usize {

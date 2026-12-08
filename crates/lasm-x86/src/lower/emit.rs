@@ -1,9 +1,10 @@
 use std::collections::HashSet;
 
 use lasm_asm::blocks::BlockBuilder;
-use lasm_asm::data::common;
-use lasm_asm::data::data_directive;
+use lasm_asm::data::{data_directive, is_common};
+use lasm_asm::labels::shown;
 use lasm_asm::or_next;
+use lasm_asm::prelude::Listing;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Source, TEXT_BASE,
@@ -22,7 +23,7 @@ pub(crate) fn emit(
     items: &[Item],
     layout: &Layout,
     early: Vec<Diagnostic>,
-    text: &dyn Fn(usize, u32) -> String,
+    listing: &Listing,
     check_addresses: bool,
     debug: bool,
 ) -> Result<Program, Vec<Diagnostic>> {
@@ -68,12 +69,7 @@ pub(crate) fn emit(
         match &item.kind {
             ItemKind::Label(name) => {
                 if section == Section::Text {
-                    labels.push((
-                        pc,
-                        name.split_once('#')
-                            .map_or(name.as_str(), |(n, _)| n)
-                            .to_string(),
-                    ));
+                    labels.push((pc, shown(name).to_string()));
                 }
             }
             ItemKind::Directive { name, args } => {
@@ -81,7 +77,7 @@ pub(crate) fn emit(
                     builder.pad(pc, labels.last().is_some_and(|&(at, _)| at == pc));
                     proven.clear();
                 }
-                if or_next!(problems, common(item, name, args)).is_some() {
+                if is_common(name) {
                     continue;
                 }
                 let out = match section {
@@ -182,11 +178,12 @@ pub(crate) fn emit(
                 let mut ops = lowerer.ops;
                 ops.push(Op::Source(sources.len() as u32));
                 ops.append(&mut rest);
+                let (line, text) = listing.line(item.line);
                 sources.push(Source {
                     addr: pc,
                     end: next,
-                    line: item.line,
-                    text: text(index, item.line),
+                    line,
+                    text,
                     note: crate::describe::describe(mnemonic, operands),
                     access: lowerer.access,
                     call: mnemonic == "call",

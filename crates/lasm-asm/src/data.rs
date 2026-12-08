@@ -43,19 +43,10 @@ impl Dialect {
     }
 }
 
-fn error_at<I>(item: &Item<I>, index: usize, message: impl Into<String>) -> Diagnostic {
-    let col = item.operand_cols.get(index).copied().unwrap_or(item.col);
-    Diagnostic::new(item.line, col, message)
-}
-
 /// `size`, or an error if a section would grow past [`MAX_SECTION_SIZE`].
 pub fn section_size<I>(item: &Item<I>, size: u64) -> Result<u64, Diagnostic> {
     if size > MAX_SECTION_SIZE {
-        return Err(error_at(
-            item,
-            0,
-            format!("section grows past {MAX_SECTION_SIZE:#x} bytes"),
-        ));
+        return Err(item.error_at(0, format!("section grows past {MAX_SECTION_SIZE:#x} bytes")));
     }
     Ok(size)
 }
@@ -76,7 +67,7 @@ pub(crate) fn number(arg: &Arg) -> Option<i64> {
 pub fn count<I>(item: &Item<I>, args: &[Arg], index: usize) -> Result<u64, Diagnostic> {
     match args.get(index).and_then(number) {
         Some(n) if n >= 0 => Ok(n as u64),
-        _ => Err(error_at(item, index, "expected a non-negative size")),
+        _ => Err(item.error_at(index, "expected a non-negative size")),
     }
 }
 
@@ -102,18 +93,32 @@ pub fn alignment<I>(
         return Ok(Some(n.max(1)));
     }
     if n > 16 {
-        return Err(error_at(item, 0, "alignment too large"));
+        return Err(item.error_at(0, "alignment too large"));
     }
     Ok(Some(1 << n))
 }
 
-/// The symbol, size and alignment of a `.comm` or `.lcomm`; `None` for other directives.
-pub fn common<I>(
+/// Where in .bss a `.comm` or `.lcomm` goes.
+#[derive(Debug, PartialEq)]
+pub struct Common<'a> {
+    pub name: &'a str,
+    pub align: u64,
+    pub start: u64,
+    pub end: u64,
+}
+
+pub fn is_common(name: &str) -> bool {
+    matches!(name, ".comm" | ".lcomm")
+}
+
+/// Places a `.comm` or `.lcomm` in a .bss of `size` bytes; `None` for other directives.
+pub fn common<'a, I>(
     item: &Item<I>,
     name: &str,
-    args: &[Arg],
-) -> Result<Option<(String, u64, u64)>, Diagnostic> {
-    if name != ".comm" && name != ".lcomm" {
+    args: &'a [Arg],
+    size: u64,
+) -> Result<Option<Common<'a>>, Diagnostic> {
+    if !is_common(name) {
         return Ok(None);
     }
     let (
@@ -126,21 +131,23 @@ pub fn common<I>(
         2 | 3,
     ) = (args.first(), args.len())
     else {
-        return Err(Diagnostic::new(
-            item.line,
-            item.col,
-            "expected `.comm name, size[, align]`",
-        ));
+        return Err(item.error("expected `.comm name, size[, align]`"));
     };
-    let size = count(item, args, 1)?;
+    let length = count(item, args, 1)?;
     let align = match args.get(2) {
         Some(_) => count(item, args, 2)?.max(1),
         None => 1,
     };
     if !align.is_power_of_two() {
-        return Err(error_at(item, 2, "alignment must be a power of two"));
+        return Err(item.error_at(2, "alignment must be a power of two"));
     }
-    Ok(Some((symbol.clone(), size, align)))
+    let start = section_size(item, align_up(size, align))?;
+    Ok(Some(Common {
+        name: symbol,
+        align,
+        start,
+        end: section_size(item, start + length)?,
+    }))
 }
 
 /// Checks a directive in .text, where only alignment and ignored directives may appear.
@@ -148,11 +155,7 @@ pub fn text_directive<I>(d: &Dialect, item: &Item<I>, name: &str) -> Result<(), 
     if d.ignores(name) || matches!(name, ".align" | ".balign" | ".p2align") {
         return Ok(());
     }
-    Err(Diagnostic::new(
-        item.line,
-        item.col,
-        format!("`{name}` is not supported in .text"),
-    ))
+    Err(item.error(format!("`{name}` is not supported in .text")))
 }
 
 /// The size of .bss after a directive in it, given the size before.
@@ -175,19 +178,11 @@ pub fn bss_directive<I>(
     match d.width(name) {
         Some(width) => {
             if args.iter().any(|arg| number(arg) != Some(0)) {
-                return Err(Diagnostic::new(
-                    item.line,
-                    item.col,
-                    "a .bss value must be zero",
-                ));
+                return Err(item.error("a .bss value must be zero"));
             }
             section_size(item, size + (width * args.len()) as u64)
         }
-        _ => Err(Diagnostic::new(
-            item.line,
-            item.col,
-            format!("`{name}` is not supported in .bss"),
-        )),
+        _ => Err(item.error(format!("`{name}` is not supported in .bss"))),
     }
 }
 
@@ -228,7 +223,7 @@ pub fn data_directive<I>(
             };
             for (index, arg) in args.iter().enumerate() {
                 let Arg::Str(bytes) = arg else {
-                    return Err(error_at(item, index, "expected a string"));
+                    return Err(item.error_at(index, "expected a string"));
                 };
                 let end: &[u8] = if name == ".ascii" { &[] } else { &[0] };
                 for byte in bytes.iter().chain(end) {
@@ -240,8 +235,7 @@ pub fn data_directive<I>(
         }
         ".uleb128" | ".sleb128" => {
             for (index, arg) in args.iter().enumerate() {
-                let value =
-                    number(arg).ok_or_else(|| error_at(item, index, "expected a number"))?;
+                let value = number(arg).ok_or_else(|| item.error_at(index, "expected a number"))?;
                 leb128(value, name == ".sleb128", out);
             }
             return Ok(());
@@ -251,7 +245,7 @@ pub fn data_directive<I>(
                 let value = match (arg, number(arg)) {
                     (Arg::Float(v), _) => *v,
                     (_, Some(n)) => n as f64,
-                    _ => return Err(error_at(item, index, "expected a number")),
+                    _ => return Err(item.error_at(index, "expected a number")),
                 };
                 match name {
                     ".double" => out.extend_from_slice(&value.to_le_bytes()),
@@ -279,29 +273,21 @@ pub fn data_directive<I>(
         _ => {}
     }
     let Some(width) = d.width(name) else {
-        return Err(Diagnostic::new(
-            item.line,
-            item.col,
-            format!("unknown directive `{name}`"),
-        ));
+        return Err(item.error(format!("unknown directive `{name}`")));
     };
     for (index, arg) in args.iter().enumerate() {
         let Arg::Expr(expr) = arg else {
-            return Err(error_at(item, index, "expected a number or symbol"));
+            return Err(item.error_at(index, "expected a number or symbol"));
         };
         let value = match number(arg) {
             Some(n) => n,
-            None => resolve(expr).map_err(|m| error_at(item, index, m))?,
+            None => resolve(expr).map_err(|m| item.error_at(index, m))?,
         };
         if width < 8 {
             let bits = width * 8;
             let (min, max) = (-(1i64 << (bits - 1)), (1i64 << bits) - 1);
             if !(min..=max).contains(&value) {
-                return Err(error_at(
-                    item,
-                    index,
-                    format!("{value} does not fit in {name}"),
-                ));
+                return Err(item.error_at(index, format!("{value} does not fit in {name}")));
             }
         }
         let value = match expr {
@@ -346,7 +332,7 @@ fn fill<I>(item: &Item<I>, args: &[Arg]) -> Result<Vec<u8>, Diagnostic> {
     };
     section_size(item, times.saturating_mul(size))?;
     let value = match args.get(2) {
-        Some(arg) => number(arg).ok_or_else(|| error_at(item, 2, "expected a number"))?,
+        Some(arg) => number(arg).ok_or_else(|| item.error_at(2, "expected a number"))?,
         None => 0,
     };
     let one = u64::from(value as u32).to_le_bytes();
@@ -584,20 +570,23 @@ mod tests {
             sym: Some("x".into()),
             ..Expr::default()
         });
-        let comm = |args: &[Arg]| common(&item(), ".comm", args);
+        let comm = |args: &[Arg]| {
+            let found = common(&item(), ".comm", args, 5)?.unwrap();
+            Ok::<_, Diagnostic>((found.name.to_string(), found.align, found.start, found.end))
+        };
         assert_eq!(
             comm(&[sym.clone(), num(8), num(4)]).unwrap(),
-            Some(("x".into(), 8, 4))
+            ("x".into(), 4, 8, 16)
         );
         assert_eq!(
             comm(&[sym.clone(), num(8)]).unwrap(),
-            Some(("x".into(), 8, 1))
+            ("x".into(), 1, 5, 13)
         );
         let err = comm(&[sym.clone(), num(8), num(3)]).unwrap_err();
         assert_eq!(err.message, "alignment must be a power of two");
         let err = comm(&[sym]).unwrap_err();
         assert_eq!(err.message, "expected `.comm name, size[, align]`");
-        assert_eq!(common(&item(), ".word", &[]).unwrap(), None);
+        assert_eq!(common(&item(), ".word", &[], 0).unwrap(), None);
     }
 
     #[test]

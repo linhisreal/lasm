@@ -184,6 +184,13 @@ impl FloatOp {
 ///   takes `[a.., b.., la, lb, imm]`: `la`, `lb` are the explicit lengths as signed words, unless
 ///   bit 8 of `imm` asks for null-terminated ones. It writes `[mask0..mask3, index, flags]`, with
 ///   CF in bit 0 of `flags`, ZF in bit 1, SF in bit 2 and OF in bit 3.
+/// - `AesEnc`, `AesEncLast`, `AesDec`, `AesDecLast` take `[state.., key..]` and are one AES
+///   round as `aesenc` and friends do it. `AesImc` takes `[a..]` and is `aesimc`; `AesKeyGen`
+///   takes `[a.., rcon]` and is `aeskeygenassist`.
+/// - `ClMul` takes `[a.., b.., imm]` and is `pclmulqdq`: bit 0 of `imm` picks the quadword of
+///   `a`, bit 4 that of `b`.
+/// - `Crc` takes `[crc, lo, hi]` and writes one word: `crc` updated with the low `bits` of
+///   `[lo, hi]` by CRC-32C, as `crc32` does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SimdOp {
     Add,
@@ -242,6 +249,14 @@ pub enum SimdOp {
     Test,
     MinPos,
     CmpStr,
+    AesEnc,
+    AesEncLast,
+    AesDec,
+    AesDecLast,
+    AesImc,
+    AesKeyGen,
+    ClMul,
+    Crc,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

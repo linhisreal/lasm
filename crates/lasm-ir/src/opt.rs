@@ -443,6 +443,7 @@ mod tests {
                 })
                 .collect(),
             sources: Vec::new(),
+            labels: Vec::new(),
             exit: A,
         }
     }

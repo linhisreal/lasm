@@ -94,6 +94,10 @@ fn build(input: &Path, output: &Path, arch: Arch) -> Result<()> {
         )
     })?;
     let name = input.file_name().unwrap_or_default().to_string_lossy();
-    fs::write(output, lasm_codegen::emit(&program, &name))
+    let options = lasm_codegen::Options {
+        comments: true,
+        ops_before: None,
+    };
+    fs::write(output, lasm_codegen::emit(&program, &name, &options))
         .with_context(|| format!("error: writing {}", output.display()))
 }

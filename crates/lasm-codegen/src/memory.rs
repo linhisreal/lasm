@@ -4,6 +4,7 @@ use lasm_ir::{BinOp, Op, Reg, Terminator, Value};
 
 use crate::branch::reads_after;
 use crate::emitter::Emitter;
+use crate::names::Helper;
 
 pub(crate) fn step(op: &Op, base: Reg) -> Option<i64> {
     match *op {
@@ -184,8 +185,8 @@ impl Emitter {
             new
         });
         let name = self.reg(base);
-        self.uses.span = true;
-        self.uses.at = true;
+        self.uses.add(Helper::Span);
+        self.uses.add(Helper::At);
         let mut guard = format!("if not span({name}, {lo}, {}) then", hi - lo);
         for (b, k, n) in accesses {
             let b = self.reg(b);
@@ -202,10 +203,10 @@ impl Emitter {
         let store = store && self.rodata;
         if let Some((_, sum)) = self.fused.take_if(|(r, _)| *r == base) {
             if store {
-                self.uses.at_store = true;
+                self.uses.add(Helper::AtStore);
                 return format!("atStore({sum}, {offset}, {size})");
             }
-            self.uses.at = true;
+            self.uses.add(Helper::At);
             return format!("at({sum}, {offset}, {size})");
         }
         let proven = self.proven(base, offset, size, store);
@@ -219,10 +220,10 @@ impl Emitter {
         }
         self.checked.push((base, offset, size.into(), store));
         if store {
-            self.uses.at_store = true;
+            self.uses.add(Helper::AtStore);
             return format!("atStore({name}, {offset}, {size})");
         }
-        self.uses.at = true;
+        self.uses.add(Helper::At);
         format!("at({name}, {offset}, {size})")
     }
 }

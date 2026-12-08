@@ -4,7 +4,7 @@ use lasm_ir::{Addr, Block, MAX_SLOTS, Op, Program, Reg, SlotKind, Terminator, Va
 
 use crate::branch::{Fused, if_then};
 use crate::float::Double;
-use crate::{MAX_LOCALS, Uses};
+use crate::names::Uses;
 
 // Starts a line that `emit_blocks` reads as the source index of the lines after it.
 pub(crate) const MARK: &str = "--@source ";
@@ -43,6 +43,8 @@ pub(crate) struct Emitter {
     pub(crate) marks: bool,
 }
 
+// Luau allows 200 locals a function and 200 upvalues a closure; the rest is for runtime helpers.
+const MAX_LOCALS: usize = 180;
 const MAX_TEMPS: usize = 150;
 
 impl Emitter {

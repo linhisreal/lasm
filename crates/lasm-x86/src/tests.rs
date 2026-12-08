@@ -1391,7 +1391,12 @@ fn float_prelude() {
 
 #[test]
 fn unsupported_sse_errors() {
-    for src in ["sha256rnds2 %xmm1, %xmm0", "addsd %xmm0, %rax"] {
+    for src in [
+        "sha256rnds2 %xmm1, %xmm0",
+        "rcppd %xmm1, %xmm0",
+        "vrsqrtsd %xmm1, %xmm2, %xmm0",
+        "addsd %xmm0, %rax",
+    ] {
         let message = error(&format!("main:\n{src}\nret"));
         assert!(
             message.contains("not supported") || message.contains("xmm"),
@@ -2406,4 +2411,31 @@ fn mpsadbw_slides_blocks_by_immediate() {
             0x01CA01AC
         ]
     );
+}
+
+#[test]
+fn rcp_and_rsqrt_match_the_cpu() {
+    let data = ".data\n.p2align 5\nv: .long 0x40400000, 0xBDCCCCCD, 1, 0x7F800000\n\
+        .long 0x7F800001, 0x7E967699, 0x40800000, 0xBF800000\nup: .long 0x5F80\n.text\n";
+    let rcp = [
+        0x3EAAA000, 0xC1200000, 0x7F800000, 0, 0x7FC00001, 0, 0x3E7FF000, 0xBF7FF000,
+    ];
+    let rsqrt = [
+        0x3F13C800, 0xFFC00000, 0x7F800000, 0, 0x7FC00001, 0x1FEC2000, 0x3EFFF000, 0xFFC00000,
+    ];
+    let m = ok_with(
+        data,
+        "ldmxcsr up(%rip)\nvmovdqa v(%rip), %ymm1\nrcpps %xmm1, %xmm0\nvrcpps %ymm1, %ymm2\n\
+         rsqrtps v(%rip), %xmm3\nvrsqrtps v(%rip), %ymm4\n",
+    );
+    assert_eq!(xmm(&m, 0), rcp[..4]);
+    assert_eq!(ymm(&m, 2), rcp);
+    assert_eq!(xmm(&m, 3), rsqrt[..4]);
+    assert_eq!(ymm(&m, 4), rsqrt);
+    let m = ok_with(
+        data,
+        "movdqa v(%rip), %xmm0\nmovdqa %xmm0, %xmm1\nrcpss %xmm0, %xmm0\nvrsqrtss %xmm1, %xmm1, %xmm2\n",
+    );
+    assert_eq!(xmm(&m, 0), [0x3EAAA000, 0xBDCCCCCD, 1, 0x7F800000]);
+    assert_eq!(xmm(&m, 2), [0x3F13C800, 0xBDCCCCCD, 1, 0x7F800000]);
 }

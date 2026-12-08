@@ -576,6 +576,43 @@ fn integer(n: Num, mode: u32) -> (bool, u128, bool) {
 
 /// Runs a float op whose last argument is the control word; the result ends with the
 /// exceptions it raised.
+fn approximate(op: FloatOp, x: u32) -> u32 {
+    let (sign, e, m) = (x & 0x8000_0000, x >> 23 & 0xFF, x & 0x7F_FFFF);
+    let root = op == FloatOp::RecipSqrt;
+    if e == 0xFF {
+        return match (m != 0, root && sign != 0) {
+            (true, _) => x | 0x40_0000,
+            (false, true) => 0xFFC0_0000,
+            (false, false) => sign,
+        };
+    }
+    if e == 0 {
+        return sign | 0x7F80_0000;
+    }
+    let (q, biased) = if root {
+        if sign != 0 {
+            return 0xFFC0_0000;
+        }
+        let p = e as i32 - 127;
+        let scale = if p & 1 != 0 { 2.0 } else { 1.0 };
+        let t = 1.0 / (scale * (1.0 + ((m >> 13) as f64 + 0.5) / 1024.0)).sqrt();
+        ((t * 8192.0 + 0.5).floor() as u32, 126 - (p >> 1))
+    } else {
+        let d = 4097 + 2 * (m >> 12) as u64;
+        ((((1 << 26) + d) / (2 * d)) as u32, 253 - e as i32)
+    };
+    let (q, biased) = if q == 8192 {
+        (4096, biased + 1)
+    } else {
+        (q, biased)
+    };
+    if biased <= 0 {
+        sign
+    } else {
+        sign | (biased as u32) << 23 | (q - 4096) << 11
+    }
+}
+
 fn exact(op: FloatOp, bits: u8, a: &[u32]) -> Result<Vec<u32>, String> {
     let f = Format::of(bits);
     let w = if bits == 64 { 2 } else { 1 };
@@ -652,6 +689,7 @@ fn exact(op: FloatOp, bits: u8, a: &[u32]) -> Result<Vec<u32>, String> {
                 }
             }
         }
+        FloatOp::Recip | FloatOp::RecipSqrt => vec![approximate(op, a[0])],
         FloatOp::Min | FloatOp::Max => {
             let (x, y) = (num(0), num(1));
             if x.nan || y.nan {

@@ -107,6 +107,9 @@ pub enum WideOp {
 /// `Widen` turns a 32-bit float into a 64-bit one and `Narrow` a 64-bit float into a 32-bit one.
 /// `Fma` takes `[a.., b.., c.., neg]` and writes `a * b + c` rounded once; bit 0 of `neg` negates
 /// the product and bit 1 negates `c`. A NaN result keeps the first NaN of `a`, `b`, `c` unnegated.
+/// `Recip` and `RecipSqrt` take a 32-bit `[a]` and are `rcpss` and `rsqrtss`: `1/a` or `1/sqrt(a)` at
+/// the middle of `a`'s top 11 or 10 fraction bits, rounded to 12 fraction bits, a zero or subnormal
+/// `a` giving infinity and a subnormal result zero. They ignore the control word and raise nothing.
 ///
 /// Every operation takes an optional last argument, the control word, which `Integral` needs:
 /// bits 0-1 the rounding mode (0 to nearest even, 1 down, 2 up, 3 toward zero), bit 2 flushes
@@ -136,6 +139,8 @@ pub enum FloatOp {
     Widen,
     Narrow,
     Fma,
+    Recip,
+    RecipSqrt,
 }
 
 impl FloatOp {
@@ -143,7 +148,12 @@ impl FloatOp {
     pub fn operands(self, bits: u8) -> usize {
         let w = if bits == 64 { 2 } else { 1 };
         match self {
-            FloatOp::Sqrt | FloatOp::Widen | FloatOp::Narrow | FloatOp::Integral => w,
+            FloatOp::Sqrt
+            | FloatOp::Widen
+            | FloatOp::Narrow
+            | FloatOp::Integral
+            | FloatOp::Recip
+            | FloatOp::RecipSqrt => w,
             FloatOp::FromInt => 3,
             FloatOp::Truncate | FloatOp::Round => w + 1,
             FloatOp::Fma => 3 * w + 1,

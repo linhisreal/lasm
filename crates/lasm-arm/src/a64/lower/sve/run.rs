@@ -78,7 +78,7 @@ impl Lowerer<'_> {
     pub(crate) fn run(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool, Diagnostic> {
         let modes = (ops.iter())
             .any(|o| matches!(o, Operand::Sym(s, 0) if is_mode(s) && !s.eq_ignore_ascii_case("tpidr2_el0")));
-        if !self.interprets || !modes && !is_sve(mnemonic, ops) {
+        if !self.program.interprets || !modes && !is_sve(mnemonic, ops) {
             return Ok(false);
         }
         let at = At {

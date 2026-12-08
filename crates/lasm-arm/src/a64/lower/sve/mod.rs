@@ -247,10 +247,10 @@ impl Lowerer<'_> {
     /// SVE's do.
     pub(crate) fn clear_uppers(&mut self, ops: &[Operand]) {
         use Operand::{Part, Scalable, Scalables};
-        if self.interprets {
+        if self.program.interprets {
             self.run_clear();
         }
-        if self.vector == SHORT || matches!(ops, [Scalable(_) | Scalables(_) | Part(..), ..]) {
+        if !self.program.long() || matches!(ops, [Scalable(_) | Scalables(_) | Part(..), ..]) {
             return;
         }
         let written: Vec<u16> = (self.ops.iter().flat_map(|op| op.writes()))

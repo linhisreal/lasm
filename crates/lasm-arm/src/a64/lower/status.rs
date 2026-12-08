@@ -192,7 +192,7 @@ impl Lowerer<'_> {
             // Cache lines of 64 bytes, which `dc zva` clears too.
             ("ctr_el0", true) => self.write(g, &[Value::Imm(0x8444_C004), ZERO]),
             ("tpidr_el0", true) => {
-                let words = if self.thread {
+                let words = if self.program.thread {
                     [Value::Reg(Reg(TPIDR)), Value::Reg(Reg(TPIDR + 1))]
                 } else {
                     [ZERO, ZERO]

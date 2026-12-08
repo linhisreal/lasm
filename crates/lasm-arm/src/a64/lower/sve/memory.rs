@@ -315,7 +315,7 @@ impl Lowerer<'_> {
         let Operand::Mem { base, offset, .. } = op else {
             return;
         };
-        if self.signs != Signs::Pointers || matches!(offset, Offset::Lanes(..)) {
+        if self.program.signs != Signs::Pointers || matches!(offset, Offset::Lanes(..)) {
             return;
         }
         let index = match offset {
@@ -345,7 +345,7 @@ impl Lowerer<'_> {
         else {
             return None;
         };
-        if self.signs != Signs::Pointers {
+        if self.program.signs != Signs::Pointers {
             return None;
         }
         let at = usize::from(n * (lane / 4));
@@ -385,7 +385,7 @@ impl Lowerer<'_> {
         else {
             return None;
         };
-        if !self.tagged {
+        if !self.program.tagged {
             return None;
         }
         let at = usize::from(n * (lane / 4));
@@ -494,7 +494,7 @@ impl Lowerer<'_> {
         self.mov(kept, Value::Reg(Reg(FFR)));
         // A fixed distance from the base can't bring its upper bits back to zero.
         let row = match place {
-            Place::Row(..) if self.signs == Signs::Pointers && t.fault == Fault::Never => {
+            Place::Row(..) if self.program.signs == Signs::Pointers && t.fault == Fault::Never => {
                 let x = self.read_as(base, true);
                 Some(self.strays([x[0], x[1]], Index::number(0)))
             }

@@ -16,7 +16,8 @@ use crate::common::Isa;
 pub(crate) struct Layout {
     pub(crate) symbols: HashMap<String, Addr>,
     pub(crate) block_starts: HashSet<Addr>,
-    /// Each item's address in .text; for an item elsewhere, where .text had got to.
+    /// Each item's address in .text, or for an item elsewhere, where .text had got to. The end of
+    /// .text comes last.
     pub(crate) addresses: Vec<Addr>,
     /// Where the program's own data ends.
     pub(crate) end: Addr,
@@ -97,6 +98,7 @@ pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout
         }
     }
 
+    addresses.resize(items.len() + 1, pc);
     block_starts.extend(waiting);
     let mut symbols = symbols.finish(image.end());
     problems.extend(resolve_aliases(aliases, &mut symbols, |symbols, e| {

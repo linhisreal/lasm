@@ -28,6 +28,8 @@ pub enum Kind {
     Compare,
     /// `ptest` and `vtestps`: `r` holds `2 * ZF + CF`, and PF is clear.
     Test,
+    /// `pcmpistri` and friends: `r` holds CF, ZF, SF and OF in bits 0 to 3, and PF is clear.
+    Bits,
     Opaque,
 }
 
@@ -47,6 +49,8 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         "ucomisd" | "comisd" | "ucomiss" | "comiss" | "vucomisd" | "vcomisd" | "vucomiss"
         | "vcomiss" => Kind::Compare,
         "ptest" | "vptest" | "vtestps" | "vtestpd" => Kind::Test,
+        "pcmpestri" | "pcmpestrm" | "pcmpistri" | "pcmpistrm" | "vpcmpestri" | "vpcmpestrm"
+        | "vpcmpistri" | "vpcmpistrm" => Kind::Bits,
         "imul" | "mul" | "div" | "idiv" | "rol" | "ror" | "bts" | "btr" | "btc" => Kind::Opaque,
         _ => return None,
     })
@@ -405,7 +409,34 @@ impl Lowerer<'_> {
         let reads_carry = matches!(base, "b" | "be");
         let test = match f.kind {
             Kind::Opaque => return Err(self.error(unsupported())),
-            Kind::Test if base == "p" => Test::always(false),
+            Kind::Test | Kind::Bits if base == "p" => Test::always(false),
+            Kind::Bits => {
+                let code = f.r[0];
+                let bits = match base {
+                    "b" => code,
+                    "e" => self.bin(BinOp::Srl, code, Value::Imm(1)),
+                    "s" => self.bin(BinOp::Srl, code, Value::Imm(2)),
+                    "o" => self.bin(BinOp::Srl, code, Value::Imm(3)),
+                    "be" => self.bin(BinOp::And, code, Value::Imm(3)),
+                    _ => {
+                        let sign = self.bin(BinOp::Srl, code, Value::Imm(2));
+                        let over = self.bin(BinOp::Srl, code, Value::Imm(3));
+                        let less = self.bin(BinOp::Xor, sign, over);
+                        if base == "l" {
+                            less
+                        } else {
+                            let zero = self.bin(BinOp::Srl, code, Value::Imm(1));
+                            self.bin(BinOp::Or, less, zero)
+                        }
+                    }
+                };
+                let bit = if base == "be" {
+                    bits
+                } else {
+                    self.bin(BinOp::And, bits, Value::Imm(1))
+                };
+                self.truthy(bit)
+            }
             Kind::Compare | Kind::Test => {
                 let code = f.r[0];
                 match base {

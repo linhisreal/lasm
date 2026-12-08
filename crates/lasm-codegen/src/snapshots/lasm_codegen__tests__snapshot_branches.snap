@@ -1,6 +1,6 @@
 ---
 source: crates/lasm-codegen/src/lib.rs
-assertion_line: 622
+assertion_line: 750
 expression: "emit(&program, \"branches.s\")"
 ---
 --!strict
@@ -15,33 +15,41 @@ return {
 	blocks = function(r: { [number]: number }, m: buffer, _sys: () -> boolean, rt: any)
 		local i32 = rt.Int32
 		local at = rt.at
+		local t0: number = r[5]
+		local t1: number = r[6]
+		local ra: number = r[1]
+		local a0: number = r[10]
 		return {
+			[0x00000000] = function(): number?
+				r[10] = a0
+				return nil
+			end,
 			[0x80000000] = function(): number?
-				r[5] = 10
-				r[6] = 4294967295
+				t0 = 10
+				t1 = 4294967295
 				return 0x80000008
 			end,
 			[0x80000008] = function(): number?
-				r[5] = (r[5] - 1) % M
-				if (i32.signed(r[6]) :: number) < i32.signed(r[5]) :: number then
+				t0 = (t0 - 1) % M
+				if (i32.signed(t1) :: number) < i32.signed(t0) :: number then
 					return 0x80000008
 				end
 				return 0x80000010
 			end,
 			[0x80000010] = function(): number?
-				if r[5] < r[6] then
+				if t0 < t1 then
 					return 0x8000001C
 				end
 				return 0x80000014
 			end,
 			[0x80000014] = function(): number?
-				buffer.writeu32(m, at((r[2] - 4) % M, 4), r[5])
-				r[10] = buffer.readi8(m, at((r[2] - 4) % M, 1)) :: number % M
+				buffer.writeu32(m, at((r[2] - 4) % M, 4), t0)
+				a0 = buffer.readi8(m, at((r[2] - 4) % M, 1)) :: number % M
 				return 0x8000001C
 			end,
 			[0x8000001C] = function(): number?
-				local target = bit32.band(r[1], 4294967294) :: number
-				r[1] = 0x80000020
+				local target = bit32.band(ra, 4294967294) :: number
+				ra = 0x80000020
 				return target
 			end,
 			[0x80000020] = function(): number?

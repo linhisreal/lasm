@@ -1,6 +1,6 @@
 ---
 source: crates/lasm-codegen/src/lib.rs
-assertion_line: 282
+assertion_line: 744
 expression: "emit(&program, \"hello.s\")"
 ---
 --!strict
@@ -12,20 +12,38 @@ return {
 	data = "hello\n",
 	bssSize = 0,
 	blocks = function(r: { [number]: number }, _m: buffer, sys: () -> boolean, _rt: any)
+		local a0: number = r[10]
+		local a7: number = r[17]
+		local a1: number = r[11]
+		local a2: number = r[12]
 		return {
+			[0x00000000] = function(): number?
+				r[10] = a0
+				return nil
+			end,
 			[0x80000000] = function(): number?
-				r[10] = 1
-				r[11] = 4096
-				r[12] = 6
-				r[17] = 64
+				a0 = 1
+				a1 = 4096
+				a2 = 6
+				a7 = 64
+				r[10] = a0
+				r[11] = a1
+				r[12] = a2
+				r[17] = a7
 				if not sys() then
 					return nil
 				end
-				r[10] = 0
-				r[17] = 93
+				a0 = r[10]
+				a0 = 0
+				a7 = 93
+				r[10] = a0
+				r[11] = a1
+				r[12] = a2
+				r[17] = a7
 				if not sys() then
 					return nil
 				end
+				a0 = r[10]
 				error("lasm: execution ran past the end of .text", 0)
 			end,
 		}

@@ -1,14 +1,30 @@
 use std::fmt::Write;
 
 use lasm_ir::{
-    Arch, BinOp, Block, Cond, DATA_BASE, FloatOp, Op, Program, Reg, SimdOp, Terminator, Value,
-    WideOp,
+    Arch, BinOp, Block, Cond, DATA_BASE, FloatOp, Op, Program, Reg, SimdOp, SlotKind, Terminator,
+    Value, WideOp,
 };
 
 /// Renders a program as a Luau module that `Runtime.run` from `runtime/` can execute.
 pub fn emit(program: &Program, source_name: &str) -> String {
-    let mut emitter = Emitter::default();
-    let body: String = program.blocks.iter().map(|b| emitter.block(b)).collect();
+    let mut emitter = Emitter::new(program);
+    let mut body: String = program.blocks.iter().map(|b| emitter.block(b)).collect();
+    let exit = program.exit.0 as usize;
+    if emitter.local[exit] {
+        let store = format!("r[{exit}] = {}", emitter.names[exit]);
+        body.insert_str(
+            0,
+            &format!(
+                "\t\t\t[{}] = function(): number?\n\t\t\t\t{store}\n\t\t\t\treturn nil\n\t\t\tend,\n",
+                addr(0)
+            ),
+        );
+    }
+    let mut locals = String::new();
+    for &n in &emitter.order {
+        emitter.uses.regs = true;
+        let _ = writeln!(locals, "\t\tlocal {}: number = r[{n}]", emitter.names[n]);
+    }
     let uses = emitter.uses;
     let param = |name: &str, used: bool| {
         if used {
@@ -63,6 +79,7 @@ pub fn emit(program: &Program, source_name: &str) -> String {
     if uses.simd {
         let _ = writeln!(out, "\t\tlocal simd = rt.Simd");
     }
+    out.push_str(&locals);
     let _ = writeln!(out, "\t\treturn {{");
     out.push_str(&body);
     let _ = writeln!(out, "\t\t}}");
@@ -96,13 +113,14 @@ fn wrap_if(line: String) -> String {
 }
 
 /// `head call(args)tail` at `depth` tabs, wrapped the way StyLua wraps it at 100 columns: after
-/// `=` when that fits, else one argument per line.
+/// `=` when that fits, else one argument per line. A hanging call counts a type assertion tail as
+/// three columns, as StyLua does.
 fn assign(depth: usize, head: &str, function: &str, args: &[String], tail: &str) -> String {
     let call = format!("{function}({})", args.join(", "));
     let tabs = |n: usize| "\t".repeat(n);
     if 4 * depth + head.len() + 1 + call.len() + tail.len() <= 100 {
         format!("{head} {call}{tail}")
-    } else if 4 * (depth + 1) + call.len() + tail.len() <= 100 {
+    } else if 4 * (depth + 1) + call.len() + tail.len().min(3) <= 100 {
         format!("{head}\n{}{call}{tail}", tabs(depth + 1))
     } else {
         let inline = 4 * depth + head.len() + 1 + function.len() < 100;
@@ -160,15 +178,98 @@ struct Uses {
     modulo: bool,
 }
 
-#[derive(Default)]
+/// Luau allows 200 locals per function and 200 upvalues per closure; the rest is headroom for
+/// the runtime helpers bound next to the registers.
+const MAX_LOCALS: usize = 180;
+
 struct Emitter {
     uses: Uses,
+    names: Vec<String>,
+    local: [bool; 256],
+    temp: [bool; 256],
+    declared: [bool; 256],
+    read: [bool; 256],
+    order: Vec<usize>,
 }
 
 impl Emitter {
+    fn new(program: &Program) -> Self {
+        let (mut count, mut written, mut read) = ([0usize; 256], [false; 256], [false; 256]);
+        read[program.exit.0 as usize] = true;
+        for b in &program.blocks {
+            let mut touch = |regs: Vec<Reg>| regs.iter().for_each(|r| count[r.0 as usize] += 1);
+            for o in &b.ops {
+                touch(o.reads());
+                touch(o.writes());
+                o.reads().iter().for_each(|r| read[r.0 as usize] = true);
+                o.writes().iter().for_each(|r| written[r.0 as usize] = true);
+            }
+            touch(b.term.reads());
+            b.term
+                .reads()
+                .iter()
+                .for_each(|r| read[r.0 as usize] = true);
+            if let Terminator::JumpIndirect {
+                link: Some((dst, _)),
+                ..
+            } = b.term
+            {
+                count[dst.0 as usize] += 1;
+                written[dst.0 as usize] = true;
+            }
+        }
+        let mut names: Vec<String> = (0..256).map(|n| format!("r[{n}]")).collect();
+        let (mut local, mut temp) = ([false; 256], [false; 256]);
+        let mut order: Vec<usize> = Vec::new();
+        for (n, slot) in program.slots.iter().enumerate() {
+            match slot.kind {
+                SlotKind::Temp => {
+                    temp[n] = true;
+                    names[n] = slot.name.clone();
+                }
+                // A register nothing writes keeps its starting value in r and needs no syncing,
+                // and one nothing reads would be a local Selene calls unused.
+                SlotKind::Register if written[n] && read[n] => order.push(n),
+                SlotKind::Register => {}
+            }
+        }
+        order.sort_by_key(|&n| std::cmp::Reverse(count[n]));
+        order.truncate(MAX_LOCALS);
+        for &n in &order {
+            local[n] = true;
+            names[n] = program.slots[n].name.clone();
+        }
+        Emitter {
+            uses: Uses::default(),
+            names,
+            local,
+            temp,
+            declared: [false; 256],
+            read: [false; 256],
+            order,
+        }
+    }
+
     fn reg(&mut self, r: Reg) -> String {
-        self.uses.regs = true;
-        format!("r[{}]", r.0)
+        let n = r.0 as usize;
+        if !self.local[n] && !self.temp[n] {
+            self.uses.regs = true;
+        }
+        self.names[n].clone()
+    }
+
+    /// The destination of a single-result op: a temp's first write declares it, and a temp the
+    /// block never reads goes to `_`.
+    fn dst(&mut self, r: Reg) -> String {
+        let n = r.0 as usize;
+        if self.temp[n] && !self.read[n] {
+            "local _".to_string()
+        } else if self.temp[n] && !self.declared[n] {
+            self.declared[n] = true;
+            format!("local {}", self.names[n])
+        } else {
+            self.reg(r)
+        }
     }
 
     fn value(&mut self, v: Value) -> String {
@@ -286,9 +387,12 @@ impl Emitter {
 
     fn op(&mut self, o: &Op) -> String {
         match *o {
-            Op::Mov { dst, src } => format!("{} = {}", self.reg(dst), self.value(src)),
+            Op::Mov { dst, src } => {
+                let dst = self.dst(dst);
+                format!("{dst} = {}", self.value(src))
+            }
             Op::Bin { op, dst, a, b } => {
-                let dst = self.reg(dst);
+                let dst = self.dst(dst);
                 wrap_if(format!("{dst} = {}", self.bin(op, a, b)))
             }
             Op::Load {
@@ -310,7 +414,7 @@ impl Emitter {
                     "buffer.{read}(m, {}) :: number",
                     self.address(base, offset, size)
                 );
-                let dst = self.reg(dst);
+                let dst = self.dst(dst);
                 if signed {
                     self.uses.modulo = true;
                     format!("{dst} = {load} % M")
@@ -342,13 +446,25 @@ impl Emitter {
                     self.address(base, offset, size)
                 )
             }
-            Op::Syscall { .. } => {
+            Op::Syscall {
+                ref reads,
+                ref writes,
+            } => {
                 self.uses.sys = true;
-                "if not sys() then\n\t\t\t\t\treturn nil\n\t\t\t\tend".to_string()
+                let mut lines = Vec::new();
+                for r in reads.iter().filter(|r| self.local[r.0 as usize]) {
+                    self.uses.regs = true;
+                    lines.push(format!("r[{}] = {}", r.0, self.names[r.0 as usize]));
+                }
+                lines.push("if not sys() then\n\t\t\t\t\treturn nil\n\t\t\t\tend".to_string());
+                for r in writes.iter().filter(|r| self.local[r.0 as usize]) {
+                    lines.push(format!("{} = r[{}]", self.names[r.0 as usize], r.0));
+                }
+                lines.join("\n\t\t\t\t")
             }
             Op::Set { dst, cond, a, b } => {
                 let test = self.cond(cond, a, b);
-                wrap_if(format!("{} = if {test} then 1 else 0", self.reg(dst)))
+                wrap_if(format!("{} = if {test} then 1 else 0", self.dst(dst)))
             }
             Op::Select {
                 dst,
@@ -362,7 +478,7 @@ impl Emitter {
                 let (then, otherwise) = (self.value(then), self.value(otherwise));
                 wrap_if(format!(
                     "{} = if {test} then {then} else {otherwise}",
-                    self.reg(dst)
+                    self.dst(dst)
                 ))
             }
             Op::Wide {
@@ -487,13 +603,27 @@ impl Emitter {
     // Results are typed through `::` or typed locals: Luau's type solver otherwise spends one of
     // its limited per-module constraints on each call whose result lands in `r`.
     fn call(&mut self, dst: &[Reg], function: &str, args: &[Value]) -> String {
-        let dst: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
         let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
-        if let [dst] = &dst[..] {
+        if let [dst] = dst {
+            let dst = self.dst(*dst);
             return assign(4, &format!("{dst} ="), function, &args, " :: number");
         }
-        let names: Vec<String> = (1..=dst.len()).map(|i| format!("v{i}")).collect();
-        let locals: Vec<String> = names.iter().map(|n| format!("{n}: number")).collect();
+        let mut declare = String::new();
+        let (mut names, mut kept, mut locals) = (Vec::new(), Vec::new(), Vec::new());
+        for (i, &r) in dst.iter().enumerate() {
+            let n = r.0 as usize;
+            if self.temp[n] && !self.read[n] {
+                locals.push(format!("_v{}: number", i + 1));
+                continue;
+            }
+            if self.temp[n] && !self.declared[n] {
+                self.declared[n] = true;
+                let _ = write!(declare, "local {}: number\n\t\t\t\t", self.names[n]);
+            }
+            locals.push(format!("v{}: number", i + 1));
+            names.push(format!("v{}", i + 1));
+            kept.push(self.reg(r));
+        }
         let bind = assign(
             5,
             &format!("local {} =", locals.join(", ")),
@@ -501,13 +631,15 @@ impl Emitter {
             &args,
             "",
         );
-        let (dst, names) = (dst.join(", "), names.join(", "));
-        let set = if 20 + dst.len() + 3 + names.len() <= 100 {
-            format!("{dst} = {names}")
+        let (dst, names) = (kept.join(", "), names.join(", "));
+        let set = if dst.is_empty() {
+            String::new()
+        } else if 20 + dst.len() + 3 + names.len() <= 100 {
+            format!("\n\t\t\t\t\t{dst} = {names}")
         } else {
-            format!("{dst} =\n\t\t\t\t\t\t{names}")
+            format!("\n\t\t\t\t\t{dst} =\n\t\t\t\t\t\t{names}")
         };
-        format!("do\n\t\t\t\t\t{bind}\n\t\t\t\t\t{set}\n\t\t\t\tend")
+        format!("{declare}do\n\t\t\t\t\t{bind}{set}\n\t\t\t\tend")
     }
 
     fn cond(&mut self, c: Cond, a: Value, b: Value) -> String {
@@ -577,6 +709,11 @@ impl Emitter {
     }
 
     fn block(&mut self, b: &Block) -> String {
+        self.declared = [false; 256];
+        self.read = [false; 256];
+        for r in b.ops.iter().flat_map(Op::reads).chain(b.term.reads()) {
+            self.read[r.0 as usize] = true;
+        }
         let mut out = String::new();
         let _ = writeln!(out, "\t\t\t[{}] = function(): number?", addr(b.addr));
         for o in b.ops.iter().filter(|o| !matches!(o, Op::Source(_))) {
@@ -593,6 +730,7 @@ impl Emitter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lasm_ir::Slot;
 
     const HELLO: &str = r#"
 .data
@@ -885,6 +1023,151 @@ done:
             }],
         };
         assert!(emit(&program, "t.s").contains(r#"error("lasm: bad \"x\" \\ y", 0)"#));
+    }
+
+    fn named(registers: usize, temps: std::ops::Range<usize>, ops: Vec<Op>) -> Program {
+        let mut slots: Vec<Slot> = (0..registers)
+            .map(|n| Slot {
+                name: format!("s{n}"),
+                kind: SlotKind::Register,
+            })
+            .collect();
+        slots.extend(temps.map(|n| Slot {
+            name: format!("t{n}"),
+            kind: SlotKind::Temp,
+        }));
+        Program {
+            arch: Arch::X86_64,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            slots,
+            sources: Vec::new(),
+            exit: Reg(0),
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops,
+                term: Terminator::Jump(0),
+            }],
+        }
+    }
+
+    #[test]
+    fn registers_are_locals_named_after_the_isa() {
+        let out = emit(&lasm_riscv::compile(HELLO).unwrap(), "hello.s");
+        assert!(out.contains("\t\tlocal a0: number = r[10]\n"), "{out}");
+        assert!(out.contains("\t\t\t\ta7 = 64\n"), "{out}");
+    }
+
+    #[test]
+    fn syscall_writes_back_its_reads() {
+        let out = emit(&lasm_riscv::compile(HELLO).unwrap(), "hello.s");
+        assert!(
+            out.contains("r[10] = a0\n\t\t\t\tr[11] = a1\n\t\t\t\tr[12] = a2\n\t\t\t\tr[17] = a7\n\t\t\t\tif not sys() then"),
+            "{out}"
+        );
+        assert!(out.contains("\t\t\t\tend\n\t\t\t\ta0 = r[10]\n"), "{out}");
+    }
+
+    #[test]
+    fn exit_block_stores_the_exit_register() {
+        let out = emit(&lasm_riscv::compile(BRANCHES).unwrap(), "branches.s");
+        assert!(
+            out.contains(
+                "[0x00000000] = function(): number?\n\t\t\t\tr[10] = a0\n\t\t\t\treturn nil\n"
+            ),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn temps_are_block_locals() {
+        let r = |n| Value::Reg(Reg(n));
+        let program = named(
+            2,
+            2..4,
+            vec![
+                Op::Mov {
+                    dst: Reg(2),
+                    src: r(1),
+                },
+                Op::Simd {
+                    op: SimdOp::Add,
+                    bits: 32,
+                    dst: vec![Reg(2), Reg(3)],
+                    args: vec![r(2), r(2), r(2), r(2), r(1), r(1), r(1), r(1)],
+                },
+                Op::Mov {
+                    dst: Reg(0),
+                    src: r(3),
+                },
+            ],
+        );
+        let out = emit(&program, "t.s");
+        assert!(out.contains("\t\t\t\tlocal t2 = r[1]\n"), "{out}");
+        assert!(
+            out.contains("\t\t\t\tlocal t3: number\n\t\t\t\tdo\n"),
+            "{out}"
+        );
+        assert!(out.contains("t2, t3 = v1, v2"), "{out}");
+        assert!(out.contains("\t\t\t\ts0 = t3\n"), "{out}");
+        assert!(!out.contains("local t2: number = r[2]"), "{out}");
+    }
+
+    #[test]
+    fn temps_the_block_never_reads_go_to_underscore() {
+        let r = |n| Value::Reg(Reg(n));
+        let program = named(
+            2,
+            2..4,
+            vec![
+                Op::Mov {
+                    dst: Reg(2),
+                    src: r(1),
+                },
+                Op::Wide {
+                    op: WideOp::MulU,
+                    dst: vec![Reg(0), Reg(3)],
+                    args: vec![r(0), r(1), r(0), r(1)],
+                },
+            ],
+        );
+        let out = emit(&program, "t.s");
+        assert!(out.contains("\t\t\t\tlocal _ = r[1]\n"), "{out}");
+        assert!(
+            out.contains("local v1: number, _v2: number = i64.mulu("),
+            "{out}"
+        );
+        assert!(out.contains("\t\t\t\t\ts0 = v1\n\t\t\t\tend"), "{out}");
+    }
+
+    #[test]
+    fn registers_past_the_local_limit_stay_in_the_table() {
+        let ops = (0..190)
+            .map(|n| Op::Bin {
+                op: BinOp::Add,
+                dst: Reg(n),
+                a: Value::Reg(Reg(n)),
+                b: Value::Imm(1),
+            })
+            .collect();
+        let out = emit(&named(190, 0..0, ops), "t.s");
+        assert!(out.contains("local s179: number = r[179]"), "{out}");
+        assert!(!out.contains("local s180"), "{out}");
+        assert!(
+            out.contains("\t\t\t\ts179 = (s179 + 1) % M\n\t\t\t\tr[180] = (r[180] + 1) % M\n"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn hanging_call_counts_its_type_assertion_as_three_columns() {
+        let args: Vec<String> = (0..8).map(|i| format!("xmm{}_{}", i / 4, i % 4)).collect();
+        let line = assign(4, "t168 =", "simd.test8", &args, " :: number");
+        assert_eq!(
+            line,
+            "t168 =\n\t\t\t\t\tsimd.test8(xmm0_0, xmm0_1, xmm0_2, xmm0_3, xmm1_0, xmm1_1, xmm1_2, xmm1_3) :: number"
+        );
     }
 
     #[test]

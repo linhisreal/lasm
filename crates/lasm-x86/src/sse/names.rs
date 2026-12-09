@@ -214,7 +214,11 @@ fn known(name: &str) -> bool {
         || crate::simd::entry(name).is_some_and(|e| !e.vex_only)
 }
 
-pub(crate) fn fused(name: &str) -> Option<(&str, [u32; 2], u8, bool)> {
+/// A fused multiply-add: the order of its operands, what it negates in even and odd lanes, the bits
+/// of a lane, and whether it is on whole vectors.
+pub(crate) type Fused<'a> = (&'a str, [u32; 2], u8, bool);
+
+pub(crate) fn fused(name: &str) -> Option<Fused<'_>> {
     let (neg, rest) = [
         ("fmaddsub", [2, 0]),
         ("fmsubadd", [0, 2]),

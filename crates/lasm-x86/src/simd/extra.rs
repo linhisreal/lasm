@@ -202,7 +202,7 @@ impl Lowerer<'_> {
         let size = width(&ops[1..2]);
         let source = self.read(&ops[1], size)?;
         let (keep, set): (u32, u32) = if imm & 4 != 0 { (!4, 0) } else { (!7, imm & 3) };
-        let mode = if self.mxcsr {
+        let mode = if self.program.mxcsr {
             let traps = if self.evex.decor.sae { 0x3F00 } else { 0 };
             let kept = self.bin(BinOp::And, reg(CONTROL), Value::Imm(keep & !traps));
             vec![self.bin(BinOp::Or, kept, Value::Imm(set))]

@@ -37,7 +37,7 @@ impl Lowerer<'_> {
             Kind::Add { carry: false } | Kind::Sub { carry: false } => 1,
             _ => 0,
         };
-        let adjust = self.adjust
+        let adjust = self.program.adjust
             && matches!(
                 kind,
                 Kind::Add { .. } | Kind::Sub { .. } | Kind::Carried { .. }
@@ -74,7 +74,11 @@ impl Lowerer<'_> {
 
     // An instruction that keeps some of the flags lasm follows leaves AF alone too.
     pub fn save_word(&mut self, word: Value, keep: u32) {
-        let adjust = if keep != 0 && self.adjust { ADJUST } else { 0 };
+        let adjust = if keep != 0 && self.program.adjust {
+            ADJUST
+        } else {
+            0
+        };
         self.write_word(word, keep | adjust);
     }
 
@@ -150,7 +154,7 @@ impl Lowerer<'_> {
 
     // A `%cl` count of 0 keeps every flag.
     pub fn save_rotate(&mut self, left: bool, r: &[Value], size: u8, count: Result<u32, Value>) {
-        let untouched = 0b10110 | if self.adjust { ADJUST } else { 0 };
+        let untouched = 0b10110 | if self.program.adjust { ADJUST } else { 0 };
         let top = Self::top_word(r);
         let sign = if size >= 4 { 31 } else { 8 * size as u32 - 1 };
         let msb = self.bin(BinOp::Srl, top, Value::Imm(sign));

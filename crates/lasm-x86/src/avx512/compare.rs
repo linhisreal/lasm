@@ -39,7 +39,7 @@ impl Lowerer<'_> {
             }
             self.evex.source = bits;
             self.evex.quiet_faults = true;
-            if self.evex.decor.mask.is_some() && self.mxcsr {
+            if self.evex.decor.mask.is_some() && self.program.mxcsr {
                 self.evex.filler = Some(self.one(name));
             }
             let read = if packed { size } else { bits / 8 };

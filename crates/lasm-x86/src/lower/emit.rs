@@ -4,7 +4,7 @@ use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::data::{data_directive, is_common};
 use lasm_asm::labels::shown;
 use lasm_asm::or_next;
-use lasm_asm::prelude::Listing;
+use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Source, TEXT_BASE,
@@ -14,253 +14,314 @@ use lasm_ir::{
 use super::data::DIALECT;
 use super::labels::taken;
 use super::layout::Layout;
+use super::prelude::PRELUDE;
 use super::{FIRST_TEMP, Instr, Lowerer, RAX, RDX, RSP, SAVED_FLAGS, resolve, slots};
 use crate::avx512::{Evex, needs};
-use crate::flags;
-use crate::parser::{Expr, Instruction, Item, ItemKind, Operand, Segment, THREAD};
+use crate::flags::{self, Plan};
+use crate::parser::{Instruction, Item, ItemKind, Operand, Segment, THREAD};
 
-pub(crate) fn emit(
-    items: &[Item],
-    layout: &Layout,
-    early: Vec<Diagnostic>,
-    listing: &Listing,
+/// What a program does anywhere that changes how each of its instructions is lowered.
+#[derive(Clone, Copy)]
+pub(crate) struct Traits {
+    /// It reads or writes MXCSR.
+    pub(crate) mxcsr: bool,
+    /// It may set the direction flag.
+    pub(crate) direction: bool,
+    /// It reads the auxiliary carry flag.
+    pub(crate) adjust: bool,
+    /// It may call `arch_prctl`.
+    pub(crate) prctl: bool,
+    pub(crate) moves_fs: bool,
+    pub(crate) moves_gs: bool,
+    /// It has AVX-512 registers.
+    pub(crate) wide: bool,
+}
+
+impl Traits {
+    fn new(items: &[Item]) -> Self {
+        let uses = |name: &dyn Fn(&str) -> bool| {
+            (items.iter()).any(|item| matches!(&item.kind, ItemKind::Instr(i) if name(&i.mnemonic)))
+        };
+        let wide = |i: &Instruction| needs(&i.mnemonic, &i.decor, &i.operands);
+        let prctl = (0..items.len()).any(|at| may_call_prctl(items, at));
+        Traits {
+            mxcsr: uses(&|m| m.ends_with("mxcsr") || m.starts_with("fxrstor")),
+            direction: uses(&|m| matches!(m, "std" | "popf" | "popfq")),
+            adjust: uses(&flags::reads_every_flag),
+            prctl,
+            moves_fs: prctl || uses(&|m| m == "wrfsbase"),
+            moves_gs: prctl || uses(&|m| m == "wrgsbase"),
+            wide: (items.iter()).any(|item| matches!(&item.kind, ItemKind::Instr(i) if wide(i))),
+        }
+    }
+}
+
+/// Lowers the items one after another into the blocks and data of a program.
+pub(crate) struct Emitter<'a> {
+    items: &'a [Item],
+    /// How many items are the program's own; the prelude comes after them.
+    user: usize,
+    layout: &'a Layout,
+    listing: Listing<'a>,
+    traits: Traits,
+    plan: Plan,
     check_addresses: bool,
     debug: bool,
-) -> Result<Program, Vec<Diagnostic>> {
-    let mut problems = early;
-    // A reader of a failed flag producer would re-read its bad operands, so it is skipped too.
-    let mut failed = HashSet::new();
-    let mut sources = Vec::new();
-    let mut labels = Vec::new();
-    let mut sections = Sections::new();
-    let mut data = Vec::new();
-    let mut rodata = Vec::new();
-    let mut builder = BlockBuilder::default();
-    let mut proven = HashSet::new();
-    let symbols = &layout.symbols;
-    let plan = match flags::analyze(items) {
-        Ok(plan) => plan,
-        Err(d) => {
-            problems.push(d);
-            return Err(lasm_asm::tidy(problems));
-        }
-    };
-    let uses = |name: &dyn Fn(&str) -> bool| {
-        (items.iter())
-            .any(|item| matches!(&item.kind, ItemKind::Instr(Instruction { mnemonic, .. }) if name(mnemonic)))
-    };
-    let mxcsr = uses(&|m| m.ends_with("mxcsr") || m.starts_with("fxrstor"));
-    let direction = uses(&|m| matches!(m, "std" | "popf" | "popfq"));
-    let adjust = uses(&flags::reads_every_flag);
-    let prctl = (0..items.len()).any(|at| may_call_prctl(items, at));
-    let moves_fs = prctl || uses(&|m| m == "wrfsbase");
-    let moves_gs = prctl || uses(&|m| m == "wrgsbase");
-    let wide = (items.iter()).any(|item| {
-        matches!(&item.kind, ItemKind::Instr(i) if needs(&i.mnemonic, &i.decor, &i.operands))
-    });
-    let pcs = &layout.pcs;
+    pub(super) problems: Vec<Diagnostic>,
+    /// The instructions with a problem. A reader of a flag producer among them would read its bad
+    /// operands again, so it is skipped too.
+    failed: HashSet<usize>,
+    /// The registers checked to hold an address below 4 GiB since they were last written.
+    proven: HashSet<u16>,
+    data: Vec<u8>,
+    rodata: Vec<u8>,
+    builder: BlockBuilder,
+    sources: Vec<Source>,
+    labels: Vec<(Addr, String)>,
+}
 
-    for (index, item) in items.iter().enumerate() {
-        let (pc, next) = (pcs[index], pcs[index + 1]);
-        if or_next!(problems, sections.apply(item)) {
-            continue;
+impl<'a> Emitter<'a> {
+    pub(crate) fn new(
+        items: &'a [Item],
+        user: usize,
+        src: &'a str,
+        layout: &'a Layout,
+        plan: Plan,
+        check_addresses: bool,
+        debug: bool,
+    ) -> Self {
+        Emitter {
+            items,
+            user,
+            layout,
+            listing: Listing::new(src, PRELUDE),
+            traits: Traits::new(items),
+            plan,
+            check_addresses,
+            debug,
+            problems: Vec::new(),
+            failed: HashSet::new(),
+            proven: HashSet::new(),
+            data: Vec::new(),
+            rodata: Vec::new(),
+            builder: BlockBuilder::default(),
+            sources: Vec::new(),
+            labels: Vec::new(),
         }
-        let section = sections.current;
-        match &item.kind {
-            ItemKind::Label(name) => {
-                if section == Section::Text {
-                    labels.push((pc, shown(name).to_string()));
-                }
+    }
+
+    pub(crate) fn run(&mut self) {
+        let mut sections = Sections::new();
+        for (index, item) in self.items.iter().enumerate() {
+            if or_next!(self.problems, sections.apply(item)) {
+                continue;
             }
-            ItemKind::Directive { name, args } => {
-                if section == Section::Text && next > pc {
-                    builder.pad(pc, labels.last().is_some_and(|&(at, _)| at == pc));
-                    proven.clear();
-                }
-                if is_common(name) {
-                    continue;
-                }
-                let out = match section {
-                    Section::Data => &mut data,
-                    Section::Rodata => &mut rodata,
-                    _ => continue,
-                };
-                let resolve = |e: &Expr| resolve(symbols, e);
-                or_next!(
-                    problems,
-                    data_directive(&DIALECT, item, name, args, out, &resolve)
-                );
-            }
-            ItemKind::Instr(Instruction {
-                mnemonic,
-                size,
-                src_size,
-                operands,
-                decor,
-                ..
-            }) => {
-                if layout.block_starts.contains(&pc) {
-                    builder.split(pc);
-                    proven.clear();
-                }
-                if (plan.readers.get(&index)).is_some_and(|(producer, _)| failed.contains(producer))
-                {
-                    failed.insert(index);
-                    continue;
-                }
-                let tracked = debug && plan.producers.contains(&index);
-                let mut lowerer = Lowerer {
-                    item,
-                    pc,
-                    next,
-                    symbols,
-                    tls_base: layout.tls_base,
-                    ops: Vec::new(),
-                    next_temp: FIRST_TEMP,
-                    items,
-                    reads: plan.readers.get(&index).copied(),
-                    saved: plan.saved.contains(&index),
-                    save: plan.saves.contains(&index) || tracked,
-                    stored: false,
-                    snapshot: plan.snapshot.contains(&index)
-                        || plan.saves.contains(&index)
-                        || tracked,
-                    mxcsr,
-                    previous: plan.previous.get(&index).copied().flatten(),
-                    extra: None,
-                    trap: None,
-                    check_addresses,
-                    direction,
-                    adjust,
-                    prctl,
-                    moves_fs,
-                    moves_gs,
-                    proven: std::mem::take(&mut proven),
-                    pcs,
-                    retest: 0,
-                    access: None,
-                    wide,
-                    evex: Evex::new(*decor),
-                };
-                let instr = Instr {
-                    mnemonic,
-                    size: *size,
-                    src_size: *src_size,
-                    operands,
-                };
-                let term = match lowerer.instr(&instr) {
-                    Ok(term) => term,
-                    Err(d) => {
-                        problems.push(d);
-                        failed.insert(index);
-                        proven = HashSet::new();
-                        continue;
+            let section = sections.current;
+            let pc = self.layout.pcs[index];
+            match &item.kind {
+                ItemKind::Label(name) => {
+                    if section == Section::Text {
+                        self.labels.push((pc, shown(name).to_string()));
                     }
-                };
-                proven = std::mem::take(&mut lowerer.proven);
-                for w in lowerer.ops.iter().flat_map(Op::writes) {
-                    proven.retain(|&slot| w.0 & !1 != slot);
                 }
-                if term.is_some() {
-                    proven.clear();
+                ItemKind::Directive { name, args } => {
+                    if section == Section::Text && self.layout.pcs[index + 1] > pc {
+                        let labelled = self.labels.last().is_some_and(|&(at, _)| at == pc);
+                        self.builder.pad(pc, labelled);
+                        self.proven.clear();
+                    }
+                    let out = match section {
+                        _ if is_common(name) => continue,
+                        Section::Data => &mut self.data,
+                        Section::Rodata => &mut self.rodata,
+                        _ => continue,
+                    };
+                    let resolve = |e: &_| resolve(&self.layout.symbols, e);
+                    let done = data_directive(&DIALECT, item, name, args, out, &resolve);
+                    or_next!(self.problems, done);
                 }
-                if lowerer.save && !lowerer.stored {
-                    lowerer.ops.push(Op::Mov {
-                        dst: Reg(SAVED_FLAGS),
-                        src: Value::Imm(0),
-                    });
+                ItemKind::Instr(instr) => {
+                    if let Err(problem) = self.instruction(index, item, instr) {
+                        self.problems.push(problem);
+                        self.failed.insert(index);
+                        self.proven.clear();
+                    }
                 }
-                let adjacent = plan.readers.get(&index).is_some_and(|&(producer, _)| {
-                    pcs[producer + 1] == pc && !layout.block_starts.contains(&pc)
-                });
-                let split = if adjacent { lowerer.retest } else { 0 };
-                let mut rest = lowerer.ops.split_off(split);
-                let mut ops = lowerer.ops;
-                ops.push(Op::Source(sources.len() as u32));
-                ops.append(&mut rest);
-                let (line, text) = listing.line(item.line);
-                sources.push(Source {
-                    addr: pc,
-                    end: next,
-                    line,
-                    text,
-                    note: crate::describe::describe(mnemonic, operands),
-                    access: lowerer.access,
-                    call: mnemonic == "call",
-                });
-                builder.push(pc, ops, term);
-                builder.blocks.extend(lowerer.extra);
-                builder.blocks.extend(lowerer.trap);
             }
         }
     }
-    if !problems.is_empty() {
-        return Err(lasm_asm::tidy(problems));
-    }
-    let end = pcs[items.len()];
-    builder.finish(end);
 
-    let mut image = data;
-    image.resize(image.len().next_multiple_of(16), 0);
-    image.extend(rodata);
-    debug_assert_eq!(image.len(), layout.image_len);
-    let mut first = Vec::new();
-    // Linux starts `_start` 8 bytes below where `main` expects rsp, at a zero argc.
-    if symbols.contains_key("_start") {
-        first.push(Op::Bin {
-            op: BinOp::Sub,
-            dst: Reg(RSP),
-            a: Value::Reg(Reg(RSP)),
-            b: Value::Imm(8),
+    fn instruction(
+        &mut self,
+        index: usize,
+        item: &'a Item,
+        instr: &'a Instruction,
+    ) -> Result<(), Diagnostic> {
+        let (pc, next) = (self.layout.pcs[index], self.layout.pcs[index + 1]);
+        let starts = self.layout.block_starts.contains(&pc);
+        if starts {
+            self.builder.split(pc);
+            self.proven.clear();
+        }
+        let plan = &self.plan;
+        let reads = plan.readers.get(&index).copied();
+        if reads.is_some_and(|(producer, _)| self.failed.contains(&producer)) {
+            self.failed.insert(index);
+            return Ok(());
+        }
+        let save = plan.saves.contains(&index) || self.debug && plan.producers.contains(&index);
+        let mut lowerer = Lowerer {
+            item,
+            pc,
+            next,
+            symbols: &self.layout.symbols,
+            program: self.traits,
+            tls_base: self.layout.tls_base,
+            ops: Vec::new(),
+            next_temp: FIRST_TEMP,
+            items: self.items,
+            pcs: &self.layout.pcs,
+            reads,
+            saved: plan.saved.contains(&index),
+            save,
+            stored: false,
+            snapshot: save || plan.snapshot.contains(&index),
+            previous: plan.previous.get(&index).copied().flatten(),
+            extra: None,
+            trap: None,
+            check_addresses: self.check_addresses,
+            proven: std::mem::take(&mut self.proven),
+            retest: 0,
+            access: None,
+            evex: Evex::new(instr.decor),
+        };
+        let term = lowerer.instr(&Instr {
+            mnemonic: &instr.mnemonic,
+            size: instr.size,
+            src_size: instr.src_size,
+            operands: &instr.operands,
+        })?;
+        if term.is_none() {
+            self.proven = lowerer.proven;
+            for w in lowerer.ops.iter().flat_map(Op::writes) {
+                self.proven.remove(&(w.0 & !1));
+            }
+        }
+        let mut ops = lowerer.ops;
+        if lowerer.save && !lowerer.stored {
+            ops.push(Op::Mov {
+                dst: Reg(SAVED_FLAGS),
+                src: Value::Imm(0),
+            });
+        }
+        // The test a flag reader repeats from the instruction right before it counts as that one's.
+        let adjacent =
+            reads.is_some_and(|(producer, _)| self.layout.pcs[producer + 1] == pc && !starts);
+        let at = if adjacent { lowerer.retest } else { 0 };
+        ops.insert(at, Op::Source(self.sources.len() as u32));
+        let (line, text) = self.listing.line(item.line);
+        self.sources.push(Source {
+            addr: pc,
+            end: next,
+            line,
+            text,
+            note: crate::describe::describe(&instr.mnemonic, &instr.operands),
+            access: lowerer.access,
+            call: instr.mnemonic == "call",
         });
+        self.builder.push(pc, ops, term);
+        self.builder.blocks.extend(lowerer.extra);
+        self.builder.blocks.extend(lowerer.trap);
+        Ok(())
     }
-    // Code finds its thread-local variables through the pointer at the start of `%fs` to itself.
-    if items.iter().any(reads_thread_pointer) {
-        first.push(Op::Mov {
-            dst: Reg(FIRST_TEMP),
-            src: Value::Imm(layout.tls_base),
-        });
-        first.push(Op::Store {
-            src: Value::Reg(Reg(FIRST_TEMP)),
-            base: Reg(FIRST_TEMP),
-            offset: 0,
-            size: 4,
-        });
+
+    /// What has to run before the program does, for it to find memory as Linux leaves it.
+    fn prologue(&self) -> Vec<Op> {
+        let mut ops = Vec::new();
+        // Linux starts `_start` 8 bytes below where `main` expects rsp, at a zero argc.
+        if self.layout.symbols.contains_key("_start") {
+            ops.push(Op::Bin {
+                op: BinOp::Sub,
+                dst: Reg(RSP),
+                a: Value::Reg(Reg(RSP)),
+                b: Value::Imm(8),
+            });
+        }
+        // Code finds its thread-local variables through the pointer at the start of `%fs` to itself.
+        if self.items.iter().any(reads_thread_pointer) {
+            let base = Reg(FIRST_TEMP);
+            ops.push(Op::Mov {
+                dst: base,
+                src: Value::Imm(self.layout.tls_base),
+            });
+            ops.push(Op::Store {
+                src: Value::Reg(base),
+                base,
+                offset: 0,
+                size: 4,
+            });
+        }
+        ops
     }
-    let mut entry = (symbols.get("_start").or(symbols.get("main"))).map_or(TEXT_BASE, |&at| at);
-    if !first.is_empty() {
-        let stub = end + 2;
-        builder.blocks.push(Block {
-            addr: stub,
-            ops: first,
-            term: Terminator::Jump(entry),
-        });
-        entry = stub;
+
+    pub(crate) fn finish(mut self) -> Result<Program, Vec<Diagnostic>> {
+        let (items, layout) = (self.items, self.layout);
+        if !self.problems.is_empty() {
+            return Err(reported(self.problems, &items[..self.user]));
+        }
+        let end = layout.pcs[items.len()];
+        self.builder.finish(end);
+
+        let symbols = &layout.symbols;
+        let named = symbols.get("_start").or(symbols.get("main"));
+        let mut entry = named.copied().unwrap_or(TEXT_BASE);
+        let ops = self.prologue();
+        let mut blocks = self.builder.blocks;
+        if !ops.is_empty() {
+            let addr = end + 2;
+            blocks.push(Block {
+                addr,
+                ops,
+                term: Terminator::Jump(entry),
+            });
+            entry = addr;
+        }
+        let mut data = self.data;
+        data.resize(data.len().next_multiple_of(16), 0);
+        data.extend(self.rodata);
+        debug_assert_eq!(data.len(), layout.image_len);
+        let mut data_labels = lasm_asm::data::data_labels(symbols);
+        data_labels.retain(|(_, name)| name != THREAD);
+        let wide = self.traits.wide;
+        Ok(Program {
+            arch: Arch::X86_64,
+            entry,
+            rodata: layout.rodata_base..(DATA_BASE + layout.image_len as Addr),
+            data,
+            bss_size: layout.bss_size,
+            // The last two are for `int 0x80`.
+            protects: lasm_ir::protects(&blocks, Reg(RAX), Reg(RDX), &[9, 10, 125, 192]),
+            blocks,
+            slots: slots(wide),
+            sources: self.sources,
+            labels: self.labels,
+            taken: taken(items, symbols),
+            data_labels,
+            exit: Reg(0),
+            copies: Vec::new(),
+            rewrites: None,
+            flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
+            vector: wide.then_some(64),
+            resizes: false,
+            za: None,
+        })
     }
-    let mut data_labels = lasm_asm::data::data_labels(symbols);
-    data_labels.retain(|(_, name)| name != THREAD);
-    Ok(Program {
-        arch: Arch::X86_64,
-        entry,
-        rodata: layout.rodata_base..(DATA_BASE + layout.image_len as Addr),
-        data: image,
-        bss_size: layout.bss_size,
-        // The last two are for `int 0x80`.
-        protects: lasm_ir::protects(&builder.blocks, Reg(RAX), Reg(RDX), &[9, 10, 125, 192]),
-        blocks: builder.blocks,
-        slots: slots(wide),
-        sources,
-        labels,
-        taken: taken(items, symbols),
-        data_labels,
-        exit: Reg(0),
-        copies: Vec::new(),
-        rewrites: None,
-        flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
-        vector: wide.then_some(64),
-        resizes: false,
-        za: None,
-    })
+}
+
+/// The problems as the build shows them, with labels of `user` that a name may have meant.
+pub(crate) fn reported(problems: Vec<Diagnostic>, user: &[Item]) -> Vec<Diagnostic> {
+    let shown = |d| lasm_asm::near::suggest_label(locate(d), user);
+    lasm_asm::tidy(problems.into_iter().map(shown).collect())
 }
 
 fn reads_thread_pointer(item: &Item) -> bool {

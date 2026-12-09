@@ -85,7 +85,7 @@ impl Lowerer<'_> {
         if vex && size <= 16 {
             self.put(dst, 4, &[Value::Imm(0); 4]);
         }
-        if vex && size <= 32 && self.wide {
+        if vex && size <= 32 && self.program.wide {
             self.put(dst, 8, &[Value::Imm(0); 8]);
         }
     }
@@ -104,7 +104,7 @@ impl Lowerer<'_> {
     }
 
     fn push_float(&mut self, op: FloatOp, bits: u8, mut dst: Vec<Reg>, mut args: Vec<Value>) {
-        if !self.mxcsr {
+        if !self.program.mxcsr {
             self.push(Op::Float {
                 op,
                 bits,
@@ -191,7 +191,7 @@ impl Lowerer<'_> {
     fn rounding_imm(&mut self, imm: Option<&Operand>, index: usize) -> Result<Value, Diagnostic> {
         let imm = self.imm(imm, index)? as u32;
         let quiet = if imm & 8 != 0 { 32 } else { 0 };
-        if !self.mxcsr {
+        if !self.program.mxcsr {
             return Ok(Value::Imm(if imm & 4 == 0 { imm & 3 } else { 0 }));
         }
         let word = Value::Reg(Reg(CONTROL));
@@ -347,7 +347,7 @@ impl Lowerer<'_> {
             "zeroupper" | "zeroall" => {
                 self.expect_operands(ops, &[0])?;
                 let from = if name == "zeroall" { 0 } else { 4 };
-                let words = if self.wide { 16 } else { 8 };
+                let words = if self.program.wide { 16 } else { 8 };
                 for n in 0..16u16 {
                     let r = RegRef {
                         slot: 32 + 4 * n,

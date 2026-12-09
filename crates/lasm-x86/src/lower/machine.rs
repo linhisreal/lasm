@@ -305,7 +305,7 @@ impl Lowerer<'_> {
             let bit = self.bin(BinOp::Sll, bit, Value::Imm(to));
             word = self.bin(BinOp::Or, word, bit);
         }
-        if self.direction {
+        if self.program.direction {
             let bit = self.bin(BinOp::Sll, reg(DIRECTION), Value::Imm(10));
             word = self.bin(BinOp::Or, word, bit);
         }

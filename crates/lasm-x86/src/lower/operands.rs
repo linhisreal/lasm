@@ -62,10 +62,10 @@ impl Lowerer<'_> {
     fn segment(&mut self, segment: Segment, disp: &mut i64) -> Option<Value> {
         let tls = self.tls_base;
         match segment {
-            Segment::Fs if self.moves_fs => {
+            Segment::Fs if self.program.moves_fs => {
                 Some(self.bin(BinOp::Xor, reg(FS_BASE), Value::Imm(tls)))
             }
-            Segment::Gs if self.moves_gs => Some(reg(GS_BASE)),
+            Segment::Gs if self.program.moves_gs => Some(reg(GS_BASE)),
             Segment::Fs => {
                 *disp = disp.wrapping_add(tls as i64);
                 None

@@ -37,14 +37,14 @@ impl Lowerer<'_> {
         {
             return Err(self.error_at(i, "the base of an address must be a general register"));
         }
-        if self.wide && crate::avx512::needs(mnemonic, &self.evex.decor, ops) {
+        if self.program.wide && crate::avx512::needs(mnemonic, &self.evex.decor, ops) {
             return self.avx512(instr).map(|()| None);
         }
         self.check_avx(instr)?;
         match mnemonic {
             "nop" | "endbr64" => {}
             "std" | "cld" => {
-                if self.direction {
+                if self.program.direction {
                     self.push(Op::Mov {
                         dst: Reg(DIRECTION),
                         src: Value::Imm((mnemonic == "std") as u32),
@@ -52,7 +52,7 @@ impl Lowerer<'_> {
                 }
             }
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
-            "syscall" if self.prctl => self.thread_call(),
+            "syscall" if self.program.prctl => self.thread_call(),
             "syscall" => self.system_call(),
             // Linux keeps the counters to itself unless a program asks for them.
             "rdpmc" => self.push(Op::Trap(

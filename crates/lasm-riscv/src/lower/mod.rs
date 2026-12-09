@@ -1,5 +1,6 @@
 mod ctx;
 mod data;
+mod emit;
 mod instr;
 mod labels;
 mod layout;
@@ -9,27 +10,19 @@ mod syscalls;
 
 use std::collections::HashMap;
 
-use lasm_asm::blocks::BlockBuilder;
-use lasm_asm::image::Image;
-use lasm_asm::labels::{dots, resolve_local_labels, shown};
-use lasm_asm::or_next;
-use lasm_asm::prelude::{Listing, locate};
-use lasm_asm::sections::{Section, Sections};
-use lasm_ir::{
-    Access, Addr, Arch, BinOp, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE,
-    Terminator, Value,
-};
+use lasm_asm::labels::{dots, resolve_local_labels};
+use lasm_ir::{Addr, BinOp, Diagnostic, Op, Program, Reg, Slot, SlotKind, Terminator, Value};
 
-use crate::ext::{FIRST_TEMP, SHADOW_STACK};
-use crate::parser::{ABI, Expr, FABI, Instruction, Item, ItemKind, Operand};
+use crate::ext::FIRST_TEMP;
+use crate::parser::{ABI, FABI, Instruction, Item, ItemKind, Operand};
 
 pub(crate) use ctx::Ctx;
 use data::DIALECT;
+use emit::Emitter;
 pub(crate) use instr::lower_instr;
-use labels::{instruction_symbols, taken};
-use layout::{layout, value};
-use prelude::{PRELUDE, link_prelude};
-use syscalls::narrow_syscalls;
+use labels::instruction_symbols;
+use layout::layout;
+use prelude::link_prelude;
 
 /// Where a program's own labels are, if they can be laid out.
 pub(crate) fn label_addresses(items: Vec<Item>) -> Option<HashMap<String, Addr>> {
@@ -44,186 +37,19 @@ pub fn lower(
     abi: Option<crate::FloatAbi>,
 ) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
-    let mut problems = Vec::new();
-    let items: Vec<Item> = items
-        .iter()
+    let items: Vec<Item> = (items.iter())
         .map(crate::ext::expand_compressed)
         .collect::<Result<_, _>>()
         .map_err(one)?;
     let items = dots(items, instruction_symbols, &DIALECT);
     let user = items.len();
     let items = link_prelude(items, abi);
-    let items = &resolve_local_labels(items, instruction_symbols).map_err(one)?;
-    let (layout, early) = layout(items);
-    problems.extend(early.into_iter().map(locate));
-    let fcsr = items.iter().any(touches_fcsr);
-    let doubles = items
-        .iter()
-        .filter_map(crate::float::double_written)
-        .fold(0, |mask, f| mask | 1 << f);
-    let guards = crate::ext::uses_guards(items);
-    let counts = items.iter().any(crate::ext::reads_count);
-    let mut pending = 0;
-    let mut image = Image::default();
-    let mut sections = Sections::new();
-    let resolve = |e: &Expr| value(&layout.symbols, e);
-    let mut builder = BlockBuilder::default();
-    let listing = Listing::new(src, PRELUDE);
-    let mut sources = Vec::new();
-    let mut labels = Vec::new();
-
-    for (index, item) in items.iter().enumerate() {
-        let (pc, next) = (layout.pcs[index], layout.pcs[index + 1]);
-        if or_next!(problems, sections.apply(item).map_err(locate)) {
-            continue;
-        }
-        let section = sections.current;
-        match &item.kind {
-            ItemKind::Label(name) => {
-                if section == Section::Text {
-                    labels.push((pc, shown(name).to_string()));
-                }
-            }
-            _ if section == Section::Drop => {}
-            ItemKind::Directive { name, args } => {
-                if section == Section::Text && next > pc {
-                    builder.pad(pc, labels.last().is_some_and(|&(at, _)| at == pc));
-                }
-                let placed = image.common(item, name, args).map_err(locate);
-                if or_next!(problems, placed).is_some() {
-                    continue;
-                }
-                let done = image.directive(&DIALECT, section, (item, name, args), &resolve);
-                or_next!(problems, done.map_err(locate));
-            }
-            ItemKind::Instr(Instruction {
-                mnemonic, operands, ..
-            }) => {
-                if section != Section::Text {
-                    problems.push(locate(item.error("instructions belong in .text")));
-                    continue;
-                }
-                if layout.block_starts.contains(&pc) {
-                    if pending > 0 {
-                        builder.extend(crate::ext::count(pending));
-                        pending = 0;
-                    }
-                    builder.split(pc);
-                }
-                let ctx = Ctx {
-                    item,
-                    symbols: Some(&layout.symbols),
-                    pcrel: Some(&layout.pcrel),
-                    pc,
-                    next,
-                    fcsr,
-                    doubles,
-                    guards,
-                };
-                let access = operands
-                    .iter()
-                    .position(|o| matches!(o, Operand::Mem { .. }))
-                    .and_then(|i| ctx.mem(operands, i).ok())
-                    .map(|(base, offset)| Access {
-                        base: Some(base),
-                        index: None,
-                        offset: offset.into(),
-                    });
-                let (mut ops, term) = match lower_instr(&ctx, mnemonic, operands) {
-                    Ok(lowered) => lowered,
-                    Err(d) => {
-                        let labels = &items[..user.min(items.len())];
-                        problems.push(lasm_asm::near::suggest_label(locate(d), labels));
-                        continue;
-                    }
-                };
-                if guards {
-                    ops.extend(crate::ext::leave(term.as_ref()));
-                    if layout.block_starts.contains(&pc) && mnemonic != "lpad" {
-                        ops.insert(0, crate::ext::arrive(index >= user));
-                    }
-                }
-                if counts {
-                    pending += crate::ext::hardware_size(&ctx, mnemonic, operands);
-                    let before = if term.is_some() {
-                        std::mem::take(&mut pending)
-                    } else if crate::ext::reads_count(item) {
-                        std::mem::replace(&mut pending, 1) - 1
-                    } else {
-                        0
-                    };
-                    if before > 0 {
-                        ops.splice(0..0, crate::ext::count(before));
-                    }
-                }
-                ops.insert(0, Op::Source(sources.len() as u32));
-                let (line, text) = listing.line(item.line);
-                let ra = Reg(1);
-                let call = match term {
-                    Some(Terminator::Jump(_)) => ops.iter().any(|o| o.writes().contains(&ra)),
-                    Some(Terminator::JumpIndirect { link, .. }) => {
-                        link.is_some_and(|(dst, _)| dst == ra)
-                    }
-                    _ => false,
-                };
-                sources.push(Source {
-                    addr: pc,
-                    end: next,
-                    line,
-                    text,
-                    note: crate::describe::describe(mnemonic, operands),
-                    access,
-                    call,
-                });
-                builder.push(pc, ops, term);
-            }
-        }
-    }
-    if !problems.is_empty() {
-        return Err(lasm_asm::tidy(problems));
-    }
-    if pending > 0 {
-        builder.extend(crate::ext::count(pending));
-    }
-    builder.finish(layout.pcs[items.len()]);
-    for block in &mut builder.blocks {
-        narrow_syscalls(block);
-    }
-
-    // The shadow stack is the read-only part of memory, so only its own instructions write it.
-    let mut rodata = 0..0;
-    if guards {
-        let end = image.end() + image.bss;
-        let base = end.next_multiple_of(16);
-        image.bss += base - end + SHADOW_STACK;
-        rodata = base..base + SHADOW_STACK;
-    }
-
-    let entry = ["_start", "main"]
-        .iter()
-        .find_map(|name| layout.symbols.get(*name).copied())
-        .unwrap_or(TEXT_BASE);
-    Ok(Program {
-        arch: Arch::Riscv32,
-        entry,
-        data: image.data,
-        bss_size: image.bss,
-        rodata,
-        protects: lasm_ir::protects(&builder.blocks, Reg(17), Reg(12), &[222, 226]),
-        blocks: builder.blocks,
-        slots: slots(),
-        sources,
-        labels,
-        taken: taken(items, &layout.symbols),
-        data_labels: lasm_asm::data::data_labels(&layout.symbols),
-        exit: Reg(10),
-        copies: Vec::new(),
-        rewrites: None,
-        flags: None,
-        vector: items.iter().any(crate::vector::uses_vectors).then_some(16),
-        resizes: false,
-        za: None,
-    })
+    let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
+    let (layout, problems) = layout(&items);
+    let mut emitter = Emitter::new(&items, user, src, &layout);
+    emitter.problems = problems;
+    emitter.run();
+    emitter.finish()
 }
 
 fn slots() -> Vec<Slot> {

@@ -15,17 +15,17 @@ mod string;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::labels::{dots, resolve_local_labels};
-use lasm_asm::prelude::{Listing, locate};
 use lasm_ir::{Access, Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value};
 
 use crate::avx512::Evex;
+use crate::flags;
 use crate::parser::{Expr, HIGH_XMM, Item, K, Mem, Operand, RegRef, vector};
 pub(crate) use bits::BIT_OPS;
-use emit::emit;
+use emit::{Emitter, Traits, reported};
 use labels::instruction_symbols;
 use layout::{drop_ignored_sections, layout};
 pub(crate) use machine::MACHINE_OPS;
-use prelude::{PRELUDE, link_prelude};
+use prelude::link_prelude;
 pub use string::Repeat;
 pub use string::string_op;
 
@@ -98,14 +98,18 @@ pub fn lower(
     let user = items.len();
     let items = link_prelude(items);
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
-    let (layout, early) = layout(&items);
-    let listing = Listing::new(src, PRELUDE);
-    emit(&items, &layout, early, &listing, check_addresses, debug).map_err(|problems| {
-        let labels = &items[..user.min(items.len())];
-        (problems.into_iter())
-            .map(|d| lasm_asm::near::suggest_label(locate(d), labels))
-            .collect()
-    })
+    let (layout, mut problems) = layout(&items);
+    let plan = match flags::analyze(&items) {
+        Ok(plan) => plan,
+        Err(problem) => {
+            problems.push(problem);
+            return Err(reported(problems, &items[..user]));
+        }
+    };
+    let mut emitter = Emitter::new(&items, user, src, &layout, plan, check_addresses, debug);
+    emitter.problems = problems;
+    emitter.run();
+    emitter.finish()
 }
 
 const GPRS: [&str; 16] = [
@@ -202,6 +206,7 @@ pub struct Lowerer<'a> {
     pub(crate) item: &'a Item,
     pc: Addr,
     symbols: &'a HashMap<String, Addr>,
+    pub(crate) program: Traits,
     pub tls_base: Addr,
     pub ops: Vec<Op>,
     next_temp: u16,
@@ -211,25 +216,17 @@ pub struct Lowerer<'a> {
     pub save: bool,
     pub stored: bool,
     pub snapshot: bool,
-    pub mxcsr: bool,
     previous: Option<usize>,
     extra: Option<Block>,
     // The block at address + 1 a checked memory operand exits to when its address is past 4 GiB.
     trap: Option<Block>,
     pub check_addresses: bool,
-    direction: bool,
-    pub adjust: bool,
-    prctl: bool,
-    moves_fs: bool,
-    moves_gs: bool,
     proven: HashSet<u16>,
     /// The address of the instruction after this one.
     next: Addr,
     pcs: &'a [Addr],
     retest: usize,
     pub access: Option<Access>,
-    /// The program has AVX-512 registers.
-    pub wide: bool,
     pub(crate) evex: Evex,
 }
 
@@ -267,12 +264,17 @@ impl Lowerer<'_> {
     }
 
     pub fn temp(&mut self) -> Reg {
-        if self.wide && self.next_temp == LAST_TEMP {
+        if self.program.wide && self.next_temp == LAST_TEMP {
             self.next_temp = WIDE_TEMP;
         }
         let t = Reg(self.next_temp);
         assert!(
-            self.next_temp < if self.wide { WIDE_SLOTS } else { LAST_TEMP },
+            self.next_temp
+                < if self.program.wide {
+                    WIDE_SLOTS
+                } else {
+                    LAST_TEMP
+                },
             "x86 lowering ran out of temps"
         );
         self.next_temp += 1;

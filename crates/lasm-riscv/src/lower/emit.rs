@@ -1,0 +1,233 @@
+use lasm_asm::blocks::BlockBuilder;
+use lasm_asm::image::Image;
+use lasm_asm::labels::shown;
+use lasm_asm::or_next;
+use lasm_asm::prelude::{Listing, locate};
+use lasm_asm::sections::{Section, Sections};
+use lasm_ir::{Access, Addr, Arch, Diagnostic, Op, Program, Reg, Source, TEXT_BASE, Terminator};
+
+use super::data::DIALECT;
+use super::labels::taken;
+use super::layout::{Layout, value};
+use super::prelude::PRELUDE;
+use super::syscalls::narrow_syscalls;
+use super::{Ctx, lower_instr, slots, touches_fcsr};
+use crate::ext::{self, SHADOW_STACK};
+use crate::parser::{Instruction, Item, ItemKind, Operand};
+
+/// Lowers the items one after another into the blocks and data of a program.
+pub(super) struct Emitter<'a> {
+    items: &'a [Item],
+    /// How many items are the program's own; the prelude comes after them.
+    user: usize,
+    layout: &'a Layout,
+    listing: Listing<'a>,
+    /// The program sets how floats round or reads the exceptions they raise.
+    fcsr: bool,
+    /// The float registers the program writes doubles to.
+    doubles: u32,
+    guards: bool,
+    counts: bool,
+    /// The instructions of the open block that the instret count doesn't have yet.
+    pending: u32,
+    pub(super) problems: Vec<Diagnostic>,
+    image: Image,
+    builder: BlockBuilder,
+    sources: Vec<Source>,
+    labels: Vec<(Addr, String)>,
+}
+
+impl<'a> Emitter<'a> {
+    pub(super) fn new(items: &'a [Item], user: usize, src: &'a str, layout: &'a Layout) -> Self {
+        Emitter {
+            items,
+            user,
+            layout,
+            listing: Listing::new(src, PRELUDE),
+            fcsr: items.iter().any(touches_fcsr),
+            doubles: (items.iter().filter_map(crate::float::double_written))
+                .fold(0, |mask, f| mask | 1 << f),
+            guards: ext::uses_guards(items),
+            counts: items.iter().any(ext::reads_count),
+            pending: 0,
+            problems: Vec::new(),
+            image: Image::default(),
+            builder: BlockBuilder::default(),
+            sources: Vec::new(),
+            labels: Vec::new(),
+        }
+    }
+
+    pub(super) fn run(&mut self) {
+        let mut sections = Sections::new();
+        for (index, item) in self.items.iter().enumerate() {
+            if or_next!(self.problems, sections.apply(item)) {
+                continue;
+            }
+            let section = sections.current;
+            let pc = self.layout.pcs[index];
+            match &item.kind {
+                ItemKind::Label(name) => {
+                    if section == Section::Text {
+                        self.labels.push((pc, shown(name).to_string()));
+                    }
+                }
+                _ if section == Section::Drop => {}
+                ItemKind::Directive { name, args } => {
+                    if section == Section::Text && self.layout.pcs[index + 1] > pc {
+                        let labelled = self.labels.last().is_some_and(|&(at, _)| at == pc);
+                        self.builder.pad(pc, labelled);
+                    }
+                    if or_next!(self.problems, self.image.common(item, name, args)).is_some() {
+                        continue;
+                    }
+                    let resolve = |e: &_| value(&self.layout.symbols, e);
+                    let line = (item, name.as_str(), args.as_slice());
+                    let done = self.image.directive(&DIALECT, section, line, &resolve);
+                    or_next!(self.problems, done);
+                }
+                ItemKind::Instr(_) if section != Section::Text => {
+                    let problem = item.error("instructions belong in .text");
+                    self.problems.push(problem);
+                }
+                ItemKind::Instr(instr) => {
+                    let done = self.instruction(index, item, instr);
+                    or_next!(self.problems, done);
+                }
+            }
+        }
+    }
+
+    fn instruction(
+        &mut self,
+        index: usize,
+        item: &Item,
+        instr: &Instruction,
+    ) -> Result<(), Diagnostic> {
+        let Instruction {
+            mnemonic, operands, ..
+        } = instr;
+        let (pc, next) = (self.layout.pcs[index], self.layout.pcs[index + 1]);
+        let starts = self.layout.block_starts.contains(&pc);
+        if starts {
+            self.count_pending();
+            self.builder.split(pc);
+        }
+        let ctx = Ctx {
+            item,
+            symbols: Some(&self.layout.symbols),
+            pcrel: Some(&self.layout.pcrel),
+            pc,
+            next,
+            fcsr: self.fcsr,
+            doubles: self.doubles,
+            guards: self.guards,
+        };
+        let (mut ops, term) = lower_instr(&ctx, mnemonic, operands)?;
+        if self.guards {
+            ops.extend(ext::leave(term.as_ref()));
+            if starts && mnemonic != "lpad" {
+                ops.insert(0, ext::arrive(index >= self.user));
+            }
+        }
+        if self.counts {
+            self.pending += ext::hardware_size(&ctx, mnemonic, operands);
+            let before = if term.is_some() {
+                std::mem::take(&mut self.pending)
+            } else if ext::reads_count(item) {
+                std::mem::replace(&mut self.pending, 1) - 1
+            } else {
+                0
+            };
+            if before > 0 {
+                ops.splice(0..0, ext::count(before));
+            }
+        }
+        ops.insert(0, Op::Source(self.sources.len() as u32));
+        let (line, text) = self.listing.line(item.line);
+        let ra = Reg(1);
+        let call = match term {
+            Some(Terminator::Jump(_)) => ops.iter().any(|o| o.writes().contains(&ra)),
+            Some(Terminator::JumpIndirect { link, .. }) => link.is_some_and(|(dst, _)| dst == ra),
+            _ => false,
+        };
+        self.sources.push(Source {
+            addr: pc,
+            end: next,
+            line,
+            text,
+            note: crate::describe::describe(mnemonic, operands),
+            access: access(&ctx, operands),
+            call,
+        });
+        self.builder.push(pc, ops, term);
+        Ok(())
+    }
+
+    fn count_pending(&mut self) {
+        if self.pending > 0 {
+            self.builder.extend(ext::count(self.pending));
+            self.pending = 0;
+        }
+    }
+
+    pub(super) fn finish(mut self) -> Result<Program, Vec<Diagnostic>> {
+        let (items, symbols) = (self.items, &self.layout.symbols);
+        if !self.problems.is_empty() {
+            let user = &items[..self.user];
+            let shown = |d| lasm_asm::near::suggest_label(locate(d), user);
+            let problems = self.problems.into_iter().map(shown).collect();
+            return Err(lasm_asm::tidy(problems));
+        }
+        self.count_pending();
+        self.builder.finish(self.layout.pcs[items.len()]);
+        let mut blocks = self.builder.blocks;
+        blocks.iter_mut().for_each(narrow_syscalls);
+
+        // The shadow stack is the read-only part of memory, so only its own instructions write it.
+        let mut rodata = 0..0;
+        if self.guards {
+            let end = self.image.end() + self.image.bss;
+            let base = end.next_multiple_of(16);
+            self.image.bss += base - end + SHADOW_STACK;
+            rodata = base..base + SHADOW_STACK;
+        }
+
+        let entry = ["_start", "main"]
+            .iter()
+            .find_map(|name| symbols.get(*name).copied())
+            .unwrap_or(TEXT_BASE);
+        Ok(Program {
+            arch: Arch::Riscv32,
+            entry,
+            data: self.image.data,
+            bss_size: self.image.bss,
+            rodata,
+            protects: lasm_ir::protects(&blocks, Reg(17), Reg(12), &[222, 226]),
+            blocks,
+            slots: slots(),
+            sources: self.sources,
+            labels: self.labels,
+            taken: taken(items, symbols),
+            data_labels: lasm_asm::data::data_labels(symbols),
+            exit: Reg(10),
+            copies: Vec::new(),
+            rewrites: None,
+            flags: None,
+            vector: (items.iter().any(crate::vector::uses_vectors)).then_some(16),
+            resizes: false,
+            za: None,
+        })
+    }
+}
+
+/// The memory an instruction names, for crash dumps.
+fn access(ctx: &Ctx, operands: &[Operand]) -> Option<Access> {
+    let at = (operands.iter()).position(|o| matches!(o, Operand::Mem { .. }))?;
+    let (base, offset) = ctx.mem(operands, at).ok()?;
+    Some(Access {
+        base: Some(base),
+        index: None,
+        offset: offset.into(),
+    })
+}

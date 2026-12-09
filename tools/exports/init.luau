@@ -34,7 +34,7 @@ const function visit(node: Node, ctx: Context)
 			plain = string.gsub(plain, "^(@[^\n]*\n)export function ", "%1const function ")
 		end
 		if at == #statements and #fields > 0 then
-			plain ..= ` return table.freeze(\{ {table.concat(fields, ", ")} })`
+			plain ..= `\nreturn table.freeze(\{ {table.concat(fields, ", ")} })`
 		end
 		if plain ~= text then
 			ctx:replace(statement, plain)

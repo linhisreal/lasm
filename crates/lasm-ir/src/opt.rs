@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::{
     Addr, BinOp, Block, Cond, Op, Program, Reg, Slot, SlotKind, Terminator, Value, WideOp,
@@ -7,6 +7,7 @@ use crate::{
 /// Folds constants, forwards copies and drops writes nothing reads, until nothing changes.
 /// Temps are dead at the end of their block; an indirect jump keeps every register alive.
 pub fn run(program: &mut Program) {
+    merge(program);
     loop {
         let mut changed = false;
         for block in &mut program.blocks {
@@ -18,6 +19,135 @@ pub fn run(program: &mut Program) {
             break;
         }
     }
+}
+
+/// Joins a block reached only by the fallthrough of a conditional branch into the block
+/// before it, turning the branch into an `Exit`. A block that may be jumped to by address
+/// (the entry, a label, a return address) keeps its own entry.
+pub fn merge(program: &mut Program) -> bool {
+    let mut preds: HashMap<Addr, usize> = HashMap::new();
+    let mut taken: HashSet<Addr> = program.labels.iter().map(|(a, _)| *a).collect();
+    taken.insert(program.entry);
+    for b in &program.blocks {
+        let edges = match b.term {
+            Terminator::Jump(t) | Terminator::Next(t) => vec![t],
+            Terminator::Branch {
+                a,
+                b,
+                target,
+                fallthrough,
+                ..
+            } => {
+                taken.extend(imms(&[a, b]));
+                vec![target, fallthrough]
+            }
+            Terminator::JumpIndirect { link, .. } => {
+                taken.extend(link.map(|(_, ret)| ret));
+                Vec::new()
+            }
+            Terminator::EndOfText => Vec::new(),
+        };
+        let exits = b.ops.iter().filter_map(|op| match *op {
+            Op::Exit { target, .. } => Some(target),
+            _ => None,
+        });
+        for t in edges.into_iter().chain(exits) {
+            *preds.entry(t).or_default() += 1;
+        }
+        for op in &b.ops {
+            taken.extend(imms(&values(op)));
+        }
+    }
+    let index: HashMap<Addr, usize> = program
+        .blocks
+        .iter()
+        .enumerate()
+        .map(|(i, b)| (b.addr, i))
+        .collect();
+    let mut blocks: Vec<Option<Block>> = program.blocks.drain(..).map(Some).collect();
+    let mut changed = false;
+    for i in 0..blocks.len() {
+        let Some(mut head) = blocks[i].take() else {
+            continue;
+        };
+        while let Terminator::Branch {
+            cond,
+            a,
+            b,
+            target,
+            fallthrough,
+        } = head.term
+            && fallthrough != head.addr
+            && !taken.contains(&fallthrough)
+            && preds.get(&fallthrough) == Some(&1)
+            && let Some(&j) = index.get(&fallthrough)
+            && let Some(next) = &blocks[j]
+        {
+            let mut ops = head.ops.clone();
+            ops.push(Op::Exit { cond, a, b, target });
+            ops.extend(next.ops.iter().cloned());
+            if locals(&ops, &next.term, &program.slots) > MAX_LOCALS {
+                break;
+            }
+            head.ops = ops;
+            head.term = blocks[j].take().unwrap().term;
+            changed = true;
+        }
+        blocks[i] = Some(head);
+    }
+    program.blocks = blocks.into_iter().flatten().collect();
+    changed
+}
+
+// Luau allows 200 locals in a function; codegen declares one per temp, plus `local _` for each
+// single result nothing reads.
+const MAX_LOCALS: usize = 150;
+
+fn locals(ops: &[Op], term: &Terminator, slots: &[Slot]) -> usize {
+    let temp = |r: &Reg| slots[r.0 as usize].kind == SlotKind::Temp;
+    let read: HashSet<Reg> = ops
+        .iter()
+        .flat_map(Op::reads)
+        .chain(term.reads())
+        .filter(temp)
+        .collect();
+    let mut declared = HashSet::new();
+    let mut n = 0;
+    for op in ops {
+        let writes = op.writes();
+        for w in writes.iter().filter(|w| temp(w)) {
+            if !read.contains(w) {
+                n += (writes.len() == 1) as usize;
+            } else if declared.insert(*w) {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+fn values(op: &Op) -> Vec<Value> {
+    match op {
+        Op::Mov { src, .. } => vec![*src],
+        Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => vec![*a, *b],
+        Op::Store { src, .. } => vec![*src],
+        Op::Select {
+            a,
+            b,
+            then,
+            otherwise,
+            ..
+        } => vec![*a, *b, *then, *otherwise],
+        Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => args.clone(),
+        Op::Load { .. } | Op::Syscall { .. } | Op::Trap(_) | Op::Source(_) => Vec::new(),
+    }
+}
+
+fn imms(values: &[Value]) -> impl Iterator<Item = Addr> + '_ {
+    values.iter().filter_map(|v| match v {
+        Value::Imm(i) => Some(*i),
+        Value::Reg(_) => None,
+    })
 }
 
 // `t = x op y; a = t` becomes `a = x op y` when the temp `t` is read nowhere else.
@@ -50,6 +180,13 @@ fn definition(block: &Block, i: usize, t: Reg, a: Reg) -> Option<usize> {
     if def.writes().contains(&a) || matches!(def, Op::Syscall { .. }) {
         return None;
     }
+    // An exit between them would see `a` already written.
+    if block.ops[j + 1..i]
+        .iter()
+        .any(|op| matches!(op, Op::Exit { .. }))
+    {
+        return None;
+    }
     let touches = |op: &Op, r: Reg| op.reads().contains(&r) || op.writes().contains(&r);
     if block.ops[j + 1..i]
         .iter()
@@ -80,7 +217,7 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
                 *d = to;
             }
         }
-        Op::Store { .. } | Op::Syscall { .. } | Op::Trap(_) | Op::Source(_) => {}
+        Op::Store { .. } | Op::Syscall { .. } | Op::Trap(_) | Op::Exit { .. } | Op::Source(_) => {}
     }
 }
 
@@ -103,6 +240,20 @@ fn forward(block: &mut Block) -> bool {
     block
         .ops
         .retain(|op| !matches!(*op, Op::Mov { dst, src: Value::Reg(s) } if dst == s));
+    block.ops.retain(
+        |op| !matches!(*op, Op::Exit { cond, a, b, .. } if test(cond, a, b) == Some(false)),
+    );
+    if let Some(i) = block
+        .ops
+        .iter()
+        .position(|op| matches!(*op, Op::Exit { cond, a, b, .. } if test(cond, a, b) == Some(true)))
+    {
+        let Op::Exit { target, .. } = block.ops[i] else {
+            unreachable!()
+        };
+        block.ops.truncate(i);
+        block.term = Terminator::Jump(target);
+    }
     match &mut block.term {
         Terminator::Branch { a, b, .. } => {
             *a = value(*a, &known);
@@ -144,7 +295,7 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
     let v = |x: &mut Value| *x = value(*x, known);
     match op {
         Op::Mov { src, .. } => v(src),
-        Op::Bin { a, b, .. } | Op::Set { a, b, .. } => {
+        Op::Bin { a, b, .. } | Op::Set { a, b, .. } | Op::Exit { a, b, .. } => {
             v(a);
             v(b);
         }
@@ -299,7 +450,8 @@ fn removable(op: &Op) -> bool {
 }
 
 /// The slots live on entry to `block` given those live on exit, and which ops are dead.
-fn backward(block: &Block, out: Live) -> (Live, Vec<bool>) {
+/// `at` gives the slots live where an `Exit` goes.
+fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<bool>) {
     let mut live = out;
     if let Terminator::JumpIndirect {
         link: Some((link, _)),
@@ -313,6 +465,9 @@ fn backward(block: &Block, out: Live) -> (Live, Vec<bool>) {
     }
     let mut dead = vec![false; block.ops.len()];
     for (i, op) in block.ops.iter().enumerate().rev() {
+        if let Op::Exit { target, .. } = *op {
+            live.union(at(target));
+        }
         let writes = op.writes();
         if removable(op) && !writes.is_empty() && writes.iter().all(|w| !live.has(*w)) {
             dead[i] = true;
@@ -368,10 +523,17 @@ fn sweep(program: &mut Program) -> bool {
             out.intersect(registers)
         }
     };
+    let at = |live_in: &[Live], t: Addr| {
+        index
+            .get(&t)
+            .map_or(registers, |&s| live_in[s].intersect(registers))
+    };
     loop {
         let mut changed = false;
         for i in (0..program.blocks.len()).rev() {
-            let (live, _) = backward(&program.blocks[i], live_out(&live_in, i));
+            let (live, _) = backward(&program.blocks[i], live_out(&live_in, i), &|t| {
+                at(&live_in, t)
+            });
             if live != live_in[i] {
                 live_in[i] = live;
                 changed = true;
@@ -383,7 +545,9 @@ fn sweep(program: &mut Program) -> bool {
     }
     let mut removed = false;
     for i in 0..program.blocks.len() {
-        let (_, dead) = backward(&program.blocks[i], live_out(&live_in, i));
+        let (_, dead) = backward(&program.blocks[i], live_out(&live_in, i), &|t| {
+            at(&live_in, t)
+        });
         if dead.contains(&true) {
             removed = true;
             let mut flags = dead.into_iter();
@@ -671,6 +835,108 @@ mod tests {
     fn indirect_jumps_keep_every_register() {
         let b = optimized(vec![mov(A, imm(1)), mov(C, imm(2))], ret());
         assert_eq!(b.ops.len(), 2);
+    }
+
+    fn branch(a: Value, b: Value, target: u32, fallthrough: u32) -> Terminator {
+        Terminator::Branch {
+            cond: Cond::Lt,
+            a,
+            b,
+            target,
+            fallthrough,
+        }
+    }
+
+    fn exit(a: Value, b: Value, target: u32) -> Op {
+        Op::Exit {
+            cond: Cond::Lt,
+            a,
+            b,
+            target,
+        }
+    }
+
+    fn chain(second: Vec<Op>) -> Program {
+        program(vec![
+            block(0x10, vec![mov(A, imm(1))], branch(r(A), r(B), 0x30, 0x20)),
+            block(0x20, second, Terminator::Jump(0x30)),
+            block(0x30, Vec::new(), ret()),
+        ])
+    }
+
+    #[test]
+    fn fallthrough_after_branch_joins_its_block() {
+        let mut p = chain(vec![mov(B, imm(2))]);
+        assert!(merge(&mut p));
+        assert_eq!(p.blocks.len(), 2);
+        assert_eq!(
+            p.blocks[0],
+            block(
+                0x10,
+                vec![mov(A, imm(1)), exit(r(A), r(B), 0x30), mov(B, imm(2))],
+                Terminator::Jump(0x30)
+            )
+        );
+    }
+
+    #[test]
+    fn labeled_fallthrough_stays_separate() {
+        let mut p = chain(vec![mov(B, imm(2))]);
+        p.labels.push((0x20, "x".into()));
+        assert!(!merge(&mut p));
+        assert_eq!(p.blocks.len(), 3);
+    }
+
+    #[test]
+    fn block_with_two_predecessors_stays_separate() {
+        let mut p = chain(vec![mov(B, imm(2))]);
+        p.blocks
+            .push(block(0x40, Vec::new(), Terminator::Jump(0x20)));
+        assert!(!merge(&mut p));
+        assert_eq!(p.blocks.len(), 4);
+    }
+
+    #[test]
+    fn merged_blocks_keep_every_address_taken_entry() {
+        let mut p = chain(vec![mov(B, imm(2))]);
+        p.blocks[0].ops.push(Op::Store {
+            src: imm(0x20),
+            base: C,
+            offset: 0,
+            size: 4,
+        });
+        assert!(!merge(&mut p));
+        assert_eq!(p.blocks.len(), 3);
+    }
+
+    #[test]
+    fn merge_stops_before_local_limit() {
+        let unread = |n| vec![mov(T, imm(1)); n];
+        let mut p = chain(unread(50));
+        p.blocks[0].ops = unread(100);
+        assert!(merge(&mut p));
+        let mut p = chain(unread(51));
+        p.blocks[0].ops = unread(100);
+        assert!(!merge(&mut p));
+    }
+
+    #[test]
+    fn exit_keeps_writes_its_target_reads() {
+        let mut p = chain(vec![mov(A, imm(2))]);
+        p.blocks[0].term = branch(r(C), imm(0), 0x30, 0x20);
+        run(&mut p);
+        assert_eq!(
+            p.blocks[0].ops,
+            vec![mov(A, imm(1)), exit(r(C), imm(0), 0x30), mov(A, imm(2))]
+        );
+    }
+
+    #[test]
+    fn known_exit_folds() {
+        let taken = optimized(vec![exit(imm(1), imm(2), 0x30), mov(A, imm(5))], ret());
+        assert_eq!((taken.ops, taken.term), (vec![], Terminator::Jump(0x30)));
+        let never = optimized(vec![exit(imm(2), imm(1), 0x30), mov(A, imm(5))], ret());
+        assert_eq!(never.ops, vec![mov(A, imm(5))]);
     }
 
     #[test]

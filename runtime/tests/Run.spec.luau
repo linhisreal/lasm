@@ -184,7 +184,7 @@ return {
 			Runtime.run(program(function(_, m, _, rt)
 				return {
 					[ENTRY] = function()
-						return buffer.readu32(m, rt.at(0, 4))
+						return buffer.readu32(m, rt.at(0, 0, 4))
 					end,
 				}
 			end))
@@ -196,12 +196,43 @@ return {
 			Runtime.run(program(function(_, m, _, rt)
 				return {
 					[ENTRY] = function()
-						buffer.writeu32(m, rt.at(0xFFFFE, 4), 1)
+						buffer.writeu32(m, rt.at(0xFFFF0, 0xE, 4), 1)
 						return 0
 					end,
 				}
 			end))
 		end, "memory access at 0x000ffffe is out of bounds")
+	end,
+
+	at_adds_and_wraps = function()
+		local seen = {}
+		Runtime.run(program(function(_, _, _, rt)
+			return {
+				[ENTRY] = function(): number?
+					seen = {
+						rt.at(0x2000, 0x10, 4),
+						rt.at(0x2010, -0x10, 4),
+						rt.at(0xFFFFFFFC, 0x1008, 4),
+					}
+					return nil
+				end,
+			}
+		end))
+		expect.eq(seen[1], 0x2010)
+		expect.eq(seen[2], 0x2000)
+		expect.eq(seen[3], 0x1004)
+	end,
+
+	wrapped_access_names_wrapped_address = function()
+		expect.errors(function()
+			Runtime.run(program(function(_, m, _, rt)
+				return {
+					[ENTRY] = function()
+						return buffer.readu32(m, rt.at(0xFFFFFFF0, 0x20, 4))
+					end,
+				}
+			end))
+		end, "memory access at 0x00000010 is out of bounds")
 	end,
 
 	yields_every_n = function()

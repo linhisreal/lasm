@@ -112,228 +112,61 @@ impl Lowerer<'_> {
         };
         match d.base {
             "and" | "eor" | "orr" | "orn" | "bic" | "add" | "adc" | "sub" | "sbc" | "rsb"
-            | "rsc" | "mov" | "mvn" | "tst" | "teq" | "cmp" | "cmn" | "neg" => self.data(d, ops),
-            "lsl" | "lsr" | "asr" | "ror" | "rrx" => self.shift_instr(d, ops),
-            "mul" | "mla" | "mls" => {
-                self.multiply32(d, ops)?;
-                Ok(None)
+            | "rsc" | "mov" | "mvn" | "tst" | "teq" | "cmp" | "cmn" | "neg" => {
+                return self.data(d, ops);
             }
-            "umull" | "smull" | "umlal" | "smlal" => {
-                self.multiply_long(d, ops)?;
-                Ok(None)
-            }
-            "sdiv" | "udiv" => {
-                self.count(ops, &[2, 3])?;
-                let rd = self.reg(ops, 0)?;
-                let (n, m) = if ops.len() == 3 { (1, 2) } else { (0, 1) };
-                let a = self.read(self.reg(ops, n)?)[0];
-                let b = self.read(self.reg(ops, m)?)[0];
-                let op = if d.base == "sdiv" {
-                    BinOp::Div
-                } else {
-                    BinOp::Divu
-                };
-                // A zero divisor gives 0.
-                let q = self.bin(op, a, b);
-                let r = self.select((IrCond::Eq, b, ZERO), ZERO, q);
-                self.write(rd, &[r]);
-                Ok(None)
-            }
-            "movw" | "movt" => {
-                self.count(ops, &[2])?;
-                let rd = self.reg(ops, 0)?;
-                let half = match ops.get(1) {
-                    Some(Operand::Imm(v)) if (0..=0xFFFF).contains(v) => *v as u32,
-                    Some(Operand::Reloc(Reloc::Lower16 | Reloc::Upper16, name, offset)) => {
-                        let addr = self.symbol(1, name, *offset)?;
-                        match ops.get(1) {
-                            Some(Operand::Reloc(Reloc::Upper16, ..)) => addr >> 16,
-                            _ => addr & 0xFFFF,
-                        }
-                    }
-                    _ => {
-                        return Err(self.error_at(1, "expected a 16-bit immediate or `:lower16:`"));
-                    }
-                };
-                let r = if d.base == "movw" {
-                    Value::Imm(half)
-                } else {
-                    let low = self.read(rd)[0];
-                    let kept = self.bin(BinOp::And, low, Value::Imm(0xFFFF));
-                    self.bin(BinOp::Or, kept, Value::Imm(half << 16))
-                };
-                self.write(rd, &[r]);
-                Ok(None)
-            }
+            "lsl" | "lsr" | "asr" | "ror" | "rrx" => return self.shift_instr(d, ops),
+            "mul" | "mla" | "mls" => self.multiply32(d, ops)?,
+            "umull" | "smull" | "umlal" | "smlal" => self.multiply_long(d, ops)?,
+            "sdiv" | "udiv" => self.divide32(d, ops)?,
+            "movw" | "movt" => self.move_half(d, ops)?,
             "b" => {
                 self.count(ops, &[1])?;
-                Ok(Some(Terminator::Jump(self.target(ops, 0)?)))
+                return Ok(Some(Terminator::Jump(self.target(ops, 0)?)));
             }
             "bl" => {
                 self.count(ops, &[1])?;
                 let target = self.target(ops, 0)?;
                 self.mov(xlo(LR.n), Value::Imm(self.link));
-                Ok(Some(Terminator::Jump(target)))
+                return Ok(Some(Terminator::Jump(target)));
             }
-            "cbz" | "cbnz" => {
-                self.count(ops, &[2])?;
-                let a = self.read(self.reg(ops, 0)?)[0];
-                Ok(Some(Terminator::Branch {
-                    cond: if d.base == "cbz" {
-                        IrCond::Eq
-                    } else {
-                        IrCond::Ne
-                    },
-                    a,
-                    b: ZERO,
-                    target: self.target(ops, 1)?,
-                    fallthrough: self.next,
-                }))
-            }
-            "tbb" | "tbh" => self.table_branch(d.base == "tbh", ops),
-            "bx" | "blx" => {
-                self.count(ops, &[1])?;
-                if d.base == "blx" && !matches!(ops.first(), Some(Operand::Reg(_))) {
-                    let target = self.target(ops, 0)?;
-                    self.mov(xlo(LR.n), Value::Imm(self.link));
-                    return Ok(Some(Terminator::Jump(target)));
-                }
-                let rm = self.reg(ops, 0)?;
-                let base = match slot(rm) {
-                    Some(r) => r,
-                    None => self.value_reg(self.read(rm)[0]),
-                };
-                let base = if self.program.rewrites {
-                    base
-                } else if self.program.odd_links || self.program.interworks && rm.n != LR.n {
-                    let even = self.bin(BinOp::And, Value::Reg(base), Value::Imm(!1));
-                    self.value_reg(even)
-                } else {
-                    base
-                };
-                let link = (d.base == "blx").then_some((xlo(LR.n), self.link));
-                Ok(Some(Terminator::JumpIndirect {
-                    base,
-                    offset: 0,
-                    link,
-                }))
-            }
+            "cbz" | "cbnz" => return self.compare_and_branch(d, ops),
+            "tbb" | "tbh" => return self.table_branch(d.base == "tbh", ops),
+            "bx" | "blx" => return self.exchange(d, ops),
             "ldr" | "ldrb" | "ldrh" | "ldrsb" | "ldrsh" | "ldrd" | "str" | "strb" | "strh"
-            | "strd" => self.transfer(d, ops),
+            | "strd" => return self.transfer(d, ops),
             b if b.starts_with("ldm") || b.starts_with("stm") || b == "push" || b == "pop" => {
-                self.multiple(d, ops)
+                return self.multiple(d, ops);
             }
-            "clz" | "rev" | "rev16" | "rbit" => {
-                self.bits(d.base, ops)?;
-                Ok(None)
-            }
-            "revsh" => {
-                self.count(ops, &[2])?;
-                let rd = self.reg(ops, 0)?;
-                let x = self.read(self.reg(ops, 1)?)[0];
-                let swapped = self.bin(BinOp::Bswap, x, ZERO);
-                let r = self.bin(BinOp::Sra, swapped, Value::Imm(16));
-                self.write(rd, &[r]);
-                Ok(None)
-            }
-            "ubfx" | "sbfx" | "bfi" | "bfc" => {
-                self.bitfield(d.base, ops)?;
-                Ok(None)
-            }
+            "clz" | "rev" | "rev16" | "rbit" => self.bits(d.base, ops)?,
+            "revsh" => self.reverse_signed_half(ops)?,
+            "ubfx" | "sbfx" | "bfi" | "bfc" => self.bitfield(d.base, ops)?,
             "uxtb" | "uxth" | "sxtb" | "sxth" | "uxtab" | "uxtah" | "sxtab" | "sxtah" => {
-                let add = d.base.len() == 5;
-                let rd = self.reg(ops, 0)?;
-                let (at, base) = if add {
-                    (2, Some(self.reg(ops, 1)?))
-                } else {
-                    (1, None)
-                };
-                let rm = if ops.len() > at {
-                    self.reg(ops, at)?
-                } else {
-                    rd
-                };
-                let x = self.read(rm)[0];
-                let x = match ops.get(at + 1) {
-                    None => x,
-                    Some(Operand::Modifier(Modifier::Shift(Shift::Ror, k @ (0 | 8 | 16 | 24)))) => {
-                        self.shifted(x, Modifier::Shift(Shift::Ror, *k), false, at + 1)?
-                            .0
-                    }
-                    Some(_) => {
-                        return Err(self.error_at(at + 1, "expected `ror #8`, `#16` or `#24`"));
-                    }
-                };
-                self.count(ops, &[at + 1, at + 2])?;
-                let bytes = if d.base.ends_with('b') { 1 } else { 2 };
-                let mut r = self.extend(&[x], bytes, d.base.starts_with('s'), 1)[0];
-                if let Some(base) = base {
-                    let a = self.read(base)[0];
-                    r = self.bin(BinOp::Add, a, r);
-                }
-                self.write(rd, &[r]);
-                Ok(None)
+                self.extend_and_add(d, ops)?
             }
             "smmul" | "smmulr" | "smmla" | "smmlar" | "smmls" | "smmlsr" | "umaal" => {
-                self.multiply_high(d, ops)?;
-                Ok(None)
+                self.multiply_high(d, ops)?
             }
-            "ssat" | "usat" => {
-                self.saturate(d.base == "ssat", ops)?;
-                Ok(None)
-            }
-            b if super::dsp::BASES.contains(&b) => {
-                self.dsp(d, ops)?;
-                Ok(None)
-            }
-            b if b.starts_with("smul") || b.starts_with("smla") => {
-                self.multiply_halves(b, ops)?;
-                Ok(None)
-            }
+            "ssat" | "usat" => self.saturate(d.base == "ssat", ops)?,
+            b if super::dsp::BASES.contains(&b) => self.dsp(d, ops)?,
+            b if b.starts_with("smul") || b.starts_with("smla") => self.multiply_halves(b, ops)?,
             "adr" => {
                 self.count(ops, &[2])?;
                 let rd = self.reg(ops, 0)?;
                 let addr = self.target(ops, 1)?;
                 self.write(rd, &[Value::Imm(addr)]);
-                Ok(None)
             }
             "ldrex" | "ldrexb" | "ldrexh" | "ldrexd" | "strex" | "strexb" | "strexh" | "strexd" => {
-                self.exclusive(d, ops)
+                return self.exclusive(d, ops);
             }
-            "mrs" => {
-                self.count(ops, &[2])?;
-                let rd = self.reg(ops, 0)?;
-                match ops.get(1) {
-                    Some(Operand::Sym(name, 0))
-                        if matches!(name.to_ascii_lowercase().as_str(), "apsr" | "cpsr") => {}
-                    _ => return Err(self.error_at(1, "expected `apsr`")),
-                }
-                let flags = self.nzcv();
-                let nzcv = self.pack_nzcv(flags);
-                let rest = self.pack_q_ge();
-                let r = self.bin(BinOp::Or, nzcv, rest);
-                self.write(rd, &[r]);
-                Ok(None)
-            }
-            "msr" => {
-                self.write_apsr(ops)?;
-                Ok(None)
-            }
-            "svc" | "swi" => {
-                let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
-                reads.push(xlo(7));
-                self.push(Op::Syscall {
-                    reads,
-                    writes: vec![xlo(0)],
-                });
-                Ok(None)
-            }
-            "nop" => Ok(None),
-            "mcr" if is_barrier(ops) => Ok(None),
+            "mrs" => self.read_apsr(ops)?,
+            "msr" => self.write_apsr(ops)?,
+            "svc" | "swi" => self.system_call32()?,
+            "nop" => {}
+            "mcr" if is_barrier(ops) => {}
             "mrc" if thread_pointer(ops).is_some() => {
                 let rd = self.reg(ops, 2)?;
                 self.write(rd, &[ZERO]);
-                Ok(None)
             }
             "udf" | "bkpt" => {
                 let code = match ops.first() {
@@ -341,18 +174,172 @@ impl Lowerer<'_> {
                     _ => String::new(),
                 };
                 self.push(Op::Trap(format!("`{}{code}` reached", d.base)));
-                Ok(None)
             }
-            b if super::extension::BASES.contains(&b) => {
-                self.a32_extension(d, ops)?;
-                Ok(None)
-            }
-            v if v.starts_with('v') => {
-                self.vfp(d, ops)?;
-                Ok(None)
-            }
-            _ => Err(self.error(format!("`{}` is not supported yet", self.mnemonic()))),
+            b if super::extension::BASES.contains(&b) => self.a32_extension(d, ops)?,
+            v if v.starts_with('v') => self.vfp(d, ops)?,
+            _ => return Err(self.error(format!("`{}` is not supported yet", self.mnemonic()))),
         }
+        Ok(None)
+    }
+
+    fn divide32(&mut self, d: &Decoded, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2, 3])?;
+        let rd = self.reg(ops, 0)?;
+        let (n, m) = if ops.len() == 3 { (1, 2) } else { (0, 1) };
+        let a = self.read(self.reg(ops, n)?)[0];
+        let b = self.read(self.reg(ops, m)?)[0];
+        let op = if d.base == "sdiv" {
+            BinOp::Div
+        } else {
+            BinOp::Divu
+        };
+        // A zero divisor gives 0.
+        let q = self.bin(op, a, b);
+        let r = self.select((IrCond::Eq, b, ZERO), ZERO, q);
+        self.write(rd, &[r]);
+        Ok(())
+    }
+
+    fn move_half(&mut self, d: &Decoded, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let rd = self.reg(ops, 0)?;
+        let half = match ops.get(1) {
+            Some(Operand::Imm(v)) if (0..=0xFFFF).contains(v) => *v as u32,
+            Some(Operand::Reloc(Reloc::Lower16 | Reloc::Upper16, name, offset)) => {
+                let addr = self.symbol(1, name, *offset)?;
+                match ops.get(1) {
+                    Some(Operand::Reloc(Reloc::Upper16, ..)) => addr >> 16,
+                    _ => addr & 0xFFFF,
+                }
+            }
+            _ => {
+                return Err(self.error_at(1, "expected a 16-bit immediate or `:lower16:`"));
+            }
+        };
+        let r = if d.base == "movw" {
+            Value::Imm(half)
+        } else {
+            let low = self.read(rd)[0];
+            let kept = self.bin(BinOp::And, low, Value::Imm(0xFFFF));
+            self.bin(BinOp::Or, kept, Value::Imm(half << 16))
+        };
+        self.write(rd, &[r]);
+        Ok(())
+    }
+
+    fn compare_and_branch(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
+        self.count(ops, &[2])?;
+        let a = self.read(self.reg(ops, 0)?)[0];
+        Ok(Some(Terminator::Branch {
+            cond: if d.base == "cbz" {
+                IrCond::Eq
+            } else {
+                IrCond::Ne
+            },
+            a,
+            b: ZERO,
+            target: self.target(ops, 1)?,
+            fallthrough: self.next,
+        }))
+    }
+
+    fn exchange(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
+        self.count(ops, &[1])?;
+        if d.base == "blx" && !matches!(ops.first(), Some(Operand::Reg(_))) {
+            let target = self.target(ops, 0)?;
+            self.mov(xlo(LR.n), Value::Imm(self.link));
+            return Ok(Some(Terminator::Jump(target)));
+        }
+        let rm = self.reg(ops, 0)?;
+        let base = match slot(rm) {
+            Some(r) => r,
+            None => self.value_reg(self.read(rm)[0]),
+        };
+        let base = if self.program.rewrites {
+            base
+        } else if self.program.odd_links || self.program.interworks && rm.n != LR.n {
+            let even = self.bin(BinOp::And, Value::Reg(base), Value::Imm(!1));
+            self.value_reg(even)
+        } else {
+            base
+        };
+        let link = (d.base == "blx").then_some((xlo(LR.n), self.link));
+        Ok(Some(Terminator::JumpIndirect {
+            base,
+            offset: 0,
+            link,
+        }))
+    }
+
+    fn reverse_signed_half(&mut self, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let rd = self.reg(ops, 0)?;
+        let x = self.read(self.reg(ops, 1)?)[0];
+        let swapped = self.bin(BinOp::Bswap, x, ZERO);
+        let r = self.bin(BinOp::Sra, swapped, Value::Imm(16));
+        self.write(rd, &[r]);
+        Ok(())
+    }
+
+    fn extend_and_add(&mut self, d: &Decoded, ops: &[Operand]) -> Result<()> {
+        let add = d.base.len() == 5;
+        let rd = self.reg(ops, 0)?;
+        let (at, base) = if add {
+            (2, Some(self.reg(ops, 1)?))
+        } else {
+            (1, None)
+        };
+        let rm = if ops.len() > at {
+            self.reg(ops, at)?
+        } else {
+            rd
+        };
+        let x = self.read(rm)[0];
+        let x = match ops.get(at + 1) {
+            None => x,
+            Some(Operand::Modifier(Modifier::Shift(Shift::Ror, k @ (0 | 8 | 16 | 24)))) => {
+                self.shifted(x, Modifier::Shift(Shift::Ror, *k), false, at + 1)?
+                    .0
+            }
+            Some(_) => {
+                return Err(self.error_at(at + 1, "expected `ror #8`, `#16` or `#24`"));
+            }
+        };
+        self.count(ops, &[at + 1, at + 2])?;
+        let bytes = if d.base.ends_with('b') { 1 } else { 2 };
+        let mut r = self.extend(&[x], bytes, d.base.starts_with('s'), 1)[0];
+        if let Some(base) = base {
+            let a = self.read(base)[0];
+            r = self.bin(BinOp::Add, a, r);
+        }
+        self.write(rd, &[r]);
+        Ok(())
+    }
+
+    fn read_apsr(&mut self, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let rd = self.reg(ops, 0)?;
+        match ops.get(1) {
+            Some(Operand::Sym(name, 0))
+                if matches!(name.to_ascii_lowercase().as_str(), "apsr" | "cpsr") => {}
+            _ => return Err(self.error_at(1, "expected `apsr`")),
+        }
+        let flags = self.nzcv();
+        let nzcv = self.pack_nzcv(flags);
+        let rest = self.pack_q_ge();
+        let r = self.bin(BinOp::Or, nzcv, rest);
+        self.write(rd, &[r]);
+        Ok(())
+    }
+
+    fn system_call32(&mut self) -> Result<()> {
+        let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
+        reads.push(xlo(7));
+        self.push(Op::Syscall {
+            reads,
+            writes: vec![xlo(0)],
+        });
+        Ok(())
     }
 
     // A value as a register an op can name.

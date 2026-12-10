@@ -44,7 +44,7 @@ fn i_type(mnemonic: &str) -> Option<(BinOp, i64, i64)> {
 }
 
 // `zero` compares against x0, `Some(true)` putting it first: `blez a0` is `bge x0, a0`.
-fn branch(mnemonic: &str) -> Option<(Cond, bool, Option<bool>)> {
+fn branch_kind(mnemonic: &str) -> Option<(Cond, bool, Option<bool>)> {
     Some(match mnemonic {
         "beq" => (Cond::Eq, false, None),
         "bne" => (Cond::Ne, false, None),
@@ -66,7 +66,7 @@ fn branch(mnemonic: &str) -> Option<(Cond, bool, Option<bool>)> {
     })
 }
 
-fn load(mnemonic: &str) -> Option<(u8, bool)> {
+fn load_kind(mnemonic: &str) -> Option<(u8, bool)> {
     Some(match mnemonic {
         "lb" => (1, true),
         "lh" => (2, true),
@@ -77,7 +77,7 @@ fn load(mnemonic: &str) -> Option<(u8, bool)> {
     })
 }
 
-fn store(mnemonic: &str) -> Option<u8> {
+fn store_size(mnemonic: &str) -> Option<u8> {
     Some(match mnemonic {
         "sb" => 1,
         "sh" => 2,
@@ -86,17 +86,21 @@ fn store(mnemonic: &str) -> Option<u8> {
     })
 }
 
+/// What an instruction that goes on to the next one is lowered to.
+fn straight(ops: Vec<Op>) -> Result<Lowered, Diagnostic> {
+    Ok((ops, None))
+}
+
 pub(crate) fn lower_instr(
     ctx: &Ctx,
     mnemonic: &str,
     ops: &[Operand],
 ) -> Result<Lowered, Diagnostic> {
     let next = ctx.next;
-    let none = |ops: Vec<Op>| Ok((ops, None));
 
     if let Some(op) = r_type(mnemonic) {
         ctx.expect_count(ops, &[3])?;
-        return none(bin(
+        return straight(bin(
             op,
             ctx.reg(ops, 0)?,
             ctx.value(ops, 1)?,
@@ -106,100 +110,27 @@ pub(crate) fn lower_instr(
     if let Some((op, min, max)) = i_type(mnemonic) {
         ctx.expect_count(ops, &[3])?;
         let imm = imm_value(ctx.imm(ops, 2, min, max)?);
-        return none(bin(op, ctx.reg(ops, 0)?, ctx.value(ops, 1)?, imm));
+        return straight(bin(op, ctx.reg(ops, 0)?, ctx.value(ops, 1)?, imm));
     }
-    if let Some((size, signed)) = load(mnemonic) {
-        ctx.expect_count(ops, &[2])?;
-        let dst = ctx.reg(ops, 0)?;
-        if let Operand::Sym(..) = ops[1] {
-            let addr = Value::Imm(ctx.target(ops, 1)?);
-            if dst == Reg(0) {
-                return none(vec![]);
-            }
-            return none(vec![
-                Op::Mov { dst, src: addr },
-                Op::Load {
-                    dst,
-                    base: dst,
-                    offset: 0,
-                    size,
-                    signed,
-                },
-            ]);
-        }
-        let (base, offset) = ctx.mem(ops, 1)?;
-        if dst == Reg(0) {
-            return none(vec![]);
-        }
-        return none(vec![Op::Load {
-            dst,
-            base,
-            offset,
-            size,
-            signed,
-        }]);
+    if let Some((size, signed)) = load_kind(mnemonic) {
+        return load(ctx, ops, size, signed);
     }
-    if let Some(size) = store(mnemonic) {
-        if let [_, Operand::Sym(..), _] = ops {
-            let scratch = ctx.reg(ops, 2)?;
-            return none(vec![
-                Op::Mov {
-                    dst: scratch,
-                    src: Value::Imm(ctx.target(ops, 1)?),
-                },
-                Op::Store {
-                    src: ctx.value(ops, 0)?,
-                    base: scratch,
-                    offset: 0,
-                    size,
-                },
-            ]);
-        }
-        ctx.expect_count(ops, &[2])?;
-        let (base, offset) = ctx.mem(ops, 1)?;
-        return none(vec![Op::Store {
-            src: ctx.value(ops, 0)?,
-            base,
-            offset,
-            size,
-        }]);
+    if let Some(size) = store_size(mnemonic) {
+        return store(ctx, ops, size);
     }
-    if let Some((cond, swap, zero)) = branch(mnemonic) {
-        let (a, b, target) = match zero {
-            None => {
-                ctx.expect_count(ops, &[3])?;
-                (ctx.value(ops, 0)?, ctx.value(ops, 1)?, ctx.target(ops, 2)?)
-            }
-            Some(zero_first) => {
-                ctx.expect_count(ops, &[2])?;
-                let reg = ctx.value(ops, 0)?;
-                let zero = Value::Imm(0);
-                let (a, b) = if zero_first { (zero, reg) } else { (reg, zero) };
-                (a, b, ctx.target(ops, 1)?)
-            }
-        };
-        let (a, b) = if swap { (b, a) } else { (a, b) };
-        return Ok((
-            vec![],
-            Some(Terminator::Branch {
-                cond,
-                a,
-                b,
-                target,
-                fallthrough: next,
-            }),
-        ));
+    if let Some(kind) = branch_kind(mnemonic) {
+        return branch(ctx, ops, kind);
     }
 
     let link = |rd: Reg| mov(rd, Value::Imm(next));
     match mnemonic {
         "nop" => {
             ctx.expect_count(ops, &[0])?;
-            none(vec![])
+            straight(vec![])
         }
         "ecall" => {
             ctx.expect_count(ops, &[0])?;
-            none(vec![Op::Syscall {
+            straight(vec![Op::Syscall {
                 reads: [10, 11, 12, 13, 14, 15, 17].map(Reg).to_vec(),
                 writes: vec![Reg(10)],
             }])
@@ -207,30 +138,30 @@ pub(crate) fn lower_instr(
         "lui" => {
             ctx.expect_count(ops, &[2])?;
             let imm = ctx.imm(ops, 1, 0, 0xF_FFFF)?;
-            none(mov(ctx.reg(ops, 0)?, imm_value(imm << 12)))
+            straight(mov(ctx.reg(ops, 0)?, imm_value(imm << 12)))
         }
         "auipc" => {
             ctx.expect_count(ops, &[2])?;
             let imm = ctx.imm(ops, 1, 0, 0xF_FFFF)?;
             let addr = ctx.pc.wrapping_add((imm as u32) << 12);
-            none(mov(ctx.reg(ops, 0)?, Value::Imm(addr)))
+            straight(mov(ctx.reg(ops, 0)?, Value::Imm(addr)))
         }
         "li" => {
             ctx.expect_count(ops, &[2])?;
             let imm = ctx.imm(ops, 1, i32::MIN as i64, u32::MAX as i64)?;
-            none(mov(ctx.reg(ops, 0)?, imm_value(imm)))
+            straight(mov(ctx.reg(ops, 0)?, imm_value(imm)))
         }
         "la" | "lla" | "lga" | "la.tls.ie" | "la.tls.gd" => {
             ctx.expect_count(ops, &[2])?;
-            none(mov(ctx.reg(ops, 0)?, Value::Imm(ctx.target(ops, 1)?)))
+            straight(mov(ctx.reg(ops, 0)?, Value::Imm(ctx.target(ops, 1)?)))
         }
         "mv" => {
             ctx.expect_count(ops, &[2])?;
-            none(mov(ctx.reg(ops, 0)?, ctx.value(ops, 1)?))
+            straight(mov(ctx.reg(ops, 0)?, ctx.value(ops, 1)?))
         }
         "not" => {
             ctx.expect_count(ops, &[2])?;
-            none(bin(
+            straight(bin(
                 BinOp::Xor,
                 ctx.reg(ops, 0)?,
                 ctx.value(ops, 1)?,
@@ -239,7 +170,7 @@ pub(crate) fn lower_instr(
         }
         "neg" => {
             ctx.expect_count(ops, &[2])?;
-            none(bin(
+            straight(bin(
                 BinOp::Sub,
                 ctx.reg(ops, 0)?,
                 Value::Imm(0),
@@ -248,7 +179,7 @@ pub(crate) fn lower_instr(
         }
         "seqz" => {
             ctx.expect_count(ops, &[2])?;
-            none(bin(
+            straight(bin(
                 BinOp::Sltu,
                 ctx.reg(ops, 0)?,
                 ctx.value(ops, 1)?,
@@ -257,7 +188,7 @@ pub(crate) fn lower_instr(
         }
         "snez" => {
             ctx.expect_count(ops, &[2])?;
-            none(bin(
+            straight(bin(
                 BinOp::Sltu,
                 ctx.reg(ops, 0)?,
                 Value::Imm(0),
@@ -281,57 +212,157 @@ pub(crate) fn lower_instr(
             };
             Ok((link(rd), Some(Terminator::Jump(target))))
         }
-        "cm.jt" | "cm.jalt" => {
-            ctx.expect_count(ops, &[1])?;
-            let call = mnemonic == "cm.jalt";
-            let (lo, hi) = if call { (32, 255) } else { (0, 31) };
-            let target = Reg(FIRST_TEMP);
-            let load = Op::Load {
-                dst: target,
-                base: JVT,
-                offset: 4 * ctx.imm(ops, 0, lo, hi)? as i32,
-                size: 4,
-                signed: false,
-            };
-            let jump = Terminator::JumpIndirect {
-                base: target,
-                offset: 0,
-                link: call.then_some((Reg(1), next)),
-            };
-            Ok((vec![load], Some(jump)))
-        }
-        "jr" | "ret" | "jalr" => {
-            let (rd, base, offset) = match (mnemonic, ops.len()) {
-                ("ret", _) => {
-                    ctx.expect_count(ops, &[0])?;
-                    (Reg(0), Reg(1), 0)
-                }
-                ("jr", _) => {
-                    ctx.expect_count(ops, &[1])?;
-                    (Reg(0), ctx.reg(ops, 0)?, 0)
-                }
-                (_, 1) => (Reg(1), ctx.reg(ops, 0)?, 0),
-                (_, 2) => {
-                    let (base, offset) = ctx.mem(ops, 1)?;
-                    (ctx.reg(ops, 0)?, base, offset)
-                }
-                (_, 3) => (
-                    ctx.reg(ops, 0)?,
-                    ctx.reg(ops, 1)?,
-                    ctx.imm(ops, 2, -2048, 2047)? as i32,
-                ),
-                _ => {
-                    ctx.expect_count(ops, &[1, 2, 3])?;
-                    unreachable!()
-                }
-            };
-            let link = (rd != Reg(0)).then_some((rd, next));
-            Ok((
-                vec![],
-                Some(Terminator::JumpIndirect { base, offset, link }),
-            ))
-        }
+        "cm.jt" | "cm.jalt" => table_jump(ctx, mnemonic, ops),
+        "jr" | "ret" | "jalr" => jump_to_register(ctx, mnemonic, ops),
         _ => crate::ext::lower(ctx, mnemonic, ops)?
             .ok_or_else(|| ctx.error_at_item(format!("unknown instruction `{mnemonic}`"))),
     }
+}
+
+fn load(ctx: &Ctx, ops: &[Operand], size: u8, signed: bool) -> Result<Lowered, Diagnostic> {
+    ctx.expect_count(ops, &[2])?;
+    let dst = ctx.reg(ops, 0)?;
+    if let Operand::Sym(..) = ops[1] {
+        let addr = Value::Imm(ctx.target(ops, 1)?);
+        if dst == Reg(0) {
+            return straight(vec![]);
+        }
+        return straight(vec![
+            Op::Mov { dst, src: addr },
+            Op::Load {
+                dst,
+                base: dst,
+                offset: 0,
+                size,
+                signed,
+            },
+        ]);
+    }
+    let (base, offset) = ctx.mem(ops, 1)?;
+    if dst == Reg(0) {
+        return straight(vec![]);
+    }
+    straight(vec![Op::Load {
+        dst,
+        base,
+        offset,
+        size,
+        signed,
+    }])
+}
+
+fn store(ctx: &Ctx, ops: &[Operand], size: u8) -> Result<Lowered, Diagnostic> {
+    if let [_, Operand::Sym(..), _] = ops {
+        let scratch = ctx.reg(ops, 2)?;
+        return straight(vec![
+            Op::Mov {
+                dst: scratch,
+                src: Value::Imm(ctx.target(ops, 1)?),
+            },
+            Op::Store {
+                src: ctx.value(ops, 0)?,
+                base: scratch,
+                offset: 0,
+                size,
+            },
+        ]);
+    }
+    ctx.expect_count(ops, &[2])?;
+    let (base, offset) = ctx.mem(ops, 1)?;
+    straight(vec![Op::Store {
+        src: ctx.value(ops, 0)?,
+        base,
+        offset,
+        size,
+    }])
+}
+
+fn branch(
+    ctx: &Ctx,
+    ops: &[Operand],
+    kind: (Cond, bool, Option<bool>),
+) -> Result<Lowered, Diagnostic> {
+    let next = ctx.next;
+
+    let (cond, swap, zero) = kind;
+    let (a, b, target) = match zero {
+        None => {
+            ctx.expect_count(ops, &[3])?;
+            (ctx.value(ops, 0)?, ctx.value(ops, 1)?, ctx.target(ops, 2)?)
+        }
+        Some(zero_first) => {
+            ctx.expect_count(ops, &[2])?;
+            let reg = ctx.value(ops, 0)?;
+            let zero = Value::Imm(0);
+            let (a, b) = if zero_first { (zero, reg) } else { (reg, zero) };
+            (a, b, ctx.target(ops, 1)?)
+        }
+    };
+    let (a, b) = if swap { (b, a) } else { (a, b) };
+    Ok((
+        vec![],
+        Some(Terminator::Branch {
+            cond,
+            a,
+            b,
+            target,
+            fallthrough: next,
+        }),
+    ))
+}
+
+fn table_jump(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Diagnostic> {
+    let next = ctx.next;
+
+    ctx.expect_count(ops, &[1])?;
+    let call = mnemonic == "cm.jalt";
+    let (lo, hi) = if call { (32, 255) } else { (0, 31) };
+    let target = Reg(FIRST_TEMP);
+    let load = Op::Load {
+        dst: target,
+        base: JVT,
+        offset: 4 * ctx.imm(ops, 0, lo, hi)? as i32,
+        size: 4,
+        signed: false,
+    };
+    let jump = Terminator::JumpIndirect {
+        base: target,
+        offset: 0,
+        link: call.then_some((Reg(1), next)),
+    };
+    Ok((vec![load], Some(jump)))
+}
+
+fn jump_to_register(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Lowered, Diagnostic> {
+    let next = ctx.next;
+
+    let (rd, base, offset) = match (mnemonic, ops.len()) {
+        ("ret", _) => {
+            ctx.expect_count(ops, &[0])?;
+            (Reg(0), Reg(1), 0)
+        }
+        ("jr", _) => {
+            ctx.expect_count(ops, &[1])?;
+            (Reg(0), ctx.reg(ops, 0)?, 0)
+        }
+        (_, 1) => (Reg(1), ctx.reg(ops, 0)?, 0),
+        (_, 2) => {
+            let (base, offset) = ctx.mem(ops, 1)?;
+            (ctx.reg(ops, 0)?, base, offset)
+        }
+        (_, 3) => (
+            ctx.reg(ops, 0)?,
+            ctx.reg(ops, 1)?,
+            ctx.imm(ops, 2, -2048, 2047)? as i32,
+        ),
+        _ => {
+            ctx.expect_count(ops, &[1, 2, 3])?;
+            unreachable!()
+        }
+    };
+    let link = (rd != Reg(0)).then_some((rd, next));
+    Ok((
+        vec![],
+        Some(Terminator::JumpIndirect { base, offset, link }),
+    ))
 }

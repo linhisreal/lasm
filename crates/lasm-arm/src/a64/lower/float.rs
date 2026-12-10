@@ -65,99 +65,22 @@ impl Lowerer<'_> {
     pub(crate) fn float(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         match mnemonic {
             "fadd" | "fsub" | "fmul" | "fdiv" | "fnmul" | "fmin" | "fmax" | "fminnm" | "fmaxnm" => {
-                self.count(ops, &[3])?;
-                let (d, bits) = self.scalar(ops, 0)?;
-                let a = self.fvalue(ops, 1, bits)?;
-                let b = self.fvalue(ops, 2, bits)?;
-                let (op, control) = match mnemonic {
-                    "fadd" => (FloatOp::Add, None),
-                    "fsub" => (FloatOp::Sub, None),
-                    "fmul" | "fnmul" => (FloatOp::Mul, None),
-                    "fdiv" => (FloatOp::Div, None),
-                    "fmin" => (FloatOp::Min, Some(0)),
-                    "fmax" => (FloatOp::Max, Some(0)),
-                    "fminnm" => (FloatOp::Min, Some(NUMBER)),
-                    _ => (FloatOp::Max, Some(NUMBER)),
-                };
-                let mut r = self.fop(op, bits, [a, b].concat(), control);
-                if mnemonic == "fnmul" {
-                    r = self.negate(&r, bits);
-                }
-                self.write_vector(d, &r);
+                self.float_arithmetic(mnemonic, ops)?;
             }
             "fabs" | "fneg" | "fsqrt" => {
-                self.count(ops, &[2])?;
-                let (d, bits) = self.scalar(ops, 0)?;
-                let a = self.fvalue(ops, 1, bits)?;
-                let r = match mnemonic {
-                    "fabs" => {
-                        let mut r = a.clone();
-                        let top = r.len() - 1;
-                        r[top] = self.bin(BinOp::And, a[top], Value::Imm(fields(bits).0 - 1));
-                        r
-                    }
-                    "fneg" => self.negate(&a, bits),
-                    _ => self.fop(FloatOp::Sqrt, bits, a, None),
-                };
-                self.write_vector(d, &r);
+                self.float_unary(mnemonic, ops)?;
             }
             "fmadd" | "fmsub" | "fnmadd" | "fnmsub" => {
-                self.count(ops, &[4])?;
-                let (d, bits) = self.scalar(ops, 0)?;
-                let n = self.fvalue(ops, 1, bits)?;
-                let m = self.fvalue(ops, 2, bits)?;
-                let a = self.fvalue(ops, 3, bits)?;
-                // Bit 0 negates the product, bit 1 the addend.
-                let neg = match mnemonic {
-                    "fmadd" => 0,
-                    "fmsub" => 1,
-                    "fnmadd" => 3,
-                    _ => 2,
-                };
-                let args = [n, m, a, vec![Value::Imm(neg)]].concat();
-                let r = self.fop(FloatOp::Fma, bits, args, None);
-                self.write_vector(d, &r);
+                self.float_multiply_add(mnemonic, ops)?;
             }
             "fcmp" | "fcmpe" => {
-                self.count(ops, &[2])?;
-                let (_, bits) = self.scalar(ops, 0)?;
-                let a = self.fvalue(ops, 0, bits)?;
-                let b = self.fvalue(ops, 1, bits)?;
-                let signaling = (mnemonic == "fcmpe").then_some(SIGNALING);
-                let order = self.fop(FloatOp::Compare, bits, [a, b].concat(), signaling)[0];
-                let flags = self.compared(order);
-                self.produce_order(order, flags);
+                self.float_compare(mnemonic, ops)?;
             }
             "fccmp" | "fccmpe" => {
-                self.count(ops, &[4])?;
-                let (_, bits) = self.scalar(ops, 0)?;
-                let a = self.fvalue(ops, 0, bits)?;
-                let b = self.fvalue(ops, 1, bits)?;
-                let nzcv = self.int(ops, 2, 0, 15)? as u32;
-                let c = self.cond(ops, 3)?;
-                let test = self.test(c);
-                let signaling = (mnemonic == "fccmpe").then_some(SIGNALING);
-                let order = self.fop(FloatOp::Compare, bits, [a, b].concat(), signaling)[0];
-                let compared = self.compared(order);
-                let flags = std::array::from_fn(|n| {
-                    let otherwise = Value::Imm(nzcv >> (3 - n) & 1);
-                    self.select(test, compared[n], otherwise)
-                });
-                self.set_nzcv(flags);
+                self.float_cond_compare(mnemonic, ops)?;
             }
             "fcsel" => {
-                self.count(ops, &[4])?;
-                let (d, bits) = self.scalar(ops, 0)?;
-                let a = self.fvalue(ops, 1, bits)?;
-                let b = self.fvalue(ops, 2, bits)?;
-                let c = self.cond(ops, 3)?;
-                let test = self.test(c);
-                let r: Words = a
-                    .iter()
-                    .zip(&b)
-                    .map(|(&x, &y)| self.select(test, x, y))
-                    .collect();
-                self.write_vector(d, &r);
+                self.float_select(ops)?;
             }
             "fmov" if matches!(ops.get(1), Some(Operand::Float(_))) => {
                 self.count(ops, &[2])?;
@@ -168,19 +91,7 @@ impl Lowerer<'_> {
                 self.write_vector(d, &float_words(*x, bits));
             }
             "fcvt" => {
-                self.count(ops, &[2])?;
-                let (d, to) = self.scalar(ops, 0)?;
-                let (_, from) = self.scalar(ops, 1)?;
-                let a = self.fvalue(ops, 1, from)?;
-                let r = match (from, to) {
-                    (32, 64) => self.fop(FloatOp::Widen, 32, a, None),
-                    (64, 32) => self.fop(FloatOp::Narrow, 64, a, None),
-                    (16, 32) => self.fop(FloatOp::Widen, 16, a, None),
-                    (16, 64) => self.widen_twice(a, None),
-                    (_, 16) => self.fop(FloatOp::Halve, from, a, None),
-                    _ => a,
-                };
-                self.write_vector(d, &r);
+                self.float_resize(ops)?;
             }
             "fcvtxn" => {
                 self.count(ops, &[2])?;
@@ -190,40 +101,10 @@ impl Lowerer<'_> {
                 self.write_vector(d, &r);
             }
             "scvtf" | "ucvtf" => {
-                self.count(ops, &[2, 3])?;
-                let (d, bits) = self.scalar(ops, 0)?;
-                let limit = self.integer_bits(ops, 1, bits);
-                let fraction = self.fraction(ops, limit)?;
-                let signed = mnemonic == "scvtf";
-                let (x, wide) = match ops.get(1) {
-                    Some(Operand::Reg(g)) => (self.read(*g), g.wide),
-                    _ => {
-                        let (v, from) = self.scalar(ops, 1)?;
-                        let mut x = self.read_vector(v);
-                        if from == 16 {
-                            x = self.extend(&x, 2, signed, 1);
-                        }
-                        (x, from == 64)
-                    }
-                };
-                let r = self.fixed_to_float(&x, wide, bits, signed, None, fraction);
-                self.write_vector(d, &r);
+                self.float_from_int(mnemonic, ops)?;
             }
             "frintn" | "frinta" | "frintm" | "frintp" | "frintz" | "frintx" | "frinti" => {
-                self.count(ops, &[2])?;
-                let (d, bits) = self.scalar(ops, 0)?;
-                let a = self.fvalue(ops, 1, bits)?;
-                let control = match mnemonic {
-                    "frintn" => NO_INEXACT,
-                    "frinti" => NO_INEXACT | CURRENT,
-                    "frinta" => AWAY | NO_INEXACT,
-                    "frintm" => DOWN | NO_INEXACT,
-                    "frintp" => UP | NO_INEXACT,
-                    "frintz" => ZERO_WARD | NO_INEXACT,
-                    _ => CURRENT,
-                };
-                let r = self.fop(FloatOp::Integral, bits, a, Some(control));
-                self.write_vector(d, &r);
+                self.float_round(mnemonic, ops)?;
             }
             _ => {
                 let Some(rest) = mnemonic.strip_prefix("fcvt") else {
@@ -271,6 +152,170 @@ impl Lowerer<'_> {
             }
         }
         Ok(true)
+    }
+
+    fn float_arithmetic(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3])?;
+        let (d, bits) = self.scalar(ops, 0)?;
+        let a = self.fvalue(ops, 1, bits)?;
+        let b = self.fvalue(ops, 2, bits)?;
+        let (op, control) = match mnemonic {
+            "fadd" => (FloatOp::Add, None),
+            "fsub" => (FloatOp::Sub, None),
+            "fmul" | "fnmul" => (FloatOp::Mul, None),
+            "fdiv" => (FloatOp::Div, None),
+            "fmin" => (FloatOp::Min, Some(0)),
+            "fmax" => (FloatOp::Max, Some(0)),
+            "fminnm" => (FloatOp::Min, Some(NUMBER)),
+            _ => (FloatOp::Max, Some(NUMBER)),
+        };
+        let mut r = self.fop(op, bits, [a, b].concat(), control);
+        if mnemonic == "fnmul" {
+            r = self.negate(&r, bits);
+        }
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn float_unary(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let (d, bits) = self.scalar(ops, 0)?;
+        let a = self.fvalue(ops, 1, bits)?;
+        let r = match mnemonic {
+            "fabs" => {
+                let mut r = a.clone();
+                let top = r.len() - 1;
+                r[top] = self.bin(BinOp::And, a[top], Value::Imm(fields(bits).0 - 1));
+                r
+            }
+            "fneg" => self.negate(&a, bits),
+            _ => self.fop(FloatOp::Sqrt, bits, a, None),
+        };
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn float_multiply_add(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[4])?;
+        let (d, bits) = self.scalar(ops, 0)?;
+        let n = self.fvalue(ops, 1, bits)?;
+        let m = self.fvalue(ops, 2, bits)?;
+        let a = self.fvalue(ops, 3, bits)?;
+        // Bit 0 negates the product, bit 1 the addend.
+        let neg = match mnemonic {
+            "fmadd" => 0,
+            "fmsub" => 1,
+            "fnmadd" => 3,
+            _ => 2,
+        };
+        let args = [n, m, a, vec![Value::Imm(neg)]].concat();
+        let r = self.fop(FloatOp::Fma, bits, args, None);
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn float_compare(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let (_, bits) = self.scalar(ops, 0)?;
+        let a = self.fvalue(ops, 0, bits)?;
+        let b = self.fvalue(ops, 1, bits)?;
+        let signaling = (mnemonic == "fcmpe").then_some(SIGNALING);
+        let order = self.fop(FloatOp::Compare, bits, [a, b].concat(), signaling)[0];
+        let flags = self.compared(order);
+        self.produce_order(order, flags);
+        Ok(())
+    }
+
+    fn float_cond_compare(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[4])?;
+        let (_, bits) = self.scalar(ops, 0)?;
+        let a = self.fvalue(ops, 0, bits)?;
+        let b = self.fvalue(ops, 1, bits)?;
+        let nzcv = self.int(ops, 2, 0, 15)? as u32;
+        let c = self.cond(ops, 3)?;
+        let test = self.test(c);
+        let signaling = (mnemonic == "fccmpe").then_some(SIGNALING);
+        let order = self.fop(FloatOp::Compare, bits, [a, b].concat(), signaling)[0];
+        let compared = self.compared(order);
+        let flags = std::array::from_fn(|n| {
+            let otherwise = Value::Imm(nzcv >> (3 - n) & 1);
+            self.select(test, compared[n], otherwise)
+        });
+        self.set_nzcv(flags);
+        Ok(())
+    }
+
+    fn float_select(&mut self, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[4])?;
+        let (d, bits) = self.scalar(ops, 0)?;
+        let a = self.fvalue(ops, 1, bits)?;
+        let b = self.fvalue(ops, 2, bits)?;
+        let c = self.cond(ops, 3)?;
+        let test = self.test(c);
+        let r: Words = a
+            .iter()
+            .zip(&b)
+            .map(|(&x, &y)| self.select(test, x, y))
+            .collect();
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn float_resize(&mut self, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let (d, to) = self.scalar(ops, 0)?;
+        let (_, from) = self.scalar(ops, 1)?;
+        let a = self.fvalue(ops, 1, from)?;
+        let r = match (from, to) {
+            (32, 64) => self.fop(FloatOp::Widen, 32, a, None),
+            (64, 32) => self.fop(FloatOp::Narrow, 64, a, None),
+            (16, 32) => self.fop(FloatOp::Widen, 16, a, None),
+            (16, 64) => self.widen_twice(a, None),
+            (_, 16) => self.fop(FloatOp::Halve, from, a, None),
+            _ => a,
+        };
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn float_from_int(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2, 3])?;
+        let (d, bits) = self.scalar(ops, 0)?;
+        let limit = self.integer_bits(ops, 1, bits);
+        let fraction = self.fraction(ops, limit)?;
+        let signed = mnemonic == "scvtf";
+        let (x, wide) = match ops.get(1) {
+            Some(Operand::Reg(g)) => (self.read(*g), g.wide),
+            _ => {
+                let (v, from) = self.scalar(ops, 1)?;
+                let mut x = self.read_vector(v);
+                if from == 16 {
+                    x = self.extend(&x, 2, signed, 1);
+                }
+                (x, from == 64)
+            }
+        };
+        let r = self.fixed_to_float(&x, wide, bits, signed, None, fraction);
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn float_round(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let (d, bits) = self.scalar(ops, 0)?;
+        let a = self.fvalue(ops, 1, bits)?;
+        let control = match mnemonic {
+            "frintn" => NO_INEXACT,
+            "frinti" => NO_INEXACT | CURRENT,
+            "frinta" => AWAY | NO_INEXACT,
+            "frintm" => DOWN | NO_INEXACT,
+            "frintp" => UP | NO_INEXACT,
+            "frintz" => ZERO_WARD | NO_INEXACT,
+            _ => CURRENT,
+        };
+        let r = self.fop(FloatOp::Integral, bits, a, Some(control));
+        self.write_vector(d, &r);
+        Ok(())
     }
 
     pub(crate) fn scalar(&self, ops: &[Operand], i: usize) -> Result<(Vreg, u8)> {

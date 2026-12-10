@@ -82,37 +82,13 @@ impl Lowerer<'_> {
             }
             "udiv" | "sdiv" => self.divide(mnemonic == "sdiv", ops)?,
             "sxtb" | "sxth" | "sxtw" | "uxtb" | "uxth" => {
-                self.count(ops, &[2])?;
-                let (d, n) = (self.reg(ops, 0)?, self.reg(ops, 1)?);
-                let (bytes, signed) = match mnemonic {
-                    "sxtb" => (1, true),
-                    "sxth" => (2, true),
-                    "sxtw" => (4, true),
-                    "uxtb" => (1, false),
-                    _ => (2, false),
-                };
-                let value = self.read(n);
-                let result = self.extend(&value, bytes, signed, if d.wide { 2 } else { 1 });
-                self.write(d, &result);
+                self.extension_of(mnemonic, ops)?;
             }
             "ubfx" | "sbfx" | "ubfiz" | "sbfiz" | "bfi" | "bfxil" | "bfc" => {
                 self.bitfield(mnemonic, ops)?
             }
             "extr" => {
-                self.count(ops, &[4])?;
-                let d = self.reg(ops, 0)?;
-                let (n, m) = (self.reg(ops, 1)?, self.reg(ops, 2)?);
-                let width = if d.wide { 64 } else { 32 };
-                let lsb = self.int(ops, 3, 0, width - 1)? as u32;
-                let (n, m) = (self.read(n), self.read(m));
-                let result = if lsb == 0 {
-                    m
-                } else {
-                    let low = self.shift_const(Shift::Lsr, &m, lsb);
-                    let high = self.shift_const(Shift::Lsl, &n, width as u32 - lsb);
-                    self.logic(BinOp::Or, &low, &high)
-                };
-                self.write(d, &result);
+                self.extract_pair(ops)?;
             }
             "mrs" | "msr" => self.system_register(mnemonic == "mrs", ops)?,
             "clz" | "cls" | "rev" | "rev16" | "rev32" | "rev64" | "rbit" => {
@@ -125,21 +101,7 @@ impl Lowerer<'_> {
             // Memory is always coherent, so there is nothing to clean.
             "dc" | "ic" => {}
             "adr" | "adrp" => {
-                self.count(ops, &[2])?;
-                let d = self.reg(ops, 0)?;
-                let addr = match &ops[1] {
-                    Operand::Sym(name, offset) | Operand::Reloc(Reloc::Got, name, offset) => {
-                        self.symbol(1, name, *offset)?
-                    }
-                    _ => return Err(self.error_at(1, "expected a label")),
-                };
-                let addr = if mnemonic == "adrp" {
-                    addr & !0xFFF
-                } else {
-                    addr
-                };
-                let value = self.imm(addr as i64, true);
-                self.write(d, &value);
+                self.address_of(mnemonic, ops)?;
             }
             "ldr" | "ldrb" | "ldrh" | "ldrsb" | "ldrsh" | "ldrsw" | "ldur" | "ldurb" | "ldurh"
             | "ldursb" | "ldursh" | "ldursw" | "ldp" | "ldpsw" | "ldnp" | "ldar" | "ldarb"
@@ -164,26 +126,7 @@ impl Lowerer<'_> {
                 self.mov(Reg(X30 + 1), ZERO);
                 return Ok(Some(Terminator::Jump(target)));
             }
-            "br" | "blr" | "ret" => {
-                let base = match ops {
-                    [] if mnemonic == "ret" => xlo(30),
-                    // `braa` names what the signature was made with too.
-                    [_] | [_, Operand::Reg(_)] => slot(self.reg(ops, 0)?)
-                        .ok_or_else(|| self.error_at(0, "cannot jump through the zero register"))?,
-                    _ => return Err(self.error(format!("`{mnemonic}` takes 1 operand"))),
-                };
-                let link = if mnemonic == "blr" {
-                    self.mov(Reg(X30 + 1), ZERO);
-                    Some((xlo(30), self.pc + 4))
-                } else {
-                    None
-                };
-                return Ok(Some(Terminator::JumpIndirect {
-                    base,
-                    offset: 0,
-                    link,
-                }));
-            }
+            "br" | "blr" | "ret" => return self.jump_to_register(mnemonic, ops).map(Some),
             "cbz" | "cbnz" => {
                 self.count(ops, &[2])?;
                 let value = self.read(self.reg(ops, 0)?);
@@ -195,30 +138,9 @@ impl Lowerer<'_> {
                 };
                 return self.branch((cond, x, y), ops, 1).map(Some);
             }
-            "tbz" | "tbnz" => {
-                self.count(ops, &[3])?;
-                let r = self.reg(ops, 0)?;
-                let bit = self.int(ops, 1, 0, if r.wide { 63 } else { 31 })? as u32;
-                let value = self.read(r);
-                let word = value[(bit / 32) as usize];
-                let set = self.bin(BinOp::And, word, Value::Imm(1 << (bit % 32)));
-                let cond = if mnemonic == "tbz" {
-                    IrCond::Eq
-                } else {
-                    IrCond::Ne
-                };
-                return self.branch((cond, set, ZERO), ops, 2).map(Some);
-            }
+            "tbz" | "tbnz" => return self.test_and_branch(mnemonic, ops).map(Some),
             "svc" => {
-                self.leave_streaming();
-                let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
-                reads.extend([Reg(xlo(1).0 + 1), Reg(X8), Reg(X8 + 1)]);
-                let mut writes = vec![xlo(0), Reg(xlo(0).0 + 1)];
-                if self.program.interprets {
-                    // A new length turns `za` off.
-                    writes.push(Reg(super::sve::SVCR));
-                }
-                self.push(Op::Syscall { reads, writes });
+                self.system_call()?;
             }
             "brk" | "udf" | "hlt" => {
                 let code = match ops.first() {
@@ -230,6 +152,108 @@ impl Lowerer<'_> {
             _ => return Err(self.error(format!("`{mnemonic}` is not supported yet"))),
         }
         Ok(None)
+    }
+
+    fn extension_of(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let (d, n) = (self.reg(ops, 0)?, self.reg(ops, 1)?);
+        let (bytes, signed) = match mnemonic {
+            "sxtb" => (1, true),
+            "sxth" => (2, true),
+            "sxtw" => (4, true),
+            "uxtb" => (1, false),
+            _ => (2, false),
+        };
+        let value = self.read(n);
+        let result = self.extend(&value, bytes, signed, if d.wide { 2 } else { 1 });
+        self.write(d, &result);
+        Ok(())
+    }
+
+    fn extract_pair(&mut self, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[4])?;
+        let d = self.reg(ops, 0)?;
+        let (n, m) = (self.reg(ops, 1)?, self.reg(ops, 2)?);
+        let width = if d.wide { 64 } else { 32 };
+        let lsb = self.int(ops, 3, 0, width - 1)? as u32;
+        let (n, m) = (self.read(n), self.read(m));
+        let result = if lsb == 0 {
+            m
+        } else {
+            let low = self.shift_const(Shift::Lsr, &m, lsb);
+            let high = self.shift_const(Shift::Lsl, &n, width as u32 - lsb);
+            self.logic(BinOp::Or, &low, &high)
+        };
+        self.write(d, &result);
+        Ok(())
+    }
+
+    fn address_of(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        let d = self.reg(ops, 0)?;
+        let addr = match &ops[1] {
+            Operand::Sym(name, offset) | Operand::Reloc(Reloc::Got, name, offset) => {
+                self.symbol(1, name, *offset)?
+            }
+            _ => return Err(self.error_at(1, "expected a label")),
+        };
+        let addr = if mnemonic == "adrp" {
+            addr & !0xFFF
+        } else {
+            addr
+        };
+        let value = self.imm(addr as i64, true);
+        self.write(d, &value);
+        Ok(())
+    }
+
+    fn jump_to_register(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Terminator> {
+        let base = match ops {
+            [] if mnemonic == "ret" => xlo(30),
+            // `braa` names what the signature was made with too.
+            [_] | [_, Operand::Reg(_)] => slot(self.reg(ops, 0)?)
+                .ok_or_else(|| self.error_at(0, "cannot jump through the zero register"))?,
+            _ => return Err(self.error(format!("`{mnemonic}` takes 1 operand"))),
+        };
+        let link = if mnemonic == "blr" {
+            self.mov(Reg(X30 + 1), ZERO);
+            Some((xlo(30), self.pc + 4))
+        } else {
+            None
+        };
+        Ok(Terminator::JumpIndirect {
+            base,
+            offset: 0,
+            link,
+        })
+    }
+
+    fn test_and_branch(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Terminator> {
+        self.count(ops, &[3])?;
+        let r = self.reg(ops, 0)?;
+        let bit = self.int(ops, 1, 0, if r.wide { 63 } else { 31 })? as u32;
+        let value = self.read(r);
+        let word = value[(bit / 32) as usize];
+        let set = self.bin(BinOp::And, word, Value::Imm(1 << (bit % 32)));
+        let cond = if mnemonic == "tbz" {
+            IrCond::Eq
+        } else {
+            IrCond::Ne
+        };
+        self.branch((cond, set, ZERO), ops, 2)
+    }
+
+    fn system_call(&mut self) -> Result<()> {
+        self.leave_streaming();
+        let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
+        reads.extend([Reg(xlo(1).0 + 1), Reg(X8), Reg(X8 + 1)]);
+        let mut writes = vec![xlo(0), Reg(xlo(0).0 + 1)];
+        if self.program.interprets {
+            // A new length turns `za` off.
+            writes.push(Reg(super::sve::SVCR));
+        }
+        self.push(Op::Syscall { reads, writes });
+        Ok(())
     }
 
     // Operands.

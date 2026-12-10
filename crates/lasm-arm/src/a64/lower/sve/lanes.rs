@@ -115,35 +115,10 @@ impl Lowerer<'_> {
                 self.neon_words(if name == "mad" { "mla" } else { "mls" }, &turned)
             }
             _ if bitwise_immediate(name) && matches!(ops.last(), Some(Operand::Imm(_))) => {
-                let n = self.zreg(ops, 1)?;
-                let value = self.int(ops, 2, i64::MIN, i64::MAX)?;
-                let value = if matches!(name, "bic" | "orn" | "eon") {
-                    !value
-                } else {
-                    value
-                };
-                let op = match name {
-                    "and" | "bic" => BinOp::And,
-                    "orr" | "orn" => BinOp::Or,
-                    _ => BinOp::Xor,
-                };
-                let pattern = self.replicate(&self.imm(value, lane == 8), lane, self.span);
-                Ok(self.logic(op, &self.all(n), &pattern))
+                self.logic_with_immediate(name, lane, ops)
             }
             "asr" | "lsl" | "lsr" => self.shifted_lanes(name, lane, ops),
-            "asrd" => {
-                let by = self.int(ops, 2, 1, i64::from(bits))? as u32;
-                self.each(&ops[1..2], lane, true, |s, x| {
-                    if by == bits {
-                        return vec![ZERO; x[0].len()];
-                    }
-                    let sign = s.bin(BinOp::Sra, x[0][x[0].len() - 1], Value::Imm(31));
-                    let low = s.imm(((1u64 << by) - 1) as i64, lane == 8);
-                    let bias = s.logic(BinOp::And, &vec![sign; low.len()], &low);
-                    let sum = s.add(&x[0], &bias);
-                    s.shift_const(Shift::Asr, &sum, by)
-                })
-            }
+            "asrd" => self.shift_to_divide(lane, ops),
             "smulh" | "umulh" => self.each(&ops[1..], lane, signed, |s, x| {
                 s.high_product(&x[0], &x[1], lane, signed)
             }),
@@ -231,17 +206,7 @@ impl Lowerer<'_> {
                 })
             }
             "sqdmulh" | "sqrdmulh" if matches!(lane, 1 | 8) => {
-                let rounds = name == "sqrdmulh";
-                self.each(&ops[1..], lane, true, |s, x| {
-                    if lane == 1 {
-                        let p = s.bin(BinOp::Mul, x[0][0], x[1][0]);
-                        let half = if rounds { 0x40 } else { 0 };
-                        let p = s.bin(BinOp::Add, p, Value::Imm(half));
-                        let r = s.bin(BinOp::Sra, p, Value::Imm(7));
-                        return vec![s.clamp(r, -128, 127)];
-                    }
-                    s.doubled_high_wide(&[ZERO; 2], &x[0], &x[1], rounds, false)
-                })
+                self.doubled_high_lanes(name, lane, ops)
             }
             "sqrdmlah" | "sqrdmlsh" => {
                 self.count(ops, &[3])?;
@@ -250,48 +215,9 @@ impl Lowerer<'_> {
                 })
             }
             "addp" | "smaxp" | "sminp" | "umaxp" | "uminp" | "faddp" | "fmaxp" | "fminp"
-            | "fmaxnmp" | "fminnmp" => {
-                self.count(ops, &[3])?;
-                let from = self.sources(ops, 1, lane)?;
-                Ok(self.build(self.shape(lane), |s, k| {
-                    let source = &from[usize::from(k % 2)];
-                    let x = s.lane(source, lane, k & !1, signed);
-                    let y = s.lane(source, lane, k | 1, signed);
-                    if name.starts_with('f') {
-                        s.combine_floats(name, &x, &y, bits as u8)
-                    } else {
-                        s.combine(name, &x, &y, signed)
-                    }
-                }))
-            }
-            "bsl" | "bsl1n" | "bsl2n" | "nbsl" => {
-                self.count(ops, &[4])?;
-                let mut x = self.all(self.zreg(ops, 1)?);
-                let mut y = self.all(self.zreg(ops, 2)?);
-                let pick = self.all(self.zreg(ops, 3)?);
-                if name == "bsl1n" {
-                    x = self.not(&x);
-                }
-                if name == "bsl2n" {
-                    y = self.not(&y);
-                }
-                let differ = self.logic(BinOp::Xor, &x, &y);
-                let taken = self.logic(BinOp::And, &differ, &pick);
-                let r = self.logic(BinOp::Xor, &y, &taken);
-                Ok(if name == "nbsl" { self.not(&r) } else { r })
-            }
-            "xar" => {
-                let by = self.int(ops, 3, 1, i64::from(bits))? as u32 % bits;
-                self.each(&ops[1..3], lane, false, |s, x| {
-                    let x = s.logic(BinOp::Xor, &x[0], &x[1]);
-                    if lane >= 4 {
-                        return s.shift_const(Shift::Ror, &x, by);
-                    }
-                    let down = s.bin(BinOp::Srl, x[0], Value::Imm(by));
-                    let up = s.bin(BinOp::Sll, x[0], Value::Imm(bits - by));
-                    vec![s.bin(BinOp::Or, down, up)]
-                })
-            }
+            | "fmaxnmp" | "fminnmp" => self.pairwise_lanes(name, lane, ops),
+            "bsl" | "bsl1n" | "bsl2n" | "nbsl" => self.select_bits(name, ops),
+            "xar" => self.xor_and_rotate(lane, ops),
             "aese" | "aesd" | "sm4e" => {
                 self.count(ops, &[3])?;
                 self.neon_words(name, &[plain(&ops[0]), plain(&ops[2])])
@@ -304,6 +230,103 @@ impl Lowerer<'_> {
                 self.neon_words(name, &rest)
             }
         }
+    }
+
+    fn logic_with_immediate(&mut self, name: &str, lane: u8, ops: &[Operand]) -> Result<Words> {
+        let n = self.zreg(ops, 1)?;
+        let value = self.int(ops, 2, i64::MIN, i64::MAX)?;
+        let value = if matches!(name, "bic" | "orn" | "eon") {
+            !value
+        } else {
+            value
+        };
+        let op = match name {
+            "and" | "bic" => BinOp::And,
+            "orr" | "orn" => BinOp::Or,
+            _ => BinOp::Xor,
+        };
+        let pattern = self.replicate(&self.imm(value, lane == 8), lane, self.span);
+        Ok(self.logic(op, &self.all(n), &pattern))
+    }
+
+    fn shift_to_divide(&mut self, lane: u8, ops: &[Operand]) -> Result<Words> {
+        let bits = 8 * u32::from(lane);
+
+        let by = self.int(ops, 2, 1, i64::from(bits))? as u32;
+        self.each(&ops[1..2], lane, true, |s, x| {
+            if by == bits {
+                return vec![ZERO; x[0].len()];
+            }
+            let sign = s.bin(BinOp::Sra, x[0][x[0].len() - 1], Value::Imm(31));
+            let low = s.imm(((1u64 << by) - 1) as i64, lane == 8);
+            let bias = s.logic(BinOp::And, &vec![sign; low.len()], &low);
+            let sum = s.add(&x[0], &bias);
+            s.shift_const(Shift::Asr, &sum, by)
+        })
+    }
+
+    fn doubled_high_lanes(&mut self, name: &str, lane: u8, ops: &[Operand]) -> Result<Words> {
+        let rounds = name == "sqrdmulh";
+        self.each(&ops[1..], lane, true, |s, x| {
+            if lane == 1 {
+                let p = s.bin(BinOp::Mul, x[0][0], x[1][0]);
+                let half = if rounds { 0x40 } else { 0 };
+                let p = s.bin(BinOp::Add, p, Value::Imm(half));
+                let r = s.bin(BinOp::Sra, p, Value::Imm(7));
+                return vec![s.clamp(r, -128, 127)];
+            }
+            s.doubled_high_wide(&[ZERO; 2], &x[0], &x[1], rounds, false)
+        })
+    }
+
+    fn pairwise_lanes(&mut self, name: &str, lane: u8, ops: &[Operand]) -> Result<Words> {
+        let bits = 8 * u32::from(lane);
+        let signed = name.starts_with('s');
+
+        self.count(ops, &[3])?;
+        let from = self.sources(ops, 1, lane)?;
+        Ok(self.build(self.shape(lane), |s, k| {
+            let source = &from[usize::from(k % 2)];
+            let x = s.lane(source, lane, k & !1, signed);
+            let y = s.lane(source, lane, k | 1, signed);
+            if name.starts_with('f') {
+                s.combine_floats(name, &x, &y, bits as u8)
+            } else {
+                s.combine(name, &x, &y, signed)
+            }
+        }))
+    }
+
+    fn select_bits(&mut self, name: &str, ops: &[Operand]) -> Result<Words> {
+        self.count(ops, &[4])?;
+        let mut x = self.all(self.zreg(ops, 1)?);
+        let mut y = self.all(self.zreg(ops, 2)?);
+        let pick = self.all(self.zreg(ops, 3)?);
+        if name == "bsl1n" {
+            x = self.not(&x);
+        }
+        if name == "bsl2n" {
+            y = self.not(&y);
+        }
+        let differ = self.logic(BinOp::Xor, &x, &y);
+        let taken = self.logic(BinOp::And, &differ, &pick);
+        let r = self.logic(BinOp::Xor, &y, &taken);
+        Ok(if name == "nbsl" { self.not(&r) } else { r })
+    }
+
+    fn xor_and_rotate(&mut self, lane: u8, ops: &[Operand]) -> Result<Words> {
+        let bits = 8 * u32::from(lane);
+
+        let by = self.int(ops, 3, 1, i64::from(bits))? as u32 % bits;
+        self.each(&ops[1..3], lane, false, |s, x| {
+            let x = s.logic(BinOp::Xor, &x[0], &x[1]);
+            if lane >= 4 {
+                return s.shift_const(Shift::Ror, &x, by);
+            }
+            let down = s.bin(BinOp::Srl, x[0], Value::Imm(by));
+            let up = s.bin(BinOp::Sll, x[0], Value::Imm(bits - by));
+            vec![s.bin(BinOp::Or, down, up)]
+        })
     }
 
     /// Arithmetic on bf16, the upper half of an f32. Rounding a sum or a product twice is the same

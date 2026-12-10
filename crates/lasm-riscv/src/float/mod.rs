@@ -206,40 +206,16 @@ fn classify(e: &mut Emit, top: Value, low: Option<Value>, shift: u32, max: u32) 
     e.bin(BinOp::Sll, Value::Imm(1), index)
 }
 
+fn result(f: u8, wide: bool) -> Vec<Reg> {
+    let (lo, hi) = words(f);
+    if wide { vec![lo, hi] } else { vec![lo] }
+}
+
 pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
     let mut e = Emit::new();
     match mnemonic {
         "flw" | "fsw" | "fld" | "fsd" => {
-            ctx.expect_count(ops, &[2])?;
-            let f = freg(ctx, ops, 0)?;
-            let (base, offset) = ctx.mem(ops, 1)?;
-            let (lo, hi) = words(f);
-            let wide = mnemonic.ends_with('d');
-            let load = mnemonic.starts_with("fl");
-            for (word, at) in [(lo, offset), (hi, offset + 4)]
-                .into_iter()
-                .take(1 + wide as usize)
-            {
-                e.ops.push(if load {
-                    Op::Load {
-                        dst: word,
-                        base,
-                        offset: at,
-                        size: 4,
-                        signed: false,
-                    }
-                } else {
-                    Op::Store {
-                        src: Value::Reg(word),
-                        base,
-                        offset: at,
-                        size: 4,
-                    }
-                });
-            }
-            if load && !wide {
-                e.box_f32(f);
-            }
+            load_or_store(ctx, &mut e, mnemonic, ops)?;
             return e.done().map(Some);
         }
         "fmv.x.w" | "fmv.x.s" => {
@@ -294,137 +270,21 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         return Ok(None);
     };
     let bits = if wide { 64 } else { 32 };
-    let result = |f: u8| -> Vec<Reg> {
-        let (lo, hi) = words(f);
-        if wide { vec![lo, hi] } else { vec![lo] }
-    };
     match base {
         "fadd" | "fsub" | "fmul" | "fdiv" | "fsqrt" => {
-            let unary = base == "fsqrt";
-            let (ops, frm) = rounding(ctx, ops, if unary { 2 } else { 3 })?;
-            let f = freg(ctx, ops, 0)?;
-            let mut args = float_args(ctx, &mut e, ops, 1, wide)?;
-            if !unary {
-                args.extend(float_args(ctx, &mut e, ops, 2, wide)?);
-            }
-            let op = match base {
-                "fadd" => FloatOp::Add,
-                "fsub" => FloatOp::Sub,
-                "fmul" => FloatOp::Mul,
-                "fdiv" => FloatOp::Div,
-                _ => FloatOp::Sqrt,
-            };
-            let dst = result(f);
-            e.float(ctx, op, bits, dst, args, control(ctx, frm));
-            if !wide {
-                e.box_f32(f);
-            }
+            arithmetic(ctx, &mut e, base, wide, ops)?;
         }
         "fmin" | "fmax" | "fminm" | "fmaxm" => {
-            ctx.expect_count(ops, &[3])?;
-            let f = freg(ctx, ops, 0)?;
-            let mut args = float_args(ctx, &mut e, ops, 1, wide)?;
-            args.extend(float_args(ctx, &mut e, ops, 2, wide)?);
-            let op = if base.starts_with("fmin") {
-                FloatOp::Min
-            } else {
-                FloatOp::Max
-            };
-            // The runtime gives RISC-V's min and max only on its exact path, never inline.
-            let word = control(ctx, None).unwrap_or(Value::Imm(0));
-            let dst = result(f);
-            if base.ends_with('m') {
-                let t: Vec<Reg> = dst.iter().map(|_| e.temp()).collect();
-                e.float(ctx, op, bits, t.clone(), args.clone(), Some(word));
-                let top = Value::Reg(t[t.len() - 1]);
-                let nan = if wide { 0x7FF8_0000 } else { 0x7FC0_0000 };
-                let top = e.nan_if_unordered(&args, bits, top, nan);
-                if wide {
-                    let low = e.nan_if_unordered(&args, bits, Value::Reg(t[0]), 0);
-                    e.set(dst[0], low);
-                }
-                e.set(dst[dst.len() - 1], top);
-            } else {
-                e.float(ctx, op, bits, dst, args, Some(word));
-            }
-            if !wide {
-                e.box_f32(f);
-            }
+            minimum_or_maximum(ctx, &mut e, base, wide, ops)?;
         }
         "fmadd" | "fmsub" | "fnmsub" | "fnmadd" => {
-            let (ops, frm) = rounding(ctx, ops, 4)?;
-            let f = freg(ctx, ops, 0)?;
-            let mut args = Vec::new();
-            for index in 1..4 {
-                args.extend(float_args(ctx, &mut e, ops, index, wide)?);
-            }
-            let neg = match base {
-                "fmadd" => 0,
-                "fmsub" => 2,
-                "fnmsub" => 1,
-                _ => 3,
-            };
-            args.push(Value::Imm(neg));
-            let dst = result(f);
-            e.float(ctx, FloatOp::Fma, bits, dst, args, control(ctx, frm));
-            if !wide {
-                e.box_f32(f);
-            }
+            multiply_add(ctx, &mut e, base, wide, ops)?;
         }
         "fsgnj" | "fsgnjn" | "fsgnjx" | "fmv" | "fneg" | "fabs" => {
-            let (kind, a, b) = signs(ctx, base, ops)?;
-            let f = freg(ctx, ops, 0)?;
-            let (top, low) = if wide {
-                (Value::Reg(words(a).1), Some(words(a).0))
-            } else {
-                (single(ctx, &mut e, a), None)
-            };
-            let other = match (wide, a == b) {
-                (true, _) => Value::Reg(words(b).1),
-                (false, true) => top,
-                (false, false) => single(ctx, &mut e, b),
-            };
-            let (dst_top, dst_low) = if wide {
-                (words(f).1, Some(words(f).0))
-            } else {
-                (words(f).0, None)
-            };
-            let sign = if kind == "fsgnj" && a == b {
-                top
-            } else {
-                let theirs = e.bin(BinOp::And, other, Value::Imm(SIGN));
-                match kind {
-                    "fsgnj" | "fsgnjn" => {
-                        let theirs = if kind == "fsgnjn" {
-                            e.bin(BinOp::Xor, theirs, Value::Imm(SIGN))
-                        } else {
-                            theirs
-                        };
-                        let mine = e.bin(BinOp::And, top, Value::Imm(!SIGN));
-                        e.bin(BinOp::Or, mine, theirs)
-                    }
-                    _ => e.bin(BinOp::Xor, top, theirs),
-                }
-            };
-            e.set(dst_top, sign);
-            if let (Some(dst_low), Some(low)) = (dst_low, low) {
-                e.set(dst_low, Value::Reg(low));
-            }
-            if !wide {
-                e.box_f32(f);
-            }
+            move_sign(ctx, &mut e, base, wide, ops)?;
         }
         "feq" | "flt" | "fle" | "fgt" | "fge" | "fltq" | "fleq" => {
-            ctx.expect_count(ops, &[3])?;
-            let rd = ctx.reg(ops, 0)?;
-            let (x, y) = if matches!(base, "fgt" | "fge") {
-                (2, 1)
-            } else {
-                (1, 2)
-            };
-            let x = float_args(ctx, &mut e, ops, x, wide)?;
-            let y = float_args(ctx, &mut e, ops, y, wide)?;
-            e.compare(ctx, base, bits, rd, x, y);
+            compare(ctx, &mut e, base, wide, ops)?;
         }
         "fli" => {
             ctx.expect_count(ops, &[2])?;
@@ -445,28 +305,247 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
             let f = freg(ctx, ops, 0)?;
             let args = float_args(ctx, &mut e, ops, 1, wide)?;
             let word = e.integral_word(ctx, base, frm);
-            let dst = result(f);
+            let dst = result(f, wide);
             e.float(ctx, FloatOp::Integral, bits, dst, args, Some(word));
             if !wide {
                 e.box_f32(f);
             }
         }
         "fclass" => {
-            ctx.expect_count(ops, &[2])?;
-            let rd = ctx.reg(ops, 0)?;
-            let x = freg(ctx, ops, 1)?;
-            let (lo, hi) = words(x);
-            let class = if wide {
-                classify(&mut e, Value::Reg(hi), Some(Value::Reg(lo)), 20, 0x7FF)
-            } else {
-                let top = single(ctx, &mut e, x);
-                classify(&mut e, top, None, 23, 0xFF)
-            };
-            e.set(rd, class);
+            class_of(ctx, &mut e, wide, ops)?;
         }
         _ => return Ok(None),
     }
     e.done().map(Some)
+}
+
+fn load_or_store(
+    ctx: &Ctx,
+    e: &mut Emit,
+    mnemonic: &str,
+    ops: &[Operand],
+) -> Result<(), Diagnostic> {
+    ctx.expect_count(ops, &[2])?;
+    let f = freg(ctx, ops, 0)?;
+    let (base, offset) = ctx.mem(ops, 1)?;
+    let (lo, hi) = words(f);
+    let wide = mnemonic.ends_with('d');
+    let load = mnemonic.starts_with("fl");
+    for (word, at) in [(lo, offset), (hi, offset + 4)]
+        .into_iter()
+        .take(1 + wide as usize)
+    {
+        e.ops.push(if load {
+            Op::Load {
+                dst: word,
+                base,
+                offset: at,
+                size: 4,
+                signed: false,
+            }
+        } else {
+            Op::Store {
+                src: Value::Reg(word),
+                base,
+                offset: at,
+                size: 4,
+            }
+        });
+    }
+    if load && !wide {
+        e.box_f32(f);
+    }
+    Ok(())
+}
+
+fn arithmetic(
+    ctx: &Ctx,
+    e: &mut Emit,
+    base: &str,
+    wide: bool,
+    ops: &[Operand],
+) -> Result<(), Diagnostic> {
+    let bits = if wide { 64 } else { 32 };
+
+    let unary = base == "fsqrt";
+    let (ops, frm) = rounding(ctx, ops, if unary { 2 } else { 3 })?;
+    let f = freg(ctx, ops, 0)?;
+    let mut args = float_args(ctx, e, ops, 1, wide)?;
+    if !unary {
+        args.extend(float_args(ctx, e, ops, 2, wide)?);
+    }
+    let op = match base {
+        "fadd" => FloatOp::Add,
+        "fsub" => FloatOp::Sub,
+        "fmul" => FloatOp::Mul,
+        "fdiv" => FloatOp::Div,
+        _ => FloatOp::Sqrt,
+    };
+    let dst = result(f, wide);
+    e.float(ctx, op, bits, dst, args, control(ctx, frm));
+    if !wide {
+        e.box_f32(f);
+    }
+    Ok(())
+}
+
+fn minimum_or_maximum(
+    ctx: &Ctx,
+    e: &mut Emit,
+    base: &str,
+    wide: bool,
+    ops: &[Operand],
+) -> Result<(), Diagnostic> {
+    let bits = if wide { 64 } else { 32 };
+
+    ctx.expect_count(ops, &[3])?;
+    let f = freg(ctx, ops, 0)?;
+    let mut args = float_args(ctx, e, ops, 1, wide)?;
+    args.extend(float_args(ctx, e, ops, 2, wide)?);
+    let op = if base.starts_with("fmin") {
+        FloatOp::Min
+    } else {
+        FloatOp::Max
+    };
+    // The runtime gives RISC-V's min and max only on its exact path, never inline.
+    let word = control(ctx, None).unwrap_or(Value::Imm(0));
+    let dst = result(f, wide);
+    if base.ends_with('m') {
+        let t: Vec<Reg> = dst.iter().map(|_| e.temp()).collect();
+        e.float(ctx, op, bits, t.clone(), args.clone(), Some(word));
+        let top = Value::Reg(t[t.len() - 1]);
+        let nan = if wide { 0x7FF8_0000 } else { 0x7FC0_0000 };
+        let top = e.nan_if_unordered(&args, bits, top, nan);
+        if wide {
+            let low = e.nan_if_unordered(&args, bits, Value::Reg(t[0]), 0);
+            e.set(dst[0], low);
+        }
+        e.set(dst[dst.len() - 1], top);
+    } else {
+        e.float(ctx, op, bits, dst, args, Some(word));
+    }
+    if !wide {
+        e.box_f32(f);
+    }
+    Ok(())
+}
+
+fn multiply_add(
+    ctx: &Ctx,
+    e: &mut Emit,
+    base: &str,
+    wide: bool,
+    ops: &[Operand],
+) -> Result<(), Diagnostic> {
+    let bits = if wide { 64 } else { 32 };
+
+    let (ops, frm) = rounding(ctx, ops, 4)?;
+    let f = freg(ctx, ops, 0)?;
+    let mut args = Vec::new();
+    for index in 1..4 {
+        args.extend(float_args(ctx, e, ops, index, wide)?);
+    }
+    let neg = match base {
+        "fmadd" => 0,
+        "fmsub" => 2,
+        "fnmsub" => 1,
+        _ => 3,
+    };
+    args.push(Value::Imm(neg));
+    let dst = result(f, wide);
+    e.float(ctx, FloatOp::Fma, bits, dst, args, control(ctx, frm));
+    if !wide {
+        e.box_f32(f);
+    }
+    Ok(())
+}
+
+fn move_sign(
+    ctx: &Ctx,
+    e: &mut Emit,
+    base: &str,
+    wide: bool,
+    ops: &[Operand],
+) -> Result<(), Diagnostic> {
+    let (kind, a, b) = signs(ctx, base, ops)?;
+    let f = freg(ctx, ops, 0)?;
+    let (top, low) = if wide {
+        (Value::Reg(words(a).1), Some(words(a).0))
+    } else {
+        (single(ctx, e, a), None)
+    };
+    let other = match (wide, a == b) {
+        (true, _) => Value::Reg(words(b).1),
+        (false, true) => top,
+        (false, false) => single(ctx, e, b),
+    };
+    let (dst_top, dst_low) = if wide {
+        (words(f).1, Some(words(f).0))
+    } else {
+        (words(f).0, None)
+    };
+    let sign = if kind == "fsgnj" && a == b {
+        top
+    } else {
+        let theirs = e.bin(BinOp::And, other, Value::Imm(SIGN));
+        match kind {
+            "fsgnj" | "fsgnjn" => {
+                let theirs = if kind == "fsgnjn" {
+                    e.bin(BinOp::Xor, theirs, Value::Imm(SIGN))
+                } else {
+                    theirs
+                };
+                let mine = e.bin(BinOp::And, top, Value::Imm(!SIGN));
+                e.bin(BinOp::Or, mine, theirs)
+            }
+            _ => e.bin(BinOp::Xor, top, theirs),
+        }
+    };
+    e.set(dst_top, sign);
+    if let (Some(dst_low), Some(low)) = (dst_low, low) {
+        e.set(dst_low, Value::Reg(low));
+    }
+    if !wide {
+        e.box_f32(f);
+    }
+    Ok(())
+}
+
+fn compare(
+    ctx: &Ctx,
+    e: &mut Emit,
+    base: &str,
+    wide: bool,
+    ops: &[Operand],
+) -> Result<(), Diagnostic> {
+    let bits = if wide { 64 } else { 32 };
+
+    ctx.expect_count(ops, &[3])?;
+    let rd = ctx.reg(ops, 0)?;
+    let (x, y) = if matches!(base, "fgt" | "fge") {
+        (2, 1)
+    } else {
+        (1, 2)
+    };
+    let x = float_args(ctx, e, ops, x, wide)?;
+    let y = float_args(ctx, e, ops, y, wide)?;
+    e.compare(ctx, base, bits, rd, x, y);
+    Ok(())
+}
+
+fn class_of(ctx: &Ctx, e: &mut Emit, wide: bool, ops: &[Operand]) -> Result<(), Diagnostic> {
+    ctx.expect_count(ops, &[2])?;
+    let rd = ctx.reg(ops, 0)?;
+    let x = freg(ctx, ops, 1)?;
+    let (lo, hi) = words(x);
+    let class = if wide {
+        classify(e, Value::Reg(hi), Some(Value::Reg(lo)), 20, 0x7FF)
+    } else {
+        let top = single(ctx, e, x);
+        classify(e, top, None, 23, 0xFF)
+    };
+    e.set(rd, class);
+    Ok(())
 }
 
 impl Emit {

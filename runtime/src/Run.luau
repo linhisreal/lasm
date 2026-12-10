@@ -14,6 +14,8 @@ export type Program = {
 	dataBase: number,
 	data: string,
 	bssSize: number,
+	-- A looping block's return to itself counts as this many dispatches.
+	loopBudget: number?,
 	blocks: (
 		regs: { [number]: number },
 		mem: buffer,
@@ -117,7 +119,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 
 	local pc = program.entry
 	local ok, err = pcall(function()
-		local dispatches = 0
+		local left = yieldEvery
+		local loopBudget = program.loopBudget or 1
 		while pc ~= 0 do
 			local block = blocks[pc]
 			if not block then
@@ -127,10 +130,11 @@ local function run(program: Program, options: RunOptions?): RunResult
 			if nextPc == nil then
 				return
 			end
+			left -= if nextPc == pc then loopBudget else 1
 			pc = nextPc
-			dispatches += 1
-			if dispatches % yieldEvery == 0 then
+			if left <= 0 then
 				yield()
+				left = yieldEvery
 			end
 		end
 		-- Returning from main lands on address 0, the initial return address. Block 0, when the

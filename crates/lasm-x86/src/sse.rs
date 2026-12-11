@@ -1,4 +1,4 @@
-use lasm_ir::{BinOp, DATA_BASE, Diagnostic, FloatOp, Op, Reg, Value};
+use lasm_ir::{BinOp, Diagnostic, FloatOp, Op, Reg, Value};
 
 use crate::lower::{CONTROL, Instr, Lowerer, MXCSR, RDI, is_vector, vector_slot};
 use crate::parser::{Mem, Operand, RegRef};
@@ -1025,10 +1025,11 @@ impl Lowerer<'_> {
     }
 }
 
-// Masked-out elements read and rewrite the always-mapped `DATA_BASE` instead, so they can't fault.
+// Masked-out elements read and rewrite the always-mapped, writable `%fs` block instead, so they
+// can't fault.
 impl Lowerer<'_> {
     fn guarded(&mut self, flag: Value, base: Value, offset: u32) -> (Reg, i32) {
-        let away = Value::Imm(DATA_BASE.wrapping_sub(offset));
+        let away = Value::Imm(self.tls_base.wrapping_sub(offset));
         let Value::Reg(at) = self.select(flag, base, away) else {
             unreachable!("a select lands in a temp")
         };

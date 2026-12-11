@@ -460,6 +460,8 @@ pub struct Program {
     pub entry: Addr,
     pub data: Vec<u8>,
     pub bss_size: u32,
+    /// Addresses of read-only data inside the image; a store there traps.
+    pub rodata: std::ops::Range<Addr>,
     pub blocks: Vec<Block>,
     /// Every slot the program may use, indexed by `Reg`.
     pub slots: Vec<Slot>,

@@ -20,6 +20,7 @@ runtime/src/dump     crash dumps, the exit summary and the system call log
 studio/              Studio runner
 tools/exports/       larvae rule that turns `export` into a returned table
 tools/prelude/       C source of the built-in library; build.py compiles it into each libc.s
+tools/roblox/        runs the test programs in Roblox
 tests/programs/      end-to-end programs with expected output
 ```
 
@@ -38,6 +39,10 @@ instar lint runtime studio tools
 Modules in `runtime/src` use `export function` and `export const`, `const` for anything never assigned again, and string requires: `./X` in the same folder, `@lasm/folder/X` elsewhere, `@self/X` in `init.luau`. [instar](https://github.com/instar-luau/instar) formats, checks and lints them.
 
 `export` for values is still a Studio beta and Lune can't read it. [larvae](https://github.com/larvae-luau/larvae) therefore writes plain modules to `dist`, which Rojo, the tests and `run-program` use. Run `larvae process` after editing `runtime/src`; `cargo test` does it by itself. Files in `runtime/tests` aren't processed, so they don't use `export`.
+
+## In Roblox
+
+CI also runs the hand-written programs and the `-O2` builds of the C ones on Roblox's servers, with `tools/roblox/test.py`. It uploads the runtime and the programs as models to [Luau Execution](https://create.roblox.com/docs/cloud/reference/features/luau-execution) tasks, which never save the place. It needs `lasm` built with `--release`, `larvae process`, and `ROBLOX_API_KEY` (with the `universe.place.luau-execution-session:write` scope), `ROBLOX_UNIVERSE_ID` and `ROBLOX_PLACE_ID` in the environment. Threads run there without Actors.
 
 ## Generated files
 

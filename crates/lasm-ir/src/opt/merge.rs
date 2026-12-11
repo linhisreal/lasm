@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use super::{MAX_LOCALS, imms, locals, values};
+use super::{MAX_LOCALS, imms, locals, places};
 use crate::{Addr, Block, Op, Program, Terminator};
 
 /// Addresses reached other than by a direct jump or branch.
@@ -9,12 +9,12 @@ pub fn landings(program: &Program) -> HashSet<Addr> {
     taken.insert(program.entry);
     for b in &program.blocks {
         match b.term {
-            Terminator::Branch { a, b, .. } => taken.extend(imms(&[a, b])),
+            Terminator::Branch { a, b, .. } => taken.extend(imms([a, b])),
             Terminator::JumpIndirect { link, .. } => taken.extend(link.map(|(_, ret)| ret)),
             _ => {}
         }
         for op in &b.ops {
-            taken.extend(imms(&values(op)));
+            taken.extend(imms(op.values()));
         }
     }
     taken
@@ -65,29 +65,11 @@ pub fn merge(program: &mut Program) -> bool {
     let taken = landings(program);
     let computed = !program.taken.is_empty();
     for b in &program.blocks {
-        let edges = match b.term {
-            Terminator::Jump(t) | Terminator::Next(t) => vec![t],
-            Terminator::Branch {
-                target,
-                fallthrough,
-                ..
-            } => vec![target, fallthrough],
-            Terminator::JumpIndirect { .. } | Terminator::EndOfText => Vec::new(),
-        };
-        let exits = b.ops.iter().filter_map(|op| match *op {
-            Op::Exit { target, .. } => Some(target),
-            _ => None,
-        });
-        for t in edges.into_iter().chain(exits) {
+        for t in b.term.targets().chain(b.exits()) {
             *preds.entry(t).or_default() += 1;
         }
     }
-    let index: HashMap<Addr, usize> = program
-        .blocks
-        .iter()
-        .enumerate()
-        .map(|(i, b)| (b.addr, i))
-        .collect();
+    let index = places(program);
     let mut blocks: Vec<Option<Block>> = program.blocks.drain(..).map(Some).collect();
     let mut changed = false;
     for i in 0..blocks.len() {
@@ -128,12 +110,7 @@ pub fn merge(program: &mut Program) -> bool {
 
 /// Copies a small loop test into the block before it, so that block jumps to itself.
 pub fn duplicate(program: &mut Program) -> bool {
-    let index: HashMap<Addr, usize> = program
-        .blocks
-        .iter()
-        .enumerate()
-        .map(|(i, b)| (b.addr, i))
-        .collect();
+    let index = places(program);
     let mut changed = false;
     for i in 0..program.blocks.len() {
         let (Terminator::Jump(t) | Terminator::Next(t)) = program.blocks[i].term else {

@@ -1,25 +1,15 @@
 use std::fmt::Write;
 
-use lasm_ir::{Addr, Block, Op, Program, Terminator};
+use lasm_ir::{Addr, Block, Program, Terminator};
 
 use super::listing::{ending, reasons};
 use super::{Dump, Names, sources};
 
 fn targets(b: &Block) -> Vec<Addr> {
-    let mut out = match b.term {
-        Terminator::Jump(t) | Terminator::Next(t) => vec![t],
-        Terminator::Branch {
-            target,
-            fallthrough,
-            ..
-        } => vec![target, fallthrough],
-        Terminator::JumpIndirect { .. } | Terminator::EndOfText => Vec::new(),
-    };
-    for op in &b.ops {
-        if let Op::Exit { target, .. } = op
-            && !out.contains(target)
-        {
-            out.push(*target);
+    let mut out: Vec<Addr> = b.term.targets().collect();
+    for target in b.exits() {
+        if !out.contains(&target) {
+            out.push(target);
         }
     }
     out

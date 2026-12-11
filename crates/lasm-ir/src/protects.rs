@@ -22,7 +22,7 @@ pub fn protects(blocks: &[Block], number: Reg, right: Reg, calls: &[u32]) -> boo
                 }
             }
             for reg in op.writes() {
-                known.remove(&reg);
+                known.remove(reg);
             }
             if let Op::Mov {
                 dst,

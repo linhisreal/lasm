@@ -11,7 +11,11 @@ pub(crate) fn coalesce(block: &mut Block, slots: &[Slot]) -> bool {
             && slots[t.0 as usize].kind == SlotKind::Temp
             && let Some(j) = definition(block, &dead, i, t, dst)
         {
-            rename(&mut block.ops[j], t, dst);
+            for slot in block.ops[j].writes_mut() {
+                if *slot == t {
+                    *slot = dst;
+                }
+            }
             dead[i] = true;
         }
     }
@@ -36,51 +40,17 @@ fn definition(block: &Block, dead: &[bool], i: usize, t: Reg, a: Reg) -> Option<
     if live(j + 1..i).any(|op| matches!(op, Op::Exit { .. })) {
         return None;
     }
-    let touches = |op: &Op, r: Reg| op.reads().contains(&r) || op.writes().contains(&r);
-    if live(j + 1..i).any(|op| touches(op, a) || op.reads().contains(&t)) {
+    let touches = |op: &Op, r: Reg| op.reads().any(|x| x == r) || op.writes().contains(&r);
+    if live(j + 1..i).any(|op| touches(op, a) || op.reads().any(|x| x == t)) {
         return None;
     }
     for op in &block.ops[i + 1..] {
-        if op.reads().contains(&t) {
+        if op.reads().any(|x| x == t) {
             return None;
         }
         if op.writes().contains(&t) {
             return Some(j);
         }
     }
-    (!block.term.reads().contains(&t)).then_some(j)
-}
-
-fn rename(op: &mut Op, from: Reg, to: Reg) {
-    match op {
-        Op::Mov { dst, .. }
-        | Op::Bin { dst, .. }
-        | Op::Load { dst, .. }
-        | Op::LoadIf { dst, .. }
-        | Op::Probe { dst, .. }
-        | Op::Set { dst, .. }
-        | Op::Select { dst, .. } => *dst = to,
-        Op::Wide { dst, .. }
-        | Op::Float { dst, .. }
-        | Op::Simd { dst, .. }
-        | Op::Tag { dst, .. }
-        | Op::Guard { dst, .. }
-        | Op::Extended { dst, .. }
-        | Op::Vector { dst, .. }
-        | Op::Clock { dst }
-        | Op::Random { dst } => {
-            for d in dst.iter_mut().filter(|d| **d == from) {
-                *d = to;
-            }
-        }
-        Op::Store { .. }
-        | Op::StoreIf { .. }
-        | Op::Pointer { .. }
-        | Op::Require { .. }
-        | Op::Syscall { .. }
-        | Op::Interpret { .. }
-        | Op::Trap(_)
-        | Op::Exit { .. }
-        | Op::Source(_) => {}
-    }
+    (!block.term.reads().any(|x| x == t)).then_some(j)
 }

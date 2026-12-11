@@ -37,17 +37,14 @@ pub(crate) fn comparison(test: &str) -> Option<usize> {
 pub(crate) fn reads_after(r: Reg, rest: &[Op], term: &Terminator, later: &[Reg]) -> usize {
     let mut reads = 0;
     for o in rest {
-        reads += o.reads().iter().filter(|&&x| x == r).count();
+        reads += o.reads().filter(|&x| x == r).count();
         if o.writes().contains(&r) {
             return reads;
         }
     }
     reads
-        + term
-            .reads()
-            .iter()
-            .chain(later)
-            .filter(|&&x| x == r)
+        + (term.reads().chain(later.iter().copied()))
+            .filter(|&x| x == r)
             .count()
 }
 
@@ -62,14 +59,14 @@ fn only_reader(
         return None;
     }
     for (k, o) in rest.iter().enumerate() {
-        if o.reads().contains(&r) {
+        if o.reads().any(|x| x == r) {
             return Some(Some(k));
         }
         if o.writes().iter().any(|w| *w == r || keep.contains(w)) {
             return None;
         }
     }
-    term.reads().contains(&r).then_some(None)
+    term.reads().any(|x| x == r).then_some(None)
 }
 
 fn branch_test(at: Option<usize>, rest: &[Op], term: &Terminator) -> Option<(Cond, Value, Value)> {

@@ -144,7 +144,7 @@ fn debug_accesses(program: &Program) -> String {
         let mut line = 0;
         for o in &b.ops {
             let Op::Source(i) = *o else {
-                for w in o.writes() {
+                for &w in o.writes() {
                     written.insert(w, line);
                 }
                 continue;
@@ -265,7 +265,7 @@ fn debug_traps(program: &Program) -> String {
                 }
                 _ => {}
             }
-            for w in o.writes() {
+            for &w in o.writes() {
                 written.insert(w, line);
             }
         }
@@ -310,7 +310,7 @@ fn debug_views(program: &Program) -> String {
                 Op::Simd { .. } => kind = Some("int"),
                 _ => {}
             }
-            for r in o.writes() {
+            for &r in o.writes() {
                 if let Some(slot) = register(program, &Value::Reg(r))
                     && slot >= 32
                     && !slots.contains(&slot)

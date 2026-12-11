@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
 use super::merge::landings;
-use crate::{Addr, Op, Program, Reg, SlotKind, Terminator, Value};
+use super::places;
+use crate::{Addr, Op, Program, Reg, SlotKind, Value};
 
 pub(crate) struct Rom<'a> {
     pub(crate) data: &'a [u8],
@@ -23,12 +24,7 @@ pub(crate) fn constants(program: &Program) -> HashMap<Addr, HashMap<Reg, Value>>
             .get(r.0 as usize)
             .is_some_and(|s| s.kind == SlotKind::Register)
     };
-    let index: HashMap<Addr, usize> = program
-        .blocks
-        .iter()
-        .enumerate()
-        .map(|(i, b)| (b.addr, i))
-        .collect();
+    let index = places(program);
     let mut work: Vec<Addr> = entry.keys().copied().collect();
     while let Some(addr) = work.pop() {
         let Some(&i) = index.get(&addr) else {
@@ -42,7 +38,7 @@ pub(crate) fn constants(program: &Program) -> HashMap<Addr, HashMap<Reg, Value>>
                 edges.push((target, state.clone()));
             }
             for w in op.writes() {
-                state.remove(&w);
+                state.remove(w);
             }
             if let Op::Mov {
                 dst,
@@ -53,18 +49,7 @@ pub(crate) fn constants(program: &Program) -> HashMap<Addr, HashMap<Reg, Value>>
                 state.insert(dst, src);
             }
         }
-        match b.term {
-            Terminator::Jump(t) | Terminator::Next(t) => edges.push((t, state)),
-            Terminator::Branch {
-                target,
-                fallthrough,
-                ..
-            } => {
-                edges.push((target, state.clone()));
-                edges.push((fallthrough, state));
-            }
-            _ => {}
-        }
+        edges.extend(b.term.targets().map(|t| (t, state.clone())));
         for (t, state) in edges {
             let next = match entry.get(&t) {
                 None => state,

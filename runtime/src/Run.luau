@@ -28,6 +28,8 @@ export type RunOptions = {
 	yieldEvery: number?,
 	yield: (() -> ())?,
 	bridge: { [number]: Handler }?,
+	-- Filled with the turns each block address ran.
+	profile: { [number]: number }?,
 }
 
 export type RunResult = {
@@ -116,6 +118,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 	)
 
 	local pc = program.entry
+	local profile = opts.profile
 	local ok, err = pcall(function()
 		local left = yieldEvery
 		while pc ~= 0 do
@@ -125,6 +128,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 			end
 			-- A block that loops in its function says how many turns it ran.
 			local nextPc, turns = block()
+			if profile then
+				profile[pc] = (profile[pc] or 0) + (turns or 1)
+			end
 			if nextPc == nil then
 				return
 			end

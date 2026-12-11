@@ -623,7 +623,14 @@ impl Emitter {
                 format!("if {} < {b} then 1 else 0", left(a))
             }
             BinOp::Sltu => format!("if {} < {} then 1 else 0", self.value(a), self.value(b)),
-            BinOp::Mul => self.int32("mul", a, b),
+            // Below 2^21 the product of a word stays under 2^53, so a double holds it exactly.
+            BinOp::Mul => match (a, b) {
+                (other, Value::Imm(c)) | (Value::Imm(c), other) if c < 1 << 21 => {
+                    let (x, c) = (self.value(other), self.value(Value::Imm(c)));
+                    self.wrap(format!("{x} * {c}"))
+                }
+                _ => self.int32("mul", a, b),
+            },
             BinOp::Mulh => self.int32("mulh", a, b),
             BinOp::Mulhsu => self.int32("mulhsu", a, b),
             BinOp::Mulhu => self.int32("mulhu", a, b),
@@ -1543,6 +1550,23 @@ done:
             size,
             signed: false,
         }
+    }
+
+    #[test]
+    fn small_constant_multiply_is_inline() {
+        let mul = |dst, c| Op::Bin {
+            op: BinOp::Mul,
+            dst: Reg(dst),
+            a: Value::Reg(Reg(1)),
+            b: Value::Imm(c),
+        };
+        let ops = vec![mul(2, 12), mul(3, 0x1F_FFFF), mul(1, 0x20_0000)];
+        let out = emit(&named(4, 0..0, ops), "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(out.contains("s2 = (s1 * 12) % M"), "{out}");
+        assert!(out.contains("s3 = (s1 * 0x001FFFFF) % M"), "{out}");
+        assert!(out.contains("s1 = i32.mul(s1, 0x00200000)"), "{out}");
     }
 
     #[test]

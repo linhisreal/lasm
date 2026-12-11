@@ -8,32 +8,18 @@ local IE, DE, ZE, OE, UE, PE = 1, 2, 4, 8, 16, 32
 
 local Float = {}
 
+-- Holds a value only within one encode or decode, which never yields, so it carries no state.
+local scratch = buffer.create(8)
+
 local function decode64(lo: number, hi: number): number
-	local exp = bit32.extract(hi, 20, 11)
-	local mant = bit32.band(hi, 0xFFFFF) * TWO_32 + lo
-	local x: number
-	if exp == 0x7FF then
-		x = if mant == 0 then math.huge else 0 / 0
-	elseif exp == 0 then
-		x = math.ldexp(mant, -1074)
-	else
-		x = math.ldexp(mant + 2 ^ 52, exp - 1075)
-	end
-	return if hi >= SIGN then -x else x
+	buffer.writeu32(scratch, 0, lo)
+	buffer.writeu32(scratch, 4, hi)
+	return buffer.readf64(scratch, 0)
 end
 
 local function decode32(w: number): number
-	local exp = bit32.extract(w, 23, 8)
-	local mant = bit32.band(w, 0x7FFFFF)
-	local x: number
-	if exp == 0xFF then
-		x = if mant == 0 then math.huge else 0 / 0
-	elseif exp == 0 then
-		x = math.ldexp(mant, -149)
-	else
-		x = math.ldexp(mant + 2 ^ 23, exp - 150)
-	end
-	return if w >= SIGN then -x else x
+	buffer.writeu32(scratch, 0, w)
+	return buffer.readf32(scratch, 0)
 end
 
 local function isNan64(lo: number, hi: number): boolean
@@ -52,21 +38,8 @@ local function encode64(x: number): (number, number)
 	if x ~= x then
 		return 0, 0xFFF80000
 	end
-	local sign = if negative(x) then SIGN else 0
-	local a = math.abs(x)
-	if a == math.huge then
-		return 0, sign + 0x7FF00000
-	elseif a == 0 then
-		return 0, sign
-	end
-	local m, e = math.frexp(a)
-	local exp, mant = e + 1022, 0
-	if exp >= 1 then
-		mant = (m * 2 - 1) * 2 ^ 52
-	else
-		exp, mant = 0, math.ldexp(a, 1074)
-	end
-	return mant % TWO_32, sign + exp * 0x100000 + mant // TWO_32
+	buffer.writef64(scratch, 0, x)
+	return buffer.readu32(scratch, 0), buffer.readu32(scratch, 4)
 end
 
 local function roundEven(v: number): number
@@ -86,27 +59,8 @@ local function encode32(x: number): number
 	if x ~= x then
 		return 0xFFC00000
 	end
-	local sign = if negative(x) then SIGN else 0
-	local a = math.abs(x)
-	if a == 0 then
-		return sign
-	elseif a == math.huge then
-		return sign + 0x7F800000
-	end
-	local m, e = math.frexp(a)
-	local exp = e + 126
-	if exp < 1 then
-		-- A subnormal that rounds up to 2^23 lands exactly on the smallest normal's encoding.
-		return sign + roundEven(math.ldexp(a, 149))
-	end
-	local q = roundEven(m * 2 ^ 24)
-	if q == 2 ^ 24 then
-		q, exp = 2 ^ 23, exp + 1
-	end
-	if exp >= 0xFF then
-		return sign + 0x7F800000
-	end
-	return sign + exp * 0x800000 + q - 2 ^ 23
+	buffer.writef32(scratch, 0, x)
+	return buffer.readu32(scratch, 0)
 end
 
 local function quiet64(lo: number, hi: number): (number, number)

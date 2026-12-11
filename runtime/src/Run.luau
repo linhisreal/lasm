@@ -118,8 +118,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 	)
 
 	local pc = program.entry
-	local profile = opts.profile
 	local ok, err = pcall(function()
+		local profile = opts.profile
 		local left = yieldEvery
 		while pc ~= 0 do
 			local block = blocks[pc]

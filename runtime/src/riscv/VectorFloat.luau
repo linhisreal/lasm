@@ -6,6 +6,7 @@ const fp: { [string]: any } = RiscvFloat :: any
 const TWO_32 = 4294967296
 const ONES = 0xFFFFFFFF
 const SIGN = 0x80000000
+const LEAST = 2 ^ -126
 const IE, ZE, OE, PE = 1, 4, 8, 32
 const ODD, SIGNALING = 3, 16
 
@@ -516,9 +517,29 @@ export function install(unit: { [string]: any }, r: File)
 				apart(vd, m, src, n)
 			end
 			const vl = r.vl()
+			const x = if isNan(n, xl, xh) then 0 / 0 else double(n, xl, xh)
+			local fx = 0
+			if scalar and wide then
+				xl, xh, fx = widen(n, xl, word)
+			end
+			const function one(i: number): number
+				local al, ah = pair(na, a, i, false)
+				local bl, bh = xl, xh
+				local fa, fb = 0, fx
+				if not scalar then
+					bl, bh = pair(n, b, i, false)
+					if wide then
+						bl, bh, fb = widen(n, bl, word)
+					end
+				end
+				if wide and not wideA then
+					al, ah, fa = widen(n, al, word)
+				end
+				const lo, hi, flags = f(m, al, ah, bl, bh, word)
+				put(m, d, i, lo, hi)
+				return bor(flags, bothFlags(fa, fb))
+			end
 			if plain and not word and n > 16 then
-				const nan = isNan(n, xl, xh)
-				const x = if nan then 0 / 0 else double(n, xl, xh)
 				for i = r.start(), vl - 1 do
 					if vm == 1 or on(i) then
 						const p = if na == 32 then
@@ -535,6 +556,9 @@ export function install(unit: { [string]: any }, r: File)
 						const s = plain(p, q)
 						if s ~= s then
 							put(m, d, i, canonical(m))
+						elseif math.abs(s) < LEAST and (p ~= 0 or q ~= 0) then
+							-- Roblox's servers make a subnormal result 0.
+							one(i)
 						elseif m == 32 then
 							buffer.writef32(file, d + 4 * i, s)
 						else
@@ -544,27 +568,10 @@ export function install(unit: { [string]: any }, r: File)
 				end
 				return 0
 			end
-			local raised, fx = 0, 0
-			if scalar and wide then
-				xl, xh, fx = widen(n, xl, word)
-			end
+			local raised = 0
 			for i = r.start(), vl - 1 do
 				if vm == 1 or on(i) then
-					local al, ah = pair(na, a, i, false)
-					local bl, bh = xl, xh
-					local fa, fb = 0, fx
-					if not scalar then
-						bl, bh = pair(n, b, i, false)
-						if wide then
-							bl, bh, fb = widen(n, bl, word)
-						end
-					end
-					if wide and not wideA then
-						al, ah, fa = widen(n, al, word)
-					end
-					const lo, hi, flags = f(m, al, ah, bl, bh, word)
-					raised = bor(raised, flags, bothFlags(fa, fb))
-					put(m, d, i, lo, hi)
+					raised = bor(raised, one(i))
 				end
 			end
 			return raised

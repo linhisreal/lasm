@@ -65,7 +65,7 @@ impl Emitter {
             if v.parse::<f64>().is_err() && !checked.contains(&v) {
                 checked.push(v);
                 lines.push(format!(
-                    "ok = ok and math.abs({v}) >= 1e-290 and math.abs({v}) <= 1e299"
+                    "ok = ok and math.abs({v}) >= 1e-250 and math.abs({v}) <= 1e299"
                 ));
             }
         }

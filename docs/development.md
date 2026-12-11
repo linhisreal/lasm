@@ -44,6 +44,8 @@ Modules in `runtime/src` use `export function` and `export const`, `const` for a
 
 CI also runs the hand-written programs and the `-O2` builds of the C ones on Roblox's servers, with `tools/roblox/test.py`. It uploads the runtime and the programs as models to [Luau Execution](https://create.roblox.com/docs/cloud/reference/features/luau-execution) tasks, which never save the place. It needs `lasm` built with `--release`, `larvae process`, and `ROBLOX_API_KEY` (with the `universe.place.luau-execution-session:write` scope), `ROBLOX_UNIVERSE_ID` and `ROBLOX_PLACE_ID` in the environment. Threads run there without Actors.
 
+Those servers run with the processor's flush-to-zero mode on, which Lune doesn't. `tests/programs/x86_64/c/tiny.c` has the small floats that show it.
+
 ## Generated files
 
 These are written by scripts and never edited by hand.

@@ -1,5 +1,6 @@
 use lasm_ir::{Reg, Value};
 
+use super::TINY;
 use crate::emitter::Emitter;
 use crate::names::Helper;
 
@@ -17,9 +18,11 @@ impl Emitter {
         self.uses.doubles = true;
         let mut lines = Vec::new();
         let names = self.operands(terms, w, &mut lines)?;
-        if names
-            .iter()
-            .any(|n| n.parse::<f64>().is_ok_and(|v| v.abs() > 1e299))
+        // With these limits no step's result is subnormal, which Roblox's servers would make 0.
+        let fits = |n: &String, most: f64| {
+            (n.parse::<f64>()).map_or(true, |v| v == 0.0 || (1e-290..=most).contains(&v.abs()))
+        };
+        if bits == 64 && !(fits(&names[0], 1e40) && fits(&names[1], 1e40) && fits(&names[2], 1e299))
         {
             return None;
         }
@@ -54,15 +57,18 @@ impl Emitter {
             lines.push("\tfx = s".to_string());
             lines.push("end".to_string());
         } else {
-            let mut operands: Vec<&str> = Vec::new();
-            for v in [a.as_str(), b, c] {
-                if v.parse::<f64>().is_err() && !operands.contains(&v) {
-                    operands.push(v);
+            let mut checks: Vec<String> = Vec::new();
+            for (v, most) in [(a, "1e40"), (b, "1e40"), (c, "1e299")] {
+                let check = format!("math.abs({v}) <= {most}");
+                if v.parse::<f64>().is_err() && !checks.contains(&check) {
+                    checks.push(check);
                 }
             }
-            let checks: Vec<String> = operands
+            if c.parse::<f64>().is_err() {
+                checks.push(format!("(math.abs({c}) >= 1e-290 or {c} == 0)"));
+            }
+            let checks: Vec<String> = checks
                 .into_iter()
-                .map(|v| format!("math.abs({v}) <= 1e299"))
                 .chain([
                     "math.abs(fx) >= 1e-250".to_string(),
                     "math.abs(fx) <= 1e299".to_string(),
@@ -98,14 +104,12 @@ impl Emitter {
             lines.push("end".to_string());
         }
         let function = format!("fp.fma{bits}");
-        self.fall_back(
-            "not ok or fx ~= fx",
-            &function,
-            fallback,
-            dst,
-            args,
-            &mut lines,
-        );
+        let condition = if bits == 32 {
+            format!("not ok or {TINY}")
+        } else {
+            "not ok or fx ~= fx".to_string()
+        };
+        self.fall_back(&condition, &function, fallback, dst, args, &mut lines);
         Some(lines)
     }
 }

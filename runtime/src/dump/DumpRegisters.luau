@@ -36,8 +36,10 @@ const function f32(word: number): string
 	const value = buffer.readf32(b, 0)
 	for digits = 6, 9 do
 		const text = string.format(`%.{digits}g`, value)
-		buffer.writef32(b, 0, tonumber(text) :: number)
-		if buffer.readf32(b, 0) == value then
+		const back = tonumber(text) :: number
+		buffer.writef32(b, 0, back)
+		-- Roblox's servers write a subnormal as 0, so those are compared here.
+		if buffer.readf32(b, 0) == value or math.abs(back - value) < 2 ^ -150 then
 			return text
 		end
 	end

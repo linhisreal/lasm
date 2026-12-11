@@ -38,10 +38,8 @@ export function new(state: ScalableState.State, m: buffer, za: number)
 		buffer.writef64(scratch, 0, z)
 		-- A sum just off the middle of two floats could round to it first, and then the wrong way.
 		const middle = buffer.readu32(scratch, 0) % 0x20000000 == 0x10000000
-		if middle or math.abs(z) < LEAST then
-			if z - x ~= y or z - y ~= x then
-				return nil
-			end
+		if middle and (z - x ~= y or z - y ~= x) or math.abs(z) < LEAST and z ~= 0 then
+			return nil
 		end
 		buffer.writef32(scratch, 0, z)
 		return buffer.readu32(scratch, 0)

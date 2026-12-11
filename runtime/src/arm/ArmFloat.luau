@@ -402,6 +402,10 @@ const function estimate32(root: boolean)
 		end
 		buffer.writeu32(scratch, 0, size)
 		const x = buffer.readf32(scratch, 0)
+		if not root and size >= 0x7E800000 then
+			-- Subnormal, which Roblox's servers would make 0.
+			return sign + reciprocal(x) * 2 ^ 149, flags
+		end
 		buffer.writef32(scratch, 0, if root then reciprocalRoot(x) else reciprocal(x))
 		return sign + buffer.readu32(scratch, 0), flags
 	end
@@ -436,6 +440,11 @@ const function estimate64(root: boolean)
 		buffer.writeu32(scratch, 0, lo)
 		buffer.writeu32(scratch, 4, size)
 		const x = buffer.readf64(scratch, 0)
+		if not root and size >= 0x7FD00000 then
+			-- Subnormal, which Roblox's servers would make 0.
+			const q = reciprocal(x * 2 ^ -1000) * 2 ^ 74
+			return q % 0x100000000, sign + q // 0x100000000, flags
+		end
 		buffer.writef64(scratch, 0, if root then reciprocalRoot(x) else reciprocal(x))
 		return buffer.readu32(scratch, 0), sign + buffer.readu32(scratch, 4), flags
 	end
@@ -694,7 +703,7 @@ export function braindot32(c: number, a: number, b: number): number
 	then
 		const products = oddSum(alo * blo, ahi * bhi)
 		const sum = if products then oddSum(z, products) else nil
-		if sum then
+		if sum and ordinary32(sum) then
 			buffer.writef32(scratch, 0, sum)
 			return buffer.readu32(scratch, 0)
 		end

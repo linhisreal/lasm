@@ -57,6 +57,11 @@ const function encode32(x: number): number
 	if x ~= x then
 		return 0xFFC00000
 	end
+	const size = math.abs(x)
+	if size < 2 ^ -126 then
+		-- Roblox's servers make a subnormal result 0, so its bits are worked out here.
+		return roundEven(size * 2 ^ 149) + (if negative(x) then SIGN else 0)
+	end
 	buffer.writef32(scratch, 0, x)
 	return buffer.readu32(scratch, 0)
 end
@@ -124,6 +129,18 @@ const function arithmetic(kind: number, a: number, b: number): number
 			a * b
 		else
 			a / b
+end
+
+const function vanished(kind: number, a: number, b: number, z: number): boolean
+	-- Roblox's servers make a subnormal result 0.
+	if z ~= 0 then
+		return false
+	elseif kind == ADD then
+		return a ~= -b
+	elseif kind == SUB then
+		return a ~= b
+	end
+	return a ~= 0 and (kind == DIV or b ~= 0)
 end
 
 const function compare(a: number, b: number): number
@@ -625,7 +642,13 @@ const function integer(n: Num, mode: number): (number, boolean)
 end
 
 const function value(n: Num): number
-	const v = if n.inf then math.huge else math.ldexp(n.m, n.e)
+	const v = if n.inf then
+			math.huge
+		-- The bits of a double this small are `m` itself, and arithmetic would make it 0.
+		elseif n.e == -1074 then
+			decode64(n.m % TWO_32, n.m // TWO_32)
+		else
+			math.ldexp(n.m, n.e)
 	return if n.neg then -v else v
 end
 
@@ -884,7 +907,20 @@ const function binary(kind: number)
 		elseif isNan64(blo, bhi) then
 			return blo, bit32.bor(bhi, 0x80000), 0
 		end
-		const lo, hi = encode64(arithmetic(kind, decode64(alo, ahi), decode64(blo, bhi)))
+		const a, b = decode64(alo, ahi), decode64(blo, bhi)
+		const z = arithmetic(kind, a, b)
+		if vanished(kind, a, b, z) then
+			const c = control(0)
+			const lo, hi = arith(
+				kind,
+				F64,
+				decode(F64, alo, ahi, false),
+				decode(F64, blo, bhi, false),
+				c
+			)
+			return lo, hi, 0
+		end
+		const lo, hi = encode64(z)
 		return lo, hi, 0
 	end,
 		function(a: number, b: number, word: number?): (number, number)

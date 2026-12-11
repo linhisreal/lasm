@@ -33,7 +33,7 @@ pub(crate) fn controlled_inline(op: FloatOp, args: &[Value]) -> bool {
     let in_range = |words: &[Value]| match *words {
         [Value::Imm(lo), Value::Imm(hi)] => {
             let x = f64::from_bits(u64::from(hi) << 32 | u64::from(lo)).abs();
-            (1e-290..=1e299).contains(&x)
+            (1e-250..=1e299).contains(&x)
         }
         _ => true,
     };
@@ -52,6 +52,19 @@ pub(crate) struct Double {
 
 // Temps stay under 150 locals a block, which leaves room for these under Luau's 200.
 pub(crate) const MAX_DOUBLES: usize = 24;
+
+// One comparison finds both a NaN and what is too small for a normal f32.
+pub(crate) const TINY: &str = "not (fx * fx > 1.4e-76) and fx ~= 0";
+
+fn nonzero(names: &[&String]) -> Option<String> {
+    let constants = names.iter().filter_map(|n| n.parse::<f64>().ok());
+    if constants.into_iter().any(|x| x == 0.0) {
+        return None;
+    }
+    let unknown = names.iter().filter(|n| n.parse::<f64>().is_err());
+    let tests: Vec<String> = unknown.map(|n| format!("{n} ~= 0")).collect();
+    Some(tests.join(" and "))
+}
 
 #[derive(Clone, Copy)]
 pub(crate) enum Leaves {
@@ -352,8 +365,20 @@ impl Emitter {
             [a, b] => format!("{fx} = {a} {symbol} {b}"),
             _ => unreachable!("one or two operands"),
         });
+        // Roblox's servers make a subnormal result 0, so a 0 that can't be right goes to the runtime.
+        let gone = match (op, names.as_slice()) {
+            _ if bits == 32 => Some(TINY.to_string()),
+            (FloatOp::Add, [a, b]) => Some(match b.strip_prefix('-') {
+                Some(b) => format!("{a} ~= {b}"),
+                None => format!("{a} ~= -{b}"),
+            }),
+            (FloatOp::Sub, [a, b]) => Some(format!("{a} ~= {b}")),
+            (FloatOp::Mul, [a, b]) if a != b => nonzero(&[a, b]),
+            (FloatOp::Mul | FloatOp::Div, [a, _]) => nonzero(&[a]),
+            _ => None,
+        };
         let function = format!("fp.{}{bits}", float_name(op));
-        self.nan_check(&function, fallback, dst, args, &mut lines);
+        self.check(gone, &function, fallback, dst, args, &mut lines);
         Some(lines)
     }
 
@@ -372,8 +397,9 @@ impl Emitter {
         fallback
     }
 
-    fn nan_check(
+    fn check(
         &mut self,
+        gone: Option<String>,
         function: &str,
         fallback: Vec<String>,
         dst: &[Reg],
@@ -381,7 +407,13 @@ impl Emitter {
         lines: &mut Vec<String>,
     ) {
         // A NaN in `fx` goes to the runtime for x86's NaN rules; the result lands in `dst` either way.
-        self.fall_back("fx ~= fx", function, fallback, dst, args, lines);
+        let condition = match gone {
+            Some(gone) if gone.is_empty() => "fx == 0 or fx ~= fx".to_string(),
+            Some(gone) if dst.len() == 2 => format!("fx == 0 and {gone} or fx ~= fx"),
+            Some(gone) => gone,
+            None => "fx ~= fx".to_string(),
+        };
+        self.fall_back(&condition, function, fallback, dst, args, lines);
     }
 
     pub(crate) fn fall_back(

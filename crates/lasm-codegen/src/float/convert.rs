@@ -1,6 +1,6 @@
 use lasm_ir::{Reg, Value};
 
-use super::MAX_DOUBLES;
+use super::{MAX_DOUBLES, TINY};
 use crate::emitter::Emitter;
 use crate::names::Helper;
 
@@ -25,7 +25,8 @@ impl Emitter {
         } else {
             "fp.widen32"
         };
-        self.nan_check(function, fallback, dst, args, &mut lines);
+        let gone = (bits == 64).then(|| TINY.to_string());
+        self.check(gone, function, fallback, dst, args, &mut lines);
         Some(lines)
     }
 

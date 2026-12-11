@@ -37,7 +37,7 @@ return {
 				local d32 = f64(r[32], r[33])
 				local d36 = f64(r[36], r[37])
 				local fx = d32 + d36
-				if fx ~= fx then
+				if fx == 0 and d32 ~= -d36 or fx ~= fx then
 					do
 						local w1: number, w2: number = fp.add64(r[32], r[33], r[36], r[37])
 						r[32], r[33] = w1, w2
@@ -49,7 +49,7 @@ return {
 				d36 = buffer.readf32(fb, 0)
 				r[32], r[33] = words(d32)
 				fx = math.sqrt(d36)
-				if fx ~= fx then
+				if not (fx * fx > 1.4e-76) and fx ~= 0 then
 					r[32] = fp.sqrt32(r[36]) :: number
 					buffer.writeu32(fb, 0, r[32])
 					fx = buffer.readf32(fb, 0)

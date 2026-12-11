@@ -21,7 +21,14 @@ fn float_results_stay_doubles_within_a_block() {
     assert!(out.contains("fx = d40 + d32"), "{out}");
     assert_eq!(out.matches("d32 = f64(s32, s33)").count(), 1, "{out}");
     assert!(out.contains("s40, s41 = words(d40)"), "{out}");
-    assert!(out.contains("if fx ~= fx then"), "{out}");
+    assert!(
+        out.contains("if fx == 0 and d32 ~= 0 and d36 ~= 0 or fx ~= fx then"),
+        "{out}"
+    );
+    assert!(
+        out.contains("if fx == 0 and d40 ~= -d32 or fx ~= fx then"),
+        "{out}"
+    );
 }
 
 #[test]
@@ -368,7 +375,10 @@ fn widening_and_narrowing_run_on_doubles() {
         ),
         "{out}"
     );
-    assert!(has("local d32 = fx\nfx = d32\nif fx ~= fx then"), "{out}");
+    assert!(
+        has("local d32 = fx\nfx = d32\nif not (fx * fx > 1.4e-76) and fx ~= 0 then"),
+        "{out}"
+    );
     assert!(
         has("else\n\tbuffer.writef32(fb, 0, fx)\n\ts40 = buffer.readu32(fb, 0)\nend"),
         "{out}"
@@ -497,9 +507,9 @@ fn default_mode_floats_run_inline_and_report_inexact() {
     assert!(
         has(
             "local fx = d32 * d36\nlocal mode = bit32.band(s40, 0xFFF3) == 0\nlocal ok = mode\n\
-             ok = ok and math.abs(d32) >= 1e-290 and math.abs(d32) <= 1e299\n\
-             ok = ok and math.abs(d36) >= 1e-290 and math.abs(d36) <= 1e299\n\
-             ok = ok and math.abs(fx) >= 1e-290 and math.abs(fx) <= 1e299\n\
+             ok = ok and math.abs(d32) >= 1e-250 and math.abs(d32) <= 1e299\n\
+             ok = ok and math.abs(d36) >= 1e-250 and math.abs(d36) <= 1e299\n\
+             ok = ok and math.abs(fx) >= 1e-250 and math.abs(fx) <= 1e299\n\
              local t48: number\nif ok then\n\tlocal c = 134217729 * d32"
         ),
         "{out}"
@@ -546,13 +556,19 @@ fn floats_with_a_control_word_still_call_the_runtime() {
 #[test]
 fn fma_without_a_control_word_runs_inline() {
     let r = |n| Value::Reg(Reg(n));
-    for (bits, dst, args) in [
+    for (bits, dst, args, test) in [
         (
             64,
             vec![Reg(0), Reg(1)],
             vec![r(2), r(3), r(4), r(5), r(6), r(7), Value::Imm(1)],
+            "if not ok or fx ~= fx then",
         ),
-        (32, vec![Reg(0)], vec![r(2), r(3), r(4), Value::Imm(2)]),
+        (
+            32,
+            vec![Reg(0)],
+            vec![r(2), r(3), r(4), Value::Imm(2)],
+            "if not ok or not (fx * fx > 1.4e-76) and fx ~= 0 then",
+        ),
     ] {
         let op = Op::Float {
             op: FloatOp::Fma,
@@ -562,7 +578,7 @@ fn fma_without_a_control_word_runs_inline() {
         };
         let out = emit(&named(8, 8..8, vec![op]), "t.s", &PLAIN);
         assert!(out.contains("local s = fx "), "{out}");
-        assert!(out.contains("if not ok or fx ~= fx then"), "{out}");
+        assert!(out.contains(test), "{out}");
         assert!(out.contains(&format!("fp.fma{bits}(")), "{out}");
     }
 }
@@ -577,7 +593,56 @@ fn fma_checks_a_repeated_operand_once() {
         args: vec![r(2), r(3), r(2), r(3), r(4), r(5), Value::Imm(0)],
     };
     let out = emit(&named(8, 8..8, vec![op]), "t.s", &PLAIN);
-    assert_eq!(out.matches("<= 1e299").count(), 3, "{out}");
+    assert_eq!(out.matches("<= 1e40").count(), 1, "{out}");
+}
+
+#[test]
+fn adding_a_negative_constant_compares_without_its_sign() {
+    let r = |n| Value::Reg(Reg(n));
+    let op = Op::Float {
+        op: FloatOp::Add,
+        bits: 64,
+        dst: vec![Reg(0), Reg(1)],
+        args: vec![r(2), r(3), Value::Imm(0), Value::Imm(0xBFF0_0000)],
+    };
+    let out = emit(&named(8, 8..8, vec![op]), "t.s", &PLAIN);
+    assert!(out.contains("+ -1.0"), "{out}");
+    assert!(out.contains("~= 1.0 or fx ~= fx then"), "{out}");
+}
+
+#[test]
+fn only_operands_that_may_be_zero_are_tested() {
+    let r = |n| Value::Reg(Reg(n));
+    let half = [Value::Imm(0), Value::Imm(0x3FE0_0000)];
+    let zero = [Value::Imm(0), Value::Imm(0)];
+    let own = [r(2), r(3)];
+    for (op, a, b, test) in [
+        (
+            FloatOp::Mul,
+            own,
+            half,
+            "if fx == 0 and d2 ~= 0 or fx ~= fx then",
+        ),
+        (
+            FloatOp::Mul,
+            own,
+            own,
+            "if fx == 0 and d2 ~= 0 or fx ~= fx then",
+        ),
+        (FloatOp::Mul, own, zero, "if fx ~= fx then"),
+        (FloatOp::Div, half, own, "if fx == 0 or fx ~= fx then"),
+    ] {
+        let op = Op::Float {
+            op,
+            bits: 64,
+            dst: vec![Reg(0), Reg(1)],
+            args: [a, b].concat(),
+        };
+        let out = emit(&named(8, 8..8, vec![op]), "t.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(out.contains(test), "{test}: {out}");
+    }
 }
 
 #[test]

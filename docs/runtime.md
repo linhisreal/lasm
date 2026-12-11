@@ -12,6 +12,7 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 - `main` gets `argc`, `argv` and an empty `envp`, kept after `.bss`. `argv[0]` is the name of the source file without `.s`. A program that starts at `_start` gets nothing.
 - Constructors (`.preinit_array`, then `.init_array` by priority) run before `main`. When it returns or calls `exit`, `atexit` functions and then `.fini_array` run. A program with its own `_start` has to do that itself, between `__init_array_start` and `__init_array_end`.
 - Returning to address 0 exits with the value in `a0`, `rax`, `x0` or `r0`.
+- Roblox's servers turn a floating-point result too small to be a normal number into 0. The runtime works those results out itself, so programs get the same ones everywhere.
 - The runtime yields every 10,000 blocks so that Studio doesn't freeze. A loop counts each turn as a block.
 
 ## Options

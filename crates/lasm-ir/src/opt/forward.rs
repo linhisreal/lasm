@@ -1,43 +1,108 @@
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use super::constants::Rom;
 use crate::{BinOp, Block, Cond, Op, Reg, Terminator, Value};
 
-// Luau compares a local faster than a constant, so held constants are used only to fold.
-pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value>) -> bool {
+pub(crate) type Values = BTreeMap<Reg, Value>;
+
+/// What is known at one point in a block.
+struct Facts<'a> {
+    rom: &'a Rom<'a>,
+    /// Slots that hold another slot's value or a constant, from this block.
+    known: Values,
+    /// Constants from before the block. Luau compares a local faster than a constant, so these are
+    /// used only to fold.
+    held: Values,
+    /// Loads whose result is still in a slot.
+    loaded: Vec<(Place, Reg)>,
+    /// The bits a slot may have set.
+    bits: BTreeMap<Reg, u32>,
+    /// Slots that are another slot and a mask.
+    masked: BTreeMap<Reg, (Reg, u32)>,
+}
+
+/// A load's base, offset, size and whether it is signed.
+type Place = (Reg, i32, u8, bool);
+
+pub(crate) fn forward(block: &mut Block, rom: &Rom, held: Values) -> bool {
     let before = (block.ops.clone(), block.term.clone());
-    let mut known: HashMap<Reg, Value> = HashMap::new();
-    // A repeated load can't trap, since its address already passed, so it becomes a copy.
-    let mut loaded: Vec<(Reg, i32, u8, bool, Reg)> = Vec::new();
-    let mut bits: HashMap<Reg, u32> = HashMap::new();
-    let mut masked: HashMap<Reg, (Reg, u32)> = HashMap::new();
+    let mut facts = Facts {
+        rom,
+        known: Values::new(),
+        held,
+        loaded: Vec::new(),
+        bits: BTreeMap::new(),
+        masked: BTreeMap::new(),
+    };
     for op in &mut block.ops {
-        substitute(op, &known);
+        substitute(op, &facts.known);
         fold(op);
-        if !held.is_empty() {
-            let mut with = op.clone();
-            substitute(&mut with, &held);
-            fold(&mut with);
-            let pays = match (&*op, &with) {
-                (Op::Bin { .. } | Op::Set { .. } | Op::Select { .. }, Op::Mov { .. }) => true,
-                (Op::Bin { op: BinOp::Mul, .. }, Op::Bin { .. }) => true,
-                (Op::Pointer { .. }, Op::Pointer { args, .. }) => args[1] == Value::Imm(0),
-                (Op::LoadIf { .. }, Op::Load { .. } | Op::Mov { .. }) => true,
-                (
-                    Op::StoreIf { .. },
-                    Op::Store { .. }
-                    | Op::StoreIf {
-                        when: Value::Imm(0),
-                        ..
-                    },
-                ) => true,
-                (Op::Exit { .. }, Op::Exit { cond, a, b, .. }) => test(*cond, *a, *b).is_some(),
-                _ => false,
-            };
-            if pays {
-                *op = with;
-            }
+        facts.fold_held(op);
+        facts.read_rom(op);
+        facts.drop_mask(op);
+        facts.step(op);
+    }
+    drop_checked(&mut block.ops);
+    block.ops.retain(|op| match *op {
+        Op::Mov {
+            dst,
+            src: Value::Reg(s),
+        } => dst != s,
+        Op::StoreIf {
+            when: Value::Imm(0),
+            ..
+        } => false,
+        _ => taken(op) != Some(false),
+    });
+    if let Some(i) = block.ops.iter().position(|op| taken(op) == Some(true))
+        && let Op::Exit { target, .. } = block.ops[i]
+    {
+        block.ops.truncate(i);
+        block.term = Terminator::Jump(target);
+    }
+    facts.finish(&mut block.term);
+    (&block.ops, &block.term) != (&before.0, &before.1)
+}
+
+/// Whether an exit is always or never taken, if that is known.
+fn taken(op: &Op) -> Option<bool> {
+    match *op {
+        Op::Exit { cond, a, b, .. } => test(cond, a, b),
+        _ => None,
+    }
+}
+
+impl Facts<'_> {
+    fn fold_held(&self, op: &mut Op) {
+        if self.held.is_empty() {
+            return;
         }
+        let mut with = op.clone();
+        substitute(&mut with, &self.held);
+        fold(&mut with);
+        let pays = match (&*op, &with) {
+            (Op::Bin { .. } | Op::Set { .. } | Op::Select { .. }, Op::Mov { .. }) => true,
+            (Op::Bin { op: BinOp::Mul, .. }, Op::Bin { .. }) => true,
+            (Op::Pointer { .. }, Op::Pointer { args, .. }) => args[1] == Value::Imm(0),
+            (Op::LoadIf { .. }, Op::Load { .. } | Op::Mov { .. }) => true,
+            (
+                Op::StoreIf { .. },
+                Op::Store { .. }
+                | Op::StoreIf {
+                    when: Value::Imm(0),
+                    ..
+                },
+            ) => true,
+            (Op::Exit { .. }, _) => taken(&with).is_some(),
+            _ => false,
+        };
+        if pays {
+            *op = with;
+        }
+    }
+
+    /// A load from read-only data is a constant.
+    fn read_rom(&self, op: &mut Op) {
         if let Op::Load {
             dst,
             base,
@@ -45,60 +110,70 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
             size,
             signed,
         } = *op
-            && let Some(&Value::Imm(a)) = known.get(&base).or_else(|| held.get(&base))
-            && let Some(v) = rom.read(a.wrapping_add(offset as u32), size, signed)
+            && let Some(&Value::Imm(a)) = self.known.get(&base).or_else(|| self.held.get(&base))
+            && let Some(v) = (self.rom).read(a.wrapping_add(offset as u32), size, signed)
         {
             *op = Op::Mov {
                 dst,
                 src: Value::Imm(v),
             };
         }
-        if let Op::Bin {
-            op: BinOp::And,
-            dst,
-            a: Value::Reg(a),
-            b: Value::Imm(m),
-        } = *op
-            && bits.get(&a).is_some_and(|b| b & !(m) == 0)
-        {
-            *op = Op::Mov {
+    }
+
+    /// Drops a mask of bits that are clear already, or that a narrow store leaves out.
+    fn drop_mask(&self, op: &mut Op) {
+        match op {
+            &mut Op::Bin {
+                op: BinOp::And,
                 dst,
-                src: Value::Reg(a),
-            };
+                a: a @ Value::Reg(_),
+                b: Value::Imm(m),
+            } if self.reach(a) & !m == 0 && self.reach(a) != u32::MAX => {
+                *op = Op::Mov { dst, src: a };
+            }
+            Op::Store {
+                src: src @ Value::Reg(_),
+                size: size @ (1 | 2),
+                ..
+            } => {
+                if let Some(&(a, m)) = src.reg().and_then(|t| self.masked.get(&t))
+                    && m | (u32::MAX << (*size * 8)) == u32::MAX
+                {
+                    *src = Value::Reg(a);
+                }
+            }
+            _ => {}
         }
-        if let Op::Store {
-            src: Value::Reg(t),
-            size: size @ (1 | 2),
-            base,
-            offset,
-        } = *op
-            && let Some(&(a, m)) = masked.get(&t)
-            && m | (u32::MAX << (size * 8)) == u32::MAX
-        {
-            *op = Op::Store {
-                src: Value::Reg(a),
-                base,
-                offset,
-                size,
-            };
+    }
+
+    /// The bits `v` may have set.
+    fn reach(&self, v: Value) -> u32 {
+        match v {
+            Value::Reg(r) => self.bits.get(&r).copied().unwrap_or(u32::MAX),
+            Value::Imm(i) => i,
         }
-        let mask = match *op {
+    }
+
+    /// Goes past `op`, which becomes a copy if it repeats a load: that can't trap, as its address
+    /// already passed.
+    fn step(&mut self, op: &mut Op) {
+        let bits = match *op {
             Op::Load {
                 size: size @ (1 | 2),
                 signed: false,
                 ..
-            } => Some((1u32 << (size * 8)) - 1),
+            } => (1u32 << (size * 8)) - 1,
             Op::Bin {
                 op: BinOp::And,
                 a,
                 b: Value::Imm(m),
                 ..
-            } => Some(m & reach(a, &bits)),
-            Op::Set { .. } => Some(1),
-            Op::Mov { src, .. } => Some(reach(src, &bits)),
-            _ => None,
+            } => m & self.reach(a),
+            Op::Set { .. } => 1,
+            Op::Mov { src, .. } => self.reach(src),
+            _ => u32::MAX,
         };
-        let pair = match *op {
+        let masked = match *op {
             Op::Bin {
                 op: BinOp::And,
                 dst,
@@ -116,14 +191,14 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
             signed,
         } = *op
         {
-            let key = (base, offset, size, signed);
-            if let Some(&(.., held)) = loaded.iter().find(|l| (l.0, l.1, l.2, l.3) == key) {
+            let place = (base, offset, size, signed);
+            if let Some(&(_, held)) = self.loaded.iter().find(|l| l.0 == place) {
                 *op = Op::Mov {
                     dst,
                     src: Value::Reg(held),
                 };
             }
-            fresh = (dst != base).then_some((base, offset, size, signed, dst));
+            fresh = (dst != base).then_some((place, dst));
         }
         if matches!(
             op,
@@ -136,105 +211,69 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
                 | Op::Simd { .. }
                 | Op::Vector { .. }
         ) {
-            loaded.clear();
+            self.loaded.clear();
         }
         for &w in op.writes() {
-            bits.remove(&w);
-            masked.remove(&w);
-            masked.retain(|_, (a, _)| *a != w);
-            if let Some(m) = mask.filter(|&m| m != u32::MAX) {
-                bits.insert(w, m);
+            self.forget(w);
+            if bits != u32::MAX {
+                self.bits.insert(w, bits);
             }
-            if let Some(p) = pair {
-                masked.insert(w, p);
+            if let Some(m) = masked {
+                self.masked.insert(w, m);
             }
-            known.remove(&w);
-            known.retain(|_, v| *v != Value::Reg(w));
-            held.remove(&w);
-            loaded.retain(|l| l.0 != w && l.4 != w);
         }
-        loaded.extend(fresh);
+        self.loaded.extend(fresh);
         if let Op::Mov { dst, src } = *op
             && src != Value::Reg(dst)
         {
-            known.insert(dst, src);
+            self.known.insert(dst, src);
         }
     }
-    drop_checked(&mut block.ops);
-    block.ops.retain(|op| match *op {
-        Op::Mov {
-            dst,
-            src: Value::Reg(s),
-        } => dst != s,
-        Op::StoreIf {
-            when: Value::Imm(0),
-            ..
-        } => false,
-        _ => true,
-    });
-    block.ops.retain(
-        |op| !matches!(*op, Op::Exit { cond, a, b, .. } if test(cond, a, b) == Some(false)),
-    );
-    if let Some(i) = block
-        .ops
-        .iter()
-        .position(|op| matches!(*op, Op::Exit { cond, a, b, .. } if test(cond, a, b) == Some(true)))
-    {
-        let Op::Exit { target, .. } = block.ops[i] else {
-            unreachable!()
-        };
-        block.ops.truncate(i);
-        block.term = Terminator::Jump(target);
+
+    fn forget(&mut self, written: Reg) {
+        self.bits.remove(&written);
+        self.masked.remove(&written);
+        self.masked.retain(|_, (a, _)| *a != written);
+        self.known.remove(&written);
+        self.known.retain(|_, v| *v != Value::Reg(written));
+        self.held.remove(&written);
+        (self.loaded).retain(|&((base, ..), held)| base != written && held != written);
     }
-    match &mut block.term {
-        Terminator::Branch { cond, a, b, .. } => {
-            *a = value(*a, &known);
-            *b = value(*b, &known);
-            let (x, y) = (value(*a, &held), value(*b, &held));
-            if test(*cond, x, y).is_some() {
-                (*a, *b) = (x, y);
+
+    fn finish(&self, term: &mut Terminator) {
+        match term {
+            Terminator::Branch {
+                cond,
+                a,
+                b,
+                target,
+                fallthrough,
+            } => {
+                *a = value(*a, &self.known);
+                *b = value(*b, &self.known);
+                if let Some(taken) = test(*cond, value(*a, &self.held), value(*b, &self.held)) {
+                    *term = Terminator::Jump(if taken { *target } else { *fallthrough });
+                }
             }
+            Terminator::JumpIndirect { base, .. } => *base = slot(*base, &self.known),
+            _ => {}
         }
-        Terminator::JumpIndirect { base, .. } => *base = slot(*base, &known),
-        _ => {}
-    }
-    if let Terminator::Branch {
-        cond,
-        a,
-        b,
-        target,
-        fallthrough,
-    } = block.term
-        && let Some(taken) = test(cond, a, b)
-    {
-        block.term = Terminator::Jump(if taken { target } else { fallthrough });
-    }
-    (&block.ops, &block.term) != (&before.0, &before.1)
-}
-
-fn reach(v: Value, bits: &HashMap<Reg, u32>) -> u32 {
-    match v {
-        Value::Reg(r) => bits.get(&r).copied().unwrap_or(u32::MAX),
-        Value::Imm(i) => i,
     }
 }
 
-fn value(v: Value, known: &HashMap<Reg, Value>) -> Value {
-    match v {
-        Value::Reg(r) => known.get(&r).copied().unwrap_or(v),
-        Value::Imm(_) => v,
-    }
+fn value(v: Value, known: &Values) -> Value {
+    v.reg().and_then(|r| known.get(&r)).copied().unwrap_or(v)
 }
 
 // Where only a slot can go, a copy is forwarded but a constant is not.
-fn slot(r: Reg, known: &HashMap<Reg, Value>) -> Reg {
+fn slot(r: Reg, known: &Values) -> Reg {
     match known.get(&r) {
         Some(Value::Reg(source)) => *source,
         _ => r,
     }
 }
 
-fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
+fn substitute(op: &mut Op, known: &Values) {
     for v in op.values_mut() {
         *v = value(*v, known);
     }

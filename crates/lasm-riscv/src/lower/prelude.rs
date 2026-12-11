@@ -1,10 +1,17 @@
-use lasm_asm::prelude::{ROUNDS, unhide, uses_fenv};
+use std::sync::LazyLock;
+
+use lasm_asm::prelude::{Prelude, ROUNDS, unhide, uses_fenv};
 
 use super::labels::named;
 use super::{END_OF_TEXT, touches_fcsr};
 use crate::parser::{Arg, Instruction, Item, ItemKind, Operand};
 
-pub(crate) const PRELUDE: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
+pub(crate) static PRELUDE: LazyLock<Prelude> = LazyLock::new(|| {
+    Prelude::new(concat!(
+        include_str!("../prelude.s"),
+        include_str!("../libc.s")
+    ))
+});
 
 pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Vec<Item> {
     let hard_float = match abi {
@@ -22,7 +29,7 @@ pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Ve
     };
     lasm_asm::prelude::link(
         items,
-        lasm_asm::prelude::finder(PRELUDE, suffixes, parsed),
+        PRELUDE.finder(suffixes, parsed),
         referenced_symbols,
         end,
     )

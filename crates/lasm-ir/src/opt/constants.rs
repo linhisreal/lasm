@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use super::forward::Values;
 use super::merge::landings;
 use super::places;
 use crate::{Addr, Op, Program, Reg, SlotKind, Value};
@@ -10,13 +11,13 @@ pub(crate) struct Rom<'a> {
 }
 
 // A landing can be entered from anywhere, so it starts with no known constants.
-pub(crate) fn constants(program: &Program) -> HashMap<Addr, HashMap<Reg, Value>> {
-    let mut entry: HashMap<Addr, HashMap<Reg, Value>> = HashMap::new();
+pub(crate) fn constants(program: &Program) -> HashMap<Addr, Values> {
+    let mut entry: HashMap<Addr, Values> = HashMap::new();
     if !program.taken.is_empty() || program.rewrites.is_some() {
         return entry;
     }
     for addr in landings(program) {
-        entry.insert(addr, HashMap::new());
+        entry.insert(addr, Values::new());
     }
     let kept = |r: &Reg| {
         program

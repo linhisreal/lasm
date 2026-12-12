@@ -39,15 +39,29 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         labels.entry(*at).or_default().push(name);
     }
     let regions = regions(program);
+    let mut heads: Vec<usize> = regions.keys().copied().collect();
+    heads.sort_unstable();
+    let mut loop_of: HashMap<usize, usize> = HashMap::new();
+    let mut loops = String::new();
+    for (k, head) in heads.iter().enumerate() {
+        let members: Vec<&Block> = regions[head].iter().map(|&m| &program.blocks[m]).collect();
+        loops.push_str(&emitter.region(&members, &program.sources));
+        for &m in &regions[head] {
+            loop_of.insert(m, k + 1);
+        }
+    }
     let mut body = String::new();
     for (i, b) in program.blocks.iter().enumerate() {
         if let Some(names) = labels.get(&b.addr).filter(|_| options.comments) {
             let _ = writeln!(body, "\t\t\t-- {}", names.join(", "));
         }
-        match regions.get(&i) {
-            Some(members) => {
-                let members: Vec<&Block> = members.iter().map(|&m| &program.blocks[m]).collect();
-                body.push_str(&emitter.region(&members, &program.sources));
+        match loop_of.get(&i) {
+            Some(k) => {
+                let _ = writeln!(
+                    body,
+                    "\t\t\t[{0}] = function(): (number?, number)\n\t\t\t\treturn loops[{k}]({0})\n\t\t\tend,",
+                    addr(b.addr)
+                );
             }
             None => body.push_str(&emitter.block(b, &program.sources)),
         }
@@ -156,6 +170,12 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         let _ = writeln!(out, "\t\tlocal simd = rt.Simd");
     }
     out.push_str(&locals);
+    if !loops.is_empty() {
+        let _ = writeln!(
+            out,
+            "\t\tlocal loops: {{ (number) -> (number?, number) }} = {{\n{loops}\t\t}}"
+        );
+    }
     let _ = writeln!(out, "\t\treturn {{");
     out.push_str(&body);
     let _ = writeln!(out, "\t\t}}");
@@ -774,6 +794,12 @@ impl Emitter {
                 size,
                 signed,
             } => {
+                let n = dst.0 as usize;
+                if self.temp[n] && !self.read[n] {
+                    let at = self.address(base, offset, size, self.store_ahead);
+                    let checks = at.starts_with("at(") || at.starts_with("atStore(");
+                    return if checks { at } else { String::new() };
+                }
                 self.uses.mem = true;
                 let read = match (size, signed) {
                     (1, false) => "readu8",
@@ -1101,6 +1127,7 @@ impl Emitter {
     }
 
     fn encode(&mut self, d: usize) -> Vec<String> {
+        self.uses.doubles = true;
         let (name, words) = (self.doubles[d].name.clone(), self.doubles[d].words.clone());
         self.doubles[d].dirty = false;
         let lo = self.reg(words[0]);
@@ -1165,6 +1192,7 @@ impl Emitter {
             self.doubles
                 .retain(|d| !d.words.iter().any(|w| regs.contains(w)));
             let (name, new) = self.double_name(regs[0])?;
+            self.uses.doubles = true;
             let local = if new { "local " } else { "" };
             if let [lo, hi] = regs[..] {
                 let (lo, hi) = (self.reg(lo), self.reg(hi));
@@ -1218,6 +1246,7 @@ impl Emitter {
             }
             FloatOp::Compare if dst.len() == 1 => self.inline_compare(bits, dst[0], args),
             FloatOp::FromInt if self.words_out(dst, w) => self.inline_from_int(bits, dst, args),
+            FloatOp::Truncate if dst.len() == 2 => self.inline_truncate(bits, dst, args),
             _ => None,
         }
     }
@@ -1245,7 +1274,6 @@ impl Emitter {
         if !args.chunks(w).all(usable) || self.double_names.len() + need > MAX_DOUBLES {
             return None;
         }
-        self.uses.doubles = true;
         args.chunks(w)
             .map(|words| self.operand(words, lines))
             .collect()
@@ -1285,6 +1313,7 @@ impl Emitter {
         dst: &[Reg],
         args: &[Value],
     ) -> Option<Vec<String>> {
+        self.uses.doubles = true;
         let w = if bits == 64 { 2 } else { 1 };
         let mut lines = Vec::new();
         let names = self.operands(args, w, &mut lines)?;
@@ -1341,7 +1370,8 @@ impl Emitter {
         Some(lines)
     }
 
-    fn round32(&self, word: &str) -> Vec<String> {
+    fn round32(&mut self, word: &str) -> Vec<String> {
+        self.uses.doubles = true;
         vec![
             "buffer.writef32(fb, 0, fx)".to_string(),
             format!("{word} = buffer.readu32(fb, 0)"),
@@ -1436,6 +1466,58 @@ impl Emitter {
         Some(lines)
     }
 
+    // NaN and out-of-range values give the width's minimum, which the same split turns into words.
+    fn inline_truncate(&mut self, bits: u8, dst: &[Reg], args: &[Value]) -> Option<Vec<String>> {
+        let w = if bits == 64 { 2 } else { 1 };
+        let (low, high) = match args[w] {
+            Value::Imm(32) => ("> -2147483649", "2147483648"),
+            Value::Imm(64) => (">= -9223372036854775808", "9223372036854775808"),
+            _ => return None,
+        };
+        let mut lines = Vec::new();
+        let x = self.operands(&args[..w], w, &mut lines)?.remove(0);
+        if let Ok(c) = x.parse::<f64>() {
+            let wide = high != "2147483648";
+            let min = if wide { i64::MIN } else { i64::from(i32::MIN) };
+            let t = c.trunc();
+            let v = if t >= min as f64 && t < -(min as f64) {
+                t as i64
+            } else {
+                min
+            };
+            self.forget(dst, &mut lines);
+            let bits = if wide { v as u64 } else { u64::from(v as u32) };
+            let lo = self.dst(dst[0]);
+            lines.push(format!("{lo} = {}", bits as u32));
+            let hi = self.dst(dst[1]);
+            if hi != "local _" {
+                lines.push(format!("{hi} = {}", bits >> 32));
+            }
+            return Some(lines);
+        }
+        let fx = self.fx();
+        lines.push(format!("{fx} = -{high}"));
+        lines.push(format!("if {x} {low} and {x} < {high} then"));
+        lines.push(format!(
+            "\tfx = if {x} < 0 then -math.floor(-{x}) else math.floor({x})"
+        ));
+        lines.push("end".to_string());
+        self.forget(dst, &mut lines);
+        self.uses.modulo = true;
+        let lo = self.dst(dst[0]);
+        lines.push(format!("{lo} = fx % M"));
+        let hi = self.dst(dst[1]);
+        if hi != "local _" {
+            let value = if high == "2147483648" {
+                "0"
+            } else {
+                "(fx // 4294967296) % M"
+            };
+            lines.push(format!("{hi} = {value}"));
+        }
+        Some(lines)
+    }
+
     fn float_name(&self, op: FloatOp) -> &'static str {
         match op {
             FloatOp::Add => "add",
@@ -1516,7 +1598,10 @@ impl Emitter {
                     let _ = writeln!(out, "\t\t\t\tend");
                 }
                 _ => {
-                    let _ = writeln!(out, "\t\t\t\t{}", self.op(o));
+                    let line = self.op(o);
+                    if !line.is_empty() {
+                        let _ = writeln!(out, "\t\t\t\t{line}");
+                    }
                 }
             }
             let writes = o.writes();
@@ -1764,8 +1849,7 @@ impl Emitter {
         }
         let after = self.unload();
         format!(
-            "\t\t\t[{0}] = function(): (number?, number)\n{before}\t\t\t\tlocal pc = {0}\n\t\t\t\tfor turn = 1, {LOOP_BUDGET} do\n{chain}\t\t\t\t\tend\n\t\t\t\tend\n{after}\t\t\t\treturn pc, {LOOP_BUDGET}\n\t\t\tend,\n",
-            addr(members[0].addr)
+            "\t\t\tfunction(start: number): (number?, number)\n{before}\t\t\t\tlocal pc = start\n\t\t\t\tfor turn = 1, {LOOP_BUDGET} do\n{chain}\t\t\t\t\tend\n\t\t\t\tend\n{after}\t\t\t\treturn pc, {LOOP_BUDGET}\n\t\t\tend,\n"
         )
     }
 }
@@ -1870,11 +1954,11 @@ done:
     fn loop_regions_run_their_blocks_in_one_function() {
         let src = "main:\n    li t0, 10\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    addi a0, a0, 3\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
         let out = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &PLAIN);
-        let start = out.find("[0x80000004] = function").expect(&out);
+        let start = out.find("local loops").expect(&out);
         let body = &out[start..start + out[start..].find("\n\t\t\tend,").unwrap()];
         for want in [
-            "function(): (number?, number)",
-            "local pc = 0x80000004",
+            "function(start: number): (number?, number)",
+            "local pc = start",
             "for turn = 1, 64 do",
             "if pc == 0x80000004 then",
             "elseif pc == 0x8000000C then",
@@ -1884,7 +1968,14 @@ done:
         ] {
             assert!(body.contains(want), "{want}\n{body}");
         }
-        assert!(out.contains("[0x80000018] = function(): number?"), "{out}");
+        for member in ["0x80000004", "0x8000000C", "0x80000018"] {
+            assert!(
+                out.contains(&format!(
+                    "[{member}] = function(): (number?, number)\n\t\t\t\treturn loops[1]({member})"
+                )),
+                "{out}"
+            );
+        }
     }
 
     #[test]
@@ -2485,7 +2576,7 @@ done:
             .replace("]", "");
         let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
         assert!(
-            has("local d36 = buffer.readf64(fb, 0)\nlocal pc = 0x80000000\nfor turn = 1, 64 do"),
+            has("local d36 = buffer.readf64(fb, 0)\nlocal pc = start\nfor turn = 1, 64 do"),
             "{out}"
         );
         assert!(has("\t\td32 = fx\n\t\tpc = 0x80000004\n\telseif"), "{out}");
@@ -2537,9 +2628,148 @@ done:
             "{out}"
         );
         assert!(
-            has("\tif s0 ~= 10 then\n\t\tcontinue\n\tend\n\tbuffer.writef64(fb, 0, d32)"),
+            has("\tif s0 ~= 10 then\n\t\tcontinue\n\tend\n\tfx = -2147483648\n\tif d32 > "),
             "{out}"
         );
+    }
+
+    #[test]
+    fn every_loop_member_enters_the_one_loop_function() {
+        let r = |n| Value::Reg(Reg(n));
+        let mut program = named(4, 0..0, Vec::new());
+        program.blocks[0].term = Terminator::Jump(0x8000_0004);
+        program.blocks.push(Block {
+            addr: 0x8000_0004,
+            ops: vec![Op::Bin {
+                op: BinOp::Add,
+                dst: Reg(0),
+                a: r(0),
+                b: Value::Imm(1),
+            }],
+            term: Terminator::Branch {
+                cond: Cond::Ne,
+                a: r(0),
+                b: Value::Imm(10),
+                target: 0x8000_0000,
+                fallthrough: 0x8000_0008,
+            },
+        });
+        let out = emit(&program, "f.s", &PLAIN);
+        assert!(
+            out.contains(
+                "\t\tlocal loops: { (number) -> (number?, number) } = {\n\t\t\tfunction(start: number): (number?, number)\n\t\t\t\tlocal pc = start\n"
+            ),
+            "{out}"
+        );
+        for at in ["0x80000000", "0x80000004"] {
+            assert!(
+                out.contains(&format!(
+                    "\t\t\t[{at}] = function(): (number?, number)\n\t\t\t\treturn loops[1]({at})\n\t\t\tend,\n"
+                )),
+                "{out}"
+            );
+        }
+        assert_eq!(out.matches("s0 = (s0 + 1) % M").count(), 1, "{out}");
+    }
+
+    #[test]
+    fn a_load_nothing_reads_only_checks_its_address() {
+        let load = |dst, offset| Op::Load {
+            dst: Reg(dst),
+            base: Reg(8),
+            offset,
+            size: 4,
+            signed: false,
+        };
+        let program = named(16, 16..18, vec![load(0, 0), load(16, 4), load(17, 0)]);
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(out.contains("\t\t\t\tat(s8, 4, 4)\n"), "{out}");
+        assert!(!out.contains("local _"), "{out}");
+        assert_eq!(out.matches("buffer.readu32").count(), 1, "{out}");
+    }
+
+    #[test]
+    fn truncation_runs_on_doubles() {
+        let r = |n| Value::Reg(Reg(n));
+        let truncate = |intbits, dst: Vec<Reg>| Op::Float {
+            op: FloatOp::Truncate,
+            bits: 64,
+            dst,
+            args: vec![r(32), r(33), Value::Imm(intbits)],
+        };
+        let program = named(
+            48,
+            0..0,
+            vec![
+                truncate(32, vec![Reg(0), Reg(1)]),
+                truncate(64, vec![Reg(2), Reg(3)]),
+            ],
+        );
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
+        assert!(!out.contains("fp.truncate"), "{out}");
+        assert!(
+            has(
+                "local fx = -2147483648\nif d32 > -2147483649 and d32 < 2147483648 then\n\tfx = if d32 < 0 then -math.floor(-d32) else math.floor(d32)\nend\ns0 = fx % M\ns1 = 0"
+            ),
+            "{out}"
+        );
+        assert!(
+            has(
+                "fx = -9223372036854775808\nif d32 >= -9223372036854775808 and d32 < 9223372036854775808 then"
+            ),
+            "{out}"
+        );
+        assert!(
+            has("end\ns2 = fx % M\ns3 = (fx // 4294967296) % M"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn truncating_a_constant_gives_its_words() {
+        let imm = |x: f64| {
+            [
+                Value::Imm(x.to_bits() as u32),
+                Value::Imm((x.to_bits() >> 32) as u32),
+            ]
+        };
+        let truncate = |x: f64, intbits, dst: Vec<Reg>| Op::Float {
+            op: FloatOp::Truncate,
+            bits: 64,
+            dst,
+            args: [imm(x).to_vec(), vec![Value::Imm(intbits)]].concat(),
+        };
+        let program = named(
+            8,
+            0..0,
+            vec![
+                truncate(-2.7, 32, vec![Reg(0), Reg(1)]),
+                truncate(2147483648.0, 32, vec![Reg(2), Reg(3)]),
+                truncate(-3e9, 64, vec![Reg(4), Reg(5)]),
+                truncate(9223372036854775808.0, 64, vec![Reg(6), Reg(7)]),
+            ],
+        );
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        for want in [
+            "s0 = 4294967294\n",
+            "s1 = 0\n",
+            "s2 = 2147483648\n",
+            "s3 = 0\n",
+            "s4 = 1294967296\n",
+            "s5 = 4294967295\n",
+            "s6 = 0\n",
+            "s7 = 2147483648\n",
+        ] {
+            assert!(out.contains(want), "{want}{out}");
+        }
+        assert!(!out.contains("math.floor"), "{out}");
     }
 
     #[test]

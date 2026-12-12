@@ -47,7 +47,7 @@ Each block of straight-line code becomes a Luau function keyed by its address. T
 - Code addresses start at `0x80000000` and aren't backed by memory. Labels have real addresses, so `ret`, function pointers and jump tables work.
 - RISC-V: `ra` starts at 0, so returning from `main` ends the program with `a0` as the exit code.
 - x86-64: `rsp` starts 8 bytes below the top, pointing at a zero return address, so `ret` from `main` ends the program with the low 32 bits of `rax` as a signed exit code. A program with `_start` begins 8 bytes lower, 16-byte aligned, at a zero `argc`, as on Linux.
-- The runtime yields every 10,000 blocks so a long loop doesn't trip Roblox's script timeout. A loop runs in one function for up to 64 turns per call (a turn is one block, or one pass of a block that jumps to itself), and each turn counts as a block. Jumping into any block of a loop enters that same function. An error names the block the runtime last called, which for a loop or for code after a branch is where that block starts.
+- The runtime yields every 10,000 blocks so a long loop doesn't trip Roblox's script timeout. A loop runs in one function for up to 64 turns per call, and each turn counts as a block. Entered at its first block, a loop runs as plain Luau: branches that meet again become `if`/`else`, the jump back is `continue`, and a turn is one pass. Jumping into any other block of a loop enters that same function, which runs one block per turn until it reaches the first again. An error names the block the runtime last called, which for a loop or for code after a branch is where that block starts.
 
 ## Syscalls
 

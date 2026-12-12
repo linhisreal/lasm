@@ -457,6 +457,32 @@ fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
 }
 
 // Indents a loop body by `tabs` and makes every return also give the turns run.
+// The first block both sides of a branch reach by plain jumps, where an if/else meets again.
+fn join(members: &[&Block], target: Addr, fallthrough: Addr) -> Option<Addr> {
+    let straight = |mut x: Addr| {
+        let mut path = Vec::new();
+        while x != members[0].addr && !path.contains(&x) {
+            let Some(b) = members.iter().find(|b| b.addr == x) else {
+                break;
+            };
+            path.push(x);
+            match b.term {
+                Terminator::Jump(n) | Terminator::Next(n) => x = n,
+                _ => break,
+            }
+        }
+        path
+    };
+    let taken = straight(target);
+    straight(fallthrough)
+        .into_iter()
+        .find(|x| taken.contains(x))
+}
+
+fn indent(out: &str) -> String {
+    out.lines().map(|l| format!("\t{l}\n")).collect()
+}
+
 fn counted(out: &str, tabs: usize) -> (String, &'static str) {
     let mut body = String::new();
     let mut leaves = false;
@@ -1803,8 +1829,17 @@ impl Emitter {
         }
     }
 
-    fn body(&mut self, b: &Block, sources: &[Source]) -> String {
+    // Starts a Luau scope: no temp or double local is declared yet.
+    fn fresh_scope(&mut self) {
         self.declared = [false; 256];
+        self.double_names = self
+            .carried
+            .iter()
+            .map(|(words, _)| format!("d{}", words[0].0))
+            .collect();
+    }
+
+    fn ops(&mut self, b: &Block, sources: &[Source]) -> String {
         self.read = [false; 256];
         for r in b.ops.iter().flat_map(Op::reads).chain(b.term.reads()) {
             self.read[r.0 as usize] = true;
@@ -1820,7 +1855,6 @@ impl Emitter {
                 dirty: *written,
             })
             .collect();
-        self.double_names = self.doubles.iter().map(|d| d.name.clone()).collect();
         let mut out = String::new();
         for (i, o) in b.ops.iter().enumerate() {
             self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
@@ -1877,7 +1911,106 @@ impl Emitter {
         for line in self.settle(&[], &[], Leaves::Turn) {
             let _ = writeln!(out, "\t\t\t\t{line}");
         }
-        for line in self.terminator(&b.term) {
+        out
+    }
+
+    // Runs a loop member and the members after it as structured code: a branch whose sides meet
+    // again becomes if/else, a jump to the head `continue`, and anything else falls back to `pc`.
+    fn walk(
+        &mut self,
+        members: &[&Block],
+        i: usize,
+        stop: Option<Addr>,
+        seen: &mut Vec<Addr>,
+        sources: &[Source],
+    ) -> String {
+        let b = members[i];
+        let mut out = self.ops(b, sources);
+        match b.term {
+            Terminator::Jump(t) | Terminator::Next(t) => {
+                out.push_str(&self.follow(members, t, stop, seen, sources));
+            }
+            Terminator::Branch {
+                cond,
+                a,
+                b: other,
+                target,
+                fallthrough,
+            } => {
+                let test = self.cond(cond, a, other);
+                let join = join(members, target, fallthrough).filter(|j| !seen.contains(j));
+                let outer = (self.declared, self.double_names.clone());
+                self.limit -= 4;
+                let then = self.follow(members, target, join, seen, sources);
+                (self.declared, self.double_names) = outer.clone();
+                let otherwise = match join {
+                    Some(j) => self.follow(members, fallthrough, Some(j), seen, sources),
+                    None => String::new(),
+                };
+                (self.declared, self.double_names) = outer;
+                self.limit += 4;
+                let (then, otherwise) = (indent(&then), indent(&otherwise));
+                if then.is_empty() {
+                    let _ = writeln!(out, "\t\t\t\tif not ({test}) then");
+                    out.push_str(&otherwise);
+                } else {
+                    let _ = writeln!(out, "\t\t\t\tif {test} then");
+                    out.push_str(&then);
+                    if !otherwise.is_empty() {
+                        out.push_str("\t\t\t\telse\n");
+                        out.push_str(&otherwise);
+                    }
+                }
+                out.push_str("\t\t\t\tend\n");
+                let next = join.unwrap_or(fallthrough);
+                out.push_str(&self.follow(members, next, stop, seen, sources));
+            }
+            _ => {
+                let lines = self.terminator(&b.term);
+                out.push_str(&self.finish(lines));
+            }
+        }
+        out
+    }
+
+    fn follow(
+        &mut self,
+        members: &[&Block],
+        t: Addr,
+        stop: Option<Addr>,
+        seen: &mut Vec<Addr>,
+        sources: &[Source],
+    ) -> String {
+        if Some(t) == stop {
+            return String::new();
+        }
+        if t == members[0].addr {
+            return "\t\t\t\tcontinue\n".to_string();
+        }
+        match members.iter().position(|m| m.addr == t) {
+            Some(k) if !seen.contains(&t) => {
+                seen.push(t);
+                self.walk(members, k, stop, seen, sources)
+            }
+            _ => {
+                let lines = self.jump(t);
+                self.finish(lines)
+            }
+        }
+    }
+
+    fn body(&mut self, b: &Block, sources: &[Source]) -> String {
+        self.fresh_scope();
+        let mut out = self.ops(b, sources);
+        let lines = self.terminator(&b.term);
+        out.push_str(&self.finish(lines));
+        out
+    }
+
+    // Lines that leave the block, with carried doubles written back before each return.
+    fn finish(&mut self, lines: Vec<String>) -> String {
+        let mut out = String::new();
+        for line in lines {
             let code = line.trim_start();
             if code.starts_with("return ") {
                 let dirty: Vec<bool> = self.doubles.iter().map(|d| d.dirty).collect();
@@ -2118,10 +2251,17 @@ impl Emitter {
         self.limit = 92;
         let before = self.preload(members);
         let mut chain = String::new();
+        let small = members.iter().map(|b| b.ops.len()).sum::<usize>() <= REGION_OPS / 2;
         for (i, b) in members.iter().enumerate() {
             let keyword = if i == 0 { "if" } else { "elseif" };
             let _ = writeln!(chain, "\t\t\t\t\t{keyword} pc == {} then", addr(b.addr));
-            let out = self.body(b, sources);
+            let out = if i == 0 && small {
+                let mut seen = vec![b.addr];
+                self.fresh_scope();
+                self.walk(members, 0, None, &mut seen, sources)
+            } else {
+                self.body(b, sources)
+            };
             chain.push_str(&counted(&out, 2).0);
         }
         let after = self.unload();
@@ -2225,6 +2365,38 @@ done:
         assert!(body.contains("return 0x80000010, turn"), "{body}");
         assert!(body.contains("return 0x80000008, 64"), "{body}");
         assert!(!out.contains("loopBudget"), "{out}");
+    }
+
+    #[test]
+    fn a_loop_head_runs_its_branches_as_if_else() {
+        let src = "main:\n    li t0, 10\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    addi a0, a0, 3\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+        let out = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &PLAIN);
+        let flat: Vec<&str> = out.lines().map(str::trim_start).collect();
+        let flat = flat.join("\n");
+        let head = "if pc == 0x80000004 then\n\
+                    t1 = bit32.band(t0, 1) :: number\n\
+                    if t1 == 0 then\n\
+                    a0 = (a0 + 1) % M\n\
+                    else\n\
+                    a0 = (a0 + 3) % M\n\
+                    end\n\
+                    t0 = (t0 - 1) % M\n\
+                    if t0 ~= 0 then\n\
+                    continue\n\
+                    end\n\
+                    return 0x80000020, turn\n\
+                    elseif pc == 0x8000000C then";
+        assert!(flat.contains(head), "{out}");
+        let lines: Vec<&str> = out.lines().collect();
+        let at = lines
+            .iter()
+            .position(|l| l.trim_start() == "if t1 == 0 then")
+            .expect(&out);
+        assert_eq!(
+            lines[at + 1].len() - lines[at + 1].trim_start().len(),
+            lines[at].len() - lines[at].trim_start().len() + 1,
+            "{out}"
+        );
     }
 
     #[test]
@@ -2901,7 +3073,12 @@ done:
             has("local d36 = buffer.readf64(fb, 0)\nlocal pc = start\nfor turn = 1, 64 do"),
             "{out}"
         );
-        assert!(has("\t\td32 = fx\n\t\tpc = 0x80000004\n\telseif"), "{out}");
+        assert!(
+            has(
+                "\t\td32 = fx\n\t\ts0 = (s0 + 1) % M\n\t\tif s0 ~= 10 then\n\t\t\tcontinue\n\t\tend"
+            ),
+            "{out}"
+        );
         assert!(
             has(
                 "\tend\nend\nbuffer.writef64(fb, 0, d32)\ns32 = buffer.readu32(fb, 0)\ns33 = buffer.readu32(fb, 4)\nreturn pc, 64"
@@ -2991,7 +3168,7 @@ done:
                 "{out}"
             );
         }
-        assert_eq!(out.matches("s0 = (s0 + 1) % M").count(), 1, "{out}");
+        assert_eq!(out.matches("s0 = (s0 + 1) % M").count(), 2, "{out}");
     }
 
     #[test]

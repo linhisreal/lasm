@@ -332,6 +332,20 @@ fn data_directive(
                 data.extend_from_slice(&(value as u32).to_le_bytes()[..size]);
             }
         }
+        "double" | "float" | "single" => {
+            for (index, arg) in args.iter().enumerate() {
+                let value = match *arg {
+                    Operand::Float(v) => v,
+                    Operand::Imm(v) => v as f64,
+                    _ => return Err(ctx.error_at(index, "expected a number")),
+                };
+                if name == "double" {
+                    data.extend_from_slice(&value.to_le_bytes());
+                } else {
+                    data.extend_from_slice(&(value as f32).to_le_bytes());
+                }
+            }
+        }
         "ascii" | "asciz" | "string" => {
             for (index, arg) in args.iter().enumerate() {
                 let Operand::Str(bytes) = arg else {
@@ -1027,6 +1041,15 @@ mod tests {
             (last.addr, &last.term),
             (0x8000_0004, &Terminator::EndOfText)
         );
+    }
+
+    #[test]
+    fn float_data_directives() {
+        let p = code(".data\nx: .double 1.5\ny: .float -0.25, 3\n.text\nmain:\nret").unwrap();
+        let mut want = 1.5f64.to_le_bytes().to_vec();
+        want.extend((-0.25f32).to_le_bytes());
+        want.extend(3.0f32.to_le_bytes());
+        assert_eq!(p.data, want);
     }
 
     #[test]

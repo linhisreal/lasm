@@ -2,6 +2,8 @@
 const Access = require("./Access")
 const Faults = require("./Faults")
 const Hart = require("./Hart")
+const Images = require("./Images")
+const Natives = require("./Natives")
 const Printer = require("./Printer")
 const Processes = require("./Processes")
 const Team = require("./Team")
@@ -22,22 +24,35 @@ type Registers = { [number]: number }
 
 type Stop = { message: string, trap: Dump.Trap, block: number, pos: number?, hart: Hart.Hart }
 
--- What a new process gets from the one that made it.
-type Birth = {
+-- What a process gets from the one that made it, or a program from the one it takes the place of.
+type Origin = {
 	id: number,
+	parent: number,
+	files: Files.Files,
+	processes: Processes.Processes,
+	started: number,
+	began: number,
+	birth: Birth?,
+	call: Natives.Call?,
+}
+
+-- The rest for a new process, which goes on with a copy of the memory.
+type Birth = {
 	mem: buffer,
 	entry: number,
 	with: number,
 	stack: number,
+	-- The thread that goes on in it, and where the first one's stack ends if that isn't it.
+	hart: Hart.Hart,
+	thread: number,
+	top: number?,
+	guards: Guards.Guards?,
+	tags: Tags.Tags?,
 	free: number,
 	rights: Rights.Rights,
 	pages: Pages.Pages?,
-	files: Files.Files,
 	handler: number,
 	record: number,
-	processes: Processes.Processes,
-	started: number,
-	began: number,
 }
 
 const TWO_32 = 4294967296
@@ -47,6 +62,12 @@ const DEFAULT_YIELD_EVERY = 10000
 const ABORTED = 6
 -- The upper half of the exit code of a child that a signal ended.
 const SIGNALLED = 0x4C53
+const SIGPIPE = 13
+-- The registers that `fault` in signals.c has room for.
+const SEEN = 204
+-- The bytes of a `struct sigaction`; its first word is 1 for a signal that is ignored.
+const ACTIONS = { [8] = 152, [4] = 140 }
+const SIGNALS, IGNORED = 64, 1
 -- Roblox's own call to wait.
 const WAIT = 0x1000
 -- What the first thread stops with once another one ended the program.
@@ -193,104 +214,22 @@ const function bridged(
 	return calls
 end
 
-const function prepare(
-	program: Program,
+const function variables(env: { [string]: string }?): { string }
+	const list = {}
+	for name, value in env or {} do
+		table.insert(list, `{name}={value}`)
+	end
+	table.sort(list)
+	return list
+end
+
+const function opening(
 	opts: Types.RunOptions,
-	birth: Birth?
-): () -> (Types.RunResult?, number)
-	const memorySize = opts.memorySize or DEFAULT_MEMORY
-	const yieldEvery = opts.yieldEvery or DEFAULT_YIELD_EVERY
-	if yieldEvery < 1 then
-		error("lasm: yieldEvery must be at least 1", 3)
-	end
-	const setup = SETUPS[program.arch]
-	if not setup then
-		error(`lasm: unsupported arch {program.arch}`, 3)
-	end
-
-	local write, flush =
-		opts.stdout,
-		function()
-		end
-	if not write then
-		write, flush = Printer.new()
-	end
-	const out = write :: (string) -> ()
-
-	local fault: Dump.Trap? = nil
-	const function raise(trap: Dump.Trap): ()
-		fault = trap
-		error(trap.message, 0)
-	end
-
-	const mem = if birth then
-			birth.mem
-		else
-			Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
-	const regs = registers(program, setup, memorySize)
-	local free = program.dataBase + #program.data + program.bssSize
-	const given = arguments(program, opts.args)
-	if birth then
-		regs[setup.sp] = birth.stack
-		regs[setup.args[1]], regs[setup.args[2]] = birth.with, birth.id
-		free = birth.free
-	elseif given then
-		const argc, argv, envp = unpack(setup.args)
-		regs[argc] = #given
-		regs[argv], regs[envp], free = Memory.arguments(mem, free, given, setup.pointer)
-	end
-	const rodata = program.rodata
-	const guards = if program.arch == "riscv32" and rodata then
-			Guards.new(mem, rodata.base, rodata.size)
-		else
-			nil
-	const access = Access.new(program, memorySize, guards, raise)
-	const tags = if program.tags then Tags.new(memorySize, access.at, access.atStore) else nil
-	local started, began = os.clock(), os.time()
-	-- Where the C library takes over after a fault, and where it reads what happened.
-	local handler, record = 0, 0
-	if birth then
-		access.rights.adopt(birth.rights.state())
-		started, began, handler, record = birth.started, birth.began, birth.handler, birth.record
-	end
-	const function elapsed(): number
-		return os.clock() - started
-	end
-	const function clock(): (number, number)
-		const us = math.floor(elapsed() * 1e6)
-		return us % TWO_32, us // TWO_32
-	end
-
-	local stopped: Stop? = nil
-	local refused = false
-	local exitCode: number? = nil
-	local first: Hart.Hart
-
-	const process = if birth then birth.id else 1
-	const processes = if birth then
-			birth.processes
-		else
-			Processes.new(opts.yield or function()
-			end)
-	const totals = processes.totals
-	const threads = Threads.new({
-		mem = mem,
-		clock = elapsed,
-		yield = processes.pause,
-		ended = function(): boolean
-			return exitCode ~= nil or stopped ~= nil
-		end,
-		stop = function()
-			error(ENDED, 0)
-		end,
-	})
-	const function outside(act: () -> ...any): ...any
-		return threads.outside(function()
-			return processes.outside(act)
-		end)
-	end
-	const stdin = opts.stdin
-	const open: Files.Options = {
+	totals: { written: number },
+	outside: (act: () -> ...any) -> ...any
+): Files.Options
+	const out, stdin = opts.stdout :: (string) -> (), opts.stdin
+	return {
 		stdout = function(text: string)
 			totals.written += #text
 			outside(function()
@@ -304,11 +243,157 @@ const function prepare(
 			else
 				nil,
 		files = opts.files,
+		programs = opts.programs,
 		now = function(): number
 			return os.time()
 		end,
 	}
-	const files = if birth then birth.files.fork(open) else Files.new(open)
+end
+
+const function inherit(program: Program, mem: buffer, pointer: number, origin: Origin, envp: number)
+	-- Where the C library of a new program keeps what outlives the old one.
+	const places, call = program.inherits, origin.call
+	if not places or not call then
+		return
+	end
+	const function put(at: number?, value: number)
+		if at then
+			buffer.writeu32(mem, at, value)
+		end
+	end
+	put(places.environ, envp)
+	put(places.process, origin.id)
+	put(places.parent, origin.parent)
+	put(places.mask, call.mask[1])
+	put(if places.mask then places.mask + 4 else nil, call.mask[2])
+	for signal in call.ignored do
+		put(if places.actions then places.actions + signal * ACTIONS[pointer] else nil, IGNORED)
+	end
+end
+
+type Runner = () -> (Types.RunResult?, number)
+type Enter = (image: Images.Image, opts: Types.RunOptions, origin: Origin) -> Runner
+local enter: Enter
+
+const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?): Runner
+	const birth = if origin then origin.birth else nil
+	const call = if origin then origin.call else nil
+	const memorySize = opts.memorySize or DEFAULT_MEMORY
+	const yieldEvery = opts.yieldEvery or DEFAULT_YIELD_EVERY
+	if yieldEvery < 1 then
+		error("lasm: yieldEvery must be at least 1", 3)
+	end
+	const setup = SETUPS[program.arch]
+	if not setup then
+		error(`lasm: unsupported arch {program.arch}`, 3)
+	end
+
+	local fault: Dump.Trap? = nil
+	const function raise(trap: Dump.Trap): ()
+		fault = trap
+		error(trap.message, 0)
+	end
+
+	const mem = if birth then
+			birth.mem
+		else
+			Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
+	const regs = if birth then
+			table.clone(birth.hart.regs)
+		else
+			registers(program, setup, memorySize)
+	local free = program.dataBase + #program.data + program.bssSize
+	const given = if call then call.args else arguments(program, opts.args)
+	if birth then
+		regs[setup.sp] = birth.stack
+		regs[setup.args[1]], regs[setup.args[2]] = birth.with, (origin :: Origin).id
+		if setup.pointer == 8 then
+			regs[setup.sp + 1], regs[setup.args[1] + 1], regs[setup.args[2] + 1] = 0, 0, 0
+		end
+		free = birth.free
+	elseif given then
+		const argc, argv, envp = unpack(setup.args)
+		regs[argc] = #given
+		regs[argv], regs[envp], free = Memory.arguments(
+			mem,
+			free,
+			given,
+			if call then call.variables else variables(opts.env),
+			setup.pointer
+		)
+		const environ = if program.inherits then program.inherits.environ else nil
+		if environ and opts.env then
+			buffer.writeu32(mem, environ, regs[envp])
+		end
+		if origin then
+			inherit(program, mem, setup.pointer, origin, regs[envp])
+		end
+	end
+	const rodata = program.rodata
+	const guards = if birth and birth.guards then
+			birth.guards.fork(mem)
+		elseif program.arch == "riscv32" and rodata then
+			Guards.new(mem, rodata.base, rodata.size)
+		else
+			nil
+	const access = Access.new(program, memorySize, guards, raise)
+	const tags = if birth and birth.tags then
+			birth.tags.fork(access.at, access.atStore)
+		elseif program.tags then
+			Tags.new(memorySize, access.at, access.atStore)
+		else
+			nil
+	local started, began = os.clock(), os.time()
+	-- Where the C library takes over after a fault, and where it reads what happened.
+	local handler, record = 0, 0
+	if birth then
+		access.rights.adopt(birth.rights.state())
+		handler, record = birth.handler, birth.record
+	end
+	if origin then
+		started, began = origin.started, origin.began
+	end
+	const function elapsed(): number
+		return os.clock() - started
+	end
+	const function clock(): (number, number)
+		const us = math.floor(elapsed() * 1e6)
+		return us % TWO_32, us // TWO_32
+	end
+
+	local stopped: Stop? = nil
+	local refused = false
+	local exitCode: number? = nil
+	local replaced: Runner? = nil
+	local first: Hart.Hart
+
+	const process = if origin then origin.id else 1
+	const parent = if origin then origin.parent else 0
+	const processes = if origin then
+			origin.processes
+		else
+			Processes.new(opts.yield or function()
+			end)
+	const totals = processes.totals
+	const threads = Threads.new({
+		mem = mem,
+		id = if birth then birth.thread else 0,
+		clock = elapsed,
+		yield = processes.pause,
+		ended = function(): boolean
+			return exitCode ~= nil or stopped ~= nil or replaced ~= nil
+		end,
+		stop = function()
+			error(ENDED, 0)
+		end,
+	})
+	const function outside(act: () -> ...any): ...any
+		return threads.outside(function()
+			return processes.outside(act)
+		end)
+	end
+	const open = opening(opts, totals, outside)
+	const files = if origin then origin.files.fork(open, call ~= nil) else Files.new(open)
 	const syscalls = opts.syscalls
 	const function log(
 		pc: number,
@@ -342,15 +427,15 @@ const function prepare(
 	const threaded = program.threads
 	-- Workers know nothing of a program's own rules for its memory and code.
 	const plain = threaded
-		and not birth
+		and not origin
 		and not (program.tags or program.rewrites or program.protects or program.za)
 		and not (program.resizes or guards or opts.profile)
 		and not (program.debug and program.debug.build == "debug")
 	local start: (number, number, number, number, number) -> number
-	local fork: (number, number, number) -> number
+	local fork: (Hart.Hart, number, number, number) -> number
 	const pages: { made: Pages.Pages? } = {}
 	const function top(): number
-		return regs[setup.sp]
+		return if birth and birth.top then birth.top else regs[setup.sp]
 	end
 	if birth and birth.pages then
 		pages.made = birth.pages.fork(mem, top, access.rights)
@@ -376,6 +461,13 @@ const function prepare(
 		log = if syscalls then log else nil,
 		syscalls = {
 			files = files,
+			broken = function()
+				if not call or call.ignored[SIGPIPE] then
+					return false
+				end
+				const own = if program.inherits then program.inherits.broken else nil
+				return not own or buffer.readu32(mem, own) == 0
+			end,
 			onExit = function(code)
 				exitCode = code
 			end,
@@ -408,11 +500,51 @@ const function prepare(
 			processors = if workers and plain then workers.count + 1 else 1,
 			pages = pages,
 			id = process,
+			parent = parent,
 			processes = processes,
-			fork = function(entry, with, stack)
-				return fork(entry, with, stack)
+			fork = function()
+				-- `Hart` puts its own here.
+				return Errno.EAGAIN
+			end,
+			execute = function(path, args, list, mask)
+				const image, bad = Images.find(files, opts.programs or {}, {
+					program = program
+				}, path, args)
+				if not image then
+					return bad
+				end
+				local size = 0
+				for _, texts in { image.args, list } do
+					for _, text in texts do
+						size += #text + 1 + setup.pointer
+					end
+				end
+				if size > memorySize // 4 then
+					return Errno.E2BIG
+				end
+				const ignored = {}
+				const actions = if program.inherits then program.inherits.actions else nil
+				for signal = 1, SIGNALS do
+					const at = if actions then actions + signal * ACTIONS[setup.pointer] else nil
+					if at and buffer.readu32(mem, at) == IGNORED then
+						ignored[signal] = true
+					end
+				end
+				replaced = (enter :: Enter)(image, opts, {
+					id = process,
+					parent = parent,
+					files = files,
+					processes = processes,
+					started = started,
+					began = began,
+					call = { args = image.args, variables = list, mask = mask, ignored = ignored },
+				})
+				return nil
 			end,
 		},
+		fork = function(hart, entry, with, stack)
+			return fork(hart, entry, with, stack)
+		end,
 		loop = {
 			yieldEvery = yieldEvery,
 			yield = threads.pause,
@@ -455,12 +587,21 @@ const function prepare(
 		const load, unseen = hart.rt.load :: (() -> ())?, hart.unseen
 		if load and unseen and unseen.at() then
 			load()
+		elseif program.faults then
+			hart.rt.save()
+		end
+		if program.faults then
+			for slot = 0, SEEN - 1 do
+				buffer.writeu32(mem, record + 8 + 2 * setup.pointer + 4 * slot, hart.regs[slot])
+			end
 		end
 		buffer.writeu32(mem, record, signal)
 		buffer.writeu32(mem, record + 4, code)
 		buffer.fill(mem, record + 8, 0, 2 * setup.pointer)
 		buffer.writeu32(mem, record + 8, why.trap.addr or why.block)
-		buffer.writeu32(mem, record + 8 + setup.pointer, why.block)
+		-- A jump that went wrong has already been made.
+		const at = if why.trap.kind == "badJump" then why.trap.addr else why.pos
+		buffer.writeu32(mem, record + 8 + setup.pointer, at or why.block)
 		fault = nil
 		return true
 	end
@@ -500,29 +641,39 @@ const function prepare(
 		return 0
 	end
 
-	fork = function(entry, with, stack)
-		if not threads.first() or program.rewrites or program.za or guards or tags then
-			return Errno.EAGAIN
+	fork = function(hart: Hart.Hart, entry, with, stack)
+		const save = hart.rt.save :: (() -> ())?
+		if save then
+			save()
 		end
 		const copy = buffer.create(memorySize)
 		buffer.copy(copy, 0, mem)
 		return processes.start(process, function(child)
 			-- What the two have in common is copied now, before the child's first turn.
-			const go = prepare(program, opts, {
-				id = child,
+			const its: Birth = {
 				mem = copy,
 				entry = entry,
 				with = with,
 				stack = stack,
+				hart = hart,
+				thread = threads.id(),
+				top = if hart == first then nil else top(),
+				guards = guards,
+				tags = tags,
 				free = free,
 				rights = access.rights,
 				pages = pages.made,
-				files = files,
 				handler = handler,
 				record = record,
+			}
+			const go = prepare(program, opts, {
+				id = child,
+				parent = process,
+				files = files,
 				processes = processes,
 				started = started,
 				began = began,
+				birth = its,
 			})
 			return function()
 				const _, status = go()
@@ -532,21 +683,38 @@ const function prepare(
 	end
 
 	first = Hart.new(machine, regs, if birth then birth.entry else program.entry)
+	processes.leaving(process, files.leave)
 	if birth then
-		processes.leaving(process, files.leave)
+		const from = birth.hart
+		if first.unseen and from.unseen then
+			const state = from.unseen.state()
+			first.unseen.adopt(state)
+			if state.copy then
+				access.copied(state.copy.base, state.copy.past)
+			end
+		end
+		if first.lengths and from.lengths then
+			first.lengths.normal, first.lengths.streaming =
+				from.lengths.normal,
+				from.lengths.streaming
+		end
+		if first.rt.Extended then
+			first.rt.Extended.setcontrol(from.rt.Extended.control())
+		end
 	end
 	return function()
 		live(first)
 		files.leave()
-		if not birth then
+		if replaced then
+			return replaced()
+		elseif process == 1 then
 			processes.finish()
 		end
-		flush()
 		if stopped then
 			const why = stopped :: Stop
 			const hart = why.hart
 			const ring = hart.ring
-			const state: Dump.State? = if hart.rt.position then
+			const state: Dump.State? = if hart.rt.position and not program.faults then
 					{
 						pos = why.pos,
 						regs = hart.regs,
@@ -566,7 +734,7 @@ const function prepare(
 			elseif not string.find(message, "lasm: jump to", 1, true) then
 				message ..= string.format(" (in block 0x%08x)", block)
 			end
-			if birth then
+			if process ~= 1 then
 				return nil, Faults.signal(why.trap) or ABORTED
 			end
 			error(message, 0)
@@ -575,7 +743,7 @@ const function prepare(
 		const code = exitCode or 0
 		const _, _, from = first.loop.totals()
 		return {
-			exitCode = code,
+			exitCode = if code // 0x10000 == SIGNALLED then 128 + code % 128 else code,
 			turns = totals.turns,
 			yields = totals.yields,
 			written = totals.written,
@@ -585,7 +753,57 @@ const function prepare(
 	end
 end
 
+enter = function(image: Images.Image, opts: Types.RunOptions, origin: Origin)
+	if image.program then
+		return prepare(image.program, opts, origin)
+	end
+	const go = Natives.prepare(image.tool :: any, origin :: any, {
+		opening = function(outside)
+			return opening(opts, origin.processes.totals, outside)
+		end,
+		enter = function(from, path, args)
+			const next, bad = Images.find(from.files, opts.programs or {}, {
+				tool = image.tool
+			}, path, args)
+			if not next then
+				return nil, bad
+			end
+			from.call.args = next.args
+			return (enter :: Enter)(next, opts, from), 0
+		end,
+	})
+	return function()
+		const status, files, result = go()
+		if result then
+			return result, status
+		end
+		if origin.id == 1 then
+			origin.processes.finish()
+		end
+		const totals = origin.processes.totals
+		return {
+			exitCode = if status % 256 == 0 then status // 256 else 128 + status % 128,
+			turns = totals.turns,
+			yields = totals.yields,
+			written = totals.written,
+			files = files.contents(),
+		}, status
+	end
+end
+
 export function run(program: Program, options: Types.RunOptions?): Types.RunResult
-	const result = prepare(program, options or {})()
+	local opts: Types.RunOptions = options or {}
+	if opts.stdout then
+		const result = prepare(program, opts)()
+		return result :: Types.RunResult
+	end
+	local flush
+	opts = table.clone(opts)
+	opts.stdout, flush = Printer.new()
+	const ok, result = pcall(prepare(program, opts))
+	flush()
+	if not ok then
+		error(result, 0)
+	end
 	return result :: Types.RunResult
 end

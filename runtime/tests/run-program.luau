@@ -10,6 +10,7 @@ const stdio = require("@lune/stdio")
 const task = require("@lune/task")
 
 local path: string?, profile: { [number]: number }? = nil, nil
+local folder: string? = nil
 local stats, syscalls, count = false, false, 0
 const args: { string } = {}
 for _, arg in process.args do
@@ -19,6 +20,8 @@ for _, arg in process.args do
 		stats = true
 	elseif string.match(arg, "^%-%-workers=%d+$") then
 		count = tonumber(string.sub(arg, 11)) :: number
+	elseif string.find(arg, "^%-%-bin=") then
+		folder = string.sub(arg, 7)
 	elseif arg == "--syscalls" then
 		syscalls = true
 	elseif path then
@@ -29,7 +32,7 @@ for _, arg in process.args do
 end
 if not path then
 	stdio.ewrite(
-		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls] [--workers=N]\n"
+		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls] [--workers=N] [--bin=FOLDER]\n"
 	)
 	process.exit(2)
 	return
@@ -48,7 +51,20 @@ const function colored(): boolean
 		or ok and string.find(result.stdout, "^/dev/tty") ~= nil
 end
 
-const program = luau.load(fs.readFile(path), { debugName = path })()
+const function load(file: string): any
+	return luau.load(fs.readFile(file), { debugName = file })()
+end
+
+const program = load(path)
+const programs = {}
+for _, file in if folder then fs.readDir(folder) else {} do
+	const name = string.match(file, "^(.+)%.luau$")
+	if name then
+		programs[`/bin/{name}`] = function()
+			return load(`{folder}/{file}`)
+		end
+	end
+end
 local jobs, away = 0, 0
 local reported = false
 const color = colored()
@@ -56,6 +72,7 @@ const ok, result = pcall(Runtime.run, program, {
 	stdout = stdio.write,
 	stdin = stdio.readLine,
 	args = args,
+	programs = programs,
 	profile = profile,
 	report = function(text: string)
 		reported = true

@@ -461,6 +461,8 @@ static _Noreturn void __lasm_leave_thread(void *value)
         exit(0);
     }
     __libc_single_threaded = !--__lasm_others;
+    if (!__lasm_others && !__lasm_main.running)
+        exit(0);
     call(SYS_FUTEX, (long)&__lasm_others, WAKE, ALL);
     t->running = 0;
     call(SYS_FUTEX, (long)&t->running, WAKE, ALL);
@@ -477,6 +479,23 @@ static _Noreturn void __lasm_begin(thread *t)
 long pthread_self(void) { return __lasm_self ? (long)__lasm_self : OWNER; }
 int pthread_equal(long a, long b) { return a == b; }
 
+extern void (*__lasm_on_child)(void);
+void __lasm_be_alone(void)
+{
+    // Only the thread that called `fork` goes on in the child.
+    thread *t = mine();
+    for (thread *other = __lasm_threads, *next; other; other = next) {
+        next = other->next;
+        if (other != t)
+            free(other);
+    }
+    __lasm_threads = t == &__lasm_main ? 0 : t;
+    if (__lasm_threads)
+        t->next = 0;
+    __lasm_main.running = t == &__lasm_main;
+    __lasm_others = t != &__lasm_main;
+    __libc_single_threaded = 1;
+}
 enum { STACK = 65536, STACK_ALIGN = 64 };
 int pthread_create(long *to, const size_t *with, void *(*f)(void *), void *give)
 {
@@ -512,6 +531,7 @@ int pthread_create(long *to, const size_t *with, void *(*f)(void *), void *give)
         free(block);
         return code;
     }
+    __lasm_on_child = __lasm_be_alone;
     __lasm_threads = t;
     __lasm_others++;
     __libc_single_threaded = 0;

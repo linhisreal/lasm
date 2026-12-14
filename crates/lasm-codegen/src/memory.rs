@@ -112,7 +112,7 @@ impl Emitter {
 
     pub(crate) fn span_guard(&mut self, o: &Op, rest: &[Op]) -> String {
         // If the shared check fails, each access's own check runs in order, so the first fault traps.
-        if self.debug {
+        if self.debug || self.faults {
             return String::new();
         }
         let (base, offset, size, store) = match *o {

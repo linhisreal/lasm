@@ -1,8 +1,10 @@
+use super::prelude::referenced_symbols;
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::image::Image;
 use lasm_asm::labels::shown;
 use lasm_asm::or_next;
 use lasm_asm::place::Code;
+use lasm_asm::prelude::watches_faults;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::threads;
@@ -247,6 +249,10 @@ impl<'a> Emitter<'a> {
             rodata,
             constants: self.layout.constants,
             protects: lasm_ir::protects(&blocks, Reg(17), Reg(12), &[222, 226]),
+            faults: match watches_faults(&items[..self.user], referenced_symbols) {
+                true => (1..98).map(Reg).collect(),
+                false => Vec::new(),
+            },
             blocks,
             slots: slots(),
             sources: self.sources,

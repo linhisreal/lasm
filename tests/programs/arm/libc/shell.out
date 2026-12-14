@@ -1,0 +1,849 @@
+0:
+a  b c  d e f
+1 2 1  2 $x $x \ " 
+exit 0, signal 0
+1:
+[a]
+[b]
+[]
+[c]
+4
+exit 0, signal 0
+2:
+2 a
+1
+4
+a b
+-a-b-  a b 
+exit 0, signal 0
+3:
+a
+b c
+d
+[a]
+[b c]
+[d]
+<a>
+<b>
+<c>
+<d>
+xa b c dy
+3
+exit 0, signal 0
+4:
+d e f f g h
+[d] [] [] [h]
+0
+5
+exit 0, signal 0
+5:
+c.tar.gz a/b/c.tar.gz /a/b/c.tar /a/b/c /a/b /b/c.tar.gz /a/b/c.tar.
+exit 0, signal 0
+6:
+*
+a1 a2 b1 a1 a2 a1 b1 a2 nothing* * a1 a2 b1 *1
+.*z
+a1 a2
+a*
+exit 0, signal 0
+7:
+y
+e
+0
+exit 0, signal 0
+8:
+1
+3
+0
+exit 0, signal 0
+9:
+1a
+2a
+end
+exit 0, signal 0
+10:
+2
+0
+star
+not
+exit 0, signal 0
+11:
+a 2
+3
+5
+1
+9
+exit 0, signal 0
+12:
+2 [7]
+1 7
+exit 0, signal 0
+13:
+720
+exit 0, signal 0
+14:
+7 9 3 -3 -1 16 63 1 7 6 -6 1 0 1 0 0 1 2 31 8 -3
+exit 0, signal 0
+15:
+6 10 8 8 2 10 3 3 12 1
+exit 0, signal 0
+16:
+sh: 1: arithmetic expression: division by zero: "1/0"
+exit 2, signal 0
+17:
+sh: 1: arithmetic expression: expecting primary: "1+"
+exit 2, signal 0
+18:
+sh: 1: arithmetic expression: expecting EOF: "08"
+exit 2, signal 0
+19:
+abc
+two one
+exit 0, signal 0
+20:
+foo
+foo
+bar
+4
+2 2 8 f
+cat: nothing: No such file or directory
+1
+sh: 1: cannot open nothing: No such file
+2
+exit 0, signal 0
+21:
+hello 2 x y $z "q" 'r'
+  indented
+exit 0, signal 0
+22:
+hello $((1+1)) `echo x` \$z
+exit 0, signal 0
+23:
+tab
+two
+exit 0, signal 0
+24:
+first
+second
+exit 0, signal 0
+25:
+a
+b |
+a b
+nested deep
+exit 0, signal 0
+26:
+a b
+q
+1
+5
+exit 0, signal 0
+27:
+sh: 1: foo: not found
+127
+sh: 1: ./foo: not found
+127
+sh: 1: ./d: Permission denied
+126
+sh: 1: ./e: Permission denied
+126
+sh: 1: /nonexist/x: not found
+127
+exit 0, signal 0
+28:
+script s a 2
+plain q
+exit 0, signal 0
+29:
+out
+err
+a
+d
+exit 0, signal 0
+30:
+three
+sh: 1: 3: Bad file descriptor
+2
+exit 0, signal 0
+31:
+line2 line1
+sh: 5: 4: Bad file descriptor
+2
+exit 0, signal 0
+32:
+sub
+3
+grp
+/
+1
+exit 0, signal 0
+33:
+1
+0
+or
+1
+0
+exit 0, signal 0
+34:
+here
+exit 1, signal 0
+35:
+in
+exit 1, signal 0
+36:
+exit 1, signal 0
+37:
+exit 1, signal 0
+38:
+yes
+exit 1, signal 0
+39:
+sh: 1: x: parameter not set
+exit 2, signal 0
+40:
+ok
+0
+sh: 1: 1: parameter not set
+exit 2, signal 0
+41:
++ x=1
++ echo 1 a b
+1 a b
++ y=2 echo z
+z
++ :
++ :
++ echo hi
++ [ 1 = 1 ]
+exit 0, signal 0
+42:
+b c
+0
+sh: 1: shift: can't shift that many
+exit 2, signal 0
+43:
+1
+2
+[]
+[]
+4
+[]
+exit 0, signal 0
+44:
+sh: 1: r: is read only
+exit 2, signal 0
+45:
+sh: 1: unset: r: is read only
+exit 2, signal 0
+46:
+hi
+bye
+exit 3, signal 0
+47:
+bye 1
+exit 1, signal 0
+48:
+sub
+cs
+e
+exit 0, signal 0
+49:
+trap -- 'echo x' EXIT
+trap -- 'echo x' INT
+trap -- 'echo x' EXIT
+trap -- 'echo x' INT
+trap -- '' TERM
+x
+exit 0, signal 0
+50:
+2
+b
+hi
+5
+0
+exit 0, signal 0
+51:
+in
+7
+sh: 1: .: cannot open ./nothing: No such file
+exit 2, signal 0
+52:
+4
+exit 0, signal 0
+53:
+0
+1
+0
+0
+1
+1
+0
+0
+0
+0
+exit 0, signal 0
+54:
+sh: 1: [: Illegal number: a
+2
+sh: 1: [: missing ]
+2
+sh: 1: [: a: unexpected operator
+2
+sh: 1: test: a: unexpected operator
+2
+exit 0, signal 0
+55:
+0
+0
+1
+1
+0
+0
+1
+0
+1
+exit 0, signal 0
+56:
+a-10-ff-10-x|   ab|cd   |00042|lo
+a	b
+a
+b
+c
+a b
+c 
+%
+16
+8
+97
+no newline
+a	bA
+A
+exit 0, signal 0
+57:
+sh: 1: printf: abc: expected numeric value
+0
+1
+sh: 1: printf: 12x: not completely converted
+12
+1
+|
+  3.1 1.000000e+03 0.5
+exit 0, signal 0
+58:
+ab
+a	b
+c
+xz
+-e a
+-- a
+A
+exit 0, signal 0
+59:
+1|2 3
+a|b:c
+ab
+a
+1 no nl
+exit 0, signal 0
+60:
+[a  b]
+[a][b]
+[a][b::]
+[a][b][c]
+exit 0, signal 0
+61:
+ab
+[ a][b]
+exit 0, signal 0
+62:
+> one
+> two
+exit 0, signal 0
+63:
+a  2
+b x 4
+c  5
+b y 6
+6
+exit 0, signal 0
+64:
+? x
+: b
+exit 0, signal 0
+65:
+Illegal option -x
+? 
+No arg for -b option
+? 
+exit 0, signal 0
+66:
+b
+a
+b
+sh: 1: cd: can't cd to nowhere
+2
+0
+exit 0, signal 0
+67:
+cd is a shell builtin
+echo is a shell builtin
+foo: not found
+f: not found
+f is a shell function
+cd
+f
+127
+hi
+if
+exit 0, signal 0
+68:
+0
+7
+0
+127
+exit 0, signal 0
+69:
+Killed
+137
+Terminated
+143
+Aborted
+134
+0
+exit 0, signal 0
+70:
+Terminated
+143
+exit 0, signal 0
+71:
+sh 0
+n a a b
+sh
+exit 0, signal 0
+72:
+sh: 1: Syntax error: "then" unexpected
+exit 2, signal 0
+73:
+sh: 1: Syntax error: Bad for loop variable
+exit 2, signal 0
+74:
+sh: 1: Syntax error: Unterminated quoted string
+exit 2, signal 0
+75:
+sh: 1: Syntax error: Unterminated quoted string
+exit 2, signal 0
+76:
+sh: 1: Syntax error: end of file unexpected (expecting ")")
+exit 2, signal 0
+77:
+sh: 1: Syntax error: end of file unexpected (expecting ")")
+exit 2, signal 0
+78:
+sh: 1: Syntax error: end of file unexpected (expecting "done")
+exit 2, signal 0
+79:
+sh: 1: Syntax error: ";;" unexpected
+exit 2, signal 0
+80:
+sh: 1: Syntax error: ")" unexpected
+exit 2, signal 0
+81:
+sh: 1: Syntax error: end of file unexpected
+exit 2, signal 0
+82:
+a
+b
+x
+1
+2
+t
+exit 0, signal 0
+83:
+abcabd
+aab
+abab
+12
+1
+/h /h/x ~ a~
+/h/y
+exit 0, signal 0
+84:
+a#b
+exit 0, signal 0
+85:
+a b
+ab
+a\
+b
+exit 0, signal 0
+86:
+q
+r
+s
+u
+exit 0, signal 0
+87:
+a
+b
+d
+.
+..
+a
+b
+d
+ls: cannot access 'nothing': No such file or directory
+2
+a
+d
+a
+b
+d/
+a
+
+d:
+b
+d
+b
+rm: cannot remove 'nothing': No such file or directory
+1
+0
+exit 0, signal 0
+88:
+mkdir: cannot create directory 'd': File exists
+1
+e
+rmdir: failed to remove 'd': Directory not empty
+1
+cp: cannot stat 'a': No such file or directory
+hi
+a
+c
+d
+e
+a
+c
+e
+cp: missing destination file operand after 'a'
+Try 'cp --help' for more information.
+1
+mv: missing file operand
+Try 'mv --help' for more information.
+1
+exit 0, signal 0
+89:
+1
+2
+3
+2
+3
+4
+1
+3
+5
+7
+3
+2
+1
+0.0
+0.5
+1.0
+1
+2
+4
+5
+4
+5
+1
+2
+1
+10
+11
+12
+12
+3
+2
+1
+a
+b
+100
+      1       3       6
+abexit 0, signal 0
+90:
+1
+2
+3
+6
+x
+ 4 f
+ 3 g
+ 7 total
+b
+a
+/a
+/
+.
+/a
+A=1
+0
+exit 0, signal 0
+91:
+3
+exit 2, signal 0
+92:
+sh: 1: exit: Illegal number: foo
+exit 2, signal 0
+93:
+exit 3, signal 0
+94:
+a
+b
+exit 0, signal 0
+95:
+0027
+-rw-r--r--
+drwx------
+exit 0, signal 0
+96:
+unset
+sh: 1: f: not found
+127
+a
+0
+0
+exit 0, signal 0
+97:
+sh: 1: x: bad
+exit 2, signal 0
+98:
+sh: 1: x: parameter not set or null
+exit 2, signal 0
+99:
+sh: 1: Bad substitution
+exit 2, signal 0
+100:
+cabc c abca a abcabc abcabc
+bcabc abcab
+cabc cabc
+exit 0, signal 0
+101:
+2
+3
+1
+2
+0
+0
+1
+1
+exit 0, signal 0
+102:
+a'b a'b q r s t 'u'
+exit 0, signal 0
+103:
+piped
+heredoc
+exit 0, signal 0
+104:
+z
+exit 0, signal 0
+105:
+sh: 1: echo: echo: I/O error
+1
+0
+exit 0, signal 0
+106:
+abc
+sh: 1: nope: not found
+127
+exit 0, signal 0
+107:
+gone
+exit 0, signal 0
+108:
+sh: 1: exec: nothing: not found
+exit 127, signal 0
+109:
+0
+0
+1
+[1]
+exit 0, signal 0
+110:
+cmd 2 a b
+3
+exit 0, signal 0
+111:
+a
+b
+c
+e
+f
+exit 0, signal 0
+112:
+0
+a
+b
+exit 0, signal 0
+113:
+multi
+exit 0, signal 0
+114:
+200
+44
+sh: 0: cannot open nofile: No such file
+2
+sh: 0: Illegal option -z
+2
+from stdin arg
+exit 0, signal 0
+115:
+sh: 1: cannot create f: File exists
+2
+a
+c
+exit 0, signal 0
+116:
+5
+[]
+exit 0, signal 0
+117:
+big
+empty
+both
+exit 0, signal 0
+118:
+sh: 1: nothing: not found
+127
+exit 3, signal 0
+119:
+0
+2
+0
+exit 0, signal 0
+120:
+hi
+x
+y
+x
+exit 0, signal 0
+121:
+2 2
+1
+3
+3
+5
+5
+exit 0, signal 0
+122:
+in subst 6
+exit 0, signal 0
+123:
+raw $x ' "
+exit 0, signal 0
+124:
+sh: 1: ll: not found
+exit 127, signal 0
+125:
+1
+1
+0
+exit 0, signal 0
+126:
+a
+x
+a b
+    3|
++3   | 4|0xff
+exit 0, signal 0
+127:
+2147483648 17179869184 9007199254740991
+exit 0, signal 0
+128:
+ls: cannot access '/nothing/x': No such file or directory
+a
+c
+exit 0, signal 0
+129:
+caught
+after 1
+alive
+int
+subexit
+4
+exit 0, signal 0
+130:
+3628800
+9 8 7 6 5 4 3 2 1 
+exit 0, signal 0
+131:
+src:
+lib
+
+src/lib:
+one.md
+three.md
+two.md
+one   |file
+three |file
+two   |file
+total 10
+0
+exit 0, signal 0
+132:
+none
+q
+b
+yes
+close
+dash
+digit
+upper
+back
+empty
+exit 0, signal 0
+133:
+out
+in
+2
+1
+x=err
+y=out
+out
+err
+exit 0, signal 0
+134:
+10 ten eleven 11
+ten ten eleven
+3
+<ten><eleven><more>
+exit 0, signal 0
+135:
+in f
+in f
+caught
+sub
+in f
+still
+in f
+here
+in f
+exit 1, signal 0
+136:
+a
+b c
+d
+line1 line2
+line1
+line2
+continued
+t
+back\slash do$llar q"q t`t o	her
+it's
+exit 0, signal 0
+137:
+v
+y:2
+z:1
+body
+after
+in arg
+exit 0, signal 0

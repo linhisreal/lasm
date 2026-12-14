@@ -121,6 +121,16 @@ const function report(name: string, text: string)
 	print(`[lasm] full dump: ServerStorage.lasm.dumps.{name}`)
 end
 
+-- Programs can run each other as `/bin/<name>`.
+const commands: { [string]: () -> any } = {}
+for _, module in Programs:GetChildren() do
+	if module:IsA("ModuleScript") then
+		commands[`/bin/{module.Name}`] = function()
+			return require(module) :: any
+		end
+	end
+end
+
 for _, module in Programs:GetChildren() do
 	if not module:IsA("ModuleScript") then
 		continue
@@ -144,6 +154,7 @@ for _, module in Programs:GetChildren() do
 				report(module.Name, text)
 			end,
 			workers = if pool then pool.workers else nil,
+			programs = commands,
 		})
 		if pool then
 			pool.close()

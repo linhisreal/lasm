@@ -37,6 +37,14 @@ impl FromIterator<Reg> for Live {
     }
 }
 
+pub fn may_trap(op: &Op) -> bool {
+    !removable(op)
+        && !matches!(
+            op,
+            Op::Exit { .. } | Op::Source(_) | Op::Clock { .. } | Op::Random { .. }
+        )
+}
+
 fn removable(op: &Op) -> bool {
     match op {
         Op::Mov { .. }
@@ -57,7 +65,12 @@ fn removable(op: &Op) -> bool {
 
 type Unread = Vec<(usize, Vec<Reg>)>;
 
-fn backward(block: &Block, out: Live, at: impl Fn(Addr) -> Live) -> (Live, Vec<bool>, Unread) {
+fn backward(
+    block: &Block,
+    out: Live,
+    seen: Live,
+    at: impl Fn(Addr) -> Live,
+) -> (Live, Vec<bool>, Unread) {
     let mut live = out;
     if let Terminator::JumpIndirect {
         link: Some((link, _)),
@@ -92,6 +105,9 @@ fn backward(block: &Block, out: Live, at: impl Fn(Addr) -> Live) -> (Live, Vec<b
         for r in op.reads() {
             live.add(r);
         }
+        if may_trap(op) {
+            live.union(seen);
+        }
     }
     (live, dead, unread)
 }
@@ -110,12 +126,16 @@ fn outside(program: &Program) -> Live {
         .filter(|(_, slot)| slot.kind == SlotKind::Register)
         .map(|(n, _)| Reg(n))
         .collect();
-    registers.intersect(read)
+    let mut all = registers.intersect(read);
+    all.union(program.faults.iter().copied().collect());
+    all
 }
 
 struct Flow {
     index: HashMap<Addr, usize>,
     registers: Live,
+    // What a handler may look at after a fault.
+    seen: Live,
     live_in: Vec<Live>,
     // Any block may be replaced, so what the next one reads doesn't matter.
     rewrites: bool,
@@ -141,7 +161,7 @@ impl Flow {
     }
 
     fn backward(&self, block: &Block) -> (Live, Vec<bool>, Unread) {
-        backward(block, self.after(block), |to| self.at(to))
+        backward(block, self.after(block), self.seen, |to| self.at(to))
     }
 }
 
@@ -149,6 +169,7 @@ pub(crate) fn sweep(program: &mut Program) -> bool {
     let mut flow = Flow {
         index: places(program),
         registers: outside(program),
+        seen: program.faults.iter().copied().collect(),
         live_in: vec![Live::default(); program.blocks.len()],
         rewrites: program.rewrites.is_some(),
     };

@@ -10,7 +10,7 @@ int fprintf(void *file, const char *format, ...);
 
 enum { EBADF = 9, EINVAL = 22, EMFILE = 24, EPIPE = 32, ERANGE = 34 };
 extern void (*__lasm_on_broken)(void);
-enum { WRITES = 1, BOTH = 2, CREATE = 0x40, EXCLUSIVE = 0x80, EMPTY = 0x200, APPEND = 0x400 };
+enum { WRITES = 1, BOTH = 2, CREATE = 0x40, EXCLUSIVE = 0x80, EMPTY = 0x200, APPEND = 0x400, SHUTS = 0x80000 };
 enum { AT_CWD = -100, STREAMS = 64, BACK = 8, EISDIR = 21 };
 enum { ENDED = 1, FAILED = 2 };
 
@@ -52,6 +52,20 @@ long write(int fd, const void *from, size_t n)
         __lasm_on_broken();
     return checked(done);
 }
+int fcntl(int fd, int command, ...)
+{
+    va_list args;
+    __builtin_va_start(args, command);
+    long with = __builtin_va_arg(args, long);
+    __builtin_va_end(args);
+    // F_GETLK, with 12 its 64-bit form: no other process ever holds a lock.
+    if (command == 5 || (sizeof(long) == 4 && command == 12)) {
+        *(short *)with = 2;
+        return 0;
+    }
+    return checked(call(SYS_FCNTL, fd, command, with));
+}
+int fcntl64(int fd, int command, long with) { return fcntl(fd, command, with); }
 int close(int fd) { return checked(call(SYS_CLOSE, fd, 0, 0)); }
 
 int __lasm_openat(int folder, const char *path, int flags, int mode)
@@ -106,7 +120,7 @@ INLINE int flags_of(const char *mode)
         return -1;
     while (*++mode && *mode != ',') {
         more |= *mode == '+';
-        flags |= *mode == 'x' ? EXCLUSIVE : 0;
+        flags |= *mode == 'x' ? EXCLUSIVE : *mode == 'e' ? SHUTS : 0;
     }
     flags |= more ? BOTH : kind == 'r' ? 0 : WRITES;
     return flags | (kind == 'w' ? CREATE | EMPTY : kind == 'a' ? CREATE | APPEND : 0);

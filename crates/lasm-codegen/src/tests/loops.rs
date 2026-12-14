@@ -116,6 +116,7 @@ fn looped_lines_stay_within_100_columns() {
             rodata: 0..0,
             constants: lasm_ir::DATA_BASE,
             protects: false,
+            faults: Vec::new(),
             slots: Vec::new(),
             sources: Vec::new(),
             labels: Vec::new(),

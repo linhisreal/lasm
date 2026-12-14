@@ -45,6 +45,7 @@ fn bare(blocks: Vec<Block>) -> Program {
         rodata: 0..0,
         constants: crate::DATA_BASE,
         protects: false,
+        faults: Vec::new(),
         blocks,
         slots: (0..8)
             .map(|n| Slot {

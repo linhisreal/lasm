@@ -394,12 +394,12 @@ long vstrfmon(char *to, size_t size, const char *f, va_list args)
         long double wide = 0;
         double amount = 0;
         if (is_long) {
-            wide = __builtin_va_arg(l.args, long double);
+            wide = NEXT_LONG(l.args);
             minus = __builtin_signbitl(wide) != 0;
             wide = minus ? -wide : wide;
             bytes = snprintf(0, 0, format, (int)after, wide);
         } else {
-            amount = __builtin_va_arg(l.args, double);
+            amount = NEXT_DOUBLE(l.args);
             minus = __builtin_signbit(amount) != 0;
             amount = minus ? -amount : amount;
             bytes = snprintf(0, 0, format, (int)after, amount);

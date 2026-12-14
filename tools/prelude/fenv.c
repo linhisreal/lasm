@@ -162,8 +162,8 @@ enum { INVALID = 1, BY_ZERO = 2, OVERFLOW = 4, UNDERFLOW = 8, INEXACT = 16, ALL 
 typedef struct {
     u32 control, status;
 } environment;
-#define GET(name) ({ u64 word; __asm__ volatile("mrs %0, " #name : "=r"(word)); (u32)word; })
-#define SET(name, to) ({ u64 word = (u32)(to); __asm__ volatile("msr " #name ", %0" : : "r"(word)); })
+#define GET(name) ({ u64 word; __asm__ volatile(".arch_extension fp\n\tmrs %0, " #name : "=r"(word)); (u32)word; })
+#define SET(name, to) ({ u64 word = (u32)(to); __asm__ volatile(".arch_extension fp\n\tmsr " #name ", %0" : : "r"(word)); })
 INLINE u32 raised(void) { return GET(fpsr); }
 INLINE void set_raised(u32 to) { SET(fpsr, to); }
 INLINE u32 control(void) { return GET(fpcr); }

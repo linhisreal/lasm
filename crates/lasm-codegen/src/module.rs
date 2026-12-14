@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Rewrites, Terminator};
+use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Rewrites, Terminator, forks};
 
 use crate::debug::debug_table;
 use crate::emitter::Emitter;
@@ -47,10 +47,16 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         out.push_str(&rewrites_table(program, rewrites, &regions));
     }
     out.push_str(&debug_table(program, source_name, options, &regions));
-    let swaps = program.rewrites.is_some() || program.threads.is_some();
+    let faults = !program.faults.is_empty();
+    let swaps = program.rewrites.is_some() || program.threads.is_some() || faults || forks(program);
     let syncs = swaps && !emitter.order.is_empty();
-    signature(&mut out, program, &emitter, options.debug || syncs);
-    if options.debug {
+    signature(
+        &mut out,
+        program,
+        &emitter,
+        options.debug || syncs || faults,
+    );
+    if options.debug || faults {
         out.push_str(
             "\t\tlocal pos = 0\n\t\trt.position = function(): number\n\t\t\treturn pos\n\t\tend\n",
         );
@@ -167,6 +173,16 @@ fn stats(out: &mut String, program: &Program, options: &Options, emitter: &Emitt
     );
 }
 
+// Where the C library keeps what `exec` hands on to a program.
+const INHERITED: [(&str, &str); 6] = [
+    ("actions", "__lasm_actions"),
+    ("broken", "__lasm_on_broken"),
+    ("environ", "environ"),
+    ("mask", "__lasm_mask"),
+    ("parent", "__lasm_parent"),
+    ("process", "__lasm_process"),
+];
+
 fn fields(out: &mut String, program: &Program, uses: &Uses) {
     let _ = writeln!(out, "\tarch = \"{}\",", arch(program));
     let _ = writeln!(out, "\tentry = {},", addr(program.entry));
@@ -182,6 +198,23 @@ fn fields(out: &mut String, program: &Program, uses: &Uses) {
     }
     if program.protects {
         out.push_str("\tprotects = true,\n");
+    }
+    if !program.faults.is_empty() {
+        out.push_str("\tfaults = true,\n");
+    }
+    let kept: Vec<_> = INHERITED
+        .iter()
+        .filter_map(|(field, label)| {
+            let found = program.data_labels.iter().find(|(_, name)| name == label);
+            found.map(|(at, _)| (field, at))
+        })
+        .collect();
+    if !kept.is_empty() {
+        out.push_str("\tinherits = {\n");
+        for (field, at) in kept {
+            let _ = writeln!(out, "\t\t{field} = {},", addr(*at));
+        }
+        out.push_str("\t},\n");
     }
     if !program.copies.is_empty() {
         out.push_str("\tcopies = {\n");

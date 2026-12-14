@@ -1,0 +1,7 @@
+6
+mprotect 0
+16
+changed 6
+child 8 8
+child 16 8 16
+parent 3 8 8

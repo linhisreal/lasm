@@ -3,7 +3,12 @@ const Errno = require("./Errno")
 const FileTree = require("./FileTree")
 
 const WRITES, BOTH = 1, 2
-const CREATE, EXCLUSIVE, TRUNCATE, APPEND = 0x40, 0x80, 0x200, 0x400
+const CREATE, EXCLUSIVE, TRUNCATE, APPEND, QUICK = 0x40, 0x80, 0x200, 0x400, 0x800
+-- O_CLOEXEC.
+const SHUT = 0x80000
+-- The commands of `fcntl`.
+const COPY, GET_SHUT, SET_SHUT, GET_FLAGS, SET_FLAGS = 0, 1, 2, 3, 4
+const GET_LOCK, SET_LOCK, WAIT_LOCK, COPY_SHUT = 5, 6, 7, 1030
 -- AT_FDCWD.
 const HERE = 0xFFFFFF9C
 const READ, WRITE, SEARCH = 4, 2, 1
@@ -24,12 +29,15 @@ type Open = {
 	quick: boolean?,
 }
 type Table = { [number]: Open | "in" | "out" }
+-- The descriptors that a program run by `exec` doesn't get.
+type Shut = { [number]: boolean }
 -- What processes have in common, and what a new one gets a copy of.
 type Family = {
 	tree: FileTree.FileTree,
 	input: { typed: string, taken: number, ended: boolean },
 	tables: { [Table]: true },
 	opened: Table,
+	shut: Shut,
 	current: Node,
 	mask: number,
 }
@@ -39,6 +47,7 @@ export type Options = {
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
 	files: { [string]: string }?,
+	programs: { [string]: any }?,
 	now: (() -> number)?,
 }
 
@@ -64,11 +73,13 @@ export type Files = {
 		still: boolean?
 	) -> number,
 	close: (fd: number) -> number,
-	copy: (fd: number, to: number?) -> number,
+	copy: (fd: number, to: number?, shut: boolean?) -> number,
+	-- `fcntl`.
+	control: (fd: number, command: number, value: number) -> number,
 	-- Both give nil if a pipe has nothing to read or no room yet.
 	read: (fd: number, mem: buffer, at: number, size: number) -> number?,
 	write: (fd: number, mem: buffer, at: number, size: number) -> number?,
-	pipe: (quick: boolean) -> (number, number),
+	pipe: (quick: boolean, shut: boolean?) -> (number, number),
 	seek: (fd: number, offset: number, whence: number) -> number,
 	resize: (file: string | number, size: number) -> number,
 	remove: (path: string, from: number?, folder: boolean?) -> number,
@@ -94,7 +105,10 @@ export type Files = {
 	) -> number,
 	space: (file: string | number) -> (number, Space?),
 	contents: () -> { [string]: string },
-	fork: (options: Options) -> Files,
+	-- What an executable file holds.
+	program: (path: string) -> (number, string),
+	-- `replaced` is for a program that `exec` runs in this one's place.
+	fork: (options: Options, replaced: boolean?) -> Files,
 	-- Closes what a process that ends had open.
 	leave: () -> (),
 }
@@ -107,6 +121,8 @@ const function statusOf(node: Node): Status
 	local links, kind = node.links, REGULAR
 	if node.pipe then
 		kind = QUEUE
+	elseif node.device then
+		kind = TERMINAL
 	elseif node.target then
 		kind = LINK
 	elseif node.entries then
@@ -133,7 +149,7 @@ export function new(options: Options, family: Family?): Files
 	const tree = if family then
 			family.tree
 		else
-			FileTree.new(options.files or {}, options.now or function()
+			FileTree.new(options.files or {}, options.programs or {}, options.now or function()
 				return 0
 			end)
 	const root, make, touch, may = tree.root, tree.make, tree.touch, FileTree.may
@@ -141,10 +157,8 @@ export function new(options: Options, family: Family?): Files
 	local mask = if family then family.mask else 0x12
 
 	-- Standard input and output stand in the table for no node.
-	const opened: Table = if family then
-			table.clone(family.opened)
-		else
-			{ [0] = "in", [1] = "out", [2] = "out" }
+	const opened: Table = if family then family.opened else { [0] = "in", [1] = "out", [2] = "out" }
+	const shut: Shut = if family then table.clone(family.shut) else {}
 	const input = if family then family.input else { typed = "", taken = 0, ended = false }
 	const tables: { [Table]: true } = if family then family.tables else {}
 	tables[opened] = true
@@ -231,7 +245,7 @@ export function new(options: Options, family: Family?): Files
 				return Errno.ENOTDIR
 			elseif way ~= WRITES and not may(node, READ) or writes and not may(node, WRITE) then
 				return Errno.EACCES
-			elseif bit32.btest(flags, TRUNCATE) then
+			elseif bit32.btest(flags, TRUNCATE) and not node.device then
 				node.data, node.size = buffer.create(0), 0
 				touch(node)
 			end
@@ -243,6 +257,7 @@ export function new(options: Options, family: Family?): Files
 			writes = way == WRITES or way == BOTH,
 			appends = bit32.btest(flags, APPEND),
 		}
+		shut[fd] = bit32.btest(flags, SHUT) or nil
 		return fd
 	end
 
@@ -250,22 +265,63 @@ export function new(options: Options, family: Family?): Files
 		if not opened[fd] then
 			return Errno.EBADF
 		end
-		opened[fd] = nil
+		opened[fd], shut[fd] = nil, nil
 		return 0
 	end
 
-	function self.copy(fd, to)
+	function self.copy(fd, to, shuts)
 		if not opened[fd] or to and to >= MOST_OPEN then
 			return Errno.EBADF
 		end
 		const copy = to or free(0)
 		if copy >= 0 then
 			opened[copy] = opened[fd]
+			if copy ~= fd then
+				shut[copy] = shuts or nil
+			end
 		end
 		return copy
 	end
 
-	function self.pipe(quick)
+	function self.control(fd, command, value)
+		const open = opened[fd]
+		if not open then
+			return Errno.EBADF
+		elseif command == COPY or command == COPY_SHUT then
+			if value >= MOST_OPEN then
+				return Errno.EINVAL
+			end
+			const copy = free(value)
+			return if copy < 0 then copy else self.copy(fd, copy, command == COPY_SHUT)
+		elseif command == GET_SHUT then
+			return if shut[fd] then 1 else 0
+		elseif command == SET_SHUT then
+			shut[fd] = value % 2 == 1 or nil
+			return 0
+		elseif command == GET_FLAGS then
+			if type(open) == "string" then
+				return BOTH
+			end
+			const way = if open.reads and open.writes then
+					BOTH
+				elseif open.writes then
+					WRITES
+				else
+					0
+			return way + (if open.appends then APPEND else 0) + if open.quick then QUICK else 0
+		elseif command == SET_FLAGS then
+			if type(open) ~= "string" then
+				open.appends = bit32.btest(value, APPEND)
+				open.quick = bit32.btest(value, QUICK)
+			end
+			return 0
+		elseif command == SET_LOCK or command == WAIT_LOCK then
+			return 0
+		end
+		return if command == GET_LOCK then Errno.ENOSYS else Errno.EINVAL
+	end
+
+	function self.pipe(quick, shuts)
 		const from = free(0)
 		const to = if from < 0 then from else free(from + 1)
 		if to < 0 then
@@ -282,6 +338,7 @@ export function new(options: Options, family: Family?): Files
 				appends = false,
 				quick = quick,
 			}
+			shut[fd] = shuts or nil
 		end
 		return from, to
 	end
@@ -342,6 +399,12 @@ export function new(options: Options, family: Family?): Files
 			return Errno.EISDIR
 		elseif open.node.pipe then
 			return drain(open, mem, at, size)
+		elseif open.node.device then
+			if open.node.device == "null" then
+				return 0
+			end
+			buffer.fill(mem, at, 0, size)
+			return size
 		end
 		const some = math.clamp(open.node.size - open.at, 0, size)
 		if some > 0 then
@@ -362,6 +425,8 @@ export function new(options: Options, family: Family?): Files
 		const node = open.node
 		if node.pipe then
 			return fill(open, mem, at, size)
+		elseif node.device then
+			return if node.device == "full" and size > 0 then Errno.ENOSPC else size
 		end
 		const from = if open.appends then node.size else open.at
 		if from + size > LARGEST then
@@ -741,12 +806,29 @@ export function new(options: Options, family: Family?): Files
 		return all
 	end
 
-	function self.fork(given)
+	function self.program(path)
+		const bad, node = get(path)
+		if bad ~= 0 or not node then
+			return bad, ""
+		elseif node.entries or node.device or not may(node, SEARCH) then
+			return Errno.EACCES, ""
+		end
+		return 0, buffer.readstring(node.data, 0, node.size)
+	end
+
+	function self.fork(given, replaced)
+		const kept = table.clone(opened)
+		if replaced then
+			for fd in shut do
+				kept[fd] = nil
+			end
+		end
 		return new(given, {
 			tree = tree,
 			input = input,
 			tables = tables,
-			opened = opened,
+			opened = kept,
+			shut = if replaced then {} else shut,
 			current = current,
 			mask = mask,
 		})

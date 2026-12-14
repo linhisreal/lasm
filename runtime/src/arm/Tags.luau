@@ -18,17 +18,30 @@ export type Tags = {
 	map: (addr: number, size: number, tagged: boolean, fresh: boolean) -> (),
 	-- Bit 0 allows tagged addresses, 1-2 turn checks on, 3-18 are the tags `irg` may pick.
 	control: (word: number?) -> number,
+	-- The same for a new process, which has its own checks of addresses.
+	fork: (at: Check, atStore: Check) -> Tags,
 }
 
-export function new(
-	size: number,
-	at: (number, number, number) -> number,
-	atStore: (number, number, number) -> number
-): Tags
+type Check = (base: number, offset: number, size: number) -> number
+type State = { tags: buffer, word: number, off: number, start: number, noise: number }
+
+export function new(size: number, at: Check, atStore: Check, from: State?): Tags
 	const tags = buffer.create(math.ceil(size / GRANULE))
 	local word, off, left = 0, 0, 0xFFFF
 	local start, noise = 0, 0xACE1
 	local checks = false
+
+	const function choose(value: number)
+		word = value
+		left = bit32.bxor(bit32.extract(value, 3, 16), 0xFFFF)
+		checks = off == 0 and bit32.extract(word, 1, 2) ~= 0
+	end
+
+	if from then
+		buffer.copy(tags, 0, from.tags)
+		off, start, noise = from.off, from.start, from.noise
+		choose(from.word)
+	end
 
 	const function step(tag: number, by: number): number
 		if left == 0xFFFF then
@@ -157,11 +170,18 @@ export function new(
 		end,
 		control = function(value)
 			if value then
-				word = value
-				left = bit32.bxor(bit32.extract(value, 3, 16), 0xFFFF)
-				checks = off == 0 and bit32.extract(word, 1, 2) ~= 0
+				choose(value)
 			end
 			return word
+		end,
+		fork = function(theirs, theirStores)
+			return new(size, theirs, theirStores, {
+				tags = tags,
+				word = word,
+				off = off,
+				start = start,
+				noise = noise
+			})
 		end,
 	}
 end

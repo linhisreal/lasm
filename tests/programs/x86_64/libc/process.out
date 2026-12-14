@@ -1,35 +1,89 @@
-popen("ls", "r") != 0 = 0, errno 2
-popen("ls", "w") != 0 = 0, errno 2
-popen("ls", "re") != 0 = 0, errno 2
-popen("ls", "rw") != 0 = 0, errno 22
-popen("ls", "") != 0 = 0, errno 22
-popen("ls", "x") != 0 = 0, errno 22
-system("ls") = 32512, errno 2
-system(0) = 0, errno 2
-wait(&status) = -1, errno 10
-waitpid(-1, &status, 1) = -1, errno 10
-waitpid(1, 0, 0) = -1, errno 10
-pclose 0
-pclose 0
-execv("/bin/x", words) = -1, errno 2
-execv("/bin/text", words) = -1, errno 13
-execv("/bin/script", words) = -1, errno 8
-execv("/bin", words) = -1, errno 13
-execv("/bin/text/x", words) = -1, errno 20
-execl("/bin/x", "x", (char *)0) = -1, errno 2
-execle("/bin/script", "x", (char *)0, environ) = -1, errno 8
-execvp("x", words) = -1, errno 2
-execvp("text", words) = -1, errno 13
-execvp("", words) = -1, errno 2
-execvp("bin/text", words) = -1, errno 13
-execvp("bin/script", words) = -1, errno 2
-execvp("script", words) = -1, errno 2
-execlp("./x", "x", (char *)0) = -1, errno 2
-posix_spawn(&id, "/bin/x", 0, 0, words, environ) = 2, errno 2
-posix_spawn(&id, "/bin/script", 0, 0, words, environ) = 8, errno 8
-posix_spawnp(&id, "x", 0, 0, words, environ) = 2, errno 2
-posix_spawnp(&id, "script", 0, 0, words, environ) = 8, errno 8
-execvp("text", words) = -1, errno 13
-execvp("script", words) = -1, errno 2
-execvp("text", words) = -1, errno 2
-5 7
+again: 3 args [again] [seven], X=none, 1 variables, 10 open, 12 open, usr1 usual, pid ok, fd 9 shut
+execv(self, words): exit 7
+again: 3 args [again] [seven], X=1, 2 variables, 10 open, 12 open, usr1 usual, pid ok, fd 9 shut
+execve(self, words, some): exit 7
+again: 3 args [again] [seven], X=none, 0 variables, 10 open, 12 open, usr1 usual, pid ok, fd 9 shut
+execve(self, words, 0): exit 7
+again: 5 args [again] [a b] [] [c], X=none, 1 variables, 10 open, 12 open, usr1 usual, pid ok, fd 9 shut
+execl(self, "me", "again", "a b", "", "c", (char *)0): exit 0
+again: 3 args [again] [crash], X=1, 2 variables, 10 open, 12 open, usr1 usual, pid ok, fd 9 shut
+execle(self, "me", "again", "crash", (char *)0, some): signal 11
+hello there
+execl("/bin/echo", "echo", "hello", "there", (char *)0): exit 0
+by path
+execlp("echo", "echo", "by", "path", (char *)0): exit 0
+execlp("nothing", "nothing", (char *)0) failed: No such file or directory
+execlp("nothing", "nothing", (char *)0): exit 9
+execl("w/script", "s", "p", (char *)0) failed: Exec format error
+execl("w/script", "s", "p", (char *)0): exit 9
+script w/script p 1
+execlp("w/script", "s", "p", (char *)0): exit 0
+named w/named p
+execl("w/named", "s", "p", (char *)0): exit 1
+one two w/args p q
+execl("w/args", "s", "p", "q", (char *)0): exit 0
+execl("w/bad", "s", (char *)0) failed: No such file or directory
+execl("w/bad", "s", (char *)0): exit 9
+execl("w/plain", "s", (char *)0) failed: Permission denied
+execl("w/plain", "s", (char *)0): exit 9
+execl("w", "s", (char *)0) failed: Permission denied
+execl("w", "s", (char *)0): exit 9
+execl("w/script/x", "s", (char *)0) failed: Not a directory
+execl("w/script/x", "s", (char *)0): exit 9
+execvp("", words) failed: No such file or directory
+execvp("", words): exit 9
+script w/script p 1
+execlp("script", "s", "p", (char *)0): exit 0
+execlp("plain", "s", "p", (char *)0) failed: Permission denied
+execlp("plain", "s", "p", (char *)0): exit 9
+from the shell
+system: exit 4
+system: signal 9
+system: exit 127
+system(0) = 1
+a
+args
+bad
+named
+plain
+script
+system: exit 0
+read one
+read two
+pclose: exit 3
+a
+b
+c
+pclose: exit 2
+first
+pclose f: exit 0
+second
+pclose g: exit 0
+popen rw: 0 22
+popen q: 0 22
+got y
+pclose: signal 13
+spawn 0
+spawned: exit 6
+to a file
+and err
+echo script $0 $1 $#
+spawnp 0
+spawned: exit 0
+spawnp 2 id 5
+missing 2, plain 13
+script 8
+again: 3 args [again] [seven], X=1, 2 variables, 10 blocked, 12 open, usr1 ignored, pid ok, fd 9 shut
+mask: exit 7
+again: 3 args [again] [seven], X=1, 2 variables, 10 blocked, 12 open, usr1 usual, pid ok, fd 9 shut
+default: exit 7
+again: 3 args [again] [seven], X=none, 1 variables, 10 open, 12 blocked, usr1 ignored, pid ok, fd 9 shut
+execv(self, words): exit 7
+again: 3 args [again] [seven], X=none, 1 variables, 10 open, 12 open, usr1 usual, pid ok, fd 9 open
+execv(self, words): exit 7
+cloexec 1
+again: 3 args [again] [seven], X=none, 1 variables, 10 open, 12 open, usr1 usual, pid ok, fd 9 shut
+execv(self, words): exit 7
+broken pipe: signal 13
+last
+replaced y

@@ -707,9 +707,9 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
         case 'a': {
             value v;
             if (size == 16)
-                of_long(&v, __builtin_va_arg(l->args, long double));
+                of_long(&v, NEXT_LONG(l->args));
             else
-                of_double(&v, __builtin_va_arg(l->args, double));
+                of_double(&v, NEXT_DOUBLE(l->args));
             if (c == 'a' && !v.odd)
                 __lasm_hexfloat(o, &v, flags, width, precision);
             else if (flags & OWN)

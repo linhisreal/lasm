@@ -9,6 +9,8 @@ const MESSAGES: { { any } } = {
 	{ "has tag", SIGSEGV, 9 },
 	{ "4 GiB", SIGSEGV, 1 },
 	{ "signature", SIGSEGV, 1 },
+	{ "software check", SIGSEGV, 10 },
+	{ "no shadow stack", SIGSEGV, 1 },
 	{ "illegal", SIGILL, 1 },
 	{ "`udf", SIGILL, 1 },
 	{ "breakpoint", SIGTRAP, 1 },

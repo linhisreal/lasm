@@ -14,6 +14,8 @@ const HERE, NO_FOLLOW, FOLLOW = 0xFFFFFF9C, 0x100, 0x400
 const USER = 1000
 -- O_NONBLOCK.
 const QUICK = 0x800
+-- O_CLOEXEC.
+const SHUT = 0x80000
 -- UTIME_NOW and UTIME_OMIT.
 const NOW, OMIT = 0x3FFFFFFF, 0x3FFFFFFE
 -- What `statfs` tells: a tmpfs of 1 GiB.
@@ -192,7 +194,14 @@ const function byName(context: CallContext.Context): { [string]: Call }
 	end
 
 	function calls.dup3(args)
-		return if args[1] == args[2] then Errno.EINVAL else files.copy(args[1], args[2])
+		if args[1] == args[2] then
+			return Errno.EINVAL
+		end
+		return files.copy(args[1], args[2], bit32.btest(args[3], SHUT))
+	end
+
+	function calls.fcntl(args)
+		return files.control(args[1], args[2], args[3])
 	end
 
 	function calls.read(args, mem, store)
@@ -205,7 +214,7 @@ const function byName(context: CallContext.Context): { [string]: Call }
 
 	function calls.pipe2(args, mem, store)
 		const at = store(args[1], 8)
-		const from, to = files.pipe(bit32.btest(args[2], QUICK))
+		const from, to = files.pipe(bit32.btest(args[2], QUICK), bit32.btest(args[2], SHUT))
 		if from < 0 or to < 0 then
 			return math.min(from, to)
 		end

@@ -34,6 +34,10 @@ export type Abi = {
 	switch: number,
 	-- wait4, and the bytes of the times and counts it gives.
 	wait: number,
+	-- execve, getpid and getppid.
+	execute: number,
+	id: number,
+	parent: number,
 	usage: number,
 	-- cacheflush, and x86-64's arch_prctl once its generated code has done the work.
 	nothing: number?,
@@ -42,6 +46,9 @@ export type Abi = {
 const ABIS: { [string]: Abi } = {
 	riscv32 = {
 		futexes = { [422] = 16 },
+		execute = 221,
+		id = 172,
+		parent = 173,
 		wait = 260,
 		usage = 136,
 		switch = 124,
@@ -65,6 +72,7 @@ const ABIS: { [string]: Abi } = {
 			[17] = "getcwd",
 			[23] = "dup",
 			[24] = "dup3",
+			[25] = "fcntl",
 			[34] = "mkdirat",
 			[35] = "unlinkat",
 			[36] = "symlinkat",
@@ -95,6 +103,9 @@ const ABIS: { [string]: Abi } = {
 	},
 	x86_64 = {
 		futexes = { [202] = 16 },
+		execute = 59,
+		id = 39,
+		parent = 110,
 		wait = 61,
 		usage = 144,
 		switch = 24,
@@ -121,6 +132,7 @@ const ABIS: { [string]: Abi } = {
 			[21] = "access",
 			[32] = "dup",
 			[33] = "dup2",
+			[72] = "fcntl",
 			[76] = "truncate",
 			[77] = "ftruncate",
 			[79] = "getcwd",
@@ -161,6 +173,9 @@ const ABIS: { [string]: Abi } = {
 	-- AArch64 Linux uses the generic numbers, as RISC-V does: x8 holds it, x0 to x5 the arguments.
 	aarch64 = {
 		futexes = { [98] = 16 },
+		execute = 221,
+		id = 172,
+		parent = 173,
 		wait = 260,
 		usage = 144,
 		switch = 124,
@@ -184,6 +199,7 @@ const ABIS: { [string]: Abi } = {
 			[17] = "getcwd",
 			[23] = "dup",
 			[24] = "dup3",
+			[25] = "fcntl",
 			[34] = "mkdirat",
 			[35] = "unlinkat",
 			[36] = "symlinkat",
@@ -216,6 +232,9 @@ const ABIS: { [string]: Abi } = {
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
 		futexes = { [240] = 8, [422] = 16 },
+		execute = 11,
+		id = 20,
+		parent = 64,
 		wait = 114,
 		usage = 72,
 		switch = 158,
@@ -249,6 +268,8 @@ const ABIS: { [string]: Abi } = {
 			[41] = "dup",
 			[60] = "umask",
 			[63] = "dup2",
+			[55] = "fcntl",
+			[221] = "fcntl",
 			[83] = "symlink",
 			[85] = "readlink",
 			[92] = "truncate",

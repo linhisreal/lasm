@@ -27,6 +27,8 @@ arm=/usr/arm-linux-gnueabihf/include
 mkdir -p "$native/stubs/gnu" && touch "$native/stubs/gnu/stubs-soft.h"
 headers="-nostdinc++ -isystem $native/stubs -isystem $arm/c++/13 -isystem $arm/c++/13/arm-linux-gnueabihf -isystem $arm"
 linux="-D__linux__ -D__gnu_linux__ -D__unix__ -D_GNU_SOURCE -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64"
+# glibc's own names NEON types, which clang refuses without float registers.
+mkdir -p "$native/general/bits" && echo '#include <bits/libm-simd-decl-stubs.h>' > "$native/general/bits/math-vector.h"
 mkdir -p "$native/riscv/sys" && echo '#define SYS_futex 422' > "$native/riscv/sys/syscall.h"
 # RISC-V has no older functions with 32-bit times, so these have their plain names.
 plain() {
@@ -77,19 +79,12 @@ for src in ${*:-*.c *.cpp}; do
             run="env TZ=UTC0 LOCPATH=$native/locales $user ./run"
             ;;
         esac
-        # Where there is no shell.
-        if [ "$name" = process ]; then
-            define=-static
-            mkdir -p "$native/root" && chown 1000 "$native/root"
-            run="env -i /usr/sbin/chroot --userspec=1000 root /run"
-        fi
         # libstdc++ 13 gets some times wrong ("-0:16:8" loses its minus), so this runs with the file lasm uses.
         if [ "$name" = zones_cpp ]; then
             clang++ -std=gnu++20 -w -O1 -fno-access-control -c -o "$native/zones.o" ../../../tools/prelude/plus/zones.cpp
             link="$native/zones.o -lstdc++"
         fi
         $gnu -O1 -w -fno-builtin -DNATIVE $define $flags -o "$native/run" "$src" $link -lquadmath -lm
-        [ "$name" != process ] || cp "$native/run" "$native/root/run"
         input=/dev/null
         [ ! -e "$name.in" ] || input=$PWD/$name.in
         (cd "$native" && $run) < "$input" > "../$arch/libc/$name.out" || true
@@ -97,6 +92,12 @@ for src in ${*:-*.c *.cpp}; do
     $gnu -S -w -O2 $flags -o - "$src" | keep "../x86_64/libc/$name.s"
     clang$plus --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |
         keep "../aarch64/libc/$name.s"
+    case $name in
+    maths | stdio | scan | long | streams)
+        clang$plus --target=aarch64-linux-gnu -mgeneral-regs-only -isystem "$native/general" -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |
+            keep "../aarch64/libc/$name-general.s"
+        ;;
+    esac
     clang$plus $bare --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -w -S -O2 $flags -o - "$src" |
         plain | keep "../riscv/libc/$name.s"
     clang$plus $bare --target=riscv32-unknown-elf -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off $flags -o - "$src" |

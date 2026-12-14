@@ -11,6 +11,7 @@ const function world()
 	local now, yields = 0, 0
 	const threads = Threads.new({
 		mem = mem,
+		id = 0,
 		clock = function()
 			return now
 		end,

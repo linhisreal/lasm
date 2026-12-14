@@ -9,7 +9,7 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 - Floats are stored as IEEE bits. Most float instructions run on Luau's doubles, and the rest go through `Float.luau` or its RISC-V and ARM versions.
 - Memory is one `buffer`, 1 MiB unless `memorySize` says otherwise. Data starts at `0x1000` and code at `0x80000000`, outside memory. An access below `0x1000` or past the end stops the program, or calls its SIGSEGV handler if it set one. `.rodata` comes first in it and is read-only.
 - Some ARM programs have their code in memory too, after the data. [Supported](supported.md#arm-code-as-data) says which.
-- `main` gets `argc`, `argv` and an empty `envp`, kept after `.bss`. `argv[0]` is the name of the source file without `.s`. A program that starts at `_start` gets nothing.
+- `main` gets `argc`, `argv` and `envp`, which is empty unless `env` is given, kept after `.bss`. `argv[0]` is the name of the source file without `.s`. A program that starts at `_start` gets nothing.
 - Constructors (`.preinit_array`, then `.init_array` by priority) run before `main`. When it returns or calls `exit`, `atexit` functions and then `.fini_array` run. A program with its own `_start` has to do that itself, between `__init_array_start` and `__init_array_end`.
 - Returning to address 0 exits with the value in `a0`, `rax`, `x0` or `r0`.
 - Roblox's servers turn a floating-point result too small to be a normal number into 0. The runtime works those results out itself, so programs get the same ones everywhere.
@@ -23,6 +23,8 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 | `stdin()` | returns the next piece of input, nil or "" at the end |
 | `files` | the first files, as text by path |
 | `args` | the arguments after the program's name |
+| `env` | environment variables, as text by name |
+| `programs` | other programs it can run, by path: compiled modules, or functions that return one |
 | `memorySize` | bytes of memory |
 | `yieldEvery`, `yield()` | how often to yield, and how |
 | `maxTurns` | stops the program after this many blocks |
@@ -56,9 +58,26 @@ A child of `fork` is a coroutine with a copy of the memory, its own registers an
 
 A wait that no process is left to end returns EDEADLK. Each process takes as much memory as the program, 1 MiB unless `memorySize` says otherwise. `maxTurns` counts for each one, and `turns` in the result is for all of them.
 
+## Other programs
+
+`exec` looks for a file and runs what it stands for:
+
+- a path in `programs`, such as `["/bin/hello"] = require(hello)`. A function there is called each time the program is run, so a big module needn't load before. The file can be copied, moved or linked like any other. `studio/RunPrograms.server.luau` gives every program in `ReplicatedStorage.Lasm.Programs` as `/bin/<name>`, and `run-program --bin=FOLDER` every module in a folder.
+- `/proc/self/exe`, the program itself.
+- a script that starts with `#!`.
+- a tool that comes with the runtime: `sh`, `[`, `basename`, `cat`, `cp`, `dirname`, `echo`, `env`, `false`, `head`, `ls`, `mkdir`, `mv`, `printf`, `pwd`, `rm`, `rmdir`, `seq`, `sleep`, `sort`, `tail`, `tee`, `test`, `touch`, `true` and `wc`, in `/bin`, with their usual options. A file the host gives there comes first.
+
+The new program keeps the process, its open files, the signals it ignored and its mask, and gets memory of its own. A path in `programs` may be for another architecture.
+
+`/bin/sh` behaves like `dash`: pipelines, `if`, `case`, `for`, `while`, functions, redirections, here-documents, `$(...)`, `${x#...}`, `$((...))`, traps, `getopts`, aliases, `set -e`, `-u`, `-x`, `-f`, `-C` and `-a`, and dash's messages and exit codes. What differs:
+
+- Arithmetic is exact up to 2^53.
+- There is no job control, no prompt and no command history.
+- `trap` sees signals the shell sends itself, and `EXIT`.
+
 ## Files
 
-Files live in memory. The program starts in `/`, and `/tmp` is always there. It owns every file but isn't root, so modes are checked as on Linux.
+Files live in memory. `/dev/null`, `/dev/zero` and `/dev/full` are there too. The program starts in `/`, and `/tmp` is always there. It owns every file but isn't root, so modes are checked as on Linux.
 
 ## The program table
 
@@ -75,6 +94,8 @@ Files live in memory. The program starts in `/`, and `/tmp` is always there. It 
 | `za` | where SME's storage is |
 | `tags`, `signed` | the program uses memory tags or signed pointers, and checks them at each access |
 | `copies` | the bytes behind each code label, to recognize a copy of the code |
+| `faults` | the program may look at its registers after a fault, so they are stored at each instruction that can fail |
+| `inherits` | where the C library keeps the environment, the process, the signal mask and the handlers, for `exec` to fill in |
 | `threads` | for programs that start threads: where the C library starts, and the blocks a worker stops at |
 | `rewrites` | the bytes behind every block, for programs that may write code |
 
@@ -124,6 +145,9 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 166 | 95 | 60 | `umask` | mode |
 | 59 | 22, 293 | 42, 359 | `pipe`, `pipe2` | two fds, flags |
 | 260 | 61 | 114 | `wait4` | process, status, options, usage |
+| 221 | 59 | 11 | `execve` | path, arguments, variables |
+| 172, 173 | 39, 110 | 20, 64 | `getpid`, `getppid` | |
+| 25 | 72 | 55, 221 | `fcntl` | fd, command, value; locks always succeed |
 | | 83, 84, 21, 90, 33 | 39, 40, 33, 15, 63 | `mkdir`, `rmdir`, `access`, `chmod`, `dup2` | as on Linux |
 | 93 (and 94 on AArch64) | 60, 231 | 1, 248 | `exit` | code |
 | 214 | 12 | 45 | `brk` | the new end of the heap, or 0 to ask; the heap starts after .bss |
@@ -142,6 +166,7 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 124 | 24 | 158 | `sched_yield` | |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, and grants AMX's tiles (0x1023 with 18), unless the number is a constant that is not 158 |
+| 0xFF8 | 0xFF8 | 0xFF8 | process | 0 starts a copy at a function, given with what to pass it and its stack; 1 sends a signal to a process; 2 is `execve` with the signal mask after it. For the C library, as the next one |
 | 0xFF9 | 0xFF9 | 0xFF9 | thread control | 0 ends the thread, 1 interrupts the wait of another, 2 returns how many threads can run at once. For the C library, as the next one |
 | 0xFFA | 0xFFA | 0xFFA | thread start | first address, the thread's number, its stack, its thread-local variables, the word that holds the exclusive access |
 | 0xFFB | 0xFFB | 0xFFB | `sigaction` | where a fault goes on, or 0 when no handler took the last one; where to write its signal, `si_code`, address and place. For the C library, as the next two |

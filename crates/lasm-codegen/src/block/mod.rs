@@ -3,6 +3,7 @@ mod walk;
 
 use std::fmt::Write;
 
+use lasm_ir::opt::may_trap;
 use lasm_ir::{Addr, Block, MAX_SLOTS, Op, Source, Terminator, Value};
 
 use crate::addr;
@@ -60,6 +61,10 @@ fn closing(
         .take()
         .map(|(_, _, short)| format!(" -- {short}"))
         .unwrap_or_default()
+}
+
+fn own(rest: &[Op]) -> impl Iterator<Item = &Op> {
+    rest.iter().take_while(|o| !matches!(o, Op::Source(_)))
 }
 
 impl Emitter {
@@ -156,8 +161,10 @@ impl Emitter {
         let mut slot = (0, 0);
         let mut end = 0;
         for (i, o) in b.ops.iter().enumerate() {
-            self.store_ahead =
-                (self.rodata || self.constants) && !self.debug && stored_later(o, &b.ops[i + 1..]);
+            self.store_ahead = (self.rodata || self.constants)
+                && !self.debug
+                && !self.faults
+                && stored_later(o, &b.ops[i + 1..]);
             if self.compare.as_ref().is_some_and(|f| f.replaced_by(o)) {
                 self.compare = None;
             }
@@ -175,6 +182,7 @@ impl Emitter {
             let leaves = match *o {
                 Op::Exit { target, .. } if self.inside.contains(&target) => Leaves::Turn,
                 Op::Exit { .. } | Op::Syscall { .. } | Op::Trap(_) => Leaves::Block,
+                _ if self.faults && may_trap(o) => Leaves::Block,
                 _ => Leaves::No,
             };
             for line in self.settle(&o.reads().collect::<Vec<_>>(), o.writes(), leaves) {
@@ -183,6 +191,7 @@ impl Emitter {
             if let (true, &Op::Source(i)) = (self.marks, o) {
                 let _ = writeln!(out, "\t\t\t\t{}{i}", crate::emitter::MARK);
             }
+            let marked = self.debug || self.faults && own(&b.ops[i + 1..]).any(may_trap);
             match (o, &self.source) {
                 (&Op::Source(i), Some(file)) => {
                     let mut prev = pending.take();
@@ -214,11 +223,11 @@ impl Emitter {
                     let full = format!("{} {at} {}{note}", addr(s.addr), s.text);
                     let short = format!("{at} {}", s.text);
                     pending = Some((out.len(), full, short.trim_start().to_string()));
-                    if self.debug {
+                    if marked {
                         let _ = writeln!(out, "\t\t\t\tpos = {}", addr(s.addr));
                     }
                 }
-                (&Op::Source(i), None) if self.debug => {
+                (&Op::Source(i), None) if marked => {
                     let _ = writeln!(out, "\t\t\t\tpos = {}", addr(sources[i as usize].addr));
                 }
                 (Op::Source(_), None) => {}

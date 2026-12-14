@@ -3,8 +3,10 @@
 // A signal the program sends arrives where `raise` is called, and a fault's where it happens.
 extern __thread int __lasm_errno;
 extern void (*__lasm_on_abort)(void);
+extern void (*__lasm_on_broken)(void);
 _Noreturn void _exit(int code);
 void *memset(void *d, int c, size_t n);
+void *memcpy(void *to, const void *from, size_t n);
 _Noreturn void longjmp(void *at, int value);
 
 typedef void handler(int signal);
@@ -34,15 +36,17 @@ typedef struct {
 typedef struct {
     int signal, code;
     unsigned long place, at;
+    // The registers in the runtime's own order.
+    u32 slots[204];
 } fault;
 #if defined(__x86_64__)
-enum { CONTEXT = 968, SAVED_PC = 168 };
+enum { CONTEXT = 968, SAVED = 40, SAVED_MASK = 296 };
 #elif defined(__aarch64__)
-enum { CONTEXT = 4560, SAVED_PC = 440 };
+enum { CONTEXT = 4560, SAVED = 184, SAVED_MASK = 40 };
 #elif defined(__arm__)
-enum { CONTEXT = 744, SAVED_PC = 92 };
+enum { CONTEXT = 744, SAVED = 32, SAVED_MASK = 104 };
 #else
-enum { CONTEXT = 960, SAVED_PC = 160 };
+enum { CONTEXT = 960, SAVED = 160, SAVED_MASK = 20 };
 #endif
 
 #define DEFAULT ((handler *)0)
@@ -52,7 +56,7 @@ enum { TELLS = 4, ONCE = 0x80000000, NESTS = 0x40000000, RESTARTS = 0x10000000, 
 // SIGILL, SIGTRAP, SIGBUS, SIGFPE and SIGSEGV.
 enum { FAULTS = 1 << 3 | 1 << 4 | 1 << 6 | 1 << 7 | 1 << 10 };
 enum { SYS_FAULT = 0xFFB };
-enum { ABORT = 6, KILL = 9, STOP = 19, LAST = 64, EINVAL = 22, ESRCH = 3 };
+enum { ABORT = 6, KILL = 9, BROKEN = 13, STOP = 19, LAST = 64, EINVAL = 22, ESRCH = 3 };
 enum { SENT_TO_THREAD = -6 };
 enum { SYS_PROCESS = 0xFF8, KILL_OTHER = 1 };
 // This process, and the one that made it. A child writes its own.
@@ -91,6 +95,63 @@ INLINE void write_set(set *s, u64 mask)
 // SIGCHLD, SIGCONT, SIGURG and SIGWINCH do nothing, nor can a program stop with none to go on.
 enum { QUIET = 1 << 17 | 1 << 18 | 1 << 19 | 1 << 20 | 1 << 21 | 1 << 22 | 1 << 23 | 1 << 28 };
 
+// The exceptions as x86 orders them in another order.
+INLINE u32 reordered(u32 raised, int invalid, int zero, int over, int under, int inexact)
+{
+    return (raised & 1) << invalid | (raised >> 2 & 1) << zero | (raised >> 3 & 1) << over
+        | (raised >> 4 & 1) << under | (raised >> 5 & 1) << inexact;
+}
+NOINLINE void __lasm_describe_fault(char *to, const fault *from)
+{
+    const u32 *slots = from->slots;
+    long *saved = (long *)(to + SAVED);
+#if defined(__x86_64__)
+    static const u8 order[] = { 8, 9, 10, 11, 12, 13, 14, 15, 7, 6, 5, 3, 2, 0, 1, 4 };
+    for (int i = 0; i < 16; i++)
+        saved[i] = ((const long *)slots)[order[i]];
+    saved[16] = from->at;
+    // Interrupts are on, the code segment is the usual one, and the last word is the address again.
+    saved[17] = 0x202;
+    saved[18] = 0x002b000000000033;
+    saved[20] = from->signal == 11 ? 14 : from->signal == 8 ? 0 : from->signal == 5 ? 3 : 6;
+    saved[22] = from->signal == 11 ? from->place : 0;
+    char *floats = to + 424;
+    *(char **)(saved + 23) = floats;
+    *(short *)floats = 0x37f;
+    ((u32 *)floats)[6] = slots[102] ^ 0x1f80;
+    ((u32 *)floats)[7] = 0xffff;
+    memcpy(floats + 160, slots + 32, 256);
+#elif defined(__aarch64__)
+    saved[-1] = from->place;
+    memcpy(saved, slots, 32 * sizeof(long));
+    saved[32] = from->at;
+    u32 *floats = (u32 *)(to + 464);
+    floats[0] = 0x46508001;
+    floats[1] = 528;
+    floats[2] = reordered(slots[75], 0, 1, 2, 3, 4);
+    floats[3] = slots[74];
+    memcpy(floats + 4, slots + 76, 512);
+#elif defined(__arm__)
+    for (int i = 0; i < 13; i++)
+        saved[i] = slots[2 * i];
+    saved[13] = slots[62];
+    saved[14] = slots[28];
+    saved[15] = from->at;
+    saved[16] = 0x10;
+    saved[17] = from->place;
+    u32 *floats = (u32 *)(to + 232);
+    floats[0] = 0x56465001;
+    floats[1] = 0x120;
+    memcpy(floats + 2, slots + 76, 256);
+    floats[66] = slots[74] | reordered(slots[75], 0, 1, 2, 3, 4);
+#else
+    memcpy(saved, slots, 32 * sizeof(long));
+    saved[0] = from->at;
+    memcpy(saved + 32, slots + 32, 256);
+    saved[96] = reordered(slots[96], 4, 3, 2, 1, 0) | slots[97] << 5;
+#endif
+}
+
 __attribute__((noinline)) void __lasm_deliver(int signal, int code, const fault *from)
 {
     action *a = &__lasm_actions[signal], now = *a;
@@ -106,11 +167,12 @@ __attribute__((noinline)) void __lasm_deliver(int signal, int code, const fault 
         a->run = DEFAULT;
     if (now.flags & TELLS) {
         info i = { signal, 0, code };
-        long context[CONTEXT / sizeof(long)];
+        long context[CONTEXT / sizeof(long)] __attribute__((aligned(16)));
         memset(context, 0, sizeof context);
+        write_set((set *)((char *)context + SAVED_MASK), before);
         if (from) {
             i.place = from->place;
-            context[SAVED_PC / sizeof(long)] = from->at;
+            __lasm_describe_fault((char *)context, from);
         } else {
             i.rest[0] = i.rest[1] = __lasm_process;
         }
@@ -176,6 +238,7 @@ __attribute__((noinline)) int __lasm_send(int signal, int code)
 }
 
 int raise(int signal) { return __lasm_send(signal, SENT_TO_THREAD); }
+void __lasm_send_broken(void) { raise(BROKEN); }
 int getpid(void) { return __lasm_process; }
 int getppid(void) { return __lasm_parent; }
 int kill(int who, int signal)
@@ -227,6 +290,8 @@ int sigaction(int signal, const action *new, action *old)
         if (a->run == IGNORE)
             __lasm_pending &= ~bit(signal);
         __lasm_on_abort = __lasm_raise_abort;
+        if (signal == BROKEN)
+            __lasm_on_broken = __lasm_send_broken;
         if (signal < 32 && FAULTS >> (signal - 1) & 1) {
             __lasm_choose_stack();
             call(SYS_FAULT, (long)__lasm_fault, (long)&__lasm_last_fault, 0);

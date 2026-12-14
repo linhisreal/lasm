@@ -27,6 +27,8 @@ export type Processes = {
 	wait: (threads: Threads.Threads, try: () -> number?) -> number,
 	moved: () -> (),
 	alone: () -> boolean,
+	-- 1 once the one asked about ended.
+	parent: (id: number) -> number,
 	-- Lets the children that are left run to their end.
 	finish: () -> (),
 	totals: { turns: number, yields: number, written: number },
@@ -99,6 +101,7 @@ export function new(yield: () -> ()): Processes
 	return {
 		start = function(parent, prepare)
 			last += 1
+			progress = true
 			const id = last
 			const process = { id = id, parent = parent } :: Process
 			process.co = coroutine.create(function(body: () -> number)
@@ -129,13 +132,15 @@ export function new(yield: () -> ()): Processes
 		end,
 		kill = function(id, signal)
 			const process = find(id)
-			if id == FIRST or STOPS[signal] then
+			if signal == 0 and (id == FIRST or process) then
+				return 0
+			elseif id == FIRST or STOPS[signal] then
 				return Errno.EPERM
 			elseif not process then
 				return Errno.ESRCH
 			elseif signal > 64 then
 				return Errno.EINVAL
-			elseif signal > 0 and not IGNORED[signal] and not process.status then
+			elseif not IGNORED[signal] and not process.status then
 				process.status = signal
 				coroutine.close(process.co)
 				if process.leave then
@@ -174,6 +179,13 @@ export function new(yield: () -> ()): Processes
 				end
 				idle = if threads.outside(rest) then 0 else math.min(idle + 1, 2)
 			end
+		end,
+		parent = function(id)
+			if id <= FIRST then
+				return id
+			end
+			const process = find(id)
+			return if process and not process.status then id else FIRST
 		end,
 		alone = function()
 			return #others == 0

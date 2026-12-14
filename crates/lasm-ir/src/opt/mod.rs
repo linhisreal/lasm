@@ -10,6 +10,7 @@ use crate::{Addr, Op, Program, Reg, Slot, SlotKind, Terminator, Value};
 use coalesce::coalesce;
 use constants::{Rom, constants};
 use forward::forward;
+pub use live::may_trap;
 use live::sweep;
 pub use merge::{duplicate, landings, merge, skip};
 use std::collections::{HashMap, HashSet};
@@ -30,7 +31,7 @@ pub fn run_observed(program: &mut Program, observe: &mut dyn FnMut(&str, &Progra
         let mut changed = false;
         let entry = constants(program);
         for block in &mut program.blocks {
-            changed |= coalesce(block, &program.slots);
+            changed |= coalesce(block, &program.slots, &program.faults);
         }
         observe("coalesce", program);
         let rom = Rom {

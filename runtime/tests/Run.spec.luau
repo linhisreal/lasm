@@ -27,6 +27,25 @@ const function aarch64(blocks: any, data: string?): Runtime.Program
 	return p
 end
 
+const function scripted(script: string): Runtime.Program
+	-- A program that runs `script` in the shell, with the variables it was given.
+	local data = "/bin/sh\0sh\0-c\0" .. script .. "\0"
+	data ..= string.rep("\0", -#data % 4)
+	const list = 0x1000 + #data
+	data ..= string.pack("<I4I4I4I4", 0x1008, 0x100B, 0x100E, 0)
+	return program(function(r, _, sys)
+		return {
+			[ENTRY] = function(): number?
+				r[10], r[11], r[17] = 0x1000, list, 221
+				if not sys() then
+					return nil
+				end
+				return 0
+			end,
+		}
+	end, data)
+end
+
 const function capture(): ({ string }, (string) -> ())
 	const out = {}
 	return out, function(text)
@@ -818,5 +837,48 @@ return {
 				end
 			})
 		end, "lasm: jump to 0x80000002, which is not an instruction")
+	end,
+	["the shell runs the programs the host has"] = function()
+		const out, stdout = capture()
+		local loaded = 0
+		const hello = program(function(r, _, sys)
+			return {
+				[ENTRY] = function(): number?
+					r[10], r[11], r[12], r[17] = 1, 0x1000, 6, 64
+					sys()
+					r[10] = 5
+					return 0
+				end,
+			}
+		end, "hello\n")
+		const options: Runtime.RunOptions = {
+			stdout = stdout,
+			env = { NAME = "a b", PATH = "/games:/bin" },
+			programs = {
+				["/games/hello"] = function()
+					loaded += 1
+					return hello
+				end,
+				["/bin/never"] = function(): Runtime.Program
+					error("not asked for")
+				end,
+			},
+		}
+		const result = Runtime.run(
+			scripted('hello; echo $? "$NAME"; ls /games; cp /games/hello h; ./h | cat; exit 3'),
+			options
+		)
+		expect.eq(table.concat(out), "hello\n5 a b\nhello\nhello\n")
+		expect.eq(result.exitCode, 3)
+		expect.eq(loaded, 2)
+	end,
+	["a shell's child that writes to a closed pipe ends quietly"] = function()
+		const out, stdout = capture()
+		const result = Runtime.run(
+			scripted("while :; do echo y; done | head -n 2; echo $?; kill -9 $$"),
+			{ stdout = stdout }
+		)
+		expect.eq(table.concat(out), "y\ny\n0\n")
+		expect.eq(result.exitCode, 137)
 	end,
 }

@@ -39,6 +39,8 @@ export type Machine = {
 	-- One of the two: what system calls need, or what does them.
 	syscalls: Syscalls.SyscallOptions?,
 	sys: (() -> boolean)?,
+	-- Starts a process from the thread that asks.
+	fork: ((hart: Hart, entry: number, with: number, stack: number) -> number)?,
 	loop: Loop.Options,
 	raise: (trap: Dump.Trap) -> (),
 	-- `CallContext`'s `log`, told where the thread is.
@@ -124,6 +126,7 @@ export function new(machine: Machine, regs: Registers, entry: number): Hart
 		else
 			nil
 	local loop: Loop.Loop
+	local hart: Hart
 	local rt: any
 	local unseen: Unseen.Unseen? = nil
 	const function position(): number?
@@ -138,6 +141,12 @@ export function new(machine: Machine, regs: Registers, entry: number): Hart
 		end
 		const calls = table.clone(shared)
 		calls.lengths = lengths
+		const fork = machine.fork
+		if fork then
+			calls.fork = function(at, with, stack)
+				return fork(hart, at, with, stack)
+			end
+		end
 		const log = machine.log
 		if log then
 			calls.log = function(number, args, result, handled)
@@ -207,7 +216,6 @@ export function new(machine: Machine, regs: Registers, entry: number): Hart
 		unseen = Unseen.new(arm, program.data, program.dataBase, program.rewrites, blocks, cpu, rt)
 		access.watch(unseen :: Unseen.Unseen)
 	end
-	local hart: Hart
 	local options = machine.loop
 	const elsewhere = machine.elsewhere
 	if elsewhere then

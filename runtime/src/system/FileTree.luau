@@ -6,8 +6,18 @@ const ZoneFiles = require("./ZoneFiles")
 const MOST_LINKS = 40
 const SEARCH = 1
 const FILE, FOLDER, SHARED, READ_FILE, READ_FOLDER = 0x1A4, 0x1ED, 0x3FF, 0x124, 0x16D
+const PROGRAM, DEVICE = 0x1ED, 0x1B6
+-- What a file with one of the host's programs or lasm's own tools holds, before its name.
+export const HOSTED, TOOL = "\127ELF lasm program ", "\127ELF lasm tool "
+-- Those tools, `env` also where scripts look for it.
+const TOOLS = string.split(
+	"[ basename cat cp dirname echo env false head ls mkdir mv printf pwd rm rmdir seq sh sleep sort tail tee test touch true wc",
+	" "
+)
 
 export type Moment = { seconds: number, nanoseconds: number }
+const DEVICES: { "null" | "zero" | "full" } = { "null", "zero", "full" }
+
 export type Node = {
 	entries: { [string]: Node }?,
 	parent: Node?,
@@ -25,6 +35,7 @@ export type Node = {
 	links: number,
 	-- What was written to a pipe and not read yet.
 	pipe: string?,
+	device: ("null" | "zero" | "full")?,
 }
 
 export type FileTree = {
@@ -57,7 +68,11 @@ const function push(names: { string }, path: string)
 	end
 end
 
-export function new(given: { [string]: string }, now: () -> number): FileTree
+export function new(
+	given: { [string]: string },
+	programs: { [string]: any },
+	now: () -> number
+): FileTree
 	local count = 1
 
 	const function make(parent: Node?, mode: number, entries: { [string]: Node }?): Node
@@ -79,7 +94,7 @@ export function new(given: { [string]: string }, now: () -> number): FileTree
 	const root = make(nil, FOLDER, {})
 	const top = root.entries :: { [string]: Node }
 
-	for path, text in given do
+	const function put(path: string, text: string, mode: number): Node
 		local at = root
 		const names = string.split(path, "/")
 		for i, name in names do
@@ -89,31 +104,35 @@ export function new(given: { [string]: string }, now: () -> number): FileTree
 			end
 			const last = i == #names
 			const node = entries[name]
-				or make(at, if last then FILE else FOLDER, if last then nil else {})
+				or make(at, if last then mode else FOLDER, if last then nil else {})
 			entries[name] = node
 			at = node
 		end
 		at.data, at.size = buffer.fromstring(text), #text
+		return at
+	end
+
+	for path, text in given do
+		put(path, text, FILE)
+	end
+	for path in programs do
+		put(path, HOSTED .. path, PROGRAM).system = true
 	end
 	top.tmp = top.tmp or make(root, SHARED, {})
 
-	const function add(place: { string }, files: { [string]: () -> string })
-		const function within(folder: Node, name: string, fill: (() -> string)?): Node
-			const entries = folder.entries or {}
-			local node = entries[name]
-			-- A file the host gave stays as it is.
-			if not node then
-				node = make(
-					folder,
-					if fill then READ_FILE else READ_FOLDER,
-					if fill then nil else {}
-				)
-				node.system, node.fill = true, fill
-				entries[name] = node
-			end
-			return node
+	const function within(folder: Node, name: string, fill: (() -> string)?): Node
+		const entries = folder.entries or {}
+		local node = entries[name]
+		-- A file the host gave stays as it is.
+		if not node then
+			node = make(folder, if fill then READ_FILE else READ_FOLDER, if fill then nil else {})
+			node.system, node.fill = true, fill
+			entries[name] = node
 		end
+		return node
+	end
 
+	const function add(place: { string }, files: { [string]: () -> string })
 		local folder = root
 		for _, name in place do
 			folder = within(folder, name)
@@ -127,8 +146,50 @@ export function new(given: { [string]: string }, now: () -> number): FileTree
 		end
 	end
 
-	local zones, locales = false, false
+	const function tools(place: { string }, names: { string })
+		const files = {}
+		for _, name in names do
+			files[name] = function()
+				return TOOL .. name
+			end
+		end
+		add(place, files)
+		local folder = root
+		for _, name in place do
+			folder = within(folder, name)
+		end
+		for _, name in names do
+			const node = within(folder, name)
+			if node.system then
+				node.mode = READ_FOLDER
+			end
+		end
+	end
+
+	const function devices()
+		add({ "dev" }, {})
+		const folder = top.dev
+		const entries = folder.entries :: { [string]: Node }
+		for _, kind: "null" | "zero" | "full" in DEVICES do
+			const name: string = kind
+			if not entries[name] then
+				const node = make(folder, DEVICE, nil)
+				node.system, node.device = true, kind
+				entries[name] = node
+			end
+		end
+	end
+
+	local zones, locales, commands, special = false, false, false, false
 	const function mount(path: string)
+		if not commands and (string.find(path, "^/+bin") or string.find(path, "^/+usr/+bin")) then
+			commands = true
+			tools({ "bin" }, TOOLS)
+			tools({ "usr", "bin" }, { "env" })
+		elseif not special and string.find(path, "^/+dev") then
+			special = true
+			devices()
+		end
 		if not zones and string.find(path, "zoneinfo", 1, true) then
 			zones = true
 			add({ "usr", "share", "zoneinfo" }, ZoneFiles.files())
@@ -143,7 +204,9 @@ export function new(given: { [string]: string }, now: () -> number): FileTree
 		start: Node,
 		still: (boolean | "never")?
 	): (number, Node, string, Node?)
-		mount(path)
+		if still ~= "never" then
+			mount(if start == root and string.sub(path, 1, 1) ~= "/" then "/" .. path else path)
+		end
 		local folder, last, node = start, ".", start :: Node?
 		local slash = string.sub(path, -1) == "/"
 		local names, links = {}, 0
@@ -193,6 +256,8 @@ export function new(given: { [string]: string }, now: () -> number): FileTree
 		touch = function(node)
 			const time = now()
 			node.changed, node.modified, node.given = time, time, nil
+			-- A file a program wrote is its own.
+			node.system = nil
 		end,
 		find = find,
 	}

@@ -1,0 +1,22 @@
+round 1
+status 1 4
+before
+inside
+outer
+own 40 round 1 1 self 1 busy 1
+still 1
+grandchild 6 own 40
+heap 1
+before
+inside
+outer
+inner own 40
+status 1 9
+status 1 0
+parent own 40
+before
+inside
+outer
+from the first
+status 1 0
+2 parents

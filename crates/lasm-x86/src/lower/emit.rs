@@ -1,10 +1,12 @@
 use std::collections::HashSet;
 
+use super::prelude::referenced_symbols;
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::data::{data_directive, is_common};
 use lasm_asm::labels::shown;
 use lasm_asm::or_next;
 use lasm_asm::place::Code;
+use lasm_asm::prelude::watches_faults;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::threads;
@@ -335,6 +337,10 @@ impl<'a> Emitter<'a> {
             bss_size: layout.bss_size,
             // The last two are for `int 0x80`.
             protects: lasm_ir::protects(&blocks, Reg(RAX), Reg(RDX), &[9, 10, 125, 192]),
+            faults: match watches_faults(&items[..self.user], |i| referenced_symbols(i, true)) {
+                true => (0..96).chain([102]).map(Reg).collect(),
+                false => Vec::new(),
+            },
             blocks,
             slots: slots(wide),
             sources: self.sources,

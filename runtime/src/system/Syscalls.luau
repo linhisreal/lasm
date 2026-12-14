@@ -18,6 +18,8 @@ const TWO_32 = 4294967296
 const DATES, LAST_CLOCK = { [0] = true, [5] = true, [11] = true }, 11
 -- CLOCK_THREAD_CPUTIME_ID, which no thread can wait for.
 const OWN_THREAD = 3
+-- What a program that SIGPIPE ends leaves with.
+const BROKEN = 0x4C53000D
 
 const function rest(
 	context: CallContext.Context,
@@ -149,6 +151,18 @@ const function linux(context: CallContext.Context): { [number]: Handler }
 	end
 	for number, handler in ThreadCalls.ending(handlers) do
 		handlers[number] = handler
+	end
+	for number, handler in ProcessCalls.ending(context, handlers) do
+		handlers[number] = handler
+	end
+	const write = handlers[abi.write]
+	handlers[abi.write] = function(args, mem, store)
+		const goes, result = write(args, mem, store)
+		if result == Errno.EPIPE and options.broken() then
+			options.onExit(BROKEN)
+			return false, nil :: number?
+		end
+		return goes, result :: number?
 	end
 	for _, number in abi.exits do
 		handlers[number] = function(args)

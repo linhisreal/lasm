@@ -8,6 +8,12 @@ export type Rewrites = {
 	odd: { number },
 	code: { [number]: { number } },
 }
+-- What a new process needs to know of its parent's code, whose bytes it has a copy of.
+export type State = {
+	writable: { [number]: boolean },
+	retired: { number },
+	copy: { base: number, past: number, by: number, aside: boolean }?,
+}
 export type Unseen = {
 	-- Nil if there is no code there; `from` is the block that jumped.
 	block: (pc: number, from: number) -> Block?,
@@ -17,6 +23,8 @@ export type Unseen = {
 	changed: () -> (),
 	-- Whether a store to the program's code is allowed; retires the blocks it changes.
 	store: (addr: number, size: number) -> boolean,
+	state: () -> State,
+	adopt: (state: State) -> (),
 }
 
 const PAGE = 4096
@@ -168,6 +176,21 @@ export function new(
 		return to, turns
 	end
 
+	const function setAside()
+		if not copy or copy.aside then
+			return
+		end
+		const aside = {}
+		for entry in rewrites.code do
+			const block = blocks[entry]
+			if block and entry >= copy.base and entry < copy.past then
+				aside[entry] = block
+				set(entry, nil)
+			end
+		end
+		copy.aside = aside
+	end
+
 	return {
 		block = function(pc, from)
 			if copy and inCopy(pc) then
@@ -210,19 +233,43 @@ export function new(
 			restore()
 			copy = { base = start, past = start + size, by = by, aside = nil }
 		end,
-		changed = function()
-			if not copy or copy.aside then
-				return
+		changed = setAside,
+		state = function()
+			const entries = {}
+			for entry in retired do
+				table.insert(entries, entry)
 			end
-			const aside = {}
-			for entry in rewrites.code do
-				const block = blocks[entry]
-				if block and entry >= copy.base and entry < copy.past then
-					aside[entry] = block
-					set(entry, nil)
+			const now = copy
+			return {
+				writable = writable,
+				retired = entries,
+				copy = if now then
+						{
+							base = now.base,
+							past = now.past,
+							by = now.by,
+							aside = now.aside ~= nil,
+						}
+					else
+						nil,
+			}
+		end,
+		adopt = function(state)
+			for page, write in state.writable do
+				writable[page] = write
+			end
+			for _, entry in state.retired do
+				retired[entry] = blocks[entry]
+				set(entry, nil)
+			end
+			const its = state.copy
+			if its then
+				copy = { base = its.base, past = its.past, by = its.by, aside = nil }
+				if its.aside then
+					setAside()
 				end
 			end
-			copy.aside = aside
+			follow()
 		end,
 		store = function(addr, size)
 			const past = addr + size

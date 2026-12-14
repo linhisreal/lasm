@@ -55,6 +55,7 @@ fn programs() {
                 | "usage"
                 | "changed_copy"
                 | "changed_copy_thumb"
+                | "fork_written"
                 | "patched_pool"
                 | "patched_pool_thumb"
                 | "neon_handwritten"

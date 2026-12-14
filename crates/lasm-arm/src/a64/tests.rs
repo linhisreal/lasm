@@ -426,6 +426,9 @@ fn programs() {
                     | "copied_address"
                     | "made_streaming"
                     | "vector_length"
+                    | "fork_sme"
+                    | "fork_tags"
+                    | "fork_written"
                     | "heap"
                     | "memory_tags"
                     | "syscall_pointers"
@@ -1239,6 +1242,24 @@ fn every_library_function_links() {
     .map(|name| format!("    b {name}\n"))
     .collect::<String>();
     super::compile(&format!("main:\n{src}")).unwrap();
+}
+
+#[test]
+fn floats_in_general_registers_pick_the_other_library() {
+    let half = "    mov x19, x30\n    mov x0, #0x3fe0000000000000\n";
+    let soft = format!("{half}    mov x1, x0\n    bl __adddf3\n    bl floor\n    ret x19");
+    assert_eq!(returns(&soft), 1f64.to_bits());
+    let hard = format!("{half}    fmov d0, x0\n    bl ceil\n    fcvtzs x0, d0\n    ret x19");
+    assert_eq!(returns(&hard), 1);
+    // Neither names a float register: only what becomes of `x0` tells them apart.
+    let call = "    mov x19, x30\n    adrp x0, .Ltext\n    add x0, x0, :lo12:.Ltext\n    bl atof\n";
+    let text = "    ret x19\n.data\n.Ltext: .asciz \"1.5\"\n.text\n";
+    assert_eq!(
+        returns(&format!("{call}    lsr x0, x0, #48\n{text}")),
+        0x3ff8
+    );
+    let hard = format!("{call}    mov x0, #7\n    bl lround\n{text}");
+    assert_eq!(returns(&hard), 2);
 }
 
 #[test]

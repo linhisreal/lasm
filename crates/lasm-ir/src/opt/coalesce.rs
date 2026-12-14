@@ -1,6 +1,7 @@
+use super::live::may_trap;
 use crate::{Block, Op, Reg, Slot, SlotKind, Value};
 
-pub(crate) fn coalesce(block: &mut Block, slots: &[Slot]) -> bool {
+pub(crate) fn coalesce(block: &mut Block, slots: &[Slot], seen: &[Reg]) -> bool {
     let mut dead = vec![false; block.ops.len()];
     for i in 0..block.ops.len() {
         if let Op::Mov {
@@ -9,7 +10,7 @@ pub(crate) fn coalesce(block: &mut Block, slots: &[Slot]) -> bool {
         } = block.ops[i]
             && dst != t
             && slots[t.0 as usize].kind == SlotKind::Temp
-            && let Some(j) = definition(block, &dead, i, t, dst)
+            && let Some(j) = definition(block, &dead, i, t, dst, seen.contains(&dst))
         {
             for slot in block.ops[j].writes_mut() {
                 if *slot == t {
@@ -27,7 +28,7 @@ pub(crate) fn coalesce(block: &mut Block, slots: &[Slot]) -> bool {
     true
 }
 
-fn definition(block: &Block, dead: &[bool], i: usize, t: Reg, a: Reg) -> Option<usize> {
+fn definition(block: &Block, dead: &[bool], i: usize, t: Reg, a: Reg, seen: bool) -> Option<usize> {
     let live = |range: std::ops::Range<usize>| range.filter(|&k| !dead[k]).map(|k| &block.ops[k]);
     let j = (0..i)
         .rev()
@@ -36,8 +37,8 @@ fn definition(block: &Block, dead: &[bool], i: usize, t: Reg, a: Reg) -> Option<
     if def.writes().contains(&a) || matches!(def, Op::Syscall { .. } | Op::Interpret { .. }) {
         return None;
     }
-    // An exit between them would see `a` already written.
-    if live(j + 1..i).any(|op| matches!(op, Op::Exit { .. })) {
+    // An exit or a fault between them would see `a` already written.
+    if live(j + 1..i).any(|op| matches!(op, Op::Exit { .. }) || seen && may_trap(op)) {
         return None;
     }
     let touches = |op: &Op, r: Reg| op.reads().any(|x| x == r) || op.writes().contains(&r);

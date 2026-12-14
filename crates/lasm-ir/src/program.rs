@@ -62,6 +62,8 @@ pub struct Program {
     pub constants: Addr,
     /// Set if the program may make other memory read-only while it runs.
     pub protects: bool,
+    /// The registers a handler may look at after a fault, so they are right wherever one can happen.
+    pub faults: Vec<Reg>,
     pub blocks: Vec<Block>,
     /// Every slot the program may use, indexed by `Reg`.
     pub slots: Vec<Slot>,

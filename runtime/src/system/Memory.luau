@@ -13,23 +13,30 @@ export function arguments(
 	mem: buffer,
 	free: number,
 	args: { string },
+	variables: { string },
 	pointer: number
 ): (number, number, number)
 	const argv = (free + 15) // 16 * 16
-	-- An empty environment follows the null that ends `argv`.
+	-- The environment follows the null that ends `argv`.
 	const envp = argv + (#args + 1) * pointer
-	local at = envp + pointer
+	local at = envp + (#variables + 1) * pointer
 	local last = at
-	for _, text in args do
-		last += #text + 1
+	for _, list in { args, variables } do
+		for _, text in list do
+			last += #text + 1
+		end
 	end
 	if last > buffer.len(mem) then
 		error(`lasm: the arguments do not fit in {buffer.len(mem)} bytes of memory`, 2)
 	end
-	for i, text in args do
-		buffer.writeu32(mem, argv + (i - 1) * pointer, at)
-		buffer.writestring(mem, at, text)
-		at += #text + 1
+	const function put(first: number, list: { string })
+		for i, text in list do
+			buffer.writeu32(mem, first + (i - 1) * pointer, at)
+			buffer.writestring(mem, at, text)
+			at += #text + 1
+		end
 	end
+	put(argv, args)
+	put(envp, variables)
 	return argv, envp, last
 end

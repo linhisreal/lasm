@@ -22,13 +22,27 @@ export type Guards = {
 	-- Whether a write there would change a shadow stack that `map` made.
 	owns: (addr: number, size: number) -> boolean,
 	control: (args: { number }, store: (addr: number, size: number) -> number) -> number,
+	-- The same for a process that has a copy of the memory.
+	fork: (mem: buffer) -> Guards,
 }
 
-export function new(mem: buffer, base: number, size: number): Guards
+type State = {
+	on: boolean,
+	locked: boolean,
+	sp: number,
+	pads: boolean,
+	padsLocked: boolean,
+	mapped: { [number]: true },
+}
+
+export function new(mem: buffer, base: number, size: number, from: State?): Guards
 	const top = base + size
 	local on, locked, sp = false, false, 0
 	local pads, padsLocked = false, false
-	const mapped: { [number]: true } = {}
+	const mapped: { [number]: true } = if from then table.clone(from.mapped) else {}
+	if from then
+		on, locked, sp, pads, padsLocked = from.on, from.locked, from.sp, from.pads, from.padsLocked
+	end
 	const self = {} :: Guards
 
 	const function checked(addr: number): number
@@ -161,6 +175,17 @@ export function new(mem: buffer, base: number, size: number): Guards
 			return 0
 		end
 		return Errno.EINVAL
+	end
+
+	function self.fork(copy)
+		return new(copy, base, size, {
+			on = on,
+			locked = locked,
+			sp = sp,
+			pads = pads,
+			padsLocked = padsLocked,
+			mapped = mapped,
+		})
 	end
 
 	return self

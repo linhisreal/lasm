@@ -21,6 +21,17 @@ export type Program = {
 	rodata: { base: number, size: number }?,
 	-- Set if it may make memory read-only, so its stores are checked for that.
 	protects: boolean?,
+	-- Where a program keeps what `exec` hands on.
+	inherits: {
+		environ: number?,
+		process: number?,
+		parent: number?,
+		mask: number?,
+		actions: number?,
+		broken: number?,
+	}?,
+	-- Set if a handler may look at the registers after a fault.
+	faults: boolean?,
 	vector: number?,
 	-- SVE and SME instructions run through `rt.step`, so that `prctl` may change the length.
 	resizes: boolean?,
@@ -64,6 +75,9 @@ export type RunOptions = {
 	syscalls: ((text: string) -> ())?,
 	-- Other Luau VMs for threads to run in.
 	workers: Jobs.Workers?,
+	-- What the program can run, by path, and its environment.
+	programs: { [string]: Program | () -> Program }?,
+	env: { [string]: string }?,
 }
 
 export type RunResult = {

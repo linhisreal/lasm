@@ -40,6 +40,8 @@ pub(crate) struct Emitter {
     pub(crate) double_names: Vec<String>,
     pub(crate) carried: Vec<(Vec<Reg>, bool)>,
     pub(crate) debug: bool,
+    // Whether a handler may look at the registers after a fault.
+    pub(crate) faults: bool,
     pub(crate) marks: bool,
 }
 
@@ -120,6 +122,7 @@ impl Emitter {
             double_names: Vec::new(),
             carried: Vec::new(),
             debug,
+            faults: !program.faults.is_empty(),
             marks: false,
         }
     }

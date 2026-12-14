@@ -1,6 +1,7 @@
 mod calc;
 pub mod check;
 mod float;
+mod forks;
 mod op;
 pub mod opt;
 mod program;
@@ -10,6 +11,7 @@ mod tag;
 mod wide;
 
 pub use float::FloatOp;
+pub use forks::forks;
 pub use op::{BinOp, Block, Cond, MAX_SLOTS, Op, Reg, Terminator, Value};
 pub use program::{Access, Program, Rewrites, Slot, SlotKind, Source, Threads, source_text};
 pub use protects::protects;

@@ -20,6 +20,7 @@ lasm build <INPUT>... --arch <riscv|x86-64|aarch64|armv7> (-o <FILE> | --out-dir
 - `run-program <file.luau> one two` passes `one` and `two` to the program in `argv`.
 - `run-program --profile` prints the ten hottest blocks.
 - `run-program --workers=3` runs threads as Actors would.
+- `run-program --bin=FOLDER` lets the program run each `<name>.luau` in the folder as `/bin/<name>`.
 - `run-program --syscalls` logs each system call as a line, and `--stats` prints a summary when the program finishes. Both write to stderr.
 
 ```

@@ -1,12 +1,16 @@
 use std::collections::{HashMap, HashSet};
 
+use super::prelude::referenced_symbols;
+use super::slots::{FIRST_TEMP, FPCR};
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::image::Image;
 use lasm_asm::labels::{is_alias, shown};
 use lasm_asm::or_next;
+use lasm_asm::prelude::watches_faults;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::threads;
+use lasm_ir::Reg;
 use lasm_ir::{
     Addr, Arch, Block, DATA_BASE, Diagnostic, Op, Program, Rewrites, Source, TEXT_BASE, Terminator,
     Value,
@@ -445,6 +449,10 @@ impl<'a> Emitter<'a> {
             rodata: self.text_start.map_or(0..0, |start| start..read_only),
             constants: layout.constants,
             protects,
+            faults: match watches_faults(&items[..self.user], referenced_symbols) {
+                true => (0..64).chain(FPCR..FIRST_TEMP).map(Reg).collect(),
+                false => Vec::new(),
+            },
             blocks,
             slots: slots(isa, scalable, long),
             sources: self.sources,

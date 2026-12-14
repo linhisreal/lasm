@@ -208,7 +208,7 @@ impl<'a> Search<'a> {
     }
 }
 
-fn writes(i: &Instruction, reg: u8) -> bool {
+pub(crate) fn writes(i: &Instruction, reg: u8) -> bool {
     let name = plain(&i.mnemonic);
     if matches!(name, "bl" | "blr") {
         return reg <= 18 || reg == LR;

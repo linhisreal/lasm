@@ -134,6 +134,12 @@ pub fn uses_fenv(name: &str) -> bool {
         || rest.contains("except")
 }
 
+pub fn watches_faults<I>(user: &[Item<I>], names: impl Fn(&Item<I>) -> Vec<&String>) -> bool {
+    // `signal` gives its handler no registers to look at.
+    let calls = |name: &String| matches!(name.as_str(), "sigaction" | "__sigaction");
+    user.iter().any(|item| names(item).into_iter().any(calls))
+}
+
 pub fn link<I>(
     mut items: Vec<Item<I>>,
     mut find: impl FnMut(&str) -> Option<Vec<Item<I>>>,

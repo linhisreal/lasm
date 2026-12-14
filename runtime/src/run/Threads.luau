@@ -34,8 +34,8 @@ export type Threads = {
 	-- Runs something that may suspend the caller, as Roblox's own functions do.
 	outside: (act: () -> ...any) -> ...any,
 	alone: () -> boolean,
-	-- Whether the first thread runs.
-	first: () -> boolean,
+	-- Which thread runs: 0 for the first, or the one that made this process.
+	id: () -> number,
 	-- Sets the thread aside until `back`, which `start` gets, is called.
 	away: (start: (back: () -> ()) -> ()) -> (),
 }
@@ -46,6 +46,7 @@ const SHORT_TURNS = 100
 export function new(
 	options: {
 		mem: buffer,
+		id: number,
 		clock: () -> number,
 		yield: () -> (),
 		-- Whether the program ended while another thread ran, which the first has to know.
@@ -54,7 +55,7 @@ export function new(
 	}
 ): Threads
 	const mem, clock, yield = options.mem, options.clock, options.yield
-	const main: Thread = { id = 0, result = 0, waits = false, long = false }
+	const main: Thread = { id = options.id, result = 0, waits = false, long = false }
 	const others: { Thread } = {}
 	local current = main
 	local cell: number? = nil
@@ -207,7 +208,7 @@ export function new(
 					wakeUp(thread, Errno.EINTR)
 				end
 			end
-			if id == 0 and main.waits and not main.away then
+			if id == main.id and main.waits and not main.away then
 				wakeUp(main, Errno.EINTR)
 			end
 		end,
@@ -254,8 +255,8 @@ export function new(
 		alone = function()
 			return #others == 0
 		end,
-		first = function()
-			return current == main
+		id = function()
+			return current.id
 		end,
 	}
 end

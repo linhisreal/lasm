@@ -28,6 +28,9 @@ PLUS_FLAGS = (
 STUBS = tempfile.TemporaryDirectory()
 (Path(STUBS.name) / "gnu").mkdir()
 (Path(STUBS.name) / "gnu/stubs-soft.h").touch()
+# glibc's one names NEON types, which clang refuses without float registers.
+(Path(STUBS.name) / "bits").mkdir()
+(Path(STUBS.name) / "bits/math-vector.h").write_text("#include <bits/libm-simd-decl-stubs.h>\n")
 ARM_HEADERS = "/usr/arm-linux-gnueabihf/include"
 RISCV_HEADERS = [
     "-nostdinc++", "-D__linux__", "-D__gnu_linux__", "-D__unix__", "-D_GNU_SOURCE",
@@ -38,7 +41,7 @@ RISCV_HEADERS = [
 EXTRA = {"streaming": ["-mgeneral-regs-only"], "callbacks": ["-fexceptions"], "threads": ["-fexceptions"], "time": ["-fexceptions"]}
 DROP = re.compile(
     r"\.(globl|global|hidden|type|size|cfi_\w+|addrsig\w*|ident|file|text|fnstart|fnend|save|vsave"
-    r"|setfp|pad|cantunwind|attribute|eabi_attribute|option|syntax|cpu|arch|fpu|code|arm|thumb"
+    r"|setfp|pad|cantunwind|attribute|eabi_attribute|option|syntax|cpu|arch|arch_extension|fpu|code|arm|thumb"
     r"|variant_pcs|local|intel_syntax|att_syntax|weak)\b"
 )
 UNWINDING = re.compile(r"\.(cfi_\w+|fnstart|fnend|save|vsave|setfp|pad|cantunwind)\b")
@@ -253,12 +256,16 @@ def write(path, comment, chunks):
             break
         have |= set(re.findall(r"^([\w.]+):", (path.parent / earlier).read_text(), re.M))
     text = f"{comment} Written by tools/prelude/build.py from the C files beside it.\n"
+    plain = {name: body for name, body in chunks if body.startswith(name + ":")}
     for name, body in chunks:
         label = body.partition(":")[0]
         assert path.name in ("libc.s", "cow.s") or name not in have or not name.startswith("__lasm_"), f"{name} is taken"
-        if name not in have and label not in written:
+        if name not in have and label not in have | written:
             written.add(label)
             assert not re.search(rf":\n    \S+ {re.escape(name)}$", body), f"{name} is only itself"
+            if label != name:
+                calls = re.compile(rf" bl? {re.escape(name)}$", re.M)
+                assert not calls.search(body) or calls.search(plain[name]), f"{label} calls itself"
             text += "\n" + body + "\n"
     path.write_text(text)
     print(path.relative_to(CRATES), len(text.splitlines()))
@@ -276,7 +283,7 @@ JOBS = [
     ("lasm-x86/src", "#", "--target=x86_64-linux-gnu -msse4.1", ["quad", "start", "integers"]),
     (
         "lasm-arm/src/a64", "//", "--target=aarch64-linux-gnu", ["quad", "start", "integers", "streaming"],
-        [], outline_atomics(),
+        [(".soft", "--target=aarch64-linux-gnu -mgeneral-regs-only")], outline_atomics(),
     ),
     ("lasm-arm/src/a32", "@", ARM, ["start", "integers"], [(".soft", ARM + " -mfloat-abi=softfp")]),
     (

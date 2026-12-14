@@ -22,6 +22,8 @@ export type Handler = (
 export type SyscallOptions = {
 	files: Files.Files,
 	onExit: (code: number) -> (),
+	-- Whether writing to a closed pipe ends the program, if its C library doesn't see to that.
+	broken: () -> boolean,
 	bridge: { [number]: Handler }?,
 	store: (addr: number, size: number) -> number,
 	protect: ((addr: number, size: number, write: boolean) -> ())?,
@@ -44,6 +46,9 @@ export type SyscallOptions = {
 	id: number,
 	processes: Processes.Processes,
 	fork: (entry: number, with: number, stack: number) -> number,
+	parent: number,
+	-- Runs another program in this one's place, or gives why it can't.
+	execute: (path: string, args: { string }, variables: { string }, mask: { number }) -> number?,
 	-- How many threads can run at the same time.
 	processors: number,
 	-- The memory calls' record of pages, which every thread's calls share.

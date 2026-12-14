@@ -1,4 +1,4 @@
-import concurrent.futures, json, os, pathlib, subprocess, sys, time, urllib.error, urllib.request
+import concurrent.futures, json, os, pathlib, random, subprocess, sys, time, urllib.error, urllib.request
 
 ROOT = pathlib.Path(__file__).parents[2]
 WORK = ROOT / "build/roblox"
@@ -66,7 +66,8 @@ def model(number, tests):
 def ask(path, body=None):
     data = None if body is None else json.dumps(body).encode()
     headers = {"x-api-key": KEY, "Content-Type": "application/json"}
-    for wait in (5, 15, 30, 60, 60, None):
+    # Roblox takes a few uploads a minute, so uneven waits keep one from losing its turn every time.
+    for wait in (5, 15, *[40] * 15, None):
         try:
             with urllib.request.urlopen(urllib.request.Request(API + path, data, headers), timeout=60) as reply:
                 return json.load(reply)
@@ -74,7 +75,7 @@ def ask(path, body=None):
             text = error.read().decode(errors="replace")[:500]
             if wait is None or error.code != 429 and error.code < 500:
                 raise RuntimeError(f"HTTP {error.code} from {path}: {text}") from None
-        time.sleep(wait)
+        time.sleep(wait * random.uniform(0.5, 1.5))
 
 
 def run(number, tests):

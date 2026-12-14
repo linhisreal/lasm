@@ -2322,6 +2322,15 @@ fn text_labels_are_recorded() {
     );
 }
 
+#[test]
+fn labels_named_outside_jumps_are_taken() {
+    let p = compile(
+        "main:\njmp .L1\n.L1:\nleaq .L2(%rip), %rax\n.L2:\nmovl $.L3, %ecx\n.L3:\njmp .L5\n.L5:\nret\n.section .rodata\n.L4: .long .L2-.L4\n",
+    )
+    .unwrap();
+    assert_eq!(p.taken, [0x8000_0008, 0x8000_000C]);
+}
+
 fn corpus() -> Vec<(String, String)> {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/programs/x86_64");
     let mut files: Vec<_> = [root.to_string(), format!("{root}/c")]

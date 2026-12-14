@@ -867,6 +867,7 @@ fn emit(
                     previous: plan.previous.get(&index).copied().flatten(),
                     extra: None,
                     pcs: &pcs,
+                    retest: 0,
                 };
                 let instr = Instr {
                     mnemonic,
@@ -875,8 +876,14 @@ fn emit(
                     operands,
                 };
                 let term = lowerer.instr(&instr)?;
-                let mut ops = vec![Op::Source(sources.len() as u32)];
-                ops.extend(lowerer.ops);
+                let adjacent = plan.readers.get(&index).is_some_and(|&(producer, _)| {
+                    pcs[producer] + 4 == pc && !layout.block_starts.contains(&pc)
+                });
+                let split = if adjacent { lowerer.retest } else { 0 };
+                let mut rest = lowerer.ops.split_off(split);
+                let mut ops = lowerer.ops;
+                ops.push(Op::Source(sources.len() as u32));
+                ops.append(&mut rest);
                 sources.push(Source {
                     addr: pc,
                     line: item.line,
@@ -972,6 +979,7 @@ pub struct Lowerer<'a> {
     previous: Option<usize>,
     extra: Option<Block>,
     pcs: &'a [Addr],
+    retest: usize,
 }
 
 fn gpr(slot: u8, size: u8) -> RegRef {
@@ -1740,6 +1748,7 @@ impl Lowerer<'_> {
         if !fused {
             return Ok(self.recorded(kind, mnemonic, size));
         }
+        let start = self.ops.len();
         let pc = std::mem::replace(&mut self.pc, self.pcs[producer]);
         let a = self.read(&operands[0], size);
         let b = self.read(&operands[1], size);
@@ -1751,6 +1760,9 @@ impl Lowerer<'_> {
             self.sub(&a, &b)
         };
         let r = self.narrow(r, size);
+        if start == 0 {
+            self.retest = self.ops.len();
+        }
         Ok(Flags {
             kind,
             mnemonic: mnemonic.to_string(),

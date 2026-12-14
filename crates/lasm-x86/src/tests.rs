@@ -1,6 +1,6 @@
 use crate::compile;
 use crate::interp::{MEMORY, Machine, run};
-use lasm_ir::{Op, Reg, SlotKind};
+use lasm_ir::{BinOp, Op, Reg, SlotKind};
 
 const RAX: usize = 0;
 const RCX: usize = 2;
@@ -2320,6 +2320,17 @@ fn text_labels_are_recorded() {
             (0x8000_0000, "1".to_string())
         ]
     );
+}
+
+#[test]
+fn a_flag_test_belongs_to_the_instruction_right_before_it() {
+    let p = compile("main:\ntestl $3, %ecx\njz 1f\ncmpl $1, %eax\nnop\njne 1f\n1:\nret").unwrap();
+    let ops = &p.blocks[0].ops;
+    let jz = ops.iter().position(|o| *o == Op::Source(1)).unwrap();
+    let and = |o: &Op| matches!(o, Op::Bin { op: BinOp::And, .. });
+    assert!(!ops[jz..].iter().any(and), "{ops:?}");
+    let next = &p.blocks[1].ops;
+    assert_eq!(next[0], Op::Source(2), "{next:?}");
 }
 
 #[test]

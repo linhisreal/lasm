@@ -11,6 +11,7 @@ pub struct Machine {
     pub mem: Vec<u8>,
     pub out: Vec<u8>,
     pub exit: Option<i32>,
+    pub dispatches: usize,
     read_only: std::ops::Range<usize>,
 }
 
@@ -69,6 +70,7 @@ pub fn execute(program: &Program) -> Result<Machine, String> {
         mem: vec![0; MEMORY],
         out: Vec::new(),
         exit: None,
+        dispatches: 0,
         read_only: program.rodata.start as usize..program.rodata.end as usize,
     };
     let base = DATA_BASE as usize;
@@ -82,6 +84,7 @@ pub fn execute(program: &Program) -> Result<Machine, String> {
         .collect();
     let mut pc = program.entry;
     for _ in 0..1_000_000 {
+        m.dispatches += 1;
         if pc == 0 {
             m.exit = Some(m.r[0] as i32);
             return Ok(m);

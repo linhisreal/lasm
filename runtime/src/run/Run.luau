@@ -515,7 +515,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				return Errno.EAGAIN
 			end,
 			execute = function(path, args, list, mask)
-				const image, bad = Images.find(files, opts.programs or {}, {
+				const image, bad = Images.find(files, outside(Images.tools), opts.programs or {}, {
 					program = program
 				}, path, args)
 				if not image then
@@ -808,7 +808,7 @@ enter = function(image: Images.Image, opts: Types.RunOptions, origin: Origin)
 			return opening(opts, origin.processes.totals, outside)
 		end,
 		enter = function(from, path, args)
-			const next, bad = Images.find(from.files, opts.programs or {}, {
+			const next, bad = Images.find(from.files, Images.tools(), opts.programs or {}, {
 				tool = image.tool
 			}, path, args)
 			if not next then

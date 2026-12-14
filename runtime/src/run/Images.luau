@@ -1,6 +1,6 @@
 --!strict
 const Types = require("./Types")
-const Tools = require("@lasm/shell/Tools")
+const Place = require("@lasm/shell/Place")
 const Errno = require("@lasm/system/Errno")
 const FileTree = require("@lasm/system/FileTree")
 const Files = require("@lasm/system/Files")
@@ -8,7 +8,7 @@ const Files = require("@lasm/system/Files")
 export type Hosted = Types.Program | () -> Types.Program
 export type Image = {
 	program: Types.Program?,
-	tool: Tools.Tool?,
+	tool: Place.Tool?,
 	args: { string },
 }
 
@@ -19,10 +19,16 @@ const function named(text: string, mark: string): string?
 	return if string.sub(text, 1, #mark) == mark then string.sub(text, #mark + 1) else nil
 end
 
+export function tools(): { [string]: Place.Tool }
+	-- They take a while to load, which most programs needn't wait for.
+	return require("@lasm/shell/Tools")
+end
+
 export function find(
 	files: Files.Files,
+	tools: { [string]: Place.Tool },
 	programs: { [string]: Hosted },
-	own: { program: Types.Program?, tool: Tools.Tool? },
+	own: { program: Types.Program?, tool: Place.Tool? },
 	path: string,
 	args: { string }
 ): (Image?, number)
@@ -46,7 +52,7 @@ export function find(
 					hosted
 			return { program = loaded, args = args }, 0
 		end
-		const tool = Tools[named(text, TOOL) or ""]
+		const tool = tools[named(text, TOOL) or ""]
 		if tool then
 			return { tool = tool, args = args }, 0
 		end

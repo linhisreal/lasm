@@ -2,7 +2,6 @@
 const Processes = require("./Processes")
 const Threads = require("./Threads")
 const Place = require("@lasm/shell/Place")
-const Tools = require("@lasm/shell/Tools")
 const Errno = require("@lasm/system/Errno")
 const Files = require("@lasm/system/Files")
 
@@ -191,7 +190,7 @@ run = function(
 end
 
 export function prepare(
-	tool: Tools.Tool,
+	tool: Place.Tool,
 	origin: Origin,
 	host: Host
 ): () -> (number, Files.Files, any)

@@ -30,6 +30,7 @@ export type Place = {
 	execute: (path: string, args: { string }, variables: { string }) -> number,
 	exit: (code: number) -> (),
 }
+export type Tool = (at: Place) -> number
 
 const TEXTS = {
 	[Errno.EPERM] = "Operation not permitted",

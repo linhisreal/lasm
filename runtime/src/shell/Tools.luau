@@ -10,7 +10,7 @@ const Translate = require("./Translate")
 const Files = require("@lasm/system/Files")
 
 type Place = Place.Place
-export type Tool = (at: Place) -> number
+type Tool = Place.Tool
 
 const FOLDER, LINK, REGULAR, DEVICE, QUEUE = 4, 10, 8, 2, 1
 const LETTERS = { [FOLDER] = "d", [LINK] = "l", [REGULAR] = "-", [DEVICE] = "c", [QUEUE] = "p" }

@@ -261,6 +261,7 @@ impl<'a> Emitter<'a> {
             data_labels,
             exit: Reg(10),
             copies: Vec::new(),
+            odd: Vec::new(),
             rewrites: None,
             flags: None,
             vector: (items.iter().any(crate::vector::uses_vectors)).then_some(16),

@@ -14,8 +14,10 @@ export type Access = {
 	span: Test,
 	stores: Test,
 	rights: Rights.Rights,
-	-- Programs that change their own code tell `unseen` what they store to.
+	-- Programs that change their own code tell each thread's `unseen` what they store to.
 	watch: (unseen: Unseen.Unseen) -> (),
+	forget: (unseen: Unseen.Unseen) -> (),
+	protect: (addr: number, size: number, write: boolean) -> (),
 	copied: (first: number, past: number) -> (),
 	-- Whether every page allows everything.
 	open: () -> boolean,
@@ -36,7 +38,7 @@ export function new(
 	const first = if rodata then rodata.base else 0
 	const past = if rodata then rodata.base + rodata.size else 0
 	local copyFirst, copyPast = 0, 0
-	local unseen: Unseen.Unseen? = nil
+	const watchers: { Unseen.Unseen } = {}
 	const tracking = program.debug ~= nil and program.debug.build == "debug"
 	-- Then stores go through atStore, so at only loads.
 	const loads = if rodata or tracking or program.constants or program.protects then false else nil
@@ -59,6 +61,15 @@ export function new(
 
 	const function readOnly(addr: number, size: number)
 		stop("readOnly", addr, size, true, "lasm: write to read-only memory at 0x%08x")
+	end
+
+	const function changes(addr: number, size: number): boolean
+		for _, watcher in watchers do
+			if not watcher.store(addr, size) then
+				return false
+			end
+		end
+		return #watchers > 0
 	end
 
 	const function outside(addr: number, size: number, store: boolean?)
@@ -93,7 +104,7 @@ export function new(
 			readOnly(addr, size)
 		end
 		if addr < past and addr + size > first then
-			if unseen and unseen.store(addr, size) then
+			if changes(addr, size) then
 				return addr
 			end
 			readOnly(addr, size)
@@ -115,8 +126,10 @@ export function new(
 
 	const function atCopy(base: number, offset: number, size: number): number
 		const addr = atStore(base, offset, size)
-		if addr < copyPast and addr + size > copyFirst and unseen then
-			unseen.changed()
+		if addr < copyPast and addr + size > copyFirst then
+			for _, watcher in watchers do
+				watcher.changed(addr, size)
+			end
 		end
 		return addr
 	end
@@ -160,9 +173,24 @@ export function new(
 		end,
 		rights = rights,
 		watch = function(watcher)
-			unseen = watcher
+			table.insert(watchers, watcher)
+		end,
+		forget = function(watcher)
+			const place = table.find(watchers, watcher)
+			if place then
+				table.remove(watchers, place)
+			end
+		end,
+		protect = function(addr, size, write)
+			for _, watcher in watchers do
+				watcher.protect(addr, size, write)
+			end
 		end,
 		copied = function(from, to)
+			-- Other threads may run copies of their own, so the range covers them all.
+			if #watchers > 1 and copyPast > 0 then
+				from, to = math.min(from, copyFirst), math.max(to, copyPast)
+			end
 			copyFirst, copyPast = from, to
 		end,
 	}

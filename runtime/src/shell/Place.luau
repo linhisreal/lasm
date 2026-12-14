@@ -11,6 +11,9 @@ export type Place = {
 	variables: { string },
 	-- The signals it and its children ignore.
 	ignored: { [number]: boolean },
+	-- The signals that do nothing but get into `arrived`.
+	caught: { [number]: boolean },
+	arrived: { [number]: boolean },
 	turn: () -> (),
 	-- Seconds since 1970.
 	time: () -> number,
@@ -20,7 +23,8 @@ export type Place = {
 	write: (fd: number, text: string) -> number,
 	-- Both give what the system calls do.
 	fork: (body: (at: Place) -> number) -> number,
-	wait: (which: number, quick: boolean?) -> (number, number),
+	-- `stops` makes a caught signal end the wait.
+	wait: (which: number, quick: boolean?, stops: boolean?) -> (number, number),
 	kill: (id: number, signal: number) -> number,
 	-- Comes back only with an error.
 	execute: (path: string, args: { string }, variables: { string }) -> number,

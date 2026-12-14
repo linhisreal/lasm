@@ -1,8 +1,12 @@
 --!strict
 const Echo = require("./Echo")
+const Grep = require("./Grep")
+const Options = require("./Options")
 const Place = require("./Place")
+const Sed = require("./Sed")
 const Shell = require("./Shell")
 const Test = require("./Test")
+const Translate = require("./Translate")
 const Files = require("@lasm/system/Files")
 
 type Place = Place.Place
@@ -12,63 +16,14 @@ const FOLDER, LINK, REGULAR, DEVICE, QUEUE = 4, 10, 8, 2, 1
 const LETTERS = { [FOLDER] = "d", [LINK] = "l", [REGULAR] = "-", [DEVICE] = "c", [QUEUE] = "p" }
 const MONTHS = string.split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", " ")
 const HALF_YEAR = 15778476
+const complain, confused, options, short =
+	Options.complain,
+	Options.confused,
+	Options.options,
+	Options.short
 
 const function kind(status: Files.Status?): number
 	return if status then status.mode // 0x1000 else 0
-end
-
-const function short(text: string): string
-	return string.match(string.gsub(text, "/+$", ""), "[^/]*$") or text
-end
-
-const function options(at: Place, known: string): ({ [string]: any }?, { string })
-	-- The options before the names, and the names.
-	const given: { [string]: any } = {}
-	const names = {}
-	local k, plain = 2, false
-	const args = at.args
-	while k <= #args do
-		const arg = args[k]
-		k += 1
-		if plain or arg == "-" or string.sub(arg, 1, 1) ~= "-" then
-			table.insert(names, arg)
-			continue
-		elseif arg == "--" then
-			plain = true
-			continue
-		end
-		local i = 2
-		while i <= #arg do
-			const c = string.sub(arg, i, i)
-			const place = string.find(known, c, 1, true)
-			if not place or c == ":" then
-				at.write(2, `{short(args[1])}: invalid option -- '{c}'\n`)
-				return nil, names
-			elseif string.sub(known, place + 1, place + 1) == ":" then
-				local value = string.sub(arg, i + 1)
-				if value == "" then
-					value = args[k] or ""
-					k += 1
-				end
-				given[c] = value
-				break
-			end
-			given[c] = true
-			i += 1
-		end
-	end
-	return given, names
-end
-
-const function complain(at: Place, text: string): number
-	at.write(2, `{short(at.args[1])}: {text}\n`)
-	return 1
-end
-
-const function confused(at: Place, text: string): number
-	complain(at, text)
-	at.write(2, `Try '{short(at.args[1])} --help' for more information.\n`)
-	return 1
 end
 
 const function whole(at: Place, name: string, enough: ((text: string) -> boolean)?): string?
@@ -915,6 +870,15 @@ const function pwd(at: Place): number
 	return 0
 end
 
+const function yes(at: Place): number
+	const text = if at.args[2] then table.concat(at.args, " ", 2) else "y"
+	const many = string.rep(text .. "\n", math.max(1, 1024 // (#text + 1)))
+	while at.write(1, many) >= 0 do
+		at.turn()
+	end
+	return 1
+end
+
 const tools: { [string]: Tool } = {
 	["["] = test,
 	basename = basename,
@@ -923,6 +887,7 @@ const tools: { [string]: Tool } = {
 	dirname = dirname,
 	echo = echo,
 	env = env,
+	grep = Grep.run,
 	head = ends(true),
 	ls = ls,
 	mkdir = mkdir,
@@ -931,6 +896,7 @@ const tools: { [string]: Tool } = {
 	pwd = pwd,
 	rm = rm,
 	rmdir = rmdir,
+	sed = Sed.run,
 	seq = seq,
 	sh = Shell.main,
 	sleep = sleep,
@@ -939,7 +905,9 @@ const tools: { [string]: Tool } = {
 	tee = tee,
 	test = test,
 	touch = touch,
+	tr = Translate.run,
 	wc = wc,
+	yes = yes,
 	["false"] = function()
 		return 1
 	end,

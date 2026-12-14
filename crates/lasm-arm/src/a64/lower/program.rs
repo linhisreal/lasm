@@ -1,6 +1,8 @@
+use lasm_asm::prelude::watches_faults;
 use lasm_ir::Addr;
 
 use super::pointers::{self, Signs};
+use super::prelude::referenced_symbols;
 use super::{status, sve, tags};
 use crate::a32::native::Plan;
 use crate::a64::parser::Item;
@@ -17,6 +19,8 @@ pub(crate) struct Traits {
     pub(crate) tracks: bool,
     pub(crate) sees_ge: bool,
     pub(crate) sees_q: bool,
+    // Whether a handler may look at the registers after a fault.
+    pub(crate) faults: bool,
     pub(crate) tagged: bool,
     pub(crate) thread: bool,
     pub(crate) signs: Signs,
@@ -38,8 +42,9 @@ impl Traits {
         let a64 = isa == Isa::A64;
         let has_thumb = |item: &Item| crate::a32::sets_thumb(&item.kind) == Some(true);
         let interworks = !a64 && items[..user].iter().any(has_thumb);
+        let faults = watches_faults(&items[..user], referenced_symbols);
         let (sees_ge, sees_q) = match isa {
-            Isa::A32 if plan.rewrites => (true, true),
+            Isa::A32 if plan.rewrites || faults => (true, true),
             Isa::A32 => crate::a32::dsp::sees(items),
             Isa::A64 => (false, false),
         };
@@ -57,6 +62,7 @@ impl Traits {
             tracks: plan.rewrites || status::tracks(items),
             sees_ge,
             sees_q,
+            faults,
             tagged: a64 && tags::uses(items),
             thread,
             signs: if a64 {

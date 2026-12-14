@@ -132,15 +132,15 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - Nothing is buffered. `getchar` makes a system call for each character.
 - `rand` and `random` give glibc's numbers.
 - Environment variables start empty, so local time is UTC until `TZ` is set.
-- `fork` copies the thread that calls it, as on Linux. SIGCHLD isn't sent, and a signal from another process ends the one it is for, whatever handler it set. The first process can't be ended by its children.
+- `fork` copies the thread that calls it, as on Linux. A compiled program gets no SIGCHLD, and a signal from another process ends it, whatever handler it set. The shell's traps see both. The first process can't be ended by its children.
 - `exec`, `posix_spawn`, `system` and `popen` run the programs the host gives in the `programs` run option, scripts, and lasm's own `/bin/sh`. [Runtime](runtime.md#other-programs) says what the shell can do. Without `programs`, a program can still run itself as `/proc/self/exe`.
 - `strxfrm` sorts like glibc's but gives other bytes. `strerror` and the library's other messages stay in English.
 - `long double` has each architecture's own format. Its functions are slower than the `double` ones.
 - A call in a C++ program that catches gets a row in a table that says how to undo it, which makes the program bigger but not slower. An exception that nothing catches prints libstdc++'s message.
 - libstdc++ is built from version 13's headers, which fall under GCC's Runtime Library Exception. Programs built with the strings from before C++11's ABI (`_GLIBCXX_USE_CXX11_ABI=0`) work too.
-- A handler gets SIGSEGV for a bad address or jump, SIGFPE for a division by zero on x86-64 or a float exception the program asked for, SIGILL for an illegal instruction and SIGTRAP for a breakpoint. It may leave with `siglongjmp` or `exit`. If it returns, the program stops as it would have without it, since what failed can't be tried again. `sigaltstack` works. The context it gets has the exact address of the instruction, the registers (vector ones and the floating-point control and status included) and the signal mask. Condition flags aren't in it: `eflags` is always 0x202 and `nzcv` 0. A program that never calls `sigaction` isn't slowed by this.
+- A handler gets SIGSEGV for a bad address or jump, SIGFPE for a division by zero on x86-64 or a float exception the program asked for, SIGILL for an illegal instruction and SIGTRAP for a breakpoint. It may leave with `siglongjmp` or `exit`. If it returns, the program stops as it would have without it, since what failed can't be tried again. `sigaltstack` works. The context it gets has the exact address of the instruction, the registers (vector ones and the floating-point control and status included) and the signal mask. The condition flags are in it too, on AArch32 with the Q, GE and Thumb bits. A program that never calls `sigaction` isn't slowed by this.
 - A write to a constant faults, unless `mprotect` made it writable first.
-- AArch64 code built with `-mgeneral-regs-only` gets a C library that takes floating-point values in general registers. clang 18 reads a `double` from the wrong place in a variadic function compiled that way, so a program's own `va_arg(args, double)` stays wrong; `printf` and the rest work.
+- AArch64 code built with `-mgeneral-regs-only` gets a C library that takes floating-point values in general registers. clang 18 reads a `double` from the wrong place in a variadic function compiled that way, so a program's own `va_arg(args, double)` is wrong on a real processor too; `printf` and the rest work. Read the bits instead: `((union { long bits; double value; }){ va_arg(args, long) }).value`.
 - `sleep` and the like call `yield` from the run options until the time has passed.
 
 ### Threads
@@ -151,7 +151,6 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - Every thread has its own `errno`, thread-local variables, exceptions and signal mask. `uselocale` is for all threads.
 - A thread notices a cancellation only where it waits or calls `pthread_testcancel`. Cancelling and `pthread_exit` run destructors and cleanup functions, but no `catch (...)`.
 - A handler for `pthread_kill` runs in the thread that sends the signal.
-- `pthread_create` fails with EAGAIN in programs that use SME, RISC-V's shadow stack or code made at run time.
 
 ## Assembler syntax
 

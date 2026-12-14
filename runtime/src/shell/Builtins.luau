@@ -8,40 +8,7 @@ const Test = require("./Test")
 type State = State.State
 type Builtin = (shell: State, args: { string }) -> number
 
-const SIGNALS = {
-	[0] = "EXIT",
-	"HUP",
-	"INT",
-	"QUIT",
-	"ILL",
-	"TRAP",
-	"ABRT",
-	"BUS",
-	"FPE",
-	"KILL",
-	"USR1",
-	"SEGV",
-	"USR2",
-	"PIPE",
-	"ALRM",
-	"TERM",
-	"STKFLT",
-	"CHLD",
-	"CONT",
-	"STOP",
-	"TSTP",
-	"TTIN",
-	"TTOU",
-	"URG",
-	"XCPU",
-	"XFSZ",
-	"VTALRM",
-	"PROF",
-	"WINCH",
-	"IO",
-	"PWR",
-	"SYS",
-}
+const SIGNALS = State.SIGNALS
 const NAME = "^[%a_][%w_]*$"
 const usual: { [string]: Builtin } = {}
 const special: { [string]: Builtin } = {}
@@ -317,6 +284,7 @@ function special.trap(shell: State, args: { string })
 		end
 		shell.traps[SIGNALS[which]] = if resets then nil else act
 		shell.place.ignored[which] = if act == "" and not resets then true else nil
+		shell.place.caught[which] = if act ~= "" and not resets then true else nil
 	end
 	return 0
 end
@@ -544,13 +512,19 @@ function usual.wait(shell: State, args: { string })
 	local status = 0
 	if not args[2] then
 		for id in table.clone(shell.children) do
-			shell.await(id)
+			status = shell.await(id, true)
+			if next(shell.place.arrived) and shell.children[id] then
+				return status
+			end
 		end
 		return 0
 	end
 	for k = 2, #args do
 		const id = tonumber((string.gsub(args[k], "^%%", "")))
-		status = if id and (shell.children[id] or shell.jobs[id]) then shell.await(id) else 127
+		status = if id and (shell.children[id] or shell.jobs[id]) then
+				shell.await(id, true)
+			else
+				127
 	end
 	return status
 end
@@ -586,14 +560,7 @@ function usual.kill(shell: State, args: { string })
 			shell.fail(`kill: Illegal number: {args[i]}`)
 			continue
 		end
-		if id == shell.id or id == shell.place.id then
-			const act = shell.traps[SIGNALS[which] or ""]
-			if act then
-				shell.source(act)
-				continue
-			end
-		end
-		const bad = shell.place.kill(id, which)
+		const bad = shell.place.kill(if id == 0 then shell.place.id else id, which)
 		if bad ~= 0 then
 			shell.complain(`kill: {Place.reason(bad)}`)
 			status = 1

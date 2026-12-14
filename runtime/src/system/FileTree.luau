@@ -11,7 +11,7 @@ const PROGRAM, DEVICE = 0x1ED, 0x1B6
 export const HOSTED, TOOL = "\127ELF lasm program ", "\127ELF lasm tool "
 -- Those tools, `env` also where scripts look for it.
 const TOOLS = string.split(
-	"[ basename cat cp dirname echo env false head ls mkdir mv printf pwd rm rmdir seq sh sleep sort tail tee test touch true wc",
+	"[ basename cat cp dirname echo env false grep head ls mkdir mv printf pwd rm rmdir sed seq sh sleep sort tail tee test touch tr true wc yes",
 	" "
 )
 

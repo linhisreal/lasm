@@ -296,13 +296,26 @@ export function new(cpu: ArmState.Cpu)
 		end
 	end
 
-	function core.exclusive(access: Step?, rd: number?): Step?
-		-- With one thread the store always succeeds.
-		if not access or not rd then
-			return access
+	function core.exclusive(access: Step?, rn: number, rd: number?): Step?
+		-- Without `rd` it's a load.
+		if not access then
+			return nil
 		end
-		const step, d = access, target(rd)
+		const step, n = access, ArmState.core(rn)
+		if not rd then
+			return function()
+				const base = r[n]
+				step()
+				ArmState.reserve(cpu, base)
+				return nil
+			end
+		end
+		const d = target(rd)
 		return function()
+			if not ArmState.reserved(cpu, r[n]) then
+				r[d] = 1
+				return nil
+			end
 			step()
 			r[d] = 0
 			return nil

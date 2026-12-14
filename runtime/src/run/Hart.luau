@@ -31,7 +31,6 @@ export type Machine = {
 	program: Program,
 	mem: buffer,
 	access: Access.Access,
-	guards: Guards.Guards?,
 	-- Runs the thread elsewhere for a while, and says whether it did.
 	elsewhere: ((hart: Hart) -> boolean)?,
 	tags: Tags.Tags?,
@@ -41,6 +40,18 @@ export type Machine = {
 	sys: (() -> boolean)?,
 	-- Starts a process from the thread that asks.
 	fork: ((hart: Hart, entry: number, with: number, stack: number) -> number)?,
+	start: (
+		(
+			hart: Hart,
+			entry: number,
+			id: number,
+			stack: number,
+			own: number,
+			monitor: number
+		) -> number
+	)?,
+	-- `ArmState`'s, where the C library starting a thread puts its word.
+	monitor: { at: number? }?,
 	loop: Loop.Options,
 	raise: (trap: Dump.Trap) -> (),
 	-- `CallContext`'s `log`, told where the thread is.
@@ -64,6 +75,7 @@ export type Hart = {
 	loop: Loop.Loop,
 	ring: CallRing.CallRing?,
 	unseen: Unseen.Unseen?,
+	guards: Guards.Guards?,
 	lengths: ScalableState.Lengths?,
 	position: () -> number?,
 }
@@ -118,7 +130,7 @@ const function leaveStreaming(
 	end
 end
 
-export function new(machine: Machine, regs: Registers, entry: number): Hart
+export function new(machine: Machine, regs: Registers, entry: number, guards: Guards.Guards?): Hart
 	const program, mem, access = machine.program, machine.mem, machine.access
 	const tags = machine.tags
 	const lengths = if program.arch == "aarch64" then
@@ -140,11 +152,20 @@ export function new(machine: Machine, regs: Registers, entry: number): Hart
 			return machine.sys :: () -> boolean
 		end
 		const calls = table.clone(shared)
-		calls.lengths = lengths
+		calls.lengths, calls.guards = lengths, guards
 		const fork = machine.fork
 		if fork then
 			calls.fork = function(at, with, stack)
 				return fork(hart, at, with, stack)
+			end
+		end
+		const start = machine.start
+		if start then
+			calls.start = function(at, id, stack, own, monitor)
+				if machine.monitor then
+					machine.monitor.at = monitor
+				end
+				return start(hart, at, id, stack, own, monitor)
 			end
 		end
 		const log = machine.log
@@ -153,11 +174,7 @@ export function new(machine: Machine, regs: Registers, entry: number): Hart
 				log(loop.pc(), position(), number, args, result, handled)
 			end
 		end
-		calls.protect = function(addr: number, size: number, open: boolean)
-			if unseen then
-				unseen.protect(addr, size, open)
-			end
-		end
+		calls.protect = access.protect
 		return Syscalls.dispatcher(program.arch, regs, mem, calls)
 	end
 	local sys = dispatcher()
@@ -176,12 +193,13 @@ export function new(machine: Machine, regs: Registers, entry: number): Hart
 		stores = access.stores,
 		za = program.za,
 		lengths = if program.vector then lengths else nil,
+		monitor = machine.monitor,
 	}
 	local step: ((code: number) -> ())? = nil
 	rt = {
 		Extended = if program.arch == "x86_64" then Extended.new() else nil,
 		Float = floats(program),
-		Guards = machine.guards,
+		Guards = guards,
 		Int32 = Int32,
 		Int64 = Int64,
 		Simd = Simd,
@@ -235,6 +253,7 @@ export function new(machine: Machine, regs: Registers, entry: number): Hart
 		loop = loop,
 		ring = ring,
 		unseen = unseen,
+		guards = guards,
 		lengths = lengths,
 		position = position,
 	}

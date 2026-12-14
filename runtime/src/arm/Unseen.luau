@@ -20,7 +20,7 @@ export type Unseen = {
 	at: () -> number?,
 	protect: (addr: number, size: number, write: boolean) -> (),
 	copied: (by: number, base: number, size: number) -> (),
-	changed: () -> (),
+	changed: (addr: number, size: number) -> (),
 	-- Whether a store to the program's code is allowed; retires the blocks it changes.
 	store: (addr: number, size: number) -> boolean,
 	state: () -> State,
@@ -233,7 +233,11 @@ export function new(
 			restore()
 			copy = { base = start, past = start + size, by = by, aside = nil }
 		end,
-		changed = setAside,
+		changed = function(addr, size)
+			if copy and addr < copy.past + copy.by and addr + size > copy.base + copy.by then
+				setAside()
+			end
+		end,
 		state = function()
 			const entries = {}
 			for entry in retired do

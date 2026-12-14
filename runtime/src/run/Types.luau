@@ -32,6 +32,8 @@ export type Program = {
 	}?,
 	-- Set if a handler may look at the registers after a fault.
 	faults: boolean?,
+	-- For such programs, where ARM's Thumb code is: a start and an end for each piece.
+	odd: { number }?,
 	vector: number?,
 	-- SVE and SME instructions run through `rt.step`, so that `prctl` may change the length.
 	resizes: boolean?,

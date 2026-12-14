@@ -18,6 +18,7 @@ const Files = require("@lasm/system/Files")
 const Memory = require("@lasm/system/Memory")
 const Pages = require("@lasm/system/Pages")
 const Rights = require("@lasm/system/Rights")
+const MemoryCalls = require("@lasm/system/calls/MemoryCalls")
 
 type Program = Types.Program
 type Registers = { [number]: number }
@@ -39,6 +40,7 @@ type Origin = {
 -- The rest for a new process, which goes on with a copy of the memory.
 type Birth = {
 	mem: buffer,
+	monitor: { at: number? },
 	entry: number,
 	with: number,
 	stack: number,
@@ -68,6 +70,8 @@ const SEEN = 204
 -- The bytes of a `struct sigaction`; its first word is 1 for a signal that is ignored.
 const ACTIONS = { [8] = 152, [4] = 140 }
 const SIGNALS, IGNORED = 64, 1
+-- The bytes of SME2's `zt0`, which comes after `za`.
+const TABLE = 64
 -- Roblox's own call to wait.
 const WAIT = 0x1000
 -- What the first thread stops with once another one ended the program.
@@ -375,8 +379,11 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			Processes.new(opts.yield or function()
 			end)
 	const totals = processes.totals
+	const longest = program.vector or 16
+	const monitor: { at: number? } = if birth then table.clone(birth.monitor) else {}
 	const threads = Threads.new({
 		mem = mem,
+		own = if program.za then { base = program.za, size = longest * longest + TABLE } else nil,
 		id = if birth then birth.thread else 0,
 		clock = elapsed,
 		yield = processes.pause,
@@ -425,13 +432,14 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 
 	const workers = opts.workers
 	const threaded = program.threads
+	const library = if threaded then threaded.library else nil
 	-- Workers know nothing of a program's own rules for its memory and code.
 	const plain = threaded
 		and not origin
 		and not (program.tags or program.rewrites or program.protects or program.za)
 		and not (program.resizes or guards or opts.profile)
 		and not (program.debug and program.debug.build == "debug")
-	local start: (number, number, number, number, number) -> number
+	local start: (Hart.Hart, number, number, number, number, number) -> number
 	local fork: (Hart.Hart, number, number, number) -> number
 	const pages: { made: Pages.Pages? } = {}
 	const function top(): number
@@ -444,8 +452,8 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		program = program,
 		mem = mem,
 		access = access,
-		guards = guards,
 		tags = tags,
+		monitor = monitor,
 		elsewhere = if workers and plain then
 				Team.new({
 					workers = workers,
@@ -494,8 +502,9 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			clock = elapsed,
 			began = began,
 			threads = threads,
-			start = function(entry, id, stack, own, monitor)
-				return start(entry, id, stack, own, monitor)
+			start = function()
+				-- `Hart` puts its own here, as for `fork`.
+				return Errno.EAGAIN
 			end,
 			processors = if workers and plain then workers.count + 1 else 1,
 			pages = pages,
@@ -503,7 +512,6 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			parent = parent,
 			processes = processes,
 			fork = function()
-				-- `Hart` puts its own here.
 				return Errno.EAGAIN
 			end,
 			execute = function(path, args, list, mask)
@@ -545,11 +553,18 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		fork = function(hart, entry, with, stack)
 			return fork(hart, entry, with, stack)
 		end,
+		start = function(hart, entry, id, stack, own, monitor)
+			return start(hart, entry, id, stack, own, monitor)
+		end,
 		loop = {
 			yieldEvery = yieldEvery,
 			yield = threads.pause,
 			hold = threads.hold,
-			library = if program.threads then program.threads.library else nil,
+			library = library,
+			past = if library and rodata and library < rodata.base + rodata.size then
+					rodata.base + rodata.size
+				else
+					nil,
 			maxTurns = opts.maxTurns,
 			profile = opts.profile,
 		},
@@ -600,8 +615,14 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		buffer.fill(mem, record + 8, 0, 2 * setup.pointer)
 		buffer.writeu32(mem, record + 8, why.trap.addr or why.block)
 		-- A jump that went wrong has already been made.
-		const at = if why.trap.kind == "badJump" then why.trap.addr else why.pos
-		buffer.writeu32(mem, record + 8 + setup.pointer, at or why.block)
+		local at = (if why.trap.kind == "badJump" then why.trap.addr else why.pos) or why.block
+		const odd = program.odd or {}
+		for k = 1, #odd, 2 do
+			if at >= odd[k] and at < odd[k + 1] and at % 2 == 0 then
+				at += 1
+			end
+		end
+		buffer.writeu32(mem, record + 8 + setup.pointer, at)
 		fault = nil
 		return true
 	end
@@ -626,17 +647,40 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		totals.yields += rests
 	end
 
-	start = function(entry, id, stack, own, monitor)
-		-- Shadow stacks, `za` and code written at run time are kept for one thread only.
-		if program.rewrites or program.za or guards and guards.pointer() ~= 0 then
-			return Errno.EAGAIN
-		end
+	start = function(from: Hart.Hart, entry, id, stack, own, monitor)
 		const theirs = registers(program, setup, stack)
 		theirs[setup.sp], theirs[setup.own] = stack, own
 		theirs[setup.args[1]] = id
-		const hart = Hart.new(machine, theirs, entry)
+		local shadow = 0
+		local kept = from.guards
+		if kept and rodata then
+			shadow = MemoryCalls.record(machine.syscalls :: any, mem).map(0, rodata.size, 0)
+			if shadow < 0 then
+				return Errno.EAGAIN
+			end
+			kept = kept.thread(shadow, rodata.size)
+		end
+		const hart = Hart.new(machine, theirs, entry, kept)
+		if hart.unseen and from.unseen then
+			const state = from.unseen.state()
+			-- The copies it runs are its own.
+			state.copy = nil
+			hart.unseen.adopt(state)
+		end
+		if hart.lengths and from.lengths then
+			hart.lengths.normal, hart.lengths.streaming =
+				from.lengths.normal,
+				from.lengths.streaming
+		end
 		threads.start(id, monitor, function()
 			live(hart)
+			if hart.unseen then
+				access.forget(hart.unseen)
+			end
+			if shadow > 0 and rodata and kept then
+				kept.release(shadow, rodata.size)
+				MemoryCalls.record(machine.syscalls :: any, mem).unmap(shadow, rodata.size)
+			end
 		end)
 		return 0
 	end
@@ -652,13 +696,14 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			-- What the two have in common is copied now, before the child's first turn.
 			const its: Birth = {
 				mem = copy,
+				monitor = monitor,
 				entry = entry,
 				with = with,
 				stack = stack,
 				hart = hart,
 				thread = threads.id(),
 				top = if hart == first then nil else top(),
-				guards = guards,
+				guards = hart.guards,
 				tags = tags,
 				free = free,
 				rights = access.rights,
@@ -682,8 +727,9 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		end)
 	end
 
-	first = Hart.new(machine, regs, if birth then birth.entry else program.entry)
+	first = Hart.new(machine, regs, if birth then birth.entry else program.entry, guards)
 	processes.leaving(process, files.leave)
+	processes.catches(process, nil)
 	if birth then
 		const from = birth.hart
 		if first.unseen and from.unseen then

@@ -101,17 +101,21 @@ INLINE u32 reordered(u32 raised, int invalid, int zero, int over, int under, int
     return (raised & 1) << invalid | (raised >> 2 & 1) << zero | (raised >> 3 & 1) << over
         | (raised >> 4 & 1) << under | (raised >> 5 & 1) << inexact;
 }
+#if defined(__aarch64__) || defined(__arm__)
+INLINE u32 conditions(const u32 *slots) { return slots[64] << 31 | slots[65] << 30 | slots[66] << 29 | slots[67] << 28; }
+#endif
 NOINLINE void __lasm_describe_fault(char *to, const fault *from)
 {
     const u32 *slots = from->slots;
     long *saved = (long *)(to + SAVED);
 #if defined(__x86_64__)
     static const u8 order[] = { 8, 9, 10, 11, 12, 13, 14, 15, 7, 6, 5, 3, 2, 0, 1, 4 };
+    u32 flags = slots[168];
     for (int i = 0; i < 16; i++)
         saved[i] = ((const long *)slots)[order[i]];
     saved[16] = from->at;
     // Interrupts are on, the code segment is the usual one, and the last word is the address again.
-    saved[17] = 0x202;
+    saved[17] = 0x202 | flags & 1 | (flags & 6) << 5 | (flags & 8) << 8 | (flags & 16) >> 2 | (flags & 32) >> 1 | slots[169] << 10;
     saved[18] = 0x002b000000000033;
     saved[20] = from->signal == 11 ? 14 : from->signal == 8 ? 0 : from->signal == 5 ? 3 : 6;
     saved[22] = from->signal == 11 ? from->place : 0;
@@ -125,6 +129,7 @@ NOINLINE void __lasm_describe_fault(char *to, const fault *from)
     saved[-1] = from->place;
     memcpy(saved, slots, 32 * sizeof(long));
     saved[32] = from->at;
+    saved[33] = conditions(slots);
     u32 *floats = (u32 *)(to + 464);
     floats[0] = 0x46508001;
     floats[1] = 528;
@@ -136,8 +141,12 @@ NOINLINE void __lasm_describe_fault(char *to, const fault *from)
         saved[i] = slots[2 * i];
     saved[13] = slots[62];
     saved[14] = slots[28];
-    saved[15] = from->at;
-    saved[16] = 0x10;
+    u32 greater = slots[3];
+    // The runtime sets the lowest bit for Thumb code.
+    saved[15] = from->at & ~1ul;
+    saved[16] = 0x10 | conditions(slots) | slots[5] << 27
+        | ((greater & 1) | (greater >> 7 & 2) | (greater >> 14 & 4) | (greater >> 21 & 8)) << 16
+        | (from->at & 1) << 5;
     saved[17] = from->place;
     u32 *floats = (u32 *)(to + 232);
     floats[0] = 0x56465001;

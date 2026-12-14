@@ -52604,7 +52604,7 @@ __lasm_own_case:
     .balign 4
 
 __lasm_describe_fault:
-    push {r4, r5, r11, lr}
+    push {r4, r5, r6, r7, r8, lr}
     mov r5, r1
     mov r4, r0
     add r0, r0, #32
@@ -52616,22 +52616,48 @@ __lasm_describe_fault:
     sub r2, r2, #1
     cmn r2, #13
     bne .l1214_0
-    ldr r0, [r5, #128]
+    ldr r2, [r5, #128]
+    movw r6, #20481
+    ldr r3, [r5, #264]
+    movt r6, #22086
+    str r3, [r4, #84]
+    mov r3, #2
+    str r2, [r4, #88]
+    ldr r0, [r5, #276]
+    ldr r2, [r5, #12]
+    ldr r1, [r5, #28]
+    ldr lr, [r5, #272]
+    bic r2, r2, #1
+    ldr r8, [r5, #280]
+    lsl r0, r0, #30
+    str r2, [r4, #92]
+    mov r2, #4
+    ldr r12, [r5, #36]
+    and r3, r3, r1, lsr #7
+    ldr r7, [r5, #284]
+    orr r0, r0, lr, lsl #31
+    str r6, [r4, #232]
+    and r6, r1, #1
+    and r2, r2, r1, lsr #14
+    orr r3, r3, r6
+    orr r0, r0, r8, lsl #29
+    orr r2, r3, r2
+    mov r3, #8
+    and r1, r3, r1, lsr #21
+    orr r0, r0, r7, lsl #28
+    orr r1, r2, r1
+    ldr r2, [r5, #12]
+    orr r0, r0, r12, lsl #27
+    orr r0, r0, r1, lsl #16
+    and r1, r2, #1
     mov r2, #256
-    ldr r1, [r5, #264]
-    str r1, [r4, #84]
+    orr r0, r0, r1, lsl #5
     mov r1, #288
-    str r0, [r4, #88]
-    ldr r0, [r5, #12]
-    str r0, [r4, #92]
-    mov r0, #16
+    orr r0, r0, #16
     str r0, [r4, #96]
-    movw r0, #20481
-    movt r0, #22086
-    str r1, [r4, #236]
-    str r0, [r4, #232]
-    add r1, r5, #320
     ldr r0, [r5, #8]
+    str r1, [r4, #236]
+    add r1, r5, #320
     str r0, [r4, #100]
     add r0, r4, #240
     bl memcpy
@@ -52643,7 +52669,7 @@ __lasm_describe_fault:
     orr r0, r1, r0
     orr r0, r0, r2
     str r0, [r4, #496]
-    pop {r4, r5, r11, pc}
+    pop {r4, r5, r6, r7, r8, pc}
 
 __lasm_deliver:
     push {r4, r5, r6, r7, r8, r9, r10, r11, lr}

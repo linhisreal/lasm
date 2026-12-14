@@ -28,7 +28,7 @@ export type Host = {
 	enter: (origin: any, path: string, args: { string }) -> (Runner?, number),
 }
 
-const SIGPIPE = 13
+const SIGPIPE, SIGSTOP = 13, 19
 const PIECE = 4096
 
 local run: (
@@ -50,7 +50,16 @@ const function place(
 	const self = {} :: Place.Place
 	self.files, self.id, self.parent = files, origin.id, origin.parent
 	self.args, self.variables = call.args, call.variables
-	self.ignored = call.ignored
+	self.ignored, self.caught, self.arrived = call.ignored, {}, {}
+
+	const function take(signal: number): boolean
+		if self.caught[signal] and not self.ignored[signal] then
+			self.arrived[signal] = true
+			return true
+		end
+		return self.ignored[signal] or Processes.IGNORED[signal] or false
+	end
+	processes.catches(origin.id, take)
 
 	function self.turn()
 		threads.pause()
@@ -80,7 +89,7 @@ const function place(
 				return files.write(fd, scratch, 0, size)
 			end)
 			if n < 0 then
-				if n == Errno.EPIPE and not call.ignored[SIGPIPE] then
+				if n == Errno.EPIPE and not take(SIGPIPE) then
 					error({ status = SIGPIPE }, 0)
 				end
 				return n
@@ -100,19 +109,25 @@ const function place(
 		end)
 	end
 
-	function self.wait(which, quick)
+	function self.wait(which, quick, stops)
 		local status = 0
 		const id = processes.wait(threads, function()
 			const child, how = processes.ended(origin.id, which)
 			status = how
+			if child == 0 and stops and next(self.arrived) then
+				return Errno.EINTR
+			end
 			return if child == 0 and not quick then nil else child
 		end)
 		return id, status
 	end
 
 	function self.kill(id, signal)
-		if id == origin.id and signal ~= 0 then
-			error({ status = signal }, 0)
+		if id == origin.id and signal ~= 0 and signal ~= SIGSTOP then
+			if not take(signal) then
+				error({ status = signal }, 0)
+			end
+			return 0
 		end
 		return processes.kill(id, signal)
 	end

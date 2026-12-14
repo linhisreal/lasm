@@ -1,0 +1,28 @@
+add        894
+add carry  55
+sub        885
+cmp        11
+cmpb       0
+cmpq       85
+and        84
+xor        44
+inc        895
+dec        44
+adc        15
+sbb        0
+neg        95
+shl        880
+shr        5
+sar cl     85
+shl by 0   894
+ror        845
+imul       801
+mul        0
+bt         41
+bsf        40
+ucomisd    45
+comisd     40
+std        400
+mov keeps  91
+add load   91
+add store  11

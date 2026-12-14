@@ -25,6 +25,9 @@ export type Cpu = {
 	stores: ((base: number, offset: number, size: number) -> boolean)?,
 	lengths: { normal: number, streaming: number, longest: number }?,
 	za: number?,
+	-- Where the address of an exclusive load is kept once a program has threads. The runtime
+	-- clears it when another one gets a turn.
+	monitor: { at: number? }?,
 	-- Sets the upper word whose tag the next accesses are checked with.
 	expect: ((high: number?) -> ())?,
 }
@@ -78,6 +81,24 @@ end
 
 export function writeStatus(r: { [number]: number }, value: number)
 	r[FPSR] = gather(value, STATUS, false)
+end
+
+export function reserve(cpu: Cpu, addr: number)
+	const at = if cpu.monitor then cpu.monitor.at else nil
+	if at then
+		buffer.writeu32(cpu.m, at, addr)
+	end
+end
+
+export function reserved(cpu: Cpu, addr: number): boolean
+	-- With one thread an exclusive store always succeeds.
+	const at = if cpu.monitor then cpu.monitor.at else nil
+	if not at then
+		return true
+	end
+	const same = buffer.readu32(cpu.m, at) == addr
+	buffer.writeu32(cpu.m, at, 0)
+	return same
 end
 
 export function packFlags(r: { [number]: number }): number

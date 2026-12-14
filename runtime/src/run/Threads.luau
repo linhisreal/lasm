@@ -17,6 +17,8 @@ type Thread = {
 	-- What it wants done where the engine may suspend it, and what came of that.
 	asked: (() -> ...any)?,
 	answer: { [any]: any }?,
+	-- What it had in `own` when another one got its turn.
+	kept: buffer?,
 }
 
 export type Threads = {
@@ -52,6 +54,8 @@ export function new(
 		-- Whether the program ended while another thread ran, which the first has to know.
 		ended: () -> boolean,
 		stop: () -> (),
+		-- Memory that every thread has for itself: SME's `za`.
+		own: { base: number, size: number }?,
 	}
 ): Threads
 	const mem, clock, yield = options.mem, options.clock, options.yield
@@ -65,6 +69,20 @@ export function new(
 		-- An exclusive store fails if another thread ran since the load.
 		if cell then
 			buffer.writeu32(mem, cell, 0)
+		end
+	end
+
+	const function exchange(from: Thread, to: Thread)
+		const own = options.own
+		if own then
+			const kept = from.kept or buffer.create(own.size)
+			from.kept = kept
+			buffer.copy(kept, 0, mem, own.base, own.size)
+			if to.kept then
+				buffer.copy(mem, own.base, to.kept)
+			else
+				buffer.fill(mem, own.base, 0, own.size)
+			end
 		end
 	end
 
@@ -82,6 +100,7 @@ export function new(
 	const function resume(thread: Thread)
 		const co = thread.co :: thread
 		clear()
+		exchange(main, thread)
 		current = thread
 		local ok, err = coroutine.resume(co)
 		while ok and thread.asked do
@@ -93,6 +112,7 @@ export function new(
 			ok, err = coroutine.resume(co)
 		end
 		current = main
+		exchange(thread, main)
 		clear()
 		if coroutine.status(co) == "dead" then
 			const place = table.find(others, thread)

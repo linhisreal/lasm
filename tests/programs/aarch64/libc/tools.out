@@ -1,0 +1,897 @@
+0:
+1:*a
+3:*a
+0
+1:aa
+1:a
+2:a
+3:a
+4:a
+0
+1:*a
+3:*a
+0
+1
+grep: Unmatched \{
+2
+grep: Invalid content of \{\}
+2
+1:aa
+1:a
+2:a
+3:a
+4:a
+0
+grep: Regular expression too big
+2
+grep: Unmatched ( or \(
+2
+grep: Unmatched ) or \)
+2
+grep: Unmatched [, [^, [:, [., or [=
+2
+grep: Invalid character class name
+2
+grep: Invalid range end
+2
+grep: Invalid back reference
+2
+1:aa
+0
+grep: Trailing backslash
+2
+1:a
+1:a
+1:a
+2:a
+2:b
+3:a
+4:a
+4:b
+0
+1:a
+1:a
+1:a
+2:a
+3:a
+4:a
+0
+4:a^b$c
+0
+1:a
+2:a
+4:a
+0
+1:a
+1:a
+1:a
+2:a
+3:a
+4:a
+0
+1:*
+2:b
+3:^
+3:*
+4:^
+4:b
+4:$
+4:c
+5:d
+5:{
+5:1
+5:}
+0
+1:a
+1:a
+1:a
+2:a
+2:b
+3:a
+4:a
+4:b
+4:c
+5:d
+5:1
+0
+1:*
+3:^
+3:*
+4:^
+4:$
+5:{
+5:}
+0
+1:a
+1:a
+2:a
+3:a
+4:a
+0
+2:b
+4:b
+0
+4:b
+0
+2:b
+0
+1
+4:$c
+0
+1:aa
+1:a
+2:ab
+3:a
+4:a
+4:b
+4:c
+5:d
+0
+1:a
+1:a
+1:a
+2:a
+3:a
+4:a
+0
+1:*
+3:*
+0
+exit 0, signal 0
+1:
+1
+grep: Invalid content of \{\}
+2
+2:ab
+4:b
+0
+1:a
+1:a
+1:a
+2:ab
+3:a
+4:a
+0
+1:aa
+0
+2:ab
+0
+5:d{1}
+0
+2:ab
+4:b
+0
+1:aa
+2:ab
+0
+1:aa
+1:a
+2:a
+3:a
+4:a
+0
+grep: Unmatched ( or \(
+2
+1:aa*a
+2:ab
+3:^*a
+4:a^b$c
+5:d{1}
+0
+exit 0, signal 0
+2:
+sed: -e expression #1, char 11: Unmatched \{
+sed: -e expression #1, char 14: Invalid content of \{\}
+aa*a
+<ab>
+^*a
+a^<b>$c
+d{1}
+<a><a>*<a>
+<ab>
+^*<a>
+<a>^b$c
+d{1}
+<aa>*a
+ab
+^*a
+a^b$c
+d{1}
+aa*a
+<ab>
+^*a
+a^b$c
+d{1}
+aa*a
+ab
+^*a
+a^b$c
+<d{1}>
+aa*a
+<ab>
+^*a
+a^<b>$c
+d{1}
+<aa>*a
+<ab>
+^*a
+a^b$c
+d{1}
+<aa>*<a>
+<a>b
+^*<a>
+<a>^b$c
+d{1}
+sed: -e expression #1, char 12: Unmatched ( or \(
+<aa*a>
+<ab>
+<^*a>
+<a^b$c>
+<d{1}>
+exit 0, signal 0
+3:
+sed: -e expression #1, char 5: unterminated `s' command
+1
+sed: -e expression #1, char 7: unknown option to `s'
+1
+sed: -e expression #1, char 1: unknown command: `k'
+1
+sed: -e expression #1, char 8: Unmatched ( or \(
+1
+sed: -e expression #1, char 7: invalid reference \1 on `s' command's RHS
+1
+sed: -e expression #1, char 7: strings for `y' command are different lengths
+1
+sed: -e expression #1, char 3: missing command
+1
+sed: -e expression #1, char 4: extra characters after command
+1
+sed: -e expression #1, char 3: unexpected `}'
+1
+sed: -e expression #1, char 0: unmatched `{'
+1
+sed: -e expression #1, char 1: expected \ after `a', `c' or `i'
+1
+sed: -e expression #1, char 1: ":" lacks a label
+1
+sed: can't find label for jump to `foo'
+4
+sed: -e expression #1, char 7: number option to `s' command may not be zero
+1
+sed: -e expression #1, char 8: multiple `g' options to `s' command
+1
+sed: -e expression #1, char 2: unterminated address regex
+1
+sed: -e expression #1, char 3: multiple `!'s
+1
+sed: -e expression #1, char 2: invalid usage of line address 0
+1
+sed: -e expression #1, char 0: no previous regular expression
+1
+sed: -e expression #1, char 4: command only uses one address
+1
+exit 0, signal 0
+4:
+ab
+^*a
+a^b$c
+d{1}
+0
+aa*a
+ab
+^*a
+a^b$c
+0
+aa*a
+ab
+^*a
+a^b$c
+0
+ab
+^*a
+a^b$c
+d{1}
+0
+aa*a
+ab
+ab
+^*a
+^*a
+a^b$c
+a^b$c
+d{1}
+0
+aa*a
+a^b$c
+d{1}
+0
+ab
+a^b$c
+0
+aa*a
+a^b$c
+d{1}
+0
+d{1}
+a^b$c
+^*a
+ab
+aa*a
+0
+aa*a
+^*a
+d{1}
+0
+aa*a
+ab
+^*a
+a^b$c
+d{1}
+0
+aa*a ab ^*a a^b$c d{1}
+0
+exit 0, signal 0
+5:
+
+aa*a
+
+ab
+
+^*a
+
+a^b$c
+
+d{1}
+0
+aX*X
+ab
+^*a
+a^b$c
+d{1}
+0
+X*X
+XbX
+X^X*X
+X^XbX$XcX
+XdX{X1X}X
+0
+a-a*a
+a-
+^-*a
+a-^b$c
+d-{1}
+0
+a*aa
+ba
+*a^
+^b$ca
+{1}d
+0
+Aa*A
+Ab
+^*A
+A^B$C
+D{1}
+0
+AA*A!
+AB!
+^*A!
+A^B$C!
+D{1}!
+0
+aa*a
+ab
+^*a
+a^b$c
+d{1}
+0
+aa*a$
+aa*a
+ab$
+ab
+^*a$
+^*a
+a^b$c$
+a^b$c
+d{1}$
+d{1}
+0
+aa*a$
+aa*a
+ab$
+ab
+^*a$
+^*a
+a^b$\
+c$
+a^b$c
+d{1}$
+d{1}
+0
+aa*a
+foo
+ab
+foo
+^*a
+foo
+a^b$c
+foo
+d{1}
+foo
+0
+foo
+aa*a
+foo
+ab
+foo
+^*a
+foo
+a^b$c
+foo
+d{1}
+0
+exit 0, signal 0
+6:
+aa*a
+z
+a^b$c
+d{1}
+0
+aa*a
+hello	world
+ab
+hello	world
+^*a
+hello	world
+a^b$c
+hello	world
+d{1}
+hello	world
+0
+xx*x
+xy
+^*x
+x^y$z
+d{1}
+0
+aa*a
+ab
+3
+aa*a
+0
+aa*a
+aa*a
+ab
+ab
+^*a
+^*a
+a^b$c
+a^b$c
+d{1}
+d{1}
+0
+ba*a
+bb
+^*b
+b^b$c
+d{1}
+0
+aa*a
+aX
+aX
+^*a
+a^X$c
+a^X$c
+d{1}
+0
+aa*a
+ab
+ab
+0
+
+a*a
+
+b
+^*
+
+
+^b$c
+d{1}
+0
+naa*a
+nab
+n^*a
+na^b$c
+nd{1}
+0
+aa*a+ab+^*a
+a^b$c
+d{1}
+0
+exit 0, signal 0
+7:
+a^b$c
+d{1}
+0
+aasa
+ab
+^sa
+a^b$c
+d{1}
+0
+Qa*a
+Qb
+^*Q
+Q^b$c
+d{1}
+0
+&a*a
+&b
+^*&
+&^b$c
+d{1}
+0
+d{1}
+0
+d{1}
+0
+Xa*a
+Xb
+^*a
+X^b$c
+d{1}
+0
+aa*aX
+abX
+^*aX
+a^b$cX
+d{1}
+0
+1
+aa*a
+2
+ab
+3
+^*a
+4
+a^b$c
+5
+d{1}
+0
+aa*a
+ab
+^*a
+aa*a
+ab
+^*a
+a^b$c
+d{1}
+0
+hi
+aa*a
+hi
+ab
+hi
+^*a
+hi
+a^b$c
+hi
+d{1}
+0
+aa*a
+ab
+^*a
+a^b
+d{1}
+0
+exit 0, signal 0
+8:
+aa*a
+x
+ab
+x
+^*a
+x
+a^b$c
+x
+d{1}
+x
+sed: file s line 1: unknown command: `k'
+sed: file s line 2: unknown command: `k'
+bb*b
+bb
+^*b
+b^b$c
+d{1}
+aa*a
+ab
+^*a
+a^b$c
+d{1}
+in
+in.bak
+s
+bb*b
+bb
+^*b
+b^b$c
+d{1}
+bb*b
+bb
+^*b
+b^b$c
+bb*b
+bb
+^*b
+b^b$c
+5
+5
+10
+sed: can't read nofile: No such file or directory
+bb*b
+bb*b
+bb
+bb
+^*b
+^*b
+b^b$c
+b^b$c
+d{1}
+d{1}
+2
+a
+a
+b
+b
+a
+x
+a
+
+a
+b
+c
+xa,xb,bb*b
+bb
+^*b
+b^b$c
+d{1}
+1
+1
+exit 0, signal 0
+9:
+1,234,567
+x y
+8
+9
+10
+7
+8
+9
+ehllo
+y
+y
+exit 0, signal 0
+10:
+4
+1
+in
+in
+0
+1
+in:aa*a
+in:ab
+in:^*a
+in:a^b$c
+b:aa*a
+b:ab
+b:^*a
+b:a^b$c
+aa*a
+ab
+^*a
+a^b$c
+aa*a
+ab
+^*a
+a^b$c
+in:aa*a
+in:ab
+in:^*a
+in:a^b$c
+in:4
+b:4
+1:aa*a
+2:ab
+ab
+aa*a
+ab
+ab
+d{1}
+ab
+d{1}
+ab
+d{1}
+0:aa*a
+5:ab
+8:^*a
+12:a^b$c
+0:a
+1:a
+3:a
+5:a
+10:a
+12:a
+d{1}
+1
+d/x:ab
+grep: d: Is a directory
+2
+2
+grep: nofile: No such file or directory
+2
+grep: (standard input): binary file matches
+1
+no end
+Usage: grep [OPTION]... PATTERNS [FILE]...
+Try 'grep --help' for more information.
+2
+grep: option requires an argument -- 'e'
+Usage: grep [OPTION]... PATTERNS [FILE]...
+Try 'grep --help' for more information.
+2
+grep: invalid option -- 'k'
+Usage: grep [OPTION]... PATTERNS [FILE]...
+Try 'grep --help' for more information.
+2
+grep: invalid max count
+2
+grep: x: invalid context length argument
+2
+exit 0, signal 0
+11:
+5
+6
+--
+15
+16
+--
+25
+26
+4-4
+5:5
+6-6
+--
+14-14
+15:15
+16-16
+--
+24-24
+25:25
+26-26
+5
+6
+7
+8
+5
+--
+5
+--
+5
+foo
+1
+0
+y
+exit 0, signal 0
+12:
+tr: missing operand after 'a'
+Two strings must be given when translating.
+Try 'tr --help' for more information.
+1
+tr: missing operand
+Try 'tr --help' for more information.
+1
+tr: extra operand 'b'
+Only one string may be given when deleting without squeezing repeats.
+Try 'tr --help' for more information.
+1
+tr: missing operand
+Try 'tr --help' for more information.
+1
+tr: extra operand 'c'
+Try 'tr --help' for more information.
+1
+tr: range-endpoints of 'z-a' are in reverse collating sequence order
+1
+tr: when not truncating set1, string2 must be non-empty
+1
+tr: invalid option -- 'k'
+Try 'tr --help' for more information.
+1
+xxbbc
+0
+xxxxc
+0
+xxxxy
+0
+AABBc
+0
+AABBC
+0
+bbc
+0
+abbc
+0
+xc
+0
+aa0
+aa
+0
+bc
+0
+xxbbc
+0
+xxyyc
+0
+
+
+bbc
+0
+xxbbc
+0
+tr: invalid character class 'foo'
+1
+tr: misaligned [:upper:] and/or [:lower:] construct
+1
+tr: when translating, the only character classes that may appear in
+string2 are 'upper' and 'lower'
+1
+xxxxx
+0
+tr: when translating with complemented character classes,
+string2 must map all characters in the domain to one
+1
+exit 0, signal 0
+13:
+-9223372036854775808 9223372036854775807 9223372036854775807 9223372036854775807
+9223372036854775806 1 -3074457345618258602 -7 8388607 9223372036854775552 9223372036854775802 -9223372036854775808
+-9223372036854775808 1 -4 -1 -9223372036709301616 -3 1 0 9223372036854775807
+0
+sh: 3: [: Illegal number: 9223372036854775808
+2
+sh: 3: [: Illegal number: 0x10
+2
+0
+9223372036854775807 18446744073709551615 ffffffffffffffff FF 1777777777777777777770 9223372036854775807
+sh: 4: printf: 9223372036854775808: Numerical result out of range
+9223372036854775807
+1
+[+5][ 5][-0042][42   ][007][    -007][0xff][010][     007][]
+sh: 6: Illegal number: 9223372036854775808
+exit 2, signal 0
+14:
+got
+138
+0
+got
+0
+out
+b
+a
+in
+b
+a
+in
+3
+5
+child
+x
+end
+exit 7, signal 0
+15:
+alive
+ok
+t
+3
+Terminated
+143
+exit 0, signal 15

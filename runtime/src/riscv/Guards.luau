@@ -24,6 +24,8 @@ export type Guards = {
 	control: (args: { number }, store: (addr: number, size: number) -> number) -> number,
 	-- The same for a process that has a copy of the memory.
 	fork: (mem: buffer) -> Guards,
+	-- For a thread whose shadow stack is there.
+	thread: (base: number, size: number) -> Guards,
 }
 
 type State = {
@@ -39,7 +41,7 @@ export function new(mem: buffer, base: number, size: number, from: State?): Guar
 	const top = base + size
 	local on, locked, sp = false, false, 0
 	local pads, padsLocked = false, false
-	const mapped: { [number]: true } = if from then table.clone(from.mapped) else {}
+	const mapped: { [number]: true } = if from then from.mapped else {}
 	if from then
 		on, locked, sp, pads, padsLocked = from.on, from.locked, from.sp, from.pads, from.padsLocked
 	end
@@ -177,15 +179,26 @@ export function new(mem: buffer, base: number, size: number, from: State?): Guar
 		return Errno.EINVAL
 	end
 
-	function self.fork(copy)
-		return new(copy, base, size, {
+	const function state(pointer: number, pages: { [number]: true }): State
+		return {
 			on = on,
 			locked = locked,
-			sp = sp,
+			sp = pointer,
 			pads = pads,
 			padsLocked = padsLocked,
-			mapped = mapped,
-		})
+			mapped = pages,
+		}
+	end
+
+	function self.fork(copy)
+		return new(copy, base, size, state(sp, table.clone(mapped)))
+	end
+
+	function self.thread(start, length)
+		for page = start // PAGE, (start + length - 1) // PAGE do
+			mapped[page] = true
+		end
+		return new(mem, start, length, state(start + length, mapped))
 	end
 
 	return self

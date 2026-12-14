@@ -1,0 +1,17 @@
+adds       90000000
+adds carry 60000000
+subs       90000000
+cmp        0
+cmp 64     a0000000
+cmn        60000000
+ands       80000000
+tst        40000000
+adcs       20000000
+sbcs       0
+ccmp       50000000
+ccmp did   90000000
+fcmp       80000000
+fcmp nan   30000000
+msr        60000000
+keeps      20000000
+branch     20000000

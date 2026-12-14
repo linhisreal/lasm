@@ -124,6 +124,7 @@ fn looped_lines_stay_within_100_columns() {
             data_labels: Vec::new(),
             exit: Reg(10),
             copies: Vec::new(),
+            odd: Vec::new(),
             rewrites: None,
             flags: None,
             vector: None,

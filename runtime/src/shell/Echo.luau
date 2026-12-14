@@ -12,6 +12,9 @@ const ESCAPES = {
 	["\\"] = "\\",
 }
 
+const SIGNED = { d = true, i = true }
+const BASES = { o = 8, x = 16, X = 16 }
+
 export function unescape(text: string, format: boolean): (string, boolean)
 	-- The text with its escapes done, and whether `\c` ended the output.
 	local out, at = {}, 1
@@ -45,6 +48,54 @@ export function unescape(text: string, format: boolean): (string, boolean)
 	return table.concat(out), false
 end
 
+const function whole(
+	flags: string,
+	width: string,
+	precision: string,
+	kind: string,
+	value: Arithmetic.Integer
+): string
+	-- An integer the way C prints it, since `string.format` has only a double's digits.
+	const minus = SIGNED[kind] and value.high >= 0x80000000
+	local text = Arithmetic.digits(
+		if minus then Arithmetic.negative(value) else value,
+		BASES[kind] or 10
+	)
+	const least = if precision == "" then 1 else tonumber(string.sub(precision, 2)) or 0
+	if least == 0 and text == "0" then
+		text = ""
+	end
+	local front = ""
+	if SIGNED[kind] then
+		front = if minus then
+				"-"
+			elseif string.find(flags, "+", 1, true) then
+				"+"
+			elseif string.find(flags, " ", 1, true) then
+				" "
+			else
+				""
+	elseif string.find(flags, "#", 1, true) then
+		if kind == "o" and string.sub(text, 1, 1) ~= "0" then
+			text = "0" .. text
+		elseif (kind == "x" or kind == "X") and (value.low ~= 0 or value.high ~= 0) then
+			front = "0x"
+		end
+	end
+	text = string.rep("0", least - #text) .. text
+	const room = tonumber(width) or 0
+	if string.find(flags, "-", 1, true) or room < 0 then
+		text = front .. text
+		text ..= string.rep(" ", math.abs(room) - #text)
+	elseif string.find(flags, "0", 1, true) and precision == "" then
+		text = front .. string.rep("0", room - #front - #text) .. text
+	else
+		text = front .. text
+		text = string.rep(" ", room - #text) .. text
+	end
+	return if kind == "X" then string.upper(text) else text
+end
+
 export function format(args: { string }): (string, string?)
 	-- What `printf` prints, and what went wrong.
 	const pattern = args[1]
@@ -56,23 +107,28 @@ export function format(args: { string }): (string, string?)
 		return args[used]
 	end
 
-	const function integer(): number
+	const function integer(unsigned: boolean): Arithmetic.Integer
 		const text = take()
 		if not text then
-			return 0
+			return { low = 0, high = 0 }
 		elseif string.find(text, "^['\"]") then
-			return string.byte(text, 2) or 0
+			return { low = string.byte(text, 2) or 0, high = 0 }
 		end
-		const value = Arithmetic.number(text)
-		if not value then
-			const start = string.match(text, "^%s*[+-]?%d+")
+		local value, fits = Arithmetic.parse(text, unsigned)
+		if not value and not string.find(text, "^%s*$") then
+			const start = string.match(text, "^%s*[+-]?0[xX]%x+")
+				or string.match(text, "^%s*[+-]?0[0-7]*")
+				or string.match(text, "^%s*[+-]?%d+")
 			wrong = `{text}: {if start then
 					"not completely converted"
 				else
 					"expected numeric value"}`
-			return tonumber(start or "0") or 0
+			value, fits = Arithmetic.parse(start or "0", unsigned)
 		end
-		return value
+		if not fits then
+			wrong = `{text}: Numerical result out of range`
+		end
+		return value or { low = 0, high = 0 }
 	end
 
 	repeat
@@ -103,10 +159,10 @@ export function format(args: { string }): (string, string?)
 			)
 				+ 1
 			if width == "*" then
-				width = tostring(integer())
+				width = Arithmetic.decimal(integer(false))
 			end
 			if precision == ".*" then
-				precision = "." .. tostring(integer())
+				precision = "." .. Arithmetic.decimal(integer(false))
 			end
 			const form = `%{flags}{width}{precision}`
 			if kind == "%" then
@@ -124,7 +180,13 @@ export function format(args: { string }): (string, string?)
 			elseif string.find(kind :: string, "[diouxX]") then
 				table.insert(
 					out,
-					string.format(form .. (if kind == "u" then "d" else kind :: string), integer())
+					whole(
+						flags :: string,
+						width :: string,
+						precision :: string,
+						kind :: string,
+						integer(not SIGNED[kind])
+					)
 				)
 			elseif string.find(kind :: string, "[eEfFgG]") then
 				const text = take()

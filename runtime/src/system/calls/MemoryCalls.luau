@@ -14,18 +14,22 @@ const function right(prot: number): Rights.Right?
 	return if bit32.btest(prot, WRITE) then nil elseif prot % 8 == 0 then "none" else "read"
 end
 
+export function record(options: CallContext.SyscallOptions, mem: buffer): Pages.Pages
+	const pages = options.pages
+	const made = pages.made or Pages.new(mem, options.free or 0, options.stack or function()
+		return buffer.len(mem)
+	end, options.rights)
+	pages.made = made
+	return made
+end
+
 export function new(context: CallContext.Context): CallContext.Calls
 	const abi, options, huge = context.abi, context.options, context.huge
 	const tags, rights, guards = options.tags, options.rights, options.guards
 	const calls: CallContext.Calls = {}
-	const pages = options.pages
 
 	const function memory(mem: buffer): Pages.Pages
-		const made = pages.made or Pages.new(mem, options.free or 0, options.stack or function()
-			return buffer.len(mem)
-		end, rights)
-		pages.made = made
-		return made
+		return record(options, mem)
 	end
 
 	calls[abi.protect] = function(args, mem)

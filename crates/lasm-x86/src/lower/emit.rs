@@ -18,7 +18,9 @@ use super::data::DIALECT;
 use super::labels::taken;
 use super::layout::Layout;
 use super::prelude::PRELUDE;
-use super::{END_OF_TEXT, FIRST_TEMP, Instr, Lowerer, RAX, RDX, RSP, SAVED_FLAGS, resolve, slots};
+use super::{
+    DIRECTION, END_OF_TEXT, FIRST_TEMP, Instr, Lowerer, RAX, RDX, RSP, SAVED_FLAGS, resolve, slots,
+};
 use crate::avx512::{Evex, needs};
 use crate::flags::{self, Plan};
 use crate::parser::{Instruction, Item, ItemKind, Operand, Segment, THREAD};
@@ -28,6 +30,8 @@ pub(crate) struct Traits {
     pub(crate) mxcsr: bool,
     pub(crate) direction: bool,
     pub(crate) adjust: bool,
+    // Whether a handler may look at the flags after a fault.
+    pub(crate) faults: bool,
     pub(crate) prctl: bool,
     pub(crate) moves_fs: bool,
     pub(crate) moves_gs: bool,
@@ -35,17 +39,19 @@ pub(crate) struct Traits {
 }
 
 impl Traits {
-    fn new(items: &[Item]) -> Self {
+    fn new(items: &[Item], user: usize) -> Self {
         let uses = |name: &dyn Fn(&str) -> bool| {
             (items.iter()).any(|item| matches!(&item.kind, ItemKind::Instr(i) if name(&i.mnemonic)))
         };
         let wide = |i: &Instruction| needs(&i.mnemonic, &i.decor, &i.operands);
         let prctl = (0..items.len()).any(|at| may_call_prctl(items, at));
         let threads = threads::starts(items);
+        let faults = watches_faults(&items[..user], |i| referenced_symbols(i, true));
         Traits {
             mxcsr: uses(&|m| m.ends_with("mxcsr") || m.starts_with("fxrstor")),
             direction: uses(&|m| matches!(m, "std" | "popf" | "popfq")),
-            adjust: uses(&flags::reads_every_flag),
+            adjust: faults || uses(&flags::reads_every_flag),
+            faults,
             prctl,
             moves_fs: prctl || threads || uses(&|m| m == "wrfsbase"),
             moves_gs: prctl || uses(&|m| m == "wrgsbase"),
@@ -90,7 +96,7 @@ impl<'a> Emitter<'a> {
             user,
             layout,
             listing: Listing::new(src, &PRELUDE),
-            traits: Traits::new(items),
+            traits: Traits::new(items, user),
             plan,
             check_addresses,
             debug,
@@ -197,7 +203,8 @@ impl<'a> Emitter<'a> {
             self.failed.insert(index);
             return Ok(());
         }
-        let save = plan.saves.contains(&index) || self.debug && plan.producers.contains(&index);
+        let save = plan.saves.contains(&index)
+            || (self.debug || self.traits.faults) && plan.producers.contains(&index);
         let mut lowerer = Lowerer {
             item,
             pc,
@@ -337,8 +344,11 @@ impl<'a> Emitter<'a> {
             bss_size: layout.bss_size,
             // The last two are for `int 0x80`.
             protects: lasm_ir::protects(&blocks, Reg(RAX), Reg(RDX), &[9, 10, 125, 192]),
-            faults: match watches_faults(&items[..self.user], |i| referenced_symbols(i, true)) {
-                true => (0..96).chain([102]).map(Reg).collect(),
+            faults: match self.traits.faults {
+                true => (0..96)
+                    .chain([102, SAVED_FLAGS, DIRECTION])
+                    .map(Reg)
+                    .collect(),
                 false => Vec::new(),
             },
             blocks,
@@ -349,6 +359,7 @@ impl<'a> Emitter<'a> {
             data_labels,
             exit: Reg(0),
             copies: Vec::new(),
+            odd: Vec::new(),
             rewrites: None,
             flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
             vector: wide.then_some(64),

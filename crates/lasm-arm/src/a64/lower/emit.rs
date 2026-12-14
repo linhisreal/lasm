@@ -1,12 +1,10 @@
 use std::collections::{HashMap, HashSet};
 
-use super::prelude::referenced_symbols;
-use super::slots::{FIRST_TEMP, FPCR};
+use super::slots::{FIRST_TEMP, FPCR, SAVED};
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::image::Image;
 use lasm_asm::labels::{is_alias, shown};
 use lasm_asm::or_next;
-use lasm_asm::prelude::watches_faults;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::threads;
@@ -449,8 +447,8 @@ impl<'a> Emitter<'a> {
             rodata: self.text_start.map_or(0..0, |start| start..read_only),
             constants: layout.constants,
             protects,
-            faults: match watches_faults(&items[..self.user], referenced_symbols) {
-                true => (0..64).chain(FPCR..FIRST_TEMP).map(Reg).collect(),
+            faults: match self.traits.faults {
+                true => (0..SAVED).chain(FPCR..FIRST_TEMP).map(Reg).collect(),
                 false => Vec::new(),
             },
             blocks,
@@ -461,9 +459,12 @@ impl<'a> Emitter<'a> {
             data_labels,
             exit: xlo(0),
             copies,
+            odd: match self.plan.rewrites || self.traits.faults {
+                true => odd_code(user, &layout.addresses),
+                false => Vec::new(),
+            },
             rewrites: self.plan.rewrites.then(|| Rewrites {
                 state: state(isa, scalable, long),
-                odd: odd_code(user, &layout.addresses),
             }),
             za,
             flags: None,

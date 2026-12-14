@@ -66,7 +66,7 @@ export function new(shell: Shell): Words
 
 	const function math(part: Part): string
 		const text = joined(expand(part.word :: Word, false, false), "text")
-		return string.format("%d", Arithmetic.evaluate(text, shell, shell.fail))
+		return Arithmetic.evaluate(text, shell, shell.fail)
 	end
 
 	const function plain(name: string): string?

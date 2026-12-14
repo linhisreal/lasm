@@ -1,0 +1,14 @@
+adds       90000000
+adds carry 60000000
+subs       90000000
+cmp        0
+movs       b0000000
+ands       20000000
+adcs       20000000
+muls       80000000
+qadd       68000000
+msr q      0
+uadd8      10000
+sadd16     30000
+keeps      20000000
+mode       30

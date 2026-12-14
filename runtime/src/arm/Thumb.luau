@@ -351,7 +351,7 @@ export function new(
 		const mode, kind = extract(code, 21, 4), extract(code, 4, 4)
 		if mode == 2 then
 			const access = core.transfer(loads, 4, false, t, n, fixed(by), true, false)
-			return core.exclusive(access, if loads then nil else u)
+			return core.exclusive(access, n, if loads then nil else u)
 		elseif mode == 6 and kind <= 1 and loads then
 			-- `tbb` and `tbh`, whose base may be `pc` itself.
 			const base, index = core.source(n), core.source(s)
@@ -368,7 +368,7 @@ export function new(
 			elseif kind >= 4 then
 				access = core.transfer(loads, 2 ^ (kind % 4), false, t, n, fixed(0), true, false)
 			end
-			return core.exclusive(access, if loads or plain then nil else s)
+			return if plain then access else core.exclusive(access, n, if loads then nil else s)
 		end
 		const before, writes = extract(code, 24) == 1, extract(code, 21) == 1
 		if not before and not writes then

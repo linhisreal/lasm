@@ -75,7 +75,7 @@ export function new(
 			const bytes = ({ [0] = 4, [2] = 1, [3] = 2 })[size]
 			access = core.transfer(loads, bytes, false, from, n, zero, true, false)
 		end
-		return core.exclusive(access, if loads or plain then nil else d)
+		return if plain then access else core.exclusive(access, n, if loads then nil else d)
 	end
 
 	const function extra(code: number): Step?

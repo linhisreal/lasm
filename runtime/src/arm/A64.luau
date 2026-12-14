@@ -1090,7 +1090,6 @@ export function new(cpu: ArmState.Cpu): (number, number) -> Step?
 	end
 
 	const function exclusive(code: number): Step?
-		-- With one thread an exclusive store always succeeds.
 		const size, bytes = extract(code, 30, 2), 2 ^ extract(code, 30, 2)
 		const n, s = 2 * extract(code, 5, 5), extract(code, 16, 5)
 		const t, u = extract(code, 0, 5), extract(code, 10, 5)
@@ -1147,12 +1146,18 @@ export function new(cpu: ArmState.Cpu): (number, number) -> Step?
 		const status = if loads or ordered then nil else target(s)
 		return function()
 			const base = r[n]
+			if status and not ArmState.reserved(cpu, base) then
+				r[status], r[status + 1] = 1, 0
+				return nil
+			end
 			first(base, 0)
 			if second then
 				second(base, bytes)
 			end
 			if status then
 				r[status], r[status + 1] = 0, 0
+			elseif loads and not ordered then
+				ArmState.reserve(cpu, base)
 			end
 			return nil
 		end

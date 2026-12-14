@@ -75,6 +75,7 @@ mod tests {
             data_labels: Vec::new(),
             exit: Reg(0),
             copies: Vec::new(),
+            odd: Vec::new(),
             rewrites: None,
             flags: None,
             vector: None,

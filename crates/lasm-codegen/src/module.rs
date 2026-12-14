@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 use std::fmt::Write;
+use std::ops::Range;
 
-use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Rewrites, Terminator, forks};
+use lasm_ir::{Addr, Arch, Block, DATA_BASE, Op, Program, Terminator, forks};
 
 use crate::debug::debug_table;
 use crate::emitter::Emitter;
@@ -43,8 +44,8 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     out.push_str("return {\n");
     fields(&mut out, program, &emitter.uses);
-    if let Some(rewrites) = &program.rewrites {
-        out.push_str(&rewrites_table(program, rewrites, &regions));
+    if program.rewrites.is_some() {
+        out.push_str(&rewrites_table(program, &regions));
     }
     out.push_str(&debug_table(program, source_name, options, &regions));
     let faults = !program.faults.is_empty();
@@ -201,6 +202,9 @@ fn fields(out: &mut String, program: &Program, uses: &Uses) {
     }
     if !program.faults.is_empty() {
         out.push_str("\tfaults = true,\n");
+        if !program.odd.is_empty() {
+            let _ = writeln!(out, "\todd = {},", ranges(&program.odd));
+        }
     }
     let kept: Vec<_> = INHERITED
         .iter()
@@ -370,54 +374,54 @@ fn label_map(program: &Program, loops: &Loops) -> String {
     out
 }
 
-fn rewrites_table(program: &Program, rewrites: &Rewrites, regions: &[Vec<usize>]) -> String {
+fn ranges(all: &[Range<Addr>]) -> String {
+    let ends: Vec<_> = (all.iter())
+        .flat_map(|r| [addr(r.start), addr(r.end)])
+        .collect();
+    match ends.is_empty() {
+        true => "{}".to_string(),
+        false => format!("{{ {} }}", ends.join(", ")),
+    }
+}
+
+fn rewrites_table(program: &Program, regions: &[Vec<usize>]) -> String {
     let mut starts: Vec<Addr> = program.sources.iter().map(|s| s.addr).collect();
     starts.sort_unstable();
     let bytes = |at: Addr| {
         let next = starts.get(starts.partition_point(|&s| s <= at));
         next.map_or(4, |next| (next - at).min(4))
     };
-    let code = |b: &Block| -> Vec<(Addr, Addr)> {
-        let mut found: Vec<(Addr, Addr)> = (b.ops.iter())
+    let code = |b: &Block| -> Vec<Range<Addr>> {
+        let mut found: Vec<Range<Addr>> = (b.ops.iter())
             .filter_map(|op| match op {
                 Op::Source(i) => program.sources.get(*i as usize),
                 _ => None,
             })
-            .map(|s| (s.addr, s.addr + bytes(s.addr)))
+            .map(|s| s.addr..s.addr + bytes(s.addr))
             .collect();
         if let (true, Terminator::Next(end)) = (found.is_empty(), &b.term) {
-            found.push((b.addr, *end));
+            found.push(b.addr..*end);
         }
         found
     };
-    let mut parts: Vec<Vec<(Addr, Addr)>> = program.blocks.iter().map(code).collect();
+    let mut parts: Vec<Vec<Range<Addr>>> = program.blocks.iter().map(code).collect();
     for members in regions {
         let all: Vec<_> = members.iter().flat_map(|&m| parts[m].clone()).collect();
         members.iter().for_each(|&m| parts[m].clone_from(&all));
     }
-    let list = |ranges: &[(Addr, Addr)]| {
-        let all: Vec<_> = (ranges.iter())
-            .flat_map(|&(from, to)| [addr(from), addr(to)])
-            .collect();
-        match all.is_empty() {
-            true => "{}".to_string(),
-            false => format!("{{ {} }}", all.join(", ")),
-        }
-    };
-    let odd: Vec<_> = rewrites.odd.iter().map(|r| (r.start, r.end)).collect();
     let mut out = String::from("\trewrites = {\n");
-    let _ = writeln!(out, "\t\todd = {},", list(&odd));
+    let _ = writeln!(out, "\t\todd = {},", ranges(&program.odd));
     out.push_str("\t\tcode = {\n");
-    for (b, mut ranges) in program.blocks.iter().zip(parts) {
-        ranges.sort_unstable();
-        let mut joined: Vec<(Addr, Addr)> = Vec::new();
-        for (from, to) in ranges {
+    for (b, mut pieces) in program.blocks.iter().zip(parts) {
+        pieces.sort_unstable_by_key(|r| (r.start, r.end));
+        let mut joined: Vec<Range<Addr>> = Vec::new();
+        for piece in pieces {
             match joined.last_mut() {
-                Some(last) if from <= last.1 => last.1 = last.1.max(to),
-                _ => joined.push((from, to)),
+                Some(last) if piece.start <= last.end => last.end = last.end.max(piece.end),
+                _ => joined.push(piece),
             }
         }
-        let _ = writeln!(out, "\t\t\t[{}] = {},", addr(b.addr), list(&joined));
+        let _ = writeln!(out, "\t\t\t[{}] = {},", addr(b.addr), ranges(&joined));
     }
     out.push_str("\t\t},\n\t},\n");
     out

@@ -81714,21 +81714,30 @@ __lasm_describe_fault:
     str x8, [x0, #176]
     add x0, x0, #184
     bl memcpy
-    mov x8, #32769
-    ldr x9, [x19, #16]
+    mov x10, #32769
+    ldr w11, [x19, #284]
+    ldr x8, [x19, #16]
+    movk x10, #18000, lsl #16
+    ldr w9, [x19, #280]
+    ldr w12, [x19, #288]
+    movk x10, #528, lsl #32
+    ldr w13, [x19, #292]
+    str x8, [x20, #440]
+    str x10, [x20, #464]
+    lsl w10, w11, #30
     add x0, x20, #480
-    movk x8, #18000, lsl #16
+    ldr w11, [x19, #324]
     add x1, x19, #328
     mov w2, #512
-    movk x8, #528, lsl #32
-    str x9, [x20, #440]
-    str x8, [x20, #464]
-    ldr w8, [x19, #324]
-    ubfx w10, w8, #2, #4
-    and w8, w8, #0x1
-    orr w8, w8, w10, lsl #1
-    str w8, [x20, #472]
+    orr w9, w10, w9, lsl #31
+    ubfx w10, w11, #2, #4
+    and w11, w11, #0x1
+    orr w9, w9, w12, lsl #29
+    orr w10, w11, w10, lsl #1
+    orr w9, w9, w13, lsl #28
+    str w10, [x20, #472]
     ldr w8, [x19, #320]
+    str x9, [x20, #448]
     str w8, [x20, #476]
     ldp x20, x19, [sp, #16]
     ldr x30, [sp], #32

@@ -40,7 +40,7 @@ A crash raises a short error that ends with the place, such as `(fib.s:32-35, pr
 
 ## Threads
 
-Threads share the memory. Each has its own registers and its own copy of the generated functions, and runs until it waits or has done `yieldEvery` blocks. It never loses its turn inside the C library, so the library needs no locks of its own.
+Threads share the memory. Each has its own registers and its own copy of the generated functions, and runs until it waits or has done `yieldEvery` blocks. It never loses its turn inside the C library, so the library needs no locks of its own. In programs that use them, a thread also has its own SME storage and mode, and its own RISC-V shadow stack, which `mmap`'s memory pays for.
 
 With `workers`, a thread that ran `yieldEvery` blocks goes on in another Luau VM:
 
@@ -65,15 +65,16 @@ A wait that no process is left to end returns EDEADLK. Each process takes as muc
 - a path in `programs`, such as `["/bin/hello"] = require(hello)`. A function there is called each time the program is run, so a big module needn't load before. The file can be copied, moved or linked like any other. `studio/RunPrograms.server.luau` gives every program in `ReplicatedStorage.Lasm.Programs` as `/bin/<name>`, and `run-program --bin=FOLDER` every module in a folder.
 - `/proc/self/exe`, the program itself.
 - a script that starts with `#!`.
-- a tool that comes with the runtime: `sh`, `[`, `basename`, `cat`, `cp`, `dirname`, `echo`, `env`, `false`, `head`, `ls`, `mkdir`, `mv`, `printf`, `pwd`, `rm`, `rmdir`, `seq`, `sleep`, `sort`, `tail`, `tee`, `test`, `touch`, `true` and `wc`, in `/bin`, with their usual options. A file the host gives there comes first.
+- a tool that comes with the runtime: `sh`, `[`, `basename`, `cat`, `cp`, `dirname`, `echo`, `env`, `false`, `grep`, `head`, `ls`, `mkdir`, `mv`, `printf`, `pwd`, `rm`, `rmdir`, `sed`, `seq`, `sleep`, `sort`, `tail`, `tee`, `test`, `touch`, `tr`, `true`, `wc` and `yes`, in `/bin`, with their usual options. A file the host gives there comes first.
 
 The new program keeps the process, its open files, the signals it ignored and its mask, and gets memory of its own. A path in `programs` may be for another architecture.
 
 `/bin/sh` behaves like `dash`: pipelines, `if`, `case`, `for`, `while`, functions, redirections, here-documents, `$(...)`, `${x#...}`, `$((...))`, traps, `getopts`, aliases, `set -e`, `-u`, `-x`, `-f`, `-C` and `-a`, and dash's messages and exit codes. What differs:
 
-- Arithmetic is exact up to 2^53.
 - There is no job control, no prompt and no command history.
-- `trap` sees signals the shell sends itself, and `EXIT`.
+- The lowest number divided by -1 wraps around, where dash on x86-64 crashes.
+
+`grep`, `sed` and `tr` follow the GNU ones, their extensions and messages included. `.` and sets match UTF-8 characters when `LC_ALL`, `LC_CTYPE` or `LANG` asks for UTF-8, and `tr` works on bytes, as GNU's does. `grep -P` isn't there, and `grep -r` goes through a folder in order of name.
 
 ## Files
 
@@ -95,6 +96,7 @@ Files live in memory. `/dev/null`, `/dev/zero` and `/dev/full` are there too. Th
 | `tags`, `signed` | the program uses memory tags or signed pointers, and checks them at each access |
 | `copies` | the bytes behind each code label, to recognize a copy of the code |
 | `faults` | the program may look at its registers after a fault, so they are stored at each instruction that can fail |
+| `odd` | with `faults`, the pieces that are Thumb code |
 | `inherits` | where the C library keeps the environment, the process, the signal mask and the handlers, for `exec` to fill in |
 | `threads` | for programs that start threads: where the C library starts, and the blocks a worker stops at |
 | `rewrites` | the bytes behind every block, for programs that may write code |

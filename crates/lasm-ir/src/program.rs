@@ -46,8 +46,6 @@ pub struct Source {
 pub struct Rewrites {
     /// The registers such code may read, so every block leaves them as they should be.
     pub state: Vec<Reg>,
-    /// The code a jump through a register enters one past its address, as ARM does Thumb code.
-    pub odd: Vec<std::ops::Range<Addr>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,6 +73,9 @@ pub struct Program {
     /// For code a register may lead to, the bytes a copy of it has to match to be run as the
     /// original. Empty in programs that don't read their own code.
     pub copies: Vec<(Addr, std::ops::Range<Addr>)>,
+    /// The code a jump through a register enters one past its address, as ARM does Thumb code. Only
+    /// known in programs with `rewrites` or `faults`.
+    pub odd: Vec<std::ops::Range<Addr>>,
     /// Set if the program may run code it writes or change its own.
     pub rewrites: Option<Rewrites>,
     /// Labels in data, .rodata and .bss, by address.

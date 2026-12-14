@@ -63,6 +63,7 @@ fn long_wide_lines_wrap_as_instar_does() {
         data_labels: Vec::new(),
         exit: Reg(10),
         copies: Vec::new(),
+        odd: Vec::new(),
         rewrites: None,
         flags: None,
         vector: None,
@@ -105,6 +106,7 @@ fn trap_raises_error() {
         data_labels: Vec::new(),
         exit: Reg(10),
         copies: Vec::new(),
+        odd: Vec::new(),
         rewrites: None,
         flags: None,
         vector: None,
@@ -140,6 +142,7 @@ fn trap_message_is_escaped() {
         data_labels: Vec::new(),
         exit: Reg(10),
         copies: Vec::new(),
+        odd: Vec::new(),
         rewrites: None,
         flags: None,
         vector: None,
@@ -432,9 +435,9 @@ fn a_program_that_changes_its_code_says_what_each_block_runs() {
     };
     p.entry = 0x1000;
     p.rodata = 0x1000..0x1006;
+    p.odd = std::iter::once(0x1000..0x1006).collect();
     p.rewrites = Some(Rewrites {
         state: vec![Reg(0), Reg(1)],
-        odd: std::iter::once(0x1000..0x1006).collect(),
     });
     p.za = Some(0x2000);
     let out = emit(&p, "test.s", &PLAIN);

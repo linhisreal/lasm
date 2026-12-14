@@ -1,4 +1,5 @@
 --!strict
+const Arithmetic = require("./Arithmetic")
 const Place = require("./Place")
 
 const UNARY = "^%-[bcdefghknoprstuwxzLOGS]$"
@@ -32,12 +33,13 @@ export function run(at: Place.Place, args: { string }): (boolean?, string?)
 		return false
 	end
 
-	const function number(text: string): number
-		const digits = string.match(text, "^%s*([+-]?%d+)%s*$")
-		if not digits then
+	const function number(text: string): Arithmetic.Integer
+		const sign, digits = string.match(text, "^%s*([+-]?)0*(%d+)%s*$")
+		const value, fits = Arithmetic.parse((sign or "") .. (digits or "x"))
+		if not value or not fits then
 			complain(`Illegal number: {text}`)
 		end
-		return tonumber(digits or "0") or 0
+		return value or { low = 0, high = 0 }
 	end
 
 	const function unary(act: string, text: string): boolean
@@ -47,7 +49,7 @@ export function run(at: Place.Place, args: { string }): (boolean?, string?)
 		elseif letter == "z" then
 			return text == ""
 		elseif letter == "t" then
-			const _, status = files.status(number(text))
+			const _, status = files.status(number(text).low)
 			return status ~= nil and status.mode // 0x1000 == 2
 		elseif letter == "o" then
 			return false
@@ -102,18 +104,19 @@ export function run(at: Place.Place, args: { string }): (boolean?, string?)
 			return one ~= nil and other ~= nil and one.id == other.id
 		end
 		const x, y = number(a), number(b)
+		const under, over = Arithmetic.less(x, y), Arithmetic.less(y, x)
 		return if act == "-eq" then
-				x == y
+				not under and not over
 			elseif act == "-ne" then
-				x ~= y
+				under or over
 			elseif act == "-lt" then
-				x < y
+				under
 			elseif act == "-le" then
-				x <= y
+				not over
 			elseif act == "-gt" then
-				x > y
+				over
 			else
-				x >= y
+				not under
 	end
 
 	local either: () -> boolean

@@ -25,6 +25,8 @@ export type Options = {
 	hold: () -> (),
 	-- Where the C library starts, inside which no other thread gets a turn.
 	library: number?,
+	-- Where it ends, which code made at run time comes after.
+	past: number?,
 	maxTurns: number?,
 	profile: { [number]: number }?,
 }
@@ -69,7 +71,7 @@ export function new(
 	copied: (first: number, past: number) -> ()
 ): Loop
 	const yieldEvery, yield, hold = options.yieldEvery, options.yield, options.hold
-	const library = options.library or math.huge
+	const library, past = options.library or math.huge, options.past or math.huge
 	const maxTurns = options.maxTurns
 	local pc = start
 	local from = pc
@@ -133,7 +135,7 @@ export function new(
 				end
 				slice = period
 				if sinceYield >= yieldEvery then
-					if pc < library then
+					if pc < library or pc >= past then
 						yield()
 						yields += 1
 						sinceYield = 0

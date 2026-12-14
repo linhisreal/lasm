@@ -66,13 +66,20 @@ export function new(at: Place.Place, from: State?): State
 		return 128 + signal
 	end
 
-	function self.await(id: number): number
+	function self.await(id: number, stops: boolean?): number
 		const known = self.jobs[id]
 		if known then
 			self.jobs[id] = nil
 			return known
 		end
-		const ended, how = at.wait(id)
+		const ended, how = at.wait(id, false, stops)
+		if ended == Errno.EINTR then
+			local first = 64
+			for signal in at.arrived do
+				first = math.min(first, signal)
+			end
+			return 128 + first
+		end
 		self.children[id] = nil
 		return if ended < 0 then 127 else answer(how)
 	end
@@ -339,7 +346,7 @@ export function new(at: Place.Place, from: State?): State
 		return shown
 	end
 
-	const function simple(command: Command): number
+	const function simple(command: Command, final: boolean?): number
 		self.captured = 0
 		const args = words.fields(command.words)
 		self.line = command.line
@@ -355,7 +362,7 @@ export function new(at: Place.Place, from: State?): State
 		const body = if special then nil else self.functions[name]
 		const builtin = special or if body then nil else Builtins.usual[name]
 		if not body and not builtin then
-			const id = child(function(inner)
+			const function start(inner: State): number
 				if not inner.redirect(command.redirections) then
 					return 2
 				end
@@ -363,8 +370,8 @@ export function new(at: Place.Place, from: State?): State
 				inner.trace(args, shown)
 				inner.execute(args)
 				return 127
-			end)
-			return self.await(id)
+			end
+			return if final and not next(self.traps) then start(self) else self.await(child(start))
 		end
 		if name == "exec" then
 			trace(args, assign(command, true))
@@ -422,7 +429,7 @@ export function new(at: Place.Place, from: State?): State
 					its.copy(to, 1)
 					its.close(to)
 				end
-				return inner.run({ one })
+				return inner.finish({ one })
 			end)
 			if before then
 				files.close(before)
@@ -545,7 +552,10 @@ export function new(at: Place.Place, from: State?): State
 			return if last == 0 then 1 else 0
 		elseif kind == "subshell" then
 			return self.await(child(function(inner)
-				return if inner.redirect(command.redirections) then inner.run(command.list) else 2
+				return if inner.redirect(command.redirections) then
+						inner.finish(command.list)
+					else
+						2
 			end))
 		elseif kind == "background" then
 			const id = child(function(inner)
@@ -554,7 +564,7 @@ export function new(at: Place.Place, from: State?): State
 					inner.place.files.copy(null, 0)
 					inner.place.files.close(null)
 				end
-				return inner.run(command.list)
+				return inner.finish(command.list)
 			end)
 			self.children[id] = true
 			self.background = id
@@ -566,6 +576,22 @@ export function new(at: Place.Place, from: State?): State
 		return within(command, function()
 			return compound(command)
 		end)
+	end
+
+	const function trapped()
+		-- What the commands around see of a trap is only what it does on purpose.
+		for signal, name in State.SIGNALS do
+			const act = self.traps[name]
+			if at.arrived[signal] then
+				at.arrived[signal] = nil
+				const status = self.status
+				self.source(act or "")
+				if self.jump then
+					return
+				end
+				self.status = status
+			end
+		end
 	end
 
 	run = function(list)
@@ -581,6 +607,14 @@ export function new(at: Place.Place, from: State?): State
 				return self.status
 			end
 			self.status = status
+			if next(at.arrived) then
+				const forgiven = self.forgiven
+				trapped()
+				if self.jump then
+					return self.status
+				end
+				self.forgiven = forgiven
+			end
 			if status ~= 0 and self.options.e and self.tested == 0 and not self.forgiven then
 				const kind = command.kind
 				if
@@ -597,6 +631,15 @@ export function new(at: Place.Place, from: State?): State
 		return status
 	end
 	self.run = run
+
+	function self.finish(list)
+		const last = list[#list]
+		if not last or last.kind ~= "simple" or self.options.n then
+			return run(list)
+		end
+		const status = run(table.move(list, 1, #list - 1, 1, {}))
+		return if self.jump then status else simple(last, true)
+	end
 
 	function self.source(text: string): number
 		const reader = Syntax.new(text, 1, function(line, why)

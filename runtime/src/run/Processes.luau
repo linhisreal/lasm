@@ -11,6 +11,8 @@ type Process = {
 	status: number?,
 	leave: (() -> ())?,
 }
+-- Whether the process deals with a signal itself.
+type Take = (signal: number) -> boolean
 
 export type Processes = {
 	-- `prepare` is called at once, and what it returns runs in turns and gives the status.
@@ -20,6 +22,8 @@ export type Processes = {
 	-- A child of `parent` that ended and how, 0 if none has yet, or an error.
 	ended: (parent: number, which: number) -> (number, number),
 	kill: (id: number, signal: number) -> number,
+	-- What a signal for a process goes to before it does what it does to any other.
+	catches: (id: number, take: Take?) -> (),
 	pause: () -> (),
 	-- Runs something that may suspend the caller where the engine allows that.
 	outside: (act: () -> ...any) -> ...any,
@@ -36,7 +40,8 @@ export type Processes = {
 
 const FIRST = 1
 -- SIGCHLD, SIGCONT, SIGURG and SIGWINCH end no process, and the four stops can't be done.
-const IGNORED = { [17] = true, [18] = true, [23] = true, [28] = true }
+export const IGNORED: { [number]: boolean } = { [17] = true, [18] = true, [23] = true, [28] = true }
+const CHILD = 17
 const STOPS = { [19] = true, [20] = true, [21] = true, [22] = true }
 
 export function new(yield: () -> ()): Processes
@@ -46,6 +51,15 @@ export function new(yield: () -> ()): Processes
 	local last = FIRST
 	local progress = false
 	local rounds = false
+	const takes: { [number]: Take? } = {}
+
+	const function gone(process: Process)
+		takes[process.id] = nil
+		const take = takes[process.parent]
+		if take then
+			take(CHILD)
+		end
+	end
 
 	const function resume(process: Process)
 		local answer: { [any]: any } = table.pack(process.body)
@@ -60,6 +74,7 @@ export function new(yield: () -> ()): Processes
 			else
 				if coroutine.status(process.co) == "dead" then
 					progress = true
+					gone(process)
 				elseif what == "turn" then
 					progress = true
 					yield()
@@ -134,20 +149,29 @@ export function new(yield: () -> ()): Processes
 			const process = find(id)
 			if signal == 0 and (id == FIRST or process) then
 				return 0
+			elseif id == FIRST and takes[id] and (takes[id] :: Take)(signal) then
+				progress = true
+				return 0
 			elseif id == FIRST or STOPS[signal] then
 				return Errno.EPERM
 			elseif not process then
 				return Errno.ESRCH
 			elseif signal > 64 then
 				return Errno.EINVAL
+			elseif takes[id] and (takes[id] :: Take)(signal) then
+				progress = true
 			elseif not IGNORED[signal] and not process.status then
 				process.status = signal
+				gone(process)
 				coroutine.close(process.co)
 				if process.leave then
 					process.leave()
 				end
 			end
 			return 0
+		end,
+		catches = function(id, take)
+			takes[id] = take
 		end,
 		pause = function()
 			if current ~= FIRST then

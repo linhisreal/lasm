@@ -52819,17 +52819,39 @@ __lasm_own_case:
     .balign 4
 
 __lasm_describe_fault:
-    xorl %eax, %eax
+    movl 696(%rsi), %eax
+    xorl %ecx, %ecx
 .l1084_0:
-    movzbl __lasm_describe_fault.order(%rax), %ecx
-    movq 24(%rsi,%rcx,8), %rcx
-    movq %rcx, 40(%rdi,%rax,8)
-    incq %rax
-    cmpq $16, %rax
+    movzbl __lasm_describe_fault.order(%rcx), %edx
+    movq 24(%rsi,%rdx,8), %rdx
+    movq %rdx, 40(%rdi,%rcx,8)
+    incq %rcx
+    cmpq $16, %rcx
     jne .l1084_0
-    movq 16(%rsi), %rax
-    movq %rax, 168(%rdi)
-    movq $514, 176(%rdi)
+    movq 16(%rsi), %rcx
+    movq %rcx, 168(%rdi)
+    movl %eax, %ecx
+    andl $1, %ecx
+    movl %eax, %edx
+    andl $6, %edx
+    shll $5, %edx
+    orl %ecx, %edx
+    movl %eax, %ecx
+    andl $8, %ecx
+    shll $8, %ecx
+    orl %edx, %ecx
+    movl %eax, %edx
+    shrl $2, %edx
+    andl $4, %edx
+    orl %ecx, %edx
+    shrl %eax
+    andl $16, %eax
+    orl %edx, %eax
+    movl 700(%rsi), %ecx
+    shll $10, %ecx
+    orl %eax, %ecx
+    orl $514, %ecx
+    movq %rcx, 176(%rdi)
     movabsq $12103423998558259, %rax
     movq %rax, 184(%rdi)
     movl (%rsi), %eax

@@ -185,6 +185,18 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     if uses.doubles {
         let _ = writeln!(out, "\t\tlocal fb = buffer.create(8)");
     }
+    if uses.f64 {
+        let _ = writeln!(
+            out,
+            "\t\tlocal function f64(lo: number, hi: number): number\n\t\t\tbuffer.writeu32(fb, 0, lo)\n\t\t\tbuffer.writeu32(fb, 4, hi)\n\t\t\treturn buffer.readf64(fb, 0)\n\t\tend"
+        );
+    }
+    if uses.words {
+        let _ = writeln!(
+            out,
+            "\t\tlocal function words(x: number): (number, number)\n\t\t\tbuffer.writef64(fb, 0, x)\n\t\t\treturn buffer.readu32(fb, 0), buffer.readu32(fb, 4)\n\t\tend"
+        );
+    }
     if uses.simd {
         let _ = writeln!(out, "\t\tlocal simd = rt.Simd");
     }
@@ -379,6 +391,8 @@ struct Uses {
     at_store: bool,
     modulo: bool,
     doubles: bool,
+    f64: bool,
+    words: bool,
 }
 
 /// Luau allows 200 locals per function and 200 upvalues per closure; the rest is headroom for
@@ -1478,11 +1492,8 @@ impl Emitter {
         self.doubles[d].dirty = false;
         let lo = self.reg(words[0]);
         let hi = self.reg(words[1]);
-        vec![
-            format!("buffer.writef64(fb, 0, {name})"),
-            format!("{lo} = buffer.readu32(fb, 0)"),
-            format!("{hi} = buffer.readu32(fb, 4)"),
-        ]
+        self.uses.words = true;
+        vec![format!("{lo}, {hi} = words({name})")]
     }
 
     // Writes back the words an op is about to see, and forgets doubles whose words it changes.
@@ -1542,9 +1553,8 @@ impl Emitter {
             let local = if new { "local " } else { "" };
             if let [lo, hi] = regs[..] {
                 let (lo, hi) = (self.reg(lo), self.reg(hi));
-                lines.push(format!("buffer.writeu32(fb, 0, {lo})"));
-                lines.push(format!("buffer.writeu32(fb, 4, {hi})"));
-                lines.push(format!("{local}{name} = buffer.readf64(fb, 0)"));
+                self.uses.f64 = true;
+                lines.push(format!("{local}{name} = f64({lo}, {hi})"));
             } else {
                 let w = self.reg(regs[0]);
                 lines.push(format!("buffer.writeu32(fb, 0, {w})"));
@@ -1810,9 +1820,8 @@ impl Emitter {
         self.limit = saved;
         slow.extend(call.split("\n\t\t\t\t").map(str::to_string));
         let (lo, hi) = (self.reg(dst[0]), self.reg(dst[1]));
-        slow.push(format!("buffer.writeu32(fb, 0, {lo})"));
-        slow.push(format!("buffer.writeu32(fb, 4, {hi})"));
-        slow.push("fx = buffer.readf64(fb, 0)".to_string());
+        self.uses.f64 = true;
+        slow.push(format!("fx = f64({lo}, {hi})"));
         lines.push("else".to_string());
         lines.extend(slow.into_iter().map(|l| format!("\t{l}")));
         lines.push("end".to_string());
@@ -1871,11 +1880,11 @@ impl Emitter {
         fallback.extend(call.split("\n\t\t\t\t").map(str::to_string));
         let words: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
         let mut rounded = Vec::new();
-        fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
-        if let [_, hi] = &words[..] {
-            fallback.push(format!("buffer.writeu32(fb, 4, {hi})"));
-            fallback.push("fx = buffer.readf64(fb, 0)".to_string());
+        if let [lo, hi] = &words[..] {
+            self.uses.f64 = true;
+            fallback.push(format!("fx = f64({lo}, {hi})"));
         } else {
+            fallback.push(format!("buffer.writeu32(fb, 0, {})", words[0]));
             fallback.push("fx = buffer.readf32(fb, 0)".to_string());
             rounded = self.round32(&words[0]);
         }
@@ -2381,13 +2390,8 @@ impl Emitter {
         for (words, _) in self.carried.clone() {
             self.uses.doubles = true;
             let (lo, hi) = (self.reg(words[0]), self.reg(words[1]));
-            let _ = writeln!(lines, "\t\t\t\tbuffer.writeu32(fb, 0, {lo})");
-            let _ = writeln!(lines, "\t\t\t\tbuffer.writeu32(fb, 4, {hi})");
-            let _ = writeln!(
-                lines,
-                "\t\t\t\tlocal d{} = buffer.readf64(fb, 0)",
-                words[0].0
-            );
+            self.uses.f64 = true;
+            let _ = writeln!(lines, "\t\t\t\tlocal d{} = f64({lo}, {hi})", words[0].0);
         }
         lines
     }
@@ -3274,12 +3278,8 @@ done:
         assert!(out.contains("local fb = buffer.create(8)"), "{out}");
         assert!(out.contains("fx = d32 * d36"), "{out}");
         assert!(out.contains("fx = d40 + d32"), "{out}");
-        assert_eq!(
-            out.matches("d32 = buffer.readf64(fb, 0)").count(),
-            1,
-            "{out}"
-        );
-        assert!(out.contains("buffer.writef64(fb, 0, d40)\n\t\t\t\ts40 = buffer.readu32(fb, 0)\n\t\t\t\ts41 = buffer.readu32(fb, 4)"), "{out}");
+        assert_eq!(out.matches("d32 = f64(s32, s33)").count(), 1, "{out}");
+        assert!(out.contains("s40, s41 = words(d40)"), "{out}");
         assert!(out.contains("if fx ~= fx then"), "{out}");
     }
 
@@ -3382,6 +3382,43 @@ done:
     }
 
     #[test]
+    fn doubles_cross_to_words_through_two_helpers() {
+        let r = |n| Value::Reg(Reg(n));
+        let ops = vec![
+            Op::Float {
+                op: FloatOp::Add,
+                bits: 64,
+                dst: vec![Reg(32), Reg(33)],
+                args: vec![r(32), r(33), r(36), r(37)],
+            },
+            Op::Mov {
+                dst: Reg(0),
+                src: r(33),
+            },
+        ];
+        let out = emit(&named(48, 0..0, ops), "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t"));
+        assert!(
+            has("local fb = buffer.create(8)\n\
+                 local function f64(lo: number, hi: number): number\n\
+                 \tbuffer.writeu32(fb, 0, lo)\n\
+                 \tbuffer.writeu32(fb, 4, hi)\n\
+                 \treturn buffer.readf64(fb, 0)\n\
+                 end\n\
+                 local function words(x: number): (number, number)\n\
+                 \tbuffer.writef64(fb, 0, x)\n\
+                 \treturn buffer.readu32(fb, 0), buffer.readu32(fb, 4)\n\
+                 end\n"),
+            "{out}"
+        );
+        assert!(out.contains("local d32 = f64(s32, s33)"), "{out}");
+        assert!(out.contains("s32, s33 = words(d32)"), "{out}");
+        assert_eq!(out.matches("buffer.readf64").count(), 1, "{out}");
+    }
+
+    #[test]
     fn a_loop_keeps_float_doubles_across_turns() {
         let r = |n| Value::Reg(Reg(n));
         let ops = vec![
@@ -3411,25 +3448,20 @@ done:
             .replace("]", "");
         let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
         assert!(
-            has("local d32 = buffer.readf64(fb, 0)\nbuffer.writeu32(fb, 0, s36)"),
+            has("local d32 = f64(s32, s33)\nlocal d36 = f64(s36, s37)"),
             "{out}"
         );
         assert!(
-            has("local d36 = buffer.readf64(fb, 0)\nfor turn = 1, 64 do"),
+            has("local d36 = f64(s36, s37)\nfor turn = 1, 64 do"),
             "{out}"
         );
         assert!(
             has("\td32 = fx\n\ts0 = (s0 + 1) % M\n\tif s0 ~= 10 then\n\t\tcontinue"),
             "{out}"
         );
+        assert!(has("\tend\n\ts32, s33 = words(d32)"), "{out}");
         assert!(
-            has("\tend\n\tbuffer.writef64(fb, 0, d32)\n\ts32 = buffer.readu32(fb, 0)"),
-            "{out}"
-        );
-        assert!(
-            has(
-                "end\nbuffer.writef64(fb, 0, d32)\ns32 = buffer.readu32(fb, 0)\ns33 = buffer.readu32(fb, 4)\nreturn 0x80000000, 64"
-            ),
+            has("end\ns32, s33 = words(d32)\nreturn 0x80000000, 64"),
             "{out}"
         );
     }
@@ -3470,7 +3502,7 @@ done:
             .replace("]", "");
         let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
         assert!(
-            has("local d36 = buffer.readf64(fb, 0)\nfor turn = 1, 64 do\n\tlocal fx = d32 * d36"),
+            has("local d36 = f64(s36, s37)\nfor turn = 1, 64 do\n\tlocal fx = d32 * d36"),
             "{out}"
         );
         assert!(
@@ -3514,7 +3546,7 @@ done:
             .replace("]", "");
         let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
         assert!(
-            has("local d36 = buffer.readf64(fb, 0)\nlocal pc = start\nfor turn = 1, 64 do"),
+            has("local d36 = f64(s36, s37)\nlocal pc = start\nfor turn = 1, 64 do"),
             "{out}"
         );
         assert!(
@@ -3524,9 +3556,7 @@ done:
             "{out}"
         );
         assert!(
-            has(
-                "\tend\nend\nbuffer.writef64(fb, 0, d32)\ns32 = buffer.readu32(fb, 0)\ns33 = buffer.readu32(fb, 4)\nreturn pc, 64"
-            ),
+            has("\tend\nend\ns32, s33 = words(d32)\nreturn pc, 64"),
             "{out}"
         );
     }
@@ -3567,7 +3597,7 @@ done:
             .replace("]", "");
         let has = |text: &str| out.contains(&text.replace('\n', "\n\t\t\t\t"));
         assert!(
-            has("local d32 = buffer.readf64(fb, 0)\nbuffer.writeu32(fb, 0, s36)"),
+            has("local d32 = f64(s32, s33)\nlocal d36 = f64(s36, s37)"),
             "{out}"
         );
         assert!(

@@ -41,6 +41,9 @@ enum Command {
         /// Leave source and instruction comments out of the output.
         #[arg(long)]
         no_comments: bool,
+        /// x86-64: trap on a memory address past 4 GiB instead of using its low 32 bits.
+        #[arg(long)]
+        check_addresses: bool,
     },
 }
 
@@ -70,11 +73,13 @@ fn run(cli: Cli) -> Result<()> {
         quiet,
         no_opt,
         no_comments,
+        check_addresses,
     } = cli.command;
     let switches = Switches {
         quiet,
         optimize: !no_opt,
         comments: !no_comments,
+        check_addresses,
     };
     if output.is_some() && inputs.len() > 1 {
         bail!("error: -o takes a single input; use --out-dir for several");
@@ -99,6 +104,7 @@ struct Switches {
     quiet: bool,
     optimize: bool,
     comments: bool,
+    check_addresses: bool,
 }
 
 fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result<()> {
@@ -107,7 +113,7 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
         fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
     let program = match arch {
         Arch::Riscv => lasm_riscv::compile(&source),
-        Arch::X86_64 => lasm_x86::compile(&source),
+        Arch::X86_64 => lasm_x86::compile_with(&source, switches.check_addresses),
     }
     .map_err(|d| {
         anyhow::anyhow!(
